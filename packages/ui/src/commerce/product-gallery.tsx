@@ -1,6 +1,6 @@
 /**
- * A product's pictures: a large stage with a rail of thumbnail links on wide screens, and a
- * swipeable strip with dots on a phone. Each thumbnail is a link to the page showing that
+ * A product's pictures as parts: a large stage with a rail of thumbnail links on wide screens,
+ * and a swipeable strip with dots on a phone. Each thumbnail links to the page showing that
  * picture, so it works without script; the stage zooms under the pointer and opens a Lightbox.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -35,47 +35,88 @@ const ZOOM_SCALE = 2;
 /** Marks a stage whose pointer is already tracked, so a mixin and an island never both listen. */
 const TRACKED_ATTRIBUTE = "data-zoom-tracked";
 
-/** Prop types for {@link ProductGallery}. */
+/** The marker attribute the gallery's layout selects its parts by. */
+const PART = "data-product-gallery-part";
+
+/** What a part reads when no gallery surrounds it. */
+const DEFAULT_CONTEXT: ProductGallery.Context = {
+	root: "product-gallery",
+	ratio: "4 / 5",
+	background: undefined,
+};
+
+/** Prop types for {@link ProductGallery} and its parts. */
 export namespace ProductGallery {
-	/** One picture. */
-	export interface Image {
-		/** Names the picture in `current` and keys its thumbnail. */
-		id: string;
-		/** The picture, such as an `<img>` or an inline SVG. */
-		media: RemixNode;
-		/** What the picture shows; the thumbnail link and the strip slide are named by it. */
-		alt: string;
-		/** The page showing this picture, such as `?image=2`. */
-		href: string;
-	}
-
-	/** The words the controls are named by; `{n}` and `{total}` are filled in. */
-	export interface Labels {
-		/** The button that opens the Lightbox, such as "Zoom". */
-		zoom: string;
-		/** A slide's position, such as "Image {n} of {total}". */
-		image: string;
-	}
-
 	/** Props accepted by {@link ProductGallery}; the host is a `<div>`. */
-	export interface Props extends Omit<TagProps<"div">, "children"> {
-		images: Image[];
-		/** The id of the picture on the stage; the first picture when it matches none. */
-		current: string;
-		/** The colour behind every picture. */
-		background?: string;
+	export interface Props extends TagProps<"div"> {
 		/** Every picture's aspect ratio. @default "4 / 5" */
 		ratio?: string;
-		/** The id of a root Lightbox dialog the zoom button opens at the current picture. */
-		lightbox?: string;
-		labels: Labels;
+		/** The colour behind every picture. */
+		background?: string;
 	}
 
+	/** What the gallery shares with its parts. */
+	export interface Context {
+		/** The prefix of every slide's id. */
+		root: string;
+		ratio: string;
+		background: string | undefined;
+	}
+
+	/** Every native `<ul>` attribute. */
+	export interface ListProps extends TagProps<"ul"> {}
+
+	/** Props accepted by {@link ProductGallery.Thumbnail}; name it with `aria-label`. */
+	export type ThumbnailProps = TagProps<"a"> & {
+		/** The page showing this picture, such as `?image=2`. */
+		href: string;
+		/** Marks the picture on the stage. */
+		current?: boolean;
+	};
+
+	/** Every native `<div>` attribute; name the picture with `aria-label`. */
+	export interface StageProps extends TagProps<"div"> {}
+
+	/** Props accepted by {@link ProductGallery.Zoom}; name it with `aria-label`, such as "Zoom". */
+	export type ZoomProps = Omit<Lightbox.TriggerProps, "children"> & {
+		children?: RemixNode;
+	};
+
+	/** Props accepted by {@link ProductGallery.Slide}; name it with `aria-label`, such as "Front, image 1 of 3". */
+	export interface SlideProps extends Omit<TagProps<"li">, "id"> {
+		/** The picture's place in the strip from 0, which ids the slide its `.Dot` scrolls to. */
+		index: number;
+		/** Starts the strip scrolled to this slide. */
+		current?: boolean;
+	}
+
+	/** Every native `<div>` attribute. */
+	export interface DotsProps extends TagProps<"div"> {}
+
+	/** Props accepted by {@link ProductGallery.Dot}; its `title` names the picture. */
+	export type DotProps = Pick<TagProps<"a">, "id" | "mix" | "title"> & {
+		/** The place of the slide it scrolls to, from 0. */
+		index: number;
+		/** Marks the slide shown first. */
+		current?: boolean;
+	};
+
 	/** Props {@link ProductGalleryZoom} serializes for hydration. */
-	export type ZoomProps = {
+	export type ZoomLiveProps = {
 		/** The id of the stage whose zoom follows the pointer. */
 		stage: string;
 	};
+}
+
+/**
+ * Reads the nearest gallery's shared frame, or the defaults when a part renders alone.
+ *
+ * @param handle Runtime handle of the part performing the lookup.
+ */
+function readGallery(handle: Handle<unknown, any>): ProductGallery.Context {
+	return (
+		(handle.context.get(ProductGallery) as ProductGallery.Context | undefined) ?? DEFAULT_CONTEXT
+	);
 }
 
 /**
@@ -159,156 +200,210 @@ function frame(ratio: string, background: string | undefined) {
 	});
 }
 
-/** Replaces each `{name}` in a template with its value. */
-function format(template: string, values: Record<string, string | number>): string {
-	return template.replace(/\{(\w+)\}/g, (match, key: string) =>
-		key in values ? String(values[key]) : match,
-	);
-}
-
 /**
- * Renders the gallery. Wide, the stage sits beside a rail of thumbnail links marked
- * `aria-current` at the current picture; on a phone, every picture sits in a scroll-snap strip
- * with a dot per picture, and the rail hides.
+ * Renders the gallery. Wide, the `.Stage` sits beside a rail of `.Thumbnails` with the
+ * `.Zoom` button over its corner; on a phone, every picture sits in a scroll-snap `.Strip`
+ * over its `.Dots`, and the rail, stage and zoom hide whatever display a caller gives them.
  *
  * @example
- * <ProductGallery images={images} current={url.searchParams.get("image") ?? "front"} lightbox="poster-photos" labels={{ zoom: "Zoom", image: "Image {n} of {total}" }} />
+ * <ProductGallery>
+ * 	<ProductGallery.Thumbnails>{images.map((image) => <ProductGallery.Thumbnail href={image.href} current={image.id === shown.id} aria-label={image.alt}>{image.media}</ProductGallery.Thumbnail>)}</ProductGallery.Thumbnails>
+ * 	<ProductGallery.Stage aria-label={shown.alt}>{shown.media}</ProductGallery.Stage>
+ * 	<ProductGallery.Zoom lightbox="poster-photos" index={shownIndex} aria-label="Zoom" />
+ * 	<ProductGallery.Strip>{images.map((image, index) => <ProductGallery.Slide index={index} aria-label={image.alt}>{image.media}</ProductGallery.Slide>)}</ProductGallery.Strip>
+ * 	<ProductGallery.Dots>{images.map((image, index) => <ProductGallery.Dot index={index} title={image.alt} />)}</ProductGallery.Dots>
+ * </ProductGallery>
  */
-export function ProductGallery(handle: Handle<ProductGallery.Props>) {
+export function ProductGallery(handle: Handle<ProductGallery.Props, ProductGallery.Context>) {
 	return () => {
-		let {
-			background,
-			current,
-			id,
-			images,
-			labels,
-			lightbox,
-			mix,
-			ratio = "4 / 5",
-			...rest
-		} = handle.props;
+		let { background, id, mix, ratio = "4 / 5", ...rest } = handle.props;
 		let root = id ?? `${handle.id}-gallery`;
-		let stageId = `${root}-stage`;
-		let index = Math.max(
-			0,
-			images.findIndex((image) => image.id === current),
-		);
-		let shown = images[index];
-		let total = images.length;
-
+		handle.context.set({ root, ratio, background });
 		return (
 			<div
+				data-slot="product-gallery"
 				{...rest}
 				id={id}
-				data-slot="product-gallery"
 				mix={mergeMix(
 					[
 						raw({
 							display: "grid",
-							gridTemplateColumns: "4.5rem minmax(0, 1fr)",
+							gridTemplateColumns: "minmax(0, 1fr)",
 							alignItems: "start",
 							gap: "0.75rem",
+							[`&:has(> [${PART}=thumbnails])`]: {
+								gridTemplateColumns: "4.5rem minmax(0, 1fr)",
+							},
+							[`& > [${PART}=thumbnails]`]: { gridColumn: "1", gridRow: "1" },
+							[`& > [${PART}=stage], & > [${PART}=zoom]`]: { gridColumn: "-2", gridRow: "1" },
 						}),
-						media(PHONE, raw({ display: "block" })),
+						media(
+							PHONE,
+							raw({
+								display: "block",
+								[`& > [${PART}=thumbnails], & > [${PART}=stage], & > [${PART}=zoom]`]: {
+									display: "none !important",
+								},
+							}),
+						),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+}
+
+/** The rail of `.Thumbnail` links beside the stage; the gallery hides it on a phone. */
+ProductGallery.Thumbnails = function ProductGalleryThumbnails(
+	handle: Handle<ProductGallery.ListProps>,
+) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<ul
+				data-slot="product-gallery-thumbnails"
+				{...rest}
+				data-product-gallery-part="thumbnails"
+				mix={mergeMix(
+					[raw({ display: "grid", gap: "0.5rem", margin: "0", padding: "0", listStyle: "none" })],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * One picture in the rail, a link to the page showing it, so it works without script; the
+ * `current` one is ringed and marked `aria-current`.
+ *
+ * @example <ProductGallery.Thumbnail href="?image=back" aria-label="Back">{media}</ProductGallery.Thumbnail>
+ */
+ProductGallery.Thumbnail = function ProductGalleryThumbnail(
+	handle: Handle<ProductGallery.ThumbnailProps>,
+) {
+	return () => {
+		let { current = false, mix, ...rest } = handle.props;
+		let gallery = readGallery(handle);
+		return (
+			<li>
+				<a
+					data-slot="product-gallery-thumbnail"
+					{...rest}
+					aria-current={current ? "true" : undefined}
+					mix={mergeMix(
+						[
+							frame(gallery.ratio, gallery.background),
+							raw({
+								borderRadius: "var(--ui-radius-sm, 0.375rem)",
+								opacity: "0.72",
+								boxShadow: "inset 0 0 0 1px var(--ui-neutral-border)",
+							}),
+							when("&:hover", raw({ opacity: "1" })),
+							when(
+								"&[aria-current='true']",
+								raw({
+									opacity: "1",
+									outline: "2px solid var(--ui-neutral-fg-emphasis)",
+									outlineOffset: "2px",
+								}),
+							),
+							when(
+								"&:focus-visible",
+								raw({ outline: "2px solid var(--ui-brand-ring)", outlineOffset: "2px" }),
+							),
+						],
+						mix,
+					)}
+				/>
+			</li>
+		);
+	};
+};
+
+/**
+ * The large picture, named by its `aria-label`, zooming under a mouse; the gallery hides it on a phone.
+ * It brings its own island, so the zoom follows the pointer once the page hydrates.
+ */
+ProductGallery.Stage = function ProductGalleryStage(handle: Handle<ProductGallery.StageProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		let gallery = readGallery(handle);
+		let stageId = `${gallery.root}-stage`;
+		return (
+			<>
+				<div
+					role="img"
+					id={stageId}
+					data-slot="product-gallery-stage"
+					{...rest}
+					data-product-gallery-part="stage"
+					mix={mergeMix([frame(gallery.ratio, gallery.background), zoomOnHover()], mix)}
+				>
+					<div mix={[raw({ display: "grid", inlineSize: "100%", blockSize: "100%" })]}>
+						{children}
+					</div>
+				</div>
+				<ProductGalleryZoom stage={stageId} />
+			</>
+		);
+	};
+};
+
+/**
+ * A round button over the stage's bottom-end corner that opens a root Lightbox at the
+ * picture on the stage; a magnifier when it has no children. The gallery hides it on a phone.
+ *
+ * @example <ProductGallery.Zoom lightbox="poster-photos" index={1} aria-label="Zoom" />
+ */
+ProductGallery.Zoom = function ProductGalleryZoomButton(handle: Handle<ProductGallery.ZoomProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		return (
+			<Lightbox.Trigger
+				data-slot="product-gallery-zoom"
+				{...rest}
+				data-product-gallery-part="zoom"
+				mix={mergeMix(
+					[
+						raw({
+							zIndex: "1",
+							alignSelf: "end",
+							justifySelf: "end",
+							margin: "0.75rem",
+							display: "inline-grid",
+							placeItems: "center",
+							inlineSize: "2.75rem",
+							blockSize: "2.75rem",
+							borderRadius: "999px",
+							color: "var(--ui-neutral-fg-emphasis)",
+							backgroundColor: "var(--ui-bg-raised, var(--ui-bg, white))",
+							boxShadow: "0 0 0 1px var(--ui-neutral-border)",
+						}),
 					],
 					mix,
 				)}
 			>
-				<ul
-					data-slot="product-gallery-thumbnails"
-					mix={[
-						raw({
-							display: "grid",
-							gap: "0.5rem",
-							margin: "0",
-							padding: "0",
-							listStyle: "none",
-						}),
-						media(PHONE, raw({ display: "none" })),
-					]}
-				>
-					{images.map((image, position) => (
-						<li>
-							<a
-								href={image.href}
-								aria-label={image.alt}
-								aria-current={position === index ? "true" : undefined}
-								data-slot="product-gallery-thumbnail"
-								mix={[
-									frame(ratio, background),
-									raw({
-										borderRadius: "var(--ui-radius-sm, 0.375rem)",
-										opacity: "0.72",
-										boxShadow: "inset 0 0 0 1px var(--ui-neutral-border)",
-									}),
-									when("&:hover", raw({ opacity: "1" })),
-									when(
-										"&[aria-current='true']",
-										raw({
-											opacity: "1",
-											outline: "2px solid var(--ui-neutral-fg-emphasis)",
-											outlineOffset: "2px",
-										}),
-									),
-									when(
-										"&:focus-visible",
-										raw({ outline: "2px solid var(--ui-brand-ring)", outlineOffset: "2px" }),
-									),
-								]}
-							>
-								{image.media}
-							</a>
-						</li>
-					))}
-				</ul>
-				<div
-					data-slot="product-gallery-main"
-					mix={[raw({ position: "relative" }), media(PHONE, raw({ display: "none" }))]}
-				>
-					<div
-						id={stageId}
-						role="img"
-						aria-label={shown?.alt}
-						data-slot="product-gallery-stage"
-						mix={[frame(ratio, background), zoomOnHover()]}
-					>
-						<div mix={[raw({ display: "grid", inlineSize: "100%", blockSize: "100%" })]}>
-							{shown?.media}
-						</div>
-					</div>
-					<ProductGalleryZoom stage={stageId} />
-					{lightbox === undefined ? null : (
-						<Lightbox.Trigger
-							lightbox={lightbox}
-							index={index}
-							aria-label={labels.zoom}
-							mix={[
-								raw({
-									position: "absolute",
-									insetBlockEnd: "0.75rem",
-									insetInlineEnd: "0.75rem",
-									display: "inline-grid",
-									placeItems: "center",
-									inlineSize: "2.75rem",
-									blockSize: "2.75rem",
-									borderRadius: "999px",
-									color: "var(--ui-neutral-fg-emphasis)",
-									backgroundColor: "var(--ui-bg-raised, var(--ui-bg, white))",
-									boxShadow: "0 0 0 1px var(--ui-neutral-border)",
-								}),
-							]}
-						>
-							<ZoomInIcon size={20} aria-hidden="true" />
-						</Lightbox.Trigger>
-					)}
-				</div>
-				<div
-					data-slot="product-gallery-strip"
-					mix={[raw({ display: "none" }), media(PHONE, raw({ display: "grid", gap: "0.625rem" }))]}
-				>
-					<ul
-						data-slot="product-gallery-track"
-						mix={[
+				{children ?? <ZoomInIcon size={20} aria-hidden="true" />}
+			</Lightbox.Trigger>
+		);
+	};
+};
+
+/** The phone's swipeable strip of `.Slide`s, one picture wide and snapping to each. */
+ProductGallery.Strip = function ProductGalleryStrip(handle: Handle<ProductGallery.ListProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<ul
+				data-slot="product-gallery-strip"
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({ display: "none" }),
+						media(
+							PHONE,
 							raw({
 								display: "flex",
 								gap: "0.5rem",
@@ -320,66 +415,110 @@ export function ProductGallery(handle: Handle<ProductGallery.Props>) {
 								overscrollBehaviorX: "contain",
 								scrollbarWidth: "none",
 							}),
-							when("&::-webkit-scrollbar", raw({ display: "none" })),
-						]}
-					>
-						{images.map((image, position) => (
-							<li
-								id={`${root}-slide-${position + 1}`}
-								role="img"
-								aria-label={`${image.alt}, ${format(labels.image, { n: position + 1, total })}`}
-								data-slot="product-gallery-slide"
-								mix={[
-									frame(ratio, background),
-									raw({ flex: "0 0 100%", scrollSnapAlign: "center" }),
-									position === index ? raw({ scrollInitialTarget: "nearest" } as never) : undefined,
-								]}
-							>
-								{image.media}
-							</li>
-						))}
-					</ul>
-					{total < 2 ? null : (
-						<div
-							aria-hidden="true"
-							data-slot="product-gallery-dots"
-							mix={[raw({ display: "flex", justifyContent: "center", gap: "0.375rem" })]}
-						>
-							{images.map((image, position) => (
-								<a
-									href={`#${root}-slide-${position + 1}`}
-									tabIndex={-1}
-									data-current={position === index ? "" : undefined}
-									title={image.alt}
-									mix={[
-										raw({
-											inlineSize: "0.375rem",
-											blockSize: "0.375rem",
-											borderRadius: "999px",
-											backgroundColor: "var(--ui-neutral-border-strong)",
-										}),
-										when(
-											"&[data-current]",
-											raw({ backgroundColor: "var(--ui-neutral-fg-emphasis)" }),
-										),
-									]}
-								/>
-							))}
-						</div>
-					)}
-				</div>
-			</div>
+						),
+						when("&::-webkit-scrollbar", raw({ display: "none" })),
+					],
+					mix,
+				)}
+			/>
 		);
 	};
-}
+};
 
 /**
- * Makes a server-rendered stage's zoom follow the pointer. {@link ProductGallery} renders it
- * beside its stage, and it loads from `@sdxc/ui/commerce/product-gallery`.
+ * One picture in the strip, named by its `aria-label` and ided by its `index` for its
+ * `.Dot`; the strip starts scrolled to the `current` one.
+ *
+ * @example <ProductGallery.Slide index={0} current aria-label="Front, image 1 of 3">{media}</ProductGallery.Slide>
  */
-export const ProductGalleryZoom: EntryComponent<ProductGallery.ZoomProps> = clientEntry(
+ProductGallery.Slide = function ProductGallerySlide(handle: Handle<ProductGallery.SlideProps>) {
+	return () => {
+		let { current = false, index, mix, ...rest } = handle.props;
+		let gallery = readGallery(handle);
+		return (
+			<li
+				role="img"
+				data-slot="product-gallery-slide"
+				{...rest}
+				id={`${gallery.root}-slide-${index + 1}`}
+				mix={mergeMix(
+					[
+						frame(gallery.ratio, gallery.background),
+						raw({ flex: "0 0 100%", scrollSnapAlign: "center" }),
+						current ? raw({ scrollInitialTarget: "nearest" } as never) : undefined,
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/** The row of `.Dot`s under the strip, hidden from assistive tech and shown on a phone only. */
+ProductGallery.Dots = function ProductGalleryDots(handle: Handle<ProductGallery.DotsProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				aria-hidden="true"
+				data-slot="product-gallery-dots"
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({ display: "none" }),
+						media(
+							PHONE,
+							raw({
+								display: "flex",
+								justifyContent: "center",
+								gap: "0.375rem",
+								marginBlockStart: "0.625rem",
+							}),
+						),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/** One dot, a link scrolling the strip to the slide at `index`, filled for the `current` one. */
+ProductGallery.Dot = function ProductGalleryDot(handle: Handle<ProductGallery.DotProps>) {
+	return () => {
+		let { current = false, index, mix, ...rest } = handle.props;
+		let gallery = readGallery(handle);
+		return (
+			<a
+				href={`#${gallery.root}-slide-${index + 1}`}
+				tabIndex={-1}
+				data-slot="product-gallery-dot"
+				{...rest}
+				data-current={current ? "" : undefined}
+				mix={mergeMix(
+					[
+						raw({
+							inlineSize: "0.375rem",
+							blockSize: "0.375rem",
+							borderRadius: "999px",
+							backgroundColor: "var(--ui-neutral-border-strong)",
+						}),
+						when("&[data-current]", raw({ backgroundColor: "var(--ui-neutral-fg-emphasis)" })),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * Makes a server-rendered stage's zoom follow the pointer. {@link ProductGallery.Stage} renders it
+ * beside itself, and it loads from `@sdxc/ui/commerce/product-gallery`.
+ */
+export const ProductGalleryZoom: EntryComponent<ProductGallery.ZoomLiveProps> = clientEntry(
 	"@sdxc/ui/commerce/product-gallery#ProductGalleryZoom",
-	function ProductGalleryZoom(handle: Handle<ProductGallery.ZoomProps>) {
+	function ProductGalleryZoom(handle: Handle<ProductGallery.ZoomLiveProps>) {
 		handle.queueTask(() => {
 			let stage = document.getElementById(handle.props.stage);
 			if (stage === null || handle.signal.aborted) return;
