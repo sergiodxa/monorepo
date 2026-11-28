@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps } from "remix/component";
 
 import { visuallyHidden } from "@sdxc/u/a11y";
 import { mergeMix, raw } from "@sdxc/u/general";
@@ -28,22 +28,24 @@ import { CODE_TABS_ATTRIBUTE } from "./mixins/code-tabs-sync.js";
  */
 const RADIO_NAME = "code-tab";
 
+/** A tab strip whose set has no radio checked yet, where the first tab reads as chosen. */
+const UNCHOSEN = `[${CODE_TABS_ATTRIBUTE}]:not(:has(input:checked)) > [data-slot="code-tabs-list"]`;
+
+/** The marker a panel carries with its value, which the shown-panel rule matches. */
+const PANEL = "data-code-tabs-panel";
+
 /**
- * Prop types for {@link CodeTabs}.
+ * Prop types for {@link CodeTabs} and its parts.
  */
 export namespace CodeTabs {
-	/** One tab: its label in the strip, the value a sync key stores, and its panel. */
-	export interface Tab {
-		label: string;
-		/** Stable across pages and sets, such as `bun`; the value a sync key remembers. */
-		value: string;
-		/** What the panel shows, usually a `CodeBlock`. */
-		children: RemixNode;
+	/** What the set shares with its tabs. */
+	export interface Context {
+		/** The value of the tab to render checked; with none, the first tab reads as chosen. */
+		selected?: string;
 	}
 
-	/** Props accepted by {@link CodeTabs}. */
-	export interface Props extends Omit<TagProps<"form">, "children" | "aria-label"> {
-		tabs: readonly Tab[];
+	/** Native `<form>` attributes plus how the choice syncs, with `.List` and `.Panels` inside. */
+	export interface Props extends TagProps<"form"> {
 		/** Every set with this key on the page switches together, such as `package-manager`. */
 		syncKey?: string;
 		/**
@@ -52,38 +54,56 @@ export namespace CodeTabs {
 		 * hydration, and `none` only syncs this page. Defaults to `local`.
 		 */
 		persist?: CodeTabsPersistence;
-		/** The value of the tab to render selected, such as the reader's remembered choice. Defaults to the first tab. */
+		/**
+		 * The value of the tab to render selected, such as the reader's remembered choice. With
+		 * none, or one no tab has, the first tab reads as chosen.
+		 */
 		selected?: string;
-		/** Names the strip of tabs for assistive technology, such as "Package manager". */
-		"aria-label": string;
+	}
+
+	/** Native `<div>` attributes; `aria-label` names the strip, such as "Package manager". */
+	export interface ListProps extends TagProps<"div"> {}
+
+	/** Native `<label>` attributes plus the value a sync key stores, with the tab's label. */
+	export interface TabProps extends TagProps<"label"> {
+		/** Stable across pages and sets, such as `bun`; the value a sync key remembers. */
+		value: string;
+	}
+
+	/** Native `<div>` attributes, with one `.Panel` per tab as children. */
+	export interface PanelsProps extends TagProps<"div"> {}
+
+	/** Native `<div>` attributes plus the tab it belongs to, with what it shows. */
+	export interface PanelProps extends TagProps<"div"> {
+		/** The value of the `.Tab` that shows this panel. */
+		value: string;
 	}
 }
 
 /**
- * Renders the strip of tabs over a stack of panels that share one grid cell, so the set
- * is as tall as its tallest panel and switching never moves the page. The selected tab's
- * underline grows in over 150ms, and holds still under reduced motion.
+ * Renders the set as a `<form>`, which scopes its radios: a `.List` strip of tabs over the
+ * `.Panels`, each `.Panel` shown while the tab with its value is checked. The panels share
+ * one grid cell, so the set is as tall as its tallest panel and switching never moves the
+ * page. The selected tab's underline grows in over 150ms, and holds still under reduced motion.
  *
- * @param handle Runtime handle carrying the set's props.
+ * @param handle Runtime handle carrying the set's props and providing the context.
  * @returns The render function producing the set.
  * @example
- * <CodeTabs syncKey="framework" aria-label={t("framework")} tabs={[
- * 	{ label: "Remix", value: "remix", children: <CodeBlock title="app/root.tsx" … /> },
- * 	{ label: "Hono", value: "hono", children: <CodeBlock title="src/index.ts" … /> },
- * ]} />
+ * <CodeTabs syncKey="framework">
+ * 	<CodeTabs.List aria-label={t("framework")}>
+ * 		<CodeTabs.Tab value="remix">Remix</CodeTabs.Tab>
+ * 		<CodeTabs.Tab value="hono">Hono</CodeTabs.Tab>
+ * 	</CodeTabs.List>
+ * 	<CodeTabs.Panels>
+ * 		<CodeTabs.Panel value="remix"><CodeBlock language="tsx" code={root} labels={labels} /></CodeTabs.Panel>
+ * 		<CodeTabs.Panel value="hono"><CodeBlock language="ts" code={app} labels={labels} /></CodeTabs.Panel>
+ * 	</CodeTabs.Panels>
+ * </CodeTabs>
  */
-export function CodeTabs(handle: Handle<CodeTabs.Props>) {
+export function CodeTabs(handle: Handle<CodeTabs.Props, CodeTabs.Context>) {
 	return () => {
-		let {
-			"aria-label": label,
-			mix,
-			persist = "local",
-			selected,
-			syncKey,
-			tabs,
-			...rest
-		} = handle.props;
-		let checked = tabs.some((tab) => tab.value === selected) ? selected : tabs[0]?.value;
+		let { children, mix, persist = "local", selected, syncKey, ...rest } = handle.props;
+		handle.context.set({ selected });
 
 		return (
 			<form
@@ -92,42 +112,7 @@ export function CodeTabs(handle: Handle<CodeTabs.Props>) {
 				{...{ [CODE_TABS_ATTRIBUTE]: syncKey ?? "" }}
 				mix={mergeMix([grid(), gap(2), minIs(0)], mix)}
 			>
-				<div
-					role="radiogroup"
-					aria-label={label}
-					data-slot="code-tabs-list"
-					mix={[
-						raw({
-							display: "flex",
-							minInlineSize: 0,
-							overflowX: "auto",
-							scrollbarWidth: "thin",
-							borderBlockEnd: "1px solid var(--ui-neutral-border)",
-						}),
-					]}
-				>
-					{tabs.map((tab) => (
-						<label key={tab.value} mix={[text("sm"), weight("medium"), tabRules()]}>
-							<input
-								type="radio"
-								name={RADIO_NAME}
-								value={tab.value}
-								defaultChecked={tab.value === checked}
-								mix={[visuallyHidden()]}
-							/>
-							{tab.label}
-						</label>
-					))}
-				</div>
-
-				<div data-slot="code-tabs-panels" mix={[grid(), minIs(0)]}>
-					{tabs.map((tab, index) => (
-						<div key={tab.value} data-slot="code-tabs-panel" mix={[panelRules(index)]}>
-							{tab.children}
-						</div>
-					))}
-				</div>
-
+				{children}
 				{syncKey ? <CodeTabsSync syncKey={syncKey} persist={persist} /> : null}
 			</form>
 		);
@@ -135,9 +120,104 @@ export function CodeTabs(handle: Handle<CodeTabs.Props>) {
 }
 
 /**
+ * The strip of tabs as a radio group, scrolling sideways when it outgrows the column.
+ *
+ * @param handle Runtime handle carrying the group's props.
+ * @returns The render function producing the strip.
+ */
+CodeTabs.List = function CodeTabsList(handle: Handle<CodeTabs.ListProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				role="radiogroup"
+				{...rest}
+				data-slot="code-tabs-list"
+				mix={mergeMix(
+					[
+						raw({
+							display: "flex",
+							minInlineSize: 0,
+							overflowX: "auto",
+							scrollbarWidth: "thin",
+							borderBlockEnd: "1px solid var(--ui-neutral-border)",
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * One tab: a visually hidden radio carrying its value inside the label the reader clicks,
+ * checked when it is the set's `selected` value.
+ *
+ * @param handle Runtime handle carrying the label's props.
+ * @returns The render function producing the tab.
+ */
+CodeTabs.Tab = function CodeTabsTab(handle: Handle<CodeTabs.TabProps>) {
+	return () => {
+		let { children, mix, value, ...rest } = handle.props;
+		let { selected } = (handle.context.get(CodeTabs) as CodeTabs.Context | undefined) ?? {};
+		return (
+			<label
+				{...rest}
+				data-slot="code-tabs-tab"
+				mix={mergeMix([text("sm"), weight("medium"), tabRules()], mix)}
+			>
+				<input
+					type="radio"
+					name={RADIO_NAME}
+					value={value}
+					defaultChecked={value === selected}
+					mix={[visuallyHidden()]}
+				/>
+				{children}
+			</label>
+		);
+	};
+};
+
+/**
+ * The stack of panels, every one in the same grid cell.
+ *
+ * @param handle Runtime handle carrying the stack's props.
+ * @returns The render function producing the stack.
+ */
+CodeTabs.Panels = function CodeTabsPanels(handle: Handle<CodeTabs.PanelsProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return <div {...rest} data-slot="code-tabs-panels" mix={mergeMix([grid(), minIs(0)], mix)} />;
+	};
+};
+
+/**
+ * What one tab shows, usually a `CodeBlock`, visible while that tab is checked; while no tab
+ * is checked the first panel shows.
+ *
+ * @param handle Runtime handle carrying the panel's props.
+ * @returns The render function producing the panel.
+ */
+CodeTabs.Panel = function CodeTabsPanel(handle: Handle<CodeTabs.PanelProps>) {
+	return () => {
+		let { mix, value, ...rest } = handle.props;
+		return (
+			<div
+				{...rest}
+				data-slot="code-tabs-panel"
+				{...{ [PANEL]: value }}
+				mix={mergeMix([panelRules(value)], mix)}
+			/>
+		);
+	};
+};
+
+/**
  * A tab label's rules in one block, so its checked, focused and reduced-motion states
  * resolve by specificity: muted until checked, with an underline that grows from the
- * centre when its radio is checked.
+ * centre when its radio is checked. The first tab reads as checked while no radio is.
  */
 function tabRules() {
 	return raw({
@@ -163,6 +243,8 @@ function tabRules() {
 		"&:hover": { color: "var(--ui-neutral-fg-emphasis)" },
 		"&:has(input:checked)": { color: "var(--ui-neutral-fg-emphasis)" },
 		"&:has(input:checked)::after": { transform: "scaleX(1)" },
+		[`${UNCHOSEN} > &:first-child`]: { color: "var(--ui-neutral-fg-emphasis)" },
+		[`${UNCHOSEN} > &:first-child::after`]: { transform: "scaleX(1)" },
 		"&:has(input:focus-visible)": {
 			outline: "2px solid var(--ui-brand-ring)",
 			outlineOffset: "-2px",
@@ -178,13 +260,15 @@ function tabRules() {
 /**
  * A panel's rules: every panel fills the one shared cell and stays laid out while hidden,
  * which sizes the stack to the tallest; `visibility` keeps a hidden panel out of the
- * accessibility tree and the tab order, and the panel shows while the tab at its index is
- * checked. Its last child stretches so every panel's frame ends on one edge.
+ * accessibility tree and the tab order, and the panel shows while the radio with its value
+ * is checked, or while none is and it comes first. Its last child stretches so every
+ * panel's frame ends on one edge.
  *
- * @param index The panel's position, which pairs it with the tab at the same position.
+ * @param value The value of the tab that shows the panel.
  */
-function panelRules(index: number) {
-	let shown = `&:is([${CODE_TABS_ATTRIBUTE}]:has(> [data-slot="code-tabs-list"] > label:nth-child(${index + 1}) > input:checked) > [data-slot="code-tabs-panels"] > *)`;
+function panelRules(value: string) {
+	let checked = `input[type="radio"][value=${JSON.stringify(value)}]:checked`;
+	let shown = `&:is([${CODE_TABS_ATTRIBUTE}]:has(${checked}) *), &:is([${CODE_TABS_ATTRIBUTE}]:not(:has(input:checked)) *):first-child`;
 	let rules: CSSStyles = {
 		gridArea: "1 / 1",
 		display: "flex",

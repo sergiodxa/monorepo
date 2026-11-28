@@ -335,8 +335,8 @@ one the page uses in the browser entry.
 - `FileTree` — project layout from `nodes`: `<details>` directories, per-type file icons, `highlight` pill, `comment`, `"…"`; `.Title` captions it.
 - `UiLabel`, `UiPath` — a product control's name as a sans chip, and a click path of `UiLabel` children joined by `→`.
 - `PlanNotice` — the one-sentence plan or role box under a help page's title.
-- `CodeTabs` — radio tabs over code; `syncKey` switches every set together and `persist` (`cookie` | `local`) remembers it.
-- `InstallCommand` — `packages` (and `dev`) spelled for npm, pnpm, yarn and bun in `CodeTabs` synced on `package-manager`.
+- `CodeTabs` — `.List` of `.Tab`s over `.Panels` of `.Panel`s paired by `value`; `syncKey` switches every set together and `persist` (`cookie` | `local`) remembers it.
+- `InstallCommand` — `packages` (and `dev`) spelled for npm, pnpm, yarn and bun in `CodeTabs` synced on `package-manager`; children title each block.
 - `PropsTable` — name/type/default/required/description `rows`; `children` expand in place, rows stack below 36rem.
 - `CodeTabsSync` — the island `CodeTabs` hydrates (`@sdxc/ui/docs/code-tabs-sync`).
 - `DocsPageHeader` — `.Crumbs`/`.Crumb`, `.Title` (`<h1>`), `.Description`, and a `.Meta` row with `.Updated` and page actions.

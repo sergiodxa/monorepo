@@ -68,10 +68,11 @@ function installSet(persist: CodeTabs.Props["persist"] = "local") {
 			packages={["@sdxc/ui"]}
 			syncKey={SYNC_KEY}
 			persist={persist}
-			title="Terminal"
 			aria-label="Package manager"
 			labels={LABELS}
-		/>
+		>
+			Terminal
+		</InstallCommand>
 	);
 }
 
@@ -98,27 +99,20 @@ function choose(radio: HTMLInputElement) {
 describe("CodeTabs", () => {
 	test("switches the visible panel with its radios alone, keeping one height", () => {
 		mount(
-			<CodeTabs
-				aria-label="Language"
-				tabs={[
-					{
-						label: "TypeScript",
-						value: "ts",
-						children: <CodeBlock language="ts" code="let a: number = 1;" labels={LABELS} />,
-					},
-					{
-						label: "JavaScript",
-						value: "js",
-						children: (
-							<CodeBlock
-								language="js"
-								code={"let a = 1;\nlet b = 2;\nlet c = 3;"}
-								labels={LABELS}
-							/>
-						),
-					},
-				]}
-			/>,
+			<CodeTabs>
+				<CodeTabs.List aria-label="Language">
+					<CodeTabs.Tab value="ts">TypeScript</CodeTabs.Tab>
+					<CodeTabs.Tab value="js">JavaScript</CodeTabs.Tab>
+				</CodeTabs.List>
+				<CodeTabs.Panels>
+					<CodeTabs.Panel value="ts">
+						<CodeBlock language="ts" code="let a: number = 1;" labels={LABELS} />
+					</CodeTabs.Panel>
+					<CodeTabs.Panel value="js">
+						<CodeBlock language="js" code={"let a = 1;\nlet b = 2;\nlet c = 3;"} labels={LABELS} />
+					</CodeTabs.Panel>
+				</CodeTabs.Panels>
+			</CodeTabs>,
 		);
 		let set = document.querySelector<HTMLElement>('[data-slot="code-tabs"]')!;
 		let before = set.getBoundingClientRect().height;
@@ -130,6 +124,31 @@ describe("CodeTabs", () => {
 		expect(document.querySelector('[role="radiogroup"]')!.getAttribute("aria-label")).toBe(
 			"Language",
 		);
+	});
+
+	test("shows the first panel and marks the first tab while no tab is checked", () => {
+		mount(
+			<CodeTabs selected="missing">
+				<CodeTabs.List aria-label="Language">
+					<CodeTabs.Tab value="ts">TypeScript</CodeTabs.Tab>
+					<CodeTabs.Tab value="js">JavaScript</CodeTabs.Tab>
+				</CodeTabs.List>
+				<CodeTabs.Panels>
+					<CodeTabs.Panel value="ts">
+						<CodeBlock language="ts" code="ts" labels={LABELS} />
+					</CodeTabs.Panel>
+					<CodeTabs.Panel value="js">
+						<CodeBlock language="js" code="js" labels={LABELS} />
+					</CodeTabs.Panel>
+				</CodeTabs.Panels>
+			</CodeTabs>,
+		);
+		let first = document.querySelector('[role="radiogroup"] > label')!;
+
+		expect(visiblePanel(0)).toBe("ts");
+		expect(getComputedStyle(first, "::after").transform).toBe("matrix(1, 0, 0, 1, 0, 0)");
+		choose(radios(0)[1]!);
+		expect(visiblePanel(0)).toBe("js");
 	});
 
 	test("renders the selected tab the server passes", () => {
