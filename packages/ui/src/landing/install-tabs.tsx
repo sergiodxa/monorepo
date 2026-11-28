@@ -16,7 +16,7 @@ import { cursor, raw, mergeMix } from "@sdxc/u/general";
 import { basis, flex, flexWrap, gap, hidden, items, justify } from "@sdxc/u/layout";
 import { overflow, overflowX } from "@sdxc/u/overflow";
 import { minIs, p } from "@sdxc/u/size";
-import { precededBy, when } from "@sdxc/u/state";
+import { precededBy } from "@sdxc/u/state";
 import { font, text, weight } from "@sdxc/u/typography";
 
 /**
@@ -52,20 +52,19 @@ export namespace InstallTabs {
 	export interface OptionProps extends TagProps<"div"> {
 		/** Radio value written for this dialect. */
 		value: string;
-		/** Visible tab label for the dialect. */
-		label: RemixNode;
 		/**
 		 * Marks this dialect as the initially selected one. Only one option in
 		 * a strip should pass `defaultChecked`.
 		 */
 		defaultChecked?: boolean;
-		/**
-		 * Optional trailing control beside the command — typically a copy
-		 * button the page supplies.
-		 */
-		actions?: RemixNode;
-		/** Command or snippet shown when this dialect is selected. */
+		/** The dialect's {@link InstallTabs.Label} and {@link InstallTabs.Panel}. */
 		children: RemixNode;
+	}
+
+	/** What {@link InstallTabs.Option} resolves for its parts. */
+	export interface OptionContext {
+		/** Id of the option's radio, which its label points at. */
+		inputId: string;
 	}
 }
 
@@ -78,11 +77,12 @@ export namespace InstallTabs {
  * @returns The render function producing the strip's markup.
  * @example
  * <InstallTabs name="pkg" aria-label={t("install.label")}>
- * 	<InstallTabs.Option value="bun" label="bun" defaultChecked>
- * 		bun add @sdxc/ui
- * 	</InstallTabs.Option>
- * 	<InstallTabs.Option value="npm" label="npm">
- * 		npm add @sdxc/ui
+ * 	<InstallTabs.Option value="bun" defaultChecked>
+ * 		<InstallTabs.Label>bun</InstallTabs.Label>
+ * 		<InstallTabs.Panel>
+ * 			<InstallTabs.Command>bun add @sdxc/ui</InstallTabs.Command>
+ * 			{copyButton}
+ * 		</InstallTabs.Panel>
  * 	</InstallTabs.Option>
  * </InstallTabs>
  */
@@ -114,20 +114,22 @@ export function InstallTabs(handle: Handle<InstallTabs.Props, InstallTabs.Contex
 }
 
 /**
- * One dialect: a radio, its label, and a command row that shows when checked.
- * The command row keys off the adjacent `input:checked + label + &` chain so a
- * checked earlier dialect never reveals a later row.
+ * One dialect: a hidden radio, then its {@link InstallTabs.Label} and
+ * {@link InstallTabs.Panel}. Every option's label lines up in the tab row, and its panel shows
+ * under the row while the option's radio is checked.
  *
  * @param handle Runtime handle carrying the option's props.
  * @returns The render function producing the option's markup.
  */
-InstallTabs.Option = function InstallTabsOption(handle: Handle<InstallTabs.OptionProps>) {
+InstallTabs.Option = function InstallTabsOption(
+	handle: Handle<InstallTabs.OptionProps, InstallTabs.OptionContext>,
+) {
 	return () => {
-		let { actions, children, defaultChecked, label, mix, value, ...rest } = handle.props;
+		let { children, defaultChecked, mix, value, ...rest } = handle.props;
 		let context = handle.context.get(InstallTabs) as InstallTabs.Context | undefined;
 		let groupName = context?.name ?? "install-tabs";
 		let inputId = `${groupName}-${value}`;
-		let valueId = `${inputId}-value`;
+		handle.context.set({ inputId });
 
 		return (
 			<div
@@ -144,9 +146,36 @@ InstallTabs.Option = function InstallTabsOption(handle: Handle<InstallTabs.Optio
 					defaultChecked={defaultChecked}
 					mix={[visuallyHidden()]}
 				/>
-				<label
-					htmlFor={inputId}
-					mix={[
+				{children}
+			</div>
+		);
+	};
+};
+
+/** The radio id of the option a part sits in, or a placeholder for a lone part. */
+function optionInputId(handle: Handle<object>): string {
+	let context = handle.context.get(InstallTabs.Option) as InstallTabs.OptionContext | undefined;
+	return context?.inputId ?? "install-tabs-option";
+}
+
+/**
+ * The dialect's tab in the row across the strip's top, underlined in the brand while its
+ * option is selected.
+ *
+ * @param handle Runtime handle carrying the host `<label>`'s props.
+ * @returns The render function producing the tab.
+ * @example <InstallTabs.Label>bun</InstallTabs.Label>
+ */
+InstallTabs.Label = function InstallTabsLabel(handle: Handle<TagProps<"label">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<label
+				{...rest}
+				htmlFor={optionInputId(handle)}
+				data-slot="install-tabs-label"
+				mix={mergeMix(
+					[
 						raw({ order: -1 }),
 						p(2, 3),
 						fg("neutral"),
@@ -160,35 +189,72 @@ InstallTabs.Option = function InstallTabsOption(handle: Handle<InstallTabs.Optio
 							borderEdge("block-end", { color: "brand", width: 2, style: "solid" }),
 						]),
 						precededBy("input:focus-visible", outline({ color: "brand.ring", offset: -2 })),
-					]}
-				>
-					{label}
-				</label>
-				<div
-					mix={[
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The row under the tabs that shows while its option is selected: the
+ * {@link InstallTabs.Command} at the start and any control written after it, such as a copy
+ * button, at the end.
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the row.
+ * @example
+ * <InstallTabs.Panel>
+ * 	<InstallTabs.Command>bun add @sdxc/ui</InstallTabs.Command>
+ * </InstallTabs.Panel>
+ */
+InstallTabs.Panel = function InstallTabsPanel(handle: Handle<TagProps<"div">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				{...rest}
+				data-slot="install-tabs-panel"
+				mix={mergeMix(
+					[
 						basis("100%"),
 						hidden(),
 						items("center"),
 						justify("between"),
 						gap(3),
 						p(2, 2, 2, 3),
-						borderEdge("block-start", {
-							color: "neutral",
-							width: 1,
-							style: "solid",
-						}),
-						when(":is(input:checked) + label + &", raw({ display: "flex" })),
-					]}
-				>
-					<code
-						id={valueId}
-						mix={[font("mono"), text("sm"), fg("neutral.emphasis"), minIs(0), overflowX("auto")]}
-					>
-						{children}
-					</code>
-					{actions}
-				</div>
-			</div>
+						borderEdge("block-start", { color: "neutral", width: 1, style: "solid" }),
+						precededBy("input:checked", raw({ display: "flex" })),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The command itself in mono, scrolling sideways inside the row when it outgrows it. Its id
+ * is the option's radio id plus `-value`, so a copy button can name it as its source.
+ *
+ * @param handle Runtime handle carrying the host `<code>`'s props.
+ * @returns The render function producing the command.
+ * @example <InstallTabs.Command>bun add @sdxc/ui</InstallTabs.Command>
+ */
+InstallTabs.Command = function InstallTabsCommand(handle: Handle<TagProps<"code">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<code
+				id={`${optionInputId(handle)}-value`}
+				{...rest}
+				data-slot="install-tabs-command"
+				mix={mergeMix(
+					[font("mono"), text("sm"), fg("neutral.emphasis"), minIs(0), overflowX("auto")],
+					mix,
+				)}
+			/>
 		);
 	};
 };
