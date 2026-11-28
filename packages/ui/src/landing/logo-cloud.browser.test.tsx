@@ -53,7 +53,12 @@ afterEach(() => {
 
 describe("LogoCloud tiles", () => {
 	test("puts every mark on a tinted 3:2 tile, six to a row at 1024px", () => {
-		let host = mount(<LogoCloud layout="tiles">{marks()}</LogoCloud>, 1024);
+		let host = mount(
+			<LogoCloud layout="tiles">
+				<LogoCloud.Marks>{marks()}</LogoCloud.Marks>
+			</LogoCloud>,
+			1024,
+		);
 		let [row] = rows(host);
 		let tile = host.querySelector<Element>('[data-slot="logo-cloud-marks"] > *')!;
 
@@ -63,7 +68,12 @@ describe("LogoCloud tiles", () => {
 	});
 
 	test("leaves no short last row for six marks on a phone", () => {
-		let host = mount(<LogoCloud layout="tiles">{marks()}</LogoCloud>, 360);
+		let host = mount(
+			<LogoCloud layout="tiles">
+				<LogoCloud.Marks>{marks()}</LogoCloud.Marks>
+			</LogoCloud>,
+			360,
+		);
 		let grouped = rows(host);
 
 		expect(grouped.map((row) => row.length)).toEqual([2, 2, 2]);
@@ -73,7 +83,12 @@ describe("LogoCloud tiles", () => {
 
 describe("LogoCloud ruled", () => {
 	test("frames the grid with an outer hairline", () => {
-		let host = mount(<LogoCloud layout="ruled">{marks()}</LogoCloud>, 1024);
+		let host = mount(
+			<LogoCloud layout="ruled">
+				<LogoCloud.Marks>{marks()}</LogoCloud.Marks>
+			</LogoCloud>,
+			1024,
+		);
 		let grid = host.querySelector<HTMLElement>('[data-slot="logo-cloud-marks"]')!;
 
 		expect(getComputedStyle(grid).boxShadow).toContain("inset");
@@ -82,7 +97,12 @@ describe("LogoCloud ruled", () => {
 
 describe("LogoCloud marquee", () => {
 	test("scrolls the marks on a doubled track at the logo height", () => {
-		let host = mount(<LogoCloud layout="marquee">{marks()}</LogoCloud>, 800);
+		let host = mount(
+			<LogoCloud layout="marquee">
+				<LogoCloud.Marks>{marks()}</LogoCloud.Marks>
+			</LogoCloud>,
+			800,
+		);
 		let track = host.querySelector<HTMLElement>('[data-slot="marquee-track"]')!;
 		let mark = host.querySelector<Element>('[data-slot="marquee-group"] > svg')!;
 
@@ -96,12 +116,14 @@ describe("--logo-scale", () => {
 	test("stands one mark taller than its neighbours", () => {
 		let host = mount(
 			<LogoCloud>
-				<svg viewBox="0 0 24 24" aria-label="Glyph" style="--logo-scale: 1.5">
-					<rect width="24" height="24" />
-				</svg>
-				<svg viewBox="0 0 80 24" aria-label="Wordmark">
-					<rect width="80" height="24" />
-				</svg>
+				<LogoCloud.Marks>
+					<svg viewBox="0 0 24 24" aria-label="Glyph" style="--logo-scale: 1.5">
+						<rect width="24" height="24" />
+					</svg>
+					<svg viewBox="0 0 80 24" aria-label="Wordmark">
+						<rect width="80" height="24" />
+					</svg>
+				</LogoCloud.Marks>
 			</LogoCloud>,
 			600,
 		);

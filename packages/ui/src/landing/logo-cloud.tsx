@@ -80,13 +80,23 @@ export namespace LogoCloud {
 	export interface Props extends TagProps<"div"> {
 		/** Arrangement. Defaults to {@link DEFAULT_LAYOUT}. */
 		layout?: Layout;
-		/** A line above the marks, such as "Trusted by teams at". */
-		label?: RemixNode;
 		/**
 		 * Draws inline-SVG marks in the body ink and turns image marks grayscale, so a
 		 * row of brand colors reads as one band; marks never lose opacity.
 		 */
 		muted?: boolean;
+		/** An optional {@link LogoCloud.Label}, then {@link LogoCloud.Marks}. */
+		children: RemixNode;
+	}
+
+	/** What {@link LogoCloud} resolves for its parts. */
+	export interface Context {
+		layout: Layout;
+		muted: boolean;
+	}
+
+	/** Every native `<div>` attribute, plus the marks themselves. */
+	export interface MarksProps extends TagProps<"div"> {
 		/**
 		 * Consumer-supplied marks — `<img>` or inline SVG children. The cloud sizes each
 		 * direct child; an SVG draws with `currentColor`, and a `--logo-scale` style on a
@@ -96,25 +106,37 @@ export namespace LogoCloud {
 	}
 }
 
+/** The cloud's resolved layout, or the defaults for a part rendered alone. */
+function cloudContext(handle: Handle<object>): LogoCloud.Context {
+	let context = handle.context.get(LogoCloud) as LogoCloud.Context | undefined;
+	return context ?? { layout: DEFAULT_LAYOUT, muted: false };
+}
+
 /**
- * Lays logo children out by `layout`, sizes each direct child to the logo height, and
- * draws an optional label above them.
+ * Lays its label and marks out for `layout`: a row or spread centres them, a grid stretches
+ * them across the measure.
  *
  * @param handle Runtime handle carrying the host `<div>`'s props.
  * @returns The render function producing the cloud's markup.
  * @example
- * <LogoCloud layout="spread" label={t("proof.label")}>
- * 	<img src={acme} alt="Acme" />
- * 	<img src={globex} alt="Globex" />
+ * <LogoCloud layout="spread">
+ * 	<LogoCloud.Label>{t("proof.label")}</LogoCloud.Label>
+ * 	<LogoCloud.Marks>
+ * 		<img src={acme} alt="Acme" />
+ * 		<img src={globex} alt="Globex" />
+ * 	</LogoCloud.Marks>
  * </LogoCloud>
  * @example
- * <LogoCloud layout="grid" muted>{marks}</LogoCloud>
+ * <LogoCloud layout="grid" muted>
+ * 	<LogoCloud.Marks>{marks}</LogoCloud.Marks>
+ * </LogoCloud>
  */
-export function LogoCloud(handle: Handle<LogoCloud.Props>) {
+export function LogoCloud(handle: Handle<LogoCloud.Props, LogoCloud.Context>) {
 	return () => {
-		let { children, label, layout, mix, muted, ...rest } = handle.props;
+		let { layout, mix, muted, ...rest } = handle.props;
 		let resolvedLayout = layout ?? DEFAULT_LAYOUT;
 		let isGrid = GRID_LAYOUTS.has(resolvedLayout);
+		handle.context.set({ layout: resolvedLayout, muted: Boolean(muted) });
 
 		return (
 			<div
@@ -130,39 +152,77 @@ export function LogoCloud(handle: Handle<LogoCloud.Props>) {
 					],
 					mix,
 				)}
-			>
-				{label ? (
-					<p
-						data-slot="logo-cloud-label"
-						mix={[
-							text("base"),
-							weight("medium"),
-							fg("neutral.emphasis"),
-							raw({ marginBlockEnd: isGrid ? "1.5rem" : "2.5rem", textAlign: "center" }),
-						]}
-					>
-						{label}
-					</p>
-				) : null}
-				{resolvedLayout === "marquee" ? (
-					<Marquee
-						data-slot="logo-cloud-marks"
-						mix={[
-							raw({ color: ink(Boolean(muted)) }),
-							markSize(Boolean(muted), '& [data-slot="marquee-group"] > *'),
-						]}
-					>
-						{children}
-					</Marquee>
-				) : (
-					<div data-slot="logo-cloud-marks" mix={[marks(resolvedLayout, Boolean(muted))]}>
-						{children}
-					</div>
-				)}
-			</div>
+			/>
 		);
 	};
 }
+
+/**
+ * A line above the marks, such as "Trusted by teams at", centred in the heading ink with
+ * more room under it over a row than over a grid.
+ *
+ * @param handle Runtime handle carrying the host `<p>`'s props.
+ * @returns The render function producing the line.
+ * @example <LogoCloud.Label>Trusted by teams at</LogoCloud.Label>
+ */
+LogoCloud.Label = function LogoCloudLabel(handle: Handle<TagProps<"p">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let isGrid = GRID_LAYOUTS.has(cloudContext(handle).layout);
+		return (
+			<p
+				{...rest}
+				data-slot="logo-cloud-label"
+				mix={mergeMix(
+					[
+						text("base"),
+						weight("medium"),
+						fg("neutral.emphasis"),
+						raw({ marginBlockEnd: isGrid ? "1.5rem" : "2.5rem", textAlign: "center" }),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The marks themselves, each direct child sized to the logo height and arranged by the
+ * cloud's `layout`: a flowing row, ruled grid cells, tinted tiles, or a scrolling marquee.
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the marks.
+ * @example
+ * <LogoCloud.Marks>
+ * 	<img src={acme} alt="Acme" />
+ * </LogoCloud.Marks>
+ */
+LogoCloud.Marks = function LogoCloudMarks(handle: Handle<LogoCloud.MarksProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		let { layout, muted } = cloudContext(handle);
+		if (layout === "marquee") {
+			return (
+				<Marquee
+					{...rest}
+					data-slot="logo-cloud-marks"
+					mix={mergeMix(
+						[raw({ color: ink(muted) }), markSize(muted, '& [data-slot="marquee-group"] > *')],
+						mix,
+					)}
+				>
+					{children}
+				</Marquee>
+			);
+		}
+		return (
+			<div {...rest} data-slot="logo-cloud-marks" mix={mergeMix([marks(layout, muted)], mix)}>
+				{children}
+			</div>
+		);
+	};
+};
 
 /**
  * The marks row in one rule, so a layout's sizing, ruling and dimming never compete with

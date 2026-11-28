@@ -275,8 +275,8 @@ Landing bands, composition craft and animated visuals. Every piece imports from
 - `LandingSection` — landing band (`tone` incl. `brand` | `gradient`, `spacing`, `align`, `ruled`, `inset`, `variant="frame"`).
 - `LandingHeader` — eyebrow + chapter title + lead (`eyebrowVariant`: `mono` | `quiet` | `soft` | `pill` | `numbered`).
 - `Split`, `Split.Copy`, `Split.Media` — two-column band content (`lean`, optional `checks`).
-- `StatStrip`, `StatStrip.Item` — numeric proof strip (`ruled` | `gap`).
-- `LogoCloud` — adopter marks at `--ui-landing-logo-height` (`layout`: `row` | `spread` | `grid`, `label`, `muted`).
+- `StatStrip` — numeric proof strip from parts (`.Item`, `.Figure`, `.Label`; `ruled` | `gap`).
+- `LogoCloud` — adopter marks at `--ui-landing-logo-height` from parts (`.Label`, `.Marks`; `layout`, `muted`).
 - `Feature`, `Feature.Grid` — claim cells in a grid of cards or a hairline mosaic (`variant`).
 
 **Building blocks**
