@@ -12,13 +12,14 @@ import type { Handle, Props as TagProps, RemixNode } from "remix/component";
 import { CheckIcon } from "@sdxc/icons";
 import { visuallyHidden } from "@sdxc/u/a11y";
 import { keyframes } from "@sdxc/u/animation";
-import { raw } from "@sdxc/u/general";
+import { mergeMix, raw } from "@sdxc/u/general";
 import { motionSafe } from "@sdxc/u/responsive";
 import { when } from "@sdxc/u/state";
 
 import { landingSurface } from "../styles/landing.js";
 
 import { MotionLoop } from "./motion-loop.js";
+import { hasParts } from "./utils/has-parts.js";
 
 /** Length of one loop: the messages play, the outcome holds, then everything resets. */
 const CYCLE_SECONDS = 10;
@@ -73,7 +74,7 @@ export namespace SequenceDiagram {
 	/**
 	 * Props accepted by {@link SequenceDiagram}.
 	 */
-	export interface Props extends Omit<TagProps<"div">, "children"> {
+	export interface Props extends TagProps<"div"> {
 		/** Accessible name of the message list. Required — the library ships no copy. */
 		"aria-label": string;
 		/** Accessible name of the pause toggle. */
@@ -82,10 +83,16 @@ export namespace SequenceDiagram {
 		actors: readonly Actor[];
 		/** The messages, in the order they are sent. */
 		messages: readonly Message[];
-		/** The result badge that appears once the last message lands, such as "Signed in". */
-		outcome?: RemixNode;
-		/** A note across from the outcome, such as what the exchange protects against. */
-		footnote?: RemixNode;
+		/**
+		 * {@link SequenceDiagram.Outcome} and {@link SequenceDiagram.Footnote}, set on a ruled line
+		 * under the exchange; the line is left out when neither is given.
+		 */
+		children?: RemixNode;
+	}
+
+	/** What {@link SequenceDiagram} resolves for its parts: when the last message lands. */
+	export interface Context {
+		count: number;
 	}
 }
 
@@ -102,22 +109,23 @@ export namespace SequenceDiagram {
  * 	aria-label="A PKCE sign-in"
  * 	actors={[{ name: "Browser" }, { name: "Your app" }]}
  * 	messages={[{ from: 0, to: 1, label: "Open /login" }]}
- * 	outcome="Signed in"
- * />
+ * >
+ * 	<SequenceDiagram.Outcome>Signed in</SequenceDiagram.Outcome>
+ * </SequenceDiagram>
  */
-export function SequenceDiagram(handle: Handle<SequenceDiagram.Props>) {
+export function SequenceDiagram(handle: Handle<SequenceDiagram.Props, SequenceDiagram.Context>) {
 	return () => {
 		let {
 			"aria-label": label,
 			actors,
-			footnote,
+			children,
 			messages,
 			mix,
-			outcome,
 			pauseLabel,
 			...rest
 		} = handle.props;
 		let timing = timingFor(messages.length);
+		handle.context.set({ count: messages.length });
 		let columns = `repeat(${actors.length}, minmax(0, 1fr))`;
 
 		return (
@@ -202,44 +210,77 @@ export function SequenceDiagram(handle: Handle<SequenceDiagram.Props>) {
 						</ol>
 					</div>
 
-					{outcome === undefined && footnote === undefined ? null : (
-						<div
-							data-slot="sequence-diagram-footer"
-							mix={[
-								raw({
-									display: "flex",
-									flexWrap: "wrap",
-									alignItems: "center",
-									justifyContent: "space-between",
-									gap: "0.75rem",
-									paddingBlockStart: "1.25rem",
-									borderBlockStart:
-										"1px solid var(--ui-landing-hairline, var(--ui-neutral-border))",
-								}),
-							]}
-						>
-							{outcome === undefined ? null : (
-								<span data-slot="sequence-diagram-outcome" mix={[outcomeBadge(timing)]}>
-									<CheckIcon size={14} strokeWidth={2.5} aria-hidden="true" />
-									{outcome}
-								</span>
-							)}
-							{footnote === undefined ? null : (
-								<span
-									mix={[
-										detail(),
-										raw({ display: "inline-flex", alignItems: "center", gap: "0.375rem" }),
-									]}
-								>
-									{footnote}
-								</span>
-							)}
+					{hasParts(children) ? (
+						<div data-slot="sequence-diagram-footer" mix={[footerRow()]}>
+							{children}
 						</div>
-					)}
+					) : null}
 				</div>
 			</MotionLoop>
 		);
 	};
+}
+
+/**
+ * The result badge that fades in once the last message lands, such as "Signed in", with a
+ * check mark before its text. Without motion it shows from the start.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the badge.
+ * @example <SequenceDiagram.Outcome>Signed in</SequenceDiagram.Outcome>
+ */
+SequenceDiagram.Outcome = function SequenceDiagramOutcome(handle: Handle<TagProps<"span">>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		let context = handle.context.get(SequenceDiagram) as SequenceDiagram.Context | undefined;
+		return (
+			<span
+				{...rest}
+				data-slot="sequence-diagram-outcome"
+				mix={mergeMix([outcomeBadge(timingFor(context?.count ?? 0))], mix)}
+			>
+				<CheckIcon size={14} strokeWidth={2.5} aria-hidden="true" />
+				{children}
+			</span>
+		);
+	};
+};
+
+/**
+ * A quiet note across the ruled line from the outcome, such as what the exchange protects
+ * against; an icon written before its text sits centred beside it.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the note.
+ * @example <SequenceDiagram.Footnote>No secret leaves the browser</SequenceDiagram.Footnote>
+ */
+SequenceDiagram.Footnote = function SequenceDiagramFootnote(handle: Handle<TagProps<"span">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				{...rest}
+				data-slot="sequence-diagram-footnote"
+				mix={mergeMix(
+					[detail(), raw({ display: "inline-flex", alignItems: "center", gap: "0.375rem" })],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/** The ruled line under the exchange that spreads the outcome and footnote to either end. */
+function footerRow() {
+	return raw({
+		display: "flex",
+		flexWrap: "wrap",
+		alignItems: "center",
+		justifyContent: "space-between",
+		gap: "0.75rem",
+		paddingBlockStart: "1.25rem",
+		borderBlockStart: "1px solid var(--ui-landing-hairline, var(--ui-neutral-border))",
+	});
 }
 
 /** When each message of an exchange of a given length plays, in percent of the cycle. */

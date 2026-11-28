@@ -56,13 +56,10 @@ function mount(
 	host.style.cssText = `inline-size: ${width}px; container-type: inline-size`;
 	document.body.appendChild(host);
 	mounted = render(
-		<SequenceDiagram
-			aria-label="A PKCE sign-in"
-			actors={ACTORS}
-			messages={messages}
-			outcome="Signed in"
-			footnote="No client secret in the browser"
-		/>,
+		<SequenceDiagram aria-label="A PKCE sign-in" actors={ACTORS} messages={messages}>
+			<SequenceDiagram.Outcome>Signed in</SequenceDiagram.Outcome>
+			<SequenceDiagram.Footnote>No client secret in the browser</SequenceDiagram.Footnote>
+		</SequenceDiagram>,
 		{ container: host },
 	);
 	return host;
