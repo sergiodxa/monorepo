@@ -1,7 +1,7 @@
 /**
- * Label/value rows for one record's properties, as a `<dl>`: a fixed label column beside
- * each value that stacks once its container narrows, empty values named in words, and an
- * editable row whose value opens an anchored native popover holding the app's own form.
+ * Label/value rows for one record's properties, as a `<dl>` of parts: a fixed label column
+ * beside each value that stacks once its container narrows, empty values named in words, and
+ * an editable value that opens an anchored native popover holding the app's own form.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -51,40 +51,31 @@ export namespace PropertyList {
 		variant?: Variant;
 	}
 
+	/** Every native `<div>` attribute; a {@link PropertyList.Label} and a {@link PropertyList.Value} go inside. */
+	export interface ItemProps extends TagProps<"div"> {}
+
+	/** Every native `<dt>` attribute. */
+	export interface LabelProps extends TagProps<"dt"> {}
+
+	/** Every native `<dd>` attribute. */
+	export interface ValueProps extends TagProps<"dd"> {}
+
+	/** Every native `<span>` attribute. */
+	export interface EmptyProps extends TagProps<"span"> {}
+
 	/**
-	 * Makes a row editable in place: its value becomes a button that opens a popover
-	 * anchored under it, holding whatever form the app renders as `content`, or the app's
-	 * own popover given as `popover`.
+	 * Every native `<button>` attribute, with the `popovertarget` naming the popover it opens,
+	 * plus what the button does, read before the current value.
 	 */
-	export interface Edit {
-		/** Id of the popover, which the value button targets. */
-		id: string;
-		/** What the button does, read before the current value, such as "Edit assignee". */
+	export interface EditProps extends Omit<TagProps<"button">, "type"> {
+		popovertarget: string;
+		/** What the button does, such as "Edit assignee", read before the value it holds. */
 		label: string;
-		/** The popover's content: the app's form, its described options and its submit. */
-		content?: RemixNode;
-		/**
-		 * A whole popover whose `id` is `id`, drawn in place of the row's own and its `content`,
-		 * such as a `FilterMenu.Popover` picker for a multi-value property; the value button
-		 * still opens it and anchors it under the row.
-		 */
-		popover?: RemixNode;
 	}
 
-	/** Every native `<div>` attribute the row's group accepts, plus its label and value. */
-	export interface ItemProps extends Omit<TagProps<"div">, "children"> {
-		/** The property's name, rendered in the `<dt>`. */
-		label: RemixNode;
-		/**
-		 * What the row says when `children` is empty, such as "None" or "No reviews".
-		 *
-		 * @default "—"
-		 */
-		empty?: RemixNode;
-		/** Turns the value into a button opening an anchored edit popover. */
-		edit?: Edit;
-		/** The value: text, a link, a badge, an avatar with a name. */
-		children?: RemixNode;
+	/** Every {@link Popover} prop but its placement and role, with the `id` an edit button opens. */
+	export interface PopoverProps extends Omit<Popover.Props, "placement" | "role"> {
+		id: string;
 	}
 }
 
@@ -110,12 +101,14 @@ function isEmptyValue(node: RemixNode | undefined): boolean {
  * @returns The render function producing the list's markup.
  * @example
  * <PropertyList>
- * 	<PropertyList.Item label="Status"><Badge color="success">Up</Badge></PropertyList.Item>
- * 	<PropertyList.Item label="Reviewers" empty="No reviews" />
- * </PropertyList>
- * @example
- * <PropertyList variant="tiles">
- * 	<PropertyList.Item label="Uptime">99.98%</PropertyList.Item>
+ * 	<PropertyList.Item>
+ * 		<PropertyList.Label>Status</PropertyList.Label>
+ * 		<PropertyList.Value><Badge color="success">Up</Badge></PropertyList.Value>
+ * 	</PropertyList.Item>
+ * 	<PropertyList.Item>
+ * 		<PropertyList.Label>Reviewers</PropertyList.Label>
+ * 		<PropertyList.Value><PropertyList.Empty>No reviews</PropertyList.Empty></PropertyList.Value>
+ * 	</PropertyList.Item>
  * </PropertyList>
  */
 export function PropertyList(handle: Handle<PropertyList.Props, PropertyList.Context>) {
@@ -158,42 +151,17 @@ export function PropertyList(handle: Handle<PropertyList.Props, PropertyList.Con
 }
 
 /**
- * Renders one property. In the rows variant the label column holds `--ui-property-list-label-width`
- * (9rem) from a 22rem container up and stacks over the value below that; an empty row says so.
- * With `edit`, the value opens a Popover API popover with no script: the row's own or `popover`.
+ * One property. In the rows variant the label column holds `--ui-property-list-label-width`
+ * (9rem) from a 22rem container up and stacks over the value below that; in tiles each property
+ * is its own bordered tile.
  *
  * @param handle Runtime handle carrying the group `<div>`'s props.
- * @returns The render function producing the row's markup.
- * @example
- * <PropertyList.Item label="Owner"><a href="/people/ana">Ana Souza</a></PropertyList.Item>
- * @example
- * <PropertyList.Item
- * 	label="Assignee"
- * 	empty="No one"
- * 	edit={{ id: "edit-assignee", label: "Edit assignee", content: <AssigneeForm /> }}
- * >
- * 	{assignee?.name}
- * </PropertyList.Item>
- * @example
- * <PropertyList.Item label="Labels" empty="None yet"
- * 	edit={{ id: "edit-labels", label: "Edit labels", popover: <FilterMenu.Popover id="edit-labels" {...picker} /> }}>
- * 	{chips}
- * </PropertyList.Item>
+ * @returns The render function producing the row.
  */
 PropertyList.Item = function PropertyListItem(handle: Handle<PropertyList.ItemProps>) {
 	return () => {
-		let { label, empty, edit, children, mix, ...rest } = handle.props;
-		let { variant } = handle.context.get(PropertyList);
-		let tiles = variant === "tiles";
-		let isEmpty = isEmptyValue(children);
-
-		let value = isEmpty ? (
-			<span data-slot="property-empty" mix={[fg("neutral.muted")]}>
-				{empty ?? DEFAULT_EMPTY}
-			</span>
-		) : (
-			children
-		);
+		let { mix, ...rest } = handle.props;
+		let tiles = variantOf(handle) === "tiles";
 
 		return (
 			<div
@@ -227,23 +195,58 @@ PropertyList.Item = function PropertyListItem(handle: Handle<PropertyList.ItemPr
 							],
 					mix,
 				)}
-			>
-				<dt
-					data-slot="property-label"
-					mix={[
+			/>
+		);
+	};
+};
+
+/**
+ * The property's name, muted, and smaller in a tile.
+ *
+ * @param handle Runtime handle carrying the host `<dt>`'s props.
+ * @returns The render function producing the label.
+ */
+PropertyList.Label = function PropertyListLabel(handle: Handle<PropertyList.LabelProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let tiles = variantOf(handle) === "tiles";
+		return (
+			<dt
+				data-slot="property-label"
+				{...rest}
+				mix={mergeMix(
+					[
 						m(0),
 						minIs(0),
 						fg("neutral.muted"),
 						tiles ? text("xs") : text("sm"),
 						leading("1.25rem"),
 						pb(tiles ? 0 : 1.5),
-					]}
-				>
-					{label}
-				</dt>
-				<dd
-					data-slot="property-value"
-					mix={[
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The value: text, a link, a badge, an avatar with a name, or a {@link PropertyList.Edit}. A
+ * value left empty reads as an em dash; write a {@link PropertyList.Empty} to name it in words.
+ *
+ * @param handle Runtime handle carrying the host `<dd>`'s props.
+ * @returns The render function producing the value.
+ */
+PropertyList.Value = function PropertyListValue(handle: Handle<PropertyList.ValueProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		let tiles = variantOf(handle) === "tiles";
+		return (
+			<dd
+				data-slot="property-value"
+				{...rest}
+				mix={mergeMix(
+					[
 						m(0),
 						minIs(0),
 						flex(),
@@ -253,53 +256,59 @@ PropertyList.Item = function PropertyListItem(handle: Handle<PropertyList.ItemPr
 						minBs("2rem"),
 						tabularNums(),
 						tiles ? [text("lg"), weight("semibold")] : null,
-					]}
-				>
-					{edit ? (
-						<PropertyEdit edit={edit} empty={isEmpty} labelRow={!tiles}>
-							{value}
-						</PropertyEdit>
-					) : (
-						value
-					)}
-				</dd>
-			</div>
+					],
+					mix,
+				)}
+			>
+				{isEmptyValue(children) ? (
+					<PropertyList.Empty>{DEFAULT_EMPTY}</PropertyList.Empty>
+				) : (
+					children
+				)}
+			</dd>
 		);
 	};
 };
 
-/** Props {@link PropertyEdit} reads. */
-interface PropertyEditProps {
-	edit: PropertyList.Edit;
-	empty: boolean;
-	/**
-	 * Sets the chevron at the end of the label's row while the label stacks above the value,
-	 * offset by the row's and the label's block padding so it centres on the label's line.
-	 */
-	labelRow: boolean;
-	children: RemixNode;
-}
+/**
+ * What an empty value says, in muted words such as "None" or "No reviews".
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the words.
+ */
+PropertyList.Empty = function PropertyListEmpty(handle: Handle<PropertyList.EmptyProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return <span data-slot="property-empty" {...rest} mix={mergeMix([fg("neutral.muted")], mix)} />;
+	};
+};
 
 /**
- * The editable value: a full-width button naming its action before the current value, its
- * chevron on the label's row, and the popover it opens, the row's own or the app's. As the
- * popover's invoker the button is its implicit anchor, so it opens under its row.
+ * Makes a value editable in place: a full-width button naming its action before the current
+ * value, its chevron on the label's row while the label stacks, opening the popover its
+ * `popovertarget` names, which it anchors under the row as that popover's invoker.
  *
- * @param handle Runtime handle carrying the edit description and the rendered value.
- * @returns The render function producing the button and its popover.
+ * @param handle Runtime handle carrying the button's props.
+ * @returns The render function producing the button.
+ * @example
+ * <PropertyList.Value>
+ * 	<PropertyList.Edit popovertarget="edit-assignee" label="Edit assignee">{assignee.name}</PropertyList.Edit>
+ * 	<PropertyList.Popover id="edit-assignee" aria-label="Edit assignee"><AssigneeForm /></PropertyList.Popover>
+ * </PropertyList.Value>
  */
-function PropertyEdit(handle: Handle<PropertyEditProps>) {
+PropertyList.Edit = function PropertyListEdit(handle: Handle<PropertyList.EditProps>) {
 	return () => {
-		let { edit, children, labelRow } = handle.props;
+		let { label, children, mix, ...rest } = handle.props;
+		let labelRow = variantOf(handle) !== "tiles";
 
 		return (
-			<>
-				<button
-					type="button"
-					data-slot="property-edit"
-					popovertarget={edit.id}
-					aria-haspopup="dialog"
-					mix={[
+			<button
+				type="button"
+				data-slot="property-edit"
+				aria-haspopup="dialog"
+				{...rest}
+				mix={mergeMix(
+					[
 						flex(),
 						items("center"),
 						justify("between"),
@@ -322,49 +331,72 @@ function PropertyEdit(handle: Handle<PropertyEditProps>) {
 						transition("background-color"),
 						hover(bg("neutral.tint")),
 						focusVisible(outline({ color: "brand.ring", width: 2, offset: -2 })),
+					],
+					mix,
+				)}
+			>
+				<span mix={[flex(), items("center"), gap(1.5), raw({ flexWrap: "wrap" }), minIs(0)]}>
+					<span mix={[visuallyHidden()]}>{`${label}: `}</span>
+					{children}
+				</span>
+				<span
+					aria-hidden="true"
+					mix={[
+						flex(),
+						items("center"),
+						shrink(0),
+						raw({ alignSelf: "flex-start", blockSize: "1.5rem" }),
+						labelRow
+							? raw({
+									position: "absolute",
+									insetBlockStart: "0.625rem",
+									insetInlineEnd: 0,
+									blockSize: "1.25rem",
+									[`@container ${PROPERTY_LIST_CONTAINER} (min-width: 22rem)`]: {
+										position: "static",
+										blockSize: "1.5rem",
+									},
+								})
+							: null,
 					]}
 				>
-					<span mix={[flex(), items("center"), gap(1.5), raw({ flexWrap: "wrap" }), minIs(0)]}>
-						<span mix={[visuallyHidden()]}>{`${edit.label}: `}</span>
-						{children}
-					</span>
-					<span
-						aria-hidden="true"
-						mix={[
-							flex(),
-							items("center"),
-							shrink(0),
-							raw({ alignSelf: "flex-start", blockSize: "1.5rem" }),
-							labelRow
-								? raw({
-										position: "absolute",
-										insetBlockStart: "0.625rem",
-										insetInlineEnd: 0,
-										blockSize: "1.25rem",
-										[`@container ${PROPERTY_LIST_CONTAINER} (min-width: 22rem)`]: {
-											position: "static",
-											blockSize: "1.5rem",
-										},
-									})
-								: null,
-						]}
-					>
-						<ChevronDownIcon size={14} mix={[fg("neutral.muted")]} />
-					</span>
-				</button>
-				{edit.popover ?? (
-					<Popover
-						id={edit.id}
-						placement="bottom-start"
-						role="dialog"
-						aria-label={edit.label}
-						data-slot="property-popover"
-						mix={[p(3), is("min(20rem, calc(100vw - 2rem))"), text("sm")]}
-					>
-						{edit.content}
-					</Popover>
-				)}
-			</>
+					<ChevronDownIcon size={14} mix={[fg("neutral.muted")]} />
+				</span>
+			</button>
 		);
 	};
+};
+
+/**
+ * The popover a {@link PropertyList.Edit} opens, under its row, holding the app's form, its
+ * described options and its submit. Any other popover with the same `id`, such as a
+ * `FilterMenu.Popover` picker, works in its place.
+ *
+ * @param handle Runtime handle carrying the popover's props.
+ * @returns The render function producing the popover.
+ */
+PropertyList.Popover = function PropertyListPopover(handle: Handle<PropertyList.PopoverProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<Popover
+				placement="bottom-start"
+				role="dialog"
+				data-slot="property-popover"
+				{...rest}
+				mix={[p(3), is("min(20rem, calc(100vw - 2rem))"), text("sm"), mix]}
+			/>
+		);
+	};
+};
+
+/**
+ * The list's variant as a part reads it, the default for a part rendered alone.
+ *
+ * @param handle The part's runtime handle.
+ * @returns The nearest list's variant.
+ */
+function variantOf(handle: Handle<object>): PropertyList.Variant {
+	let context = handle.context.get(PropertyList) as PropertyList.Context | undefined;
+	return context?.variant ?? DEFAULT_VARIANT;
 }

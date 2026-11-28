@@ -8,6 +8,7 @@
  */
 
 import type {} from "@vitest/browser-playwright";
+import type { Handle, RemixNode } from "remix/component";
 
 import { render } from "remix/component/test";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
@@ -24,28 +25,68 @@ function mount(node: JSX.Element, width = 480): HTMLElement {
 	return host;
 }
 
+/** Props {@link Row} reads. */
+interface RowProps {
+	label: string;
+	children?: RemixNode;
+}
+
+/** One plain label and value, the shape most rows here take. */
+function Row(handle: Handle<RowProps>) {
+	return () => (
+		<PropertyList.Item>
+			<PropertyList.Label>{handle.props.label}</PropertyList.Label>
+			<PropertyList.Value>{handle.props.children}</PropertyList.Value>
+		</PropertyList.Item>
+	);
+}
+
+/** Props {@link EditRow} reads. */
+interface EditRowProps {
+	label: string;
+	children: RemixNode;
+}
+
+/** A reviewers row whose value opens a small picker. */
+function EditRow(handle: Handle<EditRowProps>) {
+	return () => (
+		<PropertyList.Item>
+			<PropertyList.Label>{handle.props.label}</PropertyList.Label>
+			<PropertyList.Value>
+				<PropertyList.Edit popovertarget="edit-reviewers" label="Edit reviewers">
+					{handle.props.children}
+				</PropertyList.Edit>
+				<PropertyList.Popover id="edit-reviewers" aria-label="Edit reviewers">
+					<p>Picker</p>
+				</PropertyList.Popover>
+			</PropertyList.Value>
+		</PropertyList.Item>
+	);
+}
+
 /** A monitor's properties, one of them editable and one of them empty. */
 function Monitor() {
 	return () => (
 		<PropertyList>
-			<PropertyList.Item label="Status">Up</PropertyList.Item>
-			<PropertyList.Item label="Region">Frankfurt, São Paulo and Singapore</PropertyList.Item>
-			<PropertyList.Item label="Reviewers" empty="No reviews" />
-			<PropertyList.Item
-				label="Owner"
-				edit={{
-					id: "edit-owner",
-					label: "Edit owner",
-					content: (
+			<Row label="Status">Up</Row>
+			<Row label="Region">Frankfurt, São Paulo and Singapore</Row>
+			<Row label="Reviewers">
+				<PropertyList.Empty>No reviews</PropertyList.Empty>
+			</Row>
+			<PropertyList.Item>
+				<PropertyList.Label>Owner</PropertyList.Label>
+				<PropertyList.Value>
+					<PropertyList.Edit popovertarget="edit-owner" label="Edit owner">
+						Ana Souza
+					</PropertyList.Edit>
+					<PropertyList.Popover id="edit-owner" aria-label="Edit owner">
 						<form>
 							<label>
 								<input type="radio" name="owner" value="ana" /> Ana
 							</label>
 						</form>
-					),
-				}}
-			>
-				Ana Souza
+					</PropertyList.Popover>
+				</PropertyList.Value>
 			</PropertyList.Item>
 		</PropertyList>
 	);
@@ -112,7 +153,7 @@ describe("PropertyList", () => {
 	test("falls back to an em dash for an empty value with no name", () => {
 		let host = mount(
 			<PropertyList>
-				<PropertyList.Item label="Last check">{null}</PropertyList.Item>
+				<Row label="Last check">{null}</Row>
 			</PropertyList>,
 		);
 
@@ -138,22 +179,19 @@ describe("PropertyList", () => {
 		expect(popover.getAttribute("aria-label")).toBe("Edit owner");
 	});
 
-	test("opens the app's own popover in place of the row's", async () => {
+	test("opens the app's own popover from the edit button", async () => {
 		let host = mount(
 			<PropertyList>
-				<PropertyList.Item
-					label="Labels"
-					edit={{
-						id: "edit-labels",
-						label: "Edit labels",
-						popover: (
-							<div id="edit-labels" popover="auto" data-slot="app-picker">
-								Picker
-							</div>
-						),
-					}}
-				>
-					bug
+				<PropertyList.Item>
+					<PropertyList.Label>Labels</PropertyList.Label>
+					<PropertyList.Value>
+						<PropertyList.Edit popovertarget="edit-labels" label="Edit labels">
+							bug
+						</PropertyList.Edit>
+						<div id="edit-labels" popover="auto" data-slot="app-picker">
+							Picker
+						</div>
+					</PropertyList.Value>
 				</PropertyList.Item>
 			</PropertyList>,
 		);
@@ -168,10 +206,7 @@ describe("PropertyList", () => {
 	test("keeps an editable value's chevron on its first row when the value runs to several", () => {
 		let host = mount(
 			<PropertyList>
-				<PropertyList.Item
-					label="Reviewers"
-					edit={{ id: "edit-reviewers", label: "Edit reviewers", content: <p>Picker</p> }}
-				>
+				<EditRow label="Reviewers">
 					<span style={{ display: "grid", gap: "0.5rem" }}>
 						{["Kenji", "Mara", "Tobias", "Inés"].map((name) => (
 							<span key={name} data-slot="reviewer" style={{ blockSize: "1.5rem" }}>
@@ -179,7 +214,7 @@ describe("PropertyList", () => {
 							</span>
 						))}
 					</span>
-				</PropertyList.Item>
+				</EditRow>
 			</PropertyList>,
 		);
 		let chevron = host.querySelector('[data-slot="property-edit"] svg')!.getBoundingClientRect();
@@ -191,15 +226,12 @@ describe("PropertyList", () => {
 	test("sets an editable value's chevron at the end of its label's row once the label stacks", () => {
 		let host = mount(
 			<PropertyList>
-				<PropertyList.Item
-					label="Reviewers"
-					edit={{ id: "edit-reviewers", label: "Edit reviewers", content: <p>Picker</p> }}
-				>
+				<EditRow label="Reviewers">
 					<span style={{ display: "grid", gap: "0.5rem" }}>
 						<span style={{ blockSize: "1.5rem" }}>Kenji</span>
 						<span style={{ blockSize: "1.5rem" }}>Mara</span>
 					</span>
-				</PropertyList.Item>
+				</EditRow>
 			</PropertyList>,
 			300,
 		);
@@ -226,8 +258,8 @@ describe("PropertyList", () => {
 	test("sets tiles two to a row only where two fit", () => {
 		let tiles = (
 			<PropertyList variant="tiles">
-				<PropertyList.Item label="Uptime">99.98%</PropertyList.Item>
-				<PropertyList.Item label="Response">212 ms</PropertyList.Item>
+				<Row label="Uptime">99.98%</Row>
+				<Row label="Response">212 ms</Row>
 			</PropertyList>
 		);
 		let wide = mount(tiles, 480);
@@ -243,5 +275,11 @@ describe("PropertyList", () => {
 			tile.getBoundingClientRect(),
 		);
 		expect(bottom!.top).toBeGreaterThan(top!.bottom - 1);
+	});
+
+	test("draws a value alone with the rows variant's em dash", () => {
+		let host = mount(<PropertyList.Value />);
+
+		expect(host.querySelector('[data-slot="property-empty"]')?.textContent).toBe("—");
 	});
 });
