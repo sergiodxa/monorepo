@@ -37,7 +37,7 @@ const PACKAGE_MODULES: Record<string, () => Promise<unknown>> = {
 	"@sdxc/ui/confirm": () => import("@sdxc/ui/confirm"),
 	"@sdxc/ui/lightbox": () => import("@sdxc/ui/lightbox"),
 	"@sdxc/ui/relative-time": () => import("@sdxc/ui/relative-time"),
-	"@sdxc/ui/docs/copy-button": () => import("@sdxc/ui/docs/copy-button"),
+	"@sdxc/ui/copy-button": () => import("@sdxc/ui/copy-button"),
 };
 
 run({
