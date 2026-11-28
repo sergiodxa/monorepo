@@ -27,9 +27,13 @@ function mountCentred(width: number, node: RemixNode): HTMLElement {
 function strip(align?: StatStrip.Align): RemixNode {
 	return (
 		<StatStrip align={align}>
-			<StatStrip.Item label="Uptime">99.99%</StatStrip.Item>
-			<StatStrip.Item label="Usage events metered for every customer each month">
-				41B
+			<StatStrip.Item>
+				<StatStrip.Figure>99.99%</StatStrip.Figure>
+				<StatStrip.Label>Uptime</StatStrip.Label>
+			</StatStrip.Item>
+			<StatStrip.Item>
+				<StatStrip.Figure>41B</StatStrip.Figure>
+				<StatStrip.Label>Usage events metered for every customer each month</StatStrip.Label>
 			</StatStrip.Item>
 		</StatStrip>
 	);
@@ -85,7 +89,10 @@ describe("StatStrip figures", () => {
 	test("grows the display figure with the strip between 2.5rem and 4.5rem", () => {
 		let display = (
 			<StatStrip size="display">
-				<StatStrip.Item label="Uptime">99.99%</StatStrip.Item>
+				<StatStrip.Item>
+					<StatStrip.Figure>99.99%</StatStrip.Figure>
+					<StatStrip.Label>Uptime</StatStrip.Label>
+				</StatStrip.Item>
 			</StatStrip>
 		);
 		let size = (width: number) => {
@@ -108,8 +115,14 @@ describe("StatStrip gap variant", () => {
 			document.body.appendChild(host);
 			let root = render(
 				<StatStrip variant="gap">
-					<StatStrip.Item label="Billed last year">$2.4B</StatStrip.Item>
-					<StatStrip.Item label="Events each month">41B</StatStrip.Item>
+					<StatStrip.Item>
+						<StatStrip.Figure>$2.4B</StatStrip.Figure>
+						<StatStrip.Label>Billed last year</StatStrip.Label>
+					</StatStrip.Item>
+					<StatStrip.Item>
+						<StatStrip.Figure>41B</StatStrip.Figure>
+						<StatStrip.Label>Events each month</StatStrip.Label>
+					</StatStrip.Item>
 				</StatStrip>,
 				{ container: host },
 			).container;

@@ -82,15 +82,8 @@ export namespace StatStrip {
 		children: RemixNode;
 	}
 
-	/**
-	 * Props accepted by {@link StatStrip.Item}.
-	 */
-	export interface ItemProps extends TagProps<"div"> {
-		/** What the number counts — always supplied by the page. */
-		label: RemixNode;
-		/** The figure itself. */
-		children: RemixNode;
-	}
+	/** Every native `<div>` attribute; holds a {@link StatStrip.Figure} and its {@link StatStrip.Label}. */
+	export interface ItemProps extends TagProps<"div"> {}
 }
 
 /**
@@ -102,8 +95,10 @@ export namespace StatStrip {
  * @returns The render function producing the strip's markup.
  * @example
  * <StatStrip>
- * 	<StatStrip.Item label={t("stats.packages")}>42</StatStrip.Item>
- * 	<StatStrip.Item label={t("stats.apps")}>12</StatStrip.Item>
+ * 	<StatStrip.Item>
+ * 		<StatStrip.Figure>42</StatStrip.Figure>
+ * 		<StatStrip.Label>{t("stats.packages")}</StatStrip.Label>
+ * 	</StatStrip.Item>
  * </StatStrip>
  */
 export function StatStrip(handle: Handle<StatStrip.Props, StatStrip.Context>) {
@@ -180,32 +175,56 @@ export function StatStrip(handle: Handle<StatStrip.Props, StatStrip.Context>) {
 	};
 }
 
+/** The strip's resolved look, or its defaults for a part rendered alone. */
+function stripContext(handle: Handle<object>): StatStrip.Context {
+	let context = handle.context.get(StatStrip) as StatStrip.Context | undefined;
+	return context ?? { align: DEFAULT_ALIGN, size: DEFAULT_SIZE };
+}
+
 /**
- * One proof cell: the figure as `children` in tabular digits, and what it counts as
- * `label`, both on the strip's `align` edge.
+ * One proof cell stacking its figure and label on the strip's `align` edge, so a centring
+ * band around the strip never re-aligns them.
  *
  * @param handle Runtime handle carrying the host `<div>`'s props.
  * @returns The render function producing the cell's markup.
  * @example
- * <StatStrip.Item label={t("stats.uptime")}>99.99%</StatStrip.Item>
+ * <StatStrip.Item>
+ * 	<StatStrip.Figure>99.99%</StatStrip.Figure>
+ * 	<StatStrip.Label>{t("stats.uptime")}</StatStrip.Label>
+ * </StatStrip.Item>
  */
 StatStrip.Item = function StatStripItem(handle: Handle<StatStrip.ItemProps>) {
 	return () => {
-		let { children, label, mix, ...rest } = handle.props;
-		let context = handle.context.get(StatStrip) as StatStrip.Context | undefined;
-		let align = context?.align ?? DEFAULT_ALIGN;
-		let isDisplay = context?.size === "display";
-
+		let { mix, ...rest } = handle.props;
+		let { align, size } = stripContext(handle);
 		return (
 			<div
 				{...rest}
 				data-slot="stat-strip-item"
-				mix={mergeMix([vstack({ gap: isDisplay ? 2 : 1, align }), textAlign(align)], mix)}
-			>
-				<span
-					data-slot="stat-strip-figure"
-					mix={[
-						isDisplay
+				mix={mergeMix([vstack({ gap: size === "display" ? 2 : 1, align }), textAlign(align)], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * The figure in tabular digits and the heading ink, at the strip's `size` step.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the figure.
+ * @example <StatStrip.Figure>99.99%</StatStrip.Figure>
+ */
+StatStrip.Figure = function StatStripFigure(handle: Handle<TagProps<"span">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let { size } = stripContext(handle);
+		return (
+			<span
+				{...rest}
+				data-slot="stat-strip-figure"
+				mix={mergeMix(
+					[
+						size === "display"
 							? raw({
 									fontSize: "clamp(2.5rem, 1.6rem + 3.5cqi, 4.5rem)",
 									lineHeight: "1",
@@ -215,12 +234,30 @@ StatStrip.Item = function StatStripItem(handle: Handle<StatStrip.ItemProps>) {
 						weight("medium"),
 						tabularNums(),
 						fg("neutral.emphasis"),
-					]}
-				>
-					{children}
-				</span>
-				<span mix={[text("sm"), leading("snug"), balance(), fg("neutral")]}>{label}</span>
-			</div>
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * What the figure counts, in small balanced body ink.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the label.
+ * @example <StatStrip.Label>{t("stats.uptime")}</StatStrip.Label>
+ */
+StatStrip.Label = function StatStripLabel(handle: Handle<TagProps<"span">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				{...rest}
+				data-slot="stat-strip-label"
+				mix={mergeMix([text("sm"), leading("snug"), balance(), fg("neutral")], mix)}
+			/>
 		);
 	};
 };

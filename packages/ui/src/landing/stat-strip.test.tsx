@@ -14,8 +14,14 @@ describe("StatStrip", () => {
 	test("renders ruled cells with value and label", async () => {
 		let html = await renderToString(
 			<StatStrip>
-				<StatStrip.Item label="Packages">42</StatStrip.Item>
-				<StatStrip.Item label="Apps">12</StatStrip.Item>
+				<StatStrip.Item>
+					<StatStrip.Figure>42</StatStrip.Figure>
+					<StatStrip.Label>Packages</StatStrip.Label>
+				</StatStrip.Item>
+				<StatStrip.Item>
+					<StatStrip.Figure>12</StatStrip.Figure>
+					<StatStrip.Label>Apps</StatStrip.Label>
+				</StatStrip.Item>
 			</StatStrip>,
 		);
 
@@ -29,7 +35,10 @@ describe("StatStrip", () => {
 	test("uses a gap seam when variant is gap", async () => {
 		let html = await renderToString(
 			<StatStrip variant="gap">
-				<StatStrip.Item label="Uptime">99.99%</StatStrip.Item>
+				<StatStrip.Item>
+					<StatStrip.Figure>99.99%</StatStrip.Figure>
+					<StatStrip.Label>Uptime</StatStrip.Label>
+				</StatStrip.Item>
 			</StatStrip>,
 		);
 
@@ -40,8 +49,14 @@ describe("StatStrip", () => {
 	test("keeps the named container on the host and the column tracks on an inner wrapper", async () => {
 		let html = await renderToString(
 			<StatStrip>
-				<StatStrip.Item label="Packages">42</StatStrip.Item>
-				<StatStrip.Item label="Apps">12</StatStrip.Item>
+				<StatStrip.Item>
+					<StatStrip.Figure>42</StatStrip.Figure>
+					<StatStrip.Label>Packages</StatStrip.Label>
+				</StatStrip.Item>
+				<StatStrip.Item>
+					<StatStrip.Figure>12</StatStrip.Figure>
+					<StatStrip.Label>Apps</StatStrip.Label>
+				</StatStrip.Item>
 			</StatStrip>,
 		);
 
@@ -60,5 +75,25 @@ describe("StatStrip", () => {
 		);
 		expect(tracksMatch?.[1]).toBeTruthy();
 		expect(hostClasses.has(tracksMatch![1]!)).toBe(false);
+	});
+
+	test("draws a figure alone at the base step with the strip's defaults", async () => {
+		let html = await renderToString(<StatStrip.Figure>42</StatStrip.Figure>);
+
+		expect(html).toContain('data-slot="stat-strip-figure"');
+		expect(html).toContain("font-variant-numeric: tabular-nums");
+	});
+
+	test("draws a cell with only a figure when the label is left out", async () => {
+		let html = await renderToString(
+			<StatStrip>
+				<StatStrip.Item>
+					<StatStrip.Figure>42</StatStrip.Figure>
+				</StatStrip.Item>
+			</StatStrip>,
+		);
+
+		expect(html).toContain("42");
+		expect(html).not.toContain("stat-strip-label");
 	});
 });
