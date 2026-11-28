@@ -7,12 +7,14 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Handle } from "remix/component";
 import type { RenderResult } from "remix/component/test";
 
 import { render } from "remix/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 
 import { FlightItinerary } from "./flight-itinerary.js";
+import { FlightRoute, FlightSegment } from "./flight-segment.js";
 
 import "../reset.css";
 import "@sdxc/u/theme.css";
@@ -26,46 +28,88 @@ afterEach(() => {
 	document.body.replaceChildren();
 });
 
+/** Props {@link Route} reads. */
+interface RouteProps {
+	from: string;
+	departs: string;
+	to: string;
+	lands: string;
+	duration: string;
+	stops?: number;
+}
+
+/**
+ * A compact route between two airports with its stops.
+ *
+ * @param handle Runtime handle carrying the two ends and the stop count.
+ * @returns The render function producing the route.
+ */
+function Route(handle: Handle<RouteProps>) {
+	return () => {
+		let { from, departs, to, lands, duration, stops = 0 } = handle.props;
+		return (
+			<FlightRoute>
+				<FlightRoute.End>
+					<FlightRoute.Time>{departs}</FlightRoute.Time>
+					<FlightRoute.Place>
+						<FlightRoute.Code>{from}</FlightRoute.Code>
+					</FlightRoute.Place>
+				</FlightRoute.End>
+				<FlightRoute.Path stops={stops}>
+					<FlightRoute.Duration>{duration}</FlightRoute.Duration>
+					<FlightRoute.Track />
+				</FlightRoute.Path>
+				<FlightRoute.End>
+					<FlightRoute.Time>{lands}</FlightRoute.Time>
+					<FlightRoute.Place>
+						<FlightRoute.Code>{to}</FlightRoute.Code>
+					</FlightRoute.Place>
+				</FlightRoute.End>
+			</FlightRoute>
+		);
+	};
+}
+
 /** Mounts a one-stop overnight journey `width` pixels wide and returns its section. */
 function mount(width: number, open?: boolean): HTMLElement {
 	let host = document.createElement("div");
 	host.style.width = `${width}px`;
 	document.body.appendChild(host);
 	mounted = render(
-		<FlightItinerary
-			title="Outbound · Fri 14 Mar"
-			airline="Larkwing Air"
-			departure={{ time: "18:10", code: "MRW", city: "Merrow" }}
-			arrival={{ time: "09:30", code: "OSK", city: "Oskarn" }}
-			duration="15h 20m"
-			stops={1}
-			stopsLabel="1 stop"
-			dayOffset="+1"
-			dayOffsetLabel="arrives the next day"
-			toggleLabel="Flight details"
-			open={open}
-		>
-			<FlightItinerary.Segment
-				airline="Larkwing Air"
-				flightNumber="LW 214"
-				departure={{ time: "18:10", code: "MRW", city: "Merrow" }}
-				arrival={{ time: "20:25", code: "VLS", city: "Vellis" }}
-				duration="2h 15m"
-				stopsLabel="Nonstop"
-				cabin="Economy"
-			/>
-			<FlightItinerary.Layover tone="warning" note="Overnight · change terminals">
-				10h 05m layover in VLS Vellis
-			</FlightItinerary.Layover>
-			<FlightItinerary.Segment
-				airline="Larkwing Air"
-				flightNumber="LW 731"
-				departure={{ time: "06:30", code: "VLS", city: "Vellis" }}
-				arrival={{ time: "09:30", code: "OSK", city: "Oskarn" }}
-				duration="3h 00m"
-				stopsLabel="Nonstop"
-				cabin="Economy"
-			/>
+		<FlightItinerary>
+			<FlightItinerary.Header>
+				<FlightItinerary.Title>Outbound · Fri 14 Mar</FlightItinerary.Title>
+				<FlightItinerary.Airline>Larkwing Air</FlightItinerary.Airline>
+				<FlightItinerary.Totals>1 stop · 15h 20m</FlightItinerary.Totals>
+			</FlightItinerary.Header>
+			<Route from="MRW" departs="18:10" to="OSK" lands="09:30" duration="15h 20m" stops={1} />
+			<FlightItinerary.Details open={open}>
+				<FlightItinerary.Toggle>Flight details</FlightItinerary.Toggle>
+				<FlightItinerary.Legs>
+					<FlightItinerary.Segment>
+						<FlightSegment>
+							<FlightSegment.Carrier>
+								<FlightSegment.Airline>Larkwing Air</FlightSegment.Airline>
+								<FlightSegment.Number>LW 214</FlightSegment.Number>
+							</FlightSegment.Carrier>
+							<Route from="MRW" departs="18:10" to="VLS" lands="20:25" duration="2h 15m" />
+						</FlightSegment>
+					</FlightItinerary.Segment>
+					<FlightItinerary.Layover tone="warning">
+						10h 05m layover in VLS Vellis
+						<FlightItinerary.LayoverNote>Overnight · change terminals</FlightItinerary.LayoverNote>
+					</FlightItinerary.Layover>
+					<FlightItinerary.Segment>
+						<FlightSegment>
+							<FlightSegment.Carrier>
+								<FlightSegment.Airline>Larkwing Air</FlightSegment.Airline>
+								<FlightSegment.Number>LW 731</FlightSegment.Number>
+							</FlightSegment.Carrier>
+							<Route from="VLS" departs="06:30" to="OSK" lands="09:30" duration="3h 00m" />
+						</FlightSegment>
+					</FlightItinerary.Segment>
+				</FlightItinerary.Legs>
+			</FlightItinerary.Details>
 		</FlightItinerary>,
 		{ container: host },
 	);
@@ -135,5 +179,41 @@ describe("FlightItinerary", () => {
 		for (let part of section.querySelectorAll("[data-slot]")) {
 			expect(part.getBoundingClientRect().right).toBeLessThanOrEqual(right);
 		}
+	});
+
+	test("puts the note under the words beside the glyph, and lets a custom glyph replace it", () => {
+		let host = document.createElement("div");
+		host.style.width = "320px";
+		document.body.appendChild(host);
+		mounted = render(
+			<ol>
+				<FlightItinerary.Layover>
+					1h layover
+					<FlightItinerary.LayoverNote>Short</FlightItinerary.LayoverNote>
+				</FlightItinerary.Layover>
+				<FlightItinerary.Layover>
+					<FlightItinerary.LayoverIcon>
+						<svg data-custom="" />
+					</FlightItinerary.LayoverIcon>
+					2h layover
+				</FlightItinerary.Layover>
+			</ol>,
+			{ container: host },
+		);
+		let [first, second] = host.querySelectorAll<HTMLElement>(
+			"[data-slot=flight-itinerary-layover]",
+		);
+		expect(first!.dataset.tone).toBe("default");
+		let glyph = first!.querySelector("[aria-hidden=true]")!.getBoundingClientRect();
+		let note = first!
+			.querySelector("[data-slot=flight-itinerary-layover-note]")!
+			.getBoundingClientRect();
+		expect(note.left).toBeGreaterThanOrEqual(glyph.right);
+		expect(note.top).toBeGreaterThan(glyph.top);
+		let toneIcon = second!.querySelector<HTMLElement>("[data-flight-itinerary-part=tone-icon]")!;
+		expect(getComputedStyle(toneIcon).display).toBe("none");
+		expect(second!.querySelector("[data-custom]")!.getBoundingClientRect().width).toBeGreaterThan(
+			0,
+		);
 	});
 });
