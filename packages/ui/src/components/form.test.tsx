@@ -39,8 +39,12 @@ describe(Form.name, () => {
 	test("hands each field its own message from issues alone, with no per-field prop", async () => {
 		let html = await renderToString(
 			<Form method="post" issues={ISSUES}>
-				<TextField name="email" type="email" label="Email" />
-				<TextField name="password" type="password" label="Password" />
+				<TextField name="email" type="email">
+					<TextField.Label>Email</TextField.Label>
+				</TextField>
+				<TextField name="password" type="password">
+					<TextField.Label>Password</TextField.Label>
+				</TextField>
 			</Form>,
 		);
 
@@ -51,7 +55,9 @@ describe(Form.name, () => {
 	test("marks a field found in issues invalid and points its aria-describedby at the message", async () => {
 		let html = await renderToString(
 			<Form method="post" issues={ISSUES}>
-				<TextField name="email" type="email" label="Email" />
+				<TextField name="email" type="email">
+					<TextField.Label>Email</TextField.Label>
+				</TextField>
 			</Form>,
 		);
 
@@ -63,8 +69,12 @@ describe(Form.name, () => {
 	test("gives autofocus to the first invalid field only", async () => {
 		let html = await renderToString(
 			<Form method="post" issues={ISSUES}>
-				<TextField name="email" type="email" label="Email" />
-				<TextField name="password" type="password" label="Password" />
+				<TextField name="email" type="email">
+					<TextField.Label>Email</TextField.Label>
+				</TextField>
+				<TextField name="password" type="password">
+					<TextField.Label>Password</TextField.Label>
+				</TextField>
 			</Form>,
 		);
 
@@ -75,7 +85,9 @@ describe(Form.name, () => {
 	test("leaves a field with no matching issue untouched", async () => {
 		let html = await renderToString(
 			<Form method="post" issues={ISSUES}>
-				<TextField name="nickname" label="Nickname" />
+				<TextField name="nickname">
+					<TextField.Label>Nickname</TextField.Label>
+				</TextField>
 			</Form>,
 		);
 
@@ -87,7 +99,9 @@ describe(Form.name, () => {
 	test("renders no error and no autofocus for a form with no issues at all", async () => {
 		let html = await renderToString(
 			<Form method="post">
-				<TextField name="email" type="email" label="Email" />
+				<TextField name="email" type="email">
+					<TextField.Label>Email</TextField.Label>
+				</TextField>
 			</Form>,
 		);
 
@@ -98,7 +112,10 @@ describe(Form.name, () => {
 	test("lets an explicit errorMessage win over the one issues holds for that field", async () => {
 		let html = await renderToString(
 			<Form method="post" issues={ISSUES}>
-				<TextField name="email" type="email" label="Email" errorMessage="That address is taken" />
+				<TextField name="email" type="email">
+					<TextField.Label>Email</TextField.Label>
+					<TextField.Error>That address is taken</TextField.Error>
+				</TextField>
 			</Form>,
 		);
 
@@ -109,7 +126,9 @@ describe(Form.name, () => {
 	test("lets an explicit autoFocus win over the first-invalid default", async () => {
 		let html = await renderToString(
 			<Form method="post" issues={ISSUES}>
-				<TextField name="email" type="email" label="Email" autoFocus={false} />
+				<TextField name="email" type="email" autoFocus={false}>
+					<TextField.Label>Email</TextField.Label>
+				</TextField>
 			</Form>,
 		);
 
@@ -119,7 +138,9 @@ describe(Form.name, () => {
 	test("renders a path-less issue's own message, since no field can claim it", async () => {
 		let html = await renderToString(
 			<Form method="post" issues={[{ message: "Something went wrong. Try again." }]}>
-				<TextField name="email" type="email" label="Email" />
+				<TextField name="email" type="email">
+					<TextField.Label>Email</TextField.Label>
+				</TextField>
 			</Form>,
 		);
 
@@ -130,7 +151,9 @@ describe(Form.name, () => {
 	test("joins several path-less issues into one alert, in issues order", async () => {
 		let html = await renderToString(
 			<Form method="post" issues={[{ message: "First problem." }, { message: "Second problem." }]}>
-				<TextField name="email" type="email" label="Email" />
+				<TextField name="email" type="email">
+					<TextField.Label>Email</TextField.Label>
+				</TextField>
 			</Form>,
 		);
 
@@ -140,8 +163,12 @@ describe(Form.name, () => {
 	test("renders no alert at all when every issue names a field", async () => {
 		let html = await renderToString(
 			<Form method="post" issues={ISSUES}>
-				<TextField name="email" type="email" label="Email" />
-				<TextField name="password" type="password" label="Password" />
+				<TextField name="email" type="email">
+					<TextField.Label>Email</TextField.Label>
+				</TextField>
+				<TextField name="password" type="password">
+					<TextField.Label>Password</TextField.Label>
+				</TextField>
 			</Form>,
 		);
 
@@ -151,8 +178,12 @@ describe(Form.name, () => {
 	test("a path-less issue does not affect which field gets autofocus", async () => {
 		let html = await renderToString(
 			<Form method="post" issues={[{ message: "Something went wrong." }, ...ISSUES]}>
-				<TextField name="email" type="email" label="Email" />
-				<TextField name="password" type="password" label="Password" />
+				<TextField name="email" type="email">
+					<TextField.Label>Email</TextField.Label>
+				</TextField>
+				<TextField name="password" type="password">
+					<TextField.Label>Password</TextField.Label>
+				</TextField>
 			</Form>,
 		);
 
@@ -164,7 +195,10 @@ describe(Form.name, () => {
 describe("a field outside any Form", () => {
 	test("still renders its own errorMessage, and does not fail the lookup it can't satisfy", async () => {
 		let html = await renderToString(
-			<TextField name="email" type="email" label="Email" errorMessage="Enter a valid email" />,
+			<TextField name="email" type="email">
+				<TextField.Label>Email</TextField.Label>
+				<TextField.Error>Enter a valid email</TextField.Error>
+			</TextField>,
 		);
 
 		expect(html).toContain("Enter a valid email");
@@ -172,7 +206,11 @@ describe("a field outside any Form", () => {
 	});
 
 	test("renders nothing extra when it has no message of its own", async () => {
-		let html = await renderToString(<TextField name="email" type="email" label="Email" />);
+		let html = await renderToString(
+			<TextField name="email" type="email">
+				<TextField.Label>Email</TextField.Label>
+			</TextField>,
+		);
 
 		expect(markup(html)).not.toContain('aria-invalid="true"');
 		expect(markup(html)).not.toContain("autofocus");

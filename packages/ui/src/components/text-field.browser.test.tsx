@@ -56,7 +56,12 @@ function hasOutline(element: Element): boolean {
 
 describe("TextField with a prefix or suffix", () => {
 	test("joins the prefix to the input as one bordered field, rounded on the outer corners only", () => {
-		let host = mount(<TextField label="Workspace URL" name="slug" prefix="pulse.dev/" />);
+		let host = mount(
+			<TextField name="slug">
+				<TextField.Label>Workspace URL</TextField.Label>
+				<TextField.Prefix>pulse.dev/</TextField.Prefix>
+			</TextField>,
+		);
 		let { input, addons } = parts(host);
 		let [prefix] = addons;
 		let prefixStyle = getComputedStyle(prefix!);
@@ -84,7 +89,12 @@ describe("TextField with a prefix or suffix", () => {
 	});
 
 	test("rounds a suffix on its trailing corners and the input on its leading ones", () => {
-		let host = mount(<TextField label="Timeout" name="timeout" type="number" suffix="ms" />);
+		let host = mount(
+			<TextField name="timeout" type="number">
+				<TextField.Label>Timeout</TextField.Label>
+				<TextField.Suffix>ms</TextField.Suffix>
+			</TextField>,
+		);
 		let { input, addons } = parts(host);
 		let [suffix] = addons;
 		let suffixStyle = getComputedStyle(suffix!);
@@ -101,13 +111,12 @@ describe("TextField with a prefix or suffix", () => {
 
 	test("describes the input with its addons and keeps its name to the label", () => {
 		let host = mount(
-			<TextField
-				label="Price"
-				name="price"
-				prefix="$"
-				suffix="USD"
-				description="Charged monthly."
-			/>,
+			<TextField name="price">
+				<TextField.Label>Price</TextField.Label>
+				<TextField.Prefix>$</TextField.Prefix>
+				<TextField.Suffix>USD</TextField.Suffix>
+				<TextField.Description>Charged monthly.</TextField.Description>
+			</TextField>,
 		);
 		let { input, addons } = parts(host);
 		let describedBy = input.getAttribute("aria-describedby")!.split(" ");
@@ -120,7 +129,12 @@ describe("TextField with a prefix or suffix", () => {
 	});
 
 	test("focuses the input when the addon is clicked", async () => {
-		let host = mount(<TextField label="Workspace URL" name="slug" prefix="pulse.dev/" />);
+		let host = mount(
+			<TextField name="slug">
+				<TextField.Label>Workspace URL</TextField.Label>
+				<TextField.Prefix>pulse.dev/</TextField.Prefix>
+			</TextField>,
+		);
 		let { input, addons } = parts(host);
 
 		await userEvent.click(addons[0]!);
@@ -129,7 +143,12 @@ describe("TextField with a prefix or suffix", () => {
 	});
 
 	test("draws the focus ring around the whole group, not the input", async () => {
-		let host = mount(<TextField label="Workspace URL" name="slug" prefix="pulse.dev/" />);
+		let host = mount(
+			<TextField name="slug">
+				<TextField.Label>Workspace URL</TextField.Label>
+				<TextField.Prefix>pulse.dev/</TextField.Prefix>
+			</TextField>,
+		);
 		let { input, group } = parts(host);
 
 		await userEvent.click(input);
@@ -140,7 +159,11 @@ describe("TextField with a prefix or suffix", () => {
 
 	test("draws the invalid ring around the whole group, not the input", () => {
 		let host = mount(
-			<TextField label="Workspace URL" name="slug" prefix="pulse.dev/" errorMessage="Taken." />,
+			<TextField name="slug">
+				<TextField.Label>Workspace URL</TextField.Label>
+				<TextField.Prefix>pulse.dev/</TextField.Prefix>
+				<TextField.Error>Taken.</TextField.Error>
+			</TextField>,
 		);
 		let { input, group, addons } = parts(host);
 
@@ -153,7 +176,12 @@ describe("TextField with a prefix or suffix", () => {
 	});
 
 	test("dims the addon with a disabled field", () => {
-		let host = mount(<TextField label="Amount" name="amount" prefix="$" disabled />);
+		let host = mount(
+			<TextField name="amount" disabled>
+				<TextField.Label>Amount</TextField.Label>
+				<TextField.Prefix>$</TextField.Prefix>
+			</TextField>,
+		);
 		let { addons } = parts(host);
 
 		expect(Number(getComputedStyle(addons[0]!).opacity)).toBeLessThan(1);
@@ -162,7 +190,10 @@ describe("TextField with a prefix or suffix", () => {
 	test("shrinks the input and keeps a long addon on one line at 320px", async () => {
 		await page.viewport(320, 640);
 		let host = mount(
-			<TextField label="Subdomain" name="subdomain" suffix=".northwind.example.com" />,
+			<TextField name="subdomain">
+				<TextField.Label>Subdomain</TextField.Label>
+				<TextField.Suffix>.northwind.example.com</TextField.Suffix>
+			</TextField>,
 			304,
 		);
 		let { input, addons, group } = parts(host);

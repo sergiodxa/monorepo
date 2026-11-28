@@ -166,7 +166,8 @@ Every export carries JSDoc, so the editor shows each full signature.
 - `Label`, `Description`, `FieldError` — a caption, supporting copy for `aria-describedby`, and a
   validation message.
 - `Input`, `TextArea` — native text controls; the area grows with `field-sizing: content`.
-- `TextField`, `DateField`, `TimeField` — labeled, described, validated wrappers around an input.
+- `TextField`, `DateField`, `TimeField` — an input from native attributes, wired to the `.Label`,
+  `.Description` and `.Error` parts you write (plus `TextField.Prefix`/`.Suffix`).
 - `NumberField`, `OtpField` — a number input with step buttons, and a one-time-code field.
 - `Checkbox`, `CheckboxGroup`, `RadioGroup`, `Switch` — native checked-state controls and their
   groupings.
@@ -796,7 +797,9 @@ export let ContactSchema = f.object({
 export function ContactPage(handle: Handle<{ issues?: ReadonlyArray<Form.Issue> }>) {
 	return () => (
 		<Form method="post" issues={handle.props.issues}>
-			<TextField label="Email" name="email" type="email" required />
+			<TextField name="email" type="email" required>
+				<TextField.Label>Email</TextField.Label>
+			</TextField>
 			<Button type="submit">Send</Button>
 		</Form>
 	);
@@ -984,11 +987,9 @@ import { zoom } from "@sdxc/ui/animations";
 import { floatingSurface } from "@sdxc/ui/styles";
 
 <Card mix={css({ maxInlineSize: "32rem" })} style={{ "--ui-radius-lg": "1rem" }}>
-	<TextField
-		label="Username"
-		name="username"
-		parts={{ input: css({ fontFamily: "var(--ui-font-mono)" }) }}
-	/>
+	<TextField name="username" mix={css({ "& input": { fontFamily: "var(--ui-font-mono)" } })}>
+		<TextField.Label>Username</TextField.Label>
+	</TextField>
 </Card>
 
 <div

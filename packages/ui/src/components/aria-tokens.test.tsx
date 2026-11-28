@@ -74,9 +74,20 @@ describe("ARIA token attributes", () => {
 
 		test("announces an invalid field as invalid, and says nothing when it is valid", async () => {
 			let invalid = markup(
-				await renderToString(<TextField label="Email" name="email" errorMessage="Required" />),
+				await renderToString(
+					<TextField name="email">
+						<TextField.Label>Email</TextField.Label>
+						<TextField.Error>Required</TextField.Error>
+					</TextField>,
+				),
 			);
-			let valid = markup(await renderToString(<TextField label="Email" name="email" />));
+			let valid = markup(
+				await renderToString(
+					<TextField name="email">
+						<TextField.Label>Email</TextField.Label>
+					</TextField>,
+				),
+			);
 
 			expect(invalid).toContain('aria-invalid="true"');
 			expect(valid).not.toContain("aria-invalid");

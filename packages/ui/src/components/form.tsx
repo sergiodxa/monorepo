@@ -145,7 +145,9 @@ function groupIssuesByField(issues: ReadonlyArray<Form.Issue>): Map<string, Form
  * @example
  * let result = parseSafe(ContactSchema, formData);
  * <Form method="post" issues={result.success ? undefined : result.issues}>
- *   <TextField name="email" label={t("contact.email")} />
+ *   <TextField name="email">
+ *     <TextField.Label>{t("contact.email")}</TextField.Label>
+ *   </TextField>
  *   <Button type="submit">{t("contact.submit")}</Button>
  * </Form>
  */
