@@ -1,13 +1,13 @@
 /**
- * A reviews summary: the average score set large beside a star and the review count, then
- * groups of bars, one per star level or per category. Each bar is an ARIA meter named by its
- * label, and a category group runs two to a row once its own container is wide enough.
+ * A reviews summary as composable parts: the average score set large beside a star and the
+ * review count, then groups of bars, one per star level or per category. Each bar is an ARIA
+ * meter named by its label, and a category group runs two to a row once the summary is wide.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps } from "remix/component";
 
 import { StarIcon } from "@sdxc/icons";
 import { visuallyHidden } from "@sdxc/u/a11y";
@@ -29,6 +29,9 @@ const TWO_COLUMN_WIDTH = "30rem";
 /** Top of the scale when `max` is left out: a five-star rating. */
 const DEFAULT_MAX = 5;
 
+/** How a bar lays out when it sits outside a {@link RatingBreakdown.Group}. */
+const DEFAULT_KIND: RatingBreakdown.Kind = "stars";
+
 /**
  * Prop types for {@link RatingBreakdown} and its compound parts.
  */
@@ -45,8 +48,11 @@ export namespace RatingBreakdown {
 		kind: Kind;
 	}
 
-	/** Every native `<section>` attribute, plus the headline score. */
-	export interface Props extends TagProps<"section"> {
+	/** Every native `<section>` attribute; holds the score and the groups of bars. */
+	export interface Props extends TagProps<"section"> {}
+
+	/** Every native `<p>` attribute, plus the headline score; holds the review count. */
+	export interface ScoreProps extends TagProps<"p"> {
 		/** The average rating, such as `4.86`. */
 		score: number;
 		/** @default 5 */
@@ -57,8 +63,6 @@ export namespace RatingBreakdown {
 		 * @default score.toFixed(2)
 		 */
 		display?: string;
-		/** The review count as shown, such as "128 reviews". */
-		count?: RemixNode;
 		/**
 		 * What follows the score for a screen reader, completing "4.86 out of 5".
 		 *
@@ -67,17 +71,19 @@ export namespace RatingBreakdown {
 		outOf?: string;
 	}
 
+	/** Every native `<span>` attribute; the review count, such as "128 reviews". */
+	export interface CountProps extends TagProps<"span"> {}
+
 	/** Every native `<ul>` attribute, plus how its bars lay out. */
 	export interface GroupProps extends TagProps<"ul"> {
 		kind: Kind;
 	}
 
-	/** Every native `<li>` attribute, plus what the bar measures. */
-	export interface BarProps extends Omit<TagProps<"li">, "children"> {
-		/** What the bar measures, such as "5 stars" or "Cleanliness"; it names the meter. */
-		label: string;
-		/** Drawn before the label, such as a star or a category's icon. */
-		icon?: RemixNode;
+	/**
+	 * Every native `<li>` attribute, plus what the bar measures; its children, such as an icon
+	 * and "Cleanliness", are the label that names the meter.
+	 */
+	export interface BarProps extends TagProps<"li"> {
 		/** The measured amount: a share from 0 to `max`, or a category's score. */
 		value: number;
 		/** @default 1 for a "stars" group, 5 for a "categories" group */
@@ -88,61 +94,100 @@ export namespace RatingBreakdown {
 }
 
 /**
- * Renders the summary: a `<section>` opening with the score, its star and the review count,
- * followed by its {@link RatingBreakdown.Group} children. A screen reader hears the score as
- * "4.86 out of 5".
+ * Renders the summary as a `<section>` that stacks the parts it is given, usually a
+ * {@link RatingBreakdown.Score} over one or more {@link RatingBreakdown.Group}s.
  *
  * @param handle Runtime handle carrying the section's props.
  * @returns The render function producing the summary's markup.
  * @example
- * <RatingBreakdown score={4.86} count="128 reviews">
+ * <RatingBreakdown>
+ * 	<RatingBreakdown.Score score={4.86}>
+ * 		<RatingBreakdown.Count>128 reviews</RatingBreakdown.Count>
+ * 	</RatingBreakdown.Score>
  * 	<RatingBreakdown.Group kind="stars" aria-label="Ratings by star">
- * 		<RatingBreakdown.Bar label="5 stars" value={0.92} display="92%" />
+ * 		<RatingBreakdown.Bar value={0.92} display="92%">5 stars</RatingBreakdown.Bar>
  * 	</RatingBreakdown.Group>
  * </RatingBreakdown>
  */
 export function RatingBreakdown(handle: Handle<RatingBreakdown.Props>) {
 	return () => {
-		let { score, max, display, count, outOf, children, mix, ...rest } = handle.props;
-		let top = max ?? DEFAULT_MAX;
+		let { mix, ...rest } = handle.props;
 
 		return (
 			<section
 				data-slot="rating-breakdown"
 				{...rest}
 				mix={mergeMix([container(CONTAINER_NAME, "inline-size"), vstack({ gap: 5 })], mix)}
-			>
-				<p
-					data-slot="rating-breakdown-score"
-					mix={[m(0), flex(), items("center"), gap(2), raw({ flexWrap: "wrap" })]}
-				>
-					<span aria-hidden="true" mix={[flex(), raw({ color: "var(--ui-warning-fg)" })]}>
-						<StarIcon size={28} fill="currentColor" stroke-width={0} />
-					</span>
-					<span
-						mix={[
-							text("3xl"),
-							weight("semibold"),
-							tracking("tight"),
-							leading(1),
-							tabularNums(),
-							fg("neutral.emphasis"),
-						]}
-					>
-						{display ?? score.toFixed(2)}
-						<span mix={[visuallyHidden()]}>{` ${outOf ?? `out of ${top}`}`}</span>
-					</span>
-					{count === undefined ? null : (
-						<span data-slot="rating-breakdown-count" mix={[text("sm"), fg("neutral.muted")]}>
-							{count}
-						</span>
-					)}
-				</p>
-				{children}
-			</section>
+			/>
 		);
 	};
 }
+
+/**
+ * Renders the headline: a star, the score set large and its children, usually a
+ * {@link RatingBreakdown.Count}. A screen reader hears the score as "4.86 out of 5".
+ *
+ * @param handle Runtime handle carrying the paragraph's props.
+ * @returns The render function producing the score's markup.
+ * @example
+ * <RatingBreakdown.Score score={4.86} outOf="out of 5">
+ * 	<RatingBreakdown.Count>128 reviews</RatingBreakdown.Count>
+ * </RatingBreakdown.Score>
+ */
+RatingBreakdown.Score = function RatingBreakdownScore(handle: Handle<RatingBreakdown.ScoreProps>) {
+	return () => {
+		let { score, max, display, outOf, children, mix, ...rest } = handle.props;
+		let top = max ?? DEFAULT_MAX;
+
+		return (
+			<p
+				data-slot="rating-breakdown-score"
+				{...rest}
+				mix={mergeMix([m(0), flex(), items("center"), gap(2), raw({ flexWrap: "wrap" })], mix)}
+			>
+				<span aria-hidden="true" mix={[flex(), raw({ color: "var(--ui-warning-fg)" })]}>
+					<StarIcon size={28} fill="currentColor" stroke-width={0} />
+				</span>
+				<span
+					mix={[
+						text("3xl"),
+						weight("semibold"),
+						tracking("tight"),
+						leading(1),
+						tabularNums(),
+						fg("neutral.emphasis"),
+					]}
+				>
+					{display ?? score.toFixed(2)}
+					<span mix={[visuallyHidden()]}>{` ${outOf ?? `out of ${top}`}`}</span>
+				</span>
+				{children}
+			</p>
+		);
+	};
+};
+
+/**
+ * Renders the review count in small muted type, beside the score when written inside a
+ * {@link RatingBreakdown.Score}.
+ *
+ * @param handle Runtime handle carrying the span's props.
+ * @returns The render function producing the count's markup.
+ * @example
+ * <RatingBreakdown.Count>128 reviews</RatingBreakdown.Count>
+ */
+RatingBreakdown.Count = function RatingBreakdownCount(handle: Handle<RatingBreakdown.CountProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="rating-breakdown-count"
+				{...rest}
+				mix={mergeMix([text("sm"), fg("neutral.muted")], mix)}
+			/>
+		);
+	};
+};
 
 /**
  * Renders a list of bars of one kind: star levels one under another, or categories in a
@@ -153,7 +198,7 @@ export function RatingBreakdown(handle: Handle<RatingBreakdown.Props>) {
  * @returns The render function producing the list's markup.
  * @example
  * <RatingBreakdown.Group kind="categories" aria-label="Ratings by category">
- * 	<RatingBreakdown.Bar label="Cleanliness" icon={<SparklesIcon />} value={4.9} display="4.9" />
+ * 	<RatingBreakdown.Bar value={4.9} display="4.9"><SparklesIcon />Cleanliness</RatingBreakdown.Bar>
  * </RatingBreakdown.Group>
  */
 RatingBreakdown.Group = function RatingBreakdownGroup(
@@ -193,21 +238,24 @@ RatingBreakdown.Group = function RatingBreakdownGroup(
 };
 
 /**
- * Renders one bar as an ARIA meter named by `label` and valued by `display`, filled to
+ * Renders one bar as an ARIA meter named by its children and valued by `display`, filled to
  * `value / max` of its track; the figure at its end is hidden from assistive technology,
  * which reads it as the meter's value. Values outside `0..max` are clamped.
  *
  * @param handle Runtime handle carrying the item's props.
  * @returns The render function producing the bar's markup.
  * @example
- * <RatingBreakdown.Bar label="4 stars" value={0.06} display="6%" />
+ * <RatingBreakdown.Bar value={0.06} display="6%">4 stars</RatingBreakdown.Bar>
  * @example
- * <RatingBreakdown.Bar label="Location" icon={<MapPinIcon />} value={4.7} display="4.7" />
+ * <RatingBreakdown.Bar value={4.7} display="4.7"><MapPinIcon />Location</RatingBreakdown.Bar>
  */
 RatingBreakdown.Bar = function RatingBreakdownBar(handle: Handle<RatingBreakdown.BarProps>) {
 	return () => {
-		let { label, icon, value, max, display, mix, ...rest } = handle.props;
-		let { kind } = handle.context.get(RatingBreakdown.Group);
+		let { value, max, display, children, mix, ...rest } = handle.props;
+		let group = handle.context.get(RatingBreakdown.Group) as
+			| RatingBreakdown.GroupContext
+			| undefined;
+		let kind = group?.kind ?? DEFAULT_KIND;
 		let top = max ?? (kind === "stars" ? 1 : DEFAULT_MAX);
 		let share = top > 0 ? Math.max(0, Math.min(1, value / top)) : 0;
 		let labelId = `${handle.id}-label`;
@@ -250,8 +298,7 @@ RatingBreakdown.Bar = function RatingBreakdownBar(handle: Handle<RatingBreakdown
 						when("& > svg", raw({ inlineSize: "1rem", blockSize: "1rem", flexShrink: 0 })),
 					]}
 				>
-					{icon}
-					{label}
+					{children}
 				</span>
 				<div
 					role="meter"

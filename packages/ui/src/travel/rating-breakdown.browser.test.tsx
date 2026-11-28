@@ -43,19 +43,22 @@ function mount(width: number): HTMLElement {
 	host.style.width = `${width}px`;
 	document.body.appendChild(host);
 	mounted = render(
-		<RatingBreakdown score={4.86} count="128 reviews">
+		<RatingBreakdown>
+			<RatingBreakdown.Score score={4.86}>
+				<RatingBreakdown.Count>128 reviews</RatingBreakdown.Count>
+			</RatingBreakdown.Score>
 			<RatingBreakdown.Group kind="stars" aria-label="Ratings by star">
 				{SHARES.map((share, index) => (
-					<RatingBreakdown.Bar
-						label={`${5 - index} stars`}
-						value={share}
-						display={`${Math.round(share * 100)}%`}
-					/>
+					<RatingBreakdown.Bar value={share} display={`${Math.round(share * 100)}%`}>
+						{`${5 - index} stars`}
+					</RatingBreakdown.Bar>
 				))}
 			</RatingBreakdown.Group>
 			<RatingBreakdown.Group kind="categories" aria-label="Ratings by category">
 				{CATEGORIES.map(([label, score]) => (
-					<RatingBreakdown.Bar label={label} value={score} display={score.toFixed(1)} />
+					<RatingBreakdown.Bar value={score} display={score.toFixed(1)}>
+						{label}
+					</RatingBreakdown.Bar>
 				))}
 			</RatingBreakdown.Group>
 		</RatingBreakdown>,
@@ -118,5 +121,31 @@ describe("RatingBreakdown", () => {
 		expect(columns(mount(640))).toBe(2);
 		document.body.replaceChildren();
 		expect(columns(mount(320))).toBe(1);
+	});
+
+	test("draws a bar alone as a star-level meter out of 1", () => {
+		let host = document.createElement("div");
+		document.body.appendChild(host);
+		mounted = render(
+			<ul>
+				<RatingBreakdown.Bar value={0.5} display="50%">
+					<svg />5 stars
+				</RatingBreakdown.Bar>
+			</ul>,
+			{ container: host },
+		);
+		let meter = host.querySelector("[role=meter]")!;
+		expect(nameOf(meter)).toBe("5 stars");
+		expect(meter.getAttribute("aria-valuemax")).toBe("1");
+		expect(host.querySelector("[data-slot=rating-breakdown-label] > svg")).not.toBeNull();
+	});
+
+	test("draws the score alone, with no count, out of its default maximum", () => {
+		let host = document.createElement("div");
+		document.body.appendChild(host);
+		mounted = render(<RatingBreakdown.Score score={4.5} />, { container: host });
+		let score = host.querySelector("[data-slot=rating-breakdown-score]")!;
+		expect(score.textContent).toBe("4.50 out of 5");
+		expect(score.querySelector("[data-slot=rating-breakdown-count]")).toBeNull();
 	});
 });
