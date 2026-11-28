@@ -26,7 +26,7 @@ export namespace InstallCommand {
 	export type Manager = "npm" | "pnpm" | "yarn" | "bun";
 
 	/** Props accepted by {@link InstallCommand}. */
-	export interface Props extends Omit<TagProps<"form">, "children" | "aria-label" | "title"> {
+	export interface Props extends Omit<TagProps<"form">, "children" | "aria-label"> {
 		/** Package specifiers to install, such as `["@sdxc/ui", "remix@3.2.0"]`. */
 		packages: readonly string[];
 		/** Installs them as development dependencies. */
@@ -39,8 +39,8 @@ export namespace InstallCommand {
 		selected?: string;
 		/** The managers to offer, in order. Defaults to npm, pnpm, yarn and bun. */
 		managers?: readonly Manager[];
-		/** The header each block reads as, such as "Terminal". */
-		title?: string;
+		/** The header each block reads as, such as "Terminal"; without one the blocks have no header. */
+		children?: string;
 		labels: CodeBlock.Labels;
 		/** Names the strip for assistive technology, such as "Package manager". */
 		"aria-label": string;
@@ -48,42 +48,53 @@ export namespace InstallCommand {
 }
 
 /**
- * Renders one terminal block per manager inside a synced {@link CodeTabs}.
+ * Renders one terminal block per manager inside a synced {@link CodeTabs}, opened on
+ * `selected` when it names an offered manager and on the first one otherwise.
  *
  * @param handle Runtime handle carrying the command's props.
  * @returns The render function producing the tabs.
  * @example
- * <InstallCommand packages={["@sdxc/ui"]} title={t("terminal")} aria-label={t("packageManager")} labels={{ copy: t("copy"), copied: t("copied") }} />
+ * <InstallCommand packages={["@sdxc/ui"]} aria-label={t("packageManager")} labels={{ copy: t("copy"), copied: t("copied") }}>{t("terminal")}</InstallCommand>
  */
 export function InstallCommand(handle: Handle<InstallCommand.Props>) {
 	return () => {
 		let {
+			"aria-label": label,
+			children: title,
 			dev = false,
 			labels,
 			managers = PACKAGE_MANAGERS,
 			packages,
+			selected,
 			syncKey = "package-manager",
-			title,
 			...rest
 		} = handle.props;
+		let opened = managers.some((manager) => manager === selected) ? selected : managers[0];
 
 		return (
-			<CodeTabs
-				{...rest}
-				syncKey={syncKey}
-				tabs={managers.map((manager) => ({
-					label: manager,
-					value: manager,
-					children: (
-						<CodeBlock
-							title={title}
-							language="sh"
-							code={installLine(manager, packages, dev)}
-							labels={labels}
-						/>
-					),
-				}))}
-			/>
+			<CodeTabs {...rest} syncKey={syncKey} selected={opened}>
+				<CodeTabs.List aria-label={label}>
+					{managers.map((manager) => (
+						<CodeTabs.Tab key={manager} value={manager}>
+							{manager}
+						</CodeTabs.Tab>
+					))}
+				</CodeTabs.List>
+				<CodeTabs.Panels>
+					{managers.map((manager) => (
+						<CodeTabs.Panel key={manager} value={manager}>
+							<CodeBlock language="sh" code={installLine(manager, packages, dev)} labels={labels}>
+								{title === undefined ? undefined : (
+									<CodeBlock.Header>
+										<CodeBlock.Title>{title}</CodeBlock.Title>
+										<CodeBlock.Copy />
+									</CodeBlock.Header>
+								)}
+							</CodeBlock>
+						</CodeTabs.Panel>
+					))}
+				</CodeTabs.Panels>
+			</CodeTabs>
 		);
 	};
 }
