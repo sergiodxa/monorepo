@@ -27,60 +27,73 @@ const PAGER_CONTAINER = "ui-docs-pager";
 /** Selector for a card's arrow, which hover and focus nudge toward the destination. */
 const ARROW = '& [data-slot="docs-pager-arrow"]';
 
+/** The marker each card carries, so the grid pairs them whatever else the caller writes. */
+const CARD = "[data-docs-pager-card]";
+
 /**
- * Prop types for {@link DocsPager}.
+ * Prop types for {@link DocsPager} and its parts.
  */
 export namespace DocsPager {
-	/** One neighbouring page; a `DocsTree.Page` from `findNeighbours` fits as is. */
-	export interface Entry {
-		title: string;
-		href: string;
-		/** Title of the section the page sits in, shown when it differs from `section`. */
-		section?: string;
-	}
-
-	/** Every string the pager shows or announces. */
-	export interface Labels {
-		/** Name of the navigation landmark, such as "Pagination". */
-		nav: string;
-		previous: string;
-		next: string;
-	}
-
 	/** When the pager's links prefetch their page, as `LinkButton` does. */
 	export type Prefetch = "intent" | "viewport";
 
-	/** Props accepted by {@link DocsPager}. */
-	export interface Props extends Omit<TagProps<"nav">, "children"> {
+	/** Which way a card points. */
+	export type Direction = "previous" | "next";
+
+	/** What the pager shares with its cards. */
+	export interface Context {
+		prefetch?: Prefetch;
+	}
+
+	/** What a card shares with its label. */
+	export interface LinkContext {
+		direction: Direction;
+	}
+
+	/** Native `<nav>` attributes; `aria-label` names the landmark, such as "Pagination". */
+	export interface Props extends TagProps<"nav"> {
 		/** Prefetches each neighbour's page; unset prefetches none. */
 		prefetch?: Prefetch;
-		previous?: Entry | null;
-		next?: Entry | null;
-		/** Section of the page being read; a destination in another section names its own. */
-		section?: string;
-		labels: Labels;
 	}
+
+	/** Native `<a>` attributes plus the way the card points, with a `.Label` and `.Title`. */
+	export type LinkProps = TagProps<"a"> & {
+		direction: Direction;
+	};
+
+	/** Native `<span>` attributes, with the card's word ("Previous", "Next") as children. */
+	export interface LabelProps extends TagProps<"span"> {}
+
+	/** Native `<span>` attributes, with the destination's section as children. */
+	export interface SectionProps extends TagProps<"span"> {}
+
+	/** Native `<span>` attributes, with the destination's title as children. */
+	export interface TitleProps extends TagProps<"span"> {}
 }
 
 /**
- * Renders the pair of neighbours, or nothing when the page has neither. A card with no
- * partner fills the row on its own, and the pair stacks when the pager is under 36rem wide.
+ * Renders the pager landmark around the cards it is given. A card with no partner fills the
+ * row on its own, and a pair stacks when the pager is under 36rem wide. Pass the neighbours
+ * `findNeighbours` returns, and leave the pager out when the page has neither.
  *
- * @param handle Runtime handle carrying the pager's props.
+ * @param handle Runtime handle carrying the pager's props and providing the context.
  * @returns The render function producing the pager's markup.
  * @example
- * <DocsPager {...findNeighbours(tree, path)} section="Guides" prefetch="intent" labels={{ nav: "Pagination", previous: "Previous", next: "Next" }} />
+ * <DocsPager aria-label="Pagination" prefetch="intent">
+ * 	<DocsPager.Link direction="next" href={next.href}>
+ * 		<DocsPager.Label>Next</DocsPager.Label>
+ * 		<DocsPager.Title>{next.title}</DocsPager.Title>
+ * 	</DocsPager.Link>
+ * </DocsPager>
  */
-export function DocsPager(handle: Handle<DocsPager.Props>) {
+export function DocsPager(handle: Handle<DocsPager.Props, DocsPager.Context>) {
 	return () => {
-		let { previous, next, section, labels, prefetch, mix, ...rest } = handle.props;
-		if (!previous && !next) return null;
-		let paired = Boolean(previous && next);
+		let { children, prefetch, mix, ...rest } = handle.props;
+		handle.context.set({ prefetch });
 
 		return (
 			<nav
 				{...rest}
-				aria-label={labels.nav}
 				data-slot="docs-pager"
 				mix={mergeMix([is("100%"), container(PAGER_CONTAINER)], mix)}
 			>
@@ -95,56 +108,89 @@ export function DocsPager(handle: Handle<DocsPager.Props>) {
 						raw({
 							gridTemplateColumns: "minmax(0, 1fr)",
 							[`@container ${PAGER_CONTAINER} (min-width: 36rem)`]: {
-								gridTemplateColumns: paired ? "repeat(2, minmax(0, 1fr))" : "minmax(0, 1fr)",
+								[`&:has(> ${CARD} ~ ${CARD})`]: {
+									gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+								},
 							},
 						}),
 					]}
 				>
-					{previous ? (
-						<DocsPagerCard
-							entry={previous}
-							prefetch={prefetch}
-							label={labels.previous}
-							direction="previous"
-							section={section}
-						/>
-					) : null}
-					{next ? (
-						<DocsPagerCard
-							entry={next}
-							label={labels.next}
-							direction="next"
-							section={section}
-							prefetch={prefetch}
-						/>
-					) : null}
+					{children}
 				</div>
 			</nav>
 		);
 	};
 }
 
-namespace DocsPagerCard {
-	export interface Props {
-		entry: DocsPager.Entry;
-		label: string;
-		direction: "previous" | "next";
-		section?: string;
-		prefetch?: DocsPager.Prefetch;
-	}
-}
+/**
+ * One neighbour as a single `<a>`, so every pixel of the card follows the link. The previous
+ * card reads from the start edge and the next from the end edge, so each points the way it
+ * goes, and its `rel` says which neighbour it is.
+ *
+ * @param handle Runtime handle carrying the card's props and providing its direction.
+ * @returns The render function producing the card.
+ */
+DocsPager.Link = function DocsPagerLink(
+	handle: Handle<DocsPager.LinkProps, DocsPager.LinkContext>,
+) {
+	return () => {
+		let { direction, mix, ...rest } = handle.props;
+		let { prefetch } = (handle.context.get(DocsPager) as DocsPager.Context | undefined) ?? {};
+		handle.context.set({ direction });
+		let isNext = direction === "next";
+
+		return (
+			<a
+				data-rmx-prefetch={prefetch}
+				rel={isNext ? "next" : "prev"}
+				{...rest}
+				data-slot="docs-pager-card"
+				data-docs-pager-card=""
+				data-direction={direction}
+				mix={mergeMix(
+					[
+						vstack({ gap: 1, align: isNext ? "end" : "start" }),
+						minIs(0),
+						p(4, 5),
+						rounded("lg"),
+						border({ color: "neutral.border", width: 1, style: "solid" }),
+						textAlign(isNext ? "end" : "start"),
+						overflowWrap("anywhere"),
+						textDecoration("none"),
+						transition("border-color, background-color"),
+						hover([border("brand.border"), bg("neutral.bg-tint")]),
+						when("&:focus-visible", outline({ color: "brand.ring", offset: 2 })),
+						motionSafe(
+							when(
+								"&:hover, &:focus-visible",
+								when(ARROW, translateProperty(isNext ? "2px 0" : "-2px 0")),
+							),
+						),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
 
 /**
- * One neighbour as a single `<a>`, so every pixel of the card follows the link. The
- * previous card reads from the start edge and the next from the end edge, so each points
- * the way it goes.
+ * The card's small muted line: its word, then a `.Section` when written, with the arrow on
+ * the side the card points to.
+ *
+ * @param handle Runtime handle carrying the line's props.
+ * @returns The render function producing the line.
  */
-function DocsPagerCard(handle: Handle<DocsPagerCard.Props>) {
+DocsPager.Label = function DocsPagerLabel(handle: Handle<DocsPager.LabelProps>) {
 	return () => {
-		let { direction, entry, label, section, prefetch } = handle.props;
+		let { children, mix, ...rest } = handle.props;
+		let { direction } = (handle.context.get(DocsPager.Link) as
+			| DocsPager.LinkContext
+			| undefined) ?? {
+			direction: "next",
+		};
 		let isNext = direction === "next";
 		let Arrow = isNext ? ArrowRightIcon : ArrowLeftIcon;
-		let showSection = entry.section !== undefined && entry.section !== section;
 		let arrow = (
 			<Arrow
 				size={14}
@@ -155,43 +201,52 @@ function DocsPagerCard(handle: Handle<DocsPagerCard.Props>) {
 		);
 
 		return (
-			<a
-				href={entry.href}
-				data-rmx-prefetch={prefetch}
-				rel={isNext ? "next" : "prev"}
-				data-slot="docs-pager-card"
-				data-direction={direction}
-				mix={[
-					vstack({ gap: 1, align: isNext ? "end" : "start" }),
-					minIs(0),
-					p(4, 5),
-					rounded("lg"),
-					border({ color: "neutral.border", width: 1, style: "solid" }),
-					textAlign(isNext ? "end" : "start"),
-					overflowWrap("anywhere"),
-					textDecoration("none"),
-					transition("border-color, background-color"),
-					hover([border("brand.border"), bg("neutral.bg-tint")]),
-					when("&:focus-visible", outline({ color: "brand.ring", offset: 2 })),
-					motionSafe(
-						when(
-							"&:hover, &:focus-visible",
-							when(ARROW, translateProperty(isNext ? "2px 0" : "-2px 0")),
-						),
-					),
-				]}
+			<span
+				{...rest}
+				data-slot="docs-pager-label"
+				mix={mergeMix(
+					[hstack({ gap: 1.5, align: "center" }), text("xs"), fg("neutral.muted")],
+					mix,
+				)}
 			>
-				<span mix={[hstack({ gap: 1.5, align: "center" }), text("xs"), fg("neutral.muted")]}>
-					{isNext ? null : arrow}
-					{label}
-					{showSection ? <span aria-hidden="true">·</span> : null}
-					{showSection ? <span data-slot="docs-pager-section">{entry.section}</span> : null}
-					{isNext ? arrow : null}
-				</span>
-				<span data-slot="docs-pager-title" mix={[text("base"), weight("medium"), fg("brand")]}>
-					{entry.title}
-				</span>
-			</a>
+				{isNext ? null : arrow}
+				{children}
+				{isNext ? arrow : null}
+			</span>
 		);
 	};
-}
+};
+
+/**
+ * The destination's section, after a dot, for a page in another section than the one read.
+ *
+ * @param handle Runtime handle carrying the span's props.
+ * @returns The render function producing the section.
+ */
+DocsPager.Section = function DocsPagerSection(handle: Handle<DocsPager.SectionProps>) {
+	return () => (
+		<>
+			<span aria-hidden="true">·</span>
+			<span {...handle.props} data-slot="docs-pager-section" />
+		</>
+	);
+};
+
+/**
+ * The destination's title in the brand colour.
+ *
+ * @param handle Runtime handle carrying the span's props.
+ * @returns The render function producing the title.
+ */
+DocsPager.Title = function DocsPagerTitle(handle: Handle<DocsPager.TitleProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				{...rest}
+				data-slot="docs-pager-title"
+				mix={mergeMix([text("base"), weight("medium"), fg("brand")], mix)}
+			/>
+		);
+	};
+};

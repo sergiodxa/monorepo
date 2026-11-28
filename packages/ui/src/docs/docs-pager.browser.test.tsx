@@ -8,6 +8,7 @@
  */
 
 import type {} from "@vitest/browser-playwright";
+import type { Handle } from "remix/component";
 
 import { render } from "remix/component/test";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
@@ -15,15 +16,53 @@ import { cdp, page, userEvent } from "vitest/browser";
 
 import { DocsPager } from "./docs-pager.js";
 
-const LABELS: DocsPager.Labels = { nav: "Pagination", previous: "Previous", next: "Next" };
+/** One neighbouring page, as `findNeighbours` returns it. */
+interface Entry {
+	title: string;
+	href: string;
+	section?: string;
+}
 
-const PREVIOUS: DocsPager.Entry = { title: "Install", href: "/docs/install", section: "Start" };
+const PREVIOUS: Entry = { title: "Install", href: "/docs/install", section: "Start" };
 
-const NEXT: DocsPager.Entry = {
+const NEXT: Entry = {
 	title: "Route alerts to the person on call this week",
 	href: "/docs/alerts",
 	section: "Guides",
 };
+
+namespace Pager {
+	export interface Props {
+		previous?: Entry | null;
+		next?: Entry | null;
+		section?: string;
+		prefetch?: DocsPager.Prefetch;
+	}
+}
+
+/** The pager as a docs layout writes it: one card per neighbour, naming a crossed section. */
+function Pager(handle: Handle<Pager.Props>) {
+	return () => {
+		let { previous, next, section, prefetch } = handle.props;
+		let card = (entry: Entry, direction: DocsPager.Direction, word: string) => (
+			<DocsPager.Link direction={direction} href={entry.href}>
+				<DocsPager.Label>
+					{word}
+					{entry.section && entry.section !== section ? (
+						<DocsPager.Section>{entry.section}</DocsPager.Section>
+					) : null}
+				</DocsPager.Label>
+				<DocsPager.Title>{entry.title}</DocsPager.Title>
+			</DocsPager.Link>
+		);
+		return (
+			<DocsPager aria-label="Pagination" prefetch={prefetch}>
+				{previous ? card(previous, "previous", "Previous") : null}
+				{next ? card(next, "next", "Next") : null}
+			</DocsPager>
+		);
+	};
+}
 
 /** Mounts `node` in a host `width` pixels wide and returns the host. */
 function mount(node: JSX.Element, width = 720): HTMLElement {
@@ -50,18 +89,16 @@ afterEach(async () => {
 
 describe("DocsPager", () => {
 	test("prefetches both neighbours only when asked", () => {
-		let plain = mount(<DocsPager previous={PREVIOUS} next={NEXT} labels={LABELS} />);
+		let plain = mount(<Pager previous={PREVIOUS} next={NEXT} />);
 		expect(cards(plain).every((card) => !card.hasAttribute("data-rmx-prefetch"))).toBe(true);
 		plain.remove();
 
-		let eager = mount(
-			<DocsPager previous={PREVIOUS} next={NEXT} prefetch="viewport" labels={LABELS} />,
-		);
+		let eager = mount(<Pager previous={PREVIOUS} next={NEXT} prefetch="viewport" />);
 		expect(cards(eager).map((card) => card.dataset.rmxPrefetch)).toEqual(["viewport", "viewport"]);
 	});
 
 	test("makes the whole card the link, corners included", () => {
-		let host = mount(<DocsPager previous={PREVIOUS} next={NEXT} section="Start" labels={LABELS} />);
+		let host = mount(<Pager previous={PREVIOUS} next={NEXT} section="Start" />);
 
 		for (let card of cards(host)) {
 			let box = card.getBoundingClientRect();
@@ -73,7 +110,7 @@ describe("DocsPager", () => {
 	});
 
 	test("marks each card with its direction for link relations", () => {
-		let host = mount(<DocsPager previous={PREVIOUS} next={NEXT} labels={LABELS} />);
+		let host = mount(<Pager previous={PREVIOUS} next={NEXT} />);
 		let [previous, next] = cards(host);
 
 		expect(previous?.getAttribute("rel")).toBe("prev");
@@ -87,7 +124,7 @@ describe("DocsPager", () => {
 		["next", { previous: null, next: NEXT }],
 	] as const) {
 		test(`renders a lone ${side} card alone, filling the row with no empty column`, () => {
-			let host = mount(<DocsPager {...props} labels={LABELS} />);
+			let host = mount(<Pager {...props} />);
 			let nav = host.querySelector("nav")!.getBoundingClientRect();
 			let grid = host.querySelector("nav > div")!;
 
@@ -98,13 +135,22 @@ describe("DocsPager", () => {
 		});
 	}
 
-	test("renders nothing with neither neighbour", () => {
-		let host = mount(<DocsPager labels={LABELS} />);
-		expect(host.querySelector("nav")).toBeNull();
+	test("sets a pair side by side when the pager is wide", () => {
+		let host = mount(<Pager previous={PREVIOUS} next={NEXT} />);
+		let grid = host.querySelector("nav > div")!;
+
+		expect(getComputedStyle(grid).gridTemplateColumns.split(" ")).toHaveLength(2);
+	});
+
+	test("draws a label alone with its arrow after the word", () => {
+		let host = mount(<DocsPager.Label>Next</DocsPager.Label>);
+		let label = host.querySelector('[data-slot="docs-pager-label"]')!;
+
+		expect(label.lastElementChild?.getAttribute("data-slot")).toBe("docs-pager-arrow");
 	});
 
 	test("names the destination's section only when it differs from the current one", () => {
-		let host = mount(<DocsPager previous={PREVIOUS} next={NEXT} section="Start" labels={LABELS} />);
+		let host = mount(<Pager previous={PREVIOUS} next={NEXT} section="Start" />);
 		let [previous, next] = cards(host);
 
 		expect(previous?.querySelector('[data-slot="docs-pager-section"]')).toBeNull();
@@ -112,7 +158,7 @@ describe("DocsPager", () => {
 	});
 
 	test("nudges the arrow toward the destination on hover", async () => {
-		let host = mount(<DocsPager previous={PREVIOUS} next={NEXT} labels={LABELS} />);
+		let host = mount(<Pager previous={PREVIOUS} next={NEXT} />);
 		let [, next] = cards(host);
 		let arrow = next!.querySelector<SVGElement>('[data-slot="docs-pager-arrow"]')!;
 
@@ -125,7 +171,7 @@ describe("DocsPager", () => {
 		await cdp().send("Emulation.setEmulatedMedia", {
 			features: [{ name: "prefers-reduced-motion", value: "reduce" }],
 		});
-		let host = mount(<DocsPager previous={PREVIOUS} next={NEXT} labels={LABELS} />);
+		let host = mount(<Pager previous={PREVIOUS} next={NEXT} />);
 		let [, next] = cards(host);
 		let arrow = next!.querySelector<SVGElement>('[data-slot="docs-pager-arrow"]')!;
 
@@ -135,7 +181,7 @@ describe("DocsPager", () => {
 
 	test("stacks the cards at 320px without overflowing the page", async () => {
 		await page.viewport(320, 640);
-		let host = mount(<DocsPager previous={PREVIOUS} next={NEXT} labels={LABELS} />, 288);
+		let host = mount(<Pager previous={PREVIOUS} next={NEXT} />, 288);
 		let [previous, next] = cards(host);
 
 		expect(next!.getBoundingClientRect().top).toBeGreaterThanOrEqual(
