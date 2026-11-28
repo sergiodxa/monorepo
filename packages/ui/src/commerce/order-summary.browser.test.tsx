@@ -34,17 +34,23 @@ afterAll(async () => {
 /** A summary of one line, folding on phones. */
 function Summary() {
 	return () => (
-		<OrderSummary
-			collapsible
-			lines={
+		<OrderSummary collapsible>
+			<OrderSummary.Toggle>
+				Show order summary<OrderSummary.Total>€52.95</OrderSummary.Total>
+			</OrderSummary.Toggle>
+			<OrderSummary.Heading>Order summary</OrderSummary.Heading>
+			<OrderSummary.Lines>
 				<ul>
-					<CartLine name="Tidepool print" price="€48.00" />
+					<CartLine>
+						<CartLine.Name>Tidepool print</CartLine.Name>
+						<CartLine.Price>€48.00</CartLine.Price>
+					</CartLine>
 				</ul>
-			}
-			breakdown={<p>Total €52.95</p>}
-			total="€52.95"
-			labels={{ show: "Show order summary", heading: "Order summary" }}
-		/>
+			</OrderSummary.Lines>
+			<OrderSummary.Breakdown>
+				<p>Total €52.95</p>
+			</OrderSummary.Breakdown>
+		</OrderSummary>
 	);
 }
 
@@ -59,7 +65,7 @@ describe("OrderSummary", () => {
 		mounted = render(<Summary />);
 		let details = mounted.container.querySelector("details")!;
 		let toggle = details.querySelector<HTMLElement>("summary")!;
-		let body = details.querySelector('[data-slot="order-summary-body"]')!;
+		let body = details.querySelector('[data-slot="order-summary-lines"]')!;
 		expect(toggle.textContent).toBe("Show order summary€52.95");
 		expect(shown(toggle)).toBe(true);
 		expect(shown(body)).toBe(false);
@@ -74,20 +80,37 @@ describe("OrderSummary", () => {
 		let details = mounted.container.querySelector("details")!;
 		expect(details.open).toBe(false);
 		expect(shown(details.querySelector("summary")!)).toBe(false);
-		expect(shown(details.querySelector('[data-slot="order-summary-body"]')!)).toBe(true);
+		expect(shown(details.querySelector('[data-slot="order-summary-lines"]')!)).toBe(true);
 	});
 
-	test("renders a plain labelled section when it does not fold", async () => {
+	test("renders a plain section named by its heading when it does not fold", async () => {
 		mounted = render(
-			<OrderSummary
-				lines={<ul />}
-				breakdown="Total €0"
-				total="€0"
-				labels={{ show: "Show order summary", heading: "Order summary" }}
-			/>,
+			<OrderSummary>
+				<OrderSummary.Heading>Order summary</OrderSummary.Heading>
+				<OrderSummary.Breakdown>Total €0</OrderSummary.Breakdown>
+			</OrderSummary>,
 		);
 		let section = mounted.container.querySelector("section")!;
-		expect(section.getAttribute("aria-label")).toBe("Order summary");
+		let heading = document.getElementById(section.getAttribute("aria-labelledby")!)!;
+		expect(heading.textContent).toBe("Order summary");
 		expect(section.querySelector("summary")).toBeNull();
+	});
+
+	test("puts the chevron between the toggle's words and the total, and spaces body parts a rem apart", async () => {
+		await page.viewport(375, 800);
+		mounted = render(<Summary />);
+		let toggle = mounted.container.querySelector("summary")!;
+		let chevron = toggle.querySelector("svg")!;
+		let total = toggle.querySelector('[data-slot="order-summary-total"]')!;
+		expect(chevron.getBoundingClientRect().right).toBeLessThanOrEqual(
+			total.getBoundingClientRect().left,
+		);
+		await userEvent.click(toggle);
+		let lines = mounted.container.querySelector<HTMLElement>('[data-slot="order-summary-lines"]')!;
+		expect(getComputedStyle(lines).marginTop).toBe("16px");
+		let heading = mounted.container.querySelector<HTMLElement>(
+			'[data-slot="order-summary-heading"]',
+		)!;
+		expect(getComputedStyle(heading).marginTop).toBe("0px");
 	});
 });
