@@ -21,8 +21,16 @@ import "../reset.css";
 import "@sdxc/u/theme.css";
 import "../theme.css";
 
+/** One filter the tests draw. */
+interface Item {
+	label: string;
+	href: string;
+	count?: number;
+	current?: boolean;
+}
+
 /** Six filters, more than a phone-width row fits on one line. */
-const ITEMS: FilterLinks.Item[] = [
+const ITEMS: Item[] = [
 	{ label: "Everything", href: "/", count: 128, current: true },
 	{ label: "Articles", href: "/?type=articles", count: 41 },
 	{ label: "Tutorials", href: "/?type=tutorials", count: 23 },
@@ -40,13 +48,25 @@ afterEach(() => {
 });
 
 /** Mounts the row `width` pixels wide and returns its `<nav>`. */
-function mount(width: number, props: Partial<FilterLinks.Props> = {}): HTMLElement {
+function mount(
+	width: number,
+	props: Partial<FilterLinks.Props> = {},
+	children: JSX.Element | JSX.Element[] = ITEMS.map((item) => (
+		<FilterLinks.Link href={item.href} current={item.current}>
+			{item.label}
+			{item.count === undefined ? null : <FilterLinks.Count>{item.count}</FilterLinks.Count>}
+		</FilterLinks.Link>
+	)),
+): HTMLElement {
 	let host = document.createElement("div");
 	host.style.width = `${width}px`;
 	document.body.appendChild(host);
-	mounted = render(<FilterLinks label="Filter by type" items={ITEMS} {...props} />, {
-		container: host,
-	});
+	mounted = render(
+		<FilterLinks aria-label="Filter by type" {...props}>
+			{children}
+		</FilterLinks>,
+		{ container: host },
+	);
 	return host.querySelector("nav")!;
 }
 
@@ -152,23 +172,18 @@ describe("FilterLinks", () => {
 		expect(count.opacity).toBe("0.4");
 	});
 
-	test("takes a node label, styles and attributes per link", () => {
-		let nav = mount(1000, {
-			items: [
-				{
-					label: (
-						<>
-							<span data-dot />
-							Notes
-						</>
-					),
-					href: "/?type=notes",
-					attrs: { "data-kind": "note" },
-					mix: [raw({ backgroundColor: "rgb(20, 30, 40)" })],
-				},
-				{ label: "Links", href: "/?type=links" },
-			],
-		});
+	test("takes a node label, styles and attributes on each link", () => {
+		let nav = mount(1000, {}, [
+			<FilterLinks.Link
+				href="/?type=notes"
+				data-kind="note"
+				mix={[raw({ backgroundColor: "rgb(20, 30, 40)" })]}
+			>
+				<span data-dot />
+				Notes
+			</FilterLinks.Link>,
+			<FilterLinks.Link href="/?type=links">Links</FilterLinks.Link>,
+		]);
 		let [notes, links] = [...nav.querySelectorAll("a")];
 
 		expect(notes!.querySelector("[data-dot]")).not.toBeNull();

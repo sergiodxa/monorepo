@@ -1,13 +1,13 @@
 /**
- * A row of links that narrow one list, such as a feed filtered by post type, each with an
- * optional count and the current one marked with `aria-current="page"`. Every filter is a plain
+ * A row of links that narrow one list, such as a feed filtered by post type, each a part with
+ * an optional count and the current one marked with `aria-current="page"`. Every filter is a plain
  * address, so a filtered view is shareable and works without script.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps } from "remix/component";
 
 import { outline } from "@sdxc/u/color";
 import { listStyle, mergeMix, raw } from "@sdxc/u/general";
@@ -19,25 +19,20 @@ import { nowrap, tabularNums, textDecoration } from "@sdxc/u/typography";
 
 import { interactiveTransition } from "../styles/interactive-transition.js";
 
-/** Prop types for {@link FilterLinks}. */
+/** Prop types for {@link FilterLinks} and its parts. */
 export namespace FilterLinks {
-	/** `data-*` attributes a caller adds to one filter's `<a>`, such as a `data-kind` to style it by. */
-	export type LinkData = Record<`data-${string}`, string | number | boolean | undefined>;
-
-	/** One filter: where it leads and what it shows. */
-	export interface Item {
-		/** What the link says; a node may lead with a mark of its own, such as a coloured dot. */
-		label: RemixNode;
+	/**
+	 * Every native `<a>` attribute, plus whether this is the filter the page shows; the label
+	 * (which may lead with a mark of its own, such as a coloured dot) and a count go inside.
+	 */
+	export type LinkProps = TagProps<"a"> & {
 		href: string;
-		/** How many entries the filter keeps, shown after the label. */
-		count?: number;
 		/** Marks the filter the page is showing, announced as the current page. */
 		current?: boolean;
-		/** Styles merged over this one link's own, so a caller can mark each filter apart. */
-		mix?: TagProps<"a">["mix"];
-		/** `data-*` attributes for this one link's `<a>`. */
-		attrs?: LinkData;
-	}
+	};
+
+	/** Every native `<span>` attribute. */
+	export interface CountProps extends TagProps<"span"> {}
 
 	/**
 	 * The custom properties the row reads, set on the root through `mix` or `style`. Each one
@@ -97,11 +92,11 @@ export namespace FilterLinks {
 		"--ui-filter-links-count-fg"?: string;
 	}
 
-	/** Props accepted by {@link FilterLinks}; the host is a `<nav>`. */
-	export interface Props extends Omit<TagProps<"nav">, "children"> {
-		/** The landmark's accessible name, such as "Filter by type". */
-		label: string;
-		items: Item[];
+	/**
+	 * Every native `<nav>` attribute; name the landmark with `aria-label`, such as "Filter by
+	 * type". The {@link FilterLinks.Link}s go inside.
+	 */
+	export interface Props extends TagProps<"nav"> {
 		/** Wraps the links onto more lines on a narrow screen, in place of scrolling sideways. */
 		wrap?: boolean;
 	}
@@ -115,25 +110,19 @@ export namespace FilterLinks {
  * @param handle Runtime handle carrying the host `<nav>`'s props.
  * @returns The render function producing the filter row's markup.
  * @example
- * <FilterLinks
- * 	label="Filter by type"
- * 	items={[
- * 		{ label: "Everything", href: "/", count: 42, current: true },
- * 		{ label: "Notes", href: "/?type=notes", count: 17 },
- * 	]}
- * />
- * @example
- * <FilterLinks label="Filter by type" items={items} mix={[raw({ "--ui-filter-links-link-radius": "0" })]} />
+ * <FilterLinks aria-label="Filter by type">
+ * 	<FilterLinks.Link href="/" current>Everything <FilterLinks.Count>42</FilterLinks.Count></FilterLinks.Link>
+ * 	<FilterLinks.Link href="/?type=notes">Notes <FilterLinks.Count>17</FilterLinks.Count></FilterLinks.Link>
+ * </FilterLinks>
  */
 export function FilterLinks(handle: Handle<FilterLinks.Props>) {
 	return () => {
-		let { label, items, wrap = false, mix, ...rest } = handle.props;
+		let { children, wrap = false, mix, ...rest } = handle.props;
 
 		return (
 			<nav
 				data-slot="filter-links"
 				{...rest}
-				aria-label={label}
 				mix={mergeMix(
 					wrap
 						? []
@@ -151,45 +140,71 @@ export function FilterLinks(handle: Handle<FilterLinks.Props>) {
 						wrap ? raw({ flexWrap: "wrap" }) : null,
 					]}
 				>
-					{items.map((item) => (
-						<li
-							mix={[
-								shrink(0),
-								when("& + &", raw({ marginInlineStart: "var(--ui-filter-links-link-overlap, 0)" })),
-							]}
-						>
-							<a
-								data-slot="filter-links-link"
-								{...item.attrs}
-								href={item.href}
-								aria-current={item.current ? "page" : undefined}
-								mix={mergeMix(filterLink(), item.mix)}
-							>
-								{item.label}
-								{item.count === undefined ? null : (
-									<span
-										data-slot="filter-links-count"
-										mix={[
-											tabularNums(),
-											raw({
-												fontFamily: "var(--ui-filter-links-count-font-family, inherit)",
-												fontSize: "var(--ui-filter-links-count-font-size, 0.85em)",
-												color: "var(--ui-filter-links-count-fg, inherit)",
-												opacity: "var(--ui-filter-links-count-opacity, 0.7)",
-											}),
-										]}
-									>
-										{item.count}
-									</span>
-								)}
-							</a>
-						</li>
-					))}
+					{children}
 				</ul>
 			</nav>
 		);
 	};
 }
+
+/**
+ * One filter as a list item holding its link; the current one is announced as the current page.
+ * Native attributes and `mix` go to the `<a>`, so a caller marks each filter apart.
+ *
+ * @param handle Runtime handle carrying the link's props.
+ * @returns The render function producing the item.
+ * @example <FilterLinks.Link href="/?type=notes" data-kind="note">Notes</FilterLinks.Link>
+ */
+FilterLinks.Link = function FilterLinksLink(handle: Handle<FilterLinks.LinkProps>) {
+	return () => {
+		let { current, mix, ...rest } = handle.props;
+		return (
+			<li
+				mix={[
+					shrink(0),
+					when("& + &", raw({ marginInlineStart: "var(--ui-filter-links-link-overlap, 0)" })),
+				]}
+			>
+				<a
+					data-slot="filter-links-link"
+					aria-current={current ? "page" : undefined}
+					{...rest}
+					mix={mergeMix(filterLink(), mix)}
+				/>
+			</li>
+		);
+	};
+};
+
+/**
+ * How many entries the filter keeps, after its label in tabular figures and a little quieter.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the count.
+ */
+FilterLinks.Count = function FilterLinksCount(handle: Handle<FilterLinks.CountProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="filter-links-count"
+				{...rest}
+				mix={mergeMix(
+					[
+						tabularNums(),
+						raw({
+							fontFamily: "var(--ui-filter-links-count-font-family, inherit)",
+							fontSize: "var(--ui-filter-links-count-font-size, 0.85em)",
+							color: "var(--ui-filter-links-count-fg, inherit)",
+							opacity: "var(--ui-filter-links-count-opacity, 0.7)",
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
 
 /**
  * One filter link: a pill holding its label and count. Every visible choice reads a

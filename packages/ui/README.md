@@ -210,8 +210,8 @@ Every export carries JSDoc, so the editor shows each full signature.
 - `Breadcrumbs`, `Pagination`, `Sidebar` — a trail of parents, a pager landmark, and an app shell
   rail whose collapse rides a checkbox's `:checked`; menu rows and badges restyle through
   `--ui-sidebar-link-*` and `--ui-sidebar-badge-*`.
-- `FilterLinks` — a row of filter links (`items` of `label` node, `href`, `count?`, `current?`,
-  `mix?`, `attrs?` of `data-*`) narrowing one list, the current one marked `aria-current="page"`;
+- `FilterLinks` — a row of `.Link` filters (each with an optional `.Count`, `current` marking
+  `aria-current="page"`) narrowing one list;
   it scrolls sideways on a narrow screen, or wraps with `wrap`, restyled through `--ui-filter-links-*`
   (a negative `--ui-filter-links-link-overlap` joins bordered links into one line).
 - `Pager` — `previous` and `next` links (`href`, `label` node, `caption?`, `rel?`) at a row's two
