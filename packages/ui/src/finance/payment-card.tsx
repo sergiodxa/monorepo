@@ -1,13 +1,13 @@
 /**
- * A drawn payment card face: the issuer's mark, a chip or a "Virtual" tag, the masked
- * number, holder, expiry and network word, at the ID-1 card ratio. Its type scales with
- * its width, and a frozen card frosts over with a label, so the state reads at a glance.
+ * A drawn payment card face, as pieces a caller arranges: the issuer's mark, a "Virtual" tag,
+ * the masked number, holder, expiry and network word, at the ID-1 card ratio. Its type scales
+ * with its width, and a frozen card frosts over under its label, so the state reads at a glance.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps } from "remix/component";
 
 import { NfcIcon, SnowflakeIcon } from "@sdxc/icons";
 import { visuallyHidden } from "@sdxc/u/a11y";
@@ -28,84 +28,82 @@ const TONE_BACKGROUND: Record<PaymentCard.Tone, string> = {
 		"linear-gradient(135deg, var(--ui-color-neutral-200, #e4e4e7), var(--ui-color-neutral-400, #a1a1aa))",
 };
 
-/** Prop types for {@link PaymentCard}. */
+/** The marker attribute the face places its parts by. */
+const PART = "data-payment-card-part";
+
+/** Prop types for {@link PaymentCard} and its parts. */
 export namespace PaymentCard {
 	/** The face's paint: the brand scale, near-black ink, or a light neutral metal. */
 	export type Tone = "brand" | "ink" | "neutral";
 
-	/** Props accepted by {@link PaymentCard}. */
-	export interface Props extends Omit<TagProps<"div">, "children"> {
-		/** The card's accessible name, such as "Everyday debit card ending 4821". */
+	/** Every native `<div>` attribute, plus the card's name, kind and paint. */
+	export interface Props extends TagProps<"div"> {
+		/**
+		 * The card's accessible name, such as "Everyday debit card ending 4821"; name a frozen
+		 * card's state in it too, such as "Online card ending 0937, frozen".
+		 */
 		label: string;
-		/** The issuer's mark or name, top left. */
-		brand: RemixNode;
-		/** The last four digits; the rest of the number is drawn as dots and never passed. */
-		last4: string;
-		/** The cardholder's name as printed. */
-		holder: string;
-		/** The expiry as printed, `MM/YY`. */
-		expires: string;
-		/** The network or product word, bottom right, such as "debit". */
-		network: string;
-		/** `virtual` swaps the chip for a "Virtual" tag. @default "physical" */
+		/** `physical` draws the chip and the contactless mark; `virtual` draws neither. @default "physical" */
 		kind?: "physical" | "virtual";
-		/** The tag a virtual card shows. @default "Virtual" */
-		virtualLabel?: string;
 		/** @default "brand" */
 		tone?: Tone;
-		/** Frosts the face and shows {@link frozenLabel}. @default false */
-		frozen?: boolean;
-		/** @default "Frozen" */
-		frozenLabel?: string;
-		/** The printed label before the expiry. @default "Exp" */
-		expiresLabel?: string;
 	}
+
+	/** Every native `<span>` attribute. */
+	export interface SpanProps extends TagProps<"span"> {}
+
+	/** Every native `<div>` attribute; the children are the last four digits. */
+	export interface NumberProps extends TagProps<"div"> {}
+
+	/** Every native `<div>` attribute; the children are the frozen label, such as "Frozen". */
+	export interface FrozenProps extends TagProps<"div"> {}
 }
 
 /**
- * Renders the card face. Sizes are in container units, so the same card fits a phone's
- * carousel and a desktop column, and the masked number never wraps.
+ * Renders the card face and lays out the parts it holds: `.Brand` top left, `.Tag` top right
+ * (where a physical card draws its contactless mark), the chip, `.Number`, then `.Holder`,
+ * `.Expiry` and `.Network` along the bottom. A `.Frozen` part frosts every other part. Sizes are
+ * in container units, so the same card fits a phone's carousel and a desktop column.
  *
- * @example <PaymentCard label="Everyday card ending 4821" brand="Tuppence" last4="4821" holder="Noor Halvorsen" expires="09/29" network="debit" />
- * @example <PaymentCard label="Online card ending 0937" brand="Tuppence" last4="0937" holder="Noor Halvorsen" expires="03/27" network="debit" kind="virtual" tone="ink" frozen />
+ * @example
+ * <PaymentCard label="Everyday card ending 4821">
+ * 	<PaymentCard.Brand>Tuppence</PaymentCard.Brand>
+ * 	<PaymentCard.Number>4821</PaymentCard.Number>
+ * 	<PaymentCard.Holder>Noor Halvorsen</PaymentCard.Holder>
+ * 	<PaymentCard.Expiry><PaymentCard.ExpiryLabel>Exp</PaymentCard.ExpiryLabel>09/29</PaymentCard.Expiry>
+ * 	<PaymentCard.Network>debit</PaymentCard.Network>
+ * </PaymentCard>
  */
 export function PaymentCard(handle: Handle<PaymentCard.Props>) {
 	return () => {
-		let {
-			label,
-			brand,
-			last4,
-			holder,
-			expires,
-			network,
-			kind = "physical",
-			virtualLabel = "Virtual",
-			tone = "brand",
-			frozen = false,
-			frozenLabel = "Frozen",
-			expiresLabel = "Exp",
-			mix,
-			...rest
-		} = handle.props;
+		let { children, label, kind = "physical", tone = "brand", mix, ...rest } = handle.props;
 		return (
 			<div
 				role="group"
-				aria-label={frozen ? `${label}, ${frozenLabel.toLowerCase()}` : label}
+				aria-label={label}
 				{...rest}
 				data-slot="payment-card"
 				data-tone={tone}
 				data-kind={kind}
-				data-frozen={frozen ? "" : undefined}
 				mix={mergeMix(
 					[
 						raw({
 							containerType: "inline-size",
 							position: "relative",
 							isolation: "isolate",
+							boxSizing: "border-box",
 							inlineSize: "100%",
 							maxInlineSize: "var(--ui-payment-card-max, 26rem)",
 							aspectRatio: CARD_RATIO,
 							overflow: "hidden",
+							display: "grid",
+							gridTemplateColumns: "minmax(0, 1fr) auto auto",
+							gridTemplateRows: "auto 1fr auto auto",
+							gridTemplateAreas:
+								'"brand brand tag" "chip chip chip" "number number number" "holder expiry network"',
+							alignItems: "center",
+							padding: "6.5cqi 7cqi",
+							rowGap: "2cqi",
 							borderRadius: "var(--ui-payment-card-radius, 1rem)",
 							background: `var(--ui-payment-card-bg, ${TONE_BACKGROUND[tone]})`,
 							color: tone === "neutral" ? "var(--ui-color-neutral-900, #18181b)" : "white",
@@ -113,120 +111,243 @@ export function PaymentCard(handle: Handle<PaymentCard.Props>) {
 								"0 1px 0 rgb(255 255 255 / 0.18) inset, 0 12px 28px -14px rgb(0 0 0 / 0.45)",
 							userSelect: "none",
 						}),
+						when(`& > [${PART}=brand]`, raw({ gridArea: "brand" })),
+						when(`& > [${PART}=tag]`, raw({ gridArea: "tag", justifySelf: "end" })),
+						when(`& > [${PART}=chip]`, raw({ gridArea: "chip" })),
+						when(`& > [${PART}=number]`, raw({ gridArea: "number" })),
+						when(`& > [${PART}=holder]`, raw({ gridArea: "holder", alignSelf: "end" })),
+						when(
+							`& > [${PART}=expiry]`,
+							raw({ gridArea: "expiry", alignSelf: "last baseline", marginInlineStart: "3cqi" }),
+						),
+						when(
+							`& > [${PART}=network]`,
+							raw({ gridArea: "network", alignSelf: "last baseline", marginInlineStart: "4cqi" }),
+						),
+						when(
+							`& > :not([${PART}=frozen], [${PART}=pattern])`,
+							raw({ transition: "filter 240ms ease, opacity 240ms ease" }),
+						),
+						when(
+							`&:has(> [${PART}=frozen]) > :not([${PART}=frozen], [${PART}=pattern])`,
+							raw({ filter: "grayscale(0.85) blur(1.5px)", opacity: "0.75" }),
+						),
+						motionReduce(raw({ "& > *": { transition: "none" } })),
 					],
 					mix,
 				)}
 			>
 				<CardPattern />
-				<div
-					data-slot="payment-card-face"
-					mix={[
+				{kind === "physical" ? (
+					<>
+						<NfcIcon
+							size={20}
+							aria-hidden="true"
+							data-payment-card-part="tag"
+							mix={raw({ inlineSize: "6cqi", blockSize: "6cqi", opacity: "0.8" })}
+						/>
+						<Chip />
+					</>
+				) : null}
+				{children}
+			</div>
+		);
+	};
+}
+
+/**
+ * The issuer's mark or name, top left.
+ *
+ * @example <PaymentCard.Brand>Tuppence</PaymentCard.Brand>
+ */
+PaymentCard.Brand = function PaymentCardBrand(handle: Handle<PaymentCard.SpanProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="payment-card-brand"
+				{...rest}
+				data-payment-card-part="brand"
+				mix={mergeMix([raw({ fontSize: "5cqi" }), weight("semibold")], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * A small outlined tag top right, such as "Virtual" on a card that exists only online.
+ *
+ * @example <PaymentCard.Tag>Virtual</PaymentCard.Tag>
+ */
+PaymentCard.Tag = function PaymentCardTag(handle: Handle<PaymentCard.SpanProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="payment-card-tag"
+				{...rest}
+				data-payment-card-part="tag"
+				mix={mergeMix(
+					[
 						raw({
-							position: "absolute",
-							inset: "0",
-							display: "grid",
-							gridTemplateRows: "auto 1fr auto auto",
-							padding: "6.5cqi 7cqi",
-							gap: "2cqi",
-							transition: "filter 240ms ease",
+							fontSize: "3.4cqi",
+							paddingBlock: "0.6cqi",
+							paddingInline: "2.4cqi",
+							borderRadius: "999px",
+							border: "1px solid currentcolor",
+							opacity: "0.85",
+							letterSpacing: "0.06em",
+							textTransform: "uppercase",
 						}),
-						when(
-							"[data-frozen] > &",
-							raw({ filter: "grayscale(0.85) blur(1.5px)", opacity: "0.75" }),
-						),
-						motionReduce(raw({ transition: "none" })),
-					]}
-				>
-					<div
-						mix={raw({
-							display: "flex",
-							alignItems: "center",
-							justifyContent: "space-between",
-							fontSize: "5cqi",
-						})}
-					>
-						<span data-slot="payment-card-brand" mix={weight("semibold")}>
-							{brand}
-						</span>
-						{kind === "virtual" ? (
-							<span
-								data-slot="payment-card-virtual"
-								mix={raw({
-									fontSize: "3.4cqi",
-									paddingBlock: "0.6cqi",
-									paddingInline: "2.4cqi",
-									borderRadius: "999px",
-									border: "1px solid currentcolor",
-									opacity: "0.85",
-									letterSpacing: "0.06em",
-									textTransform: "uppercase",
-								})}
-							>
-								{virtualLabel}
-							</span>
-						) : (
-							<NfcIcon
-								size={20}
-								aria-hidden="true"
-								mix={raw({ inlineSize: "6cqi", blockSize: "6cqi", opacity: "0.8" })}
-							/>
-						)}
-					</div>
-					<div mix={raw({ alignSelf: "center" })}>{kind === "physical" ? <Chip /> : null}</div>
-					<div
-						data-slot="payment-card-number"
-						mix={[
-							font("mono"),
-							tabularNums(),
-							raw({ fontSize: "6.2cqi", letterSpacing: "0.08em", whiteSpace: "nowrap" }),
-						]}
-					>
-						<span aria-hidden="true">•••• •••• •••• </span>
-						<span mix={visuallyHidden()}>ending </span>
-						{last4}
-					</div>
-					<div
-						mix={raw({
-							display: "flex",
-							alignItems: "flex-end",
-							justifyContent: "space-between",
-							gap: "3cqi",
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The card number: the children are its last four digits, and the rest is drawn as dots, so a
+ * full number is never passed. A screen reader hears "ending 4821".
+ *
+ * @example <PaymentCard.Number>4821</PaymentCard.Number>
+ */
+PaymentCard.Number = function PaymentCardNumber(handle: Handle<PaymentCard.NumberProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="payment-card-number"
+				{...rest}
+				data-payment-card-part="number"
+				mix={mergeMix(
+					[
+						font("mono"),
+						tabularNums(),
+						raw({ fontSize: "6.2cqi", letterSpacing: "0.08em", whiteSpace: "nowrap" }),
+					],
+					mix,
+				)}
+			>
+				<span aria-hidden="true">•••• •••• •••• </span>
+				<span mix={visuallyHidden()}>ending </span>
+				{children}
+			</div>
+		);
+	};
+};
+
+/**
+ * The cardholder's name as printed, in capitals, truncated before it reaches the expiry.
+ *
+ * @example <PaymentCard.Holder>Noor Halvorsen</PaymentCard.Holder>
+ */
+PaymentCard.Holder = function PaymentCardHolder(handle: Handle<PaymentCard.SpanProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="payment-card-holder"
+				{...rest}
+				data-payment-card-part="holder"
+				mix={mergeMix(
+					[
+						raw({
 							fontSize: "3.6cqi",
-						})}
-					>
-						<span
-							data-slot="payment-card-holder"
-							mix={raw({
-								textTransform: "uppercase",
-								letterSpacing: "0.08em",
-								overflow: "hidden",
-								textOverflow: "ellipsis",
-								whiteSpace: "nowrap",
-							})}
-						>
-							{holder}
-						</span>
-						<span mix={raw({ display: "flex", alignItems: "baseline", gap: "4cqi", flex: "none" })}>
-							<span data-slot="payment-card-expires" mix={tabularNums()}>
-								<span mix={raw({ opacity: "0.7", marginInlineEnd: "1.2cqi" })}>{expiresLabel}</span>
-								{expires}
-							</span>
-							<span
-								data-slot="payment-card-network"
-								mix={[
-									weight("bold"),
-									raw({ fontSize: "5.4cqi", fontStyle: "italic", letterSpacing: "-0.01em" }),
-								]}
-							>
-								{network}
-							</span>
-						</span>
-					</div>
-				</div>
-				{frozen ? (
-					<div
-						data-slot="payment-card-frozen"
-						mix={raw({
+							textTransform: "uppercase",
+							letterSpacing: "0.08em",
+							overflow: "hidden",
+							textOverflow: "ellipsis",
+							whiteSpace: "nowrap",
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The expiry as printed, `MM/YY`, optionally after a dimmed `.ExpiryLabel`.
+ *
+ * @example <PaymentCard.Expiry><PaymentCard.ExpiryLabel>Exp</PaymentCard.ExpiryLabel>09/29</PaymentCard.Expiry>
+ */
+PaymentCard.Expiry = function PaymentCardExpiry(handle: Handle<PaymentCard.SpanProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="payment-card-expires"
+				{...rest}
+				data-payment-card-part="expiry"
+				mix={mergeMix([raw({ fontSize: "3.6cqi", whiteSpace: "nowrap" }), tabularNums()], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * The printed word before the expiry, such as "Exp" or "Valid thru", dimmed.
+ *
+ * @example <PaymentCard.ExpiryLabel>Exp</PaymentCard.ExpiryLabel>
+ */
+PaymentCard.ExpiryLabel = function PaymentCardExpiryLabel(handle: Handle<PaymentCard.SpanProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="payment-card-expiry-label"
+				{...rest}
+				mix={mergeMix([raw({ opacity: "0.7", marginInlineEnd: "1.2cqi" })], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * The network or product word, bottom right, such as "debit".
+ *
+ * @example <PaymentCard.Network>debit</PaymentCard.Network>
+ */
+PaymentCard.Network = function PaymentCardNetwork(handle: Handle<PaymentCard.SpanProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="payment-card-network"
+				{...rest}
+				data-payment-card-part="network"
+				mix={mergeMix(
+					[
+						weight("bold"),
+						raw({ fontSize: "5.4cqi", fontStyle: "italic", letterSpacing: "-0.01em" }),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * Marks the card frozen: a frost over the whole face with a snowflake over its label, while
+ * every other part greys and blurs under it. Name the state in the card's `label` too.
+ *
+ * @example <PaymentCard.Frozen>Frozen</PaymentCard.Frozen>
+ */
+PaymentCard.Frozen = function PaymentCardFrozen(handle: Handle<PaymentCard.FrozenProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="payment-card-frozen"
+				{...rest}
+				data-payment-card-part="frozen"
+				mix={mergeMix(
+					[
+						raw({
 							position: "absolute",
 							inset: "0",
 							display: "grid",
@@ -239,20 +360,21 @@ export function PaymentCard(handle: Handle<PaymentCard.Props>) {
 							background:
 								"linear-gradient(160deg, rgb(219 234 254 / 0.38), rgb(148 163 184 / 0.32))",
 							textShadow: "0 1px 2px rgb(0 0 0 / 0.35)",
-						})}
-					>
-						<SnowflakeIcon
-							size={28}
-							aria-hidden="true"
-							mix={raw({ inlineSize: "9cqi", blockSize: "9cqi" })}
-						/>
-						<span aria-hidden="true">{frozenLabel}</span>
-					</div>
-				) : null}
+						}),
+					],
+					mix,
+				)}
+			>
+				<SnowflakeIcon
+					size={28}
+					aria-hidden="true"
+					mix={raw({ inlineSize: "9cqi", blockSize: "9cqi" })}
+				/>
+				{children === undefined ? null : <span>{children}</span>}
 			</div>
 		);
 	};
-}
+};
 
 /** The chip, drawn as a gold square with its contact lines, a third of the card's height. */
 function Chip() {
@@ -261,6 +383,7 @@ function Chip() {
 			viewBox="0 0 40 30"
 			aria-hidden="true"
 			data-slot="payment-card-chip"
+			data-payment-card-part="chip"
 			mix={raw({ display: "block", inlineSize: "13cqi", blockSize: "auto" })}
 		>
 			<rect x="0.5" y="0.5" width="39" height="29" rx="5" fill="#e2c178" />
@@ -281,7 +404,9 @@ function CardPattern() {
 			viewBox="0 0 160 100"
 			preserveAspectRatio="xMaxYMid slice"
 			aria-hidden="true"
+			data-payment-card-part="pattern"
 			mix={raw({
+				zIndex: "-1",
 				position: "absolute",
 				inset: "0",
 				inlineSize: "100%",
