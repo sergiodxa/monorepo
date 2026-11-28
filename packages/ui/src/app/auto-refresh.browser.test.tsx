@@ -16,7 +16,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { AutoRefresh } from "./auto-refresh.js";
 import { autoRefresh } from "./mixins/auto-refresh.js";
 
-const OPTIONS: AutoRefresh.Option[] = [
+const OPTIONS = [
 	{ value: 0, label: "Off" },
 	{ value: 10, label: "10s" },
 	{ value: 30, label: "30s" },
@@ -24,7 +24,16 @@ const OPTIONS: AutoRefresh.Option[] = [
 	{ value: 300, label: "5m" },
 ];
 
-const LABELS: AutoRefresh.Labels = { trigger: "Auto-refresh", updated: "Updated" };
+/** Which parts a test draws: the menu and time, the choices row alone, or the time alone. */
+type Show = "all" | "choices" | "status";
+
+/** The options as parts. */
+function Options() {
+	return () =>
+		OPTIONS.map((option) => (
+			<AutoRefresh.Option value={option.value}>{option.label}</AutoRefresh.Option>
+		));
+}
 
 const REFRESHED = new Date("2026-11-01T10:00:00Z");
 
@@ -40,19 +49,41 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
-/** Mounts the control for `url` with any extra props. */
-function mount(url: string, props: Partial<AutoRefresh.Props> = {}): HTMLElement {
+/** Mounts the control for `url`, drawing the parts `show` names, with any extra props. */
+function mount(
+	url: string,
+	props: Partial<AutoRefresh.Props> & { show?: Show; label?: string } = {},
+): HTMLElement {
+	let { show = "all", label = "Updated", ...rest } = props;
+	let current = rest.value ?? Number(new URL(url, "http://x").searchParams.get("refresh") ?? 0);
+	let value = OPTIONS.find((option) => option.value === current)?.label;
 	mounted = render(
 		<AutoRefresh
 			id="runs"
 			url={url}
-			options={OPTIONS}
 			refreshedAt={REFRESHED}
 			locale="en-US"
 			timeZone="UTC"
-			labels={LABELS}
-			{...props}
-		/>,
+			{...rest}
+		>
+			{show === "all" ? (
+				<>
+					<AutoRefresh.Trigger>
+						Auto-refresh<AutoRefresh.Value>{value}</AutoRefresh.Value>
+					</AutoRefresh.Trigger>
+					<AutoRefresh.Menu aria-label="Auto-refresh">
+						<Options />
+					</AutoRefresh.Menu>
+				</>
+			) : null}
+			{show === "choices" ? (
+				<AutoRefresh.Choices>
+					<AutoRefresh.Label>Auto-refresh</AutoRefresh.Label>
+					<Options />
+				</AutoRefresh.Choices>
+			) : null}
+			{show === "choices" ? null : <AutoRefresh.Status label={label} />}
+		</AutoRefresh>,
 	);
 	return mounted.container;
 }
@@ -90,10 +121,12 @@ describe("AutoRefresh", () => {
 		);
 	});
 
-	test("falls back to the default for an interval the menu does not offer", () => {
-		let host = mount("/runs?refresh=7", { defaultValue: 60 });
+	test("falls back to the default for a URL value that is not a number of seconds", () => {
+		let host = mount("/runs?refresh=soon", { defaultValue: 60, value: undefined });
 
-		expect(host.querySelector('[data-slot="value"]')?.textContent).toBe("1m");
+		expect(host.querySelector('[data-slot="auto-refresh"]')?.getAttribute("data-interval")).toBe(
+			"60",
+		);
 		expect(items()[3]).toEqual(["/runs", "true"]);
 	});
 
@@ -119,7 +152,7 @@ describe("AutoRefresh", () => {
 
 	test("places the time where the updated template's {time} sits", () => {
 		let host = mount("/runs", {
-			labels: { trigger: "Auto-refresh", updated: "Actualizado a las {time} (UTC)" },
+			label: "Actualizado a las {time} (UTC)",
 		});
 		let status = host.querySelector('[data-slot="auto-refresh-status"]')!;
 
@@ -135,9 +168,10 @@ describe("AutoRefresh", () => {
 
 		expect(host.querySelector('[data-slot="auto-refresh-trigger"]')).toBeNull();
 		expect(host.querySelector('[data-slot="auto-refresh-status"]')).toBeNull();
-		expect(
-			host.querySelector('[data-slot="auto-refresh-choices"]')?.getAttribute("aria-label"),
-		).toBe("Auto-refresh");
+		let choices = host.querySelector('[data-slot="auto-refresh-choices"]')!;
+		expect(document.getElementById(choices.getAttribute("aria-labelledby")!)?.textContent).toBe(
+			"Auto-refresh",
+		);
 		expect(links.map((link) => link.textContent)).toEqual(["Off", "10s", "30s", "1m", "5m"]);
 		expect(links[1]?.getAttribute("href")).toBe("/runs?status=failed&refresh=10");
 		expect(links.map((link) => link.getAttribute("aria-current"))).toEqual([
@@ -167,13 +201,44 @@ describe("AutoRefresh", () => {
 		let host = mount("/runs", {
 			value: 10,
 			frame: "runs",
-			labels: { trigger: "Auto-refresh", updated: "{time} — last fetch" },
+			label: "{time} — last fetch",
 		});
 		let status = host.querySelector('[data-slot="auto-refresh-status"]')!;
 
 		await vi.advanceTimersByTimeAsync(10_000);
 		expect(status.querySelector("time")?.dateTime).toBe("2026-11-01T10:00:10.000Z");
 		expect(status.textContent).toMatch(/^\S.* — last fetch$/);
+	});
+});
+
+describe("AutoRefresh parts", () => {
+	test("joins a choices row's options into one track at the row's end", () => {
+		let host = mount("/runs?refresh=30", { show: "choices" });
+		let row = host.querySelector('[data-slot="auto-refresh-choices"]')!.getBoundingClientRect();
+		let cells = [...host.querySelectorAll<HTMLElement>("[data-auto-refresh-part=option]")];
+		let first = cells[0]!.getBoundingClientRect();
+		let last = cells.at(-1)!.getBoundingClientRect();
+
+		expect(Math.abs(last.right - row.right)).toBeLessThan(1);
+		for (let [index, cell] of cells.slice(1).entries()) {
+			expect(cell.getBoundingClientRect().left).toBeCloseTo(
+				cells[index]!.getBoundingClientRect().right,
+				0,
+			);
+		}
+		expect(first.left).toBeGreaterThan(row.left);
+	});
+
+	test("draws an option alone as a menu radio linking to the default address", () => {
+		mounted = render(
+			<AutoRefresh.Menu aria-label="Auto-refresh">
+				<AutoRefresh.Option value={30}>30s</AutoRefresh.Option>
+			</AutoRefresh.Menu>,
+		);
+		let item = mounted.container.querySelector("a")!;
+
+		expect(item.getAttribute("role")).toBe("menuitemradio");
+		expect(item.getAttribute("href")).toBe("/?refresh=30");
 	});
 });
 
