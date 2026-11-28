@@ -27,13 +27,13 @@ function barMarkup(html: string): string[] {
 describe("StatusStrip markup", () => {
 	test("draws 90 bars in under 15 KB, under 150 bytes a bar", async () => {
 		let html = await renderToString(
-			<StatusStrip
-				label="Uptime, last 90 days"
-				summary="99.95% uptime"
-				start="90 days ago"
-				end="Today"
-				periods={DAYS}
-			/>,
+			<StatusStrip label="Uptime, last 90 days" periods={DAYS}>
+				<StatusStrip.Caption>
+					<StatusStrip.Start>90 days ago</StatusStrip.Start>
+					<StatusStrip.Summary>99.95% uptime</StatusStrip.Summary>
+					<StatusStrip.End>Today</StatusStrip.End>
+				</StatusStrip.Caption>
+			</StatusStrip>,
 		);
 		let bars = barMarkup(html);
 		let barBytes = bars.reduce((total, bar) => total + bar.length, 0);

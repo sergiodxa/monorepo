@@ -1,19 +1,20 @@
 /**
  * A row of per-period bars, such as 90 days of uptime: each bar is tinted by its status,
- * hatched where nothing was recorded, and shows its date and value on hover or focus, with a
- * caption naming the window and the summary figure. Bars thin out to fit any container, and
+ * hatched where nothing was recorded, and shows its date and value on hover or focus, with
+ * caption parts naming the window and the summary figure. Bars thin out to fit any container, and
  * form one Tab stop that ←/→, Home and End move through once its island hydrates.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { EntryComponent, Handle, Props as TagProps } from "remix/component";
 
-import { bg, fg } from "@sdxc/u/color";
+import { fg } from "@sdxc/u/color";
 import { mergeMix, raw } from "@sdxc/u/general";
-import { container, flex, grow, hstack, relative, vstack } from "@sdxc/u/layout";
+import { container, flex, hstack, relative, vstack } from "@sdxc/u/layout";
 import { bs, minIs } from "@sdxc/u/size";
+import { spacing } from "@sdxc/u/tokens";
 import { nowrap, tabularNums, text, weight } from "@sdxc/u/typography";
 import { clientEntry } from "remix/component";
 
@@ -47,26 +48,18 @@ export namespace StatusStrip {
 		value?: string;
 	}
 
-	/** Per-part styling for the parts a strip composes. */
-	export interface PartsProps {
-		caption?: TagProps<"div">["mix"];
-		bars?: TagProps<"div">["mix"];
-		bar?: TagProps<"button">["mix"];
-	}
-
 	/** Props accepted by {@link StatusStrip}. */
-	export interface Props extends Omit<TagProps<"div">, "children"> {
+	export interface Props extends TagProps<"div"> {
 		periods: readonly Period[];
 		/** Accessible name of the bars' toolbar ("Uptime, last 90 days"). */
 		label: string;
-		/** The summary figure set in the middle of the caption ("99.95% uptime"). */
-		summary?: RemixNode;
-		/** Caption under the oldest end ("90 days ago"). */
-		start?: RemixNode;
-		/** Caption under the newest end ("Today"). */
-		end?: RemixNode;
-		parts?: PartsProps;
 	}
+
+	/** Every native `<div>` attribute. */
+	export interface CaptionProps extends TagProps<"div"> {}
+
+	/** Every native `<span>` attribute. */
+	export interface CaptionPartProps extends TagProps<"span"> {}
 }
 
 /**
@@ -96,24 +89,23 @@ function edgeRules(count: number): Parameters<typeof raw>[0] {
 
 /**
  * Renders one bar per period as a button named by its label and value, inside a toolbar named by
- * `label`, then the caption. The newest bar is the strip's one Tab stop, and {@link StatusStripKeys}
+ * `label`, then the children, such as a {@link StatusStrip.Caption}. The newest bar is the strip's one Tab stop, and {@link StatusStripKeys}
  * moves it with the arrows; a bar's tooltip shows its name on hover and keyboard focus with no script.
  *
  * @param handle Runtime handle carrying the host `<div>`'s props.
  * @returns The render function producing the strip's markup.
  * @example
- * <StatusStrip
- * 	label={t("monitor.uptimeWindow")}
- * 	summary={t("monitor.uptime", { percent: "99.95" })}
- * 	start={t("time.daysAgo", { count: 90 })}
- * 	end={t("time.today")}
- * 	periods={days.map((day) => ({ status: day.status, label: formatDay(day.date), value: formatUptime(day) }))}
- * />
+ * <StatusStrip label={t("monitor.uptimeWindow")} periods={periods}>
+ * 	<StatusStrip.Caption>
+ * 		<StatusStrip.Start>{t("time.daysAgo", { count: 90 })}</StatusStrip.Start>
+ * 		<StatusStrip.Summary>{t("monitor.uptime", { percent: "99.95" })}</StatusStrip.Summary>
+ * 		<StatusStrip.End>{t("time.today")}</StatusStrip.End>
+ * 	</StatusStrip.Caption>
+ * </StatusStrip>
  */
 export function StatusStrip(handle: Handle<StatusStrip.Props>) {
 	return () => {
-		let { periods, label, summary, start, end, parts, mix, ...rest } = handle.props;
-		let hasCaption = summary !== undefined || start !== undefined || end !== undefined;
+		let { periods, label, children, mix, ...rest } = handle.props;
 
 		return (
 			<div
@@ -203,7 +195,6 @@ export function StatusStrip(handle: Handle<StatusStrip.Props>) {
 							"& > button:is(:hover, :focus-visible)::after": { display: "block" },
 						}),
 						raw(edgeRules(periods.length)),
-						parts?.bars,
 					]}
 				>
 					{periods.map((period, index) => (
@@ -213,34 +204,11 @@ export function StatusStrip(handle: Handle<StatusStrip.Props>) {
 							tabIndex={index === periods.length - 1 ? 0 : -1}
 							aria-label={period.value ? `${period.label}, ${period.value}` : period.label}
 							data-status={period.status}
-							mix={parts?.bar}
 						/>
 					))}
 				</div>
 				<StatusStripKeys />
-				{hasCaption ? (
-					<div
-						data-slot="status-strip-caption"
-						mix={[
-							hstack({ gap: 2, align: "center" }),
-							text("xs"),
-							fg("neutral.muted"),
-							nowrap(),
-							tabularNums(),
-							parts?.caption,
-						]}
-					>
-						{start === undefined ? null : <span>{start}</span>}
-						<StatusStripRule />
-						{summary === undefined ? null : (
-							<span data-slot="status-strip-summary" mix={[fg("neutral"), weight("medium")]}>
-								{summary}
-							</span>
-						)}
-						{summary === undefined ? null : <StatusStripRule />}
-						{end === undefined ? null : <span>{end}</span>}
-					</div>
-				) : null}
+				{children}
 			</div>
 		);
 	};
@@ -258,7 +226,96 @@ export const StatusStripKeys: EntryComponent<Record<never, never>> = clientEntry
 	},
 );
 
-/** The hairline filling the caption between its words, so the summary sits centred in the window. */
-function StatusStripRule() {
-	return () => <span aria-hidden="true" mix={[grow(), bs("1px"), bg("neutral.border")]} />;
-}
+/**
+ * The line under the bars naming the window and its summary figure, holding a
+ * {@link StatusStrip.Start}, {@link StatusStrip.Summary} and {@link StatusStrip.End} in the order
+ * written. A hairline fills the space before each part after the first, so three parts set the
+ * summary between two rules of equal length.
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the caption.
+ */
+StatusStrip.Caption = function StatusStripCaption(handle: Handle<StatusStrip.CaptionProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="status-strip-caption"
+				{...rest}
+				mix={mergeMix(
+					[
+						hstack({ gap: 2, align: "center" }),
+						text("xs"),
+						fg("neutral.muted"),
+						nowrap(),
+						tabularNums(),
+						raw({
+							"& > * + *": {
+								display: "flex",
+								alignItems: "center",
+								flexGrow: "1",
+								gap: spacing(2),
+							},
+							"& > * + *::before": {
+								content: '""',
+								flexGrow: "1",
+								blockSize: "1px",
+								backgroundColor: "var(--ui-neutral-border)",
+							},
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * Names the strip's oldest end, such as "90 days ago".
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the label.
+ */
+StatusStrip.Start = function StatusStripStart(handle: Handle<StatusStrip.CaptionPartProps>) {
+	return () => <span data-slot="status-strip-start" {...handle.props} />;
+};
+
+/**
+ * The summary figure set in the middle of the caption, such as "99.95% uptime", a shade
+ * stronger than the words around it.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the figure.
+ */
+StatusStrip.Summary = function StatusStripSummary(handle: Handle<StatusStrip.CaptionPartProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="status-strip-summary"
+				{...rest}
+				mix={mergeMix([fg("neutral"), weight("medium")], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * Names the strip's newest end, such as "Today", set against the end of the caption.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the label.
+ */
+StatusStrip.End = function StatusStripEnd(handle: Handle<StatusStrip.CaptionPartProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="status-strip-end"
+				{...rest}
+				mix={mergeMix([raw({ justifyContent: "flex-end" })], mix)}
+			/>
+		);
+	};
+};

@@ -74,13 +74,13 @@ describe("StatusStrip", () => {
 	for (let width of [320, 960]) {
 		test(`fits all 90 bars in ${width}px without overflowing`, () => {
 			let host = mount(
-				<StatusStrip
-					label="Uptime, last 90 days"
-					periods={DAYS}
-					start="90 days ago"
-					end="Today"
-					summary="99.95% uptime"
-				/>,
+				<StatusStrip label="Uptime, last 90 days" periods={DAYS}>
+					<StatusStrip.Caption>
+						<StatusStrip.Start>90 days ago</StatusStrip.Start>
+						<StatusStrip.Summary>99.95% uptime</StatusStrip.Summary>
+						<StatusStrip.End>Today</StatusStrip.End>
+					</StatusStrip.Caption>
+				</StatusStrip>,
 				width,
 			);
 			let row = host.querySelector<HTMLElement>('[data-slot="status-strip-bars"]')!;
@@ -93,6 +93,31 @@ describe("StatusStrip", () => {
 			expect(last.right).toBeLessThanOrEqual(row.getBoundingClientRect().right + 0.5);
 		});
 	}
+
+	test("sets the summary between two rules of equal length, and drops the caption without parts", () => {
+		let host = mount(
+			<StatusStrip label="Uptime" periods={DAYS}>
+				<StatusStrip.Caption>
+					<StatusStrip.Start>90 days ago</StatusStrip.Start>
+					<StatusStrip.Summary>99.95% uptime</StatusStrip.Summary>
+					<StatusStrip.End>Today</StatusStrip.End>
+				</StatusStrip.Caption>
+			</StatusStrip>,
+			640,
+		);
+		let summary = host.querySelector<HTMLElement>('[data-slot="status-strip-summary"]')!;
+		let end = host.querySelector<HTMLElement>('[data-slot="status-strip-end"]')!;
+		let caption = host.querySelector<HTMLElement>('[data-slot="status-strip-caption"]')!;
+		let ruleBefore = (element: HTMLElement) =>
+			parseFloat(getComputedStyle(element, "::before").inlineSize);
+		expect(Math.abs(ruleBefore(summary) - ruleBefore(end))).toBeLessThanOrEqual(1);
+		expect(ruleBefore(summary)).toBeGreaterThan(100);
+		expect(Math.round(end.getBoundingClientRect().right)).toBe(
+			Math.round(caption.getBoundingClientRect().right),
+		);
+		let bare = mount(<StatusStrip label="Uptime" periods={DAYS} />, 640);
+		expect(bare.querySelector('[data-slot="status-strip-caption"]')).toBeNull();
+	});
 
 	test("keeps long tooltips from widening a phone-width page until a bar is shown", async () => {
 		await page.viewport(320, 640);
