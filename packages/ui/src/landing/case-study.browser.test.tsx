@@ -21,22 +21,40 @@ function mount(width: number): HTMLElement {
 	host.style.width = `${width}px`;
 	document.body.appendChild(host);
 	render(
-		<CaseStudy
-			index="01"
-			client="Harbour Line"
-			meta="Transit · 2025"
-			title="A ferry timetable you read from the pier"
-			scene={
+		<CaseStudy>
+			<CaseStudy.Head>
+				<CaseStudy.Index>01</CaseStudy.Index>
+				<CaseStudy.Client>Harbour Line</CaseStudy.Client>
+				<CaseStudy.Meta>Transit · 2025</CaseStudy.Meta>
+			</CaseStudy.Head>
+			<CaseStudy.Plate aria-label="The departures board on pier 3" fill="rgb(10 20 30)">
 				<svg viewBox="0 0 1600 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
 					<rect width="1600" height="700" fill="gray" />
 				</svg>
-			}
-			sceneLabel="The departures board on pier 3"
-			plate="rgb(10 20 30)"
-			problem="Riders missed connections they could not see coming."
-			built="A live board and a rider app sharing one timetable service."
-			result={{ value: "−31%", label: "missed connections, first winter" }}
-		/>,
+			</CaseStudy.Plate>
+			<CaseStudy.Title>A ferry timetable you read from the pier</CaseStudy.Title>
+			<CaseStudy.Facts>
+				<CaseStudy.Fact data-fact="problem">
+					<CaseStudy.FactLabel>Problem</CaseStudy.FactLabel>
+					<CaseStudy.FactBody>
+						Riders missed connections they could not see coming.
+					</CaseStudy.FactBody>
+				</CaseStudy.Fact>
+				<CaseStudy.Fact data-fact="built">
+					<CaseStudy.FactLabel>What we built</CaseStudy.FactLabel>
+					<CaseStudy.FactBody>
+						A live board and a rider app sharing one timetable service.
+					</CaseStudy.FactBody>
+				</CaseStudy.Fact>
+				<CaseStudy.Fact data-fact="result">
+					<CaseStudy.FactLabel>Result</CaseStudy.FactLabel>
+					<CaseStudy.FactBody>
+						<CaseStudy.Figure>−31%</CaseStudy.Figure>
+						<span>missed connections, first winter</span>
+					</CaseStudy.FactBody>
+				</CaseStudy.Fact>
+			</CaseStudy.Facts>
+		</CaseStudy>,
 		{ container: host },
 	);
 	return host;
@@ -70,9 +88,9 @@ describe("CaseStudy", () => {
 	test("sets the title and the three facts on one column line, side by side, at 1440", () => {
 		let host = mount(1440);
 		let title = find(host, "h2").getBoundingClientRect();
-		let problem = find(host, '[data-slot="case-study-problem"]').getBoundingClientRect();
-		let built = find(host, '[data-slot="case-study-built"]').getBoundingClientRect();
-		let result = find(host, '[data-slot="case-study-result"]').getBoundingClientRect();
+		let problem = find(host, '[data-fact="problem"]').getBoundingClientRect();
+		let built = find(host, '[data-fact="built"]').getBoundingClientRect();
+		let result = find(host, '[data-fact="result"]').getBoundingClientRect();
 		let head = find(host, '[data-slot="case-study-head"]').getBoundingClientRect();
 
 		expect(title.left).toBeGreaterThan(head.left + 100);
@@ -88,17 +106,42 @@ describe("CaseStudy", () => {
 		let host = mount(375);
 		let band = find(host, "section").getBoundingClientRect();
 		let plate = find(host, '[data-slot="case-study-plate"]').getBoundingClientRect();
-		let problem = find(host, '[data-slot="case-study-problem"]').getBoundingClientRect();
-		let built = find(host, '[data-slot="case-study-built"]').getBoundingClientRect();
+		let problem = find(host, '[data-fact="problem"]').getBoundingClientRect();
+		let built = find(host, '[data-fact="built"]').getBoundingClientRect();
 
 		expect(plate.width).toBeCloseTo(band.width, 0);
 		expect(built.top).toBeGreaterThan(problem.bottom - 1);
 		expect(host.scrollWidth).toBeLessThanOrEqual(375);
 	});
 
-	test("labels the facts in English unless the page passes its own", () => {
+	test("sets the result's figure over its label, and plain copy as one block", () => {
 		let host = mount(1440);
-		let labels = [...host.querySelectorAll("dt")].map((dt) => dt.textContent);
-		expect(labels).toEqual(["Problem", "What we built", "Result"]);
+		let figure = find(host, '[data-slot="case-study-figure"]').getBoundingClientRect();
+		let label = find(host, '[data-fact="result"] dd > span:last-child').getBoundingClientRect();
+		let body = getComputedStyle(find(host, '[data-fact="problem"] dd'));
+
+		expect(label.top - figure.bottom).toBeCloseTo(8, 0);
+		expect(body.display).toBe("block");
+	});
+
+	test("lays out a spread with only a head and a title", () => {
+		let host = document.createElement("div");
+		host.style.width = "1440px";
+		document.body.appendChild(host);
+		render(
+			<CaseStudy>
+				<CaseStudy.Head>
+					<CaseStudy.Client>Harbour Line</CaseStudy.Client>
+				</CaseStudy.Head>
+				<CaseStudy.Title>A ferry timetable</CaseStudy.Title>
+			</CaseStudy>,
+			{ container: host },
+		);
+
+		expect(host.querySelector('[data-slot="case-study-plate"]')).toBeNull();
+		expect(host.querySelector("dl")).toBeNull();
+		expect(find(host, "h2").getBoundingClientRect().left).toBeGreaterThan(
+			find(host, '[data-slot="case-study-head"]').getBoundingClientRect().left + 100,
+		);
 	});
 });
