@@ -21,23 +21,24 @@ const DEFAULT_MAX = 5;
 /** Edge of one star, by size. */
 const STAR_SIZE = { sm: "0.875rem", md: "1.125rem" } as const;
 
-/** Prop types for {@link Rating}. */
+/** Prop types for {@link Rating} and its parts. */
 export namespace Rating {
 	/** Props accepted by {@link Rating}; the host is a `<span>`. */
-	export interface Props extends Omit<TagProps<"span">, "children"> {
+	export interface Props extends TagProps<"span"> {
+		/** A {@link Rating.Count} after the stars. */
+		children?: RemixNode;
 		/** The score, fractional, between 0 and `max`; a value outside is held to the scale. */
 		value: number;
-		/** How many ratings the score averages, shown after the stars as "(128)". */
-		count?: number;
 		/** @default 5 */
 		max?: number;
 		/** @default "md" */
 		size?: "sm" | "md";
 		/** What assistive tech reads; `{value}` and `{max}` fill in. @default "{value} out of {max} stars" */
 		label?: string;
-		/** Replaces the "(128)" text, such as "128 reviews" or a link to them. */
-		countLabel?: RemixNode;
 	}
+
+	/** Every native `<span>` attribute. */
+	export interface CountProps extends TagProps<"span"> {}
 }
 
 /** A row of `count` stars painted in the current colour. */
@@ -54,18 +55,18 @@ function Stars(handle: Handle<{ count: number }>) {
 }
 
 /**
- * Renders the stars as one `role="img"` whose name states the score, followed by the count.
+ * Renders the stars as one `role="img"` whose name states the score, followed by any parts given,
+ * such as a {@link Rating.Count}.
  * Stars take `--ui-rating-color` (the warning tone by default) and empty ones the border tone,
  * so a theme recolours every rating at once.
  *
- * @example <Rating value={4.3} count={128} />
+ * @example <Rating value={4.3}><Rating.Count>(128)</Rating.Count></Rating>
  * @example <Rating value={5} size="sm" label="Rated {value} of {max}" />
  */
 export function Rating(handle: Handle<Rating.Props>) {
 	return () => {
 		let {
-			count,
-			countLabel,
+			children,
 			label = "{value} out of {max} stars",
 			max = DEFAULT_MAX,
 			mix,
@@ -79,7 +80,6 @@ export function Rating(handle: Handle<Rating.Props>) {
 			.replace("{value}", String(Math.round(score * 10) / 10))
 			.replace("{max}", String(max));
 		let star = STAR_SIZE[size];
-		let tail = countLabel ?? (count === undefined ? undefined : `(${count})`);
 		return (
 			<span
 				{...rest}
@@ -138,12 +138,29 @@ export function Rating(handle: Handle<Rating.Props>) {
 						<Stars count={max} />
 					</span>
 				</span>
-				{tail === undefined ? null : (
-					<span data-slot="rating-count" mix={[raw({ fontVariantNumeric: "tabular-nums" })]}>
-						{tail}
-					</span>
-				)}
+				{children}
 			</span>
 		);
 	};
 }
+
+/**
+ * How many ratings the score averages, after the stars in tabular figures: "(128)", "128
+ * reviews" or a link to them.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the count.
+ * @example <Rating.Count>(128)</Rating.Count>
+ */
+Rating.Count = function RatingCount(handle: Handle<Rating.CountProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="rating-count"
+				{...rest}
+				mix={mergeMix([raw({ fontVariantNumeric: "tabular-nums" })], mix)}
+			/>
+		);
+	};
+};

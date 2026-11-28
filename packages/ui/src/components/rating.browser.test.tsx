@@ -44,7 +44,11 @@ afterEach(() => {
 
 describe("Rating", () => {
 	test("fills the score's share of the stars and reads it as one sentence", () => {
-		mounted = render(<Rating value={4.3} count={128} />);
+		mounted = render(
+			<Rating value={4.3}>
+				<Rating.Count>(128)</Rating.Count>
+			</Rating>,
+		);
 		let stars = mounted.container.querySelector<HTMLElement>('[data-slot="rating-stars"]')!;
 		let fill = mounted.container.querySelector<HTMLElement>('[data-slot="rating-fill"]')!;
 		expect(stars.getAttribute("role")).toBe("img");
@@ -58,9 +62,11 @@ describe("Rating", () => {
 		);
 	});
 
-	test("holds a score to the scale, names it in the caller's words and takes a count label", () => {
+	test("holds a score to the scale, names it in the caller's words and takes a count in words", () => {
 		mounted = render(
-			<Rating value={7} max={4} size="sm" label="Rated {value} of {max}" countLabel="12 reviews" />,
+			<Rating value={7} max={4} size="sm" label="Rated {value} of {max}">
+				<Rating.Count>12 reviews</Rating.Count>
+			</Rating>,
 		);
 		let fill = mounted.container.querySelector<HTMLElement>('[data-slot="rating-fill"]')!;
 		let stars = mounted.container.querySelector<HTMLElement>('[data-slot="rating-stars"]')!;
