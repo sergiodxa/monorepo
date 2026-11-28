@@ -1,7 +1,7 @@
 /**
- * Priced choices for something being ordered: a group is a fieldset of radios when one pick
- * is required, or of checkboxes up to a limit when the picks are extras, each with what it
- * adds to the price. Its island reprices the form live and holds each group to its limit.
+ * Priced choices for something being ordered, as parts: a group is a fieldset of radios when
+ * one pick is required, or of checkboxes up to a limit when the picks are extras, each with
+ * what it adds to the price. Its island reprices the form live and holds each group to its limit.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -12,35 +12,44 @@ import type { EntryComponent, Handle, Props as TagProps } from "remix/component"
 import { mergeMix, raw } from "@sdxc/u/general";
 import { clientEntry } from "remix/component";
 
-/** Prop types for {@link OptionGroup} and {@link OptionsLive}. */
-export namespace OptionGroup {
-	/** One pick. */
-	export interface Choice {
-		/** The value the form posts. */
-		value: string;
-		label: string;
-		/** What it adds, in the currency's minor units; `0` for a pick included in the price. */
-		price: number;
-		/** The price as the reader sees it, such as "+$0.50"; nothing is drawn when unset. */
-		priceLabel?: string;
-	}
+/** The marker attribute the legend's layout selects its parts by. */
+const PART = "data-option-group-part";
 
+/** What a part reads when no group surrounds it: one checkbox pick. */
+const DEFAULT_CONTEXT: OptionGroup.Context = { name: "option", required: false };
+
+/** Prop types for {@link OptionGroup}, its parts and {@link OptionsLive}. */
+export namespace OptionGroup {
 	/** Props accepted by {@link OptionGroup}; the host is a `<fieldset>`. */
-	export interface Props extends Omit<TagProps<"fieldset">, "children" | "name"> {
+	export interface Props extends Omit<TagProps<"fieldset">, "name"> {
 		/** The field every pick posts as. */
 		name: string;
-		title: string;
-		/** A line under the title, such as "Pick one" or "Optional, up to 3". */
-		hint?: string;
 		/** Takes exactly one pick, drawn as radios; otherwise checkboxes. */
 		required?: boolean;
 		/** How many checkboxes may be ticked; ignored when `required`. @default 1 */
 		max?: number;
-		choices: Choice[];
-		/** The values ticked at first. */
-		defaultValue?: string[];
-		/** The badge a required group carries, such as "Required". */
-		requiredLabel?: string;
+	}
+
+	/** What the group shares with its choices. */
+	export interface Context {
+		name: string;
+		required: boolean;
+	}
+
+	/** Every native `<legend>` attribute. */
+	export interface LegendProps extends TagProps<"legend"> {}
+
+	/** Every native `<span>` attribute. */
+	export interface TextProps extends TagProps<"span"> {}
+
+	/** Props accepted by {@link OptionGroup.Choice}; the children are the pick's name. */
+	export interface ChoiceProps extends TagProps<"label"> {
+		/** The value the form posts. */
+		value: string;
+		/** What it adds, in the currency's minor units; `0` for a pick included in the price. */
+		price: number;
+		/** Ticks the pick at first. */
+		checked?: boolean;
 	}
 
 	/** Props {@link OptionsLive} serializes for hydration. */
@@ -55,136 +64,221 @@ export namespace OptionGroup {
 }
 
 /**
- * Renders a group: its title, hint and Required badge in the legend, then one row per pick
- * with its price at the end. Every input carries `data-price`, which {@link OptionsLive} sums.
+ * Renders a group: a `.Legend` holding its `.Title`, `.Hint` and `.Required` badge, then one
+ * `.Choice` row per pick. Every input carries `data-price`, which {@link OptionsLive} sums,
+ * and an optional group writes its limit to `data-max`.
  *
  * @example
- * <OptionGroup name="tortilla" title="Tortilla" hint="Pick one" required requiredLabel="Required" choices={[{ value: "corn", label: "Blue corn", price: 0 }, { value: "flour", label: "Flour", price: 50, priceLabel: "+$0.50" }]} />
+ * <OptionGroup name="tortilla" required>
+ * 	<OptionGroup.Legend>
+ * 		<OptionGroup.Title>Tortilla</OptionGroup.Title>
+ * 		<OptionGroup.Hint>Pick one</OptionGroup.Hint>
+ * 		<OptionGroup.Required>Required</OptionGroup.Required>
+ * 	</OptionGroup.Legend>
+ * 	<OptionGroup.Choice value="corn" price={0} checked>Blue corn</OptionGroup.Choice>
+ * 	<OptionGroup.Choice value="flour" price={50}>Flour<OptionGroup.Cost>+$0.50</OptionGroup.Cost></OptionGroup.Choice>
+ * </OptionGroup>
  */
-export function OptionGroup(handle: Handle<OptionGroup.Props>) {
+export function OptionGroup(handle: Handle<OptionGroup.Props, OptionGroup.Context>) {
 	return () => {
-		let {
-			choices,
-			defaultValue = [],
-			hint,
-			max = 1,
-			mix,
-			name,
-			required = false,
-			requiredLabel,
-			title,
-			...rest
-		} = handle.props;
+		let { max = 1, mix, name, required = false, ...rest } = handle.props;
+		handle.context.set({ name, required });
 		return (
 			<fieldset
-				{...rest}
 				data-slot="option-group"
+				{...rest}
 				data-max={required ? undefined : String(max)}
 				mix={mergeMix(
 					[raw({ display: "grid", gap: "0.25rem", margin: "0", padding: "0", border: "0" })],
 					mix,
 				)}
+			/>
+		);
+	};
+}
+
+/**
+ * The group's legend, first in the group: the `.Title` and `.Hint` stacked at the start and a
+ * `.Required` badge centred at the end.
+ */
+OptionGroup.Legend = function OptionGroupLegend(handle: Handle<OptionGroup.LegendProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<legend
+				data-slot="option-group-legend"
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({
+							display: "grid",
+							gridTemplateColumns: "minmax(0, 1fr) auto",
+							alignItems: "center",
+							columnGap: "0.75rem",
+							rowGap: "0.0625rem",
+							inlineSize: "100%",
+							padding: "0",
+							marginBlockEnd: "0.375rem",
+							[`& > [${PART}=text]`]: { gridColumn: "1" },
+							[`& > [${PART}=badge]`]: { gridColumn: "2", gridRow: "1 / span 2" },
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/** The group's name, such as "Tortilla". */
+OptionGroup.Title = function OptionGroupTitle(handle: Handle<OptionGroup.TextProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="option-group-title"
+				{...rest}
+				data-option-group-part="text"
+				mix={mergeMix(
+					[raw({ fontSize: "1rem", fontWeight: "750", color: "var(--ui-neutral-fg-emphasis)" })],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/** A muted line under the title, such as "Pick one" or "Optional, up to 3". */
+OptionGroup.Hint = function OptionGroupHint(handle: Handle<OptionGroup.TextProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="option-group-hint"
+				{...rest}
+				data-option-group-part="text"
+				mix={mergeMix([raw({ fontSize: "0.8125rem", color: "var(--ui-neutral-fg-muted)" })], mix)}
+			/>
+		);
+	};
+};
+
+/** The badge a required group carries, such as "Required". */
+OptionGroup.Required = function OptionGroupRequired(handle: Handle<OptionGroup.TextProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="option-group-required"
+				{...rest}
+				data-option-group-part="badge"
+				mix={mergeMix(
+					[
+						raw({
+							flexShrink: "0",
+							paddingInline: "0.5rem",
+							paddingBlock: "0.125rem",
+							borderRadius: "999px",
+							fontSize: "0.75rem",
+							fontWeight: "700",
+							color: "var(--ui-neutral-fg-on-solid)",
+							backgroundColor: "var(--ui-neutral-bg-solid)",
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * One pick as a row: a radio in a required group, a checkbox otherwise, then its name and
+ * any `.Cost` pushed to the end. Every radio of a required group is `required`, so the
+ * browser asks for a pick before the form posts.
+ *
+ * @example <OptionGroup.Choice value="guac" price={150}>Guacamole<OptionGroup.Cost>+$1.50</OptionGroup.Cost></OptionGroup.Choice>
+ */
+OptionGroup.Choice = function OptionGroupChoice(handle: Handle<OptionGroup.ChoiceProps>) {
+	return () => {
+		let { checked, children, mix, price, value, ...rest } = handle.props;
+		let group =
+			(handle.context.get(OptionGroup) as OptionGroup.Context | undefined) ?? DEFAULT_CONTEXT;
+		return (
+			<label
+				data-slot="option-group-choice"
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({
+							display: "grid",
+							gridTemplateColumns: "1.25rem minmax(0, 1fr)",
+							alignItems: "center",
+							gap: "0.75rem",
+							minBlockSize: "2.75rem",
+							paddingInline: "0.25rem",
+							borderBlockEnd: "1px solid var(--ui-neutral-border)",
+							cursor: "pointer",
+							"&:has(input:disabled)": { opacity: "0.5", cursor: "not-allowed" },
+							"& input": {
+								inlineSize: "1.125rem",
+								blockSize: "1.125rem",
+								margin: "0",
+								accentColor: "var(--ui-color-brand-600)",
+							},
+						}),
+					],
+					mix,
+				)}
 			>
-				<legend
+				<input
+					type={group.required ? "radio" : "checkbox"}
+					name={group.name}
+					value={value}
+					data-price={String(price)}
+					checked={checked ? true : undefined}
+					required={group.required ? true : undefined}
+				/>
+				<span
 					mix={[
 						raw({
 							display: "flex",
 							alignItems: "center",
-							justifyContent: "space-between",
 							gap: "0.75rem",
-							inlineSize: "100%",
-							padding: "0",
-							marginBlockEnd: "0.375rem",
+							color: "var(--ui-neutral-fg-emphasis)",
 						}),
 					]}
 				>
-					<span mix={[raw({ display: "grid", gap: "0.0625rem" })]}>
-						<span
-							mix={[
-								raw({
-									fontSize: "1rem",
-									fontWeight: "750",
-									color: "var(--ui-neutral-fg-emphasis)",
-								}),
-							]}
-						>
-							{title}
-						</span>
-						{hint === undefined ? null : (
-							<span mix={[raw({ fontSize: "0.8125rem", color: "var(--ui-neutral-fg-muted)" })]}>
-								{hint}
-							</span>
-						)}
-					</span>
-					{required && requiredLabel !== undefined ? (
-						<span
-							data-slot="option-group-required"
-							mix={[
-								raw({
-									flexShrink: "0",
-									paddingInline: "0.5rem",
-									paddingBlock: "0.125rem",
-									borderRadius: "999px",
-									fontSize: "0.75rem",
-									fontWeight: "700",
-									color: "var(--ui-neutral-fg-on-solid)",
-									backgroundColor: "var(--ui-neutral-bg-solid)",
-								}),
-							]}
-						>
-							{requiredLabel}
-						</span>
-					) : null}
-				</legend>
-				{choices.map((choice, index) => (
-					<label
-						data-slot="option-group-choice"
-						mix={[
-							raw({
-								display: "grid",
-								gridTemplateColumns: "1.25rem minmax(0, 1fr) auto",
-								alignItems: "center",
-								gap: "0.75rem",
-								minBlockSize: "2.75rem",
-								paddingInline: "0.25rem",
-								borderBlockEnd: "1px solid var(--ui-neutral-border)",
-								cursor: "pointer",
-								"&:has(input:disabled)": { opacity: "0.5", cursor: "not-allowed" },
-								"& input": {
-									inlineSize: "1.125rem",
-									blockSize: "1.125rem",
-									margin: "0",
-									accentColor: "var(--ui-color-brand-600)",
-								},
-							}),
-						]}
-					>
-						<input
-							type={required ? "radio" : "checkbox"}
-							name={name}
-							value={choice.value}
-							data-price={String(choice.price)}
-							checked={defaultValue.includes(choice.value) ? true : undefined}
-							required={required && index === 0 ? true : undefined}
-						/>
-						<span mix={[raw({ color: "var(--ui-neutral-fg-emphasis)" })]}>{choice.label}</span>
-						<span
-							mix={[
-								raw({
-									fontSize: "0.875rem",
-									fontVariantNumeric: "tabular-nums",
-									color: "var(--ui-neutral-fg-muted)",
-								}),
-							]}
-						>
-							{choice.priceLabel ?? ""}
-						</span>
-					</label>
-				))}
-			</fieldset>
+					{children}
+				</span>
+			</label>
 		);
 	};
-}
+};
+
+/** What a pick adds to the price as the reader sees it, such as "+$0.50", at the row's end. */
+OptionGroup.Cost = function OptionGroupCost(handle: Handle<OptionGroup.TextProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="option-group-cost"
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({
+							marginInlineStart: "auto",
+							fontSize: "0.875rem",
+							fontVariantNumeric: "tabular-nums",
+							color: "var(--ui-neutral-fg-muted)",
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
 
 /**
  * Writes an amount in minor units in a currency, with the currency's own number of decimals.
