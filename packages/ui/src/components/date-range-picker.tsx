@@ -1,23 +1,23 @@
 /**
- * A paired-field date range control built on {@link DateField} — independent
- * start-date and end-date fields, each fully labeled, described, and validated
- * on its own — with a {@link DateRangePicker.Group} row for joining the two
- * into one control. The calendar is the platform's, since each field is a
- * native date input, so the whole range is pickable before any script loads.
- * Leaving `children` unset renders the pair on its own.
+ * A date range control in one of two layouts: a caption over a
+ * {@link DateRangePicker.Group} row joining the start and end inputs into one control,
+ * or two independent `DateField`s side by side, each labeled, described and validated on
+ * its own. The calendar is the platform's, so the whole range is pickable before any script loads.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps } from "remix/component";
 
 import { mergeMix } from "@sdxc/u/general";
 import { flex, flexCol, gap, items } from "@sdxc/u/layout";
 import { attrs } from "remix/component";
 
-import { DateField } from "./date-field.js";
 import { DatePicker } from "./date-picker.js";
+
+/** Layout {@link DateRangePicker} falls back to when `layout` is omitted. */
+const DEFAULT_LAYOUT: DateRangePicker.Layout = "joined";
 
 /**
  * Prop types for {@link DateRangePicker} and its compound parts.
@@ -26,80 +26,17 @@ import { DatePicker } from "./date-picker.js";
  */
 export namespace DateRangePicker {
 	/**
-	 * Semantic color role for the fallback pair's keyboard focus rings. Read
-	 * only by the fallback fields — {@link DateRangePicker.Group}'s composed
-	 * control carries no `color` prop of its own.
+	 * `"joined"` stacks a caption, the {@link DateRangePicker.Group} row and any supporting
+	 * copy in a column. `"split"` lays two independent `DateField`s side by side under a
+	 * `role="group"`, each aligned to its own start edge so one field's message never
+	 * shifts the other's caption.
 	 */
-	export type Color = DateField.Color;
+	export type Layout = "joined" | "split";
 
-	/**
-	 * Per-part styling for the two {@link DateField} instances the fallback
-	 * pair composes, each forwarded to that field's own `parts`. Read only
-	 * when `children` is unset; the composed layout styles its own parts individually instead.
-	 */
-	export interface PartsProps {
-		/** Per-part styling for the fallback pair's start-date field. */
-		start?: DateField.PartsProps;
-		/** Per-part styling for the fallback pair's end-date field. */
-		end?: DateField.PartsProps;
-	}
-
-	/**
-	 * Props accepted by {@link DateRangePicker}. Leaving `children` unset
-	 * renders two independent {@link DateField} instances — one per end of
-	 * the range — using every field below; composing
-	 * {@link DateRangePicker.Group} instead renders the joined row and leaves
-	 * every field below unread.
-	 */
-	export interface Props extends Omit<TagProps<"div">, "children"> {
-		/** Semantic color role for the fallback pair's focus rings. Read only when `children` is unset. */
-		color?: Color;
-		/** The start-date field's caption, rendered through {@link DateField}. Read only when `children` is unset. */
-		startLabel?: RemixNode;
-		/** The end-date field's caption, rendered through {@link DateField}. Read only when `children` is unset. */
-		endLabel?: RemixNode;
-		/** Supporting copy beneath the start-date field. Read only when `children` is unset. */
-		startDescription?: RemixNode;
-		/** Supporting copy beneath the end-date field. Read only when `children` is unset. */
-		endDescription?: RemixNode;
-		/** Validation message beneath the start-date field. Read only when `children` is unset. */
-		startErrorMessage?: RemixNode;
-		/** Validation message beneath the end-date field. Read only when `children` is unset. */
-		endErrorMessage?: RemixNode;
-		/** Native `name` submitted with an enclosing form for the start-date field. */
-		startName?: string;
-		/** Native `name` submitted with an enclosing form for the end-date field. */
-		endName?: string;
-		/** Current start-of-range value, in `YYYY-MM-DD` form, for a fallback pair a consumer tracks itself. */
-		startValue?: string;
-		/** Current end-of-range value, in `YYYY-MM-DD` form, for a fallback pair a consumer tracks itself. */
-		endValue?: string;
-		/** Initial start-of-range value, in `YYYY-MM-DD` form, for a fallback pair left to the platform's own uncontrolled state. */
-		startDefaultValue?: string;
-		/** Initial end-of-range value, in `YYYY-MM-DD` form, for a fallback pair left to the platform's own uncontrolled state. */
-		endDefaultValue?: string;
-		/** Earliest accepted date, in `YYYY-MM-DD` form, read by both of the fallback pair's fields. */
-		min?: string;
-		/** Latest accepted date, in `YYYY-MM-DD` form, read by both of the fallback pair's fields. */
-		max?: string;
-		/** Granularity, in days, both of the fallback pair's values must fall on. */
-		step?: number;
-		/** Marks both of the fallback pair's fields required for their enclosing form. */
-		required?: boolean;
-		/** Marks both of the fallback pair's fields inert and excluded from the tab order. */
-		disabled?: boolean;
-		/** Marks both of the fallback pair's fields' values fixed, while keeping them focusable and included in form submission. */
-		readOnly?: boolean;
-		/** Native autofill hint for both of the fallback pair's fields. */
-		autoComplete?: string;
-		/** Per-part styling for the fallback pair's internally composed {@link DateField} instances. Read only when `children` is unset. */
-		parts?: PartsProps;
-		/**
-		 * The joined layout — typically a `Label` and a
-		 * {@link DateRangePicker.Group} — rendered in place of the paired fields,
-		 * leaving every field above unread when set.
-		 */
-		children?: RemixNode;
+	/** Every native `<div>` attribute plus the `mix` passthrough; `children` composes the range. */
+	export interface Props extends TagProps<"div"> {
+		/** How the range lays out its children. Defaults to {@link DEFAULT_LAYOUT}. */
+		layout?: Layout;
 	}
 
 	/**
@@ -110,22 +47,16 @@ export namespace DateRangePicker {
 }
 
 /**
- * Renders {@link DateRangePicker}'s root. Leaving `children` unset renders
- * two independent {@link DateField} instances side by side under a native
- * `role="group"`, each aligned to its own start edge so a validation message
- * under one never shifts the other's label; composing
- * {@link DateRangePicker.Group} as `children` instead joins the two fields into
- * one row and leaves every field prop above unread.
+ * Renders {@link DateRangePicker}'s root in its `layout`, holding the parts the caller
+ * writes in the order written.
  *
  * @param handle Runtime handle carrying the root element's props.
  * @returns The render function producing the date range picker's markup.
  * @example
- * <DateRangePicker
- * 	startLabel={t("form.stay.checkIn")}
- * 	endLabel={t("form.stay.checkOut")}
- * 	startName="checkIn"
- * 	endName="checkOut"
- * />
+ * <DateRangePicker layout="split">
+ * 	<DateField name="checkIn"><DateField.Label>{t("form.stay.checkIn")}</DateField.Label></DateField>
+ * 	<DateField name="checkOut"><DateField.Label>{t("form.stay.checkOut")}</DateField.Label></DateField>
+ * </DateRangePicker>
  * @example
  * <DateRangePicker>
  * 	<Label htmlFor="tripStart">{t("form.trip.label")}</Label>
@@ -137,95 +68,20 @@ export namespace DateRangePicker {
  */
 export function DateRangePicker(handle: Handle<DateRangePicker.Props>) {
 	return () => {
-		let {
-			color,
-			startLabel,
-			endLabel,
-			startDescription,
-			endDescription,
-			startErrorMessage,
-			endErrorMessage,
-			startName,
-			endName,
-			startValue,
-			endValue,
-			startDefaultValue,
-			endDefaultValue,
-			min,
-			max,
-			step,
-			required,
-			disabled,
-			readOnly,
-			autoComplete,
-			parts,
-			children,
-			mix,
-			...rest
-		} = handle.props;
-
-		if (import.meta.env?.DEV && !children) {
-			if (!startLabel) {
-				console.warn(
-					'DateRangePicker: falling back to paired "input type=date" fields needs a "startLabel" describing the range\'s start for assistive technology.',
-				);
-			}
-			if (!endLabel) {
-				console.warn(
-					'DateRangePicker: falling back to paired "input type=date" fields needs an "endLabel" describing the range\'s end for assistive technology.',
-				);
-			}
-		}
-
-		if (!children) {
-			return (
-				<div
-					{...rest}
-					data-slot="fields"
-					mix={mergeMix([attrs({ role: "group" }), flex(), gap(2), items("start")], mix)}
-				>
-					<DateField
-						color={color}
-						label={startLabel}
-						description={startDescription}
-						errorMessage={startErrorMessage}
-						name={startName}
-						value={startValue}
-						defaultValue={startDefaultValue}
-						min={min}
-						max={max}
-						step={step}
-						required={required}
-						disabled={disabled}
-						readOnly={readOnly}
-						autoComplete={autoComplete}
-						parts={parts?.start}
-					/>
-					<DateField
-						color={color}
-						label={endLabel}
-						description={endDescription}
-						errorMessage={endErrorMessage}
-						name={endName}
-						value={endValue}
-						defaultValue={endDefaultValue}
-						min={min}
-						max={max}
-						step={step}
-						required={required}
-						disabled={disabled}
-						readOnly={readOnly}
-						autoComplete={autoComplete}
-						parts={parts?.end}
-					/>
-				</div>
-			);
-		}
+		let { layout = DEFAULT_LAYOUT, mix, ...rest } = handle.props;
 
 		return (
-			<div {...rest} data-slot="date-range-picker" mix={mergeMix([flex(), flexCol(), gap(1)], mix)}>
-				{children}
-			</div>
+			<div
+				{...rest}
+				data-slot="date-range-picker"
+				data-layout={layout}
+				mix={mergeMix(
+					layout === "split"
+						? [attrs({ role: "group" }), flex(), gap(2), items("start")]
+						: [flex(), flexCol(), gap(1)],
+					mix,
+				)}
+			/>
 		);
 	};
 }
