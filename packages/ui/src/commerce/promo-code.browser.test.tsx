@@ -8,6 +8,7 @@
  */
 
 import type {} from "@vitest/browser-playwright";
+import type { Handle } from "remix/component";
 import type { RenderResult } from "remix/component/test";
 
 import { render } from "remix/component/test";
@@ -18,13 +19,25 @@ import { PromoCode } from "./promo-code.js";
 import "../reset.css";
 import "../theme.css";
 
-/** The words every box here carries. */
-const LABELS = {
-	toggle: "Have a promo code?",
-	field: "Promo code",
-	apply: "Apply",
-	remove: "Remove",
-};
+/** A box whose disclosure opens for a typed or refused code, as a page would write it. */
+function Box(handle: Handle<{ value?: string; error?: string; fields?: Record<string, string> }>) {
+	return () => {
+		let { error, fields, value } = handle.props;
+		return (
+			<PromoCode invalid={error !== undefined}>
+				<PromoCode.Details open={error !== undefined || (value ?? "") !== ""}>
+					<PromoCode.Toggle>Have a promo code?</PromoCode.Toggle>
+					<PromoCode.Form action="/cart/promo" fields={fields}>
+						<PromoCode.Label>Promo code</PromoCode.Label>
+						<PromoCode.Input value={value ?? ""} />
+						<PromoCode.Apply>Apply</PromoCode.Apply>
+						{error === undefined ? null : <PromoCode.Error>{error}</PromoCode.Error>}
+					</PromoCode.Form>
+				</PromoCode.Details>
+			</PromoCode>
+		);
+	};
+}
 
 let mounted: RenderResult | undefined;
 
@@ -35,7 +48,7 @@ afterEach(() => {
 
 describe("PromoCode", () => {
 	test("starts folded with a POST form carrying the hidden fields", () => {
-		mounted = render(<PromoCode action="/cart/promo" fields={{ back: "/cart" }} labels={LABELS} />);
+		mounted = render(<Box fields={{ back: "/cart" }} />);
 		let details = mounted.container.querySelector("details")!;
 		expect(details.open).toBe(false);
 		expect(details.querySelector("summary")!.textContent).toBe("Have a promo code?");
@@ -49,14 +62,7 @@ describe("PromoCode", () => {
 	});
 
 	test("opens on a refused code, keeping it and describing the field by the error", () => {
-		mounted = render(
-			<PromoCode
-				action="/cart/promo"
-				value="NOPE"
-				error="That code has expired."
-				labels={LABELS}
-			/>,
-		);
+		mounted = render(<Box value="NOPE" error="That code has expired." />);
 		let details = mounted.container.querySelector("details")!;
 		expect(details.open).toBe(true);
 		let field = details.querySelector<HTMLInputElement>('input[name="code"]')!;
@@ -68,17 +74,19 @@ describe("PromoCode", () => {
 
 	test("lists each applied code with a remove button posting its own form", () => {
 		mounted = render(
-			<PromoCode
-				action="/cart/promo"
-				applied={[
-					{
-						code: "WALLS10",
-						label: "10% off prints",
-						remove: { action: "/cart/promo/remove", fields: { code: "WALLS10" } },
-					},
-				]}
-				labels={LABELS}
-			/>,
+			<PromoCode>
+				<PromoCode.Applied>
+					<PromoCode.Code
+						code="WALLS10"
+						action="/cart/promo/remove"
+						fields={{ code: "WALLS10" }}
+						removeLabel="Remove"
+					>
+						10% off prints
+					</PromoCode.Code>
+				</PromoCode.Applied>
+				<Box />
+			</PromoCode>,
 		);
 		let chip = mounted.container.querySelector<HTMLElement>('[data-code="WALLS10"]')!;
 		expect(chip.textContent).toBe("WALLS10 10% off prints");
@@ -87,5 +95,22 @@ describe("PromoCode", () => {
 		expect(button.form!.getAttribute("action")).toBe("/cart/promo/remove");
 		expect(new FormData(button.form!).get("code")).toBe("WALLS10");
 		expect(mounted.container.querySelector("details")!.open).toBe(false);
+	});
+
+	test("sets the label across the form, the field beside Apply and the error under both", () => {
+		mounted = render(<Box value="NOPE" error="Expired." />);
+		let form = mounted.container.querySelector("form")!;
+		let label = form.querySelector("label")!.getBoundingClientRect();
+		let field = form.querySelector("input[name=code]")!.getBoundingClientRect();
+		let apply = form.querySelector("button")!.getBoundingClientRect();
+		let error = form.querySelector('[data-slot="promo-code-error"]')!.getBoundingClientRect();
+		expect(label.bottom).toBeLessThanOrEqual(field.top);
+		expect(apply.left).toBeGreaterThan(field.right);
+		expect(error.top).toBeGreaterThanOrEqual(field.bottom);
+	});
+
+	test("draws a part alone with the default ids", () => {
+		mounted = render(<PromoCode.Error>Expired.</PromoCode.Error>);
+		expect(mounted.container.querySelector("#promo-code-error")!.textContent).toBe("Expired.");
 	});
 });
