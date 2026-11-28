@@ -34,26 +34,43 @@ function mount(width: number): HTMLElement {
 	host.style.width = `${width}px`;
 	document.body.appendChild(host);
 	mounted = render(
-		<CarOffer
-			art={<svg viewBox="0 0 160 100" role="img" aria-label="Compact car" />}
-			category="Compact"
-			model="Velo C3 or similar"
-			specs={[
-				{ kind: "seats", label: "5 seats" },
-				{ kind: "bags", label: "2 bags" },
-				{ kind: "transmission", label: "Automatic" },
-				{ kind: "electric", label: "Electric" },
-				{ kind: "ac", label: "A/C" },
-			]}
-			perks={["Free cancellation", "Unlimited mileage"]}
-			vendor="Tallow Rent"
-			rating="8.6 · Excellent"
-			pickup="In terminal · Merrow Airport"
-			price="$38"
-			priceUnit="/ day"
-			total="$266 total"
-			actions={<a href="/cars/c3">View deal</a>}
-		/>,
+		<CarOffer>
+			<CarOffer.Art>
+				<svg viewBox="0 0 160 100" role="img" aria-label="Compact car" />
+			</CarOffer.Art>
+			<CarOffer.Details>
+				<CarOffer.Title>
+					Compact<CarOffer.Model>Velo C3 or similar</CarOffer.Model>
+				</CarOffer.Title>
+				<CarOffer.Specs>
+					<CarOffer.Spec kind="seats">5 seats</CarOffer.Spec>
+					<CarOffer.Spec kind="bags">2 bags</CarOffer.Spec>
+					<CarOffer.Spec kind="transmission">Automatic</CarOffer.Spec>
+					<CarOffer.Spec kind="electric">Electric</CarOffer.Spec>
+					<CarOffer.Spec kind="ac">A/C</CarOffer.Spec>
+				</CarOffer.Specs>
+				<CarOffer.Perks>
+					<CarOffer.Perk>Free cancellation</CarOffer.Perk>
+					<CarOffer.Perk>Unlimited mileage</CarOffer.Perk>
+				</CarOffer.Perks>
+				<CarOffer.Vendor>
+					<CarOffer.Company>
+						<CarOffer.CompanyName>Tallow Rent</CarOffer.CompanyName>
+						<CarOffer.Rating>8.6 · Excellent</CarOffer.Rating>
+					</CarOffer.Company>
+					<CarOffer.Pickup>In terminal · Merrow Airport</CarOffer.Pickup>
+				</CarOffer.Vendor>
+			</CarOffer.Details>
+			<CarOffer.Price>
+				<CarOffer.Amount>
+					$38<CarOffer.Unit>/ day</CarOffer.Unit>
+				</CarOffer.Amount>
+				<CarOffer.Total>$266 total</CarOffer.Total>
+				<CarOffer.Actions>
+					<a href="/cars/c3">View deal</a>
+				</CarOffer.Actions>
+			</CarOffer.Price>
+		</CarOffer>,
 		{ container: host },
 	);
 	return host.querySelector("article")!;
@@ -73,7 +90,11 @@ describe("CarOffer", () => {
 		mounted = render(
 			<HeadingScope>
 				<HeadingScope>
-					<CarOffer category="Midsize" price="$52" />
+					<CarOffer>
+						<CarOffer.Details>
+							<CarOffer.Title>Midsize</CarOffer.Title>
+						</CarOffer.Details>
+					</CarOffer>
 				</HeadingScope>
 			</HeadingScope>,
 			{ container: host },
@@ -105,7 +126,7 @@ describe("CarOffer", () => {
 		expect(card.querySelector("[data-slot=car-offer-pickup]")?.textContent).toBe(
 			"In terminal · Merrow Airport",
 		);
-		expect(card.querySelector("[data-slot=car-offer-amount]")?.textContent).toBe("$38");
+		expect(card.querySelector("[data-slot=car-offer-amount]")?.firstChild?.textContent).toBe("$38");
 		expect(card.querySelector("[data-slot=car-offer-total]")?.textContent).toBe("$266 total");
 		expect(card.querySelector("[data-slot=car-offer-actions] a")?.getAttribute("href")).toBe(
 			"/cars/c3",
@@ -135,5 +156,47 @@ describe("CarOffer", () => {
 		for (let part of card.querySelectorAll("[data-slot]")) {
 			expect(part.getBoundingClientRect().right).toBeLessThanOrEqual(right);
 		}
+	});
+
+	test("sets details and price in two columns when the picture is left out", () => {
+		let host = document.createElement("div");
+		host.style.width = "800px";
+		document.body.appendChild(host);
+		mounted = render(
+			<CarOffer>
+				<CarOffer.Details>
+					<CarOffer.Title>Midsize</CarOffer.Title>
+				</CarOffer.Details>
+				<CarOffer.Price>
+					<CarOffer.Amount>$52</CarOffer.Amount>
+				</CarOffer.Price>
+			</CarOffer>,
+			{ container: host },
+		);
+		let card = host.querySelector("article")!.getBoundingClientRect();
+		let details = host.querySelector("[data-slot=car-offer-details]")!.getBoundingClientRect();
+		let price = host.querySelector("[data-slot=car-offer-price]")!.getBoundingClientRect();
+		expect(Math.round(details.left)).toBe(Math.round(card.left + 1));
+		expect(price.top).toBe(details.top);
+	});
+
+	test("replaces a spec's own icon with a caller's glyph", () => {
+		let host = document.createElement("div");
+		document.body.appendChild(host);
+		mounted = render(
+			<ul>
+				<CarOffer.Spec kind="fuel">
+					<CarOffer.SpecIcon>
+						<svg data-custom="" />
+					</CarOffer.SpecIcon>
+					Hybrid
+				</CarOffer.Spec>
+			</ul>,
+			{ container: host },
+		);
+		let spec = host.querySelector("[data-slot=car-offer-spec]")!;
+		let own = spec.firstElementChild as HTMLElement;
+		expect(getComputedStyle(own).display).toBe("none");
+		expect(spec.textContent).toBe("Hybrid");
 	});
 });
