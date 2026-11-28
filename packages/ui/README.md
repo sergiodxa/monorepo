@@ -312,10 +312,11 @@ Landing bands, composition craft and animated visuals. Every piece imports from
 
 - `ProductFrame` — window/device chrome from parts (`.Chrome`, `.Lights`, `.Title`, `.Url`, `.Body`, `.Footer`, `.Backdrop`; `stage`, `shadow`); `.Body` `designWidth` + `fit` crop or scale a desktop composition on phones.
 - `PhoneFrame`, `screenCorners` — ink phone bezel around a capture or live screen (`bezel`, or `--app-bezel`).
-- `PhoneFan` — three phones (`start` / `front` / `end`) fanned on a pausable bobbing stage.
-- `CodeStage` / `TerminalPanel` — titled mono panel (`variant`: `code` | `terminal` | `slab`, `language`, `lineNumbers`, `tabs`).
-- `InstallTabs`, `InstallTabs.Option` — radio dialect strip (no JS).
-- `TabbedStage`, `TabbedStage.Item` — tabs or a vertical rail controlling a media panel (no JS).
+- `PhoneFan` — three phones (`.Start` / `.Front` / `.End`) fanned on a pausable bobbing stage.
+- `CodeStage` / `TerminalPanel` — mono panel from parts (`.Header`, `.Title`, `.Actions`, `.Body`, or `.Tabs`/`.Tab` + `.Panels`/`.Panel`; `variant`, `language`, `lineNumbers`).
+- `InstallTabs` — radio dialect strip from parts (`.Option`, `.Label`, `.Panel`, `.Command`; no JS).
+- `TabbedStage` — tabs or a vertical rail controlling a media panel from parts (`.Item`, `.Tab`, `.Label`, `.Description`, `.Panel`; no JS).
+- `SegmentedStage` — a segmented control over a media stage from parts (`.Item`, `.Label`, `.Panel`; no JS).
 - `CheckList`, `CheckRow` — checked claims (`orientation`: `stacked` | `horizontal`).
 - `IconWell` — landing glyph tile (`tone`: `quiet` | `brand`; `sm` | `md` | `lg`).
 - `Bento`, `Bento.Cell`, `Bento.Media` — cards or a hairline mosaic in equal columns.

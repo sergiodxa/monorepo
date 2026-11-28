@@ -116,7 +116,11 @@ const TWELVE_LINES = Array.from({ length: 12 }, (_, index) => `line ${index + 1}
 describe("CodeStage in a browser", () => {
 	test("indents a tab-led numbered line a full tab width from the code column", () => {
 		let source = "if (ready) {\n\tstart();\n}";
-		let root = mount(<CodeStage lineNumbers>{source}</CodeStage>);
+		let root = mount(
+			<CodeStage lineNumbers>
+				<CodeStage.Body>{source}</CodeStage.Body>
+			</CodeStage>,
+		);
 		let [first, second] = [...root.querySelectorAll("[data-code]")];
 		let indent = glyphLeft(second!, 1) - glyphLeft(first!, 0);
 
@@ -128,7 +132,7 @@ describe("CodeStage in a browser", () => {
 	test("indents a tab-led highlighted line the same way", () => {
 		let root = mount(
 			<CodeStage language="ts" lineNumbers>
-				{"let a = {\n\tb: 1,\n};"}
+				<CodeStage.Body>{"let a = {\n\tb: 1,\n};"}</CodeStage.Body>
 			</CodeStage>,
 		);
 		let [first, second] = [...root.querySelectorAll("[data-code]")];
@@ -142,7 +146,7 @@ describe("CodeStage in a browser", () => {
 			test(`draws gutter numbers at 4.5:1 behind a hairline on ${variant} (${dark ? "dark" : "light"})`, () => {
 				let root = mount(
 					<CodeStage variant={variant} lineNumbers>
-						{TWELVE_LINES}
+						<CodeStage.Body>{TWELVE_LINES}</CodeStage.Body>
 					</CodeStage>,
 					720,
 					dark,
@@ -173,11 +177,17 @@ describe("CodeStage in a browser", () => {
 		test(`centres a 12px title in a 40px header on the code column (${variant})`, () => {
 			let root = mount(
 				<>
-					<CodeStage variant={variant} title="track-usage.ts">
-						{"let plain = true;"}
+					<CodeStage variant={variant}>
+						<CodeStage.Header>
+							<CodeStage.Title>track-usage.ts</CodeStage.Title>
+						</CodeStage.Header>
+						<CodeStage.Body>{"let plain = true;"}</CodeStage.Body>
 					</CodeStage>
-					<CodeStage variant={variant} title="track-usage.ts" lineNumbers>
-						{TWELVE_LINES}
+					<CodeStage variant={variant} lineNumbers>
+						<CodeStage.Header>
+							<CodeStage.Title>track-usage.ts</CodeStage.Title>
+						</CodeStage.Header>
+						<CodeStage.Body>{TWELVE_LINES}</CodeStage.Body>
 					</CodeStage>
 				</>,
 			);
@@ -218,9 +228,11 @@ describe("CodeStage in a browser", () => {
 	test("colors tokens without the highlight stylesheet, dark palette on a slab", () => {
 		let root = mount(
 			<>
-				<CodeStage language="ts">{"let a = 1;"}</CodeStage>
+				<CodeStage language="ts">
+					<CodeStage.Body>{"let a = 1;"}</CodeStage.Body>
+				</CodeStage>
 				<CodeStage variant="slab" language="ts">
-					{"let a = 1;"}
+					<CodeStage.Body>{"let a = 1;"}</CodeStage.Body>
 				</CodeStage>
 			</>,
 		);
@@ -232,8 +244,11 @@ describe("CodeStage in a browser", () => {
 
 	test("scrolls a long line inside the panel at 375px, never the page", () => {
 		let root = mount(
-			<CodeStage title="long.ts" lineNumbers>
-				{`let url = "${"https://api.example.com/".repeat(8)}";`}
+			<CodeStage lineNumbers>
+				<CodeStage.Header>
+					<CodeStage.Title>long.ts</CodeStage.Title>
+				</CodeStage.Header>
+				<CodeStage.Body>{`let url = "${"https://api.example.com/".repeat(8)}";`}</CodeStage.Body>
 			</CodeStage>,
 			375,
 		);
@@ -248,7 +263,9 @@ describe("CodeStage in a browser", () => {
 	test("keeps a long line inside a grid column at 375px", () => {
 		let root = mount(
 			<div style={{ display: "grid", gridTemplateColumns: "1fr" }}>
-				<CodeStage>{`let url = "${"https://api.example.com/".repeat(8)}";`}</CodeStage>
+				<CodeStage>
+					<CodeStage.Body>{`let url = "${"https://api.example.com/".repeat(8)}";`}</CodeStage.Body>
+				</CodeStage>
 			</div>,
 			375,
 		);
@@ -258,14 +275,24 @@ describe("CodeStage in a browser", () => {
 
 	test("switches file tabs through the radio group without changing height", async () => {
 		let root = mount(
-			<CodeStage
-				name="files"
-				lineNumbers
-				tabs={[
-					{ label: "worker.ts", content: "export default {\n\tfetch() {},\n};", language: "ts" },
-					{ label: "wrangler.jsonc", content: '{ "name": "app" }', language: "jsonc" },
-				]}
-			/>,
+			<CodeStage name="files" lineNumbers>
+				<CodeStage.Header>
+					<CodeStage.Tabs>
+						<CodeStage.Tab value="worker" defaultChecked>
+							worker.ts
+						</CodeStage.Tab>
+						<CodeStage.Tab value="wrangler">wrangler.jsonc</CodeStage.Tab>
+					</CodeStage.Tabs>
+				</CodeStage.Header>
+				<CodeStage.Panels>
+					<CodeStage.Panel value="worker" language="ts">
+						{"export default {\n\tfetch() {},\n};"}
+					</CodeStage.Panel>
+					<CodeStage.Panel value="wrangler" language="jsonc">
+						{'{ "name": "app" }'}
+					</CodeStage.Panel>
+				</CodeStage.Panels>
+			</CodeStage>,
 		);
 		let host = stage(root);
 		let [first, second] = [...host.querySelectorAll<HTMLElement>('[data-slot="code-stage-panel"]')];
@@ -297,7 +324,12 @@ describe("CodeStage in a browser", () => {
 		let root = mount(
 			<div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
 				<div style={{ height: "600px" }}>Copy</div>
-				<CodeStage title="short.ts">{"let a = 1;"}</CodeStage>
+				<CodeStage>
+					<CodeStage.Header>
+						<CodeStage.Title>short.ts</CodeStage.Title>
+					</CodeStage.Header>
+					<CodeStage.Body>{"let a = 1;"}</CodeStage.Body>
+				</CodeStage>
 			</div>,
 			900,
 		);

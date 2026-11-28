@@ -1,7 +1,7 @@
 /**
- * A titled mono panel for install samples, CLI output, or code snippets on a
- * landing, optionally highlighted, numbered, or split into file tabs that switch
- * through a radio group alone. The actions slot holds a copy control the page supplies.
+ * A mono panel for install samples, CLI output, or code snippets on a landing, built from
+ * parts: a header with a title or file tabs and actions, then a body or one panel per file,
+ * highlighted, numbered, and switched through a radio group alone.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -106,39 +106,11 @@ export namespace CodeStage {
 	export type Variant = "code" | "terminal" | "slab";
 
 	/**
-	 * One file of a tabbed stage: the tab's label and the source its panel shows.
-	 */
-	export interface Tab {
-		/** Visible tab label, typically a file name. */
-		label: RemixNode;
-		/** Optional glyph drawn before the label. */
-		icon?: RemixNode;
-		/** Source the panel shows; a string highlights and numbers. */
-		content: RemixNode;
-		/** Language this file highlights as; falls back to the stage's `language`. */
-		language?: string;
-	}
-
-	/**
-	 * Per-part styling for chrome the stage renders besides its host.
-	 */
-	export interface PartsProps {
-		/** Styling for the optional title bar. */
-		header?: TagProps<"div">["mix"];
-		/** Styling for each mono body that wraps code. */
-		body?: TagProps<"pre">["mix"];
-	}
-
-	/**
 	 * Props accepted by {@link CodeStage}.
 	 */
-	export interface Props extends Omit<TagProps<"div">, "title"> {
+	export interface Props extends TagProps<"div"> {
 		/** Surface treatment. Defaults to {@link DEFAULT_VARIANT}. */
 		variant?: Variant;
-		/** Optional title or path shown in the header; tabs take its place. */
-		title?: RemixNode;
-		/** Optional trailing control in the header — typically a copy button. */
-		actions?: RemixNode;
 		/**
 		 * Highlights string content as this language (any name or alias
 		 * `@sdxc/highlight` resolves). Element children render as given.
@@ -149,19 +121,46 @@ export namespace CodeStage {
 		 * a string; any other content renders unnumbered.
 		 */
 		lineNumbers?: boolean;
-		/**
-		 * Files shown as header tabs, switched by a radio group with no script; the
-		 * first is selected and the stage keeps the tallest file's height.
-		 */
-		tabs?: Tab[];
-		/** Radio group name for `tabs`; defaults to an id unique to this stage. */
+		/** Radio group name for file tabs; defaults to an id unique to this stage. */
 		name?: string;
-		/** Per-part styling for header and body. */
-		parts?: PartsProps;
-		/** Mono body content when `tabs` is omitted — a command, snippet, or output. */
+		/** {@link CodeStage.Header} and a {@link CodeStage.Body}, or tabs with {@link CodeStage.Panels}. */
 		children?: RemixNode;
 	}
+
+	/** What {@link CodeStage} resolves once for every part. */
+	export interface Context {
+		variant: Variant;
+		language?: string;
+		lineNumbers: boolean;
+		/** The radio group name tying each tab to its panel. */
+		name: string;
+	}
+
+	/** Every native `<pre>` attribute; a string child highlights and numbers. */
+	export interface BodyProps extends TagProps<"pre"> {}
+
+	/** Every native `<label>` attribute, plus which panel it shows. */
+	export interface TabProps extends TagProps<"label"> {
+		/** Matches the {@link CodeStage.Panel} this tab reveals. */
+		value: string;
+		/** Selects this tab on first render; give it to exactly one tab. */
+		defaultChecked?: boolean;
+	}
+
+	/** Every native `<pre>` attribute, plus which tab shows it and how it highlights. */
+	export interface PanelProps extends TagProps<"pre"> {
+		/** Matches the {@link CodeStage.Tab} that reveals this panel. */
+		value: string;
+		/** Language this file highlights as; falls back to the stage's `language`. */
+		language?: string;
+	}
 }
+
+/** Selects the header's file tab strip. */
+const TABS = '[data-code-stage-part="tabs"]';
+
+/** Gutter digit counts a numbered body declares, which the host mirrors for the header title. */
+const GUTTER_DIGITS = [2, 3, 4, 5] as const;
 
 /**
  * Content ready to place in a `pre`, with the line count when it was numbered.
@@ -172,40 +171,35 @@ interface Painted {
 }
 
 /**
- * Renders an optional titled or tabbed header and a mono body that keeps every
- * line intact and scrolls sideways inside the panel when a line outgrows it.
- * The stage takes its content's height, so beside taller copy it sits at the top.
+ * The stage's surface: it lays out a header and a mono body that keeps every line intact and
+ * scrolls sideways inside the panel when a line outgrows it. The stage takes its content's
+ * height, so beside taller copy it sits at the top.
  *
  * @param handle Runtime handle carrying the host `<div>`'s props.
  * @returns The render function producing the stage's markup.
  * @example
- * <CodeStage title="install.sh" actions={copyControl}>bun add @sdxc/ui</CodeStage>
+ * <CodeStage>
+ * 	<CodeStage.Header>
+ * 		<CodeStage.Title>install.sh</CodeStage.Title>
+ * 		<CodeStage.Actions>{copyControl}</CodeStage.Actions>
+ * 	</CodeStage.Header>
+ * 	<CodeStage.Body>bun add @sdxc/ui</CodeStage.Body>
+ * </CodeStage>
  * @example
- * <CodeStage variant="slab" language="ts" lineNumbers>{snippet}</CodeStage>
- * @example
- * <CodeStage tabs={[{ label: "worker.ts", content: worker, language: "ts" }]} />
+ * <CodeStage variant="slab" language="ts" lineNumbers>
+ * 	<CodeStage.Body>{snippet}</CodeStage.Body>
+ * </CodeStage>
  */
-export function CodeStage(handle: Handle<CodeStage.Props>) {
+export function CodeStage(handle: Handle<CodeStage.Props, CodeStage.Context>) {
 	return () => {
-		let {
-			actions,
-			children,
-			language,
-			lineNumbers,
-			mix,
-			name,
-			parts,
-			tabs,
-			title,
-			variant,
-			...rest
-		} = handle.props;
+		let { children, language, lineNumbers, mix, name, variant, ...rest } = handle.props;
 		let resolvedVariant = variant ?? DEFAULT_VARIANT;
-		let files = tabs ?? [];
-		let hasTabs = files.length > 0;
-		let showHeader = hasTabs || title !== undefined || actions !== undefined;
-		let single = hasTabs ? null : paint(children, language, lineNumbers === true);
-		let groupName = name ?? `code-stage-${handle.id}`;
+		handle.context.set({
+			variant: resolvedVariant,
+			language,
+			lineNumbers: lineNumbers === true,
+			name: name ?? `code-stage-${handle.id}`,
+		});
 
 		return (
 			<div
@@ -217,161 +211,195 @@ export function CodeStage(handle: Handle<CodeStage.Props>) {
 						vstack({ gap: 0, align: "stretch" }),
 						raw({ minInlineSize: 0, maxInlineSize: "100%", blockSize: "fit-content" }),
 						hostSurface(resolvedVariant),
-						single?.lineCount ? raw(gutterProperty(single.lineCount)) : [],
+						GUTTER_DIGITS.map((digits) =>
+							when(
+								`&:has(> [data-code-stage-part="body"][data-gutter-digits="${digits}"])`,
+								raw(gutterProperty(digits)),
+							),
+						),
 					],
 					mix,
 				)}
 			>
-				{showHeader ? (
-					<div
-						data-slot="code-stage-header"
-						mix={[headerChrome(resolvedVariant, hasTabs), parts?.header]}
-					>
-						{hasTabs ? (
-							<div data-slot="code-stage-tabs" mix={[hstack({ gap: 1, align: "center" })]}>
-								{files.map((tab, index) => (
-									<TabControl
-										tab={tab}
-										inputId={`${groupName}-tab-${index}`}
-										name={groupName}
-										value={String(index)}
-										defaultChecked={index === 0}
-										variant={resolvedVariant}
-									/>
-								))}
-							</div>
-						) : (
-							<span mix={[raw({ display: "inline-flex", alignItems: "center", minInlineSize: 0 })]}>
-								{single?.lineCount ? (
-									<span
-										aria-hidden="true"
-										data-slot="code-stage-gutter-spacer"
-										mix={[
-											font("mono"),
-											raw({
-												fontSize: CODE_FONT_SIZE,
-												flexShrink: 0,
-												inlineSize: "var(--ui-code-stage-gutter)",
-											}),
-										]}
-									/>
-								) : null}
-								{title ? <StageTitle variant={resolvedVariant}>{title}</StageTitle> : null}
-							</span>
-						)}
-						{actions}
-					</div>
-				) : null}
-
-				{hasTabs ? (
-					<div
-						data-slot="code-stage-panels"
-						mix={[
-							raw({
-								display: "grid",
-								gridTemplate: "minmax(0, 1fr) / minmax(0, 1fr)",
-								minInlineSize: 0,
-							}),
-						]}
-					>
-						{files.map((tab, index) => {
-							let painted = paint(tab.content, tab.language ?? language, lineNumbers === true);
-							let inputId = `${groupName}-tab-${index}`;
-							return (
-								<CodeBody
-									variant={resolvedVariant}
-									lineCount={painted.lineCount}
-									data-slot="code-stage-panel"
-									mix={[
-										raw({ gridArea: "1 / 1", visibility: "hidden" }),
-										when(
-											`:is([data-slot="code-stage"]:has([id="${inputId}"]:checked)) &`,
-											raw({ visibility: "visible" }),
-										),
-										painted.lineCount ? raw(gutterProperty(painted.lineCount)) : [],
-										parts?.body,
-									]}
-								>
-									{painted.nodes}
-								</CodeBody>
-							);
-						})}
-					</div>
-				) : (
-					<CodeBody
-						variant={resolvedVariant}
-						lineCount={single?.lineCount ?? null}
-						mix={parts?.body}
-					>
-						{single?.nodes}
-					</CodeBody>
-				)}
+				{children}
 			</div>
 		);
 	};
 }
 
 /**
- * Props accepted by {@link StageTitle}.
+ * Reads the stage's context, falling back to the defaults the root uses so a part rendered
+ * alone still draws.
  */
-interface StageTitleProps {
-	variant: CodeStage.Variant;
-	children: RemixNode;
+function stageContext(handle: Handle<object>): CodeStage.Context {
+	let context = handle.context.get(CodeStage) as CodeStage.Context | undefined;
+	return context ?? { variant: DEFAULT_VARIANT, lineNumbers: false, name: "code-stage" };
 }
 
 /**
- * The header's title at 12px in the muted ink of its variant, a step below the
- * 13px code so the code reads first.
+ * The 40px title bar, ruled under on every panel but an untabbed slab and tinted on a card
+ * when it holds tabs. It spreads a title or tab strip and {@link CodeStage.Actions} apart.
  *
- * @param handle Runtime handle carrying the title's props.
- * @returns The render function producing the title.
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the bar.
+ * @example
+ * <CodeStage.Header>
+ * 	<CodeStage.Title>install.sh</CodeStage.Title>
+ * </CodeStage.Header>
  */
-function StageTitle(handle: Handle<StageTitleProps>) {
+CodeStage.Header = function CodeStageHeader(handle: Handle<TagProps<"div">>) {
 	return () => {
-		let { children, variant } = handle.props;
+		let { mix, ...rest } = handle.props;
+		let { variant } = stageContext(handle);
+		return (
+			<div
+				{...rest}
+				data-slot="code-stage-header"
+				data-code-stage-part="header"
+				mix={mergeMix([headerChrome(variant)], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * The header's title or path at 12px in the muted ink of its variant, a step below the 13px
+ * code so the code reads first. Over a numbered body a gutter-wide lead starts it on the
+ * code's column.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the title.
+ * @example <CodeStage.Title>worker.ts</CodeStage.Title>
+ */
+CodeStage.Title = function CodeStageTitle(handle: Handle<TagProps<"span">>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		let { variant } = stageContext(handle);
 		return (
 			<span
+				{...rest}
 				data-slot="code-stage-title"
-				mix={[
-					font("mono"),
-					text("xs"),
-					weight("medium"),
-					raw({ minInlineSize: 0, overflow: "hidden", textOverflow: "ellipsis" }),
-					variant === "code"
-						? fg("neutral")
-						: raw({ color: variant === "slab" ? "rgb(255 255 255 / 0.6)" : TERMINAL_MUTED }),
-				]}
+				mix={mergeMix(
+					[
+						font("mono"),
+						text("xs"),
+						weight("medium"),
+						raw({ minInlineSize: 0, overflow: "hidden", textOverflow: "ellipsis" }),
+						variant === "code"
+							? fg("neutral")
+							: raw({ color: variant === "slab" ? "rgb(255 255 255 / 0.6)" : TERMINAL_MUTED }),
+						raw({
+							"&::before": {
+								content: '""',
+								display: "inline-block",
+								fontSize: CODE_FONT_SIZE,
+								inlineSize: "var(--ui-code-stage-gutter, 0px)",
+							},
+						}),
+					],
+					mix,
+				)}
 			>
 				{children}
 			</span>
 		);
 	};
-}
+};
 
 /**
- * Props accepted by {@link TabControl}.
- */
-interface TabControlProps {
-	tab: CodeStage.Tab;
-	inputId: string;
-	name: string;
-	value: string;
-	defaultChecked: boolean;
-	variant: CodeStage.Variant;
-}
-
-/**
- * One file tab: a visually hidden radio and the label that selects it. The
- * label lifts onto the raised surface while its radio is checked, and its panel
- * reveals through the stage's `:has()` rule.
+ * The header's trailing controls, such as a copy button, pinned to its end whether or not a
+ * title or tab strip comes first.
  *
- * @param handle Runtime handle carrying the tab's props.
- * @returns The render function producing the radio and its label.
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the group.
+ * @example <CodeStage.Actions>{copyControl}</CodeStage.Actions>
  */
-function TabControl(handle: Handle<TabControlProps>) {
+CodeStage.Actions = function CodeStageActions(handle: Handle<TagProps<"div">>) {
 	return () => {
-		let { defaultChecked, inputId, name, tab, value, variant } = handle.props;
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				{...rest}
+				data-slot="code-stage-actions"
+				mix={mergeMix(
+					[hstack({ gap: 2, align: "center" }), raw({ marginInlineStart: "auto", flexShrink: 0 })],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The mono body of an untabbed stage. A string child highlights in the stage's `language`
+ * and, with `lineNumbers`, numbers into a gutter the header title lines up with.
+ *
+ * @param handle Runtime handle carrying the host `<pre>`'s props.
+ * @returns The render function producing the body.
+ * @example <CodeStage.Body>bun add @sdxc/ui</CodeStage.Body>
+ */
+CodeStage.Body = function CodeStageBody(handle: Handle<CodeStage.BodyProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		let { language, lineNumbers, variant } = stageContext(handle);
+		let painted = paint(children, language, lineNumbers);
+		return (
+			<CodeBody
+				{...rest}
+				variant={variant}
+				lineCount={painted.lineCount}
+				data-slot="code-stage-body"
+				data-code-stage-part="body"
+				data-gutter-digits={painted.lineCount ? gutterDigits(painted.lineCount) : undefined}
+				mix={mergeMix([painted.lineCount ? raw(gutterProperty(painted.lineCount)) : []], mix)}
+			>
+				{painted.nodes}
+			</CodeBody>
+		);
+	};
+};
+
+/**
+ * The header's strip of file tabs, which tints a card's header and starts the first tab on
+ * the code's column.
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the strip.
+ * @example
+ * <CodeStage.Tabs>
+ * 	<CodeStage.Tab value="worker" defaultChecked>worker.ts</CodeStage.Tab>
+ * </CodeStage.Tabs>
+ */
+CodeStage.Tabs = function CodeStageTabs(handle: Handle<TagProps<"div">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				{...rest}
+				data-slot="code-stage-tabs"
+				data-code-stage-part="tabs"
+				mix={mergeMix([hstack({ gap: 1, align: "center" })], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * One file tab: a visually hidden radio and the label that selects it. The label lifts onto
+ * the raised surface while its radio is checked, and the {@link CodeStage.Panel} with the
+ * same `value` reveals through the stage's `:has()` rule. An icon written before the file
+ * name sits beside it.
+ *
+ * @param handle Runtime handle carrying the host `<label>`'s props.
+ * @returns The render function producing the radio and its label.
+ * @example <CodeStage.Tab value="worker" defaultChecked>worker.ts</CodeStage.Tab>
+ */
+CodeStage.Tab = function CodeStageTab(handle: Handle<CodeStage.TabProps>) {
+	return () => {
+		let { defaultChecked, mix, value, ...rest } = handle.props;
+		let { name, variant } = stageContext(handle);
 		let isCode = variant === "code";
+		let inputId = tabInputId(name, value);
 		return (
 			<>
 				<input
@@ -383,60 +411,133 @@ function TabControl(handle: Handle<TabControlProps>) {
 					mix={[visuallyHidden()]}
 				/>
 				<label
+					{...rest}
 					htmlFor={inputId}
 					data-slot="code-stage-tab"
-					mix={[
-						raw({
-							display: "inline-flex",
-							alignItems: "center",
-							gap: "0.375rem",
-							paddingBlock: "0.25rem",
-							paddingInline: "0.625rem",
-							borderRadius: "0.375rem",
-							fontSize: "0.875rem",
-							lineHeight: "1.25rem",
-							fontWeight: 500,
-							cursor: "pointer",
-							whiteSpace: "nowrap",
-							color: isCode
-								? "var(--ui-neutral-fg, color-mix(in oklab, currentColor 70%, transparent))"
-								: "color-mix(in oklab, currentColor 70%, transparent)",
-						}),
-						when(
-							":is(input:checked) + &",
-							raw(
-								isCode
-									? {
-											backgroundColor: "var(--ui-surface-raised, Canvas)",
-											boxShadow:
-												"0 0 0 1px var(--ui-landing-hairline, color-mix(in oklch, CanvasText 8%, transparent))",
-											color: "var(--ui-neutral-fg-emphasis, CanvasText)",
-										}
-									: {
-											backgroundColor: "color-mix(in oklab, currentColor 14%, transparent)",
-											color: "inherit",
-										},
-							),
-						),
-						when(
-							":is(input:focus-visible) + &",
+					mix={mergeMix(
+						[
 							raw({
-								outline: "2px solid var(--ui-brand-ring, Highlight)",
-								outlineOffset: "-2px",
+								display: "inline-flex",
+								alignItems: "center",
+								gap: "0.375rem",
+								paddingBlock: "0.25rem",
+								paddingInline: "0.625rem",
+								borderRadius: "0.375rem",
+								fontSize: "0.875rem",
+								lineHeight: "1.25rem",
+								fontWeight: 500,
+								cursor: "pointer",
+								whiteSpace: "nowrap",
+								color: isCode
+									? "var(--ui-neutral-fg, color-mix(in oklab, currentColor 70%, transparent))"
+									: "color-mix(in oklab, currentColor 70%, transparent)",
 							}),
-						),
-					]}
-				>
-					{tab.icon ? (
-						<span aria-hidden="true" mix={[raw({ display: "inline-flex" })]}>
-							{tab.icon}
-						</span>
-					) : null}
-					{tab.label}
-				</label>
+							when(
+								":is(input:checked) + &",
+								raw(
+									isCode
+										? {
+												backgroundColor: "var(--ui-surface-raised, Canvas)",
+												boxShadow:
+													"0 0 0 1px var(--ui-landing-hairline, color-mix(in oklch, CanvasText 8%, transparent))",
+												color: "var(--ui-neutral-fg-emphasis, CanvasText)",
+											}
+										: {
+												backgroundColor: "color-mix(in oklab, currentColor 14%, transparent)",
+												color: "inherit",
+											},
+								),
+							),
+							when(
+								":is(input:focus-visible) + &",
+								raw({
+									outline: "2px solid var(--ui-brand-ring, Highlight)",
+									outlineOffset: "-2px",
+								}),
+							),
+						],
+						mix,
+					)}
+				/>
 			</>
 		);
 	};
+};
+
+/**
+ * The stacked panels of a tabbed stage, all in one grid cell so the stage keeps the tallest
+ * file's height while tabs switch.
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the stack.
+ * @example
+ * <CodeStage.Panels>
+ * 	<CodeStage.Panel value="worker" language="ts">{worker}</CodeStage.Panel>
+ * </CodeStage.Panels>
+ */
+CodeStage.Panels = function CodeStagePanels(handle: Handle<TagProps<"div">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				{...rest}
+				data-slot="code-stage-panels"
+				mix={mergeMix(
+					[
+						raw({
+							display: "grid",
+							gridTemplate: "minmax(0, 1fr) / minmax(0, 1fr)",
+							minInlineSize: 0,
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * One file's source, shown while the {@link CodeStage.Tab} with the same `value` is checked
+ * and hidden but still sized otherwise. A string child highlights and numbers like a body.
+ *
+ * @param handle Runtime handle carrying the host `<pre>`'s props.
+ * @returns The render function producing the panel.
+ * @example <CodeStage.Panel value="worker" language="ts">{worker}</CodeStage.Panel>
+ */
+CodeStage.Panel = function CodeStagePanel(handle: Handle<CodeStage.PanelProps>) {
+	return () => {
+		let { children, language, mix, value, ...rest } = handle.props;
+		let context = stageContext(handle);
+		let painted = paint(children, language ?? context.language, context.lineNumbers);
+		let inputId = tabInputId(context.name, value);
+		return (
+			<CodeBody
+				{...rest}
+				variant={context.variant}
+				lineCount={painted.lineCount}
+				data-slot="code-stage-panel"
+				mix={mergeMix(
+					[
+						raw({ gridArea: "1 / 1", visibility: "hidden" }),
+						when(
+							`:is([data-slot="code-stage"]:has([id="${inputId}"]:checked)) &`,
+							raw({ visibility: "visible" }),
+						),
+						painted.lineCount ? raw(gutterProperty(painted.lineCount)) : [],
+					],
+					mix,
+				)}
+			>
+				{painted.nodes}
+			</CodeBody>
+		);
+	};
+};
+
+/** The id of the radio behind the tab with `value` in the group `name`. */
+function tabInputId(name: string, value: string) {
+	return `${name}-tab-${value}`;
 }
 
 /**
@@ -490,8 +591,12 @@ function CodeBody(handle: Handle<CodeBodyProps>) {
  * @returns The custom property declaration.
  */
 function gutterProperty(lineCount: number) {
-	let digits = Math.max(2, String(lineCount).length);
-	return { "--ui-code-stage-gutter": `calc(${digits}ch + 2ch + 1px)` };
+	return { "--ui-code-stage-gutter": `calc(${gutterDigits(lineCount)}ch + 2ch + 1px)` };
+}
+
+/** Digits the gutter reserves for `lineCount` lines: never fewer than two. */
+function gutterDigits(lineCount: number) {
+	return Math.max(2, String(lineCount).length);
 }
 
 /**
@@ -531,19 +636,19 @@ function gutterRules(variant: CodeStage.Variant) {
 }
 
 /**
- * The header's chrome for a variant: one 40px height with symmetric block
- * padding so its content centres, the code's inline start, and a rule under it
- * on every panel but an untabbed slab.
+ * The header's chrome for a variant: one 40px height with symmetric block padding so its
+ * content centres, the code's inline start, and a rule under it on every panel but an
+ * untabbed slab. Holding a tab strip pulls the inset in by a tab's padding and tints a card.
  *
  * @param variant Resolved surface treatment.
- * @param hasTabs Whether the header holds a tab strip, which tints it on a card.
  * @returns The mixins the header applies.
  */
-function headerChrome(variant: CodeStage.Variant, hasTabs: boolean) {
+function headerChrome(variant: CodeStage.Variant) {
 	let rule =
 		variant === "code"
 			? "var(--ui-landing-hairline, color-mix(in oklch, CanvasText 8%, transparent))"
 			: "color-mix(in oklab, currentColor 18%, transparent)";
+	let withTabs = `&:has(> ${TABS})`;
 	return [
 		hstack({ gap: 2, align: "center", justify: "between" }),
 		raw({
@@ -551,16 +656,22 @@ function headerChrome(variant: CodeStage.Variant, hasTabs: boolean) {
 			blockSize: HEADER_HEIGHT,
 			flexShrink: 0,
 			paddingBlock: 0,
-			paddingInline: hasTabs ? `calc(${INSET} - 0.625rem) 0.5rem` : `${INSET} 0.5rem`,
+			paddingInline: `${INSET} 0.5rem`,
 			minInlineSize: 0,
 		}),
-		variant === "slab" && !hasTabs ? [] : raw({ borderBlockEnd: `1px solid ${rule}` }),
-		variant === "code" && hasTabs
-			? raw({
-					backgroundColor: "color-mix(in oklch, CanvasText 3%, transparent)",
-					borderStartStartRadius: "inherit",
-					borderStartEndRadius: "inherit",
-				})
+		when(withTabs, raw({ paddingInline: `calc(${INSET} - 0.625rem) 0.5rem` })),
+		variant === "slab"
+			? when(withTabs, raw({ borderBlockEnd: `1px solid ${rule}` }))
+			: raw({ borderBlockEnd: `1px solid ${rule}` }),
+		variant === "code"
+			? when(
+					withTabs,
+					raw({
+						backgroundColor: "color-mix(in oklch, CanvasText 3%, transparent)",
+						borderStartStartRadius: "inherit",
+						borderStartEndRadius: "inherit",
+					}),
+				)
 			: [],
 	];
 }

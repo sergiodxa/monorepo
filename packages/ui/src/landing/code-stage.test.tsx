@@ -13,7 +13,14 @@ import { CodeStage } from "./code-stage.js";
 
 describe("CodeStage", () => {
 	test("draws the raised landing surface and keeps lines whole", async () => {
-		let html = await renderToString(<CodeStage title="install.sh">bun add @sdxc/ui</CodeStage>);
+		let html = await renderToString(
+			<CodeStage>
+				<CodeStage.Header>
+					<CodeStage.Title>install.sh</CodeStage.Title>
+				</CodeStage.Header>
+				<CodeStage.Body>bun add @sdxc/ui</CodeStage.Body>
+			</CodeStage>,
+		);
 
 		expect(html).toContain("background-color: var(--ui-surface-raised, Canvas)");
 		expect(html).toContain("box-shadow: var(--ui-shadow-surface");
@@ -23,7 +30,11 @@ describe("CodeStage", () => {
 	});
 
 	test("sets a slab dark in both schemes around a translucent sheet", async () => {
-		let html = await renderToString(<CodeStage variant="slab">bun add @sdxc/ui</CodeStage>);
+		let html = await renderToString(
+			<CodeStage variant="slab">
+				<CodeStage.Body>bun add @sdxc/ui</CodeStage.Body>
+			</CodeStage>,
+		);
 
 		expect(html).toContain('data-variant="slab"');
 		expect(html).toContain("padding: 4px");
@@ -36,7 +47,9 @@ describe("CodeStage", () => {
 	test("numbers each line of a string child and drops a trailing newline", async () => {
 		let html = await renderToString(
 			<CodeStage variant="slab" lineNumbers>
-				{"import { Button } from '@sdxc/ui';\n\nexport default Button;\n"}
+				<CodeStage.Body>
+					{"import { Button } from '@sdxc/ui';\n\nexport default Button;\n"}
+				</CodeStage.Body>
 			</CodeStage>,
 		);
 
@@ -49,7 +62,9 @@ describe("CodeStage", () => {
 	test("renders element children unnumbered", async () => {
 		let html = await renderToString(
 			<CodeStage lineNumbers>
-				<span>bun add</span>
+				<CodeStage.Body>
+					<span>bun add</span>
+				</CodeStage.Body>
 			</CodeStage>,
 		);
 
@@ -58,7 +73,11 @@ describe("CodeStage", () => {
 	});
 
 	test("highlights a string child as tokens the shared stylesheet colors", async () => {
-		let html = await renderToString(<CodeStage language="ts">{"let total = 1; // sum"}</CodeStage>);
+		let html = await renderToString(
+			<CodeStage language="ts">
+				<CodeStage.Body>{"let total = 1; // sum"}</CodeStage.Body>
+			</CodeStage>,
+		);
 
 		expect(html).toContain('<span class="token keyword ');
 		expect(html).toContain('<span class="token comment ');
@@ -68,7 +87,7 @@ describe("CodeStage", () => {
 	test("numbers highlighted lines and splits a token that spans lines", async () => {
 		let html = await renderToString(
 			<CodeStage language="ts" lineNumbers>
-				{"/* one\ntwo */\nlet a = 1;\n"}
+				<CodeStage.Body>{"/* one\ntwo */\nlet a = 1;\n"}</CodeStage.Body>
 			</CodeStage>,
 		);
 		let lines = html.match(/<span data-line="">.*?<\/span><\/span>(?=\n|<\/pre>)/gs) ?? [];
@@ -82,7 +101,11 @@ describe("CodeStage", () => {
 	});
 
 	test("keeps plain string children unhighlighted without a language", async () => {
-		let html = await renderToString(<CodeStage>{"let total = 1;"}</CodeStage>);
+		let html = await renderToString(
+			<CodeStage>
+				<CodeStage.Body>{"let total = 1;"}</CodeStage.Body>
+			</CodeStage>,
+		);
 
 		expect(html).not.toContain("token");
 		expect(html).toContain("let total = 1;");
@@ -90,20 +113,48 @@ describe("CodeStage", () => {
 
 	test("renders file tabs as a radio group with the first file selected", async () => {
 		let html = await renderToString(
-			<CodeStage
-				name="files"
-				tabs={[
-					{ label: "worker.ts", content: "export default {};", language: "ts" },
-					{ label: "wrangler.jsonc", content: '{ "name": "app" }', language: "jsonc" },
-				]}
-			/>,
+			<CodeStage name="files">
+				<CodeStage.Header>
+					<CodeStage.Tabs>
+						<CodeStage.Tab value="worker" defaultChecked>
+							worker.ts
+						</CodeStage.Tab>
+						<CodeStage.Tab value="wrangler">wrangler.jsonc</CodeStage.Tab>
+					</CodeStage.Tabs>
+				</CodeStage.Header>
+				<CodeStage.Panels>
+					<CodeStage.Panel value="worker" language="ts">
+						{"export default {};"}
+					</CodeStage.Panel>
+					<CodeStage.Panel value="wrangler" language="jsonc">
+						{'{ "name": "app" }'}
+					</CodeStage.Panel>
+				</CodeStage.Panels>
+			</CodeStage>,
 		);
 
 		expect(html.match(/type="radio"/g)).toHaveLength(2);
 		expect(html.match(/name="files"/g)).toHaveLength(2);
-		expect(html).toContain('id="files-tab-0"');
+		expect(html).toContain('id="files-tab-worker"');
 		expect(html.match(/<input[^>]*checked/g)).toHaveLength(1);
 		expect(html.match(/data-slot="code-stage-panel"/g)).toHaveLength(2);
 		expect(html).toContain("visibility: hidden");
+	});
+
+	test("draws a part alone with the stage's defaults", async () => {
+		let html = await renderToString(<CodeStage.Body>bun add @sdxc/ui</CodeStage.Body>);
+
+		expect(html).toContain('data-slot="code-stage-body"');
+		expect(html).toContain("white-space: pre;");
+	});
+
+	test("leaves the header out when no header part is written", async () => {
+		let html = await renderToString(
+			<CodeStage>
+				<CodeStage.Body>bun add @sdxc/ui</CodeStage.Body>
+			</CodeStage>,
+		);
+
+		expect(html).not.toContain("code-stage-header");
 	});
 });
