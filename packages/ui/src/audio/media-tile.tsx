@@ -1,52 +1,72 @@
 /**
  * An album, a playlist or an artist in a music library as one tile: square artwork (round for
  * a person), its name and a line under it, and a play button that rises over the art under the
- * pointer. The link and the button stay separate controls, so each has its own name.
+ * pointer. The link and the button stay separate parts, so each has its own name.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps } from "remix/component";
 
 import { mergeMix, raw } from "@sdxc/u/general";
 import { motionSafe } from "@sdxc/u/responsive";
 
-/** Prop types for {@link MediaTile}. */
+/** The shape a part draws when it renders outside a tile. */
+const DEFAULT_SHAPE: MediaTile.Shape = "square";
+
+/** Prop types for {@link MediaTile} and its parts. */
 export namespace MediaTile {
 	/** `square` for an album or a playlist, `round` for an artist. */
 	export type Shape = "square" | "round";
 
-	/** Every native `<div>` attribute but `title`, plus the tile's content. */
-	export interface Props extends Omit<TagProps<"div">, "title" | "children"> {
-		href: string;
-		/** The name, the link's accessible name and the tile's first line. */
-		title: string;
-		/** The artwork, drawn edge to edge: an `<img>` or an `<svg>`. */
-		art: RemixNode;
-		/** The line under the name, such as "Album · Lumen Harbor" or "Artist". */
-		subtitle?: RemixNode;
+	/** Every native `<div>` attribute, plus the tile's shape. */
+	export interface Props extends TagProps<"div"> {
 		/** @default "square" */
 		shape?: Shape;
-		/**
-		 * A play control over the art's corner, outside the link: a button, or a form holding
-		 * one. It shows under the pointer and on focus; touch screens reach it through the page.
-		 */
-		play?: RemixNode;
+	}
+
+	/** What a tile shares with its parts. */
+	export interface Context {
+		shape: Shape;
+	}
+
+	/** Every native `<a>` attribute; `href` is the album, playlist or artist page. */
+	export interface LinkProps extends Omit<TagProps<"a">, "href" | "role"> {
+		href: string;
 	}
 }
 
+/** The corner radius the art and the link's focus ring share for a shape. */
+function radiusOf(shape: MediaTile.Shape): string {
+	return shape === "round" ? "50%" : "var(--ui-media-tile-radius, var(--ui-radius-md, 0.375rem))";
+}
+
+/** The shape the tile around a part resolved, or the default outside one. */
+function shapeOf(handle: Handle<unknown>): MediaTile.Shape {
+	let context = handle.context.get(MediaTile) as MediaTile.Context | undefined;
+	return context?.shape ?? DEFAULT_SHAPE;
+}
+
 /**
- * Renders the tile, filling its column. The art lifts slightly under the pointer and holds
- * still under reduced motion; the play control appears where a pointer can reach it.
+ * Renders the tile, filling its column: a {@link MediaTile.Link} holding the art, title and
+ * subtitle, and an optional {@link MediaTile.Play} beside it. The play control appears under
+ * the pointer and on focus where a pointer can reach it; touch screens reach it through the page.
  *
- * @example <MediaTile href="/album/tidelight" title="Tidelight" subtitle="2025 · Album" art={<img src={cover} alt="" />} />
+ * @example
+ * <MediaTile>
+ * 	<MediaTile.Link href="/album/tidelight">
+ * 		<MediaTile.Art><img src={cover} alt="" /></MediaTile.Art>
+ * 		<MediaTile.Title>Tidelight</MediaTile.Title>
+ * 		<MediaTile.Subtitle>2025 · Album</MediaTile.Subtitle>
+ * 	</MediaTile.Link>
+ * 	<MediaTile.Play><button type="button" aria-label="Play Tidelight">…</button></MediaTile.Play>
+ * </MediaTile>
  */
-export function MediaTile(handle: Handle<MediaTile.Props>) {
+export function MediaTile(handle: Handle<MediaTile.Props, MediaTile.Context>) {
 	return () => {
-		let { art, href, mix, play, shape = "square", subtitle, title, ...rest } = handle.props;
-		let radius =
-			shape === "round" ? "50%" : "var(--ui-media-tile-radius, var(--ui-radius-md, 0.375rem))";
+		let { children, mix, shape = DEFAULT_SHAPE, ...rest } = handle.props;
+		handle.context.set({ shape });
 		return (
 			<div
 				{...rest}
@@ -58,129 +78,188 @@ export function MediaTile(handle: Handle<MediaTile.Props>) {
 							position: "relative",
 							containerType: "inline-size",
 							minInlineSize: "0",
-							"&:hover [data-slot=media-tile-play], &:focus-within [data-slot=media-tile-play]": {
+							"&:hover [data-media-tile-part=play], &:focus-within [data-media-tile-part=play]": {
 								opacity: "1",
 								translate: "0 0",
 							},
 							"@media (hover: none)": {
-								"& [data-slot=media-tile-play]": { display: "none" },
+								"& [data-media-tile-part=play]": { display: "none" },
 							},
 						}),
 					],
 					mix,
 				)}
 			>
-				<a
-					href={href}
-					data-slot="media-tile-link"
-					mix={[
+				{children}
+			</div>
+		);
+	};
+}
+
+/**
+ * The tile's link, named by the text inside it: the art, then the name and the line under it,
+ * centred on a round tile. The art lifts slightly under the pointer and holds still under
+ * reduced motion.
+ */
+MediaTile.Link = function MediaTileLink(handle: Handle<MediaTile.LinkProps>) {
+	return () => {
+		let { href, mix, ...rest } = handle.props;
+		let shape = shapeOf(handle);
+		return (
+			<a
+				data-slot="media-tile-link"
+				{...rest}
+				href={href}
+				data-media-tile-part="link"
+				mix={mergeMix(
+					[
 						raw({
 							display: "grid",
-							gap: "0.5rem",
+							rowGap: "0.125rem",
+							minInlineSize: "0",
 							padding: "0",
 							color: "inherit",
 							textDecoration: "none",
-							borderRadius: radius,
+							textAlign: shape === "round" ? "center" : "start",
+							borderRadius: radiusOf(shape),
 							outline: "none",
 							WebkitTapHighlightColor: "transparent",
-							"&:focus-visible [data-slot=media-tile-art]": {
+							"& > [data-media-tile-part=art]": { marginBlockEnd: "0.375rem" },
+							"&:focus-visible [data-media-tile-part=art]": {
 								outline: "2px solid var(--ui-brand-ring)",
 								outlineOffset: "3px",
 							},
 						}),
 						motionSafe(
-							raw({ "&:hover [data-slot=media-tile-art] > :first-child": { scale: "1.03" } }),
+							raw({ "&:hover [data-media-tile-part=art] > :first-child": { scale: "1.03" } }),
 						),
-					]}
-				>
-					<span
-						data-slot="media-tile-art"
-						mix={[
-							raw({
-								position: "relative",
-								display: "block",
-								aspectRatio: "1",
-								overflow: "clip",
-								borderRadius: radius,
-								backgroundColor: "var(--ui-neutral-bg-tint)",
-								boxShadow:
-									"0 0 0 1px var(--ui-image-outline, rgb(0 0 0 / 0.08)), 0 8px 24px -12px rgb(0 0 0 / 0.35)",
-								"& > :first-child": {
-									display: "block",
-									inlineSize: "100%",
-									blockSize: "100%",
-									objectFit: "cover",
-									transition: "scale 320ms cubic-bezier(0.2, 0.7, 0.2, 1)",
-								},
-							}),
-						]}
-					>
-						{art}
-					</span>
-					<span
-						mix={[
-							raw({
-								display: "grid",
-								gap: "0.125rem",
-								minInlineSize: "0",
-								textAlign: shape === "round" ? "center" : "start",
-							}),
-						]}
-					>
-						<span
-							data-slot="media-tile-title"
-							mix={[
-								raw({
-									overflow: "hidden",
-									textOverflow: "ellipsis",
-									whiteSpace: "nowrap",
-									fontSize: "0.9375rem",
-									lineHeight: "1.375rem",
-									fontWeight: "600",
-									color: "var(--ui-neutral-fg-emphasis)",
-								}),
-							]}
-						>
-							{title}
-						</span>
-						{subtitle === undefined ? null : (
-							<span
-								data-slot="media-tile-subtitle"
-								mix={[
-									raw({
-										overflow: "hidden",
-										textOverflow: "ellipsis",
-										whiteSpace: "nowrap",
-										fontSize: "0.8125rem",
-										lineHeight: "1.125rem",
-										color: "var(--ui-neutral-fg-muted)",
-									}),
-								]}
-							>
-								{subtitle}
-							</span>
-						)}
-					</span>
-				</a>
-				{play === undefined ? null : (
-					<span
-						data-slot="media-tile-play"
-						mix={[
-							raw({
-								position: "absolute",
-								insetInlineEnd: shape === "round" ? "8cqi" : "0.5rem",
-								insetBlockStart: shape === "round" ? "calc(92cqi - 3rem)" : "calc(100cqi - 3.5rem)",
-								opacity: "0",
-								translate: "0 0.5rem",
-								transition: "opacity 160ms ease, translate 200ms cubic-bezier(0.2, 0.7, 0.2, 1)",
-								"&:has(:focus-visible)": { opacity: "1", translate: "0 0" },
-							}),
-						]}
-					>
-						{play}
-					</span>
+					],
+					mix,
 				)}
-			</div>
+			/>
 		);
 	};
-}
+};
+
+/** The artwork, drawn edge to edge in a square frame: an `<img>` or an `<svg>`. */
+MediaTile.Art = function MediaTileArt(handle: Handle<TagProps<"span">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="media-tile-art"
+				{...rest}
+				data-media-tile-part="art"
+				mix={mergeMix(
+					[
+						raw({
+							position: "relative",
+							display: "block",
+							aspectRatio: "1",
+							overflow: "clip",
+							borderRadius: radiusOf(shapeOf(handle)),
+							backgroundColor: "var(--ui-neutral-bg-tint)",
+							boxShadow:
+								"0 0 0 1px var(--ui-image-outline, rgb(0 0 0 / 0.08)), 0 8px 24px -12px rgb(0 0 0 / 0.35)",
+							"& > :first-child": {
+								display: "block",
+								inlineSize: "100%",
+								blockSize: "100%",
+								objectFit: "cover",
+								transition: "scale 320ms cubic-bezier(0.2, 0.7, 0.2, 1)",
+							},
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/** The name on one truncating line; inside the link it is the link's accessible name. */
+MediaTile.Title = function MediaTileTitle(handle: Handle<TagProps<"span">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="media-tile-title"
+				{...rest}
+				data-media-tile-part="title"
+				mix={mergeMix(
+					[
+						raw({
+							overflow: "hidden",
+							textOverflow: "ellipsis",
+							whiteSpace: "nowrap",
+							fontSize: "0.9375rem",
+							lineHeight: "1.375rem",
+							fontWeight: "600",
+							color: "var(--ui-neutral-fg-emphasis)",
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/** The muted line under the name, such as "Album · Lumen Harbor" or "Artist". */
+MediaTile.Subtitle = function MediaTileSubtitle(handle: Handle<TagProps<"span">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="media-tile-subtitle"
+				{...rest}
+				data-media-tile-part="subtitle"
+				mix={mergeMix(
+					[
+						raw({
+							overflow: "hidden",
+							textOverflow: "ellipsis",
+							whiteSpace: "nowrap",
+							fontSize: "0.8125rem",
+							lineHeight: "1.125rem",
+							color: "var(--ui-neutral-fg-muted)",
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The corner of the art a play control sits on, outside the link: a button, or a form holding
+ * one. It rises in under the pointer and on keyboard focus, and stays hidden on touch screens.
+ */
+MediaTile.Play = function MediaTilePlay(handle: Handle<TagProps<"span">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let round = shapeOf(handle) === "round";
+		return (
+			<span
+				data-slot="media-tile-play"
+				{...rest}
+				data-media-tile-part="play"
+				mix={mergeMix(
+					[
+						raw({
+							position: "absolute",
+							insetInlineEnd: round ? "8cqi" : "0.5rem",
+							insetBlockStart: round ? "calc(92cqi - 3rem)" : "calc(100cqi - 3.5rem)",
+							opacity: "0",
+							translate: "0 0.5rem",
+							transition: "opacity 160ms ease, translate 200ms cubic-bezier(0.2, 0.7, 0.2, 1)",
+							"&:has(:focus-visible)": { opacity: "1", translate: "0 0" },
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
