@@ -339,12 +339,13 @@ one the page uses in the browser entry.
 - `InstallCommand` — `packages` (and `dev`) spelled for npm, pnpm, yarn and bun in `CodeTabs` synced on `package-manager`.
 - `PropsTable` — name/type/default/required/description `rows`; `children` expand in place, rows stack below 36rem.
 - `CodeTabsSync` — the island `CodeTabs` hydrates (`@sdxc/ui/docs/code-tabs-sync`).
-- `DocsPageHeader` — breadcrumb, `<h1>`, lead, `notice`, and a meta row with `updated` (a `<time>`) and `actions`.
-- `PageActions` — "Copy page" split button over a popover menu of `links`; the copy is the island `@sdxc/ui/docs/page-actions`.
-- `NextSteps` — hand-written "Next steps" heading plus 2–4 links, as `cards` or a `list`.
-- `DocsFeedback` — "Was this helpful?" form posting `helpful`, `page` and `note` without JavaScript; `state="sent"` thanks.
-- `DocsPager` — previous/next whole-card links from `findNeighbours(tree, path, { boundary })`.
-- `DocsNav` — docs sidebar from a `DocsTree`: current page marked and scrolled into view, `<details>` groups, optional title `filter`, `footer`; island `@sdxc/ui/docs/docs-nav-tools`.
+- `DocsPageHeader` — `.Crumbs`/`.Crumb`, `.Title` (`<h1>`), `.Description`, and a `.Meta` row with `.Updated` and page actions.
+- `DocsFooter` — closing `.Content` over a `.Meta` row of `.Legal` and `.Links`/`.Link`; write it in `DocsLayout.Footer`.
+- `PageActions` — "Copy page" split button: `.Copy` (the island `@sdxc/ui/docs/page-actions`), `.More`, `.Menu` of `.Link`s (`.LinkText`, `.LinkTitle`, `.LinkDescription`).
+- `NextSteps` — hand-written "Next steps": `.Title`, `.List` of `.Item`/`.Link` (`.LinkTitle`, `.Description`), as `cards` or a `list`.
+- `DocsFeedback` — "Was this helpful?" form without JavaScript: `.Thanks`, `.Form` (`.Vote`, `.Question`, `.Choices`/`.Choice`, `.Note`, `.NoteField`, `.Send`); `state="sent"` thanks.
+- `DocsPager` — previous/next whole-card `.Link`s (`.Label`, `.Section`, `.Title`) from `findNeighbours(tree, path, { boundary })`.
+- `DocsNav` — docs sidebar from a `DocsTree`: current page marked and scrolled into view, `<details>` groups, optional title `filter`, `.Footer`; island `@sdxc/ui/docs/docs-nav-tools`.
 - `DocsTree`, `flattenDocsTree(tree)`, `findNeighbours(tree, path, { boundary: "section" | "none" })` —
   the sidebar's data, walked in reading order by the pager.
 

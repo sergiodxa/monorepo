@@ -32,13 +32,16 @@ function mount(node: RemixNode, width = 640): HTMLElement {
 function procedure(): RemixNode {
 	return (
 		<Steps>
-			<Steps.Item id="add-a-monitor" title="Add a monitor">
+			<Steps.Item>
+				<Steps.Title id="add-a-monitor">Add a monitor</Steps.Title>
 				<p>Paste the URL you want watched and pick how often it is checked.</p>
 			</Steps.Item>
-			<Steps.Item id="pick-who-gets-paged" title="Pick who gets paged">
+			<Steps.Item>
+				<Steps.Title id="pick-who-gets-paged">Pick who gets paged</Steps.Title>
 				<p>Route alerts to a person or a rotation.</p>
 			</Steps.Item>
-			<Steps.Item title="Verify the webhook">
+			<Steps.Item>
+				<Steps.Title>Verify the webhook</Steps.Title>
 				<pre style={{ overflowX: "auto", maxWidth: "100%" }}>
 					{`curl -X POST https://uptime.example.com/hooks/test --data '{"monitor":"checkout"}'`}
 				</pre>
@@ -111,12 +114,39 @@ describe("Steps", () => {
 		let scoped = mount(<HeadingScope level={2}>{procedure()}</HeadingScope>);
 		let fixed = mount(
 			<Steps level={4}>
-				<Steps.Item title="One">Body</Steps.Item>
+				<Steps.Item>
+					<Steps.Title>One</Steps.Title>
+					Body
+				</Steps.Item>
 			</Steps>,
 		);
 
 		expect(scoped.querySelector('[data-slot="steps-title"]')!.tagName).toBe("H3");
 		expect(fixed.querySelector('[data-slot="steps-title"]')!.tagName).toBe("H4");
+	});
+
+	test("draws a title alone as a heading with its counter-high line", () => {
+		let title = mount(<Steps.Title id="alone">Alone</Steps.Title>).querySelector<HTMLElement>(
+			'[data-slot="steps-title"]',
+		)!;
+
+		expect(title.id).toBe("alone");
+		expect(getComputedStyle(title).lineHeight).toBe("28px");
+	});
+
+	test("draws a step without a title, its content beside the counter", () => {
+		let item = mount(
+			<Steps>
+				<Steps.Item>
+					<p id="only">Just the instruction.</p>
+				</Steps.Item>
+			</Steps>,
+		).querySelector('[data-slot="steps-item"]')!;
+
+		expect(item.querySelector('[data-slot="steps-title"]')).toBeNull();
+		expect(item.querySelector("#only")!.getBoundingClientRect().left).toBeGreaterThan(
+			item.getBoundingClientRect().left + 28,
+		);
 	});
 
 	test("keeps a long code line inside a 320px column", () => {
@@ -151,7 +181,9 @@ describe("Steps", () => {
 	test("keeps the same title-to-content gap inside Typeset as outside it", () => {
 		let gap = (root: HTMLElement) => {
 			let title = root.querySelector('[data-slot="steps-title"]')!.getBoundingClientRect();
-			let content = root.querySelector('[data-slot="steps-content"]')!.getBoundingClientRect();
+			let content = root
+				.querySelector('[data-slot="steps-title"]')!
+				.nextElementSibling!.getBoundingClientRect();
 			return content.top - title.bottom;
 		};
 		let bare = gap(mount(procedure()));

@@ -46,7 +46,7 @@ const FALLBACK_LEVEL: HeadingLevel = 2;
 const HAIRLINE = "var(--ui-neutral-border, color-mix(in oklch, CanvasText 16%, transparent))";
 
 /**
- * Prop types for {@link Steps} and {@link Steps.Item}.
+ * Prop types for {@link Steps} and its parts.
  */
 export namespace Steps {
 	/** Native `<ol>` attributes plus the depth the step titles render at. */
@@ -60,15 +60,14 @@ export namespace Steps {
 		children: RemixNode;
 	}
 
-	/** Native `<li>` attributes plus the step's heading and its optional anchor. */
-	export interface ItemProps extends Omit<TagProps<"li">, "title" | "id"> {
-		/** What the reader does in this step, rendered as a heading. */
-		title: RemixNode;
-		/** Id on the title heading, so a table of contents or a link can target the step. */
-		id?: string;
-		/** Instructions, commands and code for the step. */
-		children?: RemixNode;
-	}
+	/** Native `<li>` attributes, with a {@link Steps.Title} and the step's content as children. */
+	export interface ItemProps extends TagProps<"li"> {}
+
+	/**
+	 * Native heading attributes; an `id` lets a table of contents or a link target the step.
+	 * The children say what the reader does in this step.
+	 */
+	export interface TitleProps extends TagProps<"h2"> {}
 }
 
 /**
@@ -80,8 +79,10 @@ export namespace Steps {
  * @returns The render function producing the list's markup.
  * @example
  * <Steps>
- * 	<Steps.Item id="add-a-monitor" title={t("quickstart.add")}>{t("quickstart.add.body")}</Steps.Item>
- * 	<Steps.Item title={t("quickstart.alerts")}>{t("quickstart.alerts.body")}</Steps.Item>
+ * 	<Steps.Item>
+ * 		<Steps.Title id="add-a-monitor">{t("quickstart.add")}</Steps.Title>
+ * 		<p>{t("quickstart.add.body")}</p>
+ * 	</Steps.Item>
  * </Steps>
  */
 export function Steps(handle: Handle<Steps.Props>) {
@@ -156,18 +157,17 @@ function rail() {
 }
 
 /**
- * One step: the counter and rail in the inline-start gutter, the title heading beside the
- * counter, and the step's content under the title. Content can shrink below its widest
- * line, so a long code block scrolls inside its own box.
+ * One step: the counter and rail in the inline-start gutter, then what it holds (a
+ * {@link Steps.Title} beside the counter, the instructions, commands and code under it)
+ * stacked 0.75rem apart. Content can shrink below its widest line, so a long code block
+ * scrolls inside its own box.
  *
  * @param handle Runtime handle carrying the host `<li>`'s props.
  * @returns The render function producing the step's markup.
  */
 Steps.Item = function StepsItem(handle: Handle<Steps.ItemProps>) {
 	return () => {
-		let { children, id, mix, title, ...rest } = handle.props;
-		let level = resolveHeadingLevel(handle);
-		let Tag = TAG_BY_LEVEL[level];
+		let { mix, ...rest } = handle.props;
 
 		return (
 			<li
@@ -181,36 +181,48 @@ Steps.Item = function StepsItem(handle: Handle<Steps.ItemProps>) {
 						not(":last-child", raw({ paddingBlockEnd: "2rem" })),
 						minIs(0),
 						vstack({ gap: 3, align: "stretch" }),
+						leading("relaxed"),
 						counter(),
 						rail(),
 					],
 					mix,
 				)}
-			>
-				<Tag
-					id={id}
-					data-slot="steps-title"
-					data-heading-level={level}
-					mix={[
+			/>
+		);
+	};
+};
+
+/**
+ * What the reader does in a step, as a real heading one level past the scope the list sets,
+ * its first line as tall as the counter so the two centre on each other.
+ *
+ * @param handle Runtime handle carrying the heading's props.
+ * @returns The render function producing the title's markup.
+ * @example <Steps.Title id="add-a-monitor">Add a monitor</Steps.Title>
+ */
+Steps.Title = function StepsTitle(handle: Handle<Steps.TitleProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let level = resolveHeadingLevel(handle);
+		let Tag = TAG_BY_LEVEL[level];
+
+		return (
+			<Tag
+				{...rest}
+				data-slot="steps-title"
+				data-heading-level={level}
+				mix={mergeMix(
+					[
 						m(0),
 						text("base"),
 						raw({ lineHeight: COUNTER_SIZE }),
 						weight("semibold"),
 						balance(),
 						fg("neutral.emphasis"),
-					]}
-				>
-					{title}
-				</Tag>
-				{children === undefined || children === null ? null : (
-					<div
-						data-slot="steps-content"
-						mix={[minIs(0), vstack({ gap: 3, align: "stretch" }), leading("relaxed")]}
-					>
-						{children}
-					</div>
+					],
+					mix,
 				)}
-			</li>
+			/>
 		);
 	};
 };
