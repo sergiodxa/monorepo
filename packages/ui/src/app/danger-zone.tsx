@@ -1,58 +1,59 @@
 /**
- * The last section of a settings page, holding the actions that cannot be undone. Each
- * action is a row that names its consequences and opens a `Confirm`, so the decision is
- * read twice before anything is deleted, and a danger border sets the section apart.
+ * The last section of a settings page, holding the actions that cannot be undone, as pieces a
+ * caller arranges: a heading and description over a danger-bordered card of action rows, each
+ * naming its consequences and opening a `Confirm`, so the decision is read twice.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps } from "remix/component";
 
 import { bg, border, fg } from "@sdxc/u/color";
 import { rounded } from "@sdxc/u/effects";
-import { listStyle, mergeMix } from "@sdxc/u/general";
+import { listStyle, mergeMix, raw } from "@sdxc/u/general";
 import { container, vstack } from "@sdxc/u/layout";
 import { divide, overflow } from "@sdxc/u/overflow";
 import { m, minIs, p, pis } from "@sdxc/u/size";
+import { when } from "@sdxc/u/state";
 import { balance, pretty, text, weight } from "@sdxc/u/typography";
 
 import { Button } from "../components/button.js";
-import { Confirm } from "../components/confirm.js";
 
 import type { ActionPlacement as ActionPlacementType } from "./styles/action-row.js";
 
-import { actionRowGrid, onTitleLine } from "./styles/action-row.js";
+import { onTitleLine } from "./styles/action-row.js";
+
+/** The marker attribute the section's and rows' layouts select their parts by. */
+const PART = "data-danger-zone-part";
 
 /** Container an action row measures, stacking its button under the text when narrow. */
 const ROW_CONTAINER = "ui-danger-zone";
+
+/** Container width from which an end-placed button leaves the stack for the row's end. */
+const ROW_WIDE = `@container ${ROW_CONTAINER} (min-width: 32rem)`;
 
 /** Where an action's button sits when `actionPlacement` is omitted. */
 const DEFAULT_ACTION_PLACEMENT: DangerZone.ActionPlacement = "below";
 
 /**
- * Prop types for {@link DangerZone} and {@link DangerZone.Action}.
+ * Prop types for {@link DangerZone} and its parts.
  */
 export namespace DangerZone {
-	/** Props accepted by {@link DangerZone}. */
-	export interface Props extends Omit<TagProps<"section">, "title"> {
-		/** The section's heading, such as "Danger zone". */
-		title: RemixNode;
-		description?: RemixNode;
+	/** Every native `<section>` attribute; name it with a {@link DangerZone.Title} or `aria-label`. */
+	export type Props = TagProps<"section">;
+
+	/** What the section shares with its heading. */
+	export interface Context {
+		/** The heading's id, which names the section. */
+		titleId: string;
 	}
 
 	/** Where an action's button sits: at the row's end on its title's line, or below its text. */
 	export type ActionPlacement = ActionPlacementType;
 
-	/** Props accepted by {@link DangerZone.Action}. */
-	export interface ActionProps extends Omit<TagProps<"div">, "title"> {
-		/** The confirm dialog's `id`, which the row's button opens. */
-		id: string;
-		/** What the action does, such as "Delete team". */
-		title: RemixNode;
-		description?: RemixNode;
-		/** What is lost, one item each: "14 monitors stop checking", "Invoices stay in Billing". */
-		consequences?: ReadonlyArray<RemixNode>;
+	/** Every native `<div>` attribute, plus where the row's button sits. */
+	export interface ActionProps extends TagProps<"div"> {
 		/**
 		 * Where the button sits on a wide card: under the text, for a row that lists its
 		 * consequences, or at the row's end on the title's line, for a short one. A narrow
@@ -61,136 +62,326 @@ export namespace DangerZone {
 		 * @default "below"
 		 */
 		actionPlacement?: ActionPlacement;
-		/** The row's button text; name the action, such as "Delete team". */
-		buttonLabel: RemixNode;
-		/**
-		 * The confirmation the button opens. Name the item in the title and description and
-		 * the action on the confirm button; add `typeToConfirm` for the biggest deletions.
-		 */
-		confirm: Omit<Confirm.Props, "id">;
 	}
+
+	/** What a row shares with its button. */
+	export interface ActionContext {
+		actionPlacement: ActionPlacement;
+	}
+
+	/** Every native `<button>` attribute; `commandfor` names the row's `Confirm`. */
+	export type TriggerProps = TagProps<"button">;
 }
 
 /**
- * Renders the section: a heading over a card with a danger border whose rows are
- * {@link DangerZone.Action}s.
+ * Renders the section, laying out its {@link DangerZone.Title}, {@link DangerZone.Description}
+ * and {@link DangerZone.Card} in the order given, each spaced from the one before it.
  *
  * @param handle Runtime handle carrying the section's props.
  * @returns The render function producing the section's markup.
  * @example
- * <DangerZone title="Danger zone">
- * 	<DangerZone.Action id="delete-team" title="Delete team" buttonLabel="Delete team"
- * 		consequences={["14 monitors stop checking", "Status pages go offline"]}
- * 		confirm={{ title: "Delete team?", confirmLabel: "Delete team", cancelLabel: "Cancel", form: { action: "/team/delete" } }} />
+ * <DangerZone>
+ * 	<DangerZone.Title>Danger zone</DangerZone.Title>
+ * 	<DangerZone.Card>
+ * 		<DangerZone.Action>
+ * 			<DangerZone.ActionTitle>Delete team</DangerZone.ActionTitle>
+ * 			<DangerZone.Consequences><li>14 monitors stop checking</li></DangerZone.Consequences>
+ * 			<DangerZone.Trigger commandfor="delete-team">Delete team</DangerZone.Trigger>
+ * 			<Confirm id="delete-team" … />
+ * 		</DangerZone.Action>
+ * 	</DangerZone.Card>
  * </DangerZone>
  */
-export function DangerZone(handle: Handle<DangerZone.Props>) {
+export function DangerZone(handle: Handle<DangerZone.Props, DangerZone.Context>) {
 	return () => {
-		let { title, description, children, mix, ...rest } = handle.props;
+		let { children, mix, ...rest } = handle.props;
 		let titleId = `${handle.id}-title`;
+		handle.context.set({ titleId });
 
 		return (
 			<section
-				{...rest}
-				aria-labelledby={titleId}
+				aria-labelledby={rest["aria-label"] === undefined ? titleId : undefined}
 				data-slot="danger-zone"
-				mix={mergeMix([vstack({ gap: 3, align: "stretch" })], mix)}
-			>
-				<header mix={[vstack({ gap: 1, align: "stretch" })]}>
-					<h2
-						id={titleId}
-						mix={[m(0), text("base"), weight("semibold"), fg("neutral.emphasis"), balance()]}
-					>
-						{title}
-					</h2>
-					{description ? (
-						<p mix={[m(0), text("sm"), fg("neutral.muted"), pretty()]}>{description}</p>
-					) : null}
-				</header>
-				<div
-					data-slot="danger-zone-card"
-					mix={[
+				{...rest}
+				mix={mergeMix(
+					[
 						vstack({ gap: 0, align: "stretch" }),
-						rounded("lg"),
-						border({ color: "danger", width: 1 }),
-						bg(),
-						overflow("hidden"),
-						divide("block", "danger"),
-					]}
-				>
-					{children}
-				</div>
+						when(
+							`& > [${PART}=description]:not(:first-child)`,
+							raw({ marginBlockStart: "0.25rem" }),
+						),
+						when(`& > [${PART}=card]:not(:first-child)`, raw({ marginBlockStart: "0.75rem" })),
+					],
+					mix,
+				)}
+			>
+				{children}
 			</section>
 		);
 	};
 }
 
 /**
- * Renders one irreversible action: its title, description and consequence list, then a
- * danger button that opens its {@link Confirm}, under the text or at the row's end as
- * `actionPlacement` says.
+ * The section's heading, which names it.
  *
- * @param handle Runtime handle carrying the action's props.
+ * @param handle Runtime handle carrying the heading's props.
+ * @returns The render function producing the heading.
+ * @example <DangerZone.Title>Danger zone</DangerZone.Title>
+ */
+DangerZone.Title = function DangerZoneTitle(handle: Handle<TagProps<"h2">>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		let context = handle.context.get(DangerZone) as DangerZone.Context | undefined;
+		return (
+			<h2
+				id={context?.titleId}
+				data-slot="danger-zone-title"
+				data-danger-zone-part="title"
+				{...rest}
+				mix={mergeMix(
+					[m(0), text("base"), weight("semibold"), fg("neutral.emphasis"), balance()],
+					mix,
+				)}
+			>
+				{children}
+			</h2>
+		);
+	};
+};
+
+/**
+ * A muted line under the section's heading.
+ *
+ * @param handle Runtime handle carrying the paragraph's props.
+ * @returns The render function producing the paragraph.
+ * @example <DangerZone.Description>These actions cannot be undone.</DangerZone.Description>
+ */
+DangerZone.Description = function DangerZoneDescription(handle: Handle<TagProps<"p">>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		return (
+			<p
+				data-slot="danger-zone-description"
+				data-danger-zone-part="description"
+				{...rest}
+				mix={mergeMix([m(0), text("sm"), fg("neutral.muted"), pretty()], mix)}
+			>
+				{children}
+			</p>
+		);
+	};
+};
+
+/**
+ * The danger-bordered card holding the section's {@link DangerZone.Action} rows, a rule
+ * between each.
+ *
+ * @param handle Runtime handle carrying the card's props.
+ * @returns The render function producing the card.
+ * @example <DangerZone.Card><DangerZone.Action>…</DangerZone.Action></DangerZone.Card>
+ */
+DangerZone.Card = function DangerZoneCard(handle: Handle<TagProps<"div">>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="danger-zone-card"
+				data-danger-zone-part="card"
+				{...rest}
+				mix={mergeMix(
+					[
+						vstack({ gap: 0, align: "stretch" }),
+						rounded("lg"),
+						border({ color: "danger", width: 1 }),
+						bg(),
+						overflow("hidden"),
+						divide("block", "danger"),
+					],
+					mix,
+				)}
+			>
+				{children}
+			</div>
+		);
+	};
+};
+
+/**
+ * One irreversible action as a row: its {@link DangerZone.ActionTitle},
+ * {@link DangerZone.ActionDescription} and {@link DangerZone.Consequences} stack in one column,
+ * and its {@link DangerZone.Trigger} sits under them or at the row's end as `actionPlacement`
+ * says. Put the `Confirm` the trigger opens inside the row too; it takes no room while closed.
+ *
+ * @param handle Runtime handle carrying the row's props.
  * @returns The render function producing the row's markup.
  * @example
- * <DangerZone.Action id="transfer" title="Transfer ownership" buttonLabel="Transfer…" actionPlacement="end" confirm={…} />
+ * <DangerZone.Action actionPlacement="end">
+ * 	<DangerZone.ActionTitle>Transfer ownership</DangerZone.ActionTitle>
+ * 	<DangerZone.Trigger commandfor="transfer">Transfer…</DangerZone.Trigger>
+ * 	<Confirm id="transfer" … />
+ * </DangerZone.Action>
  */
-DangerZone.Action = function DangerZoneAction(handle: Handle<DangerZone.ActionProps>) {
+DangerZone.Action = function DangerZoneAction(
+	handle: Handle<DangerZone.ActionProps, DangerZone.ActionContext>,
+) {
 	return () => {
-		let {
-			id,
-			title,
-			description,
-			consequences,
-			actionPlacement: actionPlacementProp,
-			buttonLabel,
-			confirm,
-			mix,
-			...rest
-		} = handle.props;
-		let actionPlacement = actionPlacementProp ?? DEFAULT_ACTION_PLACEMENT;
+		let { actionPlacement = DEFAULT_ACTION_PLACEMENT, children, mix, ...rest } = handle.props;
+		handle.context.set({ actionPlacement });
 
 		return (
 			<div
-				{...rest}
 				data-slot="danger-zone-action"
 				data-action-placement={actionPlacement}
+				{...rest}
 				mix={mergeMix([container(ROW_CONTAINER)], mix)}
 			>
-				<div mix={[p(4), actionRowGrid(ROW_CONTAINER, actionPlacement, "0.75rem 1.5rem")]}>
-					<div data-slot="danger-zone-text" mix={[vstack({ gap: 1, align: "stretch" }), minIs(0)]}>
-						<p mix={[m(0), text("sm"), weight("medium"), fg("neutral.emphasis")]}>{title}</p>
-						{description ? (
-							<p mix={[m(0), text("sm"), fg("neutral.muted"), pretty()]}>{description}</p>
-						) : null}
-						{consequences && consequences.length > 0 ? (
-							<ul
-								data-slot="danger-zone-consequences"
-								mix={[
-									vstack({ gap: 0.5, align: "stretch" }),
-									m(0),
-									pis(5),
-									listStyle("disc"),
-									text("sm"),
-									fg("neutral.muted"),
-								]}
-							>
-								{consequences.map((consequence) => (
-									<li>{consequence}</li>
-								))}
-							</ul>
-						) : null}
-					</div>
-					<div
-						data-slot="danger-zone-control"
-						mix={[minIs(0), actionPlacement === "end" ? onTitleLine(ROW_CONTAINER) : undefined]}
-					>
-						<Button commandfor={id} command="show-modal" color="danger" variant="outline" size="sm">
-							{buttonLabel}
-						</Button>
-					</div>
+				<div
+					data-slot="danger-zone-row"
+					mix={[
+						p(4),
+						raw({
+							display: "grid",
+							gridTemplateColumns: "minmax(0, 1fr)",
+							alignItems: "start",
+							justifyItems: "stretch",
+							rowGap: "0.25rem",
+							columnGap: "1.5rem",
+							...(actionPlacement === "end"
+								? { [ROW_WIDE]: { gridTemplateColumns: "minmax(0, 1fr) auto" } }
+								: {}),
+						}),
+						when(`& > :not([${PART}=control])`, raw({ gridColumn: "1" })),
+					]}
+				>
+					{children}
 				</div>
-				<Confirm {...confirm} id={id} />
+			</div>
+		);
+	};
+};
+
+/**
+ * What the action does, the row's first line.
+ *
+ * @param handle Runtime handle carrying the paragraph's props.
+ * @returns The render function producing the title.
+ * @example <DangerZone.ActionTitle>Delete team</DangerZone.ActionTitle>
+ */
+DangerZone.ActionTitle = function DangerZoneActionTitle(handle: Handle<TagProps<"p">>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		return (
+			<p
+				data-slot="danger-zone-action-title"
+				data-danger-zone-part="action-title"
+				{...rest}
+				mix={mergeMix([m(0), text("sm"), weight("medium"), fg("neutral.emphasis")], mix)}
+			>
+				{children}
+			</p>
+		);
+	};
+};
+
+/**
+ * A muted line explaining the action.
+ *
+ * @param handle Runtime handle carrying the paragraph's props.
+ * @returns The render function producing the description.
+ * @example <DangerZone.ActionDescription>Permanently delete Acme Ops.</DangerZone.ActionDescription>
+ */
+DangerZone.ActionDescription = function DangerZoneActionDescription(handle: Handle<TagProps<"p">>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		return (
+			<p
+				data-slot="danger-zone-action-description"
+				data-danger-zone-part="action-description"
+				{...rest}
+				mix={mergeMix([m(0), text("sm"), fg("neutral.muted"), pretty()], mix)}
+			>
+				{children}
+			</p>
+		);
+	};
+};
+
+/**
+ * What is lost, as a bulleted list of `<li>` children: "14 monitors stop checking", "Invoices
+ * stay in Billing".
+ *
+ * @param handle Runtime handle carrying the list's props.
+ * @returns The render function producing the list.
+ * @example <DangerZone.Consequences><li>Status pages go offline</li></DangerZone.Consequences>
+ */
+DangerZone.Consequences = function DangerZoneConsequences(handle: Handle<TagProps<"ul">>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		return (
+			<ul
+				data-slot="danger-zone-consequences"
+				data-danger-zone-part="consequences"
+				{...rest}
+				mix={mergeMix(
+					[
+						vstack({ gap: 0.5, align: "stretch" }),
+						m(0),
+						pis(5),
+						listStyle("disc"),
+						text("sm"),
+						fg("neutral.muted"),
+					],
+					mix,
+				)}
+			>
+				{children}
+			</ul>
+		);
+	};
+};
+
+/**
+ * The row's danger button, which opens the `Confirm` its `commandfor` names. Under the text it
+ * keeps a wider gap from the line above; placed at the end of a wide row it is centred on the
+ * title's first line.
+ *
+ * @param handle Runtime handle carrying the button's props.
+ * @returns The render function producing the button in its cell.
+ * @example <DangerZone.Trigger commandfor="delete-team">Delete team</DangerZone.Trigger>
+ */
+DangerZone.Trigger = function DangerZoneTrigger(handle: Handle<DangerZone.TriggerProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		let context = handle.context.get(DangerZone.Action) as DangerZone.ActionContext | undefined;
+		let end = (context?.actionPlacement ?? DEFAULT_ACTION_PLACEMENT) === "end";
+		return (
+			<div
+				data-slot="danger-zone-control"
+				data-danger-zone-part="control"
+				mix={[
+					minIs(0),
+					raw({
+						gridColumn: "1",
+						justifySelf: "start",
+						marginBlockStart: "0.5rem",
+						...(end
+							? { [ROW_WIDE]: { gridColumn: "2", gridRow: "1", marginBlockStart: "0" } }
+							: {}),
+					}),
+					end ? onTitleLine(ROW_CONTAINER) : undefined,
+				]}
+			>
+				<Button
+					command="show-modal"
+					color="danger"
+					variant="outline"
+					size="sm"
+					data-slot="danger-zone-trigger"
+					{...rest}
+					mix={mix}
+				>
+					{children}
+				</Button>
 			</div>
 		);
 	};

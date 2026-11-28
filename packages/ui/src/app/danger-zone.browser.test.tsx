@@ -13,6 +13,8 @@ import { render } from "remix/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 import { userEvent } from "vitest/browser";
 
+import { Confirm } from "../components/confirm.js";
+
 import { DangerZone } from "./danger-zone.js";
 
 /** Mounts a danger zone with one delete action, placed as `actionPlacement` says, in a host `width` pixels wide. */
@@ -21,23 +23,36 @@ function mount(width = 720, actionPlacement?: DangerZone.ActionPlacement): HTMLE
 	host.style.width = `${width}px`;
 	document.body.appendChild(host);
 	render(
-		<DangerZone title="Danger zone">
-			<DangerZone.Action
-				id="delete-team"
-				actionPlacement={actionPlacement}
-				title="Delete team"
-				description="Permanently delete Acme Ops and everything in it."
-				consequences={["14 monitors stop checking", "3 status pages go offline"]}
-				buttonLabel="Delete team"
-				confirm={{
-					title: "Delete team?",
-					description: "Acme Ops and its history are deleted for everyone.",
-					confirmLabel: "Delete team",
-					cancelLabel: "Cancel",
-					typeToConfirm: { value: "acme-ops", label: 'Type "acme-ops" to confirm' },
-					form: { action: "/teams/acme-ops/delete" },
-				}}
-			/>
+		<DangerZone>
+			<DangerZone.Title>Danger zone</DangerZone.Title>
+			<DangerZone.Card>
+				<DangerZone.Action actionPlacement={actionPlacement}>
+					<DangerZone.ActionTitle>Delete team</DangerZone.ActionTitle>
+					<DangerZone.ActionDescription>
+						Permanently delete Acme Ops and everything in it.
+					</DangerZone.ActionDescription>
+					<DangerZone.Consequences>
+						<li>14 monitors stop checking</li>
+						<li>3 status pages go offline</li>
+					</DangerZone.Consequences>
+					<DangerZone.Trigger commandfor="delete-team">Delete team</DangerZone.Trigger>
+					<Confirm id="delete-team">
+						<Confirm.Form action="/teams/acme-ops/delete">
+							<Confirm.Header>
+								<Confirm.Title>Delete team?</Confirm.Title>
+								<Confirm.Description>
+									Acme Ops and its history are deleted for everyone.
+								</Confirm.Description>
+							</Confirm.Header>
+							<Confirm.Phrase value="acme-ops">Type "acme-ops" to confirm</Confirm.Phrase>
+							<Confirm.Footer>
+								<Confirm.Cancel>Cancel</Confirm.Cancel>
+								<Confirm.Action>Delete team</Confirm.Action>
+							</Confirm.Footer>
+						</Confirm.Form>
+					</Confirm>
+				</DangerZone.Action>
+			</DangerZone.Card>
 		</DangerZone>,
 		{ container: host },
 	);
@@ -80,9 +95,12 @@ describe("DangerZone", () => {
 	test("puts the button under the consequences, at the text's start, by default", () => {
 		let host = mount(720);
 		let button = host.querySelector("[commandfor]")!.getBoundingClientRect();
-		let text = host.querySelector('[data-slot="danger-zone-text"]')!.getBoundingClientRect();
+		let text = host
+			.querySelector('[data-slot="danger-zone-action-title"]')!
+			.getBoundingClientRect();
+		let list = host.querySelector("ul")!.getBoundingClientRect();
 
-		expect(button.top).toBeGreaterThanOrEqual(text.bottom);
+		expect(button.top).toBeGreaterThanOrEqual(list.bottom);
 		expect(Math.abs(button.left - text.left)).toBeLessThan(1);
 	});
 
@@ -104,5 +122,38 @@ describe("DangerZone", () => {
 
 		expect(button.top).toBeGreaterThanOrEqual(list.bottom);
 		expect(host.querySelector("section")!.scrollWidth).toBeLessThanOrEqual(320);
+	});
+});
+
+describe("DangerZone parts", () => {
+	test("lays out a card of one short row with no heading, description or consequences", () => {
+		let host = document.createElement("div");
+		host.style.width = "720px";
+		document.body.appendChild(host);
+		render(
+			<DangerZone aria-label="Danger zone">
+				<DangerZone.Card>
+					<DangerZone.Action actionPlacement="end">
+						<DangerZone.ActionTitle>Leave team</DangerZone.ActionTitle>
+						<DangerZone.Trigger commandfor="leave">Leave</DangerZone.Trigger>
+					</DangerZone.Action>
+				</DangerZone.Card>
+			</DangerZone>,
+			{ container: host },
+		);
+		let section = host.querySelector("section")!;
+		let card = host.querySelector('[data-slot="danger-zone-card"]')!;
+
+		expect(section.hasAttribute("aria-labelledby")).toBe(false);
+		expect(card.getBoundingClientRect().top).toBe(section.getBoundingClientRect().top);
+		expect(host.querySelector("ul")).toBeNull();
+	});
+
+	test("draws a title alone with the defaults a section would give it", () => {
+		let host = document.createElement("div");
+		document.body.appendChild(host);
+		render(<DangerZone.Title>Alone</DangerZone.Title>, { container: host });
+
+		expect(host.querySelector("h2")?.textContent).toBe("Alone");
 	});
 });
