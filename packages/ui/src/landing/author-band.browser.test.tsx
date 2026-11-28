@@ -11,6 +11,7 @@ import { render } from "remix/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 
 import { AuthorBand } from "./author-band.js";
+import { LandingHeader } from "./landing-header.js";
 
 import "../reset.css";
 import "../theme.css";
@@ -28,38 +29,49 @@ function mount(width: number): HTMLElement {
 	host.style.width = `${width}px`;
 	document.body.appendChild(host);
 	render(
-		<AuthorBand
-			portrait={
+		<AuthorBand>
+			<AuthorBand.Portrait>
 				<svg viewBox="0 0 300 400" role="img" aria-label="Portrait of Odile Varga">
 					<rect width="300" height="400" fill="gray" />
 				</svg>
-			}
-			eyebrow="About the author"
-			title="Written by a type designer who ships code"
-			description="Odile Varga has drawn typefaces for fifteen years and built design systems for ten."
-			name="Odile Varga"
-			jobTitle="Type designer, Lisbon"
-			credentials={<p>Drew the Larch family</p>}
-			social={[
-				{ href: "https://example.com/odile", label: "Website", icon: ICON },
-				{ href: "mailto:odile@example.com", label: "Email", icon: ICON },
-			]}
-			signature={
-				<svg viewBox="0 0 160 48" aria-hidden="true">
-					<path d="M4 40c20-30 40-30 60 0" stroke="currentColor" fill="none" />
-				</svg>
-			}
-			video={{
-				thumbnail: (
-					<svg viewBox="0 0 160 90" aria-hidden="true">
-						<rect width="160" height="90" fill="gray" />
-					</svg>
-				),
-				title: "Why type is code",
-				duration: "2:13",
-				href: "https://example.com/video",
-			}}
-		/>,
+			</AuthorBand.Portrait>
+			<AuthorBand.Copy>
+				<LandingHeader>
+					<LandingHeader.Eyebrow>About the author</LandingHeader.Eyebrow>
+					<LandingHeader.Title>Written by a type designer who ships code</LandingHeader.Title>
+					<LandingHeader.Description>
+						Odile Varga has drawn typefaces for fifteen years and built design systems for ten.
+					</LandingHeader.Description>
+				</LandingHeader>
+				<p>Drew the Larch family</p>
+				<AuthorBand.Byline>
+					<AuthorBand.Signature>
+						<svg viewBox="0 0 160 48" aria-hidden="true">
+							<path d="M4 40c20-30 40-30 60 0" stroke="currentColor" fill="none" />
+						</svg>
+					</AuthorBand.Signature>
+					<AuthorBand.Name>Odile Varga</AuthorBand.Name>
+					<AuthorBand.JobTitle>Type designer, Lisbon</AuthorBand.JobTitle>
+					<AuthorBand.Social>
+						<AuthorBand.SocialLink href="https://example.com/odile" aria-label="Website">
+							{ICON}
+						</AuthorBand.SocialLink>
+						<AuthorBand.SocialLink href="mailto:odile@example.com" aria-label="Email">
+							{ICON}
+						</AuthorBand.SocialLink>
+					</AuthorBand.Social>
+				</AuthorBand.Byline>
+				<AuthorBand.Video>
+					<AuthorBand.VideoLink href="https://example.com/video">
+						<svg viewBox="0 0 160 90" aria-hidden="true">
+							<rect width="160" height="90" fill="gray" />
+						</svg>
+						<AuthorBand.VideoTitle>Why type is code</AuthorBand.VideoTitle>
+					</AuthorBand.VideoLink>
+					<AuthorBand.VideoCaption>Why type is code (2:13)</AuthorBand.VideoCaption>
+				</AuthorBand.Video>
+			</AuthorBand.Copy>
+		</AuthorBand>,
 		{ container: host },
 	);
 	return host;
@@ -132,5 +144,29 @@ describe("AuthorBand", () => {
 		expect(find(host, '[data-slot="author-band-signature"]').getBoundingClientRect().width).toBe(
 			128,
 		);
+	});
+
+	test("sets the job title close under the name, and the copy full width with no portrait", () => {
+		let host = mount(1280);
+		let name = find(host, '[data-slot="author-band-name"]').getBoundingClientRect();
+		let job = find(host, '[data-slot="author-band-job-title"]').getBoundingClientRect();
+		expect(job.top - name.bottom).toBe(2);
+
+		let bare = document.createElement("div");
+		bare.style.width = "1280px";
+		document.body.appendChild(bare);
+		render(
+			<AuthorBand>
+				<AuthorBand.Copy>
+					<AuthorBand.Byline>
+						<AuthorBand.Name>Odile Varga</AuthorBand.Name>
+					</AuthorBand.Byline>
+				</AuthorBand.Copy>
+			</AuthorBand>,
+			{ container: bare },
+		);
+		let layout = find(bare, '[data-slot="author-band-layout"]').getBoundingClientRect();
+		let copy = find(bare, '[data-slot="author-band-copy"]').getBoundingClientRect();
+		expect(copy.width).toBe(layout.width);
 	});
 });

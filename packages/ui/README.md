@@ -296,7 +296,10 @@ Landing bands, composition craft and animated visuals. Every piece imports from
 - `TypedTerminal` — animated terminal: input `lines` typing themselves out, then their output. `variant="code"` plays on the light code card.
 - `DrawnChart` — animated figure: a `metric` counting up over a `bars` or `line` `series` that draws in.
 - `ScrollScene`, `sceneMotion()` — a pinned stage that plays its parts' keyframes as the reader scrolls, in CSS.
-- `CaseStudy` — one client project as a full-bleed scene with the result it earned.
+- `CaseStudy` — one client project as a full-bleed scene from parts (`.Head`, `.Plate`, `.Title`, `.Facts`, `.Fact`, `.Figure`…).
+- `AuthorBand` — portrait beside the author's copy from parts (`.Portrait`, `.Copy`, `.Byline`, `.Social`, `.Video`…).
+- `ChangelogStrip` — dated releases on one hairline from parts (`.Header`, `.List`, `.Entry`, `.Link`, `.Date`…).
+- `Curriculum` — course parts with lessons from parts (`.Parts`, `.Part`, `.Lessons`, `.Lesson expandable`, `.Row`, `.Body`…).
 - `ContributorWall` — contributors as square tiles, ending on a tile counting the rest.
 - `SponsorWall` — sponsor tiers in ruled grids, then backers; `SponsorWall.Person` takes `showName`.
 - `PriceList` — a menu or price list with dotted leaders, in as many columns as fit.
