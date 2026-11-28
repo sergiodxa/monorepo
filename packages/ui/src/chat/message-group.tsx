@@ -79,11 +79,24 @@ export namespace MessageGroup {
 	}
 
 	/** Props accepted by {@link MessageGroup.Thread}. */
-	export interface ThreadProps extends Omit<TagProps<"a">, "children" | "href" | "role"> {
+	export interface ThreadProps extends Omit<TagProps<"a">, "href" | "role"> {
 		href: string;
-		/** Small avatars of the people who replied, overlapped at the start. */
-		avatars?: RemixNode;
-		/** The reply count and when the last one came, such as "3 replies · Last reply 2h ago". */
+		/** An optional {@link MessageGroup.ThreadAvatars}, then a {@link MessageGroup.ThreadSummary}. */
+		children: RemixNode;
+	}
+
+	/** Props accepted by {@link MessageGroup.ThreadAvatars}. */
+	export interface ThreadAvatarsProps extends TagProps<"span"> {
+		/** Small avatars of the people who replied. */
+		children: RemixNode;
+	}
+
+	/** Props accepted by {@link MessageGroup.ThreadSummary}. */
+	export interface ThreadSummaryProps extends TagProps<"span"> {
+		/**
+		 * The reply count in a `<strong>`, then when the last one came, such as
+		 * "<strong>3 replies</strong> Last reply 2h ago".
+		 */
 		children: RemixNode;
 	}
 }
@@ -384,12 +397,18 @@ MessageGroup.Actions = function MessageGroupActions(handle: Handle<MessageGroup.
 };
 
 /**
- * Renders the link under a message that opens its thread: the repliers' faces, the reply
- * count in the accent colour and when the last reply came, boxed on hover.
+ * Renders the link under a message that opens its thread, laying out the parts it holds on
+ * one line and boxing them on hover.
+ *
+ * @example
+ * <MessageGroup.Thread href="?thread=m-1">
+ * 	<MessageGroup.ThreadAvatars><Avatar size="xs">…</Avatar></MessageGroup.ThreadAvatars>
+ * 	<MessageGroup.ThreadSummary><strong>3 replies</strong> Last reply 2h ago</MessageGroup.ThreadSummary>
+ * </MessageGroup.Thread>
  */
 MessageGroup.Thread = function MessageGroupThread(handle: Handle<MessageGroup.ThreadProps>) {
 	return () => {
-		let { children, avatars, href, mix, ...rest } = handle.props;
+		let { children, href, mix, ...rest } = handle.props;
 		return (
 			<a
 				{...rest}
@@ -428,13 +447,47 @@ MessageGroup.Thread = function MessageGroupThread(handle: Handle<MessageGroup.Th
 					mix,
 				)}
 			>
-				{avatars === undefined ? null : (
-					<span mix={[inlineFlex(), raw({ "& > * + *": { marginInlineStart: "-0.25rem" } })]}>
-						{avatars}
-					</span>
-				)}
-				<span mix={[raw({ minInlineSize: "0" })]}>{children}</span>
+				{children}
 			</a>
+		);
+	};
+};
+
+/** Renders the repliers' faces overlapped at the start of the thread link. */
+MessageGroup.ThreadAvatars = function MessageGroupThreadAvatars(
+	handle: Handle<MessageGroup.ThreadAvatarsProps>,
+) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		return (
+			<span
+				{...rest}
+				data-slot="message-group-thread-avatars"
+				mix={mergeMix([inlineFlex(), raw({ "& > * + *": { marginInlineStart: "-0.25rem" } })], mix)}
+			>
+				{children}
+			</span>
+		);
+	};
+};
+
+/**
+ * Renders the thread's reply count, in the accent colour when written in a `<strong>`, and
+ * when the last reply came, as one run of text that shrinks with the column.
+ */
+MessageGroup.ThreadSummary = function MessageGroupThreadSummary(
+	handle: Handle<MessageGroup.ThreadSummaryProps>,
+) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		return (
+			<span
+				{...rest}
+				data-slot="message-group-thread-summary"
+				mix={mergeMix([raw({ minInlineSize: "0" })], mix)}
+			>
+				{children}
+			</span>
 		);
 	};
 };

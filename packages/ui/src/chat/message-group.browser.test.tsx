@@ -54,8 +54,14 @@ function mountGroup() {
 							Notes are in the doc.
 							<MessageGroup.Edited>(edited)</MessageGroup.Edited>
 						</p>
-						<MessageGroup.Thread href="#thread" avatars={<span>A</span>}>
-							<strong>3 replies</strong> Last reply 2h ago
+						<MessageGroup.Thread href="#thread">
+							<MessageGroup.ThreadAvatars>
+								<span>A</span>
+								<span>B</span>
+							</MessageGroup.ThreadAvatars>
+							<MessageGroup.ThreadSummary>
+								<strong>3 replies</strong> Last reply 2h ago
+							</MessageGroup.ThreadSummary>
 						</MessageGroup.Thread>
 					</MessageGroup.Content>
 				</MessageGroup.Item>
@@ -99,6 +105,29 @@ describe("MessageGroup", () => {
 		let thread = root.querySelector<HTMLAnchorElement>("[data-slot=message-group-thread]")!;
 		expect(thread.getAttribute("href")).toBe("#thread");
 		expect(thread.textContent).toContain("3 replies");
+	});
+
+	test("overlaps the repliers' faces and keeps the summary as one run of text", () => {
+		let root = mountGroup();
+		let [first, second] = root.querySelectorAll<HTMLElement>(
+			"[data-slot=message-group-thread-avatars] > span",
+		);
+		expect(second!.getBoundingClientRect().left).toBeLessThan(first!.getBoundingClientRect().right);
+		let summary = root.querySelector<HTMLElement>("[data-slot=message-group-thread-summary]")!;
+		expect(summary.textContent).toBe("3 replies Last reply 2h ago");
+	});
+
+	test("draws a thread link with only its summary, leaving no space for faces", () => {
+		let mounted = render(
+			<MessageGroup.Thread href="#thread">
+				<MessageGroup.ThreadSummary>
+					<strong>1 reply</strong>
+				</MessageGroup.ThreadSummary>
+			</MessageGroup.Thread>,
+		);
+		onTestFinished(mounted.cleanup);
+		let thread = mounted.container.querySelector<HTMLElement>("[data-slot=message-group-thread]")!;
+		expect(thread.children).toHaveLength(1);
 	});
 });
 
