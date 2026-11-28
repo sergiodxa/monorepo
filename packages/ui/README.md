@@ -502,14 +502,21 @@ Dashboard and workspace components.
 
 Ordering something to be delivered, such as food from a restaurant.
 
-- `MenuItemCard` — an item on a menu; the whole card opens its options dialog through Invoker Commands.
-- `ItemOptionsDialog` — a native dialog (a bottom sheet on a phone) with the item, its option groups, a
-  quantity and an add button carrying the running price.
-- `OptionGroup` — priced choices: radios for a required pick, checkboxes up to `max` for extras. The
-  `OptionsLive` island (`@sdxc/ui/commerce/option-group`) reprices the form and enforces the limit.
-- `CartLine`, `QuantityStepper` — a cart's line, and a − count + control whose buttons are form posts.
-- `OrderSteps`, `OrderLive` — an order's status timeline, and an island (`@sdxc/ui/commerce/order-tracker`)
-  that follows a `step progress minutes` text stream to move the steps, headline, estimate and any map marker.
+Every component here is a root that lays out the parts you write (`CartLine.Name`, `.Price`, `.Action`…);
+visible words are children, and accessible names stay props.
+
+- `MenuItemCard` — an item on a menu (`.Name`, `.Description`, `.Meta`, `.Price`, `.Media`); the whole
+  card opens its options dialog through Invoker Commands.
+- `ItemOptionsDialog` — a native dialog (a bottom sheet on a phone): a scrolling `.Body` (`.Media`,
+  `.Content`, `.Header`, `.Title`, `.Quantity`…) over a `.Footer` whose `.Submit` carries the running `.Total`.
+- `OptionGroup` — priced choices: `.Legend` (`.Title`, `.Hint`, `.Required`) and `.Choice` rows with a
+  `.Cost`, radios for a required pick, checkboxes up to `max` for extras. The `OptionsLive` island
+  (`@sdxc/ui/commerce/option-group`) reprices the form and enforces the limit.
+- `CartLine`, `QuantityStepper` — a cart's line (`.Media`, `.Name`, `.Details`, `.Price`, `.Action`), and a
+  − count + control whose buttons are form posts.
+- `OrderSteps`, `OrderLive` — an order's status timeline of `.Step`s found by id in `steps`, and an island
+  (`@sdxc/ui/commerce/order-tracker`) that follows a `step progress minutes` text stream to move the
+  steps, headline, estimate and any map marker.
 
 ### Map (`@sdxc/ui/map`)
 
