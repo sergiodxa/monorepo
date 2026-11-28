@@ -1,13 +1,13 @@
 /**
- * A full-width strip above a page or the whole app for state that outlives one
- * action: an overdue invoice, a failing integration, a maintenance window. It
- * sits in the flow and pushes the frame down, so it never covers what it warns about.
+ * A full-width strip above a page or the whole app for state that outlives one action, built
+ * from parts: the tone's icon, the message, one fixing action and a close form. It sits in
+ * the flow and pushes the frame down, so it never covers what it warns about.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps } from "remix/component";
 
 import { CircleAlertIcon, CircleCheckIcon, InfoIcon, TriangleAlertIcon, XIcon } from "@sdxc/icons";
 import { bg, border, fg, outline } from "@sdxc/u/color";
@@ -25,76 +25,72 @@ import { semanticColorPanel } from "../styles/semantic-color-panel.js";
 /** Default {@link Banner.Props.color}: an informational strip. */
 const DEFAULT_COLOR: Banner.Color = "brand";
 
-/** Prop types for {@link Banner}. */
+/** Prop types for {@link Banner} and its parts. */
 export namespace Banner {
 	/** Semantic tone of the strip: warning for billing, danger for a failing integration. */
 	export type Color = SemanticColor;
 
-	/** Props accepted by {@link Banner}. */
-	export interface Props extends Omit<TagProps<"section">, "children"> {
-		/** Accessible name of the strip's region landmark, such as "Billing". */
-		label: string;
-		/** Default: `"brand"`. */
-		color?: Color;
-		/** Leading icon in place of the tone's own, or `null` for none. */
-		icon?: RemixNode;
-		/** The one fixing action, such as an "Update Payment Method" button or link. */
-		action?: RemixNode;
-		/**
-		 * Lets the reader close the strip through a form, so the server records it
-		 * and stops rendering the banner. Leave it out for state that needs resolving.
-		 */
-		dismiss?: Dismiss;
-		/** The message: what is wrong and what fixing it changes, in a sentence or two. */
-		children: RemixNode;
+	/** What the strip shares with its parts. */
+	export interface Context {
+		color: Color;
 	}
 
-	/** How a dismissible {@link Banner} closes. */
-	export interface Dismiss {
+	/**
+	 * Every native `<section>` attribute, plus the tone; name the region landmark with
+	 * `aria-label`, such as "Billing".
+	 */
+	export interface Props extends TagProps<"section"> {
+		/** @default "brand" */
+		color?: Color;
+	}
+
+	/** Every native `<span>` attribute; with no children it draws the tone's own icon. */
+	export interface IconProps extends TagProps<"span"> {}
+
+	/** Every native `<p>` attribute. */
+	export interface MessageProps extends TagProps<"p"> {}
+
+	/** Every native `<div>` attribute. */
+	export interface ActionProps extends TagProps<"div"> {}
+
+	/**
+	 * Every native `<form>` attribute, plus the close button's accessible name; hidden inputs
+	 * go in as children.
+	 */
+	export interface DismissProps extends Omit<TagProps<"form">, "method"> {
 		/** Accessible name of the close button, such as "Dismiss". */
-		label: string;
-		/** URL the dismissal submits to. */
-		action: string;
-		/** Default: `"post"`. */
+		closeLabel: string;
+		/** @default "post" */
 		method?: "get" | "post";
-		/** Hidden fields sent with it, such as the banner's id. */
-		fields?: Record<string, string>;
 	}
 }
 
 /**
- * Renders the strip as a named region: tone icon, message, one action, and a
- * close form only when `dismiss` is given. One banner at a time; it wraps on a
- * phone and flows above the app frame, pushing it down.
+ * Renders the strip as a named region laying out whichever parts it holds in a wrapping row.
+ * One banner at a time; it wraps on a phone and flows above the app frame, pushing it down.
  *
  * @param handle Runtime handle carrying the host `<section>`'s props.
  * @returns The render function producing the strip's markup.
  * @example
- * <Banner color="warning" label={t("billing.region")} action={<Button href="/billing">{t("billing.update")}</Button>}>
- * 	{t("billing.declined")}
+ * <Banner color="warning" aria-label="Billing">
+ * 	<Banner.Icon />
+ * 	<Banner.Message>Your card was declined.</Banner.Message>
+ * 	<Banner.Action><LinkButton href="/billing">Update card</LinkButton></Banner.Action>
  * </Banner>
  * @example
- * <Banner label={t("maintenance.region")} dismiss={{ label: t("actions.dismiss"), action: "/banners/dismiss", fields: { id: "maintenance" } }}>
- * 	{t("maintenance.message")}
+ * <Banner aria-label="Maintenance">
+ * 	<Banner.Icon />
+ * 	<Banner.Message>Checks pause on Sunday.</Banner.Message>
+ * 	<Banner.Dismiss action="/banners/dismiss" closeLabel="Dismiss"><input type="hidden" name="id" value="maintenance" /></Banner.Dismiss>
  * </Banner>
  */
-export function Banner(handle: Handle<Banner.Props>) {
+export function Banner(handle: Handle<Banner.Props, Banner.Context>) {
 	return () => {
-		let {
-			label,
-			color = DEFAULT_COLOR,
-			icon,
-			action,
-			dismiss,
-			children,
-			mix,
-			...rest
-		} = handle.props;
-		let toneIcon = icon === null ? null : (icon ?? <BannerToneIcon color={color} />);
+		let { color = DEFAULT_COLOR, mix, ...rest } = handle.props;
+		handle.context.set({ color });
 
 		return (
 			<section
-				aria-label={label}
 				{...rest}
 				data-color={color}
 				data-slot="banner"
@@ -114,19 +110,51 @@ export function Banner(handle: Handle<Banner.Props>) {
 					],
 					mix,
 				)}
+			/>
+		);
+	};
+}
+
+/**
+ * The leading icon, hidden from assistive technology: the tone's own glyph, so a warning and a
+ * failure read apart before the message does, or the children in its place.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the icon.
+ */
+Banner.Icon = function BannerIcon(handle: Handle<Banner.IconProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		let context = handle.context.get(Banner) as Banner.Context | undefined;
+		return (
+			<span
+				aria-hidden="true"
+				data-slot="banner-icon"
+				{...rest}
+				mix={mergeMix([inlineFlex(), shrink(0), fg("currentcolor")], mix)}
 			>
-				{toneIcon ? (
-					<span
-						aria-hidden="true"
-						data-slot="banner-icon"
-						mix={[inlineFlex(), shrink(0), fg("currentcolor")]}
-					>
-						{toneIcon}
-					</span>
-				) : null}
-				<p
-					data-slot="banner-message"
-					mix={[
+				{children ?? <BannerToneIcon color={context?.color ?? DEFAULT_COLOR} />}
+			</span>
+		);
+	};
+};
+
+/**
+ * The message: what is wrong and what fixing it changes, in a sentence or two. It takes the
+ * row's spare width and wraps above the action on a phone.
+ *
+ * @param handle Runtime handle carrying the host `<p>`'s props.
+ * @returns The render function producing the message.
+ */
+Banner.Message = function BannerMessage(handle: Handle<Banner.MessageProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<p
+				data-slot="banner-message"
+				{...rest}
+				mix={mergeMix(
+					[
 						grow(),
 						raw({ flexBasis: "16rem" }),
 						minIs(0),
@@ -134,20 +162,32 @@ export function Banner(handle: Handle<Banner.Props>) {
 						weight("medium"),
 						pretty(),
 						overflowWrap("anywhere"),
-					]}
-				>
-					{children}
-				</p>
-				{action ? (
-					<div data-slot="banner-action" mix={[flex(), items("center"), shrink(0)]}>
-						{action}
-					</div>
-				) : null}
-				{dismiss ? <BannerDismiss dismiss={dismiss} /> : null}
-			</section>
+					],
+					mix,
+				)}
+			/>
 		);
 	};
-}
+};
+
+/**
+ * The one fixing action, such as an "Update payment method" button or link.
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the action's box.
+ */
+Banner.Action = function BannerAction(handle: Handle<Banner.ActionProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="banner-action"
+				{...rest}
+				mix={mergeMix([flex(), items("center"), shrink(0)], mix)}
+			/>
+		);
+	};
+};
 
 /**
  * Picks the icon a tone carries, so a warning and a failure read apart before
@@ -167,31 +207,29 @@ function BannerToneIcon(handle: Handle<{ color: Banner.Color }>) {
 }
 
 /**
- * The close control of a dismissible {@link Banner}: an icon button that
- * submits its form, so the dismissal reaches the server with or without
- * JavaScript and the banner stays gone on the next page.
+ * The close control of a dismissible strip: an icon button submitting its form, so the
+ * dismissal reaches the server with or without JavaScript and the banner stays gone on the
+ * next page. Leave it out for state that needs resolving.
  *
- * @param handle Runtime handle carrying the dismissal form.
+ * @param handle Runtime handle carrying the dismissal form's props.
  * @returns The render function producing the form's markup.
  */
-function BannerDismiss(handle: Handle<{ dismiss: Banner.Dismiss }>) {
+Banner.Dismiss = function BannerDismiss(handle: Handle<Banner.DismissProps>) {
 	return () => {
-		let { dismiss } = handle.props;
+		let { closeLabel, method = "post", children, mix, ...rest } = handle.props;
 
 		return (
 			<form
-				method={dismiss.method ?? "post"}
-				action={dismiss.action}
 				data-slot="banner-dismiss"
-				mix={[flex(), shrink(0), raw({ marginInlineStart: "auto" })]}
+				{...rest}
+				method={method}
+				mix={mergeMix([flex(), shrink(0), raw({ marginInlineStart: "auto" })], mix)}
 			>
-				{Object.entries(dismiss.fields ?? {}).map(([name, value]) => (
-					<input key={name} type="hidden" name={name} value={value} />
-				))}
+				{children}
 				<button
 					type="submit"
-					aria-label={dismiss.label}
-					title={dismiss.label}
+					aria-label={closeLabel}
+					title={closeLabel}
 					mix={[
 						inlineFlex(),
 						items("center"),
@@ -212,4 +250,4 @@ function BannerDismiss(handle: Handle<{ dismiss: Banner.Dismiss }>) {
 			</form>
 		);
 	};
-}
+};

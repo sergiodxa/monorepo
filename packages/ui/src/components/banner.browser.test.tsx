@@ -45,8 +45,14 @@ describe("Banner", () => {
 	test("is a named region in the flow that pushes the app frame down", () => {
 		let host = mount(
 			<>
-				<Banner color="warning" label="Billing" action={<UpdateLink />}>
-					Your card was declined. Update it to keep monitors running.
+				<Banner color="warning" aria-label="Billing">
+					<Banner.Icon />
+					<Banner.Message>
+						Your card was declined. Update it to keep monitors running.
+					</Banner.Message>
+					<Banner.Action>
+						<UpdateLink />
+					</Banner.Action>
 				</Banner>
 				<main data-testid="frame">Dashboard</main>
 			</>,
@@ -61,14 +67,15 @@ describe("Banner", () => {
 		expect(banner.getBoundingClientRect().width).toBe(1024);
 	});
 
-	test("draws the tone's icon, hidden from assistive technology, unless told otherwise", () => {
+	test("draws the tone's icon, hidden from assistive technology, only when given an Icon", () => {
 		let host = mount(
 			<>
-				<Banner color="danger" label="Integrations" data-testid="toned">
-					Slack stopped accepting alerts.
+				<Banner color="danger" aria-label="Integrations" data-testid="toned">
+					<Banner.Icon />
+					<Banner.Message>Slack stopped accepting alerts.</Banner.Message>
 				</Banner>
-				<Banner color="danger" label="Integrations" icon={null} data-testid="bare">
-					Slack stopped accepting alerts.
+				<Banner color="danger" aria-label="Integrations" data-testid="bare">
+					<Banner.Message>Slack stopped accepting alerts.</Banner.Message>
 				</Banner>
 			</>,
 		);
@@ -81,8 +88,11 @@ describe("Banner", () => {
 
 	test("offers no close control while the state needs resolving", () => {
 		let host = mount(
-			<Banner color="warning" label="Billing" action={<UpdateLink />}>
-				Your card was declined.
+			<Banner color="warning" aria-label="Billing">
+				<Banner.Message>Your card was declined.</Banner.Message>
+				<Banner.Action>
+					<UpdateLink />
+				</Banner.Action>
 			</Banner>,
 		);
 
@@ -93,15 +103,11 @@ describe("Banner", () => {
 
 	test("dismisses through a real form when dismissible", () => {
 		let host = mount(
-			<Banner
-				label="Maintenance"
-				dismiss={{
-					label: "Dismiss",
-					action: "/banners/dismiss",
-					fields: { id: "maintenance-nov" },
-				}}
-			>
-				Checks pause for 10 minutes on Sunday at 02:00 UTC.
+			<Banner aria-label="Maintenance">
+				<Banner.Message>Checks pause for 10 minutes on Sunday at 02:00 UTC.</Banner.Message>
+				<Banner.Dismiss action="/banners/dismiss" closeLabel="Dismiss">
+					<input type="hidden" name="id" value="maintenance-nov" />
+				</Banner.Dismiss>
 			</Banner>,
 		);
 		let form = host.querySelector("form")!;
@@ -117,13 +123,15 @@ describe("Banner", () => {
 	test("wraps on a 320px phone without scrolling sideways", async () => {
 		await page.viewport(320, 640);
 		let host = mount(
-			<Banner
-				color="warning"
-				label="Billing"
-				action={<UpdateLink />}
-				dismiss={{ label: "Dismiss", action: "/banners/dismiss" }}
-			>
-				Your card ending 4242 was declined three times. Update it to keep 48 monitors running.
+			<Banner color="warning" aria-label="Billing">
+				<Banner.Icon />
+				<Banner.Message>
+					Your card ending 4242 was declined three times. Update it to keep 48 monitors running.
+				</Banner.Message>
+				<Banner.Action>
+					<UpdateLink />
+				</Banner.Action>
+				<Banner.Dismiss action="/banners/dismiss" closeLabel="Dismiss" />
 			</Banner>,
 			320,
 		);
@@ -134,5 +142,11 @@ describe("Banner", () => {
 		let action = host.querySelector('[data-slot="banner-action"]')!.getBoundingClientRect();
 		let message = host.querySelector('[data-slot="banner-message"]')!.getBoundingClientRect();
 		expect(action.top).toBeGreaterThanOrEqual(message.bottom);
+	});
+
+	test("draws a part alone with the default tone's icon", () => {
+		let host = mount(<Banner.Icon />);
+
+		expect(host.querySelector('[data-slot="banner-icon"] svg')).not.toBeNull();
 	});
 });
