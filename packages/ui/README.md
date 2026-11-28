@@ -355,8 +355,8 @@ one the page uses in the browser entry.
   turns, and an attached-file card.
 - `ScrollFollowModel({ pinned? })` — whether the log follows the live edge, visible messages, and
   pending scroll requests.
-- `Activity` — what an assistant did before replying: a "Thinking" disclosure with `.Summary`,
-  `.Note`, `.Steps` and `.Step` (an icon, a running state, output it opens onto).
+- `Activity` — what an assistant did before replying: a "Thinking" disclosure with `.Summary`
+  (`.Busy`, `.Done`), `.Note`, `.Steps` and `.Step` (`.StepIcon`, `.StepDetails`, `.StepSummary`).
 - `Composer` — the message form, with `.Input` (grows to twelve lines), `.Toolbar` and `.Hint`;
   `ComposerSubmit` is its send button, Enter to send, and Stop while a reply streams.
 - `ComposerFormat`, `MentionMenu` — composer islands: Markdown buttons and shortcuts (`applyFormat`)

@@ -1,7 +1,7 @@
 /**
- * What an assistant did before it answered: a collapsible "Thinking" disclosure holding its
- * narration and a list of steps (searched, read, ran a command), each able to open onto its
- * own output. Native `<details>` throughout, so it opens and closes without script.
+ * What an assistant did before it answered, as composable parts: a "Thinking" disclosure with
+ * its busy and done labels, its narration, and steps (searched, read, ran a command) that can
+ * open onto their own output. Native `<details>` throughout, so it opens without script.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -44,13 +44,23 @@ export namespace Activity {
 
 	/** Props accepted by {@link Activity.Summary}. */
 	export interface SummaryProps extends TagProps<"summary"> {
+		/**
+		 * The summary's words: plain text, or an {@link Activity.Busy} with an
+		 * {@link Activity.Done} so the line changes while the reply streams.
+		 */
+		children: RemixNode;
+	}
+
+	/** Props accepted by {@link Activity.Busy}. */
+	export interface BusyProps extends TagProps<"span"> {
+		/** What the summary says while the reply around it is busy, such as "Thinking". */
+		children: RemixNode;
+	}
+
+	/** Props accepted by {@link Activity.Done}. */
+	export interface DoneProps extends TagProps<"span"> {
 		/** What the summary says once the work is done, such as "Thought for 8s". */
 		children: RemixNode;
-		/**
-		 * What it says while the reply around it is busy (`aria-busy="true"`), such as
-		 * "Thinking"; it shimmers until the reply settles.
-		 */
-		busy?: RemixNode;
 	}
 
 	/** Props accepted by {@link Activity.Note}. */
@@ -69,12 +79,11 @@ export namespace Activity {
 
 	/** Props accepted by {@link Activity.Step}. */
 	export interface StepProps extends Omit<TagProps<"li">, "title"> {
-		/** What happened, in the past tense ("Searched the web"), or the present while `running`. */
+		/**
+		 * An optional {@link Activity.StepIcon} and what happened, in the past tense ("Searched
+		 * the web") or the present while `running`; or one {@link Activity.StepDetails}.
+		 */
 		children: RemixNode;
-		/** A 16px glyph for the kind of step; a step that only marks progress goes without. */
-		icon?: RemixNode;
-		/** What the step opens onto: a command's output, or a {@link Activity.Steps} `boxed` run. */
-		detail?: RemixNode;
 		/** Draws the step as still in progress, with moving dots in place of its icon. */
 		running?: boolean;
 		/**
@@ -82,6 +91,27 @@ export namespace Activity {
 		 * reads as taking time; while it dwells the step shows the moving dots.
 		 */
 		duration?: number;
+	}
+
+	/** Props accepted by {@link Activity.StepIcon}. */
+	export interface StepIconProps extends TagProps<"span"> {
+		/** A 16px glyph for the kind of step. */
+		children: RemixNode;
+	}
+
+	/** Props accepted by {@link Activity.StepDetails}. */
+	export interface StepDetailsProps extends TagProps<"details"> {
+		/**
+		 * An {@link Activity.StepSummary}, then what the step opens onto: a command's output, or
+		 * an {@link Activity.Steps} `boxed` run.
+		 */
+		children: RemixNode;
+	}
+
+	/** Props accepted by {@link Activity.StepSummary}. */
+	export interface StepSummaryProps extends TagProps<"summary"> {
+		/** An optional {@link Activity.StepIcon} and what happened. */
+		children: RemixNode;
 	}
 }
 
@@ -91,8 +121,10 @@ export namespace Activity {
  *
  * @example
  * <Activity open>
- * 	<Activity.Summary busy="Thinking">Thought for 8s</Activity.Summary>
- * 	<Activity.Steps><Activity.Step icon={<GlobeIcon />}>Searched the web</Activity.Step></Activity.Steps>
+ * 	<Activity.Summary><Activity.Busy>Thinking</Activity.Busy><Activity.Done>Thought for 8s</Activity.Done></Activity.Summary>
+ * 	<Activity.Steps>
+ * 		<Activity.Step><Activity.StepIcon><GlobeIcon /></Activity.StepIcon>Searched the web</Activity.Step>
+ * 	</Activity.Steps>
  * </Activity>
  */
 export function Activity(handle: Handle<Activity.Props>) {
@@ -118,10 +150,13 @@ export function Activity(handle: Handle<Activity.Props>) {
 	};
 }
 
-/** The disclosure's line: the done label, or the shimmering busy one while the reply streams. */
+/**
+ * The disclosure's line and its chevron: the {@link Activity.Done} label, or the shimmering
+ * {@link Activity.Busy} one while the reply around it streams.
+ */
 Activity.Summary = function ActivitySummary(handle: Handle<Activity.SummaryProps>) {
 	return () => {
-		let { busy, children, mix, ...rest } = handle.props;
+		let { children, mix, ...rest } = handle.props;
 		return (
 			<summary
 				{...rest}
@@ -176,10 +211,36 @@ Activity.Summary = function ActivitySummary(handle: Handle<Activity.SummaryProps
 					mix,
 				)}
 			>
-				{busy === undefined ? null : <span data-activity-label="busy">{busy}</span>}
-				<span data-activity-label="done">{children}</span>
+				{children}
 				<ChevronDownIcon size={14} aria-hidden="true" />
 			</summary>
+		);
+	};
+};
+
+/**
+ * What the summary says while the reply around it is busy (`aria-busy="true"`); it shimmers
+ * until the reply settles or a replay folds the activity, then gives way to {@link Activity.Done}.
+ */
+Activity.Busy = function ActivityBusy(handle: Handle<Activity.BusyProps>) {
+	return () => {
+		let { children, ...rest } = handle.props;
+		return (
+			<span {...rest} data-slot="activity-busy" data-activity-label="busy">
+				{children}
+			</span>
+		);
+	};
+};
+
+/** What the summary says once the work is done; hidden while an {@link Activity.Busy} shows. */
+Activity.Done = function ActivityDone(handle: Handle<Activity.DoneProps>) {
+	return () => {
+		let { children, ...rest } = handle.props;
+		return (
+			<span {...rest} data-slot="activity-done" data-activity-label="done">
+				{children}
+			</span>
 		);
 	};
 };
@@ -239,23 +300,57 @@ Activity.Steps = function ActivitySteps(handle: Handle<Activity.StepsProps>) {
 	};
 };
 
-/** The four dots a running step shows in place of its icon. */
+/** Selects a step's `<li>`, the ancestor its glyphs read the running state from. */
+const STEP = "[data-activity-step]";
+
+/** Selects a step working right now during a replay, which shows the dots in place of its icon. */
+const STEP_CURRENT = `${BUSY_SELECTOR} ${STEP}:is([data-stream-current], :has([data-stream-current]))`;
+
+/**
+ * Sets a glyph (the icon, the dots, the chevron) on the first line of a step's text, centred
+ * on that line and spaced from the words, so a label that wraps keeps its glyph at the top.
+ */
+function glyph() {
+	return raw({
+		alignItems: "center",
+		blockSize: "1lh",
+		verticalAlign: "top",
+		flexShrink: 0,
+	});
+}
+
+/**
+ * The four dots a running step shows in place of its icon. Hidden until the step around it is
+ * `running` or is the one a replay is working on; a step that opens onto output shows them in
+ * its {@link Activity.StepSummary} instead.
+ */
 function RunningDots() {
 	return () => (
 		<span
 			aria-hidden="true"
+			data-activity-dots=""
 			mix={[
 				keyframes(DOTS, {
 					"0%, 100%": { opacity: "1" },
 					"50%": { opacity: "0.25" },
 				}),
+				glyph(),
 				raw({
-					display: "inline-grid",
-					gridTemplateColumns: "repeat(2, 4px)",
-					gap: "3px",
-					inlineSize: "16px",
-					placeContent: "center",
-					"& > i": {
+					display: "none",
+					marginInlineEnd: "0.5rem",
+					[`${STEP}[data-running] &`]: { display: "inline-flex" },
+					[`${STEP_CURRENT} &`]: { display: "inline-flex" },
+					[`${STEP}:has(> [data-activity-step-part="details"]) > &[data-activity-dots]`]: {
+						display: "none",
+					},
+					"& > span": {
+						display: "inline-grid",
+						gridTemplateColumns: "repeat(2, 4px)",
+						gap: "3px",
+						inlineSize: "16px",
+						placeContent: "center",
+					},
+					"& i": {
 						inlineSize: "4px",
 						blockSize: "4px",
 						borderRadius: "999px",
@@ -265,100 +360,145 @@ function RunningDots() {
 				media(
 					"(prefers-reduced-motion: no-preference)",
 					raw({
-						"& > i": {
+						"& i": {
 							animationName: DOTS,
 							animationDuration: "1.2s",
 							animationIterationCount: "infinite",
 						},
-						"& > i:nth-child(2)": { animationDelay: "0.3s" },
-						"& > i:nth-child(4)": { animationDelay: "0.6s" },
-						"& > i:nth-child(3)": { animationDelay: "0.9s" },
+						"& i:nth-child(2)": { animationDelay: "0.3s" },
+						"& i:nth-child(4)": { animationDelay: "0.6s" },
+						"& i:nth-child(3)": { animationDelay: "0.9s" },
 					}),
 				),
 			]}
 		>
-			<i />
-			<i />
-			<i />
-			<i />
+			<span>
+				<i />
+				<i />
+				<i />
+				<i />
+			</span>
 		</span>
 	);
 }
 
 /**
- * One step: its glyph and words in a muted line. With `detail` the line is a nested
- * disclosure that opens onto the step's output.
+ * One step: an optional {@link Activity.StepIcon} and its words in a muted line, or an
+ * {@link Activity.StepDetails} that opens onto the step's output. While it runs, moving dots
+ * stand in for its icon.
+ *
+ * @example <Activity.Step><Activity.StepIcon><GlobeIcon /></Activity.StepIcon>Searched the web</Activity.Step>
+ * @example
+ * <Activity.Step>
+ * 	<Activity.StepDetails>
+ * 		<Activity.StepSummary><Activity.StepIcon><TerminalIcon /></Activity.StepIcon>Ran the tests</Activity.StepSummary>
+ * 		<pre>1 failed</pre>
+ * 	</Activity.StepDetails>
+ * </Activity.Step>
  */
 Activity.Step = function ActivityStep(handle: Handle<Activity.StepProps>) {
 	return () => {
-		let { children, detail, duration, icon, running = false, mix, ...rest } = handle.props;
-		let line = (
-			<>
-				<span data-slot="activity-dots" mix={[raw({ flexShrink: 0 })]}>
-					<RunningDots />
-				</span>
-				{icon === undefined ? null : (
-					<span data-slot="activity-icon" mix={[raw({ flexShrink: 0 })]}>
-						{icon}
-					</span>
-				)}
-				<span mix={[raw({ minInlineSize: 0 })]}>{children}</span>
-			</>
-		);
-		let lineMix = raw({ display: "flex", alignItems: "center", gap: "0.5rem" });
-
+		let { children, duration, running = false, mix, ...rest } = handle.props;
 		return (
 			<li
 				{...rest}
 				data-slot="activity-step"
+				data-activity-step=""
 				data-running={running ? "" : undefined}
 				data-stream-pause={duration}
+				mix={mergeMix([text("sm"), fg("neutral.fg-muted"), raw({ minInlineSize: 0 })], mix)}
+			>
+				<RunningDots />
+				{children}
+			</li>
+		);
+	};
+};
+
+/** The step's 16px glyph for its kind of work, which the moving dots replace while it runs. */
+Activity.StepIcon = function ActivityStepIcon(handle: Handle<Activity.StepIconProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		return (
+			<span
+				{...rest}
+				data-slot="activity-step-icon"
+				data-activity-step-part="icon"
 				mix={mergeMix(
 					[
-						text("sm"),
-						fg("neutral.fg-muted"),
+						glyph(),
 						raw({
-							"& [data-slot=activity-icon]": { display: "inline-flex" },
-							"& [data-slot=activity-dots]": { display: "none" },
-							"&[data-running] [data-slot=activity-dots]": { display: "inline-flex" },
-							"&[data-running] [data-slot=activity-icon]": { display: "none" },
-							[`${BUSY_SELECTOR} &:is([data-stream-current], :has([data-stream-current])) [data-slot=activity-dots]`]:
-								{ display: "inline-flex" },
-							[`${BUSY_SELECTOR} &:is([data-stream-current], :has([data-stream-current])) [data-slot=activity-icon]`]:
-								{ display: "none" },
+							display: "inline-flex",
+							marginInlineEnd: "0.5rem",
+							[`${STEP}[data-running] &`]: { display: "none" },
+							[`${STEP_CURRENT} &`]: { display: "none" },
 						}),
 					],
 					mix,
 				)}
 			>
-				{detail === undefined ? (
-					<div mix={[lineMix]}>{line}</div>
-				) : (
-					<details
-						mix={[
-							raw({ "& > :not(summary)": { marginBlockStart: "0.5rem" } }),
-							open(when("& > summary > svg", rotate(90))),
-						]}
-					>
-						<summary
-							mix={[
-								lineMix,
-								raw({
-									cursor: "pointer",
-									listStyle: "none",
-									inlineSize: "fit-content",
-									"&::-webkit-details-marker": { display: "none" },
-									"&:hover": { color: "var(--ui-neutral-fg-emphasis)" },
-								}),
-							]}
-						>
-							{line}
-							<ChevronRightIcon size={14} aria-hidden="true" />
-						</summary>
-						{detail}
-					</details>
+				{children}
+			</span>
+		);
+	};
+};
+
+/** A step that opens onto what it produced, closed until the reader asks for it. */
+Activity.StepDetails = function ActivityStepDetails(handle: Handle<Activity.StepDetailsProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		return (
+			<details
+				{...rest}
+				data-slot="activity-step-details"
+				data-activity-step-part="details"
+				mix={mergeMix(
+					[
+						raw({ "& > :not(summary)": { marginBlockStart: "0.5rem" } }),
+						open(when("& > summary > [data-activity-chevron]", rotate(90))),
+					],
+					mix,
 				)}
-			</li>
+			>
+				{children}
+			</details>
+		);
+	};
+};
+
+/** The line of a step that opens onto output: its dots, icon and words, then a chevron. */
+Activity.StepSummary = function ActivityStepSummary(handle: Handle<Activity.StepSummaryProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		return (
+			<summary
+				{...rest}
+				data-slot="activity-step-summary"
+				data-activity-step-part="summary"
+				mix={mergeMix(
+					[
+						raw({
+							display: "block",
+							cursor: "pointer",
+							listStyle: "none",
+							inlineSize: "fit-content",
+							"&::-webkit-details-marker": { display: "none" },
+							"&:hover": { color: "var(--ui-neutral-fg-emphasis)" },
+						}),
+					],
+					mix,
+				)}
+			>
+				<RunningDots />
+				{children}
+				<span
+					aria-hidden="true"
+					data-activity-chevron=""
+					mix={[glyph(), raw({ display: "inline-flex", marginInlineStart: "0.5rem" })]}
+				>
+					<ChevronRightIcon size={14} aria-hidden="true" />
+				</span>
+			</summary>
 		);
 	};
 };

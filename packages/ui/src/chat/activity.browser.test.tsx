@@ -22,15 +22,27 @@ function mount(options: { busy?: boolean; pause?: number } = {}) {
 	let mounted = render(
 		<div id="reply" aria-busy={options.busy ? "true" : undefined} mix={[streamTarget()]}>
 			<Activity open>
-				<Activity.Summary busy="Thinking">Thought for 8s</Activity.Summary>
+				<Activity.Summary>
+					<Activity.Busy>Thinking</Activity.Busy>
+					<Activity.Done>Thought for 8s</Activity.Done>
+				</Activity.Summary>
 				<Activity.Steps>
-					<Activity.Step icon={<svg data-icon />}>Read the draft</Activity.Step>
-					<Activity.Step
-						icon={<svg data-icon />}
-						duration={options.pause}
-						detail={<pre>1 failed</pre>}
-					>
-						Ran the tests
+					<Activity.Step>
+						<Activity.StepIcon>
+							<svg data-icon />
+						</Activity.StepIcon>
+						Read the draft
+					</Activity.Step>
+					<Activity.Step duration={options.pause}>
+						<Activity.StepDetails>
+							<Activity.StepSummary>
+								<Activity.StepIcon>
+									<svg data-icon />
+								</Activity.StepIcon>
+								Ran the tests
+							</Activity.StepSummary>
+							<pre>1 failed</pre>
+						</Activity.StepDetails>
 					</Activity.Step>
 					<Activity.Step>Wrote the fix</Activity.Step>
 				</Activity.Steps>
@@ -73,7 +85,10 @@ describe("Activity", () => {
 			<Activity open>
 				<Activity.Summary>Working</Activity.Summary>
 				<Activity.Steps>
-					<Activity.Step running icon={<svg data-icon />}>
+					<Activity.Step running>
+						<Activity.StepIcon>
+							<svg data-icon />
+						</Activity.StepIcon>
 						Running a command
 					</Activity.Step>
 				</Activity.Steps>
@@ -81,8 +96,60 @@ describe("Activity", () => {
 		);
 		onTestFinished(mounted.cleanup);
 
-		expect(shown(mounted.container.querySelector("[data-slot=activity-dots]"))).toBe(true);
-		expect(shown(mounted.container.querySelector("[data-slot=activity-icon]"))).toBe(false);
+		expect(shown(mounted.container.querySelector("[data-activity-dots]"))).toBe(true);
+		expect(shown(mounted.container.querySelector("[data-slot=activity-step-icon]"))).toBe(false);
+	});
+
+	test("a step that opens onto output shows its dots on the summary line alone", () => {
+		let mounted = render(
+			<Activity.Steps>
+				<Activity.Step running>
+					<Activity.StepDetails>
+						<Activity.StepSummary>Ran the tests</Activity.StepSummary>
+						<pre>1 failed</pre>
+					</Activity.StepDetails>
+				</Activity.Step>
+			</Activity.Steps>,
+		);
+		onTestFinished(mounted.cleanup);
+
+		let dots = [...mounted.container.querySelectorAll("[data-activity-dots]")].filter(shown);
+		expect(dots).toHaveLength(1);
+		expect(dots[0]!.closest("summary")).not.toBeNull();
+	});
+
+	test("a settled step shows its icon and no dots, and a step without an icon draws none", () => {
+		let mounted = render(
+			<Activity.Steps>
+				<Activity.Step>
+					<Activity.StepIcon>
+						<svg data-icon />
+					</Activity.StepIcon>
+					Read the draft
+				</Activity.Step>
+				<Activity.Step>Wrote the fix</Activity.Step>
+			</Activity.Steps>,
+		);
+		onTestFinished(mounted.cleanup);
+
+		let [first, second] = mounted.container.querySelectorAll("[data-slot=activity-step]");
+		expect(shown(first!.querySelector("[data-slot=activity-step-icon]"))).toBe(true);
+		expect(shown(first!.querySelector("[data-activity-dots]"))).toBe(false);
+		expect(second!.querySelector("[data-slot=activity-step-icon]")).toBeNull();
+	});
+
+	test("a summary without a busy label says the same thing throughout", () => {
+		let mounted = render(
+			<div aria-busy="true">
+				<Activity>
+					<Activity.Summary>Working</Activity.Summary>
+				</Activity>
+			</div>,
+		);
+		onTestFinished(mounted.cleanup);
+
+		expect(mounted.container.querySelector("summary")!.textContent).toBe("Working");
+		expect(mounted.container.querySelector("[data-activity-label]")).toBeNull();
 	});
 
 	test("a replay dwells on a step for its duration, with the dots on it", async () => {
@@ -92,7 +159,7 @@ describe("Activity", () => {
 
 		await vi.waitFor(() => expect(second!.hasAttribute(STREAM_HIDDEN_ATTRIBUTE)).toBe(false));
 		await vi.waitFor(() => expect(second!.textContent).toContain("Ran the tests"));
-		expect(shown(second!.querySelector("[data-slot=activity-dots]"))).toBe(true);
+		expect(shown(second!.querySelector("summary > [data-activity-dots]"))).toBe(true);
 		await new Promise((resolve) => setTimeout(resolve, 150));
 		expect(third!.hasAttribute(STREAM_HIDDEN_ATTRIBUTE)).toBe(true);
 
