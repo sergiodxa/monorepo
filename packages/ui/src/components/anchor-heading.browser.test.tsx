@@ -13,9 +13,8 @@ import { render } from "remix/component/test";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { cdp, page, userEvent } from "vitest/browser";
 
-import { HeadingScope } from "../components/heading-scope.js";
-
 import { AnchorHeading } from "./anchor-heading.js";
+import { HeadingScope } from "./heading-scope.js";
 
 /** Mounts `node` in a host `width` pixels wide and returns the host. */
 function mount(node: JSX.Element, width = 720): HTMLElement {

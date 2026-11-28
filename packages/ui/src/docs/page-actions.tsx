@@ -21,8 +21,8 @@ import { clientEntry } from "remix/component";
 import { Button } from "../components/button.js";
 import { Group } from "../components/group.js";
 import { Menu } from "../components/menu.js";
+import { copyFeedback } from "../mixins/copy-feedback.js";
 
-import { copyFeedback } from "./mixins/copy-feedback.js";
 import { copyFromUrl } from "./mixins/copy-from-url.js";
 
 /** Id the menu and its trigger share when `menuId` is omitted; one page carries one menu. */

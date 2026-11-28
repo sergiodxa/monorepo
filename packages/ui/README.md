@@ -208,6 +208,12 @@ Every export carries JSDoc, so the editor shows each full signature.
 - `StepIndicator` — numbered steps of a flow spread over several pages; done steps link back.
 - `Breadcrumbs`, `Pagination`, `Sidebar` — a trail of parents, a pager landmark, and an app shell
   rail whose collapse rides a checkbox's `:checked`.
+- `FilterLinks` — a row of filter links (`items` of `label` node, `href`, `count?`, `current?`,
+  `mix?`, `attrs?` of `data-*`) narrowing one list, the current one marked `aria-current="page"`;
+  it scrolls sideways on a narrow screen, or wraps with `wrap`, restyled through `--ui-filter-links-*`.
+- `Pager` — `previous` and `next` links (`href`, `label` node, `caption?`, `rel?`) at a row's two
+  ends with arrows, and `children` such as "Page 2 of 5" between them; a missing side leaves its
+  end empty, restyled through `--ui-pager-*`.
 - `Disclosure`, `Accordion` — `<details>` sections, alone or stacked.
 - `ListBox` — selectable rows sharing one native grouping name.
 - `SelectionIndicator`, `SentinelRow` — a selection marker, and a muted row holding a loading or
@@ -249,6 +255,11 @@ Every export carries JSDoc, so the editor shows each full signature.
 - `RangeMonths` — consecutive month grids whose days are links the caller builds, for picking a
   stay's range or a single date without script; booked days are struck through and a range never
   crosses one.
+- `Callout` — a static aside (`kind`: `note` | `tip` | `warning` | `danger`, translated `label`, optional `title`).
+- `CodeBlock` — titled code card: file icon by extension or "Terminal", `highlight`/`add`/`remove` lines, `lineNumbers`, copy without prompts. Tokens read the `--highlight-*` properties of `@sdxc/highlight/styles.css` when the page loads it, and a built-in palette in the page's `color-scheme` otherwise.
+- `CopyButton` — copies the text of the element `target` names and announces `copiedLabel`; the island `CodeBlock` hydrates (`@sdxc/ui/copy-button`).
+- `AnchorHeading` — heading with an `id`, a `#` link on hover and focus, `--ui-docs-scroll-margin`, a `:target` flash.
+- `TableOfContents` — "On this page" `rail` or sticky `bar`: a marker slides over every section on screen and reaches the last; island `@sdxc/ui/table-of-contents`.
 
 ### Landing (`@sdxc/ui/landing`)
 
@@ -310,34 +321,28 @@ one the page uses in the browser entry.
 - `DocsLayout` — docs shell: docked `sidebar` (drawer below `dock`), article `measure`, heading rail from 75rem, sticky bar with menu and `toc`.
 - `DocsHub` — docs home routing by task: `search`, `topics` chips, larger `start` cards, `sections` with counts, `popular`.
 - `DocsNotFound` — docs 404 body: the missing `path`, a `search` pre-filled by `searchQueryFromPath(path)`, start `links`.
-- `Callout` — static docs aside (`kind`: `note` | `tip` | `warning` | `danger`, translated `label`, optional `title`).
 - `Steps`, `Steps.Item` — numbered procedure with CSS counters and a rail; each `title` is a heading with an optional `id`.
 - `FileTree` — project layout from `nodes`: `<details>` directories, per-type file icons, `highlight` pill, `comment`, `"…"`.
 - `UiLabel`, `UiPath` — a product control's name as a sans chip, and a click path of chips joined by `→`.
 - `PlanNotice` — the one-sentence plan or role box under a help page's title.
-- `CodeBlock` — titled code card: file icon by extension or "Terminal", `highlight`/`add`/`remove` lines, `lineNumbers`, copy without prompts. Tokens read the `--highlight-*` properties of `@sdxc/highlight/styles.css` when the page loads it, and a built-in palette in the page's `color-scheme` otherwise.
 - `CodeTabs` — radio tabs over code; `syncKey` switches every set together and `persist` (`cookie` | `local`) remembers it.
 - `InstallCommand` — `packages` (and `dev`) spelled for npm, pnpm, yarn and bun in `CodeTabs` synced on `package-manager`.
 - `PropsTable` — name/type/default/required/description `rows`; `children` expand in place, rows stack below 36rem.
-- `CopyButton`, `CodeTabsSync` — the islands the above hydrate (`@sdxc/ui/docs/copy-button`, `@sdxc/ui/docs/code-tabs-sync`).
+- `CodeTabsSync` — the island `CodeTabs` hydrates (`@sdxc/ui/docs/code-tabs-sync`).
 - `DocsPageHeader` — breadcrumb, `<h1>`, lead, `notice`, and a meta row with `updated` (a `<time>`) and `actions`.
 - `PageActions` — "Copy page" split button over a popover menu of `links`; the copy is the island `@sdxc/ui/docs/page-actions`.
-- `AnchorHeading` — heading with an `id`, a `#` link on hover and focus, `--ui-docs-scroll-margin`, a `:target` flash.
 - `NextSteps` — hand-written "Next steps" heading plus 2–4 links, as `cards` or a `list`.
 - `DocsFeedback` — "Was this helpful?" form posting `helpful`, `page` and `note` without JavaScript; `state="sent"` thanks.
 - `DocsPager` — previous/next whole-card links from `findNeighbours(tree, path, { boundary })`.
 - `DocsNav` — docs sidebar from a `DocsTree`: current page marked and scrolled into view, `<details>` groups, optional title `filter`, `footer`; island `@sdxc/ui/docs/docs-nav-tools`.
-- `TableOfContents` — "On this page" `rail` or sticky `bar`: a marker slides over every section on screen and reaches the last; island `@sdxc/ui/docs/table-of-contents`.
 - `DocsTree`, `flattenDocsTree(tree)`, `findNeighbours(tree, path, { boundary: "section" | "none" })` —
   the sidebar's data, walked in reading order by the pager.
 
-| Helper                       | Host                     | Adds                                                                  |
-| ---------------------------- | ------------------------ | --------------------------------------------------------------------- |
-| `tocSpy()`                   | a `TableOfContents` list | Sections on screen marked, the marker slid over them, the lead named. |
-| `docsNavTools()`             | an element in `DocsNav`  | The current page scrolled into view; the title filter.                |
-| `codeTabsSync(key, persist)` | an element in `CodeTabs` | Every set sharing `key` switches together; the choice is remembered.  |
-| `copyFeedback(copiedLabel)`  | a copy button            | `data-copied` for 2s and the label announced after a copy.            |
-| `copyFromUrl(href, failed?)` | a copy button            | Fetches `href` and copies its body; dispatches `ui:copy`.             |
+| Helper                       | Host                     | Adds                                                                 |
+| ---------------------------- | ------------------------ | -------------------------------------------------------------------- |
+| `docsNavTools()`             | an element in `DocsNav`  | The current page scrolled into view; the title filter.               |
+| `codeTabsSync(key, persist)` | an element in `CodeTabs` | Every set sharing `key` switches together; the choice is remembered. |
+| `copyFromUrl(href, failed?)` | a copy button            | Fetches `href` and copies its body; dispatches `ui:copy`.            |
 
 ### Chat (`@sdxc/ui/chat`)
 
@@ -555,6 +560,42 @@ Calendars, schedules and finding a time together.
 - `layoutTimedItems()`, `layoutSpanItems()` — the overlap columns and all-day rows the views place
   events with, for a custom view.
 
+### Blog (`@sdxc/ui/blog`)
+
+The parts of a blog. Props are plain values, dates are `YYYY-MM-DD` days rendered as `<time>` in
+UTC for a `locale`, and every label is a prop with an English default. Each component lists the
+custom properties its inner parts read in its `CustomProperties` type; set them on the root
+through `mix` or `style` to restyle a part, and a caller's `data-slot` replaces the root's.
+
+- `PostEntry` — one post in a list: `.Date`, `.Kind`, `.Title` (`href`, `aside`), `.Lead`, `.Body` and
+  `.Meta`, laid out as a `stack`, a `margin` log with the kind in a gutter, or a dense `row` with the
+  date in a column of its own; `featured` tints it.
+- `PostStream` — entries ruled apart by hairlines, grouped into `.Section`s whose headings stick while
+  their section scrolls.
+- `PostByline` — `author` (`name`, `initials`, `image`, `href`) or a `portrait`, `date` after an optional
+  `dateLabel`, `updated` and `minutes`, plus `children` as more facts, joined by middots (or any
+  `--ui-post-byline-separator`).
+- `TagList`, `TagCloud` — a post's `tags` as a labelled row of `#` links (chips or a separator through
+  its properties), and every tag sized in five steps by its `count` (`weighted={false}` for one size,
+  `counts="hidden"` to keep counts for screen readers only).
+- `LinkHost` — an outbound link's host without `www.` and an arrow out, on one line; `variant="chip"`.
+- `SeriesNav` — "Part n of m", the series `title` (or a `header` of your own) and its `parts`, the current
+  one unlinked, then the next part (`nextLabel` may be a function of it), or `lastLabel` on the last;
+  `collapsible` folds the parts into an open `<details>`.
+- `ArchiveList` — `groups` of `entries` (`date`, `title`, `href`, `kind`, `lead`, `extra`), one dense line
+  each under a heading with its count, and a jump list when there is more than one group
+  (`jumpLabel={false}` drops it).
+- `Widget` — a sidebar section: an uppercase `heading` under a brand rule, then its content.
+- `BlogMasthead` — the blog's `title` linking `href`, with `tagline`, `mark` and an `art` band; the title
+  is a paragraph, so each page keeps its own `h1`.
+- `AuthorCard` — `name`, `subtitle`, `bio`, a portrait from `image`, `initials` or `portrait`, and
+  `links`, as a `row` or `stack`, `plain` or `tinted`; `children` such as a sign-up form go under the text.
+- `NewsletterForm` — an email field and a submit button posting to `action`, side by side when the form
+  is wide enough.
+- `ArticleLayout` — a post's page: `header`, the body at a `measure` and a `footer`, with the `outline`
+  in a sticky rail beside the body on a wide layout and in a sticky bar (named by `barLabel`) above it
+  on a narrow one.
+
 ### Component helpers
 
 - `readFormContext(handle): Form.Context | undefined` and
@@ -580,6 +621,7 @@ Each mixin module documents why it needs JavaScript and what still works without
 | `comboboxFilter()`              | `ComboBox.Input`                | As-you-type narrowing.                                                              |
 | `commandFilter(model)`          | `Command`                       | Items hidden by a `FilterModel` query.                                              |
 | `commandKeys(model)`            | `Command`                       | Arrow keys over matches; Enter activates the active item's link/button.             |
+| `copyFeedback(copiedLabel)`     | a copy button                   | `data-copied` for 2s and the label announced after a copy.                          |
 | `copyToClipboard()`             | a button                        | Copies the text of its `commandfor` target, minus `data-copy-exclude`.              |
 | `dialogDismiss()`               | an element in a `<dialog>`      | Closes the dialog on a backdrop press or a followed link.                           |
 | `dismiss(options?)`             | an alert or toast               | Auto-dismiss countdown paused on hover, plus a `--ui-dismiss` command.              |
@@ -604,6 +646,7 @@ Each mixin module documents why it needs JavaScript and what still works without
 | `stepper(options?)`             | `NumberField.Group`             | Press-and-hold repeat on the step buttons.                                          |
 | `tabKeys(options?)`             | `Tabs.List`                     | Arrow, Home/End tab activation.                                                     |
 | `themeToggle(options?)`         | any host                        | `--ui-theme-light`/`-dark`/`-system` commands saved to a cookie.                    |
+| `tocSpy()`                      | a `TableOfContents` list        | Sections on screen marked, the marker slid over them, the lead named.               |
 | `validate(schema)`              | a form control                  | A `remix/data-schema` check through `setCustomValidity()`.                          |
 | `viewTransition()`              | a `SharedElement` island        | A View Transition across a same-document reload.                                    |
 

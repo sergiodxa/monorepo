@@ -1,10 +1,8 @@
 /**
  * Wires a SearchField's clear button to empty its associated input alone, and
  * keeps the button — shipped `hidden` in markup — showing exactly while that
- * input holds a value. Script is required since a form button can only submit
- * or reset every field, and no built-in browser command clears a single input
- * on its own — WebKit's native `type="search"` cancel affordance is the only
- * fallback.
+ * input holds a value. With script off the button stays hidden and the search
+ * input's own cancel button clears the field.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026

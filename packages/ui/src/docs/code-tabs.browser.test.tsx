@@ -13,7 +13,8 @@ import type { RenderResult } from "remix/component/test";
 import { render } from "remix/component/test";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
-import { CodeBlock } from "./code-block.js";
+import { CodeBlock } from "../components/code-block.js";
+
 import { CodeTabs } from "./code-tabs.js";
 import { InstallCommand, installLine } from "./install-command.js";
 import { codeTabsStorageKey, readCodeTabsCookie } from "./mixins/code-tabs-sync.js";

@@ -1,0 +1,576 @@
+/**
+ * One post in any list of posts: its kind, title, lead or full body, and a meta row, drawn
+ * in one of three layouts so the same parts serve a stacked feed, a log with the kind in a
+ * margin column, or a dense one-line index. A featured entry sits on a tinted brand surface.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Handle, Props as TagProps, RemixNode } from "remix/component";
+
+import { fg, outline } from "@sdxc/u/color";
+import { rounded } from "@sdxc/u/effects";
+import { mergeMix, raw, vars } from "@sdxc/u/general";
+import { container, flex, flexCol, grid, items } from "@sdxc/u/layout";
+import { at } from "@sdxc/u/responsive";
+import { m, minIs, p } from "@sdxc/u/size";
+import { focusVisible, hover, when } from "@sdxc/u/state";
+import {
+	balance,
+	leading,
+	pretty,
+	tabularNums,
+	text,
+	textDecoration,
+	tracking,
+} from "@sdxc/u/typography";
+
+import { resolveHeadingLevel, TAG_BY_LEVEL } from "../components/heading-scope.js";
+
+/**
+ * Container a `margin` or `row` entry names, so its layout follows the column it sits in, not
+ * the page. A `stack` entry names none and sizes from its content inside a shrink-to-fit parent.
+ */
+const CONTAINER_NAME = "ui-post-entry";
+
+/** Entry width from which `margin` moves the kind into its column and `row` fits one line. */
+const WIDE_WIDTH = "36rem";
+
+/** The wide `row` layout's date column, set before the kind's gutter. */
+const DATE_COLUMN = "var(--ui-post-entry-date-width, 6.5rem)";
+
+/** How {@link PostEntry.Date} writes its day when the caller passes no `format`. */
+const DEFAULT_DATE_FORMAT: Intl.DateTimeFormatOptions = { dateStyle: "medium" };
+
+/**
+ * Selects an entry's kind among the grid's children, by the part marker the kit owns, so a
+ * caller's own `data-slot` on a part leaves the layout intact.
+ */
+const KIND = "[data-post-entry-part='kind']";
+
+/** Selects an entry's date among the grid's children. */
+const DATE = "[data-post-entry-part='date']";
+
+/** Selects an entry's title among the grid's children. */
+const TITLE = "[data-post-entry-part='title']";
+
+/** Selects an entry's meta row among the grid's children. */
+const META = "[data-post-entry-part='meta']";
+
+/**
+ * Prop types for {@link PostEntry} and its compound parts.
+ */
+export namespace PostEntry {
+	/**
+	 * `stack` sets every part in one column; `margin` moves the kind into a narrow column on
+	 * the left once the entry is wide enough; `row` sets kind, title and meta on one dense
+	 * line, like a row of an index, with any lead or body under the title.
+	 */
+	export type Layout = "stack" | "margin" | "row";
+
+	/**
+	 * The custom properties the entry's parts read, set on the entry through `mix` or `style`.
+	 * Each one falls back to the default look, so a caller sets only what it changes.
+	 */
+	export interface CustomProperties {
+		/** Space between the parts; 0.5rem, or 0.25rem between a `row`'s lines. */
+		"--ui-post-entry-gap"?: string;
+		/** The kind's column in `margin` and `row`; declared by the entry, so set it through `style`. */
+		"--ui-post-entry-gutter"?: string;
+		/** The title's size; declared by the entry per layout, so set it through `style`. */
+		"--ui-post-entry-title-size"?: string;
+		/** The title's typeface. */
+		"--ui-post-entry-title-font-family"?: string;
+		/** The title's weight. */
+		"--ui-post-entry-title-font-weight"?: string;
+		/** The title link's text colour under the pointer. */
+		"--ui-post-entry-title-hover-fg"?: string;
+		/** The colour of the title link's underline under the pointer; its text colour by default. */
+		"--ui-post-entry-title-hover-decoration-color"?: string;
+		/** The kind's text colour. */
+		"--ui-post-entry-kind-fg"?: string;
+		/** The kind's typeface. */
+		"--ui-post-entry-kind-font-family"?: string;
+		/** The kind's size. */
+		"--ui-post-entry-kind-font-size"?: string;
+		/** The kind's weight. */
+		"--ui-post-entry-kind-font-weight"?: string;
+		/** The kind's letter spacing. */
+		"--ui-post-entry-kind-letter-spacing"?: string;
+		/** The kind's text transform; `uppercase` by default. */
+		"--ui-post-entry-kind-text-transform"?: string;
+		/** The meta row's text and middot colour. */
+		"--ui-post-entry-meta-fg"?: string;
+		/** The meta row's typeface. */
+		"--ui-post-entry-meta-font-family"?: string;
+		/** The meta row's size. */
+		"--ui-post-entry-meta-font-size"?: string;
+		/** The date's text colour. */
+		"--ui-post-entry-date-fg"?: string;
+		/** The date's typeface. */
+		"--ui-post-entry-date-font-family"?: string;
+		/** The date's size. */
+		"--ui-post-entry-date-font-size"?: string;
+		/** The width of the date's column in a wide `row`. */
+		"--ui-post-entry-date-width"?: string;
+		/** A featured entry's surface. */
+		"--ui-post-entry-featured-bg"?: string;
+		/** A featured entry's border colour. */
+		"--ui-post-entry-featured-border-color"?: string;
+		/** The colour of a featured entry's thick leading edge. */
+		"--ui-post-entry-featured-edge-color"?: string;
+		/** The width of a featured entry's leading edge; 4px by default. */
+		"--ui-post-entry-featured-edge-width"?: string;
+	}
+
+	/** Every native `<article>` attribute, plus the entry's layout and emphasis. */
+	export interface Props extends TagProps<"article"> {
+		/** @default "stack" */
+		layout?: Layout;
+		/** Sets the entry on a tinted brand surface with a larger title, for a pinned post. */
+		featured?: boolean;
+	}
+
+	/** Every native `<p>` attribute, plus where the kind links to. */
+	export interface KindProps extends TagProps<"p"> {
+		/** The list narrowed to this kind; plain text when omitted. */
+		href?: string;
+	}
+
+	/** Every native heading attribute, plus the post's address. */
+	export interface TitleProps extends TagProps<"h1"> {
+		/** The post's page, or the linked site for a bookmark; plain text when omitted. */
+		href?: string;
+		/** The title link's `rel`, such as `"noreferrer"` for an outbound bookmark. */
+		rel?: string;
+		/** Set after the title inside the heading and outside its link, such as a host chip. */
+		aside?: RemixNode;
+	}
+
+	/** Every native `<time>` attribute, plus the day it states and how it is written. */
+	export interface DateProps extends Omit<TagProps<"time">, "datetime"> {
+		/** The day, `YYYY-MM-DD`, read as a calendar date in UTC. */
+		date: string;
+		/** @default "en-US" */
+		locale?: string;
+		/** @default { dateStyle: "medium" } */
+		format?: Intl.DateTimeFormatOptions;
+		/** Replaces the formatted day as the visible text; `datetime` still carries `date`. */
+		children?: RemixNode;
+	}
+
+	/** Every native `<p>` attribute. */
+	export interface LeadProps extends TagProps<"p"> {}
+
+	/** Every native `<div>` attribute. */
+	export interface BodyProps extends TagProps<"div"> {}
+
+	/** Every native `<div>` attribute; each child element is one meta item. */
+	export interface MetaProps extends TagProps<"div"> {}
+}
+
+/**
+ * The parts' grid inside the entry, laid out per layout: a flex column for `stack` and on a
+ * narrow `margin`; from {@link WIDE_WIDTH} a gutter column for the kind beside everything else,
+ * or kind, title and meta across one line for `row`.
+ */
+function partsLayout() {
+	return [
+		flex(),
+		flexCol(),
+		raw({ gap: "var(--ui-post-entry-gap, 0.5rem)" }),
+		when("&[data-layout='row']", [
+			grid(),
+			raw({
+				gridTemplateColumns: "var(--ui-post-entry-gutter) minmax(0, 1fr)",
+				columnGap: "1rem",
+				rowGap: "var(--ui-post-entry-gap, 0.25rem)",
+				alignItems: "baseline",
+				[`& > :not(${KIND})`]: { gridColumn: "2" },
+				[`& > ${KIND}`]: { gridColumn: "1", gridRow: "1" },
+				[`& > ${DATE}`]: { gridColumn: "1", gridRow: "1" },
+				[`&:has(> ${KIND}) > ${DATE}`]: { gridRow: "2" },
+				[`&:not(:has(> ${KIND}))`]: { gridTemplateColumns: "minmax(0, 1fr)" },
+				[`&:not(:has(> ${KIND})) > *`]: { gridColumn: "1" },
+				[`&:has(> ${DATE}):not(:has(> ${KIND}))`]: {
+					gridTemplateColumns: "var(--ui-post-entry-gutter) minmax(0, 1fr)",
+				},
+				[`&:has(> ${DATE}):not(:has(> ${KIND})) > :not(${DATE})`]: { gridColumn: "2" },
+			}),
+			at(WIDE_WIDTH, CONTAINER_NAME, [
+				raw({
+					gridTemplateColumns: "var(--ui-post-entry-gutter) minmax(0, 1fr) auto",
+					[`& > ${KIND}`]: { gridRow: "1" },
+					[`& > ${TITLE}`]: { gridColumn: "2", gridRow: "1" },
+					[`& > ${META}`]: { gridColumn: "3", gridRow: "1", justifySelf: "end" },
+					[`& > :not(${KIND}, ${TITLE}, ${META})`]: { gridColumn: "2 / -1" },
+					[`&:not(:has(> ${KIND}))`]: { gridTemplateColumns: "minmax(0, 1fr) auto" },
+					[`&:not(:has(> ${KIND})) > ${TITLE}`]: { gridColumn: "1" },
+					[`&:not(:has(> ${KIND})) > ${META}`]: { gridColumn: "2" },
+					[`&:not(:has(> ${KIND})) > :not(${TITLE}, ${META})`]: { gridColumn: "1 / -1" },
+					[`&:has(> ${DATE})`]: {
+						gridTemplateColumns: `${DATE_COLUMN} var(--ui-post-entry-gutter) minmax(0, 1fr) auto`,
+					},
+					[`&:has(> ${DATE}) > ${DATE}`]: { gridColumn: "1", gridRow: "1" },
+					[`&:has(> ${DATE}) > ${KIND}`]: { gridColumn: "2" },
+					[`&:has(> ${DATE}) > ${TITLE}`]: { gridColumn: "3" },
+					[`&:has(> ${DATE}) > ${META}`]: { gridColumn: "4" },
+					[`&:has(> ${DATE}) > :not(${DATE}, ${KIND}, ${TITLE}, ${META})`]: {
+						gridColumn: "3 / -1",
+					},
+					[`&:has(> ${DATE}):not(:has(> ${KIND}))`]: {
+						gridTemplateColumns: `${DATE_COLUMN} minmax(0, 1fr) auto`,
+					},
+					[`&:has(> ${DATE}):not(:has(> ${KIND})) > ${TITLE}`]: { gridColumn: "2" },
+					[`&:has(> ${DATE}):not(:has(> ${KIND})) > ${META}`]: { gridColumn: "3" },
+					[`&:has(> ${DATE}):not(:has(> ${KIND})) > :not(${DATE}, ${TITLE}, ${META})`]: {
+						gridColumn: "2 / -1",
+					},
+				}),
+			]),
+		]),
+		when(
+			"&[data-layout='margin']",
+			at(WIDE_WIDTH, CONTAINER_NAME, [
+				grid(),
+				raw({
+					gridTemplateColumns: "var(--ui-post-entry-gutter) minmax(0, 1fr)",
+					columnGap: "1.5rem",
+					rowGap: "var(--ui-post-entry-gap, 0.5rem)",
+					alignContent: "start",
+					[`& > :not(${KIND})`]: { gridColumn: "2" },
+					[`& > ${KIND}`]: { gridColumn: "1", gridRow: "1", paddingBlockStart: "0.3em" },
+					[`& > ${DATE}`]: { gridColumn: "1", gridRow: "1", paddingBlockStart: "0.3em" },
+					[`&:has(> ${KIND}) > ${DATE}`]: { gridRow: "2", paddingBlockStart: "0" },
+				}),
+			]),
+		),
+	];
+}
+
+/**
+ * Renders the entry as an `<article>`; a `margin` or `row` entry is its own size container, so
+ * its layout answers to the column the list gives it, and a `stack` entry sizes from its content.
+ * Restyle its parts by setting {@link PostEntry.CustomProperties} on the entry.
+ *
+ * @param handle Runtime handle carrying the host `<article>`'s props.
+ * @returns The render function producing the entry.
+ * @example
+ * <PostEntry layout="margin">
+ * 	<PostEntry.Kind href="/?type=notes">Note</PostEntry.Kind>
+ * 	<PostEntry.Title href="/notes/cache-keys">Cache keys are an API</PostEntry.Title>
+ * 	<PostEntry.Lead>Why a key's shape outlives the code that wrote it.</PostEntry.Lead>
+ * 	<PostEntry.Meta>
+ * 		<time datetime="2026-11-12">Nov 12</time>
+ * 		<span>4 min read</span>
+ * 	</PostEntry.Meta>
+ * </PostEntry>
+ * @example
+ * <PostEntry featured>
+ * 	<PostEntry.Title href="/essays/slow-web">The slow web</PostEntry.Title>
+ * </PostEntry>
+ */
+export function PostEntry(handle: Handle<PostEntry.Props>) {
+	return () => {
+		let { children, featured = false, layout = "stack", mix, ...rest } = handle.props;
+		return (
+			<article
+				data-slot="post-entry"
+				{...rest}
+				data-layout={layout}
+				data-featured={featured ? "" : undefined}
+				mix={mergeMix(
+					[
+						...(layout === "stack" ? [] : [container(CONTAINER_NAME)]),
+						minIs(0),
+						vars({
+							"ui-post-entry-gutter": layout === "row" ? "4.5rem" : "6.5rem",
+							"ui-post-entry-title-size": layout === "row" ? "1.0625rem" : "1.375rem",
+						}),
+						when("&[data-featured]", [
+							vars({ "ui-post-entry-title-size": "clamp(1.625rem, 1.3rem + 1.4vw, 2.125rem)" }),
+							p(6),
+							rounded("lg"),
+							raw({
+								backgroundColor: "var(--ui-post-entry-featured-bg, var(--ui-brand-bg-tint))",
+								border:
+									"1px solid var(--ui-post-entry-featured-border-color, var(--ui-brand-border))",
+								borderInlineStart:
+									"var(--ui-post-entry-featured-edge-width, 4px) solid var(--ui-post-entry-featured-edge-color, var(--ui-brand-bg-solid))",
+							}),
+						]),
+					],
+					mix,
+				)}
+			>
+				<div data-slot="post-entry-parts" data-layout={layout} mix={partsLayout()}>
+					{children}
+				</div>
+			</article>
+		);
+	};
+}
+
+/**
+ * The post's kind as a small upper-case label, a link to the list narrowed to that kind when
+ * given an `href`. In the `margin` layout it fills the gutter column; in `row` it fills the
+ * fixed first column, so kinds align down the list.
+ *
+ * @param handle Runtime handle carrying the host `<p>`'s props.
+ * @returns The render function producing the label.
+ * @example <PostEntry.Kind href="/?type=links">Link</PostEntry.Kind>
+ */
+PostEntry.Kind = function PostEntryKind(handle: Handle<PostEntry.KindProps>) {
+	return () => {
+		let { children, href, mix, ...rest } = handle.props;
+		return (
+			<p
+				data-slot="post-entry-kind"
+				{...rest}
+				data-post-entry-part="kind"
+				mix={mergeMix(
+					[
+						m(0),
+						text("xs"),
+						leading("snug"),
+						raw({
+							fontFamily: "var(--ui-post-entry-kind-font-family, inherit)",
+							fontSize: "var(--ui-post-entry-kind-font-size, var(--ui-text-xs, 0.75rem))",
+							fontWeight: "var(--ui-post-entry-kind-font-weight, 600)",
+							letterSpacing:
+								"var(--ui-post-entry-kind-letter-spacing, var(--ui-tracking-wider, 0.05em))",
+							textTransform: "var(--ui-post-entry-kind-text-transform, uppercase)",
+							color: "var(--ui-post-entry-kind-fg, var(--ui-brand-fg))",
+						}),
+					],
+					mix,
+				)}
+			>
+				{href === undefined ? (
+					children
+				) : (
+					<a
+						href={href}
+						mix={[
+							fg("inherit"),
+							textDecoration("none"),
+							rounded("sm"),
+							hover(textDecoration("underline")),
+							focusVisible(outline({ color: "brand.ring", offset: 2 })),
+						]}
+					>
+						{children}
+					</a>
+				)}
+			</p>
+		);
+	};
+};
+
+/**
+ * The post's title in the heading element matching the nearest ambient heading level, `<h1>`
+ * where nothing supplies one. Its link reads as type until hovered; the size follows the
+ * entry's layout and featured state.
+ *
+ * @param handle Runtime handle carrying the host heading element's props.
+ * @returns The render function producing the heading.
+ * @example <PostEntry.Title href="/essays/slow-web">The slow web</PostEntry.Title>
+ * @example
+ * <PostEntry.Title href={url} rel="noreferrer" aside={<LinkHost href={url} variant="chip" />}>
+ * 	An RFC worth reading
+ * </PostEntry.Title>
+ */
+PostEntry.Title = function PostEntryTitle(handle: Handle<PostEntry.TitleProps>) {
+	return () => {
+		let { aside, children, href, mix, rel, ...rest } = handle.props;
+		let level = resolveHeadingLevel(handle);
+		let Tag = TAG_BY_LEVEL[level];
+		return (
+			<Tag
+				data-slot="post-entry-title"
+				{...rest}
+				data-post-entry-part="title"
+				data-heading-level={level}
+				mix={mergeMix(
+					[
+						m(0),
+						raw({
+							fontFamily: "var(--ui-post-entry-title-font-family, inherit)",
+							fontSize: "var(--ui-post-entry-title-size)",
+							fontWeight: "var(--ui-post-entry-title-font-weight, 600)",
+						}),
+						leading("tight"),
+						tracking("tight"),
+						balance(),
+						fg("neutral.emphasis"),
+					],
+					mix,
+				)}
+			>
+				{href === undefined ? (
+					children
+				) : (
+					<a
+						href={href}
+						rel={rel}
+						mix={[
+							fg("inherit"),
+							textDecoration("none"),
+							rounded("sm"),
+							hover([
+								textDecoration("underline"),
+								raw({
+									color: "var(--ui-post-entry-title-hover-fg, var(--ui-brand-fg))",
+									textDecorationColor:
+										"var(--ui-post-entry-title-hover-decoration-color, currentColor)",
+								}),
+							]),
+							focusVisible(outline({ color: "brand.ring", offset: 2 })),
+						]}
+					>
+						{children}
+					</a>
+				)}
+				{aside === undefined ? null : <> {aside}</>}
+			</Tag>
+		);
+	};
+};
+
+/**
+ * The day the post went out as a `<time>`, written for `locale` in UTC. In the `row` layout it
+ * takes a column of its own before the kind once the entry is wide, and sits under the kind in
+ * its gutter on a phone; in `margin` it sits in the gutter under the kind.
+ *
+ * @param handle Runtime handle carrying the host `<time>`'s props.
+ * @returns The render function producing the date.
+ * @example <PostEntry.Date date="2026-11-12" />
+ * @example <PostEntry.Date date="2026-11-12" format={{ month: "short", day: "numeric" }} />
+ */
+PostEntry.Date = function PostEntryDate(handle: Handle<PostEntry.DateProps>) {
+	return () => {
+		let {
+			children,
+			date,
+			format = DEFAULT_DATE_FORMAT,
+			locale = "en-US",
+			mix,
+			...rest
+		} = handle.props;
+		return (
+			<time
+				data-slot="post-entry-date"
+				{...rest}
+				data-post-entry-part="date"
+				datetime={date}
+				mix={mergeMix(
+					[
+						m(0),
+						text("sm"),
+						leading("snug"),
+						tabularNums(),
+						raw({
+							fontFamily: "var(--ui-post-entry-date-font-family, inherit)",
+							fontSize: "var(--ui-post-entry-date-font-size, var(--ui-text-sm, 0.875rem))",
+							color: "var(--ui-post-entry-date-fg, var(--ui-neutral-fg-muted))",
+						}),
+					],
+					mix,
+				)}
+			>
+				{children ??
+					new Intl.DateTimeFormat(locale, { ...format, timeZone: "UTC" }).format(
+						new Date(`${date}T00:00:00Z`),
+					)}
+			</time>
+		);
+	};
+};
+
+/**
+ * The post's summary, a paragraph in the body colour that a reader picks the post by.
+ *
+ * @param handle Runtime handle carrying the host `<p>`'s props.
+ * @returns The render function producing the paragraph.
+ * @example <PostEntry.Lead>Why a key's shape outlives the code that wrote it.</PostEntry.Lead>
+ */
+PostEntry.Lead = function PostEntryLead(handle: Handle<PostEntry.LeadProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<p
+				data-slot="post-entry-lead"
+				{...rest}
+				mix={mergeMix([m(0), fg("neutral"), leading("relaxed"), pretty()], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * The post shown in full where it is listed, such as a short note; it holds any rendered
+ * content, a `Typeset` included, at the entry's measure.
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the body.
+ * @example <PostEntry.Body><Typeset preset="docs">{note}</Typeset></PostEntry.Body>
+ */
+PostEntry.Body = function PostEntryBody(handle: Handle<PostEntry.BodyProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div data-slot="post-entry-body" {...rest} mix={mergeMix([minIs(0), fg("neutral")], mix)} />
+		);
+	};
+};
+
+/**
+ * The facts under a post (date, reading time, host, tags) as one wrapping row, each child
+ * element an item and every item after the first led by a middot. In the `row` layout it
+ * takes the line's last column, aligned to the end.
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the row.
+ * @example
+ * <PostEntry.Meta>
+ * 	<time datetime="2026-11-12">Nov 12, 2026</time>
+ * 	<span>8 min read</span>
+ * 	<TagList tags={tags} />
+ * </PostEntry.Meta>
+ */
+PostEntry.Meta = function PostEntryMeta(handle: Handle<PostEntry.MetaProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="post-entry-meta"
+				{...rest}
+				data-post-entry-part="meta"
+				mix={mergeMix(
+					[
+						flex(),
+						items("baseline"),
+						raw({ flexWrap: "wrap", columnGap: "0.5em", rowGap: "0.25em" }),
+						text("sm"),
+						leading("snug"),
+						raw({
+							fontFamily: "var(--ui-post-entry-meta-font-family, inherit)",
+							fontSize: "var(--ui-post-entry-meta-font-size, var(--ui-text-sm, 0.875rem))",
+							color: "var(--ui-post-entry-meta-fg, var(--ui-neutral-fg-muted))",
+						}),
+						when(
+							"& > * + *::before",
+							raw({
+								content: '"·"',
+								marginInlineEnd: "0.5em",
+								color: "var(--ui-post-entry-meta-fg, var(--ui-neutral-fg-muted))",
+							}),
+						),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};

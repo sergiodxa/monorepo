@@ -18,9 +18,9 @@ import { mis } from "@sdxc/u/size";
 import { hover, when } from "@sdxc/u/state";
 import { textDecoration, weight } from "@sdxc/u/typography";
 
-import type { HeadingLevel } from "../components/heading-scope.js";
+import type { HeadingLevel } from "./heading-scope.js";
 
-import { readAmbientLevel, TAG_BY_LEVEL } from "../components/heading-scope.js";
+import { readAmbientLevel, TAG_BY_LEVEL } from "./heading-scope.js";
 
 /**
  * Custom property setting the space a jump leaves above the heading; set it on any

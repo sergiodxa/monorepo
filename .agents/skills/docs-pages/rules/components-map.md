@@ -47,8 +47,8 @@ package once two sites need it, not in one app.
 | Keys | `Keyboard`, one per key (it draws its children as one cap) | `@sdxc/ui` |
 | Search match tint | `Highlight` | `@sdxc/ui` |
 
-Islands the browser entry must map in `PACKAGE_MODULES`: `@sdxc/ui/docs/table-of-contents`,
-`@sdxc/ui/docs/docs-nav-tools`, `@sdxc/ui/docs/copy-button`, `@sdxc/ui/docs/code-tabs-sync`,
+Islands the browser entry must map in `PACKAGE_MODULES`: `@sdxc/ui/table-of-contents`,
+`@sdxc/ui/docs/docs-nav-tools`, `@sdxc/ui/copy-button`, `@sdxc/ui/docs/code-tabs-sync`,
 `@sdxc/ui/docs/page-actions`, `@sdxc/ui/dialog-dismiss`. Everything else is server HTML.
 
 ## Contracts worth knowing

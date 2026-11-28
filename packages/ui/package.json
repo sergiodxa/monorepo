@@ -11,6 +11,8 @@
 		"./landing/*": "./src/landing/*.tsx",
 		"./docs": "./src/docs/index.ts",
 		"./docs/*": "./src/docs/*.tsx",
+		"./blog": "./src/blog/index.ts",
+		"./blog/*": "./src/blog/*.tsx",
 		"./chat": "./src/chat/index.ts",
 		"./chat/*": "./src/chat/*.tsx",
 		"./color": "./src/color/index.ts",

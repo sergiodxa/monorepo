@@ -11,8 +11,8 @@ import type { ElementProps, MixinFactory } from "remix/component";
 
 import { createMixin } from "remix/component";
 
+import { revealInScroller } from "../../utils/reveal-in-scroller.js";
 import { filterWords, titleMatches } from "../utils/docs-filter.js";
-import { revealInScroller } from "../utils/reveal-in-scroller.js";
 
 /**
  * Works on the closest `[data-docs-nav]` around its host. The current link is the one with

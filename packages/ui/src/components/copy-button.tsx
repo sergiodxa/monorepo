@@ -19,9 +19,8 @@ import { p } from "@sdxc/u/size";
 import { hover, when } from "@sdxc/u/state";
 import { clientEntry } from "remix/component";
 
+import { copyFeedback } from "../mixins/copy-feedback.js";
 import { COPY_COMMAND, copyToClipboard } from "../mixins/copy-to-clipboard.js";
-
-import { copyFeedback } from "./mixins/copy-feedback.js";
 
 /**
  * Props {@link CopyButton} serializes into the page for hydration, which is why they are
@@ -37,7 +36,7 @@ export type CopyButtonProps = {
 };
 
 /**
- * Renders the button. The island loads from the bare `@sdxc/ui/docs/copy-button` specifier,
+ * Renders the button. The island loads from the bare `@sdxc/ui/copy-button` specifier,
  * which the app's browser entry maps to a dynamic import; until then the button is inert
  * and the code beside it stays selectable.
  *
@@ -46,7 +45,7 @@ export type CopyButtonProps = {
  * <CopyButton target="install" label={t("code.copy")} copiedLabel={t("code.copied")} />
  */
 export const CopyButton: EntryComponent<CopyButtonProps> = clientEntry(
-	"@sdxc/ui/docs/copy-button#CopyButton",
+	"@sdxc/ui/copy-button#CopyButton",
 	function CopyButton(handle) {
 		return () => {
 			let { copiedLabel, label, target } = handle.props;

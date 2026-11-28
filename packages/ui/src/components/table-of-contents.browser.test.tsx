@@ -12,7 +12,8 @@ import type { RenderResult } from "remix/component/test";
 import { render } from "remix/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 
-import { sectionsInView } from "./mixins/toc-spy.js";
+import { sectionsInView } from "../mixins/toc-spy.js";
+
 import { TableOfContents } from "./table-of-contents.js";
 
 let mounted: RenderResult | undefined;

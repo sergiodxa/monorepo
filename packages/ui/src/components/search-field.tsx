@@ -41,6 +41,12 @@ import { Button } from "./button.js";
 import { Input } from "./input.js";
 
 /**
+ * Matches an input inside a {@link SearchField.Control} whose clear button is still `hidden`:
+ * before script reveals it, or whenever the field is empty.
+ */
+const AWAITING_CLEAR_SCRIPT = ':where([data-slot="control"]:has(> [data-slot="clear"][hidden]) *)';
+
+/**
  * Prop types for {@link SearchField} and its compound parts.
  */
 export namespace SearchField {
@@ -117,9 +123,9 @@ export function SearchField(handle: Handle<SearchField.Props>) {
  * muted, decorative {@link SearchIcon} with a native `<input type="search">`
  * built on {@link Input}, inheriting its box, color, and state styling.
  *
- * The user agent's own cancel affordance is suppressed, so clearing the field is
- * {@link SearchField.Clear}'s job — one glyph the field styles and places, sitting
- * alone in the trailing corner.
+ * Clearing the field is {@link SearchField.Clear}'s job — one glyph sitting alone in the
+ * trailing corner. While that button stays `hidden`, as it does until script runs, the user
+ * agent's own cancel button clears the field instead.
  *
  * @param handle Runtime handle carrying the host `<input>`'s props.
  * @returns The render function producing the control's markup.
@@ -147,9 +153,14 @@ SearchField.Input = function SearchFieldInput(handle: Handle<SearchField.InputPr
 							pis("2.25rem"),
 							/**
 							 * {@link SearchField.Clear} draws the clear affordance, so the one the user agent draws
-							 * inside a search input holding a value is hidden to keep the two from stacking.
+							 * inside a search input holding a value is hidden to keep the two from stacking. In a
+							 * control whose clear button is still `hidden`, the native one stays as the way to
+							 * clear the field with script off.
 							 */
-							when("&::-webkit-search-cancel-button", [appearance("none"), hidden()]),
+							when(`&:not(${AWAITING_CLEAR_SCRIPT})::-webkit-search-cancel-button`, [
+								appearance("none"),
+								hidden(),
+							]),
 							when("&::-webkit-search-decoration", [appearance("none"), hidden()]),
 						],
 						mix,
@@ -199,9 +210,9 @@ SearchField.Control = function SearchFieldControl(handle: Handle<SearchField.Con
 };
 
 /**
- * Renders {@link SearchField}'s clear button: a round, icon-sized ghost
- * {@link Button} centred on the input's trailing edge, carrying `clearField()`
- * so it empties the `commandfor` input it names and shows while that input holds text.
+ * Renders {@link SearchField}'s clear button: a round ghost {@link Button} on the input's
+ * trailing edge whose `clearField()` empties the `commandfor` input and shows it while that
+ * input holds text. With script off it stays hidden and the input's own cancel button clears.
  *
  * @param handle Runtime handle carrying the host `<button>`'s props.
  * @returns The render function producing the clear button's markup.

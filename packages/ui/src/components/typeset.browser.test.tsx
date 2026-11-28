@@ -1,7 +1,7 @@
 /**
- * Lays a typeset article out in a real browser and checks that a `data-not-typeset` subtree
- * draws with none of the prose styles, while the prose around it keeps them. It reads only
- * properties the layer sets, since the browser's own defaults stand in for the reset here.
+ * Lays a typeset article out in a real browser: a `data-not-typeset` subtree draws with none
+ * of the prose styles, a figure or callout keeps a wide gap from the prose around it, and a
+ * `size` sets the body over the preset's.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -10,7 +10,10 @@
 import { render } from "remix/component/test";
 import { describe, expect, test } from "vitest";
 
+import { Callout } from "./callout.js";
 import { Typeset } from "./typeset.js";
+
+import "../reset.css";
 
 /** The color the layer paints a prose link, set on the host so it can be told apart. */
 const BRAND = "rgb(1, 2, 3)";
@@ -59,6 +62,90 @@ describe("Typeset opt-out", () => {
 
 		expect(getComputedStyle(proseList).paddingInlineStart).not.toBe(
 			getComputedStyle(list).paddingInlineStart,
+		);
+	});
+});
+
+/** The vertical space between the bottom of `above` and the top of `below`, in pixels. */
+function gapBetween(above: Element, below: Element): number {
+	return below.getBoundingClientRect().top - above.getBoundingClientRect().bottom;
+}
+
+describe("Typeset blocks", () => {
+	test("sets a figure and a callout 1.75 body sizes away from the prose around them", () => {
+		let host = document.createElement("div");
+		document.body.appendChild(host);
+		let { container } = render(
+			<Typeset size="16px">
+				<p data-probe="first">Before the code.</p>
+				<figure>
+					<pre>
+						<code>let x = 1;</code>
+					</pre>
+				</figure>
+				<p data-probe="middle">Between the blocks.</p>
+				<Callout kind="note" label="Note">
+					<p>Aside.</p>
+				</Callout>
+				<p data-probe="last">After the aside.</p>
+			</Typeset>,
+			{ container: host },
+		);
+		let first = container.querySelector("[data-probe=first]")!;
+		let figure = container.querySelector("figure")!;
+		let middle = container.querySelector("[data-probe=middle]")!;
+		let callout = container.querySelector('[data-slot="callout"]')!;
+		let last = container.querySelector("[data-probe=last]")!;
+
+		expect(gapBetween(first, figure)).toBeCloseTo(28, 0);
+		expect(gapBetween(figure, middle)).toBeCloseTo(28, 0);
+		expect(gapBetween(middle, callout)).toBeCloseTo(28, 0);
+		expect(gapBetween(callout, last)).toBeCloseTo(28, 0);
+	});
+
+	test("starts flush when a figure opens the article", () => {
+		let host = document.createElement("div");
+		document.body.appendChild(host);
+		let { container } = render(
+			<Typeset>
+				<figure>
+					<pre>
+						<code>let x = 1;</code>
+					</pre>
+				</figure>
+			</Typeset>,
+			{ container: host },
+		);
+
+		expect(getComputedStyle(container.querySelector("figure")!).marginBlockStart).toBe("0px");
+	});
+});
+
+describe("Typeset size", () => {
+	test("sets the body and the headings from size over the preset's", () => {
+		let host = document.createElement("div");
+		document.body.appendChild(host);
+		let { container } = render(
+			<Typeset preset="reading" size="22px" style={{ color: "red" }}>
+				<h2>Heading</h2>
+				<p>Body.</p>
+			</Typeset>,
+			{ container: host },
+		);
+		let typeset = container.querySelector<HTMLElement>('[data-slot="typeset"]')!;
+
+		expect(getComputedStyle(typeset).fontSize).toBe("22px");
+		expect(getComputedStyle(container.querySelector("h2")!).fontSize).toBe("33px");
+		expect(typeset.style.color).toBe("red");
+	});
+
+	test("keeps the preset's body size without size", () => {
+		let host = document.createElement("div");
+		document.body.appendChild(host);
+		let { container } = render(<Typeset preset="reading" />, { container: host });
+
+		expect(getComputedStyle(container.querySelector('[data-slot="typeset"]')!).fontSize).toBe(
+			"20px",
 		);
 	});
 });

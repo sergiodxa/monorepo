@@ -12,9 +12,8 @@ import type { RemixNode } from "remix/component";
 import { render } from "remix/component/test";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
-import { Typeset } from "../components/typeset.js";
-
 import { CodeBlock } from "./code-block.js";
+import { Typeset } from "./typeset.js";
 
 import "../theme.css";
 

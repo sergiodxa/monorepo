@@ -30,6 +30,7 @@ const NAMESPACES = [
 	"travel",
 	"finance",
 	"schedule",
+	"blog",
 ];
 
 /** The helper subpaths every kit shares. */

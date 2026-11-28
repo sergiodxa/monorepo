@@ -34,6 +34,7 @@ import {
 import { css } from "remix/component";
 
 import { easings } from "../animations/tokens.js";
+import { mergeStyle } from "../utils/merge-style.js";
 
 /**
  * Named container {@link Typeset} declares on its own host, so its wide-table
@@ -64,6 +65,12 @@ const PRESET_BODY_SIZE: Record<Typeset.Preset, string> = {
  * still leaves the docs body, which is the preset a host uses by default.
  */
 const TYPESET_SIZE = `var(--ui-typeset-size, ${PRESET_BODY_SIZE.docs})`;
+
+/**
+ * Space above and below a figure or callout set straight in the prose, wider than the flow
+ * between paragraphs so a code block or an aside reads as set apart from the text around it.
+ */
+const BLOCK_GAP = `calc(${TYPESET_SIZE} * 1.75)`;
 
 /** CSS length each edge of a wide table's own fade tapers over. */
 const TABLE_FADE_SIZE = "2.5rem";
@@ -132,6 +139,11 @@ export namespace Typeset {
 	export interface Props extends TagProps<"div"> {
 		/** Rhythm context. Defaults to {@link DEFAULT_PRESET}. */
 		preset?: Preset;
+		/**
+		 * Body size as a CSS length, written to `--ui-typeset-size` in place of the preset's;
+		 * headings and every em-based space scale from it.
+		 */
+		size?: string;
 	}
 }
 
@@ -169,12 +181,13 @@ function prose(selector: `&${string}`): `&${string}` {
  */
 export function Typeset(handle: Handle<Typeset.Props>) {
 	return () => {
-		let { preset, mix, ...rest } = handle.props;
+		let { preset, size, style, mix, ...rest } = handle.props;
 		let resolvedPreset = preset ?? DEFAULT_PRESET;
 
 		return (
 			<div
 				{...rest}
+				style={size === undefined ? style : mergeStyle(style, { "--ui-typeset-size": size })}
 				data-preset={resolvedPreset}
 				data-slot="typeset"
 				mix={mergeMix(
@@ -212,6 +225,24 @@ export function Typeset(handle: Handle<Typeset.Props>) {
 							prose("& > * + div[data-heading-level] > :first-child"),
 							raw({
 								marginBlockStart: "var(--ui-typeset-flow, 1.25em)",
+							}),
+						),
+						when(
+							prose('& > :where(figure, [data-slot="callout"])'),
+							raw({
+								marginBlock: BLOCK_GAP,
+							}),
+						),
+						when(
+							prose('& > :where(figure, [data-slot="callout"]):first-child'),
+							raw({
+								marginBlockStart: "0",
+							}),
+						),
+						when(
+							prose('& > :where(figure, [data-slot="callout"]):last-child'),
+							raw({
+								marginBlockEnd: "0",
 							}),
 						),
 						when(

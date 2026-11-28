@@ -22,7 +22,7 @@ import { describe, expect, test } from "vitest";
 const MODULES = import.meta.glob<Record<string, unknown>>(
 	[
 		"./*.tsx",
-		"../{landing,docs,chat,color,app,video,map,travel,finance}/*.tsx",
+		"../{landing,docs,chat,color,app,video,map,travel,finance,blog}/*.tsx",
 		"!./*.test.tsx",
 		"!../*/*.test.tsx",
 	],
@@ -104,6 +104,10 @@ const PROBE_ROUTE = {
  * A compound's members render with their root's entry, so it carries their props too.
  */
 const PROBE_OVERRIDES: Record<string, Record<string, unknown>> = {
+	PostByline: { date: "2026-11-28" },
+	SeriesNav: { title: "a", parts: [{ title: "a", href: "/a", current: true }] },
+	TagCloud: { tags: [{ label: "a", href: "/a", count: 1 }] },
+	TagList: { tags: [{ label: "a", href: "/a" }] },
 	RatingInput: { legend: "a", labels: ["a", "b"] },
 	GeoMap: {
 		id: "a",

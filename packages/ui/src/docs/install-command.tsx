@@ -9,9 +9,10 @@
 
 import type { Handle, Props as TagProps } from "remix/component";
 
+import { CodeBlock } from "../components/code-block.js";
+
 import type { CodeTabsPersistence } from "./mixins/code-tabs-sync.js";
 
-import { CodeBlock } from "./code-block.js";
 import { CodeTabs } from "./code-tabs.js";
 
 /** The managers on offer, in the order the strip reads; the first is the default choice. */
