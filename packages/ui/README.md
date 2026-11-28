@@ -463,20 +463,21 @@ Dashboard and workspace components.
   `layout="stage"` fills the box it is given for a film or episode: `.Overlay` floats over the top,
   the bar and overlay fade while it plays and the pointer rests, and `.Group` (`start`, `center`,
   `end`), `.Skip`, `.Mute` and `.Heading` arrange the bar; the page's keys play, skip, mute and
-  go full screen.
-- `VideoCard` — a title as one link: 16:9 or 2:3 art, a badge at the top or foot, a watched bar,
-  its name and meta.
-- `VideoShelf` — a titled row of `.Item`s that scrolls sideways; `VideoShelfSync` reveals paging
-  buttons at its edges.
-- `EpisodeList` — a season as an `<ol>` of `.Item` links with a still, number, runtime, synopsis
-  and watched bar.
-- `TitleHero` — a title's art edge to edge under the top bar, faded into the page, with
-  `.Eyebrow`, `.Title`, `.Facts`, `.Rating`, `.Summary` and `.Actions`.
-- `ReelFeed` — a full-height vertical feed of `.Item` videos, one per screen on scroll snap;
-  `ReelFeedSync` preloads the next reel, pauses the rest, steps one reel per key or wheel flick
-  and follows each reel's address.
-- `StoryViewer` — full-screen `.Group`s of timed `.Segment`s under progress bars, with link tap
-  zones; `StoryViewerSync` advances, pauses on hold and closes on a swipe down.
+  go full screen. `.Caption` holds `.Title` and `.Meta`; `.Chapters` and `.Transcript` take an
+  `aria-label` and a `.SideLabel`.
+- `VideoCard` — a title as one link with a watched bar: `.Art` (with a `.Badge`), `.Title`, `.Meta`.
+- `VideoShelf` — `.Title`, `.Action` and a `.Scroller` of `.Item`s that scrolls sideways;
+  `VideoShelfSync` reveals paging buttons at its edges.
+- `EpisodeList` — a season as an `<ol>` of `.Item` links with `.Still`, `.Title`, `.Duration`,
+  `.Synopsis`, its number and a watched bar.
+- `TitleHero` — `.Art` edge to edge under the top bar, faded into the page, with `.Eyebrow`,
+  `.Title`, `.Facts`, `.Rating`, `.Summary` and `.Actions`.
+- `ReelFeed` — a full-height `.Scroller` of `.Item` videos (`.Backdrop`, `.Overlay`), one per
+  screen on scroll snap; `ReelFeedSync` preloads the next reel, pauses the rest, steps one reel
+  per key or wheel flick and follows each reel's address.
+- `StoryViewer` — full-screen `.Group`s of timed `.Segment`s under progress bars, with a
+  `.Header`, a `.Footer` and link tap zones; `StoryViewerSync` advances, pauses on hold and
+  closes on a swipe down.
 - `StoryRing` — a picture in a seen or unseen story ring.
 
 ### Audio (`@sdxc/ui/audio`)
