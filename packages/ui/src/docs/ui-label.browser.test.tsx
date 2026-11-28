@@ -60,7 +60,14 @@ describe("UiLabel", () => {
 
 describe("UiPath", () => {
 	test("joins the steps with the separator, in order", () => {
-		let root = mountInProse(<UiPath items={["Settings", "Notifications", "Add channel"]} />, 600);
+		let root = mountInProse(
+			<UiPath>
+				<UiLabel>Settings</UiLabel>
+				<UiLabel>Notifications</UiLabel>
+				<UiLabel>Add channel</UiLabel>
+			</UiPath>,
+			600,
+		);
 
 		expect(chips(root).map((chip) => chip.textContent)).toEqual([
 			"Settings",
@@ -71,17 +78,41 @@ describe("UiPath", () => {
 		expect(root.textContent).toBe("Settings → Notifications → Add channel");
 	});
 
+	test("joins one separator between each pair when a step is left out", () => {
+		let showAgents = false;
+		let root = mountInProse(
+			<UiPath>
+				<UiLabel>Settings</UiLabel>
+				{showAgents ? <UiLabel>Agents</UiLabel> : null}
+				<UiLabel>Filters</UiLabel>
+			</UiPath>,
+			600,
+		);
+
+		expect(root.textContent).toBe("Settings → Filters");
+	});
+
 	test("uses a custom separator", () => {
-		let root = mountInProse(<UiPath items={["Ajustes", "Alertas"]} separator="›" />, 600);
+		let root = mountInProse(
+			<UiPath separator="›">
+				<UiLabel>Ajustes</UiLabel>
+				<UiLabel>Alertas</UiLabel>
+			</UiPath>,
+			600,
+		);
 
 		expect(root.textContent).toBe("Ajustes › Alertas");
 	});
 
 	test("wraps between steps at 320px and never inside one", () => {
 		let root = mountInProse(
-			<UiPath
-				items={["Workspace settings", "Notification channels", "Add a new channel", "Slack"]}
-			/>,
+			<UiPath>
+				{["Workspace settings", "Notification channels", "Add a new channel", "Slack"].map(
+					(step) => (
+						<UiLabel>{step}</UiLabel>
+					),
+				)}
+			</UiPath>,
 			320,
 		);
 		let steps = chips(root);

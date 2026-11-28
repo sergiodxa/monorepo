@@ -74,33 +74,49 @@ export function UiLabel(handle: Handle<UiLabel.Props>) {
  */
 export namespace UiPath {
 	/** Native `<span>` attributes plus the controls to click, in order. */
-	export interface Props extends Omit<TagProps<"span">, "children"> {
-		/** Each control's name, in the order the reader clicks them. */
-		items: string[];
+	export interface Props extends TagProps<"span"> {
+		/** One {@link UiLabel} per control, in the order the reader clicks them. */
+		children: RemixNode;
 		/** Drawn between steps. Defaults to {@link DEFAULT_SEPARATOR}; pass `"←"` on a right-to-left page. */
 		separator?: string;
 	}
 }
 
 /**
- * Renders a click path as chips joined by a muted separator. Spaces sit around each
- * separator, so a long path breaks between steps and every chip stays whole.
+ * The steps a path's children hold, flattened and with empty entries dropped, so a
+ * conditional step or a mapped list joins with one separator between each pair.
+ *
+ * @param children The path's children.
+ * @returns Each step to draw, in order.
+ */
+function pathSteps(children: RemixNode): RemixNode[] {
+	let list: RemixNode[] = Array.isArray(children)
+		? (children as unknown[]).flat(Infinity as 1).map((child) => child as RemixNode)
+		: [children];
+	return list.filter(
+		(child) => child !== null && child !== undefined && typeof child !== "boolean",
+	);
+}
+
+/**
+ * Renders a click path: the {@link UiLabel} chips it is given, joined by a muted separator.
+ * Spaces sit around each separator, so a long path breaks between steps and every chip
+ * stays whole.
  *
  * @param handle Runtime handle carrying the host `<span>`'s props.
  * @returns The render function producing the path's markup.
  * @example
- * Open <UiPath items={[t("nav.settings"), t("settings.notifications"), t("channels.add")]} />.
+ * Open <UiPath><UiLabel>{t("nav.settings")}</UiLabel><UiLabel>{t("channels.add")}</UiLabel></UiPath>.
  */
 export function UiPath(handle: Handle<UiPath.Props>) {
 	return () => {
-		let { items, mix, separator, ...rest } = handle.props;
+		let { children, mix, separator, ...rest } = handle.props;
 		let glyph = separator ?? DEFAULT_SEPARATOR;
 
 		return (
 			<span {...rest} data-slot="ui-path" mix={mix}>
-				{items.flatMap((item, index) => {
-					let chip = <UiLabel key={`item-${index}`}>{item}</UiLabel>;
-					if (index === 0) return [chip];
+				{pathSteps(children).flatMap((step, index) => {
+					if (index === 0) return [step];
 					return [
 						" ",
 						<span
@@ -111,7 +127,7 @@ export function UiPath(handle: Handle<UiPath.Props>) {
 							{glyph}
 						</span>,
 						" ",
-						chip,
+						step,
 					];
 				})}
 			</span>

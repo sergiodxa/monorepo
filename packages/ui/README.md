@@ -328,12 +328,12 @@ Landing bands, composition craft and animated visuals. Every piece imports from
 The docs shell, navigation and content blocks. Islands load as `@sdxc/ui/docs/<name>`; map each
 one the page uses in the browser entry.
 
-- `DocsLayout` — docs shell: docked `sidebar` (drawer below `dock`), article `measure`, heading rail from 75rem, sticky bar with menu and `toc`.
-- `DocsHub` — docs home routing by task: `search`, `topics` chips, larger `start` cards, `sections` with counts, `popular`.
-- `DocsNotFound` — docs 404 body: the missing `path`, a `search` pre-filled by `searchQueryFromPath(path)`, start `links`.
-- `Steps`, `Steps.Item` — numbered procedure with CSS counters and a rail; each `title` is a heading with an optional `id`.
-- `FileTree` — project layout from `nodes`: `<details>` directories, per-type file icons, `highlight` pill, `comment`, `"…"`.
-- `UiLabel`, `UiPath` — a product control's name as a sans chip, and a click path of chips joined by `→`.
+- `DocsLayout` — docs shell from `toc` and `dock`: `.Header`, `.Shell` (`.Sidebar`, `.Content` with `.Bar`/`.Menu`/`.BarOutline` and `.Article`, `.Rail`/`.Outline`, `.Footer`), `.Drawer` (`.DrawerHeader`, `.DrawerTitle`, `.DrawerClose`, `.DrawerContent`).
+- `DocsHub` — docs home: `.Header` (`.Intro`, `.Eyebrow`, `.Title`, `.Lead`, `.Search`, `.Topics`/`.Topic`), `.Block kind` (`start` | `sections` | `popular`) with `.BlockTitle`, `.List` and `.Card` parts.
+- `DocsNotFound` — docs 404 body: `.Header` (`.Eyebrow`, `.Title`, `.Body`, `.Path`), `.Search` (pre-fill with `searchQueryFromPath`), `.Links`/`.LinksTitle`/`.List`/`.Link`.
+- `Steps`, `Steps.Item`, `Steps.Title` — numbered procedure with CSS counters and a rail; each `.Title` is a heading with an optional `id`.
+- `FileTree` — project layout from `nodes`: `<details>` directories, per-type file icons, `highlight` pill, `comment`, `"…"`; `.Title` captions it.
+- `UiLabel`, `UiPath` — a product control's name as a sans chip, and a click path of `UiLabel` children joined by `→`.
 - `PlanNotice` — the one-sentence plan or role box under a help page's title.
 - `CodeTabs` — radio tabs over code; `syncKey` switches every set together and `persist` (`cookie` | `local`) remembers it.
 - `InstallCommand` — `packages` (and `dev`) spelled for npm, pnpm, yarn and bun in `CodeTabs` synced on `package-manager`.
