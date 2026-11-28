@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps } from "remix/component";
 
 import { visuallyHidden } from "@sdxc/u/a11y";
 import { mergeMix, raw } from "@sdxc/u/general";
@@ -24,25 +24,25 @@ export namespace EpisodeList {
 	/** Every native `<ol>` attribute, with {@link EpisodeList.Item} children. */
 	export interface Props extends TagProps<"ol"> {}
 
-	/** One episode; every native `<li>` attribute but `title`, plus the episode's content. */
-	export interface ItemProps extends Omit<TagProps<"li">, "title" | "children"> {
+	/** One episode; every native `<li>` attribute, plus where it plays and how far it was watched. */
+	export interface ItemProps extends TagProps<"li"> {
 		/** Where the episode plays. */
 		href: string;
-		/** The episode's number in its season, drawn large beside the still. */
+		/** The episode's number in its season, drawn large beside the still and before the title. */
 		number: number;
-		title: string;
-		/** The still, drawn edge to edge in a 16:9 frame. */
-		still: RemixNode;
-		/** The running time as it reads, such as "48 min". */
-		duration?: string;
-		/** One or two sentences on the episode. */
-		synopsis?: RemixNode;
-		/** The share watched, from 0 to 1. */
+		/** The share watched, from 0 to 1, drawn along the still's foot. */
 		progress?: number;
 		/** What a screen reader hears for the bar, such as "Watched 60%". */
 		progressLabel?: string;
 		/** Marks the episode the viewer is up to, with `aria-current` on its link. */
 		current?: boolean;
+	}
+
+	/** What a row shares with its parts. */
+	export interface ItemContext {
+		number?: number;
+		/** The clamped share watched, or `null` when the row draws no bar. */
+		watched: number | null;
 	}
 }
 
@@ -52,7 +52,12 @@ export namespace EpisodeList {
  *
  * @example
  * <EpisodeList aria-label="Season 1">
- * 	<EpisodeList.Item href="/watch/1" number={1} title="Low Tide" still={<Still />} duration="52 min" />
+ * 	<EpisodeList.Item href="/watch/1" number={1}>
+ * 		<EpisodeList.Still><Still /></EpisodeList.Still>
+ * 		<EpisodeList.Title>Low Tide</EpisodeList.Title>
+ * 		<EpisodeList.Duration>52 min</EpisodeList.Duration>
+ * 		<EpisodeList.Synopsis>The harbour freezes over.</EpisodeList.Synopsis>
+ * 	</EpisodeList.Item>
  * </EpisodeList>
  */
 export function EpisodeList(handle: Handle<EpisodeList.Props>) {
@@ -81,26 +86,25 @@ export function EpisodeList(handle: Handle<EpisodeList.Props>) {
 	};
 }
 
+/** The context a part reads, or a row with no number and no bar when it renders alone. */
+function rowOf(handle: Handle<unknown>): EpisodeList.ItemContext {
+	let context = handle.context.get(EpisodeList.Item) as EpisodeList.ItemContext | undefined;
+	return context ?? { watched: null };
+}
+
 /**
- * One episode row. The whole row is the link; its wash lights on hover and focus, and the still
- * lifts a little under the pointer, held still under reduced motion.
+ * One episode row: its number, then a {@link EpisodeList.Still}, a {@link EpisodeList.Title}
+ * with a {@link EpisodeList.Duration} at the end of its line, and a {@link EpisodeList.Synopsis}.
+ * Wide, the still sits beside the text; on a phone, the synopsis wraps under both. The whole row
+ * is the link; its wash lights on hover and focus, and the still lifts a little under the pointer.
  */
-EpisodeList.Item = function EpisodeListItem(handle: Handle<EpisodeList.ItemProps>) {
+EpisodeList.Item = function EpisodeListItem(
+	handle: Handle<EpisodeList.ItemProps, EpisodeList.ItemContext>,
+) {
 	return () => {
-		let {
-			current,
-			duration,
-			href,
-			mix,
-			number,
-			progress,
-			progressLabel,
-			still,
-			synopsis,
-			title,
-			...rest
-		} = handle.props;
+		let { children, current, href, mix, number, progress, progressLabel, ...rest } = handle.props;
 		let watched = progress === undefined ? null : clampProgress(progress);
+		handle.context.set({ number, watched });
 
 		return (
 			<li {...rest} data-slot="episode-list-item" mix={mergeMix([], mix)}>
@@ -111,8 +115,8 @@ EpisodeList.Item = function EpisodeListItem(handle: Handle<EpisodeList.ItemProps
 						raw({
 							position: "relative",
 							display: "grid",
-							gridTemplateColumns: "minmax(0, 9rem) minmax(0, 1fr)",
-							gridTemplateAreas: '"still head" "copy copy"',
+							gridTemplateColumns: "minmax(0, 9rem) minmax(0, 1fr) auto",
+							gridTemplateAreas: '"still title duration" "copy copy copy"',
 							alignItems: "center",
 							columnGap: "0.875rem",
 							rowGap: "0.625rem",
@@ -122,20 +126,30 @@ EpisodeList.Item = function EpisodeListItem(handle: Handle<EpisodeList.ItemProps
 							textDecoration: "none",
 							outline: "none",
 							transition: "background-color 140ms ease",
+							"& > [data-episode-list-part=still]": { gridArea: "still" },
+							"& > [data-episode-list-part=title]": { gridArea: "title", alignSelf: "center" },
+							"& > [data-episode-list-part=duration]": {
+								gridArea: "duration",
+								alignSelf: "center",
+							},
+							"& > [data-episode-list-part=synopsis]": { gridArea: "copy", alignSelf: "start" },
 							[`@container ${CONTAINER} (min-width: 40rem)`]: {
-								gridTemplateColumns: "2.5rem minmax(0, 13rem) minmax(0, 1fr)",
-								gridTemplateAreas: '"number still head" "number still copy"',
+								gridTemplateColumns: "2.5rem minmax(0, 13rem) minmax(0, 1fr) auto",
+								gridTemplateAreas: '"number still title duration" "number still copy copy"',
 								alignItems: "start",
 								columnGap: "1.25rem",
 								rowGap: "0.375rem",
 								padding: "1rem",
+								"& > [data-episode-list-part=title], & > [data-episode-list-part=duration]": {
+									alignSelf: "end",
+								},
 							},
 						}),
 						when("&:hover", raw({ backgroundColor: "var(--ui-neutral-bg-tint-hover)" })),
 						when("&:focus-visible", raw({ boxShadow: "inset 0 0 0 2px var(--ui-brand-ring)" })),
 						when("&[aria-current]", raw({ backgroundColor: "var(--ui-neutral-bg-tint-hover)" })),
 						motionSafe(
-							when("&:hover [data-slot=episode-still] > :first-child", raw({ scale: "1.04" })),
+							when("&:hover [data-episode-list-part=still] > :first-child", raw({ scale: "1.04" })),
 						),
 					]}
 				>
@@ -157,73 +171,10 @@ EpisodeList.Item = function EpisodeListItem(handle: Handle<EpisodeList.ItemProps
 					>
 						{number}
 					</span>
-					<EpisodeStill watched={watched}>{still}</EpisodeStill>
-					<span
-						mix={[
-							raw({
-								gridArea: "head",
-								display: "flex",
-								alignItems: "baseline",
-								justifyContent: "space-between",
-								gap: "0.75rem",
-								minInlineSize: "0",
-								alignSelf: "center",
-								[`@container ${CONTAINER} (min-width: 40rem)`]: { alignSelf: "end" },
-							}),
-						]}
-					>
-						<span
-							data-slot="episode-title"
-							mix={[
-								raw({
-									fontSize: "0.9375rem",
-									lineHeight: "1.375rem",
-									fontWeight: "600",
-									color: "var(--ui-neutral-fg-emphasis)",
-									textWrap: "balance",
-								}),
-							]}
-						>
-							<span
-								aria-hidden="true"
-								mix={[raw({ [`@container ${CONTAINER} (min-width: 40rem)`]: { display: "none" } })]}
-							>
-								{number}.{" "}
-							</span>
-							<span mix={[visuallyHidden()]}>{number}. </span>
-							{title}
-						</span>
-						{duration === undefined ? null : (
-							<span
-								mix={[
-									raw({
-										flexShrink: "0",
-										fontSize: "0.8125rem",
-										color: "var(--ui-neutral-fg-muted)",
-										fontVariantNumeric: "tabular-nums",
-									}),
-								]}
-							>
-								{duration}
-							</span>
-						)}
-					</span>
-					<span
-						mix={[
-							raw({
-								gridArea: "copy",
-								alignSelf: "start",
-								fontSize: "0.875rem",
-								lineHeight: "1.375rem",
-								color: "var(--ui-neutral-fg)",
-							}),
-						]}
-					>
-						{synopsis}
-						{watched === null || progressLabel === undefined ? null : (
-							<span mix={[visuallyHidden()]}> {progressLabel}</span>
-						)}
-					</span>
+					{children}
+					{watched === null || progressLabel === undefined ? null : (
+						<span mix={[visuallyHidden()]}> {progressLabel}</span>
+					)}
 				</a>
 			</li>
 		);
@@ -231,35 +182,40 @@ EpisodeList.Item = function EpisodeListItem(handle: Handle<EpisodeList.ItemProps
 };
 
 /**
- * The still in its 16:9 frame with the watched bar along its foot; the bar is decorative, its
- * share spoken through the row's own text.
+ * The still in its 16:9 frame, drawn edge to edge, with the watched bar along its foot; the
+ * bar is decorative, its share spoken through the row's own text.
  */
-function EpisodeStill(handle: Handle<{ watched: number | null; children: RemixNode }>) {
+EpisodeList.Still = function EpisodeListStill(handle: Handle<TagProps<"span">>) {
 	return () => {
-		let { children, watched } = handle.props;
+		let { children, mix, ...rest } = handle.props;
+		let { watched } = rowOf(handle);
 		return (
 			<span
 				data-slot="episode-still"
-				mix={[
-					raw({
-						gridArea: "still",
-						position: "relative",
-						display: "block",
-						aspectRatio: "16 / 9",
-						overflow: "clip",
-						borderRadius: "var(--ui-radius-md, 0.375rem)",
-						backgroundColor: "var(--ui-neutral-bg-tint-pressed)",
-						boxShadow: "0 0 0 1px var(--ui-image-outline, rgb(0 0 0 / 0.08))",
-						"& > :first-child": {
-							position: "absolute",
-							inset: "0",
-							inlineSize: "100%",
-							blockSize: "100%",
-							objectFit: "cover",
-							transition: "scale 320ms cubic-bezier(0.2, 0.7, 0.2, 1)",
-						},
-					}),
-				]}
+				{...rest}
+				data-episode-list-part="still"
+				mix={mergeMix(
+					[
+						raw({
+							position: "relative",
+							display: "block",
+							aspectRatio: "16 / 9",
+							overflow: "clip",
+							borderRadius: "var(--ui-radius-md, 0.375rem)",
+							backgroundColor: "var(--ui-neutral-bg-tint-pressed)",
+							boxShadow: "0 0 0 1px var(--ui-image-outline, rgb(0 0 0 / 0.08))",
+							"& > :first-child": {
+								position: "absolute",
+								inset: "0",
+								inlineSize: "100%",
+								blockSize: "100%",
+								objectFit: "cover",
+								transition: "scale 320ms cubic-bezier(0.2, 0.7, 0.2, 1)",
+							},
+						}),
+					],
+					mix,
+				)}
 			>
 				{children}
 				{watched === null ? null : (
@@ -290,4 +246,97 @@ function EpisodeStill(handle: Handle<{ watched: number | null; children: RemixNo
 			</span>
 		);
 	};
-}
+};
+
+/**
+ * The episode's title, balanced over its lines, led by its number: shown on a phone, where
+ * the number column is gone, and always spoken, so the link reads "3. Low Tide".
+ */
+EpisodeList.Title = function EpisodeListTitle(handle: Handle<TagProps<"span">>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		let { number } = rowOf(handle);
+		return (
+			<span
+				data-slot="episode-title"
+				{...rest}
+				data-episode-list-part="title"
+				mix={mergeMix(
+					[
+						raw({
+							minInlineSize: "0",
+							fontSize: "0.9375rem",
+							lineHeight: "1.375rem",
+							fontWeight: "600",
+							color: "var(--ui-neutral-fg-emphasis)",
+							textWrap: "balance",
+						}),
+					],
+					mix,
+				)}
+			>
+				{number === undefined ? null : (
+					<>
+						<span
+							aria-hidden="true"
+							mix={[raw({ [`@container ${CONTAINER} (min-width: 40rem)`]: { display: "none" } })]}
+						>
+							{number}.{" "}
+						</span>
+						<span mix={[visuallyHidden()]}>{number}. </span>
+					</>
+				)}
+				{children}
+			</span>
+		);
+	};
+};
+
+/** The running time as it reads, such as "48 min", at the end of the title's line. */
+EpisodeList.Duration = function EpisodeListDuration(handle: Handle<TagProps<"span">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="episode-duration"
+				{...rest}
+				data-episode-list-part="duration"
+				mix={mergeMix(
+					[
+						raw({
+							flexShrink: "0",
+							fontSize: "0.8125rem",
+							color: "var(--ui-neutral-fg-muted)",
+							fontVariantNumeric: "tabular-nums",
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/** One or two sentences on the episode, under the title. */
+EpisodeList.Synopsis = function EpisodeListSynopsis(handle: Handle<TagProps<"span">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="episode-synopsis"
+				{...rest}
+				data-episode-list-part="synopsis"
+				mix={mergeMix(
+					[
+						raw({
+							fontSize: "0.875rem",
+							lineHeight: "1.375rem",
+							color: "var(--ui-neutral-fg)",
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};

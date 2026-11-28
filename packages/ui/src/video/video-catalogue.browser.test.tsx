@@ -49,15 +49,14 @@ describe("VideoCard", () => {
 	test("is one link named by its title, with the art at the shape's proportions", () => {
 		let host = mount(
 			320,
-			<VideoCard
-				href="/title/tidewater"
-				title="Tidewater"
-				art={<Art />}
-				meta="S1 · E3 · 44 min"
-				badge="New"
-				progress={0.4}
-				progressLabel="40% watched"
-			/>,
+			<VideoCard href="/title/tidewater" progress={0.4} progressLabel="40% watched">
+				<VideoCard.Art>
+					<Art />
+					<VideoCard.Badge>New</VideoCard.Badge>
+				</VideoCard.Art>
+				<VideoCard.Title>Tidewater</VideoCard.Title>
+				<VideoCard.Meta>S1 · E3 · 44 min</VideoCard.Meta>
+			</VideoCard>,
 		);
 		let link = host.querySelector("a")!;
 		expect(link.getAttribute("href")).toBe("/title/tidewater");
@@ -74,15 +73,13 @@ describe("VideoCard", () => {
 	test("sets the badge at the foot of the art when asked, clear of the watched bar", () => {
 		let host = mount(
 			320,
-			<VideoCard
-				href="/title/tidewater"
-				title="Tidewater"
-				art={<Art />}
-				badge="New season"
-				badgePlacement="bottom"
-				progress={0.5}
-				progressLabel="50% watched"
-			/>,
+			<VideoCard href="/title/tidewater" progress={0.5} progressLabel="50% watched">
+				<VideoCard.Art>
+					<Art />
+					<VideoCard.Badge placement="bottom">New season</VideoCard.Badge>
+				</VideoCard.Art>
+				<VideoCard.Title>Tidewater</VideoCard.Title>
+			</VideoCard>,
 		);
 		let art = host.querySelector("[data-slot=video-card-art]")!.getBoundingClientRect();
 		let badge = host.querySelector("[data-slot=video-card-badge]")!.getBoundingClientRect();
@@ -94,11 +91,39 @@ describe("VideoCard", () => {
 	test("draws a poster at 2:3 and leaves the bar out without progress", () => {
 		let host = mount(
 			200,
-			<VideoCard shape="poster" href="/title/ember" title="Ember Line" art={<Art />} />,
+			<VideoCard shape="poster" href="/title/ember">
+				<VideoCard.Art>
+					<Art />
+				</VideoCard.Art>
+				<VideoCard.Title>Ember Line</VideoCard.Title>
+			</VideoCard>,
 		);
 		let box = host.querySelector("[data-slot=video-card-art]")!.getBoundingClientRect();
 		expect(box.width / box.height).toBeCloseTo(2 / 3, 1);
 		expect(host.querySelector("[data-slot=video-card-progress]")).toBeNull();
+	});
+
+	test("spaces the title 8px under the art, and draws a part alone with the landscape defaults", () => {
+		let host = mount(
+			320,
+			<div>
+				<VideoCard href="/title/tidewater">
+					<VideoCard.Title>Tidewater</VideoCard.Title>
+					<VideoCard.Art>
+						<Art />
+					</VideoCard.Art>
+				</VideoCard>
+				<VideoCard.Art data-testid="alone">
+					<Art />
+				</VideoCard.Art>
+			</div>,
+		);
+		let art = host.querySelector("[data-slot=video-card-art]")!.getBoundingClientRect();
+		let title = host.querySelector("[data-slot=video-card-title]")!.getBoundingClientRect();
+		expect(title.top).toBeLessThan(art.top);
+		let alone = host.querySelector("[data-testid=alone]")!.getBoundingClientRect();
+		expect(alone.width / alone.height).toBeCloseTo(16 / 9, 1);
+		expect(host.querySelector("[data-testid=alone] [data-slot=video-card-progress]")).toBeNull();
 	});
 
 	test("clamps a share outside 0–1", () => {
@@ -111,17 +136,23 @@ describe("VideoCard", () => {
 /** A shelf of `count` landscape cards. */
 function Shelf(handle: Handle<{ count: number }>) {
 	return () => (
-		<VideoShelf
-			id="trending"
-			title="Trending now"
-			action={<a href="/trending">See all</a>}
-			labels={{ previous: "Previous titles", next: "Next titles" }}
-		>
-			{Array.from({ length: handle.props.count }, (_, index) => (
-				<VideoShelf.Item>
-					<VideoCard href={`/title/${index}`} title={`Title ${index}`} art={<Art />} />
-				</VideoShelf.Item>
-			))}
+		<VideoShelf id="trending" labels={{ previous: "Previous titles", next: "Next titles" }}>
+			<VideoShelf.Title>Trending now</VideoShelf.Title>
+			<VideoShelf.Action>
+				<a href="/trending">See all</a>
+			</VideoShelf.Action>
+			<VideoShelf.Scroller>
+				{Array.from({ length: handle.props.count }, (_, index) => (
+					<VideoShelf.Item>
+						<VideoCard href={`/title/${index}`}>
+							<VideoCard.Art>
+								<Art />
+							</VideoCard.Art>
+							<VideoCard.Title>{`Title ${index}`}</VideoCard.Title>
+						</VideoCard>
+					</VideoShelf.Item>
+				))}
+			</VideoShelf.Scroller>
 		</VideoShelf>
 	);
 }
@@ -162,27 +193,50 @@ describe("VideoShelf", () => {
 	test("keeps a card's hidden progress text inside the scroller, so the page never widens", () => {
 		let host = mount(
 			360,
-			<VideoShelf id="resume" title="Continue watching" labels={{ previous: "Back", next: "More" }}>
-				{Array.from({ length: 6 }, (_, index) => (
-					<VideoShelf.Item>
-						<VideoCard
-							href={`/watch/${index}`}
-							title={`Title ${index}`}
-							art={<Art />}
-							progress={0.5}
-							progressLabel="50% watched"
-						/>
-					</VideoShelf.Item>
-				))}
+			<VideoShelf id="resume" labels={{ previous: "Back", next: "More" }}>
+				<VideoShelf.Title>Continue watching</VideoShelf.Title>
+				<VideoShelf.Scroller>
+					{Array.from({ length: 6 }, (_, index) => (
+						<VideoShelf.Item>
+							<VideoCard href={`/watch/${index}`} progress={0.5} progressLabel="50% watched">
+								<VideoCard.Art>
+									<Art />
+								</VideoCard.Art>
+								<VideoCard.Title>{`Title ${index}`}</VideoCard.Title>
+							</VideoCard>
+						</VideoShelf.Item>
+					))}
+				</VideoShelf.Scroller>
 			</VideoShelf>,
 		);
 		host.style.overflow = "visible";
-		for (let label of host.querySelectorAll("[data-slot=video-card] > span:last-child > span")) {
+		for (let label of host.querySelectorAll("[data-slot=video-card] > span:last-child")) {
 			expect(label.getBoundingClientRect().right).toBeLessThanOrEqual(
 				label.closest("[data-slot=video-card]")!.getBoundingClientRect().right + 1,
 			);
 		}
 		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+	});
+
+	test("sets the action at the end of the heading row, and a title alone still names the region", () => {
+		let host = mount(800, <Shelf count={3} />);
+		let heading = host.querySelector("h2")!.getBoundingClientRect();
+		let action = host.querySelector("[data-slot=video-shelf-action]")!.getBoundingClientRect();
+		let scroller = host.querySelector("[data-slot=video-shelf-scroller]")!;
+		expect(action.left).toBeGreaterThan(heading.left);
+		expect(Math.abs(action.top - heading.top)).toBeLessThan(8);
+		expect(scroller.getBoundingClientRect().top).toBeGreaterThan(heading.bottom);
+		document.body.replaceChildren();
+		let alone = mount(
+			400,
+			<VideoShelf id="solo" labels={{ previous: "Back", next: "More" }}>
+				<VideoShelf.Scroller />
+			</VideoShelf>,
+		);
+		expect(alone.querySelector("[data-slot=video-shelf-action]")).toBeNull();
+		expect(
+			alone.querySelector("[data-slot=video-shelf-scroller]")?.getAttribute("aria-labelledby"),
+		).toBe("solo-title");
 	});
 
 	test("leaves no paging button when every card fits", async () => {
@@ -197,24 +251,23 @@ describe("VideoShelf", () => {
 function Season() {
 	return () => (
 		<EpisodeList aria-label="Season 1">
-			<EpisodeList.Item
-				href="/watch/1"
-				number={1}
-				title="Low Tide"
-				still={<Art />}
-				duration="52 min"
-				synopsis="The ferry runs late, and nobody aboard admits why."
-				progress={1}
-				progressLabel="Watched"
-			/>
-			<EpisodeList.Item
-				href="/watch/2"
-				number={2}
-				title="The Breakwater"
-				still={<Art />}
-				duration="47 min"
-				current
-			/>
+			<EpisodeList.Item href="/watch/1" number={1} progress={1} progressLabel="Watched">
+				<EpisodeList.Still>
+					<Art />
+				</EpisodeList.Still>
+				<EpisodeList.Title>Low Tide</EpisodeList.Title>
+				<EpisodeList.Duration>52 min</EpisodeList.Duration>
+				<EpisodeList.Synopsis>
+					The ferry runs late, and nobody aboard admits why.
+				</EpisodeList.Synopsis>
+			</EpisodeList.Item>
+			<EpisodeList.Item href="/watch/2" number={2} current>
+				<EpisodeList.Still>
+					<Art />
+				</EpisodeList.Still>
+				<EpisodeList.Title>The Breakwater</EpisodeList.Title>
+				<EpisodeList.Duration>47 min</EpisodeList.Duration>
+			</EpisodeList.Item>
 		</EpisodeList>
 	);
 }
@@ -237,8 +290,23 @@ describe("EpisodeList", () => {
 		document.body.replaceChildren();
 		let narrow = mount(360, <Season />);
 		let narrowStill = narrow.querySelector("[data-slot=episode-still]")!.getBoundingClientRect();
-		let synopsis = narrow.querySelector("a")!.lastElementChild!.getBoundingClientRect();
+		let synopsis = narrow.querySelector("[data-slot=episode-synopsis]")!.getBoundingClientRect();
 		expect(synopsis.top).toBeGreaterThanOrEqual(narrowStill.bottom);
 		expect(narrow.scrollWidth).toBeLessThanOrEqual(360);
+	});
+
+	test("reads its number before the title, and keeps the duration on the title's line", () => {
+		let host = mount(900, <Season />);
+		let link = host.querySelector("a")!;
+		expect(link.textContent?.indexOf("1.")).toBeLessThan(link.textContent!.indexOf("Low Tide"));
+		let title = host.querySelector("[data-slot=episode-title]")!.getBoundingClientRect();
+		let duration = host.querySelector("[data-slot=episode-duration]")!.getBoundingClientRect();
+		expect(duration.left).toBeGreaterThan(title.left);
+		expect(Math.abs(duration.bottom - title.bottom)).toBeLessThan(6);
+	});
+
+	test("draws a title alone with no number", () => {
+		let host = mount(300, <EpisodeList.Title>Low Tide</EpisodeList.Title>);
+		expect(host.textContent).toBe("Low Tide");
 	});
 });
