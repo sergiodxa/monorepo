@@ -7,12 +7,14 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Handle } from "remix/component";
 import type { RenderResult } from "remix/component/test";
 
 import { render } from "remix/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 
 import { FlightOption } from "./flight-option.js";
+import { FlightRoute } from "./flight-segment.js";
 
 import "../reset.css";
 import "@sdxc/u/theme.css";
@@ -26,6 +28,49 @@ afterEach(() => {
 	document.body.replaceChildren();
 });
 
+/** Props {@link Route} reads. */
+interface RouteProps {
+	from: string;
+	departs: string;
+	to: string;
+	lands: string;
+	duration: string;
+	stops?: number;
+}
+
+/**
+ * A compact route between two airports with its stops, as a results row draws it.
+ *
+ * @param handle Runtime handle carrying the two ends and the stop count.
+ * @returns The render function producing the route.
+ */
+function Route(handle: Handle<RouteProps>) {
+	return () => {
+		let { from, departs, to, lands, duration, stops = 0 } = handle.props;
+		return (
+			<FlightRoute>
+				<FlightRoute.End>
+					<FlightRoute.Time>{departs}</FlightRoute.Time>
+					<FlightRoute.Place>
+						<FlightRoute.Code>{from}</FlightRoute.Code>
+					</FlightRoute.Place>
+				</FlightRoute.End>
+				<FlightRoute.Path stops={stops}>
+					<FlightRoute.Duration>{duration}</FlightRoute.Duration>
+					<FlightRoute.Track />
+					<FlightRoute.Stops>{stops === 0 ? "Nonstop" : `${stops} stop`}</FlightRoute.Stops>
+				</FlightRoute.Path>
+				<FlightRoute.End>
+					<FlightRoute.Time>{lands}</FlightRoute.Time>
+					<FlightRoute.Place>
+						<FlightRoute.Code>{to}</FlightRoute.Code>
+					</FlightRoute.Place>
+				</FlightRoute.End>
+			</FlightRoute>
+		);
+	};
+}
+
 /** Mounts a round-trip result row `width` pixels wide and returns its article. */
 function mount(width: number, featured?: boolean): HTMLElement {
 	let host = document.createElement("div");
@@ -33,34 +78,33 @@ function mount(width: number, featured?: boolean): HTMLElement {
 	document.body.appendChild(host);
 	mounted = render(
 		<form action="/book">
-			<FlightOption
-				aria-label="Larkwing Air, $412"
-				price="$412"
-				priceDetail="Round trip per person"
-				badges={<span>Cheapest</span>}
-				featured={featured}
-				action={
-					<button type="submit" name="option" value="lw-214">
-						Select
-					</button>
-				}
-			>
-				<FlightOption.Journey
-					airline="Larkwing Air"
-					departure={{ time: "08:40", code: "MRW" }}
-					arrival={{ time: "10:55", code: "VLS" }}
-					duration="2h 15m"
-					stopsLabel="Nonstop"
-				/>
-				<FlightOption.Journey
-					airline="Larkwing Air"
-					departure={{ time: "22:10", code: "VLS" }}
-					arrival={{ time: "06:05", code: "MRW" }}
-					duration="7h 55m"
-					stops={1}
-					stopsLabel="1 stop · OSK"
-					dayOffset="+1"
-				/>
+			<FlightOption aria-label="Larkwing Air, $412" featured={featured}>
+				<FlightOption.Badges>
+					<span>Cheapest</span>
+				</FlightOption.Badges>
+				<FlightOption.Journeys>
+					<FlightOption.Journey>
+						<FlightOption.Carrier>
+							<FlightOption.Airline>Larkwing Air</FlightOption.Airline>
+						</FlightOption.Carrier>
+						<Route from="MRW" departs="08:40" to="VLS" lands="10:55" duration="2h 15m" />
+					</FlightOption.Journey>
+					<FlightOption.Journey>
+						<FlightOption.Carrier>
+							<FlightOption.Airline>Larkwing Air</FlightOption.Airline>
+						</FlightOption.Carrier>
+						<Route from="VLS" departs="22:10" to="MRW" lands="06:05" duration="7h 55m" stops={1} />
+					</FlightOption.Journey>
+				</FlightOption.Journeys>
+				<FlightOption.Price>
+					<FlightOption.Amount>$412</FlightOption.Amount>
+					<FlightOption.PriceDetail>Round trip per person</FlightOption.PriceDetail>
+					<FlightOption.Action>
+						<button type="submit" name="option" value="lw-214">
+							Select
+						</button>
+					</FlightOption.Action>
+				</FlightOption.Price>
 			</FlightOption>
 		</form>,
 		{ container: host },
@@ -122,5 +166,53 @@ describe("FlightOption", () => {
 		for (let part of row.querySelectorAll("[data-slot]")) {
 			expect(part.getBoundingClientRect().right).toBeLessThanOrEqual(right);
 		}
+	});
+
+	test("sets the price beside the first line when badges and details are left out", () => {
+		let host = document.createElement("div");
+		host.style.width = "720px";
+		document.body.appendChild(host);
+		mounted = render(
+			<FlightOption>
+				<FlightOption.Journeys>
+					<FlightOption.Journey>
+						<Route from="MRW" departs="08:40" to="VLS" lands="10:55" duration="2h 15m" />
+					</FlightOption.Journey>
+				</FlightOption.Journeys>
+				<FlightOption.Price>
+					<FlightOption.Amount>$412</FlightOption.Amount>
+				</FlightOption.Price>
+			</FlightOption>,
+			{ container: host },
+		);
+		let row = host.querySelector("article")!;
+		let journeys = row.querySelector("[data-slot=flight-option-journeys]")!.getBoundingClientRect();
+		let price = row.querySelector("[data-slot=flight-option-price]")!.getBoundingClientRect();
+		expect(price.top).toBe(journeys.top);
+		expect(price.bottom).toBe(journeys.bottom);
+		expect(row.querySelector("[data-slot=flight-option-badges]")).toBeNull();
+	});
+
+	test("lays details across the foot of a wide row", () => {
+		let host = document.createElement("div");
+		host.style.width = "720px";
+		document.body.appendChild(host);
+		mounted = render(
+			<FlightOption>
+				<FlightOption.Journeys>
+					<FlightOption.Journey>Outbound</FlightOption.Journey>
+				</FlightOption.Journeys>
+				<FlightOption.Price>
+					<FlightOption.Amount>$412</FlightOption.Amount>
+				</FlightOption.Price>
+				<FlightOption.Details>Legs</FlightOption.Details>
+			</FlightOption>,
+			{ container: host },
+		);
+		let row = host.querySelector("article")!.getBoundingClientRect();
+		let details = host.querySelector("[data-slot=flight-option-details]")!.getBoundingClientRect();
+		let price = host.querySelector("[data-slot=flight-option-price]")!.getBoundingClientRect();
+		expect(Math.round(details.width)).toBe(Math.round(row.width - 2));
+		expect(details.top).toBeGreaterThanOrEqual(price.bottom);
 	});
 });
