@@ -9,6 +9,7 @@
  */
 
 import type {} from "@vitest/browser-playwright";
+import type { Handle } from "remix/component";
 
 import { render } from "remix/component/test";
 import { afterEach, describe, expect, test } from "vitest";
@@ -27,32 +28,64 @@ function Glyph() {
 	);
 }
 
+/** Props {@link Event} reads. */
+interface EventProps {
+	tone?: Timeline.Tone;
+	actor: string;
+	time: string;
+	children: string;
+}
+
+/** A one-line event with a glyph on the rail, the shape most rows take. */
+function Event(handle: Handle<EventProps>) {
+	return () => (
+		<Timeline.Event tone={handle.props.tone}>
+			<Timeline.Icon>
+				<Glyph />
+			</Timeline.Icon>
+			<Timeline.Line>
+				<Timeline.Actor>{handle.props.actor}</Timeline.Actor>
+				<Timeline.Description>{handle.props.children}</Timeline.Description>
+				<Timeline.Time>{handle.props.time}</Timeline.Time>
+			</Timeline.Line>
+		</Timeline.Event>
+	);
+}
+
 /** An incident's activity: opened, a folded run of checks, a comment, resolved. */
 function Incident() {
 	return () => (
 		<Timeline aria-label="Activity">
-			<Timeline.Event icon={<Glyph />} tone="danger" actor="Uptime" time="12m ago">
+			<Event tone="danger" actor="Uptime" time="12m ago">
 				opened the incident
-			</Timeline.Event>
-			<Timeline.More summary="2 more events">
-				<Timeline.Event icon={<Glyph />} actor="Uptime" time="11m ago">
-					checked from Frankfurt
-				</Timeline.Event>
-				<Timeline.Event icon={<Glyph />} actor="Uptime" time="10m ago">
-					checked from Singapore
-				</Timeline.Event>
+			</Event>
+			<Timeline.More>
+				<Timeline.Summary>2 more events</Timeline.Summary>
+				<Timeline.MoreList>
+					<Event actor="Uptime" time="11m ago">
+						checked from Frankfurt
+					</Event>
+					<Event actor="Uptime" time="10m ago">
+						checked from Singapore
+					</Event>
+				</Timeline.MoreList>
 			</Timeline.More>
-			<Timeline.Event
-				icon={<Glyph />}
-				actor="Ana Souza"
-				time="8m ago"
-				body={<p>Rolling back the 14:02 deploy.</p>}
-			>
-				commented
+			<Timeline.Event>
+				<Timeline.Line>
+					<Timeline.Actor>Ana Souza</Timeline.Actor>
+					<Timeline.Description>commented</Timeline.Description>
+					<Timeline.Time>8m ago</Timeline.Time>
+				</Timeline.Line>
+				<Timeline.Body>
+					<p>Rolling back the 14:02 deploy.</p>
+				</Timeline.Body>
+				<Timeline.Icon>
+					<Glyph />
+				</Timeline.Icon>
 			</Timeline.Event>
-			<Timeline.Event icon={<Glyph />} tone="success" actor="Ana Souza" time="2m ago">
+			<Event tone="success" actor="Ana Souza" time="2m ago">
 				resolved the incident
-			</Timeline.Event>
+			</Event>
 		</Timeline>
 	);
 }
@@ -152,28 +185,36 @@ describe("Timeline", () => {
 		document.body.appendChild(host);
 		render(
 			<Timeline aria-label="Conversation">
-				<Timeline.Event icon={<Glyph />} actor="ana" time="3h ago">
+				<Event actor="ana" time="3h ago">
 					opened this pull request
-				</Timeline.Event>
-				<Timeline.Comment
-					id="comment-1"
-					avatar={
+				</Event>
+				<Timeline.Comment id="comment-1">
+					<Timeline.Avatar>
 						<span
 							data-avatar
 							style="display:block;width:20px;height:20px;border-radius:50%;background:gray"
 						/>
-					}
-					author="ana"
-					action="commented"
-					time="2h ago"
-					menu={
-						<button type="button" aria-label="Comment actions">
-							⋯
-						</button>
-					}
-					reactions={<button type="button">👍 2</button>}
-				>
-					<p>Looks good to me.</p>
+					</Timeline.Avatar>
+					<Timeline.Card>
+						<Timeline.Header>
+							<Timeline.Line>
+								<Timeline.Actor>ana</Timeline.Actor>
+								<Timeline.Description>commented</Timeline.Description>
+								<Timeline.Time>2h ago</Timeline.Time>
+							</Timeline.Line>
+							<Timeline.Menu>
+								<button type="button" aria-label="Comment actions">
+									⋯
+								</button>
+							</Timeline.Menu>
+						</Timeline.Header>
+						<Timeline.Body>
+							<p>Looks good to me.</p>
+						</Timeline.Body>
+						<Timeline.Reactions>
+							<button type="button">👍 2</button>
+						</Timeline.Reactions>
+					</Timeline.Card>
 				</Timeline.Comment>
 			</Timeline>,
 			{ container: host },
@@ -199,12 +240,12 @@ describe("Timeline", () => {
 			header.getBoundingClientRect().right - 12,
 			0,
 		);
-		expect(card.querySelector('[data-slot="timeline-comment-body"] p')!.textContent).toBe(
+		expect(card.querySelector('[data-slot="timeline-body"] p')!.textContent).toBe(
 			"Looks good to me.",
 		);
 		let reactions = card.querySelector<HTMLElement>('[data-slot="timeline-reactions"]')!;
 		expect(reactions.getBoundingClientRect().top).toBeGreaterThan(
-			card.querySelector('[data-slot="timeline-comment-body"]')!.getBoundingClientRect().top,
+			card.querySelector('[data-slot="timeline-body"]')!.getBoundingClientRect().top,
 		);
 	});
 
@@ -214,19 +255,32 @@ describe("Timeline", () => {
 		document.body.appendChild(host);
 		render(
 			<Timeline aria-label="Conversation">
-				<Timeline.Commits icon={<Glyph />} actor="ana" summary="added 2 commits" time="1h ago">
-					<Timeline.Commit
-						sha="a1b2c3d"
-						href="#a1b2c3d"
-						check={
-							<span role="img" aria-label="Checks passed">
-								✓
-							</span>
-						}
-					>
-						Parse ANSI colours in job logs and keep long subjects to a single truncated line
-					</Timeline.Commit>
-					<Timeline.Commit sha="e4f5a6b">Fix the timestamp toggle</Timeline.Commit>
+				<Timeline.Commits>
+					<Timeline.Icon>
+						<Glyph />
+					</Timeline.Icon>
+					<Timeline.Line>
+						<Timeline.Actor>ana</Timeline.Actor>
+						<Timeline.Description>added 2 commits</Timeline.Description>
+						<Timeline.Time>1h ago</Timeline.Time>
+					</Timeline.Line>
+					<Timeline.CommitList>
+						<Timeline.Commit href="#a1b2c3d">
+							<Timeline.Subject>
+								Parse ANSI colours in job logs and keep long subjects to a single truncated line
+							</Timeline.Subject>
+							<Timeline.Check>
+								<span role="img" aria-label="Checks passed">
+									✓
+								</span>
+							</Timeline.Check>
+							<Timeline.Sha>a1b2c3d</Timeline.Sha>
+						</Timeline.Commit>
+						<Timeline.Commit>
+							<Timeline.Subject>Fix the timestamp toggle</Timeline.Subject>
+							<Timeline.Sha>e4f5a6b</Timeline.Sha>
+						</Timeline.Commit>
+					</Timeline.CommitList>
 				</Timeline.Commits>
 			</Timeline>,
 			{ container: host },
@@ -249,5 +303,37 @@ describe("Timeline", () => {
 				.getAttribute("href"),
 		).toBe("#a1b2c3d");
 		expect(commits[1]!.querySelector("a")).toBeNull();
+	});
+
+	test("draws parts alone with their defaults and leaves no gap for a missing part", () => {
+		let host = document.createElement("div");
+		host.style.width = "480px";
+		document.body.appendChild(host);
+		render(
+			<Timeline>
+				<Timeline.Event>
+					<Timeline.Line>
+						<Timeline.Actor>ana</Timeline.Actor>
+					</Timeline.Line>
+				</Timeline.Event>
+				<li>
+					<Timeline.Icon>
+						<Glyph />
+					</Timeline.Icon>
+					<Timeline.Body>
+						<p>Alone</p>
+					</Timeline.Body>
+				</li>
+			</Timeline>,
+			{ container: host },
+		);
+		let event = host.querySelector<HTMLElement>('[data-slot="timeline-event"]')!;
+		let icon = host.querySelector<HTMLElement>('[data-slot="timeline-icon"]')!;
+		let body = host.querySelector<HTMLElement>('[data-slot="timeline-body"]')!;
+
+		expect(event.children).toHaveLength(1);
+		expect(event.querySelector('[data-slot="timeline-description"]')).toBeNull();
+		expect(icon.dataset.tone).toBe("neutral");
+		expect(getComputedStyle(body).borderTopWidth).toBe("1px");
 	});
 });
