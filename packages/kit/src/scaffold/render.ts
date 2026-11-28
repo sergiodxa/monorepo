@@ -471,7 +471,7 @@ function formControl(field: Field, copy: string, plural: string): string {
 		return `<Checkbox name=${name} value="true" defaultChecked={${value} === "true"}>\n\t{${label}}\n</Checkbox>`;
 	}
 	if (field.type === "date") {
-		return `<DateField label={${label}} name=${name} defaultValue={${value}}${required} />`;
+		return `<DateField name=${name} defaultValue={${value}}${required}>\n\t<DateField.Label>{${label}}</DateField.Label>\n</DateField>`;
 	}
 	if (field.type === "text" || field.type === "timestamp") {
 		let id = JSON.stringify(`${plural}-${field.column}`);
@@ -492,7 +492,7 @@ function formControl(field: Field, copy: string, plural: string): string {
 		url: "url",
 	};
 	let type = types[field.type] === undefined ? "" : ` type="${types[field.type]}"`;
-	return `<TextField${type} label={${label}} name=${name} defaultValue={${value}}${required} />`;
+	return `<TextField${type} name=${name} defaultValue={${value}}${required}>\n\t<TextField.Label>{${label}}</TextField.Label>\n</TextField>`;
 }
 
 /** One line per field, each indented by `depth` tabs. */
