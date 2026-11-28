@@ -79,10 +79,10 @@ export interface ShowcaseCover extends ImageSize {
  * Every screenshot's pixel size, written by the extractor at build time. It is bundled with the
  * page, so each image's box is reserved in the first HTML and nothing shifts as shots load.
  */
-const SHOT_SIZES = import.meta.glob<{ sizes: Record<string, ImageSize> }>(
-	"../../resources/generated/showcase-shots.json",
-	{ import: "default", eager: true },
-);
+const SHOT_SIZES = import.meta.glob<{
+	sizes: Record<string, ImageSize>;
+	versions?: Record<string, string>;
+}>("../../resources/generated/showcase-shots.json", { import: "default", eager: true });
 
 /** The viewport a shot fills when the extractor has not measured it, the desktop capture's. */
 const DESKTOP_SHOT: ImageSize = { width: 1440, height: 900 };
@@ -95,6 +95,18 @@ const DESKTOP_SHOT: ImageSize = { width: 1440, height: 900 };
  */
 export function shotSize(src: string): ImageSize | null {
 	return Object.values(SHOT_SIZES)[0]?.sizes[src] ?? null;
+}
+
+/**
+ * A screenshot's address carrying its content hash, so a retaken capture is fetched afresh
+ * rather than served from a cache that still holds the old one.
+ *
+ * @param src The shot's address, as {@link screenshotSrc} or {@link darkScreenshotSrc} names it.
+ * @example versionedShotSrc("/showcase/keel/home.webp") // "/showcase/keel/home.webp?v=3f9a1c0b7d2e"
+ */
+export function versionedShotSrc(src: string): string {
+	let version = Object.values(SHOT_SIZES)[0]?.versions?.[src];
+	return version === undefined ? src : `${src}?v=${version}`;
 }
 
 /** One showcase item as a card, a filter and a case study read it. */

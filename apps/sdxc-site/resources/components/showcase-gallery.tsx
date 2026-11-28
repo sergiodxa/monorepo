@@ -19,7 +19,12 @@ import { Badge, LinkButton } from "@sdxc/ui";
 
 import type { ShowcaseFilter, ShowcaseItem } from "~/app/services/case-studies";
 
-import { DARK_SCHEME, darkScreenshotSrc, showcaseHref } from "~/app/services/case-studies";
+import {
+	DARK_SCHEME,
+	darkScreenshotSrc,
+	showcaseHref,
+	versionedShotSrc,
+} from "~/app/services/case-studies";
 import { kindChips } from "~/app/services/showcase-kinds";
 
 /** How each filter chip reads. */
@@ -136,10 +141,10 @@ export function ShowcaseScreenshot(handle: Handle<ShowcaseScreenshot.Props>) {
 		let { alt, fetchpriority, height, id, loading, mix, src, width } = handle.props;
 		return (
 			<picture mix={[raw({ display: "contents" })]}>
-				<source media={DARK_SCHEME} srcset={darkScreenshotSrc(src)} />
+				<source media={DARK_SCHEME} srcset={versionedShotSrc(darkScreenshotSrc(src))} />
 				<img
 					id={id}
-					src={src}
+					src={versionedShotSrc(src)}
 					alt={alt}
 					loading={loading}
 					decoding="async"

@@ -11,6 +11,7 @@ import { parseDocument } from "@sdxc/html/document";
 import { unwrap } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
+import { darkScreenshotSrc, versionedShotSrc } from "~/app/services/case-studies";
 import { listShowcase } from "~/app/services/showcase";
 import { fetchApp } from "~/app/test/router";
 
@@ -48,7 +49,7 @@ describe("GET /showcase", () => {
 		let body = await (await fetchApp("/showcase")).text();
 
 		expect(body).toMatch(
-			/<source media="\(prefers-color-scheme: dark\)" srcset="\/showcase\/keel\/[\w-]+-dark\.webp"/,
+			/<source media="\(prefers-color-scheme: dark\)" srcset="\/showcase\/keel\/[\w-]+-dark\.webp\?v=[0-9a-f]{12}"/,
 		);
 	});
 
@@ -162,15 +163,17 @@ describe("GET /showcase/:slug", () => {
 			(link) => [link.getAttribute("href"), link.getAttribute("media")],
 		);
 		let cover = page.querySelector("img#cover")?.getAttribute("src") ?? "";
+		let dark = versionedShotSrc(darkScreenshotSrc(cover.split("?")[0] ?? ""));
 
+		expect(cover).toMatch(/\.webp\?v=[0-9a-f]{12}$/);
 		expect(preloads).toEqual([
 			[cover, "not all and (prefers-color-scheme: dark)"],
-			[cover.replace(/\.webp$/, "-dark.webp"), "(prefers-color-scheme: dark)"],
+			[dark, "(prefers-color-scheme: dark)"],
 		]);
 		expect(response.headers.get("Link")).toBe(
 			[
 				`<${cover}>; rel=preload; as=image; media="not all and (prefers-color-scheme: dark)"; fetchpriority=high`,
-				`<${cover.replace(/\.webp$/, "-dark.webp")}>; rel=preload; as=image; media="(prefers-color-scheme: dark)"; fetchpriority=high`,
+				`<${dark}>; rel=preload; as=image; media="(prefers-color-scheme: dark)"; fetchpriority=high`,
 			].join(", "),
 		);
 	});

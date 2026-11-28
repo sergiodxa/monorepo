@@ -35,6 +35,7 @@ import {
 	DARK_SCHEME,
 	LIGHT_SCHEME,
 	darkScreenshotSrc,
+	versionedShotSrc,
 	filterOf,
 	readCaseStudy,
 	shotSize,
@@ -74,8 +75,8 @@ export default createAction(routes.showcase.show, async (ctx) => {
 		item.cover === null
 			? []
 			: [
-					{ href: item.cover.src, media: LIGHT_SCHEME },
-					{ href: darkScreenshotSrc(item.cover.src), media: DARK_SCHEME },
+					{ href: versionedShotSrc(item.cover.src), media: LIGHT_SCHEME },
+					{ href: versionedShotSrc(darkScreenshotSrc(item.cover.src)), media: DARK_SCHEME },
 				];
 
 	let response = ctx.render(
@@ -265,7 +266,7 @@ function CaseStudyFigure(handle: Handle<CaseStudyFigure.Props>) {
 			<figure
 				mix={[vstack({ gap: 3, align: "stretch" }), raw({ margin: "2.5rem 0", display: "flex" })]}
 			>
-				<a href={src} mix={[raw({ display: "block" })]}>
+				<a href={versionedShotSrc(src)} mix={[raw({ display: "block" })]}>
 					<ShowcaseScreenshot
 						src={src}
 						alt={alt}

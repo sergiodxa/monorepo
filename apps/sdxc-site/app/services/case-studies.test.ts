@@ -26,6 +26,7 @@ import {
 	readFilter,
 	screenshotSrc,
 	showcaseHref,
+	versionedShotSrc,
 } from "~/app/services/case-studies";
 import { findDemoKind, LEGACY_LANDING_SLUGS, listDemoKinds } from "~/app/services/demos";
 import { kindChips, kindLabel } from "~/app/services/showcase-kinds";
@@ -183,6 +184,17 @@ describe("darkScreenshotSrc", () => {
 		expect(darkScreenshotSrc(screenshotSrc("wayfern", "results"))).toBe(
 			"/showcase/wayfern/results-dark.webp",
 		);
+	});
+});
+
+describe("versionedShotSrc", () => {
+	test("names each capture by its content, so a retaken shot never comes from an old cache", () => {
+		let light = versionedShotSrc(screenshotSrc("saltbox", "home"));
+		let dark = versionedShotSrc(darkScreenshotSrc(screenshotSrc("saltbox", "home")));
+		expect(light).toMatch(/^\/showcase\/saltbox\/home\.webp\?v=[0-9a-f]{12}$/);
+		expect(dark).toMatch(/^\/showcase\/saltbox\/home-dark\.webp\?v=[0-9a-f]{12}$/);
+		expect(light.split("?v=")[1]).not.toBe(dark.split("?v=")[1]);
+		expect(versionedShotSrc("/showcase/nowhere/none.webp")).toBe("/showcase/nowhere/none.webp");
 	});
 });
 

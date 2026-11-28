@@ -141,7 +141,10 @@ async function main(): Promise<void> {
 
 	mkdirSync(dirname(OUTPUT), { recursive: true });
 	writeFileSync(OUTPUT, `${JSON.stringify({ usage }, null, "\t")}\n`);
-	writeFileSync(SHOTS_OUTPUT, `${JSON.stringify({ sizes: readShotSizes() }, null, "\t")}\n`);
+	writeFileSync(
+		SHOTS_OUTPUT,
+		`${JSON.stringify({ sizes: readShotSizes(), versions: readShotVersions() }, null, "\t")}\n`,
+	);
 	let cards = await readCards(kinds);
 	writeFileSync(CARDS_OUTPUT, `${JSON.stringify({ cards }, null, "\t")}\n`);
 }
@@ -195,6 +198,23 @@ function readShotSizes(): Record<string, ImageSize> {
 		if (size !== null) sizes[`/showcase/${path.split("\\").join("/")}`] = size;
 	}
 	return sizes;
+}
+
+/**
+ * A short content hash of every screenshot, keyed by its address, so a page can name each
+ * capture by what it holds: a retaken shot gets a new address and no cache serves the old one.
+ */
+function readShotVersions(): Record<string, string> {
+	let versions: Record<string, string> = {};
+	if (!existsSync(SHOTS)) return versions;
+	for (let path of readdirSync(SHOTS, { recursive: true, encoding: "utf8" }).sort()) {
+		if (!path.endsWith(".webp")) continue;
+		let hash = createHash("sha256")
+			.update(readFileSync(join(SHOTS, path)))
+			.digest("hex");
+		versions[`/showcase/${path.split("\\").join("/")}`] = hash.slice(0, 12);
+	}
+	return versions;
 }
 
 /** Every page under `/api/ui`, from the documents the catalogue extractor wrote. */
