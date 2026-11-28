@@ -26,14 +26,33 @@ function mount(width: number, node: RemixNode): HTMLElement {
 function menu(): RemixNode {
 	return (
 		<PriceList>
-			<PriceList.Group title="Bread" description="From 7 am">
-				<PriceList.Item name="Country sourdough" price="$9.00">
-					Two-day ferment
-				</PriceList.Item>
-				<PriceList.Item name="Seeded rye with sunflower, pumpkin and flax seeds" price="$11.50" />
+			<PriceList.Group>
+				<PriceList.Header>
+					<PriceList.Title>Bread</PriceList.Title>
+					<PriceList.Lead>From 7 am</PriceList.Lead>
+				</PriceList.Header>
+				<PriceList.Items>
+					<PriceList.Item>
+						<PriceList.Name>Country sourdough</PriceList.Name>
+						<PriceList.Price>$9.00</PriceList.Price>
+						<PriceList.Description>Two-day ferment</PriceList.Description>
+					</PriceList.Item>
+					<PriceList.Item>
+						<PriceList.Name>Seeded rye with sunflower, pumpkin and flax seeds</PriceList.Name>
+						<PriceList.Price>$11.50</PriceList.Price>
+					</PriceList.Item>
+				</PriceList.Items>
 			</PriceList.Group>
-			<PriceList.Group title="Pastry">
-				<PriceList.Item name="Butter croissant" price="$4.25" />
+			<PriceList.Group>
+				<PriceList.Header>
+					<PriceList.Title>Pastry</PriceList.Title>
+				</PriceList.Header>
+				<PriceList.Items>
+					<PriceList.Item>
+						<PriceList.Name>Butter croissant</PriceList.Name>
+						<PriceList.Price>$4.25</PriceList.Price>
+					</PriceList.Item>
+				</PriceList.Items>
 			</PriceList.Group>
 		</PriceList>
 	);
@@ -43,16 +62,18 @@ describe("PriceList layout", () => {
 	test("keeps every price on one line at the row's end, with the leader between", () => {
 		let root = mount(300, menu());
 		for (let item of root.querySelectorAll('[data-slot="price-list-item"]')) {
-			let row = item.firstElementChild!.getBoundingClientRect();
+			let row = item.getBoundingClientRect();
+			let name = item.querySelector('[data-slot="price-list-name"]')!.getBoundingClientRect();
 			let price = item.querySelector('[data-slot="price-list-price"]')!;
-			let leader = item.querySelector('[data-slot="price-list-leader"]')!.getBoundingClientRect();
+			let leader = getComputedStyle(item, "::before");
 			let box = price.getBoundingClientRect();
 			let range = document.createRange();
 			range.selectNodeContents(price);
 
 			expect(range.getClientRects()).toHaveLength(1);
 			expect(Math.abs(box.right - row.right)).toBeLessThan(1);
-			expect(leader.width).toBeGreaterThan(0);
+			expect(box.left - name.right).toBeGreaterThanOrEqual(24 + 16 - 1);
+			expect(leader.content).toBe(`""`);
 		}
 	});
 
@@ -66,5 +87,26 @@ describe("PriceList layout", () => {
 		expect(bottom!.getBoundingClientRect().top).toBeGreaterThan(
 			top!.getBoundingClientRect().bottom,
 		);
+	});
+});
+
+describe("PriceList parts", () => {
+	test("lays an item out the same whatever order its parts are written in", () => {
+		let root = mount(
+			400,
+			<PriceList.Items>
+				<PriceList.Item>
+					<PriceList.Description>Two-day ferment</PriceList.Description>
+					<PriceList.Price>$9.00</PriceList.Price>
+					<PriceList.Name>Country sourdough</PriceList.Name>
+				</PriceList.Item>
+			</PriceList.Items>,
+		);
+		let box = (slot: string) =>
+			root.querySelector(`[data-slot="price-list-${slot}"]`)!.getBoundingClientRect();
+
+		expect(box("name").left).toBeLessThan(box("price").left);
+		expect(box("description").top).toBeGreaterThanOrEqual(box("name").bottom);
+		expect(box("description").left).toBe(box("name").left);
 	});
 });
