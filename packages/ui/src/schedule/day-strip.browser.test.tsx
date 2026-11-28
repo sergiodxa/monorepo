@@ -14,8 +14,6 @@ import { render } from "remix/component/test";
 import { afterAll, afterEach, describe, expect, test } from "vitest";
 import { page } from "vitest/browser";
 
-import type { DayStrip as DayStripTypes } from "./day-strip.js";
-
 import { DayStrip } from "./day-strip.js";
 import { dayStripScroll } from "./mixins/day-strip-scroll.js";
 
@@ -33,22 +31,27 @@ afterAll(async () => {
 	await page.viewport(414, 896);
 });
 
-/** Every day of November 2026, the 25th current and the 3rd without a link. */
-const DAYS: DayStripTypes.Day[] = Array.from({ length: 30 }, (_, index) => {
+/** Every day of November 2026, the 25th current, the 3rd without a link, every third noted. */
+const DAYS = Array.from({ length: 30 }, (_, index) => {
 	let date = `2026-11-${String(index + 1).padStart(2, "0")}`;
-	return {
-		date,
-		href: index === 2 ? undefined : `#${date}`,
-		current: index === 24,
-		note: index % 3 === 0 ? <span>•</span> : undefined,
-		label: index % 3 === 0 ? "1 event" : undefined,
-	};
+	return (
+		<DayStrip.Day
+			date={date}
+			href={index === 2 ? undefined : `#${date}`}
+			current={index === 24}
+			label={index % 3 === 0 ? "1 event" : undefined}
+		>
+			{index % 3 === 0 ? <DayStrip.Note>•</DayStrip.Note> : null}
+		</DayStrip.Day>
+	);
 });
 
 /** Mounts the strip and returns its scroller. */
 function mount(): HTMLElement {
 	mounted = render(
-		<DayStrip label="November 2026" today="2026-11-18" locale="en-US" days={DAYS} />,
+		<DayStrip label="November 2026" today="2026-11-18" locale="en-US">
+			{DAYS}
+		</DayStrip>,
 	);
 	return mounted.container.querySelector<HTMLElement>('[data-slot="day-strip"]')!;
 }
@@ -83,7 +86,9 @@ describe("DayStrip", () => {
 		await page.viewport(375, 812);
 		mounted = render(
 			<div>
-				<DayStrip label="November 2026" locale="en-US" days={DAYS} />
+				<DayStrip label="November 2026" locale="en-US">
+					{DAYS}
+				</DayStrip>
 				<span hidden mix={[dayStripScroll()]} />
 			</div>,
 		);
@@ -96,5 +101,19 @@ describe("DayStrip", () => {
 		let box = strip.getBoundingClientRect();
 		expect(current.left).toBeGreaterThanOrEqual(box.left);
 		expect(current.right).toBeLessThanOrEqual(box.right);
+	});
+
+	test("draws a note under the number, and a day alone with context defaults", () => {
+		let strip = mount();
+		let day = strip.querySelector<HTMLElement>('[data-date="2026-11-01"]')!;
+		let number = day.querySelector('[data-slot="day-strip-number"]')!.getBoundingClientRect();
+		let note = day.querySelector('[data-slot="day-strip-note"]')!.getBoundingClientRect();
+		expect(note.top).toBeGreaterThanOrEqual(number.bottom);
+		expect(strip.querySelector('[data-date="2026-11-02"] [data-slot="day-strip-note"]')).toBeNull();
+		mounted?.cleanup();
+
+		mounted = render(<DayStrip.Day date="2026-11-18" />);
+		expect(mounted.container.textContent).toContain("Wed");
+		expect(mounted.container.textContent).toContain("Wednesday, November 18, 2026");
 	});
 });
