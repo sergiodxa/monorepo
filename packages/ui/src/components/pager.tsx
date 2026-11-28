@@ -1,13 +1,13 @@
 /**
- * A two-link pager for a feed paged in time or a sequence read in order: "Newer" and "Older",
- * or "Previous" and "Next", at the two ends of one row with an arrow pointing each way, stacked
- * when the pager is narrow. A missing side leaves the other link at its own end.
+ * A two-link pager for a feed paged in time or a sequence read in order, built from parts:
+ * "Newer" and "Older", or "Previous" and "Next", at the two ends of one row with an arrow
+ * pointing each way, stacked when narrow. A missing side leaves the other link at its own end.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps } from "remix/component";
 
 import { ArrowLeftIcon, ArrowRightIcon } from "@sdxc/icons";
 import { outline } from "@sdxc/u/color";
@@ -18,7 +18,7 @@ import { overflowWrap, text, textAlign, textDecoration } from "@sdxc/u/typograph
 
 import { interactiveTransition } from "../styles/interactive-transition.js";
 
-/** The landmark name {@link Pager} announces when `label` is omitted. */
+/** The landmark name {@link Pager} announces when `aria-label` is omitted. */
 const DEFAULT_LABEL = "Pagination";
 
 /** How {@link Pager} lays out its links when `layout` is omitted. */
@@ -36,21 +36,22 @@ const ROW_LINK = { inlineSize: "var(--ui-pager-link-inline-size, auto)" };
 /** A link's place in a stacked pager: its own full-width line, previous above next. */
 const STACKED_LINK = { gridColumn: "1 / -1", justifySelf: "stretch", inlineSize: "100%" };
 
-/** Prop types for {@link Pager}. */
+/** Prop types for {@link Pager} and its parts. */
 export namespace Pager {
-	/** One end of the pager: where it leads and what it says. */
-	export interface Link {
-		href: string;
-		/** What the link says, such as "Older" or the title of the post it leads to. */
-		label: RemixNode;
-		/** A small line over the label naming the direction, such as "Previous" over a post title. */
-		caption?: RemixNode;
-		/**
-		 * The link's relation to this page. Defaults to `"prev"` for `previous` and `"next"` for
-		 * `next`; a feed that puts older posts first passes the relation its order means.
-		 */
-		rel?: string;
+	/** What the pager shares with its parts. */
+	export interface Context {
+		layout: Layout;
 	}
+
+	/**
+	 * Every native `<a>` attribute; `rel` defaults to `"prev"` on {@link Pager.Previous} and
+	 * `"next"` on {@link Pager.Next}, and a feed that puts older posts first passes the
+	 * relation its order means.
+	 */
+	export type LinkProps = TagProps<"a"> & { href: string };
+
+	/** Every native `<span>` attribute. */
+	export interface SpanProps extends TagProps<"span"> {}
 
 	/**
 	 * The custom properties the pager reads, set on the root through `mix` or `style`. Each one
@@ -91,18 +92,11 @@ export namespace Pager {
 	 */
 	export type Layout = "row" | "stack" | "auto";
 
-	/** Props accepted by {@link Pager}; the host is a `<nav>`. */
-	export interface Props extends Omit<TagProps<"nav">, "children"> {
-		/** The link at the row's start, drawn with an arrow pointing back. */
-		previous?: Link;
-		/** The link at the row's end, drawn with an arrow pointing forward. */
-		next?: Link;
-		/**
-		 * The landmark's accessible name.
-		 *
-		 * @default "Pagination"
-		 */
-		label?: string;
+	/**
+	 * Every native `<nav>` attribute; the landmark is named "Pagination" unless the caller
+	 * passes its own `aria-label`.
+	 */
+	export interface Props extends TagProps<"nav"> {
 		/**
 		 * How the links sit. `"auto"` makes the root a size container, so give it a width
 		 * of its own inside a shrink-to-fit parent.
@@ -110,37 +104,38 @@ export namespace Pager {
 		 * @default "auto"
 		 */
 		layout?: Layout;
-		/** Where the reader is, centred between the links, such as "Page 2 of 5". */
-		children?: RemixNode;
 	}
 }
 
 /**
- * Renders a `<nav>` laid out as three columns, so each link stays at its own end whether or not
- * the other exists, with `children` centred between them; under 30rem wide the links stack, each
- * full width. A link's `caption` stacks over its label; restyle both through {@link Pager.CustomProperties}.
+ * Renders a `<nav>` laid out as three columns, so {@link Pager.Previous} and {@link Pager.Next}
+ * each stay at their own end whether or not the other exists, with a {@link Pager.Status} centred
+ * between them; under 30rem wide the links stack. Restyle through {@link Pager.CustomProperties}.
  *
  * @param handle Runtime handle carrying the host `<nav>`'s props.
  * @returns The render function producing the pager's markup.
  * @example
- * <Pager previous={{ href: "/?page=1", label: "Newer" }} next={{ href: "/?page=3", label: "Older" }}>
- * 	Page 2 of 5
+ * <Pager>
+ * 	<Pager.Previous href="/?page=1">Newer</Pager.Previous>
+ * 	<Pager.Status>Page 2 of 5</Pager.Status>
+ * 	<Pager.Next href="/?page=3">Older</Pager.Next>
  * </Pager>
  * @example
- * <Pager next={{ href: "/?page=2", label: "Older posts" }} />
- * @example
- * <Pager layout="stack" previous={{ href: "/posts/one", caption: "Previous", label: "The first post" }} />
+ * <Pager layout="stack">
+ * 	<Pager.Previous href="/posts/one"><Pager.Caption>Previous</Pager.Caption><Pager.Label>The first post</Pager.Label></Pager.Previous>
+ * </Pager>
  */
-export function Pager(handle: Handle<Pager.Props>) {
+export function Pager(handle: Handle<Pager.Props, Pager.Context>) {
 	return () => {
-		let { previous, next, label, layout = DEFAULT_LAYOUT, children, mix, ...rest } = handle.props;
+		let { layout = DEFAULT_LAYOUT, children, mix, ...rest } = handle.props;
+		handle.context.set({ layout });
 
 		return (
 			<nav
 				data-slot="pager"
+				aria-label={DEFAULT_LABEL}
 				{...rest}
 				data-pager-layout={layout}
-				aria-label={label ?? DEFAULT_LABEL}
 				mix={mergeMix(
 					layout === "auto"
 						? [raw({ containerType: "inline-size", containerName: CONTAINER })]
@@ -159,62 +154,148 @@ export function Pager(handle: Handle<Pager.Props>) {
 						),
 					]}
 				>
-					{previous ? (
-						<a
-							href={previous.href}
-							rel={previous.rel ?? "prev"}
-							data-slot="pager-previous"
-							mix={[
-								...pagerLink(),
-								...placed(
-									layout,
-									{ ...ROW_LINK, gridColumn: "1", justifySelf: "start" },
-									STACKED_LINK,
-								),
-							]}
-						>
-							<ArrowLeftIcon size={16} mix={mirrored()} />
-							<PagerText link={previous} align="start" />
-						</a>
-					) : null}
-					{children === undefined ? null : (
-						<span
-							data-slot="pager-status"
-							mix={[
-								raw({ color: "var(--ui-pager-status-fg, var(--ui-neutral-fg-muted))" }),
-								text("sm"),
-								textAlign("center"),
-								...placed(layout, { gridColumn: "2" }, { gridColumn: "1 / -1" }),
-							]}
-						>
-							{children}
-						</span>
-					)}
-					{next ? (
-						<a
-							href={next.href}
-							rel={next.rel ?? "next"}
-							data-slot="pager-next"
-							mix={[
-								...pagerLink(),
-								raw({ justifyContent: "flex-end" }),
-								textAlign("end"),
-								...placed(
-									layout,
-									{ ...ROW_LINK, gridColumn: "3", justifySelf: "end" },
-									STACKED_LINK,
-								),
-							]}
-						>
-							<PagerText link={next} align="end" />
-							<ArrowRightIcon size={16} mix={mirrored()} />
-						</a>
-					) : null}
+					{children}
 				</div>
 			</nav>
 		);
 	};
 }
+
+/**
+ * The link at the row's start, with an arrow pointing back; its words stack at its start.
+ *
+ * @param handle Runtime handle carrying the link's props.
+ * @returns The render function producing the link.
+ */
+Pager.Previous = function PagerPrevious(handle: Handle<Pager.LinkProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		let layout = (handle.context.get(Pager) as Pager.Context | undefined)?.layout ?? DEFAULT_LAYOUT;
+		return (
+			<a
+				rel="prev"
+				data-slot="pager-previous"
+				{...rest}
+				mix={mergeMix(
+					[
+						...pagerLink(),
+						...placed(layout, { ...ROW_LINK, gridColumn: "1", justifySelf: "start" }, STACKED_LINK),
+					],
+					mix,
+				)}
+			>
+				<ArrowLeftIcon size={16} mix={mirrored()} />
+				<span
+					data-slot="pager-text"
+					mix={[vstack({ align: "start" }), raw({ minInlineSize: "0" })]}
+				>
+					{children}
+				</span>
+			</a>
+		);
+	};
+};
+
+/**
+ * The link at the row's end, with an arrow pointing forward; its words stack at its end.
+ *
+ * @param handle Runtime handle carrying the link's props.
+ * @returns The render function producing the link.
+ */
+Pager.Next = function PagerNext(handle: Handle<Pager.LinkProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		let layout = (handle.context.get(Pager) as Pager.Context | undefined)?.layout ?? DEFAULT_LAYOUT;
+		return (
+			<a
+				rel="next"
+				data-slot="pager-next"
+				{...rest}
+				mix={mergeMix(
+					[
+						...pagerLink(),
+						raw({ justifyContent: "flex-end" }),
+						textAlign("end"),
+						...placed(layout, { ...ROW_LINK, gridColumn: "3", justifySelf: "end" }, STACKED_LINK),
+					],
+					mix,
+				)}
+			>
+				<span data-slot="pager-text" mix={[vstack({ align: "end" }), raw({ minInlineSize: "0" })]}>
+					{children}
+				</span>
+				<ArrowRightIcon size={16} mix={mirrored()} />
+			</a>
+		);
+	};
+};
+
+/**
+ * A small line over a link's label naming the direction, such as "Previous" over a post title.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the caption.
+ */
+Pager.Caption = function PagerCaption(handle: Handle<Pager.SpanProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="pager-caption"
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({
+							color: "var(--ui-pager-caption-fg, var(--ui-neutral-fg-muted))",
+							fontSize: "var(--ui-pager-caption-font-size, var(--ui-text-xs, 0.75rem))",
+							lineHeight: "var(--ui-leading-xs, calc(1 / 0.75))",
+							fontWeight: "400",
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * What a link says under its caption, such as "Older" or the title of the post it leads to.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the label.
+ */
+Pager.Label = function PagerLabel(handle: Handle<Pager.SpanProps>) {
+	return () => <span data-slot="pager-label" {...handle.props} />;
+};
+
+/**
+ * Where the reader is, centred between the links, such as "Page 2 of 5".
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the status line.
+ */
+Pager.Status = function PagerStatus(handle: Handle<Pager.SpanProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let layout = (handle.context.get(Pager) as Pager.Context | undefined)?.layout ?? DEFAULT_LAYOUT;
+		return (
+			<span
+				data-slot="pager-status"
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({ color: "var(--ui-pager-status-fg, var(--ui-neutral-fg-muted))" }),
+						text("sm"),
+						textAlign("center"),
+						...placed(layout, { gridColumn: "2" }, { gridColumn: "1 / -1" }),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
 
 /**
  * An element's place in the row or in the stack, picked by `layout`; `"auto"` holds both
@@ -233,40 +314,6 @@ function placed(layout: Pager.Layout, row: Record<string, string>, stack: Record
 			[`@container ${CONTAINER} (width < ${STACK_BELOW})`]: stack,
 		}),
 	];
-}
-
-namespace PagerText {
-	export interface Props {
-		link: Pager.Link;
-		align: "start" | "end";
-	}
-}
-
-/** A link's words: its caption, when it has one, stacked over its label at the link's own end. */
-function PagerText(handle: Handle<PagerText.Props>) {
-	return () => {
-		let { link, align } = handle.props;
-		return (
-			<span data-slot="pager-text" mix={[vstack({ align }), raw({ minInlineSize: "0" })]}>
-				{link.caption === undefined ? null : (
-					<span
-						data-slot="pager-caption"
-						mix={[
-							raw({
-								color: "var(--ui-pager-caption-fg, var(--ui-neutral-fg-muted))",
-								fontSize: "var(--ui-pager-caption-font-size, var(--ui-text-xs, 0.75rem))",
-								lineHeight: "var(--ui-leading-xs, calc(1 / 0.75))",
-								fontWeight: "400",
-							}),
-						]}
-					>
-						{link.caption}
-					</span>
-				)}
-				<span data-slot="pager-label">{link.label}</span>
-			</span>
-		);
-	};
 }
 
 /**

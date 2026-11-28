@@ -214,8 +214,8 @@ Every export carries JSDoc, so the editor shows each full signature.
   `aria-current="page"`) narrowing one list;
   it scrolls sideways on a narrow screen, or wraps with `wrap`, restyled through `--ui-filter-links-*`
   (a negative `--ui-filter-links-link-overlap` joins bordered links into one line).
-- `Pager` — `previous` and `next` links (`href`, `label` node, `caption?`, `rel?`) at a row's two
-  ends with arrows, and `children` such as "Page 2 of 5" between them; a missing side leaves its
+- `Pager` — `.Previous` and `.Next` links (holding text or a `.Caption` over a `.Label`) at a row's
+  two ends with arrows, and a `.Status` such as "Page 2 of 5" between them; a missing side leaves its
   end empty. `layout` `auto` (default) stacks the links full width under 30rem of its own width,
   `row` and `stack` fix one; restyled through `--ui-pager-*`.
 - `Disclosure`, `Accordion` — `<details>` sections, alone or stacked.

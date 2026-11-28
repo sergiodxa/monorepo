@@ -23,10 +23,14 @@ import "@sdxc/u/theme.css";
 import "../theme.css";
 
 /** The page before this one in the feed. */
-const NEWER: Pager.Link = { href: "/?page=1", label: "Newer" };
+function Newer() {
+	return () => <Pager.Previous href="/?page=1">Newer</Pager.Previous>;
+}
 
 /** The page after this one in the feed. */
-const OLDER: Pager.Link = { href: "/?page=3", label: "Older" };
+function Older() {
+	return () => <Pager.Next href="/?page=3">Older</Pager.Next>;
+}
 
 let mounted: RenderResult | undefined;
 
@@ -51,17 +55,32 @@ function link(nav: HTMLElement, slot: "previous" | "next"): HTMLAnchorElement | 
 }
 
 describe("Pager", () => {
-	test("names the landmark Pagination unless given a label", () => {
-		expect(mount(<Pager next={OLDER} />).getAttribute("aria-label")).toBe("Pagination");
+	test("names the landmark Pagination unless given its own name", () => {
+		expect(
+			mount(
+				<Pager>
+					<Older />
+				</Pager>,
+			).getAttribute("aria-label"),
+		).toBe("Pagination");
 		mounted?.cleanup();
 		document.body.replaceChildren();
-		expect(mount(<Pager next={OLDER} label="More posts" />).getAttribute("aria-label")).toBe(
-			"More posts",
-		);
+		expect(
+			mount(
+				<Pager aria-label="More posts">
+					<Older />
+				</Pager>,
+			).getAttribute("aria-label"),
+		).toBe("More posts");
 	});
 
 	test("puts each link at its own end with its relation and a hidden arrow", () => {
-		let nav = mount(<Pager previous={NEWER} next={OLDER} />);
+		let nav = mount(
+			<Pager>
+				<Newer />
+				<Older />
+			</Pager>,
+		);
 		let row = nav.getBoundingClientRect();
 		let previous = link(nav, "previous")!;
 		let next = link(nav, "next")!;
@@ -75,7 +94,11 @@ describe("Pager", () => {
 	});
 
 	test("keeps a lone next link at the row's end", () => {
-		let nav = mount(<Pager next={OLDER} />);
+		let nav = mount(
+			<Pager>
+				<Older />
+			</Pager>,
+		);
 
 		expect(link(nav, "previous")).toBeNull();
 		expect(link(nav, "next")!.getBoundingClientRect().right).toBeCloseTo(
@@ -85,7 +108,11 @@ describe("Pager", () => {
 	});
 
 	test("keeps a lone previous link at the row's start", () => {
-		let nav = mount(<Pager previous={NEWER} />);
+		let nav = mount(
+			<Pager>
+				<Newer />
+			</Pager>,
+		);
 
 		expect(link(nav, "next")).toBeNull();
 		expect(link(nav, "previous")!.getBoundingClientRect().left).toBeCloseTo(
@@ -95,15 +122,23 @@ describe("Pager", () => {
 	});
 
 	test("takes the relation a link passes", () => {
-		let nav = mount(<Pager previous={{ ...OLDER, rel: "next" }} />);
+		let nav = mount(
+			<Pager>
+				<Pager.Previous href="/?page=3" rel="next">
+					Older
+				</Pager.Previous>
+			</Pager>,
+		);
 
 		expect(link(nav, "previous")!.getAttribute("rel")).toBe("next");
 	});
 
 	test("centres the status between the links", () => {
 		let nav = mount(
-			<Pager previous={NEWER} next={OLDER}>
-				Page 2 of 5
+			<Pager>
+				<Newer />
+				<Pager.Status>Page 2 of 5</Pager.Status>
+				<Older />
 			</Pager>,
 		);
 		let row = nav.getBoundingClientRect();
@@ -113,7 +148,12 @@ describe("Pager", () => {
 	});
 
 	test("draws the default bordered link", () => {
-		let nav = mount(<Pager previous={NEWER} next={OLDER} />);
+		let nav = mount(
+			<Pager>
+				<Newer />
+				<Older />
+			</Pager>,
+		);
 		let style = getComputedStyle(link(nav, "previous")!);
 
 		expect(style.borderTopLeftRadius).toBe("6px");
@@ -125,10 +165,18 @@ describe("Pager", () => {
 
 	test("stacks a caption over a node label", () => {
 		let nav = mount(
-			<Pager
-				previous={{ href: "/posts/one", caption: "Previous", label: <em>The first post</em> }}
-				next={{ href: "/posts/three", caption: "Next", label: "The third post" }}
-			/>,
+			<Pager>
+				<Pager.Previous href="/posts/one">
+					<Pager.Caption>Previous</Pager.Caption>
+					<Pager.Label>
+						<em>The first post</em>
+					</Pager.Label>
+				</Pager.Previous>
+				<Pager.Next href="/posts/three">
+					<Pager.Caption>Next</Pager.Caption>
+					<Pager.Label>The third post</Pager.Label>
+				</Pager.Next>
+			</Pager>,
 		);
 		let previous = link(nav, "previous")!;
 		let caption = previous.querySelector('[data-slot="pager-caption"]')!;
@@ -152,8 +200,6 @@ describe("Pager", () => {
 	test("restyles the links, caption and status from custom properties set on the root", () => {
 		let nav = mount(
 			<Pager
-				previous={{ ...NEWER, caption: "Previous" }}
-				next={OLDER}
 				mix={[
 					raw({
 						"--ui-pager-link-padding": "3px 9px",
@@ -168,7 +214,12 @@ describe("Pager", () => {
 					} satisfies Pager.CustomProperties),
 				]}
 			>
-				Page 2 of 5
+				<Pager.Previous href="/?page=1">
+					<Pager.Caption>Previous</Pager.Caption>
+					<Pager.Label>Newer</Pager.Label>
+				</Pager.Previous>
+				<Pager.Status>Page 2 of 5</Pager.Status>
+				<Older />
 			</Pager>,
 		);
 		let previous = link(nav, "previous")!;
@@ -193,7 +244,6 @@ describe("Pager", () => {
 	test("sets the links' weight and hover colour from custom properties on the root", async () => {
 		let nav = mount(
 			<Pager
-				next={OLDER}
 				mix={[
 					raw({
 						"--ui-pager-link-fg": "rgb(1, 2, 3)",
@@ -201,7 +251,9 @@ describe("Pager", () => {
 						"--ui-pager-link-hover-fg": "rgb(16, 17, 18)",
 					} satisfies Pager.CustomProperties),
 				]}
-			/>,
+			>
+				<Older />
+			</Pager>,
 		);
 		let next = link(nav, "next")!;
 
@@ -213,7 +265,11 @@ describe("Pager", () => {
 	});
 
 	test("keeps a medium weight and its colour under the pointer by default", async () => {
-		let nav = mount(<Pager next={OLDER} />);
+		let nav = mount(
+			<Pager>
+				<Older />
+			</Pager>,
+		);
 		let next = link(nav, "next")!;
 		let resting = getComputedStyle(next).color;
 
@@ -224,15 +280,21 @@ describe("Pager", () => {
 	});
 
 	test("lets a caller's data-slot name the root", () => {
-		let nav = mount(<Pager next={OLDER} {...{ "data-slot": "post-pager" }} />);
+		let nav = mount(
+			<Pager {...{ "data-slot": "post-pager" }}>
+				<Older />
+			</Pager>,
+		);
 
 		expect(nav.dataset.slot).toBe("post-pager");
 	});
 
 	test("stacks previous above next, each full width, in a pager under 30rem", () => {
 		let nav = mount(
-			<Pager previous={NEWER} next={OLDER}>
-				Page 2 of 5
+			<Pager>
+				<Newer />
+				<Pager.Status>Page 2 of 5</Pager.Status>
+				<Older />
 			</Pager>,
 			320,
 		);
@@ -249,7 +311,12 @@ describe("Pager", () => {
 	});
 
 	test("stacks the links at any width with layout stack", () => {
-		let nav = mount(<Pager layout="stack" previous={NEWER} next={OLDER} />);
+		let nav = mount(
+			<Pager layout="stack">
+				<Newer />
+				<Older />
+			</Pager>,
+		);
 		let previous = link(nav, "previous")!.getBoundingClientRect();
 		let next = link(nav, "next")!.getBoundingClientRect();
 
@@ -259,7 +326,13 @@ describe("Pager", () => {
 	});
 
 	test("keeps one row in a narrow pager with layout row", () => {
-		let nav = mount(<Pager layout="row" previous={NEWER} next={OLDER} />, 320);
+		let nav = mount(
+			<Pager layout="row">
+				<Newer />
+				<Older />
+			</Pager>,
+			320,
+		);
 		let previous = link(nav, "previous")!.getBoundingClientRect();
 		let next = link(nav, "next")!.getBoundingClientRect();
 
@@ -267,5 +340,15 @@ describe("Pager", () => {
 		expect(previous.left).toBeCloseTo(nav.getBoundingClientRect().left, 0);
 		expect(next.right).toBeCloseTo(nav.getBoundingClientRect().right, 0);
 		expect(getComputedStyle(nav).containerType).toBe("normal");
+	});
+
+	test("draws a link alone with the default layout's styles", () => {
+		let host = document.createElement("div");
+		document.body.appendChild(host);
+		mounted = render(<Pager.Next href="/next">Next</Pager.Next>, { container: host });
+		let next = host.querySelector<HTMLAnchorElement>('[data-slot="pager-next"]')!;
+
+		expect(next.getAttribute("rel")).toBe("next");
+		expect(getComputedStyle(next).borderTopWidth).toBe("1px");
 	});
 });
