@@ -11,12 +11,13 @@ import type { Handle, Props as TagProps, RemixNode } from "remix/component";
 
 import { CheckIcon } from "@sdxc/icons";
 import { keyframes } from "@sdxc/u/animation";
-import { raw } from "@sdxc/u/general";
+import { mergeMix, raw } from "@sdxc/u/general";
 import { motionSafe } from "@sdxc/u/responsive";
 
 import { landingSurface } from "../styles/landing.js";
 
 import { MotionLoop } from "./motion-loop.js";
+import { hasParts } from "./utils/has-parts.js";
 
 /** Length of one loop: the run plays, holds on its outcome, then resets. */
 const CYCLE_SECONDS = 9;
@@ -70,7 +71,7 @@ export namespace FlowDiagram {
 	/**
 	 * Props accepted by {@link FlowDiagram}.
 	 */
-	export interface Props extends Omit<TagProps<"div">, "children"> {
+	export interface Props extends TagProps<"div"> {
 		/** Accessible name of the run's list. Required — the library ships no copy. */
 		"aria-label": string;
 		/** Accessible name of the pause toggle. */
@@ -78,10 +79,13 @@ export namespace FlowDiagram {
 		trigger: Trigger;
 		/** The steps, in run order. */
 		steps: readonly Step[];
-		/** The result badge that appears once the last step passes, such as "Run passed". */
-		outcome: RemixNode;
-		/** A note across from the outcome, such as what happens on failure. */
-		footnote?: RemixNode;
+		/** {@link FlowDiagram.Outcome} and {@link FlowDiagram.Footnote}, set on a ruled line under the run. */
+		children?: RemixNode;
+	}
+
+	/** What {@link FlowDiagram} resolves for its parts: when the run's last step passes. */
+	export interface Context {
+		count: number;
 	}
 }
 
@@ -97,22 +101,16 @@ export namespace FlowDiagram {
  * 	aria-label="Sign-in check"
  * 	trigger={{ icon: <ClockIcon size={14} />, title: "Every 5 minutes" }}
  * 	steps={[{ title: "Sign in", code: 'http.post "/api/sessions"' }]}
- * 	outcome="Run passed"
- * />
+ * >
+ * 	<FlowDiagram.Outcome>Run passed</FlowDiagram.Outcome>
+ * 	<FlowDiagram.Footnote>Alerts on failure</FlowDiagram.Footnote>
+ * </FlowDiagram>
  */
-export function FlowDiagram(handle: Handle<FlowDiagram.Props>) {
+export function FlowDiagram(handle: Handle<FlowDiagram.Props, FlowDiagram.Context>) {
 	return () => {
-		let {
-			"aria-label": label,
-			footnote,
-			mix,
-			outcome,
-			pauseLabel,
-			steps,
-			trigger,
-			...rest
-		} = handle.props;
+		let { "aria-label": label, children, mix, pauseLabel, steps, trigger, ...rest } = handle.props;
 		let timing = timingFor(steps.length);
+		handle.context.set({ count: steps.length });
 
 		return (
 			<MotionLoop {...rest} pauseLabel={pauseLabel} placement="start-end" mix={mix}>
@@ -164,39 +162,77 @@ export function FlowDiagram(handle: Handle<FlowDiagram.Props>) {
 						))}
 					</ol>
 
-					<div
-						data-slot="flow-diagram-footer"
-						mix={[
-							raw({
-								display: "flex",
-								flexWrap: "wrap",
-								alignItems: "center",
-								justifyContent: "space-between",
-								gap: "0.75rem",
-								paddingBlockStart: "1.25rem",
-								borderBlockStart: "1px solid var(--ui-landing-hairline, var(--ui-neutral-border))",
-							}),
-						]}
-					>
-						<span data-slot="flow-diagram-outcome" mix={[outcomeBadge(timing)]}>
-							<CheckIcon size={14} strokeWidth={2.5} aria-hidden="true" />
-							{outcome}
-						</span>
-						{footnote ? (
-							<span
-								mix={[
-									detail(),
-									raw({ display: "inline-flex", alignItems: "center", gap: "0.375rem" }),
-								]}
-							>
-								{footnote}
-							</span>
-						) : null}
-					</div>
+					{hasParts(children) ? (
+						<div data-slot="flow-diagram-footer" mix={[footerRow()]}>
+							{children}
+						</div>
+					) : null}
 				</div>
 			</MotionLoop>
 		);
 	};
+}
+
+/**
+ * The result badge that fades in once the run's last step passes, such as "Run passed", with
+ * a check mark before its text. Without motion it shows from the start.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the badge.
+ * @example <FlowDiagram.Outcome>Run passed</FlowDiagram.Outcome>
+ */
+FlowDiagram.Outcome = function FlowDiagramOutcome(handle: Handle<TagProps<"span">>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		let context = handle.context.get(FlowDiagram) as FlowDiagram.Context | undefined;
+		return (
+			<span
+				{...rest}
+				data-slot="flow-diagram-outcome"
+				mix={mergeMix([outcomeBadge(timingFor(context?.count ?? 0))], mix)}
+			>
+				<CheckIcon size={14} strokeWidth={2.5} aria-hidden="true" />
+				{children}
+			</span>
+		);
+	};
+};
+
+/**
+ * A quiet note across the ruled line from the outcome, such as what happens on failure; an
+ * icon written before its text sits centred beside it.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the note.
+ * @example <FlowDiagram.Footnote>Alerts on failure</FlowDiagram.Footnote>
+ */
+FlowDiagram.Footnote = function FlowDiagramFootnote(handle: Handle<TagProps<"span">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				{...rest}
+				data-slot="flow-diagram-footnote"
+				mix={mergeMix(
+					[detail(), raw({ display: "inline-flex", alignItems: "center", gap: "0.375rem" })],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/** The ruled line under the run that spreads the outcome and footnote to either end. */
+function footerRow() {
+	return raw({
+		display: "flex",
+		flexWrap: "wrap",
+		alignItems: "center",
+		justifyContent: "space-between",
+		gap: "0.75rem",
+		paddingBlockStart: "1.25rem",
+		borderBlockStart: "1px solid var(--ui-landing-hairline, var(--ui-neutral-border))",
+	});
 }
 
 /** When each element of a run with a given number of steps lights, in percent of the cycle. */

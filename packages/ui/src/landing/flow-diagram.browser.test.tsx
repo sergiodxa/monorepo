@@ -45,9 +45,10 @@ function mount(steps: readonly FlowDiagram.Step[] = STEPS): HTMLElement {
 			aria-label="Sign-in check"
 			trigger={{ title: "Every 5 minutes", detail: "from 3 regions" }}
 			steps={steps}
-			outcome="Run passed"
-			footnote="Alerts on failure"
-		/>,
+		>
+			<FlowDiagram.Outcome>Run passed</FlowDiagram.Outcome>
+			<FlowDiagram.Footnote>Alerts on failure</FlowDiagram.Footnote>
+		</FlowDiagram>,
 		{ container: host },
 	);
 	return host;
@@ -66,6 +67,27 @@ describe("FlowDiagram", () => {
 		expect(list.children).toHaveLength(STEPS.length + 1);
 		expect(host.textContent).toContain("Run passed");
 		expect(host.textContent).toContain("Alerts on failure");
+	});
+
+	test("leaves out the ruled footer when no outcome or footnote is written", () => {
+		let host = document.createElement("div");
+		document.body.appendChild(host);
+		mounted = render(
+			<FlowDiagram
+				aria-label="Sign-in check"
+				trigger={{ title: "Every 5 minutes" }}
+				steps={STEPS}
+			/>,
+			{ container: host },
+		);
+		expect(host.querySelector('[data-slot="flow-diagram-footer"]')).toBeNull();
+	});
+
+	test("draws an outcome alone, outside a diagram, with its check mark", () => {
+		mounted = render(<FlowDiagram.Outcome>Run passed</FlowDiagram.Outcome>);
+		let badge = mounted.$('[data-slot="flow-diagram-outcome"]')!;
+		expect(badge.textContent).toBe("Run passed");
+		expect(badge.querySelector("svg")).not.toBeNull();
 	});
 
 	test("ends each rail segment at the top of the next row's dot", () => {
@@ -102,8 +124,9 @@ describe("FlowDiagram", () => {
 						aria-label="A flow monitor run, step by step"
 						trigger={{ title: "The schedule starts a run", detail: "As often as every 15 minutes" }}
 						steps={STEPS}
-						outcome="Run passed"
-					/>
+					>
+						<FlowDiagram.Outcome>Run passed</FlowDiagram.Outcome>
+					</FlowDiagram>
 				</div>,
 			);
 			let toggle = mounted.$('[data-slot="motion-loop"] > :last-child')!.getBoundingClientRect();
