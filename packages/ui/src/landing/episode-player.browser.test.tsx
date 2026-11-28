@@ -21,26 +21,33 @@ function mountPlayer(): HTMLElement {
 	host.style.width = "600px";
 	document.body.appendChild(host);
 	return render(
-		<EpisodePlayer
-			src={SRC}
-			type="audio/mpeg"
-			captions={{ src: "/audio/episode-63.vtt", srclang: "en", label: "English" }}
-			title="The pressure at the top of the hill"
-			meta="No. 63 · 14:20"
-			chaptersLabel="Chapters"
-			transcriptLabel="Transcript"
-			fallback={<a href={SRC}>Download the episode</a>}
-			chapters={[
-				{ start: 0, title: "Cold open" },
-				{ start: 112, title: "What pressure means at a tap" },
-				{ start: 3725, title: "Credits" },
-			]}
-			transcript={[
-				{ start: 0, speaker: "Tove", text: "This is Undercurrent." },
-				{ start: 115, speaker: "Rafi", text: "Pressure is height you can borrow." },
-				{ start: 3730, text: "Thanks for listening." },
-			]}
-		/>,
+		<EpisodePlayer src={SRC}>
+			<EpisodePlayer.Header>
+				<EpisodePlayer.Title>The pressure at the top of the hill</EpisodePlayer.Title>
+				<EpisodePlayer.Meta>No. 63 · 14:20</EpisodePlayer.Meta>
+			</EpisodePlayer.Header>
+			<EpisodePlayer.Audio
+				type="audio/mpeg"
+				captions={{ src: "/audio/episode-63.vtt", srclang: "en", label: "English" }}
+			>
+				<a href={SRC}>Download the episode</a>
+			</EpisodePlayer.Audio>
+			<EpisodePlayer.Chapters aria-label="Chapters">
+				<EpisodePlayer.Chapter start={0}>Cold open</EpisodePlayer.Chapter>
+				<EpisodePlayer.Chapter start={112}>What pressure means at a tap</EpisodePlayer.Chapter>
+				<EpisodePlayer.Chapter start={3725}>Credits</EpisodePlayer.Chapter>
+			</EpisodePlayer.Chapters>
+			<EpisodePlayer.Transcript>
+				<EpisodePlayer.Summary>Transcript</EpisodePlayer.Summary>
+				<EpisodePlayer.Cue start={0}>
+					<EpisodePlayer.Speaker>Tove</EpisodePlayer.Speaker> This is Undercurrent.
+				</EpisodePlayer.Cue>
+				<EpisodePlayer.Cue start={115}>
+					<EpisodePlayer.Speaker>Rafi</EpisodePlayer.Speaker> Pressure is height you can borrow.
+				</EpisodePlayer.Cue>
+				<EpisodePlayer.Cue start={3730}>Thanks for listening.</EpisodePlayer.Cue>
+			</EpisodePlayer.Transcript>
+		</EpisodePlayer>,
 		{ container: host },
 	).container;
 }
@@ -114,5 +121,33 @@ describe("EpisodePlayer", () => {
 		second!.dispatchEvent(click);
 		expect(audioOf(root).currentTime).toBe(0);
 		expect(second!.hasAttribute("aria-current")).toBe(false);
+	});
+
+	test("draws a chapter alone as a time link with the player's defaults", () => {
+		let host = document.createElement("div");
+		document.body.appendChild(host);
+		let root = render(
+			<ol>
+				<EpisodePlayer.Chapter start={65}>Pressure</EpisodePlayer.Chapter>
+			</ol>,
+			{ container: host },
+		).container;
+		let link = root.querySelector("a")!;
+		expect(link.getAttribute("href")).toBe("#t=65");
+		expect(link.textContent).toContain("1:05");
+	});
+
+	test("leaves out the chapters and transcript when they are not written", () => {
+		let host = document.createElement("div");
+		document.body.appendChild(host);
+		let root = render(
+			<EpisodePlayer src={SRC}>
+				<EpisodePlayer.Audio captions={{ src: "/a.vtt", srclang: "en", label: "English" }} />
+			</EpisodePlayer>,
+			{ container: host },
+		).container;
+		expect(root.querySelector("nav")).toBeNull();
+		expect(root.querySelector("details")).toBeNull();
+		expect(root.querySelector("source")?.getAttribute("src")).toBe(SRC);
 	});
 });
