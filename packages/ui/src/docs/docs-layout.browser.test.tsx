@@ -32,38 +32,63 @@ const TOC = ["Install", "Configure", "Deploy", "Troubleshoot"].map((text) => ({
 	level: 2,
 }));
 
+/** What a test changes about the shell: the layout's own props plus the pieces it writes. */
+interface LayoutOptions extends Partial<DocsLayout.Props> {
+	children?: JSX.Element;
+	footer?: JSX.Element;
+	main?: boolean;
+}
+
 /** Mounts the shell with a long article and a plain sidebar under a 64px sticky header. */
-function mountLayout(props: Partial<DocsLayout.Props> = {}) {
+function mountLayout(options: LayoutOptions = {}) {
+	let { children, footer, main, ...props } = options;
+	let nav = (
+		<nav aria-label="Documentation">
+			<a href="/docs/install">Install</a>
+		</nav>
+	);
 	mounted = render(
-		<DocsLayout
-			header={<div style="block-size: 64px">Site header</div>}
-			stickyTop="4rem"
-			sidebar={
-				<nav aria-label="Documentation">
-					<a href="/docs/install">Install</a>
-				</nav>
-			}
-			toc={TOC}
-			tocLabel="On this page"
-			menuLabel="Menu"
-			drawerLabel="Documentation"
-			closeLabel="Close menu"
-			{...props}
-		>
-			{props.children ?? (
-				<>
-					<h1>Install the CLI</h1>
-					{TOC.map((item) => (
-						<section key={item.id}>
-							<h2 id={item.id}>{item.text}</h2>
-							<p style="block-size: 700px">Body</p>
-						</section>
-					))}
-					<pre>
-						npx some-really-long-command --with-a-flag-that-goes-on-and-on-and-on-past-the-edge
-					</pre>
-				</>
-			)}
+		<DocsLayout stickyTop="4rem" toc={TOC} {...props}>
+			<DocsLayout.Header>
+				<div style="block-size: 64px">Site header</div>
+			</DocsLayout.Header>
+			<DocsLayout.Shell>
+				<DocsLayout.Sidebar>{nav}</DocsLayout.Sidebar>
+				<DocsLayout.Content>
+					<DocsLayout.Bar>
+						<DocsLayout.Menu>Menu</DocsLayout.Menu>
+						<DocsLayout.BarOutline>On this page</DocsLayout.BarOutline>
+					</DocsLayout.Bar>
+					<DocsLayout.Article main={main}>
+						{children ?? (
+							<>
+								<h1>Install the CLI</h1>
+								{TOC.map((item) => (
+									<section key={item.id}>
+										<h2 id={item.id}>{item.text}</h2>
+										<p style="block-size: 700px">Body</p>
+									</section>
+								))}
+								<pre>
+									npx some-really-long-command
+									--with-a-flag-that-goes-on-and-on-and-on-past-the-edge
+								</pre>
+							</>
+						)}
+					</DocsLayout.Article>
+				</DocsLayout.Content>
+				<DocsLayout.Rail>
+					<DocsLayout.Outline>On this page</DocsLayout.Outline>
+				</DocsLayout.Rail>
+				{footer ? <DocsLayout.Footer>{footer}</DocsLayout.Footer> : null}
+			</DocsLayout.Shell>
+			<DocsLayout.Drawer aria-label="Documentation">
+				<DocsLayout.DrawerHeader>
+					<DocsLayout.DrawerTitle>Documentation</DocsLayout.DrawerTitle>
+					<DocsLayout.DrawerClose aria-label="Close menu" />
+				</DocsLayout.DrawerHeader>
+				<DocsLayout.DrawerContent>{nav}</DocsLayout.DrawerContent>
+			</DocsLayout.Drawer>
 		</DocsLayout>,
 	);
 }
@@ -179,6 +204,35 @@ describe("DocsLayout", () => {
 		expect(top).toBeGreaterThanOrEqual(bar.bottom);
 	});
 
+	test("lays out a shell with only the article, with no empty columns", async () => {
+		await page.viewport(1440, 900);
+		mounted = render(
+			<DocsLayout>
+				<DocsLayout.Shell>
+					<DocsLayout.Content>
+						<DocsLayout.Article>
+							<p id="alone">Body</p>
+						</DocsLayout.Article>
+					</DocsLayout.Content>
+				</DocsLayout.Shell>
+			</DocsLayout>,
+		);
+		let shell = document.querySelector<HTMLElement>('[data-slot="docs-shell"]')!;
+
+		expect(getComputedStyle(shell).gridTemplateColumns.split(" ")).toHaveLength(1);
+		expect(document.querySelector('[data-slot="docs-sidebar"]')).toBeNull();
+		expect(document.querySelector('[data-slot="docs-rail"]')).toBeNull();
+	});
+
+	test("draws an article alone as the main landmark with context defaults", () => {
+		mounted = render(
+			<DocsLayout.Article>
+				<p>Body</p>
+			</DocsLayout.Article>,
+		);
+		expect(document.querySelector('main[data-slot="docs-article"]')).not.toBeNull();
+	});
+
 	test("the article is the main landmark unless the app draws its own", () => {
 		mountLayout();
 		expect(document.querySelector('main[data-slot="docs-article"]')).not.toBeNull();
@@ -189,7 +243,7 @@ describe("DocsLayout", () => {
 });
 
 /** Mounts the shell with an edge-to-edge body, a footer and an article `height` pixels tall. */
-function mountWithFooter(height: number, props: Partial<DocsLayout.Props> = {}) {
+function mountWithFooter(height: number, props: LayoutOptions = {}) {
 	document.body.style.margin = "0";
 	mountLayout({
 		footer: (
