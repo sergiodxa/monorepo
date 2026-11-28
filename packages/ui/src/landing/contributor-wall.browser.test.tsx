@@ -42,11 +42,9 @@ function mount(width: number): HTMLElement {
 			{NAMES.map((name) => (
 				<ContributorWall.Person key={name} href={`https://example.com/${name}`} name={name} />
 			))}
-			<ContributorWall.More
-				href="https://example.com/all"
-				count="+179"
-				aria-label="All 214 contributors"
-			/>
+			<ContributorWall.More href="https://example.com/all" aria-label="All 214 contributors">
+				+179
+			</ContributorWall.More>
 		</ContributorWall>,
 		{ container: host },
 	);

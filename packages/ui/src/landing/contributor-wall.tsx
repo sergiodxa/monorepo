@@ -62,11 +62,11 @@ export namespace ContributorWall {
 	/**
 	 * Props accepted by {@link ContributorWall.More}.
 	 */
-	export interface MoreProps extends Omit<TagProps<"a">, "children" | "href" | "role"> {
+	export interface MoreProps extends Omit<TagProps<"a">, "href" | "role"> {
 		/** The full contributor list. */
 		href: string;
-		/** The short count the tile shows, such as "+190". */
-		count: RemixNode;
+		/** The short count the tile shows, such as "+190"; hidden from assistive technology. */
+		children: RemixNode;
 		/** What the link opens, read in full by assistive technology. */
 		"aria-label": string;
 	}
@@ -82,7 +82,7 @@ export namespace ContributorWall {
  * @example
  * <ContributorWall aria-label="Contributors">
  * 	<ContributorWall.Person href="https://github.com/ana" name="Ana Souza" />
- * 	<ContributorWall.More href="https://github.com/org/repo/graphs/contributors" count="+190" aria-label="All 214 contributors" />
+ * 	<ContributorWall.More href="https://github.com/org/repo/graphs/contributors" aria-label="All 214 contributors">+190</ContributorWall.More>
  * </ContributorWall>
  */
 export function ContributorWall(handle: Handle<ContributorWall.Props>) {
@@ -226,16 +226,16 @@ ContributorWall.Person = function ContributorWallPerson(
  * @param handle Runtime handle carrying the host `<a>`'s props.
  * @returns The render function producing the tile's list item.
  * @example
- * <ContributorWall.More href={contributorsUrl} count="+190" aria-label="All 214 contributors" />
+ * <ContributorWall.More href={contributorsUrl} aria-label="All 214 contributors">+190</ContributorWall.More>
  */
 ContributorWall.More = function ContributorWallMore(handle: Handle<ContributorWall.MoreProps>) {
 	return () => {
-		let { count, mix, ...rest } = handle.props;
+		let { children, mix, ...rest } = handle.props;
 
 		return (
 			<li data-slot="contributor-wall-more" mix={[raw({ display: "grid" })]}>
 				<a {...rest} mix={mergeMix(tile("outline"), mix)}>
-					<span aria-hidden="true">{count}</span>
+					<span aria-hidden="true">{children}</span>
 				</a>
 			</li>
 		);
