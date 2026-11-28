@@ -216,8 +216,12 @@ import { validate } from "@sdxc/validate";
 function SignupForm(handle: Handle<{ issues?: ReadonlyArray<Form.Issue> }>) {
 	return () => (
 		<Form method="post" issues={handle.props.issues}>
-			<TextField label="Email" name="email" type="email" required />
-			<TextField label="Name" name="name" required />
+			<TextField name="email" type="email" required>
+				<TextField.Label>Email</TextField.Label>
+			</TextField>
+			<TextField name="name" required>
+				<TextField.Label>Name</TextField.Label>
+			</TextField>
 			<Button type="submit">Sign up</Button>
 		</Form>
 	);
