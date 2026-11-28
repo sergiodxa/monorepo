@@ -10,6 +10,7 @@
 import { render } from "remix/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 
+import { LandingHeader } from "./landing-header.js";
 import { TestimonialBand } from "./testimonial-band.js";
 
 /** Mounts `node` in a host `width` pixels wide and returns the host. */
@@ -24,8 +25,12 @@ function mount(node: JSX.Element, width: number): HTMLElement {
 /** Five ordinary quotes. */
 function quotes(): JSX.Element[] {
 	return ["Ana", "Ben", "Cai", "Dee", "Eli"].map((name) => (
-		<TestimonialBand.Quote key={name} name={name} jobTitle="SRE">
-			We caught the outage before our customers did.
+		<TestimonialBand.Quote key={name}>
+			<TestimonialBand.Text>We caught the outage before our customers did.</TestimonialBand.Text>
+			<TestimonialBand.Caption>
+				<TestimonialBand.Name>{name}</TestimonialBand.Name>
+				<TestimonialBand.JobTitle>SRE</TestimonialBand.JobTitle>
+			</TestimonialBand.Caption>
 		</TestimonialBand.Quote>
 	));
 }
@@ -42,20 +47,21 @@ afterEach(() => {
 describe("TestimonialBand featured", () => {
 	test("spans the band above the grid in larger type, closed by its story link", () => {
 		let host = mount(
-			<TestimonialBand
-				title="Teams that sleep through the night"
-				featured={
-					<TestimonialBand.Quote
-						variant="featured"
-						name="Ana"
-						jobTitle="VP Eng"
-						href="/customers/lumen"
-					>
+			<TestimonialBand>
+				<LandingHeader>
+					<LandingHeader.Title>Teams that sleep through the night</LandingHeader.Title>
+				</LandingHeader>
+				<TestimonialBand.Quote variant="featured">
+					<TestimonialBand.Text>
 						Alert noise fell <strong>by 83%</strong> in the first month.
-					</TestimonialBand.Quote>
-				}
-			>
-				{quotes().slice(0, 3)}
+					</TestimonialBand.Text>
+					<TestimonialBand.Caption>
+						<TestimonialBand.Name>Ana</TestimonialBand.Name>
+						<TestimonialBand.JobTitle>VP Eng</TestimonialBand.JobTitle>
+					</TestimonialBand.Caption>
+					<TestimonialBand.Link href="/customers/lumen">Read the story</TestimonialBand.Link>
+				</TestimonialBand.Quote>
+				<TestimonialBand.Quotes>{quotes().slice(0, 3)}</TestimonialBand.Quotes>
 			</TestimonialBand>,
 			1024,
 		);
@@ -64,9 +70,7 @@ describe("TestimonialBand featured", () => {
 		let link = featured!.querySelector<HTMLElement>('[data-slot="testimonial-link"]')!;
 
 		expect(featured!.getBoundingClientRect().width).toBe(grid.getBoundingClientRect().width);
-		expect(featured!.getBoundingClientRect().bottom).toBeLessThan(
-			first!.getBoundingClientRect().top,
-		);
+		expect(first!.getBoundingClientRect().top - featured!.getBoundingClientRect().bottom).toBe(24);
 		expect(
 			parseFloat(getComputedStyle(featured!.querySelector("blockquote")!).fontSize),
 		).toBeGreaterThan(parseFloat(getComputedStyle(first!.querySelector("blockquote")!).fontSize));
@@ -79,8 +83,11 @@ describe("TestimonialBand featured", () => {
 describe("TestimonialBand carousel", () => {
 	test("keeps five quotes on one scrolling row with the next card's edge in view", () => {
 		let host = mount(
-			<TestimonialBand title="Quotes" layout="carousel">
-				{quotes()}
+			<TestimonialBand layout="carousel">
+				<LandingHeader>
+					<LandingHeader.Title>Quotes</LandingHeader.Title>
+				</LandingHeader>
+				<TestimonialBand.Quotes>{quotes()}</TestimonialBand.Quotes>
 			</TestimonialBand>,
 			375,
 		);

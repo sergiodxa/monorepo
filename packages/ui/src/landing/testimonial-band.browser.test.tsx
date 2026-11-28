@@ -10,6 +10,7 @@
 import { render } from "remix/component/test";
 import { describe, expect, test } from "vitest";
 
+import { LandingHeader } from "./landing-header.js";
 import { TestimonialBand } from "./testimonial-band.js";
 
 /** Six quotes of uneven length, the shortest last, as a three-column band shows them. */
@@ -28,12 +29,21 @@ function mountBand() {
 	host.style.width = "1152px";
 	document.body.appendChild(host);
 	let { container } = render(
-		<TestimonialBand title="Fewer messages about milk">
-			{QUOTES.map((quote, index) => (
-				<TestimonialBand.Quote key={index} name={`Person ${index}`} jobTitle="Household">
-					{quote}
-				</TestimonialBand.Quote>
-			))}
+		<TestimonialBand>
+			<LandingHeader>
+				<LandingHeader.Title>Fewer messages about milk</LandingHeader.Title>
+			</LandingHeader>
+			<TestimonialBand.Quotes>
+				{QUOTES.map((quote, index) => (
+					<TestimonialBand.Quote key={index}>
+						<TestimonialBand.Text>{quote}</TestimonialBand.Text>
+						<TestimonialBand.Caption>
+							<TestimonialBand.Name>Person {index}</TestimonialBand.Name>
+							<TestimonialBand.JobTitle>Household</TestimonialBand.JobTitle>
+						</TestimonialBand.Caption>
+					</TestimonialBand.Quote>
+				))}
+			</TestimonialBand.Quotes>
 		</TestimonialBand>,
 		{ container: host },
 	);
@@ -67,5 +77,54 @@ describe("TestimonialBand grid", () => {
 
 		expect(grid.left).toBe(title.left);
 		expect(grid.width).toBe(1152);
+	});
+});
+
+describe("TestimonialBand caption", () => {
+	test("centres the avatar on the name, with or without a job title under it", () => {
+		let host = document.createElement("div");
+		host.style.width = "400px";
+		document.body.appendChild(host);
+		let { container } = render(
+			<div>
+				<TestimonialBand.Quote>
+					<TestimonialBand.Caption>
+						<TestimonialBand.Avatar>AR</TestimonialBand.Avatar>
+						<TestimonialBand.Name>Ana Ruiz</TestimonialBand.Name>
+						<TestimonialBand.JobTitle>SRE</TestimonialBand.JobTitle>
+					</TestimonialBand.Caption>
+				</TestimonialBand.Quote>
+				<TestimonialBand.Quote>
+					<TestimonialBand.Caption>
+						<TestimonialBand.Avatar>TH</TestimonialBand.Avatar>
+						<TestimonialBand.Name>Tom Hale</TestimonialBand.Name>
+					</TestimonialBand.Caption>
+				</TestimonialBand.Quote>
+				<TestimonialBand.Quote>
+					<TestimonialBand.Caption>
+						<TestimonialBand.Name>No Avatar</TestimonialBand.Name>
+					</TestimonialBand.Caption>
+				</TestimonialBand.Quote>
+			</div>,
+			{ container: host },
+		);
+		let middle = (element: Element) => {
+			let box = element.getBoundingClientRect();
+			return box.top + box.height / 2;
+		};
+		let [full, short, bare] = [...container.querySelectorAll("figcaption")];
+		let fullText = [...full!.querySelectorAll('[data-slot^="testimonial-"]')].slice(1);
+
+		expect(middle(full!.querySelector('[data-slot="testimonial-avatar"]')!)).toBeCloseTo(
+			(middle(fullText[0]!) + middle(fullText[1]!)) / 2,
+			0,
+		);
+		expect(middle(short!.querySelector('[data-slot="testimonial-avatar"]')!)).toBeCloseTo(
+			middle(short!.querySelector('[data-slot="testimonial-name"]')!),
+			0,
+		);
+		expect(
+			bare!.querySelector('[data-slot="testimonial-name"]')!.getBoundingClientRect().left,
+		).toBe(bare!.getBoundingClientRect().left);
 	});
 });
