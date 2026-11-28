@@ -25,27 +25,36 @@ function mount(width: number, path = "/docs/guides/web-hooks"): HTMLElement {
 	host.style.width = `${width}px`;
 	document.body.appendChild(host);
 	render(
-		<DocsNotFound
-			path={path}
-			search={
+		<DocsNotFound>
+			<DocsNotFound.Header>
+				<DocsNotFound.Eyebrow>404</DocsNotFound.Eyebrow>
+				<DocsNotFound.Title>Page not found</DocsNotFound.Title>
+				<DocsNotFound.Body>
+					No page answers to this address. Search for it instead.
+				</DocsNotFound.Body>
+				<DocsNotFound.Path>{path}</DocsNotFound.Path>
+			</DocsNotFound.Header>
+			<DocsNotFound.Search>
 				<input
 					type="search"
 					aria-label="Search the docs"
 					value={searchQueryFromPath(path)}
 					style="inline-size: 100%"
 				/>
-			}
-			links={[
-				{ title: "Quickstart", href: "/docs/quickstart", description: "Add your first monitor." },
-				{ title: "API overview", href: "/docs/api/overview" },
-			]}
-			labels={{
-				eyebrow: "404",
-				title: "Page not found",
-				body: "No page answers to this address. Search for it instead.",
-				linksTitle: "Start from one of these",
-			}}
-		/>,
+			</DocsNotFound.Search>
+			<DocsNotFound.Links>
+				<DocsNotFound.LinksTitle>Start from one of these</DocsNotFound.LinksTitle>
+				<DocsNotFound.List>
+					<DocsNotFound.Link href="/docs/quickstart">
+						<DocsNotFound.LinkTitle>Quickstart</DocsNotFound.LinkTitle>
+						<DocsNotFound.LinkDescription>Add your first monitor.</DocsNotFound.LinkDescription>
+					</DocsNotFound.Link>
+					<DocsNotFound.Link href="/docs/api/overview">
+						<DocsNotFound.LinkTitle>API overview</DocsNotFound.LinkTitle>
+					</DocsNotFound.Link>
+				</DocsNotFound.List>
+			</DocsNotFound.Links>
+		</DocsNotFound>,
 		{ container: host },
 	);
 	return host;
@@ -103,6 +112,23 @@ describe("DocsNotFound", () => {
 		for (let link of links) {
 			expect(link.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
 		}
+	});
+
+	test("draws only the title and path when nothing else is written", () => {
+		let host = document.createElement("div");
+		document.body.appendChild(host);
+		render(
+			<DocsNotFound>
+				<DocsNotFound.Header>
+					<DocsNotFound.Title>Page not found</DocsNotFound.Title>
+					<DocsNotFound.Path>/docs/x</DocsNotFound.Path>
+				</DocsNotFound.Header>
+			</DocsNotFound>,
+			{ container: host },
+		);
+
+		expect(host.querySelector('[data-slot="docs-not-found"]')!.children).toHaveLength(1);
+		expect(host.querySelector("section")).toBeNull();
 	});
 
 	test("wraps a long path at 320 with nothing wider than the page", () => {
