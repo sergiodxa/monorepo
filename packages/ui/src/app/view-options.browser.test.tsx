@@ -19,16 +19,18 @@ import { ViewOptions } from "./view-options.js";
 import "../reset.css";
 import "../theme.css";
 
-const LABELS: ViewOptions.Labels = {
-	trigger: "Display",
-	layout: "Layout",
-	grouping: "Grouping",
-	ordering: "Ordering",
-	density: "Density",
-	properties: "Properties",
-	apply: "Apply",
-	setDefault: "Set as default",
-};
+/** A density field, the one control an inline form in these tests holds. */
+function Density() {
+	return () => (
+		<ViewOptions.Field>
+			<ViewOptions.Label>Density</ViewOptions.Label>
+			<ViewOptions.Segmented name="density" defaultValue="compact">
+				<ViewOptions.Option value="compact">Compact</ViewOptions.Option>
+				<ViewOptions.Option value="comfortable">Comfortable</ViewOptions.Option>
+			</ViewOptions.Segmented>
+		</ViewOptions.Field>
+	);
+}
 
 /** A cool neutral ramp, as an app's stylesheet sets the palette the theme's roles read. */
 const PALETTE: Record<string, string> = Object.fromEntries(
@@ -52,53 +54,52 @@ let mounted: RenderResult | undefined;
 /** Mounts the popover for `url`, open, and returns its form. */
 function mount(url: string): HTMLFormElement {
 	mounted = render(
-		<ViewOptions
-			id="monitors-view"
-			url={url}
-			layout={{
-				defaultValue: "table",
-				options: [
-					{ value: "list", label: "List" },
-					{ value: "table", label: "Table" },
-					{ value: "grid", label: "Grid" },
-				],
-			}}
-			grouping={{
-				defaultValue: "none",
-				options: [
-					{ value: "none", label: "No grouping" },
-					{ value: "status", label: "Status" },
-					{ value: "region", label: "Region" },
-				],
-			}}
-			ordering={{
-				defaultValue: "name",
-				options: [
-					{ value: "name", label: "Name" },
-					{ value: "-checked", label: "Last checked" },
-				],
-			}}
-			density={{
-				defaultValue: "compact",
-				options: [
-					{ value: "compact", label: "Compact" },
-					{ value: "comfortable", label: "Comfortable" },
-				],
-			}}
-			properties={{
-				defaultValue: ["status", "uptime"],
-				options: [
-					{ value: "status", label: "Status" },
-					{ value: "uptime", label: "Uptime" },
-					{ value: "region", label: "Region" },
-				],
-			}}
-			setDefault={{ action: "/settings/views/monitors" }}
-			labels={LABELS}
-		/>,
+		<ViewOptions id="monitors-view" url={url}>
+			<ViewOptions.Trigger>Display</ViewOptions.Trigger>
+			<ViewOptions.Popover aria-label="Display">
+				<ViewOptions.Field>
+					<ViewOptions.Label>Layout</ViewOptions.Label>
+					<ViewOptions.Segmented name="layout" defaultValue="table">
+						<ViewOptions.Option value="list">List</ViewOptions.Option>
+						<ViewOptions.Option value="table">Table</ViewOptions.Option>
+						<ViewOptions.Option value="grid">Grid</ViewOptions.Option>
+					</ViewOptions.Segmented>
+				</ViewOptions.Field>
+				<ViewOptions.Field>
+					<ViewOptions.Label>Grouping</ViewOptions.Label>
+					<ViewOptions.Select name="group" defaultValue="none">
+						<ViewOptions.Option value="none">No grouping</ViewOptions.Option>
+						<ViewOptions.Option value="status">Status</ViewOptions.Option>
+						<ViewOptions.Option value="region">Region</ViewOptions.Option>
+					</ViewOptions.Select>
+				</ViewOptions.Field>
+				<ViewOptions.Field>
+					<ViewOptions.Label>Ordering</ViewOptions.Label>
+					<ViewOptions.Select name="order" defaultValue="name">
+						<ViewOptions.Option value="name">Name</ViewOptions.Option>
+						<ViewOptions.Option value="-checked">Last checked</ViewOptions.Option>
+					</ViewOptions.Select>
+				</ViewOptions.Field>
+				<Density />
+				<ViewOptions.Field>
+					<ViewOptions.Label>Properties</ViewOptions.Label>
+					<ViewOptions.Chips name="props" defaultValue={["status", "uptime"]}>
+						<ViewOptions.Option value="status">Status</ViewOptions.Option>
+						<ViewOptions.Option value="uptime">Uptime</ViewOptions.Option>
+						<ViewOptions.Option value="region">Region</ViewOptions.Option>
+					</ViewOptions.Chips>
+				</ViewOptions.Field>
+				<ViewOptions.Actions>
+					<ViewOptions.SetDefault action="/settings/views/monitors">
+						Set as default
+					</ViewOptions.SetDefault>
+					<ViewOptions.Apply>Apply</ViewOptions.Apply>
+				</ViewOptions.Actions>
+			</ViewOptions.Popover>
+		</ViewOptions>,
 	);
 	document.getElementById("monitors-view-popover")!.showPopover();
-	return document.querySelector<HTMLFormElement>("#monitors-view-popover form")!;
+	return document.querySelector<HTMLFormElement>('form[data-slot="view-options"]')!;
 }
 
 /** What `form` sends, as a submit through `submitter` would. */
@@ -157,8 +158,6 @@ describe("ViewOptions", () => {
 
 		expect(form.method).toBe("get");
 		expect(sent(form)).toEqual([
-			["state", "active"],
-			["status", "down"],
 			["layout", "table"],
 			["group", "none"],
 			["order", "name"],
@@ -166,6 +165,8 @@ describe("ViewOptions", () => {
 			["props", ""],
 			["props", "status"],
 			["props", "uptime"],
+			["state", "active"],
+			["status", "down"],
 		]);
 	});
 
@@ -242,20 +243,9 @@ describe("ViewOptions", () => {
 
 	test("submits into the frame it names", () => {
 		mounted = render(
-			<ViewOptions
-				id="framed-view"
-				url="/monitors"
-				target="monitors"
-				inline
-				density={{
-					defaultValue: "compact",
-					options: [
-						{ value: "compact", label: "Compact" },
-						{ value: "comfortable", label: "Comfortable" },
-					],
-				}}
-				labels={LABELS}
-			/>,
+			<ViewOptions id="framed-view" url="/monitors" target="monitors">
+				<Density />
+			</ViewOptions>,
 		);
 
 		expect(mounted.container.querySelector("form")!.getAttribute("data-rmx-target")).toBe(
@@ -268,28 +258,26 @@ describe("ViewOptions", () => {
 			<ViewOptions
 				id="inline-view"
 				url="/monitors?status=down&density=comfortable"
-				inline
-				density={{
-					defaultValue: "compact",
-					options: [
-						{ value: "compact", label: "Compact" },
-						{ value: "comfortable", label: "Comfortable" },
-					],
-				}}
-				labels={LABELS}
-			/>,
+				aria-label="Display"
+			>
+				<Density />
+			</ViewOptions>,
 		);
 		let host = mounted.container;
-		let form = host.querySelector<HTMLFormElement>('[data-slot="view-options"] > form')!;
+		let form = host.querySelector<HTMLFormElement>('form[data-slot="view-options"]')!;
 
 		expect(host.querySelector('[data-slot="view-options-trigger"]')).toBeNull();
 		expect(document.getElementById("inline-view-popover")).toBeNull();
 		expect(form.getBoundingClientRect().height).toBeGreaterThan(0);
 		expect(form.getAttribute("aria-label")).toBe("Display");
 		expect(sent(form)).toEqual([
-			["status", "down"],
 			["density", "comfortable"],
+			["status", "down"],
 		]);
+		let group = form.querySelector('[data-slot="view-options-segmented"]')!;
+		expect(document.getElementById(group.getAttribute("aria-labelledby")!)?.textContent).toBe(
+			"Density",
+		);
 	});
 
 	test("fits a 320px viewport", async () => {
@@ -299,5 +287,26 @@ describe("ViewOptions", () => {
 
 		expect(box.left).toBeGreaterThanOrEqual(0);
 		expect(box.right).toBeLessThanOrEqual(320);
+	});
+});
+
+describe("ViewOptions parts", () => {
+	test("carries every parameter through a form holding no field", () => {
+		mounted = render(<ViewOptions id="empty" url="/monitors?a=1&b=2" aria-label="Display" />);
+
+		expect(sent(mounted.container.querySelector("form")!)).toEqual([
+			["a", "1"],
+			["b", "2"],
+		]);
+	});
+
+	test("draws an option alone as a plain option with no form around it", () => {
+		mounted = render(
+			<select>
+				<ViewOptions.Option value="x">X</ViewOptions.Option>
+			</select>,
+		);
+
+		expect(mounted.container.querySelector("option")?.value).toBe("x");
 	});
 });
