@@ -285,8 +285,8 @@ Landing bands, composition craft and animated visuals. Every piece imports from
 - `SiteFooter` — page footer from parts (`.Brand`, `.Columns`, `.Newsletter`, `.Bottom`, `.Wordmark`); link columns never leave a short last row.
 - `ProofStrip` — compact ruled band for `LogoCloud` and/or `StatStrip` children.
 - `FeatureBand` — header + `layout`: `split` | `grid` | `steps` | `stage` | `timeline`; split `mediaSide` (`start` | `end`) and `lean`.
-- `PricingBand`, `PricingBand.Plan` — plan cards; a `featured` plan inverts and leads on phones.
-- `TestimonialBand`, `TestimonialBand.Quote` — quote cards in masonry columns.
+- `PricingBand` — plan cards from parts (`.Plans`, `.Plan`, `.PlanHeader`, `.Name`, `.Price`, `.Period`, `.Description`, `.Action`); a `featured` plan inverts and leads on phones.
+- `TestimonialBand` — quote cards from parts (`.Quotes`, `.Quote`, `.Logo`, `.Text`, `.Caption`, `.Avatar`, `.Name`, `.JobTitle`, `.Link`); `layout="carousel"`, `variant="featured"` quote.
 - `FaqBand` — header + one or two `Accordion` columns (`columns={1|2}`).
 - `ClosingCta` — inverse/tinted close with title, lead, and actions.
 - `FlowDiagram` — animated run: a `trigger`, `steps` passing along a rail, an `outcome` and `footnote`.

@@ -1,6 +1,7 @@
 /**
  * Covers {@link PricingBand} markup: plan cards, the featured flag, the price and period,
- * the checked feature list, and the plan headings one level under the band title.
+ * the checked feature list, the plan headings one level under the band title, and parts
+ * rendered alone with the context defaults.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,28 +10,44 @@
 import { renderToString } from "remix/component/server";
 import { describe, expect, test } from "vitest";
 
-import { CheckRow } from "./check-row.js";
+import { CheckList, CheckRow } from "./check-row.js";
+import { LandingHeader } from "./landing-header.js";
 import { PricingBand } from "./pricing-band.js";
 
 describe("PricingBand", () => {
 	test("renders every plan with its price, period, features and action", async () => {
 		let html = await renderToString(
-			<PricingBand title="Pricing" columns={2}>
-				<PricingBand.Plan
-					name="Hobby"
-					price="$0"
-					description="For side projects"
-					features={<CheckRow>Five monitors</CheckRow>}
-					action={<a href="/signup">Start free</a>}
-				/>
-				<PricingBand.Plan
-					name="Team"
-					price="$29"
-					period="/month"
-					featured
-					badge={<span>Most popular</span>}
-					action={<a href="/signup?plan=team">Start trial</a>}
-				/>
+			<PricingBand columns={2}>
+				<LandingHeader>
+					<LandingHeader.Title>Pricing</LandingHeader.Title>
+				</LandingHeader>
+				<PricingBand.Plans>
+					<PricingBand.Plan>
+						<PricingBand.PlanHeader>
+							<PricingBand.Name>Hobby</PricingBand.Name>
+						</PricingBand.PlanHeader>
+						<PricingBand.Price>$0</PricingBand.Price>
+						<PricingBand.Description>For side projects</PricingBand.Description>
+						<CheckList>
+							<CheckRow>Five monitors</CheckRow>
+						</CheckList>
+						<PricingBand.Action>
+							<a href="/signup">Start free</a>
+						</PricingBand.Action>
+					</PricingBand.Plan>
+					<PricingBand.Plan featured>
+						<PricingBand.PlanHeader>
+							<PricingBand.Name>Team</PricingBand.Name>
+							<span>Most popular</span>
+						</PricingBand.PlanHeader>
+						<PricingBand.Price>
+							$29<PricingBand.Period>/month</PricingBand.Period>
+						</PricingBand.Price>
+						<PricingBand.Action>
+							<a href="/signup?plan=team">Start trial</a>
+						</PricingBand.Action>
+					</PricingBand.Plan>
+				</PricingBand.Plans>
 			</PricingBand>,
 		);
 
@@ -47,9 +64,15 @@ describe("PricingBand", () => {
 
 	test("marks only the featured plan", async () => {
 		let html = await renderToString(
-			<PricingBand title="Pricing">
-				<PricingBand.Plan name="Hobby" price="$0" action={<a href="/a">A</a>} />
-				<PricingBand.Plan name="Team" price="$29" featured action={<a href="/b">B</a>} />
+			<PricingBand>
+				<PricingBand.Plans>
+					<PricingBand.Plan>
+						<PricingBand.Name>Hobby</PricingBand.Name>
+					</PricingBand.Plan>
+					<PricingBand.Plan featured>
+						<PricingBand.Name>Team</PricingBand.Name>
+					</PricingBand.Plan>
+				</PricingBand.Plans>
 			</PricingBand>,
 		);
 
@@ -58,14 +81,34 @@ describe("PricingBand", () => {
 		expect(html).toContain("@container ui-landing-pricing (min-width:");
 	});
 
-	test("omits the feature list and period when the plan has none", async () => {
+	test("draws only the parts a plan is given", async () => {
 		let html = await renderToString(
-			<PricingBand title="Pricing">
-				<PricingBand.Plan name="Enterprise" price="Custom" action={<a href="/sales">Talk</a>} />
+			<PricingBand>
+				<PricingBand.Plans>
+					<PricingBand.Plan>
+						<PricingBand.Price>Custom</PricingBand.Price>
+					</PricingBand.Plan>
+				</PricingBand.Plans>
 			</PricingBand>,
 		);
 
 		expect(html).not.toContain('data-slot="check-list"');
+		expect(html).not.toContain('data-slot="pricing-plan-period"');
+		expect(html).not.toContain('data-slot="pricing-plan-action"');
 		expect(html).not.toContain("data-featured");
+		expect(html).not.toContain("<header");
+	});
+
+	test("a plan grid alone falls back to three columns", async () => {
+		let html = await renderToString(
+			<PricingBand.Plans>
+				<PricingBand.Plan>
+					<PricingBand.Name>Solo</PricingBand.Name>
+				</PricingBand.Plan>
+			</PricingBand.Plans>,
+		);
+
+		expect(html).toContain('data-columns="3"');
+		expect(html).toContain("Solo");
 	});
 });

@@ -15,7 +15,8 @@ import { describe, expect, test } from "vitest";
 import { Button } from "../components/button.js";
 import { landingCtaChrome } from "../styles/landing.js";
 
-import { CheckRow } from "./check-row.js";
+import { CheckList, CheckRow } from "./check-row.js";
+import { LandingHeader } from "./landing-header.js";
 import { PricingBand } from "./pricing-band.js";
 import { TestimonialBand } from "./testimonial-band.js";
 
@@ -29,32 +30,56 @@ function mount(width: number, node: RemixNode): HTMLElement {
 	return render(node, { container: host }).container;
 }
 
+/** Props for {@link plan}: what a test plan card holds besides its name. */
+interface PlanOptions {
+	price?: string;
+	period?: string;
+	featured?: boolean;
+	features?: string[];
+	action?: RemixNode;
+}
+
+/** One plan card composed from the band's parts, with only the parts a test asks for. */
+function plan(name: string, options: PlanOptions = {}): RemixNode {
+	return (
+		<PricingBand.Plan featured={options.featured}>
+			<PricingBand.PlanHeader>
+				<PricingBand.Name>{name}</PricingBand.Name>
+			</PricingBand.PlanHeader>
+			<PricingBand.Price>
+				{options.price ?? "$0"}
+				{options.period ? <PricingBand.Period>{options.period}</PricingBand.Period> : null}
+			</PricingBand.Price>
+			{options.features ? (
+				<CheckList>
+					{options.features.map((feature) => (
+						<CheckRow>{feature}</CheckRow>
+					))}
+				</CheckList>
+			) : null}
+			<PricingBand.Action>{options.action ?? <a href={`/${name}`}>Start</a>}</PricingBand.Action>
+		</PricingBand.Plan>
+	);
+}
+
+/** A pricing band of the given plans under a header. */
+function band(...cards: RemixNode[]): RemixNode {
+	return (
+		<PricingBand>
+			<LandingHeader>
+				<LandingHeader.Title>Pricing</LandingHeader.Title>
+			</LandingHeader>
+			<PricingBand.Plans>{cards}</PricingBand.Plans>
+		</PricingBand>
+	);
+}
+
 /** Three plans with the middle one featured and a longer feature list on the last. */
 function plans(): RemixNode {
-	return (
-		<PricingBand title="Pricing">
-			<PricingBand.Plan name="Hobby" price="$0" action={<a href="/a">Start</a>} />
-			<PricingBand.Plan
-				name="Team"
-				price="$29"
-				period="/month"
-				featured
-				action={<a href="/b">Start</a>}
-			/>
-			<PricingBand.Plan
-				name="Business"
-				price="$99"
-				period="/month"
-				features={
-					<>
-						<CheckRow>One</CheckRow>
-						<CheckRow>Two</CheckRow>
-						<CheckRow>Three</CheckRow>
-					</>
-				}
-				action={<a href="/c">Start</a>}
-			/>
-		</PricingBand>
+	return band(
+		plan("Hobby"),
+		plan("Team", { price: "$29", period: "/month", featured: true }),
+		plan("Business", { price: "$99", period: "/month", features: ["One", "Two", "Three"] }),
 	);
 }
 
@@ -107,12 +132,12 @@ describe("pricing band rows and actions", () => {
 	test("four plans at 768px pair up in two full rows", () => {
 		let root = mount(
 			768,
-			<PricingBand title="Pricing">
-				<PricingBand.Plan name="One" price="$0" action={<a href="/1">Start</a>} />
-				<PricingBand.Plan name="Two" price="$9" action={<a href="/2">Start</a>} />
-				<PricingBand.Plan name="Three" price="$29" action={<a href="/3">Start</a>} />
-				<PricingBand.Plan name="Four" price="$99" action={<a href="/4">Start</a>} />
-			</PricingBand>,
+			band(
+				plan("One"),
+				plan("Two", { price: "$9" }),
+				plan("Three", { price: "$29" }),
+				plan("Four", { price: "$99" }),
+			),
 		);
 		let [one, two, three, four] = cards(root);
 
@@ -129,21 +154,19 @@ describe("pricing band rows and actions", () => {
 				<Button color="brand" mix={[landingCtaChrome()]}>
 					Start free
 				</Button>
-				<PricingBand title="Pricing">
-					<PricingBand.Plan name="Team" price="$29" action={<Button color="brand">Start</Button>} />
-				</PricingBand>
+				{band(plan("Team", { price: "$29", action: <Button color="brand">Start</Button> }))}
 			</div>,
 		);
-		let [hero, plan] = [...root.querySelectorAll("button")].map((button) => ({
+		let [hero, planButton] = [...root.querySelectorAll("button")].map((button) => ({
 			height: button.getBoundingClientRect().height,
 			radius: getComputedStyle(button).borderStartStartRadius,
 			shadow: getComputedStyle(button).boxShadow,
 		}));
 
-		expect(plan!.height).toBe(hero!.height);
-		expect(plan!.height).toBe(40);
-		expect(plan!.radius).toBe(hero!.radius);
-		expect(plan!.shadow).toBe(hero!.shadow);
+		expect(planButton!.height).toBe(hero!.height);
+		expect(planButton!.height).toBe(40);
+		expect(planButton!.radius).toBe(hero!.radius);
+		expect(planButton!.shadow).toBe(hero!.shadow);
 	});
 });
 
@@ -177,10 +200,20 @@ describe("pricing band plan tokens", () => {
 describe("testimonial band layout", () => {
 	test("a wide band flows quotes into three columns and a phone into one", () => {
 		let quotes = (
-			<TestimonialBand title="Quotes">
-				<TestimonialBand.Quote name="A">One</TestimonialBand.Quote>
-				<TestimonialBand.Quote name="B">Two</TestimonialBand.Quote>
-				<TestimonialBand.Quote name="C">Three</TestimonialBand.Quote>
+			<TestimonialBand>
+				<LandingHeader>
+					<LandingHeader.Title>Quotes</LandingHeader.Title>
+				</LandingHeader>
+				<TestimonialBand.Quotes>
+					{["One", "Two", "Three"].map((text) => (
+						<TestimonialBand.Quote>
+							<TestimonialBand.Text>{text}</TestimonialBand.Text>
+							<TestimonialBand.Caption>
+								<TestimonialBand.Name>{text[0]}</TestimonialBand.Name>
+							</TestimonialBand.Caption>
+						</TestimonialBand.Quote>
+					))}
+				</TestimonialBand.Quotes>
 			</TestimonialBand>
 		);
 		let lefts = (root: HTMLElement) =>
@@ -190,5 +223,51 @@ describe("testimonial band layout", () => {
 
 		expect(lefts(mount(900, quotes)).size).toBe(3);
 		expect(lefts(mount(375, quotes)).size).toBe(1);
+	});
+});
+
+describe("pricing band plan parts", () => {
+	test("the name row, price and pitch sit 1rem apart and the features 1.5rem below", () => {
+		let root = mount(
+			900,
+			band(
+				<PricingBand.Plan>
+					<PricingBand.PlanHeader>
+						<PricingBand.Name>Team</PricingBand.Name>
+					</PricingBand.PlanHeader>
+					<PricingBand.Price>$29</PricingBand.Price>
+					<PricingBand.Description>For teams</PricingBand.Description>
+					<CheckList>
+						<CheckRow>One</CheckRow>
+					</CheckList>
+				</PricingBand.Plan>,
+			),
+		);
+		let box = (slot: string) =>
+			root.querySelector(`[data-slot="${slot}"]`)!.getBoundingClientRect();
+
+		expect(box("pricing-plan-price").top - box("pricing-plan-header").bottom).toBe(16);
+		expect(box("pricing-plan-description").top - box("pricing-plan-price").bottom).toBe(16);
+		expect(box("check-list").top - box("pricing-plan-description").bottom).toBe(24);
+	});
+
+	test("a plan with only a price and an action still pins the action to its foot", () => {
+		let root = mount(
+			900,
+			band(
+				plan("Tall", { features: ["One", "Two", "Three", "Four"] }),
+				<PricingBand.Plan>
+					<PricingBand.Price>Custom</PricingBand.Price>
+					<PricingBand.Action>
+						<a href="/sales">Talk</a>
+					</PricingBand.Action>
+				</PricingBand.Plan>,
+			),
+		);
+		let actions = [...root.querySelectorAll('[data-slot="pricing-plan-action"]')].map(
+			(action) => action.getBoundingClientRect().top,
+		);
+
+		expect(new Set(actions).size).toBe(1);
 	});
 });
