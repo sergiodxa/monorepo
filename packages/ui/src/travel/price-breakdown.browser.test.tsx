@@ -33,22 +33,22 @@ function mount(width: number): HTMLFormElement {
 	document.body.appendChild(host);
 	mounted = render(
 		<form>
-			<PriceBreakdown note="You won't be charged yet">
-				<PriceBreakdown.Line
-					label="4 nights"
-					detail="$182 × 4 nights"
-					amount="$728.00"
-					name="nights"
-					line="nights"
-				/>
-				<PriceBreakdown.Line label="Cleaning fee" amount="$45.00" line="cleaning" />
-				<PriceBreakdown.Line
-					label="Weekly stay discount"
-					amount="$72.80"
-					tone="discount"
-					line="discount"
-				/>
-				<PriceBreakdown.Total label="Total (USD)" amount="$700.20" name="total" />
+			<PriceBreakdown>
+				<PriceBreakdown.Lines>
+					<PriceBreakdown.Line amount="$728.00" name="nights" line="nights">
+						4 nights<PriceBreakdown.Detail>$182 × 4 nights</PriceBreakdown.Detail>
+					</PriceBreakdown.Line>
+					<PriceBreakdown.Line amount="$45.00" line="cleaning">
+						Cleaning fee
+					</PriceBreakdown.Line>
+					<PriceBreakdown.Line amount="$72.80" tone="discount" line="discount">
+						Weekly stay discount
+					</PriceBreakdown.Line>
+					<PriceBreakdown.Total amount="$700.20" name="total">
+						Total (USD)
+					</PriceBreakdown.Total>
+				</PriceBreakdown.Lines>
+				<PriceBreakdown.Note>You won't be charged yet</PriceBreakdown.Note>
 			</PriceBreakdown>
 		</form>,
 		{ container: host },
@@ -101,6 +101,47 @@ describe("PriceBreakdown", () => {
 		let total = form.querySelector("[data-slot=price-breakdown-total]")!;
 		expect(Number(getComputedStyle(total).fontWeight)).toBeGreaterThanOrEqual(600);
 		expect(getComputedStyle(total).borderTopWidth).toBe("1px");
+	});
+
+	test("draws a line, its detail and a note on their own with the default tone", () => {
+		let host = document.createElement("div");
+		document.body.appendChild(host);
+		mounted = render(
+			<div>
+				<dl>
+					<PriceBreakdown.Line amount="$10.00">
+						Fee<PriceBreakdown.Detail>1 × $10</PriceBreakdown.Detail>
+					</PriceBreakdown.Line>
+				</dl>
+				<PriceBreakdown.Note>Note</PriceBreakdown.Note>
+			</div>,
+			{ container: host },
+		);
+		let line = host.querySelector<HTMLElement>("[data-slot=price-breakdown-line]")!;
+		expect(line.dataset.tone).toBeUndefined();
+		expect(line.querySelector("dd")?.textContent).toBe("$10.00");
+		let detail = host.querySelector<HTMLElement>("[data-slot=price-breakdown-detail]")!;
+		expect(detail.closest("dt")).not.toBeNull();
+		expect(getComputedStyle(detail).display).toBe("block");
+		expect(host.querySelector("[data-slot=price-breakdown-note]")?.textContent).toBe("Note");
+	});
+
+	test("leaves no gap or element for a note it is not given", () => {
+		let host = document.createElement("div");
+		document.body.appendChild(host);
+		mounted = render(
+			<PriceBreakdown>
+				<PriceBreakdown.Lines>
+					<PriceBreakdown.Total amount="$1.00">Total</PriceBreakdown.Total>
+				</PriceBreakdown.Lines>
+			</PriceBreakdown>,
+			{ container: host },
+		);
+		let receipt = host.querySelector<HTMLElement>("[data-slot=price-breakdown]")!;
+		expect(receipt.children).toHaveLength(1);
+		expect(receipt.getBoundingClientRect().height).toBe(
+			receipt.querySelector("dl")!.getBoundingClientRect().height,
+		);
 	});
 
 	test("fits a 320px column without overflowing", () => {

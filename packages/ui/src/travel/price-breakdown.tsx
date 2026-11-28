@@ -1,13 +1,13 @@
 /**
- * A receipt block as a `<dl>`: one line per charge with its working beneath, discounts in
- * green with a minus, and a bold total under a rule. Amounts arrive formatted and sit
- * end-aligned in tabular figures, and a named line wraps its amount in an `<output>`.
+ * A receipt block as composable parts: a `<dl>` of charges, each with its working beneath,
+ * discounts in green with a minus, a bold total under a rule, and a note under the list.
+ * Amounts arrive formatted and sit end-aligned in tabular figures; a named one is an `<output>`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps } from "remix/component";
 
 import { border, fg } from "@sdxc/u/color";
 import { raw, mergeMix } from "@sdxc/u/general";
@@ -18,6 +18,9 @@ import { leading, tabularNums, text, weight } from "@sdxc/u/typography";
 /** The sign a discount's amount gains when the caller formatted it without one. */
 const MINUS = "−";
 
+/** Tone a line takes when `tone` is left out. */
+const DEFAULT_TONE: PriceBreakdown.Tone = "default";
+
 /**
  * Prop types for {@link PriceBreakdown} and its compound parts.
  */
@@ -25,19 +28,14 @@ export namespace PriceBreakdown {
 	/** `"discount"` colours the line green and signs its amount with a minus. */
 	export type Tone = "default" | "discount";
 
-	/** Every native `<div>` attribute, plus the lines and an optional note under them. */
-	export interface Props extends TagProps<"div"> {
-		/**
-		 * Small muted text under the total, such as "You won't be charged yet"; it sits
-		 * after the `<dl>`, since a description list holds only label/value groups.
-		 */
-		note?: RemixNode;
-	}
+	/** Every native `<div>` attribute; holds the {@link PriceBreakdown.Lines} and a note. */
+	export interface Props extends TagProps<"div"> {}
 
-	/** What every amount-bearing line takes. */
-	export interface AmountProps extends Omit<TagProps<"div">, "children"> {
-		/** What the charge is, such as "Cleaning fee". */
-		label: RemixNode;
+	/** Every native `<dl>` attribute; holds the lines and the total. */
+	export interface LinesProps extends TagProps<"dl"> {}
+
+	/** What every amount-bearing line takes; its children are what the charge is. */
+	export interface AmountProps extends TagProps<"div"> {
 		/** The amount, formatted by the caller, such as "$728.00". */
 		amount: string;
 		/**
@@ -51,14 +49,18 @@ export namespace PriceBreakdown {
 
 	/** Props accepted by {@link PriceBreakdown.Line}. */
 	export interface LineProps extends AmountProps {
-		/** How the amount was worked out, such as "$182 × 4 nights", in small type beneath. */
-		detail?: RemixNode;
 		/** @default "default" */
 		tone?: Tone;
 	}
 
 	/** Props accepted by {@link PriceBreakdown.Total}. */
 	export interface TotalProps extends AmountProps {}
+
+	/** Every native `<span>` attribute; how a charge was worked out. */
+	export interface DetailProps extends TagProps<"span"> {}
+
+	/** Every native `<p>` attribute; small text under the receipt. */
+	export interface NoteProps extends TagProps<"p"> {}
 }
 
 /**
@@ -95,41 +97,60 @@ function AmountValue(handle: Handle<AmountValueProps>) {
 }
 
 /**
- * Renders the receipt: a `<dl>` whose lines each pair a `<dt>` label with a `<dd>` amount,
- * so the pairing survives in the accessibility tree, and the `note` centred beneath it.
+ * Renders the receipt as a column of the parts it is given, usually a
+ * {@link PriceBreakdown.Lines} list and a {@link PriceBreakdown.Note} under it.
  *
  * @param handle Runtime handle carrying the wrapper's props.
  * @returns The render function producing the receipt's markup.
  * @example
- * <PriceBreakdown note="You won't be charged yet">
- * 	<PriceBreakdown.Line label="4 nights" detail="$182 × 4 nights" amount="$728.00" name="nights" />
- * 	<PriceBreakdown.Line label="Weekly stay discount" amount="$72.80" tone="discount" />
- * 	<PriceBreakdown.Total label="Total" amount="$745.20" name="total" />
+ * <PriceBreakdown>
+ * 	<PriceBreakdown.Lines>
+ * 		<PriceBreakdown.Line amount="$728.00" name="nights">
+ * 			4 nights<PriceBreakdown.Detail>$182 × 4 nights</PriceBreakdown.Detail>
+ * 		</PriceBreakdown.Line>
+ * 		<PriceBreakdown.Line amount="$72.80" tone="discount">Weekly stay discount</PriceBreakdown.Line>
+ * 		<PriceBreakdown.Total amount="$745.20" name="total">Total</PriceBreakdown.Total>
+ * 	</PriceBreakdown.Lines>
+ * 	<PriceBreakdown.Note>You won't be charged yet</PriceBreakdown.Note>
  * </PriceBreakdown>
  */
 export function PriceBreakdown(handle: Handle<PriceBreakdown.Props>) {
 	return () => {
-		let { note, children, mix, ...rest } = handle.props;
+		let { mix, ...rest } = handle.props;
 
 		return (
 			<div
 				data-slot="price-breakdown"
 				{...rest}
 				mix={mergeMix([minIs(0), vstack({ gap: 4 }), text("sm")], mix)}
-			>
-				<dl mix={[m(0), vstack({ gap: 3 })]}>{children}</dl>
-				{note === undefined ? null : (
-					<p
-						data-slot="price-breakdown-note"
-						mix={[m(0), text("xs"), fg("neutral.muted"), raw({ textAlign: "center" })]}
-					>
-						{note}
-					</p>
-				)}
-			</div>
+			/>
 		);
 	};
 }
+
+/**
+ * Renders the charges as a `<dl>`, so each line's label and amount stay paired in the
+ * accessibility tree.
+ *
+ * @param handle Runtime handle carrying the list's props.
+ * @returns The render function producing the list's markup.
+ * @example
+ * <PriceBreakdown.Lines>
+ * 	<PriceBreakdown.Line amount="$45.00">Cleaning fee</PriceBreakdown.Line>
+ * </PriceBreakdown.Lines>
+ */
+PriceBreakdown.Lines = function PriceBreakdownLines(handle: Handle<PriceBreakdown.LinesProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<dl
+				data-slot="price-breakdown-lines"
+				{...rest}
+				mix={mergeMix([m(0), vstack({ gap: 3 }), text("sm")], mix)}
+			/>
+		);
+	};
+};
 
 /** Columns every line shares: the label takes what is left, the amount what it needs. */
 const LINE_COLUMNS = raw({
@@ -140,19 +161,19 @@ const LINE_COLUMNS = raw({
 });
 
 /**
- * Renders one charge: its label, the working under it in muted small type, and its amount
- * at the end. A discount is green and its amount is signed with a minus.
+ * Renders one charge: its children as the label, any {@link PriceBreakdown.Detail} under it in
+ * muted small type, and its amount at the end. A discount is green and signed with a minus.
  *
  * @param handle Runtime handle carrying the line's props.
  * @returns The render function producing the line's markup.
  * @example
- * <PriceBreakdown.Line label="Cleaning fee" amount="$45.00" />
+ * <PriceBreakdown.Line amount="$45.00">Cleaning fee</PriceBreakdown.Line>
  * @example
- * <PriceBreakdown.Line label="Early-bird discount" amount="$30.00" tone="discount" line="discount" />
+ * <PriceBreakdown.Line amount="$30.00" tone="discount" line="discount">Early-bird discount</PriceBreakdown.Line>
  */
 PriceBreakdown.Line = function PriceBreakdownLine(handle: Handle<PriceBreakdown.LineProps>) {
 	return () => {
-		let { label, amount, name, line, detail, tone, mix, ...rest } = handle.props;
+		let { amount, name, line, tone = DEFAULT_TONE, children, mix, ...rest } = handle.props;
 		let discount = tone === "discount";
 
 		return (
@@ -163,21 +184,36 @@ PriceBreakdown.Line = function PriceBreakdownLine(handle: Handle<PriceBreakdown.
 				{...rest}
 				mix={mergeMix([LINE_COLUMNS, discount ? fg("success") : fg("neutral.emphasis")], mix)}
 			>
-				<dt mix={[m(0), minIs(0), leading("1.4")]}>
-					{label}
-					{detail === undefined ? null : (
-						<span
-							data-slot="price-breakdown-detail"
-							mix={[raw({ display: "block" }), text("xs"), fg("neutral.muted"), tabularNums()]}
-						>
-							{detail}
-						</span>
-					)}
-				</dt>
+				<dt mix={[m(0), minIs(0), leading("1.4")]}>{children}</dt>
 				<dd mix={[m(0), tabularNums(), raw({ textAlign: "end", whiteSpace: "nowrap" })]}>
 					<AmountValue amount={discount ? asDiscount(amount) : amount} name={name} />
 				</dd>
 			</div>
+		);
+	};
+};
+
+/**
+ * Renders how a charge was worked out, such as "$182 × 4 nights", on its own line under the
+ * label in muted small type; write it inside a {@link PriceBreakdown.Line}.
+ *
+ * @param handle Runtime handle carrying the span's props.
+ * @returns The render function producing the detail's markup.
+ * @example
+ * <PriceBreakdown.Detail>$182 × 4 nights</PriceBreakdown.Detail>
+ */
+PriceBreakdown.Detail = function PriceBreakdownDetail(handle: Handle<PriceBreakdown.DetailProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="price-breakdown-detail"
+				{...rest}
+				mix={mergeMix(
+					[raw({ display: "block" }), text("xs"), fg("neutral.muted"), tabularNums()],
+					mix,
+				)}
+			/>
 		);
 	};
 };
@@ -189,11 +225,11 @@ PriceBreakdown.Line = function PriceBreakdownLine(handle: Handle<PriceBreakdown.
  * @param handle Runtime handle carrying the total's props.
  * @returns The render function producing the total's markup.
  * @example
- * <PriceBreakdown.Total label="Total (USD)" amount="$745.20" name="total" />
+ * <PriceBreakdown.Total amount="$745.20" name="total">Total (USD)</PriceBreakdown.Total>
  */
 PriceBreakdown.Total = function PriceBreakdownTotal(handle: Handle<PriceBreakdown.TotalProps>) {
 	return () => {
-		let { label, amount, name, line, mix, ...rest } = handle.props;
+		let { amount, name, line, children, mix, ...rest } = handle.props;
 
 		return (
 			<div
@@ -214,11 +250,34 @@ PriceBreakdown.Total = function PriceBreakdownTotal(handle: Handle<PriceBreakdow
 					mix,
 				)}
 			>
-				<dt mix={[m(0), minIs(0)]}>{label}</dt>
+				<dt mix={[m(0), minIs(0)]}>{children}</dt>
 				<dd mix={[m(0), tabularNums(), raw({ textAlign: "end", whiteSpace: "nowrap" })]}>
 					<AmountValue amount={amount} name={name} />
 				</dd>
 			</div>
+		);
+	};
+};
+
+/**
+ * Renders small muted text centred under the receipt, such as "You won't be charged yet";
+ * write it after the {@link PriceBreakdown.Lines}, since a description list holds only
+ * label and value groups.
+ *
+ * @param handle Runtime handle carrying the paragraph's props.
+ * @returns The render function producing the note's markup.
+ * @example
+ * <PriceBreakdown.Note>You won't be charged yet</PriceBreakdown.Note>
+ */
+PriceBreakdown.Note = function PriceBreakdownNote(handle: Handle<PriceBreakdown.NoteProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<p
+				data-slot="price-breakdown-note"
+				{...rest}
+				mix={mergeMix([m(0), text("xs"), fg("neutral.muted"), raw({ textAlign: "center" })], mix)}
+			/>
 		);
 	};
 };
