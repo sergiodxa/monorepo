@@ -215,7 +215,7 @@ export namespace Diff {
 	/** Props accepted by {@link Diff.File}: every native `<section>` attribute, plus the file. */
 	export interface FileProps
 		extends
-			Omit<TagProps<"section">, "children">,
+			TagProps<"section">,
 			Omit<HunksProps, keyof TagProps<"div"> | "hunks" | "labels" | "fileId" | "anchored"> {
 		/** The path on the old side, drawn as `old → new` when it differs from `path`. */
 		oldPath?: string;
@@ -235,10 +235,11 @@ export namespace Diff {
 		collapsed?: boolean;
 		/** The reader marked the file viewed, which renders it closed. */
 		viewed?: boolean;
-		/** The "Viewed" checkbox, as a form that posts the mark (an `OptimisticToggle`). */
-		viewedControl?: RemixNode;
-		/** A `⋯` menu trigger at the header's end. */
-		menu?: RemixNode;
+		/**
+		 * Controls at the header's end after the copy button, in the order written, such as a
+		 * `⋯` menu trigger and the "Viewed" checkbox (an `OptimisticToggle`).
+		 */
+		children?: RemixNode;
 		/**
 		 * What a large file shows in place of its lines, such as a lazy frame's "Load diff";
 		 * given, a file past `largeThreshold` renders collapsed and draws no row.
@@ -382,15 +383,18 @@ Diff.Toolbar = function DiffToolbar(handle: Handle<Diff.ToolbarProps>) {
 
 /**
  * Renders one file's card: a `<details>` whose summary carries the chevron, status, path,
- * counts and five-block bar, with copy, `⋯` and "Viewed" beside it, then the lines or the note
- * standing in for them. A collapsed, viewed or large file renders closed, like a checklist.
+ * counts and five-block bar, with copy and the children (a `⋯` menu, "Viewed") beside it,
+ * then the lines or the note standing in for them. A collapsed, viewed or large file renders
+ * closed, like a checklist.
  *
  * @param handle Runtime handle carrying the card's props.
  * @returns The render function producing the card.
  * @example
  * <Diff.File path="app/routes.ts" status="modified" additions={12} deletions={3} hunks={hunks} language="ts" view="split"
- * 	viewed={viewedPaths.has("app/routes.ts")} viewedControl={<OptimisticToggle … />} threads={{ R14: <ReviewThread … /> }}
- * 	commentHref={(path, side, line) => `?comment=${path}:${side}${line}`} labels={labels} />
+ * 	viewed={viewedPaths.has("app/routes.ts")} threads={{ R14: <ReviewThread … /> }}
+ * 	commentHref={(path, side, line) => `?comment=${path}:${side}${line}`} labels={labels}>
+ * 	<OptimisticToggle … />
+ * </Diff.File>
  * @example <Diff.File path="dist/app.js" status="modified" additions={9000} deletions={8800} load={<LazyFrame src={`/diff/${sha}/dist/app.js`} />} labels={labels} />
  */
 Diff.File = function DiffFile(handle: Handle<Diff.FileProps>) {
@@ -398,6 +402,7 @@ Diff.File = function DiffFile(handle: Handle<Diff.FileProps>) {
 		let {
 			additions,
 			binary,
+			children,
 			chunkSize,
 			collapsed,
 			commentHref,
@@ -410,7 +415,6 @@ Diff.File = function DiffFile(handle: Handle<Diff.FileProps>) {
 			largeThreshold = DEFAULT_LARGE_THRESHOLD,
 			lineHref,
 			load,
-			menu,
 			mix,
 			oldPath,
 			path,
@@ -419,7 +423,6 @@ Diff.File = function DiffFile(handle: Handle<Diff.FileProps>) {
 			tooLarge,
 			view,
 			viewed,
-			viewedControl,
 			...rest
 		} = handle.props;
 		let fileId = id ?? `diff-${pathHash(path)}`;
@@ -495,8 +498,7 @@ Diff.File = function DiffFile(handle: Handle<Diff.FileProps>) {
 					>
 						<CopyIcon size={14} aria-hidden="true" />
 					</button>
-					{menu}
-					{viewedControl}
+					{children}
 				</div>
 				<details
 					open={open}
