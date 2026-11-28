@@ -382,8 +382,8 @@ one the page uses in the browser entry.
 - `ColorSwatch`, `ColorSwatchPicker` — a color preview, and preset colors as native radios.
 - `ColorArea`, `ColorWheel`, `ColorSlider` — saturation/brightness, hue, and single-channel pickers
   built from range inputs.
-- `ColorField`, `ColorPicker` — a color text field with a live swatch, and that field with a
-  popover (`ColorPicker.Dialog`) hosting any of the pickers above.
+- `ColorField`, `ColorPicker` — a color text field with a live swatch and the same field parts,
+  and a trigger row with a popover (`ColorPicker.Dialog`) hosting any of the pickers above.
 - `rtlAwareGradientDirection(propertyName)` and `HUE_GRADIENT_STOPS` — the gradient direction and
   hue stops the sliders and wheel paint.
 

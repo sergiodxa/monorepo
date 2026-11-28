@@ -1,9 +1,8 @@
 /**
- * A labeled, described, and validated color field in one call: every id and
- * `aria-describedby` relationship comes from this instance's own stable
- * identifier, so the composed parts stay associated on their own. The preview
- * paints the resolved value at render time, so it matches the control on
- * first paint and on every server round-trip.
+ * A labeled, described and validated color field: the root renders a text control
+ * constrained to one color notation beside a live preview of its value, and the caller
+ * writes the caption, description and error as parts. The preview paints the value at
+ * render time, so it matches the control on first paint and on every server round-trip.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -11,19 +10,17 @@
 
 import type { Handle, Props as TagProps, RemixNode } from "remix/component";
 
-import { mergeMix } from "@sdxc/u/general";
 import { spacer, hstack } from "@sdxc/u/layout";
 import { minIs } from "@sdxc/u/size";
 
-import type { FieldPartsProps } from "../utils/field-parts.js";
-
-import { Description } from "../components/description.js";
-import { FieldError } from "../components/field-error.js";
-import { resolveFieldIssue } from "../components/form.js";
+import {
+	FieldDescription,
+	FieldErrorMessage,
+	FieldLabel,
+	FieldScope,
+	wireField,
+} from "../components/field-parts.js";
 import { Input } from "../components/input.js";
-import { Label } from "../components/label.js";
-import { fieldStackLayout } from "../styles/field-stack-layout.js";
-import { resolveFieldWiring } from "../utils/resolve-field-wiring.js";
 
 import { ColorSwatch } from "./color-swatch.js";
 
@@ -49,7 +46,7 @@ const FORMAT_PATTERNS: Record<ColorField.Format, string> = {
 };
 
 /**
- * Prop types for {@link ColorField}.
+ * Prop types for {@link ColorField} and its parts.
  */
 export namespace ColorField {
 	/**
@@ -66,41 +63,13 @@ export namespace ColorField {
 	export type Format = "hex" | "rgb" | "hsl";
 
 	/**
-	 * Per-part styling for the elements this convenience wrapper composes in
-	 * one call, layered after each part's own built-in styling.
+	 * Props accepted by {@link ColorField}. `mix` and the remaining native attributes
+	 * style the root element; the control's own native attributes are listed below,
+	 * and `children` holds the field's parts.
 	 */
-	export interface PartsProps extends FieldPartsProps {
-		/** Styling for the row grouping the control and its preview. */
-		control?: TagProps<"div">["mix"];
-		/** Styling for the live preview, rendered through {@link ColorSwatch}. */
-		swatch?: TagProps<"span">["mix"];
-	}
-
-	/**
-	 * Props accepted by {@link ColorField}. `mix` styles the root element
-	 * grouping the field's parts; style the composed label, control, preview,
-	 * description, and error individually through `parts` instead.
-	 */
-	export interface Props extends Omit<TagProps<"div">, "children"> {
+	export interface Props extends TagProps<"div"> {
 		/** Semantic color role for the control's focus ring. Defaults to `"neutral"` when omitted. */
 		color?: Color;
-		/**
-		 * The field's caption, rendered through {@link Label} and associated
-		 * with the control through a native `for`/`id` relationship computed
-		 * from this instance's own identifier.
-		 */
-		label: RemixNode;
-		/**
-		 * Supporting copy rendered through {@link Description} beneath the
-		 * control and referenced by the control's `aria-describedby`.
-		 */
-		description?: RemixNode;
-		/**
-		 * Validation message rendered through {@link FieldError} beneath the
-		 * control, referenced by its `aria-describedby`; its presence alone
-		 * marks `aria-invalid`. Inside a {@link Form} carrying `issues`, this prop wins.
-		 */
-		errorMessage?: RemixNode;
 		/**
 		 * Native `autofocus`. Defaults to `true` for the first invalid field of
 		 * an enclosing {@link Form}'s `issues`, so a server round-trip lands
@@ -112,68 +81,59 @@ export namespace ColorField {
 		 * to {@link DEFAULT_FORMAT}.
 		 */
 		format?: Format;
-		/** Native `name` submitted with an enclosing form. */
+		/** Native `name`; it also finds the enclosing {@link Form}'s issue for this field. */
 		name?: string;
 		/**
 		 * Current value, as a literal color string in `format`'s notation, for a
-		 * control a consumer tracks itself. This same string paints the
-		 * preview directly.
+		 * control a consumer tracks itself. This same string paints the preview.
 		 */
 		value?: string;
 		/**
 		 * Initial value, as a literal color string in `format`'s notation, for a
 		 * control left to the platform's own uncontrolled state. This same
-		 * string paints the preview directly whenever `value` is unset.
+		 * string paints the preview whenever `value` is unset.
 		 */
 		defaultValue?: string;
-		/** Placeholder copy shown while the control is empty. */
 		placeholder?: string;
-		/** Marks the control required for its enclosing form. */
 		required?: boolean;
-		/** Marks the control inert and excluded from the tab order. */
 		disabled?: boolean;
-		/** Marks the control's value fixed, while keeping it focusable and included in form submission. */
 		readOnly?: boolean;
-		/** Native autofill hint. */
 		autoComplete?: string;
-		/** Per-part styling for this wrapper's internally composed elements. */
-		parts?: PartsProps;
+		/**
+		 * The field's parts: `.Label`, `.Description` and `.Error`. The control row
+		 * follows the caption, and the rest keep their order.
+		 */
+		children?: RemixNode;
 	}
+
+	/** Props accepted by {@link ColorField.Label}: a native `<label>` pointing at the control. */
+	export interface LabelProps extends FieldScope.LabelProps {}
+	/** Props accepted by {@link ColorField.Description}: a native `<p>` the control describes itself by. */
+	export interface DescriptionProps extends FieldScope.DescriptionProps {}
+	/** Props accepted by {@link ColorField.Error}: a native `<span>` holding the message. */
+	export interface ErrorProps extends FieldScope.ErrorProps {}
 }
 
 /**
- * Composes {@link Label}, an {@link Input} constrained by `format`'s native
- * `pattern`, a live {@link ColorSwatch} preview of the resolved value, and
- * any {@link Description} or {@link FieldError}, wired to this instance's own id.
+ * Renders a color field: a text control constrained by `format`'s native `pattern` beside
+ * a {@link ColorSwatch} preview of the value, laid out with the parts the caller writes.
  *
  * @param handle Runtime handle carrying the root element's props and this instance's stable identifier.
  * @returns The render function producing the field's markup.
  * @example
- * <ColorField label={t("form.accentColor.label")} name="accentColor" defaultValue="#3b82f6" />
+ * <ColorField name="accentColor" defaultValue="#3b82f6">
+ * 	<ColorField.Label>{t("form.accentColor.label")}</ColorField.Label>
+ * </ColorField>
  * @example
- * <ColorField
- * 	label={t("form.brandColor.label")}
- * 	name="brandColor"
- * 	format="rgb"
- * 	defaultValue="rgb(16, 185, 129)"
- * 	description={t("form.brandColor.hint")}
- * />
- * @example
- * <ColorField
- * 	label={t("form.themeColor.label")}
- * 	name="themeColor"
- * 	format="hsl"
- * 	value="hsl(210, 90%, 55%)"
- * 	errorMessage={t("form.themeColor.invalid")}
- * />
+ * <ColorField name="brandColor" format="rgb" defaultValue="rgb(16, 185, 129)">
+ * 	<ColorField.Label>{t("form.brandColor.label")}</ColorField.Label>
+ * 	<ColorField.Description>{t("form.brandColor.hint")}</ColorField.Description>
+ * </ColorField>
  */
 export function ColorField(handle: Handle<ColorField.Props>) {
 	return () => {
 		let {
 			color,
-			label,
-			description,
-			errorMessage: errorMessageProp,
 			autoFocus,
 			format,
 			name,
@@ -184,61 +144,45 @@ export function ColorField(handle: Handle<ColorField.Props>) {
 			disabled,
 			readOnly,
 			autoComplete,
-			"aria-invalid": ariaInvalidProp,
-			parts,
-			mix,
+			"aria-invalid": ariaInvalid,
+			children,
 			...rest
 		} = handle.props;
-		let { errorMessage, isFirstInvalid } = resolveFieldIssue(handle, name, errorMessageProp);
-		let resolvedAutoFocus = autoFocus ?? (isFirstInvalid || undefined);
-		let { resolvedColor, resolvedInvalid, descriptionId, errorId, describedBy } =
-			resolveFieldWiring(handle.id, {
-				color,
-				errorMessage,
-				description,
-				ariaInvalid: ariaInvalidProp,
-			});
-		let resolvedFormat = format ?? DEFAULT_FORMAT;
-		let resolvedSwatchValue = value ?? defaultValue ?? DEFAULT_SWATCH_VALUE;
+		let field = wireField(handle, {
+			slot: "color-field",
+			children,
+			name,
+			color,
+			autoFocus,
+			ariaInvalid,
+		});
 
 		return (
-			<div {...rest} data-slot="color-field" mix={mergeMix(fieldStackLayout(), mix)}>
-				<Label htmlFor={handle.id} mix={parts?.label}>
-					{label}
-				</Label>
-				<div data-slot="control" mix={[hstack({ gap: 2, align: "center" }), parts?.control]}>
-					<Input
-						id={handle.id}
-						type="text"
-						name={name}
-						value={value}
-						defaultValue={defaultValue}
-						placeholder={placeholder}
-						pattern={FORMAT_PATTERNS[resolvedFormat]}
-						required={required}
-						disabled={disabled}
-						readOnly={readOnly}
-						autoComplete={autoComplete}
-						// oxlint-disable-next-line jsx-a11y/no-autofocus -- Not a focus grab on page load: this only ever resolves true for the first field an enclosing Form reports as invalid, so a failed submit lands the user on the problem instead of leaving them to hunt for it.
-						autoFocus={resolvedAutoFocus}
-						aria-invalid={resolvedInvalid}
-						aria-describedby={describedBy}
-						color={resolvedColor}
-						mix={[spacer(), minIs(0), parts?.input]}
-					/>
-					<ColorSwatch value={resolvedSwatchValue} size="lg" mix={parts?.swatch} />
-				</div>
-				{description ? (
-					<Description id={descriptionId} mix={parts?.description}>
-						{description}
-					</Description>
-				) : null}
-				{errorMessage ? (
-					<FieldError id={errorId} mix={parts?.error}>
-						{errorMessage}
-					</FieldError>
-				) : null}
-			</div>
+			<FieldScope {...rest} context={field.context}>
+				{field.arrange(
+					<div data-slot="control" mix={hstack({ gap: 2, align: "center" })}>
+						<Input
+							{...field.control}
+							type="text"
+							name={name}
+							value={value}
+							defaultValue={defaultValue}
+							placeholder={placeholder}
+							pattern={FORMAT_PATTERNS[format ?? DEFAULT_FORMAT]}
+							required={required}
+							disabled={disabled}
+							readOnly={readOnly}
+							autoComplete={autoComplete}
+							mix={[spacer(), minIs(0)]}
+						/>
+						<ColorSwatch value={value ?? defaultValue ?? DEFAULT_SWATCH_VALUE} size="lg" />
+					</div>,
+				)}
+			</FieldScope>
 		);
 	};
 }
+
+ColorField.Label = FieldLabel;
+ColorField.Description = FieldDescription;
+ColorField.Error = FieldErrorMessage;
