@@ -65,6 +65,22 @@ function isShown(element: Element): boolean {
 }
 
 describe("FileTree", () => {
+	test("draws a caption part above the tree, and none when it is left out", () => {
+		let titled = mount(
+			<FileTree aria-label="Project layout" nodes={NODES}>
+				<FileTree.Title>my-app</FileTree.Title>
+			</FileTree>,
+		);
+		let caption = titled.querySelector('[data-slot="file-tree-title"]')!;
+		let bare = mount(<FileTree aria-label="Project layout" nodes={NODES} />);
+
+		expect(caption.textContent).toBe("my-app");
+		expect(caption.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+			titled.querySelector("ul")!.getBoundingClientRect().top,
+		);
+		expect(bare.querySelector('[data-slot="file-tree-title"]')).toBeNull();
+	});
+
 	test("names the tree's list and renders directories as details, open unless collapsed", () => {
 		let root = mount(<FileTree aria-label="Project layout" nodes={NODES} />);
 		let dirs = directories(root);

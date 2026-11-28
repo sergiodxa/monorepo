@@ -50,20 +50,25 @@ export namespace FileTree {
 	/** A file, a directory, or the `"…"` placeholder for entries left out. */
 	export type Entry = Node | typeof MORE;
 
-	/** Native `<div>` attributes plus the tree's entries and its accessible name. */
-	export interface Props extends Omit<TagProps<"div">, "title"> {
+	/**
+	 * Native `<div>` attributes plus the tree's entries and its accessible name, with a
+	 * {@link FileTree.Title} as children when the tree has a caption.
+	 */
+	export interface Props extends TagProps<"div"> {
 		nodes: Entry[];
 		/** Names the tree for assistive technology, such as "Project layout". */
 		"aria-label": string;
-		/** A caption drawn above the tree, such as the project or directory the tree shows. */
-		title?: string;
 		/** Accessible text for the `"…"` placeholder, such as "More files". */
 		moreLabel?: string;
 	}
+
+	/** Native `<p>` attributes, with the project or directory the tree shows as children. */
+	export interface TitleProps extends TagProps<"p"> {}
 }
 
 /**
- * Renders the tree's card: an optional caption, then the top level of entries in a box
+ * Renders the tree's card: what it is given first (a `.Title` caption), then the top level
+ * of entries computed from `nodes`, in a box
  * that scrolls sideways on its own when a deep path is wider than the page.
  *
  * @param handle Runtime handle carrying the host `<div>`'s props.
@@ -72,11 +77,13 @@ export namespace FileTree {
  * <FileTree aria-label="Project layout" nodes={[
  * 	{ name: "app", children: [{ name: "routes.ts", highlight: true, comment: "every URL" }, "…"] },
  * 	{ name: "package.json" },
- * ]} />
+ * ]}>
+ * 	<FileTree.Title>my-app</FileTree.Title>
+ * </FileTree>
  */
 export function FileTree(handle: Handle<FileTree.Props>) {
 	return () => {
-		let { "aria-label": label, mix, moreLabel, nodes, title, ...rest } = handle.props;
+		let { "aria-label": label, children, mix, moreLabel, nodes, ...rest } = handle.props;
 
 		return (
 			<div
@@ -97,11 +104,7 @@ export function FileTree(handle: Handle<FileTree.Props>) {
 					mix,
 				)}
 			>
-				{title ? (
-					<p data-slot="file-tree-title" mix={[m(0), fg("neutral.muted")]}>
-						{title}
-					</p>
-				) : null}
+				{children}
 				<EntryList aria-label={label} entries={nodes} moreLabel={moreLabel} />
 			</div>
 		);
@@ -276,3 +279,18 @@ function Row(handle: Handle<Row.Props>) {
 		);
 	};
 }
+
+/**
+ * The caption above the tree, muted, naming the project or directory the tree shows.
+ *
+ * @param handle Runtime handle carrying the paragraph's props.
+ * @returns The render function producing the caption.
+ */
+FileTree.Title = function FileTreeTitle(handle: Handle<FileTree.TitleProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<p {...rest} data-slot="file-tree-title" mix={mergeMix([m(0), fg("neutral.muted")], mix)} />
+		);
+	};
+};
