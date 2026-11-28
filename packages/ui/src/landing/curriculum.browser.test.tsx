@@ -18,30 +18,76 @@ import "../theme.css";
 /** A title long enough to wrap in a phone column. */
 const LONG_TITLE = "Vertical rhythm, baseline grids and the measure of a comfortable line of text";
 
+/** A static lesson row with its number, title and meta. */
+function lesson(number: string, title: string, meta: string) {
+	return (
+		<Curriculum.Lesson>
+			<Curriculum.Row>
+				<Curriculum.Number>{number}</Curriculum.Number>
+				<Curriculum.Title>{title}</Curriculum.Title>
+				<Curriculum.Meta>{meta}</Curriculum.Meta>
+			</Curriculum.Row>
+		</Curriculum.Lesson>
+	);
+}
+
 /** Mounts a three-part curriculum in a host `width` pixels wide and returns the host. */
 function mount(width: number, layout?: Curriculum.Layout): HTMLElement {
 	let host = document.createElement("div");
 	host.style.width = `${width}px`;
 	document.body.appendChild(host);
 	render(
-		<Curriculum layout={layout} summary={<p data-testid="summary">12 chapters · 286 pages</p>}>
-			<Curriculum.Part title="Foundations" meta="4 chapters · 86 pages">
-				<Curriculum.Lesson number="01" title="Why type is code" meta="18 pages" badge="Free">
-					<ul>
-						<li>Glyphs, fonts and files</li>
-					</ul>
-				</Curriculum.Lesson>
-				<Curriculum.Lesson number="02" title={LONG_TITLE} meta="112 pages">
-					<p>Subtopics</p>
-				</Curriculum.Lesson>
-				<Curriculum.Lesson number="03" title="Static row" meta="9 pages" />
-			</Curriculum.Part>
-			<Curriculum.Part title="Systems" meta="4 chapters · 104 pages">
-				<Curriculum.Lesson number="04" title="Scales" meta="22 pages" />
-			</Curriculum.Part>
-			<Curriculum.Part title="Shipping" meta="4 chapters · 96 pages">
-				<Curriculum.Lesson number="08" title="Variable fonts" meta="20 pages" />
-			</Curriculum.Part>
+		<Curriculum layout={layout}>
+			<p data-testid="summary">12 chapters · 286 pages</p>
+			<Curriculum.Parts>
+				<Curriculum.Part>
+					<Curriculum.PartHeader>
+						<Curriculum.PartTitle>Foundations</Curriculum.PartTitle>
+						<Curriculum.PartMeta>4 chapters · 86 pages</Curriculum.PartMeta>
+					</Curriculum.PartHeader>
+					<Curriculum.Lessons>
+						<Curriculum.Lesson expandable>
+							<Curriculum.Row>
+								<Curriculum.Number>01</Curriculum.Number>
+								<Curriculum.Title>
+									Why type is code<Curriculum.Badge>Free</Curriculum.Badge>
+								</Curriculum.Title>
+								<Curriculum.Meta>18 pages</Curriculum.Meta>
+							</Curriculum.Row>
+							<Curriculum.Body>
+								<ul>
+									<li>Glyphs, fonts and files</li>
+								</ul>
+							</Curriculum.Body>
+						</Curriculum.Lesson>
+						<Curriculum.Lesson expandable>
+							<Curriculum.Row>
+								<Curriculum.Number>02</Curriculum.Number>
+								<Curriculum.Title>{LONG_TITLE}</Curriculum.Title>
+								<Curriculum.Meta>112 pages</Curriculum.Meta>
+							</Curriculum.Row>
+							<Curriculum.Body>
+								<p>Subtopics</p>
+							</Curriculum.Body>
+						</Curriculum.Lesson>
+						{lesson("03", "Static row", "9 pages")}
+					</Curriculum.Lessons>
+				</Curriculum.Part>
+				<Curriculum.Part>
+					<Curriculum.PartHeader>
+						<Curriculum.PartTitle>Systems</Curriculum.PartTitle>
+						<Curriculum.PartMeta>4 chapters · 104 pages</Curriculum.PartMeta>
+					</Curriculum.PartHeader>
+					<Curriculum.Lessons>{lesson("04", "Scales", "22 pages")}</Curriculum.Lessons>
+				</Curriculum.Part>
+				<Curriculum.Part>
+					<Curriculum.PartHeader>
+						<Curriculum.PartTitle>Shipping</Curriculum.PartTitle>
+						<Curriculum.PartMeta>4 chapters · 96 pages</Curriculum.PartMeta>
+					</Curriculum.PartHeader>
+					<Curriculum.Lessons>{lesson("08", "Variable fonts", "20 pages")}</Curriculum.Lessons>
+				</Curriculum.Part>
+			</Curriculum.Parts>
 		</Curriculum>,
 		{ container: host },
 	);
@@ -159,12 +205,36 @@ describe("Curriculum", () => {
 		expect(body.checkVisibility()).toBe(false);
 	});
 
-	test("renders a lesson without children as a static row with no chevron", () => {
+	test("renders a lesson that does not expand as a static row with no chevron", () => {
 		let host = mount(1280);
 		let rows = host.querySelectorAll('[data-slot="curriculum-lesson"]');
 		let staticRow = rows[2]!;
 		expect(staticRow.querySelector("details")).toBeNull();
 		expect(staticRow.querySelector('[data-slot="curriculum-lesson-chevron"] svg')).toBeNull();
 		expect(find(rows[0]!, '[data-slot="curriculum-lesson-badge"]').textContent).toBe("Free");
+	});
+
+	test("lays a row's cells on their tracks whatever order they are written in", () => {
+		let host = document.createElement("div");
+		host.style.width = "600px";
+		document.body.appendChild(host);
+		render(
+			<Curriculum.Lessons>
+				<Curriculum.Lesson>
+					<Curriculum.Row>
+						<Curriculum.Meta>9 pages</Curriculum.Meta>
+						<Curriculum.Title>Reordered</Curriculum.Title>
+						<Curriculum.Number>05</Curriculum.Number>
+					</Curriculum.Row>
+				</Curriculum.Lesson>
+			</Curriculum.Lessons>,
+			{ container: host },
+		);
+		let left = (slot: string) =>
+			find(host, `[data-slot="curriculum-lesson-${slot}"]`).getBoundingClientRect().left;
+
+		expect(left("number")).toBeLessThan(left("title"));
+		expect(left("title")).toBeLessThan(left("meta"));
+		expect(host.querySelector("summary")).toBeNull();
 	});
 });

@@ -1,13 +1,13 @@
 /**
- * A course or book curriculum: parts with their totals, each a list of numbered lessons a
- * visitor can open to see the subtopics or a preview link, under an optional totals row,
+ * A course or book curriculum assembled from parts: parts with their totals, each a list of
+ * numbered lessons a visitor can open for subtopics or a preview link, under a totals row,
  * so "what's inside" reads at a glance and in depth without leaving the page.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps } from "remix/component";
 
 import { ChevronRightIcon } from "@sdxc/icons";
 import { combine, raw, mergeMix } from "@sdxc/u/general";
@@ -39,6 +39,9 @@ const TRACK_GAP = "0.75rem";
 /** How far a lesson's body is indented, so it starts under the title. */
 const BODY_INDENT = `calc(${CHEVRON_TRACK} + ${NUMBER_TRACK} + 2 * ${TRACK_GAP})`;
 
+/** The marker attribute a lesson row's layout selects its parts by. */
+const PART = "data-curriculum-part";
+
 /**
  * Prop types for {@link Curriculum} and its compound parts.
  */
@@ -49,74 +52,93 @@ export namespace Curriculum {
 	 */
 	export type Layout = "columns" | "stack";
 
-	/**
-	 * Props accepted by {@link Curriculum}.
-	 */
+	/** Value {@link Curriculum} provides to its parts. */
+	export interface Context {
+		/** How parts sit. */
+		layout: Layout;
+	}
+
+	/** Value {@link Curriculum.Lesson} provides to its row. */
+	export interface LessonContext {
+		/** Whether the lesson opens, making its row a disclosure summary. */
+		expandable: boolean;
+	}
+
+	/** Every native `<div>` attribute of the curriculum, plus its arrangement. */
 	export interface Props extends TagProps<"div"> {
 		/** Arrangement. Defaults to {@link DEFAULT_LAYOUT}. */
 		layout?: Layout;
-		/** Totals above the parts, such as a `StatStrip` of chapters, pages and hours. */
-		summary?: RemixNode;
-		/** {@link Curriculum.Part} children. */
-		children: RemixNode;
 	}
 
-	/**
-	 * Props accepted by {@link Curriculum.Part}.
-	 */
-	export interface PartProps extends Omit<TagProps<"section">, "title"> {
-		/** The part's title, rendered as a heading at the ambient depth. */
-		title: RemixNode;
-		/** The part's totals, such as "5 chapters · 112 pages". */
-		meta?: RemixNode;
-		/** {@link Curriculum.Lesson} children. */
-		children: RemixNode;
-	}
+	/** Every native `<div>` attribute of the parts' grid. */
+	export interface PartsProps extends TagProps<"div"> {}
 
-	/**
-	 * Props accepted by {@link Curriculum.Lesson}.
-	 */
-	export interface LessonProps extends Omit<TagProps<"li">, "title"> {
-		/** The lesson's number as shown, such as "01". */
-		number: RemixNode;
-		/** The lesson's title. */
-		title: RemixNode;
-		/** Length at the row's inline end, such as "18 pages" or "12 min". */
-		meta?: RemixNode;
-		/** A short flag after the title, such as "Free" or "Preview", drawn as a {@link Badge}. */
-		badge?: RemixNode;
-		/** Starts the lesson expanded. */
-		open?: boolean;
+	/** Every native `<section>` attribute of one part. */
+	export interface PartProps extends TagProps<"section"> {}
+
+	/** Every native `<header>` attribute of a part's title block. */
+	export interface PartHeaderProps extends TagProps<"header"> {}
+
+	/** Every native heading attribute of a part's title. */
+	export interface PartTitleProps extends TagProps<"h3"> {}
+
+	/** Every native `<p>` attribute of a part's totals. */
+	export interface PartMetaProps extends TagProps<"p"> {}
+
+	/** Every native `<ol>` attribute of a part's lessons. */
+	export interface LessonsProps extends TagProps<"ol"> {}
+
+	/** Every native `<li>` attribute of one lesson, plus whether it opens. */
+	export interface LessonProps extends TagProps<"li"> {
 		/**
-		 * What opens under the row: subtopics, usually a `CheckList`, and a preview link.
-		 * Without children the row is static and draws no chevron.
+		 * Makes the lesson a native disclosure: its {@link Curriculum.Row} becomes the summary
+		 * with a chevron, and its {@link Curriculum.Body} opens under it.
 		 */
-		children?: RemixNode;
+		expandable?: boolean;
+		/** Starts an expandable lesson open. */
+		open?: boolean;
 	}
+
+	/** Every native attribute of the lesson's row. */
+	export interface RowProps extends TagProps<"summary"> {}
+
+	/** Every native `<span>` attribute of a row cell. */
+	export interface CellProps extends TagProps<"span"> {}
+
+	/** Every {@link Badge} prop of the flag after a lesson's title. */
+	export interface BadgeProps extends Badge.Props {}
+
+	/** Every native `<div>` attribute of what opens under the row. */
+	export interface BodyProps extends TagProps<"div"> {}
 }
 
 /**
- * Lays the optional summary over the parts, and opens a heading scope so part titles sit
- * one level under the band's title.
+ * Stacks its children 2.5rem apart: totals such as a `StatStrip`, then the
+ * {@link Curriculum.Parts}, which read `layout` through context.
  *
  * @param handle Runtime handle carrying the host `<div>`'s props.
  * @returns The render function producing the curriculum's markup.
  * @example
- * <Curriculum summary={<StatStrip>{totals}</StatStrip>}>
- * 	<Curriculum.Part title={t("part.one")} meta="5 chapters · 112 pages">
- * 		<Curriculum.Lesson number="01" title={t("ch.one")} meta="18 pages" badge="Free" />
- * 	</Curriculum.Part>
+ * <Curriculum>
+ * 	<StatStrip>{totals}</StatStrip>
+ * 	<Curriculum.Parts>
+ * 		<Curriculum.Part>
+ * 			<Curriculum.PartHeader><Curriculum.PartTitle>{t("part.one")}</Curriculum.PartTitle></Curriculum.PartHeader>
+ * 			<Curriculum.Lessons>{lessons}</Curriculum.Lessons>
+ * 		</Curriculum.Part>
+ * 	</Curriculum.Parts>
  * </Curriculum>
  */
-export function Curriculum(handle: Handle<Curriculum.Props>) {
+export function Curriculum(handle: Handle<Curriculum.Props, Curriculum.Context>) {
 	return () => {
-		let { children, layout, mix, summary, ...rest } = handle.props;
+		let { layout, mix, ...rest } = handle.props;
 		let resolvedLayout = layout ?? DEFAULT_LAYOUT;
+		handle.context.set({ layout: resolvedLayout });
 
 		return (
 			<div
-				{...rest}
 				data-slot="curriculum"
+				{...rest}
 				data-layout={resolvedLayout}
 				mix={mergeMix(
 					[
@@ -126,17 +148,32 @@ export function Curriculum(handle: Handle<Curriculum.Props>) {
 					],
 					mix,
 				)}
-			>
-				{summary ? <div data-slot="curriculum-summary">{summary}</div> : null}
-				<HeadingScope>
-					<div data-slot="curriculum-parts" mix={[parts(resolvedLayout)]}>
-						{children}
-					</div>
-				</HeadingScope>
-			</div>
+			/>
 		);
 	};
 }
+
+/**
+ * The parts' grid, opening a heading scope so part titles sit one level under the band's title.
+ *
+ * @param handle Runtime handle carrying the grid's props.
+ * @returns The render function producing the grid.
+ */
+Curriculum.Parts = function CurriculumParts(handle: Handle<Curriculum.PartsProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let context = handle.context.get(Curriculum) as Curriculum.Context | undefined;
+		return (
+			<HeadingScope>
+				<div
+					data-slot="curriculum-parts"
+					{...rest}
+					mix={mergeMix([parts(context?.layout ?? DEFAULT_LAYOUT)], mix)}
+				/>
+			</HeadingScope>
+		);
+	};
+};
 
 /**
  * The parts' grid in one rule: one column, then, for `columns`, every part in one row of
@@ -166,52 +203,105 @@ function parts(layout: Curriculum.Layout) {
 }
 
 /**
- * One part: its title and totals over a ruled list of lessons.
+ * One part: a {@link Curriculum.PartHeader} over its {@link Curriculum.Lessons}, 1rem apart.
  *
  * @param handle Runtime handle carrying the host `<section>`'s props.
  * @returns The render function producing the part's markup.
- * @example
- * <Curriculum.Part title="Foundations" meta="4 chapters · 86 pages">{lessons}</Curriculum.Part>
  */
 Curriculum.Part = function CurriculumPart(handle: Handle<Curriculum.PartProps>) {
 	return () => {
-		let { children, meta, mix, title, ...rest } = handle.props;
-		let Tag = TAG_BY_LEVEL[resolveHeadingLevel(handle)];
-
+		let { mix, ...rest } = handle.props;
 		return (
 			<section
-				{...rest}
 				data-slot="curriculum-part"
+				{...rest}
 				mix={mergeMix([vstack({ gap: 4, align: "stretch" }), raw({ minInlineSize: "0" })], mix)}
-			>
-				<header mix={[vstack({ gap: 1, align: "start" })]}>
-					<Tag
-						data-slot="curriculum-part-title"
-						mix={[
-							raw({
-								margin: "0",
-								fontSize: "var(--ui-text-xl, 1.25rem)",
-								lineHeight: "1.75rem",
-								fontWeight: "600",
-								letterSpacing: "-0.01em",
-								color: "var(--ui-neutral-fg-emphasis)",
-								textWrap: "balance",
-							}),
-						]}
-					>
-						{title}
-					</Tag>
-					{meta ? (
-						<p data-slot="curriculum-part-meta" mix={[monoMeta(), raw({ margin: "0" })]}>
-							{meta}
-						</p>
-					) : null}
-				</header>
-				<ol data-slot="curriculum-lessons" mix={[lessonList()]}>
-					{children}
-				</ol>
-			</section>
+			/>
 		);
+	};
+};
+
+/**
+ * A part's {@link Curriculum.PartTitle} with its {@link Curriculum.PartMeta} close under it.
+ *
+ * @param handle Runtime handle carrying the header's props.
+ * @returns The render function producing the header.
+ */
+Curriculum.PartHeader = function CurriculumPartHeader(handle: Handle<Curriculum.PartHeaderProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<header
+				data-slot="curriculum-part-header"
+				{...rest}
+				mix={mergeMix([vstack({ gap: 1, align: "start" })], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * The part's title, a heading at the ambient depth.
+ *
+ * @param handle Runtime handle carrying the heading's props.
+ * @returns The render function producing the title.
+ */
+Curriculum.PartTitle = function CurriculumPartTitle(handle: Handle<Curriculum.PartTitleProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let Tag = TAG_BY_LEVEL[resolveHeadingLevel(handle)];
+		return (
+			<Tag
+				data-slot="curriculum-part-title"
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({
+							margin: "0",
+							fontSize: "var(--ui-text-xl, 1.25rem)",
+							lineHeight: "1.75rem",
+							fontWeight: "600",
+							letterSpacing: "-0.01em",
+							color: "var(--ui-neutral-fg-emphasis)",
+							textWrap: "balance",
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The part's totals, such as "5 chapters · 112 pages", in muted mono.
+ *
+ * @param handle Runtime handle carrying the paragraph's props.
+ * @returns The render function producing the totals.
+ */
+Curriculum.PartMeta = function CurriculumPartMeta(handle: Handle<Curriculum.PartMetaProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<p
+				data-slot="curriculum-part-meta"
+				{...rest}
+				mix={mergeMix([monoMeta(), raw({ margin: "0" })], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * The part's lessons, ruled above every row and under the last.
+ *
+ * @param handle Runtime handle carrying the list's props.
+ * @returns The render function producing the list.
+ */
+Curriculum.Lessons = function CurriculumLessons(handle: Handle<Curriculum.LessonsProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return <ol data-slot="curriculum-lessons" {...rest} mix={mergeMix([lessonList()], mix)} />;
 	};
 };
 
@@ -236,11 +326,12 @@ function lessonList() {
 }
 
 /**
- * The summary row in one rule: chevron, number, title (with its badge) and meta tracks on a
- * shared first baseline, at least 44px tall, so the meta stays at the inline end however
- * far the title wraps. Only an expandable row takes the pointer cursor and hover underline.
+ * The row in one rule: chevron, number, title (with its badge) and meta tracks on a shared
+ * first baseline, at least 44px tall, so the meta stays at the inline end however far the
+ * title wraps, whatever order the cells are written in. Only an expandable row takes the
+ * pointer cursor and hover underline.
  */
-function lessonSummary(expandable: boolean) {
+function lessonRow(expandable: boolean) {
 	return combine([
 		raw({
 			display: "grid",
@@ -256,9 +347,14 @@ function lessonSummary(expandable: boolean) {
 		}),
 		when("&::-webkit-details-marker", raw({ display: "none" })),
 		when("&::marker", raw({ content: '""' })),
+		when(`& > [${PART}=number]`, raw({ gridRow: "1", gridColumn: "2" })),
+		when(`& > [${PART}=title]`, raw({ gridRow: "1", gridColumn: "3" })),
+		when(`& > [${PART}=meta]`, raw({ gridRow: "1", gridColumn: "4" })),
 		when(
 			'& > [data-slot="curriculum-lesson-chevron"]',
 			raw({
+				gridRow: "1",
+				gridColumn: "1",
 				alignSelf: "start",
 				display: "grid",
 				placeItems: "center",
@@ -276,7 +372,7 @@ function lessonSummary(expandable: boolean) {
 		),
 		expandable
 			? when(
-					'&:hover > [data-slot="curriculum-lesson-title"]',
+					`&:hover > [${PART}=title]`,
 					raw({
 						textDecoration: "underline",
 						textUnderlineOffset: "0.2em",
@@ -288,31 +384,125 @@ function lessonSummary(expandable: boolean) {
 }
 
 /**
- * One lesson as a native disclosure row: the summary shows the chevron, number, title,
- * badge and meta; the children open under the title and the chevron turns while open.
+ * One lesson. An `expandable` lesson is a native disclosure whose {@link Curriculum.Row} is
+ * the summary and whose {@link Curriculum.Body} opens under the title, the chevron turning
+ * while open; any other lesson is a static row with no chevron.
  *
  * @param handle Runtime handle carrying the host `<li>`'s props.
  * @returns The render function producing the lesson's list item.
  * @example
- * <Curriculum.Lesson number="03" title={t("ch.measure")} meta="22 pages" badge="Preview">
- * 	<CheckList>{subtopics}</CheckList>
+ * <Curriculum.Lesson expandable>
+ * 	<Curriculum.Row>
+ * 		<Curriculum.Number>03</Curriculum.Number>
+ * 		<Curriculum.Title>{t("ch.measure")}<Curriculum.Badge>Preview</Curriculum.Badge></Curriculum.Title>
+ * 		<Curriculum.Meta>22 pages</Curriculum.Meta>
+ * 	</Curriculum.Row>
+ * 	<Curriculum.Body><CheckList>{subtopics}</CheckList></Curriculum.Body>
  * </Curriculum.Lesson>
  */
-Curriculum.Lesson = function CurriculumLesson(handle: Handle<Curriculum.LessonProps>) {
+Curriculum.Lesson = function CurriculumLesson(
+	handle: Handle<Curriculum.LessonProps, Curriculum.LessonContext>,
+) {
 	return () => {
-		let { badge, children, meta, mix, number, open, title, ...rest } = handle.props;
+		let { children, expandable, open, ...rest } = handle.props;
+		let isExpandable = expandable === true;
+		handle.context.set({ expandable: isExpandable });
 
-		let row = (
-			<>
-				<span data-slot="curriculum-lesson-chevron" aria-hidden="true">
-					{children ? <ChevronRightIcon /> : null}
-				</span>
-				<span data-slot="curriculum-lesson-number" mix={[monoMeta()]}>
-					{number}
-				</span>
-				<span
-					data-slot="curriculum-lesson-title"
-					mix={[
+		return (
+			<li data-slot="curriculum-lesson" {...rest}>
+				{isExpandable ? (
+					<details
+						open={open}
+						mix={[
+							when(
+								'&[open] > summary > [data-slot="curriculum-lesson-chevron"] > svg',
+								raw({ rotate: "90deg" }),
+							),
+						]}
+					>
+						{children}
+					</details>
+				) : (
+					children
+				)}
+			</li>
+		);
+	};
+};
+
+/**
+ * The lesson's row: the chevron track, then the {@link Curriculum.Number},
+ * {@link Curriculum.Title} and {@link Curriculum.Meta}. In an expandable lesson it is the
+ * disclosure's `<summary>` with a chevron.
+ *
+ * @param handle Runtime handle carrying the row's props.
+ * @returns The render function producing the row.
+ */
+Curriculum.Row = function CurriculumRow(handle: Handle<Curriculum.RowProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		let context = handle.context.get(Curriculum.Lesson) as Curriculum.LessonContext | undefined;
+		let expandable = context?.expandable === true;
+		let chevron = (
+			<span data-slot="curriculum-lesson-chevron" aria-hidden="true">
+				{expandable ? <ChevronRightIcon /> : null}
+			</span>
+		);
+		let rowMix = mergeMix([lessonRow(expandable)], mix);
+
+		if (expandable) {
+			return (
+				<summary data-slot="curriculum-lesson-row" {...rest} mix={rowMix}>
+					{chevron}
+					{children}
+				</summary>
+			);
+		}
+		return (
+			<div data-slot="curriculum-lesson-row" {...rest} mix={rowMix}>
+				{chevron}
+				{children}
+			</div>
+		);
+	};
+};
+
+/**
+ * The lesson's number as shown, such as "01", in muted mono.
+ *
+ * @param handle Runtime handle carrying the span's props.
+ * @returns The render function producing the number.
+ */
+Curriculum.Number = function CurriculumNumber(handle: Handle<Curriculum.CellProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="curriculum-lesson-number"
+				{...rest}
+				data-curriculum-part="number"
+				mix={mergeMix([monoMeta()], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * The lesson's title, wrapping anywhere before it pushes the meta out of the row.
+ *
+ * @param handle Runtime handle carrying the span's props.
+ * @returns The render function producing the title.
+ */
+Curriculum.Title = function CurriculumTitle(handle: Handle<Curriculum.CellProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="curriculum-lesson-title"
+				{...rest}
+				data-curriculum-part="title"
+				mix={mergeMix(
+					[
 						raw({
 							fontSize: "var(--ui-text-base, 1rem)",
 							lineHeight: "1.5rem",
@@ -321,73 +511,86 @@ Curriculum.Lesson = function CurriculumLesson(handle: Handle<Curriculum.LessonPr
 							textWrap: "pretty",
 							overflowWrap: "anywhere",
 						}),
-					]}
-				>
-					{title}
-					{badge ? (
-						<Badge
-							variant="secondary"
-							color="brand"
-							data-slot="curriculum-lesson-badge"
-							mix={[raw({ marginInlineStart: "0.5rem", verticalAlign: "0.0625rem" })]}
-						>
-							{badge}
-						</Badge>
-					) : null}
-				</span>
-				<span
-					data-slot="curriculum-lesson-meta"
-					mix={[monoMeta(), raw({ textAlign: "end", whiteSpace: "nowrap" })]}
-				>
-					{meta}
-				</span>
-			</>
+					],
+					mix,
+				)}
+			/>
 		);
+	};
+};
 
-		if (!children) {
-			return (
-				<li {...rest} data-slot="curriculum-lesson" mix={mix}>
-					<div data-slot="curriculum-lesson-row" mix={[lessonSummary(false)]}>
-						{row}
-					</div>
-				</li>
-			);
-		}
-
+/**
+ * A short flag after the title, such as "Free" or "Preview", as a brand {@link Badge}.
+ *
+ * @param handle Runtime handle carrying the badge's props.
+ * @returns The render function producing the badge.
+ */
+Curriculum.Badge = function CurriculumBadge(handle: Handle<Curriculum.BadgeProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
 		return (
-			<li {...rest} data-slot="curriculum-lesson" mix={mix}>
-				<details
-					open={open}
-					mix={[
-						when(
-							'&[open] > summary > [data-slot="curriculum-lesson-chevron"] > svg',
-							raw({ rotate: "90deg" }),
-						),
-					]}
-				>
-					<summary data-slot="curriculum-lesson-row" mix={[lessonSummary(true)]}>
-						{row}
-					</summary>
-					<div
-						data-slot="curriculum-lesson-body"
-						mix={[
-							raw({
-								display: "flex",
-								flexDirection: "column",
-								alignItems: "stretch",
-								gap: "0.75rem",
-								paddingInlineStart: BODY_INDENT,
-								paddingBlockEnd: "1rem",
-								fontSize: "var(--ui-text-sm, 0.875rem)",
-								lineHeight: "1.5rem",
-								color: "var(--ui-neutral-fg)",
-							}),
-						]}
-					>
-						{children}
-					</div>
-				</details>
-			</li>
+			<Badge
+				variant="secondary"
+				color="brand"
+				data-slot="curriculum-lesson-badge"
+				{...rest}
+				mix={mergeMix([raw({ marginInlineStart: "0.5rem", verticalAlign: "0.0625rem" })], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * The lesson's length at the row's inline end, such as "18 pages" or "12 min".
+ *
+ * @param handle Runtime handle carrying the span's props.
+ * @returns The render function producing the meta.
+ */
+Curriculum.Meta = function CurriculumMeta(handle: Handle<Curriculum.CellProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="curriculum-lesson-meta"
+				{...rest}
+				data-curriculum-part="meta"
+				mix={mergeMix([monoMeta(), raw({ textAlign: "end", whiteSpace: "nowrap" })], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * What opens under an expandable lesson's row, starting under the title: subtopics, usually
+ * a `CheckList`, and a preview link.
+ *
+ * @param handle Runtime handle carrying the block's props.
+ * @returns The render function producing the body.
+ */
+Curriculum.Body = function CurriculumBody(handle: Handle<Curriculum.BodyProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="curriculum-lesson-body"
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({
+							display: "flex",
+							flexDirection: "column",
+							alignItems: "stretch",
+							gap: "0.75rem",
+							paddingInlineStart: BODY_INDENT,
+							paddingBlockEnd: "1rem",
+							fontSize: "var(--ui-text-sm, 0.875rem)",
+							lineHeight: "1.5rem",
+							color: "var(--ui-neutral-fg)",
+						}),
+					],
+					mix,
+				)}
+			/>
 		);
 	};
 };
