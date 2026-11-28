@@ -561,8 +561,9 @@ Calendars, schedules and finding a time together.
   lane, an hour column per time zone and a moving now line; with `edit`, a drag creates, moves or
   resizes an event and Alt+arrows move the focused one, each posting a form; with `pages`, a swipe
   on a touch screen follows the previous or next range.
-- `MonthView`, `Agenda`, `DayStrip` — a month of day cells with bars and "+N more", an agenda grouped
-  by day, and a phone's scrolling strip of days with a note under each.
+- `MonthView`, `Agenda`, `DayStrip` — a month of day cells with bars and "+N more", an agenda of
+  `.Days` and `.Day`s whose `.Event`s lay out `.Time`, `.Title`, `.Detail` and a `.Popover` (or an
+  `.Empty`), and a phone's scrolling strip of `.Day` cells with a `.Note` under each.
 - `YearView` — twelve small months whose day dots weigh how busy each day is, every day a link.
 - `FreeBusy` — people's busy times side by side over one day, with outside-hours hatching and the
   free slots everyone can make.

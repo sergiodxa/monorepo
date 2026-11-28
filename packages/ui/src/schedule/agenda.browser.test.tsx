@@ -8,13 +8,12 @@
  */
 
 import type {} from "@vitest/browser-playwright";
+import type { Handle } from "remix/component";
 import type { RenderResult } from "remix/component/test";
 
 import { render } from "remix/component/test";
 import { afterAll, afterEach, describe, expect, test } from "vitest";
 import { page } from "vitest/browser";
-
-import type { Agenda as AgendaTypes } from "./agenda.js";
 
 import { Agenda } from "./agenda.js";
 
@@ -32,8 +31,28 @@ afterAll(async () => {
 	await page.viewport(414, 896);
 });
 
+/** One event as the tests describe it, drawn by {@link Days}. */
+interface Item {
+	id: string;
+	title: string;
+	time: string;
+	color?: string;
+	detail?: string;
+	href?: string;
+	popover?: string;
+	tentative?: boolean;
+	past?: boolean;
+}
+
+/** One day as the tests describe it. */
+interface Day {
+	date: string;
+	href?: string;
+	events: Item[];
+}
+
 /** Three days: today with a link, a popover and a plain row, then two more. */
-const DAYS: AgendaTypes.Day[] = [
+const DAYS: Day[] = [
 	{
 		date: "2026-11-18",
 		href: "#18",
@@ -45,7 +64,7 @@ const DAYS: AgendaTypes.Day[] = [
 				time: "10:00 – 11:30 AM",
 				color: "rebeccapurple",
 				detail: "Room 4 · Ana, Bo, Cy",
-				popover: <p>Review details</p>,
+				popover: "Review details",
 			},
 			{ id: "c", title: "Focus", time: "2:00 – 4:00 PM", tentative: true },
 		],
@@ -54,6 +73,39 @@ const DAYS: AgendaTypes.Day[] = [
 	{ date: "2026-11-21", events: [{ id: "e", title: "Dinner", time: "7:00 – 9:00 PM" }] },
 ];
 
+/** The agenda's days, or its empty part when there are none. */
+function Days(handle: Handle<{ days: Day[] }>) {
+	return () =>
+		handle.props.days.length === 0 ? (
+			<Agenda.Empty>Nothing</Agenda.Empty>
+		) : (
+			<Agenda.Days>
+				{handle.props.days.map((day) => (
+					<Agenda.Day date={day.date} href={day.href}>
+						{day.events.map((event) => (
+							<Agenda.Event
+								data-id={event.id}
+								color={event.color}
+								href={event.href}
+								tentative={event.tentative}
+								past={event.past}
+							>
+								<Agenda.Time>{event.time}</Agenda.Time>
+								<Agenda.Title>{event.title}</Agenda.Title>
+								{event.detail === undefined ? null : <Agenda.Detail>{event.detail}</Agenda.Detail>}
+								{event.popover === undefined ? null : (
+									<Agenda.Popover>
+										<p>{event.popover}</p>
+									</Agenda.Popover>
+								)}
+							</Agenda.Event>
+						))}
+					</Agenda.Day>
+				))}
+			</Agenda.Days>
+		);
+}
+
 /** The brand tokens an app sets, which the package leaves to it. */
 const BRAND = "--ui-brand-fg: rgb(0, 90, 200); --ui-brand-bg-solid: rgb(0, 90, 200)";
 
@@ -61,14 +113,9 @@ const BRAND = "--ui-brand-fg: rgb(0, 90, 200); --ui-brand-bg-solid: rgb(0, 90, 2
 function mount(width = "40rem", days = DAYS): HTMLElement {
 	mounted = render(
 		<div style={`inline-size: ${width}; ${BRAND}`}>
-			<Agenda
-				id="upcoming"
-				label="Upcoming"
-				today="2026-11-18"
-				locale="en-US"
-				days={days}
-				empty="Nothing"
-			/>
+			<Agenda id="upcoming" label="Upcoming" today="2026-11-18" locale="en-US">
+				<Days days={days} />
+			</Agenda>
 		</div>,
 	);
 	return mounted.container.querySelector<HTMLElement>('[data-slot="agenda"]')!;
@@ -135,7 +182,9 @@ describe("Agenda", () => {
 	test("keeps the heading stuck at the top of a scrolling ancestor", async () => {
 		mounted = render(
 			<div style="block-size: 200px; overflow-y: auto; inline-size: 40rem" data-scroller>
-				<Agenda id="upcoming" label="Upcoming" locale="en-US" days={DAYS} />
+				<Agenda id="upcoming" label="Upcoming" locale="en-US">
+					<Days days={DAYS} />
+				</Agenda>
 			</div>,
 		);
 		let scroller = mounted.container.querySelector<HTMLElement>("[data-scroller]")!;
@@ -156,7 +205,48 @@ describe("Agenda", () => {
 
 	test("keeps a phone's page as wide as the screen", async () => {
 		await page.viewport(375, 812);
-		mounted = render(<Agenda id="upcoming" label="Upcoming" locale="en-US" days={DAYS} />);
+		mounted = render(
+			<Agenda id="upcoming" label="Upcoming" locale="en-US">
+				<Days days={DAYS} />
+			</Agenda>,
+		);
 		expect(document.documentElement.scrollWidth).toBe(375);
+	});
+
+	test("puts the time in its column and the detail under the title, in any order", () => {
+		mounted = render(
+			<div style="inline-size: 40rem">
+				<Agenda id="upcoming" label="Upcoming" locale="en-US">
+					<Agenda.Days>
+						<Agenda.Day date="2026-11-18">
+							<Agenda.Event>
+								<Agenda.Detail>Room 4</Agenda.Detail>
+								<Agenda.Title>Review</Agenda.Title>
+								<Agenda.Time>10:00 AM</Agenda.Time>
+							</Agenda.Event>
+							<Agenda.Event>
+								<Agenda.Title>No time</Agenda.Title>
+							</Agenda.Event>
+						</Agenda.Day>
+					</Agenda.Days>
+				</Agenda>
+			</div>,
+		);
+		let rows = mounted.container.querySelectorAll('[data-slot="agenda-row"]');
+		let box = (row: Element, slot: string) =>
+			row.querySelector(`[data-slot="${slot}"]`)!.getBoundingClientRect();
+		let title = box(rows[0]!, "agenda-title");
+		expect(box(rows[0]!, "agenda-time").right).toBeLessThan(title.left);
+		expect(box(rows[0]!, "agenda-detail").top).toBeGreaterThanOrEqual(title.bottom - 1);
+		expect(box(rows[0]!, "agenda-detail").left).toBe(title.left);
+		expect(box(rows[1]!, "agenda-title").left).toBe(title.left);
+		expect(rows[1]!.tagName).toBe("DIV");
+	});
+
+	test("draws a part alone outside an agenda", () => {
+		mounted = render(<Agenda.Empty>Nothing yet</Agenda.Empty>);
+		expect(mounted.container.querySelector('[data-slot="agenda-empty"]')?.textContent).toBe(
+			"Nothing yet",
+		);
 	});
 });
