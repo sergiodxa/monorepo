@@ -14,6 +14,7 @@ import { Accordion } from "../components/accordion.js";
 import { HeadingScope } from "../components/heading-scope.js";
 
 import { FaqBand } from "./faq-band.js";
+import { LandingHeader } from "./landing-header.js";
 
 import "../reset.css";
 import "../theme.css";
@@ -36,17 +37,22 @@ function mount(openIndex?: number): HTMLElement {
 	document.body.appendChild(host);
 	let { cleanup } = render(
 		<HeadingScope level={2}>
-			<FaqBand title="Questions">
-				<Accordion>
-					{QUESTIONS.map((question, index) => (
-						<Accordion.Item key={question} name="faq" open={index === openIndex}>
-							<Accordion.Trigger>{question}</Accordion.Trigger>
-							<Accordion.Content>
-								<p>An answer long enough to open the row.</p>
-							</Accordion.Content>
-						</Accordion.Item>
-					))}
-				</Accordion>
+			<FaqBand>
+				<LandingHeader>
+					<LandingHeader.Title>Questions</LandingHeader.Title>
+				</LandingHeader>
+				<FaqBand.Questions>
+					<Accordion>
+						{QUESTIONS.map((question, index) => (
+							<Accordion.Item key={question} name="faq" open={index === openIndex}>
+								<Accordion.Trigger>{question}</Accordion.Trigger>
+								<Accordion.Content>
+									<p>An answer long enough to open the row.</p>
+								</Accordion.Content>
+							</Accordion.Item>
+						))}
+					</Accordion>
+				</FaqBand.Questions>
 			</FaqBand>
 		</HeadingScope>,
 		{ container: host },
@@ -129,9 +135,14 @@ function mountTwoColumns(width: number, gap?: string): HTMLElement {
 	);
 	let { cleanup } = render(
 		<HeadingScope level={2}>
-			<FaqBand title="Questions" columns={2}>
-				{column(0)}
-				{column(2)}
+			<FaqBand columns={2}>
+				<LandingHeader>
+					<LandingHeader.Title>Questions</LandingHeader.Title>
+				</LandingHeader>
+				<FaqBand.Questions>
+					{column(0)}
+					{column(2)}
+				</FaqBand.Questions>
 			</FaqBand>
 		</HeadingScope>,
 		{ container: host },

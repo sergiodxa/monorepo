@@ -1,6 +1,6 @@
 /**
- * FAQ band: a {@link LandingHeader} over one or two {@link Accordion}
- * columns. The page supplies every question and answer as accordion children.
+ * FAQ band, as pieces a caller arranges: a {@link LandingHeader} over one or two
+ * {@link Accordion} columns. The page supplies every question and answer as accordion children.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -8,147 +8,109 @@
 
 import type { Handle, Props as TagProps, RemixNode } from "remix/component";
 
+import { mergeMix } from "@sdxc/u/general";
 import { container, gap, grid, gridTemplate, vstack } from "@sdxc/u/layout";
 import { at } from "@sdxc/u/responsive";
 
-import { LandingHeader } from "./landing-header.js";
 import { LandingSection } from "./landing-section.js";
 
-/** How many accordion columns {@link FaqBand} uses when `columns` is omitted. */
-const DEFAULT_COLUMNS: FaqBand.Columns = 1;
-
-/** Band fill {@link FaqBand} applies when `tone` is omitted. */
-const DEFAULT_TONE: FaqBand.Tone = "plain";
-
-/**
- * Prop types for {@link FaqBand}.
- */
+/** Prop types for {@link FaqBand} and its parts. */
 export namespace FaqBand {
-	/**
-	 * How many accordion columns to lay out above the stack breakpoint.
-	 */
+	/** How many accordion columns to lay out above the stack breakpoint. */
 	export type Columns = 1 | 2;
 
-	/**
-	 * Band fill forwarded to {@link LandingSection}.
-	 */
+	/** Band fill forwarded to {@link LandingSection}. */
 	export type Tone = LandingSection.Tone;
 
-	/**
-	 * Per-part styling for slots the band composes.
-	 */
-	export interface PartsProps {
-		/** Styling for the header title. */
-		title?: TagProps<"h1">["mix"];
-		/** Styling for the header lead. */
-		description?: TagProps<"p">["mix"];
-		/** Styling for the accordion column grid. */
-		columns?: TagProps<"div">["mix"];
+	/** What the band resolves once for its questions. */
+	export interface Context {
+		columns: Columns;
 	}
 
-	/**
-	 * Props accepted by {@link FaqBand}.
-	 */
-	export interface Props extends Omit<
-		LandingSection.Props,
-		"children" | "tone" | "title" | "parts"
-	> {
-		/** Column count. Defaults to {@link DEFAULT_COLUMNS}. */
+	/** Every {@link LandingSection} prop, plus the band's column count. */
+	export interface Props extends Omit<LandingSection.Props, "children" | "parts" | "tone"> {
+		/** @default 1 */
 		columns?: Columns;
-		/** Band fill. Defaults to {@link DEFAULT_TONE}. */
+		/** @default "plain" */
 		tone?: Tone;
-		/** Optional eyebrow above the title. */
-		eyebrow?: RemixNode;
-		/** Section title — required, always supplied by the page. */
-		title: RemixNode;
-		/** Supporting lead under the title. */
-		description?: RemixNode;
-		/**
-		 * Accordion column(s). Pass one {@link Accordion} for a single column,
-		 * or two for a split FAQ — the band lays them in a responsive grid.
-		 */
+		/** A {@link LandingHeader} and the band's `.Questions`. */
 		children: RemixNode;
-		/** Per-part styling for title, lead, and columns. */
-		parts?: PartsProps;
+	}
+
+	/** Every native `<div>` attribute. */
+	export interface QuestionsProps extends TagProps<"div"> {
+		/** One {@link Accordion} per column. */
+		children: RemixNode;
 	}
 }
 
 /**
- * Renders a FAQ band with a chapter header and one or two accordion columns.
- * Stacked columns sit `--ui-landing-faq-gap` apart (0 by default, so hairline
- * rows read as one list); a page whose questions are cards sets it to the gap
- * between its cards, so the seam between columns matches every other gap.
+ * Renders a FAQ band that stacks its {@link LandingHeader} over its `.Questions`.
  *
  * @param handle Runtime handle carrying the band's props.
- * @returns The render function producing the band's markup.
+ * @returns The render function producing the band.
  * @example
- * <FaqBand title={t("faq.title")} columns={2}>
- * 	<Accordion>{leftItems}</Accordion>
- * 	<Accordion>{rightItems}</Accordion>
+ * <FaqBand columns={2}>
+ * 	<LandingHeader><LandingHeader.Title>{t("faq.title")}</LandingHeader.Title></LandingHeader>
+ * 	<FaqBand.Questions>
+ * 		<Accordion>{leftItems}</Accordion>
+ * 		<Accordion>{rightItems}</Accordion>
+ * 	</FaqBand.Questions>
  * </FaqBand>
  */
-export function FaqBand(handle: Handle<FaqBand.Props>) {
+export function FaqBand(handle: Handle<FaqBand.Props, FaqBand.Context>) {
 	return () => {
-		let {
-			children,
-			columns,
-			description,
-			eyebrow,
-			mix,
-			parts,
-			ruled,
-			spacing,
-			title,
-			tone,
-			...rest
-		} = handle.props;
-		let resolvedColumns = columns ?? DEFAULT_COLUMNS;
-		let resolvedTone = tone ?? DEFAULT_TONE;
-		let resolvedSpacing = spacing ?? "normal";
-		let isTwo = resolvedColumns === 2;
+		let { children, columns = 1, spacing = "normal", tone = "plain", ...rest } = handle.props;
+
+		handle.context.set({ columns });
 
 		return (
-			<LandingSection
-				{...rest}
-				tone={resolvedTone}
-				spacing={resolvedSpacing}
-				ruled={ruled}
-				mix={mix}
-			>
-				<div mix={[vstack({ gap: 0, align: "stretch" })]}>
-					<LandingHeader
-						eyebrow={eyebrow}
-						description={description}
-						parts={{
-							title: parts?.title,
-							description: parts?.description,
-						}}
-					>
-						{title}
-					</LandingHeader>
-					<div
-						data-columns={String(resolvedColumns)}
-						mix={[container("ui-landing-faq"), parts?.columns]}
-					>
-						<div
-							mix={[
-								grid(),
-								gap("var(--ui-landing-faq-gap, 0px)", 8),
-								gridTemplate({ columns: "minmax(0, 1fr)" }),
-								isTwo
-									? at(
-											"xl",
-											"ui-landing-faq",
-											gridTemplate({ columns: "minmax(0, 1fr) minmax(0, 1fr)" }),
-										)
-									: [],
-							]}
-						>
-							{children}
-						</div>
-					</div>
-				</div>
+			<LandingSection data-slot="faq-band" {...rest} tone={tone} spacing={spacing}>
+				<div mix={[vstack({ gap: 0, align: "stretch" })]}>{children}</div>
 			</LandingSection>
 		);
 	};
 }
+
+/**
+ * The questions: one or two accordion columns in a responsive grid, two side by side from
+ * the band's `xl` width when the band has `columns={2}`. Stacked columns sit
+ * `--ui-landing-faq-gap` apart (0 by default, so hairline rows read as one list); a page
+ * whose questions are cards sets it to the gap between its cards.
+ *
+ * @param handle Runtime handle carrying the grid's props.
+ * @returns The render function producing the questions.
+ */
+FaqBand.Questions = function FaqBandQuestions(handle: Handle<FaqBand.QuestionsProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		let context = handle.context.get(FaqBand) as FaqBand.Context | undefined;
+		let columns = context?.columns ?? 1;
+
+		return (
+			<div
+				data-slot="faq-band-questions"
+				{...rest}
+				data-columns={String(columns)}
+				mix={mergeMix([container("ui-landing-faq")], mix)}
+			>
+				<div
+					mix={[
+						grid(),
+						gap("var(--ui-landing-faq-gap, 0px)", 8),
+						gridTemplate({ columns: "minmax(0, 1fr)" }),
+						columns === 2
+							? at(
+									"xl",
+									"ui-landing-faq",
+									gridTemplate({ columns: "minmax(0, 1fr) minmax(0, 1fr)" }),
+								)
+							: [],
+					]}
+				>
+					{children}
+				</div>
+			</div>
+		);
+	};
+};
