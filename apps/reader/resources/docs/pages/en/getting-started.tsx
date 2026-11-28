@@ -6,10 +6,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { TableOfContents } from "@sdxc/ui/docs";
+import type { TableOfContents } from "@sdxc/ui";
 import type { Handle } from "remix/component";
 
-import { Callout, Steps, UiLabel, UiPath } from "@sdxc/ui/docs";
+import { Callout } from "@sdxc/ui";
+import { Steps, UiLabel, UiPath } from "@sdxc/ui/docs";
 
 import type { DocBody } from "~/resources/docs/blocks";
 

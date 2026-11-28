@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { TableOfContents } from "@sdxc/ui/docs";
+import type { TableOfContents } from "@sdxc/ui";
 import type { Handle } from "remix/component";
 
 import { UiLabel, UiPath } from "@sdxc/ui/docs";

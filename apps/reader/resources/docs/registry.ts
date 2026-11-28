@@ -8,7 +8,8 @@
  */
 
 import type { AppMessages, MessageAt } from "@sdxc/i18n";
-import type { DocsTree, TableOfContents } from "@sdxc/ui/docs";
+import type { TableOfContents } from "@sdxc/ui";
+import type { DocsTree } from "@sdxc/ui/docs";
 import type { Handle, RemixNode } from "remix/component";
 
 import type { LandingTranslate } from "~/resources/components/marketing/landing-translate";

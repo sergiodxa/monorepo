@@ -16,8 +16,8 @@ import { fg } from "@sdxc/u/color";
 import { raw } from "@sdxc/u/general";
 import { m } from "@sdxc/u/size";
 import { text, textDecoration } from "@sdxc/u/typography";
+import { Callout } from "@sdxc/ui";
 import {
-	Callout,
 	DocsFeedback,
 	DocsNotFound,
 	DocsPageHeader,
