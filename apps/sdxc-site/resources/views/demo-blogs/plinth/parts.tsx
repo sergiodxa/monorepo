@@ -11,6 +11,7 @@ import type { HeadingLevel } from "@sdxc/ui";
 import type { Handle, RemixNode } from "remix/component";
 
 import { ArrowLeftIcon, ArrowRightIcon, ChevronDownIcon } from "@sdxc/icons";
+import { iife } from "@sdxc/iife";
 import { fg } from "@sdxc/u/color";
 import { cursor, listStyle, raw } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
@@ -26,7 +27,7 @@ import {
 	weight,
 } from "@sdxc/u/typography";
 import { FilterLinks, HeadingScope, Pagination } from "@sdxc/ui";
-import { LinkHost, NewsletterForm, PostEntry, PostStream } from "@sdxc/ui/blog";
+import { LinkHost, NewsletterForm, PostEntry, PostStream, SeriesNav, Widget } from "@sdxc/ui/blog";
 
 import type { DemoBlogPost } from "~/app/services/demo-blogs";
 import type { DemoBlogContext } from "~/resources/views/demo-blogs";
@@ -106,7 +107,7 @@ export function monoLabel() {
 }
 
 /** Squares a series box off into Plinth's ink outline on the page's paper, named in the grotesk. */
-export function seriesBox(titleSize: string) {
+function seriesBox(titleSize: string) {
 	return raw({
 		"--ui-series-nav-bg": "transparent",
 		"--ui-series-nav-border": "2px solid var(--ui-neutral-fg-emphasis)",
@@ -132,7 +133,7 @@ export function topicChips() {
 }
 
 /** A side module's heading: the grotesk in caps under a heavy ink rule. */
-export function moduleHeading() {
+function moduleHeading() {
 	return raw({
 		"--ui-widget-heading-font-family": "var(--demo-blog-heading-font)",
 		"--ui-widget-heading-font-size": "0.9375rem",
@@ -369,9 +370,14 @@ export function IndexEntry(handle: Handle<IndexEntry.Props>) {
 					hover(raw({ backgroundColor: "var(--ui-neutral-bg-tint-hover)" })),
 				]}
 			>
+				<PostEntry.Kind>
+					<TypeCode kind={post.kind} />
+				</PostEntry.Kind>
+				<PostEntry.Title>
+					<PostEntry.TitleLink href={context.href(post.path)}>{post.title}</PostEntry.TitleLink>
+				</PostEntry.Title>
 				<PostEntry.Date
 					date={post.date}
-					narrow="meta"
 					format={
 						dateStyle === "day"
 							? { month: "short", day: "numeric" }
@@ -379,10 +385,6 @@ export function IndexEntry(handle: Handle<IndexEntry.Props>) {
 					}
 					mix={[monoLabel()]}
 				/>
-				<PostEntry.Kind>
-					<TypeCode kind={post.kind} />
-				</PostEntry.Kind>
-				<PostEntry.Title href={context.href(post.path)}>{post.title}</PostEntry.Title>
 				{layout === "term" ? (
 					<PostEntry.Lead mix={[text("sm"), leading("snug")]}>{post.description}</PostEntry.Lead>
 				) : null}
@@ -512,18 +514,11 @@ export function IndexList(handle: Handle<IndexList.Props>) {
 								<PostStream.Section
 									key={group.year}
 									id={`year-${group.year}`}
-									heading={<YearHeading year={group.year} count={group.posts.length} />}
-									mix={[
-										when(
-											"& > [data-slot='post-stream-heading']",
-											raw({ borderBlockStart: HEAVY_RULE }),
-										),
-										when(
-											"& > [data-slot='post-stream-entries']",
-											raw({ borderBlockEnd: HAIRLINE }),
-										),
-									]}
+									mix={[raw({ borderBlockEnd: HAIRLINE })]}
 								>
+									<PostStream.Heading mix={[raw({ borderBlockStart: HEAVY_RULE })]}>
+										<YearHeading year={group.year} count={group.posts.length} />
+									</PostStream.Heading>
 									{group.posts.map((post) => (
 										<IndexEntry key={post.path} post={post} context={context} dateStyle="day" />
 									))}
@@ -687,8 +682,115 @@ export function SubscribeBlock(handle: Handle<SubscribeBlock.Props>) {
 					</a>
 					.
 				</p>
-				<NewsletterForm action={context.href(SUBSCRIBE_PAGE)} />
+				<PlinthNewsletter context={context} />
 			</section>
+		);
+	};
+}
+
+namespace PlinthNewsletter {
+	export interface Props {
+		context: DemoBlogContext;
+	}
+}
+
+/** The newsletter sign-up, an email field beside its button, posting to the blog's sign-up. */
+export function PlinthNewsletter(handle: Handle<PlinthNewsletter.Props>) {
+	return () => (
+		<NewsletterForm action={handle.props.context.href(SUBSCRIBE_PAGE)}>
+			<NewsletterForm.Field>
+				<NewsletterForm.Label>Email address</NewsletterForm.Label>
+				<NewsletterForm.Input />
+			</NewsletterForm.Field>
+			<NewsletterForm.Submit>Subscribe</NewsletterForm.Submit>
+		</NewsletterForm>
+	);
+}
+
+namespace Module {
+	export interface Props {
+		title: string;
+		children: RemixNode;
+	}
+}
+
+/** A side module: a heavy ink rule over a caps grotesk title, then its list. */
+export function Module(handle: Handle<Module.Props>) {
+	return () => (
+		<Widget mix={[moduleHeading()]}>
+			<Widget.Heading>{handle.props.title}</Widget.Heading>
+			{handle.props.children}
+		</Widget>
+	);
+}
+
+namespace SeriesBox {
+	export interface Props {
+		name: string;
+		/** Every part of the series, in reading order. */
+		parts: DemoBlogPost[];
+		context: DemoBlogContext;
+		/**
+		 * The post being read: marks its part, says where it falls and leads on to the next one.
+		 * Without it the box lists the series under its length, as the index's rail does.
+		 */
+		current?: string;
+	}
+}
+
+/** A series as Plinth's ink-outlined box: an eyebrow in mono caps, the name, its numbered parts. */
+export function SeriesBox(handle: Handle<SeriesBox.Props>) {
+	return () => {
+		let { context, current, name, parts } = handle.props;
+		let index = parts.findIndex((part) => part.path === current);
+		let next = index === -1 ? undefined : parts[index + 1];
+		return (
+			<SeriesNav
+				current={index === -1 ? undefined : index + 1}
+				total={parts.length}
+				mix={
+					current === undefined
+						? [
+								seriesBox("1.375rem"),
+								p(4),
+								raw({ "--ui-series-nav-label-fg": "var(--ui-neutral-fg-muted)" }),
+							]
+						: [seriesBox("1.5rem"), p(5)]
+				}
+			>
+				<SeriesNav.Header>
+					<SeriesNav.Label>
+						{current === undefined ? (
+							`${parts.length} parts`
+						) : (
+							<>
+								Series · <SeriesNav.Progress />
+							</>
+						)}
+					</SeriesNav.Label>
+					<SeriesNav.Title>{name}</SeriesNav.Title>
+				</SeriesNav.Header>
+				<SeriesNav.Parts>
+					{parts.map((part) => (
+						<SeriesNav.Part
+							key={part.path}
+							href={context.href(part.path)}
+							current={part.path === current}
+						>
+							{part.title}
+						</SeriesNav.Part>
+					))}
+				</SeriesNav.Parts>
+				{iife(() => {
+					if (current === undefined) return null;
+					if (next === undefined) return <SeriesNav.Last>This is the last part.</SeriesNav.Last>;
+					return (
+						<SeriesNav.Next href={context.href(next.path)}>
+							Next: part {index + 2} <span aria-hidden="true">→</span>
+						</SeriesNav.Next>
+					);
+				})}
+			</SeriesNav>
 		);
 	};
 }

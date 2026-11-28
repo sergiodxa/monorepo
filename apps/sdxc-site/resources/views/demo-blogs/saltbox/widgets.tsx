@@ -62,7 +62,8 @@ export function StandardSidebar(handle: Handle<ContextProps.Props>) {
 /** The search box. */
 export function SearchWidget(handle: Handle<ContextProps.Props>) {
 	return () => (
-		<Widget heading="Search" data-slot="search-widget">
+		<Widget data-slot="search-widget">
+			<Widget.Heading>Search</Widget.Heading>
 			<SearchForm context={handle.props.context} id="sidebar-search" />
 		</Widget>
 	);
@@ -76,32 +77,37 @@ export function AboutWidget(handle: Handle<ContextProps.Props>) {
 	return () => {
 		let { href, site } = handle.props.context;
 		return (
-			<Widget heading="About the author" data-slot="about-widget">
+			<Widget data-slot="about-widget">
+				<Widget.Heading>About the author</Widget.Heading>
 				<AuthorCard
-					name={site.author.name}
-					subtitle={site.author.role}
-					initials={site.author.initials}
-					label={site.author.name}
+					aria-label={site.author.name}
 					mix={[raw({ paddingBlockStart: 0, "--ui-author-card-rule-width": "0" }), gap(3)]}
 				>
-					<p
-						mix={[
-							m(0),
-							fg("neutral"),
-							raw({
-								fontFamily: "var(--demo-blog-reading-font)",
-								fontSize: "0.96875rem",
-								lineHeight: 1.6,
-							}),
-						]}
-					>
-						{site.author.bio}
-					</p>
-					<p mix={[m(0), text("sm")]}>
-						<a href={href(ABOUT_PAGE)} mix={[textLink(), weight("semibold")]}>
-							More about me <span aria-hidden="true">→</span>
-						</a>
-					</p>
+					<AuthorCard.Portrait initials={site.author.initials} />
+					<AuthorCard.Details>
+						<AuthorCard.Name>{site.author.name}</AuthorCard.Name>
+						<AuthorCard.Subtitle>{site.author.role}</AuthorCard.Subtitle>
+					</AuthorCard.Details>
+					<AuthorCard.Footer mix={[vstack({ gap: 3, align: "stretch" })]}>
+						<p
+							mix={[
+								m(0),
+								fg("neutral"),
+								raw({
+									fontFamily: "var(--demo-blog-reading-font)",
+									fontSize: "0.96875rem",
+									lineHeight: 1.6,
+								}),
+							]}
+						>
+							{site.author.bio}
+						</p>
+						<p mix={[m(0), text("sm")]}>
+							<a href={href(ABOUT_PAGE)} mix={[textLink(), weight("semibold")]}>
+								More about me <span aria-hidden="true">→</span>
+							</a>
+						</p>
+					</AuthorCard.Footer>
 				</AuthorCard>
 			</Widget>
 		);
@@ -113,7 +119,8 @@ export function RecentWidget(handle: Handle<ContextProps.Props>) {
 	return () => {
 		let { href, posts } = handle.props.context;
 		return (
-			<Widget heading="Recent posts" data-slot="recent-widget">
+			<Widget data-slot="recent-widget">
+				<Widget.Heading>Recent posts</Widget.Heading>
 				<ul mix={[m(0), p(0), listStyle(), vstack({ gap: 3, align: "stretch" })]}>
 					{posts.slice(0, RECENT_COUNT).map((post) => (
 						<li key={post.path} mix={[vstack({ gap: 0, align: "stretch" })]}>
@@ -136,7 +143,8 @@ export function CategoriesWidget(handle: Handle<ContextProps.Props>) {
 	return () => {
 		let { context } = handle.props;
 		return (
-			<Widget heading="Categories" data-slot="categories-widget">
+			<Widget data-slot="categories-widget">
+				<Widget.Heading>Categories</Widget.Heading>
 				<ul mix={[m(0), p(0), listStyle(), vstack({ gap: 0, align: "stretch" })]}>
 					{countKinds(context.site, context.posts).map((entry) => (
 						<li
@@ -176,13 +184,9 @@ export function TagCloudWidget(handle: Handle<ContextProps.Props>) {
 	return () => {
 		let { context } = handle.props;
 		return (
-			<Widget heading="Tags" data-slot="tag-cloud">
-				<TagCloud
-					tags={cloudTags(context, countTags(context.posts))}
-					counts="hidden"
-					steps={24}
-					mix={[cloudLook()]}
-				/>
+			<Widget data-slot="tag-cloud">
+				<Widget.Heading>Tags</Widget.Heading>
+				<SaltboxTagCloud context={context} counts={countTags(context.posts)} />
 				<p mix={[m(0), text("sm")]}>
 					<a href={context.href(TAGS_PAGE)} mix={[textLink()]}>
 						All topics <span aria-hidden="true">→</span>
@@ -193,30 +197,55 @@ export function TagCloudWidget(handle: Handle<ContextProps.Props>) {
 	};
 }
 
-/** Saltbox's tag cloud: every tag in the brand red, like the rest of its text links. */
-export function cloudLook() {
-	return raw({
-		"--ui-tag-cloud-link-fg": "var(--ui-brand-fg)",
-		"--ui-tag-cloud-link-hover-fg": "var(--ui-brand-fg)",
-	});
+namespace SaltboxTagCloud {
+	export interface Props extends ContextProps.Props {
+		/** How many posts carry each tag, in any order. */
+		counts: Array<{ tag: string; count: number }>;
+		/** Scales every size up, for a page where the cloud is the content. @default 1 */
+		scale?: number;
+	}
 }
 
 /**
- * Tag counts as a cloud's entries, alphabetical and each linking to the tag's page.
- *
- * @param counts How many posts carry each tag, in any order.
+ * Every tag alphabetically in the brand red, sized nearly continuously by how many posts
+ * carry it, with the count read out to screen readers only.
  */
-export function cloudTags(
-	context: DemoBlogContext,
-	counts: Array<{ tag: string; count: number }>,
-): TagCloud.Tag[] {
-	return [...counts]
-		.sort((a, b) => a.tag.localeCompare(b.tag))
-		.map((entry) => ({
-			label: entry.tag,
-			href: context.href(`${TAGS_PAGE}/${encodeURIComponent(entry.tag)}`),
-			count: entry.count,
-		}));
+export function SaltboxTagCloud(handle: Handle<SaltboxTagCloud.Props>) {
+	return () => {
+		let { context, counts, scale } = handle.props;
+		let values = counts.map((entry) => entry.count);
+		let range =
+			values.length === 0 ? undefined : { least: Math.min(...values), most: Math.max(...values) };
+		return (
+			<TagCloud
+				range={range}
+				steps={24}
+				scale={scale}
+				mix={[
+					raw({
+						"--ui-tag-cloud-link-fg": "var(--ui-brand-fg)",
+						"--ui-tag-cloud-link-hover-fg": "var(--ui-brand-fg)",
+					}),
+				]}
+			>
+				{[...counts]
+					.sort((a, b) => a.tag.localeCompare(b.tag))
+					.map((entry) => (
+						<TagCloud.Tag
+							key={entry.tag}
+							href={context.href(`${TAGS_PAGE}/${encodeURIComponent(entry.tag)}`)}
+							count={entry.count}
+						>
+							{entry.tag}
+							<TagCloud.CountLabel>
+								{" "}
+								({entry.count} {entry.count === 1 ? "post" : "posts"})
+							</TagCloud.CountLabel>
+						</TagCloud.Tag>
+					))}
+			</TagCloud>
+		);
+	};
 }
 
 /**
@@ -232,7 +261,8 @@ export function ArchivesWidget(handle: Handle<ContextProps.Props>) {
 			months.set(month, (months.get(month) ?? 0) + 1);
 		}
 		return (
-			<Widget heading="Archives" data-slot="archives-widget">
+			<Widget data-slot="archives-widget">
+				<Widget.Heading>Archives</Widget.Heading>
 				<ul mix={[m(0), p(0), listStyle(), vstack({ gap: 1, align: "stretch" })]}>
 					{[...months].map(([month, count]) => (
 						<li key={month}>
@@ -266,7 +296,8 @@ export function SubscribeWidget(handle: Handle<ContextProps.Props>) {
 	return () => {
 		let { href } = handle.props.context;
 		return (
-			<Widget heading="Subscribe" data-slot="subscribe-widget">
+			<Widget data-slot="subscribe-widget">
+				<Widget.Heading>Subscribe</Widget.Heading>
 				<p mix={[m(0), fg("neutral"), text("sm"), leading("relaxed")]}>
 					One email a month with everything new, or every post as it goes out in your feed reader.
 				</p>

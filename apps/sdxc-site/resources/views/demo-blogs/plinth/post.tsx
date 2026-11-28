@@ -13,18 +13,10 @@ import { ArrowUpRightIcon } from "@sdxc/icons";
 import { fg } from "@sdxc/u/color";
 import { raw } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
-import { m, p } from "@sdxc/u/size";
+import { m } from "@sdxc/u/size";
 import { leading, weight } from "@sdxc/u/typography";
 import { Breadcrumbs, LinkButton, Pager } from "@sdxc/ui";
-import {
-	ArticleLayout,
-	AuthorCard,
-	linkHost,
-	PostByline,
-	SeriesNav,
-	TagList,
-	Widget,
-} from "@sdxc/ui/blog";
+import { ArticleLayout, AuthorCard, linkHost, PostByline, TagList } from "@sdxc/ui/blog";
 
 import type { DemoBlogContext, DemoBlogPostView } from "~/resources/views/demo-blogs";
 
@@ -35,10 +27,10 @@ import {
 	HEAVY_RULE,
 	IndexList,
 	inkPager,
-	moduleHeading,
+	Module,
 	monoLabel,
 	RailList,
-	seriesBox,
+	SeriesBox,
 	SubscribeBlock,
 	TypeCode,
 } from "~/resources/views/demo-blogs/plinth/parts";
@@ -82,41 +74,35 @@ export function PostPage(handle: Handle<PostPage.Props>) {
 					</Breadcrumbs.List>
 				</Breadcrumbs>
 
-				<ArticleLayout
-					headerSpan="full"
-					measure={ARTICLE_MEASURE}
-					header={<PostHeader view={view} context={context} />}
-					outline={layout === "article" ? toc : []}
-					barLabel="Contents"
-					rail={
-						layout === "term" && terms.length > 0 ? (
-							<Widget heading="More terms" mix={[moduleHeading()]}>
+				<ArticleLayout measure={ARTICLE_MEASURE} outline={layout === "article" ? toc : []}>
+					<ArticleLayout.Header span="full">
+						<PostHeader view={view} context={context} />
+					</ArticleLayout.Header>
+					<ArticleLayout.Bar>Contents</ArticleLayout.Bar>
+					<ArticleLayout.Body>
+						<div mix={[vstack({ gap: 8, align: "stretch" })]}>
+							{view.series.length > 0 ? (
+								<SeriesBox
+									name={post.series ?? ""}
+									parts={view.series}
+									context={context}
+									current={post.path}
+								/>
+							) : null}
+							<PostBody document={view.article.document} />
+						</div>
+					</ArticleLayout.Body>
+					<ArticleLayout.Footer>
+						<PostFooter view={view} context={context} />
+					</ArticleLayout.Footer>
+					<ArticleLayout.Rail>
+						<ArticleLayout.Outline />
+						{layout === "term" && terms.length > 0 ? (
+							<Module title="More terms">
 								<RailList posts={terms} context={context} />
-							</Widget>
-						) : undefined
-					}
-					footer={<PostFooter view={view} context={context} />}
-				>
-					<div mix={[vstack({ gap: 8, align: "stretch" })]}>
-						{view.series.length > 0 ? (
-							<SeriesNav
-								title={post.series ?? ""}
-								parts={view.series.map((part) => ({
-									title: part.title,
-									href: context.href(part.path),
-									current: part.path === post.path,
-								}))}
-								lastLabel="This is the last part."
-								nextLabel={(next) => (
-									<>
-										Next: part {next.index + 1} <span aria-hidden="true">→</span>
-									</>
-								)}
-								mix={[seriesBox("1.5rem"), p(5)]}
-							/>
+							</Module>
 						) : null}
-						<PostBody document={view.article.document} />
-					</div>
+					</ArticleLayout.Rail>
 				</ArticleLayout>
 			</Container>
 		);
@@ -144,13 +130,13 @@ function PostHeader(handle: Handle<PostPage.Props>) {
 			>
 				<div mix={[hstack({ gap: 3, align: "center" }), raw({ flexWrap: "wrap" })]}>
 					<TypeCode kind={post.kind} href={`${context.href()}?type=${post.kind}`} />
-					<PostByline
-						date={post.date}
-						updated={post.updated}
-						minutes={layout === "term" ? undefined : post.minutes}
-						dateStyle="long"
-						mix={[monoLabel()]}
-					/>
+					<PostByline dateStyle="long" mix={[monoLabel()]}>
+						<PostByline.Facts>
+							<PostByline.Date date={post.date} />
+							{post.updated === undefined ? null : <PostByline.Updated date={post.updated} />}
+							{layout === "term" ? null : <PostByline.Minutes minutes={post.minutes} />}
+						</PostByline.Facts>
+					</PostByline>
 				</div>
 				<h1
 					mix={[
@@ -221,9 +207,8 @@ function PostFooter(handle: Handle<PostPage.Props>) {
 		return (
 			<div mix={[vstack({ gap: 8, align: "stretch" })]}>
 				<TagList
-					label="Topics"
+					aria-label="Topics"
 					prefix=""
-					tags={post.tags.map((tag) => ({ label: tag, href: context.href(`${TAGS_PAGE}/${tag}`) }))}
 					mix={[
 						raw({
 							"--ui-tag-list-gap": "0.5rem",
@@ -236,12 +221,15 @@ function PostFooter(handle: Handle<PostPage.Props>) {
 							"--ui-tag-list-link-padding": "0.25rem 0.625rem",
 						}),
 					]}
-				/>
+				>
+					{post.tags.map((tag) => (
+						<TagList.Tag key={tag} href={context.href(`${TAGS_PAGE}/${tag}`)}>
+							{tag}
+						</TagList.Tag>
+					))}
+				</TagList>
 				{layout === "article" ? (
 					<AuthorCard
-						name={author.name}
-						initials={author.initials}
-						bio={author.bio}
 						mix={[
 							raw({
 								"--ui-author-card-rule-color": "var(--ui-neutral-fg-emphasis)",
@@ -249,7 +237,13 @@ function PostFooter(handle: Handle<PostPage.Props>) {
 								paddingBlockStart: "1.5rem",
 							}),
 						]}
-					/>
+					>
+						<AuthorCard.Portrait initials={author.initials} />
+						<AuthorCard.Details>
+							<AuthorCard.Name>{author.name}</AuthorCard.Name>
+							<AuthorCard.Bio>{author.bio}</AuthorCard.Bio>
+						</AuthorCard.Details>
+					</AuthorCard>
 				) : null}
 				{layout === "article" ? <SubscribeBlock context={context} /> : null}
 				<Pager

@@ -20,12 +20,15 @@ import { balance, leading, tracking, weight } from "@sdxc/u/typography";
 import { HeadingScope, SearchField } from "@sdxc/ui";
 import { SPLIT_VIEW_ITEM_ATTRIBUTE } from "@sdxc/ui/app/split-view";
 import { linkHost } from "@sdxc/ui/blog/link-host";
+import { NewsletterForm } from "@sdxc/ui/blog/newsletter-form";
 import { PostEntry } from "@sdxc/ui/blog/post-entry";
+import { TagCloud } from "@sdxc/ui/blog/tag-cloud";
+import { TagList } from "@sdxc/ui/blog/tag-list";
 
 import type { DemoBlogPost } from "~/app/services/demo-blogs";
 import type { DemoBlogContext, DemoBlogLayout } from "~/resources/views/demo-blogs";
 
-import { SEARCH_PAGE } from "~/resources/views/demo-blogs";
+import { SEARCH_PAGE, TAGS_PAGE } from "~/resources/views/demo-blogs";
 import { KIND_ICONS } from "~/resources/views/demo-blogs/overtone/frame";
 
 /** The colour text takes on the selected row's solid pill. */
@@ -48,12 +51,89 @@ export function layoutOf(context: DemoBlogContext, post: DemoBlogPost): DemoBlog
 	return context.site.kinds[post.kind]?.layout ?? "article";
 }
 
-/** A post's tags as links to each tag's page, the shape the kit's tag lists read. */
-export function tagItems(
-	context: DemoBlogContext,
-	tags: string[],
-): Array<{ label: string; href: string }> {
-	return tags.map((tag) => ({ label: tag, href: context.href(`tags/${tag}`) }));
+namespace PostTags {
+	export interface Props {
+		context: DemoBlogContext;
+		tags: string[];
+	}
+}
+
+/** A post's tags as `#tag` links to each tag's page. */
+export function PostTags(handle: Handle<PostTags.Props>) {
+	return () => {
+		let { context, tags } = handle.props;
+		return (
+			<TagList aria-label="Tags">
+				{tags.map((tag) => (
+					<TagList.Tag key={tag} href={context.href(`${TAGS_PAGE}/${tag}`)}>
+						{tag}
+					</TagList.Tag>
+				))}
+			</TagList>
+		);
+	};
+}
+
+namespace TopicCloud {
+	export interface Props {
+		context: DemoBlogContext;
+		tags: Array<{ tag: string; count: number }>;
+		/** The cloud's accessible name. */
+		label: string;
+		/** Multiplies every size step, for a page where the cloud is the content. @default 1 */
+		scale?: number;
+	}
+}
+
+/** Topics sized by how many posts carry each, the count shown beside the name. */
+export function TopicCloud(handle: Handle<TopicCloud.Props>) {
+	return () => {
+		let { context, label, scale, tags } = handle.props;
+		let counts = tags.map((entry) => entry.count);
+		return (
+			<TagCloud
+				aria-label={label}
+				scale={scale}
+				range={
+					counts.length === 0
+						? undefined
+						: { least: Math.min(...counts), most: Math.max(...counts) }
+				}
+			>
+				{tags.map((entry) => (
+					<TagCloud.Tag
+						key={entry.tag}
+						href={context.href(`${TAGS_PAGE}/${entry.tag}`)}
+						count={entry.count}
+					>
+						{entry.tag} <TagCloud.Count />
+					</TagCloud.Tag>
+				))}
+			</TagCloud>
+		);
+	};
+}
+
+namespace Newsletter {
+	export interface Props {
+		/** The page the sign-up posts to. */
+		action: string;
+		/** The field's visible label. @default "Email address" */
+		label?: string;
+	}
+}
+
+/** The monthly letter's sign-up: one email field and its button. */
+export function Newsletter(handle: Handle<Newsletter.Props>) {
+	return () => (
+		<NewsletterForm action={handle.props.action}>
+			<NewsletterForm.Field>
+				<NewsletterForm.Label>{handle.props.label ?? "Email address"}</NewsletterForm.Label>
+				<NewsletterForm.Input placeholder="you@example.com" />
+			</NewsletterForm.Field>
+			<NewsletterForm.Submit>Subscribe</NewsletterForm.Submit>
+		</NewsletterForm>
+	);
 }
 
 namespace KindIcon {
@@ -181,14 +261,14 @@ function PostRow(handle: Handle<PostRow.Props>) {
 						</span>
 					</PostEntry.Kind>
 				) : null}
-				<PostEntry.Title
-					href={context.href(post.path)}
-					link={{
-						"aria-current": selected ? "page" : undefined,
-						...(stepped ? { [SPLIT_VIEW_ITEM_ATTRIBUTE]: "" } : {}),
-					}}
-				>
-					{post.title}
+				<PostEntry.Title>
+					<PostEntry.TitleLink
+						href={context.href(post.path)}
+						aria-current={selected ? "page" : undefined}
+						{...(stepped ? { [SPLIT_VIEW_ITEM_ATTRIBUTE]: "" } : {})}
+					>
+						{post.title}
+					</PostEntry.TitleLink>
 				</PostEntry.Title>
 				<PostEntry.Lead
 					style={{ lineHeight: "1.45" }}

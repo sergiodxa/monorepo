@@ -103,12 +103,12 @@ export function quietLink() {
 }
 
 /**
- * Makes the link in a card's title cover the whole card, so every pixel of a card follows it
+ * Makes a card's title link cover the whole card, so every pixel of a card follows it
  * while the markup keeps one link per card.
  */
 function stretchedLink() {
 	return when(
-		"& a::after",
+		"&::after",
 		raw({ content: '""', position: "absolute", inset: 0, borderRadius: "inherit" }),
 	);
 }
@@ -303,8 +303,10 @@ function ArticleCardBody(handle: Handle<KindChip.Props>) {
 		let { context, post } = handle.props;
 		return (
 			<>
-				<PostEntry.Title href={context.href(post.path)} mix={[stretchedLink()]}>
-					{post.title}
+				<PostEntry.Title>
+					<PostEntry.TitleLink href={context.href(post.path)} mix={[stretchedLink()]}>
+						{post.title}
+					</PostEntry.TitleLink>
 				</PostEntry.Title>
 				<PostEntry.Lead mix={[readingFace()]}>{post.description}</PostEntry.Lead>
 				<PostEntry.Meta mix={[raw({ marginBlockStart: "auto" }), ...labelFace()]}>
@@ -327,7 +329,9 @@ function NoteCardBody(handle: Handle<KindChip.Props>) {
 		let { context, post } = handle.props;
 		return (
 			<>
-				<PostEntry.Title href={context.href(post.path)}>{post.title}</PostEntry.Title>
+				<PostEntry.Title>
+					<PostEntry.TitleLink href={context.href(post.path)}>{post.title}</PostEntry.TitleLink>
+				</PostEntry.Title>
 				<PostEntry.Body>
 					{post.body !== null ? (
 						<PostBody document={post.body} preset="chat" />
@@ -346,8 +350,10 @@ function LinkCardBody(handle: Handle<KindChip.Props>) {
 		let { context, post } = handle.props;
 		return (
 			<>
-				<PostEntry.Title href={post.url ?? context.href(post.path)} rel="noreferrer">
-					{post.title}
+				<PostEntry.Title>
+					<PostEntry.TitleLink href={post.url ?? context.href(post.path)} rel="noreferrer">
+						{post.title}
+					</PostEntry.TitleLink>
 				</PostEntry.Title>
 				{post.url !== undefined ? (
 					<p mix={[m(0)]}>
@@ -372,11 +378,10 @@ function TermCardBody(handle: Handle<KindChip.Props>) {
 		let { context, post } = handle.props;
 		return (
 			<>
-				<PostEntry.Title
-					href={context.href(post.path)}
-					mix={[stretchedLink(), raw({ fontVariantCaps: "small-caps", letterSpacing: "0.03em" })]}
-				>
-					{post.title}
+				<PostEntry.Title mix={[raw({ fontVariantCaps: "small-caps", letterSpacing: "0.03em" })]}>
+					<PostEntry.TitleLink href={context.href(post.path)} mix={[stretchedLink()]}>
+						{post.title}
+					</PostEntry.TitleLink>
 				</PostEntry.Title>
 				<PostEntry.Lead mix={[text("sm")]}>{post.description}</PostEntry.Lead>
 			</>

@@ -17,8 +17,12 @@ import { TagList } from "@sdxc/ui/blog/tag-list";
 const CODE = `import { LinkHost, PostEntry, TagList } from "@sdxc/ui/blog";
 
 <PostEntry featured>
-	<PostEntry.Kind href="/?type=essays">Essay</PostEntry.Kind>
-	<PostEntry.Title href="/essays/slow-web">Notes toward a slower web</PostEntry.Title>
+	<PostEntry.Kind>
+		<PostEntry.KindLink href="/?type=essays">Essay</PostEntry.KindLink>
+	</PostEntry.Kind>
+	<PostEntry.Title>
+		<PostEntry.TitleLink href="/essays/slow-web">Notes toward a slower web</PostEntry.TitleLink>
+	</PostEntry.Title>
 	<PostEntry.Lead>What a page owes the reader who stays on it longer than a minute.</PostEntry.Lead>
 	<PostEntry.Meta>
 		<time datetime="2026-11-12">Nov 12, 2026</time>
@@ -27,25 +31,30 @@ const CODE = `import { LinkHost, PostEntry, TagList } from "@sdxc/ui/blog";
 </PostEntry>
 
 <PostEntry layout="margin">
-	<PostEntry.Kind href="/?type=links">Link</PostEntry.Kind>
-	<PostEntry.Title
-		href="https://www.example.com/rfc"
-		rel="noreferrer"
-		aside={<LinkHost href="https://www.example.com/rfc" variant="chip" />}
-	>
-		How caches agree on freshness
+	<PostEntry.Kind>
+		<PostEntry.KindLink href="/?type=links">Link</PostEntry.KindLink>
+	</PostEntry.Kind>
+	<PostEntry.Title>
+		<PostEntry.TitleLink href="https://www.example.com/rfc" rel="noreferrer">
+			How caches agree on freshness
+		</PostEntry.TitleLink>{" "}
+		<LinkHost href="https://www.example.com/rfc" variant="chip" />
 	</PostEntry.Title>
 	<PostEntry.Lead>The clearest account of revalidation I have read.</PostEntry.Lead>
 	<PostEntry.Meta>
 		<time datetime="2026-11-08">Nov 8, 2026</time>
-		<TagList tags={[{ label: "http", href: "/tags/http" }]} />
+		<TagList>
+			<TagList.Tag href="/tags/http">http</TagList.Tag>
+		</TagList>
 	</PostEntry.Meta>
 </PostEntry>
 
 <PostEntry layout="row">
 	<PostEntry.Date date="2026-11-03" format={{ month: "short", day: "numeric" }} />
 	<PostEntry.Kind>Note</PostEntry.Kind>
-	<PostEntry.Title href="/notes/cache-keys">Cache keys are an API</PostEntry.Title>
+	<PostEntry.Title>
+		<PostEntry.TitleLink href="/notes/cache-keys">Cache keys are an API</PostEntry.TitleLink>
+	</PostEntry.Title>
 	<PostEntry.Meta>
 		<span>2 min</span>
 	</PostEntry.Meta>
@@ -53,7 +62,9 @@ const CODE = `import { LinkHost, PostEntry, TagList } from "@sdxc/ui/blog";
 <PostEntry layout="row">
 	<PostEntry.Date date="2026-10-29" format={{ month: "short", day: "numeric" }} />
 	<PostEntry.Kind>Term</PostEntry.Kind>
-	<PostEntry.Title href="/glossary/swr">Stale-while-revalidate</PostEntry.Title>
+	<PostEntry.Title>
+		<PostEntry.TitleLink href="/glossary/swr">Stale-while-revalidate</PostEntry.TitleLink>
+	</PostEntry.Title>
 	<PostEntry.Meta>
 		<span>Definition</span>
 	</PostEntry.Meta>
@@ -77,8 +88,12 @@ export default {
 			]}
 		>
 			<PostEntry featured>
-				<PostEntry.Kind href="#">Essay</PostEntry.Kind>
-				<PostEntry.Title href="#">Notes toward a slower web</PostEntry.Title>
+				<PostEntry.Kind>
+					<PostEntry.KindLink href="#">Essay</PostEntry.KindLink>
+				</PostEntry.Kind>
+				<PostEntry.Title>
+					<PostEntry.TitleLink href="#">Notes toward a slower web</PostEntry.TitleLink>
+				</PostEntry.Title>
 				<PostEntry.Lead>
 					What a page owes the reader who stays on it longer than a minute.
 				</PostEntry.Lead>
@@ -88,25 +103,30 @@ export default {
 				</PostEntry.Meta>
 			</PostEntry>
 			<PostEntry layout="margin">
-				<PostEntry.Kind href="#">Link</PostEntry.Kind>
-				<PostEntry.Title
-					href="https://www.example.com/rfc"
-					rel="noreferrer"
-					aside={<LinkHost href="https://www.example.com/rfc" variant="chip" />}
-				>
-					How caches agree on freshness
+				<PostEntry.Kind>
+					<PostEntry.KindLink href="#">Link</PostEntry.KindLink>
+				</PostEntry.Kind>
+				<PostEntry.Title>
+					<PostEntry.TitleLink href="https://www.example.com/rfc" rel="noreferrer">
+						How caches agree on freshness
+					</PostEntry.TitleLink>{" "}
+					<LinkHost href="https://www.example.com/rfc" variant="chip" />
 				</PostEntry.Title>
 				<PostEntry.Lead>The clearest account of revalidation I have read.</PostEntry.Lead>
 				<PostEntry.Meta>
 					<time datetime="2026-11-08">Nov 8, 2026</time>
-					<TagList tags={[{ label: "http", href: "#" }]} />
+					<TagList>
+						<TagList.Tag href="#">http</TagList.Tag>
+					</TagList>
 				</PostEntry.Meta>
 			</PostEntry>
 			<div>
 				<PostEntry layout="row">
 					<PostEntry.Date date="2026-11-03" format={{ month: "short", day: "numeric" }} />
 					<PostEntry.Kind>Note</PostEntry.Kind>
-					<PostEntry.Title href="#">Cache keys are an API</PostEntry.Title>
+					<PostEntry.Title>
+						<PostEntry.TitleLink href="#">Cache keys are an API</PostEntry.TitleLink>
+					</PostEntry.Title>
 					<PostEntry.Meta>
 						<span>2 min</span>
 					</PostEntry.Meta>
@@ -114,7 +134,9 @@ export default {
 				<PostEntry layout="row">
 					<PostEntry.Date date="2026-10-29" format={{ month: "short", day: "numeric" }} />
 					<PostEntry.Kind>Term</PostEntry.Kind>
-					<PostEntry.Title href="#">Stale-while-revalidate</PostEntry.Title>
+					<PostEntry.Title>
+						<PostEntry.TitleLink href="#">Stale-while-revalidate</PostEntry.TitleLink>
+					</PostEntry.Title>
 					<PostEntry.Meta>
 						<span>Definition</span>
 					</PostEntry.Meta>

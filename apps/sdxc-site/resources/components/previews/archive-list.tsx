@@ -15,76 +15,110 @@ import { ArchiveList } from "@sdxc/ui/blog/archive-list";
 const CODE = `import { Badge } from "@sdxc/ui";
 import { ArchiveList } from "@sdxc/ui/blog";
 
-<ArchiveList
-	groups={[
-		{
-			label: "2026",
-			id: "2026",
-			entries: [
-				{
-					date: "2026-11-18",
-					title: "Retries without a thundering herd",
-					href: "/retries",
-					kind: "Tutorial",
-					extra: <Badge>Updated</Badge>,
-				},
-				{ date: "2026-10-02", title: "Idempotency keys, briefly", href: "/idempotency", kind: "Note" },
-				{ date: "2026-08-21", title: "What the RFC says about caching", href: "/rfc-caching", kind: "Link" },
-			],
-		},
-		{
-			label: "2025",
-			id: "2025",
-			entries: [
-				{ date: "2025-12-30", title: "A year of small services", href: "/year-review", kind: "Essay" },
-				{ date: "2025-06-11", title: "Logging one line per request", href: "/wide-events", kind: "Tutorial" },
-			],
-		},
-	]}
-/>`;
+<ArchiveList>
+	<ArchiveList.Jump>
+		<ArchiveList.JumpLink href="#2026">2026</ArchiveList.JumpLink>
+		<ArchiveList.JumpLink href="#2025">2025</ArchiveList.JumpLink>
+	</ArchiveList.Jump>
+	<ArchiveList.Group id="2026">
+		<ArchiveList.Heading>
+			2026 <ArchiveList.Count>3 posts</ArchiveList.Count>
+		</ArchiveList.Heading>
+		<ArchiveList.Entries>
+			<ArchiveList.Entry>
+				<ArchiveList.Day date="2026-11-18" />
+				<ArchiveList.Kind>Tutorial</ArchiveList.Kind>
+				<ArchiveList.Main>
+					<ArchiveList.Title href="/retries">Retries without a thundering herd</ArchiveList.Title>
+					<ArchiveList.Extra><Badge>Updated</Badge></ArchiveList.Extra>
+				</ArchiveList.Main>
+			</ArchiveList.Entry>
+			<ArchiveList.Entry>
+				<ArchiveList.Day date="2026-10-02" />
+				<ArchiveList.Kind>Note</ArchiveList.Kind>
+				<ArchiveList.Title href="/idempotency">Idempotency keys, briefly</ArchiveList.Title>
+			</ArchiveList.Entry>
+			<ArchiveList.Entry>
+				<ArchiveList.Day date="2026-08-21" />
+				<ArchiveList.Kind>Link</ArchiveList.Kind>
+				<ArchiveList.Title href="/rfc-caching">What the RFC says about caching</ArchiveList.Title>
+			</ArchiveList.Entry>
+		</ArchiveList.Entries>
+	</ArchiveList.Group>
+	<ArchiveList.Group id="2025">
+		<ArchiveList.Heading>
+			2025 <ArchiveList.Count>2 posts</ArchiveList.Count>
+		</ArchiveList.Heading>
+		<ArchiveList.Entries>
+			<ArchiveList.Entry>
+				<ArchiveList.Day date="2025-12-30" />
+				<ArchiveList.Kind>Essay</ArchiveList.Kind>
+				<ArchiveList.Title href="/year-review">A year of small services</ArchiveList.Title>
+			</ArchiveList.Entry>
+			<ArchiveList.Entry>
+				<ArchiveList.Day date="2025-06-11" />
+				<ArchiveList.Kind>Tutorial</ArchiveList.Kind>
+				<ArchiveList.Title href="/wide-events">Logging one line per request</ArchiveList.Title>
+			</ArchiveList.Entry>
+		</ArchiveList.Entries>
+	</ArchiveList.Group>
+</ArchiveList>`;
 
 /** What the preview registry reads: the source to show, and the markup to draw. */
 export default {
 	code: CODE,
 	render: () => (
 		<div mix={[raw({ inlineSize: "100%", maxInlineSize: "40rem", paddingBlock: "1.5rem" })]}>
-			<ArchiveList
-				groups={[
-					{
-						label: "2026",
-						id: "archive-preview-2026",
-						entries: [
-							{
-								date: "2026-11-18",
-								title: "Retries without a thundering herd",
-								href: "#",
-								kind: "Tutorial",
-								extra: <Badge>Updated</Badge>,
-							},
-							{ date: "2026-10-02", title: "Idempotency keys, briefly", href: "#", kind: "Note" },
-							{
-								date: "2026-08-21",
-								title: "What the RFC says about caching",
-								href: "#",
-								kind: "Link",
-							},
-						],
-					},
-					{
-						label: "2025",
-						id: "archive-preview-2025",
-						entries: [
-							{ date: "2025-12-30", title: "A year of small services", href: "#", kind: "Essay" },
-							{
-								date: "2025-06-11",
-								title: "Logging one line per request",
-								href: "#",
-								kind: "Tutorial",
-							},
-						],
-					},
-				]}
-			/>
+			<ArchiveList>
+				<ArchiveList.Jump>
+					<ArchiveList.JumpLink href="#archive-preview-2026">2026</ArchiveList.JumpLink>
+					<ArchiveList.JumpLink href="#archive-preview-2025">2025</ArchiveList.JumpLink>
+				</ArchiveList.Jump>
+				<ArchiveList.Group id="archive-preview-2026">
+					<ArchiveList.Heading>
+						2026 <ArchiveList.Count>3 posts</ArchiveList.Count>
+					</ArchiveList.Heading>
+					<ArchiveList.Entries>
+						<ArchiveList.Entry>
+							<ArchiveList.Day date="2026-11-18" />
+							<ArchiveList.Kind>Tutorial</ArchiveList.Kind>
+							<ArchiveList.Main>
+								<ArchiveList.Title href="#">Retries without a thundering herd</ArchiveList.Title>
+								<ArchiveList.Extra>
+									<Badge>Updated</Badge>
+								</ArchiveList.Extra>
+							</ArchiveList.Main>
+						</ArchiveList.Entry>
+						<ArchiveList.Entry>
+							<ArchiveList.Day date="2026-10-02" />
+							<ArchiveList.Kind>Note</ArchiveList.Kind>
+							<ArchiveList.Title href="#">Idempotency keys, briefly</ArchiveList.Title>
+						</ArchiveList.Entry>
+						<ArchiveList.Entry>
+							<ArchiveList.Day date="2026-08-21" />
+							<ArchiveList.Kind>Link</ArchiveList.Kind>
+							<ArchiveList.Title href="#">What the RFC says about caching</ArchiveList.Title>
+						</ArchiveList.Entry>
+					</ArchiveList.Entries>
+				</ArchiveList.Group>
+				<ArchiveList.Group id="archive-preview-2025">
+					<ArchiveList.Heading>
+						2025 <ArchiveList.Count>2 posts</ArchiveList.Count>
+					</ArchiveList.Heading>
+					<ArchiveList.Entries>
+						<ArchiveList.Entry>
+							<ArchiveList.Day date="2025-12-30" />
+							<ArchiveList.Kind>Essay</ArchiveList.Kind>
+							<ArchiveList.Title href="#">A year of small services</ArchiveList.Title>
+						</ArchiveList.Entry>
+						<ArchiveList.Entry>
+							<ArchiveList.Day date="2025-06-11" />
+							<ArchiveList.Kind>Tutorial</ArchiveList.Kind>
+							<ArchiveList.Title href="#">Logging one line per request</ArchiveList.Title>
+						</ArchiveList.Entry>
+					</ArchiveList.Entries>
+				</ArchiveList.Group>
+			</ArchiveList>
 		</div>
 	),
 };

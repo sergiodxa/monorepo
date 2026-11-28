@@ -16,7 +16,6 @@ import { raw } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
 import { media } from "@sdxc/u/responsive";
 import { m, p } from "@sdxc/u/size";
-import { when } from "@sdxc/u/state";
 import { pretty, text, weight } from "@sdxc/u/typography";
 import { Typeset } from "@sdxc/ui";
 import { AuthorCard, NewsletterForm } from "@sdxc/ui/blog";
@@ -135,23 +134,26 @@ function AboutPage(handle: Handle<AboutPage.Props>) {
 						{site.about()}
 					</Typeset>
 					<AuthorCard
-						name={site.author.name}
-						initials={site.author.initials}
-						bio={site.author.bio}
-						links={[
-							...site.author.links,
-							{ label: "Newsletter", href: href(SUBSCRIBE_PAGE) },
-							{ label: "RSS feed", href: href(FEED_PAGE) },
-						]}
-						label="Elsewhere"
+						aria-label="Elsewhere"
 						layout="stack"
 						variant="tinted"
-						mix={[
-							tinted(140),
-							raw({ alignSelf: "start" }),
-							when("& [data-slot='author-card-bio']", [text("sm"), fg("neutral.muted")]),
-						]}
-					/>
+						mix={[tinted(140), raw({ alignSelf: "start" })]}
+					>
+						<AuthorCard.Portrait initials={site.author.initials} />
+						<AuthorCard.Details>
+							<AuthorCard.Name>{site.author.name}</AuthorCard.Name>
+							<AuthorCard.Bio mix={[text("sm"), fg("neutral.muted")]}>
+								{site.author.bio}
+							</AuthorCard.Bio>
+							<AuthorCard.Links>
+								{site.author.links.map((link) => (
+									<AuthorCard.Link href={link.href}>{link.label}</AuthorCard.Link>
+								))}
+								<AuthorCard.Link href={href(SUBSCRIBE_PAGE)}>Newsletter</AuthorCard.Link>
+								<AuthorCard.Link href={href(FEED_PAGE)}>RSS feed</AuthorCard.Link>
+							</AuthorCard.Links>
+						</AuthorCard.Details>
+					</AuthorCard>
 				</div>
 			</Wrap>
 		);
@@ -205,7 +207,13 @@ function SubscribePage(handle: Handle<SubscribePage.Props>) {
 						</div>
 					) : (
 						<>
-							<NewsletterForm action={href(SUBSCRIBE_PAGE)} submitLabel="Send me the letter" />
+							<NewsletterForm action={href(SUBSCRIBE_PAGE)}>
+								<NewsletterForm.Field>
+									<NewsletterForm.Label>Email address</NewsletterForm.Label>
+									<NewsletterForm.Input />
+								</NewsletterForm.Field>
+								<NewsletterForm.Submit>Send me the letter</NewsletterForm.Submit>
+							</NewsletterForm>
 							<p mix={[m(0), ...labelFace(), fg("neutral.muted")]}>
 								Prefer a feed reader?{" "}
 								<a href={href(FEED_PAGE)} mix={[quietLink(), fg("brand")]}>

@@ -13,7 +13,6 @@ import { fg } from "@sdxc/u/color";
 import { listStyle, raw } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
 import { m, p } from "@sdxc/u/size";
-import { when } from "@sdxc/u/state";
 import { leading, pretty, text } from "@sdxc/u/typography";
 import { Button, FilterLinks, SearchField } from "@sdxc/ui";
 import { ArchiveList } from "@sdxc/ui/blog";
@@ -82,6 +81,7 @@ export function ArchivePage(handle: Handle<ArchivePage.Props>) {
 	return () => {
 		let { context, posts, type } = handle.props;
 		let kind = type === null ? undefined : context.site.kinds[type];
+		let years = groupByYear(posts);
 		return (
 			<Wrap max="56rem">
 				<PageIntro
@@ -101,17 +101,6 @@ export function ArchivePage(handle: Handle<ArchivePage.Props>) {
 					/>
 				</PageIntro>
 				<ArchiveList
-					groups={groupByYear(posts).map((group) => ({
-						label: group.year,
-						id: `year-${group.year}`,
-						entries: group.posts.map((post) => ({
-							date: post.date,
-							title: post.title,
-							href: context.href(post.path),
-							lead: <KindChip context={context} post={post} />,
-							extra: post.updated !== undefined ? <TendedBadge date={post.updated} /> : undefined,
-						})),
-					}))}
 					mix={[
 						raw({
 							"--ui-archive-list-day-font-family":
@@ -121,12 +110,48 @@ export function ArchivePage(handle: Handle<ArchivePage.Props>) {
 							"--ui-archive-list-day-width": "5.5rem",
 							"--ui-archive-list-title-font-size": "1.125rem",
 						}),
-						when(
-							"& [data-slot='archive-list-count']",
-							raw({ fontFamily: "var(--understory-label-font, var(--ui-font-sans))" }),
-						),
 					]}
-				/>
+				>
+					{years.length > 1 ? (
+						<ArchiveList.Jump>
+							{years.map((group) => (
+								<ArchiveList.JumpLink href={`#year-${group.year}`}>
+									{group.year}
+								</ArchiveList.JumpLink>
+							))}
+						</ArchiveList.Jump>
+					) : null}
+					{years.map((group) => (
+						<ArchiveList.Group id={`year-${group.year}`}>
+							<ArchiveList.Heading>
+								{group.year}{" "}
+								<ArchiveList.Count
+									mix={[raw({ fontFamily: "var(--understory-label-font, var(--ui-font-sans))" })]}
+								>
+									{group.posts.length === 1 ? "1 post" : `${group.posts.length} posts`}
+								</ArchiveList.Count>
+							</ArchiveList.Heading>
+							<ArchiveList.Entries>
+								{group.posts.map((post) => (
+									<ArchiveList.Entry>
+										<ArchiveList.Day date={post.date} />
+										<ArchiveList.Main>
+											<KindChip context={context} post={post} />
+											<ArchiveList.Title href={context.href(post.path)}>
+												{post.title}
+											</ArchiveList.Title>
+											{post.updated !== undefined ? (
+												<ArchiveList.Extra>
+													<TendedBadge date={post.updated} />
+												</ArchiveList.Extra>
+											) : null}
+										</ArchiveList.Main>
+									</ArchiveList.Entry>
+								))}
+							</ArchiveList.Entries>
+						</ArchiveList.Group>
+					))}
+				</ArchiveList>
 			</Wrap>
 		);
 	};

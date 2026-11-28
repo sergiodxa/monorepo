@@ -18,11 +18,14 @@ const CODE = `import { PostEntry, PostStream } from "@sdxc/ui/blog";
 <HeadingScope level={2}>
 	<PostStream>
 		{months.map((month) => (
-			<PostStream.Section heading={month.label} id={month.id}>
+			<PostStream.Section id={month.id}>
+				<PostStream.Heading>{month.label}</PostStream.Heading>
 				{month.posts.map((post) => (
 					<PostEntry layout="margin">
 						<PostEntry.Kind>{post.kind}</PostEntry.Kind>
-						<PostEntry.Title href={post.href}>{post.title}</PostEntry.Title>
+						<PostEntry.Title>
+							<PostEntry.TitleLink href={post.href}>{post.title}</PostEntry.TitleLink>
+						</PostEntry.Title>
 						<PostEntry.Lead>{post.lead}</PostEntry.Lead>
 					</PostEntry>
 				))}
@@ -71,11 +74,14 @@ export default {
 			<HeadingScope level={2}>
 				<PostStream>
 					{MONTHS.map((month) => (
-						<PostStream.Section heading={month.label} id={month.id}>
+						<PostStream.Section id={month.id}>
+							<PostStream.Heading>{month.label}</PostStream.Heading>
 							{month.posts.map((post) => (
 								<PostEntry layout="margin">
 									<PostEntry.Kind>{post.kind}</PostEntry.Kind>
-									<PostEntry.Title href="#">{post.title}</PostEntry.Title>
+									<PostEntry.Title>
+										<PostEntry.TitleLink href="#">{post.title}</PostEntry.TitleLink>
+									</PostEntry.Title>
 									<PostEntry.Lead>{post.lead}</PostEntry.Lead>
 								</PostEntry>
 							))}

@@ -20,12 +20,9 @@ import { ArchiveList } from "@sdxc/ui/blog/archive-list";
 import { ArticleLayout } from "@sdxc/ui/blog/article-layout";
 import { AuthorCard } from "@sdxc/ui/blog/author-card";
 import { LinkHost, linkHost } from "@sdxc/ui/blog/link-host";
-import { NewsletterForm } from "@sdxc/ui/blog/newsletter-form";
 import { PostByline } from "@sdxc/ui/blog/post-byline";
 import { PostEntry } from "@sdxc/ui/blog/post-entry";
 import { SeriesNav } from "@sdxc/ui/blog/series-nav";
-import { TagCloud } from "@sdxc/ui/blog/tag-cloud";
-import { TagList } from "@sdxc/ui/blog/tag-list";
 
 import type { DemoBlogPost } from "~/app/services/demo-blogs";
 import type {
@@ -67,7 +64,9 @@ import {
 	SearchForm,
 	sectionHeading,
 	Sheet,
-	tagItems,
+	PostTags,
+	TopicCloud,
+	Newsletter,
 	Waveform,
 } from "~/resources/views/demo-blogs/overtone/parts";
 import { PostBody, PostDate } from "~/resources/views/demo-blogs/parts";
@@ -457,17 +456,7 @@ function Welcome(handle: Handle<Welcome.Props>) {
 						</Timeline>
 					</section>
 
-					<AuthorCard
-						name={author.name}
-						subtitle={author.role}
-						bio={author.bio}
-						href={context.href("about")}
-						portrait={<Portrait initials={author.initials} size={3} />}
-						links={author.links}
-						variant="tinted"
-					>
-						<NewsletterForm action={context.href(SUBSCRIBE_PAGE)} label="Get the monthly letter" />
-					</AuthorCard>
+					<AuthorAbout context={context} links variant="tinted" />
 				</div>
 			</Sheet>
 		);
@@ -508,12 +497,14 @@ function Featured(handle: Handle<Featured.Props>) {
 					]}
 				>
 					<PostEntry.Kind>Featured {kindLabel(context, post).toLowerCase()}</PostEntry.Kind>
-					<PostEntry.Title href={context.href(post.path)}>{post.title}</PostEntry.Title>
+					<PostEntry.Title>
+						<PostEntry.TitleLink href={context.href(post.path)}>{post.title}</PostEntry.TitleLink>
+					</PostEntry.Title>
 					<PostEntry.Lead>{post.description}</PostEntry.Lead>
 					<PostEntry.Meta>
 						<PostEntry.Date date={post.date} format={{ dateStyle: "long" }} />
 						<span>{post.minutes} min read</span>
-						{post.tags.length > 0 ? <TagList tags={tagItems(context, post.tags)} /> : null}
+						{post.tags.length > 0 ? <PostTags context={context} tags={post.tags} /> : null}
 					</PostEntry.Meta>
 				</PostEntry>
 			</HeadingScope>
@@ -578,7 +569,11 @@ function SectionOverview(handle: Handle<SectionOverview.Props>) {
 										}),
 									]}
 								>
-									<PostEntry.Title href={context.href(latest.path)}>{latest.title}</PostEntry.Title>
+									<PostEntry.Title>
+										<PostEntry.TitleLink href={context.href(latest.path)}>
+											{latest.title}
+										</PostEntry.TitleLink>
+									</PostEntry.Title>
 									<PostEntry.Lead>{latest.description}</PostEntry.Lead>
 									<PostEntry.Meta>
 										<PostEntry.Date date={latest.date} />
@@ -592,17 +587,13 @@ function SectionOverview(handle: Handle<SectionOverview.Props>) {
 					{series.map((name) => {
 						let parts = listSeries(context.posts, name);
 						return (
-							<SeriesNav
-								key={name}
-								title={name}
-								label="Series"
-								href={context.href(parts[0]?.path)}
-								nextLabel={false}
-								parts={parts.map((part) => ({
-									title: part.title.replace(`${name}: `, ""),
-									href: context.href(part.path),
-								}))}
-							/>
+							<SeriesNav key={name} total={parts.length}>
+								<SeriesNav.Header>
+									<SeriesNav.Label>Series</SeriesNav.Label>
+									<SeriesNav.Title href={context.href(parts[0]?.path)}>{name}</SeriesNav.Title>
+								</SeriesNav.Header>
+								<SeriesParts context={context} series={name} parts={parts} />
+							</SeriesNav>
 						);
 					})}
 
@@ -611,7 +602,7 @@ function SectionOverview(handle: Handle<SectionOverview.Props>) {
 							<h2 id="overtone-topics" mix={[sectionHeading()]}>
 								Topics in {entry?.label ?? kind}
 							</h2>
-							<TagList tags={tagItems(context, tags)} />
+							<PostTags context={context} tags={tags} />
 						</section>
 					) : null}
 
@@ -651,6 +642,79 @@ function kbdStyle() {
 	});
 }
 
+namespace SeriesParts {
+	export interface Props {
+		context: DemoBlogContext;
+		series: string;
+		/** Every part in order. */
+		parts: DemoBlogPost[];
+		/** The path of the part being read, marked and unlinked. */
+		current?: string;
+	}
+}
+
+/** A series' parts in order, each named without the series' own title in front. */
+function SeriesParts(handle: Handle<SeriesParts.Props>) {
+	return () => {
+		let { context, current, parts, series } = handle.props;
+		return (
+			<SeriesNav.Parts>
+				{parts.map((part) => (
+					<SeriesNav.Part
+						key={part.path}
+						href={context.href(part.path)}
+						current={part.path === current}
+					>
+						{part.title.replace(`${series}: `, "")}
+					</SeriesNav.Part>
+				))}
+			</SeriesNav.Parts>
+		);
+	};
+}
+
+namespace AuthorAbout {
+	export interface Props {
+		context: DemoBlogContext;
+		/** Lists the author's profiles elsewhere under the bio. */
+		links?: boolean;
+		/** @default "plain" */
+		variant?: "plain" | "tinted";
+	}
+}
+
+/** The author's card with the monthly letter's sign-up across its foot. */
+function AuthorAbout(handle: Handle<AuthorAbout.Props>) {
+	return () => {
+		let { context, links = false, variant } = handle.props;
+		let { author } = context.site;
+		return (
+			<AuthorCard variant={variant}>
+				<AuthorCard.Portrait>
+					<Portrait initials={author.initials} size={3} />
+				</AuthorCard.Portrait>
+				<AuthorCard.Details>
+					<AuthorCard.Name href={context.href("about")}>{author.name}</AuthorCard.Name>
+					<AuthorCard.Subtitle>{author.role}</AuthorCard.Subtitle>
+					<AuthorCard.Bio>{author.bio}</AuthorCard.Bio>
+					{links ? (
+						<AuthorCard.Links>
+							{author.links.map((link) => (
+								<AuthorCard.Link key={link.href} href={link.href}>
+									{link.label}
+								</AuthorCard.Link>
+							))}
+						</AuthorCard.Links>
+					) : null}
+				</AuthorCard.Details>
+				<AuthorCard.Footer>
+					<Newsletter action={context.href(SUBSCRIBE_PAGE)} label="Get the monthly letter" />
+				</AuthorCard.Footer>
+			</AuthorCard>
+		);
+	};
+}
+
 namespace PostDetail {
 	export interface Props {
 		view: DemoBlogPostView;
@@ -672,12 +736,21 @@ function PostDetail(handle: Handle<PostDetail.Props>) {
 					data-layout={layout}
 					measure={ARTICLE_MEASURE}
 					stickyTop={BAR_HEIGHT}
-					header={<PostHeader view={view} context={context} />}
 					outline={layout === "article" ? view.article.toc : undefined}
-					barLabel="Contents"
-					footer={<PostFooter view={view} context={context} />}
 				>
-					<PostBody document={view.article.document} size="1.0625rem" />
+					<ArticleLayout.Header>
+						<PostHeader view={view} context={context} />
+					</ArticleLayout.Header>
+					<ArticleLayout.Bar>Contents</ArticleLayout.Bar>
+					<ArticleLayout.Body>
+						<PostBody document={view.article.document} size="1.0625rem" />
+					</ArticleLayout.Body>
+					<ArticleLayout.Footer>
+						<PostFooter view={view} context={context} />
+					</ArticleLayout.Footer>
+					<ArticleLayout.Rail>
+						<ArticleLayout.Outline>On this page</ArticleLayout.Outline>
+					</ArticleLayout.Rail>
 				</ArticleLayout>
 			</div>
 		);
@@ -739,31 +812,31 @@ function PostHeader(handle: Handle<PostDetail.Props>) {
 							<LinkHost href={post.url} variant="chip" />
 						</div>
 					) : null}
-					<PostByline
-						author={{ name: author.name, href: context.href("about") }}
-						portrait={<Portrait initials={author.initials} size={2} />}
-						date={post.date}
-						updated={post.updated}
-						minutes={layout === "article" ? post.minutes : undefined}
-						dateStyle="long"
-					/>
+					<PostByline dateStyle="long">
+						<PostByline.Portrait>
+							<Portrait initials={author.initials} size={2} />
+						</PostByline.Portrait>
+						<PostByline.Author href={context.href("about")}>{author.name}</PostByline.Author>
+						<PostByline.Facts>
+							<PostByline.Date date={post.date} />
+							{post.updated === undefined ? null : <PostByline.Updated date={post.updated} />}
+							{layout === "article" ? <PostByline.Minutes minutes={post.minutes} /> : null}
+						</PostByline.Facts>
+					</PostByline>
 				</div>
 				{view.series.length > 0 && post.series !== undefined ? (
-					<SeriesNav
-						title={post.series}
-						nextLabel={false}
-						header={
-							<p mix={[m(0), text("sm"), fg("neutral.muted")]}>
-								Part {post.part} of {view.series.length} in{" "}
-								<span mix={[fg("neutral.emphasis"), weight("semibold")]}>{post.series}</span>
-							</p>
-						}
-						parts={view.series.map((part) => ({
-							title: part.title.replace(`${post.series}: `, ""),
-							href: context.href(part.path),
-							current: part.path === post.path,
-						}))}
-					/>
+					<SeriesNav current={post.part} total={view.series.length}>
+						<p mix={[m(0), text("sm"), fg("neutral.muted")]}>
+							Part {post.part} of {view.series.length} in{" "}
+							<span mix={[fg("neutral.emphasis"), weight("semibold")]}>{post.series}</span>
+						</p>
+						<SeriesParts
+							context={context}
+							series={post.series}
+							parts={view.series}
+							current={post.path}
+						/>
+					</SeriesNav>
 				) : null}
 			</div>
 		);
@@ -778,7 +851,6 @@ function PostFooter(handle: Handle<PostDetail.Props>) {
 	return () => {
 		let { context, view } = handle.props;
 		let { post } = view.article;
-		let author = context.site.author;
 		return (
 			<div mix={[vstack({ gap: 6, align: "stretch" })]}>
 				{post.tags.length > 0 ? (
@@ -790,20 +862,10 @@ function PostFooter(handle: Handle<PostDetail.Props>) {
 							fg("neutral.muted"),
 						]}
 					>
-						Filed under <TagList tags={tagItems(context, post.tags)} />
+						Filed under <PostTags context={context} tags={post.tags} />
 					</div>
 				) : null}
-				{post.kind === "articles" ? (
-					<AuthorCard
-						name={author.name}
-						subtitle={author.role}
-						bio={author.bio}
-						href={context.href("about")}
-						portrait={<Portrait initials={author.initials} size={3} />}
-					>
-						<NewsletterForm action={context.href(SUBSCRIBE_PAGE)} label="Get the monthly letter" />
-					</AuthorCard>
-				) : null}
+				{post.kind === "articles" ? <AuthorAbout context={context} /> : null}
 				<Pager
 					label="More posts"
 					previous={
@@ -888,14 +950,7 @@ function TagOverview(handle: Handle<TagOverview.Props>) {
 						<h2 id="overtone-other-topics" mix={[sectionHeading()]}>
 							Other topics
 						</h2>
-						<TagCloud
-							label="Other topics"
-							tags={others.map((entry) => ({
-								label: entry.tag,
-								href: context.href(`${TAGS_PAGE}/${entry.tag}`),
-								count: entry.count,
-							}))}
-						/>
+						<TopicCloud context={context} label="Other topics" tags={others} />
 					</section>
 				</div>
 			</Sheet>
@@ -920,6 +975,7 @@ namespace ArchivePage {
 function ArchivePage(handle: Handle<ArchivePage.Props>) {
 	return () => {
 		let { context, posts, type } = handle.props;
+		let groups = groupByYear(posts);
 		return (
 			<Sheet measure="48rem">
 				<PageHeading title="Archive" lead={`${posts.length} posts, newest first, one line each.`}>
@@ -934,17 +990,6 @@ function ArchivePage(handle: Handle<ArchivePage.Props>) {
 					/>
 				</PageHeading>
 				<ArchiveList
-					jumpLabel="Years"
-					groups={groupByYear(posts).map((group) => ({
-						label: group.year,
-						id: `year-${group.year}`,
-						entries: group.posts.map((post) => ({
-							date: post.date,
-							title: post.title,
-							href: context.href(post.path),
-							kind: kindLabel(context, post),
-						})),
-					}))}
 					mix={[
 						raw({
 							"--ui-archive-list-kind-fg": "var(--ui-brand-fg)",
@@ -954,7 +999,40 @@ function ArchivePage(handle: Handle<ArchivePage.Props>) {
 							"--ui-archive-list-scroll-margin": BAR_HEIGHT,
 						}),
 					]}
-				/>
+				>
+					{groups.length > 1 ? (
+						<ArchiveList.Jump aria-label="Years">
+							{groups.map((group) => (
+								<ArchiveList.JumpLink key={group.year} href={`#year-${group.year}`}>
+									{group.year}
+								</ArchiveList.JumpLink>
+							))}
+						</ArchiveList.Jump>
+					) : null}
+					{groups.map((group) => (
+						<ArchiveList.Group key={group.year} id={`year-${group.year}`}>
+							<ArchiveList.Heading>
+								{group.year}{" "}
+								<ArchiveList.Count>
+									{group.posts.length === 1 ? "1 post" : `${group.posts.length} posts`}
+								</ArchiveList.Count>
+							</ArchiveList.Heading>
+							<ArchiveList.Entries>
+								{group.posts.map((post) => (
+									<ArchiveList.Entry key={post.path}>
+										<ArchiveList.Day date={post.date} />
+										<ArchiveList.Kind>{kindLabel(context, post)}</ArchiveList.Kind>
+										<ArchiveList.Main>
+											<ArchiveList.Title href={context.href(post.path)}>
+												{post.title}
+											</ArchiveList.Title>
+										</ArchiveList.Main>
+									</ArchiveList.Entry>
+								))}
+							</ArchiveList.Entries>
+						</ArchiveList.Group>
+					))}
+				</ArchiveList>
 			</Sheet>
 		);
 	};
@@ -975,16 +1053,11 @@ function TagsPage(handle: Handle<TagsPage.Props>) {
 			<Sheet>
 				<PageHeading title="Topics" lead="What Overtone keeps coming back to." />
 				<div mix={[vstack({ gap: 8, align: "stretch" })]}>
-					<TagCloud
+					<TopicCloud
+						context={context}
 						label="Topics"
 						scale={1.15}
-						tags={[...tags]
-							.sort((a, b) => a.tag.localeCompare(b.tag))
-							.map((entry) => ({
-								label: entry.tag,
-								href: context.href(`${TAGS_PAGE}/${entry.tag}`),
-								count: entry.count,
-							}))}
+						tags={[...tags].sort((a, b) => a.tag.localeCompare(b.tag))}
 					/>
 					<ul data-slot="overtone-topic-list" mix={[m(0), p(0), listStyle("none")]}>
 						{tags.map(({ count, tag }) => (
@@ -1049,14 +1122,7 @@ function SearchPage(handle: Handle<SearchPage.Props>) {
 							Search every essay, guide, note, bookmark and glossary term by any word in it, or
 							start from a topic.
 						</p>
-						<TagCloud
-							label="Topics"
-							tags={countTags(context.posts).map((entry) => ({
-								label: entry.tag,
-								href: context.href(`${TAGS_PAGE}/${entry.tag}`),
-								count: entry.count,
-							}))}
-						/>
+						<TopicCloud context={context} label="Topics" tags={countTags(context.posts)} />
 					</div>
 				) : (
 					<div data-slot="overtone-results" mix={[vstack({ gap: 4, align: "stretch" })]}>
@@ -1154,7 +1220,7 @@ function SubscribePage(handle: Handle<SubscribePage.Props>) {
 						but this is where a real sign-up lands.
 					</Callout>
 				) : (
-					<NewsletterForm action={context.href(SUBSCRIBE_PAGE)} />
+					<Newsletter action={context.href(SUBSCRIBE_PAGE)} />
 				)}
 				<p mix={[m(0), raw({ paddingBlockStart: "1.5rem" }), text("sm"), fg("neutral")]}>
 					Prefer a feed reader?{" "}

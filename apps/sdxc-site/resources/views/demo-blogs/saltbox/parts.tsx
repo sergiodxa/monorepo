@@ -13,7 +13,7 @@ import { ArrowUpRightIcon, PinIcon, TagIcon } from "@sdxc/icons";
 import { iife } from "@sdxc/iife";
 import { visuallyHidden } from "@sdxc/u/a11y";
 import { fg } from "@sdxc/u/color";
-import { raw, vars } from "@sdxc/u/general";
+import { raw } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
 import { m, p } from "@sdxc/u/size";
 import { focusVisible, hover } from "@sdxc/u/state";
@@ -203,11 +203,13 @@ export function TagLinks(handle: Handle<TagLinks.Props>) {
 							"--ui-tag-list-link-hover-fg": "var(--ui-brand-fg)",
 						}),
 					]}
-					tags={tags.map((tag) => ({
-						label: tag,
-						href: context.href(`${TAGS_PAGE}/${encodeURIComponent(tag)}`),
-					}))}
-				/>
+				>
+					{tags.map((tag) => (
+						<TagList.Tag key={tag} href={context.href(`${TAGS_PAGE}/${encodeURIComponent(tag)}`)}>
+							{tag}
+						</TagList.Tag>
+					))}
+				</TagList>
 			</div>
 		);
 	};
@@ -270,8 +272,8 @@ export function Entry(handle: Handle<Entry.Props>) {
 			<PostEntry
 				featured={featured}
 				data-slot={featured ? "featured-post" : "entry"}
+				style={{ "--ui-post-entry-title-size": titleSize }}
 				mix={[
-					vars({ "ui-post-entry-title-size": titleSize }),
 					featured
 						? []
 						: raw({
@@ -294,25 +296,26 @@ export function Entry(handle: Handle<Entry.Props>) {
 						{post.series ? ` · Part ${post.part} of ${post.series}` : null}
 					</PostEntry.Kind>
 				</div>
-				<PostEntry.Title
-					href={bookmark && post.url ? post.url : context.href(post.path)}
-					rel={bookmark ? "noreferrer" : undefined}
-					mix={[sansFace()]}
-				>
-					{post.title}
-					{bookmark ? (
-						<span
-							mix={[
-								raw({
-									display: "inline-flex",
-									marginInlineStart: "0.3em",
-									verticalAlign: "-0.1em",
-								}),
-							]}
-						>
-							<ArrowUpRightIcon size={20} aria-label="(opens the linked site)" />
-						</span>
-					) : null}
+				<PostEntry.Title mix={[sansFace()]}>
+					<PostEntry.TitleLink
+						href={bookmark && post.url ? post.url : context.href(post.path)}
+						rel={bookmark ? "noreferrer" : undefined}
+					>
+						{post.title}
+						{bookmark ? (
+							<span
+								mix={[
+									raw({
+										display: "inline-flex",
+										marginInlineStart: "0.3em",
+										verticalAlign: "-0.1em",
+									}),
+								]}
+							>
+								<ArrowUpRightIcon size={20} aria-label="(opens the linked site)" />
+							</span>
+						) : null}
+					</PostEntry.TitleLink>
 				</PostEntry.Title>
 				<EntryMeta post={post} context={context} minutes={layout === "article"} />
 				<EntryBody post={post} context={context} />

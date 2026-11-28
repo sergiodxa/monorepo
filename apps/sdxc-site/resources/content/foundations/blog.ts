@@ -26,8 +26,12 @@ const BLOG: Foundations = {
 	],
 	ideas: [
 		{
+			title: "Pieces, not options",
+			body: "Each component is a root and the parts you write inside it (`PostByline.Author`, `ArticleLayout.Rail`), so a blog arranges, leaves out or reorders pieces instead of setting props that move them. The root shares only data its parts need, such as a locale or an outline, and lays out whichever parts it gets.",
+		},
+		{
 			title: "Plain props",
-			body: "Titles, hrefs and children are values you pass, so the parts read no post record and fit any content source.",
+			body: "Hrefs, dates and counts are values you pass and titles are children, so the parts read no post record and fit any content source.",
 		},
 		{
 			title: "Dates are calendar days",
@@ -35,7 +39,7 @@ const BLOG: Foundations = {
 		},
 		{
 			title: "Copy passed in",
-			body: 'Every label ("min read", "Series", "Subscribe") is a prop with an English default, so a translated blog sets its own words.',
+			body: 'Every word a reader sees is a part\'s children; where a part has a default ("min read", "Updated", "On this page"), it is English and your children replace it, so a translated blog sets its own words.',
 		},
 		{
 			title: "No script needed",
@@ -356,7 +360,7 @@ const BLOG: Foundations = {
 		},
 		{
 			title: "Bylines and author cards",
-			lead: "Set on a `PostByline` or an `AuthorCard`; a byline also takes a `portrait` and children as more facts.",
+			lead: "Set on a `PostByline` or an `AuthorCard`; the byline's separator falls between the parts inside `PostByline.Facts`.",
 			variables: [
 				{
 					name: "--ui-post-byline-separator",
@@ -563,7 +567,7 @@ const BLOG: Foundations = {
 		},
 		{
 			title: "Widgets and articles",
-			lead: "Set on a `Widget` or the sidebar around several; `ArticleLayout` sets its sticky offset from `stickyTop`.",
+			lead: "Set on a `Widget` or the sidebar around several; `ArticleLayout` sets its sticky offset from `stickyTop`, which its `.Bar`, `.Rail` and jumped-to headings clear.",
 			variables: [
 				{
 					name: "--ui-widget-heading-font-family",

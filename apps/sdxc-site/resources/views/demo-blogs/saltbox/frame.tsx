@@ -198,35 +198,29 @@ function Masthead(handle: Handle<ContextProps.Props>) {
 		return (
 			<BlogMasthead
 				data-slot="masthead"
-				title={site.name}
-				href={href()}
-				mark={site.mark()}
-				tagline={
-					<span
-						mix={[
-							raw({
-								fontFamily: "var(--demo-blog-reading-font)",
-								fontStyle: "italic",
-							}),
-						]}
-					>
-						{site.tagline}
-					</span>
-				}
-				art={<HeaderBand />}
 				mix={[
 					raw({
 						inlineSize: "100%",
 						maxInlineSize: PAGE_MAX,
 						marginInline: "auto",
 						padding: "1.75rem 1rem 1.5rem",
-						"& [data-slot='blog-masthead-title']": {
-							fontFamily: "var(--demo-blog-heading-font)",
-						},
 					}),
 					media("(min-width: 48rem)", raw({ padding: "2.75rem 1.5rem 1.75rem" })),
 				]}
-			/>
+			>
+				<BlogMasthead.Mark>{site.mark()}</BlogMasthead.Mark>
+				<BlogMasthead.Title mix={[raw({ fontFamily: "var(--demo-blog-heading-font)" })]}>
+					<BlogMasthead.TitleLink href={href()}>{site.name}</BlogMasthead.TitleLink>
+				</BlogMasthead.Title>
+				<BlogMasthead.Tagline
+					mix={[raw({ fontFamily: "var(--demo-blog-reading-font)", fontStyle: "italic" })]}
+				>
+					{site.tagline}
+				</BlogMasthead.Tagline>
+				<BlogMasthead.Art>
+					<HeaderBand />
+				</BlogMasthead.Art>
+			</BlogMasthead>
 		);
 	};
 }

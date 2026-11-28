@@ -19,6 +19,7 @@ import { focusVisible, hover } from "@sdxc/u/state";
 import { font, leading, textDecoration, weight } from "@sdxc/u/typography";
 import { HeadingScope } from "@sdxc/ui";
 import { LinkHost } from "@sdxc/ui/blog/link-host";
+import { NewsletterForm } from "@sdxc/ui/blog/newsletter-form";
 import { PostEntry } from "@sdxc/ui/blog/post-entry";
 import { PostStream } from "@sdxc/ui/blog/post-stream";
 import { TagList } from "@sdxc/ui/blog/tag-list";
@@ -82,9 +83,28 @@ export function headingFont() {
 	return raw({ fontFamily: "var(--demo-blog-heading-font, inherit)", fontWeight: 600 });
 }
 
-/** A post's tags as links to each tag's page, the shape the tag list reads. */
-export function tagItems(context: DemoBlogContext, tags: string[]): TagList.Tag[] {
-	return tags.map((tag) => ({ label: tag, href: context.href(`tags/${tag}`) }));
+namespace Tags {
+	export interface Props {
+		tags: string[];
+		context: DemoBlogContext;
+	}
+}
+
+/** A post's tags as `#tag` links to each tag's page; nothing for a post without tags. */
+export function Tags(handle: Handle<Tags.Props>) {
+	return () => {
+		let { context, tags } = handle.props;
+		if (tags.length === 0) return null;
+		return (
+			<TagList aria-label="Tags">
+				{tags.map((tag) => (
+					<TagList.Tag key={tag} href={context.href(`tags/${tag}`)}>
+						{tag}
+					</TagList.Tag>
+				))}
+			</TagList>
+		);
+	};
 }
 
 /**
@@ -198,8 +218,10 @@ export function StreamRow(handle: Handle<StreamRow.Props>) {
 				style={titleSize === undefined ? undefined : { "--ui-post-entry-title-size": titleSize }}
 				mix={[entryStyle()]}
 			>
-				<PostEntry.Kind href={`${context.href()}?type=${post.kind}`}>
-					{kindLabel(context, post)}
+				<PostEntry.Kind>
+					<PostEntry.KindLink href={`${context.href()}?type=${post.kind}`}>
+						{kindLabel(context, post)}
+					</PostEntry.KindLink>
 				</PostEntry.Kind>
 				<RowBody post={post} context={context} href={href} />
 			</PostEntry>
@@ -222,7 +244,9 @@ function RowBody(handle: Handle<Row.Props>) {
 		if (layout === "note") {
 			return (
 				<>
-					<PostEntry.Title href={href}>{post.title}</PostEntry.Title>
+					<PostEntry.Title>
+						<PostEntry.TitleLink href={href}>{post.title}</PostEntry.TitleLink>
+					</PostEntry.Title>
 					<PostEntry.Body>
 						{post.body === null ? (
 							<p mix={[m(0)]}>{post.description}</p>
@@ -238,12 +262,11 @@ function RowBody(handle: Handle<Row.Props>) {
 			let url = post.url ?? href;
 			return (
 				<>
-					<PostEntry.Title
-						href={url}
-						rel="noreferrer"
-						aside={<LinkHost href={url} variant="chip" />}
-					>
-						{post.title}
+					<PostEntry.Title>
+						<PostEntry.TitleLink href={url} rel="noreferrer">
+							{post.title}
+						</PostEntry.TitleLink>{" "}
+						<LinkHost href={url} variant="chip" />
 					</PostEntry.Title>
 					<PostEntry.Lead>{post.description}</PostEntry.Lead>
 					<RowMeta post={post} context={context}>
@@ -264,7 +287,9 @@ function RowBody(handle: Handle<Row.Props>) {
 		}
 		return (
 			<>
-				<PostEntry.Title href={href}>{post.title}</PostEntry.Title>
+				<PostEntry.Title>
+					<PostEntry.TitleLink href={href}>{post.title}</PostEntry.TitleLink>
+				</PostEntry.Title>
 				<PostEntry.Lead>{post.description}</PostEntry.Lead>
 				<RowMeta post={post} context={context}>
 					<span>{post.minutes} min read</span>
@@ -337,7 +362,7 @@ function RowMeta(handle: Handle<RowMeta.Props>) {
 					<PostEntry.Date date={post.date} format={ROW_DATE_FORMAT} />
 				</a>
 				{children}
-				{post.tags.length > 0 ? <TagList tags={tagItems(context, post.tags)} /> : null}
+				<Tags tags={post.tags} context={context} />
 			</PostEntry.Meta>
 		);
 	};
@@ -389,11 +414,8 @@ export function Stream(handle: Handle<Stream.Props>) {
 					]}
 				>
 					{groups.map((group) => (
-						<PostStream.Section
-							key={group.month}
-							id={`month-${group.month}`}
-							heading={monthLabel(group.month)}
-						>
+						<PostStream.Section key={group.month} id={`month-${group.month}`}>
+							<PostStream.Heading>{monthLabel(group.month)}</PostStream.Heading>
 							{group.posts.map((post) => (
 								<StreamRow key={post.path} post={post} context={context} />
 							))}
@@ -485,5 +507,27 @@ export function Column(handle: Handle<Column.Props>) {
 		>
 			{handle.props.children}
 		</div>
+	);
+}
+
+namespace SignUp {
+	export interface Props {
+		/** The blog's sign-up address, which the form posts to. */
+		action: string;
+		/** The field's label. @default "Email address" */
+		children?: RemixNode;
+	}
+}
+
+/** The monthly letter's sign-up: one email field and a Subscribe button, posted to the blog. */
+export function SignUp(handle: Handle<SignUp.Props>) {
+	return () => (
+		<NewsletterForm action={handle.props.action}>
+			<NewsletterForm.Field>
+				<NewsletterForm.Label>{handle.props.children ?? "Email address"}</NewsletterForm.Label>
+				<NewsletterForm.Input />
+			</NewsletterForm.Field>
+			<NewsletterForm.Submit>Subscribe</NewsletterForm.Submit>
+		</NewsletterForm>
 	);
 }

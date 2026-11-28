@@ -30,11 +30,9 @@ import { ArchiveList } from "@sdxc/ui/blog/archive-list";
 import { ArticleLayout } from "@sdxc/ui/blog/article-layout";
 import { AuthorCard } from "@sdxc/ui/blog/author-card";
 import { LinkHost } from "@sdxc/ui/blog/link-host";
-import { NewsletterForm } from "@sdxc/ui/blog/newsletter-form";
 import { PostByline } from "@sdxc/ui/blog/post-byline";
 import { PostEntry } from "@sdxc/ui/blog/post-entry";
 import { SeriesNav } from "@sdxc/ui/blog/series-nav";
-import { TagList } from "@sdxc/ui/blog/tag-list";
 
 import type {
 	DemoBlogFeedView,
@@ -57,7 +55,8 @@ import {
 	Portrait,
 	quietLink,
 	Stream,
-	tagItems,
+	SignUp,
+	Tags,
 	titleLink,
 } from "~/resources/views/demo-blogs/lowtide/parts";
 import { PostBody } from "~/resources/views/demo-blogs/parts";
@@ -266,7 +265,9 @@ function Featured(handle: Handle<FeedPage.Props>) {
 					]}
 				>
 					<PostEntry.Kind>Featured {kindLabel(context, post).toLowerCase()}</PostEntry.Kind>
-					<PostEntry.Title href={context.href(post.path)}>{post.title}</PostEntry.Title>
+					<PostEntry.Title>
+						<PostEntry.TitleLink href={context.href(post.path)}>{post.title}</PostEntry.TitleLink>
+					</PostEntry.Title>
 					<PostEntry.Lead
 						mix={[raw({ fontSize: "1.0625rem", fontFamily: "var(--demo-blog-reading-font)" })]}
 					>
@@ -275,7 +276,7 @@ function Featured(handle: Handle<FeedPage.Props>) {
 					<PostEntry.Meta>
 						<PostEntry.Date date={post.date} format={{ dateStyle: "long" }} />
 						<span>{post.minutes} min read</span>
-						{post.tags.length > 0 ? <TagList tags={tagItems(context, post.tags)} /> : null}
+						<Tags tags={post.tags} context={context} />
 					</PostEntry.Meta>
 				</PostEntry>
 			</HeadingScope>
@@ -316,7 +317,7 @@ function SubscribeStrip(handle: Handle<SubscribeStrip.Props>) {
 					</a>
 					, which has the same posts the day they go out.
 				</p>
-				<NewsletterForm action={context.href(SUBSCRIBE_PAGE)} />
+				<SignUp action={context.href(SUBSCRIBE_PAGE)} />
 			</aside>
 		);
 	};
@@ -355,11 +356,23 @@ function PostPage(handle: Handle<PostPage.Props>) {
 				<ArticleLayout
 					data-layout={layout}
 					measure={ARTICLE_MEASURE}
-					header={<PostHeader view={view} context={context} />}
 					outline={layout === "article" ? view.article.toc : undefined}
-					footer={<PostFooter view={view} context={context} />}
 				>
-					<PostBody document={view.article.document} />
+					<ArticleLayout.Header>
+						<PostHeader view={view} context={context} />
+					</ArticleLayout.Header>
+					{layout === "article" ? <ArticleLayout.Bar /> : null}
+					<ArticleLayout.Body>
+						<PostBody document={view.article.document} />
+					</ArticleLayout.Body>
+					<ArticleLayout.Footer>
+						<PostFooter view={view} context={context} />
+					</ArticleLayout.Footer>
+					{layout === "article" ? (
+						<ArticleLayout.Rail>
+							<ArticleLayout.Outline />
+						</ArticleLayout.Rail>
+					) : null}
 				</ArticleLayout>
 			</div>
 		);
@@ -433,32 +446,39 @@ function PostHeader(handle: Handle<PostPage.Props>) {
 							<LinkHost href={post.url} variant="chip" />
 						</div>
 					) : null}
-					<PostByline
-						author={{ name: author.name, href: context.href("about") }}
-						portrait={<Portrait initials={author.initials} size={2.25} />}
-						date={post.date}
-						updated={post.updated}
-						minutes={layout === "article" ? post.minutes : undefined}
-						dateStyle="long"
-					/>
+					<PostByline dateStyle="long">
+						<PostByline.Portrait>
+							<Portrait initials={author.initials} size={2.25} />
+						</PostByline.Portrait>
+						<PostByline.Author href={context.href("about")}>{author.name}</PostByline.Author>
+						<PostByline.Facts>
+							<PostByline.Date date={post.date} />
+							{post.updated ? <PostByline.Updated date={post.updated} /> : null}
+							{layout === "article" ? <PostByline.Minutes minutes={post.minutes} /> : null}
+						</PostByline.Facts>
+					</PostByline>
 				</div>
 
 				{view.series.length > 0 && post.series !== undefined ? (
-					<SeriesNav
-						title={post.series}
-						nextLabel={false}
-						header={
-							<p mix={[m(0), text("sm"), fg("neutral.muted")]}>
+					<SeriesNav aria-label={post.series} total={view.series.length} current={post.part}>
+						<SeriesNav.Header>
+							<span mix={[text("sm"), fg("neutral.muted")]}>
 								Part {post.part} of {view.series.length} in{" "}
 								<span mix={[fg("neutral.emphasis"), weight("semibold")]}>{post.series}</span>
-							</p>
-						}
-						parts={view.series.map((part) => ({
-							title: part.title.replace(`${post.series}: `, ""),
-							href: context.href(part.path),
-							current: part.path === post.path,
-						}))}
-					/>
+							</span>
+						</SeriesNav.Header>
+						<SeriesNav.Parts>
+							{view.series.map((part) => (
+								<SeriesNav.Part
+									key={part.path}
+									href={context.href(part.path)}
+									current={part.path === post.path}
+								>
+									{part.title.replace(`${post.series}: `, "")}
+								</SeriesNav.Part>
+							))}
+						</SeriesNav.Parts>
+					</SeriesNav>
 				) : null}
 			</div>
 		);
@@ -501,15 +521,11 @@ function PostFooter(handle: Handle<PostPage.Props>) {
 							fg("neutral.muted"),
 						]}
 					>
-						Filed under <TagList tags={tagItems(context, post.tags)} />
+						Filed under <Tags tags={post.tags} context={context} />
 					</div>
 				) : null}
 				{layout === "article" ? (
 					<AuthorCard
-						name={author.name}
-						subtitle={author.role}
-						bio={author.bio}
-						portrait={<Portrait initials={author.initials} size={3.5} />}
 						mix={[
 							raw({
 								paddingBlockEnd: "1.5rem",
@@ -519,7 +535,17 @@ function PostFooter(handle: Handle<PostPage.Props>) {
 							}),
 						]}
 					>
-						<NewsletterForm action={context.href(SUBSCRIBE_PAGE)} label="Get the monthly letter" />
+						<AuthorCard.Portrait>
+							<Portrait initials={author.initials} size={3.5} />
+						</AuthorCard.Portrait>
+						<AuthorCard.Details>
+							<AuthorCard.Name>{author.name}</AuthorCard.Name>
+							<AuthorCard.Subtitle>{author.role}</AuthorCard.Subtitle>
+							<AuthorCard.Bio>{author.bio}</AuthorCard.Bio>
+						</AuthorCard.Details>
+						<AuthorCard.Footer>
+							<SignUp action={context.href(SUBSCRIBE_PAGE)}>Get the monthly letter</SignUp>
+						</AuthorCard.Footer>
 					</AuthorCard>
 				) : null}
 				<Pager
@@ -573,6 +599,7 @@ namespace ArchivePage {
 function ArchivePage(handle: Handle<ArchivePage.Props>) {
 	return () => {
 		let { context, posts, type } = handle.props;
+		let years = groupByYear(posts);
 		return (
 			<Column>
 				<PageTitle
@@ -593,17 +620,6 @@ function ArchivePage(handle: Handle<ArchivePage.Props>) {
 					/>
 				</PageTitle>
 				<ArchiveList
-					jumpLabel="Years"
-					groups={groupByYear(posts).map((group) => ({
-						label: group.year,
-						id: `year-${group.year}`,
-						entries: group.posts.map((post) => ({
-							date: post.date,
-							title: post.title,
-							href: context.href(post.path),
-							kind: kindLabel(context, post),
-						})),
-					}))}
 					mix={[
 						raw({
 							"--ui-archive-list-title-font-family": "var(--demo-blog-heading-font, inherit)",
@@ -615,7 +631,38 @@ function ArchivePage(handle: Handle<ArchivePage.Props>) {
 							"--ui-archive-list-kind-letter-spacing": "0.08em",
 						}),
 					]}
-				/>
+				>
+					<ArchiveList.Jump aria-label="Years">
+						{years.map((group) => (
+							<ArchiveList.JumpLink key={group.year} href={`#year-${group.year}`}>
+								{group.year}
+							</ArchiveList.JumpLink>
+						))}
+					</ArchiveList.Jump>
+					{years.map((group) => (
+						<ArchiveList.Group key={group.year} id={`year-${group.year}`}>
+							<ArchiveList.Heading>
+								{group.year}{" "}
+								<ArchiveList.Count>
+									{group.posts.length === 1 ? "1 post" : `${group.posts.length} posts`}
+								</ArchiveList.Count>
+							</ArchiveList.Heading>
+							<ArchiveList.Entries>
+								{group.posts.map((post) => (
+									<ArchiveList.Entry key={post.path}>
+										<ArchiveList.Day date={post.date} />
+										<ArchiveList.Kind>{kindLabel(context, post)}</ArchiveList.Kind>
+										<ArchiveList.Main>
+											<ArchiveList.Title href={context.href(post.path)}>
+												{post.title}
+											</ArchiveList.Title>
+										</ArchiveList.Main>
+									</ArchiveList.Entry>
+								))}
+							</ArchiveList.Entries>
+						</ArchiveList.Group>
+					))}
+				</ArchiveList>
 			</Column>
 		);
 	};
@@ -877,7 +924,7 @@ function SubscribePage(handle: Handle<SubscribePage.Props>) {
 						but this is where a real sign-up lands.
 					</Callout>
 				) : (
-					<NewsletterForm action={context.href(SUBSCRIBE_PAGE)} />
+					<SignUp action={context.href(SUBSCRIBE_PAGE)} />
 				)}
 				<p mix={[m(0), raw({ paddingBlockStart: "1.5rem" }), fg("neutral")]}>
 					Prefer a feed reader?{" "}

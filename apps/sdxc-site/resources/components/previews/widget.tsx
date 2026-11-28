@@ -15,7 +15,8 @@ import { Widget } from "@sdxc/ui/blog/widget";
 
 /** The source the page shows, matching the markup below. */
 const CODE = `<aside aria-label="Sidebar">
-	<Widget heading="Recent posts">
+	<Widget>
+		<Widget.Heading>Recent posts</Widget.Heading>
 		<ul>
 			{recent.map((post) => (
 				<li>
@@ -25,7 +26,8 @@ const CODE = `<aside aria-label="Sidebar">
 			))}
 		</ul>
 	</Widget>
-	<Widget heading="Categories">
+	<Widget>
+		<Widget.Heading>Categories</Widget.Heading>
 		<ul>
 			{categories.map((category) => (
 				<li>
@@ -61,7 +63,8 @@ export default {
 				raw({ inlineSize: "100%", maxInlineSize: "17.5rem", paddingBlock: "1.5rem" }),
 			]}
 		>
-			<Widget heading="Recent posts">
+			<Widget>
+				<Widget.Heading>Recent posts</Widget.Heading>
 				<ul mix={[m(0), p(0), listStyle(), vstack({ gap: 3, align: "stretch" })]}>
 					{RECENT.map((post) => (
 						<li mix={[vstack({ gap: 0, align: "stretch" })]}>
@@ -75,7 +78,8 @@ export default {
 					))}
 				</ul>
 			</Widget>
-			<Widget heading="Categories">
+			<Widget>
+				<Widget.Heading>Categories</Widget.Heading>
 				<ul mix={[m(0), p(0), listStyle(), vstack({ gap: 2, align: "stretch" })]}>
 					{CATEGORIES.map((category) => (
 						<li mix={[hstack({ gap: 2, align: "baseline", justify: "between" })]}>

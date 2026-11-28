@@ -18,7 +18,7 @@ import { m, p } from "@sdxc/u/size";
 import { hover } from "@sdxc/u/state";
 import { leading, text, textDecoration, weight } from "@sdxc/u/typography";
 import { Avatar, Button, Callout, FilterLinks, Label, SearchField, Typeset } from "@sdxc/ui";
-import { NewsletterForm, SeriesNav, TagCloud, Widget } from "@sdxc/ui/blog";
+import { TagCloud } from "@sdxc/ui/blog";
 
 import type { DemoBlogPost } from "~/app/services/demo-blogs";
 import type { DemoBlogContext, DemoBlogFeedView, DemoBlogView } from "~/resources/views/demo-blogs";
@@ -29,7 +29,6 @@ import {
 	ARCHIVE_PAGE,
 	FEED_PAGE,
 	SEARCH_PAGE,
-	SUBSCRIBE_PAGE,
 	TAGS_PAGE,
 } from "~/resources/views/demo-blogs";
 import { PostDate } from "~/resources/views/demo-blogs/parts";
@@ -43,11 +42,12 @@ import {
 	IndexPager,
 	kindFilters,
 	Masthead,
-	moduleHeading,
+	Module,
 	monoLabel,
 	RAIL_QUERY,
 	RailList,
-	seriesBox,
+	PlinthNewsletter,
+	SeriesBox,
 	topicChips,
 	SubscribeBlock,
 } from "~/resources/views/demo-blogs/plinth/parts";
@@ -352,46 +352,19 @@ function FeedRail(handle: Handle<FeedRail.Props>) {
 		return (
 			<>
 				{highlights.length > 0 ? (
-					<Widget mix={[moduleHeading()]} heading="Highlights">
+					<Module title="Highlights">
 						<RailList posts={highlights} context={context} />
-					</Widget>
+					</Module>
 				) : null}
 				{names.map((name) => (
-					<Widget key={name} mix={[moduleHeading()]} heading="Series">
-						<SeriesSummary name={name} context={context} />
-					</Widget>
+					<Module key={name} title="Series">
+						<SeriesBox name={name} parts={listSeries(context.posts, name)} context={context} />
+					</Module>
 				))}
-				<Widget mix={[moduleHeading()]} heading="Topics">
+				<Module title="Topics">
 					<TopicCloud context={context} />
-				</Widget>
+				</Module>
 			</>
-		);
-	};
-}
-
-namespace SeriesSummary {
-	export interface Props {
-		name: string;
-		context: DemoBlogContext;
-	}
-}
-
-/** One series in the rail: its length, its name and every part, numbered. */
-function SeriesSummary(handle: Handle<SeriesSummary.Props>) {
-	return () => {
-		let { context, name } = handle.props;
-		let parts = listSeries(context.posts, name);
-		return (
-			<SeriesNav
-				title={name}
-				label={`${parts.length} parts`}
-				parts={parts.map((part) => ({ title: part.title, href: context.href(part.path) }))}
-				mix={[
-					seriesBox("1.375rem"),
-					p(4),
-					raw({ "--ui-series-nav-label-fg": "var(--ui-neutral-fg-muted)" }),
-				]}
-			/>
 		);
 	};
 }
@@ -402,21 +375,25 @@ namespace TopicCloud {
 	}
 }
 
-/** Every topic weighted by how many posts carry it, each to its topic's page. */
+/** Every topic as a chip of one size with its count, each to its topic's page. */
 function TopicCloud(handle: Handle<TopicCloud.Props>) {
 	return () => {
 		let { context } = handle.props;
 		return (
-			<TagCloud
-				label="Topics"
-				weighted={false}
-				mix={[topicChips()]}
-				tags={countTags(context.posts).map((entry) => ({
-					label: entry.tag,
-					href: context.href(`${TAGS_PAGE}/${entry.tag}`),
-					count: entry.count,
-				}))}
-			/>
+			<TagCloud aria-label="Topics" mix={[topicChips()]}>
+				{countTags(context.posts).map((entry) => (
+					<TagCloud.Tag
+						key={entry.tag}
+						href={context.href(`${TAGS_PAGE}/${entry.tag}`)}
+						count={entry.count}
+					>
+						{entry.tag} <TagCloud.Count />{" "}
+						<TagCloud.CountLabel>
+							({entry.count} {entry.count === 1 ? "post" : "posts"})
+						</TagCloud.CountLabel>
+					</TagCloud.Tag>
+				))}
+			</TagCloud>
 		);
 	};
 }
@@ -689,9 +666,9 @@ function SearchPage(handle: Handle<SearchPage.Props>) {
 				{iife(() => {
 					if (text === "") {
 						return (
-							<Widget mix={[moduleHeading()]} heading="Or browse by topic">
+							<Module title="Or browse by topic">
 								<TopicCloud context={context} />
-							</Widget>
+							</Module>
 						);
 					}
 					if (matches.length === 0) {
@@ -795,7 +772,7 @@ function SubscribePage(handle: Handle<SubscribePage.Props>) {
 							but this is where a real sign-up lands.
 						</Callout>
 					) : (
-						<NewsletterForm action={context.href(SUBSCRIBE_PAGE)} submitLabel="Subscribe" />
+						<PlinthNewsletter context={context} />
 					)}
 					<p mix={[m(0), fg("neutral")]}>
 						Prefer a feed reader?{" "}
@@ -861,14 +838,14 @@ function NotFoundPage(handle: Handle<NotFoundPage.Props>) {
 						mistyped. Search for it, or start from the latest entries.
 					</p>
 					<SearchForm context={context} query={guess} />
-					<Widget mix={[moduleHeading()]} heading="Latest entries">
+					<Module title="Latest entries">
 						<IndexList
 							posts={context.posts.slice(0, 5)}
 							context={context}
 							years={false}
 							level={3}
 						/>
-					</Widget>
+					</Module>
 					<p mix={[m(0)]}>
 						<a href={context.href()} mix={[inlineLink()]}>
 							Back to the index

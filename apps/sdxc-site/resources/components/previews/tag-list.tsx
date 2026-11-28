@@ -19,8 +19,12 @@ let tags = [
 	{ label: "performance", href: "/tags/performance" },
 ];
 
-<TagList tags={tags} />
-<TagList tags={tags} prefix="" label="Topics" />`;
+<TagList>
+	{tags.map((tag) => <TagList.Tag href={tag.href}>{tag.label}</TagList.Tag>)}
+</TagList>
+<TagList prefix="" aria-label="Topics">
+	{tags.map((tag) => <TagList.Tag href={tag.href}>{tag.label}</TagList.Tag>)}
+</TagList>`;
 
 /** The tags both lists show. */
 const TAGS = ["caching", "http", "edge", "performance"].map((label) => ({ label, href: "#" }));
@@ -41,8 +45,16 @@ export default {
 				}),
 			]}
 		>
-			<TagList tags={TAGS} />
-			<TagList tags={TAGS} prefix="" label="Topics" />
+			<TagList>
+				{TAGS.map((tag) => (
+					<TagList.Tag href={tag.href}>{tag.label}</TagList.Tag>
+				))}
+			</TagList>
+			<TagList prefix="" aria-label="Topics">
+				{TAGS.map((tag) => (
+					<TagList.Tag href={tag.href}>{tag.label}</TagList.Tag>
+				))}
+			</TagList>
 		</div>
 	),
 };
