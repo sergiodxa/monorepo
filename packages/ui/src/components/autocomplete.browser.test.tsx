@@ -48,11 +48,13 @@ async function mount(props: Partial<Autocomplete.Props> = {}) {
 				id="where"
 				name="where"
 				label="Where to?"
-				heading="Suggested destinations"
 				placeholder="Search destinations"
 				options={OPTIONS}
 				{...props}
-			/>
+			>
+				<Autocomplete.Heading>Suggested destinations</Autocomplete.Heading>
+				<Autocomplete.Empty />
+			</Autocomplete>
 			<button type="submit">Search</button>
 		</form>,
 	);

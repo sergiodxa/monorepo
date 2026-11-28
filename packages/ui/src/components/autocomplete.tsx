@@ -27,10 +27,10 @@ import { Input } from "./input.js";
 export { AUTOCOMPLETE_SELECT_EVENT } from "../mixins/autocomplete.js";
 export type { AutocompleteSelectDetail } from "../mixins/autocomplete.js";
 
-/** What the list says when the typed text matches no option and the caller names nothing. */
+/** What an {@link Autocomplete.Empty} says when the caller names nothing. */
 const DEFAULT_EMPTY_LABEL = "No matches";
 
-/** Prop types for {@link Autocomplete}. */
+/** Prop types for {@link Autocomplete} and its parts. */
 export namespace Autocomplete {
 	/** One suggestion: what the hidden field submits, what the field shows, and how it reads. */
 	export interface Option {
@@ -60,7 +60,7 @@ export namespace Autocomplete {
 	 */
 	export interface Props extends Omit<
 		TagProps<"input">,
-		"type" | "list" | "role" | "children" | "mix" | "value" | "color"
+		"type" | "list" | "role" | "mix" | "value" | "color"
 	> {
 		/** The field's `id`, from which every other id the autocomplete needs derives. */
 		id: string;
@@ -68,10 +68,8 @@ export namespace Autocomplete {
 		label?: string;
 		/** The suggestions, in the order the list shows them. */
 		options: Array<Option>;
-		/** Shown at the top of the list while the field is empty, such as "Suggested destinations". */
-		heading?: RemixNode;
-		/** Shown in the list when nothing matches. @default "No matches" */
-		emptyLabel?: RemixNode;
+		/** An {@link Autocomplete.Heading} and an {@link Autocomplete.Empty}, drawn in the list. */
+		children?: RemixNode;
 		/** Names a hidden field carrying the picked option's `value`, emptied once the text is edited. */
 		valueName?: string;
 		/**
@@ -85,16 +83,22 @@ export namespace Autocomplete {
 		/** Per-part styling. */
 		parts?: PartsProps;
 	}
+
+	/** Every native `<div>` attribute. */
+	export interface PartProps extends TagProps<"div"> {}
 }
 
 /**
- * Renders the field, its `<datalist>`, a hidden list of styled options and the island that
+ * Renders the field, its `<datalist>`, a hidden list of styled options (opened by any
+ * {@link Autocomplete.Heading} and closed by any {@link Autocomplete.Empty}) and the island that
  * swaps one for the other. Picking fires `change` and an `autocomplete-select` event on the
  * field with `{ value, label }`; Enter on an option never submits the form.
  *
  * @example
- * <Autocomplete id="where" name="where" label="Where to?" heading="Suggested destinations"
- * 	valueName="placeId" options={[{ value: "lis", label: "Lisbon", description: "Portugal" }]} />
+ * <Autocomplete id="where" name="where" label="Where to?" valueName="placeId" options={[{ value: "lis", label: "Lisbon", description: "Portugal" }]}>
+ * 	<Autocomplete.Heading>Suggested destinations</Autocomplete.Heading>
+ * 	<Autocomplete.Empty>No places match</Autocomplete.Empty>
+ * </Autocomplete>
  * @example
  * <Autocomplete id="q" name="q" variant="bare" aria-labelledby="where-label" options={places} />
  */
@@ -104,8 +108,7 @@ export function Autocomplete(handle: Handle<Autocomplete.Props>) {
 			id,
 			label,
 			options,
-			heading,
-			emptyLabel = DEFAULT_EMPTY_LABEL,
+			children,
 			valueName,
 			variant = "field",
 			mix,
@@ -173,29 +176,15 @@ export function Autocomplete(handle: Handle<Autocomplete.Props>) {
 								overflowY: "auto",
 								overscrollBehavior: "contain",
 								color: "var(--ui-neutral-fg-emphasis)",
+								display: "flex",
+								flexDirection: "column",
 							}),
 							when("&:not(:popover-open)", raw({ display: "none !important" })),
 						],
 						parts?.list,
 					)}
 				>
-					{heading ? (
-						<div
-							id={`${id}-heading`}
-							data-autocomplete-heading=""
-							mix={[
-								pi(3),
-								raw({
-									paddingBlock: "0.375rem",
-									fontSize: "0.75rem",
-									fontWeight: "600",
-									color: "var(--ui-neutral-fg-muted)",
-								}),
-							]}
-						>
-							{heading}
-						</div>
-					) : null}
+					{children}
 					<div
 						id={`${id}-listbox`}
 						role="listbox"
@@ -211,19 +200,68 @@ export function Autocomplete(handle: Handle<Autocomplete.Props>) {
 							/>
 						))}
 					</div>
-					<div
-						data-autocomplete-empty=""
-						hidden
-						mix={[pi(3), pb(2), text("sm"), fg("neutral.muted")]}
-					>
-						{emptyLabel}
-					</div>
 				</div>
 				<AutocompleteSync />
 			</div>
 		);
 	};
 }
+
+/**
+ * A line at the top of the list, shown while the field is empty, such as "Suggested destinations".
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the heading.
+ */
+Autocomplete.Heading = function AutocompleteHeading(handle: Handle<Autocomplete.PartProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="autocomplete-heading"
+				{...rest}
+				data-autocomplete-heading=""
+				mix={mergeMix(
+					[
+						pi(3),
+						raw({
+							order: "-1",
+							paddingBlock: "0.375rem",
+							fontSize: "0.75rem",
+							fontWeight: "600",
+							color: "var(--ui-neutral-fg-muted)",
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * What the list says under its options when the typed text matches none; "No matches" when
+ * given no words of its own. Hidden until nothing matches.
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the message.
+ */
+Autocomplete.Empty = function AutocompleteEmpty(handle: Handle<Autocomplete.PartProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="autocomplete-empty"
+				hidden
+				{...rest}
+				data-autocomplete-empty=""
+				mix={mergeMix([pi(3), pb(2), text("sm"), fg("neutral.muted"), raw({ order: "1" })], mix)}
+			>
+				{children ?? DEFAULT_EMPTY_LABEL}
+			</div>
+		);
+	};
+};
 
 /**
  * One row of the list: the icon in a tinted square, the label over its description, both
