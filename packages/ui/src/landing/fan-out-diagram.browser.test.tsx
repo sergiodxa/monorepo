@@ -54,9 +54,10 @@ function mount(
 				direction={direction}
 				source={{ title: "Feed fetched once", detail: "GET /feed.xml" }}
 				targets={targets}
-				outcome="Delivered to every reader"
-				footnote="Checked every 15 minutes"
-			/>,
+			>
+				<FanOutDiagram.Outcome>Delivered to every reader</FanOutDiagram.Outcome>
+				<FanOutDiagram.Footnote>Checked every 15 minutes</FanOutDiagram.Footnote>
+			</FanOutDiagram>,
 			{ container: host },
 		),
 	);

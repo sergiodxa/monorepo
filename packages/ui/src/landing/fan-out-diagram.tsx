@@ -11,13 +11,14 @@ import type { Handle, Props as TagProps, RemixNode } from "remix/component";
 
 import { CheckIcon } from "@sdxc/icons";
 import { keyframes } from "@sdxc/u/animation";
-import { raw } from "@sdxc/u/general";
+import { mergeMix, raw } from "@sdxc/u/general";
 import { container } from "@sdxc/u/layout";
 import { at, motionSafe } from "@sdxc/u/responsive";
 
 import { landingSurface } from "../styles/landing.js";
 
 import { MotionLoop } from "./motion-loop.js";
+import { hasParts } from "./utils/has-parts.js";
 
 /** Length of one loop: the pulse travels, every target lights, the outcome holds, then resets. */
 const CYCLE_SECONDS = 10;
@@ -92,7 +93,7 @@ export namespace FanOutDiagram {
 	/**
 	 * Props accepted by {@link FanOutDiagram}.
 	 */
-	export interface Props extends Omit<TagProps<"div">, "children"> {
+	export interface Props extends TagProps<"div"> {
 		/** Accessible name of the diagram's figure. Required — the library ships no copy. */
 		"aria-label": string;
 		/** Accessible name of the pause toggle. */
@@ -106,10 +107,17 @@ export namespace FanOutDiagram {
 		 * @default "out"
 		 */
 		direction?: Direction;
-		/** The result badge that appears once every target lit, such as "Delivered to 4". */
-		outcome?: RemixNode;
-		/** A note across from the outcome. */
-		footnote?: RemixNode;
+		/**
+		 * {@link FanOutDiagram.Outcome} and {@link FanOutDiagram.Footnote}, set on a ruled line
+		 * under the figure; the line is left out when neither is given.
+		 */
+		children?: RemixNode;
+	}
+
+	/** What {@link FanOutDiagram} resolves for its parts: the shape that sets their timing. */
+	export interface Context {
+		direction: Direction;
+		count: number;
 	}
 }
 
@@ -125,23 +133,24 @@ export namespace FanOutDiagram {
  * 	aria-label="One fetch, every reader"
  * 	source={{ icon: <RssIcon size={14} />, title: "Feed fetched", detail: "GET /feed.xml" }}
  * 	targets={[{ title: "Ana", detail: "+3 posts" }, { title: "Ben", detail: "+3 posts" }]}
- * 	outcome="Delivered to 2 readers"
- * />
+ * >
+ * 	<FanOutDiagram.Outcome>Delivered to 2 readers</FanOutDiagram.Outcome>
+ * </FanOutDiagram>
  */
-export function FanOutDiagram(handle: Handle<FanOutDiagram.Props>) {
+export function FanOutDiagram(handle: Handle<FanOutDiagram.Props, FanOutDiagram.Context>) {
 	return () => {
 		let {
 			"aria-label": label,
+			children,
 			direction = "out",
-			footnote,
 			mix,
-			outcome,
 			pauseLabel,
 			source,
 			targets,
 			...rest
 		} = handle.props;
 		let timing = timingFor(direction, targets.length);
+		handle.context.set({ direction, count: targets.length });
 		let narrow = layoutFor(direction, targets.length, Math.min(targets.length, 2));
 		let wide = layoutFor(direction, targets.length, Math.min(targets.length, 3));
 		let sourceNode = <SourceRow source={source} timing={timing} />;
@@ -206,46 +215,89 @@ export function FanOutDiagram(handle: Handle<FanOutDiagram.Props>) {
 						{direction === "in" ? sourceNode : null}
 					</div>
 
-					{outcome === undefined && footnote === undefined ? null : (
-						<div
-							data-slot="fan-out-diagram-footer"
-							mix={[
-								raw({
-									display: "flex",
-									flexWrap: "wrap",
-									alignItems: "center",
-									justifyContent: "space-between",
-									gap: "0.75rem",
-									paddingBlockStart: "1.25rem",
-									borderBlockStart:
-										"1px solid var(--ui-landing-hairline, var(--ui-neutral-border))",
-								}),
-							]}
-						>
-							{outcome === undefined ? null : (
-								<span data-slot="fan-out-diagram-outcome" mix={[outcomeBadge(timing)]}>
-									<CheckIcon size={14} strokeWidth={2.5} aria-hidden="true" />
-									{outcome}
-								</span>
-							)}
-							{footnote === undefined ? null : (
-								<span
-									data-slot="fan-out-diagram-footnote"
-									mix={[
-										detail(),
-										raw({ display: "inline-flex", alignItems: "center", gap: "0.375rem" }),
-										appearsWithOutcome(timing),
-									]}
-								>
-									{footnote}
-								</span>
-							)}
+					{hasParts(children) ? (
+						<div data-slot="fan-out-diagram-footer" mix={[footerRow()]}>
+							{children}
 						</div>
-					)}
+					) : null}
 				</figure>
 			</MotionLoop>
 		);
 	};
+}
+
+/**
+ * The result badge that fades in once every target lit, such as "Delivered to 4", with a
+ * check mark before its text. Without motion it shows from the start.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the badge.
+ * @example <FanOutDiagram.Outcome>Delivered to 4 readers</FanOutDiagram.Outcome>
+ */
+FanOutDiagram.Outcome = function FanOutDiagramOutcome(handle: Handle<TagProps<"span">>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		return (
+			<span
+				{...rest}
+				data-slot="fan-out-diagram-outcome"
+				mix={mergeMix([outcomeBadge(partTiming(handle))], mix)}
+			>
+				<CheckIcon size={14} strokeWidth={2.5} aria-hidden="true" />
+				{children}
+			</span>
+		);
+	};
+};
+
+/**
+ * A quiet note across the ruled line from the outcome, appearing with it; an icon written
+ * before its text sits centred beside it.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the note.
+ * @example <FanOutDiagram.Footnote>One request per feed</FanOutDiagram.Footnote>
+ */
+FanOutDiagram.Footnote = function FanOutDiagramFootnote(handle: Handle<TagProps<"span">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				{...rest}
+				data-slot="fan-out-diagram-footnote"
+				mix={mergeMix(
+					[
+						detail(),
+						raw({ display: "inline-flex", alignItems: "center", gap: "0.375rem" }),
+						appearsWithOutcome(partTiming(handle)),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The timing of the diagram a part sits in, read from its context; a part rendered alone
+ * times itself as an outward diagram with no targets.
+ */
+function partTiming(handle: Handle<TagProps<"span">>): Timing {
+	let context = handle.context.get(FanOutDiagram) as FanOutDiagram.Context | undefined;
+	return timingFor(context?.direction ?? "out", context?.count ?? 0);
+}
+
+/** The ruled line under the figure that spreads the outcome and footnote to either end. */
+function footerRow() {
+	return raw({
+		display: "flex",
+		flexWrap: "wrap",
+		alignItems: "center",
+		justifyContent: "space-between",
+		gap: "0.75rem",
+		paddingBlockStart: "1.25rem",
+		borderBlockStart: "1px solid var(--ui-landing-hairline, var(--ui-neutral-border))",
+	});
 }
 
 /**
