@@ -547,8 +547,11 @@ Booking a stay or a trip.
 
 Banking, budgeting and wallets.
 
-- `Ledger` — money movements grouped by day, each day headed by its total, each row one link.
-- `PaymentCard` — a drawn card face with a masked number, a chip or "Virtual" tag, and a frozen state.
+- `Ledger` — money movements grouped by day: `.Day` with a sticky `.DayHeader` (`.DayTitle`, `.DayTotal`)
+  over `.Entries`, each `.Entry` one link laying out its `.EntryMark`, `.EntryTitle`, `.EntryMeta`,
+  `.EntryAmount` and `.EntryAmountMeta`.
+- `PaymentCard` — a drawn card face with a chip by `kind`, and `.Brand`, `.Tag`, `.Number` (masked to
+  the last four), `.Holder`, `.Expiry`, `.Network` and a frosting `.Frozen` part.
 
 ### Schedule (`@sdxc/ui/schedule`)
 
