@@ -1,49 +1,50 @@
 /**
- * The frame of a checkout page: the form with its steps on one side and the order summary on
- * the other, held in view as the form scrolls. On a phone the summary comes first, folded, so
- * the buyer sees the total before the steps and the form.
+ * The frame of a checkout page as parts: the form with its steps on one side and the order
+ * summary on the other, held in view as the form scrolls. On a phone the summary comes first,
+ * so the buyer sees the total before the steps and the form.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps } from "remix/component";
 
 import { mergeMix, raw } from "@sdxc/u/general";
 
 /** From this width the summary moves into its own column. */
 const WIDE = "(min-width: 56rem)";
 
-/** Prop types for {@link CheckoutLayout}. */
+/** The marker attribute the layout places its parts by. */
+const PART = "data-checkout-layout-part";
+
+/** Prop types for {@link CheckoutLayout} and its parts. */
 export namespace CheckoutLayout {
-	/** Props accepted by {@link CheckoutLayout}; the host is a `<div>`. */
-	export interface Props extends Omit<TagProps<"div">, "children"> {
-		/** The progress through checkout, such as a step indicator. */
-		steps?: RemixNode;
-		/** The order, usually a collapsible `OrderSummary`. */
-		summary: RemixNode;
-		/** The form of the current step. */
-		children: RemixNode;
-		/** Under the summary, such as payment marks or a returns promise. */
-		aside?: RemixNode;
-	}
+	/** Every native `<div>` attribute. */
+	export interface Props extends TagProps<"div"> {}
+
+	/** Every native `<div>` attribute. */
+	export interface PartProps extends TagProps<"div"> {}
 }
 
 /**
- * Renders one column on a phone, summary then steps then form. From 56rem the form takes the
- * flexible column and the summary a 24rem column on a tinted band, sticky to the top so the
- * total stays in view; the whole frame stops at 70rem.
+ * Renders one column on a phone, `.Summary` then `.Steps` then `.Main`, whatever order they
+ * are written in. From 56rem `.Main` takes the flexible column under `.Steps` and `.Summary`
+ * a 24rem column beside both; the whole frame stops at 70rem.
  *
  * @example
- * <CheckoutLayout steps={<StepIndicator … />} summary={<OrderSummary collapsible … />}><form method="post">…</form></CheckoutLayout>
+ * <CheckoutLayout>
+ * 	<CheckoutLayout.Steps><StepIndicator … /></CheckoutLayout.Steps>
+ * 	<CheckoutLayout.Summary><OrderSummary collapsible>…</OrderSummary></CheckoutLayout.Summary>
+ * 	<CheckoutLayout.Main><form method="post">…</form></CheckoutLayout.Main>
+ * </CheckoutLayout>
  */
 export function CheckoutLayout(handle: Handle<CheckoutLayout.Props>) {
 	return () => {
-		let { aside, children, mix, steps, summary, ...rest } = handle.props;
+		let { mix, ...rest } = handle.props;
 		return (
 			<div
-				{...rest}
 				data-slot="checkout-layout"
+				{...rest}
 				mix={mergeMix(
 					[
 						raw({
@@ -55,6 +56,9 @@ export function CheckoutLayout(handle: Handle<CheckoutLayout.Props>) {
 							maxInlineSize: "70rem",
 							marginInline: "auto",
 							boxSizing: "border-box",
+							[`& > [${PART}=summary]`]: { gridArea: "summary" },
+							[`& > [${PART}=steps]`]: { gridArea: "steps" },
+							[`& > [${PART}=main]`]: { gridArea: "main" },
 							[`@media ${WIDE}`]: {
 								gridTemplateColumns: "minmax(0, 1fr) 24rem",
 								gridTemplateAreas: '"steps summary" "main summary"',
@@ -65,12 +69,26 @@ export function CheckoutLayout(handle: Handle<CheckoutLayout.Props>) {
 					],
 					mix,
 				)}
-			>
-				<div
-					data-slot="checkout-layout-summary"
-					mix={[
+			/>
+		);
+	};
+}
+
+/**
+ * The order on a tinted band, sticky to the top from 56rem so the total stays in view. It
+ * stacks what it holds, such as an `OrderSummary` then payment marks or a returns promise.
+ */
+CheckoutLayout.Summary = function CheckoutLayoutSummary(handle: Handle<CheckoutLayout.PartProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="checkout-layout-summary"
+				{...rest}
+				data-checkout-layout-part="summary"
+				mix={mergeMix(
+					[
 						raw({
-							gridArea: "summary",
 							display: "grid",
 							alignContent: "start",
 							gap: "1.25rem",
@@ -84,20 +102,32 @@ export function CheckoutLayout(handle: Handle<CheckoutLayout.Props>) {
 								padding: "1.5rem",
 							},
 						}),
-					]}
-				>
-					{summary}
-					{aside === undefined ? null : <div data-slot="checkout-layout-aside">{aside}</div>}
-				</div>
-				{steps === undefined ? null : (
-					<div data-slot="checkout-layout-steps" mix={[raw({ gridArea: "steps" })]}>
-						{steps}
-					</div>
+					],
+					mix,
 				)}
-				<div data-slot="checkout-layout-main" mix={[raw({ gridArea: "main", minInlineSize: "0" })]}>
-					{children}
-				</div>
-			</div>
+			/>
 		);
 	};
-}
+};
+
+/** The progress through checkout, such as a step indicator, above the form. */
+CheckoutLayout.Steps = function CheckoutLayoutSteps(handle: Handle<CheckoutLayout.PartProps>) {
+	return () => (
+		<div data-slot="checkout-layout-steps" {...handle.props} data-checkout-layout-part="steps" />
+	);
+};
+
+/** The form of the current step, in the flexible column. */
+CheckoutLayout.Main = function CheckoutLayoutMain(handle: Handle<CheckoutLayout.PartProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="checkout-layout-main"
+				{...rest}
+				data-checkout-layout-part="main"
+				mix={mergeMix([raw({ minInlineSize: "0" })], mix)}
+			/>
+		);
+	};
+};

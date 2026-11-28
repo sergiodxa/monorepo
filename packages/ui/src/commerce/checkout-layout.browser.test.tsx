@@ -31,22 +31,27 @@ afterAll(async () => {
 	await page.viewport(1280, 900);
 });
 
-/** A checkout with each region marked. */
+/** A checkout with each region marked, its parts written main first to prove order is the layout's. */
 function Checkout() {
 	return () => (
-		<CheckoutLayout
-			steps={<p data-region="steps">Steps</p>}
-			summary={
-				<OrderSummary
-					collapsible
-					lines={<ul />}
-					breakdown={<p>Total €52.95</p>}
-					total="€52.95"
-					labels={{ show: "Show order summary", heading: "Order summary" }}
-				/>
-			}
-		>
-			<form data-region="main">Form</form>
+		<CheckoutLayout>
+			<CheckoutLayout.Main>
+				<form data-region="main">Form</form>
+			</CheckoutLayout.Main>
+			<CheckoutLayout.Summary>
+				<OrderSummary collapsible>
+					<OrderSummary.Toggle>
+						Show order summary<OrderSummary.Total>€52.95</OrderSummary.Total>
+					</OrderSummary.Toggle>
+					<OrderSummary.Heading>Order summary</OrderSummary.Heading>
+					<OrderSummary.Breakdown>
+						<p>Total €52.95</p>
+					</OrderSummary.Breakdown>
+				</OrderSummary>
+			</CheckoutLayout.Summary>
+			<CheckoutLayout.Steps>
+				<p data-region="steps">Steps</p>
+			</CheckoutLayout.Steps>
 		</CheckoutLayout>
 	);
 }
@@ -80,5 +85,19 @@ describe("CheckoutLayout", () => {
 		);
 		expect(getComputedStyle(summary).position).toBe("sticky");
 		expect(layout.getBoundingClientRect().width).toBeLessThanOrEqual(70 * 16);
+	});
+
+	test("lays out the form alone without steps or a summary", async () => {
+		await page.viewport(1200, 800);
+		mounted = render(
+			<CheckoutLayout>
+				<CheckoutLayout.Main>
+					<form data-region="main">Form</form>
+				</CheckoutLayout.Main>
+			</CheckoutLayout>,
+		);
+		let layout = mounted.container.querySelector<HTMLElement>('[data-slot="checkout-layout"]')!;
+		expect(layout.children).toHaveLength(1);
+		expect(mounted.container.querySelector('[data-region="main"]')!.textContent).toBe("Form");
 	});
 });
