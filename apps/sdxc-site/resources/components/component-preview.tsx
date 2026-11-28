@@ -17,8 +17,7 @@ import { clip, overflowX } from "@sdxc/u/overflow";
 import { at, atMax } from "@sdxc/u/responsive";
 import { is, minBs, p } from "@sdxc/u/size";
 import { text } from "@sdxc/u/typography";
-import { Disclosure } from "@sdxc/ui";
-import { CodeBlock } from "@sdxc/ui/docs";
+import { CodeBlock, Disclosure } from "@sdxc/ui";
 
 import { CODE_LABELS } from "~/resources/components/docs-labels";
 

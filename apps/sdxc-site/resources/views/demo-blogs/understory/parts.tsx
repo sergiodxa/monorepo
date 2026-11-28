@@ -1,7 +1,7 @@
 /**
  * The pieces Understory's pages are grown from: a card per post whose size and tint follow its
- * kind, the grid that packs them, the filter bar whose state is the address, page intros and
- * the pager. Each kind owns one muted hue, always paired with a text label and a shape.
+ * kind, the grid that packs them, the filter row's garden styling and page intros. Each kind
+ * owns one muted hue, always paired with a text label and a shape.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,21 +9,22 @@
 
 import type { Handle, RemixNode } from "remix/component";
 
-import { ArrowLeftIcon, ArrowRightIcon, ArrowUpRightIcon, SproutIcon } from "@sdxc/icons";
+import { SproutIcon } from "@sdxc/icons";
 import { iife } from "@sdxc/iife";
 import { fg } from "@sdxc/u/color";
-import { listStyle, raw } from "@sdxc/u/general";
+import { raw } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
 import { media, motionSafe } from "@sdxc/u/responsive";
 import { m, p } from "@sdxc/u/size";
 import { focusVisible, hover, when } from "@sdxc/u/state";
-import { balance, leading, pretty, text, tracking, weight } from "@sdxc/u/typography";
-import { LabelChip } from "@sdxc/ui";
+import { balance, pretty, text, tracking, weight } from "@sdxc/u/typography";
+import { HeadingScope, LabelChip } from "@sdxc/ui";
+import { LinkHost, PostEntry } from "@sdxc/ui/blog";
 
 import type { DemoBlogPost } from "~/app/services/demo-blogs";
 import type { DemoBlogContext } from "~/resources/views/demo-blogs";
 
-import { linkHost, PostBody, PostDate, formatPostDate } from "~/resources/views/demo-blogs/parts";
+import { PostBody, PostDate } from "~/resources/views/demo-blogs/parts";
 
 /** The width from which cards pack into columns and articles take two of them. */
 export const WIDE_QUERY = "(min-width: 44rem)";
@@ -102,17 +103,14 @@ export function quietLink() {
 }
 
 /**
- * Makes a title link cover its whole card, so every pixel of a card follows it while the
- * markup keeps one link per card.
+ * Makes the link in a card's title cover the whole card, so every pixel of a card follows it
+ * while the markup keeps one link per card.
  */
 function stretchedLink() {
-	return [
-		...quietLink(),
-		when(
-			"&::after",
-			raw({ content: '""', position: "absolute", inset: 0, borderRadius: "inherit" }),
-		),
-	];
+	return when(
+		"& a::after",
+		raw({ content: '""', position: "absolute", inset: 0, borderRadius: "inherit" }),
+	);
 }
 
 namespace KindChip {
@@ -225,7 +223,8 @@ namespace GardenCard {
 
 /**
  * One post as a card shaped by its kind: an essay or tutorial large with its canopy and lead,
- * a note in full, a link naming where it goes, a term as its definition. Each card links once.
+ * a note in full, a link naming where it goes, a term as its definition. Each card links once,
+ * and its title is an `h3`, under the `h2` of the section that lists it.
  */
 export function GardenCard(handle: Handle<GardenCard.Props>) {
 	return () => {
@@ -234,30 +233,39 @@ export function GardenCard(handle: Handle<GardenCard.Props>) {
 		let hue = kindHue(post.kind);
 		let large = layout === "article";
 		return (
-			<article
-				data-slot={`understory-card-${layout}`}
-				mix={[
-					tinted(hue),
-					vstack({ gap: 3, align: "stretch" }),
-					p(large ? 4 : 5),
-					raw({ minInlineSize: 0 }),
-					large && span ? media(WIDE_QUERY, raw({ gridColumn: "span 2" })) : [],
-					layout === "term" ? raw({ alignSelf: "start" }) : [],
-					motionSafe(raw({ transition: "transform 160ms ease, box-shadow 160ms ease" })),
-					layout === "note"
-						? []
-						: media("(hover: hover)", hover(raw({ transform: "translateY(-2px)" }))),
-				]}
-			>
-				{large ? <Canopy hue={hue} slug={post.slug} /> : null}
-				<CardMeta context={context} post={post} />
-				{iife(() => {
-					if (layout === "note") return <NoteCardBody context={context} post={post} />;
-					if (layout === "bookmark") return <LinkCardBody context={context} post={post} />;
-					if (layout === "term") return <TermCardBody context={context} post={post} />;
-					return <ArticleCardBody context={context} post={post} />;
-				})}
-			</article>
+			<HeadingScope level={3}>
+				<PostEntry
+					data-card={layout}
+					style={{ "--ui-post-entry-title-size": large ? "1.5rem" : "1.125rem" }}
+					mix={[
+						tinted(hue),
+						p(large ? 4 : 5),
+						raw({
+							display: "flex",
+							flexDirection: "column",
+							"--ui-post-entry-gap": "0.75rem",
+							"--ui-post-entry-title-hover-fg": "var(--ui-neutral-fg-emphasis)",
+							"--ui-post-entry-title-hover-decoration-color": "var(--ui-brand-fg)",
+						}),
+						when("& > [data-slot='post-entry-parts']", raw({ flex: "1 1 auto" })),
+						large && span ? media(WIDE_QUERY, raw({ gridColumn: "span 2" })) : [],
+						layout === "term" ? raw({ alignSelf: "start" }) : [],
+						motionSafe(raw({ transition: "transform 160ms ease, box-shadow 160ms ease" })),
+						layout === "note"
+							? []
+							: media("(hover: hover)", hover(raw({ transform: "translateY(-2px)" }))),
+					]}
+				>
+					{large ? <Canopy hue={hue} slug={post.slug} /> : null}
+					<CardMeta context={context} post={post} />
+					{iife(() => {
+						if (layout === "note") return <NoteCardBody context={context} post={post} />;
+						if (layout === "bookmark") return <LinkCardBody context={context} post={post} />;
+						if (layout === "term") return <TermCardBody context={context} post={post} />;
+						return <ArticleCardBody context={context} post={post} />;
+					})}
+				</PostEntry>
+			</HeadingScope>
 		);
 	};
 }
@@ -270,8 +278,8 @@ function CardMeta(handle: Handle<KindChip.Props>) {
 			<p
 				mix={[
 					m(0),
-					hstack({ gap: 2, align: "center" }),
 					raw({ flexWrap: "wrap", position: "relative", zIndex: 1 }),
+					hstack({ gap: 2, align: "center" }),
 					...labelFace(),
 					fg("neutral.muted"),
 				]}
@@ -284,32 +292,30 @@ function CardMeta(handle: Handle<KindChip.Props>) {
 	};
 }
 
+/** The serif reading face the leads and comments are set in. */
+function readingFace() {
+	return raw({ fontFamily: "var(--demo-blog-reading-font)" });
+}
+
 /** An essay's or tutorial's title, lead and reading time. */
 function ArticleCardBody(handle: Handle<KindChip.Props>) {
 	return () => {
 		let { context, post } = handle.props;
 		return (
 			<>
-				<h3 mix={[m(0), text("2xl"), leading("tight"), balance(), fg("neutral.emphasis")]}>
-					<a href={context.href(post.path)} mix={[stretchedLink()]}>
-						{post.title}
-					</a>
-				</h3>
-				<p
-					mix={[
-						m(0),
-						fg("neutral"),
-						pretty(),
-						raw({ fontFamily: "var(--demo-blog-reading-font)" }),
-					]}
-				>
-					{post.description}
-				</p>
-				<p mix={[m(0), raw({ marginBlockStart: "auto" }), ...labelFace(), fg("neutral.muted")]}>
-					{post.minutes} min read
-					{post.series !== undefined ? ` · Part ${post.part} of ${post.series}` : ""}
-					{post.tags[0] !== undefined ? ` · ${post.tags[0]}` : ""}
-				</p>
+				<PostEntry.Title href={context.href(post.path)} mix={[stretchedLink()]}>
+					{post.title}
+				</PostEntry.Title>
+				<PostEntry.Lead mix={[readingFace()]}>{post.description}</PostEntry.Lead>
+				<PostEntry.Meta mix={[raw({ marginBlockStart: "auto" }), ...labelFace()]}>
+					<span>{post.minutes} min read</span>
+					{post.series !== undefined ? (
+						<span>
+							Part {post.part} of {post.series}
+						</span>
+					) : null}
+					{post.tags[0] !== undefined ? <span>{post.tags[0]}</span> : null}
+				</PostEntry.Meta>
 			</>
 		);
 	};
@@ -321,16 +327,14 @@ function NoteCardBody(handle: Handle<KindChip.Props>) {
 		let { context, post } = handle.props;
 		return (
 			<>
-				<h3 mix={[m(0), text("lg"), leading("snug"), fg("neutral.emphasis")]}>
-					<a href={context.href(post.path)} mix={[quietLink()]}>
-						{post.title}
-					</a>
-				</h3>
-				{post.body !== null ? (
-					<PostBody document={post.body} preset="chat" />
-				) : (
-					<p mix={[m(0)]}>{post.description}</p>
-				)}
+				<PostEntry.Title href={context.href(post.path)}>{post.title}</PostEntry.Title>
+				<PostEntry.Body>
+					{post.body !== null ? (
+						<PostBody document={post.body} preset="chat" />
+					) : (
+						<p mix={[m(0)]}>{post.description}</p>
+					)}
+				</PostEntry.Body>
 			</>
 		);
 	};
@@ -340,37 +344,17 @@ function NoteCardBody(handle: Handle<KindChip.Props>) {
 function LinkCardBody(handle: Handle<KindChip.Props>) {
 	return () => {
 		let { context, post } = handle.props;
-		let url = post.url ?? context.href(post.path);
-		let cut = post.title.lastIndexOf(" ") + 1;
-		let head = post.title.slice(0, cut);
-		let last = post.title.slice(cut);
 		return (
 			<>
-				<h3 mix={[m(0), text("lg"), leading("snug"), fg("neutral.emphasis")]}>
-					<a href={url} rel="noreferrer" mix={[quietLink()]}>
-						{head}
-						<span mix={[raw({ whiteSpace: "nowrap" })]}>
-							{last}
-							<ArrowUpRightIcon
-								size={16}
-								aria-hidden="true"
-								mix={[
-									raw({
-										display: "inline-block",
-										marginInlineStart: "0.25rem",
-										verticalAlign: "-0.15em",
-									}),
-								]}
-							/>
-						</span>
-					</a>
-				</h3>
+				<PostEntry.Title href={post.url ?? context.href(post.path)} rel="noreferrer">
+					{post.title}
+				</PostEntry.Title>
 				{post.url !== undefined ? (
-					<p mix={[m(0), ...labelFace(), fg("neutral.muted")]}>{linkHost(post.url)}</p>
+					<p mix={[m(0)]}>
+						<LinkHost href={post.url} mix={[...labelFace()]} />
+					</p>
 				) : null}
-				<p mix={[m(0), pretty(), raw({ fontFamily: "var(--demo-blog-reading-font)" })]}>
-					{post.description}
-				</p>
+				<PostEntry.Lead mix={[readingFace()]}>{post.description}</PostEntry.Lead>
 				<a
 					href={context.href(post.path)}
 					mix={[...quietLink(), ...labelFace(), fg("brand"), raw({ marginBlockStart: "auto" })]}
@@ -387,24 +371,15 @@ function TermCardBody(handle: Handle<KindChip.Props>) {
 	return () => {
 		let { context, post } = handle.props;
 		return (
-			<dl mix={[m(0), vstack({ gap: 1, align: "stretch" })]}>
-				<dt
-					mix={[
-						text("lg"),
-						weight("semibold"),
-						fg("neutral.emphasis"),
-						raw({ fontFamily: "var(--demo-blog-heading-font)" }),
-					]}
+			<>
+				<PostEntry.Title
+					href={context.href(post.path)}
+					mix={[stretchedLink(), raw({ fontVariantCaps: "small-caps", letterSpacing: "0.03em" })]}
 				>
-					<a
-						href={context.href(post.path)}
-						mix={[stretchedLink(), raw({ fontVariantCaps: "small-caps", letterSpacing: "0.03em" })]}
-					>
-						{post.title}
-					</a>
-				</dt>
-				<dd mix={[m(0), text("sm"), fg("neutral"), pretty()]}>{post.description}</dd>
-			</dl>
+					{post.title}
+				</PostEntry.Title>
+				<PostEntry.Lead mix={[text("sm")]}>{post.description}</PostEntry.Lead>
+			</>
 		);
 	};
 }
@@ -564,228 +539,52 @@ export function SectionTitle(handle: Handle<SectionTitle.Props>) {
 	};
 }
 
-export namespace FilterChips {
-	export interface Chip {
-		label: string;
-		href: string;
-		count?: number;
-		current: boolean;
-		/** The kind's hue, for its dot; none for "Everything". */
-		hue?: number;
-	}
-
-	export interface Props {
-		label: string;
-		chips: Chip[];
-		slot?: string;
-	}
-}
-
 /**
- * A row of filter links, the current one filled. Each is a plain link to an address, so the
- * filter lives in the URL and a filtered view can be shared or bookmarked.
+ * Draws a `FilterLinks` row in the garden's voice: hairline pills in the label face on raised
+ * paper, the current one filled moss. Each kind's label leads with its {@link KindDot}.
  */
-export function FilterChips(handle: Handle<FilterChips.Props>) {
-	return () => {
-		let { chips, label, slot } = handle.props;
-		return (
-			<nav aria-label={label} data-slot={slot}>
-				<ul
-					mix={[
-						m(0),
-						p(0),
-						listStyle("none"),
-						hstack({ gap: 2, align: "center" }),
-						raw({ flexWrap: "wrap" }),
-					]}
-				>
-					{chips.map((chip) => (
-						<li>
-							<a
-								href={chip.href}
-								aria-current={chip.current ? "page" : undefined}
-								mix={[
-									hstack({ gap: 2, align: "center" }),
-									raw({
-										minBlockSize: "2.25rem",
-										paddingInline: "0.875rem",
-										borderRadius: "999px",
-										border: "1px solid var(--ui-neutral-border)",
-										backgroundColor: "var(--ui-surface-raised, var(--ui-bg))",
-										textDecoration: "none",
-										fontFamily: "var(--understory-label-font, var(--ui-font-sans))",
-										fontSize: "0.875rem",
-									}),
-									fg("neutral.emphasis"),
-									hover(raw({ borderColor: "var(--ui-neutral-border-hover)" })),
-									focusVisible(
-										raw({ outline: "2px solid var(--ui-brand-ring)", outlineOffset: "2px" }),
-									),
-									when(
-										'&[aria-current="page"]',
-										raw({
-											backgroundColor: "var(--ui-brand-bg-solid)",
-											borderColor: "var(--ui-brand-bg-solid)",
-											color: "var(--ui-brand-fg-on-solid, white)",
-										}),
-									),
-								]}
-							>
-								{chip.hue !== undefined ? (
-									<span
-										aria-hidden="true"
-										mix={[
-											raw({
-												inlineSize: "0.5rem",
-												blockSize: "0.5rem",
-												borderRadius: "999px",
-												backgroundColor: `oklch(0.62 0.1 ${chip.hue})`,
-											}),
-										]}
-									/>
-								) : null}
-								{chip.label}
-								{chip.count !== undefined ? (
-									<span mix={[raw({ opacity: 0.7, fontVariantNumeric: "tabular-nums" })]}>
-										{chip.count}
-									</span>
-								) : null}
-							</a>
-						</li>
-					))}
-				</ul>
-			</nav>
-		);
-	};
+export function kindFilter() {
+	return raw({
+		"--ui-filter-links-gap": "0.5rem",
+		"--ui-filter-links-link-padding": "0.5rem 0.875rem",
+		"--ui-filter-links-link-border-width": "1px",
+		"--ui-filter-links-link-border-style": "solid",
+		"--ui-filter-links-link-border-color": "var(--ui-neutral-border)",
+		"--ui-filter-links-link-bg": "var(--ui-surface-raised, var(--ui-bg))",
+		"--ui-filter-links-link-fg": "var(--ui-neutral-fg-emphasis)",
+		"--ui-filter-links-link-hover-bg": "var(--ui-surface-raised, var(--ui-bg))",
+		"--ui-filter-links-link-hover-fg": "var(--ui-neutral-fg-emphasis)",
+		"--ui-filter-links-link-hover-border-color": "var(--ui-neutral-border-hover)",
+		"--ui-filter-links-link-font-family": "var(--understory-label-font, var(--ui-font-sans))",
+		"--ui-filter-links-link-font-size": "0.875rem",
+		"--ui-filter-links-link-font-weight": "400",
+		"--ui-filter-links-current-bg": "var(--ui-brand-bg-solid)",
+		"--ui-filter-links-current-fg": "var(--ui-brand-fg-on-solid, white)",
+		"--ui-filter-links-current-border-color": "var(--ui-brand-bg-solid)",
+	});
 }
 
-namespace Pager {
+namespace KindDot {
 	export interface Props {
-		page: number;
-		pageCount: number;
-		pageHref: (page: number) => string;
+		kind: string;
 	}
 }
 
-/** "Newer" and "Older" around the page's place, or nothing for a feed that fits one page. */
-export function Pager(handle: Handle<Pager.Props>) {
-	return () => {
-		let { page, pageCount, pageHref } = handle.props;
-		if (pageCount <= 1) return null;
-		return (
-			<nav
-				aria-label="Pages"
-				data-slot="understory-pager"
-				mix={[hstack({ gap: 4, align: "center", justify: "between" })]}
-			>
-				{page > 1 ? (
-					<a href={pageHref(page - 1)} rel="prev" mix={[pagerLink()]}>
-						<ArrowLeftIcon size={16} aria-hidden="true" />
-						Newer
-					</a>
-				) : (
-					<span />
-				)}
-				<span mix={[...labelFace(), fg("neutral.muted")]}>
-					Page {page} of {pageCount}
-				</span>
-				{page < pageCount ? (
-					<a href={pageHref(page + 1)} rel="next" mix={[pagerLink()]}>
-						Older
-						<ArrowRightIcon size={16} aria-hidden="true" />
-					</a>
-				) : (
-					<span />
-				)}
-			</nav>
-		);
-	};
-}
-
-/** A pager link, a padded pill with its arrow. */
-function pagerLink() {
-	return [
-		hstack({ gap: 2, align: "center" }),
-		raw({
-			minBlockSize: "2.5rem",
-			paddingInline: "1rem",
-			borderRadius: "999px",
-			border: "1px solid var(--ui-neutral-border)",
-			textDecoration: "none",
-		}),
-		fg("neutral.emphasis"),
-		weight("medium"),
-		hover(raw({ backgroundColor: "var(--ui-neutral-bg-tint-hover)" })),
-		focusVisible(raw({ outline: "2px solid var(--ui-brand-ring)", outlineOffset: "2px" })),
-	];
-}
-
-namespace PostRow {
-	export interface Props {
-		context: DemoBlogContext;
-		post: DemoBlogPost;
-	}
-}
-
-/** One post on a single line of a list: date, kind chip, title and the tended badge. */
-export function PostRow(handle: Handle<PostRow.Props>) {
-	return () => {
-		let { context, post } = handle.props;
-		return (
-			<li
-				mix={[
-					raw({
-						display: "grid",
-						gridTemplateColumns: "5.5rem minmax(0, 1fr)",
-						gap: "0.25rem 1rem",
-						alignItems: "baseline",
-						paddingBlock: "0.75rem",
-						borderBlockEnd: "1px dashed var(--ui-neutral-border)",
-					}),
-				]}
-			>
-				<span
-					mix={[...labelFace(), fg("neutral.muted"), raw({ fontVariantNumeric: "tabular-nums" })]}
-				>
-					<time datetime={post.date}>{formatPostDate(post.date, "day")}</time>
-				</span>
-				<span mix={[hstack({ gap: 2, align: "center" }), raw({ flexWrap: "wrap" })]}>
-					<KindChip context={context} post={post} />
-					<a
-						href={context.href(post.path)}
-						mix={[
-							quietLink(),
-							fg("neutral.emphasis"),
-							text("lg"),
-							raw({ fontFamily: "var(--demo-blog-heading-font)" }),
-						]}
-					>
-						{post.title}
-					</a>
-					{post.updated !== undefined ? <TendedBadge date={post.updated} /> : null}
-				</span>
-			</li>
-		);
-	};
-}
-
-namespace PostRows {
-	export interface Props {
-		context: DemoBlogContext;
-		posts: DemoBlogPost[];
-	}
-}
-
-/** Posts as a ruled list of {@link PostRow}s, for pages that index rather than display. */
-export function PostRows(handle: Handle<PostRows.Props>) {
-	return () => {
-		let { context, posts } = handle.props;
-		return (
-			<ul mix={[m(0), p(0), listStyle("none")]}>
-				{posts.map((post) => (
-					<PostRow context={context} post={post} />
-				))}
-			</ul>
-		);
-	};
+/** A small dot in a kind's hue, leading its label in a filter row. Decorative only. */
+export function KindDot(handle: Handle<KindDot.Props>) {
+	return () => (
+		<span
+			aria-hidden="true"
+			mix={[
+				raw({
+					flex: "none",
+					alignSelf: "center",
+					inlineSize: "0.5rem",
+					blockSize: "0.5rem",
+					borderRadius: "999px",
+					backgroundColor: `oklch(0.62 0.1 ${kindHue(handle.props.kind)})`,
+				}),
+			]}
+		/>
+	);
 }

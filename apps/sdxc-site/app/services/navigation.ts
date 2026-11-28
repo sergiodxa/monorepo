@@ -157,6 +157,7 @@ const COMPONENT_GROUPS: Array<{ module: ComponentModule; title: string }> = [
 	{ module: "travel", title: "Travel" },
 	{ module: "finance", title: "Finance" },
 	{ module: "schedule", title: "Schedule" },
+	{ module: "blog", title: "Blog" },
 ];
 
 /**

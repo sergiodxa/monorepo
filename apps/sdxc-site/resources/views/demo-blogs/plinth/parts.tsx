@@ -1,21 +1,21 @@
 /**
  * Plinth's index parts: the table-like row every post is listed as (date, type code, title,
- * meta), the year-ruled list those rows sit in, the type filter with its counts, the pager and
- * the side modules. Every list on the blog is built from these, so a post reads the same way
- * wherever it is listed.
+ * meta), the year-ruled stream those rows sit in, the type filter's links and the side lists.
+ * Every list on the blog is built from these, so a post reads the same way wherever it is listed.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { HeadingLevel } from "@sdxc/ui";
 import type { Handle, RemixNode } from "remix/component";
 
-import { ArrowLeftIcon, ArrowRightIcon, ArrowUpRightIcon, ChevronDownIcon } from "@sdxc/icons";
+import { ChevronDownIcon } from "@sdxc/icons";
 import { fg } from "@sdxc/u/color";
 import { cursor, listStyle, raw } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
 import { m, p } from "@sdxc/u/size";
-import { focusVisible, hover, open, when } from "@sdxc/u/state";
+import { focusVisible, hover, when } from "@sdxc/u/state";
 import {
 	font,
 	leading,
@@ -25,15 +25,15 @@ import {
 	tracking,
 	weight,
 } from "@sdxc/u/typography";
-import { Pagination } from "@sdxc/ui";
+import { FilterLinks, HeadingScope } from "@sdxc/ui";
+import { LinkHost, NewsletterForm, PostEntry, PostStream } from "@sdxc/ui/blog";
 
 import type { DemoBlogPost } from "~/app/services/demo-blogs";
 import type { DemoBlogContext } from "~/resources/views/demo-blogs";
 
 import { groupByYear } from "~/app/services/demo-blogs";
-import { pageWindow } from "~/app/services/page-window";
 import { FEED_PAGE, SUBSCRIBE_PAGE } from "~/resources/views/demo-blogs";
-import { linkHost, NewsletterForm, PostBody, PostDate } from "~/resources/views/demo-blogs/parts";
+import { PostBody } from "~/resources/views/demo-blogs/parts";
 import { PAGE_MAX } from "~/resources/views/demo-blogs/plinth/frame";
 
 /** The short code each kind carries in the index's fixed type column. */
@@ -45,7 +45,7 @@ export const KIND_CODES: Record<string, string> = {
 	glossary: "TERM",
 };
 
-/** The width from which a row sets out on one line, date and meta in columns of their own. */
+/** The width from which a page gets wider margins and an index row tightens its padding. */
 export const WIDE_QUERY = "(min-width: 48rem)";
 
 /** The width from which the side modules move into a column beside the index. */
@@ -56,12 +56,6 @@ const HAIRLINE = "1px solid var(--ui-neutral-border)";
 
 /** The heavy rule over a year or a module, ink on paper and paper on ink. */
 export const HEAVY_RULE = "3px solid var(--ui-neutral-fg-emphasis)";
-
-/** The row's columns on a phone: the type code, then everything else under the title. */
-const NARROW_COLUMNS = "4.25rem minmax(0, 1fr)";
-
-/** The row's columns from {@link WIDE_QUERY}: date, type code, title and meta. */
-const WIDE_COLUMNS = "6.5rem 4.25rem minmax(0, 1fr) minmax(0, auto)";
 
 /** A focus ring in the signal colour, offset clear of the element. */
 export function focusRing() {
@@ -108,6 +102,75 @@ export function monoLabel() {
 		tracking("0.06em"),
 		tabularNums(),
 	];
+}
+
+/** Squares a series box off into Plinth's ink outline on the page's paper, named in the grotesk. */
+export function seriesBox(titleSize: string) {
+	return raw({
+		"--ui-series-nav-bg": "transparent",
+		"--ui-series-nav-border": "2px solid var(--ui-neutral-fg-emphasis)",
+		"--ui-series-nav-radius": "0",
+		"--ui-series-nav-title-font-family": "var(--demo-blog-heading-font)",
+		"--ui-series-nav-title-font-size": titleSize,
+		"--ui-series-nav-title-font-weight": "800",
+		"--ui-series-nav-label-font-family": "var(--ui-font-mono)",
+		"--ui-series-nav-label-text-transform": "uppercase",
+		"--ui-series-nav-label-letter-spacing": "0.06em",
+		"--ui-series-nav-number-font-family": "var(--ui-font-mono)",
+	});
+}
+
+/** Topics as uniform outlined chips, each count in mono beside its name. */
+export function topicChips() {
+	return raw({
+		"--ui-tag-cloud-link-border": "1px solid var(--ui-neutral-border)",
+		"--ui-tag-cloud-link-radius": "0",
+		"--ui-tag-cloud-link-padding": "0.25rem 0.625rem",
+		"--ui-tag-cloud-count-fg": "var(--ui-neutral-fg-muted)",
+	});
+}
+
+/** A side module's heading: the grotesk in caps under a heavy ink rule. */
+export function moduleHeading() {
+	return raw({
+		"--ui-widget-heading-font-family": "var(--demo-blog-heading-font)",
+		"--ui-widget-heading-font-size": "0.9375rem",
+		"--ui-widget-heading-font-weight": "800",
+		"--ui-widget-heading-letter-spacing": "0.04em",
+		"--ui-widget-rule-color": "var(--ui-neutral-fg-emphasis)",
+	});
+}
+
+/** The type filter as a bar of square ink boxes, the current one filled in ink. */
+export function inkFilters() {
+	return raw({
+		"--ui-filter-links-gap": "0.375rem",
+		"--ui-filter-links-link-padding": "0.5rem 0.875rem",
+		"--ui-filter-links-link-radius": "0",
+		"--ui-filter-links-link-border-width": "2px",
+		"--ui-filter-links-link-border-style": "solid",
+		"--ui-filter-links-link-border-color": "var(--ui-neutral-fg-emphasis)",
+		"--ui-filter-links-link-fg": "var(--ui-neutral-fg-emphasis)",
+		"--ui-filter-links-link-font-weight": "600",
+		"--ui-filter-links-link-hover-bg": "var(--ui-neutral-bg-tint-hover)",
+		"--ui-filter-links-link-hover-fg": "var(--ui-neutral-fg-emphasis)",
+		"--ui-filter-links-current-bg": "var(--ui-neutral-fg-emphasis)",
+		"--ui-filter-links-current-fg": "var(--ui-bg)",
+		"--ui-filter-links-link-hover-border-color": "var(--ui-neutral-fg-emphasis)",
+		"--ui-filter-links-count-opacity": "0.75",
+		"--ui-filter-links-count-font-family": "var(--ui-font-mono)",
+		"--ui-filter-links-count-font-size": "0.75rem",
+	});
+}
+
+/** Pager links as square ink-outlined boxes. */
+export function inkPager() {
+	return raw({
+		"--ui-pager-link-radius": "0",
+		"--ui-pager-link-border-color": "var(--ui-neutral-fg-emphasis)",
+		"--ui-pager-link-hover-border-color": "var(--ui-brand-fg)",
+		"--ui-pager-caption-fg": "var(--ui-brand-fg)",
+	});
 }
 
 namespace Container {
@@ -217,6 +280,7 @@ export function TypeCode(handle: Handle<TypeCode.Props>) {
 			monoLabel(),
 			weight("bold"),
 			raw({
+				flex: "none",
 				inlineSize: "3.75rem",
 				blockSize: "1.375rem",
 				boxSizing: "border-box",
@@ -247,7 +311,31 @@ export function TypeCode(handle: Handle<TypeCode.Props>) {
 	};
 }
 
-namespace IndexRow {
+/**
+ * The FilterLinks items for a list narrowed by kind: "All" first, then every kind the list holds
+ * with its count, the one being shown marked current.
+ *
+ * @param href Builds the address of the same list narrowed to a kind, `null` for everything.
+ */
+export function kindFilters(
+	context: DemoBlogContext,
+	current: string | null,
+	counts: Array<{ kind: string; count: number }>,
+	total: number,
+	href: (kind: string | null) => string,
+): FilterLinks.Item[] {
+	return [
+		{ label: "All", href: href(null), count: total, current: current === null },
+		...counts.map((entry) => ({
+			label: context.site.kinds[entry.kind]?.label ?? entry.kind,
+			href: href(entry.kind),
+			count: entry.count,
+			current: entry.kind === current,
+		})),
+	];
+}
+
+namespace IndexEntry {
 	export interface Props {
 		post: DemoBlogPost;
 		context: DemoBlogContext;
@@ -257,188 +345,60 @@ namespace IndexRow {
 }
 
 /**
- * One post as a row of the index: date, type code, title and meta, on one line from
- * {@link WIDE_QUERY} and on two below it. A note opens in place behind a native disclosure.
+ * One post as a row of the index: date, type code, title and meta across one line once the
+ * row is wide, the date under the code on a phone. A note opens in place under its title
+ * behind a native disclosure.
  */
-export function IndexRow(handle: Handle<IndexRow.Props>) {
+export function IndexEntry(handle: Handle<IndexEntry.Props>) {
 	return () => {
-		let { context, post } = handle.props;
+		let { context, dateStyle = "short", post } = handle.props;
 		let layout = context.site.kinds[post.kind]?.layout ?? "article";
-		if (layout === "note") {
-			return (
-				<li data-slot="plinth-row" data-kind={post.kind} mix={[raw({ borderBlockEnd: HAIRLINE })]}>
-					<details
-						mix={[
-							open(raw({ backgroundColor: "var(--ui-neutral-bg-tint-hover)" })),
-							when("&[open] [data-chevron]", raw({ rotate: "180deg" })),
-						]}
-					>
-						<summary
-							mix={[
-								rowGrid(),
-								listStyle("none"),
-								cursor("pointer"),
-								when("&::-webkit-details-marker", raw({ display: "none" })),
-								hover(raw({ backgroundColor: "var(--ui-neutral-bg-tint-hover)" })),
-								focusRing(),
-							]}
-						>
-							<RowCells {...handle.props}>
-								<span mix={[fg("neutral.emphasis"), weight("semibold")]}>{post.title}</span>
-							</RowCells>
-						</summary>
-						<NotePanel post={post} context={context} />
-					</details>
-				</li>
-			);
-		}
 		return (
-			<li
-				data-slot="plinth-row"
+			<PostEntry
+				layout="row"
 				data-kind={post.kind}
+				style={{ "--ui-post-entry-gutter": "3.75rem" }}
 				mix={[
-					rowGrid(),
-					raw({ borderBlockEnd: HAIRLINE }),
+					raw({
+						paddingBlock: "0.875rem",
+						paddingInline: "0.5rem",
+						[`@media ${WIDE_QUERY}`]: { paddingBlock: "0.75rem" },
+					}),
 					hover(raw({ backgroundColor: "var(--ui-neutral-bg-tint-hover)" })),
 				]}
 			>
-				<RowCells {...handle.props}>
-					<a href={context.href(post.path)} mix={[titleLink(), weight("semibold")]}>
-						{post.title}
-					</a>
-					{layout === "term" ? (
-						<span mix={[text("sm"), fg("neutral"), leading("snug")]}>{post.description}</span>
-					) : null}
-				</RowCells>
-			</li>
-		);
-	};
-}
-
-/** The row's grid: two lines on a phone, four columns on one line from {@link WIDE_QUERY}. */
-function rowGrid() {
-	return raw({
-		display: "grid",
-		gridTemplateColumns: NARROW_COLUMNS,
-		gridTemplateAreas: '"code title" "code info"',
-		columnGap: "1rem",
-		rowGap: "0.25rem",
-		alignItems: "baseline",
-		paddingBlock: "0.875rem",
-		paddingInline: "0.5rem",
-		[`@media ${WIDE_QUERY}`]: {
-			gridTemplateColumns: WIDE_COLUMNS,
-			gridTemplateAreas: '"date code title meta"',
-			paddingBlock: "0.75rem",
-		},
-	});
-}
-
-namespace RowCells {
-	export interface Props extends IndexRow.Props {
-		/** The title cell's content: a link, or the note's title inside its summary. */
-		children: RemixNode;
-	}
-}
-
-/**
- * The cells every row shares. On a phone the date joins the meta under the title; from
- * {@link WIDE_QUERY} each takes its own column, so dates and codes align down the page.
- */
-function RowCells(handle: Handle<RowCells.Props>) {
-	return () => {
-		let { children, context, dateStyle = "short", post } = handle.props;
-		return (
-			<>
-				<span
-					mix={[
-						raw({ gridArea: "code", alignSelf: "start", paddingBlockStart: "0.125rem" }),
-						hstack({ align: "center" }),
-					]}
-				>
+				<PostEntry.Date
+					date={post.date}
+					format={
+						dateStyle === "day"
+							? { month: "short", day: "numeric" }
+							: { month: "short", day: "numeric", year: "numeric" }
+					}
+					mix={[monoLabel()]}
+				/>
+				<PostEntry.Kind>
 					<TypeCode kind={post.kind} />
-				</span>
-				<span
-					mix={[
-						raw({ gridArea: "title", minInlineSize: 0, fontSize: "1.0625rem" }),
-						vstack({ gap: 1, align: "start" }),
-						leading("snug"),
-					]}
-				>
-					{children}
-				</span>
-				<span
-					mix={[
-						raw({
-							gridArea: "info",
-							display: "flex",
-							flexWrap: "wrap",
-							columnGap: "0.75rem",
-							rowGap: "0.25rem",
-							alignItems: "baseline",
-							[`@media ${WIDE_QUERY}`]: { display: "contents" },
-						}),
-					]}
-				>
-					<span
-						mix={[
-							monoLabel(),
-							fg("neutral.muted"),
-							raw({ [`@media ${WIDE_QUERY}`]: { gridArea: "date" } }),
-						]}
-					>
-						<PostDate date={post.date} style={dateStyle} />
-					</span>
-					<span
-						mix={[
-							monoLabel(),
-							fg("neutral.muted"),
-							hstack({ gap: 2, align: "center" }),
-							raw({ [`@media ${WIDE_QUERY}`]: { gridArea: "meta", justifySelf: "end" } }),
-						]}
-					>
-						<RowMeta post={post} context={context} />
-					</span>
-				</span>
-			</>
+				</PostEntry.Kind>
+				<PostEntry.Title href={context.href(post.path)}>{post.title}</PostEntry.Title>
+				{layout === "term" ? (
+					<PostEntry.Lead mix={[text("sm"), leading("snug")]}>{post.description}</PostEntry.Lead>
+				) : null}
+				<PostEntry.Meta mix={[monoLabel()]}>
+					<EntryMeta post={post} context={context} />
+				</PostEntry.Meta>
+				{layout === "note" ? <NoteDisclosure post={post} /> : null}
+			</PostEntry>
 		);
 	};
 }
 
-/** What a row's meta column says for its kind: minutes and series part, a link's host, a note's toggle. */
-function RowMeta(handle: Handle<IndexRow.Props>) {
+/** What a row's meta says for its kind: series part and minutes, a link's host, a term's label. */
+function EntryMeta(handle: Handle<IndexEntry.Props>) {
 	return () => {
 		let { context, post } = handle.props;
 		let layout = context.site.kinds[post.kind]?.layout ?? "article";
-		if (layout === "note") {
-			return (
-				<>
-					<span>{post.minutes} min</span>
-					<ChevronDownIcon
-						size={16}
-						aria-hidden="true"
-						data-chevron=""
-						mix={[raw({ transition: "rotate 150ms" })]}
-					/>
-				</>
-			);
-		}
 		if (layout === "bookmark" && post.url !== undefined) {
-			return (
-				<a
-					href={post.url}
-					rel="noreferrer"
-					mix={[
-						hstack({ gap: 1, align: "center" }),
-						fg("brand"),
-						textDecoration("none"),
-						focusRing(),
-					]}
-				>
-					<ArrowUpRightIcon size={14} aria-hidden="true" />
-					{linkHost(post.url)}
-				</a>
-			);
+			return <LinkHost href={post.url} mix={[monoLabel(), fg("brand")]} />;
 		}
 		if (layout === "term") return <span>Definition</span>;
 		return (
@@ -454,48 +414,51 @@ function RowMeta(handle: Handle<IndexRow.Props>) {
 	};
 }
 
-namespace NotePanel {
+namespace NoteDisclosure {
 	export interface Props {
 		post: DemoBlogPost;
-		context: DemoBlogContext;
 	}
 }
 
-/** A note's body opened under its row, indented to the title column, with its permalink. */
-function NotePanel(handle: Handle<NotePanel.Props>) {
+/** A note's body behind a native disclosure under its title, so it reads in the index script-off. */
+function NoteDisclosure(handle: Handle<NoteDisclosure.Props>) {
 	return () => {
-		let { context, post } = handle.props;
+		let { post } = handle.props;
 		return (
-			<div
-				data-slot="plinth-note-panel"
-				mix={[
-					vstack({ gap: 3, align: "stretch" }),
-					raw({
-						paddingBlock: "0 1.25rem",
-						paddingInline: "0.5rem",
-						maxInlineSize: "46rem",
-						[`@media ${WIDE_QUERY}`]: { paddingInlineStart: "calc(10.75rem + 2.5rem)" },
-					}),
-				]}
+			<details
+				data-slot="plinth-note"
+				mix={[when("&[open] [data-chevron]", raw({ rotate: "180deg" }))]}
 			>
-				{post.body === null ? (
-					<p mix={[m(0), fg("neutral")]}>{post.description}</p>
-				) : (
-					<PostBody document={post.body} preset="docs" />
-				)}
-				<a
-					href={context.href(post.path)}
+				<summary
 					mix={[
+						hstack({ gap: 1, align: "center" }),
+						raw({ inlineSize: "fit-content" }),
+						listStyle("none"),
+						cursor("pointer"),
+						when("&::-webkit-details-marker", raw({ display: "none" })),
 						monoLabel(),
+						weight("bold"),
 						fg("brand"),
-						textDecoration("none"),
 						hover(textDecoration("underline")),
 						focusRing(),
 					]}
 				>
-					Permalink →
-				</a>
-			</div>
+					Read the note
+					<ChevronDownIcon
+						size={14}
+						aria-hidden="true"
+						data-chevron=""
+						mix={[raw({ transition: "rotate 150ms" })]}
+					/>
+				</summary>
+				<PostEntry.Body mix={[raw({ paddingBlock: "0.75rem 0.5rem", maxInlineSize: "46rem" })]}>
+					{post.body === null ? (
+						<p mix={[m(0)]}>{post.description}</p>
+					) : (
+						<PostBody document={post.body} preset="docs" />
+					)}
+				</PostEntry.Body>
+			</details>
 		);
 	};
 }
@@ -510,239 +473,84 @@ namespace IndexList {
 		 * @default true
 		 */
 		years?: boolean;
+		/**
+		 * The level of the list's first headings: the years', or the titles' without years.
+		 * @default 2
+		 */
+		level?: HeadingLevel;
 	}
 }
 
 /** Posts as the index: rows in date order, ruled by year so a row needs only its day and month. */
 export function IndexList(handle: Handle<IndexList.Props>) {
 	return () => {
-		let { context, posts, years = true } = handle.props;
-		if (!years) {
-			return (
-				<ol
+		let { context, level = 2, posts, years = true } = handle.props;
+		return (
+			<HeadingScope level={level}>
+				<PostStream
 					data-slot="plinth-index"
-					mix={[m(0), p(0), listStyle("none"), raw({ borderBlockStart: HAIRLINE })]}
-				>
-					{posts.map((post) => (
-						<IndexRow key={post.path} post={post} context={context} />
-					))}
-				</ol>
-			);
-		}
-		return (
-			<div data-slot="plinth-index" mix={[vstack({ gap: 8, align: "stretch" })]}>
-				{groupByYear(posts).map((group) => (
-					<section key={group.year} aria-labelledby={`year-${group.year}`} data-slot="plinth-year">
-						<h2
-							id={`year-${group.year}`}
-							mix={[
-								m(0),
-								hstack({ gap: 3, align: "baseline", justify: "between" }),
-								raw({ borderBlockStart: HEAVY_RULE, paddingBlock: "0.5rem", fontSize: "1.75rem" }),
-								leading(1),
-								fg("neutral.emphasis"),
-							]}
-						>
-							<span>{group.year}</span>
-							<span
-								mix={[
-									monoLabel(),
-									fg("neutral.muted"),
-									weight("normal"),
-									raw({ letterSpacing: "0.06em" }),
-								]}
-							>
-								{group.posts.length} {group.posts.length === 1 ? "entry" : "entries"}
-							</span>
-						</h2>
-						<ol mix={[m(0), p(0), listStyle("none")]}>
-							{group.posts.map((post) => (
-								<IndexRow key={post.path} post={post} context={context} dateStyle="day" />
-							))}
-						</ol>
-					</section>
-				))}
-			</div>
-		);
-	};
-}
-
-namespace KindFilter {
-	export interface Props {
-		context: DemoBlogContext;
-		/** The kind the list is narrowed to, `null` for everything. */
-		current: string | null;
-		/** How many posts each kind holds in the list being filtered. */
-		counts: Array<{ kind: string; count: number }>;
-		total: number;
-		/** Builds the address of the same list narrowed to a kind, `null` for everything. */
-		href: (kind: string | null) => string;
-	}
-}
-
-/**
- * The kinds as a ruled bar of links, each with its code and count, the current one filled in
- * ink. It wraps on a phone, so every choice stays visible without a sideways scroll.
- */
-export function KindFilter(handle: Handle<KindFilter.Props>) {
-	return () => {
-		let { context, counts, current, href, total } = handle.props;
-		let options: Array<{ kind: string | null; label: string; count: number }> = [
-			{ kind: null, label: "All", count: total },
-			...counts.map((entry) => ({
-				kind: entry.kind,
-				label: context.site.kinds[entry.kind]?.label ?? entry.kind,
-				count: entry.count,
-			})),
-		];
-		return (
-			<nav aria-label="Filter by type" data-slot="plinth-type-filter">
-				<ul
 					mix={[
-						m(0),
-						p(0),
-						listStyle("none"),
-						hstack({ gap: 0, align: "stretch" }),
-						raw({ flexWrap: "wrap" }),
+						raw({
+							"--ui-post-stream-gap": "0px",
+							"--ui-post-stream-entries-padding": "0px",
+							"--ui-post-stream-heading-font-family": "var(--demo-blog-heading-font)",
+							"--ui-post-stream-heading-font-size": "1.75rem",
+							"--ui-post-stream-heading-font-weight": "800",
+							"--ui-post-stream-heading-letter-spacing": "-0.02em",
+							"--ui-post-stream-heading-text-transform": "none",
+							"--ui-post-stream-heading-fg": "var(--ui-neutral-fg-emphasis)",
+							"--ui-post-stream-heading-border-color": "transparent",
+						}),
+						years ? null : raw({ borderBlock: HAIRLINE }),
 					]}
 				>
-					{options.map((option) => (
-						<li
-							key={option.kind ?? "all"}
-							mix={[raw({ marginInlineEnd: "-2px", marginBlockEnd: "-2px" })]}
-						>
-							<a
-								href={href(option.kind)}
-								aria-current={option.kind === current ? "page" : undefined}
-								mix={[
-									hstack({ gap: 2, align: "baseline" }),
-									raw({
-										paddingInline: "0.875rem",
-										paddingBlock: "0.5rem",
-										border: "2px solid var(--ui-neutral-fg-emphasis)",
-										textDecoration: "none",
-									}),
-									text("sm"),
-									weight("semibold"),
-									fg("neutral.emphasis"),
-									hover(raw({ backgroundColor: "var(--ui-neutral-bg-tint-hover)" })),
-									focusRing(),
-									when(
-										"&[aria-current]",
-										raw({
-											backgroundColor: "var(--ui-neutral-fg-emphasis)",
-											color: "var(--ui-bg)",
-										}),
-									),
-								]}
-							>
-								{option.label}
-								<span
-									mix={[font("mono"), raw({ fontSize: "0.75rem", opacity: 0.75 }), tabularNums()]}
+					{years
+						? groupByYear(posts).map((group) => (
+								<PostStream.Section
+									key={group.year}
+									id={`year-${group.year}`}
+									heading={<YearHeading year={group.year} count={group.posts.length} />}
+									mix={[
+										when(
+											"& > [data-slot='post-stream-heading']",
+											raw({ borderBlockStart: HEAVY_RULE }),
+										),
+										when(
+											"& > [data-slot='post-stream-entries']",
+											raw({ borderBlockEnd: HAIRLINE }),
+										),
+									]}
 								>
-									{option.count}
-								</span>
-							</a>
-						</li>
-					))}
-				</ul>
-			</nav>
+									{group.posts.map((post) => (
+										<IndexEntry key={post.path} post={post} context={context} dateStyle="day" />
+									))}
+								</PostStream.Section>
+							))
+						: posts.map((post) => <IndexEntry key={post.path} post={post} context={context} />)}
+				</PostStream>
+			</HeadingScope>
 		);
 	};
 }
 
-namespace Pager {
+namespace YearHeading {
 	export interface Props {
-		page: number;
-		pageCount: number;
-		pageHref: (page: number) => string;
+		year: string;
+		count: number;
 	}
 }
 
-/** Numbered pages with Newer and Older either side, nothing at all for a single page. */
-export function Pager(handle: Handle<Pager.Props>) {
+/** A year with its entry count in mono caps at the far end of the heading. */
+function YearHeading(handle: Handle<YearHeading.Props>) {
 	return () => {
-		let { page, pageCount, pageHref } = handle.props;
-		if (pageCount <= 1) return null;
+		let { count, year } = handle.props;
 		return (
-			<Pagination
-				aria-label="Index pages"
-				data-slot="plinth-pager"
-				mix={[raw({ paddingBlock: "2rem 0" })]}
-			>
-				<Pagination.List>
-					{page > 1 ? (
-						<Pagination.Item>
-							<Pagination.Link href={pageHref(page - 1)} rel="prev" aria-label="Newer entries">
-								<ArrowLeftIcon size={16} aria-hidden="true" />
-							</Pagination.Link>
-						</Pagination.Item>
-					) : null}
-					{pageWindow(page, pageCount).map((item) =>
-						item.kind === "gap" ? (
-							<Pagination.Item key={`gap-${item.after}`}>
-								<Pagination.Link aria-disabled="true">…</Pagination.Link>
-							</Pagination.Item>
-						) : (
-							<Pagination.Item key={item.page}>
-								<Pagination.Link
-									href={pageHref(item.page)}
-									aria-current={item.page === page ? "page" : undefined}
-								>
-									{item.page}
-								</Pagination.Link>
-							</Pagination.Item>
-						),
-					)}
-					{page < pageCount ? (
-						<Pagination.Item>
-							<Pagination.Link href={pageHref(page + 1)} rel="next" aria-label="Older entries">
-								<ArrowRightIcon size={16} aria-hidden="true" />
-							</Pagination.Link>
-						</Pagination.Item>
-					) : null}
-				</Pagination.List>
-			</Pagination>
-		);
-	};
-}
-
-namespace Module {
-	export interface Props {
-		title: string;
-		/** The module's `data-slot`, for a page that points at it. */
-		slot?: string;
-		children: RemixNode;
-	}
-}
-
-/** A side module: a heavy rule, a caps title and its list, the unit the index's rail is built of. */
-export function Module(handle: Handle<Module.Props>) {
-	return () => {
-		let { children, slot, title } = handle.props;
-		let id = `module-${title.toLowerCase().replaceAll(" ", "-")}`;
-		return (
-			<section
-				aria-labelledby={id}
-				data-slot={slot}
-				mix={[
-					vstack({ gap: 3, align: "stretch" }),
-					raw({ borderBlockStart: HEAVY_RULE, paddingBlockStart: "0.75rem" }),
-				]}
-			>
-				<h2
-					id={id}
-					mix={[
-						m(0),
-						raw({ fontSize: "0.9375rem", textTransform: "uppercase" }),
-						tracking("0.04em"),
-						fg("neutral.emphasis"),
-					]}
-				>
-					{title}
-				</h2>
-				{children}
-			</section>
+			<span mix={[hstack({ gap: 3, align: "baseline", justify: "between" }), leading(1)]}>
+				<span>{year}</span>
+				<span mix={[monoLabel(), fg("neutral.muted"), weight("normal")]}>
+					{count} {count === 1 ? "entry" : "entries"}
+				</span>
+			</span>
 		);
 	};
 }
@@ -751,26 +559,22 @@ namespace RailList {
 	export interface Props {
 		posts: DemoBlogPost[];
 		context: DemoBlogContext;
-		/** Numbers the entries, for a list whose order is the point, such as a series. */
-		numbered?: boolean;
-		/** The post being read, marked rather than linked. */
-		current?: string;
 	}
 }
 
-/** A module's list of posts: titles with their code, or numbered parts of a series. */
+/** A side module's list of posts, each title led by its kind's code in the signal colour. */
 export function RailList(handle: Handle<RailList.Props>) {
 	return () => {
-		let { context, current, numbered = false, posts } = handle.props;
+		let { context, posts } = handle.props;
 		return (
 			<ol mix={[m(0), p(0), listStyle("none"), vstack({ gap: 0, align: "stretch" })]}>
-				{posts.map((post, index) => (
+				{posts.map((post) => (
 					<li
 						key={post.path}
 						mix={[
 							raw({
 								display: "grid",
-								gridTemplateColumns: "2rem minmax(0, 1fr)",
+								gridTemplateColumns: "2.5rem minmax(0, 1fr)",
 								gap: "0.5rem",
 								paddingBlock: "0.625rem",
 								borderBlockEnd: HAIRLINE,
@@ -780,77 +584,17 @@ export function RailList(handle: Handle<RailList.Props>) {
 						<span
 							mix={[monoLabel(), fg("brand"), weight("bold"), raw({ paddingBlockStart: "0.2rem" })]}
 						>
-							{numbered ? String(index + 1).padStart(2, "0") : (KIND_CODES[post.kind] ?? "")}
+							{KIND_CODES[post.kind] ?? ""}
 						</span>
-						{post.path === current ? (
-							<span
-								aria-current="page"
-								mix={[weight("bold"), fg("neutral.emphasis"), leading("snug")]}
-							>
-								{post.title}
-							</span>
-						) : (
-							<a
-								href={context.href(post.path)}
-								mix={[titleLink(), weight("medium"), leading("snug")]}
-							>
-								{post.title}
-							</a>
-						)}
-					</li>
-				))}
-			</ol>
-		);
-	};
-}
-
-namespace TopicLinks {
-	export interface Props {
-		context: DemoBlogContext;
-		tags: Array<{ tag: string; count: number }>;
-	}
-}
-
-/** Topics as outlined chips with their counts, each to its topic's page. */
-export function TopicLinks(handle: Handle<TopicLinks.Props>) {
-	return () => {
-		let { context, tags } = handle.props;
-		return (
-			<ul
-				mix={[
-					m(0),
-					p(0),
-					listStyle("none"),
-					hstack({ gap: 2, align: "center" }),
-					raw({ flexWrap: "wrap" }),
-				]}
-			>
-				{tags.map((entry) => (
-					<li key={entry.tag}>
 						<a
-							href={context.href(`tags/${entry.tag}`)}
-							mix={[
-								hstack({ gap: 2, align: "baseline" }),
-								raw({
-									paddingInline: "0.625rem",
-									paddingBlock: "0.25rem",
-									border: HAIRLINE,
-									textDecoration: "none",
-								}),
-								text("sm"),
-								fg("neutral.emphasis"),
-								hover(raw({ borderColor: "var(--ui-neutral-fg-emphasis)" })),
-								focusRing(),
-							]}
+							href={context.href(post.path)}
+							mix={[titleLink(), weight("medium"), leading("snug")]}
 						>
-							{entry.tag}
-							<span mix={[font("mono"), raw({ fontSize: "0.75rem" }), fg("neutral.muted")]}>
-								{entry.count}
-							</span>
+							{post.title}
 						</a>
 					</li>
 				))}
-			</ul>
+			</ol>
 		);
 	};
 }

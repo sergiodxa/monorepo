@@ -10,8 +10,8 @@
 import type { Handle, RemixNode } from "remix/component";
 
 import { raw } from "@sdxc/u/general";
-import { HeadingScope } from "@sdxc/ui";
-import { CodeBlock, CodeTabs } from "@sdxc/ui/docs";
+import { CodeBlock, HeadingScope } from "@sdxc/ui";
+import { CodeTabs } from "@sdxc/ui/docs";
 
 import { CODE_LABELS } from "~/resources/views/demo-docs/blocks";
 

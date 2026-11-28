@@ -14,7 +14,7 @@ shots:
     alt: The featured article in a vermilion block, its title in heavy black grotesk beside its lead, reading time, topics and a black Read the article button.
   - id: index
     page: ""
-    highlight: "[data-slot=plinth-year]"
+    highlight: "[data-slot=post-stream-section]"
     alt: The 2026 index, one row per post with its date, a type code in a fixed column (NOTE, TERM, ART, LINK, TUT), its title and a meta column of minutes, hosts and series parts.
   - id: note
     page: "?type=notes"
@@ -23,7 +23,7 @@ shots:
     alt: A note row opened in place under its title, the note's paragraph indented to the title column with a permalink below it.
   - id: series
     page: "tutorials/token-pipeline-css"
-    highlight: "[data-slot=plinth-series-box]"
+    highlight: "[data-slot=series-nav]"
     alt: A ruled series box reading Series, part 2 of 3, Build a token pipeline, with its three parts numbered, the current one in bold, and a link to part 3.
   - id: archive
     page: "archive"

@@ -12,14 +12,32 @@ import type { Handle } from "remix/component";
 import { ArrowUpRightIcon, RssIcon } from "@sdxc/icons";
 import { visuallyHidden } from "@sdxc/u/a11y";
 import { fg } from "@sdxc/u/color";
-import { listStyle, raw } from "@sdxc/u/general";
+import { listStyle, raw, vars } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
 import { media } from "@sdxc/u/responsive";
 import { m, p } from "@sdxc/u/size";
-import { hover } from "@sdxc/u/state";
 import { balance, leading, pretty, text, tracking, weight } from "@sdxc/u/typography";
-import { Avatar, Breadcrumbs, LinkButton, Pagination, Typeset } from "@sdxc/ui";
-import { Callout, DocsPager, TableOfContents } from "@sdxc/ui/docs";
+import {
+	Avatar,
+	Breadcrumbs,
+	Callout,
+	FilterLinks,
+	HeadingScope,
+	LinkButton,
+	Pager,
+	TableOfContents,
+	Typeset,
+} from "@sdxc/ui";
+import {
+	ArchiveList,
+	ArticleLayout,
+	AuthorCard,
+	linkHost,
+	NewsletterForm,
+	PostEntry,
+	SeriesNav,
+	TagCloud,
+} from "@sdxc/ui/blog";
 
 import type { DemoBlogPost } from "~/app/services/demo-blogs";
 import type {
@@ -38,7 +56,7 @@ import {
 	SUBSCRIBE_PAGE,
 	TAGS_PAGE,
 } from "~/resources/views/demo-blogs";
-import { linkHost, NewsletterForm, PostBody, PostDate } from "~/resources/views/demo-blogs/parts";
+import { PostBody, PostDate } from "~/resources/views/demo-blogs/parts";
 import {
 	REPLY_EMAIL,
 	SaltboxShell,
@@ -49,19 +67,22 @@ import {
 	EntryList,
 	EntryMeta,
 	eyebrow,
-	FilterRow,
+	FilterLabel,
+	filterLook,
 	kindLabel,
 	layoutOf,
 	PageHeader,
+	sansFace,
 	SearchForm,
 	TagLinks,
 	textLink,
 } from "~/resources/views/demo-blogs/saltbox/parts";
 import {
 	AboutWidget,
+	cloudLook,
+	cloudTags,
 	monthName,
 	SearchWidget,
-	TagCloud,
 } from "~/resources/views/demo-blogs/saltbox/widgets";
 
 namespace SaltboxPage {
@@ -111,13 +132,21 @@ function filterOptions(
 	type: string | null,
 	base: string,
 	joiner: "?" | "&",
-): FilterRow.Props["options"] {
+): FilterLinks.Item[] {
 	return [
-		{ label: "Everything", href: base, count: posts.length, current: type === null },
+		{
+			label: <FilterLabel label="Everything" count={posts.length} />,
+			href: base,
+			current: type === null,
+		},
 		...countKinds(context.site, posts).map((entry) => ({
-			label: context.site.kinds[entry.kind]?.label ?? entry.kind,
+			label: (
+				<FilterLabel
+					label={context.site.kinds[entry.kind]?.label ?? entry.kind}
+					count={entry.count}
+				/>
+			),
 			href: `${base}${joiner}type=${entry.kind}`,
-			count: entry.count,
 			current: type === entry.kind,
 		})),
 	];
@@ -142,7 +171,9 @@ function FeedPage(handle: Handle<FeedPage.Props>) {
 		let options = filterOptions(context, context.posts, view.type, context.href(), "?");
 		let loop =
 			featured === null ? view.feed : view.feed.filter((post) => post.path !== featured.path);
-		let filter = <FilterRow options={options} label="Filter posts by type" />;
+		let filter = (
+			<FilterLinks items={options} label="Filter posts by type" wrap mix={[filterLook()]} />
+		);
 
 		return (
 			<SaltboxShell context={context} current={view.type === null ? "" : `?type=${view.type}`}>
@@ -157,7 +188,11 @@ function FeedPage(handle: Handle<FeedPage.Props>) {
 							{filter}
 						</div>
 					)}
-					{featured ? <Entry post={featured} context={context} featured /> : null}
+					{featured ? (
+						<HeadingScope level={2}>
+							<Entry post={featured} context={context} featured />
+						</HeadingScope>
+					) : null}
 					<EntryList posts={loop} context={context} />
 					<Paging view={view} />
 				</div>
@@ -172,66 +207,38 @@ namespace Paging {
 	}
 }
 
-/** "← Older posts" and "Newer posts →" either side of where the reader is in the loop. */
+/**
+ * "← Older posts" and "Newer posts →" either side of where the reader is in the loop. The
+ * loop runs newest first, so the older page is the next one in order.
+ */
 function Paging(handle: Handle<Paging.Props>) {
 	return () => {
 		let { page, pageCount, pageHref } = handle.props.view;
 		if (pageCount <= 1) return null;
 		return (
-			<Pagination
-				aria-label="Posts"
-				data-slot="paging"
-				mix={[raw({ paddingBlockStart: "0.5rem" })]}
+			<Pager
+				label="Posts"
+				previous={
+					page < pageCount
+						? { href: pageHref(page + 1), label: "Older posts", rel: "next" }
+						: undefined
+				}
+				next={
+					page > 1 ? { href: pageHref(page - 1), label: "Newer posts", rel: "prev" } : undefined
+				}
+				mix={[
+					raw({
+						paddingBlockStart: "0.5rem",
+						"--ui-pager-link-padding": "0.5rem 1rem",
+						"--ui-pager-link-fg": "var(--ui-brand-fg)",
+						"--ui-pager-link-font-weight": "600",
+					}),
+				]}
 			>
-				<Pagination.List
-					mix={[
-						raw({
-							inlineSize: "100%",
-							justifyContent: "space-between",
-							flexWrap: "wrap",
-							gap: "0.75rem",
-						}),
-					]}
-				>
-					<Pagination.Item>
-						{page < pageCount ? (
-							<Pagination.Link
-								href={pageHref(page + 1)}
-								rel="next"
-								prefetch="intent"
-								mix={[pagerLink()]}
-							>
-								<span aria-hidden="true">←</span> Older posts
-							</Pagination.Link>
-						) : null}
-					</Pagination.Item>
-					<Pagination.Item mix={[text("sm"), fg("neutral.muted")]}>
-						Page {page} of {pageCount}
-					</Pagination.Item>
-					<Pagination.Item>
-						{page > 1 ? (
-							<Pagination.Link href={pageHref(page - 1)} rel="prev" mix={[pagerLink()]}>
-								Newer posts <span aria-hidden="true">→</span>
-							</Pagination.Link>
-						) : null}
-					</Pagination.Item>
-				</Pagination.List>
-			</Pagination>
+				Page {page} of {pageCount}
+			</Pager>
 		);
 	};
-}
-
-/** The paging links, wide enough for words rather than page numbers. */
-function pagerLink() {
-	return [
-		raw({
-			paddingInline: "1rem",
-			gap: "0.4rem",
-			border: "1px solid var(--ui-neutral-border)",
-			fontWeight: 600,
-		}),
-		fg("brand"),
-	];
 }
 
 namespace PostPage {
@@ -260,103 +267,150 @@ function PostPage(handle: Handle<PostPage.Props>) {
 				current={`?type=${post.kind}`}
 				sidebar={outlined ? <OutlineSidebar view={view} context={context} /> : undefined}
 			>
-				<article data-slot="post" data-layout={layout} mix={[vstack({ gap: 7, align: "stretch" })]}>
-					<Breadcrumbs aria-label="Breadcrumb">
-						<Breadcrumbs.List mix={[raw({ flexWrap: "wrap" })]}>
-							<Breadcrumbs.Item>
-								<Breadcrumbs.Link href={context.href()}>Home</Breadcrumbs.Link>
-							</Breadcrumbs.Item>
-							<Breadcrumbs.Item>
-								<Breadcrumbs.Link href={`${context.href()}?type=${post.kind}`}>
-									{kind?.label ?? post.kind}
-								</Breadcrumbs.Link>
-							</Breadcrumbs.Item>
-							<Breadcrumbs.Item>
-								<Breadcrumbs.Link href={context.href(post.path)} aria-current="page">
-									{post.title}
-								</Breadcrumbs.Link>
-							</Breadcrumbs.Item>
-						</Breadcrumbs.List>
-					</Breadcrumbs>
-
-					<PostHeader view={view} context={context} />
-
-					{view.series.length > 0 ? <SeriesBox view={view} context={context} /> : null}
-
-					{outlined ? (
-						<div
-							mix={[
-								raw({
-									position: "sticky",
-									insetBlockStart: "4rem",
-									zIndex: 2,
-									backgroundColor: "var(--ui-bg)",
-									borderBlock: "1px solid var(--ui-neutral-border)",
-								}),
-								media(TWO_COLUMN_QUERY, raw({ display: "none" })),
-							]}
-						>
-							<TableOfContents items={view.article.toc} label="In this article" layout="bar" />
+				<ArticleLayout
+					data-slot="post"
+					data-layout={layout}
+					measure="100%"
+					header={
+						<div mix={[vstack({ gap: 7, align: "stretch" })]}>
+							<Breadcrumbs aria-label="Breadcrumb">
+								<Breadcrumbs.List mix={[raw({ flexWrap: "wrap" })]}>
+									<Breadcrumbs.Item>
+										<Breadcrumbs.Link href={context.href()}>Home</Breadcrumbs.Link>
+									</Breadcrumbs.Item>
+									<Breadcrumbs.Item>
+										<Breadcrumbs.Link href={`${context.href()}?type=${post.kind}`}>
+											{kind?.label ?? post.kind}
+										</Breadcrumbs.Link>
+									</Breadcrumbs.Item>
+									<Breadcrumbs.Item>
+										<Breadcrumbs.Link href={context.href(post.path)} aria-current="page">
+											{post.title}
+										</Breadcrumbs.Link>
+									</Breadcrumbs.Item>
+								</Breadcrumbs.List>
+							</Breadcrumbs>
+							<PostHeader view={view} context={context} />
 						</div>
-					) : null}
+					}
+					footer={<PostFooter view={view} context={context} />}
+				>
+					<div mix={[vstack({ gap: 7, align: "stretch" })]}>
+						{view.series.length > 0 ? <SeriesBox view={view} context={context} /> : null}
 
-					<PostLead view={view} context={context} />
+						{outlined ? (
+							<div
+								mix={[
+									raw({
+										position: "sticky",
+										insetBlockStart: "4rem",
+										zIndex: 2,
+										backgroundColor: "var(--ui-bg)",
+										borderBlock: "1px solid var(--ui-neutral-border)",
+									}),
+									media(TWO_COLUMN_QUERY, raw({ display: "none" })),
+								]}
+							>
+								<TableOfContents items={view.article.toc} label="In this article" layout="bar" />
+							</div>
+						) : null}
 
-					<PostBody document={view.article.document} />
+						<PostLead view={view} context={context} />
 
-					<footer
-						data-slot="entry-footer"
-						mix={[
-							vstack({ gap: 2, align: "stretch" }),
-							raw({ paddingBlock: "1rem", borderBlock: "1px solid var(--ui-neutral-border)" }),
-						]}
-					>
-						<TagLinks tags={post.tags} context={context} />
-						<p mix={[m(0), text("sm"), fg("neutral.muted")]}>
-							Filed in{" "}
-							<a href={`${context.href()}?type=${post.kind}`} mix={[textLink()]}>
-								{kind?.label ?? post.kind}
-							</a>
-							. Bookmark the{" "}
-							<a href={context.href(post.path)} mix={[textLink()]}>
-								permalink
-							</a>
-							.
-						</p>
-					</footer>
-
-					<AuthorBox context={context} />
-
-					<DocsPager
-						previous={
-							view.older
-								? {
-										title: view.older.title,
-										href: context.href(view.older.path),
-										section: kindLabel(context, view.older),
-									}
-								: null
-						}
-						next={
-							view.newer
-								? {
-										title: view.newer.title,
-										href: context.href(view.newer.path),
-										section: kindLabel(context, view.newer),
-									}
-								: null
-						}
-						section={kind?.singular}
-						labels={{ nav: "Post navigation", previous: "Previous post", next: "Next post" }}
-					/>
-
-					{view.related.length > 0 ? <RelatedPosts posts={view.related} context={context} /> : null}
-
-					<CommentsClosed title={post.title} />
-				</article>
+						<PostBody document={view.article.document} />
+					</div>
+				</ArticleLayout>
 			</SaltboxShell>
 		);
 	};
+}
+
+/**
+ * What closes a post: its tags and permalink, the author box, the previous and next posts,
+ * related posts, and the reply-by-email note that stands where comments would.
+ */
+function PostFooter(handle: Handle<PostPage.Props>) {
+	return () => {
+		let { context, view } = handle.props;
+		let { post } = view.article;
+		let kind = context.site.kinds[post.kind];
+		return (
+			<div mix={[vstack({ gap: 7, align: "stretch" })]}>
+				<div
+					data-slot="entry-footer"
+					mix={[
+						vstack({ gap: 2, align: "stretch" }),
+						raw({ paddingBlock: "1rem", borderBlock: "1px solid var(--ui-neutral-border)" }),
+					]}
+				>
+					<TagLinks tags={post.tags} context={context} />
+					<p mix={[m(0), text("sm"), fg("neutral.muted")]}>
+						Filed in{" "}
+						<a href={`${context.href()}?type=${post.kind}`} mix={[textLink()]}>
+							{kind?.label ?? post.kind}
+						</a>
+						. Bookmark the{" "}
+						<a href={context.href(post.path)} mix={[textLink()]}>
+							permalink
+						</a>
+						.
+					</p>
+				</div>
+
+				<AuthorBox context={context} />
+
+				<Pager
+					label="Post navigation"
+					previous={
+						view.older
+							? {
+									href: context.href(view.older.path),
+									caption: neighbourCaption("Previous post", context, view.older, post),
+									label: view.older.title,
+								}
+							: undefined
+					}
+					next={
+						view.newer
+							? {
+									href: context.href(view.newer.path),
+									caption: neighbourCaption("Next post", context, view.newer, post),
+									label: view.newer.title,
+								}
+							: undefined
+					}
+					mix={[
+						raw({
+							"--ui-pager-link-inline-size": "100%",
+							"--ui-pager-link-padding": "1rem 1.25rem",
+							"--ui-pager-link-radius": "var(--ui-radius-lg)",
+							"--ui-pager-link-hover-border-color": "var(--ui-brand-border)",
+						}),
+					]}
+				/>
+
+				{view.related.length > 0 ? <RelatedPosts posts={view.related} context={context} /> : null}
+
+				<CommentsClosed title={post.title} />
+			</div>
+		);
+	};
+}
+
+/**
+ * The line over a neighbouring post's title: the direction, and the neighbour's kind when it
+ * differs from the post being read.
+ *
+ * @example neighbourCaption("Next post", context, note, article) // "Next post · Note"
+ */
+function neighbourCaption(
+	direction: string,
+	context: DemoBlogContext,
+	neighbour: DemoBlogPost,
+	post: DemoBlogPost,
+): string {
+	if (neighbour.kind === post.kind) return direction;
+	return `${direction} · ${kindLabel(context, neighbour)}`;
 }
 
 /** The post's kind, title and "Posted on" line. */
@@ -366,7 +420,7 @@ function PostHeader(handle: Handle<PostPage.Props>) {
 		let { post } = view.article;
 		let layout = layoutOf(context, post);
 		return (
-			<header mix={[vstack({ gap: 3, align: "stretch" })]}>
+			<div mix={[vstack({ gap: 3, align: "stretch" })]}>
 				<p mix={[eyebrow(), fg("brand")]}>{kindLabel(context, post)}</p>
 				<h1
 					mix={[
@@ -386,7 +440,7 @@ function PostHeader(handle: Handle<PostPage.Props>) {
 					{post.title}
 				</h1>
 				<EntryMeta post={post} context={context} minutes={layout === "article"} />
-			</header>
+			</div>
 		);
 	};
 }
@@ -493,50 +547,29 @@ function SeriesBox(handle: Handle<PostPage.Props>) {
 		let { context, view } = handle.props;
 		let { post } = view.article;
 		let index = view.series.findIndex((part) => part.path === post.path);
-		let next = view.series[index + 1];
 		return (
-			<aside
-				aria-label={`${post.series} series`}
+			<SeriesNav
 				data-slot="series-box"
+				title={post.series ?? ""}
+				parts={view.series.map((part) => ({
+					title: shortTitle(part),
+					href: context.href(part.path),
+					current: part.path === post.path,
+				}))}
+				header={
+					<p mix={[m(0), text("sm"), fg("neutral")]}>
+						This post is part {index + 1} of {view.series.length} in{" "}
+						<strong mix={[fg("neutral.emphasis")]}>{post.series}</strong>.
+					</p>
+				}
+				nextLabel="Next in the series"
 				mix={[
-					vstack({ gap: 3, align: "stretch" }),
 					raw({
-						padding: "1.25rem 1.25rem 1.25rem 1.5rem",
-						borderRadius: "var(--ui-radius-lg)",
-						backgroundColor: "var(--ui-brand-bg-tint)",
-						border: "1px solid var(--ui-brand-border)",
+						"--ui-series-nav-bg": "var(--ui-brand-bg-tint)",
+						"--ui-series-nav-border": "1px solid var(--ui-brand-border)",
 					}),
 				]}
-			>
-				<p mix={[m(0), text("sm"), fg("neutral")]}>
-					This post is part {index + 1} of {view.series.length} in{" "}
-					<strong mix={[fg("neutral.emphasis")]}>{post.series}</strong>.
-				</p>
-				<ol
-					mix={[m(0), raw({ paddingInlineStart: "1.25rem" }), vstack({ gap: 1, align: "stretch" })]}
-				>
-					{view.series.map((part) => (
-						<li key={part.path}>
-							{part.path === post.path ? (
-								<span aria-current="page" mix={[weight("bold"), fg("neutral.emphasis")]}>
-									{shortTitle(part)}
-								</span>
-							) : (
-								<a href={context.href(part.path)} mix={[textLink()]}>
-									{shortTitle(part)}
-								</a>
-							)}
-						</li>
-					))}
-				</ol>
-				{next ? (
-					<p mix={[m(0), text("sm"), weight("semibold")]}>
-						<a href={context.href(next.path)} mix={[textLink()]}>
-							Next in the series: {shortTitle(next)} <span aria-hidden="true">→</span>
-						</a>
-					</p>
-				) : null}
-			</aside>
+			/>
 		);
 	};
 }
@@ -594,58 +627,26 @@ function AuthorBox(handle: Handle<ContextProps.Props>) {
 	return () => {
 		let { href, site } = handle.props.context;
 		return (
-			<section
-				aria-labelledby="author-box-title"
+			<AuthorCard
 				data-slot="author-box"
-				mix={[
-					hstack({ gap: 4, align: "start" }),
-					raw({
-						padding: "1.25rem",
-						borderRadius: "var(--ui-radius-lg)",
-						backgroundColor: "var(--ui-neutral-bg-tint-hover)",
-					}),
-				]}
-			>
-				<Avatar size="lg" mix={[raw({ flex: "none" })]}>
-					<Avatar.Fallback>{site.author.initials}</Avatar.Fallback>
-				</Avatar>
-				<div mix={[vstack({ gap: 2, align: "stretch" }), raw({ minInlineSize: 0 })]}>
-					<h2
-						id="author-box-title"
-						mix={[m(0), raw({ fontSize: "1.0625rem" }), fg("neutral.emphasis")]}
-					>
-						About {site.author.name}
-					</h2>
-					<p
-						mix={[
-							m(0),
-							fg("neutral"),
-							raw({
-								fontFamily: "var(--demo-blog-reading-font)",
-								fontSize: "1rem",
-								lineHeight: 1.6,
-							}),
-						]}
-					>
+				variant="tinted"
+				name={site.author.name}
+				subtitle={site.author.role}
+				initials={site.author.initials}
+				href={href(ABOUT_PAGE)}
+				bio={
+					<span mix={[raw({ fontFamily: "var(--demo-blog-reading-font)", lineHeight: 1.6 })]}>
 						{site.author.bio}
-					</p>
-					<p
-						mix={[
-							m(0),
-							hstack({ gap: 4, align: "baseline" }),
-							raw({ flexWrap: "wrap" }),
-							text("sm"),
-						]}
-					>
-						<a href={href(ARCHIVE_PAGE)} mix={[textLink(), weight("semibold")]}>
-							View all posts by {site.author.name.split(" ")[0]} <span aria-hidden="true">→</span>
-						</a>
-						<a href={href(ABOUT_PAGE)} mix={[textLink()]}>
-							About this blog
-						</a>
-					</p>
-				</div>
-			</section>
+					</span>
+				}
+				links={[
+					{
+						label: `View all posts by ${site.author.name.split(" ")[0]}`,
+						href: href(ARCHIVE_PAGE),
+					},
+					{ label: "About this blog", href: href(ABOUT_PAGE) },
+				]}
+			/>
 		);
 	};
 }
@@ -669,48 +670,42 @@ function RelatedPosts(handle: Handle<RelatedPosts.Props>) {
 				<h2 id="related-title" mix={[m(0), raw({ fontSize: "1.25rem" }), fg("neutral.emphasis")]}>
 					Related posts
 				</h2>
-				<ul
-					mix={[
-						m(0),
-						p(0),
-						listStyle(),
-						raw({
-							display: "grid",
-							gap: "1rem",
-							gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 12rem), 1fr))",
-						}),
-					]}
-				>
-					{posts.map((post) => (
-						<li
-							key={post.path}
-							mix={[
-								vstack({ gap: 2, align: "stretch" }),
-								raw({
-									paddingBlockStart: "0.75rem",
-									borderBlockStart: "2px solid var(--ui-neutral-border)",
-								}),
-							]}
-						>
-							<p mix={[eyebrow(), fg("brand")]}>{kindLabel(context, post)}</p>
-							<a
-								href={context.href(post.path)}
-								mix={[
-									leading("snug"),
-									weight("semibold"),
-									fg("neutral.emphasis"),
-									raw({ textDecoration: "none", fontFamily: "var(--demo-blog-heading-font)" }),
-									hover(fg("brand")),
-								]}
-							>
-								{post.title}
-							</a>
-							<span mix={[text("xs"), fg("neutral.muted")]}>
-								<PostDate date={post.date} style="long" />
-							</span>
-						</li>
-					))}
-				</ul>
+				<HeadingScope level={3}>
+					<ul
+						mix={[
+							m(0),
+							p(0),
+							listStyle(),
+							raw({
+								display: "grid",
+								gap: "1rem",
+								gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 12rem), 1fr))",
+							}),
+						]}
+					>
+						{posts.map((post) => (
+							<li key={post.path}>
+								<PostEntry
+									mix={[
+										vars({ "ui-post-entry-title-size": "1rem" }),
+										raw({
+											paddingBlockStart: "0.75rem",
+											borderBlockStart: "2px solid var(--ui-neutral-border)",
+										}),
+									]}
+								>
+									<PostEntry.Kind mix={[sansFace()]}>{kindLabel(context, post)}</PostEntry.Kind>
+									<PostEntry.Title href={context.href(post.path)} mix={[sansFace()]}>
+										{post.title}
+									</PostEntry.Title>
+									<PostEntry.Meta mix={[text("xs")]}>
+										<PostDate date={post.date} style="long" />
+									</PostEntry.Meta>
+								</PostEntry>
+							</li>
+						))}
+					</ul>
+				</HeadingScope>
 			</section>
 		);
 	};
@@ -768,8 +763,8 @@ namespace ArchivePage {
 }
 
 /**
- * Every post by year and month, newest first, narrowed by type. Each month heading carries
- * its `YYYY-MM` id, which the sidebar's Archives widget links to.
+ * Every post by month, newest first, narrowed by type. Each month heading carries its
+ * `YYYY-MM` id, which the sidebar's Archives widget links to.
  */
 function ArchivePage(handle: Handle<ArchivePage.Props>) {
 	return () => {
@@ -784,17 +779,22 @@ function ArchivePage(handle: Handle<ArchivePage.Props>) {
 						title="Archives"
 						description={`${posts.length} ${label}, newest first, by the month they went out.`}
 					>
-						<FilterRow options={options} label="Filter the archive by type" />
+						<FilterLinks
+							items={options}
+							label="Filter the archive by type"
+							wrap
+							mix={[filterLook()]}
+						/>
 					</PageHeader>
 					<div data-slot="archive-list" mix={[vstack({ gap: 8, align: "stretch" })]}>
-						{groupByYear(posts).map((group) => (
+						{groupByYear(posts).map((year) => (
 							<section
-								key={group.year}
-								aria-labelledby={`year-${group.year}`}
+								key={year.year}
+								aria-labelledby={`year-${year.year}`}
 								mix={[vstack({ gap: 4, align: "stretch" })]}
 							>
 								<h2
-									id={`year-${group.year}`}
+									id={`year-${year.year}`}
 									mix={[
 										m(0),
 										hstack({ gap: 2, align: "baseline" }),
@@ -802,88 +802,41 @@ function ArchivePage(handle: Handle<ArchivePage.Props>) {
 										fg("neutral.emphasis"),
 									]}
 								>
-									{group.year}
+									{year.year}
 									<span mix={[text("sm"), weight("normal"), fg("neutral.muted")]}>
-										{group.posts.length} {group.posts.length === 1 ? "post" : "posts"}
+										{year.posts.length} {year.posts.length === 1 ? "post" : "posts"}
 									</span>
 								</h2>
-								{groupByMonth(group.posts).map((month) => (
-									<div key={month.month} mix={[vstack({ gap: 2, align: "stretch" })]}>
-										<h3
-											id={month.month}
-											mix={[
-												eyebrow(),
-												fg("brand"),
-												raw({
-													scrollMarginTop: "5rem",
-													paddingBlockEnd: "0.375rem",
-													borderBlockEnd: "1px solid var(--ui-neutral-border)",
-												}),
-											]}
-										>
-											{monthName(month.month)}
-										</h3>
-										<ul mix={[m(0), p(0), listStyle(), vstack({ gap: 0, align: "stretch" })]}>
-											{month.posts.map((post) => (
-												<li
-													key={post.path}
-													mix={[
-														raw({
-															display: "grid",
-															gridTemplateColumns: "4rem minmax(0, 1fr)",
-															columnGap: "1rem",
-															rowGap: "0.125rem",
-															paddingBlock: "0.5rem",
-															alignItems: "baseline",
-														}),
-														media(
-															"(min-width: 40rem)",
-															raw({ gridTemplateColumns: "4rem minmax(0, 1fr) 6rem" }),
-														),
-													]}
-												>
-													<span
-														mix={[
-															text("sm"),
-															fg("neutral.muted"),
-															raw({ fontVariantNumeric: "tabular-nums" }),
-														]}
-													>
-														<PostDate date={post.date} style="day" />
-													</span>
-													<a
-														href={context.href(post.path)}
-														mix={[
-															fg("neutral.emphasis"),
-															leading("snug"),
-															raw({
-																textDecoration: "none",
-																fontFamily: "var(--demo-blog-reading-font)",
-																fontSize: "1.0625rem",
-															}),
-															hover(fg("brand")),
-														]}
-													>
-														{post.title}
-													</a>
-													<span
-														mix={[
-															eyebrow(),
-															fg("neutral.muted"),
-															raw({ gridColumn: "2" }),
-															media(
-																"(min-width: 40rem)",
-																raw({ gridColumn: "3", textAlign: "end" }),
-															),
-														]}
-													>
-														{kindLabel(context, post)}
-													</span>
-												</li>
-											))}
-										</ul>
-									</div>
-								))}
+								<ArchiveList
+									data-slot="archive-months"
+									level={3}
+									jumpLabel={false}
+									countLabel={() => ""}
+									groups={groupByMonth(year.posts).map((group) => ({
+										label: monthName(group.month),
+										id: group.month,
+										entries: group.posts.map((post) => ({
+											date: post.date,
+											title: post.title,
+											href: context.href(post.path),
+											kind: kindLabel(context, post),
+										})),
+									}))}
+									mix={[
+										raw({
+											"--ui-archive-list-scroll-margin": "5rem",
+											"--ui-archive-list-title-font-family": "var(--demo-blog-reading-font)",
+											"--ui-archive-list-kind-font-family": "var(--demo-blog-heading-font)",
+											"--ui-archive-list-heading-font-family": "var(--demo-blog-heading-font)",
+											"--ui-archive-list-heading-font-size": "var(--ui-text-xs)",
+											"--ui-archive-list-heading-font-weight": "700",
+											"--ui-archive-list-heading-fg": "var(--ui-brand-fg)",
+											"--ui-archive-list-heading-text-transform": "uppercase",
+											"--ui-archive-list-heading-letter-spacing": "0.05em",
+											"--ui-archive-list-heading-border-color": "var(--ui-neutral-border)",
+										}),
+									]}
+								/>
 							</section>
 						))}
 					</div>
@@ -919,7 +872,6 @@ namespace TagsPage {
 function TagsPage(handle: Handle<TagsPage.Props>) {
 	return () => {
 		let { context, tags } = handle.props;
-		let alphabetical = [...tags].sort((a, b) => a.tag.localeCompare(b.tag));
 		return (
 			<SaltboxShell context={context}>
 				<div mix={[vstack({ gap: 8, align: "stretch" })]}>
@@ -928,7 +880,12 @@ function TagsPage(handle: Handle<TagsPage.Props>) {
 						description={`${tags.length} tags across ${context.posts.length} posts. The bigger the word, the more I have written about it.`}
 					/>
 					<div data-slot="topics-cloud">
-						<TagCloud tags={alphabetical} context={context} scale={1.5} />
+						<TagCloud
+							tags={cloudTags(context, tags)}
+							scale={1.5}
+							counts="hidden"
+							mix={[cloudLook()]}
+						/>
 					</div>
 					<dl mix={[m(0), vstack({ gap: 0, align: "stretch" })]}>
 						{tags.map((entry) => (
@@ -1032,7 +989,12 @@ function SearchPage(handle: Handle<SearchPage.Props>) {
 					>
 						<SearchForm context={context} id="search-page-query" query={trimmed} />
 						{matches.length > 0 ? (
-							<FilterRow options={options} label="Filter results by type" />
+							<FilterLinks
+								items={options}
+								label="Filter results by type"
+								wrap
+								mix={[filterLook()]}
+							/>
 						) : null}
 					</PageHeader>
 					{results.length > 0 ? (
@@ -1058,7 +1020,6 @@ namespace NothingFound {
 function NothingFound(handle: Handle<NothingFound.Props>) {
 	return () => {
 		let { context, query } = handle.props;
-		let counts = countTags(context.posts).sort((a, b) => a.tag.localeCompare(b.tag));
 		return (
 			<div
 				data-slot="nothing-found"
@@ -1075,7 +1036,12 @@ function NothingFound(handle: Handle<NothingFound.Props>) {
 						? "Type a word or two above, or browse by topic:"
 						: "Nothing matched every word. Try fewer or broader words, or browse by topic:"}
 				</p>
-				<TagCloud tags={counts} context={context} scale={1.2} />
+				<TagCloud
+					tags={cloudTags(context, countTags(context.posts))}
+					scale={1.2}
+					counts="hidden"
+					mix={[cloudLook()]}
+				/>
 			</div>
 		);
 	};
@@ -1258,40 +1224,36 @@ namespace RecentList {
 		posts: DemoBlogPost[];
 	}
 }
-
-/** Posts as a short list of title, kind and date. */
+/** Posts as a short list of title, kind and date, each titled as an `h3` under its section. */
 function RecentList(handle: Handle<RecentList.Props>) {
 	return () => {
 		let { context, posts } = handle.props;
 		return (
-			<ul mix={[m(0), p(0), listStyle(), vstack({ gap: 0, align: "stretch" })]}>
-				{posts.map((post) => (
-					<li
-						key={post.path}
-						mix={[
-							vstack({ gap: 1, align: "stretch" }),
-							raw({
-								paddingBlock: "0.75rem",
-								borderBlockEnd: "1px solid var(--ui-neutral-border)",
-							}),
-						]}
-					>
-						<a
-							href={context.href(post.path)}
-							mix={[
-								textLink(),
-								weight("semibold"),
-								raw({ fontFamily: "var(--demo-blog-heading-font)" }),
-							]}
-						>
-							{post.title}
-						</a>
-						<span mix={[text("xs"), fg("neutral.muted")]}>
-							{kindLabel(context, post)} · <PostDate date={post.date} style="long" />
-						</span>
-					</li>
-				))}
-			</ul>
+			<HeadingScope level={3}>
+				<ul mix={[m(0), p(0), listStyle(), vstack({ gap: 0, align: "stretch" })]}>
+					{posts.map((post) => (
+						<li key={post.path}>
+							<PostEntry
+								mix={[
+									vars({ "ui-post-entry-title-size": "1rem" }),
+									raw({
+										paddingBlock: "0.75rem",
+										borderBlockEnd: "1px solid var(--ui-neutral-border)",
+									}),
+								]}
+							>
+								<PostEntry.Title href={context.href(post.path)} mix={[sansFace()]}>
+									{post.title}
+								</PostEntry.Title>
+								<PostEntry.Meta mix={[text("xs")]}>
+									<span>{kindLabel(context, post)}</span>
+									<PostDate date={post.date} style="long" />
+								</PostEntry.Meta>
+							</PostEntry>
+						</li>
+					))}
+				</ul>
+			</HeadingScope>
 		);
 	};
 }

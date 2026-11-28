@@ -16,13 +16,14 @@ import { raw } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
 import { media } from "@sdxc/u/responsive";
 import { m, p } from "@sdxc/u/size";
+import { when } from "@sdxc/u/state";
 import { pretty, text, weight } from "@sdxc/u/typography";
-import { Avatar, Typeset } from "@sdxc/ui";
+import { Typeset } from "@sdxc/ui";
+import { AuthorCard, NewsletterForm } from "@sdxc/ui/blog";
 
 import type { DemoBlogContext, DemoBlogView } from "~/resources/views/demo-blogs";
 
 import { ARCHIVE_PAGE, FEED_PAGE, SUBSCRIBE_PAGE, TAGS_PAGE } from "~/resources/views/demo-blogs";
-import { NewsletterForm } from "~/resources/views/demo-blogs/parts";
 import {
 	ArchivePage,
 	SearchForm,
@@ -133,41 +134,24 @@ function AboutPage(handle: Handle<AboutPage.Props>) {
 					>
 						{site.about()}
 					</Typeset>
-					<aside
-						aria-label="Elsewhere"
-						data-slot="understory-about-card"
+					<AuthorCard
+						name={site.author.name}
+						initials={site.author.initials}
+						bio={site.author.bio}
+						links={[
+							...site.author.links,
+							{ label: "Newsletter", href: href(SUBSCRIBE_PAGE) },
+							{ label: "RSS feed", href: href(FEED_PAGE) },
+						]}
+						label="Elsewhere"
+						layout="stack"
+						variant="tinted"
 						mix={[
 							tinted(140),
-							p(5),
-							vstack({ gap: 3, align: "start" }),
 							raw({ alignSelf: "start" }),
+							when("& [data-slot='author-card-bio']", [text("sm"), fg("neutral.muted")]),
 						]}
-					>
-						<Avatar size="lg">
-							<Avatar.Fallback>{site.author.initials}</Avatar.Fallback>
-						</Avatar>
-						<p mix={[m(0), weight("semibold"), fg("neutral.emphasis")]}>{site.author.name}</p>
-						<p mix={[m(0), text("sm"), fg("neutral.muted"), pretty()]}>{site.author.bio}</p>
-						<ul mix={[m(0), raw({ paddingInlineStart: "1.1rem" }), text("sm")]}>
-							{site.author.links.map((link) => (
-								<li>
-									<a href={link.href} rel="noreferrer" mix={[quietLink(), fg("brand")]}>
-										{link.label}
-									</a>
-								</li>
-							))}
-							<li>
-								<a href={href(SUBSCRIBE_PAGE)} mix={[quietLink(), fg("brand")]}>
-									Newsletter
-								</a>
-							</li>
-							<li>
-								<a href={href(FEED_PAGE)} mix={[quietLink(), fg("brand")]}>
-									RSS feed
-								</a>
-							</li>
-						</ul>
-					</aside>
+					/>
 				</div>
 			</Wrap>
 		);

@@ -81,6 +81,7 @@ describe("buildComponentsNav", () => {
 		["Chat", "/api/ui/chat-foundations"],
 		["Color", "/api/ui/color-foundations"],
 		["App", "/api/ui/app-foundations"],
+		["Blog", "/api/ui/blog-foundations"],
 	])("opens the %s group on its Foundations page", async (group, href) => {
 		let tree = await buildComponentsNav();
 		let section = tree.sections.find((entry) => entry.title === group);
@@ -107,12 +108,13 @@ describe("buildComponentsNav", () => {
 			"Travel",
 			"Finance",
 			"Schedule",
+			"Blog",
 			"Mixins",
 			"Behaviors",
 			"Animations",
 			"Styles",
 		]);
-		expect(tree.sections.at(14)?.entries).toContainEqual({
+		expect(tree.sections.at(15)?.entries).toContainEqual({
 			title: "hotkey",
 			href: "/api/ui/mixins/hotkey",
 		});
@@ -135,11 +137,30 @@ describe("namespace groups", () => {
 			"TimeGrid",
 			"YearView",
 		]);
+		expect(titles("Blog")).toEqual([
+			"Foundations",
+			"ArchiveList",
+			"ArticleLayout",
+			"AuthorCard",
+			"BlogMasthead",
+			"LinkHost",
+			"NewsletterForm",
+			"PostByline",
+			"PostEntry",
+			"PostStream",
+			"SeriesNav",
+			"TagCloud",
+			"TagList",
+			"Widget",
+		]);
+		expect(titles("Components")).toEqual(expect.arrayContaining(["FilterLinks", "Pager"]));
 		expect(titles("Landing")).toEqual(
 			expect.arrayContaining(["LandingHero", "FlowDiagram", "LandingSection", "SiteHeader"]),
 		);
-		expect(titles("Docs")).toEqual(
-			expect.arrayContaining(["DocsLayout", "DocsNav", "TableOfContents", "CodeBlock", "Callout"]),
+		expect(titles("Docs")).toEqual(expect.arrayContaining(["DocsLayout", "DocsNav", "Steps"]));
+		expect(titles("Docs")).not.toContain("TableOfContents");
+		expect(titles("Components")).toEqual(
+			expect.arrayContaining(["TableOfContents", "CodeBlock", "Callout", "AnchorHeading"]),
 		);
 		expect(titles("Chat")).toEqual(
 			expect.arrayContaining([
@@ -178,12 +199,12 @@ describe("namespace groups", () => {
 			["Landing", "Docs", "Chat", "Color", "App"].map(
 				(section) => titles(section).filter((title) => title !== "Foundations").length,
 			),
-		).toEqual([51, 24, 13, 7, 51]);
+		).toEqual([51, 19, 13, 7, 51]);
 		expect(titles("Components")).toEqual(
 			expect.arrayContaining(["Accordion", "CtaGroup", "DialogDismiss", "Sidebar"]),
 		);
 		expect(titles("Components")).not.toContain("LandingSection");
-		expect(titles("Components")).not.toContain("Callout");
+		expect(titles("Components")).not.toContain("DocsLayout");
 	});
 });
 

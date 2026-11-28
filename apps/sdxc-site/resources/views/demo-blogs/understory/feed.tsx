@@ -15,7 +15,7 @@ import { hstack, vstack } from "@sdxc/u/layout";
 import { media } from "@sdxc/u/responsive";
 import { m, p } from "@sdxc/u/size";
 import { leading, pretty, text, weight } from "@sdxc/u/typography";
-import { Avatar } from "@sdxc/ui";
+import { Avatar, FilterLinks, Pager } from "@sdxc/ui";
 
 import type { DemoBlogPost } from "~/app/services/demo-blogs";
 import type { DemoBlogContext, DemoBlogFeedView } from "~/resources/views/demo-blogs";
@@ -24,12 +24,12 @@ import { countKinds, countTags, listSeries } from "~/app/services/demo-blogs";
 import { TAGS_PAGE } from "~/resources/views/demo-blogs";
 import {
 	CardGrid,
-	FilterChips,
 	GardenCard,
+	kindFilter,
+	KindDot,
 	kindHue,
 	labelFace,
 	partTitle,
-	Pager,
 	quietLink,
 	SectionTitle,
 	tinted,
@@ -80,7 +80,7 @@ export function FeedPage(handle: Handle<FeedPage.Props>) {
 							<GardenCard context={context} post={post} />
 						))}
 					</CardGrid>
-					<Pager page={view.page} pageCount={view.pageCount} pageHref={view.pageHref} />
+					<FeedPager view={view} />
 				</section>
 			</Wrap>
 		);
@@ -284,19 +284,23 @@ function FilterBar(handle: Handle<FilterBar.Props>) {
 	return () => {
 		let { context, type } = handle.props;
 		let { href, posts, site } = context;
-		let types: FilterChips.Chip[] = [
+		let types: FilterLinks.Item[] = [
 			{ label: "Everything", href: href(), count: posts.length, current: type === null },
 			...countKinds(site, posts).map(({ count, kind }) => ({
-				label: site.kinds[kind]?.label ?? kind,
+				label: (
+					<>
+						<KindDot kind={kind} />
+						{site.kinds[kind]?.label ?? kind}
+					</>
+				),
 				href: `${href()}?type=${kind}`,
 				count,
 				current: type === kind,
-				hue: kindHue(kind),
 			})),
 		];
 		return (
 			<div data-slot="understory-filters" mix={[vstack({ gap: 3, align: "stretch" })]}>
-				<FilterChips label="Filter by type" chips={types} />
+				<FilterLinks label="Filter by type" items={types} wrap mix={[kindFilter()]} />
 				<nav aria-label="Browse by topic">
 					<p
 						mix={[
@@ -317,6 +321,38 @@ function FilterBar(handle: Handle<FilterBar.Props>) {
 					</p>
 				</nav>
 			</div>
+		);
+	};
+}
+
+namespace FeedPager {
+	export interface Props {
+		view: DemoBlogFeedView;
+	}
+}
+
+/** "Newer" and "Older" around the page's place, or nothing for a feed that fits one page. */
+function FeedPager(handle: Handle<FeedPager.Props>) {
+	return () => {
+		let { page, pageCount, pageHref } = handle.props.view;
+		if (pageCount <= 1) return null;
+		return (
+			<Pager
+				label="Pages"
+				previous={page > 1 ? { href: pageHref(page - 1), label: "Newer" } : undefined}
+				next={page < pageCount ? { href: pageHref(page + 1), label: "Older" } : undefined}
+				mix={[
+					raw({
+						"--ui-pager-link-radius": "999px",
+						"--ui-pager-link-padding": "0.625rem 1rem",
+						"--ui-pager-link-hover-bg": "var(--ui-neutral-bg-tint-hover)",
+					}),
+				]}
+			>
+				<span mix={[...labelFace()]}>
+					Page {page} of {pageCount}
+				</span>
+			</Pager>
 		);
 	};
 }

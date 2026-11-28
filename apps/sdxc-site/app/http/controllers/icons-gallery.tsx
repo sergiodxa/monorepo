@@ -14,7 +14,8 @@ import { raw } from "@sdxc/u/general";
 import { vstack } from "@sdxc/u/layout";
 import { m } from "@sdxc/u/size";
 import { text } from "@sdxc/u/typography";
-import { Callout, CodeBlock, DocsPageHeader, InstallCommand } from "@sdxc/ui/docs";
+import { Callout, CodeBlock } from "@sdxc/ui";
+import { DocsPageHeader, InstallCommand } from "@sdxc/ui/docs";
 import { createAction } from "remix/router";
 
 import type { Anchor } from "~/app/services/article";

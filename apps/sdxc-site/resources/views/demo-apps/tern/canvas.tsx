@@ -17,7 +17,7 @@ import { m, p, pb, pi } from "@sdxc/u/size";
 import { text, truncate, weight } from "@sdxc/u/typography";
 import { Badge, LinkButton, Typeset } from "@sdxc/ui";
 import { Skeleton } from "@sdxc/ui/app/skeleton";
-import { CodeBlock } from "@sdxc/ui/docs/code-block";
+import { CodeBlock } from "@sdxc/ui/code-block";
 
 import type { Conversation } from "~/resources/views/demo-apps/tern/data";
 

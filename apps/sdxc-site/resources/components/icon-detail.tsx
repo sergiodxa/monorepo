@@ -16,7 +16,7 @@ import { listStyle, raw } from "@sdxc/u/general";
 import { flexWrap, hstack, vstack } from "@sdxc/u/layout";
 import { aspect, is, m, p } from "@sdxc/u/size";
 import { text } from "@sdxc/u/typography";
-import { CodeBlock } from "@sdxc/ui/docs";
+import { CodeBlock } from "@sdxc/ui";
 
 import type { IconStyle } from "~/app/services/icon-style";
 import type { IconEntry } from "~/app/services/icons";

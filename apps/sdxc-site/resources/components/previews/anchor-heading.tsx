@@ -7,8 +7,7 @@
  */
 
 import { is } from "@sdxc/u/size";
-import { Typeset } from "@sdxc/ui";
-import { AnchorHeading } from "@sdxc/ui/docs";
+import { AnchorHeading, Typeset } from "@sdxc/ui";
 
 /** The source the page shows, matching the markup below. */
 const CODE = `<Typeset preset="docs">

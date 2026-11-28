@@ -35,7 +35,7 @@ const MODULES: Record<string, () => Promise<object>> = {
 	"@sdxc/ui/app/save-bar": () => import("@sdxc/ui/app/save-bar"),
 	"@sdxc/ui/app/settings-section": () => import("@sdxc/ui/app/settings-section"),
 	"@sdxc/ui/confirm": () => import("@sdxc/ui/confirm"),
-	"@sdxc/ui/docs/copy-button": () => import("@sdxc/ui/docs/copy-button"),
+	"@sdxc/ui/copy-button": () => import("@sdxc/ui/copy-button"),
 	"@sdxc/ui/app/toasts": () => import("@sdxc/ui/app/toasts"),
 };
 

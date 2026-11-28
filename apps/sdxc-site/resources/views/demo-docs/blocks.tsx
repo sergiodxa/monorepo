@@ -15,14 +15,8 @@ import { fg } from "@sdxc/u/color";
 import { raw } from "@sdxc/u/general";
 import { hstack } from "@sdxc/u/layout";
 import { font, text, weight } from "@sdxc/u/typography";
-import {
-	AnchorHeading,
-	Callout,
-	CodeBlock,
-	CodeTabs,
-	InstallCommand,
-	PropsTable,
-} from "@sdxc/ui/docs";
+import { AnchorHeading, Callout, CodeBlock } from "@sdxc/ui";
+import { CodeTabs, InstallCommand, PropsTable } from "@sdxc/ui/docs";
 
 /** The copy button's strings on every code block of every demo. */
 export const CODE_LABELS: CodeBlock.Labels = { copy: "Copy code", copied: "Copied" };

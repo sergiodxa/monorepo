@@ -7,7 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { DocsHub, DocsTree, NextSteps, TableOfContents } from "@sdxc/ui/docs";
+import type { TableOfContents } from "@sdxc/ui";
+import type { DocsHub, DocsTree, NextSteps } from "@sdxc/ui/docs";
 import type { RemixNode } from "remix/component";
 
 import type { PaletteScale } from "~/resources/components/demo-theme";

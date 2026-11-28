@@ -16,8 +16,8 @@ import { raw } from "@sdxc/u/general";
 import { gap, grid, gridTemplate, vstack } from "@sdxc/u/layout";
 import { m, p } from "@sdxc/u/size";
 import { font, leading, nowrap, text, weight } from "@sdxc/u/typography";
-import { Typeset } from "@sdxc/ui";
-import { CodeBlock, DocsPageHeader } from "@sdxc/ui/docs";
+import { CodeBlock, Typeset } from "@sdxc/ui";
+import { DocsPageHeader } from "@sdxc/ui/docs";
 
 import type { AppContext } from "~/app/initializers/router";
 import type { Anchor } from "~/app/services/article";

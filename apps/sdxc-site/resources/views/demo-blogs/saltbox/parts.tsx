@@ -1,7 +1,7 @@
 /**
  * The pieces Saltbox's pages share: a post as the classic loop draws it (title, "Posted on"
- * meta line, excerpt, "Continue reading" and tags), shaped per kind, plus the search form,
- * the type filter row and the archive-style page header.
+ * meta line, excerpt, "Continue reading" and tags), shaped per kind, plus the search form
+ * and the archive-style page header.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -13,18 +13,19 @@ import { ArrowUpRightIcon, PinIcon, TagIcon } from "@sdxc/icons";
 import { iife } from "@sdxc/iife";
 import { visuallyHidden } from "@sdxc/u/a11y";
 import { fg } from "@sdxc/u/color";
-import { listStyle, raw } from "@sdxc/u/general";
+import { raw, vars } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
 import { m, p } from "@sdxc/u/size";
 import { focusVisible, hover } from "@sdxc/u/state";
 import { balance, leading, pretty, text, tracking, weight } from "@sdxc/u/typography";
-import { Badge, Button, SearchField } from "@sdxc/ui";
+import { Badge, Button, HeadingScope, SearchField } from "@sdxc/ui";
+import { LinkHost, linkHost, PostEntry, TagList } from "@sdxc/ui/blog";
 
 import type { DemoBlogPost } from "~/app/services/demo-blogs";
 import type { DemoBlogContext, DemoBlogLayout } from "~/resources/views/demo-blogs";
 
 import { ABOUT_PAGE, SEARCH_PAGE, TAGS_PAGE } from "~/resources/views/demo-blogs";
-import { linkHost, PostBody, PostDate } from "~/resources/views/demo-blogs/parts";
+import { PostBody, PostDate } from "~/resources/views/demo-blogs/parts";
 
 /**
  * The layout a post's kind draws it with.
@@ -65,6 +66,63 @@ export function eyebrow() {
 	];
 }
 
+/** The blog's interface sans at its heading weight, for a kit part's kind label or title. */
+export function sansFace() {
+	return [weight("bold"), raw({ fontFamily: "var(--demo-blog-heading-font)" })];
+}
+
+/** A post's lead set in the reading serif, the size the loop's excerpts read at. */
+function excerptFace() {
+	return [
+		fg("neutral.emphasis"),
+		raw({
+			fontFamily: "var(--demo-blog-reading-font)",
+			fontSize: "1.125rem",
+			lineHeight: 1.65,
+		}),
+	];
+}
+
+/**
+ * Saltbox's filter pills through the kit's properties: squared, outlined on hover, the
+ * current one filled in brand red.
+ */
+export function filterLook() {
+	return raw({
+		"--ui-filter-links-gap": "0.25rem",
+		"--ui-filter-links-link-padding": "0.3rem 0.65rem",
+		"--ui-filter-links-link-radius": "var(--ui-radius-md)",
+		"--ui-filter-links-link-border-width": "1px",
+		"--ui-filter-links-link-border-color": "transparent",
+		"--ui-filter-links-link-font-family": "var(--ui-font-sans)",
+		"--ui-filter-links-link-font-weight": "400",
+		"--ui-filter-links-link-hover-bg": "transparent",
+		"--ui-filter-links-link-hover-fg": "var(--ui-brand-fg)",
+		"--ui-filter-links-link-hover-border-color": "var(--ui-neutral-border)",
+		"--ui-filter-links-current-bg": "var(--ui-brand-bg-solid)",
+		"--ui-filter-links-current-fg": "var(--ui-brand-fg-on-solid)",
+	});
+}
+
+namespace FilterLabel {
+	export interface Props {
+		label: string;
+		count: number;
+	}
+}
+
+/** A filter's label with its count in parentheses, the way classic category lists print it. */
+export function FilterLabel(handle: Handle<FilterLabel.Props>) {
+	return () => (
+		<>
+			{handle.props.label}{" "}
+			<span mix={[raw({ opacity: 0.75, fontVariantNumeric: "tabular-nums" })]}>
+				({handle.props.count})
+			</span>
+		</>
+	);
+}
+
 namespace PostProps {
 	export interface Props {
 		post: DemoBlogPost;
@@ -85,36 +143,28 @@ export function EntryMeta(handle: Handle<EntryMeta.Props>) {
 		let { context, minutes, post } = handle.props;
 		let label = context.site.kinds[post.kind]?.label ?? post.kind;
 		return (
-			<p
-				data-slot="entry-meta"
-				mix={[
-					m(0),
-					text("sm"),
-					fg("neutral.muted"),
-					leading("snug"),
-					raw({ fontFamily: "var(--ui-font-sans)" }),
-				]}
-			>
-				Posted on{" "}
-				<a href={context.href(post.path)} mix={[textLink()]}>
-					<PostDate date={post.date} style="long" />
-				</a>{" "}
-				by{" "}
-				<a href={context.href(ABOUT_PAGE)} mix={[textLink()]}>
-					{context.site.author.name}
-				</a>{" "}
-				in{" "}
-				<a href={`${context.href()}?type=${post.kind}`} mix={[textLink()]}>
-					{label}
-				</a>
-				{minutes ? <span> · {post.minutes} min read</span> : null}
+			<PostEntry.Meta mix={[raw({ fontFamily: "var(--ui-font-sans)" })]}>
+				<span>
+					Posted on{" "}
+					<a href={context.href(post.path)} mix={[textLink()]}>
+						<PostDate date={post.date} style="long" />
+					</a>{" "}
+					by{" "}
+					<a href={context.href(ABOUT_PAGE)} mix={[textLink()]}>
+						{context.site.author.name}
+					</a>{" "}
+					in{" "}
+					<a href={`${context.href()}?type=${post.kind}`} mix={[textLink()]}>
+						{label}
+					</a>
+				</span>
+				{minutes ? <span>{post.minutes} min read</span> : null}
 				{post.updated ? (
 					<span>
-						{" "}
-						· Updated <PostDate date={post.updated} style="long" />
+						Updated <PostDate date={post.updated} style="long" />
 					</span>
 				) : null}
-			</p>
+			</PostEntry.Meta>
 		);
 	};
 }
@@ -132,10 +182,9 @@ export function TagLinks(handle: Handle<TagLinks.Props>) {
 		let { context, tags } = handle.props;
 		if (tags.length === 0) return null;
 		return (
-			<p
+			<div
 				data-slot="entry-tags"
 				mix={[
-					m(0),
 					hstack({ gap: 2, align: "center" }),
 					raw({ flexWrap: "wrap", fontFamily: "var(--ui-font-sans)" }),
 					text("sm"),
@@ -144,15 +193,22 @@ export function TagLinks(handle: Handle<TagLinks.Props>) {
 			>
 				<TagIcon size={14} aria-hidden="true" />
 				<span>Tagged</span>
-				{tags.map((tag, index) => (
-					<span key={tag}>
-						<a href={context.href(`${TAGS_PAGE}/${encodeURIComponent(tag)}`)} mix={[textLink()]}>
-							{tag}
-						</a>
-						{index < tags.length - 1 ? "," : null}
-					</span>
-				))}
-			</p>
+				<TagList
+					prefix=""
+					mix={[
+						raw({
+							"--ui-tag-list-gap": "0",
+							"--ui-tag-list-separator": '",\\00a0"',
+							"--ui-tag-list-link-fg": "var(--ui-brand-fg)",
+							"--ui-tag-list-link-hover-fg": "var(--ui-brand-fg)",
+						}),
+					]}
+					tags={tags.map((tag) => ({
+						label: tag,
+						href: context.href(`${TAGS_PAGE}/${encodeURIComponent(tag)}`),
+					}))}
+				/>
+			</div>
 		);
 	};
 }
@@ -197,12 +253,13 @@ namespace Entry {
 /**
  * One post as the loop draws it. Articles and tutorials show their excerpt and "Continue
  * reading"; a note shows in full; a link names where it goes; a term reads as a definition.
+ * Its title takes the ambient heading level, so a list sets it with a `HeadingScope`.
  */
 export function Entry(handle: Handle<Entry.Props>) {
 	return () => {
-		let { context, featured, post } = handle.props;
+		let { context, featured = false, post } = handle.props;
 		let layout = layoutOf(context, post);
-		let titleHref = layout === "bookmark" && post.url ? post.url : context.href(post.path);
+		let bookmark = layout === "bookmark" && Boolean(post.url);
 		let titleSize = iife(() => {
 			if (layout === "note") return "1.3125rem";
 			if (featured) return "clamp(1.75rem, 1.3rem + 1.6vw, 2.25rem)";
@@ -210,84 +267,57 @@ export function Entry(handle: Handle<Entry.Props>) {
 		});
 
 		return (
-			<article
+			<PostEntry
+				featured={featured}
 				data-slot={featured ? "featured-post" : "entry"}
-				data-layout={layout}
 				mix={[
-					vstack({ gap: 3, align: "stretch" }),
+					vars({ "ui-post-entry-title-size": titleSize }),
 					featured
-						? raw({
-								padding: "1.5rem",
-								borderRadius: "var(--ui-radius-lg)",
-								backgroundColor: "var(--ui-brand-bg-tint)",
-								border: "1px solid var(--ui-brand-border)",
-								borderInlineStart: "4px solid var(--ui-brand-bg-solid)",
-							})
+						? []
 						: raw({
 								paddingBlock: "2.25rem",
 								borderBlockEnd: "1px solid var(--ui-neutral-border)",
 							}),
 				]}
 			>
-				<header mix={[vstack({ gap: 2, align: "stretch" })]}>
-					<div mix={[hstack({ gap: 2, align: "center" }), raw({ flexWrap: "wrap" })]}>
-						{featured ? (
-							<Badge color="brand">
-								<Badge.Icon>
-									<PinIcon />
-								</Badge.Icon>
-								<Badge.Text>Featured</Badge.Text>
-							</Badge>
-						) : null}
-						<p mix={[eyebrow(), fg("brand")]}>
-							{kindLabel(context, post)}
-							{post.series ? ` · Part ${post.part} of ${post.series}` : null}
-						</p>
-					</div>
-					<h2
-						mix={[
-							m(0),
-							leading("tight"),
-							tracking("tight"),
-							balance(),
-							raw({
-								fontSize: titleSize,
-							}),
-						]}
-					>
-						<a
-							href={titleHref}
-							rel={layout === "bookmark" ? "noreferrer" : undefined}
+				<div mix={[hstack({ gap: 2, align: "center" }), raw({ flexWrap: "wrap" })]}>
+					{featured ? (
+						<Badge color="brand">
+							<Badge.Icon>
+								<PinIcon />
+							</Badge.Icon>
+							<Badge.Text>Featured</Badge.Text>
+						</Badge>
+					) : null}
+					<PostEntry.Kind mix={[sansFace()]}>
+						{kindLabel(context, post)}
+						{post.series ? ` · Part ${post.part} of ${post.series}` : null}
+					</PostEntry.Kind>
+				</div>
+				<PostEntry.Title
+					href={bookmark && post.url ? post.url : context.href(post.path)}
+					rel={bookmark ? "noreferrer" : undefined}
+					mix={[sansFace()]}
+				>
+					{post.title}
+					{bookmark ? (
+						<span
 							mix={[
-								fg("neutral.emphasis"),
-								raw({ textDecoration: "none" }),
-								hover(fg("brand")),
-								focusVisible(
-									raw({ outline: "2px solid var(--ui-brand-ring)", outlineOffset: "2px" }),
-								),
+								raw({
+									display: "inline-flex",
+									marginInlineStart: "0.3em",
+									verticalAlign: "-0.1em",
+								}),
 							]}
 						>
-							{post.title}
-							{layout === "bookmark" ? (
-								<span
-									mix={[
-										raw({
-											display: "inline-flex",
-											marginInlineStart: "0.3em",
-											verticalAlign: "-0.1em",
-										}),
-									]}
-								>
-									<ArrowUpRightIcon size={20} aria-label="(opens the linked site)" />
-								</span>
-							) : null}
-						</a>
-					</h2>
-					<EntryMeta post={post} context={context} minutes={layout === "article"} />
-				</header>
+							<ArrowUpRightIcon size={20} aria-label="(opens the linked site)" />
+						</span>
+					) : null}
+				</PostEntry.Title>
+				<EntryMeta post={post} context={context} minutes={layout === "article"} />
 				<EntryBody post={post} context={context} />
 				<TagLinks tags={post.tags} context={context} />
-			</article>
+			</PostEntry>
 		);
 	};
 }
@@ -300,38 +330,42 @@ function EntryBody(handle: Handle<PostProps.Props>) {
 		let permalink = context.href(post.path);
 
 		if (layout === "note" && post.body !== null) {
-			return <PostBody document={post.body} preset="docs" />;
+			return (
+				<PostEntry.Body>
+					<PostBody document={post.body} preset="docs" />
+				</PostEntry.Body>
+			);
 		}
 		if (layout === "bookmark") {
 			return (
-				<div mix={[vstack({ gap: 3, align: "stretch" })]}>
-					<Excerpt>{post.description}</Excerpt>
+				<>
+					<PostEntry.Lead mix={[excerptFace()]}>{post.description}</PostEntry.Lead>
 					<p mix={[m(0), hstack({ gap: 4, align: "baseline" }), raw({ flexWrap: "wrap" })]}>
 						{post.url ? (
-							<a
+							<LinkHost
 								href={post.url}
-								rel="noreferrer"
 								mix={[
-									textLink(),
+									fg("brand"),
 									weight("semibold"),
 									raw({ fontFamily: "var(--ui-font-sans)", fontSize: "0.9375rem" }),
+									hover(raw({ textDecoration: "underline" })),
 								]}
 							>
-								Visit {linkHost(post.url)} <span aria-hidden="true">↗</span>
-							</a>
+								Visit {linkHost(post.url)}
+							</LinkHost>
 						) : null}
 						<ReadMore href={permalink} label="Why I saved it" title={post.title} />
 					</p>
-				</div>
+				</>
 			);
 		}
 		if (layout === "term") {
 			return (
-				<div mix={[vstack({ gap: 3, align: "stretch" })]}>
-					<p
+				<>
+					<PostEntry.Lead
 						mix={[
-							m(0),
 							p(0, 0, 0, 4),
+							fg("neutral.emphasis"),
 							raw({
 								borderInlineStart: "3px solid var(--ui-neutral-border-hover)",
 								fontFamily: "var(--demo-blog-reading-font)",
@@ -339,52 +373,25 @@ function EntryBody(handle: Handle<PostProps.Props>) {
 								fontSize: "1.125rem",
 								lineHeight: 1.55,
 							}),
-							fg("neutral.emphasis"),
 						]}
 					>
 						{post.description}
-					</p>
+					</PostEntry.Lead>
 					<p mix={[m(0)]}>
 						<ReadMore href={permalink} label="Read the full entry" title={post.title} />
 					</p>
-				</div>
+				</>
 			);
 		}
 		return (
-			<div mix={[vstack({ gap: 3, align: "stretch" })]}>
-				<Excerpt>{post.description}</Excerpt>
+			<>
+				<PostEntry.Lead mix={[excerptFace()]}>{post.description}</PostEntry.Lead>
 				<p mix={[m(0)]}>
 					<ReadMore href={permalink} label="Continue reading" title={post.title} />
 				</p>
-			</div>
+			</>
 		);
 	};
-}
-
-namespace Excerpt {
-	export interface Props {
-		children: RemixNode;
-	}
-}
-
-/** A post's lead set in the reading serif, the size the loop's excerpts read at. */
-export function Excerpt(handle: Handle<Excerpt.Props>) {
-	return () => (
-		<p
-			mix={[
-				m(0),
-				pretty(),
-				fg("neutral.emphasis"),
-				raw({
-					fontFamily: "var(--demo-blog-reading-font)",
-					fontSize: "1.125rem",
-					lineHeight: 1.65,
-				}),
-			]}
-		>
-			{handle.props.children}
-		</p>
-	);
 }
 
 namespace EntryList {
@@ -394,16 +401,16 @@ namespace EntryList {
 	}
 }
 
-/** Posts drawn one after another in the loop, each ruled off from the next. */
+/** Posts drawn one after another in the loop, each ruled off from the next, titled as `h2`s. */
 export function EntryList(handle: Handle<EntryList.Props>) {
 	return () => {
 		let { context, posts } = handle.props;
 		return (
-			<div data-slot="entry-list" mix={[vstack({ gap: 0, align: "stretch" })]}>
+			<HeadingScope level={2} data-slot="entry-list" mix={[vstack({ gap: 0, align: "stretch" })]}>
 				{posts.map((post) => (
 					<Entry key={post.path} post={post} context={context} />
 				))}
-			</div>
+			</HeadingScope>
 		);
 	};
 }
@@ -439,68 +446,6 @@ export function SearchForm(handle: Handle<SearchForm.Props>) {
 					Search
 				</Button>
 			</form>
-		);
-	};
-}
-
-export namespace FilterRow {
-	export interface Props {
-		/** "Everything" first, then one entry per kind with posts. */
-		options: Array<{ label: string; href: string; count: number; current: boolean }>;
-		/** What the row narrows, for its landmark name. */
-		label: string;
-	}
-}
-
-/** A row of type filters with their counts, the current one marked and unlinked. */
-export function FilterRow(handle: Handle<FilterRow.Props>) {
-	return () => {
-		let { label, options } = handle.props;
-		return (
-			<nav aria-label={label} data-slot="type-filter">
-				<ul
-					mix={[
-						m(0),
-						p(0),
-						listStyle(),
-						hstack({ gap: 1, align: "center" }),
-						raw({ flexWrap: "wrap", fontFamily: "var(--ui-font-sans)" }),
-						text("sm"),
-					]}
-				>
-					{options.map((option) => (
-						<li key={option.href}>
-							<a
-								href={option.href}
-								aria-current={option.current ? "page" : undefined}
-								mix={[
-									hstack({ gap: 1, align: "baseline" }),
-									raw({
-										padding: "0.3rem 0.65rem",
-										borderRadius: "var(--ui-radius-md)",
-										textDecoration: "none",
-										border: "1px solid transparent",
-									}),
-									option.current
-										? [fg("brand.onSolid"), raw({ backgroundColor: "var(--ui-brand-bg-solid)" })]
-										: [
-												fg("neutral"),
-												hover([fg("brand"), raw({ borderColor: "var(--ui-neutral-border)" })]),
-											],
-									focusVisible(
-										raw({ outline: "2px solid var(--ui-brand-ring)", outlineOffset: "2px" }),
-									),
-								]}
-							>
-								<span>{option.label}</span>
-								<span mix={[raw({ opacity: 0.75, fontVariantNumeric: "tabular-nums" })]}>
-									({option.count})
-								</span>
-							</a>
-						</li>
-					))}
-				</ul>
-			</nav>
 		);
 	};
 }

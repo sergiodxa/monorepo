@@ -11,7 +11,7 @@ import type { Handle, RemixNode } from "remix/component";
 
 import { raw } from "@sdxc/u/general";
 import { Typeset } from "@sdxc/ui";
-import { CodeBlock } from "@sdxc/ui/docs/code-block";
+import { CodeBlock } from "@sdxc/ui/code-block";
 
 import type { Block } from "~/resources/views/demo-apps/tern/data";
 

@@ -40,7 +40,7 @@ export const COMPONENT_FACE_SIZE = {
  * Bumped when a silhouette or the wash changes, so cards can cache-bust without waiting
  * for a year-long `max-age` to expire.
  */
-export const COMPONENT_FACE_VERSION = "12";
+export const COMPONENT_FACE_VERSION = "13";
 
 /** Material role a miniature piece paints with. */
 type Tone = "surface" | "chrome" | "label" | "ink" | "muted" | "hairline" | "accent";
@@ -127,7 +127,8 @@ type ModuleKind =
 	| "map"
 	| "travel"
 	| "finance"
-	| "schedule";
+	| "schedule"
+	| "blog";
 
 /** Quiet stage wash in the site's brand hue — one step off the card, like DemoMiniature. */
 const WASH = {
@@ -168,26 +169,30 @@ const CATALOGUE = [
 	{ slug: "alert", module: "components" },
 	{ slug: "alert-dialog", module: "components" },
 	{ slug: "amount", module: "components" },
-	{ slug: "anchor-heading", module: "docs" },
+	{ slug: "anchor-heading", module: "components" },
 	{ slug: "announcement-chip", module: "landing" },
 	{ slug: "app-shell", module: "app" },
 	{ slug: "app-shell-toggle", module: "app" },
+	{ slug: "archive-list", module: "blog" },
+	{ slug: "article-layout", module: "blog" },
 	{ slug: "aspect-ratio", module: "components" },
 	{ slug: "attachment", module: "chat" },
 	{ slug: "author-band", module: "landing" },
+	{ slug: "author-card", module: "blog" },
 	{ slug: "auto-refresh", module: "app" },
 	{ slug: "autocomplete", module: "components" },
 	{ slug: "avatar", module: "components" },
 	{ slug: "badge", module: "components" },
 	{ slug: "banner", module: "components" },
 	{ slug: "bento", module: "landing" },
+	{ slug: "blog-masthead", module: "blog" },
 	{ slug: "board", module: "app" },
 	{ slug: "boarding-pass", module: "travel" },
 	{ slug: "breadcrumbs", module: "components" },
 	{ slug: "bubble", module: "chat" },
 	{ slug: "button", module: "components" },
 	{ slug: "calendar", module: "components" },
-	{ slug: "callout", module: "docs" },
+	{ slug: "callout", module: "components" },
 	{ slug: "car-offer", module: "travel" },
 	{ slug: "card", module: "components" },
 	{ slug: "carousel", module: "components" },
@@ -203,7 +208,7 @@ const CATALOGUE = [
 	{ slug: "checkbox-group", module: "components" },
 	{ slug: "checkout-layout", module: "commerce" },
 	{ slug: "closing-cta", module: "landing" },
-	{ slug: "code-block", module: "docs" },
+	{ slug: "code-block", module: "components" },
 	{ slug: "code-stage", module: "landing" },
 	{ slug: "code-tabs", module: "docs" },
 	{ slug: "code-tabs-sync", module: "docs" },
@@ -225,7 +230,7 @@ const CATALOGUE = [
 	{ slug: "context-menu", module: "app" },
 	{ slug: "contribution-graph", module: "app" },
 	{ slug: "contributor-wall", module: "landing" },
-	{ slug: "copy-button", module: "docs" },
+	{ slug: "copy-button", module: "components" },
 	{ slug: "countdown", module: "landing" },
 	{ slug: "crosshair", module: "landing" },
 	{ slug: "cta-group", module: "components" },
@@ -271,6 +276,7 @@ const CATALOGUE = [
 	{ slug: "file-tree", module: "docs" },
 	{ slug: "file-trigger", module: "app" },
 	{ slug: "filter-bar", module: "app" },
+	{ slug: "filter-links", module: "components" },
 	{ slug: "filter-menu", module: "app" },
 	{ slug: "flight-itinerary", module: "travel" },
 	{ slug: "flight-option", module: "travel" },
@@ -305,6 +311,7 @@ const CATALOGUE = [
 	{ slug: "lightbox", module: "components" },
 	{ slug: "link", module: "components" },
 	{ slug: "link-button", module: "components" },
+	{ slug: "link-host", module: "blog" },
 	{ slug: "listbox", module: "components" },
 	{ slug: "log-viewer", module: "app" },
 	{ slug: "logo", module: "components" },
@@ -330,6 +337,7 @@ const CATALOGUE = [
 	{ slug: "motion-loop", module: "landing" },
 	{ slug: "nav-link", module: "components" },
 	{ slug: "navigation-menu", module: "components" },
+	{ slug: "newsletter-form", module: "blog" },
 	{ slug: "next-steps", module: "docs" },
 	{ slug: "number-field", module: "components" },
 	{ slug: "optimistic-toggle", module: "app" },
@@ -341,7 +349,11 @@ const CATALOGUE = [
 	{ slug: "package-savings", module: "travel" },
 	{ slug: "page-actions", module: "docs" },
 	{ slug: "page-header", module: "app" },
+	{ slug: "pager", module: "components" },
 	{ slug: "payment-card", module: "finance" },
+	{ slug: "post-byline", module: "blog" },
+	{ slug: "post-entry", module: "blog" },
+	{ slug: "post-stream", module: "blog" },
 	{ slug: "price", module: "commerce" },
 	{ slug: "product-card", module: "commerce" },
 	{ slug: "product-gallery", module: "commerce" },
@@ -396,6 +408,7 @@ const CATALOGUE = [
 	{ slug: "sentinel-row", module: "components" },
 	{ slug: "separator", module: "components" },
 	{ slug: "sequence-diagram", module: "landing" },
+	{ slug: "series-nav", module: "blog" },
 	{ slug: "settings-layout", module: "app" },
 	{ slug: "settings-section", module: "app" },
 	{ slug: "shipping-estimate", module: "commerce" },
@@ -426,9 +439,11 @@ const CATALOGUE = [
 	{ slug: "tabbed-stage", module: "landing" },
 	{ slug: "tab-bar", module: "app" },
 	{ slug: "table", module: "app" },
-	{ slug: "table-of-contents", module: "docs" },
+	{ slug: "table-of-contents", module: "components" },
 	{ slug: "tabs", module: "components" },
+	{ slug: "tag-cloud", module: "blog" },
 	{ slug: "tag-group", module: "components" },
+	{ slug: "tag-list", module: "blog" },
 	{ slug: "testimonial-band", module: "landing" },
 	{ slug: "text", module: "components" },
 	{ slug: "text-field", module: "components" },
@@ -455,6 +470,7 @@ const CATALOGUE = [
 	{ slug: "video-card", module: "video" },
 	{ slug: "video-player", module: "video" },
 	{ slug: "video-shelf", module: "video" },
+	{ slug: "widget", module: "blog" },
 	{ slug: "year-view", module: "schedule" },
 	{ slug: "youtube-embed", module: "components" },
 ] as const satisfies ReadonlyArray<{ slug: string; module: ModuleKind }>;
@@ -1873,6 +1889,202 @@ const OVERRIDES: Record<string, Shape[]> = {
 		{ kind: "circle", cx: 70, cy: 54, r: 4, tone: "accent" },
 		txt("Saved", 80, 52, 8, "ink", { font: "semibold" }),
 		txt("Just now", 80, 62, 6, "muted"),
+	]),
+	"filter-links": windowScene([
+		{ kind: "rect", x: 24, y: 40, w: 26, h: 12, r: 6, tone: "accent" },
+		txt("All 42", 37, 48, 5.5, "surface", { align: "center", font: "semibold" }),
+		txt("Essays", 56, 48, 5.5, "ink"),
+		txt("12", 76, 48, 5, "muted"),
+		txt("Notes", 86, 48, 5.5, "ink"),
+		txt("24", 103, 48, 5, "muted"),
+		txt("Links", 113, 48, 5.5, "ink"),
+		txt("6", 129, 48, 5, "muted"),
+		{ kind: "line", x1: 24, y1: 60, x2: 136, y2: 60, tone: "hairline", weight: 1 },
+		{ kind: "line", x1: 24, y1: 68, x2: 110, y2: 68, tone: "label", weight: 3 },
+		{ kind: "line", x1: 24, y1: 76, x2: 96, y2: 76, tone: "label", weight: 3 },
+	]),
+	pager: windowScene([
+		{ kind: "line", x1: 24, y1: 34, x2: 136, y2: 34, tone: "label", weight: 3 },
+		{ kind: "line", x1: 24, y1: 42, x2: 118, y2: 42, tone: "label", weight: 3 },
+		{ kind: "line", x1: 24, y1: 54, x2: 136, y2: 54, tone: "hairline", weight: 1 },
+		{ kind: "stroke", d: "M30 61 L26 65 L30 69", tone: "accent", weight: 1.3 },
+		{ kind: "line", x1: 26, y1: 65, x2: 34, y2: 65, tone: "accent", weight: 1.3 },
+		txt("Newer", 38, 67, 6.5, "accent", { font: "semibold" }),
+		txt("Page 2 of 5", 80, 67, 5, "muted", { align: "center" }),
+		txt("Older", 122, 67, 6.5, "accent", { align: "end", font: "semibold" }),
+		{ kind: "stroke", d: "M130 61 L134 65 L130 69", tone: "accent", weight: 1.3 },
+		{ kind: "line", x1: 126, y1: 65, x2: 134, y2: 65, tone: "accent", weight: 1.3 },
+	]),
+	"post-entry": windowScene([
+		txt("ESSAY", 24, 35, 4, "accent", { font: "semibold", tracking: 0.6 }),
+		txt("Cache keys are a contract", 50, 36, 7, "ink", { font: "semibold" }),
+		{ kind: "line", x1: 50, y1: 43, x2: 134, y2: 43, tone: "label", weight: 2.5 },
+		{ kind: "line", x1: 50, y1: 49, x2: 118, y2: 49, tone: "label", weight: 2.5 },
+		txt("Nov 2 · 6 min read", 50, 58, 4.5, "muted"),
+		{ kind: "line", x1: 24, y1: 65, x2: 136, y2: 65, tone: "hairline", weight: 1 },
+		txt("NOTE", 24, 75, 4, "accent", { font: "semibold", tracking: 0.6 }),
+		txt("On slow mornings", 50, 76, 7, "ink", { font: "semibold" }),
+		txt("Oct 28", 50, 84, 4.5, "muted"),
+	]),
+	"post-stream": windowScene([
+		{ kind: "rect", x: 16, y: 23, w: 128, h: 12, tone: "chrome" },
+		txt("NOVEMBER 2026", 24, 31, 4.5, "muted", { font: "semibold", tracking: 0.6 }),
+		{ kind: "line", x1: 16, y1: 35, x2: 144, y2: 35, tone: "hairline", weight: 1 },
+		txt("Cache keys are a contract", 24, 45, 6.5, "ink", { font: "semibold" }),
+		txt("Nov 2", 136, 45, 5, "muted", { align: "end" }),
+		{ kind: "line", x1: 24, y1: 51, x2: 136, y2: 51, tone: "hairline", weight: 1 },
+		txt("A quieter build step", 24, 60, 6.5, "ink", { font: "semibold" }),
+		txt("Nov 9", 136, 60, 5, "muted", { align: "end" }),
+		txt("OCTOBER 2026", 24, 74, 4.5, "muted", { font: "semibold", tracking: 0.6 }),
+		{ kind: "line", x1: 24, y1: 77, x2: 136, y2: 77, tone: "hairline", weight: 1 },
+		txt("On slow mornings", 24, 86, 6.5, "ink", { font: "semibold" }),
+	]),
+	"post-byline": windowScene([
+		{ kind: "circle", cx: 38, cy: 56, r: 10, tone: "accent" },
+		txt("AL", 38, 59, 7, "surface", { align: "center", font: "semibold" }),
+		txt("Ada Lin", 54, 52, 8, "ink", { font: "semibold" }),
+		txt("Nov 12, 2026 · 6 min read", 54, 63, 5.5, "muted"),
+	]),
+	"tag-list": windowScene([
+		txt("A field guide to caching", 24, 38, 7, "ink", { font: "semibold" }),
+		{ kind: "line", x1: 24, y1: 46, x2: 132, y2: 46, tone: "label", weight: 2.5 },
+		...(
+			[
+				[24, 58, "#design", 28],
+				[56, 58, "#css", 20],
+				[80, 58, "#remix", 26],
+				[24, 72, "#notes", 26],
+				[54, 72, "#web", 22],
+			] as const
+		).flatMap(([x, y, label, w]): Shape[] => [
+			{ kind: "rect", x, y: y - 7, w, h: 10, r: 5, tone: "chrome", ring: true },
+			txt(label, x + w / 2, y, 5, "accent", { align: "center" }),
+		]),
+	]),
+	"link-host": windowScene([
+		txt("Why the web stays slow", 24, 42, 7, "ink", { font: "semibold" }),
+		{ kind: "rect", x: 24, y: 50, w: 50, h: 11, r: 5.5, tone: "chrome", ring: true },
+		txt("example.com", 29, 58, 5, "muted"),
+		{ kind: "stroke", d: "M64 58 L69 53", tone: "muted", weight: 1 },
+		{ kind: "stroke", d: "M65.5 53 L69 53 L69 56.5", tone: "muted", weight: 1 },
+		{ kind: "line", x1: 24, y1: 72, x2: 132, y2: 72, tone: "label", weight: 2.5 },
+		{ kind: "line", x1: 24, y1: 79, x2: 104, y2: 79, tone: "label", weight: 2.5 },
+	]),
+	"series-nav": windowScene([
+		{ kind: "rect", x: 24, y: 27, w: 112, h: 59, r: 4, tone: "surface", ring: true },
+		txt("PART 2 OF 4", 30, 36, 4, "muted", { font: "semibold", tracking: 0.6 }),
+		txt("Building a blog", 30, 45, 7, "ink", { font: "semibold" }),
+		...["Plan the posts", "Draw the feed", "Write the archive", "Ship it"].flatMap(
+			(title, index): Shape[] => {
+				let y = 55 + index * 7;
+				let current = index === 1;
+				return [
+					txt(String(index + 1), 34, y, 4.5, current ? "accent" : "muted", { align: "end" }),
+					txt(title, 40, y, 5, current ? "ink" : "accent", current ? { font: "semibold" } : {}),
+				];
+			},
+		),
+	]),
+	"archive-list": windowScene([
+		txt("2026", 24, 34, 7, "ink", { font: "semibold" }),
+		txt("3 posts", 136, 34, 4.5, "muted", { align: "end" }),
+		{ kind: "line", x1: 24, y1: 38, x2: 136, y2: 38, tone: "ink", weight: 1 },
+		...(
+			[
+				["Nov 2", "Essay", "Cache keys are a contract"],
+				["Oct 18", "Note", "On slow mornings"],
+				["Sep 4", "Link", "Why the web stays slow"],
+			] as const
+		).flatMap(([day, kind, title], index): Shape[] => {
+			let y = 47 + index * 10;
+			return [
+				txt(day, 24, y, 5, "muted"),
+				txt(kind, 46, y, 4.5, "accent", { font: "semibold" }),
+				txt(title, 64, y, 5.5, "ink"),
+				{ kind: "line", x1: 24, y1: y + 3.5, x2: 136, y2: y + 3.5, tone: "hairline", weight: 1 },
+			];
+		}),
+		txt("2025", 24, 85, 7, "ink", { font: "semibold" }),
+	]),
+	"tag-cloud": windowScene([
+		txt("css", 24, 44, 11, "accent", { font: "semibold" }),
+		txt("12", 46, 44, 4.5, "muted"),
+		txt("remix", 56, 44, 8, "accent"),
+		txt("8", 81, 44, 4.5, "muted"),
+		txt("notes", 90, 44, 6, "accent"),
+		txt("5", 108, 44, 4.5, "muted"),
+		txt("design", 24, 64, 9, "accent"),
+		txt("9", 54, 64, 4.5, "muted"),
+		txt("web", 64, 64, 5, "accent"),
+		txt("2", 76, 64, 4.5, "muted"),
+		txt("typography", 86, 64, 7, "accent"),
+		txt("6", 124, 64, 4.5, "muted"),
+		txt("tools", 24, 80, 5.5, "accent"),
+		txt("3", 40, 80, 4.5, "muted"),
+	]),
+	widget: windowScene([
+		{ kind: "rect", x: 92, y: 23, w: 52, h: 67, tone: "chrome" },
+		{ kind: "line", x1: 24, y1: 34, x2: 84, y2: 34, tone: "label", weight: 3 },
+		{ kind: "line", x1: 24, y1: 41, x2: 80, y2: 41, tone: "label", weight: 3 },
+		{ kind: "line", x1: 24, y1: 48, x2: 84, y2: 48, tone: "label", weight: 3 },
+		{ kind: "line", x1: 24, y1: 55, x2: 70, y2: 55, tone: "label", weight: 3 },
+		{ kind: "line", x1: 98, y1: 31, x2: 138, y2: 31, tone: "accent", weight: 2 },
+		txt("RECENT POSTS", 98, 39, 4, "ink", { font: "semibold", tracking: 0.5 }),
+		txt("Cache keys", 98, 48, 5, "accent"),
+		txt("Slow mornings", 98, 56, 5, "accent"),
+		txt("A quieter build", 98, 64, 5, "accent"),
+		{ kind: "line", x1: 98, y1: 72, x2: 138, y2: 72, tone: "accent", weight: 2 },
+		txt("TAGS", 98, 80, 4, "ink", { font: "semibold", tracking: 0.5 }),
+	]),
+	"blog-masthead": windowScene([
+		{ kind: "circle", cx: 30, cy: 36, r: 5, tone: "accent" },
+		txt("Field Notes", 40, 39, 9, "ink", { font: "semibold" }),
+		txt("Essays and notes on building for the web", 24, 50, 5, "muted"),
+		{ kind: "rect", x: 24, y: 57, w: 112, h: 27, r: 3, tone: "label" },
+		{
+			kind: "path",
+			d: "M24 84 L24 74 L44 66 L62 72 L84 61 L106 70 L136 63 L136 84 Z",
+			tone: "accent",
+		},
+		{ kind: "circle", cx: 118, cy: 65, r: 4, tone: "surface" },
+	]),
+	"author-card": windowScene([
+		{ kind: "rect", x: 24, y: 29, w: 112, h: 55, r: 5, tone: "chrome", ring: true },
+		{ kind: "circle", cx: 40, cy: 44, r: 9, tone: "accent" },
+		txt("AL", 40, 47, 6.5, "surface", { align: "center", font: "semibold" }),
+		txt("Ada Lin", 55, 42, 7.5, "ink", { font: "semibold" }),
+		txt("Writes about the web", 55, 51, 5, "muted"),
+		{ kind: "line", x1: 32, y1: 62, x2: 128, y2: 62, tone: "label", weight: 2.5 },
+		{ kind: "line", x1: 32, y1: 68, x2: 112, y2: 68, tone: "label", weight: 2.5 },
+		txt("Website", 32, 79, 5, "accent", { font: "semibold" }),
+		txt("Feed", 58, 79, 5, "accent", { font: "semibold" }),
+	]),
+	"newsletter-form": windowScene([
+		txt("Get new posts by email", 24, 42, 7, "ink", { font: "semibold" }),
+		{ kind: "rect", x: 24, y: 50, w: 72, h: 15, r: 4, tone: "surface", ring: true },
+		txt("you@site.com", 30, 60, 5.5, "muted"),
+		{ kind: "rect", x: 100, y: 50, w: 36, h: 15, r: 4, tone: "accent" },
+		txt("Subscribe", 118, 60, 5.5, "surface", { align: "center", font: "semibold" }),
+		txt("One letter a month.", 24, 76, 5, "muted"),
+	]),
+	"article-layout": windowScene([
+		txt("Cache keys are a contract", 24, 36, 8, "ink", { font: "semibold" }),
+		txt("Nov 2, 2026 · 6 min read", 24, 45, 4.5, "muted"),
+		...[54, 60, 66, 76, 82].map((y, index): Shape => ({
+			kind: "line",
+			x1: 24,
+			y1: y,
+			x2: index === 2 ? 84 : 100,
+			y2: y,
+			tone: "label",
+			weight: 2.5,
+		})),
+		{ kind: "line", x1: 110, y1: 52, x2: 110, y2: 84, tone: "hairline", weight: 1 },
+		{ kind: "line", x1: 110, y1: 61, x2: 110, y2: 67, tone: "accent", weight: 1.6 },
+		txt("Keys", 114, 56, 4.5, "muted"),
+		txt("Scope", 114, 64, 4.5, "accent", { font: "semibold" }),
+		txt("Expiry", 114, 72, 4.5, "muted"),
+		txt("Notes", 114, 80, 4.5, "muted"),
 	]),
 };
 

@@ -10,8 +10,7 @@
 import type { RemixOptions } from "@sdxc/markdown/remix";
 import type { Handle } from "remix/component";
 
-import { TAG_BY_LEVEL } from "@sdxc/ui";
-import { AnchorHeading } from "@sdxc/ui/docs";
+import { AnchorHeading, TAG_BY_LEVEL } from "@sdxc/ui";
 
 import type { MarkdownProps } from "~/resources/components/markdown-props";
 

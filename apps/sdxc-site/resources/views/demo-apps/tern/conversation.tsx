@@ -58,7 +58,7 @@ import {
 	STREAM_PENDING_ATTRIBUTE,
 	streamTarget,
 } from "@sdxc/ui/chat";
-import { CopyButton } from "@sdxc/ui/docs/copy-button";
+import { CopyButton } from "@sdxc/ui/copy-button";
 
 import type { AssistantTurn, FileRef, UserTurn } from "~/resources/views/demo-apps/tern/data";
 import type { Thread } from "~/resources/views/demo-apps/tern/thread";

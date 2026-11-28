@@ -66,6 +66,7 @@ const NAMESPACES = [
 	"travel",
 	"finance",
 	"schedule",
+	"blog",
 ] as const;
 
 /**

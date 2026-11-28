@@ -11,18 +11,18 @@ shots:
     alt: The Low Tide front page, a short author line over a row of type filters, a featured article in a teal box, and the first month of the log beneath.
   - id: rows
     page: ""
-    highlight: "[data-slot=stream] section"
+    highlight: "[data-slot=post-stream-section]"
     alt: One month of the log, with a note shown in full, a glossary term as a small card, a link with its host chip and an article with its lead, each labelled in the margin.
   - id: article
     page: "articles/cache-keys-are-a-contract"
     alt: The article Cache keys are a contract, its serif title and lead over a byline, the prose set in Charter beside an On this page rail.
   - id: outline
     page: "articles/cache-keys-are-a-contract"
-    highlight: "[data-slot=post-rail]"
+    highlight: "[data-slot=article-layout-rail]"
     alt: The On this page rail beside the article, listing its sections and subsections.
   - id: series
     page: "tutorials/edge-caching-revalidation"
-    highlight: "[data-slot=series-box]"
+    highlight: "[data-slot=series-nav]"
     alt: The series box on part two of Edge caching from scratch, listing the three parts with the current one marked.
   - id: archive
     page: "archive"

@@ -25,7 +25,7 @@ import { motionReduce } from "@sdxc/u/responsive";
 import { when } from "@sdxc/u/state";
 import { Carousel, CarouselSync, MediaGrid } from "@sdxc/ui";
 import { OptimisticToggle } from "@sdxc/ui/app/optimistic-toggle";
-import { CopyButton } from "@sdxc/ui/docs/copy-button";
+import { CopyButton } from "@sdxc/ui/copy-button";
 import { StoryRing } from "@sdxc/ui/video/story-ring";
 
 import { SITE_URL } from "~/config/constants";

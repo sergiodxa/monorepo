@@ -17,8 +17,8 @@ import { hstack, vstack } from "@sdxc/u/layout";
 import { m, p } from "@sdxc/u/size";
 import { hover } from "@sdxc/u/state";
 import { leading, text, textDecoration, weight } from "@sdxc/u/typography";
-import { Avatar, Button, Label, SearchField, Typeset } from "@sdxc/ui";
-import { Callout } from "@sdxc/ui/docs";
+import { Avatar, Button, Callout, FilterLinks, Label, Pager, SearchField, Typeset } from "@sdxc/ui";
+import { NewsletterForm, SeriesNav, TagCloud, Widget } from "@sdxc/ui/blog";
 
 import type { DemoBlogPost } from "~/app/services/demo-blogs";
 import type { DemoBlogContext, DemoBlogFeedView, DemoBlogView } from "~/resources/views/demo-blogs";
@@ -32,22 +32,24 @@ import {
 	SUBSCRIBE_PAGE,
 	TAGS_PAGE,
 } from "~/resources/views/demo-blogs";
-import { NewsletterForm, PostDate } from "~/resources/views/demo-blogs/parts";
+import { PostDate } from "~/resources/views/demo-blogs/parts";
 import { PlinthShell } from "~/resources/views/demo-blogs/plinth/frame";
 import {
 	Container,
 	focusRing,
 	IndexList,
 	inlineLink,
-	KindFilter,
+	inkFilters,
+	inkPager,
+	kindFilters,
 	Masthead,
-	Module,
+	moduleHeading,
 	monoLabel,
-	Pager,
 	RAIL_QUERY,
 	RailList,
+	seriesBox,
+	topicChips,
 	SubscribeBlock,
-	TopicLinks,
 } from "~/resources/views/demo-blogs/plinth/parts";
 import { PostPage } from "~/resources/views/demo-blogs/plinth/post";
 
@@ -148,15 +150,37 @@ function FeedPage(handle: Handle<FeedPage.Props>) {
 				<WithRail
 					main={
 						<div mix={[vstack({ gap: 6, align: "stretch" })]}>
-							<KindFilter
-								context={context}
-								current={view.type}
-								counts={countKinds(site, posts)}
-								total={posts.length}
-								href={(type) => (type === null ? href() : `${href()}?type=${type}`)}
+							<FilterLinks
+								label="Filter by type"
+								wrap
+								mix={[inkFilters()]}
+								items={kindFilters(
+									context,
+									view.type,
+									countKinds(site, posts),
+									posts.length,
+									(type) => (type === null ? href() : `${href()}?type=${type}`),
+								)}
 							/>
 							<IndexList posts={view.feed} context={context} />
-							<Pager page={view.page} pageCount={view.pageCount} pageHref={view.pageHref} />
+							{view.pageCount > 1 ? (
+								<Pager
+									label="Index pages"
+									previous={
+										view.page > 1
+											? { href: view.pageHref(view.page - 1), label: "Newer" }
+											: undefined
+									}
+									next={
+										view.page < view.pageCount
+											? { href: view.pageHref(view.page + 1), label: "Older" }
+											: undefined
+									}
+									mix={[inkPager(), raw({ paddingBlockStart: "2rem" })]}
+								>
+									Page {view.page} of {view.pageCount}
+								</Pager>
+							) : null}
 						</div>
 					}
 					rail={<FeedRail context={context} featured={view.featured} />}
@@ -345,18 +369,18 @@ function FeedRail(handle: Handle<FeedRail.Props>) {
 		return (
 			<>
 				{highlights.length > 0 ? (
-					<Module title="Highlights" slot="plinth-highlights">
+					<Widget mix={[moduleHeading()]} heading="Highlights">
 						<RailList posts={highlights} context={context} />
-					</Module>
+					</Widget>
 				) : null}
 				{names.map((name) => (
-					<Module key={name} title="Series" slot="plinth-series">
+					<Widget key={name} mix={[moduleHeading()]} heading="Series">
 						<SeriesSummary name={name} context={context} />
-					</Module>
+					</Widget>
 				))}
-				<Module title="Topics" slot="plinth-topics-module">
-					<TopicLinks context={context} tags={countTags(context.posts)} />
-				</Module>
+				<Widget mix={[moduleHeading()]} heading="Topics">
+					<TopicCloud context={context} />
+				</Widget>
 			</>
 		);
 	};
@@ -369,33 +393,47 @@ namespace SeriesSummary {
 	}
 }
 
-/** One series in the rail: its name, its length and every part, numbered. */
+/** One series in the rail: its length, its name and every part, numbered. */
 function SeriesSummary(handle: Handle<SeriesSummary.Props>) {
 	return () => {
 		let { context, name } = handle.props;
 		let parts = listSeries(context.posts, name);
 		return (
-			<div
+			<SeriesNav
+				title={name}
+				label={`${parts.length} parts`}
+				parts={parts.map((part) => ({ title: part.title, href: context.href(part.path) }))}
 				mix={[
-					vstack({ gap: 2, align: "stretch" }),
+					seriesBox("1.375rem"),
 					p(4),
-					raw({ border: "2px solid var(--ui-neutral-fg-emphasis)" }),
+					raw({ "--ui-series-nav-label-fg": "var(--ui-neutral-fg-muted)" }),
 				]}
-			>
-				<p mix={[m(0), monoLabel(), fg("neutral.muted")]}>{parts.length} parts</p>
-				<p
-					mix={[
-						m(0),
-						raw({ fontFamily: "var(--demo-blog-heading-font)", fontSize: "1.375rem" }),
-						weight(800),
-						leading("tight"),
-						fg("neutral.emphasis"),
-					]}
-				>
-					{name}
-				</p>
-				<RailList posts={parts} context={context} numbered />
-			</div>
+			/>
+		);
+	};
+}
+
+namespace TopicCloud {
+	export interface Props {
+		context: DemoBlogContext;
+	}
+}
+
+/** Every topic weighted by how many posts carry it, each to its topic's page. */
+function TopicCloud(handle: Handle<TopicCloud.Props>) {
+	return () => {
+		let { context } = handle.props;
+		return (
+			<TagCloud
+				label="Topics"
+				weighted={false}
+				mix={[topicChips()]}
+				tags={countTags(context.posts).map((entry) => ({
+					label: entry.tag,
+					href: context.href(`${TAGS_PAGE}/${entry.tag}`),
+					count: entry.count,
+				}))}
+			/>
 		);
 	};
 }
@@ -466,14 +504,17 @@ function ArchivePage(handle: Handle<ArchivePage.Props>) {
 					</dl>
 				</Masthead>
 				<div mix={[vstack({ gap: 8, align: "stretch" })]}>
-					<KindFilter
-						context={context}
-						current={type}
-						counts={countKinds(site, context.posts)}
-						total={context.posts.length}
-						href={(next) =>
-							next === null ? href(ARCHIVE_PAGE) : `${href(ARCHIVE_PAGE)}?type=${next}`
-						}
+					<FilterLinks
+						label="Filter by type"
+						wrap
+						mix={[inkFilters()]}
+						items={kindFilters(
+							context,
+							type,
+							countKinds(site, context.posts),
+							context.posts.length,
+							(next) => (next === null ? href(ARCHIVE_PAGE) : `${href(ARCHIVE_PAGE)}?type=${next}`),
+						)}
 					/>
 					<IndexList posts={posts} context={context} />
 				</div>
@@ -665,9 +706,9 @@ function SearchPage(handle: Handle<SearchPage.Props>) {
 				{iife(() => {
 					if (text === "") {
 						return (
-							<Module title="Or browse by topic">
-								<TopicLinks context={context} tags={countTags(context.posts)} />
-							</Module>
+							<Widget mix={[moduleHeading()]} heading="Or browse by topic">
+								<TopicCloud context={context} />
+							</Widget>
 						);
 					}
 					if (matches.length === 0) {
@@ -677,18 +718,23 @@ function SearchPage(handle: Handle<SearchPage.Props>) {
 									Nothing on Plinth matches all of those words. Try fewer words, or one of the
 									topics.
 								</p>
-								<TopicLinks context={context} tags={countTags(context.posts)} />
+								<TopicCloud context={context} />
 							</div>
 						);
 					}
 					return (
 						<div data-slot="plinth-search-results" mix={[vstack({ gap: 6, align: "stretch" })]}>
-							<KindFilter
-								context={context}
-								current={type}
-								counts={countKinds(context.site, matches)}
-								total={matches.length}
-								href={(next) => (next === null ? base : `${base}&type=${next}`)}
+							<FilterLinks
+								label="Filter by type"
+								wrap
+								mix={[inkFilters()]}
+								items={kindFilters(
+									context,
+									type,
+									countKinds(context.site, matches),
+									matches.length,
+									(next) => (next === null ? base : `${base}&type=${next}`),
+								)}
 							/>
 							<IndexList posts={results} context={context} years={false} />
 						</div>
@@ -832,9 +878,14 @@ function NotFoundPage(handle: Handle<NotFoundPage.Props>) {
 						mistyped. Search for it, or start from the latest entries.
 					</p>
 					<SearchForm context={context} query={guess} />
-					<Module title="Latest entries">
-						<IndexList posts={context.posts.slice(0, 5)} context={context} years={false} />
-					</Module>
+					<Widget mix={[moduleHeading()]} heading="Latest entries">
+						<IndexList
+							posts={context.posts.slice(0, 5)}
+							context={context}
+							years={false}
+							level={3}
+						/>
+					</Widget>
 					<p mix={[m(0)]}>
 						<a href={context.href()} mix={[inlineLink()]}>
 							Back to the index

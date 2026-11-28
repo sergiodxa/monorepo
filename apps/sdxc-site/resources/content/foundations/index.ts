@@ -11,6 +11,7 @@ import type { ComponentModule } from "~/app/services/components";
 
 import APP from "~/resources/content/foundations/app";
 import AUDIO from "~/resources/content/foundations/audio";
+import BLOG from "~/resources/content/foundations/blog";
 import CHAT from "~/resources/content/foundations/chat";
 import COLOR from "~/resources/content/foundations/color";
 import COMMERCE from "~/resources/content/foundations/commerce";
@@ -84,6 +85,7 @@ const FOUNDATIONS_BY_MODULE: Record<ComponentModule, Foundations> = {
 	travel: TRAVEL,
 	finance: FINANCE,
 	schedule: SCHEDULE,
+	blog: BLOG,
 };
 
 /** Every namespace's Foundations, in the order the sidebar lists the namespaces. */

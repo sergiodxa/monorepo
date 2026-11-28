@@ -35,7 +35,8 @@ export type ComponentModule =
 	| "map"
 	| "travel"
 	| "finance"
-	| "schedule";
+	| "schedule"
+	| "blog";
 
 /** One catalogue page as the tree lists it, sorted into the group it belongs to. */
 export interface CatalogueEntry extends ComponentEntry {

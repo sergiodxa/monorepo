@@ -31,7 +31,7 @@ shots:
     alt: The Linked from section on the CRDT glossary page, three cards for the essays and tutorial whose text links to the term.
   - id: series
     page: "tutorials/sync-from-scratch-hybrid-clocks"
-    highlight: "[data-slot=understory-series-box]"
+    highlight: "[data-slot=series-nav]"
     alt: The series box on part two of Sync from scratch, open, listing the three parts with the current one marked you are here.
   - id: topics
     page: "tags"

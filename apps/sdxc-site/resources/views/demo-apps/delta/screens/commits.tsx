@@ -16,7 +16,7 @@ import { raw } from "@sdxc/u/general";
 import { font, lineClamp, tabularNums, text, truncate, weight } from "@sdxc/u/typography";
 import { HeadingScope, LinkButton, RelativeTime } from "@sdxc/ui";
 import { Empty } from "@sdxc/ui/app/empty";
-import { CopyButton } from "@sdxc/ui/docs/copy-button";
+import { CopyButton } from "@sdxc/ui/copy-button";
 
 import type { DeltaCommit, DeltaCommitMeta, DeltaHistory } from "~/app/services/delta/source";
 

@@ -14,10 +14,10 @@ import { fg } from "@sdxc/u/color";
 import { raw } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
 import { dark, media } from "@sdxc/u/responsive";
-import { m } from "@sdxc/u/size";
 import { focusVisible, hover, when } from "@sdxc/u/state";
-import { leading, text, weight } from "@sdxc/u/typography";
+import { text, weight } from "@sdxc/u/typography";
 import { DialogDismiss } from "@sdxc/ui";
+import { BlogMasthead } from "@sdxc/ui/blog";
 import { SiteFooter, SiteHeader } from "@sdxc/ui/landing";
 
 import type { DemoBlogContext } from "~/resources/views/demo-blogs";
@@ -189,81 +189,44 @@ namespace ContextProps {
 }
 
 /**
- * The masthead: the mark, the site title and the tagline over the header band. The title
- * is a paragraph, so each page's own title stays its one `h1`.
+ * The masthead: the mark, the site title in the interface sans and the tagline in the
+ * reading serif's italic, over the header band.
  */
 function Masthead(handle: Handle<ContextProps.Props>) {
 	return () => {
 		let { site, href } = handle.props.context;
 		return (
-			<header
+			<BlogMasthead
 				data-slot="masthead"
+				title={site.name}
+				href={href()}
+				mark={site.mark()}
+				tagline={
+					<span
+						mix={[
+							raw({
+								fontFamily: "var(--demo-blog-reading-font)",
+								fontStyle: "italic",
+							}),
+						]}
+					>
+						{site.tagline}
+					</span>
+				}
+				art={<HeaderBand />}
 				mix={[
-					vstack({ gap: 5, align: "stretch" }),
 					raw({
 						inlineSize: "100%",
 						maxInlineSize: PAGE_MAX,
 						marginInline: "auto",
 						padding: "1.75rem 1rem 1.5rem",
+						"& [data-slot='blog-masthead-title']": {
+							fontFamily: "var(--demo-blog-heading-font)",
+						},
 					}),
 					media("(min-width: 48rem)", raw({ padding: "2.75rem 1.5rem 1.75rem" })),
 				]}
-			>
-				<div mix={[hstack({ gap: 3, align: "center" })]}>
-					<span
-						mix={[
-							raw({
-								display: "inline-flex",
-								"& svg": { inlineSize: "2.75rem", blockSize: "2.75rem" },
-							}),
-						]}
-					>
-						{site.mark()}
-					</span>
-					<div mix={[vstack({ gap: 1, align: "start" })]}>
-						<p
-							mix={[
-								m(0),
-								leading("tight"),
-								raw({
-									fontFamily: "var(--demo-blog-heading-font)",
-									fontSize: "clamp(2rem, 1.5rem + 2vw, 2.875rem)",
-									letterSpacing: "-0.03em",
-								}),
-								weight("extrabold"),
-							]}
-						>
-							<a
-								href={href()}
-								mix={[
-									fg("neutral.emphasis"),
-									raw({ textDecoration: "none" }),
-									hover(fg("brand")),
-									focusVisible(
-										raw({ outline: "2px solid var(--ui-brand-ring)", outlineOffset: "3px" }),
-									),
-								]}
-							>
-								{site.name}
-							</a>
-						</p>
-						<p
-							mix={[
-								m(0),
-								fg("neutral.muted"),
-								raw({
-									fontFamily: "var(--demo-blog-reading-font)",
-									fontStyle: "italic",
-									fontSize: "1.0625rem",
-								}),
-							]}
-						>
-							{site.tagline}
-						</p>
-					</div>
-				</div>
-				<HeaderBand />
-			</header>
+			/>
 		);
 	};
 }

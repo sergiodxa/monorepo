@@ -15,15 +15,16 @@ import { listStyle, raw } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
 import { media } from "@sdxc/u/responsive";
 import { m, p } from "@sdxc/u/size";
+import { when } from "@sdxc/u/state";
 import { balance, leading, pretty, text, weight } from "@sdxc/u/typography";
-import { Avatar, Breadcrumbs, LinkButton } from "@sdxc/ui";
-import { DocsPager, TableOfContents } from "@sdxc/ui/docs";
+import { Breadcrumbs, LinkButton, Pager } from "@sdxc/ui";
+import { ArticleLayout, AuthorCard, linkHost, PostByline, SeriesNav, TagList } from "@sdxc/ui/blog";
 
 import type { DemoBlogPost } from "~/app/services/demo-blogs";
 import type { DemoBlogContext, DemoBlogPostView } from "~/resources/views/demo-blogs";
 
 import { SUBSCRIBE_PAGE, TAGS_PAGE } from "~/resources/views/demo-blogs";
-import { linkHost, PostBody, PostDate } from "~/resources/views/demo-blogs/parts";
+import { PostBody } from "~/resources/views/demo-blogs/parts";
 import { backlinksTo, termsUsedBy } from "~/resources/views/demo-blogs/understory/backlinks";
 import {
 	CardGrid,
@@ -39,11 +40,11 @@ import {
 	tinted,
 } from "~/resources/views/demo-blogs/understory/parts";
 
-/** The width from which the outline and the terms move into a rail beside the prose. */
-const RAIL_QUERY = "(min-width: 70rem)";
-
-/** The prose column's measure. */
-const MEASURE = "42rem";
+/**
+ * The viewport width from which the article's rail shows beside the prose: the layout's own
+ * 60rem threshold plus the page's side gutters.
+ */
+const RAIL_QUERY = "(min-width: 64rem)";
 
 namespace PostPage {
 	export interface Props {
@@ -63,8 +64,6 @@ export function PostPage(handle: Handle<PostPage.Props>) {
 		let layout = context.site.kinds[post.kind]?.layout ?? "article";
 		let terms = termsUsedBy(context.posts, post);
 		let backlinks = backlinksTo(context.posts, post);
-		let hasToc = layout === "article" && view.article.toc.length >= 2;
-		let hasRail = hasToc || terms.length > 0;
 		return (
 			<div
 				mix={[
@@ -79,30 +78,25 @@ export function PostPage(handle: Handle<PostPage.Props>) {
 					vstack({ gap: 12, align: "stretch" }),
 				]}
 			>
-				<div
-					mix={[
-						raw({ display: "grid", gap: "2.5rem", gridTemplateColumns: "minmax(0, 1fr)" }),
-						hasRail
-							? media(
-									RAIL_QUERY,
-									raw({
-										gridTemplateColumns: `minmax(0, ${MEASURE}) minmax(0, 16rem)`,
-										gap: "4rem",
-										justifyContent: "center",
-									}),
-								)
-							: raw({ justifyContent: "center", gridTemplateColumns: `minmax(0, ${MEASURE})` }),
-					]}
+				<ArticleLayout
+					header={
+						<div mix={[vstack({ gap: 6, align: "stretch" })]}>
+							<Trail context={context} post={post} />
+							<PostHeader context={context} post={post} layout={layout} />
+						</div>
+					}
+					outline={layout === "article" ? view.article.toc : undefined}
+					rail={terms.length > 0 ? <RailTerms context={context} terms={terms} /> : undefined}
+					stickyTop="4.5rem"
+					footer={
+						<div mix={[vstack({ gap: 6, align: "stretch" })]}>
+							<NextInSeries context={context} view={view} />
+							<TopicLinks context={context} post={post} />
+						</div>
+					}
 				>
-					<article mix={[vstack({ gap: 6, align: "stretch" }), raw({ minInlineSize: 0 })]}>
-						<Trail context={context} post={post} />
-						<PostHeader context={context} post={post} layout={layout} />
-						{view.series.length > 0 ? <SeriesBox context={context} view={view} /> : null}
-						{hasToc ? (
-							<div mix={[hasRail ? media(RAIL_QUERY, raw({ display: "none" })) : []]}>
-								<TableOfContents items={view.article.toc} label="On this page" layout="bar" />
-							</div>
-						) : null}
+					<div mix={[vstack({ gap: 6, align: "stretch" })]}>
+						{view.series.length > 0 ? <PostSeries context={context} view={view} /> : null}
 						{layout === "term" ? <Definition post={post} /> : null}
 						<PostBody document={view.article.document} />
 						{layout === "bookmark" && post.url !== undefined ? (
@@ -113,32 +107,8 @@ export function PostPage(handle: Handle<PostPage.Props>) {
 								</LinkButton>
 							</p>
 						) : null}
-						<NextInSeries context={context} view={view} />
-						<TopicLinks context={context} post={post} />
-					</article>
-					{hasRail ? (
-						<aside
-							aria-label="About this post"
-							mix={[
-								raw({ display: "none" }),
-								media(
-									RAIL_QUERY,
-									raw({
-										display: "flex",
-										flexDirection: "column",
-										gap: "2rem",
-										position: "sticky",
-										insetBlockStart: "6rem",
-										alignSelf: "start",
-									}),
-								),
-							]}
-						>
-							{hasToc ? <TableOfContents items={view.article.toc} label="On this page" /> : null}
-							{terms.length > 0 ? <RailTerms context={context} terms={terms} /> : null}
-						</aside>
-					) : null}
-				</div>
+					</div>
+				</ArticleLayout>
 
 				<Connections context={context} view={view} terms={terms} backlinks={backlinks} />
 			</div>
@@ -190,7 +160,7 @@ function PostHeader(handle: Handle<PostHeader.Props>) {
 	return () => {
 		let { context, layout, post } = handle.props;
 		return (
-			<header data-slot="understory-post-header" mix={[vstack({ gap: 4, align: "start" })]}>
+			<div data-slot="understory-post-header" mix={[vstack({ gap: 4, align: "start" })]}>
 				<KindChip context={context} post={post} />
 				<h1
 					mix={[
@@ -226,23 +196,21 @@ function PostHeader(handle: Handle<PostHeader.Props>) {
 						{post.description}
 					</p>
 				)}
-				<p
+				<PostByline
+					date={post.date}
+					dateLabel="Planted"
+					dateStyle="long"
+					minutes={layout === "article" ? post.minutes : undefined}
 					mix={[
-						m(0),
-						hstack({ gap: 2, align: "center" }),
-						raw({ flexWrap: "wrap", columnGap: "0.75rem" }),
 						...labelFace(),
 						fg("neutral.muted"),
+						raw({ "--ui-post-byline-separator": '""', "--ui-post-byline-gap": "0.375rem" }),
 					]}
 				>
-					<span>
-						Planted <PostDate date={post.date} style="long" />
-					</span>
 					{post.updated !== undefined ? <TendedBadge date={post.updated} /> : null}
-					{layout === "article" ? <span>{post.minutes} min read</span> : null}
 					<span>by {context.site.author.name}</span>
-				</p>
-			</header>
+				</PostByline>
+			</div>
 		);
 	};
 }
@@ -277,7 +245,7 @@ function Definition(handle: Handle<Definition.Props>) {
 	};
 }
 
-namespace SeriesBox {
+namespace PostSeries {
 	export interface Props {
 		context: DemoBlogContext;
 		view: DemoBlogPostView;
@@ -285,43 +253,39 @@ namespace SeriesBox {
 }
 
 /** "Part n of m" and the whole series, open by default with the current part marked. */
-function SeriesBox(handle: Handle<SeriesBox.Props>) {
+function PostSeries(handle: Handle<PostSeries.Props>) {
 	return () => {
 		let { context, view } = handle.props;
 		let { post } = view.article;
 		return (
-			<details open data-slot="understory-series-box" mix={[tinted(kindHue(post.kind)), p(4, 5)]}>
-				<summary mix={[raw({ cursor: "pointer" }), weight("semibold"), fg("neutral.emphasis")]}>
-					Part {post.part} of {view.series.length} in {post.series}
-				</summary>
-				<ol
-					mix={[
-						m(0),
-						raw({ paddingInlineStart: "1.5rem", marginBlockStart: "0.75rem" }),
-						vstack({ gap: 1, align: "stretch" }),
-					]}
-				>
-					{view.series.map((part) => (
-						<li>
-							{part.path === post.path ? (
-								<span aria-current="page" mix={[weight("semibold"), fg("brand")]}>
-									{partTitle(part.title, post.series)} (you are here)
-								</span>
-							) : (
-								<a href={context.href(part.path)} mix={[quietLink(), fg("neutral.emphasis")]}>
-									{partTitle(part.title, post.series)}
-								</a>
-							)}
-						</li>
-					))}
-				</ol>
-			</details>
+			<SeriesNav
+				title={post.series ?? ""}
+				parts={view.series.map((part) => ({
+					title: partTitle(part.title, post.series),
+					href: context.href(part.path),
+					current: part.path === post.path,
+				}))}
+				header={
+					<span mix={[weight("semibold"), fg("neutral.emphasis")]}>
+						Part {post.part} of {view.series.length} in {post.series}
+					</span>
+				}
+				nextLabel={false}
+				collapsible
+				mix={[
+					tinted(kindHue(post.kind)),
+					raw({
+						"--ui-series-nav-title-font-family": "var(--demo-blog-heading-font)",
+						"--ui-series-nav-current-fg": "var(--ui-brand-fg)",
+					}),
+				]}
+			/>
 		);
 	};
 }
 
 /** The next part of the series as the post's way on, ahead of anything chronological. */
-function NextInSeries(handle: Handle<SeriesBox.Props>) {
+function NextInSeries(handle: Handle<PostSeries.Props>) {
 	return () => {
 		let { context, view } = handle.props;
 		let { post } = view.article;
@@ -359,16 +323,25 @@ function TopicLinks(handle: Handle<Trail.Props>) {
 		let { context, post } = handle.props;
 		if (post.tags.length === 0) return null;
 		return (
-			<p mix={[m(0), hstack({ gap: 3, align: "baseline" }), raw({ flexWrap: "wrap" }), text("sm")]}>
-				<span mix={[...labelFace(), fg("neutral.muted"), raw({ textTransform: "uppercase" })]}>
+			<div mix={[hstack({ gap: 3, align: "baseline" }), raw({ flexWrap: "wrap" })]}>
+				<span
+					aria-hidden="true"
+					mix={[...labelFace(), fg("neutral.muted"), raw({ textTransform: "uppercase" })]}
+				>
 					Filed under
 				</span>
-				{post.tags.map((tag) => (
-					<a href={context.href(`${TAGS_PAGE}/${tag}`)} mix={[quietLink(), fg("brand")]}>
-						#{tag}
-					</a>
-				))}
-			</p>
+				<TagList
+					label="Filed under"
+					mix={[
+						raw({
+							"--ui-tag-list-gap": "0.75rem",
+							"--ui-tag-list-link-fg": "var(--ui-brand-fg)",
+							"--ui-tag-list-link-hover-fg": "var(--ui-brand-fg)",
+						}),
+					]}
+					tags={post.tags.map((tag) => ({ label: tag, href: context.href(`${TAGS_PAGE}/${tag}`) }))}
+				/>
+			</div>
 		);
 	};
 }
@@ -480,20 +453,41 @@ function Connections(handle: Handle<Connections.Props>) {
 					<GlossaryIndex context={context} post={post} />
 				) : null}
 				<AuthorNote context={context} />
-				<DocsPager
-					previous={neighbour(context, view.older)}
-					next={neighbour(context, view.newer)}
-					labels={{ nav: "Older and newer posts", previous: "Older", next: "Newer" }}
+				<Pager
+					label="Older and newer posts"
+					previous={neighbour(context, view.older, "Older")}
+					next={neighbour(context, view.newer, "Newer")}
+					mix={[
+						raw({
+							"--ui-pager-link-inline-size": "100%",
+							"--ui-pager-link-padding": "1rem 1.25rem",
+							"--ui-pager-link-radius": "var(--ui-radius-lg)",
+							"--ui-pager-link-fg": "var(--ui-brand-fg)",
+							"--ui-pager-link-hover-border-color": "var(--ui-brand-border)",
+						}),
+					]}
 				/>
 			</footer>
 		);
 	};
 }
 
-/** A neighbouring post as the pager names it, its kind as the section. */
-function neighbour(context: DemoBlogContext, post: DemoBlogPost | null): DocsPager.Entry | null {
-	if (post === null) return null;
-	return { title: post.title, href: context.href(post.path), section: kindLabel(context, post) };
+/**
+ * A neighbouring post as the pager names it: its title, under the direction and its kind.
+ *
+ * @param direction The caption's first word, "Older" or "Newer".
+ */
+function neighbour(
+	context: DemoBlogContext,
+	post: DemoBlogPost | null,
+	direction: string,
+): Pager.Link | undefined {
+	if (post === null) return undefined;
+	return {
+		href: context.href(post.path),
+		label: post.title,
+		caption: `${direction} · ${kindLabel(context, post)}`,
+	};
 }
 
 namespace ConnectionGroup {
@@ -546,36 +540,26 @@ function AuthorNote(handle: Handle<AuthorNote.Props>) {
 	return () => {
 		let { href, site } = handle.props.context;
 		return (
-			<aside
-				aria-label="About the author"
-				data-slot="understory-author"
+			<AuthorCard
+				name={site.author.name}
+				subtitle={site.author.role}
+				initials={site.author.initials}
+				bio={site.author.bio}
+				variant="tinted"
 				mix={[
 					tinted(140),
-					p(5),
-					raw({
-						display: "grid",
-						gap: "1rem",
-						gridTemplateColumns: "auto minmax(0, 1fr)",
-						alignItems: "start",
-					}),
+					when(
+						"& [data-slot='author-card-bio']",
+						raw({ fontFamily: "var(--demo-blog-reading-font)" }),
+					),
 				]}
 			>
-				<Avatar size="lg">
-					<Avatar.Fallback>{site.author.initials}</Avatar.Fallback>
-				</Avatar>
-				<div mix={[vstack({ gap: 3, align: "start" })]}>
-					<p mix={[m(0), weight("semibold"), fg("neutral.emphasis")]}>
-						{site.author.name}
-						<span mix={[weight("normal"), fg("neutral.muted")]}> · {site.author.role}</span>
-					</p>
-					<p mix={[m(0), pretty(), raw({ fontFamily: "var(--demo-blog-reading-font)" })]}>
-						{site.author.bio}
-					</p>
+				<p mix={[m(0)]}>
 					<LinkButton href={href(SUBSCRIBE_PAGE)} variant="outline" size="sm">
 						Get the seasonal letter
 					</LinkButton>
-				</div>
-			</aside>
+				</p>
+			</AuthorCard>
 		);
 	};
 }

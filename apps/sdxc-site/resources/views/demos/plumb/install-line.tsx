@@ -10,7 +10,7 @@
 import type { Handle, RemixNode } from "remix/component";
 
 import { raw } from "@sdxc/u/general";
-import { CopyButton } from "@sdxc/ui/docs";
+import { CopyButton } from "@sdxc/ui";
 import { InstallTabs } from "@sdxc/ui/landing";
 
 import { INSTALL } from "~/resources/views/demos/plumb/data";

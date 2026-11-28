@@ -1,46 +1,48 @@
 /**
- * Low Tide's logbook parts: one row shape per kind of post, the month headings a stream is
- * ruled into, the type filter with its counts, and the pager. A stream reads as a log because
- * every row keeps its kind in a margin column and its date at the end.
+ * Low Tide's logbook parts: one entry shape per kind of post, the month sections a stream is
+ * ruled into, and the filter and tag links built from a post's fields. A stream reads as a log
+ * because every entry keeps its kind in a margin column and its date in the meta line.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { FilterLinks } from "@sdxc/ui";
 import type { Handle, RemixNode } from "remix/component";
 
-import { ArrowLeftIcon, ArrowRightIcon, ArrowUpRightIcon } from "@sdxc/icons";
 import { fg } from "@sdxc/u/color";
-import { listStyle, raw } from "@sdxc/u/general";
+import { raw } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
 import { media } from "@sdxc/u/responsive";
 import { m, p } from "@sdxc/u/size";
-import { focusVisible, hover, when } from "@sdxc/u/state";
-import { font, leading, text, textDecoration, tracking, weight } from "@sdxc/u/typography";
+import { focusVisible, hover } from "@sdxc/u/state";
+import { font, leading, textDecoration, weight } from "@sdxc/u/typography";
+import { HeadingScope } from "@sdxc/ui";
+import { LinkHost } from "@sdxc/ui/blog/link-host";
+import { PostEntry } from "@sdxc/ui/blog/post-entry";
+import { PostStream } from "@sdxc/ui/blog/post-stream";
+import { TagList } from "@sdxc/ui/blog/tag-list";
 
 import type { DemoBlogPost } from "~/app/services/demo-blogs";
 import type { DemoBlogContext } from "~/resources/views/demo-blogs";
 
-import { linkHost, PostBody, PostDate } from "~/resources/views/demo-blogs/parts";
+import { PostBody } from "~/resources/views/demo-blogs/parts";
 
 /** The column a stream reads in: wide enough for a code line, narrow enough for prose. */
 export const STREAM_MEASURE = "46rem";
 
-/** The width from which a row's kind moves out into the margin column. */
-export const GUTTER_QUERY = "(min-width: 52rem)";
+/** The width from which a column grows by the margin column an entry's kind sits in. */
+const GUTTER_QUERY = "(min-width: 52rem)";
 
-/** The margin column holding each row's kind. */
+/** The margin column holding each entry's kind, matching the entry's own gutter. */
 const GUTTER = "6.5rem";
-
-/** The rule between rows and under headings, a hairline in the page's border colour. */
-const HAIRLINE = "1px solid var(--ui-neutral-border)";
 
 /** A post's kind as a margin label reads it: short, upper case, monospace. */
 export function kindLabel(context: DemoBlogContext, post: DemoBlogPost): string {
 	return context.site.kinds[post.kind]?.singular ?? post.kind;
 }
 
-/** The small monospace label set in a row's margin, and above the title on a phone. */
+/** The small monospace label set above a page's title. */
 export function labelStyle() {
 	return [
 		m(0),
@@ -80,6 +82,97 @@ export function headingFont() {
 	return raw({ fontFamily: "var(--demo-blog-heading-font, inherit)", fontWeight: 600 });
 }
 
+/** A post's tags as links to each tag's page, the shape the tag list reads. */
+export function tagItems(context: DemoBlogContext, tags: string[]): TagList.Tag[] {
+	return tags.map((tag) => ({ label: tag, href: context.href(`tags/${tag}`) }));
+}
+
+/**
+ * The type filter's links: everything first, then each kind the list holds with its count,
+ * the one being shown marked current.
+ *
+ * @param current The kind the list is narrowed to, `null` for everything.
+ * @param counts How many posts each kind holds in the list being filtered.
+ * @param href Builds the address of the same list narrowed to a kind, `null` for everything.
+ */
+export function filterItems(
+	context: DemoBlogContext,
+	current: string | null,
+	counts: Array<{ kind: string; count: number }>,
+	total: number,
+	href: (kind: string | null) => string,
+): FilterLinks.Item[] {
+	return [
+		{
+			label: "Everything",
+			href: href(null),
+			count: total,
+			current: current === null,
+			mix: currentWeight(current === null),
+		},
+		...counts.map((entry) => ({
+			label: context.site.kinds[entry.kind]?.label ?? entry.kind,
+			href: href(entry.kind),
+			count: entry.count,
+			current: entry.kind === current,
+			mix: currentWeight(entry.kind === current),
+		})),
+	];
+}
+
+/** Sets the current filter's label bold, the way the outlined pill marks it. */
+function currentWeight(current: boolean) {
+	return current ? [raw({ "--ui-filter-links-link-font-weight": "600" })] : [];
+}
+
+/**
+ * The type filter pulled out to the screen's edge, so its row scrolls under the gutter, with
+ * the current kind outlined and bold rather than filled.
+ */
+export function filterStyle() {
+	return raw({
+		marginInline: "-1rem",
+		paddingInline: "1rem",
+		"--ui-filter-links-gap": "0.25rem",
+		"--ui-filter-links-link-padding": "0.375rem 0.75rem",
+		"--ui-filter-links-link-border-width": "1px",
+		"--ui-filter-links-link-border-style": "solid",
+		"--ui-filter-links-link-border-color": "transparent",
+		"--ui-filter-links-link-font-weight": "400",
+		"--ui-filter-links-current-bg": "transparent",
+		"--ui-filter-links-current-fg": "var(--ui-neutral-fg-emphasis)",
+		"--ui-filter-links-current-border-color": "var(--ui-neutral-border-strong)",
+		"--ui-filter-links-count-font-family": "var(--ui-font-mono)",
+		"--ui-filter-links-count-font-size": "0.75rem",
+		"--ui-filter-links-count-fg": "var(--ui-neutral-fg-muted)",
+		"--ui-filter-links-count-opacity": "1",
+	});
+}
+
+/** A row's or a feature's kind label in the log's small monospace, as the margin reads it. */
+export function entryStyle() {
+	return raw({
+		"--ui-post-entry-kind-font-family": "var(--ui-font-mono)",
+		"--ui-post-entry-kind-font-size": "0.6875rem",
+		"--ui-post-entry-kind-font-weight": "500",
+		"--ui-post-entry-kind-letter-spacing": "0.08em",
+		"--ui-post-entry-title-font-family": "var(--demo-blog-heading-font, inherit)",
+	});
+}
+
+/** The date a row's meta line opens with, as in "Nov 12, 2026". */
+export const ROW_DATE_FORMAT: Intl.DateTimeFormatOptions = {
+	year: "numeric",
+	month: "short",
+	day: "numeric",
+};
+
+/** The entry's title size per kind: a note's and a link's sit smaller than an article's. */
+const TITLE_SIZE: Record<string, string> = {
+	note: "1.0625rem",
+	bookmark: "1.1875rem",
+};
+
 namespace StreamRow {
 	export interface Props {
 		post: DemoBlogPost;
@@ -94,37 +187,22 @@ namespace StreamRow {
 export function StreamRow(handle: Handle<StreamRow.Props>) {
 	return () => {
 		let { context, post } = handle.props;
+		let layout = context.site.kinds[post.kind]?.layout ?? "article";
 		let href = context.href(post.path);
+		let titleSize = TITLE_SIZE[layout];
 
 		return (
-			<li
-				data-slot="stream-row"
+			<PostEntry
+				layout="margin"
 				data-kind={post.kind}
-				mix={[
-					vstack({ gap: 2, align: "stretch" }),
-					raw({ paddingBlock: "1.25rem", borderBlockEnd: HAIRLINE }),
-					media(
-						GUTTER_QUERY,
-						raw({
-							display: "grid",
-							gridTemplateColumns: `${GUTTER} minmax(0, 1fr)`,
-							columnGap: "1.5rem",
-						}),
-					),
-				]}
+				style={titleSize === undefined ? undefined : { "--ui-post-entry-title-size": titleSize }}
+				mix={[entryStyle()]}
 			>
-				<p mix={[labelStyle(), media(GUTTER_QUERY, raw({ paddingBlockStart: "0.35rem" }))]}>
-					<a
-						href={`${context.href()}?type=${post.kind}`}
-						mix={[fg("inherit"), textDecoration("none")]}
-					>
-						{kindLabel(context, post)}
-					</a>
-				</p>
-				<div mix={[vstack({ gap: 2, align: "stretch" }), raw({ minInlineSize: 0 })]}>
-					<RowBody post={post} context={context} href={href} />
-				</div>
-			</li>
+				<PostEntry.Kind href={`${context.href()}?type=${post.kind}`}>
+					{kindLabel(context, post)}
+				</PostEntry.Kind>
+				<RowBody post={post} context={context} href={href} />
+			</PostEntry>
 		);
 	};
 }
@@ -136,38 +214,58 @@ namespace Row {
 	}
 }
 
-/** The row's content in the shape its kind's layout names. */
+/** The entry's parts in the shape its kind's layout names. */
 function RowBody(handle: Handle<Row.Props>) {
 	return () => {
-		let { context, post } = handle.props;
-		let layout = context.site.kinds[post.kind]?.layout ?? "article";
-		if (layout === "note") return <NoteRow {...handle.props} />;
-		if (layout === "bookmark") return <BookmarkRow {...handle.props} />;
-		if (layout === "term") return <TermRow {...handle.props} />;
-		return <ArticleRow {...handle.props} />;
-	};
-}
-
-/** An article or tutorial: its title, its lead and the facts a reader picks by. */
-function ArticleRow(handle: Handle<Row.Props>) {
-	return () => {
 		let { context, href, post } = handle.props;
+		let layout = context.site.kinds[post.kind]?.layout ?? "article";
+		if (layout === "note") {
+			return (
+				<>
+					<PostEntry.Title href={href}>{post.title}</PostEntry.Title>
+					<PostEntry.Body>
+						{post.body === null ? (
+							<p mix={[m(0)]}>{post.description}</p>
+						) : (
+							<PostBody document={post.body} preset="docs" size="1rem" />
+						)}
+					</PostEntry.Body>
+					<RowMeta post={post} context={context} />
+				</>
+			);
+		}
+		if (layout === "bookmark") {
+			let url = post.url ?? href;
+			return (
+				<>
+					<PostEntry.Title
+						href={url}
+						rel="noreferrer"
+						aside={<LinkHost href={url} variant="chip" />}
+					>
+						{post.title}
+					</PostEntry.Title>
+					<PostEntry.Lead>{post.description}</PostEntry.Lead>
+					<RowMeta post={post} context={context}>
+						<a href={href} mix={[quietLink()]}>
+							Why I saved it
+						</a>
+					</RowMeta>
+				</>
+			);
+		}
+		if (layout === "term") {
+			return (
+				<>
+					<TermCard post={post} href={href} />
+					<RowMeta post={post} context={context} />
+				</>
+			);
+		}
 		return (
 			<>
-				<h3
-					mix={[
-						m(0),
-						headingFont(),
-						raw({ fontSize: "1.375rem" }),
-						leading("tight"),
-						tracking("tight"),
-					]}
-				>
-					<a href={href} mix={[titleLink()]}>
-						{post.title}
-					</a>
-				</h3>
-				<p mix={[m(0), fg("neutral"), leading("relaxed")]}>{post.description}</p>
+				<PostEntry.Title href={href}>{post.title}</PostEntry.Title>
+				<PostEntry.Lead>{post.description}</PostEntry.Lead>
 				<RowMeta post={post} context={context}>
 					<span>{post.minutes} min read</span>
 					{post.series !== undefined && post.part !== undefined ? (
@@ -181,127 +279,41 @@ function ArticleRow(handle: Handle<Row.Props>) {
 	};
 }
 
-/** A note, in full, so the stream is where it is read; its date links to its own page. */
-function NoteRow(handle: Handle<Row.Props>) {
-	return () => {
-		let { context, href, post } = handle.props;
-		return (
-			<>
-				<h3 mix={[m(0), headingFont(), raw({ fontSize: "1.0625rem" }), leading("snug")]}>
-					<a href={href} mix={[titleLink()]}>
-						{post.title}
-					</a>
-				</h3>
-				{post.body === null ? (
-					<p mix={[m(0), fg("neutral")]}>{post.description}</p>
-				) : (
-					<PostBody document={post.body} preset="docs" size="1rem" />
-				)}
-				<RowMeta post={post} context={context} />
-			</>
-		);
-	};
-}
-
-/** A link out: the page's title going straight to it, its host, and why it was saved. */
-function BookmarkRow(handle: Handle<Row.Props>) {
-	return () => {
-		let { context, href, post } = handle.props;
-		let url = post.url ?? href;
-		return (
-			<>
-				<h3
-					mix={[
-						m(0),
-						headingFont(),
-						raw({ fontSize: "1.1875rem" }),
-						leading("snug"),
-						hstack({ gap: 2, align: "baseline" }),
-						raw({ flexWrap: "wrap" }),
-					]}
-				>
-					<a href={url} rel="noreferrer" mix={[titleLink()]}>
-						{post.title}
-					</a>
-					<HostChip url={url} />
-				</h3>
-				<p mix={[m(0), fg("neutral"), leading("relaxed")]}>{post.description}</p>
-				<RowMeta post={post} context={context}>
-					<a href={href} mix={[quietLink()]}>
-						Why I saved it
-					</a>
-				</RowMeta>
-			</>
-		);
-	};
-}
-
-namespace HostChip {
+namespace TermCard {
 	export interface Props {
-		url: string;
+		post: DemoBlogPost;
+		href: string;
 	}
 }
 
-/**
- * The host a link goes to with an arrow out, so a reader knows where they are going before
- * they click, and the arrow never wraps away from what it marks.
- */
-export function HostChip(handle: Handle<HostChip.Props>) {
-	return () => (
-		<span
-			mix={[
-				hstack({ gap: 1, align: "center" }),
-				raw({ display: "inline-flex", whiteSpace: "nowrap" }),
-				font("mono"),
-				raw({
-					fontSize: "0.75rem",
-					fontWeight: 400,
-					paddingInline: "0.4rem",
-					paddingBlock: "0.05rem",
-					borderRadius: "999px",
-					border: HAIRLINE,
-					fontFamily: "var(--ui-font-mono)",
-				}),
-				fg("neutral.muted"),
-			]}
-		>
-			{linkHost(handle.props.url)}
-			<ArrowUpRightIcon size={12} aria-hidden="true" />
-		</span>
-	);
-}
-
 /** A glossary term as a small card: the word and its definition, the entry one click away. */
-function TermRow(handle: Handle<Row.Props>) {
+function TermCard(handle: Handle<TermCard.Props>) {
 	return () => {
-		let { context, href, post } = handle.props;
+		let { href, post } = handle.props;
 		return (
-			<>
-				<a
-					href={href}
-					data-slot="term-card"
-					mix={[
-						vstack({ gap: 1, align: "stretch" }),
-						p(4),
-						raw({
-							borderRadius: "var(--ui-radius-lg)",
-							border: HAIRLINE,
-							backgroundColor: "var(--ui-neutral-bg-tint)",
-							textDecoration: "none",
-							maxInlineSize: "34rem",
-						}),
-						fg("neutral"),
-						hover(raw({ borderColor: "var(--ui-brand-border-strong)" })),
-						focusVisible(raw({ outline: "2px solid var(--ui-brand-ring)", outlineOffset: "2px" })),
-					]}
-				>
-					<span mix={[headingFont(), fg("neutral.emphasis"), raw({ fontSize: "1.125rem" })]}>
-						{post.title}
-					</span>
-					<span mix={[leading("relaxed")]}>{post.description}</span>
-				</a>
-				<RowMeta post={post} context={context} />
-			</>
+			<a
+				href={href}
+				data-slot="term-card"
+				mix={[
+					vstack({ gap: 1, align: "stretch" }),
+					p(4),
+					raw({
+						borderRadius: "var(--ui-radius-lg)",
+						border: "1px solid var(--ui-neutral-border)",
+						backgroundColor: "var(--ui-neutral-bg-tint)",
+						textDecoration: "none",
+						maxInlineSize: "34rem",
+					}),
+					fg("neutral"),
+					hover(raw({ borderColor: "var(--ui-brand-border-strong)" })),
+					focusVisible(raw({ outline: "2px solid var(--ui-brand-ring)", outlineOffset: "2px" })),
+				]}
+			>
+				<span mix={[headingFont(), fg("neutral.emphasis"), raw({ fontSize: "1.125rem" })]}>
+					{post.title}
+				</span>
+				<span mix={[leading("relaxed")]}>{post.description}</span>
+			</a>
 		);
 	};
 }
@@ -312,55 +324,23 @@ namespace RowMeta {
 	}
 }
 
-/** The line under a row: its date, whatever the row adds, then its tags. */
-export function RowMeta(handle: Handle<RowMeta.Props>) {
+/** The line under an entry: its date linking to its page, whatever the entry adds, its tags. */
+function RowMeta(handle: Handle<RowMeta.Props>) {
 	return () => {
 		let { children, context, post } = handle.props;
 		return (
-			<p
-				mix={[
-					m(0),
-					hstack({ gap: 3, align: "baseline" }),
-					raw({ flexWrap: "wrap", rowGap: "0.25rem" }),
-					text("sm"),
-					fg("neutral.muted"),
-				]}
-			>
+			<PostEntry.Meta>
 				<a
 					href={context.href(post.path)}
 					mix={[fg("inherit"), textDecoration("none"), hover(fg("neutral.emphasis"))]}
 				>
-					<PostDate date={post.date} />
+					<PostEntry.Date date={post.date} format={ROW_DATE_FORMAT} />
 				</a>
 				{children}
-				<TagLinks tags={post.tags} context={context} />
-			</p>
+				{post.tags.length > 0 ? <TagList tags={tagItems(context, post.tags)} /> : null}
+			</PostEntry.Meta>
 		);
 	};
-}
-
-namespace TagLinks {
-	export interface Props {
-		tags: string[];
-		context: DemoBlogContext;
-	}
-}
-
-/** A post's tags as `#tag` links to each tag's page. */
-export function TagLinks(handle: Handle<TagLinks.Props>) {
-	return () => (
-		<span mix={[hstack({ gap: 2, align: "baseline" }), raw({ flexWrap: "wrap" })]}>
-			{handle.props.tags.map((tag) => (
-				<a
-					key={tag}
-					href={handle.props.context.href(`tags/${tag}`)}
-					mix={[quietLink(), raw({ textDecoration: "none" })]}
-				>
-					#{tag}
-				</a>
-			))}
-		</span>
-	);
 }
 
 namespace Stream {
@@ -369,7 +349,7 @@ namespace Stream {
 		context: DemoBlogContext;
 		/**
 		 * Rules the stream under a sticky heading per month, as a log reads; off for a short
-		 * list such as search results or related posts.
+		 * list such as search results or related posts, whose titles sit under the page's h2.
 		 * @default true
 		 */
 		months?: boolean;
@@ -382,11 +362,13 @@ export function Stream(handle: Handle<Stream.Props>) {
 		let { context, months = true, posts } = handle.props;
 		if (!months) {
 			return (
-				<ol data-slot="stream" mix={[m(0), p(0), listStyle("none")]}>
-					{posts.map((post) => (
-						<StreamRow key={post.path} post={post} context={context} />
-					))}
-				</ol>
+				<HeadingScope level={3}>
+					<PostStream>
+						{posts.map((post) => (
+							<StreamRow key={post.path} post={post} context={context} />
+						))}
+					</PostStream>
+				</HeadingScope>
 			);
 		}
 		let groups: Array<{ month: string; posts: DemoBlogPost[] }> = [];
@@ -397,39 +379,28 @@ export function Stream(handle: Handle<Stream.Props>) {
 			else groups.push({ month, posts: [post] });
 		}
 		return (
-			<div data-slot="stream" mix={[vstack({ gap: 0, align: "stretch" })]}>
-				{groups.map((group) => (
-					<section key={group.month} aria-labelledby={`month-${group.month}`}>
-						<h2
+			<HeadingScope level={2}>
+				<PostStream
+					mix={[
+						raw({
+							"--ui-post-stream-heading-font-family": "var(--ui-font-sans)",
+							"--ui-post-stream-heading-letter-spacing": "0.1em",
+						}),
+					]}
+				>
+					{groups.map((group) => (
+						<PostStream.Section
+							key={group.month}
 							id={`month-${group.month}`}
-							mix={[
-								m(0),
-								raw({
-									position: "sticky",
-									insetBlockStart: 0,
-									zIndex: 1,
-									paddingBlock: "0.625rem",
-									backgroundColor: "var(--ui-bg)",
-									borderBlockEnd: HAIRLINE,
-									fontFamily: "var(--ui-font-sans)",
-									fontSize: "0.75rem",
-									letterSpacing: "0.1em",
-									textTransform: "uppercase",
-									fontWeight: 600,
-								}),
-								fg("neutral.muted"),
-							]}
+							heading={monthLabel(group.month)}
 						>
-							{monthLabel(group.month)}
-						</h2>
-						<ol mix={[m(0), p(0), listStyle("none")]}>
 							{group.posts.map((post) => (
 								<StreamRow key={post.path} post={post} context={context} />
 							))}
-						</ol>
-					</section>
-				))}
-			</div>
+						</PostStream.Section>
+					))}
+				</PostStream>
+			</HeadingScope>
 		);
 	};
 }
@@ -441,158 +412,6 @@ function monthLabel(month: string): string {
 		year: "numeric",
 		timeZone: "UTC",
 	});
-}
-
-namespace TypeFilter {
-	export interface Props {
-		context: DemoBlogContext;
-		/** The kind the list is narrowed to, `null` for everything. */
-		current: string | null;
-		/** How many posts each kind holds in the list being filtered. */
-		counts: Array<{ kind: string; count: number }>;
-		/** Builds the address of the same list narrowed to a kind, `null` for everything. */
-		href: (kind: string | null) => string;
-		total: number;
-	}
-}
-
-/**
- * The kinds as a row of links, each with its count, the current one marked; it scrolls
- * sideways on a phone rather than wrapping into a block that pushes the stream down.
- */
-export function TypeFilter(handle: Handle<TypeFilter.Props>) {
-	return () => {
-		let { context, counts, current, href, total } = handle.props;
-		let options: Array<{ kind: string | null; label: string; count: number }> = [
-			{ kind: null, label: "Everything", count: total },
-			...counts.map((entry) => ({
-				kind: entry.kind,
-				label: context.site.kinds[entry.kind]?.label ?? entry.kind,
-				count: entry.count,
-			})),
-		];
-		return (
-			<nav
-				aria-label="Filter by type"
-				data-slot="type-filter"
-				mix={[
-					raw({
-						overflowX: "auto",
-						marginInline: "-1rem",
-						paddingInline: "1rem",
-						scrollbarWidth: "none",
-					}),
-				]}
-			>
-				<ul mix={[m(0), p(0), listStyle("none"), hstack({ gap: 1, align: "center" })]}>
-					{options.map((option) => {
-						let selected = option.kind === current;
-						return (
-							<li key={option.kind ?? "all"} mix={[raw({ flexShrink: 0 })]}>
-								<a
-									href={href(option.kind)}
-									aria-current={selected ? "page" : undefined}
-									mix={[
-										hstack({ gap: 1, align: "baseline" }),
-										raw({
-											paddingInline: "0.75rem",
-											paddingBlock: "0.375rem",
-											borderRadius: "999px",
-											textDecoration: "none",
-											border: "1px solid transparent",
-										}),
-										text("sm"),
-										fg("neutral"),
-										hover(raw({ backgroundColor: "var(--ui-neutral-bg-tint)" })),
-										focusVisible(
-											raw({ outline: "2px solid var(--ui-brand-ring)", outlineOffset: "2px" }),
-										),
-										when(
-											"&[aria-current]",
-											raw({
-												borderColor: "var(--ui-neutral-border-strong)",
-												color: "var(--ui-neutral-fg-emphasis)",
-												fontWeight: 600,
-											}),
-										),
-									]}
-								>
-									{option.label}
-									<span mix={[font("mono"), raw({ fontSize: "0.75rem" }), fg("neutral.muted")]}>
-										{option.count}
-									</span>
-								</a>
-							</li>
-						);
-					})}
-				</ul>
-			</nav>
-		);
-	};
-}
-
-namespace Pager {
-	export interface Props {
-		page: number;
-		pageCount: number;
-		pageHref: (page: number) => string;
-	}
-}
-
-/** Newer and Older, with where the reader is between them; a log pages back in time. */
-export function Pager(handle: Handle<Pager.Props>) {
-	return () => {
-		let { page, pageCount, pageHref } = handle.props;
-		if (pageCount <= 1) return null;
-		return (
-			<nav
-				aria-label="Pages"
-				data-slot="feed-pager"
-				mix={[
-					hstack({ gap: 4, align: "center", justify: "between" }),
-					raw({ paddingBlock: "1.5rem" }),
-				]}
-			>
-				{page > 1 ? (
-					<a href={pageHref(page - 1)} rel="prev" mix={[pagerLink()]}>
-						<ArrowLeftIcon size={16} aria-hidden="true" />
-						Newer
-					</a>
-				) : (
-					<span />
-				)}
-				<span mix={[text("sm"), fg("neutral.muted"), font("mono")]}>
-					Page {page} of {pageCount}
-				</span>
-				{page < pageCount ? (
-					<a href={pageHref(page + 1)} rel="next" mix={[pagerLink()]}>
-						Older
-						<ArrowRightIcon size={16} aria-hidden="true" />
-					</a>
-				) : (
-					<span />
-				)}
-			</nav>
-		);
-	};
-}
-
-/** A pager link, a padded target with its arrow. */
-function pagerLink() {
-	return [
-		hstack({ gap: 2, align: "center" }),
-		raw({
-			paddingInline: "0.875rem",
-			paddingBlock: "0.5rem",
-			borderRadius: "var(--ui-radius-md)",
-			border: HAIRLINE,
-			textDecoration: "none",
-		}),
-		fg("neutral.emphasis"),
-		weight("medium"),
-		hover(raw({ backgroundColor: "var(--ui-neutral-bg-tint)" })),
-		focusVisible(raw({ outline: "2px solid var(--ui-brand-ring)", outlineOffset: "2px" })),
-	];
 }
 
 namespace Portrait {
@@ -640,7 +459,10 @@ namespace Column {
 	}
 }
 
-/** The centred column every Low Tide page reads in, padded off the screen's edges. */
+/**
+ * The centred column every Low Tide page reads in, padded off the screen's edges; from the
+ * gutter width it grows by the margin column, so an entry's text keeps the stream's measure.
+ */
 export function Column(handle: Handle<Column.Props>) {
 	return () => (
 		<div

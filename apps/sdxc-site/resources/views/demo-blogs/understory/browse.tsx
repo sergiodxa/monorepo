@@ -13,8 +13,10 @@ import { fg } from "@sdxc/u/color";
 import { listStyle, raw } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
 import { m, p } from "@sdxc/u/size";
+import { when } from "@sdxc/u/state";
 import { leading, pretty, text } from "@sdxc/u/typography";
-import { Button, SearchField } from "@sdxc/ui";
+import { Button, FilterLinks, SearchField } from "@sdxc/ui";
+import { ArchiveList } from "@sdxc/ui/blog";
 
 import type { DemoBlogPost } from "~/app/services/demo-blogs";
 import type { DemoBlogContext } from "~/resources/views/demo-blogs";
@@ -23,20 +25,21 @@ import { countKinds, groupByYear } from "~/app/services/demo-blogs";
 import { ARCHIVE_PAGE, SEARCH_PAGE, TAGS_PAGE } from "~/resources/views/demo-blogs";
 import {
 	CardGrid,
-	FilterChips,
 	GardenCard,
+	kindFilter,
+	KindDot,
 	kindHue,
+	KindChip,
 	labelFace,
 	PageIntro,
-	PostRows,
 	quietLink,
-	SectionTitle,
+	TendedBadge,
 	tinted,
 	Wrap,
 } from "~/resources/views/demo-blogs/understory/parts";
 
 /**
- * Type chips over a list of posts with counts, each linking to the same page narrowed to it.
+ * Type filters over a list of posts with counts, each linking to the same page narrowed to it.
  *
  * @param base The page's address without `?type=`, which each chip extends.
  * @param extra Query already on the page that every chip keeps, such as `q=sync`.
@@ -47,17 +50,21 @@ function typeChips(
 	type: string | null,
 	base: string,
 	extra = "",
-): FilterChips.Chip[] {
+): FilterLinks.Item[] {
 	let join = (query: string) => (query === "" ? base : `${base}?${query}`);
 	let prefix = extra === "" ? "" : `${extra}&`;
 	return [
 		{ label: "Everything", href: join(extra), count: posts.length, current: type === null },
 		...countKinds(context.site, posts).map(({ count, kind }) => ({
-			label: context.site.kinds[kind]?.label ?? kind,
+			label: (
+				<>
+					<KindDot kind={kind} />
+					{context.site.kinds[kind]?.label ?? kind}
+				</>
+			),
 			href: join(`${prefix}type=${kind}`),
 			count,
 			current: type === kind,
-			hue: kindHue(kind),
 		})),
 	];
 }
@@ -86,24 +93,40 @@ export function ArchivePage(handle: Handle<ArchivePage.Props>) {
 					}
 					lead={`${posts.length} posts planted since the garden began. The feed shows them as cards; this page lists them all on one page.`}
 				>
-					<FilterChips
+					<FilterLinks
 						label="Filter the archive by type"
-						slot="understory-archive-filter"
-						chips={typeChips(context, context.posts, type, context.href(ARCHIVE_PAGE))}
+						wrap
+						items={typeChips(context, context.posts, type, context.href(ARCHIVE_PAGE))}
+						mix={[kindFilter()]}
 					/>
 				</PageIntro>
-				{groupByYear(posts).map((group) => (
-					<section
-						aria-labelledby={`year-${group.year}`}
-						data-slot="understory-year"
-						mix={[vstack({ gap: 2, align: "stretch" })]}
-					>
-						<SectionTitle id={`year-${group.year}`} note={`${group.posts.length} posts`}>
-							{group.year}
-						</SectionTitle>
-						<PostRows context={context} posts={group.posts} />
-					</section>
-				))}
+				<ArchiveList
+					groups={groupByYear(posts).map((group) => ({
+						label: group.year,
+						id: `year-${group.year}`,
+						entries: group.posts.map((post) => ({
+							date: post.date,
+							title: post.title,
+							href: context.href(post.path),
+							lead: <KindChip context={context} post={post} />,
+							extra: post.updated !== undefined ? <TendedBadge date={post.updated} /> : undefined,
+						})),
+					}))}
+					mix={[
+						raw({
+							"--ui-archive-list-day-font-family":
+								"var(--understory-label-font, var(--ui-font-sans))",
+							"--ui-archive-list-title-font-family": "var(--demo-blog-heading-font)",
+							"--ui-archive-list-rule-style": "dashed",
+							"--ui-archive-list-day-width": "5.5rem",
+							"--ui-archive-list-title-font-size": "1.125rem",
+						}),
+						when(
+							"& [data-slot='archive-list-count']",
+							raw({ fontFamily: "var(--understory-label-font, var(--ui-font-sans))" }),
+						),
+					]}
+				/>
 			</Wrap>
 		);
 	};
@@ -254,10 +277,11 @@ export function SearchPage(handle: Handle<SearchPage.Props>) {
 					<SearchForm context={context} query={query} type={type} />
 				</PageIntro>
 				{trimmed !== "" && matches.length > 0 ? (
-					<FilterChips
+					<FilterLinks
 						label="Filter results by type"
-						slot="understory-search-filter"
-						chips={typeChips(
+						wrap
+						mix={[kindFilter()]}
+						items={typeChips(
 							context,
 							matches,
 							type,
