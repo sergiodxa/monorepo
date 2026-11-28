@@ -26,54 +26,55 @@ afterEach(() => {
 });
 
 describe("QuestionList", () => {
-	test("sets each question with its mark and count, and its answers indented beneath", () => {
+	test("sets each question with its mark and meta, and its answers indented beneath", () => {
 		mounted = render(
-			<QuestionList
-				questions={[
-					{
-						id: "q1",
-						question: "Does it come framed?",
-						meta: "Asked by Lee",
-						answers: [
-							{
-								id: "a1",
-								author: "The shop",
-								badge: "Store",
-								body: "Pick a frame on the format step.",
-								meta: "2 days ago",
-								helpful: <button type="button">Helpful</button>,
-							},
-						],
-					},
-					{ id: "q2", question: "Is the paper matte?", answers: [] },
-				]}
-				labels={{ answers: "{n} answers" }}
-			/>,
+			<QuestionList>
+				<QuestionList.Question data-question="q1">
+					<QuestionList.Text>Does it come framed?</QuestionList.Text>
+					<QuestionList.Meta>Asked by Lee · 1 answer</QuestionList.Meta>
+					<QuestionList.Answers>
+						<QuestionList.Answer data-answer="a1">
+							<QuestionList.Body>Pick a frame on the format step.</QuestionList.Body>
+							<QuestionList.Byline>
+								<QuestionList.Author>The shop</QuestionList.Author>
+								<QuestionList.Badge>Store</QuestionList.Badge>
+								<span>2 days ago</span>
+								<QuestionList.Helpful>
+									<button type="button">Helpful</button>
+								</QuestionList.Helpful>
+							</QuestionList.Byline>
+						</QuestionList.Answer>
+					</QuestionList.Answers>
+				</QuestionList.Question>
+				<QuestionList.Question data-question="q2">
+					<QuestionList.Text>Is the paper matte?</QuestionList.Text>
+					<QuestionList.Meta>0 answers</QuestionList.Meta>
+				</QuestionList.Question>
+			</QuestionList>,
 		);
 		let questions = [...mounted.container.querySelectorAll<HTMLElement>("li[data-question]")];
 		expect(questions).toHaveLength(2);
 		let first = questions[0]!;
-		expect(first.querySelector('[data-slot="question-list-question"]')!.textContent).toBe(
-			"Q:Does it come framed?",
-		);
-		expect(first.querySelector('[data-slot="question-list-count"]')!.textContent).toBe("1 answers");
+		let text = first.querySelector<HTMLElement>('[data-slot="question-list-text"]')!;
+		expect(text.textContent).toBe("Q:Does it come framed?");
 		let answer = first.querySelector<HTMLElement>("li[data-answer]")!;
 		expect(answer.textContent).toBe(
 			"A:Pick a frame on the format step.The shopStore2 days agoHelpful",
 		);
-		let question = first.querySelector<HTMLElement>('[data-slot="question-list-question"]')!;
-		expect(answer.getBoundingClientRect().left).toBeGreaterThan(
-			question.getBoundingClientRect().left,
-		);
+		expect(answer.getBoundingClientRect().left).toBeGreaterThan(text.getBoundingClientRect().left);
+		let body = answer.querySelector('[data-slot="question-list-body"]')!.getBoundingClientRect();
+		let byline = answer
+			.querySelector('[data-slot="question-list-byline"]')!
+			.getBoundingClientRect();
+		expect(byline.left).toBe(body.left);
+		expect(byline.top).toBeGreaterThanOrEqual(body.bottom);
+		let meta = first.querySelector<HTMLElement>('[data-slot="question-list-meta"]')!;
+		expect(getComputedStyle(meta).marginTop).toBe("4px");
 		expect(questions[1]!.querySelector("li[data-answer]")).toBeNull();
-		expect(questions[1]!.textContent).toContain("0 answers");
 	});
 
-	test("shows the empty message when nobody has asked", () => {
-		mounted = render(
-			<QuestionList questions={[]} empty="No questions yet." labels={{ answers: "{n} answers" }} />,
-		);
-		expect(mounted.container.textContent).toBe("No questions yet.");
-		expect(mounted.container.querySelector("ul")).toBeNull();
+	test("draws a part alone", () => {
+		mounted = render(<QuestionList.Text>Alone?</QuestionList.Text>);
+		expect(mounted.container.textContent).toBe("Q:Alone?");
 	});
 });
