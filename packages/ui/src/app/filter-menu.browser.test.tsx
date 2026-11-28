@@ -23,7 +23,6 @@ import "../reset.css";
 import "../theme.css";
 
 const LABELS: FilterMenu.Labels = {
-	title: "Switch branches/tags",
 	filter: "Filter branches",
 	empty: "Nothing to show",
 	more: "{count} more, refine your filter",
@@ -110,34 +109,44 @@ async function settle(): Promise<void> {
 /** The branch picker: links, Branches | Tags tabs, a no-script filter page and a footer. */
 function branchPicker(): RemixNode {
 	return (
-		<FilterMenu
-			id="ref"
-			mode="navigate"
-			tabs
-			trigger="main"
-			groups={[
-				{ label: "Branches", items: BRANCHES },
-				{ label: "Tags", items: TAGS },
-			]}
-			filterAction="/branches"
-			footer={<a href="/branches">View all branches</a>}
-			labels={LABELS}
-		/>
+		<FilterMenu id="ref">
+			<FilterMenu.Trigger>main</FilterMenu.Trigger>
+			<FilterMenu.Popover>
+				<FilterMenu.Title>Switch branches/tags</FilterMenu.Title>
+				<FilterMenu.List
+					mode="navigate"
+					tabs
+					groups={[
+						{ label: "Branches", items: BRANCHES },
+						{ label: "Tags", items: TAGS },
+					]}
+					filterAction="/branches"
+					labels={LABELS}
+				/>
+				<FilterMenu.Footer>
+					<a href="/branches">View all branches</a>
+				</FilterMenu.Footer>
+			</FilterMenu.Popover>
+		</FilterMenu>
 	);
 }
 
 /** A labels picker posting `label` to the issue. */
 function labelPicker(mode: "single" | "multiple" = "multiple"): RemixNode {
 	return (
-		<FilterMenu
-			id="labels"
-			mode={mode}
-			name="label"
-			action="/issues/7/labels"
-			trigger="Labels"
-			groups={[{ label: "Labels", items: ISSUE_LABELS }]}
-			labels={{ ...LABELS, title: "Apply labels", filter: "Filter labels" }}
-		/>
+		<FilterMenu id="labels">
+			<FilterMenu.Trigger>Labels</FilterMenu.Trigger>
+			<FilterMenu.Popover>
+				<FilterMenu.Title>Apply labels</FilterMenu.Title>
+				<FilterMenu.List
+					mode={mode}
+					name="label"
+					action="/issues/7/labels"
+					groups={[{ label: "Labels", items: ISSUE_LABELS }]}
+					labels={{ ...LABELS, filter: "Filter labels" }}
+				/>
+			</FilterMenu.Popover>
+		</FilterMenu>
 	);
 }
 
@@ -416,25 +425,22 @@ describe("FilterMenu in a property row", () => {
 	test("opens under the row's value button and saves on close", async () => {
 		await hydrate(
 			<PropertyList>
-				<PropertyList.Item
-					label="Labels"
-					empty="None yet"
-					edit={{
-						id: "edit-labels",
-						label: "Edit labels",
-						popover: (
-							<FilterMenu.Popover
-								id="edit-labels"
+				<PropertyList.Item>
+					<PropertyList.Label>Labels</PropertyList.Label>
+					<PropertyList.Value>
+						<PropertyList.Edit popovertarget="edit-labels" label="Edit labels">
+							feature
+						</PropertyList.Edit>
+						<FilterMenu.Popover id="edit-labels" aria-label="Labels">
+							<FilterMenu.List
 								mode="multiple"
 								name="label"
 								action="/issues/7/labels"
 								groups={[{ label: "Labels", items: ISSUE_LABELS }]}
-								labels={{ ...LABELS, title: undefined, filter: "Filter labels" }}
+								labels={{ ...LABELS, filter: "Filter labels" }}
 							/>
-						),
-					}}
-				>
-					feature
+						</FilterMenu.Popover>
+					</PropertyList.Value>
 				</PropertyList.Item>
 			</PropertyList>,
 		);
@@ -465,13 +471,17 @@ describe("FilterMenu with a long list", () => {
 
 	test("draws at most 100 rows and counts the rest, with and without script", async () => {
 		let node = (
-			<FilterMenu
-				id="many"
-				mode="navigate"
-				trigger="branch-1500"
-				groups={[{ label: "Branches", items: many }]}
-				labels={LABELS}
-			/>
+			<FilterMenu id="many">
+				<FilterMenu.Trigger>branch-1500</FilterMenu.Trigger>
+				<FilterMenu.Popover>
+					<FilterMenu.Title>Switch branches/tags</FilterMenu.Title>
+					<FilterMenu.List
+						mode="navigate"
+						groups={[{ label: "Branches", items: many }]}
+						labels={LABELS}
+					/>
+				</FilterMenu.Popover>
+			</FilterMenu>
 		);
 		let served = await serve(node);
 		expect(served.querySelectorAll('[data-slot="filter-menu-row"]')).toHaveLength(100);
@@ -544,5 +554,33 @@ describe("FilterMenu's look", () => {
 		expect(box.left).toBe(0);
 		expect(Math.round(box.bottom)).toBe(700);
 		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(375);
+	});
+});
+
+describe("FilterMenu parts", () => {
+	test("names a popover without a title by its aria-label and leaves out the footer", async () => {
+		let served = await serve(
+			<FilterMenu.Popover id="bare" aria-label="Pick one">
+				<FilterMenu.List
+					mode="navigate"
+					groups={[{ label: "All", items: BRANCHES }]}
+					labels={LABELS}
+				/>
+			</FilterMenu.Popover>,
+		);
+		let menu = served.querySelector<HTMLElement>("#bare")!;
+
+		expect(menu.getAttribute("aria-label")).toBe("Pick one");
+		expect(menu.hasAttribute("aria-labelledby")).toBe(false);
+		expect(menu.querySelector('[data-slot="filter-menu-footer"]')).toBeNull();
+		expect(menu.querySelector('[data-slot="filter-menu-title"]')).toBeNull();
+		served.remove();
+	});
+
+	test("draws a title alone with no popover around it", async () => {
+		let served = await serve(<FilterMenu.Title>Alone</FilterMenu.Title>);
+
+		expect(served.querySelector('[data-slot="filter-menu-title"]')?.textContent).toBe("Alone");
+		served.remove();
 	});
 });

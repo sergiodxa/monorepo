@@ -81,7 +81,10 @@ export namespace FilterMenu {
 		selected?: boolean;
 	};
 
-	/** A titled run of items: stacked sections, or one tab each with `tabs`. */
+	/**
+	 * A titled run of items: stacked sections, or one tab each with `tabs`. Groups stay data:
+	 * the island filters, sorts and limits thousands of them in the browser.
+	 */
 	export type Group = {
 		/** The section heading, or the tab's name with `tabs`. */
 		label: string;
@@ -89,10 +92,8 @@ export namespace FilterMenu {
 		items: Item[];
 	};
 
-	/** Every string the menu shows. */
+	/** Every string the list draws or announces itself, while it filters in the browser. */
 	export type Labels = {
-		/** The popover's heading and accessible name, such as "Switch branches/tags". */
-		title?: string;
 		/** The filter field's name and placeholder, such as "Filter branches". */
 		filter: string;
 		/** Said when nothing matches the filter, such as "Nothing to show". */
@@ -101,12 +102,12 @@ export namespace FilterMenu {
 		more: string;
 		/** The submit button a picker shows without script, such as "Save". */
 		save: string;
-		/** The accessible name of the tab strip, such as "Ref type". */
+		/** The accessible name of the tab strip, such as "Ref type"; the filter's by default. */
 		tabs?: string;
 	};
 
 	/** Props the {@link FilterMenuList} island receives, all plain data. */
-	export type ListProps = {
+	export type ListIslandProps = {
 		/** Prefix for every id the list renders. */
 		id: string;
 		/** Whether rows are links, radios or checkboxes. */
@@ -129,10 +130,34 @@ export namespace FilterMenu {
 		labels: Labels;
 	};
 
-	/** Props {@link FilterMenu.Popover} accepts: everything but the trigger. */
-	export interface PopoverProps extends Omit<TagProps<"div">, "id" | "children" | "popover"> {
-		/** The popover's id, which the trigger, or any `popovertarget`, opens. */
+	/** The menu's id, which its trigger and popover share. */
+	export interface Props {
+		/** The popover's id; the trigger takes `${id}-trigger`. */
 		id: string;
+		children?: RemixNode;
+	}
+
+	/** What the menu shares with its trigger and popover. */
+	export interface Context {
+		id: string;
+	}
+
+	/** Every native `<div>` attribute of the popover, plus the side it opens on. */
+	export interface PopoverProps extends Omit<TagProps<"div">, "id" | "popover"> {
+		/** The popover's id; the enclosing {@link FilterMenu}'s by default. */
+		id?: string;
+		/** The trigger's side the popover opens on above phone widths. @default "bottom-start" */
+		placement?: Popover.Placement;
+	}
+
+	/** What the popover shares with its title and list. */
+	export interface PopoverContext {
+		id: string;
+		titleId: string;
+	}
+
+	/** Everything the list filters and posts; see {@link FilterMenuList}. */
+	export interface ListProps {
 		/** Whether rows are links, radios or checkboxes. */
 		mode: Mode;
 		/** Every choice, sent whole to the island so filtering never waits on the server. */
@@ -151,119 +176,100 @@ export namespace FilterMenu {
 		query?: string;
 		/** How many matches the list draws before one closing "more" row. @default 100 */
 		limit?: number;
-		/** A closing link or action, such as "View all branches". */
-		footer?: RemixNode;
-		/** The trigger's side the popover opens on above phone widths. @default "bottom-start" */
-		placement?: Popover.Placement;
-		/** Every string the menu shows, so it reads in any language. */
+		/** Every string the list shows, so it reads in any language. */
 		labels: Labels;
-	}
-
-	/** Props {@link FilterMenu} accepts: the popover's, plus what its trigger shows. */
-	export interface Props extends PopoverProps {
-		/** The trigger's content, such as a branch icon and the current branch's name. */
-		trigger: RemixNode;
 	}
 }
 
 /**
- * Renders a trigger and its native popover: links in `navigate` mode, a form posted to `action` by
- * its Save button in `single` and `multiple`. Mapping `@sdxc/ui/app/filter-menu` in the browser
- * entry runs {@link FilterMenuList}: typing filters, arrows walk, and closing a changed picker posts.
+ * Groups a {@link FilterMenu.Trigger} with its {@link FilterMenu.Popover} under one `id`,
+ * drawing nothing of its own. Mapping `@sdxc/ui/app/filter-menu` in the browser entry runs
+ * {@link FilterMenuList}: typing filters, arrows walk, and closing a changed picker posts.
  *
- * @param handle Runtime handle carrying the menu's props.
- * @returns The render function producing the trigger and popover.
+ * @param handle Runtime handle carrying the menu's id and parts.
+ * @returns The render function producing the parts.
  * @example
- * <FilterMenu id="ref-picker" mode="navigate" tabs trigger={<><GitBranchIcon /> main</>}
- * 	groups={[{ label: "Branches", items: branches }, { label: "Tags", items: tags }]}
- * 	filterAction="/delta/branches" footer={<a href="/delta/branches">View all branches</a>} labels={labels} />
- * @example
- * <FilterMenu id="labels" mode="multiple" name="label" action={`/issues/${id}/labels`}
- * 	trigger="Labels" groups={[{ label: "Labels", items: labels }]} labels={copy} />
+ * <FilterMenu id="ref-picker">
+ * 	<FilterMenu.Trigger><GitBranchIcon /> main</FilterMenu.Trigger>
+ * 	<FilterMenu.Popover>
+ * 		<FilterMenu.Title>Switch branches/tags</FilterMenu.Title>
+ * 		<FilterMenu.List mode="navigate" tabs groups={groups} filterAction="/delta/branches" labels={labels} />
+ * 		<FilterMenu.Footer><a href="/delta/branches">View all branches</a></FilterMenu.Footer>
+ * 	</FilterMenu.Popover>
+ * </FilterMenu>
  */
-export function FilterMenu(handle: Handle<FilterMenu.Props>) {
+export function FilterMenu(handle: Handle<FilterMenu.Props, FilterMenu.Context>) {
 	return () => {
-		let { trigger, ...rest } = handle.props;
-
-		return (
-			<>
-				<Button
-					type="button"
-					variant="outline"
-					size="sm"
-					id={`${rest.id}-trigger`}
-					popovertarget={rest.id}
-					aria-haspopup="dialog"
-					data-slot="filter-menu-trigger"
-					mix={[minIs(0)]}
-				>
-					<span mix={[inlineFlex(), items("center"), gap(1.5), minIs(0), truncate()]}>
-						{trigger}
-					</span>
-					<ChevronDownIcon size={14} aria-hidden="true" mix={[shrink(0), fg("neutral.muted")]} />
-				</Button>
-				<FilterMenu.Popover {...rest} />
-			</>
-		);
+		handle.context.set({ id: handle.props.id });
+		return <>{handle.props.children}</>;
 	};
 }
 
 /**
- * Renders the popover alone, for a trigger the page already has, such as a property row's
- * edit button targeting `id`. It holds the heading, the filter, the list and the footer; at
- * phone widths the same element is drawn as a bottom sheet over a dimmed page.
+ * The outlined button that opens the menu's popover, its children truncated before a chevron:
+ * a branch icon and the current branch's name, say.
+ *
+ * @param handle Runtime handle carrying the button's props.
+ * @returns The render function producing the button.
+ * @example <FilterMenu.Trigger>Labels</FilterMenu.Trigger>
+ */
+FilterMenu.Trigger = function FilterMenuTrigger(handle: Handle<TagProps<"button">>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		let context = handle.context.get(FilterMenu) as FilterMenu.Context | undefined;
+		let id = context?.id ?? "filter-menu";
+		return (
+			<Button
+				type="button"
+				variant="outline"
+				size="sm"
+				id={`${id}-trigger`}
+				popovertarget={id}
+				aria-haspopup="dialog"
+				data-slot="filter-menu-trigger"
+				{...rest}
+				mix={mergeMix([minIs(0)], mix)}
+			>
+				<span mix={[inlineFlex(), items("center"), gap(1.5), minIs(0), truncate()]}>
+					{children}
+				</span>
+				<ChevronDownIcon size={14} aria-hidden="true" mix={[shrink(0), fg("neutral.muted")]} />
+			</Button>
+		);
+	};
+};
+
+/**
+ * The popover, stacking its {@link FilterMenu.Title}, {@link FilterMenu.List} and
+ * {@link FilterMenu.Footer} in the order given; at phone widths the same element is drawn as a
+ * bottom sheet over a dimmed page. Alone, with its own `id`, it serves a trigger the page
+ * already has. Name it with a title, or with `aria-label`.
  *
  * @param handle Runtime handle carrying the popover's props.
  * @returns The render function producing the popover.
  * @example
  * <button popovertarget="issue-labels">Labels</button>
- * <FilterMenu.Popover id="issue-labels" mode="multiple" name="label" groups={groups} labels={labels} />
+ * <FilterMenu.Popover id="issue-labels" aria-label="Labels">
+ * 	<FilterMenu.List mode="multiple" name="label" groups={groups} labels={labels} />
+ * </FilterMenu.Popover>
  */
-FilterMenu.Popover = function FilterMenuPopover(handle: Handle<FilterMenu.PopoverProps>) {
+FilterMenu.Popover = function FilterMenuPopover(
+	handle: Handle<FilterMenu.PopoverProps, FilterMenu.PopoverContext>,
+) {
 	return () => {
-		let {
-			id,
-			mode,
-			groups,
-			tabs,
-			name,
-			action,
-			target,
-			filterAction,
-			query,
-			limit,
-			footer,
-			placement,
-			labels,
-			mix,
-			...rest
-		} = handle.props;
+		let { id: idProp, placement, children, mix, ...rest } = handle.props;
+		let menu = handle.context.get(FilterMenu) as FilterMenu.Context | undefined;
+		let id = idProp ?? menu?.id ?? "filter-menu";
 		let titleId = `${id}-title`;
-		let filterForm = `${id}-filter-form`;
-		let list = (
-			<FilterMenuList
-				id={id}
-				mode={mode}
-				name={name}
-				groups={groups}
-				tabs={tabs}
-				limit={limit}
-				query={query}
-				filterForm={filterForm}
-				searchable={filterAction !== undefined}
-				labels={labels}
-			/>
-		);
+		handle.context.set({ id, titleId });
 
 		return (
 			<Popover
 				id={id}
 				placement={placement ?? DEFAULT_PLACEMENT}
 				role="dialog"
-				aria-labelledby={labels.title ? titleId : undefined}
-				aria-label={labels.title ? undefined : labels.filter}
+				aria-labelledby={rest["aria-label"] === undefined ? titleId : undefined}
 				data-slot="filter-menu"
-				data-mode={mode}
 				{...rest}
 				mix={mergeMix(
 					[
@@ -298,21 +304,77 @@ FilterMenu.Popover = function FilterMenuPopover(handle: Handle<FilterMenu.Popove
 					mix,
 				)}
 			>
-				{labels.title ? (
-					<p
-						id={titleId}
-						data-slot="filter-menu-title"
-						mix={[
-							m(0),
-							pi(3),
-							pb(2),
-							weight("semibold"),
-							borderEdge("block-end", { width: 1, style: "solid", color: "neutral" }),
-						]}
-					>
-						{labels.title}
-					</p>
-				) : null}
+				{children}
+			</Popover>
+		);
+	};
+};
+
+/**
+ * The popover's heading over a rule, which names it: "Switch branches/tags".
+ *
+ * @param handle Runtime handle carrying the paragraph's props.
+ * @returns The render function producing the title.
+ * @example <FilterMenu.Title>Apply labels</FilterMenu.Title>
+ */
+FilterMenu.Title = function FilterMenuTitle(handle: Handle<TagProps<"p">>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		let popover = handle.context.get(FilterMenu.Popover) as FilterMenu.PopoverContext | undefined;
+		return (
+			<p
+				id={popover?.titleId}
+				data-slot="filter-menu-title"
+				{...rest}
+				mix={mergeMix(
+					[
+						m(0),
+						pi(3),
+						pb(2),
+						weight("semibold"),
+						borderEdge("block-end", { width: 1, style: "solid", color: "neutral" }),
+					],
+					mix,
+				)}
+			>
+				{children}
+			</p>
+		);
+	};
+};
+
+/**
+ * The filter field, tabs and rows as the {@link FilterMenuList} island: links in `navigate`
+ * mode, else inside a form posted to `action` when the popover closes, or by its Save button
+ * without script.
+ *
+ * @param handle Runtime handle carrying the list's data.
+ * @returns The render function producing the list.
+ * @example <FilterMenu.List mode="single" name="assignee" action="/issues/7/assignee" groups={groups} labels={labels} />
+ */
+FilterMenu.List = function FilterMenuListPart(handle: Handle<FilterMenu.ListProps>) {
+	return () => {
+		let { mode, groups, tabs, name, action, target, filterAction, query, limit, labels } =
+			handle.props;
+		let popover = handle.context.get(FilterMenu.Popover) as FilterMenu.PopoverContext | undefined;
+		let id = popover?.id ?? "filter-menu";
+		let filterForm = `${id}-filter-form`;
+		let list = (
+			<FilterMenuList
+				id={id}
+				mode={mode}
+				name={name}
+				groups={groups}
+				tabs={tabs}
+				limit={limit}
+				query={query}
+				filterForm={filterForm}
+				searchable={filterAction !== undefined}
+				labels={labels}
+			/>
+		);
+		return (
+			<>
 				<form id={filterForm} method="get" action={filterAction} hidden />
 				{mode === "navigate" ? (
 					list
@@ -327,25 +389,39 @@ FilterMenu.Popover = function FilterMenuPopover(handle: Handle<FilterMenu.Popove
 						{list}
 					</form>
 				)}
-				{footer ? (
-					<div
-						data-slot="filter-menu-footer"
-						mix={[
-							flex(),
-							pi(3),
-							pb(2),
-							borderEdge("block-start", { width: 1, style: "solid", color: "neutral" }),
-							when("& a", [
-								fg("brand"),
-								textDecoration("none"),
-								hover(textDecoration("underline")),
-							]),
-						]}
-					>
-						{footer}
-					</div>
-				) : null}
-			</Popover>
+			</>
+		);
+	};
+};
+
+/**
+ * A closing link or action under a rule, such as "View all branches"; links in it take the
+ * brand colour.
+ *
+ * @param handle Runtime handle carrying the footer's props.
+ * @returns The render function producing the footer.
+ * @example <FilterMenu.Footer><a href="/branches">View all branches</a></FilterMenu.Footer>
+ */
+FilterMenu.Footer = function FilterMenuFooter(handle: Handle<TagProps<"div">>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="filter-menu-footer"
+				{...rest}
+				mix={mergeMix(
+					[
+						flex(),
+						pi(3),
+						pb(2),
+						borderEdge("block-start", { width: 1, style: "solid", color: "neutral" }),
+						when("& a", [fg("brand"), textDecoration("none"), hover(textDecoration("underline"))]),
+					],
+					mix,
+				)}
+			>
+				{children}
+			</div>
 		);
 	};
 };
@@ -463,9 +539,9 @@ function selectedValues(groups: FilterMenu.Group[]): Set<string> {
  *
  * @example <FilterMenuList id="labels" mode="multiple" name="label" groups={groups} filterForm="labels-filter-form" labels={labels} />
  */
-export const FilterMenuList: EntryComponent<FilterMenu.ListProps> = clientEntry(
+export const FilterMenuList: EntryComponent<FilterMenu.ListIslandProps> = clientEntry(
 	"@sdxc/ui/app/filter-menu#FilterMenuList",
-	function FilterMenuList(handle: Handle<FilterMenu.ListProps>) {
+	function FilterMenuList(handle: Handle<FilterMenu.ListIslandProps>) {
 		let preparedFrom = handle.props.groups;
 		let prepared = prepare(preparedFrom, handle.props.id);
 		let selected = selectedValues(preparedFrom);
@@ -652,7 +728,7 @@ export const FilterMenuList: EntryComponent<FilterMenu.ListProps> = clientEntry(
 							groups={groups}
 							tab={tab}
 							filterForm={filterForm}
-							label={labels.tabs ?? labels.title ?? labels.filter}
+							label={labels.tabs ?? labels.filter}
 						/>
 					) : null}
 					<div

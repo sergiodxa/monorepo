@@ -38,31 +38,34 @@ afterEach(() => {
 describe("FilterMenu on a touch phone", () => {
 	test("opens as a bottom sheet of 44px rows over a dimmed page", async () => {
 		document.body.innerHTML = await renderToString(
-			<FilterMenu
-				id="assignees"
-				mode="multiple"
-				name="assignee"
-				action="/issues/7/assignees"
-				trigger="Assignees"
-				groups={[
-					{
-						label: "People",
-						items: ["ana", "bo", "cy"].map((value) => ({
-							value,
-							label: value,
-							description: `@${value}`,
-							selected: value === "bo",
-						})),
-					},
-				]}
-				labels={{
-					title: "Assign up to 10 people",
-					filter: "Filter people",
-					empty: "No one matches",
-					more: "{count} more, refine your filter",
-					save: "Save",
-				}}
-			/>,
+			<FilterMenu id="assignees">
+				<FilterMenu.Trigger>Assignees</FilterMenu.Trigger>
+				<FilterMenu.Popover>
+					<FilterMenu.Title>Assign up to 10 people</FilterMenu.Title>
+					<FilterMenu.List
+						mode="multiple"
+						name="assignee"
+						action="/issues/7/assignees"
+						groups={[
+							{
+								label: "People",
+								items: ["ana", "bo", "cy"].map((value) => ({
+									value,
+									label: value,
+									description: `@${value}`,
+									selected: value === "bo",
+								})),
+							},
+						]}
+						labels={{
+							filter: "Filter people",
+							empty: "No one matches",
+							more: "{count} more, refine your filter",
+							save: "Save",
+						}}
+					/>
+				</FilterMenu.Popover>
+			</FilterMenu>,
 		);
 		app = run({ loadModule: () => FilterMenuList });
 		await app.ready();
