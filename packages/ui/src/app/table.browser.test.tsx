@@ -496,8 +496,9 @@ describe("Table states", () => {
 						<Table.Column>Region</Table.Column>
 					</Table.Row>
 				</Table.Header>
-				<Table.Error colSpan={2} action={<a href="?">Retry</a>}>
-					Monitors could not load.
+				<Table.Error colSpan={2}>
+					<Table.ErrorMessage>Monitors could not load.</Table.ErrorMessage>
+					<a href="?">Retry</a>
 				</Table.Error>
 			</Table>,
 		);
@@ -789,8 +790,9 @@ describe("Table dates and statuses", () => {
 				<Table.Body>
 					<Table.Row>
 						<Table.Cell>{POSTS[0]!.title.repeat(4)}</Table.Cell>
-						<Table.StatusCell color="warning" detail="Dec 4">
+						<Table.StatusCell color="warning">
 							Scheduled
+							<Table.StatusDetail>Dec 4</Table.StatusDetail>
 						</Table.StatusCell>
 					</Table.Row>
 				</Table.Body>

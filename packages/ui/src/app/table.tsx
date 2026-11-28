@@ -391,11 +391,12 @@ export namespace Table {
 		color?: SemanticColor;
 		/** Marks a state still in progress, so its dot pulses. */
 		pulse?: boolean;
-		/** The state's name; omit it and the cell renders `—`. */
+		/** The state's name, then any {@link Table.StatusDetail}; omit it and the cell renders `—`. */
 		children?: RemixNode;
-		/** Detail after the name, muted past a middle dot on the same line, such as a date or a code. */
-		detail?: RemixNode;
 	}
+
+	/** Every native `<span>` attribute. */
+	export interface StatusDetailProps extends TagProps<"span"> {}
 
 	/** A number over a bar sized to its share of `max`, for comparing rows without a chart. */
 	export interface BarCellProps extends TypedCellProps {
@@ -414,15 +415,16 @@ export namespace Table {
 	/** Any content shown when a table has no rows, rendered beside the table rather than in it. */
 	export interface EmptyProps extends TagProps<"div"> {}
 
-	/** A failure shown in place of the body, with a slot for Retry. */
+	/** A failure shown in place of the body. */
 	export interface ErrorProps extends TagProps<"tbody"> {
 		/** Number of columns the table renders, so the message spans the full row width. */
 		colSpan: number;
-		/** What went wrong. */
+		/** What went wrong, as a {@link Table.ErrorMessage}, then a Retry control. */
 		children: RemixNode;
-		/** A Retry control, such as a link back to the same URL. */
-		action?: RemixNode;
 	}
+
+	/** Every native `<span>` attribute. */
+	export interface ErrorMessageProps extends TagProps<"span"> {}
 
 	/**
 	 * Per-part styling for the elements {@link Table.LoadMore} renders besides
@@ -1385,18 +1387,21 @@ Table.DateCell = function TableDateCell(handle: Handle<Table.DateCellProps>) {
 };
 
 /**
- * Renders a state as a `StatusDot` and its label, with any `detail` muted after a middle dot,
- * the whole label on one line.
+ * Renders a state as a `StatusDot` and its label, with any {@link Table.StatusDetail} after the
+ * name, the whole label on one line.
  *
  * @param handle Runtime handle carrying the host `<td>`'s props.
  * @returns The render function producing the cell.
  * @example <Table.StatusCell color="success">{t("monitor.up")}</Table.StatusCell>
- * @example <Table.StatusCell color="warning" detail={<RelativeTime date={post.publishAt} />}>{t("posts.scheduled")}</Table.StatusCell>
+ * @example
+ * <Table.StatusCell color="warning">
+ * 	{t("posts.scheduled")}
+ * 	<Table.StatusDetail><RelativeTime date={post.publishAt} /></Table.StatusDetail>
+ * </Table.StatusCell>
  */
 Table.StatusCell = function TableStatusCell(handle: Handle<Table.StatusCellProps>) {
 	return () => {
-		let { color, pulse, children, detail, ...rest } = handle.props;
-		let detailed = detail !== null && detail !== undefined && detail !== false;
+		let { color, pulse, children, ...rest } = handle.props;
 		let empty = children === null || children === undefined || children === false;
 
 		return (
@@ -1406,15 +1411,33 @@ Table.StatusCell = function TableStatusCell(handle: Handle<Table.StatusCellProps
 				) : (
 					<StatusDot color={color} pulse={pulse}>
 						{children}
-						{detailed ? (
-							<span data-slot="status-detail" mix={[fg("neutral.muted"), tabularNums()]}>
-								{" · "}
-								{detail}
-							</span>
-						) : null}
 					</StatusDot>
 				)}
 			</Table.Cell>
+		);
+	};
+};
+
+/**
+ * Detail after a status's name, muted past a middle dot on the same line, such as a date or a
+ * code.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the detail.
+ * @example <Table.StatusDetail>404</Table.StatusDetail>
+ */
+Table.StatusDetail = function TableStatusDetail(handle: Handle<Table.StatusDetailProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="status-detail"
+				{...rest}
+				mix={mergeMix([fg("neutral.muted"), tabularNums()], mix)}
+			>
+				{" · "}
+				{children}
+			</span>
 		);
 	};
 };
@@ -1508,19 +1531,20 @@ Table.Empty = function TableEmpty(handle: Handle<Table.EmptyProps>) {
 };
 
 /**
- * Renders a failure in place of {@link Table.Body}: the message and a Retry slot centred
+ * Renders a failure in place of {@link Table.Body}: the message and a Retry control centred
  * across every column, announced as an alert, so the header and the page around it stay put.
  *
  * @param handle Runtime handle carrying the host `<tbody>`'s props.
  * @returns The render function producing the body.
  * @example
- * <Table.Error colSpan={6} action={<LinkButton href={currentUrl}>{t("retry")}</LinkButton>}>
- * 	{t("monitors.loadFailed")}
+ * <Table.Error colSpan={6}>
+ * 	<Table.ErrorMessage>{t("errors.load")}</Table.ErrorMessage>
+ * 	<LinkButton href={currentUrl}>{t("retry")}</LinkButton>
  * </Table.Error>
  */
 Table.Error = function TableError(handle: Handle<Table.ErrorProps>) {
 	return () => {
-		let { colSpan, children, action, mix, ...rest } = handle.props;
+		let { colSpan, children, mix, ...rest } = handle.props;
 
 		return (
 			<tbody {...rest} data-slot="error" mix={[mix]}>
@@ -1542,14 +1566,23 @@ Table.Error = function TableError(handle: Handle<Table.ErrorProps>) {
 								}),
 							]}
 						>
-							<span>{children}</span>
-							{action}
+							{children}
 						</div>
 					</td>
 				</tr>
 			</tbody>
 		);
 	};
+};
+
+/**
+ * What went wrong, set beside the Retry control in a failed table's alert.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the message.
+ */
+Table.ErrorMessage = function TableErrorMessage(handle: Handle<Table.ErrorMessageProps>) {
+	return () => <span data-slot="error-message" {...handle.props} />;
 };
 
 /**
