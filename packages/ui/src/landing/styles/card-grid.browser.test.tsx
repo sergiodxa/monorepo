@@ -119,8 +119,9 @@ const GRIDS: ReadonlyArray<{
 		build: (count) => (
 			<StatStrip>
 				{range(count).map((index) => (
-					<StatStrip.Item key={index} label="Label">
-						{index}
+					<StatStrip.Item key={index}>
+						<StatStrip.Figure>{index}</StatStrip.Figure>
+						<StatStrip.Label>Label</StatStrip.Label>
 					</StatStrip.Item>
 				))}
 			</StatStrip>
@@ -132,8 +133,9 @@ const GRIDS: ReadonlyArray<{
 		build: (count) => (
 			<StepList>
 				{range(count).map((index) => (
-					<StepList.Item key={index} title={`Step ${index}`}>
-						Body
+					<StepList.Item key={index}>
+						<StepList.Title>{`Step ${index}`}</StepList.Title>
+						<StepList.Body>Body</StepList.Body>
 					</StepList.Item>
 				))}
 			</StepList>
@@ -143,15 +145,18 @@ const GRIDS: ReadonlyArray<{
 		name: "PricingBand",
 		selector: '[data-slot="pricing-plan"]',
 		build: (count) => (
-			<PricingBand title="Pricing" columns={3}>
-				{range(count).map((index) => (
-					<PricingBand.Plan
-						key={index}
-						name={`Plan ${index}`}
-						price="$9"
-						action={<a href="/a">Start</a>}
-					/>
-				))}
+			<PricingBand columns={3}>
+				<PricingBand.Plans>
+					{range(count).map((index) => (
+						<PricingBand.Plan key={index}>
+							<PricingBand.Name>Plan {index}</PricingBand.Name>
+							<PricingBand.Price>$9</PricingBand.Price>
+							<PricingBand.Action>
+								<a href="/a">Start</a>
+							</PricingBand.Action>
+						</PricingBand.Plan>
+					))}
+				</PricingBand.Plans>
 			</PricingBand>
 		),
 	},
@@ -159,29 +164,46 @@ const GRIDS: ReadonlyArray<{
 		name: "TestimonialBand",
 		selector: '[data-slot="testimonial-quote"]',
 		build: (count) => (
-			<TestimonialBand title="Quotes" columns={3}>
-				{range(count).map((index) => (
-					<TestimonialBand.Quote key={index} name={`Person ${index}`}>
-						Quote {index}
-					</TestimonialBand.Quote>
-				))}
+			<TestimonialBand columns={3}>
+				<TestimonialBand.Quotes>
+					{range(count).map((index) => (
+						<TestimonialBand.Quote key={index}>
+							<TestimonialBand.Text>Quote {index}</TestimonialBand.Text>
+							<TestimonialBand.Caption>
+								<TestimonialBand.Name>Person {index}</TestimonialBand.Name>
+							</TestimonialBand.Caption>
+						</TestimonialBand.Quote>
+					))}
+				</TestimonialBand.Quotes>
 			</TestimonialBand>
 		),
 	},
 	{
 		name: "LogoCloud grid",
 		selector: '[data-slot="logo-cloud-marks"] > *',
-		build: (count) => <LogoCloud layout="grid">{range(count).map(mark)}</LogoCloud>,
+		build: (count) => (
+			<LogoCloud layout="grid">
+				<LogoCloud.Marks>{range(count).map(mark)}</LogoCloud.Marks>
+			</LogoCloud>
+		),
 	},
 	{
 		name: "LogoCloud row",
 		selector: '[data-slot="logo-cloud-marks"] > *',
-		build: (count) => <LogoCloud>{range(count).map(mark)}</LogoCloud>,
+		build: (count) => (
+			<LogoCloud>
+				<LogoCloud.Marks>{range(count).map(mark)}</LogoCloud.Marks>
+			</LogoCloud>
+		),
 	},
 	{
 		name: "LogoCloud spread",
 		selector: '[data-slot="logo-cloud-marks"] > *',
-		build: (count) => <LogoCloud layout="spread">{range(count).map(mark)}</LogoCloud>,
+		build: (count) => (
+			<LogoCloud layout="spread">
+				<LogoCloud.Marks>{range(count).map(mark)}</LogoCloud.Marks>
+			</LogoCloud>
+		),
 	},
 ];
 
@@ -199,7 +221,12 @@ describe("landing grids leave no short last row hanging", () => {
 	}
 
 	test("the ruled logo grid evens six marks into rows of three where four would fit", () => {
-		let root = mount(700, <LogoCloud layout="grid">{range(6).map(mark)}</LogoCloud>);
+		let root = mount(
+			700,
+			<LogoCloud layout="grid">
+				<LogoCloud.Marks>{range(6).map(mark)}</LogoCloud.Marks>
+			</LogoCloud>,
+		);
 
 		expect(
 			rows(boxes(root, '[data-slot="logo-cloud-marks"] > *')).map((row) => row.length),
@@ -207,7 +234,12 @@ describe("landing grids leave no short last row hanging", () => {
 	});
 
 	test("the ruled logo grid stretches each cell across its tracks", () => {
-		let root = mount(700, <LogoCloud layout="grid">{range(4).map(mark)}</LogoCloud>);
+		let root = mount(
+			700,
+			<LogoCloud layout="grid">
+				<LogoCloud.Marks>{range(4).map(mark)}</LogoCloud.Marks>
+			</LogoCloud>,
+		);
 		let marks = root.querySelector('[data-slot="logo-cloud-marks"]')!.getBoundingClientRect();
 		let cells = boxes(root, '[data-slot="logo-cloud-marks"] > *');
 

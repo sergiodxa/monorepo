@@ -11,6 +11,7 @@ import { render } from "remix/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 
 import { FeatureBand } from "./feature-band.js";
+import { LandingHeader } from "./landing-header.js";
 
 import "../reset.css";
 import "../theme.css";
@@ -30,17 +31,23 @@ function mount(width: number): HTMLElement {
 	document.body.appendChild(host);
 	hosts.push(host);
 	return render(
-		<FeatureBand
-			layout="split"
-			eyebrow="Free chapter"
-			title="Read chapter 2 before you buy"
-			description="The whole chapter, set the way the book teaches."
-			media={<div data-media style={{ blockSize: "600px" }} />}
-		>
-			<ul>
-				<li>One</li>
-				<li>Two</li>
-			</ul>
+		<FeatureBand layout="split">
+			<FeatureBand.Copy>
+				<LandingHeader>
+					<LandingHeader.Eyebrow>Free chapter</LandingHeader.Eyebrow>
+					<LandingHeader.Title>Read chapter 2 before you buy</LandingHeader.Title>
+					<LandingHeader.Description>
+						The whole chapter, set the way the book teaches.
+					</LandingHeader.Description>
+				</LandingHeader>
+				<ul>
+					<li>One</li>
+					<li>Two</li>
+				</ul>
+			</FeatureBand.Copy>
+			<FeatureBand.Media>
+				<div data-media style={{ blockSize: "600px" }} />
+			</FeatureBand.Media>
 		</FeatureBand>,
 		{ container: host },
 	).container;

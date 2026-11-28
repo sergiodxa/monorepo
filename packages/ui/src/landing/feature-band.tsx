@@ -1,7 +1,7 @@
 /**
- * Mid-page feature band: a {@link LandingHeader} plus a {@link Split}, a
- * {@link Feature.Grid}, a numbered or timeline {@link StepList}, or a vertical
- * {@link TabbedStage}, selected by `layout`.
+ * Mid-page feature band, as pieces a caller arranges: a {@link LandingHeader} over a body
+ * laid out as a {@link Feature.Grid}, a numbered or timeline {@link StepList} or a vertical
+ * {@link TabbedStage}, or a copy column beside media in a {@link Split}.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -15,81 +15,42 @@ import { vstack } from "@sdxc/u/layout";
 import { HeadingScope } from "../components/heading-scope.js";
 
 import { Feature } from "./feature.js";
-import { LandingHeader } from "./landing-header.js";
 import { LandingSection } from "./landing-section.js";
 import { Split } from "./split.js";
 import { StepList } from "./step-list.js";
 import { TabbedStage } from "./tabbed-stage.js";
 
-/** Layout {@link FeatureBand} applies when `layout` is omitted. */
-const DEFAULT_LAYOUT: FeatureBand.Layout = "split";
-
 /** Radio group name a `stage` band uses when it has neither `stageName` nor `id`. */
 const DEFAULT_STAGE_NAME = "feature-band-stage";
 
-/** Band fill {@link FeatureBand} applies when `tone` is omitted. */
-const DEFAULT_TONE: FeatureBand.Tone = "plain";
-
-/**
- * Prop types for {@link FeatureBand}.
- */
+/** Prop types for {@link FeatureBand} and its parts. */
 export namespace FeatureBand {
 	/**
-	 * How the band body lays out under the header.
+	 * How the band lays out its parts: `split` sets a `.Copy` and a `.Media` side by side
+	 * in the order written; every other layout stacks the header over a `.Body` drawn as
+	 * a feature grid, numbered steps, a vertical stage or a timeline.
 	 */
 	export type Layout = "split" | "grid" | "steps" | "stage" | "timeline";
 
-	/**
-	 * Band fill forwarded to {@link LandingSection}.
-	 */
+	/** Band fill forwarded to {@link LandingSection}. */
 	export type Tone = LandingSection.Tone;
 
-	/**
-	 * Per-part styling for slots the band composes.
-	 */
-	export interface PartsProps {
-		/** Styling for the header title. */
-		title?: TagProps<"h1">["mix"];
-		/** Styling for the header lead. */
-		description?: TagProps<"p">["mix"];
-		/** Styling for the media column when `layout="split"`. */
-		media?: TagProps<"div">["mix"];
+	/** What the band resolves once for its body. */
+	export interface Context {
+		layout: Layout;
+		columns?: Feature.Columns;
+		gridVariant?: Feature.GridVariant;
+		stageName: string;
+		stageLabel: string;
 	}
 
-	/**
-	 * Props accepted by {@link FeatureBand}.
-	 */
-	export interface Props extends Omit<
-		LandingSection.Props,
-		"children" | "tone" | "title" | "parts"
-	> {
-		/** Body layout. Defaults to {@link DEFAULT_LAYOUT}. */
+	/** Every {@link LandingSection} prop, plus the band's layout and its body's options. */
+	export interface Props extends Omit<LandingSection.Props, "children" | "parts" | "tone"> {
+		/** @default "split" */
 		layout?: Layout;
-		/** Band fill. Defaults to {@link DEFAULT_TONE}. */
+		/** @default "plain" */
 		tone?: Tone;
-		/** Optional eyebrow above the title. */
-		eyebrow?: RemixNode;
-		/** Eyebrow chrome forwarded to {@link LandingHeader}. */
-		eyebrowVariant?: LandingHeader.EyebrowVariant;
-		/** Turns the eyebrow into a link to this URL, forwarded to {@link LandingHeader}. */
-		eyebrowHref?: string;
-		/** Index a `numbered` eyebrow leads with, such as `"02"`. */
-		eyebrowIndex?: RemixNode;
-		/** Section title — required, always supplied by the page. */
-		title: RemixNode;
-		/** Supporting lead under the title. */
-		description?: RemixNode;
-		/**
-		 * Media for `layout="split"`. Every other layout carries its media in its items.
-		 */
-		media?: RemixNode;
-		/**
-		 * Which side the media column sits on when `layout="split"`. Defaults to `"end"`
-		 * (copy then media). `"start"` puts media first and leans the wide track that way
-		 * unless `lean` is set.
-		 */
-		mediaSide?: "start" | "end";
-		/** Which column is wider when `layout="split"`. */
+		/** Which column is wider when `layout="split"`. @default "media" */
 		lean?: Split.Lean;
 		/** Grid column count when `layout="grid"`. */
 		columns?: Feature.Columns;
@@ -101,173 +62,182 @@ export namespace FeatureBand {
 		 * its own `id` or `stageName` so their selections stay independent.
 		 */
 		stageName?: string;
-		/**
-		 * Accessible name for the stage when `layout="stage"`. Defaults to the title when
-		 * the title is a string; pass it whenever the title is markup.
-		 */
+		/** Accessible name for the stage when `layout="stage"`, usually the band's title. */
 		stageLabel?: string;
-		/**
-		 * Body content: claim list / copy for `"split"`, {@link Feature} cells
-		 * for `"grid"`, {@link StepList.Item} children for `"steps"` and `"timeline"`,
-		 * or {@link TabbedStage.Item} children for `"stage"`.
-		 */
 		children?: RemixNode;
-		/** Per-part styling for title, lead, and media. */
-		parts?: PartsProps;
 	}
+
+	/** Every native `<div>` attribute, plus whether its lists read as checked claims. */
+	export interface CopyProps extends TagProps<"div"> {
+		/** @default true */
+		checks?: boolean;
+	}
+
+	/** Every native `<div>` attribute. */
+	export interface BoxProps extends TagProps<"div"> {}
 }
 
 /**
- * Renders a feature band with a chapter header and a split, grid, steps, timeline,
- * or stage body. A split with media carries its header in the copy column, so copy and
- * media share one grid; cell and step titles sit one heading level under the band title.
+ * Renders the band and lays out its parts. In a `split` the `.Copy` and `.Media` columns
+ * share one grid, the first written on the start side; in any other layout the header
+ * stacks over the `.Body`, whose cell and step titles sit one heading level under the band title.
  *
  * @param handle Runtime handle carrying the band's props.
- * @returns The render function producing the band's markup.
+ * @returns The render function producing the band.
  * @example
- * <FeatureBand layout="split" title={t("f1.title")} description={t("f1.lead")} media={shot}>
- * 	<ul><li>{t("f1.claim")}</li></ul>
+ * <FeatureBand>
+ * 	<FeatureBand.Copy>
+ * 		<LandingHeader><LandingHeader.Title>{t("f1.title")}</LandingHeader.Title></LandingHeader>
+ * 		<ul><li>{t("f1.claim")}</li></ul>
+ * 	</FeatureBand.Copy>
+ * 	<FeatureBand.Media>{shot}</FeatureBand.Media>
  * </FeatureBand>
  * @example
- * <FeatureBand layout="split" mediaSide="start" title={t("f2.title")} media={shot}>{claims}</FeatureBand>
- * @example
- * <FeatureBand layout="stage" id="how" title={t("how.title")}>
- * 	<TabbedStage.Item value="detect" label={t("how.detect")} defaultChecked>{shot}</TabbedStage.Item>
- * </FeatureBand>
- * @example
- * <FeatureBand layout="timeline" title={t("incident.title")}>
- * 	<StepList.Item meta="14:02 UTC" title={t("incident.detect")}>{t("incident.body")}</StepList.Item>
+ * <FeatureBand layout="grid" columns={3}>
+ * 	<LandingHeader><LandingHeader.Title>{t("grid.title")}</LandingHeader.Title></LandingHeader>
+ * 	<FeatureBand.Body>{cells}</FeatureBand.Body>
  * </FeatureBand>
  */
-export function FeatureBand(handle: Handle<FeatureBand.Props>) {
+export function FeatureBand(handle: Handle<FeatureBand.Props, FeatureBand.Context>) {
 	return () => {
 		let {
 			children,
 			columns,
 			gridVariant,
-			description,
-			eyebrow,
-			eyebrowHref,
-			eyebrowIndex,
-			eyebrowVariant,
 			id,
-			layout,
-			lean,
-			media,
-			mediaSide,
-			mix,
-			parts,
-			ruled,
-			spacing,
-			stageLabel,
+			layout = "split",
+			lean = "media",
+			spacing = "normal",
+			stageLabel = "",
 			stageName,
-			title,
-			tone,
+			tone = "plain",
 			...rest
 		} = handle.props;
-		let resolvedLayout = layout ?? DEFAULT_LAYOUT;
-		let resolvedTone = tone ?? DEFAULT_TONE;
-		let resolvedSpacing = spacing ?? "normal";
-		let mediaOnStart = mediaSide === "start";
-		let resolvedLean = lean ?? (mediaOnStart ? "copy" : "media");
 
-		let body = <div mix={[vstack({ gap: 4, align: "stretch" })]}>{children}</div>;
-		let isSplit = resolvedLayout === "split" && media !== undefined;
-		let isSelfScoped =
-			resolvedLayout === "grid" || resolvedLayout === "steps" || resolvedLayout === "timeline";
-
-		if (resolvedLayout === "grid") {
-			body = (
-				<Feature.Grid columns={columns} variant={gridVariant}>
-					{children}
-				</Feature.Grid>
-			);
-		} else if (resolvedLayout === "steps") {
-			body = <StepList>{children}</StepList>;
-		} else if (resolvedLayout === "timeline") {
-			body = <StepList variant="timeline">{children}</StepList>;
-		} else if (resolvedLayout === "stage") {
-			body = (
-				<TabbedStage
-					name={stageName ?? (id ? `${id}-stage` : DEFAULT_STAGE_NAME)}
-					orientation="vertical"
-					aria-label={stageLabel ?? (typeof title === "string" ? title : "")}
-				>
-					{children}
-				</TabbedStage>
-			);
-		}
-
-		let header = (
-			<LandingHeader
-				eyebrow={eyebrow}
-				eyebrowHref={eyebrowHref}
-				eyebrowIndex={eyebrowIndex}
-				eyebrowVariant={eyebrowVariant}
-				description={description}
-				mix={isSplit ? [raw({ "--ui-landing-header-end": "0" })] : []}
-				parts={{
-					title: parts?.title,
-					description: parts?.description,
-				}}
-			>
-				{title}
-			</LandingHeader>
-		);
-
-		if (isSplit) {
-			let copy = (
-				<Split.Copy checks={Boolean(children)}>
-					{header}
-					<HeadingScope>{children}</HeadingScope>
-				</Split.Copy>
-			);
-			let mediaColumn = (
-				<Split.Media mix={[parts?.media]}>
-					<HeadingScope>{media}</HeadingScope>
-				</Split.Media>
-			);
-
-			return (
-				<LandingSection
-					{...rest}
-					id={id}
-					tone={resolvedTone}
-					spacing={resolvedSpacing}
-					ruled={ruled}
-					mix={mix}
-				>
-					<Split lean={resolvedLean} data-media-side={mediaOnStart ? "start" : "end"}>
-						{mediaOnStart ? (
-							<>
-								{mediaColumn}
-								{copy}
-							</>
-						) : (
-							<>
-								{copy}
-								{mediaColumn}
-							</>
-						)}
-					</Split>
-				</LandingSection>
-			);
-		}
+		handle.context.set({
+			layout,
+			columns,
+			gridVariant,
+			stageName: stageName ?? (id ? `${id}-stage` : DEFAULT_STAGE_NAME),
+			stageLabel,
+		});
 
 		return (
 			<LandingSection
+				data-slot="feature-band"
 				{...rest}
 				id={id}
-				tone={resolvedTone}
-				spacing={resolvedSpacing}
-				ruled={ruled}
-				mix={mix}
+				data-layout={layout}
+				tone={tone}
+				spacing={spacing}
 			>
-				<div mix={[vstack({ gap: 0, align: "stretch" })]}>
-					{header}
-					{isSelfScoped ? body : <HeadingScope>{body}</HeadingScope>}
-				</div>
+				{layout === "split" ? (
+					<Split lean={lean}>{children}</Split>
+				) : (
+					<div mix={[vstack({ gap: 0, align: "stretch" })]}>{children}</div>
+				)}
 			</LandingSection>
 		);
 	};
 }
+
+/**
+ * The prose column of a `split` band: its {@link LandingHeader} sits flush on the claims
+ * under it, and unordered lists read as claim rows with brand checks unless `checks` is off.
+ *
+ * @param handle Runtime handle carrying the column's props.
+ * @returns The render function producing the column.
+ */
+FeatureBand.Copy = function FeatureBandCopy(handle: Handle<FeatureBand.CopyProps>) {
+	return () => {
+		let { checks = true, children, mix, ...rest } = handle.props;
+		return (
+			<Split.Copy
+				{...rest}
+				checks={checks}
+				data-feature-band-part="copy"
+				mix={[raw({ "--ui-landing-header-end": "0" }), mix]}
+			>
+				{children}
+			</Split.Copy>
+		);
+	};
+};
+
+/**
+ * The media column of a `split` band, sized to its track; headings inside sit one level
+ * under the band title.
+ *
+ * @param handle Runtime handle carrying the column's props.
+ * @returns The render function producing the column.
+ */
+FeatureBand.Media = function FeatureBandMedia(handle: Handle<FeatureBand.BoxProps>) {
+	return () => {
+		let { children, ...rest } = handle.props;
+		return (
+			<Split.Media {...rest} data-feature-band-part="media">
+				<HeadingScope>{children}</HeadingScope>
+			</Split.Media>
+		);
+	};
+};
+
+/**
+ * The band's body under its header, drawn by the band's layout: {@link Feature} cells in a
+ * grid, {@link StepList.Item} steps, {@link TabbedStage.Item} panels, or free content.
+ *
+ * @param handle Runtime handle carrying the body's props.
+ * @returns The render function producing the body.
+ */
+FeatureBand.Body = function FeatureBandBody(handle: Handle<FeatureBand.BoxProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		let context = handle.context.get(FeatureBand) as FeatureBand.Context | undefined;
+		let layout = context?.layout ?? "split";
+
+		if (layout === "grid") {
+			return (
+				<Feature.Grid {...rest} columns={context?.columns} variant={context?.gridVariant} mix={mix}>
+					{children}
+				</Feature.Grid>
+			);
+		}
+		if (layout === "steps" || layout === "timeline") {
+			return (
+				<StepList
+					{...(rest as Omit<StepList.Props, "children">)}
+					variant={layout === "timeline" ? "timeline" : undefined}
+					mix={mix as StepList.Props["mix"]}
+				>
+					{children}
+				</StepList>
+			);
+		}
+		if (layout === "stage") {
+			return (
+				<HeadingScope>
+					<TabbedStage
+						aria-label={context?.stageLabel ?? ""}
+						{...rest}
+						name={context?.stageName ?? DEFAULT_STAGE_NAME}
+						orientation="vertical"
+						mix={mix}
+					>
+						{children}
+					</TabbedStage>
+				</HeadingScope>
+			);
+		}
+		return (
+			<HeadingScope>
+				<div
+					data-slot="feature-band-body"
+					{...rest}
+					mix={[vstack({ gap: 4, align: "stretch" }), mix]}
+				>
+					{children}
+				</div>
+			</HeadingScope>
+		);
+	};
+};
