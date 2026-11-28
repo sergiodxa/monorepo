@@ -52,6 +52,16 @@ const KIND = "[data-post-entry-part='kind']";
 /** Selects an entry's date among the grid's children. */
 const DATE = "[data-post-entry-part='date']";
 
+/** Selects a date that moves to the meta line when a `row` entry is narrow. */
+const DATE_IN_META = "[data-post-entry-part='date'][data-narrow='meta']";
+
+/**
+ * Selects a narrow `row`'s grid whose date moves to the meta line: a third column splits the
+ * text column so the date, placed after every part but the meta, shares the meta's last line,
+ * with a middot between them standing in for the column gap.
+ */
+const HAS_DATE_IN_META = `&:has(> ${DATE_IN_META})`;
+
 /** Selects an entry's title among the grid's children. */
 const TITLE = "[data-post-entry-part='title']";
 
@@ -80,6 +90,8 @@ export namespace PostEntry {
 		"--ui-post-entry-gutter"?: string;
 		/** The title's size; declared by the entry per layout, so set it through `style`. */
 		"--ui-post-entry-title-size"?: string;
+		/** The title's text colour, so a selected row can recolour it from the entry. */
+		"--ui-post-entry-title-fg"?: string;
 		/** The title's typeface. */
 		"--ui-post-entry-title-font-family"?: string;
 		/** The title's weight. */
@@ -100,6 +112,8 @@ export namespace PostEntry {
 		"--ui-post-entry-kind-letter-spacing"?: string;
 		/** The kind's text transform; `uppercase` by default. */
 		"--ui-post-entry-kind-text-transform"?: string;
+		/** The lead's text colour. */
+		"--ui-post-entry-lead-fg"?: string;
 		/** The meta row's text and middot colour. */
 		"--ui-post-entry-meta-fg"?: string;
 		/** The meta row's typeface. */
@@ -146,7 +160,22 @@ export namespace PostEntry {
 		rel?: string;
 		/** Set after the title inside the heading and outside its link, such as a host chip. */
 		aside?: RemixNode;
+		/** Attributes for the title's `<a>`, such as `aria-current` on the row a reader has open. */
+		link?: TitleLink;
 	}
+
+	/** The `aria-*` and `data-*` attributes and `rel` a caller sets on the title's link. */
+	export interface TitleLink {
+		rel?: string;
+		[attribute: `aria-${string}`]: string | boolean | undefined;
+		[attribute: `data-${string}`]: string | number | boolean | undefined;
+	}
+
+	/**
+	 * Where a date sits in a narrow `row` entry: `gutter` under the kind in its column, `meta`
+	 * at the start of the meta line, led into it by a middot.
+	 */
+	export type DateNarrow = "gutter" | "meta";
 
 	/** Every native `<time>` attribute, plus the day it states and how it is written. */
 	export interface DateProps extends Omit<TagProps<"time">, "datetime"> {
@@ -158,6 +187,8 @@ export namespace PostEntry {
 		format?: Intl.DateTimeFormatOptions;
 		/** Replaces the formatted day as the visible text; `datetime` still carries `date`. */
 		children?: RemixNode;
+		/** @default "gutter" */
+		narrow?: DateNarrow;
 	}
 
 	/** Every native `<p>` attribute. */
@@ -197,6 +228,33 @@ function partsLayout() {
 					gridTemplateColumns: "var(--ui-post-entry-gutter) minmax(0, 1fr)",
 				},
 				[`&:has(> ${DATE}):not(:has(> ${KIND})) > :not(${DATE})`]: { gridColumn: "2" },
+				[`@container ${CONTAINER_NAME} (width < ${WIDE_WIDTH})`]: {
+					[HAS_DATE_IN_META]: {
+						gridTemplateColumns: "var(--ui-post-entry-gutter) auto minmax(0, 1fr)",
+					},
+					[`${HAS_DATE_IN_META} > :not(${KIND})`]: { gridColumn: "2 / -1" },
+					[`${HAS_DATE_IN_META} > ${DATE_IN_META}`]: {
+						gridColumn: "2",
+						gridRow: "auto",
+						order: 1,
+						paddingBlockStart: "0",
+					},
+					[`${HAS_DATE_IN_META} > ${META}`]: { gridColumn: "3", order: 2 },
+					[`${HAS_DATE_IN_META}:has(> ${META}) > ${DATE_IN_META}`]: {
+						marginInlineEnd: "calc(0.5em - 1rem)",
+					},
+					[`${HAS_DATE_IN_META}:has(> ${META}) > ${DATE_IN_META}::after`]: {
+						content: '"·"',
+						marginInlineStart: "0.5em",
+						color: "var(--ui-post-entry-meta-fg, var(--ui-neutral-fg-muted))",
+					},
+					[`${HAS_DATE_IN_META}:not(:has(> ${KIND}))`]: {
+						gridTemplateColumns: "auto minmax(0, 1fr)",
+					},
+					[`${HAS_DATE_IN_META}:not(:has(> ${KIND})) > *`]: { gridColumn: "1 / -1" },
+					[`${HAS_DATE_IN_META}:not(:has(> ${KIND})) > ${DATE_IN_META}`]: { gridColumn: "1" },
+					[`${HAS_DATE_IN_META}:not(:has(> ${KIND})) > ${META}`]: { gridColumn: "2" },
+				},
 			}),
 			at(WIDE_WIDTH, CONTAINER_NAME, [
 				raw({
@@ -380,10 +438,11 @@ PostEntry.Kind = function PostEntryKind(handle: Handle<PostEntry.KindProps>) {
  * <PostEntry.Title href={url} rel="noreferrer" aside={<LinkHost href={url} variant="chip" />}>
  * 	An RFC worth reading
  * </PostEntry.Title>
+ * @example <PostEntry.Title href="/notes/a" link={{ "aria-current": "page" }}>A</PostEntry.Title>
  */
 PostEntry.Title = function PostEntryTitle(handle: Handle<PostEntry.TitleProps>) {
 	return () => {
-		let { aside, children, href, mix, rel, ...rest } = handle.props;
+		let { aside, children, href, link, mix, rel, ...rest } = handle.props;
 		let level = resolveHeadingLevel(handle);
 		let Tag = TAG_BY_LEVEL[level];
 		return (
@@ -403,7 +462,7 @@ PostEntry.Title = function PostEntryTitle(handle: Handle<PostEntry.TitleProps>) 
 						leading("tight"),
 						tracking("tight"),
 						balance(),
-						fg("neutral.emphasis"),
+						raw({ color: "var(--ui-post-entry-title-fg, var(--ui-neutral-fg-emphasis))" }),
 					],
 					mix,
 				)}
@@ -412,8 +471,9 @@ PostEntry.Title = function PostEntryTitle(handle: Handle<PostEntry.TitleProps>) 
 					children
 				) : (
 					<a
+						{...link}
 						href={href}
-						rel={rel}
+						rel={rel ?? link?.rel}
 						mix={[
 							fg("inherit"),
 							textDecoration("none"),
@@ -439,9 +499,9 @@ PostEntry.Title = function PostEntryTitle(handle: Handle<PostEntry.TitleProps>) 
 };
 
 /**
- * The day the post went out as a `<time>`, written for `locale` in UTC. In the `row` layout it
- * takes a column of its own before the kind once the entry is wide, and sits under the kind in
- * its gutter on a phone; in `margin` it sits in the gutter under the kind.
+ * The day the post went out as a `<time>`, in `locale` and UTC. A wide `row` gives it a column
+ * before the kind; a narrow one sets it under the kind, or opens the meta line with
+ * `narrow="meta"`. In `margin` it sits in the gutter under the kind.
  *
  * @param handle Runtime handle carrying the host `<time>`'s props.
  * @returns The render function producing the date.
@@ -456,6 +516,7 @@ PostEntry.Date = function PostEntryDate(handle: Handle<PostEntry.DateProps>) {
 			format = DEFAULT_DATE_FORMAT,
 			locale = "en-US",
 			mix,
+			narrow = "gutter",
 			...rest
 		} = handle.props;
 		return (
@@ -463,6 +524,7 @@ PostEntry.Date = function PostEntryDate(handle: Handle<PostEntry.DateProps>) {
 				data-slot="post-entry-date"
 				{...rest}
 				data-post-entry-part="date"
+				data-narrow={narrow}
 				datetime={date}
 				mix={mergeMix(
 					[
@@ -502,7 +564,15 @@ PostEntry.Lead = function PostEntryLead(handle: Handle<PostEntry.LeadProps>) {
 			<p
 				data-slot="post-entry-lead"
 				{...rest}
-				mix={mergeMix([m(0), fg("neutral"), leading("relaxed"), pretty()], mix)}
+				mix={mergeMix(
+					[
+						m(0),
+						raw({ color: "var(--ui-post-entry-lead-fg, var(--ui-neutral-fg))" }),
+						leading("relaxed"),
+						pretty(),
+					],
+					mix,
+				)}
 			/>
 		);
 	};

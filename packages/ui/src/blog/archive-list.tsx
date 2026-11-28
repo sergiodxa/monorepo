@@ -122,11 +122,18 @@ export namespace ArchiveList {
 		 */
 		jumpLabel?: string | false;
 		/**
-		 * Each group's count, beside its heading.
+		 * Each group's count, beside its heading; an empty string leaves the count out.
 		 *
 		 * @default (count) => count === 1 ? "1 post" : `${count} posts`
 		 */
 		countLabel?: (count: number) => string;
+		/**
+		 * Where an entry's `extra` sits: `inline` after the title on its line, or `end` in a
+		 * column aligned to the line's end once the list is 32rem wide, under the title before.
+		 *
+		 * @default "inline"
+		 */
+		extraPlacement?: "inline" | "end";
 	}
 }
 
@@ -154,6 +161,7 @@ export function ArchiveList(handle: Handle<ArchiveList.Props>) {
 			level,
 			jumpLabel = "Jump to",
 			countLabel = defaultCountLabel,
+			extraPlacement = "inline",
 			mix,
 			...rest
 		} = handle.props;
@@ -225,114 +233,152 @@ export function ArchiveList(handle: Handle<ArchiveList.Props>) {
 							]}
 						>
 							{group.label}
-							<span
-								data-slot="archive-list-count"
-								mix={[text("sm"), weight("normal"), tracking("normal"), fg("neutral.muted")]}
-							>
-								{countLabel(group.entries.length)}
-							</span>
+							<GroupCount label={countLabel(group.entries.length)} />
 						</Tag>
 						<ol mix={[m(0), p(0), listStyle()]}>
-							{group.entries.map((entry) => (
-								<li
-									key={entry.href}
-									data-slot="archive-list-entry"
-									mix={[
-										raw({
-											display: "grid",
-											gridTemplateColumns: `${DAY_COLUMN} minmax(0, 1fr)`,
-											columnGap: "1rem",
-											rowGap: "0.125rem",
-											alignItems: "baseline",
-											paddingBlock: "0.5rem",
-											borderBlockEnd:
-												"1px var(--ui-archive-list-rule-style, solid) var(--ui-archive-list-rule-color, var(--ui-neutral-border))",
-										}),
-										at(
-											KIND_COLUMN_WIDTH,
-											CONTAINER_NAME,
-											raw({ gridTemplateColumns: `${DAY_COLUMN} 6rem minmax(0, 1fr)` }),
-										),
-									]}
-								>
-									<time
-										datetime={entry.date}
+							{group.entries.map((entry) => {
+								let inlineExtra = extraPlacement === "inline" ? entry.extra : undefined;
+								let endExtra = extraPlacement === "end" ? entry.extra : undefined;
+								return (
+									<li
+										key={entry.href}
+										data-slot="archive-list-entry"
 										mix={[
-											text("sm"),
-											tabularNums(),
 											raw({
-												color: "var(--ui-archive-list-day-fg, var(--ui-neutral-fg-muted))",
-												fontFamily: "var(--ui-archive-list-day-font-family, inherit)",
+												display: "grid",
+												gridTemplateColumns: `${DAY_COLUMN} minmax(0, 1fr)`,
+												columnGap: "1rem",
+												rowGap: "0.125rem",
+												alignItems: "baseline",
+												paddingBlock: "0.5rem",
+												borderBlockEnd:
+													"1px var(--ui-archive-list-rule-style, solid) var(--ui-archive-list-rule-color, var(--ui-neutral-border))",
 											}),
+											at(
+												KIND_COLUMN_WIDTH,
+												CONTAINER_NAME,
+												raw({
+													gridTemplateColumns:
+														endExtra === undefined
+															? `${DAY_COLUMN} 6rem minmax(0, 1fr)`
+															: `${DAY_COLUMN} 6rem minmax(0, 1fr) auto`,
+												}),
+											),
 										]}
 									>
-										{format.format(new Date(`${entry.date}T00:00:00Z`))}
-									</time>
-									{entry.extra === undefined && entry.lead === undefined ? (
-										<a
-											href={entry.href}
-											data-slot="archive-list-title"
-											mix={[titleLink(), titlePlacement()]}
-										>
-											{entry.title}
-										</a>
-									) : (
-										<span
-											data-slot="archive-list-main"
+										<time
+											datetime={entry.date}
 											mix={[
-												titlePlacement(),
+												text("sm"),
+												tabularNums(),
 												raw({
-													display: "flex",
-													flexWrap: "wrap",
-													alignItems: "baseline",
-													columnGap: "0.5rem",
-													rowGap: "0.125rem",
-													minInlineSize: 0,
+													color: "var(--ui-archive-list-day-fg, var(--ui-neutral-fg-muted))",
+													fontFamily: "var(--ui-archive-list-day-font-family, inherit)",
 												}),
 											]}
 										>
-											{entry.lead === undefined ? null : (
-												<span data-slot="archive-list-lead">{entry.lead}</span>
-											)}
-											<a href={entry.href} data-slot="archive-list-title" mix={[titleLink()]}>
+											{format.format(new Date(`${entry.date}T00:00:00Z`))}
+										</time>
+										{inlineExtra === undefined && entry.lead === undefined ? (
+											<a
+												href={entry.href}
+												data-slot="archive-list-title"
+												mix={[titleLink(), titlePlacement()]}
+											>
 												{entry.title}
 											</a>
-											{entry.extra === undefined ? null : (
-												<span data-slot="archive-list-extra">{entry.extra}</span>
-											)}
-										</span>
-									)}
-									{entry.kind === undefined ? null : (
-										<span
-											data-slot="archive-list-kind"
-											mix={[
-												weight("semibold"),
-												raw({
-													fontSize:
-														"var(--ui-archive-list-kind-font-size, var(--ui-text-xs, 0.75rem))",
-													lineHeight: "var(--ui-leading-xs, calc(1 / 0.75))",
-													letterSpacing:
-														"var(--ui-archive-list-kind-letter-spacing, var(--ui-tracking-wide, 0.025em))",
-													color: "var(--ui-archive-list-kind-fg, var(--ui-neutral-fg-muted))",
-													fontFamily: "var(--ui-archive-list-kind-font-family, inherit)",
-													textTransform: "uppercase",
-													gridColumn: "2",
-													gridRow: "2",
-												}),
-												at(KIND_COLUMN_WIDTH, CONTAINER_NAME, raw({ gridRow: "1" })),
-											]}
-										>
-											{entry.kind}
-										</span>
-									)}
-								</li>
-							))}
+										) : (
+											<span
+												data-slot="archive-list-main"
+												mix={[
+													titlePlacement(),
+													raw({
+														display: "flex",
+														flexWrap: "wrap",
+														alignItems: "baseline",
+														columnGap: "0.5rem",
+														rowGap: "0.125rem",
+														minInlineSize: 0,
+													}),
+												]}
+											>
+												{entry.lead === undefined ? null : (
+													<span data-slot="archive-list-lead">{entry.lead}</span>
+												)}
+												<a href={entry.href} data-slot="archive-list-title" mix={[titleLink()]}>
+													{entry.title}
+												</a>
+												{inlineExtra === undefined ? null : (
+													<span data-slot="archive-list-extra">{inlineExtra}</span>
+												)}
+											</span>
+										)}
+										{entry.kind === undefined ? null : (
+											<span
+												data-slot="archive-list-kind"
+												mix={[
+													weight("semibold"),
+													raw({
+														fontSize:
+															"var(--ui-archive-list-kind-font-size, var(--ui-text-xs, 0.75rem))",
+														lineHeight: "var(--ui-leading-xs, calc(1 / 0.75))",
+														letterSpacing:
+															"var(--ui-archive-list-kind-letter-spacing, var(--ui-tracking-wide, 0.025em))",
+														color: "var(--ui-archive-list-kind-fg, var(--ui-neutral-fg-muted))",
+														fontFamily: "var(--ui-archive-list-kind-font-family, inherit)",
+														textTransform: "uppercase",
+														gridColumn: "2",
+														gridRow: "2",
+													}),
+													at(KIND_COLUMN_WIDTH, CONTAINER_NAME, raw({ gridRow: "1" })),
+												]}
+											>
+												{entry.kind}
+											</span>
+										)}
+										{endExtra === undefined ? null : (
+											<span
+												data-slot="archive-list-extra"
+												mix={[
+													raw({ gridColumn: "2", justifySelf: "start" }),
+													at(
+														KIND_COLUMN_WIDTH,
+														CONTAINER_NAME,
+														raw({ gridColumn: "4", gridRow: "1", justifySelf: "end" }),
+													),
+												]}
+											>
+												{endExtra}
+											</span>
+										)}
+									</li>
+								);
+							})}
 						</ol>
 					</section>
 				))}
 			</div>
 		);
 	};
+}
+
+namespace GroupCount {
+	export interface Props {
+		label: string;
+	}
+}
+
+/** A group's count beside its heading, quieter than the label; an empty label draws nothing. */
+function GroupCount(handle: Handle<GroupCount.Props>) {
+	return () =>
+		handle.props.label === "" ? null : (
+			<span
+				data-slot="archive-list-count"
+				mix={[text("sm"), weight("normal"), tracking("normal"), fg("neutral.muted")]}
+			>
+				{handle.props.label}
+			</span>
+		);
 }
 
 /** An entry's title link: quiet, medium weight, in the archive's title typeface. */

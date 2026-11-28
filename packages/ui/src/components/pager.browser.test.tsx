@@ -1,7 +1,8 @@
 /**
  * Renders `Pager` in a real browser: the links sit at the row's two ends with their relations
  * and arrows, a lone link keeps its own end, and a status line sits centred between them. A
- * caption stacks over its label, and each custom property set on the root restyles the links.
+ * caption stacks over its label, each custom property set on the root restyles the links, and
+ * the links stack, each full width, in a narrow pager or with `layout="stack"`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -35,10 +36,10 @@ afterEach(() => {
 	document.body.replaceChildren();
 });
 
-/** Mounts a pager 600 pixels wide and returns its `<nav>`. */
-function mount(node: RemixNode): HTMLElement {
+/** Mounts a pager `width` pixels wide, 600 by default, and returns its `<nav>`. */
+function mount(node: RemixNode, width = 600): HTMLElement {
 	let host = document.createElement("div");
-	host.style.width = "600px";
+	host.style.width = `${width}px`;
 	document.body.appendChild(host);
 	mounted = render(node, { container: host });
 	return host.querySelector("nav")!;
@@ -226,5 +227,45 @@ describe("Pager", () => {
 		let nav = mount(<Pager next={OLDER} {...{ "data-slot": "post-pager" }} />);
 
 		expect(nav.dataset.slot).toBe("post-pager");
+	});
+
+	test("stacks previous above next, each full width, in a pager under 30rem", () => {
+		let nav = mount(
+			<Pager previous={NEWER} next={OLDER}>
+				Page 2 of 5
+			</Pager>,
+			320,
+		);
+		let row = nav.getBoundingClientRect();
+		let previous = link(nav, "previous")!.getBoundingClientRect();
+		let status = nav.querySelector('[data-slot="pager-status"]')!.getBoundingClientRect();
+		let next = link(nav, "next")!.getBoundingClientRect();
+
+		expect(nav.dataset.pagerLayout).toBe("auto");
+		expect(previous.width).toBeCloseTo(row.width, 0);
+		expect(next.width).toBeCloseTo(row.width, 0);
+		expect(previous.bottom).toBeLessThanOrEqual(status.top);
+		expect(status.bottom).toBeLessThanOrEqual(next.top);
+	});
+
+	test("stacks the links at any width with layout stack", () => {
+		let nav = mount(<Pager layout="stack" previous={NEWER} next={OLDER} />);
+		let previous = link(nav, "previous")!.getBoundingClientRect();
+		let next = link(nav, "next")!.getBoundingClientRect();
+
+		expect(previous.width).toBeCloseTo(600, 0);
+		expect(next.width).toBeCloseTo(600, 0);
+		expect(previous.bottom).toBeLessThanOrEqual(next.top);
+	});
+
+	test("keeps one row in a narrow pager with layout row", () => {
+		let nav = mount(<Pager layout="row" previous={NEWER} next={OLDER} />, 320);
+		let previous = link(nav, "previous")!.getBoundingClientRect();
+		let next = link(nav, "next")!.getBoundingClientRect();
+
+		expect(previous.top).toBeCloseTo(next.top, 0);
+		expect(previous.left).toBeCloseTo(nav.getBoundingClientRect().left, 0);
+		expect(next.right).toBeCloseTo(nav.getBoundingClientRect().right, 0);
+		expect(getComputedStyle(nav).containerType).toBe("normal");
 	});
 });

@@ -249,9 +249,12 @@ export const splitViewToggle: MixinFactory<
 		}),
 );
 
-/** Session-storage key the list's scroll offset is kept under across full page loads. */
-function scrollKey(list: HTMLElement): string {
-	return `ui-split-view:${list.id}:${list.ownerDocument.location.pathname}`;
+/**
+ * Session-storage key the list's scroll offset is kept under across full page loads: the
+ * caller's `key` when given, so every page sharing it shares one offset, else the pathname.
+ */
+function scrollStorageKey(list: HTMLElement, key: string | undefined): string {
+	return `ui-split-view:${list.id}:${key ?? list.ownerDocument.location.pathname}`;
 }
 
 /**
@@ -323,17 +326,22 @@ function step(
  * @param listId The list pane's id.
  * @param sidebarId The sidebar pane's id, when the view has one.
  * @param scope `"page"` answers j/k anywhere; `"view"` only while focus is inside the view.
+ * @param scrollKey What the list's scroll offset is remembered by; the pathname when omitted.
  * @returns A mixin descriptor for the view's key marker.
  * @example <span hidden mix={[splitViewKeys("inbox-list", "inbox-sidebar", "page")]} />
  */
 export const splitViewKeys: MixinFactory<
 	HTMLElement,
-	[listId: string, sidebarId: string | undefined, scope: SplitViewKeyScope]
+	[listId: string, sidebarId: string | undefined, scope: SplitViewKeyScope, scrollKey?: string]
 > = createMixin<
 	HTMLElement,
-	[listId: string, sidebarId: string | undefined, scope: SplitViewKeyScope]
+	[listId: string, sidebarId: string | undefined, scope: SplitViewKeyScope, scrollKey?: string]
 >((handle) => {
-	let ids = { list: "", sidebar: "" };
+	let ids: { list: string; sidebar: string; scroll: string | undefined } = {
+		list: "",
+		sidebar: "",
+		scroll: undefined,
+	};
 	let current: SplitViewKeyScope = "page";
 	let last: Step | undefined;
 
@@ -343,12 +351,12 @@ export const splitViewKeys: MixinFactory<
 		if (!list) return;
 
 		try {
-			let saved = sessionStorage.getItem(scrollKey(list));
+			let saved = sessionStorage.getItem(scrollStorageKey(list, ids.scroll));
 			if (saved !== null) list.scrollTop = Number(saved);
 		} catch {}
 		let save = () => {
 			try {
-				sessionStorage.setItem(scrollKey(list), String(list.scrollTop));
+				sessionStorage.setItem(scrollStorageKey(list, ids.scroll), String(list.scrollTop));
 			} catch {}
 		};
 		list.addEventListener("scroll", save, { signal: handle.signal, passive: true });
@@ -381,8 +389,8 @@ export const splitViewKeys: MixinFactory<
 		);
 	});
 
-	return (listId, sidebarId, scope) => {
-		ids = { list: listId, sidebar: sidebarId ?? "" };
+	return (listId, sidebarId, scope, scrollKey) => {
+		ids = { list: listId, sidebar: sidebarId ?? "", scroll: scrollKey };
 		current = scope;
 	};
 });

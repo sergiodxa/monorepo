@@ -309,3 +309,55 @@ describe("ArchiveList headings, columns and leads", () => {
 		expect(host.querySelector("[data-slot=archive-list-extra]")).toBeNull();
 	});
 });
+
+describe("ArchiveList extra placement and count", () => {
+	/** One group whose first entry carries a badge as its `extra`. */
+	const WITH_EXTRA: ArchiveListTypes.Group[] = [
+		{
+			label: "2026",
+			entries: [
+				{
+					date: "2026-11-02",
+					title: "Cache keys",
+					href: "/cache-keys",
+					kind: "Essay",
+					extra: <span data-testid="badge">Updated</span>,
+				},
+			],
+		},
+	];
+
+	test("end sets the extra in a column at the line's end once the list is wide", () => {
+		let host = mount(<ArchiveList groups={WITH_EXTRA} extraPlacement="end" />);
+		let entry = host.querySelector("[data-slot=archive-list-entry]")!.getBoundingClientRect();
+		let extra = host.querySelector("[data-slot=archive-list-extra]")!;
+		let title = host.querySelector("[data-slot=archive-list-title]")!.getBoundingClientRect();
+		expect(extra.parentElement?.getAttribute("data-slot")).toBe("archive-list-entry");
+		let box = extra.getBoundingClientRect();
+		expect(box.right).toBeCloseTo(entry.right, 0);
+		expect(box.left).toBeGreaterThan(title.right);
+		expect(Math.abs(box.top - title.top)).toBeLessThan(6);
+		expect(host.querySelector("[data-slot=archive-list-main]")).toBeNull();
+	});
+
+	test("end sets the extra under the title on a narrow list", () => {
+		let host = mount(<ArchiveList groups={WITH_EXTRA} extraPlacement="end" />, 320);
+		let extra = host.querySelector("[data-slot=archive-list-extra]")!.getBoundingClientRect();
+		let title = host.querySelector("[data-slot=archive-list-title]")!.getBoundingClientRect();
+		let kind = host.querySelector("[data-slot=archive-list-kind]")!.getBoundingClientRect();
+		expect(extra.left).toBeCloseTo(title.left, 0);
+		expect(extra.top).toBeGreaterThanOrEqual(kind.bottom);
+	});
+
+	test("inline keeps the extra after the title on its line by default", () => {
+		let host = mount(<ArchiveList groups={WITH_EXTRA} />);
+		let extra = host.querySelector("[data-slot=archive-list-extra]")!;
+		expect(extra.parentElement?.getAttribute("data-slot")).toBe("archive-list-main");
+	});
+
+	test("draws no count element when countLabel returns an empty string", () => {
+		let host = mount(<ArchiveList groups={GROUPS} countLabel={() => ""} />);
+		expect(host.querySelector("[data-slot=archive-list-count]")).toBeNull();
+		expect(host.querySelector("h2")!.textContent).toBe("2026");
+	});
+});

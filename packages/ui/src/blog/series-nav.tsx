@@ -98,6 +98,8 @@ export namespace SeriesNav {
 		nextLabel?: string | false | ((next: NextPart) => RemixNode);
 		/** Shown in place of the next link when the current part is the last, such as "The end". */
 		lastLabel?: RemixNode;
+		/** Set after the current part's title in a quieter weight, such as "(you are here)". */
+		currentLabel?: RemixNode;
 		/** Folds the parts into a `<details>` opened by default, with the name as its summary. */
 		collapsible?: boolean;
 	}
@@ -132,6 +134,7 @@ export function SeriesNav(handle: Handle<SeriesNav.Props>) {
 			progress = defaultProgress,
 			nextLabel = "Next",
 			lastLabel,
+			currentLabel,
 			collapsible = false,
 			mix,
 			...rest
@@ -237,6 +240,17 @@ export function SeriesNav(handle: Handle<SeriesNav.Props>) {
 								]}
 							>
 								{part.title}
+								{currentLabel === undefined ? null : (
+									<>
+										{" "}
+										<span
+											data-slot="series-nav-current-label"
+											mix={[text("sm"), weight("normal"), fg("neutral.muted")]}
+										>
+											{currentLabel}
+										</span>
+									</>
+								)}
 							</span>
 						) : (
 							<a href={part.href} mix={[quietLink(), leading("snug")]}>

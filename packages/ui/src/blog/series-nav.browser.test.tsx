@@ -177,6 +177,25 @@ describe("SeriesNav additions", () => {
 	});
 });
 
+describe("SeriesNav currentLabel", () => {
+	test("sets the label after the current part's title, quieter than the title", () => {
+		let nav = mount({ currentLabel: "(you are here)" });
+		let current = nav.querySelector("[aria-current=page]")!;
+		expect(current.textContent).toBe("Merging (you are here)");
+		let label = current.querySelector<HTMLElement>("[data-slot=series-nav-current-label]")!;
+		expect(Number(getComputedStyle(label).fontWeight)).toBeLessThan(
+			Number(getComputedStyle(current).fontWeight),
+		);
+		expect(nav.querySelectorAll("[data-slot=series-nav-current-label]")).toHaveLength(1);
+	});
+
+	test("shows only the title by default", () => {
+		let nav = mount();
+		expect(nav.querySelector("[aria-current=page]")!.textContent).toBe("Merging");
+		expect(nav.querySelector("[data-slot=series-nav-current-label]")).toBeNull();
+	});
+});
+
 describe("SeriesNav header, next text and type", () => {
 	test("draws a caller's header in place of the eyebrow and name, still named by the title", () => {
 		let nav = mount({

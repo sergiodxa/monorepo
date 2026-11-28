@@ -294,6 +294,20 @@ const PROBES: Probe[] = [
 		expected: "800",
 	},
 	{
+		name: "--ui-post-entry-title-fg",
+		value: "rgb(12, 13, 14)",
+		slot: "title",
+		property: "color",
+		expected: "rgb(12, 13, 14)",
+	},
+	{
+		name: "--ui-post-entry-lead-fg",
+		value: "rgb(15, 16, 17)",
+		slot: "lead",
+		property: "color",
+		expected: "rgb(15, 16, 17)",
+	},
+	{
 		name: "--ui-post-entry-meta-fg",
 		value: "rgb(4, 5, 6)",
 		slot: "meta",
@@ -344,6 +358,7 @@ function probeEntry(style: Record<string, string>, layout: PostEntry.Layout = "s
 			<PostEntry.Date date="2026-11-12" />
 			<PostEntry.Kind>Note</PostEntry.Kind>
 			<PostEntry.Title href="/notes/cache-keys">Cache keys</PostEntry.Title>
+			<PostEntry.Lead>Why a key's shape outlives the code.</PostEntry.Lead>
 			<PostEntry.Meta>
 				<span>4 min</span>
 				<span>Nov 12</span>
@@ -551,6 +566,93 @@ describe("PostEntry.Date", () => {
 		let date = host.querySelector("[data-slot=post-entry-date]")!.getBoundingClientRect();
 		let kind = host.querySelector("[data-slot=post-entry-kind]")!.getBoundingClientRect();
 		expect(kind.left - date.left).toBeGreaterThanOrEqual(200);
+	});
+});
+
+describe("PostEntry.Date narrow", () => {
+	/** A `row` entry whose date opens the meta line when narrow, with or without a kind. */
+	function dateInMeta(kind: boolean) {
+		return (
+			<PostEntry layout="row">
+				<PostEntry.Date date="2026-11-12" narrow="meta" />
+				{kind ? <PostEntry.Kind>Note</PostEntry.Kind> : null}
+				<PostEntry.Title href="/a">A title</PostEntry.Title>
+				<PostEntry.Lead>One line that explains it.</PostEntry.Lead>
+				<PostEntry.Meta>
+					<span>4 min</span>
+				</PostEntry.Meta>
+			</PostEntry>
+		);
+	}
+
+	/** The rectangle of the part in `slot` inside `host`. */
+	function rectOf(host: HTMLElement, slot: string) {
+		return host.querySelector(`[data-slot=post-entry-${slot}]`)!.getBoundingClientRect();
+	}
+
+	test("meta opens the meta line in the text column on a phone", () => {
+		let host = mountProbe(dateInMeta(true), NARROW);
+		let date = rectOf(host, "date");
+		let meta = rectOf(host, "meta");
+		expect(date.left).toBe(rectOf(host, "title").left);
+		expect(date.top).toBeGreaterThanOrEqual(rectOf(host, "lead").bottom);
+		expect(Math.abs(date.top - meta.top)).toBeLessThan(4);
+		expect(date.right).toBeLessThan(meta.left);
+		let time = host.querySelector("time")!;
+		expect(getComputedStyle(time, "::after").content).toBe('"·"');
+	});
+
+	test("meta opens the meta line at the start of an entry without a kind", () => {
+		let host = mountProbe(dateInMeta(false), NARROW);
+		let date = rectOf(host, "date");
+		expect(date.left).toBe(rectOf(host, "parts").left);
+		expect(date.left).toBe(rectOf(host, "title").left);
+		expect(Math.abs(date.top - rectOf(host, "meta").top)).toBeLessThan(4);
+	});
+
+	test("meta keeps the date's own column in a wide row", () => {
+		let host = mountProbe(dateInMeta(true));
+		expect(rectOf(host, "date").right).toBeLessThan(rectOf(host, "kind").left);
+		expect(Math.abs(rectOf(host, "date").top - rectOf(host, "title").top)).toBeLessThan(8);
+	});
+
+	test("gutter is the default, under the kind", () => {
+		let host = mountProbe(probeEntry({}, "row"), NARROW);
+		expect(host.querySelector("time")!.getAttribute("data-narrow")).toBe("gutter");
+		expect(rectOf(host, "date").left).toBe(rectOf(host, "kind").left);
+	});
+});
+
+describe("PostEntry.Title link", () => {
+	test("sets aria, data and rel attributes on the title's link", () => {
+		let host = mountProbe(
+			<PostEntry>
+				<PostEntry.Title
+					href="/a"
+					link={{ "aria-current": "page", "data-row": "a", rel: "bookmark" }}
+				>
+					A title
+				</PostEntry.Title>
+			</PostEntry>,
+		);
+		let link = host.querySelector("[data-slot=post-entry-title] a")!;
+		expect(link.getAttribute("aria-current")).toBe("page");
+		expect(link.getAttribute("data-row")).toBe("a");
+		expect(link.getAttribute("rel")).toBe("bookmark");
+		expect(link.getAttribute("href")).toBe("/a");
+	});
+
+	test("the title's own rel wins over the link's", () => {
+		let host = mountProbe(
+			<PostEntry>
+				<PostEntry.Title href="/a" rel="noreferrer" link={{ rel: "bookmark" }}>
+					A title
+				</PostEntry.Title>
+			</PostEntry>,
+		);
+		expect(host.querySelector("[data-slot=post-entry-title] a")!.getAttribute("rel")).toBe(
+			"noreferrer",
+		);
 	});
 });
 

@@ -16,8 +16,14 @@ import { m, p } from "@sdxc/u/size";
 import { focusVisible, hover } from "@sdxc/u/state";
 import { tabularNums, weight } from "@sdxc/u/typography";
 
-/** Font size of each weight step in `em`, lightest first; the cloud's `scale` multiplies them. */
-const STEPS = [0.8125, 0.9375, 1.0625, 1.25, 1.5] as const;
+/**
+ * Font sizes in `em` along the cloud's range, lightest first and evenly spaced; any number of
+ * steps reads its sizes off this curve, and the default five land on these exact values.
+ */
+const SIZE_CURVE = [0.8125, 0.9375, 1.0625, 1.25, 1.5] as const;
+
+/** Share of the range from which a tag sets in semibold: the top two of five steps. */
+const BOLD_FROM = 0.75;
 
 /**
  * Prop types for {@link TagCloud}.
@@ -72,6 +78,13 @@ export namespace TagCloud {
 		 */
 		counts?: "visible" | "hidden";
 		/**
+		 * How many sizes lie between the least- and most-used tag; a larger number approaches a
+		 * continuous scale.
+		 *
+		 * @default 5
+		 */
+		steps?: number;
+		/**
 		 * Sizes each tag by how many posts carry it; `false` sets every tag on the middle step.
 		 *
 		 * @default true
@@ -87,7 +100,7 @@ export namespace TagCloud {
 }
 
 /**
- * Renders the cloud as a `<ul>` of links, each carrying its weight step (1–5) in
+ * Renders the cloud as a `<ul>` of links, each carrying its weight step (1 to `steps`) in
  * `data-weight` and a font size to match; when every tag has the same count, or `weighted` is
  * false, they all sit on the middle step. Recolour or turn the tags into chips through
  * {@link TagCloud.CustomProperties}.
@@ -106,12 +119,14 @@ export function TagCloud(handle: Handle<TagCloud.Props>) {
 			countLabel = defaultCountLabel,
 			counts: countDisplay = "visible",
 			weighted = true,
+			steps: stepCount = SIZE_CURVE.length,
 			mix,
 			...rest
 		} = handle.props;
 		let counts = tags.map((tag) => tag.count);
 		let least = weighted ? Math.min(...counts) : 0;
 		let most = weighted ? Math.max(...counts) : 0;
+		let total = Math.max(1, Math.round(stepCount));
 
 		return (
 			<ul
@@ -130,13 +145,14 @@ export function TagCloud(handle: Handle<TagCloud.Props>) {
 				)}
 			>
 				{tags.map((tag) => {
-					let step = weightStep(tag.count, least, most);
+					let step = weightStep(tag.count, least, most, total);
+					let share = total === 1 ? 0.5 : (step - 1) / (total - 1);
 					return (
 						<li key={tag.href}>
 							<a
 								href={tag.href}
 								data-weight={step}
-								style={{ fontSize: `${((STEPS[step - 1] ?? 1) * scale).toFixed(4)}em` }}
+								style={{ fontSize: `${(sizeAt(share) * scale).toFixed(4)}em` }}
 								mix={[
 									hstack({ gap: 1, align: "baseline" }),
 									raw({
@@ -147,7 +163,7 @@ export function TagCloud(handle: Handle<TagCloud.Props>) {
 										padding: "var(--ui-tag-cloud-link-padding, 0)",
 										backgroundColor: "var(--ui-tag-cloud-link-bg, transparent)",
 									}),
-									step >= 4 ? weight("semibold") : null,
+									share >= BOLD_FROM ? weight("semibold") : null,
 									raw({ textDecoration: "none", textUnderlineOffset: "0.2em" }),
 									hover(
 										raw({
@@ -186,15 +202,29 @@ export function TagCloud(handle: Handle<TagCloud.Props>) {
 }
 
 /**
- * Places a count on the 1–5 scale between the cloud's least and most used tags, linearly.
+ * Places a count on the 1–`total` scale between the cloud's least and most used tags, linearly.
  *
- * @example weightStep(12, 1, 12) // 5
- * @example weightStep(3, 3, 3) // 3, every tag equal
+ * @example weightStep(12, 1, 12, 5) // 5
+ * @example weightStep(3, 3, 3, 5) // 3, every tag equal
  */
-function weightStep(count: number, least: number, most: number): number {
-	if (most <= least) return Math.ceil(STEPS.length / 2);
+function weightStep(count: number, least: number, most: number, total: number): number {
+	if (most <= least) return Math.ceil(total / 2);
 	let share = (count - least) / (most - least);
-	return 1 + Math.round(share * (STEPS.length - 1));
+	return 1 + Math.round(share * (total - 1));
+}
+
+/**
+ * The font size in `em` a share of the range (0 lightest, 1 heaviest) reads off
+ * {@link SIZE_CURVE}, interpolating linearly between its points.
+ *
+ * @example sizeAt(0.5) // 1.0625
+ */
+function sizeAt(share: number): number {
+	let position = share * (SIZE_CURVE.length - 1);
+	let index = Math.min(Math.floor(position), SIZE_CURVE.length - 2);
+	let from = SIZE_CURVE[index] ?? SIZE_CURVE[0];
+	let to = SIZE_CURVE[index + 1] ?? from;
+	return from + (to - from) * (position - index);
 }
 
 /** Counts posts in English, singular for one. */

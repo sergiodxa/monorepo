@@ -117,6 +117,14 @@ export namespace SplitView {
 		 * @default "page"
 		 */
 		keys?: SplitViewKeyScope;
+		/**
+		 * What the list's scroll offset is remembered by across loads. Give every page showing
+		 * one list the same key, such as the section's path, so moving between its records
+		 * keeps the list where it was.
+		 *
+		 * @default location.pathname
+		 */
+		scrollKey?: string;
 		labels: Labels;
 	}
 }
@@ -276,11 +284,14 @@ export type SplitViewKeysProps = {
 	sidebarId?: string;
 	/** Where j/k answer. */
 	keys?: SplitViewKeyScope;
+	/** What the list's scroll offset is remembered by; the pathname when omitted. */
+	scrollKey?: string;
 };
 
 /**
  * The view's keys as an island with no visible markup: j/k step through the list's
- * `data-split-view-item` links, the list keeps its scroll across loads, and following a
+ * `data-split-view-item` links, the list keeps its scroll across loads (per `scrollKey`, else
+ * per pathname), and following a
  * link closes the sidebar sheet. Loads from `@sdxc/ui/app/split-view#SplitViewKeys`.
  *
  * @example <SplitViewKeys listId="inbox-list" />
@@ -289,8 +300,13 @@ export const SplitViewKeys: EntryComponent<SplitViewKeysProps> = clientEntry(
 	"@sdxc/ui/app/split-view#SplitViewKeys",
 	function SplitViewKeys(handle) {
 		return () => {
-			let { listId, sidebarId, keys } = handle.props;
-			return <span hidden mix={[splitViewKeys(listId, sidebarId, keys ?? DEFAULT_KEY_SCOPE)]} />;
+			let { listId, sidebarId, keys, scrollKey } = handle.props;
+			return (
+				<span
+					hidden
+					mix={[splitViewKeys(listId, sidebarId, keys ?? DEFAULT_KEY_SCOPE, scrollKey)]}
+				/>
+			);
 		};
 	},
 );
@@ -332,6 +348,7 @@ export function SplitView(handle: Handle<SplitView.Props>) {
 			cookie,
 			cookiePath,
 			keys,
+			scrollKey,
 			labels,
 			mix,
 			...rest
@@ -474,6 +491,7 @@ export function SplitView(handle: Handle<SplitView.Props>) {
 					listId={ids.list}
 					sidebarId={sidebar ? ids.sidebar : undefined}
 					keys={keys}
+					scrollKey={scrollKey}
 				/>
 			</div>
 		);

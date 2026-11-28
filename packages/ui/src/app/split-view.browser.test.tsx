@@ -41,12 +41,13 @@ interface InboxProps {
 	sidebar?: boolean;
 	keys?: "page" | "view";
 	frame?: string;
+	scrollKey?: string;
 }
 
 /** An inbox: folders | conversations | conversation. */
 function Inbox(handle: { props: InboxProps }) {
 	return () => {
-		let { selected, active, layout, sidebar = true, keys, frame } = handle.props;
+		let { selected, active, layout, sidebar = true, keys, frame, scrollKey } = handle.props;
 
 		return (
 			<SplitView
@@ -83,6 +84,7 @@ function Inbox(handle: { props: InboxProps }) {
 				frame={frame}
 				layout={layout}
 				keys={keys}
+				scrollKey={scrollKey}
 				labels={LABELS}
 			/>
 		);
@@ -126,6 +128,14 @@ function unmount(): void {
 	for (let result of mounted) result.cleanup();
 	mounted = [];
 	document.body.replaceChildren();
+}
+
+/** Scrolls the list pane to `offset` and waits for the scroll event that saves it. */
+async function scrollList(offset: number): Promise<void> {
+	let list = pane("list");
+	let scrolled = new Promise((resolve) => list.addEventListener("scroll", resolve, { once: true }));
+	list.scrollTop = offset;
+	await scrolled;
 }
 
 afterEach(() => {
@@ -318,6 +328,39 @@ describe("SplitView", () => {
 		await userEvent.keyboard("k");
 		expect(location.hash).toBe("#sel-19");
 		expect(list.scrollTop).toBe(scrolled);
+	});
+
+	test("keeps the list's scroll per pathname, so another page starts at the top", async () => {
+		let start = location.pathname;
+		onTestFinished(() => history.replaceState(null, "", start));
+		mount({ selected: 20 });
+		await scrollList(480);
+		unmount();
+
+		mount({ selected: 20 });
+		expect(pane("list").scrollTop).toBe(480);
+		unmount();
+
+		history.replaceState(null, "", "/posts/other");
+		mount({ selected: 21 });
+		expect(pane("list").scrollTop).toBe(0);
+	});
+
+	test("keeps the list's scroll across pages that share a scrollKey", async () => {
+		let start = location.pathname;
+		onTestFinished(() => history.replaceState(null, "", start));
+		history.replaceState(null, "", "/posts/one");
+		mount({ selected: 20, scrollKey: "/posts" });
+		await scrollList(480);
+		unmount();
+
+		history.replaceState(null, "", "/posts/two");
+		mount({ selected: 21, scrollKey: "/posts" });
+		expect(pane("list").scrollTop).toBe(480);
+		unmount();
+
+		mount({ selected: 21, scrollKey: "/notes" });
+		expect(pane("list").scrollTop).toBe(0);
 	});
 
 	test("puts the highlight back on the open item when the next one fails to load", async () => {

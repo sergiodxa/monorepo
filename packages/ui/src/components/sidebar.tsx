@@ -25,7 +25,7 @@ import {
 	transitionDuration,
 	transitionProperty,
 } from "@sdxc/u/effects";
-import { cursor, pseudoContent, userSelect, willChange, mergeMix } from "@sdxc/u/general";
+import { cursor, pseudoContent, raw, userSelect, willChange, mergeMix } from "@sdxc/u/general";
 import { var as varUtility } from "@sdxc/u/general/var";
 import {
 	absolute,
@@ -113,6 +113,18 @@ const DEFAULT_ITEM_COLOR: Sidebar.Color = "neutral";
 
 /** Size variant {@link Sidebar.MenuButton} and {@link Sidebar.MenuLink} fall back to when `size` is omitted. */
 const DEFAULT_MENU_BUTTON_SIZE: Sidebar.MenuButtonSize = "md";
+
+/** The current menu row's text and icon colour. */
+const CURRENT_ROW_FG = "var(--ui-sidebar-link-current-fg, var(--ui-neutral-fg-emphasis))";
+
+/** The font size each menu row size falls back to when the theme sets no `--ui-text-*` step. */
+const ROW_FONT_FALLBACKS = { xs: "0.75rem", sm: "0.875rem", base: "1rem" } as const;
+
+/** A menu badge's resting background. */
+const BADGE_BG = "var(--ui-sidebar-badge-bg, var(--ui-neutral-bg-tint-hover))";
+
+/** A menu badge's resting text colour. */
+const BADGE_FG = "var(--ui-sidebar-badge-fg, var(--ui-neutral-fg))";
 
 /** Whether {@link Sidebar.MenuAction} stays hidden until its row is hovered or focused, when `showOnHover` is omitted. */
 const DEFAULT_SHOW_ON_HOVER = true;
@@ -349,6 +361,34 @@ export namespace Sidebar {
 	 * Every native `<span>` attribute, plus the `mix` passthrough.
 	 */
 	export interface MenuBadgeProps extends TagProps<"span"> {}
+
+	/**
+	 * The custom properties menu rows and their badges read, set through `mix` or `style` on
+	 * any ancestor (the {@link Sidebar}, a {@link Sidebar.Menu}) or on one row. Each falls back
+	 * to the default look; the `link` ones style {@link Sidebar.MenuButton} rows too.
+	 */
+	export interface CustomProperties {
+		/** The current row's background. */
+		"--ui-sidebar-link-current-bg"?: string;
+		/** The current row's text and icon colour. */
+		"--ui-sidebar-link-current-fg"?: string;
+		/** A row's background under the pointer. */
+		"--ui-sidebar-link-hover-bg"?: string;
+		/** A row's minimum height at every `size`, in place of each size's own. */
+		"--ui-sidebar-link-block-size"?: string;
+		/** A row's corner radius. */
+		"--ui-sidebar-link-radius"?: string;
+		/** A row's font size at every `size`, in place of each size's own. */
+		"--ui-sidebar-link-font-size"?: string;
+		/** A badge's background. */
+		"--ui-sidebar-badge-bg"?: string;
+		/** A badge's text colour. */
+		"--ui-sidebar-badge-fg"?: string;
+		/** A badge's background in the current row; its resting background by default. */
+		"--ui-sidebar-badge-current-bg"?: string;
+		/** A badge's text colour in the current row; its resting colour by default. */
+		"--ui-sidebar-badge-current-fg"?: string;
+	}
 
 	/**
 	 * Props accepted by {@link Sidebar.MenuSkeleton}.
@@ -1219,9 +1259,9 @@ Sidebar.MenuButton = function SidebarMenuButton(handle: Handle<Sidebar.MenuButto
 };
 
 /**
- * Renders a native `<a>` row for navigation inside {@link Sidebar.Menu},
- * visually identical to {@link Sidebar.MenuButton} and followed by its `<link
- * rel="prefetch">` when `prefetch="render"`. `active` sets `aria-current="page"` when unset.
+ * Renders a native `<a>` row for navigation inside {@link Sidebar.Menu}, visually identical to
+ * {@link Sidebar.MenuButton}, followed by its `<link rel="prefetch">` when `prefetch="render"`.
+ * `active` sets `aria-current="page"`; restyle rows through {@link Sidebar.CustomProperties}.
  *
  * @param handle Runtime handle carrying the host `<a>`'s props.
  * @returns The render function producing the row's markup.
@@ -1284,7 +1324,7 @@ function menuRowMixins() {
 		textAlign("start"),
 		weight(500),
 		textDecoration("none"),
-		fontSize("sm"),
+		raw({ fontSize: rowFontSize("sm") }),
 		outlineStyle("none"),
 		when("& > svg:first-child, & > [data-slot='icon']:first-child", [
 			is("1rem"),
@@ -1293,19 +1333,19 @@ function menuRowMixins() {
 		]),
 		when("& > span", truncate()),
 		data("size", "sm", [
-			minBs("1.75rem"),
+			raw({ minBlockSize: rowBlockSize("1.75rem") }),
 			pb("0.375rem"),
-			fontSize("xs"),
+			raw({ fontSize: rowFontSize("xs") }),
 			when("& > svg:first-child, & > [data-slot='icon']:first-child", [
 				is("0.875rem"),
 				bs("0.875rem"),
 			]),
 		]),
-		data("size", "md", minBs("2.25rem")),
+		data("size", "md", raw({ minBlockSize: rowBlockSize("2.25rem") })),
 		data("size", "lg", [
-			minBs("2.75rem"),
+			raw({ minBlockSize: rowBlockSize("2.75rem") }),
 			pb("0.625rem"),
-			fontSize("base"),
+			raw({ fontSize: rowFontSize("base") }),
 			when("& > svg:first-child, & > [data-slot='icon']:first-child", [
 				is("1.25rem"),
 				bs("1.25rem"),
@@ -1315,22 +1355,42 @@ function menuRowMixins() {
 		when("&:disabled", [cursor("not-allowed"), opacity(50)]),
 		when('&[aria-disabled="true"]', [cursor("not-allowed"), opacity(50)]),
 		gap("0.75rem"),
-		rounded("lg"),
+		raw({ borderRadius: "var(--ui-sidebar-link-radius, var(--ui-radius-lg, 0.5rem))" }),
 		pi("0.5rem"),
 		pb("0.5rem"),
 		fg("neutral"),
 		transition(
 			"color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
 		),
-		hover([bg("neutral.bg-tint-hover"), fg("neutral.emphasis")]),
+		hover([
+			raw({
+				backgroundColor: "var(--ui-sidebar-link-hover-bg, var(--ui-neutral-bg-tint-hover))",
+			}),
+			fg("neutral.emphasis"),
+		]),
 		when("& > svg:first-child, & > [data-slot='icon']:first-child", fg("neutral.muted")),
 		when('&[data-active], &[aria-current]:not([aria-current="false"])', [
-			bg("neutral.bg-tint-hover"),
-			fg("neutral.emphasis"),
-			when("& > svg:first-child, & > [data-slot='icon']:first-child", fg("neutral.emphasis")),
+			raw({
+				backgroundColor: "var(--ui-sidebar-link-current-bg, var(--ui-neutral-bg-tint-hover))",
+				color: CURRENT_ROW_FG,
+			}),
+			when(
+				"& > svg:first-child, & > [data-slot='icon']:first-child",
+				raw({ color: CURRENT_ROW_FG }),
+			),
 		]),
 		when("&:active", bg("neutral.bg-tint-pressed")),
 	];
+}
+
+/** A row's font size: the caller's `--ui-sidebar-link-font-size`, else the size's own step. */
+function rowFontSize(step: "xs" | "sm" | "base"): string {
+	return `var(--ui-sidebar-link-font-size, var(--ui-text-${step}, ${ROW_FONT_FALLBACKS[step]}))`;
+}
+
+/** A row's minimum height: the caller's `--ui-sidebar-link-block-size`, else the size's own. */
+function rowBlockSize(fallback: string): string {
+	return `var(--ui-sidebar-link-block-size, ${fallback})`;
 }
 
 /**
@@ -1400,9 +1460,9 @@ Sidebar.MenuAction = function SidebarMenuAction(handle: Handle<Sidebar.MenuActio
 };
 
 /**
- * Renders a small count or status pill pinned to the trailing edge of a
- * {@link Sidebar.MenuButton} or {@link Sidebar.MenuLink} row, hidden once
- * the ancestor {@link Sidebar} collapses to its icon-only rail.
+ * Renders a small count or status pill pinned to the trailing edge of a menu row, hidden once
+ * the ancestor {@link Sidebar} collapses to its icon-only rail; its colours, current row's
+ * included, read the `--ui-sidebar-badge-*` {@link Sidebar.CustomProperties}.
  *
  * @param handle Runtime handle carrying the host `<span>`'s props.
  * @returns The render function producing the pill's markup.
@@ -1430,8 +1490,17 @@ Sidebar.MenuBadge = function SidebarMenuBadge(handle: Handle<Sidebar.MenuBadgePr
 						rounded("md"),
 						pi("0.375rem"),
 						pb("0.125rem"),
-						bg("neutral.bg-tint-hover"),
-						fg("neutral"),
+						raw({
+							backgroundColor: BADGE_BG,
+							color: BADGE_FG,
+						}),
+						when(
+							':is([data-slot="menu-link"], [data-slot="menu-button"]):is([data-active], [aria-current]:not([aria-current="false"])) > &',
+							raw({
+								backgroundColor: `var(--ui-sidebar-badge-current-bg, ${BADGE_BG})`,
+								color: `var(--ui-sidebar-badge-current-fg, ${BADGE_FG})`,
+							}),
+						),
 					],
 					mix,
 				)}

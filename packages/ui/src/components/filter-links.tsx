@@ -46,6 +46,11 @@ export namespace FilterLinks {
 	export interface CustomProperties {
 		/** Space between links. */
 		"--ui-filter-links-gap"?: string;
+		/**
+		 * A margin before every link but the first, 0 by default; with a 0 gap, minus the border
+		 * width joins bordered links into one segmented line, the hovered or current one on top.
+		 */
+		"--ui-filter-links-link-overlap"?: string;
 		/** A link's padding, block then inline. */
 		"--ui-filter-links-link-padding"?: string;
 		/** A link's corner radius; a pill by default. */
@@ -147,7 +152,12 @@ export function FilterLinks(handle: Handle<FilterLinks.Props>) {
 					]}
 				>
 					{items.map((item) => (
-						<li mix={[shrink(0)]}>
+						<li
+							mix={[
+								shrink(0),
+								when("& + &", raw({ marginInlineStart: "var(--ui-filter-links-link-overlap, 0)" })),
+							]}
+						>
 							<a
 								data-slot="filter-links-link"
 								{...item.attrs}
@@ -193,6 +203,7 @@ function filterLink() {
 		nowrap(),
 		textDecoration("none"),
 		raw({
+			position: "relative",
 			padding: "var(--ui-filter-links-link-padding, 0.375rem 0.875rem)",
 			borderRadius: "var(--ui-filter-links-link-radius, var(--ui-radius-full, 9999px))",
 			borderWidth: "var(--ui-filter-links-link-border-width, 0)",
@@ -209,6 +220,7 @@ function filterLink() {
 		}),
 		hover(
 			raw({
+				zIndex: "1",
 				backgroundColor: "var(--ui-filter-links-link-hover-bg, var(--ui-neutral-bg-tint))",
 				color: "var(--ui-filter-links-link-hover-fg, var(--ui-neutral-fg-emphasis))",
 				borderColor:
@@ -219,10 +231,11 @@ function filterLink() {
 		 * The row clips anything past its edges to scroll sideways, so the focus ring draws just
 		 * inside the link, where the clip never cuts it.
 		 */
-		when("&:focus-visible", outline({ color: "brand.ring", offset: -2 })),
+		when("&:focus-visible", [outline({ color: "brand.ring", offset: -2 }), raw({ zIndex: "1" })]),
 		when(
 			'&[aria-current="page"]',
 			raw({
+				zIndex: "1",
 				backgroundColor: "var(--ui-filter-links-current-bg, var(--ui-neutral-bg-solid))",
 				color: "var(--ui-filter-links-current-fg, var(--ui-neutral-fg-on-solid))",
 				borderColor:

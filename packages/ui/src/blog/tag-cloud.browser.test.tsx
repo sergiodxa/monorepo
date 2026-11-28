@@ -165,3 +165,42 @@ describe("TagCloud chips, counts and weighting", () => {
 		expect(new Set(sizes(list)).size).toBe(1);
 	});
 });
+
+describe("TagCloud steps", () => {
+	/** Every tag link's inline font size, as the cloud wrote it. */
+	function written(list: HTMLElement): string[] {
+		return [...list.querySelectorAll("a")].map((link) => link.style.fontSize);
+	}
+
+	test("keeps five sizes by default", () => {
+		expect(written(mount())).toEqual(["0.8125em", "0.9375em", "1.0625em", "1.5em"]);
+	});
+
+	test("two steps snap every tag to the lightest or the heaviest size", () => {
+		let list = mount({ steps: 2 });
+		expect([...list.querySelectorAll("a")].map((link) => link.dataset.weight)).toEqual([
+			"1",
+			"1",
+			"2",
+			"2",
+		]);
+		expect(written(list)).toEqual(["0.8125em", "0.8125em", "1.5em", "1.5em"]);
+	});
+
+	test("many steps approach a continuous scale over the same range", () => {
+		let list = mount({
+			steps: 100,
+			tags: [
+				{ label: "a", href: "/a", count: 1 },
+				{ label: "b", href: "/b", count: 2 },
+				{ label: "c", href: "/c", count: 3 },
+				{ label: "d", href: "/d", count: 40 },
+			],
+		});
+		let rendered = written(list).map((size) => parseFloat(size));
+		expect(new Set(rendered).size).toBe(4);
+		expect(rendered[0]).toBe(0.8125);
+		expect(rendered[1]! - rendered[0]!).toBeLessThan(0.05);
+		expect(rendered[3]).toBe(1.5);
+	});
+});

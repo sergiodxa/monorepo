@@ -1,8 +1,8 @@
 /**
- * Renders `FilterLinks` in a real browser: the row is a named navigation landmark, the current
- * filter is announced as the current page, counts follow their labels, and on a narrow screen
- * the row keeps one line and scrolls sideways with its scrollbar hidden. Each custom property set
- * on the root restyles the links, and each link takes a caller's label node, styles and attributes.
+ * Renders `FilterLinks` in a real browser: a named landmark marking the current filter, counts
+ * after labels, one line scrolling sideways on a narrow screen. Each custom property set on the
+ * root restyles the links, a negative overlap joins bordered links into one segmented line, and
+ * each link takes a caller's label node, styles and attributes.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -238,5 +238,37 @@ describe("FilterLinks", () => {
 		let nav = mount(1000, { "data-slot": "kind-filter" } as Partial<FilterLinks.Props>);
 
 		expect(nav.dataset.slot).toBe("kind-filter");
+	});
+
+	test("joins bordered links into one line with a negative overlap, the current one on top", () => {
+		let nav = mount(1000, {
+			mix: [
+				raw({
+					"--ui-filter-links-gap": "0px",
+					"--ui-filter-links-link-border-width": "1px",
+					"--ui-filter-links-link-overlap": "-1px",
+				} satisfies FilterLinks.CustomProperties),
+			],
+		});
+		let [first, second] = [...nav.querySelectorAll("li")];
+		let links = [...nav.querySelectorAll("a")];
+
+		expect(getComputedStyle(first!).marginInlineStart).toBe("0px");
+		expect(getComputedStyle(second!).marginInlineStart).toBe("-1px");
+		expect(links[1]!.getBoundingClientRect().left).toBeCloseTo(
+			links[0]!.getBoundingClientRect().right - 1,
+			1,
+		);
+		expect(getComputedStyle(links[0]!).zIndex).toBe("1");
+		expect(getComputedStyle(links[1]!).zIndex).toBe("auto");
+	});
+
+	test("leaves the links apart by default", () => {
+		let nav = mount(1000);
+		let items = [...nav.querySelectorAll("li")];
+
+		expect(items.map((item) => getComputedStyle(item).marginInlineStart)).toEqual(
+			items.map(() => "0px"),
+		);
 	});
 });

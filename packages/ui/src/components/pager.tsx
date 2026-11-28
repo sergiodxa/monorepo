@@ -1,7 +1,7 @@
 /**
  * A two-link pager for a feed paged in time or a sequence read in order: "Newer" and "Older",
- * or "Previous" and "Next", at the two ends of one row with an arrow pointing each way. A side
- * with nowhere to go is left empty and the other link keeps its own end.
+ * or "Previous" and "Next", at the two ends of one row with an arrow pointing each way, stacked
+ * when the pager is narrow. A missing side leaves the other link at its own end.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -20,6 +20,21 @@ import { interactiveTransition } from "../styles/interactive-transition.js";
 
 /** The landmark name {@link Pager} announces when `label` is omitted. */
 const DEFAULT_LABEL = "Pagination";
+
+/** How {@link Pager} lays out its links when `layout` is omitted. */
+const DEFAULT_LAYOUT: Pager.Layout = "auto";
+
+/** The container an `"auto"` pager names on its root, so it answers its own width. */
+const CONTAINER = "ui-pager";
+
+/** The pager's own width below which an `"auto"` pager stacks its links. */
+const STACK_BELOW = "30rem";
+
+/** A link's width while the links share one row. */
+const ROW_LINK = { inlineSize: "var(--ui-pager-link-inline-size, auto)" };
+
+/** A link's place in a stacked pager: its own full-width line, previous above next. */
+const STACKED_LINK = { gridColumn: "1 / -1", justifySelf: "stretch", inlineSize: "100%" };
 
 /** Prop types for {@link Pager}. */
 export namespace Pager {
@@ -60,7 +75,7 @@ export namespace Pager {
 		"--ui-pager-link-hover-fg"?: string;
 		/** A link's border colour under the pointer. */
 		"--ui-pager-link-hover-border-color"?: string;
-		/** A link's width; `100%` turns each into a card filling its half of the row. */
+		/** A link's width in a row, where `100%` fills its half; stacked links are always full width. */
 		"--ui-pager-link-inline-size"?: string;
 		/** The caption's text colour. */
 		"--ui-pager-caption-fg"?: string;
@@ -69,6 +84,12 @@ export namespace Pager {
 		/** The status line's text colour. */
 		"--ui-pager-status-fg"?: string;
 	}
+
+	/**
+	 * How the links sit: `"row"` at the two ends of one line, `"stack"` previous above next,
+	 * each full width, and `"auto"` a row that stacks when the pager itself is under 30rem.
+	 */
+	export type Layout = "row" | "stack" | "auto";
 
 	/** Props accepted by {@link Pager}; the host is a `<nav>`. */
 	export interface Props extends Omit<TagProps<"nav">, "children"> {
@@ -82,6 +103,13 @@ export namespace Pager {
 		 * @default "Pagination"
 		 */
 		label?: string;
+		/**
+		 * How the links sit. `"auto"` makes the root a size container, so give it a width
+		 * of its own inside a shrink-to-fit parent.
+		 *
+		 * @default "auto"
+		 */
+		layout?: Layout;
 		/** Where the reader is, centred between the links, such as "Page 2 of 5". */
 		children?: RemixNode;
 	}
@@ -89,9 +117,8 @@ export namespace Pager {
 
 /**
  * Renders a `<nav>` laid out as three columns, so each link stays at its own end whether or not
- * the other exists, and anything passed as `children` sits centred between them. The arrows
- * mirror in a right-to-left page. A link with a `caption` stacks it over its label, as a post
- * page's previous and next links do; restyle both links through {@link Pager.CustomProperties}.
+ * the other exists, with `children` centred between them; under 30rem wide the links stack, each
+ * full width. A link's `caption` stacks over its label; restyle both through {@link Pager.CustomProperties}.
  *
  * @param handle Runtime handle carrying the host `<nav>`'s props.
  * @returns The render function producing the pager's markup.
@@ -102,73 +129,110 @@ export namespace Pager {
  * @example
  * <Pager next={{ href: "/?page=2", label: "Older posts" }} />
  * @example
- * <Pager previous={{ href: "/posts/one", caption: "Previous", label: "The first post" }} />
+ * <Pager layout="stack" previous={{ href: "/posts/one", caption: "Previous", label: "The first post" }} />
  */
 export function Pager(handle: Handle<Pager.Props>) {
 	return () => {
-		let { previous, next, label, children, mix, ...rest } = handle.props;
+		let { previous, next, label, layout = DEFAULT_LAYOUT, children, mix, ...rest } = handle.props;
 
 		return (
 			<nav
 				data-slot="pager"
 				{...rest}
+				data-pager-layout={layout}
 				aria-label={label ?? DEFAULT_LABEL}
 				mix={mergeMix(
-					[
-						raw({
-							display: "grid",
-							gridTemplateColumns: "minmax(0, 1fr) auto minmax(0, 1fr)",
-							alignItems: "center",
-							gap: "1rem",
-						}),
-					],
+					layout === "auto"
+						? [raw({ containerType: "inline-size", containerName: CONTAINER })]
+						: [],
 					mix,
 				)}
 			>
-				{previous ? (
-					<a
-						href={previous.href}
-						rel={previous.rel ?? "prev"}
-						data-slot="pager-previous"
-						mix={[...pagerLink(), raw({ gridColumn: "1", justifySelf: "start" })]}
-					>
-						<ArrowLeftIcon size={16} mix={mirrored()} />
-						<PagerText link={previous} align="start" />
-					</a>
-				) : null}
-				{children === undefined ? null : (
-					<span
-						data-slot="pager-status"
-						mix={[
-							raw({
-								gridColumn: "2",
-								color: "var(--ui-pager-status-fg, var(--ui-neutral-fg-muted))",
-							}),
-							text("sm"),
-							textAlign("center"),
-						]}
-					>
-						{children}
-					</span>
-				)}
-				{next ? (
-					<a
-						href={next.href}
-						rel={next.rel ?? "next"}
-						data-slot="pager-next"
-						mix={[
-							...pagerLink(),
-							raw({ gridColumn: "3", justifySelf: "end", justifyContent: "flex-end" }),
-							textAlign("end"),
-						]}
-					>
-						<PagerText link={next} align="end" />
-						<ArrowRightIcon size={16} mix={mirrored()} />
-					</a>
-				) : null}
+				<div
+					data-slot="pager-row"
+					mix={[
+						raw({ display: "grid", alignItems: "center" }),
+						...placed(
+							layout,
+							{ gridTemplateColumns: "minmax(0, 1fr) auto minmax(0, 1fr)", gap: "1rem" },
+							{ gridTemplateColumns: "minmax(0, 1fr)", gap: "0.5rem" },
+						),
+					]}
+				>
+					{previous ? (
+						<a
+							href={previous.href}
+							rel={previous.rel ?? "prev"}
+							data-slot="pager-previous"
+							mix={[
+								...pagerLink(),
+								...placed(
+									layout,
+									{ ...ROW_LINK, gridColumn: "1", justifySelf: "start" },
+									STACKED_LINK,
+								),
+							]}
+						>
+							<ArrowLeftIcon size={16} mix={mirrored()} />
+							<PagerText link={previous} align="start" />
+						</a>
+					) : null}
+					{children === undefined ? null : (
+						<span
+							data-slot="pager-status"
+							mix={[
+								raw({ color: "var(--ui-pager-status-fg, var(--ui-neutral-fg-muted))" }),
+								text("sm"),
+								textAlign("center"),
+								...placed(layout, { gridColumn: "2" }, { gridColumn: "1 / -1" }),
+							]}
+						>
+							{children}
+						</span>
+					)}
+					{next ? (
+						<a
+							href={next.href}
+							rel={next.rel ?? "next"}
+							data-slot="pager-next"
+							mix={[
+								...pagerLink(),
+								raw({ justifyContent: "flex-end" }),
+								textAlign("end"),
+								...placed(
+									layout,
+									{ ...ROW_LINK, gridColumn: "3", justifySelf: "end" },
+									STACKED_LINK,
+								),
+							]}
+						>
+							<PagerText link={next} align="end" />
+							<ArrowRightIcon size={16} mix={mirrored()} />
+						</a>
+					) : null}
+				</div>
 			</nav>
 		);
 	};
+}
+
+/**
+ * An element's place in the row or in the stack, picked by `layout`; `"auto"` holds both
+ * under mutually exclusive queries on the pager's own width, so neither overrides the other.
+ *
+ * @param layout The pager's layout.
+ * @param row The styles while the links share one row.
+ * @param stack The styles while the links stack.
+ */
+function placed(layout: Pager.Layout, row: Record<string, string>, stack: Record<string, string>) {
+	if (layout === "row") return [raw(row)];
+	if (layout === "stack") return [raw(stack)];
+	return [
+		raw({
+			[`@container ${CONTAINER} (width >= ${STACK_BELOW})`]: row,
+			[`@container ${CONTAINER} (width < ${STACK_BELOW})`]: stack,
+		}),
+	];
 }
 
 namespace PagerText {
@@ -218,7 +282,6 @@ function pagerLink() {
 		raw({
 			boxSizing: "border-box",
 			maxInlineSize: "100%",
-			inlineSize: "var(--ui-pager-link-inline-size, auto)",
 			padding: "var(--ui-pager-link-padding, 0.5rem 0.875rem)",
 			borderRadius: "var(--ui-pager-link-radius, var(--ui-radius-md, 0.375rem))",
 			borderWidth: "1px",

@@ -130,6 +130,21 @@ describe("PostByline additions", () => {
 		expect(getComputedStyle(badge, "::before").content).toBe('"·"');
 	});
 
+	test("childrenPlacement start sets its children before the date, the date then led by a middot", () => {
+		let byline = mount(
+			<PostByline date="2026-11-12" minutes={4} childrenPlacement="start">
+				<span data-testid="badge">Evergreen</span>
+			</PostByline>,
+		);
+		let facts = byline.querySelector("[data-slot=post-byline-facts]")!;
+		let badge = facts.querySelector("[data-testid=badge]")!;
+		expect(facts.firstElementChild).toBe(badge);
+		expect(facts.textContent).toBe("EvergreenNov 12, 20264 min read");
+		expect(getComputedStyle(badge, "::before").content).toBe("none");
+		let date = facts.querySelector("[data-slot=post-byline-date]")!;
+		expect(getComputedStyle(date, "::before").content).toBe('"·"');
+	});
+
 	test("a caller's data-slot wins on the root", () => {
 		let host = document.createElement("div");
 		document.body.appendChild(host);

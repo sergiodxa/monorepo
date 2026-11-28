@@ -55,8 +55,15 @@ export namespace PostByline {
 		portrait?: RemixNode;
 		/** A word set before the publish date, such as "Planted" or "Published". */
 		dateLabel?: RemixNode;
-		/** More facts after the reading time, each child element one item led by a middot. */
+		/** More facts beside the dates and reading time, each child element one item. */
 		children?: RemixNode;
+		/**
+		 * Sets `children` before the publish date (`start`), such as a badge that leads the line,
+		 * or after the reading time (`end`).
+		 *
+		 * @default "end"
+		 */
+		childrenPlacement?: "start" | "end";
 		/** The publish day, `YYYY-MM-DD`. */
 		date: string;
 		/** The day the post last changed, `YYYY-MM-DD`; shown after the publish date. */
@@ -123,6 +130,7 @@ export function PostByline(handle: Handle<PostByline.Props>) {
 		let {
 			author,
 			children,
+			childrenPlacement = "end",
 			date,
 			dateLabel,
 			dateStyle,
@@ -197,6 +205,7 @@ export function PostByline(handle: Handle<PostByline.Props>) {
 							),
 						]}
 					>
+						{childrenPlacement === "start" ? children : null}
 						<span data-slot="post-byline-date">
 							{dateLabel === undefined ? null : <>{dateLabel} </>}
 							<time datetime={date}>{formatDay(date, locale, dateStyle)}</time>
@@ -212,7 +221,7 @@ export function PostByline(handle: Handle<PostByline.Props>) {
 								{minutes} {minutesLabel}
 							</span>
 						)}
-						{children}
+						{childrenPlacement === "start" ? null : children}
 					</p>
 				</div>
 			</div>

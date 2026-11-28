@@ -207,13 +207,16 @@ Every export carries JSDoc, so the editor shows each full signature.
   being read follows the scroll (island `@sdxc/ui/section-bar`).
 - `StepIndicator` — numbered steps of a flow spread over several pages; done steps link back.
 - `Breadcrumbs`, `Pagination`, `Sidebar` — a trail of parents, a pager landmark, and an app shell
-  rail whose collapse rides a checkbox's `:checked`.
+  rail whose collapse rides a checkbox's `:checked`; menu rows and badges restyle through
+  `--ui-sidebar-link-*` and `--ui-sidebar-badge-*`.
 - `FilterLinks` — a row of filter links (`items` of `label` node, `href`, `count?`, `current?`,
   `mix?`, `attrs?` of `data-*`) narrowing one list, the current one marked `aria-current="page"`;
-  it scrolls sideways on a narrow screen, or wraps with `wrap`, restyled through `--ui-filter-links-*`.
+  it scrolls sideways on a narrow screen, or wraps with `wrap`, restyled through `--ui-filter-links-*`
+  (a negative `--ui-filter-links-link-overlap` joins bordered links into one line).
 - `Pager` — `previous` and `next` links (`href`, `label` node, `caption?`, `rel?`) at a row's two
   ends with arrows, and `children` such as "Page 2 of 5" between them; a missing side leaves its
-  end empty, restyled through `--ui-pager-*`.
+  end empty. `layout` `auto` (default) stacks the links full width under 30rem of its own width,
+  `row` and `stack` fix one; restyled through `--ui-pager-*`.
 - `Disclosure`, `Accordion` — `<details>` sections, alone or stacked.
 - `ListBox` — selectable rows sharing one native grouping name.
 - `SelectionIndicator`, `SentinelRow` — a selection marker, and a muted row holding a loading or
@@ -418,6 +421,9 @@ Dashboard and workspace components.
 - `Diff`, `ReviewThread` — a change unified or split with comment links, and a resolvable thread anchored to its lines (island `@sdxc/ui/app/diff`).
 - `LogViewer` — a CI job's log by step, with search and timestamps.
 - `Resizable` — split panes.
+- `SplitView` — a list beside a detail pane, each scrolling on its own, with j/k through the list;
+  `scrollKey` keys the list's remembered scroll (default the pathname), so pages sharing one list
+  keep it in place.
 - `ShortcutList` — a `<dl>` pairing actions with key caps.
 - `FileTrigger`, `DropZone` — a button opening the file picker, and a drop target, both over a
   native file input.
@@ -567,23 +573,25 @@ UTC for a `locale`, and every label is a prop with an English default. Each comp
 custom properties its inner parts read in its `CustomProperties` type; set them on the root
 through `mix` or `style` to restyle a part, and a caller's `data-slot` replaces the root's.
 
-- `PostEntry` — one post in a list: `.Date`, `.Kind`, `.Title` (`href`, `aside`), `.Lead`, `.Body` and
+- `PostEntry` — one post in a list: `.Date` (`narrow="meta"` opens a narrow row's meta line), `.Kind`,
+  `.Title` (`href`, `aside`, and `link` for `aria-*`/`data-*`/`rel` on its `<a>`), `.Lead`, `.Body` and
   `.Meta`, laid out as a `stack`, a `margin` log with the kind in a gutter, or a dense `row` with the
   date in a column of its own; `featured` tints it.
 - `PostStream` — entries ruled apart by hairlines, grouped into `.Section`s whose headings stick while
   their section scrolls.
 - `PostByline` — `author` (`name`, `initials`, `image`, `href`) or a `portrait`, `date` after an optional
-  `dateLabel`, `updated` and `minutes`, plus `children` as more facts, joined by middots (or any
-  `--ui-post-byline-separator`).
+  `dateLabel`, `updated` and `minutes`, plus `children` as more facts (`childrenPlacement="start"` leads
+  with them), joined by middots (or any `--ui-post-byline-separator`).
 - `TagList`, `TagCloud` — a post's `tags` as a labelled row of `#` links (chips or a separator through
-  its properties), and every tag sized in five steps by its `count` (`weighted={false}` for one size,
-  `counts="hidden"` to keep counts for screen readers only).
+  its properties), and every tag sized by its `count` in `steps` sizes, five by default
+  (`weighted={false}` for one size, `counts="hidden"` to keep counts for screen readers only).
 - `LinkHost` — an outbound link's host without `www.` and an arrow out, on one line; `variant="chip"`.
 - `SeriesNav` — "Part n of m", the series `title` (or a `header` of your own) and its `parts`, the current
-  one unlinked, then the next part (`nextLabel` may be a function of it), or `lastLabel` on the last;
+  one unlinked and followed by an optional `currentLabel`, then the next part (`nextLabel` may be a function of it), or `lastLabel` on the last;
   `collapsible` folds the parts into an open `<details>`.
 - `ArchiveList` — `groups` of `entries` (`date`, `title`, `href`, `kind`, `lead`, `extra`), one dense line
-  each under a heading with its count, and a jump list when there is more than one group
+  each under a heading with its count (an empty `countLabel` drops it), `extraPlacement="end"` setting
+  `extra` in a column at the line's end, and a jump list when there is more than one group
   (`jumpLabel={false}` drops it).
 - `Widget` — a sidebar section: an uppercase `heading` under a brand rule, then its content.
 - `BlogMasthead` — the blog's `title` linking `href`, with `tagline`, `mark` and an `art` band; the title
