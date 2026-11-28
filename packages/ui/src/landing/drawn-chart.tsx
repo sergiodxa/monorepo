@@ -11,8 +11,9 @@ import type { Handle, Props as TagProps, RemixNode } from "remix/component";
 
 import { visuallyHidden } from "@sdxc/u/a11y";
 import { keyframes } from "@sdxc/u/animation";
-import { raw } from "@sdxc/u/general";
+import { mergeMix, raw } from "@sdxc/u/general";
 import { motionSafe } from "@sdxc/u/responsive";
+import { when } from "@sdxc/u/state";
 
 import { landingSurface } from "../styles/landing.js";
 
@@ -83,16 +84,14 @@ export namespace DrawnChart {
 	/** How the chart draws its series. */
 	export type Variant = "bars" | "line";
 
-	/** The headline number above the chart. */
-	export interface Metric {
+	/** The headline number a {@link DrawnChart.Metric} draws, and counts up to when it is an integer. */
+	export interface MetricNumber {
 		/** The measured value; an integer counts up from zero, any other number shows as is. */
 		value: number;
 		/** Number formatting, such as `{ maximumFractionDigits: 1 }`; also applied to every counted frame. */
 		format?: Intl.NumberFormatOptions;
 		/** Locale the number formats in. Defaults to `"en-US"`. */
 		locale?: string;
-		/** What the number measures, set under it. */
-		label: RemixNode;
 		/** Text drawn before the number, such as `"$"`. */
 		prefix?: string;
 		/** Text drawn after the number, such as `"%"` or `" ms"`. */
@@ -111,12 +110,11 @@ export namespace DrawnChart {
 	/**
 	 * Props accepted by {@link DrawnChart}.
 	 */
-	export interface Props extends Omit<TagProps<"div">, "children"> {
+	export interface Props extends TagProps<"div"> {
 		/** Accessible name of the chart: the bars' list, or the line's image. Required. */
 		"aria-label": string;
 		/** Accessible name of the pause toggle. */
 		pauseLabel?: string;
-		metric?: Metric;
 		/** Defaults to `"bars"`, drawn horizontally so labels read on a phone. */
 		variant?: Variant;
 		series: readonly Datum[];
@@ -124,10 +122,19 @@ export namespace DrawnChart {
 		max?: number;
 		/** Index of the one datum drawn in the brand colour. */
 		highlight?: number;
-		/** A note under the chart, such as the period or the source of the numbers. */
-		footnote?: RemixNode;
+		/**
+		 * {@link DrawnChart.Metric} and {@link DrawnChart.Footnote}; the metric always sits over
+		 * the chart and the footnote under it, whatever order they are written in.
+		 */
+		children?: RemixNode;
 	}
+
+	/** Every native `<div>` attribute, plus the number it draws; its children say what it measures. */
+	export interface MetricProps extends TagProps<"div">, MetricNumber {}
 }
+
+/** Selects a chart's headline metric among the surface's children. */
+const METRIC = "[data-drawn-chart-part='metric']";
 
 /**
  * Renders the figure on a raised surface inside a {@link MotionLoop}. The markup is the
@@ -139,19 +146,19 @@ export namespace DrawnChart {
  * @example
  * <DrawnChart
  * 	aria-label="Median time between checks, by how often a feed posts"
- * 	metric={{ value: 15, suffix: " min", label: "Between checks of an hourly feed" }}
  * 	series={[{ label: "Hourly", value: 15, display: "15 min" }, { label: "Daily", value: 240, display: "4 h" }]}
  * 	highlight={0}
- * />
+ * >
+ * 	<DrawnChart.Metric value={15} suffix=" min">Between checks of an hourly feed</DrawnChart.Metric>
+ * </DrawnChart>
  */
 export function DrawnChart(handle: Handle<DrawnChart.Props>) {
 	return () => {
 		let {
 			"aria-label": label,
-			footnote,
+			children,
 			highlight,
 			max,
-			metric,
 			mix,
 			pauseLabel,
 			series,
@@ -163,13 +170,7 @@ export function DrawnChart(handle: Handle<DrawnChart.Props>) {
 			(variant ?? "bars") === "line" ? (
 				<LineChart label={label} series={series} scale={scale} highlight={highlight} />
 			) : (
-				<BarChart
-					label={label}
-					series={series}
-					scale={scale}
-					highlight={highlight}
-					clearance={metric === undefined}
-				/>
+				<BarChart label={label} series={series} scale={scale} highlight={highlight} />
 			);
 
 		return (
@@ -179,52 +180,52 @@ export function DrawnChart(handle: Handle<DrawnChart.Props>) {
 					mix={[
 						landingSurface(),
 						raw({ display: "grid", gap: "1.5rem", padding: "clamp(1.25rem, 4cqi, 2rem)" }),
+						when(
+							`&:not(:has(> ${METRIC})) [data-drawn-chart-clear]`,
+							raw({ paddingInlineEnd: PAUSE_CLEARANCE }),
+						),
 					]}
 				>
-					{metric ? <Headline metric={metric} /> : null}
+					{children}
 					{chart}
-					{footnote ? (
-						<p
-							data-slot="drawn-chart-footnote"
-							mix={[
-								small(),
-								raw({
-									margin: "0",
-									paddingBlockStart: "1rem",
-									borderBlockStart:
-										"1px solid var(--ui-landing-hairline, var(--ui-neutral-border))",
-								}),
-							]}
-						>
-							{footnote}
-						</p>
-					) : null}
 				</div>
 			</MotionLoop>
 		);
 	};
 }
 
-/** Props {@link Headline} reads. */
-interface HeadlineProps {
-	metric: DrawnChart.Metric;
-}
-
 /**
- * The large number over its label. An integer value also gets a decorative counter whose
- * `::before` steps through precomputed formatted frames while motion is allowed; the real
- * number stays in the DOM as text, only visually hidden while the counter shows.
+ * The large headline number over what it measures, set over the chart wherever it is written.
+ * An integer value also gets a decorative counter whose `::before` steps through precomputed
+ * formatted frames while motion is allowed; the real number stays in the DOM as text.
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props and the number.
+ * @returns The render function producing the metric.
+ * @example <DrawnChart.Metric value={15} suffix=" min">Between checks</DrawnChart.Metric>
  */
-function Headline(handle: Handle<HeadlineProps>) {
+DrawnChart.Metric = function DrawnChartMetric(handle: Handle<DrawnChart.MetricProps>) {
 	return () => {
-		let { metric } = handle.props;
-		let text = formatMetric(metric, metric.value);
-		let counts = Number.isInteger(metric.value) && metric.value !== 0;
+		let { children, format, locale, mix, prefix, suffix, value, ...rest } = handle.props;
+		let metric: DrawnChart.MetricNumber = { value, format, locale, prefix, suffix };
+		let text = formatMetric(metric, value);
+		let counts = Number.isInteger(value) && value !== 0;
 
 		return (
 			<div
+				{...rest}
 				data-slot="drawn-chart-metric"
-				mix={[raw({ display: "grid", gap: "0.25rem", paddingInlineEnd: PAUSE_CLEARANCE })]}
+				data-drawn-chart-part="metric"
+				mix={mergeMix(
+					[
+						raw({
+							order: "-1",
+							display: "grid",
+							gap: "0.25rem",
+							paddingInlineEnd: PAUSE_CLEARANCE,
+						}),
+					],
+					mix,
+				)}
 			>
 				<p
 					data-slot="drawn-chart-number"
@@ -249,15 +250,48 @@ function Headline(handle: Handle<HeadlineProps>) {
 						{text}
 					</span>
 				</p>
-				<p mix={[small(), raw({ margin: "0" })]}>{metric.label}</p>
+				<p mix={[small(), raw({ margin: "0" })]}>{children}</p>
 			</div>
 		);
 	};
-}
+};
+
+/**
+ * A note under the chart on a ruled line, such as the period or the source of the numbers.
+ * It sits under the chart wherever it is written.
+ *
+ * @param handle Runtime handle carrying the host `<p>`'s props.
+ * @returns The render function producing the note.
+ * @example <DrawnChart.Footnote>Median over 30 days</DrawnChart.Footnote>
+ */
+DrawnChart.Footnote = function DrawnChartFootnote(handle: Handle<TagProps<"p">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<p
+				{...rest}
+				data-slot="drawn-chart-footnote"
+				data-drawn-chart-part="footnote"
+				mix={mergeMix(
+					[
+						small(),
+						raw({
+							order: "1",
+							margin: "0",
+							paddingBlockStart: "1rem",
+							borderBlockStart: "1px solid var(--ui-landing-hairline, var(--ui-neutral-border))",
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
 
 /** Props {@link Counter} reads. */
 interface CounterProps {
-	metric: DrawnChart.Metric;
+	metric: DrawnChart.MetricNumber;
 	/** The finished, formatted number, which the counter rests on between frames. */
 	text: string;
 }
@@ -305,7 +339,7 @@ function Counter(handle: Handle<CounterProps>) {
  * eased-out frames up to the value, held until {@link RESET_AT}. Each stop's `content` is
  * the frame already formatted with the metric's prefix, suffix and number format.
  */
-function countFrames(metric: DrawnChart.Metric): Record<string, { content: string }> {
+function countFrames(metric: DrawnChart.MetricNumber): Record<string, { content: string }> {
 	let frame = (value: number) => ({ content: cssString(formatMetric(metric, value)) });
 	let frames: Record<string, { content: string }> = { "0%": frame(0) };
 	for (let step = 0; step <= COUNT_STEPS; step++) {
@@ -321,7 +355,7 @@ function countFrames(metric: DrawnChart.Metric): Record<string, { content: strin
 }
 
 /** The metric's value, or one counted frame of it, with its prefix and suffix. */
-function formatMetric(metric: DrawnChart.Metric, value: number) {
+function formatMetric(metric: DrawnChart.MetricNumber, value: number) {
 	let number = new Intl.NumberFormat(metric.locale ?? DEFAULT_LOCALE, metric.format).format(value);
 	return `${metric.prefix ?? ""}${number}${metric.suffix ?? ""}`;
 }
@@ -360,10 +394,7 @@ interface ChartProps {
 }
 
 /** Props {@link BarChart} reads. */
-interface BarChartProps extends ChartProps {
-	/** Keeps the first row's text clear of the pause toggle when no metric sits above it. */
-	clearance: boolean;
-}
+interface BarChartProps extends ChartProps {}
 
 /**
  * The series as a named list of horizontal bars: each row's label and value over a track
@@ -371,7 +402,7 @@ interface BarChartProps extends ChartProps {
  */
 function BarChart(handle: Handle<BarChartProps>) {
 	return () => {
-		let { clearance, highlight, label, scale, series } = handle.props;
+		let { highlight, label, scale, series } = handle.props;
 		let gap = series.length > 0 ? Math.min(MAX_BAR_GAP, BAR_STAGGER_SPAN / series.length) : 0;
 
 		return (
@@ -389,6 +420,7 @@ function BarChart(handle: Handle<BarChartProps>) {
 					return (
 						<li key={index} mix={[raw({ display: "grid", gap: "0.375rem" })]}>
 							<span
+								data-drawn-chart-clear={index === 0 ? "" : undefined}
 								mix={[
 									raw({
 										display: "flex",
@@ -396,7 +428,6 @@ function BarChart(handle: Handle<BarChartProps>) {
 										alignItems: "baseline",
 										gap: "0.75rem",
 									}),
-									clearance && index === 0 ? raw({ paddingInlineEnd: PAUSE_CLEARANCE }) : [],
 								]}
 							>
 								<span mix={[caption(lit)]}>{datum.label}</span>

@@ -39,11 +39,10 @@ const SERIES: DrawnChart.Datum[] = [
 ];
 
 /** The headline the tests share: an integer that counts, with a suffix. */
-const METRIC: DrawnChart.Metric = {
-	value: 12400,
-	suffix: " feeds",
-	label: "Checked in the last hour across every plan and region",
-};
+const METRIC: DrawnChart.MetricNumber = { value: 12400, suffix: " feeds" };
+
+/** What the shared headline measures, long enough to wrap in a phone column. */
+const METRIC_LABEL = "Checked in the last hour across every plan and region";
 
 /** Mounts `node` in a 280px column and returns its host. */
 function mount(node: JSX.Element, width = 280): HTMLElement {
@@ -59,11 +58,12 @@ function bars(series: readonly DrawnChart.Datum[] = SERIES) {
 	return (
 		<DrawnChart
 			aria-label="Time between checks, by how often a feed posts"
-			metric={METRIC}
 			series={series}
 			highlight={0}
-			footnote="Median over the last 30 days"
-		/>
+		>
+			<DrawnChart.Metric {...METRIC}>{METRIC_LABEL}</DrawnChart.Metric>
+			<DrawnChart.Footnote>Median over the last 30 days</DrawnChart.Footnote>
+		</DrawnChart>
 	);
 }
 
@@ -118,6 +118,22 @@ describe("DrawnChart", () => {
 		expect(host.querySelector('[data-slot="drawn-chart-count"]')!.getAttribute("aria-hidden")).toBe(
 			"true",
 		);
+	});
+
+	test("sets the metric over the chart and the footnote under it whatever order they are written", () => {
+		let host = mount(
+			<DrawnChart aria-label="Checks" series={SERIES}>
+				<DrawnChart.Footnote>Median over the last 30 days</DrawnChart.Footnote>
+				<DrawnChart.Metric {...METRIC}>{METRIC_LABEL}</DrawnChart.Metric>
+			</DrawnChart>,
+		);
+		let metric = host.querySelector('[data-slot="drawn-chart-metric"]')!.getBoundingClientRect();
+		let chart = host.querySelector("ol")!.getBoundingClientRect();
+		let footnote = host
+			.querySelector('[data-slot="drawn-chart-footnote"]')!
+			.getBoundingClientRect();
+		expect(metric.bottom).toBeLessThanOrEqual(chart.top);
+		expect(chart.bottom).toBeLessThanOrEqual(footnote.top);
 	});
 
 	test("draws the line as a named image with one unbroken path and a hidden list of values", () => {
@@ -188,7 +204,11 @@ describe("DrawnChart", () => {
 		expect(stroke(lineFour)).not.toBe(stroke(lineThree));
 
 		let other = mount(
-			<DrawnChart aria-label="Checks" metric={{ ...METRIC, value: 900 }} series={SERIES} />,
+			<DrawnChart aria-label="Checks" series={SERIES}>
+				<DrawnChart.Metric {...METRIC} value={900}>
+					{METRIC_LABEL}
+				</DrawnChart.Metric>
+			</DrawnChart>,
 		);
 		let counter = (root: HTMLElement) =>
 			getComputedStyle(root.querySelector('[data-slot="drawn-chart-count"]')!, "::before")
@@ -234,12 +254,11 @@ describe("DrawnChart", () => {
 
 	test("scales to an explicit max and shows a non-integer metric statically", () => {
 		let host = mount(
-			<DrawnChart
-				aria-label="Uptime by region"
-				metric={{ value: 99.98, suffix: "%", label: "Uptime over 90 days" }}
-				series={[{ label: "EU", value: 50 }]}
-				max={100}
-			/>,
+			<DrawnChart aria-label="Uptime by region" series={[{ label: "EU", value: 50 }]} max={100}>
+				<DrawnChart.Metric value={99.98} suffix="%">
+					Uptime over 90 days
+				</DrawnChart.Metric>
+			</DrawnChart>,
 		);
 		expect(host.querySelector('[data-slot="drawn-chart-count"]')).toBeNull();
 		expect(host.textContent).toContain("99.98%");
