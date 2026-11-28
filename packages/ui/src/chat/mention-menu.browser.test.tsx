@@ -33,7 +33,9 @@ function mount() {
 	let mounted = render(
 		<Composer>
 			<Composer.Input aria-label="Message" />
-			<MentionMenu people={PEOPLE} labels={{ list: "People", empty: "Nobody matches" }} />
+			<MentionMenu people={PEOPLE} aria-label="People">
+				Nobody matches
+			</MentionMenu>
 			<Composer.Toolbar>
 				<ComposerSubmit labels={{ send: "Send", stop: "Stop" }} />
 			</Composer.Toolbar>

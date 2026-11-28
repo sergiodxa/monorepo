@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle } from "remix/component";
+import type { EntryComponent, Handle, RemixNode } from "remix/component";
 
 import { bg, fg } from "@sdxc/u/color";
 import { rounded } from "@sdxc/u/effects";
@@ -38,8 +38,10 @@ export namespace MentionMenu {
 	export type Props = {
 		/** Everyone who can be mentioned, in the order an empty query lists them. */
 		people: MentionPerson[];
-		/** The list's accessible name, and the line shown when nobody matches. */
-		labels: { list: string; empty: string };
+		/** The list's accessible name, such as "People". */
+		"aria-label": string;
+		/** The line shown when nobody matches the typed handle, such as "Nobody matches". */
+		children: RemixNode;
 		/** The character that starts a mention. @default "@" */
 		trigger?: string;
 		/** The `id` of the `<textarea>` to watch; the `Composer.Input` of the island's form when omitted. */
@@ -57,7 +59,7 @@ export namespace MentionMenu {
  * @example
  * <Composer method="post">
  * 	<Composer.Input name="body" aria-label="Message" />
- * 	<MentionMenu people={members} labels={{ list: "People", empty: "Nobody matches" }} />
+ * 	<MentionMenu people={members} aria-label="People">Nobody matches</MentionMenu>
  * </Composer>
  */
 export const MentionMenu: EntryComponent<MentionMenu.Props> = clientEntry(
@@ -74,7 +76,14 @@ export const MentionMenu: EntryComponent<MentionMenu.Props> = clientEntry(
 		}
 
 		return () => {
-			let { labels, people, target, trigger = "@", limit = DEFAULT_LIMIT } = handle.props;
+			let {
+				"aria-label": label,
+				children,
+				people,
+				target,
+				trigger = "@",
+				limit = DEFAULT_LIMIT,
+			} = handle.props;
 			let { open, query, active } = state;
 			let listed = open ? mentionMatches(people, query, limit) : [];
 			return (
@@ -93,7 +102,7 @@ export const MentionMenu: EntryComponent<MentionMenu.Props> = clientEntry(
 						raw({ overflowY: "auto" }),
 					]}
 				>
-					<div role="listbox" id={listId} aria-label={labels.list}>
+					<div role="listbox" id={listId} aria-label={label}>
 						{listed.map((person, index) => (
 							<div
 								key={person.id}
@@ -147,7 +156,7 @@ export const MentionMenu: EntryComponent<MentionMenu.Props> = clientEntry(
 					</div>
 					{open && listed.length === 0 ? (
 						<p role="status" mix={[m(0), p(2), text("sm"), fg("neutral.muted")]}>
-							{labels.empty}
+							{children}
 						</p>
 					) : null}
 				</div>
