@@ -15,7 +15,6 @@ export * from "./decorative-icon.js";
 export * from "./disabled-selector.js";
 export * from "./dispatch-change.js";
 export * from "./eyebrow.js";
-export * from "./field-parts.js";
 export * from "./file-icon.js";
 export * from "./full-turn-radians.js";
 export * from "./gamepad-presses.js";

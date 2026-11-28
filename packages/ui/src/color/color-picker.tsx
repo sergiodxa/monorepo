@@ -1,13 +1,13 @@
 /**
- * A labeled color field composing {@link ColorField}'s plain fallback with
- * an optional {@link ColorPicker.Group} trigger row and
- * {@link ColorPicker.Dialog} picking surface swapped in via `children`.
+ * A labeled color control composed from a caption, a {@link ColorPicker.Group} row
+ * joining a text input to a {@link ColorPicker.Trigger}, and the
+ * {@link ColorPicker.Dialog} picking surface the trigger opens.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps } from "remix/component";
 
 import { outline } from "@sdxc/u/color";
 import { opacity, rounded, transition } from "@sdxc/u/effects";
@@ -21,7 +21,6 @@ import { attrs } from "remix/component";
 import { Popover } from "../components/popover.js";
 import { warnIfNoAccessibleLabel } from "../utils/warn-if-no-accessible-name.js";
 
-import { ColorField } from "./color-field.js";
 import { ColorSwatch } from "./color-swatch.js";
 
 /**
@@ -57,60 +56,11 @@ const DEFAULT_DIALOG_PLACEMENT: Popover.Placement = "bottom-start";
  */
 export namespace ColorPicker {
 	/**
-	 * Semantic color role for the fallback field's keyboard focus ring,
-	 * mirroring {@link ColorField.Color}. The composed layout carries no
-	 * `color` prop of its own, since a consumer renders it directly.
+	 * Every native `<div>` attribute plus the `mix` passthrough. `children` composes the
+	 * control: typically a `Label`, a {@link ColorPicker.Group} and a
+	 * {@link ColorPicker.Dialog}. A lone labeled color input is a `ColorField`.
 	 */
-	export type Color = ColorField.Color;
-
-	/**
-	 * Every prop {@link ColorField.PartsProps} accepts, unchanged, applied
-	 * only to the fallback field's internally composed parts — the composed
-	 * layout styles its own parts individually instead.
-	 */
-	export interface PartsProps extends ColorField.PartsProps {}
-
-	/**
-	 * Props accepted by {@link ColorPicker}. Leaving `children` unset renders
-	 * {@link ColorField}'s plain fallback using every field below; composing
-	 * {@link ColorPicker.Group} and {@link ColorPicker.Dialog} instead skips them.
-	 */
-	export interface Props extends Omit<TagProps<"div">, "children"> {
-		/** Semantic color role for the fallback field's focus ring. Read only when `children` is unset. */
-		color?: Color;
-		/** The fallback field's caption, rendered through {@link ColorField}. Read only when `children` is unset. */
-		label?: RemixNode;
-		/** Supporting copy beneath the fallback field. Read only when `children` is unset. */
-		description?: RemixNode;
-		/** Validation message beneath the fallback field. Read only when `children` is unset. */
-		errorMessage?: RemixNode;
-		/** Notation the fallback field's typed entry is constrained to. Read only when `children` is unset. */
-		format?: ColorField.Format;
-		/** Native `name` submitted with an enclosing form, read only by the fallback field. */
-		name?: string;
-		/** Current value, as a literal color string, for a fallback field a consumer tracks itself. */
-		value?: string;
-		/** Initial value, as a literal color string, for a fallback field left to the platform's own uncontrolled state. */
-		defaultValue?: string;
-		/** Placeholder copy shown while the fallback field is empty. */
-		placeholder?: string;
-		/** Marks the fallback field required for its enclosing form. */
-		required?: boolean;
-		/** Marks the fallback field inert and excluded from the tab order. */
-		disabled?: boolean;
-		/** Marks the fallback field's value fixed, while keeping it focusable and included in form submission. */
-		readOnly?: boolean;
-		/** Native autofill hint for the fallback field. */
-		autoComplete?: string;
-		/** Per-part styling for the fallback field's internally composed parts. Read only when `children` is unset. */
-		parts?: PartsProps;
-		/**
-		 * The trigger-and-panel layout — typically a `Label`,
-		 * {@link ColorPicker.Group}, and {@link ColorPicker.Dialog} — rendered in
-		 * place of {@link ColorField}'s plain fallback. Unset renders that fallback.
-		 */
-		children?: RemixNode;
-	}
+	export interface Props extends TagProps<"div"> {}
 
 	/**
 	 * Every native `<div>` attribute, unchanged, plus the `mix` passthrough.
@@ -144,14 +94,11 @@ export namespace ColorPicker {
 }
 
 /**
- * Renders {@link ColorPicker}'s root: {@link ColorField}'s plain fallback
- * when `children` is unset, or the trigger-and-panel layout composed from
- * {@link ColorPicker.Group} and {@link ColorPicker.Dialog} otherwise.
+ * Renders {@link ColorPicker}'s root: a column stacking the caption, the trigger row and
+ * the picking surface the caller writes, in the order written.
  *
  * @param handle Runtime handle carrying the root element's props.
  * @returns The render function producing the color picker's markup.
- * @example
- * <ColorPicker label={t("form.accentColor.label")} name="accentColor" defaultValue="#3b82f6" />
  * @example
  * <ColorPicker>
  * 	<Label htmlFor="brandColor">{t("form.brandColor.label")}</Label>
@@ -171,60 +118,9 @@ export namespace ColorPicker {
  */
 export function ColorPicker(handle: Handle<ColorPicker.Props>) {
 	return () => {
-		let {
-			color,
-			label,
-			description,
-			errorMessage,
-			format,
-			name,
-			value,
-			defaultValue,
-			placeholder,
-			required,
-			disabled,
-			readOnly,
-			autoComplete,
-			parts,
-			children,
-			mix,
-			...rest
-		} = handle.props;
+		let { mix, ...rest } = handle.props;
 
-		if (import.meta.env?.DEV && !children && !label) {
-			console.warn(
-				'ColorPicker: falling back to ColorField\'s plain color-notation field needs a "label" describing what it collects for assistive technology.',
-			);
-		}
-
-		if (!children) {
-			return (
-				<ColorField
-					{...rest}
-					color={color}
-					label={label}
-					description={description}
-					errorMessage={errorMessage}
-					format={format}
-					name={name}
-					value={value}
-					defaultValue={defaultValue}
-					placeholder={placeholder}
-					required={required}
-					disabled={disabled}
-					readOnly={readOnly}
-					autoComplete={autoComplete}
-					parts={parts}
-					mix={mix}
-				/>
-			);
-		}
-
-		return (
-			<div {...rest} data-slot="color-picker" mix={mergeMix(vstack({ gap: 1 }), mix)}>
-				{children}
-			</div>
-		);
+		return <div {...rest} data-slot="color-picker" mix={mergeMix(vstack({ gap: 1 }), mix)} />;
 	};
 }
 
@@ -360,7 +256,9 @@ ColorPicker.Trigger = function ColorPickerTrigger(handle: Handle<ColorPicker.Tri
  * 			<ColorSlider.Thumb aria-label={t("colorPicker.alpha")} />
  * 		</ColorSlider.Track>
  * 	</ColorSlider>
- * 	<ColorField label={t("colorPicker.hex")} format="hex" defaultValue="#3b82f6" mix={colorPreview()} />
+ * 	<ColorField format="hex" defaultValue="#3b82f6" mix={colorPreview()}>
+ * 		<ColorField.Label>{t("colorPicker.hex")}</ColorField.Label>
+ * 	</ColorField>
  * 	<ColorSwatchPicker aria-label={t("colorPicker.presets")}>
  * 		<ColorSwatchPicker.Swatch value="#ef4444" aria-label={t("color.red")} />
  * 		<ColorSwatchPicker.Swatch value="#3b82f6" aria-label={t("color.blue")} defaultChecked />
