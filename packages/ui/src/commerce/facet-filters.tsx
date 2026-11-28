@@ -7,13 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type {
-	EntryComponent,
-	Handle,
-	MixinFactory,
-	Props as TagProps,
-	RemixNode,
-} from "remix/component";
+import type { EntryComponent, Handle, MixinFactory, Props as TagProps } from "remix/component";
 
 import { ChevronDownIcon, XIcon } from "@sdxc/icons";
 import { mergeMix, raw } from "@sdxc/u/general";
@@ -29,107 +23,108 @@ const LIVE_ATTRIBUTE = "data-auto-submit";
 
 /** Prop types for {@link FacetFilters} and its compound parts. */
 export namespace FacetFilters {
-	/** The words the form's controls are named by. */
-	export interface Labels {
-		/** The submit button shown until script runs, such as "Apply". */
-		apply: string;
-	}
-
 	/** Props accepted by {@link FacetFilters}; the host is a `<form method="get">`. */
-	export interface Props extends Omit<TagProps<"form">, "children" | "method" | "action"> {
+	export interface Props extends Omit<TagProps<"form">, "method" | "action"> {
 		/** The listing page the filters submit to. */
 		action: string;
 		/** Query fields the form carries unchanged, such as the search and the sort. */
 		keep?: Record<string, string>;
-		children: RemixNode;
-		labels: Labels;
 	}
 
-	/** Props accepted by {@link FacetFilters.Group}. */
-	export interface GroupProps {
-		title: RemixNode;
-		/** @default true */
-		open?: boolean;
-		children: RemixNode;
-	}
+	/** Every native `<button>` attribute; the children are its words, such as "Apply". */
+	export interface ApplyProps extends TagProps<"button"> {}
 
-	/** Props accepted by {@link FacetFilters.Check}. */
-	export interface CheckProps {
+	/** Every native `<details>` attribute; a group starts open unless `open` is false. */
+	export interface GroupProps extends TagProps<"details"> {}
+
+	/** Every native `<summary>` attribute; the children are the group's name. */
+	export interface TitleProps extends TagProps<"summary"> {}
+
+	/** Every native `<div>` attribute. */
+	export interface OptionsProps extends TagProps<"div"> {}
+
+	/** Props accepted by {@link FacetFilters.Check}; the children are the value's name. */
+	export interface CheckProps extends Omit<TagProps<"label">, "name"> {
 		name: string;
 		value: string;
-		label: RemixNode;
 		/** How many results this value has with the other filters applied. */
 		count: number;
 		checked?: boolean;
-		/** A colour dot before the label, as any CSS colour or gradient. */
+		/** A colour dot before the name, as any CSS colour or gradient. */
 		swatch?: string;
 	}
 
-	/** Props accepted by {@link FacetFilters.Toggle}. */
-	export interface ToggleProps {
+	/** Props accepted by {@link FacetFilters.Toggle}; the children are the filter's name. */
+	export interface ToggleProps extends Omit<TagProps<"label">, "name"> {
 		/** The field that posts `1` while on. */
 		name: string;
-		label: RemixNode;
 		count: number;
 		checked?: boolean;
 	}
 
-	/** One price bucket, a link to the listing with that range applied. */
-	export interface Bucket {
-		label: RemixNode;
+	/** Every native `<div>` attribute. */
+	export interface RangeProps extends TagProps<"div"> {}
+
+	/** Props accepted by {@link FacetFilters.Bound}; the children are its label, such as "Min". */
+	export interface BoundProps extends Omit<TagProps<"label">, "name"> {
+		name: string;
+		value?: number | null;
+		/** A symbol before the figure, such as "$". */
+		prefix?: string;
+	}
+
+	/** Every native `<ul>` attribute. */
+	export interface BucketsProps extends TagProps<"ul"> {}
+
+	/** Props accepted by {@link FacetFilters.Bucket}; the children are the range, such as "Under $25". */
+	export type BucketProps = TagProps<"a"> & {
+		/** The listing with this range applied. */
 		href: string;
 		count: number;
-		selected: boolean;
-	}
+		selected?: boolean;
+	};
 
-	/** Props accepted by {@link FacetFilters.Range}. */
-	export interface RangeProps {
-		minName: string;
-		maxName: string;
-		min?: number | null;
-		max?: number | null;
-		/** The two fields' labels, such as "Min" and "Max". */
-		labels: { min: string; max: string };
-		/** A symbol before each figure, such as "$". */
-		prefix?: string;
-		buckets?: Bucket[];
-	}
+	/** Every native `<ul>` attribute; name the row with `aria-label`, such as "Applied filters". */
+	export interface AppliedProps extends TagProps<"ul"> {}
 
-	/** One applied filter, a link to the listing without it. */
-	export interface Chip {
-		label: RemixNode;
+	/** Props accepted by {@link FacetFilters.Chip}; the children are the filter's name. */
+	export type ChipProps = TagProps<"a"> & {
+		/** The listing without this filter. */
 		href: string;
-	}
-
-	/** Props accepted by {@link FacetFilters.Applied}. */
-	export interface AppliedProps {
-		chips: Chip[];
-		/** A link to the listing with every filter removed. */
-		clear?: { label: string; href: string };
-		/** The row's accessible name, such as "Applied filters". */
-		label: string;
-	}
+	};
 
 	/** Props {@link AutoSubmit} serializes for hydration; it reads its place in the page. */
 	export type AutoSubmitProps = Record<never, never>;
 }
 
+/** The focus ring every control in the filters draws. */
+function focusRing() {
+	return when(
+		"&:focus-visible",
+		raw({ outline: "2px solid var(--ui-brand-ring)", outlineOffset: "2px" }),
+	);
+}
+
 /**
- * Renders the form: the kept fields, the groups, then the Apply button, which hides once
- * {@link AutoSubmit} takes over submitting.
+ * Renders the form: the kept fields and the island, then the parts in the order written,
+ * usually the groups followed by an `.Apply` button that hides once {@link AutoSubmit} takes
+ * over submitting.
  *
  * @example
- * <FacetFilters action="/shop" keep={{ sort: "new" }} labels={{ apply: "Apply" }}><FacetFilters.Group title="Colour">…</FacetFilters.Group></FacetFilters>
+ * <FacetFilters action="/shop" keep={{ sort: "new" }}>
+ * 	<FacetFilters.Group><FacetFilters.Title>Colour</FacetFilters.Title><FacetFilters.Options>…</FacetFilters.Options></FacetFilters.Group>
+ * 	<FacetFilters.Apply>Apply</FacetFilters.Apply>
+ * </FacetFilters>
  */
 export function FacetFilters(handle: Handle<FacetFilters.Props>) {
 	return () => {
-		let { action, children, keep = {}, labels, mix, ...rest } = handle.props;
+		let { action, children, keep = {}, mix, ...rest } = handle.props;
 		return (
 			<form
+				data-slot="facet-filters"
 				{...rest}
 				method="get"
 				action={action}
-				data-slot="facet-filters"
 				mix={mergeMix([raw({ display: "grid", gap: "0" })], mix)}
 			>
 				{Object.entries(keep).map(([name, value]) => (
@@ -137,11 +132,28 @@ export function FacetFilters(handle: Handle<FacetFilters.Props>) {
 				))}
 				<AutoSubmit />
 				{children}
-				<button
-					type="submit"
-					data-auto-submit-hide=""
-					data-slot="facet-filters-apply"
-					mix={[
+			</form>
+		);
+	};
+}
+
+/**
+ * The submit button a page without script needs; it hides once {@link AutoSubmit} submits
+ * on each change.
+ *
+ * @example <FacetFilters.Apply>Apply</FacetFilters.Apply>
+ */
+FacetFilters.Apply = function FacetFiltersApply(handle: Handle<FacetFilters.ApplyProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<button
+				type="submit"
+				data-slot="facet-filters-apply"
+				{...rest}
+				data-auto-submit-hide=""
+				mix={mergeMix(
+					[
 						raw({
 							justifySelf: "start",
 							marginBlockStart: "1rem",
@@ -156,41 +168,57 @@ export function FacetFilters(handle: Handle<FacetFilters.Props>) {
 							cursor: "pointer",
 						}),
 						when("&[hidden]", raw({ display: "none" })),
-						when(
-							"&:focus-visible",
-							raw({ outline: "2px solid var(--ui-brand-ring)", outlineOffset: "2px" }),
-						),
-					]}
-				>
-					{labels.apply}
-				</button>
-			</form>
+						focusRing(),
+					],
+					mix,
+				)}
+			/>
 		);
 	};
-}
+};
 
 /**
- * Renders a group as a `<details>` whose summary row carries the title and a chevron, open
- * unless `open` is false.
+ * A group as a `<details>`, open unless `open` is false, holding a `.Title` row and the
+ * `.Options` under it; the title's chevron turns while the group is open.
  *
- * @example <FacetFilters.Group title="Size">…</FacetFilters.Group>
+ * @example
+ * <FacetFilters.Group>
+ * 	<FacetFilters.Title>Size</FacetFilters.Title>
+ * 	<FacetFilters.Options>…</FacetFilters.Options>
+ * </FacetFilters.Group>
  */
 FacetFilters.Group = function FacetFiltersGroup(handle: Handle<FacetFilters.GroupProps>) {
 	return () => {
-		let { children, open = true, title } = handle.props;
+		let { mix, open = true, ...rest } = handle.props;
 		return (
 			<details
-				open={open}
 				data-slot="facet-filters-group"
-				mix={[
-					raw({
-						borderBlockEnd: "1px solid var(--ui-neutral-border)",
-						"&[open] [data-slot='facet-filters-chevron']": { rotate: "180deg" },
-					}),
-				]}
-			>
-				<summary
-					mix={[
+				{...rest}
+				open={open}
+				mix={mergeMix(
+					[
+						raw({
+							borderBlockEnd: "1px solid var(--ui-neutral-border)",
+							"&[open] [data-slot='facet-filters-chevron']": { rotate: "180deg" },
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/** The group's summary row: its name and a chevron at the end. */
+FacetFilters.Title = function FacetFiltersTitle(handle: Handle<FacetFilters.TitleProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		return (
+			<summary
+				data-slot="facet-filters-title"
+				{...rest}
+				mix={mergeMix(
+					[
 						raw({
 							display: "flex",
 							alignItems: "center",
@@ -204,27 +232,39 @@ FacetFilters.Group = function FacetFiltersGroup(handle: Handle<FacetFilters.Grou
 							cursor: "pointer",
 							"&::-webkit-details-marker": { display: "none" },
 						}),
-						when(
-							"&:focus-visible",
-							raw({ outline: "2px solid var(--ui-brand-ring)", outlineOffset: "2px" }),
-						),
+						focusRing(),
+					],
+					mix,
+				)}
+			>
+				{children}
+				<span
+					data-slot="facet-filters-chevron"
+					mix={[
+						raw({ display: "inline-grid", transition: "rotate 160ms ease" }),
+						motionReduce(raw({ transition: "none" })),
 					]}
 				>
-					{title}
-					<span
-						data-slot="facet-filters-chevron"
-						mix={[
-							raw({ display: "inline-grid", transition: "rotate 160ms ease" }),
-							motionReduce(raw({ transition: "none" })),
-						]}
-					>
-						<ChevronDownIcon size={16} aria-hidden="true" />
-					</span>
-				</summary>
-				<div mix={[raw({ display: "grid", gap: "0.125rem", paddingBlockEnd: "0.875rem" })]}>
-					{children}
-				</div>
-			</details>
+					<ChevronDownIcon size={16} aria-hidden="true" />
+				</span>
+			</summary>
+		);
+	};
+};
+
+/** The rows a group reveals, such as `.Check`s, `.Toggle`s or a `.Range`. */
+FacetFilters.Options = function FacetFiltersOptions(handle: Handle<FacetFilters.OptionsProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="facet-filters-options"
+				{...rest}
+				mix={mergeMix(
+					[raw({ display: "grid", gap: "0.125rem", paddingBlockEnd: "0.875rem" })],
+					mix,
+				)}
+			/>
 		);
 	};
 };
@@ -270,14 +310,19 @@ function Count(handle: Handle<{ value: number }>) {
  * Renders a checkbox row. A value with no results stays enabled while checked, so the
  * shopper can still clear it, and is disabled otherwise.
  *
- * @example <FacetFilters.Check name="colour" value="blue" label="Blue" count={12} swatch="#3b6fd8" />
+ * @example <FacetFilters.Check name="colour" value="blue" count={12} swatch="#3b6fd8">Blue</FacetFilters.Check>
  */
 FacetFilters.Check = function FacetFiltersCheck(handle: Handle<FacetFilters.CheckProps>) {
 	return () => {
-		let { checked = false, count, label, name, swatch, value } = handle.props;
+		let { checked = false, children, count, mix, name, swatch, value, ...rest } = handle.props;
 		let empty = count === 0;
 		return (
-			<label data-slot="facet-filters-check" data-empty={empty ? "" : undefined} mix={rowStyles()}>
+			<label
+				data-slot="facet-filters-check"
+				{...rest}
+				data-empty={empty ? "" : undefined}
+				mix={mergeMix(rowStyles(), mix)}
+			>
 				<input
 					type="checkbox"
 					name={name}
@@ -303,7 +348,7 @@ FacetFilters.Check = function FacetFiltersCheck(handle: Handle<FacetFilters.Chec
 							]}
 						/>
 					)}
-					{label}
+					{children}
 				</span>
 				<Count value={count} />
 			</label>
@@ -314,13 +359,13 @@ FacetFilters.Check = function FacetFiltersCheck(handle: Handle<FacetFilters.Chec
 /**
  * Renders an on/off filter as a switch-styled checkbox that posts `1` while on.
  *
- * @example <FacetFilters.Toggle name="in_stock" label="In stock" count={84} checked />
+ * @example <FacetFilters.Toggle name="in_stock" count={84} checked>In stock</FacetFilters.Toggle>
  */
 FacetFilters.Toggle = function FacetFiltersToggle(handle: Handle<FacetFilters.ToggleProps>) {
 	return () => {
-		let { checked = false, count, label, name } = handle.props;
+		let { checked = false, children, count, mix, name, ...rest } = handle.props;
 		return (
-			<label data-slot="facet-filters-toggle" mix={rowStyles()}>
+			<label data-slot="facet-filters-toggle" {...rest} mix={mergeMix(rowStyles(), mix)}>
 				<input
 					type="checkbox"
 					name={name}
@@ -350,14 +395,11 @@ FacetFilters.Toggle = function FacetFiltersToggle(handle: Handle<FacetFilters.To
 							"&:checked": { backgroundColor: "var(--ui-neutral-fg-emphasis)" },
 							"&:checked::before": { translate: "0.875rem 0" },
 						}),
-						when(
-							"&:focus-visible",
-							raw({ outline: "2px solid var(--ui-brand-ring)", outlineOffset: "2px" }),
-						),
+						focusRing(),
 						motionReduce(raw({ transition: "none", "&::before": { transition: "none" } })),
 					]}
 				/>
-				<span>{label}</span>
+				<span>{children}</span>
 				<Count value={count} />
 			</label>
 		);
@@ -365,191 +407,260 @@ FacetFilters.Toggle = function FacetFiltersToggle(handle: Handle<FacetFilters.To
 };
 
 /**
- * Renders two number fields side by side, then the bucket links with their counts. The
- * fields submit on `change`, so typing a figure does not reload the listing per keystroke.
+ * A price range: two `.Bound` fields side by side, then any `.Buckets` under them.
  *
- * @example <FacetFilters.Range minName="min" maxName="max" min={20} max={null} prefix="$" labels={{ min: "Min", max: "Max" }} />
+ * @example
+ * <FacetFilters.Range>
+ * 	<FacetFilters.Bound name="min" value={20} prefix="$">Min</FacetFilters.Bound>
+ * 	<FacetFilters.Bound name="max" value={null} prefix="$">Max</FacetFilters.Bound>
+ * </FacetFilters.Range>
  */
 FacetFilters.Range = function FacetFiltersRange(handle: Handle<FacetFilters.RangeProps>) {
 	return () => {
-		let { buckets = [], labels, max, maxName, min, minName, prefix } = handle.props;
-		let fields = [
-			{ name: minName, value: min, label: labels.min },
-			{ name: maxName, value: max, label: labels.max },
-		];
+		let { mix, ...rest } = handle.props;
 		return (
-			<div data-slot="facet-filters-range" mix={[raw({ display: "grid", gap: "0.625rem" })]}>
-				<div mix={[raw({ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem" })]}>
-					{fields.map((field) => (
-						<label mix={[raw({ display: "grid", gap: "0.25rem", fontSize: "0.75rem" })]}>
-							<span mix={[raw({ color: "var(--ui-neutral-fg-muted)" })]}>{field.label}</span>
-							<span
-								mix={[
-									raw({
-										display: "flex",
-										alignItems: "center",
-										gap: "0.25rem",
-										minBlockSize: "2.25rem",
-										paddingInline: "0.625rem",
-										borderRadius: "var(--ui-radius-md, 0.5rem)",
-										boxShadow: "inset 0 0 0 1px var(--ui-neutral-border)",
-										"&:focus-within": { boxShadow: "inset 0 0 0 2px var(--ui-brand-ring)" },
-									}),
-								]}
-							>
-								{prefix === undefined ? null : (
-									<span aria-hidden="true" mix={[raw({ color: "var(--ui-neutral-fg-muted)" })]}>
-										{prefix}
-									</span>
-								)}
-								<input
-									type="number"
-									inputMode="numeric"
-									min="0"
-									name={field.name}
-									value={
-										field.value === null || field.value === undefined ? "" : String(field.value)
-									}
-									mix={[
-										raw({
-											inlineSize: "100%",
-											minInlineSize: "0",
-											border: "0",
-											padding: "0",
-											font: "inherit",
-											fontSize: "0.875rem",
-											fontVariantNumeric: "tabular-nums",
-											color: "var(--ui-neutral-fg-emphasis)",
-											background: "none",
-											outline: "none",
-										}),
-									]}
-								/>
-							</span>
-						</label>
-					))}
-				</div>
-				{buckets.length === 0 ? null : (
-					<ul mix={[raw({ display: "grid", margin: "0", padding: "0", listStyle: "none" })]}>
-						{buckets.map((bucket) => (
-							<li>
-								<a
-									href={bucket.href}
-									aria-current={bucket.selected ? "true" : undefined}
-									data-slot="facet-filters-bucket"
-									mix={[
-										raw({
-											display: "flex",
-											alignItems: "center",
-											justifyContent: "space-between",
-											gap: "0.75rem",
-											minBlockSize: "2rem",
-											fontSize: "0.875rem",
-											color: "var(--ui-neutral-fg)",
-											textDecoration: "none",
-										}),
-										when("&:hover", raw({ textDecoration: "underline" })),
-										when(
-											"&[aria-current='true']",
-											raw({ fontWeight: "650", color: "var(--ui-neutral-fg-emphasis)" }),
-										),
-										when(
-											"&:focus-visible",
-											raw({ outline: "2px solid var(--ui-brand-ring)", outlineOffset: "2px" }),
-										),
-									]}
-								>
-									<span>{bucket.label}</span>
-									<Count value={bucket.count} />
-								</a>
-							</li>
-						))}
-					</ul>
+			<div
+				data-slot="facet-filters-range"
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({
+							display: "grid",
+							gridTemplateColumns: "1fr 1fr",
+							columnGap: "0.5rem",
+							rowGap: "0.625rem",
+							"& > [data-facet-filters-part=buckets]": { gridColumn: "1 / -1" },
+						}),
+					],
+					mix,
 				)}
-			</div>
+			/>
 		);
 	};
 };
 
 /**
- * Renders the applied filters as a row of chips, each a link to the listing without that
- * filter, then a "Clear all" link. It renders nothing when no filter is applied.
+ * One end of a range as a labelled number field. It submits on `change`, so typing a figure
+ * reloads the listing once rather than per keystroke; a blank field reads as no bound.
+ */
+FacetFilters.Bound = function FacetFiltersBound(handle: Handle<FacetFilters.BoundProps>) {
+	return () => {
+		let { children, mix, name, prefix, value, ...rest } = handle.props;
+		return (
+			<label
+				data-slot="facet-filters-bound"
+				{...rest}
+				mix={mergeMix([raw({ display: "grid", gap: "0.25rem", fontSize: "0.75rem" })], mix)}
+			>
+				<span mix={[raw({ color: "var(--ui-neutral-fg-muted)" })]}>{children}</span>
+				<span
+					mix={[
+						raw({
+							display: "flex",
+							alignItems: "center",
+							gap: "0.25rem",
+							minBlockSize: "2.25rem",
+							paddingInline: "0.625rem",
+							borderRadius: "var(--ui-radius-md, 0.5rem)",
+							boxShadow: "inset 0 0 0 1px var(--ui-neutral-border)",
+							"&:focus-within": { boxShadow: "inset 0 0 0 2px var(--ui-brand-ring)" },
+						}),
+					]}
+				>
+					{prefix === undefined ? null : (
+						<span aria-hidden="true" mix={[raw({ color: "var(--ui-neutral-fg-muted)" })]}>
+							{prefix}
+						</span>
+					)}
+					<input
+						type="number"
+						inputMode="numeric"
+						min="0"
+						name={name}
+						value={value === null || value === undefined ? "" : String(value)}
+						mix={[
+							raw({
+								inlineSize: "100%",
+								minInlineSize: "0",
+								border: "0",
+								padding: "0",
+								font: "inherit",
+								fontSize: "0.875rem",
+								fontVariantNumeric: "tabular-nums",
+								color: "var(--ui-neutral-fg-emphasis)",
+								background: "none",
+								outline: "none",
+							}),
+						]}
+					/>
+				</span>
+			</label>
+		);
+	};
+};
+
+/** Preset ranges as a list of `.Bucket` links, across the range under its fields. */
+FacetFilters.Buckets = function FacetFiltersBuckets(handle: Handle<FacetFilters.BucketsProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<ul
+				data-slot="facet-filters-buckets"
+				{...rest}
+				data-facet-filters-part="buckets"
+				mix={mergeMix(
+					[raw({ display: "grid", margin: "0", padding: "0", listStyle: "none" })],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * One preset range, a link to the listing with it applied and its result count, marked
+ * current when `selected`.
  *
- * @example <FacetFilters.Applied label="Applied filters" chips={[{ label: "Blue", href: "/shop" }]} clear={{ label: "Clear all", href: "/shop" }} />
+ * @example <FacetFilters.Bucket href="?max=25" count={14}>Under $25</FacetFilters.Bucket>
+ */
+FacetFilters.Bucket = function FacetFiltersBucket(handle: Handle<FacetFilters.BucketProps>) {
+	return () => {
+		let { children, count, mix, selected = false, ...rest } = handle.props;
+		return (
+			<li>
+				<a
+					data-slot="facet-filters-bucket"
+					{...rest}
+					aria-current={selected ? "true" : undefined}
+					mix={mergeMix(
+						[
+							raw({
+								display: "flex",
+								alignItems: "center",
+								justifyContent: "space-between",
+								gap: "0.75rem",
+								minBlockSize: "2rem",
+								fontSize: "0.875rem",
+								color: "var(--ui-neutral-fg)",
+								textDecoration: "none",
+							}),
+							when("&:hover", raw({ textDecoration: "underline" })),
+							when(
+								"&[aria-current='true']",
+								raw({ fontWeight: "650", color: "var(--ui-neutral-fg-emphasis)" }),
+							),
+							focusRing(),
+						],
+						mix,
+					)}
+				>
+					<span>{children}</span>
+					<Count value={count} />
+				</a>
+			</li>
+		);
+	};
+};
+
+/**
+ * The applied filters as a wrapping row of `.Chip`s and a `.Clear` link. Render it only while
+ * a filter is applied.
+ *
+ * @example
+ * <FacetFilters.Applied aria-label="Applied filters">
+ * 	<FacetFilters.Chip href="/shop">Blue</FacetFilters.Chip>
+ * 	<FacetFilters.Clear href="/shop">Clear all</FacetFilters.Clear>
+ * </FacetFilters.Applied>
  */
 FacetFilters.Applied = function FacetFiltersApplied(handle: Handle<FacetFilters.AppliedProps>) {
 	return () => {
-		let { chips, clear, label } = handle.props;
-		if (chips.length === 0) return null;
+		let { mix, ...rest } = handle.props;
 		return (
 			<ul
-				aria-label={label}
 				data-slot="facet-filters-applied"
-				mix={[
-					raw({
-						display: "flex",
-						flexWrap: "wrap",
-						alignItems: "center",
-						gap: "0.5rem",
-						margin: "0",
-						padding: "0",
-						listStyle: "none",
-					}),
-				]}
-			>
-				{chips.map((chip) => (
-					<li>
-						<a
-							href={chip.href}
-							data-slot="facet-filters-chip"
-							mix={[
-								raw({
-									display: "inline-flex",
-									alignItems: "center",
-									gap: "0.375rem",
-									minBlockSize: "2rem",
-									paddingInline: "0.75rem 0.5rem",
-									borderRadius: "999px",
-									fontSize: "0.8125rem",
-									color: "var(--ui-neutral-fg-emphasis)",
-									textDecoration: "none",
-									backgroundColor: "var(--ui-neutral-bg-tint)",
-									boxShadow: "inset 0 0 0 1px var(--ui-neutral-border)",
-								}),
-								when(
-									"&:hover",
-									raw({ boxShadow: "inset 0 0 0 1px var(--ui-neutral-border-strong)" }),
-								),
-								when(
-									"&:focus-visible",
-									raw({ outline: "2px solid var(--ui-brand-ring)", outlineOffset: "2px" }),
-								),
-							]}
-						>
-							{chip.label}
-							<XIcon size={14} aria-hidden="true" />
-						</a>
-					</li>
-				))}
-				{clear === undefined ? null : (
-					<li>
-						<a
-							href={clear.href}
-							data-slot="facet-filters-clear"
-							mix={[
-								raw({
-									fontSize: "0.8125rem",
-									fontWeight: "600",
-									color: "var(--ui-neutral-fg-emphasis)",
-									textUnderlineOffset: "0.2em",
-								}),
-							]}
-						>
-							{clear.label}
-						</a>
-					</li>
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({
+							display: "flex",
+							flexWrap: "wrap",
+							alignItems: "center",
+							gap: "0.5rem",
+							margin: "0",
+							padding: "0",
+							listStyle: "none",
+						}),
+					],
+					mix,
 				)}
-			</ul>
+			/>
+		);
+	};
+};
+
+/** One applied filter as a pill linking to the listing without it, ending in an ×. */
+FacetFilters.Chip = function FacetFiltersChip(handle: Handle<FacetFilters.ChipProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		return (
+			<li>
+				<a
+					data-slot="facet-filters-chip"
+					{...rest}
+					mix={mergeMix(
+						[
+							raw({
+								display: "inline-flex",
+								alignItems: "center",
+								gap: "0.375rem",
+								minBlockSize: "2rem",
+								paddingInline: "0.75rem 0.5rem",
+								borderRadius: "999px",
+								fontSize: "0.8125rem",
+								color: "var(--ui-neutral-fg-emphasis)",
+								textDecoration: "none",
+								backgroundColor: "var(--ui-neutral-bg-tint)",
+								boxShadow: "inset 0 0 0 1px var(--ui-neutral-border)",
+							}),
+							when(
+								"&:hover",
+								raw({ boxShadow: "inset 0 0 0 1px var(--ui-neutral-border-strong)" }),
+							),
+							focusRing(),
+						],
+						mix,
+					)}
+				>
+					{children}
+					<XIcon size={14} aria-hidden="true" />
+				</a>
+			</li>
+		);
+	};
+};
+
+/** A link to the listing with every filter removed, after the chips. */
+FacetFilters.Clear = function FacetFiltersClear(handle: Handle<FacetFilters.ChipProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<li>
+				<a
+					data-slot="facet-filters-clear"
+					{...rest}
+					mix={mergeMix(
+						[
+							raw({
+								fontSize: "0.8125rem",
+								fontWeight: "600",
+								color: "var(--ui-neutral-fg-emphasis)",
+								textUnderlineOffset: "0.2em",
+							}),
+						],
+						mix,
+					)}
+				/>
+			</li>
 		);
 	};
 };

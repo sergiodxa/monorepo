@@ -27,29 +27,51 @@ afterEach(() => {
 /** Mounts a filter form with every kind of row and returns it. */
 function mount(): HTMLFormElement {
 	mounted = render(
-		<FacetFilters action="/shop" keep={{ q: "dune", sort: "new" }} labels={{ apply: "Apply" }}>
-			<FacetFilters.Group title="Colour">
-				<FacetFilters.Check name="colour" value="blue" label="Blue" count={12} swatch="#3b6fd8" />
-				<FacetFilters.Check name="colour" value="red" label="Red" count={0} />
-				<FacetFilters.Check name="colour" value="green" label="Green" count={0} checked />
+		<FacetFilters action="/shop" keep={{ q: "dune", sort: "new" }}>
+			<FacetFilters.Group>
+				<FacetFilters.Title>Colour</FacetFilters.Title>
+				<FacetFilters.Options>
+					<FacetFilters.Check name="colour" value="blue" count={12} swatch="#3b6fd8">
+						Blue
+					</FacetFilters.Check>
+					<FacetFilters.Check name="colour" value="red" count={0}>
+						Red
+					</FacetFilters.Check>
+					<FacetFilters.Check name="colour" value="green" count={0} checked>
+						Green
+					</FacetFilters.Check>
+				</FacetFilters.Options>
 			</FacetFilters.Group>
-			<FacetFilters.Group title="Availability" open={false}>
-				<FacetFilters.Toggle name="in_stock" label="In stock" count={84} checked />
+			<FacetFilters.Group open={false}>
+				<FacetFilters.Title>Availability</FacetFilters.Title>
+				<FacetFilters.Options>
+					<FacetFilters.Toggle name="in_stock" count={84} checked>
+						In stock
+					</FacetFilters.Toggle>
+				</FacetFilters.Options>
 			</FacetFilters.Group>
-			<FacetFilters.Group title="Price">
-				<FacetFilters.Range
-					minName="min"
-					maxName="max"
-					min={20}
-					max={null}
-					prefix="$"
-					labels={{ min: "Min", max: "Max" }}
-					buckets={[
-						{ label: "Under $25", href: "?max=25", count: 4, selected: false },
-						{ label: "$25 to $50", href: "?min=25&max=50", count: 9, selected: true },
-					]}
-				/>
+			<FacetFilters.Group>
+				<FacetFilters.Title>Price</FacetFilters.Title>
+				<FacetFilters.Options>
+					<FacetFilters.Range>
+						<FacetFilters.Bound name="min" value={20} prefix="$">
+							Min
+						</FacetFilters.Bound>
+						<FacetFilters.Bound name="max" value={null} prefix="$">
+							Max
+						</FacetFilters.Bound>
+						<FacetFilters.Buckets>
+							<FacetFilters.Bucket href="?max=25" count={4}>
+								Under $25
+							</FacetFilters.Bucket>
+							<FacetFilters.Bucket href="?min=25&max=50" count={9} selected>
+								$25 to $50
+							</FacetFilters.Bucket>
+						</FacetFilters.Buckets>
+					</FacetFilters.Range>
+				</FacetFilters.Options>
 			</FacetFilters.Group>
+			<FacetFilters.Apply>Apply</FacetFilters.Apply>
 		</FacetFilters>,
 	);
 	return mounted.container.querySelector("form")!;
@@ -97,6 +119,16 @@ describe("FacetFilters", () => {
 		expect(selected.getAttribute("href")).toBe("?min=25&max=50");
 	});
 
+	test("sets the range's bounds side by side over its buckets", () => {
+		let form = mount();
+		let [min, max] = [...form.querySelectorAll('[data-slot="facet-filters-bound"]')];
+		let buckets = form.querySelector('[data-slot="facet-filters-buckets"]')!;
+		expect(min!.getBoundingClientRect().top).toBe(max!.getBoundingClientRect().top);
+		expect(buckets.getBoundingClientRect().top).toBeGreaterThan(
+			min!.getBoundingClientRect().bottom,
+		);
+	});
+
 	test("hides Apply and submits on change once live, leaving keystrokes alone", async () => {
 		let form = mount();
 		let submits = 0;
@@ -121,14 +153,11 @@ describe("FacetFilters", () => {
 describe("FacetFilters.Applied", () => {
 	test("draws each chip as a link and a Clear all link", () => {
 		mounted = render(
-			<FacetFilters.Applied
-				label="Applied filters"
-				chips={[
-					{ label: "Blue", href: "/shop?colour=red" },
-					{ label: "In stock", href: "/shop?colour=blue&colour=red" },
-				]}
-				clear={{ label: "Clear all", href: "/shop" }}
-			/>,
+			<FacetFilters.Applied aria-label="Applied filters">
+				<FacetFilters.Chip href="/shop?colour=red">Blue</FacetFilters.Chip>
+				<FacetFilters.Chip href="/shop?colour=blue&colour=red">In stock</FacetFilters.Chip>
+				<FacetFilters.Clear href="/shop">Clear all</FacetFilters.Clear>
+			</FacetFilters.Applied>,
 		);
 		let row = mounted.container.querySelector('[data-slot="facet-filters-applied"]')!;
 		expect(row.getAttribute("aria-label")).toBe("Applied filters");
@@ -139,8 +168,13 @@ describe("FacetFilters.Applied", () => {
 		]);
 	});
 
-	test("renders nothing without chips", () => {
-		mounted = render(<FacetFilters.Applied label="Applied filters" chips={[]} />);
-		expect(mounted.container.querySelector('[data-slot="facet-filters-applied"]')).toBeNull();
+	test("draws a chip alone, without a Clear link", () => {
+		mounted = render(
+			<FacetFilters.Applied aria-label="Applied filters">
+				<FacetFilters.Chip href="/shop">Blue</FacetFilters.Chip>
+			</FacetFilters.Applied>,
+		);
+		expect(mounted.container.querySelector('[data-slot="facet-filters-clear"]')).toBeNull();
+		expect(mounted.container.querySelectorAll("li")).toHaveLength(1);
 	});
 });
