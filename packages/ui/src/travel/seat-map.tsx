@@ -1,7 +1,7 @@
 /**
- * An aircraft cabin seat picker: a fuselage with a rounded nose, column letters over a grid of
- * seats, row numbers down the aisle and exits marked on both walls. Every seat is a native radio
- * under one name, so a form posts the pick and arrow keys move between seats without script.
+ * An aircraft cabin seat picker: a fuselage with a rounded nose, an optional deck title and section
+ * titles, column letters over a grid of seats, row numbers down the aisle and exits on both walls.
+ * Every seat is a native radio under one name, so a form posts the pick with no script.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -27,7 +27,27 @@ const AISLE_COLUMN = "minmax(1.25rem, 2rem)";
 /** The strip inside each wall where exits and the wing are drawn. */
 const WALL_COLUMN = "0.75rem";
 
-/** Prop types for {@link SeatMap} and {@link SeatMap.Legend}. */
+/** Half the space between two rows, padded above and below each so a wall's tint runs on. */
+const ROW_HALF_GAP = "0.1875rem";
+
+/** The grid line the deck title takes, above the sticky column letters. */
+const DECK_LINE = 1;
+
+/** The grid line the column letters take. */
+const LETTERS_LINE = 2;
+
+/**
+ * The grid line a row's section title takes: every row owns two lines, the first for a title
+ * that starts there and the second for its seats.
+ *
+ * @param index The row's position in the cabin.
+ * @returns The grid line above the row's seats.
+ */
+function sectionLine(index: number): number {
+	return LETTERS_LINE + 1 + index * 2;
+}
+
+/** Prop types for {@link SeatMap} and its compound parts. */
 export namespace SeatMap {
 	/** Whether a seat can be picked; `"taken"` and `"blocked"` seats render disabled. */
 	export type Status = "available" | "taken" | "blocked";
@@ -52,10 +72,9 @@ export namespace SeatMap {
 		seats: Seat[];
 	}
 
-	/** A cabin section's title, drawn across the cabin above row `from`. */
-	export interface Section {
-		from: number;
-		title: RemixNode;
+	/** What {@link SeatMap} shares with its titles: the grid line each row's title takes. */
+	export interface Context {
+		sectionLines: Record<number, number>;
 	}
 
 	/** Words appended to a seat's spoken name, in the page's language. */
@@ -74,8 +93,11 @@ export namespace SeatMap {
 		kinds?: Partial<Record<Exclude<Kind, "standard">, string>>;
 	}
 
-	/** Every native `<fieldset>` attribute, plus the cabin to draw. */
-	export interface Props extends Omit<TagProps<"fieldset">, "children"> {
+	/**
+	 * Every native `<fieldset>` attribute, plus the cabin to draw; its children are the
+	 * {@link SeatMap.Deck} and {@link SeatMap.Section} titles drawn across the cabin.
+	 */
+	export interface Props extends TagProps<"fieldset"> {
 		rows: Row[];
 		/** Seat letters in cabin order, a space for each aisle, e.g. "ABC DEF". */
 		layout: string;
@@ -86,14 +108,10 @@ export namespace SeatMap {
 		/** Names the radio group for assistive technology, e.g. "Choose a seat". */
 		label: string;
 		labels: Labels;
-		/** A visible header under the nose, such as "Main deck · Larkwing A321". */
-		deck?: RemixNode;
 		/** First and last rows the wing spans, drawn on both walls. */
 		wings?: [number, number];
 		/** Rows with an emergency exit, marked on both walls. */
 		exitRows?: number[];
-		/** Section titles, each drawn above the row it starts at. */
-		sections?: Section[];
 		/** Asks the browser to require a pick before the form submits. */
 		required?: boolean;
 	}
@@ -101,15 +119,21 @@ export namespace SeatMap {
 	/** What one legend entry explains. */
 	export type Swatch = "available" | "selected" | "taken" | "blocked" | Exclude<Kind, "standard">;
 
-	/** One legend entry: the swatch drawn and its caption. */
-	export interface LegendItem {
-		swatch: Swatch;
-		label: RemixNode;
+	/** Every native `<p>` attribute; a header under the nose, such as "Main deck · A321". */
+	export interface DeckProps extends TagProps<"p"> {}
+
+	/** Every native `<p>` attribute, plus the row the section starts at. */
+	export interface SectionProps extends TagProps<"p"> {
+		/** The number of the row the title sits above, such as `10` for "Economy". */
+		from: number;
 	}
 
-	/** Every native `<ul>` attribute, plus the entries to explain. */
-	export interface LegendProps extends Omit<TagProps<"ul">, "children"> {
-		items: LegendItem[];
+	/** Every native `<ul>` attribute; holds the {@link SeatMap.LegendItem}s. */
+	export interface LegendProps extends TagProps<"ul"> {}
+
+	/** Every native `<li>` attribute, plus the swatch it draws; its children are the caption. */
+	export interface LegendItemProps extends TagProps<"li"> {
+		swatch: Swatch;
 	}
 }
 
@@ -165,7 +189,7 @@ function seatPlacement(columns: Column[], index: number): { aisle: boolean; wind
  * 	wings={[10, 18]}
  * />
  */
-export function SeatMap(handle: Handle<SeatMap.Props>) {
+export function SeatMap(handle: Handle<SeatMap.Props, SeatMap.Context>) {
 	return () => {
 		let {
 			rows,
@@ -174,11 +198,10 @@ export function SeatMap(handle: Handle<SeatMap.Props>) {
 			selected,
 			label,
 			labels,
-			deck,
 			wings,
 			exitRows,
-			sections,
 			required,
+			children,
 			mix,
 			...rest
 		} = handle.props;
@@ -189,7 +212,11 @@ export function SeatMap(handle: Handle<SeatMap.Props>) {
 			WALL_COLUMN,
 		].join(" ");
 		let exits = new Set(exitRows ?? []);
-		let titles = new Map((sections ?? []).map((section) => [section.from, section.title]));
+		let sectionLines: Record<number, number> = {};
+		rows.forEach((row, index) => {
+			sectionLines[row.number] = sectionLine(index);
+		});
+		handle.context.set({ sectionLines });
 
 		/** The words read after a seat's code, joined with commas. */
 		function extras(seat: SeatMap.Seat, row: number, index: number): string {
@@ -272,22 +299,6 @@ export function SeatMap(handle: Handle<SeatMap.Props>) {
 						>
 							<path d="M4 14 Q32 -2 60 14 L50 15 Q32 6 14 15 Z" fill="currentColor" />
 						</svg>
-						{deck === undefined ? null : (
-							<p
-								data-slot="seat-map-deck"
-								mix={[
-									raw({
-										margin: "0 0 0.75rem",
-										textAlign: "center",
-										fontSize: "0.75rem",
-										fontWeight: "600",
-										color: "var(--ui-neutral-fg)",
-									}),
-								]}
-							>
-								{deck}
-							</p>
-						)}
 						<div
 							data-slot="seat-map-grid"
 							mix={[
@@ -295,7 +306,7 @@ export function SeatMap(handle: Handle<SeatMap.Props>) {
 									display: "grid",
 									gridTemplateColumns: template,
 									justifyContent: "center",
-									rowGap: "0.375rem",
+									rowGap: "0",
 									columnGap: "0.25rem",
 								}),
 							]}
@@ -307,7 +318,9 @@ export function SeatMap(handle: Handle<SeatMap.Props>) {
 									raw({
 										display: "grid",
 										gridColumn: "1 / -1",
+										gridRow: String(LETTERS_LINE),
 										gridTemplateColumns: "subgrid",
+										marginBlockEnd: ROW_HALF_GAP,
 										position: "sticky",
 										insetBlockStart: "0",
 										zIndex: "1",
@@ -326,44 +339,25 @@ export function SeatMap(handle: Handle<SeatMap.Props>) {
 								))}
 								<span />
 							</div>
-							{rows.flatMap((row) => {
-								let title = titles.get(row.number);
+							{rows.map((row, index) => {
 								let wing = wings !== undefined && row.number >= wings[0] && row.number <= wings[1];
 								let exit = exits.has(row.number);
 								let seatIndex = 0;
-								return [
-									title === undefined ? null : (
-										<p
-											key={`section-${row.number}`}
-											data-slot="seat-map-section"
-											mix={[
-												raw({
-													gridColumn: "1 / -1",
-													margin: "0.75rem 0 0.25rem",
-													paddingBlockEnd: "0.25rem",
-													borderBlockEnd: "1px solid var(--ui-neutral-border)",
-													textAlign: "center",
-													fontSize: "0.75rem",
-													fontWeight: "600",
-													color: "var(--ui-neutral-fg-emphasis)",
-												}),
-											]}
-										>
-											{title}
-										</p>
-									),
+								return (
 									<div
 										key={`row-${row.number}`}
 										data-slot="seat-map-row"
 										data-row={row.number}
 										data-exit={exit ? "" : undefined}
 										data-wing={wing ? "" : undefined}
+										style={{ gridRow: String(sectionLine(index) + 1) }}
 										mix={[
 											raw({
 												display: "grid",
 												gridColumn: "1 / -1",
 												gridTemplateColumns: "subgrid",
 												alignItems: "center",
+												paddingBlock: ROW_HALF_GAP,
 											}),
 										]}
 									>
@@ -404,9 +398,10 @@ export function SeatMap(handle: Handle<SeatMap.Props>) {
 											);
 										})}
 										<SeatMapWall side="end" exit={exit} />
-									</div>,
-								];
+									</div>
+								);
 							})}
+							{children}
 						</div>
 					</div>
 				</div>
@@ -598,23 +593,95 @@ function seatStyle() {
 }
 
 /**
- * Renders the key to the cabin: a wrapping list of swatches drawn exactly like the seats they
- * explain, each beside the caller's caption.
+ * Renders a header under the nose, such as "Main deck · Larkwing A321", across the cabin above
+ * the column letters.
+ *
+ * @param handle Runtime handle carrying the paragraph's props.
+ * @returns The render function producing the deck's markup.
+ * @example
+ * <SeatMap.Deck>Main deck · Larkwing A321</SeatMap.Deck>
+ */
+SeatMap.Deck = function SeatMapDeck(handle: Handle<SeatMap.DeckProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<p
+				data-slot="seat-map-deck"
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({
+							gridColumn: "1 / -1",
+							gridRow: String(DECK_LINE),
+							margin: "0 0 0.75rem",
+							textAlign: "center",
+							fontSize: "0.75rem",
+							fontWeight: "600",
+							color: "var(--ui-neutral-fg)",
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * Renders a cabin section's title across the cabin above row `from`, over a rule; a title for a
+ * row the cabin does not have is left out.
+ *
+ * @param handle Runtime handle carrying the title's props.
+ * @returns The render function producing the section's markup.
+ * @example
+ * <SeatMap.Section from={10}>Economy</SeatMap.Section>
+ */
+SeatMap.Section = function SeatMapSection(handle: Handle<SeatMap.SectionProps>) {
+	return () => {
+		let { from, mix, ...rest } = handle.props;
+		let cabin = handle.context.get(SeatMap) as SeatMap.Context | undefined;
+		let line = cabin?.sectionLines[from];
+		if (cabin !== undefined && line === undefined) return null;
+		return (
+			<p
+				data-slot="seat-map-section"
+				data-from={from}
+				style={line === undefined ? undefined : { gridRow: String(line) }}
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({
+							gridColumn: "1 / -1",
+							margin: "0.9375rem 0 0.4375rem",
+							paddingBlockEnd: "0.25rem",
+							borderBlockEnd: "1px solid var(--ui-neutral-border)",
+							textAlign: "center",
+							fontSize: "0.75rem",
+							fontWeight: "600",
+							color: "var(--ui-neutral-fg-emphasis)",
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * Renders the key to the cabin: a wrapping list of {@link SeatMap.LegendItem}s.
  *
  * @param handle Runtime handle carrying the legend's props.
  * @returns The render function producing the legend's markup.
  * @example
- * <SeatMap.Legend
- * 	items={[
- * 		{ swatch: "available", label: "Available" },
- * 		{ swatch: "extra-legroom", label: "Extra legroom" },
- * 		{ swatch: "taken", label: "Taken" },
- * 	]}
- * />
+ * <SeatMap.Legend>
+ * 	<SeatMap.LegendItem swatch="available">Available</SeatMap.LegendItem>
+ * 	<SeatMap.LegendItem swatch="taken">Taken</SeatMap.LegendItem>
+ * </SeatMap.Legend>
  */
 SeatMap.Legend = function SeatMapLegend(handle: Handle<SeatMap.LegendProps>) {
 	return () => {
-		let { items, mix, ...rest } = handle.props;
+		let { mix, ...rest } = handle.props;
 		return (
 			<ul
 				data-slot="seat-map-legend"
@@ -634,40 +701,50 @@ SeatMap.Legend = function SeatMapLegend(handle: Handle<SeatMap.LegendProps>) {
 					],
 					mix,
 				)}
+			/>
+		);
+	};
+};
+
+/**
+ * Renders one legend entry: a swatch drawn exactly like the seats it explains, beside its
+ * children as the caption.
+ *
+ * @param handle Runtime handle carrying the entry's props.
+ * @returns The render function producing the entry's markup.
+ * @example
+ * <SeatMap.LegendItem swatch="extra-legroom">Extra legroom</SeatMap.LegendItem>
+ */
+SeatMap.LegendItem = function SeatMapLegendItem(handle: Handle<SeatMap.LegendItemProps>) {
+	return () => {
+		let { swatch, children, mix, ...rest } = handle.props;
+		let status =
+			swatch === "taken" || swatch === "blocked" || swatch === "selected" ? swatch : "available";
+		let kind = status === "available" && swatch !== "available" ? swatch : "standard";
+		return (
+			<li
+				data-slot="seat-map-legend-item"
+				data-swatch={swatch}
+				{...rest}
+				mix={mergeMix([raw({ display: "flex", alignItems: "center", gap: "0.375rem" })], mix)}
 			>
-				{items.map((item) => {
-					let status =
-						item.swatch === "taken" || item.swatch === "blocked" || item.swatch === "selected"
-							? item.swatch
-							: "available";
-					let kind =
-						status === "available" && item.swatch !== "available" ? item.swatch : "standard";
-					return (
-						<li
-							key={item.swatch}
-							data-swatch={item.swatch}
-							mix={[raw({ display: "flex", alignItems: "center", gap: "0.375rem" })]}
-						>
-							<span
-								aria-hidden="true"
-								data-slot="seat-map-swatch"
-								data-status={status}
-								data-kind={kind}
-								mix={[
-									seatStyle(),
-									raw({
-										minInlineSize: "1rem",
-										minBlockSize: "1.125rem",
-										inlineSize: "1rem",
-										cursor: "default",
-									}),
-								]}
-							/>
-							<span>{item.label}</span>
-						</li>
-					);
-				})}
-			</ul>
+				<span
+					aria-hidden="true"
+					data-slot="seat-map-swatch"
+					data-status={status}
+					data-kind={kind}
+					mix={[
+						seatStyle(),
+						raw({
+							minInlineSize: "1rem",
+							minBlockSize: "1.125rem",
+							inlineSize: "1rem",
+							cursor: "default",
+						}),
+					]}
+				/>
+				<span>{children}</span>
+			</li>
 		);
 	};
 };

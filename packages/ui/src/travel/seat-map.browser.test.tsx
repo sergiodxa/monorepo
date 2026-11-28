@@ -69,18 +69,18 @@ function mount(width: number, selected?: string): HTMLFormElement {
 				layout="ABC DEF"
 				rows={ROWS}
 				selected={selected}
-				deck="Main deck"
 				exitRows={[12]}
 				wings={[14, 19]}
-				sections={[{ from: 15, title: "Economy" }]}
-			/>
-			<SeatMap.Legend
-				items={[
-					{ swatch: "available", label: "Available" },
-					{ swatch: "selected", label: "Your seat" },
-					{ swatch: "taken", label: "Taken" },
-				]}
-			/>
+			>
+				<SeatMap.Deck>Main deck</SeatMap.Deck>
+				<SeatMap.Section from={15}>Economy</SeatMap.Section>
+				<SeatMap.Section from={99}>Nowhere</SeatMap.Section>
+			</SeatMap>
+			<SeatMap.Legend>
+				<SeatMap.LegendItem swatch="available">Available</SeatMap.LegendItem>
+				<SeatMap.LegendItem swatch="selected">Your seat</SeatMap.LegendItem>
+				<SeatMap.LegendItem swatch="taken">Taken</SeatMap.LegendItem>
+			</SeatMap.Legend>
 		</form>,
 		{ container: host },
 	);
@@ -151,9 +151,16 @@ describe("SeatMap", () => {
 		expect(form.querySelectorAll("[data-row='12'] [data-slot=seat-map-wall] svg")).toHaveLength(2);
 		expect(form.querySelectorAll("[data-row='11'] [data-slot=seat-map-wall] svg")).toHaveLength(0);
 		expect(form.querySelectorAll("[data-wing]")).toHaveLength(6);
-		let section = form.querySelector("[data-slot=seat-map-section]")!;
-		expect(section.textContent).toBe("Economy");
-		expect(section.nextElementSibling?.getAttribute("data-row")).toBe("15");
+		let sections = form.querySelectorAll("[data-slot=seat-map-section]");
+		expect(sections).toHaveLength(1);
+		expect(sections[0]!.textContent).toBe("Economy");
+		let title = sections[0]!.getBoundingClientRect();
+		expect(title.bottom).toBeLessThanOrEqual(
+			form.querySelector("[data-row='15']")!.getBoundingClientRect().top,
+		);
+		expect(title.top).toBeGreaterThanOrEqual(
+			form.querySelector("[data-row='14']")!.getBoundingClientRect().bottom,
+		);
 	});
 
 	test("fits 320px, keeps seats at least 32px wide and scrolls a long cabin in its box", () => {
@@ -168,5 +175,37 @@ describe("SeatMap", () => {
 		expect(cabin.clientHeight).toBeLessThanOrEqual(320);
 		expect(cabin.scrollHeight).toBeGreaterThan(cabin.clientHeight);
 		expect(getComputedStyle(cabin).overflowY).toBe("auto");
+	});
+
+	test("draws the deck title above the column letters", () => {
+		let form = mount(400);
+		let deck = form.querySelector("[data-slot=seat-map-deck]")!.getBoundingClientRect();
+		let letters = form.querySelector("[data-slot=seat-map-letters]")!.getBoundingClientRect();
+		expect(deck.bottom).toBeLessThanOrEqual(letters.top);
+	});
+
+	test("keeps the rows evenly spaced with the wing tint running unbroken between them", () => {
+		let form = mount(400);
+		let top = (row: number) =>
+			form.querySelector(`[data-row='${row}'] label`)!.getBoundingClientRect().top;
+		expect(Math.round(top(17) - top(16))).toBe(Math.round(top(18) - top(17)));
+		let wall = (row: number) =>
+			form.querySelector(`[data-row='${row}'] [data-slot=seat-map-wall]`)!.getBoundingClientRect();
+		expect(Math.round(wall(17).top)).toBe(Math.round(wall(16).bottom));
+	});
+
+	test("draws a legend entry alone with its swatch and caption", () => {
+		let host = document.createElement("div");
+		document.body.appendChild(host);
+		mounted = render(
+			<ul>
+				<SeatMap.LegendItem swatch="premium">Premium</SeatMap.LegendItem>
+			</ul>,
+			{ container: host },
+		);
+		let swatch = host.querySelector<HTMLElement>("[data-slot=seat-map-swatch]")!;
+		expect(swatch.dataset.kind).toBe("premium");
+		expect(swatch.dataset.status).toBe("available");
+		expect(host.querySelector("li")?.textContent).toBe("Premium");
 	});
 });
