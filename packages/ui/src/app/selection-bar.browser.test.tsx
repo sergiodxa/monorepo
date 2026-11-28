@@ -20,19 +20,26 @@ import { cdp, page, userEvent } from "vitest/browser";
 import { SelectionBar, SelectionBarController } from "./selection-bar.js";
 import { Table, TableSelection } from "./table.js";
 
-const LABELS: SelectionBar.Labels = {
-	toolbar: "Monitor list",
-	clear: "Clear selection",
-	selected: "{count} selected",
-	cleared: "Selection cleared",
-	previous: "Previous page",
-	next: "Next page",
-};
+/** The strings every bar in these tests announces. */
+const STRINGS = {
+	"aria-label": "Monitor list",
+	selectedLabel: "{count} selected",
+	clearedLabel: "Selection cleared",
+} as const;
 
-const ACTIONS: SelectionBar.Action[] = [
-	{ label: "Pause", key: "p", name: "intent", value: "pause" },
-	{ label: "Delete", key: "x", name: "intent", value: "delete", danger: true },
-];
+/** The selecting layer with Pause and Delete, the way a list's bulk actions read. */
+function Actions() {
+	return () => (
+		<SelectionBar.Selection clearLabel="Clear selection">
+			<SelectionBar.Action shortcut="p" name="intent" value="pause">
+				Pause
+			</SelectionBar.Action>
+			<SelectionBar.Action shortcut="x" name="intent" value="delete" danger>
+				Delete
+			</SelectionBar.Action>
+		</SelectionBar.Selection>
+	);
+}
 
 let mounted: RenderResult | undefined;
 
@@ -53,13 +60,14 @@ function mount(width = 720): HTMLElement {
 				))}
 				<input type="search" name="q" aria-label="Search" />
 			</form>
-			<SelectionBar
-				target="monitors"
-				pagination={{ summary: "Viewing 1–50 of 1,234", next: "/monitors?page=2" }}
-				actions={ACTIONS}
-				locale="en-US"
-				labels={LABELS}
-			/>
+			<SelectionBar target="monitors" locale="en-US" {...STRINGS}>
+				<SelectionBar.Pagination>
+					<SelectionBar.Summary>Viewing 1–50 of 1,234</SelectionBar.Summary>
+					<SelectionBar.Previous aria-label="Previous page" />
+					<SelectionBar.Next href="/monitors?page=2" aria-label="Next page" />
+				</SelectionBar.Pagination>
+				<Actions />
+			</SelectionBar>
 		</div>,
 		{ container: host },
 	);
@@ -313,13 +321,9 @@ function Posts(handle: Handle<{ rows: string[] }>) {
 					</Table.Body>
 				</Table>
 			</div>
-			<SelectionBar
-				target="posts"
-				form="posts-bulk"
-				actions={ACTIONS}
-				locale="en-US"
-				labels={LABELS}
-			/>
+			<SelectionBar target="posts" form="posts-bulk" locale="en-US" {...STRINGS}>
+				<Actions />
+			</SelectionBar>
 		</div>
 	);
 }
@@ -406,7 +410,7 @@ describe("SelectionBar after a server re-render", () => {
 		expect(row(host, "api").closest("tr")?.getAttribute("aria-selected")).toBe("true");
 		expect(parts(host).bar.dataset.state).toBe("selecting");
 		expect(parts(host).count.textContent).toBe("1 selected");
-		expect(parts(host).pagination.inert).toBe(true);
+		expect(parts(host).selection.inert).toBe(false);
 	});
 
 	test("keeps a bar over plain checkboxes in step with a refresh", async () => {
@@ -417,7 +421,9 @@ describe("SelectionBar after a server re-render", () => {
 						<input type="checkbox" data-selection-item name="id" value={id} />
 					))}
 				</form>
-				<SelectionBar target="monitors" locale="en-US" labels={LABELS} />
+				<SelectionBar target="monitors" locale="en-US" {...STRINGS}>
+					<Actions />
+				</SelectionBar>
 			</div>,
 		);
 		let host = mounted.container;
@@ -447,5 +453,37 @@ describe("SelectionBar after a server re-render", () => {
 
 		expect(checked(host)).toEqual([]);
 		expect(parts(host).bar.dataset.state).toBe("idle");
+	});
+});
+
+describe("SelectionBar parts", () => {
+	test("hides the idle bar without a pagination layer and keeps the summary at the start", () => {
+		let bare = render(
+			<SelectionBar target="none" {...STRINGS}>
+				<Actions />
+			</SelectionBar>,
+		);
+		expect(
+			getComputedStyle(bare.container.querySelector('[data-slot="selection-bar"]')!).opacity,
+		).toBe("0");
+		bare.cleanup();
+
+		let host = mount();
+		let summary = host
+			.querySelector('[data-slot="selection-bar-summary"]')!
+			.getBoundingClientRect();
+		let next = host.querySelector('[data-slot="selection-bar-next"]')!.getBoundingClientRect();
+		let bar = host.querySelector('[data-slot="selection-bar"]')!.getBoundingClientRect();
+		expect(summary.left - bar.left).toBeLessThan(2);
+		expect(bar.right - next.right).toBeLessThan(2);
+	});
+
+	test("draws a disabled page link without an href", () => {
+		let result = render(<SelectionBar.Previous aria-label="Previous page" />);
+		let link = result.container.querySelector("a")!;
+
+		expect(link.getAttribute("aria-disabled")).toBe("true");
+		expect(link.getAttribute("title")).toBe("Previous page");
+		result.cleanup();
 	});
 });
