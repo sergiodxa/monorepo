@@ -1,7 +1,7 @@
 /**
  * Renders the docs page header in a real browser: the trail marks the current page, the
- * title is the page's only `<h1>`, the date is a machine-readable `<time>`, slots land in
- * place, and a long unbroken title fits 320px with the current crumb dropped.
+ * title is the page's only `<h1>`, the date is a machine-readable `<time>`, parts land in
+ * place in the order written, and a long unbroken title fits 320px with the current crumb dropped.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -15,12 +15,6 @@ import { page } from "vitest/browser";
 
 import { DocsPageHeader } from "./docs-page-header.js";
 
-const CRUMBS: DocsPageHeader.Crumb[] = [
-	{ label: "Docs", href: "/docs" },
-	{ label: "Packages" },
-	{ label: "@sdxc/http-cache-control-middleware" },
-];
-
 /** Mounts `node` in a host `width` pixels wide and returns the host. */
 function mount(node: JSX.Element, width = 720): HTMLElement {
 	let host = document.createElement("div");
@@ -30,19 +24,27 @@ function mount(node: JSX.Element, width = 720): HTMLElement {
 	return host;
 }
 
-/** A header with every slot filled. */
+/** A header with every part written. */
 function full(): JSX.Element {
 	return (
-		<DocsPageHeader
-			crumbs={CRUMBS}
-			crumbsLabel="Breadcrumb"
-			title="@sdxc/http-cache-control-middleware"
-			mono
-			description="Sets Cache-Control on every response from one declared policy."
-			updated={{ label: "Last updated", date: "2026-10-12", text: "Oct 12, 2026" }}
-			actions={<button type="button">Copy page</button>}
-			notice={<p data-testid="notice">Available on the Team plan</p>}
-		/>
+		<DocsPageHeader>
+			<DocsPageHeader.Crumbs aria-label="Breadcrumb">
+				<DocsPageHeader.Crumb href="/docs">Docs</DocsPageHeader.Crumb>
+				<DocsPageHeader.Crumb>Packages</DocsPageHeader.Crumb>
+				<DocsPageHeader.Crumb current>@sdxc/http-cache-control-middleware</DocsPageHeader.Crumb>
+			</DocsPageHeader.Crumbs>
+			<DocsPageHeader.Title mono>@sdxc/http-cache-control-middleware</DocsPageHeader.Title>
+			<DocsPageHeader.Description>
+				Sets Cache-Control on every response from one declared policy.
+			</DocsPageHeader.Description>
+			<p data-testid="notice">Available on the Team plan</p>
+			<DocsPageHeader.Meta>
+				<DocsPageHeader.Updated>
+					Last updated <time dateTime="2026-10-12">Oct 12, 2026</time>
+				</DocsPageHeader.Updated>
+				<button type="button">Copy page</button>
+			</DocsPageHeader.Meta>
+		</DocsPageHeader>
 	);
 }
 
@@ -94,10 +96,35 @@ describe("DocsPageHeader", () => {
 	});
 
 	test("omits the trail and meta row when given neither", () => {
-		let host = mount(<DocsPageHeader title="Alerts" />);
+		let host = mount(
+			<DocsPageHeader>
+				<DocsPageHeader.Title>Alerts</DocsPageHeader.Title>
+			</DocsPageHeader>,
+		);
 
+		expect(host.querySelector("header")!.children).toHaveLength(1);
 		expect(host.querySelector("nav")).toBeNull();
 		expect(host.querySelector('[data-slot="docs-page-header-meta"]')).toBeNull();
+	});
+
+	test("keeps a lone current crumb at 320px", async () => {
+		await page.viewport(320, 640);
+		let host = mount(
+			<DocsPageHeader>
+				<DocsPageHeader.Crumbs aria-label="Breadcrumb">
+					<DocsPageHeader.Crumb current>Docs</DocsPageHeader.Crumb>
+				</DocsPageHeader.Crumbs>
+			</DocsPageHeader>,
+			288,
+		);
+
+		expect(getComputedStyle(host.querySelector("li")!).display).not.toBe("none");
+	});
+
+	test("draws a title alone in the sans face", () => {
+		let host = mount(<DocsPageHeader.Title>Alone</DocsPageHeader.Title>);
+
+		expect(getComputedStyle(host.querySelector("h1")!).fontFamily).not.toContain("mono");
 	});
 
 	test("fits a long unbroken title at 320px and drops the current crumb", async () => {
