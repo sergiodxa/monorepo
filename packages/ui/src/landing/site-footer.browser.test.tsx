@@ -7,6 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Handle } from "remix/component";
+
 import { render } from "remix/component/test";
 import { describe, expect, test } from "vitest";
 
@@ -25,17 +27,24 @@ const TITLES = ["Product", "Developers", "Company", "Resources", "Legal", "Commu
 const FOOTER_LINKS =
 	'[data-slot="site-footer-column"] a, [data-slot="site-footer-social"] > a, [data-slot="site-footer-legal"] a';
 
-/** Builds `count` columns of four links each, one with a long label. */
-function makeColumns(count: number): SiteFooter.Column[] {
-	return TITLES.slice(0, count).map((title) => ({
-		title,
-		links: [
-			{ label: "Overview", href: "#" },
-			{ label: "Subprocessors", href: "#" },
-			{ label: "Changelog", href: "#" },
-			{ label: "Status", href: "#" },
-		],
-	}));
+/** Renders `count` columns of four links each, one with a long label. */
+function Columns(handle: Handle<{ count: number }>) {
+	return () => (
+		<SiteFooter.Columns>
+			{TITLES.slice(0, handle.props.count).map((title) => (
+				<SiteFooter.Column key={title}>
+					<SiteFooter.ColumnTitle>{title}</SiteFooter.ColumnTitle>
+					<SiteFooter.ColumnList>
+						{["Overview", "Subprocessors", "Changelog", "Status"].map((label) => (
+							<SiteFooter.ColumnLink key={label} href="#">
+								{label}
+							</SiteFooter.ColumnLink>
+						))}
+					</SiteFooter.ColumnList>
+				</SiteFooter.Column>
+			))}
+		</SiteFooter.Columns>
+	);
 }
 
 /** Mounts a full footer with `count` columns into a host `width` pixels wide. */
@@ -44,30 +53,37 @@ function mountFooter(width: number, count: number) {
 	host.style.inlineSize = `${width}px`;
 	document.body.appendChild(host);
 	let { container } = render(
-		<SiteFooter
-			brand={<a href="/">Keel</a>}
-			tagline="Usage-based billing for API companies."
-			columns={makeColumns(count)}
-			newsletter={<form aria-label="Newsletter" />}
-			social={
-				<>
+		<SiteFooter>
+			<SiteFooter.Label>Footer</SiteFooter.Label>
+			<SiteFooter.Brand>
+				<SiteFooter.Mark>
+					<a href="/">Keel</a>
+				</SiteFooter.Mark>
+				<SiteFooter.Tagline>Usage-based billing for API companies.</SiteFooter.Tagline>
+				<SiteFooter.Newsletter>
+					<form aria-label="Newsletter" />
+				</SiteFooter.Newsletter>
+			</SiteFooter.Brand>
+			<Columns count={count} />
+			<SiteFooter.Bottom>
+				<SiteFooter.Legal>
+					<p>© 2026 Keel</p>
+					<a href="/page">Privacy</a>
+					<a href="/page">Terms</a>
+				</SiteFooter.Legal>
+				<SiteFooter.Social>
 					<a href="/page" aria-label="RSS">
 						<svg viewBox="0 0 24 24" />
 					</a>
 					<a href="/page" aria-label="Email">
 						<svg viewBox="0 0 24 24" />
 					</a>
-				</>
-			}
-			legal={
-				<>
-					<p>© 2026 Keel</p>
-					<a href="/page">Privacy</a>
-					<a href="/page">Terms</a>
-				</>
-			}
-			wordmark={<svg viewBox="0 0 400 100" />}
-		/>,
+				</SiteFooter.Social>
+			</SiteFooter.Bottom>
+			<SiteFooter.Wordmark>
+				<svg viewBox="0 0 400 100" />
+			</SiteFooter.Wordmark>
+		</SiteFooter>,
 		{ container: host },
 	);
 	let footer = container.querySelector<HTMLElement>('[data-slot="site-footer"]')!;
@@ -176,12 +192,13 @@ describe("SiteFooter links", () => {
 
 describe("SiteFooter wordmark", () => {
 	test("spans the content width at the very bottom, hidden from assistive technology", () => {
-		let { host, footer, grid } = mountFooter(1440, 4);
+		let { host, footer } = mountFooter(1440, 4);
+		let grid = footer.querySelector<HTMLElement>('[data-slot="site-footer-bottom"]')!;
 		let wordmark = footer.querySelector<HTMLElement>('[data-slot="site-footer-wordmark"]')!;
 		let svg = wordmark.querySelector("svg")!;
 
 		expect(wordmark.getAttribute("aria-hidden")).toBe("true");
-		expect(svg.getBoundingClientRect().width).toBeCloseTo(grid.parentElement!.clientWidth, 0);
+		expect(svg.getBoundingClientRect().width).toBeCloseTo(grid.getBoundingClientRect().width, 0);
 		expect(wordmark.getBoundingClientRect().bottom).toBeGreaterThanOrEqual(
 			footer.getBoundingClientRect().bottom,
 		);
@@ -200,13 +217,78 @@ describe("SiteFooter prefetch", () => {
 	test("prefetches every column link on intent", () => {
 		let host = document.createElement("div");
 		document.body.appendChild(host);
-		let { container } = render(<SiteFooter prefetch="intent" columns={makeColumns(3)} />, {
-			container: host,
-		});
+		let { container } = render(
+			<SiteFooter prefetch="intent">
+				<Columns count={3} />
+			</SiteFooter>,
+			{ container: host },
+		);
 		let links = container.querySelectorAll<HTMLAnchorElement>('[data-slot="site-footer-column"] a');
 
 		expect(links).toHaveLength(12);
 		for (let link of links) expect(link.dataset.rmxPrefetch).toBe("intent");
+		host.remove();
+	});
+});
+
+describe("SiteFooter parts", () => {
+	test("places a newsletter by where it is written", () => {
+		let host = document.createElement("div");
+		document.body.appendChild(host);
+		render(
+			<SiteFooter>
+				<SiteFooter.Newsletter id="band">
+					<form aria-label="Newsletter" />
+				</SiteFooter.Newsletter>
+				<SiteFooter.Brand>
+					<SiteFooter.Newsletter id="column">
+						<form aria-label="Newsletter" />
+					</SiteFooter.Newsletter>
+				</SiteFooter.Brand>
+			</SiteFooter>,
+			{ container: host },
+		);
+
+		expect(host.querySelector("#band")?.getAttribute("data-placement")).toBe("band");
+		expect(host.querySelector("#column")?.getAttribute("data-placement")).toBe("column");
+		host.remove();
+	});
+
+	test("spans the columns across the footer when there is no brand block", () => {
+		let host = document.createElement("div");
+		host.style.inlineSize = "1440px";
+		document.body.appendChild(host);
+		render(
+			<SiteFooter>
+				<Columns count={4} />
+			</SiteFooter>,
+			{ container: host },
+		);
+		let content = host.querySelector<HTMLElement>('[data-slot="site-footer-content"]')!;
+		let grid = host.querySelector<HTMLElement>('[data-slot="site-footer-columns"]')!;
+
+		expect(grid.getBoundingClientRect().width).toBeCloseTo(
+			content.clientWidth -
+				parseFloat(getComputedStyle(content).paddingLeft) -
+				parseFloat(getComputedStyle(content).paddingRight),
+			0,
+		);
+		host.remove();
+	});
+
+	test("draws a part alone with the footer's defaults", () => {
+		let host = document.createElement("div");
+		document.body.appendChild(host);
+		render(
+			<ul>
+				<SiteFooter.ColumnLink href="/pricing">Pricing</SiteFooter.ColumnLink>
+			</ul>,
+			{ container: host },
+		);
+		let link = host.querySelector<HTMLElement>('[data-slot="site-footer-column-link"]')!;
+
+		expect(link.hasAttribute("data-rmx-prefetch")).toBe(false);
+		expect(getComputedStyle(link).textDecorationLine).toBe("none");
 		host.remove();
 	});
 });
