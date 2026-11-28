@@ -23,11 +23,10 @@ function mount(width: number, size: TitleHero.Size, level: 1 | 2 = 1): HTMLEleme
 	host.style.paddingTop = "64px";
 	document.body.appendChild(host);
 	render(
-		<TitleHero
-			size={size}
-			art={<span style={{ background: "rgb(30 60 90)" }} />}
-			aria-labelledby="hero"
-		>
+		<TitleHero size={size} aria-labelledby="hero">
+			<TitleHero.Art>
+				<span style={{ background: "rgb(30 60 90)" }} />
+			</TitleHero.Art>
 			<TitleHero.Eyebrow>Original</TitleHero.Eyebrow>
 			<TitleHero.Title id="hero" level={level}>
 				Tidewater
@@ -78,8 +77,19 @@ describe("TitleHero", () => {
 
 	test("keeps its text within a phone's width", () => {
 		let hero = mount(360, "feature");
-		let content = hero.querySelector("[data-slot=title-hero-content]")!.getBoundingClientRect();
-		expect(content.right).toBeLessThanOrEqual(hero.getBoundingClientRect().right);
+		for (let part of hero.querySelectorAll(":scope > :not([data-slot=title-hero-art])")) {
+			expect(part.getBoundingClientRect().right).toBeLessThanOrEqual(
+				hero.getBoundingClientRect().right,
+			);
+		}
 		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+	});
+
+	test("caps its text column at 38rem beside full-bleed art", () => {
+		let hero = mount(1400, "feature");
+		let summary = hero.querySelector("[data-slot=title-hero-summary]")!.getBoundingClientRect();
+		let art = hero.querySelector("[data-slot=title-hero-art]")!.getBoundingClientRect();
+		expect(summary.width).toBeLessThanOrEqual(38 * 16 + 1);
+		expect(art.width).toBeCloseTo(hero.getBoundingClientRect().width, 0);
 	});
 });

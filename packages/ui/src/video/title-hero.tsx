@@ -29,13 +29,11 @@ export namespace TitleHero {
 	/** `feature` for a home's billboard, `title` for the head of a title's own page. */
 	export type Size = "feature" | "title";
 
-	/** Every native `<section>` attribute, plus the art behind it and its size. */
+	/** Every native `<section>` attribute, plus its size. */
 	export interface Props extends TagProps<"section"> {
-		/** The picture behind the hero, drawn edge to edge: an `<img>`, `<picture>` or `<video>`. */
-		art: RemixNode;
 		/** Default: `"feature"`. */
 		size?: Size;
-		/** The hero's parts: eyebrow, title, facts, summary and actions, in reading order. */
+		/** The hero's parts: art, eyebrow, title, facts, summary and actions, in reading order. */
 		children: RemixNode;
 	}
 
@@ -47,12 +45,13 @@ export namespace TitleHero {
 }
 
 /**
- * Renders the hero. It pulls itself up under a sticky top bar by `--ui-title-hero-offset`
- * (the bar's height), so the art starts at the window's edge while the text clears the bar;
- * under reduced motion the art holds still instead of drifting.
+ * Renders the hero: a {@link TitleHero.Art} behind a column of text parts at its foot. It pulls
+ * itself up under a sticky top bar by `--ui-title-hero-offset` (the bar's height), so the art
+ * starts at the window's edge while the text clears the bar.
  *
  * @example
- * <TitleHero art={<img src="/art/tidewater.jpg" alt="" />} aria-labelledby="hero-title">
+ * <TitleHero aria-labelledby="hero-title">
+ * 	<TitleHero.Art><img src="/art/tidewater.jpg" alt="" /></TitleHero.Art>
  * 	<TitleHero.Eyebrow>Original</TitleHero.Eyebrow>
  * 	<TitleHero.Title id="hero-title" level={1}>Tidewater</TitleHero.Title>
  * 	<TitleHero.Facts><span>2026</span><span>2 seasons</span></TitleHero.Facts>
@@ -62,7 +61,7 @@ export namespace TitleHero {
  */
 export function TitleHero(handle: Handle<TitleHero.Props>) {
 	return () => {
-		let { art, children, mix, size = "feature", ...rest } = handle.props;
+		let { children, mix, size = "feature", ...rest } = handle.props;
 		return (
 			<section
 				{...rest}
@@ -77,20 +76,40 @@ export function TitleHero(handle: Handle<TitleHero.Props>) {
 							isolation: "isolate",
 							display: "grid",
 							alignContent: "end",
+							gap: "1rem",
 							marginBlockStart: "calc(-1 * var(--ui-title-hero-offset, 0px))",
 							minBlockSize: MIN_SIZES[size],
 							paddingInline: "var(--ui-title-hero-inset, 1rem)",
 							paddingBlock:
 								"calc(var(--ui-title-hero-offset, 0px) + 2rem) clamp(2rem, 6vh, 4.5rem)",
 							overflow: "clip",
+							"& > :not([data-title-hero-part=art])": { maxInlineSize: "38rem" },
 						}),
 					],
 					mix,
 				)}
 			>
-				<div
-					data-slot="title-hero-art"
-					mix={[
+				{children}
+			</section>
+		);
+	};
+}
+
+/**
+ * The picture behind the hero, drawn edge to edge under the text: an `<img>`, `<picture>` or
+ * `<video>`, faded into the page at its foot and toward the text. Under reduced motion it holds
+ * still instead of drifting.
+ */
+TitleHero.Art = function TitleHeroArt(handle: Handle<TagProps<"div">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="title-hero-art"
+				{...rest}
+				data-title-hero-part="art"
+				mix={mergeMix(
+					[
 						raw({
 							position: "absolute",
 							inset: "0",
@@ -118,20 +137,13 @@ export function TitleHero(handle: Handle<TitleHero.Props>) {
 								"& > :first-child": { animation: "ui-title-hero-drift 14s ease-out both" },
 							}),
 						),
-					]}
-				>
-					{art}
-				</div>
-				<div
-					data-slot="title-hero-content"
-					mix={[raw({ display: "grid", gap: "1rem", maxInlineSize: "38rem" })]}
-				>
-					{children}
-				</div>
-			</section>
+					],
+					mix,
+				)}
+			/>
 		);
 	};
-}
+};
 
 /** The small line over the title, such as "Original" or "New season". */
 TitleHero.Eyebrow = function TitleHeroEyebrow(handle: Handle<TagProps<"span">>) {
