@@ -28,7 +28,7 @@ import {
 	vstack,
 } from "@sdxc/u/layout";
 import { overflow } from "@sdxc/u/overflow";
-import { bs, is, m, minBs, minIs, p, pb, pi } from "@sdxc/u/size";
+import { bs, is, m, minBs, p, pb, pi } from "@sdxc/u/size";
 import { z } from "@sdxc/u/stacking";
 import { focusVisible, hover, when } from "@sdxc/u/state";
 import { leading, tabularNums, text, truncate, weight } from "@sdxc/u/typography";
@@ -48,11 +48,14 @@ const NARROW_QUERY = `@container ${SHEET_CONTAINER} (width < 40rem)` as const;
 /** Where the sheet's keys answer when `keys` is left unset. */
 const DEFAULT_KEY_SCOPE: DetailSheetKeyScope = "page";
 
+/** The marker attribute the sheet's layouts select their parts by. */
+const PART = "data-detail-sheet-part";
+
 /**
- * Prop types for {@link DetailSheet} and {@link DetailSheetControls}.
+ * Prop types for {@link DetailSheet}, its parts and {@link DetailSheetControls}.
  */
 export namespace DetailSheet {
-	/** Every string the sheet shows or announces. */
+	/** Every string the sheet's controls announce; none of them is visible text. */
 	export interface Labels {
 		/** Close link's name, such as "Close". */
 		close: string;
@@ -79,42 +82,30 @@ export namespace DetailSheet {
 		nextHref?: string | null;
 	}
 
-	/** Every native `<aside>` attribute, plus the sheet's content and links. */
-	export interface Props extends Omit<TagProps<"aside">, "id" | "title"> {
-		/** The sheet's id; its heading takes `${id}-title`. */
+	/** Every native `<aside>` attribute, plus the sheet's id and look. */
+	export interface Props extends Omit<TagProps<"aside">, "id"> {
+		/** The sheet's id; its {@link DetailSheet.Title} takes `${id}-title`. */
 		id: string;
-		/** The record's name, in the sheet's heading. */
-		title: RemixNode;
-		/** A line under the title: an id, a status, a host. */
-		description?: RemixNode;
-		/** The list URL without the record open. Close and Esc follow it. */
-		closeHref: string;
-		/**
-		 * The named `<Frame>` Close, Previous and Next load into, so stepping through records
-		 * reloads only that frame while the address still moves; unset loads the whole page.
-		 */
-		target?: string;
-		/** The URL a teammate can open this record at; shows the copy button. */
-		permalink?: string;
-		/** Shows `n / N` with previous/next links and their keys. */
-		position?: Position;
-		/** Extra header controls, placed before the navigation. */
-		actions?: RemixNode;
-		/** Pinned under the body: the record's own actions. */
-		footer?: RemixNode;
-		/**
-		 * Where Esc, k/j and ↑/↓ answer: `"page"` document-wide with focus moved into the
-		 * sheet on open, `"sheet"` only while focus is inside it.
-		 *
-		 * @default "page"
-		 */
-		keys?: DetailSheetKeyScope;
 		/** Floats the sheet off the viewport edges as a rounded card. */
 		inset?: boolean;
-		labels: Labels;
-		/** The record's detail: a `PropertyList`, a `Timeline`, notes. */
-		children?: RemixNode;
 	}
+
+	/** What the sheet shares with its parts. */
+	export interface Context {
+		/** The sheet's id, which names the copy button's field. */
+		id: string;
+		/** The heading's id, which names the sheet. */
+		titleId: string;
+	}
+
+	/** Every attribute {@link DetailSheetControls} takes but the sheet's id, read from the sheet. */
+	export type ControlsProps = Omit<
+		DetailSheetControlsProps,
+		"sheetId" | "index" | "total" | "previousHref" | "nextHref"
+	> & {
+		/** Shows `n / N` with previous/next links and their keys. */
+		position?: Position;
+	};
 }
 
 /**
@@ -284,47 +275,31 @@ export const DetailSheetControls: EntryComponent<DetailSheetControlsProps> = cli
 );
 
 /**
- * Renders an `<aside>` named by its heading over the viewport, passing the pointer through
- * to the page, with the panel docked to its inline end at `--ui-app-detail-sheet-width`, or
- * a bottom sheet below 40rem. Never a modal; destructive actions confirm in the app's flow.
+ * Renders an `<aside>` named by its {@link DetailSheet.Title} over the viewport, passing the
+ * pointer through to the page, with the panel docked to its inline end at
+ * `--ui-app-detail-sheet-width`, or a bottom sheet below 40rem. The panel stacks its
+ * {@link DetailSheet.Header}, {@link DetailSheet.Body} and {@link DetailSheet.Footer}; the body
+ * takes the room left and scrolls. Never a modal; destructive actions confirm in the app's flow.
  *
  * @param handle Runtime handle carrying the `<aside>`'s props.
  * @returns The render function producing the sheet's markup.
  * @example
- * {selected ? (
- * 	<DetailSheet
- * 		id="monitor"
- * 		title={selected.name}
- * 		closeHref="/monitors#monitor-42"
- * 		permalink={`/monitors/${selected.id}`}
- * 		position={{ index: 3, total: 84, previousHref: "/monitors?pane=41", nextHref: "/monitors?pane=43" }}
- * 		labels={labels}
- * 	>
- * 		<PropertyList>…</PropertyList>
- * 	</DetailSheet>
- * ) : null}
+ * <DetailSheet id="monitor">
+ * 	<DetailSheet.Header>
+ * 		<DetailSheet.Title>{selected.name}</DetailSheet.Title>
+ * 		<DetailSheet.Actions>
+ * 			<DetailSheet.Controls closeHref="/monitors#monitor-42" permalink={`/monitors/${selected.id}`} labels={labels} />
+ * 		</DetailSheet.Actions>
+ * 	</DetailSheet.Header>
+ * 	<DetailSheet.Body><PropertyList>…</PropertyList></DetailSheet.Body>
+ * </DetailSheet>
  */
-export function DetailSheet(handle: Handle<DetailSheet.Props>) {
+export function DetailSheet(handle: Handle<DetailSheet.Props, DetailSheet.Context>) {
 	return () => {
-		let {
-			id,
-			title,
-			description,
-			closeHref,
-			target,
-			permalink,
-			position,
-			actions,
-			footer,
-			inset,
-			keys,
-			labels,
-			children,
-			mix,
-			...rest
-		} = handle.props;
+		let { id, inset, children, mix, ...rest } = handle.props;
 		let titleId = `${id}-title`;
 		let edge = inset ? "var(--ui-app-inset-gap, 0.5rem)" : "0px";
+		handle.context.set({ id, titleId });
 
 		return (
 			<aside
@@ -388,71 +363,230 @@ export function DetailSheet(handle: Handle<DetailSheet.Props>) {
 						}),
 					]}
 				>
-					<header
-						data-slot="detail-sheet-header"
-						mix={[
-							flex(),
-							items("start"),
-							justify("between"),
-							gap(3),
-							pi(4),
-							pb(3),
-							borderEdge("bottom", { width: 1, color: "neutral" }),
-							shrink(0),
-						]}
-					>
-						<div mix={[vstack({ gap: 0.5 }), minIs(0), raw({ paddingBlockStart: "0.25rem" })]}>
-							<h2
-								id={titleId}
-								mix={[m(0), text("base"), weight("semibold"), leading("1.5rem"), truncate()]}
-							>
-								{title}
-							</h2>
-							{description ? (
-								<p mix={[m(0), text("sm"), fg("neutral.muted")]}>{description}</p>
-							) : null}
-						</div>
-						<div mix={[hstack({ gap: 1, align: "center" }), shrink(0), minBs("2rem")]}>
-							{actions}
-							<DetailSheetControls
-								sheetId={id}
-								closeHref={closeHref}
-								permalink={permalink}
-								index={position?.index}
-								total={position?.total}
-								previousHref={position?.previousHref ?? null}
-								nextHref={position?.nextHref ?? null}
-								target={target}
-								labels={labels}
-								keys={keys}
-							/>
-						</div>
-					</header>
-					<div
-						data-slot="detail-sheet-body"
-						mix={[raw({ flex: "1 1 auto" }), minBs(0), overflow("auto"), p(4), vstack({ gap: 5 })]}
-					>
-						{children}
-					</div>
-					{footer ? (
-						<footer
-							data-slot="detail-sheet-footer"
-							mix={[
-								flex(),
-								items("center"),
-								justify("end"),
-								gap(2),
-								pi(4),
-								pb(3),
-								shrink(0),
-								borderEdge("top", { width: 1, color: "neutral" }),
-							]}
-						>
-							{footer}
-						</footer>
-					) : null}
+					{children}
 				</div>
 			</aside>
 		);
 	};
 }
+
+/**
+ * The sheet's header, pinned above the body: its {@link DetailSheet.Title} and
+ * {@link DetailSheet.Description} stack at the start, and {@link DetailSheet.Actions} sits at
+ * the end of the first line, whichever order they are written in.
+ *
+ * @param handle Runtime handle carrying the `<header>`'s props.
+ * @returns The render function producing the header.
+ * @example <DetailSheet.Header><DetailSheet.Title>api.example.com</DetailSheet.Title></DetailSheet.Header>
+ */
+DetailSheet.Header = function DetailSheetHeader(handle: Handle<TagProps<"header">>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		return (
+			<header
+				data-slot="detail-sheet-header"
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({
+							display: "grid",
+							gridTemplateColumns: "minmax(0, 1fr)",
+							gridAutoColumns: "auto",
+							alignItems: "start",
+							columnGap: "0.75rem",
+							rowGap: "0.125rem",
+						}),
+						pi(4),
+						pb(3),
+						borderEdge("bottom", { width: 1, color: "neutral" }),
+						shrink(0),
+						when(`& > :not([${PART}=actions])`, raw({ gridColumn: "1" })),
+						when(
+							`&:has(> [${PART}=description]) > [${PART}=actions]`,
+							raw({ gridRow: "1 / span 2" }),
+						),
+					],
+					mix,
+				)}
+			>
+				{children}
+			</header>
+		);
+	};
+};
+
+/**
+ * The record's name as the sheet's heading, truncated to one line; it names the sheet.
+ *
+ * @param handle Runtime handle carrying the heading's props.
+ * @returns The render function producing the heading.
+ * @example <DetailSheet.Title>api.example.com</DetailSheet.Title>
+ */
+DetailSheet.Title = function DetailSheetTitle(handle: Handle<TagProps<"h2">>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		let context = handle.context.get(DetailSheet) as DetailSheet.Context | undefined;
+		return (
+			<h2
+				id={context?.titleId}
+				data-slot="detail-sheet-title"
+				data-detail-sheet-part="title"
+				{...rest}
+				mix={mergeMix(
+					[
+						m(0),
+						text("base"),
+						weight("semibold"),
+						leading("1.5rem"),
+						truncate(),
+						raw({ paddingBlockStart: "0.25rem" }),
+					],
+					mix,
+				)}
+			>
+				{children}
+			</h2>
+		);
+	};
+};
+
+/**
+ * A muted line under the title: an id, a status, a host.
+ *
+ * @param handle Runtime handle carrying the paragraph's props.
+ * @returns The render function producing the line.
+ * @example <DetailSheet.Description>Checked every minute from 3 regions</DetailSheet.Description>
+ */
+DetailSheet.Description = function DetailSheetDescription(handle: Handle<TagProps<"p">>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		return (
+			<p
+				data-slot="detail-sheet-description"
+				data-detail-sheet-part="description"
+				{...rest}
+				mix={mergeMix([m(0), text("sm"), fg("neutral.muted")], mix)}
+			>
+				{children}
+			</p>
+		);
+	};
+};
+
+/**
+ * The header's end: the record's own controls followed by {@link DetailSheet.Controls}, in a
+ * row at least one control tall.
+ *
+ * @param handle Runtime handle carrying the row's props.
+ * @returns The render function producing the row.
+ * @example <DetailSheet.Actions><Button>Edit</Button><DetailSheet.Controls … /></DetailSheet.Actions>
+ */
+DetailSheet.Actions = function DetailSheetActions(handle: Handle<TagProps<"div">>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="detail-sheet-actions"
+				data-detail-sheet-part="actions"
+				{...rest}
+				mix={mergeMix(
+					[
+						hstack({ gap: 1, align: "center" }),
+						shrink(0),
+						minBs("2rem"),
+						raw({ gridColumn: "2", gridRow: "1" }),
+					],
+					mix,
+				)}
+			>
+				{children}
+			</div>
+		);
+	};
+};
+
+/**
+ * The sheet's navigation island, {@link DetailSheetControls}, for the sheet it sits in: Close
+ * and Esc follow `closeHref`, `position` adds `n / N` with previous/next links and their keys,
+ * and `permalink` adds the copy button.
+ *
+ * @param handle Runtime handle carrying the controls' props.
+ * @returns The render function producing the island.
+ * @example <DetailSheet.Controls closeHref="/monitors" position={{ index: 3, total: 84 }} labels={labels} />
+ */
+DetailSheet.Controls = function DetailSheetControlsPart(handle: Handle<DetailSheet.ControlsProps>) {
+	return () => {
+		let { position, ...rest } = handle.props;
+		let context = handle.context.get(DetailSheet) as DetailSheet.Context | undefined;
+		return (
+			<DetailSheetControls
+				{...rest}
+				sheetId={context?.id ?? ""}
+				index={position?.index}
+				total={position?.total}
+				previousHref={position?.previousHref ?? null}
+				nextHref={position?.nextHref ?? null}
+			/>
+		);
+	};
+};
+
+/**
+ * The record's detail, such as a `PropertyList`, a `Timeline` or notes: it takes the panel's
+ * free height and scrolls on its own.
+ *
+ * @param handle Runtime handle carrying the body's props.
+ * @returns The render function producing the body.
+ * @example <DetailSheet.Body><PropertyList>…</PropertyList></DetailSheet.Body>
+ */
+DetailSheet.Body = function DetailSheetBody(handle: Handle<TagProps<"div">>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="detail-sheet-body"
+				{...rest}
+				mix={mergeMix(
+					[raw({ flex: "1 1 auto" }), minBs(0), overflow("auto"), p(4), vstack({ gap: 5 })],
+					mix,
+				)}
+			>
+				{children}
+			</div>
+		);
+	};
+};
+
+/**
+ * The record's own actions, pinned under the body and set at its end.
+ *
+ * @param handle Runtime handle carrying the footer's props.
+ * @returns The render function producing the footer.
+ * @example <DetailSheet.Footer><Button>Pause</Button></DetailSheet.Footer>
+ */
+DetailSheet.Footer = function DetailSheetFooter(handle: Handle<TagProps<"footer">>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		return (
+			<footer
+				data-slot="detail-sheet-footer"
+				{...rest}
+				mix={mergeMix(
+					[
+						flex(),
+						items("center"),
+						justify("end"),
+						gap(2),
+						pi(4),
+						pb(3),
+						shrink(0),
+						borderEdge("top", { width: 1, color: "neutral" }),
+					],
+					mix,
+				)}
+			>
+				{children}
+			</footer>
+		);
+	};
+};

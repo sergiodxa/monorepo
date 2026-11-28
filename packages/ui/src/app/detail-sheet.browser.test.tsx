@@ -39,23 +39,31 @@ function Monitors(handle: { props: { search: string } }) {
 					New monitor
 				</button>
 				{pane ? (
-					<DetailSheet
-						id="monitor"
-						title={`Monitor ${pane}`}
-						description="api.example.com"
-						closeHref="#list"
-						permalink={`/monitors/${pane}`}
-						position={{ index: 3, total: 84, previousHref: "#m-2", nextHref: "#m-4" }}
-						footer={<button type="button">Pause</button>}
-						labels={LABELS}
-					>
-						<p>Up for 12 days.</p>
-						<button type="button" popovertarget="owner-menu">
-							Owner
-						</button>
-						<div id="owner-menu" popover="auto">
-							Pick an owner
-						</div>
+					<DetailSheet id="monitor">
+						<DetailSheet.Header>
+							<DetailSheet.Title>{`Monitor ${pane}`}</DetailSheet.Title>
+							<DetailSheet.Description>api.example.com</DetailSheet.Description>
+							<DetailSheet.Actions>
+								<DetailSheet.Controls
+									closeHref="#list"
+									permalink={`/monitors/${pane}`}
+									position={{ index: 3, total: 84, previousHref: "#m-2", nextHref: "#m-4" }}
+									labels={LABELS}
+								/>
+							</DetailSheet.Actions>
+						</DetailSheet.Header>
+						<DetailSheet.Body>
+							<p>Up for 12 days.</p>
+							<button type="button" popovertarget="owner-menu">
+								Owner
+							</button>
+							<div id="owner-menu" popover="auto">
+								Pick an owner
+							</div>
+						</DetailSheet.Body>
+						<DetailSheet.Footer>
+							<button type="button">Pause</button>
+						</DetailSheet.Footer>
 					</DetailSheet>
 				) : null}
 			</main>
@@ -183,14 +191,19 @@ describe("DetailSheet", () => {
 		document.body.appendChild(host);
 		mounted.push(
 			render(
-				<DetailSheet
-					id="framed"
-					title="Framed"
-					closeHref="#list"
-					target="sheet"
-					position={{ index: 1, total: 2, previousHref: null, nextHref: "#m-2" }}
-					labels={LABELS}
-				/>,
+				<DetailSheet id="framed">
+					<DetailSheet.Header>
+						<DetailSheet.Title>Framed</DetailSheet.Title>
+						<DetailSheet.Actions>
+							<DetailSheet.Controls
+								closeHref="#list"
+								target="sheet"
+								position={{ index: 1, total: 2, previousHref: null, nextHref: "#m-2" }}
+								labels={LABELS}
+							/>
+						</DetailSheet.Actions>
+					</DetailSheet.Header>
+				</DetailSheet>,
 				{ container: host },
 			),
 		);
@@ -205,13 +218,18 @@ describe("DetailSheet", () => {
 		document.body.appendChild(host);
 		mounted.push(
 			render(
-				<DetailSheet
-					id="first"
-					title="First"
-					closeHref="#list"
-					position={{ index: 1, total: 2, previousHref: null, nextHref: "#m-2" }}
-					labels={LABELS}
-				/>,
+				<DetailSheet id="first">
+					<DetailSheet.Header>
+						<DetailSheet.Title>First</DetailSheet.Title>
+						<DetailSheet.Actions>
+							<DetailSheet.Controls
+								closeHref="#list"
+								position={{ index: 1, total: 2, previousHref: null, nextHref: "#m-2" }}
+								labels={LABELS}
+							/>
+						</DetailSheet.Actions>
+					</DetailSheet.Header>
+				</DetailSheet>,
 				{ container: host },
 			),
 		);
@@ -238,14 +256,19 @@ describe("DetailSheet", () => {
 		document.body.appendChild(host);
 		mounted.push(
 			render(
-				<DetailSheet
-					id="scoped"
-					title="Scoped"
-					closeHref="#list"
-					keys="sheet"
-					position={{ index: 1, total: 2, nextHref: "#m-2" }}
-					labels={LABELS}
-				/>,
+				<DetailSheet id="scoped">
+					<DetailSheet.Header>
+						<DetailSheet.Title>Scoped</DetailSheet.Title>
+						<DetailSheet.Actions>
+							<DetailSheet.Controls
+								closeHref="#list"
+								keys="sheet"
+								position={{ index: 1, total: 2, nextHref: "#m-2" }}
+								labels={LABELS}
+							/>
+						</DetailSheet.Actions>
+					</DetailSheet.Header>
+				</DetailSheet>,
 				{ container: host },
 			),
 		);
@@ -258,5 +281,40 @@ describe("DetailSheet", () => {
 		sheet.focus();
 		await userEvent.keyboard("j");
 		expect(location.hash).toBe("#m-2");
+	});
+});
+
+describe("DetailSheet parts", () => {
+	test("sets the actions at the header's end, beside the title and description", () => {
+		let host = mount("?pane=7");
+		let title = host.querySelector('[data-slot="detail-sheet-title"]')!.getBoundingClientRect();
+		let actions = host.querySelector('[data-slot="detail-sheet-actions"]')!.getBoundingClientRect();
+		let description = host
+			.querySelector('[data-slot="detail-sheet-description"]')!
+			.getBoundingClientRect();
+
+		expect(actions.left).toBeGreaterThan(title.right);
+		expect(description.top).toBeGreaterThan(title.top);
+		expect(Math.abs(actions.top - title.top)).toBeLessThan(8);
+	});
+
+	test("lays out a sheet with only a header title and a body, with no footer", () => {
+		let host = document.createElement("div");
+		document.body.appendChild(host);
+		mounted.push(
+			render(
+				<DetailSheet id="bare">
+					<DetailSheet.Header>
+						<DetailSheet.Title>Bare</DetailSheet.Title>
+					</DetailSheet.Header>
+					<DetailSheet.Body>Body</DetailSheet.Body>
+				</DetailSheet>,
+				{ container: host },
+			),
+		);
+
+		expect(host.querySelector('[data-slot="detail-sheet-footer"]')).toBeNull();
+		expect(host.querySelector("aside")?.getAttribute("aria-labelledby")).toBe("bare-title");
+		expect(document.getElementById("bare-title")?.textContent).toBe("Bare");
 	});
 });
