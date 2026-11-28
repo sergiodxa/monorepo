@@ -85,9 +85,17 @@ export namespace StatCard {
 		invert?: boolean;
 		/** Spoken before the change, since the arrow is decorative ("Increased by"). */
 		trendLabel?: string;
-		/** The period it compares with, set after the pill ("vs last week"). */
-		comparison?: RemixNode;
 	}
+
+	/** What a delta hands its pill. */
+	export interface DeltaContext {
+		trend: Trend;
+		tone: "success" | "danger" | "neutral";
+		trendLabel?: string;
+	}
+
+	/** Every native `<span>` attribute. */
+	export interface DeltaPartProps extends TagProps<"span"> {}
 
 	/** Props accepted by {@link StatCard.Skeleton}. */
 	export interface SkeletonProps extends Omit<TagProps<"div">, "children"> {
@@ -150,7 +158,10 @@ function deltaTone(trend: StatCard.Trend, invert: boolean): "success" | "danger"
  * <StatCard>
  * 	<StatCard.Label>{t("stats.uptime")}</StatCard.Label>
  * 	<StatCard.Value>99.98%</StatCard.Value>
- * 	<StatCard.Delta trend="up" comparison={t("stats.vsLastWeek")}>+0.02%</StatCard.Delta>
+ * 	<StatCard.Delta trend="up">
+ * 		<StatCard.Change>+0.02%</StatCard.Change>
+ * 		<StatCard.Comparison>{t("stats.vsLastWeek")}</StatCard.Comparison>
+ * 	</StatCard.Delta>
  * 	<StatCard.Footer>{t("stats.uptimeFooter")}</StatCard.Footer>
  * </StatCard>
  * @example
@@ -379,20 +390,24 @@ StatCard.Value = function StatCardValue(handle: Handle<TagProps<"div">>) {
 };
 
 /**
- * Renders the change as a pill toned by meaning (success when it moved the good way, danger
- * when the bad way, neutral when flat) with a decorative arrow, then the comparison in muted
- * text. It sits at the end of the label's line in a card, and under the value elsewhere.
+ * Renders the change: a {@link StatCard.Change} pill and a {@link StatCard.Comparison}, in the
+ * order written. It sits at the end of the label's line in a card, and under the value elsewhere.
  *
  * @param handle Runtime handle carrying the delta's props.
  * @returns The render function producing the delta's markup.
  * @example
- * <StatCard.Delta trend="up" invert trendLabel={t("stats.increased")} comparison={t("stats.vsLastWeek")}>+12 ms</StatCard.Delta>
+ * <StatCard.Delta trend="up" invert trendLabel={t("stats.increased")}>
+ * 	<StatCard.Change>+12 ms</StatCard.Change>
+ * 	<StatCard.Comparison>{t("stats.vsLastWeek")}</StatCard.Comparison>
+ * </StatCard.Delta>
  */
-StatCard.Delta = function StatCardDelta(handle: Handle<StatCard.DeltaProps>) {
+StatCard.Delta = function StatCardDelta(
+	handle: Handle<StatCard.DeltaProps, StatCard.DeltaContext>,
+) {
 	return () => {
-		let { trend, invert, trendLabel, comparison, children, mix, ...rest } = handle.props;
+		let { trend, invert, trendLabel, mix, ...rest } = handle.props;
 		let tone = deltaTone(trend, invert ?? false);
-		let Icon = TREND_ICONS[trend];
+		handle.context.set({ trend, tone, trendLabel });
 
 		return (
 			<span
@@ -401,10 +416,35 @@ StatCard.Delta = function StatCardDelta(handle: Handle<StatCard.DeltaProps>) {
 				data-tone={tone}
 				{...rest}
 				mix={mergeMix([hstack({ gap: 1.5, align: "center" }), nowrap(), statDeltaPlacement()], mix)}
-			>
-				<span
-					data-slot="stat-card-delta-pill"
-					mix={[
+			/>
+		);
+	};
+};
+
+/**
+ * The change as a pill toned by meaning (success when it moved the good way, danger when the
+ * bad way, neutral when flat) behind a decorative arrow, with the delta's `trendLabel` spoken
+ * before it.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the pill.
+ * @example <StatCard.Change>+12 ms</StatCard.Change>
+ */
+StatCard.Change = function StatCardChange(handle: Handle<StatCard.DeltaPartProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		let delta = handle.context.get(StatCard.Delta) as StatCard.DeltaContext | undefined;
+		let trend = delta?.trend ?? "flat";
+		let tone = delta?.tone ?? "neutral";
+		let Icon = TREND_ICONS[trend];
+
+		return (
+			<span
+				data-slot="stat-card-delta-pill"
+				{...rest}
+				data-tone={tone}
+				mix={mergeMix(
+					[
 						inlineFlex(),
 						items("center"),
 						raw({ gap: "0.25rem" }),
@@ -418,19 +458,33 @@ StatCard.Delta = function StatCardDelta(handle: Handle<StatCard.DeltaProps>) {
 						data("tone", "success", [bg("success.tint"), fg("success"), border("success")]),
 						data("tone", "danger", [bg("danger.tint"), fg("danger"), border("danger")]),
 						data("tone", "neutral", [bg("neutral.tint"), fg("neutral"), border("neutral")]),
-					]}
-					data-tone={tone}
-				>
-					<Icon size={12} aria-hidden="true" />
-					{trendLabel ? <span mix={[visuallyHidden()]}>{trendLabel}</span> : null}
-					{children}
-				</span>
-				{comparison === undefined ? null : (
-					<span data-slot="stat-card-comparison" mix={[text("xs"), fg("neutral.muted")]}>
-						{comparison}
-					</span>
+					],
+					mix,
 				)}
+			>
+				<Icon size={12} aria-hidden="true" />
+				{delta?.trendLabel ? <span mix={[visuallyHidden()]}>{delta.trendLabel}</span> : null}
+				{children}
 			</span>
+		);
+	};
+};
+
+/**
+ * The period the change compares with, in muted text after the pill ("vs last week").
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the comparison.
+ */
+StatCard.Comparison = function StatCardComparison(handle: Handle<StatCard.DeltaPartProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="stat-card-comparison"
+				{...rest}
+				mix={mergeMix([text("xs"), fg("neutral.muted")], mix)}
+			/>
 		);
 	};
 };

@@ -103,7 +103,7 @@ describe("Skeleton.Stat", () => {
 						<StatCard.Label>p95 latency</StatCard.Label>
 						{delta ? (
 							<StatCard.Delta trend="up" trendLabel="Increased">
-								+12 ms
+								<StatCard.Change>+12 ms</StatCard.Change>
 							</StatCard.Delta>
 						) : null}
 						<StatCard.Value>182 ms</StatCard.Value>
@@ -136,7 +136,9 @@ describe("Skeleton.Stat", () => {
 						<StatCard data-testid="real">
 							<StatCard.Label>p95 latency</StatCard.Label>
 							<StatCard.Value>182 ms</StatCard.Value>
-							<StatCard.Delta trend="up">+12 ms</StatCard.Delta>
+							<StatCard.Delta trend="up">
+								<StatCard.Change>+12 ms</StatCard.Change>
+							</StatCard.Delta>
 						</StatCard>
 					</StatCard.Group>
 					<StatCard.Group variant={variant} aria-label="Loading">

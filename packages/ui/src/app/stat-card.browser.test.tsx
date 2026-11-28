@@ -33,8 +33,9 @@ function Latency() {
 		<StatCard>
 			<StatCard.Label>p95 latency</StatCard.Label>
 			<StatCard.Value>182 ms</StatCard.Value>
-			<StatCard.Delta trend="up" invert trendLabel="Increased by" comparison="vs last week">
-				+12 ms
+			<StatCard.Delta trend="up" invert trendLabel="Increased by">
+				<StatCard.Change>+12 ms</StatCard.Change>
+				<StatCard.Comparison>vs last week</StatCard.Comparison>
 			</StatCard.Delta>
 			<StatCard.Footer>Slowest in eu-west</StatCard.Footer>
 		</StatCard>
@@ -93,6 +94,24 @@ afterEach(() => {
 	document.body.replaceChildren();
 });
 
+describe("StatCard.Delta parts", () => {
+	test("draws only the parts given, and a pill alone reads as flat and neutral", () => {
+		let host = mount(
+			<StatCard.Delta trend="up">
+				<StatCard.Change>+1</StatCard.Change>
+			</StatCard.Delta>,
+		);
+		expect(host.querySelector('[data-slot="stat-card-comparison"]')).toBeNull();
+		expect(
+			host.querySelector('[data-slot="stat-card-delta-pill"]')!.getAttribute("data-tone"),
+		).toBe("success");
+		let alone = mount(<StatCard.Change>0</StatCard.Change>);
+		expect(
+			alone.querySelector('[data-slot="stat-card-delta-pill"]')!.getAttribute("data-tone"),
+		).toBe("neutral");
+	});
+});
+
 describe("StatCard", () => {
 	test("sets the value at 30px semibold in tabular figures", () => {
 		let host = mount(<Latency />, 320);
@@ -120,7 +139,9 @@ describe("StatCard", () => {
 				<StatCard>
 					<StatCard.Label>Uptime</StatCard.Label>
 					<StatCard.Value>99.98%</StatCard.Value>
-					<StatCard.Delta trend="up">+0.02%</StatCard.Delta>
+					<StatCard.Delta trend="up">
+						<StatCard.Change>+0.02%</StatCard.Change>
+					</StatCard.Delta>
 				</StatCard>
 			</div>,
 		);
@@ -177,8 +198,9 @@ describe("StatCard", () => {
 										<StatCard.Label>Uptime</StatCard.Label>
 										<StatCard.Value>99.98%</StatCard.Value>
 										{delta ? (
-											<StatCard.Delta trend="up" comparison="vs previous 24 hours">
-												+0.02%
+											<StatCard.Delta trend="up">
+												<StatCard.Change>+0.02%</StatCard.Change>
+												<StatCard.Comparison>vs previous 24 hours</StatCard.Comparison>
 											</StatCard.Delta>
 										) : null}
 										<StatCard.Footer>{footer}</StatCard.Footer>
@@ -295,8 +317,9 @@ describe("StatCard", () => {
 							<StatCard key={index} href={`#${index}`}>
 								<StatCard.Label>Uptime</StatCard.Label>
 								<StatCard.Value>99.98%</StatCard.Value>
-								<StatCard.Delta trend="down" comparison="vs previous 24 hours">
-									-0.11 pts
+								<StatCard.Delta trend="down">
+									<StatCard.Change>-0.11 pts</StatCard.Change>
+									<StatCard.Comparison>vs previous 24 hours</StatCard.Comparison>
 								</StatCard.Delta>
 								<StatCard.Footer>{footer}</StatCard.Footer>
 							</StatCard>
