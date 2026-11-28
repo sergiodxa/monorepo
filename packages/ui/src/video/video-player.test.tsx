@@ -31,7 +31,7 @@ async function serverHtml(): Promise<string> {
 					<VideoPlayer.Play label="Play" pauseLabel="Pause" />
 					<VideoPlayer.Time />
 					<VideoPlayer.Settings label="Settings">
-						<VideoPlayer.SettingsToggle name="ambient" label="Ambient mode" />
+						<VideoPlayer.SettingsToggle name="ambient">Ambient mode</VideoPlayer.SettingsToggle>
 						<VideoPlayer.SpeedMenu label="Playback speed" normalLabel="Normal" backLabel="Back" />
 						<VideoPlayer.QualityMenu label="Quality" backLabel="Back" />
 					</VideoPlayer.Settings>
@@ -39,7 +39,9 @@ async function serverHtml(): Promise<string> {
 				</VideoPlayer.Controls>
 			</VideoPlayer.Screen>
 			<VideoPlayer.Side>
-				<VideoPlayer.Chapters label="Chapters" />
+				<VideoPlayer.Chapters aria-label="Chapters">
+					<VideoPlayer.SideLabel>Chapters</VideoPlayer.SideLabel>
+				</VideoPlayer.Chapters>
 			</VideoPlayer.Side>
 		</VideoPlayer>,
 	);

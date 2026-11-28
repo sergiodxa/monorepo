@@ -215,21 +215,20 @@ export namespace VideoPlayer {
 	}
 
 	/** Props accepted by {@link VideoPlayer.Caption}. */
-	export interface CaptionProps extends TagProps<"figcaption"> {
-		/** Small print at the inline end, such as "Lesson 7 · 11:43". */
-		meta?: RemixNode;
-	}
-
 	/** Props accepted by {@link VideoPlayer.Chapters}. */
-	export interface ChaptersProps extends Omit<TagProps<"nav">, "children"> {
-		/** The visible label and the list's accessible name. */
-		label: string;
+	export interface ChaptersProps extends TagProps<"nav"> {
+		/** The list's accessible name, such as "Chapters". */
+		"aria-label": string;
+		/** A {@link VideoPlayer.SideLabel} shown over the list. */
+		children?: RemixNode;
 	}
 
 	/** Props accepted by {@link VideoPlayer.Transcript}. */
-	export interface TranscriptProps extends Omit<TagProps<"div">, "children"> {
-		/** The visible label and the scroll region's accessible name. */
-		label: string;
+	export interface TranscriptProps extends TagProps<"div"> {
+		/** The scroll region's accessible name, such as "Transcript". */
+		"aria-label": string;
+		/** A {@link VideoPlayer.SideLabel} shown over the scroll region. */
+		children?: RemixNode;
 	}
 
 	/** Props accepted by {@link VideoPlayer.Controls}. */
@@ -301,7 +300,7 @@ export namespace VideoPlayer {
 		/** The form name a `change` listener reads the switch by. */
 		name: string;
 		/** The row's visible label. */
-		label: RemixNode;
+		children: RemixNode;
 	}
 
 	/** Props accepted by {@link VideoPlayer.SettingsMenu}. */
@@ -426,7 +425,7 @@ function captionsOf(children: RemixNode, transcript: readonly VideoPlayer.Cue[])
  * @example
  * <VideoPlayer duration={703} chapters={chapters}>
  * 	<VideoPlayer.Screen label="Centering 3 kg" captionsLabel="English" chaptersLabel="Chapters"><VideoPlayer.Source src="/07.mp4" type="video/mp4" /></VideoPlayer.Screen>
- * 	<VideoPlayer.Side><VideoPlayer.Chapters label="Chapters" /></VideoPlayer.Side>
+ * 	<VideoPlayer.Side><VideoPlayer.Chapters aria-label="Chapters"><VideoPlayer.SideLabel>Chapters</VideoPlayer.SideLabel></VideoPlayer.Chapters></VideoPlayer.Side>
  * </VideoPlayer>
  * @example
  * <VideoPlayer duration={703} chapters={chapters} transcript={lines} tone="theater">
@@ -434,7 +433,7 @@ function captionsOf(children: RemixNode, transcript: readonly VideoPlayer.Cue[])
  * 		<VideoPlayer.Source src="/07.mp4" type="video/mp4" label="1080p" badge="HD" />
  * 		<VideoPlayer.Controls label="Video controls"><VideoPlayer.Progress label="Seek" /><VideoPlayer.Play label="Play" pauseLabel="Pause" /><VideoPlayer.Time /></VideoPlayer.Controls>
  * 	</VideoPlayer.Screen>
- * 	<VideoPlayer.Side><VideoPlayer.Transcript label="Transcript" /></VideoPlayer.Side>
+ * 	<VideoPlayer.Side><VideoPlayer.Transcript aria-label="Transcript"><VideoPlayer.SideLabel>Transcript</VideoPlayer.SideLabel></VideoPlayer.Transcript></VideoPlayer.Side>
  * </VideoPlayer>
  */
 export function VideoPlayer(handle: Handle<VideoPlayer.Props, VideoPlayer.Context>) {
@@ -749,16 +748,16 @@ VideoPlayer.Scrubber = function VideoPlayerScrubber(
 };
 
 /**
- * The video's title line: the title at the start, small print at the end, wrapping
- * under each other on a narrow screen.
+ * The video's title line: a {@link VideoPlayer.Title} at the start and a
+ * {@link VideoPlayer.Meta} at the end, wrapping under each other on a narrow screen.
  *
  * @param handle Runtime handle carrying the `<figcaption>`'s props.
  * @returns The render function producing the caption.
- * @example <VideoPlayer.Caption meta="Lesson 7 · 11:43">Centering 3 kg</VideoPlayer.Caption>
+ * @example <VideoPlayer.Caption><VideoPlayer.Title>Centering 3 kg</VideoPlayer.Title><VideoPlayer.Meta>Lesson 7 · 11:43</VideoPlayer.Meta></VideoPlayer.Caption>
  */
-VideoPlayer.Caption = function VideoPlayerCaption(handle: Handle<VideoPlayer.CaptionProps>) {
+VideoPlayer.Caption = function VideoPlayerCaption(handle: Handle<TagProps<"figcaption">>) {
 	return () => {
-		let { children, meta, mix, ...rest } = handle.props;
+		let { mix, ...rest } = handle.props;
 		return (
 			<figcaption
 				{...rest}
@@ -776,10 +775,26 @@ VideoPlayer.Caption = function VideoPlayerCaption(handle: Handle<VideoPlayer.Cap
 					],
 					mix,
 				)}
-			>
-				<span
-					data-slot="video-player-title"
-					mix={[
+			/>
+		);
+	};
+};
+
+/**
+ * The video's title in its caption, balanced over its lines.
+ *
+ * @param handle Runtime handle carrying the `<span>`'s props.
+ * @returns The render function producing the title.
+ */
+VideoPlayer.Title = function VideoPlayerTitle(handle: Handle<TagProps<"span">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="video-player-title"
+				{...rest}
+				mix={mergeMix(
+					[
 						raw({
 							color: "var(--ui-video-player-emphasis)",
 							fontSize: "var(--ui-text-lg, 1.125rem)",
@@ -787,12 +802,44 @@ VideoPlayer.Caption = function VideoPlayerCaption(handle: Handle<VideoPlayer.Cap
 							fontWeight: "600",
 							textWrap: "balance",
 						}),
-					]}
-				>
-					{children}
-				</span>
-				{meta ? <span mix={[monoSmall()]}>{meta}</span> : null}
-			</figcaption>
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * Small print in the caption, such as "Lesson 7 · 11:43", in the player's monospace.
+ *
+ * @param handle Runtime handle carrying the `<span>`'s props.
+ * @returns The render function producing the small print.
+ */
+VideoPlayer.Meta = function VideoPlayerMeta(handle: Handle<TagProps<"span">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return <span data-slot="video-player-meta" {...rest} mix={mergeMix([monoSmall()], mix)} />;
+	};
+};
+
+/**
+ * The small uppercase label over the chapters or the transcript. It is hidden from assistive
+ * technology, which hears the list's own `aria-label` instead.
+ *
+ * @param handle Runtime handle carrying the `<p>`'s props.
+ * @returns The render function producing the label.
+ */
+VideoPlayer.SideLabel = function VideoPlayerSideLabel(handle: Handle<TagProps<"p">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<p
+				aria-hidden="true"
+				data-slot="video-player-side-label"
+				{...rest}
+				mix={mergeMix([sideLabel()], mix)}
+			/>
 		);
 	};
 };
@@ -818,30 +865,24 @@ VideoPlayer.Side = function VideoPlayerSide(handle: Handle<TagProps<"div">>) {
 };
 
 /**
- * The chapters as links to their moments, each with its still when given; the chapter
- * playing carries `aria-current`.
+ * The chapters as links to their moments, each with its still when given, under any
+ * {@link VideoPlayer.SideLabel} written inside; the chapter playing carries `aria-current`.
  *
  * @param handle Runtime handle carrying the list's props.
  * @returns The render function producing the chapter list.
- * @example <VideoPlayer.Chapters label="Chapitres" />
+ * @example <VideoPlayer.Chapters aria-label="Chapitres"><VideoPlayer.SideLabel>Chapitres</VideoPlayer.SideLabel></VideoPlayer.Chapters>
  */
 VideoPlayer.Chapters = function VideoPlayerChapters(handle: Handle<VideoPlayer.ChaptersProps>) {
 	return () => {
-		let { label, mix, ...rest } = handle.props;
+		let { children, mix, ...rest } = handle.props;
 		let context = timeline(handle);
 		let playing = playingIndex(
 			context.chapters.map((chapter) => chapter.start),
 			context.current,
 		);
 		return (
-			<nav
-				{...rest}
-				aria-label={label}
-				mix={mergeMix([raw({ display: "grid", gap: "0.5rem" })], mix)}
-			>
-				<p aria-hidden="true" mix={[sideLabel()]}>
-					{label}
-				</p>
+			<nav {...rest} mix={mergeMix([raw({ display: "grid", gap: "0.5rem" })], mix)}>
+				{children}
 				<ol data-slot="video-player-chapters" mix={[plainList(), raw({ gap: "0.125rem" })]}>
 					{context.chapters.map((chapter, index) => (
 						<li key={chapter.start}>
@@ -870,18 +911,19 @@ VideoPlayer.Chapters = function VideoPlayerChapters(handle: Handle<VideoPlayer.C
 };
 
 /**
- * The transcript in a scroll region, each line behind a link to its moment; the line
- * playing carries `aria-current` and the island keeps it in view.
+ * The transcript in a scroll region named by `aria-label`, under any
+ * {@link VideoPlayer.SideLabel} written inside, each line behind a link to its moment; the
+ * line playing carries `aria-current` and the island keeps it in view.
  *
  * @param handle Runtime handle carrying the transcript's props.
  * @returns The render function producing the transcript.
- * @example <VideoPlayer.Transcript label="Transcription" />
+ * @example <VideoPlayer.Transcript aria-label="Transcription"><VideoPlayer.SideLabel>Transcription</VideoPlayer.SideLabel></VideoPlayer.Transcript>
  */
 VideoPlayer.Transcript = function VideoPlayerTranscript(
 	handle: Handle<VideoPlayer.TranscriptProps>,
 ) {
 	return () => {
-		let { label, mix, ...rest } = handle.props;
+		let { "aria-label": label, children, mix, ...rest } = handle.props;
 		let context = timeline(handle);
 		let playing = playingIndex(
 			context.transcript.map((cue) => cue.start),
@@ -889,9 +931,7 @@ VideoPlayer.Transcript = function VideoPlayerTranscript(
 		);
 		return (
 			<div {...rest} mix={mergeMix([raw({ display: "grid", gap: "0.5rem" })], mix)}>
-				<p aria-hidden="true" mix={[sideLabel()]}>
-					{label}
-				</p>
+				{children}
 				<div
 					data-slot="video-player-transcript"
 					role="region"
@@ -1170,7 +1210,7 @@ VideoPlayer.CaptionsToggle = function VideoPlayerCaptionsToggle(
  * @returns The render function producing the gear and its menu.
  * @example
  * <VideoPlayer.Settings label="Settings">
- * 	<VideoPlayer.SettingsToggle name="ambient" label="Ambient mode" />
+ * 	<VideoPlayer.SettingsToggle name="ambient">Ambient mode</VideoPlayer.SettingsToggle>
  * 	<VideoPlayer.SpeedMenu label="Playback speed" normalLabel="Normal" backLabel="Back" />
  * </VideoPlayer.Settings>
  */
@@ -1222,16 +1262,16 @@ VideoPlayer.Settings = function VideoPlayerSettings(handle: Handle<VideoPlayer.S
  *
  * @param handle Runtime handle carrying the `<input>`'s props.
  * @returns The render function producing the row.
- * @example <VideoPlayer.SettingsToggle name="voice-boost" label="Voice boost" checked />
+ * @example <VideoPlayer.SettingsToggle name="voice-boost" checked>Voice boost</VideoPlayer.SettingsToggle>
  */
 VideoPlayer.SettingsToggle = function VideoPlayerSettingsToggle(
 	handle: Handle<VideoPlayer.SettingsToggleProps>,
 ) {
 	return () => {
-		let { label, mix, ...rest } = handle.props;
+		let { children, mix, ...rest } = handle.props;
 		return (
 			<label data-slot="video-player-row" mix={[menuRow()]}>
-				<span mix={[raw({ flex: "1" })]}>{label}</span>
+				<span mix={[raw({ flex: "1" })]}>{children}</span>
 				<input
 					{...rest}
 					type="checkbox"
