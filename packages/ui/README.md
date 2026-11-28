@@ -301,8 +301,8 @@ Landing bands, composition craft and animated visuals. Every piece imports from
 - `AuthorBand` — portrait beside the author's copy from parts (`.Portrait`, `.Copy`, `.Byline`, `.Social`, `.Video`…).
 - `ChangelogStrip` — dated releases on one hairline from parts (`.Header`, `.List`, `.Entry`, `.Link`, `.Date`…).
 - `Curriculum` — course parts with lessons from parts (`.Parts`, `.Part`, `.Lessons`, `.Lesson expandable`, `.Row`, `.Body`…).
-- `ContributorWall` — contributors as square tiles, ending on a tile counting the rest.
-- `SponsorWall` — sponsor tiers in ruled grids, then backers; `SponsorWall.Person` takes `showName`.
+- `ContributorWall` — contributors as square tiles, ending on a `.More` tile counting the rest.
+- `SponsorWall` — sponsor tiers in ruled grids, then backers, from parts (`.Tier`, `.Label`, `.Marks`, `.Individuals`, `.People`, `.Person`, `.Actions`).
 - `PriceList` — a menu or price list from parts (`.Group`, `.Header`, `.Items`, `.Item`, `.Name`, `.Price`…), dotted leaders, as many columns as fit.
 - `Countdown`, `countdownParts` — time left until a moment, server-rendered; `live` ticks it (island `@sdxc/ui/landing/countdown`).
 - `EpisodePlayer` — native `<audio>` with chapter and transcript time links from parts (`.Header`, `.Audio`, `.Chapters`, `.Chapter`, `.Transcript`, `.Cue`…; island `@sdxc/ui/landing/episode-player`).

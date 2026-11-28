@@ -42,26 +42,37 @@ function mount(width: number): HTMLElement {
 	document.body.appendChild(host);
 	render(
 		<HeadingScope level={2}>
-			<SponsorWall actions={<a href="/sponsor">Become a sponsor</a>}>
-				<SponsorWall.Tier label="Gold" size="xl">
-					{marks("Gold", 3)}
+			<SponsorWall>
+				<SponsorWall.Tier size="xl">
+					<SponsorWall.Label>Gold</SponsorWall.Label>
+					<SponsorWall.Marks>{marks("Gold", 3)}</SponsorWall.Marks>
 				</SponsorWall.Tier>
-				<SponsorWall.Tier label="Silver" size="lg">
-					{marks("Silver", 5)}
+				<SponsorWall.Tier size="lg">
+					<SponsorWall.Label>Silver</SponsorWall.Label>
+					<SponsorWall.Marks>{marks("Silver", 5)}</SponsorWall.Marks>
 				</SponsorWall.Tier>
-				<SponsorWall.Tier label="Bronze" size="md">
-					{marks("Bronze", 7)}
+				<SponsorWall.Tier size="md">
+					<SponsorWall.Label>Bronze</SponsorWall.Label>
+					<SponsorWall.Marks>{marks("Bronze", 7)}</SponsorWall.Marks>
 				</SponsorWall.Tier>
-				<SponsorWall.Tier label="Backers" size="sm">
-					{marks("Backer", 8)}
+				<SponsorWall.Tier size="sm">
+					<SponsorWall.Label>Backers</SponsorWall.Label>
+					<SponsorWall.Marks>{marks("Backer", 8)}</SponsorWall.Marks>
 				</SponsorWall.Tier>
-				<SponsorWall.Tier label="Community" size="sm">
-					{marks("Community", 12)}
+				<SponsorWall.Tier size="sm">
+					<SponsorWall.Label>Community</SponsorWall.Label>
+					<SponsorWall.Marks>{marks("Community", 12)}</SponsorWall.Marks>
 				</SponsorWall.Tier>
-				<SponsorWall.Individuals label="Individuals">
-					<SponsorWall.Person href="https://example.com/ana" name="Ana Souza" size="sm" />
-					<SponsorWall.Person href="https://example.com/bo" name="Bo Lindqvist" size="lg" />
+				<SponsorWall.Individuals>
+					<SponsorWall.Label>Individuals</SponsorWall.Label>
+					<SponsorWall.People>
+						<SponsorWall.Person href="https://example.com/ana" name="Ana Souza" size="sm" />
+						<SponsorWall.Person href="https://example.com/bo" name="Bo Lindqvist" size="lg" />
+					</SponsorWall.People>
 				</SponsorWall.Individuals>
+				<SponsorWall.Actions>
+					<a href="/sponsor">Become a sponsor</a>
+				</SponsorWall.Actions>
 			</SponsorWall>
 		</HeadingScope>,
 		{ container: host },
@@ -170,18 +181,20 @@ describe("SponsorWall", () => {
 		render(
 			<SponsorWall>
 				<SponsorWall.Individuals>
-					<SponsorWall.Person
-						href="https://example.com/ana"
-						name="Ana Souza with a name long enough to wrap twice and more"
-						size="lg"
-						showName
-					/>
-					<SponsorWall.Person
-						href="https://example.com/bo"
-						name="Bo Lindqvist"
-						size="lg"
-						showName
-					/>
+					<SponsorWall.People>
+						<SponsorWall.Person
+							href="https://example.com/ana"
+							name="Ana Souza with a name long enough to wrap twice and more"
+							size="lg"
+							showName
+						/>
+						<SponsorWall.Person
+							href="https://example.com/bo"
+							name="Bo Lindqvist"
+							size="lg"
+							showName
+						/>
+					</SponsorWall.People>
 				</SponsorWall.Individuals>
 			</SponsorWall>,
 			{ container: host },
@@ -206,10 +219,15 @@ describe("SponsorWall", () => {
 		host.style.inlineSize = "1280px";
 		document.body.appendChild(host);
 		render(
-			<SponsorWall align="start" actions={<a href="/sponsor">Become a sponsor</a>}>
+			<SponsorWall align="start">
 				<SponsorWall.Individuals>
-					<SponsorWall.Person href="https://example.com/ana" name="Ana Souza" />
+					<SponsorWall.People>
+						<SponsorWall.Person href="https://example.com/ana" name="Ana Souza" />
+					</SponsorWall.People>
 				</SponsorWall.Individuals>
+				<SponsorWall.Actions>
+					<a href="/sponsor">Become a sponsor</a>
+				</SponsorWall.Actions>
 			</SponsorWall>,
 			{ container: host },
 		);
@@ -228,18 +246,20 @@ describe("SponsorWall", () => {
 		render(
 			<SponsorWall>
 				<SponsorWall.Individuals>
-					<SponsorWall.Person
-						href="https://example.com/ana"
-						name="Ana Souza"
-						src="/missing-avatar.png"
-						size="lg"
-					/>
-					<SponsorWall.Person
-						href="https://example.com/bo"
-						name="Bo Lindqvist"
-						src={`data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8"/></svg>')}`}
-						size="lg"
-					/>
+					<SponsorWall.People>
+						<SponsorWall.Person
+							href="https://example.com/ana"
+							name="Ana Souza"
+							src="/missing-avatar.png"
+							size="lg"
+						/>
+						<SponsorWall.Person
+							href="https://example.com/bo"
+							name="Bo Lindqvist"
+							src={`data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8"/></svg>')}`}
+							size="lg"
+						/>
+					</SponsorWall.People>
 				</SponsorWall.Individuals>
 			</SponsorWall>,
 			{ container: host },

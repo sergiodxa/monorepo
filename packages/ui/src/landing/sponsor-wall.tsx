@@ -73,10 +73,11 @@ export namespace SponsorWall {
 	 * Props accepted by {@link SponsorWall}.
 	 */
 	export interface Props extends TagProps<"div"> {
-		/** {@link SponsorWall.Tier} groups, highest first, then an optional {@link SponsorWall.Individuals}. */
+		/**
+		 * {@link SponsorWall.Tier} groups, highest first, then an optional
+		 * {@link SponsorWall.Individuals} and closing {@link SponsorWall.Actions}.
+		 */
 		children: RemixNode;
-		/** Closing actions, such as "Become a sponsor", rendered inside a {@link CtaGroup}. */
-		actions?: RemixNode;
 		/**
 		 * Where the backer cloud and the closing actions sit on their rows: centred under a
 		 * centred title, or on the start edge under a title set flush with the column.
@@ -89,13 +90,22 @@ export namespace SponsorWall {
 	 * Props accepted by {@link SponsorWall.Tier}.
 	 */
 	export interface TierProps extends TagProps<"div"> {
-		/** The tier's name, such as "Gold partners"; it heads the tier at the ambient depth. */
-		label: RemixNode;
 		/**
 		 * Cell and logo scale, larger for a more prominent tier.
 		 * @default "md"
 		 */
 		size?: TierSize;
+		/** The tier's {@link SponsorWall.Label} and {@link SponsorWall.Marks}. */
+		children: RemixNode;
+	}
+
+	/** What {@link SponsorWall.Tier} resolves for its marks. */
+	export interface TierContext {
+		size: TierSize;
+	}
+
+	/** Every native `<div>` attribute, plus the tier's marks. */
+	export interface MarksProps extends TagProps<"div"> {
 		/**
 		 * The marks: inline SVGs drawn in `currentColor`, images, or links wrapping either.
 		 * Each direct child becomes one cell; passed as a list, the tier balances its rows.
@@ -107,9 +117,7 @@ export namespace SponsorWall {
 	 * Props accepted by {@link SponsorWall.Individuals}.
 	 */
 	export interface IndividualsProps extends TagProps<"div"> {
-		/** A label above the cloud, such as "Individual sponsors". */
-		label?: RemixNode;
-		/** {@link SponsorWall.Person} circles. */
+		/** An optional {@link SponsorWall.Label}, then {@link SponsorWall.People}. */
 		children: RemixNode;
 	}
 
@@ -144,20 +152,28 @@ export namespace SponsorWall {
  * @param handle Runtime handle carrying the host `<div>`'s props.
  * @returns The render function producing the wall's markup.
  * @example
- * <SponsorWall actions={<LinkButton href={sponsor}>{t("sponsor.cta")}</LinkButton>}>
- * 	<SponsorWall.Tier label={t("sponsor.gold")} size="xl">{goldMarks}</SponsorWall.Tier>
- * 	<SponsorWall.Tier label={t("sponsor.silver")} size="lg">{silverMarks}</SponsorWall.Tier>
+ * <SponsorWall>
+ * 	<SponsorWall.Tier size="xl">
+ * 		<SponsorWall.Label>{t("sponsor.gold")}</SponsorWall.Label>
+ * 		<SponsorWall.Marks>{goldMarks}</SponsorWall.Marks>
+ * 	</SponsorWall.Tier>
+ * 	<SponsorWall.Actions>
+ * 		<LinkButton href={sponsor}>{t("sponsor.cta")}</LinkButton>
+ * 	</SponsorWall.Actions>
  * </SponsorWall>
  * @example
- * <SponsorWall align="start" actions={<LinkButton href={profile}>Sponsor</LinkButton>}>
- * 	<SponsorWall.Individuals label="Backers">
- * 		<SponsorWall.Person href={ana.url} name="Ana Souza" src={ana.avatar} size="lg" showName />
+ * <SponsorWall align="start">
+ * 	<SponsorWall.Individuals>
+ * 		<SponsorWall.Label>Backers</SponsorWall.Label>
+ * 		<SponsorWall.People>
+ * 			<SponsorWall.Person href={ana.url} name="Ana Souza" src={ana.avatar} size="lg" showName />
+ * 		</SponsorWall.People>
  * 	</SponsorWall.Individuals>
  * </SponsorWall>
  */
 export function SponsorWall(handle: Handle<SponsorWall.Props>) {
 	return () => {
-		let { actions, align, children, mix, ...rest } = handle.props;
+		let { align, children, mix, ...rest } = handle.props;
 
 		return (
 			<div
@@ -176,18 +192,57 @@ export function SponsorWall(handle: Handle<SponsorWall.Props>) {
 				)}
 			>
 				<HeadingScope>{children}</HeadingScope>
-				{actions ? (
-					<CtaGroup
-						data-slot="sponsor-wall-actions"
-						mix={[raw({ justifyContent: `var(${JUSTIFY}, center)` })]}
-					>
-						{actions}
-					</CtaGroup>
-				) : null}
 			</div>
 		);
 	};
 }
+
+/**
+ * The wall's closing actions, such as "Become a sponsor", in a {@link CtaGroup} centred or on
+ * the start edge by the wall's `align`.
+ *
+ * @param handle Runtime handle carrying the group's props.
+ * @returns The render function producing the group.
+ * @example
+ * <SponsorWall.Actions>
+ * 	<LinkButton href={sponsor}>Become a sponsor</LinkButton>
+ * </SponsorWall.Actions>
+ */
+SponsorWall.Actions = function SponsorWallActions(handle: Handle<CtaGroup.Props>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<CtaGroup
+				{...rest}
+				data-slot="sponsor-wall-actions"
+				mix={mergeMix([raw({ justifyContent: `var(${JUSTIFY}, center)` })], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * The centred mono label over a tier or the backer cloud, rendered as a heading at the
+ * ambient depth so a screen reader can jump between tiers.
+ *
+ * @param handle Runtime handle carrying the host heading's props.
+ * @returns The render function producing the heading.
+ * @example <SponsorWall.Label>Gold partners</SponsorWall.Label>
+ */
+SponsorWall.Label = function SponsorWallLabel(handle: Handle<TagProps<"h2">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let Tag = TAG_BY_LEVEL[resolveHeadingLevel(handle)];
+		return (
+			<Tag
+				{...rest}
+				data-slot="sponsor-wall-label"
+				data-variant="mono"
+				mix={mergeMix(tierLabel(), mix)}
+			/>
+		);
+	};
+};
 
 /**
  * The centred mono label over a tier or the backer cloud, rendered as a heading at the
@@ -281,20 +336,26 @@ function tierGrid(size: SponsorWall.TierSize, count: number | undefined) {
 }
 
 /**
- * One sponsor tier: its label, then its marks in a ruled grid scaled by `size`.
+ * One sponsor tier: its {@link SponsorWall.Label}, then its {@link SponsorWall.Marks} in a
+ * ruled grid scaled by `size`.
  *
  * @param handle Runtime handle carrying the host `<div>`'s props.
  * @returns The render function producing the tier's markup.
  * @example
- * <SponsorWall.Tier label={t("sponsor.bronze")} size="md">
- * 	<a href={acme}><img src={acmeLogo} alt="Acme" /></a>
+ * <SponsorWall.Tier size="md">
+ * 	<SponsorWall.Label>{t("sponsor.bronze")}</SponsorWall.Label>
+ * 	<SponsorWall.Marks>
+ * 		<a href={acme}><img src={acmeLogo} alt="Acme" /></a>
+ * 	</SponsorWall.Marks>
  * </SponsorWall.Tier>
  */
-SponsorWall.Tier = function SponsorWallTier(handle: Handle<SponsorWall.TierProps>) {
+SponsorWall.Tier = function SponsorWallTier(
+	handle: Handle<SponsorWall.TierProps, SponsorWall.TierContext>,
+) {
 	return () => {
-		let { children, label, mix, size, ...rest } = handle.props;
+		let { mix, size, ...rest } = handle.props;
 		let resolvedSize = size ?? DEFAULT_TIER_SIZE;
-		let Tag = TAG_BY_LEVEL[resolveHeadingLevel(handle)];
+		handle.context.set({ size: resolvedSize });
 
 		return (
 			<div
@@ -302,50 +363,83 @@ SponsorWall.Tier = function SponsorWallTier(handle: Handle<SponsorWall.TierProps
 				data-slot="sponsor-wall-tier"
 				data-size={resolvedSize}
 				mix={mergeMix(vstack({ gap: 4, align: "stretch" }), mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * A tier's marks in a ruled grid scaled by the tier's `size`, each direct child one cell; a
+ * list of marks balances its rows.
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the grid.
+ * @example <SponsorWall.Marks>{marks}</SponsorWall.Marks>
+ */
+SponsorWall.Marks = function SponsorWallMarks(handle: Handle<SponsorWall.MarksProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		let context = handle.context.get(SponsorWall.Tier) as SponsorWall.TierContext | undefined;
+		let size = context?.size ?? DEFAULT_TIER_SIZE;
+		return (
+			<div
+				{...rest}
+				data-slot="sponsor-wall-marks"
+				mix={mergeMix([tierGrid(size, countMarks(children))], mix)}
 			>
-				<Tag data-slot="sponsor-wall-label" data-variant="mono" mix={tierLabel()}>
-					{label}
-				</Tag>
-				<div data-slot="sponsor-wall-marks" mix={[tierGrid(resolvedSize, countMarks(children))]}>
-					{children}
-				</div>
+				{children}
 			</div>
 		);
 	};
 };
 
 /**
- * The individual backers: a wrapping cloud of {@link SponsorWall.Person} circles under an
- * optional label, centred or on the start edge by the wall's `align`.
+ * The individual backers: an optional {@link SponsorWall.Label} over a
+ * {@link SponsorWall.People} cloud.
  *
  * @param handle Runtime handle carrying the host `<div>`'s props.
- * @returns The render function producing the cloud's markup.
+ * @returns The render function producing the group's markup.
  * @example
- * <SponsorWall.Individuals label={t("sponsor.people")}>
- * 	<SponsorWall.Person href={ana.url} name="Ana Souza" src={ana.avatar} size="lg" />
+ * <SponsorWall.Individuals>
+ * 	<SponsorWall.Label>{t("sponsor.people")}</SponsorWall.Label>
+ * 	<SponsorWall.People>{people}</SponsorWall.People>
  * </SponsorWall.Individuals>
  */
 SponsorWall.Individuals = function SponsorWallIndividuals(
 	handle: Handle<SponsorWall.IndividualsProps>,
 ) {
 	return () => {
-		let { children, label, mix, ...rest } = handle.props;
-		let Tag = TAG_BY_LEVEL[resolveHeadingLevel(handle)];
-
+		let { mix, ...rest } = handle.props;
 		return (
 			<div
 				{...rest}
 				data-slot="sponsor-wall-individuals"
 				mix={mergeMix(vstack({ gap: 6, align: "stretch" }), mix)}
-			>
-				{label ? (
-					<Tag data-slot="sponsor-wall-label" data-variant="mono" mix={tierLabel()}>
-						{label}
-					</Tag>
-				) : null}
-				<ul
-					data-slot="sponsor-wall-people"
-					mix={[
+			/>
+		);
+	};
+};
+
+/**
+ * A wrapping cloud of {@link SponsorWall.Person} circles, centred or on the start edge by the
+ * wall's `align`.
+ *
+ * @param handle Runtime handle carrying the host `<ul>`'s props.
+ * @returns The render function producing the list.
+ * @example
+ * <SponsorWall.People>
+ * 	<SponsorWall.Person href={ana.url} name="Ana Souza" src={ana.avatar} />
+ * </SponsorWall.People>
+ */
+SponsorWall.People = function SponsorWallPeople(handle: Handle<TagProps<"ul">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<ul
+				{...rest}
+				data-slot="sponsor-wall-people"
+				mix={mergeMix(
+					[
 						raw({
 							listStyle: "none",
 							margin: "0",
@@ -356,11 +450,10 @@ SponsorWall.Individuals = function SponsorWallIndividuals(
 							justifyContent: `var(${JUSTIFY}, center)`,
 							gap: "0.75rem",
 						}),
-					]}
-				>
-					{children}
-				</ul>
-			</div>
+					],
+					mix,
+				)}
+			/>
 		);
 	};
 };
