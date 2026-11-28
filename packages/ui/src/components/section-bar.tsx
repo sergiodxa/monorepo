@@ -14,24 +14,26 @@ import { motionReduce } from "@sdxc/u/responsive";
 import { when } from "@sdxc/u/state";
 import { clientEntry } from "remix/component";
 
-/** Prop types for {@link SectionBar}. */
+/** Prop types for {@link SectionBar} and its parts. */
 export namespace SectionBar {
-	/** One section the bar links to. */
-	export interface Item {
+	/** Every native `<a>` attribute but `href` and `role`, plus the section it links to, which sets `href`. */
+	export type LinkProps = Omit<TagProps<"a">, "href" | "role"> & {
 		/** The section element's `id`, which the chip links to as `#id`. */
-		id: string;
-		label: string;
-		/** A count after the label, such as how many dishes the category holds. */
-		count?: number;
-	}
+		section: string;
+		/** Marks the chip current before the island reads the scroll; set it on the first chip. */
+		current?: boolean;
+	};
 
-	/** Props accepted by {@link SectionBar}; the host is a `<nav>`. */
-	export interface Props extends Omit<TagProps<"nav">, "children"> {
+	/** Every native `<span>` attribute. */
+	export interface CountProps extends TagProps<"span"> {}
+
+	/**
+	 * Every native `<nav>` attribute; name the landmark with `aria-label`, such as "Menu
+	 * categories". The {@link SectionBar.Link}s go inside.
+	 */
+	export interface Props extends TagProps<"nav"> {
 		/** The bar's `id`, unique on the page; its island finds the bar by it. */
 		id: string;
-		/** The landmark's name, such as "Menu categories". */
-		label: string;
-		items: Item[];
 		/**
 		 * Where the bar sticks, as a CSS length from the top of the viewport, such as the
 		 * height of a sticky top bar above it. Each section gives itself a `scroll-margin-top`
@@ -53,20 +55,21 @@ export namespace SectionBar {
 export const SECTION_BAR_BLOCK_SIZE = "3.25rem";
 
 /**
- * Renders the bar: a `<nav>` holding a sideways-scrolling row of chip links, the first one
- * marked current until the island reads the scroll.
+ * Renders the bar: a `<nav>` holding a sideways-scrolling row of {@link SectionBar.Link} chips,
+ * the one written `current` marked until the island reads the scroll.
  *
  * @example
- * <SectionBar id="menu-bar" label="Menu categories" top="4rem" items={[{ id: "tacos", label: "Tacos", count: 3 }]} />
+ * <SectionBar id="menu-bar" aria-label="Menu categories" top="4rem">
+ * 	<SectionBar.Link section="tacos" current>Tacos <SectionBar.Count>3</SectionBar.Count></SectionBar.Link>
+ * </SectionBar>
  */
 export function SectionBar(handle: Handle<SectionBar.Props>) {
 	return () => {
-		let { id, label, items, top = "0px", mix, ...rest } = handle.props;
+		let { id, children, top = "0px", mix, ...rest } = handle.props;
 		return (
 			<nav
 				{...rest}
 				id={id}
-				aria-label={label}
 				data-slot="section-bar"
 				mix={mergeMix(
 					[
@@ -105,72 +108,98 @@ export function SectionBar(handle: Handle<SectionBar.Props>) {
 						}),
 					]}
 				>
-					{items.map((item, index) => (
-						<li mix={[raw({ flexShrink: "0" })]}>
-							<a
-								href={`#${item.id}`}
-								data-section={item.id}
-								aria-current={index === 0 ? "true" : undefined}
-								mix={[
-									raw({
-										display: "inline-flex",
-										alignItems: "center",
-										gap: "0.375rem",
-										blockSize: "2.25rem",
-										paddingInline: "0.875rem",
-										borderRadius: "999px",
-										fontSize: "0.875rem",
-										fontWeight: "550",
-										whiteSpace: "nowrap",
-										color: "var(--ui-neutral-fg)",
-										textDecoration: "none",
-										transition: "background-color 160ms ease, color 160ms ease",
-									}),
-									when(
-										"&:hover",
-										raw({
-											color: "var(--ui-neutral-fg-emphasis)",
-											backgroundColor: "var(--ui-neutral-bg-tint)",
-										}),
-									),
-									when(
-										"&[aria-current='true']",
-										raw({
-											color: "var(--ui-neutral-fg-on-solid)",
-											backgroundColor: "var(--ui-neutral-bg-solid)",
-										}),
-									),
-									when(
-										"&:focus-visible",
-										raw({ outline: "2px solid var(--ui-brand-ring)", outlineOffset: "2px" }),
-									),
-									motionReduce(raw({ transition: "none" })),
-								]}
-							>
-								{item.label}
-								{item.count === undefined ? null : (
-									<span
-										data-slot="section-bar-count"
-										mix={[
-											raw({
-												fontVariantNumeric: "tabular-nums",
-												fontWeight: "500",
-												opacity: "0.65",
-											}),
-										]}
-									>
-										{item.count}
-									</span>
-								)}
-							</a>
-						</li>
-					))}
+					{children}
 				</ul>
 				<SectionBarSpy bar={id} />
 			</nav>
 		);
 	};
 }
+
+/**
+ * One chip linking to a section as a plain anchor; the island marks it current while its
+ * section is being read.
+ *
+ * @param handle Runtime handle carrying the link's props.
+ * @returns The render function producing the list item and its chip.
+ * @example <SectionBar.Link section="tacos">Tacos</SectionBar.Link>
+ */
+SectionBar.Link = function SectionBarLink(handle: Handle<SectionBar.LinkProps>) {
+	return () => {
+		let { section, current, mix, ...rest } = handle.props;
+		return (
+			<li mix={[raw({ flexShrink: "0" })]}>
+				<a
+					data-slot="section-bar-link"
+					{...rest}
+					aria-current={current ? "true" : undefined}
+					href={`#${section}`}
+					data-section={section}
+					mix={mergeMix(
+						[
+							raw({
+								display: "inline-flex",
+								alignItems: "center",
+								gap: "0.375rem",
+								blockSize: "2.25rem",
+								paddingInline: "0.875rem",
+								borderRadius: "999px",
+								fontSize: "0.875rem",
+								fontWeight: "550",
+								whiteSpace: "nowrap",
+								color: "var(--ui-neutral-fg)",
+								textDecoration: "none",
+								transition: "background-color 160ms ease, color 160ms ease",
+							}),
+							when(
+								"&:hover",
+								raw({
+									color: "var(--ui-neutral-fg-emphasis)",
+									backgroundColor: "var(--ui-neutral-bg-tint)",
+								}),
+							),
+							when(
+								"&[aria-current='true']",
+								raw({
+									color: "var(--ui-neutral-fg-on-solid)",
+									backgroundColor: "var(--ui-neutral-bg-solid)",
+								}),
+							),
+							when(
+								"&:focus-visible",
+								raw({ outline: "2px solid var(--ui-brand-ring)", outlineOffset: "2px" }),
+							),
+							motionReduce(raw({ transition: "none" })),
+						],
+						mix,
+					)}
+				/>
+			</li>
+		);
+	};
+};
+
+/**
+ * A count after a chip's label, such as how many dishes the category holds.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the count.
+ */
+SectionBar.Count = function SectionBarCount(handle: Handle<SectionBar.CountProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="section-bar-count"
+				{...rest}
+				mix={mergeMix(
+					[raw({ fontVariantNumeric: "tabular-nums", fontWeight: "500", opacity: "0.65" })],
+					mix,
+				)}
+			/>
+		);
+	};
+};
 
 /**
  * The island that follows the scroll: on each frame the page scrolls, the current section is

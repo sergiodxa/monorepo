@@ -26,8 +26,15 @@ afterEach(() => {
 	window.scrollTo(0, 0);
 });
 
+/** One section the tests draw. */
+interface Item {
+	id: string;
+	label: string;
+	count?: number;
+}
+
 /** The sections the bar links to. */
-const ITEMS: SectionBar.Item[] = [
+const ITEMS: Item[] = [
 	{ id: "starters", label: "Starters", count: 3 },
 	{ id: "mains", label: "Mains", count: 5 },
 	{ id: "sides", label: "Sides" },
@@ -38,7 +45,14 @@ const ITEMS: SectionBar.Item[] = [
 function mount(): HTMLAnchorElement[] {
 	mounted = render(
 		<div>
-			<SectionBar id="menu-bar" label="Menu categories" items={ITEMS} top="0px" />
+			<SectionBar id="menu-bar" aria-label="Menu categories" top="0px">
+				{ITEMS.map((item, index) => (
+					<SectionBar.Link section={item.id} current={index === 0}>
+						{item.label}
+						{item.count === undefined ? null : <SectionBar.Count>{item.count}</SectionBar.Count>}
+					</SectionBar.Link>
+				))}
+			</SectionBar>
 			{ITEMS.map((item, index) => (
 				<section id={item.id} style={`block-size:${index === 3 ? 120 : 700}px`}>
 					<h2>{item.label}</h2>
@@ -77,7 +91,7 @@ describe("SectionBar", () => {
 		expect(links[1]!.textContent).toBe("Mains5");
 	});
 
-	test("marks the first chip before the page scrolls", () => {
+	test("marks the chip written current before the page scrolls", () => {
 		let links = mount();
 		expect(currentChip(links)).toBe("starters");
 	});

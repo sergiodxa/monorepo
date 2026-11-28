@@ -204,8 +204,8 @@ Every export carries JSDoc, so the editor shows each full signature.
 - `Link`, `NavLink`, `LinkButton` — an inline anchor, a navigation link, and a link styled as a
   button.
 - `Tabs` — tabs driven by routing: the `.Tab` pointing at the current page is selected.
-- `SectionBar` — a sticky row of chips linking to a long page's sections; the chip of the section
-  being read follows the scroll (island `@sdxc/ui/section-bar`).
+- `SectionBar` — a sticky row of `.Link` chips (with a `.Count`) linking to a long page's sections; the
+  chip of the section being read follows the scroll (island `@sdxc/ui/section-bar`).
 - `StepIndicator` — numbered steps of a flow spread over several pages; done steps link back.
 - `Breadcrumbs`, `Pagination`, `Sidebar` — a trail of parents, a pager landmark, and an app shell
   rail whose collapse rides a checkbox's `:checked`; menu rows and badges restyle through
