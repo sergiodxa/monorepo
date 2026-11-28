@@ -10,9 +10,10 @@
 import type { Handle, Props as TagProps, RemixNode } from "remix/component";
 
 import { ChevronRightIcon } from "@sdxc/icons";
+import { visuallyHidden } from "@sdxc/u/a11y";
 import { fg } from "@sdxc/u/color";
 import { transition, transitionDuration } from "@sdxc/u/effects";
-import { listStyle, raw } from "@sdxc/u/general";
+import { listStyle, mergeMix, raw } from "@sdxc/u/general";
 import { hidden, hstack, shrink, vstack } from "@sdxc/u/layout";
 import { media } from "@sdxc/u/responsive";
 import { m, minBs, minIs, mis, p, pi } from "@sdxc/u/size";
@@ -36,18 +37,14 @@ export namespace DocsNav {
 		/** The path being read, which marks one link `aria-current="page"`. */
 		activePath: string;
 		/**
-		 * A field that filters pages by title, with the line shown when nothing matches. Without
-		 * script it submits `name` (default `"filter"`) to the page; pass that parameter back as
-		 * `query` and the tree renders filtered.
+		 * The title query the page was rendered for, which a `.FilterInput` submits without
+		 * script; the tree renders filtered by it, and `.FilterEmpty` shows when nothing matches.
 		 */
-		filter?: {
-			label: string;
-			placeholder: string;
-			noResults: string;
-			name?: string;
-			query?: string;
-		};
-		/** Drawn under the tree in the order written, usually a {@link DocsNav.Footer}. */
+		query?: string;
+		/**
+		 * A {@link DocsNav.Filter} and a {@link DocsNav.Footer}, in any order: the filter draws
+		 * above the tree and the footer under it, each in its place in the reading order.
+		 */
 		children?: RemixNode;
 		/**
 		 * Folds every group except the ones holding the current page, for a tree whose
@@ -64,6 +61,36 @@ export namespace DocsNav {
 
 	/** Native `<div>` attributes, with the links drawn under the tree as children. */
 	export interface FooterProps extends TagProps<"div"> {}
+
+	/** What the nav shares with its filter's parts. */
+	export interface Context {
+		/** Whether the server-side query left no page shown. */
+		empty: boolean;
+		/** The query the page was rendered for, which the field opens holding. */
+		query: string;
+	}
+
+	/** What a filter shares with its label and field. */
+	export interface FilterContext {
+		inputId: string;
+		labelId: string;
+	}
+
+	/** Native `<div>` attributes, with `.FilterLabel`, `.FilterInput` and `.FilterEmpty` inside. */
+	export interface FilterProps extends TagProps<"div"> {}
+
+	/** Native `<span>` attributes, with the field's name ("Filter pages") as children. */
+	export interface FilterLabelProps extends TagProps<"span"> {}
+
+	/** The field's native attributes the island carries to the browser. */
+	export interface FilterInputProps {
+		/** The query parameter the field submits without script. @default "filter" */
+		name?: string;
+		placeholder?: string;
+	}
+
+	/** Native `<p>` attributes, with the line shown when no page matches ("No page matches"). */
+	export interface FilterEmptyProps extends TagProps<"p"> {}
 }
 
 /**
@@ -74,23 +101,28 @@ export namespace DocsNav {
  * @example
  * <DocsNav tree={tree} activePath={url.pathname} />
  * @example
- * <DocsNav tree={tree} activePath={path} filter={{ label: "Filter pages", placeholder: "Filter", noResults: "No page matches" }} >
+ * <DocsNav tree={tree} activePath={path} query={url.searchParams.get("filter") ?? undefined}>
+ * 	<DocsNav.Filter>
+ * 		<DocsNav.FilterLabel>Filter pages</DocsNav.FilterLabel>
+ * 		<DocsNav.FilterInput placeholder="Filter" />
+ * 		<DocsNav.FilterEmpty>No page matches</DocsNav.FilterEmpty>
+ * 	</DocsNav.Filter>
  * 	<DocsNav.Footer><a href="/support">Contact support</a></DocsNav.Footer>
  * </DocsNav>
  */
-export function DocsNav(handle: Handle<DocsNav.Props>) {
+export function DocsNav(handle: Handle<DocsNav.Props, DocsNav.Context>) {
 	return () => {
 		let {
 			tree,
 			activePath,
-			filter,
+			query = "",
 			children,
 			collapseGroups = false,
 			prefetch = "intent",
 		} = handle.props;
-		let query = filter?.query ?? "";
-		let matches = filter ? matchDocsTree(tree, query) : null;
+		let matches = query ? matchDocsTree(tree, query) : null;
 		let context: ItemContext = { activePath, collapseGroups, prefetch, matches };
+		handle.context.set({ empty: matches !== null && matches.shown.size === 0, query });
 
 		return (
 			<div
@@ -101,18 +133,8 @@ export function DocsNav(handle: Handle<DocsNav.Props>) {
 					when("& [hidden]", raw({ display: "none !important" })),
 				]}
 			>
-				<DocsNavTools
-					filter={
-						filter
-							? {
-									label: filter.label,
-									placeholder: filter.placeholder,
-									name: filter.name ?? "filter",
-									query,
-								}
-							: undefined
-					}
-				/>
+				<DocsNavTools />
+				<NavPlace place="above">{children}</NavPlace>
 				<Sidebar.Nav aria-label={tree.label} mix={[raw({ gap: "1.25rem" })]}>
 					{tree.sections.map((section) => (
 						<div
@@ -131,20 +153,44 @@ export function DocsNav(handle: Handle<DocsNav.Props>) {
 							</Sidebar.Menu>
 						</div>
 					))}
-					{filter ? (
-						<p
-							data-docs-nav-empty=""
-							hidden={!matches || matches.shown.size > 0}
-							mix={[m(0), p(2, 2.5), text("sm"), fg("neutral.muted")]}
-						>
-							{filter.noResults}
-						</p>
-					) : null}
 				</Sidebar.Nav>
-				{children}
+				<NavPlace place="below">{children}</NavPlace>
 			</div>
 		);
 	};
+}
+
+namespace NavPlace {
+	export interface Props {
+		place: Place;
+		children?: RemixNode;
+	}
+
+	/** Which side of the tree a pass over the nav's children draws. */
+	export type Place = "above" | "below";
+}
+
+/**
+ * One pass over the nav's children, telling each part which side of the tree it is drawn
+ * on, so the filter lands above the tree and the footer below it in reading order however
+ * the caller orders them.
+ */
+function NavPlace(handle: Handle<NavPlace.Props, NavPlace.Place>) {
+	return () => {
+		handle.context.set(handle.props.place);
+		return <>{handle.props.children}</>;
+	};
+}
+
+/**
+ * The side of the tree a part is being drawn on, or `undefined` when it is drawn outside a
+ * nav, where it always renders.
+ *
+ * @param handle The part's handle.
+ * @returns The side, when inside a nav.
+ */
+function readPlace<P>(handle: Handle<P>): NavPlace.Place | undefined {
+	return handle.context.get(NavPlace) as NavPlace.Place | undefined;
 }
 
 /**
@@ -156,7 +202,117 @@ export function DocsNav(handle: Handle<DocsNav.Props>) {
  * @returns The render function producing the block.
  */
 DocsNav.Footer = function DocsNavFooter(handle: Handle<DocsNav.FooterProps>) {
-	return () => <div {...handle.props} data-slot="docs-nav-footer" data-docs-nav-footer="" />;
+	return () => {
+		if (readPlace(handle) === "above") return null;
+		return <div {...handle.props} data-slot="docs-nav-footer" data-docs-nav-footer="" />;
+	};
+};
+
+/**
+ * The title filter above the tree: its parts sit in the nav's own column, and it ties the
+ * label to the field with generated ids. Typing filters as the reader types once the island
+ * loads; without script, Enter reloads the page with the query, which the nav reads back.
+ *
+ * @param handle Runtime handle carrying the box's props and providing the ids.
+ * @returns The render function producing the filter.
+ */
+DocsNav.Filter = function DocsNavFilter(
+	handle: Handle<DocsNav.FilterProps, DocsNav.FilterContext>,
+) {
+	let ids = { inputId: `${handle.id}-input`, labelId: `${handle.id}-label` };
+	return () => {
+		let { mix, ...rest } = handle.props;
+		handle.context.set(ids);
+		if (handle.context.get(NavPlace) === "below") return null;
+		return (
+			<div
+				{...rest}
+				data-slot="docs-nav-filter"
+				mix={mergeMix([raw({ display: "contents" })], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * Reads the filter's ids, falling back to ids of the part's own so a part drawn alone renders.
+ *
+ * @param handle The part's handle.
+ * @returns The field's and the label's ids.
+ */
+function readFilter<P>(handle: Handle<P>): DocsNav.FilterContext {
+	return (
+		(handle.context.get(DocsNav.Filter) as DocsNav.FilterContext | undefined) ?? {
+			inputId: `${handle.id}-input`,
+			labelId: `${handle.id}-label`,
+		}
+	);
+}
+
+/**
+ * The field's name as a visually hidden `<label>`, which also names the search landmark.
+ *
+ * @param handle Runtime handle carrying the span's props.
+ * @returns The render function producing the label.
+ */
+DocsNav.FilterLabel = function DocsNavFilterLabel(handle: Handle<DocsNav.FilterLabelProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		let { inputId, labelId } = readFilter(handle);
+		return (
+			<label
+				htmlFor={inputId}
+				id={labelId}
+				data-slot="docs-nav-filter-label"
+				mix={[visuallyHidden()]}
+			>
+				<span {...rest} mix={mix}>
+					{children}
+				</span>
+			</label>
+		);
+	};
+};
+
+/**
+ * The search field, rendered by the `@sdxc/ui/docs/docs-nav-tools` island inside a `GET`
+ * form on the current address, opening on the query the page was rendered for.
+ *
+ * @param handle Runtime handle carrying the field's attributes.
+ * @returns The render function producing the island.
+ */
+DocsNav.FilterInput = function DocsNavFilterInput(handle: Handle<DocsNav.FilterInputProps>) {
+	return () => {
+		let { name = "filter", placeholder } = handle.props;
+		let { inputId, labelId } = readFilter(handle);
+		let { query } = (handle.context.get(DocsNav) as DocsNav.Context | undefined) ?? { query: "" };
+		return <DocsNavTools field={{ inputId, labelId, name, placeholder, defaultValue: query }} />;
+	};
+};
+
+/**
+ * The line shown in place of the tree when no page title matches the query, hidden until
+ * then; the island shows and hides it as the reader types.
+ *
+ * @param handle Runtime handle carrying the paragraph's props.
+ * @returns The render function producing the line.
+ */
+DocsNav.FilterEmpty = function DocsNavFilterEmpty(handle: Handle<DocsNav.FilterEmptyProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let { empty } = (handle.context.get(DocsNav) as DocsNav.Context | undefined) ?? {
+			empty: false,
+		};
+		return (
+			<p
+				{...rest}
+				data-slot="docs-nav-filter-empty"
+				data-docs-nav-empty=""
+				hidden={empty ? undefined : true}
+				mix={mergeMix([m(0), p(2, 2.5), text("sm"), fg("neutral.muted")], mix)}
+			/>
+		);
+	};
 };
 
 /** What every row needs from the nav it sits in. */

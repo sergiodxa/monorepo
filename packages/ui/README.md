@@ -345,7 +345,7 @@ one the page uses in the browser entry.
 - `NextSteps` — hand-written "Next steps": `.Title`, `.List` of `.Item`/`.Link` (`.LinkTitle`, `.Description`), as `cards` or a `list`.
 - `DocsFeedback` — "Was this helpful?" form without JavaScript: `.Thanks`, `.Form` (`.Vote`, `.Question`, `.Choices`/`.Choice`, `.Note`, `.NoteField`, `.Send`); `state="sent"` thanks.
 - `DocsPager` — previous/next whole-card `.Link`s (`.Label`, `.Section`, `.Title`) from `findNeighbours(tree, path, { boundary })`.
-- `DocsNav` — docs sidebar from a `DocsTree`: current page marked and scrolled into view, `<details>` groups, optional title `filter`, `.Footer`; island `@sdxc/ui/docs/docs-nav-tools`.
+- `DocsNav` — docs sidebar from a `DocsTree`: current page marked and scrolled into view, `<details>` groups, a `.Filter` (`.FilterLabel`, `.FilterInput`, `.FilterEmpty`) read back through `query`, `.Footer`; island `@sdxc/ui/docs/docs-nav-tools`.
 - `DocsTree`, `flattenDocsTree(tree)`, `findNeighbours(tree, path, { boundary: "section" | "none" })` —
   the sidebar's data, walked in reading order by the pager.
 

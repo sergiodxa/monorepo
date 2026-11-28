@@ -51,8 +51,14 @@ const TREE: DocsTree = {
 	],
 };
 
-/** The filter labels every filtering test passes. */
-const FILTER = { label: "Filter pages", placeholder: "Filter", noResults: "No page matches" };
+/** The filter every filtering test draws above the tree. */
+const FILTER = (
+	<DocsNav.Filter>
+		<DocsNav.FilterLabel>Filter pages</DocsNav.FilterLabel>
+		<DocsNav.FilterInput placeholder="Filter" />
+		<DocsNav.FilterEmpty>No page matches</DocsNav.FilterEmpty>
+	</DocsNav.Filter>
+);
 
 /** Mounts the nav inside a 240px scrolling column, the way a sticky sidebar holds it. */
 function mountNav(props: Partial<DocsNav.Props> = {}) {
@@ -106,19 +112,41 @@ describe("DocsNav", () => {
 		expect(document.querySelector<HTMLDetailsElement>("[data-docs-nav] details")!.open).toBe(true);
 	});
 
+	test("names the field by its label part and draws the footer under the tree", () => {
+		mountNav({
+			children: (
+				<>
+					<DocsNav.Footer>
+						<a href="/support">Contact support</a>
+					</DocsNav.Footer>
+					{FILTER}
+				</>
+			),
+		});
+		let input = document.querySelector<HTMLInputElement>("[data-docs-nav] input")!;
+		let root = document.querySelector<HTMLElement>("[data-docs-nav]")!;
+		let order = [...root.querySelectorAll("form:not([hidden]), nav, [data-docs-nav-footer]")].map(
+			(element) => element.tagName,
+		);
+
+		expect(input.labels?.[0]?.textContent).toBe("Filter pages");
+		expect(order).toEqual(["FORM", "NAV", "DIV"]);
+		expect(root.querySelectorAll("[data-docs-nav-footer]")).toHaveLength(1);
+	});
+
 	test("draws no field without a filter and shows it with one", () => {
 		mountNav();
 		expect(document.querySelector("[data-docs-nav] input")).toBeNull();
 		mounted?.cleanup();
-		mountNav({ filter: FILTER });
+		mountNav({ children: FILTER });
 		expect(
 			document.querySelector<HTMLInputElement>("[data-docs-nav] input")!.checkVisibility(),
 		).toBe(true);
 	});
 
 	test("filters as the reader types, keeping Enter from reloading the page", () => {
-		mountNav({ filter: FILTER });
-		let form = document.querySelector<HTMLFormElement>("[data-docs-nav] form")!;
+		mountNav({ children: FILTER });
+		let form = document.querySelector<HTMLFormElement>("[data-docs-nav] form:not([hidden])")!;
 		let submit = new SubmitEvent("submit", { bubbles: true, cancelable: true });
 		form.dispatchEvent(submit);
 		expect(submit.defaultPrevented).toBe(true);
@@ -126,7 +154,8 @@ describe("DocsNav", () => {
 
 	test("renders the query a page was asked with already filtered", () => {
 		mountNav({
-			filter: { ...FILTER, query: "webhook" },
+			query: "webhook",
+			children: FILTER,
 			collapseGroups: true,
 			activePath: "/docs/guide-1",
 		});
@@ -138,7 +167,8 @@ describe("DocsNav", () => {
 
 	test("folds a group the query opened once the reader clears it", () => {
 		mountNav({
-			filter: { ...FILTER, query: "webhook" },
+			query: "webhook",
+			children: FILTER,
 			collapseGroups: true,
 			activePath: "/docs/guide-1",
 		});
@@ -148,7 +178,7 @@ describe("DocsNav", () => {
 	});
 
 	test("filters by title, keeping a match's group open and hiding empty sections", () => {
-		mountNav({ filter: FILTER, collapseGroups: true, activePath: "/docs/guide-1" });
+		mountNav({ children: FILTER, collapseGroups: true, activePath: "/docs/guide-1" });
 		type("webhook");
 		expect(visibleTitles()).toEqual(["Webhooks"]);
 		expect(document.querySelector<HTMLDetailsElement>("[data-docs-nav] details")!.open).toBe(true);
@@ -156,7 +186,7 @@ describe("DocsNav", () => {
 	});
 
 	test("stays filtered when a page reload resets the nav to the server's markup", async () => {
-		mountNav({ filter: FILTER, collapseGroups: true, activePath: "/docs/guide-1" });
+		mountNav({ children: FILTER, collapseGroups: true, activePath: "/docs/guide-1" });
 		type("webhook");
 		for (let element of document.querySelectorAll<HTMLElement>("[data-docs-nav] [hidden]")) {
 			if (!element.closest("[data-docs-nav-empty]")) element.removeAttribute("hidden");
@@ -167,7 +197,7 @@ describe("DocsNav", () => {
 	});
 
 	test("lets a reader fold a group while the filter is on", async () => {
-		mountNav({ filter: FILTER, collapseGroups: true, activePath: "/docs/guide-1" });
+		mountNav({ children: FILTER, collapseGroups: true, activePath: "/docs/guide-1" });
 		type("webhook");
 		let group = [...document.querySelectorAll<HTMLDetailsElement>("[data-docs-nav] details")].find(
 			(details) => details.open,
@@ -178,13 +208,13 @@ describe("DocsNav", () => {
 	});
 
 	test("keeps every page of a group whose own title matches", () => {
-		mountNav({ filter: FILTER });
+		mountNav({ children: FILTER });
 		type("channels");
 		expect(visibleTitles()).toEqual(["Email", "Webhooks"]);
 	});
 
 	test("says when nothing matches, and restores the tree when cleared", () => {
-		mountNav({ filter: FILTER, collapseGroups: true, activePath: "/docs/guide-1" });
+		mountNav({ children: FILTER, collapseGroups: true, activePath: "/docs/guide-1" });
 		type("zzz");
 		let empty = document.querySelector<HTMLElement>("[data-docs-nav-empty]")!;
 		expect(empty.hidden).toBe(false);
@@ -198,7 +228,9 @@ describe("DocsNav", () => {
 	test("fits a 320px phone drawer without overflowing", () => {
 		mounted = render(
 			<div style="inline-size: 288px">
-				<DocsNav tree={TREE} activePath="/docs/alerts" filter={FILTER} />
+				<DocsNav tree={TREE} activePath="/docs/alerts">
+					{FILTER}
+				</DocsNav>
 			</div>,
 		);
 		let root = document.querySelector<HTMLElement>("[data-docs-nav]")!;

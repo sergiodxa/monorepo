@@ -20,31 +20,41 @@ export namespace DocsNavTools {
 	/** Plain data only, since the props cross into the browser with the island. */
 	export type Props = {
 		/**
-		 * The title filter's accessible name, placeholder, the query parameter it submits as
-		 * and the query the page was rendered for; unset draws no field.
+		 * The title filter's field: its id and the id of the label naming it, the query
+		 * parameter it submits as, its placeholder and the query the page was rendered for.
+		 * Unset, the island draws no field and its form stays hidden, revealing the current
+		 * page only.
 		 */
-		filter?: { label: string; placeholder: string; name: string; query: string };
+		field?: {
+			inputId: string;
+			labelId: string;
+			name: string;
+			placeholder?: string;
+			defaultValue: string;
+		};
 	};
 }
 
 /**
  * Renders the filter field inside a `GET` form on the current address, so before or without
- * script, Enter reloads the page filtered by the server. `DocsNav` places it; load
+ * script, Enter reloads the page filtered by the server. `DocsNav` and `DocsNav.FilterInput`
+ * place it; load
  * `@sdxc/ui/docs/docs-nav-tools` in the browser entry to filter as the reader types.
  */
 export const DocsNavTools: EntryComponent<DocsNavTools.Props> = clientEntry(
 	"@sdxc/ui/docs/docs-nav-tools#DocsNavTools",
 	function DocsNavTools(handle: Handle<DocsNavTools.Props>) {
 		return () => {
-			let { filter } = handle.props;
+			let { field } = handle.props;
 			return (
-				<form method="get" mix={[docsNavTools()]}>
-					{filter ? (
-						<SearchField aria-label={filter.label}>
+				<form method="get" hidden={field ? undefined : true} mix={[docsNavTools()]}>
+					{field ? (
+						<SearchField aria-labelledby={field.labelId}>
 							<SearchField.Input
-								name={filter.name}
-								defaultValue={filter.query}
-								placeholder={filter.placeholder}
+								id={field.inputId}
+								name={field.name}
+								defaultValue={field.defaultValue}
+								placeholder={field.placeholder}
 								autocomplete="off"
 							/>
 						</SearchField>
