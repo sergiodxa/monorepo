@@ -36,19 +36,23 @@ export function mountReels(
 	return render(
 		<div style={`block-size: ${height}px; inline-size: 360px; --ui-reel-feed-height: ${height}px`}>
 			<ReelFeed label="Reels" autoAdvance={options.autoAdvance} loop={options.loop}>
-				{Array.from({ length: REEL_COUNT }, (_, index) => (
-					<ReelFeed.Item
-						id={`reel-${index}`}
-						href={`?reel=${index}`}
-						label={`Reel ${index + 1}`}
-						offset={index - current}
-						loopAt={options.loopAt ?? 4}
-						sources={[{ src: `${CLIP}?reel=${index}`, type: "video/webm" }]}
-						labels={{ pause: "Pause" }}
-					>
-						<p>Caption {index + 1}</p>
-					</ReelFeed.Item>
-				))}
+				<ReelFeed.Scroller>
+					{Array.from({ length: REEL_COUNT }, (_, index) => (
+						<ReelFeed.Item
+							id={`reel-${index}`}
+							href={`?reel=${index}`}
+							label={`Reel ${index + 1}`}
+							offset={index - current}
+							loopAt={options.loopAt ?? 4}
+							sources={[{ src: `${CLIP}?reel=${index}`, type: "video/webm" }]}
+							labels={{ pause: "Pause" }}
+						>
+							<ReelFeed.Overlay>
+								<p>Caption {index + 1}</p>
+							</ReelFeed.Overlay>
+						</ReelFeed.Item>
+					))}
+				</ReelFeed.Scroller>
 			</ReelFeed>
 		</div>,
 	);

@@ -129,24 +129,22 @@ describe("ReelFeed", () => {
 	test("steps in place for a step control, without following its link", async () => {
 		mounted = render(
 			<div style="block-size: 600px; --ui-reel-feed-height: 600px">
-				<ReelFeed
-					label="Reels"
-					controls={
-						<a href="?reel=1" data-reel-step="1" id="down">
-							Next
-						</a>
-					}
-				>
-					{[0, 1, 2].map((index) => (
-						<ReelFeed.Item
-							id={`reel-${index}`}
-							href={`?reel=${index}`}
-							label={`Reel ${index + 1}`}
-							offset={index}
-							sources={[]}
-							labels={{ pause: "Pause" }}
-						/>
-					))}
+				<ReelFeed label="Reels">
+					<ReelFeed.Scroller>
+						{[0, 1, 2].map((index) => (
+							<ReelFeed.Item
+								id={`reel-${index}`}
+								href={`?reel=${index}`}
+								label={`Reel ${index + 1}`}
+								offset={index}
+								sources={[]}
+								labels={{ pause: "Pause" }}
+							/>
+						))}
+					</ReelFeed.Scroller>
+					<a href="?reel=1" data-reel-step="1" id="down">
+						Next
+					</a>
 				</ReelFeed>
 			</div>,
 		);
@@ -193,29 +191,25 @@ describe("ReelFeed", () => {
 	test("keeps step controls live in both directions as the feed moves", async () => {
 		mounted = render(
 			<div style="block-size: 600px; --ui-reel-feed-height: 600px">
-				<ReelFeed
-					label="Reels"
-					controls={
-						<>
-							<a href="?reel=0" data-reel-step="-1" id="up" aria-disabled="true">
-								Up
-							</a>
-							<a href="?reel=1" data-reel-step="1" id="down">
-								Down
-							</a>
-						</>
-					}
-				>
-					{[0, 1, 2].map((index) => (
-						<ReelFeed.Item
-							id={`reel-${index}`}
-							href={`?reel=${index}`}
-							label={`Reel ${index + 1}`}
-							offset={index}
-							sources={[]}
-							labels={{ pause: "Pause" }}
-						/>
-					))}
+				<ReelFeed label="Reels">
+					<ReelFeed.Scroller>
+						{[0, 1, 2].map((index) => (
+							<ReelFeed.Item
+								id={`reel-${index}`}
+								href={`?reel=${index}`}
+								label={`Reel ${index + 1}`}
+								offset={index}
+								sources={[]}
+								labels={{ pause: "Pause" }}
+							/>
+						))}
+					</ReelFeed.Scroller>
+					<a href="?reel=0" data-reel-step="-1" id="up" aria-disabled="true">
+						Up
+					</a>
+					<a href="?reel=1" data-reel-step="1" id="down">
+						Down
+					</a>
 				</ReelFeed>
 			</div>,
 		);
@@ -300,5 +294,47 @@ describe("ReelFeed", () => {
 		expect(reel.getBoundingClientRect().height).toBe(600);
 		expect(stage.getBoundingClientRect().height).toBe(600);
 		expect(stage.getBoundingClientRect().width).toBeLessThanOrEqual(338);
+	});
+
+	test("draws a backdrop under the video and an overlay over the play button, in any order", () => {
+		mounted = render(
+			<div style="block-size: 600px; --ui-reel-feed-height: 600px">
+				<ReelFeed label="Reels">
+					<ReelFeed.Scroller>
+						<ReelFeed.Item
+							href="?reel=0"
+							label="Reel 1"
+							offset={0}
+							sources={[]}
+							labels={{ pause: "Pause" }}
+						>
+							<ReelFeed.Overlay>
+								<button type="button" id="like">
+									Like
+								</button>
+							</ReelFeed.Overlay>
+							<ReelFeed.Backdrop>
+								<span id="art" style="display: block; block-size: 100%" />
+							</ReelFeed.Backdrop>
+						</ReelFeed.Item>
+					</ReelFeed.Scroller>
+				</ReelFeed>
+			</div>,
+		);
+		let scroller = mounted.container.querySelector("[data-slot=reel-feed-scroller]")!;
+		expect(scroller.getAttribute("aria-label")).toBe("Reels");
+		let stage = mounted.container.querySelector<HTMLElement>("[data-slot=reel-feed-stage]")!;
+		let box = stage.getBoundingClientRect();
+		let center = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+		expect(center?.closest("[data-reel-toggle]")).not.toBeNull();
+		let like = mounted.container.querySelector<HTMLElement>("#like")!.getBoundingClientRect();
+		expect(document.elementFromPoint(like.left + 2, like.top + 2)?.id).toBe("like");
+		let backdrop = mounted.container.querySelector("[data-slot=reel-feed-backdrop]")!;
+		expect(getComputedStyle(backdrop).zIndex).toBe("-1");
+	});
+
+	test("renders its scroller alone with no name", () => {
+		mounted = render(<ReelFeed.Scroller />);
+		expect(mounted.container.querySelector("[role=feed]")?.hasAttribute("aria-label")).toBe(false);
 	});
 });

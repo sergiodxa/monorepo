@@ -46,14 +46,18 @@ export namespace ReelFeed {
 		 * a link renders without waiting; the document hint is prefetched either way.
 		 */
 		prefetchTarget?: string;
-		/** {@link ReelFeed.Item} elements in feed order. */
-		children: RemixNode;
 		/**
-		 * Controls beside the scroller, such as up and down arrows: an element marked
-		 * `data-reel-step="1"` or `"-1"` steps the feed, so a link to the next reel moves it in place;
-		 * the island keeps its link on the neighbouring reel and marks it `aria-disabled` at an end.
+		 * A {@link ReelFeed.Scroller} of reels, then any controls beside it, such as up and down
+		 * arrows: an element marked `data-reel-step="1"` or `"-1"` steps the feed, so a link to the
+		 * next reel moves it in place; the island keeps its link on the neighbouring reel and marks
+		 * it `aria-disabled` at an end.
 		 */
-		controls?: RemixNode;
+		children: RemixNode;
+	}
+
+	/** What a feed shares with its scroller. */
+	export interface Context {
+		label: string;
 	}
 
 	/** One video source, in the order the browser should try them. */
@@ -76,11 +80,9 @@ export namespace ReelFeed {
 		sources: Source[];
 		/** Plays the video only this many seconds before looping, for a clip longer than the reel. */
 		loopAt?: number;
-		/** Drawn behind the video, for a transparent clip or while it loads. */
-		backdrop?: RemixNode;
 		/** The stage's play button names: it reads `pause` while playing, pressed once paused. */
 		labels: { pause: string };
-		/** What sits over the video: the author, the caption, the action column. */
+		/** A {@link ReelFeed.Backdrop} behind the video and a {@link ReelFeed.Overlay} over it. */
 		children?: RemixNode;
 	}
 }
@@ -96,29 +98,23 @@ const CLEAR_POSTER =
 const HEIGHT = "var(--ui-reel-feed-height, 100dvh)";
 
 /**
- * Renders the feed: a labelled `feed` scroller that snaps one reel per screen, and the island
- * that runs it. It keeps scrolling and snapping without script; the reel at `offset` 0 is
- * where the scroller starts and the one that autoplays.
+ * Renders the feed: a labelled region holding a {@link ReelFeed.Scroller} and any controls,
+ * and the island that runs it. It keeps scrolling and snapping without script; the reel at
+ * `offset` 0 is where the scroller starts and the one that autoplays.
  *
  * @example
  * <ReelFeed label="Reels" followAddress prefetchTarget="main">
- * 	{reels.map((reel, index) => <ReelFeed.Item href={reel.href} label={reel.label}
- * 		offset={index - current} sources={reel.sources} labels={{ pause: "Pause" }} />)}
+ * 	<ReelFeed.Scroller>
+ * 		{reels.map((reel, index) => <ReelFeed.Item href={reel.href} label={reel.label}
+ * 			offset={index - current} sources={reel.sources} labels={{ pause: "Pause" }} />)}
+ * 	</ReelFeed.Scroller>
  * </ReelFeed>
  */
-export function ReelFeed(handle: Handle<ReelFeed.Props>) {
+export function ReelFeed(handle: Handle<ReelFeed.Props, ReelFeed.Context>) {
 	return () => {
-		let {
-			autoAdvance,
-			children,
-			controls,
-			followAddress,
-			label,
-			loop,
-			mix,
-			prefetchTarget,
-			...rest
-		} = handle.props;
+		let { autoAdvance, children, followAddress, label, loop, mix, prefetchTarget, ...rest } =
+			handle.props;
+		handle.context.set({ label });
 		return (
 			<section
 				{...rest}
@@ -130,11 +126,30 @@ export function ReelFeed(handle: Handle<ReelFeed.Props>) {
 				data-prefetch-target={prefetchTarget}
 				mix={mergeMix([raw({ position: "relative", blockSize: HEIGHT, minInlineSize: "0" })], mix)}
 			>
-				<div
-					role="feed"
-					aria-label={label}
-					data-slot="reel-feed-scroller"
-					mix={[
+				{children}
+				<ReelFeedSync />
+			</section>
+		);
+	};
+}
+
+/**
+ * The `feed` scroller that snaps one reel per screen, named by its feed's `label`, holding
+ * {@link ReelFeed.Item} elements in feed order.
+ */
+ReelFeed.Scroller = function ReelFeedScroller(handle: Handle<TagProps<"div">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let context = handle.context.get(ReelFeed) as ReelFeed.Context | undefined;
+		let label = context?.label;
+		return (
+			<div
+				role="feed"
+				aria-label={label}
+				data-slot="reel-feed-scroller"
+				{...rest}
+				mix={mergeMix(
+					[
 						raw({
 							blockSize: "100%",
 							overflowX: "hidden",
@@ -146,26 +161,22 @@ export function ReelFeed(handle: Handle<ReelFeed.Props>) {
 							"&::-webkit-scrollbar": { display: "none" },
 						}),
 						when("&:focus-visible", raw({ boxShadow: "inset 0 0 0 2px var(--ui-brand-ring)" })),
-					]}
-				>
-					{children}
-				</div>
-				{controls}
-				<ReelFeedSync />
-			</section>
+					],
+					mix,
+				)}
+			/>
 		);
 	};
-}
+};
 
 /**
  * One reel: a screen-high snap point holding a stage as tall as the feed and at most 9:16
- * wide, with the backdrop, the video, a full-stage play button and the overlay over it, and
- * a progress line along its foot.
+ * wide, with the video, a full-stage play button, the parts written inside it and a progress
+ * line along its foot.
  */
 ReelFeed.Item = function ReelFeedItem(handle: Handle<ReelFeed.ItemProps>) {
 	return () => {
-		let { backdrop, children, href, label, labels, loopAt, mix, offset, sources, ...rest } =
-			handle.props;
+		let { children, href, label, labels, loopAt, mix, offset, sources, ...rest } = handle.props;
 		let current = offset === 0;
 		return (
 			<article
@@ -205,11 +216,6 @@ ReelFeed.Item = function ReelFeedItem(handle: Handle<ReelFeed.ItemProps>) {
 						}),
 					]}
 				>
-					{backdrop === undefined ? null : (
-						<div aria-hidden="true" data-slot="reel-feed-backdrop" mix={[layer()]}>
-							{backdrop}
-						</div>
-					)}
 					<video
 						data-reel-video=""
 						data-loop-at={loopAt === undefined ? undefined : String(loopAt)}
@@ -265,14 +271,7 @@ ReelFeed.Item = function ReelFeedItem(handle: Handle<ReelFeed.ItemProps>) {
 					>
 						<PlayIcon aria-hidden="true" fill="currentColor" />
 					</button>
-					{children === undefined ? null : (
-						<div
-							data-slot="reel-feed-overlay"
-							mix={[layer(), raw({ pointerEvents: "none", "& > *": { pointerEvents: "auto" } })]}
-						>
-							{children}
-						</div>
-					)}
+					{children}
 					<span
 						aria-hidden="true"
 						data-slot="reel-feed-progress"
@@ -292,6 +291,44 @@ ReelFeed.Item = function ReelFeedItem(handle: Handle<ReelFeed.ItemProps>) {
 				</div>
 				{offset === 1 ? <link rel="prefetch" href={href} data-reel-next="" /> : null}
 			</article>
+		);
+	};
+};
+
+/**
+ * What a reel draws behind its video, for a transparent clip or while it loads; it stays
+ * under the video wherever it is written, and is hidden from assistive technology.
+ */
+ReelFeed.Backdrop = function ReelFeedBackdrop(handle: Handle<TagProps<"div">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				aria-hidden="true"
+				data-slot="reel-feed-backdrop"
+				{...rest}
+				mix={mergeMix([layer(), raw({ zIndex: "-1" })], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * What sits over a reel's video: the author, the caption, the action column. Presses on its
+ * empty space reach the play button under it, and its own children take theirs.
+ */
+ReelFeed.Overlay = function ReelFeedOverlay(handle: Handle<TagProps<"div">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="reel-feed-overlay"
+				{...rest}
+				mix={mergeMix(
+					[layer(), raw({ pointerEvents: "none", "& > *": { pointerEvents: "auto" } })],
+					mix,
+				)}
+			/>
 		);
 	};
 };
