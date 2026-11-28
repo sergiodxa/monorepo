@@ -1,6 +1,6 @@
 /**
  * Holds the cart drawer to its contract in a real browser: the bag link names its count, the
- * drawer lays out lines and a footer, an empty bag shows its message alone, and once hydrated
+ * drawer lays out the parts it is given, an empty bag shows its message alone, and once hydrated
  * the link opens the drawer in place, following its href when the drawer is absent.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -19,9 +19,6 @@ import { CartLine } from "./cart-line.js";
 import "../reset.css";
 import "@sdxc/u/theme.css";
 import "../theme.css";
-
-/** The words every drawer here carries. */
-const LABELS = { checkout: "Checkout", viewCart: "View bag", close: "Close bag" };
 
 let mounted: RenderResult | undefined;
 
@@ -77,23 +74,25 @@ describe("CartDrawer", () => {
 		mounted = render(
 			<div>
 				<CartDrawer.Trigger drawer="bag" href="/cart" count={1} label="Bag" />
-				<CartDrawer
-					id="bag"
-					title="Your bag"
-					subtotal={
-						<>
+				<CartDrawer id="bag" closeLabel="Close bag">
+					<CartDrawer.Title>Your bag</CartDrawer.Title>
+					<CartDrawer.Lines>
+						<ul>
+							<CartLine>
+								<CartLine.Name>Tidepool print</CartLine.Name>
+								<CartLine.Price>€48.00</CartLine.Price>
+							</CartLine>
+						</ul>
+					</CartDrawer.Lines>
+					<CartDrawer.Footer>
+						<CartDrawer.Note>You're €12 away from free shipping</CartDrawer.Note>
+						<CartDrawer.Subtotal>
 							<span>Subtotal</span>
 							<span>€48.00</span>
-						</>
-					}
-					note="You're €12 away from free shipping"
-					checkoutHref="/checkout"
-					cartHref="/cart"
-					labels={LABELS}
-				>
-					<ul>
-						<CartLine name="Tidepool print" price="€48.00" />
-					</ul>
+						</CartDrawer.Subtotal>
+						<CartDrawer.Checkout href="/checkout">Checkout</CartDrawer.Checkout>
+						<CartDrawer.ViewCart href="/cart">View bag</CartDrawer.ViewCart>
+					</CartDrawer.Footer>
 				</CartDrawer>
 			</div>,
 		);
@@ -116,6 +115,14 @@ describe("CartDrawer", () => {
 		expect(style.right).toBe("0px");
 		expect(dialog.offsetWidth).toBe(Math.min(26 * 16, document.documentElement.clientWidth));
 		expect(style.paddingTop).toBe("0px");
+		let lines = dialog.querySelector<HTMLElement>('[data-slot="cart-drawer-lines"]')!;
+		expect(lines.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+			footer.getBoundingClientRect().top + 1,
+		);
+		expect(
+			Math.abs(footer.getBoundingClientRect().bottom - dialog.getBoundingClientRect().bottom),
+		).toBeLessThanOrEqual(2);
+		expect(dialog.querySelector('button[aria-label="Close bag"]')).not.toBeNull();
 	});
 
 	test("follows the link when its drawer is not on the page", async () => {
@@ -126,22 +133,23 @@ describe("CartDrawer", () => {
 		expect(clickFollows(link)).toBe(true);
 	});
 
-	test("shows only the empty message for an empty bag", () => {
+	test("draws only the parts it is given, such as the empty message for an empty bag", () => {
 		mounted = render(
-			<CartDrawer
-				id="empty-bag"
-				title="Your bag"
-				empty="Your bag is empty."
-				subtotal="€0.00"
-				checkoutHref="/checkout"
-				cartHref="/cart"
-				labels={LABELS}
-			/>,
+			<CartDrawer id="empty-bag" closeLabel="Close bag">
+				<CartDrawer.Title>Your bag</CartDrawer.Title>
+				<CartDrawer.Empty>Your bag is empty.</CartDrawer.Empty>
+			</CartDrawer>,
 		);
 		let dialog = document.getElementById("empty-bag")!;
 		expect(dialog.querySelector('[data-slot="cart-drawer-empty"]')!.textContent).toBe(
 			"Your bag is empty.",
 		);
 		expect(dialog.querySelector('[data-slot="cart-drawer-footer"]')).toBeNull();
+		expect(dialog.querySelector('[data-slot="cart-drawer-lines"]')).toBeNull();
+	});
+
+	test("draws a part alone with the default title id", () => {
+		mounted = render(<CartDrawer.Title>Bag</CartDrawer.Title>);
+		expect(mounted.container.querySelector("#cart-drawer-title")!.textContent).toBe("Bag");
 	});
 });

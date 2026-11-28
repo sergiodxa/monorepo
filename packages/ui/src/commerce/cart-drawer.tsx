@@ -16,33 +16,34 @@ import { clientEntry } from "remix/component";
 import { Drawer } from "../components/drawer.js";
 import { LinkButton } from "../components/link-button.js";
 
-/** Prop types for {@link CartDrawer} and {@link CartDrawer.Trigger}. */
+/** Prop types for {@link CartDrawer}, its parts and {@link CartDrawer.Trigger}. */
 export namespace CartDrawer {
-	/** The words the drawer's controls carry. */
-	export interface Labels {
-		checkout: string;
-		viewCart: string;
-		/** The close button's name. */
-		close: string;
-	}
-
 	/** Props accepted by {@link CartDrawer}; the host is the drawer's `<dialog>`. */
 	export interface Props {
 		/** The dialog's id, which {@link CartDrawer.Trigger} names as its `drawer`. */
 		id: string;
-		title: RemixNode;
-		/** The lines, usually a `<ul>` of `CartLine`; leave it out for an empty bag. */
+		/** The close button's accessible name, such as "Close bag". */
+		closeLabel: string;
+		/** The parts: `.Title`, then `.Lines` and `.Footer`, or `.Empty` for an empty bag. */
 		children?: RemixNode;
-		/** Shown in place of the lines, subtotal and checkout when the bag is empty. */
-		empty?: RemixNode;
-		/** The subtotal as the reader sees it, set beside its own label by the caller. */
-		subtotal: RemixNode;
-		/** Above the subtotal, such as a free-shipping meter. */
-		note?: RemixNode;
-		checkoutHref: string;
-		cartHref: string;
-		labels: Labels;
 	}
+
+	/** What the drawer shares with its parts. */
+	export interface Context {
+		/** The id `.Title` takes, which names the dialog. */
+		titleId: string;
+	}
+
+	/** Every native `<div>` attribute. */
+	export interface DivProps extends TagProps<"div"> {}
+
+	/** Every native heading attribute. */
+	export interface TitleProps extends Drawer.TitleProps {}
+
+	/** Every native `<a>` attribute; `href` is where it leads. */
+	export type LinkProps = TagProps<"a"> & {
+		href: string;
+	};
 
 	/** Props accepted by {@link CartDrawer.Trigger}; the host is an `<a>` named by `label` and `count`. */
 	export interface TriggerProps extends Pick<TagProps<"a">, "id" | "mix" | "title"> {
@@ -102,24 +103,30 @@ export const CartDrawerLive: EntryComponent<CartDrawer.LiveProps> = clientEntry(
 	},
 );
 
+/** What a part reads when no drawer surrounds it. */
+const DEFAULT_CONTEXT: CartDrawer.Context = { titleId: "cart-drawer-title" };
+
 /**
- * Renders the drawer docked to the right edge: the title and close button, the lines
- * scrolling between them and a footer holding the note, the subtotal, a full-width checkout
- * link and a link to the cart page. An empty bag shows `empty` alone.
+ * Renders the drawer docked to the right edge with its close button first in focus order, stacking the parts it
+ * is given: the `.Title` bar, the `.Lines` scrolling under it and the `.Footer` pinned at
+ * the bottom, or an `.Empty` message in their place while the bag holds nothing.
  *
  * @example
- * <CartDrawer id="bag" title="Your bag" subtotal={<Amount value={4800} currency="EUR" />} checkoutHref="/checkout" cartHref="/cart" labels={{ checkout: "Checkout", viewCart: "View bag", close: "Close" }}><ul>…</ul></CartDrawer>
+ * <CartDrawer id="bag" closeLabel="Close bag">
+ * 	<CartDrawer.Title>Your bag</CartDrawer.Title>
+ * 	<CartDrawer.Lines><ul>…</ul></CartDrawer.Lines>
+ * 	<CartDrawer.Footer>
+ * 		<CartDrawer.Subtotal><span>Subtotal</span><span>€48.00</span></CartDrawer.Subtotal>
+ * 		<CartDrawer.Checkout href="/checkout">Checkout</CartDrawer.Checkout>
+ * 		<CartDrawer.ViewCart href="/cart">View bag</CartDrawer.ViewCart>
+ * 	</CartDrawer.Footer>
+ * </CartDrawer>
  */
-export function CartDrawer(handle: Handle<CartDrawer.Props>) {
+export function CartDrawer(handle: Handle<CartDrawer.Props, CartDrawer.Context>) {
 	return () => {
-		let { cartHref, checkoutHref, children, empty, id, labels, note, subtotal, title } =
-			handle.props;
+		let { children, closeLabel, id } = handle.props;
 		let titleId = `${id}-title`;
-		let isEmpty =
-			children === undefined ||
-			children === null ||
-			children === false ||
-			(Array.isArray(children) && children.length === 0);
+		handle.context.set({ titleId });
 		return (
 			<Drawer
 				id={id}
@@ -136,22 +143,51 @@ export function CartDrawer(handle: Handle<CartDrawer.Props>) {
 					}),
 				]}
 			>
-				<Drawer.Header
-					mix={[
-						raw({
-							paddingBlock: "1.25rem 1rem",
-							paddingInline: "1.25rem 3.5rem",
-							textAlign: "start",
-							borderBlockEnd: "1px solid var(--ui-neutral-border)",
-						}),
-					]}
-				>
-					<Drawer.Title id={titleId}>{title}</Drawer.Title>
-				</Drawer.Header>
-				<Drawer.Close commandfor={id} aria-label={labels.close} />
-				<div
-					data-slot="cart-drawer-lines"
-					mix={[
+				<Drawer.Close commandfor={id} aria-label={closeLabel} />
+				{children}
+			</Drawer>
+		);
+	};
+}
+
+/**
+ * The drawer's heading bar, which names the dialog.
+ *
+ * @example <CartDrawer.Title>Your bag</CartDrawer.Title>
+ */
+CartDrawer.Title = function CartDrawerTitle(handle: Handle<CartDrawer.TitleProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let context =
+			(handle.context.get(CartDrawer) as CartDrawer.Context | undefined) ?? DEFAULT_CONTEXT;
+		return (
+			<Drawer.Header
+				data-slot="cart-drawer-header"
+				mix={[
+					raw({
+						paddingBlock: "1.25rem 1rem",
+						paddingInline: "1.25rem 3.5rem",
+						textAlign: "start",
+						borderBlockEnd: "1px solid var(--ui-neutral-border)",
+					}),
+				]}
+			>
+				<Drawer.Title id={context.titleId} data-slot="cart-drawer-title" {...rest} mix={mix} />
+			</Drawer.Header>
+		);
+	};
+};
+
+/** The lines, usually a `<ul>` of `CartLine`, scrolling between the title and the footer. */
+CartDrawer.Lines = function CartDrawerLines(handle: Handle<CartDrawer.DivProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="cart-drawer-lines"
+				{...rest}
+				mix={mergeMix(
+					[
 						raw({
 							flex: "1 1 auto",
 							minBlockSize: "0",
@@ -160,78 +196,139 @@ export function CartDrawer(handle: Handle<CartDrawer.Props>) {
 							paddingInline: "1.25rem",
 							"& > ul": { margin: "0", padding: "0", listStyle: "none" },
 						}),
-					]}
-				>
-					{isEmpty ? (
-						<div
-							data-slot="cart-drawer-empty"
-							mix={[
-								raw({
-									paddingBlock: "2.5rem",
-									textAlign: "center",
-									color: "var(--ui-neutral-fg-muted)",
-								}),
-							]}
-						>
-							{empty}
-						</div>
-					) : (
-						children
-					)}
-				</div>
-				{isEmpty ? null : (
-					<div
-						data-slot="cart-drawer-footer"
-						mix={[
-							raw({
-								display: "grid",
-								gap: "0.75rem",
-								padding: "1rem 1.25rem 1.25rem",
-								borderBlockStart: "1px solid var(--ui-neutral-border)",
-								backgroundColor: "var(--ui-neutral-bg-tint, transparent)",
-							}),
-						]}
-					>
-						{note === undefined ? null : <div data-slot="cart-drawer-note">{note}</div>}
-						<div
-							data-slot="cart-drawer-subtotal"
-							mix={[
-								raw({
-									display: "flex",
-									justifyContent: "space-between",
-									alignItems: "baseline",
-									gap: "1rem",
-									fontWeight: "650",
-									color: "var(--ui-neutral-fg-emphasis)",
-									fontVariantNumeric: "tabular-nums",
-								}),
-							]}
-						>
-							{subtotal}
-						</div>
-						<LinkButton href={checkoutHref} size="lg" mix={[raw({ inlineSize: "100%" })]}>
-							{labels.checkout}
-						</LinkButton>
-						<a
-							href={cartHref}
-							mix={[
-								raw({
-									justifySelf: "center",
-									fontSize: "0.875rem",
-									color: "var(--ui-neutral-fg)",
-									textDecoration: "underline",
-									textUnderlineOffset: "0.2em",
-								}),
-							]}
-						>
-							{labels.viewCart}
-						</a>
-					</div>
+					],
+					mix,
 				)}
-			</Drawer>
+			/>
 		);
 	};
-}
+};
+
+/** What an empty bag says, centred in muted type where the lines would be. */
+CartDrawer.Empty = function CartDrawerEmpty(handle: Handle<CartDrawer.DivProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="cart-drawer-empty"
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({
+							flex: "1 1 auto",
+							paddingBlock: "2.5rem",
+							paddingInline: "1.25rem",
+							textAlign: "center",
+							color: "var(--ui-neutral-fg-muted)",
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/** The tinted band at the drawer's foot, stacking a note, the subtotal and the links. */
+CartDrawer.Footer = function CartDrawerFooter(handle: Handle<CartDrawer.DivProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="cart-drawer-footer"
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({
+							display: "grid",
+							gap: "0.75rem",
+							padding: "1rem 1.25rem 1.25rem",
+							borderBlockStart: "1px solid var(--ui-neutral-border)",
+							backgroundColor: "var(--ui-neutral-bg-tint, transparent)",
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/** A line above the subtotal, such as a free-shipping meter. */
+CartDrawer.Note = function CartDrawerNote(handle: Handle<CartDrawer.DivProps>) {
+	return () => <div data-slot="cart-drawer-note" {...handle.props} />;
+};
+
+/**
+ * The subtotal row: its label and figure pushed to either end, in tabular figures.
+ *
+ * @example <CartDrawer.Subtotal><span>Subtotal</span><span>€48.00</span></CartDrawer.Subtotal>
+ */
+CartDrawer.Subtotal = function CartDrawerSubtotal(handle: Handle<CartDrawer.DivProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="cart-drawer-subtotal"
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({
+							display: "flex",
+							justifyContent: "space-between",
+							alignItems: "baseline",
+							gap: "1rem",
+							fontWeight: "650",
+							color: "var(--ui-neutral-fg-emphasis)",
+							fontVariantNumeric: "tabular-nums",
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/** The way to checkout, a large full-width button link. */
+CartDrawer.Checkout = function CartDrawerCheckout(handle: Handle<CartDrawer.LinkProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<LinkButton
+				data-slot="cart-drawer-checkout"
+				{...rest}
+				size="lg"
+				mix={mergeMix([raw({ inlineSize: "100%" })], mix)}
+			/>
+		);
+	};
+};
+
+/** A quiet underlined link to the cart page, centred under the checkout button. */
+CartDrawer.ViewCart = function CartDrawerViewCart(handle: Handle<CartDrawer.LinkProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<a
+				data-slot="cart-drawer-view-cart"
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({
+							justifySelf: "center",
+							fontSize: "0.875rem",
+							color: "var(--ui-neutral-fg)",
+							textDecoration: "underline",
+							textUnderlineOffset: "0.2em",
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
 
 /**
  * Renders the header's bag link: an icon with a count badge, named "Bag, 2 items" for
