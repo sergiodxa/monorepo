@@ -28,16 +28,24 @@ describe("ReviewCard", () => {
 	test("lays out the stars, title, words and a footer with the helpful slot at the end", () => {
 		mounted = render(
 			<div style={{ inlineSize: "40rem" }}>
-				<ReviewCard
-					author="Maya R."
-					rating={5}
-					title="Better in person"
-					body={<p>The paper is heavy and the colours are rich.</p>}
-					date="2 weeks ago"
-					verified="Verified buyer"
-					meta="50×70 · Oak frame"
-					helpful={<button type="button">Helpful (3)</button>}
-				/>
+				<ReviewCard>
+					<ReviewCard.Header>
+						<ReviewCard.Rating value={5} />
+						<ReviewCard.Title>Better in person</ReviewCard.Title>
+					</ReviewCard.Header>
+					<ReviewCard.Body>
+						<p>The paper is heavy and the colours are rich.</p>
+					</ReviewCard.Body>
+					<ReviewCard.Footer>
+						<ReviewCard.Author>Maya R.</ReviewCard.Author>
+						<ReviewCard.Date>2 weeks ago</ReviewCard.Date>
+						<ReviewCard.Verified>Verified buyer</ReviewCard.Verified>
+						<ReviewCard.Meta>50×70 · Oak frame</ReviewCard.Meta>
+						<ReviewCard.Helpful>
+							<button type="button">Helpful (3)</button>
+						</ReviewCard.Helpful>
+					</ReviewCard.Footer>
+				</ReviewCard>
 			</div>,
 		);
 		let card = mounted.container.querySelector<HTMLElement>('[data-slot="review-card"]')!;
@@ -54,11 +62,21 @@ describe("ReviewCard", () => {
 		);
 	});
 
-	test("leaves out the parts it was not given", () => {
-		mounted = render(<ReviewCard author="Sam" rating={3} body="Fine." date="Today" />);
+	test("draws only the parts it is given, with no empty wrapper", () => {
+		mounted = render(
+			<ReviewCard>
+				<ReviewCard.Rating value={3} />
+				<ReviewCard.Body>Fine.</ReviewCard.Body>
+				<ReviewCard.Footer>
+					<ReviewCard.Author>Sam</ReviewCard.Author>
+				</ReviewCard.Footer>
+			</ReviewCard>,
+		);
 		let card = mounted.container.querySelector<HTMLElement>('[data-slot="review-card"]')!;
 		expect(card.querySelector('[data-slot="review-card-title"]')).toBeNull();
 		expect(card.querySelector('[data-slot="review-card-verified"]')).toBeNull();
 		expect(card.querySelector('[data-slot="review-card-helpful"]')).toBeNull();
+		expect(card.querySelector('[data-slot="review-card-header"]')).toBeNull();
+		expect(card.children).toHaveLength(3);
 	});
 });
