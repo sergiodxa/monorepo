@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps } from "remix/component";
 
 import { ArrowRightIcon } from "@sdxc/icons";
 import { bg, border, fg, outline } from "@sdxc/u/color";
@@ -33,76 +33,79 @@ import type { HeadingLevel } from "../components/heading-scope.js";
 import { resolveHeadingLevel, TAG_BY_LEVEL } from "../components/heading-scope.js";
 
 /**
- * Prop types for {@link DocsHub}.
+ * Prop types for {@link DocsHub} and its parts.
  */
 export namespace DocsHub {
-	/** A "Start here" destination, drawn larger than a section so it reads first. */
-	export interface StartItem {
-		title: string;
-		href: string;
-		description: string;
-		/** Small line above the title naming the page's section or kind ("Quickstart"). */
-		eyebrow?: string;
-		/** Call closing the card ("Read the guide"), drawn with an arrow on its bottom edge. */
-		cta?: string;
+	/**
+	 * Which block a set of cards belongs to: `start` draws large tinted cards for the path a
+	 * newcomer takes, `sections` smaller cards for each part of the docs, `popular` picture
+	 * cards for the most read articles.
+	 */
+	export type Kind = "start" | "sections" | "popular";
+
+	/** What a block shares with its list and cards. */
+	export interface BlockContext {
+		kind: Kind;
 	}
 
-	/** A topic chip: a short task or area the reader can jump to before choosing a section. */
-	export interface Topic {
-		title: string;
-		href: string;
+	/** Native `<div>` attributes, with `.Header` and `.Block`s as children. */
+	export interface Props extends TagProps<"div"> {}
+
+	/** Native `<header>` attributes, with `.Intro`, `.Search` and `.Topics` as children. */
+	export interface HeaderProps extends TagProps<"header"> {}
+
+	/** Native `<div>` attributes, with `.Eyebrow`, `.Title` and `.Lead` as children. */
+	export interface IntroProps extends TagProps<"div"> {}
+
+	/** Native `<p>` attributes, with the small line above the title ("Documentation"). */
+	export interface EyebrowProps extends TagProps<"p"> {}
+
+	/** Native heading attributes, with the page title. */
+	export interface TitleProps extends TagProps<"h1"> {}
+
+	/** Native `<p>` attributes, with one or two sentences on what the docs cover. */
+	export interface LeadProps extends TagProps<"p"> {}
+
+	/** Native `<div>` attributes, with the app's search field ("How can we help?"). */
+	export interface SearchProps extends TagProps<"div"> {}
+
+	/** Native `<nav>` attributes; `aria-label` names the chips ("Popular topics"). */
+	export interface TopicsProps extends TagProps<"nav"> {}
+
+	/** Native `<a>` attributes, with the topic's name as children. */
+	export type TopicProps = TagProps<"a">;
+
+	/** Native `<section>` attributes plus which cards it holds. */
+	export interface BlockProps extends TagProps<"section"> {
+		kind: Kind;
 	}
 
-	/** A section of the docs, entered at its first page. */
-	export interface Section {
-		title: string;
-		href: string;
-		description: string;
-		/** How many pages the section holds, worded by `countLabel` or {@link Props.formatCount}. */
-		count?: number;
-		/** The count's wording for this section ("12 guides"); wins over {@link Props.formatCount}. */
-		countLabel?: string;
-	}
+	/** Native heading attributes, with the block's heading ("Start here"). */
+	export interface BlockTitleProps extends TagProps<"h2"> {}
 
-	/** A popular article, optionally with a cropped picture of the UI it covers. */
-	export interface Popular {
-		title: string;
-		href: string;
-		image?: RemixNode;
-	}
+	/** Native `<ul>` attributes, with `.Card` children. */
+	export interface ListProps extends TagProps<"ul"> {}
 
-	/** The words of every block heading, so each app supplies them in the reader's language. */
-	export interface Labels {
-		/** Heading over the start cards ("Start here"). */
-		start: string;
-		/** Heading over the section cards ("Browse by topic"). */
-		sections: string;
-		/** Accessible name of the topic chips' navigation ("Popular topics"). */
-		topics?: string;
-		/** Heading over the popular articles ("Popular articles"). */
-		popular?: string;
-	}
+	/** Native `<a>` attributes, with the card's parts as children. */
+	export type CardProps = TagProps<"a">;
 
-	/** Props accepted by {@link DocsHub}. */
-	export interface Props extends Omit<TagProps<"div">, "title"> {
-		/** The page title, rendered at the ambient heading level (`<h1>` with no scope around it). */
-		title: RemixNode;
-		/** Small line above the title ("Documentation"). */
-		eyebrow?: string;
-		/** One or two sentences under the title saying what the docs cover. */
-		lead?: RemixNode;
-		/** The app's search field ("How can we help?"), drawn under the lead. */
-		search?: RemixNode;
-		/** The path a newcomer takes, most important first. */
-		start: StartItem[];
-		/** Chips under the search for the most asked-about tasks. */
-		topics?: Topic[];
-		sections: Section[];
-		popular?: Popular[];
-		labels: Labels;
-		/** Words a section's `count` ("12 pages"); a section's own `countLabel` wins over it. */
-		formatCount?: (count: number) => string;
-	}
+	/** Native `<span>` attributes, with the card's section or kind ("Quickstart"). */
+	export interface CardEyebrowProps extends TagProps<"span"> {}
+
+	/** Native heading attributes, with the destination's title. */
+	export interface CardTitleProps extends TagProps<"h3"> {}
+
+	/** Native `<span>` attributes, with one line on what the destination covers. */
+	export interface CardDescriptionProps extends TagProps<"span"> {}
+
+	/** Native `<span>` attributes, with the call closing a start card ("Read the guide"). */
+	export interface CardCtaProps extends TagProps<"span"> {}
+
+	/** Native `<span>` attributes, with how many pages a section holds ("12 guides"). */
+	export interface CardCountProps extends TagProps<"span"> {}
+
+	/** Native `<span>` attributes, with a cropped picture of the UI a popular article covers. */
+	export interface CardImageProps extends TagProps<"span"> {}
 }
 
 /** Easing for hover and focus changes on the cards: quick to start, settling at the end. */
@@ -148,291 +151,538 @@ function cardLink() {
 }
 
 /**
- * Routes a reader into the docs by task. Every card is one link, start cards are larger
- * than section cards, and block headings sit one level under the title, so the outline
- * reads h1 → h2 → h3 with no scope around it and follows any `HeadingScope` that wraps it.
+ * Reads the kind of the block a part sits in, `sections` when it sits in none.
+ *
+ * @param handle The part's handle.
+ * @returns The block's kind.
+ */
+function readKind<P>(handle: Handle<P>): DocsHub.Kind {
+	return (
+		(handle.context.get(DocsHub.Block) as DocsHub.BlockContext | undefined)?.kind ?? "sections"
+	);
+}
+
+/** The list each kind lays its cards in. */
+const LIST_SLOT = { start: "start", sections: "section", popular: "popular" } as const;
+
+/**
+ * Routes a reader into the docs by task, stacking its parts 3rem apart. Every card is one
+ * link, start cards are larger than section cards, and block headings sit one level under
+ * the title, so the outline reads h1 → h2 → h3 with no scope around it and follows any
+ * `HeadingScope` that wraps it.
  *
  * @param handle Runtime handle carrying the host `<div>`'s props.
  * @returns The render function producing the hub's markup.
  * @example
- * <DocsHub
- * 	title="Documentation"
- * 	labels={{ start: "Start here", sections: "Browse by topic" }}
- * 	start={[{ title: "Quickstart", href: "/docs/quickstart", description: "Add your first monitor." }]}
- * 	sections={[{ title: "Alerts", href: "/docs/alerts", description: "Who gets paged.", count: 6 }]}
- * 	formatCount={(count) => `${count} pages`}
- * />
+ * <DocsHub>
+ * 	<DocsHub.Header><DocsHub.Intro><DocsHub.Title>Documentation</DocsHub.Title></DocsHub.Intro></DocsHub.Header>
+ * 	<DocsHub.Block kind="start">
+ * 		<DocsHub.BlockTitle>Start here</DocsHub.BlockTitle>
+ * 		<DocsHub.List>
+ * 			<DocsHub.Card href="/docs/quickstart">
+ * 				<DocsHub.CardTitle>Quickstart</DocsHub.CardTitle>
+ * 				<DocsHub.CardDescription>Add your first monitor.</DocsHub.CardDescription>
+ * 			</DocsHub.Card>
+ * 		</DocsHub.List>
+ * 	</DocsHub.Block>
+ * </DocsHub>
  */
 export function DocsHub(handle: Handle<DocsHub.Props>) {
 	return () => {
-		let {
-			eyebrow,
-			formatCount,
-			labels,
-			lead,
-			mix,
-			popular,
-			search,
-			sections,
-			start,
-			title,
-			topics,
-			...rest
-		} = handle.props;
-		let level = resolveHeadingLevel(handle);
-		let TitleTag = TAG_BY_LEVEL[level];
-		let BlockTag = TAG_BY_LEVEL[deeper(level, 1)];
-		let CardTag = TAG_BY_LEVEL[deeper(level, 2)];
-
-		let blockHeading = [m(0), text("lg"), weight("semibold"), balance(), fg("neutral.emphasis")];
-
+		let { mix, ...rest } = handle.props;
 		return (
 			<div
 				{...rest}
 				data-slot="docs-hub"
 				mix={mergeMix([vstack({ gap: 12, align: "stretch" }), raw({ minInlineSize: "0" })], mix)}
-			>
-				<header data-slot="docs-hub-header" mix={[vstack({ gap: 4, align: "stretch" })]}>
-					<div mix={[vstack({ gap: 3, align: "stretch" })]}>
-						{eyebrow ? (
-							<p
-								data-slot="docs-hub-eyebrow"
-								mix={[
-									m(0),
-									font("mono"),
-									text("xs"),
-									weight("medium"),
-									textTransform("uppercase"),
-									tracking("widest"),
-									fg("brand"),
-								]}
-							>
-								{eyebrow}
-							</p>
-						) : null}
-						<TitleTag
-							data-slot="docs-hub-title"
-							mix={[
-								m(0),
-								text("4xl"),
-								balance(),
-								fg("neutral.emphasis"),
-								raw({ fontWeight: 650, letterSpacing: "-0.02em", lineHeight: 1.1 }),
-							]}
-						>
-							{title}
-						</TitleTag>
-						{lead ? (
-							<p
-								data-slot="docs-hub-lead"
-								mix={[m(0), text("lg"), pretty(), fg("neutral"), raw({ maxInlineSize: "65ch" })]}
-							>
-								{lead}
-							</p>
-						) : null}
-					</div>
-					{search ? (
-						<div data-slot="docs-hub-search" mix={[raw({ maxInlineSize: "36rem" })]}>
-							{search}
-						</div>
-					) : null}
-					{topics && topics.length > 0 ? (
-						<nav data-slot="docs-hub-topics" aria-label={labels.topics}>
-							<ul
-								data-slot="docs-hub-topic-list"
-								data-not-typeset=""
-								mix={[hstack({ gap: 2 }), flexWrap("wrap"), m(0), p(0), listStyle("none")]}
-							>
-								{topics.map((topic) => (
-									<li key={topic.href}>
-										<a
-											href={topic.href}
-											data-rmx-prefetch="intent"
-											data-slot="docs-hub-topic"
-											mix={[
-												hstack({ align: "center" }),
-												raw({
-													minBlockSize: "2.25rem",
-													paddingInline: "0.875rem",
-													textDecoration: "none",
-												}),
-												rounded("full"),
-												border({ color: "neutral.border", width: 1, style: "solid" }),
-												bg("neutral.bg-tint"),
-												text("sm"),
-												fg("neutral.emphasis"),
-												hover(border("brand.border")),
-												when("&:focus-visible", outline({ color: "brand.ring", offset: 2 })),
-												motionSafe(raw({ transition: `border-color 150ms ${EASE_OUT}` })),
-											]}
-										>
-											{topic.title}
-										</a>
-									</li>
-								))}
-							</ul>
-						</nav>
-					) : null}
-				</header>
-
-				{start.length > 0 ? (
-					<section data-slot="docs-hub-start" mix={[vstack({ gap: 4, align: "stretch" })]}>
-						<BlockTag mix={blockHeading}>{labels.start}</BlockTag>
-						<ul
-							data-slot="docs-hub-start-list"
-							data-not-typeset=""
-							mix={[fillGrid("20rem"), m(0), p(0), listStyle("none")]}
-						>
-							{start.map((item) => (
-								<li key={item.href} mix={[grid()]}>
-									<a
-										href={item.href}
-										data-rmx-prefetch="intent"
-										data-slot="docs-hub-start-card"
-										mix={[cardLink(), p(6), bg("neutral.bg-tint"), raw({ minBlockSize: "11rem" })]}
-									>
-										{item.eyebrow ? (
-											<span mix={[text("xs"), font("mono"), fg("neutral.muted")]}>
-												{item.eyebrow}
-											</span>
-										) : null}
-										<CardTag
-											data-slot="docs-hub-start-title"
-											mix={[
-												m(0),
-												text("xl"),
-												weight("semibold"),
-												balance(),
-												fg("neutral.emphasis"),
-											]}
-										>
-											{item.title}
-										</CardTag>
-										<span mix={[text("base"), leading("relaxed"), pretty(), fg("neutral")]}>
-											{item.description}
-										</span>
-										{item.cta ? (
-											<span
-												data-slot="docs-hub-start-cta"
-												mix={[
-													hstack({ gap: 1, align: "center" }),
-													raw({ marginBlockStart: "auto", paddingBlockStart: "0.5rem" }),
-													text("sm"),
-													weight("medium"),
-													fg("brand"),
-												]}
-											>
-												{item.cta}
-												<ArrowRightIcon size={14} aria-hidden="true" />
-											</span>
-										) : null}
-									</a>
-								</li>
-							))}
-						</ul>
-					</section>
-				) : null}
-
-				{sections.length > 0 ? (
-					<section data-slot="docs-hub-sections" mix={[vstack({ gap: 4, align: "stretch" })]}>
-						<BlockTag mix={blockHeading}>{labels.sections}</BlockTag>
-						<ul
-							data-slot="docs-hub-section-list"
-							data-not-typeset=""
-							mix={[fillGrid("15rem"), m(0), p(0), listStyle("none")]}
-						>
-							{sections.map((section) => {
-								let countText =
-									section.countLabel ??
-									(section.count === undefined
-										? undefined
-										: (formatCount?.(section.count) ?? String(section.count)));
-								return (
-									<li key={section.href} mix={[grid()]}>
-										<a
-											href={section.href}
-											data-rmx-prefetch="intent"
-											data-slot="docs-hub-section-card"
-											mix={[cardLink(), p(4)]}
-										>
-											<CardTag
-												data-slot="docs-hub-section-title"
-												mix={[
-													m(0),
-													text("base"),
-													weight("semibold"),
-													balance(),
-													fg("neutral.emphasis"),
-												]}
-											>
-												{section.title}
-											</CardTag>
-											<span mix={[text("sm"), pretty(), fg("neutral")]}>{section.description}</span>
-											{countText ? (
-												<span
-													data-slot="docs-hub-count"
-													mix={[
-														raw({ marginBlockStart: "auto", paddingBlockStart: "0.25rem" }),
-														text("xs"),
-														font("mono"),
-														fg("neutral.muted"),
-													]}
-												>
-													{countText}
-												</span>
-											) : null}
-										</a>
-									</li>
-								);
-							})}
-						</ul>
-					</section>
-				) : null}
-
-				{popular && popular.length > 0 ? (
-					<section data-slot="docs-hub-popular" mix={[vstack({ gap: 4, align: "stretch" })]}>
-						{labels.popular ? <BlockTag mix={blockHeading}>{labels.popular}</BlockTag> : null}
-						<ul
-							data-slot="docs-hub-popular-list"
-							data-not-typeset=""
-							mix={[fillGrid("15rem", "fill"), m(0), p(0), listStyle("none")]}
-						>
-							{popular.map((item) => (
-								<li key={item.href} mix={[grid()]}>
-									<a
-										href={item.href}
-										data-rmx-prefetch="intent"
-										data-slot="docs-hub-popular-card"
-										mix={[cardLink(), raw({ overflow: "hidden" })]}
-									>
-										{item.image ? (
-											<span
-												data-slot="docs-hub-popular-image"
-												mix={[
-													raw({
-														display: "block",
-														aspectRatio: "16 / 9",
-														overflow: "hidden",
-														borderBlockEnd: "1px solid var(--ui-neutral-border)",
-													}),
-													bg("neutral.bg-tint"),
-												]}
-											>
-												{item.image}
-											</span>
-										) : null}
-										<span
-											mix={[p(4), text("sm"), weight("medium"), pretty(), fg("neutral.emphasis")]}
-										>
-											{item.title}
-										</span>
-									</a>
-								</li>
-							))}
-						</ul>
-					</section>
-				) : null}
-			</div>
+			/>
 		);
 	};
 }
+
+/**
+ * The hub's opening: the intro, then the search and the topic chips, 1rem apart.
+ *
+ * @param handle Runtime handle carrying the header's props.
+ * @returns The render function producing the header.
+ */
+DocsHub.Header = function DocsHubHeader(handle: Handle<DocsHub.HeaderProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<header
+				{...rest}
+				data-slot="docs-hub-header"
+				mix={mergeMix([vstack({ gap: 4, align: "stretch" })], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * The eyebrow, title and lead, 0.75rem apart.
+ *
+ * @param handle Runtime handle carrying the block's props.
+ * @returns The render function producing the block.
+ */
+DocsHub.Intro = function DocsHubIntro(handle: Handle<DocsHub.IntroProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				{...rest}
+				data-slot="docs-hub-intro"
+				mix={mergeMix([vstack({ gap: 3, align: "stretch" })], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * The small uppercase line above the title, in the brand colour.
+ *
+ * @param handle Runtime handle carrying the paragraph's props.
+ * @returns The render function producing the eyebrow.
+ */
+DocsHub.Eyebrow = function DocsHubEyebrow(handle: Handle<DocsHub.EyebrowProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<p
+				{...rest}
+				data-slot="docs-hub-eyebrow"
+				mix={mergeMix(
+					[
+						m(0),
+						font("mono"),
+						text("xs"),
+						weight("medium"),
+						textTransform("uppercase"),
+						tracking("widest"),
+						fg("brand"),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The page title at the ambient heading level, `<h1>` with no scope around it.
+ *
+ * @param handle Runtime handle carrying the heading's props.
+ * @returns The render function producing the title.
+ */
+DocsHub.Title = function DocsHubTitle(handle: Handle<DocsHub.TitleProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let Tag = TAG_BY_LEVEL[resolveHeadingLevel(handle)];
+		return (
+			<Tag
+				{...rest}
+				data-slot="docs-hub-title"
+				mix={mergeMix(
+					[
+						m(0),
+						text("4xl"),
+						balance(),
+						fg("neutral.emphasis"),
+						raw({ fontWeight: 650, letterSpacing: "-0.02em", lineHeight: 1.1 }),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The sentences under the title, at a reading measure.
+ *
+ * @param handle Runtime handle carrying the paragraph's props.
+ * @returns The render function producing the lead.
+ */
+DocsHub.Lead = function DocsHubLead(handle: Handle<DocsHub.LeadProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<p
+				{...rest}
+				data-slot="docs-hub-lead"
+				mix={mergeMix(
+					[m(0), text("lg"), pretty(), fg("neutral"), raw({ maxInlineSize: "65ch" })],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The app's search field, at most 36rem wide.
+ *
+ * @param handle Runtime handle carrying the box's props.
+ * @returns The render function producing the box.
+ */
+DocsHub.Search = function DocsHubSearch(handle: Handle<DocsHub.SearchProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				{...rest}
+				data-slot="docs-hub-search"
+				mix={mergeMix([raw({ maxInlineSize: "36rem" })], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * The topic chips as a navigation landmark over a wrapping row, kept out of prose rules.
+ *
+ * @param handle Runtime handle carrying the landmark's props.
+ * @returns The render function producing the landmark.
+ */
+DocsHub.Topics = function DocsHubTopics(handle: Handle<DocsHub.TopicsProps>) {
+	return () => {
+		let { children, ...rest } = handle.props;
+		return (
+			<nav {...rest} data-slot="docs-hub-topics">
+				<ul
+					data-slot="docs-hub-topic-list"
+					data-not-typeset=""
+					mix={[hstack({ gap: 2 }), flexWrap("wrap"), m(0), p(0), listStyle("none")]}
+				>
+					{children}
+				</ul>
+			</nav>
+		);
+	};
+};
+
+/**
+ * One topic as a pill link that prefetches on intent.
+ *
+ * @param handle Runtime handle carrying the link's props.
+ * @returns The render function producing the list item and its link.
+ */
+DocsHub.Topic = function DocsHubTopic(handle: Handle<DocsHub.TopicProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<li>
+				<a
+					data-rmx-prefetch="intent"
+					{...rest}
+					data-slot="docs-hub-topic"
+					mix={mergeMix(
+						[
+							hstack({ align: "center" }),
+							raw({ minBlockSize: "2.25rem", paddingInline: "0.875rem", textDecoration: "none" }),
+							rounded("full"),
+							border({ color: "neutral.border", width: 1, style: "solid" }),
+							bg("neutral.bg-tint"),
+							text("sm"),
+							fg("neutral.emphasis"),
+							hover(border("brand.border")),
+							when("&:focus-visible", outline({ color: "brand.ring", offset: 2 })),
+							motionSafe(raw({ transition: `border-color 150ms ${EASE_OUT}` })),
+						],
+						mix,
+					)}
+				/>
+			</li>
+		);
+	};
+};
+
+/**
+ * One block of cards, its heading over its list 1rem apart; `kind` decides how its list
+ * and cards are drawn.
+ *
+ * @param handle Runtime handle carrying the section's props and providing the kind.
+ * @returns The render function producing the block.
+ */
+DocsHub.Block = function DocsHubBlock(handle: Handle<DocsHub.BlockProps, DocsHub.BlockContext>) {
+	return () => {
+		let { kind, mix, ...rest } = handle.props;
+		handle.context.set({ kind });
+		return (
+			<section
+				{...rest}
+				data-slot={`docs-hub-${kind}`}
+				mix={mergeMix([vstack({ gap: 4, align: "stretch" })], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * The block's heading, one level under the title.
+ *
+ * @param handle Runtime handle carrying the heading's props.
+ * @returns The render function producing the heading.
+ */
+DocsHub.BlockTitle = function DocsHubBlockTitle(handle: Handle<DocsHub.BlockTitleProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let Tag = TAG_BY_LEVEL[deeper(resolveHeadingLevel(handle), 1)];
+		return (
+			<Tag
+				{...rest}
+				data-slot="docs-hub-block-title"
+				mix={mergeMix(
+					[m(0), text("lg"), weight("semibold"), balance(), fg("neutral.emphasis")],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The block's cards in a grid: 20rem columns for start cards and 15rem for the others,
+ * a short row of start or section cards stretching across the width while a lone popular
+ * picture keeps its card size. Prose rules stay off it inside `Typeset`.
+ *
+ * @param handle Runtime handle carrying the list's props.
+ * @returns The render function producing the list.
+ */
+DocsHub.List = function DocsHubList(handle: Handle<DocsHub.ListProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let kind = readKind(handle);
+		return (
+			<ul
+				{...rest}
+				data-slot={`docs-hub-${LIST_SLOT[kind]}-list`}
+				data-not-typeset=""
+				mix={mergeMix(
+					[
+						kind === "start"
+							? fillGrid("20rem")
+							: fillGrid("15rem", kind === "popular" ? "fill" : "fit"),
+						m(0),
+						p(0),
+						listStyle("none"),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The padding and fill each kind of card draws: start cards large and tinted, section cards
+ * padded, popular cards cropping their picture to the rounded corners.
+ *
+ * @param kind The block the card sits in.
+ * @returns The card's extra mixins.
+ */
+function cardLook(kind: DocsHub.Kind) {
+	if (kind === "start") return [p(6), bg("neutral.bg-tint"), raw({ minBlockSize: "11rem" })];
+	if (kind === "popular") return [raw({ overflow: "hidden" })];
+	return [p(4)];
+}
+
+/**
+ * One destination as a whole-card link that prefetches on intent: a large tinted card in a
+ * start block, a smaller one in a sections block, a picture card in a popular block.
+ *
+ * @param handle Runtime handle carrying the link's props.
+ * @returns The render function producing the list item and its link.
+ */
+DocsHub.Card = function DocsHubCard(handle: Handle<DocsHub.CardProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let kind = readKind(handle);
+		let look = cardLook(kind);
+		return (
+			<li mix={[grid()]}>
+				<a
+					data-rmx-prefetch="intent"
+					{...rest}
+					data-slot={`docs-hub-${LIST_SLOT[kind]}-card`}
+					mix={mergeMix([cardLink(), look], mix)}
+				/>
+			</li>
+		);
+	};
+};
+
+/**
+ * The small muted line above a start card's title.
+ *
+ * @param handle Runtime handle carrying the span's props.
+ * @returns The render function producing the line.
+ */
+DocsHub.CardEyebrow = function DocsHubCardEyebrow(handle: Handle<DocsHub.CardEyebrowProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				{...rest}
+				data-slot="docs-hub-card-eyebrow"
+				mix={mergeMix([text("xs"), font("mono"), fg("neutral.muted")], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * The card's title: a heading two levels under the page title on start and section cards,
+ * and the padded caption under the picture on a popular card.
+ *
+ * @param handle Runtime handle carrying the heading's props.
+ * @returns The render function producing the title.
+ */
+DocsHub.CardTitle = function DocsHubCardTitle(handle: Handle<DocsHub.CardTitleProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let kind = readKind(handle);
+		if (kind === "popular") {
+			return (
+				<span
+					{...(rest as TagProps<"span">)}
+					data-slot="docs-hub-popular-title"
+					mix={mergeMix(
+						[p(4), text("sm"), weight("medium"), pretty(), fg("neutral.emphasis")],
+						mix as TagProps<"span">["mix"],
+					)}
+				/>
+			);
+		}
+		let Tag = TAG_BY_LEVEL[deeper(resolveHeadingLevel(handle), 2)];
+		return (
+			<Tag
+				{...rest}
+				data-slot={`docs-hub-${LIST_SLOT[kind]}-title`}
+				mix={mergeMix(
+					[
+						m(0),
+						text(kind === "start" ? "xl" : "base"),
+						weight("semibold"),
+						balance(),
+						fg("neutral.emphasis"),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The line on what the destination covers, larger on a start card.
+ *
+ * @param handle Runtime handle carrying the span's props.
+ * @returns The render function producing the line.
+ */
+DocsHub.CardDescription = function DocsHubCardDescription(
+	handle: Handle<DocsHub.CardDescriptionProps>,
+) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let start = readKind(handle) === "start";
+		return (
+			<span
+				{...rest}
+				data-slot="docs-hub-card-description"
+				mix={mergeMix(
+					[start ? [text("base"), leading("relaxed")] : text("sm"), pretty(), fg("neutral")],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The call closing a start card, pushed to its bottom edge with an arrow.
+ *
+ * @param handle Runtime handle carrying the span's props.
+ * @returns The render function producing the call.
+ */
+DocsHub.CardCta = function DocsHubCardCta(handle: Handle<DocsHub.CardCtaProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		return (
+			<span
+				{...rest}
+				data-slot="docs-hub-start-cta"
+				mix={mergeMix(
+					[
+						hstack({ gap: 1, align: "center" }),
+						raw({ marginBlockStart: "auto", paddingBlockStart: "0.5rem" }),
+						text("sm"),
+						weight("medium"),
+						fg("brand"),
+					],
+					mix,
+				)}
+			>
+				{children}
+				<ArrowRightIcon size={14} aria-hidden="true" />
+			</span>
+		);
+	};
+};
+
+/**
+ * How many pages a section holds, pushed to the card's bottom edge.
+ *
+ * @param handle Runtime handle carrying the span's props.
+ * @returns The render function producing the count.
+ */
+DocsHub.CardCount = function DocsHubCardCount(handle: Handle<DocsHub.CardCountProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				{...rest}
+				data-slot="docs-hub-count"
+				mix={mergeMix(
+					[
+						raw({ marginBlockStart: "auto", paddingBlockStart: "0.25rem" }),
+						text("xs"),
+						font("mono"),
+						fg("neutral.muted"),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * A popular card's picture, cropped to 16:9 above a hairline.
+ *
+ * @param handle Runtime handle carrying the span's props.
+ * @returns The render function producing the picture box.
+ */
+DocsHub.CardImage = function DocsHubCardImage(handle: Handle<DocsHub.CardImageProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				{...rest}
+				data-slot="docs-hub-popular-image"
+				mix={mergeMix(
+					[
+						raw({
+							display: "block",
+							aspectRatio: "16 / 9",
+							overflow: "hidden",
+							borderBlockEnd: "1px solid var(--ui-neutral-border)",
+						}),
+						bg("neutral.bg-tint"),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};

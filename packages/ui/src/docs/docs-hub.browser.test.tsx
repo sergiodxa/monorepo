@@ -20,58 +20,90 @@ import "../theme.css";
 
 /** A hub as an app would fill it: two start cards, chips, five sections and popular articles. */
 const HUB = (
-	<DocsHub
-		eyebrow="Documentation"
-		title="How can we help?"
-		lead="Set up monitors, route alerts to the right person and publish a status page."
-		search={<input type="search" aria-label="Search the docs" style="inline-size: 100%" />}
-		labels={{
-			start: "Start here",
-			sections: "Browse by topic",
-			topics: "Popular topics",
-			popular: "Popular articles",
-		}}
-		formatCount={(count) => `${count} pages`}
-		start={[
-			{
-				eyebrow: "Quickstart",
-				title: "Add your first monitor",
-				href: "/docs/quickstart",
-				description: "Paste a URL and get paged the first time it stops answering.",
-				cta: "Read the guide",
-			},
-			{
-				title: "API overview",
-				href: "/docs/api/overview",
-				description: "Authenticate and create monitors from code.",
-			},
-		]}
-		topics={[
-			{ title: "SMS alerts", href: "/docs/alerts/sms" },
-			{ title: "Custom domains", href: "/docs/status-pages/domains" },
-		]}
-		sections={[
-			{ title: "Monitors", href: "/docs/monitors", description: "What gets checked.", count: 9 },
-			{ title: "Alerts", href: "/docs/alerts", description: "Who gets paged.", count: 6 },
-			{
-				title: "Status pages",
-				href: "/docs/status-pages",
-				description: "Tell customers.",
-				count: 1,
-				countLabel: "1 page",
-			},
-			{ title: "Teams", href: "/docs/teams", description: "Invite people." },
-			{ title: "API", href: "/docs/api", description: "Every endpoint.", count: 24 },
-		]}
-		popular={[
-			{ title: "Why did I get an alert while my site is up?", href: "/docs/false-alerts" },
-			{
-				title: "Change how often a monitor runs",
-				href: "/docs/monitors/interval",
-				image: <svg viewBox="0 0 160 90" aria-hidden="true" />,
-			},
-		]}
-	/>
+	<DocsHub>
+		<DocsHub.Header>
+			<DocsHub.Intro>
+				<DocsHub.Eyebrow>Documentation</DocsHub.Eyebrow>
+				<DocsHub.Title>How can we help?</DocsHub.Title>
+				<DocsHub.Lead>
+					Set up monitors, route alerts to the right person and publish a status page.
+				</DocsHub.Lead>
+			</DocsHub.Intro>
+			<DocsHub.Search>
+				<input type="search" aria-label="Search the docs" style="inline-size: 100%" />
+			</DocsHub.Search>
+			<DocsHub.Topics aria-label="Popular topics">
+				<DocsHub.Topic href="/docs/alerts/sms">SMS alerts</DocsHub.Topic>
+				<DocsHub.Topic href="/docs/status-pages/domains">Custom domains</DocsHub.Topic>
+			</DocsHub.Topics>
+		</DocsHub.Header>
+		<DocsHub.Block kind="start">
+			<DocsHub.BlockTitle>Start here</DocsHub.BlockTitle>
+			<DocsHub.List>
+				<DocsHub.Card href="/docs/quickstart">
+					<DocsHub.CardEyebrow>Quickstart</DocsHub.CardEyebrow>
+					<DocsHub.CardTitle>Add your first monitor</DocsHub.CardTitle>
+					<DocsHub.CardDescription>
+						Paste a URL and get paged the first time it stops answering.
+					</DocsHub.CardDescription>
+					<DocsHub.CardCta>Read the guide</DocsHub.CardCta>
+				</DocsHub.Card>
+				<DocsHub.Card href="/docs/api/overview">
+					<DocsHub.CardTitle>API overview</DocsHub.CardTitle>
+					<DocsHub.CardDescription>
+						Authenticate and create monitors from code.
+					</DocsHub.CardDescription>
+				</DocsHub.Card>
+			</DocsHub.List>
+		</DocsHub.Block>
+		<DocsHub.Block kind="sections">
+			<DocsHub.BlockTitle>Browse by topic</DocsHub.BlockTitle>
+			<DocsHub.List>
+				{[
+					{
+						title: "Monitors",
+						href: "/docs/monitors",
+						description: "What gets checked.",
+						count: "9 pages",
+					},
+					{
+						title: "Alerts",
+						href: "/docs/alerts",
+						description: "Who gets paged.",
+						count: "6 pages",
+					},
+					{
+						title: "Status pages",
+						href: "/docs/status-pages",
+						description: "Tell customers.",
+						count: "1 page",
+					},
+					{ title: "Teams", href: "/docs/teams", description: "Invite people." },
+					{ title: "API", href: "/docs/api", description: "Every endpoint.", count: "24 pages" },
+				].map((section) => (
+					<DocsHub.Card href={section.href}>
+						<DocsHub.CardTitle>{section.title}</DocsHub.CardTitle>
+						<DocsHub.CardDescription>{section.description}</DocsHub.CardDescription>
+						{section.count ? <DocsHub.CardCount>{section.count}</DocsHub.CardCount> : null}
+					</DocsHub.Card>
+				))}
+			</DocsHub.List>
+		</DocsHub.Block>
+		<DocsHub.Block kind="popular">
+			<DocsHub.BlockTitle>Popular articles</DocsHub.BlockTitle>
+			<DocsHub.List>
+				<DocsHub.Card href="/docs/false-alerts">
+					<DocsHub.CardTitle>Why did I get an alert while my site is up?</DocsHub.CardTitle>
+				</DocsHub.Card>
+				<DocsHub.Card href="/docs/monitors/interval">
+					<DocsHub.CardImage>
+						<svg viewBox="0 0 160 90" aria-hidden="true" />
+					</DocsHub.CardImage>
+					<DocsHub.CardTitle>Change how often a monitor runs</DocsHub.CardTitle>
+				</DocsHub.Card>
+			</DocsHub.List>
+		</DocsHub.Block>
+	</DocsHub>
 );
 
 /** Mounts `node` in a host `width` pixels wide and returns the host. */
@@ -142,19 +174,36 @@ describe("DocsHub", () => {
 		let host = mount(
 			1100,
 			<HeadingScope level={2}>
-				<DocsHub
-					title="Docs"
-					labels={{ start: "Start here", sections: "Topics" }}
-					start={[{ title: "Quickstart", href: "/q", description: "Begin." }]}
-					sections={[{ title: "Alerts", href: "/a", description: "Paging." }]}
-				/>
+				<DocsHub>
+					<DocsHub.Header>
+						<DocsHub.Intro>
+							<DocsHub.Title>Docs</DocsHub.Title>
+						</DocsHub.Intro>
+					</DocsHub.Header>
+					<DocsHub.Block kind="start">
+						<DocsHub.BlockTitle>Start here</DocsHub.BlockTitle>
+						<DocsHub.List>
+							<DocsHub.Card href="/q">
+								<DocsHub.CardTitle>Quickstart</DocsHub.CardTitle>
+							</DocsHub.Card>
+						</DocsHub.List>
+					</DocsHub.Block>
+					<DocsHub.Block kind="sections">
+						<DocsHub.BlockTitle>Topics</DocsHub.BlockTitle>
+						<DocsHub.List>
+							<DocsHub.Card href="/a">
+								<DocsHub.CardTitle>Alerts</DocsHub.CardTitle>
+							</DocsHub.Card>
+						</DocsHub.List>
+					</DocsHub.Block>
+				</DocsHub>
 			</HeadingScope>,
 		);
 		let levels = all(host, "h1, h2, h3, h4, h5, h6").map((heading) => heading.tagName);
 		expect(levels).toEqual(["H2", "H3", "H4", "H3", "H4"]);
 	});
 
-	test("words counts through countLabel, then formatCount, and leaves a missing count out", () => {
+	test("draws the counts written and leaves a missing count out", () => {
 		let host = mount(1100);
 		let counts = all(host, '[data-slot="docs-hub-count"]').map((count) => count.textContent);
 		expect(counts).toEqual(["9 pages", "6 pages", "1 page", "24 pages"]);
@@ -188,6 +237,18 @@ describe("DocsHub", () => {
 		}
 	});
 
+	test("draws a card alone as a section card with context defaults", () => {
+		let host = mount(
+			600,
+			<ul>
+				<DocsHub.Card href="/docs/a">
+					<DocsHub.CardTitle>Alone</DocsHub.CardTitle>
+				</DocsHub.Card>
+			</ul>,
+		);
+		expect(host.querySelector('[data-slot="docs-hub-section-card"]')).not.toBeNull();
+	});
+
 	test("names the topic chips' navigation and keeps each chip a 36px target", () => {
 		let host = mount(1100);
 		let nav = host.querySelector('[data-slot="docs-hub-topics"]')!;
@@ -201,14 +262,15 @@ describe("DocsHub", () => {
 	test("spans the article's width with every list inside a docs layout, past the prose measure", () => {
 		let host = mount(
 			1440,
-			<DocsLayout
-				sidebar={<nav aria-label="Documentation" />}
-				tocLabel="On this page"
-				menuLabel="Menu"
-				drawerLabel="Documentation"
-				closeLabel="Close menu"
-			>
-				{HUB}
+			<DocsLayout>
+				<DocsLayout.Shell>
+					<DocsLayout.Sidebar>
+						<nav aria-label="Documentation" />
+					</DocsLayout.Sidebar>
+					<DocsLayout.Content>
+						<DocsLayout.Article>{HUB}</DocsLayout.Article>
+					</DocsLayout.Content>
+				</DocsLayout.Shell>
 			</DocsLayout>,
 		);
 		for (let slot of ["topic", "start", "section", "popular"]) {
