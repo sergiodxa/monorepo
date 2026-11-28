@@ -568,41 +568,53 @@ Calendars, schedules and finding a time together.
 
 ### Blog (`@sdxc/ui/blog`)
 
-The parts of a blog. Props are plain values, dates are `YYYY-MM-DD` days rendered as `<time>` in
-UTC for a `locale`, and every label is a prop with an English default. Each component lists the
-custom properties its inner parts read in its `CustomProperties` type; set them on the root
-through `mix` or `style` to restyle a part, and a caller's `data-slot` replaces the root's.
+The parts of a blog, each a root and the pieces you write inside it: the root shares what its
+parts need (a locale, an outline) and lays out whichever parts it gets, so a blog arranges, leaves
+out or reorders pieces instead of setting props that move them. Dates are `YYYY-MM-DD` days rendered
+as `<time>` in UTC for a `locale`, and every word a reader sees is a part's children, with an
+English default where a part has one. Each component lists the custom properties its parts read in
+its `CustomProperties` type; set them on the root through `mix` or `style`, and a caller's
+`data-slot` replaces any part's.
 
-- `PostEntry` — one post in a list: `.Date` (`narrow="meta"` opens a narrow row's meta line), `.Kind`,
-  `.Title` (`href`, `aside`, and `link` for `aria-*`/`data-*`/`rel` on its `<a>`), `.Lead`, `.Body` and
-  `.Meta`, laid out as a `stack`, a `margin` log with the kind in a gutter, or a dense `row` with the
-  date in a column of its own; `featured` tints it.
-- `PostStream` — entries ruled apart by hairlines, grouped into `.Section`s whose headings stick while
-  their section scrolls.
-- `PostByline` — `author` (`name`, `initials`, `image`, `href`) or a `portrait`, `date` after an optional
-  `dateLabel`, `updated` and `minutes`, plus `children` as more facts (`childrenPlacement="start"` leads
-  with them), joined by middots (or any `--ui-post-byline-separator`).
-- `TagList`, `TagCloud` — a post's `tags` as a labelled row of `#` links (chips or a separator through
-  its properties), and every tag sized by its `count` in `steps` sizes, five by default
-  (`weighted={false}` for one size, `counts="hidden"` to keep counts for screen readers only).
+- `PostEntry` — one post in a list, an `<article>` laid out as a `stack`, a `margin` log with the kind
+  in a gutter, or a dense `row` with the date in a column of its own; `featured` tints it. Parts:
+  `.Kind` (with `.KindLink`), `.Date` (`date`, `locale`, `format`), `.Title` (with `.TitleLink`, and
+  anything else such as a `LinkHost` beside it), `.Lead`, `.Body` and `.Meta`.
+- `PostStream` — entries ruled apart by hairlines, grouped into `.Section`s whose `.Heading` sticks
+  while its section scrolls.
+- `PostByline` — who wrote a post and when, standing alone wherever a byline goes: `.Portrait`
+  (`image`, `initials`, or your own children), `.Author` (`href`, linked with `rel="author"`) and
+  `.Facts`, a line of `.Date` (`date`, children before it), `.Updated`, `.Minutes` and any `.Fact`,
+  joined by middots (or any `--ui-post-byline-separator`); `locale` and `dateStyle` on the root reach
+  every date.
+- `TagList` — a post's tags as a labelled `<ul>` of `.Tag` links, each led by a `prefix` (`#`), as
+  plain links, chips or a separated row through its properties.
+- `TagCloud` — every tag as a `.Tag` (`href`, `count`) sized in `steps` sizes (five by default) across
+  the `range` of counts, times `scale`; `.Count` shows the number and `.CountLabel` the words a
+  screen reader hears.
 - `LinkHost` — an outbound link's host without `www.` and an arrow out, on one line; `variant="chip"`.
-- `SeriesNav` — "Part n of m", the series `title` (or a `header` of your own) and its `parts`, the current
-  one unlinked and followed by an optional `currentLabel`, then the next part (`nextLabel` may be a function of it), or `lastLabel` on the last;
-  `collapsible` folds the parts into an open `<details>`.
-- `ArchiveList` — `groups` of `entries` (`date`, `title`, `href`, `kind`, `lead`, `extra`), one dense line
-  each under a heading with its count (an empty `countLabel` drops it), `extraPlacement="end"` setting
-  `extra` in a column at the line's end, and a jump list when there is more than one group
-  (`jumpLabel={false}` drops it).
-- `Widget` — a sidebar section: an uppercase `heading` under a brand rule, then its content.
-- `BlogMasthead` — the blog's `title` linking `href`, with `tagline`, `mark` and an `art` band; the title
-  is a paragraph, so each page keeps its own `h1`.
-- `AuthorCard` — `name`, `subtitle`, `bio`, a portrait from `image`, `initials` or `portrait`, and
-  `links`, as a `row` or `stack`, `plain` or `tinted`; `children` such as a sign-up form go under the text.
-- `NewsletterForm` — an email field and a submit button posting to `action`, side by side when the form
-  is wide enough.
-- `ArticleLayout` — a post's page: `header`, the body at a `measure` and a `footer`, with the `outline`
-  in a sticky rail beside the body on a wide layout and in a sticky bar (named by `barLabel`) above it
-  on a narrow one.
+- `SeriesNav` — a post's place in a series, a `<nav>` sharing `current` and `total`: `.Header` holding
+  `.Label` and `.Progress` ("Part n of m", or your function of both), `.Title` (`href`), `.Parts` of
+  `.Part`s (`href`, `current`, the current one unlinked, with an optional `.CurrentLabel`), then
+  `.Next` or `.Last`; `.Disclosure` with a `.Summary` folds the parts into a `<details>`.
+- `ArchiveList` — every post one dense line each, days in its `locale`: an optional `.Jump` of
+  `.JumpLink`s, `.Group`s (`id`) with a `.Heading` and `.Count`, and `.Entries` of `.Entry` lines holding
+  `.Day` (`date`), `.Kind`, `.Main` with the `.Title` (`href`) and any `.Extra`.
+- `Widget` — a sidebar `<section>` named by its `.Heading`, an uppercase heading under a brand rule,
+  then its content.
+- `BlogMasthead` — the blog's `<header>`: a `.Mark` beside the `.Title` (a paragraph, with a
+  `.TitleLink` home, so each page keeps its own `h1`) and `.Tagline`, and an `.Art` band.
+- `AuthorCard` — an `<aside>` named "About the author" (or your `aria-label`): `.Portrait` beside
+  `.Details` in a `row` or above them in a `stack`, `.Details` holding `.Name` (`href`), `.Subtitle`,
+  `.Bio` and `.Links` of `.Link`s, and a `.Footer` across the card, such as a sign-up form; `plain`
+  opens on a rule, `tinted` sits on a surface.
+- `NewsletterForm` — a `method="post"` form to `action`: a `.Field` holding `.Label` and `.Input`
+  (a required email field named `email`), and a `.Submit` button, side by side when the form is wide
+  enough.
+- `ArticleLayout` — a post's page around an `outline` of headings, with the reading column at a
+  `measure` holding `.Header` (`span="full"` crosses the rail), `.Bar` (the outline as a sticky bar
+  on a narrow layout), `.Body` and `.Footer` in the order written, and a sticky `.Rail` beside it on a
+  wide one holding `.Outline` and anything else; `stickyTop` clears a sticky site header.
 
 ### Component helpers
 

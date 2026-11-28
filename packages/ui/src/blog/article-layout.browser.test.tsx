@@ -1,13 +1,14 @@
 /**
- * Holds `ArticleLayout` to its contract in a real browser: on a phone the outline is a sticky
- * bar between the header and the body with no rail; on a desktop it is a sticky rail beside
- * the body with no bar; without an outline the article is one centred reading column.
+ * Holds `ArticleLayout` and its parts to their contract in a real browser: on a phone the
+ * outline is a sticky bar between the header and the body with no rail; on a desktop it is a
+ * sticky rail beside the body with no bar; without a rail the article is one centred column.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
 import type {} from "@vitest/browser-playwright";
+import type { RemixNode } from "remix/component";
 import type { RenderResult } from "remix/component/test";
 
 import { render } from "remix/component/test";
@@ -40,21 +41,42 @@ afterAll(async () => {
 	await page.viewport(1280, 900);
 });
 
+/** What a test changes about the article {@link mount} draws. */
+interface Options {
+	layout?: Partial<ArticleLayout.Props>;
+	span?: ArticleLayout.HeaderProps["span"];
+	bar?: string;
+	outline?: string;
+	rail?: RemixNode;
+	/** Leaves out the bar and the rail, for a post drawn without its outline. */
+	plain?: boolean;
+}
+
 /** Mounts an article with each region marked. */
-function mount(props: Partial<ArticleLayout.Props> = {}) {
+function mount(options: Options = {}) {
 	mounted = render(
-		<ArticleLayout
-			header={<h1 data-region="title">A long post</h1>}
-			footer={<p data-region="end">The end</p>}
-			outline={OUTLINE}
-			{...props}
-		>
-			{OUTLINE.map((item) => (
-				<section key={item.id}>
-					<h2 id={item.id}>{item.text}</h2>
-					<p style="block-size: 900px; margin: 0">Body</p>
-				</section>
-			))}
+		<ArticleLayout outline={OUTLINE} {...options.layout}>
+			<ArticleLayout.Header span={options.span}>
+				<h1 data-region="title">A long post</h1>
+			</ArticleLayout.Header>
+			{options.plain ? null : <ArticleLayout.Bar>{options.bar}</ArticleLayout.Bar>}
+			<ArticleLayout.Body>
+				{OUTLINE.map((item) => (
+					<section key={item.id}>
+						<h2 id={item.id}>{item.text}</h2>
+						<p style="block-size: 900px; margin: 0">Body</p>
+					</section>
+				))}
+			</ArticleLayout.Body>
+			<ArticleLayout.Footer>
+				<p data-region="end">The end</p>
+			</ArticleLayout.Footer>
+			{options.plain ? null : (
+				<ArticleLayout.Rail>
+					<ArticleLayout.Outline>{options.outline}</ArticleLayout.Outline>
+					{options.rail}
+				</ArticleLayout.Rail>
+			)}
 		</ArticleLayout>,
 	);
 	let root = mounted.container;
@@ -89,7 +111,7 @@ describe("ArticleLayout", () => {
 
 	test("keeps the bar on screen as the body scrolls past", async () => {
 		await page.viewport(375, 800);
-		let { slot } = mount({ stickyTop: "48px" });
+		let { slot } = mount({ layout: { stickyTop: "48px" } });
 		scrollTo(0, 1500);
 		expect(slot("bar")!.getBoundingClientRect().top).toBeCloseTo(48, 0);
 	});
@@ -116,8 +138,17 @@ describe("ArticleLayout", () => {
 		host.style.width = "600px";
 		document.body.appendChild(host);
 		mounted = render(
-			<ArticleLayout header={<h1>Post</h1>} outline={OUTLINE}>
-				<p>Body</p>
+			<ArticleLayout outline={OUTLINE}>
+				<ArticleLayout.Header>
+					<h1>Post</h1>
+				</ArticleLayout.Header>
+				<ArticleLayout.Bar />
+				<ArticleLayout.Body>
+					<p>Body</p>
+				</ArticleLayout.Body>
+				<ArticleLayout.Rail>
+					<ArticleLayout.Outline />
+				</ArticleLayout.Rail>
 			</ArticleLayout>,
 			{ container: host },
 		);
@@ -127,7 +158,7 @@ describe("ArticleLayout", () => {
 
 	test("spans a full header across the column and the rail, with the rail below it", async () => {
 		await page.viewport(1280, 900);
-		let { region, slot } = mount({ headerSpan: "full" });
+		let { region, slot } = mount({ span: "full" });
 		let header = slot("header")!.getBoundingClientRect();
 		let rail = slot("rail")!.getBoundingClientRect();
 		expect(header.right).toBeGreaterThanOrEqual(rail.right - 1);
@@ -141,21 +172,34 @@ describe("ArticleLayout", () => {
 		expect(region("terms")!.getBoundingClientRect().top).toBeGreaterThanOrEqual(toc.bottom);
 	});
 
-	test("draws a centred reading column with neither bar nor rail without an outline", async () => {
+	test("draws a centred reading column without a rail", async () => {
 		await page.viewport(1280, 900);
-		let { slot } = mount({ outline: [] });
+		let { slot } = mount({ plain: true });
 		expect(slot("bar")).toBeNull();
 		expect(slot("rail")).toBeNull();
-		let main = slot("main")!.getBoundingClientRect();
-		expect(main.width).toBe(42 * 16);
-		expect(Math.abs(main.left - (1280 - main.right))).toBeLessThanOrEqual(1);
+		let body = slot("body")!.getBoundingClientRect();
+		expect(body.width).toBe(42 * 16);
+		expect(Math.abs(body.left - (1280 - body.right))).toBeLessThanOrEqual(1);
 	});
 
-	test("draws no outline under its minimum", async () => {
+	test("draws no bar and an empty, hidden rail under the outline's minimum, centring the column", async () => {
 		await page.viewport(1280, 900);
-		let { slot } = mount({ outline: OUTLINE.slice(0, 1) });
+		let { slot } = mount({ layout: { outline: OUTLINE.slice(0, 1) } });
 		expect(slot("bar")).toBeNull();
-		expect(slot("rail")).toBeNull();
+		expect(slot("outline")).toBeNull();
+		expect(shown(slot("rail"))).toBe(false);
+		let body = slot("body")!.getBoundingClientRect();
+		expect(Math.abs(body.left - (1280 - body.right))).toBeLessThanOrEqual(1);
+	});
+
+	test("sets the reading column's parts 2rem apart in the order written", async () => {
+		await page.viewport(375, 800);
+		let { slot } = mount();
+		let header = slot("header")!.getBoundingClientRect();
+		let bar = slot("bar")!.getBoundingClientRect();
+		let body = slot("body")!.getBoundingClientRect();
+		expect(bar.top - header.bottom).toBe(32);
+		expect(body.top - bar.bottom).toBe(32);
 	});
 
 	test("wraps the header and footer in their landmarks, footer after the body", async () => {
@@ -170,26 +214,41 @@ describe("ArticleLayout", () => {
 
 	test("stops a jumped-to heading clear of the bar on a phone", async () => {
 		await page.viewport(375, 800);
-		let { slot } = mount({ stickyTop: "48px" });
+		let { slot } = mount({ layout: { stickyTop: "48px" } });
 		let heading = slot("body")!.querySelector("h2")!;
 		expect(getComputedStyle(heading).scrollMarginTop).toBe(`${48 + 44 + 16}px`);
 	});
 
-	test("names the narrow bar by barLabel and the rail by outlineLabel", async () => {
+	test("names the bar and the rail outline by their own children", async () => {
 		await page.viewport(1280, 900);
-		let { slot } = mount({ outlineLabel: "In this essay", barLabel: "Contents" });
+		let { slot } = mount({ outline: "In this essay", bar: "Contents" });
 		expect(slot("bar")!.textContent).toContain("Contents");
 		expect(slot("bar")!.textContent).not.toContain("In this essay");
 		expect(slot("rail")!.querySelector("nav")?.getAttribute("aria-label")).toBe("In this essay");
 	});
 
-	test("names the bar by outlineLabel when no barLabel is given", async () => {
-		let { slot } = mount({ outlineLabel: "In this essay" });
-		expect(slot("bar")!.textContent).toContain("In this essay");
+	test("names the bar and the outline On this page by default", async () => {
+		await page.viewport(1280, 900);
+		let { slot } = mount();
+		expect(slot("bar")!.textContent).toContain("On this page");
+		expect(slot("rail")!.querySelector("nav")?.getAttribute("aria-label")).toBe("On this page");
+	});
+
+	test("keeps the bar on a desktop when the layout has no rail", async () => {
+		await page.viewport(1280, 900);
+		mounted = render(
+			<ArticleLayout outline={OUTLINE}>
+				<ArticleLayout.Bar />
+				<ArticleLayout.Body>
+					<p>Body</p>
+				</ArticleLayout.Body>
+			</ArticleLayout>,
+		);
+		expect(shown(mounted.container.querySelector('[data-slot="article-layout-bar"]'))).toBe(true);
 	});
 
 	test("a caller's data-slot wins on the root", async () => {
-		mount({ "data-slot": "essay" } as Partial<ArticleLayout.Props>);
+		mount({ layout: { "data-slot": "essay" } as Partial<ArticleLayout.Props> });
 		expect(mounted!.container.firstElementChild?.getAttribute("data-slot")).toBe("essay");
 	});
 });

@@ -26,12 +26,29 @@ afterEach(() => {
 	document.body.replaceChildren();
 });
 
+/** A form's copy and field, as its parts take them. */
+interface Copy {
+	label?: string;
+	submit?: string;
+	name?: string;
+	placeholder?: string;
+}
+
 /** Mounts a form `width` pixels wide and returns it with its field and button. */
-function mount(width: number, props: Partial<NewsletterForm.Props> = {}) {
+function mount(width: number, copy: Copy = {}) {
 	let host = document.createElement("div");
 	host.style.width = `${width}px`;
 	document.body.appendChild(host);
-	mounted = render(<NewsletterForm action="/subscribe" {...props} />, { container: host });
+	mounted = render(
+		<NewsletterForm action="/subscribe">
+			<NewsletterForm.Field>
+				<NewsletterForm.Label>{copy.label ?? "Email address"}</NewsletterForm.Label>
+				<NewsletterForm.Input name={copy.name} placeholder={copy.placeholder} />
+			</NewsletterForm.Field>
+			<NewsletterForm.Submit>{copy.submit ?? "Subscribe"}</NewsletterForm.Submit>
+		</NewsletterForm>,
+		{ container: host },
+	);
 	let form = host.querySelector("form")!;
 	return {
 		form,
@@ -54,10 +71,10 @@ describe("NewsletterForm", () => {
 		expect(button.textContent).toBe("Subscribe");
 	});
 
-	test("takes its copy and field name from props", () => {
+	test("takes its copy from its parts and its field name from the input", () => {
 		let { input, button } = mount(600, {
 			label: "Get the letter",
-			submitLabel: "Send it",
+			submit: "Send it",
 			placeholder: "name@site.com",
 			name: "address",
 		});
@@ -65,6 +82,28 @@ describe("NewsletterForm", () => {
 		expect(input.name).toBe("address");
 		expect(input.placeholder).toBe("name@site.com");
 		expect(button.textContent).toBe("Send it");
+	});
+
+	test("keeps the control an email field and the button a submit", () => {
+		let host = document.createElement("div");
+		document.body.appendChild(host);
+		mounted = render(
+			<NewsletterForm action="/subscribe">
+				<NewsletterForm.Field data-slot="signup-field">
+					<NewsletterForm.Label data-slot="signup-label">Email</NewsletterForm.Label>
+					<NewsletterForm.Input aria-describedby="hint" />
+				</NewsletterForm.Field>
+				<NewsletterForm.Submit type="button">Join</NewsletterForm.Submit>
+			</NewsletterForm>,
+			{ container: host },
+		);
+		let form = host.querySelector("form")!;
+		let input = form.querySelector("input")!;
+		expect(input.type).toBe("email");
+		expect(input.getAttribute("aria-describedby")).toBe("hint");
+		expect(input.labels?.[0]?.getAttribute("data-slot")).toBe("signup-label");
+		expect(form.querySelector("[data-slot=signup-field]")).not.toBeNull();
+		expect(form.querySelector("button")!.type).toBe("submit");
 	});
 
 	test("sets the button beside the field on a wide form", () => {

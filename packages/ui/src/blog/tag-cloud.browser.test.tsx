@@ -6,13 +6,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Handle } from "remix/component";
 import type { RenderResult } from "remix/component/test";
 
 import { render } from "remix/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 import { userEvent } from "vitest/browser";
-
-import type { TagCloud as TagCloudTypes } from "./tag-cloud.js";
 
 import { TagCloud } from "./tag-cloud.js";
 
@@ -20,8 +19,15 @@ import "../reset.css";
 import "@sdxc/u/theme.css";
 import "../theme.css";
 
+/** One tag and how many posts carry it. */
+interface TagData {
+	label: string;
+	href: string;
+	count: number;
+}
+
 /** Tags from least to most used. */
-const TAGS: TagCloudTypes.Tag[] = [
+const TAGS: TagData[] = [
 	{ label: "accessibility", href: "/tags/accessibility", count: 1 },
 	{ label: "css", href: "/tags/css", count: 4 },
 	{ label: "performance", href: "/tags/performance", count: 7 },
@@ -36,12 +42,45 @@ afterEach(() => {
 	document.body.replaceChildren();
 });
 
+namespace Cloud {
+	export interface Props extends TagCloud.Props {
+		tags?: TagData[];
+		/** Leaves the visible counts out, keeping the words for screen readers. */
+		hideCounts?: boolean;
+		/** Leaves the range out, so every tag sits on one size. */
+		unweighted?: boolean;
+	}
+}
+
+/** The cloud composed from its parts, its range taken from the tags' counts. */
+function Cloud(handle: Handle<Cloud.Props>) {
+	return () => {
+		let { tags = TAGS, hideCounts = false, unweighted = false, ...rest } = handle.props;
+		let counts = tags.map((tag) => tag.count);
+		let range = unweighted ? undefined : { least: Math.min(...counts), most: Math.max(...counts) };
+		return (
+			<TagCloud range={range} {...rest}>
+				{tags.map((tag) => (
+					<TagCloud.Tag href={tag.href} count={tag.count}>
+						{tag.label}
+						{hideCounts ? null : <TagCloud.Count />}
+						<TagCloud.CountLabel>
+							{" "}
+							({tag.count === 1 ? "1 post" : `${tag.count} posts`})
+						</TagCloud.CountLabel>
+					</TagCloud.Tag>
+				))}
+			</TagCloud>
+		);
+	};
+}
+
 /** Mounts a cloud `width` pixels wide and returns its list. */
-function mount(props: Partial<TagCloudTypes.Props> = {}, width = 600): HTMLElement {
+function mount(props: Partial<Cloud.Props> = {}, width = 600): HTMLElement {
 	let host = document.createElement("div");
 	host.style.width = `${width}px`;
 	document.body.appendChild(host);
-	mounted = render(<TagCloud tags={TAGS} {...props} />, { container: host });
+	mounted = render(<Cloud {...props} />, { container: host });
 	return host.querySelector("ul")!;
 }
 
@@ -149,7 +188,7 @@ describe("TagCloud chips, counts and weighting", () => {
 	});
 
 	test("hides the counts from sight and keeps them for screen readers", () => {
-		let link = mount({ counts: "hidden" }).querySelector<HTMLAnchorElement>(
+		let link = mount({ hideCounts: true }).querySelector<HTMLAnchorElement>(
 			"a[href='/tags/caching']",
 		)!;
 		expect(link.querySelector("[data-slot=tag-cloud-count]")).toBeNull();
@@ -157,8 +196,8 @@ describe("TagCloud chips, counts and weighting", () => {
 		expect(link.getBoundingClientRect().width).toBeGreaterThan(0);
 	});
 
-	test("sets every tag on one size when weighted is false", () => {
-		let list = mount({ weighted: false });
+	test("sets every tag on one size without a range", () => {
+		let list = mount({ unweighted: true });
 		expect(new Set([...list.querySelectorAll("a")].map((link) => link.dataset.weight))).toEqual(
 			new Set(["3"]),
 		);

@@ -1,7 +1,7 @@
 /**
- * Renders `AuthorCard` in a real browser: a named landmark with the author's name, role, bio
- * and links, the portrait beside the text in a row and above it in a stack, and children such
- * as a sign-up form drawn across the card under the text.
+ * Renders `AuthorCard` and its parts in a real browser: a named landmark holding the author's
+ * name, subtitle, bio and links, the portrait beside the details in a row and above them in a
+ * stack, and a footer such as a sign-up form drawn across the card under both.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -27,64 +27,85 @@ afterEach(() => {
 	document.body.replaceChildren();
 });
 
-/** Mounts a card 560 pixels wide and returns its `<aside>`. */
-function mount(props: Partial<AuthorCard.Props> = {}, children?: RemixNode): HTMLElement {
+/** Mounts `node` 560 pixels wide and returns its `<aside>`. */
+function mount(node: RemixNode): HTMLElement {
 	let host = document.createElement("div");
 	host.style.width = "560px";
 	document.body.appendChild(host);
-	mounted = render(
-		<AuthorCard
-			name="Ada Byron"
-			initials="AB"
-			subtitle="Editor"
-			bio="Writes about engines, notation and the people who build both."
-			{...props}
-		>
-			{children}
-		</AuthorCard>,
-		{ container: host },
-	);
+	mounted = render(node, { container: host });
 	return host.querySelector("aside")!;
 }
 
+/** Mounts the full card: portrait, name, subtitle and bio, with `props` on the root. */
+function card(props: Partial<AuthorCard.Props> = {}, footer?: RemixNode): HTMLElement {
+	return mount(
+		<AuthorCard {...props}>
+			<AuthorCard.Portrait initials="AB" />
+			<AuthorCard.Details>
+				<AuthorCard.Name href="/about">Ada Byron</AuthorCard.Name>
+				<AuthorCard.Subtitle>Editor</AuthorCard.Subtitle>
+				<AuthorCard.Bio>
+					Writes about engines, notation and the people who build both.
+				</AuthorCard.Bio>
+			</AuthorCard.Details>
+			{footer === undefined ? null : <AuthorCard.Footer>{footer}</AuthorCard.Footer>}
+		</AuthorCard>,
+	);
+}
+
 /** A part of the card by its `data-slot`. */
-function part(card: HTMLElement, slot: string): HTMLElement {
-	return card.querySelector<HTMLElement>(`[data-slot="${slot}"]`)!;
+function part(root: HTMLElement, slot: string): HTMLElement {
+	return root.querySelector<HTMLElement>(`[data-slot="${slot}"]`)!;
 }
 
 describe("AuthorCard", () => {
-	test("is a landmark named About the author, or by its label", () => {
-		expect(mount().getAttribute("aria-label")).toBe("About the author");
+	test("is a landmark named About the author, or by the caller's aria-label", () => {
+		expect(card().getAttribute("aria-label")).toBe("About the author");
 		mounted?.cleanup();
 		document.body.replaceChildren();
-		expect(mount({ label: "Written by" }).getAttribute("aria-label")).toBe("Written by");
+		expect(card({ "aria-label": "Written by" }).getAttribute("aria-label")).toBe("Written by");
 	});
 
-	test("draws the name, role and bio, and links the name when given an href", () => {
-		let card = mount({ href: "/about" });
-		expect(part(card, "author-card-name").querySelector("a")?.getAttribute("href")).toBe("/about");
-		expect(part(card, "author-card-name").textContent).toBe("Ada Byron");
-		expect(part(card, "author-card-subtitle").textContent).toBe("Editor");
-		expect(part(card, "author-card-bio").textContent).toContain("Writes about engines");
+	test("draws the name, subtitle and bio, and links the name when given an href", () => {
+		let root = card();
+		expect(part(root, "author-card-name").querySelector("a")?.getAttribute("href")).toBe("/about");
+		expect(part(root, "author-card-name").textContent).toBe("Ada Byron");
+		expect(part(root, "author-card-subtitle").textContent).toBe("Editor");
+		expect(part(root, "author-card-bio").textContent).toContain("Writes about engines");
 	});
 
-	test("leaves out every optional part it is not given", () => {
-		let card = mount({ subtitle: undefined, bio: undefined, initials: undefined });
-		expect(part(card, "author-card-name").querySelector("a")).toBeNull();
-		expect(card.querySelector('[data-slot="author-card-subtitle"]')).toBeNull();
-		expect(card.querySelector('[data-slot="author-card-bio"]')).toBeNull();
-		expect(card.querySelector('[data-slot="author-card-links"]')).toBeNull();
-		expect(card.querySelector('[data-slot="image-placeholder"]')).toBeNull();
+	test("draws only the parts it is given, the details flush at the start without a portrait", () => {
+		let root = mount(
+			<AuthorCard>
+				<AuthorCard.Details>
+					<AuthorCard.Name>Ada Byron</AuthorCard.Name>
+				</AuthorCard.Details>
+			</AuthorCard>,
+		);
+		expect(part(root, "author-card-name").querySelector("a")).toBeNull();
+		expect(root.querySelector('[data-slot="author-card-subtitle"]')).toBeNull();
+		expect(root.querySelector('[data-slot="image-placeholder"]')).toBeNull();
+		expect(part(root, "author-card-details").getBoundingClientRect().left).toBe(
+			root.getBoundingClientRect().left,
+		);
+		expect(part(root, "author-card-details").getBoundingClientRect().width).toBe(
+			root.getBoundingClientRect().width,
+		);
 	});
 
-	test("lists the author's links", () => {
-		let card = mount({
-			links: [
-				{ label: "Website", href: "https://ada.example.com" },
-				{ label: "Mastodon", href: "https://social.example.com/@ada" },
-			],
-		});
-		let links = [...part(card, "author-card-links").querySelectorAll("a")];
+	test("lists the author's links on one row", () => {
+		let root = mount(
+			<AuthorCard>
+				<AuthorCard.Details>
+					<AuthorCard.Name>Ada Byron</AuthorCard.Name>
+					<AuthorCard.Links>
+						<AuthorCard.Link href="https://ada.example.com">Website</AuthorCard.Link>
+						<AuthorCard.Link href="https://social.example.com/@ada">Mastodon</AuthorCard.Link>
+					</AuthorCard.Links>
+				</AuthorCard.Details>
+			</AuthorCard>,
+		);
+		let links = [...part(root, "author-card-links").querySelectorAll("a")];
 		expect(links.map((link) => link.textContent)).toEqual(["Website", "Mastodon"]);
 		expect(links[0]!.getBoundingClientRect().top).toBeCloseTo(
 			links[1]!.getBoundingClientRect().top,
@@ -92,38 +113,51 @@ describe("AuthorCard", () => {
 		);
 	});
 
-	test("sets the portrait beside the text in a row", () => {
-		let card = mount();
-		let portrait = card.querySelector('[data-slot="image-placeholder"]')!.getBoundingClientRect();
-		let name = part(card, "author-card-name").getBoundingClientRect();
-		expect(name.left).toBeGreaterThan(portrait.right);
+	test("sets the portrait beside the details in a row, 1rem apart", () => {
+		let root = card();
+		let portrait = part(root, "author-card-portrait").getBoundingClientRect();
+		let details = part(root, "author-card-details").getBoundingClientRect();
+		expect(details.left - portrait.right).toBe(16);
+		expect(details.top).toBe(portrait.top);
 		expect(portrait.width).toBeGreaterThan(0);
 	});
 
-	test("sets the portrait above the text in a stack", () => {
-		let card = mount({ layout: "stack" });
-		let portrait = card.querySelector('[data-slot="image-placeholder"]')!.getBoundingClientRect();
-		let name = part(card, "author-card-name").getBoundingClientRect();
-		expect(name.top).toBeGreaterThanOrEqual(portrait.bottom);
+	test("sets the portrait 0.75rem above the details in a stack", () => {
+		let root = card({ layout: "stack" });
+		let portrait = part(root, "author-card-portrait").getBoundingClientRect();
+		let details = part(root, "author-card-details").getBoundingClientRect();
+		expect(details.top - portrait.bottom).toBe(12);
 	});
 
-	test("draws its children under the text, across the card", () => {
-		let card = mount({}, <form data-region="signup" style="block-size: 40px" />);
-		let form = card.querySelector('[data-region="signup"]')!.getBoundingClientRect();
-		let body = part(card, "author-card-body").getBoundingClientRect();
-		let box = card.getBoundingClientRect();
-		expect(form.top).toBeGreaterThanOrEqual(body.bottom);
-		expect(form.width).toBeCloseTo(box.width, 0);
+	test("draws the footer under the details, across the card, in any order", () => {
+		let root = mount(
+			<AuthorCard>
+				<AuthorCard.Footer>
+					<form data-region="signup" style="block-size: 40px" />
+				</AuthorCard.Footer>
+				<AuthorCard.Portrait initials="AB" />
+				<AuthorCard.Details>
+					<AuthorCard.Name>Ada Byron</AuthorCard.Name>
+					<AuthorCard.Bio>Writes about engines.</AuthorCard.Bio>
+				</AuthorCard.Details>
+			</AuthorCard>,
+		);
+		let form = root.querySelector('[data-region="signup"]')!.getBoundingClientRect();
+		let details = part(root, "author-card-details").getBoundingClientRect();
+		let portrait = part(root, "author-card-portrait").getBoundingClientRect();
+		expect(details.left).toBeGreaterThan(portrait.right);
+		expect(form.top).toBeGreaterThanOrEqual(details.bottom);
+		expect(form.width).toBeCloseTo(root.getBoundingClientRect().width, 0);
 	});
 
 	test("opens on a rule when plain and sits on a tinted surface when tinted", () => {
-		let plain = getComputedStyle(mount());
+		let plain = getComputedStyle(card());
 		expect(plain.borderTopWidth).toBe("1px");
 		expect(plain.backgroundColor).toBe("rgba(0, 0, 0, 0)");
 		mounted?.cleanup();
 		document.body.replaceChildren();
 		document.documentElement.style.setProperty("--ui-color-neutral-100", "rgb(240, 240, 240)");
-		let tinted = getComputedStyle(mount({ variant: "tinted" }));
+		let tinted = getComputedStyle(card({ variant: "tinted" }));
 		expect(tinted.borderTopWidth).toBe("0px");
 		expect(tinted.backgroundColor).toBe("rgb(240, 240, 240)");
 		expect(tinted.paddingTop).toBe("20px");
@@ -131,18 +165,27 @@ describe("AuthorCard", () => {
 	});
 });
 
-describe("AuthorCard additions", () => {
-	test("draws a caller's portrait in place of the avatar, beside the text", () => {
-		let card = mount({ portrait: <img data-region="photo" alt="" width={56} height={56} /> });
-		let portrait = part(card, "author-card-portrait");
+describe("AuthorCard parts", () => {
+	test("draws a Portrait's children in place of the avatar, beside the details", () => {
+		let root = mount(
+			<AuthorCard>
+				<AuthorCard.Portrait>
+					<img data-region="photo" alt="" width={56} height={56} />
+				</AuthorCard.Portrait>
+				<AuthorCard.Details>
+					<AuthorCard.Name>Ada Byron</AuthorCard.Name>
+				</AuthorCard.Details>
+			</AuthorCard>,
+		);
+		let portrait = part(root, "author-card-portrait");
 		expect(portrait.querySelector('[data-region="photo"]')).not.toBeNull();
-		expect(card.querySelector('[data-slot="image-placeholder"]')).toBeNull();
-		let name = part(card, "author-card-name").getBoundingClientRect();
+		expect(root.querySelector('[data-slot="image-placeholder"]')).toBeNull();
+		let name = part(root, "author-card-name").getBoundingClientRect();
 		expect(name.left).toBeGreaterThan(portrait.getBoundingClientRect().right);
 	});
 
 	test("restyles the name and the opening rule from the card's root", () => {
-		let card = mount({
+		let root = card({
 			style: {
 				"--ui-author-card-name-font-family": "serif",
 				"--ui-author-card-name-font-size": "26px",
@@ -151,25 +194,33 @@ describe("AuthorCard additions", () => {
 				"--ui-author-card-rule-width": "4px",
 			},
 		});
-		let name = getComputedStyle(part(card, "author-card-name"));
+		let name = getComputedStyle(part(root, "author-card-name"));
 		expect(name.fontFamily).toBe("serif");
 		expect(name.fontSize).toBe("26px");
 		expect(name.fontWeight).toBe("400");
-		let box = getComputedStyle(card);
+		let box = getComputedStyle(root);
 		expect(box.borderTopColor).toBe("rgb(1, 2, 3)");
 		expect(box.borderTopWidth).toBe("4px");
 	});
 
 	test("keeps the name semibold at the surrounding size by default", () => {
-		let card = mount();
-		let name = getComputedStyle(part(card, "author-card-name"));
+		let root = card();
+		let name = getComputedStyle(part(root, "author-card-name"));
 		expect(name.fontWeight).toBe("600");
-		expect(name.fontSize).toBe(getComputedStyle(card).fontSize);
+		expect(name.fontSize).toBe(getComputedStyle(root).fontSize);
 	});
 
-	test("a caller's data-slot wins on the root", () => {
-		expect(
-			mount({ "data-slot": "post-author" } as Partial<AuthorCard.Props>).getAttribute("data-slot"),
-		).toBe("post-author");
+	test("a caller's data-slot wins on the root and on a part, and keeps the layout", () => {
+		let root = mount(
+			<AuthorCard data-slot="post-author">
+				<AuthorCard.Portrait data-slot="photo" initials="AB" />
+				<AuthorCard.Details data-slot="about">
+					<AuthorCard.Name>Ada Byron</AuthorCard.Name>
+				</AuthorCard.Details>
+			</AuthorCard>,
+		);
+		expect(root.getAttribute("data-slot")).toBe("post-author");
+		let portrait = part(root, "photo").getBoundingClientRect();
+		expect(part(root, "about").getBoundingClientRect().left).toBeGreaterThan(portrait.right);
 	});
 });

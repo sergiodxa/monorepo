@@ -26,6 +26,11 @@ const TAGS = ["caching", "http semantics", "edge workers", "databases", "typogra
 
 let mounted: RenderResult | undefined;
 
+/** Every tag in `tags` as a {@link TagList.Tag} part. */
+function tagsOf(tags: { label: string; href: string }[]) {
+	return tags.map((tag) => <TagList.Tag href={tag.href}>{tag.label}</TagList.Tag>);
+}
+
 afterEach(() => {
 	mounted?.cleanup();
 	mounted = undefined;
@@ -43,7 +48,7 @@ function mount(node: Parameters<typeof render>[0], width = 600): HTMLElement {
 
 describe("TagList", () => {
 	test("lists every tag as a link under the list's label", () => {
-		let host = mount(<TagList tags={TAGS} />);
+		let host = mount(<TagList>{tagsOf(TAGS)}</TagList>);
 		let list = host.querySelector("ul")!;
 		expect(list.getAttribute("aria-label")).toBe("Tags");
 		let links = [...list.querySelectorAll("li > a")];
@@ -53,19 +58,42 @@ describe("TagList", () => {
 	});
 
 	test("takes a caller's prefix and label, and an empty prefix shows bare names", () => {
-		let host = mount(<TagList tags={TAGS.slice(0, 1)} prefix="" label="Topics" />);
+		let host = mount(
+			<TagList prefix="" aria-label="Topics">
+				{tagsOf(TAGS.slice(0, 1))}
+			</TagList>,
+		);
 		expect(host.querySelector("ul")!.getAttribute("aria-label")).toBe("Topics");
 		expect(host.querySelector("a")!.textContent).toBe("caching");
 		expect(host.querySelector("[aria-hidden]")).toBeNull();
 	});
 
+	test("sets a tag's native attributes on its link", () => {
+		let host = mount(
+			<TagList>
+				<TagList.Tag href="/tags/http" aria-current="page" rel="tag">
+					http
+				</TagList.Tag>
+			</TagList>,
+		);
+		let link = host.querySelector("li > a")!;
+		expect(link.getAttribute("aria-current")).toBe("page");
+		expect(link.getAttribute("rel")).toBe("tag");
+		expect(link.getAttribute("data-slot")).toBe("tag-list-link");
+	});
+
+	test("draws a tag alone with the default prefix", () => {
+		let host = mount(<TagList.Tag href="/tags/http">http</TagList.Tag>);
+		expect(host.querySelector("a")!.textContent).toBe("#http");
+	});
+
 	test("renders nothing for a post without tags", () => {
-		let host = mount(<TagList tags={[]} />);
+		let host = mount(<TagList>{tagsOf([])}</TagList>);
 		expect(host.querySelector("ul")).toBeNull();
 	});
 
 	test("wraps onto more lines in a narrow column, each tag kept whole", () => {
-		let host = mount(<TagList tags={TAGS} />, 160);
+		let host = mount(<TagList>{tagsOf(TAGS)}</TagList>, 160);
 		let items = [...host.querySelectorAll("li")];
 		let rows = new Set(items.map((item) => Math.round(item.getBoundingClientRect().top)));
 		expect(rows.size).toBeGreaterThan(1);
@@ -80,7 +108,6 @@ describe("TagList custom properties", () => {
 	test("restyle every link from the list's root", () => {
 		let host = mount(
 			<TagList
-				tags={TAGS}
 				style={{
 					"--ui-tag-list-link-fg": "rgb(1, 2, 3)",
 					"--ui-tag-list-link-font-family": "monospace",
@@ -92,7 +119,9 @@ describe("TagList custom properties", () => {
 					"--ui-tag-list-link-padding": "3px 6px",
 					"--ui-tag-list-link-bg": "rgb(7, 8, 9)",
 				}}
-			/>,
+			>
+				{tagsOf(TAGS)}
+			</TagList>,
 		);
 		let style = getComputedStyle(host.querySelector("[data-slot=tag-list-link]")!);
 		expect(style.color).toBe("rgb(1, 2, 3)");
@@ -108,7 +137,7 @@ describe("TagList custom properties", () => {
 	});
 
 	test("draw plain links with no chip by default", () => {
-		let style = getComputedStyle(mount(<TagList tags={TAGS} />).querySelector("a")!);
+		let style = getComputedStyle(mount(<TagList>{tagsOf(TAGS)}</TagList>).querySelector("a")!);
 		expect(style.borderTopStyle).toBe("none");
 		expect(style.paddingInlineStart).toBe("0px");
 		expect(style.backgroundColor).toBe("rgba(0, 0, 0, 0)");
@@ -117,7 +146,7 @@ describe("TagList custom properties", () => {
 
 	test("set the colour a link takes under the pointer", async () => {
 		let host = mount(
-			<TagList tags={TAGS} style={{ "--ui-tag-list-link-hover-fg": "rgb(9, 9, 9)" }} />,
+			<TagList style={{ "--ui-tag-list-link-hover-fg": "rgb(9, 9, 9)" }}>{tagsOf(TAGS)}</TagList>,
 		);
 		let link = host.querySelector("a")!;
 		await userEvent.hover(link);
@@ -125,16 +154,17 @@ describe("TagList custom properties", () => {
 	});
 
 	test("join the tags with a separator only when one is set", () => {
-		let plain = mount(<TagList tags={TAGS} />);
+		let plain = mount(<TagList>{tagsOf(TAGS)}</TagList>);
 		expect(getComputedStyle(plain.querySelectorAll("li")[0]!, "::after").content).toBe("none");
 		mounted?.cleanup();
 		document.body.replaceChildren();
 
 		let joined = mount(
 			<TagList
-				tags={TAGS}
 				style={{ "--ui-tag-list-separator": '"/"', "--ui-tag-list-separator-fg": "rgb(1, 1, 1)" }}
-			/>,
+			>
+				{tagsOf(TAGS)}
+			</TagList>,
 		);
 		let items = joined.querySelectorAll("li");
 		expect(getComputedStyle(items[0]!, "::after").content).toBe('"/"');
@@ -147,9 +177,12 @@ describe("TagList custom properties", () => {
 		let host = document.createElement("div");
 		host.style.width = "90px";
 		document.body.appendChild(host);
-		mounted = render(<TagList tags={TAGS} style={{ "--ui-tag-list-separator": '","' }} />, {
-			container: host,
-		});
+		mounted = render(
+			<TagList style={{ "--ui-tag-list-separator": '","' }}>{tagsOf(TAGS)}</TagList>,
+			{
+				container: host,
+			},
+		);
 		let items = [...host.querySelectorAll("li")];
 		let firstWrapped = items.findIndex(
 			(item) => item.getBoundingClientRect().top > items[0]!.getBoundingClientRect().top + 2,
@@ -161,7 +194,7 @@ describe("TagList custom properties", () => {
 	});
 
 	test("a caller's data-slot wins on the root", () => {
-		let host = mount(<TagList tags={TAGS} data-slot="post-tags" />);
+		let host = mount(<TagList data-slot="post-tags">{tagsOf(TAGS)}</TagList>);
 		expect(host.querySelector("ul")!.getAttribute("data-slot")).toBe("post-tags");
 	});
 });

@@ -61,8 +61,12 @@ function mount(width: number, props: PostEntry.Props = {}): { article: HTMLEleme
 	mounted = render(
 		<HeadingScope level={2}>
 			<PostEntry {...props}>
-				<PostEntry.Kind href="/?type=notes">Note</PostEntry.Kind>
-				<PostEntry.Title href="/notes/cache-keys">Cache keys</PostEntry.Title>
+				<PostEntry.Kind>
+					<PostEntry.KindLink href="/?type=notes">Note</PostEntry.KindLink>
+				</PostEntry.Kind>
+				<PostEntry.Title>
+					<PostEntry.TitleLink href="/notes/cache-keys">Cache keys</PostEntry.TitleLink>
+				</PostEntry.Title>
 				<PostEntry.Lead>Why a key's shape outlives the code that wrote it.</PostEntry.Lead>
 				<PostEntry.Meta>
 					<time datetime="2026-11-12">Nov 12</time>
@@ -186,17 +190,16 @@ describe("PostEntry", () => {
 		expect(host.querySelectorAll("[data-slot=post-entry-body] p").length).toBe(2);
 	});
 
-	test("sets an aside inside the heading and outside the title link", () => {
+	test("sets anything beside the title link inside the heading and outside the link", () => {
 		let host = document.createElement("div");
 		document.body.appendChild(host);
 		mounted = render(
 			<PostEntry>
-				<PostEntry.Title
-					href="https://example.com/rfc"
-					rel="noreferrer"
-					aside={<span>example.com</span>}
-				>
-					An RFC
+				<PostEntry.Title>
+					<PostEntry.TitleLink href="https://example.com/rfc" rel="noreferrer">
+						An RFC
+					</PostEntry.TitleLink>{" "}
+					<span>example.com</span>
 				</PostEntry.Title>
 			</PostEntry>,
 			{ container: host },
@@ -205,6 +208,7 @@ describe("PostEntry", () => {
 		let link = title.querySelector("a")!;
 		expect(link.textContent).toBe("An RFC");
 		expect(link.getAttribute("rel")).toBe("noreferrer");
+		expect(link.getAttribute("data-slot")).toBe("post-entry-title-link");
 		expect(title.textContent).toBe("An RFC example.com");
 	});
 });
@@ -357,7 +361,9 @@ function probeEntry(style: Record<string, string>, layout: PostEntry.Layout = "s
 		<PostEntry layout={layout} style={style}>
 			<PostEntry.Date date="2026-11-12" />
 			<PostEntry.Kind>Note</PostEntry.Kind>
-			<PostEntry.Title href="/notes/cache-keys">Cache keys</PostEntry.Title>
+			<PostEntry.Title>
+				<PostEntry.TitleLink href="/notes/cache-keys">Cache keys</PostEntry.TitleLink>
+			</PostEntry.Title>
 			<PostEntry.Lead>Why a key's shape outlives the code.</PostEntry.Lead>
 			<PostEntry.Meta>
 				<span>4 min</span>
@@ -434,7 +440,9 @@ describe("PostEntry custom properties", () => {
 					"--ui-post-entry-title-hover-decoration-color": "rgb(44, 55, 66)",
 				}}
 			>
-				<PostEntry.Title href="/pinned">Pinned</PostEntry.Title>
+				<PostEntry.Title>
+					<PostEntry.TitleLink href="/pinned">Pinned</PostEntry.TitleLink>
+				</PostEntry.Title>
 			</PostEntry>,
 		);
 		let link = host.querySelector<HTMLElement>("[data-slot=post-entry-title] a")!;
@@ -448,7 +456,9 @@ describe("PostEntry custom properties", () => {
 	test("underlines a hovered title in the brand colour by default", async () => {
 		let host = mountProbe(
 			<PostEntry>
-				<PostEntry.Title href="/pinned">Pinned</PostEntry.Title>
+				<PostEntry.Title>
+					<PostEntry.TitleLink href="/pinned">Pinned</PostEntry.TitleLink>
+				</PostEntry.Title>
 			</PostEntry>,
 		);
 		host.style.setProperty("--ui-brand-fg", "rgb(1, 99, 2)");
@@ -540,7 +550,9 @@ describe("PostEntry.Date", () => {
 		let host = mountProbe(
 			<PostEntry layout="row">
 				<PostEntry.Date date="2026-11-12" />
-				<PostEntry.Title href="/a">A title</PostEntry.Title>
+				<PostEntry.Title>
+					<PostEntry.TitleLink href="/a">A title</PostEntry.TitleLink>
+				</PostEntry.Title>
 				<PostEntry.Meta>
 					<span>4 min</span>
 				</PostEntry.Meta>
@@ -569,15 +581,17 @@ describe("PostEntry.Date", () => {
 	});
 });
 
-describe("PostEntry.Date narrow", () => {
-	/** A `row` entry whose date opens the meta line when narrow, with or without a kind. */
+describe("PostEntry.Date order", () => {
+	/** A `row` entry whose date is written after the title, with or without a kind. */
 	function dateInMeta(kind: boolean) {
 		return (
 			<PostEntry layout="row">
-				<PostEntry.Date date="2026-11-12" narrow="meta" />
 				{kind ? <PostEntry.Kind>Note</PostEntry.Kind> : null}
-				<PostEntry.Title href="/a">A title</PostEntry.Title>
+				<PostEntry.Title>
+					<PostEntry.TitleLink href="/a">A title</PostEntry.TitleLink>
+				</PostEntry.Title>
 				<PostEntry.Lead>One line that explains it.</PostEntry.Lead>
+				<PostEntry.Date date="2026-11-12" />
 				<PostEntry.Meta>
 					<span>4 min</span>
 				</PostEntry.Meta>
@@ -590,7 +604,7 @@ describe("PostEntry.Date narrow", () => {
 		return host.querySelector(`[data-slot=post-entry-${slot}]`)!.getBoundingClientRect();
 	}
 
-	test("meta opens the meta line in the text column on a phone", () => {
+	test("a date after the title opens the meta line in the text column on a phone", () => {
 		let host = mountProbe(dateInMeta(true), NARROW);
 		let date = rectOf(host, "date");
 		let meta = rectOf(host, "meta");
@@ -602,7 +616,7 @@ describe("PostEntry.Date narrow", () => {
 		expect(getComputedStyle(time, "::after").content).toBe('"·"');
 	});
 
-	test("meta opens the meta line at the start of an entry without a kind", () => {
+	test("a date after the title opens the meta line of an entry without a kind", () => {
 		let host = mountProbe(dateInMeta(false), NARROW);
 		let date = rectOf(host, "date");
 		expect(date.left).toBe(rectOf(host, "parts").left);
@@ -610,28 +624,27 @@ describe("PostEntry.Date narrow", () => {
 		expect(Math.abs(date.top - rectOf(host, "meta").top)).toBeLessThan(4);
 	});
 
-	test("meta keeps the date's own column in a wide row", () => {
+	test("a date after the title keeps the date's own column in a wide row", () => {
 		let host = mountProbe(dateInMeta(true));
 		expect(rectOf(host, "date").right).toBeLessThan(rectOf(host, "kind").left);
 		expect(Math.abs(rectOf(host, "date").top - rectOf(host, "title").top)).toBeLessThan(8);
 	});
 
-	test("gutter is the default, under the kind", () => {
+	test("a date before the title sits under the kind on a phone", () => {
 		let host = mountProbe(probeEntry({}, "row"), NARROW);
-		expect(host.querySelector("time")!.getAttribute("data-narrow")).toBe("gutter");
 		expect(rectOf(host, "date").left).toBe(rectOf(host, "kind").left);
+		expect(getComputedStyle(host.querySelector("time")!, "::after").content).toBe("none");
 	});
 });
 
-describe("PostEntry.Title link", () => {
-	test("sets aria, data and rel attributes on the title's link", () => {
+describe("PostEntry.TitleLink", () => {
+	test("sets native aria, data and rel attributes on the title's link", () => {
 		let host = mountProbe(
 			<PostEntry>
-				<PostEntry.Title
-					href="/a"
-					link={{ "aria-current": "page", "data-row": "a", rel: "bookmark" }}
-				>
-					A title
+				<PostEntry.Title>
+					<PostEntry.TitleLink href="/a" aria-current="page" data-row="a" rel="bookmark">
+						A title
+					</PostEntry.TitleLink>
 				</PostEntry.Title>
 			</PostEntry>,
 		);
@@ -641,18 +654,23 @@ describe("PostEntry.Title link", () => {
 		expect(link.getAttribute("rel")).toBe("bookmark");
 		expect(link.getAttribute("href")).toBe("/a");
 	});
+});
 
-	test("the title's own rel wins over the link's", () => {
+describe("PostEntry.KindLink", () => {
+	test("links the kind in the kind's colour", () => {
 		let host = mountProbe(
-			<PostEntry>
-				<PostEntry.Title href="/a" rel="noreferrer" link={{ rel: "bookmark" }}>
-					A title
-				</PostEntry.Title>
+			<PostEntry style={{ "--ui-post-entry-kind-fg": "rgb(3, 2, 1)" }}>
+				<PostEntry.Kind>
+					<PostEntry.KindLink href="/?type=notes" aria-label="Every note">
+						Note
+					</PostEntry.KindLink>
+				</PostEntry.Kind>
 			</PostEntry>,
 		);
-		expect(host.querySelector("[data-slot=post-entry-title] a")!.getAttribute("rel")).toBe(
-			"noreferrer",
-		);
+		let link = host.querySelector<HTMLElement>("[data-slot=post-entry-kind-link]")!;
+		expect(link.getAttribute("href")).toBe("/?type=notes");
+		expect(link.getAttribute("aria-label")).toBe("Every note");
+		expect(getComputedStyle(link).color).toBe("rgb(3, 2, 1)");
 	});
 });
 
@@ -661,8 +679,8 @@ describe("PostEntry data-slot", () => {
 		let host = mountProbe(
 			<PostEntry layout="row" data-slot="index-row">
 				<PostEntry.Kind data-slot="index-kind">Note</PostEntry.Kind>
-				<PostEntry.Title data-slot="index-title" href="/a">
-					A title
+				<PostEntry.Title data-slot="index-title">
+					<PostEntry.TitleLink href="/a">A title</PostEntry.TitleLink>
 				</PostEntry.Title>
 				<PostEntry.Meta data-slot="index-meta">
 					<span>4 min</span>

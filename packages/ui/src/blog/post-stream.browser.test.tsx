@@ -44,10 +44,13 @@ function mountSections(): HTMLElement {
 		<HeadingScope level={2}>
 			<PostStream>
 				{MONTHS.map((month) => (
-					<PostStream.Section heading={month.label} id={month.id}>
+					<PostStream.Section id={month.id}>
+						<PostStream.Heading>{month.label}</PostStream.Heading>
 						{month.titles.map((title) => (
 							<PostEntry>
-								<PostEntry.Title href={`/${title}`}>{title}</PostEntry.Title>
+								<PostEntry.Title>
+									<PostEntry.TitleLink href={`/${title}`}>{title}</PostEntry.TitleLink>
+								</PostEntry.Title>
 								<PostEntry.Lead>A lead long enough to give the entry some height.</PostEntry.Lead>
 							</PostEntry>
 						))}
@@ -64,22 +67,20 @@ describe("PostStream", () => {
 	test("names each section by its heading, one level above the entries' titles", () => {
 		let scroller = mountSections();
 		let sections = [...scroller.querySelectorAll("section")];
-		expect(sections.map((section) => section.getAttribute("aria-labelledby"))).toEqual([
-			"2026-11",
-			"2026-10",
-		]);
-		let heading = document.getElementById("2026-11")!;
+		expect(sections.map((section) => section.id)).toEqual(["2026-11", "2026-10"]);
+		let heading = document.getElementById(sections[0]!.getAttribute("aria-labelledby")!)!;
 		expect(heading.tagName).toBe("H2");
 		expect(heading.textContent).toBe("November 2026");
 		expect(sections[0]!.querySelector("[data-slot=post-entry-title]")!.tagName).toBe("H3");
 	});
 
-	test("gives a section without an id a heading id of its own", () => {
+	test("ties every section to its own heading's generated id", () => {
 		let host = document.createElement("div");
 		document.body.appendChild(host);
 		mounted = render(
 			<PostStream>
-				<PostStream.Section heading="2025">
+				<PostStream.Section>
+					<PostStream.Heading id="ignored">2025</PostStream.Heading>
 					<PostEntry>
 						<PostEntry.Title>Entry</PostEntry.Title>
 					</PostEntry>
@@ -91,6 +92,34 @@ describe("PostStream", () => {
 		let id = section.getAttribute("aria-labelledby")!;
 		expect(id).not.toBe("");
 		expect(document.getElementById(id)?.textContent).toBe("2025");
+	});
+
+	test("draws a heading alone at the ambient level", () => {
+		let host = document.createElement("div");
+		document.body.appendChild(host);
+		mounted = render(
+			<HeadingScope level={3}>
+				<PostStream.Heading id="solo">2024</PostStream.Heading>
+			</HeadingScope>,
+			{ container: host },
+		);
+		let heading = host.querySelector("[data-slot=post-stream-heading]")!;
+		expect(heading.tagName).toBe("H3");
+		expect(heading.id).toBe("solo");
+	});
+
+	test("sets a section's first entry under its heading, and the rest a gap apart", () => {
+		let scroller = mountSections();
+		let section = scroller.querySelector("section")!;
+		let heading = section.querySelector("[data-slot=post-stream-heading]")!.getBoundingClientRect();
+		let entries = [...section.querySelectorAll("article")].map((entry) =>
+			entry.getBoundingClientRect(),
+		);
+		expect(entries[0]!.top - heading.bottom).toBeCloseTo(20, 0);
+		expect(entries[1]!.top - entries[0]!.bottom).toBeCloseTo(40, 0);
+		expect(getComputedStyle(section.querySelectorAll("article")[0]!, "::before").content).toBe(
+			"none",
+		);
 	});
 
 	test("sticks a heading to the top while its section scrolls, then lets the next replace it", () => {
@@ -153,7 +182,8 @@ function mountStyled(style: Record<string, string>, sectionSlot?: string): HTMLE
 	document.body.appendChild(host);
 	mounted = render(
 		<PostStream style={style}>
-			<PostStream.Section heading="November 2026" data-slot={sectionSlot}>
+			<PostStream.Section data-slot={sectionSlot}>
+				<PostStream.Heading>November 2026</PostStream.Heading>
 				<PostEntry>
 					<PostEntry.Title>One</PostEntry.Title>
 				</PostEntry>
@@ -161,7 +191,8 @@ function mountStyled(style: Record<string, string>, sectionSlot?: string): HTMLE
 					<PostEntry.Title>Two</PostEntry.Title>
 				</PostEntry>
 			</PostStream.Section>
-			<PostStream.Section heading="October 2026">
+			<PostStream.Section>
+				<PostStream.Heading>October 2026</PostStream.Heading>
 				<PostEntry>
 					<PostEntry.Title>Three</PostEntry.Title>
 				</PostEntry>
@@ -174,8 +205,7 @@ function mountStyled(style: Record<string, string>, sectionSlot?: string): HTMLE
 
 /** The second entry's hairline, drawn on its `::before`. */
 function hairline(host: HTMLElement): CSSStyleDeclaration {
-	let entries = host.querySelector("[data-slot=post-stream-entries]")!;
-	return getComputedStyle(entries.children[1]!, "::before");
+	return getComputedStyle(host.querySelectorAll("article")[1]!, "::before");
 }
 
 describe("PostStream custom properties", () => {
@@ -230,8 +260,10 @@ describe("PostStream custom properties", () => {
 			"--ui-post-stream-entries-padding": "33px",
 			"--ui-post-stream-section-gap": "70px",
 		});
-		let entries = host.querySelector("[data-slot=post-stream-entries]")!;
-		expect(getComputedStyle(entries).paddingBlockStart).toBe("33px");
+		let heading = host.querySelector("[data-slot=post-stream-heading]")!.getBoundingClientRect();
+		let first = host.querySelector("article")!;
+		expect(getComputedStyle(first).marginBlockStart).toBe("33px");
+		expect(first.getBoundingClientRect().top - heading.bottom).toBeCloseTo(33, 0);
 		expect(getComputedStyle(host.querySelector("[data-slot=post-stream]")!).rowGap).toBe("70px");
 	});
 

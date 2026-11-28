@@ -1,7 +1,7 @@
 /**
- * One section of a blog's sidebar: a short uppercase heading under a brand rule, then its
- * content (recent posts, categories, a tag cloud, a sign-up). Each widget is a labelled
- * section, so the sidebar reads as a list of landmarks a reader can skip between.
+ * One section of a blog's sidebar: a {@link Widget.Heading} under a brand rule, then its
+ * content (recent posts, categories, a tag cloud, a sign-up). Each widget is a section named
+ * by its heading, so the sidebar reads as a list of landmarks a reader can skip between.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -48,10 +48,17 @@ export namespace Widget {
 		"--ui-widget-rule-width"?: string;
 	}
 
-	/** Every native `<section>` attribute, plus the widget's heading. */
-	export interface Props extends TagProps<"section"> {
-		/** The widget's title, which also names its section. */
-		heading: RemixNode;
+	/** Every native `<section>` attribute. */
+	export interface Props extends TagProps<"section"> {}
+
+	/** What a widget shares with its heading. */
+	export interface Context {
+		/** The heading's `id`, which names the widget's section. */
+		headingId: string;
+	}
+
+	/** Every native heading attribute, plus its level. */
+	export interface HeadingProps extends TagProps<"h2"> {
 		/** Heading level; defaults to the ambient `HeadingScope`, or 2 without one. */
 		level?: HeadingLevel;
 		children?: RemixNode;
@@ -59,34 +66,56 @@ export namespace Widget {
 }
 
 /**
- * Renders a `<section>` named by its heading, the heading ruled above in the brand colour,
- * with the children stacked under it. Restyle the heading and its rule through
- * {@link Widget.CustomProperties}.
+ * Renders a `<section>` named by its {@link Widget.Heading}, stacking the heading and the
+ * rest of its children. Restyle the heading and its rule through
+ * {@link Widget.CustomProperties} on the widget.
  *
  * @param handle Runtime handle carrying the section's props.
  * @returns The render function producing the widget.
  * @example
- * <Widget heading="Recent posts">
+ * <Widget>
+ * 	<Widget.Heading>Recent posts</Widget.Heading>
  * 	<ul>…</ul>
  * </Widget>
  */
-export function Widget(handle: Handle<Widget.Props>) {
+export function Widget(handle: Handle<Widget.Props, Widget.Context>) {
+	let headingId = `${handle.id}-heading`;
 	return () => {
-		let { heading, level, children, mix, ...rest } = handle.props;
-		let Tag = TAG_BY_LEVEL[level ?? readAmbientLevel(handle) ?? DEFAULT_LEVEL];
-		let headingId = `${handle.id}-heading`;
-
+		let { mix, ...rest } = handle.props;
+		handle.context.set({ headingId });
 		return (
 			<section
 				data-slot="widget"
 				aria-labelledby={headingId}
 				{...rest}
 				mix={mergeMix([vstack({ gap: 3, align: "stretch" }), raw({ minInlineSize: 0 })], mix)}
-			>
-				<Tag
-					id={headingId}
-					data-slot="widget-heading"
-					mix={[
+			/>
+		);
+	};
+}
+
+/**
+ * The widget's title, ruled above in the brand colour and set small in upper case. Inside a
+ * {@link Widget} its `id` is the one the widget is named by.
+ *
+ * @param handle Runtime handle carrying the heading's props.
+ * @returns The render function producing the heading.
+ * @example <Widget.Heading>Categories</Widget.Heading>
+ * @example <Widget.Heading level={3}>Categories</Widget.Heading>
+ */
+Widget.Heading = function WidgetHeading(handle: Handle<Widget.HeadingProps>) {
+	return () => {
+		let { id, level, mix, ...rest } = handle.props;
+		let context = handle.context.get(Widget) as Widget.Context | undefined;
+		let Tag = TAG_BY_LEVEL[level ?? readAmbientLevel(handle) ?? DEFAULT_LEVEL];
+		return (
+			<Tag
+				data-slot="widget-heading"
+				{...rest}
+				id={context?.headingId ?? id}
+				data-widget-part="heading"
+				mix={mergeMix(
+					[
 						m(0),
 						text("xs"),
 						raw({
@@ -101,12 +130,10 @@ export function Widget(handle: Handle<Widget.Props>) {
 							borderBlockStartStyle: "solid",
 							borderBlockStartColor: "var(--ui-widget-rule-color, var(--ui-brand-bg-solid))",
 						}),
-					]}
-				>
-					{heading}
-				</Tag>
-				{children}
-			</section>
+					],
+					mix,
+				)}
+			/>
 		);
 	};
-}
+};

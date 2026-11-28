@@ -1,7 +1,7 @@
 /**
- * Every post on one page, one dense line each (day, kind, title), grouped under headings such
- * as years or months with each group's count. With more than one group a jump list leads to
- * each, so a long archive fits in a few screens and any group is one click away.
+ * Every post on one page, one dense line each, built from parts: groups under headings such as
+ * years, entries with a day, kind and title, and an optional jump list to each group. The
+ * caller writes the parts it needs in the order it wants, so a long archive fits in a few screens.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -33,30 +33,33 @@ const DAY_COLUMN = "var(--ui-archive-list-day-width, 4.5rem)";
 /** Heading level for group titles where no `HeadingScope` sets one: sections under a page's h1. */
 const DEFAULT_LEVEL: HeadingLevel = 2;
 
+/** How {@link ArchiveList.Day} writes its day: short month and day, as a dense index reads. */
+const DAY_FORMAT: Intl.DateTimeFormatOptions = { month: "short", day: "numeric", timeZone: "UTC" };
+
+/** Selects an entry's day among its line's parts, by the marker the kit owns. */
+const DAY = "[data-archive-list-part='day']";
+
+/** Selects an entry's kind among its line's parts. */
+const KIND = "[data-archive-list-part='kind']";
+
+/** Selects the title, or the line holding it, among an entry's parts. */
+const TITLE = ":is([data-archive-list-part='title'], [data-archive-list-part='main'])";
+
+/** Selects an extra placed directly in an entry, which takes a column at the line's end. */
+const EXTRA = "[data-archive-list-part='extra']";
+
 /**
- * Prop types for {@link ArchiveList}.
+ * Prop types for {@link ArchiveList} and its compound parts.
  */
 export namespace ArchiveList {
-	/** One post in a group. */
-	export interface Entry {
-		/** The day it went out, as `YYYY-MM-DD`. */
-		date: string;
-		title: string;
-		href: string;
-		/** A short label for its type, such as "Note" or "Link". */
-		kind?: string;
-		/** Set before the title on its line, such as a status mark or an icon. */
-		lead?: RemixNode;
-		/** Set after the title on its line, such as a badge or a host chip. */
-		extra?: RemixNode;
+	/** What the archive shares with its parts. */
+	export interface Context {
+		locale: string;
 	}
 
-	/** A run of entries under one heading, such as a year or a month. */
-	export interface Group {
-		label: string;
-		/** The heading's id, which the jump list and outside links target, such as `2026-11`. */
-		id?: string;
-		entries: Entry[];
+	/** What a group shares with its heading. */
+	export interface GroupContext {
+		headingId: string;
 	}
 
 	/**
@@ -104,307 +107,507 @@ export namespace ArchiveList {
 		"--ui-archive-list-scroll-margin"?: string;
 	}
 
-	/** Every native `<div>` attribute, plus the groups and their copy. */
-	export interface Props extends Omit<TagProps<"div">, "children"> {
-		groups: Group[];
+	/** Every native `<div>` attribute, plus the locale its days are written in. */
+	export interface Props extends TagProps<"div"> {
 		/**
 		 * Locale the days are written in, read as calendar dates in UTC.
 		 *
 		 * @default "en-US"
 		 */
 		locale?: string;
-		/** Group heading level; defaults to the ambient `HeadingScope`, or 2 without one. */
-		level?: HeadingLevel;
-		/**
-		 * Names the jump list shown when there is more than one group; `false` leaves it out.
-		 *
-		 * @default "Jump to"
-		 */
-		jumpLabel?: string | false;
-		/**
-		 * Each group's count, beside its heading; an empty string leaves the count out.
-		 *
-		 * @default (count) => count === 1 ? "1 post" : `${count} posts`
-		 */
-		countLabel?: (count: number) => string;
-		/**
-		 * Where an entry's `extra` sits: `inline` after the title on its line, or `end` in a
-		 * column aligned to the line's end once the list is 32rem wide, under the title before.
-		 *
-		 * @default "inline"
-		 */
-		extraPlacement?: "inline" | "end";
 	}
+
+	/** Every native `<nav>` attribute; `aria-label` names the landmark, "Jump to" by default. */
+	export interface JumpProps extends TagProps<"nav"> {}
+
+	/** Every native `<a>` attribute, with the group's heading, such as `#2026`, as `href`. */
+	export type JumpLinkProps = TagProps<"a"> & { href: string };
+
+	/** Every native `<section>` attribute, with `id` naming the group's heading. */
+	export interface GroupProps extends TagProps<"section"> {
+		/** The heading's id, which jump links and outside links target, such as `2026-11`. */
+		id?: string;
+	}
+
+	/** Every native heading attribute, plus its level. */
+	export interface HeadingProps extends TagProps<"h2"> {
+		/** Defaults to the ambient `HeadingScope`, or 2 without one. */
+		level?: HeadingLevel;
+	}
+
+	/** Every native `<span>` attribute. */
+	export interface CountProps extends TagProps<"span"> {}
+
+	/** Every native `<ol>` attribute. */
+	export interface EntriesProps extends TagProps<"ol"> {}
+
+	/** Every native `<li>` attribute. */
+	export interface EntryProps extends TagProps<"li"> {}
+
+	/** Every native `<time>` attribute, plus the day it states. */
+	export interface DayProps extends Omit<TagProps<"time">, "datetime"> {
+		/** The day it went out, as `YYYY-MM-DD`, read as a calendar date in UTC. */
+		date: string;
+		/** Replaces the formatted day as the visible text; `datetime` still carries `date`. */
+		children?: RemixNode;
+	}
+
+	/** Every native `<span>` attribute. */
+	export interface KindProps extends TagProps<"span"> {}
+
+	/** Every native `<span>` attribute. */
+	export interface MainProps extends TagProps<"span"> {}
+
+	/** Every native `<a>` attribute, with the post's address. */
+	export type TitleProps = TagProps<"a"> & { href: string };
+
+	/** Every native `<span>` attribute. */
+	export interface ExtraProps extends TagProps<"span"> {}
 }
 
 /**
- * Renders the archive: a jump list when there is more than one group, then each group as a
- * section with its heading, count and an ordered list of entries; an entry's `lead` and `extra`
- * sit before and after its title. Entries set the day, kind
- * and title in one row once the list is 32rem wide, with the kind under the title before that.
+ * Renders the archive as a column of its parts, a size container so each entry's columns
+ * follow the list's own width, sharing `locale` with every {@link ArchiveList.Day}.
  * Restyle the lines through {@link ArchiveList.CustomProperties}.
  *
  * @param handle Runtime handle carrying the archive's props.
  * @returns The render function producing the archive.
  * @example
- * <ArchiveList
- * 	groups={[
- * 		{ label: "2026", id: "2026", entries: [{ date: "2026-11-02", title: "Hello", href: "/hello", kind: "Note" }] },
- * 	]}
- * />
+ * <ArchiveList>
+ * 	<ArchiveList.Group id="2026">
+ * 		<ArchiveList.Heading>2026 <ArchiveList.Count>1 post</ArchiveList.Count></ArchiveList.Heading>
+ * 		<ArchiveList.Entries>
+ * 			<ArchiveList.Entry>
+ * 				<ArchiveList.Day date="2026-11-02" />
+ * 				<ArchiveList.Kind>Note</ArchiveList.Kind>
+ * 				<ArchiveList.Title href="/hello">Hello</ArchiveList.Title>
+ * 			</ArchiveList.Entry>
+ * 		</ArchiveList.Entries>
+ * 	</ArchiveList.Group>
+ * </ArchiveList>
  */
-export function ArchiveList(handle: Handle<ArchiveList.Props>) {
+export function ArchiveList(handle: Handle<ArchiveList.Props, ArchiveList.Context>) {
 	return () => {
-		let {
-			groups,
-			locale = "en-US",
-			level,
-			jumpLabel = "Jump to",
-			countLabel = defaultCountLabel,
-			extraPlacement = "inline",
-			mix,
-			...rest
-		} = handle.props;
-		let Tag = TAG_BY_LEVEL[level ?? readAmbientLevel(handle) ?? DEFAULT_LEVEL];
-		let format = new Intl.DateTimeFormat(locale, {
-			month: "short",
-			day: "numeric",
-			timeZone: "UTC",
-		});
-		let ids = groups.map((group, index) => group.id ?? `${handle.id}-group-${index}`);
-
+		let { locale = "en-US", mix, ...rest } = handle.props;
+		handle.context.set({ locale });
 		return (
 			<div
 				data-slot="archive-list"
 				{...rest}
 				mix={mergeMix([container(CONTAINER_NAME, "inline-size"), vstack({ gap: 8 })], mix)}
-			>
-				{groups.length > 1 && jumpLabel !== false ? (
-					<nav aria-label={jumpLabel} data-slot="archive-list-jump">
-						<ul
-							mix={[
-								m(0),
-								p(0),
-								listStyle(),
-								hstack({ gap: 4, align: "baseline" }),
-								raw({ flexWrap: "wrap", rowGap: "0.25rem" }),
-							]}
-						>
-							{groups.map((group, index) => (
-								<li key={ids[index]}>
-									<a
-										href={`#${ids[index]}`}
-										mix={[text("sm"), tabularNums(), quietLink("neutral.muted")]}
-									>
-										{group.label}
-									</a>
-								</li>
-							))}
-						</ul>
-					</nav>
-				) : null}
-				{groups.map((group, index) => (
-					<section
-						key={ids[index]}
-						aria-labelledby={ids[index]}
-						data-slot="archive-list-group"
-						mix={[vstack({ gap: 2, align: "stretch" })]}
-					>
-						<Tag
-							id={ids[index]}
-							data-slot="archive-list-heading"
-							mix={[
-								m(0),
-								hstack({ gap: 3, align: "baseline" }),
-								raw({
-									fontFamily: "var(--ui-archive-list-heading-font-family, inherit)",
-									fontSize: "var(--ui-archive-list-heading-font-size, var(--ui-text-xl, 1.25rem))",
-									lineHeight: "var(--ui-leading-xl, 1.4)",
-									fontWeight: "var(--ui-archive-list-heading-font-weight, 700)",
-									letterSpacing:
-										"var(--ui-archive-list-heading-letter-spacing, var(--ui-tracking-tight, -0.025em))",
-									textTransform: "var(--ui-archive-list-heading-text-transform, none)",
-									color: "var(--ui-archive-list-heading-fg, var(--ui-neutral-fg-emphasis))",
-									paddingBlockEnd: "0.5rem",
-									borderBlockEnd:
-										"1px solid var(--ui-archive-list-heading-border-color, var(--ui-neutral-border-strong))",
-									scrollMarginBlockStart: "var(--ui-archive-list-scroll-margin, 1rem)",
-								}),
-							]}
-						>
-							{group.label}
-							<GroupCount label={countLabel(group.entries.length)} />
-						</Tag>
-						<ol mix={[m(0), p(0), listStyle()]}>
-							{group.entries.map((entry) => {
-								let inlineExtra = extraPlacement === "inline" ? entry.extra : undefined;
-								let endExtra = extraPlacement === "end" ? entry.extra : undefined;
-								return (
-									<li
-										key={entry.href}
-										data-slot="archive-list-entry"
-										mix={[
-											raw({
-												display: "grid",
-												gridTemplateColumns: `${DAY_COLUMN} minmax(0, 1fr)`,
-												columnGap: "1rem",
-												rowGap: "0.125rem",
-												alignItems: "baseline",
-												paddingBlock: "0.5rem",
-												borderBlockEnd:
-													"1px var(--ui-archive-list-rule-style, solid) var(--ui-archive-list-rule-color, var(--ui-neutral-border))",
-											}),
-											at(
-												KIND_COLUMN_WIDTH,
-												CONTAINER_NAME,
-												raw({
-													gridTemplateColumns:
-														endExtra === undefined
-															? `${DAY_COLUMN} 6rem minmax(0, 1fr)`
-															: `${DAY_COLUMN} 6rem minmax(0, 1fr) auto`,
-												}),
-											),
-										]}
-									>
-										<time
-											datetime={entry.date}
-											mix={[
-												text("sm"),
-												tabularNums(),
-												raw({
-													color: "var(--ui-archive-list-day-fg, var(--ui-neutral-fg-muted))",
-													fontFamily: "var(--ui-archive-list-day-font-family, inherit)",
-												}),
-											]}
-										>
-											{format.format(new Date(`${entry.date}T00:00:00Z`))}
-										</time>
-										{inlineExtra === undefined && entry.lead === undefined ? (
-											<a
-												href={entry.href}
-												data-slot="archive-list-title"
-												mix={[titleLink(), titlePlacement()]}
-											>
-												{entry.title}
-											</a>
-										) : (
-											<span
-												data-slot="archive-list-main"
-												mix={[
-													titlePlacement(),
-													raw({
-														display: "flex",
-														flexWrap: "wrap",
-														alignItems: "baseline",
-														columnGap: "0.5rem",
-														rowGap: "0.125rem",
-														minInlineSize: 0,
-													}),
-												]}
-											>
-												{entry.lead === undefined ? null : (
-													<span data-slot="archive-list-lead">{entry.lead}</span>
-												)}
-												<a href={entry.href} data-slot="archive-list-title" mix={[titleLink()]}>
-													{entry.title}
-												</a>
-												{inlineExtra === undefined ? null : (
-													<span data-slot="archive-list-extra">{inlineExtra}</span>
-												)}
-											</span>
-										)}
-										{entry.kind === undefined ? null : (
-											<span
-												data-slot="archive-list-kind"
-												mix={[
-													weight("semibold"),
-													raw({
-														fontSize:
-															"var(--ui-archive-list-kind-font-size, var(--ui-text-xs, 0.75rem))",
-														lineHeight: "var(--ui-leading-xs, calc(1 / 0.75))",
-														letterSpacing:
-															"var(--ui-archive-list-kind-letter-spacing, var(--ui-tracking-wide, 0.025em))",
-														color: "var(--ui-archive-list-kind-fg, var(--ui-neutral-fg-muted))",
-														fontFamily: "var(--ui-archive-list-kind-font-family, inherit)",
-														textTransform: "uppercase",
-														gridColumn: "2",
-														gridRow: "2",
-													}),
-													at(KIND_COLUMN_WIDTH, CONTAINER_NAME, raw({ gridRow: "1" })),
-												]}
-											>
-												{entry.kind}
-											</span>
-										)}
-										{endExtra === undefined ? null : (
-											<span
-												data-slot="archive-list-extra"
-												mix={[
-													raw({ gridColumn: "2", justifySelf: "start" }),
-													at(
-														KIND_COLUMN_WIDTH,
-														CONTAINER_NAME,
-														raw({ gridColumn: "4", gridRow: "1", justifySelf: "end" }),
-													),
-												]}
-											>
-												{endExtra}
-											</span>
-										)}
-									</li>
-								);
-							})}
-						</ol>
-					</section>
-				))}
-			</div>
+			/>
 		);
 	};
 }
 
-namespace GroupCount {
-	export interface Props {
-		label: string;
-	}
-}
+/**
+ * A row of links to each group, for an archive long enough that a reader skips ahead.
+ *
+ * @param handle Runtime handle carrying the navigation's props.
+ * @returns The render function producing the jump list.
+ * @example
+ * <ArchiveList.Jump>
+ * 	<ArchiveList.JumpLink href="#2026">2026</ArchiveList.JumpLink>
+ * </ArchiveList.Jump>
+ */
+ArchiveList.Jump = function ArchiveListJump(handle: Handle<ArchiveList.JumpProps>) {
+	return () => {
+		let { children, ...rest } = handle.props;
+		return (
+			<nav data-slot="archive-list-jump" aria-label="Jump to" {...rest}>
+				<ul
+					mix={[
+						m(0),
+						p(0),
+						listStyle(),
+						hstack({ gap: 4, align: "baseline" }),
+						raw({ flexWrap: "wrap", rowGap: "0.25rem" }),
+					]}
+				>
+					{children}
+				</ul>
+			</nav>
+		);
+	};
+};
 
-/** A group's count beside its heading, quieter than the label; an empty label draws nothing. */
-function GroupCount(handle: Handle<GroupCount.Props>) {
-	return () =>
-		handle.props.label === "" ? null : (
+/**
+ * One group's link in the jump list, quiet until hovered.
+ *
+ * @param handle Runtime handle carrying the link's props.
+ * @returns The render function producing the list item and its link.
+ * @example <ArchiveList.JumpLink href="#2026">2026</ArchiveList.JumpLink>
+ */
+ArchiveList.JumpLink = function ArchiveListJumpLink(handle: Handle<ArchiveList.JumpLinkProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<li>
+				<a
+					data-slot="archive-list-jump-link"
+					{...rest}
+					mix={mergeMix([text("sm"), tabularNums(), quietLink("neutral.muted")], mix)}
+				/>
+			</li>
+		);
+	};
+};
+
+/**
+ * A run of entries under one heading, such as a year or a month, named by that heading; its
+ * `id` lands on the heading, so a jump link scrolls to the heading itself.
+ *
+ * @param handle Runtime handle carrying the section's props.
+ * @returns The render function producing the section.
+ * @example <ArchiveList.Group id="2026">…</ArchiveList.Group>
+ */
+ArchiveList.Group = function ArchiveListGroup(
+	handle: Handle<ArchiveList.GroupProps, ArchiveList.GroupContext>,
+) {
+	return () => {
+		let { id, mix, ...rest } = handle.props;
+		let headingId = id ?? `${handle.id}-heading`;
+		handle.context.set({ headingId });
+		return (
+			<section
+				data-slot="archive-list-group"
+				aria-labelledby={headingId}
+				{...rest}
+				mix={mergeMix([vstack({ gap: 2, align: "stretch" })], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * The group's heading, carrying the group's id; it sits under a rule and clears a sticky
+ * header by `--ui-archive-list-scroll-margin` when jumped to.
+ *
+ * @param handle Runtime handle carrying the heading's props.
+ * @returns The render function producing the heading.
+ * @example <ArchiveList.Heading>2026 <ArchiveList.Count>12 posts</ArchiveList.Count></ArchiveList.Heading>
+ */
+ArchiveList.Heading = function ArchiveListHeading(handle: Handle<ArchiveList.HeadingProps>) {
+	return () => {
+		let { level, mix, ...rest } = handle.props;
+		let group = readGroup(handle);
+		let Tag = TAG_BY_LEVEL[level ?? readAmbientLevel(handle) ?? DEFAULT_LEVEL];
+		return (
+			<Tag
+				id={group?.headingId}
+				data-slot="archive-list-heading"
+				{...rest}
+				mix={mergeMix(
+					[
+						m(0),
+						hstack({ gap: 3, align: "baseline" }),
+						raw({
+							fontFamily: "var(--ui-archive-list-heading-font-family, inherit)",
+							fontSize: "var(--ui-archive-list-heading-font-size, var(--ui-text-xl, 1.25rem))",
+							lineHeight: "var(--ui-leading-xl, 1.4)",
+							fontWeight: "var(--ui-archive-list-heading-font-weight, 700)",
+							letterSpacing:
+								"var(--ui-archive-list-heading-letter-spacing, var(--ui-tracking-tight, -0.025em))",
+							textTransform: "var(--ui-archive-list-heading-text-transform, none)",
+							color: "var(--ui-archive-list-heading-fg, var(--ui-neutral-fg-emphasis))",
+							paddingBlockEnd: "0.5rem",
+							borderBlockEnd:
+								"1px solid var(--ui-archive-list-heading-border-color, var(--ui-neutral-border-strong))",
+							scrollMarginBlockStart: "var(--ui-archive-list-scroll-margin, 1rem)",
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * A group's count beside its heading's label, quieter and in the body weight.
+ *
+ * @param handle Runtime handle carrying the span's props.
+ * @returns The render function producing the count.
+ * @example <ArchiveList.Count>12 posts</ArchiveList.Count>
+ */
+ArchiveList.Count = function ArchiveListCount(handle: Handle<ArchiveList.CountProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
 			<span
 				data-slot="archive-list-count"
-				mix={[text("sm"), weight("normal"), tracking("normal"), fg("neutral.muted")]}
-			>
-				{handle.props.label}
-			</span>
+				{...rest}
+				mix={mergeMix([text("sm"), weight("normal"), tracking("normal"), fg("neutral.muted")], mix)}
+			/>
 		);
+	};
+};
+
+/**
+ * The ordered list holding a group's entries.
+ *
+ * @param handle Runtime handle carrying the list's props.
+ * @returns The render function producing the list.
+ * @example <ArchiveList.Entries>{entries}</ArchiveList.Entries>
+ */
+ArchiveList.Entries = function ArchiveListEntries(handle: Handle<ArchiveList.EntriesProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<ol
+				data-slot="archive-list-entries"
+				{...rest}
+				mix={mergeMix([m(0), p(0), listStyle()], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * One post's line: a grid with the day first, then the title, with the kind under the title
+ * until the list is 32rem wide and in its own column before the title from then on. An
+ * {@link ArchiveList.Extra} placed directly in the entry takes a column at the line's end; a
+ * part left out takes no column, so give an entry an empty `Kind` to align it with kinded ones.
+ *
+ * @param handle Runtime handle carrying the list item's props.
+ * @returns The render function producing the entry.
+ * @example
+ * <ArchiveList.Entry>
+ * 	<ArchiveList.Day date="2026-11-02" />
+ * 	<ArchiveList.Title href="/hello">Hello</ArchiveList.Title>
+ * </ArchiveList.Entry>
+ */
+ArchiveList.Entry = function ArchiveListEntry(handle: Handle<ArchiveList.EntryProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<li
+				data-slot="archive-list-entry"
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({
+							display: "grid",
+							columnGap: "1rem",
+							rowGap: "0.125rem",
+							alignItems: "baseline",
+							paddingBlock: "0.5rem",
+							borderBlockEnd:
+								"1px var(--ui-archive-list-rule-style, solid) var(--ui-archive-list-rule-color, var(--ui-neutral-border))",
+						}),
+						raw(entryColumns(false)),
+						at(KIND_COLUMN_WIDTH, CONTAINER_NAME, raw(entryColumns(true))),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The day the post went out as a `<time>`, written in the archive's locale as a short month
+ * and day, read in UTC.
+ *
+ * @param handle Runtime handle carrying the `<time>`'s props.
+ * @returns The render function producing the day.
+ * @example <ArchiveList.Day date="2026-11-02" />
+ */
+ArchiveList.Day = function ArchiveListDay(handle: Handle<ArchiveList.DayProps>) {
+	return () => {
+		let { children, date, mix, ...rest } = handle.props;
+		let archive = handle.context.get(ArchiveList) as ArchiveList.Context | undefined;
+		return (
+			<time
+				data-slot="archive-list-day"
+				{...rest}
+				data-archive-list-part="day"
+				datetime={date}
+				mix={mergeMix(
+					[
+						text("sm"),
+						tabularNums(),
+						raw({
+							color: "var(--ui-archive-list-day-fg, var(--ui-neutral-fg-muted))",
+							fontFamily: "var(--ui-archive-list-day-font-family, inherit)",
+						}),
+					],
+					mix,
+				)}
+			>
+				{children ??
+					new Intl.DateTimeFormat(archive?.locale ?? "en-US", DAY_FORMAT).format(
+						new Date(`${date}T00:00:00Z`),
+					)}
+			</time>
+		);
+	};
+};
+
+/**
+ * The post's kind as a small upper-case label, under the title on a narrow list and in a
+ * 6rem column before it from 32rem.
+ *
+ * @param handle Runtime handle carrying the span's props.
+ * @returns The render function producing the kind.
+ * @example <ArchiveList.Kind>Note</ArchiveList.Kind>
+ */
+ArchiveList.Kind = function ArchiveListKind(handle: Handle<ArchiveList.KindProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="archive-list-kind"
+				{...rest}
+				data-archive-list-part="kind"
+				mix={mergeMix(
+					[
+						weight("semibold"),
+						raw({
+							fontSize: "var(--ui-archive-list-kind-font-size, var(--ui-text-xs, 0.75rem))",
+							lineHeight: "var(--ui-leading-xs, calc(1 / 0.75))",
+							letterSpacing:
+								"var(--ui-archive-list-kind-letter-spacing, var(--ui-tracking-wide, 0.025em))",
+							color: "var(--ui-archive-list-kind-fg, var(--ui-neutral-fg-muted))",
+							fontFamily: "var(--ui-archive-list-kind-font-family, inherit)",
+							textTransform: "uppercase",
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The title's line, for setting marks or badges beside the title: its children wrap as one
+ * run in the title's column, in the order written.
+ *
+ * @param handle Runtime handle carrying the span's props.
+ * @returns The render function producing the line.
+ * @example
+ * <ArchiveList.Main>
+ * 	<ArchiveList.Title href="/hello">Hello</ArchiveList.Title>
+ * 	<ArchiveList.Extra><Badge>Updated</Badge></ArchiveList.Extra>
+ * </ArchiveList.Main>
+ */
+ArchiveList.Main = function ArchiveListMain(handle: Handle<ArchiveList.MainProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="archive-list-main"
+				{...rest}
+				data-archive-list-part="main"
+				mix={mergeMix(
+					[
+						raw({
+							display: "flex",
+							flexWrap: "wrap",
+							alignItems: "baseline",
+							columnGap: "0.5rem",
+							rowGap: "0.125rem",
+							minInlineSize: 0,
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The post's title as a link that reads as text until hovered, in the title's column.
+ *
+ * @param handle Runtime handle carrying the link's props.
+ * @returns The render function producing the title.
+ * @example <ArchiveList.Title href="/hello">Hello</ArchiveList.Title>
+ */
+ArchiveList.Title = function ArchiveListTitle(handle: Handle<ArchiveList.TitleProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<a
+				data-slot="archive-list-title"
+				{...rest}
+				data-archive-list-part="title"
+				mix={mergeMix(
+					[
+						quietLink(),
+						weight("medium"),
+						leading("snug"),
+						raw({
+							fontFamily: "var(--ui-archive-list-title-font-family, inherit)",
+							fontSize: "var(--ui-archive-list-title-font-size, inherit)",
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * Something set beside the title, such as a badge, a mark or a host chip: inside
+ * {@link ArchiveList.Main} it sits in the title's line where written, and directly in
+ * {@link ArchiveList.Entry} it takes a column at the line's end, under the title on a narrow list.
+ *
+ * @param handle Runtime handle carrying the span's props.
+ * @returns The render function producing the extra.
+ * @example <ArchiveList.Extra><Badge>Updated</Badge></ArchiveList.Extra>
+ */
+ArchiveList.Extra = function ArchiveListExtra(handle: Handle<ArchiveList.ExtraProps>) {
+	return () => (
+		<span data-slot="archive-list-extra" {...handle.props} data-archive-list-part="extra" />
+	);
+};
+
+/**
+ * The entry's columns and each part's cell for one width: every combination of a present or
+ * missing day and kind gets its own template, so a missing part leaves no empty column. Narrow,
+ * the kind and an end extra stack under the title; wide, the kind takes 6rem before it.
+ *
+ * @param wide Whether the list is at least {@link KIND_COLUMN_WIDTH} wide.
+ */
+function entryColumns(wide: boolean): EntryStyles {
+	let rules: EntryStyles = {
+		[`& > ${DAY}`]: { gridColumn: "1", gridRow: "1" },
+		[`& > ${TITLE}`]: { gridRow: "1" },
+		[`& > ${KIND}`]: { gridRow: wide ? "1" : "2" },
+	};
+	for (let day of [true, false]) {
+		for (let kind of [true, false]) {
+			let entry = `&${presence(day, DAY)}${presence(kind, KIND)}`;
+			let columns = [day ? DAY_COLUMN : null, wide && kind ? "6rem" : null, "minmax(0, 1fr)"];
+			let template = columns.filter((column) => column !== null).join(" ");
+			let title = String((day ? 1 : 0) + (wide && kind ? 1 : 0) + 1);
+			rules[entry] = { gridTemplateColumns: template };
+			rules[`${entry} > ${TITLE}`] = { gridColumn: title };
+			rules[`${entry} > ${KIND}`] = { gridColumn: wide ? String(Number(title) - 1) : title };
+			rules[`${entry} > ${EXTRA}`] = { gridColumn: title, justifySelf: "start" };
+			if (wide) {
+				rules[`${entry}:has(> ${EXTRA})`] = { gridTemplateColumns: `${template} auto` };
+				rules[`${entry} > ${EXTRA}`] = { gridColumn: "-2", gridRow: "1", justifySelf: "end" };
+			}
+		}
+	}
+	return rules;
 }
 
-/** An entry's title link: quiet, medium weight, in the archive's title typeface. */
-function titleLink() {
-	return [
-		quietLink(),
-		weight("medium"),
-		leading("snug"),
-		raw({
-			fontFamily: "var(--ui-archive-list-title-font-family, inherit)",
-			fontSize: "var(--ui-archive-list-title-font-size, inherit)",
-		}),
-	];
+/** The nested rules {@link entryColumns} hands to `raw`. */
+type EntryStyles = Parameters<typeof raw>[0];
+
+/** Selects an entry holding a direct child matching `part`, or one without it. */
+function presence(present: boolean, part: string): string {
+	return present ? `:has(> ${part})` : `:not(:has(> ${part}))`;
 }
 
-/** Where an entry's title sits: beside the day, and past the kind's column once the list is wide. */
-function titlePlacement() {
-	return [
-		raw({ gridColumn: "2", gridRow: "1" }),
-		at(KIND_COLUMN_WIDTH, CONTAINER_NAME, raw({ gridColumn: "3" })),
-	];
-}
-
-/** Counts posts in English, singular for one. */
-function defaultCountLabel(count: number): string {
-	return count === 1 ? "1 post" : `${count} posts`;
+/** Reads the enclosing group's heading id, `undefined` outside a group. */
+function readGroup(handle: Handle<unknown, any>): ArchiveList.GroupContext | undefined {
+	return handle.context.get(ArchiveList.Group) as ArchiveList.GroupContext | undefined;
 }
 
 /**

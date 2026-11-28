@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps } from "remix/component";
 
 import { mergeMix, raw } from "@sdxc/u/general";
 import { flex, flexCol, sticky } from "@sdxc/u/layout";
@@ -22,14 +22,40 @@ import { HeadingScope, resolveHeadingLevel, TAG_BY_LEVEL } from "../components/h
  * Selects a section among the stream's children, which the entry rules leave alone, by a
  * marker the kit owns, so a caller's own `data-slot` on a section keeps the layout.
  */
-const SECTION = "[data-post-stream-section]";
+const SECTION = "[data-post-stream-part='section']";
+
+/** Selects a section heading, which the entry rules leave alone, by the kit's own marker. */
+const HEADING = "[data-post-stream-part='heading']";
+
+/** Selects the heading scope a section sets its entries in, one level below its heading. */
+const SCOPE = "[data-post-stream-part='scope']";
+
+/** Selects a section's parts: the children of its heading scope, laid out as its own. */
+const IN_SECTION = `& > ${SCOPE} >`;
+
+/** Selects a section whose entries include a dense `row` entry, which sets them closer. */
+const ROWS = `&:has(${IN_SECTION} [data-layout='row'])`;
 
 /** The hairline between two entries, built from the stream's rule properties. */
 const RULE =
 	"var(--ui-post-stream-rule-width, 1px) var(--ui-post-stream-rule-style, solid) var(--ui-post-stream-rule-color, var(--ui-neutral-border))";
 
+/** Selects an entry: any part of a stream or section but a section or its heading. */
+const ENTRY = `:not(${SECTION}, ${HEADING})`;
+
 /** Selects an entry that draws a hairline above it: one following another, neither featured. */
-const RULED = `:not(${SECTION}, [data-featured]) + :not(${SECTION}, [data-featured])`;
+const RULED = `${ENTRY}:not([data-featured]) + ${ENTRY}:not([data-featured])`;
+
+/** The hairline drawn on a later entry's `::before`, halfway into the space above it. */
+function hairline(gap: string) {
+	return {
+		content: '""',
+		position: "absolute",
+		insetInline: 0,
+		insetBlockStart: `calc(${gap} / -2)`,
+		borderBlockStart: RULE,
+	};
+}
 
 /**
  * The column entries sit in: a gap between them, halved by a hairline drawn on the later
@@ -43,18 +69,39 @@ function entryRules() {
 		raw({
 			gap: "var(--ui-post-stream-gap, 2.5rem)",
 			"&:has(> [data-layout='row'])": { gap: "var(--ui-post-stream-gap, 1.5rem)" },
-			[`& > :not(${SECTION})`]: { position: "relative" },
-			[`& > ${RULED}::before`]: {
-				content: '""',
-				position: "absolute",
-				insetInline: 0,
-				insetBlockStart: "calc(var(--ui-post-stream-gap, 2.5rem) / -2)",
-				borderBlockStart: RULE,
-			},
-			[`&:has(> [data-layout='row']) > ${RULED}::before`]: {
-				insetBlockStart: "calc(var(--ui-post-stream-gap, 1.5rem) / -2)",
-			},
+			[`& > ${ENTRY}`]: { position: "relative" },
+			[`& > ${RULED}::before`]: hairline("var(--ui-post-stream-gap, 2.5rem)"),
+			[`&:has(> [data-layout='row']) > ${RULED}::before`]: hairline(
+				"var(--ui-post-stream-gap, 1.5rem)",
+			),
 			[`&:has(> ${SECTION})`]: { gap: "var(--ui-post-stream-section-gap, 3rem)" },
+		}),
+	];
+}
+
+/**
+ * A section's column: its heading, then its entries spaced and ruled as the stream's are.
+ * Spacing is a margin on each entry, so the space under the heading differs from the space
+ * between entries while the heading stays a plain child that sticks.
+ */
+function sectionRules() {
+	return [
+		flex(),
+		flexCol(),
+		raw({
+			scrollMarginBlockStart: "var(--ui-post-stream-offset, 0px)",
+			[`${IN_SECTION} ${ENTRY}`]: { position: "relative" },
+			[`${IN_SECTION} ${HEADING} + ${ENTRY}`]: {
+				marginBlockStart: "var(--ui-post-stream-entries-padding, 1.25rem)",
+			},
+			[`${IN_SECTION} ${ENTRY} + ${ENTRY}`]: {
+				marginBlockStart: "var(--ui-post-stream-gap, 2.5rem)",
+			},
+			[`${ROWS} > ${SCOPE} > ${ENTRY} + ${ENTRY}`]: {
+				marginBlockStart: "var(--ui-post-stream-gap, 1.5rem)",
+			},
+			[`${IN_SECTION} ${RULED}::before`]: hairline("var(--ui-post-stream-gap, 2.5rem)"),
+			[`${ROWS} > ${SCOPE} > ${RULED}::before`]: hairline("var(--ui-post-stream-gap, 1.5rem)"),
 		}),
 	];
 }
@@ -103,20 +150,27 @@ export namespace PostStream {
 	/** Every native `<div>` attribute; children are entries or sections. */
 	export interface Props extends TagProps<"div"> {}
 
-	/** Every native `<section>` attribute, plus the heading the section is ruled under. */
-	export interface SectionProps extends Omit<TagProps<"section">, "id"> {
-		/** The section's label, such as "November 2026". */
-		heading: RemixNode;
-		/** The heading's `id`, for a jump link; the section is named by it either way. */
-		id?: string;
-		/** The entries filed under the heading. */
-		children?: RemixNode;
+	/**
+	 * Every native `<section>` attribute; its `id` is the target a jump link scrolls to, kept
+	 * clear of a sticky bar by `--ui-post-stream-offset`.
+	 */
+	export interface SectionProps extends TagProps<"section"> {}
+
+	/** What a section shares with its heading. */
+	export interface SectionContext {
+		/** The heading's `id`, which names the section. */
+		headingId: string;
+		/** The section's own heading level, one above its entries' titles. */
+		level: HeadingLevel;
 	}
+
+	/** Every native heading attribute; its children are the section's label. */
+	export interface HeadingProps extends TagProps<"h2"> {}
 }
 
 /**
  * Renders the stream as a column. Entries placed directly inside are divided by hairlines;
- * {@link PostStream.Section} children rule them into headed groups instead. Headings stick
+ * {@link PostStream.Section} children group them under headings instead. Headings stick
  * under `--ui-post-stream-offset`, which a page with a sticky bar sets to its height; the
  * rest of {@link PostStream.CustomProperties} restyle headings and hairlines.
  *
@@ -124,7 +178,8 @@ export namespace PostStream {
  * @returns The render function producing the stream.
  * @example
  * <PostStream>
- * 	<PostStream.Section heading="November 2026" id="2026-11">
+ * 	<PostStream.Section id="2026-11">
+ * 		<PostStream.Heading>November 2026</PostStream.Heading>
  * 		<PostEntry>…</PostEntry>
  * 	</PostStream.Section>
  * </PostStream>
@@ -138,38 +193,66 @@ export function PostStream(handle: Handle<PostStream.Props>) {
 }
 
 /**
- * A headed group of entries. The heading takes the ambient heading level and the entries one
- * level below it, so with `<HeadingScope level={2}>` around the stream, sections read h2 and
- * titles h3. The heading sticks for as long as its section is on screen, on the page's
- * background, so entries scroll under it.
+ * A headed group of entries, named by its {@link PostStream.Heading}. The heading takes the
+ * ambient heading level and the entries one level below it, so with `<HeadingScope level={2}>`
+ * around the stream, sections read h2 and titles h3.
  *
  * @param handle Runtime handle carrying the host `<section>`'s props.
  * @returns The render function producing the section.
  * @example
- * <PostStream.Section heading="2025" id="year-2025">
+ * <PostStream.Section id="year-2025">
+ * 	<PostStream.Heading>2025</PostStream.Heading>
  * 	<PostEntry layout="row">…</PostEntry>
  * </PostStream.Section>
  */
-PostStream.Section = function PostStreamSection(handle: Handle<PostStream.SectionProps>) {
-	let fallbackId = `post-stream-${handle.id}`;
+PostStream.Section = function PostStreamSection(
+	handle: Handle<PostStream.SectionProps, PostStream.SectionContext>,
+) {
+	let headingId = `post-stream-${handle.id}`;
 	return () => {
-		let { children, heading, id, mix, ...rest } = handle.props;
+		let { children, mix, ...rest } = handle.props;
 		let level = resolveHeadingLevel(handle);
-		let Tag = TAG_BY_LEVEL[level];
-		let headingId = id ?? fallbackId;
+		handle.context.set({ headingId, level });
 		return (
 			<section
 				data-slot="post-stream-section"
-				{...rest}
-				data-post-stream-section=""
 				aria-labelledby={headingId}
-				mix={mix}
+				{...rest}
+				data-post-stream-part="section"
+				mix={mergeMix(sectionRules(), mix)}
 			>
-				<Tag
-					id={headingId}
-					data-slot="post-stream-heading"
-					data-heading-level={level}
-					mix={[
+				<HeadingScope level={Math.min(level + 1, 6) as HeadingLevel} data-post-stream-part="scope">
+					{children}
+				</HeadingScope>
+			</section>
+		);
+	};
+};
+
+/**
+ * A section's label at the section's heading level, sticking to the top for as long as its
+ * section is on screen, on the page's background, so entries scroll under it. Inside a
+ * {@link PostStream.Section} its `id` is the section's, which keeps the section named by it.
+ *
+ * @param handle Runtime handle carrying the host heading element's props.
+ * @returns The render function producing the heading.
+ * @example <PostStream.Heading>November 2026</PostStream.Heading>
+ */
+PostStream.Heading = function PostStreamHeading(handle: Handle<PostStream.HeadingProps>) {
+	return () => {
+		let { id, mix, ...rest } = handle.props;
+		let context = handle.context.get(PostStream.Section) as PostStream.SectionContext | undefined;
+		let level = context?.level ?? resolveHeadingLevel(handle);
+		let Tag = TAG_BY_LEVEL[level];
+		return (
+			<Tag
+				data-slot="post-stream-heading"
+				{...rest}
+				id={context?.headingId ?? id}
+				data-post-stream-part="heading"
+				data-heading-level={level}
+				mix={mergeMix(
+					[
 						m(0),
 						sticky(),
 						raw({
@@ -191,22 +274,10 @@ PostStream.Section = function PostStreamSection(handle: Handle<PostStream.Sectio
 							borderBlockEnd:
 								"1px solid var(--ui-post-stream-heading-border-color, var(--ui-neutral-border))",
 						}),
-					]}
-				>
-					{heading}
-				</Tag>
-				<HeadingScope level={Math.min(level + 1, 6) as HeadingLevel}>
-					<div
-						data-slot="post-stream-entries"
-						mix={[
-							entryRules(),
-							raw({ paddingBlockStart: "var(--ui-post-stream-entries-padding, 1.25rem)" }),
-						]}
-					>
-						{children}
-					</div>
-				</HeadingScope>
-			</section>
+					],
+					mix,
+				)}
+			/>
 		);
 	};
 };

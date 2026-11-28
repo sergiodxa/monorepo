@@ -105,9 +105,9 @@ const PROBE_ROUTE = {
  */
 const PROBE_OVERRIDES: Record<string, Record<string, unknown>> = {
 	PostByline: { date: "2026-11-28" },
-	SeriesNav: { title: "a", parts: [{ title: "a", href: "/a", current: true }] },
-	TagCloud: { tags: [{ label: "a", href: "/a", count: 1 }] },
-	TagList: { tags: [{ label: "a", href: "/a" }] },
+	ArchiveList: { date: "2026-11-28" },
+	SeriesNav: { current: 1, total: 2 },
+	TagCloud: { count: 1, steps: 5, range: { least: 1, most: 2 } },
 	RatingInput: { legend: "a", labels: ["a", "b"] },
 	GeoMap: {
 		id: "a",

@@ -39,7 +39,8 @@ function mount(node: JSX.Element): HTMLElement {
 describe("Widget", () => {
 	test("names its section by an h2 heading by default", () => {
 		let host = mount(
-			<Widget heading="Recent posts">
+			<Widget>
+				<Widget.Heading>Recent posts</Widget.Heading>
 				<p>Body</p>
 			</Widget>,
 		);
@@ -53,9 +54,11 @@ describe("Widget", () => {
 	test("takes its level from the ambient heading scope or an explicit level", () => {
 		let host = mount(
 			<HeadingScope level={3}>
-				<Widget heading="Scoped">x</Widget>
-				<Widget heading="Explicit" level={4}>
-					y
+				<Widget>
+					<Widget.Heading>Scoped</Widget.Heading>x
+				</Widget>
+				<Widget>
+					<Widget.Heading level={4}>Explicit</Widget.Heading>y
 				</Widget>
 			</HeadingScope>,
 		);
@@ -63,9 +66,11 @@ describe("Widget", () => {
 	});
 
 	test("rules the heading in the brand colour and sets it uppercase", () => {
-		let heading = mount(<Widget heading="Tags">x</Widget>).querySelector<HTMLElement>(
-			"[data-slot=widget-heading]",
-		)!;
+		let heading = mount(
+			<Widget>
+				<Widget.Heading>Tags</Widget.Heading>x
+			</Widget>,
+		).querySelector<HTMLElement>("[data-slot=widget-heading]")!;
 		let style = getComputedStyle(heading);
 		expect(style.borderTopWidth).toBe("3px");
 		expect(style.borderTopStyle).toBe("solid");
@@ -73,11 +78,31 @@ describe("Widget", () => {
 	});
 });
 
+describe("Widget.Heading", () => {
+	test("keeps the widget named by the heading when the caller sets its own id", () => {
+		let host = mount(
+			<Widget>
+				<Widget.Heading id="mine" data-slot="sidebar-title">
+					Tags
+				</Widget.Heading>
+			</Widget>,
+		);
+		let section = host.querySelector("section")!;
+		let heading = host.querySelector("[data-slot=sidebar-title]")!;
+		expect(section.getAttribute("aria-labelledby")).toBe(heading.id);
+		expect(getComputedStyle(heading).borderTopWidth).toBe("3px");
+	});
+
+	test("draws alone with its own id", () => {
+		let heading = mount(<Widget.Heading id="solo">Tags</Widget.Heading>).querySelector("h2")!;
+		expect(heading.id).toBe("solo");
+	});
+});
+
 describe("Widget custom properties", () => {
 	test("restyle the heading and its rule from the widget's root", () => {
 		let host = mount(
 			<Widget
-				heading="Recent posts"
 				style={{
 					"--ui-widget-heading-font-family": "serif",
 					"--ui-widget-heading-font-size": "18px",
@@ -89,6 +114,7 @@ describe("Widget custom properties", () => {
 					"--ui-widget-rule-width": "1px",
 				}}
 			>
+				<Widget.Heading>Recent posts</Widget.Heading>
 				<p>Body</p>
 			</Widget>,
 		);
@@ -105,7 +131,11 @@ describe("Widget custom properties", () => {
 
 	test("keep the uppercase heading under a 3px rule by default", () => {
 		let style = getComputedStyle(
-			mount(<Widget heading="Recent posts" />).querySelector("[data-slot=widget-heading]")!,
+			mount(
+				<Widget>
+					<Widget.Heading>Recent posts</Widget.Heading>
+				</Widget>,
+			).querySelector("[data-slot=widget-heading]")!,
 		);
 		expect(style.textTransform).toBe("uppercase");
 		expect(style.borderTopWidth).toBe("3px");

@@ -1,7 +1,7 @@
 /**
- * One post in any list of posts: its kind, title, lead or full body, and a meta row, drawn
- * in one of three layouts so the same parts serve a stacked feed, a log with the kind in a
- * margin column, or a dense one-line index. A featured entry sits on a tinted brand surface.
+ * One post in any list of posts as composable parts (kind, date, title and its link, lead or
+ * full body, meta row) laid out in one of three layouts, so the same parts serve a stacked
+ * feed, a log with the kind in a margin column, or a dense one-line index.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -52,8 +52,14 @@ const KIND = "[data-post-entry-part='kind']";
 /** Selects an entry's date among the grid's children. */
 const DATE = "[data-post-entry-part='date']";
 
-/** Selects a date that moves to the meta line when a `row` entry is narrow. */
-const DATE_IN_META = "[data-post-entry-part='date'][data-narrow='meta']";
+/** Selects an entry's title among the grid's children. */
+const TITLE = "[data-post-entry-part='title']";
+
+/**
+ * Selects a date written after the title, which a narrow `row` entry moves to the meta line;
+ * a date written before the title stays in the gutter under the kind.
+ */
+const DATE_IN_META = `${TITLE} ~ ${DATE}`;
 
 /**
  * Selects a narrow `row`'s grid whose date moves to the meta line: a third column splits the
@@ -61,9 +67,6 @@ const DATE_IN_META = "[data-post-entry-part='date'][data-narrow='meta']";
  * with a middot between them standing in for the column gap.
  */
 const HAS_DATE_IN_META = `&:has(> ${DATE_IN_META})`;
-
-/** Selects an entry's title among the grid's children. */
-const TITLE = "[data-post-entry-part='title']";
 
 /** Selects an entry's meta row among the grid's children. */
 const META = "[data-post-entry-part='meta']";
@@ -146,36 +149,20 @@ export namespace PostEntry {
 		featured?: boolean;
 	}
 
-	/** Every native `<p>` attribute, plus where the kind links to. */
-	export interface KindProps extends TagProps<"p"> {
-		/** The list narrowed to this kind; plain text when omitted. */
-		href?: string;
-	}
+	/** Every native `<p>` attribute; holds the kind's text or a {@link PostEntry.KindLink}. */
+	export interface KindProps extends TagProps<"p"> {}
 
-	/** Every native heading attribute, plus the post's address. */
-	export interface TitleProps extends TagProps<"h1"> {
-		/** The post's page, or the linked site for a bookmark; plain text when omitted. */
-		href?: string;
-		/** The title link's `rel`, such as `"noreferrer"` for an outbound bookmark. */
-		rel?: string;
-		/** Set after the title inside the heading and outside its link, such as a host chip. */
-		aside?: RemixNode;
-		/** Attributes for the title's `<a>`, such as `aria-current` on the row a reader has open. */
-		link?: TitleLink;
-	}
+	/** Every native `<a>` attribute; `href` is the list narrowed to this kind. */
+	export type KindLinkProps = TagProps<"a">;
 
-	/** The `aria-*` and `data-*` attributes and `rel` a caller sets on the title's link. */
-	export interface TitleLink {
-		rel?: string;
-		[attribute: `aria-${string}`]: string | boolean | undefined;
-		[attribute: `data-${string}`]: string | number | boolean | undefined;
-	}
+	/** Every native heading attribute; holds the title's text or a {@link PostEntry.TitleLink}. */
+	export interface TitleProps extends TagProps<"h1"> {}
 
 	/**
-	 * Where a date sits in a narrow `row` entry: `gutter` under the kind in its column, `meta`
-	 * at the start of the meta line, led into it by a middot.
+	 * Every native `<a>` attribute, `rel` and `aria-current` included; `href` is the post's
+	 * page, or the linked site for a bookmark.
 	 */
-	export type DateNarrow = "gutter" | "meta";
+	export type TitleLinkProps = TagProps<"a">;
 
 	/** Every native `<time>` attribute, plus the day it states and how it is written. */
 	export interface DateProps extends Omit<TagProps<"time">, "datetime"> {
@@ -187,8 +174,6 @@ export namespace PostEntry {
 		format?: Intl.DateTimeFormatOptions;
 		/** Replaces the formatted day as the visible text; `datetime` still carries `date`. */
 		children?: RemixNode;
-		/** @default "gutter" */
-		narrow?: DateNarrow;
 	}
 
 	/** Every native `<p>` attribute. */
@@ -316,8 +301,10 @@ function partsLayout() {
  * @returns The render function producing the entry.
  * @example
  * <PostEntry layout="margin">
- * 	<PostEntry.Kind href="/?type=notes">Note</PostEntry.Kind>
- * 	<PostEntry.Title href="/notes/cache-keys">Cache keys are an API</PostEntry.Title>
+ * 	<PostEntry.Kind>Note</PostEntry.Kind>
+ * 	<PostEntry.Title>
+ * 		<PostEntry.TitleLink href="/notes/cache-keys">Cache keys are an API</PostEntry.TitleLink>
+ * 	</PostEntry.Title>
  * 	<PostEntry.Lead>Why a key's shape outlives the code that wrote it.</PostEntry.Lead>
  * 	<PostEntry.Meta>
  * 		<time datetime="2026-11-12">Nov 12</time>
@@ -326,7 +313,7 @@ function partsLayout() {
  * </PostEntry>
  * @example
  * <PostEntry featured>
- * 	<PostEntry.Title href="/essays/slow-web">The slow web</PostEntry.Title>
+ * 	<PostEntry.Title>The slow web</PostEntry.Title>
  * </PostEntry>
  */
 export function PostEntry(handle: Handle<PostEntry.Props>) {
@@ -371,17 +358,17 @@ export function PostEntry(handle: Handle<PostEntry.Props>) {
 }
 
 /**
- * The post's kind as a small upper-case label, a link to the list narrowed to that kind when
- * given an `href`. In the `margin` layout it fills the gutter column; in `row` it fills the
- * fixed first column, so kinds align down the list.
+ * The post's kind as a small upper-case label. In the `margin` layout it fills the gutter
+ * column; in `row` it fills the fixed first column, so kinds align down the list. Wrap its
+ * text in {@link PostEntry.KindLink} to link the list narrowed to that kind.
  *
  * @param handle Runtime handle carrying the host `<p>`'s props.
  * @returns The render function producing the label.
- * @example <PostEntry.Kind href="/?type=links">Link</PostEntry.Kind>
+ * @example <PostEntry.Kind>Note</PostEntry.Kind>
  */
 PostEntry.Kind = function PostEntryKind(handle: Handle<PostEntry.KindProps>) {
 	return () => {
-		let { children, href, mix, ...rest } = handle.props;
+		let { mix, ...rest } = handle.props;
 		return (
 			<p
 				data-slot="post-entry-kind"
@@ -404,45 +391,62 @@ PostEntry.Kind = function PostEntryKind(handle: Handle<PostEntry.KindProps>) {
 					],
 					mix,
 				)}
-			>
-				{href === undefined ? (
-					children
-				) : (
-					<a
-						href={href}
-						mix={[
-							fg("inherit"),
-							textDecoration("none"),
-							rounded("sm"),
-							hover(textDecoration("underline")),
-							focusVisible(outline({ color: "brand.ring", offset: 2 })),
-						]}
-					>
-						{children}
-					</a>
+			/>
+		);
+	};
+};
+
+/**
+ * The kind's link, in the kind's colour and underlined under the pointer, so the label reads
+ * as type until a reader reaches for it.
+ *
+ * @param handle Runtime handle carrying the host `<a>`'s props.
+ * @returns The render function producing the link.
+ * @example
+ * <PostEntry.Kind>
+ * 	<PostEntry.KindLink href="/?type=links">Link</PostEntry.KindLink>
+ * </PostEntry.Kind>
+ */
+PostEntry.KindLink = function PostEntryKindLink(handle: Handle<PostEntry.KindLinkProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<a
+				data-slot="post-entry-kind-link"
+				{...rest}
+				mix={mergeMix(
+					[
+						fg("inherit"),
+						textDecoration("none"),
+						rounded("sm"),
+						hover(textDecoration("underline")),
+						focusVisible(outline({ color: "brand.ring", offset: 2 })),
+					],
+					mix,
 				)}
-			</p>
+			/>
 		);
 	};
 };
 
 /**
  * The post's title in the heading element matching the nearest ambient heading level, `<h1>`
- * where nothing supplies one. Its link reads as type until hovered; the size follows the
- * entry's layout and featured state.
+ * where nothing supplies one; the size follows the entry's layout and featured state. Its
+ * children are the title's text or a {@link PostEntry.TitleLink}, plus anything set beside it,
+ * such as a `LinkHost` chip.
  *
  * @param handle Runtime handle carrying the host heading element's props.
  * @returns The render function producing the heading.
- * @example <PostEntry.Title href="/essays/slow-web">The slow web</PostEntry.Title>
+ * @example <PostEntry.Title>A short note</PostEntry.Title>
  * @example
- * <PostEntry.Title href={url} rel="noreferrer" aside={<LinkHost href={url} variant="chip" />}>
- * 	An RFC worth reading
+ * <PostEntry.Title>
+ * 	<PostEntry.TitleLink href={url} rel="noreferrer">An RFC worth reading</PostEntry.TitleLink>{" "}
+ * 	<LinkHost href={url} variant="chip" />
  * </PostEntry.Title>
- * @example <PostEntry.Title href="/notes/a" link={{ "aria-current": "page" }}>A</PostEntry.Title>
  */
 PostEntry.Title = function PostEntryTitle(handle: Handle<PostEntry.TitleProps>) {
 	return () => {
-		let { aside, children, href, link, mix, rel, ...rest } = handle.props;
+		let { mix, ...rest } = handle.props;
 		let level = resolveHeadingLevel(handle);
 		let Tag = TAG_BY_LEVEL[level];
 		return (
@@ -466,42 +470,57 @@ PostEntry.Title = function PostEntryTitle(handle: Handle<PostEntry.TitleProps>) 
 					],
 					mix,
 				)}
-			>
-				{href === undefined ? (
-					children
-				) : (
-					<a
-						{...link}
-						href={href}
-						rel={rel ?? link?.rel}
-						mix={[
-							fg("inherit"),
-							textDecoration("none"),
-							rounded("sm"),
-							hover([
-								textDecoration("underline"),
-								raw({
-									color: "var(--ui-post-entry-title-hover-fg, var(--ui-brand-fg))",
-									textDecorationColor:
-										"var(--ui-post-entry-title-hover-decoration-color, currentColor)",
-								}),
-							]),
-							focusVisible(outline({ color: "brand.ring", offset: 2 })),
-						]}
-					>
-						{children}
-					</a>
+			/>
+		);
+	};
+};
+
+/**
+ * The title's link, reading as type until hovered, when it underlines in the brand colour.
+ * Every native attribute lands on the `<a>`, so a list row marks the open post with
+ * `aria-current` and a bookmark sets its own `rel`.
+ *
+ * @param handle Runtime handle carrying the host `<a>`'s props.
+ * @returns The render function producing the link.
+ * @example
+ * <PostEntry.Title>
+ * 	<PostEntry.TitleLink href="/notes/a" aria-current="page">A</PostEntry.TitleLink>
+ * </PostEntry.Title>
+ */
+PostEntry.TitleLink = function PostEntryTitleLink(handle: Handle<PostEntry.TitleLinkProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<a
+				data-slot="post-entry-title-link"
+				{...rest}
+				mix={mergeMix(
+					[
+						fg("inherit"),
+						textDecoration("none"),
+						rounded("sm"),
+						hover([
+							textDecoration("underline"),
+							raw({
+								color: "var(--ui-post-entry-title-hover-fg, var(--ui-brand-fg))",
+								textDecorationColor:
+									"var(--ui-post-entry-title-hover-decoration-color, currentColor)",
+							}),
+						]),
+						focusVisible(outline({ color: "brand.ring", offset: 2 })),
+					],
+					mix,
 				)}
-				{aside === undefined ? null : <> {aside}</>}
-			</Tag>
+			/>
 		);
 	};
 };
 
 /**
  * The day the post went out as a `<time>`, in `locale` and UTC. A wide `row` gives it a column
- * before the kind; a narrow one sets it under the kind, or opens the meta line with
- * `narrow="meta"`. In `margin` it sits in the gutter under the kind.
+ * before the kind wherever it is written. A narrow `row` sets a date written before the title
+ * under the kind, and one written after the title at the start of the meta line, led into it by
+ * a middot. In `margin` it sits in the gutter under the kind.
  *
  * @param handle Runtime handle carrying the host `<time>`'s props.
  * @returns The render function producing the date.
@@ -516,7 +535,6 @@ PostEntry.Date = function PostEntryDate(handle: Handle<PostEntry.DateProps>) {
 			format = DEFAULT_DATE_FORMAT,
 			locale = "en-US",
 			mix,
-			narrow = "gutter",
 			...rest
 		} = handle.props;
 		return (
@@ -524,7 +542,6 @@ PostEntry.Date = function PostEntryDate(handle: Handle<PostEntry.DateProps>) {
 				data-slot="post-entry-date"
 				{...rest}
 				data-post-entry-part="date"
-				data-narrow={narrow}
 				datetime={date}
 				mix={mergeMix(
 					[
@@ -564,6 +581,7 @@ PostEntry.Lead = function PostEntryLead(handle: Handle<PostEntry.LeadProps>) {
 			<p
 				data-slot="post-entry-lead"
 				{...rest}
+				data-post-entry-part="lead"
 				mix={mergeMix(
 					[
 						m(0),
@@ -590,7 +608,12 @@ PostEntry.Body = function PostEntryBody(handle: Handle<PostEntry.BodyProps>) {
 	return () => {
 		let { mix, ...rest } = handle.props;
 		return (
-			<div data-slot="post-entry-body" {...rest} mix={mergeMix([minIs(0), fg("neutral")], mix)} />
+			<div
+				data-slot="post-entry-body"
+				{...rest}
+				data-post-entry-part="body"
+				mix={mergeMix([minIs(0), fg("neutral")], mix)}
+			/>
 		);
 	};
 };
@@ -606,7 +629,7 @@ PostEntry.Body = function PostEntryBody(handle: Handle<PostEntry.BodyProps>) {
  * <PostEntry.Meta>
  * 	<time datetime="2026-11-12">Nov 12, 2026</time>
  * 	<span>8 min read</span>
- * 	<TagList tags={tags} />
+ * 	<TagList>…</TagList>
  * </PostEntry.Meta>
  */
 PostEntry.Meta = function PostEntryMeta(handle: Handle<PostEntry.MetaProps>) {
