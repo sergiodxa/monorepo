@@ -28,29 +28,50 @@ afterEach(() => {
 function mount(target?: string): HTMLElement {
 	mounted = render(
 		<VariantPicker target={target}>
-			<VariantPicker.Axis label="Frame" value="Oak" aside={<a href="/frames">About frames</a>}>
-				<VariantPicker.Swatch href="?frame=oak" name="Oak" color="#b58a5a" selected />
-				<VariantPicker.Swatch
-					href="?frame=black"
-					name="Black"
-					color="#111"
-					unavailable
-					unavailableLabel="sold out"
-				/>
+			<VariantPicker.Axis>
+				<VariantPicker.Header>
+					<VariantPicker.Label>
+						Frame<VariantPicker.Value>Oak</VariantPicker.Value>
+					</VariantPicker.Label>
+					<a href="/frames">About frames</a>
+				</VariantPicker.Header>
+				<VariantPicker.Options>
+					<VariantPicker.Swatch href="?frame=oak" name="Oak" color="#b58a5a" selected />
+					<VariantPicker.Swatch
+						href="?frame=black"
+						name="Black"
+						color="#111"
+						unavailable
+						unavailableLabel="sold out"
+					/>
+				</VariantPicker.Options>
 			</VariantPicker.Axis>
-			<VariantPicker.Axis label="Size">
-				<VariantPicker.Choice href="?size=a3" label="A3" />
-				<VariantPicker.Choice href="?size=a2" label="A2" selected />
+			<VariantPicker.Axis>
+				<VariantPicker.Header>
+					<VariantPicker.Label>Size</VariantPicker.Label>
+				</VariantPicker.Header>
+				<VariantPicker.Options>
+					<VariantPicker.Choice href="?size=a3">A3</VariantPicker.Choice>
+					<VariantPicker.Choice href="?size=a2" selected unavailable unavailableLabel="sold out">
+						A2
+					</VariantPicker.Choice>
+				</VariantPicker.Options>
 			</VariantPicker.Axis>
-			<VariantPicker.Axis label="Format">
-				<VariantPicker.Choice
-					variant="card"
-					href="?format=print"
-					label="Print"
-					detail="$45"
-					unavailable
-					unavailableLabel="sold out"
-				/>
+			<VariantPicker.Axis>
+				<VariantPicker.Header>
+					<VariantPicker.Label>Format</VariantPicker.Label>
+				</VariantPicker.Header>
+				<VariantPicker.Options>
+					<VariantPicker.Choice
+						variant="card"
+						href="?format=print"
+						unavailable
+						unavailableLabel="sold out"
+					>
+						<VariantPicker.Name>Print</VariantPicker.Name>
+						<VariantPicker.Detail>$45</VariantPicker.Detail>
+					</VariantPicker.Choice>
+				</VariantPicker.Options>
 			</VariantPicker.Axis>
 		</VariantPicker>,
 	);
@@ -97,21 +118,32 @@ describe("VariantPicker", () => {
 		expect(black.getAttribute("aria-label")).toBe("Black, sold out");
 		expect(black.getBoundingClientRect().width).toBeCloseTo(36, 0);
 		let print = picker.querySelector<HTMLAnchorElement>('a[href="?format=print"]')!;
-		expect(print.textContent).toBe("Print, sold out$45");
-		let label = print.querySelector('[data-slot="variant-picker-choice-label"]')!;
-		expect(getComputedStyle(label).textDecorationLine).toBe("line-through");
+		expect(print.textContent).toBe("Print$45, sold out");
+		let name = print.querySelector('[data-slot="variant-picker-name"]')!;
+		expect(getComputedStyle(name).textDecorationLine).toBe("line-through");
+		expect(getComputedStyle(print).textDecorationLine).toBe("none");
+		let a2 = picker.querySelector<HTMLAnchorElement>('a[href="?size=a2"]')!;
+		expect(getComputedStyle(a2).textDecorationLine).toBe("line-through");
 		expect(print.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
 	});
 
 	test("rings a chosen pill after a chosen card, whatever order their rules were first used in", () => {
 		mounted = render(
 			<VariantPicker>
-				<VariantPicker.Axis label="Format">
-					<VariantPicker.Choice variant="card" href="?format=framed" label="Framed" selected />
+				<VariantPicker.Axis>
+					<VariantPicker.Options>
+						<VariantPicker.Choice variant="card" href="?format=framed" selected>
+							<VariantPicker.Name>Framed</VariantPicker.Name>
+						</VariantPicker.Choice>
+					</VariantPicker.Options>
 				</VariantPicker.Axis>
-				<VariantPicker.Axis label="Size">
-					<VariantPicker.Choice href="?size=a4" label="A4" />
-					<VariantPicker.Choice href="?size=a3" label="A3" selected />
+				<VariantPicker.Axis>
+					<VariantPicker.Options>
+						<VariantPicker.Choice href="?size=a4">A4</VariantPicker.Choice>
+						<VariantPicker.Choice href="?size=a3" selected>
+							A3
+						</VariantPicker.Choice>
+					</VariantPicker.Options>
 				</VariantPicker.Axis>
 			</VariantPicker>,
 		);
@@ -126,5 +158,16 @@ describe("VariantPicker", () => {
 		);
 		expect(getComputedStyle(chosen!).boxShadow).toContain("rgb(0, 0, 255)");
 		expect(getComputedStyle(plain!).boxShadow).toContain("rgb(200, 200, 200)");
+	});
+
+	test("draws an axis's options alone, without a header", () => {
+		mounted = render(
+			<VariantPicker.Options>
+				<VariantPicker.Choice href="?size=a4">A4</VariantPicker.Choice>
+			</VariantPicker.Options>,
+		);
+		let group = mounted.container.querySelector('[role="group"]')!;
+		expect(group.getAttribute("aria-labelledby")).toBe("variant-picker-label");
+		expect(group.querySelector("a")!.textContent).toBe("A4");
 	});
 });

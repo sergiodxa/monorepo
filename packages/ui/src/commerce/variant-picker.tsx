@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps } from "remix/component";
 
 import { visuallyHidden } from "@sdxc/u/a11y";
 import { mergeMix, raw } from "@sdxc/u/general";
@@ -16,8 +16,7 @@ import { when } from "@sdxc/u/state";
 /** Prop types for {@link VariantPicker} and its compound parts. */
 export namespace VariantPicker {
 	/** Props accepted by {@link VariantPicker}; the host is a `<div>`. */
-	export interface Props extends Omit<TagProps<"div">, "children"> {
-		children: RemixNode;
+	export interface Props extends TagProps<"div"> {
 		/** A frame's name every option link loads into, so choosing swaps that frame in place. */
 		target?: string;
 	}
@@ -27,16 +26,17 @@ export namespace VariantPicker {
 		target?: string;
 	}
 
-	/** Props accepted by {@link VariantPicker.Axis}. */
-	export interface AxisProps {
-		/** The axis's name, such as "Colour". */
-		label: RemixNode;
-		/** The current choice's name, shown after the label. */
-		value?: RemixNode;
-		/** Content at the row's end, such as a "Size guide" link. */
-		aside?: RemixNode;
-		children: RemixNode;
+	/** Every native `<div>` attribute. */
+	export interface DivProps extends TagProps<"div"> {}
+
+	/** What an axis shares with its parts. */
+	export interface AxisContext {
+		/** The id `.Label` takes, which names the `.Options` group. */
+		labelId: string;
 	}
+
+	/** Every native `<span>` attribute. */
+	export interface SpanProps extends TagProps<"span"> {}
 
 	/** Props accepted by {@link VariantPicker.Swatch}. */
 	export interface SwatchProps {
@@ -52,22 +52,17 @@ export namespace VariantPicker {
 		unavailableLabel?: string;
 	}
 
-	/** Props accepted by {@link VariantPicker.Choice}. */
-	export interface ChoiceProps {
+	/** Props accepted by {@link VariantPicker.Choice}; the children are its words, or `.Name`, `.Detail` and `.Note`. */
+	export type ChoiceProps = TagProps<"a"> & {
 		href: string;
-		label: RemixNode;
-		/** A second line in a card, such as its price or "Instant download". */
-		detail?: RemixNode;
-		/** A small line under a card's detail, such as "Only 2 left". */
-		note?: RemixNode;
 		selected?: boolean;
 		/** Strikes the choice through; it still links, so its page can offer a notice. */
 		unavailable?: boolean;
-		/** Read after the label when unavailable, such as "sold out". */
+		/** Read after the words when unavailable, such as "sold out". */
 		unavailableLabel?: string;
 		/** A compact pill for sizes, or a card for formats with a detail line. @default "pill" */
 		variant?: "pill" | "card";
-	}
+	};
 }
 
 /**
@@ -86,7 +81,7 @@ function readTarget(handle: Handle<unknown, any>): string | undefined {
  * the address changes to the variant without a new history entry per pick.
  *
  * @example
- * <VariantPicker target="product"><VariantPicker.Axis label="Size" value="50×70"><VariantPicker.Choice href="?size=50x70" label="50×70" selected /></VariantPicker.Axis></VariantPicker>
+ * <VariantPicker target="product"><VariantPicker.Axis>…<VariantPicker.Options><VariantPicker.Choice href="?size=50x70" selected>50×70</VariantPicker.Choice></VariantPicker.Options></VariantPicker.Axis></VariantPicker>
  */
 export function VariantPicker(handle: Handle<VariantPicker.Props, VariantPicker.Context>) {
 	return () => {
@@ -104,20 +99,60 @@ export function VariantPicker(handle: Handle<VariantPicker.Props, VariantPicker.
 	};
 }
 
+/** What an axis part reads when no axis surrounds it. */
+const DEFAULT_AXIS: VariantPicker.AxisContext = { labelId: "variant-picker-label" };
+
 /**
- * Renders one axis: a row with its label, the current choice and an aside, over the options
- * in a group named by that row.
+ * Reads the nearest axis's label id, or the default when a part renders alone.
  *
- * @example <VariantPicker.Axis label="Frame" value="Oak" aside={<a href="/frames">About frames</a>}>…</VariantPicker.Axis>
+ * @param handle Runtime handle of the part performing the lookup.
  */
-VariantPicker.Axis = function VariantPickerAxis(handle: Handle<VariantPicker.AxisProps>) {
+function readAxis(handle: Handle<unknown, any>): VariantPicker.AxisContext {
+	return (
+		(handle.context.get(VariantPicker.Axis) as VariantPicker.AxisContext | undefined) ??
+		DEFAULT_AXIS
+	);
+}
+
+/**
+ * Renders one axis: a `.Header` row over its `.Options`, the group named by the header's
+ * `.Label`.
+ *
+ * @example
+ * <VariantPicker.Axis>
+ * 	<VariantPicker.Header>
+ * 		<VariantPicker.Label>Frame<VariantPicker.Value>Oak</VariantPicker.Value></VariantPicker.Label>
+ * 		<a href="/frames">About frames</a>
+ * 	</VariantPicker.Header>
+ * 	<VariantPicker.Options>…</VariantPicker.Options>
+ * </VariantPicker.Axis>
+ */
+VariantPicker.Axis = function VariantPickerAxis(
+	handle: Handle<VariantPicker.DivProps, VariantPicker.AxisContext>,
+) {
 	return () => {
-		let { aside, children, label, value } = handle.props;
-		let labelId = `${handle.id}-label`;
+		let { mix, ...rest } = handle.props;
+		handle.context.set({ labelId: `${handle.id}-label` });
 		return (
-			<div data-slot="variant-picker-axis" mix={[raw({ display: "grid", gap: "0.625rem" })]}>
-				<div
-					mix={[
+			<div
+				data-slot="variant-picker-axis"
+				{...rest}
+				mix={mergeMix([raw({ display: "grid", gap: "0.625rem" })], mix)}
+			/>
+		);
+	};
+};
+
+/** The axis's top row: its `.Label` at the start and anything else, such as a size guide link, at the end. */
+VariantPicker.Header = function VariantPickerHeader(handle: Handle<VariantPicker.DivProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="variant-picker-header"
+				{...rest}
+				mix={mergeMix(
+					[
 						raw({
 							display: "flex",
 							alignItems: "baseline",
@@ -125,32 +160,58 @@ VariantPicker.Axis = function VariantPickerAxis(handle: Handle<VariantPicker.Axi
 							gap: "0.75rem",
 							fontSize: "0.875rem",
 						}),
-					]}
-				>
-					<span id={labelId}>
-						<span mix={[raw({ fontWeight: "650", color: "var(--ui-neutral-fg-emphasis)" })]}>
-							{label}
-						</span>
-						{value === undefined ? null : (
-							<span
-								data-slot="variant-picker-value"
-								mix={[raw({ color: "var(--ui-neutral-fg-muted)" })]}
-							>
-								{": "}
-								{value}
-							</span>
-						)}
-					</span>
-					{aside === undefined ? null : <span>{aside}</span>}
-				</div>
-				<div
-					role="group"
-					aria-labelledby={labelId}
-					mix={[raw({ display: "flex", flexWrap: "wrap", gap: "0.5rem" })]}
-				>
-					{children}
-				</div>
-			</div>
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/** The axis's name, such as "Colour", which names its options; a `.Value` inside follows it. */
+VariantPicker.Label = function VariantPickerLabel(handle: Handle<VariantPicker.SpanProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				id={readAxis(handle).labelId}
+				data-slot="variant-picker-label"
+				{...rest}
+				mix={mergeMix([raw({ fontWeight: "650", color: "var(--ui-neutral-fg-emphasis)" })], mix)}
+			/>
+		);
+	};
+};
+
+/** The current choice's name after the axis's, as ": Oak" in muted type. */
+VariantPicker.Value = function VariantPickerValue(handle: Handle<VariantPicker.SpanProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="variant-picker-value"
+				{...rest}
+				mix={mergeMix([raw({ fontWeight: "400", color: "var(--ui-neutral-fg-muted)" })], mix)}
+			>
+				{": "}
+				{children}
+			</span>
+		);
+	};
+};
+
+/** The axis's swatches or choices as a wrapping group named by its `.Label`. */
+VariantPicker.Options = function VariantPickerOptions(handle: Handle<VariantPicker.DivProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				role="group"
+				aria-labelledby={readAxis(handle).labelId}
+				data-slot="variant-picker-options"
+				{...rest}
+				mix={mergeMix([raw({ display: "flex", flexWrap: "wrap", gap: "0.5rem" })], mix)}
+			/>
 		);
 	};
 };
@@ -230,103 +291,140 @@ VariantPicker.Swatch = function VariantPickerSwatch(handle: Handle<VariantPicker
 };
 
 /**
- * Renders a choice as a link: a pill for a size, or a card with a detail and note for a
- * format. A card stands at least 44px tall, so it is an easy target on a phone.
+ * Renders a choice as a link: a pill for a size, or a card stacking a `.Name`, `.Detail` and
+ * `.Note`. A card stands at least 44px tall, so it is an easy target on a phone. An
+ * unavailable choice strikes its `.Name`, or its whole text when it has none.
  *
- * @example <VariantPicker.Choice href="?size=a2" label="A2" />
- * @example <VariantPicker.Choice variant="card" href="?format=digital" label="Digital" detail="Instant download" />
+ * @example <VariantPicker.Choice href="?size=a2">A2</VariantPicker.Choice>
+ * @example
+ * <VariantPicker.Choice variant="card" href="?format=digital">
+ * 	<VariantPicker.Name>Digital</VariantPicker.Name>
+ * 	<VariantPicker.Detail>Instant download</VariantPicker.Detail>
+ * </VariantPicker.Choice>
  */
 VariantPicker.Choice = function VariantPickerChoice(handle: Handle<VariantPicker.ChoiceProps>) {
 	return () => {
 		let {
-			detail,
-			href,
-			label,
-			note,
+			children,
+			mix,
 			selected = false,
 			unavailable = false,
 			unavailableLabel,
 			variant = "pill",
+			...rest
 		} = handle.props;
 		let target = readTarget(handle);
 		let card = variant === "card";
 		return (
 			<a
-				href={href}
+				data-slot="variant-picker-choice"
+				{...rest}
 				aria-current={selected ? "true" : undefined}
 				data-rmx-target={target}
 				data-rmx-reset-scroll={target === undefined ? undefined : "false"}
 				data-rmx-history={target === undefined ? undefined : "replace"}
 				data-unavailable={unavailable ? "" : undefined}
 				data-variant={variant}
-				data-slot="variant-picker-choice"
-				mix={[
-					raw({
-						display: card ? "grid" : "inline-flex",
-						alignItems: "center",
-						alignContent: "center",
-						justifyContent: card ? "start" : "center",
-						gap: "0.125rem",
-						boxSizing: "border-box",
-						minInlineSize: card ? "9rem" : "3rem",
-						minBlockSize: card ? "2.75rem" : "2.5rem",
-						flex: card ? "1 1 9rem" : "0 0 auto",
-						paddingInline: card ? "0.875rem" : "1rem",
-						paddingBlock: card ? "0.625rem" : "0",
-						borderRadius: card ? "var(--ui-radius-md, 0.5rem)" : "999px",
-						fontSize: "0.875rem",
-						color: "var(--ui-neutral-fg-emphasis)",
-						textDecoration: "none",
-						boxShadow: "inset 0 0 0 1px var(--ui-neutral-border)",
-						"&:hover": { boxShadow: "inset 0 0 0 1px var(--ui-neutral-border-strong)" },
-						"&[data-unavailable]": { color: "var(--ui-neutral-fg-muted)" },
-						"&[aria-current='true']": {
-							boxShadow: "inset 0 0 0 2px var(--ui-neutral-fg-emphasis)",
-							backgroundColor: "var(--ui-neutral-bg-tint)",
-						},
-					}),
-					when(
-						"&:focus-visible",
-						raw({ outline: "2px solid var(--ui-brand-ring)", outlineOffset: "2px" }),
-					),
-					when(
-						"&[data-unavailable] [data-slot='variant-picker-choice-label']",
-						raw({ textDecoration: "line-through" }),
-					),
-				]}
+				mix={mergeMix(
+					[
+						raw({
+							display: card ? "grid" : "inline-flex",
+							alignItems: "center",
+							alignContent: "center",
+							justifyContent: card ? "start" : "center",
+							gap: "0.125rem",
+							boxSizing: "border-box",
+							minInlineSize: card ? "9rem" : "3rem",
+							minBlockSize: card ? "2.75rem" : "2.5rem",
+							flex: card ? "1 1 9rem" : "0 0 auto",
+							paddingInline: card ? "0.875rem" : "1rem",
+							paddingBlock: card ? "0.625rem" : "0",
+							borderRadius: card ? "var(--ui-radius-md, 0.5rem)" : "999px",
+							fontSize: "0.875rem",
+							fontWeight: "500",
+							color: "var(--ui-neutral-fg-emphasis)",
+							textDecoration: "none",
+							boxShadow: "inset 0 0 0 1px var(--ui-neutral-border)",
+							"&:hover": { boxShadow: "inset 0 0 0 1px var(--ui-neutral-border-strong)" },
+							"&[data-unavailable]": { color: "var(--ui-neutral-fg-muted)" },
+							"&[aria-current='true']": {
+								boxShadow: "inset 0 0 0 2px var(--ui-neutral-fg-emphasis)",
+								backgroundColor: "var(--ui-neutral-bg-tint)",
+							},
+						}),
+						when(
+							"&:focus-visible",
+							raw({ outline: "2px solid var(--ui-brand-ring)", outlineOffset: "2px" }),
+						),
+						when(
+							"&[data-unavailable]:not(:has(> [data-variant-picker-part='name']))",
+							raw({ textDecoration: "line-through" }),
+						),
+						when(
+							"&[data-unavailable] > [data-variant-picker-part='name']",
+							raw({ textDecoration: "line-through" }),
+						),
+					],
+					mix,
+				)}
 			>
-				<span
-					data-slot="variant-picker-choice-label"
-					mix={[raw({ fontWeight: card ? "650" : "500" })]}
-				>
-					{label}
-				</span>
+				{children}
 				{unavailable && unavailableLabel !== undefined ? (
 					<span mix={[visuallyHidden()]}>{`, ${unavailableLabel}`}</span>
 				) : null}
-				{card && detail !== undefined ? (
-					<span
-						data-slot="variant-picker-choice-detail"
-						mix={[
-							raw({
-								fontSize: "0.8125rem",
-								fontVariantNumeric: "tabular-nums",
-								color: "var(--ui-neutral-fg-muted)",
-							}),
-						]}
-					>
-						{detail}
-					</span>
-				) : null}
-				{card && note !== undefined ? (
-					<span
-						data-slot="variant-picker-choice-note"
-						mix={[raw({ fontSize: "0.75rem", color: "var(--ui-neutral-fg-muted)" })]}
-					>
-						{note}
-					</span>
-				) : null}
 			</a>
+		);
+	};
+};
+
+/** A card choice's name in bold, struck through while the choice is unavailable. */
+VariantPicker.Name = function VariantPickerName(handle: Handle<VariantPicker.SpanProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="variant-picker-name"
+				{...rest}
+				data-variant-picker-part="name"
+				mix={mergeMix([raw({ fontWeight: "650" })], mix)}
+			/>
+		);
+	};
+};
+
+/** A card's second line, such as its price or "Instant download". */
+VariantPicker.Detail = function VariantPickerDetail(handle: Handle<VariantPicker.SpanProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="variant-picker-choice-detail"
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({
+							fontSize: "0.8125rem",
+							fontVariantNumeric: "tabular-nums",
+							color: "var(--ui-neutral-fg-muted)",
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/** A small line under a card's detail, such as "Only 2 left". */
+VariantPicker.Note = function VariantPickerNote(handle: Handle<VariantPicker.SpanProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="variant-picker-choice-note"
+				{...rest}
+				mix={mergeMix([raw({ fontSize: "0.75rem", color: "var(--ui-neutral-fg-muted)" })], mix)}
+			/>
 		);
 	};
 };
