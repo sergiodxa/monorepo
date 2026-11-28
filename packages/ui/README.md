@@ -310,7 +310,7 @@ Landing bands, composition craft and animated visuals. Every piece imports from
 
 **Composition craft**
 
-- `ProductFrame` — window/device chrome (`stage`, `shadow`, `lights`, `title`, `url`, `footer`), and `designWidth` + `fit` to crop or scale a desktop composition on phones.
+- `ProductFrame` — window/device chrome from parts (`.Chrome`, `.Lights`, `.Title`, `.Url`, `.Body`, `.Footer`, `.Backdrop`; `stage`, `shadow`); `.Body` `designWidth` + `fit` crop or scale a desktop composition on phones.
 - `PhoneFrame`, `screenCorners` — ink phone bezel around a capture or live screen (`bezel`, or `--app-bezel`).
 - `PhoneFan` — three phones (`start` / `front` / `end`) fanned on a pausable bobbing stage.
 - `CodeStage` / `TerminalPanel` — titled mono panel (`variant`: `code` | `terminal` | `slab`, `language`, `lineNumbers`, `tabs`).

@@ -1,7 +1,7 @@
 /**
- * Window or device chrome around a product screenshot or staged UI, optionally
- * set on a tinted stage. Traffic lights, title, URL bar and footer stay
- * decorative; the page supplies every string and the framed children.
+ * Window or device chrome around a product screenshot or staged UI, optionally set on a
+ * tinted stage, built from parts: a chrome bar with lights, title and URL, the framed body,
+ * a footer strip and a stage backdrop. The page supplies every string and the framed UI.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -95,23 +95,9 @@ export namespace ProductFrame {
 	export type Fit = "crop" | "scale";
 
 	/**
-	 * Per-part styling for chrome the frame renders besides its host.
-	 */
-	export interface PartsProps {
-		/** Styling for the frame itself when a stage wraps it. */
-		frame?: TagProps<"div">["mix"];
-		/** Styling for the title-bar row. */
-		chrome?: TagProps<"div">["mix"];
-		/** Styling for the framed body that holds children. */
-		body?: TagProps<"div">["mix"];
-		/** Styling for the footer strip. */
-		footer?: TagProps<"div">["mix"];
-	}
-
-	/**
 	 * Props accepted by {@link ProductFrame}.
 	 */
-	export interface Props extends Omit<TagProps<"div">, "title"> {
+	export interface Props extends TagProps<"div"> {
 		/** Outer chrome. Defaults to {@link DEFAULT_VARIANT}. */
 		variant?: Variant;
 		/**
@@ -121,26 +107,30 @@ export namespace ProductFrame {
 		 */
 		stage?: Stage;
 		/**
-		 * Image or gradient painted behind the frame on `stage="backdrop"`; a
-		 * radial brand glow fills the stage when omitted. Always `aria-hidden`.
-		 */
-		backdrop?: RemixNode;
-		/**
 		 * Lift under the frame. Defaults to `"stage"`, and to a deep drop shadow
 		 * on the device variant.
 		 */
 		shadow?: Shadow;
 		/**
-		 * Draws three decorative `aria-hidden` dots in the title bar: neutral ink
-		 * with `true`, the red/amber/green set with `"color"`.
+		 * The frame's {@link ProductFrame.Chrome}, {@link ProductFrame.Body} and
+		 * {@link ProductFrame.Footer}, plus a {@link ProductFrame.Backdrop} on a backdrop stage.
 		 */
-		lights?: boolean | "color";
-		/** Optional window title shown in the chrome bar. */
-		title?: RemixNode;
-		/** Optional URL or path shown as a quiet mono field in the chrome bar. */
-		url?: RemixNode;
-		/** Optional caption row under the body, set as a 12px muted strip. */
-		footer?: RemixNode;
+		children: RemixNode;
+	}
+
+	/** What {@link ProductFrame} resolves for its parts. */
+	export interface Context {
+		stage: Stage;
+	}
+
+	/** Every native `<span>` attribute, plus which dots the lights draw. */
+	export interface LightsProps extends TagProps<"span"> {
+		/** Paints the red/amber/green set instead of neutral ink dots. */
+		color?: boolean;
+	}
+
+	/** Every native `<div>` attribute, plus the width the framed UI lays out at. */
+	export interface BodyProps extends TagProps<"div"> {
 		/**
 		 * Narrowest width the framed UI lays out at, such as `"56rem"`. A narrower body keeps
 		 * the desktop composition and shows it through `fit`, so nothing inside reflows or
@@ -149,51 +139,44 @@ export namespace ProductFrame {
 		designWidth?: string;
 		/** How a body narrower than `designWidth` shows it. Defaults to `"crop"`. */
 		fit?: Fit;
-		/** Per-part styling for frame, chrome, body and footer. */
-		parts?: PartsProps;
-		/** Product UI, screenshot, or staged sample inside the frame. */
-		children: RemixNode;
 	}
 }
 
+/** Selects a stage's backdrop inside the frame. */
+const BACKDROP = "[data-product-frame-part='backdrop']";
+
 /**
- * Wraps children in soft window or device chrome so a landing media slot reads
- * as a product surface rather than a bare image; `stage` sets it on a tinted
- * panel with room around it.
+ * Wraps its parts in soft window or device chrome so a landing media slot reads as a product
+ * surface rather than a bare image; `stage` sets it on a tinted panel with room around it.
  *
  * @param handle Runtime handle carrying the host `<div>`'s props.
  * @returns The render function producing the frame's markup.
  * @example
- * <ProductFrame lights title={t("frame.app")} url="app.example.com">
- * 	<img src={shot} alt={t("frame.alt")} />
+ * <ProductFrame>
+ * 	<ProductFrame.Chrome>
+ * 		<ProductFrame.Lights />
+ * 		<ProductFrame.Title>{t("frame.app")}</ProductFrame.Title>
+ * 		<ProductFrame.Url>app.example.com</ProductFrame.Url>
+ * 	</ProductFrame.Chrome>
+ * 	<ProductFrame.Body>
+ * 		<img src={shot} alt={t("frame.alt")} />
+ * 	</ProductFrame.Body>
  * </ProductFrame>
  * @example
- * <ProductFrame stage="panel" shadow="tinted" footer={t("frame.caption")}>{ui}</ProductFrame>
+ * <ProductFrame stage="panel" shadow="tinted">
+ * 	<ProductFrame.Body>{ui}</ProductFrame.Body>
+ * 	<ProductFrame.Footer>{t("frame.caption")}</ProductFrame.Footer>
+ * </ProductFrame>
  */
-export function ProductFrame(handle: Handle<ProductFrame.Props>) {
+export function ProductFrame(handle: Handle<ProductFrame.Props, ProductFrame.Context>) {
 	return () => {
-		let {
-			backdrop,
-			children,
-			designWidth,
-			fit,
-			footer,
-			lights,
-			mix,
-			parts,
-			shadow,
-			stage,
-			title,
-			url,
-			variant,
-			...rest
-		} = handle.props;
+		let { children, mix, shadow, stage, variant, ...rest } = handle.props;
 		let resolvedVariant = variant ?? DEFAULT_VARIANT;
 		let resolvedStage = stage ?? DEFAULT_STAGE;
 		let isStaged = resolvedStage !== "none";
 		let isDevice = resolvedVariant === "device";
-		let showChrome = Boolean(lights || title || url);
 		let edge = SHADOWS[shadow ?? (isDevice ? "device" : "stage")];
+		handle.context.set({ stage: resolvedStage });
 
 		let frame = (
 			<div
@@ -213,109 +196,21 @@ export function ProductFrame(handle: Handle<ProductFrame.Props>) {
 					],
 					isStaged
 						? [
-								raw({
-									position: "relative",
-									marginInline: "auto",
-									maxInlineSize: "86%",
-								}),
+								/**
+								 * The frame stays unpositioned on a stage, so a backdrop written inside it is
+								 * placed against the stage and escapes the frame's clip.
+								 */
+								raw({ marginInline: "auto", maxInlineSize: "86%" }),
 								atMax(STAGE_COMPACT_BELOW, raw({ maxInlineSize: "100%" })),
-								parts?.frame,
 							]
 						: mix,
 				)}
 			>
-				{showChrome ? (
-					<div
-						data-slot="product-frame-chrome"
-						mix={[
-							hstack({ gap: 3, align: "center", justify: "between" }),
-							p(2, 3),
-							raw({
-								backgroundColor: CHROME_FILL,
-								borderBlockEnd: `1px solid ${HAIRLINE}`,
-							}),
-							parts?.chrome,
-						]}
-					>
-						<span
-							mix={[
-								hstack({ gap: 3, align: "center" }),
-								raw({ flex: "1 1 0", minInlineSize: "0" }),
-								overflow("hidden"),
-							]}
-						>
-							{lights ? <FrameLights color={lights === "color"} /> : null}
-
-							{title ? (
-								<span mix={[text("xs"), weight("medium"), fg("neutral"), truncate(), m(0)]}>
-									{title}
-								</span>
-							) : null}
-						</span>
-
-						{url ? (
-							<span
-								mix={[
-									font("mono"),
-									text("xs"),
-									fg("neutral.muted"),
-									truncate(),
-									pi(2),
-									raw({ flexShrink: "0", maxInlineSize: "50%" }),
-								]}
-							>
-								{url}
-							</span>
-						) : null}
-					</div>
-				) : null}
-
-				<div
-					data-slot="product-frame-body"
-					mix={[
-						overflow("hidden"),
-						raw({ backgroundColor: SURFACE }),
-						when("& > img, & > video", [
-							is("100%"),
-							bs("auto"),
-							raw({ display: "block", verticalAlign: "middle" }),
-						]),
-						designWidth ? container(BODY_CONTAINER) : [],
-						parts?.body,
-					]}
-				>
-					{designWidth ? (
-						<DesignCanvas width={designWidth} fit={fit ?? "crop"}>
-							{children}
-						</DesignCanvas>
-					) : (
-						children
-					)}
-				</div>
-
-				{footer ? (
-					<div
-						data-slot="product-frame-footer"
-						mix={[
-							p(2, 3),
-							text("xs"),
-							fg("neutral.muted"),
-							raw({
-								backgroundColor: CHROME_FILL,
-								borderBlockStart: `1px solid ${HAIRLINE}`,
-							}),
-							parts?.footer,
-						]}
-					>
-						{footer}
-					</div>
-				) : null}
+				{children}
 			</div>
 		);
 
 		if (!isStaged) return frame;
-
-		let isBackdrop = resolvedStage === "backdrop";
 
 		return (
 			<div
@@ -337,37 +232,253 @@ export function ProductFrame(handle: Handle<ProductFrame.Props>) {
 							borderRadius: "var(--ui-landing-radius-surface, 1rem)",
 							paddingInline: "clamp(1rem, 4cqi, 4rem)",
 							paddingBlock: "clamp(1rem, 3cqi, 3rem)",
-							backgroundImage: isBackdrop && !backdrop ? BACKDROP_GLOW : "none",
+							backgroundImage: resolvedStage === "backdrop" ? BACKDROP_GLOW : "none",
 						}),
+						when(`&:has(${BACKDROP})`, raw({ backgroundImage: "none" })),
 						atMax(STAGE_COMPACT_BELOW, raw({ padding: "0.75rem" })),
 					],
 					mix,
 				)}
 			>
-				{isBackdrop && backdrop ? (
-					<div
-						aria-hidden="true"
-						data-slot="product-frame-backdrop"
-						mix={[
-							raw({ position: "absolute", inset: "0", zIndex: "-1" }),
-							when("& > img, & > video, & > svg", [
-								raw({
-									display: "block",
-									inlineSize: "100%",
-									blockSize: "100%",
-									objectFit: "cover",
-								}),
-							]),
-						]}
-					>
-						{backdrop}
-					</div>
-				) : null}
 				{frame}
 			</div>
 		);
 	};
 }
+
+/**
+ * The title bar across the frame's top, a hair darker than the body: lights and title at
+ * the start, the URL at the end.
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the bar.
+ * @example
+ * <ProductFrame.Chrome>
+ * 	<ProductFrame.Lights />
+ * 	<ProductFrame.Title>Monitors</ProductFrame.Title>
+ * </ProductFrame.Chrome>
+ */
+ProductFrame.Chrome = function ProductFrameChrome(handle: Handle<TagProps<"div">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				{...rest}
+				data-slot="product-frame-chrome"
+				mix={mergeMix(
+					[
+						hstack({ gap: 3, align: "center" }),
+						p(2, 3),
+						overflow("hidden"),
+						raw({ backgroundColor: CHROME_FILL, borderBlockEnd: `1px solid ${HAIRLINE}` }),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * Three decorative `aria-hidden` title-bar dots, neutral by default so the chrome never pulls
+ * the eye ahead of the product inside the frame.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props and the dots' colour.
+ * @returns The render function producing the dots.
+ * @example <ProductFrame.Lights color />
+ */
+ProductFrame.Lights = function ProductFrameLights(handle: Handle<ProductFrame.LightsProps>) {
+	return () => {
+		let { color, mix, ...rest } = handle.props;
+		let neutral = raw({ backgroundColor: NEUTRAL_LIGHT });
+		let fills = color
+			? [bg("danger.solid"), bg("warning.solid"), bg("success.solid")]
+			: [neutral, neutral, neutral];
+
+		return (
+			<span
+				aria-hidden="true"
+				{...rest}
+				data-slot="product-frame-lights"
+				data-color={color ? "true" : undefined}
+				mix={mergeMix([inlineFlex(), items("center"), gap(1.5), raw({ flexShrink: "0" })], mix)}
+			>
+				{fills.map((fill) => (
+					<span mix={[is(2.5), bs(2.5), rounded("full"), fill]} />
+				))}
+			</span>
+		);
+	};
+};
+
+/**
+ * The window's title, small and truncated, taking the room between the lights and the URL.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the title.
+ * @example <ProductFrame.Title>Monitors</ProductFrame.Title>
+ */
+ProductFrame.Title = function ProductFrameTitle(handle: Handle<TagProps<"span">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				{...rest}
+				data-slot="product-frame-title"
+				mix={mergeMix(
+					[
+						text("xs"),
+						weight("medium"),
+						fg("neutral"),
+						truncate(),
+						m(0),
+						raw({ flex: "1 1 0", minInlineSize: "0" }),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * A URL or path as a quiet mono field at the bar's end, never wider than half the bar.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the field.
+ * @example <ProductFrame.Url>app.example.com</ProductFrame.Url>
+ */
+ProductFrame.Url = function ProductFrameUrl(handle: Handle<TagProps<"span">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				{...rest}
+				data-slot="product-frame-url"
+				mix={mergeMix(
+					[
+						font("mono"),
+						text("xs"),
+						fg("neutral.muted"),
+						truncate(),
+						pi(2),
+						raw({ flexShrink: "0", maxInlineSize: "50%", marginInlineStart: "auto" }),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The framed product UI, screenshot or staged sample. An image or video child fills its
+ * width; with `designWidth` the UI keeps its desktop composition in a narrower body.
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the body.
+ * @example
+ * <ProductFrame.Body designWidth="56rem" fit="scale">
+ * 	{dashboard}
+ * </ProductFrame.Body>
+ */
+ProductFrame.Body = function ProductFrameBody(handle: Handle<ProductFrame.BodyProps>) {
+	return () => {
+		let { children, designWidth, fit, mix, ...rest } = handle.props;
+		return (
+			<div
+				{...rest}
+				data-slot="product-frame-body"
+				mix={mergeMix(
+					[
+						overflow("hidden"),
+						raw({ backgroundColor: SURFACE }),
+						when("& > img, & > video", [
+							is("100%"),
+							bs("auto"),
+							raw({ display: "block", verticalAlign: "middle" }),
+						]),
+						designWidth ? container(BODY_CONTAINER) : [],
+					],
+					mix,
+				)}
+			>
+				{designWidth ? (
+					<DesignCanvas width={designWidth} fit={fit ?? "crop"}>
+						{children}
+					</DesignCanvas>
+				) : (
+					children
+				)}
+			</div>
+		);
+	};
+};
+
+/**
+ * A caption strip under the body, set as 12px muted text on the chrome fill.
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the strip.
+ * @example <ProductFrame.Footer>Checked from 12 regions</ProductFrame.Footer>
+ */
+ProductFrame.Footer = function ProductFrameFooter(handle: Handle<TagProps<"div">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				{...rest}
+				data-slot="product-frame-footer"
+				mix={mergeMix(
+					[
+						p(2, 3),
+						text("xs"),
+						fg("neutral.muted"),
+						raw({ backgroundColor: CHROME_FILL, borderBlockStart: `1px solid ${HAIRLINE}` }),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * An image, video or gradient painted behind the frame across a `stage="backdrop"` panel, in
+ * place of the default brand glow; an image fills it cropped. Always `aria-hidden`, and drawn
+ * only on a backdrop stage.
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the backdrop, or nothing off a backdrop stage.
+ * @example
+ * <ProductFrame.Backdrop>
+ * 	<img src={texture} alt="" />
+ * </ProductFrame.Backdrop>
+ */
+ProductFrame.Backdrop = function ProductFrameBackdrop(handle: Handle<TagProps<"div">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let context = handle.context.get(ProductFrame) as ProductFrame.Context | undefined;
+		if (context?.stage !== "backdrop") return null;
+		return (
+			<div
+				{...rest}
+				aria-hidden="true"
+				data-slot="product-frame-backdrop"
+				data-product-frame-part="backdrop"
+				mix={mergeMix(
+					[
+						raw({ position: "absolute", inset: "0", zIndex: "-1" }),
+						when("& > img, & > video, & > svg", [
+							raw({ display: "block", inlineSize: "100%", blockSize: "100%", objectFit: "cover" }),
+						]),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
 
 /**
  * Props accepted by {@link DesignCanvas}.
@@ -421,43 +532,6 @@ function DesignCanvas(handle: Handle<DesignCanvasProps>) {
 			>
 				{children}
 			</div>
-		);
-	};
-}
-
-/**
- * Props accepted by {@link FrameLights}.
- */
-interface FrameLightsProps {
-	/** Paints the red/amber/green set instead of neutral ink dots. */
-	color: boolean;
-}
-
-/**
- * The three decorative title-bar dots. Neutral by default so the chrome never
- * pulls the eye ahead of the product inside the frame.
- *
- * @param handle Runtime handle carrying whether the dots take status colors.
- * @returns The render function producing the dots.
- */
-function FrameLights(handle: Handle<FrameLightsProps>) {
-	return () => {
-		let neutral = raw({ backgroundColor: NEUTRAL_LIGHT });
-		let fills = handle.props.color
-			? [bg("danger.solid"), bg("warning.solid"), bg("success.solid")]
-			: [neutral, neutral, neutral];
-
-		return (
-			<span
-				aria-hidden="true"
-				data-slot="product-frame-lights"
-				data-color={handle.props.color ? "true" : undefined}
-				mix={[inlineFlex(), items("center"), gap(1.5), raw({ flexShrink: "0" })]}
-			>
-				{fills.map((fill) => (
-					<span mix={[is(2.5), bs(2.5), rounded("full"), fill]} />
-				))}
-			</span>
 		);
 	};
 }

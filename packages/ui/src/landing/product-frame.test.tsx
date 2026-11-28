@@ -15,7 +15,9 @@ describe("ProductFrame", () => {
 	test("draws a ring and stage lift on a raised body by default, with no stage", async () => {
 		let html = await renderToString(
 			<ProductFrame id="shot">
-				<div>Stage</div>
+				<ProductFrame.Body>
+					<div>Stage</div>
+				</ProductFrame.Body>
 			</ProductFrame>,
 		);
 
@@ -32,7 +34,9 @@ describe("ProductFrame", () => {
 	test("sets the frame on a tinted panel at 86% width with stage panel", async () => {
 		let html = await renderToString(
 			<ProductFrame stage="panel" id="shot">
-				<div>Stage</div>
+				<ProductFrame.Body>
+					<div>Stage</div>
+				</ProductFrame.Body>
 			</ProductFrame>,
 		);
 
@@ -49,25 +53,36 @@ describe("ProductFrame", () => {
 	test("paints a brand glow on a backdrop stage, or the page's backdrop instead", async () => {
 		let glow = await renderToString(
 			<ProductFrame stage="backdrop">
-				<div>Stage</div>
+				<ProductFrame.Body>
+					<div>Stage</div>
+				</ProductFrame.Body>
 			</ProductFrame>,
 		);
 		expect(glow).toContain("var(--ui-brand-bg-solid) 12%");
 
 		let custom = await renderToString(
-			<ProductFrame stage="backdrop" backdrop={<img src="/bg.jpg" alt="" />}>
-				<div>Stage</div>
+			<ProductFrame stage="backdrop">
+				<ProductFrame.Backdrop>
+					<img src="/bg.jpg" alt="" />
+				</ProductFrame.Backdrop>
+				<ProductFrame.Body>
+					<div>Stage</div>
+				</ProductFrame.Body>
 			</ProductFrame>,
 		);
 		expect(custom).toMatch(/aria-hidden="true"[^>]*data-slot="product-frame-backdrop"/);
 		expect(custom).toContain('src="/bg.jpg"');
-		expect(custom).not.toContain("var(--ui-brand-bg-solid) 12%");
+		expect(custom).toMatch(
+			/:has\(\[data-product-frame-part='backdrop'\]\)[^}]*\{\s*background-image: none/,
+		);
 	});
 
 	test("casts a brand-tinted two-layer lift with shadow tinted", async () => {
 		let html = await renderToString(
 			<ProductFrame shadow="tinted">
-				<div>Stage</div>
+				<ProductFrame.Body>
+					<div>Stage</div>
+				</ProductFrame.Body>
 			</ProductFrame>,
 		);
 
@@ -79,16 +94,26 @@ describe("ProductFrame", () => {
 
 	test("draws neutral lights by default and the status set with lights color", async () => {
 		let neutral = await renderToString(
-			<ProductFrame lights>
-				<div>Stage</div>
+			<ProductFrame>
+				<ProductFrame.Chrome>
+					<ProductFrame.Lights />
+				</ProductFrame.Chrome>
+				<ProductFrame.Body>
+					<div>Stage</div>
+				</ProductFrame.Body>
 			</ProductFrame>,
 		);
 		expect(neutral).toContain("var(--ui-neutral-fg-emphasis) 15%");
 		expect(neutral).not.toContain("--ui-danger-bg-solid");
 
 		let color = await renderToString(
-			<ProductFrame lights="color">
-				<div>Stage</div>
+			<ProductFrame>
+				<ProductFrame.Chrome>
+					<ProductFrame.Lights color />
+				</ProductFrame.Chrome>
+				<ProductFrame.Body>
+					<div>Stage</div>
+				</ProductFrame.Body>
 			</ProductFrame>,
 		);
 		expect(color).toContain('data-color="true"');
@@ -97,8 +122,11 @@ describe("ProductFrame", () => {
 
 	test("renders the footer as a strip under the body", async () => {
 		let html = await renderToString(
-			<ProductFrame footer="Powered by Beacon">
-				<div>Stage</div>
+			<ProductFrame>
+				<ProductFrame.Body>
+					<div>Stage</div>
+				</ProductFrame.Body>
+				<ProductFrame.Footer>Powered by Beacon</ProductFrame.Footer>
 			</ProductFrame>,
 		);
 
@@ -110,11 +138,41 @@ describe("ProductFrame", () => {
 	test("gives the device variant a proportional radius and a deep lift", async () => {
 		let html = await renderToString(
 			<ProductFrame variant="device">
-				<div>Stage</div>
+				<ProductFrame.Body>
+					<div>Stage</div>
+				</ProductFrame.Body>
 			</ProductFrame>,
 		);
 
 		expect(html).toContain("border-radius: 16% / 8%");
 		expect(html).toContain("0 25px 50px -12px rgb(0 0 0 / 0.25)");
+	});
+
+	test("leaves the backdrop out off a backdrop stage", async () => {
+		let html = await renderToString(
+			<ProductFrame stage="panel">
+				<ProductFrame.Backdrop>
+					<img src="/bg.jpg" alt="" />
+				</ProductFrame.Backdrop>
+				<ProductFrame.Body>
+					<div>Stage</div>
+				</ProductFrame.Body>
+			</ProductFrame>,
+		);
+
+		expect(html).not.toContain("/bg.jpg");
+	});
+
+	test("draws a body alone with no chrome or footer", async () => {
+		let html = await renderToString(
+			<ProductFrame>
+				<ProductFrame.Body>
+					<div>Stage</div>
+				</ProductFrame.Body>
+			</ProductFrame>,
+		);
+
+		expect(html).not.toContain("product-frame-chrome");
+		expect(html).not.toContain("product-frame-footer");
 	});
 });
