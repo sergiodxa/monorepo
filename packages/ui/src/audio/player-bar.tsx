@@ -15,28 +15,12 @@ import { formatTrackTime } from "./utils/track-time.js";
 
 /** Prop types for {@link PlayerBar} and its parts. */
 export namespace PlayerBar {
-	/** Every native `<section>` attribute, plus the bar's three regions. */
-	export interface Props extends Omit<TagProps<"section">, "children"> {
+	/** Every native `<section>` attribute, plus the landmark's name. */
+	export interface Props extends TagProps<"section"> {
 		/** The landmark's name, such as "Player". */
 		label: string;
-		/** What plays: a {@link PlayerBar.Track}. */
-		track: RemixNode;
-		/** The transport buttons in a row, then a {@link PlayerBar.Seek} under them. */
-		controls: RemixNode;
-		/** Panel toggles and the volume, at the bar's end. */
-		extras?: RemixNode;
-	}
-
-	/** Every native `<div>` attribute, plus one track's art and lines. */
-	export interface TrackProps extends Omit<TagProps<"div">, "title" | "children"> {
-		/** A square cover. */
-		art?: RemixNode;
-		/** The track's name, usually a link to its album. */
-		title: RemixNode;
-		/** The artists, usually links. */
-		subtitle?: RemixNode;
-		/** A control after the lines, such as a like button. */
-		action?: RemixNode;
+		/** A {@link PlayerBar.Track}, {@link PlayerBar.Controls} and {@link PlayerBar.Extras}. */
+		children?: RemixNode;
 	}
 
 	/** Every native `<button>` attribute, plus how the button reads. */
@@ -67,32 +51,28 @@ export namespace PlayerBar {
 		duration: number;
 	}
 
-	/** Every native `<div>` attribute, plus what the phone's mini player shows. */
-	export interface MiniProps extends Omit<TagProps<"div">, "title" | "children"> {
-		art?: RemixNode;
-		title: RemixNode;
-		subtitle?: RemixNode;
+	/** Every native `<div>` attribute, plus how far the track has played. */
+	export interface MiniProps extends TagProps<"div"> {
 		/** The share played, from 0 to 1, drawn as a hairline along the foot. */
 		progress: number;
-		/**
-		 * The button that opens the full player, covering the card: usually a `<button>` with
-		 * `commandfor` and `command="show-modal"` aimed at a `<dialog>`.
-		 */
-		expand: RemixNode;
-		/** Controls at the end that stay pressable over the card, such as play and pause. */
-		actions: RemixNode;
 	}
 }
 
 /**
- * Renders the bar: three columns from a laptop's width, and on a narrower container the track
- * and the transport alone, with the seek bar across the top edge.
+ * Renders the bar as three columns: a {@link PlayerBar.Track} at the start, the
+ * {@link PlayerBar.Controls} in the middle and the {@link PlayerBar.Extras} at the end. Each
+ * part keeps its column whichever order it is written in, and a missing one leaves its column empty.
  *
- * @example <PlayerBar label="Player" track={<PlayerBar.Track title="Low Tide" />} controls={controls} />
+ * @example
+ * <PlayerBar label="Player">
+ * 	<PlayerBar.Track><PlayerBar.Title>Low Tide</PlayerBar.Title></PlayerBar.Track>
+ * 	<PlayerBar.Controls>{transport}<PlayerBar.Seek aria-label="Seek" current={0} duration={187} /></PlayerBar.Controls>
+ * 	<PlayerBar.Extras>{toggles}</PlayerBar.Extras>
+ * </PlayerBar>
  */
 export function PlayerBar(handle: Handle<PlayerBar.Props>) {
 	return () => {
-		let { controls, extras, label, mix, track, ...rest } = handle.props;
+		let { children, label, mix, ...rest } = handle.props;
 		return (
 			<section
 				{...rest}
@@ -108,47 +88,70 @@ export function PlayerBar(handle: Handle<PlayerBar.Props>) {
 							paddingInline: "1rem",
 							paddingBlock: "0.625rem",
 							color: "var(--ui-neutral-fg)",
-							"& > [data-region=controls]": {
-								display: "grid",
-								justifyItems: "center",
-								gap: "0.25rem",
-								minInlineSize: "0",
-							},
-							"& > [data-region=extras]": {
-								display: "flex",
-								alignItems: "center",
-								justifyContent: "flex-end",
-								gap: "0.25rem",
-								minInlineSize: "0",
-							},
+							"& > [data-player-bar-part=track]": { gridColumn: "1", gridRow: "1" },
+							"& > [data-player-bar-part=controls]": { gridColumn: "2", gridRow: "1" },
+							"& > [data-player-bar-part=extras]": { gridColumn: "3", gridRow: "1" },
 						}),
 					],
 					mix,
 				)}
 			>
-				{track}
-				<div data-region="controls">{controls}</div>
-				<div data-region="extras">{extras}</div>
+				{children}
 			</section>
 		);
 	};
 }
 
-/** What plays: the cover and two truncating lines, each usually a link. */
-function PlayerBarTrack(handle: Handle<PlayerBar.TrackProps>) {
+/**
+ * The cover, the title and subtitle stacked beside it, and anything else at the end, such as
+ * a like button, shared by the bar's track and the mini player. Each part keeps its place
+ * whichever order it is written in; a title with no subtitle centres on the cover.
+ */
+function trackGrid() {
+	return raw({
+		display: "grid",
+		gridTemplateColumns: "auto minmax(0, 1fr)",
+		gridAutoColumns: "auto",
+		alignItems: "center",
+		minInlineSize: "0",
+		"&::before": { content: '""', gridColumn: "1", gridRow: "1 / span 2" },
+		"& > [data-player-bar-part=art]": {
+			gridColumn: "1",
+			gridRow: "1 / span 2",
+			marginInlineEnd: "var(--ui-player-bar-gap)",
+		},
+		"& > [data-player-bar-part=title]": { gridColumn: "2", gridRow: "1", alignSelf: "end" },
+		"& > [data-player-bar-part=subtitle]": { gridColumn: "2", gridRow: "2", alignSelf: "start" },
+		"&:not(:has(> [data-player-bar-part=subtitle])) > [data-player-bar-part=title]": {
+			gridRow: "1 / span 2",
+			alignSelf: "center",
+		},
+		"& > :not([data-player-bar-part=art], [data-player-bar-part=title], [data-player-bar-part=subtitle], [data-player-bar-part=expand], [data-player-bar-part=progress])":
+			{
+				gridRow: "1 / span 2",
+				marginInlineStart: "var(--ui-player-bar-gap)",
+			},
+	});
+}
+
+/**
+ * What plays: a {@link PlayerBar.Art}, a {@link PlayerBar.Title} and a
+ * {@link PlayerBar.Subtitle}, each usually a link, with any other child, such as a like
+ * button, at its end.
+ */
+PlayerBar.Track = function PlayerBarTrack(handle: Handle<TagProps<"div">>) {
 	return () => {
-		let { action, art, mix, subtitle, title, ...rest } = handle.props;
+		let { mix, ...rest } = handle.props;
 		return (
 			<div
-				{...rest}
 				data-slot="player-bar-track"
+				{...rest}
+				data-player-bar-part="track"
 				mix={mergeMix(
 					[
 						raw({
-							display: "flex",
-							alignItems: "center",
-							gap: "0.75rem",
-							minInlineSize: "0",
+							"--ui-player-bar-gap": "0.75rem",
+							"--ui-player-bar-art-size": "3.5rem",
 							"& a": { color: "inherit", textDecoration: "none" },
 							"& a:hover": { textDecoration: "underline" },
 							"& a:focus-visible": {
@@ -157,79 +160,148 @@ function PlayerBarTrack(handle: Handle<PlayerBar.TrackProps>) {
 								borderRadius: "2px",
 							},
 						}),
+						trackGrid(),
 					],
 					mix,
 				)}
-			>
-				{art === undefined ? null : <ArtFrame size="3.5rem">{art}</ArtFrame>}
-				<span mix={[raw({ display: "grid", minInlineSize: "0" })]}>
-					<span
-						data-slot="player-bar-title"
-						mix={[
-							raw({
-								overflow: "hidden",
-								textOverflow: "ellipsis",
-								whiteSpace: "nowrap",
-								fontSize: "0.875rem",
-								lineHeight: "1.25rem",
-								fontWeight: "600",
-								color: "var(--ui-neutral-fg-emphasis)",
-							}),
-						]}
-					>
-						{title}
-					</span>
-					{subtitle === undefined ? null : (
-						<span
-							data-slot="player-bar-subtitle"
-							mix={[
-								raw({
-									overflow: "hidden",
-									textOverflow: "ellipsis",
-									whiteSpace: "nowrap",
-									fontSize: "0.75rem",
-									lineHeight: "1.125rem",
-									color: "var(--ui-neutral-fg-muted)",
-								}),
-							]}
-						>
-							{subtitle}
-						</span>
-					)}
-				</span>
-				{action}
-			</div>
+			/>
 		);
 	};
-}
+};
 
-/** A square cover at a fixed size, its content filling it. */
-function ArtFrame(handle: Handle<{ size: string; children: RemixNode }>) {
-	return () => (
-		<span
-			data-slot="player-bar-art"
-			mix={[
-				raw({
-					flex: "none",
-					display: "block",
-					overflow: "clip",
-					borderRadius: "var(--ui-radius-sm, 0.25rem)",
-					backgroundColor: "var(--ui-neutral-bg-tint)",
-					boxShadow: "0 0 0 1px var(--ui-image-outline, rgb(0 0 0 / 0.08))",
-					"& > *": {
-						display: "block",
-						inlineSize: "100%",
-						blockSize: "100%",
-						objectFit: "cover",
-					},
-				}),
-			]}
-			style={{ inlineSize: handle.props.size, blockSize: handle.props.size }}
-		>
-			{handle.props.children}
-		</span>
-	);
-}
+/** A square cover, its content filling it: 3.5rem in the bar, 2.5rem in the mini player. */
+PlayerBar.Art = function PlayerBarArt(handle: Handle<TagProps<"span">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="player-bar-art"
+				{...rest}
+				data-player-bar-part="art"
+				mix={mergeMix(
+					[
+						raw({
+							flex: "none",
+							display: "block",
+							inlineSize: "var(--ui-player-bar-art-size, 3.5rem)",
+							blockSize: "var(--ui-player-bar-art-size, 3.5rem)",
+							overflow: "clip",
+							borderRadius: "var(--ui-radius-sm, 0.25rem)",
+							backgroundColor: "var(--ui-neutral-bg-tint)",
+							boxShadow: "0 0 0 1px var(--ui-image-outline, rgb(0 0 0 / 0.08))",
+							"& > *": {
+								display: "block",
+								inlineSize: "100%",
+								blockSize: "100%",
+								objectFit: "cover",
+							},
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/** The track's name on one truncating line, usually a link to its album. */
+PlayerBar.Title = function PlayerBarTitle(handle: Handle<TagProps<"span">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="player-bar-title"
+				{...rest}
+				data-player-bar-part="title"
+				mix={mergeMix(
+					[
+						raw({
+							overflow: "hidden",
+							textOverflow: "ellipsis",
+							whiteSpace: "nowrap",
+							fontSize: "0.875rem",
+							lineHeight: "1.25rem",
+							fontWeight: "600",
+							color: "var(--ui-neutral-fg-emphasis)",
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/** The artists on one muted, truncating line, usually links. */
+PlayerBar.Subtitle = function PlayerBarSubtitle(handle: Handle<TagProps<"span">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="player-bar-subtitle"
+				{...rest}
+				data-player-bar-part="subtitle"
+				mix={mergeMix(
+					[
+						raw({
+							overflow: "hidden",
+							textOverflow: "ellipsis",
+							whiteSpace: "nowrap",
+							fontSize: "0.75rem",
+							lineHeight: "var(--ui-player-bar-subtitle-leading, 1.125rem)",
+							color: "var(--ui-neutral-fg-muted)",
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/** The bar's middle column: the transport buttons in a row, then a {@link PlayerBar.Seek}. */
+PlayerBar.Controls = function PlayerBarControls(handle: Handle<TagProps<"div">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="player-bar-controls"
+				{...rest}
+				data-player-bar-part="controls"
+				mix={mergeMix(
+					[raw({ display: "grid", justifyItems: "center", gap: "0.25rem", minInlineSize: "0" })],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/** The bar's end column: panel toggles and the volume, in a row against the end. */
+PlayerBar.Extras = function PlayerBarExtras(handle: Handle<TagProps<"div">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="player-bar-extras"
+				{...rest}
+				data-player-bar-part="extras"
+				mix={mergeMix(
+					[
+						raw({
+							display: "flex",
+							alignItems: "center",
+							justifyContent: "flex-end",
+							gap: "0.25rem",
+							minInlineSize: "0",
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
 
 /**
  * One transport button. A toggle (`pressed`) reads its state and shows a dot under its icon in
@@ -431,24 +503,25 @@ function PlayerBarSeek(handle: Handle<PlayerBar.SeekProps>) {
 }
 
 /**
- * The phone's form: a card with the cover, two lines and a play button, a hairline of
- * progress along its foot, and an expand button under everything that opens the full player.
+ * The phone's form: a card holding a {@link PlayerBar.Art}, a {@link PlayerBar.Title}, a
+ * {@link PlayerBar.Subtitle} and {@link PlayerBar.Actions}, a hairline of progress along its
+ * foot, and a {@link PlayerBar.Expand} under everything that opens the full player.
  */
-function PlayerBarMini(handle: Handle<PlayerBar.MiniProps>) {
+PlayerBar.Mini = function PlayerBarMini(handle: Handle<PlayerBar.MiniProps>) {
 	return () => {
-		let { actions, art, expand, mix, progress, subtitle, title, ...rest } = handle.props;
+		let { children, mix, progress, ...rest } = handle.props;
 		let share = Math.min(1, Math.max(0, Number.isFinite(progress) ? progress : 0));
 		return (
 			<div
-				{...rest}
 				data-slot="player-bar-mini"
+				{...rest}
 				mix={mergeMix(
 					[
 						raw({
+							"--ui-player-bar-gap": "0.625rem",
+							"--ui-player-bar-art-size": "2.5rem",
+							"--ui-player-bar-subtitle-leading": "1rem",
 							position: "relative",
-							display: "flex",
-							alignItems: "center",
-							gap: "0.625rem",
 							padding: "0.375rem",
 							paddingInlineEnd: "0.25rem",
 							overflow: "clip",
@@ -457,76 +530,23 @@ function PlayerBarMini(handle: Handle<PlayerBar.MiniProps>) {
 							backgroundColor:
 								"var(--ui-player-bar-mini-bg, color-mix(in oklch, var(--ui-surface-raised, Canvas) 88%, var(--ui-brand-bg-solid)))",
 							boxShadow: "0 8px 24px -8px rgb(0 0 0 / 0.35), 0 0 0 1px var(--ui-neutral-border)",
-							"& [data-slot=player-bar-mini-expand-slot] > *": {
-								position: "absolute",
-								inset: "0",
-								zIndex: "0",
-								margin: "0",
-								padding: "0",
-								border: "0",
-								background: "transparent",
-								cursor: "pointer",
-								borderRadius: "inherit",
+							"& > :not([data-player-bar-part=expand], [data-player-bar-part=progress])": {
+								position: "relative",
+								zIndex: "1",
+								pointerEvents: "none",
 							},
-							"& [data-slot=player-bar-mini-expand-slot] > :focus-visible": {
-								outline: "2px solid var(--ui-brand-ring)",
-								outlineOffset: "-2px",
-							},
-							"& > :not([data-slot=player-bar-mini-expand-slot], [data-slot=player-bar-mini-progress])":
-								{
-									position: "relative",
-									zIndex: "1",
-									pointerEvents: "none",
-								},
-							"& > [data-slot=player-bar-mini-actions]": {
-								pointerEvents: "auto",
-								display: "flex",
-								alignItems: "center",
-							},
+							"& > [data-player-bar-part=actions]": { pointerEvents: "auto" },
 						}),
+						trackGrid(),
 					],
 					mix,
 				)}
 			>
-				<span data-slot="player-bar-mini-expand-slot">{expand}</span>
-				{art === undefined ? null : <ArtFrame size="2.5rem">{art}</ArtFrame>}
-				<span mix={[raw({ display: "grid", flex: "1", minInlineSize: "0" })]}>
-					<span
-						mix={[
-							raw({
-								overflow: "hidden",
-								textOverflow: "ellipsis",
-								whiteSpace: "nowrap",
-								fontSize: "0.875rem",
-								lineHeight: "1.25rem",
-								fontWeight: "600",
-								color: "var(--ui-neutral-fg-emphasis)",
-							}),
-						]}
-					>
-						{title}
-					</span>
-					{subtitle === undefined ? null : (
-						<span
-							mix={[
-								raw({
-									overflow: "hidden",
-									textOverflow: "ellipsis",
-									whiteSpace: "nowrap",
-									fontSize: "0.75rem",
-									lineHeight: "1rem",
-									color: "var(--ui-neutral-fg-muted)",
-								}),
-							]}
-						>
-							{subtitle}
-						</span>
-					)}
-				</span>
-				<span data-slot="player-bar-mini-actions">{actions}</span>
+				{children}
 				<span
 					aria-hidden="true"
 					data-slot="player-bar-mini-progress"
+					data-player-bar-part="progress"
 					mix={[
 						raw({
 							position: "absolute",
@@ -549,10 +569,61 @@ function PlayerBarMini(handle: Handle<PlayerBar.MiniProps>) {
 			</div>
 		);
 	};
-}
+};
 
-PlayerBar.Track = PlayerBarTrack;
+/**
+ * The button that opens the full player, covering the whole mini card under its other parts:
+ * usually `commandfor` and `command="show-modal"` aimed at a `<dialog>`, named by `aria-label`.
+ */
+PlayerBar.Expand = function PlayerBarExpand(handle: Handle<TagProps<"button">>) {
+	return () => {
+		let { mix, type = "button", ...rest } = handle.props;
+		return (
+			<button
+				data-slot="player-bar-mini-expand"
+				{...rest}
+				type={type}
+				data-player-bar-part="expand"
+				mix={mergeMix(
+					[
+						raw({
+							position: "absolute",
+							inset: "0",
+							zIndex: "0",
+							margin: "0",
+							padding: "0",
+							border: "0",
+							background: "transparent",
+							cursor: "pointer",
+							borderRadius: "inherit",
+							"&:focus-visible": {
+								outline: "2px solid var(--ui-brand-ring)",
+								outlineOffset: "-2px",
+							},
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/** Controls at the mini card's end that stay pressable over its expand button, such as play. */
+PlayerBar.Actions = function PlayerBarActions(handle: Handle<TagProps<"span">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="player-bar-mini-actions"
+				{...rest}
+				data-player-bar-part="actions"
+				mix={mergeMix([raw({ display: "flex", alignItems: "center" })], mix)}
+			/>
+		);
+	};
+};
+
 PlayerBar.Button = PlayerBarButton;
 PlayerBar.Range = PlayerBarRange;
 PlayerBar.Seek = PlayerBarSeek;
-PlayerBar.Mini = PlayerBarMini;
