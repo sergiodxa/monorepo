@@ -8,6 +8,7 @@
  */
 
 import type {} from "@vitest/browser-playwright";
+import type { Handle } from "remix/component";
 
 import { render } from "remix/component/test";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
@@ -15,14 +16,43 @@ import { page, userEvent } from "vitest/browser";
 
 import { DocsFeedback } from "./docs-feedback.js";
 
-const LABELS: DocsFeedback.Labels = {
-	question: "Was this page helpful?",
-	yes: "Yes",
-	no: "No",
-	note: "Anything we could add? (optional)",
-	send: "Send feedback",
-	thanks: "Thanks for the feedback",
-};
+namespace Block {
+	export interface Props {
+		state?: DocsFeedback.State;
+		frame?: string;
+		resetScroll?: "manual" | "after-transition";
+	}
+}
+
+/** The block as a docs page writes it: every part, with the default words. */
+function Block(handle: Handle<Block.Props>) {
+	return () => {
+		let { state, frame, resetScroll } = handle.props;
+		return (
+			<DocsFeedback state={state}>
+				<DocsFeedback.Thanks>Thanks for the feedback</DocsFeedback.Thanks>
+				<DocsFeedback.Form
+					action="/docs/feedback"
+					page="/docs/alerts"
+					frame={frame}
+					resetScroll={resetScroll}
+				>
+					<DocsFeedback.Vote>
+						<DocsFeedback.Question>Was this page helpful?</DocsFeedback.Question>
+						<DocsFeedback.Choices>
+							<DocsFeedback.Choice value="yes">Yes</DocsFeedback.Choice>
+							<DocsFeedback.Choice value="no">No</DocsFeedback.Choice>
+						</DocsFeedback.Choices>
+					</DocsFeedback.Vote>
+					<DocsFeedback.Note>
+						<DocsFeedback.NoteField>Anything we could add? (optional)</DocsFeedback.NoteField>
+						<DocsFeedback.Send>Send feedback</DocsFeedback.Send>
+					</DocsFeedback.Note>
+				</DocsFeedback.Form>
+			</DocsFeedback>
+		);
+	};
+}
 
 /** Mounts `node` in a host `width` pixels wide and returns the host. */
 function mount(node: JSX.Element, width = 720): HTMLElement {
@@ -58,7 +88,7 @@ afterEach(() => {
 
 describe("DocsFeedback", () => {
 	test("posts to the action as a plain form", () => {
-		let host = mount(<DocsFeedback action="/docs/feedback" page="/docs/alerts" labels={LABELS} />);
+		let host = mount(<Block />);
 		let form = host.querySelector("form")!;
 
 		expect(form.method).toBe("post");
@@ -66,7 +96,7 @@ describe("DocsFeedback", () => {
 	});
 
 	test("hides the note until a vote is picked, then reveals it", async () => {
-		let host = mount(<DocsFeedback action="/docs/feedback" page="/docs/alerts" labels={LABELS} />);
+		let host = mount(<Block />);
 
 		expect(getComputedStyle(note(host)).display).toBe("none");
 		await userEvent.click(choice(host, "no"));
@@ -75,7 +105,7 @@ describe("DocsFeedback", () => {
 	});
 
 	test("submits the vote, the page and the note through the native form", async () => {
-		let host = mount(<DocsFeedback action="/docs/feedback" page="/docs/alerts" labels={LABELS} />);
+		let host = mount(<Block />);
 		let form = host.querySelector("form")!;
 		let submitted: FormData | undefined;
 		form.addEventListener("submit", (event) => {
@@ -93,7 +123,7 @@ describe("DocsFeedback", () => {
 	});
 
 	test("lets the vote be picked from the keyboard and rings the focused pill", async () => {
-		let host = mount(<DocsFeedback action="/docs/feedback" page="/docs/alerts" labels={LABELS} />);
+		let host = mount(<Block />);
 
 		await userEvent.tab();
 		expect(document.activeElement).toBe(host.querySelector('input[value="yes"]'));
@@ -103,9 +133,7 @@ describe("DocsFeedback", () => {
 	});
 
 	test("thanks the reader through a live status in the sent state", () => {
-		let host = mount(
-			<DocsFeedback action="/docs/feedback" page="/docs/alerts" labels={LABELS} state="sent" />,
-		);
+		let host = mount(<Block state="sent" />);
 		let status = host.querySelector('[role="status"]')!;
 
 		expect(host.querySelector("form")).toBeNull();
@@ -113,13 +141,13 @@ describe("DocsFeedback", () => {
 	});
 
 	test("keeps the question at body size", () => {
-		let host = mount(<DocsFeedback action="/docs/feedback" page="/docs/alerts" labels={LABELS} />);
+		let host = mount(<Block />);
 
 		expect(Number.parseFloat(getComputedStyle(question(host)).fontSize)).toBeLessThanOrEqual(16);
 	});
 
 	test("names the vote group with the question", () => {
-		let host = mount(<DocsFeedback action="/docs/feedback" page="/docs/alerts" labels={LABELS} />);
+		let host = mount(<Block />);
 		let group = host.querySelector('[role="radiogroup"]')!;
 		let label = document.getElementById(group.getAttribute("aria-labelledby")!);
 
@@ -127,7 +155,7 @@ describe("DocsFeedback", () => {
 	});
 
 	test("centres the question on the votes' line as an item of the same flex row", () => {
-		let host = mount(<DocsFeedback action="/docs/feedback" page="/docs/alerts" labels={LABELS} />);
+		let host = mount(<Block />);
 		let row = question(host).parentElement!;
 		let text = question(host).getBoundingClientRect();
 		let vote = choice(host, "yes").getBoundingClientRect();
@@ -144,10 +172,7 @@ describe("DocsFeedback", () => {
 	});
 
 	test("leaves room between the question and the votes once they wrap", () => {
-		let host = mount(
-			<DocsFeedback action="/docs/feedback" page="/docs/alerts" labels={LABELS} />,
-			200,
-		);
+		let host = mount(<Block />, 200);
 		let asked = question(host).getBoundingClientRect();
 		let vote = choice(host, "yes").getBoundingClientRect();
 
@@ -157,32 +182,39 @@ describe("DocsFeedback", () => {
 
 	test("fits a 320px viewport with the note open", async () => {
 		await page.viewport(320, 640);
-		let host = mount(
-			<DocsFeedback action="/docs/feedback" page="/docs/alerts" labels={LABELS} />,
-			288,
-		);
+		let host = mount(<Block />, 288);
 
 		await userEvent.click(choice(host, "yes"));
 		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
 	});
 
-	test("aims the vote at a named frame and keeps the scroll when asked", () => {
+	test("posts a vote without the note, and draws a choice alone with its thumb", () => {
 		let host = mount(
-			<DocsFeedback
-				action="/docs/feedback"
-				page="/docs/alerts"
-				labels={LABELS}
-				frame="feedback"
-				resetScroll="manual"
-			/>,
+			<>
+				<DocsFeedback>
+					<DocsFeedback.Form action="/docs/feedback" page="/docs/alerts">
+						<DocsFeedback.Vote>
+							<DocsFeedback.Choice value="yes">Yes</DocsFeedback.Choice>
+						</DocsFeedback.Vote>
+					</DocsFeedback.Form>
+				</DocsFeedback>
+				<DocsFeedback.Choice value="no">No</DocsFeedback.Choice>
+			</>,
 		);
+
+		expect(host.querySelector('[data-slot="docs-feedback-note"]')).toBeNull();
+		expect(host.querySelectorAll("label svg")).toHaveLength(2);
+	});
+
+	test("aims the vote at a named frame and keeps the scroll when asked", () => {
+		let host = mount(<Block frame="feedback" resetScroll="manual" />);
 		let form = host.querySelector("form")!;
 		expect(form.getAttribute("data-rmx-target")).toBe("feedback");
 		expect(form.getAttribute("data-rmx-reset-scroll")).toBe("manual");
 	});
 
 	test("leaves the form a plain navigation without them", () => {
-		let host = mount(<DocsFeedback action="/docs/feedback" page="/docs/alerts" labels={LABELS} />);
+		let host = mount(<Block />);
 		let form = host.querySelector("form")!;
 		expect(form.hasAttribute("data-rmx-target")).toBe(false);
 		expect(form.hasAttribute("data-rmx-reset-scroll")).toBe(false);
