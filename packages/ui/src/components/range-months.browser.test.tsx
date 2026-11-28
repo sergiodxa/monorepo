@@ -208,14 +208,17 @@ describe("RangeMonths", () => {
 	});
 
 	test("puts the caller's note under each day", () => {
-		let root = mount({ months: 1, dayNote: (date) => `$${Number(date.slice(8))}0` });
+		let root = mount({
+			months: 1,
+			dayNote: (date) => <RangeMonths.Note>{`$${Number(date.slice(8))}0`}</RangeMonths.Note>,
+		});
 		expect(
 			root.querySelector('[data-date="2026-03-07"] [data-slot=range-months-note]')?.textContent,
 		).toBe("$70");
 	});
 
 	test("fits one month inside a 320px phone without scrolling sideways", () => {
-		let root = mount({ months: 1, dayNote: () => "$120" }, 320);
+		let root = mount({ months: 1, dayNote: () => <RangeMonths.Note>$120</RangeMonths.Note> }, 320);
 		expect(root.scrollWidth).toBeLessThanOrEqual(320);
 		expect(root.getBoundingClientRect().width).toBeLessThanOrEqual(320);
 		let day = root.querySelector('a[data-date="2026-03-10"]')!.getBoundingClientRect();

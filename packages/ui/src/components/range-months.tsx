@@ -103,7 +103,11 @@ export namespace RangeMonths {
 		nights?: boolean;
 		/** Builds the URL of every day and month link from what that link selects. */
 		href: (next: Next) => string;
-		/** A small line under each day's number, such as the nightly price or event dots. */
+		/**
+		 * Draws each day's {@link RangeMonths.Note}, a small line under its number such as the
+		 * nightly price or event dots; a day it returns nothing for keeps an empty line, so rows
+		 * hold one height.
+		 */
 		dayNote?: (date: string) => RemixNode;
 		/** First weekday column, 0 for Sunday through 6 for Saturday. Defaults to {@link DEFAULT_WEEK_STARTS_ON}. */
 		weekStartsOn?: number;
@@ -116,6 +120,9 @@ export namespace RangeMonths {
 		/** Words read to assistive technology. */
 		labels: Labels;
 	}
+
+	/** Every native `<span>` attribute. */
+	export interface NoteProps extends TagProps<"span"> {}
 }
 
 /**
@@ -136,7 +143,7 @@ export namespace RangeMonths {
  * 	today="2026-03-02"
  * 	min="2026-03-02"
  * 	isUnavailable={(date) => booked.has(date)}
- * 	dayNote={(date) => `$${prices[date]}`}
+ * 	dayNote={(date) => <RangeMonths.Note>{prices[date]}</RangeMonths.Note>}
  * 	href={(next) => `?${new URLSearchParams({ ...next })}`}
  * />
  * @example
@@ -298,7 +305,10 @@ export function RangeMonths(handle: Handle<RangeMonths.Props>) {
 														start !== undefined &&
 														end === undefined &&
 														date > start;
-													let note = dayNote === undefined ? undefined : dayNote(date);
+													let note =
+														dayNote === undefined
+															? undefined
+															: (dayNote(date) ?? <RangeMonths.Note />);
 													let stateLabel = dayStateLabel(position, single, labels);
 													return (
 														<td
@@ -320,7 +330,6 @@ export function RangeMonths(handle: Handle<RangeMonths.Props>) {
 																}
 																today={date === today}
 																note={note}
-																hasNotes={dayNote !== undefined}
 															/>
 														</td>
 													);
@@ -348,10 +357,8 @@ interface RangeMonthsDayProps {
 	label: string;
 	/** Marks the day with `aria-current="date"`. */
 	today: boolean;
-	/** The caller's note under the number. */
+	/** The caller's {@link RangeMonths.Note}, or an empty one holding the line; absent without notes. */
 	note: RemixNode;
-	/** Reserves the note line on every day, so rows keep one height. */
-	hasNotes: boolean;
 }
 
 /**
@@ -360,29 +367,11 @@ interface RangeMonthsDayProps {
  */
 function RangeMonthsDay(handle: Handle<RangeMonthsDayProps>) {
 	return () => {
-		let { date, href, label, today, note, hasNotes } = handle.props;
+		let { date, href, label, today, note } = handle.props;
 		let content = (
 			<>
 				<span data-slot="range-months-number">{Number(date.slice(8, 10))}</span>
-				{hasNotes ? (
-					<span
-						data-slot="range-months-note"
-						mix={[
-							raw({
-								minBlockSize: "1em",
-								fontSize: "0.625rem",
-								lineHeight: "1",
-								color: "var(--ui-neutral-fg-muted)",
-								"[data-range=start] &, [data-range=end] &, [data-range=only] &": {
-									color: "inherit",
-									opacity: "0.85",
-								},
-							}),
-						]}
-					>
-						{note}
-					</span>
-				) : null}
+				{note}
 			</>
 		);
 		let attributes = {
@@ -404,6 +393,41 @@ function RangeMonthsDay(handle: Handle<RangeMonthsDayProps>) {
 		);
 	};
 }
+
+/**
+ * A small line under a day's number, such as the nightly price or event dots; muted, and in the
+ * selection's own colour on a range's ends. Return one from `dayNote`.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the note.
+ * @example <RangeMonths.Note>€120</RangeMonths.Note>
+ */
+RangeMonths.Note = function RangeMonthsNote(handle: Handle<RangeMonths.NoteProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="range-months-note"
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({
+							minBlockSize: "1em",
+							fontSize: "0.625rem",
+							lineHeight: "1",
+							color: "var(--ui-neutral-fg-muted)",
+							"[data-range=start] &, [data-range=end] &, [data-range=only] &": {
+								color: "inherit",
+								opacity: "0.85",
+							},
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
 
 /** Adds the first month on view to a selection, leaving out the ends that are unset. */
 function withMonth(selection: Omit<RangeMonths.Next, "month">, month: string): RangeMonths.Next {
