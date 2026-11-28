@@ -40,50 +40,66 @@ async function until(check: () => boolean, timeout = 2000): Promise<void> {
 function mount(): { card: HTMLButtonElement; dialog: HTMLDialogElement; form: HTMLFormElement } {
 	mounted = render(
 		<div>
-			<MenuItemCard
-				dialog="item-tacos"
-				name="Al pastor trio"
-				description="Pork and pineapple."
-				price="$11.50"
-				media={<svg />}
-			/>
+			<MenuItemCard dialog="item-tacos">
+				<MenuItemCard.Name>Al pastor trio</MenuItemCard.Name>
+				<MenuItemCard.Description>Pork and pineapple.</MenuItemCard.Description>
+				<MenuItemCard.Meta>
+					<MenuItemCard.Price>$11.50</MenuItemCard.Price>
+				</MenuItemCard.Meta>
+				<MenuItemCard.Media>
+					<svg />
+				</MenuItemCard.Media>
+			</MenuItemCard>
 			<ItemOptionsDialog
 				id="item-tacos"
 				action="/cart/add"
-				title="Al pastor trio"
 				base={1150}
 				currency="USD"
 				locale="en-US"
-				total="$11.50"
 				fields={{ item: "al-pastor" }}
-				quantity={{ label: "Quantity" }}
-				submitLabel={
-					<>
-						Add <span data-options-qty="">1</span> to cart
-					</>
-				}
 				closeLabel="Close"
 			>
-				<OptionGroup
-					name="tortilla"
-					title="Tortilla"
-					required
-					requiredLabel="Required"
-					choices={[
-						{ value: "corn", label: "Blue corn", price: 0 },
-						{ value: "flour", label: "Flour", price: 50, priceLabel: "+$0.50" },
-					]}
-				/>
-				<OptionGroup
-					name="extras"
-					title="Extras"
-					max={2}
-					choices={[
-						{ value: "guac", label: "Guacamole", price: 150 },
-						{ value: "queso", label: "Queso", price: 100 },
-						{ value: "onions", label: "Onions", price: 50 },
-					]}
-				/>
+				<ItemOptionsDialog.Body>
+					<ItemOptionsDialog.Media />
+					<ItemOptionsDialog.Content>
+						<ItemOptionsDialog.Header>
+							<ItemOptionsDialog.Title>Al pastor trio</ItemOptionsDialog.Title>
+						</ItemOptionsDialog.Header>
+						<OptionGroup name="tortilla" required>
+							<OptionGroup.Legend>
+								<OptionGroup.Title>Tortilla</OptionGroup.Title>
+								<OptionGroup.Required>Required</OptionGroup.Required>
+							</OptionGroup.Legend>
+							<OptionGroup.Choice value="corn" price={0}>
+								Blue corn
+							</OptionGroup.Choice>
+							<OptionGroup.Choice value="flour" price={50}>
+								Flour<OptionGroup.Cost>+$0.50</OptionGroup.Cost>
+							</OptionGroup.Choice>
+						</OptionGroup>
+						<OptionGroup name="extras" max={2}>
+							<OptionGroup.Legend>
+								<OptionGroup.Title>Extras</OptionGroup.Title>
+							</OptionGroup.Legend>
+							<OptionGroup.Choice value="guac" price={150}>
+								Guacamole
+							</OptionGroup.Choice>
+							<OptionGroup.Choice value="queso" price={100}>
+								Queso
+							</OptionGroup.Choice>
+							<OptionGroup.Choice value="onions" price={50}>
+								Onions
+							</OptionGroup.Choice>
+						</OptionGroup>
+						<ItemOptionsDialog.Quantity>Quantity</ItemOptionsDialog.Quantity>
+					</ItemOptionsDialog.Content>
+				</ItemOptionsDialog.Body>
+				<ItemOptionsDialog.Footer>
+					<ItemOptionsDialog.Submit>
+						Add <span data-options-qty="">1</span> to cart
+						<ItemOptionsDialog.Total>$11.50</ItemOptionsDialog.Total>
+					</ItemOptionsDialog.Submit>
+				</ItemOptionsDialog.Footer>
 			</ItemOptionsDialog>
 		</div>,
 	);
@@ -147,5 +163,24 @@ describe("ItemOptionsDialog", () => {
 		form.addEventListener("submit", (event) => event.preventDefault());
 		form.requestSubmit();
 		await until(() => !dialog.open);
+	});
+
+	test("names the dialog by its title and keeps the add button's words spaced, total at the end", () => {
+		let { card, dialog } = mount();
+		card.click();
+		expect(document.getElementById(dialog.getAttribute("aria-labelledby")!)!.textContent).toBe(
+			"Al pastor trio",
+		);
+		let submit = dialog.querySelector<HTMLElement>('[data-slot="item-options-submit"]')!;
+		let total = dialog.querySelector<HTMLElement>('[data-slot="item-options-total"]')!;
+		expect(submit.innerText.replace(/\s+/g, " ").trim()).toBe("Add 1 to cart $11.50");
+		expect(Math.round(total.getBoundingClientRect().right)).toBeGreaterThan(
+			Math.round(submit.getBoundingClientRect().right) - 30,
+		);
+	});
+
+	test("draws the title alone with the default id", () => {
+		mounted = render(<ItemOptionsDialog.Title>Tacos</ItemOptionsDialog.Title>);
+		expect(mounted.container.querySelector("#item-options-title")!.textContent).toBe("Tacos");
 	});
 });
