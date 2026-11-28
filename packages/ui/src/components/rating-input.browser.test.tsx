@@ -81,7 +81,11 @@ function reads(root: HTMLElement, empty: string, expected: boolean[]): boolean {
 
 describe("RatingInput", () => {
 	test("renders one named radio per label in score order inside a fieldset", () => {
-		mounted = render(<RatingInput name="rating" legend="Your rating" required labels={LABELS} />);
+		mounted = render(
+			<RatingInput name="rating" required labels={LABELS}>
+				<RatingInput.Legend>Your rating</RatingInput.Legend>
+			</RatingInput>,
+		);
 		let fieldset = mounted.container.querySelector("fieldset")!;
 		expect(fieldset.querySelector("legend")!.textContent).toBe("Your rating");
 		let radios = [...fieldset.querySelectorAll<HTMLInputElement>('input[type="radio"]')];
@@ -91,7 +95,11 @@ describe("RatingInput", () => {
 	});
 
 	test("fills the picked star and every earlier one, and previews on hover", async () => {
-		mounted = render(<RatingInput name="rating" legend="Your rating" value={2} labels={LABELS} />);
+		mounted = render(
+			<RatingInput name="rating" value={2} labels={LABELS}>
+				<RatingInput.Legend>Your rating</RatingInput.Legend>
+			</RatingInput>,
+		);
 		let root = mounted.container;
 		let empty = colors(root)[4]!;
 		expect(filled(root, empty)).toEqual([true, true, false, false, false]);
@@ -106,7 +114,11 @@ describe("RatingInput", () => {
 	});
 
 	test("steps up the scale with the arrow keys", async () => {
-		mounted = render(<RatingInput name="rating" legend="Your rating" value={3} labels={LABELS} />);
+		mounted = render(
+			<RatingInput name="rating" value={3} labels={LABELS}>
+				<RatingInput.Legend>Your rating</RatingInput.Legend>
+			</RatingInput>,
+		);
 		let checked = mounted.container.querySelector<HTMLInputElement>("input:checked")!;
 		checked.focus();
 		await userEvent.keyboard("{ArrowRight}");

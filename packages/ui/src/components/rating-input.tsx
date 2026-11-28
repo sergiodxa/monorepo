@@ -20,33 +20,38 @@ const FILLED = "var(--ui-rating-color, var(--ui-warning-bg-solid))";
 /** Painted on a star past the score. */
 const EMPTY = "var(--ui-neutral-border-strong, var(--ui-neutral-border))";
 
-/** Prop types for {@link RatingInput}. */
+/** Prop types for {@link RatingInput} and its parts. */
 export namespace RatingInput {
 	/** Props accepted by {@link RatingInput}; the host is a `<fieldset>`. */
-	export interface Props extends Omit<TagProps<"fieldset">, "children" | "name"> {
+	export interface Props extends Omit<TagProps<"fieldset">, "name"> {
+		/** A {@link RatingInput.Legend} asking the question the stars answer. */
+		children?: RemixNode;
 		/** The field the score posts as. */
 		name: string;
 		/** The score picked now, from 1 to the number of labels. */
 		value?: number;
 		required?: boolean;
-		/** The question the stars answer, such as "Your rating". */
-		legend: RemixNode;
 		/** One name per star, lowest first, such as "1 star — Poor"; their count sets the scale. */
 		labels: string[];
 	}
+
+	/** Every native `<legend>` attribute. */
+	export interface LegendProps extends TagProps<"legend"> {}
 }
 
 /**
- * Renders one radio and its star label per entry of `labels`, in score order so the native
+ * Renders its {@link RatingInput.Legend}, then one radio and its star label per entry of `labels`, in score order so the native
  * arrow keys step up and down the scale. A star fills when its own radio or any later one is
  * checked, and hovering a star fills it and every earlier one in place of the checked score.
  *
  * @example
- * <RatingInput name="rating" legend="Your rating" required labels={["1 star — Poor", "2 stars — Fair", "3 stars — Good", "4 stars — Great", "5 stars — Excellent"]} />
+ * <RatingInput name="rating" required labels={["1 star — Poor", "2 stars — Fair", "3 stars — Good", "4 stars — Great", "5 stars — Excellent"]}>
+ * 	<RatingInput.Legend>Your rating</RatingInput.Legend>
+ * </RatingInput>
  */
 export function RatingInput(handle: Handle<RatingInput.Props>) {
 	return () => {
-		let { id, labels, legend, mix, name, required, value, ...rest } = handle.props;
+		let { children, id, labels, mix, name, required, value, ...rest } = handle.props;
 		let base = id ?? handle.id;
 		return (
 			<fieldset
@@ -55,19 +60,7 @@ export function RatingInput(handle: Handle<RatingInput.Props>) {
 				data-slot="rating-input"
 				mix={mergeMix([raw({ margin: "0", padding: "0", border: "0", minInlineSize: "0" })], mix)}
 			>
-				<legend
-					mix={[
-						raw({
-							padding: "0",
-							marginBlockEnd: "0.5rem",
-							fontSize: "0.875rem",
-							fontWeight: "600",
-							color: "var(--ui-neutral-fg-emphasis)",
-						}),
-					]}
-				>
-					{legend}
-				</legend>
+				{children}
 				<div
 					data-slot="rating-input-stars"
 					mix={[
@@ -128,3 +121,33 @@ export function RatingInput(handle: Handle<RatingInput.Props>) {
 		);
 	};
 }
+
+/**
+ * The question the stars answer, such as "Your rating", which names the group.
+ *
+ * @param handle Runtime handle carrying the host `<legend>`'s props.
+ * @returns The render function producing the legend.
+ */
+RatingInput.Legend = function RatingInputLegend(handle: Handle<RatingInput.LegendProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<legend
+				data-slot="rating-input-legend"
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({
+							padding: "0",
+							marginBlockEnd: "0.5rem",
+							fontSize: "0.875rem",
+							fontWeight: "600",
+							color: "var(--ui-neutral-fg-emphasis)",
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
