@@ -9,7 +9,7 @@
 import type { Handle, Props as TagProps, RemixNode } from "remix/component";
 
 import { keyframes } from "@sdxc/u/animation";
-import { raw } from "@sdxc/u/general";
+import { mergeMix, raw } from "@sdxc/u/general";
 import { hidden, hstack } from "@sdxc/u/layout";
 import { at, motionSafe } from "@sdxc/u/responsive";
 
@@ -57,12 +57,11 @@ export namespace PhoneFan {
 		label: string;
 		/** Accessible name of the pause toggle. Forwarded to {@link MotionLoop}. */
 		pauseLabel?: string;
-		/** Phone behind the front on the inline start, tilted out. */
-		start: RemixNode;
-		/** Leading phone in the middle of the fan. */
-		front: RemixNode;
-		/** Phone behind the front on the inline end, tilted out. */
-		end: RemixNode;
+		/**
+		 * {@link PhoneFan.Start}, {@link PhoneFan.Front} and {@link PhoneFan.End}; each takes its
+		 * place in the fan whatever order they are written in.
+		 */
+		children: RemixNode;
 	}
 }
 
@@ -73,11 +72,15 @@ export namespace PhoneFan {
  * @param handle Runtime handle carrying the host `<div>`'s props.
  * @returns The render function producing the stage.
  * @example
- * <PhoneFan label={t("phones.label")} pauseLabel={t("pause")} start={left} front={hero} end={right} />
+ * <PhoneFan label={t("phones.label")} pauseLabel={t("pause")}>
+ * 	<PhoneFan.Start>{left}</PhoneFan.Start>
+ * 	<PhoneFan.Front>{hero}</PhoneFan.Front>
+ * 	<PhoneFan.End>{right}</PhoneFan.End>
+ * </PhoneFan>
  */
 export function PhoneFan(handle: Handle<PhoneFan.Props>) {
 	return () => {
-		let { end, front, label, mix, pauseLabel, start, ...rest } = handle.props;
+		let { children, label, mix, pauseLabel, ...rest } = handle.props;
 
 		return (
 			<MotionLoop pauseLabel={pauseLabel} mix={mix} {...rest}>
@@ -101,22 +104,7 @@ export function PhoneFan(handle: Handle<PhoneFan.Props>) {
 						data-slot="phone-fan-row"
 						mix={[hstack({ gap: 0, align: "start", justify: "center" })]}
 					>
-						<FannedPhone side="start">{start}</FannedPhone>
-						<div
-							data-slot="phone-fan-front"
-							mix={[
-								raw({
-									inlineSize: "var(--phone)",
-									flexShrink: "0",
-									zIndex: "1",
-									transformOrigin: "50% 100%",
-								}),
-								bob("ui-phone-fan-front", "-0.4s", "-0.55rem", "-1.5deg"),
-							]}
-						>
-							{front}
-						</div>
-						<FannedPhone side="end">{end}</FannedPhone>
+						{children}
 					</div>
 				</div>
 			</MotionLoop>
@@ -125,48 +113,114 @@ export function PhoneFan(handle: Handle<PhoneFan.Props>) {
 }
 
 /**
+ * The leading phone in the middle of the fan, in front of the other two and alone on a
+ * narrow column.
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the phone's slot.
+ * @example <PhoneFan.Front>{hero}</PhoneFan.Front>
+ */
+PhoneFan.Front = function PhoneFanFront(handle: Handle<TagProps<"div">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				{...rest}
+				data-slot="phone-fan-front"
+				mix={mergeMix(
+					[
+						raw({
+							order: "0",
+							inlineSize: "var(--phone)",
+							flexShrink: "0",
+							zIndex: "1",
+							transformOrigin: "50% 100%",
+						}),
+						bob("ui-phone-fan-front", "-0.4s", "-0.55rem", "-1.5deg"),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The phone behind the front on the inline start, tilted out from `md`.
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the phone's slot.
+ * @example <PhoneFan.Start>{left}</PhoneFan.Start>
+ */
+PhoneFan.Start = function PhoneFanStart(handle: Handle<TagProps<"div">>) {
+	return () => <FannedPhone {...handle.props} side="start" />;
+};
+
+/**
+ * The phone behind the front on the inline end, tilted out from `md`.
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the phone's slot.
+ * @example <PhoneFan.End>{right}</PhoneFan.End>
+ */
+PhoneFan.End = function PhoneFanEnd(handle: Handle<TagProps<"div">>) {
+	return () => <FannedPhone {...handle.props} side="end" />;
+};
+
+/** Props {@link FannedPhone} reads: a side phone's own attributes and which side it takes. */
+interface FannedPhoneProps extends TagProps<"div"> {
+	side: "start" | "end";
+}
+
+/**
  * A phone tilted out from behind the front screen once the stage is wide enough; on a
  * narrow column the front phone stands alone. The tilt is baked into its bob so the float
  * never erases it.
  */
-function FannedPhone(handle: Handle<{ side: "start" | "end"; children: RemixNode }>) {
+function FannedPhone(handle: Handle<FannedPhoneProps>) {
 	return () => {
-		let start = handle.props.side === "start";
+		let { mix, side, ...rest } = handle.props;
+		let start = side === "start";
 		let rotate = start ? "-7deg" : "7deg";
 
 		return (
 			<div
+				{...rest}
 				data-slot="phone-fan-side"
-				data-side={handle.props.side}
-				mix={[
-					hidden(),
-					at(
-						"md",
-						FAN_CONTAINER,
-						raw({
-							display: "block",
-							flexShrink: "0",
-							inlineSize: "var(--phone)",
-							marginBlockStart: "calc(var(--phone) * 0.18)",
-							marginInline: start ? "0 calc(var(--phone) * -0.12)" : "calc(var(--phone) * -0.12) 0",
-							scale: "0.86",
-							transformOrigin: start ? "100% 0%" : "0% 0%",
-						}),
-					),
-					at(
-						"md",
-						FAN_CONTAINER,
-						bob(
-							start ? "ui-phone-fan-start" : "ui-phone-fan-end",
-							start ? "-1.2s" : "-2.8s",
-							"-0.4rem",
-							rotate,
+				data-side={side}
+				mix={mergeMix(
+					[
+						raw({ order: start ? "-1" : "1" }),
+						hidden(),
+						at(
+							"md",
+							FAN_CONTAINER,
+							raw({
+								display: "block",
+								flexShrink: "0",
+								inlineSize: "var(--phone)",
+								marginBlockStart: "calc(var(--phone) * 0.18)",
+								marginInline: start
+									? "0 calc(var(--phone) * -0.12)"
+									: "calc(var(--phone) * -0.12) 0",
+								scale: "0.86",
+								transformOrigin: start ? "100% 0%" : "0% 0%",
+							}),
 						),
-					),
-				]}
-			>
-				{handle.props.children}
-			</div>
+						at(
+							"md",
+							FAN_CONTAINER,
+							bob(
+								start ? "ui-phone-fan-start" : "ui-phone-fan-end",
+								start ? "-1.2s" : "-2.8s",
+								"-0.4rem",
+								rotate,
+							),
+						),
+					],
+					mix,
+				)}
+			/>
 		);
 	};
 }
