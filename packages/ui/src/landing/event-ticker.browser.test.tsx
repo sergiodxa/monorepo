@@ -68,11 +68,12 @@ function mount(rows: readonly EventTicker.Row[] = ROWS, width = 280): HTMLElemen
 			<EventTicker
 				aria-label="Recent checks"
 				pauseLabel="Pause the feed"
-				title="Checkout flow, every 5 minutes"
 				rows={rows}
 				statusLabels={LABELS}
-				footnote="A failure pages the on-call"
-			/>,
+			>
+				<EventTicker.Footnote>A failure pages the on-call</EventTicker.Footnote>
+				<EventTicker.Title>Checkout flow, every 5 minutes</EventTicker.Title>
+			</EventTicker>,
 			{ container: host },
 		),
 	);
@@ -114,6 +115,17 @@ describe("EventTicker", () => {
 		expect(host.textContent).toContain("A failure pages the on-call");
 	});
 
+	test("sets the title over the feed and the footnote under it whatever order they are written", () => {
+		let host = mount();
+		let title = host.querySelector('[data-slot="event-ticker-title"]')!.getBoundingClientRect();
+		let list = host.querySelector("ol")!.getBoundingClientRect();
+		let footnote = host
+			.querySelector('[data-slot="event-ticker-footnote"]')!
+			.getBoundingClientRect();
+		expect(title.bottom).toBeLessThanOrEqual(list.top);
+		expect(list.bottom).toBeLessThanOrEqual(footnote.top);
+	});
+
 	test("sets a failed row's code in mono on a danger tint", () => {
 		let host = mount();
 		document.documentElement.style.setProperty("--ui-color-danger-50", "rgb(254, 242, 242)");
@@ -148,12 +160,9 @@ describe("EventTicker", () => {
 			for (let title of ["Checkout flow, checked every 5 minutes from 3 regions", undefined]) {
 				let result = render(
 					<div style={{ padding: "0 16px" }}>
-						<EventTicker
-							aria-label="Recent checks"
-							title={title}
-							rows={ROWS}
-							statusLabels={LABELS}
-						/>
+						<EventTicker aria-label="Recent checks" rows={ROWS} statusLabels={LABELS}>
+							{title === undefined ? null : <EventTicker.Title>{title}</EventTicker.Title>}
+						</EventTicker>
 					</div>,
 				);
 				let toggle = result.$('[data-slot="motion-loop"] > :last-child')!.getBoundingClientRect();

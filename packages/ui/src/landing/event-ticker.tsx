@@ -10,8 +10,9 @@
 import type { Handle, Props as TagProps, RemixNode } from "remix/component";
 
 import { keyframes } from "@sdxc/u/animation";
-import { raw } from "@sdxc/u/general";
+import { mergeMix, raw } from "@sdxc/u/general";
 import { motionSafe } from "@sdxc/u/responsive";
+import { when } from "@sdxc/u/state";
 
 import { landingSurface } from "../styles/landing.js";
 
@@ -91,21 +92,25 @@ export namespace EventTicker {
 	/**
 	 * Props accepted by {@link EventTicker}.
 	 */
-	export interface Props extends Omit<TagProps<"div">, "children" | "title"> {
+	export interface Props extends TagProps<"div"> {
 		/** Accessible name of the feed's list. Required — the library ships no copy. */
 		"aria-label": string;
 		/** Accessible name of the pause toggle. */
 		pauseLabel?: string;
-		/** Header line over the feed, drawn beside a live dot. */
-		title?: RemixNode;
 		/** The events, oldest first; the feed renders them newest first. */
 		rows: readonly Row[];
 		/** The text of each status chip, such as `{ ok: "Passed", fail: "Failed", … }`. */
 		statusLabels: Record<Status, string>;
-		/** A note under the feed, such as how often the checks run. */
-		footnote?: RemixNode;
+		/**
+		 * {@link EventTicker.Title} and {@link EventTicker.Footnote}; the title always sits over
+		 * the feed and the footnote under it, whatever order they are written in.
+		 */
+		children?: RemixNode;
 	}
 }
+
+/** Selects a ticker's title among the surface's children. */
+const TITLE = "[data-event-ticker-part='title']";
 
 /**
  * Renders the feed as an ordered list on a raised surface inside a {@link MotionLoop}.
@@ -118,21 +123,21 @@ export namespace EventTicker {
  * @example
  * <EventTicker
  * 	aria-label="Recent checks"
- * 	title="Checkout flow"
  * 	rows={[{ time: "09:40", label: "Run passed", status: "ok" }]}
  * 	statusLabels={{ ok: "Passed", warn: "Slow", fail: "Failed", pending: "Running" }}
- * />
+ * >
+ * 	<EventTicker.Title>Checkout flow</EventTicker.Title>
+ * </EventTicker>
  */
 export function EventTicker(handle: Handle<EventTicker.Props>) {
 	return () => {
 		let {
 			"aria-label": label,
-			footnote,
+			children,
 			mix,
 			pauseLabel,
 			rows,
 			statusLabels,
-			title,
 			...rest
 		} = handle.props;
 		let timing = timingFor(rows.length);
@@ -148,40 +153,12 @@ export function EventTicker(handle: Handle<EventTicker.Props>) {
 							display: "grid",
 							gap: "0.75rem",
 							padding: "clamp(1.25rem, 4cqi, 2rem)",
+							paddingBlockStart: "3.25rem",
 						}),
-						title === undefined ? raw({ paddingBlockStart: "3.25rem" }) : [],
+						when(`&:has(> ${TITLE})`, raw({ paddingBlockStart: "clamp(1.25rem, 4cqi, 2rem)" })),
 					]}
 				>
-					{title === undefined ? null : (
-						<div
-							data-slot="event-ticker-header"
-							mix={[
-								raw({
-									display: "flex",
-									alignItems: "center",
-									gap: "0.5rem",
-									minBlockSize: "2rem",
-									paddingInlineEnd: PAUSE_CLEARANCE,
-								}),
-							]}
-						>
-							<span aria-hidden="true" mix={[liveDot()]} />
-							<span
-								mix={[
-									raw({
-										fontSize: "0.9375rem",
-										lineHeight: "1.5rem",
-										fontWeight: "600",
-										color: "var(--ui-neutral-fg-emphasis)",
-										minInlineSize: "0",
-									}),
-								]}
-							>
-								{title}
-							</span>
-						</div>
-					)}
-
+					{children}
 					<div mix={[raw({ display: "grid", alignItems: "start" })]}>
 						<ol aria-label={label} mix={[list()]}>
 							{newestFirst.map(({ row, index }) => (
@@ -209,29 +186,95 @@ export function EventTicker(handle: Handle<EventTicker.Props>) {
 							))}
 						</ol>
 					</div>
-
-					{footnote === undefined ? null : (
-						<div
-							data-slot="event-ticker-footnote"
-							mix={[
-								quiet(),
-								raw({
-									display: "flex",
-									flexWrap: "wrap",
-									alignItems: "center",
-									gap: "0.375rem",
-									paddingBlockStart: "0.25rem",
-								}),
-							]}
-						>
-							{footnote}
-						</div>
-					)}
 				</div>
 			</MotionLoop>
 		);
 	};
 }
+
+/**
+ * The header line over the feed, drawn beside a pulsing live dot and kept clear of the pause
+ * toggle in the surface's corner. It sits over the feed wherever it is written.
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the header.
+ * @example <EventTicker.Title>Checkout flow</EventTicker.Title>
+ */
+EventTicker.Title = function EventTickerTitle(handle: Handle<TagProps<"div">>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		return (
+			<div
+				{...rest}
+				data-slot="event-ticker-title"
+				data-event-ticker-part="title"
+				mix={mergeMix(
+					[
+						raw({
+							order: "-1",
+							display: "flex",
+							alignItems: "center",
+							gap: "0.5rem",
+							minBlockSize: "2rem",
+							paddingInlineEnd: PAUSE_CLEARANCE,
+						}),
+					],
+					mix,
+				)}
+			>
+				<span aria-hidden="true" mix={[liveDot()]} />
+				<span
+					mix={[
+						raw({
+							fontSize: "0.9375rem",
+							lineHeight: "1.5rem",
+							fontWeight: "600",
+							color: "var(--ui-neutral-fg-emphasis)",
+							minInlineSize: "0",
+						}),
+					]}
+				>
+					{children}
+				</span>
+			</div>
+		);
+	};
+};
+
+/**
+ * A quiet note under the feed, such as how often the checks run; an icon written before its
+ * text sits centred beside it. It sits under the feed wherever it is written.
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the note.
+ * @example <EventTicker.Footnote>Checks run every minute</EventTicker.Footnote>
+ */
+EventTicker.Footnote = function EventTickerFootnote(handle: Handle<TagProps<"div">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				{...rest}
+				data-slot="event-ticker-footnote"
+				data-event-ticker-part="footnote"
+				mix={mergeMix(
+					[
+						quiet(),
+						raw({
+							order: "1",
+							display: "flex",
+							flexWrap: "wrap",
+							alignItems: "center",
+							gap: "0.375rem",
+							paddingBlockStart: "0.25rem",
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
 
 /** When each row of a feed with a given number of rows lands, in percent of the cycle. */
 interface Timing {
