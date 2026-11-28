@@ -7,6 +7,7 @@
  */
 
 import type {} from "@vitest/browser-playwright";
+import type { Handle } from "remix/component";
 import type { RenderResult } from "remix/component/test";
 
 import { render } from "remix/component/test";
@@ -23,26 +24,41 @@ afterEach(() => {
 	mounted = undefined;
 });
 
-/** The orders a listing offers. */
-const OPTIONS = [
-	{ value: "new", label: "Newest" },
-	{ value: "price", label: "Price: low to high" },
-];
+/** A sort row set to `value`, belonging to `form` when given. */
+function Sort(handle: Handle<{ value: string; form?: string }>) {
+	return () => (
+		<SortSelect form={handle.props.form}>
+			<SortSelect.Label>Sort by</SortSelect.Label>
+			<SortSelect.Select name="sort">
+				<option value="new" selected={handle.props.value === "new"}>
+					Newest
+				</option>
+				<option value="price" selected={handle.props.value === "price"}>
+					Price: low to high
+				</option>
+			</SortSelect.Select>
+			<SortSelect.Submit />
+		</SortSelect>
+	);
+}
 
 describe("SortSelect", () => {
 	test("labels a native select set to the current order", () => {
-		mounted = render(<SortSelect name="sort" value="price" label="Sort by" options={OPTIONS} />);
+		mounted = render(<Sort value="price" />);
 		let select = mounted.container.querySelector("select")!;
 		expect(select.name).toBe("sort");
 		expect(select.value).toBe("price");
 		expect(select.labels[0]!.textContent).toBe("Sort by");
+		expect(mounted.container.querySelector('[data-slot="sort-select-submit"]')!.textContent).toBe(
+			"Apply",
+		);
 	});
 
 	test("submits the form it names from outside it", async () => {
 		mounted = render(
 			<div>
 				<form id="filters" method="get" action="/shop" />
-				<SortSelect form="filters" name="sort" value="new" label="Sort by" options={OPTIONS} />
+				<Sort form="filters" value="new" />
 			</div>,
 		);
 		let form = mounted.container.querySelector("form")!;
@@ -59,5 +75,17 @@ describe("SortSelect", () => {
 		select.value = "price";
 		select.dispatchEvent(new Event("change", { bubbles: true }));
 		expect(fields).toEqual([["sort", "price"]]);
+	});
+
+	test("draws a select alone without a label or button", () => {
+		mounted = render(
+			<SortSelect>
+				<SortSelect.Select name="sort">
+					<option value="new">Newest</option>
+				</SortSelect.Select>
+			</SortSelect>,
+		);
+		expect(mounted.container.querySelector("label")).toBeNull();
+		expect(mounted.container.querySelector("select")!.name).toBe("sort");
 	});
 });
