@@ -49,7 +49,8 @@ function alpha(value: string): number {
 describe("Callout", () => {
 	test("is a named aside and never an alert or live region", () => {
 		let aside = mount(
-			<Callout kind="warning" label="Warning">
+			<Callout kind="warning">
+				<Callout.Title>Warning</Callout.Title>
 				<p>Rotate the key first.</p>
 			</Callout>,
 		);
@@ -57,18 +58,21 @@ describe("Callout", () => {
 		expect(aside.tagName).toBe("ASIDE");
 		expect(aside.getAttribute("role")).toBeNull();
 		expect(aside.getAttribute("aria-live")).toBeNull();
-		expect(aside.getAttribute("aria-label")).toBe("Warning");
-		expect(aside.querySelector('[data-slot="callout-title"]')!.textContent).toBe("Warning");
+		let title = aside.querySelector<HTMLElement>('[data-slot="callout-title"]')!;
+		expect(aside.getAttribute("aria-labelledby")).toBe(title.id);
+		expect(title.textContent).toBe("Warning");
 	});
 
-	test("shows the title on screen and names the aside with the kind and the title", () => {
+	test("takes an explicit name over its title's", () => {
 		let aside = mount(
-			<Callout kind="tip" label="Tip" title="Faster local runs">
+			<Callout kind="tip" aria-label="Tip: Faster local runs">
+				<Callout.Title>Faster local runs</Callout.Title>
 				<p>Pass the watch flag.</p>
 			</Callout>,
 		);
 
 		expect(aside.getAttribute("aria-label")).toBe("Tip: Faster local runs");
+		expect(aside.getAttribute("aria-labelledby")).toBeNull();
 		expect(aside.querySelector('[data-slot="callout-title"]')!.textContent).toBe(
 			"Faster local runs",
 		);
@@ -78,7 +82,8 @@ describe("Callout", () => {
 		for (let kind of ["note", "tip", "warning", "danger"] as const) {
 			let style = getComputedStyle(
 				mount(
-					<Callout kind={kind} label={kind}>
+					<Callout kind={kind}>
+						<Callout.Title>{kind}</Callout.Title>
 						Body
 					</Callout>,
 				),
@@ -98,7 +103,8 @@ describe("Callout", () => {
 		let colors = new Set(
 			(["note", "tip", "warning", "danger"] as const).map((kind) => {
 				let aside = mount(
-					<Callout kind={kind} label={kind}>
+					<Callout kind={kind}>
+						<Callout.Title>{kind}</Callout.Title>
 						Body
 					</Callout>,
 				);
@@ -111,7 +117,7 @@ describe("Callout", () => {
 
 	test("wraps an unbroken string inside a 320px column", () => {
 		let aside = mount(
-			<Callout kind="note" label="Note">
+			<Callout kind="note" aria-label="Note">
 				<p>Set SDXC_SUPER_LONG_ENVIRONMENT_VARIABLE_NAME_THAT_NEVER_BREAKS before you run it.</p>
 			</Callout>,
 			320,
@@ -119,5 +125,14 @@ describe("Callout", () => {
 
 		expect(aside.getBoundingClientRect().width).toBeLessThanOrEqual(320);
 		expect(aside.scrollWidth).toBeLessThanOrEqual(aside.clientWidth);
+	});
+
+	test("draws a title alone with the note's icon", () => {
+		let host = document.createElement("div");
+		document.body.appendChild(host);
+		render(<Callout.Title>Heads up</Callout.Title>, { container: host });
+
+		expect(host.querySelector('[data-slot="callout-icon"] svg')).not.toBeNull();
+		expect(host.textContent).toBe("Heads up");
 	});
 });

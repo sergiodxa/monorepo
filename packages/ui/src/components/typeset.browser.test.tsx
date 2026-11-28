@@ -84,7 +84,8 @@ describe("Typeset blocks", () => {
 					</pre>
 				</figure>
 				<p data-probe="middle">Between the blocks.</p>
-				<Callout kind="note" label="Note">
+				<Callout kind="note">
+					<Callout.Title>Note</Callout.Title>
 					<p>Aside.</p>
 				</Callout>
 				<p data-probe="last">After the aside.</p>

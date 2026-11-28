@@ -258,9 +258,9 @@ Every export carries JSDoc, so the editor shows each full signature.
   and popover pickers around them; `Calendar` without children renders `<input type="date">`.
 - `RangeMonths` — consecutive month grids whose days are links the caller builds, for picking a
   stay's range or a single date without script; booked days are struck through and a range never
-  crosses one.
-- `Callout` — a static aside (`kind`: `note` | `tip` | `warning` | `danger`, translated `label`, optional `title`).
-- `CodeBlock` — titled code card: file icon by extension or "Terminal", `highlight`/`add`/`remove` lines, `lineNumbers`, copy without prompts. Tokens read the `--highlight-*` properties of `@sdxc/highlight/styles.css` when the page loads it, and a built-in palette in the page's `color-scheme` otherwise.
+  crosses one, and `dayNote` returns each day's `.Note`.
+- `Callout` — a static aside (`kind`: `note` | `tip` | `warning` | `danger`) named by its `.Title`.
+- `CodeBlock` — code card headed by its language, or by a `.Header` holding a `.Title` (file icon by extension or "Terminal") and a `.Copy`, `highlight`/`add`/`remove` lines, `lineNumbers`, copy without prompts. Tokens read the `--highlight-*` properties of `@sdxc/highlight/styles.css` when the page loads it, and a built-in palette in the page's `color-scheme` otherwise.
 - `CopyButton` — copies the text of the element `target` names and announces `copiedLabel`; the island `CodeBlock` hydrates (`@sdxc/ui/copy-button`).
 - `AnchorHeading` — heading with an `id`, a `#` link on hover and focus, `--ui-docs-scroll-margin`, a `:target` flash.
 - `TableOfContents` — "On this page" `rail` or sticky `bar`: a marker slides over every section on screen and reaches the last; island `@sdxc/ui/table-of-contents`.
