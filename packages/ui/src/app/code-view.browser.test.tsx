@@ -358,6 +358,41 @@ describe("CodeView blame", () => {
 });
 
 describe("CodeView layout", () => {
+	test("sets the header's facts at its start and its actions at its end, alone or together", () => {
+		let root = mount({
+			children: (
+				<CodeView.Header>
+					<CodeView.Meta>49 lines</CodeView.Meta>
+					<CodeView.Actions>
+						<a href="#raw">Raw</a>
+					</CodeView.Actions>
+				</CodeView.Header>
+			),
+		});
+		let header = root
+			.querySelector<HTMLElement>('[data-slot="code-view-header"]')!
+			.getBoundingClientRect();
+		let meta = root.querySelector('[data-slot="code-view-meta"]')!.getBoundingClientRect();
+		let actions = root.querySelector('[data-slot="code-view-actions"]')!.getBoundingClientRect();
+		expect(meta.left - header.left).toBeLessThan(20);
+		expect(header.right - actions.right).toBeLessThan(20);
+		mounted?.cleanup();
+
+		let bare = mount({
+			children: (
+				<CodeView.Header>
+					<CodeView.Actions>
+						<a href="#raw">Raw</a>
+					</CodeView.Actions>
+				</CodeView.Header>
+			),
+		});
+		let alone = bare.querySelector('[data-slot="code-view-actions"]')!.getBoundingClientRect();
+		let row = bare.querySelector('[data-slot="code-view-header"]')!.getBoundingClientRect();
+		expect(bare.querySelector('[data-slot="code-view-meta"]')).toBeNull();
+		expect(row.right - alone.right).toBeLessThan(20);
+	});
+
 	test("draws every character as typed, with no ligatures", () => {
 		mount();
 		expect(getComputedStyle(number(1).closest("table")!).fontVariantLigatures).toBe("none");

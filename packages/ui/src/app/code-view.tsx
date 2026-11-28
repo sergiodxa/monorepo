@@ -160,12 +160,10 @@ export namespace CodeView {
 	}
 
 	/** Props accepted by {@link CodeView.Header}: every native `<div>` attribute. */
-	export interface HeaderProps extends TagProps<"div"> {
-		/** The file's facts, such as "49 lines (42 loc) · 1.75 KB", built from {@link codeStats}. */
-		meta?: RemixNode;
-		/** Actions at the header's end: Raw, Copy, Download, a Code | Blame switch. */
-		children?: RemixNode;
-	}
+	export interface HeaderProps extends TagProps<"div"> {}
+
+	/** Every native `<span>` attribute. */
+	export interface HeaderPartProps extends TagProps<"span"> {}
 
 	/** Props accepted by {@link CodeView.AgeLegend}. */
 	export interface AgeLegendProps extends TagProps<"div"> {
@@ -227,7 +225,10 @@ function splitSource(code: string): string[] {
  * @returns The render function producing the view.
  * @example
  * <CodeView path="app/routes.ts" language="ts" code={source} selected={parseLineRange(url.searchParams.get("L"))} permalink={`/blob/${sha}/app/routes.ts`} labels={labels}>
- * 	<CodeView.Header meta={t("file.meta", codeStats(source))}>{actions}</CodeView.Header>
+ * 	<CodeView.Header>
+ * 		<CodeView.Meta>{t("file.meta", codeStats(source))}</CodeView.Meta>
+ * 		<CodeView.Actions>{actions}</CodeView.Actions>
+ * 	</CodeView.Header>
  * </CodeView>
  * @example
  * <CodeView path="app/routes.ts" language="ts" code={source} blame={hunks} labels={labels} />
@@ -626,16 +627,20 @@ function stableId(value: string): string {
 }
 
 /**
- * Renders the file's header: its facts (lines, size) on the start side in tabular figures,
- * and its actions on the end side, wrapping under the facts on a narrow view.
+ * Renders the file's header row, holding its {@link CodeView.Meta} and {@link CodeView.Actions}
+ * in the order written; the actions wrap under the facts on a narrow view.
  *
  * @param handle Runtime handle carrying the header's props.
  * @returns The render function producing the header.
- * @example <CodeView.Header meta={t("file.meta", { lines: 49, loc: 42, size: "1.75 KB" })}><LinkButton href={rawHref}>{t("file.raw")}</LinkButton></CodeView.Header>
+ * @example
+ * <CodeView.Header>
+ * 	<CodeView.Meta>{t("file.meta", { lines: 49, loc: 42, size: "1.75 KB" })}</CodeView.Meta>
+ * 	<CodeView.Actions><LinkButton href={rawHref}>{t("file.raw")}</LinkButton></CodeView.Actions>
+ * </CodeView.Header>
  */
 CodeView.Header = function CodeViewHeader(handle: Handle<CodeView.HeaderProps>) {
 	return () => {
-		let { children, meta, mix, ...rest } = handle.props;
+		let { mix, ...rest } = handle.props;
 		return (
 			<div
 				{...rest}
@@ -652,17 +657,54 @@ CodeView.Header = function CodeViewHeader(handle: Handle<CodeView.HeaderProps>) 
 					],
 					mix,
 				)}
-			>
-				<span
-					data-slot="code-view-meta"
-					mix={[text("xs"), fg("neutral.muted"), tabularNums(), minIs(0)]}
-				>
-					{meta}
-				</span>
-				{children ? (
-					<span mix={[hstack({ gap: 2, align: "center" }), flexWrap("wrap")]}>{children}</span>
-				) : null}
-			</div>
+			/>
+		);
+	};
+};
+
+/**
+ * The file's facts, such as "49 lines (42 loc) · 1.75 KB" built from {@link codeStats}, muted
+ * and in tabular figures.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the facts.
+ */
+CodeView.Meta = function CodeViewMeta(handle: Handle<CodeView.HeaderPartProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="code-view-meta"
+				{...rest}
+				mix={mergeMix([text("xs"), fg("neutral.muted"), tabularNums(), minIs(0)], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * The header's actions, such as Raw, Copy, Download and a Code | Blame switch, kept against
+ * the header's end.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the actions.
+ */
+CodeView.Actions = function CodeViewActions(handle: Handle<CodeView.HeaderPartProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="code-view-actions"
+				{...rest}
+				mix={mergeMix(
+					[
+						hstack({ gap: 2, align: "center" }),
+						flexWrap("wrap"),
+						raw({ marginInlineStart: "auto" }),
+					],
+					mix,
+				)}
+			/>
 		);
 	};
 };
