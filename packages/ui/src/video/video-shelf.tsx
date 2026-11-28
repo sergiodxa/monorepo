@@ -29,22 +29,29 @@ export namespace VideoShelf {
 		next: string;
 	}
 
-	/** Every native `<section>` attribute but `title`, plus the shelf's heading and items. */
-	export interface Props extends Omit<TagProps<"section">, "title"> {
+	/** Every native `<section>` attribute, plus the shelf's id, size and paging names. */
+	export interface Props extends TagProps<"section"> {
 		/** Names the shelf and its parts; the heading and the scroller derive their ids from it. */
 		id: string;
-		/** The shelf's heading, such as "Continue watching". */
-		title: RemixNode;
-		/** A link beside the heading, such as "See all". */
-		action?: RemixNode;
 		/** The paging buttons' names, which script reveals. */
 		labels: Labels;
 		/** Default: `"landscape"`. */
 		size?: Size;
+		/** A {@link VideoShelf.Title}, an optional {@link VideoShelf.Action} and a {@link VideoShelf.Scroller}. */
+		children?: RemixNode;
+	}
+
+	/** What a shelf shares with its parts. */
+	export interface Context {
+		headingId: string;
+		scrollerId: string;
+		labels: Labels;
+	}
+
+	/** Every native heading attribute, plus its level. */
+	export interface TitleProps extends TagProps<"h2"> {
 		/** The heading's level. Default: `2`. */
 		level?: 2 | 3;
-		/** {@link VideoShelf.Item} elements, one per card. */
-		children: RemixNode;
 	}
 
 	/** Every native `<li>` attribute. */
@@ -69,36 +76,43 @@ const INSET = "var(--ui-video-shelf-inset, 1rem)";
 /** Gap between two cards. */
 const GAP = "var(--ui-video-shelf-gap, 0.75rem)";
 
+/** The context a part reads, or ids and names that still draw when it renders alone. */
+function shelfOf(handle: Handle<unknown>): VideoShelf.Context {
+	let context = handle.context.get(VideoShelf) as VideoShelf.Context | undefined;
+	return (
+		context ?? {
+			headingId: `${handle.id}-title`,
+			scrollerId: `${handle.id}-scroller`,
+			labels: { previous: "Previous", next: "Next" },
+		}
+	);
+}
+
 /**
- * Renders the shelf: the heading row, then the scroller holding a list of items, between two
- * paging buttons kept hidden until the shelf's island reveals them. The scroller is a labelled
- * region, so a keyboard reaches it and scrolls it with the arrow keys.
+ * Renders the shelf: a {@link VideoShelf.Title} with an optional {@link VideoShelf.Action} at
+ * the end of its row, then a {@link VideoShelf.Scroller} of {@link VideoShelf.Item}s full width
+ * under them. The shelf is named by its title, and its island reveals the scroller's paging buttons.
  *
  * @example
- * <VideoShelf id="trending" title="Trending now" labels={{ previous: "Previous", next: "Next" }}>
- * 	{titles.map((title) => <VideoShelf.Item><VideoCard {...title} /></VideoShelf.Item>)}
+ * <VideoShelf id="trending" labels={{ previous: "Previous", next: "Next" }}>
+ * 	<VideoShelf.Title>Trending now</VideoShelf.Title>
+ * 	<VideoShelf.Action><a href="/trending">See all</a></VideoShelf.Action>
+ * 	<VideoShelf.Scroller>
+ * 		{titles.map((title) => <VideoShelf.Item><TitleCard title={title} /></VideoShelf.Item>)}
+ * 	</VideoShelf.Scroller>
  * </VideoShelf>
  */
-export function VideoShelf(handle: Handle<VideoShelf.Props>) {
+export function VideoShelf(handle: Handle<VideoShelf.Props, VideoShelf.Context>) {
 	return () => {
-		let {
-			action,
-			children,
-			id,
-			labels,
-			level = 2,
-			mix,
-			size = "landscape",
-			title,
-			...rest
-		} = handle.props;
+		let { children, id, labels, mix, size = "landscape", ...rest } = handle.props;
 		let headingId = `${id}-title`;
+		handle.context.set({ headingId, scrollerId: `${id}-scroller`, labels });
 
 		return (
 			<section
+				aria-labelledby={headingId}
 				{...rest}
 				id={id}
-				aria-labelledby={headingId}
 				data-slot="video-shelf"
 				data-size={size}
 				mix={mergeMix(
@@ -109,8 +123,20 @@ export function VideoShelf(handle: Handle<VideoShelf.Props>) {
 							containerType: "inline-size",
 							position: "relative",
 							display: "grid",
-							gap: "0.625rem",
+							gridTemplateColumns: "minmax(0, 1fr) auto",
+							alignItems: "baseline",
+							rowGap: "0.625rem",
+							columnGap: "1rem",
 							minInlineSize: "0",
+							"& > [data-video-shelf-part=title]": {
+								gridColumn: "1",
+								paddingInlineStart: INSET,
+							},
+							"& > [data-video-shelf-part=action]": {
+								gridColumn: "2",
+								paddingInlineEnd: INSET,
+							},
+							"& > [data-video-shelf-part=scroller]": { gridColumn: "1 / -1" },
 						}),
 						when("&:hover [data-video-shelf-step]:not([disabled])", raw({ opacity: "1" })),
 						when("&:focus-within [data-video-shelf-step]:not([disabled])", raw({ opacity: "1" })),
@@ -118,49 +144,111 @@ export function VideoShelf(handle: Handle<VideoShelf.Props>) {
 					mix,
 				)}
 			>
+				{children}
+				<VideoShelfSync />
+			</section>
+		);
+	};
+}
+
+/** The shelf's heading at the level its page outline needs, which names the shelf and its scroller. */
+VideoShelf.Title = function VideoShelfTitle(handle: Handle<VideoShelf.TitleProps>) {
+	return () => {
+		let { children, level = 2, mix, ...rest } = handle.props;
+		let { headingId } = shelfOf(handle);
+		let merged = mergeMix(
+			[
+				raw({
+					margin: "0",
+					fontSize: "var(--ui-video-shelf-title-size, 1.125rem)",
+					lineHeight: "1.5rem",
+					fontWeight: "700",
+					letterSpacing: "-0.01em",
+					color: "var(--ui-neutral-fg-emphasis)",
+				}),
+			],
+			mix,
+		);
+		return level === 3 ? (
+			<h3
+				id={headingId}
+				data-slot="video-shelf-title"
+				{...rest}
+				data-video-shelf-part="title"
+				mix={merged}
+			>
+				{children}
+			</h3>
+		) : (
+			<h2
+				id={headingId}
+				data-slot="video-shelf-title"
+				{...rest}
+				data-video-shelf-part="title"
+				mix={merged}
+			>
+				{children}
+			</h2>
+		);
+	};
+};
+
+/** A link at the end of the heading row, such as "See all". */
+VideoShelf.Action = function VideoShelfAction(handle: Handle<TagProps<"div">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="video-shelf-action"
+				{...rest}
+				data-video-shelf-part="action"
+				mix={mergeMix([raw({ fontSize: "0.875rem", flexShrink: "0" })], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * The row of items that scrolls sideways, between two paging buttons kept hidden until the
+ * shelf's island reveals them. It is a region named by the shelf's title, so a keyboard
+ * reaches it and scrolls it with the arrow keys.
+ */
+VideoShelf.Scroller = function VideoShelfScroller(handle: Handle<TagProps<"ul">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let { headingId, labels, scrollerId } = shelfOf(handle);
+		return (
+			<div
+				data-video-shelf-part="scroller"
+				mix={[raw({ position: "relative", minInlineSize: "0" })]}
+			>
+				<ShelfStep direction={-1} label={labels.previous} />
 				<div
+					id={scrollerId}
+					role="region"
+					aria-labelledby={headingId}
+					data-slot="video-shelf-scroller"
 					mix={[
 						raw({
-							display: "flex",
-							alignItems: "baseline",
-							justifyContent: "space-between",
-							gap: "1rem",
-							paddingInline: INSET,
+							overflowX: "auto",
+							overflowY: "hidden",
+							overscrollBehaviorX: "contain",
+							scrollSnapType: "x mandatory",
+							scrollPaddingInline: INSET,
+							scrollBehavior: "smooth",
+							scrollbarWidth: "thin",
+							outline: "none",
 						}),
+						when(`&[${READY_ATTRIBUTE}]`, raw({ scrollbarWidth: "none" })),
+						when("&:focus-visible", raw({ boxShadow: "inset 0 0 0 2px var(--ui-brand-ring)" })),
+						motionReduce(raw({ scrollBehavior: "auto" })),
 					]}
 				>
-					<ShelfHeading id={headingId} level={level}>
-						{title}
-					</ShelfHeading>
-					{action === undefined ? null : (
-						<div mix={[raw({ fontSize: "0.875rem", flexShrink: "0" })]}>{action}</div>
-					)}
-				</div>
-				<div mix={[raw({ position: "relative", minInlineSize: "0" })]}>
-					<ShelfStep direction={-1} label={labels.previous} />
-					<div
-						id={`${id}-scroller`}
-						role="region"
-						aria-labelledby={headingId}
-						data-slot="video-shelf-scroller"
-						mix={[
-							raw({
-								overflowX: "auto",
-								overflowY: "hidden",
-								overscrollBehaviorX: "contain",
-								scrollSnapType: "x mandatory",
-								scrollPaddingInline: INSET,
-								scrollBehavior: "smooth",
-								scrollbarWidth: "thin",
-								outline: "none",
-							}),
-							when(`&[${READY_ATTRIBUTE}]`, raw({ scrollbarWidth: "none" })),
-							when("&:focus-visible", raw({ boxShadow: "inset 0 0 0 2px var(--ui-brand-ring)" })),
-							motionReduce(raw({ scrollBehavior: "auto" })),
-						]}
-					>
-						<ul
-							mix={[
+					<ul
+						data-slot="video-shelf-items"
+						{...rest}
+						mix={mergeMix(
+							[
 								raw({
 									display: "grid",
 									gridAutoFlow: "column",
@@ -172,44 +260,16 @@ export function VideoShelf(handle: Handle<VideoShelf.Props>) {
 									listStyle: "none",
 									inlineSize: "max-content",
 								}),
-							]}
-						>
-							{children}
-						</ul>
-					</div>
-					<ShelfStep direction={1} label={labels.next} />
+							],
+							mix,
+						)}
+					/>
 				</div>
-				<VideoShelfSync />
-			</section>
+				<ShelfStep direction={1} label={labels.next} />
+			</div>
 		);
 	};
-}
-
-/** The shelf's heading at the level its page outline needs. */
-function ShelfHeading(handle: Handle<{ id: string; level: 2 | 3; children: RemixNode }>) {
-	return () => {
-		let { children, id, level } = handle.props;
-		let mix = [
-			raw({
-				margin: "0",
-				fontSize: "var(--ui-video-shelf-title-size, 1.125rem)",
-				lineHeight: "1.5rem",
-				fontWeight: "700",
-				letterSpacing: "-0.01em",
-				color: "var(--ui-neutral-fg-emphasis)",
-			}),
-		];
-		return level === 3 ? (
-			<h3 id={id} mix={mix}>
-				{children}
-			</h3>
-		) : (
-			<h2 id={id} mix={mix}>
-				{children}
-			</h2>
-		);
-	};
-}
+};
 
 /**
  * One card's place in the shelf, snapping to the scroller's start so a step lands on a card's
