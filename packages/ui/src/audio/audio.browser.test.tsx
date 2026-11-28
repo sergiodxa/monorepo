@@ -19,16 +19,6 @@ import { TrackList } from "./track-list.js";
 import "../reset.css";
 import "../theme.css";
 
-/** The table's strings. */
-const LABELS: TrackList.Labels = {
-	index: "#",
-	title: "Title",
-	album: "Album",
-	added: "Date added",
-	duration: "Duration",
-	playing: "Now playing",
-};
-
 /** Mounts `node` in a host `width` pixels wide and returns the host. */
 function mount(width: number, node: JSX.Element): HTMLElement {
 	let host = document.createElement("div");
@@ -41,19 +31,36 @@ function mount(width: number, node: JSX.Element): HTMLElement {
 /** A small table of three tracks, the second playing. */
 function Tracks() {
 	return () => (
-		<TrackList labels={LABELS} columns={{ album: true, added: true }}>
-			{["Salt Glass", "Harbor Bells", "The Long Pier"].map((title, index) => (
-				<TrackList.Row
-					index={index + 1}
-					title={title}
-					artists={<a href="#artist">Lumen Harbor</a>}
-					album={<a href="#album">Tidelight</a>}
-					added="3 days ago"
-					duration={178 + index}
-					current={index === 1}
-					play={<TrackList.PlayButton type="button" aria-label={`Play ${title}`} />}
-				/>
-			))}
+		<TrackList columns={{ album: true, added: true }} playingLabel="Now playing">
+			<TrackList.Header>
+				<TrackList.Heading cell="index">#</TrackList.Heading>
+				<TrackList.Heading cell="title">Title</TrackList.Heading>
+				<TrackList.Heading cell="album">Album</TrackList.Heading>
+				<TrackList.Heading cell="added">Date added</TrackList.Heading>
+				<TrackList.Heading cell="duration">Duration</TrackList.Heading>
+				<TrackList.Heading cell="trailing">Actions</TrackList.Heading>
+			</TrackList.Header>
+			<TrackList.Body>
+				{["Salt Glass", "Harbor Bells", "The Long Pier"].map((title, index) => (
+					<TrackList.Row current={index === 1}>
+						<TrackList.Index index={index + 1}>
+							<TrackList.PlayButton type="button" aria-label={`Play ${title}`} />
+						</TrackList.Index>
+						<TrackList.Main>
+							<TrackList.Title>{title}</TrackList.Title>
+							<TrackList.Artists>
+								<a href="#artist">Lumen Harbor</a>
+							</TrackList.Artists>
+						</TrackList.Main>
+						<TrackList.Album>
+							<a href="#album">Tidelight</a>
+						</TrackList.Album>
+						<TrackList.Added>3 days ago</TrackList.Added>
+						<TrackList.Duration seconds={178 + index} />
+						<TrackList.Trailing />
+					</TrackList.Row>
+				))}
+			</TrackList.Body>
 		</TrackList>
 	);
 }
@@ -108,6 +115,37 @@ describe("TrackList", () => {
 		expect(getComputedStyle(host.querySelector("td[data-cell=added]")!).display).toBe("none");
 		expect(host.scrollWidth).toBeLessThanOrEqual(360);
 	});
+
+	test("names the playing mark, hides the trailing heading's words and centres a lone title", () => {
+		let host = mount(900, <Tracks />);
+		expect(
+			host.querySelector("tbody tr[aria-current=true] [data-slot=equalizer]")?.textContent,
+		).toBe("Now playing");
+		let trailing = host.querySelector<HTMLElement>("th[data-cell=trailing] span")!;
+		expect(trailing.getBoundingClientRect().width).toBeLessThanOrEqual(1);
+		let lone = mount(
+			900,
+			<TrackList>
+				<TrackList.Body>
+					<TrackList.Row>
+						<TrackList.Index index={1} />
+						<TrackList.Main>
+							<TrackList.Art>
+								<span />
+							</TrackList.Art>
+							<TrackList.Title>Salt Glass</TrackList.Title>
+						</TrackList.Main>
+						<TrackList.Duration seconds={60} />
+						<TrackList.Trailing />
+					</TrackList.Row>
+				</TrackList.Body>
+			</TrackList>,
+		);
+		expect(lone.querySelector("thead")).toBeNull();
+		let art = lone.querySelector("[data-slot=track-list-art]")!.getBoundingClientRect();
+		let title = lone.querySelector("[data-slot=track-list-title]")!.getBoundingClientRect();
+		expect(Math.abs(art.top + art.height / 2 - (title.top + title.height / 2))).toBeLessThan(2);
+	});
 });
 
 describe("Equalizer", () => {
@@ -134,13 +172,18 @@ describe("MediaTile", () => {
 	test("is a link named by its title, with the play button outside it", () => {
 		let host = mount(
 			200,
-			<MediaTile
-				href="/album/tidelight"
-				title="Tidelight"
-				subtitle="2025 · Lumen Harbor"
-				art={<span />}
-				play={<button type="button">Play Tidelight</button>}
-			/>,
+			<MediaTile>
+				<MediaTile.Link href="/album/tidelight">
+					<MediaTile.Art>
+						<span />
+					</MediaTile.Art>
+					<MediaTile.Title>Tidelight</MediaTile.Title>
+					<MediaTile.Subtitle>2025 · Lumen Harbor</MediaTile.Subtitle>
+				</MediaTile.Link>
+				<MediaTile.Play>
+					<button type="button">Play Tidelight</button>
+				</MediaTile.Play>
+			</MediaTile>,
 		);
 		let link = host.querySelector("a")!;
 		expect(link.getAttribute("href")).toBe("/album/tidelight");
@@ -149,6 +192,36 @@ describe("MediaTile", () => {
 		expect(Math.round(art.width)).toBe(Math.round(art.height));
 		let play = host.querySelector("[data-slot=media-tile-play]")!.getBoundingClientRect();
 		expect(play.bottom).toBeLessThanOrEqual(art.bottom + 1);
+		let title = host.querySelector("[data-slot=media-tile-title]")!.getBoundingClientRect();
+		expect(Math.round(title.top - art.bottom)).toBe(8);
+	});
+
+	test("centres a round tile's lines, and draws its parts alone with the square defaults", () => {
+		let host = mount(
+			200,
+			<div>
+				<MediaTile shape="round">
+					<MediaTile.Link href="/artist/night-ferry">
+						<MediaTile.Art>
+							<span />
+						</MediaTile.Art>
+						<MediaTile.Title>Night Ferry</MediaTile.Title>
+					</MediaTile.Link>
+				</MediaTile>
+				<MediaTile.Art data-testid="alone">
+					<span />
+				</MediaTile.Art>
+			</div>,
+		);
+		let link = host.querySelector<HTMLElement>("[data-slot=media-tile-link]")!;
+		expect(getComputedStyle(link).textAlign).toBe("center");
+		expect(getComputedStyle(host.querySelector("[data-slot=media-tile-art]")!).borderRadius).toBe(
+			"50%",
+		);
+		expect(getComputedStyle(host.querySelector("[data-testid=alone]")!).borderRadius).not.toBe(
+			"50%",
+		);
+		expect(host.querySelector("[data-slot=media-tile-play]")).toBeNull();
 	});
 });
 
@@ -156,19 +229,21 @@ describe("PlayerBar", () => {
 	test("fills a range to its value, and reads a toggle's state", () => {
 		let host = mount(
 			1000,
-			<PlayerBar
-				label="Player"
-				track={<PlayerBar.Track title="Salt Glass" subtitle="Lumen Harbor" />}
-				controls={
-					<>
-						<PlayerBar.Button label="Disable shuffle" pressed>
-							S
-						</PlayerBar.Button>
-						<PlayerBar.Seek aria-label="Seek" current={45} duration={180} />
-					</>
-				}
-				extras={<PlayerBar.Range aria-label="Volume" value={70} />}
-			/>,
+			<PlayerBar label="Player">
+				<PlayerBar.Extras>
+					<PlayerBar.Range aria-label="Volume" value={70} />
+				</PlayerBar.Extras>
+				<PlayerBar.Track>
+					<PlayerBar.Title>Salt Glass</PlayerBar.Title>
+					<PlayerBar.Subtitle>Lumen Harbor</PlayerBar.Subtitle>
+				</PlayerBar.Track>
+				<PlayerBar.Controls>
+					<PlayerBar.Button label="Disable shuffle" pressed>
+						S
+					</PlayerBar.Button>
+					<PlayerBar.Seek aria-label="Seek" current={45} duration={180} />
+				</PlayerBar.Controls>
+			</PlayerBar>,
 		);
 		expect(host.querySelector("section")?.getAttribute("aria-label")).toBe("Player");
 		let seek = host.querySelector<HTMLInputElement>('input[aria-label="Seek"]')!;
@@ -178,18 +253,42 @@ describe("PlayerBar", () => {
 			"true",
 		);
 		expect(host.querySelector("[data-slot=player-bar-duration]")?.textContent).toBe("3:00");
+		let track = host.querySelector("[data-slot=player-bar-track]")!.getBoundingClientRect();
+		let extras = host.querySelector("[data-slot=player-bar-extras]")!.getBoundingClientRect();
+		expect(track.left).toBeLessThan(extras.left);
+	});
+
+	test("puts the cover beside the lines, centring a title with no subtitle", () => {
+		let host = mount(
+			400,
+			<PlayerBar.Track>
+				<PlayerBar.Art>
+					<span />
+				</PlayerBar.Art>
+				<PlayerBar.Title>Salt Glass</PlayerBar.Title>
+				<button type="button">Like</button>
+			</PlayerBar.Track>,
+		);
+		let art = host.querySelector("[data-slot=player-bar-art]")!.getBoundingClientRect();
+		let title = host.querySelector("[data-slot=player-bar-title]")!.getBoundingClientRect();
+		let like = host.querySelector("button")!.getBoundingClientRect();
+		expect(Math.round(art.width)).toBe(56);
+		expect(Math.round(title.left - art.right)).toBe(12);
+		expect(Math.abs(art.top + art.height / 2 - (title.top + title.height / 2))).toBeLessThan(2);
+		expect(like.left).toBeGreaterThan(title.left);
 	});
 
 	test("lets the mini player's play button take presses over its expand button", () => {
 		let host = mount(
 			360,
-			<PlayerBar.Mini
-				title="Salt Glass"
-				subtitle="Lumen Harbor"
-				progress={0.5}
-				expand={<button type="button" aria-label="Open now playing" />}
-				actions={<button type="button">Pause</button>}
-			/>,
+			<PlayerBar.Mini progress={0.5}>
+				<PlayerBar.Expand aria-label="Open now playing" />
+				<PlayerBar.Title>Salt Glass</PlayerBar.Title>
+				<PlayerBar.Subtitle>Lumen Harbor</PlayerBar.Subtitle>
+				<PlayerBar.Actions>
+					<button type="button">Pause</button>
+				</PlayerBar.Actions>
+			</PlayerBar.Mini>,
 		);
 		let pause = [...host.querySelectorAll("button")].find(
 			(button) => button.textContent === "Pause",
@@ -209,15 +308,31 @@ describe("QueueList", () => {
 		let host = mount(
 			360,
 			<div>
-				<QueueList.Section title="Now playing">
-					{[<QueueList.Item current title="Salt Glass" duration={178} />]}
-				</QueueList.Section>
-				<QueueList.Section title="Next up" empty="Nothing else queued">
-					{[]}
-				</QueueList.Section>
+				<QueueList>
+					<QueueList.Heading>Now playing</QueueList.Heading>
+					<QueueList.Items>
+						<QueueList.Item current>
+							<QueueList.Title>Salt Glass</QueueList.Title>
+							<QueueList.Duration seconds={178} />
+						</QueueList.Item>
+					</QueueList.Items>
+				</QueueList>
+				<QueueList>
+					<QueueList.Heading level={2}>Next up</QueueList.Heading>
+					<QueueList.Empty>Nothing else queued</QueueList.Empty>
+				</QueueList>
 			</div>,
 		);
-		expect(host.querySelector('li[aria-current="true"]')?.textContent).toContain("2:58");
+		let current = host.querySelector('li[aria-current="true"]')!;
+		expect(current.textContent).toContain("2:58");
+		expect(current.querySelector("[data-slot=equalizer]")).not.toBeNull();
+		expect(host.querySelector("h2")?.textContent).toBe("Next up");
 		expect(host.textContent).toContain("Nothing else queued");
+	});
+
+	test("draws a title alone, with no playing mark outside a current row", () => {
+		let host = mount(360, <QueueList.Title>Salt Glass</QueueList.Title>);
+		expect(host.querySelector("[data-slot=equalizer]")).toBeNull();
+		expect(host.textContent).toBe("Salt Glass");
 	});
 });
