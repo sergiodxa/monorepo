@@ -281,6 +281,8 @@ Landing bands, composition craft and animated visuals. Every piece imports from
 **Building blocks**
 
 - `LandingHero` — eyebrow, display title, lead, `CtaGroup`, `note`, `proof`, media (`mediaPlacement`: `below` | `end` | `background`).
+- `SiteHeader` — sticky bar from parts (`.Brand`, `.Nav`, `.Link`, `.Group`, `.Panel`, `.Actions`, `.Action`, `.Tools`, `.Sheet`) written once for the bar and the phone sheet (`variant`, `collapseAt`, `prefetch`).
+- `SiteFooter` — page footer from parts (`.Brand`, `.Columns`, `.Newsletter`, `.Bottom`, `.Wordmark`); link columns never leave a short last row.
 - `ProofStrip` — compact ruled band for `LogoCloud` and/or `StatStrip` children.
 - `FeatureBand` — header + `layout`: `split` | `grid` | `steps` | `stage` | `timeline`; split `mediaSide` (`start` | `end`) and `lean`.
 - `PricingBand`, `PricingBand.Plan` — plan cards; a `featured` plan inverts and leads on phones.

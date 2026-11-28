@@ -20,7 +20,7 @@ import { dialogDismiss } from "../mixins/dialog-dismiss.js";
  * import. A page restored from the back-forward cache returns with the dialog closed.
  *
  * @example
- * <SiteHeader brand={<Logo />} items={items} sheet={<DialogDismiss />} />
+ * <SiteHeader.Sheet><DialogDismiss /></SiteHeader.Sheet>
  */
 export const DialogDismiss: EntryComponent<Record<never, never>> = clientEntry(
 	"@sdxc/ui/dialog-dismiss#DialogDismiss",

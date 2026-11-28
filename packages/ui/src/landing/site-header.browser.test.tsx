@@ -2,12 +2,14 @@
  * Lays {@link SiteHeader} out in a real browser: the phone bar keeps the brand, the primary
  * action and a menu button that opens a full-screen sheet of 44px rows; the desktop bar
  * shows the links and opens a mega panel right under itself, all through native commands.
+ * The parts are written once and draw on both surfaces.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
 import type {} from "@vitest/browser-playwright";
+import type { Handle } from "remix/component";
 
 import { render } from "remix/component/test";
 import { afterEach, describe, expect, test } from "vitest";
@@ -16,27 +18,46 @@ import { cdp, page } from "vitest/browser";
 import { SiteHeader } from "./site-header.js";
 
 /** A product group with three columns, the shape a mega panel is built for. */
-const PRODUCT: SiteHeader.Group = {
-	label: "Product",
-	columns: [
-		{
-			title: "Monitor",
-			links: [
-				{ label: "Uptime", href: "/uptime", description: "Probes from 12 regions" },
-				{ label: "Cron jobs", href: "/cron", description: "Heartbeats for schedules" },
-			],
-		},
-		{
-			title: "Respond",
-			links: [
-				{ label: "On-call", href: "/on-call" },
-				{ label: "Incidents", href: "/incidents" },
-			],
-		},
-		{ title: "Share", links: [{ label: "Status pages", href: "/status" }] },
-	],
-	footer: { label: "Browse all features", href: "/features" },
-};
+function ProductGroup(_handle: Handle) {
+	return () => (
+		<SiteHeader.Group>
+			<SiteHeader.GroupTrigger>Product</SiteHeader.GroupTrigger>
+			<SiteHeader.Panel>
+				<SiteHeader.Column>
+					<SiteHeader.ColumnTitle>Monitor</SiteHeader.ColumnTitle>
+					<SiteHeader.ColumnList>
+						<SiteHeader.ColumnLink href="/uptime">
+							Uptime
+							<SiteHeader.ColumnLinkDescription>
+								Probes from 12 regions
+							</SiteHeader.ColumnLinkDescription>
+						</SiteHeader.ColumnLink>
+						<SiteHeader.ColumnLink href="/cron">
+							Cron jobs
+							<SiteHeader.ColumnLinkDescription>
+								Heartbeats for schedules
+							</SiteHeader.ColumnLinkDescription>
+						</SiteHeader.ColumnLink>
+					</SiteHeader.ColumnList>
+				</SiteHeader.Column>
+				<SiteHeader.Column>
+					<SiteHeader.ColumnTitle>Respond</SiteHeader.ColumnTitle>
+					<SiteHeader.ColumnList>
+						<SiteHeader.ColumnLink href="/on-call">On-call</SiteHeader.ColumnLink>
+						<SiteHeader.ColumnLink href="/incidents">Incidents</SiteHeader.ColumnLink>
+					</SiteHeader.ColumnList>
+				</SiteHeader.Column>
+				<SiteHeader.Column>
+					<SiteHeader.ColumnTitle>Share</SiteHeader.ColumnTitle>
+					<SiteHeader.ColumnList>
+						<SiteHeader.ColumnLink href="/status">Status pages</SiteHeader.ColumnLink>
+					</SiteHeader.ColumnList>
+				</SiteHeader.Column>
+				<SiteHeader.PanelFooter href="/features">Browse all features</SiteHeader.PanelFooter>
+			</SiteHeader.Panel>
+		</SiteHeader.Group>
+	);
+}
 
 /** Mounts a header in a host `width` pixels wide and returns the host. */
 function mount(width: number, variant: SiteHeader.Variant = "bar"): HTMLElement {
@@ -44,17 +65,24 @@ function mount(width: number, variant: SiteHeader.Variant = "bar"): HTMLElement 
 	host.style.width = `${width}px`;
 	document.body.appendChild(host);
 	render(
-		<SiteHeader
-			variant={variant}
-			brand={
+		<SiteHeader variant={variant}>
+			<SiteHeader.Brand>
 				<a href="/" aria-label="Keel home">
 					Keel
 				</a>
-			}
-			items={[PRODUCT, { label: "Pricing", href: "/pricing" }, { label: "Docs", href: "/docs" }]}
-			actions={[{ label: "Log in", href: "/login" }]}
-			cta={{ label: "Start free", href: "/signup" }}
-		/>,
+			</SiteHeader.Brand>
+			<SiteHeader.Nav>
+				<ProductGroup />
+				<SiteHeader.Link href="/pricing">Pricing</SiteHeader.Link>
+				<SiteHeader.Link href="/docs">Docs</SiteHeader.Link>
+			</SiteHeader.Nav>
+			<SiteHeader.Actions>
+				<SiteHeader.Action href="/login">Log in</SiteHeader.Action>
+				<SiteHeader.Action href="/signup" variant="primary">
+					Start free
+				</SiteHeader.Action>
+			</SiteHeader.Actions>
+		</SiteHeader>,
 		{ container: host },
 	);
 	return host;
@@ -88,7 +116,7 @@ describe("SiteHeader on a phone", () => {
 
 		expect(getComputedStyle(find(host, '[data-slot="site-header-nav"]')).display).toBe("none");
 		expect(header.scrollWidth).toBeLessThanOrEqual(header.clientWidth);
-		expect(find(host, '[data-slot="site-header-end"]').textContent).toContain("Start free");
+		expect(find(host, '[data-slot="site-header-actions"]').textContent).toContain("Start free");
 
 		let menu = find(host, '[data-slot="site-header-menu-button"]');
 		expect(getComputedStyle(menu).display).not.toBe("none");
@@ -190,7 +218,9 @@ describe("SiteHeader on a desktop", () => {
 		let panelBox = panel.getBoundingClientRect();
 		expect(Math.abs(panelBox.top - barBox.bottom)).toBeLessThan(1);
 		expect(panelBox.width).toBe(barBox.width);
-		let tracks = getComputedStyle(find(panel, "div")).gridTemplateColumns.split(" ");
+		let tracks = getComputedStyle(
+			find(panel, '[data-slot="site-header-panel-grid"]'),
+		).gridTemplateColumns.split(" ");
 		expect(tracks).toHaveLength(3);
 
 		trigger.click();
@@ -227,13 +257,21 @@ describe("SiteHeader prefetch", () => {
 		let host = document.createElement("div");
 		document.body.appendChild(host);
 		render(
-			<SiteHeader
-				prefetch="intent"
-				brand={<a href="/">Keel</a>}
-				items={[PRODUCT, { label: "Pricing", href: "/pricing" }]}
-				actions={[{ label: "Log in", href: "/login" }]}
-				cta={{ label: "Start free", href: "/signup" }}
-			/>,
+			<SiteHeader prefetch="intent">
+				<SiteHeader.Brand>
+					<a href="/">Keel</a>
+				</SiteHeader.Brand>
+				<SiteHeader.Nav>
+					<ProductGroup />
+					<SiteHeader.Link href="/pricing">Pricing</SiteHeader.Link>
+				</SiteHeader.Nav>
+				<SiteHeader.Actions>
+					<SiteHeader.Action href="/login">Log in</SiteHeader.Action>
+					<SiteHeader.Action href="/signup" variant="primary">
+						Start free
+					</SiteHeader.Action>
+				</SiteHeader.Actions>
+			</SiteHeader>,
 			{ container: host },
 		);
 
@@ -262,11 +300,15 @@ describe("SiteHeader ids", () => {
 			let host = document.createElement("div");
 			document.body.appendChild(host);
 			render(
-				<SiteHeader
-					id="site-header"
-					brand={<a href="/">Keel</a>}
-					items={[PRODUCT, { label: "Pricing", href: "/pricing" }]}
-				/>,
+				<SiteHeader id="site-header">
+					<SiteHeader.Brand>
+						<a href="/">Keel</a>
+					</SiteHeader.Brand>
+					<SiteHeader.Nav>
+						<ProductGroup />
+						<SiteHeader.Link href="/pricing">Pricing</SiteHeader.Link>
+					</SiteHeader.Nav>
+				</SiteHeader>,
 				{ container: host },
 			);
 			let html = host.innerHTML;
@@ -279,5 +321,130 @@ describe("SiteHeader ids", () => {
 		expect(first).toContain('id="site-header-panel-0"');
 		expect(first).toContain("--site-header-bar");
 		expect(markup()).toBe(first);
+	});
+});
+
+describe("SiteHeader parts", () => {
+	test("writes the links once and draws them in the bar and in the sheet", () => {
+		let host = mount(1280);
+		let bar = find(host, '[data-slot="site-header-nav"]');
+		let sheet = find(host, '[data-slot="site-header-sheet-nav"]');
+
+		expect(host.querySelectorAll('a[href="/pricing"]')).toHaveLength(2);
+		expect(bar.querySelector('a[href="/pricing"]')).not.toBeNull();
+		expect(sheet.querySelector('a[href="/pricing"]')).not.toBeNull();
+		expect(bar.getAttribute("aria-label")).toBe("Main");
+		expect(sheet.getAttribute("aria-label")).toBe("Main");
+		expect(find(host, '[data-slot="site-header-sheet-top"]').textContent).toContain("Keel");
+		expect(
+			find(host, '[data-slot="site-header-sheet"]').querySelector("summary")?.textContent,
+		).toBe("Product");
+		expect(sheet.querySelector('[data-slot="site-header-column-link-description"]')).toBeNull();
+	});
+
+	test("draws tools on the bar alone and the sheet's own content in the sheet alone", () => {
+		let host = document.createElement("div");
+		document.body.appendChild(host);
+		render(
+			<SiteHeader>
+				<SiteHeader.Actions>
+					<SiteHeader.Tools>
+						<button type="button" id="search">
+							Search
+						</button>
+					</SiteHeader.Tools>
+				</SiteHeader.Actions>
+				<SiteHeader.Sheet>
+					<p id="more">More</p>
+				</SiteHeader.Sheet>
+			</SiteHeader>,
+			{ container: host },
+		);
+
+		expect(host.querySelectorAll("#search")).toHaveLength(1);
+		expect(find(host, '[data-slot="site-header-bar"]').querySelector("#search")).not.toBeNull();
+		expect(host.querySelectorAll("#more")).toHaveLength(1);
+		expect(find(host, '[data-slot="site-header-sheet"]').querySelector("#more")).not.toBeNull();
+	});
+
+	test("leaves no sheet foot when the actions hold tools alone", async () => {
+		await page.viewport(375, 800);
+		let host = document.createElement("div");
+		document.body.appendChild(host);
+		render(
+			<SiteHeader>
+				<SiteHeader.Actions>
+					<SiteHeader.Tools>
+						<button type="button">Search</button>
+					</SiteHeader.Tools>
+				</SiteHeader.Actions>
+			</SiteHeader>,
+			{ container: host },
+		);
+		let sheet = find<HTMLDialogElement>(host, '[data-slot="site-header-sheet"]');
+		sheet.showModal();
+
+		let foot = find(sheet, '[data-slot="site-header-sheet-actions"]');
+		expect(getComputedStyle(foot).display).toBe("none");
+		sheet.close();
+	});
+
+	test("places the brand first and the actions last whatever order they are written in", async () => {
+		await page.viewport(1280, 800);
+		let host = document.createElement("div");
+		host.style.width = "1280px";
+		document.body.appendChild(host);
+		render(
+			<SiteHeader>
+				<SiteHeader.Actions>
+					<SiteHeader.Action href="/signup" variant="primary">
+						Start free
+					</SiteHeader.Action>
+				</SiteHeader.Actions>
+				<SiteHeader.Brand>
+					<a href="/">Keel</a>
+				</SiteHeader.Brand>
+			</SiteHeader>,
+			{ container: host },
+		);
+		let row = find(host, '[data-slot="site-header-row"]').getBoundingClientRect();
+		let brand = find(host, '[data-slot="site-header-brand"]').getBoundingClientRect();
+		let action = find(host, '[data-slot="site-header-action"]').getBoundingClientRect();
+
+		expect(brand.left).toBeLessThan(action.left);
+		expect(Math.abs(brand.top + brand.height / 2 - (action.top + action.height / 2))).toBeLessThan(
+			2,
+		);
+		expect(row.right - action.right).toBeLessThan(64);
+	});
+
+	test("draws parts alone with the header's defaults", () => {
+		let host = document.createElement("div");
+		document.body.appendChild(host);
+		render(
+			<ul>
+				<SiteHeader.Link href="/pricing" aria-current="page">
+					Pricing
+				</SiteHeader.Link>
+				<SiteHeader.ColumnLink href="/uptime">
+					<SiteHeader.ColumnLinkIcon>
+						<svg viewBox="0 0 24 24" />
+					</SiteHeader.ColumnLinkIcon>
+					Uptime
+					<SiteHeader.ColumnLinkDescription>Probes</SiteHeader.ColumnLinkDescription>
+				</SiteHeader.ColumnLink>
+			</ul>,
+			{ container: host },
+		);
+
+		let link = find<HTMLAnchorElement>(host, '[data-slot="site-header-link"]');
+		expect(link.getAttribute("aria-current")).toBe("page");
+		expect(link.hasAttribute("data-rmx-prefetch")).toBe(false);
+		let icon = find(host, '[data-slot="site-header-column-link-icon"]');
+		let description = find(host, '[data-slot="site-header-column-link-description"]');
+		expect(icon.getAttribute("aria-hidden")).toBe("true");
+		expect(icon.getBoundingClientRect().left).toBeLessThan(
+			description.getBoundingClientRect().left,
+		);
 	});
 });

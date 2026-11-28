@@ -27,11 +27,19 @@ test("hides the menu button on a wide bar when the hide rule registered first", 
 	host.style.width = "1280px";
 	document.body.appendChild(host);
 	render(
-		<SiteHeader
-			brand={<a href="/">Keel</a>}
-			items={[{ label: "Pricing", href: "/pricing" }]}
-			cta={{ label: "Start free", href: "/signup" }}
-		/>,
+		<SiteHeader>
+			<SiteHeader.Brand>
+				<a href="/">Keel</a>
+			</SiteHeader.Brand>
+			<SiteHeader.Nav>
+				<SiteHeader.Link href="/pricing">Pricing</SiteHeader.Link>
+			</SiteHeader.Nav>
+			<SiteHeader.Actions>
+				<SiteHeader.Action href="/signup" variant="primary">
+					Start free
+				</SiteHeader.Action>
+			</SiteHeader.Actions>
+		</SiteHeader>,
 		{ container: host },
 	);
 

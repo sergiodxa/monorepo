@@ -1,6 +1,6 @@
 /**
- * The landing site's top bar: brand, primary navigation with full-width mega panels, a
- * primary action, and a full-screen phone sheet. Panels open through the Popover API and
+ * The landing site's top bar as composable parts: brand, primary navigation with full-width
+ * mega panels, actions, and a full-screen phone sheet. Panels open through the Popover API and
  * the sheet through a modal `<dialog>` and invoker commands, so both work before any script.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -32,6 +32,20 @@ const DEFAULT_VARIANT: SiteHeader.Variant = "bar";
 /** Breakpoint {@link SiteHeader} switches to the inline navigation at when `collapseAt` is omitted. */
 const DEFAULT_COLLAPSE_AT: SiteHeader.CollapseAt = "xl";
 
+/** Accessible name of the navigation landmarks and the sheet when `navLabel` is omitted. */
+const DEFAULT_NAV_LABEL = "Main";
+
+/** What a part reads when it renders outside a {@link SiteHeader}, as in a test or a story. */
+const DEFAULT_CONTEXT: SiteHeader.Context = {
+	variant: DEFAULT_VARIANT,
+	collapseAt: DEFAULT_COLLAPSE_AT,
+	navLabel: DEFAULT_NAV_LABEL,
+	prefetch: "none",
+	base: "site-header",
+	anchor: "--site-header-bar",
+	groups: { next: 0 },
+};
+
 /** Block size of the bar; mega panels and their backdrop start right under it. */
 const BAR_HEIGHT = "4rem";
 
@@ -60,7 +74,40 @@ const FLOAT_FILL_KEYFRAMES = "ui-site-header-float-fill";
 const SHEET_ENTER_KEYFRAMES = "ui-site-header-sheet-enter";
 
 /**
- * Prop types for {@link SiteHeader}.
+ * Inline padding of a mega panel's content, which its footer row cancels and restores so
+ * the footer's hairline spans the same measure as the columns.
+ */
+const PANEL_GUTTER = "--ui-site-header-panel-gutter";
+
+/**
+ * Parts are selected by a marker the header owns, so a caller's own `data-slot` leaves the
+ * layout intact.
+ */
+const BRAND = "[data-site-header-part='brand']";
+
+/** Selects the navigation, centered on a wide bar and the sheet's scrolling row. */
+const NAV = "[data-site-header-part='nav']";
+
+/** Selects the actions, at the bar's inline end. */
+const ACTIONS = "[data-site-header-part='actions']";
+
+/** Selects the menu button the header draws after the caller's parts. */
+const MENU = "[data-site-header-part='menu']";
+
+/** Selects a mega panel column, which the panel counts to size its tracks. */
+const COLUMN = "[data-site-header-part='column']";
+
+/** Selects a mega panel's closing row. */
+const PANEL_FOOTER = "[data-site-header-part='panel-footer']";
+
+/** Selects a panel link's glyph well. */
+const LINK_ICON = "[data-site-header-part='column-link-icon']";
+
+/** Selects a panel link's second line. */
+const LINK_DESCRIPTION = "[data-site-header-part='column-link-description']";
+
+/**
+ * Prop types for {@link SiteHeader} and its compound parts.
  */
 export namespace SiteHeader {
 	/**
@@ -76,140 +123,152 @@ export namespace SiteHeader {
 	export type CollapseAt = "lg" | "xl";
 
 	/**
-	 * One destination. `description` and `icon` show in a mega panel; the bar and the
-	 * phone sheet use the label alone.
+	 * Where a part is drawing: the bar, the sheet's top row beside the close button, or the
+	 * sheet's body. The header renders its parts once per surface.
 	 */
-	export interface Link {
-		/** Link text. */
-		label: RemixNode;
-		/** Destination. */
-		href: string;
-		/** One line under the label in a mega panel. */
-		description?: RemixNode;
-		/** A 1.25rem glyph beside the label in a mega panel, decorative. */
-		icon?: RemixNode;
-		/** Marks the link as the current page with `aria-current="page"`. */
-		current?: boolean;
-	}
+	export type Surface = "bar" | "sheet-top" | "sheet";
 
 	/**
-	 * A titled column of links inside a mega panel or a phone-sheet group.
-	 */
-	export interface Column {
-		/** Column label, set as a mono eyebrow. */
-		title: RemixNode;
-		/** The column's links. */
-		links: Link[];
-	}
-
-	/**
-	 * A top-level entry that opens a mega panel on wide screens and a disclosure in the
-	 * phone sheet.
-	 */
-	export interface Group {
-		/** Trigger text. */
-		label: RemixNode;
-		/** One to four columns; the panel lays them out side by side. */
-		columns: Column[];
-		/** A closing link under a hairline, such as "Browse all integrations". */
-		footer?: Link;
-	}
-
-	/** A plain link or a group with a mega panel. */
-	export type Item = Link | Group;
-
-	/**
-	 * An account action the header draws itself, so the bar and the phone sheet each get
-	 * the size and width their surface needs.
-	 */
-	export interface Action {
-		/** Button text. */
-		label: RemixNode;
-		/** Destination. */
-		href: string;
-	}
-
-	/**
-	 * Props accepted by {@link SiteHeader}. An `id` also seeds the ids of the sheet, the
-	 * panels and the bar's anchor, so the same page renders the same markup on every request.
+	 * Props accepted by {@link SiteHeader}. Its children are the header's parts. An `id` also
+	 * seeds the ids of the sheet, the panels and the bar's anchor, so the same page renders
+	 * the same markup on every request.
 	 */
 	export interface Props extends TagProps<"header"> {
-		/** The home link with the logo; give it an `aria-label` when the logo is an image. */
-		brand: RemixNode;
-		/** Top-level navigation, in reading order. */
-		items?: Item[];
-		/** The primary call to action: in the bar at every width and full width in the sheet. */
-		cta?: Action;
-		/** Secondary actions such as "Log in": in the bar when wide, stacked in the sheet. */
-		actions?: Action[];
-		/** Extra bar controls (search, theme toggle, a repository link) before the actions. */
-		tools?: RemixNode;
 		/** Chrome. Defaults to {@link DEFAULT_VARIANT}. */
 		variant?: Variant;
 		/** Where the inline navigation appears. Defaults to {@link DEFAULT_COLLAPSE_AT}. */
 		collapseAt?: CollapseAt;
-		/** Accessible name of both navigation landmarks. Defaults to "Main". */
+		/** Accessible name of the navigation landmarks and the sheet. Defaults to "Main". */
 		navLabel?: string;
 		/** Accessible name of the menu button. Defaults to "Open menu". */
 		menuLabel?: string;
 		/** Accessible name of the sheet's close button. Defaults to "Close menu". */
 		closeLabel?: string;
 		/**
-		 * Rendered at the end of the phone sheet. A one-page site places a client island
-		 * here that closes the sheet when an in-page link is followed.
-		 */
-		sheet?: RemixNode;
-		/**
-		 * When every link and action the header draws starts loading its page. Defaults to
-		 * `"none"`; `"intent"` warms a destination as the visitor hovers or focuses it.
+		 * When every link and action the header's parts draw starts loading its page. Defaults
+		 * to `"none"`; `"intent"` warms a destination as the visitor hovers or focuses it.
 		 */
 		prefetch?: LinkPrefetch;
 	}
+
+	/** Values the header resolves once for every part. */
+	export interface Context {
+		variant: Variant;
+		collapseAt: CollapseAt;
+		navLabel: string;
+		prefetch: LinkPrefetch;
+		/** Seed of the sheet's and panels' ids. */
+		base: string;
+		/** Anchor name the bar publishes for the panels' positions. */
+		anchor: string;
+		/** Counter the bar's groups number their panels from, reset on every render. */
+		groups: { next: number };
+	}
+
+	/** Values a {@link SiteHeader.Group} shares with its trigger and panel. */
+	export interface GroupContext {
+		panelId: string;
+	}
+
+	/** Every native `<div>` attribute; holds the home link with the logo. */
+	export interface BrandProps extends TagProps<"div"> {}
+
+	/** Every native `<nav>` attribute; `aria-label` defaults to the header's `navLabel`. */
+	export interface NavProps extends TagProps<"nav"> {}
+
+	/** Every native `<a>` attribute; `aria-current="page"` marks the page being read. */
+	export type LinkProps = TagProps<"a"> & {
+		/** Overrides the header's `prefetch` for this link. */
+		prefetch?: LinkPrefetch;
+	};
+
+	/** Every native `<li>` attribute; holds a {@link SiteHeader.GroupTrigger} then a {@link SiteHeader.Panel}. */
+	export interface GroupProps extends TagProps<"li"> {}
+
+	/** Every native `<button>` attribute; holds the group's label. */
+	export interface GroupTriggerProps extends TagProps<"button"> {}
+
+	/** Every native `<div>` attribute; holds the group's columns and its footer. */
+	export interface PanelProps extends TagProps<"div"> {}
+
+	/** Every native `<div>` attribute; holds a title and a list of links. */
+	export interface ColumnProps extends TagProps<"div"> {}
+
+	/** Every native `<p>` attribute; holds the column's label. */
+	export interface ColumnTitleProps extends TagProps<"p"> {}
+
+	/** Every native `<ul>` attribute; holds {@link SiteHeader.ColumnLink} items. */
+	export interface ColumnListProps extends TagProps<"ul"> {}
+
+	/** Every native `<a>` attribute; `aria-current="page"` marks the page being read. */
+	export type ColumnLinkProps = LinkProps;
+
+	/** Every native `<span>` attribute; holds a decorative 1.25rem glyph. */
+	export interface ColumnLinkIconProps extends TagProps<"span"> {}
+
+	/** Every native `<span>` attribute; holds one line under the link's label. */
+	export interface ColumnLinkDescriptionProps extends TagProps<"span"> {}
+
+	/** Every native `<a>` attribute; the panel's closing link, such as "Browse all". */
+	export type PanelFooterProps = LinkProps;
+
+	/** Every native `<div>` attribute; holds tools and actions. */
+	export interface ActionsProps extends TagProps<"div"> {}
+
+	/** Every native `<div>` attribute; holds bar-only controls such as search or a theme toggle. */
+	export interface ToolsProps extends TagProps<"div"> {}
+
+	/** Every native `<a>` attribute plus the action's weight. */
+	export type ActionProps = LinkProps & {
+		/**
+		 * `primary` is the brand call to action shown at every width; `secondary` is a quiet
+		 * action, such as "Log in", shown in the bar once it is wide. Defaults to `secondary`.
+		 */
+		variant?: "primary" | "secondary";
+	};
+
+	/** Every native `<div>` attribute; holds what the phone sheet ends with. */
+	export interface SheetProps extends TagProps<"div"> {}
 }
 
 /**
- * Renders a sticky header whose bar fills as the page scrolls under it. Groups open a
- * full-width panel anchored to the bar; below `collapseAt` the links, groups and actions
- * move into a full-screen sheet that keeps every row at least 44px tall.
+ * Renders a sticky header whose bar fills as the page scrolls under it, laying out the parts
+ * it is given: a {@link SiteHeader.Brand} at the start, a {@link SiteHeader.Nav} centered from
+ * `collapseAt`, and {@link SiteHeader.Actions} at the end, followed by the menu button. Below
+ * `collapseAt` the same parts draw again in a full-screen sheet of rows at least 44px tall,
+ * so the links are written once for both surfaces. Its children are parts only, since the
+ * header renders them once per surface.
  *
  * @param handle Runtime handle carrying the host `<header>`'s props.
  * @returns The render function producing the header's markup.
  * @example
- * <SiteHeader
- * 	brand={<a href="/" aria-label="Keel home"><KeelLogo /></a>}
- * 	items={[{ label: "Pricing", href: "/pricing" }, { label: "Product", columns }]}
- * 	actions={[{ label: "Log in", href: "/login" }]}
- * 	cta={{ label: "Start free", href: "/signup" }}
- * />
+ * <SiteHeader>
+ * 	<SiteHeader.Brand><a href="/" aria-label="Keel home"><KeelLogo /></a></SiteHeader.Brand>
+ * 	<SiteHeader.Nav><SiteHeader.Link href="/pricing">Pricing</SiteHeader.Link></SiteHeader.Nav>
+ * 	<SiteHeader.Actions><SiteHeader.Action href="/signup" variant="primary">Start free</SiteHeader.Action></SiteHeader.Actions>
+ * </SiteHeader>
  */
-export function SiteHeader(handle: Handle<SiteHeader.Props>) {
+export function SiteHeader(handle: Handle<SiteHeader.Props, SiteHeader.Context>) {
 	return () => {
-		let {
-			actions,
-			brand,
-			closeLabel,
-			collapseAt,
-			cta,
-			items,
-			menuLabel,
-			mix,
-			navLabel,
-			prefetch,
-			sheet,
-			tools,
-			variant,
-			...rest
-		} = handle.props;
+		let { children, closeLabel, collapseAt, menuLabel, mix, navLabel, prefetch, variant, ...rest } =
+			handle.props;
 		let resolvedVariant = variant ?? DEFAULT_VARIANT;
 		let breakpoint = collapseAt ?? DEFAULT_COLLAPSE_AT;
 		let isFloating = resolvedVariant === "floating";
-		let resolvedItems = items ?? [];
-		let resolvedActions = actions ?? [];
-		let label = navLabel ?? "Main";
+		let label = navLabel ?? DEFAULT_NAV_LABEL;
 		let base = rest.id ?? handle.id;
 		let sheetId = `${base}-sheet`;
 		let anchor = `--${base}-bar`;
-		let linkPrefetch = prefetchAttribute(prefetch ?? "none");
+
+		handle.context.set({
+			variant: resolvedVariant,
+			collapseAt: breakpoint,
+			navLabel: label,
+			prefetch: prefetch ?? "none",
+			base,
+			anchor,
+			groups: { next: 0 },
+		});
 
 		return (
 			<header
@@ -237,74 +296,19 @@ export function SiteHeader(handle: Handle<SiteHeader.Props>) {
 					mix={[isFloating ? floatingBar() : fullBar()]}
 				>
 					<div data-slot="site-header-row" mix={[row(isFloating, breakpoint)]}>
-						<div data-slot="site-header-brand" mix={[brandSlot()]}>
-							{brand}
-						</div>
-
-						{resolvedItems.length > 0 ? (
-							<nav
-								aria-label={label}
-								data-slot="site-header-nav"
-								mix={[showFrom(breakpoint, "flex")]}
-							>
-								<ul mix={[navList()]}>
-									{resolvedItems.map((item, index) => (
-										<li key={index}>
-											{isGroup(item) ? (
-												<GroupEntry
-													group={item}
-													panelId={`${base}-panel-${index}`}
-													anchor={anchor}
-													floating={isFloating}
-													prefetch={prefetch}
-												/>
-											) : (
-												<a
-													href={item.href}
-													aria-current={item.current ? "page" : undefined}
-													data-rmx-prefetch={linkPrefetch}
-													mix={[navTrigger()]}
-												>
-													{item.label}
-												</a>
-											)}
-										</li>
-									))}
-								</ul>
-							</nav>
-						) : null}
-
-						<div data-slot="site-header-end" mix={[endSlot()]}>
-							{tools}
-							{resolvedActions.map((action, index) => (
-								<span key={index} mix={[showFrom(breakpoint, "inline-flex")]}>
-									<LinkButton
-										href={action.href}
-										variant="ghost"
-										color="neutral"
-										prefetch={prefetch}
-									>
-										{action.label}
-									</LinkButton>
-								</span>
-							))}
-							{cta ? (
-								<LinkButton href={cta.href} color="brand" prefetch={prefetch}>
-									{cta.label}
-								</LinkButton>
-							) : null}
-							<button
-								type="button"
-								commandfor={sheetId}
-								command="show-modal"
-								aria-label={menuLabel ?? "Open menu"}
-								aria-haspopup="dialog"
-								data-slot="site-header-menu-button"
-								mix={[menuButton(), hideFrom(breakpoint, "inline-grid")]}
-							>
-								<MenuIcon aria-hidden="true" />
-							</button>
-						</div>
+						<SiteHeaderSurface surface="bar">{children}</SiteHeaderSurface>
+						<button
+							type="button"
+							commandfor={sheetId}
+							command="show-modal"
+							aria-label={menuLabel ?? "Open menu"}
+							aria-haspopup="dialog"
+							data-slot="site-header-menu-button"
+							data-site-header-part="menu"
+							mix={[menuButton(), hideFrom(breakpoint, "inline-grid")]}
+						>
+							<MenuIcon aria-hidden="true" />
+						</button>
 					</div>
 				</div>
 
@@ -315,74 +319,19 @@ export function SiteHeader(handle: Handle<SiteHeader.Props>) {
 					data-slot="site-header-sheet"
 					mix={[sheetSurface()]}
 				>
-					<div mix={[sheetTop()]}>
-						<div data-slot="site-header-brand" mix={[brandSlot()]}>
-							{brand}
-						</div>
+					<div data-slot="site-header-sheet-top" mix={[sheetTop()]}>
+						<SiteHeaderSurface surface="sheet-top">{children}</SiteHeaderSurface>
 						<button
 							type="button"
 							commandfor={sheetId}
 							command="close"
 							aria-label={closeLabel ?? "Close menu"}
-							mix={[menuButton(), raw({ display: "inline-grid" })]}
+							mix={[menuButton(), raw({ display: "inline-grid", marginInlineStart: "auto" })]}
 						>
 							<XIcon aria-hidden="true" />
 						</button>
 					</div>
-
-					<nav aria-label={label} data-slot="site-header-sheet-nav" mix={[sheetBody()]}>
-						<ul mix={[raw({ listStyle: "none", margin: "0", padding: "0" })]}>
-							{resolvedItems.map((item, index) => (
-								<li
-									key={index}
-									mix={[raw({ borderBlockEnd: "1px solid var(--ui-landing-hairline)" })]}
-								>
-									{isGroup(item) ? (
-										<SheetGroup group={item} prefetch={prefetch} />
-									) : (
-										<a
-											href={item.href}
-											aria-current={item.current ? "page" : undefined}
-											data-rmx-prefetch={linkPrefetch}
-											mix={[sheetRow()]}
-										>
-											{item.label}
-										</a>
-									)}
-								</li>
-							))}
-						</ul>
-					</nav>
-
-					{cta || resolvedActions.length > 0 ? (
-						<div data-slot="site-header-sheet-actions" mix={[sheetActions()]}>
-							{resolvedActions.map((action, index) => (
-								<LinkButton
-									key={index}
-									href={action.href}
-									prefetch={prefetch}
-									variant="surface"
-									color="neutral"
-									size="lg"
-									mix={[raw({ inlineSize: "100%", justifyContent: "center" })]}
-								>
-									{action.label}
-								</LinkButton>
-							))}
-							{cta ? (
-								<LinkButton
-									href={cta.href}
-									prefetch={prefetch}
-									color="brand"
-									size="lg"
-									mix={[raw({ inlineSize: "100%", justifyContent: "center" })]}
-								>
-									{cta.label}
-								</LinkButton>
-							) : null}
-						</div>
-					) : null}
-					{sheet}
+					<SiteHeaderSurface surface="sheet">{children}</SiteHeaderSurface>
 				</dialog>
 			</header>
 		);
@@ -390,177 +339,643 @@ export function SiteHeader(handle: Handle<SiteHeader.Props>) {
 }
 
 /**
- * Props {@link GroupEntry} reads: the group, the panel's id, and the anchor name the
- * panel's position resolves against.
+ * The home link with the logo, at the bar's start and again beside the sheet's close button.
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the brand cell.
+ * @example
+ * <SiteHeader.Brand>
+ * 	<a href="/" aria-label="Keel home"><KeelLogo /></a>
+ * </SiteHeader.Brand>
  */
-interface GroupEntryProps {
-	group: SiteHeader.Group;
-	panelId: string;
-	anchor: string;
-	floating: boolean;
-	prefetch?: LinkPrefetch;
-}
-
-/**
- * A group's trigger and the mega panel it toggles. The panel follows the trigger in the
- * document, so the trigger's chevron turns from `:has(+ :popover-open)` with no script.
- */
-function GroupEntry(handle: Handle<GroupEntryProps>) {
+SiteHeader.Brand = function SiteHeaderBrand(handle: Handle<SiteHeader.BrandProps>) {
 	return () => {
-		let { anchor, floating, group, panelId, prefetch } = handle.props;
-		let linkPrefetch = prefetchAttribute(prefetch ?? "none");
-
+		if (readSurface(handle) === "sheet") return null;
+		let { mix, ...rest } = handle.props;
 		return (
-			<>
-				<button
-					type="button"
-					commandfor={panelId}
-					command="toggle-popover"
-					data-slot="site-header-group-trigger"
-					mix={[navTrigger(), groupTrigger()]}
-				>
-					{group.label}
-					<ChevronDownIcon aria-hidden="true" />
-				</button>
-				<div
-					id={panelId}
-					popover="auto"
-					data-slot="site-header-panel"
-					style={{ positionAnchor: anchor }}
-					mix={[panelSurface(floating)]}
-				>
-					<div mix={[panelGrid(group.columns.length, floating)]}>
-						{group.columns.map((column, index) => (
-							<div key={index} data-slot="site-header-column">
-								<p data-variant="mono" mix={[eyebrow(), raw({ marginBlockEnd: "0.75rem" })]}>
-									{column.title}
-								</p>
-								<ul mix={[raw({ listStyle: "none", margin: "0", padding: "0" })]}>
-									{column.links.map((link, linkIndex) => (
-										<li key={linkIndex}>
-											<a
-												href={link.href}
-												aria-current={link.current ? "page" : undefined}
-												data-rmx-prefetch={linkPrefetch}
-												mix={[panelLink()]}
-											>
-												{link.icon ? (
-													<span aria-hidden="true" mix={[panelIcon()]}>
-														{link.icon}
-													</span>
-												) : null}
-												<span mix={[raw({ display: "grid", gap: "0.125rem", minInlineSize: "0" })]}>
-													<span
-														mix={[
-															raw({ fontWeight: "500", color: "var(--ui-neutral-fg-emphasis)" }),
-														]}
-													>
-														{link.label}
-													</span>
-													{link.description ? (
-														<span
-															mix={[
-																raw({
-																	fontSize: "0.8125rem",
-																	lineHeight: "1.25rem",
-																	color: "var(--ui-neutral-fg-muted)",
-																}),
-															]}
-														>
-															{link.description}
-														</span>
-													) : null}
-												</span>
-											</a>
-										</li>
-									))}
-								</ul>
-							</div>
-						))}
-					</div>
-					{group.footer ? (
-						<div mix={[panelFooter(floating)]}>
-							<a
-								href={group.footer.href}
-								data-rmx-prefetch={linkPrefetch}
-								mix={[panelFooterLink()]}
-							>
-								{group.footer.label}
-								<span aria-hidden="true">→</span>
-							</a>
-						</div>
-					) : null}
-				</div>
-			</>
+			<div
+				data-slot="site-header-brand"
+				{...rest}
+				data-site-header-part="brand"
+				mix={mergeMix([brandSlot()], mix)}
+			/>
 		);
 	};
-}
+};
 
 /**
- * Props {@link SheetGroup} reads.
+ * The primary navigation: an inline row of {@link SiteHeader.Link} and {@link SiteHeader.Group}
+ * entries centered on the bar from `collapseAt`, and the scrolling list of the phone sheet.
+ *
+ * @param handle Runtime handle carrying the host `<nav>`'s props.
+ * @returns The render function producing the navigation landmark.
+ * @example
+ * <SiteHeader.Nav aria-label="Site">
+ * 	<SiteHeader.Link href="/docs" aria-current="page">Docs</SiteHeader.Link>
+ * </SiteHeader.Nav>
  */
-interface SheetGroupProps {
-	group: SiteHeader.Group;
-	prefetch?: LinkPrefetch;
-}
-
-/**
- * A group as a disclosure in the phone sheet: the summary is a full row, and the columns
- * open beneath it under their eyebrows, so a long menu drills down without script.
- */
-function SheetGroup(handle: Handle<SheetGroupProps>) {
+SiteHeader.Nav = function SiteHeaderNav(handle: Handle<SiteHeader.NavProps>) {
 	return () => {
-		let { group, prefetch } = handle.props;
-		let links = group.footer ? [group.footer] : [];
-		let linkPrefetch = prefetchAttribute(prefetch ?? "none");
+		let surface = readSurface(handle);
+		if (surface === "sheet-top") return null;
+		let context = readContext(handle);
+		let { children, mix, ...rest } = handle.props;
+
+		if (surface === "sheet") {
+			return (
+				<nav
+					aria-label={context.navLabel}
+					data-slot="site-header-sheet-nav"
+					{...rest}
+					data-site-header-part="nav"
+					mix={mergeMix([sheetBody()], mix)}
+				>
+					<ul mix={[raw({ listStyle: "none", margin: "0", padding: "0" })]}>{children}</ul>
+				</nav>
+			);
+		}
 
 		return (
-			<details data-slot="site-header-sheet-group" mix={[sheetGroup()]}>
-				<summary mix={[sheetRow(), sheetSummary()]}>
-					{group.label}
+			<nav
+				aria-label={context.navLabel}
+				data-slot="site-header-nav"
+				{...rest}
+				data-site-header-part="nav"
+				mix={mergeMix([showFrom(context.collapseAt, "flex")], mix)}
+			>
+				<ul mix={[navList()]}>{children}</ul>
+			</nav>
+		);
+	};
+};
+
+/**
+ * A top-level destination: a quiet link on the bar and a full 3.25rem row in the sheet.
+ *
+ * @param handle Runtime handle carrying the host `<a>`'s props.
+ * @returns The render function producing the list item and its link.
+ * @example <SiteHeader.Link href="/pricing">Pricing</SiteHeader.Link>
+ */
+SiteHeader.Link = function SiteHeaderLink(handle: Handle<SiteHeader.LinkProps>) {
+	return () => {
+		let surface = readSurface(handle);
+		let { mix, prefetch, ...rest } = handle.props;
+		let linkPrefetch = prefetchAttribute(prefetch ?? readContext(handle).prefetch);
+
+		if (surface === "sheet") {
+			return (
+				<li mix={[raw({ borderBlockEnd: "1px solid var(--ui-landing-hairline)" })]}>
+					<a
+						data-slot="site-header-link"
+						data-rmx-prefetch={linkPrefetch}
+						{...rest}
+						mix={mergeMix([sheetRow()], mix)}
+					/>
+				</li>
+			);
+		}
+
+		return (
+			<li>
+				<a
+					data-slot="site-header-link"
+					data-rmx-prefetch={linkPrefetch}
+					{...rest}
+					mix={mergeMix([navTrigger()], mix)}
+				/>
+			</li>
+		);
+	};
+};
+
+/**
+ * A top-level entry that opens a mega panel on the bar and a disclosure in the sheet. Write
+ * its {@link SiteHeader.GroupTrigger} first and its {@link SiteHeader.Panel} right after, so
+ * the trigger's chevron turns while the panel is open.
+ *
+ * @param handle Runtime handle carrying the host `<li>`'s props.
+ * @returns The render function producing the group's list item.
+ * @example
+ * <SiteHeader.Group>
+ * 	<SiteHeader.GroupTrigger>Product</SiteHeader.GroupTrigger>
+ * 	<SiteHeader.Panel>…</SiteHeader.Panel>
+ * </SiteHeader.Group>
+ */
+SiteHeader.Group = function SiteHeaderGroup(
+	handle: Handle<SiteHeader.GroupProps, SiteHeader.GroupContext>,
+) {
+	return () => {
+		let surface = readSurface(handle);
+		let { children, mix, ...rest } = handle.props;
+
+		if (surface === "sheet") {
+			handle.context.set({ panelId: "" });
+			return (
+				<li
+					{...rest}
+					mix={mergeMix([raw({ borderBlockEnd: "1px solid var(--ui-landing-hairline)" })], mix)}
+				>
+					<details data-slot="site-header-sheet-group" mix={[sheetGroup()]}>
+						{children}
+					</details>
+				</li>
+			);
+		}
+
+		let context = readContext(handle);
+		let index = context.groups.next;
+		context.groups.next += 1;
+		handle.context.set({ panelId: `${context.base}-panel-${index}` });
+
+		return (
+			<li data-slot="site-header-group" {...rest} mix={mix}>
+				{children}
+			</li>
+		);
+	};
+};
+
+/**
+ * The group's label with a chevron: a button toggling the panel on the bar, and the
+ * disclosure's summary row in the sheet.
+ *
+ * @param handle Runtime handle carrying the host `<button>`'s props.
+ * @returns The render function producing the trigger.
+ * @example <SiteHeader.GroupTrigger>Product</SiteHeader.GroupTrigger>
+ */
+SiteHeader.GroupTrigger = function SiteHeaderGroupTrigger(
+	handle: Handle<SiteHeader.GroupTriggerProps>,
+) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+
+		if (readSurface(handle) === "sheet") {
+			return (
+				<summary
+					data-slot="site-header-group-trigger"
+					{...(rest as TagProps<"summary">)}
+					mix={mergeMix([sheetRow(), sheetSummary()], mix as TagProps<"summary">["mix"])}
+				>
+					{children}
 					<ChevronDownIcon aria-hidden="true" />
 				</summary>
-				<div mix={[raw({ display: "grid", gap: "1.25rem", paddingBlockEnd: "1rem" })]}>
-					{group.columns.map((column, index) => (
-						<div key={index}>
-							<p data-variant="mono" mix={[eyebrow(), raw({ marginBlock: "0.25rem" })]}>
-								{column.title}
-							</p>
-							<ul mix={[raw({ listStyle: "none", margin: "0", padding: "0" })]}>
-								{column.links.map((link, linkIndex) => (
-									<li key={linkIndex}>
-										<a
-											href={link.href}
-											aria-current={link.current ? "page" : undefined}
-											data-rmx-prefetch={linkPrefetch}
-											mix={[sheetSubRow()]}
-										>
-											{link.label}
-										</a>
-									</li>
-								))}
-							</ul>
-						</div>
-					))}
-					{links.map((link, index) => (
-						<a
-							key={`footer-${index}`}
-							href={link.href}
-							data-rmx-prefetch={linkPrefetch}
-							mix={[sheetSubRow(), raw({ fontWeight: "600" })]}
-						>
-							{link.label} <span aria-hidden="true">→</span>
-						</a>
-					))}
-				</div>
-			</details>
+			);
+		}
+
+		return (
+			<button
+				type="button"
+				commandfor={readGroup(handle).panelId}
+				command="toggle-popover"
+				data-slot="site-header-group-trigger"
+				{...rest}
+				mix={mergeMix([navTrigger(), groupTrigger()], mix)}
+			>
+				{children}
+				<ChevronDownIcon aria-hidden="true" />
+			</button>
 		);
+	};
+};
+
+/**
+ * The group's mega panel: fixed under the bar at its full width, with one equal track per
+ * {@link SiteHeader.Column} up to four, and a {@link SiteHeader.PanelFooter} ruled off below
+ * them. In the sheet it is the open disclosure's body.
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the panel.
+ * @example
+ * <SiteHeader.Panel>
+ * 	<SiteHeader.Column>…</SiteHeader.Column>
+ * 	<SiteHeader.PanelFooter href="/features">Browse all features</SiteHeader.PanelFooter>
+ * </SiteHeader.Panel>
+ */
+SiteHeader.Panel = function SiteHeaderPanel(handle: Handle<SiteHeader.PanelProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+
+		if (readSurface(handle) === "sheet") {
+			return (
+				<div
+					data-slot="site-header-sheet-panel"
+					{...rest}
+					mix={mergeMix([raw({ display: "grid", gap: "1.25rem", paddingBlockEnd: "1rem" })], mix)}
+				>
+					{children}
+				</div>
+			);
+		}
+
+		let context = readContext(handle);
+		let floating = context.variant === "floating";
+
+		return (
+			<div
+				id={readGroup(handle).panelId}
+				popover="auto"
+				data-slot="site-header-panel"
+				{...rest}
+				style={{ positionAnchor: context.anchor }}
+				mix={mergeMix([panelSurface(floating)], mix)}
+			>
+				<div data-slot="site-header-panel-grid" mix={[panelGrid(floating)]}>
+					{children}
+				</div>
+			</div>
+		);
+	};
+};
+
+/**
+ * A titled column of links inside a panel, or a group of rows in the sheet's disclosure.
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the column.
+ * @example
+ * <SiteHeader.Column>
+ * 	<SiteHeader.ColumnTitle>Monitor</SiteHeader.ColumnTitle>
+ * 	<SiteHeader.ColumnList>…</SiteHeader.ColumnList>
+ * </SiteHeader.Column>
+ */
+SiteHeader.Column = function SiteHeaderColumn(handle: Handle<SiteHeader.ColumnProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="site-header-column"
+				{...rest}
+				data-site-header-part="column"
+				mix={mergeMix([raw({ minInlineSize: "0" })], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * The column's label, set as a mono eyebrow.
+ *
+ * @param handle Runtime handle carrying the host `<p>`'s props.
+ * @returns The render function producing the title.
+ * @example <SiteHeader.ColumnTitle>Monitor</SiteHeader.ColumnTitle>
+ */
+SiteHeader.ColumnTitle = function SiteHeaderColumnTitle(
+	handle: Handle<SiteHeader.ColumnTitleProps>,
+) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let spacing =
+			readSurface(handle) === "sheet"
+				? raw({ marginBlock: "0.25rem" })
+				: raw({ marginBlockEnd: "0.75rem" });
+		return (
+			<p
+				data-variant="mono"
+				data-slot="site-header-column-title"
+				{...rest}
+				mix={mergeMix([eyebrow(), spacing], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * The column's links, as an unmarked list.
+ *
+ * @param handle Runtime handle carrying the host `<ul>`'s props.
+ * @returns The render function producing the list.
+ * @example
+ * <SiteHeader.ColumnList>
+ * 	<SiteHeader.ColumnLink href="/uptime">Uptime</SiteHeader.ColumnLink>
+ * </SiteHeader.ColumnList>
+ */
+SiteHeader.ColumnList = function SiteHeaderColumnList(handle: Handle<SiteHeader.ColumnListProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<ul
+				data-slot="site-header-column-list"
+				{...rest}
+				mix={mergeMix([raw({ listStyle: "none", margin: "0", padding: "0" })], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * One destination in a column: a 44px panel row with an optional
+ * {@link SiteHeader.ColumnLinkIcon} written first and a
+ * {@link SiteHeader.ColumnLinkDescription} under the label; the sheet shows the label alone.
+ *
+ * @param handle Runtime handle carrying the host `<a>`'s props.
+ * @returns The render function producing the list item and its link.
+ * @example
+ * <SiteHeader.ColumnLink href="/uptime">
+ * 	<SiteHeader.ColumnLinkIcon><ActivityIcon /></SiteHeader.ColumnLinkIcon>
+ * 	Uptime
+ * 	<SiteHeader.ColumnLinkDescription>Probes from 12 regions</SiteHeader.ColumnLinkDescription>
+ * </SiteHeader.ColumnLink>
+ */
+SiteHeader.ColumnLink = function SiteHeaderColumnLink(handle: Handle<SiteHeader.ColumnLinkProps>) {
+	return () => {
+		let { mix, prefetch, ...rest } = handle.props;
+		let linkPrefetch = prefetchAttribute(prefetch ?? readContext(handle).prefetch);
+		let sheet = readSurface(handle) === "sheet";
+
+		return (
+			<li>
+				<a
+					data-slot="site-header-column-link"
+					data-rmx-prefetch={linkPrefetch}
+					{...rest}
+					mix={mergeMix([sheet ? sheetSubRow() : panelLink()], mix)}
+				/>
+			</li>
+		);
+	};
+};
+
+/**
+ * A decorative glyph well beside a panel link's label; the sheet leaves it out.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the well.
+ * @example <SiteHeader.ColumnLinkIcon><ActivityIcon /></SiteHeader.ColumnLinkIcon>
+ */
+SiteHeader.ColumnLinkIcon = function SiteHeaderColumnLinkIcon(
+	handle: Handle<SiteHeader.ColumnLinkIconProps>,
+) {
+	return () => {
+		if (readSurface(handle) === "sheet") return null;
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				aria-hidden="true"
+				data-slot="site-header-column-link-icon"
+				{...rest}
+				data-site-header-part="column-link-icon"
+				mix={mergeMix([panelIcon()], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * One muted line under a panel link's label; the sheet leaves it out.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the line.
+ * @example <SiteHeader.ColumnLinkDescription>Probes from 12 regions</SiteHeader.ColumnLinkDescription>
+ */
+SiteHeader.ColumnLinkDescription = function SiteHeaderColumnLinkDescription(
+	handle: Handle<SiteHeader.ColumnLinkDescriptionProps>,
+) {
+	return () => {
+		if (readSurface(handle) === "sheet") return null;
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="site-header-column-link-description"
+				{...rest}
+				data-site-header-part="column-link-description"
+				mix={mergeMix(
+					[
+						raw({
+							fontSize: "0.8125rem",
+							lineHeight: "1.25rem",
+							fontWeight: "400",
+							color: "var(--ui-neutral-fg-muted)",
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The panel's closing link under a hairline, such as "Browse all integrations", with a
+ * trailing arrow; in the sheet it is the disclosure's last, bold row.
+ *
+ * @param handle Runtime handle carrying the host `<a>`'s props.
+ * @returns The render function producing the closing row.
+ * @example <SiteHeader.PanelFooter href="/features">Browse all features</SiteHeader.PanelFooter>
+ */
+SiteHeader.PanelFooter = function SiteHeaderPanelFooter(
+	handle: Handle<SiteHeader.PanelFooterProps>,
+) {
+	return () => {
+		let { children, mix, prefetch, ...rest } = handle.props;
+		let linkPrefetch = prefetchAttribute(prefetch ?? readContext(handle).prefetch);
+
+		if (readSurface(handle) === "sheet") {
+			return (
+				<a
+					data-slot="site-header-panel-footer"
+					data-rmx-prefetch={linkPrefetch}
+					{...rest}
+					mix={mergeMix([sheetSubRow(), raw({ fontWeight: "600" })], mix)}
+				>
+					{children} <span aria-hidden="true">→</span>
+				</a>
+			);
+		}
+
+		return (
+			<div data-site-header-part="panel-footer" mix={[panelFooter()]}>
+				<a
+					data-slot="site-header-panel-footer"
+					data-rmx-prefetch={linkPrefetch}
+					{...rest}
+					mix={mergeMix([panelFooterLink()], mix)}
+				>
+					{children}
+					<span aria-hidden="true">→</span>
+				</a>
+			</div>
+		);
+	};
+};
+
+/**
+ * The bar's trailing cell holding {@link SiteHeader.Tools} and {@link SiteHeader.Action}
+ * parts, end-aligned before the menu button; in the sheet, the actions stack full width at
+ * its foot, and a foot with no action to show leaves no row.
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the actions cell.
+ * @example
+ * <SiteHeader.Actions>
+ * 	<SiteHeader.Action href="/login">Log in</SiteHeader.Action>
+ * 	<SiteHeader.Action href="/signup" variant="primary">Start free</SiteHeader.Action>
+ * </SiteHeader.Actions>
+ */
+SiteHeader.Actions = function SiteHeaderActions(handle: Handle<SiteHeader.ActionsProps>) {
+	return () => {
+		let surface = readSurface(handle);
+		if (surface === "sheet-top") return null;
+		let { mix, ...rest } = handle.props;
+
+		if (surface === "sheet") {
+			return (
+				<div
+					data-slot="site-header-sheet-actions"
+					{...rest}
+					data-site-header-part="actions"
+					mix={mergeMix([sheetActions(), when("&:not(:has(> *))", raw({ display: "none" }))], mix)}
+				/>
+			);
+		}
+
+		return (
+			<div
+				data-slot="site-header-actions"
+				{...rest}
+				data-site-header-part="actions"
+				mix={mergeMix([endSlot()], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * Controls the bar shows before its actions, such as search, a theme toggle or a repository
+ * link. They render on the bar alone, so a control that owns a dialog or an id draws once.
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the tools.
+ * @example <SiteHeader.Tools><SearchTrigger /></SiteHeader.Tools>
+ */
+SiteHeader.Tools = function SiteHeaderTools(handle: Handle<SiteHeader.ToolsProps>) {
+	return () => {
+		if (readSurface(handle) !== "bar") return null;
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="site-header-tools"
+				{...rest}
+				mix={mergeMix(
+					[raw({ display: "flex", alignItems: "center", gap: "0.5rem", minInlineSize: "0" })],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * An account action the header sizes per surface: on the bar a `primary` action is the brand
+ * button at every width and a `secondary` one a ghost button from `collapseAt`; in the sheet
+ * both are large and full width.
+ *
+ * @param handle Runtime handle carrying the host `<a>`'s props.
+ * @returns The render function producing the action.
+ * @example <SiteHeader.Action href="/signup" variant="primary">Start free</SiteHeader.Action>
+ */
+SiteHeader.Action = function SiteHeaderAction(handle: Handle<SiteHeader.ActionProps>) {
+	return () => {
+		let surface = readSurface(handle);
+		let context = readContext(handle);
+		let { mix, prefetch, variant, ...rest } = handle.props;
+		let primary = variant === "primary";
+		let resolvedPrefetch = prefetch ?? context.prefetch;
+
+		if (surface === "sheet") {
+			return (
+				<LinkButton
+					data-slot="site-header-action"
+					{...rest}
+					prefetch={resolvedPrefetch}
+					variant={primary ? "solid" : "surface"}
+					color={primary ? "brand" : "neutral"}
+					size="lg"
+					mix={[raw({ inlineSize: "100%", justifyContent: "center" }), mix]}
+				/>
+			);
+		}
+
+		if (primary) {
+			return (
+				<LinkButton
+					data-slot="site-header-action"
+					{...rest}
+					prefetch={resolvedPrefetch}
+					color="brand"
+					mix={mix}
+				/>
+			);
+		}
+
+		return (
+			<span mix={[showFrom(context.collapseAt, "inline-flex")]}>
+				<LinkButton
+					data-slot="site-header-action"
+					{...rest}
+					prefetch={resolvedPrefetch}
+					variant="ghost"
+					color="neutral"
+					mix={mix}
+				/>
+			</span>
+		);
+	};
+};
+
+/**
+ * What the phone sheet ends with, under its actions, such as a few secondary links or a
+ * client island that closes the sheet when an in-page link is followed. The bar leaves it out.
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the sheet's closing content.
+ * @example <SiteHeader.Sheet><DialogDismiss /></SiteHeader.Sheet>
+ */
+SiteHeader.Sheet = function SiteHeaderSheet(handle: Handle<SiteHeader.SheetProps>) {
+	return () => {
+		if (readSurface(handle) !== "sheet") return null;
+		return <div data-slot="site-header-sheet-extra" {...handle.props} />;
+	};
+};
+
+/**
+ * Props {@link SiteHeaderSurface} reads: the surface its parts draw on and the parts.
+ */
+interface SurfaceProps {
+	surface: SiteHeader.Surface;
+	children?: RemixNode;
+}
+
+/**
+ * Tells the parts beneath it which surface they draw on, so the header can render the same
+ * parts in the bar and the sheet and each part picks its markup there.
+ */
+function SiteHeaderSurface(handle: Handle<SurfaceProps, { surface: SiteHeader.Surface }>) {
+	return () => {
+		handle.context.set({ surface: handle.props.surface });
+		return handle.props.children;
 	};
 }
 
-/** Whether a navigation entry opens a panel rather than navigating. */
-function isGroup(item: SiteHeader.Item): item is SiteHeader.Group {
-	return "columns" in item;
+/** The surface a part draws on, the bar when it renders outside a header. */
+function readSurface(handle: Handle<unknown, any>): SiteHeader.Surface {
+	let surface = handle.context.get(SiteHeaderSurface) as
+		| { surface: SiteHeader.Surface }
+		| undefined;
+	return surface?.surface ?? "bar";
+}
+
+/** The header's resolved values, or the defaults when a part renders alone. */
+function readContext(handle: Handle<unknown, any>): SiteHeader.Context {
+	return (handle.context.get(SiteHeader) as SiteHeader.Context | undefined) ?? DEFAULT_CONTEXT;
+}
+
+/** The enclosing group's ids, empty when a trigger or panel renders alone. */
+function readGroup(handle: Handle<unknown, any>): SiteHeader.GroupContext {
+	return (
+		(handle.context.get(SiteHeader.Group) as SiteHeader.GroupContext | undefined) ?? {
+			panelId: `${readContext(handle).base}-panel`,
+		}
+	);
 }
 
 /** Hides an element until the header reaches `breakpoint`, then shows it with `display`. */
@@ -650,7 +1065,9 @@ function floatingBar() {
 /**
  * The bar's row. A full bar uses the content measure, so the brand lines up with every
  * band's copy; a floating bar's padding is the gutter less its own inset, which keeps the
- * same alignment. From `breakpoint` the row is three tracks, so the links sit centered.
+ * same alignment. Below `breakpoint` the brand pushes everything after it to the end; from
+ * it the row is three tracks with the brand, the navigation and the actions each in its own,
+ * whatever order they are written in, so the links sit centered.
  */
 function row(floating: boolean, breakpoint: SiteHeader.CollapseAt) {
 	return [
@@ -664,9 +1081,10 @@ function row(floating: boolean, breakpoint: SiteHeader.CollapseAt) {
 		raw({
 			display: "flex",
 			alignItems: "center",
-			justifyContent: "space-between",
 			gap: "1rem",
 			blockSize: floating ? FLOAT_HEIGHT : BAR_HEIGHT,
+			[`& > ${BRAND}`]: { marginInlineEnd: "auto" },
+			[`& > ${MENU}`]: { marginInlineStart: "-0.5rem" },
 		}),
 		at(
 			breakpoint,
@@ -675,6 +1093,10 @@ function row(floating: boolean, breakpoint: SiteHeader.CollapseAt) {
 				display: "grid",
 				gridTemplateColumns: "1fr auto 1fr",
 				gap: "2rem",
+				"& > *": { gridRow: "1" },
+				[`& > ${BRAND}`]: { gridColumn: "1" },
+				[`& > ${NAV}`]: { gridColumn: "2" },
+				[`& > ${ACTIONS}`]: { gridColumn: "3" },
 			}),
 		),
 	];
@@ -691,7 +1113,7 @@ function brandSlot() {
 	});
 }
 
-/** The trailing cell: tools, actions, the primary action and the menu button, end-aligned. */
+/** The trailing cell: tools, actions and the primary action, end-aligned. */
 function endSlot() {
 	return raw({
 		display: "flex",
@@ -871,31 +1293,54 @@ function panelSurface(floating: boolean) {
 }
 
 /**
- * The panel's columns: as many equal tracks as the group has columns (one to four), on
- * the content measure, so a three-column group never leaves an empty fourth track.
+ * The panel's content on the content measure: one equal track per column, from one to four,
+ * counted from the columns written, so a three-column group never leaves an empty fourth
+ * track. A footer spans every track on the last row.
  */
-function panelGrid(count: number, floating: boolean) {
-	let tracks = Math.min(Math.max(count, 1), 4);
-
+function panelGrid(floating: boolean) {
 	return [
-		floating ? raw({ paddingInline: "1.5rem" }) : landingContainer(),
+		floating
+			? raw({ [PANEL_GUTTER]: "1.5rem" })
+			: combine([
+					raw({ [PANEL_GUTTER]: "var(--ui-landing-gutter, 1rem)" }),
+					at("md", raw({ [PANEL_GUTTER]: "1.5rem" })),
+					at("lg", raw({ [PANEL_GUTTER]: "2rem" })),
+				]),
 		raw({
+			maxInlineSize: floating ? "none" : "var(--ui-landing-measure, 72rem)",
+			marginInline: "auto",
+			paddingInline: `var(${PANEL_GUTTER})`,
 			display: "grid",
-			gridTemplateColumns: `repeat(${tracks}, minmax(0, 1fr))`,
+			gridTemplateColumns: "minmax(0, 1fr)",
 			columnGap: "2rem",
 			rowGap: "1.5rem",
 			paddingBlock: "1.75rem",
+			[`&:has(> :nth-child(2 of ${COLUMN}))`]: {
+				gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+			},
+			[`&:has(> :nth-child(3 of ${COLUMN}))`]: {
+				gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+			},
+			[`&:has(> :nth-child(4 of ${COLUMN}))`]: {
+				gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+			},
+			[`&:has(> ${PANEL_FOOTER})`]: { paddingBlockEnd: "0" },
 		}),
 	];
 }
 
-/** A panel link: a 44px row with an optional glyph well, the label, and a muted line. */
+/**
+ * A panel link: a 44px row with an optional glyph well spanning the label and its muted
+ * line. The label sets in the heading ink; a description sets its own size and ink.
+ */
 function panelLink() {
 	return combine([
 		raw({
-			display: "flex",
-			alignItems: "flex-start",
-			gap: "0.75rem",
+			display: "grid",
+			gridTemplateColumns: "minmax(0, 1fr)",
+			alignItems: "start",
+			columnGap: "0.75rem",
+			rowGap: "0.125rem",
 			minBlockSize: "2.75rem",
 			marginInline: "-0.625rem",
 			paddingBlock: "0.5rem",
@@ -903,7 +1348,13 @@ function panelLink() {
 			borderRadius: "0.625rem",
 			fontSize: "0.9375rem",
 			lineHeight: "1.375rem",
+			fontWeight: "500",
+			color: "var(--ui-neutral-fg-emphasis)",
 			textDecoration: "none",
+			[`&:has(> ${LINK_ICON})`]: { gridTemplateColumns: "auto minmax(0, 1fr)" },
+			[`& > ${LINK_ICON}`]: { gridColumn: "1" },
+			[`&:has(> ${LINK_DESCRIPTION}) > ${LINK_ICON}`]: { gridRow: "span 2" },
+			[`& > ${LINK_DESCRIPTION}`]: { gridColumn: "-2" },
 		}),
 		hover(raw({ backgroundColor: "var(--ui-neutral-bg-tint-hover)" })),
 		when(
@@ -933,16 +1384,21 @@ function panelIcon() {
 	]);
 }
 
-/** The panel's closing row, ruled off from the columns. */
-function panelFooter(floating: boolean) {
-	return [
-		floating ? raw({ paddingInline: "1.5rem" }) : landingContainer(),
-		raw({
-			display: "flex",
-			paddingBlock: "1rem",
-			borderBlockStart: "1px solid var(--ui-landing-hairline)",
-		}),
-	];
+/**
+ * The panel's closing row across every track, ruled off from the columns. It reaches back
+ * over the panel's gutter so the hairline spans the content measure, and keeps the 1.75rem
+ * the columns end with above the rule.
+ */
+function panelFooter() {
+	return raw({
+		gridColumn: "1 / -1",
+		display: "flex",
+		marginBlockStart: "0.25rem",
+		marginInline: `calc(-1 * var(${PANEL_GUTTER}))`,
+		paddingInline: `var(${PANEL_GUTTER})`,
+		paddingBlock: "1rem",
+		borderBlockStart: "1px solid var(--ui-landing-hairline)",
+	});
 }
 
 /** The panel's closing link, set in the heading ink with a trailing arrow. */
@@ -963,8 +1419,9 @@ function panelFooterLink() {
 
 /**
  * The phone sheet: a modal dialog covering the viewport, opaque, with the bar repeated at
- * its top, a scrolling list, and the actions pinned to its foot. Its entry fades and drops
- * 0.5rem in 150ms when motion is allowed.
+ * its top, the scrolling navigation in the one stretching row, and the actions and the
+ * sheet's closing content after it. Its entry fades and drops 0.5rem in 150ms when motion
+ * is allowed.
  */
 function sheetSurface() {
 	return combine([
@@ -990,7 +1447,9 @@ function sheetSurface() {
 			"&[open]",
 			raw({
 				display: "grid",
-				gridTemplateRows: "auto minmax(0, 1fr) auto",
+				gridTemplateRows: "auto minmax(0, 1fr)",
+				gridAutoRows: "auto",
+				[`& > ${NAV}`]: { gridRow: "2" },
 			}),
 		),
 		when("&::backdrop", raw({ backgroundColor: "var(--ui-bg)" })),
