@@ -70,14 +70,12 @@ describe("CodeBlock", () => {
 	test("tints a marked line across the full scroll width without moving its text", () => {
 		let code = `import { defineConfig } from "vite";\nexport default defineConfig({ plugins: [remix(), anotherPluginWithAVeryLongNameThatOverflows()] });\nconsole.log("done");`;
 		let block = mount(
-			<CodeBlock
-				title="vite.config.ts"
-				language="ts"
-				code={code}
-				highlight={[3]}
-				add={[1]}
-				labels={LABELS}
-			/>,
+			<CodeBlock language="ts" code={code} highlight={[3]} add={[1]} labels={LABELS}>
+				<CodeBlock.Header>
+					<CodeBlock.Title>vite.config.ts</CodeBlock.Title>
+					<CodeBlock.Copy />
+				</CodeBlock.Header>
+			</CodeBlock>,
 			360,
 		);
 		let pre = block.querySelector("pre")!;
@@ -138,7 +136,14 @@ describe("CodeBlock", () => {
 
 	test("copies a shell session without prompts or output and announces it", async () => {
 		let code = "$ npm add @sdxc/ui \\\n  @sdxc/u\nadded 2 packages\n$ npm run dev";
-		let block = mount(<CodeBlock title="Terminal" language="sh" code={code} labels={LABELS} />);
+		let block = mount(
+			<CodeBlock language="sh" code={code} labels={LABELS}>
+				<CodeBlock.Header>
+					<CodeBlock.Title>Terminal</CodeBlock.Title>
+					<CodeBlock.Copy />
+				</CodeBlock.Header>
+			</CodeBlock>,
+		);
 
 		expect(block.querySelector("code")!.textContent).not.toContain("$");
 		expect(await copy(block)).toBe("npm add @sdxc/ui \\\n  @sdxc/u\nnpm run dev");
@@ -167,7 +172,12 @@ describe("CodeBlock", () => {
 
 	test("names the file in the header and the language when untitled", () => {
 		let titled = mount(
-			<CodeBlock title="app/routes.ts" language="ts" code="export {};" labels={LABELS} />,
+			<CodeBlock language="ts" code="export {};" labels={LABELS}>
+				<CodeBlock.Header>
+					<CodeBlock.Title>app/routes.ts</CodeBlock.Title>
+					<CodeBlock.Copy />
+				</CodeBlock.Header>
+			</CodeBlock>,
 		);
 		expect(titled.querySelector("figcaption")!.textContent).toBe("app/routes.ts");
 		expect(titled.querySelector('[data-slot="code-block-icon"] svg')).not.toBeNull();
@@ -190,12 +200,30 @@ describe("CodeBlock", () => {
 	test("scrolls a long line inside the card at 320px instead of widening the page", () => {
 		let code = `$ npx some-very-long-command --with-a-flag --and-another-flag --and-one-more-for-good-measure`;
 		let block = mount(
-			<CodeBlock title="Terminal" language="sh" code={code} labels={LABELS} />,
+			<CodeBlock language="sh" code={code} labels={LABELS}>
+				<CodeBlock.Header>
+					<CodeBlock.Title>Terminal</CodeBlock.Title>
+					<CodeBlock.Copy />
+				</CodeBlock.Header>
+			</CodeBlock>,
 			320,
 		);
 		let pre = block.querySelector("pre")!;
 		expect(block.getBoundingClientRect().width).toBeLessThanOrEqual(320);
 		expect(pre.scrollWidth).toBeGreaterThan(pre.clientWidth);
 		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+	});
+
+	test("floats a copy button written directly in the card and widens the lines' end", () => {
+		let block = mount(
+			<CodeBlock language="ts" code="let a = 1;" labels={LABELS}>
+				<CodeBlock.Copy />
+			</CodeBlock>,
+		);
+		let copyBox = block.querySelector<HTMLElement>('[data-slot="code-block-copy"]')!;
+
+		expect(block.querySelector("figcaption")).toBeNull();
+		expect(getComputedStyle(copyBox).position).toBe("absolute");
+		expect(getComputedStyle(block.querySelector("[data-line]")!).paddingRight).toBe("48px");
 	});
 });

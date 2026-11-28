@@ -18,6 +18,7 @@ import { absolute, hstack, inlineFlex, insBs, insIe, relative, shrink } from "@s
 import { overflowX } from "@sdxc/u/overflow";
 import { bs, m, minIs, pi } from "@sdxc/u/size";
 import { z } from "@sdxc/u/stacking";
+import { when } from "@sdxc/u/state";
 import { font, text, truncate } from "@sdxc/u/typography";
 
 import { COPY_EXCLUDE_ATTRIBUTE } from "../mixins/copy-to-clipboard.js";
@@ -70,10 +71,40 @@ const FNV_OFFSET = 0x811c9dc5;
 /** FNV-1a prime, which spreads each character through the hash. */
 const FNV_PRIME = 0x01000193;
 
+/** The marker attribute the card's layout selects its floating copy button by. */
+const PART = "data-code-block-part";
+
 /**
- * Prop types for {@link CodeBlock}.
+ * Prop types for {@link CodeBlock} and its parts.
  */
 export namespace CodeBlock {
+	/** What the card shares with its parts. */
+	export interface Context {
+		/** The `id` of the `<code>` element the copy button targets. */
+		codeId: string;
+		/** The copy button's strings, which a {@link CodeBlock.Copy} reads too. */
+		labels: Labels;
+		/** Whether the block is a shell session, which a title's icon shows as a terminal. */
+		shell: boolean;
+	}
+
+	/** What a header shares with the copy button inside it. */
+	export interface HeaderContext {
+		inHeader: true;
+	}
+
+	/** Every native `<figcaption>` attribute. */
+	export interface HeaderProps extends TagProps<"figcaption"> {}
+
+	/**
+	 * Every native `<span>` attribute. A text title that names a file path is set in the mono
+	 * face after an icon for its kind; "Terminal" or a shell block draws a terminal.
+	 */
+	export interface TitleProps extends TagProps<"span"> {}
+
+	/** Every native `<span>` attribute of the button's box. */
+	export interface CopyProps extends TagProps<"span"> {}
+
 	/**
 	 * One painted run of source. Structural, so the runs a Markdown pipeline already
 	 * painted with `@sdxc/highlight` pass straight through.
@@ -98,7 +129,7 @@ export namespace CodeBlock {
 	 * Props accepted by {@link CodeBlock}. Line numbers in `highlight`, `add` and `remove`
 	 * count from 1, the way prose refers to them.
 	 */
-	export interface Props extends Omit<TagProps<"figure">, "title" | "children"> {
+	export interface Props extends TagProps<"figure"> {
 		/** The source as written; a single trailing newline is dropped. */
 		code: string;
 		/** Language the code highlights as, named the way a fence names it (`ts`, `sh`). */
@@ -106,17 +137,18 @@ export namespace CodeBlock {
 		/** Runs already painted for `code`, which skip highlighting here. */
 		tokens?: readonly Token[];
 		/**
-		 * What the header reads as: a file path draws an icon for its kind, and anything
-		 * else (such as "Terminal") reads as written. Without one the header names the
-		 * language, and a block with neither floats its copy button over the code.
+		 * The parts drawn over the code, such as a {@link CodeBlock.Header} naming the file.
+		 * Without any, the card draws a header naming the language with the copy button, or,
+		 * with no language either, floats the copy button over the code.
 		 */
-		title?: string;
+		children?: RemixNode;
 		highlight?: readonly number[];
 		add?: readonly number[];
 		/** Lines a diff removes; they stay on screen and stay off the clipboard. */
 		remove?: readonly number[];
 		/** Numbers each line in a gutter, for long listings prose refers to by line. */
 		lineNumbers?: boolean;
+		/** The copy button's strings, which a {@link CodeBlock.Copy} reads too. */
 		labels: Labels;
 		/**
 		 * The `id` of the `<code>` element the copy button targets. Defaults to one derived
@@ -137,21 +169,27 @@ interface Line {
 }
 
 /**
- * Renders the card: a header naming the file (or the language) with the copy button, and
- * the code, which scrolls sideways inside the card. Marked lines tint across the full
+ * Renders the card: the parts it holds (or a header naming the language with the copy button),
+ * then the code, which scrolls sideways inside the card. Marked lines tint across the full
  * scroll width with a 2px bar whose width comes out of the line's padding, so no text moves.
  *
  * @param handle Runtime handle carrying the block's props.
  * @returns The render function producing the card.
  * @example
- * <CodeBlock title="vite.config.ts" language="ts" code={source} highlight={[4, 5]} labels={{ copy: t("copy"), copied: t("copied") }} />
+ * <CodeBlock language="ts" code={source} highlight={[4, 5]} labels={{ copy: t("copy"), copied: t("copied") }}>
+ * 	<CodeBlock.Header>
+ * 		<CodeBlock.Title>vite.config.ts</CodeBlock.Title>
+ * 		<CodeBlock.Copy />
+ * 	</CodeBlock.Header>
+ * </CodeBlock>
  * @example
- * <CodeBlock title="Terminal" language="sh" code={"$ npm add @sdxc/ui\n$ npm run dev"} labels={labels} />
+ * <CodeBlock language="sh" code={"$ npm add @sdxc/ui"} labels={labels} />
  */
-export function CodeBlock(handle: Handle<CodeBlock.Props>) {
+export function CodeBlock(handle: Handle<CodeBlock.Props, CodeBlock.Context>) {
 	return () => {
 		let {
 			add,
+			children,
 			code,
 			codeId,
 			highlight,
@@ -160,17 +198,15 @@ export function CodeBlock(handle: Handle<CodeBlock.Props>) {
 			lineNumbers = false,
 			mix,
 			remove,
-			title,
 			tokens,
 			...rest
 		} = handle.props;
 
-		let shell = isShell(language, title);
+		let shell = isShell(language);
 		let lines = paintLines(code, language, tokens, shell, { add, highlight, remove });
 		let id = codeId ?? stableId(code);
-		let heading = title ?? (language && language !== "plain" ? language : undefined);
-		let copy = <CopyButton target={id} label={labels.copy} copiedLabel={labels.copied} />;
 		let digits = Math.max(2, String(lines.length).length);
+		handle.context.set({ codeId: id, labels, shell });
 
 		return (
 			<figure
@@ -186,34 +222,12 @@ export function CodeBlock(handle: Handle<CodeBlock.Props>) {
 						border({ color: "neutral.border", width: 1, style: "solid" }),
 						bg("neutral.bg-tint"),
 						raw({ overflow: "hidden" }),
+						when(`&:has(> [${PART}=copy])`, raw({ "--ui-code-block-line-end": "3rem" })),
 					],
 					mix,
 				)}
 			>
-				{heading ? (
-					<figcaption
-						mix={[
-							hstack({ gap: 2, align: "center", justify: "between" }),
-							bs("2.5rem"),
-							pi(4, 1),
-							borderEdge("block-end", { color: "neutral.border", width: 1, style: "solid" }),
-						]}
-					>
-						<span mix={[hstack({ gap: 2, align: "center" }), minIs(0), fg("neutral")]}>
-							<span data-slot="code-block-icon" mix={[inlineFlex(), shrink(0)]}>
-								<TitleIcon title={title} shell={shell} />
-							</span>
-							<span
-								mix={[minIs(0), truncate(), title && isPath(title) ? font("mono") : [], text("xs")]}
-							>
-								{heading}
-							</span>
-						</span>
-						{copy}
-					</figcaption>
-				) : (
-					<span mix={[absolute(), insBs("0.375rem"), insIe("0.375rem"), z(1)]}>{copy}</span>
-				)}
+				{children ?? <DefaultHeader language={language} />}
 
 				<pre
 					data-not-typeset=""
@@ -240,7 +254,7 @@ export function CodeBlock(handle: Handle<CodeBlock.Props>) {
 					<code
 						id={id}
 						className={language ? `language-${language}` : undefined}
-						mix={[lineRules(Boolean(heading), lineNumbers, digits)]}
+						mix={[lineRules(lineNumbers, digits)]}
 					>
 						{renderLines(lines)}
 					</code>
@@ -250,17 +264,138 @@ export function CodeBlock(handle: Handle<CodeBlock.Props>) {
 	};
 }
 
+/** Props {@link DefaultHeader} reads. */
+interface DefaultHeaderProps {
+	language: string | undefined;
+}
+
+/**
+ * What a card with no parts draws: a header naming its language with the copy button, or the
+ * copy button floating over the code when the block names no language.
+ *
+ * @param handle Runtime handle carrying the block's language.
+ * @returns The render function producing the header or the floating button.
+ */
+function DefaultHeader(handle: Handle<DefaultHeaderProps>) {
+	return () => {
+		let { language } = handle.props;
+		if (!language || language === "plain") return <CodeBlock.Copy />;
+		return (
+			<CodeBlock.Header>
+				<CodeBlock.Title>{language}</CodeBlock.Title>
+				<CodeBlock.Copy />
+			</CodeBlock.Header>
+		);
+	};
+}
+
+/**
+ * The header row over the code, holding a {@link CodeBlock.Title} at its start and a
+ * {@link CodeBlock.Copy} at its end.
+ *
+ * @param handle Runtime handle carrying the host `<figcaption>`'s props.
+ * @returns The render function producing the header.
+ */
+CodeBlock.Header = function CodeBlockHeader(
+	handle: Handle<CodeBlock.HeaderProps, CodeBlock.HeaderContext>,
+) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		handle.context.set({ inHeader: true });
+		return (
+			<figcaption
+				data-slot="code-block-header"
+				{...rest}
+				mix={mergeMix(
+					[
+						hstack({ gap: 2, align: "center", justify: "between" }),
+						bs("2.5rem"),
+						pi(4, 1),
+						borderEdge("block-end", { color: "neutral.border", width: 1, style: "solid" }),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * What the header reads as, after an icon for its kind: a file path in the mono face, or any
+ * other words (such as "Terminal") as written, truncated to one line.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the title.
+ * @example <CodeBlock.Title>app/routes.ts</CodeBlock.Title>
+ */
+CodeBlock.Title = function CodeBlockTitle(handle: Handle<CodeBlock.TitleProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		let context = handle.context.get(CodeBlock) as CodeBlock.Context | undefined;
+		let title = typeof children === "string" ? children : undefined;
+		let shell = (context?.shell ?? false) || title?.trim().toLowerCase() === "terminal";
+		return (
+			<span
+				data-slot="code-block-title"
+				{...rest}
+				mix={mergeMix([hstack({ gap: 2, align: "center" }), minIs(0), fg("neutral")], mix)}
+			>
+				<span data-slot="code-block-icon" mix={[inlineFlex(), shrink(0)]}>
+					<TitleIcon title={title} shell={shell} />
+				</span>
+				<span mix={[minIs(0), truncate(), title && isPath(title) ? font("mono") : [], text("xs")]}>
+					{children}
+				</span>
+			</span>
+		);
+	};
+};
+
+/**
+ * The copy button, which copies what a reader should paste: at a header's end, or floating over
+ * the code's top corner when written directly in the card.
+ *
+ * @param handle Runtime handle carrying the button box's props.
+ * @returns The render function producing the button.
+ */
+CodeBlock.Copy = function CodeBlockCopy(handle: Handle<CodeBlock.CopyProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let context = handle.context.get(CodeBlock) as CodeBlock.Context | undefined;
+		let header = handle.context.get(CodeBlock.Header) as CodeBlock.HeaderContext | undefined;
+		let labels = context?.labels;
+		return (
+			<span
+				data-slot="code-block-copy"
+				{...rest}
+				data-code-block-part="copy"
+				mix={mergeMix(
+					header ? [inlineFlex()] : [absolute(), insBs("0.375rem"), insIe("0.375rem"), z(1)],
+					mix,
+				)}
+			>
+				<CopyButton
+					target={context?.codeId ?? ""}
+					label={labels?.copy ?? ""}
+					copiedLabel={labels?.copied ?? ""}
+				/>
+			</span>
+		);
+	};
+};
+
 /**
  * Every rule the lines follow, in one block so a marked line's padding, bar and tint
  * resolve by specificity alone. The grid makes each line as wide as the longest one, so a
  * tint runs the full scroll width, and drops the newlines between lines from layout while
  * leaving them in the text a copy reads.
  *
- * @param hasHeader Whether the copy button sits in a header rather than over the code.
+ * Lines end on `--ui-code-block-line-end`, which a card with a floating copy button widens.
+ *
  * @param lineNumbers Whether lines draw a gutter number.
  * @param digits Digits the widest line number needs.
  */
-function lineRules(hasHeader: boolean, lineNumbers: boolean, digits: number) {
+function lineRules(lineNumbers: boolean, digits: number) {
 	let markedInset = `calc(${LINE_INSET} - ${MARK_BAR})`;
 	let tint = (tone: string) => `color-mix(in oklab, var(--ui-${tone}-fg) 12%, transparent)`;
 
@@ -276,7 +411,7 @@ function lineRules(hasHeader: boolean, lineNumbers: boolean, digits: number) {
 			position: "relative",
 			minBlockSize: "1lh",
 			paddingInlineStart: LINE_INSET,
-			paddingInlineEnd: hasHeader ? LINE_INSET : "3rem",
+			paddingInlineEnd: `var(--ui-code-block-line-end, ${LINE_INSET})`,
 			counterIncrement: "line",
 		},
 		"& > [data-mark]": {
@@ -353,10 +488,9 @@ function isPath(title: string): boolean {
 	return /[/.]/.test(title) && !/\s/.test(title);
 }
 
-/** Whether the block is a shell session, by its language or a "Terminal" title. */
-function isShell(language: string | undefined, title: string | undefined): boolean {
-	if (language && SHELL_LANGUAGES.has(language.toLowerCase())) return true;
-	return title?.trim().toLowerCase() === "terminal";
+/** Whether the block is a shell session, by its language. */
+function isShell(language: string | undefined): boolean {
+	return Boolean(language && SHELL_LANGUAGES.has(language.toLowerCase()));
 }
 
 /**
