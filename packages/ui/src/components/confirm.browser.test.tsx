@@ -38,13 +38,18 @@ afterEach(() => {
 describe("Confirm", () => {
 	test("starts on Cancel, so Enter on a plain confirm never deletes anything", async () => {
 		let dialog = await open(
-			<Confirm
-				id="delete-monitor"
-				title="Delete monitor?"
-				description="api.acme.dev stops being checked and its history is deleted."
-				confirmLabel="Delete monitor"
-				cancelLabel="Cancel"
-			/>,
+			<Confirm id="delete-monitor">
+				<Confirm.Header>
+					<Confirm.Title>Delete monitor?</Confirm.Title>
+					<Confirm.Description>
+						api.acme.dev stops being checked and its history is deleted.
+					</Confirm.Description>
+				</Confirm.Header>
+				<Confirm.Footer>
+					<Confirm.Cancel>Cancel</Confirm.Cancel>
+					<Confirm.Action>Delete monitor</Confirm.Action>
+				</Confirm.Footer>
+			</Confirm>,
 		);
 
 		expect(document.activeElement?.textContent).toBe("Cancel");
@@ -54,14 +59,18 @@ describe("Confirm", () => {
 
 	test("holds the confirming control disabled until the phrase matches exactly", async () => {
 		let dialog = await open(
-			<Confirm
-				id="delete-team"
-				title="Delete team?"
-				confirmLabel="Delete team"
-				cancelLabel="Cancel"
-				typeToConfirm={{ value: "acme (prod)", label: 'Type "acme (prod)" to confirm' }}
-				form={{ action: "/teams/acme/delete" }}
-			/>,
+			<Confirm id="delete-team">
+				<Confirm.Form action="/teams/acme/delete">
+					<Confirm.Header>
+						<Confirm.Title>Delete team?</Confirm.Title>
+					</Confirm.Header>
+					<Confirm.Phrase value="acme (prod)">Type "acme (prod)" to confirm</Confirm.Phrase>
+					<Confirm.Footer>
+						<Confirm.Cancel>Cancel</Confirm.Cancel>
+						<Confirm.Action>Delete team</Confirm.Action>
+					</Confirm.Footer>
+				</Confirm.Form>
+			</Confirm>,
 		);
 		let input = dialog.querySelector("input")!;
 
@@ -81,14 +90,18 @@ describe("Confirm", () => {
 
 	test("lets the field's pattern refuse a mismatch when no script runs", async () => {
 		let dialog = await open(
-			<Confirm
-				id="delete-team"
-				title="Delete team?"
-				confirmLabel="Delete team"
-				cancelLabel="Cancel"
-				typeToConfirm={{ value: "a.b", label: "Type a.b" }}
-				form={{ action: "/teams/a/delete" }}
-			/>,
+			<Confirm id="delete-team">
+				<Confirm.Form action="/teams/a/delete">
+					<Confirm.Header>
+						<Confirm.Title>Delete team?</Confirm.Title>
+					</Confirm.Header>
+					<Confirm.Phrase value="a.b">Type a.b</Confirm.Phrase>
+					<Confirm.Footer>
+						<Confirm.Cancel>Cancel</Confirm.Cancel>
+						<Confirm.Action>Delete team</Confirm.Action>
+					</Confirm.Footer>
+				</Confirm.Form>
+			</Confirm>,
 		);
 		let input = dialog.querySelector("input")!;
 
@@ -100,13 +113,16 @@ describe("Confirm", () => {
 
 	test("clears the phrase and locks again when the dialog closes", async () => {
 		let dialog = await open(
-			<Confirm
-				id="delete-team"
-				title="Delete team?"
-				confirmLabel="Delete team"
-				cancelLabel="Cancel"
-				typeToConfirm={{ value: "acme", label: 'Type "acme" to confirm' }}
-			/>,
+			<Confirm id="delete-team">
+				<Confirm.Header>
+					<Confirm.Title>Delete team?</Confirm.Title>
+				</Confirm.Header>
+				<Confirm.Phrase value="acme">Type "acme" to confirm</Confirm.Phrase>
+				<Confirm.Footer>
+					<Confirm.Cancel>Cancel</Confirm.Cancel>
+					<Confirm.Action>Delete team</Confirm.Action>
+				</Confirm.Footer>
+			</Confirm>,
 		);
 		let input = dialog.querySelector("input")!;
 

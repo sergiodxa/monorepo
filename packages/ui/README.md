@@ -187,7 +187,7 @@ Every export carries JSDoc, so the editor shows each full signature.
 - `Dialog`, `AlertDialog` — modals on `<dialog>`; the alert variant ignores light dismiss.
 - `Modal`, `Drawer`, `Sheet` — `Dialog` presets: pop-in, edge-docked, and a fixed side column.
 - `DialogDismiss` — island closing its dialog on a backdrop press or a followed link; load `@sdxc/ui/dialog-dismiss` in the browser entry.
-- `Confirm` — a complete confirmation dialog; with `form` its confirm button submits a real form.
+- `Confirm` — a confirmation dialog from parts (`.Header`, `.Title`, `.Description`, `.Phrase`, `.Footer`, `.Cancel`, `.Action`); inside `.Form` its action submits a real form.
 - `Lightbox` — a full-screen photo viewer on `<dialog>`: scroll-snap slides with id links, opened by
   `Lightbox.Trigger` at an `index`; load `@sdxc/ui/lightbox` for arrow keys and opening at a photo.
 - `Popover`, `Tooltip`, `HoverCard` — an anchored popover, a label shown on hover or focus of the
@@ -831,7 +831,7 @@ Pass `errorMessage` to a field for a message the schema does not produce, or app
 
 ## Pattern: A Confirmed Destructive Action
 
-`Confirm` with `form` wraps its buttons in a real `<form>`, so confirming is an ordinary POST and
+`Confirm.Form` wraps the parts in a real `<form>`, so confirming is an ordinary POST and
 cancelling only closes the dialog:
 
 ```tsx
@@ -840,19 +840,19 @@ import { Button, Confirm } from "@sdxc/ui";
 <Button commandfor="revoke-session" command="show-modal" color="danger">
 	Revoke session
 </Button>
-<Confirm
-	id="revoke-session"
-	title="Revoke this session?"
-	description="The device is signed out immediately."
-	confirmLabel="Revoke"
-	cancelLabel="Cancel"
-	color="danger"
-	form={{
-		action: "/sessions/revoke",
-		method: "post",
-		fields: <input type="hidden" name="sessionId" value="42" />,
-	}}
-/>;
+<Confirm id="revoke-session">
+	<Confirm.Form action="/sessions/revoke">
+		<input type="hidden" name="sessionId" value="42" />
+		<Confirm.Header>
+			<Confirm.Title>Revoke this session?</Confirm.Title>
+			<Confirm.Description>The device is signed out immediately.</Confirm.Description>
+		</Confirm.Header>
+		<Confirm.Footer>
+			<Confirm.Cancel>Cancel</Confirm.Cancel>
+			<Confirm.Action>Revoke</Confirm.Action>
+		</Confirm.Footer>
+	</Confirm.Form>
+</Confirm>;
 ```
 
 Render it outside any other `<form>`. Without `form`, the confirm button closes the dialog and your
