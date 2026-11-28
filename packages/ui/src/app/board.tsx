@@ -50,7 +50,7 @@ export function boardMoveFormId(board: string, card: string): string {
 	return `${board}-move-${card}`;
 }
 
-/** Prop types for {@link Board}, {@link Board.Column} and {@link Board.Card}. */
+/** Prop types for {@link Board}, {@link Board.Column}, its parts and {@link Board.Card}. */
 export namespace Board {
 	/** Props accepted by {@link Board}. */
 	export interface Props extends Omit<TagProps<"div">, "id" | "children"> {
@@ -76,21 +76,32 @@ export namespace Board {
 	}
 
 	/** Props accepted by {@link Board.Column}. */
-	export interface ColumnProps extends Omit<TagProps<"section">, "title" | "children"> {
+	export interface ColumnProps extends Omit<TagProps<"section">, "children"> {
 		/** The value a card dropped here posts, such as a status id. */
 		value: string;
-		title: string;
-		/** A 16px glyph before the title. */
-		icon?: RemixNode;
-		/** The number of cards, which a drop keeps current until the server answers. */
-		count?: number;
-		/** Controls at the header's end, such as an "Add issue" link. */
-		actions?: RemixNode;
-		/** What an empty column says, such as "No issues". */
-		empty?: RemixNode;
-		/** {@link Board.Card}s. */
+		/** The column's parts: a {@link Board.ColumnHeader}, a {@link Board.ColumnEmpty} and its {@link Board.Cards}. */
 		children?: RemixNode;
 	}
+
+	/** Context a column hands its parts, tying the title to the column and its card list. */
+	export interface ColumnContext {
+		headingId: string;
+	}
+
+	/** Every native `<header>` attribute. */
+	export interface ColumnHeaderProps extends TagProps<"header"> {}
+
+	/** Every native `<span>` attribute. */
+	export interface ColumnSpanProps extends TagProps<"span"> {}
+
+	/** Every native `<h3>` attribute. */
+	export interface ColumnTitleProps extends TagProps<"h3"> {}
+
+	/** Every native `<p>` attribute. */
+	export interface ColumnEmptyProps extends TagProps<"p"> {}
+
+	/** Every native `<ul>` attribute. */
+	export interface CardsProps extends TagProps<"ul"> {}
 
 	/** Where a card's move posts: the form's address, the field the column fills, and extras. */
 	export interface Move {
@@ -161,10 +172,16 @@ export type BoardDragProps = {
  *
  * @example
  * <Board id="web" label="Web issues by status">
- * 	<Board.Column value="todo" title="Todo" count={2}>
- * 		<Board.Card value="WEB-12" move={{ action: "/issues/WEB-12", name: "status" }}>
- * 			<a href="/issues/WEB-12">Fix the cart badge</a>
- * 		</Board.Card>
+ * 	<Board.Column value="todo">
+ * 		<Board.ColumnHeader>
+ * 			<Board.ColumnTitle>Todo</Board.ColumnTitle>
+ * 			<Board.ColumnCount>1</Board.ColumnCount>
+ * 		</Board.ColumnHeader>
+ * 		<Board.Cards>
+ * 			<Board.Card value="WEB-12" move={{ action: "/issues/WEB-12", name: "status" }}>
+ * 				<a href="/issues/WEB-12">Fix the cart badge</a>
+ * 			</Board.Card>
+ * 		</Board.Cards>
  * 	</Board.Column>
  * </Board>
  */
@@ -229,13 +246,17 @@ export function Board(handle: Handle<Board.Props, Board.Context>) {
 }
 
 /**
- * One column: its header (glyph, title, count, actions) over its cards. While a dragged card
- * hovers it, the column takes a brand tint and ring.
+ * One column: whichever of its header, empty note and card list it holds, in the order written.
+ * While a dragged card hovers it, the column takes a brand tint and ring.
+ *
+ * @param handle Runtime handle carrying the host `<section>`'s props.
+ * @returns The render function producing the column.
  */
-Board.Column = function BoardColumn(handle: Handle<Board.ColumnProps>) {
+Board.Column = function BoardColumn(handle: Handle<Board.ColumnProps, Board.ColumnContext>) {
 	return () => {
-		let { value, title, icon, count, actions, empty, children, mix, ...rest } = handle.props;
+		let { value, children, mix, ...rest } = handle.props;
 		let headingId = `board-column-${value}`;
+		handle.context.set({ headingId });
 		return (
 			<section
 				{...rest}
@@ -270,8 +291,28 @@ Board.Column = function BoardColumn(handle: Handle<Board.ColumnProps>) {
 					mix,
 				)}
 			>
-				<header
-					mix={[
+				{children}
+			</section>
+		);
+	};
+};
+
+/**
+ * The column's sticky header row, holding its icon, title, count and actions in the order
+ * written; it stays in view while the cards under it scroll.
+ *
+ * @param handle Runtime handle carrying the host `<header>`'s props.
+ * @returns The render function producing the header.
+ */
+Board.ColumnHeader = function BoardColumnHeader(handle: Handle<Board.ColumnHeaderProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<header
+				data-slot="board-column-header"
+				{...rest}
+				mix={mergeMix(
+					[
 						raw({
 							position: "sticky",
 							insetBlockStart: 0,
@@ -286,102 +327,191 @@ Board.Column = function BoardColumn(handle: Handle<Board.ColumnProps>) {
 							paddingInline: "0.75rem",
 							fontSize: "0.875rem",
 							lineHeight: "1.25rem",
-							"& > svg, & > [data-slot='board-icon'] > svg": {
-								inlineSize: "1rem",
-								blockSize: "1rem",
-								flexShrink: "0",
-							},
 						}),
-					]}
-				>
-					{iife(() => {
-						if (!icon) return null;
-						return (
-							<span
-								data-slot="board-icon"
-								aria-hidden="true"
-								mix={[raw({ display: "inline-flex" })]}
-							>
-								{icon}
-							</span>
-						);
-					})}
-					<h3
-						id={headingId}
-						mix={[
-							attrs({ [SORTABLE_TITLE_ATTRIBUTE]: "" }),
-							raw({
-								margin: "0",
-								fontSize: "inherit",
-								fontWeight: "600",
-								color: "var(--ui-neutral-fg-emphasis)",
-								whiteSpace: "nowrap",
-								overflow: "hidden",
-								textOverflow: "ellipsis",
-							}),
-						]}
-					>
-						{title}
-					</h3>
-					{iife(() => {
-						if (count === undefined) return null;
-						return (
-							<span
-								data-slot="board-count"
-								mix={[
-									attrs({ [SORTABLE_COUNT_ATTRIBUTE]: "" }),
-									raw({ color: "var(--ui-neutral-fg-muted)", fontVariantNumeric: "tabular-nums" }),
-								]}
-							>
-								{count}
-							</span>
-						);
-					})}
-					{iife(() => {
-						if (!actions) return null;
-						return (
-							<span
-								mix={[raw({ marginInlineStart: "auto", display: "inline-flex", gap: "0.25rem" })]}
-							>
-								{actions}
-							</span>
-						);
-					})}
-				</header>
-				{iife(() => {
-					if (!empty) return null;
-					return (
-						<p
-							data-slot="board-empty"
-							mix={[
-								raw({
-									display: "none",
-									margin: "0 0.5rem 0.5rem",
-									blockSize: "3.5rem",
-									boxSizing: "border-box",
-									paddingBlock: "1.125rem",
-									textAlign: "center",
-									fontSize: "0.8125rem",
-									lineHeight: "1.25rem",
-									color: "var(--ui-neutral-fg-muted)",
-									border: "1px dashed var(--ui-neutral-border)",
-									borderRadius: "var(--ui-radius-md, 0.375rem)",
-									pointerEvents: "none",
-								}),
-								when(
-									"[data-slot='board-column']:has(> [data-slot='board-cards']:empty) > &",
-									raw({ display: "block" }),
-								),
-							]}
-						>
-							{empty}
-						</p>
-					);
-				})}
-				<ul
-					data-slot="board-cards"
-					aria-labelledby={headingId}
-					mix={[
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * A 16px glyph before the column's title, hidden from assistive technology since the title
+ * names the column.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the glyph.
+ */
+Board.ColumnIcon = function BoardColumnIcon(handle: Handle<Board.ColumnSpanProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="board-column-icon"
+				aria-hidden="true"
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({
+							display: "inline-flex",
+							"& > svg": { inlineSize: "1rem", blockSize: "1rem", flexShrink: "0" },
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The column's heading, which names the column and its card list, and which a keyboard move
+ * announces as the card's new place.
+ *
+ * @param handle Runtime handle carrying the host `<h3>`'s props.
+ * @returns The render function producing the heading.
+ */
+Board.ColumnTitle = function BoardColumnTitle(handle: Handle<Board.ColumnTitleProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		let column = handle.context.get(Board.Column) as Board.ColumnContext | undefined;
+		return (
+			<h3
+				id={column?.headingId}
+				data-slot="board-column-title"
+				{...rest}
+				mix={mergeMix(
+					[
+						attrs({ [SORTABLE_TITLE_ATTRIBUTE]: "" }),
+						raw({
+							margin: "0",
+							fontSize: "inherit",
+							fontWeight: "600",
+							color: "var(--ui-neutral-fg-emphasis)",
+							whiteSpace: "nowrap",
+							overflow: "hidden",
+							textOverflow: "ellipsis",
+						}),
+					],
+					mix,
+				)}
+			>
+				{children}
+			</h3>
+		);
+	};
+};
+
+/**
+ * The number of cards in the column, which a drop keeps current until the server answers.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the count.
+ */
+Board.ColumnCount = function BoardColumnCount(handle: Handle<Board.ColumnSpanProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="board-column-count"
+				{...rest}
+				mix={mergeMix(
+					[
+						attrs({ [SORTABLE_COUNT_ATTRIBUTE]: "" }),
+						raw({ color: "var(--ui-neutral-fg-muted)", fontVariantNumeric: "tabular-nums" }),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * Controls pushed to the header's end, such as an "Add issue" link.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the controls.
+ */
+Board.ColumnActions = function BoardColumnActions(handle: Handle<Board.ColumnSpanProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="board-column-actions"
+				{...rest}
+				mix={mergeMix(
+					[raw({ marginInlineStart: "auto", display: "inline-flex", gap: "0.25rem" })],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * What the column says while its card list is empty, such as "No issues": a dashed slot the
+ * height of a card, shown only once the last card leaves, even before the server answers.
+ *
+ * @param handle Runtime handle carrying the host `<p>`'s props.
+ * @returns The render function producing the note.
+ */
+Board.ColumnEmpty = function BoardColumnEmpty(handle: Handle<Board.ColumnEmptyProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<p
+				data-slot="board-column-empty"
+				{...rest}
+				data-board-part="empty"
+				mix={mergeMix(
+					[
+						raw({
+							display: "none",
+							margin: "0 0.5rem 0.5rem",
+							blockSize: "3.5rem",
+							boxSizing: "border-box",
+							paddingBlock: "1.125rem",
+							textAlign: "center",
+							fontSize: "0.8125rem",
+							lineHeight: "1.25rem",
+							color: "var(--ui-neutral-fg-muted)",
+							border: "1px dashed var(--ui-neutral-border)",
+							borderRadius: "var(--ui-radius-md, 0.375rem)",
+							pointerEvents: "none",
+						}),
+						when(
+							"[data-slot='board-column']:has(> [data-board-part='cards']:empty) > &",
+							raw({ display: "block" }),
+						),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The column's list of {@link Board.Card}s, named by the column's title, which a drop inserts
+ * into and which fills the column's remaining height.
+ *
+ * @param handle Runtime handle carrying the host `<ul>`'s props.
+ * @returns The render function producing the list.
+ */
+Board.Cards = function BoardCards(handle: Handle<Board.CardsProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let column = handle.context.get(Board.Column) as Board.ColumnContext | undefined;
+		return (
+			<ul
+				data-slot="board-cards"
+				aria-labelledby={column?.headingId}
+				{...rest}
+				data-board-part="cards"
+				mix={mergeMix(
+					[
 						attrs({ [SORTABLE_ITEMS_ATTRIBUTE]: "" }),
 						raw({
 							display: "flex",
@@ -393,11 +523,10 @@ Board.Column = function BoardColumn(handle: Handle<Board.ColumnProps>) {
 							listStyle: "none",
 							minBlockSize: "4rem",
 						}),
-					]}
-				>
-					{children}
-				</ul>
-			</section>
+					],
+					mix,
+				)}
+			/>
 		);
 	};
 };

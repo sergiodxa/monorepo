@@ -42,16 +42,18 @@ describe("Board on a touch screen", () => {
 			<div style="inline-size: 343px">
 				<Board id="touch-board" label="Issues by status">
 					{["todo", "started", "review", "done"].map((value) => (
-						<Board.Column
-							value={value}
-							title={value}
-							count={0}
-							actions={
-								<Button type="button" size="sm" aria-label={`Add to ${value}`}>
-									+
-								</Button>
-							}
-						/>
+						<Board.Column value={value}>
+							<Board.ColumnHeader>
+								<Board.ColumnTitle>{value}</Board.ColumnTitle>
+								<Board.ColumnCount>0</Board.ColumnCount>
+								<Board.ColumnActions>
+									<Button type="button" size="sm" aria-label={`Add to ${value}`}>
+										+
+									</Button>
+								</Board.ColumnActions>
+							</Board.ColumnHeader>
+							<Board.Cards />
+						</Board.Column>
 					))}
 				</Board>
 			</div>,

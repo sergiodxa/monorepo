@@ -44,19 +44,40 @@ function mount(width = 900, height?: number): HTMLElement {
 				labels={{ moved: "Moved to {column}" }}
 				style={height ? "block-size:100%" : undefined}
 			>
-				<Board.Column value="todo" title="Todo" count={2} empty="No issues">
-					<Board.Card
-						value="A-1"
-						move={{ action: "/move/A-1", name: "status", fields: { next: "board" } }}
-					>
-						<a href="#a-1">First card</a>
-					</Board.Card>
-					<Board.Card value="A-2" move={{ action: "/move/A-2", name: "status" }}>
-						<a href="#a-2">Second card</a>
-					</Board.Card>
+				<Board.Column value="todo">
+					<Board.ColumnHeader>
+						<Board.ColumnTitle>Todo</Board.ColumnTitle>
+						<Board.ColumnCount>2</Board.ColumnCount>
+					</Board.ColumnHeader>
+					<Board.ColumnEmpty>No issues</Board.ColumnEmpty>
+					<Board.Cards>
+						<Board.Card
+							value="A-1"
+							move={{ action: "/move/A-1", name: "status", fields: { next: "board" } }}
+						>
+							<a href="#a-1">First card</a>
+						</Board.Card>
+						<Board.Card value="A-2" move={{ action: "/move/A-2", name: "status" }}>
+							<a href="#a-2">Second card</a>
+						</Board.Card>
+					</Board.Cards>
 				</Board.Column>
-				<Board.Column value="started" title="In progress" count={0} empty="No issues" />
-				<Board.Column value="done" title="Done" count={0} empty="No issues" />
+				<Board.Column value="started">
+					<Board.ColumnHeader>
+						<Board.ColumnTitle>In progress</Board.ColumnTitle>
+						<Board.ColumnCount>0</Board.ColumnCount>
+					</Board.ColumnHeader>
+					<Board.ColumnEmpty>No issues</Board.ColumnEmpty>
+					<Board.Cards />
+				</Board.Column>
+				<Board.Column value="done">
+					<Board.ColumnHeader>
+						<Board.ColumnTitle>Done</Board.ColumnTitle>
+						<Board.ColumnCount>0</Board.ColumnCount>
+					</Board.ColumnHeader>
+					<Board.ColumnEmpty>No issues</Board.ColumnEmpty>
+					<Board.Cards />
+				</Board.Column>
 			</Board>
 		</div>,
 	);
@@ -105,17 +126,31 @@ function mountPositioned(): HTMLElement {
 	mounted = render(
 		<div style="inline-size:900px">
 			<Board id="test-board" label="Issues by status" labels={{ moved: "Moved to {column}" }}>
-				<Board.Column value="todo" title="Todo" count={3} empty="No issues">
-					{["A-1", "A-2", "A-3"].map((id) => (
-						<Board.Card value={id} move={move(id)}>
-							<a href={`#${id}`}>{id}</a>
-						</Board.Card>
-					))}
+				<Board.Column value="todo">
+					<Board.ColumnHeader>
+						<Board.ColumnTitle>Todo</Board.ColumnTitle>
+						<Board.ColumnCount>3</Board.ColumnCount>
+					</Board.ColumnHeader>
+					<Board.ColumnEmpty>No issues</Board.ColumnEmpty>
+					<Board.Cards>
+						{["A-1", "A-2", "A-3"].map((id) => (
+							<Board.Card value={id} move={move(id)}>
+								<a href={`#${id}`}>{id}</a>
+							</Board.Card>
+						))}
+					</Board.Cards>
 				</Board.Column>
-				<Board.Column value="started" title="In progress" count={1} empty="No issues">
-					<Board.Card value="B-1" move={move("B-1")}>
-						<a href="#b-1">B-1</a>
-					</Board.Card>
+				<Board.Column value="started">
+					<Board.ColumnHeader>
+						<Board.ColumnTitle>In progress</Board.ColumnTitle>
+						<Board.ColumnCount>1</Board.ColumnCount>
+					</Board.ColumnHeader>
+					<Board.ColumnEmpty>No issues</Board.ColumnEmpty>
+					<Board.Cards>
+						<Board.Card value="B-1" move={move("B-1")}>
+							<a href="#b-1">B-1</a>
+						</Board.Card>
+					</Board.Cards>
 				</Board.Column>
 			</Board>
 		</div>,
@@ -189,19 +224,19 @@ describe("Board", () => {
 	test("an empty column shows its empty line, a column with cards does not", () => {
 		let board = mount();
 		let [todo, started] = board.querySelectorAll('[data-slot="board-column"]');
-		expect(getComputedStyle(todo!.querySelector('[data-slot="board-empty"]')!).display).toBe(
+		expect(getComputedStyle(todo!.querySelector('[data-slot="board-column-empty"]')!).display).toBe(
 			"none",
 		);
-		expect(getComputedStyle(started!.querySelector('[data-slot="board-empty"]')!).display).toBe(
-			"block",
-		);
+		expect(
+			getComputedStyle(started!.querySelector('[data-slot="board-column-empty"]')!).display,
+		).toBe("block");
 	});
 
 	test("an empty column's line sits right under its header, however tall the board is", () => {
 		let board = mount(900, 600);
 		let started = board.querySelectorAll('[data-slot="board-column"]')[1]!;
 		let header = started.querySelector("header")!.getBoundingClientRect();
-		let empty = started.querySelector('[data-slot="board-empty"]')!.getBoundingClientRect();
+		let empty = started.querySelector('[data-slot="board-column-empty"]')!.getBoundingClientRect();
 
 		expect(empty.top - header.bottom).toBeLessThanOrEqual(1);
 	});
@@ -209,7 +244,7 @@ describe("Board", () => {
 	test("given a height, fills it and scrolls its columns under headers that stay put", () => {
 		let board = mount(900, 160);
 		let scroller = board.querySelector<HTMLElement>('[data-slot="board-columns"]')!;
-		let header = board.querySelector('[data-slot="board-column"] header')!;
+		let header = board.querySelector('[data-slot="board-column-header"]')!;
 
 		expect(Math.round(board.getBoundingClientRect().height)).toBe(160);
 		expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight);
@@ -217,13 +252,62 @@ describe("Board", () => {
 		expect(header.getBoundingClientRect().top).toBe(scroller.getBoundingClientRect().top);
 	});
 
+	test("a column draws only the parts it holds, and its title names the column and its cards", () => {
+		mounted = render(
+			<Board id="parts-board" label="Parts">
+				<Board.Column value="bare">
+					<Board.Cards />
+				</Board.Column>
+				<Board.Column value="full">
+					<Board.ColumnHeader>
+						<Board.ColumnIcon data-testid="icon">•</Board.ColumnIcon>
+						<Board.ColumnTitle>Full</Board.ColumnTitle>
+						<Board.ColumnActions>
+							<a href="#add">Add</a>
+						</Board.ColumnActions>
+					</Board.ColumnHeader>
+					<Board.Cards />
+				</Board.Column>
+			</Board>,
+		);
+		let [bare, full] = mounted.container.querySelectorAll<HTMLElement>(
+			'[data-slot="board-column"]',
+		);
+		expect(bare!.querySelector('[data-slot="board-column-header"]')).toBeNull();
+		expect(bare!.querySelector('[data-slot="board-column-empty"]')).toBeNull();
+		let title = full!.querySelector('[data-slot="board-column-title"]')!;
+		expect(full!.getAttribute("aria-labelledby")).toBe(title.id);
+		expect(full!.querySelector('[data-slot="board-cards"]')!.getAttribute("aria-labelledby")).toBe(
+			title.id,
+		);
+		expect(
+			full!.querySelector('[data-slot="board-column-icon"]')!.getAttribute("aria-hidden"),
+		).toBe("true");
+		let actions = full!
+			.querySelector('[data-slot="board-column-actions"]')!
+			.getBoundingClientRect();
+		expect(Math.round(actions.right)).toBeGreaterThan(
+			Math.round(title.getBoundingClientRect().right),
+		);
+	});
+
+	test("a column title rendered alone still draws", () => {
+		mounted = render(<Board.ColumnTitle>Alone</Board.ColumnTitle>);
+		expect(mounted.container.querySelector("h3")!.textContent).toBe("Alone");
+	});
+
 	test("a card's move form posts into the frame its move names", () => {
 		mounted = render(
 			<Board id="framed-board" label="Framed">
-				<Board.Column value="todo" title="Todo">
-					<Board.Card value="F-1" move={{ action: "/move", name: "status", target: "board" }}>
-						<a href="#f-1">F-1</a>
-					</Board.Card>
+				<Board.Column value="todo">
+					<Board.ColumnHeader>
+						<Board.ColumnTitle>Todo</Board.ColumnTitle>
+					</Board.ColumnHeader>
+					<Board.Cards>
+						<Board.Card value="F-1" move={{ action: "/move", name: "status", target: "board" }}>
+							<a href="#f-1">F-1</a>
+						</Board.Card>
+					</Board.Cards>
 				</Board.Column>
 			</Board>,
 		);
@@ -262,8 +346,8 @@ describe("Board", () => {
 			["next", "board"],
 			["status", "started"],
 		]);
-		expect(todo!.querySelector('[data-slot="board-count"]')!.textContent).toBe("1");
-		expect(started!.querySelector('[data-slot="board-count"]')!.textContent).toBe("1");
+		expect(todo!.querySelector('[data-slot="board-column-count"]')!.textContent).toBe("1");
+		expect(started!.querySelector('[data-slot="board-column-count"]')!.textContent).toBe("1");
 		expect(document.querySelector("[data-sortable-ghost]")).toBeNull();
 		expect(card.hasAttribute("data-sortable-dragging")).toBe(false);
 	});
@@ -382,7 +466,7 @@ describe("Board with positions", () => {
 			["status", "todo"],
 			["before", "A-1"],
 		]);
-		expect(todo.querySelector('[data-slot="board-count"]')!.textContent).toBe("3");
+		expect(todo.querySelector('[data-slot="board-column-count"]')!.textContent).toBe("3");
 	});
 
 	test("a card dropped under a column's last card lands last and sends no neighbour", async () => {
@@ -402,7 +486,7 @@ describe("Board with positions", () => {
 			["status", "started"],
 			["before", ""],
 		]);
-		expect(started.querySelector('[data-slot="board-count"]')!.textContent).toBe("2");
+		expect(started.querySelector('[data-slot="board-column-count"]')!.textContent).toBe("2");
 	});
 
 	test("Escape puts a placed card back where it started, posting nothing", async () => {
