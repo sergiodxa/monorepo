@@ -1,8 +1,8 @@
 /**
  * A placeholder for a product section that has nothing to show, typed by why:
  * first run, no results, all cleared, no permission, or an error. The `kind`
- * picks the icon, tone and frame; every word stays a prop, and a compact size
- * fits inside a card or a table body.
+ * picks the default icon, tone and frame; the words and a custom icon are parts,
+ * and a compact size fits inside a card or a table body.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -48,6 +48,9 @@ import { DEFAULT_ICON_ARIA_HIDDEN } from "../utils/decorative-icon.js";
  */
 const DEFAULT_COLOR = "neutral";
 
+/** The marker attribute the panel's layout selects its parts by. */
+const PART = "data-empty-part";
+
 /**
  * Tone each {@link Empty.Kind} takes unless `color` says otherwise: a cleared
  * queue reads as done, an error as a failure, the rest stay quiet.
@@ -87,13 +90,11 @@ export namespace Empty {
 	export interface Props extends TagProps<"div"> {
 		/** Semantic tone of the panel. Default: the kind's tone, else `"neutral"`. */
 		color?: Color;
-		/** Why it is empty; draws that cause's icon, tone and frame. */
-		kind?: Kind;
 		/**
-		 * Icon a `kind` draws in place of its default, or `null` for none. Leave
-		 * it unset and pass {@link Empty.Icon} yourself when `kind` is unset.
+		 * Why it is empty; draws that cause's icon, tone and frame. An {@link Empty.Icon}
+		 * among the children takes the default icon's place, and a `hidden` one leaves none.
 		 */
-		icon?: RemixNode;
+		kind?: Kind;
 		/** Default: `"default"`. */
 		size?: Size;
 		/** The panel's compound parts: {@link Empty.Icon}, {@link Empty.Title}, {@link Empty.Description}, {@link Empty.Action}, or any other content. */
@@ -105,7 +106,7 @@ export namespace Empty {
 	 */
 	export interface IconProps extends TagProps<"div"> {
 		/** Icon graphic rendered inside the icon well. */
-		children: RemixNode;
+		children?: RemixNode;
 	}
 
 	/**
@@ -180,9 +181,8 @@ export namespace Empty {
  */
 export function Empty(handle: Handle<Empty.Props>) {
 	return () => {
-		let { color, kind, icon, size = "default", children, mix, ...rest } = handle.props;
+		let { color, kind, size = "default", children, mix, ...rest } = handle.props;
 		let resolvedColor = color ?? (kind ? COLOR_BY_KIND[kind] : DEFAULT_COLOR);
-		let leading = kind && icon !== null ? (icon ?? <EmptyKindIcon kind={kind} />) : null;
 
 		return (
 			<div
@@ -209,6 +209,14 @@ export function Empty(handle: Handle<Empty.Props>) {
 						),
 						when('&[data-kind="permission"], &[data-kind="error"]', raw({ borderStyle: "solid" })),
 						/**
+						 * The kind's own icon gives way to an icon the caller writes, wherever in the panel
+						 * they write it.
+						 */
+						when(
+							`&:has(> [${PART}="icon"]:not([data-empty-default])) > [data-empty-default]`,
+							raw({ display: "none" }),
+						),
+						/**
 						 * The card around a compact state is its frame, so the state draws none of its own:
 						 * the icon carries the tone and the copy sits flush with the card's edges.
 						 */
@@ -227,7 +235,11 @@ export function Empty(handle: Handle<Empty.Props>) {
 					mix,
 				)}
 			>
-				{leading ? <Empty.Icon>{leading}</Empty.Icon> : null}
+				{kind ? (
+					<Empty.Icon data-empty-default="">
+						<EmptyKindIcon kind={kind} />
+					</Empty.Icon>
+				) : null}
 				{children}
 			</div>
 		);
@@ -255,10 +267,12 @@ function EmptyKindIcon(handle: Handle<{ kind: Empty.Kind }>) {
 /**
  * Renders {@link Empty.IconProps.children} as the icon well: a fully
  * rounded, tinted badge framing an icon graphic hidden from assistive
- * technology, since {@link Empty.Title}'s text already names the state.
+ * technology, since {@link Empty.Title}'s text already names the state. Inside
+ * a panel with a `kind`, it replaces the kind's icon; a `hidden` one removes it.
  *
  * @param handle Runtime handle carrying the host `<div>`'s props.
  * @returns The render function producing the icon well's markup.
+ * @example <Empty.Icon><CompassIcon /></Empty.Icon>
  */
 Empty.Icon = function EmptyIcon(handle: Handle<Empty.IconProps>) {
 	return () => {
@@ -268,6 +282,7 @@ Empty.Icon = function EmptyIcon(handle: Handle<Empty.IconProps>) {
 			<div
 				{...rest}
 				data-slot="icon"
+				data-empty-part="icon"
 				mix={mergeMix(
 					[
 						attrs({ "aria-hidden": DEFAULT_ICON_ARIA_HIDDEN }),
@@ -283,6 +298,7 @@ Empty.Icon = function EmptyIcon(handle: Handle<Empty.IconProps>) {
 						fg("currentcolor"),
 						border(colorMix("oklab", { color: "currentcolor", weight: 20 }, "transparent")),
 						bg(colorMix("oklab", { color: "currentcolor", weight: 10 }, "transparent")),
+						when("&[hidden]", raw({ display: "none" })),
 					],
 					mix,
 				)}

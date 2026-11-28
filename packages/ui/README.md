@@ -180,7 +180,7 @@ Every export carries JSDoc, so the editor shows each full signature.
 - `CharacterCount` — island: a ring and the characters left for a limited field; load
   `@sdxc/ui/character-count`, and check `countCharacters()` on the server.
 - `Autocomplete` — a text field over a styled, filtered suggestion list (icons, descriptions, a
-  heading), with a native `<datalist>` without script; load `@sdxc/ui/autocomplete` for its island.
+  `.Heading`, an `.Empty`), with a native `<datalist>` without script; load `@sdxc/ui/autocomplete` for its island.
 
 ### Components: overlays and menus
 
@@ -406,8 +406,8 @@ Dashboard and workspace components.
 - `GridList`, `Tree` — an interactive row list, and nested `<details>`. `Tree.Leaf` file rows, `Tree.Filter` (with `Tree.NoMatches`) and `Tree.Navigation` make it a file browser.
 - `DropIndicator` — the bar marking where a dragged row will land.
 - `Toast` — a notification stacked by `Toast.Region`, queued by a `Toaster`.
-- `Skeleton`, `Empty` — a loading block, and an empty-state panel; `Skeleton.Text` bars real
-  content laid out unseen, so a placeholder wraps like its text.
+- `Skeleton`, `Empty` — a loading block, and an empty-state panel whose `.Icon` replaces the
+  kind's icon; `Skeleton.Text` bars real content laid out unseen, so a placeholder wraps like its text.
 - `TabBar` — a phone's bottom tab bar that reserves its height and hides where the sidebar shows.
 - `Board` — kanban columns (`.Column` holding `.ColumnHeader`, `.ColumnEmpty` and `.Cards`) of cards, built on the `sortable()` mixin: a drag or Shift+Arrow moves a
   card and posts the card's own move form, which its menu also submits without script.

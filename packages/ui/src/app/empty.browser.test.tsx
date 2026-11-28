@@ -101,19 +101,31 @@ describe("Empty kinds", () => {
 
 	test("takes an icon override, or none at all", () => {
 		let custom = mount(
-			<Empty kind="first-run" icon={<span data-testid="mark">*</span>}>
+			<Empty kind="first-run">
+				<Empty.Icon>
+					<span data-testid="mark">*</span>
+				</Empty.Icon>
 				<Empty.Title>Create your first monitor</Empty.Title>
 			</Empty>,
 		);
-		expect(custom.querySelector('[data-slot="icon"] [data-testid="mark"]')).not.toBeNull();
+		let shown = [...custom.querySelectorAll<HTMLElement>('[data-slot="icon"]')].filter(
+			(icon) => getComputedStyle(icon).display !== "none",
+		);
+		expect(shown).toHaveLength(1);
+		expect(shown[0]!.querySelector('[data-testid="mark"]')).not.toBeNull();
 
 		mounted?.cleanup();
 		let bare = mount(
-			<Empty kind="first-run" icon={null}>
+			<Empty kind="first-run">
+				<Empty.Icon hidden />
 				<Empty.Title>Create your first monitor</Empty.Title>
 			</Empty>,
 		);
-		expect(bare.querySelector('[data-slot="icon"]')).toBeNull();
+		for (let icon of bare.querySelectorAll<HTMLElement>('[data-slot="icon"]')) {
+			expect(getComputedStyle(icon).display).toBe("none");
+		}
+		let title = bare.querySelector<HTMLElement>('[data-slot="title"]')!;
+		expect(title.getBoundingClientRect().top - bare.getBoundingClientRect().top).toBeLessThan(40);
 	});
 
 	test("lets color override the kind's tone", () => {
