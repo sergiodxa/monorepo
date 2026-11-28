@@ -26,8 +26,15 @@ import { TabbedStage } from "./tabbed-stage.js";
 describe("composition craft", () => {
 	test("ProductFrame draws chrome around children", async () => {
 		let html = await renderToString(
-			<ProductFrame lights title="App" url="app.example.com">
-				<div>Stage</div>
+			<ProductFrame>
+				<ProductFrame.Chrome>
+					<ProductFrame.Lights />
+					<ProductFrame.Title>App</ProductFrame.Title>
+					<ProductFrame.Url>app.example.com</ProductFrame.Url>
+				</ProductFrame.Chrome>
+				<ProductFrame.Body>
+					<div>Stage</div>
+				</ProductFrame.Body>
 			</ProductFrame>,
 		);
 
@@ -39,7 +46,14 @@ describe("composition craft", () => {
 	});
 
 	test("CodeStage renders a titled mono body", async () => {
-		let html = await renderToString(<CodeStage title="install.sh">bun add @sdxc/ui</CodeStage>);
+		let html = await renderToString(
+			<CodeStage>
+				<CodeStage.Header>
+					<CodeStage.Title>install.sh</CodeStage.Title>
+				</CodeStage.Header>
+				<CodeStage.Body>bun add @sdxc/ui</CodeStage.Body>
+			</CodeStage>,
+		);
 
 		expect(html).toContain('data-slot="code-stage"');
 		expect(html).toContain("install.sh");
@@ -97,11 +111,17 @@ describe("composition craft", () => {
 	test("InstallTabs and TabbedStage switch with radios", async () => {
 		let install = await renderToString(
 			<InstallTabs name="pkg" aria-label="Install">
-				<InstallTabs.Option value="bun" label="bun" defaultChecked>
-					bun add @sdxc/ui
+				<InstallTabs.Option value="bun" defaultChecked>
+					<InstallTabs.Label>bun</InstallTabs.Label>
+					<InstallTabs.Panel>
+						<InstallTabs.Command>bun add @sdxc/ui</InstallTabs.Command>
+					</InstallTabs.Panel>
 				</InstallTabs.Option>
-				<InstallTabs.Option value="npm" label="npm">
-					npm add @sdxc/ui
+				<InstallTabs.Option value="npm">
+					<InstallTabs.Label>npm</InstallTabs.Label>
+					<InstallTabs.Panel>
+						<InstallTabs.Command>npm add @sdxc/ui</InstallTabs.Command>
+					</InstallTabs.Panel>
 				</InstallTabs.Option>
 			</InstallTabs>,
 		);
@@ -112,11 +132,17 @@ describe("composition craft", () => {
 
 		let stage = await renderToString(
 			<TabbedStage name="demo" aria-label="Product views">
-				<TabbedStage.Item value="inbox" label="Inbox" defaultChecked>
-					Inbox shot
+				<TabbedStage.Item value="inbox" defaultChecked>
+					<TabbedStage.Tab>
+						<TabbedStage.Label>Inbox</TabbedStage.Label>
+					</TabbedStage.Tab>
+					<TabbedStage.Panel>Inbox shot</TabbedStage.Panel>
 				</TabbedStage.Item>
-				<TabbedStage.Item value="board" label="Board">
-					Board shot
+				<TabbedStage.Item value="board">
+					<TabbedStage.Tab>
+						<TabbedStage.Label>Board</TabbedStage.Label>
+					</TabbedStage.Tab>
+					<TabbedStage.Panel>Board shot</TabbedStage.Panel>
 				</TabbedStage.Item>
 			</TabbedStage>,
 		);
@@ -130,10 +156,15 @@ describe("composition craft", () => {
 		let html = await renderToString(
 			<ProofStrip>
 				<LogoCloud muted>
-					<span>Acme</span>
+					<LogoCloud.Marks>
+						<span>Acme</span>
+					</LogoCloud.Marks>
 				</LogoCloud>
 				<StatStrip>
-					<StatStrip.Item label="Packages">80+</StatStrip.Item>
+					<StatStrip.Item>
+						<StatStrip.Figure>80+</StatStrip.Figure>
+						<StatStrip.Label>Packages</StatStrip.Label>
+					</StatStrip.Item>
 				</StatStrip>
 			</ProofStrip>,
 		);

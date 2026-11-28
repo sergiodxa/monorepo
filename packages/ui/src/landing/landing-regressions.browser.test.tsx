@@ -19,6 +19,7 @@ import { LinkButton } from "../components/link-button.js";
 import { landingCtaChrome } from "../styles/landing.js";
 
 import { Feature } from "./feature.js";
+import { LandingHeader } from "./landing-header.js";
 import { LandingHero } from "./landing-hero.js";
 import { StatStrip } from "./stat-strip.js";
 
@@ -109,9 +110,18 @@ describe("landing regressions", () => {
 	test("a stat strip spans an odd last figure across the row on a phone", () => {
 		let root = mount(
 			<StatStrip>
-				<StatStrip.Item label="Uptime">99.99%</StatStrip.Item>
-				<StatStrip.Item label="Regions">12</StatStrip.Item>
-				<StatStrip.Item label="Checks a day">4M</StatStrip.Item>
+				<StatStrip.Item>
+					<StatStrip.Figure>99.99%</StatStrip.Figure>
+					<StatStrip.Label>Uptime</StatStrip.Label>
+				</StatStrip.Item>
+				<StatStrip.Item>
+					<StatStrip.Figure>12</StatStrip.Figure>
+					<StatStrip.Label>Regions</StatStrip.Label>
+				</StatStrip.Item>
+				<StatStrip.Item>
+					<StatStrip.Figure>4M</StatStrip.Figure>
+					<StatStrip.Label>Checks a day</StatStrip.Label>
+				</StatStrip.Item>
 			</StatStrip>,
 			375,
 		);
@@ -124,9 +134,18 @@ describe("landing regressions", () => {
 	test("a stat strip sets every figure on one row from the lg container", () => {
 		let root = mount(
 			<StatStrip>
-				<StatStrip.Item label="Uptime">99.99%</StatStrip.Item>
-				<StatStrip.Item label="Regions">12</StatStrip.Item>
-				<StatStrip.Item label="Checks a day">4M</StatStrip.Item>
+				<StatStrip.Item>
+					<StatStrip.Figure>99.99%</StatStrip.Figure>
+					<StatStrip.Label>Uptime</StatStrip.Label>
+				</StatStrip.Item>
+				<StatStrip.Item>
+					<StatStrip.Figure>12</StatStrip.Figure>
+					<StatStrip.Label>Regions</StatStrip.Label>
+				</StatStrip.Item>
+				<StatStrip.Item>
+					<StatStrip.Figure>4M</StatStrip.Figure>
+					<StatStrip.Label>Checks a day</StatStrip.Label>
+				</StatStrip.Item>
 			</StatStrip>,
 			900,
 		);
@@ -143,7 +162,12 @@ describe("landing regressions", () => {
 		}
 		let root = mount(
 			<div style={{ backgroundColor: "var(--ui-bg)" }}>
-				<LandingHero tone="plain" title="Uptime" description="Know before your users do." />
+				<LandingHero tone="plain">
+					<LandingHero.Header>
+						<LandingHeader.Title>Uptime</LandingHeader.Title>
+						<LandingHeader.Description>Know before your users do.</LandingHeader.Description>
+					</LandingHero.Header>
+				</LandingHero>
 			</div>,
 			720,
 		);

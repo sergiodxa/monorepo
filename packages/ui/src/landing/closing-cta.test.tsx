@@ -11,15 +11,20 @@ import { describe, expect, test } from "vitest";
 import { Button } from "../components/button.js";
 
 import { ClosingCta } from "./closing-cta.js";
+import { LandingHeader } from "./landing-header.js";
 
 describe("ClosingCta", () => {
 	test("renders inverse tone with title and CTA cluster", async () => {
 		let html = await renderToString(
-			<ClosingCta
-				title="Built for the future"
-				description="Start in minutes."
-				actions={<Button size="lg">Get started</Button>}
-			/>,
+			<ClosingCta>
+				<LandingHeader layout="center">
+					<LandingHeader.Title>Built for the future</LandingHeader.Title>
+					<LandingHeader.Description>Start in minutes.</LandingHeader.Description>
+					<LandingHeader.Actions>
+						<Button size="lg">Get started</Button>
+					</LandingHeader.Actions>
+				</LandingHeader>
+			</ClosingCta>,
 		);
 
 		expect(html).toContain("Built for the future");

@@ -122,8 +122,10 @@ function contrast(text: string, backdrop: string): number {
 function band(tone: LandingSection.Tone): RemixNode {
 	return (
 		<LandingSection tone={tone}>
-			<LandingHeader eyebrow="Ready when you are" description="Send your first event today.">
-				Ship usage pricing
+			<LandingHeader>
+				<LandingHeader.Eyebrow>Ready when you are</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Ship usage pricing</LandingHeader.Title>
+				<LandingHeader.Description>Send your first event today.</LandingHeader.Description>
 			</LandingHeader>
 		</LandingSection>
 	);
@@ -230,7 +232,9 @@ describe("band tokens", () => {
 				<>
 					{band("plain")}
 					<LandingSection tone="tinted" inset>
-						<LandingHeader>Inset</LandingHeader>
+						<LandingHeader>
+							<LandingHeader.Title>Inset</LandingHeader.Title>
+						</LandingHeader>
 					</LandingSection>
 				</>,
 				width,
@@ -246,7 +250,9 @@ describe("band tokens", () => {
 	test("an inset band frames the content measure instead of the viewport", () => {
 		let root = mount(
 			<LandingSection tone="tinted" inset>
-				<LandingHeader>Inset</LandingHeader>
+				<LandingHeader>
+					<LandingHeader.Title>Inset</LandingHeader.Title>
+				</LandingHeader>
 			</LandingSection>,
 			1440,
 		);
@@ -276,7 +282,12 @@ describe("band tokens", () => {
 	test("the hero lead sets 16–18px on a phone and 20px wide", () => {
 		let sizes = [375, 1440].map((width) => {
 			let root = mount(
-				<LandingHero title="Uptime" description="Know before your users do." />,
+				<LandingHero>
+					<LandingHero.Header>
+						<LandingHeader.Title>Uptime</LandingHeader.Title>
+						<LandingHeader.Description>Know before your users do.</LandingHeader.Description>
+					</LandingHero.Header>
+				</LandingHero>,
 				width,
 			);
 			let lead = getComputedStyle(root.querySelector("p")!);
@@ -305,14 +316,24 @@ describe("band tokens", () => {
 			>
 				<Button mix={[landingCtaChrome()]}>Start</Button>
 				<LandingSection tone="tinted">
-					<LandingHeader eyebrow="Platform">
-						Know <AccentText>first</AccentText>
+					<LandingHeader>
+						<LandingHeader.Eyebrow>Platform</LandingHeader.Eyebrow>
+						<LandingHeader.Title>
+							Know <AccentText>first</AccentText>
+						</LandingHeader.Title>
 					</LandingHeader>
 				</LandingSection>
-				<ProductFrame title="App">
-					<div>Shot</div>
+				<ProductFrame>
+					<ProductFrame.Chrome>
+						<ProductFrame.Title>App</ProductFrame.Title>
+					</ProductFrame.Chrome>
+					<ProductFrame.Body>
+						<div>Shot</div>
+					</ProductFrame.Body>
 				</ProductFrame>
-				<CodeStage variant="slab">let a = 1</CodeStage>
+				<CodeStage variant="slab">
+					<CodeStage.Body>let a = 1</CodeStage.Body>
+				</CodeStage>
 			</div>,
 		);
 		let label = getComputedStyle(root.querySelector("header span[data-variant]")!);

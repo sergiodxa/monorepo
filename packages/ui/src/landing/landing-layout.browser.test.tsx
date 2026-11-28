@@ -52,8 +52,14 @@ describe("landing layout", () => {
 		let root = mount(
 			<ProofStrip>
 				<StatStrip>
-					<StatStrip.Item label="Packages">80+</StatStrip.Item>
-					<StatStrip.Item label="Patterns">5</StatStrip.Item>
+					<StatStrip.Item>
+						<StatStrip.Figure>80+</StatStrip.Figure>
+						<StatStrip.Label>Packages</StatStrip.Label>
+					</StatStrip.Item>
+					<StatStrip.Item>
+						<StatStrip.Figure>5</StatStrip.Figure>
+						<StatStrip.Label>Patterns</StatStrip.Label>
+					</StatStrip.Item>
 				</StatStrip>
 			</ProofStrip>,
 		);
@@ -72,8 +78,16 @@ describe("landing layout", () => {
 	test("an eyebrow keeps its own width beside a start-aligned title", () => {
 		let root = mount(
 			<>
-				<LandingHeader eyebrow="New">Title</LandingHeader>
-				<LandingHero eyebrow="Patterns" title="Title" />
+				<LandingHeader>
+					<LandingHeader.Eyebrow>New</LandingHeader.Eyebrow>
+					<LandingHeader.Title>Title</LandingHeader.Title>
+				</LandingHeader>
+				<LandingHero>
+					<LandingHero.Header>
+						<LandingHeader.Eyebrow>Patterns</LandingHeader.Eyebrow>
+						<LandingHeader.Title>Title</LandingHeader.Title>
+					</LandingHero.Header>
+				</LandingHero>
 			</>,
 		);
 
@@ -84,9 +98,14 @@ describe("landing layout", () => {
 
 	test("a two-column FAQ stacked in a narrow band reads as one continuous list", () => {
 		let root = mount(
-			<FaqBand title="Questions" columns={2}>
-				<Accordion>{question("One")}</Accordion>
-				<Accordion>{question("Two")}</Accordion>
+			<FaqBand columns={2}>
+				<LandingHeader>
+					<LandingHeader.Title>Questions</LandingHeader.Title>
+				</LandingHeader>
+				<FaqBand.Questions>
+					<Accordion>{question("One")}</Accordion>
+					<Accordion>{question("Two")}</Accordion>
+				</FaqBand.Questions>
 			</FaqBand>,
 		);
 		let [first, second] = [...root.querySelectorAll("[data-columns] > div > *")].map((column) =>
@@ -97,7 +116,14 @@ describe("landing layout", () => {
 	});
 
 	test("an inverse closing band draws its heading in the on-solid color", () => {
-		let root = mount(<ClosingCta title="Ready?" description="Lead" />);
+		let root = mount(
+			<ClosingCta>
+				<LandingHeader layout="center">
+					<LandingHeader.Title>Ready?</LandingHeader.Title>
+					<LandingHeader.Description>Lead</LandingHeader.Description>
+				</LandingHeader>
+			</ClosingCta>,
+		);
 		let section = root.querySelector('[data-tone="inverse"]')!;
 		let heading = root.querySelector("h1, h2")!;
 

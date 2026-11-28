@@ -40,14 +40,25 @@ async function outline(node: RemixNode) {
 function page() {
 	return (
 		<>
-			<LandingHero title="Hero" />
-			<FeatureBand title="Features" columns={2}>
-				<Feature>
-					<Feature.Title>Cell</Feature.Title>
-				</Feature>
+			<LandingHero>
+				<LandingHero.Header>
+					<LandingHeader.Title>Hero</LandingHeader.Title>
+				</LandingHero.Header>
+			</LandingHero>
+			<FeatureBand layout="grid" columns={2}>
+				<LandingHeader>
+					<LandingHeader.Title>Features</LandingHeader.Title>
+				</LandingHeader>
+				<FeatureBand.Body>
+					<Feature>
+						<Feature.Title>Cell</Feature.Title>
+					</Feature>
+				</FeatureBand.Body>
 			</FeatureBand>
 			<LandingSection>
-				<LandingHeader>Platform</LandingHeader>
+				<LandingHeader>
+					<LandingHeader.Title>Platform</LandingHeader.Title>
+				</LandingHeader>
 				<Bento>
 					<Bento.Cell>
 						<Bento.Title>Bento cell</Bento.Title>
@@ -55,21 +66,50 @@ function page() {
 				</Bento>
 			</LandingSection>
 			<LandingSection>
-				<LandingHeader>Steps</LandingHeader>
+				<LandingHeader>
+					<LandingHeader.Title>Steps</LandingHeader.Title>
+				</LandingHeader>
 				<StepList>
-					<StepList.Item title="Step">Body</StepList.Item>
+					<StepList.Item>
+						<StepList.Title>Step</StepList.Title>
+						<StepList.Body>Body</StepList.Body>
+					</StepList.Item>
 				</StepList>
 			</LandingSection>
-			<FeatureBand layout="steps" title="How">
-				<StepList.Item title="Band step">Body</StepList.Item>
+			<FeatureBand layout="steps">
+				<LandingHeader>
+					<LandingHeader.Title>How</LandingHeader.Title>
+				</LandingHeader>
+				<FeatureBand.Body>
+					<StepList.Item>
+						<StepList.Title>Band step</StepList.Title>
+						<StepList.Body>Body</StepList.Body>
+					</StepList.Item>
+				</FeatureBand.Body>
 			</FeatureBand>
-			<PricingBand title="Pricing">
-				<PricingBand.Plan name="Team" price="$29" action={<a href="/signup">Start</a>} />
+			<PricingBand>
+				<LandingHeader>
+					<LandingHeader.Title>Pricing</LandingHeader.Title>
+				</LandingHeader>
+				<PricingBand.Plans>
+					<PricingBand.Plan>
+						<PricingBand.Name>Team</PricingBand.Name>
+					</PricingBand.Plan>
+				</PricingBand.Plans>
 			</PricingBand>
-			<FaqBand title="FAQ">
-				<div />
+			<FaqBand>
+				<LandingHeader>
+					<LandingHeader.Title>FAQ</LandingHeader.Title>
+				</LandingHeader>
+				<FaqBand.Questions>
+					<div />
+				</FaqBand.Questions>
 			</FaqBand>
-			<ClosingCta title="Start" />
+			<ClosingCta>
+				<LandingHeader layout="center">
+					<LandingHeader.Title>Start</LandingHeader.Title>
+				</LandingHeader>
+			</ClosingCta>
 		</>
 	);
 }
@@ -103,9 +143,15 @@ describe("landing heading outline", () => {
 	test("a page nested under an ambient level shifts every heading by that level", async () => {
 		let headings = await outline(
 			<HeadingScope level={2}>
-				<LandingHero title="Hero" />
+				<LandingHero>
+					<LandingHero.Header>
+						<LandingHeader.Title>Hero</LandingHeader.Title>
+					</LandingHero.Header>
+				</LandingHero>
 				<LandingSection>
-					<LandingHeader>Band</LandingHeader>
+					<LandingHeader>
+						<LandingHeader.Title>Band</LandingHeader.Title>
+					</LandingHeader>
 				</LandingSection>
 			</HeadingScope>,
 		);
@@ -116,9 +162,13 @@ describe("landing heading outline", () => {
 	test("a band nested in a band titles one level under it", async () => {
 		let headings = await outline(
 			<LandingSection>
-				<LandingHeader>Outer</LandingHeader>
+				<LandingHeader>
+					<LandingHeader.Title>Outer</LandingHeader.Title>
+				</LandingHeader>
 				<LandingSection>
-					<LandingHeader>Inner</LandingHeader>
+					<LandingHeader>
+						<LandingHeader.Title>Inner</LandingHeader.Title>
+					</LandingHeader>
 				</LandingSection>
 			</LandingSection>,
 		);
@@ -129,9 +179,15 @@ describe("landing heading outline", () => {
 	test("an explicit level wins on the hero and on a band", async () => {
 		let headings = await outline(
 			<>
-				<LandingHero level={2} title="Hero" />
+				<LandingHero level={2}>
+					<LandingHero.Header>
+						<LandingHeader.Title>Hero</LandingHeader.Title>
+					</LandingHero.Header>
+				</LandingHero>
 				<LandingSection level={4}>
-					<LandingHeader>Band</LandingHeader>
+					<LandingHeader>
+						<LandingHeader.Title>Band</LandingHeader.Title>
+					</LandingHeader>
 				</LandingSection>
 			</>,
 		);
