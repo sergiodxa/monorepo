@@ -71,7 +71,7 @@ export namespace Rails {
  * @returns The render function producing the framed column.
  * @example
  * <Rails ruled marks="corners">
- * 	<LandingHeader eyebrow={t("grid.eyebrow")}>{t("grid.title")}</LandingHeader>
+ * 	<LandingHeader><LandingHeader.Title>{t("grid.title")}</LandingHeader.Title></LandingHeader>
  * </Rails>
  */
 export function Rails(handle: Handle<Rails.Props>) {

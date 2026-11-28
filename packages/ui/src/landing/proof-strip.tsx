@@ -47,12 +47,17 @@ export namespace ProofStrip {
  * @returns The render function producing the strip's markup.
  * @example
  * <ProofStrip>
- * 	<LogoCloud muted>{marks}</LogoCloud>
+ * 	<LogoCloud muted>
+ * 		<LogoCloud.Marks>{marks}</LogoCloud.Marks>
+ * 	</LogoCloud>
  * </ProofStrip>
  * @example
  * <ProofStrip>
  * 	<StatStrip>
- * 		<StatStrip.Item label={t("stats.uptime")}>99.99%</StatStrip.Item>
+ * 		<StatStrip.Item>
+ * 			<StatStrip.Figure>99.99%</StatStrip.Figure>
+ * 			<StatStrip.Label>{t("stats.uptime")}</StatStrip.Label>
+ * 		</StatStrip.Item>
  * 	</StatStrip>
  * </ProofStrip>
  */

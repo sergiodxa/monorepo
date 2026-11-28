@@ -37,8 +37,10 @@ describe("LandingHeader split", () => {
 	/** A split header with an eyebrow, a two-line title and a short lead. */
 	function split(width: number): HTMLElement {
 		return mount(
-			<LandingHeader layout="split" eyebrow="Observability" description="Every request, traced.">
-				Know what your functions did, and why
+			<LandingHeader layout="split">
+				<LandingHeader.Eyebrow>Observability</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Know what your functions did, and why</LandingHeader.Title>
+				<LandingHeader.Description>Every request, traced.</LandingHeader.Description>
 			</LandingHeader>,
 			width,
 		);
@@ -60,12 +62,14 @@ describe("LandingHeader split", () => {
 
 	test("keeps the eyebrow on the title when the lead runs taller than the title", () => {
 		let host = mount(
-			<LandingHeader
-				layout="split"
-				eyebrow="How it works"
-				description="Margin transcribes the call, then writes notes that each end in a timestamp. Follow one and you land on the line it came from, so a note is checked in a click, not trusted on faith."
-			>
-				Every note points at a line
+			<LandingHeader layout="split">
+				<LandingHeader.Eyebrow>How it works</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Every note points at a line</LandingHeader.Title>
+				<LandingHeader.Description>
+					Margin transcribes the call, then writes notes that each end in a timestamp. Follow one
+					and you land on the line it came from, so a note is checked in a click, not trusted on
+					faith.
+				</LandingHeader.Description>
 			</LandingHeader>,
 			1024,
 		);
@@ -102,8 +106,12 @@ describe("LandingHeader split", () => {
 describe("LandingHeader statement and subtitle", () => {
 	test("mutes the title around its strong claim and sets the subtitle at title size", () => {
 		let host = mount(
-			<LandingHeader tone="statement" subtitle="The rest, in grey.">
-				<strong>Linear is built for speed.</strong> Every interaction under 50ms.
+			<LandingHeader>
+				<LandingHeader.Title tone="statement">
+					<strong>Linear is built for speed.</strong>
+					Every interaction under 50ms.
+					<LandingHeader.Subtitle>The rest, in grey.</LandingHeader.Subtitle>
+				</LandingHeader.Title>
 			</LandingHeader>,
 			1024,
 		);
@@ -121,7 +129,12 @@ describe("LandingHeader statement and subtitle", () => {
 describe("LandingHeader action", () => {
 	test("sets the action at the row's end on the title's last line, and wraps it under on a phone", () => {
 		let wide = mount(
-			<LandingHeader action={<a href="/courses">See all</a>}>Flagship training</LandingHeader>,
+			<LandingHeader>
+				<LandingHeader.Title>Flagship training</LandingHeader.Title>
+				<LandingHeader.Action>
+					<a href="/courses">See all</a>
+				</LandingHeader.Action>
+			</LandingHeader>,
 			1024,
 		);
 		let action = find(wide, '[data-slot="landing-header-action"]');
@@ -136,8 +149,11 @@ describe("LandingHeader action", () => {
 
 		document.body.replaceChildren();
 		let narrow = mount(
-			<LandingHeader action={<a href="/courses">See all of the courses</a>}>
-				Flagship training for every team
+			<LandingHeader>
+				<LandingHeader.Title>Flagship training for every team</LandingHeader.Title>
+				<LandingHeader.Action>
+					<a href="/courses">See all of the courses</a>
+				</LandingHeader.Action>
 			</LandingHeader>,
 			320,
 		);

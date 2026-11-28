@@ -273,7 +273,7 @@ Landing bands, composition craft and animated visuals. Every piece imports from
 **Bands and primitives**
 
 - `LandingSection` — landing band (`tone` incl. `brand` | `gradient`, `spacing`, `align`, `ruled`, `inset`, `variant="frame"`).
-- `LandingHeader` — eyebrow + chapter title + lead (`eyebrowVariant`: `mono` | `quiet` | `soft` | `pill` | `numbered`).
+- `LandingHeader` — band or hero opening from parts (`.Eyebrow`, `.Title`, `.Subtitle`, `.Description`, `.Actions`, `.Release`, `.Note`, `.Proof`, `.Action`; `layout`: `stack` | `center` | `split`, `size`: `chapter` | `display`).
 - `Split`, `Split.Copy`, `Split.Media` — two-column band content (`lean`, optional `checks`).
 - `StatStrip` — numeric proof strip from parts (`.Item`, `.Figure`, `.Label`; `ruled` | `gap`).
 - `LogoCloud` — adopter marks at `--ui-landing-logo-height` from parts (`.Label`, `.Marks`; `layout`, `muted`).
@@ -283,13 +283,14 @@ Landing bands, composition craft and animated visuals. Every piece imports from
 
 - `LandingHero` — eyebrow, display title, lead, `CtaGroup`, `note`, `proof`, media (`mediaPlacement`: `below` | `end` | `background`).
 - `SiteHeader` — sticky bar from parts (`.Brand`, `.Nav`, `.Link`, `.Group`, `.Panel`, `.Actions`, `.Action`, `.Tools`, `.Sheet`) written once for the bar and the phone sheet (`variant`, `collapseAt`, `prefetch`).
+- `LandingHero` — hero from parts (`.Header` taking `LandingHeader` parts, `.Media` with `variant="background"`, `.Backdrop`, `.Below`; `layout`: `stack` | `split`).
 - `SiteFooter` — page footer from parts (`.Brand`, `.Columns`, `.Newsletter`, `.Bottom`, `.Wordmark`); link columns never leave a short last row.
 - `ProofStrip` — compact ruled band for `LogoCloud` and/or `StatStrip` children.
-- `FeatureBand` — header + `layout`: `split` | `grid` | `steps` | `stage` | `timeline`; split `mediaSide` (`start` | `end`) and `lean`.
+- `FeatureBand` — a `LandingHeader` over `.Body`, or `.Copy` beside `.Media` in the order written (`layout`: `split` | `grid` | `steps` | `stage` | `timeline`, `lean`).
 - `PricingBand` — plan cards from parts (`.Plans`, `.Plan`, `.PlanHeader`, `.Name`, `.Price`, `.Period`, `.Description`, `.Action`); a `featured` plan inverts and leads on phones.
 - `TestimonialBand` — quote cards from parts (`.Quotes`, `.Quote`, `.Logo`, `.Text`, `.Caption`, `.Avatar`, `.Name`, `.JobTitle`, `.Link`); `layout="carousel"`, `variant="featured"` quote.
-- `FaqBand` — header + one or two `Accordion` columns (`columns={1|2}`).
-- `ClosingCta` — inverse/tinted close with title, lead, and actions.
+- `FaqBand` — a `LandingHeader` over `.Questions`, one or two `Accordion` columns (`columns={1|2}`).
+- `ClosingCta` — inverse/tinted close around a centered `LandingHeader`.
 - `FlowDiagram` — animated run: a `trigger`, `steps` passing along a rail, then `.Outcome` and `.Footnote`.
 - `SequenceDiagram` — animated exchange: `actors` on lifelines and `messages` travelling between them in order (`.Outcome`, `.Footnote`).
 - `FanOutDiagram` — animated one-to-many: a `source` reaching every one of its `targets` (`direction="in"` for many-to-one; `.Outcome`, `.Footnote`).

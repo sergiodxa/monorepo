@@ -134,7 +134,7 @@ export namespace TestimonialBand {
  * @returns The render function producing the band's markup.
  * @example
  * <TestimonialBand>
- * 	<LandingHeader>{t("quotes.title")}</LandingHeader>
+ * 	<LandingHeader><LandingHeader.Title>{t("quotes.title")}</LandingHeader.Title></LandingHeader>
  * 	<TestimonialBand.Quotes>{quotes}</TestimonialBand.Quotes>
  * </TestimonialBand>
  */

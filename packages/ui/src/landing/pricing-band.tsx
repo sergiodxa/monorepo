@@ -134,7 +134,7 @@ export namespace PricingBand {
  * @returns The render function producing the band's markup.
  * @example
  * <PricingBand>
- * 	<LandingHeader>{t("pricing.title")}</LandingHeader>
+ * 	<LandingHeader><LandingHeader.Title>{t("pricing.title")}</LandingHeader.Title></LandingHeader>
  * 	<PricingBand.Plans>{plans}</PricingBand.Plans>
  * </PricingBand>
  */

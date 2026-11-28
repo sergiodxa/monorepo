@@ -21,9 +21,9 @@ import { eyebrow } from "../styles/landing.js";
  */
 export namespace Eyebrow {
 	/**
-	 * Props accepted by {@link Eyebrow}.
+	 * Props accepted by {@link Eyebrow}; any other attribute lands on the label's element.
 	 */
-	export interface Props {
+	export interface Props extends Omit<TagProps<"span">, "children" | "mix" | "slot"> {
 		/** Which look the label draws. */
 		variant: LandingEyebrowVariant | "special";
 		/** Turns the label into a link with a trailing arrow. */
@@ -47,7 +47,7 @@ export namespace Eyebrow {
  */
 export function Eyebrow(handle: Handle<Eyebrow.Props>) {
 	return () => {
-		let { children, href, index, mix, slot, variant } = handle.props;
+		let { children, href, index, mix, slot, variant, ...rest } = handle.props;
 		let resolvedSlot = slot ?? "eyebrow";
 		let content = (
 			<>
@@ -60,6 +60,7 @@ export function Eyebrow(handle: Handle<Eyebrow.Props>) {
 		if (href) {
 			return (
 				<a
+					{...(rest as Record<string, unknown>)}
 					href={href}
 					data-slot={resolvedSlot}
 					data-variant={variant}
@@ -71,7 +72,12 @@ export function Eyebrow(handle: Handle<Eyebrow.Props>) {
 		}
 
 		return (
-			<span data-slot={resolvedSlot} data-variant={variant} mix={mergeMix(eyebrow(), mix)}>
+			<span
+				{...rest}
+				data-slot={resolvedSlot}
+				data-variant={variant}
+				mix={mergeMix(eyebrow(), mix)}
+			>
 				{content}
 			</span>
 		);

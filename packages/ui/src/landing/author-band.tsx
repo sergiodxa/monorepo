@@ -87,7 +87,7 @@ export namespace AuthorBand {
  * <AuthorBand>
  * 	<AuthorBand.Portrait><img src={portrait} alt="Odile Varga at her drafting table" /></AuthorBand.Portrait>
  * 	<AuthorBand.Copy>
- * 		<LandingHeader eyebrow={t("author.eyebrow")} description={t("author.bio")}>{t("author.title")}</LandingHeader>
+ * 		<LandingHeader><LandingHeader.Title>{t("author.title")}</LandingHeader.Title></LandingHeader>
  * 		<AuthorBand.Byline><AuthorBand.Name>Odile Varga</AuthorBand.Name></AuthorBand.Byline>
  * 	</AuthorBand.Copy>
  * </AuthorBand>
