@@ -43,8 +43,6 @@ export namespace StoryViewer {
 	export interface GroupProps extends Omit<TagProps<"article">, "children"> {
 		/** The group's accessible name, such as "Mara Quint's story". */
 		label: string;
-		/** What sits under the progress bars: the person, how long ago, a menu. */
-		header?: RemixNode;
 		/** Each segment's length in seconds, in order, which times its progress bar. */
 		durations: number[];
 		/** The segment the group shows first. */
@@ -57,9 +55,10 @@ export namespace StoryViewer {
 		nextHref: string;
 		/** The tap zones' names. */
 		labels: { previous: string; next: string };
-		/** What sits at the foot of the card, such as a reply field. */
-		footer?: RemixNode;
-		/** {@link StoryViewer.Segment} elements in order. */
+		/**
+		 * {@link StoryViewer.Segment} elements in order, with an optional {@link StoryViewer.Header}
+		 * and {@link StoryViewer.Footer}.
+		 */
 		children: RemixNode;
 	}
 
@@ -199,8 +198,8 @@ function roundControl() {
 
 /**
  * One person's stories: a screen-wide snap point holding a card that fills a phone and stands
- * 9:16 with a margin on a wider screen, with the bars,
- * the header, the segments, the two tap zones and an optional footer.
+ * 9:16 with a margin on a wider screen. Its bars sit on top, a {@link StoryViewer.Header} under
+ * them and a {@link StoryViewer.Footer} at the foot, wherever each is written among the segments.
  */
 StoryViewer.Group = function StoryViewerGroup(handle: Handle<StoryViewer.GroupProps>) {
 	return () => {
@@ -209,8 +208,6 @@ StoryViewer.Group = function StoryViewerGroup(handle: Handle<StoryViewer.GroupPr
 			children,
 			current,
 			durations,
-			footer,
-			header,
 			label,
 			labels,
 			mix,
@@ -245,6 +242,9 @@ StoryViewer.Group = function StoryViewerGroup(handle: Handle<StoryViewer.GroupPr
 					mix={[
 						raw({
 							position: "relative",
+							display: "grid",
+							gridTemplateColumns: "minmax(0, 1fr)",
+							gridTemplateRows: "auto auto 2.5rem minmax(0, 1fr) auto",
 							inlineSize: "100cqi",
 							blockSize: "100cqb",
 							overflow: "hidden",
@@ -272,106 +272,148 @@ StoryViewer.Group = function StoryViewerGroup(handle: Handle<StoryViewer.GroupPr
 					]}
 				>
 					{children}
-					<div
-						data-slot="story-viewer-chrome"
+					<span
+						aria-hidden="true"
+						data-slot="story-viewer-shade"
 						mix={[
 							raw({
-								position: "absolute",
-								insetInline: "0",
-								insetBlockStart: "0",
-								zIndex: "2",
-								display: "grid",
-								gap: "0.625rem",
-								paddingBlock: "max(0.625rem, env(safe-area-inset-top)) 2.5rem",
-								paddingInline: "0.75rem 6.75rem",
+								gridColumn: "1",
+								gridRow: "1 / 4",
+								zIndex: "1",
 								background: "linear-gradient(rgb(0 0 0 / 0.45), rgb(0 0 0 / 0))",
 								pointerEvents: "none",
-								"& a, & button": { pointerEvents: "auto" },
+							}),
+						]}
+					/>
+					<div
+						aria-hidden="true"
+						data-slot="story-viewer-bars"
+						mix={[
+							raw({
+								gridColumn: "1",
+								gridRow: "1",
+								zIndex: "2",
+								alignSelf: "start",
+								display: "grid",
+								gridAutoFlow: "column",
+								gridAutoColumns: "1fr",
+								gap: "0.25rem",
+								paddingBlockStart: "max(0.625rem, env(safe-area-inset-top))",
+								paddingInline: "0.75rem 6.75rem",
+								pointerEvents: "none",
 								"@container ui-story-group (min-width: 40rem)": { paddingInlineEnd: "0.75rem" },
 							}),
 						]}
 					>
-						<div
-							aria-hidden="true"
-							mix={[
-								raw({
-									display: "grid",
-									gridAutoFlow: "column",
-									gridAutoColumns: "1fr",
-									gap: "0.25rem",
-								}),
-							]}
-						>
-							{durations.map((seconds, index) => (
-								<span
-									data-slot="story-viewer-bar"
-									data-done={index < current ? "" : undefined}
-									data-current={index === current ? "" : undefined}
-									style={`--ui-story-duration: ${seconds}s`}
-									mix={[
-										raw({
+						{durations.map((seconds, index) => (
+							<span
+								data-slot="story-viewer-bar"
+								data-done={index < current ? "" : undefined}
+								data-current={index === current ? "" : undefined}
+								style={`--ui-story-duration: ${seconds}s`}
+								mix={[
+									raw({
+										display: "block",
+										blockSize: "0.1875rem",
+										borderRadius: "999px",
+										overflow: "hidden",
+										backgroundColor: "rgb(255 255 255 / 0.35)",
+										"& > span": {
 											display: "block",
-											blockSize: "0.1875rem",
-											borderRadius: "999px",
-											overflow: "hidden",
-											backgroundColor: "rgb(255 255 255 / 0.35)",
-											"& > span": {
-												display: "block",
-												blockSize: "100%",
-												inlineSize: "0%",
-												backgroundColor: "oklch(0.99 0 0)",
-											},
+											blockSize: "100%",
+											inlineSize: "0%",
+											backgroundColor: "oklch(0.99 0 0)",
+										},
+									}),
+									when("&[data-done] > span", raw({ inlineSize: "100%" })),
+									when(
+										"&[data-current] > span",
+										raw({
+											animationName: FILL,
+											animationDuration: "var(--ui-story-duration)",
+											animationTimingFunction: "linear",
+											animationFillMode: "forwards",
+											animationPlayState: "paused",
 										}),
-										when("&[data-done] > span", raw({ inlineSize: "100%" })),
-										when(
-											"&[data-current] > span",
-											raw({
-												animationName: FILL,
-												animationDuration: "var(--ui-story-duration)",
-												animationTimingFunction: "linear",
-												animationFillMode: "forwards",
-												animationPlayState: "paused",
-											}),
-										),
-										when(
-											`[${STORY_ACTIVE}] &[data-current] > span`,
-											raw({ animationPlayState: "running" }),
-										),
-										when(
-											`[${STORY_PAUSED}] &[data-current] > span`,
-											raw({ animationPlayState: "paused" }),
-										),
-									]}
-								>
-									<span />
-								</span>
-							))}
-						</div>
-						{header}
+									),
+									when(
+										`[${STORY_ACTIVE}] &[data-current] > span`,
+										raw({ animationPlayState: "running" }),
+									),
+									when(
+										`[${STORY_PAUSED}] &[data-current] > span`,
+										raw({ animationPlayState: "paused" }),
+									),
+								]}
+							>
+								<span />
+							</span>
+						))}
 					</div>
 					<StoryZone direction="previous" href={previousHref} label={labels.previous} />
 					<StoryZone direction="next" href={nextHref} label={labels.next} />
-					{footer === undefined ? null : (
-						<div
-							data-slot="story-viewer-footer"
-							data-story-control=""
-							mix={[
-								raw({
-									position: "absolute",
-									insetInline: "0",
-									insetBlockEnd: "0",
-									zIndex: "2",
-									paddingBlock: "2.5rem max(0.75rem, env(safe-area-inset-bottom))",
-									paddingInline: "0.75rem",
-									background: "linear-gradient(rgb(0 0 0 / 0), rgb(0 0 0 / 0.5))",
-								}),
-							]}
-						>
-							{footer}
-						</div>
-					)}
 				</div>
 			</article>
+		);
+	};
+};
+
+/**
+ * What sits under a group's progress bars: the person, how long ago, a menu. Its links and
+ * buttons take presses; the rest of it lets them through to the tap zones.
+ */
+StoryViewer.Header = function StoryViewerHeader(handle: Handle<TagProps<"div">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="story-viewer-header"
+				{...rest}
+				data-story-viewer-part="header"
+				mix={mergeMix(
+					[
+						raw({
+							gridColumn: "1",
+							gridRow: "2",
+							zIndex: "2",
+							paddingBlockStart: "0.625rem",
+							paddingInline: "0.75rem 6.75rem",
+							pointerEvents: "none",
+							"& a, & button": { pointerEvents: "auto" },
+							"@container ui-story-group (min-width: 40rem)": { paddingInlineEnd: "0.75rem" },
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/** What sits at the foot of a group's card, such as a reply field, over a dark fade. */
+StoryViewer.Footer = function StoryViewerFooter(handle: Handle<TagProps<"div">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="story-viewer-footer"
+				{...rest}
+				data-story-control=""
+				data-story-viewer-part="footer"
+				mix={mergeMix(
+					[
+						raw({
+							gridColumn: "1",
+							gridRow: "5",
+							zIndex: "2",
+							paddingBlock: "2.5rem max(0.75rem, env(safe-area-inset-bottom))",
+							paddingInline: "0.75rem",
+							background: "linear-gradient(rgb(0 0 0 / 0), rgb(0 0 0 / 0.5))",
+						}),
+					],
+					mix,
+				)}
+			/>
 		);
 	};
 };

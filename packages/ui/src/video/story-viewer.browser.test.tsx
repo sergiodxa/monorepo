@@ -143,8 +143,10 @@ describe("StoryViewer", () => {
 					previousHref="?closed"
 					nextHref="?closed"
 					labels={{ previous: "Previous", next: "Next" }}
-					footer={<input id="reply" aria-label="Reply" />}
 				>
+					<StoryViewer.Footer>
+						<input id="reply" aria-label="Reply" />
+					</StoryViewer.Footer>
 					<StoryViewer.Segment href="?story=solo-0" current>
 						<div />
 					</StoryViewer.Segment>
@@ -228,5 +230,50 @@ describe("StoryViewer", () => {
 		expect(box.height).toBeLessThanOrEqual(window.innerHeight);
 		expect(box.width / box.height).toBeLessThanOrEqual(0.5626);
 		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+	});
+
+	test("puts the header under the bars and the footer at the foot, whatever their order", () => {
+		mounted = render(
+			<StoryViewer label="Stories" closeHref="?closed" labels={{ close: "Close", pause: "Pause" }}>
+				<StoryViewer.Group
+					id="group-parts"
+					label="Parts"
+					durations={[5]}
+					current={0}
+					active
+					previousHref="?closed"
+					nextHref="?closed"
+					labels={{ previous: "Previous", next: "Next" }}
+				>
+					<StoryViewer.Footer>
+						<input id="reply" aria-label="Reply" />
+					</StoryViewer.Footer>
+					<StoryViewer.Segment href="?story=parts-0" current>
+						<div />
+					</StoryViewer.Segment>
+					<StoryViewer.Header>
+						<a href="?person" id="person">
+							Person
+						</a>
+					</StoryViewer.Header>
+				</StoryViewer.Group>
+			</StoryViewer>,
+		);
+		let card = mounted.container
+			.querySelector("[data-slot=story-viewer-card]")!
+			.getBoundingClientRect();
+		let bars = mounted.container
+			.querySelector("[data-slot=story-viewer-bars]")!
+			.getBoundingClientRect();
+		let header = mounted.container
+			.querySelector("[data-slot=story-viewer-header]")!
+			.getBoundingClientRect();
+		let footer = mounted.container
+			.querySelector("[data-slot=story-viewer-footer]")!
+			.getBoundingClientRect();
+		expect(header.top).toBeGreaterThanOrEqual(bars.bottom);
+		expect(Math.round(footer.bottom)).toBe(Math.round(card.bottom));
+		let person = mounted.container.querySelector<HTMLElement>("#person")!.getBoundingClientRect();
+		expect(document.elementFromPoint(person.left + 2, person.top + 2)?.id).toBe("person");
 	});
 });

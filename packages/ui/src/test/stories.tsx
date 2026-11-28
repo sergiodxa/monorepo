@@ -57,8 +57,10 @@ export function mountStories(person = "ana", seconds = 30, boxed = false): Rende
 							previousHref={previousHref}
 							nextHref={nextHref}
 							labels={{ previous: "Previous", next: "Next" }}
-							header={<p>{entry.id}</p>}
 						>
+							<StoryViewer.Header>
+								<p>{entry.id}</p>
+							</StoryViewer.Header>
 							{Array.from({ length: entry.segments }, (_, index) => (
 								<StoryViewer.Segment href={storyHref(entry.id, index)} current={index === 0}>
 									<div style={`background: hsl(${index * 90 + position * 30} 60% 40%)`} />
