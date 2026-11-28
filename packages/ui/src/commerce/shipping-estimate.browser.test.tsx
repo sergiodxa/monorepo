@@ -8,6 +8,7 @@
  */
 
 import type {} from "@vitest/browser-playwright";
+import type { Handle } from "remix/component";
 import type { RenderResult } from "remix/component/test";
 
 import { render } from "remix/component/test";
@@ -18,8 +19,22 @@ import { ShippingEstimate } from "./shipping-estimate.js";
 import "../reset.css";
 import "../theme.css";
 
-/** The words every estimate here carries. */
-const LABELS = { field: "Postcode", submit: "Estimate", heading: "Estimate shipping" };
+/** The heading and form every estimate here carries, reading back `value`. */
+function Form(handle: Handle<{ value: string; error?: string }>) {
+	return () => (
+		<>
+			<ShippingEstimate.Heading>Estimate shipping</ShippingEstimate.Heading>
+			<ShippingEstimate.Form action="/cart" fields={{ country: "GB" }}>
+				<ShippingEstimate.Label>Postcode</ShippingEstimate.Label>
+				<ShippingEstimate.Input value={handle.props.value} />
+				<ShippingEstimate.Submit>Estimate</ShippingEstimate.Submit>
+				{handle.props.error === undefined ? null : (
+					<ShippingEstimate.Error>{handle.props.error}</ShippingEstimate.Error>
+				)}
+			</ShippingEstimate.Form>
+		</>
+	);
+}
 
 let mounted: RenderResult | undefined;
 
@@ -32,16 +47,21 @@ describe("ShippingEstimate", () => {
 	test("reads back the postcode through a GET form and lists each option", () => {
 		mounted = render(
 			<div style={{ inlineSize: "24rem" }}>
-				<ShippingEstimate
-					action="/cart"
-					value="SW1A 1AA"
-					fields={{ country: "GB" }}
-					options={[
-						{ id: "std", label: "Standard", arrives: "Arrives Tue 24 Nov", price: "£4.95" },
-						{ id: "exp", label: "Express courier", arrives: "Arrives tomorrow", price: "£12.00" },
-					]}
-					labels={LABELS}
-				/>
+				<ShippingEstimate>
+					<Form value="SW1A 1AA" />
+					<ShippingEstimate.Options>
+						<ShippingEstimate.Option data-option="std">
+							<ShippingEstimate.Method>Standard</ShippingEstimate.Method>
+							<ShippingEstimate.Arrives>Arrives Tue 24 Nov</ShippingEstimate.Arrives>
+							<ShippingEstimate.Price>£4.95</ShippingEstimate.Price>
+						</ShippingEstimate.Option>
+						<ShippingEstimate.Option data-option="exp">
+							<ShippingEstimate.Price>£12.00</ShippingEstimate.Price>
+							<ShippingEstimate.Method>Express courier</ShippingEstimate.Method>
+							<ShippingEstimate.Arrives>Arrives tomorrow</ShippingEstimate.Arrives>
+						</ShippingEstimate.Option>
+					</ShippingEstimate.Options>
+				</ShippingEstimate>
 			</div>,
 		);
 		let group = mounted.container.querySelector<HTMLElement>('[role="group"]')!;
@@ -56,7 +76,7 @@ describe("ShippingEstimate", () => {
 		let rows = [...group.querySelectorAll<HTMLElement>("li[data-option]")];
 		expect(rows.map((row) => row.textContent)).toEqual([
 			"StandardArrives Tue 24 Nov£4.95",
-			"Express courierArrives tomorrow£12.00",
+			"£12.00Express courierArrives tomorrow",
 		]);
 		let prices = rows.map(
 			(row) =>
@@ -64,16 +84,21 @@ describe("ShippingEstimate", () => {
 		);
 		expect(Math.round(prices[0]!)).toBe(Math.round(prices[1]!));
 		expect(Math.round(prices[0]!)).toBe(Math.round(rows[0]!.getBoundingClientRect().right));
+		let express = rows[1]!;
+		let method = express
+			.querySelector('[data-slot="shipping-estimate-method"]')!
+			.getBoundingClientRect();
+		let price = express
+			.querySelector('[data-slot="shipping-estimate-price"]')!
+			.getBoundingClientRect();
+		expect(Math.abs(method.top - price.top)).toBeLessThan(4);
 	});
 
 	test("describes the field by the error and lists no options", () => {
 		mounted = render(
-			<ShippingEstimate
-				action="/cart"
-				value="ZZZ"
-				error="We can't find that postcode."
-				labels={LABELS}
-			/>,
+			<ShippingEstimate invalid>
+				<Form value="ZZZ" error="We can't find that postcode." />
+			</ShippingEstimate>,
 		);
 		let field = mounted.container.querySelector<HTMLInputElement>('input[name="postcode"]')!;
 		expect(field.getAttribute("aria-invalid")).toBe("true");
@@ -81,5 +106,10 @@ describe("ShippingEstimate", () => {
 			"We can't find that postcode.",
 		);
 		expect(mounted.container.querySelector("ul")).toBeNull();
+	});
+
+	test("draws a part alone with the default ids", () => {
+		mounted = render(<ShippingEstimate.Heading>Shipping</ShippingEstimate.Heading>);
+		expect(mounted.container.querySelector("#shipping-estimate-heading")).not.toBeNull();
 	});
 });
