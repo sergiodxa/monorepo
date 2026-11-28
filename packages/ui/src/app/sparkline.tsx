@@ -1,13 +1,13 @@
 /**
  * A row-sized trend line with no axes: the SVG stretches to its box while the stroke keeps its
- * width, an optional area and last-point dot mark where the series ends, and a one-word state
- * can sit beside it, so a list row carries its own trend.
+ * width, an optional area and last-point dot mark where the series ends, and a one-word
+ * `Sparkline.State` can follow it, so a list row carries its own trend.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps } from "remix/component";
 
 import { fg, fill, fillOpacity, stroke, strokeLinecap, strokeLinejoin } from "@sdxc/u/color";
 import { strokeWidth, vectorEffect } from "@sdxc/u/color";
@@ -42,17 +42,8 @@ export namespace Sparkline {
 	/** Semantic role the line, area and dot are drawn in. */
 	export type Tone = "brand" | "neutral" | "success" | "warning" | "danger";
 
-	/** Per-part styling for the parts a sparkline composes. */
-	export interface PartsProps {
-		plot?: TagProps<"span">["mix"];
-		line?: TagProps<"path">["mix"];
-		area?: TagProps<"path">["mix"];
-		dot?: TagProps<"span">["mix"];
-		state?: TagProps<"span">["mix"];
-	}
-
 	/** Props accepted by {@link Sparkline}. */
-	export interface Props extends Omit<TagProps<"span">, "children"> {
+	export interface Props extends TagProps<"span"> {
 		/** Samples in time order; a `null` leaves a gap in the line instead of drawing a zero. */
 		values: readonly (number | null)[];
 		/** Accessible name of the graphic, summarising the trend ("p95 latency, rising"). */
@@ -71,10 +62,10 @@ export namespace Sparkline {
 		dot?: boolean;
 		/** `[min, max]` the plot spans; the samples' own extremes when omitted, so rows can share a scale. */
 		domain?: readonly [number, number];
-		/** One word beside the line that reads the trend ("Stable", "Degrading"). */
-		state?: RemixNode;
-		parts?: PartsProps;
 	}
+
+	/** Every native `<span>` attribute. */
+	export interface StateProps extends TagProps<"span"> {}
 }
 
 /**
@@ -145,17 +136,20 @@ function runPath(run: readonly Point[]): string {
  * Renders the trend: a `role="img"` SVG named by `label` that fills the row's inline size at
  * `--ui-sparkline-block-size`, with a stroke that stays `--ui-sparkline-line-width` wide at any
  * size. The latest-point dot is a round box over the plot, so it stays round when the plot stretches.
+ * Children, such as a {@link Sparkline.State}, follow the plot in the row.
  *
  * @param handle Runtime handle carrying the host `<span>`'s props.
  * @returns The render function producing the sparkline's markup.
  * @example
- * <Sparkline values={latency} label={t("monitor.latencyTrend")} tone="warning" state={t("trend.degrading")} />
+ * <Sparkline values={latency} label={t("monitor.latencyTrend")} tone="warning">
+ * 	<Sparkline.State>{t("trend.degrading")}</Sparkline.State>
+ * </Sparkline>
  * @example
  * <Sparkline values={checks} label={t("monitor.checks")} area dot={false} domain={[0, 100]} />
  */
 export function Sparkline(handle: Handle<Sparkline.Props>) {
 	return () => {
-		let { values, label, description, tone, area, dot, domain, state, parts, mix, ...rest } =
+		let { values, label, description, tone, area, dot, domain, children, mix, ...rest } =
 			handle.props;
 		let resolvedTone = tone ?? DEFAULT_TONE;
 		let descriptionId = `${handle.id}-description`;
@@ -193,7 +187,6 @@ export function Sparkline(handle: Handle<Sparkline.Props>) {
 						grow(),
 						minIs(0),
 						bs("var(--ui-sparkline-block-size, 1.5rem)"),
-						parts?.plot,
 					]}
 				>
 					<svg
@@ -215,7 +208,6 @@ export function Sparkline(handle: Handle<Sparkline.Props>) {
 											fill("currentColor"),
 											fillOpacity("var(--ui-sparkline-area-opacity, 0.16)"),
 											stroke("none"),
-											parts?.area,
 										]}
 									/>
 								))
@@ -232,7 +224,6 @@ export function Sparkline(handle: Handle<Sparkline.Props>) {
 									strokeLinejoin("round"),
 									strokeLinecap("round"),
 									vectorEffect("non-scaling-stroke"),
-									parts?.line,
 								]}
 							/>
 						))}
@@ -252,20 +243,33 @@ export function Sparkline(handle: Handle<Sparkline.Props>) {
 									backgroundColor: "currentColor",
 								}),
 								translateProperty("-50% -50%"),
-								parts?.dot,
 							]}
 						/>
 					) : null}
 				</span>
-				{state ? (
-					<span
-						data-slot="sparkline-state"
-						mix={[shrink(0), text("xs"), weight("medium"), nowrap(), parts?.state]}
-					>
-						{state}
-					</span>
-				) : null}
+				{children}
 			</span>
 		);
 	};
 }
+
+/**
+ * One word after the line that reads the trend ("Stable", "Degrading"), in the sparkline's
+ * tone, kept on one line so the plot gives way first.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the word.
+ * @example <Sparkline.State>Stable</Sparkline.State>
+ */
+Sparkline.State = function SparklineState(handle: Handle<Sparkline.StateProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="sparkline-state"
+				{...rest}
+				mix={mergeMix([shrink(0), text("xs"), weight("medium"), nowrap()], mix)}
+			/>
+		);
+	};
+};

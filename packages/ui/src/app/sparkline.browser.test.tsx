@@ -78,6 +78,13 @@ describe("Sparkline", () => {
 		expect(host.querySelectorAll('[data-slot="sparkline-area"]')).toHaveLength(2);
 	});
 
+	test("draws no state element without a state part, and the part renders alone", () => {
+		let host = mount(<Sparkline values={LATENCY} label="Latency" />);
+		expect(host.querySelector('[data-slot="sparkline-state"]')).toBeNull();
+		let alone = mount(<Sparkline.State>Stable</Sparkline.State>);
+		expect(alone.textContent).toBe("Stable");
+	});
+
 	test("omits the dot when the latest sample is missing", () => {
 		let host = mount(<Sparkline values={[4, 5, null]} label="Checks" />);
 		expect(host.querySelector('[data-slot="sparkline-dot"]')).toBeNull();
@@ -85,7 +92,9 @@ describe("Sparkline", () => {
 
 	test("sets a state word beside the line in the tone's colour", () => {
 		let host = mount(
-			<Sparkline values={LATENCY} label="Latency" tone="danger" state="Escalating" />,
+			<Sparkline values={LATENCY} label="Latency" tone="danger">
+				<Sparkline.State>Escalating</Sparkline.State>
+			</Sparkline>,
 		);
 		let state = host.querySelector<HTMLElement>('[data-slot="sparkline-state"]')!;
 		let plot = host.querySelector<HTMLElement>('[data-slot="sparkline-plot"]')!;
