@@ -105,15 +105,17 @@ export namespace CommandPalette {
 	export interface ItemProps {
 		/** A document-unique id, which `recent` and the remembered list name. */
 		id: string;
-		/** Title Case verb and noun, e.g. "Create Monitor". */
-		title: string;
+		/**
+		 * The text the search matches and the help sheet lists the item by, usually the words of
+		 * its {@link CommandPalette.ItemTitle}, e.g. "Create Monitor".
+		 */
+		label: string;
 		/** Other words that find it, e.g. aliases and the old name. */
 		keywords?: string[];
-		/** A short muted line after the title. */
-		description?: string;
 		/** A combo or sequence the item shows as a hint and binds on the page, e.g. `"g m"`. */
 		shortcut?: string;
-		icon?: RemixNode;
+		/** The row's parts: {@link CommandPalette.ItemIcon}, {@link CommandPalette.ItemTitle}, {@link CommandPalette.ItemDescription}. */
+		children?: RemixNode;
 		/** Makes the item a link. */
 		href?: string;
 		/** The `id` of a form the item submits. */
@@ -130,6 +132,9 @@ export namespace CommandPalette {
 		page?: string;
 		mix?: TagProps<"div">["mix"];
 	}
+
+	/** Every native `<span>` attribute. */
+	export interface ItemPartProps extends TagProps<"span"> {}
 
 	/** Props for {@link CommandPalette.Page}. */
 	export interface PageProps {
@@ -213,12 +218,16 @@ function Hint(handle: Handle<{ keys: string }>) {
  * @example
  * <CommandPalette id="palette" labels={labels} recent={["go-monitors"]}>
  * 	<CommandPalette.Group heading="Navigation">
- * 		<CommandPalette.Item id="go-monitors" title="Go to Monitors" href="/monitors" shortcut="g m" />
+ * 		<CommandPalette.Item id="go-monitors" label="Go to Monitors" href="/monitors" shortcut="g m">
+ * 			<CommandPalette.ItemTitle>Go to Monitors</CommandPalette.ItemTitle>
+ * 		</CommandPalette.Item>
  * 	</CommandPalette.Group>
  * </CommandPalette>
  * @example
  * <CommandPalette id="palette" labels={labels}>
- * 	<CommandPalette.Item id="go-file" title="Go to File" page="files" />
+ * 	<CommandPalette.Item id="go-file" label="Go to File" page="files">
+ * 		<CommandPalette.ItemTitle>Go to File</CommandPalette.ItemTitle>
+ * 	</CommandPalette.Item>
  * 	<CommandPalette.Finder id="files" title="Go to File" shortcut="t" paths={tree.paths} href="/blob/main/{path}" />
  * </CommandPalette>
  */
@@ -377,13 +386,17 @@ CommandPalette.Group = function CommandPaletteGroup(handle: Handle<CommandPalett
 
 /**
  * Renders one 36px command row whose control is a link, a form submitter, an Invoker Command
- * button, or a button opening a page. The control stays out of the Tab order: focus remains in
+ * button, or a button opening a page, holding the parts in the order written; the shortcut hint
+ * and a page's chevron close the row. The control stays out of the Tab order: focus remains in
  * the search field and the row is reached as its active descendant.
  *
  * @param handle Runtime handle carrying the item's props.
  * @returns The render function producing the row.
- * @example <CommandPalette.Item id="create" title="Create Monitor" href="/monitors/new" shortcut="c" />
- * @example <CommandPalette.Item id="pause" title="Pause All Monitors" form="pause-all" />
+ * @example
+ * <CommandPalette.Item id="create" label="Create Monitor" href="/monitors/new" shortcut="c">
+ * 	<CommandPalette.ItemIcon><PlusIcon size={16} /></CommandPalette.ItemIcon>
+ * 	<CommandPalette.ItemTitle>Create Monitor</CommandPalette.ItemTitle>
+ * </CommandPalette.Item>
  */
 CommandPalette.Item = function CommandPaletteItem(handle: Handle<CommandPalette.ItemProps>) {
 	return () => {
@@ -402,41 +415,97 @@ CommandPalette.Item = function CommandPaletteItem(handle: Handle<CommandPalette.
 			cursor("default"),
 			outlineStyle("none"),
 		];
-		let content = (
-			<>
-				{props.icon ? (
-					<span aria-hidden="true" mix={[hstack({ align: "center" }), fg("neutral.muted")]}>
-						{props.icon}
-					</span>
-				) : null}
-				<span mix={[truncate(), shrink()]}>{props.title}</span>
-				{props.description ? (
-					<span mix={[truncate(), fg("neutral.muted"), grow()]}>{props.description}</span>
-				) : null}
-				{props.shortcut ? <Hint keys={props.shortcut} /> : null}
-				{props.page ? (
-					<ChevronRightIcon
-						size={14}
-						aria-hidden="true"
-						mix={[props.shortcut ? mis(0) : mis("auto"), fg("neutral.muted")]}
-					/>
-				) : null}
-			</>
-		);
 
 		return (
 			<Command.Item
 				id={props.id}
-				value={props.title}
+				value={props.label}
 				data-keywords={props.keywords?.join(" ")}
 				data-palette-shortcut={props.shortcut}
 				{...{ [PALETTE_ITEM_ATTRIBUTE]: props.id }}
 				mix={mergeMix([bs("2.25rem"), p(0), pi(0)], props.mix)}
 			>
 				<ItemControl item={props} mix={controlMix}>
-					{content}
+					{props.children}
+					{props.shortcut ? <Hint keys={props.shortcut} /> : null}
+					{props.page ? (
+						<ChevronRightIcon
+							size={14}
+							aria-hidden="true"
+							mix={[props.shortcut ? mis(0) : mis("auto"), fg("neutral.muted")]}
+						/>
+					) : null}
 				</ItemControl>
 			</Command.Item>
+		);
+	};
+};
+
+/**
+ * The glyph that leads a command row, muted and hidden from assistive technology since the
+ * title names the command.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the glyph.
+ * @example <CommandPalette.ItemIcon><PlusIcon size={16} /></CommandPalette.ItemIcon>
+ */
+CommandPalette.ItemIcon = function CommandPaletteItemIcon(
+	handle: Handle<CommandPalette.ItemPartProps>,
+) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				aria-hidden="true"
+				data-slot="command-palette-item-icon"
+				{...rest}
+				mix={mergeMix([hstack({ align: "center" }), fg("neutral.muted")], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * The command's Title Case verb and noun, truncated before the description gives way.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the title.
+ * @example <CommandPalette.ItemTitle>Create Monitor</CommandPalette.ItemTitle>
+ */
+CommandPalette.ItemTitle = function CommandPaletteItemTitle(
+	handle: Handle<CommandPalette.ItemPartProps>,
+) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="command-palette-item-title"
+				{...rest}
+				mix={mergeMix([truncate(), shrink()], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * A short muted line after the title that takes the row's spare width, so the shortcut hint
+ * stays against the end.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the description.
+ * @example <CommandPalette.ItemDescription>Stops every check until resumed</CommandPalette.ItemDescription>
+ */
+CommandPalette.ItemDescription = function CommandPaletteItemDescription(
+	handle: Handle<CommandPalette.ItemPartProps>,
+) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="command-palette-item-description"
+				{...rest}
+				mix={mergeMix([truncate(), fg("neutral.muted"), grow()], mix)}
+			/>
 		);
 	};
 };
@@ -532,7 +601,9 @@ CommandPalette.Page = function CommandPalettePage(handle: Handle<CommandPalette.
  * @example
  * <CommandPalette.Finder id="files" title="Go to File" shortcut="t" paths={tree.paths} href="/blob/main/{path}" />
  * @example
- * <CommandPalette.Item id="go-file" title="Go to File" page="files" />
+ * <CommandPalette.Item id="go-file" label="Go to File" page="files">
+ * 	<CommandPalette.ItemTitle>Go to File</CommandPalette.ItemTitle>
+ * </CommandPalette.Item>
  */
 CommandPalette.Finder = function CommandPaletteFinder(handle: Handle<CommandPalette.FinderProps>) {
 	return () => {

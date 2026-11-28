@@ -62,23 +62,39 @@ function mount(recent: string[] = ["go-incidents"]): HTMLDialogElement {
 				<CommandPalette.Group heading="Navigation">
 					<CommandPalette.Item
 						id="go-monitors"
-						title="Go to Monitors"
+						label="Go to Monitors"
 						href="#monitors"
 						shortcut="g m"
-					/>
-					<CommandPalette.Item id="go-incidents" title="Go to Incidents" href="#incidents" />
+					>
+						<CommandPalette.ItemTitle>Go to Monitors</CommandPalette.ItemTitle>
+					</CommandPalette.Item>
+					<CommandPalette.Item id="go-incidents" label="Go to Incidents" href="#incidents">
+						<CommandPalette.ItemTitle>Go to Incidents</CommandPalette.ItemTitle>
+					</CommandPalette.Item>
 				</CommandPalette.Group>
 				<CommandPalette.Group heading="Monitors">
-					<CommandPalette.Item id="create" title="Create Monitor" keywords={["new", "check"]} />
-					<CommandPalette.Item id="pause" title="Pause All Monitors" />
-					<CommandPalette.Item id="cafe" title="Open Café Status Page" />
+					<CommandPalette.Item id="create" label="Create Monitor" keywords={["new", "check"]}>
+						<CommandPalette.ItemTitle>Create Monitor</CommandPalette.ItemTitle>
+					</CommandPalette.Item>
+					<CommandPalette.Item id="pause" label="Pause All Monitors">
+						<CommandPalette.ItemTitle>Pause All Monitors</CommandPalette.ItemTitle>
+					</CommandPalette.Item>
+					<CommandPalette.Item id="cafe" label="Open Café Status Page">
+						<CommandPalette.ItemTitle>Open Café Status Page</CommandPalette.ItemTitle>
+					</CommandPalette.Item>
 				</CommandPalette.Group>
 				<CommandPalette.Group heading="Account">
-					<CommandPalette.Item id="switch" title="Switch Team…" page="teams" />
+					<CommandPalette.Item id="switch" label="Switch Team…" page="teams">
+						<CommandPalette.ItemTitle>Switch Team…</CommandPalette.ItemTitle>
+					</CommandPalette.Item>
 				</CommandPalette.Group>
 				<CommandPalette.Page id="teams" title="Switch Team" placeholder="Search teams…">
-					<CommandPalette.Item id="team-acme" title="Acme Ops" />
-					<CommandPalette.Item id="team-equipe" title="Équipe Paris" />
+					<CommandPalette.Item id="team-acme" label="Acme Ops">
+						<CommandPalette.ItemTitle>Acme Ops</CommandPalette.ItemTitle>
+					</CommandPalette.Item>
+					<CommandPalette.Item id="team-equipe" label="Équipe Paris">
+						<CommandPalette.ItemTitle>Équipe Paris</CommandPalette.ItemTitle>
+					</CommandPalette.Item>
 				</CommandPalette.Page>
 			</CommandPalette>
 		</div>,
@@ -310,6 +326,39 @@ describe("CommandPalette", () => {
 	});
 });
 
+describe("CommandPalette.Item parts", () => {
+	test("lays out the icon, title and description in the order written, matching by label", async () => {
+		mounted = render(
+			<CommandPalette id="palette" labels={LABELS}>
+				<CommandPalette.Item id="pause" label="Pause All Monitors" shortcut="p">
+					<CommandPalette.ItemIcon data-testid="icon">•</CommandPalette.ItemIcon>
+					<CommandPalette.ItemTitle>Pause All Monitors</CommandPalette.ItemTitle>
+					<CommandPalette.ItemDescription>Stops every check</CommandPalette.ItemDescription>
+				</CommandPalette.Item>
+				<CommandPalette.Item id="bare" label="Bare">
+					<CommandPalette.ItemTitle>Bare</CommandPalette.ItemTitle>
+				</CommandPalette.Item>
+			</CommandPalette>,
+		);
+		let row = document.getElementById("pause")!;
+		let slots = [...row.querySelectorAll("[data-slot^='command-palette-item-']")].map((node) =>
+			node.getAttribute("data-slot"),
+		);
+		expect(slots).toEqual([
+			"command-palette-item-icon",
+			"command-palette-item-title",
+			"command-palette-item-description",
+		]);
+		expect(row.getAttribute("data-value")).toBe("Pause All Monitors");
+		expect(page.getByTestId("icon").element().getAttribute("aria-hidden")).toBe("true");
+		let bare = document.getElementById("bare")!;
+		expect(bare.querySelector("[data-slot='command-palette-item-icon']")).toBeNull();
+		expect(bare.querySelector("[data-slot='command-palette-item-title']")?.textContent).toBe(
+			"Bare",
+		);
+	});
+});
+
 /** A repository of 5,000 paths with one file whose name holds a space, so links must encode it. */
 function repository(): string[] {
 	let names = ["log-viewer", "command-palette", "page-header", "timeline", "index"];
@@ -326,7 +375,9 @@ function mountFinder(paths: string[] = repository()): HTMLDialogElement {
 	mounted = render(
 		<CommandPalette id="palette" labels={LABELS}>
 			<CommandPalette.Group heading="Navigation">
-				<CommandPalette.Item id="find" title="Go to File…" page="files" />
+				<CommandPalette.Item id="find" label="Go to File…" page="files">
+					<CommandPalette.ItemTitle>Go to File…</CommandPalette.ItemTitle>
+				</CommandPalette.Item>
 			</CommandPalette.Group>
 			<CommandPalette.Finder
 				id="files"
