@@ -215,10 +215,12 @@ describe("DocsNav", () => {
 
 	test("draws the footer flush with the nav's edge, so self-padded links line up with the rows", () => {
 		mountNav({
-			footer: (
-				<a href="/support" style="display: block; padding-inline: 0.625rem">
-					Contact support
-				</a>
+			children: (
+				<DocsNav.Footer>
+					<a href="/support" style="display: block; padding-inline: 0.625rem">
+						Contact support
+					</a>
+				</DocsNav.Footer>
 			),
 		});
 		let footer = document.querySelector<HTMLElement>("[data-docs-nav-footer] a")!;

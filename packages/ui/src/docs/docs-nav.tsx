@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps, RemixNode } from "remix/component";
 
 import { ChevronRightIcon } from "@sdxc/icons";
 import { fg } from "@sdxc/u/color";
@@ -47,12 +47,8 @@ export namespace DocsNav {
 			name?: string;
 			query?: string;
 		};
-		/**
-		 * Drawn under the tree, such as "Contact support" or a status link, flush with the
-		 * nav's edge; give its links the rows' inline padding (or render them as
-		 * `Sidebar.MenuLink`s) to line their text up with the pages above.
-		 */
-		footer?: RemixNode;
+		/** Drawn under the tree in the order written, usually a {@link DocsNav.Footer}. */
+		children?: RemixNode;
 		/**
 		 * Folds every group except the ones holding the current page, for a tree whose
 		 * groups run to hundreds of pages.
@@ -65,6 +61,9 @@ export namespace DocsNav {
 		 */
 		prefetch?: Sidebar.Prefetch;
 	}
+
+	/** Native `<div>` attributes, with the links drawn under the tree as children. */
+	export interface FooterProps extends TagProps<"div"> {}
 }
 
 /**
@@ -75,7 +74,9 @@ export namespace DocsNav {
  * @example
  * <DocsNav tree={tree} activePath={url.pathname} />
  * @example
- * <DocsNav tree={tree} activePath={path} filter={{ label: "Filter pages", placeholder: "Filter", noResults: "No page matches" }} footer={<a href="/support">Contact support</a>} />
+ * <DocsNav tree={tree} activePath={path} filter={{ label: "Filter pages", placeholder: "Filter", noResults: "No page matches" }} >
+ * 	<DocsNav.Footer><a href="/support">Contact support</a></DocsNav.Footer>
+ * </DocsNav>
  */
 export function DocsNav(handle: Handle<DocsNav.Props>) {
 	return () => {
@@ -83,7 +84,7 @@ export function DocsNav(handle: Handle<DocsNav.Props>) {
 			tree,
 			activePath,
 			filter,
-			footer,
+			children,
 			collapseGroups = false,
 			prefetch = "intent",
 		} = handle.props;
@@ -140,11 +141,23 @@ export function DocsNav(handle: Handle<DocsNav.Props>) {
 						</p>
 					) : null}
 				</Sidebar.Nav>
-				{footer ? <div data-docs-nav-footer="">{footer}</div> : null}
+				{children}
 			</div>
 		);
 	};
 }
+
+/**
+ * What sits under the tree, such as "Contact support" or a status link, flush with the nav's
+ * edge; give its links the rows' inline padding (or render them as `Sidebar.MenuLink`s) to
+ * line their text up with the pages above.
+ *
+ * @param handle Runtime handle carrying the block's props.
+ * @returns The render function producing the block.
+ */
+DocsNav.Footer = function DocsNavFooter(handle: Handle<DocsNav.FooterProps>) {
+	return () => <div {...handle.props} data-slot="docs-nav-footer" data-docs-nav-footer="" />;
+};
 
 /** What every row needs from the nav it sits in. */
 interface ItemContext {
