@@ -8,6 +8,7 @@
  */
 
 import type {} from "@vitest/browser-playwright";
+import type { Handle, RemixNode } from "remix/component";
 import type { RenderResult } from "remix/component/test";
 
 import { render } from "remix/component/test";
@@ -22,19 +23,23 @@ import { ViewOptions } from "./view-options.js";
 import "@sdxc/u/theme.css";
 import "../theme.css";
 
-const LABELS: FilterBar.Labels = {
-	toolbar: "Filter monitors",
-	tabs: "Monitor states",
-	filters: "Filters",
-	options: "View",
-	apply: "Apply",
-	is: "is",
-	isAnyOf: "is any of",
-	clear: "Clear filters",
-	remove: (field, values) => `Remove ${field}: ${values}`,
-};
+/** A facet as the tests describe it, turned into parts by {@link TestBar}. */
+interface FacetData {
+	name: string;
+	label: string;
+	icon?: RemixNode;
+	options: { value: string; label: string; count?: number }[];
+}
 
-const FACETS: FilterBar.Facet[] = [
+/** A count tab as the tests describe it. */
+interface TabData {
+	label: string;
+	count?: number;
+	href: string;
+	current?: boolean;
+}
+
+const FACETS: FacetData[] = [
 	{
 		name: "status",
 		label: "Status",
@@ -55,63 +60,118 @@ const FACETS: FilterBar.Facet[] = [
 	{ name: "tag", label: "Tags", options: [{ value: "api", label: "api", count: 33 }] },
 ];
 
-const TABS: FilterBar.Tab[] = [
+const TABS: TabData[] = [
 	{ label: "Active", count: 1213, href: "/monitors?state=active", current: true },
 	{ label: "Paused", count: 41, href: "/monitors?state=paused" },
 ];
 
-const SORT: FilterBar.Sort = {
-	label: "Sort by",
-	defaultValue: "name",
-	options: [
-		{ value: "name", label: "Name" },
-		{ value: "-checked", label: "Last checked" },
-	],
-};
+/** What {@link TestBar} draws: the bar's own props plus the data each part comes from. */
+interface TestBarProps extends FilterBar.Props {
+	tabs?: TabData[];
+	facets?: FacetData[];
+	search?: { id?: string; label: string; placeholder?: string };
+	collapse?: boolean;
+	options?: RemixNode;
+	status?: RemixNode;
+}
 
-const VIEW_LABELS: ViewOptions.Labels = {
-	trigger: "Display",
-	layout: "Layout",
-	grouping: "Grouping",
-	ordering: "Ordering",
-	density: "Density",
-	properties: "Properties",
-	apply: "Apply",
-	setDefault: "Set as default",
-};
+/** Composes a full bar from test data, the way an app assembles the parts it needs. */
+function TestBar(handle: Handle<TestBarProps>) {
+	return () => {
+		let { tabs, facets = [], search, collapse, options, status, ...rest } = handle.props;
+		return (
+			<FilterBar {...rest}>
+				<FilterBar.Toolbar aria-label="Filter monitors">
+					{tabs?.length ? (
+						<FilterBar.Tabs aria-label="Monitor states">
+							{tabs.map((tab) => (
+								<FilterBar.Tab href={tab.href} count={tab.count} current={tab.current}>
+									{tab.label}
+								</FilterBar.Tab>
+							))}
+						</FilterBar.Tabs>
+					) : null}
+					{search ? (
+						<FilterBar.Search
+							id={search.id}
+							aria-label={search.label}
+							placeholder={search.placeholder}
+						/>
+					) : null}
+					{facets.length ? (
+						<FilterBar.Facets collapse={collapse}>
+							<FilterBar.FacetsTrigger>Filters</FilterBar.FacetsTrigger>
+							{facets.map((facet) => (
+								<FilterBar.Facet name={facet.name} label={facet.label} icon={facet.icon}>
+									{facet.options.map((option) => (
+										<FilterBar.Option value={option.value} count={option.count}>
+											{option.label}
+										</FilterBar.Option>
+									))}
+									<FilterBar.Apply>Apply</FilterBar.Apply>
+								</FilterBar.Facet>
+							))}
+						</FilterBar.Facets>
+					) : null}
+					{status ? <FilterBar.Status>{status}</FilterBar.Status> : null}
+					<FilterBar.ViewTrigger>View</FilterBar.ViewTrigger>
+					<FilterBar.ViewMenu aria-label="View">
+						<FilterBar.Sort defaultValue="name">
+							<FilterBar.SortLabel>Sort by</FilterBar.SortLabel>
+							<FilterBar.SortOption value="name">Name</FilterBar.SortOption>
+							<FilterBar.SortOption value="-checked">Last checked</FilterBar.SortOption>
+						</FilterBar.Sort>
+						{options}
+					</FilterBar.ViewMenu>
+				</FilterBar.Toolbar>
+				<FilterBar.Chips isLabel="is" isAnyOfLabel="is any of" removeLabel="Remove">
+					<FilterBar.Clear>Clear filters</FilterBar.Clear>
+				</FilterBar.Chips>
+			</FilterBar>
+		);
+	};
+}
 
-const REFRESH: AutoRefresh.Props = {
-	id: "monitors-refresh",
-	defaultValue: 30,
-	options: [
-		{ value: 0, label: "Off" },
-		{ value: 30, label: "30s" },
-		{ value: 60, label: "1m" },
-	],
-	refreshedAt: new Date("2026-11-01T12:46:00Z"),
-	locale: "en-US",
-	timeZone: "UTC",
-	labels: { trigger: "Auto-refresh", updated: "Updated {time}" },
-};
+/** The auto-refresh every full bar shares, around the part `children` names. */
+function Refresh(handle: Handle<{ url: string; children?: RemixNode }>) {
+	return () => (
+		<AutoRefresh
+			id="monitors-refresh"
+			url={handle.props.url}
+			defaultValue={30}
+			refreshedAt={new Date("2026-11-01T12:46:00Z")}
+			locale="en-US"
+			timeZone="UTC"
+		>
+			{handle.props.children}
+		</AutoRefresh>
+	);
+}
+
+/** The name `aria-labelledby` gives `element`: its referenced elements' text, space-joined. */
+function labelledName(element: Element): string {
+	return (element.getAttribute("aria-labelledby") ?? "")
+		.split(" ")
+		.map((id) => document.getElementById(id)?.textContent ?? "")
+		.join(" ");
+}
 
 /** Every bar mounted by the running test, unmounted after it so no listener outlives it. */
 let mounted: RenderResult[] = [];
 
 /** Mounts a bar for `url` in a host `width` pixels wide and returns the host. */
-function mount(url: string, width = 1024, props: Partial<FilterBar.Props> = {}): HTMLElement {
+function mount(url: string, width = 1024, props: Partial<TestBarProps> = {}): HTMLElement {
 	let host = document.createElement("div");
 	host.style.width = `${width}px`;
 	document.body.appendChild(host);
 	let result = render(
-		<FilterBar
+		<TestBar
 			id="monitors"
 			url={url}
 			tabs={TABS}
 			facets={FACETS}
 			search={{ label: "Search monitors", placeholder: "Search…" }}
-			sort={SORT}
 			locale="en-US"
-			labels={LABELS}
 			{...props}
 		/>,
 		{ container: host },
@@ -121,8 +181,8 @@ function mount(url: string, width = 1024, props: Partial<FilterBar.Props> = {}):
 }
 
 /**
- * Mounts a bar with every slot filled the way a busy live list fills it: three count tabs, one
- * of them empty, search, two facets, sort, density and auto-refresh in the View menu, and the
+ * Mounts a bar with every part the way a busy live list fills it: three count tabs, one of
+ * them empty, search, two facets, sort, density and auto-refresh in the View menu, and the
  * last-updated time as status.
  */
 function mountFull(url: string, width: number): HTMLElement {
@@ -135,23 +195,33 @@ function mountFull(url: string, width: number): HTMLElement {
 		facets: FACETS.slice(0, 2),
 		options: (
 			<>
-				<ViewOptions
-					id="monitors-view"
-					url={url}
-					inline
-					density={{
-						defaultValue: "compact",
-						options: [
-							{ value: "compact", label: "Compact" },
-							{ value: "comfortable", label: "Comfortable" },
-						],
-					}}
-					labels={VIEW_LABELS}
-				/>
-				<AutoRefresh {...REFRESH} url={url} show="choices" />
+				<ViewOptions id="monitors-view" url={url} aria-label="Display">
+					<ViewOptions.Field>
+						<ViewOptions.Label>Density</ViewOptions.Label>
+						<ViewOptions.Segmented name="density" defaultValue="compact">
+							<ViewOptions.Option value="compact">Compact</ViewOptions.Option>
+							<ViewOptions.Option value="comfortable">Comfortable</ViewOptions.Option>
+						</ViewOptions.Segmented>
+					</ViewOptions.Field>
+					<ViewOptions.Actions>
+						<ViewOptions.Apply>Apply</ViewOptions.Apply>
+					</ViewOptions.Actions>
+				</ViewOptions>
+				<Refresh url={url}>
+					<AutoRefresh.Choices>
+						<AutoRefresh.Label>Auto-refresh</AutoRefresh.Label>
+						<AutoRefresh.Option value={0}>Off</AutoRefresh.Option>
+						<AutoRefresh.Option value={30}>30s</AutoRefresh.Option>
+						<AutoRefresh.Option value={60}>1m</AutoRefresh.Option>
+					</AutoRefresh.Choices>
+				</Refresh>
 			</>
 		),
-		status: <AutoRefresh {...REFRESH} url={url} show="status" />,
+		status: (
+			<Refresh url={url}>
+				<AutoRefresh.Status label="Updated {time}" />
+			</Refresh>
+		),
 	});
 }
 
@@ -163,7 +233,7 @@ function drawn(element: Element | null): boolean {
 /** Collects what the bar's form would send, cancelling the navigation. */
 function captureSubmits(host: HTMLElement): URLSearchParams[] {
 	let sent: URLSearchParams[] = [];
-	host.querySelector("form")!.addEventListener("submit", (event) => {
+	host.querySelector<HTMLFormElement>("form[id$='-form']")!.addEventListener("submit", (event) => {
 		event.preventDefault();
 		let form = event.target as HTMLFormElement;
 		let submitter = (event as SubmitEvent).submitter;
@@ -378,13 +448,13 @@ describe("FilterBar", () => {
 		let host = mount("/monitors?state=active&status=down&status=degraded&region=fra&page=2");
 		let chips = [...host.querySelectorAll<HTMLElement>('[data-slot="filter-bar-chip"]')];
 
-		expect(chips.map((chip) => chip.getAttribute("aria-label"))).toEqual([
+		expect(chips.map(labelledName)).toEqual([
 			"Status is any of Down, Degraded",
 			"Region is Frankfurt",
 		]);
 		let remove = chips[0]!.querySelector<HTMLAnchorElement>('[data-slot="remove"]')!;
 		expect(remove.getAttribute("href")).toBe("/monitors?state=active&region=fra");
-		expect(remove.getAttribute("aria-label")).toBe("Remove Status: Down, Degraded");
+		expect(labelledName(remove)).toBe("Remove Status Down, Degraded");
 		expect(chips[0]!.querySelector('[data-slot="values"]')?.getAttribute("commandfor")).toBe(
 			"monitors-facet-status",
 		);
@@ -394,7 +464,7 @@ describe("FilterBar", () => {
 		let host = mount("/monitors?q=checkout");
 		let chip = host.querySelector<HTMLElement>('[data-name="q"]')!;
 
-		expect(chip.getAttribute("aria-label")).toBe("Search monitors is checkout");
+		expect(labelledName(chip)).toBe("Search monitors is checkout");
 		expect(chip.querySelector("a")?.getAttribute("href")).toBe("/monitors");
 	});
 
@@ -456,7 +526,7 @@ describe("FilterBar", () => {
 	for (let width of [320, 375]) {
 		test(`wraps five count tabs inside the page at ${width}`, async () => {
 			await page.viewport(width, 800);
-			let tabs: FilterBar.Tab[] = ["All", "Published", "Drafts", "Scheduled", "Archived"].map(
+			let tabs: TabData[] = ["All", "Published", "Drafts", "Scheduled", "Archived"].map(
 				(label, index) => ({ label, count: 120 * (index + 1), href: `/posts?status=${label}` }),
 			);
 			let host = mount("/posts", width - 32, { tabs, collapse: true });
@@ -513,15 +583,15 @@ describe("FilterBar", () => {
 			"/monitors?status=down&sort=-checked",
 		]);
 		expect(items.map((item) => item.getAttribute("aria-current"))).toEqual([null, "true"]);
-		expect(document.getElementById("monitors-sort")?.getAttribute("aria-label")).toBe("Sort by");
+		expect(labelledName(document.getElementById("monitors-sort")!)).toBe("Sort by");
 		let trigger = host.querySelector('[data-slot="filter-bar-options"]')!;
 		expect(trigger.getAttribute("commandfor")).toBe("monitors-options");
-		expect(trigger.getAttribute("aria-label")).toBe("View");
+		expect(trigger.textContent).toBe("View");
 	});
 });
 
 describe("FilterBar layout", () => {
-	test("keeps every slot on one row at 1280, with sort, display and auto-refresh in the View menu", async () => {
+	test("keeps every part on one row at 1280, with sort, display and auto-refresh in the View menu", async () => {
 		let host = mountFull("/monitors", 1248);
 		let row = host.querySelector<HTMLElement>('[data-slot="filter-bar-row"]')!;
 		let menu = document.getElementById("monitors-options")!;
@@ -593,7 +663,7 @@ describe("FilterBar layout", () => {
 		}
 	});
 
-	test("never scrolls the page sideways at 375 with every slot filled", async () => {
+	test("never scrolls the page sideways at 375 with every part filled", async () => {
 		await page.viewport(375, 800);
 		let host = mountFull("/monitors?status=down&q=checkout", 343);
 
@@ -620,5 +690,52 @@ describe("FilterBar layout", () => {
 		expect(getComputedStyle(paused!).backgroundColor).toBe("rgba(0, 0, 0, 0)");
 		expect(getComputedStyle(failing!).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
 		expect(getComputedStyle(paused!).color).not.toBe(getComputedStyle(failing!).color);
+	});
+});
+
+describe("FilterBar parts", () => {
+	test("lays out a toolbar holding only a search, with no chips and no empty wrappers", () => {
+		let host = document.createElement("div");
+		document.body.appendChild(host);
+		mounted.push(
+			render(
+				<FilterBar id="lone" url="/monitors">
+					<FilterBar.Toolbar aria-label="Filter">
+						<FilterBar.Search aria-label="Search" />
+					</FilterBar.Toolbar>
+					<FilterBar.Chips isLabel="is" isAnyOfLabel="is any of" removeLabel="Remove" />
+				</FilterBar>,
+				{ container: host },
+			),
+		);
+		let row = host.querySelector('[data-slot="filter-bar-row"]')!;
+
+		expect(row.children).toHaveLength(1);
+		expect(host.querySelector('[data-slot="filter-bar-chips"]')).toBeNull();
+		expect(host.querySelector("form#lone-form")).not.toBeNull();
+	});
+
+	test("draws a tab alone with the defaults a bar would give it", () => {
+		let host = document.createElement("div");
+		document.body.appendChild(host);
+		mounted.push(
+			render(
+				<FilterBar.Tab href="/a" count={1200}>
+					All
+				</FilterBar.Tab>,
+				{ container: host },
+			),
+		);
+
+		expect(host.querySelector("a")?.textContent).toBe("All1,200");
+	});
+
+	test("carries only the parameters no part owns through the hidden form", () => {
+		let host = mount("/monitors?state=active&status=down&q=api&sort=name");
+		let carried = [...host.querySelectorAll<HTMLInputElement>("form#monitors-form input")].map(
+			(input) => input.name,
+		);
+
+		expect(carried.sort()).toEqual(["sort", "state"]);
 	});
 });

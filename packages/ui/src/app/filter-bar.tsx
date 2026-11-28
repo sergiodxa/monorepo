@@ -1,6 +1,6 @@
 /**
- * The toolbar above a list: count tabs, search and facet filters at the start, a quiet status
- * and one View menu (sort, display, auto-refresh) at the end, and applied filters as chips
+ * The toolbar above a list, as pieces a caller arranges: count tabs, search and facet filters
+ * at the start, a quiet status and one View menu at the end, and applied filters as chips
  * below. Every control writes a URL search parameter through one GET form, so it works unscripted.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -16,6 +16,7 @@ import {
 	SlidersHorizontalIcon,
 	XIcon,
 } from "@sdxc/icons";
+import { visuallyHidden } from "@sdxc/u/a11y";
 import { bg, border, fg, outline } from "@sdxc/u/color";
 import { rounded } from "@sdxc/u/effects";
 import { cursor, mergeMix, raw } from "@sdxc/u/general";
@@ -29,7 +30,6 @@ import {
 	grow,
 	hidden,
 	hstack,
-	inline,
 	inlineFlex,
 	items,
 	justify,
@@ -38,7 +38,7 @@ import {
 } from "@sdxc/u/layout";
 import { divide, overflowY } from "@sdxc/u/overflow";
 import { at } from "@sdxc/u/responsive";
-import { bs, is, m, maxBs, maxIs, minIs, mis, p, pb, pbe, pi, pis } from "@sdxc/u/size";
+import { bs, is, maxBs, maxIs, minIs, mis, p, pb, pbe, pi, pis } from "@sdxc/u/size";
 import { focusVisible, hover, when } from "@sdxc/u/state";
 import { nowrap, tabularNums, text, textDecoration, truncate, weight } from "@sdxc/u/typography";
 import { clientEntry } from "remix/component";
@@ -64,13 +64,13 @@ import {
 /** The URL read when `url` is unset: a page with nothing applied. */
 const DEFAULT_URL = "/";
 
-/** Search parameter the search field writes when `search.name` is unset. */
+/** Search parameter the search field writes when `name` is unset. */
 const DEFAULT_SEARCH_PARAM = "q";
 
-/** Search parameter the sort menu writes when `sort.name` is unset. */
+/** Search parameter the sort group writes when `name` is unset. */
 const DEFAULT_SORT_PARAM = "sort";
 
-/** Container name the bar declares, which its zones query to wrap or collapse. */
+/** Container name the bar declares, which its parts query to wrap or collapse. */
 const CONTAINER = "filter-bar";
 
 /** Container width from which a collapsing bar shows each facet inline rather than behind "Filters". */
@@ -82,100 +82,19 @@ const STATUS_WIDTH = "56rem";
 /** Container width from which the View trigger shows its text beside the icon. */
 const OPTIONS_LABEL_WIDTH = "28rem";
 
-/** Prop types for {@link FilterBar} and {@link FilterBarClear}. */
+/** The marker attribute the toolbar's layout selects its parts by. */
+const PART = "data-filter-bar-part";
+
+/** Where a facet part is being drawn inside {@link FilterBar.Facets}. */
+type FacetPlace = "list" | "popover" | "trigger";
+
+/** Prop types for {@link FilterBar}, its parts, {@link FilterBarClear} and {@link FilterBarApply}. */
 export namespace FilterBar {
-	/** A count tab: a saved slice of the list, such as "Open 26", linked rather than filtered. */
-	export interface Tab {
-		label: string;
-		/** Records in the slice; omitted hides the count, and 0 draws it muted. */
-		count?: number;
-		/** Where the tab leads, carrying whatever other parameters the slice keeps. */
-		href: string;
-		/** Marks the slice the page shows with `aria-current="page"`. */
-		current?: boolean;
-	}
-
-	/** One value a facet filters by. */
-	export interface Option {
-		/** What the facet's parameter holds when this value is applied. */
-		value: string;
-		label: string;
-		/** Records holding this value in the current results; omitted shows no count. */
-		count?: number;
-		/** A glyph or status dot drawn before the label, decorative. */
-		icon?: RemixNode;
-	}
-
-	/** A filterable field, written to the URL as one repeated parameter (`?status=up&status=down`). */
-	export interface Facet {
-		/** The search parameter this facet owns. */
-		name: string;
-		label: string;
-		options: Option[];
-		/** A glyph drawn before the label on the trigger and chip, decorative. */
-		icon?: RemixNode;
-	}
-
-	/**
-	 * The search field. Its input's id is `search.id`, or `<bar id>-search` when unset, so a
-	 * list's `/` key can focus it (`<Table.Keys search="monitors-search" />`).
-	 */
-	export interface Search {
-		/** The input's id, for `rowNavigation({ search })` or a label. @default `${id}-search` */
-		id?: string;
-		/** Search parameter it writes. @default "q" */
-		name?: string;
-		/** Accessible name; the field shows no visible label. */
-		label: string;
-		placeholder?: string;
-	}
-
-	/** A sort order the menu offers. */
-	export interface SortOption {
-		value: string;
-		label: string;
-	}
-
-	/** The sort orders, listed first in the View menu as one link each, so a choice keeps every filter. */
-	export interface Sort {
-		/** Search parameter it writes. @default "sort" */
-		name?: string;
-		/** The group's heading and accessible name, such as "Sort by". */
-		label: string;
-		options: SortOption[];
-		/** The order the list uses while the URL names none. */
-		defaultValue: string;
-	}
-
-	/** Every string the bar shows or announces. */
-	export interface Labels {
-		/** Accessible name of the toolbar, such as "Filter monitors". */
-		toolbar: string;
-		/** Accessible name of the tab navigation, such as "Monitor states". */
-		tabs: string;
-		/** The collapsed trigger's text, such as "Filters". */
-		filters: string;
-		/** The View menu's trigger text and accessible name, such as "View" or "Display". */
-		options: string;
-		/** The submit button in each facet's popover, such as "Apply". */
-		apply: string;
-		/** A chip's operator for one value, such as "is". */
-		is: string;
-		/** A chip's operator for several values, such as "is any of". */
-		isAnyOf: string;
-		/** The link that removes every filter, such as "Clear filters". */
-		clear: string;
-		/** The key cap beside it. @default "Esc" */
-		clearKey?: string;
-		/** A chip remove link's accessible name, such as `Remove Status: Down, Paused`. */
-		remove: (field: string, values: string) => string;
-	}
-
 	/** When the bar's tab, sort, chip and clear links prefetch their page, as `LinkButton` does. */
 	export type Prefetch = "intent" | "viewport";
 
-	/** Props accepted by {@link FilterBar}; the host is a `<div>`. */
-	export interface Props extends Omit<TagProps<"div">, "children" | "id"> {
+	/** Every native `<div>` attribute, plus where the bar reads and submits its filters. */
+	export interface Props extends Omit<TagProps<"div">, "id"> {
 		/** Prefix for the form and popover ids; unique on the page. */
 		id: string;
 		/** Prefetches the page behind each tab, sort, chip-remove and clear link; unset prefetches none. */
@@ -193,29 +112,148 @@ export namespace FilterBar {
 		url?: URL | string;
 		/** Where the form submits. Defaults to the current path. */
 		action?: string;
-		/** Count tabs at the start of the row. */
-		tabs?: Tab[];
-		/** The search field, after the tabs, between 14rem and 20rem wide. */
-		search?: Search;
-		/** Facet buttons after the search. */
-		facets?: Facet[];
-		/** Sort orders, the first group in the View menu. */
-		sort?: Sort;
-		/**
-		 * The rest of the View menu, after sort: an inline `ViewOptions` and an `AutoRefresh`
-		 * with `show="choices"`, each its own group.
-		 */
-		options?: RemixNode;
-		/**
-		 * Quiet text before the View menu, such as an `AutoRefresh` with `show="status"`: small,
-		 * muted, and hidden while the bar is narrower than 56rem.
-		 */
-		status?: RemixNode;
-		/** Moves the facets behind one "Filters (n)" popover while the bar is narrower than 32rem. */
-		collapse?: boolean;
 		/** Locale for the counts. Defaults to the runtime's. */
 		locale?: string;
-		labels: Labels;
+	}
+
+	/** An applied facet, as its part recorded it for the chips. */
+	export interface AppliedFacet {
+		name: string;
+		label: string;
+		icon?: RemixNode;
+		values: string[];
+		/** Each option's label by value, filled as the facet's options render. */
+		options: Map<string, RemixNode>;
+		popoverId: string;
+	}
+
+	/**
+	 * What the parts record while they render, so the chips, Clear and the hidden form after
+	 * them know which parameters the bar owns and which values are applied.
+	 */
+	export interface Registry {
+		names: string[];
+		facets: AppliedFacet[];
+		search?: { name: string; label: string; query: string };
+	}
+
+	/** What the bar shares with its parts. */
+	export interface Context {
+		id: string;
+		formId: string;
+		url: URL | string;
+		prefetch?: Prefetch;
+		target?: string;
+		numbers: Intl.NumberFormat;
+		registry: Registry;
+	}
+
+	/** Every native `<a>` attribute, plus the slice's size and whether it is the one shown. */
+	export type TabProps = TagProps<"a"> & {
+		/** Records in the slice; omitted hides the count, and 0 draws it muted. */
+		count?: number;
+		/** Marks the slice the page shows with `aria-current="page"`. */
+		current?: boolean;
+	};
+
+	/** The search field's input attributes; its `aria-label` also names its chip. */
+	export interface SearchProps {
+		/** The input's id, for `rowNavigation({ search })` or a label. @default `${id}-search` */
+		id?: string;
+		/** Search parameter it writes. @default "q" */
+		name?: string;
+		/** Accessible name; the field shows no visible label, and its chip names the filter so. */
+		"aria-label": string;
+		placeholder?: string;
+	}
+
+	/** Every native `<div>` attribute, plus whether the facets fold behind one trigger. */
+	export interface FacetsProps extends TagProps<"div"> {
+		/** Moves the facets behind one "Filters (n)" popover while the bar is narrower than 32rem. */
+		collapse?: boolean;
+	}
+
+	/** What {@link FilterBar.Facets} shares with its facets. */
+	export interface FacetsContext {
+		listId: string;
+		collapse: boolean;
+	}
+
+	/**
+	 * A filterable field, written to the URL as one repeated parameter
+	 * (`?status=up&status=down`). Its name and glyph repeat on its trigger, its picker and its
+	 * chip, and its name reads in the chip's accessible names, so both stay props.
+	 */
+	export interface FacetProps {
+		/** The search parameter this facet owns. */
+		name: string;
+		label: string;
+		/** A glyph drawn before the label on the trigger and chip, decorative. */
+		icon?: RemixNode;
+		/** The facet's {@link FilterBar.Option}s, then its {@link FilterBar.Apply}. */
+		children?: RemixNode;
+	}
+
+	/** What a facet shares with its options. */
+	export interface FacetContext {
+		name: string;
+		selected: string[];
+		/** Where the options record their labels for the chip; unset outside a bar. */
+		entry?: AppliedFacet;
+	}
+
+	/** One value a facet filters by, labelled by its children. */
+	export interface OptionProps {
+		/** What the facet's parameter holds when this value is applied. */
+		value: string;
+		/** Records holding this value in the current results; omitted shows no count. */
+		count?: number;
+		/** A glyph or status dot drawn before the label, decorative. */
+		icon?: RemixNode;
+		children?: RemixNode;
+	}
+
+	/** The facet picker's submit button; its text is a plain string. */
+	export interface ApplyPartProps {
+		children: string;
+	}
+
+	/** Every native `<div>` attribute, plus the sort parameter and its default. */
+	export interface SortProps extends TagProps<"div"> {
+		/** Search parameter it writes. @default "sort" */
+		name?: string;
+		/** The order the list uses while the URL names none. */
+		defaultValue: string;
+	}
+
+	/** What a sort group shares with its parts. */
+	export interface SortContext {
+		name: string;
+		current: string;
+		defaultValue: string;
+		labelId: string;
+	}
+
+	/** Every native `<a>` attribute, plus the order it picks. */
+	export type SortOptionProps = Omit<TagProps<"a">, "href" | "role"> & {
+		value: string;
+	};
+
+	/** Every native `<div>` attribute, plus the chips' operator and remove words. */
+	export interface ChipsProps extends TagProps<"div"> {
+		/** A chip's operator for one value, such as "is". */
+		isLabel: string;
+		/** A chip's operator for several values, such as "is any of". */
+		isAnyOfLabel: string;
+		/** Read before a chip's field and values on its remove link, such as "Remove". */
+		removeLabel: string;
+	}
+
+	/** The link that removes every filter; its text is a plain string. */
+	export interface ClearPartProps {
+		/** The key cap beside it. @default "Esc" */
+		keyLabel?: string;
+		children: string;
 	}
 
 	/** Props {@link FilterBarApply} serializes for hydration, which is why they are a `type`. */
@@ -238,27 +276,59 @@ export namespace FilterBar {
 }
 
 /**
- * Renders the toolbar. Facet checkboxes, the search field and the hidden carried parameters
- * all belong to one GET form, so Apply or Enter submits the whole view and the URL holds one
- * parameter per filter; tabs, sort orders and chip removal are plain links.
+ * The bar's context as a part read it, or the defaults a part uses alone: a page with nothing
+ * applied.
+ *
+ * @param context What `handle.context.get(FilterBar)` returned.
+ * @returns The bar's context.
+ */
+function barContext(context: unknown): FilterBar.Context {
+	return (
+		(context as FilterBar.Context | undefined) ?? {
+			id: "filter-bar",
+			formId: "filter-bar-form",
+			url: DEFAULT_URL,
+			numbers: new Intl.NumberFormat(),
+			registry: { names: [], facets: [] },
+		}
+	);
+}
+
+/**
+ * Renders the bar as a size container stacking its {@link FilterBar.Toolbar} and
+ * {@link FilterBar.Chips}, then the hidden GET form every control submits through. Facet
+ * checkboxes, the search field and the carried parameters all belong to that form, so Apply or
+ * Enter submits the whole view; tabs, sort orders and chip removal are plain links.
  *
  * @param handle Runtime handle carrying the host `<div>`'s props.
- * @returns The render function producing the toolbar's markup.
+ * @returns The render function producing the bar's markup.
  * @example
- * <FilterBar
- * 	id="monitors"
- * 	url={request.url}
- * 	tabs={[{ label: "Active", count: 26, href: "?state=active", current: true }]}
- * 	search={{ label: "Search monitors", placeholder: "Search…" }}
- * 	facets={[{ name: "status", label: "Status", options: [{ value: "down", label: "Down", count: 2 }] }]}
- * 	sort={{ label: "Sort by", defaultValue: "name", options: [{ value: "name", label: "Name" }] }}
- * 	options={<ViewOptions id="monitors-view" url={request.url} inline density={density} labels={viewLabels} />}
- * 	status={<AutoRefresh {...refresh} show="status" />}
- * 	labels={labels}
- * 	prefetch="intent"
- * />
+ * <FilterBar id="monitors" url={request.url} prefetch="intent">
+ * 	<FilterBar.Toolbar aria-label="Filter monitors">
+ * 		<FilterBar.Tabs aria-label="Monitor states">
+ * 			<FilterBar.Tab href="?state=active" count={26} current>Active</FilterBar.Tab>
+ * 		</FilterBar.Tabs>
+ * 		<FilterBar.Search aria-label="Search monitors" placeholder="Search…" />
+ * 		<FilterBar.Facets>
+ * 			<FilterBar.Facet name="status" label="Status">
+ * 				<FilterBar.Option value="down" count={2}>Down</FilterBar.Option>
+ * 				<FilterBar.Apply>Apply</FilterBar.Apply>
+ * 			</FilterBar.Facet>
+ * 		</FilterBar.Facets>
+ * 		<FilterBar.ViewTrigger>View</FilterBar.ViewTrigger>
+ * 		<FilterBar.ViewMenu aria-label="View">
+ * 			<FilterBar.Sort defaultValue="name">
+ * 				<FilterBar.SortLabel>Sort by</FilterBar.SortLabel>
+ * 				<FilterBar.SortOption value="name">Name</FilterBar.SortOption>
+ * 			</FilterBar.Sort>
+ * 		</FilterBar.ViewMenu>
+ * 	</FilterBar.Toolbar>
+ * 	<FilterBar.Chips isLabel="is" isAnyOfLabel="is any of" removeLabel="Remove">
+ * 		<FilterBar.Clear>Clear filters</FilterBar.Clear>
+ * 	</FilterBar.Chips>
+ * </FilterBar>
  */
-export function FilterBar(handle: Handle<FilterBar.Props>) {
+export function FilterBar(handle: Handle<FilterBar.Props, FilterBar.Context>) {
 	return () => {
 		let {
 			id,
@@ -266,28 +336,21 @@ export function FilterBar(handle: Handle<FilterBar.Props>) {
 			prefetch,
 			target,
 			action,
-			tabs,
-			facets = [],
-			search,
-			sort,
-			options,
-			status,
-			collapse,
 			locale,
-			labels,
+			children,
 			mix,
 			...rest
 		} = handle.props;
 		let formId = `${id}-form`;
-		let facetsId = `${id}-facets`;
-		let numbers = new Intl.NumberFormat(locale);
-		let searchName = search ? (search.name ?? DEFAULT_SEARCH_PARAM) : undefined;
-		let filterNames = [...facets.map((facet) => facet.name), ...(searchName ? [searchName] : [])];
-		let applied = facets
-			.map((facet) => ({ facet, values: paramValues(url, facet.name) }))
-			.filter((entry) => entry.values.length > 0);
-		let query = searchName ? (paramValues(url, searchName)[0] ?? "") : "";
-		let appliedCount = applied.length + (query ? 1 : 0);
+		handle.context.set({
+			id,
+			formId,
+			url,
+			prefetch,
+			target,
+			numbers: new Intl.NumberFormat(locale),
+			registry: { names: [], facets: [] },
+		});
 
 		return (
 			<div
@@ -298,163 +361,750 @@ export function FilterBar(handle: Handle<FilterBar.Props>) {
 					mix,
 				)}
 			>
-				<form id={formId} method="get" action={action} data-rmx-target={target} hidden>
-					{carriedParams(url, filterNames).map(([name, value]) => (
-						<input type="hidden" name={name} value={value} />
-					))}
-					<button type="submit" tabIndex={-1} aria-hidden="true">
-						{labels.apply}
-					</button>
-				</form>
-				<div
-					role="toolbar"
-					aria-label={labels.toolbar}
-					data-slot="filter-bar-row"
-					mix={[flex(), flexWrap(), items("center"), raw({ gap: "0.5rem 0.75rem" }), minIs(0)]}
-				>
-					{tabs?.length ? (
-						<FilterTabs
-							tabs={tabs}
-							label={labels.tabs}
-							numbers={numbers}
-							prefetch={prefetch}
-							target={target}
-						/>
-					) : null}
-					{search ? (
-						<SearchField
-							aria-label={search.label}
-							mix={[grow(), basis("14rem"), minIs("10rem"), maxIs("20rem")]}
-						>
-							<SearchField.Input
-								id={search.id ?? `${id}-search`}
-								name={searchName}
-								form={formId}
-								defaultValue={query}
-								placeholder={search.placeholder}
-								autocomplete="off"
-								mix={[bs(8)]}
-							/>
-						</SearchField>
-					) : null}
-					{facets.length ? (
-						<div
-							data-slot="filter-bar-facets"
-							mix={[flex(), flexWrap(), items("center"), gap(1), minIs(0)]}
-						>
-							{collapse ? (
-								<FacetTrigger
-									popoverId={facetsId}
-									label={labels.filters}
-									icon={<ListFilterIcon size={16} />}
-									applied={applied.length}
-									collapsed
-								/>
-							) : null}
-							<div
-								id={facetsId}
-								popover={collapse ? "auto" : undefined}
-								data-slot="filter-bar-facet-list"
-								mix={[
-									collapse ? collapsibleFacets() : [flex(), flexWrap(), items("center"), gap(1)],
-								]}
-							>
-								{facets.map((facet) => (
-									<FacetTrigger
-										popoverId={`${id}-facet-${facet.name}`}
-										label={facet.label}
-										icon={facet.icon}
-										applied={paramValues(url, facet.name).length}
-									/>
-								))}
-							</div>
-							{facets.map((facet) => (
-								<FacetPopover
-									id={`${id}-facet-${facet.name}`}
-									formId={formId}
-									facet={facet}
-									selected={paramValues(url, facet.name)}
-									numbers={numbers}
-									apply={labels.apply}
-								/>
-							))}
-						</div>
-					) : null}
-					{sort || options || status ? (
-						<div
-							data-slot="filter-bar-end"
-							mix={[flex(), items("center"), gap(3), mis("auto"), minIs(0), shrink(0)]}
-						>
-							{status ? (
-								<div
-									data-slot="filter-bar-status"
-									mix={[
-										hidden(),
-										at(STATUS_WIDTH, CONTAINER, block()),
-										minIs(0),
-										text("xs"),
-										fg("neutral.muted"),
-										truncate(),
-									]}
-								>
-									{status}
-								</div>
-							) : null}
-							{sort || options ? (
-								<OptionsMenu
-									id={`${id}-options`}
-									sortId={`${id}-sort`}
-									url={url}
-									prefetch={prefetch}
-									target={target}
-									sort={sort}
-									label={labels.options}
-								>
-									{options}
-								</OptionsMenu>
-							) : null}
-						</div>
-					) : null}
-				</div>
-				{appliedCount > 0 ? (
-					<div
-						data-slot="filter-bar-chips"
-						mix={[flex(), flexWrap(), items("center"), gap(2), minIs(0)]}
-					>
-						{applied.map(({ facet, values }) => (
-							<FilterChip
-								url={url}
-								prefetch={prefetch}
-								target={target}
-								facet={facet}
-								values={values}
-								popoverId={`${id}-facet-${facet.name}`}
-								labels={labels}
-							/>
-						))}
-						{query && search && searchName ? (
-							<FilterChip
-								url={url}
-								prefetch={prefetch}
-								target={target}
-								facet={{ name: searchName, label: search.label, options: [] }}
-								values={[query]}
-								labels={labels}
-							/>
-						) : null}
-						<FilterBarClear
-							href={clearFiltersHref(url, filterNames)}
-							prefetch={prefetch}
-							target={target}
-							label={labels.clear}
-							keyHint={labels.clearKey ?? "Esc"}
-						/>
-					</div>
-				) : null}
+				{children}
+				<FilterForm action={action} />
 			</div>
 		);
 	};
 }
+
+/**
+ * The hidden GET form, carrying every parameter the bar's parts do not own. It renders after
+ * the parts, so the names they recorded are known.
+ *
+ * @param handle Runtime handle carrying the form's action.
+ * @returns The render function producing the form.
+ */
+function FilterForm(handle: Handle<{ action?: string }>) {
+	return () => {
+		let context = barContext(handle.context.get(FilterBar));
+		return (
+			<form
+				id={context.formId}
+				method="get"
+				action={handle.props.action}
+				data-rmx-target={context.target}
+				hidden
+			>
+				{carriedParams(context.url, context.registry.names).map(([name, value]) => (
+					<input type="hidden" name={name} value={value} />
+				))}
+				<button type="submit" tabIndex={-1} aria-hidden="true" />
+			</form>
+		);
+	};
+}
+
+/**
+ * The toolbar row: its parts wrap as the bar narrows, and the {@link FilterBar.Status} and
+ * {@link FilterBar.ViewTrigger} sit together at the row's end. Name it with `aria-label`.
+ *
+ * @param handle Runtime handle carrying the row's props.
+ * @returns The render function producing the row.
+ * @example <FilterBar.Toolbar aria-label="Filter monitors">…</FilterBar.Toolbar>
+ */
+FilterBar.Toolbar = function FilterBarToolbar(handle: Handle<TagProps<"div">>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		return (
+			<div
+				role="toolbar"
+				data-slot="filter-bar-row"
+				{...rest}
+				mix={mergeMix(
+					[
+						flex(),
+						flexWrap(),
+						items("center"),
+						raw({ gap: "0.5rem 0.75rem" }),
+						minIs(0),
+						when(
+							`& > [${PART}=status], & > [${PART}=view-trigger]`,
+							raw({ marginInlineStart: "auto" }),
+						),
+						raw({
+							[`@container ${CONTAINER} (min-width: ${STATUS_WIDTH})`]: {
+								[`& > [${PART}=status] ~ [${PART}=view-trigger]`]: { marginInlineStart: "0" },
+							},
+						}),
+					],
+					mix,
+				)}
+			>
+				{children}
+			</div>
+		);
+	};
+};
+
+/**
+ * The count tabs, saved slices of the list linked rather than filtered, wrapping each whole when
+ * they outgrow the bar. Name them with `aria-label`.
+ *
+ * @param handle Runtime handle carrying the navigation's props.
+ * @returns The render function producing the navigation.
+ * @example <FilterBar.Tabs aria-label="Monitor states">{tabs}</FilterBar.Tabs>
+ */
+FilterBar.Tabs = function FilterBarTabs(handle: Handle<TagProps<"nav">>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		return (
+			<nav
+				data-slot="filter-bar-tabs"
+				{...rest}
+				mix={mergeMix([hstack({ gap: 1 }), flexWrap(), minIs(0), maxIs("100%")], mix)}
+			>
+				{children}
+			</nav>
+		);
+	};
+};
+
+/**
+ * One count tab: a link to its slice, the current one marked for assistive technology and drawn
+ * in the emphasis ink, its count tabular so the row holds still as numbers change. An empty
+ * slice keeps its tab with a muted, unfilled count.
+ *
+ * @param handle Runtime handle carrying the link's props.
+ * @returns The render function producing the tab.
+ * @example <FilterBar.Tab href="?state=paused" count={41}>Paused</FilterBar.Tab>
+ */
+FilterBar.Tab = function FilterBarTab(handle: Handle<FilterBar.TabProps>) {
+	return () => {
+		let { count, current, children, mix, ...rest } = handle.props;
+		let context = barContext(handle.context.get(FilterBar));
+		return (
+			<a
+				data-rmx-prefetch={context.prefetch}
+				data-rmx-target={context.target}
+				aria-current={current ? "page" : undefined}
+				data-slot="filter-bar-tab"
+				{...rest}
+				mix={mergeMix(
+					[
+						interactiveTransition(),
+						inlineFlex(),
+						items("center"),
+						gap(1.5),
+						bs(8),
+						pi(2),
+						rounded("md"),
+						fg("neutral.muted"),
+						textDecoration("none"),
+						nowrap(),
+						hover([fg("neutral.emphasis"), bg("neutral.bg-tint-hover")]),
+						focusVisible(outline({ color: "brand.ring", offset: 2 })),
+						when('&[aria-current="page"]', [fg("neutral.emphasis"), weight(600)]),
+					],
+					mix,
+				)}
+			>
+				{children}
+				{count === undefined ? null : (
+					<span
+						data-slot="count"
+						data-empty={count === 0 ? "" : undefined}
+						mix={[
+							pi(1.5),
+							rounded("full"),
+							bg("neutral.tint"),
+							fg("neutral"),
+							text("xs"),
+							weight(500),
+							tabularNums(),
+							when("&[data-empty]", [bg("transparent"), fg("neutral.muted"), weight(400)]),
+						]}
+					>
+						{context.numbers.format(count)}
+					</span>
+				)}
+			</a>
+		);
+	};
+};
+
+/**
+ * The search field, between 14rem and 20rem wide, part of the bar's form; a query in the URL
+ * fills it and shows as a chip. Its input's id is `id`, or `<bar id>-search`, so a list's `/`
+ * key can focus it (`<Table.Keys search="monitors-search" />`).
+ *
+ * @param handle Runtime handle carrying the field's props.
+ * @returns The render function producing the field.
+ * @example <FilterBar.Search aria-label="Search monitors" placeholder="Search…" />
+ */
+FilterBar.Search = function FilterBarSearch(handle: Handle<FilterBar.SearchProps>) {
+	return () => {
+		let { id, name = DEFAULT_SEARCH_PARAM, placeholder } = handle.props;
+		let label = handle.props["aria-label"];
+		let context = barContext(handle.context.get(FilterBar));
+		let query = paramValues(context.url, name)[0] ?? "";
+		context.registry.names.push(name);
+		context.registry.search = { name, label, query };
+		return (
+			<SearchField
+				aria-label={label}
+				data-filter-bar-part="search"
+				mix={[grow(), basis("14rem"), minIs("10rem"), maxIs("20rem")]}
+			>
+				<SearchField.Input
+					id={id ?? `${context.id}-search`}
+					name={name}
+					form={context.formId}
+					defaultValue={query}
+					placeholder={placeholder}
+					autocomplete="off"
+					mix={[bs(8)]}
+				/>
+			</SearchField>
+		);
+	};
+};
+
+namespace FacetScope {
+	export interface Props {
+		place: FacetPlace;
+		children?: RemixNode;
+	}
+	export interface Context {
+		place: FacetPlace;
+	}
+}
+
+/**
+ * Draws the facets' children for one place: each facet's trigger in the list, its picker
+ * outside it, and the "Filters" trigger before both.
+ */
+function FacetScope(handle: Handle<FacetScope.Props, FacetScope.Context>) {
+	return () => {
+		handle.context.set({ place: handle.props.place });
+		return <>{handle.props.children}</>;
+	};
+}
+
+/**
+ * The facet triggers, wrapping in a row; with `collapse`, a narrow bar folds them into one
+ * popover behind the {@link FilterBar.FacetsTrigger} written among them. Each facet's picker
+ * renders outside the list, so a chip reopens it even while the list is folded.
+ *
+ * @param handle Runtime handle carrying the wrapper's props.
+ * @returns The render function producing the facets.
+ * @example <FilterBar.Facets collapse><FilterBar.FacetsTrigger>Filters</FilterBar.FacetsTrigger>{facets}</FilterBar.Facets>
+ */
+FilterBar.Facets = function FilterBarFacets(
+	handle: Handle<FilterBar.FacetsProps, FilterBar.FacetsContext>,
+) {
+	return () => {
+		let { collapse = false, children, mix, ...rest } = handle.props;
+		let context = barContext(handle.context.get(FilterBar));
+		let listId = `${context.id}-facets`;
+		handle.context.set({ listId, collapse });
+		return (
+			<div
+				data-slot="filter-bar-facets"
+				data-filter-bar-part="facets"
+				{...rest}
+				mix={mergeMix([flex(), flexWrap(), items("center"), gap(1), minIs(0)], mix)}
+			>
+				<div
+					id={listId}
+					popover={collapse ? "auto" : undefined}
+					data-slot="filter-bar-facet-list"
+					mix={[collapse ? collapsibleFacets() : [flex(), flexWrap(), items("center"), gap(1)]]}
+				>
+					<FacetScope place="list">{children}</FacetScope>
+				</div>
+				<FacetScope place="popover">{children}</FacetScope>
+				<FacetScope place="trigger">{children}</FacetScope>
+			</div>
+		);
+	};
+};
+
+/**
+ * The "Filters (n)" button a collapsing {@link FilterBar.Facets} shows while the bar is narrower
+ * than 32rem, counting the facets applied; it draws nothing in a bar that does not collapse.
+ *
+ * @param handle Runtime handle carrying the button's text.
+ * @returns The render function producing the button.
+ * @example <FilterBar.FacetsTrigger>Filters</FilterBar.FacetsTrigger>
+ */
+FilterBar.FacetsTrigger = function FilterBarFacetsTrigger(
+	handle: Handle<{ children?: RemixNode }>,
+) {
+	return () => {
+		let scope = handle.context.get(FacetScope) as FacetScope.Context | undefined;
+		let facets = handle.context.get(FilterBar.Facets) as FilterBar.FacetsContext | undefined;
+		if (scope?.place !== "trigger" || !facets?.collapse) return null;
+		let context = barContext(handle.context.get(FilterBar));
+		return (
+			<FacetTrigger
+				popoverId={facets.listId}
+				label={handle.props.children}
+				icon={<ListFilterIcon size={16} />}
+				applied={context.registry.facets.filter((facet) => facet.values.length > 0).length}
+				collapsed
+			/>
+		);
+	};
+};
+
+/**
+ * One facet: its trigger among the facets, with no chrome until hovered, dashed while nothing is
+ * applied and solid with the applied count once something is, and its picker, a native popover
+ * of its {@link FilterBar.Option} checkboxes and {@link FilterBar.Apply}. Tab moves from the
+ * trigger into the list, Space toggles a value, and Escape closes it unchanged.
+ *
+ * @param handle Runtime handle carrying the facet.
+ * @returns The render function producing the facet for the place it is drawn in.
+ * @example
+ * <FilterBar.Facet name="status" label="Status">
+ * 	<FilterBar.Option value="down" count={2}>Down</FilterBar.Option>
+ * 	<FilterBar.Apply>Apply</FilterBar.Apply>
+ * </FilterBar.Facet>
+ */
+FilterBar.Facet = function FilterBarFacet(
+	handle: Handle<FilterBar.FacetProps, FilterBar.FacetContext>,
+) {
+	return () => {
+		let { name, label, icon, children } = handle.props;
+		let context = barContext(handle.context.get(FilterBar));
+		let scope = handle.context.get(FacetScope) as FacetScope.Context | undefined;
+		let place = scope?.place ?? "list";
+		let popoverId = `${context.id}-facet-${name}`;
+		let selected = paramValues(context.url, name);
+
+		if (place === "list") {
+			context.registry.names.push(name);
+			context.registry.facets.push({
+				name,
+				label,
+				icon,
+				values: selected,
+				options: new Map(),
+				popoverId,
+			});
+			return (
+				<FacetTrigger popoverId={popoverId} label={label} icon={icon} applied={selected.length} />
+			);
+		}
+		if (place === "trigger") return null;
+
+		let entry = context.registry.facets.find((facet) => facet.name === name);
+		handle.context.set({ name, selected, entry });
+		let legendId = `${popoverId}-legend`;
+		return (
+			<Popover
+				id={popoverId}
+				placement="bottom-start"
+				role="dialog"
+				aria-labelledby={legendId}
+				data-slot="filter-bar-facet-popover"
+				mix={[surfaceInset(), minIs("14rem"), maxIs("min(20rem, calc(100vw - 2rem))")]}
+			>
+				<div
+					role="group"
+					aria-labelledby={legendId}
+					mix={[vstack({ gap: 0.5 }), minIs(0), maxBs("18rem"), overflowY("auto")]}
+				>
+					<span id={legendId} mix={[pi(2), pb(1), text("xs"), weight(600), fg("neutral.muted")]}>
+						{label}
+					</span>
+					{children}
+				</div>
+			</Popover>
+		);
+	};
+};
+
+/**
+ * One value of a facet: a checkbox in the bar's form with its glyph, label and count. Its label
+ * also names the value on the facet's chip.
+ *
+ * @param handle Runtime handle carrying the value.
+ * @returns The render function producing the option.
+ * @example <FilterBar.Option value="down" count={2} icon={<StatusDot />}>Down</FilterBar.Option>
+ */
+FilterBar.Option = function FilterBarOption(handle: Handle<FilterBar.OptionProps>) {
+	return () => {
+		let { value, count, icon, children } = handle.props;
+		let context = barContext(handle.context.get(FilterBar));
+		let facet = handle.context.get(FilterBar.Facet) as FilterBar.FacetContext | undefined;
+		facet?.entry?.options.set(value, children);
+		return (
+			<div
+				data-slot="filter-bar-option"
+				mix={[
+					pi(2),
+					pb(1.5),
+					rounded("md"),
+					hover(bg("neutral.bg-tint-hover")),
+					when("& label", [is("full"), cursor("pointer")]),
+				]}
+			>
+				<Checkbox
+					name={facet?.name}
+					value={value}
+					form={context.formId}
+					defaultChecked={facet?.selected.includes(value) ?? false}
+					color="brand"
+				>
+					{icon}
+					<span mix={[grow(), truncate()]}>{children}</span>
+					{count === undefined ? null : (
+						<span data-slot="count" mix={[mis("auto"), pis(3), fg("neutral.muted"), tabularNums()]}>
+							{context.numbers.format(count)}
+						</span>
+					)}
+				</Checkbox>
+			</div>
+		);
+	};
+};
+
+/**
+ * The facet picker's Apply button, pinned under its options: it submits the bar's form and,
+ * once hydrated, closes the picker.
+ *
+ * @param handle Runtime handle carrying the button's text.
+ * @returns The render function producing the button's row.
+ * @example <FilterBar.Apply>Apply</FilterBar.Apply>
+ */
+FilterBar.Apply = function FilterBarApplyPart(handle: Handle<FilterBar.ApplyPartProps>) {
+	return () => {
+		let context = barContext(handle.context.get(FilterBar));
+		return (
+			<div
+				data-slot="filter-bar-apply"
+				mix={[
+					flex(),
+					justify("end"),
+					pi(1),
+					raw({
+						position: "sticky",
+						insetBlockEnd: "0",
+						paddingBlockStart: "0.5rem",
+						backgroundColor: "inherit",
+					}),
+				]}
+			>
+				<FilterBarApply formId={context.formId} label={handle.props.children} />
+			</div>
+		);
+	};
+};
+
+/**
+ * Quiet text at the row's end, such as an `AutoRefresh` status: small, muted, and hidden while
+ * the bar is narrower than 56rem.
+ *
+ * @param handle Runtime handle carrying the status's props.
+ * @returns The render function producing the status.
+ * @example <FilterBar.Status><AutoRefresh …><AutoRefresh.Status /></AutoRefresh></FilterBar.Status>
+ */
+FilterBar.Status = function FilterBarStatus(handle: Handle<TagProps<"div">>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="filter-bar-status"
+				data-filter-bar-part="status"
+				{...rest}
+				mix={mergeMix(
+					[
+						hidden(),
+						at(STATUS_WIDTH, CONTAINER, block()),
+						minIs(0),
+						text("xs"),
+						fg("neutral.muted"),
+						truncate(),
+					],
+					mix,
+				)}
+			>
+				{children}
+			</div>
+		);
+	};
+};
+
+/**
+ * The View button at the row's end, opening the {@link FilterBar.ViewMenu}: a sliders glyph,
+ * and its text from 28rem of bar width, kept for assistive technology below that.
+ *
+ * @param handle Runtime handle carrying the button's props.
+ * @returns The render function producing the button.
+ * @example <FilterBar.ViewTrigger>View</FilterBar.ViewTrigger>
+ */
+FilterBar.ViewTrigger = function FilterBarViewTrigger(handle: Handle<TagProps<"button">>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		let context = barContext(handle.context.get(FilterBar));
+		return (
+			<Button
+				variant="ghost"
+				size="sm"
+				commandfor={`${context.id}-options`}
+				command="toggle-popover"
+				data-slot="filter-bar-options"
+				data-filter-bar-part="view-trigger"
+				{...rest}
+				mix={mergeMix(
+					[shrink(0), fg("neutral"), weight(400), when("& > svg", fg("neutral.muted"))],
+					mix,
+				)}
+			>
+				<SlidersHorizontalIcon size={16} aria-hidden="true" />
+				<span
+					data-slot="label"
+					mix={[
+						/** Hidden but read below 28rem, shown from there, in one rule so the width always wins. */
+						raw({
+							position: "absolute",
+							inlineSize: "1px",
+							blockSize: "1px",
+							margin: "-1px",
+							overflow: "hidden",
+							clip: "rect(0, 0, 0, 0)",
+							whiteSpace: "nowrap",
+							[`@container ${CONTAINER} (min-width: ${OPTIONS_LABEL_WIDTH})`]: {
+								position: "static",
+								inlineSize: "auto",
+								blockSize: "auto",
+								margin: "0",
+								overflow: "visible",
+								clip: "auto",
+							},
+						}),
+					]}
+				>
+					{children}
+				</span>
+			</Button>
+		);
+	};
+};
+
+/**
+ * The View popover: every control that changes how the list is shown, rather than what it
+ * holds, each child its own group under a divider (a {@link FilterBar.Sort}, an inline
+ * `ViewOptions`, an `AutoRefresh` choices row). Name it with `aria-label`.
+ *
+ * @param handle Runtime handle carrying the popover's props.
+ * @returns The render function producing the popover.
+ * @example <FilterBar.ViewMenu aria-label="View">{groups}</FilterBar.ViewMenu>
+ */
+FilterBar.ViewMenu = function FilterBarViewMenu(handle: Handle<Omit<Popover.Props, "id">>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		let context = barContext(handle.context.get(FilterBar));
+		return (
+			<Popover
+				placement="bottom-end"
+				role="dialog"
+				data-slot="filter-bar-options-menu"
+				{...rest}
+				id={`${context.id}-options`}
+				mix={mergeMix(
+					[
+						p(3),
+						is("20rem"),
+						maxIs("calc(100vw - 2rem)"),
+						vstack({ gap: 3 }),
+						divide("block", "neutral.border"),
+						when("& > *:not(:last-child)", pbe(3)),
+					],
+					mix,
+				)}
+			>
+				{children}
+			</Popover>
+		);
+	};
+};
+
+/**
+ * The sort orders as one group of links, named by its {@link FilterBar.SortLabel}, so choosing
+ * an order keeps every filter and works as a plain navigation; the default order drops the
+ * parameter.
+ *
+ * @param handle Runtime handle carrying the group's props.
+ * @returns The render function producing the group.
+ * @example <FilterBar.Sort defaultValue="name"><FilterBar.SortLabel>Sort by</FilterBar.SortLabel>{options}</FilterBar.Sort>
+ */
+FilterBar.Sort = function FilterBarSort(
+	handle: Handle<FilterBar.SortProps, FilterBar.SortContext>,
+) {
+	return () => {
+		let { name = DEFAULT_SORT_PARAM, defaultValue, children, mix, ...rest } = handle.props;
+		let context = barContext(handle.context.get(FilterBar));
+		let labelId = `${context.id}-sort-label`;
+		handle.context.set({
+			name,
+			defaultValue,
+			current: paramValues(context.url, name)[0] ?? defaultValue,
+			labelId,
+		});
+		return (
+			<div
+				id={`${context.id}-sort`}
+				role="group"
+				aria-labelledby={rest["aria-label"] === undefined ? labelId : undefined}
+				data-slot="filter-bar-sort"
+				{...rest}
+				mix={mergeMix([vstack({ gap: 0.5, align: "stretch" }), minIs(0)], mix)}
+			>
+				{children}
+			</div>
+		);
+	};
+};
+
+/**
+ * A sort group's heading, such as "Sort by", which names it.
+ *
+ * @param handle Runtime handle carrying the span's props.
+ * @returns The render function producing the heading.
+ * @example <FilterBar.SortLabel>Sort by</FilterBar.SortLabel>
+ */
+FilterBar.SortLabel = function FilterBarSortLabel(handle: Handle<TagProps<"span">>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		let sort = handle.context.get(FilterBar.Sort) as FilterBar.SortContext | undefined;
+		return (
+			<span
+				id={sort?.labelId}
+				data-slot="filter-bar-sort-label"
+				{...rest}
+				mix={mergeMix([pi(2), pb(1), text("xs"), weight(600), fg("neutral.muted")], mix)}
+			>
+				{children}
+			</span>
+		);
+	};
+};
+
+/**
+ * One sort order as a link to the URL that picks it, the current one checked.
+ *
+ * @param handle Runtime handle carrying the link's props.
+ * @returns The render function producing the link.
+ * @example <FilterBar.SortOption value="-checked">Last checked</FilterBar.SortOption>
+ */
+FilterBar.SortOption = function FilterBarSortOption(handle: Handle<FilterBar.SortOptionProps>) {
+	return () => {
+		let { value, children, mix, ...rest } = handle.props;
+		let context = barContext(handle.context.get(FilterBar));
+		let sort = (handle.context.get(FilterBar.Sort) as FilterBar.SortContext | undefined) ?? {
+			name: DEFAULT_SORT_PARAM,
+			defaultValue: "",
+			current: "",
+			labelId: "",
+		};
+		let current = value === sort.current;
+		return (
+			<a
+				href={setParamHref(context.url, sort.name, value === sort.defaultValue ? null : value)}
+				data-rmx-prefetch={context.prefetch}
+				data-rmx-target={context.target}
+				aria-current={current ? "true" : undefined}
+				data-slot="filter-bar-sort-option"
+				{...rest}
+				mix={mergeMix(
+					[
+						interactiveTransition(),
+						flex(),
+						items("center"),
+						justify("between"),
+						gap(2),
+						bs(8),
+						pi(2),
+						rounded("md"),
+						fg("neutral"),
+						textDecoration("none"),
+						hover([fg("neutral.emphasis"), bg("neutral.bg-tint-hover")]),
+						focusVisible(outline({ color: "brand.ring", offset: -2 })),
+						when('&[aria-current="true"]', [fg("neutral.emphasis"), weight(600)]),
+						when("& > svg", [fg("brand"), shrink(0)]),
+					],
+					mix,
+				)}
+			>
+				<span mix={[truncate()]}>{children}</span>
+				{current ? <CheckIcon size={16} aria-hidden="true" /> : null}
+			</a>
+		);
+	};
+};
+
+/**
+ * The applied filters as chips under the toolbar, one per facet with values and one for the
+ * search query, then its children, such as {@link FilterBar.Clear}. Write it after the toolbar:
+ * it reads what the facets and search recorded; with nothing applied it renders nothing.
+ *
+ * @param handle Runtime handle carrying the row's props.
+ * @returns The render function producing the chips.
+ * @example <FilterBar.Chips isLabel="is" isAnyOfLabel="is any of" removeLabel="Remove"><FilterBar.Clear>Clear filters</FilterBar.Clear></FilterBar.Chips>
+ */
+FilterBar.Chips = function FilterBarChips(handle: Handle<FilterBar.ChipsProps>) {
+	return () => {
+		let { isLabel, isAnyOfLabel, removeLabel, children, mix, ...rest } = handle.props;
+		let context = barContext(handle.context.get(FilterBar));
+		let applied = context.registry.facets.filter((facet) => facet.values.length > 0);
+		let search = context.registry.search?.query ? context.registry.search : undefined;
+		if (applied.length === 0 && !search) return null;
+		let words = { isLabel, isAnyOfLabel, removeLabel };
+		return (
+			<div
+				data-slot="filter-bar-chips"
+				{...rest}
+				mix={mergeMix([flex(), flexWrap(), items("center"), gap(2), minIs(0)], mix)}
+			>
+				{applied.map((facet) => (
+					<FilterChip
+						name={facet.name}
+						label={facet.label}
+						icon={facet.icon}
+						values={facet.values.map((value) => facet.options.get(value) ?? value)}
+						popoverId={facet.popoverId}
+						words={words}
+					/>
+				))}
+				{search ? (
+					<FilterChip
+						name={search.name}
+						label={search.label}
+						values={[search.query]}
+						words={words}
+					/>
+				) : null}
+				{children}
+			</div>
+		);
+	};
+};
+
+/**
+ * "Clear filters" with its key cap, as the {@link FilterBarClear} island: a link to the URL
+ * without any parameter the bar's parts own.
+ *
+ * @param handle Runtime handle carrying the link's text.
+ * @returns The render function producing the link.
+ * @example <FilterBar.Clear>Clear filters</FilterBar.Clear>
+ */
+FilterBar.Clear = function FilterBarClearPart(handle: Handle<FilterBar.ClearPartProps>) {
+	return () => {
+		let context = barContext(handle.context.get(FilterBar));
+		return (
+			<FilterBarClear
+				href={clearFiltersHref(context.url, context.registry.names)}
+				prefetch={context.prefetch}
+				target={context.target}
+				label={handle.props.children}
+				keyHint={handle.props.keyLabel ?? "Esc"}
+			/>
+		);
+	};
+};
 
 /**
  * Styles a collapsing facet list: inline in a wide bar, where its closed `popover` attribute
@@ -495,85 +1145,10 @@ function collapsibleFacets() {
 	];
 }
 
-/** Props for {@link FilterTabs}. */
-interface FilterTabsProps {
-	tabs: FilterBar.Tab[];
-	prefetch?: FilterBar.Prefetch;
-	/** The frame each link loads into, as {@link FilterBar.Props.target}. */
-	target?: string;
-	label: string;
-	numbers: Intl.NumberFormat;
-}
-
-/**
- * Renders the count tabs as links, the current one marked for assistive technology and drawn
- * in the emphasis ink, each count tabular so the row holds still as numbers change. An empty
- * slice keeps its tab with a muted, unfilled count. Tabs that outgrow the bar wrap, each whole.
- *
- * @param handle Runtime handle carrying the tabs.
- * @returns The render function producing the navigation.
- */
-function FilterTabs(handle: Handle<FilterTabsProps>) {
-	return () => {
-		let { tabs, label, numbers, prefetch, target } = handle.props;
-		return (
-			<nav
-				aria-label={label}
-				data-slot="filter-bar-tabs"
-				mix={[hstack({ gap: 1 }), flexWrap(), minIs(0), maxIs("100%")]}
-			>
-				{tabs.map((tab) => (
-					<a
-						href={tab.href}
-						data-rmx-prefetch={prefetch}
-						data-rmx-target={target}
-						aria-current={tab.current ? "page" : undefined}
-						mix={[
-							interactiveTransition(),
-							inlineFlex(),
-							items("center"),
-							gap(1.5),
-							bs(8),
-							pi(2),
-							rounded("md"),
-							fg("neutral.muted"),
-							textDecoration("none"),
-							nowrap(),
-							hover([fg("neutral.emphasis"), bg("neutral.bg-tint-hover")]),
-							focusVisible(outline({ color: "brand.ring", offset: 2 })),
-							when('&[aria-current="page"]', [fg("neutral.emphasis"), weight(600)]),
-						]}
-					>
-						{tab.label}
-						{tab.count === undefined ? null : (
-							<span
-								data-slot="count"
-								data-empty={tab.count === 0 ? "" : undefined}
-								mix={[
-									pi(1.5),
-									rounded("full"),
-									bg("neutral.tint"),
-									fg("neutral"),
-									text("xs"),
-									weight(500),
-									tabularNums(),
-									when("&[data-empty]", [bg("transparent"), fg("neutral.muted"), weight(400)]),
-								]}
-							>
-								{numbers.format(tab.count)}
-							</span>
-						)}
-					</a>
-				))}
-			</nav>
-		);
-	};
-}
-
 /** Props for {@link FacetTrigger}. */
 interface FacetTriggerProps {
 	popoverId: string;
-	label: string;
+	label: RemixNode;
 	icon?: RemixNode;
 	/** Values applied through this trigger; 0 draws the dashed empty state. */
 	applied: number;
@@ -659,248 +1234,56 @@ function FacetTrigger(handle: Handle<FacetTriggerProps>) {
 	};
 }
 
-/** Props for {@link FacetPopover}. */
-interface FacetPopoverProps {
-	id: string;
-	formId: string;
-	facet: FilterBar.Facet;
-	selected: string[];
-	numbers: Intl.NumberFormat;
-	apply: string;
-}
-
-/**
- * Renders a facet's value picker: a native popover holding one checkbox per value with its
- * count, and an Apply button submitting the bar's form. Tab moves from the trigger into the
- * list, Space toggles a value, and Escape closes it unchanged.
- *
- * @param handle Runtime handle carrying the facet and its applied values.
- * @returns The render function producing the popover.
- */
-function FacetPopover(handle: Handle<FacetPopoverProps>) {
-	return () => {
-		let { id, formId, facet, selected, numbers, apply } = handle.props;
-		let legendId = `${id}-legend`;
-		return (
-			<Popover
-				id={id}
-				placement="bottom-start"
-				role="dialog"
-				aria-labelledby={legendId}
-				data-slot="filter-bar-facet-popover"
-				mix={[surfaceInset(), minIs("14rem"), maxIs("min(20rem, calc(100vw - 2rem))")]}
-			>
-				<fieldset mix={[m(0), p(0), raw({ border: 0 }), vstack({ gap: 0.5 }), minIs(0)]}>
-					<legend id={legendId} mix={[pi(2), pb(1), text("xs"), weight(600), fg("neutral.muted")]}>
-						{facet.label}
-					</legend>
-					<div mix={[vstack({ gap: 0.5 }), maxBs("16rem"), overflowY("auto")]}>
-						{facet.options.map((option) => (
-							<div
-								data-slot="filter-bar-option"
-								mix={[
-									pi(2),
-									pb(1.5),
-									rounded("md"),
-									hover(bg("neutral.bg-tint-hover")),
-									when("& label", [is("full"), cursor("pointer")]),
-								]}
-							>
-								<Checkbox
-									name={facet.name}
-									value={option.value}
-									form={formId}
-									defaultChecked={selected.includes(option.value)}
-									color="brand"
-								>
-									{option.icon}
-									<span mix={[grow(), truncate()]}>{option.label}</span>
-									{option.count === undefined ? null : (
-										<span
-											data-slot="count"
-											mix={[mis("auto"), pis(3), fg("neutral.muted"), tabularNums()]}
-										>
-											{numbers.format(option.count)}
-										</span>
-									)}
-								</Checkbox>
-							</div>
-						))}
-					</div>
-				</fieldset>
-				<div mix={[flex(), justify("end"), pi(1), raw({ paddingBlockStart: "0.5rem" })]}>
-					<FilterBarApply formId={formId} label={apply} />
-				</div>
-			</Popover>
-		);
-	};
-}
-
-/** Props for {@link OptionsMenu}. */
-interface OptionsMenuProps {
-	id: string;
-	sortId: string;
-	url: URL | string;
-	prefetch?: FilterBar.Prefetch;
-	/** The frame each link loads into, as {@link FilterBar.Props.target}. */
-	target?: string;
-	sort?: FilterBar.Sort;
-	label: string;
-	/** The groups after sort, from the bar's `options`. */
-	children?: RemixNode;
-}
-
-/**
- * Renders the View trigger and its popover: the sort orders first, then each node of the bar's
- * `options` as its own group under a divider, so every control that changes how the list is
- * shown, rather than what it holds, sits behind one button.
- *
- * @param handle Runtime handle carrying the sort and the other groups.
- * @returns The render function producing the trigger and popover.
- */
-function OptionsMenu(handle: Handle<OptionsMenuProps>) {
-	return () => {
-		let { id, sortId, url, sort, label, prefetch, target, children } = handle.props;
-		return (
-			<>
-				<Button
-					variant="ghost"
-					size="sm"
-					commandfor={id}
-					command="toggle-popover"
-					aria-label={label}
-					data-slot="filter-bar-options"
-					mix={[shrink(0), fg("neutral"), weight(400), when("& > svg", fg("neutral.muted"))]}
-				>
-					<SlidersHorizontalIcon size={16} aria-hidden="true" />
-					<span data-slot="label" mix={[hidden(), at(OPTIONS_LABEL_WIDTH, CONTAINER, inline())]}>
-						{label}
-					</span>
-				</Button>
-				<Popover
-					id={id}
-					placement="bottom-end"
-					role="dialog"
-					aria-label={label}
-					data-slot="filter-bar-options-menu"
-					mix={[
-						p(3),
-						is("20rem"),
-						maxIs("calc(100vw - 2rem)"),
-						vstack({ gap: 3 }),
-						divide("block", "neutral.border"),
-						when("& > *:not(:last-child)", pbe(3)),
-					]}
-				>
-					{sort ? (
-						<SortGroup id={sortId} url={url} sort={sort} prefetch={prefetch} target={target} />
-					) : null}
-					{children}
-				</Popover>
-			</>
-		);
-	};
-}
-
-/** Props for {@link SortGroup}. */
-interface SortGroupProps {
-	id: string;
-	url: URL | string;
-	prefetch?: FilterBar.Prefetch;
-	/** The frame each link loads into, as {@link FilterBar.Props.target}. */
-	target?: string;
-	sort: FilterBar.Sort;
-}
-
-/**
- * Renders the sort orders as links with the current one checked, so choosing an order keeps
- * every filter and works as a plain navigation; the default order drops the parameter.
- *
- * @param handle Runtime handle carrying the sort options.
- * @returns The render function producing the group.
- */
-function SortGroup(handle: Handle<SortGroupProps>) {
-	return () => {
-		let { id, url, sort, prefetch, target } = handle.props;
-		let name = sort.name ?? DEFAULT_SORT_PARAM;
-		let current = paramValues(url, name)[0] ?? sort.defaultValue;
-		return (
-			<div
-				id={id}
-				role="group"
-				aria-label={sort.label}
-				data-slot="filter-bar-sort"
-				mix={[vstack({ gap: 0.5, align: "stretch" }), minIs(0)]}
-			>
-				<span aria-hidden="true" mix={[pi(2), pb(1), text("xs"), weight(600), fg("neutral.muted")]}>
-					{sort.label}
-				</span>
-				{sort.options.map((option) => (
-					<a
-						href={setParamHref(url, name, option.value === sort.defaultValue ? null : option.value)}
-						data-rmx-prefetch={prefetch}
-						data-rmx-target={target}
-						aria-current={option.value === current ? "true" : undefined}
-						mix={[
-							interactiveTransition(),
-							flex(),
-							items("center"),
-							justify("between"),
-							gap(2),
-							bs(8),
-							pi(2),
-							rounded("md"),
-							fg("neutral"),
-							textDecoration("none"),
-							hover([fg("neutral.emphasis"), bg("neutral.bg-tint-hover")]),
-							focusVisible(outline({ color: "brand.ring", offset: -2 })),
-							when('&[aria-current="true"]', [fg("neutral.emphasis"), weight(600)]),
-							when("& > svg", [fg("brand"), shrink(0)]),
-						]}
-					>
-						<span mix={[truncate()]}>{option.label}</span>
-						{option.value === current ? <CheckIcon size={16} aria-hidden="true" /> : null}
-					</a>
-				))}
-			</div>
-		);
-	};
+/** The words a chip reads, from {@link FilterBar.Chips}. */
+interface ChipWords {
+	isLabel: string;
+	isAnyOfLabel: string;
+	removeLabel: string;
 }
 
 /** Props for {@link FilterChip}. */
 interface FilterChipProps {
-	url: URL | string;
-	prefetch?: FilterBar.Prefetch;
-	/** The frame each link loads into, as {@link FilterBar.Props.target}. */
-	target?: string;
-	facet: FilterBar.Facet;
-	values: string[];
+	name: string;
+	label: string;
+	icon?: RemixNode;
+	/** Each applied value's label, as its option drew it. */
+	values: RemixNode[];
 	/** The facet's picker, which the value segment reopens; unset draws the values as text. */
 	popoverId?: string;
-	labels: FilterBar.Labels;
+	words: ChipWords;
 }
 
 /**
  * Renders an applied filter as a segmented chip, field · operator · values · remove, where the
- * values reopen the facet's picker and remove is a link to the URL without that parameter.
+ * values reopen the facet's picker and remove is a link to the URL without that parameter. The
+ * chip and its remove link are named from the chip's own segments.
  *
- * @param handle Runtime handle carrying the facet and its applied values.
+ * @param handle Runtime handle carrying the filter and its applied values.
  * @returns The render function producing the chip.
  */
 function FilterChip(handle: Handle<FilterChipProps>) {
 	return () => {
-		let { url, facet, values, popoverId, labels, prefetch, target } = handle.props;
-		let summary = values
-			.map((value) => facet.options.find((option) => option.value === value)?.label ?? value)
-			.join(", ");
-		let operator = values.length > 1 ? labels.isAnyOf : labels.is;
+		let { name, label, icon, values, popoverId, words } = handle.props;
+		let context = barContext(handle.context.get(FilterBar));
+		let base = `${context.id}-chip-${name}`;
+		let operator = values.length > 1 ? words.isAnyOfLabel : words.isLabel;
 		let segment = [inlineFlex(), items("center"), gap(1.5), pi(2), bs("100%"), nowrap()];
+		let summary = (
+			<span id={`${base}-values`} mix={[truncate(), maxIs("16rem")]}>
+				{values.map((value, index) => (
+					<>
+						{index > 0 ? ", " : null}
+						{value}
+					</>
+				))}
+			</span>
+		);
 		return (
 			<span
 				role="group"
-				aria-label={`${facet.label} ${operator} ${summary}`}
+				aria-labelledby={`${base}-field ${base}-operator ${base}-values`}
 				data-slot="filter-bar-chip"
-				data-name={facet.name}
+				data-name={name}
 				mix={[
 					inlineFlex(),
 					items("stretch"),
@@ -923,10 +1306,10 @@ function FilterChip(handle: Handle<FilterChipProps>) {
 						when("& > svg", fg("neutral.muted")),
 					]}
 				>
-					{facet.icon}
-					{facet.label}
+					{icon}
+					<span id={`${base}-field`}>{label}</span>
 				</span>
-				<span data-slot="operator" mix={[...segment, fg("neutral.muted")]}>
+				<span id={`${base}-operator`} data-slot="operator" mix={[...segment, fg("neutral.muted")]}>
 					{operator}
 				</span>
 				{popoverId ? (
@@ -946,18 +1329,18 @@ function FilterChip(handle: Handle<FilterChipProps>) {
 							focusVisible(outline({ color: "brand.ring", offset: -2 })),
 						]}
 					>
-						<span mix={[truncate(), maxIs("16rem")]}>{summary}</span>
+						{summary}
 					</button>
 				) : (
 					<span data-slot="values" mix={[...segment, minIs(0), fg("neutral.emphasis")]}>
-						<span mix={[truncate(), maxIs("16rem")]}>{summary}</span>
+						{summary}
 					</span>
 				)}
 				<a
-					href={removeFilterHref(url, facet.name)}
-					data-rmx-prefetch={prefetch}
-					data-rmx-target={target}
-					aria-label={labels.remove(facet.label, summary)}
+					href={removeFilterHref(context.url, name)}
+					data-rmx-prefetch={context.prefetch}
+					data-rmx-target={context.target}
+					aria-labelledby={`${base}-remove ${base}-field ${base}-values`}
 					data-slot="remove"
 					mix={[
 						...segment,
@@ -967,6 +1350,9 @@ function FilterChip(handle: Handle<FilterChipProps>) {
 						focusVisible(outline({ color: "brand.ring", offset: -2 })),
 					]}
 				>
+					<span id={`${base}-remove`} mix={[visuallyHidden()]}>
+						{words.removeLabel}
+					</span>
 					<XIcon size={14} aria-hidden="true" />
 				</a>
 			</span>
