@@ -34,7 +34,7 @@ const LIST = "var(--ui-gantt-list-width, 20rem)";
 /** The height of a project row, which its bar centres in. */
 const ROW = "var(--ui-gantt-row-height, 2.75rem)";
 
-/** Prop types for {@link Gantt}, {@link Gantt.Group} and {@link Gantt.Item}. */
+/** Prop types for {@link Gantt}, {@link Gantt.Group}, {@link Gantt.Item} and their parts. */
 export namespace Gantt {
 	/** Every string the chart shows or announces; `{…}` marks where a value goes. */
 	export interface Labels {
@@ -62,10 +62,8 @@ export namespace Gantt {
 		today?: string;
 		/** Formats the month and day labels. @default "en" */
 		locale?: string;
-		/** The list column's heading row, such as Active and Closed tabs. */
-		header?: RemixNode;
 		labels: Labels;
-		/** {@link Gantt.Group}s, in order. */
+		/** A {@link Gantt.Header} and the {@link Gantt.Group}s, in order. */
 		children: RemixNode;
 	}
 
@@ -77,25 +75,23 @@ export namespace Gantt {
 		labels: Labels;
 	}
 
-	/** Props accepted by {@link Gantt.Group}. */
-	export interface GroupProps extends Omit<TagProps<"section">, "title" | "children"> {
-		/** The group's name, such as a quarter. */
-		title: RemixNode;
-		/** Controls at the group header's end, such as an "Add project" link. */
-		actions?: RemixNode;
-		/** {@link Gantt.Item}s. */
-		children?: RemixNode;
-	}
+	/** Every native `<div>` attribute. */
+	export interface HeaderProps extends TagProps<"div"> {}
 
-	/** Props accepted by {@link Gantt.Item}. */
-	export interface ItemProps extends Omit<TagProps<"li">, "children"> {
-		name: string;
-		/** The project's page; the name in the list and on the bar both link to it. */
-		href?: string;
-		/** A 16px glyph before the name, in the list and on the bar. */
-		icon?: RemixNode;
-		/** Trailing details in the list row, such as the lead's avatar and a status. */
-		meta?: RemixNode;
+	/** Every native `<section>` attribute. */
+	export interface GroupProps extends TagProps<"section"> {}
+
+	/** Every native `<div>` attribute. */
+	export interface GroupHeaderProps extends TagProps<"div"> {}
+
+	/** Every native `<h3>` attribute. */
+	export interface GroupTitleProps extends TagProps<"h3"> {}
+
+	/** Every native `<ul>` attribute. */
+	export interface GroupItemsProps extends TagProps<"ul"> {}
+
+	/** Every native `<li>` attribute, plus the schedule the row's bar is drawn from. */
+	export interface ItemProps extends TagProps<"li"> {
 		/** The first day, as `YYYY-MM-DD`; an item without `start` and `end` has no bar. */
 		start?: string;
 		/** The target day, as `YYYY-MM-DD`. */
@@ -104,9 +100,40 @@ export namespace Gantt {
 		progress?: number;
 		/** The day the work is projected to finish; past `end`, a hatched tail runs to it. */
 		projectedEnd?: string;
-		/** Drawn after the name on the bar, such as a burn-up sparkline. */
-		trailing?: RemixNode;
 	}
+
+	/** The schedule an item resolves once for its name and bar. */
+	export interface ItemContext {
+		/** Whether the item has a readable start and end, so it draws a bar. */
+		scheduled: boolean;
+		/** Days from the axis's first day to the bar's start. */
+		left: number;
+		/** The bar's length in days. */
+		length: number;
+		/** Days past the bar's end the hatched tail runs, or 0 when it is on time. */
+		late: number;
+		/** The bar's fill, from 0 to 100. */
+		percent: number;
+		/** The schedule written out for a screen reader. */
+		description: string;
+		/** What an unscheduled row says on the axis. */
+		unscheduled: string;
+	}
+
+	/** Every native `<div>` attribute. */
+	export interface ItemLabelProps extends TagProps<"div"> {}
+
+	/** Every native `<span>` attribute. */
+	export interface ItemSpanProps extends TagProps<"span"> {}
+
+	/** Every native `<span>` attribute, plus where the name links. */
+	export interface ItemNameProps extends TagProps<"span"> {
+		/** The project's page. */
+		href?: string;
+	}
+
+	/** Every native `<div>` attribute; the children label the bar. */
+	export interface ItemBarProps extends TagProps<"div"> {}
 }
 
 /**
@@ -158,25 +185,20 @@ function format(day: number, locale: string, options: Intl.DateTimeFormatOptions
  *
  * @example
  * <Gantt label="Gantt" start="2026-09-01" end="2027-03-31" today="2026-11-12" labels={labels}>
- * 	<Gantt.Group title="Q4 2026">
- * 		<Gantt.Item name="Checkout v2" href="/projects/checkout" start="2026-10-01" end="2026-12-15" progress={0.6} />
+ * 	<Gantt.Group>
+ * 		<Gantt.GroupHeader><Gantt.GroupTitle>Q4 2026</Gantt.GroupTitle></Gantt.GroupHeader>
+ * 		<Gantt.GroupItems>
+ * 			<Gantt.Item start="2026-10-01" end="2026-12-15" progress={0.6}>
+ * 				<Gantt.ItemLabel><Gantt.ItemName href="/projects/checkout">Checkout v2</Gantt.ItemName></Gantt.ItemLabel>
+ * 				<Gantt.ItemBar>Checkout v2</Gantt.ItemBar>
+ * 			</Gantt.Item>
+ * 		</Gantt.GroupItems>
  * 	</Gantt.Group>
  * </Gantt>
  */
 export function Gantt(handle: Handle<Gantt.Props, Gantt.Context>) {
 	return () => {
-		let {
-			label,
-			start,
-			end,
-			today,
-			locale = "en",
-			header,
-			labels,
-			children,
-			mix,
-			...rest
-		} = handle.props;
+		let { label, start, end, today, locale = "en", labels, children, mix, ...rest } = handle.props;
 		let first = readableDay(start, 0);
 		let last = Math.max(first, readableDay(end, first));
 		let span = last - first + 1;
@@ -232,6 +254,7 @@ export function Gantt(handle: Handle<Gantt.Props, Gantt.Context>) {
 					]}
 				>
 					<div
+						aria-hidden="true"
 						data-slot="gantt-corner"
 						mix={[
 							raw({
@@ -239,19 +262,16 @@ export function Gantt(handle: Handle<Gantt.Props, Gantt.Context>) {
 								insetBlockStart: "0",
 								insetInlineStart: "0",
 								zIndex: "6",
-								display: "flex",
-								alignItems: "center",
+								gridRow: "1",
+								gridColumn: "1",
 								minBlockSize: "3.5rem",
-								paddingInline: "0.75rem",
 								boxSizing: "border-box",
 								backgroundColor: "var(--ui-bg, Canvas)",
 								borderBlockEnd: "1px solid var(--ui-neutral-border)",
 								borderInlineEnd: "1px solid var(--ui-neutral-border)",
 							}),
 						]}
-					>
-						{header}
-					</div>
+					/>
 					<div
 						aria-hidden="true"
 						data-slot="gantt-axis"
@@ -260,6 +280,8 @@ export function Gantt(handle: Handle<Gantt.Props, Gantt.Context>) {
 								position: "sticky",
 								insetBlockStart: "0",
 								zIndex: "5",
+								gridRow: "1",
+								gridColumn: "2",
 								minBlockSize: "3.5rem",
 								backgroundColor: "var(--ui-bg, Canvas)",
 								borderBlockEnd: "1px solid var(--ui-neutral-border)",
@@ -384,18 +406,89 @@ export function Gantt(handle: Handle<Gantt.Props, Gantt.Context>) {
 }
 
 /**
- * One group: a header row spanning list and axis, then its projects as a list, so a screen
- * reader hears each group's name and count before its rows.
+ * What heads the list column above the rows, such as Active and Closed tabs: it sits in the
+ * chart's top-left corner wherever it is written, and stays put as the chart scrolls both ways.
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the header.
+ */
+Gantt.Header = function GanttHeader(handle: Handle<Gantt.HeaderProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="gantt-header"
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({
+							position: "sticky",
+							insetBlockStart: "0",
+							insetInlineStart: "0",
+							zIndex: "7",
+							gridRow: "1",
+							gridColumn: "1",
+							display: "flex",
+							alignItems: "center",
+							minBlockSize: "3.5rem",
+							paddingInline: "0.75rem",
+							boxSizing: "border-box",
+							backgroundColor: "var(--ui-bg, Canvas)",
+							borderBlockEnd: "1px solid var(--ui-neutral-border)",
+							borderInlineEnd: "1px solid var(--ui-neutral-border)",
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * One group: its header row spanning list and axis, then its projects as a list, so a screen
+ * reader hears each group's name before its rows.
+ *
+ * @param handle Runtime handle carrying the host `<section>`'s props.
+ * @returns The render function producing the group.
  */
 Gantt.Group = function GanttGroup(handle: Handle<Gantt.GroupProps>) {
 	return () => {
-		let { title, actions, children, mix, id, ...rest } = handle.props;
+		let { mix, ...rest } = handle.props;
 		return (
 			<section
-				{...rest}
-				id={id}
 				data-slot="gantt-group"
+				{...rest}
 				mix={mergeMix([raw({ display: "contents" })], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * A group's header row: a tinted cell in the list column, sticky as the axis scrolls, holding
+ * the title and any controls in the order written, over a fainter tint across the axis.
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the row.
+ */
+Gantt.GroupHeader = function GanttGroupHeader(handle: Handle<Gantt.GroupHeaderProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="gantt-group-header"
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({
+							display: "grid",
+							gridColumn: "1 / -1",
+							gridTemplateColumns: "subgrid",
+						}),
+					],
+					mix,
+				)}
 			>
 				<div
 					mix={[
@@ -415,22 +508,7 @@ Gantt.Group = function GanttGroup(handle: Handle<Gantt.GroupProps>) {
 						}),
 					]}
 				>
-					<h3
-						mix={[
-							raw({
-								margin: "0",
-								flex: "1 1 auto",
-								minInlineSize: 0,
-								fontSize: "0.9375rem",
-								lineHeight: "1.25rem",
-								fontWeight: "600",
-								color: "var(--ui-neutral-fg-emphasis)",
-							}),
-						]}
-					>
-						{title}
-					</h3>
-					{actions}
+					{children}
 				</div>
 				<div
 					aria-hidden="true"
@@ -438,8 +516,61 @@ Gantt.Group = function GanttGroup(handle: Handle<Gantt.GroupProps>) {
 						raw({ gridColumn: "2", backgroundColor: "var(--ui-neutral-bg-tint)", opacity: "0.6" }),
 					]}
 				/>
-				<ul
-					mix={[
+			</div>
+		);
+	};
+};
+
+/**
+ * The group's name, such as a quarter, taking the header's spare width so controls written
+ * after it sit at the end.
+ *
+ * @param handle Runtime handle carrying the host `<h3>`'s props.
+ * @returns The render function producing the heading.
+ */
+Gantt.GroupTitle = function GanttGroupTitle(handle: Handle<Gantt.GroupTitleProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		return (
+			<h3
+				data-slot="gantt-group-title"
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({
+							margin: "0",
+							flex: "1 1 auto",
+							minInlineSize: 0,
+							fontSize: "0.9375rem",
+							lineHeight: "1.25rem",
+							fontWeight: "600",
+							color: "var(--ui-neutral-fg-emphasis)",
+						}),
+					],
+					mix,
+				)}
+			>
+				{children}
+			</h3>
+		);
+	};
+};
+
+/**
+ * The group's list of {@link Gantt.Item} rows, spanning the list column and the axis.
+ *
+ * @param handle Runtime handle carrying the host `<ul>`'s props.
+ * @returns The render function producing the list.
+ */
+Gantt.GroupItems = function GanttGroupItems(handle: Handle<Gantt.GroupItemsProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<ul
+				data-slot="gantt-group-items"
+				{...rest}
+				mix={mergeMix(
+					[
 						raw({
 							display: "grid",
 							gridColumn: "1 / -1",
@@ -448,24 +579,25 @@ Gantt.Group = function GanttGroup(handle: Handle<Gantt.GroupProps>) {
 							padding: "0",
 							listStyle: "none",
 						}),
-					]}
-				>
-					{children}
-				</ul>
-			</section>
+					],
+					mix,
+				)}
+			/>
 		);
 	};
 };
 
 /**
- * One project: its name, glyph and details in the list column, and its bar on the axis, with
- * the dates, progress and projection written out for a screen reader. A bar shorter than its
- * name lets the name run past its end.
+ * One project row: a {@link Gantt.ItemLabel} in the list column and a {@link Gantt.ItemBar}
+ * on the axis. The row resolves its schedule once, so the bar draws it and the name writes it
+ * out for a screen reader.
+ *
+ * @param handle Runtime handle carrying the host `<li>`'s props.
+ * @returns The render function producing the row.
  */
-Gantt.Item = function GanttItem(handle: Handle<Gantt.ItemProps>) {
+Gantt.Item = function GanttItem(handle: Handle<Gantt.ItemProps, Gantt.ItemContext>) {
 	return () => {
-		let { name, href, icon, meta, start, end, progress, projectedEnd, trailing, mix, ...rest } =
-			handle.props;
+		let { start, end, progress, projectedEnd, mix, ...rest } = handle.props;
 		let gantt = handle.context.get(Gantt);
 		let { labels, locale } = gantt;
 		let from = start === undefined ? undefined : ganttDay(start);
@@ -474,46 +606,6 @@ Gantt.Item = function GanttItem(handle: Handle<Gantt.ItemProps>) {
 		let projected = projectedEnd === undefined ? undefined : ganttDay(projectedEnd);
 		let late = scheduled && projected !== undefined && to !== undefined && projected > to;
 		let percent = Math.round(Math.min(Math.max(progress ?? 0, 0), 1) * 100);
-
-		let glyph = iife(() => {
-			if (!icon) return null;
-			return (
-				<span
-					aria-hidden="true"
-					mix={[
-						raw({
-							display: "inline-flex",
-							flexShrink: "0",
-							"& > svg": { inlineSize: "1rem", blockSize: "1rem" },
-						}),
-					]}
-				>
-					{icon}
-				</span>
-			);
-		});
-		let title = iife(() => {
-			if (!href) return name;
-			return (
-				<a
-					href={href}
-					mix={[
-						raw({
-							color: "inherit",
-							textDecoration: "none",
-							outline: "none",
-							"&:hover": { textDecoration: "underline" },
-							"&:focus-visible": {
-								borderRadius: "0.25rem",
-								boxShadow: "0 0 0 2px var(--ui-brand-ring)",
-							},
-						}),
-					]}
-				>
-					{name}
-				</a>
-			);
-		});
 		let description = iife(() => {
 			if (!scheduled) return labels.unscheduled;
 			let parts = [
@@ -529,8 +621,15 @@ Gantt.Item = function GanttItem(handle: Handle<Gantt.ItemProps>) {
 			}
 			return parts.join(", ");
 		});
-		let left = scheduled ? from! - gantt.start : 0;
-		let length = scheduled ? to! - from! + 1 : 0;
+		handle.context.set({
+			scheduled,
+			left: scheduled ? from! - gantt.start : 0,
+			length: scheduled ? to! - from! + 1 : 0,
+			late: late ? projected! - to! : 0,
+			percent,
+			description,
+			unscheduled: labels.unscheduled,
+		});
 
 		return (
 			<li
@@ -550,14 +649,32 @@ Gantt.Item = function GanttItem(handle: Handle<Gantt.ItemProps>) {
 					],
 					mix,
 				)}
-			>
-				<div
-					data-slot="gantt-item-name"
-					mix={[
+			/>
+		);
+	};
+};
+
+/**
+ * The row's cell in the list column, sticky as the axis scrolls, holding its icon, name and
+ * meta in the order written.
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the cell.
+ */
+Gantt.ItemLabel = function GanttItemLabel(handle: Handle<Gantt.ItemLabelProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="gantt-item-label"
+				{...rest}
+				mix={mergeMix(
+					[
 						raw({
 							position: "sticky",
 							insetInlineStart: "0",
 							zIndex: "3",
+							gridColumn: "1",
 							display: "flex",
 							alignItems: "center",
 							gap: "0.625rem",
@@ -571,145 +688,262 @@ Gantt.Item = function GanttItem(handle: Handle<Gantt.ItemProps>) {
 							borderInlineEnd: "1px solid var(--ui-neutral-border)",
 							borderBlockEnd: "1px solid var(--ui-neutral-border-subtle, transparent)",
 						}),
-					]}
-				>
-					{glyph}
-					<span
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * A 16px glyph for the project, in the list cell or on the bar, hidden from assistive
+ * technology since the name names the project.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the glyph.
+ */
+Gantt.ItemIcon = function GanttItemIcon(handle: Handle<Gantt.ItemSpanProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="gantt-item-icon"
+				aria-hidden="true"
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({
+							display: "inline-flex",
+							flexShrink: "0",
+							"& > svg": { inlineSize: "1rem", blockSize: "1rem" },
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The project's name, truncated to the list column and a quiet link with an `href`, followed
+ * by the row's schedule written out for a screen reader.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the name.
+ * @example <Gantt.ItemName href="/projects/checkout">Checkout v2</Gantt.ItemName>
+ */
+Gantt.ItemName = function GanttItemName(handle: Handle<Gantt.ItemNameProps>) {
+	return () => {
+		let { children, href, mix, ...rest } = handle.props;
+		let item = handle.context.get(Gantt.Item) as Gantt.ItemContext | undefined;
+		return (
+			<span
+				data-slot="gantt-item-name"
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({
+							flex: "1 1 auto",
+							minInlineSize: 0,
+							whiteSpace: "nowrap",
+							overflow: "hidden",
+							textOverflow: "ellipsis",
+						}),
+					],
+					mix,
+				)}
+			>
+				{href === undefined ? (
+					children
+				) : (
+					<a
+						href={href}
 						mix={[
 							raw({
-								flex: "1 1 auto",
-								minInlineSize: 0,
-								whiteSpace: "nowrap",
-								overflow: "hidden",
-								textOverflow: "ellipsis",
+								color: "inherit",
+								textDecoration: "none",
+								outline: "none",
+								"&:hover": { textDecoration: "underline" },
+								"&:focus-visible": {
+									borderRadius: "0.25rem",
+									boxShadow: "0 0 0 2px var(--ui-brand-ring)",
+								},
 							}),
 						]}
 					>
-						{title}
-						<span mix={[visuallyHidden()]}>{`, ${description}`}</span>
-					</span>
-					{iife(() => {
-						if (!meta) return null;
+						{children}
+					</a>
+				)}
+				{item === undefined ? null : (
+					<span mix={[visuallyHidden()]}>{`, ${item.description}`}</span>
+				)}
+			</span>
+		);
+	};
+};
+
+/**
+ * Trailing details at the end of the list cell, such as the lead's avatar and a status; a
+ * phone-narrow chart drops them.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the details.
+ */
+Gantt.ItemMeta = function GanttItemMeta(handle: Handle<Gantt.ItemSpanProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="gantt-item-meta"
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({
+							display: "inline-flex",
+							alignItems: "center",
+							gap: "0.5rem",
+							flexShrink: "0",
+							[NARROW]: { display: "none" },
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The row's cell on the axis: its bar from the row's schedule, filled with its progress and
+ * trailed by a hatched tail when late, labelled by the children (a name, a glyph, a trailing
+ * sparkline). A row without dates says so instead. The cell is hidden from assistive
+ * technology, since the name already writes the schedule out.
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the cell.
+ * @example <Gantt.ItemBar><Gantt.ItemIcon><BoxIcon /></Gantt.ItemIcon>Checkout v2</Gantt.ItemBar>
+ */
+Gantt.ItemBar = function GanttItemBar(handle: Handle<Gantt.ItemBarProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		let item = handle.context.get(Gantt.Item) as Gantt.ItemContext | undefined;
+		return (
+			<div
+				aria-hidden="true"
+				data-slot="gantt-item-track"
+				{...rest}
+				mix={mergeMix(
+					[raw({ position: "relative", zIndex: "1", gridColumn: "2", minInlineSize: 0 })],
+					mix,
+				)}
+			>
+				{iife(() => {
+					if (item === undefined || !item.scheduled) {
 						return (
 							<span
 								mix={[
 									raw({
-										display: "inline-flex",
+										position: "absolute",
+										insetBlock: "0",
+										insetInlineStart: "0.75rem",
+										display: "flex",
 										alignItems: "center",
-										gap: "0.5rem",
-										flexShrink: "0",
-										[NARROW]: { display: "none" },
+										fontSize: "0.75rem",
+										color: "var(--ui-neutral-fg-muted)",
+										whiteSpace: "nowrap",
 									}),
 								]}
 							>
-								{meta}
+								{item?.unscheduled}
 							</span>
 						);
-					})}
-				</div>
-				<div
-					aria-hidden="true"
-					data-slot="gantt-item-track"
-					mix={[raw({ position: "relative", zIndex: "1", minInlineSize: 0 })]}
-				>
-					{iife(() => {
-						if (!scheduled) {
-							return (
+					}
+					let { left, length, late, percent } = item;
+					return (
+						<>
+							{late === 0 ? null : (
 								<span
-									mix={[
-										raw({
-											position: "absolute",
-											insetBlock: "0",
-											insetInlineStart: "0.75rem",
-											display: "flex",
-											alignItems: "center",
-											fontSize: "0.75rem",
-											color: "var(--ui-neutral-fg-muted)",
-											whiteSpace: "nowrap",
-										}),
-									]}
-								>
-									{labels.unscheduled}
-								</span>
-							);
-						}
-						return (
-							<>
-								{iife(() => {
-									if (!late) return null;
-									return (
-										<span
-											data-slot="gantt-late"
-											mix={[
-												raw({
-													position: "absolute",
-													insetBlock: "0.4375rem",
-													insetInlineStart: along(left + length - 0.5),
-													inlineSize: along(projected! - to! + 0.5),
-													borderRadius: "0 0.375rem 0.375rem 0",
-													border:
-														"1px dashed color-mix(in oklch, var(--ui-danger-fg) 60%, transparent)",
-													borderInlineStart: "0",
-													backgroundImage:
-														"repeating-linear-gradient(-45deg, color-mix(in oklch, var(--ui-danger-fg) 22%, transparent) 0 2px, transparent 2px 7px)",
-												}),
-											]}
-										/>
-									);
-								})}
-								<span
-									data-slot="gantt-bar"
-									style={`--ui-gantt-progress:${percent}%`}
+									data-slot="gantt-late"
 									mix={[
 										raw({
 											position: "absolute",
 											insetBlock: "0.4375rem",
-											insetInlineStart: along(left),
-											inlineSize: along(length),
-											boxSizing: "border-box",
-											borderRadius: "0.375rem",
-											border: "1px solid var(--ui-neutral-border)",
-											backgroundColor: "var(--ui-neutral-bg-tint)",
+											insetInlineStart: along(left + length - 0.5),
+											inlineSize: along(late + 0.5),
+											borderRadius: "0 0.375rem 0.375rem 0",
+											border:
+												"1px dashed color-mix(in oklch, var(--ui-danger-fg) 60%, transparent)",
+											borderInlineStart: "0",
 											backgroundImage:
-												"linear-gradient(to right, color-mix(in oklch, var(--ui-brand-bg-solid) 22%, var(--ui-neutral-bg-tint)) var(--ui-gantt-progress), transparent var(--ui-gantt-progress))",
+												"repeating-linear-gradient(-45deg, color-mix(in oklch, var(--ui-danger-fg) 22%, transparent) 0 2px, transparent 2px 7px)",
 										}),
 									]}
 								/>
-								<span
-									data-slot="gantt-bar-label"
-									mix={[
-										raw({
-											position: "absolute",
-											insetBlock: "0",
-											insetInlineStart: `calc(${along(left)} + 0.625rem)`,
-											display: "flex",
-											alignItems: "center",
-											gap: "0.5rem",
-											fontSize: "0.8125rem",
-											lineHeight: "1.25rem",
-											fontWeight: "500",
-											color: "var(--ui-neutral-fg-emphasis)",
-											whiteSpace: "nowrap",
-											pointerEvents: "none",
-										}),
-									]}
-								>
-									{glyph}
-									{name}
-									{iife(() => {
-										if (!trailing) return null;
-										return (
-											<span mix={[raw({ display: "inline-flex", color: "var(--ui-brand-fg)" })]}>
-												{trailing}
-											</span>
-										);
-									})}
-								</span>
-							</>
-						);
-					})}
-				</div>
-			</li>
+							)}
+							<span
+								data-slot="gantt-bar"
+								style={`--ui-gantt-progress:${percent}%`}
+								mix={[
+									raw({
+										position: "absolute",
+										insetBlock: "0.4375rem",
+										insetInlineStart: along(left),
+										inlineSize: along(length),
+										boxSizing: "border-box",
+										borderRadius: "0.375rem",
+										border: "1px solid var(--ui-neutral-border)",
+										backgroundColor: "var(--ui-neutral-bg-tint)",
+										backgroundImage:
+											"linear-gradient(to right, color-mix(in oklch, var(--ui-brand-bg-solid) 22%, var(--ui-neutral-bg-tint)) var(--ui-gantt-progress), transparent var(--ui-gantt-progress))",
+									}),
+								]}
+							/>
+							<span
+								data-slot="gantt-bar-label"
+								mix={[
+									raw({
+										position: "absolute",
+										insetBlock: "0",
+										insetInlineStart: `calc(${along(left)} + 0.625rem)`,
+										display: "flex",
+										alignItems: "center",
+										gap: "0.5rem",
+										fontSize: "0.8125rem",
+										lineHeight: "1.25rem",
+										fontWeight: "500",
+										color: "var(--ui-neutral-fg-emphasis)",
+										whiteSpace: "nowrap",
+										pointerEvents: "none",
+									}),
+								]}
+							>
+								{children}
+							</span>
+						</>
+					);
+				})}
+			</div>
+		);
+	};
+};
+
+/**
+ * What follows the name on the bar, such as a burn-up sparkline, in the brand colour.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the details.
+ */
+Gantt.ItemTrailing = function GanttItemTrailing(handle: Handle<Gantt.ItemSpanProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="gantt-item-trailing"
+				{...rest}
+				mix={mergeMix([raw({ display: "inline-flex", color: "var(--ui-brand-fg)" })], mix)}
+			/>
 		);
 	};
 };

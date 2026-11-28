@@ -46,27 +46,47 @@ function mount(width = 900): HTMLElement {
 				end="2027-02-28"
 				today="2026-11-12"
 				labels={LABELS}
-				header={<span>Projects</span>}
 				style="--ui-gantt-day-width: 6px; --ui-gantt-list-width: 200px; flex: 1"
 			>
-				<Gantt.Group title="Q4 2026">
-					<Gantt.Item
-						name="Checkout"
-						href="#checkout"
-						start="2026-10-01"
-						end="2026-11-30"
-						progress={0.5}
-					/>
-					<Gantt.Item
-						name="Search"
-						start="2026-09-15"
-						end="2026-10-31"
-						projectedEnd="2026-11-20"
-						progress={0.8}
-					/>
+				<Gantt.Header>
+					<span>Projects</span>
+				</Gantt.Header>
+				<Gantt.Group>
+					<Gantt.GroupHeader>
+						<Gantt.GroupTitle>Q4 2026</Gantt.GroupTitle>
+					</Gantt.GroupHeader>
+					<Gantt.GroupItems>
+						<Gantt.Item start="2026-10-01" end="2026-11-30" progress={0.5}>
+							<Gantt.ItemLabel>
+								<Gantt.ItemName href="#checkout">Checkout</Gantt.ItemName>
+							</Gantt.ItemLabel>
+							<Gantt.ItemBar>Checkout</Gantt.ItemBar>
+						</Gantt.Item>
+						<Gantt.Item
+							start="2026-09-15"
+							end="2026-10-31"
+							projectedEnd="2026-11-20"
+							progress={0.8}
+						>
+							<Gantt.ItemLabel>
+								<Gantt.ItemName>Search</Gantt.ItemName>
+							</Gantt.ItemLabel>
+							<Gantt.ItemBar>Search</Gantt.ItemBar>
+						</Gantt.Item>
+					</Gantt.GroupItems>
 				</Gantt.Group>
-				<Gantt.Group title="Later">
-					<Gantt.Item name="Billing" />
+				<Gantt.Group>
+					<Gantt.GroupHeader>
+						<Gantt.GroupTitle>Later</Gantt.GroupTitle>
+					</Gantt.GroupHeader>
+					<Gantt.GroupItems>
+						<Gantt.Item>
+							<Gantt.ItemLabel>
+								<Gantt.ItemName>Billing</Gantt.ItemName>
+							</Gantt.ItemLabel>
+							<Gantt.ItemBar>Billing</Gantt.ItemBar>
+						</Gantt.Item>
+					</Gantt.GroupItems>
 				</Gantt.Group>
 			</Gantt>
 		</div>,
@@ -120,7 +140,7 @@ describe("Gantt", () => {
 
 	test("the list column and the axis stay put while the chart scrolls", () => {
 		let gantt = mount(600);
-		let name = gantt.querySelector('[data-slot="gantt-item-name"]')!;
+		let name = gantt.querySelector('[data-slot="gantt-item-label"]')!;
 		let axis = gantt.querySelector('[data-slot="gantt-axis"]')!;
 		let before = name.getBoundingClientRect().left;
 		let top = axis.getBoundingClientRect().top;
@@ -143,13 +163,21 @@ describe("Gantt", () => {
 		mounted = render(
 			<div style="inline-size: 360px; block-size: 400px; display: flex">
 				<Gantt label="Gantt" start={START} end="2027-02-28" labels={LABELS} style="flex: 1">
-					<Gantt.Group title="Q4 2026">
-						<Gantt.Item name="Checkout" meta={<span data-testid="meta">Lead</span>} />
+					<Gantt.Group>
+						<Gantt.GroupItems>
+							<Gantt.Item>
+								<Gantt.ItemLabel>
+									<Gantt.ItemName>Checkout</Gantt.ItemName>
+									<Gantt.ItemMeta data-testid="meta">Lead</Gantt.ItemMeta>
+								</Gantt.ItemLabel>
+								<Gantt.ItemBar />
+							</Gantt.Item>
+						</Gantt.GroupItems>
 					</Gantt.Group>
 				</Gantt>
 			</div>,
 		);
-		let name = mounted.container.querySelector('[data-slot="gantt-item-name"]')!;
+		let name = mounted.container.querySelector('[data-slot="gantt-item-label"]')!;
 		let meta = mounted.container.querySelector('[data-testid="meta"]')!;
 
 		expect(Math.round(name.getBoundingClientRect().width)).toBe(160);
@@ -172,6 +200,28 @@ describe("Gantt", () => {
 		let gantt = mount(1400);
 		await new Promise((resolve) => setTimeout(resolve, 100));
 		expect(gantt.scrollLeft).toBe(0);
+	});
+
+	test("sets its header in the top-left corner, and keeps the corner covered without one", () => {
+		let gantt = mount();
+		let header = gantt.querySelector('[data-slot="gantt-header"]')!.getBoundingClientRect();
+		let corner = gantt.querySelector('[data-slot="gantt-corner"]')!.getBoundingClientRect();
+		expect(header.left).toBe(corner.left);
+		expect(header.top).toBe(corner.top);
+		expect(Math.round(header.width)).toBe(200);
+	});
+
+	test("a row draws only the parts it holds, and its parts render alone", () => {
+		mounted = render(
+			<div>
+				<Gantt.ItemName data-testid="alone">Alone</Gantt.ItemName>
+				<Gantt.ItemBar data-testid="bar" />
+			</div>,
+		);
+		expect(mounted.container.querySelector('[data-testid="alone"]')!.textContent).toBe("Alone");
+		expect(
+			mounted.container.querySelector('[data-testid="bar"] [data-slot="gantt-bar"]'),
+		).toBeNull();
 	});
 
 	test("labels the months across the top", () => {
