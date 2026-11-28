@@ -15,8 +15,8 @@ import { ChevronDownIcon } from "@sdxc/icons";
 import { fg } from "@sdxc/u/color";
 import { m } from "@sdxc/u/size";
 import { text } from "@sdxc/u/typography";
-import { Accordion, Keyboard } from "@sdxc/ui";
-import { Callout, CodeBlock, Steps, UiLabel, UiPath } from "@sdxc/ui/docs";
+import { Accordion, Callout, CodeBlock, Keyboard } from "@sdxc/ui";
+import { Steps, UiLabel, UiPath } from "@sdxc/ui/docs";
 
 import type { MockupArea } from "~/resources/components/marketing/product-mockups";
 

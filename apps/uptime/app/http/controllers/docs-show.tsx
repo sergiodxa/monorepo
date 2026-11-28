@@ -8,7 +8,7 @@
  */
 
 import type { Translate } from "@sdxc/i18n";
-import type { TableOfContents } from "@sdxc/ui/docs";
+import type { TableOfContents } from "@sdxc/ui";
 
 import { highlight } from "@sdxc/highlight/markdown";
 import { redirect } from "@sdxc/http/response";

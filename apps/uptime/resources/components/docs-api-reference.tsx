@@ -19,8 +19,8 @@ import { at } from "@sdxc/u/responsive";
 import { m, minIs, p, pb, pbs, pis } from "@sdxc/u/size";
 import { when } from "@sdxc/u/state";
 import { font, text, textTransform, tracking, weight } from "@sdxc/u/typography";
-import { Disclosure } from "@sdxc/ui";
-import { CodeBlock, CodeTabs, CopyButton } from "@sdxc/ui/docs";
+import { CodeBlock, CopyButton, Disclosure } from "@sdxc/ui";
+import { CodeTabs } from "@sdxc/ui/docs";
 
 import type { OperationReference } from "~/app/http/openapi/reference";
 import type { HandFieldRow } from "~/app/services/docs-api";

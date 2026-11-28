@@ -8,7 +8,7 @@
  */
 
 import type { Translate } from "@sdxc/i18n";
-import type { TableOfContents } from "@sdxc/ui/docs";
+import type { TableOfContents } from "@sdxc/ui";
 import type { Handle, RemixNode } from "remix/component";
 
 import { MailIcon } from "@sdxc/icons";
