@@ -290,12 +290,12 @@ Landing bands, composition craft and animated visuals. Every piece imports from
 - `TestimonialBand` — quote cards from parts (`.Quotes`, `.Quote`, `.Logo`, `.Text`, `.Caption`, `.Avatar`, `.Name`, `.JobTitle`, `.Link`); `layout="carousel"`, `variant="featured"` quote.
 - `FaqBand` — header + one or two `Accordion` columns (`columns={1|2}`).
 - `ClosingCta` — inverse/tinted close with title, lead, and actions.
-- `FlowDiagram` — animated run: a `trigger`, `steps` passing along a rail, an `outcome` and `footnote`.
-- `SequenceDiagram` — animated exchange: `actors` on lifelines and `messages` travelling between them in order.
-- `FanOutDiagram` — animated one-to-many: a `source` reaching every one of its `targets` (`direction="in"` for many-to-one).
-- `EventTicker` — animated activity log: `rows` arriving newest first, a status that can flip with `flipTo`.
-- `TypedTerminal` — animated terminal: input `lines` typing themselves out, then their output. `variant="code"` plays on the light code card.
-- `DrawnChart` — animated figure: a `metric` counting up over a `bars` or `line` `series` that draws in.
+- `FlowDiagram` — animated run: a `trigger`, `steps` passing along a rail, then `.Outcome` and `.Footnote`.
+- `SequenceDiagram` — animated exchange: `actors` on lifelines and `messages` travelling between them in order (`.Outcome`, `.Footnote`).
+- `FanOutDiagram` — animated one-to-many: a `source` reaching every one of its `targets` (`direction="in"` for many-to-one; `.Outcome`, `.Footnote`).
+- `EventTicker` — animated activity log: `rows` arriving newest first, a status that can flip with `flipTo` (`.Title`, `.Footnote`).
+- `TypedTerminal` — animated terminal: input `lines` typing themselves out, then their output (`.Title`). `variant="code"` plays on the light code card.
+- `DrawnChart` — animated figure: a `.Metric` counting up over a `bars` or `line` `series` that draws in (`.Footnote`).
 - `ScrollScene`, `sceneMotion()` — a pinned stage that plays its parts' keyframes as the reader scrolls, in CSS.
 - `CaseStudy` — one client project as a full-bleed scene from parts (`.Head`, `.Plate`, `.Title`, `.Facts`, `.Fact`, `.Figure`…).
 - `AuthorBand` — portrait beside the author's copy from parts (`.Portrait`, `.Copy`, `.Byline`, `.Social`, `.Video`…).

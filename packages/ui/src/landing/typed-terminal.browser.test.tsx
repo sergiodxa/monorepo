@@ -44,7 +44,9 @@ function mount(lines: readonly TypedTerminal.Line[] = LINES): HTMLElement {
 	host.style.cssText = "inline-size: 280px";
 	document.body.appendChild(host);
 	mounted = render(
-		<TypedTerminal aria-label="A sign-in spec and its run" title="sign-in.spec" lines={lines} />,
+		<TypedTerminal aria-label="A sign-in spec and its run" lines={lines}>
+			<TypedTerminal.Title>sign-in.spec</TypedTerminal.Title>
+		</TypedTerminal>,
 		{ container: host },
 	);
 	return host;
@@ -148,11 +150,9 @@ describe("TypedTerminal", () => {
 			await page.viewport(width, 700);
 			mounted = render(
 				<div style={{ padding: "0 16px" }}>
-					<TypedTerminal
-						aria-label="A sign-in spec and its run"
-						title="specs/sign-in-with-a-long-name.spec"
-						lines={LINES}
-					/>
+					<TypedTerminal aria-label="A sign-in spec and its run" lines={LINES}>
+						<TypedTerminal.Title>specs/sign-in-with-a-long-name.spec</TypedTerminal.Title>
+					</TypedTerminal>
 				</div>,
 			);
 			let toggle = mounted.$('[data-slot="pause-toggle"]')!.getBoundingClientRect();

@@ -75,7 +75,7 @@ export namespace TypedTerminal {
 	/**
 	 * Props accepted by {@link TypedTerminal}.
 	 */
-	export interface Props extends Omit<TagProps<"div">, "children" | "title"> {
+	export interface Props extends TagProps<"div"> {
 		/** Accessible name of the session's figure, in the page's language. */
 		"aria-label": string;
 		/**
@@ -84,8 +84,6 @@ export namespace TypedTerminal {
 		 * @default "Pause the animation"
 		 */
 		pauseLabel?: string;
-		/** Window title, such as a file name or a shell. */
-		title?: RemixNode;
 		/** Glyph before every input line, such as `$`; omit it for editor-style lines. */
 		prompt?: string;
 		/**
@@ -96,6 +94,8 @@ export namespace TypedTerminal {
 		variant?: Variant;
 		/** The session, in the order it plays. */
 		lines: readonly Line[];
+		/** A {@link TypedTerminal.Title} for the title bar, such as a file name or a shell. */
+		children?: RemixNode;
 	}
 }
 
@@ -109,17 +109,17 @@ export namespace TypedTerminal {
  * @example
  * <TypedTerminal
  * 	aria-label="A sign-in spec and its run"
- * 	title="sign-in.spec"
  * 	lines={[
  * 		{ kind: "input", text: 'visit "/login"' },
  * 		{ kind: "output", text: "✓ 1 step · 0.4s", status: "ok" },
  * 	]}
- * />
+ * >
+ * 	<TypedTerminal.Title>sign-in.spec</TypedTerminal.Title>
+ * </TypedTerminal>
  * @example
  * <TypedTerminal
  * 	variant="code"
  * 	aria-label="A spec being written"
- * 	title="checkout.spec"
  * 	lines={[{ kind: "input", text: 'Scenario: "Pay with a saved card"' }]}
  * />
  */
@@ -127,11 +127,11 @@ export function TypedTerminal(handle: Handle<TypedTerminal.Props>) {
 	return () => {
 		let {
 			"aria-label": label,
+			children,
 			lines,
 			mix,
 			pauseLabel,
 			prompt,
-			title,
 			variant = "terminal",
 			...rest
 		} = handle.props;
@@ -166,20 +166,32 @@ export function TypedTerminal(handle: Handle<TypedTerminal.Props>) {
 					data-slot="typed-terminal"
 					mix={[raw({ margin: "0", minInlineSize: "0" })]}
 				>
-					<CodeStage
-						variant={variant}
-						title={title}
-						actions={
-							<PauseToggle label={pauseLabel ?? "Pause the animation"} mix={[headerToggle()]} />
-						}
-					>
-						{nodes}
+					<CodeStage variant={variant}>
+						<CodeStage.Header>
+							{children}
+							<CodeStage.Actions>
+								<PauseToggle label={pauseLabel ?? "Pause the animation"} mix={[headerToggle()]} />
+							</CodeStage.Actions>
+						</CodeStage.Header>
+						<CodeStage.Body>{nodes}</CodeStage.Body>
 					</CodeStage>
 				</figure>
 			</div>
 		);
 	};
 }
+
+/**
+ * The title bar's label, such as a file name or a shell, in the muted mono ink of the
+ * session's panel.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the title.
+ * @example <TypedTerminal.Title>sign-in.spec</TypedTerminal.Title>
+ */
+TypedTerminal.Title = function TypedTerminalTitle(handle: Handle<TagProps<"span">>) {
+	return () => <CodeStage.Title {...handle.props} />;
+};
 
 /** When one line plays, in percent of the cycle. */
 interface Slot {
