@@ -28,19 +28,27 @@ function mountStrip(width: number, count: number): HTMLElement {
 	host.style.width = `${width}px`;
 	document.body.appendChild(host);
 	return render(
-		<ChangelogStrip title="Changelog" action={<a href="/changelog">View all →</a>}>
-			{RELEASES.slice(0, count).map((title, index) => (
-				<ChangelogStrip.Entry
-					key={title}
-					dateTime={`2026-10-${String(28 - index).padStart(2, "0")}`}
-					date={`Oct ${28 - index}`}
-					title={title}
-					href={`/changelog/${index}`}
-				>
-					A summary long enough to wrap onto a second line and then a third, which the clamp hides
-					so every entry keeps the same height.
-				</ChangelogStrip.Entry>
-			))}
+		<ChangelogStrip>
+			<ChangelogStrip.Header>
+				<ChangelogStrip.Title>Changelog</ChangelogStrip.Title>
+				<a href="/changelog">View all →</a>
+			</ChangelogStrip.Header>
+			<ChangelogStrip.List>
+				{RELEASES.slice(0, count).map((title, index) => (
+					<ChangelogStrip.Entry key={title}>
+						<ChangelogStrip.Link href={`/changelog/${index}`}>
+							<ChangelogStrip.Date dateTime={`2026-10-${String(28 - index).padStart(2, "0")}`}>
+								Oct {28 - index}
+							</ChangelogStrip.Date>
+							<ChangelogStrip.EntryTitle>{title}</ChangelogStrip.EntryTitle>
+							<ChangelogStrip.Summary>
+								A summary long enough to wrap onto a second line and then a third, which the clamp
+								hides so every entry keeps the same height.
+							</ChangelogStrip.Summary>
+						</ChangelogStrip.Link>
+					</ChangelogStrip.Entry>
+				))}
+			</ChangelogStrip.List>
 		</ChangelogStrip>,
 		{ container: host },
 	).container;
@@ -121,5 +129,46 @@ describe("ChangelogStrip", () => {
 		expect(getComputedStyle(time).fontSize).toBe("12px");
 		expect(link.contains(time)).toBe(true);
 		expect(root.querySelector("h2, h1, h3")?.textContent).toBe("Changelog");
+	});
+
+	test("keeps a lone header link at the inline end, and pads an unlinked entry like a linked one", () => {
+		let host = document.createElement("div");
+		host.style.width = "900px";
+		document.body.appendChild(host);
+		let root = render(
+			<ChangelogStrip>
+				<ChangelogStrip.Header>
+					<a href="/changelog">View all →</a>
+				</ChangelogStrip.Header>
+				<ChangelogStrip.List aria-label="Releases">
+					<ChangelogStrip.Entry>
+						<ChangelogStrip.Body>
+							<ChangelogStrip.Date dateTime="2026-10-28">Oct 28</ChangelogStrip.Date>
+							<ChangelogStrip.EntryTitle>Status pages</ChangelogStrip.EntryTitle>
+						</ChangelogStrip.Body>
+					</ChangelogStrip.Entry>
+					<ChangelogStrip.Entry>
+						<ChangelogStrip.Link href="/b">
+							<ChangelogStrip.Date dateTime="2026-10-27">Oct 27</ChangelogStrip.Date>
+							<ChangelogStrip.EntryTitle>Retries</ChangelogStrip.EntryTitle>
+						</ChangelogStrip.Link>
+					</ChangelogStrip.Entry>
+				</ChangelogStrip.List>
+			</ChangelogStrip>,
+			{ container: host },
+		).container;
+		let header = root
+			.querySelector('[data-slot="changelog-strip-header"]')!
+			.getBoundingClientRect();
+		let link = root
+			.querySelector('[data-slot="changelog-strip-header"] a')!
+			.getBoundingClientRect();
+		let [plain, linked] = [...root.querySelectorAll("time")].map((time) =>
+			time.getBoundingClientRect(),
+		);
+
+		expect(Math.round(link.right)).toBe(Math.round(header.right));
+		expect(plain!.top).toBe(linked!.top);
+		expect(root.querySelector("ol")!.getAttribute("aria-label")).toBe("Releases");
 	});
 });
