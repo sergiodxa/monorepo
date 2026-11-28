@@ -244,8 +244,8 @@ Every export carries JSDoc, so the editor shows each full signature.
 - `Letterbox` — a frame that centres a fixed-ratio `.Surface` (16:9 unless `ratio` says otherwise)
   in any box, barring the sides it leaves empty; the surface is a size container, so content on it
   sized in `cqw`/`cqh` scales with it.
-- `MediaGrid` — square photo and video tiles as links, three to a row; `.Item` can stand
-  `tall`, carry a `badge` and show an `overlay` on hover or focus.
+- `MediaGrid` — square photo and video tiles as links, three to a row; an `.Item` can stand
+  `tall` and holds a `.Picture`, a `.Badge` and an `.Overlay` shown on hover or focus.
 - `YouTubeEmbed` — a lazy-loaded 16:9 YouTube player (`videoId`, `start?`, `title`) served from
   `www.youtube-nocookie.com`, which the page's `frame-src` has to allow.
 - `Text`, `Header`, `Keyboard`, `Typeset` — muted copy, a section label, a `<kbd>`, and typography

@@ -28,17 +28,27 @@ afterEach(() => {
 function mountGrid(): RenderResult {
 	return render(
 		<div style="inline-size: 302px">
-			<MediaGrid label="Posts">
+			<MediaGrid aria-label="Posts">
 				{[0, 1, 2, 3, 4, 5].map((index) => (
 					<MediaGrid.Item
 						id={`tile-${index}`}
 						href={`#post-${index}`}
 						label={`Post ${index + 1}`}
 						tall={index === 1}
-						badge={index === 0 ? <svg id="badge" viewBox="0 0 10 10" /> : undefined}
-						overlay={index === 0 ? <span>12 likes</span> : undefined}
 					>
-						<div style="background: #777" />
+						{index === 0 ? (
+							<MediaGrid.Overlay>
+								<span>12 likes</span>
+							</MediaGrid.Overlay>
+						) : null}
+						<MediaGrid.Picture>
+							<div style="background: #777" />
+						</MediaGrid.Picture>
+						{index === 0 ? (
+							<MediaGrid.Badge>
+								<svg id="badge" viewBox="0 0 10 10" />
+							</MediaGrid.Badge>
+						) : null}
 					</MediaGrid.Item>
 				))}
 			</MediaGrid>
