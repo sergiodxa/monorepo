@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Handle } from "remix/component";
 import type { RenderResult } from "remix/component/test";
 
 import { render } from "remix/component/test";
@@ -26,6 +27,32 @@ afterEach(() => {
 	document.body.replaceChildren();
 });
 
+/** Props {@link Simple} reads. */
+interface SimpleProps {
+	kind: TripTimeline.Kind;
+	time?: string;
+	title: string;
+}
+
+/**
+ * An item with only a time and a title.
+ *
+ * @param handle Runtime handle carrying the item's kind, time and title.
+ * @returns The render function producing the item.
+ */
+function Simple(handle: Handle<SimpleProps>) {
+	return () => (
+		<TripTimeline.Item kind={handle.props.kind}>
+			{handle.props.time === undefined ? null : (
+				<TripTimeline.Time>{handle.props.time}</TripTimeline.Time>
+			)}
+			<TripTimeline.Body>
+				<TripTimeline.Title>{handle.props.title}</TripTimeline.Title>
+			</TripTimeline.Body>
+		</TripTimeline.Item>
+	);
+}
+
 /** Mounts a two-day trip `width` pixels wide and returns its list. */
 function mount(width: number): HTMLElement {
 	let host = document.createElement("div");
@@ -42,22 +69,40 @@ function mount(width: number): HTMLElement {
 				note: "Note",
 			}}
 		>
-			<TripTimeline.Day heading="Fri 14 Mar" date="2026-03-14" detail="Day 1 · Merrow">
-				<TripTimeline.Item
-					kind="flight"
-					time="08:40"
-					dateTime="2026-03-14T08:40"
-					title="LW 214 Merrow → Vellis"
-					details={["Terminal 2 · Gate B14", "Confirmation LWX4Q2"]}
-					status={<span>Confirmed</span>}
-					actions={<a href="/trip/lw214.ics">Add to calendar</a>}
-				/>
-				<TripTimeline.Item kind="car" time="11:30" title="Pick up at Tallow Rent" />
-				<TripTimeline.Item kind="stay" time="15:00" title="Check in at Hotel Saltmarsh" />
+			<TripTimeline.Day>
+				<TripTimeline.DayHeader>
+					<TripTimeline.DayHeading date="2026-03-14">Fri 14 Mar</TripTimeline.DayHeading>
+					<TripTimeline.DayDetail>Day 1 · Merrow</TripTimeline.DayDetail>
+				</TripTimeline.DayHeader>
+				<TripTimeline.Items>
+					<TripTimeline.Item kind="flight">
+						<TripTimeline.Time dateTime="2026-03-14T08:40">08:40</TripTimeline.Time>
+						<TripTimeline.Body>
+							<TripTimeline.Title>LW 214 Merrow → Vellis</TripTimeline.Title>
+							<TripTimeline.Status>
+								<span>Confirmed</span>
+							</TripTimeline.Status>
+							<TripTimeline.Details>
+								<TripTimeline.Detail>Terminal 2 · Gate B14</TripTimeline.Detail>
+								<TripTimeline.Detail>Confirmation LWX4Q2</TripTimeline.Detail>
+							</TripTimeline.Details>
+							<TripTimeline.Actions>
+								<a href="/trip/lw214.ics">Add to calendar</a>
+							</TripTimeline.Actions>
+						</TripTimeline.Body>
+					</TripTimeline.Item>
+					<Simple kind="car" time="11:30" title="Pick up at Tallow Rent" />
+					<Simple kind="stay" time="15:00" title="Check in at Hotel Saltmarsh" />
+				</TripTimeline.Items>
 			</TripTimeline.Day>
-			<TripTimeline.Day heading="Sat 15 Mar" date="2026-03-15">
-				<TripTimeline.Item kind="activity" time="10:00" title="Harbour walking tour" />
-				<TripTimeline.Item kind="note" title="Pack a light jacket for the evening" />
+			<TripTimeline.Day>
+				<TripTimeline.DayHeader>
+					<TripTimeline.DayHeading date="2026-03-15">Sat 15 Mar</TripTimeline.DayHeading>
+				</TripTimeline.DayHeader>
+				<TripTimeline.Items>
+					<Simple kind="activity" time="10:00" title="Harbour walking tour" />
+					<Simple kind="note" title="Pack a light jacket for the evening" />
+				</TripTimeline.Items>
 			</TripTimeline.Day>
 		</TripTimeline>,
 		{ container: host },
@@ -136,5 +181,40 @@ describe("TripTimeline", () => {
 		for (let part of list.querySelectorAll("[data-slot]")) {
 			expect(part.getBoundingClientRect().right).toBeLessThanOrEqual(right);
 		}
+	});
+
+	test("sets the status beside the title and the details under them", () => {
+		let item = mount(640).querySelector("[data-kind=flight]")!;
+		let title = item.querySelector("[data-slot=trip-timeline-title]")!.getBoundingClientRect();
+		let status = item.querySelector("[data-slot=trip-timeline-status]")!.getBoundingClientRect();
+		let details = item.querySelector("[data-slot=trip-timeline-details]")!.getBoundingClientRect();
+		expect(status.top).toBe(title.top);
+		expect(status.left).toBeGreaterThan(title.right - 0.5);
+		expect(details.top).toBeGreaterThanOrEqual(title.bottom);
+	});
+
+	test("draws a title alone with no kind words and an item's own glyph over the rail", () => {
+		let host = document.createElement("div");
+		document.body.appendChild(host);
+		mounted = render(
+			<ol>
+				<TripTimeline.Item kind="stay">
+					<TripTimeline.ItemIcon>
+						<svg data-custom="" />
+					</TripTimeline.ItemIcon>
+					<TripTimeline.Body>
+						<TripTimeline.Title>Check in</TripTimeline.Title>
+					</TripTimeline.Body>
+				</TripTimeline.Item>
+			</ol>,
+			{ container: host },
+		);
+		expect(host.querySelector("[data-slot=trip-timeline-title]")?.textContent).toBe("Check in");
+		let own = host.querySelector<HTMLElement>("[data-slot=trip-timeline-icon]")!;
+		expect(getComputedStyle(own).visibility).toBe("hidden");
+		let custom = host.querySelector("[data-slot=trip-timeline-item-icon]")!.getBoundingClientRect();
+		let ownRect = own.getBoundingClientRect();
+		expect(custom.left).toBe(ownRect.left);
+		expect(custom.top).toBe(ownRect.top);
 	});
 });
