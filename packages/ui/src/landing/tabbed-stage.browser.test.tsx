@@ -39,14 +39,32 @@ function mount(node: RemixNode, width: number): HTMLElement {
 function stage(orientation: TabbedStage.Orientation, name: string): RemixNode {
 	return (
 		<TabbedStage name={name} orientation={orientation} aria-label="Incident">
-			<TabbedStage.Item value="detect" label="Detect" description="Probes agree." defaultChecked>
-				<p style={{ height: "60px", margin: "0" }}>Detect panel</p>
+			<TabbedStage.Item value="detect" defaultChecked>
+				<TabbedStage.Tab>
+					<TabbedStage.Label>Detect</TabbedStage.Label>
+					<TabbedStage.Description>Probes agree.</TabbedStage.Description>
+				</TabbedStage.Tab>
+				<TabbedStage.Panel>
+					<p style={{ height: "60px", margin: "0" }}>Detect panel</p>
+				</TabbedStage.Panel>
 			</TabbedStage.Item>
-			<TabbedStage.Item value="page" label="Page" description="On-call is paged.">
-				<p style={{ height: "240px", margin: "0" }}>Page panel</p>
+			<TabbedStage.Item value="page">
+				<TabbedStage.Tab>
+					<TabbedStage.Label>Page</TabbedStage.Label>
+					<TabbedStage.Description>On-call is paged.</TabbedStage.Description>
+				</TabbedStage.Tab>
+				<TabbedStage.Panel>
+					<p style={{ height: "240px", margin: "0" }}>Page panel</p>
+				</TabbedStage.Panel>
 			</TabbedStage.Item>
-			<TabbedStage.Item value="resolve" label="Resolve" description="Status updates.">
-				<p style={{ height: "120px", margin: "0" }}>Resolve panel</p>
+			<TabbedStage.Item value="resolve">
+				<TabbedStage.Tab>
+					<TabbedStage.Label>Resolve</TabbedStage.Label>
+					<TabbedStage.Description>Status updates.</TabbedStage.Description>
+				</TabbedStage.Tab>
+				<TabbedStage.Panel>
+					<p style={{ height: "120px", margin: "0" }}>Resolve panel</p>
+				</TabbedStage.Panel>
 			</TabbedStage.Item>
 		</TabbedStage>
 	);

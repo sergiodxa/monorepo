@@ -15,7 +15,6 @@ import { rounded, transition } from "@sdxc/u/effects";
 import { combine, cursor, pseudoContent, raw, mergeMix } from "@sdxc/u/general";
 import {
 	absolute,
-	center,
 	container,
 	flex,
 	flexWrap,
@@ -105,22 +104,20 @@ export namespace TabbedStage {
 	export interface ItemProps extends TagProps<"div"> {
 		/** Radio value written for this tab/panel pair. */
 		value: string;
-		/** Visible tab label. */
-		label: RemixNode;
-		/** Optional glyph shown before the label. */
-		icon?: RemixNode;
-		/**
-		 * Supporting copy under the label, shown while the item is selected in a
-		 * vertical stage. A horizontal stage leaves it out.
-		 */
-		description?: RemixNode;
 		/**
 		 * Marks this item as the initially selected one. Only one item in a
 		 * stage should pass `defaultChecked`.
 		 */
 		defaultChecked?: boolean;
-		/** Media or staged UI revealed when this tab is selected. */
+		/** The item's {@link TabbedStage.Tab} and {@link TabbedStage.Panel}. */
 		children: RemixNode;
+	}
+
+	/** What {@link TabbedStage.Item} resolves for its tab and panel. */
+	export interface ItemContext {
+		/** Id of the item's radio, which its tab's label points at. */
+		inputId: string;
+		orientation: Orientation;
 	}
 }
 
@@ -148,14 +145,21 @@ function countItems(children: unknown): number {
  * @returns The render function producing the stage's markup.
  * @example
  * <TabbedStage name="demo" aria-label={t("stage.label")}>
- * 	<TabbedStage.Item value="inbox" label={t("stage.inbox")} icon={inboxIcon} defaultChecked>
- * 		{inboxShot}
+ * 	<TabbedStage.Item value="inbox" defaultChecked>
+ * 		<TabbedStage.Tab>
+ * 			<TabbedStage.Label>{inboxIcon}{t("stage.inbox")}</TabbedStage.Label>
+ * 		</TabbedStage.Tab>
+ * 		<TabbedStage.Panel>{inboxShot}</TabbedStage.Panel>
  * 	</TabbedStage.Item>
  * </TabbedStage>
  * @example
  * <TabbedStage name="how" orientation="vertical" aria-label={t("how.label")}>
- * 	<TabbedStage.Item value="detect" label={t("how.detect")} description={t("how.detect.body")} defaultChecked>
- * 		{detectShot}
+ * 	<TabbedStage.Item value="detect" defaultChecked>
+ * 		<TabbedStage.Tab>
+ * 			<TabbedStage.Label>{t("how.detect")}</TabbedStage.Label>
+ * 			<TabbedStage.Description>{t("how.detect.body")}</TabbedStage.Description>
+ * 		</TabbedStage.Tab>
+ * 		<TabbedStage.Panel>{detectShot}</TabbedStage.Panel>
  * 	</TabbedStage.Item>
  * </TabbedStage>
  */
@@ -352,21 +356,23 @@ function railPanel() {
 }
 
 /**
- * One tab + panel pair. In a horizontal stage the pill sits in the tab row and the panel
- * spans the stage; in a vertical stage the item joins the rail and its panel takes the
- * stage column. The panel reveals while the item's radio is checked.
+ * One tab + panel pair: a hidden radio, then the item's {@link TabbedStage.Tab} and
+ * {@link TabbedStage.Panel}. In a horizontal stage the pill sits in the tab row and the panel
+ * spans the stage; in a vertical stage the tab joins the rail and its panel takes the stage
+ * column. The panel reveals while the item's radio is checked.
  *
  * @param handle Runtime handle carrying the item's props.
  * @returns The render function producing the item's markup.
  */
-TabbedStage.Item = function TabbedStageItem(handle: Handle<TabbedStage.ItemProps>) {
+TabbedStage.Item = function TabbedStageItem(
+	handle: Handle<TabbedStage.ItemProps, TabbedStage.ItemContext>,
+) {
 	return () => {
-		let { children, defaultChecked, description, icon, label, mix, value, ...rest } = handle.props;
+		let { children, defaultChecked, mix, value, ...rest } = handle.props;
 		let context = handle.context.get(TabbedStage) as TabbedStage.Context | undefined;
 		let groupName = context?.name ?? "tabbed-stage";
-		let isVertical = context?.orientation === "vertical";
 		let inputId = `${groupName}-tab-${value}`;
-		let glyph = icon ? <span mix={[inlineFlex(), center()]}>{icon}</span> : null;
+		handle.context.set({ inputId, orientation: context?.orientation ?? DEFAULT_ORIENTATION });
 
 		return (
 			<div
@@ -383,40 +389,127 @@ TabbedStage.Item = function TabbedStageItem(handle: Handle<TabbedStage.ItemProps
 					defaultChecked={defaultChecked}
 					mix={[visuallyHidden()]}
 				/>
-				{isVertical ? (
-					<label htmlFor={inputId} data-slot="tabbed-stage-tab" mix={[railTab()]}>
-						<span mix={[inlineFlex(), items("center"), gap(2), text("lg"), weight("medium")]}>
-							{glyph}
-							{label}
-						</span>
-						{description ? (
-							<span
-								data-slot="tabbed-stage-description"
-								mix={[
-									combine([
-										raw({ display: "none", marginBlockStart: "0.25rem" }),
-										text("sm"),
-										raw({ lineHeight: "1.625" }),
-										fg("neutral"),
-										when(":is(input:checked) ~ label &", raw({ display: "block" })),
-									]),
-									landingEmphasis(),
-								]}
-							>
-								{description}
-							</span>
-						) : null}
-					</label>
-				) : (
-					<label htmlFor={inputId} data-slot="tabbed-stage-tab" mix={[pillTab()]}>
-						{glyph}
-						{label}
-					</label>
-				)}
-				<div data-slot="tabbed-stage-panel" mix={[isVertical ? railPanel() : pillPanel()]}>
-					{children}
-				</div>
+				{children}
 			</div>
+		);
+	};
+};
+
+/** The item a part sits in, or the defaults of a lone horizontal item. */
+function itemContext(handle: Handle<object>): TabbedStage.ItemContext {
+	let context = handle.context.get(TabbedStage.Item) as TabbedStage.ItemContext | undefined;
+	return context ?? { inputId: "tabbed-stage-tab", orientation: DEFAULT_ORIENTATION };
+}
+
+/**
+ * The control that selects its item: a pill in the row over a horizontal stage, a rail step
+ * with a square marker beside a vertical one. It holds a {@link TabbedStage.Label} and, in a
+ * vertical stage, a {@link TabbedStage.Description}.
+ *
+ * @param handle Runtime handle carrying the host `<label>`'s props.
+ * @returns The render function producing the tab.
+ * @example
+ * <TabbedStage.Tab>
+ * 	<TabbedStage.Label>{t("stage.inbox")}</TabbedStage.Label>
+ * </TabbedStage.Tab>
+ */
+TabbedStage.Tab = function TabbedStageTab(handle: Handle<TagProps<"label">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let { inputId, orientation } = itemContext(handle);
+		return (
+			<label
+				{...rest}
+				htmlFor={inputId}
+				data-slot="tabbed-stage-tab"
+				mix={mergeMix([orientation === "vertical" ? railTab() : pillTab()], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * The tab's visible name with any glyph written before it, centred beside it. A vertical
+ * stage sets it large and medium-weight over the description.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the name.
+ * @example <TabbedStage.Label>{inboxIcon}Inbox</TabbedStage.Label>
+ */
+TabbedStage.Label = function TabbedStageLabel(handle: Handle<TagProps<"span">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let { orientation } = itemContext(handle);
+		return (
+			<span
+				{...rest}
+				data-slot="tabbed-stage-label"
+				mix={mergeMix(
+					[
+						inlineFlex(),
+						items("center"),
+						gap(2),
+						orientation === "vertical" ? [text("lg"), weight("medium")] : [],
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * Supporting copy under a vertical tab's label, shown while its item is selected. A
+ * horizontal stage leaves it out.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the copy, or nothing in a horizontal stage.
+ * @example <TabbedStage.Description>{t("how.detect.body")}</TabbedStage.Description>
+ */
+TabbedStage.Description = function TabbedStageDescription(handle: Handle<TagProps<"span">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		if (itemContext(handle).orientation !== "vertical") return null;
+		return (
+			<span
+				{...rest}
+				data-slot="tabbed-stage-description"
+				mix={mergeMix(
+					[
+						combine([
+							raw({ display: "none", marginBlockStart: "0.25rem" }),
+							text("sm"),
+							raw({ lineHeight: "1.625" }),
+							fg("neutral"),
+							when(":is(input:checked) ~ label &", raw({ display: "block" })),
+						]),
+						landingEmphasis(),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The media or staged UI the item's tab reveals. Every panel shares one cell, so the stage
+ * keeps the tallest panel's height; unselected panels stay hidden from sight and focus.
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the panel.
+ * @example <TabbedStage.Panel>{inboxShot}</TabbedStage.Panel>
+ */
+TabbedStage.Panel = function TabbedStagePanel(handle: Handle<TagProps<"div">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let { orientation } = itemContext(handle);
+		return (
+			<div
+				{...rest}
+				data-slot="tabbed-stage-panel"
+				mix={mergeMix([orientation === "vertical" ? railPanel() : pillPanel()], mix)}
+			/>
 		);
 	};
 };
