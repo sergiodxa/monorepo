@@ -67,12 +67,20 @@ export namespace SegmentedStage {
 	export interface ItemProps {
 		/** Radio value for this tab and panel pair. */
 		value: string;
-		/** Visible tab label. */
-		label: RemixNode;
 		/** Marks the item selected on load. Exactly one item in a stage should pass it. */
 		defaultChecked?: boolean;
-		/** Media the tab reveals: a product frame, a code stage, a screenshot. */
+		/** The item's {@link SegmentedStage.Label} and {@link SegmentedStage.Panel}. */
 		children: RemixNode;
+	}
+
+	/** What {@link SegmentedStage.Item} resolves for its label and panel. */
+	export interface ItemContext {
+		/** Radio `name` the stage's items share. */
+		name: string;
+		/** Half of the stage this pass of the item draws. */
+		part: Part;
+		value: string;
+		defaultChecked?: boolean;
 	}
 }
 
@@ -100,11 +108,13 @@ function inputIdFor(name: string, value: string): string {
  * @returns The render function producing the control and stage.
  * @example
  * <SegmentedStage name="hero-views" aria-label={t("hero.views")}>
- * 	<SegmentedStage.Item value="board" label={t("hero.board")} defaultChecked>
- * 		<ProductFrame title="Board">{board}</ProductFrame>
+ * 	<SegmentedStage.Item value="board" defaultChecked>
+ * 		<SegmentedStage.Label>{t("hero.board")}</SegmentedStage.Label>
+ * 		<SegmentedStage.Panel>{boardFrame}</SegmentedStage.Panel>
  * 	</SegmentedStage.Item>
- * 	<SegmentedStage.Item value="api" label={t("hero.api")}>
- * 		<CodeStage title="request.ts">{code}</CodeStage>
+ * 	<SegmentedStage.Item value="api">
+ * 		<SegmentedStage.Label>{t("hero.api")}</SegmentedStage.Label>
+ * 		<SegmentedStage.Panel>{codeStage}</SegmentedStage.Panel>
  * 	</SegmentedStage.Item>
  * </SegmentedStage>
  */
@@ -227,53 +237,104 @@ function tabStyles() {
 }
 
 /**
- * One tab and panel pair. Under the control it draws the radio pill; under the stage it
- * draws the panel, which stays laid out while hidden so the stage keeps the tallest
- * panel's height, and shows while the matching radio is checked.
+ * One tab and panel pair. The stage draws every item twice, once under the control and once
+ * under the stage, so its {@link SegmentedStage.Label} becomes the radio pill in the control
+ * and its {@link SegmentedStage.Panel} the media in the stage.
  *
  * @param handle Runtime handle carrying the item's props.
- * @returns The render function producing the tab or the panel.
+ * @returns The render function passing the item's parts through.
  */
-SegmentedStage.Item = function SegmentedStageItem(handle: Handle<SegmentedStage.ItemProps>) {
+SegmentedStage.Item = function SegmentedStageItem(
+	handle: Handle<SegmentedStage.ItemProps, SegmentedStage.ItemContext>,
+) {
 	return () => {
-		let { children, defaultChecked, label, value } = handle.props;
+		let { children, defaultChecked, value } = handle.props;
 		let context = handle.context.get(StagePart) as SegmentedStage.PartContext | undefined;
-		let name = context?.name ?? "segmented-stage";
+		handle.context.set({
+			name: context?.name ?? "segmented-stage",
+			part: context?.part ?? "tab",
+			value,
+			defaultChecked,
+		});
+		return <>{children}</>;
+	};
+};
+
+/** The item a part sits in, or a lone tab's defaults. */
+function itemContext(handle: Handle<object>): SegmentedStage.ItemContext {
+	let context = handle.context.get(SegmentedStage.Item) as SegmentedStage.ItemContext | undefined;
+	return context ?? { name: "segmented-stage", part: "tab", value: "item" };
+}
+
+/**
+ * The item's tab in the control: a 36px pill holding its visually hidden radio, so a focused
+ * radio scrolls its own pill into view. It draws nothing under the stage.
+ *
+ * @param handle Runtime handle carrying the host `<label>`'s props.
+ * @returns The render function producing the pill, or nothing in the stage pass.
+ * @example <SegmentedStage.Label>{t("hero.board")}</SegmentedStage.Label>
+ */
+SegmentedStage.Label = function SegmentedStageLabel(handle: Handle<TagProps<"label">>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		let { defaultChecked, name, part, value } = itemContext(handle);
+		if (part !== "tab") return null;
 		let inputId = inputIdFor(name, value);
-		let labelId = `${inputId}-label`;
+		return (
+			<label
+				id={`${inputId}-label`}
+				{...rest}
+				htmlFor={inputId}
+				data-slot="segmented-stage-tab"
+				mix={mergeMix([tabStyles()], mix)}
+			>
+				<input
+					type="radio"
+					name={name}
+					id={inputId}
+					value={value}
+					defaultChecked={defaultChecked}
+					mix={[visuallyHidden()]}
+				/>
+				{children}
+			</label>
+		);
+	};
+};
 
-		if (context?.part !== "panel") {
-			return (
-				<label id={labelId} htmlFor={inputId} data-slot="segmented-stage-tab" mix={[tabStyles()]}>
-					<input
-						type="radio"
-						name={name}
-						id={inputId}
-						value={value}
-						defaultChecked={defaultChecked}
-						mix={[visuallyHidden()]}
-					/>
-					{label}
-				</label>
-			);
-		}
-
+/**
+ * The media the item's tab reveals: a product frame, a code stage, a screenshot. It stays
+ * laid out while hidden, so the stage keeps the tallest panel's height, and shows while its
+ * radio is checked. It draws nothing in the control.
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the panel, or nothing in the control pass.
+ * @example <SegmentedStage.Panel>{boardFrame}</SegmentedStage.Panel>
+ */
+SegmentedStage.Panel = function SegmentedStagePanel(handle: Handle<TagProps<"div">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let { name, part, value } = itemContext(handle);
+		if (part !== "panel") return null;
+		let inputId = inputIdFor(name, value);
 		return (
 			<div
 				role="group"
-				aria-labelledby={labelId}
+				aria-labelledby={`${inputId}-label`}
+				{...rest}
 				data-slot="segmented-stage-panel"
 				data-value={value}
-				mix={[
-					raw({ gridArea: "1 / 1", minInlineSize: "0", visibility: "hidden" }),
-					when(
-						`:where([data-slot="segmented-stage"]:has([id=${cssString(inputId)}]:checked)) &`,
-						raw({ visibility: "visible" }),
-					),
-				]}
-			>
-				{children}
-			</div>
+				mix={mergeMix(
+					[
+						raw({ gridArea: "1 / 1", minInlineSize: "0", visibility: "hidden" }),
+						when(
+							`:where([data-slot="segmented-stage"]:has([id=${cssString(inputId)}]:checked)) &`,
+							raw({ visibility: "visible" }),
+						),
+					],
+					mix,
+				)}
+			/>
 		);
 	};
 };

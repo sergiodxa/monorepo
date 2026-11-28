@@ -31,16 +31,25 @@ function mountStage(
 	let mounted = document.querySelectorAll('[data-slot="segmented-stage"]').length;
 	return render(
 		<SegmentedStage name={`hero-${mounted}`} aria-label="Product views" align={align}>
-			<SegmentedStage.Item value="board" label={board} defaultChecked>
-				<div style={{ height: "120px" }}>Board panel</div>
+			<SegmentedStage.Item value="board" defaultChecked>
+				<SegmentedStage.Label>{board}</SegmentedStage.Label>
+				<SegmentedStage.Panel>
+					<div style={{ height: "120px" }}>Board panel</div>
+				</SegmentedStage.Panel>
 			</SegmentedStage.Item>
-			<SegmentedStage.Item value="inbox" label={inbox}>
-				<div style={{ height: "320px" }}>Inbox panel</div>
+			<SegmentedStage.Item value="inbox">
+				<SegmentedStage.Panel>
+					<div style={{ height: "320px" }}>Inbox panel</div>
+				</SegmentedStage.Panel>
+				<SegmentedStage.Label>{inbox}</SegmentedStage.Label>
 			</SegmentedStage.Item>
-			<SegmentedStage.Item value="api" label={api}>
-				<div style={{ height: "200px" }}>
-					<a href="/docs">Read the docs</a>
-				</div>
+			<SegmentedStage.Item value="api">
+				<SegmentedStage.Label>{api}</SegmentedStage.Label>
+				<SegmentedStage.Panel>
+					<div style={{ height: "200px" }}>
+						<a href="/docs">Read the docs</a>
+					</div>
+				</SegmentedStage.Panel>
 			</SegmentedStage.Item>
 		</SegmentedStage>,
 		{ container: host },
