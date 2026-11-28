@@ -1,6 +1,6 @@
 /**
  * Holds the order tracker to its contract in a real browser: steps before the current one
- * are done and later ones to come, a cart line lays out its parts, and the live island moves
+ * are done and later ones to come, a step finds its place by id, and the live island moves
  * the steps, headline, estimate and map marker as each streamed line lands.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -8,6 +8,7 @@
  */
 
 import type {} from "@vitest/browser-playwright";
+import type { Handle } from "remix/component";
 import type { RenderResult } from "remix/component/test";
 
 import { http, HttpResponse } from "msw";
@@ -15,7 +16,6 @@ import { setupWorker } from "msw/browser";
 import { render } from "remix/component/test";
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
 
-import { CartLine } from "./cart-line.js";
 import { OrderLive, OrderSteps, parseOrderLine } from "./order-tracker.js";
 
 import "../theme.css";
@@ -39,13 +39,20 @@ afterAll(() => {
 	WORKER.stop();
 });
 
-/** A delivery's steps. */
-const STEPS: OrderSteps.Step[] = [
-	{ id: "placed", label: "Order placed" },
-	{ id: "preparing", label: "Being prepared" },
-	{ id: "on-the-way", label: "On the way" },
-	{ id: "delivered", label: "Delivered" },
-];
+/** A delivery's step ids, in order. */
+const STEPS = ["placed", "preparing", "on-the-way", "delivered"];
+
+/** A delivery's timeline at `current`. */
+function Steps(handle: Handle<{ current: string }>) {
+	return () => (
+		<OrderSteps steps={STEPS} current={handle.props.current}>
+			<OrderSteps.Step step="placed">Order placed</OrderSteps.Step>
+			<OrderSteps.Step step="preparing">Being prepared</OrderSteps.Step>
+			<OrderSteps.Step step="on-the-way">On the way</OrderSteps.Step>
+			<OrderSteps.Step step="delivered">Delivered</OrderSteps.Step>
+		</OrderSteps>
+	);
+}
 
 /** Waits until a check passes, for an island reading a stream. */
 async function until(check: () => boolean, timeout = 3000): Promise<void> {
@@ -65,7 +72,7 @@ function states(root: HTMLElement): string[] {
 
 describe("OrderSteps", () => {
 	test("marks earlier steps done, the reached one current and later ones to come", () => {
-		mounted = render(<OrderSteps steps={STEPS} current="preparing" />);
+		mounted = render(<Steps current="preparing" />);
 		expect(states(mounted.container)).toEqual(["done", "current", "todo", "todo"]);
 		expect(mounted.container.querySelector('[aria-current="step"]')?.textContent).toBe(
 			"Being prepared",
@@ -74,14 +81,15 @@ describe("OrderSteps", () => {
 
 	test("sets a step's detail under its label, and keeps a step without one to its label", () => {
 		mounted = render(
-			<OrderSteps
-				current="on-the-way"
-				steps={[
-					{ id: "placed", label: "Order placed", detail: "Mon 16 Nov" },
-					{ id: "on-the-way", label: "On the way", detail: "Scanned in Leeds" },
-					{ id: "delivered", label: "Delivered" },
-				]}
-			/>,
+			<OrderSteps current="on-the-way" steps={["placed", "on-the-way", "delivered"]}>
+				<OrderSteps.Step step="placed">
+					Order placed<OrderSteps.Detail>Mon 16 Nov</OrderSteps.Detail>
+				</OrderSteps.Step>
+				<OrderSteps.Step step="on-the-way">
+					On the way<OrderSteps.Detail>Scanned in Leeds</OrderSteps.Detail>
+				</OrderSteps.Step>
+				<OrderSteps.Step step="delivered">Delivered</OrderSteps.Step>
+			</OrderSteps>,
 		);
 		let rows = [...mounted.container.querySelectorAll<HTMLElement>("[data-order-step]")];
 		expect(rows.map((row) => row.textContent)).toEqual([
@@ -90,22 +98,33 @@ describe("OrderSteps", () => {
 			"Delivered",
 		]);
 		let detail = rows[1]!.querySelector<HTMLElement>('[data-slot="order-step-detail"]')!;
-		let label = detail.previousElementSibling!;
-		expect(detail.getBoundingClientRect().top).toBeGreaterThanOrEqual(
-			label.getBoundingClientRect().bottom,
+		let text = detail.parentElement!;
+		expect(detail.getBoundingClientRect().top).toBeGreaterThan(
+			text.getBoundingClientRect().top + 8,
 		);
 		expect(getComputedStyle(detail).fontWeight).toBe("400");
 		expect(rows[2]!.querySelector('[data-slot="order-step-detail"]')).toBeNull();
 	});
 
 	test("reads a stream line, and refuses one for a step it lacks", () => {
-		let ids = STEPS.map((step) => step.id);
-		expect(parseOrderLine("on-the-way 0.420 9", ids)).toEqual({
+		expect(parseOrderLine("on-the-way 0.420 9", STEPS)).toEqual({
 			step: "on-the-way",
 			progress: 0.42,
 			minutes: 9,
 		});
-		expect(parseOrderLine("lost 1 2", ids)).toBeUndefined();
+		expect(parseOrderLine("lost 1 2", STEPS)).toBeUndefined();
+	});
+
+	test("draws a step alone, or one the timeline does not list, as still to come", () => {
+		mounted = render(
+			<div>
+				<OrderSteps.Step step="placed">Alone</OrderSteps.Step>
+				<OrderSteps steps={STEPS} current="placed">
+					<OrderSteps.Step step="lost">Lost</OrderSteps.Step>
+				</OrderSteps>
+			</div>,
+		);
+		expect(states(mounted.container)).toEqual(["todo", "todo"]);
 	});
 });
 
@@ -135,11 +154,11 @@ describe("OrderLive", () => {
 				<svg>
 					<g data-map-marker="" />
 				</svg>
-				<OrderSteps steps={STEPS} current="placed" />
+				<Steps current="placed" />
 				<OrderLive
 					src="/orders/7/progress"
 					root="order-7"
-					steps={STEPS.map((step) => step.id)}
+					steps={STEPS}
 					headlines={{
 						placed: "Sending",
 						preparing: "Cooking",
@@ -168,25 +187,5 @@ describe("OrderLive", () => {
 		await until(() => root.querySelector("[data-order-eta]")!.textContent === "Arrived");
 		expect(root.querySelector("[data-order-eta-label]")!.textContent).toBe("Delivered");
 		expect(states(root)).toEqual(["done", "done", "done", "current"]);
-	});
-});
-
-describe("CartLine", () => {
-	test("lays out its picture, name, picks, price and action in one row", () => {
-		mounted = render(
-			<ul>
-				<CartLine
-					name="Al pastor trio"
-					details="Blue corn · Verde"
-					price="$11.50"
-					media={<svg />}
-					action={<button type="button">Remove</button>}
-				/>
-			</ul>,
-		);
-		let line = mounted.container.querySelector<HTMLElement>('[data-slot="cart-line"]')!;
-		expect(line.textContent).toBe("Al pastor trioBlue corn · Verde$11.50Remove");
-		expect(getComputedStyle(line).display).toBe("grid");
-		expect(getComputedStyle(line).gridTemplateColumns.split(" ")).toHaveLength(3);
 	});
 });

@@ -7,30 +7,38 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { EntryComponent, Handle, Props as TagProps } from "remix/component";
 
 import { CheckIcon } from "@sdxc/icons";
 import { mergeMix, raw } from "@sdxc/u/general";
 import { motionReduce } from "@sdxc/u/responsive";
 import { clientEntry } from "remix/component";
 
-/** Prop types for {@link OrderSteps} and {@link OrderLive}. */
+/** Prop types for {@link OrderSteps}, its parts and {@link OrderLive}. */
 export namespace OrderSteps {
-	/** One step of an order. */
-	export interface Step {
-		/** The id the stream names the step by. */
-		id: string;
-		label: string;
-		/** Under the label in small muted type, such as a date or where the parcel was scanned. */
-		detail?: RemixNode;
-	}
-
 	/** Props accepted by {@link OrderSteps}; the host is an `<ol>`. */
-	export interface Props extends Omit<TagProps<"ol">, "children"> {
-		steps: Step[];
+	export interface Props extends TagProps<"ol"> {
+		/** The step ids in order, the same list {@link OrderLive} follows. */
+		steps: string[];
 		/** The id of the step reached; every earlier one is done. */
 		current: string;
 	}
+
+	/** What the timeline shares with its steps. */
+	export interface Context {
+		steps: string[];
+		/** The index of the step reached. */
+		reached: number;
+	}
+
+	/** Props accepted by {@link OrderSteps.Step}; the children are its label, then a `.Detail`. */
+	export interface StepProps extends Omit<TagProps<"li">, "id"> {
+		/** The step's id among the timeline's `steps`, which the stream names it by. */
+		step: string;
+	}
+
+	/** Every native `<span>` attribute. */
+	export interface DetailProps extends TagProps<"span"> {}
 
 	/** Props {@link OrderLive} serializes for hydration. */
 	export type LiveProps = {
@@ -45,7 +53,7 @@ export namespace OrderSteps {
 		steps: string[];
 		/** The headline for each step, by step id, written into `[data-order-headline]`. */
 		headlines: Record<string, string>;
-		/** The words around the estimate. */
+		/** The words the island writes around the estimate as the order moves. */
 		labels: {
 			/** Over the estimate while on the way, such as "Arriving in". */
 			arriving: string;
@@ -67,118 +75,144 @@ export function orderStepState(index: number, reached: number): "done" | "curren
 
 /**
  * Renders the steps as a vertical timeline: a filled dot and rail for each done step, a ring
- * that pulses on the current one, and hollow dots for the rest.
+ * that pulses on the current one, and hollow dots for the rest. Each `.Step` finds where it
+ * stands by its id's place in `steps`.
  *
  * @example
- * <OrderSteps current="preparing" steps={[{ id: "placed", label: "Order placed" }, { id: "preparing", label: "Being prepared" }, { id: "delivered", label: "Delivered" }]} />
+ * <OrderSteps steps={["placed", "preparing", "delivered"]} current="preparing">
+ * 	<OrderSteps.Step step="placed">Order placed<OrderSteps.Detail>12:04</OrderSteps.Detail></OrderSteps.Step>
+ * 	<OrderSteps.Step step="preparing">Being prepared</OrderSteps.Step>
+ * 	<OrderSteps.Step step="delivered">Delivered</OrderSteps.Step>
+ * </OrderSteps>
  */
-export function OrderSteps(handle: Handle<OrderSteps.Props>) {
+export function OrderSteps(handle: Handle<OrderSteps.Props, OrderSteps.Context>) {
 	return () => {
 		let { current, mix, steps, ...rest } = handle.props;
-		let reached = Math.max(
-			steps.findIndex((step) => step.id === current),
-			0,
-		);
+		let reached = Math.max(steps.indexOf(current), 0);
+		handle.context.set({ steps, reached });
 		return (
 			<ol
-				{...rest}
 				data-slot="order-steps"
+				{...rest}
 				mix={mergeMix([raw({ margin: "0", padding: "0", listStyle: "none" })], mix)}
-			>
-				{steps.map((step, index) => {
-					let state = orderStepState(index, reached);
-					return (
-						<li
-							data-order-step={step.id}
-							data-state={state}
-							aria-current={state === "current" ? "step" : undefined}
-							mix={[
-								raw({
-									position: "relative",
-									display: "grid",
-									gridTemplateColumns: "1.5rem minmax(0, 1fr)",
-									gap: "0.875rem",
-									paddingBlockEnd: "1.125rem",
-									color: "var(--ui-neutral-fg-muted)",
-									"&:last-child": { paddingBlockEnd: "0" },
-									"&::before": {
-										content: '""',
-										position: "absolute",
-										insetInlineStart: "calc(0.75rem - 1px)",
-										insetBlockStart: "1.5rem",
-										insetBlockEnd: "0",
-										inlineSize: "2px",
-										backgroundColor: "var(--ui-neutral-border)",
-									},
-									"&:last-child::before": { display: "none" },
-									"& [data-dot]": {
-										display: "grid",
-										placeItems: "center",
-										inlineSize: "1.5rem",
-										blockSize: "1.5rem",
-										borderRadius: "999px",
-										boxShadow: "inset 0 0 0 2px var(--ui-neutral-border)",
-										backgroundColor: "var(--ui-bg-raised, var(--ui-bg))",
-										color: "transparent",
-										transition: "background-color 300ms ease, box-shadow 300ms ease",
-									},
-									"&[data-state='done']": { color: "var(--ui-neutral-fg)" },
-									"&[data-state='done']::before": { backgroundColor: "var(--ui-color-brand-600)" },
-									"&[data-state='done'] [data-dot]": {
-										color: "white",
-										backgroundColor: "var(--ui-color-brand-600)",
-										boxShadow: "none",
-									},
-									"&[data-state='current']": {
-										color: "var(--ui-neutral-fg-emphasis)",
-										fontWeight: "700",
-									},
-									"&[data-state='current'] [data-dot]": {
-										boxShadow: "inset 0 0 0 6px var(--ui-color-brand-600)",
-										animation: "ui-order-pulse 1.6s ease-out infinite",
-									},
-									"@keyframes ui-order-pulse": {
-										"0%": {
-											outline:
-												"0 solid color-mix(in oklch, var(--ui-color-brand-500) 50%, transparent)",
-										},
-										"100%": { outline: "10px solid transparent" },
-									},
-								}),
-								motionReduce(
-									raw({ "& [data-dot]": { transition: "none", animation: "none !important" } }),
-								),
-							]}
-						>
-							<span data-dot="">
-								<CheckIcon aria-hidden="true" size={13} />
-							</span>
-							{step.detail === undefined ? (
-								<span mix={[raw({ alignSelf: "center" })]}>{step.label}</span>
-							) : (
-								<span mix={[raw({ display: "grid", gap: "0.125rem", alignSelf: "center" })]}>
-									<span>{step.label}</span>
-									<span
-										data-slot="order-step-detail"
-										mix={[
-											raw({
-												fontSize: "0.8125rem",
-												fontWeight: "400",
-												color: "var(--ui-neutral-fg-muted)",
-											}),
-										]}
-									>
-										{step.detail}
-									</span>
-								</span>
-							)}
-						</li>
-					);
-				})}
-			</ol>
+			/>
 		);
 	};
 }
+
+/**
+ * One step: its dot and rail, then its label over an optional `.Detail`. A step alone, or
+ * one whose id the timeline does not list, draws as still to come.
+ *
+ * @example <OrderSteps.Step step="shipped">Shipped<OrderSteps.Detail>Scanned in Leeds</OrderSteps.Detail></OrderSteps.Step>
+ */
+OrderSteps.Step = function OrderStepsStep(handle: Handle<OrderSteps.StepProps>) {
+	return () => {
+		let { children, mix, step, ...rest } = handle.props;
+		let context = handle.context.get(OrderSteps) as OrderSteps.Context | undefined;
+		let index = context === undefined ? -1 : context.steps.indexOf(step);
+		let state = index === -1 ? "todo" : orderStepState(index, context?.reached ?? 0);
+		return (
+			<li
+				data-slot="order-step"
+				{...rest}
+				data-order-step={step}
+				data-state={state}
+				aria-current={state === "current" ? "step" : undefined}
+				mix={mergeMix(
+					[
+						raw({
+							position: "relative",
+							display: "grid",
+							gridTemplateColumns: "1.5rem minmax(0, 1fr)",
+							gap: "0.875rem",
+							paddingBlockEnd: "1.125rem",
+							color: "var(--ui-neutral-fg-muted)",
+							"&:last-child": { paddingBlockEnd: "0" },
+							"&::before": {
+								content: '""',
+								position: "absolute",
+								insetInlineStart: "calc(0.75rem - 1px)",
+								insetBlockStart: "1.5rem",
+								insetBlockEnd: "0",
+								inlineSize: "2px",
+								backgroundColor: "var(--ui-neutral-border)",
+							},
+							"&:last-child::before": { display: "none" },
+							"& [data-dot]": {
+								display: "grid",
+								placeItems: "center",
+								inlineSize: "1.5rem",
+								blockSize: "1.5rem",
+								borderRadius: "999px",
+								boxShadow: "inset 0 0 0 2px var(--ui-neutral-border)",
+								backgroundColor: "var(--ui-bg-raised, var(--ui-bg))",
+								color: "transparent",
+								transition: "background-color 300ms ease, box-shadow 300ms ease",
+							},
+							"&[data-state='done']": { color: "var(--ui-neutral-fg)" },
+							"&[data-state='done']::before": { backgroundColor: "var(--ui-color-brand-600)" },
+							"&[data-state='done'] [data-dot]": {
+								color: "white",
+								backgroundColor: "var(--ui-color-brand-600)",
+								boxShadow: "none",
+							},
+							"&[data-state='current']": {
+								color: "var(--ui-neutral-fg-emphasis)",
+								fontWeight: "700",
+							},
+							"&[data-state='current'] [data-dot]": {
+								boxShadow: "inset 0 0 0 6px var(--ui-color-brand-600)",
+								animation: "ui-order-pulse 1.6s ease-out infinite",
+							},
+							"@keyframes ui-order-pulse": {
+								"0%": {
+									outline:
+										"0 solid color-mix(in oklch, var(--ui-color-brand-500) 50%, transparent)",
+								},
+								"100%": { outline: "10px solid transparent" },
+							},
+						}),
+						motionReduce(
+							raw({ "& [data-dot]": { transition: "none", animation: "none !important" } }),
+						),
+					],
+					mix,
+				)}
+			>
+				<span data-dot="">
+					<CheckIcon aria-hidden="true" size={13} />
+				</span>
+				<span mix={[raw({ display: "grid", gap: "0.125rem", alignSelf: "center" })]}>
+					{children}
+				</span>
+			</li>
+		);
+	};
+};
+
+/** A line under a step's label in small muted type, such as a date or where the parcel was scanned. */
+OrderSteps.Detail = function OrderStepsDetail(handle: Handle<OrderSteps.DetailProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="order-step-detail"
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({
+							fontSize: "0.8125rem",
+							fontWeight: "400",
+							color: "var(--ui-neutral-fg-muted)",
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
 
 /** One progress line read back. */
 interface Reading {
