@@ -8,6 +8,7 @@
  */
 
 import type {} from "@vitest/browser-playwright";
+import type { Handle } from "remix/component";
 
 import { http, HttpResponse } from "msw";
 import { setupWorker } from "msw/browser";
@@ -19,14 +20,15 @@ import { PageActions } from "./page-actions.js";
 
 import "../theme.css";
 
-const LABELS: PageActions.Labels = {
-	copy: "Copy page",
-	copied: "Copied",
-	failed: "Could not copy the page",
-	more: "More ways to use this page",
-};
+/** One place the menu takes the page. */
+interface Destination {
+	label: string;
+	description: string;
+	href: string;
+	external?: boolean;
+}
 
-const LINKS: PageActions.Link[] = [
+const LINKS: Destination[] = [
 	{
 		label: "View as Markdown",
 		description: "Read the page as plain text",
@@ -46,6 +48,45 @@ let worker = setupWorker(
 	http.get("*/docs/install.md", () => HttpResponse.text(MARKDOWN)),
 	http.get("*/docs/missing.md", () => new HttpResponse(null, { status: 404 })),
 );
+
+namespace Actions {
+	export interface Props {
+		href?: string;
+		links?: Destination[];
+	}
+}
+
+/** The split button as a docs page writes it: the copy half, then the chevron and its menu. */
+function Actions(handle: Handle<Actions.Props>) {
+	return () => {
+		let { href = "/docs/install.md", links = LINKS } = handle.props;
+		return (
+			<PageActions>
+				<PageActions.Copy href={href} copied="Copied" failed="Could not copy the page">
+					Copy page
+				</PageActions.Copy>
+				{links.length > 0 ? (
+					<>
+						<PageActions.More aria-label="More ways to use this page" />
+						<PageActions.Menu aria-label="More ways to use this page">
+							{links.map((link) => (
+								<PageActions.Link
+									href={link.href}
+									{...(link.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+								>
+									<PageActions.LinkText>
+										<PageActions.LinkTitle>{link.label}</PageActions.LinkTitle>
+										<PageActions.LinkDescription>{link.description}</PageActions.LinkDescription>
+									</PageActions.LinkText>
+								</PageActions.Link>
+							))}
+						</PageActions.Menu>
+					</>
+				) : null}
+			</PageActions>
+		);
+	};
+}
 
 /** Mounts `node` in a host `width` pixels wide and returns the host. */
 function mount(node: JSX.Element, width = 720): HTMLElement {
@@ -95,7 +136,7 @@ afterEach(() => {
 
 describe("PageActions buttons", () => {
 	test("draw as one filled shape, rounded on the group's outer corners", () => {
-		let host = mount(<PageActions markdownHref="/docs/install.md" labels={LABELS} links={LINKS} />);
+		let host = mount(<Actions />);
 		let copy = getComputedStyle(copyButton(host));
 		let trigger = getComputedStyle(
 			host.querySelector<HTMLButtonElement>('[data-slot="page-actions-trigger"]')!,
@@ -113,7 +154,7 @@ describe("PageActions buttons", () => {
 
 describe("PageActions menu", () => {
 	test("opens the menu from the chevron through popovertarget, with no script of its own", async () => {
-		let host = mount(<PageActions markdownHref="/docs/install.md" labels={LABELS} links={LINKS} />);
+		let host = mount(<Actions />);
 		let trigger = host.querySelector<HTMLButtonElement>('[data-slot="page-actions-trigger"]')!;
 		let menu = host.querySelector<HTMLElement>("[popover]")!;
 
@@ -125,7 +166,7 @@ describe("PageActions menu", () => {
 	});
 
 	test("lists each link with its description and opens external ones in a new tab", () => {
-		let host = mount(<PageActions markdownHref="/docs/install.md" labels={LABELS} links={LINKS} />);
+		let host = mount(<Actions />);
 		let [markdown, claude] = [...host.querySelectorAll<HTMLAnchorElement>("[popover] a")];
 
 		expect(markdown?.textContent).toContain("Read the page as plain text");
@@ -134,8 +175,25 @@ describe("PageActions menu", () => {
 		expect(claude?.getAttribute("rel")).toBe("noopener noreferrer");
 	});
 
+	test("keeps the copy half fully rounded with no chevron after it", () => {
+		let copy = getComputedStyle(copyButton(mount(<Actions links={[]} />)));
+
+		expect(copy.borderStartEndRadius).toBe(copy.borderStartStartRadius);
+		expect(copy.borderStartEndRadius).not.toBe("0px");
+	});
+
+	test("shares one generated id between the chevron and a menu written apart", () => {
+		let host = mount(<Actions />);
+		let menu = host.querySelector<HTMLElement>("[popover]")!;
+
+		expect(menu.id).not.toBe("");
+		expect(
+			host.querySelector('[data-slot="page-actions-trigger"]')!.getAttribute("popovertarget"),
+		).toBe(menu.id);
+	});
+
 	test("leaves the chevron out when there are no links", () => {
-		let host = mount(<PageActions markdownHref="/docs/install.md" labels={LABELS} />);
+		let host = mount(<Actions links={[]} />);
 
 		expect(host.querySelector('[data-slot="page-actions-trigger"]')).toBeNull();
 		expect(host.querySelector("[popover]")).toBeNull();
@@ -148,7 +206,7 @@ describe("PageActions copy", () => {
 		vi.spyOn(navigator.clipboard, "write").mockImplementation(async (items) => {
 			for (let item of items) written.push(await (await item.getType("text/plain")).text());
 		});
-		let host = mount(<PageActions markdownHref="/docs/install.md" labels={LABELS} links={LINKS} />);
+		let host = mount(<Actions />);
 		let button = copyButton(host);
 
 		expect(visibleLabel(button)).toBe("Copy page");
@@ -162,7 +220,7 @@ describe("PageActions copy", () => {
 		vi.spyOn(navigator.clipboard, "write").mockImplementation(async (items) => {
 			for (let item of items) await item.getType("text/plain");
 		});
-		let host = mount(<PageActions markdownHref="/docs/missing.md" labels={LABELS} />);
+		let host = mount(<Actions href="/docs/missing.md" links={[]} />);
 		let button = copyButton(host);
 
 		expect(await clickCopy(button)).toBe(false);
@@ -172,7 +230,7 @@ describe("PageActions copy", () => {
 
 	test("fits a 320px viewport", async () => {
 		await page.viewport(320, 640);
-		mount(<PageActions markdownHref="/docs/install.md" labels={LABELS} links={LINKS} />, 288);
+		mount(<Actions />, 288);
 
 		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
 	});
