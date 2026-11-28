@@ -1,14 +1,14 @@
 /**
- * A conversation anchored to lines of a change: comment cards, a suggested change drawn as a
- * small diff, a reply box and Resolve, all plain POST forms that reload the thread's own
- * frame. A resolved or outdated thread folds to one line, and pending comments say so.
+ * A conversation anchored to lines of a change, as parts a caller arranges: the cited lines,
+ * the comment cards, a suggested change drawn as a small diff, a reply box and Resolve, all plain
+ * POST forms that reload the thread's own frame. A resolved or outdated thread folds to one line.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
 import type { Hunk } from "@sdxc/diff";
-import type { Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps } from "remix/component";
 
 import { ChevronDownIcon } from "@sdxc/icons";
 import { bg, border, fg, outline } from "@sdxc/u/color";
@@ -34,31 +34,9 @@ const REPLY_FIELD = "body";
 const RESOLVED_FIELD = "resolved";
 
 /**
- * Prop types for {@link ReviewThread}.
+ * Prop types for {@link ReviewThread} and its parts.
  */
 export namespace ReviewThread {
-	/** One comment of the thread, drawn as a `Timeline.Comment` card. */
-	export interface Comment {
-		/** The card's id, so `#discussion_r123` lands on it. */
-		id?: string;
-		/** The author's picture, such as an `Avatar`, at the card's start. */
-		avatar: RemixNode;
-		/** The author's name, usually a link to their profile. */
-		author: RemixNode;
-		/** The muted verb after the name, such as "commented". */
-		action?: RemixNode;
-		/** When it was written, such as a `RelativeTime`, after the verb. */
-		time?: RemixNode;
-		/** A `⋯` menu trigger at the card's header end. */
-		menu?: RemixNode;
-		/** The reactions row under the body. */
-		reactions?: RemixNode;
-		/** The comment belongs to a review not yet submitted, so only its author sees it. */
-		pending?: boolean;
-		/** The rendered Markdown body. */
-		body: RemixNode;
-	}
-
 	/** Lines of a file drawn as a small diff: the code a thread is about, or a suggestion. */
 	export interface Lines {
 		/** The file's path, which names the excerpt. */
@@ -69,13 +47,7 @@ export namespace ReviewThread {
 		language?: string;
 	}
 
-	/** A suggested change and where accepting it posts. */
-	export interface Suggestion extends Lines {
-		/** Where "Apply suggestion" posts; omitted, the suggestion only reads. */
-		applyAction?: string;
-	}
-
-	/** Every string the thread shows or announces; the library ships no copy. */
+	/** Every string the thread's forms and diffs show or announce; the library ships no copy. */
 	export interface Labels {
 		/** The reply box's name and its button, such as "Reply". */
 		reply: string;
@@ -85,10 +57,6 @@ export namespace ReviewThread {
 		resolve: string;
 		/** The button on a resolved thread, such as "Unresolve conversation". */
 		unresolve: string;
-		/** The badge on an outdated thread, such as "Outdated". */
-		outdated: string;
-		/** The badge on an unsent comment, such as "Pending". */
-		pending: string;
 		/** Heads a suggestion block, such as "Suggested change". */
 		suggestion: string;
 		/** The button under a suggestion with an `applyAction`, such as "Apply suggestion". */
@@ -98,191 +66,91 @@ export namespace ReviewThread {
 	}
 
 	/** Props accepted by {@link ReviewThread}: every native `<div>` attribute for its root. */
-	export interface Props extends Omit<TagProps<"div">, "children"> {
-		/** The thread's comments, oldest first. */
-		comments: readonly Comment[];
-		/** The thread is resolved, which folds it to `resolvedSummary`. */
+	export interface Props extends TagProps<"div"> {
+		/** The thread is resolved, which folds it behind its {@link ReviewThread.Summary}. */
 		resolved?: boolean;
-		/** The folded line of a resolved thread, such as "ana marked this conversation as resolved". */
-		resolvedSummary?: RemixNode;
-		/** The lines the thread cites have changed since, which folds it and labels it. */
+		/** The lines the thread cites have changed since, which folds it. */
 		outdated?: boolean;
-		/**
-		 * The code the thread is about, drawn above the comments: on the timeline, and for an
-		 * outdated thread, whose original lines no longer show in the diff.
-		 */
-		excerpt?: Lines;
-		/** A change the reviewer proposes, drawn as a small diff under the comments. */
-		suggestion?: Suggestion;
-		/** Where a reply posts its text (as `body`); omitted, the thread draws no reply box. */
-		replyAction?: string;
-		/** Where Resolve and Unresolve post `resolved=true|false`; omitted, no button. */
-		resolveAction?: string;
 		/** The named frame the thread renders in, which every form reloads in place. */
 		frame?: string;
-		/** Hidden inputs every form carries, such as a CSRF token. */
-		fields?: RemixNode;
-		/** Every string the thread shows or announces, so it reads in any language. */
+		/** Every string the thread's forms and diffs show or announce. */
 		labels: Labels;
+	}
+
+	/** What a thread hands its parts. */
+	export interface Context {
+		state: "open" | "resolved" | "outdated";
+		resolved: boolean;
+		frame?: string;
+		labels: Labels;
+	}
+
+	/** Every native `<summary>` attribute. */
+	export interface SummaryProps extends TagProps<"summary"> {}
+
+	/** Every native `<span>` attribute. */
+	export interface SpanProps extends TagProps<"span"> {}
+
+	/** Every native `<figure>` attribute, plus the lines it draws. */
+	export interface ExcerptProps extends Omit<TagProps<"figure">, "children">, Lines {}
+
+	/** Every native `<div>` attribute, plus the change and where accepting it posts. */
+	export interface SuggestionProps extends TagProps<"div">, Lines {
+		/** Where "Apply suggestion" posts; omitted, the suggestion only reads. */
+		applyAction?: string;
+	}
+
+	/** Every native `<div>` attribute. */
+	export interface DivProps extends TagProps<"div"> {}
+
+	/** Every native `<form>` attribute, plus where it posts. */
+	export interface FormProps extends Omit<TagProps<"form">, "method"> {
+		/** Where the form posts. */
+		action: string;
 	}
 }
 
+/** The defaults a part reads when rendered outside a thread. */
+const DEFAULT_CONTEXT: ReviewThread.Context = {
+	state: "open",
+	resolved: false,
+	labels: {
+		reply: "",
+		resolve: "",
+		unresolve: "",
+		suggestion: "",
+		applySuggestion: "",
+		columns: { oldNumber: "", newNumber: "", oldText: "", change: "" },
+	},
+};
+
 /**
- * Open, it shows the excerpt, comments, suggestion and forms; resolved or outdated, it folds into
- * a closed `<details>` behind one line. Every form is a plain POST, so it works without script and
- * needs no island; with the page's runtime, `frame` reloads only the thread in place.
+ * Lays out the parts given, in the order given. Open, it shows them all; resolved or outdated,
+ * it folds them into a closed `<details>` behind its {@link ReviewThread.Summary}. Every form is a
+ * plain POST, so it works without script and needs no island; with the page's runtime, `frame`
+ * reloads only the thread in place.
  *
  * @param handle Runtime handle carrying the thread's props.
  * @returns The render function producing the thread.
  * @example
- * <Frame name={`thread-${thread.id}`} src={`/threads/${thread.id}`}>
- * 	<ReviewThread id={`thread-${thread.id}`} frame={`thread-${thread.id}`} comments={comments}
- * 		replyAction={`/threads/${thread.id}/replies`} resolveAction={`/threads/${thread.id}/resolve`} labels={labels} />
- * </Frame>
- * @example <ReviewThread resolved resolvedSummary={t("thread.resolvedBy", { name: "ana" })} comments={comments} labels={labels} />
+ * <ReviewThread id={`thread-${id}`} frame={`thread-${id}`} labels={labels}>
+ * 	<ReviewThread.Comments>{comments}</ReviewThread.Comments>
+ * 	<ReviewThread.Footer>
+ * 		<ReviewThread.Reply action={`/threads/${id}/replies`} />
+ * 		<ReviewThread.Resolve action={`/threads/${id}/resolve`} />
+ * 	</ReviewThread.Footer>
+ * </ReviewThread>
+ * @example
+ * <ReviewThread resolved labels={labels}>
+ * 	<ReviewThread.Summary>{t("thread.resolvedBy", { name: "ana" })}</ReviewThread.Summary>
+ * 	<ReviewThread.Comments>{comments}</ReviewThread.Comments>
+ * </ReviewThread>
  */
-export function ReviewThread(handle: Handle<ReviewThread.Props>) {
+export function ReviewThread(handle: Handle<ReviewThread.Props, ReviewThread.Context>) {
 	return () => {
-		let {
-			comments,
-			excerpt,
-			fields,
-			frame,
-			labels,
-			mix,
-			outdated,
-			replyAction,
-			resolveAction,
-			resolved,
-			resolvedSummary,
-			suggestion,
-			...rest
-		} = handle.props;
+		let { children, frame, labels, mix, outdated, resolved, ...rest } = handle.props;
 		let state = threadState(resolved, outdated);
-		let content = (
-			<div data-slot="review-thread-content" mix={[vstack({ gap: 3 }), p(3), minIs(0)]}>
-				{excerpt ? <ThreadLines lines={excerpt} columns={labels.columns} /> : null}
-				<Timeline mix={[raw({ "--ui-timeline-surface": "var(--review-thread-bg)" })]}>
-					{comments.map((comment) => (
-						<Timeline.Comment
-							id={comment.id}
-							avatar={comment.avatar}
-							author={comment.author}
-							action={
-								comment.pending ? (
-									<span mix={[hstack({ gap: 1.5, align: "center" })]}>
-										{comment.action}
-										<Badge color="warning" variant="outline" data-slot="review-thread-pending">
-											{labels.pending}
-										</Badge>
-									</span>
-								) : (
-									comment.action
-								)
-							}
-							time={comment.time}
-							menu={comment.menu}
-							reactions={comment.reactions}
-							data-pending={comment.pending ? "" : undefined}
-						>
-							{comment.body}
-						</Timeline.Comment>
-					))}
-				</Timeline>
-				{suggestion ? (
-					<div
-						data-slot="review-thread-suggestion"
-						mix={[
-							vstack({ gap: 0 }),
-							rounded("md"),
-							border({ color: "neutral.border", width: 1 }),
-							raw({ overflow: "clip" }),
-						]}
-					>
-						<p
-							mix={[
-								raw({ margin: 0 }),
-								pi(3),
-								pb(1.5),
-								bg("neutral.bg-tint"),
-								text("xs"),
-								weight(600),
-								fg("neutral.muted"),
-							]}
-						>
-							{labels.suggestion}
-						</p>
-						<Diff.Hunks
-							path={suggestion.path}
-							hunks={suggestion.hunks}
-							language={suggestion.language}
-							anchored={false}
-							labels={{ columns: labels.columns }}
-						/>
-						{suggestion.applyAction ? (
-							<form
-								method="post"
-								action={suggestion.applyAction}
-								data-rmx-target={frame}
-								data-slot="review-thread-apply"
-								mix={[
-									hstack({ justify: "end" }),
-									pi(3),
-									pb(2),
-									raw({ borderBlockStart: "1px solid var(--ui-neutral-border)" }),
-								]}
-							>
-								{fields}
-								<Button type="submit" size="sm" color="neutral" variant="surface">
-									{labels.applySuggestion}
-								</Button>
-							</form>
-						) : null}
-					</div>
-				) : null}
-				{replyAction || resolveAction ? (
-					<div data-slot="review-thread-footer" mix={[vstack({ gap: 2 })]}>
-						{replyAction ? (
-							<form
-								method="post"
-								action={replyAction}
-								data-rmx-target={frame}
-								data-slot="review-thread-reply"
-								mix={[vstack({ gap: 2 })]}
-							>
-								{fields}
-								<TextArea
-									name={REPLY_FIELD}
-									required
-									rows={2}
-									aria-label={labels.reply}
-									placeholder={labels.replyPlaceholder}
-								/>
-								<span mix={[hstack({ justify: "end" })]}>
-									<Button type="submit" size="sm">
-										{labels.reply}
-									</Button>
-								</span>
-							</form>
-						) : null}
-						{resolveAction ? (
-							<form
-								method="post"
-								action={resolveAction}
-								data-rmx-target={frame}
-								data-slot="review-thread-resolve"
-							>
-								{fields}
-								<input type="hidden" name={RESOLVED_FIELD} value={resolved ? "false" : "true"} />
-								<Button type="submit" size="sm" color="neutral" variant="outline">
-									{resolved ? labels.unresolve : labels.resolve}
-								</Button>
-							</form>
-						) : null}
-					</div>
-				) : null}
-			</div>
-		);
+		handle.context.set({ state, resolved: resolved === true, frame, labels });
 
 		return (
 			<div
@@ -304,48 +172,22 @@ export function ReviewThread(handle: Handle<ReviewThread.Props>) {
 				)}
 			>
 				{state === "open" ? (
-					content
+					<div data-slot="review-thread-content" mix={[vstack({ gap: 3 }), p(3), minIs(0)]}>
+						{children}
+					</div>
 				) : (
-					<details data-slot="review-thread-details">
-						<summary
-							data-slot="review-thread-summary"
-							mix={[
-								hstack({ gap: 2, align: "center" }),
-								flexWrap("wrap"),
-								pi(3),
-								pb(2),
-								text("sm"),
-								fg("neutral.muted"),
-								cursor("pointer"),
-								raw({ listStyle: "none", "&::-webkit-details-marker": { display: "none" } }),
-								focusVisible(outline({ color: "brand.ring", offset: -2 })),
-							]}
-						>
-							<ChevronDownIcon
-								size={16}
-								aria-hidden="true"
-								mix={[
-									shrink(0),
-									raw({ rotate: "-90deg" }),
-									motionSafe(raw({ transition: "rotate 150ms ease" })),
-									when(":is(details[open] > summary) > &", raw({ rotate: "0deg" })),
-								]}
-							/>
-							{outdated ? (
-								<Badge color="warning" variant="outline" data-slot="review-thread-outdated">
-									{labels.outdated}
-								</Badge>
-							) : null}
-							{resolved ? <span>{resolvedSummary}</span> : null}
-							{!resolved && excerpt ? (
-								<span mix={[font("mono"), text("xs"), raw({ overflowWrap: "anywhere" })]}>
-									{excerpt.path}
-								</span>
-							) : null}
-						</summary>
-						<div mix={[raw({ borderBlockStart: "1px solid var(--ui-neutral-border)" })]}>
-							{content}
-						</div>
+					<details
+						data-slot="review-thread-details"
+						mix={[
+							vstack({ gap: 3 }),
+							minIs(0),
+							raw({
+								"&[open]": { paddingBlockEnd: "0.75rem" },
+								"& > :not(summary)": { marginInline: "0.75rem" },
+							}),
+						]}
+					>
+						{children}
 					</details>
 				)}
 			</div>
@@ -363,30 +205,116 @@ function threadState(
 	return "open";
 }
 
-/** Props {@link ThreadLines} reads. */
-interface ThreadLinesProps {
-	lines: ReviewThread.Lines;
-	columns: Diff.ColumnLabels;
-}
+/**
+ * The one line a resolved or outdated thread folds to, first wherever it is written, with a
+ * chevron that turns as it opens: write who resolved it, or an {@link ReviewThread.Outdated}
+ * badge and the {@link ReviewThread.Path}. An open thread draws nothing for it.
+ *
+ * @param handle Runtime handle carrying the host `<summary>`'s props.
+ * @returns The render function producing the line.
+ * @example <ReviewThread.Summary>ana marked this conversation as resolved</ReviewThread.Summary>
+ */
+ReviewThread.Summary = function ReviewThreadSummary(handle: Handle<ReviewThread.SummaryProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		let thread =
+			(handle.context.get(ReviewThread) as ReviewThread.Context | undefined) ?? DEFAULT_CONTEXT;
+		if (thread.state === "open") return null;
+		return (
+			<summary
+				data-slot="review-thread-summary"
+				{...rest}
+				mix={mergeMix(
+					[
+						hstack({ gap: 2, align: "center" }),
+						flexWrap("wrap"),
+						pi(3),
+						pb(2),
+						text("sm"),
+						fg("neutral.muted"),
+						cursor("pointer"),
+						raw({
+							order: "-1",
+							listStyle: "none",
+							"&::-webkit-details-marker": { display: "none" },
+							"details[open] > &": { borderBlockEnd: "1px solid var(--ui-neutral-border)" },
+						}),
+						focusVisible(outline({ color: "brand.ring", offset: -2 })),
+					],
+					mix,
+				)}
+			>
+				<ChevronDownIcon
+					size={16}
+					aria-hidden="true"
+					mix={[
+						shrink(0),
+						raw({ rotate: "-90deg" }),
+						motionSafe(raw({ transition: "rotate 150ms ease" })),
+						when(":is(details[open] > summary) > &", raw({ rotate: "0deg" })),
+					]}
+				/>
+				{children}
+			</summary>
+		);
+	};
+};
 
 /**
- * Renders an excerpt: the file's path over its lines as a small unified diff, so the thread
- * reads on the timeline, or after the diff moved on, as it did beside the code.
+ * The badge naming a thread whose lines changed since, such as "Outdated", for its summary.
  *
- * @param handle Runtime handle carrying the excerpt.
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the badge.
+ */
+ReviewThread.Outdated = function ReviewThreadOutdated(handle: Handle<ReviewThread.SpanProps>) {
+	return () => (
+		<Badge color="warning" variant="outline" data-slot="review-thread-outdated" {...handle.props} />
+	);
+};
+
+/**
+ * The cited file's path in the summary, so a folded outdated thread still says what it is about.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the path.
+ */
+ReviewThread.Path = function ReviewThreadPath(handle: Handle<ReviewThread.SpanProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="review-thread-path"
+				{...rest}
+				mix={mergeMix([font("mono"), text("xs"), raw({ overflowWrap: "anywhere" })], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * The code the thread is about: the file's path over its lines as a small unified diff, so the
+ * thread reads on the timeline, or after the diff moved on, as it did beside the code.
+ *
+ * @param handle Runtime handle carrying the host `<figure>`'s props and the lines.
  * @returns The render function producing the excerpt.
  */
-function ThreadLines(handle: Handle<ThreadLinesProps>) {
+ReviewThread.Excerpt = function ReviewThreadExcerpt(handle: Handle<ReviewThread.ExcerptProps>) {
 	return () => {
-		let { columns, lines } = handle.props;
+		let { path, hunks, language, mix, ...rest } = handle.props;
+		let thread =
+			(handle.context.get(ReviewThread) as ReviewThread.Context | undefined) ?? DEFAULT_CONTEXT;
 		return (
 			<figure
 				data-slot="review-thread-excerpt"
-				mix={[
-					raw({ margin: 0, overflow: "clip" }),
-					rounded("md"),
-					border({ color: "neutral.border", width: 1 }),
-				]}
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({ margin: 0, overflow: "clip" }),
+						rounded("md"),
+						border({ color: "neutral.border", width: 1 }),
+					],
+					mix,
+				)}
 			>
 				<figcaption
 					mix={[
@@ -399,16 +327,204 @@ function ThreadLines(handle: Handle<ThreadLinesProps>) {
 						raw({ overflowWrap: "anywhere" }),
 					]}
 				>
-					{lines.path}
+					{path}
 				</figcaption>
 				<Diff.Hunks
-					path={lines.path}
-					hunks={lines.hunks}
-					language={lines.language}
+					path={path}
+					hunks={hunks}
+					language={language}
 					anchored={false}
-					labels={{ columns }}
+					labels={{ columns: thread.labels.columns }}
 				/>
 			</figure>
 		);
 	};
-}
+};
+
+/**
+ * The thread's comment cards, oldest first: write `Timeline.Comment`s inside, which sit on the
+ * thread's own surface.
+ *
+ * @param handle Runtime handle carrying the timeline's props.
+ * @returns The render function producing the comments.
+ */
+ReviewThread.Comments = function ReviewThreadComments(handle: Handle<Timeline.Props>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<Timeline
+				{...rest}
+				mix={[raw({ "--ui-timeline-surface": "var(--review-thread-bg)" }), mix]}
+			/>
+		);
+	};
+};
+
+/**
+ * The badge on a comment from a review not yet submitted, such as "Pending", so its author
+ * knows only they see it. Write it in the comment's `Timeline.Description`.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the badge.
+ */
+ReviewThread.Pending = function ReviewThreadPending(handle: Handle<ReviewThread.SpanProps>) {
+	return () => (
+		<Badge color="warning" variant="outline" data-slot="review-thread-pending" {...handle.props} />
+	);
+};
+
+/**
+ * A change the reviewer proposes, drawn as a small diff under its heading, with an "Apply
+ * suggestion" form when it has an `applyAction`; hidden fields among the children post with it.
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props and the change.
+ * @returns The render function producing the suggestion.
+ */
+ReviewThread.Suggestion = function ReviewThreadSuggestion(
+	handle: Handle<ReviewThread.SuggestionProps>,
+) {
+	return () => {
+		let { path, hunks, language, applyAction, children, mix, ...rest } = handle.props;
+		let thread =
+			(handle.context.get(ReviewThread) as ReviewThread.Context | undefined) ?? DEFAULT_CONTEXT;
+		return (
+			<div
+				data-slot="review-thread-suggestion"
+				{...rest}
+				mix={mergeMix(
+					[
+						vstack({ gap: 0 }),
+						rounded("md"),
+						border({ color: "neutral.border", width: 1 }),
+						raw({ overflow: "clip" }),
+					],
+					mix,
+				)}
+			>
+				<p
+					mix={[
+						raw({ margin: 0 }),
+						pi(3),
+						pb(1.5),
+						bg("neutral.bg-tint"),
+						text("xs"),
+						weight(600),
+						fg("neutral.muted"),
+					]}
+				>
+					{thread.labels.suggestion}
+				</p>
+				<Diff.Hunks
+					path={path}
+					hunks={hunks}
+					language={language}
+					anchored={false}
+					labels={{ columns: thread.labels.columns }}
+				/>
+				{applyAction ? (
+					<form
+						method="post"
+						action={applyAction}
+						data-rmx-target={thread.frame}
+						data-slot="review-thread-apply"
+						mix={[
+							hstack({ justify: "end" }),
+							pi(3),
+							pb(2),
+							raw({ borderBlockStart: "1px solid var(--ui-neutral-border)" }),
+						]}
+					>
+						{children}
+						<Button type="submit" size="sm" color="neutral" variant="surface">
+							{thread.labels.applySuggestion}
+						</Button>
+					</form>
+				) : null}
+			</div>
+		);
+	};
+};
+
+/**
+ * Stacks the reply box and Resolve under the comments.
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the footer.
+ */
+ReviewThread.Footer = function ReviewThreadFooter(handle: Handle<ReviewThread.DivProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div data-slot="review-thread-footer" {...rest} mix={mergeMix([vstack({ gap: 2 })], mix)} />
+		);
+	};
+};
+
+/**
+ * The reply box: a required text area posting its text as `body`, and its button. Hidden fields
+ * among the children, such as a CSRF token, post with it.
+ *
+ * @param handle Runtime handle carrying the host `<form>`'s props.
+ * @returns The render function producing the form.
+ */
+ReviewThread.Reply = function ReviewThreadReply(handle: Handle<ReviewThread.FormProps>) {
+	return () => {
+		let { action, children, mix, ...rest } = handle.props;
+		let thread =
+			(handle.context.get(ReviewThread) as ReviewThread.Context | undefined) ?? DEFAULT_CONTEXT;
+		return (
+			<form
+				data-rmx-target={thread.frame}
+				data-slot="review-thread-reply"
+				{...rest}
+				method="post"
+				action={action}
+				mix={mergeMix([vstack({ gap: 2 })], mix)}
+			>
+				{children}
+				<TextArea
+					name={REPLY_FIELD}
+					required
+					rows={2}
+					aria-label={thread.labels.reply}
+					placeholder={thread.labels.replyPlaceholder}
+				/>
+				<span mix={[hstack({ justify: "end" })]}>
+					<Button type="submit" size="sm">
+						{thread.labels.reply}
+					</Button>
+				</span>
+			</form>
+		);
+	};
+};
+
+/**
+ * Resolve, or Unresolve on a resolved thread, posting the thread's next state as
+ * `resolved=true|false`. Hidden fields among the children post with it.
+ *
+ * @param handle Runtime handle carrying the host `<form>`'s props.
+ * @returns The render function producing the form.
+ */
+ReviewThread.Resolve = function ReviewThreadResolve(handle: Handle<ReviewThread.FormProps>) {
+	return () => {
+		let { action, children, ...rest } = handle.props;
+		let thread =
+			(handle.context.get(ReviewThread) as ReviewThread.Context | undefined) ?? DEFAULT_CONTEXT;
+		return (
+			<form
+				data-rmx-target={thread.frame}
+				data-slot="review-thread-resolve"
+				{...rest}
+				method="post"
+				action={action}
+			>
+				{children}
+				<input type="hidden" name={RESOLVED_FIELD} value={thread.resolved ? "false" : "true"} />
+				<Button type="submit" size="sm" color="neutral" variant="outline">
+					{thread.resolved ? thread.labels.unresolve : thread.labels.resolve}
+				</Button>
+			</form>
+		);
+	};
+};

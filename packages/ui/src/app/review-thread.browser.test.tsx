@@ -15,6 +15,8 @@ import { render } from "remix/component/test";
 import { afterEach, beforeEach, describe, expect, onTestFinished, test } from "vitest";
 import { cdp, page, userEvent } from "vitest/browser";
 
+import { Timeline } from "../components/timeline.js";
+
 import { ReviewThread } from "./review-thread.js";
 
 import "../reset.css";
@@ -25,8 +27,6 @@ const LABELS: ReviewThread.Labels = {
 	replyPlaceholder: "Reply…",
 	resolve: "Resolve conversation",
 	unresolve: "Unresolve conversation",
-	outdated: "Outdated",
-	pending: "Pending",
 	suggestion: "Suggested change",
 	applySuggestion: "Apply suggestion",
 	columns: {
@@ -62,25 +62,57 @@ const HUES: Record<string, [hue: number, chroma: number]> = {
 };
 
 /** Two comments, the second one unsent. */
-const COMMENTS: ReviewThread.Comment[] = [
-	{
-		id: "discussion_r1",
-		avatar: <span>A</span>,
-		author: "ana",
-		action: "commented",
-		time: "2d ago",
-		body: <p>Should this be 50?</p>,
-	},
-	{
-		id: "discussion_r2",
-		avatar: <span>B</span>,
-		author: "ben",
-		action: "commented",
-		time: "now",
-		pending: true,
-		body: <p>Yes, see the spec.</p>,
-	},
-];
+function Comments() {
+	return () => (
+		<ReviewThread.Comments>
+			<Timeline.Comment id="discussion_r1">
+				<Timeline.Avatar>
+					<span>A</span>
+				</Timeline.Avatar>
+				<Timeline.Card>
+					<Timeline.Header>
+						<Timeline.Line>
+							<Timeline.Actor>ana</Timeline.Actor>
+							<Timeline.Description>commented</Timeline.Description>
+							<Timeline.Time>2d ago</Timeline.Time>
+						</Timeline.Line>
+					</Timeline.Header>
+					<Timeline.Body>
+						<p>Should this be 50?</p>
+					</Timeline.Body>
+				</Timeline.Card>
+			</Timeline.Comment>
+			<Timeline.Comment id="discussion_r2">
+				<Timeline.Avatar>
+					<span>B</span>
+				</Timeline.Avatar>
+				<Timeline.Card>
+					<Timeline.Header>
+						<Timeline.Line>
+							<Timeline.Actor>ben</Timeline.Actor>
+							<Timeline.Description>
+								commented <ReviewThread.Pending>Pending</ReviewThread.Pending>
+							</Timeline.Description>
+							<Timeline.Time>now</Timeline.Time>
+						</Timeline.Line>
+					</Timeline.Header>
+					<Timeline.Body>
+						<p>Yes, see the spec.</p>
+					</Timeline.Body>
+				</Timeline.Card>
+			</Timeline.Comment>
+		</ReviewThread.Comments>
+	);
+}
+
+/** What a test thread holds beyond its comments and forms. */
+interface MountOptions {
+	resolved?: boolean;
+	outdated?: boolean;
+	resolvedSummary?: string;
+	excerpt?: ReviewThread.Lines;
+	suggestion?: ReviewThread.Lines & { applyAction?: string };
+}
 
 /** A one-line suggestion, as `@sdxc/diff` computes it. */
 const SUGGESTION = diffLines("let value5 = 5;\n", "let value5 = 50;\n").hunks;
@@ -108,18 +140,39 @@ afterEach(() => {
 });
 
 /** Mounts a thread and returns its root. */
-function mount(props: Partial<ReviewThread.Props> = {}): HTMLElement {
+function mount(options: MountOptions = {}): HTMLElement {
+	let { resolved, outdated, resolvedSummary, excerpt, suggestion } = options;
 	mounted = render(
 		<ReviewThread
 			id="thread-1"
 			frame="thread-1"
-			comments={COMMENTS}
-			replyAction="/threads/1/replies"
-			resolveAction="/threads/1/resolve"
-			fields={<input type="hidden" name="csrf" value="token" />}
+			resolved={resolved}
+			outdated={outdated}
 			labels={LABELS}
-			{...props}
-		/>,
+		>
+			{resolved ? <ReviewThread.Summary>{resolvedSummary}</ReviewThread.Summary> : null}
+			{!resolved && outdated ? (
+				<ReviewThread.Summary>
+					<ReviewThread.Outdated>Outdated</ReviewThread.Outdated>
+					{excerpt ? <ReviewThread.Path>{excerpt.path}</ReviewThread.Path> : null}
+				</ReviewThread.Summary>
+			) : null}
+			{excerpt ? <ReviewThread.Excerpt {...excerpt} /> : null}
+			<Comments />
+			{suggestion ? (
+				<ReviewThread.Suggestion {...suggestion}>
+					<input type="hidden" name="csrf" value="token" />
+				</ReviewThread.Suggestion>
+			) : null}
+			<ReviewThread.Footer>
+				<ReviewThread.Reply action="/threads/1/replies">
+					<input type="hidden" name="csrf" value="token" />
+				</ReviewThread.Reply>
+				<ReviewThread.Resolve action="/threads/1/resolve">
+					<input type="hidden" name="csrf" value="token" />
+				</ReviewThread.Resolve>
+			</ReviewThread.Footer>
+		</ReviewThread>,
 	);
 	return document.querySelector<HTMLElement>('[data-slot="review-thread"]')!;
 }
@@ -236,6 +289,18 @@ describe("ReviewThread suggestion", () => {
 		expect(apply.getAttribute("action")).toBe("/threads/1/apply");
 		expect(apply.getAttribute("data-rmx-target")).toBe("thread-1");
 		expect(apply.textContent).toBe("Apply suggestion");
+	});
+});
+
+describe("ReviewThread parts", () => {
+	test("an open thread draws no summary, and a part renders alone", () => {
+		let root = mount();
+		expect(root.querySelector("summary")).toBeNull();
+		mounted?.cleanup();
+		mounted = render(<ReviewThread.Path>app/routes.ts</ReviewThread.Path>);
+		expect(document.querySelector('[data-slot="review-thread-path"]')!.textContent).toBe(
+			"app/routes.ts",
+		);
 	});
 });
 
