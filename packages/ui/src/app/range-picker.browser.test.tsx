@@ -21,20 +21,27 @@ import { RangePicker } from "./range-picker.js";
 import "../reset.css";
 import "../theme.css";
 
-const PRESETS: RangePicker.Preset[] = [
-	{ value: "24h", label: "24h", description: "Last 24 hours", key: "d" },
-	{ value: "7d", label: "7d", description: "Last 7 days", key: "w" },
-	{ value: "30d", label: "30d", description: "Last 30 days", key: "t" },
-	{ value: "90d", label: "90d", description: "Last 90 days", key: "3" },
+/** The presets every picker in these tests offers. */
+const PRESETS = [
+	{ value: "24h", description: "Last 24 hours", shortcut: "d" },
+	{ value: "7d", description: "Last 7 days", shortcut: "w" },
+	{ value: "30d", description: "Last 30 days", shortcut: "t" },
+	{ value: "90d", description: "Last 90 days", shortcut: "3" },
 ];
 
-const LABELS: RangePicker.Labels = {
-	group: "Time range",
-	apply: "Apply",
-	custom: "Custom",
-	start: "From",
-	end: "To",
-};
+/** The preset parts, each segment reading its value. */
+function Presets() {
+	return () =>
+		PRESETS.map((preset) => (
+			<RangePicker.Preset
+				value={preset.value}
+				description={preset.description}
+				shortcut={preset.shortcut}
+			>
+				{preset.value}
+			</RangePicker.Preset>
+		));
+}
 
 /** A cool neutral ramp, as an app's stylesheet sets the palette the theme's roles read. */
 const PALETTE: Record<string, string> = Object.fromEntries(
@@ -76,12 +83,22 @@ function mount(width: number, enhanced = false): HTMLElement {
 	render(
 		<RangePicker
 			value="7d"
-			presets={PRESETS}
 			params={{ monitor: "api" }}
-			custom={{ startName: "from", endName: "to", key: "c" }}
-			labels={LABELS}
+			aria-label="Time range"
+			applyLabel="Apply"
 			mix={enhanced ? rangePickerKeys() : undefined}
-		/>,
+		>
+			<Presets />
+			<RangePicker.Custom
+				startName="from"
+				endName="to"
+				startLabel="From"
+				endLabel="To"
+				shortcut="c"
+			>
+				Custom
+			</RangePicker.Custom>
+		</RangePicker>,
 		{ container: host },
 	);
 	return host;
@@ -92,14 +109,20 @@ function mountInRow(width: number, row: "page-header" | "flex"): HTMLElement {
 	let host = document.createElement("div");
 	host.style.width = `${width}px`;
 	document.body.appendChild(host);
-	let picker = <RangePicker value="7d" presets={PRESETS} labels={LABELS} />;
+	let picker = (
+		<RangePicker value="7d" aria-label="Time range" applyLabel="Apply">
+			<Presets />
+		</RangePicker>
+	);
 	render(
 		row === "page-header" ? (
-			<PageHeader
-				title="Overview"
-				actions={picker}
-				primaryAction={<button type="button">Export</button>}
-			/>
+			<PageHeader>
+				<PageHeader.Title>Overview</PageHeader.Title>
+				<PageHeader.Actions>
+					{picker}
+					<button type="button">Export</button>
+				</PageHeader.Actions>
+			</PageHeader>
 		) : (
 			<div style="display: flex; align-items: center; gap: 8px">
 				<button type="button">Export</button>
@@ -179,7 +202,11 @@ describe("RangePicker", () => {
 	});
 
 	test("marks the range from the URL as pressed in the server-rendered markup", async () => {
-		let html = await renderToString(<RangePicker value="7d" presets={PRESETS} labels={LABELS} />);
+		let html = await renderToString(
+			<RangePicker value="7d" aria-label="Time range" applyLabel="Apply">
+				<Presets />
+			</RangePicker>,
+		);
 		let markup = new DOMParser().parseFromString(html, "text/html");
 		let pressed = markup.querySelectorAll('[role="group"] button[aria-pressed="true"]');
 
@@ -313,4 +340,23 @@ describe("RangePicker", () => {
 			expect(host.scrollWidth).toBeLessThanOrEqual(280);
 		});
 	}
+});
+
+describe("RangePicker parts", () => {
+	test("draws one preset per segment and per option, from the same parts", () => {
+		let host = mount(600);
+
+		expect(host.querySelectorAll('[data-slot="range-picker-preset"]')).toHaveLength(4);
+		expect([...host.querySelectorAll("option")].map((option) => option.textContent)).toEqual(
+			PRESETS.map((preset) => preset.description),
+		);
+		expect(host.querySelector("select")?.value).toBe("7d");
+	});
+
+	test("leaves out the Custom entry, its calendar button and popover without the part", () => {
+		let host = mountInRow(600, "flex");
+
+		expect(host.querySelector('[data-slot="range-picker-custom"]')).toBeNull();
+		expect(host.querySelector("[popover]")).toBeNull();
+	});
 });
