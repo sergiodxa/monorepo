@@ -537,27 +537,33 @@ Places on a map, with the list they belong to.
 
 Booking a stay or a trip.
 
-- `RatingBreakdown` — a review score with `.Group` lists of `.Bar` meters, per star or per category.
-- `PriceBreakdown` — a receipt `<dl>` of `.Line`s (`detail`, `tone="discount"`, a named `<output>`)
-  and a bold `.Total`.
-- `FlightSegment` — one leg: airline mark, name and number, then a `FlightRoute` (times, codes, a track
-  with a dot per stop, "+1" day badge), aircraft and cabin; `FlightRoute` also ships on its own.
-- `FlightItinerary` — a journey summarised on one line over a native `<details>` listing `.Segment`s
-  and `.Layover`s (`tone="warning"` for a short or overnight connection).
-- `FlightOption` — a flight results row: badges, one `.Journey` per direction, the price and a select action.
-- `FareOptions` — fare classes as radio cards in a `<fieldset>`, with `.Option` features marked
-  included, not included or for a fee, and an optional ribbon.
+- `RatingBreakdown` — a `.Score` with its `.Count` over `.Group` lists of `.Bar` meters, per star or
+  per category.
+- `PriceBreakdown` — a receipt: `.Lines` (a `<dl>`) of `.Line`s with a `.Detail`, `tone="discount"`
+  and a named `<output>`, a bold `.Total`, and a `.Note` under it.
+- `FlightRoute` — times, codes and a track with a dot per stop: `.End`s (`.Time`, `.DayOffset`,
+  `.Place`, `.Code`) either side of a `.Path` (`.Duration`, `.Track`, `.Stops`).
+- `FlightSegment` — one leg: a `.Carrier` (`.Mark`, `.Airline`, `.Number`), a `FlightRoute` and a
+  `.Meta` line of `.MetaItem`s.
+- `FlightItinerary` — a journey: a `.Header` (`.Title`, `.Airline`, `.Totals`) and a `FlightRoute` over
+  `.Details` with a `.Toggle` and `.Legs` of `.Segment`s and `.Layover`s (`tone="warning"`, `.LayoverNote`).
+- `FlightOption` — a flight results row: `.Badges`, `.Journeys` of `.Journey`s, a `.Price` column
+  (`.Amount`, `.PriceDetail`, `.Action`) and `.Details`.
+- `FareOptions` — fare classes as radio cards: a `.Legend` and a `.List` of `.Option`s (`.Ribbon`,
+  `.Title`, `.Price`, `.Features` of `.Feature included`).
 - `FareCalendar` — flexible dates: a month of day links with each day's fare, the cheapest tinted and
   named so; `variant="strip"` is a scrolling row of `days` around `selected`.
 - `SeatMap` — a cabin seat picker: a fuselage of native radios under one `name` (`layout="ABC DEF"`,
-  taken seats disabled, tinted kinds, exits, wing, sections), scrolling in its box; `.Legend` swatches.
-- `BoardingPass` — a wallet-style pass with a brand band, route, field grid and perforated stub;
-  `PassCode` draws the deterministic code-like art it carries.
-- `CarOffer` — a rental car result: picture, class and model, spec chips, perks, company and rating,
-  pickup point, daily and total price, actions.
-- `PackageSavings` — a bundle's price beside its `.Part`s' struck-through separate prices and a saving badge.
-- `TripTimeline` — a whole trip on a rail: `.Day` headings over `.Item`s (flight, stay, car, activity, note)
-  with time, details, status and actions.
+  taken seats disabled, tinted kinds, exits, wing), `.Deck` and `.Section` titles, scrolling in its
+  box; a `.Legend` of `.LegendItem` swatches.
+- `BoardingPass` — a wallet-style pass: a `.Main` (`.Band`, `.Route` of `.Place`s, `.Fields` of
+  `.Field`s) over a perforated `.Stub`; `PassCode` draws the deterministic code-like art it carries.
+- `CarOffer` — a rental car result: `.Art`, `.Details` (`.Title`, `.Specs`, `.Perks`, `.Vendor`) and a
+  `.Price` column (`.Amount`, `.Total`, `.Actions`).
+- `PackageSavings` — `.Parts` with struck-through `.Separate` prices beside a `.Bundle` with a
+  `.Savings` badge and the bundled `.Amount`.
+- `TripTimeline` — a whole trip on a rail: `.Day`s (`.DayHeader`, `.Items`) of `.Item`s (flight, stay,
+  car, activity, note) with a `.Time` and a `.Body` (`.Title`, `.Status`, `.Details`, `.Actions`).
 
 ### Finance (`@sdxc/ui/finance`)
 

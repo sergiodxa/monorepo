@@ -1,6 +1,6 @@
 /**
  * Holds the price to its contract in a real browser: the amount in its currency, a saving
- * rounded down beside the struck-through earlier price, "From", and the first instalment share.
+ * rounded down beside the struck-through earlier price, words before it, and the first instalment share.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -51,22 +51,40 @@ describe("Price", () => {
 		expect(price.querySelector('[data-slot="price-save"]')).toBeNull();
 	});
 
-	test("leads with From and splits instalments through allocate", () => {
+	test("leads with the current part's words and splits instalments through allocate", () => {
 		let price = mount(
-			<Price
-				amount={1000}
-				currency="USD"
-				from
-				installments={3}
-				inline
-				labels={{ from: "Desde" }}
-			/>,
+			<Price amount={1000} currency="USD" installments={3} inline>
+				<Price.Current>Desde</Price.Current>
+				<Price.Installments />
+			</Price>,
 		);
 		expect(price.tagName).toBe("SPAN");
 		expect(price.querySelector('[data-slot="price-current"]')!.textContent).toBe("Desde $10.00");
 		expect(price.querySelector('[data-slot="price-installments"]')!.textContent).toBe(
 			"or 3 × $3.34",
 		);
+	});
+
+	test("draws only the parts written, in their order, with their words", () => {
+		let price = mount(
+			<Price amount={4500} currency="USD" compareAt={6000}>
+				<Price.Save>Ahorra</Price.Save>
+				<Price.Current />
+			</Price>,
+		);
+		expect(price.textContent).toBe("Ahorra 25%$45.00");
+		expect(price.querySelector("s")).toBeNull();
+	});
+
+	test("draws a part alone with nothing on sale", () => {
+		mounted = render(
+			<div>
+				<Price.Current />
+				<Price.Save />
+				<Price.Compare />
+			</div>,
+		);
+		expect(mounted.container.textContent).toBe("$0.00");
 	});
 
 	test("sets the large size bigger than the small one", () => {

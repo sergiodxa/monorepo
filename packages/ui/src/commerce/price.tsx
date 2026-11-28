@@ -1,45 +1,37 @@
 /**
- * A product's price as a shop shows it: the amount, an optional "From" before it, the
- * compare-at price struck through with how much is saved, and the cost of each instalment.
- * Every figure comes from integer minor units, so the line never rounds differently twice.
+ * A product's price as a shop shows it, as pieces a caller arranges: the amount with any
+ * words before it, the compare-at price struck through, how much is saved, and the cost of
+ * each instalment. Every figure comes from integer minor units, so it never rounds twice.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps, RemixNode } from "remix/component";
 
 import { allocate } from "@sdxc/money";
 import { visuallyHidden } from "@sdxc/u/a11y";
-import { raw } from "@sdxc/u/general";
+import { mergeMix, raw } from "@sdxc/u/general";
 
 import { Amount } from "../components/amount.js";
-
-/** The words a price reads with when `labels` leaves them out. */
-const DEFAULT_LABELS: Price.Labels = {
-	from: "From",
-	was: "Was",
-	save: "Save {percent}%",
-	installments: "or {n} × {amount}",
-};
 
 /** The font size of the current amount at each size. */
 const SIZES = { sm: "0.875rem", md: "1rem", lg: "1.5rem" } as const;
 
-/** Prop types for {@link Price}. */
-export namespace Price {
-	/** The words around the figures; `{percent}`, `{n}` and `{amount}` are filled in. */
-	export interface Labels {
-		/** Leads a starting price, such as "From". */
-		from: string;
-		/** Read before the struck-through price by assistive tech, such as "Was". */
-		was: string;
-		/** The saving tag, such as "Save {percent}%". */
-		save: string;
-		/** The instalments line, such as "or {n} × {amount}". */
-		installments: string;
-	}
+/** What a part reads when no price surrounds it: nothing on sale and no instalments. */
+const DEFAULT_CONTEXT: Price.Context = {
+	amount: 0,
+	currency: "USD",
+	locale: undefined,
+	size: "md",
+	was: undefined,
+	percent: 0,
+	installments: 0,
+	share: 0,
+};
 
+/** Prop types for {@link Price} and its parts. */
+export namespace Price {
 	/** Props accepted by {@link Price}. */
 	export interface Props {
 		/** The price in the currency's minor units. */
@@ -48,35 +40,37 @@ export namespace Price {
 		currency: string;
 		/** @default "en-US" */
 		locale?: string;
-		/** The earlier price in minor units; drawn struck through only when above `amount`. */
+		/** The earlier price in minor units; `.Compare` and `.Save` draw only when it is above `amount`. */
 		compareAt?: number;
-		/** Marks `amount` as the lowest of several prices, such as the smallest size. */
-		from?: boolean;
-		/** Splits the price into this many payments; a line shows the first share when 2 or more. */
+		/** Splits the price into this many payments; `.Installments` draws when it is 2 or more. */
 		installments?: number;
 		/** @default "md" */
 		size?: "sm" | "md" | "lg";
-		labels?: Partial<Labels>;
 		/** Draws the price as a `<span>`, for a price inside a line of text. @default false */
 		inline?: boolean;
 		id?: string;
+		/** The parts; `.Current`, `.Compare`, `.Save` and `.Installments` in that order when unset. */
+		children?: RemixNode;
 	}
-}
 
-/**
- * Fills each `{name}` in a template with its value, keeping nodes as nodes so an amount
- * stays a `<data>` element inside the sentence.
- *
- * @example fill("or {n} × {amount}", { n: "4", amount: <Amount … /> })
- */
-function fill(template: string, values: Record<string, RemixNode>): RemixNode[] {
-	return template
-		.split(/(\{\w+\})/)
-		.filter((part) => part !== "")
-		.map((part) => {
-			let key = /^\{(\w+)\}$/.exec(part)?.[1];
-			return key !== undefined && key in values ? values[key] : part;
-		});
+	/** What the price resolves once for its parts. */
+	export interface Context {
+		amount: number;
+		currency: string;
+		locale: string | undefined;
+		size: "sm" | "md" | "lg";
+		/** The earlier price, set only when it is above `amount`. */
+		was: number | undefined;
+		/** The whole percent saved, rounded down. */
+		percent: number;
+		/** How many payments, or `0` for none. */
+		installments: number;
+		/** The first payment's share in minor units. */
+		share: number;
+	}
+
+	/** Every native `<span>` attribute; the children are words before the figure. */
+	export interface PartProps extends TagProps<"span"> {}
 }
 
 /**
@@ -89,100 +83,57 @@ function savedPercent(amount: number, compareAt: number): number {
 }
 
 /**
- * Renders the price. A compare-at price at or below `amount` is ignored, so a stale sale
- * price never shows a negative saving.
+ * Reads the nearest price's resolved figures, or a plain price of nothing when a part
+ * renders alone.
+ */
+function readPrice(handle: Handle<unknown, any>): Price.Context {
+	return (handle.context.get(Price) as Price.Context | undefined) ?? DEFAULT_CONTEXT;
+}
+
+/**
+ * Renders the price as a wrapping baseline row of its parts. A compare-at price at or below
+ * `amount` is ignored, so a stale sale price never shows a negative saving.
  *
  * @example <Price amount={4500} currency="USD" compareAt={6000} />
- * @example <Price amount={2900} currency="EUR" locale="de-DE" from installments={4} />
+ * @example
+ * <Price amount={2900} currency="EUR" locale="de-DE" installments={4}>
+ * 	<Price.Current>Ab</Price.Current>
+ * 	<Price.Installments>oder</Price.Installments>
+ * </Price>
  */
-export function Price(handle: Handle<Price.Props>) {
+export function Price(handle: Handle<Price.Props, Price.Context>) {
 	return () => {
 		let {
 			amount,
+			children,
 			compareAt,
 			currency,
-			from = false,
 			id,
 			inline = false,
 			installments,
-			labels,
 			locale,
 			size = "md",
 		} = handle.props;
-		let words = { ...DEFAULT_LABELS, ...labels };
 		let percent = compareAt === undefined ? 0 : savedPercent(amount, compareAt);
 		let was = compareAt !== undefined && compareAt > amount ? compareAt : undefined;
-		let onSale = was !== undefined;
 		let parts = installments !== undefined && installments >= 2 ? installments : 0;
 		let share = parts === 0 ? 0 : (allocate(amount, parts)[0] ?? 0);
+		handle.context.set({
+			amount,
+			currency,
+			locale,
+			size,
+			was,
+			percent,
+			installments: parts,
+			share,
+		});
 
-		let content = [
-			<span
-				data-slot="price-current"
-				mix={[
-					raw({
-						fontSize: SIZES[size],
-						fontWeight: "650",
-						color: onSale
-							? "var(--ui-danger-fg, var(--ui-neutral-fg-emphasis))"
-							: "var(--ui-neutral-fg-emphasis)",
-					}),
-				]}
-			>
-				{from ? <span data-slot="price-from">{`${words.from} `}</span> : null}
-				<Amount value={amount} currency={currency} locale={locale} />
-			</span>,
-			was !== undefined ? (
-				<s
-					data-slot="price-compare"
-					mix={[
-						raw({
-							fontSize: size === "lg" ? "1rem" : "0.875em",
-							color: "var(--ui-neutral-fg-muted)",
-						}),
-					]}
-				>
-					<span mix={[visuallyHidden()]}>{`${words.was} `}</span>
-					<Amount value={was} currency={currency} locale={locale} />
-				</s>
-			) : null,
-			onSale && percent > 0 ? (
-				<span
-					data-slot="price-save"
-					mix={[
-						raw({
-							alignSelf: "center",
-							paddingInline: "0.4375rem",
-							paddingBlock: "0.0625rem",
-							borderRadius: "999px",
-							fontSize: "0.75rem",
-							fontWeight: "650",
-							lineHeight: "1.4",
-							color: "var(--ui-success-fg, var(--ui-neutral-fg-emphasis))",
-							backgroundColor: "var(--ui-success-bg-tint, var(--ui-neutral-bg-tint))",
-						}),
-					]}
-				>
-					{fill(words.save, { percent: String(percent) })}
-				</span>
-			) : null,
-			parts === 0 ? null : (
-				<span
-					data-slot="price-installments"
-					mix={[
-						raw({
-							flexBasis: "100%",
-							fontSize: "0.8125rem",
-							color: "var(--ui-neutral-fg-muted)",
-						}),
-					]}
-				>
-					{fill(words.installments, {
-						n: String(parts),
-						amount: <Amount value={share} currency={currency} locale={locale} />,
-					})}
-				</span>
-			),
+		let content = children ?? [
+			<Price.Current />,
+			<Price.Compare />,
+			<Price.Save />,
+			<Price.Installments />,
 		];
 
 		let styles = [
@@ -208,3 +159,141 @@ export function Price(handle: Handle<Price.Props>) {
 		);
 	};
 }
+
+/**
+ * The amount now, set at the price's size and tinted while on sale. Its children lead the
+ * amount, such as "From" for the lowest of several prices.
+ *
+ * @example <Price.Current>From</Price.Current>
+ */
+Price.Current = function PriceCurrent(handle: Handle<Price.PartProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		let price = readPrice(handle);
+		return (
+			<span
+				data-slot="price-current"
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({
+							fontSize: SIZES[price.size],
+							fontWeight: "650",
+							color:
+								price.was === undefined
+									? "var(--ui-neutral-fg-emphasis)"
+									: "var(--ui-danger-fg, var(--ui-neutral-fg-emphasis))",
+						}),
+					],
+					mix,
+				)}
+			>
+				{children === undefined ? null : <span data-slot="price-lead">{children} </span>}
+				<Amount value={price.amount} currency={price.currency} locale={price.locale} />
+			</span>
+		);
+	};
+};
+
+/**
+ * The earlier price struck through, drawn only while on sale. Its children are read before
+ * it by assistive tech and hidden from sight.
+ *
+ * @example <Price.Compare>Antes</Price.Compare>
+ */
+Price.Compare = function PriceCompare(handle: Handle<Price.PartProps>) {
+	return () => {
+		let { children = "Was", mix, ...rest } = handle.props;
+		let price = readPrice(handle);
+		if (price.was === undefined) return null;
+		return (
+			<s
+				data-slot="price-compare"
+				{...(rest as TagProps<"s">)}
+				mix={mergeMix(
+					[
+						raw({
+							fontSize: price.size === "lg" ? "1rem" : "0.875em",
+							color: "var(--ui-neutral-fg-muted)",
+						}),
+					],
+					mix,
+				)}
+			>
+				<span mix={[visuallyHidden()]}>{children} </span>
+				<Amount value={price.was} currency={price.currency} locale={price.locale} />
+			</s>
+		);
+	};
+};
+
+/**
+ * The saving as a small tag, its children before the percent, drawn only while something
+ * is saved.
+ *
+ * @example <Price.Save>Ahorra</Price.Save>
+ */
+Price.Save = function PriceSave(handle: Handle<Price.PartProps>) {
+	return () => {
+		let { children = "Save", mix, ...rest } = handle.props;
+		let price = readPrice(handle);
+		if (price.percent === 0) return null;
+		return (
+			<span
+				data-slot="price-save"
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({
+							alignSelf: "center",
+							paddingInline: "0.4375rem",
+							paddingBlock: "0.0625rem",
+							borderRadius: "999px",
+							fontSize: "0.75rem",
+							fontWeight: "650",
+							lineHeight: "1.4",
+							color: "var(--ui-success-fg, var(--ui-neutral-fg-emphasis))",
+							backgroundColor: "var(--ui-success-bg-tint, var(--ui-neutral-bg-tint))",
+						}),
+					],
+					mix,
+				)}
+			>
+				{children} {`${price.percent}%`}
+			</span>
+		);
+	};
+};
+
+/**
+ * The first instalment, "or 4 × $11.25", on its own line, its children before the count.
+ * It draws only when the price splits into two or more payments.
+ *
+ * @example <Price.Installments>oder</Price.Installments>
+ */
+Price.Installments = function PriceInstallments(handle: Handle<Price.PartProps>) {
+	return () => {
+		let { children = "or", mix, ...rest } = handle.props;
+		let price = readPrice(handle);
+		if (price.installments === 0) return null;
+		return (
+			<span
+				data-slot="price-installments"
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({
+							flexBasis: "100%",
+							fontSize: "0.8125rem",
+							color: "var(--ui-neutral-fg-muted)",
+						}),
+					],
+					mix,
+				)}
+			>
+				{children} {`${price.installments} × `}
+				<Amount value={price.share} currency={price.currency} locale={price.locale} />
+			</span>
+		);
+	};
+};
