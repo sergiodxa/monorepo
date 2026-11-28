@@ -44,36 +44,69 @@ function modules(code: string): string {
 /** A pass from Marrow Bay to Vellis in a host `width` pixels wide. */
 function pass(width: number): HTMLElement {
 	return mount(
-		<BoardingPass
-			label="Boarding pass, MRW to VLS"
-			airline={{ name: "Larkwing Air", mark: <svg viewBox="0 0 10 10" /> }}
-			passenger="Ana Ortiz"
-			from={{ code: "MRW", city: "Marrow Bay", time: "08:40" }}
-			to={{ code: "VLS", city: "Vellis", time: "11:05" }}
-			flight="LK 482"
-			date="14 Mar"
-			gate="B12"
-			boards="08:05"
-			seat="14C"
-			zone="3"
-			cabin="Economy"
-			confirmation="K7Q2XR"
-			code="LK482|K7Q2XR|14C"
-			labels={{
-				passenger: "Passenger",
-				flight: "Flight",
-				date: "Date",
-				gate: "Gate",
-				boards: "Boards",
-				seat: "Seat",
-				zone: "Zone",
-				cabin: "Cabin",
-				confirmation: "Confirmation",
-				from: "From",
-				to: "To",
-				code: "Boarding code for confirmation K7Q2XR",
-			}}
-		/>,
+		<BoardingPass aria-label="Boarding pass, MRW to VLS">
+			<BoardingPass.Main>
+				<BoardingPass.Band>
+					<BoardingPass.Mark>
+						<svg viewBox="0 0 10 10" />
+					</BoardingPass.Mark>
+					Larkwing Air
+				</BoardingPass.Band>
+				<BoardingPass.Route>
+					<BoardingPass.Place label="From">
+						<BoardingPass.Code>MRW</BoardingPass.Code>
+						<BoardingPass.City>Marrow Bay</BoardingPass.City>
+						<BoardingPass.Time>08:40</BoardingPass.Time>
+					</BoardingPass.Place>
+					<BoardingPass.Place label="To">
+						<BoardingPass.Code>VLS</BoardingPass.Code>
+						<BoardingPass.City>Vellis</BoardingPass.City>
+						<BoardingPass.Time>11:05</BoardingPass.Time>
+					</BoardingPass.Place>
+				</BoardingPass.Route>
+				<BoardingPass.Fields>
+					<BoardingPass.Field field="passenger" wide>
+						<BoardingPass.FieldLabel>Passenger</BoardingPass.FieldLabel>
+						<BoardingPass.FieldValue>Ana Ortiz</BoardingPass.FieldValue>
+					</BoardingPass.Field>
+					<BoardingPass.Field field="flight">
+						<BoardingPass.FieldLabel>Flight</BoardingPass.FieldLabel>
+						<BoardingPass.FieldValue>LK 482</BoardingPass.FieldValue>
+					</BoardingPass.Field>
+					<BoardingPass.Field field="date">
+						<BoardingPass.FieldLabel>Date</BoardingPass.FieldLabel>
+						<BoardingPass.FieldValue>14 Mar</BoardingPass.FieldValue>
+					</BoardingPass.Field>
+					<BoardingPass.Field field="boards">
+						<BoardingPass.FieldLabel>Boards</BoardingPass.FieldLabel>
+						<BoardingPass.FieldValue>08:05</BoardingPass.FieldValue>
+					</BoardingPass.Field>
+					<BoardingPass.Field field="gate" large>
+						<BoardingPass.FieldLabel>Gate</BoardingPass.FieldLabel>
+						<BoardingPass.FieldValue>B12</BoardingPass.FieldValue>
+					</BoardingPass.Field>
+					<BoardingPass.Field field="seat" large>
+						<BoardingPass.FieldLabel>Seat</BoardingPass.FieldLabel>
+						<BoardingPass.FieldValue>14C</BoardingPass.FieldValue>
+					</BoardingPass.Field>
+					<BoardingPass.Field field="zone" large>
+						<BoardingPass.FieldLabel>Zone</BoardingPass.FieldLabel>
+						<BoardingPass.FieldValue>3</BoardingPass.FieldValue>
+					</BoardingPass.Field>
+					<BoardingPass.Field field="cabin">
+						<BoardingPass.FieldLabel>Cabin</BoardingPass.FieldLabel>
+						<BoardingPass.FieldValue>Economy</BoardingPass.FieldValue>
+					</BoardingPass.Field>
+					<BoardingPass.Field field="confirmation">
+						<BoardingPass.FieldLabel>Confirmation</BoardingPass.FieldLabel>
+						<BoardingPass.FieldValue>K7Q2XR</BoardingPass.FieldValue>
+					</BoardingPass.Field>
+				</BoardingPass.Fields>
+			</BoardingPass.Main>
+			<BoardingPass.Stub>
+				<PassCode code="LK482|K7Q2XR|14C" label="Boarding code for confirmation K7Q2XR" />
+			</BoardingPass.Stub>
+		</BoardingPass>,
 		width,
 	);
 }
@@ -122,15 +155,14 @@ describe("BoardingPass", () => {
 			Cabin: "Economy",
 			Confirmation: "K7Q2XR",
 		});
-		expect(article.querySelector("[data-slot=boarding-pass-airline]")?.textContent).toBe(
+		expect(article.querySelector("[data-slot=boarding-pass-band]")?.textContent).toBe(
 			"Larkwing Air",
 		);
-		expect(article.querySelector("[data-slot=boarding-pass-from]")?.textContent).toBe(
-			"From MRWMarrow Bay08:40",
-		);
-		expect(article.querySelector("[data-slot=boarding-pass-to]")?.textContent).toBe(
-			"To VLSVellis11:05",
-		);
+		let [from, to] = article.querySelectorAll<HTMLElement>("[data-slot=boarding-pass-place]");
+		expect(from?.textContent).toBe("From MRWMarrow Bay08:40");
+		expect(to?.textContent).toBe("To VLSVellis11:05");
+		expect(getComputedStyle(from!).textAlign).toBe("start");
+		expect(getComputedStyle(to!).textAlign).toBe("end");
 		expect(article.querySelector("svg[role=img]")?.getAttribute("aria-label")).toBe(
 			"Boarding code for confirmation K7Q2XR",
 		);
@@ -138,9 +170,10 @@ describe("BoardingPass", () => {
 
 	test("sets the codes either side of the plane and the tear between the parts", () => {
 		let host = pass(400);
-		let from = host.querySelector("[data-slot=boarding-pass-from]")!.getBoundingClientRect();
+		let [fromPlace, toPlace] = host.querySelectorAll("[data-slot=boarding-pass-place]");
+		let from = fromPlace!.getBoundingClientRect();
 		let plane = host.querySelector("[data-slot=boarding-pass-plane]")!.getBoundingClientRect();
-		let to = host.querySelector("[data-slot=boarding-pass-to]")!.getBoundingClientRect();
+		let to = toPlace!.getBoundingClientRect();
 		expect(from.right).toBeLessThanOrEqual(plane.left);
 		expect(plane.right).toBeLessThanOrEqual(to.left);
 		let main = host.querySelector("[data-slot=boarding-pass-main]")!.getBoundingClientRect();
@@ -148,6 +181,8 @@ describe("BoardingPass", () => {
 		let code = host.querySelector("svg[role=img]")!.getBoundingClientRect();
 		expect(tear.top).toBeGreaterThanOrEqual(main.bottom - 0.5);
 		expect(code.top).toBeGreaterThan(tear.top);
+		let stub = host.querySelector("[data-slot=boarding-pass-stub]")!.getBoundingClientRect();
+		expect(code.width).toBeCloseTo(Math.min(stub.width * 0.6, 144), 0);
 	});
 
 	test("fits a 320px column without overflowing", () => {
@@ -160,5 +195,38 @@ describe("BoardingPass", () => {
 				article.getBoundingClientRect().right + 0.5,
 			);
 		}
+	});
+
+	test("draws a field alone at its regular size and a large one a step up", () => {
+		let host = mount(
+			<dl>
+				<BoardingPass.Field>
+					<BoardingPass.FieldValue>Economy</BoardingPass.FieldValue>
+				</BoardingPass.Field>
+				<BoardingPass.Field large>
+					<BoardingPass.FieldValue>B12</BoardingPass.FieldValue>
+				</BoardingPass.Field>
+				<BoardingPass.FieldValue>Bare</BoardingPass.FieldValue>
+			</dl>,
+		);
+		let [plain, large, bare] = [...host.querySelectorAll("dd")].map(
+			(value) => getComputedStyle(value).fontSize,
+		);
+		expect(plain).toBe("15px");
+		expect(large).toBe("20px");
+		expect(bare).toBe("15px");
+	});
+
+	test("keeps the plane between the places when the route has one place", () => {
+		let host = mount(
+			<BoardingPass.Route>
+				<BoardingPass.Place>
+					<BoardingPass.Code>MRW</BoardingPass.Code>
+				</BoardingPass.Place>
+			</BoardingPass.Route>,
+		);
+		let place = host.querySelector("[data-slot=boarding-pass-place]")!.getBoundingClientRect();
+		let plane = host.querySelector("[data-slot=boarding-pass-plane]")!.getBoundingClientRect();
+		expect(place.right).toBeLessThanOrEqual(plane.left);
 	});
 });
