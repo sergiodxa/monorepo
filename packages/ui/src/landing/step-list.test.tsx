@@ -15,8 +15,14 @@ describe("StepList", () => {
 	test("keeps the named container on a sizing wrapper around the ordered list", async () => {
 		let html = await renderToString(
 			<StepList>
-				<StepList.Item title="Compose">Write the band.</StepList.Item>
-				<StepList.Item title="Ship">Publish the page.</StepList.Item>
+				<StepList.Item>
+					<StepList.Title>Compose</StepList.Title>
+					<StepList.Body>Write the band.</StepList.Body>
+				</StepList.Item>
+				<StepList.Item>
+					<StepList.Title>Ship</StepList.Title>
+					<StepList.Body>Publish the page.</StepList.Body>
+				</StepList.Item>
 			</StepList>,
 		);
 
@@ -49,8 +55,14 @@ describe("StepList", () => {
 	test("draws the number in a quiet ringed disc joined by hairline connectors", async () => {
 		let html = await renderToString(
 			<StepList>
-				<StepList.Item title="Add a monitor">Paste the URL.</StepList.Item>
-				<StepList.Item title="Share the page">Customers subscribe.</StepList.Item>
+				<StepList.Item>
+					<StepList.Title>Add a monitor</StepList.Title>
+					<StepList.Body>Paste the URL.</StepList.Body>
+				</StepList.Item>
+				<StepList.Item>
+					<StepList.Title>Share the page</StepList.Title>
+					<StepList.Body>Customers subscribe.</StepList.Body>
+				</StepList.Item>
 			</StepList>,
 		);
 
@@ -63,10 +75,20 @@ describe("StepList", () => {
 	test("runs a timeline down a rule with a timestamp, copy and media per step", async () => {
 		let html = await renderToString(
 			<StepList variant="timeline">
-				<StepList.Item meta="14:02 UTC" title="Detected" media={<figure>Probe map</figure>}>
-					Three regions <strong>agree</strong>.
+				<StepList.Item>
+					<StepList.Meta>14:02 UTC</StepList.Meta>
+					<StepList.Title>Detected</StepList.Title>
+					<StepList.Body>
+						Three regions <strong>agree</strong>.
+					</StepList.Body>
+					<StepList.Media>
+						<figure>Probe map</figure>
+					</StepList.Media>
 				</StepList.Item>
-				<StepList.Item title="Resolved">Back to green.</StepList.Item>
+				<StepList.Item>
+					<StepList.Title>Resolved</StepList.Title>
+					<StepList.Body>Back to green.</StepList.Body>
+				</StepList.Item>
 			</StepList>,
 		);
 
@@ -79,5 +101,30 @@ describe("StepList", () => {
 		expect(html).toContain("background-color: var(--ui-brand-bg-solid)");
 		expect(html).not.toContain("grid-auto-flow: column");
 		expect(html.match(/data-slot="step-list-media"/g)).toHaveLength(1);
+	});
+
+	test("leaves meta and media out of a numbered list", async () => {
+		let html = await renderToString(
+			<StepList>
+				<StepList.Item>
+					<StepList.Meta>14:02 UTC</StepList.Meta>
+					<StepList.Title>Detected</StepList.Title>
+					<StepList.Media>
+						<figure>Probe map</figure>
+					</StepList.Media>
+				</StepList.Item>
+			</StepList>,
+		);
+
+		expect(html).not.toContain("14:02 UTC");
+		expect(html).not.toContain("Probe map");
+		expect(html).toContain("Detected");
+	});
+
+	test("draws a title alone at the numbered list's size", async () => {
+		let html = await renderToString(<StepList.Title>Ship</StepList.Title>);
+
+		expect(html).toContain('data-slot="step-list-title"');
+		expect(html).toContain("Ship");
 	});
 });

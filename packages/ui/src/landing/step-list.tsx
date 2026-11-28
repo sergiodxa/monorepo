@@ -1,7 +1,7 @@
 /**
- * Landing steps for a “how it works” band: numbered columns, or a timeline that walks
- * one story down a rule with a timestamp and product media per step. Counters are
- * CSS-driven so the list stays pure markup; titles and copy stay on the page.
+ * Landing steps for a “how it works” band: numbered columns, or a timeline that walks one
+ * story down a rule with a timestamp and product media per step. Each step is built from
+ * title, body, meta and media parts; counters are CSS-driven so the list stays pure markup.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -33,7 +33,7 @@ import {
 } from "@sdxc/u/layout";
 import { at } from "@sdxc/u/responsive";
 import { bs, is, m, mbe } from "@sdxc/u/size";
-import { after, before, not } from "@sdxc/u/state";
+import { after, before, not, when } from "@sdxc/u/state";
 import { balance, font, leading, pretty, text, textAlign, weight } from "@sdxc/u/typography";
 
 import { HeadingScope, resolveHeadingLevel, TAG_BY_LEVEL } from "../components/heading-scope.js";
@@ -79,23 +79,19 @@ export namespace StepList {
 		children: RemixNode;
 	}
 
-	/**
-	 * Props accepted by {@link StepList.Item}.
-	 */
-	export interface ItemProps extends Omit<TagProps<"li">, "title"> {
-		/** Step title — rendered at the ambient heading depth. */
-		title: RemixNode;
-		/** Line above the title in a timeline, such as a timestamp. A numbered list leaves it out. */
-		meta?: RemixNode;
-		/**
-		 * Rendered UI beside the copy from the `lg` container up and under it below, in a
-		 * timeline. A numbered list leaves it out.
-		 */
-		media?: RemixNode;
-		/** Supporting copy under the title; `<strong>` fragments draw in the heading ink. */
-		children: RemixNode;
-	}
+	/** Every native `<li>` attribute; holds the step's {@link StepList.Title} and other parts. */
+	export interface ItemProps extends TagProps<"li"> {}
 }
+
+/** Selects a step's timestamp line among the item's children. */
+const META = "[data-step-list-part='meta']";
+
+/** Selects a step's media among the item's children. */
+const MEDIA = "[data-step-list-part='media']";
+
+/** Selects the copy parts a timeline step stacks in its first column. */
+const COPY =
+	"[data-step-list-part='meta'], [data-step-list-part='title'], [data-step-list-part='body']";
 
 /**
  * Lays steps in a responsive track. A sizing wrapper is the named container; the `<ol>`
@@ -106,12 +102,18 @@ export namespace StepList {
  * @returns The render function producing the list's markup.
  * @example
  * <StepList>
- * 	<StepList.Item title={t("step.one")}>{t("step.one.body")}</StepList.Item>
+ * 	<StepList.Item>
+ * 		<StepList.Title>{t("step.one")}</StepList.Title>
+ * 		<StepList.Body>{t("step.one.body")}</StepList.Body>
+ * 	</StepList.Item>
  * </StepList>
  * @example
  * <StepList variant="timeline">
- * 	<StepList.Item meta="14:02 UTC" title={t("incident.detect")} media={probeCard}>
- * 		{t("incident.detect.body")}
+ * 	<StepList.Item>
+ * 		<StepList.Meta>14:02 UTC</StepList.Meta>
+ * 		<StepList.Title>{t("incident.detect")}</StepList.Title>
+ * 		<StepList.Body>{t("incident.detect.body")}</StepList.Body>
+ * 		<StepList.Media>{probeCard}</StepList.Media>
  * 	</StepList.Item>
  * </StepList>
  */
@@ -217,14 +219,19 @@ function numberedStep() {
 
 /**
  * Timeline step: a hairline rule down the inline-start edge with a square brand marker
- * centred on the step's first line — the timestamp when there is one, else the title.
- *
- * @param hasMeta Whether the step opens with a timestamp line.
+ * centred on the step's first line, the timestamp when there is one, else the title. Its
+ * copy parts stack in one column; media sits under them, or beside them from `lg` up.
  */
-function timelineStep(hasMeta: boolean) {
+function timelineStep() {
 	return [
 		relative(),
-		raw({ paddingInlineStart: TIMELINE_INSET, paddingBlockEnd: "2.5rem" }),
+		raw({
+			display: "grid",
+			gridTemplateColumns: "minmax(0, 1fr)",
+			alignContent: "start",
+			paddingInlineStart: TIMELINE_INSET,
+			paddingBlockEnd: "2.5rem",
+		}),
 		textAlign("start"),
 		counterIncrement("ui-landing-step"),
 		before([
@@ -242,110 +249,189 @@ function timelineStep(hasMeta: boolean) {
 			absolute(),
 			raw({
 				insetInlineStart: "0",
-				insetBlockStart: hasMeta ? "0.25rem" : "0.5rem",
+				insetBlockStart: "0.5rem",
 				inlineSize: "0.5rem",
 				blockSize: "0.5rem",
 				backgroundColor: "var(--ui-brand-bg-solid)",
 			}),
 		]),
+		when(`&:has(> ${META})::after`, raw({ insetBlockStart: "0.25rem" })),
+		when(`& > :is(${COPY}) ~ :is(${COPY})`, raw({ marginBlockStart: "0.5rem" })),
+		when(`& > :is(${COPY})`, raw({ gridColumn: "1" })),
+		/**
+		 * Four explicit rows from `lg` let the media span the whole step while the copy fills
+		 * the first rows in order and the last row takes any height the media adds.
+		 */
+		at(
+			"lg",
+			LIST_CONTAINER,
+			when(
+				`&:has(> ${MEDIA})`,
+				raw({
+					gridTemplateColumns: "minmax(0, 5fr) minmax(0, 7fr)",
+					gridTemplateRows: "min-content min-content min-content 1fr",
+					columnGap: "3rem",
+				}),
+			),
+		),
 	];
 }
 
 /**
- * One step. In a numbered list: a ringed number disc, a title, and supporting copy. In a
- * timeline: an optional timestamp, a title and copy, with optional media beside the copy
- * from the `lg` container up (copy 5fr, media 7fr) and under it below.
+ * One step: a list item that lays out its parts for the list's look. In a numbered list a
+ * ringed number disc leads the title and body; in a timeline the copy stacks by the rule
+ * with any media under it, or beside it (copy 5fr, media 7fr) from the `lg` container up.
  *
  * @param handle Runtime handle carrying the host `<li>`'s props.
  * @returns The render function producing the step's markup.
+ * @example
+ * <StepList.Item>
+ * 	<StepList.Title>Add a monitor</StepList.Title>
+ * 	<StepList.Body>Paste the URL.</StepList.Body>
+ * </StepList.Item>
  */
 StepList.Item = function StepListItem(handle: Handle<StepList.ItemProps>) {
 	return () => {
-		let { children, media, meta, mix, title, ...rest } = handle.props;
+		let { mix, ...rest } = handle.props;
 		let context = handle.context.get(StepList) as StepList.Context | undefined;
-		let resolved = resolveHeadingLevel(handle);
-		let Tag = TAG_BY_LEVEL[resolved];
-
-		if (context?.variant !== "timeline") {
-			return (
-				<li {...rest} data-slot="step-list-item" mix={mergeMix(numberedStep(), mix)}>
-					<Tag
-						data-slot="step-list-title"
-						data-heading-level={resolved}
-						mix={[m(0), text("xl"), balance(), weight("medium"), fg("neutral.emphasis")]}
-					>
-						{title}
-					</Tag>
-					<div mix={[text("base"), leading("relaxed"), pretty(), fg("neutral")]}>{children}</div>
-				</li>
-			);
-		}
-
-		let hasMeta = meta !== undefined && meta !== null;
-		let copy = (
-			<div data-slot="step-list-copy" mix={[vstack({ gap: 2, align: "stretch" })]}>
-				{hasMeta ? (
-					<p
-						data-slot="step-list-meta"
-						mix={[m(0), font("mono"), text("xs"), raw({ lineHeight: "1rem" }), fg("neutral.muted")]}
-					>
-						{meta}
-					</p>
-				) : null}
-				<Tag
-					data-slot="step-list-title"
-					data-heading-level={resolved}
-					mix={[
-						m(0),
-						raw({ fontSize: "1rem", lineHeight: "1.5rem" }),
-						balance(),
-						weight("semibold"),
-						fg("neutral.emphasis"),
-					]}
-				>
-					{title}
-				</Tag>
-				<div
-					mix={[
-						raw({ fontSize: "1rem", lineHeight: "1.5rem" }),
-						pretty(),
-						fg("neutral"),
-						landingEmphasis(),
-					]}
-				>
-					{children}
-				</div>
-			</div>
-		);
-
+		let timeline = context?.variant === "timeline";
 		return (
 			<li
 				{...rest}
 				data-slot="step-list-item"
-				data-has-media={media ? "true" : undefined}
-				mix={mergeMix(timelineStep(hasMeta), mix)}
-			>
-				{media ? (
-					<div
-						mix={[
-							combine([
-								grid(),
-								raw({ gap: "1rem", gridTemplateColumns: "minmax(0, 1fr)" }),
-								at(
-									"lg",
-									LIST_CONTAINER,
-									raw({ gridTemplateColumns: "minmax(0, 5fr) minmax(0, 7fr)", columnGap: "3rem" }),
-								),
-							]),
-						]}
-					>
-						{copy}
-						<div data-slot="step-list-media">{media}</div>
-					</div>
-				) : (
-					copy
+				mix={mergeMix(timeline ? timelineStep() : numberedStep(), mix)}
+			/>
+		);
+	};
+};
+
+/** Whether the part sits in a timeline list, read from the list's context. */
+function inTimeline(handle: Handle<object>): boolean {
+	let context = handle.context.get(StepList) as StepList.Context | undefined;
+	return context?.variant === "timeline";
+}
+
+/**
+ * The step's title at the ambient heading depth: a large medium-weight heading in a numbered
+ * list, a body-size semibold one in a timeline.
+ *
+ * @param handle Runtime handle carrying the host heading's props.
+ * @returns The render function producing the heading.
+ * @example <StepList.Title>Add a monitor</StepList.Title>
+ */
+StepList.Title = function StepListTitle(handle: Handle<TagProps<"h2">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let resolved = resolveHeadingLevel(handle);
+		let Tag = TAG_BY_LEVEL[resolved];
+		return (
+			<Tag
+				{...rest}
+				data-slot="step-list-title"
+				data-step-list-part="title"
+				data-heading-level={resolved}
+				mix={mergeMix(
+					[
+						m(0),
+						balance(),
+						fg("neutral.emphasis"),
+						inTimeline(handle)
+							? [raw({ fontSize: "1rem", lineHeight: "1.5rem" }), weight("semibold")]
+							: [text("xl"), weight("medium")],
+					],
+					mix,
 				)}
-			</li>
+			/>
+		);
+	};
+};
+
+/**
+ * Supporting copy under the title; `<strong>` fragments in a timeline draw in the heading ink.
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the copy.
+ * @example <StepList.Body>Paste the URL and pick the regions.</StepList.Body>
+ */
+StepList.Body = function StepListBody(handle: Handle<TagProps<"div">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				{...rest}
+				data-slot="step-list-body"
+				data-step-list-part="body"
+				mix={mergeMix(
+					inTimeline(handle)
+						? [
+								raw({ fontSize: "1rem", lineHeight: "1.5rem" }),
+								pretty(),
+								fg("neutral"),
+								landingEmphasis(),
+							]
+						: [text("base"), leading("relaxed"), pretty(), fg("neutral")],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * A timeline step's line over its title, such as a timestamp, set in small mono; the step's
+ * marker moves up to centre on it. A numbered list leaves it out.
+ *
+ * @param handle Runtime handle carrying the host `<p>`'s props.
+ * @returns The render function producing the line, or nothing in a numbered list.
+ * @example <StepList.Meta>14:02 UTC</StepList.Meta>
+ */
+StepList.Meta = function StepListMeta(handle: Handle<TagProps<"p">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		if (!inTimeline(handle)) return null;
+		return (
+			<p
+				{...rest}
+				data-slot="step-list-meta"
+				data-step-list-part="meta"
+				mix={mergeMix(
+					[m(0), font("mono"), text("xs"), raw({ lineHeight: "1rem" }), fg("neutral.muted")],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * A timeline step's rendered UI: under the copy below the `lg` container, and beside it in
+ * the wider column from there up, wherever it is written. A numbered list leaves it out.
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the media, or nothing in a numbered list.
+ * @example <StepList.Media>{probeCard}</StepList.Media>
+ */
+StepList.Media = function StepListMedia(handle: Handle<TagProps<"div">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		if (!inTimeline(handle)) return null;
+		return (
+			<div
+				{...rest}
+				data-slot="step-list-media"
+				data-step-list-part="media"
+				mix={mergeMix(
+					[
+						raw({ order: "1", marginBlockStart: "1rem", minInlineSize: "0" }),
+						at(
+							"lg",
+							LIST_CONTAINER,
+							raw({ gridColumn: "2", gridRow: "1 / -1", marginBlockStart: "0" }),
+						),
+					],
+					mix,
+				)}
+			/>
 		);
 	};
 };

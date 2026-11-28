@@ -320,7 +320,7 @@ Landing bands, composition craft and animated visuals. Every piece imports from
 - `CheckList`, `CheckRow` — checked claims (`orientation`: `stacked` | `horizontal`).
 - `IconWell` — landing glyph tile (`tone`: `quiet` | `brand`; `sm` | `md` | `lg`).
 - `Bento`, `Bento.Cell`, `Bento.Media` — cards or a hairline mosaic in equal columns.
-- `StepList`, `StepList.Item` — numbered steps or a `timeline`.
+- `StepList` — numbered steps or a `timeline` from parts (`.Item`, `.Title`, `.Body`, `.Meta`, `.Media`).
 - `AnnouncementChip`, `AccentText` — announcement label; marked phrase inside a headline (`color` | `swash` | `highlight`).
 
 ### Docs (`@sdxc/ui/docs`)
