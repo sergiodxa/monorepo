@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { EntryComponent, Handle, Props as TagProps } from "remix/component";
 
 import { mergeMix, raw } from "@sdxc/u/general";
 import { container, hidden } from "@sdxc/u/layout";
@@ -26,19 +26,9 @@ const CONTAINER_NAME = "ui-usage-estimate";
 const DEFAULT_DELAY = 250;
 
 /**
- * Prop types for {@link UsageEstimate}.
+ * Prop types for {@link UsageEstimate} and its parts.
  */
 export namespace UsageEstimate {
-	/** One line of the bill. */
-	export interface Row {
-		/** What the line charges for, set as the row's header cell. */
-		label: RemixNode;
-		/** The arithmetic behind the amount, such as `35 h × $0.36`. */
-		detail?: RemixNode;
-		/** The formatted amount, such as `$12.60`. */
-		amount: RemixNode;
-	}
-
 	/** Where a live bill is loaded from. */
 	export interface Live {
 		/**
@@ -55,53 +45,65 @@ export namespace UsageEstimate {
 		delay?: number;
 	}
 
-	/** What every calculator takes: the form and where it submits. */
-	interface FormProps extends Omit<TagProps<"div">, "children"> {
+	/** Value {@link UsageEstimate} provides to its form and sheet. */
+	export interface Context {
+		/** The live frame, when the bill re-prices while the reader types. */
+		live?: Live;
+	}
+
+	/** Value {@link UsageEstimate.Total} provides to its cells. */
+	export interface TotalContext {
+		/** Marks the cells as the sum row's. */
+		total: true;
+	}
+
+	/** Every native `<div>` attribute of the card, plus its live mode. */
+	export interface Props extends TagProps<"div"> {
+		/**
+		 * Makes the sheet a frame that loads the bill and reloads it while the reader types;
+		 * without it the sheet shows the bill written into it, and changes on submit.
+		 */
+		live?: Live;
+	}
+
+	/** Every native `<form>` attribute; it submits by GET to its `action`. */
+	export interface FormProps extends Omit<TagProps<"form">, "method"> {
 		/**
 		 * Where the form submits, usually the page's own section anchor (`#pricing`), so the
 		 * reloaded page opens on the new bill.
 		 */
 		action: string;
-		/** The form's controls, named as the page reads them from its query. */
-		fields: RemixNode;
-		/** Label of the submit button. */
-		submitLabel: RemixNode;
 	}
 
-	/** A calculator whose bill is printed into the page and changes on submit. */
-	export interface StaticProps extends FormProps {
-		/** The bill for the query the page rendered, a {@link UsageEstimate.Bill}. */
-		bill: RemixNode;
-		/** Left unset: a printed bill and a live frame are the two exclusive modes. */
-		live?: undefined;
-	}
+	/** Every {@link Button} prop of the submit button. */
+	export interface SubmitProps extends Omit<Button.Props, "type"> {}
 
-	/** A calculator whose bill is a frame re-requested while the reader types. */
-	export interface LiveProps extends FormProps {
-		/** The frame the sheet holds, and where and how often it reloads as the reader types. */
-		live: Live;
-		/** Left unset: the route prints the bill into the `live` frame. */
-		bill?: undefined;
-	}
+	/** Every native `<div>` attribute of a block of the card or bill. */
+	export interface BlockProps extends TagProps<"div"> {}
 
-	/**
-	 * Props accepted by {@link UsageEstimate}: a printed `bill`, or a `live` frame that loads one.
-	 */
-	export type Props = StaticProps | LiveProps;
+	/** Every native `<table>` attribute; `aria-label` names the bill, such as "Estimated monthly bill". */
+	export interface TableProps extends TagProps<"table"> {}
 
-	/** Props accepted by {@link UsageEstimate.Bill}. */
-	export interface BillProps {
-		/** Accessible name of the bill's table, such as "Estimated monthly bill". */
-		label: string;
-		/** The bill's lines, in the order they add up. */
-		rows: readonly Row[];
-		/** The sum, set larger under a rule. */
-		total: Row;
-		/** A line under the total, such as what the price leaves out. */
-		footnote?: RemixNode;
-		/** The page's next step under the bill, such as its primary CTA. */
-		cta?: RemixNode;
-	}
+	/** Every native `<tbody>` attribute of the bill's lines. */
+	export interface LinesProps extends TagProps<"tbody"> {}
+
+	/** Every native `<tr>` attribute of one line. */
+	export interface LineProps extends TagProps<"tr"> {}
+
+	/** Every native `<tr>` attribute of the sum row. */
+	export interface TotalProps extends TagProps<"tr"> {}
+
+	/** Every native `<th>` attribute of what a line charges for. */
+	export interface LabelProps extends TagProps<"th"> {}
+
+	/** Every native `<span>` attribute of the arithmetic under a label. */
+	export interface DetailProps extends TagProps<"span"> {}
+
+	/** Every native `<td>` attribute of a line's amount. */
+	export interface AmountProps extends TagProps<"td"> {}
+
+	/** Every native `<p>` attribute of the line under the total. */
+	export interface FootnoteProps extends TagProps<"p"> {}
 
 	/** Props accepted by {@link UsageEstimateLive}. */
 	export interface LiveIslandProps {
@@ -113,41 +115,35 @@ export namespace UsageEstimate {
 }
 
 /**
- * A GET form beside its bill on one card, side by side from 40rem, the sheet ruled in
- * `--ui-landing-hairline`; with no script a submit reloads the page on the new bill. For `live`,
- * map {@link UsageEstimateLive} (`@sdxc/ui/landing/usage-estimate`) to re-price while typing.
+ * A {@link UsageEstimate.Form} beside its {@link UsageEstimate.Sheet} on one card, side by
+ * side from 40rem; with no script a submit reloads the page on the new bill. For `live`, map
+ * {@link UsageEstimateLive} (`@sdxc/ui/landing/usage-estimate`) to re-price while typing.
  *
  * @param handle Runtime handle carrying the host `<div>`'s props.
  * @returns The render function producing the calculator's markup.
  * @example
- * <UsageEstimate
- * 	action="#pricing"
- * 	fields={<TextField label="Hours a month" type="number" name="hours" defaultValue="40" />}
- * 	submitLabel="Estimate"
- * 	bill={
- * 		<UsageEstimate.Bill
- * 			label="Estimated monthly bill"
- * 			rows={[{ label: "Recorded hours", detail: "35 h × $0.36", amount: "$12.60" }]}
- * 			total={{ label: "Per month", amount: "$12.60" }}
- * 		/>
- * 	}
- * />
+ * <UsageEstimate>
+ * 	<UsageEstimate.Form action="#pricing">
+ * 		<TextField label="Hours a month" type="number" name="hours" defaultValue="40" />
+ * 		<UsageEstimate.Submit>Estimate</UsageEstimate.Submit>
+ * 	</UsageEstimate.Form>
+ * 	<UsageEstimate.Sheet>{bill}</UsageEstimate.Sheet>
+ * </UsageEstimate>
  * @example
- * <UsageEstimate
- * 	action="#pricing"
- * 	fields={<TextField label="Hours a month" type="number" name="hours" defaultValue="40" />}
- * 	submitLabel="Estimate"
- * 	live={{ frame: "pricing-bill", src: "/?hours=40" }}
- * />
+ * <UsageEstimate live={{ frame: "pricing-bill", src: "/?hours=40" }}>
+ * 	<UsageEstimate.Form action="#pricing">{fields}</UsageEstimate.Form>
+ * 	<UsageEstimate.Sheet />
+ * </UsageEstimate>
  */
-export function UsageEstimate(handle: Handle<UsageEstimate.Props>) {
+export function UsageEstimate(handle: Handle<UsageEstimate.Props, UsageEstimate.Context>) {
 	return () => {
-		let { action, bill, fields, live, mix, submitLabel, ...rest } = handle.props;
+		let { children, live, mix, ...rest } = handle.props;
+		handle.context.set({ live });
 
 		return (
 			<div
-				{...rest}
 				data-slot="usage-estimate"
+				{...rest}
 				mix={mergeMix([landingSurface(), container(CONTAINER_NAME)], mix)}
 			>
 				<div
@@ -160,51 +156,7 @@ export function UsageEstimate(handle: Handle<UsageEstimate.Props>) {
 						),
 					]}
 				>
-					<form
-						method="get"
-						action={action}
-						mix={[
-							raw({
-								display: "flex",
-								flexDirection: "column",
-								alignItems: "stretch",
-								gap: "1.25rem",
-								padding: "1.5rem",
-							}),
-						]}
-					>
-						{fields}
-						<Button type="submit" color="neutral" variant="surface" mix={[landingCtaChrome()]}>
-							{submitLabel}
-						</Button>
-						{live === undefined ? null : (
-							<UsageEstimateLive frame={live.frame} delay={live.delay ?? DEFAULT_DELAY} />
-						)}
-					</form>
-					<div
-						data-slot="usage-estimate-sheet"
-						mix={[
-							raw({
-								display: "grid",
-								padding: "1.5rem",
-								backgroundColor: "color-mix(in oklch, CanvasText 3%, transparent)",
-								borderStartEndRadius: "inherit",
-								borderEndEndRadius: "inherit",
-								borderEndStartRadius: "inherit",
-								boxShadow: "inset 0 1px 0 var(--ui-landing-hairline)",
-							}),
-							at(
-								"40rem",
-								CONTAINER_NAME,
-								raw({
-									borderEndStartRadius: "0",
-									boxShadow: "inset 1px 0 0 var(--ui-landing-hairline)",
-								}),
-							),
-						]}
-					>
-						{live === undefined ? bill : <Frame name={live.frame} src={live.src} />}
-					</div>
+					{children}
 				</div>
 			</div>
 		);
@@ -212,72 +164,375 @@ export function UsageEstimate(handle: Handle<UsageEstimate.Props>) {
 }
 
 /**
- * The bill a calculator shows: its lines and total in a column of tabular figures, then the
- * footnote and the CTA at the sheet's foot. A live route returns it alone for the frame, and
- * the total is a polite live region, so a re-priced bill is announced by its sum.
+ * The reader's numbers as a GET form: its controls, named as the page reads them from its
+ * query, and a {@link UsageEstimate.Submit}, 1.25rem apart. In a live calculator it also
+ * holds the island that re-prices the bill as the reader types.
  *
- * @param handle Runtime handle carrying the bill.
- * @returns The render function producing the bill.
- * @example
- * <UsageEstimate.Bill label="Estimated monthly bill" rows={[{ label: "Free hours", detail: "5 h × $0.00", amount: "$0.00" }]} total={{ label: "Per month", amount: "$0.00" }} footnote="Readers are free." />
+ * @param handle Runtime handle carrying the form's props.
+ * @returns The render function producing the form.
  */
-UsageEstimate.Bill = function UsageEstimateBill(handle: Handle<UsageEstimate.BillProps>) {
+UsageEstimate.Form = function UsageEstimateForm(handle: Handle<UsageEstimate.FormProps>) {
 	return () => {
-		let { cta, footnote, label, rows, total } = handle.props;
+		let { children, mix, ...rest } = handle.props;
+		let live = (handle.context.get(UsageEstimate) as UsageEstimate.Context | undefined)?.live;
+
+		return (
+			<form
+				data-slot="usage-estimate-form"
+				{...rest}
+				method="get"
+				mix={mergeMix(
+					[
+						raw({
+							display: "flex",
+							flexDirection: "column",
+							alignItems: "stretch",
+							gap: "1.25rem",
+							padding: "1.5rem",
+						}),
+					],
+					mix,
+				)}
+			>
+				{children}
+				{live === undefined ? null : (
+					<UsageEstimateLive frame={live.frame} delay={live.delay ?? DEFAULT_DELAY} />
+				)}
+			</form>
+		);
+	};
+};
+
+/**
+ * The form's submit button, a neutral surface button in the landing CTA chrome.
+ *
+ * @param handle Runtime handle carrying the button's props.
+ * @returns The render function producing the button.
+ */
+UsageEstimate.Submit = function UsageEstimateSubmit(handle: Handle<UsageEstimate.SubmitProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<Button
+				color="neutral"
+				variant="surface"
+				{...rest}
+				type="submit"
+				mix={mergeMix([landingCtaChrome()], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * The tinted sheet the bill sits on, ruled from the form in `--ui-landing-hairline`. It shows
+ * the {@link UsageEstimate.Bill} written into it, or in a live calculator the bill frame.
+ *
+ * @param handle Runtime handle carrying the sheet's props.
+ * @returns The render function producing the sheet.
+ */
+UsageEstimate.Sheet = function UsageEstimateSheet(handle: Handle<UsageEstimate.BlockProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		let live = (handle.context.get(UsageEstimate) as UsageEstimate.Context | undefined)?.live;
 
 		return (
 			<div
-				data-slot="usage-estimate-bill"
-				mix={[
-					raw({
-						display: "flex",
-						flexDirection: "column",
-						gap: "1rem",
-						minBlockSize: "100%",
-					}),
-				]}
+				data-slot="usage-estimate-sheet"
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({
+							display: "grid",
+							padding: "1.5rem",
+							backgroundColor: "color-mix(in oklch, CanvasText 3%, transparent)",
+							borderStartEndRadius: "inherit",
+							borderEndEndRadius: "inherit",
+							borderEndStartRadius: "inherit",
+							boxShadow: "inset 0 1px 0 var(--ui-landing-hairline)",
+						}),
+						at(
+							"40rem",
+							CONTAINER_NAME,
+							raw({
+								borderEndStartRadius: "0",
+								boxShadow: "inset 1px 0 0 var(--ui-landing-hairline)",
+							}),
+						),
+					],
+					mix,
+				)}
 			>
-				<table
-					aria-label={label}
-					mix={[
+				{live === undefined ? children : <Frame name={live.frame} src={live.src} />}
+			</div>
+		);
+	};
+};
+
+/**
+ * The bill a calculator shows: its {@link UsageEstimate.Table}, then a
+ * {@link UsageEstimate.Footnote} and an {@link UsageEstimate.Action} at the sheet's foot. A
+ * live route returns it alone for the frame.
+ *
+ * @param handle Runtime handle carrying the bill's props.
+ * @returns The render function producing the bill.
+ * @example
+ * <UsageEstimate.Bill>
+ * 	<UsageEstimate.Table aria-label="Estimated monthly bill">
+ * 		<UsageEstimate.Lines>{lines}</UsageEstimate.Lines>
+ * 		<UsageEstimate.Total><UsageEstimate.Label>Per month</UsageEstimate.Label><UsageEstimate.Amount>$0.00</UsageEstimate.Amount></UsageEstimate.Total>
+ * 	</UsageEstimate.Table>
+ * 	<UsageEstimate.Footnote>Readers are free.</UsageEstimate.Footnote>
+ * </UsageEstimate.Bill>
+ */
+UsageEstimate.Bill = function UsageEstimateBill(handle: Handle<UsageEstimate.BlockProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="usage-estimate-bill"
+				{...rest}
+				mix={mergeMix(
+					[raw({ display: "flex", flexDirection: "column", gap: "1rem", minBlockSize: "100%" })],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The bill's lines and total in a full-width column of tabular figures.
+ *
+ * @param handle Runtime handle carrying the table's props.
+ * @returns The render function producing the table.
+ */
+UsageEstimate.Table = function UsageEstimateTable(handle: Handle<UsageEstimate.TableProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<table
+				data-slot="usage-estimate-table"
+				{...rest}
+				mix={mergeMix(
+					[
 						raw({
 							inlineSize: "100%",
 							borderCollapse: "collapse",
 							fontVariantNumeric: "tabular-nums",
 							fontSize: "0.9375rem",
 						}),
-					]}
-				>
-					<tbody>
-						{rows.map((row) => (
-							<BillRow row={row} />
-						))}
-					</tbody>
-					<tfoot aria-live="polite">
-						<BillRow row={total} total />
-					</tfoot>
-				</table>
-				{footnote === undefined ? null : (
-					<p
-						mix={[
-							raw({
-								margin: "0",
-								fontSize: "0.875rem",
-								color: "var(--ui-neutral-fg-muted)",
-								textWrap: "pretty",
-							}),
-						]}
-					>
-						{footnote}
-					</p>
+					],
+					mix,
 				)}
-				{cta === undefined ? null : (
-					<div mix={[raw({ display: "grid", marginBlockStart: "auto" })]}>{cta}</div>
-				)}
-			</div>
+			/>
 		);
 	};
 };
+
+/**
+ * The bill's lines, in the order they add up.
+ *
+ * @param handle Runtime handle carrying the body's props.
+ * @returns The render function producing the table body.
+ */
+UsageEstimate.Lines = function UsageEstimateLines(handle: Handle<UsageEstimate.LinesProps>) {
+	return () => <tbody data-slot="usage-estimate-lines" {...handle.props} />;
+};
+
+/**
+ * One line of the bill: a {@link UsageEstimate.Label} and its {@link UsageEstimate.Amount}.
+ *
+ * @param handle Runtime handle carrying the row's props.
+ * @returns The render function producing the row.
+ */
+UsageEstimate.Line = function UsageEstimateLine(handle: Handle<UsageEstimate.LineProps>) {
+	return () => <tr data-slot="usage-estimate-line" {...handle.props} />;
+};
+
+/**
+ * The sum, set larger under a rule spanning the table. It is a polite live region, so a
+ * re-priced bill is announced by its sum.
+ *
+ * @param handle Runtime handle carrying the row's props.
+ * @returns The render function producing the table foot and its row.
+ */
+UsageEstimate.Total = function UsageEstimateTotal(
+	handle: Handle<UsageEstimate.TotalProps, UsageEstimate.TotalContext>,
+) {
+	return () => {
+		handle.context.set({ total: true });
+		return (
+			<tfoot aria-live="polite">
+				<tr data-slot="usage-estimate-total" data-total="" {...handle.props} />
+			</tfoot>
+		);
+	};
+};
+
+/**
+ * What a line charges for, as the row's header cell, with an optional
+ * {@link UsageEstimate.Detail} under it; emphasised in the total.
+ *
+ * @param handle Runtime handle carrying the cell's props.
+ * @returns The render function producing the header cell.
+ */
+UsageEstimate.Label = function UsageEstimateLabel(handle: Handle<UsageEstimate.LabelProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let total = isTotal(handle);
+		return (
+			<th
+				data-slot="usage-estimate-label"
+				scope="row"
+				{...rest}
+				mix={mergeMix(
+					[
+						billCell(total),
+						raw({
+							textAlign: "start",
+							fontWeight: total ? "600" : "400",
+							color: "var(--ui-neutral-fg-emphasis)",
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The arithmetic behind a line's amount, such as `35 h × $0.36`, in small mono under its label.
+ *
+ * @param handle Runtime handle carrying the span's props.
+ * @returns The render function producing the detail.
+ */
+UsageEstimate.Detail = function UsageEstimateDetail(handle: Handle<UsageEstimate.DetailProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="usage-estimate-detail"
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({
+							display: "block",
+							fontFamily: "var(--ui-font-mono)",
+							fontSize: "0.75rem",
+							fontWeight: "400",
+							color: "var(--ui-neutral-fg-muted)",
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The formatted amount, such as `$12.60`, pinned to the line's end; large in the total.
+ *
+ * @param handle Runtime handle carrying the cell's props.
+ * @returns The render function producing the amount cell.
+ */
+UsageEstimate.Amount = function UsageEstimateAmount(handle: Handle<UsageEstimate.AmountProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let total = isTotal(handle);
+		return (
+			<td
+				data-slot="usage-estimate-amount"
+				{...rest}
+				mix={mergeMix(
+					[
+						billCell(total),
+						raw({
+							textAlign: "end",
+							whiteSpace: "nowrap",
+							paddingInlineStart: "1rem",
+							fontSize: total ? "1.75rem" : "inherit",
+							fontWeight: total ? "600" : "400",
+							letterSpacing: total ? "-0.02em" : "normal",
+							color: "var(--ui-neutral-fg-emphasis)",
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * A muted line under the total, such as what the price leaves out.
+ *
+ * @param handle Runtime handle carrying the paragraph's props.
+ * @returns The render function producing the footnote.
+ */
+UsageEstimate.Footnote = function UsageEstimateFootnote(
+	handle: Handle<UsageEstimate.FootnoteProps>,
+) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<p
+				data-slot="usage-estimate-footnote"
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({
+							margin: "0",
+							fontSize: "0.875rem",
+							color: "var(--ui-neutral-fg-muted)",
+							textWrap: "pretty",
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The page's next step at the bill's foot, such as its primary CTA, stretched across the sheet.
+ *
+ * @param handle Runtime handle carrying the cell's props.
+ * @returns The render function producing the action cell.
+ */
+UsageEstimate.Action = function UsageEstimateAction(handle: Handle<UsageEstimate.BlockProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="usage-estimate-action"
+				{...rest}
+				mix={mergeMix([raw({ display: "grid", marginBlockStart: "auto" })], mix)}
+			/>
+		);
+	};
+};
+
+/** Whether a cell sits in the {@link UsageEstimate.Total} row. */
+function isTotal(handle: Handle<unknown, any>): boolean {
+	let context = handle.context.get(UsageEstimate.Total) as UsageEstimate.TotalContext | undefined;
+	return context?.total === true;
+}
+
+/**
+ * A bill cell's spacing on the shared baseline; the total's cells carry the rule, so it spans
+ * the table's full width.
+ */
+function billCell(total: boolean) {
+	return raw({
+		paddingBlock: total ? "0.875rem 0" : "0.5rem",
+		verticalAlign: "baseline",
+		borderBlockStart: total ? "1px solid var(--ui-neutral-border-strong)" : "0",
+	});
+}
 
 /**
  * The island a live calculator places in its form: it reloads the named bill frame for the
@@ -302,74 +557,3 @@ export const UsageEstimateLive: EntryComponent<UsageEstimate.LiveIslandProps> = 
 		);
 	},
 );
-
-/** Props {@link BillRow} reads. */
-interface BillRowProps {
-	row: UsageEstimate.Row;
-	/** The sum row: larger, emphasised, and ruled off from the rows above. */
-	total?: boolean;
-}
-
-/**
- * One line of the bill: the label with its arithmetic under it, and the amount pinned to
- * the end. The total's cells carry the rule, so it spans the table's full width.
- */
-function BillRow(handle: Handle<BillRowProps>) {
-	return () => {
-		let { row, total = false } = handle.props;
-		let cell = raw({
-			paddingBlock: total ? "0.875rem 0" : "0.5rem",
-			verticalAlign: "baseline",
-			borderBlockStart: total ? "1px solid var(--ui-neutral-border-strong)" : "0",
-		});
-
-		return (
-			<tr data-total={total ? "" : undefined}>
-				<th
-					scope="row"
-					mix={[
-						cell,
-						raw({
-							textAlign: "start",
-							fontWeight: total ? "600" : "400",
-							color: "var(--ui-neutral-fg-emphasis)",
-						}),
-					]}
-				>
-					{row.label}
-					{row.detail === undefined ? null : (
-						<span
-							mix={[
-								raw({
-									display: "block",
-									fontFamily: "var(--ui-font-mono)",
-									fontSize: "0.75rem",
-									fontWeight: "400",
-									color: "var(--ui-neutral-fg-muted)",
-								}),
-							]}
-						>
-							{row.detail}
-						</span>
-					)}
-				</th>
-				<td
-					mix={[
-						cell,
-						raw({
-							textAlign: "end",
-							whiteSpace: "nowrap",
-							paddingInlineStart: "1rem",
-							fontSize: total ? "1.75rem" : "inherit",
-							fontWeight: total ? "600" : "400",
-							letterSpacing: total ? "-0.02em" : "normal",
-							color: "var(--ui-neutral-fg-emphasis)",
-						}),
-					]}
-				>
-					{row.amount}
-				</td>
-			</tr>
-		);
-	};
-}

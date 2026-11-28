@@ -305,7 +305,7 @@ Landing bands, composition craft and animated visuals. Every piece imports from
 - `PriceList` — a menu or price list from parts (`.Group`, `.Header`, `.Items`, `.Item`, `.Name`, `.Price`…), dotted leaders, as many columns as fit.
 - `Countdown`, `countdownParts` — time left until a moment, server-rendered; `live` ticks it (island `@sdxc/ui/landing/countdown`).
 - `EpisodePlayer` — native `<audio>` with chapter and transcript time links (island `@sdxc/ui/landing/episode-player`).
-- `UsageEstimate`, `UsageEstimate.Bill` — a GET-form pricing calculator; `live` re-prices a bill frame as the reader types (island `@sdxc/ui/landing/usage-estimate`).
+- `UsageEstimate` — a GET-form pricing calculator from parts (`.Form`, `.Submit`, `.Sheet`, `.Bill`, `.Table`, `.Line`, `.Total`…); `live` re-prices a bill frame as the reader types (island `@sdxc/ui/landing/usage-estimate`).
 
 **Composition craft**
 

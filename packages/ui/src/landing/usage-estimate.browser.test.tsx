@@ -31,26 +31,41 @@ function mount(width: number): HTMLElement {
 	host.style.inlineSize = `${width}px`;
 	document.body.appendChild(host);
 	mounted = render(
-		<UsageEstimate
-			action="#pricing"
-			fields={
+		<UsageEstimate>
+			<UsageEstimate.Form action="#pricing">
 				<label>
 					Hours a month <input type="number" name="hours" defaultValue="40" />
 				</label>
-			}
-			submitLabel="Estimate"
-			bill={
-				<UsageEstimate.Bill
-					label="Estimated monthly bill"
-					rows={[
-						{ label: "Free hours", detail: "5 h × $0.00", amount: "$0.00" },
-						{ label: "Recorded hours", detail: "35 h × $0.36", amount: "$12.60" },
-					]}
-					total={{ label: "Per month", amount: "$12.60" }}
-					footnote="Everyone in the workspace reads the notes free."
-				/>
-			}
-		/>,
+				<UsageEstimate.Submit>Estimate</UsageEstimate.Submit>
+			</UsageEstimate.Form>
+			<UsageEstimate.Sheet>
+				<UsageEstimate.Bill>
+					<UsageEstimate.Table aria-label="Estimated monthly bill">
+						<UsageEstimate.Lines>
+							<UsageEstimate.Line>
+								<UsageEstimate.Label>
+									Free hours<UsageEstimate.Detail>5 h × $0.00</UsageEstimate.Detail>
+								</UsageEstimate.Label>
+								<UsageEstimate.Amount>$0.00</UsageEstimate.Amount>
+							</UsageEstimate.Line>
+							<UsageEstimate.Line>
+								<UsageEstimate.Label>
+									Recorded hours<UsageEstimate.Detail>35 h × $0.36</UsageEstimate.Detail>
+								</UsageEstimate.Label>
+								<UsageEstimate.Amount>$12.60</UsageEstimate.Amount>
+							</UsageEstimate.Line>
+						</UsageEstimate.Lines>
+						<UsageEstimate.Total>
+							<UsageEstimate.Label>Per month</UsageEstimate.Label>
+							<UsageEstimate.Amount>$12.60</UsageEstimate.Amount>
+						</UsageEstimate.Total>
+					</UsageEstimate.Table>
+					<UsageEstimate.Footnote>
+						Everyone in the workspace reads the notes free.
+					</UsageEstimate.Footnote>
+				</UsageEstimate.Bill>
+			</UsageEstimate.Sheet>
+		</UsageEstimate>,
 		{ container: host },
 	);
 	return host;
@@ -90,5 +105,13 @@ describe("UsageEstimate", () => {
 			form.getBoundingClientRect().bottom - 1,
 		);
 		expect(narrow.scrollWidth).toBeLessThanOrEqual(320);
+	});
+
+	test("sets the total larger than a line, as a polite live region", () => {
+		let host = mount(800);
+		let line = getComputedStyle(host.querySelector("tbody td")!);
+		let total = getComputedStyle(host.querySelector("tfoot td")!);
+		expect(parseFloat(total.fontSize)).toBeGreaterThan(parseFloat(line.fontSize));
+		expect(host.querySelector("tfoot")!.getAttribute("aria-live")).toBe("polite");
 	});
 });

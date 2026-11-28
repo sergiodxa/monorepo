@@ -45,27 +45,37 @@ function bill(address: string) {
 	let hours = Number(new URL(address, location.origin).searchParams.get("hours") ?? "0");
 	let amount = `$${(hours * 0.36).toFixed(2)}`;
 	return (
-		<UsageEstimate.Bill
-			label="Estimated monthly bill"
-			rows={[{ label: "Recorded hours", detail: `${hours} h × $0.36`, amount }]}
-			total={{ label: "Per month", amount }}
-		/>
+		<UsageEstimate.Bill>
+			<UsageEstimate.Table aria-label="Estimated monthly bill">
+				<UsageEstimate.Lines>
+					<UsageEstimate.Line>
+						<UsageEstimate.Label>
+							Recorded hours<UsageEstimate.Detail>{hours} h × $0.36</UsageEstimate.Detail>
+						</UsageEstimate.Label>
+						<UsageEstimate.Amount>{amount}</UsageEstimate.Amount>
+					</UsageEstimate.Line>
+				</UsageEstimate.Lines>
+				<UsageEstimate.Total>
+					<UsageEstimate.Label>Per month</UsageEstimate.Label>
+					<UsageEstimate.Amount>{amount}</UsageEstimate.Amount>
+				</UsageEstimate.Total>
+			</UsageEstimate.Table>
+		</UsageEstimate.Bill>
 	);
 }
 
 /** The calculator for `hours`, its bill a live frame. */
 function page(hours: number) {
 	return (
-		<UsageEstimate
-			action={`${PAGE}#pricing`}
-			fields={
+		<UsageEstimate live={{ frame: FRAME, src: `${PAGE}?hours=${hours}`, delay: 20 }}>
+			<UsageEstimate.Form action={`${PAGE}#pricing`}>
 				<label>
 					Hours <input type="number" name="hours" min="0" defaultValue={String(hours)} />
 				</label>
-			}
-			submitLabel="Estimate"
-			live={{ frame: FRAME, src: `${PAGE}?hours=${hours}`, delay: 20 }}
-		/>
+				<UsageEstimate.Submit>Estimate</UsageEstimate.Submit>
+			</UsageEstimate.Form>
+			<UsageEstimate.Sheet />
+		</UsageEstimate>
 	);
 }
 
