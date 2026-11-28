@@ -1,7 +1,7 @@
 /**
- * The hand-written "Next steps" block that ends a guide: two to four links, each with
- * one line on what it gets the reader, drawn as cards or as a list. Its title is a real
- * heading at the surrounding scope's level, with an optional id an outline can link to.
+ * The hand-written "Next steps" block that ends a guide, as pieces a caller arranges: a
+ * heading, then two to four links, each with one line on what it gets the reader, drawn as
+ * cards or as a ruled list. The block is named by its heading.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -33,153 +33,277 @@ const DEFAULT_LEVEL: HeadingLevel = 2;
 /** Selector for a link's arrow, which hover and focus nudge forward. */
 const ARROW = '& [data-slot="next-steps-arrow"]';
 
+/** The hairline that rules the list variant. */
+const RULE = { color: "neutral.border", width: 1, style: "solid" } as const;
+
 /**
- * Prop types for {@link NextSteps}.
+ * Prop types for {@link NextSteps} and its parts.
  */
 export namespace NextSteps {
 	/** `cards` tiles the links in an auto-fitting grid; `list` runs them down a ruled list. */
 	export type Variant = "cards" | "list";
 
-	/** One destination and the one line saying what it gets the reader. */
-	export interface Item {
-		title: string;
-		href: string;
-		description: string;
+	/** What the block resolves once for its parts. */
+	export interface Context {
+		variant: Variant;
+		/** The id `.Title` takes unless it is given one, which names the block. */
+		titleId: string;
 	}
 
-	/** Props accepted by {@link NextSteps}. */
-	export interface Props extends Omit<TagProps<"section">, "children" | "title" | "id"> {
-		title: string;
-		/** Id of the heading, so a table of contents can link to the block. */
-		id?: string;
-		/** Heading level; defaults to the ambient `HeadingScope` level, else {@link DEFAULT_LEVEL}. */
-		level?: HeadingLevel;
-		/** Two to four destinations, in the order a reader should consider them. */
-		items: Item[];
+	/**
+	 * Native `<section>` attributes plus the look. The block is named by the id in
+	 * `aria-labelledby`, a generated one `.Title` also takes unless both are written.
+	 */
+	export interface Props extends TagProps<"section"> {
 		/** Defaults to {@link DEFAULT_VARIANT}. */
 		variant?: Variant;
 	}
+
+	/** Native heading attributes plus the level; an `id` lets a table of contents link the block. */
+	export interface TitleProps extends TagProps<"h2"> {
+		/** Heading level; defaults to the ambient `HeadingScope` level, else {@link DEFAULT_LEVEL}. */
+		level?: HeadingLevel;
+	}
+
+	/** Native `<ul>` attributes, with {@link NextSteps.Item} children in reading order. */
+	export interface ListProps extends TagProps<"ul"> {}
+
+	/** Native `<li>` attributes, with one {@link NextSteps.Link} as the child. */
+	export interface ItemProps extends TagProps<"li"> {}
+
+	/** Native `<a>` attributes, with a `.LinkTitle` and a `.Description` as children. */
+	export type LinkProps = TagProps<"a">;
+
+	/** Native `<span>` attributes, with the destination's name as children. */
+	export interface LinkTitleProps extends TagProps<"span"> {}
+
+	/** Native `<span>` attributes, with the one line on what the destination gets the reader. */
+	export interface DescriptionProps extends TagProps<"span"> {}
 }
 
 /**
- * Renders the titled block, named by its heading. The heading takes `level`, else the
- * ambient `HeadingScope` level, else `<h2>`; each item is one whole-card or whole-row link.
+ * Renders the block as a `<section>` stacking what it holds 1rem apart, and shares the
+ * variant and the title's id with its parts.
  *
- * @param handle Runtime handle carrying the block's props.
+ * @param handle Runtime handle carrying the block's props and providing the context.
  * @returns The render function producing the block's markup.
  * @example
- * <NextSteps title="Next steps" id="next-steps" items={[{ title: "Add alerts", href: "/docs/alerts", description: "Page the right person." }]} />
+ * <NextSteps aria-labelledby="next-steps">
+ * 	<NextSteps.Title id="next-steps">Next steps</NextSteps.Title>
+ * 	<NextSteps.List>
+ * 		<NextSteps.Item>
+ * 			<NextSteps.Link href="/docs/alerts">
+ * 				<NextSteps.LinkTitle>Add alerts</NextSteps.LinkTitle>
+ * 				<NextSteps.Description>Page the right person.</NextSteps.Description>
+ * 			</NextSteps.Link>
+ * 		</NextSteps.Item>
+ * 	</NextSteps.List>
+ * </NextSteps>
  */
-export function NextSteps(handle: Handle<NextSteps.Props>) {
+export function NextSteps(handle: Handle<NextSteps.Props, NextSteps.Context>) {
+	let titleId = `${handle.id}-title`;
 	return () => {
-		let { title, id, level, items, variant, mix, ...rest } = handle.props;
-		let resolvedVariant = variant ?? DEFAULT_VARIANT;
-		let Tag = TAG_BY_LEVEL[level ?? readAmbientLevel(handle) ?? DEFAULT_LEVEL];
-		let isCards = resolvedVariant === "cards";
+		let { variant = DEFAULT_VARIANT, "aria-labelledby": labelledBy, mix, ...rest } = handle.props;
+		handle.context.set({ variant, titleId });
 
 		return (
 			<section
 				{...rest}
-				aria-labelledby={id}
-				aria-label={id ? undefined : title}
+				aria-labelledby={labelledBy ?? titleId}
 				data-slot="next-steps"
-				data-variant={resolvedVariant}
+				data-variant={variant}
 				mix={mergeMix([vstack({ gap: 4, align: "stretch" }), minIs(0)], mix)}
-			>
-				<Tag
-					id={id}
-					data-slot="next-steps-title"
-					mix={[m(0), text("lg"), weight("semibold"), fg("neutral.emphasis"), leading("snug")]}
-				>
-					{title}
-				</Tag>
-				<ul
-					data-slot="next-steps-list"
-					data-not-typeset=""
-					mix={[
+			/>
+		);
+	};
+}
+
+/**
+ * Reads the block's context, falling back to the defaults the block uses so a part drawn
+ * alone still renders.
+ *
+ * @param handle The part's handle.
+ * @returns The variant and the title id.
+ */
+function readContext<P>(handle: Handle<P>): NextSteps.Context {
+	let context = handle.context.get(NextSteps) as NextSteps.Context | undefined;
+	return context ?? { variant: DEFAULT_VARIANT, titleId: `${handle.id}-title` };
+}
+
+/**
+ * The block's heading at `level`, else the ambient `HeadingScope` level, else `<h2>`. It
+ * takes the id that names the block unless it is given its own.
+ *
+ * @param handle Runtime handle carrying the heading's props.
+ * @returns The render function producing the heading.
+ * @example <NextSteps.Title id="up-next" level={2}>Up next</NextSteps.Title>
+ */
+NextSteps.Title = function NextStepsTitle(handle: Handle<NextSteps.TitleProps>) {
+	return () => {
+		let { id, level, mix, ...rest } = handle.props;
+		let { titleId } = readContext(handle);
+		let Tag = TAG_BY_LEVEL[level ?? readAmbientLevel(handle) ?? DEFAULT_LEVEL];
+
+		return (
+			<Tag
+				{...rest}
+				id={id ?? titleId}
+				data-slot="next-steps-title"
+				mix={mergeMix(
+					[m(0), text("lg"), weight("semibold"), fg("neutral.emphasis"), leading("snug")],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The destinations as a grid of cards that fits as many 14rem columns as the width holds,
+ * or as a list ruled above and below every row. Prose rules stay off it inside `Typeset`.
+ *
+ * @param handle Runtime handle carrying the list's props.
+ * @returns The render function producing the list.
+ */
+NextSteps.List = function NextStepsList(handle: Handle<NextSteps.ListProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let { variant } = readContext(handle);
+
+		return (
+			<ul
+				{...rest}
+				data-slot="next-steps-list"
+				data-not-typeset=""
+				mix={mergeMix(
+					[
 						m(0),
 						p(0),
 						listStyle(),
-						isCards
+						variant === "cards"
 							? [
 									grid(),
 									gap(3),
 									gridTemplate({ columns: "repeat(auto-fit, minmax(min(100%, 14rem), 1fr))" }),
 								]
-							: [
-									vstack({ gap: 0, align: "stretch" }),
-									borderEdge("block-start", { color: "neutral.border", width: 1, style: "solid" }),
-								],
-					]}
-				>
-					{items.map((item) => (
-						<li
-							key={item.href}
-							mix={[
-								minIs(0),
-								isCards
-									? []
-									: borderEdge("block-end", { color: "neutral.border", width: 1, style: "solid" }),
-							]}
-						>
-							<NextStepsLink item={item} cards={isCards} />
-						</li>
-					))}
-				</ul>
-			</section>
+							: [vstack({ gap: 0, align: "stretch" }), borderEdge("block-start", RULE)],
+					],
+					mix,
+				)}
+			/>
 		);
 	};
-}
+};
 
-namespace NextStepsLink {
-	export interface Props {
-		item: NextSteps.Item;
-		cards: boolean;
-	}
-}
+/**
+ * One destination's slot in the list, ruled below it in the list variant.
+ *
+ * @param handle Runtime handle carrying the item's props.
+ * @returns The render function producing the item.
+ */
+NextSteps.Item = function NextStepsItem(handle: Handle<NextSteps.ItemProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let { variant } = readContext(handle);
+
+		return (
+			<li
+				{...rest}
+				data-slot="next-steps-item"
+				mix={mergeMix([minIs(0), variant === "cards" ? [] : borderEdge("block-end", RULE)], mix)}
+			/>
+		);
+	};
+};
 
 /**
  * One destination as a single `<a>` holding its title and line, so the whole card or row
- * follows the link and its accessible name reads title then description.
+ * follows the link and its accessible name reads title then description. Hover and focus
+ * nudge the title's arrow forward where motion is allowed.
+ *
+ * @param handle Runtime handle carrying the link's props.
+ * @returns The render function producing the link.
  */
-function NextStepsLink(handle: Handle<NextStepsLink.Props>) {
+NextSteps.Link = function NextStepsLink(handle: Handle<NextSteps.LinkProps>) {
 	return () => {
-		let { item, cards } = handle.props;
+		let { mix, ...rest } = handle.props;
+		let { variant } = readContext(handle);
 
 		return (
 			<a
-				href={item.href}
+				{...rest}
 				data-slot="next-steps-link"
-				mix={[
-					vstack({ gap: 1, align: "stretch" }),
-					overflowWrap("anywhere"),
-					textDecoration("none"),
-					cards
-						? [
-								p(4),
-								rounded("lg"),
-								border({ color: "neutral.border", width: 1, style: "solid" }),
-								transition("border-color, background-color"),
-								hover([border("brand.border"), bg("neutral.bg-tint")]),
-							]
-						: [pb(3), transition("color")],
-					when("&:focus-visible", outline({ color: "brand.ring", offset: 2 })),
-					motionSafe(when("&:hover, &:focus-visible", when(ARROW, translateProperty("2px 0")))),
-				]}
-			>
-				<span
-					mix={[hstack({ gap: 1.5, align: "center" }), text("base"), weight("medium"), fg("brand")]}
-				>
-					{item.title}
-					<ArrowRightIcon
-						size={14}
-						aria-hidden="true"
-						data-slot="next-steps-arrow"
-						mix={[transition("translate")]}
-					/>
-				</span>
-				<span mix={[text("sm"), fg("neutral.muted"), pretty()]}>{item.description}</span>
-			</a>
+				mix={mergeMix(
+					[
+						vstack({ gap: 1, align: "stretch" }),
+						overflowWrap("anywhere"),
+						textDecoration("none"),
+						variant === "cards"
+							? [
+									p(4),
+									rounded("lg"),
+									border({ color: "neutral.border", width: 1, style: "solid" }),
+									transition("border-color, background-color"),
+									hover([border("brand.border"), bg("neutral.bg-tint")]),
+								]
+							: [pb(3), transition("color")],
+						when("&:focus-visible", outline({ color: "brand.ring", offset: 2 })),
+						motionSafe(when("&:hover, &:focus-visible", when(ARROW, translateProperty("2px 0")))),
+					],
+					mix,
+				)}
+			/>
 		);
 	};
-}
+};
+
+/**
+ * The destination's name in the brand colour, followed by the arrow that hover nudges.
+ *
+ * @param handle Runtime handle carrying the title's props.
+ * @returns The render function producing the title.
+ */
+NextSteps.LinkTitle = function NextStepsLinkTitle(handle: Handle<NextSteps.LinkTitleProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+
+		return (
+			<span
+				{...rest}
+				data-slot="next-steps-link-title"
+				mix={mergeMix(
+					[hstack({ gap: 1.5, align: "center" }), text("base"), weight("medium"), fg("brand")],
+					mix,
+				)}
+			>
+				{children}
+				<ArrowRightIcon
+					size={14}
+					aria-hidden="true"
+					data-slot="next-steps-arrow"
+					mix={[transition("translate")]}
+				/>
+			</span>
+		);
+	};
+};
+
+/**
+ * The muted line under a destination's name saying what it gets the reader.
+ *
+ * @param handle Runtime handle carrying the line's props.
+ * @returns The render function producing the line.
+ */
+NextSteps.Description = function NextStepsDescription(handle: Handle<NextSteps.DescriptionProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+
+		return (
+			<span
+				{...rest}
+				data-slot="next-steps-description"
+				mix={mergeMix([text("sm"), fg("neutral.muted"), pretty()], mix)}
+			/>
+		);
+	};
+};

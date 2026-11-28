@@ -8,6 +8,7 @@
  */
 
 import type {} from "@vitest/browser-playwright";
+import type { Handle } from "remix/component";
 
 import { render } from "remix/component/test";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
@@ -18,7 +19,14 @@ import { Typeset } from "../components/typeset.js";
 
 import { NextSteps } from "./next-steps.js";
 
-const ITEMS: NextSteps.Item[] = [
+/** One destination a block links to. */
+interface Destination {
+	title: string;
+	href: string;
+	description: string;
+}
+
+const ITEMS: Destination[] = [
 	{ title: "Add an alert", href: "/docs/alerts", description: "Page the person on call." },
 	{
 		title: "Publish a status page",
@@ -27,6 +35,35 @@ const ITEMS: NextSteps.Item[] = [
 	},
 	{ title: "Invite your team", href: "/docs/team", description: "Share monitors and on-call." },
 ];
+
+namespace Block {
+	export interface Props {
+		id?: string;
+		variant?: NextSteps.Variant;
+	}
+}
+
+/** The block as a guide writes it: a heading over one card per destination. */
+function Block(handle: Handle<Block.Props>) {
+	return () => {
+		let { id, variant } = handle.props;
+		return (
+			<NextSteps variant={variant} aria-labelledby={id}>
+				<NextSteps.Title id={id}>Next steps</NextSteps.Title>
+				<NextSteps.List>
+					{ITEMS.map((item) => (
+						<NextSteps.Item>
+							<NextSteps.Link href={item.href}>
+								<NextSteps.LinkTitle>{item.title}</NextSteps.LinkTitle>
+								<NextSteps.Description>{item.description}</NextSteps.Description>
+							</NextSteps.Link>
+						</NextSteps.Item>
+					))}
+				</NextSteps.List>
+			</NextSteps>
+		);
+	};
+}
 
 /** Mounts `node` in a host `width` pixels wide and returns the host. */
 function mount(node: JSX.Element, width = 720): HTMLElement {
@@ -47,7 +84,7 @@ afterEach(() => {
 
 describe("NextSteps", () => {
 	test("titles the block with an h2 by default, carrying the id a TOC links to", () => {
-		let host = mount(<NextSteps title="Next steps" id="next-steps" items={ITEMS} />);
+		let host = mount(<Block id="next-steps" />);
 		let heading = host.querySelector('[data-slot="next-steps-title"]')!;
 		let section = host.querySelector("section")!;
 
@@ -56,10 +93,39 @@ describe("NextSteps", () => {
 		expect(section.getAttribute("aria-labelledby")).toBe("next-steps");
 	});
 
+	test("names the block by its title through a generated id when none is written", () => {
+		let host = mount(<Block />);
+		let heading = host.querySelector('[data-slot="next-steps-title"]')!;
+
+		expect(heading.id).not.toBe("");
+		expect(host.querySelector("section")!.getAttribute("aria-labelledby")).toBe(heading.id);
+	});
+
+	test("draws the list without a title, and a title alone at the default level", () => {
+		let host = mount(
+			<>
+				<NextSteps aria-label="More">
+					<NextSteps.List>
+						<NextSteps.Item>
+							<NextSteps.Link href="/docs/a">
+								<NextSteps.LinkTitle>A</NextSteps.LinkTitle>
+							</NextSteps.Link>
+						</NextSteps.Item>
+					</NextSteps.List>
+				</NextSteps>
+				<NextSteps.Title level={4}>Alone</NextSteps.Title>
+			</>,
+		);
+
+		expect(host.querySelector("section")!.children).toHaveLength(1);
+		expect(host.querySelector('[data-slot="next-steps-arrow"]')).not.toBeNull();
+		expect(host.querySelector("h4")!.textContent).toBe("Alone");
+	});
+
 	test("takes the level of the surrounding HeadingScope", () => {
 		let host = mount(
 			<HeadingScope level={3}>
-				<NextSteps title="Next steps" items={ITEMS} />
+				<Block />
 			</HeadingScope>,
 		);
 
@@ -67,7 +133,7 @@ describe("NextSteps", () => {
 	});
 
 	test("makes each whole card the link", () => {
-		let host = mount(<NextSteps title="Next steps" items={ITEMS} />);
+		let host = mount(<Block />);
 		let links = [...host.querySelectorAll<HTMLAnchorElement>('[data-slot="next-steps-link"]')];
 
 		expect(links.map((link) => link.getAttribute("href"))).toEqual([
@@ -82,7 +148,7 @@ describe("NextSteps", () => {
 	});
 
 	test("rules the rows of the list variant", () => {
-		let host = mount(<NextSteps title="Next steps" items={ITEMS} variant="list" />);
+		let host = mount(<Block variant="list" />);
 		let row = host.querySelector("li")!;
 
 		expect(getComputedStyle(row).borderBlockEndWidth).toBe("1px");
@@ -91,8 +157,8 @@ describe("NextSteps", () => {
 
 	test("fits a 320px viewport in either variant", async () => {
 		await page.viewport(320, 640);
-		mount(<NextSteps title="Next steps" items={ITEMS} />, 288);
-		mount(<NextSteps title="Next steps" items={ITEMS} variant="list" />, 288);
+		mount(<Block />, 288);
+		mount(<Block variant="list" />, 288);
 
 		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
 	});
@@ -101,7 +167,7 @@ describe("NextSteps", () => {
 		let host = mount(
 			<Typeset preset="docs">
 				<p>Intro</p>
-				<NextSteps title="Next steps" items={ITEMS} />
+				<Block />
 			</Typeset>,
 		);
 		let link = host.querySelector<HTMLElement>('[data-slot="next-steps-link"]')!;
