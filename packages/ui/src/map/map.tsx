@@ -1,7 +1,7 @@
 /**
- * A geographic map that renders on the server: real longitude and latitude projected with Web
- * Mercator onto a stage, a vector basemap as SVG, markers as links or buttons that cluster when
- * close, popups, routes and zoom links that work without script; an island makes it draggable.
+ * A geographic map that renders on the server, as pieces a caller writes: real longitude and
+ * latitude projected with Web Mercator onto a stage, a vector basemap as SVG, markers that cluster,
+ * popups, routes and controls that work without script; an island makes it draggable.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -50,9 +50,6 @@ import { anchorFor, offsetStyle, routePathData } from "./utils/stage.js";
 export type { Bounds, LngLat, View } from "./utils/mercator.js";
 export type { FeatureKind, MapFeature, MapFeatureCollection } from "./utils/basemap.js";
 
-/** Controls a map shows when the caller names none. */
-const DEFAULT_CONTROLS: GeoMap.Control[] = ["zoom"];
-
 /**
  * OpenFreeMap's free vector styles, a quiet light one and its dark twin, which need no key.
  * Their style, tiles, glyphs and sprites all load from `tiles.openfreemap.org`, the one host a
@@ -90,9 +87,6 @@ const DEFAULT_AREA_NAMES = { bounds: "bounds", center: "center", zoom: "zoom" };
 
 /** Prop types for {@link GeoMap} and its parts. */
 export namespace GeoMap {
-	/** A control the map can show in its top corner. */
-	export type Control = "zoom" | "reset" | "locate" | "fullscreen";
-
 	/** Caller-drawn vector land, water, parks, roads and place names from GeoJSON. */
 	export interface GeoJSONBasemap {
 		kind: "geojson";
@@ -113,8 +107,6 @@ export namespace GeoMap {
 		light: string;
 		/** Style URL for the dark theme; the light style serves both when omitted. */
 		dark?: string;
-		/** Drawn on the server and without script, under the markers, such as a static image. */
-		fallback?: RemixNode;
 	}
 
 	/** What the map draws under its markers. */
@@ -125,15 +117,8 @@ export namespace GeoMap {
 		href(view: View): string;
 	}
 
-	/** Every string the map speaks; the library ships no copy. */
+	/** The strings the island and the cluster bubbles speak; the library ships no copy. */
 	export interface Labels {
-		zoomIn: string;
-		zoomOut: string;
-		/** The control that returns to the starting view. */
-		reset: string;
-		/** The control that centres the map on the visitor's location. */
-		locate: string;
-		fullscreen: string;
 		/** A cluster bubble's accessible name, with `{count}` for its markers, such as "{count} stays". */
 		cluster: string;
 		/** Shown on touch screens when one finger tries to pan, such as "Use two fingers to move the map". */
@@ -141,7 +126,7 @@ export namespace GeoMap {
 	}
 
 	/** Every native `<div>` attribute, plus the view, the basemap and the strings. */
-	export interface Props extends Omit<TagProps<"div">, "children" | "id"> {
+	export interface Props extends Omit<TagProps<"div">, "id"> {
 		/** The stage's id, which the island finds it by. */
 		id: string;
 		/** The map's accessible name, such as "Stays in Lisbon". */
@@ -158,8 +143,6 @@ export namespace GeoMap {
 		 * @default OPEN_FREE_MAP
 		 */
 		basemap?: Basemap;
-		/** @default ["zoom"] */
-		controls?: Control[];
 		/** Turns zoom controls and clusters into links that work without script. */
 		navigation?: Navigation;
 		labels: Labels;
@@ -175,8 +158,14 @@ export namespace GeoMap {
 		viewport?: Pixel;
 		/** Where the island loads MapLibre's worker from, such as a bundler's `?url` import. */
 		workerUrl?: string;
-		/** {@link GeoMap.Marker}, {@link GeoMap.Route} and {@link GeoMap.Area} elements. */
-		children?: RemixNode;
+	}
+
+	/** Where a zoom control leads, and whether the map can zoom further that way. */
+	export interface ZoomStep {
+		/** The next view's page URL when the map has navigation. */
+		href: string | undefined;
+		/** The map is already at this end of its zoom range. */
+		disabled: boolean;
 	}
 
 	/** What the stage hands its parts. */
@@ -188,15 +177,29 @@ export namespace GeoMap {
 		viewport: Pixel;
 		/** Keys of markers drawn inside a cluster bubble instead of on their own. */
 		clustered: Set<string>;
+		/** Whether zoom controls are links, which the map's navigation makes them. */
+		linked: boolean;
+		zoomIn: ZoomStep;
+		zoomOut: ZoomStep;
 	}
 
-	/** Every native `<button>` attribute but `children`, plus where the marker sits and what it says. */
-	export interface MarkerProps extends Omit<TagProps<"button">, "children" | "mix"> {
+	/** Every native `<div>` attribute; the children are the map's control buttons. */
+	export interface ControlsProps extends TagProps<"div"> {}
+
+	/** Every native `<button>` attribute, with the accessible name an icon-only control needs. */
+	export interface ControlProps extends TagProps<"button"> {
+		/** What the control does, such as "Zoom in". */
+		"aria-label": string;
+	}
+
+	/** Every native `<div>` attribute; the children are drawn under the markers. */
+	export interface FallbackProps extends TagProps<"div"> {}
+
+	/** Every native `<button>` attribute, plus where the marker sits and how it reads. */
+	export interface MarkerProps extends Omit<TagProps<"button">, "mix"> {
 		/** Mixins for the marker, which renders as either a link or a button. */
 		mix?: TagProps<"span">["mix"];
 		at: LngLat;
-		/** The pill's content, such as a price; with text it names the marker. */
-		label: RemixNode;
 		/** Renders the marker as a link; a popup then opens on hover and focus. */
 		href?: string;
 		/** Lights the marker as if pointed at, such as while its listing is hovered. */
@@ -207,8 +210,6 @@ export namespace GeoMap {
 		tone?: "brand" | "neutral";
 		/** Record key shared with a listing row, linked through `mapLink`. */
 		mapKey?: string;
-		/** A {@link GeoMap.Popup}. */
-		children?: RemixNode;
 	}
 
 	/** What a marker hands its popup. */
@@ -252,12 +253,10 @@ export namespace GeoMap {
 		children?: RemixNode;
 	}
 
-	/** The form fields a "Search this area" button fills, and its content. */
-	export interface AreaProps extends Omit<TagProps<"button">, "children" | "form" | "type"> {
+	/** The form fields a "Search this area" button fills; the children are its content. */
+	export interface AreaProps extends Omit<TagProps<"button">, "form" | "type"> {
 		/** The id of the form the fields and the button belong to. */
 		form: string;
-		/** The button's content, such as "Search this area". */
-		label: RemixNode;
 		/**
 		 * Field receiving `west,south,east,north`.
 		 * @default "bounds"
@@ -300,6 +299,20 @@ function collect<P>(node: RemixNode, type: unknown, found: P[] = []): P[] {
 	return found;
 }
 
+/**
+ * Splits `node` into the elements of `type` and everything else, looking through arrays and
+ * fragments, so a marker draws its popup beside its pill and its other children inside it.
+ */
+function split(node: RemixNode, type: unknown, found: RemixNode[], rest: RemixNode[]): void {
+	if (Array.isArray(node)) {
+		for (let child of node) split(child, type, found, rest);
+		return;
+	}
+	if (isElementOf(node, type)) found.push(node);
+	else if (isElementOf(node, Fragment)) split(node.props.children as RemixNode, type, found, rest);
+	else rest.push(node);
+}
+
 /** Reads the stage's context; outside a stage, a world view with nothing clustered. */
 function stageOf(handle: Handle<object, object>): GeoMap.Context {
 	let context = handle.context.get(GeoMap) as GeoMap.Context | undefined;
@@ -311,6 +324,9 @@ function stageOf(handle: Handle<object, object>): GeoMap.Context {
 			maxZoom: DEFAULT_MAX_ZOOM,
 			viewport: DEFAULT_VIEWPORT,
 			clustered: new Set(),
+			linked: false,
+			zoomIn: { href: undefined, disabled: false },
+			zoomOut: { href: undefined, disabled: false },
 		}
 	);
 }
@@ -349,12 +365,13 @@ function controlStyle() {
 
 /**
  * The map stage: a region at the full size of its parent (20rem tall at least) that draws the
- * basemap as SVG, writes place names, clusters close markers into bubbles and shows the
- * controls, then hands the stage to the island, which mounts MapLibre in it when WebGL works.
+ * basemap as SVG, writes place names and clusters close markers into bubbles over its parts,
+ * then hands the stage to the island, which mounts MapLibre in it when WebGL works.
  *
  * @example
  * <GeoMap id="stays-map" label="Stays in Lisbon" center={[-9.14, 38.72]} zoom={12} labels={labels} navigation={{ href: (view) => `?zoom=${view.zoom}&center=${view.center}` }}>
- * 	<GeoMap.Marker at={[-9.15, 38.71]} label="$182" href="/stays/1" mapKey="1" />
+ * 	<GeoMap.Marker at={[-9.15, 38.71]} href="/stays/1" mapKey="1">$182</GeoMap.Marker>
+ * 	<GeoMap.Controls><GeoMap.ZoomIn aria-label="Zoom in" /><GeoMap.ZoomOut aria-label="Zoom out" /></GeoMap.Controls>
  * </GeoMap>
  */
 export function GeoMap(handle: Handle<GeoMap.Props, GeoMap.Context>) {
@@ -364,7 +381,6 @@ export function GeoMap(handle: Handle<GeoMap.Props, GeoMap.Context>) {
 			center,
 			children,
 			clusterRadius,
-			controls,
 			id,
 			label,
 			labels,
@@ -381,7 +397,6 @@ export function GeoMap(handle: Handle<GeoMap.Props, GeoMap.Context>) {
 		let max = maxZoom ?? DEFAULT_MAX_ZOOM;
 		let view: View = { center, zoom: clampZoom(zoom, min, max) };
 		let radius = clusterRadius ?? DEFAULT_CLUSTER_RADIUS;
-		let shown = controls ?? DEFAULT_CONTROLS;
 
 		let markers = collect<GeoMap.MarkerProps>(children, GeoMap.Marker);
 		let groups = clusterPoints(
@@ -404,6 +419,15 @@ export function GeoMap(handle: Handle<GeoMap.Props, GeoMap.Context>) {
 			maxZoom: max,
 			viewport: viewport ?? DEFAULT_VIEWPORT,
 			clustered,
+			linked: navigation !== undefined,
+			zoomIn: {
+				href: view.zoom >= max ? undefined : navigation?.href({ center, zoom: view.zoom + 1 }),
+				disabled: view.zoom >= max,
+			},
+			zoomOut: {
+				href: view.zoom <= min ? undefined : navigation?.href({ center, zoom: view.zoom - 1 }),
+				disabled: view.zoom <= min,
+			},
 		});
 
 		let ground = basemap?.kind === "geojson" && basemap.ground === "water" ? "water" : "land";
@@ -435,7 +459,7 @@ export function GeoMap(handle: Handle<GeoMap.Props, GeoMap.Context>) {
 								background: BASEMAP_PAINT.water,
 								"--ui-map-halo": BASEMAP_PAINT.water,
 							},
-							'&[data-engine="live"] > [data-slot="map-basemap"], &[data-engine="live"] > [data-slot="map-fallback"]':
+							'&[data-engine="live"] > [data-slot="map-basemap"], &[data-engine="live"] > [data-map-part="fallback"]':
 								{ visibility: "hidden" },
 							"&:fullscreen": { borderRadius: "0" },
 						}),
@@ -501,15 +525,6 @@ export function GeoMap(handle: Handle<GeoMap.Props, GeoMap.Context>) {
 						})}
 					</svg>
 				) : null}
-				{basemap?.kind === "style" && basemap.fallback !== undefined ? (
-					<div
-						aria-hidden="true"
-						data-slot="map-fallback"
-						mix={[raw({ position: "absolute", inset: "0", pointerEvents: "none" })]}
-					>
-						{basemap.fallback}
-					</div>
-				) : null}
 				{places.map((place) => {
 					let [lng = 0, lat = 0] = place.at;
 					return (
@@ -555,78 +570,6 @@ export function GeoMap(handle: Handle<GeoMap.Props, GeoMap.Context>) {
 					);
 				})}
 				<ClusterBubble at={center} offset={[0, 0]} count={0} label="" template />
-				<div
-					data-slot="map-controls"
-					mix={[
-						raw({
-							position: "absolute",
-							zIndex: "6",
-							insetBlockStart: "0.75rem",
-							insetInlineEnd: "0.75rem",
-							display: "flex",
-							flexDirection: "column",
-							gap: "0.375rem",
-							"&:not(:has(> :not([hidden])))": { display: "none" },
-						}),
-					]}
-				>
-					{shown.includes("zoom") ? (
-						<>
-							<ZoomControl
-								control="zoom-in"
-								label={labels.zoomIn}
-								view={{ center, zoom: view.zoom + 1 }}
-								disabled={view.zoom >= max}
-								navigation={navigation}
-							>
-								<PlusIcon aria-hidden="true" size={18} />
-							</ZoomControl>
-							<ZoomControl
-								control="zoom-out"
-								label={labels.zoomOut}
-								view={{ center, zoom: view.zoom - 1 }}
-								disabled={view.zoom <= min}
-								navigation={navigation}
-							>
-								<MinusIcon aria-hidden="true" size={18} />
-							</ZoomControl>
-						</>
-					) : null}
-					{shown.includes("reset") ? (
-						<button
-							type="button"
-							hidden
-							aria-label={labels.reset}
-							data-map-control="reset"
-							mix={controlStyle()}
-						>
-							<CompassIcon aria-hidden="true" size={18} />
-						</button>
-					) : null}
-					{shown.includes("locate") ? (
-						<button
-							type="button"
-							hidden
-							aria-label={labels.locate}
-							data-map-control="locate"
-							mix={controlStyle()}
-						>
-							<LocateFixedIcon aria-hidden="true" size={18} />
-						</button>
-					) : null}
-					{shown.includes("fullscreen") ? (
-						<button
-							type="button"
-							hidden
-							aria-label={labels.fullscreen}
-							aria-pressed="false"
-							data-map-control="fullscreen"
-							mix={controlStyle()}
-						>
-							<MaximizeIcon aria-hidden="true" size={18} />
-						</button>
-					) : null}
-				</div>
 				<GeoMapEngine
 					root={id}
 					label={label}
@@ -645,7 +588,7 @@ export function GeoMap(handle: Handle<GeoMap.Props, GeoMap.Context>) {
 	};
 }
 
-/** The basemap as the island receives it: plain data, with the server-only fallback left out. */
+/** The basemap as the island receives it: plain data, the dark style defaulting to the light. */
 function engineBasemap(basemap: GeoMap.Basemap | undefined): EngineBasemap | null {
 	if (basemap === undefined) return null;
 	if (basemap.kind === "geojson") return { kind: "geojson", data: basemap.data };
@@ -653,14 +596,8 @@ function engineBasemap(basemap: GeoMap.Basemap | undefined): EngineBasemap | nul
 }
 
 /** Props for {@link ZoomControl}. */
-interface ZoomControlProps {
+interface ZoomControlProps extends GeoMap.ControlProps {
 	control: "zoom-in" | "zoom-out";
-	label: string;
-	/** The view the control leads to, which a link carries without script. */
-	view: View;
-	disabled: boolean;
-	navigation: GeoMap.Navigation | undefined;
-	children: RemixNode;
 }
 
 /**
@@ -669,31 +606,43 @@ interface ZoomControlProps {
  */
 function ZoomControl(handle: Handle<ZoomControlProps>) {
 	return () => {
-		let { children, control, disabled, label, navigation, view } = handle.props;
-		if (navigation === undefined) {
+		let { children, control, mix, ...rest } = handle.props;
+		let stage = stageOf(handle);
+		let step = control === "zoom-in" ? stage.zoomIn : stage.zoomOut;
+		let icon =
+			children ??
+			(control === "zoom-in" ? (
+				<PlusIcon aria-hidden="true" size={18} />
+			) : (
+				<MinusIcon aria-hidden="true" size={18} />
+			));
+		if (!stage.linked) {
 			return (
 				<button
 					type="button"
 					hidden
-					aria-label={label}
+					{...rest}
+					data-slot={`map-${control}`}
 					data-map-control={control}
-					aria-disabled={disabled ? "true" : undefined}
-					mix={controlStyle()}
+					aria-disabled={step.disabled ? "true" : undefined}
+					mix={mergeMix(controlStyle(), mix)}
 				>
-					{children}
+					{icon}
 				</button>
 			);
 		}
 		return (
 			<a
-				href={disabled ? undefined : navigation.href(view)}
-				role={disabled ? "link" : undefined}
-				aria-label={label}
-				aria-disabled={disabled ? "true" : undefined}
+				{...(rest as Omit<TagProps<"a">, "href" | "role">)}
+				href={step.href}
+				role={step.disabled ? "link" : undefined}
+				aria-label={rest["aria-label"]}
+				aria-disabled={step.disabled ? "true" : undefined}
+				data-slot={`map-${control}`}
 				data-map-control={control}
-				mix={controlStyle()}
+				mix={mergeMix<HTMLElement>(controlStyle(), mix as TagProps<"span">["mix"])}
 			>
-				{children}
+				{icon}
 			</a>
 		);
 	};
@@ -781,11 +730,12 @@ function ClusterBubble(handle: Handle<ClusterBubbleProps>) {
 }
 
 /**
- * One marker: a pill whose tail tips onto its point, as a link with `href` or a button
- * otherwise. A {@link GeoMap.Popup} child opens from the button natively, or on hover and focus
- * of a link once the island runs. Inside a cluster it renders `hidden` behind the bubble.
+ * One marker: a pill whose tail tips onto its point, holding its children (a price, an icon), as
+ * a link with `href` or a button otherwise. A {@link GeoMap.Popup} child is drawn beside the pill
+ * and opens from the button natively, or on hover and focus of a link once the island runs.
+ * Inside a cluster it renders `hidden` behind the bubble.
  *
- * @example <GeoMap.Marker at={[-9.15, 38.71]} label="$182" href="/stays/7" mapKey="7" current />
+ * @example <GeoMap.Marker at={[-9.15, 38.71]} href="/stays/7" mapKey="7" current>$182</GeoMap.Marker>
  */
 GeoMap.Marker = function GeoMapMarker(handle: Handle<GeoMap.MarkerProps, GeoMap.MarkerContext>) {
 	return () => {
@@ -795,7 +745,6 @@ GeoMap.Marker = function GeoMapMarker(handle: Handle<GeoMap.MarkerProps, GeoMap.
 			current = false,
 			highlighted = false,
 			href,
-			label,
 			mapKey,
 			mix,
 			tone,
@@ -804,7 +753,10 @@ GeoMap.Marker = function GeoMapMarker(handle: Handle<GeoMap.MarkerProps, GeoMap.
 		let stage = stageOf(handle);
 		let popupId = `${stage.id || "map"}-popup-${handle.id.replace(/[^\w-]/g, "-")}`;
 		let anchor = anchorFor(popupId);
-		let hasPopup = collect(children, GeoMap.Popup).length > 0;
+		let popups: RemixNode[] = [];
+		let content: RemixNode[] = [];
+		split(children, GeoMap.Popup, popups, content);
+		let hasPopup = popups.length > 0;
 		handle.context.set({ popupId, anchor });
 
 		let shared = {
@@ -895,17 +847,17 @@ GeoMap.Marker = function GeoMapMarker(handle: Handle<GeoMap.MarkerProps, GeoMap.
 		let pin =
 			href !== undefined ? (
 				<a {...(rest as Omit<TagProps<"a">, "href" | "role">)} {...shared} href={href}>
-					{label}
+					{content}
 				</a>
 			) : (
 				<button type="button" popovertarget={hasPopup ? popupId : undefined} {...rest} {...shared}>
-					{label}
+					{content}
 				</button>
 			);
 		return (
 			<>
 				{pin}
-				{children}
+				{popups}
 			</>
 		);
 	};
@@ -1126,11 +1078,11 @@ function routeShare(at: GeoMap.RouteMarkerProps["at"], progress: number): number
  * zoom the page was drawn at, and once the visitor pans or zooms, the island rewrites them and
  * reveals the button, which submits the form named by `form`.
  *
- * @example <GeoMap.Area form="stay-search" label="Search this area" />
+ * @example <GeoMap.Area form="stay-search">Search this area</GeoMap.Area>
  */
 GeoMap.Area = function GeoMapArea(handle: Handle<GeoMap.AreaProps>) {
 	return () => {
-		let { centerName, form, label, mix, name, zoomName, ...rest } = handle.props;
+		let { centerName, children, form, mix, name, zoomName, ...rest } = handle.props;
 		let stage = stageOf(handle);
 		let bounds = viewBounds(stage.view, stage.viewport);
 		return (
@@ -1195,9 +1147,160 @@ GeoMap.Area = function GeoMapArea(handle: Handle<GeoMap.AreaProps>) {
 						mix,
 					)}
 				>
-					{label}
+					{children}
 				</button>
 			</>
+		);
+	};
+};
+
+/**
+ * The column of round controls in the map's top corner, holding whichever control parts it is
+ * given, in order; it hides itself while every control in it is still hidden.
+ *
+ * @example <GeoMap.Controls><GeoMap.ZoomIn aria-label="Zoom in" /><GeoMap.ZoomOut aria-label="Zoom out" /></GeoMap.Controls>
+ */
+GeoMap.Controls = function GeoMapControls(handle: Handle<GeoMap.ControlsProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="map-controls"
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({
+							position: "absolute",
+							zIndex: "6",
+							insetBlockStart: "0.75rem",
+							insetInlineEnd: "0.75rem",
+							display: "flex",
+							flexDirection: "column",
+							gap: "0.375rem",
+							"&:not(:has(> :not([hidden])))": { display: "none" },
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * Zooms in one step: a link to the closer view when the map has navigation, so it works
+ * without script, or a button the island reveals. It shows a plus unless given children.
+ *
+ * @example <GeoMap.ZoomIn aria-label="Zoom in" />
+ */
+GeoMap.ZoomIn = function GeoMapZoomIn(handle: Handle<GeoMap.ControlProps>) {
+	return () => <ZoomControl {...handle.props} control="zoom-in" />;
+};
+
+/**
+ * Zooms out one step, the same way as {@link GeoMap.ZoomIn}; it shows a minus unless given
+ * children.
+ *
+ * @example <GeoMap.ZoomOut aria-label="Zoom out" />
+ */
+GeoMap.ZoomOut = function GeoMapZoomOut(handle: Handle<GeoMap.ControlProps>) {
+	return () => <ZoomControl {...handle.props} control="zoom-out" />;
+};
+
+/** Props for {@link IslandControl}. */
+interface IslandControlProps extends GeoMap.ControlProps {
+	control: "reset" | "locate" | "fullscreen";
+	icon: RemixNode;
+}
+
+/** A control only the island can carry out, so it stays hidden until the island reveals it. */
+function IslandControl(handle: Handle<IslandControlProps>) {
+	return () => {
+		let { children, control, icon, mix, ...rest } = handle.props;
+		return (
+			<button
+				type="button"
+				hidden
+				aria-pressed={control === "fullscreen" ? "false" : undefined}
+				{...rest}
+				data-slot={`map-${control}`}
+				data-map-control={control}
+				mix={mergeMix(controlStyle(), mix)}
+			>
+				{children ?? icon}
+			</button>
+		);
+	};
+}
+
+/**
+ * Returns the map to the view it was drawn at, shown once the island runs; a compass unless
+ * given children.
+ *
+ * @example <GeoMap.Reset aria-label="Reset view" />
+ */
+GeoMap.Reset = function GeoMapReset(handle: Handle<GeoMap.ControlProps>) {
+	return () => (
+		<IslandControl
+			{...handle.props}
+			control="reset"
+			icon={<CompassIcon aria-hidden="true" size={18} />}
+		/>
+	);
+};
+
+/**
+ * Centres the map on the visitor's location, shown once the island runs; a crosshair unless
+ * given children.
+ *
+ * @example <GeoMap.Locate aria-label="Show my location" />
+ */
+GeoMap.Locate = function GeoMapLocate(handle: Handle<GeoMap.ControlProps>) {
+	return () => (
+		<IslandControl
+			{...handle.props}
+			control="locate"
+			icon={<LocateFixedIcon aria-hidden="true" size={18} />}
+		/>
+	);
+};
+
+/**
+ * Toggles the map full screen, shown once the island runs, with `aria-pressed` tracking the
+ * state; expanding corners unless given children.
+ *
+ * @example <GeoMap.Fullscreen aria-label="Full screen" />
+ */
+GeoMap.Fullscreen = function GeoMapFullscreen(handle: Handle<GeoMap.ControlProps>) {
+	return () => (
+		<IslandControl
+			{...handle.props}
+			control="fullscreen"
+			icon={<MaximizeIcon aria-hidden="true" size={18} />}
+		/>
+	);
+};
+
+/**
+ * What a style basemap shows on the server and without script, under the markers, such as a
+ * static image of the area. It is hidden once the island draws the live map.
+ *
+ * @example <GeoMap.Fallback><img src="/lisbon.webp" alt="" /></GeoMap.Fallback>
+ */
+GeoMap.Fallback = function GeoMapFallback(handle: Handle<GeoMap.FallbackProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				aria-hidden="true"
+				data-slot="map-fallback"
+				{...rest}
+				data-map-part="fallback"
+				mix={mergeMix(
+					[raw({ position: "absolute", zIndex: "-1", inset: "0", pointerEvents: "none" })],
+					mix,
+				)}
+			/>
 		);
 	};
 };

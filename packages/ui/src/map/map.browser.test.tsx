@@ -71,8 +71,12 @@ describe("GeoMap", () => {
 				labels={LABELS}
 				workerUrl={WORKER_URL}
 			>
-				<GeoMap.Marker at={ISLAND_CENTER} label="$120" href="/a" />
-				<GeoMap.Marker at={east} label="$240" href="/b" />
+				<GeoMap.Marker at={ISLAND_CENTER} href="/a">
+					$120
+				</GeoMap.Marker>
+				<GeoMap.Marker at={east} href="/b">
+					$240
+				</GeoMap.Marker>
 			</GeoMap>,
 		);
 		let stage = find(host, '[data-slot="map"]');
@@ -119,11 +123,18 @@ describe("GeoMap", () => {
 				zoom={11}
 				labels={LABELS}
 				workerUrl={WORKER_URL}
-				controls={["zoom", "reset", "fullscreen"]}
 				basemap={{ kind: "geojson", data: ISLAND, ground: "water" }}
 			>
-				<GeoMap.Marker at={[-31.95, 43.98]} label="$95" href="/c" />
-				<GeoMap.Area form="search" label="Search this area" />
+				<GeoMap.Marker at={[-31.95, 43.98]} href="/c">
+					$95
+				</GeoMap.Marker>
+				<GeoMap.Controls>
+					<GeoMap.ZoomIn aria-label="Zoom in" />
+					<GeoMap.ZoomOut aria-label="Zoom out" />
+					<GeoMap.Reset aria-label="Reset view" />
+					<GeoMap.Fullscreen aria-label="Full screen" />
+				</GeoMap.Controls>
+				<GeoMap.Area form="search">Search this area</GeoMap.Area>
 			</GeoMap>,
 		);
 		let stage = find(host, '[data-slot="map"]');
@@ -202,9 +213,15 @@ describe("GeoMap", () => {
 				workerUrl={WORKER_URL}
 				basemap={{ kind: "geojson", data: ISLAND }}
 			>
-				<GeoMap.Marker at={[-32, 44]} label="$120" href="/a" mapKey="a" />
-				<GeoMap.Marker at={[-31.997, 44.002]} label="$140" href="/b" mapKey="b" />
-				<GeoMap.Marker at={[-32.002, 44.001]} label="$95" href="/c" mapKey="c" />
+				<GeoMap.Marker at={[-32, 44]} href="/a" mapKey="a">
+					$120
+				</GeoMap.Marker>
+				<GeoMap.Marker at={[-31.997, 44.002]} href="/b" mapKey="b">
+					$140
+				</GeoMap.Marker>
+				<GeoMap.Marker at={[-32.002, 44.001]} href="/c" mapKey="c">
+					$95
+				</GeoMap.Marker>
 			</GeoMap>,
 		);
 		let stage = find(host, '[data-slot="map"]');
@@ -246,8 +263,12 @@ describe("GeoMap", () => {
 						labels={LABELS}
 						workerUrl={WORKER_URL}
 					>
-						<GeoMap.Marker at={ISLAND_CENTER} label="$120" href="/a" mapKey="a" />
-						<GeoMap.Marker at={[-31.99, 44.002]} label="$140" href="/b" mapKey="b" />
+						<GeoMap.Marker at={ISLAND_CENTER} href="/a" mapKey="a">
+							$120
+						</GeoMap.Marker>
+						<GeoMap.Marker at={[-31.99, 44.002]} href="/b" mapKey="b">
+							$140
+						</GeoMap.Marker>
 					</GeoMap>
 				</div>
 			</div>,
@@ -272,7 +293,8 @@ describe("GeoMap", () => {
 				labels={LABELS}
 				workerUrl={WORKER_URL}
 			>
-				<GeoMap.Marker at={ISLAND_CENTER} label="$120">
+				<GeoMap.Marker at={ISLAND_CENTER}>
+					$120
 					<GeoMap.Popup>
 						<p>Casa Azul, sleeps four</p>
 					</GeoMap.Popup>
@@ -301,7 +323,7 @@ describe("GeoMap", () => {
 				workerUrl={WORKER_URL}
 				basemap={{ kind: "geojson", data: ISLAND }}
 			>
-				<GeoMap.Marker at={[-31.8, 44]} label="$1,280 per night" />
+				<GeoMap.Marker at={[-31.8, 44]}>$1,280 per night</GeoMap.Marker>
 			</GeoMap>,
 			320,
 			400,

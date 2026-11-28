@@ -86,13 +86,8 @@ export const ISLAND: MapFeatureCollection = {
 	],
 };
 
-/** Every string a map needs, in English. */
+/** The strings a map's bubbles and island speak, in English. */
 export const LABELS: GeoMap.Labels = {
-	zoomIn: "Zoom in",
-	zoomOut: "Zoom out",
-	reset: "Reset view",
-	locate: "Show my location",
-	fullscreen: "Full screen",
 	cluster: "{count} stays",
 	gestureHint: "Use two fingers to move the map",
 };

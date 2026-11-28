@@ -37,13 +37,18 @@ function renderMap(zoom: number, current?: string) {
 			{STAYS.map((stay) => (
 				<GeoMap.Marker
 					at={stay.at}
-					label={stay.price}
 					href={`/stays/${stay.id}`}
 					mapKey={stay.id}
 					current={stay.id === current}
-				/>
+				>
+					{stay.price}
+				</GeoMap.Marker>
 			))}
-			<GeoMap.Area form="search" label="Search this area" />
+			<GeoMap.Area form="search">Search this area</GeoMap.Area>
+			<GeoMap.Controls>
+				<GeoMap.ZoomIn aria-label="Zoom in" />
+				<GeoMap.ZoomOut aria-label="Zoom out" />
+			</GeoMap.Controls>
 		</GeoMap>,
 	);
 }
@@ -89,10 +94,10 @@ describe("GeoMap on the server", () => {
 	test("links the zoom controls to the next views", async () => {
 		let html = await renderMap(11);
 		expect(html).toMatch(
-			/<a[^>]*href="\/stays\?center=-32,44&amp;zoom=12"[^>]*aria-label="Zoom in"/,
+			/<a(?=[^>]*href="\/stays\?center=-32,44&amp;zoom=12")[^>]*aria-label="Zoom in"/,
 		);
 		expect(html).toMatch(
-			/<a[^>]*href="\/stays\?center=-32,44&amp;zoom=10"[^>]*aria-label="Zoom out"/,
+			/<a(?=[^>]*href="\/stays\?center=-32,44&amp;zoom=10")[^>]*aria-label="Zoom out"/,
 		);
 	});
 
@@ -107,7 +112,11 @@ describe("GeoMap on the server", () => {
 
 	test("hides the zoom buttons when the map has no navigation", async () => {
 		let html = await renderToString(
-			<GeoMap id="plain" label="Plain" center={[0, 0]} zoom={3} labels={LABELS} />,
+			<GeoMap id="plain" label="Plain" center={[0, 0]} zoom={3} labels={LABELS}>
+				<GeoMap.Controls>
+					<GeoMap.ZoomIn aria-label="Zoom in" />
+				</GeoMap.Controls>
+			</GeoMap>,
 		);
 		expect(html).toMatch(/<button[^>]*hidden[^>]*aria-label="Zoom in"/);
 		expect(html).not.toContain("href=");
@@ -121,5 +130,23 @@ describe("GeoMap on the server", () => {
 			/<input[^>]*name="bounds"[^>]*value="-32.17578,43\.\d+,-31.82422,44\.\d+"/,
 		);
 		expect(html).toMatch(/<button[^>]*type="submit"[^>]*form="search"[^>]*hidden/);
+	});
+
+	test("draws only the controls it is given, and a style basemap's fallback under the markers", async () => {
+		let html = await renderToString(
+			<GeoMap id="plain" label="Plain" center={ISLAND_CENTER} zoom={11} labels={LABELS}>
+				<GeoMap.Fallback>
+					<img src="/island.webp" alt="" />
+				</GeoMap.Fallback>
+				<GeoMap.Controls>
+					<GeoMap.Locate aria-label="Show my location" />
+				</GeoMap.Controls>
+			</GeoMap>,
+		);
+		expect(html).toMatch(
+			/<button[^>]*hidden[^>]*aria-label="Show my location"[^>]*data-map-control="locate"/,
+		);
+		expect(html).not.toContain('data-map-control="zoom-in"');
+		expect(html).toMatch(/data-map-part="fallback"[^>]*>.*island\.webp/);
 	});
 });
