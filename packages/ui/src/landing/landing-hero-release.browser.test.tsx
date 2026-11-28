@@ -13,6 +13,7 @@ import { render } from "remix/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 import { cdp } from "vitest/browser";
 
+import { LandingHeader } from "./landing-header.js";
 import { LandingHero } from "./landing-hero.js";
 
 /** Mounts a hero with every part and returns the host. */
@@ -21,15 +22,22 @@ function mount(entrance: boolean): HTMLElement {
 	host.style.width = "1024px";
 	document.body.appendChild(host);
 	render(
-		<LandingHero
-			entrance={entrance}
-			eyebrow="New"
-			title="Ship the release"
-			description="A lead."
-			actions={<a href="/start">Start</a>}
-			release={<a href="/changelog/8-1">v8.1 — released Oct 28</a>}
-			media={<div style="height: 200px">Shot</div>}
-		/>,
+		<LandingHero entrance={entrance}>
+			<LandingHero.Header>
+				<LandingHeader.Eyebrow>New</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Ship the release</LandingHeader.Title>
+				<LandingHeader.Description>A lead.</LandingHeader.Description>
+				<LandingHeader.Actions>
+					<a href="/start">Start</a>
+				</LandingHeader.Actions>
+				<LandingHeader.Release>
+					<a href="/changelog/8-1">v8.1 — released Oct 28</a>
+				</LandingHeader.Release>
+			</LandingHero.Header>
+			<LandingHero.Media>
+				<div style="height: 200px">Shot</div>
+			</LandingHero.Media>
+		</LandingHero>,
 		{ container: host },
 	);
 	return host;

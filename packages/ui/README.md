@@ -281,10 +281,9 @@ Landing bands, composition craft and animated visuals. Every piece imports from
 
 **Building blocks**
 
-- `LandingHero` — eyebrow, display title, lead, `CtaGroup`, `note`, `proof`, media (`mediaPlacement`: `below` | `end` | `background`).
 - `SiteHeader` — sticky bar from parts (`.Brand`, `.Nav`, `.Link`, `.Group`, `.Panel`, `.Actions`, `.Action`, `.Tools`, `.Sheet`) written once for the bar and the phone sheet (`variant`, `collapseAt`, `prefetch`).
-- `LandingHero` — hero from parts (`.Header` taking `LandingHeader` parts, `.Media` with `variant="background"`, `.Backdrop`, `.Below`; `layout`: `stack` | `split`).
 - `SiteFooter` — page footer from parts (`.Brand`, `.Columns`, `.Newsletter`, `.Bottom`, `.Wordmark`); link columns never leave a short last row.
+- `LandingHero` — hero from parts (`.Header` taking `LandingHeader` parts, `.Media` with `variant="background"`, `.Backdrop`, `.Below`; `layout`: `stack` | `split`).
 - `ProofStrip` — compact ruled band for `LogoCloud` and/or `StatStrip` children.
 - `FeatureBand` — a `LandingHeader` over `.Body`, or `.Copy` beside `.Media` in the order written (`layout`: `split` | `grid` | `steps` | `stage` | `timeline`, `lean`).
 - `PricingBand` — plan cards from parts (`.Plans`, `.Plan`, `.PlanHeader`, `.Name`, `.Price`, `.Period`, `.Description`, `.Action`); a `featured` plan inverts and leads on phones.

@@ -12,6 +12,7 @@ import type { RemixNode } from "remix/component";
 import { render } from "remix/component/test";
 import { describe, expect, test } from "vitest";
 
+import { LandingHeader } from "./landing-header.js";
 import { LandingHero } from "./landing-hero.js";
 
 import "../reset.css";
@@ -51,19 +52,22 @@ describe("LandingHero on a phone", () => {
 		"keeps %s-aligned copy and wide media inside the band's content box",
 		(align) => {
 			let host = mountPhone(
-				<LandingHero
-					align={align}
-					title="Billing for API-first companies"
-					description="Meter usage, price it on any plan and send the invoice, from one API."
-					media={wideMedia()}
-				/>,
+				<LandingHero>
+					<LandingHero.Header layout={align === "center" ? "center" : "stack"}>
+						<LandingHeader.Title>Billing for API-first companies</LandingHeader.Title>
+						<LandingHeader.Description>
+							Meter usage, price it on any plan and send the invoice, from one API.
+						</LandingHeader.Description>
+					</LandingHero.Header>
+					<LandingHero.Media>{wideMedia()}</LandingHero.Media>
+				</LandingHero>,
 			);
 			let section = host.querySelector<HTMLElement>("section")!;
 			let style = getComputedStyle(section);
 			let contentBox =
 				section.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
 
-			for (let name of ["landing-hero-copy", "landing-hero-media"]) {
+			for (let name of ["landing-header", "landing-hero-media"]) {
 				let column = host.querySelector<HTMLElement>(`[data-slot="${name}"]`)!;
 				expect(column.getBoundingClientRect().width).toBeLessThanOrEqual(contentBox);
 			}
@@ -73,10 +77,14 @@ describe("LandingHero on a phone", () => {
 
 	test("balances the note's lines so it never ends on one word", () => {
 		let host = mountPhone(
-			<LandingHero
-				title="Plan the week"
-				note="Free for up to four people. Also on Mac, Windows and the web."
-			/>,
+			<LandingHero>
+				<LandingHero.Header>
+					<LandingHeader.Title>Plan the week</LandingHeader.Title>
+					<LandingHeader.Note>
+						Free for up to four people. Also on Mac, Windows and the web.
+					</LandingHeader.Note>
+				</LandingHero.Header>
+			</LandingHero>,
 		);
 		let note = host.querySelector<HTMLElement>('[data-slot="landing-hero-note"]')!;
 
