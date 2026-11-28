@@ -1,13 +1,13 @@
 /**
  * The box at the end of a pull request that answers "can I merge, and if not, why?": one ruled
- * row per precondition (reviews, checks, conflicts), then a split merge button whose method menu
- * is a native radio group. Merging is a plain form POST, so the whole box works without script.
+ * row part per precondition (reviews, checks, conflicts), then a split merge button whose method
+ * menu is a native radio group. Merging is a plain form POST, so the whole box works without script.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps } from "remix/component";
 
 import {
 	CheckIcon,
@@ -36,9 +36,6 @@ import { Popover } from "../components/popover.js";
 /** The methods offered when `methods` is unset, in the order the menu lists them. */
 const DEFAULT_METHODS: MergeBox.Method[] = ["merge", "squash", "rebase"];
 
-/** The rows a box draws, top to bottom, when each is given. */
-const ROW_ORDER: (keyof MergeBox.Rows)[] = ["reviews", "checks", "conflicts"];
-
 /** The field name the chosen method posts under. */
 const METHOD_FIELD = "method";
 
@@ -58,29 +55,7 @@ export namespace MergeBox {
 	/** The tone a row reads in: met is `success`, waiting `warning`, failing `danger`. */
 	export type Tone = "success" | "warning" | "danger" | "neutral";
 
-	/** One precondition. */
-	export interface Row {
-		/** Picks the row's icon and color, so met, waiting and failing read apart at a glance. */
-		tone: Tone;
-		/** The row's claim ("1 approving review", "All checks have passed"). */
-		title: RemixNode;
-		/** One sentence under the title ("24 successful checks"). */
-		detail?: RemixNode;
-		/** Content below the row's text, such as a `CheckRuns` list. */
-		children?: RemixNode;
-	}
-
-	/** The precondition rows, drawn in this order when given. */
-	export interface Rows {
-		/** Whether the required reviews are in. */
-		reviews?: Row;
-		/** How the checks stand, with room for a `CheckRuns` list as its children. */
-		checks?: Row;
-		/** Whether the branch merges cleanly into its base. */
-		conflicts?: Row;
-	}
-
-	/** Every string the box shows, so an app translates each one. */
+	/** Every string the merge control shows, so an app translates each one. */
 	export interface Labels {
 		/** Each method's button text ("Merge pull request", "Squash and merge", "Rebase and merge"). */
 		methods: Record<Method, string>;
@@ -89,71 +64,76 @@ export namespace MergeBox {
 		/** The menu toggle's name and the menu's legend ("Choose a merge method"). */
 		chooseMethod: string;
 		/**
-		 * One sentence per state: for `blocked` and `conflicts` the reason the button is disabled,
-		 * for `merged` and `closed` the outcome, and for `ready` an optional hint.
+		 * One sentence per open state: for `blocked` and `conflicts` the reason the button is
+		 * disabled, and for `ready` an optional hint.
 		 */
 		status: Partial<Record<State, string>>;
 	}
 
 	/** Props accepted by {@link MergeBox}; the host is a `<section>`. */
-	export interface Props extends Omit<TagProps<"section">, "children"> {
-		/** Enables the merge button only at `ready`, and swaps it for the outcome once settled. */
+	export interface Props extends TagProps<"section"> {
+		/** Enables the merge button only at `ready`, and picks the settled outcome's icon. */
 		state: State;
-		/** The preconditions shown above the button; an omitted row is left out. */
-		rows?: Rows;
+	}
+
+	/** What a box hands its parts. */
+	export interface Context {
+		id: string;
+		state: State;
+	}
+
+	/** Every native `<div>` attribute, plus how the precondition stands. */
+	export interface RowProps extends TagProps<"div"> {
+		/** Picks the row's icon and color, so met, waiting and failing read apart at a glance. */
+		tone: Tone;
+	}
+
+	/** Every native `<span>` attribute. */
+	export interface RowTextProps extends TagProps<"span"> {}
+
+	/** Every native `<div>` attribute. */
+	export interface DivProps extends TagProps<"div"> {}
+
+	/** Every native `<form>` attribute, plus what the merge posts and how the menu reads. */
+	export interface ControlProps extends Omit<TagProps<"form">, "method"> {
+		/** Where the form posts; the body carries `method` and any hidden fields among the children. */
+		action: string;
 		/** The methods offered. @default ["merge", "squash", "rebase"] */
 		methods?: Method[];
 		/** The method chosen when the box renders. Defaults to the first of `methods`. */
 		defaultMethod?: Method;
-		/** Where the form posts; the body carries `method` and any `fields`. */
-		action: string;
-		/** Extra hidden fields posted with the merge, such as a CSRF token. */
-		fields?: RemixNode;
-		/** What follows a settled pull request, such as a "Delete branch" form. */
-		followUp?: RemixNode;
-		/** Every string the box shows, so it reads in any language. */
+		/** Every string the control shows, so it reads in any language. */
 		labels: Labels;
 	}
+
+	/** Every native `<p>` attribute. */
+	export interface OutcomeMessageProps extends TagProps<"p"> {}
 }
 
 /**
- * Renders the precondition rows, then the merge control or the outcome. While the request can't
- * merge, both halves of the split button stay on screen, disabled, and the sentence naming why is
- * their `aria-describedby`. The method menu is a native popover of radios posting `method`, and
- * the button names the chosen method through CSS, so the box needs no island at all.
+ * Renders the box around its parts: the {@link MergeBox.Row} preconditions, then a
+ * {@link MergeBox.Control} while the request is open or a {@link MergeBox.Outcome} once it is
+ * settled, each in the order written and ruled from the one before.
  *
  * @param handle Runtime handle carrying the host `<section>`'s props.
  * @returns The render function producing the box's markup.
  * @example
- * <MergeBox
- * 	state="ready"
- * 	action={href("pulls.merge", { number })}
- * 	rows={{
- * 		reviews: { tone: "success", title: t("pr.approved", { count: 1 }) },
- * 		checks: { tone: "success", title: t("pr.checksPassed"), children: <CheckRuns runs={runs} labels={checkLabels} /> },
- * 		conflicts: { tone: "success", title: t("pr.noConflicts") },
- * 	}}
- * 	labels={mergeLabels}
- * />
+ * <MergeBox state="ready">
+ * 	<MergeBox.Row tone="success"><MergeBox.RowTitle>{t("pr.approved", { count: 1 })}</MergeBox.RowTitle></MergeBox.Row>
+ * 	<MergeBox.Control action={href("pulls.merge", { number })} labels={mergeLabels} />
+ * </MergeBox>
+ * @example
+ * <MergeBox state="merged">
+ * 	<MergeBox.Outcome>
+ * 		<MergeBox.OutcomeMessage>{t("pr.merged")}</MergeBox.OutcomeMessage>
+ * 		<MergeBox.FollowUp><Button>{t("pr.deleteBranch")}</Button></MergeBox.FollowUp>
+ * 	</MergeBox.Outcome>
+ * </MergeBox>
  */
-export function MergeBox(handle: Handle<MergeBox.Props>) {
+export function MergeBox(handle: Handle<MergeBox.Props, MergeBox.Context>) {
 	return () => {
-		let {
-			state,
-			rows = {},
-			methods = DEFAULT_METHODS,
-			defaultMethod,
-			action,
-			fields,
-			followUp,
-			labels,
-			mix,
-			...rest
-		} = handle.props;
-		let given = ROW_ORDER.flatMap((key) => {
-			let row = rows[key];
-			return row === undefined ? [] : [{ key, row }];
-		});
+		let { state, mix, ...rest } = handle.props;
+		handle.context.set({ id: handle.id, state });
 
 		return (
 			<Card
@@ -161,84 +141,95 @@ export function MergeBox(handle: Handle<MergeBox.Props>) {
 				data-slot="merge-box"
 				data-state={state}
 				mix={mergeMix([raw({ overflow: "clip" }), minIs(0)], mix)}
-			>
-				{given.map(({ key, row }) => (
-					<MergeBoxRow key={key} name={key} row={row} />
-				))}
-				{state === "merged" || state === "closed" ? (
-					<MergeBoxOutcome state={state} message={labels.status[state]} followUp={followUp} />
-				) : (
-					<MergeBoxControl
-						id={handle.id}
-						state={state}
-						methods={methods}
-						defaultMethod={
-							defaultMethod !== undefined && methods.includes(defaultMethod)
-								? defaultMethod
-								: (methods[0] ?? "merge")
-						}
-						action={action}
-						fields={fields}
-						labels={labels}
-					/>
-				)}
-			</Card>
+			/>
 		);
 	};
-}
-
-/** Props for {@link MergeBoxRow}. */
-interface MergeBoxRowProps {
-	name: keyof MergeBox.Rows;
-	row: MergeBox.Row;
 }
 
 /**
  * One precondition as a ruled row: a toned icon whose shape follows the tone (✓ met, ● waiting,
- * ✗ failing), the title, the detail, then any content such as the check list.
+ * ✗ failing), then a column holding the title, detail and body in the order written.
  *
- * @param handle Runtime handle carrying the row.
+ * @param handle Runtime handle carrying the host `<div>`'s props.
  * @returns The render function producing the row.
  */
-function MergeBoxRow(handle: Handle<MergeBoxRowProps>) {
+MergeBox.Row = function MergeBoxRow(handle: Handle<MergeBox.RowProps>) {
 	return () => {
-		let { name, row } = handle.props;
+		let { tone, children, mix, ...rest } = handle.props;
 
 		return (
 			<div
 				data-slot="merge-box-row"
-				data-row={name}
-				data-tone={row.tone}
-				mix={[
-					flex(),
-					gap(3),
-					p(4),
-					minIs(0),
-					when("& + &", raw({ borderBlockStart: "1px solid var(--ui-neutral-border)" })),
-				]}
+				{...rest}
+				data-tone={tone}
+				mix={mergeMix(
+					[
+						flex(),
+						gap(3),
+						p(4),
+						minIs(0),
+						when("& + &", raw({ borderBlockStart: "1px solid var(--ui-neutral-border)" })),
+					],
+					mix,
+				)}
 			>
-				<ToneIcon tone={row.tone} />
-				<div mix={[flex(), flexCol(), gap(1), grow(), minIs(0)]}>
-					<span
-						data-slot="merge-box-row-title"
-						mix={[weight("semibold"), fg("neutral.emphasis"), leading(1.4), pretty()]}
-					>
-						{row.title}
-					</span>
-					{row.detail === undefined ? null : (
-						<span
-							data-slot="merge-box-row-detail"
-							mix={[text("sm"), fg("neutral.muted"), pretty()]}
-						>
-							{row.detail}
-						</span>
-					)}
-					{row.children === undefined ? null : <div mix={[minIs(0), pb(1)]}>{row.children}</div>}
-				</div>
+				<ToneIcon tone={tone} />
+				<div mix={[flex(), flexCol(), gap(1), grow(), minIs(0)]}>{children}</div>
 			</div>
 		);
 	};
-}
+};
+
+/**
+ * The row's claim, such as "1 approving review" or "All checks have passed".
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the title.
+ */
+MergeBox.RowTitle = function MergeBoxRowTitle(handle: Handle<MergeBox.RowTextProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="merge-box-row-title"
+				{...rest}
+				mix={mergeMix([weight("semibold"), fg("neutral.emphasis"), leading(1.4), pretty()], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * One muted sentence under the row's title, such as "24 successful checks".
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the detail.
+ */
+MergeBox.RowDetail = function MergeBoxRowDetail(handle: Handle<MergeBox.RowTextProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="merge-box-row-detail"
+				{...rest}
+				mix={mergeMix([text("sm"), fg("neutral.muted"), pretty()], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * Content below the row's text, such as a `CheckRuns` list.
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the body.
+ */
+MergeBox.RowBody = function MergeBoxRowBody(handle: Handle<MergeBox.DivProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return <div data-slot="merge-box-row-body" {...rest} mix={mergeMix([minIs(0), pb(1)], mix)} />;
+	};
+};
 
 /** Props for {@link ToneIcon}. */
 interface ToneIconProps {
@@ -301,30 +292,33 @@ function ToneGlyph(handle: Handle<ToneIconProps>) {
 	};
 }
 
-/** Props for {@link MergeBoxControl}. */
-interface MergeBoxControlProps {
-	id: string;
-	state: MergeBox.State;
-	methods: MergeBox.Method[];
-	defaultMethod: MergeBox.Method;
-	action: string;
-	fields?: RemixNode;
-	labels: MergeBox.Labels;
-}
-
 /**
  * The merge form: a submit button joined to a toggle that opens the method menu, and the
  * state's sentence. Each method's label sits in the submit button and only the checked radio's
  * shows, so the button's text and accessible name follow the choice with no script. The submit
  * button states `formmethod` because the `method` radios shadow `form.method` for any script that
- * reads it. Space picks a method in the menu, Escape closes it, and Enter merges.
+ * reads it. Space picks a method in the menu, Escape closes it, and Enter merges. Hidden fields
+ * among the children, such as a CSRF token, post with the merge.
  *
- * @param handle Runtime handle carrying the form's inputs.
+ * @param handle Runtime handle carrying the host `<form>`'s props.
  * @returns The render function producing the form.
  */
-function MergeBoxControl(handle: Handle<MergeBoxControlProps>) {
+MergeBox.Control = function MergeBoxControl(handle: Handle<MergeBox.ControlProps>) {
 	return () => {
-		let { id, state, methods, defaultMethod, action, fields, labels } = handle.props;
+		let {
+			action,
+			methods = DEFAULT_METHODS,
+			defaultMethod: requested,
+			labels,
+			children,
+			mix,
+			...rest
+		} = handle.props;
+		let box = handle.context.get(MergeBox) as MergeBox.Context | undefined;
+		let id = box?.id ?? handle.id;
+		let state = box?.state ?? "ready";
+		let defaultMethod =
+			requested !== undefined && methods.includes(requested) ? requested : (methods[0] ?? "merge");
 		let menuId = `${id}-methods`;
 		let statusId = `${id}-status`;
 		let disabled = state !== "ready";
@@ -341,23 +335,27 @@ function MergeBoxControl(handle: Handle<MergeBoxControlProps>) {
 
 		return (
 			<form
+				data-slot="merge-box-form"
+				{...rest}
 				method="post"
 				action={action}
-				data-slot="merge-box-form"
-				mix={[
-					flex(),
-					flexWrap(),
-					items("center"),
-					gap(3),
-					p(4),
-					raw({
-						borderBlockStart: "1px solid var(--ui-neutral-border)",
-						"&:first-child": { borderBlockStart: "none" },
-					}),
-					raw(chosenRules),
-				]}
+				mix={mergeMix(
+					[
+						flex(),
+						flexWrap(),
+						items("center"),
+						gap(3),
+						p(4),
+						raw({
+							borderBlockStart: "1px solid var(--ui-neutral-border)",
+							"&:first-child": { borderBlockStart: "none" },
+						}),
+						raw(chosenRules),
+					],
+					mix,
+				)}
 			>
-				{fields}
+				{children}
 				<Group>
 					<Button
 						type="submit"
@@ -426,7 +424,7 @@ function MergeBoxControl(handle: Handle<MergeBoxControlProps>) {
 			</form>
 		);
 	};
-}
+};
 
 /** Props for {@link MethodOption}. */
 interface MethodOptionProps {
@@ -493,38 +491,38 @@ function MethodOption(handle: Handle<MethodOptionProps>) {
 	};
 }
 
-/** Props for {@link MergeBoxOutcome}. */
-interface MergeBoxOutcomeProps {
-	state: "merged" | "closed";
-	message?: string;
-	followUp?: RemixNode;
-}
-
 /**
- * The settled box: the outcome with its icon, and the follow-up beside it, such as "Delete branch".
+ * The settled box: the outcome's icon (merged or closed, from the box's state), then the
+ * message and follow-up in the order written, such as "Delete branch".
  *
- * @param handle Runtime handle carrying the outcome.
+ * @param handle Runtime handle carrying the host `<div>`'s props.
  * @returns The render function producing the outcome row.
  */
-function MergeBoxOutcome(handle: Handle<MergeBoxOutcomeProps>) {
+MergeBox.Outcome = function MergeBoxOutcome(handle: Handle<MergeBox.DivProps>) {
 	return () => {
-		let { state, message, followUp } = handle.props;
+		let { children, mix, ...rest } = handle.props;
+		let box = handle.context.get(MergeBox) as MergeBox.Context | undefined;
+		let state = box?.state === "closed" ? "closed" : "merged";
 
 		return (
 			<div
 				data-slot="merge-box-outcome"
+				{...rest}
 				data-state={state}
-				mix={[
-					flex(),
-					flexWrap(),
-					items("center"),
-					gap(3),
-					p(4),
-					raw({
-						borderBlockStart: "1px solid var(--ui-neutral-border)",
-						"&:first-child": { borderBlockStart: "none" },
-					}),
-				]}
+				mix={mergeMix(
+					[
+						flex(),
+						flexWrap(),
+						items("center"),
+						gap(3),
+						p(4),
+						raw({
+							borderBlockStart: "1px solid var(--ui-neutral-border)",
+							"&:first-child": { borderBlockStart: "none" },
+						}),
+					],
+					mix,
+				)}
 			>
 				<span
 					aria-hidden="true"
@@ -543,20 +541,45 @@ function MergeBoxOutcome(handle: Handle<MergeBoxOutcomeProps>) {
 				>
 					{state === "merged" ? <GitMergeIcon size={16} /> : <GitPullRequestClosedIcon size={16} />}
 				</span>
-				{message === undefined ? null : (
-					<p
-						data-slot="merge-box-status"
-						mix={[raw({ margin: 0, flex: "1 1 12rem" }), minIs(0), weight("medium"), pretty()]}
-					>
-						{message}
-					</p>
-				)}
-				{followUp === undefined ? null : (
-					<div data-slot="merge-box-follow-up" mix={[shrink(0)]}>
-						{followUp}
-					</div>
-				)}
+				{children}
 			</div>
 		);
 	};
-}
+};
+
+/**
+ * The settled request's outcome, such as "Pull request successfully merged and closed".
+ *
+ * @param handle Runtime handle carrying the host `<p>`'s props.
+ * @returns The render function producing the message.
+ */
+MergeBox.OutcomeMessage = function MergeBoxOutcomeMessage(
+	handle: Handle<MergeBox.OutcomeMessageProps>,
+) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<p
+				data-slot="merge-box-status"
+				{...rest}
+				mix={mergeMix(
+					[raw({ margin: 0, flex: "1 1 12rem" }), minIs(0), weight("medium"), pretty()],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * What follows a settled request beside its message, such as a "Delete branch" form.
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the follow-up.
+ */
+MergeBox.FollowUp = function MergeBoxFollowUp(handle: Handle<MergeBox.DivProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return <div data-slot="merge-box-follow-up" {...rest} mix={mergeMix([shrink(0)], mix)} />;
+	};
+};

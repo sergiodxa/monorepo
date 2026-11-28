@@ -55,17 +55,27 @@ const LABELS: MergeBox.Labels = {
 	status: {
 		blocked: "Merging is blocked: 1 approving review is required.",
 		conflicts: "This branch has conflicts that must be resolved before it can merge.",
-		merged: "Pull request merged and closed",
-		closed: "Pull request closed without merging",
 	},
 };
 
 /** Every precondition met. */
-const READY_ROWS: MergeBox.Rows = {
-	reviews: { tone: "success", title: "Changes approved", detail: "1 approving review" },
-	checks: { tone: "success", title: "All checks have passed", detail: "24 successful checks" },
-	conflicts: { tone: "success", title: "No conflicts with base branch" },
-};
+function ReadyRows() {
+	return () => (
+		<>
+			<MergeBox.Row tone="success">
+				<MergeBox.RowTitle>Changes approved</MergeBox.RowTitle>
+				<MergeBox.RowDetail>1 approving review</MergeBox.RowDetail>
+			</MergeBox.Row>
+			<MergeBox.Row tone="success">
+				<MergeBox.RowTitle>All checks have passed</MergeBox.RowTitle>
+				<MergeBox.RowDetail>24 successful checks</MergeBox.RowDetail>
+			</MergeBox.Row>
+			<MergeBox.Row tone="success">
+				<MergeBox.RowTitle>No conflicts with base branch</MergeBox.RowTitle>
+			</MergeBox.Row>
+		</>
+	);
+}
 
 /** Mounts `node` in a host `width` pixels wide and returns the host. */
 function mount(node: JSX.Element, width = 720): HTMLElement {
@@ -117,20 +127,24 @@ afterEach(() => {
 describe("MergeBox", () => {
 	test("draws one ruled row per precondition with a toned icon, title and detail", () => {
 		let host = mount(
-			<MergeBox
-				state="blocked"
-				action="/merge"
-				labels={LABELS}
-				rows={{
-					reviews: { tone: "warning", title: "Review required", detail: "1 approval needed" },
-					checks: { tone: "danger", title: "Some checks failed" },
-					conflicts: { tone: "success", title: "No conflicts with base branch" },
-				}}
-			/>,
+			<MergeBox state="blocked">
+				<MergeBox.Row tone="warning" data-row="reviews">
+					<MergeBox.RowTitle>Review required</MergeBox.RowTitle>
+					<MergeBox.RowDetail>1 approval needed</MergeBox.RowDetail>
+				</MergeBox.Row>
+				<MergeBox.Row tone="danger" data-row="checks">
+					<MergeBox.RowTitle>Some checks failed</MergeBox.RowTitle>
+				</MergeBox.Row>
+				<MergeBox.Row tone="success" data-row="conflicts">
+					<MergeBox.RowTitle>No conflicts with base branch</MergeBox.RowTitle>
+				</MergeBox.Row>
+				<MergeBox.Control action="/merge" labels={LABELS} />
+			</MergeBox>,
 		);
 		let rows = [...host.querySelectorAll<HTMLElement>('[data-slot="merge-box-row"]')];
 
 		expect(rows.map((row) => row.dataset.row)).toEqual(["reviews", "checks", "conflicts"]);
+		expect(rows[1]!.querySelector('[data-slot="merge-box-row-detail"]')).toBeNull();
 		expect(rows.map((row) => row.dataset.tone)).toEqual(["warning", "danger", "success"]);
 		expect(find(rows[0]!, '[data-slot="merge-box-row-detail"]').textContent).toBe(
 			"1 approval needed",
@@ -145,48 +159,48 @@ describe("MergeBox", () => {
 
 	test("holds a CheckRuns list inside the checks row", () => {
 		let host = mount(
-			<MergeBox
-				state="ready"
-				action="/merge"
-				labels={LABELS}
-				rows={{
-					checks: {
-						tone: "success",
-						title: "All checks have passed",
-						children: (
-							<CheckRuns
-								runs={[{ name: "test", state: "success" }]}
-								labels={{
-									counts: {
-										failure: (n) => `${n} failing`,
-										pending: (n) => `${n} pending`,
-										success: (n) => `${n} successful`,
-										skipped: (n) => `${n} skipped`,
-										cancelled: (n) => `${n} cancelled`,
-									},
-									summary: (list, total) => `${list} ${total === 1 ? "check" : "checks"}`,
-									states: {
-										failure: "Failed",
-										pending: "In progress",
-										success: "Passed",
-										skipped: "Skipped",
-										cancelled: "Cancelled",
-									},
-									details: "Details",
-									empty: "No checks",
-								}}
-							/>
-						),
-					},
-				}}
-			/>,
+			<MergeBox state="ready">
+				<MergeBox.Row tone="success" data-row="checks">
+					<MergeBox.RowTitle>All checks have passed</MergeBox.RowTitle>
+					<MergeBox.RowBody>
+						<CheckRuns
+							runs={[{ name: "test", state: "success" }]}
+							labels={{
+								counts: {
+									failure: (n) => `${n} failing`,
+									pending: (n) => `${n} pending`,
+									success: (n) => `${n} successful`,
+									skipped: (n) => `${n} skipped`,
+									cancelled: (n) => `${n} cancelled`,
+								},
+								summary: (list, total) => `${list} ${total === 1 ? "check" : "checks"}`,
+								states: {
+									failure: "Failed",
+									pending: "In progress",
+									success: "Passed",
+									skipped: "Skipped",
+									cancelled: "Cancelled",
+								},
+								details: "Details",
+								empty: "No checks",
+							}}
+						/>
+					</MergeBox.RowBody>
+				</MergeBox.Row>
+				<MergeBox.Control action="/merge" labels={LABELS} />
+			</MergeBox>,
 		);
 
 		expect(find(host, '[data-row="checks"] summary').textContent).toContain("1 successful check");
 	});
 
 	test("merges with the method picked from the menu, by keyboard alone", async () => {
-		let host = mount(<MergeBox state="ready" action="/merge" labels={LABELS} rows={READY_ROWS} />);
+		let host = mount(
+			<MergeBox state="ready">
+				<ReadyRows />
+				<MergeBox.Control action="/merge" labels={LABELS} />
+			</MergeBox>,
+		);
 		let form = find<HTMLFormElement>(host, "form");
 		let submit = find<HTMLButtonElement>(host, '[data-slot="merge-box-submit"]');
 		let toggle = find<HTMLButtonElement>(host, '[data-slot="merge-box-toggle"]');
@@ -223,14 +237,16 @@ describe("MergeBox", () => {
 
 	test("starts on the default method and posts any extra fields", async () => {
 		let host = mount(
-			<MergeBox
-				state="ready"
-				action="/merge"
-				labels={LABELS}
-				methods={["squash", "rebase"]}
-				defaultMethod="rebase"
-				fields={<input type="hidden" name="csrf" value="token" />}
-			/>,
+			<MergeBox state="ready">
+				<MergeBox.Control
+					action="/merge"
+					labels={LABELS}
+					methods={["squash", "rebase"]}
+					defaultMethod="rebase"
+				>
+					<input type="hidden" name="csrf" value="token" />
+				</MergeBox.Control>
+			</MergeBox>,
 		);
 		let form = find<HTMLFormElement>(host, "form");
 
@@ -246,7 +262,10 @@ describe("MergeBox", () => {
 	test("fills the button with the checks' success colour only when it can merge", () => {
 		let fill = (state: MergeBox.State) => {
 			let host = mount(
-				<MergeBox state={state} action="/merge" labels={LABELS} rows={READY_ROWS} />,
+				<MergeBox state={state}>
+					<ReadyRows />
+					<MergeBox.Control action="/merge" labels={LABELS} />
+				</MergeBox>,
 			);
 			let submit = getComputedStyle(find(host, '[data-slot="merge-box-submit"]')).backgroundColor;
 			let met = getComputedStyle(
@@ -267,7 +286,10 @@ describe("MergeBox", () => {
 	for (let state of ["blocked", "conflicts"] as const) {
 		test(`keeps the button on screen when ${state}, disabled and described by its reason`, async () => {
 			let host = mount(
-				<MergeBox state={state} action="/merge" labels={LABELS} rows={READY_ROWS} />,
+				<MergeBox state={state}>
+					<ReadyRows />
+					<MergeBox.Control action="/merge" labels={LABELS} />
+				</MergeBox>,
 			);
 			let submit = find<HTMLButtonElement>(host, '[data-slot="merge-box-submit"]');
 			let toggle = find<HTMLButtonElement>(host, '[data-slot="merge-box-toggle"]');
@@ -289,16 +311,16 @@ describe("MergeBox", () => {
 
 	test("replaces the control with the outcome and its follow-up once merged", () => {
 		let host = mount(
-			<MergeBox
-				state="merged"
-				action="/merge"
-				labels={LABELS}
-				followUp={
-					<form method="post" action="/branches/delete">
-						<button type="submit">Delete branch</button>
-					</form>
-				}
-			/>,
+			<MergeBox state="merged">
+				<MergeBox.Outcome>
+					<MergeBox.OutcomeMessage>Pull request merged and closed</MergeBox.OutcomeMessage>
+					<MergeBox.FollowUp>
+						<form method="post" action="/branches/delete">
+							<button type="submit">Delete branch</button>
+						</form>
+					</MergeBox.FollowUp>
+				</MergeBox.Outcome>
+			</MergeBox>,
 		);
 
 		expect(host.querySelector('[data-slot="merge-box-form"]')).toBeNull();
@@ -311,12 +333,23 @@ describe("MergeBox", () => {
 	});
 
 	test("tints a closed outcome apart from a merged one", () => {
-		let merged = mount(<MergeBox state="merged" action="/merge" labels={LABELS} />);
-		let closed = mount(<MergeBox state="closed" action="/merge" labels={LABELS} />);
+		let merged = mount(
+			<MergeBox state="merged">
+				<MergeBox.Outcome />
+			</MergeBox>,
+		);
+		let closed = mount(
+			<MergeBox state="closed">
+				<MergeBox.Outcome>
+					<MergeBox.OutcomeMessage>Pull request closed without merging</MergeBox.OutcomeMessage>
+				</MergeBox.Outcome>
+			</MergeBox>,
+		);
 		let fill = (host: HTMLElement) =>
 			getComputedStyle(find(host, '[data-slot="merge-box-icon"]')).backgroundColor;
 
 		expect(fill(merged)).not.toBe(fill(closed));
+		expect(merged.querySelector('[data-slot="merge-box-status"]')).toBeNull();
 		expect(find(closed, '[data-slot="merge-box-status"]').textContent).toBe(
 			"Pull request closed without merging",
 		);
@@ -325,7 +358,10 @@ describe("MergeBox", () => {
 	test("fits a 375px phone without scrolling the page sideways", async () => {
 		await page.viewport(375, 812);
 		let host = mount(
-			<MergeBox state="blocked" action="/merge" labels={LABELS} rows={READY_ROWS} />,
+			<MergeBox state="blocked">
+				<ReadyRows />
+				<MergeBox.Control action="/merge" labels={LABELS} />
+			</MergeBox>,
 			343,
 		);
 
