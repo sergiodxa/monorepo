@@ -1,6 +1,6 @@
 /**
- * A drawn map: a stage holding one SVG coordinate space, where caller-drawn art, routes, moving
- * markers and price pins all place by viewBox units. Pins are HTML links or buttons laid over
+ * A drawn map, as pieces a caller writes: a stage holding one SVG coordinate space, where art,
+ * routes, moving markers and price pins all place by viewBox units. Pins are HTML links or buttons laid over
  * the art, so they stay crisp, focusable and at reading size at any stage width.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -30,21 +30,20 @@ const PIN_TAIL = 6;
 
 /** Prop types for {@link MapCanvas} and its parts. */
 export namespace MapCanvas {
-	/** Every native `<figure>` attribute, plus the coordinate space and the art drawn in it. */
-	export interface Props extends Omit<TagProps<"figure">, "children"> {
+	/** Every native `<figure>` attribute, plus the coordinate space and the map's name. */
+	export interface Props extends TagProps<"figure"> {
 		/**
 		 * The SVG viewBox every part places by; a non-zero origin crops into one area of the art.
 		 * The stage keeps its aspect ratio.
 		 * @default "0 0 400 300"
 		 */
 		viewBox?: string;
-		/** SVG children drawn under everything else: land, water, parks, roads. */
-		art?: RemixNode;
 		/** The map's accessible name, such as "Stays in Lisbon". */
 		label: string;
-		/** {@link MapCanvas.Route}, {@link MapCanvas.Marker} and {@link MapCanvas.Pin} elements. */
-		children?: RemixNode;
 	}
+
+	/** Every native `<svg>` attribute but its geometry; the children are the SVG art. */
+	export interface ArtProps extends Omit<TagProps<"svg">, "viewBox" | "preserveAspectRatio"> {}
 
 	/** The parsed viewBox the stage hands its parts. */
 	export interface Context {
@@ -56,15 +55,13 @@ export namespace MapCanvas {
 	}
 
 	/** Every native `<button>` attribute but `children`, plus where the pin sits and what it says. */
-	export interface PinProps extends Omit<TagProps<"button">, "children" | "mix"> {
+	export interface PinProps extends Omit<TagProps<"button">, "mix"> {
 		/** Mixins for the pin, which renders as either a link or a button. */
 		mix?: TagProps<"span">["mix"];
 		/** Horizontal position in viewBox units. */
 		x: number;
 		/** Vertical position in viewBox units. */
 		y: number;
-		/** The pill's content, such as a price or an icon; with text it names the pin. */
-		label: RemixNode;
 		/** Renders the pin as a link to this address instead of a button. */
 		href?: string;
 		/** Lights the pin as if pointed at, such as while its listing is hovered. */
@@ -132,18 +129,19 @@ function spaceOf(handle: Handle<object, object>): MapCanvas.Context {
 }
 
 /**
- * Renders the stage at the full width of its parent and at the viewBox's aspect ratio, the
- * art in an `aria-hidden` SVG and its parts over it. Anything drawn past the viewBox is
- * clipped, so the stage never widens the page.
+ * Renders the stage at the full width of its parent and at the viewBox's aspect ratio, with
+ * its parts over one another: `.Art` under everything, whatever order it comes in. Anything
+ * drawn past the viewBox is clipped, so the stage never widens the page.
  *
  * @example
- * <MapCanvas label="Stays in Lisbon" art={<rect width="400" height="300" fill="#e8efe3" />}>
- * 	<MapCanvas.Pin x={120} y={80} label="$182" href="/stays/1" mapKey="1" />
+ * <MapCanvas label="Stays in Lisbon">
+ * 	<MapCanvas.Art><rect width="400" height="300" fill="#e8efe3" /></MapCanvas.Art>
+ * 	<MapCanvas.Pin x={120} y={80} href="/stays/1" mapKey="1">$182</MapCanvas.Pin>
  * </MapCanvas>
  */
 export function MapCanvas(handle: Handle<MapCanvas.Props, MapCanvas.Context>) {
 	return () => {
-		let { art, children, label, mix, viewBox, ...rest } = handle.props;
+		let { children, label, mix, viewBox, ...rest } = handle.props;
 		let space = parseViewBox(viewBox ?? DEFAULT_VIEW_BOX);
 		handle.context.set(space);
 
@@ -169,29 +167,47 @@ export function MapCanvas(handle: Handle<MapCanvas.Props, MapCanvas.Context>) {
 					mix,
 				)}
 			>
-				<svg
-					viewBox={space.viewBox}
-					preserveAspectRatio="none"
-					aria-hidden="true"
-					focusable="false"
-					data-slot="map-canvas-art"
-					mix={[
-						raw({
-							position: "absolute",
-							inset: "0",
-							inlineSize: "100%",
-							blockSize: "100%",
-							display: "block",
-						}),
-					]}
-				>
-					{art}
-				</svg>
 				{children}
 			</figure>
 		);
 	};
 }
+
+/**
+ * The art drawn under every other part, in the stage's viewBox units: land, water, parks,
+ * roads. It is hidden from assistive tech; the stage's `label` names the map.
+ *
+ * @example <MapCanvas.Art><path d="M0 200 Q200 150 400 220 V300 H0Z" fill="#cfe3f0" /></MapCanvas.Art>
+ */
+MapCanvas.Art = function MapCanvasArt(handle: Handle<MapCanvas.ArtProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let space = spaceOf(handle);
+		return (
+			<svg
+				aria-hidden="true"
+				focusable="false"
+				{...rest}
+				viewBox={space.viewBox}
+				preserveAspectRatio="none"
+				data-slot="map-canvas-art"
+				mix={mergeMix(
+					[
+						raw({
+							position: "absolute",
+							zIndex: "-1",
+							inset: "0",
+							inlineSize: "100%",
+							blockSize: "100%",
+							display: "block",
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
 
 /**
  * Draws a route over the art: the travelled share as a solid line, the rest dashed, both over a
@@ -355,20 +371,21 @@ MapCanvas.Marker = function MapCanvasMarker(handle: Handle<MapCanvas.MarkerProps
 };
 
 /**
- * One pin: a pill whose tail tips onto its point, as a link with `href` or a button otherwise
- * (pass `popovertarget` or `commandfor` to open a card). Pointing, focus and `data-highlighted`
- * lift it above its neighbours; a point outside the viewBox renders nothing.
+ * One pin: a pill whose tail tips onto its point, holding its children (a price, an icon), as a
+ * link with `href` or a button otherwise (pass `popovertarget` or `commandfor` to open a card).
+ * Pointing, focus and `data-highlighted` lift it above its neighbours; a point outside the
+ * viewBox renders nothing.
  *
- * @example <MapCanvas.Pin x={210} y={140} label="$182" href="/stays/7" mapKey="7" current />
- * @example <MapCanvas.Pin x={90} y={60} label="Casa Rosa" popovertarget="stay-3-card" />
+ * @example <MapCanvas.Pin x={210} y={140} href="/stays/7" mapKey="7" current>$182</MapCanvas.Pin>
+ * @example <MapCanvas.Pin x={90} y={60} popovertarget="stay-3-card">Casa Rosa</MapCanvas.Pin>
  */
 MapCanvas.Pin = function MapCanvasPin(handle: Handle<MapCanvas.PinProps>) {
 	return () => {
 		let {
+			children,
 			current = false,
 			highlighted = false,
 			href,
-			label,
 			mapKey,
 			mix,
 			tone,
@@ -463,13 +480,13 @@ MapCanvas.Pin = function MapCanvasPin(handle: Handle<MapCanvas.PinProps>) {
 		if (href !== undefined) {
 			return (
 				<a {...(rest as Omit<TagProps<"a">, "href" | "role">)} {...shared} href={href}>
-					{label}
+					{children}
 				</a>
 			);
 		}
 		return (
 			<button type="button" {...rest} {...shared}>
-				{label}
+				{children}
 			</button>
 		);
 	};

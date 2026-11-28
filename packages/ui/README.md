@@ -506,7 +506,7 @@ Ordering something to be delivered, such as food from a restaurant.
 
 Places on a map, with the list they belong to.
 
-- `MapCanvas` — a drawn map in one SVG viewBox: caller art, `.Route` (travelled share solid, the rest
+- `MapCanvas` — a drawn map in one SVG viewBox: `.Art`, `.Route` (travelled share solid, the rest
   dashed), `.Marker` (a glyph along a path at `progress`) and `.Pin` price pills as links or buttons;
   `MapCanvasSync` lights a pin and the list row sharing its `mapKey`.
 - `GeoMap` — a real map by longitude and latitude: server SVG with HTML `.Marker`s (clusters, `.Popup`),

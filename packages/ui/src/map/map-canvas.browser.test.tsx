@@ -66,21 +66,41 @@ afterEach(async () => {
 describe("MapCanvas", () => {
 	test("keeps the viewBox's aspect ratio at full width and hides the art", () => {
 		let host = mount(
-			<MapCanvas label="Stays nearby" art={<rect width="400" height="300" fill="#dde" />} />,
+			<MapCanvas label="Stays nearby">
+				<MapCanvas.Pin x={200} y={150}>
+					$120
+				</MapCanvas.Pin>
+				<MapCanvas.Art>
+					<rect width="400" height="300" fill="#dde" />
+				</MapCanvas.Art>
+			</MapCanvas>,
 		);
 		let stage = find(host, "figure");
 		let rect = stage.getBoundingClientRect();
 		expect(stage.getAttribute("aria-label")).toBe("Stays nearby");
 		expect(rect.width).toBe(800);
 		expect(rect.height).toBeCloseTo(600, 0);
-		expect(find(stage, "[data-slot=map-canvas-art]").getAttribute("aria-hidden")).toBe("true");
+		let art = find(stage, "[data-slot=map-canvas-art]");
+		expect(art.getAttribute("aria-hidden")).toBe("true");
+		expect(art.getAttribute("viewBox")).toBe("0 0 400 300");
+		let pin = find(stage, "[data-slot=map-canvas-pin]").getBoundingClientRect();
+		expect(
+			document
+				.elementFromPoint(pin.x + pin.width / 2, pin.y + pin.height / 2)
+				?.closest("[data-slot]")
+				?.getAttribute("data-slot"),
+		).toBe("map-canvas-pin");
 	});
 
 	test("tips each pin onto its point and renders a link when given an address", () => {
 		let host = mount(
 			<MapCanvas label="Stays">
-				<MapCanvas.Pin x={100} y={150} label="$182" href="/stays/1" />
-				<MapCanvas.Pin x={300} y={75} label="$95" current />
+				<MapCanvas.Pin x={100} y={150} href="/stays/1">
+					$182
+				</MapCanvas.Pin>
+				<MapCanvas.Pin x={300} y={75} current>
+					$95
+				</MapCanvas.Pin>
 			</MapCanvas>,
 		);
 		let stage = find(host, "figure");
@@ -108,9 +128,15 @@ describe("MapCanvas", () => {
 			<MapCanvas label="Old town" viewBox={viewBox.join(" ")}>
 				<MapCanvas.Route d="M130 70 L310 200" done={0.5} />
 				<MapCanvas.Marker route="M130 70 L310 200" progress={0.5} />
-				<MapCanvas.Pin x={220} y={135} label="Inside" />
-				<MapCanvas.Pin x={20} y={20} label="Left of the crop" />
-				<MapCanvas.Pin x={340} y={100} label="Right of the crop" />
+				<MapCanvas.Pin x={220} y={135}>
+					Inside
+				</MapCanvas.Pin>
+				<MapCanvas.Pin x={20} y={20}>
+					Left of the crop
+				</MapCanvas.Pin>
+				<MapCanvas.Pin x={340} y={100}>
+					Right of the crop
+				</MapCanvas.Pin>
 			</MapCanvas>,
 			400,
 		);
@@ -194,8 +220,12 @@ describe("MapCanvas", () => {
 					<li mix={mapLink("stay-8")}>Casa Verde</li>
 				</ul>
 				<MapCanvas label="Stays">
-					<MapCanvas.Pin x={100} y={100} label="$120" mapKey="stay-7" />
-					<MapCanvas.Pin x={300} y={200} label="$90" mapKey="stay-8" />
+					<MapCanvas.Pin x={100} y={100} mapKey="stay-7">
+						$120
+					</MapCanvas.Pin>
+					<MapCanvas.Pin x={300} y={200} mapKey="stay-8">
+						$90
+					</MapCanvas.Pin>
 				</MapCanvas>
 			</div>,
 		);
@@ -229,7 +259,9 @@ describe("MapCanvas", () => {
 					Casa Azul
 				</a>
 				<MapCanvas label="Stays">
-					<MapCanvas.Pin x={100} y={100} label="$120" href="/stays/7" mapKey="stay-7" />
+					<MapCanvas.Pin x={100} y={100} href="/stays/7" mapKey="stay-7">
+						$120
+					</MapCanvas.Pin>
 				</MapCanvas>
 			</div>,
 		);
@@ -273,7 +305,9 @@ describe("MapCanvas", () => {
 	test("stays within a 320px column", () => {
 		let host = mount(
 			<MapCanvas label="Stays">
-				<MapCanvas.Pin x={398} y={150} label="$1,280 per night" />
+				<MapCanvas.Pin x={398} y={150}>
+					$1,280 per night
+				</MapCanvas.Pin>
 			</MapCanvas>,
 			320,
 		);
