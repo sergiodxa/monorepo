@@ -101,6 +101,17 @@ export interface DemoBlogSite {
 	 * design. The controller has already read, filtered and paged every post the page needs.
 	 */
 	render: (view: DemoBlogView, context: DemoBlogContext) => RemixNode;
+	/**
+	 * The names of the frames the blog's pages mount. A request naming one in `X-Remix-Target`
+	 * is answered by `render` alone, outside the document, so the blog draws only that frame's
+	 * content; every other request gets the whole page.
+	 */
+	frames?: readonly string[];
+	/**
+	 * The cookies the blog's pages render from, such as a pane width a component remembers.
+	 * A stored copy of a page is kept per value of each, so no reader gets another's.
+	 */
+	cookies?: readonly string[];
 }
 
 /** What every page of a blog is drawn with, whichever view it is. */
@@ -111,6 +122,11 @@ export interface DemoBlogContext {
 	href: (page?: string) => string;
 	/** Every post, newest first, for sidebars, counts and archives on any page. */
 	posts: DemoBlogPost[];
+	/**
+	 * The request the page answers, so a blog can render what a reader chose earlier, such as
+	 * a pane width a component keeps in a cookie.
+	 */
+	request: Request;
 }
 
 /** One page of the feed, the blog's index at `/`, with every kind mixed in date order. */

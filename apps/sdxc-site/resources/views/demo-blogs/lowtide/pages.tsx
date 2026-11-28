@@ -466,6 +466,20 @@ function PostHeader(handle: Handle<PostPage.Props>) {
 }
 
 /**
+ * A neighbour link's caption: its direction, plus its kind when that differs from the post
+ * being read, so a reader sees when the next step leaves the current kind.
+ */
+function neighbourCaption(
+	direction: string,
+	kind: string,
+	currentKind: string,
+	context: DemoBlogContext,
+): string {
+	if (kind === currentKind) return direction;
+	return `${direction} · ${context.site.kinds[kind]?.singular ?? kind}`;
+}
+
+/**
  * What closes a post: its topics, the author and the monthly letter after an article, the
  * posts on either side of it, and related posts to read next.
  */
@@ -514,7 +528,7 @@ function PostFooter(handle: Handle<PostPage.Props>) {
 						view.older
 							? {
 									href: context.href(view.older.path),
-									caption: `Older · ${kindLabel(context, view.older)}`,
+									caption: neighbourCaption("Older", view.older.kind, post.kind, context),
 									label: view.older.title,
 								}
 							: undefined
@@ -523,7 +537,7 @@ function PostFooter(handle: Handle<PostPage.Props>) {
 						view.newer
 							? {
 									href: context.href(view.newer.path),
-									caption: `Newer · ${kindLabel(context, view.newer)}`,
+									caption: neighbourCaption("Newer", view.newer.kind, post.kind, context),
 									label: view.newer.title,
 								}
 							: undefined

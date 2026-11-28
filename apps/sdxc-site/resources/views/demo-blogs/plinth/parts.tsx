@@ -10,7 +10,7 @@
 import type { HeadingLevel } from "@sdxc/ui";
 import type { Handle, RemixNode } from "remix/component";
 
-import { ChevronDownIcon } from "@sdxc/icons";
+import { ArrowLeftIcon, ArrowRightIcon, ChevronDownIcon } from "@sdxc/icons";
 import { fg } from "@sdxc/u/color";
 import { cursor, listStyle, raw } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
@@ -25,13 +25,14 @@ import {
 	tracking,
 	weight,
 } from "@sdxc/u/typography";
-import { FilterLinks, HeadingScope } from "@sdxc/ui";
+import { FilterLinks, HeadingScope, Pagination } from "@sdxc/ui";
 import { LinkHost, NewsletterForm, PostEntry, PostStream } from "@sdxc/ui/blog";
 
 import type { DemoBlogPost } from "~/app/services/demo-blogs";
 import type { DemoBlogContext } from "~/resources/views/demo-blogs";
 
 import { groupByYear } from "~/app/services/demo-blogs";
+import { pageWindow } from "~/app/services/page-window";
 import { FEED_PAGE, SUBSCRIBE_PAGE } from "~/resources/views/demo-blogs";
 import { PostBody } from "~/resources/views/demo-blogs/parts";
 import { PAGE_MAX } from "~/resources/views/demo-blogs/plinth/frame";
@@ -141,10 +142,11 @@ export function moduleHeading() {
 	});
 }
 
-/** The type filter as a bar of square ink boxes, the current one filled in ink. */
+/** The type filter as one joined bar of square ink boxes, the current one filled in ink. */
 export function inkFilters() {
 	return raw({
-		"--ui-filter-links-gap": "0.375rem",
+		"--ui-filter-links-gap": "0",
+		"--ui-filter-links-link-overlap": "-2px",
 		"--ui-filter-links-link-padding": "0.5rem 0.875rem",
 		"--ui-filter-links-link-radius": "0",
 		"--ui-filter-links-link-border-width": "2px",
@@ -163,7 +165,7 @@ export function inkFilters() {
 	});
 }
 
-/** Pager links as square ink-outlined boxes. */
+/** A post's older and newer links as square ink-outlined boxes. */
 export function inkPager() {
 	return raw({
 		"--ui-pager-link-radius": "0",
@@ -346,7 +348,7 @@ namespace IndexEntry {
 
 /**
  * One post as a row of the index: date, type code, title and meta across one line once the
- * row is wide, the date under the code on a phone. A note opens in place under its title
+ * row is wide, the date opening the meta line on a phone. A note opens in place under its title
  * behind a native disclosure.
  */
 export function IndexEntry(handle: Handle<IndexEntry.Props>) {
@@ -369,6 +371,7 @@ export function IndexEntry(handle: Handle<IndexEntry.Props>) {
 			>
 				<PostEntry.Date
 					date={post.date}
+					narrow="meta"
 					format={
 						dateStyle === "day"
 							? { month: "short", day: "numeric" }
@@ -551,6 +554,62 @@ function YearHeading(handle: Handle<YearHeading.Props>) {
 					{count} {count === 1 ? "entry" : "entries"}
 				</span>
 			</span>
+		);
+	};
+}
+
+namespace IndexPager {
+	export interface Props {
+		page: number;
+		pageCount: number;
+		pageHref: (page: number) => string;
+	}
+}
+
+/** Numbered pages with Newer and Older either side, nothing at all for a single page. */
+export function IndexPager(handle: Handle<IndexPager.Props>) {
+	return () => {
+		let { page, pageCount, pageHref } = handle.props;
+		if (pageCount <= 1) return null;
+		return (
+			<Pagination
+				aria-label="Index pages"
+				data-slot="plinth-pager"
+				mix={[raw({ paddingBlock: "2rem 0" })]}
+			>
+				<Pagination.List>
+					{page > 1 ? (
+						<Pagination.Item>
+							<Pagination.Link href={pageHref(page - 1)} rel="prev" aria-label="Newer entries">
+								<ArrowLeftIcon size={16} aria-hidden="true" />
+							</Pagination.Link>
+						</Pagination.Item>
+					) : null}
+					{pageWindow(page, pageCount).map((item) =>
+						item.kind === "gap" ? (
+							<Pagination.Item key={`gap-${item.after}`}>
+								<Pagination.Link aria-disabled="true">…</Pagination.Link>
+							</Pagination.Item>
+						) : (
+							<Pagination.Item key={item.page}>
+								<Pagination.Link
+									href={pageHref(item.page)}
+									aria-current={item.page === page ? "page" : undefined}
+								>
+									{item.page}
+								</Pagination.Link>
+							</Pagination.Item>
+						),
+					)}
+					{page < pageCount ? (
+						<Pagination.Item>
+							<Pagination.Link href={pageHref(page + 1)} rel="next" aria-label="Older entries">
+								<ArrowRightIcon size={16} aria-hidden="true" />
+							</Pagination.Link>
+						</Pagination.Item>
+					) : null}
+				</Pagination.List>
+			</Pagination>
 		);
 	};
 }

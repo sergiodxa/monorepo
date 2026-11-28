@@ -144,6 +144,7 @@ function shellFor(view: DemoBlogView, context: DemoBlogContext): OvertoneShell.P
 				detail: {
 					title: post.title,
 					back: { href: `${context.href()}?type=${post.kind}`, label: kind?.label ?? "Back" },
+					selected: context.href(post.path),
 					actions: <Stepper context={context} post={post} siblings={siblings} />,
 					children: <PostDetail view={view} context={context} />,
 				},

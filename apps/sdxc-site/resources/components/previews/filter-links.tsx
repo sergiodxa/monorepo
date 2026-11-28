@@ -1,7 +1,7 @@
 /**
- * Live preview for `FilterLinks`: a journal's type filter with a count beside each kind and
- * "Everything" marked as the current view, then the same row squared off and outlined through
- * its custom properties. Drawn in a narrow frame, each row scrolls sideways as on a phone.
+ * Live preview for `FilterLinks`: a journal's type filter with "Everything" current, the same
+ * row outlined through its custom properties, and outlined links joined into one segmented
+ * line by a negative overlap. Drawn in a narrow frame, each row scrolls sideways as on a phone.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -33,6 +33,20 @@ const CODE = `<FilterLinks
 			"--ui-filter-links-link-text-transform": "uppercase",
 			"--ui-filter-links-link-letter-spacing": "0.06em",
 			"--ui-filter-links-link-font-size": "0.75rem",
+		}),
+	]}
+/>
+
+<FilterLinks
+	label="Filter by type, joined"
+	items={items}
+	mix={[
+		raw({
+			"--ui-filter-links-gap": "0",
+			"--ui-filter-links-link-overlap": "-1px",
+			"--ui-filter-links-link-radius": "0",
+			"--ui-filter-links-link-border-width": "1px",
+			"--ui-filter-links-link-border-color": "var(--ui-neutral-border)",
 		}),
 	]}
 />`;
@@ -73,6 +87,19 @@ export default {
 						"--ui-filter-links-link-text-transform": "uppercase",
 						"--ui-filter-links-link-letter-spacing": "0.06em",
 						"--ui-filter-links-link-font-size": "0.75rem",
+					}),
+				]}
+			/>
+			<FilterLinks
+				label="Filter by type, joined"
+				items={ITEMS}
+				mix={[
+					raw({
+						"--ui-filter-links-gap": "0",
+						"--ui-filter-links-link-overlap": "-1px",
+						"--ui-filter-links-link-radius": "0",
+						"--ui-filter-links-link-border-width": "1px",
+						"--ui-filter-links-link-border-color": "var(--ui-neutral-border)",
 					}),
 				]}
 			/>

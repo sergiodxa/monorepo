@@ -15,7 +15,7 @@ import { listStyle, raw } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
 import { media } from "@sdxc/u/responsive";
 import { m, p } from "@sdxc/u/size";
-import { focusVisible, hover } from "@sdxc/u/state";
+import { focusVisible, hover, when } from "@sdxc/u/state";
 import { balance, leading, tracking, weight } from "@sdxc/u/typography";
 import { HeadingScope, SearchField } from "@sdxc/ui";
 import { SPLIT_VIEW_ITEM_ATTRIBUTE } from "@sdxc/ui/app/split-view";
@@ -127,98 +127,92 @@ namespace PostRow {
 }
 
 /**
- * One post as a whole-row link: its kind, title, a two-line lead and a meta line. The
- * selected row is a solid brand pill, its colours set inline on each part so the kit's own
- * text colours give way to the pill's in both schemes.
+ * One post as a row: its kind, title link, a two-line lead and a meta line. A row whose link
+ * is `aria-current` is a solid brand pill that re-points the colours its parts read, so the
+ * selection follows the attribute when the detail frame moves it in the browser.
  */
 function PostRow(handle: Handle<PostRow.Props>) {
 	return () => {
 		let { context, mixed, post, selected, stepped } = handle.props;
 		let layout = layoutOf(context, post);
 		return (
-			<a
-				href={context.href(post.path)}
-				aria-current={selected ? "page" : undefined}
+			<PostEntry
+				layout="stack"
 				data-slot="overtone-row"
 				data-kind={post.kind}
-				{...(stepped ? { [SPLIT_VIEW_ITEM_ATTRIBUTE]: "" } : {})}
-				style={selected ? { backgroundColor: "var(--ui-brand-bg-solid)" } : undefined}
+				style={{ "--ui-post-entry-title-size": "0.9375rem" }}
 				mix={[
 					raw({
-						display: "block",
 						padding: "0.625rem 0.75rem",
 						borderRadius: "var(--ui-radius-lg, 0.5rem)",
-						textDecoration: "none",
-						color: "inherit",
+						cursor: "pointer",
+						"--ui-post-entry-gap": "0.25rem",
+						"--ui-post-entry-title-font-weight": "600",
+						"--ui-post-entry-title-hover-fg": "currentColor",
+						"--ui-post-entry-lead-fg": "var(--ui-neutral-fg-muted)",
+						"--ui-post-entry-kind-font-size": "0.6875rem",
+						"--ui-post-entry-kind-letter-spacing": "0.04em",
+						"--ui-post-entry-meta-font-size": "0.75rem",
+						"--ui-post-entry-date-font-size": "0.75rem",
+						'&:has(a[aria-current="page"])': {
+							backgroundColor: "var(--ui-brand-bg-solid)",
+							"--ui-post-entry-title-fg": ON_PILL,
+							"--ui-post-entry-title-hover-decoration-color": ON_PILL_MUTED,
+							"--ui-post-entry-lead-fg": ON_PILL_MUTED,
+							"--ui-post-entry-kind-fg": ON_PILL_MUTED,
+							"--ui-post-entry-meta-fg": ON_PILL_MUTED,
+							"--ui-post-entry-date-fg": ON_PILL_MUTED,
+						},
 					}),
 					media(
 						"(hover: hover)",
-						hover(raw({ backgroundColor: "var(--ui-neutral-bg-tint-hover)" })),
+						when(
+							'&:hover:not(:has(a[aria-current="page"]))',
+							raw({ backgroundColor: "var(--ui-neutral-bg-tint-hover)" }),
+						),
 					),
-					focusVisible(raw({ outline: "2px solid var(--ui-brand-ring)", outlineOffset: "1px" })),
 				]}
 			>
-				<PostEntry
-					layout="stack"
-					style={{
-						"--ui-post-entry-title-size": "0.9375rem",
-						...(selected
-							? {
-									"--ui-post-entry-kind-fg": ON_PILL_MUTED,
-									"--ui-post-entry-meta-fg": ON_PILL_MUTED,
-									"--ui-post-entry-date-fg": ON_PILL_MUTED,
-								}
-							: {}),
+				{mixed ? (
+					<PostEntry.Kind>
+						<span mix={[hstack({ gap: 1, align: "center" })]}>
+							<KindIcon kind={post.kind} size={12} />
+							{kindLabel(context, post)}
+						</span>
+					</PostEntry.Kind>
+				) : null}
+				<PostEntry.Title
+					href={context.href(post.path)}
+					link={{
+						"aria-current": selected ? "page" : undefined,
+						...(stepped ? { [SPLIT_VIEW_ITEM_ATTRIBUTE]: "" } : {}),
 					}}
+				>
+					{post.title}
+				</PostEntry.Title>
+				<PostEntry.Lead
+					style={{ lineHeight: "1.45" }}
 					mix={[
 						raw({
-							"--ui-post-entry-gap": "0.25rem",
-							"--ui-post-entry-title-font-weight": "600",
-							"--ui-post-entry-kind-font-size": "0.6875rem",
-							"--ui-post-entry-kind-letter-spacing": "0.04em",
-							"--ui-post-entry-meta-font-size": "0.75rem",
-							"--ui-post-entry-date-font-size": "0.75rem",
+							fontSize: "0.8125rem",
+							display: "-webkit-box",
+							WebkitLineClamp: "2",
+							WebkitBoxOrient: "vertical",
+							overflow: "hidden",
 						}),
 					]}
 				>
-					{mixed ? (
-						<PostEntry.Kind>
-							<span mix={[hstack({ gap: 1, align: "center" })]}>
-								<KindIcon kind={post.kind} size={12} />
-								{kindLabel(context, post)}
-							</span>
-						</PostEntry.Kind>
+					{post.description}
+				</PostEntry.Lead>
+				<PostEntry.Meta>
+					<PostEntry.Date date={post.date} format={ROW_DATE_FORMAT} />
+					{layout === "article" ? <span>{post.minutes} min</span> : null}
+					{post.part === undefined ? null : <span>Part {post.part}</span>}
+					{layout === "bookmark" && post.url !== undefined ? (
+						<span>{linkHost(post.url)}</span>
 					) : null}
-					<PostEntry.Title style={selected ? { color: ON_PILL } : undefined}>
-						{post.title}
-					</PostEntry.Title>
-					<PostEntry.Lead
-						style={{
-							color: selected ? ON_PILL_MUTED : "var(--ui-neutral-fg-muted)",
-							lineHeight: "1.45",
-						}}
-						mix={[
-							raw({
-								fontSize: "0.8125rem",
-								display: "-webkit-box",
-								WebkitLineClamp: "2",
-								WebkitBoxOrient: "vertical",
-								overflow: "hidden",
-							}),
-						]}
-					>
-						{post.description}
-					</PostEntry.Lead>
-					<PostEntry.Meta>
-						<PostEntry.Date date={post.date} format={ROW_DATE_FORMAT} />
-						{layout === "article" ? <span>{post.minutes} min</span> : null}
-						{post.part === undefined ? null : <span>Part {post.part}</span>}
-						{layout === "bookmark" && post.url !== undefined ? (
-							<span>{linkHost(post.url)}</span>
-						) : null}
-					</PostEntry.Meta>
-				</PostEntry>
-			</a>
+				</PostEntry.Meta>
+			</PostEntry>
 		);
 	};
 }

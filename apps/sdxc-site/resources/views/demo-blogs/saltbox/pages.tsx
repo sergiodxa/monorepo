@@ -641,7 +641,7 @@ function AuthorBox(handle: Handle<ContextProps.Props>) {
 				}
 				links={[
 					{
-						label: `View all posts by ${site.author.name.split(" ")[0]}`,
+						label: `View all posts by ${site.author.name.split(" ")[0]} →`,
 						href: href(ARCHIVE_PAGE),
 					},
 					{ label: "About this blog", href: href(ABOUT_PAGE) },
@@ -811,6 +811,7 @@ function ArchivePage(handle: Handle<ArchivePage.Props>) {
 									data-slot="archive-months"
 									level={3}
 									jumpLabel={false}
+									extraPlacement="end"
 									countLabel={() => ""}
 									groups={groupByMonth(year.posts).map((group) => ({
 										label: monthName(group.month),
@@ -819,7 +820,11 @@ function ArchivePage(handle: Handle<ArchivePage.Props>) {
 											date: post.date,
 											title: post.title,
 											href: context.href(post.path),
-											kind: kindLabel(context, post),
+											extra: (
+												<span mix={[eyebrow(), fg("neutral.muted")]}>
+													{kindLabel(context, post)}
+												</span>
+											),
 										})),
 									}))}
 									mix={[
@@ -884,6 +889,7 @@ function TagsPage(handle: Handle<TagsPage.Props>) {
 							tags={cloudTags(context, tags)}
 							scale={1.5}
 							counts="hidden"
+							steps={24}
 							mix={[cloudLook()]}
 						/>
 					</div>
@@ -1040,6 +1046,7 @@ function NothingFound(handle: Handle<NothingFound.Props>) {
 					tags={cloudTags(context, countTags(context.posts))}
 					scale={1.2}
 					counts="hidden"
+					steps={24}
 					mix={[cloudLook()]}
 				/>
 			</div>

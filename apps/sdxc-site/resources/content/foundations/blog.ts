@@ -74,6 +74,16 @@ const BLOG: Foundations = {
 					default: "600",
 					controls: "The title's weight.",
 				},
+				{
+					name: "--ui-post-entry-title-fg",
+					default: "emphasis neutral text",
+					controls: "The title's colour, for a selected row.",
+				},
+				{
+					name: "--ui-post-entry-lead-fg",
+					default: "neutral text",
+					controls: "The lead's colour.",
+				},
 				{ name: "--ui-post-entry-kind-fg", default: "brand text", controls: "The kind's colour." },
 				{
 					name: "--ui-post-entry-kind-font-family",

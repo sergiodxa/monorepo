@@ -181,3 +181,43 @@ describe("blog demos", () => {
 		expect(response.status).toBe(404);
 	});
 });
+
+describe("a blog that mounts its detail pane as a frame", () => {
+	let href = demoBlogHref("overtone");
+	let post = `${href()}/articles/sample-rates-are-an-agreement`;
+
+	test("answers a direct load with the whole shell, the pane inlined", async () => {
+		let response = await fetchApp(post);
+		let html = await response.text();
+		expect(response.status).toBe(200);
+		expect(response.headers.get("Vary")).toContain("X-Remix-Target");
+		expect(html).toContain('data-slot="overtone-sidebar"');
+		expect(html).toContain('data-slot="overtone-list"');
+		expect(html).toContain('data-slot="overtone-detail"');
+		expect(html).toContain("Sample rates are an agreement");
+	});
+
+	test("answers a request for the frame with the detail pane alone", async () => {
+		let response = await fetchApp(post, { headers: { "X-Remix-Target": "overtone-detail" } });
+		let html = await response.text();
+		expect(response.status).toBe(200);
+		expect(html).toContain('data-slot="overtone-detail"');
+		expect(html).toContain("data-overtone-detail-sync");
+		expect(html).toContain("Sample rates are an agreement");
+		expect(html).not.toContain('data-slot="overtone-sidebar"');
+		expect(html).not.toContain('data-slot="overtone-list"');
+	});
+
+	test("answers a frame request for a missing post with the pane's 404", async () => {
+		let response = await fetchApp(`${href()}/articles/no-such-post`, {
+			headers: { "X-Remix-Target": "overtone-detail" },
+		});
+		expect(response.status).toBe(404);
+		expect(await response.text()).not.toContain('data-slot="overtone-sidebar"');
+	});
+
+	test("draws a frame name the blog does not mount as the whole page", async () => {
+		let response = await fetchApp(post, { headers: { "X-Remix-Target": "elsewhere" } });
+		expect(await response.text()).toContain('data-slot="overtone-sidebar"');
+	});
+});

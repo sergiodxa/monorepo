@@ -200,7 +200,6 @@ function PostHeader(handle: Handle<PostHeader.Props>) {
 					date={post.date}
 					dateLabel="Planted"
 					dateStyle="long"
-					minutes={layout === "article" ? post.minutes : undefined}
 					mix={[
 						...labelFace(),
 						fg("neutral.muted"),
@@ -208,6 +207,7 @@ function PostHeader(handle: Handle<PostHeader.Props>) {
 					]}
 				>
 					{post.updated !== undefined ? <TendedBadge date={post.updated} /> : null}
+					{layout === "article" ? <span>{post.minutes} min read</span> : null}
 					<span>by {context.site.author.name}</span>
 				</PostByline>
 			</div>
@@ -270,6 +270,7 @@ function PostSeries(handle: Handle<PostSeries.Props>) {
 						Part {post.part} of {view.series.length} in {post.series}
 					</span>
 				}
+				currentLabel="(you are here)"
 				nextLabel={false}
 				collapsible
 				mix={[

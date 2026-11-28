@@ -10,6 +10,7 @@
 import type { DemoBlogSite } from "~/resources/views/demo-blogs";
 
 import { OvertoneAbout } from "~/resources/views/demo-blogs/overtone/about";
+import { DETAIL_FRAME, SPLIT_COOKIE } from "~/resources/views/demo-blogs/overtone/frame";
 import { OvertonePage } from "~/resources/views/demo-blogs/overtone/pages";
 
 /** Every post's source, keyed by its path relative to this file. */
@@ -155,6 +156,8 @@ const OVERTONE: DemoBlogSite = {
 	about: () => <OvertoneAbout />,
 	pageSize: 12,
 	render: (view, context) => <OvertonePage view={view} context={context} />,
+	frames: [DETAIL_FRAME],
+	cookies: [SPLIT_COOKIE],
 };
 
 export default OVERTONE;

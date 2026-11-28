@@ -17,7 +17,7 @@ import { hstack, vstack } from "@sdxc/u/layout";
 import { m, p } from "@sdxc/u/size";
 import { hover } from "@sdxc/u/state";
 import { leading, text, textDecoration, weight } from "@sdxc/u/typography";
-import { Avatar, Button, Callout, FilterLinks, Label, Pager, SearchField, Typeset } from "@sdxc/ui";
+import { Avatar, Button, Callout, FilterLinks, Label, SearchField, Typeset } from "@sdxc/ui";
 import { NewsletterForm, SeriesNav, TagCloud, Widget } from "@sdxc/ui/blog";
 
 import type { DemoBlogPost } from "~/app/services/demo-blogs";
@@ -40,7 +40,7 @@ import {
 	IndexList,
 	inlineLink,
 	inkFilters,
-	inkPager,
+	IndexPager,
 	kindFilters,
 	Masthead,
 	moduleHeading,
@@ -163,24 +163,7 @@ function FeedPage(handle: Handle<FeedPage.Props>) {
 								)}
 							/>
 							<IndexList posts={view.feed} context={context} />
-							{view.pageCount > 1 ? (
-								<Pager
-									label="Index pages"
-									previous={
-										view.page > 1
-											? { href: view.pageHref(view.page - 1), label: "Newer" }
-											: undefined
-									}
-									next={
-										view.page < view.pageCount
-											? { href: view.pageHref(view.page + 1), label: "Older" }
-											: undefined
-									}
-									mix={[inkPager(), raw({ paddingBlockStart: "2rem" })]}
-								>
-									Page {view.page} of {view.pageCount}
-								</Pager>
-							) : null}
+							<IndexPager page={view.page} pageCount={view.pageCount} pageHref={view.pageHref} />
 						</div>
 					}
 					rail={<FeedRail context={context} featured={view.featured} />}

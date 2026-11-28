@@ -34,7 +34,8 @@ import { m } from "@sdxc/u/size";
 import { focusVisible, hover, when } from "@sdxc/u/state";
 import { text, truncate, weight } from "@sdxc/u/typography";
 import { Sidebar } from "@sdxc/ui";
-import { SplitView, SplitViewToggle } from "@sdxc/ui/app/split-view";
+import { readSplitViewLayout, SplitView, SplitViewToggle } from "@sdxc/ui/app/split-view";
+import { Frame } from "remix/component";
 
 import type { DemoBlogContext } from "~/resources/views/demo-blogs";
 
@@ -47,6 +48,7 @@ import {
 	SUBSCRIBE_PAGE,
 	TAGS_PAGE,
 } from "~/resources/views/demo-blogs";
+import { OvertoneDetailSync } from "~/resources/views/demo-blogs/overtone/detail-sync";
 import routes from "~/routes/web";
 
 /** The split view's id; its panes take `overtone-sidebar`, `overtone-list` and `overtone-detail`. */
@@ -57,6 +59,15 @@ const SHEET_QUERY = "@container ui-split-view (width < 64rem)";
 
 /** Below this view width the view shows one pane per address. */
 const SINGLE_QUERY = "@container ui-split-view (width < 48rem)";
+
+/**
+ * The frame the detail pane is mounted as: opening a post the list holds reloads only this
+ * frame, so the sidebar and the list keep their scroll, width and selection.
+ */
+export const DETAIL_FRAME = "overtone-detail";
+
+/** The cookie the split view keeps its pane widths in, which every page renders from. */
+export const SPLIT_COOKIE = "overtone-split";
 
 /** The sidebar's surface: the page a few percent toward the ink, quiet enough to recede. */
 export const SIDEBAR_SURFACE =
@@ -104,14 +115,30 @@ export namespace OvertoneShell {
 }
 
 /**
- * Renders the themed shell filling the viewport. The view's layout comes from the address
- * alone, so every page draws the same way with script off; the split view's islands add
- * resizing, j/k through the list and closing the sheet on navigation.
+ * Renders the themed shell filling the viewport, its detail pane mounted as the
+ * {@link DETAIL_FRAME} frame of the page's own address, which the server inlines; a request
+ * for that frame gets the pane alone. The layout comes from the address, so every page
+ * draws whole with script off.
  */
 export function OvertoneShell(handle: Handle<OvertoneShell.Props>) {
 	return () => {
 		let { active, context, detail, list, section } = handle.props;
 		let { site } = context;
+		let pane = (
+			<DetailPane
+				{...detail}
+				listShown={list !== null}
+				documentTitle={detail.title === site.name ? site.name : `${detail.title} — ${site.name}`}
+			/>
+		);
+		if (context.request.headers.get("X-Remix-Target") === DETAIL_FRAME) return pane;
+		let url = new URL(context.request.url);
+		let remembered = readSplitViewLayout(context.request.headers.get("Cookie"), SPLIT_COOKIE);
+		let collapsed = (remembered?.collapsed ?? []).filter((pane) => pane !== "list");
+		let layout = {
+			...remembered,
+			collapsed: list === null ? [...collapsed, "list" as const] : collapsed,
+		};
 		return (
 			<DemoTheme brand={site.theme.brand} neutral={site.theme.neutral} tokens={site.theme.tokens}>
 				<div
@@ -139,10 +166,11 @@ export function OvertoneShell(handle: Handle<OvertoneShell.Props>) {
 						id={VIEW_ID}
 						sidebar={<SectionNav context={context} section={section} />}
 						list={list === null ? null : <ListPane {...list} />}
-						detail={<DetailPane {...detail} listShown={list !== null} />}
+						detail={<Frame name={DETAIL_FRAME} src={`${url.pathname}${url.search}`} />}
 						active={active}
-						layout={list === null ? { collapsed: ["list"] } : undefined}
-						cookie="overtone-split"
+						layout={layout}
+						cookie={SPLIT_COOKIE}
+						scrollKey={section ?? "none"}
 						cookiePath={context.href()}
 						keys="page"
 						labels={{
@@ -180,7 +208,18 @@ function SectionNav(handle: Handle<SectionNav.Props>) {
 				data-slot="overtone-sidebar"
 				mix={[
 					vstack({ gap: 0, align: "stretch" }),
-					raw({ minBlockSize: "100%", backgroundColor: SIDEBAR_SURFACE }),
+					raw({
+						minBlockSize: "100%",
+						backgroundColor: SIDEBAR_SURFACE,
+						"--ui-sidebar-link-block-size": "2rem",
+						"--ui-sidebar-link-font-size": "0.8125rem",
+						"--ui-sidebar-link-current-bg": "var(--ui-brand-bg-solid)",
+						"--ui-sidebar-link-current-fg": "var(--ui-brand-fg-on-solid)",
+						"--ui-sidebar-badge-bg": "transparent",
+						"--ui-sidebar-badge-current-bg":
+							"color-mix(in oklch, var(--ui-brand-fg-on-solid) 22%, transparent)",
+						"--ui-sidebar-badge-current-fg": "var(--ui-brand-fg-on-solid)",
+					}),
 				]}
 			>
 				<div
@@ -329,19 +368,7 @@ namespace NavRow {
 	}
 }
 
-/** A sidebar row's size: the chrome's 13px type in a 32px row, denser than the menu's default. */
-const ROW_SIZE = { fontSize: "0.8125rem", minBlockSize: "2rem", paddingBlock: "0.375rem" };
-
-/** The current row as the brand's solid pill, its text and icon on the pill's own colour. */
-const CURRENT_ROW = {
-	backgroundColor: "var(--ui-brand-bg-solid)",
-	color: "var(--ui-brand-fg-on-solid)",
-};
-
-/**
- * One sidebar row, the current one drawn as the brand's solid pill. Size and pill are inline
- * style, which sits above the menu link's own size and resting tint whatever their order.
- */
+/** One sidebar row; the current one is the brand's solid pill the sidebar's properties name. */
 function NavRow(handle: Handle<NavRow.Props>) {
 	return () => {
 		let { count, current = false, external = false, href, icon, label } = handle.props;
@@ -352,32 +379,15 @@ function NavRow(handle: Handle<NavRow.Props>) {
 					active={current}
 					rel={external ? "me noreferrer" : undefined}
 					data-slot="overtone-nav-row"
-					style={{ ...ROW_SIZE, ...(current ? CURRENT_ROW : {}) }}
 				>
 					<span
 						data-slot="icon"
 						mix={[hstack({ align: "center", justify: "center" }), raw({ flexShrink: 0 })]}
-						style={current ? { color: "inherit" } : undefined}
 					>
 						{icon}
 					</span>
 					<span mix={[truncate()]}>{label}</span>
-					{count === undefined ? null : (
-						<Sidebar.MenuBadge
-							style={
-								current
-									? {
-											backgroundColor:
-												"color-mix(in oklch, var(--ui-brand-fg-on-solid) 22%, transparent)",
-											color: "inherit",
-											fontWeight: 500,
-										}
-									: { backgroundColor: "transparent", fontWeight: 500 }
-							}
-						>
-							{count}
-						</Sidebar.MenuBadge>
-					)}
+					{count === undefined ? null : <Sidebar.MenuBadge>{count}</Sidebar.MenuBadge>}
 					{external ? (
 						<span
 							aria-hidden="true"
@@ -622,12 +632,16 @@ export namespace DetailPane {
 		back?: { href: string; label: string };
 		/** Controls at the bar's end. */
 		actions?: RemixNode;
+		/** The address of the post the pane shows, whose list row is drawn selected. */
+		selected?: string;
 		children: RemixNode;
 	}
 }
 
 /** What the shell hands the detail pane beyond the page's own props. */
 interface ShellDetailProps extends DetailPane.Props {
+	/** The document title the page sets once the frame swaps it in. */
+	documentTitle: string;
 	/** Whether the list column is on screen, which decides when the bar offers the sheet. */
 	listShown: boolean;
 }
@@ -635,7 +649,7 @@ interface ShellDetailProps extends DetailPane.Props {
 /** The detail pane: its title bar, then the page. */
 function DetailPane(handle: Handle<ShellDetailProps>) {
 	return () => {
-		let { actions, back, children, listShown, title } = handle.props;
+		let { actions, back, children, documentTitle, listShown, selected, title } = handle.props;
 		return (
 			<div
 				data-slot="overtone-detail"
@@ -661,6 +675,7 @@ function DetailPane(handle: Handle<ShellDetailProps>) {
 					</p>
 				</TitleBar>
 				<div mix={[raw({ flex: "1 0 auto" })]}>{children}</div>
+				<OvertoneDetailSync frame={DETAIL_FRAME} selected={selected} title={documentTitle} />
 			</div>
 		);
 	};

@@ -17,7 +17,7 @@ import { createAction } from "remix/router";
 import type { DemoBlogPost } from "~/app/services/demo-blogs";
 import type { DemoBlogContext, DemoBlogSite, DemoBlogView } from "~/resources/views/demo-blogs";
 
-import { withStreamCache } from "~/app/http/caching";
+import { cookieVariant, withStreamCache } from "~/app/http/caching";
 import defaultHandler from "~/app/http/controllers/default-handler";
 import { SUBSCRIBED_PARAM } from "~/app/http/controllers/demo-blogs/subscribe";
 import { NOINDEX_NOFOLLOW } from "~/app/initializers/seo";
@@ -51,6 +51,7 @@ const PARAMS = s.object({ slug: s.string(), page: s.optional(s.string()) });
 /**
  * Renders the page a path names, or the blog's own 404 inside its frame. A kind's bare path
  * redirects to the feed narrowed to it, since the blog keeps one feed rather than one per kind.
+ * A request naming one of the blog's frames in `X-Remix-Target` answers only that frame.
  */
 export default createAction(routes.showcase.demo, async (ctx) => {
 	let { page: path, slug } = s.parse(PARAMS, ctx.params);
@@ -59,11 +60,27 @@ export default createAction(routes.showcase.demo, async (ctx) => {
 
 	let href = demoBlogHref(slug);
 	let posts = await listPosts(site);
-	let context: DemoBlogContext = { site, slug, href, posts };
+	let context: DemoBlogContext = { site, slug, href, posts, request: ctx.request };
 	let query = ctx.url.searchParams;
 	let type = readType(site, query.get("type"));
 
+	let target = ctx.request.headers.get("X-Remix-Target");
+	let frame = target !== null && site.frames?.includes(target) ? target : null;
+	let variant =
+		site.cookies === undefined
+			? ctx.url.search
+			: `${ctx.url.search}|${cookieVariant(ctx.request.headers.get("Cookie"), site.cookies)}`;
+
 	let render = async (title: string, view: DemoBlogView, status = 200) => {
+		let response = await renderView(title, view, status);
+		return site.frames === undefined ? response : varyByTarget(response);
+	};
+	let renderView = async (title: string, view: DemoBlogView, status: number) => {
+		if (frame !== null) {
+			let renderFrame = async () => ctx.render(site.render(view, context) as RemixNode, { status });
+			if (status !== 200) return await renderFrame();
+			return await withStreamCache(ctx.request, `${variant}|${frame}`, renderFrame);
+		}
 		let renderPage = async () =>
 			ctx.render(
 				<DocumentLayout
@@ -78,7 +95,7 @@ export default createAction(routes.showcase.demo, async (ctx) => {
 				{ status },
 			);
 		if (status !== 200) return await renderPage();
-		return await withStreamCache(ctx.request, ctx.url.search, renderPage);
+		return await withStreamCache(ctx.request, variant, renderPage);
 	};
 	let notFound = () => render("Page not found", { view: "not-found", path: ctx.url.pathname }, 404);
 
@@ -144,6 +161,21 @@ export default createAction(routes.showcase.demo, async (ctx) => {
 		series: listSeries(posts, post.series),
 	});
 });
+
+/**
+ * Marks an answer as varying by `X-Remix-Target`, since a blog that mounts frames answers one
+ * address as a whole page or as one frame's content, and a stored fragment must never serve a
+ * page load. The body stays the renderer's stream.
+ */
+function varyByTarget(response: Response): Response {
+	let headers = new Headers(response.headers);
+	headers.append("Vary", "X-Remix-Target");
+	return new Response(response.body, {
+		status: response.status,
+		statusText: response.statusText,
+		headers,
+	});
+}
 
 /** Reads `?type=` into one of the blog's kinds; anything else is the whole feed. */
 function readType(site: DemoBlogSite, value: string | null): string | null {

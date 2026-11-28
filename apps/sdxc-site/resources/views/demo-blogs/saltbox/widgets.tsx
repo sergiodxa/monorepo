@@ -180,6 +180,7 @@ export function TagCloudWidget(handle: Handle<ContextProps.Props>) {
 				<TagCloud
 					tags={cloudTags(context, countTags(context.posts))}
 					counts="hidden"
+					steps={24}
 					mix={[cloudLook()]}
 				/>
 				<p mix={[m(0), text("sm")]}>
