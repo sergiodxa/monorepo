@@ -334,7 +334,7 @@ one the page uses in the browser entry.
 - `DocsHub` — docs home: `.Header` (`.Intro`, `.Eyebrow`, `.Title`, `.Lead`, `.Search`, `.Topics`/`.Topic`), `.Block kind` (`start` | `sections` | `popular`) with `.BlockTitle`, `.List` and `.Card` parts.
 - `DocsNotFound` — docs 404 body: `.Header` (`.Eyebrow`, `.Title`, `.Body`, `.Path`), `.Search` (pre-fill with `searchQueryFromPath`), `.Links`/`.LinksTitle`/`.List`/`.Link`.
 - `Steps`, `Steps.Item`, `Steps.Title` — numbered procedure with CSS counters and a rail; each `.Title` is a heading with an optional `id`.
-- `FileTree` — project layout from `nodes`: `<details>` directories, per-type file icons, `highlight` pill, `comment`, `"…"`; `.Title` captions it.
+- `FileTree` — project layout: a `.Title` and a `.List` of `items` whose render function draws `.Directory` (`<details>`, nested through `childrenOf`), `.File` (per-type icon, `highlight` pill, comment as children) and `.More`.
 - `UiLabel`, `UiPath` — a product control's name as a sans chip, and a click path of `UiLabel` children joined by `→`.
 - `PlanNotice` — the one-sentence plan or role box under a help page's title.
 - `CodeTabs` — `.List` of `.Tab`s over `.Panels` of `.Panel`s paired by `value`; `syncKey` switches every set together and `persist` (`cookie` | `local`) remembers it.
