@@ -29,18 +29,9 @@ import { warnIfNoAccessibleName } from "../utils/warn-if-no-accessible-name.js";
  */
 export namespace DropZone {
 	/**
-	 * Per-part styling for the elements this component composes besides its
-	 * own host `<label>`.
-	 */
-	export interface PartsProps {
-		/** Styling for the native `<input type="file">` nested inside the zone. */
-		input?: TagProps<"input">["mix"];
-	}
-
-	/**
-	 * Props accepted by {@link DropZone}. `mix` styles the outer `<label>` —
-	 * the visible drop surface a hydrated drag-and-drop mixin attaches to —
-	 * while `parts.input` styles the nested file input.
+	 * Props accepted by {@link DropZone}. `mix` styles the outer `<label>`,
+	 * the visible drop surface a hydrated drag-and-drop mixin attaches to; the
+	 * nested file input stays visually hidden.
 	 */
 	export interface Props extends TagProps<"label"> {
 		/** Native `name` submitted with an enclosing form. */
@@ -61,8 +52,6 @@ export namespace DropZone {
 		 * opens the picker and names the input via label association.
 		 */
 		children?: RemixNode;
-		/** Per-part styling for this component's internally composed input. */
-		parts?: PartsProps;
 	}
 }
 
@@ -89,7 +78,7 @@ export namespace DropZone {
  */
 export function DropZone(handle: Handle<DropZone.Props>) {
 	return () => {
-		let { name, accept, multiple, capture, required, disabled, children, parts, mix, ...rest } =
+		let { name, accept, multiple, capture, required, disabled, children, mix, ...rest } =
 			handle.props;
 
 		warnIfNoAccessibleName(
@@ -134,7 +123,7 @@ export function DropZone(handle: Handle<DropZone.Props>) {
 					capture={capture}
 					required={required}
 					disabled={disabled}
-					mix={mergeMix([visuallyHidden()], parts?.input)}
+					mix={[visuallyHidden()]}
 				/>
 			</label>
 		);
