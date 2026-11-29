@@ -237,8 +237,11 @@ ReviewThread.Summary = function ReviewThreadSummary(handle: Handle<ReviewThread.
 							order: "-1",
 							listStyle: "none",
 							"&::-webkit-details-marker": { display: "none" },
-							"details[open] > &": { borderBlockEnd: "1px solid var(--ui-neutral-border)" },
 						}),
+						when(
+							":is(details[open]) > &",
+							raw({ borderBlockEnd: "1px solid var(--ui-neutral-border)" }),
+						),
 						focusVisible(outline({ color: "brand.ring", offset: -2 })),
 					],
 					mix,
