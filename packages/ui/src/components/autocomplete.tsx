@@ -44,19 +44,10 @@ export namespace Autocomplete {
 		icon?: RemixNode;
 	}
 
-	/** Per-part styling for the elements the autocomplete composes. */
-	export interface PartsProps {
-		/** The text field. */
-		input?: TagProps<"input">["mix"];
-		/** The floating list surface. */
-		list?: TagProps<"div">["mix"];
-		/** Every option row. */
-		option?: TagProps<"div">["mix"];
-	}
-
 	/**
 	 * Every native `<input>` attribute but the ones the combobox owns, which land on the field;
-	 * `mix` styles the wrapper around the field and its list.
+	 * `mix` styles the wrapper around the field and its list. The field's type size and height
+	 * read `--ui-autocomplete-font-size` and `--ui-autocomplete-block-size`, set on any ancestor.
 	 */
 	export interface Props extends Omit<
 		TagProps<"input">,
@@ -80,8 +71,6 @@ export namespace Autocomplete {
 		variant?: "field" | "bare";
 		/** Styling for the wrapper. */
 		mix?: TagProps<"div">["mix"];
-		/** Per-part styling. */
-		parts?: PartsProps;
 	}
 
 	/** Every native `<div>` attribute. */
@@ -112,7 +101,6 @@ export function Autocomplete(handle: Handle<Autocomplete.Props>) {
 			valueName,
 			variant = "field",
 			mix,
-			parts,
 			autoComplete = "off",
 			...rest
 		} = handle.props;
@@ -136,21 +124,23 @@ export function Autocomplete(handle: Handle<Autocomplete.Props>) {
 					autoComplete={autoComplete}
 					list={`${id}-suggestions`}
 					data-autocomplete-input=""
-					mix={mergeMix(
-						[
-							raw({ minInlineSize: "0", textOverflow: "ellipsis" }),
-							when('[data-variant="bare"] > &', [
-								raw({
-									borderWidth: "0",
-									backgroundColor: "transparent",
-									paddingInline: "0",
-									outline: "none",
-									boxShadow: "none",
-								}),
-							]),
-						],
-						parts?.input,
-					)}
+					mix={[
+						raw({
+							minInlineSize: "0",
+							textOverflow: "ellipsis",
+							fontSize: "var(--ui-autocomplete-font-size, var(--ui-text-sm, 0.875rem))",
+							blockSize: "var(--ui-autocomplete-block-size, calc(var(--ui-spacing, 0.25rem) * 10))",
+						}),
+						when('[data-variant="bare"] > &', [
+							raw({
+								borderWidth: "0",
+								backgroundColor: "transparent",
+								padding: "0",
+								outline: "none",
+								boxShadow: "none",
+							}),
+						]),
+					]}
 				/>
 				{valueName ? (
 					<input type="hidden" name={valueName} value="" data-autocomplete-value="" />
@@ -164,25 +154,22 @@ export function Autocomplete(handle: Handle<Autocomplete.Props>) {
 					id={`${id}-popup`}
 					popover="manual"
 					data-autocomplete-popup=""
-					mix={mergeMix(
-						[
-							floatingSurface(),
-							surfaceInset(),
-							raw({
-								position: "fixed",
-								inset: "auto",
-								margin: "0",
-								boxSizing: "border-box",
-								overflowY: "auto",
-								overscrollBehavior: "contain",
-								color: "var(--ui-neutral-fg-emphasis)",
-								display: "flex",
-								flexDirection: "column",
-							}),
-							when("&:not(:popover-open)", raw({ display: "none !important" })),
-						],
-						parts?.list,
-					)}
+					mix={[
+						floatingSurface(),
+						surfaceInset(),
+						raw({
+							position: "fixed",
+							inset: "auto",
+							margin: "0",
+							boxSizing: "border-box",
+							overflowY: "auto",
+							overscrollBehavior: "contain",
+							color: "var(--ui-neutral-fg-emphasis)",
+							display: "flex",
+							flexDirection: "column",
+						}),
+						when("&:not(:popover-open)", raw({ display: "none !important" })),
+					]}
 				>
 					{children}
 					<div
@@ -193,11 +180,7 @@ export function Autocomplete(handle: Handle<Autocomplete.Props>) {
 						data-autocomplete-listbox=""
 					>
 						{options.map((option, index) => (
-							<AutocompleteOption
-								id={`${id}-option-${index}`}
-								option={option}
-								mix={parts?.option}
-							/>
+							<AutocompleteOption id={`${id}-option-${index}`} option={option} />
 						))}
 					</div>
 				</div>
@@ -268,11 +251,9 @@ Autocomplete.Empty = function AutocompleteEmpty(handle: Handle<Autocomplete.Part
  * truncating so a long place name never widens the list. A row is at least the pointer
  * target size tall, which grows to 44px on a touch screen.
  */
-function AutocompleteOption(
-	handle: Handle<{ id: string; option: Autocomplete.Option; mix?: TagProps<"div">["mix"] }>,
-) {
+function AutocompleteOption(handle: Handle<{ id: string; option: Autocomplete.Option }>) {
 	return () => {
-		let { id, option, mix } = handle.props;
+		let { id, option } = handle.props;
 
 		return (
 			<div
@@ -283,27 +264,24 @@ function AutocompleteOption(
 				data-value={option.value}
 				data-label={option.label}
 				data-description={option.description}
-				mix={mergeMix(
-					[
-						hstack({ align: "center", gap: 3 }),
-						rounded("md"),
-						pi(3),
-						pb(1.5),
-						cursor("default"),
-						raw({
-							minBlockSize: "max(2.75rem, var(--ui-target-size))",
-							scrollMarginBlock: "0.25rem",
-						}),
-						hover(bg("neutral.bg-tint-hover")),
-						when('&[aria-selected="true"]', [bg("brand.bg-tint-pressed")]),
-						when("&[hidden]", raw({ display: "none" })),
-						when(
-							"& mark",
-							raw({ backgroundColor: "transparent", color: "inherit", fontWeight: "700" }),
-						),
-					],
-					mix,
-				)}
+				mix={[
+					hstack({ align: "center", gap: 3 }),
+					rounded("md"),
+					pi(3),
+					pb(1.5),
+					cursor("default"),
+					raw({
+						minBlockSize: "max(2.75rem, var(--ui-target-size))",
+						scrollMarginBlock: "0.25rem",
+					}),
+					hover(bg("neutral.bg-tint-hover")),
+					when('&[aria-selected="true"]', [bg("brand.bg-tint-pressed")]),
+					when("&[hidden]", raw({ display: "none" })),
+					when(
+						"& mark",
+						raw({ backgroundColor: "transparent", color: "inherit", fontWeight: "700" }),
+					),
+				]}
 			>
 				{option.icon ? (
 					<span

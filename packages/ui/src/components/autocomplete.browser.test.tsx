@@ -10,6 +10,7 @@
 
 import type { RenderResult } from "remix/component/test";
 
+import { raw } from "@sdxc/u/general";
 import { renderToString } from "remix/component/server";
 import { render } from "remix/component/test";
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -217,6 +218,18 @@ describe("Autocomplete", () => {
 
 		expect(style.borderTopWidth).toBe("0px");
 		expect(style.backgroundColor).toBe("rgba(0, 0, 0, 0)");
+	});
+
+	test("sizes the field from the custom properties set on its wrapper", async () => {
+		let { input } = await mount({
+			variant: "bare",
+			mix: [raw({ "--ui-autocomplete-font-size": "20px", "--ui-autocomplete-block-size": "auto" })],
+		});
+		let style = getComputedStyle(input);
+
+		expect(style.fontSize).toBe("20px");
+		expect(style.paddingBlockStart).toBe("0px");
+		expect(input.getBoundingClientRect().height).toBeLessThan(40);
 	});
 
 	test("fits a 320px screen, field and open list alike", async () => {
