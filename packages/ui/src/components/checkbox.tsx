@@ -35,18 +35,10 @@ export namespace Checkbox {
 	export type Color = "brand" | "neutral" | "success" | "warning" | "danger";
 
 	/**
-	 * Per-part styling for the elements this convenience wrapper composes
-	 * internally alongside its own host `<input>`.
-	 */
-	export interface PartsProps {
-		/** Styling for the decorative box rendering the checkmark or dash glyph. */
-		box?: TagProps<"span">["mix"];
-	}
-
-	/**
 	 * Props accepted by {@link Checkbox}. Extends every native `<input>`
-	 * attribute except `type`, fixed to `"checkbox"`; `mix` styles that same
-	 * `<input>` host, and `role` is narrowed to what a checkbox input allows.
+	 * attribute except `type`, fixed to `"checkbox"`; `mix` styles that same `<input>` host,
+	 * `role` is narrowed to what a checkbox input allows, and `--ui-checkbox-size` set on an
+	 * ancestor sizes the decorative box.
 	 */
 	export interface Props extends Omit<TagProps<"input">, "type" | "role"> {
 		/** ARIA role override, restricted to what a checkbox input may carry. */
@@ -59,8 +51,6 @@ export namespace Checkbox {
 		 * natively, with no separate `htmlFor`/`id` pair required.
 		 */
 		children?: RemixNode;
-		/** Per-part styling for this wrapper's internally composed elements. */
-		parts?: PartsProps;
 	}
 }
 
@@ -80,7 +70,7 @@ export namespace Checkbox {
  */
 export function Checkbox(handle: Handle<Checkbox.Props>) {
 	return () => {
-		let { color, children, parts, mix, ...rest } = handle.props;
+		let { color, children, mix, ...rest } = handle.props;
 		let resolvedColor = color ?? DEFAULT_COLOR;
 
 		warnIfNoAccessibleName(
@@ -159,8 +149,6 @@ export function Checkbox(handle: Handle<Checkbox.Props>) {
 						]),
 
 						when("&:has(~ input:disabled)", [cursor("not-allowed"), opacity(50)]),
-
-						parts?.box,
 					]}
 				>
 					<CheckIcon />
