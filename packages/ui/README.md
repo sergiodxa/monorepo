@@ -198,7 +198,7 @@ Every export carries JSDoc, so the editor shows each full signature.
 
 ### Components: navigation and lists
 
-- `Button` — `color`, `variant`, `size`, and `isPending` to show a spinner at the same size.
+- `Button` — `color`, `variant`, `size`, and `isPending` to show a rotating spinner at the same size.
 - `CtaGroup` — a wrapping row of actions; its `size` reaches every `Button` and `LinkButton` in it,
   and `stack="phone"` stacks them on a phone.
 - `Link`, `NavLink`, `LinkButton` — an inline anchor, a navigation link, and a link styled as a

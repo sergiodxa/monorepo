@@ -31,6 +31,7 @@ import { text } from "@sdxc/u/typography";
 
 import type { SemanticColor } from "../utils/semantic-color.js";
 
+import { spin } from "../animations/keyframes.js";
 import { hitArea } from "../styles/hit-area.js";
 import { interactiveTransition } from "../styles/interactive-transition.js";
 import { surfaceControl } from "../styles/surface-control.js";
@@ -87,21 +88,6 @@ export namespace Button {
 	export type Size = "sm" | "md" | "lg";
 
 	/**
-	 * Per-part styling for the elements a pending button renders besides its
-	 * own host.
-	 */
-	export interface PartsProps {
-		/** Styling for the decorative rotating glyph shown while pending. */
-		spinner?: TagProps<"span">["mix"];
-		/**
-		 * Styling for the wrapper holding the button's own children while
-		 * pending; kept in the layout to preserve the button's footprint, but
-		 * hidden from view and from assistive technology.
-		 */
-		content?: TagProps<"span">["mix"];
-	}
-
-	/**
 	 * Props accepted by {@link Button}.
 	 */
 	export interface Props extends TagProps<"button"> {
@@ -113,12 +99,10 @@ export namespace Button {
 		size?: Size;
 		/**
 		 * Marks the button busy: merges into the native `disabled` attribute and
-		 * swaps the visible content for a spinner glyph while holding the rendered
-		 * footprint, so a page mid-request keeps its layout.
+		 * swaps the visible content for a rotating spinner glyph while holding the
+		 * rendered footprint, so a page mid-request keeps its layout.
 		 */
 		isPending?: boolean;
-		/** Per-part styling for the pending state's internal elements. */
-		parts?: PartsProps;
 	}
 }
 
@@ -152,8 +136,7 @@ function holdsOnlyAGlyph(children: RemixNode): boolean {
  */
 export function Button(handle: Handle<Button.Props>) {
 	return () => {
-		let { color, variant, size, isPending, disabled, type, parts, children, mix, ...rest } =
-			handle.props;
+		let { color, variant, size, isPending, disabled, type, children, mix, ...rest } = handle.props;
 		let isInvoker = rest.command !== undefined || rest.commandfor !== undefined;
 		let resolvedType = type ?? (isInvoker ? INVOKER_TYPE : undefined);
 		let resolvedColor = color ?? DEFAULT_COLOR;
@@ -434,14 +417,14 @@ export function Button(handle: Handle<Button.Props>) {
 									is("var(--ui-spinner-icon-size-md, 1.25rem)"),
 									bs("var(--ui-spinner-icon-size-md, 1.25rem)"),
 								]),
-								parts?.spinner,
+								spin(),
 							]}
 						>
 							<LoaderCircleIcon />
 						</span>
 						<span
 							data-slot="content"
-							mix={[visibility("hidden"), inlineFlex(), items("center"), gap(2), parts?.content]}
+							mix={[visibility("hidden"), inlineFlex(), items("center"), gap(2)]}
 						>
 							{children}
 						</span>

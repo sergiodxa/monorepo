@@ -29,6 +29,13 @@ describe(Button.name, () => {
 		expect(html).toContain('type="button"');
 	});
 
+	test("rotates the spinner a pending button shows in place of its label", async () => {
+		let html = await renderToString(<Button isPending>Publishing</Button>);
+
+		expect(html).toContain('data-slot="spinner"');
+		expect(html).toContain("ui-spin-rotate");
+	});
+
 	test("renders no type of its own for a button carrying no command", async () => {
 		let html = await renderToString(<Button>Save</Button>);
 
