@@ -10,9 +10,10 @@
 
 import type {} from "@vitest/browser-playwright";
 
+import { raw } from "@sdxc/u/general";
 import { render } from "remix/component/test";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 
 import { Chart } from "./chart.js";
 
@@ -113,6 +114,36 @@ describe("Chart edges", () => {
 
 		expect(marker.bottom).toBeGreaterThan(svg.bottom);
 		expect(document.elementFromPoint(below.x, below.y)?.closest("circle")).not.toBeNull();
+	});
+});
+
+describe("Chart markers", () => {
+	test("rests markers at --ui-chart-point-opacity and shows a hovered one in full", async () => {
+		let host = mount(
+			<Chart width={300} height={100} xDomain={[0, 2]} yDomain={[0, 10]} aria-label="Points">
+				<Chart.Area
+					mix={[raw({ "--ui-chart-point-opacity": "0" })]}
+					points={[0, 1, 2].map((x) => ({ x, y: 5, label: `Day ${x}: 5` }))}
+				/>
+			</Chart>,
+		);
+		let [first, second] = host.querySelectorAll<SVGCircleElement>("circle");
+
+		await userEvent.hover(first!);
+
+		expect(getComputedStyle(second!).opacity).toBe("0");
+		expect(getComputedStyle(first!).opacity).toBe("1");
+	});
+
+	test("sizes a legend swatch from --ui-chart-swatch-size", () => {
+		let host = mount(
+			<Chart.Legend aria-label="Series" style={{ "--ui-chart-swatch-size": "16px" }}>
+				<Chart.Legend.Item color={1}>Revenue</Chart.Legend.Item>
+			</Chart.Legend>,
+		);
+		let swatch = host.querySelector('[data-slot="swatch"]')!.getBoundingClientRect();
+
+		expect(swatch.width).toBe(16);
 	});
 });
 

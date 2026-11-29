@@ -172,8 +172,7 @@ function ChartLegend(handle: Handle<Chart.LegendProps>) {
  * `defaultChecked` checkbox, a `data-color` swatch matching its series, and
  * its name — unchecking hides the series via the paired chart root's `css()`.
  *
- * @param handle Runtime handle carrying the host `<label>`'s props, plus
- * the underlying `<input>`'s own attributes and per-part `swatch` styling.
+ * @param handle Runtime handle carrying the underlying `<input>`'s own attributes.
  * @returns The render function producing the item's markup.
  * @example
  * <Chart.Legend.Item color={1}>{t("chart.series.revenue")}</Chart.Legend.Item>
@@ -184,7 +183,7 @@ function ChartLegend(handle: Handle<Chart.LegendProps>) {
  */
 function ChartLegendItem(handle: Handle<Chart.LegendItemProps>) {
 	return () => {
-		let { color, defaultChecked, children, parts, mix, ...rest } = handle.props;
+		let { color, defaultChecked, children, mix, ...rest } = handle.props;
 		let resolvedChecked = defaultChecked ?? DEFAULT_LEGEND_ITEM_CHECKED;
 
 		return (
@@ -212,12 +211,11 @@ function ChartLegendItem(handle: Handle<Chart.LegendItemProps>) {
 					mix={[
 						chartPalette("color"),
 						inlineBlock(),
-						is(2.5),
-						bs(2.5),
+						is("var(--ui-chart-swatch-size, calc(var(--ui-spacing, 0.25rem) * 2.5))"),
+						bs("var(--ui-chart-swatch-size, calc(var(--ui-spacing, 0.25rem) * 2.5))"),
 						rounded("full"),
 						shrink(),
 						bg("currentColor"),
-						parts?.swatch,
 					]}
 				/>
 				<input
@@ -248,18 +246,9 @@ export namespace Chart {
 	export interface LegendProps extends TagProps<"div"> {}
 
 	/**
-	 * Per-part styling for the color swatch {@link Chart.Legend.Item}
-	 * composes internally alongside its own host `<input>`.
-	 */
-	export interface LegendItemPartsProps {
-		/** Styling for the small swatch identifying this series' color. */
-		swatch?: TagProps<"span">["mix"];
-	}
-
-	/**
-	 * Props accepted by {@link Chart.Legend.Item}. Every native `<input>`
-	 * attribute is available unchanged — aside from `type`, always
-	 * `"checkbox"` — and `mix` styles that same `<input>` host.
+	 * Props accepted by {@link Chart.Legend.Item}. Every native `<input>` attribute is available
+	 * unchanged — aside from `type`, always `"checkbox"` — and `mix` styles that same `<input>`
+	 * host; `--ui-chart-swatch-size` on an ancestor sizes the color swatch.
 	 */
 	export interface LegendItemProps extends Omit<TagProps<"input">, "type" | "role"> {
 		/** ARIA role override, restricted to what a checkbox input may carry. */
@@ -276,8 +265,6 @@ export namespace Chart {
 		 * this module ships no built-in copy of its own.
 		 */
 		children: RemixNode;
-		/** Per-part styling for this item's internally composed swatch. */
-		parts?: LegendItemPartsProps;
 	}
 
 	/**
@@ -356,9 +343,9 @@ export namespace Chart {
 	}
 
 	/**
-	 * Props accepted by {@link Chart.Line}. Extends every native `<g>`
-	 * attribute except `children` and `points`, redefined below with this
-	 * series' own data-space shape in place of the native `<polyline>` attribute.
+	 * Props accepted by {@link Chart.Line}: every native `<g>` attribute but `children` and
+	 * `points`. Through `mix`, `--ui-chart-line-dash` dashes the stroke and
+	 * `--ui-chart-point-opacity` sets the markers' resting opacity (a hovered or focused one shows).
 	 */
 	export interface LineProps extends Omit<TagProps<"g">, "children" | "points"> {
 		/**
@@ -382,17 +369,6 @@ export namespace Chart {
 		 * @default {@link DEFAULT_MARKER_COUNT}
 		 */
 		markerCount?: number;
-		/**
-		 * Per-part styling for the plotted `path` and each point `marker`,
-		 * layered after each part's own built-in styling. Use the `mix` prop
-		 * instead to style the series' outer host.
-		 */
-		parts?: {
-			/** Additional mixin(s) applied to the stroked `<path>`. */
-			path?: TagProps<"path">["mix"];
-			/** Additional mixin(s) applied to each point's `<circle>` marker. */
-			marker?: TagProps<"circle">["mix"];
-		};
 	}
 
 	/**
@@ -416,9 +392,9 @@ export namespace Chart {
 	}
 
 	/**
-	 * Props accepted by {@link Chart.Area}. Extends every native `<g>`
-	 * attribute except `children` and `points`, redefined below with this
-	 * series' own data-space shape in place of the native `<polyline>` attribute.
+	 * Props accepted by {@link Chart.Area}: every native `<g>` attribute but `children` and
+	 * `points`. `--ui-chart-point-opacity` set through `mix` is the markers' resting opacity;
+	 * a hovered or focused marker always shows in full.
 	 */
 	export interface AreaProps extends Omit<TagProps<"g">, "children" | "points"> {
 		/**
@@ -443,17 +419,6 @@ export namespace Chart {
 		 * @default {@link DEFAULT_MARKER_COUNT}
 		 */
 		markerCount?: number;
-		/**
-		 * Per-part styling for the filled `path` and each point `marker`,
-		 * layered after each part's own built-in styling. Use the `mix` prop
-		 * instead to style the series' outer host.
-		 */
-		parts?: {
-			/** Additional mixin(s) applied to the filled `<path>`. */
-			path?: TagProps<"path">["mix"];
-			/** Additional mixin(s) applied to each point's `<circle>` marker. */
-			marker?: TagProps<"circle">["mix"];
-		};
 	}
 
 	/**
@@ -509,15 +474,6 @@ export namespace Chart {
 		 * @default {@link DEFAULT_PIE_INNER_RADIUS}
 		 */
 		innerRadius?: number;
-		/**
-		 * Per-part styling for every wedge `segment`, layered after its own
-		 * built-in styling. Use the `mix` prop instead to style the chart's
-		 * outer host.
-		 */
-		parts?: {
-			/** Additional mixin(s) applied to every wedge's `<path>`. */
-			segment?: TagProps<"path">["mix"];
-		};
 	}
 
 	/**
@@ -676,17 +632,6 @@ export namespace Chart {
 		 * @default {@link DEFAULT_SERIES_GAP}
 		 */
 		seriesGap?: number;
-		/**
-		 * Per-part styling for the gridlines and bars, layered after each
-		 * part's own built-in styling. Use the `mix` prop instead to style
-		 * the chart's outer host.
-		 */
-		parts?: {
-			/** Additional mixin(s) applied to each horizontal gridline. */
-			gridline?: TagProps<"line">["mix"];
-			/** Additional mixin(s) applied to each plotted bar. */
-			bar?: TagProps<"rect">["mix"];
-		};
 	}
 }
 
@@ -791,14 +736,12 @@ function renderNoDataPattern(id: string): RemixNode {
  * @param points The series' original data points, read for each marker's label.
  * @param scaledPoints Each point's already-scaled pixel position, in the same order as `points`; `null` for a point with no data, which gets no marker.
  * @param markerIndices Which of `points`' indices to render a marker for.
- * @param markerMix Additional mixin(s) layered after each marker's own built-in styling.
  * @returns The rendered `<circle>` markers.
  */
 function renderChartMarkers(
 	points: readonly { label: string }[],
 	scaledPoints: readonly (Point | null)[],
 	markerIndices: readonly number[],
-	markerMix: TagProps<"circle">["mix"],
 ): RemixNode {
 	return markerIndices.map((index) => {
 		let point = points[index];
@@ -817,8 +760,11 @@ function renderChartMarkers(
 					focusVisible(outline({ color: "brand.ring", offset: 2 })),
 					cursor("default"),
 					fill("currentColor"),
-					raw({ r: "var(--ui-chart-point-radius, 0.1875rem)" }),
-					markerMix,
+					raw({
+						r: "var(--ui-chart-point-radius, 0.1875rem)",
+						opacity: "var(--ui-chart-point-opacity, 1)",
+						"&:hover, &:focus-visible": { opacity: 1 },
+					}),
 				]}
 			>
 				<title>{point.label}</title>
@@ -844,11 +790,13 @@ function renderChartMarkers(
  * 	]}
  * />
  * @example
- * <Chart.Line points={points} markerCount={3} parts={{ path: css({ strokeDasharray: "4 4" }) }} />
+ * <Chart.Line points={points} mix={[css({ "--ui-chart-line-dash": "4 4" })]} />
+ * @example
+ * <Chart.Line points={points} mix={[css({ "--ui-chart-point-opacity": "0" })]} />
  */
 Chart.Line = function ChartLine(handle: Handle<Chart.LineProps>) {
 	return () => {
-		let { points, color, comparison, markerCount, parts, mix, ...rest } = handle.props;
+		let { points, color, comparison, markerCount, mix, ...rest } = handle.props;
 		let context = handle.context.get(Chart);
 		let resolvedColor = color ?? DEFAULT_LINE_COLOR;
 		let resolvedMarkerCount = markerCount ?? DEFAULT_MARKER_COUNT;
@@ -891,11 +839,10 @@ Chart.Line = function ChartLine(handle: Handle<Chart.LineProps>) {
 									strokeDasharray: "var(--ui-chart-comparison-dash, 4 4)",
 									vectorEffect: "non-scaling-stroke",
 								})
-							: undefined,
-						parts?.path,
+							: raw({ strokeDasharray: "var(--ui-chart-line-dash, none)" }),
 					]}
 				/>
-				{renderChartMarkers(points, scaledPoints, markerIndices, parts?.marker)}
+				{renderChartMarkers(points, scaledPoints, markerIndices)}
 			</g>
 		);
 	};
@@ -1059,12 +1006,12 @@ Chart.Tooltip = ChartTooltip;
  * 	points={points}
  * 	baseline={20}
  * 	markerCount={3}
- * 	parts={{ path: css({ fillOpacity: 0.4 }) }}
+ * 	mix={[css({ "--ui-chart-area-fill-opacity": "0.4" })]}
  * />
  */
 Chart.Area = function ChartArea(handle: Handle<Chart.AreaProps>) {
 	return () => {
-		let { points, color, baseline, markerCount, parts, mix, ...rest } = handle.props;
+		let { points, color, baseline, markerCount, mix, ...rest } = handle.props;
 		let context = handle.context.get(Chart);
 		let resolvedColor = color ?? DEFAULT_AREA_COLOR;
 		let resolvedBaseline = baseline ?? DEFAULT_AREA_BASELINE;
@@ -1089,10 +1036,9 @@ Chart.Area = function ChartArea(handle: Handle<Chart.AreaProps>) {
 						strokeWidth("var(--ui-chart-area-width, 2px)"),
 						strokeLinejoin("round"),
 						strokeLinecap("round"),
-						parts?.path,
 					]}
 				/>
-				{renderChartMarkers(points, scaledPoints, markerIndices, parts?.marker)}
+				{renderChartMarkers(points, scaledPoints, markerIndices)}
 			</g>
 		);
 	};
@@ -1392,7 +1338,7 @@ Chart.Band = function ChartBand(handle: Handle<Chart.BandProps>) {
  */
 Chart.Pie = function ChartPie(handle: Handle<Chart.PieProps>) {
 	return () => {
-		let { data, width, height, innerRadius, startAngle, endAngle, padAngle, parts, mix, ...rest } =
+		let { data, width, height, innerRadius, startAngle, endAngle, padAngle, mix, ...rest } =
 			handle.props;
 		let resolvedInnerRadius = innerRadius ?? DEFAULT_PIE_INNER_RADIUS;
 
@@ -1439,11 +1385,7 @@ Chart.Pie = function ChartPie(handle: Handle<Chart.PieProps>) {
 							data-color={String(resolvedColor)}
 							tabIndex={0}
 							role="img"
-							mix={[
-								focusVisible(outline({ color: "brand.ring", offset: 2 })),
-								cursor("default"),
-								parts?.segment,
-							]}
+							mix={[focusVisible(outline({ color: "brand.ring", offset: 2 })), cursor("default")]}
 						>
 							<title>{datum.label}</title>
 						</path>
@@ -1504,19 +1446,8 @@ Chart.Pie = function ChartPie(handle: Handle<Chart.PieProps>) {
  */
 Chart.Bar = function ChartBar(handle: Handle<Chart.BarProps>) {
 	return () => {
-		let {
-			data,
-			series,
-			width,
-			height,
-			domain,
-			tickCount,
-			categoryGap,
-			seriesGap,
-			parts,
-			mix,
-			...rest
-		} = handle.props;
+		let { data, series, width, height, domain, tickCount, categoryGap, seriesGap, mix, ...rest } =
+			handle.props;
 		let resolvedTickCount = tickCount ?? DEFAULT_BAR_TICK_COUNT;
 		let resolvedCategoryGap = categoryGap ?? DEFAULT_CATEGORY_GAP;
 		let resolvedSeriesGap = seriesGap ?? DEFAULT_SERIES_GAP;
@@ -1556,7 +1487,6 @@ Chart.Bar = function ChartBar(handle: Handle<Chart.BarProps>) {
 								stroke("var(--ui-neutral-border)"),
 								strokeWidth("1"),
 								vectorEffect("non-scaling-stroke"),
-								parts?.gridline,
 							]}
 						/>
 					))}
@@ -1589,7 +1519,6 @@ Chart.Bar = function ChartBar(handle: Handle<Chart.BarProps>) {
 										vectorEffect("non-scaling-stroke"),
 										focusVisible(outline({ color: "brand.ring", offset: 2 })),
 										cursor("default"),
-										parts?.bar,
 									]}
 								>
 									<title>{entry.label}</title>
@@ -1618,7 +1547,6 @@ Chart.Bar = function ChartBar(handle: Handle<Chart.BarProps>) {
 									cursor("default"),
 									transition("opacity"),
 									media("(prefers-reduced-motion: reduce)", transitionDuration("0s")),
-									parts?.bar,
 								]}
 							>
 								<title>{entry.label}</title>
