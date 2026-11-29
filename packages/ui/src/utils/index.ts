@@ -22,6 +22,7 @@ export * from "./geometry.js";
 export * from "./glyph-edges.js";
 export * from "./has-accessible-text.js";
 export * from "./is-new-primary-press.js";
+export * from "./item-key.js";
 export * from "./key-combo.js";
 export * from "./keyboard-nav.js";
 export * from "./link-prefetch.js";
