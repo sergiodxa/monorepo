@@ -42,12 +42,12 @@ For any component `<name>` (kebab-case):
 | Section | Use | Key props and notes |
 | --- | --- | --- |
 | Header | `SiteHeader` | `brand`, `items` (links or mega groups), `actions` (`{ label, href }[]`), `cta` (one `{ label, href }`), `tools`, `sheet={<DialogDismiss />}`, `collapseAt`, stable `id`. A POST sign-in goes in `tools`. Render it first on the page |
-| Hero | `LandingHero` | `title` (renders the `h1`), `eyebrow`/`eyebrowVariant`, `description`, `actions`, `note`, `proof`, `media`, `mediaPlacement` (`below`/`end`/`background`), `release`, `below`, `entrance`, `tone`, `align` |
-| Title highlight | `AccentText` | inside `title`; `variant` `color`/`swash`/`highlight`/`sheen`/`pill`/`chip` |
+| Hero | `LandingHero` | `.Header` (a display `LandingHeader`: `.Eyebrow variant href`, `.Title` renders the `h1`, `.Description`, `.Actions`, `.Release`, `.Note`, `.Proof`; `layout="center"`), `.Media` (`variant="background"`) with `.Backdrop`, `.Below`; root `layout="split"`, `entrance`, `tone` |
+| Title highlight | `AccentText` | inside `LandingHeader.Title`; `variant` `color`/`swash`/`highlight`/`sheen`/`pill`/`chip` |
 | Proof strip | `ProofStrip`, `StatStrip`, `LogoCloud`, `LogoSentence` | logos only if real; `StatStrip size="display" variant="gap"` with four items |
-| Plain band | `LandingSection` + `LandingHeader` | `tone`, `spacing`, `inset`, `ruled`; header `eyebrow`, `description`, `layout="split"`, `action` |
+| Plain band | `LandingSection` + `LandingHeader` | `tone`, `spacing`, `inset`, `ruled`; header parts `.Eyebrow`, `.Title`, `.Description`, `.Action`; `layout` `center`/`split` |
 | Feature cards | `Feature.Grid` + `Feature` | `columns` (2 or 3; four across is `Bento columns={4}`), `variant` `cards`/`list`/`mosaic`; parts `.Icon`, `.Media`, `.Title`, `.Description`, `.Action` + `.Link`; `span` for wide cells |
-| Split | `FeatureBand layout="split"` or `Split` | `lean="media"`, `media`; a `<ul>` child renders as checked claims |
+| Split | `FeatureBand layout="split"` or `Split` | `.Copy` (header + claims; a `<ul>` renders as checked claims) and `.Media`, first written leads; `lean` |
 | Steps | `StepList` | `variant="timeline"` inside a split; `StepList.Item title media` |
 | Tour | `FeatureBand layout="stage"`, `TabbedStage`, `SegmentedStage` | each needs a page-unique `name` and an `aria-label` |
 | Bento | `Bento` | `columns`, `Bento.Cell`, `.Media`, `.Title` (`size="lg"` for a wide cell), `.Body`; every cell has media, hidden below the `md` container |
@@ -78,7 +78,11 @@ For any component `<name>` (kebab-case):
 import { gap, grid, gridTemplate, repeat } from "@sdxc/u/layout";
 
 <LandingSection tone="tinted" mix={[viewReveal()]}>
-	<LandingHeader eyebrow="Regions" description="…">Checked from nine regions</LandingHeader>
+	<LandingHeader>
+		<LandingHeader.Eyebrow>Regions</LandingHeader.Eyebrow>
+		<LandingHeader.Title>Checked from nine regions</LandingHeader.Title>
+		<LandingHeader.Description>…</LandingHeader.Description>
+	</LandingHeader>
 	<div mix={[grid(), gridTemplate({ columns: repeat(3, 1) }), gap(4)]}>…</div>
 </LandingSection>
 ```

@@ -69,12 +69,20 @@ claim happening. If your scene would still make sense with the card title delete
 </Feature.Grid>
 
 // Strong: the facts become a list beside one scene that shows them working together
-<FeatureBand layout="split" lean="media" title="Know a month before it expires" media={<CertificateCountdown />}>
-	<ul>
-		<li>Issuer and expiry read on every check</li>
-		<li>Warnings at the thresholds you choose</li>
-		<li>Repeats until you renew</li>
-	</ul>
+<FeatureBand layout="split" lean="media">
+	<FeatureBand.Copy>
+		<LandingHeader>
+			<LandingHeader.Title>Know a month before it expires</LandingHeader.Title>
+		</LandingHeader>
+		<ul>
+			<li>Issuer and expiry read on every check</li>
+			<li>Warnings at the thresholds you choose</li>
+			<li>Repeats until you renew</li>
+		</ul>
+	</FeatureBand.Copy>
+	<FeatureBand.Media>
+		<CertificateCountdown />
+	</FeatureBand.Media>
 </FeatureBand>
 ```
 

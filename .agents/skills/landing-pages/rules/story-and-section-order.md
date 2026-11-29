@@ -25,7 +25,7 @@ visual chosen by @rules/choose-the-visual-device.md. The orders below are where 
 
 **Product home** (`apps/uptime/app/http/controllers/home.tsx`)
 
-1. `LandingHero` (`entrance`, `mediaPlacement="end"`, pill eyebrow, `AccentText` in the title) with an
+1. `LandingHero` (`entrance`, `layout="split"`, pill eyebrow, `AccentText` in the title) with an
    inline product mockup, CTAs, and a horizontal `CheckList` of trust lines.
 2. Compact band with `StatStrip size="display" variant="gap"` — four real figures.
 3. Try-it form in a tinted inset compact band, when the product can be tried without signing up.
@@ -65,14 +65,14 @@ the tools as a split beside the API-keys mockup → steps → closing band.
 
 **SaaS landing** (`apps/sdxc-site/resources/views/demos/saas/sections.tsx`)
 
-Hero (`mediaPlacement="below"`, `tone="grid"`, `release` pin) with a `SegmentedStage` of product screens →
+Hero (media below, `tone="grid"`, `LandingHeader.Release` pin) with a `SegmentedStage` of product screens →
 ruled logo cloud → `01 / Metering` chapter in `Rails` with code tabs → four display figures → `02 /
 Workflow` `TabbedStage` on an inverse band → `03 / Platform` `Bento` → `04 / Security` uncarded list →
 `ChangelogStrip` → `05 / Customers` testimonials → `06 / Pricing` → `07 / FAQ` → `ClosingCta`.
 
 **Book** (`apps/sdxc-site/resources/views/demos/book/index.tsx`)
 
-Hero with the flat cover (`mediaPlacement="end"`) → press line (`LogoSentence`, only if real) → the free
+Hero with the flat cover (`layout="split"`) → press line (`LogoSentence`, only if real) → the free
 chapter as a split with a sample page → `Curriculum` contents → what you will learn → figures (readers,
 rating, pages, video hours) → `AuthorBand` → reviews (only if real) → `PricingBand columns={2}` → FAQ →
 `ClosingCta`. Editorial direction: serif display, flat surfaces, quiet radii, generous measure.
