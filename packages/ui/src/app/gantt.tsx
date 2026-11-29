@@ -46,7 +46,7 @@ export namespace Gantt {
 		progress: string;
 		/** A late bar's projection, such as "projected to finish {date}". */
 		projected: string;
-		/** What an item without dates says on the axis, such as "No dates". */
+		/** What a screen reader hears for an item without dates, such as "No dates". */
 		unscheduled: string;
 	}
 
@@ -116,8 +116,6 @@ export namespace Gantt {
 		percent: number;
 		/** The schedule written out for a screen reader. */
 		description: string;
-		/** What an unscheduled row says on the axis. */
-		unscheduled: string;
 	}
 
 	/** Every native `<div>` attribute. */
@@ -628,7 +626,6 @@ Gantt.Item = function GanttItem(handle: Handle<Gantt.ItemProps, Gantt.ItemContex
 			late: late ? projected! - to! : 0,
 			percent,
 			description,
-			unscheduled: labels.unscheduled,
 		});
 
 		return (
@@ -818,8 +815,9 @@ Gantt.ItemMeta = function GanttItemMeta(handle: Handle<Gantt.ItemSpanProps>) {
 /**
  * The row's cell on the axis: its bar from the row's schedule, filled with its progress and
  * trailed by a hatched tail when late, labelled by the children (a name, a glyph, a trailing
- * sparkline). A row without dates says so instead. The cell is hidden from assistive
- * technology, since the name already writes the schedule out.
+ * sparkline). A row without dates draws no bar and sets the children as a muted note at the
+ * axis's start instead, such as "No dates yet". The cell is hidden from assistive technology,
+ * since the name already writes the schedule out.
  *
  * @param handle Runtime handle carrying the host `<div>`'s props.
  * @returns The render function producing the cell.
@@ -856,7 +854,7 @@ Gantt.ItemBar = function GanttItemBar(handle: Handle<Gantt.ItemBarProps>) {
 									}),
 								]}
 							>
-								{item?.unscheduled}
+								{children}
 							</span>
 						);
 					}

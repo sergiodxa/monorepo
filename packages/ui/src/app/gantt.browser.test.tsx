@@ -84,7 +84,7 @@ function mount(width = 900): HTMLElement {
 							<Gantt.ItemLabel>
 								<Gantt.ItemName>Billing</Gantt.ItemName>
 							</Gantt.ItemLabel>
-							<Gantt.ItemBar>Billing</Gantt.ItemBar>
+							<Gantt.ItemBar>Not scheduled</Gantt.ItemBar>
 						</Gantt.Item>
 					</Gantt.GroupItems>
 				</Gantt.Group>
@@ -136,6 +136,9 @@ describe("Gantt", () => {
 		expect(rows.map((row) => Math.round(row.getBoundingClientRect().height))).toEqual([44, 44, 44]);
 		expect(rows[2]!.querySelector('[data-slot="gantt-bar"]')).toBeNull();
 		expect(rows[2]!.textContent).toContain("No dates");
+		expect(rows[2]!.querySelector('[data-slot="gantt-item-track"]')!.textContent).toBe(
+			"Not scheduled",
+		);
 	});
 
 	test("the list column and the axis stay put while the chart scrolls", () => {
