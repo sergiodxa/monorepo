@@ -147,11 +147,14 @@ export namespace Empty {
 	 * Props accepted by {@link Empty.RequestId}.
 	 */
 	export interface RequestIdProps extends TagProps<"p"> {
-		/** Visible label before the id, such as "Request ID". */
-		label: string;
-		/** The id support needs to find the failed request. */
+		/** A label such as "Request ID", then the {@link Empty.RequestIdValue}. */
 		children: RemixNode;
 	}
+
+	/**
+	 * Props accepted by {@link Empty.RequestIdValue}.
+	 */
+	export interface RequestIdValueProps extends TagProps<"code"> {}
 }
 
 /**
@@ -176,7 +179,9 @@ export namespace Empty {
  * @example
  * <Empty kind="error">
  * 	<Empty.Title>{t("errors.load")}</Empty.Title>
- * 	<Empty.RequestId label={t("errors.requestId")}>{requestId}</Empty.RequestId>
+ * 	<Empty.RequestId>
+ * 		{t("errors.requestId")} <Empty.RequestIdValue>{requestId}</Empty.RequestIdValue>
+ * 	</Empty.RequestId>
  * </Empty>
  */
 export function Empty(handle: Handle<Empty.Props>) {
@@ -442,18 +447,19 @@ Empty.Query = function EmptyQuery(handle: Handle<Empty.QueryProps>) {
 };
 
 /**
- * Renders an `error` state's request id under a label, in monospace that
- * selects whole on one click, so the reader can copy it into a support
- * message without a script.
+ * Renders an `error` state's request id line: a label such as "Request ID",
+ * then the {@link Empty.RequestIdValue}, in small muted text.
  *
  * @param handle Runtime handle carrying the host `<p>`'s props.
  * @returns The render function producing the request id's markup.
  * @example
- * <Empty.RequestId label={t("errors.requestId")}>{requestId}</Empty.RequestId>
+ * <Empty.RequestId>
+ * 	{t("errors.requestId")} <Empty.RequestIdValue>{requestId}</Empty.RequestIdValue>
+ * </Empty.RequestId>
  */
 Empty.RequestId = function EmptyRequestId(handle: Handle<Empty.RequestIdProps>) {
 	return () => {
-		let { label, children, mix, ...rest } = handle.props;
+		let { mix, ...rest } = handle.props;
 
 		return (
 			<p
@@ -467,20 +473,37 @@ Empty.RequestId = function EmptyRequestId(handle: Handle<Empty.RequestIdProps>) 
 					],
 					mix,
 				)}
-			>
-				{label}{" "}
-				<code
-					mix={[
+			/>
+		);
+	};
+};
+
+/**
+ * The failed request's id in monospace that selects whole on one click, so the reader can copy
+ * it into a support message without a script.
+ *
+ * @param handle Runtime handle carrying the host `<code>`'s props.
+ * @returns The render function producing the id.
+ * @example <Empty.RequestIdValue>{requestId}</Empty.RequestIdValue>
+ */
+Empty.RequestIdValue = function EmptyRequestIdValue(handle: Handle<Empty.RequestIdValueProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<code
+				data-slot="request-id-value"
+				{...rest}
+				mix={mergeMix(
+					[
 						font("mono"),
 						userSelect("all"),
 						rounded("sm"),
 						raw({ paddingInline: "0.25rem" }),
 						bg(colorMix("oklab", { color: "currentcolor", weight: 10 }, "transparent")),
-					]}
-				>
-					{children}
-				</code>
-			</p>
+					],
+					mix,
+				)}
+			/>
 		);
 	};
 };

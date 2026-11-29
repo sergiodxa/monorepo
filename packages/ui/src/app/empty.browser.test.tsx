@@ -88,7 +88,9 @@ describe("Empty kinds", () => {
 		let panel = mount(
 			<Empty kind="error">
 				<Empty.Title>Couldn't load incidents</Empty.Title>
-				<Empty.RequestId label="Request ID">req_01JD8Z3K</Empty.RequestId>
+				<Empty.RequestId>
+					Request ID <Empty.RequestIdValue>req_01JD8Z3K</Empty.RequestIdValue>
+				</Empty.RequestId>
 			</Empty>,
 		);
 
@@ -185,8 +187,9 @@ describe("Empty compact size", () => {
 		let panel = mount(
 			<Empty kind="error" size="compact">
 				<Empty.Title>Couldn't load checks</Empty.Title>
-				<Empty.RequestId label="Request ID">
-					req_01JD8Z3K4R7Y2M5N9Q0W1E2T3Y4U5I6O7P8A9S
+				<Empty.RequestId>
+					Request ID{" "}
+					<Empty.RequestIdValue>req_01JD8Z3K4R7Y2M5N9Q0W1E2T3Y4U5I6O7P8A9S</Empty.RequestIdValue>
 				</Empty.RequestId>
 			</Empty>,
 			320,
