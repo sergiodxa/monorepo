@@ -50,23 +50,19 @@ export namespace ContributionGraph {
 		count: number;
 	}
 
-	/** Every string the graph shows, so an app translates each one. */
+	/** Every string the graph announces, so an app translates each one. */
 	export interface Labels {
-		/** The table's caption, the graph's summary ("4,015 contributions in the last year"). */
+		/** The table's caption for assistive technology ("4,015 contributions in the last year"). */
 		caption: string;
 		/**
 		 * A day's name, plural on its count, from the date the graph formats in `locale`:
 		 * `(12, "Tuesday, Nov 3") => "12 contributions on Tuesday, Nov 3"`.
 		 */
 		day: (count: number, date: string) => string;
-		/** The legend's low end ("Less"). */
-		less: string;
-		/** The legend's high end ("More"). */
-		more: string;
 	}
 
 	/** Props accepted by {@link ContributionGraph}; the host is a `<div>`. */
-	export interface Props extends Omit<TagProps<"div">, "children"> {
+	export interface Props extends TagProps<"div"> {
 		/** The counts to plot, in any order; only days between `start` and `end` are drawn. */
 		days: readonly Day[];
 		/** The first day drawn, as `YYYY-MM-DD`. */
@@ -81,9 +77,18 @@ export namespace ContributionGraph {
 		locale?: string;
 		/** First day of the week, 0 = Sunday; defaults to the locale's. */
 		weekStart?: number;
-		/** Every string the graph shows, so it reads in any language. */
+		/** Every string the graph announces, so it reads in any language. */
 		labels: Labels;
 	}
+
+	/** Every native `<p>` attribute. */
+	export interface SummaryProps extends TagProps<"p"> {}
+
+	/** Every native `<div>` attribute. */
+	export interface LegendProps extends TagProps<"div"> {}
+
+	/** Every native `<span>` attribute. */
+	export interface LegendPartProps extends TagProps<"span"> {}
 
 	/** Props {@link ContributionGraphTooltip} serializes for hydration, which is why they are a `type`. */
 	export type TooltipProps = {
@@ -178,9 +183,9 @@ interface Week {
 }
 
 /**
- * Without script each day's `title` names its count; mapping `@sdxc/ui/app/contribution-graph` in
- * the browser entry runs {@link ContributionGraphTooltip}, for a shared tooltip and arrow keys. Size
- * it with `--ui-contribution-graph-cell` and `-gap`, match `-bg` to the surface, tint `--graph-level-0`–`4`.
+ * Draws the year's grid with its `.Summary` above and `.Legend` below, wherever written; each day's
+ * `title` names its count, and {@link ContributionGraphTooltip} adds a shared tooltip and arrow keys.
+ * Size it with `--ui-contribution-graph-cell` and `-gap`; tint `--graph-level-0`–`4`.
  *
  * @param handle Runtime handle carrying the host `<div>`'s props.
  * @returns The render function producing the graph's markup.
@@ -194,14 +199,20 @@ interface Week {
  * 	labels={{
  * 		caption: t("profile.contributions", { count: total }),
  * 		day: (count, date) => t("profile.contributionsOn", { count, date }),
- * 		less: t("graph.less"),
- * 		more: t("graph.more"),
  * 	}}
- * />
+ * >
+ * 	<ContributionGraph.Summary>{t("profile.contributions", { count: total })}</ContributionGraph.Summary>
+ * 	<ContributionGraph.Legend>
+ * 		<ContributionGraph.LegendLabel>{t("graph.less")}</ContributionGraph.LegendLabel>
+ * 		<ContributionGraph.LegendScale />
+ * 		<ContributionGraph.LegendLabel>{t("graph.more")}</ContributionGraph.LegendLabel>
+ * 	</ContributionGraph.Legend>
+ * </ContributionGraph>
  */
 export function ContributionGraph(handle: Handle<ContributionGraph.Props>) {
 	return () => {
-		let { days, start, end, levels, href, locale, weekStart, labels, mix, ...rest } = handle.props;
+		let { days, start, end, levels, href, locale, weekStart, labels, children, mix, ...rest } =
+			handle.props;
 		let first = dayNumber(start);
 		let last = Math.max(first, dayNumber(end));
 		let startsOn = weekStart ?? weekStartFor(locale);
@@ -240,13 +251,7 @@ export function ContributionGraph(handle: Handle<ContributionGraph.Props>) {
 				data-slot="contribution-graph"
 				mix={mergeMix([flex(), raw({ flexDirection: "column" }), gap(2), minIs(0)], mix)}
 			>
-				<p
-					aria-hidden="true"
-					data-slot="contribution-graph-summary"
-					mix={[raw({ margin: 0 }), text("sm"), weight("medium"), fg("neutral.emphasis")]}
-				>
-					{labels.caption}
-				</p>
+				{children}
 				<div
 					data-slot="contribution-graph-scroller"
 					mix={[
@@ -379,9 +384,56 @@ export function ContributionGraph(handle: Handle<ContributionGraph.Props>) {
 						</tbody>
 					</table>
 				</div>
-				<div
-					data-slot="contribution-graph-legend"
-					mix={[
+				<ContributionGraphTooltip anchor={anchor} />
+			</div>
+		);
+	};
+}
+
+/**
+ * The graph's summary line above the grid, such as "4,015 contributions in the last year",
+ * hidden from assistive technology since the table's caption says the same.
+ *
+ * @param handle Runtime handle carrying the host `<p>`'s props.
+ * @returns The render function producing the summary.
+ */
+ContributionGraph.Summary = function ContributionGraphSummary(
+	handle: Handle<ContributionGraph.SummaryProps>,
+) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<p
+				aria-hidden="true"
+				data-slot="contribution-graph-summary"
+				{...rest}
+				mix={mergeMix(
+					[raw({ margin: 0, order: "-1" }), text("sm"), weight("medium"), fg("neutral.emphasis")],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The legend under the grid, end-aligned: a {@link ContributionGraph.LegendLabel} at each end of
+ * a {@link ContributionGraph.LegendScale}, in the order written.
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the legend.
+ */
+ContributionGraph.Legend = function ContributionGraphLegend(
+	handle: Handle<ContributionGraph.LegendProps>,
+) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="contribution-graph-legend"
+				{...rest}
+				mix={mergeMix(
+					[
 						flex(),
 						items("center"),
 						justify("end"),
@@ -390,6 +442,58 @@ export function ContributionGraph(handle: Handle<ContributionGraph.Props>) {
 						fg("neutral.muted"),
 						nowrap(),
 						tabularNums(),
+						raw({ order: "1" }),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * One end of the legend, such as "Less" or "More", spaced a little from the scale.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the label.
+ */
+ContributionGraph.LegendLabel = function ContributionGraphLegendLabel(
+	handle: Handle<ContributionGraph.LegendPartProps>,
+) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="contribution-graph-legend-label"
+				{...rest}
+				mix={mergeMix([raw({ marginInline: "0.25rem" })], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * One swatch per level, lowest first, in the graph's own tints; decorative, since the labels
+ * around it say which end is which.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the swatches.
+ */
+ContributionGraph.LegendScale = function ContributionGraphLegendScale(
+	handle: Handle<ContributionGraph.LegendPartProps>,
+) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				aria-hidden="true"
+				data-slot="contribution-graph-legend-scale"
+				{...rest}
+				mix={mergeMix(
+					[
+						flex(),
+						items("center"),
+						gap(1),
 						raw({
 							"& > [data-level]": {
 								inlineSize: "var(--ui-contribution-graph-cell, 10px)",
@@ -398,19 +502,17 @@ export function ContributionGraph(handle: Handle<ContributionGraph.Props>) {
 							},
 						}),
 						raw(levelRules("& > span")),
-					]}
-				>
-					<span mix={[raw({ marginInlineEnd: "0.25rem" })]}>{labels.less}</span>
-					{LEVELS.map((level) => (
-						<span aria-hidden="true" data-level={level} />
-					))}
-					<span mix={[raw({ marginInlineStart: "0.25rem" })]}>{labels.more}</span>
-				</div>
-				<ContributionGraphTooltip anchor={anchor} />
-			</div>
+					],
+					mix,
+				)}
+			>
+				{LEVELS.map((level) => (
+					<span data-level={level} />
+				))}
+			</span>
 		);
 	};
-}
+};
 
 /**
  * Tints each level from its `--graph-level-N` token, which an app's theme may set; unset, level 0 is

@@ -49,8 +49,6 @@ const LABELS: ContributionGraph.Labels = {
 	caption: "4,015 contributions in the last year",
 	day: (count, date) =>
 		`${count === 0 ? "No" : count} ${count === 1 ? "contribution" : "contributions"} on ${date}`,
-	less: "Less",
-	more: "More",
 };
 
 /** A year ending Friday, Nov 13, 2026. */
@@ -88,7 +86,14 @@ function graph(props: Partial<ContributionGraph.Props> = {}): JSX.Element {
 			locale="en-US"
 			labels={LABELS}
 			{...props}
-		/>
+		>
+			<ContributionGraph.Summary>{LABELS.caption}</ContributionGraph.Summary>
+			<ContributionGraph.Legend>
+				<ContributionGraph.LegendLabel>Less</ContributionGraph.LegendLabel>
+				<ContributionGraph.LegendScale />
+				<ContributionGraph.LegendLabel>More</ContributionGraph.LegendLabel>
+			</ContributionGraph.Legend>
+		</ContributionGraph>
 	);
 }
 
@@ -105,6 +110,31 @@ function day(host: HTMLElement, date: string): HTMLElement {
 function fill(element: Element): string {
 	return getComputedStyle(element).backgroundColor;
 }
+
+describe("ContributionGraph parts", () => {
+	test("sets the summary above the grid and the legend below it, whatever the order written", () => {
+		let host = mount(
+			<ContributionGraph days={DAYS} start={START} end={END} locale="en-US" labels={LABELS}>
+				<ContributionGraph.Legend>
+					<ContributionGraph.LegendScale />
+				</ContributionGraph.Legend>
+				<ContributionGraph.Summary>Summary</ContributionGraph.Summary>
+			</ContributionGraph>,
+		);
+		let summary = host
+			.querySelector('[data-slot="contribution-graph-summary"]')!
+			.getBoundingClientRect();
+		let table = host.querySelector("table")!.getBoundingClientRect();
+		let legend = host
+			.querySelector('[data-slot="contribution-graph-legend"]')!
+			.getBoundingClientRect();
+		expect(summary.bottom).toBeLessThanOrEqual(table.top);
+		expect(legend.top).toBeGreaterThanOrEqual(table.bottom);
+		let bare = mount(<ContributionGraph days={DAYS} start={START} end={END} labels={LABELS} />);
+		expect(bare.querySelector('[data-slot="contribution-graph-legend"]')).toBeNull();
+		expect(bare.querySelector("caption")!.textContent).toBe(LABELS.caption);
+	});
+});
 
 beforeEach(async () => {
 	await page.viewport(1280, 800);

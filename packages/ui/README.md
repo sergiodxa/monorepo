@@ -425,7 +425,7 @@ Dashboard and workspace components.
 - `FilterMenu` — a `.Trigger` and a `.Popover` of `.Title`, `.List` (links, radios or checkboxes, posted as a form on close) and `.Footer`.
 - `CheckRuns`, `MergeBox` — a commit's checks summarised by state, and a merge box of `.Row`s
   then a `.Control` (or a settled `.Outcome`) that says why it is blocked.
-- `ContributionGraph` — a year of daily counts as a grid of cells.
+- `ContributionGraph` — a year of daily counts as a grid of cells, with a `.Summary` and a `.Legend`.
 - `CodeView` — a whole file with line links from `?L=`, a line menu and blame, under a `.Header` of `.Meta` and `.Actions` (island `@sdxc/ui/app/code-view`).
 - `Diff`, `ReviewThread` — a change unified or split with comment links, and a resolvable thread anchored to its lines, built from `.Summary`, `.Excerpt`, `.Comments`, `.Suggestion` and `.Footer` (island `@sdxc/ui/app/diff`).
 - `LogViewer` — a CI job's log by step, with search and timestamps.
