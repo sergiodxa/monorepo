@@ -60,6 +60,20 @@ if (isSuccess(range) && isSuccess(ip)) range.data.contains(ip.data); // true
 IP.Range.parse("10.0.0.1/8"); // failure: IP.Error { code: "host-bits-set" }
 ```
 
+### Read the special-purpose table
+
+```typescript
+import { SPECIAL_PURPOSE_RANGES } from "@sdxc/ip/special-purpose";
+
+SPECIAL_PURPOSE_RANGES.filter((row) => row.classification !== "public").map((row) => row.range);
+// ["0.0.0.0/8", "0.0.0.0/32", "10.0.0.0/8", ...]
+```
+
+Each row is a CIDR string, its classification, and the RFC that defines it. Nested rows stay
+listed beside their parents — the same table `IP` matches against — so a deny list built from
+non-`public` rows includes the reachable anycast exceptions as `public` and leaves them out of
+the filter above.
+
 ## Command line
 
 ```sh
@@ -119,6 +133,14 @@ The failure both parsers answer inside a `Result`. `code` is `"invalid-address"`
 
 `IP.Range`, `IP.Error`, `IP.ErrorCode`, `IP.Classification` and `IP.Prefixes` (`{ v4: number; v6: number }`) are types under the same `IP` name.
 
+### `SPECIAL_PURPOSE_RANGES`
+
+The IANA special-purpose registries as one list of `{ range, classification, rfc }` rows, both
+address versions together. Import it from `@sdxc/ip/special-purpose`. Nested ranges stay
+side by side; longest-prefix match decides which classification wins for a given address.
+
+`Classification` and `Row` are the types of `classification` and of each row.
+
 ## Pattern: Refusing A Name That Resolves Inside The Network
 
 Checking the URL host stops `http://127.0.0.1`; classifying every DNS answer before fetching also stops a public name whose record points at an internal address.
@@ -140,6 +162,23 @@ function allPublic(answers: string[]): boolean {
 allPublic(["93.184.215.14"]); // true
 allPublic(["93.184.215.14", "10.0.0.5"]); // false
 ```
+
+## Pattern: A Deny List Of Special-Purpose Ranges
+
+Hand the non-public CIDRs to a proxy or sandbox that checks resolved addresses against a list
+you supply, when you cannot call `isPublic` at the point of the check.
+
+```typescript
+import { SPECIAL_PURPOSE_RANGES } from "@sdxc/ip/special-purpose";
+
+let denied = SPECIAL_PURPOSE_RANGES.filter((row) => row.classification !== "public").map(
+	(row) => row.range,
+);
+// feed `denied` to the proxy's CIDR deny list
+```
+
+Rows classified `public` inside a reserved block (for example `192.0.0.9/32`) stay out of the
+list, matching what `IP` treats as reachable.
 
 ## Pattern: An Allowlist Of Networks
 

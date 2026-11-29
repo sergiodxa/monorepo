@@ -8,7 +8,8 @@
 	},
 	"type": "module",
 	"exports": {
-		".": "./src/index.ts"
+		".": "./src/index.ts",
+		"./special-purpose": "./src/special-purpose.ts"
 	},
 	"scripts": {
 		"typecheck": "tsc --noEmit"

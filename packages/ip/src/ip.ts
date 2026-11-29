@@ -16,8 +16,8 @@ import type { IPErrorCode } from "./error.js";
 import type { Classification as IPClassification } from "./special-purpose.js";
 
 import { ADDRESS_BITS, formatAddress, maskAddress, parseAddress } from "./address.js";
+import { classify, embeddedIPv4 } from "./classify.js";
 import { IPError } from "./error.js";
-import { classify, embeddedIPv4 } from "./special-purpose.js";
 
 /** A prefix length: `0`, or a decimal integer without a leading zero. */
 const PREFIX_LENGTH = /^(?:0|[1-9]\d{0,2})$/;
