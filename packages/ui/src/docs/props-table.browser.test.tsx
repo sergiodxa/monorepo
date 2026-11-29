@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { RemixNode } from "remix/component";
+import type { Handle, RemixNode } from "remix/component";
 
 import { render } from "remix/component/test";
 import { afterEach, describe, expect, test } from "vitest";
@@ -31,8 +31,18 @@ const LABELS: PropsTable.Labels = {
 	hideChildren: "Hide child parameters",
 };
 
+/** One field as these tests record it, the way an app's own schema reader would. */
+interface Field {
+	name: string;
+	type: string;
+	default?: string;
+	required?: boolean;
+	description?: string;
+	children?: Field[];
+}
+
 /** A monitor's fields, one of them an object with children and one a long union type. */
-const ROWS: PropsTable.Row[] = [
+const ROWS: Field[] = [
 	{ name: "url", type: "string", required: true, description: "The address each probe requests." },
 	{
 		name: "method",
@@ -59,6 +69,44 @@ afterEach(() => {
 	hosts = [];
 });
 
+namespace Fields {
+	export interface Props {
+		rows: readonly Field[];
+		"aria-label"?: string;
+	}
+}
+
+/** The table over `rows`, drawing each field as a row with its nested fields under it. */
+function Fields(handle: Handle<Fields.Props>) {
+	return () => (
+		<PropsTable
+			aria-label={handle.props["aria-label"]}
+			items={handle.props.rows}
+			childrenOf={(field) => field.children}
+			labels={LABELS}
+		>
+			{(field) => (
+				<PropsTable.Row
+					key={field.name}
+					name={field.name}
+					type={field.type}
+					default={field.default}
+					required={field.required}
+				>
+					{field.description}
+				</PropsTable.Row>
+			)}
+		</PropsTable>
+	);
+}
+
+/** Names of the header cells a reader can see. */
+function visibleHeaders(table: HTMLTableElement): Array<string | null> {
+	return [...table.querySelectorAll<HTMLElement>(":scope > thead th")]
+		.filter((th) => getComputedStyle(th).display !== "none")
+		.map((th) => th.textContent);
+}
+
 /** Mounts `node` in a column `width` pixels wide and returns the table's box. */
 function mount(node: RemixNode, width = 760): HTMLElement {
 	let host = document.createElement("div");
@@ -71,10 +119,9 @@ function mount(node: RemixNode, width = 760): HTMLElement {
 
 describe("PropsTable", () => {
 	test("prints five labelled columns and one row per field", () => {
-		let box = mount(<PropsTable aria-label="Monitor fields" rows={ROWS} labels={LABELS} />);
+		let box = mount(<Fields aria-label="Monitor fields" rows={ROWS} />);
 		let table = box.querySelector("table")!;
-		let headers = [...table.querySelectorAll(":scope > thead th")].map((th) => th.textContent);
-		expect(headers).toEqual(["Name", "Type", "Default", "Required", "Description"]);
+		expect(visibleHeaders(table)).toEqual(["Name", "Type", "Default", "Required", "Description"]);
 		expect(table.getAttribute("aria-label")).toBe("Monitor fields");
 
 		let first = table.querySelector<HTMLElement>(":scope > tbody > tr[data-row]")!;
@@ -87,16 +134,45 @@ describe("PropsTable", () => {
 
 	test("leaves out the Default column when no row has a default", () => {
 		let rows = ROWS.map(({ name, type, description }) => ({ name, type, description }));
-		let box = mount(<PropsTable rows={rows} labels={LABELS} />);
+		let box = mount(<Fields rows={rows} />);
 		let table = box.querySelector("table")!;
-		let headers = [...table.querySelectorAll(":scope > thead th")].map((th) => th.textContent);
 
-		expect(headers).toEqual(["Name", "Type", "Required", "Description"]);
-		expect(table.querySelector('[data-cell="default"]')).toBeNull();
+		expect(visibleHeaders(table)).toEqual(["Name", "Type", "Required", "Description"]);
+		for (let cell of table.querySelectorAll<HTMLElement>('[data-cell="default"]')) {
+			expect(cell.checkVisibility()).toBe(false);
+		}
+		let description = table.querySelector<HTMLElement>('th[data-column="description"]')!;
+		expect(Math.round(description.getBoundingClientRect().right)).toBe(
+			Math.round(table.getBoundingClientRect().right),
+		);
+	});
+
+	test("draws every item through the render function, typed from the list", () => {
+		let seen: string[] = [];
+		let box = mount(
+			<PropsTable items={ROWS} labels={LABELS}>
+				{(field, index) => {
+					seen.push(`${index}:${field.name}`);
+					return <PropsTable.Row key={field.name} name={field.name} type={field.type} />;
+				}}
+			</PropsTable>,
+		);
+		let names = [...box.querySelectorAll('tr[data-row] > th[data-cell="name"]')].map(
+			(th) => th.textContent,
+		);
+		expect(names).toEqual(["url", "method", "assertions"]);
+		expect(seen).toEqual(["0:url", "1:method", "2:assertions"]);
+		expect(box.querySelector("details")).toBeNull();
+	});
+
+	test("draws a header and no rows for an empty list", () => {
+		let box = mount(<Fields rows={[]} />);
+		expect(box.querySelector("thead")).not.toBeNull();
+		expect(box.querySelectorAll("tr[data-row]")).toHaveLength(0);
 	});
 
 	test("expands child rows in place under their parent", () => {
-		let box = mount(<PropsTable rows={ROWS} labels={LABELS} />);
+		let box = mount(<Fields rows={ROWS} />);
 		let details = box.querySelector("details")!;
 		let summary = details.querySelector("summary")!;
 		let nested = details.querySelector("table")!;
@@ -118,7 +194,7 @@ describe("PropsTable", () => {
 	});
 
 	test("wraps a long type inside its cell", () => {
-		let box = mount(<PropsTable rows={ROWS} labels={LABELS} />);
+		let box = mount(<Fields rows={ROWS} />);
 		let type = box.querySelectorAll<HTMLElement>('[data-cell="type"]')[1]!;
 		let line = parseFloat(getComputedStyle(type).lineHeight) || 20;
 		expect(type.getBoundingClientRect().height).toBeGreaterThan(line * 1.5);
@@ -126,7 +202,7 @@ describe("PropsTable", () => {
 	});
 
 	test("stacks each row into a card at 320px without widening the page", () => {
-		let box = mount(<PropsTable rows={ROWS} labels={LABELS} />, 320);
+		let box = mount(<Fields rows={ROWS} />, 320);
 		let table = box.querySelector("table")!;
 		expect(getComputedStyle(table.querySelector("thead")!).display).toBe("none");
 
@@ -142,7 +218,7 @@ describe("PropsTable", () => {
 	});
 
 	test("lines labels up across a stacked card, the type as wide as every other value", () => {
-		let box = mount(<PropsTable rows={ROWS} labels={LABELS} />, 480);
+		let box = mount(<Fields rows={ROWS} />, 480);
 		let row = box.querySelector<HTMLElement>("table > tbody > tr[data-row]")!;
 		let type = row.querySelector<HTMLElement>('[data-cell="type"]')!.getBoundingClientRect();
 		let required = row
@@ -154,10 +230,10 @@ describe("PropsTable", () => {
 	test("keeps Typeset's prose table rules off its own table", () => {
 		let box = mount(
 			<Typeset preset="docs">
-				<PropsTable rows={ROWS} labels={LABELS} />
+				<Fields rows={ROWS} />
 			</Typeset>,
 		);
-		let plain = mount(<PropsTable rows={ROWS} labels={LABELS} />);
+		let plain = mount(<Fields rows={ROWS} />);
 		let cell = (root: HTMLElement) =>
 			getComputedStyle(root.querySelector<HTMLElement>('[data-cell="type"]')!);
 		expect(cell(box).paddingInlineStart).toBe(cell(plain).paddingInlineStart);

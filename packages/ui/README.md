@@ -338,7 +338,7 @@ one the page uses in the browser entry.
 - `PlanNotice` — the one-sentence plan or role box under a help page's title.
 - `CodeTabs` — `.List` of `.Tab`s over `.Panels` of `.Panel`s paired by `value`; `syncKey` switches every set together and `persist` (`cookie` | `local`) remembers it.
 - `InstallCommand` — `packages` (and `dev`) spelled for npm, pnpm, yarn and bun in `CodeTabs` synced on `package-manager`; children title each block.
-- `PropsTable` — name/type/default/required/description `rows`; `children` expand in place, rows stack below 36rem.
+- `PropsTable` — `items` drawn as `.Row`s (name/type/default/required, description as children); `childrenOf` nests fields that expand in place, rows stack below 36rem.
 - `CodeTabsSync` — the island `CodeTabs` hydrates (`@sdxc/ui/docs/code-tabs-sync`).
 - `DocsPageHeader` — `.Crumbs`/`.Crumb`, `.Title` (`<h1>`), `.Description`, and a `.Meta` row with `.Updated` and page actions.
 - `DocsFooter` — closing `.Content` over a `.Meta` row of `.Legal` and `.Links`/`.Link`; write it in `DocsLayout.Footer`.
