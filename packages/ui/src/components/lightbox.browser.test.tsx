@@ -22,10 +22,10 @@ import "@sdxc/u/theme.css";
 import "../theme.css";
 
 /** Three drawn photos of a cabin stay. */
-const PHOTOS: Lightbox.Photo[] = [
-	{ alt: "The cabin at dusk", caption: "Outside", art: <svg viewBox="0 0 4 3" /> },
-	{ alt: "The wood stove", caption: "Living room", art: <svg viewBox="0 0 4 3" /> },
-	{ alt: "A loft bed", art: <svg viewBox="0 0 4 3" /> },
+const PHOTOS: Array<{ alt: string; caption?: string }> = [
+	{ alt: "The cabin at dusk", caption: "Outside" },
+	{ alt: "The wood stove", caption: "Living room" },
+	{ alt: "A loft bed" },
 ];
 
 let mounted: RenderResult | undefined;
@@ -44,7 +44,16 @@ async function mount(initial?: number) {
 			<Lightbox.Trigger lightbox="photos" index={2}>
 				Loft
 			</Lightbox.Trigger>
-			<Lightbox id="photos" label="Photos of Fern Cabin" photos={PHOTOS} initial={initial} />
+			<Lightbox id="photos" label="Photos of Fern Cabin" items={PHOTOS} initial={initial}>
+				{(photo) => (
+					<Lightbox.Slide key={photo.alt}>
+						<Lightbox.Art aria-label={photo.alt}>
+							<svg viewBox="0 0 4 3" />
+						</Lightbox.Art>
+						{photo.caption ? <Lightbox.Caption>{photo.caption}</Lightbox.Caption> : null}
+					</Lightbox.Slide>
+				)}
+			</Lightbox>
 		</div>,
 	);
 	await new Promise((resolve) => requestAnimationFrame(resolve));
@@ -156,5 +165,40 @@ describe("Lightbox", () => {
 			let caption = slide.querySelector("[data-slot=lightbox-caption]")?.getBoundingClientRect();
 			if (caption) expect(caption.top).toBeGreaterThanOrEqual(counter.bottom);
 		}
+	});
+	test("draws one slide per item through the render function, captions under the photo", () => {
+		let seen: string[] = [];
+		mounted = render(
+			<Lightbox id="rooms" label="Rooms" items={[{ room: "Kitchen" }, { room: "Porch" }]}>
+				{(photo, index) => {
+					seen.push(`${index}:${photo.room}`);
+					return (
+						<Lightbox.Slide key={photo.room}>
+							<Lightbox.Caption>{photo.room}</Lightbox.Caption>
+							<Lightbox.Image src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt={photo.room} />
+						</Lightbox.Slide>
+					);
+				}}
+			</Lightbox>,
+		);
+		let slides = [...mounted.container.querySelectorAll("[data-slot=lightbox-slide]")];
+
+		expect(seen).toEqual(["0:Kitchen", "1:Porch"]);
+		expect(slides.map((slide) => slide.id)).toEqual(["rooms-photo-1", "rooms-photo-2"]);
+		let caption = slides[0]!.querySelector("[data-slot=lightbox-caption]")!;
+		expect(caption.parentElement!.tagName).toBe("FIGCAPTION");
+		expect(slides[0]!.querySelectorAll("[data-slot=lightbox-caption]")).toHaveLength(1);
+		expect(slides[0]!.querySelectorAll("img")).toHaveLength(1);
+		expect(slides[0]!.querySelector("img")!.parentElement!.tagName).toBe("FIGURE");
+	});
+
+	test("draws an empty track for no items", () => {
+		mounted = render(
+			<Lightbox id="none" label="No photos" items={[] as string[]}>
+				{(src) => <Lightbox.Slide key={src} />}
+			</Lightbox>,
+		);
+		let track = mounted.container.querySelector("[data-lightbox-track]")!;
+		expect(track.children).toHaveLength(0);
 	});
 });

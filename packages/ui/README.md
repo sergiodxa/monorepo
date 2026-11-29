@@ -188,7 +188,8 @@ Every export carries JSDoc, so the editor shows each full signature.
 - `Modal`, `Drawer`, `Sheet` — `Dialog` presets: pop-in, edge-docked, and a fixed side column.
 - `DialogDismiss` — island closing its dialog on a backdrop press or a followed link; load `@sdxc/ui/dialog-dismiss` in the browser entry.
 - `Confirm` — a confirmation dialog from parts (`.Header`, `.Title`, `.Description`, `.Phrase`, `.Footer`, `.Cancel`, `.Action`); inside `.Form` its action submits a real form.
-- `Lightbox` — a full-screen photo viewer on `<dialog>`: scroll-snap slides with id links, opened by
+- `Lightbox` — a full-screen photo viewer on `<dialog>` over `items`, a render function drawing each `.Slide`
+  (`.Image` or `.Art`, `.Caption`): scroll-snap slides with id links, opened by
   `Lightbox.Trigger` at an `index`; load `@sdxc/ui/lightbox` for arrow keys and opening at a photo.
 - `Popover`, `Tooltip`, `HoverCard` — an anchored popover, a label shown on hover or focus of the
   preceding sibling, and a detail panel shown on hover or focus within.

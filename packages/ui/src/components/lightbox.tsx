@@ -20,6 +20,7 @@ import { tabularNums } from "@sdxc/u/typography";
 import { clientEntry } from "remix/component";
 
 import { lightboxControls } from "../mixins/lightbox-controls.js";
+import { itemKey } from "../utils/item-key.js";
 
 /** Container the viewer names, so its step buttons move beside the photo once there is room. */
 const CONTAINER_NAME = "ui-lightbox";
@@ -54,23 +55,6 @@ const CONTROL_STYLES = raw({
  * Prop types for {@link Lightbox} and its compound parts.
  */
 export namespace Lightbox {
-	/** One photo in the gallery. */
-	export interface Photo {
-		/** The image's address; leave it out to draw the photo with `art` instead. */
-		src?: string;
-		/** Candidate sources, as the native `srcset`. */
-		srcset?: string;
-		/** What the photo shows, for a reader who cannot see it. */
-		alt: string;
-		/** A line under the photo, such as the room it shows. */
-		caption?: RemixNode;
-		/**
-		 * Drawn content standing in for `src`, such as an inline SVG with a `viewBox`; it is
-		 * scaled to fit the viewer as an image would be.
-		 */
-		art?: RemixNode;
-	}
-
 	/** The words each control is named by. */
 	export interface Labels {
 		/** @default "Close" */
@@ -81,13 +65,20 @@ export namespace Lightbox {
 		next: string;
 	}
 
-	/** Every native `<dialog>` attribute, plus the gallery. */
-	export interface Props extends Omit<TagProps<"dialog">, "children" | "open"> {
+	/**
+	 * Every native `<dialog>` attribute, plus the gallery, drawn one {@link Lightbox.Slide}
+	 * per item by the render function given as children.
+	 *
+	 * @template T The caller's own record for one photo.
+	 */
+	export interface Props<T> extends Omit<TagProps<"dialog">, "children" | "open"> {
 		/** Targeted by each trigger's `commandfor`, and the prefix of every photo's own id. */
 		id: string;
 		/** The gallery's name, such as "Photos of Fern Cabin", read when the viewer opens. */
 		label: string;
-		photos: Photo[];
+		items: readonly T[];
+		/** Draws one photo as a {@link Lightbox.Slide}. */
+		children: (item: T, index: number) => RemixNode;
 		/**
 		 * Renders the viewer already open at this zero-based photo, for a page whose address
 		 * names one (`?photo=3`). Without script it is a non-modal dialog covering the page;
@@ -96,6 +87,35 @@ export namespace Lightbox {
 		initial?: number;
 		labels?: Partial<Labels>;
 	}
+
+	/** What the viewer shares with every slide it draws. */
+	export interface Context {
+		id: string;
+		labels: Labels;
+	}
+
+	/** Native `<figure>` attributes, with a `.Image` or `.Art` and an optional `.Caption` inside. */
+	export interface SlideProps extends TagProps<"figure"> {}
+
+	/** Native `<img>` attributes; `alt` says what the photo shows. */
+	export interface ImageProps extends Omit<
+		TagProps<"img">,
+		"alt" | "role" | "aria-label" | "aria-labelledby" | "title"
+	> {
+		alt: string;
+	}
+
+	/**
+	 * Native `<div>` attributes, with drawn content standing in for a photo as children, such
+	 * as an inline SVG with a `viewBox`, scaled to fit as an image would be.
+	 */
+	export interface ArtProps extends Omit<TagProps<"div">, "aria-label"> {
+		/** What the drawing shows, for a reader who cannot see it. */
+		"aria-label": string;
+	}
+
+	/** Native `<span>` attributes, with the line under the photo as children. */
+	export interface CaptionProps extends TagProps<"span"> {}
 
 	/** Every native `<button>` attribute, plus the viewer and photo it opens. */
 	export interface TriggerProps extends Omit<TagProps<"button">, "commandfor" | "command"> {
@@ -128,23 +148,26 @@ export const LightboxControls: EntryComponent<Record<never, never>> = clientEntr
 );
 
 /**
- * Renders the viewer: a full-screen dark `<dialog>` with a close button, one slide per photo
- * (contained, with "n / N" and its caption) and step links between neighbours. Opened from a
- * {@link Lightbox.Trigger}; Escape and the close button dismiss it.
+ * Renders the viewer: a full-screen dark `<dialog>` with a close button and the slide the
+ * render function draws for each item, every slide numbered "n / N" with step links to its
+ * neighbours. Opened from a {@link Lightbox.Trigger}; Escape and the close button dismiss it.
  *
  * @param handle Runtime handle carrying the dialog's props.
  * @returns The render function producing the viewer's markup.
+ * @template T The caller's own record for one photo.
  * @example
- * <Lightbox.Trigger lightbox="cabin-photos" index={2}><img src={thumb} alt="" /></Lightbox.Trigger>
- * <Lightbox id="cabin-photos" label="Photos of Fern Cabin" photos={photos} />
+ * <Lightbox id="cabin-photos" label="Photos of Fern Cabin" items={photos}>
+ * 	{(photo) => <Lightbox.Slide key={photo.src}><Lightbox.Image src={photo.src} alt={photo.alt} /><Lightbox.Caption>{photo.room}</Lightbox.Caption></Lightbox.Slide>}
+ * </Lightbox>
  * @example
- * <Lightbox id="cabin-photos" label="Photos" photos={photos} initial={Number(url.searchParams.get("photo")) - 1} />
+ * <Lightbox id="cabin-photos" label="Photos" items={photos} initial={Number(url.searchParams.get("photo")) - 1}>{drawPhoto}</Lightbox>
  */
-export function Lightbox(handle: Handle<Lightbox.Props>) {
+export function Lightbox<T>(handle: Handle<Lightbox.Props<T>, Lightbox.Context>) {
 	return () => {
-		let { id, label, photos, initial, labels, mix, ...rest } = handle.props;
+		let { id, label, items, children, initial, labels, mix, ...rest } = handle.props;
 		let words = { ...DEFAULT_LABELS, ...labels };
-		let total = photos.length;
+		let total = items.length;
+		handle.context.set({ id, labels: words });
 		let start = initial === undefined ? undefined : Math.max(0, Math.min(total - 1, initial));
 
 		return (
@@ -222,103 +245,144 @@ export function Lightbox(handle: Handle<Lightbox.Props>) {
 						motionReduce(raw({ scrollBehavior: "auto" })),
 					]}
 				>
-					{photos.map((photo, index) => (
-						<LightboxSlide
-							viewer={id}
-							photo={photo}
-							index={index}
-							total={total}
-							initial={index === start}
-							labels={words}
-						/>
-					))}
+					{items.map((item, index) => {
+						let node = children(item, index);
+						return (
+							<SlideScope
+								key={itemKey(node, index)}
+								index={index}
+								total={total}
+								initial={index === start}
+							>
+								{node}
+							</SlideScope>
+						);
+					})}
 				</div>
 			</dialog>
 		);
 	};
 }
 
-/** Props {@link LightboxSlide} reads. */
-interface LightboxSlideProps {
-	viewer: string;
-	photo: Lightbox.Photo;
-	index: number;
-	total: number;
-	/** Whether the server opened the viewer here, which snaps the track to it on first paint. */
-	initial: boolean;
-	labels: Lightbox.Labels;
+namespace SlideScope {
+	export interface Props {
+		index: number;
+		total: number;
+		/** Whether the server opened the viewer here, which snaps the track to it on first paint. */
+		initial: boolean;
+		children?: RemixNode;
+	}
+
+	/** Where one slide sits in the gallery. */
+	export interface Context {
+		index: number;
+		total: number;
+		initial: boolean;
+	}
+}
+
+/** Hands the slide drawn inside it its place in the gallery. */
+function SlideScope(handle: Handle<SlideScope.Props, SlideScope.Context>) {
+	return () => {
+		let { children, index, initial, total } = handle.props;
+		handle.context.set({ index, initial, total });
+		return <>{children}</>;
+	};
 }
 
 /**
- * One photo filling the track: the picture contained in the space above its counter and
- * caption, with a link to each neighbour that addresses it by id. On a narrow viewer the
- * counter keeps its own line, so the photo's space stays the same from slide to slide.
+ * The slide's place in the gallery, or the first of one when drawn outside a viewer.
  *
- * @param handle Runtime handle carrying the slide's photo and position.
+ * @param handle The part's handle.
+ * @returns The slide's index, the gallery's size and whether the viewer opens on it.
+ */
+function readSlide<P>(handle: Handle<P>): SlideScope.Context {
+	return (
+		(handle.context.get(SlideScope) as SlideScope.Context | undefined) ?? {
+			index: 0,
+			total: 1,
+			initial: false,
+		}
+	);
+}
+
+namespace SlidePlace {
+	export interface Props {
+		place: Place;
+		children?: RemixNode;
+	}
+
+	/** The part of a slide one pass over its children draws. */
+	export type Place = "media" | "caption";
+}
+
+/**
+ * One pass over a slide's children, telling each part which region is being drawn, so the
+ * photo fills the space above and the caption joins the counter however the caller orders them.
+ */
+function SlidePlace(handle: Handle<SlidePlace.Props, SlidePlace.Place>) {
+	return () => {
+		handle.context.set(handle.props.place);
+		return <>{handle.props.children}</>;
+	};
+}
+
+/**
+ * Whether a part belongs to the region being drawn; a part outside a slide always renders.
+ *
+ * @param handle The part's handle.
+ * @param place The region the part belongs to.
+ */
+function inPlace<P>(handle: Handle<P>, place: SlidePlace.Place): boolean {
+	let current = handle.context.get(SlidePlace) as SlidePlace.Place | undefined;
+	return current === undefined || current === place;
+}
+
+/**
+ * One photo filling the track: its `.Image` or `.Art` contained in the space above the
+ * counter and its `.Caption`, with a link to each neighbour that addresses it by id. On a
+ * narrow viewer the counter keeps its own line, so the photo's space stays the same.
+ *
+ * @param handle Runtime handle carrying the figure's props.
  * @returns The render function producing the slide's markup.
  */
-function LightboxSlide(handle: Handle<LightboxSlideProps>) {
+Lightbox.Slide = function LightboxSlide(handle: Handle<Lightbox.SlideProps>) {
 	return () => {
-		let { viewer, photo, index, total, initial, labels } = handle.props;
+		let { children, mix, ...rest } = handle.props;
+		let viewer = (handle.context.get(Lightbox) as Lightbox.Context | undefined) ?? {
+			id: handle.id,
+			labels: DEFAULT_LABELS,
+		};
+		let { index, initial, total } = readSlide(handle);
 		let hasPrevious = index > 0;
 		let hasNext = index < total - 1;
 
 		return (
 			<figure
-				id={slideId(viewer, index)}
+				{...rest}
+				id={slideId(viewer.id, index)}
 				data-lightbox-slide=""
 				data-slot="lightbox-slide"
-				mix={[
-					raw({
-						position: "relative",
-						flex: "0 0 100%",
-						display: "grid",
-						gridTemplateRows: "minmax(0, 1fr) auto",
-						gap: "0.75rem",
-						margin: 0,
-						paddingBlock: "4rem 1rem",
-						scrollSnapAlign: "center",
-						minInlineSize: 0,
-					}),
-					initial ? raw({ scrollInitialTarget: "nearest" } as never) : undefined,
-					at(GUTTER_WIDTH, CONTAINER_NAME, raw({ paddingInline: "4.5rem" })),
-				]}
-			>
-				{photo.art === undefined ? (
-					<img
-						src={photo.src}
-						srcset={photo.srcset}
-						alt={photo.alt}
-						loading={initial ? "eager" : "lazy"}
-						decoding="async"
-						mix={[
-							raw({
-								display: "block",
-								inlineSize: "100%",
-								blockSize: "100%",
-								minBlockSize: 0,
-								objectFit: "contain",
-							}),
-						]}
-					/>
-				) : (
-					<div
-						role="img"
-						aria-label={photo.alt}
-						data-slot="lightbox-art"
-						mix={[
-							raw({
-								display: "grid",
-								placeItems: "center",
-								minBlockSize: 0,
-								overflow: "hidden",
-							}),
-							when("& > svg", raw({ inlineSize: "100%", blockSize: "100%" })),
-						]}
-					>
-						{photo.art}
-					</div>
+				mix={mergeMix(
+					[
+						raw({
+							position: "relative",
+							flex: "0 0 100%",
+							display: "grid",
+							gridTemplateRows: "minmax(0, 1fr) auto",
+							gap: "0.75rem",
+							margin: 0,
+							paddingBlock: "4rem 1rem",
+							scrollSnapAlign: "center",
+							minInlineSize: 0,
+						}),
+						initial ? raw({ scrollInitialTarget: "nearest" } as never) : undefined,
+						at(GUTTER_WIDTH, CONTAINER_NAME, raw({ paddingInline: "4.5rem" })),
+					],
+					mix,
 				)}
+			>
+				<SlidePlace place="media">{children}</SlidePlace>
 				<figcaption
 					mix={[
 						raw({
@@ -352,32 +416,111 @@ function LightboxSlide(handle: Handle<LightboxSlideProps>) {
 					>
 						{`${index + 1} / ${total}`}
 					</span>
-					{photo.caption === undefined ? null : (
-						<span data-lightbox-announce="" data-slot="lightbox-caption">
-							{photo.caption}
-						</span>
-					)}
+					<SlidePlace place="caption">{children}</SlidePlace>
 				</figcaption>
 				{hasPrevious ? (
 					<LightboxStep
-						href={`#${slideId(viewer, index - 1)}`}
+						href={`#${slideId(viewer.id, index - 1)}`}
 						to={index - 1}
-						label={labels.previous}
+						label={viewer.labels.previous}
 						side="start"
 					/>
 				) : null}
 				{hasNext ? (
 					<LightboxStep
-						href={`#${slideId(viewer, index + 1)}`}
+						href={`#${slideId(viewer.id, index + 1)}`}
 						to={index + 1}
-						label={labels.next}
+						label={viewer.labels.next}
 						side="end"
 					/>
 				) : null}
 			</figure>
 		);
 	};
-}
+};
+
+/**
+ * The photo, contained in the slide's space; it loads eagerly on the slide the viewer opens
+ * at and lazily everywhere else.
+ *
+ * @param handle Runtime handle carrying the image's props.
+ * @returns The render function producing the image.
+ */
+Lightbox.Image = function LightboxImage(handle: Handle<Lightbox.ImageProps>) {
+	return () => {
+		if (!inPlace(handle, "media")) return null;
+		let { alt, mix, ...rest } = handle.props;
+		let { initial } = readSlide(handle);
+		return (
+			<img
+				loading={initial ? "eager" : "lazy"}
+				decoding="async"
+				{...rest}
+				alt={alt}
+				data-slot="lightbox-image"
+				mix={mergeMix(
+					[
+						raw({
+							display: "block",
+							inlineSize: "100%",
+							blockSize: "100%",
+							minBlockSize: 0,
+							objectFit: "contain",
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * Drawn content standing in for a photo, announced as one image by its `aria-label`; an SVG
+ * inside it scales to fill the slide's space.
+ *
+ * @param handle Runtime handle carrying the box's props.
+ * @returns The render function producing the drawing's box.
+ */
+Lightbox.Art = function LightboxArt(handle: Handle<Lightbox.ArtProps>) {
+	return () => {
+		if (!inPlace(handle, "media")) return null;
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				role="img"
+				{...rest}
+				data-slot="lightbox-art"
+				mix={mergeMix(
+					[
+						raw({
+							display: "grid",
+							placeItems: "center",
+							minBlockSize: 0,
+							overflow: "hidden",
+						}),
+						when("& > svg", raw({ inlineSize: "100%", blockSize: "100%" })),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The line under the photo, such as the room it shows, read with the counter when the slide
+ * comes into view.
+ *
+ * @param handle Runtime handle carrying the span's props.
+ * @returns The render function producing the caption.
+ */
+Lightbox.Caption = function LightboxCaption(handle: Handle<Lightbox.CaptionProps>) {
+	return () => {
+		if (!inPlace(handle, "caption")) return null;
+		return <span {...handle.props} data-lightbox-announce="" data-slot="lightbox-caption" />;
+	};
+};
 
 /** Props {@link LightboxStep} reads. */
 interface LightboxStepProps {
