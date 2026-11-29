@@ -150,9 +150,9 @@ it. Such a component takes the list as `items` and its children as a function th
 one item, the shape React Aria's collections use:
 
 ```tsx
-<CheckRuns items={runs}>
+<CheckRuns items={runs} stateOf={(run) => run.state}>
 	{(run) => (
-		<CheckRuns.Run key={run.id} status={run.status}>
+		<CheckRuns.Run key={run.id} state={run.state}>
 			<CheckRuns.Name>{run.name}</CheckRuns.Name>
 		</CheckRuns.Run>
 	)}
@@ -164,11 +164,13 @@ one item, the shape React Aria's collections use:
   render function's argument is typed from the list the caller passed, whatever shape the
   app's records have. The package names no required fields on `T`; anything the root
   computes from an item (a group, a status to count) is read through a part's props or an
-  accessor prop such as `groupBy={(run) => run.suite}`.
+  accessor prop such as `stateOf={(run) => run.state}`.
 - **The root calls the function for every item**, wraps nothing around what it returns
   beyond what its layout needs, and places each result where the list goes. A tree calls it
   for every node at every depth and draws the nesting itself, passing the node's children
   list on to the next level.
+- **When `children` already holds the root's parts**, the render function is a named
+  prop, `renderX`, beside the list it draws (`Diff.File`'s `threads` and `renderThread`).
 - **The caller draws the item from the root's item parts** and sets `key` on the element it
   returns. There is no default render: an item drawn the same way on several screens is a
   preset in the app.
