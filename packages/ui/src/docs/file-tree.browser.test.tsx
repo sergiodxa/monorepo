@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { RemixNode } from "remix/component";
+import type { Handle, RemixNode } from "remix/component";
 
 import { render } from "remix/component/test";
 import { describe, expect, test } from "vitest";
@@ -34,8 +34,64 @@ function mount(node: RemixNode, width = 640): HTMLElement {
 	return render(node, { container: host }).container;
 }
 
+/** One file or directory as these tests record it; `"…"` stands for entries left out. */
+type Entry =
+	| "…"
+	| {
+			name: string;
+			comment?: string;
+			highlight?: boolean;
+			collapsed?: boolean;
+			children?: Entry[];
+	  };
+
+namespace Tree {
+	export interface Props {
+		nodes: readonly Entry[];
+		moreLabel?: string;
+		children?: RemixNode;
+	}
+}
+
+/** The card over `nodes`, an entry with `children` drawn as a directory and `"…"` as a gap. */
+function Tree(handle: Handle<Tree.Props>) {
+	return () => (
+		<FileTree>
+			{handle.props.children}
+			<FileTree.List
+				aria-label="Project layout"
+				items={handle.props.nodes}
+				childrenOf={(entry) => (entry === "…" ? undefined : entry.children)}
+			>
+				{(entry, index) => {
+					if (entry === "…") {
+						return <FileTree.More key={`more-${index}`} aria-label={handle.props.moreLabel} />;
+					}
+					if (entry.children) {
+						return (
+							<FileTree.Directory
+								key={entry.name}
+								name={entry.name}
+								highlight={entry.highlight}
+								collapsed={entry.collapsed}
+							>
+								{entry.comment}
+							</FileTree.Directory>
+						);
+					}
+					return (
+						<FileTree.File key={entry.name} name={entry.name} highlight={entry.highlight}>
+							{entry.comment}
+						</FileTree.File>
+					);
+				}}
+			</FileTree.List>
+		</FileTree>
+	);
+}
+
 /** A small app layout: one open and one folded directory, a highlight, a comment and a gap. */
-const NODES: FileTree.Entry[] = [
+const NODES: Entry[] = [
 	{
 		name: "app",
 		children: [
@@ -67,12 +123,12 @@ function isShown(element: Element): boolean {
 describe("FileTree", () => {
 	test("draws a caption part above the tree, and none when it is left out", () => {
 		let titled = mount(
-			<FileTree aria-label="Project layout" nodes={NODES}>
+			<Tree nodes={NODES}>
 				<FileTree.Title>my-app</FileTree.Title>
-			</FileTree>,
+			</Tree>,
 		);
 		let caption = titled.querySelector('[data-slot="file-tree-title"]')!;
-		let bare = mount(<FileTree aria-label="Project layout" nodes={NODES} />);
+		let bare = mount(<Tree nodes={NODES} />);
 
 		expect(caption.textContent).toBe("my-app");
 		expect(caption.getBoundingClientRect().bottom).toBeLessThanOrEqual(
@@ -82,7 +138,7 @@ describe("FileTree", () => {
 	});
 
 	test("names the tree's list and renders directories as details, open unless collapsed", () => {
-		let root = mount(<FileTree aria-label="Project layout" nodes={NODES} />);
+		let root = mount(<Tree nodes={NODES} />);
 		let dirs = directories(root);
 
 		expect(root.querySelector("ul")!.getAttribute("aria-label")).toBe("Project layout");
@@ -92,7 +148,7 @@ describe("FileTree", () => {
 	});
 
 	test("hides a directory's entries when its summary is clicked, and swaps the folder icon", () => {
-		let root = mount(<FileTree aria-label="Project layout" nodes={NODES} />);
+		let root = mount(<Tree nodes={NODES} />);
 		let app = directories(root).get("app")!;
 		let routes = [...app.querySelectorAll('[data-slot="file-tree-name"]')].find(
 			(name) => name.textContent === "routes.ts",
@@ -114,7 +170,7 @@ describe("FileTree", () => {
 	});
 
 	test("keeps a folded child directory's icon closed while its parent is open", () => {
-		let root = mount(<FileTree aria-label="Project layout" nodes={NODES} />);
+		let root = mount(<Tree nodes={NODES} />);
 		let database = directories(root).get("database")!;
 
 		expect(isShown(database.querySelector('[data-slot="file-tree-folder-closed"]')!)).toBe(true);
@@ -122,7 +178,7 @@ describe("FileTree", () => {
 	});
 
 	test("draws the highlighted file as a filled pill and its comment in muted text", () => {
-		let root = mount(<FileTree aria-label="Project layout" nodes={NODES} />);
+		let root = mount(<Tree nodes={NODES} />);
 		let pill = root.querySelector("[data-highlight]")!;
 		let plain = [...root.querySelectorAll('[data-slot="file-tree-name"]')].find(
 			(name) => name.textContent === "package.json",
@@ -139,7 +195,7 @@ describe("FileTree", () => {
 	});
 
 	test("picks a different icon for code, JSON and Markdown files", () => {
-		let root = mount(<FileTree aria-label="Project layout" nodes={NODES} />);
+		let root = mount(<Tree nodes={NODES} />);
 		let iconOf = (file: string) =>
 			[...root.querySelectorAll('[data-slot="file-tree-file"]')]
 				.find((row) => row.textContent!.startsWith(file))!
@@ -150,7 +206,7 @@ describe("FileTree", () => {
 	});
 
 	test("renders the placeholder with its accessible label", () => {
-		let root = mount(<FileTree aria-label="Project layout" nodes={NODES} moreLabel="More files" />);
+		let root = mount(<Tree nodes={NODES} moreLabel="More files" />);
 		let more = root.querySelector('[data-slot="file-tree-more"]')!;
 
 		expect(more.tagName).toBe("LI");
@@ -158,8 +214,46 @@ describe("FileTree", () => {
 		expect(more.querySelector("svg")!.getAttribute("aria-hidden")).toBe("true");
 	});
 
+	test("calls the render function for every entry at every depth, typed from the list", () => {
+		let names: string[] = [];
+		let root = mount(
+			<FileTree>
+				<FileTree.List
+					aria-label="Project layout"
+					items={[
+						{ name: "src", files: [{ name: "index.ts", files: undefined }] },
+						{ name: "package.json", files: undefined },
+					]}
+					childrenOf={(entry) => entry.files}
+				>
+					{(entry) => {
+						names.push(entry.name);
+						return entry.files ? (
+							<FileTree.Directory key={entry.name} name={entry.name} />
+						) : (
+							<FileTree.File key={entry.name} name={entry.name} />
+						);
+					}}
+				</FileTree.List>
+			</FileTree>,
+		);
+
+		expect(names).toEqual(["src", "package.json", "index.ts"]);
+		let src = directories(root).get("src")!;
+		expect(src.querySelector('[data-slot="file-tree-file"]')!.textContent).toBe("index.ts");
+		expect(root.querySelectorAll('[data-slot="file-tree-file"]')).toHaveLength(2);
+	});
+
+	test("draws an empty list for no entries", () => {
+		let root = mount(<Tree nodes={[]} />);
+		let list = root.querySelector('[data-slot="file-tree-list"]')!;
+
+		expect(list.getAttribute("aria-label")).toBe("Project layout");
+		expect(list.children).toHaveLength(0);
+	});
+
 	test("keeps a deep path on one line and scrolls it inside the card at 320px", () => {
-		let deep: FileTree.Entry[] = [
+		let deep: Entry[] = [
 			{
 				name: "packages",
 				children: [
@@ -175,7 +269,7 @@ describe("FileTree", () => {
 				],
 			},
 		];
-		let root = mount(<FileTree aria-label="Project layout" nodes={deep} />, 320);
+		let root = mount(<Tree nodes={deep} />, 320);
 		let card = root.querySelector('[data-slot="file-tree"]')!;
 		let rows = [...root.querySelectorAll('[data-slot="file-tree-row"]')];
 		let last = rows.at(-1)!;
