@@ -414,7 +414,7 @@ Dashboard and workspace components.
 - `Board` — kanban columns (`.Column` holding `.ColumnHeader`, `.ColumnEmpty` and `.Cards`) of cards, built on the `sortable()` mixin: a drag or Shift+Arrow moves a
   card and posts the card's own move form, which its menu also submits without script.
 - `Gantt` — a Gantt chart: grouped projects as bars on a month and week axis, with progress, today's line and a
-  hatched tail for a late projection.
+  hatched tail for a late projection; each `.Item` holds an `.ItemLabel` (icon, name, meta) and an `.ItemBar`.
 - `RouteDialog` — a dialog the address opens (`?edit=42`): open without script, a modal once
   hydrated, and closing follows a link back to the address without it.
 - `Toolbar`, `Menubar`, `ContextMenu` — a row of controls, a row of menu triggers, and a
@@ -529,7 +529,8 @@ Places on a map, with the list they belong to.
   dashed), `.Marker` (a glyph along a path at `progress`) and `.Pin` price pills as links or buttons;
   `MapCanvasSync` lights a pin and the list row sharing its `mapKey`.
 - `GeoMap` — a real map by longitude and latitude: server SVG with HTML `.Marker`s (clusters, `.Popup`),
-  `.Route` and `.RouteMarker`, `.Area` for "search this area"; the `@sdxc/ui/map/map` island runs it
+  `.Route` and `.RouteMarker`, `.Area` for "search this area", `.Controls` with `.ZoomIn`, `.ZoomOut`,
+  `.Reset`, `.Locate` and `.Fullscreen`, and a `.Fallback` under a style basemap; the `@sdxc/ui/map/map` island runs it
   on MapLibre (an optional peer) over OpenFreeMap's light and dark styles by default (allow
   `https://tiles.openfreemap.org` in `connect-src` and `img-src`, and `blob:` in `worker-src`), or
   your own GeoJSON basemap or style URL.
@@ -855,8 +856,8 @@ import { Button, Confirm } from "@sdxc/ui";
 </Confirm>;
 ```
 
-Render it outside any other `<form>`. Without `form`, the confirm button closes the dialog and your
-page decides what confirmation means; for anything else, compose `AlertDialog` and its parts.
+Render it outside any other `<form>`. Without `.Form`, the confirm button closes the dialog and your
+page decides what confirmation means.
 
 ## Pattern: A Toast Queue
 
@@ -1065,7 +1066,7 @@ export function RevenueChart(handle: Handle<{ revenue: Point[]; refunds: Point[]
 				<Chart.Line
 					color={3}
 					points={handle.props.refunds}
-					parts={{ path: css({ strokeDasharray: "4 4" }) }}
+					mix={[css({ "--ui-chart-line-dash": "4 4" })]}
 				/>
 			</Chart>
 			<Chart.Legend aria-label="Series">
