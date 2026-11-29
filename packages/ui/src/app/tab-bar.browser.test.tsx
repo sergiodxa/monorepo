@@ -39,16 +39,35 @@ function mount(props: Partial<TabBarTypes.Props> = {}, count = 3): HTMLElement {
 		<div style="--ui-brand-fg: rgb(200, 60, 30); --ui-neutral-fg-muted: rgb(110, 110, 110)">
 			<div data-testid="content" style="block-size:200px" />
 			<TabBar label="Primary" {...props}>
-				<TabBar.Item href="#home" icon={<svg viewBox="0 0 24 24" />} label="Home" current />
-				<TabBar.Item href="#search" icon={<svg viewBox="0 0 24 24" />} label="Search" />
+				<TabBar.Item href="#home" current>
+					<TabBar.ItemIcon>
+						<svg viewBox="0 0 24 24" />
+					</TabBar.ItemIcon>
+					<TabBar.ItemLabel>Home</TabBar.ItemLabel>
+				</TabBar.Item>
+				<TabBar.Item href="#search">
+					<TabBar.ItemIcon>
+						<svg viewBox="0 0 24 24" />
+					</TabBar.ItemIcon>
+					<TabBar.ItemLabel>Search</TabBar.ItemLabel>
+				</TabBar.Item>
 				<TabBar.Item
 					href="#alerts"
-					icon={<svg viewBox="0 0 24 24" />}
-					label="Alerts"
+
 					count={count}
 					countLabel={`${count} new`}
-				/>
-				<TabBar.Item href="#inbox" icon={<svg viewBox="0 0 24 24" />} label="Inbox" />
+				>
+					<TabBar.ItemIcon>
+						<svg viewBox="0 0 24 24" />
+					</TabBar.ItemIcon>
+					<TabBar.ItemLabel>Alerts</TabBar.ItemLabel>
+				</TabBar.Item>
+				<TabBar.Item href="#inbox">
+					<TabBar.ItemIcon>
+						<svg viewBox="0 0 24 24" />
+					</TabBar.ItemIcon>
+					<TabBar.ItemLabel>Inbox</TabBar.ItemLabel>
+				</TabBar.Item>
 			</TabBar>
 		</div>,
 	);
@@ -106,6 +125,24 @@ describe("TabBar on a phone", () => {
 
 		expect(label.getBoundingClientRect().width).toBeLessThanOrEqual(1);
 		expect(label.textContent).toBe("Home");
+	});
+});
+
+describe("TabBar parts", () => {
+	test("an icon and a label render alone, with no count badge outside an item", () => {
+		mounted = render(
+			<div>
+				<TabBar.ItemIcon data-testid="icon">
+					<svg viewBox="0 0 24 24" />
+				</TabBar.ItemIcon>
+				<TabBar.ItemLabel data-testid="label">Home</TabBar.ItemLabel>
+			</div>,
+		);
+		expect(mounted.container.querySelector('[data-slot="tab-bar-count"]')).toBeNull();
+		expect(mounted.container.querySelector('[data-testid="label"]')!.textContent).toBe("Home");
+		expect(
+			mounted.container.querySelector('[data-testid="icon"]')!.getAttribute("aria-hidden"),
+		).toBe("true");
 	});
 });
 

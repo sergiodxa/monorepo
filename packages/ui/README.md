@@ -410,7 +410,7 @@ Dashboard and workspace components.
 - `Toast` — a notification stacked by `Toast.Region`, queued by a `Toaster`.
 - `Skeleton`, `Empty` — a loading block, and an empty-state panel whose `.Icon` replaces the
   kind's icon; `Skeleton.Text` bars real content laid out unseen, so a placeholder wraps like its text.
-- `TabBar` — a phone's bottom tab bar that reserves its height and hides where the sidebar shows.
+- `TabBar` — a phone's bottom tab bar of `.Item`s (`.ItemIcon`, `.ItemLabel`) that reserves its height and hides where the sidebar shows.
 - `Board` — kanban columns (`.Column` holding `.ColumnHeader`, `.ColumnEmpty` and `.Cards`) of cards, built on the `sortable()` mixin: a drag or Shift+Arrow moves a
   card and posts the card's own move form, which its menu also submits without script.
 - `Gantt` — a Gantt chart: grouped projects as bars on a month and week axis, with progress, today's line and a

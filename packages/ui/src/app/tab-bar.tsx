@@ -43,10 +43,6 @@ export namespace TabBar {
 	/** Props accepted by {@link TabBar.Item}; a type, since anchor props are a union. */
 	export type ItemProps = TagProps<"a"> & {
 		href: string;
-		/** A 24px icon. */
-		icon: RemixNode;
-		/** The destination's name, read out and shown under the icon. */
-		label: string;
 		/** This item is the page shown; sets `aria-current="page"`. */
 		current?: boolean;
 		/** A badge on the icon; zero or unset draws none. Counts over 99 read "99+". */
@@ -54,6 +50,15 @@ export namespace TabBar {
 		/** What the count means for a screen reader, such as "3 unread notifications". */
 		countLabel?: string;
 	};
+
+	/** What an item hands its icon and label. */
+	export interface ItemContext {
+		count?: number;
+		countLabel?: string;
+	}
+
+	/** Every native `<span>` attribute. */
+	export interface ItemPartProps extends TagProps<"span"> {}
 }
 
 /**
@@ -63,8 +68,10 @@ export namespace TabBar {
  *
  * @example
  * <TabBar label="Primary">
- * 	<TabBar.Item href="/" icon={<HomeIcon />} label="Home" current />
- * 	<TabBar.Item href="/alerts" icon={<BellIcon />} label="Alerts" count={3} countLabel="3 new" />
+ * 	<TabBar.Item href="/" current>
+ * 		<TabBar.ItemIcon><HomeIcon /></TabBar.ItemIcon>
+ * 		<TabBar.ItemLabel>Home</TabBar.ItemLabel>
+ * 	</TabBar.Item>
  * </TabBar>
  */
 export function TabBar(handle: Handle<TabBar.Props>) {
@@ -124,13 +131,17 @@ export function TabBar(handle: Handle<TabBar.Props>) {
 }
 
 /**
- * One destination: the whole column is the link, at least 44px square. The current item
- * takes the brand colour and a heavier name, and a press dims it briefly.
+ * One destination: the whole column is the link, at least 44px square, holding its
+ * {@link TabBar.ItemIcon} over its {@link TabBar.ItemLabel}. The current item takes the brand
+ * colour and a heavier name, and a press dims it briefly.
+ *
+ * @param handle Runtime handle carrying the host `<a>`'s props.
+ * @returns The render function producing the item.
  */
-TabBar.Item = function TabBarItem(handle: Handle<TabBar.ItemProps>) {
+TabBar.Item = function TabBarItem(handle: Handle<TabBar.ItemProps, TabBar.ItemContext>) {
 	return () => {
-		let { href, icon, label, current = false, count, countLabel, mix, ...rest } = handle.props;
-		let hasCount = count !== undefined && count > 0;
+		let { href, current = false, count, countLabel, mix, ...rest } = handle.props;
+		handle.context.set({ count, countLabel });
 
 		return (
 			<a
@@ -164,11 +175,31 @@ TabBar.Item = function TabBarItem(handle: Handle<TabBar.ItemProps>) {
 					],
 					mix,
 				)}
-			>
-				<span
-					aria-hidden="true"
-					data-slot="tab-bar-icon"
-					mix={[
+			/>
+		);
+	};
+};
+
+/**
+ * The destination's 24px icon, hidden from assistive technology, with the item's count as a
+ * badge on its corner; zero or no count draws none, and over 99 reads "99+".
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the icon.
+ */
+TabBar.ItemIcon = function TabBarItemIcon(handle: Handle<TabBar.ItemPartProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		let item = handle.context.get(TabBar.Item) as TabBar.ItemContext | undefined;
+		let count = item?.count ?? 0;
+
+		return (
+			<span
+				aria-hidden="true"
+				data-slot="tab-bar-icon"
+				{...rest}
+				mix={mergeMix(
+					[
 						raw({
 							position: "relative",
 							display: "inline-flex",
@@ -176,49 +207,73 @@ TabBar.Item = function TabBarItem(handle: Handle<TabBar.ItemProps>) {
 							blockSize: "1.5rem",
 							"& > svg": { inlineSize: "100%", blockSize: "100%" },
 						}),
-					]}
-				>
-					{icon}
-					{hasCount ? (
-						<span
-							data-slot="tab-bar-count"
-							mix={[
-								raw({
-									position: "absolute",
-									insetBlockStart: "-0.375rem",
-									insetInlineStart: "0.875rem",
-									minInlineSize: "1.125rem",
-									blockSize: "1.125rem",
-									paddingInline: "0.3125rem",
-									boxSizing: "border-box",
-									borderRadius: "999px",
-									fontSize: "0.6875rem",
-									fontWeight: "700",
-									lineHeight: "1.125rem",
-									textAlign: "center",
-									fontVariantNumeric: "tabular-nums",
-									color: "var(--ui-brand-fg-on-solid, white)",
-									backgroundColor: "var(--ui-brand-bg-solid)",
-									boxShadow: "0 0 0 2px var(--ui-bg, Canvas)",
-								}),
-							]}
-						>
-							{(count ?? 0) > 99 ? "99+" : count}
-						</span>
-					) : null}
-				</span>
-				<span
-					data-slot="tab-bar-label"
-					mix={[
+					],
+					mix,
+				)}
+			>
+				{children}
+				{count > 0 ? (
+					<span
+						data-slot="tab-bar-count"
+						mix={[
+							raw({
+								position: "absolute",
+								insetBlockStart: "-0.375rem",
+								insetInlineStart: "0.875rem",
+								minInlineSize: "1.125rem",
+								blockSize: "1.125rem",
+								paddingInline: "0.3125rem",
+								boxSizing: "border-box",
+								borderRadius: "999px",
+								fontSize: "0.6875rem",
+								fontWeight: "700",
+								lineHeight: "1.125rem",
+								textAlign: "center",
+								fontVariantNumeric: "tabular-nums",
+								color: "var(--ui-brand-fg-on-solid, white)",
+								backgroundColor: "var(--ui-brand-bg-solid)",
+								boxShadow: "0 0 0 2px var(--ui-bg, Canvas)",
+							}),
+						]}
+					>
+						{count > 99 ? "99+" : count}
+					</span>
+				) : null}
+			</span>
+		);
+	};
+};
+
+/**
+ * The destination's name under its icon, followed for a screen reader by the item's
+ * `countLabel` while it has a count; a bar with `showLabels={false}` keeps it for assistive
+ * technology alone.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the name.
+ */
+TabBar.ItemLabel = function TabBarItemLabel(handle: Handle<TabBar.ItemPartProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		let item = handle.context.get(TabBar.Item) as TabBar.ItemContext | undefined;
+		let counted = (item?.count ?? 0) > 0 && item?.countLabel;
+
+		return (
+			<span
+				data-slot="tab-bar-label"
+				{...rest}
+				mix={mergeMix(
+					[
 						raw({ fontSize: "0.6875rem", lineHeight: "1rem", fontWeight: "500" }),
 						when("[aria-current='page'] > &", raw({ fontWeight: "700" })),
 						when(":is(nav:not([data-labels])) &", visuallyHidden()),
-					]}
-				>
-					{label}
-					{hasCount && countLabel ? <span mix={[visuallyHidden()]}>, {countLabel}</span> : null}
-				</span>
-			</a>
+					],
+					mix,
+				)}
+			>
+				{children}
+				{counted ? <span mix={[visuallyHidden()]}>, {item?.countLabel}</span> : null}
+			</span>
 		);
 	};
 };
