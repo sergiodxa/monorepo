@@ -83,18 +83,9 @@ const RING_MASK =
  */
 export namespace ColorWheel {
 	/**
-	 * Per-part styling for the underlying native hue control this convenience
-	 * wrapper composes alongside its own host `<div>`.
-	 */
-	export interface PartsProps {
-		/** Styling for the native `<input type="range">` reporting the current hue. */
-		input?: TagProps<"input">["mix"];
-	}
-
-	/**
-	 * Props accepted by {@link ColorWheel}. `mix` styles the root element that
-	 * the plain-bar or ring rendering paints itself on; style the nested hue
-	 * input individually through `parts` instead.
+	 * Props accepted by {@link ColorWheel}. `mix` styles the root element the plain-bar or
+	 * ring rendering paints itself on; the `--ui-color-wheel-*` properties size the wheel and
+	 * thumb, and a `& > input` selector on `mix` reaches the nested hue input.
 	 */
 	export interface Props extends Omit<TagProps<"div">, "children"> {
 		/** Current hue, in degrees `0`–`360`, for a wheel a consumer tracks itself. */
@@ -109,8 +100,6 @@ export namespace ColorWheel {
 		form?: string;
 		/** Marks the underlying hue input inert and excluded from the tab order. */
 		disabled?: boolean;
-		/** Per-part styling for this wrapper's internally composed hue input. */
-		parts?: PartsProps;
 	}
 }
 
@@ -138,7 +127,6 @@ export function ColorWheel(handle: Handle<ColorWheel.Props>) {
 			"aria-label": ariaLabel,
 			"aria-labelledby": ariaLabelledby,
 			"aria-describedby": ariaDescribedby,
-			parts,
 			style,
 			mix,
 			...rest
@@ -290,7 +278,6 @@ export function ColorWheel(handle: Handle<ColorWheel.Props>) {
 								outlineStyle("none"),
 							),
 						]),
-						parts?.input,
 					]}
 				/>
 			</div>
