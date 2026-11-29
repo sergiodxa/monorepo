@@ -517,7 +517,7 @@ visible words are children, and accessible names stay props.
   (`@sdxc/ui/commerce/option-group`) reprices the form and enforces the limit.
 - `CartLine`, `QuantityStepper` — a cart's line (`.Media`, `.Name`, `.Details`, `.Price`, `.Action`), and a
   − count + control whose buttons are form posts.
-- `OrderSteps`, `OrderLive` — an order's status timeline of `.Step`s found by id in `steps`, and an island
+- `OrderSteps`, `OrderLive` — an order's status timeline drawing each of `items` as a `.Step` (ids read by `stepOf`), and an island
   (`@sdxc/ui/commerce/order-tracker`) that follows a `step progress minutes` text stream to move the
   steps, headline, estimate and any map marker.
 

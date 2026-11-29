@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle, Props as TagProps } from "remix/component";
+import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "remix/component";
 
 import { CheckIcon } from "@sdxc/icons";
 import { mergeMix, raw } from "@sdxc/u/general";
@@ -17,11 +17,15 @@ import { clientEntry } from "remix/component";
 /** Prop types for {@link OrderSteps}, its parts and {@link OrderLive}. */
 export namespace OrderSteps {
 	/** Props accepted by {@link OrderSteps}; the host is an `<ol>`. */
-	export interface Props extends TagProps<"ol"> {
-		/** The step ids in order, the same list {@link OrderLive} follows. */
-		steps: string[];
+	export interface Props<T> extends Omit<TagProps<"ol">, "children"> {
+		/** The steps in order; their ids are the same list {@link OrderLive} follows. */
+		items: readonly T[];
+		/** Reads a step's id, which `current` and each `.Step`'s `step` name it by. */
+		stepOf: (item: T) => string;
 		/** The id of the step reached; every earlier one is done. */
 		current: string;
+		/** Draws one step as an {@link OrderSteps.Step}, called for every item in order. */
+		children: (item: T, index: number) => RemixNode;
 	}
 
 	/** What the timeline shares with its steps. */
@@ -33,7 +37,7 @@ export namespace OrderSteps {
 
 	/** Props accepted by {@link OrderSteps.Step}; the children are its label, then a `.Detail`. */
 	export interface StepProps extends Omit<TagProps<"li">, "id"> {
-		/** The step's id among the timeline's `steps`, which the stream names it by. */
+		/** The step's id, as the timeline's `stepOf` reads it, which the stream names it by. */
 		step: string;
 	}
 
@@ -76,18 +80,17 @@ export function orderStepState(index: number, reached: number): "done" | "curren
 /**
  * Renders the steps as a vertical timeline: a filled dot and rail for each done step, a ring
  * that pulses on the current one, and hollow dots for the rest. Each `.Step` finds where it
- * stands by its id's place in `steps`.
+ * stands by its id's place among the items' ids.
  *
  * @example
- * <OrderSteps steps={["placed", "preparing", "delivered"]} current="preparing">
- * 	<OrderSteps.Step step="placed">Order placed<OrderSteps.Detail>12:04</OrderSteps.Detail></OrderSteps.Step>
- * 	<OrderSteps.Step step="preparing">Being prepared</OrderSteps.Step>
- * 	<OrderSteps.Step step="delivered">Delivered</OrderSteps.Step>
+ * <OrderSteps items={steps} stepOf={(step) => step.id} current="preparing">
+ * 	{(step) => <OrderSteps.Step key={step.id} step={step.id}>{step.label}<OrderSteps.Detail>{step.at}</OrderSteps.Detail></OrderSteps.Step>}
  * </OrderSteps>
  */
-export function OrderSteps(handle: Handle<OrderSteps.Props, OrderSteps.Context>) {
+export function OrderSteps<T>(handle: Handle<OrderSteps.Props<T>, OrderSteps.Context>) {
 	return () => {
-		let { current, mix, steps, ...rest } = handle.props;
+		let { children, current, items, mix, stepOf, ...rest } = handle.props;
+		let steps = items.map((item) => stepOf(item));
 		let reached = Math.max(steps.indexOf(current), 0);
 		handle.context.set({ steps, reached });
 		return (
@@ -95,7 +98,9 @@ export function OrderSteps(handle: Handle<OrderSteps.Props, OrderSteps.Context>)
 				data-slot="order-steps"
 				{...rest}
 				mix={mergeMix([raw({ margin: "0", padding: "0", listStyle: "none" })], mix)}
-			/>
+			>
+				{items.map((item, index) => children(item, index))}
+			</ol>
 		);
 	};
 }

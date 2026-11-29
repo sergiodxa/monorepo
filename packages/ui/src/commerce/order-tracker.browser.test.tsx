@@ -42,14 +42,23 @@ afterAll(() => {
 /** A delivery's step ids, in order. */
 const STEPS = ["placed", "preparing", "on-the-way", "delivered"];
 
+/** A delivery's steps as an app's records, with a label each. */
+const STEP_RECORDS = [
+	{ id: "placed", label: "Order placed" },
+	{ id: "preparing", label: "Being prepared" },
+	{ id: "on-the-way", label: "On the way" },
+	{ id: "delivered", label: "Delivered" },
+];
+
 /** A delivery's timeline at `current`. */
 function Steps(handle: Handle<{ current: string }>) {
 	return () => (
-		<OrderSteps steps={STEPS} current={handle.props.current}>
-			<OrderSteps.Step step="placed">Order placed</OrderSteps.Step>
-			<OrderSteps.Step step="preparing">Being prepared</OrderSteps.Step>
-			<OrderSteps.Step step="on-the-way">On the way</OrderSteps.Step>
-			<OrderSteps.Step step="delivered">Delivered</OrderSteps.Step>
+		<OrderSteps items={STEP_RECORDS} stepOf={(step) => step.id} current={handle.props.current}>
+			{(step) => (
+				<OrderSteps.Step key={step.id} step={step.id}>
+					{step.label}
+				</OrderSteps.Step>
+			)}
 		</OrderSteps>
 	);
 }
@@ -79,16 +88,56 @@ describe("OrderSteps", () => {
 		);
 	});
 
-	test("sets a step's detail under its label, and keeps a step without one to its label", () => {
+	test("draws every item through the render function, typed from the items", () => {
+		let calls: [string, number][] = [];
 		mounted = render(
-			<OrderSteps current="on-the-way" steps={["placed", "on-the-way", "delivered"]}>
-				<OrderSteps.Step step="placed">
-					Order placed<OrderSteps.Detail>Mon 16 Nov</OrderSteps.Detail>
-				</OrderSteps.Step>
-				<OrderSteps.Step step="on-the-way">
-					On the way<OrderSteps.Detail>Scanned in Leeds</OrderSteps.Detail>
-				</OrderSteps.Step>
-				<OrderSteps.Step step="delivered">Delivered</OrderSteps.Step>
+			<OrderSteps items={STEPS} stepOf={(step) => step} current="on-the-way">
+				{(step, index) => {
+					calls.push([step.toUpperCase(), index]);
+					return (
+						<OrderSteps.Step key={step} step={step}>
+							{step}
+						</OrderSteps.Step>
+					);
+				}}
+			</OrderSteps>,
+		);
+		expect(calls).toEqual([
+			["PLACED", 0],
+			["PREPARING", 1],
+			["ON-THE-WAY", 2],
+			["DELIVERED", 3],
+		]);
+		expect(states(mounted.container)).toEqual(["done", "done", "current", "todo"]);
+	});
+
+	test("draws an empty list as an empty timeline", () => {
+		mounted = render(
+			<OrderSteps items={[] as string[]} stepOf={(step) => step} current="placed">
+				{(step) => <OrderSteps.Step step={step}>{step}</OrderSteps.Step>}
+			</OrderSteps>,
+		);
+		let list = mounted.container.querySelector('[data-slot="order-steps"]')!;
+		expect(list.tagName).toBe("OL");
+		expect(list.children).toHaveLength(0);
+	});
+
+	test("sets a step's detail under its label, and keeps a step without one to its label", () => {
+		let steps = [
+			{ id: "placed", label: "Order placed", detail: "Mon 16 Nov" },
+			{ id: "on-the-way", label: "On the way", detail: "Scanned in Leeds" },
+			{ id: "delivered", label: "Delivered", detail: undefined },
+		];
+		mounted = render(
+			<OrderSteps items={steps} stepOf={(step) => step.id} current="on-the-way">
+				{(step) => (
+					<OrderSteps.Step key={step.id} step={step.id}>
+						{step.label}
+						{step.detail === undefined ? null : (
+							<OrderSteps.Detail>{step.detail}</OrderSteps.Detail>
+						)}
+					</OrderSteps.Step>
+				)}
 			</OrderSteps>,
 		);
 		let rows = [...mounted.container.querySelectorAll<HTMLElement>("[data-order-step]")];
@@ -119,8 +168,8 @@ describe("OrderSteps", () => {
 		mounted = render(
 			<div>
 				<OrderSteps.Step step="placed">Alone</OrderSteps.Step>
-				<OrderSteps steps={STEPS} current="placed">
-					<OrderSteps.Step step="lost">Lost</OrderSteps.Step>
+				<OrderSteps items={STEPS.slice(0, 1)} stepOf={(step) => step} current="placed">
+					{() => <OrderSteps.Step step="lost">Lost</OrderSteps.Step>}
 				</OrderSteps>
 			</div>,
 		);
