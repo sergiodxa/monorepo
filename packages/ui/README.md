@@ -424,7 +424,7 @@ Dashboard and workspace components.
 - `ProfilePicker` — a shared account's "who is using this?" `.Title`, `.Profiles` grid and `.Footer`; each `.Profile` (`.Avatar`, `.Name`) is a submit button.
 - `CommandPalette` — a ⌘K `.List` of `.Recent`, `.Group`s (`.GroupHeading`) and `.Item`s (`.ItemIcon`, `.ItemTitle`, `.ItemDescription`), then an `.Empty` quoting the `.Query`; `CommandPalette.Finder` is a fuzzy file finder page.
 - `FilterMenu` — a `.Trigger` and a `.Popover` of `.Title`, `.List` (links, radios or checkboxes, posted as a form on close) and `.Footer`.
-- `CheckRuns`, `MergeBox` — a commit's checks summarised by state, and a merge box of `.Row`s
+- `CheckRuns`, `MergeBox` — a commit's checks (`items`, `stateOf`, and a render function drawing each `.Run` from `.Name`, `.Workflow`, `.Duration` and `.Details`) summarised by state, and a merge box of `.Row`s
   then a `.Control` (or a settled `.Outcome`) that says why it is blocked.
 - `ContributionGraph` — a year of daily counts as a grid of cells, with a `.Summary` and a `.Legend`.
 - `CodeView` — a whole file with line links from `?L=`, a line menu and blame, under a `.Header` of `.Meta` and `.Actions` (island `@sdxc/ui/app/code-view`).

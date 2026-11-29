@@ -1,13 +1,13 @@
 /**
  * The checks on a commit or pull request: one sentence counting them by state ("1 failing,
- * 1 pending and 22 successful checks") that discloses the list, sorted failures first. Each
- * state carries its own icon shape as well as its tone, and the whole part works without script.
+ * 1 pending and 22 successful checks") that discloses the app's runs, sorted failures first and
+ * each drawn from run parts. Each state has its own icon shape and tone, and it works without script.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps } from "remix/component";
+import type { Handle, Props as TagProps, RemixNode } from "remix/component";
 
 import {
 	ChevronDownIcon,
@@ -17,7 +17,6 @@ import {
 	CircleSlashIcon,
 	CircleXIcon,
 } from "@sdxc/icons";
-import { visuallyHidden } from "@sdxc/u/a11y";
 import { animationHost, keyframes } from "@sdxc/u/animation";
 import { fg, outline } from "@sdxc/u/color";
 import { rounded } from "@sdxc/u/effects";
@@ -49,27 +48,13 @@ const STATE_ORDER: Record<CheckRuns.State, number> = {
 const SUMMARY_STATES: CheckRuns.State[] = ["failure", "pending", "success", "skipped", "cancelled"];
 
 /**
- * Prop types for {@link CheckRuns}.
+ * Prop types for {@link CheckRuns} and its parts.
  */
 export namespace CheckRuns {
 	/** Where one run stands; `failure` reads danger, `pending` warning, `success` success. */
 	export type State = "success" | "failure" | "pending" | "skipped" | "cancelled";
 
-	/** One check run. */
-	export interface Run {
-		/** The job's name ("test (ubuntu-latest)"). */
-		name: string;
-		/** The workflow it belongs to ("CI / pull_request"). */
-		workflow?: string;
-		/** Decides the row's icon and its place in the sorted list. */
-		state: State;
-		/** How long it ran, already formatted ("2m 14s"). */
-		duration?: string;
-		/** Where its log lives; the row's Details link. */
-		href?: string;
-	}
-
-	/** Every string the part shows, so an app translates each one. */
+	/** Every string the summary and the icons show, so an app translates each one. */
 	export interface Labels {
 		/** One count of the summary per state, plural-aware: `(1) => "1 failing"`. */
 		counts: Record<State, (count: number) => string>;
@@ -80,8 +65,6 @@ export namespace CheckRuns {
 		summary: (list: string, total: number) => string;
 		/** The name each state's icon announces ("Failed", "In progress"). */
 		states: Record<State, string>;
-		/** The row link's text ("Details"); the run's name follows it for assistive technology. */
-		details: string;
 		/** The summary when there are no runs ("No checks"). */
 		empty: string;
 	}
@@ -95,10 +78,14 @@ export namespace CheckRuns {
 	}
 
 	/** Props accepted by {@link CheckRuns}; the host is a `<details>`. */
-	export interface Props extends Omit<TagProps<"details">, "children" | "open"> {
+	export interface Props<T> extends Omit<TagProps<"details">, "children" | "open"> {
 		/** Every run in any order; the part sorts them failures first. */
-		runs: readonly Run[];
-		/** The strings the summary, icons and links show, so the part reads in any language. */
+		items: readonly T[];
+		/** Reads a run's state, which the summary counts and the list sorts by. */
+		stateOf: (item: T) => State;
+		/** Draws one run as a {@link CheckRuns.Run}, called once per run in sorted order. */
+		children: (item: T, index: number) => RemixNode;
+		/** The strings the summary and icons show, so the part reads in any language. */
 		labels: Labels;
 		/** Locale the counts are joined in ("1 failing, 1 pending and 22 successful"). */
 		locale?: string;
@@ -108,55 +95,69 @@ export namespace CheckRuns {
 		 */
 		open?: boolean;
 	}
+
+	/** What the list hands its runs. */
+	export interface Context {
+		labels: Labels;
+	}
+
+	/** Every native `<li>` attribute, plus the run's state. */
+	export interface RunProps extends TagProps<"li"> {
+		/** Picks the row's icon, announced through the list's `labels.states`. */
+		state: State;
+	}
+
+	/** What a run hands its name and Details link, so the link's name ends with the run's. */
+	export interface RunContext {
+		nameId: string;
+		detailsId: string;
+	}
+
+	/** Every native `<span>` attribute. */
+	export interface SpanProps extends TagProps<"span"> {}
+
+	/** Every native `<a>` attribute; `href` is where the run's log lives. */
+	export type DetailsProps = TagProps<"a">;
 }
 
 /**
  * Sorts runs failure → pending → success → skipped and cancelled, keeping the given order
  * within a state, so the run that needs attention is the first row.
  *
- * @param runs The runs in any order.
+ * @param items The runs in any order.
+ * @param stateOf Reads a run's state.
  * @returns A sorted copy.
+ * @template T The app's run record.
  */
-export function sortCheckRuns(runs: readonly CheckRuns.Run[]): CheckRuns.Run[] {
-	return runs
-		.map((run, index) => ({ run, index }))
-		.sort((a, b) => STATE_ORDER[a.run.state] - STATE_ORDER[b.run.state] || a.index - b.index)
-		.map(({ run }) => run);
+export function sortCheckRuns<T>(items: readonly T[], stateOf: (item: T) => CheckRuns.State): T[] {
+	return items
+		.map((item, index) => ({ item, index, order: STATE_ORDER[stateOf(item)] }))
+		.sort((a, b) => a.order - b.order || a.index - b.index)
+		.map(({ item }) => item);
 }
 
 /**
  * Writes the summary sentence: each state with runs counted through `labels.counts`, joined as
  * a list in `locale`, then wrapped by `labels.summary` with the total for its plural.
  *
- * @param runs The runs to count.
+ * @param states Each run's state.
  * @param labels The part's strings.
  * @param locale Locale the counts are joined in.
  * @returns The sentence, or `labels.empty` when there are no runs.
- * @example checkRunsSummary(runs, labels, "en-GB") // "1 failing, 1 pending and 22 successful checks"
+ * @example checkRunsSummary(runs.map((run) => run.state), labels, "en-GB") // "1 failing, 1 pending and 22 successful checks"
  */
 export function checkRunsSummary(
-	runs: readonly CheckRuns.Run[],
+	states: readonly CheckRuns.State[],
 	labels: CheckRuns.Labels,
 	locale?: string,
 ): string {
-	if (runs.length === 0) return labels.empty;
+	if (states.length === 0) return labels.empty;
 	let parts = SUMMARY_STATES.flatMap((state) => {
-		let count = runs.filter((run) => run.state === state).length;
+		let count = states.filter((each) => each === state).length;
 		return count === 0 ? [] : [labels.counts[state](count)];
 	});
 	let list = new Intl.ListFormat(locale, { type: "conjunction", style: "long" }).format(parts);
-	return labels.summary(list, runs.length);
-}
-
-/**
- * The state the whole set reads as: the first run after sorting, so one failure makes the set
- * failing, a running check makes it pending, and a single pass outweighs skipped runs.
- *
- * @param runs The runs to summarise.
- * @returns The overall state, or `undefined` for no runs.
- */
-function overallState(runs: readonly CheckRuns.Run[]): CheckRuns.State | undefined {
-	return sortCheckRuns(runs)[0]?.state;
+	return labels.summary(list, states.length);
 }
 
 /**
@@ -166,25 +167,25 @@ function overallState(runs: readonly CheckRuns.Run[]): CheckRuns.State | undefin
  *
  * @param handle Runtime handle carrying the host `<details>`'s props.
  * @returns The render function producing the part's markup.
+ * @template T The app's run record.
  * @example
- * <CheckRuns
- * 	runs={runs}
- * 	locale="en"
- * 	labels={{
- * 		counts: { failure: (n) => `${n} failing`, pending: (n) => `${n} pending`, success: (n) => `${n} successful`, skipped: (n) => `${n} skipped`, cancelled: (n) => `${n} cancelled` },
- * 		summary: (list, total) => `${list} ${total === 1 ? "check" : "checks"}`,
- * 		states: { failure: "Failed", pending: "In progress", success: "Passed", skipped: "Skipped", cancelled: "Cancelled" },
- * 		details: "Details",
- * 		empty: "No checks",
- * 	}}
- * />
+ * <CheckRuns items={runs} stateOf={(run) => run.state} labels={labels} locale="en">
+ * 	{(run) => (
+ * 		<CheckRuns.Run key={run.id} state={run.state}>
+ * 			<CheckRuns.Name>{run.name}</CheckRuns.Name>
+ * 			<CheckRuns.Details href={run.href}>{t("checks.details")}</CheckRuns.Details>
+ * 		</CheckRuns.Run>
+ * 	)}
+ * </CheckRuns>
  */
-export function CheckRuns(handle: Handle<CheckRuns.Props>) {
+export function CheckRuns<T>(handle: Handle<CheckRuns.Props<T>, CheckRuns.Context>) {
 	return () => {
-		let { runs, labels, locale, open, mix, ...rest } = handle.props;
-		let sorted = sortCheckRuns(runs);
-		let overall = overallState(runs);
-		let isOpen = open ?? runs.some((run) => run.state === "failure");
+		let { items: runs, stateOf, children, labels, locale, open, mix, ...rest } = handle.props;
+		handle.context.set({ labels });
+		let states = runs.map(stateOf);
+		let sorted = sortCheckRuns(runs, stateOf);
+		let overall = sorted.length === 0 ? undefined : stateOf(sorted[0] as T);
+		let isOpen = open ?? states.includes("failure");
 
 		return (
 			<details
@@ -212,7 +213,7 @@ export function CheckRuns(handle: Handle<CheckRuns.Props>) {
 					{overall === undefined ? null : (
 						<CheckRunIcon state={overall} label={labels.states[overall]} />
 					)}
-					<span mix={[grow(), minIs(0)]}>{checkRunsSummary(runs, labels, locale)}</span>
+					<span mix={[grow(), minIs(0)]}>{checkRunsSummary(states, labels, locale)}</span>
 					{runs.length === 0 ? null : (
 						<ChevronDownIcon
 							size={16}
@@ -228,9 +229,7 @@ export function CheckRuns(handle: Handle<CheckRuns.Props>) {
 				</summary>
 				{runs.length === 0 ? null : (
 					<ul data-slot="check-runs-list" mix={[raw({ listStyle: "none", margin: 0, padding: 0 })]}>
-						{sorted.map((run, index) => (
-							<CheckRunRow key={index} run={run} labels={labels} />
-						))}
+						{sorted.map((run, index) => children(run, index))}
 					</ul>
 				)}
 			</details>
@@ -238,87 +237,158 @@ export function CheckRuns(handle: Handle<CheckRuns.Props>) {
 	};
 }
 
-/** Props for {@link CheckRunRow}. */
-interface CheckRunRowProps {
-	run: CheckRuns.Run;
-	labels: CheckRuns.Labels;
-}
-
 /**
- * One run as a ruled row: its icon, name and workflow, duration, and a Details link whose
- * accessible name ends with the run's name, so a list of "Details" links stays distinguishable.
+ * One run as a ruled row: its state's icon, then its {@link CheckRuns.Name},
+ * {@link CheckRuns.Workflow}, {@link CheckRuns.Duration} and {@link CheckRuns.Details} in the
+ * order written; the duration and link sit at the row's end.
  *
- * @param handle Runtime handle carrying the run and the part's strings.
+ * @param handle Runtime handle carrying the row's `<li>` props.
  * @returns The render function producing the row.
+ * @example <CheckRuns.Run key={run.id} state={run.state}><CheckRuns.Name>{run.name}</CheckRuns.Name></CheckRuns.Run>
  */
-function CheckRunRow(handle: Handle<CheckRunRowProps>) {
+CheckRuns.Run = function CheckRunsRun(handle: Handle<CheckRuns.RunProps, CheckRuns.RunContext>) {
 	return () => {
-		let { run, labels } = handle.props;
+		let { state, children, mix, ...rest } = handle.props;
+		let list = handle.context.get(CheckRuns) as CheckRuns.Context | undefined;
+		handle.context.set({ nameId: `${handle.id}-name`, detailsId: `${handle.id}-details` });
 
 		return (
 			<li
+				{...rest}
 				data-slot="check-run"
-				data-state={run.state}
-				mix={[
-					flex(),
-					items("center"),
-					gap(2),
-					pb(1.5),
-					pi(1),
-					minIs(0),
-					raw({ borderBlockStart: "1px solid var(--ui-neutral-border)" }),
-				]}
+				data-state={state}
+				mix={mergeMix(
+					[
+						flex(),
+						items("center"),
+						gap(2),
+						pb(1.5),
+						pi(1),
+						minIs(0),
+						raw({ borderBlockStart: "1px solid var(--ui-neutral-border)" }),
+					],
+					mix,
+				)}
 			>
-				<CheckRunIcon state={run.state} label={labels.states[run.state]} />
-				<span mix={[flex(), items("baseline"), gap(2), grow(), minIs(0)]}>
-					<span
-						data-slot="check-run-name"
-						mix={[weight("medium"), fg("neutral.emphasis"), truncate()]}
-					>
-						{run.name}
-					</span>
-					{run.workflow === undefined ? null : (
-						<span data-slot="check-run-workflow" mix={[fg("neutral.muted"), truncate(), minIs(0)]}>
-							{run.workflow}
-						</span>
-					)}
-				</span>
-				{run.duration === undefined ? null : (
-					<span
-						data-slot="check-run-duration"
-						mix={[
-							shrink(0),
-							font("mono"),
-							text("xs"),
-							fg("neutral.muted"),
-							tabularNums(),
-							nowrap(),
-						]}
-					>
-						{run.duration}
-					</span>
-				)}
-				{run.href === undefined ? null : (
-					<a
-						href={run.href}
-						data-slot="check-run-details"
-						mix={[
-							shrink(0),
-							rounded("sm"),
-							fg("brand"),
-							textDecoration("none"),
-							hover(textDecoration("underline")),
-							focusVisible(outline({ color: "brand.ring", offset: 2 })),
-						]}
-					>
-						{labels.details}
-						<span mix={[visuallyHidden()]}> {run.name}</span>
-					</a>
-				)}
+				<CheckRunIcon state={state} label={list?.labels.states[state] ?? state} />
+				{children}
 			</li>
 		);
 	};
-}
+};
+
+/**
+ * The run's name, truncated to one line; a {@link CheckRuns.Details} link in the same run
+ * reads it after its own text.
+ *
+ * @param handle Runtime handle carrying the `<span>`'s props.
+ * @returns The render function producing the name.
+ * @example <CheckRuns.Name>test (ubuntu-latest)</CheckRuns.Name>
+ */
+CheckRuns.Name = function CheckRunsName(handle: Handle<CheckRuns.SpanProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let run = handle.context.get(CheckRuns.Run) as CheckRuns.RunContext | undefined;
+		return (
+			<span
+				id={run?.nameId}
+				{...rest}
+				data-slot="check-run-name"
+				mix={mergeMix(
+					[weight("medium"), fg("neutral.emphasis"), truncate(), raw({ flex: "0 1 auto" })],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The workflow the run belongs to ("CI / pull_request"), muted after the name and taking the
+ * row's spare width.
+ *
+ * @param handle Runtime handle carrying the `<span>`'s props.
+ * @returns The render function producing the workflow.
+ * @example <CheckRuns.Workflow>CI / pull_request</CheckRuns.Workflow>
+ */
+CheckRuns.Workflow = function CheckRunsWorkflow(handle: Handle<CheckRuns.SpanProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				{...rest}
+				data-slot="check-run-workflow"
+				mix={mergeMix([fg("neutral.muted"), truncate(), minIs(0), raw({ flex: "1 1 0" })], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * How long the run took, already formatted ("2m 14s"), in tabular monospace at the row's end.
+ *
+ * @param handle Runtime handle carrying the `<span>`'s props.
+ * @returns The render function producing the duration.
+ * @example <CheckRuns.Duration>2m 14s</CheckRuns.Duration>
+ */
+CheckRuns.Duration = function CheckRunsDuration(handle: Handle<CheckRuns.SpanProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				{...rest}
+				data-slot="check-run-duration"
+				mix={mergeMix(
+					[
+						shrink(0),
+						font("mono"),
+						text("xs"),
+						fg("neutral.muted"),
+						tabularNums(),
+						nowrap(),
+						raw({ marginInlineStart: "auto" }),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The link to the run's log. Its accessible name is its text followed by the run's
+ * {@link CheckRuns.Name} ("Details test (ubuntu-latest)"), so a list of them stays distinguishable.
+ *
+ * @param handle Runtime handle carrying the `<a>`'s props.
+ * @returns The render function producing the link.
+ * @example <CheckRuns.Details href={run.href}>{t("checks.details")}</CheckRuns.Details>
+ */
+CheckRuns.Details = function CheckRunsDetails(handle: Handle<CheckRuns.DetailsProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let run = handle.context.get(CheckRuns.Run) as CheckRuns.RunContext | undefined;
+		return (
+			<a
+				id={run?.detailsId}
+				aria-labelledby={run ? `${run.detailsId} ${run.nameId}` : undefined}
+				{...rest}
+				data-slot="check-run-details"
+				mix={mergeMix(
+					[
+						shrink(0),
+						rounded("sm"),
+						fg("brand"),
+						textDecoration("none"),
+						hover(textDecoration("underline")),
+						focusVisible(outline({ color: "brand.ring", offset: 2 })),
+						when(":not([data-slot=check-run-duration]) + &", raw({ marginInlineStart: "auto" })),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
 
 /**
  * A state's named icon, read by shape as well as tone (✗ failure, ● pending, ✓ success, ⊘ skipped,

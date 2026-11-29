@@ -164,7 +164,8 @@ describe("MergeBox", () => {
 					<MergeBox.RowTitle>All checks have passed</MergeBox.RowTitle>
 					<MergeBox.RowBody>
 						<CheckRuns
-							runs={[{ name: "test", state: "success" }]}
+							items={[{ name: "test", state: "success" as const }]}
+							stateOf={(run) => run.state}
 							labels={{
 								counts: {
 									failure: (n) => `${n} failing`,
@@ -181,10 +182,15 @@ describe("MergeBox", () => {
 									skipped: "Skipped",
 									cancelled: "Cancelled",
 								},
-								details: "Details",
 								empty: "No checks",
 							}}
-						/>
+						>
+							{(run) => (
+								<CheckRuns.Run key={run.name} state={run.state}>
+									<CheckRuns.Name>{run.name}</CheckRuns.Name>
+								</CheckRuns.Run>
+							)}
+						</CheckRuns>
 					</MergeBox.RowBody>
 				</MergeBox.Row>
 				<MergeBox.Control action="/merge" labels={LABELS} />
