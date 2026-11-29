@@ -80,7 +80,7 @@ export class OptimisticToggleEvent extends Event {
 }
 
 /**
- * Applied to the toggle's `<form>`: on submit it flips `data-pressed`, the button's
+ * Applied to the toggle's `<form>`, or an element inside it: on submit it flips `data-pressed`, the button's
  * `aria-pressed`, tone and name, and the hidden next-state field, then posts the form as it stood.
  * A refused post flips it back, sets `data-failed` and writes the `refused` copy for its status,
  * or `failed`, into the live region.
@@ -89,9 +89,9 @@ export class OptimisticToggleEvent extends Event {
  * @example <form method="post" action={url} mix={[optimisticToggleSync({ failed: "Failed" })]}>…</form>
  */
 export const optimisticToggleSync: MixinFactory<
-	HTMLFormElement,
+	HTMLElement,
 	[options: OptimisticToggleSync.Options]
-> = createMixin<HTMLFormElement, [options: OptimisticToggleSync.Options]>((handle) => {
+> = createMixin<HTMLElement, [options: OptimisticToggleSync.Options]>((handle) => {
 	let options: OptimisticToggleSync.Options | undefined;
 	let controller: AbortController | undefined;
 	let sync: ((pressed: boolean) => void) | undefined;
@@ -99,7 +99,8 @@ export const optimisticToggleSync: MixinFactory<
 	handle.addEventListener("insert", (event) => {
 		controller?.abort();
 		controller = new AbortController();
-		sync = connect(event.node, () => options, controller.signal);
+		let form = event.node instanceof HTMLFormElement ? event.node : event.node.closest("form");
+		sync = form ? connect(form, () => options, controller.signal) : undefined;
 	});
 
 	handle.addEventListener("remove", () => {

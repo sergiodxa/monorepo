@@ -14,8 +14,6 @@ import { setupWorker } from "msw/browser";
 import { render } from "remix/component/test";
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
 
-import type { OptimisticToggleProps } from "./optimistic-toggle.js";
-
 import { OptimisticToggle } from "./optimistic-toggle.js";
 
 const WORKER = setupWorker();
@@ -29,7 +27,7 @@ let received: Array<Record<string, string>> = [];
 /** Mounts a star toggle for one post and returns its form. */
 async function mount(
 	pressed = false,
-	labels: OptimisticToggleProps["labels"] = { label: "Star", failed: "Failed" },
+	labels: OptimisticToggle.Labels = { label: "Star", failed: "Failed" },
 ): Promise<HTMLFormElement> {
 	let mounted = render(
 		<OptimisticToggle
@@ -38,7 +36,10 @@ async function mount(
 			pressed={pressed}
 			fields={{ csrf: "t0ken", returnTo: "/inbox" }}
 			labels={labels}
-		/>,
+		>
+			<OptimisticToggle.On>{labels.pressed ?? labels.label}</OptimisticToggle.On>
+			<OptimisticToggle.Off>{labels.label}</OptimisticToggle.Off>
+		</OptimisticToggle>,
 	);
 	cleanups.push(mounted.cleanup);
 	await new Promise((resolve) => requestAnimationFrame(resolve));
@@ -275,9 +276,10 @@ describe("OptimisticToggle", () => {
 				name="starred"
 				pressed={false}
 				labels={{ label: "Star", pressed: "Unstar", failed: "Failed" }}
-				pressedContent="★"
-				unpressedContent="☆"
-			/>,
+			>
+				<OptimisticToggle.On>★</OptimisticToggle.On>
+				<OptimisticToggle.Off>☆</OptimisticToggle.Off>
+			</OptimisticToggle>,
 		);
 		cleanups.push(mounted.cleanup);
 		await new Promise((resolve) => requestAnimationFrame(resolve));
@@ -349,9 +351,10 @@ describe("OptimisticToggle variant", () => {
 				pressed={false}
 				variant="solid"
 				labels={{ label: "Follow Hana", pressed: "Unfollow Hana", failed: "Failed" }}
-				pressedContent="Following"
-				unpressedContent="Follow"
-			/>,
+			>
+				<OptimisticToggle.On>Following</OptimisticToggle.On>
+				<OptimisticToggle.Off>Follow</OptimisticToggle.Off>
+			</OptimisticToggle>,
 		);
 		cleanups.push(mounted.cleanup);
 		await new Promise((resolve) => requestAnimationFrame(resolve));
