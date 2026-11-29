@@ -465,41 +465,42 @@ export function PullFilesScreen(handle: Handle<PullFilesScreen.Props>) {
 		};
 		let withoutComment = new URL(url);
 		withoutComment.searchParams.delete("comment");
-		let threadsOf = (file: DiffFileView): Record<string, RemixNode> => {
-			let rows: Record<string, RemixNode> = {};
-			let add = (key: string, node: RemixNode) => {
-				rows[key] =
-					rows[key] === undefined ? (
-						node
-					) : (
-						<>
-							{rows[key]}
-							{node}
-						</>
-					);
-			};
+		let threadsOf = (file: DiffFileView): FileThread[] => {
+			let rows: FileThread[] = [];
 			let first = file.hunks?.[0]?.lines.find((line) => line.new !== undefined)?.new;
 			for (let thread of pull.threads.filter((candidate) => candidate.path === file.path)) {
-				let key = threadKey(thread, first);
-				if (key !== undefined)
-					add(key, <PullThread pull={pull} thread={thread} now={now} context={context} />);
+				let at = threadAnchor(thread, first);
+				if (at !== undefined) rows.push({ kind: "thread", thread, at });
 			}
 			if (drafting !== undefined && drafting.path === file.path) {
-				add(
-					`${drafting.side}${drafting.end}`,
-					<div id="comment-form">
-						<CommentFields
-							pull={pull.number}
-							url={url}
-							reviewing={pending > 0}
-							lines={drafting}
-							cancelHref={pageUrl(withoutComment)}
-						/>
-					</div>,
-				);
+				rows.push({
+					kind: "draft",
+					at: { side: drafting.side, line: drafting.end },
+					lines: drafting,
+				});
 			}
 			return rows;
 		};
+		let renderThread = (row: FileThread): RemixNode =>
+			row.kind === "thread" ? (
+				<PullThread
+					key={row.thread.id}
+					pull={pull}
+					thread={row.thread}
+					now={now}
+					context={context}
+				/>
+			) : (
+				<div key="comment-form" id="comment-form">
+					<CommentFields
+						pull={pull.number}
+						url={url}
+						reviewing={pending > 0}
+						lines={row.lines}
+						cancelHref={pageUrl(withoutComment)}
+					/>
+				</div>
+			);
 		return (
 			<>
 				<PullHeader
@@ -619,6 +620,8 @@ export function PullFilesScreen(handle: Handle<PullFilesScreen.Props>) {
 											/>
 										),
 										threads: threadsOf(file),
+										threadAt: (row: FileThread) => row.at,
+										renderThread,
 										commentHref: pull.state === "open" ? commentHref : undefined,
 										labels: FILE_LABELS,
 									})}
@@ -664,10 +667,21 @@ export function PullFilesScreen(handle: Handle<PullFilesScreen.Props>) {
 	};
 }
 
+/** The lines a comment being drafted cites, as the address names them. */
+type CommentLines = NonNullable<ReturnType<typeof readCommentParam>>;
+
+/** One row hung off a file's lines: a review thread, or the comment form being drafted there. */
+type FileThread =
+	| { kind: "thread"; thread: ThreadView; at: Diff.ThreadAnchor }
+	| { kind: "draft"; at: Diff.ThreadAnchor; lines: CommentLines };
+
 /** Where a thread sits among a file's rows: after its last line, or at the first shown line once outdated. */
-function threadKey(thread: ThreadView, first: number | undefined): string | undefined {
-	if (!thread.outdated && thread.end !== undefined) return `${thread.side}${thread.end}`;
-	return first === undefined ? undefined : `R${first}`;
+function threadAnchor(
+	thread: ThreadView,
+	first: number | undefined,
+): Diff.ThreadAnchor | undefined {
+	if (!thread.outdated && thread.end !== undefined) return { side: thread.side, line: thread.end };
+	return first === undefined ? undefined : { side: "R", line: first };
 }
 
 /** A file card's strings with the `+` link's name, for a page that takes comments. */

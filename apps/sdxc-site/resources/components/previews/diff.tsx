@@ -241,7 +241,9 @@ let { hunks } = diffLines(before, after);
 		hunks={hunks}
 		language="ts"
 		commentHref={(path, side, line) => \`/acme/delta/pull/412/files?comment=\${path}:\${side}\${line}\`}
-		threads={{ R10: <ReviewThread labels={threadLabels}>…</ReviewThread> }}
+		threads={threads}
+		threadAt={(thread) => ({ side: "R", line: thread.line })}
+		renderThread={(thread) => <ReviewThread key={thread.id} labels={threadLabels}>…</ReviewThread>}
 		labels={fileLabels}
 	>
 		<FileMenu />
@@ -361,7 +363,9 @@ export default {
 						language="ts"
 						commentHref={commentHref}
 						expandHref={expandHref("src/lexer/identifier.ts")}
-						threads={{ R10: <LineThread /> }}
+						threads={[{ id: 1841, line: 10 }]}
+						threadAt={(thread) => ({ side: "R", line: thread.line })}
+						renderThread={() => <LineThread />}
 						labels={FILE_LABELS}
 					>
 						<MoreMenu />

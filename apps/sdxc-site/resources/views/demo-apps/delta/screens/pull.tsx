@@ -230,10 +230,22 @@ function Merge(handle: Handle<Merge.Props>) {
 					<MergeBox.RowTitle>{rows.checksRow[checks]}</MergeBox.RowTitle>
 					<MergeBox.RowBody>
 						<CheckRuns
-							runs={pull.checks.map((check) => ({ ...check, href: actionsHref() }))}
+							items={pull.checks}
+							stateOf={(check) => check.state}
 							labels={CHECK_LABELS}
 							locale="en"
-						/>
+						>
+							{(check) => (
+								<CheckRuns.Run key={check.name} state={check.state}>
+									<CheckRuns.Name>{check.name}</CheckRuns.Name>
+									<CheckRuns.Workflow>{check.workflow}</CheckRuns.Workflow>
+									{check.duration === undefined ? null : (
+										<CheckRuns.Duration>{check.duration}</CheckRuns.Duration>
+									)}
+									<CheckRuns.Details href={actionsHref()}>{COPY.pull.details}</CheckRuns.Details>
+								</CheckRuns.Run>
+							)}
+						</CheckRuns>
 					</MergeBox.RowBody>
 				</MergeBox.Row>
 				<MergeBox.Row tone="success">

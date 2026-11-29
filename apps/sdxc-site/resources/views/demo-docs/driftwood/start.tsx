@@ -6,12 +6,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { FileTree, Steps } from "@sdxc/ui/docs";
+import { Steps } from "@sdxc/ui/docs";
 
 import type { DemoDocsPage } from "~/resources/views/demo-docs";
 
 import { demoDocsHref } from "~/resources/views/demo-docs";
-import { Aside, Code, Heading, Install } from "~/resources/views/demo-docs/blocks";
+import { Aside, Code, Files, Heading, Install } from "~/resources/views/demo-docs/blocks";
 
 /** The addresses of Driftwood's pages. */
 const href = demoDocsHref("driftwood");
@@ -85,17 +85,16 @@ export const QUICKSTART: DemoDocsPage = {
 						<code>driftwood.toml</code> beside your files.
 					</p>
 					<Code title="Terminal" language="sh" code={"cd my-site\ndriftwood init"} />
-					<FileTree
-						aria-label="The project after init"
-						nodes={[
+					<Files
+						label="The project after init"
+						title="my-site"
+						entries={[
 							{ name: "driftwood.toml", comment: "written by init", highlight: true },
 							{ name: "index.html" },
 							{ name: "about.html" },
 							{ name: "assets", children: [{ name: "site.css" }, "…"] },
 						]}
-					>
-						<FileTree.Title>my-site</FileTree.Title>
-					</FileTree>
+					/>
 				</Steps.Item>
 				<Steps.Item>
 					<Steps.Title id="deploy-it">Deploy it</Steps.Title>
@@ -160,10 +159,10 @@ export const PROJECT_LAYOUT: DemoDocsPage = {
 			</p>
 
 			<Heading id="the-tree">The tree</Heading>
-			<FileTree
-				aria-label="A Driftwood project"
-				moreLabel="More files"
-				nodes={[
+			<Files
+				label="A Driftwood project"
+				title="my-site"
+				entries={[
 					{ name: "driftwood.toml", comment: "project settings", highlight: true },
 					{
 						name: "public",
@@ -183,9 +182,7 @@ export const PROJECT_LAYOUT: DemoDocsPage = {
 					},
 					{ name: ".driftwoodignore" },
 				]}
-			>
-				<FileTree.Title>my-site</FileTree.Title>
-			</FileTree>
+			/>
 
 			<Heading id="driftwood-toml">driftwood.toml</Heading>
 			<p>

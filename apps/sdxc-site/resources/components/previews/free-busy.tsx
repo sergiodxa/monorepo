@@ -17,12 +17,19 @@ const CODE = `<FreeBusy
 	end={1080}
 	hours={hours}
 	labels={{ busy: "Busy {times}", free: "Free all day" }}
-	people={[
-		{ id: "noor", name: "Noor Haddad", detail: "New York", busy: [{ start: 570, end: 600, title: "Standup" }] },
-		{ id: "mara", name: "Mara Lindqvist", detail: "London", busy: [], outside: [{ start: 750, end: 1080 }] },
+	items={[
+		{ id: "noor", name: "Noor Haddad", city: "New York", busy: [{ start: 570, end: 600, title: "Standup" }] },
+		{ id: "mara", name: "Mara Lindqvist", city: "London", busy: [], outside: [{ start: 750, end: 1080 }] },
 	]}
 	slots={[{ start: 600, end: 690, label: "10:00", href: "/new?start=600", selected: true }]}
-/>`;
+>
+	{(person) => (
+		<FreeBusy.Person key={person.id} busy={person.busy} outside={person.outside}>
+			<FreeBusy.Name>{person.name}</FreeBusy.Name>
+			<FreeBusy.Detail>{person.city}</FreeBusy.Detail>
+		</FreeBusy.Person>
+	)}
+</FreeBusy>`;
 
 /** A minute of the day as `H:MM`. */
 function clock(minute: number): string {
@@ -53,7 +60,7 @@ export default {
 				}))}
 				formatTime={clock}
 				labels={{ busy: "Busy {times}", free: "Free all day" }}
-				people={[
+				items={[
 					{
 						id: "noor",
 						name: "Noor Haddad",
@@ -83,7 +90,14 @@ export default {
 					{ start: 600, end: 690, label: "10:00", href: "#10", selected: true },
 					{ start: 720, end: 750, label: "12:00", href: "#12" },
 				]}
-			/>
+			>
+				{(person) => (
+					<FreeBusy.Person key={person.id} busy={person.busy} outside={person.outside}>
+						<FreeBusy.Name>{person.name}</FreeBusy.Name>
+						<FreeBusy.Detail>{person.detail}</FreeBusy.Detail>
+					</FreeBusy.Person>
+				)}
+			</FreeBusy>
 		</div>
 	),
 };

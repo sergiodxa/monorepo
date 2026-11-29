@@ -22,11 +22,14 @@ const CODE = `<div>
 	))}
 	<Lightbox.Trigger lightbox="fern-cabin">Show all photos</Lightbox.Trigger>
 </div>
-<Lightbox
-	id="fern-cabin"
-	label="Photos of Fern Cabin"
-	photos={photos.map((photo) => ({ src: photo.src, alt: photo.alt, caption: photo.caption }))}
-/>`;
+<Lightbox id="fern-cabin" label="Photos of Fern Cabin" items={photos}>
+	{(photo) => (
+		<Lightbox.Slide key={photo.src}>
+			<Lightbox.Image src={photo.src} alt={photo.alt} />
+			<Lightbox.Caption>{photo.caption}</Lightbox.Caption>
+		</Lightbox.Slide>
+	)}
+</Lightbox>`;
 
 /** Which drawn scene a photo shows. */
 type Scene = "dusk" | "stove" | "loft" | "dock" | "trail";
@@ -183,15 +186,16 @@ export default {
 			>
 				Show all 5 photos
 			</Lightbox.Trigger>
-			<Lightbox
-				id="fern-cabin"
-				label="Photos of Fern Cabin"
-				photos={PHOTOS.map((photo) => ({
-					alt: photo.alt,
-					caption: photo.caption,
-					art: <CabinPhoto scene={photo.scene} />,
-				}))}
-			/>
+			<Lightbox id="fern-cabin" label="Photos of Fern Cabin" items={PHOTOS}>
+				{(photo) => (
+					<Lightbox.Slide key={photo.scene}>
+						<Lightbox.Art aria-label={photo.alt}>
+							<CabinPhoto scene={photo.scene} />
+						</Lightbox.Art>
+						<Lightbox.Caption>{photo.caption}</Lightbox.Caption>
+					</Lightbox.Slide>
+				)}
+			</Lightbox>
 		</div>
 	),
 };

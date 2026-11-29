@@ -37,19 +37,6 @@ const MOTIF_ICONS: Record<Motif, typeof MapPinIcon> = {
 	town: MapPinIcon,
 };
 
-/** Every place as a suggestion row: its name, what it is like, and an icon for its landscape. */
-function placeOptions() {
-	return PLACES.map((place) => {
-		let Icon = MOTIF_ICONS[place.motif];
-		return {
-			value: place.id,
-			label: place.name,
-			description: place.blurb,
-			icon: <Icon size={20} />,
-		};
-	});
-}
-
 /**
  * The filters a new search keeps from the one on screen, as hidden fields, so changing the
  * dates doesn't drop the amenities someone already chose.
@@ -126,7 +113,6 @@ export function SearchForm(handle: Handle<SearchForm.Props>) {
 				placeholder="Search destinations"
 				defaultValue={where}
 				variant="bare"
-				options={placeOptions()}
 				mix={[
 					raw({
 						"--ui-autocomplete-font-size": layout === "bar" ? "0.875rem" : "1rem",
@@ -136,6 +122,21 @@ export function SearchForm(handle: Handle<SearchForm.Props>) {
 			>
 				<Autocomplete.Heading>Suggested destinations</Autocomplete.Heading>
 				<Autocomplete.Empty />
+				<Autocomplete.List items={PLACES}>
+					{(place) => {
+						let Icon = MOTIF_ICONS[place.motif];
+						return (
+							<Autocomplete.Option
+								key={place.id}
+								value={place.id}
+								label={place.name}
+								description={place.blurb}
+							>
+								<Icon size={20} />
+							</Autocomplete.Option>
+						);
+					}}
+				</Autocomplete.List>
 			</Autocomplete>
 		);
 		if (layout === "stack") {

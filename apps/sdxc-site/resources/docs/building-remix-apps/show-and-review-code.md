@@ -219,7 +219,9 @@ the server answers that address with the files page and the comment form open un
 	commentHref={(path, side, line) =>
 		`?comment=${encodeURIComponent(path)}:${side}${line}`
 	}
-	threads={{ R14: <ThreadFrame id="t-81" /> }}
+	threads={threads}
+	threadAt={(thread) => ({ side: thread.side, line: thread.line })}
+	renderThread={(thread) => <ThreadFrame key={thread.id} id={thread.id} />}
 	labels={fileLabels}
 />
 ```
@@ -228,8 +230,9 @@ With the island loaded, the `+` and a drag across line numbers dispatch `DIFF_CO
 on the document instead, carrying `path`, `side` (`"L"` old, `"R"` new) and the `start` and
 `end` lines. The page's own island listens for it and opens its comment form there.
 
-`threads` places existing conversations: each key is a side and a line, and its value draws as
-a full-width row right after that line.
+`threads` places existing conversations: `threadAt` reads the side and line each one hangs off,
+and `renderThread` draws it as a full-width row right after that line, several on one line in
+list order.
 
 ## Answer in a thread
 

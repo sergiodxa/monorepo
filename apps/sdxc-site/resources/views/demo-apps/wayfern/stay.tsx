@@ -248,7 +248,14 @@ function Gallery(handle: Handle<{ stay: Stay; initial?: number }>) {
 						1 / {PHOTO_KINDS.length}
 					</span>
 				</Lightbox.Trigger>
-				<Lightbox id={PHOTOS} label={`Photos of ${stay.name}`} photos={photos} initial={initial} />
+				<Lightbox id={PHOTOS} label={`Photos of ${stay.name}`} items={photos} initial={initial}>
+					{(photo) => (
+						<Lightbox.Slide key={photo.src}>
+							<Lightbox.Image src={photo.src} alt={photo.alt} />
+							<Lightbox.Caption>{photo.caption}</Lightbox.Caption>
+						</Lightbox.Slide>
+					)}
+				</Lightbox>
 			</div>
 		);
 	};

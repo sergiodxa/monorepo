@@ -275,8 +275,23 @@ export function FilesTag(handle: Handle<FilesTag.Props>) {
 		let { children, title } = handle.props;
 
 		return (
-			<FileTree aria-label={title ?? "Project layout"} nodes={treeNodes(children)}>
+			<FileTree>
 				{title ? <FileTree.Title>{title}</FileTree.Title> : null}
+				<FileTree.List
+					aria-label={title ?? "Project layout"}
+					items={entriesOf(children)}
+					childrenOf={(entry) =>
+						entry.type === FolderTag ? entriesOf(entry.props.children) : undefined
+					}
+				>
+					{(entry, index) => {
+						let name = String(entry.props.name);
+						if (entry.type === FolderTag) {
+							return <FileTree.Directory key={`${index}-${name}`} name={name} />;
+						}
+						return <FileTree.File key={`${index}-${name}`} name={name} />;
+					}}
+				</FileTree.List>
 			</FileTree>
 		);
 	};
@@ -292,14 +307,11 @@ export function FileTag(_handle: Handle<FilesTag.EntryProps>) {
 	return () => null;
 }
 
-/** The entries one level of `folder` and `file` tags wrote, a folder holding its own level. */
-function treeNodes(children: unknown): FileTree.Node[] {
-	return elementsOf(children).flatMap((element): FileTree.Node[] => {
-		let name = String(element.props.name);
-		if (element.type === FolderTag) return [{ name, children: treeNodes(element.props.children) }];
-		if (element.type === FileTag) return [{ name }];
-		return [];
-	});
+/** The `folder` and `file` tags one level of a tree wrote, in order. */
+function entriesOf(children: unknown): RemixElement[] {
+	return elementsOf(children).filter(
+		(element) => element.type === FolderTag || element.type === FileTag,
+	);
 }
 
 /**

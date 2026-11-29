@@ -287,10 +287,12 @@ export function TrackingPage(handle: Handle<TrackingPage.Props>) {
 							>
 								Order status
 							</h2>
-							<OrderSteps steps={STEPS.map((step) => step.id)} current={progress.step.id}>
-								{STEPS.map((step) => (
-									<OrderSteps.Step step={step.id}>{step.label}</OrderSteps.Step>
-								))}
+							<OrderSteps items={STEPS} stepOf={(step) => step.id} current={progress.step.id}>
+								{(step) => (
+									<OrderSteps.Step key={step.id} step={step.id}>
+										{step.label}
+									</OrderSteps.Step>
+								)}
 							</OrderSteps>
 						</section>
 						<section

@@ -23,6 +23,7 @@ import { Autocomplete } from "@sdxc/ui/autocomplete";
 
 import type { CarSearch } from "./cars";
 import type { FlightSearch } from "./flight-query";
+import type { Airport } from "./flights";
 import type { Search } from "./query";
 
 import { RENTAL_PLACES } from "./cars";
@@ -239,14 +240,22 @@ function Submit(handle: Handle<{ layout: "bar" | "stack"; label?: string }>) {
 	);
 }
 
-/** Every airport as a suggestion row. */
-function airportOptions() {
-	return AIRPORTS.map((airport) => ({
-		value: airport.code,
-		label: airportLabel(airport),
-		description: airport.name,
-		icon: <PlaneTakeoffIcon size={20} />,
-	}));
+/** The given airports as suggestion rows, each submitting its code. */
+function AirportOptions(handle: Handle<{ airports: readonly Airport[] }>) {
+	return () => (
+		<Autocomplete.List items={handle.props.airports}>
+			{(airport) => (
+				<Autocomplete.Option
+					key={airport.code}
+					value={airport.code}
+					label={airportLabel(airport)}
+					description={airport.name}
+				>
+					<PlaneTakeoffIcon size={20} />
+				</Autocomplete.Option>
+			)}
+		</Autocomplete.List>
+	);
 }
 
 /** The text style of a bare field inside a segment. */
@@ -363,10 +372,10 @@ export function FlightSearchForm(handle: Handle<FlightSearchForm.Props>) {
 							placeholder="City or airport"
 							defaultValue={from}
 							variant="bare"
-							options={airportOptions()}
 							mix={BARE_INPUT}
 						>
 							<Autocomplete.Empty />
+							<AirportOptions airports={AIRPORTS} />
 						</Autocomplete>
 					</Segment>
 					<Segment label="To" htmlFor={`${id}-to`} layout={layout}>
@@ -377,10 +386,10 @@ export function FlightSearchForm(handle: Handle<FlightSearchForm.Props>) {
 							placeholder="City or airport"
 							defaultValue={to}
 							variant="bare"
-							options={airportOptions()}
 							mix={BARE_INPUT}
 						>
 							<Autocomplete.Empty />
+							<AirportOptions airports={AIRPORTS} />
 						</Autocomplete>
 					</Segment>
 					<Bare layout={layout}>
@@ -556,12 +565,10 @@ export function PackageSearchForm(handle: Handle<PackageSearchForm.Props>) {
 						placeholder="City or airport"
 						defaultValue={airportLabel(findAirport(origin) ?? AIRPORTS[0]!)}
 						variant="bare"
-						options={airportOptions().filter(
-							(option) => findAirport(option.value)?.place === undefined,
-						)}
 						mix={BARE_INPUT}
 					>
 						<Autocomplete.Empty />
+						<AirportOptions airports={AIRPORTS.filter((airport) => airport.place === undefined)} />
 					</Autocomplete>
 				</Segment>
 				<Segment label="Staying in" htmlFor={`${id}-where`} layout={layout}>
@@ -572,14 +579,19 @@ export function PackageSearchForm(handle: Handle<PackageSearchForm.Props>) {
 						placeholder="A place on the coast"
 						defaultValue={place}
 						variant="bare"
-						options={PLACES.map((entry) => ({
-							value: entry.id,
-							label: entry.name,
-							description: entry.blurb,
-						}))}
 						mix={BARE_INPUT}
 					>
 						<Autocomplete.Empty />
+						<Autocomplete.List items={PLACES}>
+							{(entry) => (
+								<Autocomplete.Option
+									key={entry.id}
+									value={entry.id}
+									label={entry.name}
+									description={entry.blurb}
+								/>
+							)}
+						</Autocomplete.List>
 					</Autocomplete>
 				</Segment>
 				<Bare layout={layout}>

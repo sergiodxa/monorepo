@@ -7,9 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { PropsTable } from "@sdxc/ui/docs";
-
 import type { DemoDocsPage } from "~/resources/views/demo-docs";
+import type { Field } from "~/resources/views/demo-docs/blocks";
 
 import { demoDocsHref } from "~/resources/views/demo-docs";
 import { Aside, Code, Fields, Heading } from "~/resources/views/demo-docs/blocks";
@@ -19,7 +18,7 @@ import { Endpoint, ErrorCodes, RequestExample } from "~/resources/views/demo-doc
 const href = demoDocsHref("parcelo");
 
 /** An address's fields, shared by a shipment's sender and recipient. */
-const ADDRESS_ROWS: readonly PropsTable.Row[] = [
+const ADDRESS_ROWS: readonly Field[] = [
 	{ name: "name", type: "string", required: true, description: "The person or company." },
 	{ name: "line1", type: "string", required: true, description: "Street and number." },
 	{ name: "line2", type: "string", description: "Apartment, suite or floor." },
@@ -34,7 +33,7 @@ const ADDRESS_ROWS: readonly PropsTable.Row[] = [
 ];
 
 /** A parcel's measurements, in the units the account is set to. */
-const PARCEL_ROWS: readonly PropsTable.Row[] = [
+const PARCEL_ROWS: readonly Field[] = [
 	{
 		name: "weight",
 		type: "number",
@@ -47,7 +46,7 @@ const PARCEL_ROWS: readonly PropsTable.Row[] = [
 ];
 
 /** Every field of the shipment object, which each shipment endpoint answers with. */
-const SHIPMENT_ROWS: readonly PropsTable.Row[] = [
+const SHIPMENT_ROWS: readonly Field[] = [
 	{ name: "id", type: "string", required: true, description: "Starts with shp_." },
 	{ name: "object", type: '"shipment"', required: true },
 	{

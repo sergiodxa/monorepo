@@ -10,7 +10,12 @@ import { is, maxIs } from "@sdxc/u/size";
 import { CheckRuns } from "@sdxc/ui/app/check-runs";
 import { MergeBox } from "@sdxc/ui/app/merge-box";
 
-import { CHECK_RUN_LABELS, jobHref } from "~/resources/components/previews/check-runs";
+import {
+	CHECK_RUN_LABELS,
+	PreviewRunRow,
+	jobHref,
+	runState,
+} from "~/resources/components/previews/check-runs";
 
 /** The source the page shows, matching the markup below apart from the preview's width. */
 const CODE = `<MergeBox state="ready">
@@ -22,7 +27,13 @@ const CODE = `<MergeBox state="ready">
 		<MergeBox.RowTitle>All checks have passed</MergeBox.RowTitle>
 		<MergeBox.RowDetail>4 successful checks</MergeBox.RowDetail>
 		<MergeBox.RowBody>
-			<CheckRuns runs={runs} labels={checkLabels} />
+			<CheckRuns items={runs} stateOf={(run) => run.state} labels={checkLabels}>
+				{(run) => (
+					<CheckRuns.Run key={run.id} state={run.state}>
+						<CheckRuns.Name>{run.name}</CheckRuns.Name>
+					</CheckRuns.Run>
+				)}
+			</CheckRuns>
 		</MergeBox.RowBody>
 	</MergeBox.Row>
 	<MergeBox.Row tone="success">
@@ -81,7 +92,8 @@ export default {
 						<CheckRuns
 							locale="en"
 							labels={CHECK_RUN_LABELS}
-							runs={[
+							stateOf={runState}
+							items={[
 								{
 									name: "lint",
 									workflow: "CI",
@@ -111,7 +123,9 @@ export default {
 									href: jobHref(8840, 4),
 								},
 							]}
-						/>
+						>
+							{(run) => <PreviewRunRow key={run.href} run={run} />}
+						</CheckRuns>
 					</MergeBox.RowBody>
 				</MergeBox.Row>
 				<MergeBox.Row tone="success">

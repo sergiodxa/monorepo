@@ -310,7 +310,6 @@ export const CHECK_LABELS: CheckRuns.Labels = {
 		skipped: "Skipped",
 		cancelled: "Cancelled",
 	},
-	details: "Details",
 	empty: "No checks",
 };
 
@@ -547,6 +546,7 @@ export const COPY = {
 			`wants to merge ${count} ${count === 1 ? "commit" : "commits"} into`,
 		mergedInto: (count: number) => `merged ${count} ${count === 1 ? "commit" : "commits"} into`,
 		from: "from",
+		details: "Details",
 		conversation: "Conversation",
 		filesChanged: "Files changed",
 		tabs: "Pull request",

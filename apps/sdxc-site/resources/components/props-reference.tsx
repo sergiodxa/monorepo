@@ -35,13 +35,19 @@ export default function PropsReference(handle: Handle<PropsReference.Props>) {
 			<PropsTable
 				aria-label={label}
 				labels={nameLabel ? { ...PROPS_LABELS, name: nameLabel } : PROPS_LABELS}
-				rows={rows.map((row) => ({
-					name: row.name,
-					type: row.values.length > 0 ? row.values.join(" | ") : row.type,
-					required: !row.optional,
-					description: <ReferenceProse>{row.description}</ReferenceProse>,
-				}))}
-			/>
+				items={rows}
+			>
+				{(row) => (
+					<PropsTable.Row
+						key={row.name}
+						name={row.name}
+						type={row.values.length > 0 ? row.values.join(" | ") : row.type}
+						required={!row.optional}
+					>
+						<ReferenceProse>{row.description}</ReferenceProse>
+					</PropsTable.Row>
+				)}
+			</PropsTable>
 		);
 	};
 }

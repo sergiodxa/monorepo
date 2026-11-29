@@ -16,7 +16,7 @@ import { raw } from "@sdxc/u/general";
 import { hstack } from "@sdxc/u/layout";
 import { font, text, weight } from "@sdxc/u/typography";
 import { AnchorHeading, Callout, CodeBlock } from "@sdxc/ui";
-import { CodeTabs, InstallCommand, PropsTable } from "@sdxc/ui/docs";
+import { CodeTabs, FileTree, InstallCommand, PropsTable } from "@sdxc/ui/docs";
 
 /** The copy button's strings on every code block of every demo. */
 export const CODE_LABELS: CodeBlock.Labels = { copy: "Copy code", copied: "Copied" };
@@ -157,9 +157,22 @@ export function Aside(handle: Handle<Aside.Props>) {
 	};
 }
 
+/**
+ * One option or API field a demo documents, following a JSON Schema property: `default` is
+ * the serialized default and `children` the properties of an object or array item.
+ */
+export interface Field {
+	name: string;
+	type: string;
+	default?: string;
+	required?: boolean;
+	description?: RemixNode;
+	children?: readonly Field[];
+}
+
 namespace Fields {
 	export interface Props {
-		rows: readonly PropsTable.Row[];
+		rows: readonly Field[];
 		/** Names the table for a reader who reaches it without the heading above it. */
 		label: string;
 	}
@@ -168,8 +181,89 @@ namespace Fields {
 /** A table of options or API fields whose nested fields fold under their parent. */
 export function Fields(handle: Handle<Fields.Props>) {
 	return () => (
-		<PropsTable rows={handle.props.rows} labels={PROPS_LABELS} aria-label={handle.props.label} />
+		<PropsTable
+			items={handle.props.rows}
+			childrenOf={(field) => field.children}
+			labels={PROPS_LABELS}
+			aria-label={handle.props.label}
+		>
+			{(field) => (
+				<PropsTable.Row
+					key={field.name}
+					name={field.name}
+					type={field.type}
+					default={field.default}
+					required={field.required}
+				>
+					{field.description}
+				</PropsTable.Row>
+			)}
+		</PropsTable>
 	);
+}
+
+/** A file or directory a demo's project layout shows; `"…"` stands for entries left out. */
+export type FileEntry =
+	| "…"
+	| {
+			name: string;
+			/** A few muted words after the name saying what the entry is for. */
+			comment?: string;
+			/** The entry the surrounding page is about. */
+			highlight?: boolean;
+			/** A directory folded until opened. */
+			collapsed?: boolean;
+			/** A directory's entries; an entry with any, even none, is a directory. */
+			children?: readonly FileEntry[];
+	  };
+
+namespace Files {
+	export interface Props {
+		entries: readonly FileEntry[];
+		/** Names the tree for assistive technology. */
+		label: string;
+		/** The project or directory the tree shows, drawn above it. */
+		title?: string;
+	}
+}
+
+/** A project layout, every entry with `children` drawn as a directory and `"…"` as a gap. */
+export function Files(handle: Handle<Files.Props>) {
+	return () => {
+		let { entries, label, title } = handle.props;
+		return (
+			<FileTree>
+				{title ? <FileTree.Title>{title}</FileTree.Title> : null}
+				<FileTree.List
+					aria-label={label}
+					items={entries}
+					childrenOf={(entry) => (entry === "…" ? undefined : entry.children)}
+				>
+					{(entry, index) => {
+						if (entry === "…")
+							return <FileTree.More key={`more-${index}`} aria-label="More files" />;
+						if (entry.children) {
+							return (
+								<FileTree.Directory
+									key={entry.name}
+									name={entry.name}
+									highlight={entry.highlight}
+									collapsed={entry.collapsed}
+								>
+									{entry.comment}
+								</FileTree.Directory>
+							);
+						}
+						return (
+							<FileTree.File key={entry.name} name={entry.name} highlight={entry.highlight}>
+								{entry.comment}
+							</FileTree.File>
+						);
+					}}
+				</FileTree.List>
+			</FileTree>
+		);
+	};
 }
 
 namespace LanguageTabs {

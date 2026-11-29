@@ -7,6 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { LogLine } from "@sdxc/ui/app/log-viewer";
+
 import { is } from "@sdxc/u/size";
 import { LogViewer } from "@sdxc/ui/app/log-viewer";
 
@@ -15,7 +17,6 @@ const ESC = "\u001b";
 
 /** The source the page shows, with the job read the way an app reads it from its CI. */
 const CODE = `<LogViewer
-	steps={job.steps}
 	lineHref={(step, n) => \`#step:\${step}:\${n}\`}
 	timestamps={showTimes}
 	timestampsHref={showTimes ? "?" : "?ts=1"}
@@ -32,7 +33,14 @@ const CODE = `<LogViewer
 		jumpToLatest: "Jump to latest",
 		refresh: "Refresh",
 	}}
-/>`;
+>
+	{job.steps.map((step, index) => (
+		<LogViewer.Step key={step.id} index={index + 1} state={step.state} lines={step.lines}>
+			<LogViewer.StepName>{step.name}</LogViewer.StepName>
+			{step.duration ? <LogViewer.StepDuration>{step.duration}</LogViewer.StepDuration> : null}
+		</LogViewer.Step>
+	))}
+</LogViewer>`;
 
 /** Every string the viewer shows or announces. */
 const LABELS: LogViewer.Labels = {
@@ -57,7 +65,7 @@ const LABELS: LogViewer.Labels = {
 };
 
 /** Numbers a step's raw lines from 1, stamping each a little after the one before. */
-function lines(start: string, texts: string[]): LogViewer.Step["lines"] {
+function lines(start: string, texts: string[]): LogLine[] {
 	let at = Date.parse(start);
 	return texts.map((text, index) => ({
 		n: index + 1,
@@ -66,8 +74,16 @@ function lines(start: string, texts: string[]): LogViewer.Step["lines"] {
 	}));
 }
 
+/** One step of the preview's job, as a CI provider reports it. */
+interface PreviewStep {
+	name: string;
+	state: LogViewer.State;
+	duration?: string;
+	lines: LogLine[];
+}
+
 /** A test job on a pull request, failing on one assertion. */
-function steps(): LogViewer.Step[] {
+function steps(): PreviewStep[] {
 	return [
 		{
 			name: "Set up job",
@@ -139,11 +155,19 @@ export default {
 		<div mix={[is("full")]}>
 			<LogViewer
 				id="preview-log-viewer"
-				steps={steps()}
 				lineHref={(step, n) => `#step:${step}:${n}`}
 				timestampsHref="/examples/acme/delta/actions/runs/8812/job/2?ts=1"
 				labels={LABELS}
-			/>
+			>
+				{steps().map((step, index) => (
+					<LogViewer.Step key={step.name} index={index + 1} state={step.state} lines={step.lines}>
+						<LogViewer.StepName>{step.name}</LogViewer.StepName>
+						{step.duration === undefined ? null : (
+							<LogViewer.StepDuration>{step.duration}</LogViewer.StepDuration>
+						)}
+					</LogViewer.Step>
+				))}
+			</LogViewer>
 		</div>
 	),
 };

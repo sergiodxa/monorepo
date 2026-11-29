@@ -272,15 +272,16 @@ export function BuyBox(handle: Handle<BuyBox.Props>) {
 							</ProductGallery.Dots>
 						)}
 					</ProductGallery>
-					<Lightbox
-						id={LIGHTBOX}
-						label={`${poster.title} images`}
-						photos={images.map((entry) => ({
-							alt: entry.alt,
-							caption: entry.alt,
-							art: <span style="display:block;inline-size:min(80vw,70vh)">{entry.art}</span>,
-						}))}
-					/>
+					<Lightbox id={LIGHTBOX} label={`${poster.title} images`} items={images}>
+						{(entry) => (
+							<Lightbox.Slide key={entry.id}>
+								<Lightbox.Art aria-label={entry.alt}>
+									<span style="display:block;inline-size:min(80vw,70vh)">{entry.art}</span>
+								</Lightbox.Art>
+								<Lightbox.Caption>{entry.alt}</Lightbox.Caption>
+							</Lightbox.Slide>
+						)}
+					</Lightbox>
 				</div>
 				<div mix={[raw({ display: "grid", gap: "1.25rem", alignContent: "start" })]}>
 					<div mix={[raw({ display: "grid", gap: "0.5rem" })]}>

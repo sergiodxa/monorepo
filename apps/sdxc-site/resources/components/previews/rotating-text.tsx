@@ -14,7 +14,9 @@ import { displayHeading } from "@sdxc/ui/styles";
 /** The source the page shows, matching the markup below. */
 const CODE = `<h2 mix={[displayHeading(2)]}>
 	Status pages for{" "}
-	<RotatingText words={["startups", "agencies", "platform teams"]} />
+	<RotatingText items={["startups", "agencies", "platform teams"]}>
+		{(audience) => audience}
+	</RotatingText>
 </h2>`;
 
 /** What the preview registry reads: the source to show, and the headline to draw. */
@@ -23,7 +25,9 @@ export default {
 	render: () => (
 		<p mix={[displayHeading(2)]}>
 			Status pages for{" "}
-			<RotatingText words={["startups", "agencies", "platform teams"]} mix={[fg("brand")]} />
+			<RotatingText items={["startups", "agencies", "platform teams"]} mix={[fg("brand")]}>
+				{(audience) => audience}
+			</RotatingText>
 		</p>
 	),
 };

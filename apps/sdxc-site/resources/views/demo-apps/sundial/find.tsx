@@ -430,14 +430,7 @@ export function FindScreen(handle: Handle<FindScreen.Props>) {
 					now={context.now.date === day ? context.now.minute : undefined}
 					formatTime={formatMinute}
 					labels={{ busy: "Busy {times}", free: "Free all day" }}
-					people={data.map(({ person, working, busy }) => ({
-						id: person.id,
-						name: person.id === ME ? `${person.name} (you)` : person.name,
-						detail: `${person.city} · ${localTime(person)}`,
-						avatar: <PersonDot id={person.id} size={28} />,
-						busy,
-						outside: outsideOf(working),
-					}))}
+					items={data}
 					slots={slots.map((slot) => ({
 						start: slot.start,
 						end: slot.end,
@@ -446,7 +439,24 @@ export function FindScreen(handle: Handle<FindScreen.Props>) {
 							`?d=${day}&date=${day}&start=${slot.start}&end=${slot.start + length}&guests=${chosen.join(",")}`,
 						),
 					}))}
-				/>
+				>
+					{({ person, working, busy }) => (
+						<FreeBusy.Person
+							key={person.id}
+							data-id={person.id}
+							busy={busy}
+							outside={outsideOf(working)}
+						>
+							<FreeBusy.Avatar>
+								<PersonDot id={person.id} size={28} />
+							</FreeBusy.Avatar>
+							<FreeBusy.Name>
+								{person.id === ME ? `${person.name} (you)` : person.name}
+							</FreeBusy.Name>
+							<FreeBusy.Detail>{`${person.city} · ${localTime(person)}`}</FreeBusy.Detail>
+						</FreeBusy.Person>
+					)}
+				</FreeBusy>
 				<section
 					aria-labelledby="sundial-find-suggestions"
 					mix={[raw({ display: "grid", gap: "0.5rem" })]}

@@ -352,8 +352,15 @@ function ShopMenu(handle: Handle<{ current: boolean }>) {
 	};
 }
 
+/** One search suggestion: the text it fills in, and what kind of thing it names. */
+interface Suggestion {
+	value: string;
+	label: string;
+	description: string;
+}
+
 /** Every poster, artist and collection, for the search field's suggestions. */
-function searchOptions(): Autocomplete.Option[] {
+function searchOptions(): Suggestion[] {
 	return [
 		...STYLES.map((style) => ({ value: style.name, label: style.name, description: "Style" })),
 		...ROOMS.map((room) => ({ value: room.name, label: room.name, description: "Room" })),
@@ -403,13 +410,22 @@ function SearchForm(handle: Handle<{ id: string; query?: string }>) {
 				label="Search posters, artists and rooms"
 				placeholder="Search posters"
 				defaultValue={handle.props.query}
-				options={searchOptions()}
 				variant="bare"
 				autocomplete="off"
 				mix={[raw({ flex: "1", minInlineSize: "0" })]}
 			>
 				<Autocomplete.Heading>Popular</Autocomplete.Heading>
 				<Autocomplete.Empty>Press Enter to search everything</Autocomplete.Empty>
+				<Autocomplete.List items={searchOptions()}>
+					{(option) => (
+						<Autocomplete.Option
+							key={`${option.description}:${option.value}`}
+							value={option.value}
+							label={option.label}
+							description={option.description}
+						/>
+					)}
+				</Autocomplete.List>
 			</Autocomplete>
 			<button type="submit" mix={[headerButton()]} aria-label="Search">
 				<ArrowRightIcon />

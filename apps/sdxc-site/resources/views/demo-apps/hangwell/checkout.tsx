@@ -860,11 +860,13 @@ function InformationStep(handle: Handle<InformationStep.Props>) {
 									name="city"
 									required
 									defaultValue={draft.city}
-									options={CITIES.map((city) => ({ value: city, label: city }))}
 									autocomplete="address-level2"
 									aria-invalid={errors.city === undefined ? undefined : "true"}
 								>
 									<Autocomplete.Empty />
+									<Autocomplete.List items={CITIES}>
+										{(city) => <Autocomplete.Option key={city} value={city} label={city} />}
+									</Autocomplete.List>
 								</Autocomplete>
 								{errors.city === undefined ? null : (
 									<p

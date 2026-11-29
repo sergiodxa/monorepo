@@ -264,11 +264,11 @@ export function viewHref(url: URL, view: Diff.View): string {
 }
 
 namespace DiffFile {
-	export interface Props {
+	export interface Props<T = unknown> {
 		file: DiffFileView;
 		view: Diff.View;
 		/** What the file's card carries beyond its lines, such as threads and "Viewed". */
-		extra?: Partial<Diff.FileProps>;
+		extra?: Partial<Diff.FileProps<T>>;
 	}
 }
 
@@ -276,7 +276,7 @@ namespace DiffFile {
  * Renders one file's card. A large file renders closed, and opening it fetches its lines
  * through a lazy frame; without script its "Load diff" link draws the page with it whole.
  */
-export function DiffFile(handle: Handle<DiffFile.Props>) {
+export function DiffFile<T>(handle: Handle<DiffFile.Props<T>>) {
 	return () => {
 		let { extra, file, view } = handle.props;
 		let expand = file.expandHref;
@@ -328,7 +328,7 @@ function loadLink() {
 }
 
 namespace DiffPage {
-	export interface Props {
+	export interface Props<T = unknown> {
 		diff: DiffView;
 		url: URL;
 		/** Controls between the view switch and the progress, such as the change's summary. */
@@ -336,7 +336,7 @@ namespace DiffPage {
 		/** Files viewed, for "n / N files viewed". */
 		viewed?: number;
 		/** What each file's card carries beyond its lines. */
-		extra?: (file: DiffFileView) => Partial<Diff.FileProps>;
+		extra?: (file: DiffFileView) => Partial<Diff.FileProps<T>>;
 		/** The page takes review comments, so a line's `+` opens the inline form. */
 		comments?: boolean;
 		/** Markup after the files inside the diff root, such as the comment form's template. */
@@ -348,7 +348,7 @@ namespace DiffPage {
  * Renders the toolbar and every file's card inside one diff root, with the island that keeps
  * expanding in place. A file loaded through its lazy frame sheds the note that stood in for it.
  */
-export function DiffPage(handle: Handle<DiffPage.Props>) {
+export function DiffPage<T>(handle: Handle<DiffPage.Props<T>>) {
 	return () => {
 		let { children, comments, diff, extra, toolbar, url, viewed } = handle.props;
 		return (
@@ -389,7 +389,6 @@ namespace LazyHunks {
 	export interface Props {
 		file: DiffFileView;
 		view: Diff.View;
-		threads?: Readonly<Record<string, RemixNode>>;
 		commentHref?: Diff.HunksProps["commentHref"];
 	}
 }
@@ -397,7 +396,7 @@ namespace LazyHunks {
 /** Renders a large file's lines alone, as its lazy frame answers once the reader opens it. */
 export function LazyHunks(handle: Handle<LazyHunks.Props>) {
 	return () => {
-		let { commentHref, file, threads, view } = handle.props;
+		let { commentHref, file, view } = handle.props;
 		let expand = file.expandHref;
 		return (
 			<Diff.Hunks
@@ -406,7 +405,6 @@ export function LazyHunks(handle: Handle<LazyHunks.Props>) {
 				language={file.language}
 				view={view}
 				fileId={file.id}
-				threads={threads}
 				commentHref={commentHref}
 				expandHref={expand === undefined ? undefined : () => expand}
 				labels={DIFF_FILE_LABELS}

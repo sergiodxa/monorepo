@@ -127,9 +127,9 @@ function ParcelTracker(handle: Handle<{ order: Order; now: number }>) {
 		let steps = parcelSteps(order);
 		let at = steps.indexOf(reached);
 		return (
-			<OrderSteps current={reached} steps={steps}>
-				{steps.map((step, index) => (
-					<OrderSteps.Step step={step}>
+			<OrderSteps items={steps} stepOf={(step) => step} current={reached}>
+				{(step, index) => (
+					<OrderSteps.Step key={step} step={step}>
 						{STEP_LABELS[step]}
 						{index <= at ? (
 							<OrderSteps.Detail>
@@ -137,7 +137,7 @@ function ParcelTracker(handle: Handle<{ order: Order; now: number }>) {
 							</OrderSteps.Detail>
 						) : null}
 					</OrderSteps.Step>
-				))}
+				)}
 			</OrderSteps>
 		);
 	};
@@ -958,15 +958,28 @@ export function ReturnLabel(handle: Handle<ReturnLabel.Props>) {
 						</strong>
 					</div>
 					<div mix={[raw({ display: "grid", gap: "1.25rem" })]}>
-						<OrderSteps current="started" steps={["started", "sent", "received", "refunded"]}>
-							<OrderSteps.Step step="started">
-								Return started<OrderSteps.Detail>{stamp(entry.startedAt)}</OrderSteps.Detail>
-							</OrderSteps.Step>
-							<OrderSteps.Step step="sent">
-								{entry.method === "pickup" ? "Collected" : "Dropped off"}
-							</OrderSteps.Step>
-							<OrderSteps.Step step="received">Received at the studio</OrderSteps.Step>
-							<OrderSteps.Step step="refunded">{`Refunded ${money(refund)}`}</OrderSteps.Step>
+						<OrderSteps
+							items={[
+								{
+									id: "started",
+									label: "Return started",
+									detail: stamp(entry.startedAt),
+								},
+								{ id: "sent", label: entry.method === "pickup" ? "Collected" : "Dropped off" },
+								{ id: "received", label: "Received at the studio" },
+								{ id: "refunded", label: `Refunded ${money(refund)}` },
+							]}
+							stepOf={(step) => step.id}
+							current="started"
+						>
+							{(step) => (
+								<OrderSteps.Step key={step.id} step={step.id}>
+									{step.label}
+									{step.detail === undefined ? null : (
+										<OrderSteps.Detail>{step.detail}</OrderSteps.Detail>
+									)}
+								</OrderSteps.Step>
+							)}
 						</OrderSteps>
 						<ul mix={[raw({ listStyle: "none", margin: "0", padding: "0" })]}>
 							{entry.lines.map((index) => {

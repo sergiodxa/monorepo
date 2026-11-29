@@ -824,34 +824,39 @@ export function JobScreen(handle: Handle<JobScreen.Props>) {
 		let { commits, job, run, url } = handle.props;
 		let timestamps = url.searchParams.get("ts") === "1";
 		let page = runHref(run.id, job.n);
-		let steps: LogViewer.Step[] = job.steps.map((step, index) => ({
-			name: step.name,
-			state: step.state,
-			duration: step.seconds === undefined ? undefined : formatDuration(step.seconds),
-			lines: step.lines,
-			...(step.state === "running" && run.id === LIVE.run && job.n === LIVE.job
+		let streamOf = (state: string, index: number, last: number) =>
+			state === "running" && run.id === LIVE.run && job.n === LIVE.job
 				? {
-						stream: {
-							src: streamHref(
-								`runs/${run.id}/job/${job.n}?step=${index + 1}&after=${step.lines.at(-1)?.n ?? 0}`,
-							),
-							refresh: timestamps ? `${page}?ts=1` : page,
-						},
+						src: streamHref(`runs/${run.id}/job/${job.n}?step=${index + 1}&after=${last}`),
+						refresh: timestamps ? `${page}?ts=1` : page,
 					}
-				: {}),
-		}));
+				: undefined;
 		let body: RemixNode =
 			job.state === "queued" || job.state === "skipped" ? (
 				<NoLog job={job} />
 			) : (
 				<LogViewer
-					steps={steps}
 					lineHref={(step, n) => `#step:${step}:${n}`}
 					timestamps={timestamps}
 					timestampsHref={timestamps ? page : `${page}?ts=1`}
 					labels={LOG_LABELS}
 					aria-label={`${job.name} log`}
-				/>
+				>
+					{job.steps.map((step, index) => (
+						<LogViewer.Step
+							key={index}
+							index={index + 1}
+							state={step.state}
+							lines={step.lines}
+							stream={streamOf(step.state, index, step.lines.at(-1)?.n ?? 0)}
+						>
+							<LogViewer.StepName>{step.name}</LogViewer.StepName>
+							{step.seconds === undefined ? null : (
+								<LogViewer.StepDuration>{formatDuration(step.seconds)}</LogViewer.StepDuration>
+							)}
+						</LogViewer.Step>
+					))}
+				</LogViewer>
 			);
 		return (
 			<>

@@ -33,7 +33,13 @@ const CODE = `<ProductGallery>
 		{images.map((image, index) => <ProductGallery.Dot index={index} current={index === shown} title={image.alt} />)}
 	</ProductGallery.Dots>
 </ProductGallery>
-<Lightbox id="poster-photos" label="Photos of Dune at dusk" photos={poster.images} />`;
+<Lightbox id="poster-photos" label="Photos of Dune at dusk" items={images}>
+	{(image) => (
+		<Lightbox.Slide key={image.src}>
+			<Lightbox.Image src={image.src} alt={image.alt} />
+		</Lightbox.Slide>
+	)}
+</Lightbox>`;
 
 /** One drawn view of the poster: alone, in its frame, or a close detail. */
 function View(handle: Handle<{ view: "front" | "framed" | "detail" }>) {

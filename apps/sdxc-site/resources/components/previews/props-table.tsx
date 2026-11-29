@@ -24,8 +24,18 @@ const LABELS: PropsTableTypes.Labels = {
 	hideChildren: "Hide child parameters",
 };
 
+/** One field of a request body, as an app's schema reader records it. */
+interface Field {
+	name: string;
+	type: string;
+	default?: string;
+	required?: boolean;
+	description: string;
+	children?: Field[];
+}
+
 /** An HTTP monitor's fields, the way a request-body reference lists them. */
-const ROWS: PropsTableTypes.Row[] = [
+const ROWS: Field[] = [
 	{ name: "url", type: "string", required: true, description: "The address every probe requests." },
 	{
 		name: "method",
@@ -59,21 +69,45 @@ const ROWS: PropsTableTypes.Row[] = [
 const CODE = `<PropsTable
 	aria-label="HTTP monitor fields"
 	labels={labels}
-	rows={[
-		{ name: "url", type: "string", required: true, description: "The address every probe requests." },
-		{ name: "method", type: '"GET" | "HEAD" | "POST" | …', default: '"GET"', description: "…" },
-		{ name: "assertions", type: "object", description: "…", children: [
-			{ name: "status", type: "number", default: "200", description: "The status code to expect." },
-		] },
-	]}
-/>`;
+	items={fields}
+	childrenOf={(field) => field.children}
+>
+	{(field) => (
+		<PropsTable.Row
+			key={field.name}
+			name={field.name}
+			type={field.type}
+			default={field.default}
+			required={field.required}
+		>
+			{field.description}
+		</PropsTable.Row>
+	)}
+</PropsTable>`;
 
 /** What the preview registry reads: the source to show, and the markup to draw. */
 export default {
 	code: CODE,
 	render: () => (
 		<div mix={[is("full")]}>
-			<PropsTable aria-label="HTTP monitor fields" labels={LABELS} rows={ROWS} />
+			<PropsTable
+				aria-label="HTTP monitor fields"
+				labels={LABELS}
+				items={ROWS}
+				childrenOf={(field) => field.children}
+			>
+				{(field) => (
+					<PropsTable.Row
+						key={field.name}
+						name={field.name}
+						type={field.type}
+						default={field.default}
+						required={field.required}
+					>
+						{field.description}
+					</PropsTable.Row>
+				)}
+			</PropsTable>
 		</div>
 	),
 };

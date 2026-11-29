@@ -6,12 +6,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { FileTree } from "@sdxc/ui/docs";
-
 import type { DemoDocsPage } from "~/resources/views/demo-docs";
 
 import { demoDocsHref } from "~/resources/views/demo-docs";
-import { Aside, Code, Fields, Heading, Install } from "~/resources/views/demo-docs/blocks";
+import { Aside, Code, Fields, Files, Heading, Install } from "~/resources/views/demo-docs/blocks";
 
 /** The addresses of Lattice's pages. */
 const href = demoDocsHref("lattice");
@@ -56,9 +54,9 @@ export const INSTALLATION: DemoDocsPage = {
 				add={[1]}
 				code={'import "@lattice/ui/styles.css";\nimport "./app.css";'}
 			/>
-			<FileTree
-				aria-label="Where the import goes"
-				nodes={[
+			<Files
+				label="Where the import goes"
+				entries={[
 					{
 						name: "app",
 						children: [
