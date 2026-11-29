@@ -86,14 +86,6 @@ export namespace LandingSection {
 	}
 
 	/**
-	 * Per-part styling for the elements the band renders besides its host.
-	 */
-	export interface PartsProps {
-		/** Styling for the measured content column inside the band. */
-		container?: TagProps<"div">["mix"];
-	}
-
-	/**
 	 * Props accepted by {@link LandingSection}.
 	 */
 	export interface Props extends TagProps<"section"> {
@@ -128,8 +120,6 @@ export namespace LandingSection {
 		 * `HeadingScope`, so bands on a bare page render `<h2>` under the hero's `<h1>`.
 		 */
 		level?: HeadingLevel;
-		/** Per-part styling for the measured inner column. */
-		parts?: PartsProps;
 		/** Band content — headers, splits, feature grids, and so on. */
 		children: RemixNode;
 	}
@@ -154,20 +144,8 @@ export namespace LandingSection {
  */
 export function LandingSection(handle: Handle<LandingSection.Props, LandingSection.Context>) {
 	return () => {
-		let {
-			align,
-			children,
-			flush,
-			inset,
-			level,
-			mix,
-			parts,
-			ruled,
-			spacing,
-			tone,
-			variant,
-			...rest
-		} = handle.props;
+		let { align, children, flush, inset, level, mix, ruled, spacing, tone, variant, ...rest } =
+			handle.props;
 		let resolvedLevel = level ?? resolveBandLevel(handle);
 		let resolvedTone = tone ?? DEFAULT_TONE;
 		let resolvedSpacing = spacing ?? DEFAULT_SPACING;
@@ -249,7 +227,6 @@ export function LandingSection(handle: Handle<LandingSection.Props, LandingSecti
 							relative(),
 							is("100%"),
 							isCenter ? textAlign("center") : [],
-							parts?.container,
 						]}
 					>
 						{children}
