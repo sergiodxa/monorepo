@@ -9,6 +9,7 @@
  */
 
 import type {} from "@vitest/browser-playwright";
+import type { Handle, RemixNode } from "remix/component";
 import type { RenderResult } from "remix/component/test";
 
 import { render } from "remix/component/test";
@@ -27,11 +28,22 @@ afterEach(async () => {
 	await page.viewport(1280, 800);
 });
 
+/** One step of a test's trail. */
+interface Crumb {
+	label: string;
+	href?: string;
+}
+
+/** One tab of a test's header. */
+interface Tab {
+	href: string;
+	label: string;
+	count?: number;
+	current?: boolean;
+}
+
 /** The trail to one monitor. */
-const CRUMBS: PageHeader.Crumb[] = [
-	{ label: "Monitors", href: "#monitors" },
-	{ label: "api.acme.dev" },
-];
+const CRUMBS: Crumb[] = [{ label: "Monitors", href: "#monitors" }, { label: "api.acme.dev" }];
 
 /** Every style rule on the page that sets `container-type`, with its at-rule ancestors. */
 function containerTypeRules(): Array<{ rule: CSSStyleRule; ancestors: string[] }> {
@@ -55,14 +67,14 @@ function containerTypeRules(): Array<{ rule: CSSStyleRule; ancestors: string[] }
 }
 
 /** Three views of one monitor. */
-const TABS: PageHeader.Tab[] = [
+const TABS: Tab[] = [
 	{ href: "#overview", label: "Overview", current: true },
 	{ href: "#incidents", label: "Incidents", count: 3 },
 	{ href: "#settings", label: "Settings" },
 ];
 
 /** A repository's views with their counts, the way a code host's header lists them. */
-const REPO_TABS: PageHeader.Tab[] = [
+const REPO_TABS: Tab[] = [
 	{ href: "#code", label: "Code", current: true },
 	{ href: "#issues", label: "Issues", count: 26 },
 	{ href: "#pulls", label: "Pull requests", count: 71 },
@@ -77,22 +89,91 @@ function rowTabs(): string[] {
 		.map((link) => link.firstChild!.textContent!);
 }
 
+/** What a test's header holds; each field draws one part, and an unset one leaves it out. */
+interface HeaderOptions {
+	sticky?: boolean;
+	crumbs?: Crumb[];
+	parent?: { href: string; label: string };
+	title?: RemixNode;
+	description?: RemixNode;
+	status?: RemixNode;
+	actions?: RemixNode;
+	tabs?: Tab[];
+	tabsLabel?: string;
+}
+
+/** Draws a header from a test's options, the parent link following the trail. */
+function Header(handle: Handle<HeaderOptions>) {
+	return () => {
+		let {
+			sticky,
+			crumbs = [],
+			parent,
+			title,
+			description,
+			status,
+			actions,
+			tabs = [],
+			tabsLabel,
+		} = handle.props;
+		let back =
+			parent ??
+			crumbs
+				.slice(0, -1)
+				.reverse()
+				.find((crumb) => crumb.href);
+		return (
+			<PageHeader sticky={sticky}>
+				{crumbs.length > 0 ? (
+					<PageHeader.Crumbs aria-label="Breadcrumb">
+						{crumbs.map((crumb, index) => (
+							<PageHeader.Crumb href={crumb.href} current={index === crumbs.length - 1}>
+								{crumb.label}
+							</PageHeader.Crumb>
+						))}
+					</PageHeader.Crumbs>
+				) : null}
+				{back?.href ? <PageHeader.Parent href={back.href}>{back.label}</PageHeader.Parent> : null}
+				{title !== undefined ? <PageHeader.Title>{title}</PageHeader.Title> : null}
+				{status ? <PageHeader.Status>{status}</PageHeader.Status> : null}
+				{actions ? <PageHeader.Actions>{actions}</PageHeader.Actions> : null}
+				{description ? <PageHeader.Description>{description}</PageHeader.Description> : null}
+				{tabs.length > 0 ? (
+					<PageHeader.Tabs aria-label={tabsLabel}>
+						{tabs.map((tab) => (
+							<PageHeader.Tab href={tab.href} count={tab.count} current={tab.current}>
+								{tab.label}
+							</PageHeader.Tab>
+						))}
+					</PageHeader.Tabs>
+				) : null}
+			</PageHeader>
+		);
+	};
+}
+
+/** The monitor header's actions: secondary, primary, then the overflow last. */
+const ACTIONS = (
+	<>
+		<button type="button">Pause</button>
+		<button type="button">Edit monitor</button>
+		<button type="button">More</button>
+	</>
+);
+
 /** Mounts a monitor's header inside a box `width` wide. */
-function mountHeader(width: string, props: Partial<PageHeader.Props> = {}) {
+function mountHeader(width: string, options: HeaderOptions = {}) {
 	mounted = render(
 		<div style={`inline-size: ${width}`}>
-			<PageHeader
+			<Header
 				crumbs={CRUMBS}
-				crumbsLabel="Breadcrumb"
 				title="api.acme.dev"
 				description="HTTPS check every 30 seconds from 6 regions."
 				status={<span>Up</span>}
-				overflow={<button type="button">More</button>}
-				actions={<button type="button">Pause</button>}
-				primaryAction={<button type="button">Edit monitor</button>}
+				actions={ACTIONS}
 				tabs={TABS}
 				tabsLabel="Monitor views"
-				{...props}
+				{...options}
 			/>
 		</div>,
 	);
@@ -112,7 +193,9 @@ describe("PageHeader", () => {
 	test("fills a flex row it sits in, though it measures its own width", () => {
 		mounted = render(
 			<div style="display: flex; inline-size: 40rem">
-				<PageHeader title="api.acme.dev" />
+				<PageHeader>
+					<PageHeader.Title>api.acme.dev</PageHeader.Title>
+				</PageHeader>
 			</div>,
 		);
 		let header = document.querySelector<HTMLElement>('[data-slot="page-header"]')!;
@@ -155,13 +238,16 @@ describe("PageHeader", () => {
 				status: <span style="display: inline-block; padding: 0.5rem 1rem">Open</span>,
 				tabs: [],
 			});
-			let row = document
-				.querySelector('[data-slot="page-header-title-row"]')!
+			let title = document.querySelector("h1")!.getBoundingClientRect();
+			let status = document
+				.querySelector('[data-slot="page-header-status"]')!
 				.getBoundingClientRect();
 			let description = document
 				.querySelector('[data-slot="page-header-description"]')!
 				.getBoundingClientRect();
-			expect(Math.round(description.top - row.bottom)).toBeGreaterThanOrEqual(12);
+			expect(
+				Math.round(description.top - Math.max(title.bottom, status.bottom)),
+			).toBeGreaterThanOrEqual(12);
 		});
 	}
 
@@ -170,9 +256,8 @@ describe("PageHeader", () => {
 			mountHeader(`${width}px`, {
 				title: "Articles",
 				description: "Everything published on the blog, newest first.",
-				actions: undefined,
-				overflow: undefined,
-				primaryAction: (
+				status: undefined,
+				actions: (
 					<button type="button" style="padding: 0.5rem 1rem">
 						New article
 					</button>
@@ -184,7 +269,7 @@ describe("PageHeader", () => {
 				.querySelector('[data-slot="page-header-description"]')!
 				.getBoundingClientRect();
 			let action = document
-				.querySelector('[data-slot="page-header-primary"] button')!
+				.querySelector('[data-slot="page-header-actions"] button')!
 				.getBoundingClientRect();
 			let besideTitle = action.top < title.bottom && action.bottom > title.top;
 			let afterDescription = action.top >= description.bottom;
@@ -268,13 +353,12 @@ describe("PageHeader", () => {
 				style="block-size: 600px; overflow-y: auto; --ui-app-sticky-top: 56px; --ui-app-gutter: 24px; padding: 0 24px"
 			>
 				<div style="block-size: 56px">Top bar</div>
-				<PageHeader
+				<Header
 					sticky
 					crumbs={CRUMBS}
-					crumbsLabel="Breadcrumb"
 					title="api.acme.dev"
 					description="HTTPS check every 30 seconds."
-					primaryAction={<button type="button">Edit monitor</button>}
+					actions={<button type="button">Edit monitor</button>}
 				/>
 				<div style="block-size: 2000px">Body</div>
 			</div>,
@@ -308,7 +392,7 @@ describe("PageHeader", () => {
 				style="box-sizing: border-box; block-size: 600px; overflow-y: auto; --ui-app-gutter: 16px; padding: 0 16px"
 			>
 				<style>{"#scroller * { box-sizing: border-box; }"}</style>
-				<PageHeader sticky title="api.acme.dev" description="HTTPS check every 30 seconds." />
+				<Header sticky title="api.acme.dev" description="HTTPS check every 30 seconds." />
 				<div style="block-size: 2000px">Body</div>
 			</div>,
 		);
@@ -321,7 +405,7 @@ describe("PageHeader", () => {
 	});
 
 	test("the sticky header stays a width container where scroll-state containers are unknown", () => {
-		mounted = render(<PageHeader sticky crumbs={CRUMBS} title="api.acme.dev" />);
+		mounted = render(<Header sticky crumbs={CRUMBS} title="api.acme.dev" />);
 		let rules = containerTypeRules();
 		let plain = rules.filter(({ rule }) => rule.style.containerType === "inline-size");
 		let stuck = rules.filter(({ rule }) => rule.style.containerType.includes("scroll-state"));
@@ -339,7 +423,7 @@ describe("PageHeader", () => {
 		});
 		mounted = render(
 			<div id="scroller" style="block-size: 600px; overflow-y: auto">
-				<PageHeader sticky title="api.acme.dev" description="HTTPS check every 30 seconds." />
+				<Header sticky title="api.acme.dev" description="HTTPS check every 30 seconds." />
 				<div style="block-size: 2000px">Body</div>
 			</div>,
 		);
@@ -414,6 +498,33 @@ describe("PageHeader", () => {
 
 		expect(rowTabs()).toEqual(["Code", "Issues", "Pull requests", "Actions", "Insights"]);
 		expect(shown('[data-slot="page-header-tabs-more"]')).toBe(false);
+	});
+
+	test("a part rendered alone draws with the header's defaults", () => {
+		mounted = render(
+			<>
+				<PageHeader.Title>Alone</PageHeader.Title>
+				<PageHeader.Description>Still a line.</PageHeader.Description>
+			</>,
+		);
+		expect(document.querySelector("h1")!.textContent).toBe("Alone");
+		expect(document.querySelector('[data-slot="page-header-description"]')!.textContent).toBe(
+			"Still a line.",
+		);
+	});
+
+	test("a title alone leaves no empty rows: the header is the title plus its bottom padding and rule", () => {
+		mounted = render(
+			<div style="inline-size: 60rem">
+				<PageHeader>
+					<PageHeader.Title>api.acme.dev</PageHeader.Title>
+				</PageHeader>
+			</div>,
+		);
+		let header = document.querySelector('[data-slot="page-header"]')!.getBoundingClientRect();
+		let title = document.querySelector("h1")!.getBoundingClientRect();
+		expect(Math.round(header.height - title.height)).toBe(17);
+		expect(document.querySelector('[data-slot="page-header-actions"]')).toBeNull();
 	});
 
 	test("leaves three tabs in the row at 375px, where More would stand in for one", async () => {
