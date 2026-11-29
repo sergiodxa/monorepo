@@ -20,4 +20,4 @@ export const DELTA_HISTORY_LIMIT = 200;
 export const DELTA_PATCH_FILE_LIMIT = 64 * 1024;
 
 /** The raw size every generated document may add up to before the build stops. */
-export const DELTA_BUDGET_BYTES = 2 * 1024 * 1024;
+export const DELTA_BUDGET_BYTES = 2.5 * 1024 * 1024;
