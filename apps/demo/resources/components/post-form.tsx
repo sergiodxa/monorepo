@@ -80,17 +80,21 @@ export default function PostForm(handle: Handle<PostForm.Props>) {
 					) : null}
 
 					<div mix={[grid(), gridTemplate({ columns: "repeat(2, minmax(0, 1fr))" }), gap(4)]}>
-						<TextField name="title" label={intl.t("form.titleField")} required />
-						<TextField name="company" label={intl.t("form.company")} required />
-						<TextField name="location" label={intl.t("form.location")} required />
-						<TextField name="salary" label={intl.t("form.salary")} required />
-						<TextField
-							name="contact_email"
-							type="email"
-							label={intl.t("form.email")}
-							required
-							mix={[gridColumn("1 / -1")]}
-						/>
+						<TextField name="title" required>
+							<TextField.Label>{intl.t("form.titleField")}</TextField.Label>
+						</TextField>
+						<TextField name="company" required>
+							<TextField.Label>{intl.t("form.company")}</TextField.Label>
+						</TextField>
+						<TextField name="location" required>
+							<TextField.Label>{intl.t("form.location")}</TextField.Label>
+						</TextField>
+						<TextField name="salary" required>
+							<TextField.Label>{intl.t("form.salary")}</TextField.Label>
+						</TextField>
+						<TextField name="contact_email" type="email" required mix={[gridColumn("1 / -1")]}>
+							<TextField.Label>{intl.t("form.email")}</TextField.Label>
+						</TextField>
 
 						<div mix={[vstack({ gap: 1.5 }), gridColumn("1 / -1")]}>
 							<Label htmlFor={DESCRIPTION_ID}>{intl.t("form.description")}</Label>
@@ -102,12 +106,11 @@ export default function PostForm(handle: Handle<PostForm.Props>) {
 								<TurnstileWidget siteKey={siteKey} />
 							</div>
 						) : (
-							<TextField
-								name={LOCAL_FIELD}
-								label={intl.t("form.captcha", { answer: LOCAL_ANSWER })}
-								required
-								mix={[gridColumn("1 / -1")]}
-							/>
+							<TextField name={LOCAL_FIELD} required mix={[gridColumn("1 / -1")]}>
+								<TextField.Label>
+									{intl.t("form.captcha", { answer: LOCAL_ANSWER })}
+								</TextField.Label>
+							</TextField>
 						)}
 					</div>
 
