@@ -90,19 +90,6 @@ export namespace GridList {
 	export type Layout = "stack" | "grid";
 
 	/**
-	 * Per-part styling for the elements {@link GridList} renders besides its
-	 * own host.
-	 */
-	export interface PartsProps {
-		/**
-		 * Styling for the inner wrapper that switches between the `"stack"`
-		 * and `"grid"` layouts and virtualizes a long list through
-		 * `content-visibility: auto`.
-		 */
-		list?: TagProps<"div">["mix"];
-	}
-
-	/**
 	 * Props accepted by {@link GridList}.
 	 */
 	export interface Props extends TagProps<"div"> {
@@ -110,8 +97,6 @@ export namespace GridList {
 		layout?: Layout;
 		/** {@link GridList.Item}, {@link GridList.Section}, and {@link GridList.LoadMoreItem} rows to render. */
 		children: RemixNode;
-		/** Per-part styling for the list's internal row-list wrapper. */
-		parts?: PartsProps;
 	}
 
 	/**
@@ -158,7 +143,8 @@ export namespace GridList {
 /**
  * Renders the list's root host as a bordered `<div>` with `role="grid"`,
  * keeping its row-list layer in an inner wrapper since a `@container` query
- * can't resolve against the host that declares it; reach `parts.list` to adjust it.
+ * can't resolve against the host that declares it; a `& > [data-slot=list]` selector
+ * on `mix` reaches that wrapper.
  *
  * @param handle Runtime handle carrying the host `<div>`'s props.
  * @returns The render function producing the list's markup.
@@ -175,7 +161,7 @@ export namespace GridList {
  */
 export function GridList(handle: Handle<GridList.Props>) {
 	return () => {
-		let { layout, children, parts, mix, ...rest } = handle.props;
+		let { layout, children, mix, ...rest } = handle.props;
 		let resolvedLayout = layout ?? DEFAULT_LAYOUT;
 
 		warnIfNoAccessibleLabel(
@@ -214,7 +200,6 @@ export function GridList(handle: Handle<GridList.Props>) {
 							at("40rem", CONTAINER_NAME, gridTemplate({ columns: "repeat(3, minmax(0, 1fr))" })),
 							at("48rem", CONTAINER_NAME, gridTemplate({ columns: "repeat(4, minmax(0, 1fr))" })),
 						]),
-						parts?.list,
 					]}
 				>
 					{children}
