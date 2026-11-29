@@ -178,8 +178,14 @@ export namespace Diff {
 		empty?: string;
 	}
 
-	/** What {@link Diff.Hunks} draws and how its lines link. */
-	export interface HunksProps extends TagProps<"div"> {
+	/** The line a review thread hangs off: `R` for the new side, `L` for the old. */
+	export interface ThreadAnchor {
+		side: DiffSide;
+		line: number;
+	}
+
+	/** What {@link Diff.Hunks} draws and how its lines link, generic over the app's threads. */
+	export interface HunksProps<T = unknown> extends TagProps<"div"> {
 		/** The file's path, which names the table and keys the comment links. */
 		path: string;
 		/** The parsed hunks to draw, with their word-level ranges. */
@@ -190,11 +196,12 @@ export namespace Diff {
 		view?: View;
 		/** Prefix of every line anchor, `<fileId>R12`. @default "diff-" plus a hash of the path */
 		fileId?: string;
-		/**
-		 * Review threads drawn as a full-width row after their line, keyed `R12` (new side)
-		 * or `L12` (old side).
-		 */
-		threads?: Readonly<Record<string, RemixNode>>;
+		/** Review threads, each drawn as a full-width row after the line `threadAt` names. */
+		threads?: readonly T[];
+		/** Reads the line a thread hangs off; several threads on one line draw in list order. */
+		threadAt?: (thread: T) => ThreadAnchor;
+		/** Draws one thread, such as a `ReviewThread`; the caller sets its `key`. */
+		renderThread?: (thread: T, index: number) => RemixNode;
 		/** The address a line's number links to. @default `#<fileId><side><line>` */
 		lineHref?: (side: DiffSide, line: number) => string;
 		/** Where a line's `+` goes without script; set, every line draws a `+`. */
@@ -213,10 +220,10 @@ export namespace Diff {
 	}
 
 	/** Props accepted by {@link Diff.File}: every native `<section>` attribute, plus the file. */
-	export interface FileProps
+	export interface FileProps<T = unknown>
 		extends
 			TagProps<"section">,
-			Omit<HunksProps, keyof TagProps<"div"> | "hunks" | "labels" | "fileId" | "anchored"> {
+			Omit<HunksProps<T>, keyof TagProps<"div"> | "hunks" | "labels" | "fileId" | "anchored"> {
 		/** The path on the old side, drawn as `old → new` when it differs from `path`. */
 		oldPath?: string;
 		/** Drawn as a toned letter (A, M, D, R, C) and read out through `labels.statuses`. */
@@ -391,13 +398,13 @@ Diff.Toolbar = function DiffToolbar(handle: Handle<Diff.ToolbarProps>) {
  * @returns The render function producing the card.
  * @example
  * <Diff.File path="app/routes.ts" status="modified" additions={12} deletions={3} hunks={hunks} language="ts" view="split"
- * 	viewed={viewedPaths.has("app/routes.ts")} threads={{ R14: <ReviewThread … /> }}
+ * 	viewed={viewedPaths.has("app/routes.ts")} threads={comments} threadAt={(c) => ({ side: "R", line: c.line })} renderThread={(c) => <ReviewThread key={c.id} … />}
  * 	commentHref={(path, side, line) => `?comment=${path}:${side}${line}`} labels={labels}>
  * 	<OptimisticToggle … />
  * </Diff.File>
  * @example <Diff.File path="dist/app.js" status="modified" additions={9000} deletions={8800} load={<LazyFrame src={`/diff/${sha}/dist/app.js`} />} labels={labels} />
  */
-Diff.File = function DiffFile(handle: Handle<Diff.FileProps>) {
+Diff.File = function DiffFile<T>(handle: Handle<Diff.FileProps<T>>) {
 	return () => {
 		let {
 			additions,
@@ -418,7 +425,9 @@ Diff.File = function DiffFile(handle: Handle<Diff.FileProps>) {
 			mix,
 			oldPath,
 			path,
+			renderThread,
 			status,
+			threadAt,
 			threads,
 			tooLarge,
 			view,
@@ -626,6 +635,8 @@ Diff.File = function DiffFile(handle: Handle<Diff.FileProps>) {
 							lineHref,
 							load,
 							path,
+							renderThread,
+							threadAt,
 							threads,
 							tooLarge,
 							view,
@@ -638,8 +649,8 @@ Diff.File = function DiffFile(handle: Handle<Diff.FileProps>) {
 };
 
 /** What {@link fileBody} needs from a {@link Diff.File}'s props. */
-interface FileBodyInput extends Omit<
-	Diff.HunksProps,
+interface FileBodyInput<T> extends Omit<
+	Diff.HunksProps<T>,
 	keyof TagProps<"div"> | "hunks" | "labels" | "anchored"
 > {
 	additions: number;
@@ -657,7 +668,7 @@ interface FileBodyInput extends Omit<
  * large file shows the app's `load` slot, a change without lines says so, and anything else
  * draws its hunks.
  */
-function fileBody(input: FileBodyInput): RemixNode {
+function fileBody<T>(input: FileBodyInput<T>): RemixNode {
 	let { binary, hunks, labels, large, load, tooLarge } = input;
 	let note = (message: RemixNode, slot?: RemixNode) => (
 		<div
@@ -686,6 +697,8 @@ function fileBody(input: FileBodyInput): RemixNode {
 			view={input.view}
 			fileId={input.fileId}
 			threads={input.threads}
+			threadAt={input.threadAt}
+			renderThread={input.renderThread}
 			lineHref={input.lineHref}
 			commentHref={input.commentHref}
 			expandHref={input.expandHref}
@@ -704,7 +717,7 @@ function fileBody(input: FileBodyInput): RemixNode {
  * @returns The render function producing the table.
  * @example <Diff.Hunks path="app/routes.ts" hunks={excerpt} language="ts" labels={{ columns }} />
  */
-Diff.Hunks = function DiffHunks(handle: Handle<Diff.HunksProps>) {
+Diff.Hunks = function DiffHunks<T>(handle: Handle<Diff.HunksProps<T>>) {
 	return () => {
 		let {
 			anchored = true,
@@ -718,6 +731,8 @@ Diff.Hunks = function DiffHunks(handle: Handle<Diff.HunksProps>) {
 			lineHref,
 			mix,
 			path,
+			renderThread,
+			threadAt,
 			threads,
 			view = "unified",
 			...rest
@@ -731,7 +746,7 @@ Diff.Hunks = function DiffHunks(handle: Handle<Diff.HunksProps>) {
 			columns: view === "split" ? 4 : 3,
 			lineHref: lineHref ?? ((side, line) => `#${anchor}${side}${line}`),
 			commentHref,
-			threads,
+			threads: threadRows(threads, threadAt, renderThread),
 			expandHref,
 			labels,
 			stop: { open: true },
@@ -744,7 +759,7 @@ Diff.Hunks = function DiffHunks(handle: Handle<Diff.HunksProps>) {
 		let entries = hunks.flatMap((hunk, index) => hunkEntries(hunk, index, language, scope));
 		let quote =
 			view === "unified" &&
-			threads === undefined &&
+			scope.threads.size === 0 &&
 			hunks.every((hunk) =>
 				hunk.lines.every((line) => line.kind === "context" && line.old === line.new),
 			);
@@ -813,11 +828,33 @@ interface RowScope {
 	columns: number;
 	lineHref: (side: DiffSide, line: number) => string;
 	commentHref?: (path: string, side: DiffSide, line: number) => string;
-	threads?: Readonly<Record<string, RemixNode>>;
+	/** Each line's drawn threads, keyed `R12` or `L12`. */
+	threads: ReadonlyMap<string, RemixNode[]>;
 	expandHref?: (hunk: Hunk, index: number) => string;
 	labels: Diff.HunksLabels;
 	/** Whether no line link has taken the table's one Tab stop yet; the first one drawn does. */
 	stop: { open: boolean };
+}
+
+/**
+ * Draws every thread once and groups the results by the line each hangs off, so a row builder
+ * finds a line's threads by its `R12`/`L12` key; with no `threadAt` or `renderThread` none draw.
+ */
+function threadRows<T>(
+	threads: readonly T[] | undefined,
+	threadAt: ((thread: T) => Diff.ThreadAnchor) | undefined,
+	renderThread: ((thread: T, index: number) => RemixNode) | undefined,
+): Map<string, RemixNode[]> {
+	let rows = new Map<string, RemixNode[]>();
+	if (!threads || !threadAt || !renderThread) return rows;
+	for (let [index, thread] of threads.entries()) {
+		let { side, line } = threadAt(thread);
+		let key = `${side}${line}`;
+		let drawn = rows.get(key) ?? [];
+		drawn.push(renderThread(thread, index));
+		rows.set(key, drawn);
+	}
+	return rows;
 }
 
 /** A row ready to draw and the lines it counts toward its chunk. */
@@ -886,16 +923,17 @@ function hunkEntries(
 		},
 	];
 	let thread = (side: DiffSide, line: number | undefined) => {
-		let node = line === undefined ? undefined : scope.threads?.[`${side}${line}`];
-		if (node === undefined) return;
-		entries.push({
-			lines: 2,
-			row: (
-				<tr data-thread="">
-					<td colSpan={scope.columns}>{node}</td>
-				</tr>
-			),
-		});
+		if (line === undefined) return;
+		for (let node of scope.threads.get(`${side}${line}`) ?? []) {
+			entries.push({
+				lines: 2,
+				row: (
+					<tr data-thread="">
+						<td colSpan={scope.columns}>{node}</td>
+					</tr>
+				),
+			});
+		}
 	};
 
 	if (scope.view === "split") {

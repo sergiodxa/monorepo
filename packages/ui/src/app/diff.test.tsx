@@ -285,7 +285,9 @@ describe("Diff markup", () => {
 			<Diff.Hunks
 				path="a.ts"
 				hunks={[change]}
-				threads={{ R11: <p>Why 3?</p> }}
+				threads={[{ line: 11, body: "Why 3?" }]}
+				threadAt={(thread) => ({ side: "R", line: thread.line })}
+				renderThread={(thread) => <p>{thread.body}</p>}
 				labels={FILE_LABELS}
 			/>,
 		);

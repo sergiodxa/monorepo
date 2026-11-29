@@ -12,7 +12,15 @@ import type { RenderResult } from "remix/component/test";
 
 import { diffLines } from "@sdxc/diff";
 import { render } from "remix/component/test";
-import { afterEach, beforeEach, describe, expect, onTestFinished, test } from "vitest";
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	expectTypeOf,
+	onTestFinished,
+	test,
+} from "vitest";
 import { cdp, page, userEvent } from "vitest/browser";
 
 import { DIFF_COMMENT_EVENT, Diff } from "./diff.js";
@@ -121,7 +129,7 @@ afterEach(() => {
 });
 
 /** Mounts one file of the change inside a page root and returns the file's card. */
-function mount(props: Partial<Diff.FileProps> = {}): HTMLElement {
+function mount<T>(props: Partial<Diff.FileProps<T>> = {}): HTMLElement {
 	mounted = render(
 		<Diff labels={{ copied: "Copied" }}>
 			<Diff.File
@@ -450,7 +458,16 @@ describe("Diff comments", () => {
 describe("Diff threads", () => {
 	test("draws a thread full width after its line, in either view", () => {
 		for (let view of ["unified", "split"] as const) {
-			mount({ view, threads: { R5: <p data-testid="thread">Why 50?</p> } });
+			mount({
+				view,
+				threads: [{ id: "t1", line: 5, body: "Why 50?" }],
+				threadAt: (thread) => ({ side: "R", line: thread.line }),
+				renderThread: (thread) => (
+					<p key={thread.id} data-testid="thread">
+						{thread.body}
+					</p>
+				),
+			});
 			let thread = document.querySelector<HTMLElement>('[data-testid="thread"]')!;
 			let row = thread.closest("tr")!;
 			let table = document.querySelector("table")!.getBoundingClientRect();
@@ -460,6 +477,38 @@ describe("Diff threads", () => {
 			mounted?.cleanup();
 			document.body.replaceChildren();
 		}
+	});
+
+	test("draws every thread with the app's own record, stacking several on one line", () => {
+		let threads = [
+			{ id: "a", side: "R" as const, line: 5, body: "First" },
+			{ id: "b", side: "L" as const, line: 5, body: "Old side" },
+			{ id: "c", side: "R" as const, line: 5, body: "Second" },
+		];
+		let seen: number[] = [];
+		mount({
+			threads,
+			threadAt: (thread) => ({ side: thread.side, line: thread.line }),
+			renderThread: (thread, index) => {
+				expectTypeOf(thread).toEqualTypeOf<(typeof threads)[number]>();
+				seen.push(index);
+				return (
+					<p key={thread.id} data-thread-id={thread.id}>
+						{thread.body}
+					</p>
+				);
+			},
+		});
+
+		expect(seen).toEqual([0, 1, 2]);
+		let drawn = [...document.querySelectorAll<HTMLElement>("[data-thread-id]")];
+		expect(drawn.map((node) => node.dataset.threadId)).toEqual(["b", "a", "c"]);
+		expect(document.querySelectorAll("tr[data-thread]")).toHaveLength(3);
+	});
+
+	test("draws no thread row for an empty list", () => {
+		mount({ threads: [], threadAt: () => ({ side: "R", line: 5 }), renderThread: () => <p /> });
+		expect(document.querySelectorAll("tr[data-thread]")).toHaveLength(0);
 	});
 });
 
