@@ -90,17 +90,6 @@ export namespace ColorSwatchPicker {
 		disabled?: boolean;
 		/** Marks the enclosing native radio group as requiring one option selected. */
 		required?: boolean;
-		/**
-		 * Per-part styling for the option's hidden `input` and its
-		 * {@link ColorSwatch} indicator, layered after each part's own built-in
-		 * styling. The `mix` prop styles the option's outer `<label>` host.
-		 */
-		parts?: {
-			/** Additional mixin(s) applied to the hidden native `<input type="radio">`. */
-			input?: TagProps<"input">["mix"];
-			/** Additional mixin(s) applied to the {@link ColorSwatch} indicator. */
-			indicator?: TagProps<"span">["mix"];
-		};
 	}
 }
 
@@ -169,7 +158,6 @@ ColorSwatchPicker.Swatch = function ColorSwatchPickerSwatch(
 			defaultChecked,
 			disabled,
 			required,
-			parts,
 			mix,
 			...rest
 		} = handle.props;
@@ -200,7 +188,7 @@ ColorSwatchPicker.Swatch = function ColorSwatchPickerSwatch(
 					disabled={disabled}
 					required={required}
 					aria-label={ariaLabel}
-					mix={[visuallyHidden(), parts?.input]}
+					mix={[visuallyHidden()]}
 				/>
 				<ColorSwatch
 					value={value}
@@ -211,7 +199,6 @@ ColorSwatchPicker.Swatch = function ColorSwatchPickerSwatch(
 						precededBy("input:checked", border("brand.solid")),
 						precededBy("input:focus-visible", outline({ color: "brand.ring", offset: 2 })),
 						precededBy("input:checked", ringShadow("brand")),
-						parts?.indicator,
 					]}
 				/>
 			</label>
