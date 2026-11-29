@@ -44,18 +44,25 @@ export function CodeFence(handle: Handle<CodeFenceProps>) {
 	return () => {
 		let { add, content, highlight, language, path, remove, title, tokens } = handle.props;
 
+		let heading = stringOf(path) ?? stringOf(title) ?? shellTitle(language);
 		return (
 			<CodeBlock
 				code={content}
 				language={language}
 				tokens={tokenList(tokens)}
-				title={stringOf(path) ?? stringOf(title) ?? shellTitle(language)}
 				highlight={lineList(highlight)}
 				add={lineList(add)}
 				remove={lineList(remove)}
 				labels={CODE_LABELS}
 				mix={[mbe(4)]}
-			/>
+			>
+				{heading === undefined ? undefined : (
+					<CodeBlock.Header>
+						<CodeBlock.Title>{heading}</CodeBlock.Title>
+						<CodeBlock.Copy />
+					</CodeBlock.Header>
+				)}
+			</CodeBlock>
 		);
 	};
 }

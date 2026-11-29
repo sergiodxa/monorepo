@@ -13,7 +13,7 @@ import type { Handle, RemixNode } from "remix/component";
 import { flexWrap, hstack, vstack } from "@sdxc/u/layout";
 import { minIs } from "@sdxc/u/size";
 import { LinkButton } from "@sdxc/ui";
-import { AccentText, FeatureBand, LandingHero } from "@sdxc/ui/landing";
+import { AccentText, FeatureBand, LandingHeader, LandingHero } from "@sdxc/ui/landing";
 import { landingCtaChrome } from "@sdxc/ui/styles";
 
 import type { AppsPage } from "~/app/services/apps-page";
@@ -95,16 +95,13 @@ function Hero(handle: Handle<{ page: AppsPage }>) {
 		let { page } = handle.props;
 
 		return (
-			<LandingHero
-				id="top"
-				tone="plain"
-				align="start"
-				spacing="compact"
-				eyebrow={page.eyebrow}
-				eyebrowVariant="quiet"
-				title={accentTitle(page.heading, page.accent)}
-				description={page.intro}
-			/>
+			<LandingHero id="top" tone="plain" spacing="compact">
+				<LandingHero.Header>
+					<LandingHeader.Eyebrow variant="quiet">{page.eyebrow}</LandingHeader.Eyebrow>
+					<LandingHeader.Title>{accentTitle(page.heading, page.accent)}</LandingHeader.Title>
+					<LandingHeader.Description>{page.intro}</LandingHeader.Description>
+				</LandingHero.Header>
+			</LandingHero>
 		);
 	};
 }
@@ -120,7 +117,7 @@ namespace AppBand {
 
 /**
  * One app as a split band: platform as eyebrow, name as title, pitch and checks beside a
- * screenshot stage that flips sides every band via `mediaSide`.
+ * screenshot stage that flips sides every band by writing the media first.
  *
  * @returns The render function producing the band.
  */
@@ -133,24 +130,28 @@ function AppBand(handle: Handle<AppBand.Props>) {
 			<FeatureBand
 				id={app.id}
 				layout="split"
-				mediaSide={mediaOnStart ? "start" : "end"}
+				lean={mediaOnStart ? "copy" : "media"}
 				tone={index % 2 === 0 ? "plain" : "tinted"}
-				eyebrow={app.platform}
-				eyebrowVariant="quiet"
-				title={app.name}
-				description={app.blurb}
-				media={mediaFor(app, page)}
 			>
-				<ul>
-					{app.highlights.map((highlight) => (
-						<li key={highlight}>{highlight}</li>
-					))}
-				</ul>
-				<span mix={[hstack({ gap: 3, align: "center" }), flexWrap("wrap")]}>
-					<LinkButton href={app.href} variant="solid" mix={[landingCtaChrome()]}>
-						{app.cta}
-					</LinkButton>
-				</span>
+				{mediaOnStart ? <FeatureBand.Media>{mediaFor(app, page)}</FeatureBand.Media> : null}
+				<FeatureBand.Copy>
+					<LandingHeader>
+						<LandingHeader.Eyebrow variant="quiet">{app.platform}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{app.name}</LandingHeader.Title>
+						<LandingHeader.Description>{app.blurb}</LandingHeader.Description>
+					</LandingHeader>
+					<ul>
+						{app.highlights.map((highlight) => (
+							<li key={highlight}>{highlight}</li>
+						))}
+					</ul>
+					<span mix={[hstack({ gap: 3, align: "center" }), flexWrap("wrap")]}>
+						<LinkButton href={app.href} variant="solid" mix={[landingCtaChrome()]}>
+							{app.cta}
+						</LinkButton>
+					</span>
+				</FeatureBand.Copy>
+				{mediaOnStart ? null : <FeatureBand.Media>{mediaFor(app, page)}</FeatureBand.Media>}
 			</FeatureBand>
 		);
 	};

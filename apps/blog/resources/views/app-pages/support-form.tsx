@@ -299,21 +299,23 @@ export function SupportForm(handle: Handle<SupportForm.Props>) {
 							]}
 						>
 							<TextField
-								label={t.name}
 								name="name"
 								autoComplete="name"
 								maxLength={limits.name}
 								defaultValue={values.name}
-							/>
+							>
+								<TextField.Label>{t.name}</TextField.Label>
+							</TextField>
 							<TextField
-								label={t.email}
 								name="email"
 								type="email"
 								autoComplete="email"
 								required
 								maxLength={limits.email}
 								defaultValue={values.email}
-							/>
+							>
+								<TextField.Label>{t.email}</TextField.Label>
+							</TextField>
 							<Choice
 								name="topic"
 								label={t.topic}
@@ -331,21 +333,23 @@ export function SupportForm(handle: Handle<SupportForm.Props>) {
 								issues={issues}
 							/>
 							<TextField
-								label={t.osVersion}
 								name="osVersion"
 								autoComplete="off"
 								placeholder={t.osPlaceholder}
 								maxLength={limits.version}
 								defaultValue={values.osVersion}
-							/>
+							>
+								<TextField.Label>{t.osVersion}</TextField.Label>
+							</TextField>
 							<TextField
-								label={t.appVersion}
 								name="appVersion"
 								autoComplete="off"
 								placeholder={t.appPlaceholder}
 								maxLength={limits.version}
 								defaultValue={values.appVersion}
-							/>
+							>
+								<TextField.Label>{t.appVersion}</TextField.Label>
+							</TextField>
 						</div>
 
 						<MessageField

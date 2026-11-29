@@ -157,13 +157,17 @@ function AppsPhoneFan(
 	return () => {
 		let { bezel, end, front, label, pauseLabel, start } = handle.props;
 		return (
-			<PhoneFan
-				label={label}
-				pauseLabel={pauseLabel}
-				start={<AppPhone shot={start} bezel={bezel} />}
-				front={<AppPhone shot={{ ...front, eager: true }} bezel={bezel} />}
-				end={<AppPhone shot={end} bezel={bezel} />}
-			/>
+			<PhoneFan label={label} pauseLabel={pauseLabel}>
+				<PhoneFan.Start>
+					<AppPhone shot={start} bezel={bezel} />
+				</PhoneFan.Start>
+				<PhoneFan.Front>
+					<AppPhone shot={{ ...front, eager: true }} bezel={bezel} />
+				</PhoneFan.Front>
+				<PhoneFan.End>
+					<AppPhone shot={end} bezel={bezel} />
+				</PhoneFan.End>
+			</PhoneFan>
 		);
 	};
 }
@@ -360,156 +364,155 @@ export function UptimeStage(handle: Handle<UptimeStage.Props>) {
 	return () => (
 		<MotionLoop pauseLabel={handle.props.pauseLabel}>
 			<div mix={[bob("apps-uptime-window", "-0.8s", "-0.3rem", "0deg")]}>
-				<ProductFrame
-					lights
-					title="Dashboard"
-					designWidth="32rem"
-					fit="scale"
-					role="img"
-					aria-label="Uptime dashboard with monitors"
-				>
-					<div
-						aria-hidden="true"
-						mix={[
-							raw({
-								display: "grid",
-								gridTemplateColumns: "2.75rem minmax(0, 1fr)",
-								textAlign: "start",
-								fontFamily: "var(--ui-font-sans)",
-							}),
-							text("sm"),
-						]}
-					>
+				<ProductFrame role="img" aria-label="Uptime dashboard with monitors">
+					<ProductFrame.Chrome>
+						<ProductFrame.Lights />
+						<ProductFrame.Title>Dashboard</ProductFrame.Title>
+					</ProductFrame.Chrome>
+					<ProductFrame.Body designWidth="32rem" fit="scale">
 						<div
+							aria-hidden="true"
 							mix={[
-								vstack({ gap: 1, align: "center" }),
-								p(3, 0),
-								raw({ borderInlineEnd: HAIRLINE }),
+								raw({
+									display: "grid",
+									gridTemplateColumns: "2.75rem minmax(0, 1fr)",
+									textAlign: "start",
+									fontFamily: "var(--ui-font-sans)",
+								}),
+								text("sm"),
 							]}
 						>
-							{UPTIME_RAIL.map((Icon, index) => (
-								<span
-									key={index}
-									mix={[
-										hstack({ gap: 0, align: "center", justify: "center" }),
-										is("1.75rem"),
-										bs("1.75rem"),
-										raw({ borderRadius: "0.375rem" }),
-										index === 0 ? [bg("brand.tint"), fg("brand")] : fg("neutral.muted"),
-									]}
-								>
-									<Icon size={16} strokeWidth={1.5} />
-								</span>
-							))}
-						</div>
-						<div mix={[vstack({ gap: 3, align: "stretch" }), p(4), raw({ minInlineSize: "0" })]}>
-							<div mix={[hstack({ gap: 3, align: "center", justify: "between" })]}>
-								<span mix={[text("lg"), weight("semibold"), fg("neutral.emphasis")]}>
-									Dashboard
-								</span>
-								<span
-									mix={[
-										p(1.5, 3),
-										text("xs"),
-										weight("medium"),
-										raw({
-											flexShrink: "0",
-											borderRadius: "0.375rem",
-											color: "var(--ui-brand-fg-on-solid, white)",
-											backgroundColor: "var(--ui-brand-bg-solid)",
-										}),
-									]}
-								>
-									Add monitor
-								</span>
-							</div>
-							<div mix={[hstack({ gap: 3, align: "stretch" })]}>
-								<UptimeStat label="Uptime" value="99.97%" />
-								<UptimeStat label="HTTP monitors" value="12" />
-							</div>
 							<div
 								mix={[
-									vstack({ gap: 0, align: "stretch" }),
-									raw({
-										borderRadius: "0.5rem",
-										border: HAIRLINE,
-										backgroundColor: "var(--ui-surface-raised, Canvas)",
-										overflow: "hidden",
-									}),
+									vstack({ gap: 1, align: "center" }),
+									p(3, 0),
+									raw({ borderInlineEnd: HAIRLINE }),
 								]}
 							>
-								<span
-									mix={[
-										hstack({ gap: 3, align: "center", justify: "between" }),
-										p(2.5, 3.5),
-										raw({ borderBlockEnd: HAIRLINE }),
-									]}
-								>
-									<span mix={[weight("medium"), fg("neutral.emphasis")]}>HTTP</span>
-								</span>
-								{UPTIME_MONITORS.map((monitor) => (
-									<div
-										key={monitor.host}
+								{UPTIME_RAIL.map((Icon, index) => (
+									<span
+										key={index}
 										mix={[
+											hstack({ gap: 0, align: "center", justify: "center" }),
+											is("1.75rem"),
+											bs("1.75rem"),
+											raw({ borderRadius: "0.375rem" }),
+											index === 0 ? [bg("brand.tint"), fg("brand")] : fg("neutral.muted"),
+										]}
+									>
+										<Icon size={16} strokeWidth={1.5} />
+									</span>
+								))}
+							</div>
+							<div mix={[vstack({ gap: 3, align: "stretch" }), p(4), raw({ minInlineSize: "0" })]}>
+								<div mix={[hstack({ gap: 3, align: "center", justify: "between" })]}>
+									<span mix={[text("lg"), weight("semibold"), fg("neutral.emphasis")]}>
+										Dashboard
+									</span>
+									<span
+										mix={[
+											p(1.5, 3),
+											text("xs"),
+											weight("medium"),
 											raw({
-												display: "grid",
-												gridTemplateColumns: "minmax(0, 1.3fr) minmax(0, 1fr) auto",
-												gap: "0.75rem",
-												alignItems: "center",
-												padding: "0.625rem 0.875rem",
-												borderBlockStart: HAIRLINE,
+												flexShrink: "0",
+												borderRadius: "0.375rem",
+												color: "var(--ui-brand-fg-on-solid, white)",
+												backgroundColor: "var(--ui-brand-bg-solid)",
 											}),
 										]}
 									>
-										<span mix={[raw({ display: "grid", minInlineSize: "0", gap: "0.125rem" })]}>
-											<span mix={[font("mono"), text("xs"), truncate(), fg("neutral.emphasis")]}>
-												{monitor.host}
-											</span>
-											<span mix={[text("xs"), fg("neutral.muted")]}>{monitor.latency}</span>
-										</span>
-										<span
+										Add monitor
+									</span>
+								</div>
+								<div mix={[hstack({ gap: 3, align: "stretch" })]}>
+									<UptimeStat label="Uptime" value="99.97%" />
+									<UptimeStat label="HTTP monitors" value="12" />
+								</div>
+								<div
+									mix={[
+										vstack({ gap: 0, align: "stretch" }),
+										raw({
+											borderRadius: "0.5rem",
+											border: HAIRLINE,
+											backgroundColor: "var(--ui-surface-raised, Canvas)",
+											overflow: "hidden",
+										}),
+									]}
+								>
+									<span
+										mix={[
+											hstack({ gap: 3, align: "center", justify: "between" }),
+											p(2.5, 3.5),
+											raw({ borderBlockEnd: HAIRLINE }),
+										]}
+									>
+										<span mix={[weight("medium"), fg("neutral.emphasis")]}>HTTP</span>
+									</span>
+									{UPTIME_MONITORS.map((monitor) => (
+										<div
+											key={monitor.host}
 											mix={[
-												hstack({ gap: 0.5, align: "end" }),
-												raw({ blockSize: "1.5rem", minInlineSize: "0" }),
-											]}
-										>
-											{monitor.bars.map((height, bar) => (
-												<span
-													key={bar}
-													mix={[
-														raw({
-															flex: "1",
-															blockSize: `${Math.max(18, height * 100)}%`,
-															borderRadius: "1px",
-															backgroundColor:
-																monitor.tone === "degraded" && bar > 6
-																	? "var(--ui-warning-bg-solid, #ca8a04)"
-																	: "var(--ui-brand-bg-solid)",
-															opacity: monitor.tone === "degraded" && bar > 6 ? "1" : "0.45",
-														}),
-													]}
-												/>
-											))}
-										</span>
-										<span
-											mix={[
-												p(0.5, 2),
-												text("xs"),
-												weight("medium"),
 												raw({
-													borderRadius: "999px",
-													color: "white",
-													backgroundColor: UPTIME_STATUS[monitor.tone].fill,
+													display: "grid",
+													gridTemplateColumns: "minmax(0, 1.3fr) minmax(0, 1fr) auto",
+													gap: "0.75rem",
+													alignItems: "center",
+													padding: "0.625rem 0.875rem",
+													borderBlockStart: HAIRLINE,
 												}),
 											]}
 										>
-											{UPTIME_STATUS[monitor.tone].label}
-										</span>
-									</div>
-								))}
+											<span mix={[raw({ display: "grid", minInlineSize: "0", gap: "0.125rem" })]}>
+												<span mix={[font("mono"), text("xs"), truncate(), fg("neutral.emphasis")]}>
+													{monitor.host}
+												</span>
+												<span mix={[text("xs"), fg("neutral.muted")]}>{monitor.latency}</span>
+											</span>
+											<span
+												mix={[
+													hstack({ gap: 0.5, align: "end" }),
+													raw({ blockSize: "1.5rem", minInlineSize: "0" }),
+												]}
+											>
+												{monitor.bars.map((height, bar) => (
+													<span
+														key={bar}
+														mix={[
+															raw({
+																flex: "1",
+																blockSize: `${Math.max(18, height * 100)}%`,
+																borderRadius: "1px",
+																backgroundColor:
+																	monitor.tone === "degraded" && bar > 6
+																		? "var(--ui-warning-bg-solid, #ca8a04)"
+																		: "var(--ui-brand-bg-solid)",
+																opacity: monitor.tone === "degraded" && bar > 6 ? "1" : "0.45",
+															}),
+														]}
+													/>
+												))}
+											</span>
+											<span
+												mix={[
+													p(0.5, 2),
+													text("xs"),
+													weight("medium"),
+													raw({
+														borderRadius: "999px",
+														color: "white",
+														backgroundColor: UPTIME_STATUS[monitor.tone].fill,
+													}),
+												]}
+											>
+												{UPTIME_STATUS[monitor.tone].label}
+											</span>
+										</div>
+									))}
+								</div>
 							</div>
 						</div>
-					</div>
+					</ProductFrame.Body>
 				</ProductFrame>
 			</div>
 		</MotionLoop>
@@ -587,166 +590,172 @@ export function ReaderStage(handle: Handle<ReaderStage.Props>) {
 	return () => (
 		<MotionLoop pauseLabel={handle.props.pauseLabel}>
 			<div mix={[bob("apps-reader-window", "-2.1s", "-0.3rem", "0deg")]}>
-				<ProductFrame
-					lights
-					title="Reading"
-					url="reader.sergiodxa.com/reading"
-					designWidth="32rem"
-					fit="scale"
-					role="img"
-					aria-label="Reader unread queue"
-				>
-					<div
-						aria-hidden="true"
-						mix={[
-							raw({
-								display: "grid",
-								gridTemplateColumns: "11.5rem minmax(0, 1fr)",
-								textAlign: "start",
-								fontSize: "0.8125rem",
-								lineHeight: "1.25rem",
-								fontFamily: "var(--ui-font-sans)",
-								minBlockSize: "18rem",
-							}),
-						]}
-					>
+				<ProductFrame role="img" aria-label="Reader unread queue">
+					<ProductFrame.Chrome>
+						<ProductFrame.Lights />
+						<ProductFrame.Title>Reading</ProductFrame.Title>
+						<ProductFrame.Url>reader.sergiodxa.com/reading</ProductFrame.Url>
+					</ProductFrame.Chrome>
+					<ProductFrame.Body designWidth="32rem" fit="scale">
 						<div
+							aria-hidden="true"
 							mix={[
-								vstack({ gap: 0.5, align: "stretch" }),
-								p(3),
-								raw({ borderInlineEnd: HAIRLINE, backgroundColor: "var(--ui-neutral-bg-tint)" }),
+								raw({
+									display: "grid",
+									gridTemplateColumns: "11.5rem minmax(0, 1fr)",
+									textAlign: "start",
+									fontSize: "0.8125rem",
+									lineHeight: "1.25rem",
+									fontFamily: "var(--ui-font-sans)",
+									minBlockSize: "18rem",
+								}),
 							]}
 						>
-							<span
+							<div
 								mix={[
-									hstack({ gap: 2, align: "center" }),
-									p(1.5, 2),
-									raw({
-										borderRadius: "0.375rem",
-										border: HAIRLINE,
-										color: "var(--ui-neutral-fg-muted)",
-										backgroundColor: "var(--ui-surface-raised, Canvas)",
-									}),
+									vstack({ gap: 0.5, align: "stretch" }),
+									p(3),
+									raw({ borderInlineEnd: HAIRLINE, backgroundColor: "var(--ui-neutral-bg-tint)" }),
 								]}
 							>
-								<SearchIcon size={13} strokeWidth={1.5} />
-								<span mix={[text("xs")]}>Search</span>
-							</span>
-							<ReaderRailEntry icon={<InboxIcon size={14} />} label="Reading" count={16} current />
-							<ReaderRailEntry icon={<BookmarkIcon size={14} />} label="Saved" count={3} />
-							<span
-								mix={[
-									raw({
-										marginBlockStart: "0.75rem",
-										paddingInline: "0.5rem",
-										fontSize: "0.6875rem",
-										fontWeight: "600",
-										letterSpacing: "0.04em",
-										textTransform: "uppercase",
-										color: "var(--ui-neutral-fg-muted)",
-									}),
-								]}
-							>
-								Feeds
-							</span>
-							{READER_FEEDS.map((feed) => (
-								<ReaderRailEntry
-									key={feed.title}
-									icon={<RssIcon size={14} />}
-									label={feed.title}
-									count={feed.count}
-								/>
-							))}
-						</div>
-						<div mix={[vstack({ gap: 3, align: "stretch" }), p(4), raw({ minInlineSize: "0" })]}>
-							<div mix={[hstack({ gap: 2, align: "center", justify: "between" })]}>
-								<span mix={[text("lg"), weight("semibold"), fg("neutral.emphasis")]}>Reading</span>
-								<span mix={[hstack({ gap: 1, align: "center" })]}>
-									<span
-										mix={[
-											p(1, 2),
-											text("xs"),
-											raw({
-												borderRadius: "0.375rem",
-												color: "var(--ui-neutral-fg-muted)",
-											}),
-										]}
-									>
-										All
-									</span>
-									<span
-										mix={[
-											p(1, 2),
-											text("xs"),
-											weight("medium"),
-											raw({
-												borderRadius: "0.375rem",
-												backgroundColor: "var(--ui-neutral-bg-tint-hover)",
-												color: "var(--ui-neutral-fg-emphasis)",
-											}),
-										]}
-									>
-										Unread
-									</span>
+								<span
+									mix={[
+										hstack({ gap: 2, align: "center" }),
+										p(1.5, 2),
+										raw({
+											borderRadius: "0.375rem",
+											border: HAIRLINE,
+											color: "var(--ui-neutral-fg-muted)",
+											backgroundColor: "var(--ui-surface-raised, Canvas)",
+										}),
+									]}
+								>
+									<SearchIcon size={13} strokeWidth={1.5} />
+									<span mix={[text("xs")]}>Search</span>
 								</span>
+								<ReaderRailEntry
+									icon={<InboxIcon size={14} />}
+									label="Reading"
+									count={16}
+									current
+								/>
+								<ReaderRailEntry icon={<BookmarkIcon size={14} />} label="Saved" count={3} />
+								<span
+									mix={[
+										raw({
+											marginBlockStart: "0.75rem",
+											paddingInline: "0.5rem",
+											fontSize: "0.6875rem",
+											fontWeight: "600",
+											letterSpacing: "0.04em",
+											textTransform: "uppercase",
+											color: "var(--ui-neutral-fg-muted)",
+										}),
+									]}
+								>
+									Feeds
+								</span>
+								{READER_FEEDS.map((feed) => (
+									<ReaderRailEntry
+										key={feed.title}
+										icon={<RssIcon size={14} />}
+										label={feed.title}
+										count={feed.count}
+									/>
+								))}
 							</div>
-							<p
-								mix={[
-									raw({
-										margin: "0",
-										padding: "0.5rem 0.75rem",
-										borderRadius: "0.375rem",
-										fontSize: "0.75rem",
-										color: "var(--ui-brand-fg-emphasis)",
-										backgroundColor: "var(--ui-brand-bg-tint)",
-									}),
-									pulse("apps-reader-waiting", "-0.6s"),
-								]}
-							>
-								2 feeds still arriving
-							</p>
-							<div mix={[vstack({ gap: 0, align: "stretch" })]}>
-								{READER_POSTS.map((post) => (
-									<div
-										key={post.title}
-										mix={[
-											vstack({ gap: 1, align: "start" }),
-											p(3, 0),
-											raw({ borderBlockStart: HAIRLINE, minInlineSize: "0" }),
-										]}
-									>
+							<div mix={[vstack({ gap: 3, align: "stretch" }), p(4), raw({ minInlineSize: "0" })]}>
+								<div mix={[hstack({ gap: 2, align: "center", justify: "between" })]}>
+									<span mix={[text("lg"), weight("semibold"), fg("neutral.emphasis")]}>
+										Reading
+									</span>
+									<span mix={[hstack({ gap: 1, align: "center" })]}>
 										<span
 											mix={[
-												weight("medium"),
-												fg("neutral.emphasis"),
+												p(1, 2),
+												text("xs"),
 												raw({
-													overflow: "hidden",
-													textOverflow: "ellipsis",
-													display: "-webkit-box",
-													WebkitLineClamp: "2",
-													WebkitBoxOrient: "vertical",
+													borderRadius: "0.375rem",
+													color: "var(--ui-neutral-fg-muted)",
 												}),
 											]}
 										>
-											{post.title}
+											All
 										</span>
 										<span
 											mix={[
-												hstack({ gap: 2, align: "center" }),
+												p(1, 2),
 												text("xs"),
-												fg("neutral.muted"),
-												raw({ minInlineSize: "0" }),
+												weight("medium"),
+												raw({
+													borderRadius: "0.375rem",
+													backgroundColor: "var(--ui-neutral-bg-tint-hover)",
+													color: "var(--ui-neutral-fg-emphasis)",
+												}),
 											]}
 										>
-											<span mix={[truncate()]}>{post.feed}</span>
-											<span aria-hidden="true">·</span>
-											<span>{post.time}</span>
+											Unread
 										</span>
-									</div>
-								))}
+									</span>
+								</div>
+								<p
+									mix={[
+										raw({
+											margin: "0",
+											padding: "0.5rem 0.75rem",
+											borderRadius: "0.375rem",
+											fontSize: "0.75rem",
+											color: "var(--ui-brand-fg-emphasis)",
+											backgroundColor: "var(--ui-brand-bg-tint)",
+										}),
+										pulse("apps-reader-waiting", "-0.6s"),
+									]}
+								>
+									2 feeds still arriving
+								</p>
+								<div mix={[vstack({ gap: 0, align: "stretch" })]}>
+									{READER_POSTS.map((post) => (
+										<div
+											key={post.title}
+											mix={[
+												vstack({ gap: 1, align: "start" }),
+												p(3, 0),
+												raw({ borderBlockStart: HAIRLINE, minInlineSize: "0" }),
+											]}
+										>
+											<span
+												mix={[
+													weight("medium"),
+													fg("neutral.emphasis"),
+													raw({
+														overflow: "hidden",
+														textOverflow: "ellipsis",
+														display: "-webkit-box",
+														WebkitLineClamp: "2",
+														WebkitBoxOrient: "vertical",
+													}),
+												]}
+											>
+												{post.title}
+											</span>
+											<span
+												mix={[
+													hstack({ gap: 2, align: "center" }),
+													text("xs"),
+													fg("neutral.muted"),
+													raw({ minInlineSize: "0" }),
+												]}
+											>
+												<span mix={[truncate()]}>{post.feed}</span>
+												<span aria-hidden="true">·</span>
+												<span>{post.time}</span>
+											</span>
+										</div>
+									))}
+								</div>
 							</div>
 						</div>
-					</div>
+					</ProductFrame.Body>
 				</ProductFrame>
 			</div>
 		</MotionLoop>

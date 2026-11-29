@@ -15,21 +15,18 @@ import { raw } from "@sdxc/u/general";
 import { vstack } from "@sdxc/u/layout";
 import { font, text, truncate, weight } from "@sdxc/u/typography";
 import { Alert, Input, LinkButton, TextArea } from "@sdxc/ui";
-import { FilterBar } from "@sdxc/ui/app/filter-bar";
 import { PageHeader } from "@sdxc/ui/app/page-header";
-import { SelectionBar } from "@sdxc/ui/app/selection-bar";
 import { SettingsSection } from "@sdxc/ui/app/settings-section";
 import { Table } from "@sdxc/ui/app/table";
 
+import { CmsFilterBar, CmsPagination } from "~/resources/components/cms-list-bars";
 import { CMSLayout } from "~/resources/layouts/cms";
 import { TextCell } from "~/resources/views/cms/cells";
 import {
 	DeleteAction,
-	FILTER_LABELS,
 	ListEmpty,
 	ListKeys,
 	matchesSearch,
-	PAGINATION_LABELS,
 	pageOf,
 	readListQuery,
 	SORT_OPTIONS,
@@ -125,12 +122,14 @@ export function CMSTopicsIndexView() {
 		return (
 			<CMSLayout assets={assets} title="Topics" activePath={routes.cms.topics.index.href()}>
 				<div mix={[vstack({ gap: 4, align: "stretch" })]}>
-					<PageHeader
-						title="Topics"
-						description="Saved searches, each listed on its own page with its feeds."
-						primaryAction={newTopic}
-					/>
-					<FilterBar
+					<PageHeader>
+						<PageHeader.Title>Topics</PageHeader.Title>
+						<PageHeader.Actions>{newTopic}</PageHeader.Actions>
+						<PageHeader.Description>
+							Saved searches, each listed on its own page with its feeds.
+						</PageHeader.Description>
+					</PageHeader>
+					<CmsFilterBar
 						id={FILTER_ID}
 						url={query.url}
 						tabs={[
@@ -140,8 +139,6 @@ export function CMSTopicsIndexView() {
 						]}
 						search={{ label: "Search topics", placeholder: "Search by title or query…" }}
 						sort={SORT_OPTIONS}
-						locale="en-US"
-						labels={FILTER_LABELS}
 					/>
 					{page.rows.length === 0 ? (
 						<ListEmpty
@@ -216,12 +213,7 @@ export function CMSTopicsIndexView() {
 									</Table>
 								</Table.Container>
 							</div>
-							<SelectionBar
-								target="topics-table"
-								pagination={page.pagination}
-								locale="en-US"
-								labels={PAGINATION_LABELS}
-							/>
+							<CmsPagination target="topics-table" pagination={page.pagination} />
 						</>
 					)}
 				</div>
@@ -243,45 +235,43 @@ export function CMSTopicFormView() {
 		return (
 			<CMSLayout assets={assets} title={model.title} activePath={routes.cms.topics.index.href()}>
 				<div mix={[vstack({ gap: 4, align: "stretch" })]}>
-					<PageHeader
-						crumbs={[
-							{ label: "Topics", href: routes.cms.topics.index.href() },
-							{ label: model.title },
-						]}
-						crumbsLabel="Breadcrumb"
-						title={model.title}
-						description={
-							model.path
+					<PageHeader>
+						<PageHeader.Crumbs aria-label="Breadcrumb">
+							<PageHeader.Crumb href={routes.cms.topics.index.href()}>Topics</PageHeader.Crumb>
+							<PageHeader.Crumb current>{model.title}</PageHeader.Crumb>
+						</PageHeader.Crumbs>
+						<PageHeader.Parent href={routes.cms.topics.index.href()}>Topics</PageHeader.Parent>
+						<PageHeader.Title>{model.title}</PageHeader.Title>
+						<PageHeader.Description>
+							{model.path
 								? `Listed at ${model.path}.`
-								: "A saved search with its own page and feeds."
-						}
-						actions={
-							<>
-								{model.path ? (
-									<LinkButton
-										href={model.path}
-										target="_blank"
-										rel="noopener"
-										variant="outline"
-										color="neutral"
-										size="sm"
-									>
-										<ExternalLinkIcon size={16} aria-hidden="true" />
-										View
-									</LinkButton>
-								) : null}
-								{model.deleteAction && !builtIn ? (
-									<DeleteAction
-										id="topic"
-										name={values.title}
-										noun="topic"
-										action={model.deleteAction}
-										prominent
-									/>
-								) : null}
-							</>
-						}
-					/>
+								: "A saved search with its own page and feeds."}
+						</PageHeader.Description>
+						<PageHeader.Actions>
+							{model.path ? (
+								<LinkButton
+									href={model.path}
+									target="_blank"
+									rel="noopener"
+									variant="outline"
+									color="neutral"
+									size="sm"
+								>
+									<ExternalLinkIcon size={16} aria-hidden="true" />
+									View
+								</LinkButton>
+							) : null}
+							{model.deleteAction && !builtIn ? (
+								<DeleteAction
+									id="topic"
+									name={values.title}
+									noun="topic"
+									action={model.deleteAction}
+									prominent
+								/>
+							) : null}
+						</PageHeader.Actions>
+					</PageHeader>
 					{model.error ? (
 						<Alert id="topic-error" color="danger">
 							<Alert.Content>
@@ -289,73 +279,85 @@ export function CMSTopicFormView() {
 							</Alert.Content>
 						</Alert>
 					) : null}
-					<SettingsSection
-						title="Topic"
-						description={
-							builtIn
-								? "A kind's topic keeps its address and query; its title and description are yours."
-								: "The search the topic lists, and how its page introduces it."
-						}
-						form={{
-							action: model.action,
-							fields: editing ? <input type="hidden" name="_method" value="PUT" /> : undefined,
-						}}
-						labels={{ save: editing ? "Save topic" : "Create topic" }}
-					>
-						<SettingsSection.Row label="Title" htmlFor="topic-title">
-							<Input
-								id="topic-title"
-								name="title"
-								defaultValue={values.title}
-								autoComplete="off"
-								required
-							/>
-						</SettingsSection.Row>
-						<SettingsSection.Row
-							label="Slug"
-							description={builtIn ? "Fixed for a kind." : "Derived from the title when blank."}
-							htmlFor="topic-slug"
-						>
-							<Input
-								id="topic-slug"
-								name={builtIn ? undefined : "slug"}
-								defaultValue={values.slug}
-								autoComplete="off"
-								placeholder="Derived from the title when blank"
-								readOnly={builtIn}
-								disabled={builtIn}
-							/>
-						</SettingsSection.Row>
-						<SettingsSection.Row
-							label="Query"
-							description={builtIn ? "Fixed for a kind." : "The search the topic lists."}
-							htmlFor="topic-query"
-						>
-							<Input
-								id="topic-query"
-								name={builtIn ? undefined : "query"}
-								defaultValue={values.query}
-								autoComplete="off"
-								placeholder="tag:remix -kind:bookmark order:desc"
-								required={!builtIn}
-								readOnly={builtIn}
-								disabled={builtIn}
-								mix={[font("mono")]}
-							/>
-						</SettingsSection.Row>
-						<SettingsSection.Row
-							layout="stacked"
-							label="Description"
-							description="Markdown, shown under the title on the topic's page."
-							htmlFor="topic-description"
-						>
-							<TextArea
-								id="topic-description"
-								name="description"
-								rows={6}
-								defaultValue={values.description}
-							/>
-						</SettingsSection.Row>
+					<SettingsSection>
+						<SettingsSection.Header>
+							<SettingsSection.Title>Topic</SettingsSection.Title>
+							<SettingsSection.Description>
+								{builtIn
+									? "A kind's topic keeps its address and query; its title and description are yours."
+									: "The search the topic lists, and how its page introduces it."}
+							</SettingsSection.Description>
+						</SettingsSection.Header>
+						<SettingsSection.Form action={model.action}>
+							{editing ? <input type="hidden" name="_method" value="PUT" /> : null}
+							<SettingsSection.Row>
+								<SettingsSection.Label for="topic-title">Title</SettingsSection.Label>
+								<SettingsSection.Control>
+									<Input
+										id="topic-title"
+										name="title"
+										defaultValue={values.title}
+										autoComplete="off"
+										required
+									/>
+								</SettingsSection.Control>
+							</SettingsSection.Row>
+							<SettingsSection.Row>
+								<SettingsSection.Label for="topic-slug">Slug</SettingsSection.Label>
+								<SettingsSection.Help>
+									{builtIn ? "Fixed for a kind." : "Derived from the title when blank."}
+								</SettingsSection.Help>
+								<SettingsSection.Control>
+									<Input
+										id="topic-slug"
+										name={builtIn ? undefined : "slug"}
+										defaultValue={values.slug}
+										autoComplete="off"
+										placeholder="Derived from the title when blank"
+										readOnly={builtIn}
+										disabled={builtIn}
+									/>
+								</SettingsSection.Control>
+							</SettingsSection.Row>
+							<SettingsSection.Row>
+								<SettingsSection.Label for="topic-query">Query</SettingsSection.Label>
+								<SettingsSection.Help>
+									{builtIn ? "Fixed for a kind." : "The search the topic lists."}
+								</SettingsSection.Help>
+								<SettingsSection.Control>
+									<Input
+										id="topic-query"
+										name={builtIn ? undefined : "query"}
+										defaultValue={values.query}
+										autoComplete="off"
+										placeholder="tag:remix -kind:bookmark order:desc"
+										required={!builtIn}
+										readOnly={builtIn}
+										disabled={builtIn}
+										mix={[font("mono")]}
+									/>
+								</SettingsSection.Control>
+							</SettingsSection.Row>
+							<SettingsSection.Row layout="stacked">
+								<SettingsSection.Label for="topic-description">Description</SettingsSection.Label>
+								<SettingsSection.Help>
+									Markdown, shown under the title on the topic's page.
+								</SettingsSection.Help>
+								<SettingsSection.Control>
+									<TextArea
+										id="topic-description"
+										name="description"
+										rows={6}
+										defaultValue={values.description}
+									/>
+								</SettingsSection.Control>
+							</SettingsSection.Row>
+							<SettingsSection.Footer>
+								<SettingsSection.Save>
+									{editing ? "Save topic" : "Create topic"}
+								</SettingsSection.Save>
+							</SettingsSection.Footer>
+						</SettingsSection.Form>
 					</SettingsSection>
 				</div>
 			</CMSLayout>

@@ -129,41 +129,38 @@ function Hero(handle: Handle<BandProps>) {
 	return () => {
 		let { t } = handle.props;
 		return (
-			<LandingHero
-				id="top"
-				tone="plain"
-				align="center"
-				mediaPlacement="below"
-				eyebrow={t.hero.eyebrow}
-				title={
-					<>
+			<LandingHero id="top" tone="plain">
+				<LandingHero.Header layout="center">
+					<LandingHeader.Eyebrow>{t.hero.eyebrow}</LandingHeader.Eyebrow>
+					<LandingHeader.Title>
 						<span mix={[raw({ "@media (max-width: 40rem)": { display: "none" } })]}>
 							{t.hero.title}
 						</span>
 						<span mix={[raw({ "@media (min-width: 40.01rem)": { display: "none" } })]}>
 							{t.hero.shortTitle}
 						</span>
-					</>
-				}
-				description={t.hero.description}
-				actions={
-					<span
-						mix={[
-							hstack({ gap: 3, align: "center", justify: "center" }),
-							raw({ flexWrap: "wrap" }),
-						]}
-					>
-						<AppStoreCall copy={t} />
-						<LinkButton href="#stickers" variant="surface" mix={[landingCtaChrome()]}>
-							{t.hero.seeAll}
-							<ArrowDownIcon size={16} aria-hidden="true" />
-						</LinkButton>
-					</span>
-				}
-				note={t.privacyLine}
-				media={<HeroStage locale={t.locale} />}
-				parts={{ media: [pbs(2)] }}
-			/>
+					</LandingHeader.Title>
+					<LandingHeader.Description>{t.hero.description}</LandingHeader.Description>
+					<LandingHeader.Actions>
+						<span
+							mix={[
+								hstack({ gap: 3, align: "center", justify: "center" }),
+								raw({ flexWrap: "wrap" }),
+							]}
+						>
+							<AppStoreCall copy={t} />
+							<LinkButton href="#stickers" variant="surface" mix={[landingCtaChrome()]}>
+								{t.hero.seeAll}
+								<ArrowDownIcon size={16} aria-hidden="true" />
+							</LinkButton>
+						</span>
+					</LandingHeader.Actions>
+					<LandingHeader.Note>{t.privacyLine}</LandingHeader.Note>
+				</LandingHero.Header>
+				<LandingHero.Media mix={[pbs(2)]}>
+					<HeroStage locale={t.locale} />
+				</LandingHero.Media>
+			</LandingHero>
 		);
 	};
 }
@@ -261,16 +258,13 @@ function MeetMalfoid(handle: Handle<BandProps>) {
 						at("lg", gridTemplate({ columns: repeat(2, "minmax(0, 1fr)") })),
 					]}
 				>
-					<LandingHeader
-						eyebrow={t.meet.eyebrow}
-						description={
-							<>
-								{t.meet.body[0]}
-								<span mix={[raw({ display: "block" }), pbs(3)]}>{t.meet.body[1]}</span>
-							</>
-						}
-					>
-						{t.meet.title}
+					<LandingHeader>
+						<LandingHeader.Eyebrow>{t.meet.eyebrow}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{t.meet.title}</LandingHeader.Title>
+						<LandingHeader.Description>
+							{t.meet.body[0]}
+							<span mix={[raw({ display: "block" }), pbs(3)]}>{t.meet.body[1]}</span>
+						</LandingHeader.Description>
 					</LandingHeader>
 					<figure
 						mix={[
@@ -389,8 +383,10 @@ function Moods(handle: Handle<BandProps>) {
 		let { t } = handle.props;
 		return (
 			<LandingSection id="moods" tone="tinted" inset mix={[nearView(1200)]}>
-				<LandingHeader eyebrow={t.moods.eyebrow} description={t.moods.description}>
-					{t.moods.title}
+				<LandingHeader>
+					<LandingHeader.Eyebrow>{t.moods.eyebrow}</LandingHeader.Eyebrow>
+					<LandingHeader.Title>{t.moods.title}</LandingHeader.Title>
+					<LandingHeader.Description>{t.moods.description}</LandingHeader.Description>
 				</LandingHeader>
 				<ul
 					mix={[
@@ -510,8 +506,10 @@ function Gallery(handle: Handle<BandProps>) {
 		let locale = t.locale;
 		return (
 			<LandingSection id="stickers" mix={[nearView(6000)]}>
-				<LandingHeader eyebrow={t.gallery.eyebrow} description={t.gallery.description}>
-					{t.gallery.title}
+				<LandingHeader>
+					<LandingHeader.Eyebrow>{t.gallery.eyebrow}</LandingHeader.Eyebrow>
+					<LandingHeader.Title>{t.gallery.title}</LandingHeader.Title>
+					<LandingHeader.Description>{t.gallery.description}</LandingHeader.Description>
 				</LandingHeader>
 				<div mix={[vstack({ gap: 14, align: "stretch" })]}>
 					{(Object.keys(STICKER_GROUPS) as StickerGroup[]).map((group) => (
@@ -675,18 +673,13 @@ function Privacy(handle: Handle<BandProps>) {
 						at("lg", gridTemplate({ columns: repeat(2, "minmax(0, 1fr)") })),
 					]}
 				>
-					<LandingHeader
-						eyebrow={t.privacy.eyebrow}
-						description={
-							<>
-								{t.privacyLine} {t.privacy.extra}{" "}
-								<Link href={inLocale(routes.malfoid.privacy.href(), t.locale)}>
-									{t.privacy.link}
-								</Link>
-							</>
-						}
-					>
-						{t.privacy.title}
+					<LandingHeader>
+						<LandingHeader.Eyebrow>{t.privacy.eyebrow}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{t.privacy.title}</LandingHeader.Title>
+						<LandingHeader.Description>
+							{t.privacyLine} {t.privacy.extra}{" "}
+							<Link href={inLocale(routes.malfoid.privacy.href(), t.locale)}>{t.privacy.link}</Link>
+						</LandingHeader.Description>
 					</LandingHeader>
 					<div
 						mix={[
@@ -741,19 +734,16 @@ function Install(handle: Handle<BandProps>) {
 						raw({ gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "end" }),
 					]}
 				>
-					<LandingHeader
-						eyebrow={t.install.eyebrow}
-						description={
-							<>
-								{t.install.lead}{" "}
-								<Link href={inLocale(routes.malfoid.support.index.href(), t.locale)}>
-									{t.install.helpLink}
-								</Link>
-								.
-							</>
-						}
-					>
-						{t.install.title}
+					<LandingHeader>
+						<LandingHeader.Eyebrow>{t.install.eyebrow}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{t.install.title}</LandingHeader.Title>
+						<LandingHeader.Description>
+							{t.install.lead}{" "}
+							<Link href={inLocale(routes.malfoid.support.index.href(), t.locale)}>
+								{t.install.helpLink}
+							</Link>
+							.
+						</LandingHeader.Description>
 					</LandingHeader>
 					<div
 						mix={[
@@ -831,38 +821,44 @@ function Questions(handle: Handle<BandProps>) {
 		let half = Math.ceil(t.faq.questions.length / 2);
 		let columns = [t.faq.questions.slice(0, half), t.faq.questions.slice(half)];
 		return (
-			<FaqBand id="faq" columns={2} eyebrow={t.faq.eyebrow} title={t.faq.title}>
-				{columns.map((column, index) => (
-					<Accordion
-						key={index}
-						mix={[
-							vstack({ gap: 3, align: "stretch" }),
-							raw({ borderBlockStartWidth: "0" }),
-							index > 0
-								? raw({
-										paddingBlockStart: "0.75rem",
-										"@container ui-landing-faq (min-width: 64rem)": { paddingBlockStart: "0" },
-									})
-								: [],
-						]}
-					>
-						{column.map(([question, answer]) => (
-							<Accordion.Item
-								key={question}
-								name={`malfoid-faq-${index}`}
-								mix={[pi(5), rounded("xl"), raw({ backgroundColor: "var(--app-card)" })]}
-							>
-								<Accordion.Trigger>
-									{question}
-									<ChevronDownIcon data-slot="icon" aria-hidden="true" />
-								</Accordion.Trigger>
-								<Accordion.Content>
-									<p>{answer}</p>
-								</Accordion.Content>
-							</Accordion.Item>
-						))}
-					</Accordion>
-				))}
+			<FaqBand id="faq" columns={2}>
+				<LandingHeader>
+					<LandingHeader.Eyebrow>{t.faq.eyebrow}</LandingHeader.Eyebrow>
+					<LandingHeader.Title>{t.faq.title}</LandingHeader.Title>
+				</LandingHeader>
+				<FaqBand.Questions>
+					{columns.map((column, index) => (
+						<Accordion
+							key={index}
+							mix={[
+								vstack({ gap: 3, align: "stretch" }),
+								raw({ borderBlockStartWidth: "0" }),
+								index > 0
+									? raw({
+											paddingBlockStart: "0.75rem",
+											"@container ui-landing-faq (min-width: 64rem)": { paddingBlockStart: "0" },
+										})
+									: [],
+							]}
+						>
+							{column.map(([question, answer]) => (
+								<Accordion.Item
+									key={question}
+									name={`malfoid-faq-${index}`}
+									mix={[pi(5), rounded("xl"), raw({ backgroundColor: "var(--app-card)" })]}
+								>
+									<Accordion.Trigger>
+										{question}
+										<ChevronDownIcon data-slot="icon" aria-hidden="true" />
+									</Accordion.Trigger>
+									<Accordion.Content>
+										<p>{answer}</p>
+									</Accordion.Content>
+								</Accordion.Item>
+							))}
+						</Accordion>
+					))}
+				</FaqBand.Questions>
 			</FaqBand>
 		);
 	};
@@ -878,27 +874,28 @@ function Download(handle: Handle<BandProps>) {
 	return () => {
 		let { t } = handle.props;
 		return (
-			<ClosingCta
-				id="download"
-				spacing="compact"
-				tone="tinted"
-				inset
-				eyebrow={
-					<span mix={[raw({ display: "block", inlineSize: "8rem" }), mi("auto")]}>
-						<StickerImage id="waving-hello" sizes="128px" decorative />
-					</span>
-				}
-				title={t.closing.title}
-				description={t.closing.description}
-				actions={
-					<span mix={[vstack({ gap: 4, align: "center" })]}>
-						<AppStoreCall copy={t} />
-						<Link href={inLocale(routes.malfoid.support.index.href(), t.locale)} mix={[text("sm")]}>
-							{t.closing.support}
-						</Link>
-					</span>
-				}
-			/>
+			<ClosingCta id="download" spacing="compact" tone="tinted" inset>
+				<LandingHeader layout="center">
+					<LandingHeader.Eyebrow>
+						<span mix={[raw({ display: "block", inlineSize: "8rem" }), mi("auto")]}>
+							<StickerImage id="waving-hello" sizes="128px" decorative />
+						</span>
+					</LandingHeader.Eyebrow>
+					<LandingHeader.Title>{t.closing.title}</LandingHeader.Title>
+					<LandingHeader.Description>{t.closing.description}</LandingHeader.Description>
+					<LandingHeader.Actions>
+						<span mix={[vstack({ gap: 4, align: "center" })]}>
+							<AppStoreCall copy={t} />
+							<Link
+								href={inLocale(routes.malfoid.support.index.href(), t.locale)}
+								mix={[text("sm")]}
+							>
+								{t.closing.support}
+							</Link>
+						</span>
+					</LandingHeader.Actions>
+				</LandingHeader>
+			</ClosingCta>
 		);
 	};
 }

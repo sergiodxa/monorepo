@@ -162,20 +162,23 @@ function Roster(handle: Handle<Roster.Props>) {
 		let { actions, named, sponsors } = handle.props;
 
 		return (
-			<SponsorWall align="start" actions={actions ?? undefined}>
+			<SponsorWall align="start">
 				<SponsorWall.Individuals>
-					{sponsors.map((sponsor) => (
-						<SponsorWall.Person
-							key={sponsor.login}
-							href={sponsor.url}
-							name={sponsor.name}
-							src={sponsor.avatarUrl}
-							size={named ? "lg" : undefined}
-							showName={named}
-							rel="noreferrer"
-						/>
-					))}
+					<SponsorWall.People>
+						{sponsors.map((sponsor) => (
+							<SponsorWall.Person
+								key={sponsor.login}
+								href={sponsor.url}
+								name={sponsor.name}
+								src={sponsor.avatarUrl}
+								size={named ? "lg" : undefined}
+								showName={named}
+								rel="noreferrer"
+							/>
+						))}
+					</SponsorWall.People>
 				</SponsorWall.Individuals>
+				{actions ? <SponsorWall.Actions>{actions}</SponsorWall.Actions> : null}
 			</SponsorWall>
 		);
 	};

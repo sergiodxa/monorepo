@@ -43,8 +43,10 @@ export function BonsaiBand(handle: Handle) {
 				id="bonsai"
 				mix={[raw({ contentVisibility: "auto", containIntrinsicSize: "auto 900px" })]}
 			>
-				<LandingHeader eyebrow={t.eyebrow} description={t.description}>
-					{t.title}
+				<LandingHeader>
+					<LandingHeader.Eyebrow>{t.eyebrow}</LandingHeader.Eyebrow>
+					<LandingHeader.Title>{t.title}</LandingHeader.Title>
+					<LandingHeader.Description>{t.description}</LandingHeader.Description>
 				</LandingHeader>
 				<div
 					mix={[

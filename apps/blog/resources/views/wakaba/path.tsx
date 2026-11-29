@@ -40,16 +40,13 @@ export function PathBand(handle: Handle) {
 				id="path"
 				mix={[raw({ contentVisibility: "auto", containIntrinsicSize: "auto 900px" })]}
 			>
-				<LandingHeader
-					eyebrow={t.eyebrow}
-					description={
-						<>
-							{t.description}
-							<PathAutoplay />
-						</>
-					}
-				>
-					{t.title}
+				<LandingHeader>
+					<LandingHeader.Eyebrow>{t.eyebrow}</LandingHeader.Eyebrow>
+					<LandingHeader.Title>{t.title}</LandingHeader.Title>
+					<LandingHeader.Description>
+						{t.description}
+						<PathAutoplay />
+					</LandingHeader.Description>
 				</LandingHeader>
 				<GuidedTour
 					name="wakaba-path"

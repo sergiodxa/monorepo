@@ -18,17 +18,16 @@ import { hstack, vstack } from "@sdxc/u/layout";
 import { pbe, pbs } from "@sdxc/u/size";
 import { overflowWrap, text, truncate, weight } from "@sdxc/u/typography";
 import { Button, Link, LinkButton } from "@sdxc/ui";
-import { EditorLayout } from "@sdxc/ui/app/editor-layout";
-import { FilterBar } from "@sdxc/ui/app/filter-bar";
 import { PageHeader } from "@sdxc/ui/app/page-header";
 import { SaveBar } from "@sdxc/ui/app/save-bar";
-import { SelectionBar } from "@sdxc/ui/app/selection-bar";
 import { Table } from "@sdxc/ui/app/table";
 
 import type { ShortPostViewModel } from "~/app/http/view-models/cms/short-posts";
 
 import { POST_KINDS } from "~/app/models/kinds";
 import { noteTitle } from "~/app/models/post-values";
+import { CmsEditor } from "~/resources/components/cms-editor";
+import { CmsFilterBar, CmsPagination } from "~/resources/components/cms-list-bars";
 import { ShortField } from "~/resources/components/short-field";
 import { CMSLayout } from "~/resources/layouts/cms";
 import { DateCell, TextCell } from "~/resources/views/cms/cells";
@@ -40,11 +39,9 @@ import {
 } from "~/resources/views/cms/editor";
 import {
 	DeleteAction,
-	FILTER_LABELS,
 	ListEmpty,
 	ListKeys,
 	matchesSearch,
-	PAGINATION_LABELS,
 	pageOf,
 	readListQuery,
 	SORT_OPTIONS,
@@ -126,16 +123,16 @@ export function CMSShortPostsIndexView() {
 		return (
 			<CMSLayout assets={assets} title={plural} activePath={cms.index.href()}>
 				<div mix={[vstack({ gap: 4, align: "stretch" })]}>
-					<PageHeader
-						title={plural}
-						description={
-							til
+					<PageHeader>
+						<PageHeader.Title>{plural}</PageHeader.Title>
+						<PageHeader.Actions>{newPost}</PageHeader.Actions>
+						<PageHeader.Description>
+							{til
 								? "Things learned, each shared on X as a TIL with its permalink."
-								: "Short posts, each shared on X whole with its permalink."
-						}
-						primaryAction={newPost}
-					/>
-					<FilterBar
+								: "Short posts, each shared on X whole with its permalink."}
+						</PageHeader.Description>
+					</PageHeader>
+					<CmsFilterBar
 						id={filterId}
 						url={query.url}
 						tabs={[
@@ -148,8 +145,6 @@ export function CMSShortPostsIndexView() {
 							placeholder: til ? "Search by title, slug or tag…" : "Search notes…",
 						}}
 						sort={sortOptionsOf(kind)}
-						locale="en-US"
-						labels={FILTER_LABELS}
 					/>
 					{page.rows.length === 0 ? (
 						<ListEmpty
@@ -254,12 +249,7 @@ export function CMSShortPostsIndexView() {
 									</Table>
 								</Table.Container>
 							</div>
-							<SelectionBar
-								target={tableId}
-								pagination={page.pagination}
-								locale="en-US"
-								labels={PAGINATION_LABELS}
-							/>
+							<CmsPagination target={tableId} pagination={page.pagination} />
 						</>
 					)}
 				</div>
@@ -332,14 +322,12 @@ function ShortColumn(handle: Handle<ShortColumnProps>) {
 					{kind === "til" ? "What you learned" : "Note"}
 				</label>
 				<ShortField id="content" kind={kind} content={content} error={error} />
-				<SaveBar
-					labels={{
-						message: "Unsaved changes",
-						discard: "Discard",
-						save: saveLabel,
-						shortcut: "⌘S",
-					}}
-				/>
+				<SaveBar labels={{ message: "Unsaved changes" }}>
+					<SaveBar.Discard>Discard</SaveBar.Discard>
+					<SaveBar.Save>
+						{saveLabel} <SaveBar.Shortcut>⌘S</SaveBar.Shortcut>
+					</SaveBar.Save>
+				</SaveBar>
 			</form>
 		);
 	};
@@ -371,7 +359,7 @@ export function CMSShortPostsActionView() {
 
 		return (
 			<CMSLayout assets={assets} title={title} activePath={cms.index.href()}>
-				<EditorLayout
+				<CmsEditor
 					form={form}
 					back={{ href: cms.index.href(), label: POST_KINDS[kind].plural }}
 					title={barTitle(kind, editing, values.title)}
@@ -473,11 +461,8 @@ export function CMSShortPostsActionView() {
 							) : null}
 						</div>
 					}
-					labels={{
-						settings: `${POST_KINDS[kind].label} settings`,
-						closeSettings: "Close settings",
-						sidebar: `${POST_KINDS[kind].label} settings`,
-					}}
+					settingsLabel={`${POST_KINDS[kind].label} settings`}
+					sidebarTitle={`${POST_KINDS[kind].label} settings`}
 					mix={[raw({ margin: "calc(-1 * var(--ui-app-gutter, 1rem))", inlineSize: "auto" })]}
 				>
 					<ShortColumn
@@ -490,7 +475,7 @@ export function CMSShortPostsActionView() {
 						error={contentError ?? ""}
 						saveLabel={saveLabel}
 					/>
-				</EditorLayout>
+				</CmsEditor>
 			</CMSLayout>
 		);
 	};

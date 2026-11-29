@@ -15,21 +15,18 @@ import { raw } from "@sdxc/u/general";
 import { vstack } from "@sdxc/u/layout";
 import { font, text, truncate, weight } from "@sdxc/u/typography";
 import { Input, LinkButton, TextArea } from "@sdxc/ui";
-import { FilterBar } from "@sdxc/ui/app/filter-bar";
 import { PageHeader } from "@sdxc/ui/app/page-header";
-import { SelectionBar } from "@sdxc/ui/app/selection-bar";
 import { SettingsSection } from "@sdxc/ui/app/settings-section";
 import { Table } from "@sdxc/ui/app/table";
 
+import { CmsFilterBar, CmsPagination } from "~/resources/components/cms-list-bars";
 import { CMSLayout } from "~/resources/layouts/cms";
 import { TextCell } from "~/resources/views/cms/cells";
 import {
 	DeleteAction,
-	FILTER_LABELS,
 	ListEmpty,
 	ListKeys,
 	matchesSearch,
-	PAGINATION_LABELS,
 	pageOf,
 	readListQuery,
 	SORT_OPTIONS,
@@ -128,18 +125,18 @@ export function CMSGlossaryIndexView() {
 		return (
 			<CMSLayout assets={assets} title="Glossary" activePath={routes.cms.glossary.index.href()}>
 				<div mix={[vstack({ gap: 4, align: "stretch" })]}>
-					<PageHeader
-						title="Glossary"
-						description="Terms the posts use, each with an anchor on the public glossary."
-						primaryAction={newTerm}
-					/>
-					<FilterBar
+					<PageHeader>
+						<PageHeader.Title>Glossary</PageHeader.Title>
+						<PageHeader.Actions>{newTerm}</PageHeader.Actions>
+						<PageHeader.Description>
+							Terms the posts use, each with an anchor on the public glossary.
+						</PageHeader.Description>
+					</PageHeader>
+					<CmsFilterBar
 						id={FILTER_ID}
 						url={query.url}
 						search={{ label: "Search terms", placeholder: "Search by term or definition…" }}
 						sort={SORT_OPTIONS}
-						locale="en-US"
-						labels={FILTER_LABELS}
 					/>
 					{page.rows.length === 0 ? (
 						<ListEmpty
@@ -214,12 +211,7 @@ export function CMSGlossaryIndexView() {
 									</Table>
 								</Table.Container>
 							</div>
-							<SelectionBar
-								target="glossary-table"
-								pagination={page.pagination}
-								locale="en-US"
-								labels={PAGINATION_LABELS}
-							/>
+							<CmsPagination target="glossary-table" pagination={page.pagination} />
 						</>
 					)}
 				</div>
@@ -241,103 +233,109 @@ export function CMSGlossaryActionView() {
 		return (
 			<CMSLayout assets={assets} title={title} activePath={routes.cms.glossary.index.href()}>
 				<div mix={[vstack({ gap: 4, align: "stretch" })]}>
-					<PageHeader
-						crumbs={[
-							{ label: "Glossary", href: routes.cms.glossary.index.href() },
-							{ label: title },
-						]}
-						crumbsLabel="Breadcrumb"
-						title={title}
-						description={description}
-						actions={
-							<>
-								{publicHref && editing ? (
-									<LinkButton
-										href={publicHref}
-										target="_blank"
-										rel="noopener"
-										variant="outline"
-										color="neutral"
-										size="sm"
-									>
-										<ExternalLinkIcon size={16} aria-hidden="true" />
-										View
-									</LinkButton>
-								) : null}
-								{deleteAction && editing ? (
-									<DeleteAction
-										id="term"
-										name={values.term}
-										noun="term"
-										action={deleteAction}
-										prominent
+					<PageHeader>
+						<PageHeader.Crumbs aria-label="Breadcrumb">
+							<PageHeader.Crumb href={routes.cms.glossary.index.href()}>Glossary</PageHeader.Crumb>
+							<PageHeader.Crumb current>{title}</PageHeader.Crumb>
+						</PageHeader.Crumbs>
+						<PageHeader.Parent href={routes.cms.glossary.index.href()}>Glossary</PageHeader.Parent>
+						<PageHeader.Title>{title}</PageHeader.Title>
+						<PageHeader.Description>{description}</PageHeader.Description>
+						<PageHeader.Actions>
+							{publicHref && editing ? (
+								<LinkButton
+									href={publicHref}
+									target="_blank"
+									rel="noopener"
+									variant="outline"
+									color="neutral"
+									size="sm"
+								>
+									<ExternalLinkIcon size={16} aria-hidden="true" />
+									View
+								</LinkButton>
+							) : null}
+							{deleteAction && editing ? (
+								<DeleteAction
+									id="term"
+									name={values.term}
+									noun="term"
+									action={deleteAction}
+									prominent
+								/>
+							) : null}
+						</PageHeader.Actions>
+					</PageHeader>
+					<SettingsSection>
+						<SettingsSection.Header>
+							<SettingsSection.Title>Term</SettingsSection.Title>
+							<SettingsSection.Description>
+								The term as posts use it, and the definition the glossary shows.
+							</SettingsSection.Description>
+						</SettingsSection.Header>
+						<SettingsSection.Form action={action}>
+							{editing ? <input type="hidden" name="_method" value="PUT" /> : null}
+							<SettingsSection.Row>
+								<SettingsSection.Label for="glossary-term">Term</SettingsSection.Label>
+								<SettingsSection.Control>
+									<Input
+										id="glossary-term"
+										name="term"
+										defaultValue={values.term}
+										autoComplete="off"
+										required
 									/>
-								) : null}
-							</>
-						}
-					/>
-					<SettingsSection
-						title="Term"
-						description="The term as posts use it, and the definition the glossary shows."
-						form={{
-							action,
-							fields: editing ? <input type="hidden" name="_method" value="PUT" /> : undefined,
-						}}
-						labels={{ save: submitLabel }}
-					>
-						<SettingsSection.Row label="Term" htmlFor="glossary-term">
-							<Input
-								id="glossary-term"
-								name="term"
-								defaultValue={values.term}
-								autoComplete="off"
-								required
-							/>
-						</SettingsSection.Row>
-						<SettingsSection.Row
-							label="Title"
-							description="A longer name, such as what an acronym stands for."
-							htmlFor="glossary-title"
-						>
-							<Input
-								id="glossary-title"
-								name="title"
-								defaultValue={values.title}
-								autoComplete="off"
-							/>
-						</SettingsSection.Row>
-						<SettingsSection.Row
-							label="Slug"
-							description={
-								editing
-									? "Fixed once saved, so links to the term keep working."
-									: "The term's anchor on the glossary page."
-							}
-							htmlFor="glossary-slug"
-						>
-							<Input
-								id="glossary-slug"
-								name="slug"
-								defaultValue={values.slug}
-								autoComplete="off"
-								required
-								readOnly={editing}
-							/>
-						</SettingsSection.Row>
-						<SettingsSection.Row
-							layout="stacked"
-							label="Definition"
-							description="Markdown."
-							htmlFor="glossary-definition"
-						>
-							<TextArea
-								id="glossary-definition"
-								name="definition"
-								rows={8}
-								required
-								defaultValue={values.definition}
-							/>
-						</SettingsSection.Row>
+								</SettingsSection.Control>
+							</SettingsSection.Row>
+							<SettingsSection.Row>
+								<SettingsSection.Label for="glossary-title">Title</SettingsSection.Label>
+								<SettingsSection.Help>
+									A longer name, such as what an acronym stands for.
+								</SettingsSection.Help>
+								<SettingsSection.Control>
+									<Input
+										id="glossary-title"
+										name="title"
+										defaultValue={values.title}
+										autoComplete="off"
+									/>
+								</SettingsSection.Control>
+							</SettingsSection.Row>
+							<SettingsSection.Row>
+								<SettingsSection.Label for="glossary-slug">Slug</SettingsSection.Label>
+								<SettingsSection.Help>
+									{editing
+										? "Fixed once saved, so links to the term keep working."
+										: "The term's anchor on the glossary page."}
+								</SettingsSection.Help>
+								<SettingsSection.Control>
+									<Input
+										id="glossary-slug"
+										name="slug"
+										defaultValue={values.slug}
+										autoComplete="off"
+										required
+										readOnly={editing}
+									/>
+								</SettingsSection.Control>
+							</SettingsSection.Row>
+							<SettingsSection.Row layout="stacked">
+								<SettingsSection.Label for="glossary-definition">Definition</SettingsSection.Label>
+								<SettingsSection.Help>Markdown.</SettingsSection.Help>
+								<SettingsSection.Control>
+									<TextArea
+										id="glossary-definition"
+										name="definition"
+										rows={8}
+										required
+										defaultValue={values.definition}
+									/>
+								</SettingsSection.Control>
+							</SettingsSection.Row>
+							<SettingsSection.Footer>
+								<SettingsSection.Save>{submitLabel}</SettingsSection.Save>
+							</SettingsSection.Footer>
+						</SettingsSection.Form>
 					</SettingsSection>
 				</div>
 			</CMSLayout>

@@ -110,14 +110,12 @@ export function WritingColumn(handle: Handle<WritingColumnProps>) {
 					placeholder={body.placeholder}
 					value={body.value}
 				/>
-				<SaveBar
-					labels={{
-						message: "Unsaved changes",
-						discard: "Discard",
-						save: saveLabel,
-						shortcut: "⌘S",
-					}}
-				/>
+				<SaveBar labels={{ message: "Unsaved changes" }}>
+					<SaveBar.Discard>Discard</SaveBar.Discard>
+					<SaveBar.Save>
+						{saveLabel} <SaveBar.Shortcut>⌘S</SaveBar.Shortcut>
+					</SaveBar.Save>
+				</SaveBar>
 			</form>
 		);
 	};

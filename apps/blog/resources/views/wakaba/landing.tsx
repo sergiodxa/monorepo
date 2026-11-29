@@ -144,31 +144,33 @@ function Hero(handle: Handle) {
 	return () => {
 		let t = copyOf(handle);
 		return (
-			<LandingHero
-				id="top"
-				tone="plain"
-				align="center"
-				mediaPlacement="below"
-				eyebrow={t.hero.eyebrow}
-				title={t.hero.title}
-				description={t.hero.description}
-				actions={
-					<span
-						mix={[
-							hstack({ gap: 3, align: "center", justify: "center" }),
-							raw({ flexWrap: "wrap" }),
-						]}
-					>
-						<AppStoreCall />
-						<LinkButton href="#bonsai" variant="surface" mix={[landingCtaChrome()]}>
-							{t.hero.watch}
-							<ArrowDownIcon size={16} aria-hidden="true" />
-						</LinkButton>
-					</span>
-				}
-				note={t.hero.note}
-				media={<HeroStage />}
-			/>
+			<LandingHero id="top" tone="plain">
+				<LandingHero.Header layout="center">
+					<LandingHeader.Eyebrow>{t.hero.eyebrow}</LandingHeader.Eyebrow>
+					<LandingHeader.Title>{t.hero.title}</LandingHeader.Title>
+					{t.hero.description ? (
+						<LandingHeader.Description>{t.hero.description}</LandingHeader.Description>
+					) : null}
+					<LandingHeader.Actions>
+						<span
+							mix={[
+								hstack({ gap: 3, align: "center", justify: "center" }),
+								raw({ flexWrap: "wrap" }),
+							]}
+						>
+							<AppStoreCall />
+							<LinkButton href="#bonsai" variant="surface" mix={[landingCtaChrome()]}>
+								{t.hero.watch}
+								<ArrowDownIcon size={16} aria-hidden="true" />
+							</LinkButton>
+						</span>
+					</LandingHeader.Actions>
+					<LandingHeader.Note>{t.hero.note}</LandingHeader.Note>
+				</LandingHero.Header>
+				<LandingHero.Media>
+					<HeroStage />
+				</LandingHero.Media>
+			</LandingHero>
 		);
 	};
 }
@@ -448,8 +450,12 @@ function Companions(handle: Handle) {
 		let t = copyOf(handle);
 		return (
 			<LandingSection id="companions" tone="tinted" inset mix={[nearView(760)]}>
-				<LandingHeader eyebrow={t.companions.eyebrow} description={t.companions.description}>
-					{t.companions.title}
+				<LandingHeader>
+					<LandingHeader.Eyebrow>{t.companions.eyebrow}</LandingHeader.Eyebrow>
+					<LandingHeader.Title>{t.companions.title}</LandingHeader.Title>
+					{t.companions.description ? (
+						<LandingHeader.Description>{t.companions.description}</LandingHeader.Description>
+					) : null}
 				</LandingHeader>
 				<ul
 					mix={[
@@ -511,15 +517,22 @@ function Flashcards(handle: Handle) {
 	return () => {
 		let t = copyOf(handle);
 		return (
-			<FeatureBand
-				id="flashcards"
-				mix={[nearView(780)]}
-				layout="split"
-				lean="media"
-				eyebrow={t.flashcards.eyebrow}
-				title={t.flashcards.title}
-				description={t.flashcards.description}
-				media={
+			<FeatureBand id="flashcards" mix={[nearView(780)]} layout="split" lean="media">
+				<FeatureBand.Copy>
+					<LandingHeader>
+						<LandingHeader.Eyebrow>{t.flashcards.eyebrow}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{t.flashcards.title}</LandingHeader.Title>
+						{t.flashcards.description ? (
+							<LandingHeader.Description>{t.flashcards.description}</LandingHeader.Description>
+						) : null}
+					</LandingHeader>
+					<ul>
+						{t.flashcards.items.map((item) => (
+							<li key={item}>{item}</li>
+						))}
+					</ul>
+				</FeatureBand.Copy>
+				<FeatureBand.Media>
 					<div
 						mix={[
 							grid(),
@@ -536,13 +549,7 @@ function Flashcards(handle: Handle) {
 							<Phone screen="conjugations" />
 						</div>
 					</div>
-				}
-			>
-				<ul>
-					{t.flashcards.items.map((item) => (
-						<li key={item}>{item}</li>
-					))}
-				</ul>
+				</FeatureBand.Media>
 			</FeatureBand>
 		);
 	};
@@ -568,8 +575,12 @@ function Exercises(handle: Handle) {
 		let t = copyOf(handle);
 		return (
 			<LandingSection id="exercises" mix={[nearView(820)]}>
-				<LandingHeader eyebrow={t.exercises.eyebrow} description={t.exercises.description}>
-					{t.exercises.title}
+				<LandingHeader>
+					<LandingHeader.Eyebrow>{t.exercises.eyebrow}</LandingHeader.Eyebrow>
+					<LandingHeader.Title>{t.exercises.title}</LandingHeader.Title>
+					{t.exercises.description ? (
+						<LandingHeader.Description>{t.exercises.description}</LandingHeader.Description>
+					) : null}
 				</LandingHeader>
 				<Swipeable
 					label={t.exercises.listLabel}
@@ -613,16 +624,22 @@ function KanaTracing(handle: Handle) {
 	return () => {
 		let t = copyOf(handle);
 		return (
-			<FeatureBand
-				id="writing"
-				mix={[nearView(760)]}
-				layout="split"
-				tone="tinted"
-				inset
-				eyebrow={t.writing.eyebrow}
-				title={t.writing.title}
-				description={t.writing.description}
-				media={
+			<FeatureBand id="writing" mix={[nearView(760)]} layout="split" tone="tinted" inset>
+				<FeatureBand.Copy>
+					<LandingHeader>
+						<LandingHeader.Eyebrow>{t.writing.eyebrow}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{t.writing.title}</LandingHeader.Title>
+						{t.writing.description ? (
+							<LandingHeader.Description>{t.writing.description}</LandingHeader.Description>
+						) : null}
+					</LandingHeader>
+					<ul>
+						{t.writing.items.map((item) => (
+							<li key={item}>{item}</li>
+						))}
+					</ul>
+				</FeatureBand.Copy>
+				<FeatureBand.Media>
 					<div
 						mix={[
 							grid(),
@@ -639,13 +656,7 @@ function KanaTracing(handle: Handle) {
 							<Phone screen="stroke-guide" />
 						</div>
 					</div>
-				}
-			>
-				<ul>
-					{t.writing.items.map((item) => (
-						<li key={item}>{item}</li>
-					))}
-				</ul>
+				</FeatureBand.Media>
 			</FeatureBand>
 		);
 	};
@@ -744,8 +755,12 @@ function Details(handle: Handle) {
 		let t = copyOf(handle);
 		return (
 			<LandingSection id="details" mix={[nearView(1100)]}>
-				<LandingHeader eyebrow={t.details.eyebrow} description={t.details.description}>
-					{t.details.title}
+				<LandingHeader>
+					<LandingHeader.Eyebrow>{t.details.eyebrow}</LandingHeader.Eyebrow>
+					<LandingHeader.Title>{t.details.title}</LandingHeader.Title>
+					{t.details.description ? (
+						<LandingHeader.Description>{t.details.description}</LandingHeader.Description>
+					) : null}
 				</LandingHeader>
 				<ul
 					mix={[
@@ -811,12 +826,12 @@ function Widgets(handle: Handle) {
 		let t = copyOf(handle);
 		return (
 			<LandingSection id="widgets" tone="tinted" inset mix={[nearView(900)]}>
-				<LandingHeader
-					align="center"
-					eyebrow={t.widgets.eyebrow}
-					description={t.widgets.description}
-				>
-					{t.widgets.title}
+				<LandingHeader layout="center">
+					<LandingHeader.Eyebrow>{t.widgets.eyebrow}</LandingHeader.Eyebrow>
+					<LandingHeader.Title>{t.widgets.title}</LandingHeader.Title>
+					{t.widgets.description ? (
+						<LandingHeader.Description>{t.widgets.description}</LandingHeader.Description>
+					) : null}
 				</LandingHeader>
 				<div
 					mix={[
@@ -989,18 +1004,15 @@ function Privacy(handle: Handle) {
 							}),
 						]}
 					>
-						<LandingHeader
-							eyebrow={t.privacy.eyebrow}
-							description={
-								<>
-									{t.privacy.description}{" "}
-									<Link href={inLanguage(routes.wakaba.privacy.href(), t.locale)}>
-										{t.header.privacy}
-									</Link>
-								</>
-							}
-						>
-							{t.privacy.title}
+						<LandingHeader>
+							<LandingHeader.Eyebrow>{t.privacy.eyebrow}</LandingHeader.Eyebrow>
+							<LandingHeader.Title>{t.privacy.title}</LandingHeader.Title>
+							<LandingHeader.Description>
+								{t.privacy.description}{" "}
+								<Link href={inLanguage(routes.wakaba.privacy.href(), t.locale)}>
+									{t.header.privacy}
+								</Link>
+							</LandingHeader.Description>
 						</LandingHeader>
 						<div
 							mix={[
@@ -1059,53 +1071,54 @@ function Questions(handle: Handle) {
 	return () => {
 		let t = copyOf(handle);
 		return (
-			<FaqBand
-				id="faq"
-				columns={2}
-				eyebrow={t.faq.eyebrow}
-				title={
-					<span mix={[raw({ display: "inline-flex", alignItems: "center", gap: "0.75rem" })]}>
-						{t.faq.title}
-						<span mix={[raw({ flexShrink: "0", marginBlock: "-1rem" })]}>
-							<Mascot pose="tengu-welcome" size="sm" tilt={6} />
+			<FaqBand id="faq" columns={2}>
+				<LandingHeader>
+					<LandingHeader.Eyebrow>{t.faq.eyebrow}</LandingHeader.Eyebrow>
+					<LandingHeader.Title>
+						<span mix={[raw({ display: "inline-flex", alignItems: "center", gap: "0.75rem" })]}>
+							{t.faq.title}
+							<span mix={[raw({ flexShrink: "0", marginBlock: "-1rem" })]}>
+								<Mascot pose="tengu-welcome" size="sm" tilt={6} />
+							</span>
 						</span>
-					</span>
-				}
-			>
-				{t.faq.columns.map((column, index) => (
-					<Accordion
-						key={index}
-						mix={[
-							vstack({ gap: 3, align: "stretch" }),
-							raw({ borderBlockStartWidth: "0" }),
-							index > 0
-								? raw({
-										paddingBlockStart: "0.75rem",
-										"@container ui-landing-faq (min-width: 64rem)": { paddingBlockStart: "0" },
-									})
-								: [],
-						]}
-					>
-						{column.map(([question, answer]) => (
-							<Accordion.Item
-								key={question}
-								name={`wakaba-faq-${index}`}
-								mix={[
-									raw({ paddingInline: "1.25rem", backgroundColor: "var(--app-card)" }),
-									rounded("xl"),
-								]}
-							>
-								<Accordion.Trigger>
-									{question}
-									<ChevronDownIcon data-slot="icon" aria-hidden="true" />
-								</Accordion.Trigger>
-								<Accordion.Content>
-									<p>{answer}</p>
-								</Accordion.Content>
-							</Accordion.Item>
-						))}
-					</Accordion>
-				))}
+					</LandingHeader.Title>
+				</LandingHeader>
+				<FaqBand.Questions>
+					{t.faq.columns.map((column, index) => (
+						<Accordion
+							key={index}
+							mix={[
+								vstack({ gap: 3, align: "stretch" }),
+								raw({ borderBlockStartWidth: "0" }),
+								index > 0
+									? raw({
+											paddingBlockStart: "0.75rem",
+											"@container ui-landing-faq (min-width: 64rem)": { paddingBlockStart: "0" },
+										})
+									: [],
+							]}
+						>
+							{column.map(([question, answer]) => (
+								<Accordion.Item
+									key={question}
+									name={`wakaba-faq-${index}`}
+									mix={[
+										raw({ paddingInline: "1.25rem", backgroundColor: "var(--app-card)" }),
+										rounded("xl"),
+									]}
+								>
+									<Accordion.Trigger>
+										{question}
+										<ChevronDownIcon data-slot="icon" aria-hidden="true" />
+									</Accordion.Trigger>
+									<Accordion.Content>
+										<p>{answer}</p>
+									</Accordion.Content>
+								</Accordion.Item>
+							))}
+						</Accordion>
+					))}
+				</FaqBand.Questions>
 			</FaqBand>
 		);
 	};
@@ -1121,26 +1134,26 @@ function Download(handle: Handle) {
 	return () => {
 		let t = copyOf(handle);
 		return (
-			<ClosingCta
-				id="download"
-				spacing="compact"
-				tone="tinted"
-				inset
-				eyebrow={<CelebratingCompanions />}
-				title={t.closing.title}
-				description={t.closing.description}
-				actions={
-					<span mix={[vstack({ gap: 4, align: "center" })]}>
-						<AppStoreCall />
-						<Link
-							href={inLanguage(routes.wakaba.support.index.href(), t.locale)}
-							mix={[text("sm")]}
-						>
-							{t.closing.support}
-						</Link>
-					</span>
-				}
-			/>
+			<ClosingCta id="download" spacing="compact" tone="tinted" inset>
+				<LandingHeader layout="center">
+					<LandingHeader.Eyebrow>
+						<CelebratingCompanions />
+					</LandingHeader.Eyebrow>
+					<LandingHeader.Title>{t.closing.title}</LandingHeader.Title>
+					<LandingHeader.Description>{t.closing.description}</LandingHeader.Description>
+					<LandingHeader.Actions>
+						<span mix={[vstack({ gap: 4, align: "center" })]}>
+							<AppStoreCall />
+							<Link
+								href={inLanguage(routes.wakaba.support.index.href(), t.locale)}
+								mix={[text("sm")]}
+							>
+								{t.closing.support}
+							</Link>
+						</span>
+					</LandingHeader.Actions>
+				</LandingHeader>
+			</ClosingCta>
 		);
 	};
 }

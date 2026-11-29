@@ -15,12 +15,11 @@ import { raw } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
 import { text, truncate, weight } from "@sdxc/u/typography";
 import { Button, LinkButton } from "@sdxc/ui";
-import { EditorLayout } from "@sdxc/ui/app/editor-layout";
-import { FilterBar } from "@sdxc/ui/app/filter-bar";
 import { PageHeader } from "@sdxc/ui/app/page-header";
-import { SelectionBar } from "@sdxc/ui/app/selection-bar";
 import { Table } from "@sdxc/ui/app/table";
 
+import { CmsEditor } from "~/resources/components/cms-editor";
+import { CmsFilterBar, CmsPagination } from "~/resources/components/cms-list-bars";
 import { TeaserField } from "~/resources/components/teaser-field";
 import { CMSLayout } from "~/resources/layouts/cms";
 import { DateCell } from "~/resources/views/cms/cells";
@@ -33,11 +32,9 @@ import {
 } from "~/resources/views/cms/editor";
 import {
 	DeleteAction,
-	FILTER_LABELS,
 	ListEmpty,
 	ListKeys,
 	matchesSearch,
-	PAGINATION_LABELS,
 	pageOf,
 	readListQuery,
 	SORT_OPTIONS,
@@ -148,12 +145,12 @@ export function CMSArticlesIndexView() {
 		return (
 			<CMSLayout assets={assets} title="Articles" activePath={routes.cms.articles.index.href()}>
 				<div mix={[vstack({ gap: 4, align: "stretch" })]}>
-					<PageHeader
-						title="Articles"
-						description="Long-form posts, live and scheduled."
-						primaryAction={newArticle}
-					/>
-					<FilterBar
+					<PageHeader>
+						<PageHeader.Title>Articles</PageHeader.Title>
+						<PageHeader.Actions>{newArticle}</PageHeader.Actions>
+						<PageHeader.Description>Long-form posts, live and scheduled.</PageHeader.Description>
+					</PageHeader>
+					<CmsFilterBar
 						id={FILTER_ID}
 						url={query.url}
 						tabs={[
@@ -163,8 +160,6 @@ export function CMSArticlesIndexView() {
 						]}
 						search={{ label: "Search articles", placeholder: "Search by title or slug…" }}
 						sort={SORT_OPTIONS}
-						locale="en-US"
-						labels={FILTER_LABELS}
 					/>
 					{page.rows.length === 0 ? (
 						<ListEmpty
@@ -252,12 +247,7 @@ export function CMSArticlesIndexView() {
 									</Table>
 								</Table.Container>
 							</div>
-							<SelectionBar
-								target="articles-table"
-								pagination={page.pagination}
-								locale="en-US"
-								labels={PAGINATION_LABELS}
-							/>
+							<CmsPagination target="articles-table" pagination={page.pagination} />
 						</>
 					)}
 				</div>
@@ -279,7 +269,7 @@ export function CMSArticlesActionView() {
 
 		return (
 			<CMSLayout assets={assets} title={title} activePath={routes.cms.articles.index.href()}>
-				<EditorLayout
+				<CmsEditor
 					form={FORM_ID}
 					back={{ href: routes.cms.articles.index.href(), label: "Articles" }}
 					title={values.title || "New article"}
@@ -386,11 +376,8 @@ export function CMSArticlesActionView() {
 							) : null}
 						</div>
 					}
-					labels={{
-						settings: "Settings",
-						closeSettings: "Close settings",
-						sidebar: "Article settings",
-					}}
+					settingsLabel="Settings"
+					sidebarTitle="Article settings"
 					mix={[raw({ margin: "calc(-1 * var(--ui-app-gutter, 1rem))", inlineSize: "auto" })]}
 				>
 					<WritingColumn
@@ -412,7 +399,7 @@ export function CMSArticlesActionView() {
 						}}
 						saveLabel={saveLabel}
 					/>
-				</EditorLayout>
+				</CmsEditor>
 			</CMSLayout>
 		);
 	};

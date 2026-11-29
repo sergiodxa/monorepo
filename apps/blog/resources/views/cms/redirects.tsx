@@ -14,20 +14,17 @@ import { raw } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
 import { text } from "@sdxc/u/typography";
 import { Badge, Input, LinkButton, Select } from "@sdxc/ui";
-import { FilterBar } from "@sdxc/ui/app/filter-bar";
 import { PageHeader } from "@sdxc/ui/app/page-header";
-import { SelectionBar } from "@sdxc/ui/app/selection-bar";
 import { SettingsSection } from "@sdxc/ui/app/settings-section";
 import { Table } from "@sdxc/ui/app/table";
 
+import { CmsFilterBar, CmsPagination } from "~/resources/components/cms-list-bars";
 import { CMSLayout } from "~/resources/layouts/cms";
 import { PathCell } from "~/resources/views/cms/cells";
 import {
 	DeleteAction,
-	FILTER_LABELS,
 	ListEmpty,
 	matchesSearch,
-	PAGINATION_LABELS,
 	pageOf,
 	readListQuery,
 	statusTab,
@@ -110,12 +107,14 @@ export function CMSRedirectsIndexView() {
 		return (
 			<CMSLayout assets={assets} title="Redirects" activePath={routes.cms.redirects.index.href()}>
 				<div mix={[vstack({ gap: 4, align: "stretch" })]}>
-					<PageHeader
-						title="Redirects"
-						description="Old paths and the addresses they now send readers to."
-						primaryAction={newRedirect}
-					/>
-					<FilterBar
+					<PageHeader>
+						<PageHeader.Title>Redirects</PageHeader.Title>
+						<PageHeader.Actions>{newRedirect}</PageHeader.Actions>
+						<PageHeader.Description>
+							Old paths and the addresses they now send readers to.
+						</PageHeader.Description>
+					</PageHeader>
+					<CmsFilterBar
 						id={FILTER_ID}
 						url={query.url}
 						tabs={[
@@ -125,8 +124,6 @@ export function CMSRedirectsIndexView() {
 							),
 						]}
 						search={{ label: "Search redirects", placeholder: "Search by path…" }}
-						locale="en-US"
-						labels={FILTER_LABELS}
 					/>
 					{page.rows.length === 0 ? (
 						<ListEmpty
@@ -197,12 +194,7 @@ export function CMSRedirectsIndexView() {
 									</Table>
 								</Table.Container>
 							</div>
-							<SelectionBar
-								target="redirects-table"
-								pagination={page.pagination}
-								locale="en-US"
-								labels={PAGINATION_LABELS}
-							/>
+							<CmsPagination target="redirects-table" pagination={page.pagination} />
 						</>
 					)}
 				</div>
@@ -222,44 +214,59 @@ export function CMSRedirectsNewView() {
 		return (
 			<CMSLayout assets={assets} title={title} activePath={routes.cms.redirects.index.href()}>
 				<div mix={[vstack({ gap: 4, align: "stretch" })]}>
-					<PageHeader
-						title={title}
-						description={description}
-						crumbs={[
-							{ label: "Redirects", href: routes.cms.redirects.index.href() },
-							{ label: title },
-						]}
-						crumbsLabel="Breadcrumb"
-					/>
-					<SettingsSection
-						title="Redirect"
-						description="A request for the old path answers with the status code and the new address."
-						form={{ action }}
-						labels={{ save: "Create redirect" }}
-					>
-						<SettingsSection.Row
-							label="From"
-							description="The old path on this site, such as /old-post."
-							htmlFor="redirect-from"
-						>
-							<Input id="redirect-from" name="from" required />
-						</SettingsSection.Row>
-						<SettingsSection.Row
-							label="To"
-							description="A path on this site or a full URL."
-							htmlFor="redirect-to"
-						>
-							<Input id="redirect-to" name="to" required />
-						</SettingsSection.Row>
-						<SettingsSection.Row label="Status" htmlFor="redirect-status">
-							<Select id="redirect-status" name="status">
-								{STATUS_CODES.map(({ code, label }) => (
-									<Select.Option key={code} value={String(code)} selected={code === 302}>
-										{`${String(code)} ${label}`}
-									</Select.Option>
-								))}
-							</Select>
-						</SettingsSection.Row>
+					<PageHeader>
+						<PageHeader.Crumbs aria-label="Breadcrumb">
+							<PageHeader.Crumb href={routes.cms.redirects.index.href()}>
+								Redirects
+							</PageHeader.Crumb>
+							<PageHeader.Crumb current>{title}</PageHeader.Crumb>
+						</PageHeader.Crumbs>
+						<PageHeader.Parent href={routes.cms.redirects.index.href()}>
+							Redirects
+						</PageHeader.Parent>
+						<PageHeader.Title>{title}</PageHeader.Title>
+						<PageHeader.Description>{description}</PageHeader.Description>
+					</PageHeader>
+					<SettingsSection>
+						<SettingsSection.Header>
+							<SettingsSection.Title>Redirect</SettingsSection.Title>
+							<SettingsSection.Description>
+								A request for the old path answers with the status code and the new address.
+							</SettingsSection.Description>
+						</SettingsSection.Header>
+						<SettingsSection.Form action={action}>
+							<SettingsSection.Row>
+								<SettingsSection.Label for="redirect-from">From</SettingsSection.Label>
+								<SettingsSection.Help>
+									The old path on this site, such as /old-post.
+								</SettingsSection.Help>
+								<SettingsSection.Control>
+									<Input id="redirect-from" name="from" required />
+								</SettingsSection.Control>
+							</SettingsSection.Row>
+							<SettingsSection.Row>
+								<SettingsSection.Label for="redirect-to">To</SettingsSection.Label>
+								<SettingsSection.Help>A path on this site or a full URL.</SettingsSection.Help>
+								<SettingsSection.Control>
+									<Input id="redirect-to" name="to" required />
+								</SettingsSection.Control>
+							</SettingsSection.Row>
+							<SettingsSection.Row>
+								<SettingsSection.Label for="redirect-status">Status</SettingsSection.Label>
+								<SettingsSection.Control>
+									<Select id="redirect-status" name="status">
+										{STATUS_CODES.map(({ code, label }) => (
+											<Select.Option key={code} value={String(code)} selected={code === 302}>
+												{`${String(code)} ${label}`}
+											</Select.Option>
+										))}
+									</Select>
+								</SettingsSection.Control>
+							</SettingsSection.Row>
+							<SettingsSection.Footer>
+								<SettingsSection.Save>Create redirect</SettingsSection.Save>
+							</SettingsSection.Footer>
+						</SettingsSection.Form>
 					</SettingsSection>
 				</div>
 			</CMSLayout>

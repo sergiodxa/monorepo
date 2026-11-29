@@ -199,11 +199,15 @@ export function CMSDashboardView() {
 				toast={purgeResult ? PURGE_TOASTS[purgeResult] : undefined}
 			>
 				<div mix={[vstack({ gap: 6, align: "stretch" })]}>
-					<PageHeader
-						title="Dashboard"
-						description="What's on the site and what's waiting on you."
-						primaryAction={<NewMenu />}
-					/>
+					<PageHeader>
+						<PageHeader.Title>Dashboard</PageHeader.Title>
+						<PageHeader.Actions>
+							<NewMenu />
+						</PageHeader.Actions>
+						<PageHeader.Description>
+							What's on the site and what's waiting on you.
+						</PageHeader.Description>
+					</PageHeader>
 					<StatCard.Group variant="cards" aria-label="Posts on the site">
 						<StatCard href={routes.cms.articles.index.href()}>
 							<StatCard.Label>Articles</StatCard.Label>
@@ -276,15 +280,21 @@ export function CMSDashboardView() {
 										Clear the cache
 									</Button>
 								</div>
-								<Confirm
-									id={PURGE_DIALOG_ID}
-									title="Clear every cached page?"
-									description="Each page rebuilds on its next request, so the site works harder until the cache refills."
-									confirmLabel="Confirm clear"
-									cancelLabel="Cancel"
-									color="danger"
-									form={{ action: routes.cms.purgeCache.href(), method: "post" }}
-								/>
+								<Confirm id={PURGE_DIALOG_ID} color="danger">
+									<Confirm.Form action={routes.cms.purgeCache.href()} method="post">
+										<Confirm.Header>
+											<Confirm.Title>Clear every cached page?</Confirm.Title>
+											<Confirm.Description>
+												Each page rebuilds on its next request, so the site works harder until the
+												cache refills.
+											</Confirm.Description>
+										</Confirm.Header>
+										<Confirm.Footer>
+											<Confirm.Cancel>Cancel</Confirm.Cancel>
+											<Confirm.Action>Confirm clear</Confirm.Action>
+										</Confirm.Footer>
+									</Confirm.Form>
+								</Confirm>
 							</Panel>
 						</div>
 					</HeadingScope>

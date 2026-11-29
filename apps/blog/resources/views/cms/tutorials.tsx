@@ -15,12 +15,11 @@ import { raw } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
 import { overflowWrap, text, truncate, weight } from "@sdxc/u/typography";
 import { Button, Link, LinkButton } from "@sdxc/ui";
-import { EditorLayout } from "@sdxc/ui/app/editor-layout";
-import { FilterBar } from "@sdxc/ui/app/filter-bar";
 import { PageHeader } from "@sdxc/ui/app/page-header";
-import { SelectionBar } from "@sdxc/ui/app/selection-bar";
 import { Table } from "@sdxc/ui/app/table";
 
+import { CmsEditor } from "~/resources/components/cms-editor";
+import { CmsFilterBar, CmsPagination } from "~/resources/components/cms-list-bars";
 import { TeaserField } from "~/resources/components/teaser-field";
 import { CMSLayout } from "~/resources/layouts/cms";
 import { DateCell, TextCell } from "~/resources/views/cms/cells";
@@ -33,11 +32,9 @@ import {
 } from "~/resources/views/cms/editor";
 import {
 	DeleteAction,
-	FILTER_LABELS,
 	ListEmpty,
 	ListKeys,
 	matchesSearch,
-	PAGINATION_LABELS,
 	pageOf,
 	readListQuery,
 	SORT_OPTIONS,
@@ -151,12 +148,14 @@ export function CMSTutorialsIndexView() {
 		return (
 			<CMSLayout assets={assets} title="Tutorials" activePath={routes.cms.tutorials.index.href()}>
 				<div mix={[vstack({ gap: 4, align: "stretch" })]}>
-					<PageHeader
-						title="Tutorials"
-						description="Step-by-step guides, live and scheduled."
-						primaryAction={newTutorial}
-					/>
-					<FilterBar
+					<PageHeader>
+						<PageHeader.Title>Tutorials</PageHeader.Title>
+						<PageHeader.Actions>{newTutorial}</PageHeader.Actions>
+						<PageHeader.Description>
+							Step-by-step guides, live and scheduled.
+						</PageHeader.Description>
+					</PageHeader>
+					<CmsFilterBar
 						id={FILTER_ID}
 						url={query.url}
 						tabs={[
@@ -166,8 +165,6 @@ export function CMSTutorialsIndexView() {
 						]}
 						search={{ label: "Search tutorials", placeholder: "Search by title, slug or tag…" }}
 						sort={SORT_OPTIONS}
-						locale="en-US"
-						labels={FILTER_LABELS}
 					/>
 					{page.rows.length === 0 ? (
 						<ListEmpty
@@ -265,12 +262,7 @@ export function CMSTutorialsIndexView() {
 									</Table>
 								</Table.Container>
 							</div>
-							<SelectionBar
-								target="tutorials-table"
-								pagination={page.pagination}
-								locale="en-US"
-								labels={PAGINATION_LABELS}
-							/>
+							<CmsPagination target="tutorials-table" pagination={page.pagination} />
 						</>
 					)}
 				</div>
@@ -293,7 +285,7 @@ export function CMSTutorialsActionView() {
 
 		return (
 			<CMSLayout assets={assets} title={title} activePath={routes.cms.tutorials.index.href()}>
-				<EditorLayout
+				<CmsEditor
 					form={FORM_ID}
 					back={{ href: routes.cms.tutorials.index.href(), label: "Tutorials" }}
 					title={values.title || "New tutorial"}
@@ -400,11 +392,8 @@ export function CMSTutorialsActionView() {
 							) : null}
 						</div>
 					}
-					labels={{
-						settings: "Tutorial settings",
-						closeSettings: "Close settings",
-						sidebar: "Tutorial settings",
-					}}
+					settingsLabel="Tutorial settings"
+					sidebarTitle="Tutorial settings"
 					mix={[raw({ margin: "calc(-1 * var(--ui-app-gutter, 1rem))", inlineSize: "auto" })]}
 				>
 					<WritingColumn
@@ -430,7 +419,7 @@ export function CMSTutorialsActionView() {
 						}}
 						saveLabel={saveLabel}
 					/>
-				</EditorLayout>
+				</CmsEditor>
 			</CMSLayout>
 		);
 	};

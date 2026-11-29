@@ -416,22 +416,24 @@ function Contact(handle: Handle<PressView.ContactProps>) {
 					mix={[grid(), gap(4), at("md", gridTemplate({ columns: repeat(2, "minmax(0, 1fr)") }))]}
 				>
 					<TextField
-						label={copy.fields.name}
 						name="name"
 						autoComplete="name"
 						required
 						maxLength={PRESS_LIMITS.name}
 						defaultValue={values.name}
-					/>
+					>
+						<TextField.Label>{copy.fields.name}</TextField.Label>
+					</TextField>
 					<TextField
-						label={copy.fields.email}
 						name="email"
 						type="email"
 						autoComplete="email"
 						required
 						maxLength={PRESS_LIMITS.email}
 						defaultValue={values.email}
-					/>
+					>
+						<TextField.Label>{copy.fields.email}</TextField.Label>
+					</TextField>
 					<div mix={[grid(), gap(2)]}>
 						<Label htmlFor="press-kind">{copy.fields.kind}</Label>
 						<Select
@@ -456,13 +458,14 @@ function Contact(handle: Handle<PressView.ContactProps>) {
 						{kindError ? <FieldError id="press-kind-error">{kindError}</FieldError> : null}
 					</div>
 					<TextField
-						label={copy.fields.event}
 						name="event"
 						autoComplete="off"
 						placeholder={copy.fields.eventPlaceholder}
 						maxLength={PRESS_LIMITS.event}
 						defaultValue={values.event}
-					/>
+					>
+						<TextField.Label>{copy.fields.event}</TextField.Label>
+					</TextField>
 				</div>
 
 				<div mix={[grid(), gap(2)]}>

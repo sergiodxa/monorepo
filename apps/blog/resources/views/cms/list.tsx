@@ -13,10 +13,10 @@ import { TrashIcon } from "@sdxc/icons";
 import { Button, Confirm, LinkButton } from "@sdxc/ui";
 import { clearFiltersHref, setParamHref } from "@sdxc/ui/app";
 import { Empty } from "@sdxc/ui/app/empty";
-import { FilterBar } from "@sdxc/ui/app/filter-bar";
-import { SelectionBar } from "@sdxc/ui/app/selection-bar";
 import { Table } from "@sdxc/ui/app/table";
 import { HeadingScope } from "@sdxc/ui/heading-scope";
+
+import type { CmsPage } from "~/resources/components/cms-list-bars";
 
 import { currentRequest } from "~/app/http/current-request";
 import { parseTimestamp } from "~/app/models/post-values";
@@ -131,7 +131,7 @@ export const DATE_SORT_OPTIONS = {
 /** One page of rows, with the footer's range and the links either side of it. */
 export interface ListPage<T> {
 	rows: T[];
-	pagination: SelectionBar.Pagination;
+	pagination: CmsPage;
 }
 
 /**
@@ -177,29 +177,6 @@ export function statusTab(query: ListQuery, value: string, label: string, count:
 		current: query.status === value,
 	};
 }
-
-/** The filter bar's strings, shared by every CMS list. */
-export const FILTER_LABELS: FilterBar.Labels = {
-	toolbar: "Filter",
-	tabs: "Status",
-	filters: "Filters",
-	apply: "Apply",
-	is: "is",
-	isAnyOf: "is any of",
-	clear: "Clear filters",
-	remove: (field, values) => `Remove ${field}: ${values}`,
-	options: "View",
-};
-
-/** The footer's strings; the CMS lists select nothing, so only the pagination ones show. */
-export const PAGINATION_LABELS: SelectionBar.Labels = {
-	toolbar: "Pages",
-	clear: "Clear selection",
-	selected: "{count} selected",
-	cleared: "Selection cleared",
-	previous: "Previous page",
-	next: "Next page",
-};
 
 /** Props accepted by {@link ListKeys}. */
 interface ListKeysProps {
@@ -327,23 +304,21 @@ export function DeleteAction(handle: Handle<DeleteActionProps>) {
 					{prominent ? <TrashIcon size={16} aria-hidden="true" /> : null}
 					Delete
 				</Button>
-				<Confirm
-					id={dialog}
-					title={`Delete this ${noun}?`}
-					description={
-						<>
-							<strong>{name}</strong> {consequence}
-						</>
-					}
-					confirmLabel={`Delete ${noun}`}
-					cancelLabel="Cancel"
-					color="danger"
-					form={{
-						action,
-						method: "post",
-						fields: <input type="hidden" name="_method" value="DELETE" />,
-					}}
-				/>
+				<Confirm id={dialog} color="danger">
+					<Confirm.Form action={action} method="post">
+						<input type="hidden" name="_method" value="DELETE" />
+						<Confirm.Header>
+							<Confirm.Title>{`Delete this ${noun}?`}</Confirm.Title>
+							<Confirm.Description>
+								<strong>{name}</strong> {consequence}
+							</Confirm.Description>
+						</Confirm.Header>
+						<Confirm.Footer>
+							<Confirm.Cancel>Cancel</Confirm.Cancel>
+							<Confirm.Action>{`Delete ${noun}`}</Confirm.Action>
+						</Confirm.Footer>
+					</Confirm.Form>
+				</Confirm>
 			</>
 		);
 	};

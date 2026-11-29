@@ -17,20 +17,17 @@ import { lineClamp, text, truncate, weight } from "@sdxc/u/typography";
 import { Badge, Button } from "@sdxc/ui";
 import { setParamHref } from "@sdxc/ui/app";
 import { Empty } from "@sdxc/ui/app/empty";
-import { FilterBar } from "@sdxc/ui/app/filter-bar";
 import { PageHeader } from "@sdxc/ui/app/page-header";
-import { SelectionBar } from "@sdxc/ui/app/selection-bar";
 import { Table } from "@sdxc/ui/app/table";
 import { HeadingScope } from "@sdxc/ui/heading-scope";
 
+import { CmsFilterBar, CmsPagination } from "~/resources/components/cms-list-bars";
 import { CMSLayout } from "~/resources/layouts/cms";
 import { DateCell, PathCell } from "~/resources/views/cms/cells";
 import {
-	FILTER_LABELS,
 	ListEmpty,
 	ListKeys,
 	matchesSearch,
-	PAGINATION_LABELS,
 	pageOf,
 	readListQuery,
 	sortRows,
@@ -209,11 +206,13 @@ export function CMSWebmentionsView() {
 				activePath={routes.cms.webmentions.index.href()}
 			>
 				<div mix={[vstack({ gap: 4, align: "stretch" })]}>
-					<PageHeader
-						title="Webmentions"
-						description="Replies, likes and links from other sites, waiting for your decision."
-					/>
-					<FilterBar
+					<PageHeader>
+						<PageHeader.Title>Webmentions</PageHeader.Title>
+						<PageHeader.Description>
+							Replies, likes and links from other sites, waiting for your decision.
+						</PageHeader.Description>
+					</PageHeader>
+					<CmsFilterBar
 						id={FILTER_ID}
 						url={query.url}
 						tabs={QUEUES.map((queue) => ({
@@ -224,8 +223,6 @@ export function CMSWebmentionsView() {
 						}))}
 						search={{ label: "Search mentions", placeholder: "Search by author, site or text…" }}
 						sort={SORT}
-						locale="en-US"
-						labels={FILTER_LABELS}
 					/>
 					{page.rows.length === 0 && query.q === "" ? <QueueEmpty status={model.status} /> : null}
 					{page.rows.length === 0 && query.q !== "" ? (
@@ -368,12 +365,7 @@ export function CMSWebmentionsView() {
 									</Table>
 								</Table.Container>
 							</div>
-							<SelectionBar
-								target="webmentions-table"
-								pagination={page.pagination}
-								locale="en-US"
-								labels={PAGINATION_LABELS}
-							/>
+							<CmsPagination target="webmentions-table" pagination={page.pagination} />
 						</>
 					) : null}
 				</div>

@@ -86,7 +86,7 @@ const PALETTE_ID = "cms-palette";
 const HELP_ID = "cms-keys";
 
 /** Every string the shell shows or announces. */
-const SHELL_LABELS: AppShell.Labels = {
+const SHELL_LABELS = {
 	nav: "CMS",
 	skip: "Skip to content",
 	menu: "Open navigation",
@@ -251,35 +251,31 @@ export function CMSLayout(handle: Handle<CMSLayout.Props>) {
 
 		return (
 			<DocumentLayout assets={assets} title={`${title} · CMS`} bodyMix={[m(0), font("sans")]}>
-				<AppShell
-					id="cms-shell"
-					labels={SHELL_LABELS}
-					collapsed={collapsed}
-					workspace={
-						<AppShell.Identity
-							avatar={
-								<Avatar>
-									<Avatar.Image src={routes.wellKnown.avatar.href()} alt="" />
-									<Avatar.Fallback>SX</Avatar.Fallback>
-								</Avatar>
-							}
-							name={new URL(PROFILE.canonical.origin).host}
-							detail="CMS"
-							chevron={false}
-							disabled
-						/>
-					}
-					nav={
-						<>
+				<AppShell id="cms-shell" collapsed={collapsed}>
+					<AppShell.Skip>{SHELL_LABELS.skip}</AppShell.Skip>
+					<AppShell.Sidebar aria-label={SHELL_LABELS.nav}>
+						<AppShell.SidebarHeader closeLabel={SHELL_LABELS.close}>
+							<AppShell.Identity
+								avatar={
+									<Avatar>
+										<Avatar.Image src={routes.wellKnown.avatar.href()} alt="" />
+										<Avatar.Fallback>SX</Avatar.Fallback>
+									</Avatar>
+								}
+								name={new URL(PROFILE.canonical.origin).host}
+								detail="CMS"
+								chevron={false}
+								disabled
+							/>
+						</AppShell.SidebarHeader>
+						<AppShell.Nav aria-label={SHELL_LABELS.nav}>
 							<AppShell.Group>{items([dashboard])}</AppShell.Group>
 							<AppShell.Group title="Write">{items(WRITE)}</AppShell.Group>
 							<AppShell.Group title="Library">{items(library)}</AppShell.Group>
 							<AppShell.Group title="Site">{items(site)}</AppShell.Group>
-						</>
-					}
-					footer={
-						user === null ? undefined : (
-							<>
+						</AppShell.Nav>
+						{user === null ? null : (
+							<AppShell.SidebarFooter>
 								<AppShell.Identity
 									avatar={
 										<Avatar>
@@ -302,84 +298,107 @@ export function CMSLayout(handle: Handle<CMSLayout.Props>) {
 									<Menu.Item href={routes.feed.href()}>View the site</Menu.Item>
 									<Menu.Item href={routes.auth.logout.index.href()}>Sign out</Menu.Item>
 								</Menu>
-							</>
-						)
-					}
-					topbar={
-						<div mix={[hstack({ gap: 2 }), grow(), justify("end")]}>
-							<CommandPalette.Trigger for={PALETTE_ID}>Search or jump to…</CommandPalette.Trigger>
-							<Button
-								variant="ghost"
-								color="neutral"
-								size="sm"
-								commandfor={HELP_ID}
-								command="show-modal"
-								aria-label="Keyboard shortcuts"
+							</AppShell.SidebarFooter>
+						)}
+					</AppShell.Sidebar>
+					<AppShell.Content>
+						<AppShell.Topbar menuLabel={SHELL_LABELS.menu} collapseLabel={SHELL_LABELS.collapse}>
+							<div mix={[hstack({ gap: 2 }), grow(), justify("end")]}>
+								<CommandPalette.Trigger for={PALETTE_ID}>Search or jump to…</CommandPalette.Trigger>
+								<Button
+									variant="ghost"
+									color="neutral"
+									size="sm"
+									commandfor={HELP_ID}
+									command="show-modal"
+									aria-label="Keyboard shortcuts"
+								>
+									<KeyboardIcon size={16} aria-hidden="true" />
+								</Button>
+							</div>
+						</AppShell.Topbar>
+						<AppShell.Main>
+							{children}
+							<Toasts labels={{ region: "Notifications", dismiss: "Dismiss" }} initial={toasts} />
+							<CommandPalette
+								id={PALETTE_ID}
+								remember="blog-cms:palette"
+								labels={{
+									title: "Command palette",
+									open: "Open command palette",
+									placeholder: "Search screens and commands…",
+									results: "Results",
+									back: "Back",
+									close: "Close",
+								}}
 							>
-								<KeyboardIcon size={16} aria-hidden="true" />
-							</Button>
-						</div>
-					}
-				>
-					{children}
-					<Toasts labels={{ region: "Notifications", dismiss: "Dismiss" }} initial={toasts} />
-					<CommandPalette
-						id={PALETTE_ID}
-						remember="blog-cms:palette"
-						labels={{
-							title: "Command palette",
-							open: "Open command palette",
-							placeholder: "Search screens and commands…",
-							recent: "Recent",
-							noResults: "No matches",
-							noResultsHint: "Try a screen's name, such as Articles or Redirects.",
-							results: "Results",
-							back: "Back",
-							close: "Close",
-						}}
-					>
-						<CommandPalette.Group heading="Go to">
-							{[dashboard, ...WRITE, ...library, ...site].map((item) => (
-								<CommandPalette.Item
-									key={item.href}
-									id={`go:${item.href}`}
-									title={item.label}
-									href={item.href}
-									icon={item.icon}
-									shortcut={item.shortcut}
-								/>
-							))}
-							<CommandPalette.Item
-								id="go:site"
-								title="View the site"
-								href={routes.feed.href()}
-								icon={<ExternalLinkIcon />}
+								<CommandPalette.List>
+									<CommandPalette.Recent>Recent</CommandPalette.Recent>
+									<CommandPalette.Group>
+										<CommandPalette.GroupHeading>Go to</CommandPalette.GroupHeading>
+										{[dashboard, ...WRITE, ...library, ...site].map((item) => (
+											<CommandPalette.Item
+												key={item.href}
+												id={`go:${item.href}`}
+												label={item.label}
+												href={item.href}
+												shortcut={item.shortcut}
+											>
+												<CommandPalette.ItemIcon>{item.icon}</CommandPalette.ItemIcon>
+												<CommandPalette.ItemTitle>{item.label}</CommandPalette.ItemTitle>
+											</CommandPalette.Item>
+										))}
+										<CommandPalette.Item
+											id="go:site"
+											label="View the site"
+											href={routes.feed.href()}
+										>
+											<CommandPalette.ItemIcon>
+												<ExternalLinkIcon />
+											</CommandPalette.ItemIcon>
+											<CommandPalette.ItemTitle>View the site</CommandPalette.ItemTitle>
+										</CommandPalette.Item>
+									</CommandPalette.Group>
+									<CommandPalette.Group>
+										<CommandPalette.GroupHeading>Create</CommandPalette.GroupHeading>
+										{CMS_CREATE.map((item) => (
+											<CommandPalette.Item
+												key={item.href}
+												id={`create:${item.href}`}
+												label={item.label}
+												href={item.href}
+											>
+												<CommandPalette.ItemIcon>
+													<PlusIcon />
+												</CommandPalette.ItemIcon>
+												<CommandPalette.ItemTitle>{item.label}</CommandPalette.ItemTitle>
+											</CommandPalette.Item>
+										))}
+									</CommandPalette.Group>
+								</CommandPalette.List>
+								<CommandPalette.Empty>
+									<CommandPalette.EmptyTitle>
+										No matches <CommandPalette.Query />
+									</CommandPalette.EmptyTitle>
+									<CommandPalette.EmptyHint>
+										Try a screen's name, such as Articles or Redirects.
+									</CommandPalette.EmptyHint>
+								</CommandPalette.Empty>
+							</CommandPalette>
+							<KeyboardHelp
+								id={HELP_ID}
+								labels={{
+									title: "Keyboard shortcuts",
+									description: "Every key this screen answers.",
+									close: "Close",
+									or: "or",
+									open: "Show keyboard shortcuts",
+									general: "General",
+									other: "Other",
+								}}
 							/>
-						</CommandPalette.Group>
-						<CommandPalette.Group heading="Create">
-							{CMS_CREATE.map((item) => (
-								<CommandPalette.Item
-									key={item.href}
-									id={`create:${item.href}`}
-									title={item.label}
-									href={item.href}
-									icon={<PlusIcon />}
-								/>
-							))}
-						</CommandPalette.Group>
-					</CommandPalette>
-					<KeyboardHelp
-						id={HELP_ID}
-						labels={{
-							title: "Keyboard shortcuts",
-							description: "Every key this screen answers.",
-							close: "Close",
-							or: "or",
-							open: "Show keyboard shortcuts",
-							general: "General",
-							other: "Other",
-						}}
-					/>
+						</AppShell.Main>
+					</AppShell.Content>
 				</AppShell>
 			</DocumentLayout>
 		);

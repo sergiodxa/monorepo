@@ -17,21 +17,18 @@ import { raw } from "@sdxc/u/general";
 import { flexWrap, hstack, vstack } from "@sdxc/u/layout";
 import { text, truncate, weight } from "@sdxc/u/typography";
 import { Alert, Button, Form, Input, Label, Link, LinkButton, TextArea } from "@sdxc/ui";
-import { FilterBar } from "@sdxc/ui/app/filter-bar";
 import { PageHeader } from "@sdxc/ui/app/page-header";
-import { SelectionBar } from "@sdxc/ui/app/selection-bar";
 import { SettingsSection } from "@sdxc/ui/app/settings-section";
 import { Table } from "@sdxc/ui/app/table";
 
+import { CmsFilterBar, CmsPagination } from "~/resources/components/cms-list-bars";
 import { CMSLayout } from "~/resources/layouts/cms";
 import { DateCell } from "~/resources/views/cms/cells";
 import {
 	DeleteAction,
-	FILTER_LABELS,
 	ListEmpty,
 	ListKeys,
 	matchesSearch,
-	PAGINATION_LABELS,
 	pageOf,
 	readListQuery,
 	SORT_OPTIONS,
@@ -205,11 +202,11 @@ function BookmarkStatusCell(handle: Handle<{ item: CMSBookmarksIndexView.Item }>
 		let { item } = handle.props;
 		let status = statusOf(item);
 		return (
-			<Table.StatusCell
-				color={status.color}
-				detail={item.httpStatus === null ? undefined : String(item.httpStatus)}
-			>
+			<Table.StatusCell color={status.color}>
 				{status.label}
+				{item.httpStatus === null ? null : (
+					<Table.StatusDetail>{String(item.httpStatus)}</Table.StatusDetail>
+				)}
 			</Table.StatusCell>
 		);
 	};
@@ -239,13 +236,15 @@ export function CMSBookmarksIndexView() {
 		return (
 			<CMSLayout assets={assets} title="Bookmarks" activePath={routes.cms.bookmarks.index.href()}>
 				<div mix={[vstack({ gap: 4, align: "stretch" })]}>
-					<PageHeader
-						title="Bookmarks"
-						description="Pages worth keeping, checked every week for moves and dead links."
-						primaryAction={newBookmark}
-					/>
+					<PageHeader>
+						<PageHeader.Title>Bookmarks</PageHeader.Title>
+						<PageHeader.Actions>{newBookmark}</PageHeader.Actions>
+						<PageHeader.Description>
+							Pages worth keeping, checked every week for moves and dead links.
+						</PageHeader.Description>
+					</PageHeader>
 					<QuickBookmarkForm />
-					<FilterBar
+					<CmsFilterBar
 						id={FILTER_ID}
 						url={query.url}
 						tabs={[
@@ -254,8 +253,6 @@ export function CMSBookmarksIndexView() {
 						]}
 						search={{ label: "Search bookmarks", placeholder: "Search by title or URL…" }}
 						sort={SORT_OPTIONS}
-						locale="en-US"
-						labels={FILTER_LABELS}
 					/>
 					{page.rows.length === 0 ? (
 						<ListEmpty
@@ -341,12 +338,7 @@ export function CMSBookmarksIndexView() {
 									</Table>
 								</Table.Container>
 							</div>
-							<SelectionBar
-								target="bookmarks-table"
-								pagination={page.pagination}
-								locale="en-US"
-								labels={PAGINATION_LABELS}
-							/>
+							<CmsPagination target="bookmarks-table" pagination={page.pagination} />
 						</>
 					)}
 				</div>
@@ -418,41 +410,43 @@ export function CMSBookmarksActionView() {
 		return (
 			<CMSLayout assets={assets} title={model.title} activePath={routes.cms.bookmarks.index.href()}>
 				<div mix={[vstack({ gap: 4, align: "stretch" })]}>
-					<PageHeader
-						crumbs={[
-							{ label: "Bookmarks", href: routes.cms.bookmarks.index.href() },
-							{ label: model.title },
-						]}
-						crumbsLabel="Breadcrumb"
-						title={model.title}
-						description={description}
-						actions={
-							<>
-								{editing && values.url ? (
-									<LinkButton
-										href={normalizeBookmarkHref(values.url)}
-										target="_blank"
-										rel="noopener"
-										variant="outline"
-										color="neutral"
-										size="sm"
-									>
-										<ExternalLinkIcon size={16} aria-hidden="true" />
-										Visit
-									</LinkButton>
-								) : null}
-								{deleteAction ? (
-									<DeleteAction
-										id="bookmark"
-										name={values.title || values.url}
-										noun="bookmark"
-										action={deleteAction}
-										prominent
-									/>
-								) : null}
-							</>
-						}
-					/>
+					<PageHeader>
+						<PageHeader.Crumbs aria-label="Breadcrumb">
+							<PageHeader.Crumb href={routes.cms.bookmarks.index.href()}>
+								Bookmarks
+							</PageHeader.Crumb>
+							<PageHeader.Crumb current>{model.title}</PageHeader.Crumb>
+						</PageHeader.Crumbs>
+						<PageHeader.Parent href={routes.cms.bookmarks.index.href()}>
+							Bookmarks
+						</PageHeader.Parent>
+						<PageHeader.Title>{model.title}</PageHeader.Title>
+						<PageHeader.Description>{description}</PageHeader.Description>
+						<PageHeader.Actions>
+							{editing && values.url ? (
+								<LinkButton
+									href={normalizeBookmarkHref(values.url)}
+									target="_blank"
+									rel="noopener"
+									variant="outline"
+									color="neutral"
+									size="sm"
+								>
+									<ExternalLinkIcon size={16} aria-hidden="true" />
+									Visit
+								</LinkButton>
+							) : null}
+							{deleteAction ? (
+								<DeleteAction
+									id="bookmark"
+									name={values.title || values.url}
+									noun="bookmark"
+									action={deleteAction}
+									prominent
+								/>
+							) : null}
+						</PageHeader.Actions>
+					</PageHeader>
 
 					{notice ? (
 						<Alert color="warning" role="status">
@@ -476,47 +470,58 @@ export function CMSBookmarksActionView() {
 						</Alert>
 					) : null}
 
-					<SettingsSection
-						title="Bookmark"
-						description="A title or description left empty is read from the page when you save."
-						form={{
-							action,
-							fields: editing ? <input type="hidden" name="_method" value="PUT" /> : undefined,
-						}}
-						labels={{ save: submitLabel }}
-					>
-						<SettingsSection.Row label="URL" htmlFor="bookmark-url">
-							<Input
-								id="bookmark-url"
-								name="url"
-								type="text"
-								inputMode="url"
-								autoComplete="off"
-								defaultValue={values.url}
-								required
-							/>
-						</SettingsSection.Row>
-						<SettingsSection.Row label="Title" htmlFor="bookmark-title">
-							<Input
-								id="bookmark-title"
-								name="title"
-								defaultValue={values.title}
-								placeholder="Read from the page"
-							/>
-						</SettingsSection.Row>
-						<SettingsSection.Row
-							layout="stacked"
-							label="Description"
-							htmlFor="bookmark-description"
-						>
-							<TextArea
-								id="bookmark-description"
-								name="description"
-								rows={3}
-								defaultValue={values.description}
-								placeholder="Read from the page"
-							/>
-						</SettingsSection.Row>
+					<SettingsSection>
+						<SettingsSection.Header>
+							<SettingsSection.Title>Bookmark</SettingsSection.Title>
+							<SettingsSection.Description>
+								A title or description left empty is read from the page when you save.
+							</SettingsSection.Description>
+						</SettingsSection.Header>
+						<SettingsSection.Form action={action}>
+							{editing ? <input type="hidden" name="_method" value="PUT" /> : null}
+							<SettingsSection.Row>
+								<SettingsSection.Label for="bookmark-url">URL</SettingsSection.Label>
+								<SettingsSection.Control>
+									<Input
+										id="bookmark-url"
+										name="url"
+										type="text"
+										inputMode="url"
+										autoComplete="off"
+										defaultValue={values.url}
+										required
+									/>
+								</SettingsSection.Control>
+							</SettingsSection.Row>
+							<SettingsSection.Row>
+								<SettingsSection.Label for="bookmark-title">Title</SettingsSection.Label>
+								<SettingsSection.Control>
+									<Input
+										id="bookmark-title"
+										name="title"
+										defaultValue={values.title}
+										placeholder="Read from the page"
+									/>
+								</SettingsSection.Control>
+							</SettingsSection.Row>
+							<SettingsSection.Row layout="stacked">
+								<SettingsSection.Label for="bookmark-description">
+									Description
+								</SettingsSection.Label>
+								<SettingsSection.Control>
+									<TextArea
+										id="bookmark-description"
+										name="description"
+										rows={3}
+										defaultValue={values.description}
+										placeholder="Read from the page"
+									/>
+								</SettingsSection.Control>
+							</SettingsSection.Row>
+							<SettingsSection.Footer>
+								<SettingsSection.Save>{submitLabel}</SettingsSection.Save>
+							</SettingsSection.Footer>
+						</SettingsSection.Form>
 					</SettingsSection>
 				</div>
 			</CMSLayout>
