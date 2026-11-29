@@ -8,15 +8,27 @@
  */
 
 import type {} from "@vitest/browser-playwright";
+import type { Handle } from "remix/component";
 
 import { render } from "remix/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 
 import { SettingsLayout } from "./settings-layout.js";
 
-const LABELS: SettingsLayout.Labels = { nav: "Settings", back: "Settings" };
+/** One section of a test's nav. */
+interface Item {
+	href: string;
+	label: string;
+	current?: boolean;
+}
 
-const NAV: ReadonlyArray<SettingsLayout.Group> = [
+/** A run of sections under a heading. */
+interface Group {
+	label?: string;
+	items: Item[];
+}
+
+const NAV: ReadonlyArray<Group> = [
 	{
 		label: "Workspace",
 		items: [
@@ -28,26 +40,45 @@ const NAV: ReadonlyArray<SettingsLayout.Group> = [
 	{ label: "Account", items: [{ href: "/settings/profile", label: "Profile" }] },
 ];
 
+/** Draws a test's nav groups as the layout's parts. */
+function Nav(handle: Handle<{ sections: ReadonlyArray<Group> }>) {
+	return () => (
+		<SettingsLayout.Nav aria-label="Settings">
+			{handle.props.sections.map((group) => (
+				<SettingsLayout.Group>
+					{group.label ? (
+						<SettingsLayout.GroupLabel>{group.label}</SettingsLayout.GroupLabel>
+					) : null}
+					{group.items.map((item) => (
+						<SettingsLayout.Item href={item.href} current={item.current}>
+							{item.label}
+						</SettingsLayout.Item>
+					))}
+				</SettingsLayout.Group>
+			))}
+		</SettingsLayout.Nav>
+	);
+}
+
 /**
  * Mounts the layout on `page` in a host `width` pixels wide and returns the host; `sections`
  * set to `null` mounts it without a nav, the way a swapped app-shell panel uses it.
  */
 function mount(
 	width: number,
-	page: "index" | "section" = "section",
-	sections: ReadonlyArray<SettingsLayout.Group> | null = NAV,
+	page: SettingsLayout.Page = "section",
+	sections: ReadonlyArray<Group> | null = NAV,
 ): HTMLElement {
 	let host = document.createElement("div");
 	host.style.width = `${width}px`;
 	document.body.appendChild(host);
 	render(
-		<SettingsLayout
-			sections={sections ?? undefined}
-			page={page}
-			backHref="/settings"
-			labels={LABELS}
-		>
-			<h1>Monitor defaults</h1>
+		<SettingsLayout page={page}>
+			{sections ? <Nav sections={sections} /> : null}
+			<SettingsLayout.Content>
+				<SettingsLayout.Back href="/settings">Settings</SettingsLayout.Back>
+				<h1>Monitor defaults</h1>
+			</SettingsLayout.Content>
 		</SettingsLayout>,
 		{ container: host },
 	);
@@ -154,12 +185,25 @@ describe("SettingsLayout", () => {
 		expect(shown(content)).toBe(true);
 	});
 
+	test("names each group's list by its label, and leaves an unlabelled list unnamed", () => {
+		let host = mount(1024, "section", [...NAV, { items: [{ href: "/x", label: "X" }] }]);
+		let lists = [...host.querySelectorAll("ul")];
+		expect(document.getElementById(lists[0]!.getAttribute("aria-labelledby")!)?.textContent).toBe(
+			"Workspace",
+		);
+		expect(lists[2]!.hasAttribute("aria-labelledby")).toBe(false);
+	});
+
 	test("aims the section links and the back link at the frame it is given", () => {
 		let host = document.createElement("div");
 		document.body.appendChild(host);
 		render(
-			<SettingsLayout sections={NAV} backHref="/settings" frame="main" labels={LABELS}>
-				<h1>Monitor defaults</h1>
+			<SettingsLayout frame="main">
+				<Nav sections={NAV} />
+				<SettingsLayout.Content>
+					<SettingsLayout.Back href="/settings">Settings</SettingsLayout.Back>
+					<h1>Monitor defaults</h1>
+				</SettingsLayout.Content>
 			</SettingsLayout>,
 			{ container: host },
 		);
