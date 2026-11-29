@@ -56,20 +56,11 @@ export namespace FileTrigger {
 	export type Size = "sm" | "md" | "lg";
 
 	/**
-	 * Per-part styling for the elements this component composes besides its
-	 * own host `<input>`.
-	 */
-	export interface PartsProps {
-		/** Styling for the `<label>` rendering as the trigger's visible, pressable surface. */
-		trigger?: TagProps<"label">["mix"];
-	}
-
-	/**
 	 * Props accepted by {@link FileTrigger}. Every native `<input type="file">`
-	 * attribute applies unchanged except `type` (fixed `"file"`), `role` (not
-	 * overridable on a file input), and `size` (repurposed for visual size).
+	 * attribute reaches the input except `type` (fixed `"file"`), `role` and `size` (the
+	 * visual size); `mix` styles the visible `<label>`, where the input's `change` bubbles.
 	 */
-	export interface Props extends Omit<TagProps<"input">, "type" | "role" | "size"> {
+	export interface Props extends Omit<TagProps<"input">, "type" | "role" | "size" | "mix"> {
 		/** Semantic color role. Defaults to {@link DEFAULT_COLOR}. */
 		color?: Color;
 		/** Visual weight. Defaults to {@link DEFAULT_VARIANT}. */
@@ -87,8 +78,8 @@ export namespace FileTrigger {
 		 * the platform's label-to-control association reaches the input on click.
 		 */
 		children?: RemixNode;
-		/** Per-part styling for this component's internally composed elements. */
-		parts?: PartsProps;
+		/** Styling and behavior for the visible `<label>`. */
+		mix?: TagProps<"label">["mix"];
 	}
 }
 
@@ -112,7 +103,7 @@ export namespace FileTrigger {
  */
 export function FileTrigger(handle: Handle<FileTrigger.Props>) {
 	return () => {
-		let { color, variant, size, acceptDirectory, children, parts, mix, ...rest } = handle.props;
+		let { color, variant, size, acceptDirectory, children, mix, ...rest } = handle.props;
 		let resolvedColor = color ?? DEFAULT_COLOR;
 		let resolvedVariant = variant ?? DEFAULT_VARIANT;
 		let resolvedSize = size ?? DEFAULT_SIZE;
@@ -134,157 +125,155 @@ export function FileTrigger(handle: Handle<FileTrigger.Props>) {
 				data-color={resolvedColor}
 				data-variant={resolvedVariant}
 				data-size={resolvedSize}
-				mix={[
-					interactiveTransition(),
-					inlineFlex(),
-					items("center"),
-					justify("center"),
-					gap(2),
-					/**
-					 * A glyph is sized against the label beside it and holds that size, so the row keeps the
-					 * height its text and padding ask for; the default `flex-shrink: 1` would squash the glyph
-					 * ahead of the words.
-					 */
-					when("& > svg", [shrink(), is(4), bs(4)]),
-					rounded("md"),
-					weight("medium"),
-					when("&:has(input:focus-visible)", [
-						outline({ color: "brand.ring", offset: 2 }),
-						data("color", "neutral", outline("neutral.ring")),
-						data("color", "success", outline("success.ring")),
-						data("color", "warning", outline("warning.ring")),
-						data("color", "danger", outline("danger.ring")),
-					]),
-					when("&:has(input:disabled)", [opacity(50), cursor("not-allowed")]),
-					cursor("default"),
-					userSelect(),
-					pi("1rem"),
-					pb("0.5rem"),
-					text("sm"),
+				mix={mergeMix(
+					[
+						interactiveTransition(),
+						inlineFlex(),
+						items("center"),
+						justify("center"),
+						gap(2),
+						/**
+						 * A glyph is sized against the label beside it and holds that size, so the row keeps the
+						 * height its text and padding ask for; the default `flex-shrink: 1` would squash the glyph
+						 * ahead of the words.
+						 */
+						when("& > svg", [shrink(), is(4), bs(4)]),
+						rounded("md"),
+						weight("medium"),
+						when("&:has(input:focus-visible)", [
+							outline({ color: "brand.ring", offset: 2 }),
+							data("color", "neutral", outline("neutral.ring")),
+							data("color", "success", outline("success.ring")),
+							data("color", "warning", outline("warning.ring")),
+							data("color", "danger", outline("danger.ring")),
+						]),
+						when("&:has(input:disabled)", [opacity(50), cursor("not-allowed")]),
+						cursor("default"),
+						userSelect(),
+						pi("1rem"),
+						pb("0.5rem"),
+						text("sm"),
 
-					/**
-					 * The row measure is stated, so the control lines up with a field of the same size when
-					 * a Group fuses the two, and still grows when a long label wraps.
-					 */
-					minBs("2.5rem"),
+						/**
+						 * The row measure is stated, so the control lines up with a field of the same size when
+						 * a Group fuses the two, and still grows when a long label wraps.
+						 */
+						minBs("2.5rem"),
 
-					data("size", "sm", [
-						pi("0.75rem"),
-						pb("0.375rem"),
-						text("xs"),
-						minBs("2rem"),
-						when("& > svg", [is(3), bs(3)]),
-					]),
-					data("size", "lg", [pi("1.25rem"), pb("0.625rem"), text("base"), minBs("3rem")]),
+						data("size", "sm", [
+							pi("0.75rem"),
+							pb("0.375rem"),
+							text("xs"),
+							minBs("2rem"),
+							when("& > svg", [is(3), bs(3)]),
+						]),
+						data("size", "lg", [pi("1.25rem"), pb("0.625rem"), text("base"), minBs("3rem")]),
 
-					data("variant", "solid", [
-						data("color", "brand", [
-							bg("brand.solid"),
-							fg("brand.onSolid"),
-							hover(bg("brand.bg-solid-hover")),
-							active(bg("brand.bg-solid-pressed")),
+						data("variant", "solid", [
+							data("color", "brand", [
+								bg("brand.solid"),
+								fg("brand.onSolid"),
+								hover(bg("brand.bg-solid-hover")),
+								active(bg("brand.bg-solid-pressed")),
+							]),
+							data("color", "neutral", [
+								bg("neutral.solid"),
+								fg("neutral.onSolid"),
+								hover(bg("neutral.bg-solid-hover")),
+								active(bg("neutral.bg-solid-pressed")),
+							]),
+							data("color", "success", [
+								bg("success.solid"),
+								fg("success.onSolid"),
+								hover(bg("success.bg-solid-hover")),
+								active(bg("success.bg-solid-pressed")),
+							]),
+							data("color", "warning", [
+								bg("warning.solid"),
+								fg("warning.onSolid"),
+								hover(bg("warning.bg-solid-hover")),
+								active(bg("warning.bg-solid-pressed")),
+							]),
+							data("color", "danger", [
+								bg("danger.solid"),
+								fg("danger.onSolid"),
+								hover(bg("danger.bg-solid-hover")),
+								active(bg("danger.bg-solid-pressed")),
+							]),
 						]),
-						data("color", "neutral", [
-							bg("neutral.solid"),
-							fg("neutral.onSolid"),
-							hover(bg("neutral.bg-solid-hover")),
-							active(bg("neutral.bg-solid-pressed")),
-						]),
-						data("color", "success", [
-							bg("success.solid"),
-							fg("success.onSolid"),
-							hover(bg("success.bg-solid-hover")),
-							active(bg("success.bg-solid-pressed")),
-						]),
-						data("color", "warning", [
-							bg("warning.solid"),
-							fg("warning.onSolid"),
-							hover(bg("warning.bg-solid-hover")),
-							active(bg("warning.bg-solid-pressed")),
-						]),
-						data("color", "danger", [
-							bg("danger.solid"),
-							fg("danger.onSolid"),
-							hover(bg("danger.bg-solid-hover")),
-							active(bg("danger.bg-solid-pressed")),
-						]),
-					]),
 
-					data("variant", "outline", [
-						border({ width: 1, noStyleDefault: true }),
-						bg("transparent"),
-						data("color", "brand", [
-							border("brand"),
-							fg("brand"),
-							hover([bg("brand.tint"), border("brand.border-hover")]),
-							active(bg("brand.bg-tint-hover")),
+						data("variant", "outline", [
+							border({ width: 1, noStyleDefault: true }),
+							bg("transparent"),
+							data("color", "brand", [
+								border("brand"),
+								fg("brand"),
+								hover([bg("brand.tint"), border("brand.border-hover")]),
+								active(bg("brand.bg-tint-hover")),
+							]),
+							data("color", "neutral", [
+								border("neutral"),
+								fg("neutral"),
+								hover([bg("neutral.tint"), border("neutral.border-hover")]),
+								active(bg("neutral.bg-tint-hover")),
+							]),
+							data("color", "success", [
+								border("success"),
+								fg("success"),
+								hover([bg("success.tint"), border("success.border-hover")]),
+								active(bg("success.bg-tint-hover")),
+							]),
+							data("color", "warning", [
+								border("warning"),
+								fg("warning"),
+								hover([bg("warning.tint"), border("warning.border-hover")]),
+								active(bg("warning.bg-tint-hover")),
+							]),
+							data("color", "danger", [
+								border("danger"),
+								fg("danger"),
+								hover([bg("danger.tint"), border("danger.border-hover")]),
+								active(bg("danger.bg-tint-hover")),
+							]),
 						]),
-						data("color", "neutral", [
-							border("neutral"),
-							fg("neutral"),
-							hover([bg("neutral.tint"), border("neutral.border-hover")]),
-							active(bg("neutral.bg-tint-hover")),
-						]),
-						data("color", "success", [
-							border("success"),
-							fg("success"),
-							hover([bg("success.tint"), border("success.border-hover")]),
-							active(bg("success.bg-tint-hover")),
-						]),
-						data("color", "warning", [
-							border("warning"),
-							fg("warning"),
-							hover([bg("warning.tint"), border("warning.border-hover")]),
-							active(bg("warning.bg-tint-hover")),
-						]),
-						data("color", "danger", [
-							border("danger"),
-							fg("danger"),
-							hover([bg("danger.tint"), border("danger.border-hover")]),
-							active(bg("danger.bg-tint-hover")),
-						]),
-					]),
 
-					data("variant", "ghost", [
-						bg("transparent"),
-						data("color", "brand", [
-							fg("brand"),
-							hover(bg("brand.tint")),
-							active(bg("brand.bg-tint-hover")),
+						data("variant", "ghost", [
+							bg("transparent"),
+							data("color", "brand", [
+								fg("brand"),
+								hover(bg("brand.tint")),
+								active(bg("brand.bg-tint-hover")),
+							]),
+							data("color", "neutral", [
+								fg("neutral"),
+								hover(bg("neutral.bg-tint-hover")),
+								active(bg("neutral.bg-tint-pressed")),
+							]),
+							data("color", "success", [
+								fg("success"),
+								hover(bg("success.tint")),
+								active(bg("success.bg-tint-hover")),
+							]),
+							data("color", "warning", [
+								fg("warning"),
+								hover(bg("warning.tint")),
+								active(bg("warning.bg-tint-hover")),
+							]),
+							data("color", "danger", [
+								fg("danger"),
+								hover(bg("danger.tint")),
+								active(bg("danger.bg-tint-hover")),
+							]),
 						]),
-						data("color", "neutral", [
-							fg("neutral"),
-							hover(bg("neutral.bg-tint-hover")),
-							active(bg("neutral.bg-tint-pressed")),
-						]),
-						data("color", "success", [
-							fg("success"),
-							hover(bg("success.tint")),
-							active(bg("success.bg-tint-hover")),
-						]),
-						data("color", "warning", [
-							fg("warning"),
-							hover(bg("warning.tint")),
-							active(bg("warning.bg-tint-hover")),
-						]),
-						data("color", "danger", [
-							fg("danger"),
-							hover(bg("danger.tint")),
-							active(bg("danger.bg-tint-hover")),
-						]),
-					]),
-
-					parts?.trigger,
-				]}
+					],
+					mix,
+				)}
 			>
 				{children}
 				<input
 					type="file"
 					{...rest}
-					mix={mergeMix(
-						[acceptDirectory && attrs({ webkitdirectory: true }), visuallyHidden()],
-						mix,
-					)}
+					mix={[acceptDirectory && attrs({ webkitdirectory: true }), visuallyHidden()]}
 				/>
 			</label>
 		);
