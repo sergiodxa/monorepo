@@ -131,6 +131,7 @@ Masthead.Title = function MastheadTitle(handle: Handle<Masthead.TitleProps>) {
 | -------------------------------------------------- | ------------------------------------------------------------------------- |
 | One visual variant of the element itself           | Fine: `variant`, `size`, `tone`, `layout`, `featured`, `density`          |
 | Data a component computes from, not maps to markup | Fine: chart points, a calendar month, a colour value, a date              |
+| List the component needs whole, each item drawn    | Collection: `items` plus a render function as children (section 3.1)      |
 | Native attributes and the accessible name          | Fine, passed natively: `href`, `aria-label`, `name`, `value`              |
 | Slot for markup at a fixed place                   | Missing piece: `header`, `footer`, `extra`, `lead`, `aside` become parts  |
 | Placement of an inner part                         | Missing piece: the caller places the part; the root lays out what it gets |
@@ -140,6 +141,44 @@ Masthead.Title = function MastheadTitle(handle: Handle<Masthead.TitleProps>) {
 
 A component whose only job is to arrange content it is handed (a section with a heading,
 a lead and a body) is the root of a compound, not a component with three props.
+
+### 3.1 Collections: the root owns the list, the caller owns each item
+
+Some components need the whole list to do their job: they count it, group it, page or
+navigate through it with the keyboard, open one item of it, or decide the empty state from
+it. Such a component takes the list as `items` and its children as a function that draws
+one item, the shape React Aria's collections use:
+
+```tsx
+<CheckRuns items={runs}>
+	{(run) => (
+		<CheckRuns.Run key={run.id} status={run.status}>
+			<CheckRuns.Name>{run.name}</CheckRuns.Name>
+		</CheckRuns.Run>
+	)}
+</CheckRuns>
+```
+
+- **The root is generic over the item.** Its props are `X.Props<T>` with
+  `items: readonly T[]` and `children: (item: T, index: number) => RemixNode`, so the
+  render function's argument is typed from the list the caller passed, whatever shape the
+  app's records have. The package names no required fields on `T`; anything the root
+  computes from an item (a group, a status to count) is read through a part's props or an
+  accessor prop such as `groupBy={(run) => run.suite}`.
+- **The root calls the function for every item**, wraps nothing around what it returns
+  beyond what its layout needs, and places each result where the list goes. A tree calls it
+  for every node at every depth and draws the nesting itself, passing the node's children
+  list on to the next level.
+- **The caller draws the item from the root's item parts** and sets `key` on the element it
+  returns. There is no default render: an item drawn the same way on several screens is a
+  preset in the app.
+- **A list the root never reads is plain children.** When the component only lays out
+  whatever item parts it is given (a footer's columns, a menu's links), the caller writes
+  the parts, mapping its own array if it has one; `items` exists only where the root needs
+  the data.
+- **Data the component draws itself stays data.** Chart points, calendar days, seat
+  geometry and diagram steps have no per-item markup a caller chooses, so they remain a
+  plain prop with no render function.
 
 ### 4. Apps assemble; presets live in the app
 
@@ -196,6 +235,12 @@ itself where `<X.Root>` adds a word to every use.
 
 **Rejected because**: two ways to fill one place means every component keeps both code
 paths, and the props keep growing for the next arrangement.
+
+### 4. Collection as a separate generic component
+
+**Rejected because**: `<Collection items>` around plain item parts gives the caller nothing
+an array's `map` does not, and leaves the root without the list it needs. The list belongs
+on the component that reads it.
 
 ## References
 
