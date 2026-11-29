@@ -142,6 +142,31 @@ describe("TableOfContents", () => {
 		expect(Number(bar.style.getPropertyValue("--toc-progress"))).toBeCloseTo(3 / ITEMS.length);
 	});
 
+	test("bar follows headings inside a pane that scrolls on its own, without being opened", async () => {
+		mounted = render(
+			<div id="pane" style="block-size: 500px; overflow-y: auto">
+				<TableOfContents items={ITEMS} label="On this page" layout="bar" />
+				{ITEMS.map((item) => (
+					<section key={item.id}>
+						<h2 id={item.id} style="margin: 0">
+							{item.text}
+						</h2>
+						<p style="margin: 0; block-size: 600px">Body</p>
+					</section>
+				))}
+			</div>,
+		);
+		await settle();
+		let pane = document.getElementById("pane")!;
+		let section = document.getElementById("section-4")!;
+		pane.scrollTop = section.offsetTop - pane.offsetTop;
+		await settle();
+		let bar = document.querySelector<HTMLDetailsElement>('[data-toc="bar"]')!;
+		expect(bar.open).toBe(false);
+		expect(bar.querySelector("[data-toc-reading]")!.textContent).toBe("Section 4");
+		expect(Number(bar.style.getPropertyValue("--toc-progress"))).toBeCloseTo(4 / ITEMS.length);
+	});
+
 	test("bar closes once a link inside it is followed", async () => {
 		mountPage("bar");
 		let bar = document.querySelector<HTMLDetailsElement>('[data-toc="bar"]')!;

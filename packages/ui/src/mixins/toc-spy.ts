@@ -24,7 +24,7 @@ interface Section {
 
 /**
  * Watches the headings that the host's `a[href^="#"]` links point at. On every settled
- * scroll and resize it sets `data-active` on each link whose section is on screen
+ * scroll (of the page or of the pane holding the headings) and resize it sets `data-active` on each link whose section is on screen
  * (`"lead"` on the first), moves the `[data-toc-marker]` element over them through
  * `--toc-marker-start` / `--toc-marker-size`, and on the closest `[data-toc]` writes the lead's
  * text into `[data-toc-reading]` and sets `--toc-progress` (0–1) for a progress ring. The top edge a section must pass is
@@ -71,6 +71,7 @@ function watch(host: HTMLElement, signal: AbortSignal) {
 	}
 
 	view.addEventListener("scroll", schedule, { passive: true, signal });
+	host.ownerDocument.addEventListener("scroll", schedule, { capture: true, passive: true, signal });
 	view.addEventListener("resize", schedule, { passive: true, signal });
 	view.addEventListener("hashchange", schedule, { signal });
 	view.navigation?.addEventListener("navigatesuccess", schedule, { signal });
@@ -128,17 +129,38 @@ export function sectionsInView(
 	return visible;
 }
 
+/**
+ * The element that scrolls `node` into view: its nearest ancestor that scrolls on the block
+ * axis, or the page itself, so a list follows headings inside a pane that scrolls on its own.
+ */
+function scrollerOf(node: Element): Element {
+	let root = node.ownerDocument.documentElement;
+	for (let parent = node.parentElement; parent && parent !== root; parent = parent.parentElement) {
+		let { overflowY } = getComputedStyle(parent);
+		let scrolls = overflowY === "auto" || overflowY === "scroll" || overflowY === "overlay";
+		if (scrolls && parent.scrollHeight > parent.clientHeight) return parent;
+	}
+	return root;
+}
+
 /** Reads the list's sections afresh, works out which are on screen and moves the marks to match. */
 function update(host: HTMLElement) {
 	let sections = collectSections(host);
 	let root = host.ownerDocument.documentElement;
 	let first = sections[0]?.heading;
-	let top = first ? Number.parseFloat(getComputedStyle(first).scrollMarginTop) || 0 : 0;
+	let scroller = first ? scrollerOf(first) : root;
+	let edge =
+		scroller === root ? { top: 0, bottom: root.clientHeight } : scroller.getBoundingClientRect();
+	let margin = first ? Number.parseFloat(getComputedStyle(first).scrollMarginTop) || 0 : 0;
 	let starts = sections.map((section) => section.heading.getBoundingClientRect().top);
 	let atBottom =
-		root.scrollHeight > root.clientHeight &&
-		root.scrollTop + root.clientHeight >= root.scrollHeight - 2;
-	let visible = sectionsInView(starts, { top, bottom: root.clientHeight }, atBottom);
+		scroller.scrollHeight > scroller.clientHeight &&
+		scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
+	let visible = sectionsInView(
+		starts,
+		{ top: edge.top + margin, bottom: Math.min(edge.bottom, root.clientHeight) },
+		atBottom,
+	);
 	let lead = visible[0];
 
 	for (let link of host.querySelectorAll<HTMLAnchorElement>("a[data-active]")) {
