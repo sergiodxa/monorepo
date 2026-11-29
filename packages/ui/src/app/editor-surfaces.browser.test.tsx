@@ -23,22 +23,27 @@ import "../theme.css";
 /** Mounts a post editor whose form holds a save bar, and returns the two floating bars. */
 function mount(): { bar: HTMLElement; saveBar: HTMLElement } {
 	let mounted = render(
-		<EditorLayout
-			title="Designing a calmer editor"
-			preview={
-				<Button variant="outline" size="sm">
-					View
-				</Button>
-			}
-			primary={<Button size="sm">Publish</Button>}
-			labels={{ settings: "Settings", closeSettings: "Close settings", sidebar: "Post settings" }}
-		>
-			<form method="post">
-				<p>{"A quiet editor keeps the writing in front. ".repeat(40)}</p>
-				<SaveBar
-					labels={{ message: "Unsaved changes", discard: "Discard", save: "Save", shortcut: "⌘S" }}
-				/>
-			</form>
+		<EditorLayout>
+			<EditorLayout.Bar>
+				<EditorLayout.Title>Designing a calmer editor</EditorLayout.Title>
+				<EditorLayout.Actions>
+					<Button variant="outline" size="sm">
+						View
+					</Button>
+					<Button size="sm">Publish</Button>
+				</EditorLayout.Actions>
+			</EditorLayout.Bar>
+			<EditorLayout.Main>
+				<form method="post">
+					<p>{"A quiet editor keeps the writing in front. ".repeat(40)}</p>
+					<SaveBar labels={{ message: "Unsaved changes" }}>
+						<SaveBar.Discard>Discard</SaveBar.Discard>
+						<SaveBar.Save>
+							Save <SaveBar.Shortcut>⌘S</SaveBar.Shortcut>
+						</SaveBar.Save>
+					</SaveBar>
+				</form>
+			</EditorLayout.Main>
 		</EditorLayout>,
 	);
 	return {

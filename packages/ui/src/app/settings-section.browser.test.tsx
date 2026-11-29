@@ -9,6 +9,7 @@
  */
 
 import type {} from "@vitest/browser-playwright";
+import type { Handle, RemixNode } from "remix/component";
 
 import { render } from "remix/component/test";
 import { afterEach, describe, expect, test } from "vitest";
@@ -22,6 +23,86 @@ import { Switch } from "../components/switch.js";
 import { SaveBar } from "./save-bar.js";
 import { SettingsSection } from "./settings-section.js";
 
+/** What a test's section holds, drawn as the section's parts. */
+interface SectionOptions {
+	title: RemixNode;
+	description?: RemixNode;
+	actions?: RemixNode;
+	save?: SettingsSection.SaveMode;
+	heading?: SettingsSection.Heading;
+	/** Turns the card into a form posting here. */
+	action?: string;
+	children?: RemixNode;
+}
+
+/** Draws a section from a test's options: a form card when `action` is set, a footer when explicit. */
+function Section(handle: Handle<SectionOptions>) {
+	return () => {
+		let {
+			title,
+			description,
+			actions,
+			save = "explicit",
+			heading,
+			action,
+			children,
+		} = handle.props;
+		let body = (
+			<>
+				{children}
+				{save === "explicit" ? (
+					<SettingsSection.Footer>
+						<SettingsSection.Save>Save</SettingsSection.Save>
+					</SettingsSection.Footer>
+				) : null}
+				{save === "instant" ? <SettingsSection.Save>Save</SettingsSection.Save> : null}
+			</>
+		);
+		return (
+			<SettingsSection save={save} heading={heading}>
+				<SettingsSection.Header>
+					<SettingsSection.Title>{title}</SettingsSection.Title>
+					{actions ? <SettingsSection.Actions>{actions}</SettingsSection.Actions> : null}
+					{description ? (
+						<SettingsSection.Description>{description}</SettingsSection.Description>
+					) : null}
+				</SettingsSection.Header>
+				{action !== undefined ? (
+					<SettingsSection.Form action={action}>{body}</SettingsSection.Form>
+				) : (
+					<SettingsSection.Card>{save === "none" ? children : body}</SettingsSection.Card>
+				)}
+			</SettingsSection>
+		);
+	};
+}
+
+/** What a test's row holds, drawn as the row's parts. */
+interface RowOptions {
+	label: RemixNode;
+	description?: RemixNode;
+	htmlFor?: string;
+	labelId?: string;
+	layout?: SettingsSection.RowLayout;
+	children?: RemixNode;
+}
+
+/** Draws a row from a test's options. */
+function Row(handle: Handle<RowOptions>) {
+	return () => {
+		let { label, description, htmlFor, labelId, layout, children } = handle.props;
+		return (
+			<SettingsSection.Row layout={layout}>
+				<SettingsSection.Label for={htmlFor} id={labelId}>
+					{label}
+				</SettingsSection.Label>
+				{description ? <SettingsSection.Help>{description}</SettingsSection.Help> : null}
+				<SettingsSection.Control>{children}</SettingsSection.Control>
+			</SettingsSection.Row>
+		);
+	};
+}
+
 /** Mounts `node` in a host `width` pixels wide and returns the host. */
 function mount(node: JSX.Element, width = 720): HTMLElement {
 	let host = document.createElement("div");
@@ -31,11 +112,15 @@ function mount(node: JSX.Element, width = 720): HTMLElement {
 	return host;
 }
 
-/** The label block and the control block of the first row in `host`. */
+/** The text block (label and help together) and the control block of the first row in `host`. */
 function rowParts(host: HTMLElement): { text: DOMRect; control: DOMRect } {
 	let row = host.querySelector('[data-slot="settings-row"]')!;
+	let label = row.querySelector('[data-slot="settings-row-label"]')!.getBoundingClientRect();
+	let help = row.querySelector('[data-slot="settings-row-help"]')?.getBoundingClientRect();
+	let bottom = help ? help.bottom : label.bottom;
+	let right = help ? Math.max(label.right, help.right) : label.right;
 	return {
-		text: row.querySelector('[data-slot="settings-row-text"]')!.getBoundingClientRect(),
+		text: new DOMRect(label.left, label.top, right - label.left, bottom - label.top),
 		control: row.querySelector('[data-slot="settings-row-control"]')!.getBoundingClientRect(),
 	};
 }
@@ -43,21 +128,16 @@ function rowParts(host: HTMLElement): { text: DOMRect; control: DOMRect } {
 /** A monitor-defaults section with one split row. */
 function monitorDefaults(save: "explicit" | "instant") {
 	return (
-		<SettingsSection
+		<Section
 			title="Monitor defaults"
 			description="Applied to every new monitor."
 			save={save}
-			form={{ action: "/settings/monitors" }}
-			labels={{ save: "Save" }}
+			action="/settings/monitors"
 		>
-			<SettingsSection.Row
-				label="Alert email"
-				description="Where down alerts go."
-				htmlFor="alert-email"
-			>
+			<Row label="Alert email" description="Where down alerts go." htmlFor="alert-email">
 				<Input id="alert-email" name="alertEmail" type="email" />
-			</SettingsSection.Row>
-		</SettingsSection>
+			</Row>
+		</Section>
 	);
 }
 
@@ -82,11 +162,11 @@ describe("SettingsSection", () => {
 
 	test("centres a split row's label on its control when the row has no description", () => {
 		let host = mount(
-			<SettingsSection title="General" labels={{ save: "Save" }}>
-				<SettingsSection.Row label="Name" htmlFor="name">
+			<Section title="General">
+				<Row label="Name" htmlFor="name">
 					<Input id="name" name="name" />
-				</SettingsSection.Row>
-			</SettingsSection>,
+				</Row>
+			</Section>,
 			720,
 		);
 		let label = host.querySelector("label")!.getBoundingClientRect();
@@ -108,7 +188,7 @@ describe("SettingsSection", () => {
 		let row = host.querySelector<HTMLElement>('[data-slot="settings-row"]')!;
 		let { text, control } = rowParts(host);
 		let button = host.querySelector("a")!.getBoundingClientRect();
-		let label = row.querySelector('[data-slot="settings-row-text"] > div')!;
+		let label = row.querySelector('[data-slot="settings-row-label"]')!;
 		let firstLine = label.getClientRects()[0]!;
 		let rowBox = row.getBoundingClientRect();
 		let contentEnd = rowBox.right - parseFloat(getComputedStyle(row).paddingInlineEnd);
@@ -120,7 +200,7 @@ describe("SettingsSection", () => {
 	});
 
 	test("puts an action row's button under its text when placed below", () => {
-		let host = mount(billingSection("below"), 1280);
+		let host = mount(billingSection("action-below"), 1280);
 		let { text } = rowParts(host);
 		let button = host.querySelector("a")!.getBoundingClientRect();
 
@@ -140,15 +220,11 @@ describe("SettingsSection", () => {
 
 	test("keeps an inline switch at the end of its row in a narrow card", () => {
 		let host = mount(
-			<SettingsSection title="Notifications" save="instant" labels={{ save: "Save" }}>
-				<SettingsSection.Row
-					layout="inline-switch"
-					label="Email me when a monitor goes down"
-					labelId="down"
-				>
+			<Section title="Notifications" save="instant">
+				<Row layout="inline-switch" label="Email me when a monitor goes down" labelId="down">
 					<Switch name="emailOnDown" aria-labelledby="down" />
-				</SettingsSection.Row>
-			</SettingsSection>,
+				</Row>
+			</Section>,
 			320,
 		);
 		let { text, control } = rowParts(host);
@@ -191,16 +267,11 @@ describe("SettingsSection", () => {
 
 	test("submits an instant section's form whenever a switch flips", async () => {
 		let host = mount(
-			<SettingsSection
-				title="Notifications"
-				save="instant"
-				form={{ action: "/settings/notifications" }}
-				labels={{ save: "Save" }}
-			>
-				<SettingsSection.Row layout="inline-switch" label="Weekly report" labelId="weekly">
+			<Section title="Notifications" save="instant" action="/settings/notifications">
+				<Row layout="inline-switch" label="Weekly report" labelId="weekly">
 					<Switch name="weekly" aria-labelledby="weekly" />
-				</SettingsSection.Row>
-			</SettingsSection>,
+				</Row>
+			</Section>,
 		);
 		let form = host.querySelector("form")!;
 		let submitted = 0;
@@ -227,24 +298,16 @@ describe("SettingsSection", () => {
 	test("⌘S submits the explicit section holding focus, and only that one", async () => {
 		let host = mount(
 			<div>
-				<SettingsSection
-					title="Workspace"
-					form={{ action: "/settings/workspace" }}
-					labels={{ save: "Save" }}
-				>
-					<SettingsSection.Row label="Name" htmlFor="name">
+				<Section title="Workspace" action="/settings/workspace">
+					<Row label="Name" htmlFor="name">
 						<Input id="name" name="name" />
-					</SettingsSection.Row>
-				</SettingsSection>
-				<SettingsSection
-					title="Escalation"
-					form={{ action: "/settings/escalation" }}
-					labels={{ save: "Save" }}
-				>
-					<SettingsSection.Row label="Email" htmlFor="email">
+					</Row>
+				</Section>
+				<Section title="Escalation" action="/settings/escalation">
+					<Row label="Email" htmlFor="email">
 						<Input id="email" name="email" />
-					</SettingsSection.Row>
-				</SettingsSection>
+					</Row>
+				</Section>
 			</div>,
 		);
 		let submits = countSubmits(host);
@@ -277,16 +340,15 @@ describe("SettingsSection", () => {
 
 	test("⌘S submits a section with a save bar once", async () => {
 		let host = mount(
-			<SettingsSection
-				title="Monitor defaults"
-				form={{ action: "/settings/monitors" }}
-				labels={{ save: "Save" }}
-			>
-				<SettingsSection.Row label="Alert email" htmlFor="alert-email">
+			<Section title="Monitor defaults" action="/settings/monitors">
+				<Row label="Alert email" htmlFor="alert-email">
 					<Input id="alert-email" name="alertEmail" />
-				</SettingsSection.Row>
-				<SaveBar labels={{ message: "Unsaved changes", discard: "Discard", save: "Save" }} />
-			</SettingsSection>,
+				</Row>
+				<SaveBar labels={{ message: "Unsaved changes" }}>
+					<SaveBar.Discard>Discard</SaveBar.Discard>
+					<SaveBar.Save>Save</SaveBar.Save>
+				</SaveBar>
+			</Section>,
 		);
 		let submits = countSubmits(host);
 		await frame();
@@ -298,11 +360,11 @@ describe("SettingsSection", () => {
 
 	test("renders a list section with no form, footer, Save or instant-save island", () => {
 		let host = mount(
-			<SettingsSection title="Members" save="none">
+			<Section title="Members" save="none">
 				<ul>
 					<li>Ada</li>
 				</ul>
-			</SettingsSection>,
+			</Section>,
 		);
 
 		expect(host.querySelector("section")?.dataset.save).toBe("none");
@@ -311,6 +373,38 @@ describe("SettingsSection", () => {
 		expect(host.querySelector("noscript")).toBeNull();
 		expect(host.querySelector('[data-slot="settings-instant-save"]')).toBeNull();
 		expect(host.querySelector('[data-slot="settings-card"] li')?.textContent).toBe("Ada");
+	});
+
+	test("a row's parts rendered alone draw with the default split layout", () => {
+		let host = mount(
+			<SettingsSection.Row>
+				<SettingsSection.Label for="solo">Solo</SettingsSection.Label>
+				<SettingsSection.Control>
+					<Input id="solo" />
+				</SettingsSection.Control>
+			</SettingsSection.Row>,
+		);
+		expect(host.querySelector("label")?.getAttribute("for")).toBe("solo");
+		expect(host.querySelector<HTMLElement>('[data-slot="settings-row"]')!.dataset.layout).toBe(
+			"split",
+		);
+	});
+
+	test("a section without a description or actions draws just its title over the card", () => {
+		let host = mount(
+			<SettingsSection save="none">
+				<SettingsSection.Header>
+					<SettingsSection.Title>Members</SettingsSection.Title>
+				</SettingsSection.Header>
+				<SettingsSection.Card>
+					<p>Ada</p>
+				</SettingsSection.Card>
+			</SettingsSection>,
+		);
+		let title = host.querySelector("h2")!.getBoundingClientRect();
+		let card = host.querySelector('[data-slot="settings-card"]')!.getBoundingClientRect();
+		expect(Math.round(card.top - title.bottom)).toBe(12);
+		expect(host.querySelector('[data-slot="settings-actions"]')).toBeNull();
 	});
 
 	for (let heading of ["above", "beside"] as const) {
@@ -335,20 +429,19 @@ describe("SettingsSection", () => {
 });
 
 /** A billing section whose one row opens the billing portal, placed as `actionPlacement` says. */
-function billingSection(actionPlacement?: SettingsSection.ActionPlacement) {
+function billingSection(layout: SettingsSection.RowLayout = "action") {
 	return (
-		<SettingsSection title="Billing" save="none">
-			<SettingsSection.Row
-				layout="action"
-				actionPlacement={actionPlacement}
+		<Section title="Billing" save="none">
+			<Row
+				layout={layout}
 				label="Subscription & Payments"
 				description="Change your plan, update the card on file, and download invoices. Billing is handled by our payment provider, which opens in a new tab. Changes apply from the next billing cycle."
 			>
 				<LinkButton href="/billing/portal" size="sm" variant="outline">
 					Open Billing Portal
 				</LinkButton>
-			</SettingsSection.Row>
-		</SettingsSection>
+			</Row>
+		</Section>
 	);
 }
 
@@ -360,7 +453,7 @@ function centre(box: DOMRect): number {
 /** A list-only members section with an "Invite member" header action. */
 function membersSection(heading: "above" | "beside", title = "Members") {
 	return (
-		<SettingsSection
+		<Section
 			title={title}
 			description="People with access to this team."
 			heading={heading}
@@ -374,7 +467,7 @@ function membersSection(heading: "above" | "beside", title = "Members") {
 			<ul>
 				<li>Ada</li>
 			</ul>
-		</SettingsSection>
+		</Section>
 	);
 }
 

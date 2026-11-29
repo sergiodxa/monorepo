@@ -1,30 +1,29 @@
 /**
- * One group of settings: a title and description beside or above a bordered card of
- * 1px-ruled rows. A section saves one way only: `"explicit"` for typed inputs, with its own
- * primary Save at the bottom start, `"instant"` for switches, or `"none"` for a table or list.
+ * One group of settings as composable parts: a header (title, actions, description) beside or
+ * above a bordered card of 1px-ruled rows. A section saves one way only: `"explicit"` with its
+ * own primary Save, `"instant"` for switches, or `"none"` for a table or list.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { EntryComponent, Handle, Props as TagProps } from "remix/component";
 
 import { bg, border, borderEdge, fg } from "@sdxc/u/color";
 import { rounded } from "@sdxc/u/effects";
 import { mergeMix, raw } from "@sdxc/u/general";
 import { container, hstack, vstack } from "@sdxc/u/layout";
-import { divide, overflow } from "@sdxc/u/overflow";
+import { overflow } from "@sdxc/u/overflow";
 import { m, minIs, p } from "@sdxc/u/size";
+import { when } from "@sdxc/u/state";
 import { balance, pretty, text, weight } from "@sdxc/u/typography";
 import { clientEntry } from "remix/component";
 
 import { Button } from "../components/button.js";
 
-import type { ActionPlacement as ActionPlacementType } from "./styles/action-row.js";
-
 import { submitOnChange } from "./mixins/submit-on-change.js";
 import { SaveShortcut } from "./save-bar.js";
-import { actionRowGrid, onTitleLine } from "./styles/action-row.js";
+import { onTitleLine } from "./styles/action-row.js";
 
 /** Container the card measures, so a row stacks in a narrow pane as well as on a phone. */
 const CARD_CONTAINER = "ui-settings-card";
@@ -32,29 +31,38 @@ const CARD_CONTAINER = "ui-settings-card";
 /** Container the section measures to put its heading beside the card. */
 const SECTION_CONTAINER = "ui-settings-section";
 
-/** Card width below which a split row stacks its label over its control. */
-const SPLIT_MIN = "32rem";
+/** A card wide enough for a split row's label beside its control. */
+const WIDE_CARD = `@container ${CARD_CONTAINER} (min-width: 32rem)`;
+
+/** A section wide enough for a `"beside"` heading. */
+const WIDE_SECTION = `@container ${SECTION_CONTAINER} (min-width: 48rem)`;
 
 /** HTTP method a section's form falls back to, since saving changes state. */
 const DEFAULT_METHOD = "post";
 
 /** How a section saves when `save` is omitted. */
-const DEFAULT_SAVE: SettingsSection.Save = "explicit";
+const DEFAULT_SAVE: SettingsSection.SaveMode = "explicit";
 
 /** Where the heading sits when `heading` is omitted. */
-const DEFAULT_HEADING: NonNullable<SettingsSection.Props["heading"]> = "above";
+const DEFAULT_HEADING: SettingsSection.Heading = "above";
 
 /** How a row lays out when `layout` is omitted. */
 const DEFAULT_ROW_LAYOUT: SettingsSection.RowLayout = "split";
 
-/** Gap between a row's text and its control, stacked or side by side. */
-const ROW_GAP = "0.5rem 1.5rem";
+/** Selects a row's help line by the marker the row owns, so a caller's own `data-slot` keeps the layout. */
+const HELP = '[data-settings-section-part="help"]';
 
-/** Where an action row's control sits when `actionPlacement` is omitted. */
-const DEFAULT_ACTION_PLACEMENT: SettingsSection.ActionPlacement = "end";
+/** Selects a row's control. */
+const CONTROL = '[data-settings-section-part="control"]';
+
+/** Selects the section's header, the first column of a `"beside"` section. */
+const HEADER = '[data-settings-section-part="header"]';
+
+/** Selects a card's children that take part in its rules: every child a reader sees. */
+const RULED = ':not(input[type="hidden"], [hidden], noscript, template, script)';
 
 /**
- * Prop types for {@link SettingsSection} and {@link SettingsSection.Row}.
+ * Prop types for {@link SettingsSection} and its parts.
  */
 export namespace SettingsSection {
 	/**
@@ -63,391 +71,544 @@ export namespace SettingsSection {
 	 * leaves a person unsure what is saved, so a section picks one; a section holding a table
 	 * or list whose rows act on their own saves nothing.
 	 */
-	export type Save = "explicit" | "instant" | "none";
+	export type SaveMode = "explicit" | "instant" | "none";
 
-	/** Where a row's label sits against its control. */
-	export type RowLayout = "split" | "stacked" | "inline-switch" | "action";
+	/** Where the heading sits: above the card, or in a column beside it on a wide container. */
+	export type Heading = "above" | "beside";
 
-	/** Where an action row's control sits: at the end on its label's first line, or below its text. */
-	export type ActionPlacement = ActionPlacementType;
+	/**
+	 * Where a row's label sits against its control. `"action"` puts a button that acts at once
+	 * at the row's end on its label's first line; `"action-below"` puts it under the text.
+	 */
+	export type RowLayout = "split" | "stacked" | "inline-switch" | "action" | "action-below";
 
-	/** The form the card submits. */
-	export interface FormProps {
-		/** URL the section submits to; omit to submit to the current URL. */
-		action?: string;
-		/** @default "post" */
-		method?: "get" | "post";
-		/** Hidden inputs submitted with the section: a CSRF token, an intent. */
-		fields?: RemixNode;
-	}
-
-	/** Every string the section shows. */
-	export interface Labels {
-		/**
-		 * The Save button's text. An instant section shows it only to a browser running no
-		 * script, which needs a button to submit its switches.
-		 */
-		save: string;
-	}
-
-	/** Props every section accepts, whatever it saves. */
-	export interface BaseProps extends Omit<TagProps<"section">, "title"> {
-		title: RemixNode;
-		description?: RemixNode;
-		/**
-		 * Controls on the title's row, at its end, that wrap under the title when the
-		 * container is too narrow for both: an "Invite member" or "Add domain" button.
-		 */
-		actions?: RemixNode;
-		/**
-		 * Puts the heading in a column beside the card on a wide container.
-		 *
-		 * @default "above"
-		 */
-		heading?: "above" | "beside";
-	}
-
-	/** A section that saves its controls, explicitly or as they change. */
-	export interface SavingProps extends BaseProps {
+	/** Props accepted by {@link SettingsSection}; its children are the header and the card. */
+	export interface Props extends TagProps<"section"> {
 		/** @default "explicit" */
-		save?: "explicit" | "instant";
-		/** The form the card becomes; omit for a section whose controls submit on their own. */
-		form?: FormProps;
-		/** Content after the Save button in an explicit section's footer, such as a `SaveStatus`. */
-		footer?: RemixNode;
-		labels: Labels;
+		save?: SaveMode;
+		/** @default "above" */
+		heading?: Heading;
 	}
 
-	/** A section holding a table or list: its card is a plain container with no Save. */
-	export interface ListProps extends BaseProps {
-		save: "none";
-		form?: never;
-		footer?: never;
-		labels?: never;
+	/** What the section shares with its parts. */
+	export interface Context {
+		save: SaveMode;
+		/** The title's id, which names the section. */
+		titleId: string;
 	}
 
-	/** Props accepted by {@link SettingsSection}. */
-	export type Props = SavingProps | ListProps;
+	/** Every native `<header>` attribute; holds the title, actions and description. */
+	export interface HeaderProps extends TagProps<"header"> {}
 
-	/** Props accepted by {@link SettingsSection.Row}. */
+	/** Every native `<h2>` attribute; holds the section's title. */
+	export interface TitleProps extends TagProps<"h2"> {}
+
+	/** Every native `<div>` attribute; holds controls on the title's row, such as "Invite member". */
+	export interface ActionsProps extends TagProps<"div"> {}
+
+	/** Every native `<p>` attribute; holds what the section is for, in a sentence. */
+	export interface DescriptionProps extends TagProps<"p"> {}
+
+	/** Every native `<form>` attribute; omit `action` to submit to the current URL. */
+	export interface FormProps extends TagProps<"form"> {}
+
+	/** Every native `<div>` attribute; the card of a section whose controls submit on their own. */
+	export interface CardProps extends TagProps<"div"> {}
+
+	/** Every native `<footer>` attribute; holds the Save button and its status. */
+	export interface FooterProps extends TagProps<"footer"> {}
+
+	/** Every {@link Button} prop; its text is the button's, such as "Save". */
+	export type SaveProps = Button.Props;
+
+	/** Props accepted by {@link SettingsSection.Row}; its children are the row's parts. */
 	export interface RowProps extends TagProps<"div"> {
-		label: RemixNode;
-		/** Help under the label: what the setting changes, in a sentence. */
-		description?: RemixNode;
-		/** The control's `id`, which turns the label into a `<label for>`. */
-		htmlFor?: string;
-		/** The label's `id`, for a control named through `aria-labelledby`, such as a `Switch`. */
-		labelId?: string;
-		/** The description's `id`, for a control's `aria-describedby`. */
-		descriptionId?: string;
 		/**
 		 * `"split"` puts the label at the start and the control at the end, stacking under
 		 * 32rem; `"stacked"` puts the control under the label; `"inline-switch"` keeps a
 		 * small control at the end at every width; `"action"` gives the text the row's width
-		 * and puts a button that acts at once, such as "Open billing portal", where
-		 * `actionPlacement` says, stacking under the text below 32rem.
+		 * and puts a button that acts at once at its end, stacking under the text below 32rem;
+		 * `"action-below"` always puts that button under the text.
 		 *
 		 * @default "split"
 		 */
 		layout?: RowLayout;
-		/**
-		 * Where an `"action"` row's control sits on a wide card.
-		 *
-		 * @default "end"
-		 */
-		actionPlacement?: ActionPlacement;
 	}
+
+	/** What a row shares with its parts. */
+	export interface RowContext {
+		layout: RowLayout;
+	}
+
+	/** Every native `<label>` attribute; with `for` it is a `<label>`, else a `<div>`. */
+	export interface LabelProps extends TagProps<"label"> {}
+
+	/** Every native `<p>` attribute; holds what the setting changes, in a sentence. */
+	export interface HelpProps extends TagProps<"p"> {}
+
+	/** Every native `<div>` attribute; holds the row's control. */
+	export interface ControlProps extends TagProps<"div"> {}
 }
 
 /**
- * Renders the section. The card is a `<form>` when `form` is set; an explicit section ends
- * in a footer holding its own Save, which ⌘S presses while focus is in the section, an
- * instant one submits whenever a control changes, and a `"none"` one is a plain card.
+ * Renders the section, laying out its {@link SettingsSection.Header} above the card, or with
+ * `heading="beside"` in a 16rem column beside it from 48rem of section width. The save mode
+ * reaches the card, which adds the ⌘S shortcut or the instant-save island to match.
  *
  * @param handle Runtime handle carrying the section's props.
  * @returns The render function producing the section's markup.
  * @example
- * <SettingsSection title="Monitor defaults" save="explicit" form={{ action: "/settings/monitors" }} labels={{ save: "Save" }}>
- * 	<SettingsSection.Row label="Check interval" htmlFor="interval"><Select id="interval" name="interval">…</Select></SettingsSection.Row>
- * </SettingsSection>
- * @example
- * <SettingsSection title="Notifications" save="instant" form={{ action: "/settings/notifications" }} labels={{ save: "Save" }}>
- * 	<SettingsSection.Row layout="inline-switch" label="Email me when a monitor goes down" labelId="down-label">
- * 		<Switch name="emailOnDown" aria-labelledby="down-label" />
- * 	</SettingsSection.Row>
- * </SettingsSection>
- * @example
- * <SettingsSection title="Members" save="none" actions={<Button commandfor="invite" command="show-modal">Invite member</Button>}>
- * 	<Table.Container>…</Table.Container>
+ * <SettingsSection save="explicit">
+ * 	<SettingsSection.Header><SettingsSection.Title>Monitor defaults</SettingsSection.Title></SettingsSection.Header>
+ * 	<SettingsSection.Form action="/settings/monitors">
+ * 		<SettingsSection.Row>
+ * 			<SettingsSection.Label for="interval">Check interval</SettingsSection.Label>
+ * 			<SettingsSection.Control><Select id="interval" name="interval">…</Select></SettingsSection.Control>
+ * 		</SettingsSection.Row>
+ * 		<SettingsSection.Footer><SettingsSection.Save>Save</SettingsSection.Save></SettingsSection.Footer>
+ * 	</SettingsSection.Form>
  * </SettingsSection>
  */
-export function SettingsSection(handle: Handle<SettingsSection.Props>) {
+export function SettingsSection(handle: Handle<SettingsSection.Props, SettingsSection.Context>) {
 	return () => {
-		let props = handle.props;
-		let saveLabel = props.save === "none" ? null : props.labels.save;
-		let {
-			title,
-			description,
-			actions,
-			save: saveProp,
-			form,
-			heading: headingProp,
-			footer,
-			labels: _labels,
-			children,
-			mix,
-			...rest
-		} = props;
-		let save = saveProp ?? DEFAULT_SAVE;
-		let heading = headingProp ?? DEFAULT_HEADING;
+		let { save = DEFAULT_SAVE, heading = DEFAULT_HEADING, children, mix, ...rest } = handle.props;
 		let titleId = `${handle.id}-title`;
-		let isExplicit = save === "explicit";
-		let cardMix = [
-			container(CARD_CONTAINER),
-			minIs(0),
-			rounded("lg"),
-			border({ color: "neutral", width: 1 }),
-			bg(),
-			overflow("hidden"),
-		];
-		let rows = (
-			<div
-				data-slot="settings-rows"
-				mix={[vstack({ gap: 0, align: "stretch" }), divide("block", "neutral")]}
-			>
-				{children}
-			</div>
-		);
-		let saveFooter = isExplicit ? (
-			<footer
-				data-slot="settings-footer"
-				mix={[
-					hstack({ gap: 3, align: "center" }),
-					raw({ flexWrap: "wrap" }),
-					p(3, 4),
-					borderEdge("block-start", { color: "neutral", width: 1, style: "solid" }),
-					bg("neutral.bg-tint"),
-				]}
-			>
-				<Button type="submit" color="brand" variant="solid" size="sm">
-					{saveLabel}
-				</Button>
-				{footer}
-			</footer>
-		) : null;
-		/**
-		 * An instant section saves through script, so a browser running none gets the Save
-		 * button an explicit section shows.
-		 */
-		let instantSave =
-			save !== "instant" ? null : (
-				<>
-					<noscript>
-						<div
-							mix={[
-								p(3, 4),
-								borderEdge("block-start", { color: "neutral", width: 1, style: "solid" }),
-							]}
-						>
-							<Button type="submit" color="brand" variant="solid" size="sm">
-								{saveLabel}
-							</Button>
-						</div>
-					</noscript>
-					<SettingsInstantSave />
-				</>
-			);
+		handle.context.set({ save, titleId });
 
 		return (
 			<section
-				{...rest}
 				aria-labelledby={titleId}
 				data-slot="settings-section"
+				{...rest}
 				data-save={save}
+				data-heading={heading}
 				mix={mergeMix([container(SECTION_CONTAINER)], mix)}
 			>
 				<div
 					mix={[
-						raw({
-							display: "grid",
-							gridTemplateColumns: "minmax(0, 1fr)",
-							gap: "0.75rem",
-							...(heading === "beside"
-								? {
-										[`@container ${SECTION_CONTAINER} (min-width: 48rem)`]: {
-											gridTemplateColumns: "minmax(0, 16rem) minmax(0, 1fr)",
-											gap: "2rem",
-										},
-									}
-								: {}),
-						}),
+						raw({ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "0.75rem" }),
+						heading === "beside"
+							? when(
+									WIDE_SECTION,
+									raw({
+										gridTemplateColumns: "minmax(0, 16rem) minmax(0, 1fr)",
+										gap: "2rem",
+										alignItems: "start",
+										[`& > :not(${HEADER})`]: { gridColumn: "2" },
+										[`& > ${HEADER}`]: { gridColumn: "1" },
+									}),
+								)
+							: [],
 					]}
 				>
-					<header mix={[vstack({ gap: 1, align: "stretch" }), minIs(0)]}>
-						<div
-							data-slot="settings-title-row"
-							mix={[
-								hstack({ gap: 2, align: "center" }),
-								raw({ flexWrap: "wrap", columnGap: "1rem" }),
-							]}
-						>
-							<h2
-								id={titleId}
-								mix={[
-									m(0),
-									raw({ flex: "1 1 auto" }),
-									minIs(0),
-									text("base"),
-									weight("semibold"),
-									fg("neutral.emphasis"),
-									balance(),
-								]}
-							>
-								{title}
-							</h2>
-							{actions ? (
-								<div
-									data-slot="settings-actions"
-									mix={[
-										hstack({ gap: 2, align: "center" }),
-										raw({ flexWrap: "wrap", flex: "0 1 auto" }),
-										minIs(0),
-									]}
-								>
-									{actions}
-								</div>
-							) : null}
-						</div>
-						{description ? (
-							<p mix={[m(0), text("sm"), fg("neutral.muted"), pretty()]}>{description}</p>
-						) : null}
-					</header>
-
-					{form ? (
-						<form
-							action={form.action}
-							method={form.method ?? DEFAULT_METHOD}
-							data-slot="settings-card"
-							mix={cardMix}
-						>
-							{form.fields}
-							{rows}
-							{saveFooter}
-							{isExplicit ? <SaveShortcut /> : null}
-							{instantSave}
-						</form>
-					) : (
-						<div data-slot="settings-card" mix={cardMix}>
-							{rows}
-							{saveFooter}
-						</div>
-					)}
+					{children}
 				</div>
 			</section>
 		);
 	};
 }
 
-/**
- * Renders one setting as a label and help beside or above its control. A split row reads
- * its card's width, so it stacks in a narrow pane as well as on a phone.
- *
- * @param handle Runtime handle carrying the row's props.
- * @returns The render function producing the row's markup.
- * @example
- * <SettingsSection.Row label="Alert email" description="Where down alerts go." htmlFor="alert-email">
- * 	<Input id="alert-email" name="alertEmail" type="email" />
- * </SettingsSection.Row>
- * @example
- * <SettingsSection.Row layout="action" label="Subscription" description="Plan, card and invoices.">
- * 	<LinkButton href="/billing/portal" size="sm" variant="outline">Open billing portal</LinkButton>
- * </SettingsSection.Row>
- */
-SettingsSection.Row = function SettingsSectionRow(handle: Handle<SettingsSection.RowProps>) {
-	return () => {
-		let {
-			label,
-			description,
-			htmlFor,
-			labelId,
-			descriptionId,
-			layout: layoutProp,
-			actionPlacement: actionPlacementProp,
-			children,
-			mix,
-			...rest
-		} = handle.props;
-		let layout = layoutProp ?? DEFAULT_ROW_LAYOUT;
-		let actionPlacement = actionPlacementProp ?? DEFAULT_ACTION_PLACEMENT;
-		let isEndAction = layout === "action" && actionPlacement === "end";
-		let labelMix = [text("sm"), weight("medium"), fg("neutral.emphasis")];
+/** The section's resolved settings, or the defaults for a part rendered alone. */
+function sectionContext(handle: Pick<Handle, "context" | "id">): SettingsSection.Context {
+	return (
+		(handle.context.get(SettingsSection) as SettingsSection.Context | undefined) ?? {
+			save: DEFAULT_SAVE,
+			titleId: `${handle.id}-title`,
+		}
+	);
+}
 
+/**
+ * The section's header: the title with its actions at the end of its row, wrapping under the
+ * title when the container is too narrow for both, and the description under them.
+ *
+ * @param handle Runtime handle carrying the header's props.
+ * @returns The render function producing the header.
+ * @example
+ * <SettingsSection.Header>
+ * 	<SettingsSection.Title>Members</SettingsSection.Title>
+ * 	<SettingsSection.Actions><Button size="sm">Invite member</Button></SettingsSection.Actions>
+ * </SettingsSection.Header>
+ */
+SettingsSection.Header = function SettingsSectionHeader(
+	handle: Handle<SettingsSection.HeaderProps>,
+) {
+	return () => {
+		let { mix, ...rest } = handle.props;
 		return (
-			<div
+			<header
+				data-slot="settings-header"
 				{...rest}
-				data-slot="settings-row"
-				data-layout={layout}
-				data-action-placement={layout === "action" ? actionPlacement : undefined}
+				data-settings-section-part="header"
 				mix={mergeMix(
 					[
-						p(4),
-						layout === "action"
-							? actionRowGrid(CARD_CONTAINER, actionPlacement, ROW_GAP)
-							: raw({
-									display: "grid",
-									gap: ROW_GAP,
-									alignItems: rowAlign(layout, Boolean(description)),
-									gridTemplateColumns:
-										layout === "inline-switch" ? "minmax(0, 1fr) auto" : "minmax(0, 1fr)",
-									...(layout === "split"
-										? {
-												[`@container ${CARD_CONTAINER} (min-width: ${SPLIT_MIN})`]: {
-													gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)",
-												},
-											}
-										: {}),
-								}),
+						raw({
+							display: "flex",
+							flexWrap: "wrap",
+							alignItems: "center",
+							columnGap: "1rem",
+							rowGap: "0.25rem",
+						}),
+						minIs(0),
 					],
 					mix,
 				)}
-			>
-				<div data-slot="settings-row-text" mix={[vstack({ gap: 0.5, align: "stretch" }), minIs(0)]}>
-					{htmlFor ? (
-						<label id={labelId} for={htmlFor} mix={labelMix}>
-							{label}
-						</label>
-					) : (
-						<div id={labelId} mix={labelMix}>
-							{label}
-						</div>
-					)}
-					{description ? (
-						<p id={descriptionId} mix={[m(0), text("sm"), fg("neutral.muted"), pretty()]}>
-							{description}
-						</p>
-					) : null}
-				</div>
-				<div
-					data-slot="settings-row-control"
-					mix={[minIs(0), isEndAction ? onTitleLine(CARD_CONTAINER) : undefined]}
-				>
-					{children}
-				</div>
-			</div>
+			/>
 		);
 	};
 };
 
 /**
- * Where a row's label meets its control: a lone label centres on the control's text line,
- * while a label carrying a description keeps its top on the control's top so the help reads
- * down from it. An inline switch centres on the whole text block.
+ * The section's `<h2>`, which names the section.
+ *
+ * @param handle Runtime handle carrying the heading's props.
+ * @returns The render function producing the title.
+ * @example <SettingsSection.Title>Monitor defaults</SettingsSection.Title>
  */
-function rowAlign(layout: SettingsSection.RowLayout, hasDescription: boolean): "center" | "start" {
-	if (layout === "inline-switch") return "center";
-	if (layout === "split" && !hasDescription) return "center";
-	return "start";
+SettingsSection.Title = function SettingsSectionTitle(handle: Handle<SettingsSection.TitleProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		let { titleId } = sectionContext(handle);
+		return (
+			<h2
+				id={titleId}
+				data-slot="settings-title"
+				{...rest}
+				mix={mergeMix(
+					[
+						m(0),
+						raw({ flex: "1 1 auto" }),
+						minIs(0),
+						text("base"),
+						weight("semibold"),
+						fg("neutral.emphasis"),
+						balance(),
+					],
+					mix,
+				)}
+			>
+				{children}
+			</h2>
+		);
+	};
+};
+
+/**
+ * Controls on the title's row, at its end, such as an "Invite member" button.
+ *
+ * @param handle Runtime handle carrying the group's props.
+ * @returns The render function producing the actions.
+ * @example <SettingsSection.Actions><Button size="sm">Add domain</Button></SettingsSection.Actions>
+ */
+SettingsSection.Actions = function SettingsSectionActions(
+	handle: Handle<SettingsSection.ActionsProps>,
+) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="settings-actions"
+				{...rest}
+				mix={mergeMix(
+					[
+						hstack({ gap: 2, align: "center" }),
+						raw({ flexWrap: "wrap", flex: "0 1 auto" }),
+						minIs(0),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * One sentence under the title on its own line, in the muted colour.
+ *
+ * @param handle Runtime handle carrying the paragraph's props.
+ * @returns The render function producing the description.
+ * @example <SettingsSection.Description>Applied to every new monitor.</SettingsSection.Description>
+ */
+SettingsSection.Description = function SettingsSectionDescription(
+	handle: Handle<SettingsSection.DescriptionProps>,
+) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<p
+				data-slot="settings-description"
+				{...rest}
+				mix={mergeMix(
+					[m(0), raw({ flexBasis: "100%" }), text("sm"), fg("neutral.muted"), pretty()],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/** A card's box and the 1px rules between the rows and footer it holds. */
+function cardMix() {
+	return [
+		container(CARD_CONTAINER),
+		minIs(0),
+		vstack({ gap: 0, align: "stretch" }),
+		rounded("lg"),
+		border({ color: "neutral", width: 1 }),
+		bg(),
+		overflow("hidden"),
+		raw({
+			[`& > ${RULED} ~ ${RULED}`]: {
+				borderBlockStart: "1px solid var(--ui-neutral-border)",
+			},
+		}),
+	];
 }
+
+/**
+ * The card as a `<form>` posting the section's controls. An explicit section's form answers
+ * ⌘S while focus is in it; an instant one submits whenever a control changes. Hidden inputs,
+ * rows and the footer go inside in the order written.
+ *
+ * @param handle Runtime handle carrying the form's props.
+ * @returns The render function producing the form.
+ * @example
+ * <SettingsSection.Form action="/settings/monitors">
+ * 	<input type="hidden" name="intent" value="defaults" />
+ * 	<SettingsSection.Row>…</SettingsSection.Row>
+ * </SettingsSection.Form>
+ */
+SettingsSection.Form = function SettingsSectionForm(handle: Handle<SettingsSection.FormProps>) {
+	return () => {
+		let { method = DEFAULT_METHOD, children, mix, ...rest } = handle.props;
+		let { save } = sectionContext(handle);
+		return (
+			<form data-slot="settings-card" {...rest} method={method} mix={mergeMix(cardMix(), mix)}>
+				{children}
+				{save === "explicit" ? <SaveShortcut /> : null}
+				{save === "instant" ? <SettingsInstantSave /> : null}
+			</form>
+		);
+	};
+};
+
+/**
+ * The card as a plain container, for a section holding a table or list, or one whose
+ * controls submit on their own.
+ *
+ * @param handle Runtime handle carrying the card's props.
+ * @returns The render function producing the card.
+ * @example <SettingsSection.Card><Table.Container>…</Table.Container></SettingsSection.Card>
+ */
+SettingsSection.Card = function SettingsSectionCard(handle: Handle<SettingsSection.CardProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return <div data-slot="settings-card" {...rest} mix={mergeMix(cardMix(), mix)} />;
+	};
+};
+
+/**
+ * An explicit section's footer on the card's tint: the Save button at the start, then
+ * anything after it, such as a `SaveStatus`.
+ *
+ * @param handle Runtime handle carrying the footer's props.
+ * @returns The render function producing the footer.
+ * @example
+ * <SettingsSection.Footer>
+ * 	<SettingsSection.Save>Save</SettingsSection.Save>
+ * </SettingsSection.Footer>
+ */
+SettingsSection.Footer = function SettingsSectionFooter(
+	handle: Handle<SettingsSection.FooterProps>,
+) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<footer
+				data-slot="settings-footer"
+				{...rest}
+				mix={mergeMix(
+					[
+						hstack({ gap: 3, align: "center" }),
+						raw({ flexWrap: "wrap" }),
+						p(3, 4),
+						bg("neutral.bg-tint"),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The section's submit button in the brand's solid colour. In an instant section, which saves
+ * through script, it shows only to a browser running none, on a ruled row of its own.
+ *
+ * @param handle Runtime handle carrying the button's props.
+ * @returns The render function producing the button.
+ * @example <SettingsSection.Save>Save</SettingsSection.Save>
+ */
+SettingsSection.Save = function SettingsSectionSave(handle: Handle<SettingsSection.SaveProps>) {
+	return () => {
+		let { save } = sectionContext(handle);
+		let button = <Button type="submit" color="brand" variant="solid" size="sm" {...handle.props} />;
+		if (save !== "instant") return button;
+		return (
+			<noscript>
+				<div
+					mix={[p(3, 4), borderEdge("block-start", { color: "neutral", width: 1, style: "solid" })]}
+				>
+					{button}
+				</div>
+			</noscript>
+		);
+	};
+};
+
+/**
+ * Renders one setting: a {@link SettingsSection.Label} and optional
+ * {@link SettingsSection.Help} beside or above its {@link SettingsSection.Control}. A row reads
+ * its card's width, so it stacks in a narrow pane as well as on a phone.
+ *
+ * @param handle Runtime handle carrying the row's props.
+ * @returns The render function producing the row's markup.
+ * @example
+ * <SettingsSection.Row>
+ * 	<SettingsSection.Label for="alert-email">Alert email</SettingsSection.Label>
+ * 	<SettingsSection.Help>Where down alerts go.</SettingsSection.Help>
+ * 	<SettingsSection.Control><Input id="alert-email" name="alertEmail" type="email" /></SettingsSection.Control>
+ * </SettingsSection.Row>
+ */
+SettingsSection.Row = function SettingsSectionRow(
+	handle: Handle<SettingsSection.RowProps, SettingsSection.RowContext>,
+) {
+	return () => {
+		let { layout = DEFAULT_ROW_LAYOUT, mix, ...rest } = handle.props;
+		handle.context.set({ layout });
+
+		return (
+			<div
+				data-slot="settings-row"
+				{...rest}
+				data-layout={layout}
+				mix={mergeMix([p(4), rowGrid(layout)], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * Lays out a row's parts on a grid. One column stacks the label, help and control with the
+ * control 0.5rem under the text; a second column, from 32rem of card width for a split or
+ * action row and always for an inline switch, holds the control beside the text, spanning it.
+ * A lone split label centres on its control; with help, the label keeps to the control's top.
+ */
+function rowGrid(layout: SettingsSection.RowLayout) {
+	let beside = {
+		gridTemplateColumns:
+			layout === "split" ? "minmax(0, 1fr) minmax(0, 1fr)" : "minmax(0, 1fr) auto",
+		[`& > ${CONTROL}`]: { gridColumn: "2", gridRow: "1", marginBlockStart: "0" },
+		[`&:has(> ${HELP}) > ${CONTROL}`]: { gridRow: "1 / span 2" },
+	};
+	return [
+		raw({
+			display: "grid",
+			gridTemplateColumns: "minmax(0, 1fr)",
+			columnGap: "1.5rem",
+			alignItems: "start",
+			[`& > ${HELP}`]: { marginBlockStart: "0.125rem" },
+			[`& > ${CONTROL}`]: { marginBlockStart: "0.5rem" },
+		}),
+		layout === "split" ? when(`&:not(:has(> ${HELP}))`, raw({ alignItems: "center" })) : [],
+		layout === "action" || layout === "action-below" ? raw({ justifyItems: "start" }) : [],
+		layout === "inline-switch" ? raw({ ...beside, alignItems: "center" }) : [],
+		layout === "split" || layout === "action" ? when(WIDE_CARD, raw(beside)) : [],
+	];
+}
+
+/**
+ * A row's label: a `<label>` when `for` names the control, else a `<div>` for a control named
+ * through `aria-labelledby`, such as a `Switch`, which takes the label's `id`.
+ *
+ * @param handle Runtime handle carrying the label's props.
+ * @returns The render function producing the label.
+ * @example <SettingsSection.Label for="alert-email">Alert email</SettingsSection.Label>
+ */
+SettingsSection.Label = function SettingsSectionLabel(handle: Handle<SettingsSection.LabelProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let labelMix = mergeMix([text("sm"), weight("medium"), fg("neutral.emphasis")], mix);
+		if (rest.for !== undefined) {
+			return (
+				<label
+					data-slot="settings-row-label"
+					{...rest}
+					data-settings-section-part="label"
+					mix={labelMix}
+				/>
+			);
+		}
+		let { for: _for, form: _form, ...divProps } = rest;
+		return (
+			<div
+				data-slot="settings-row-label"
+				{...(divProps as TagProps<"div">)}
+				data-settings-section-part="label"
+				mix={labelMix as TagProps<"div">["mix"]}
+			/>
+		);
+	};
+};
+
+/**
+ * Help under a row's label: what the setting changes, in a sentence. Give it an `id` for the
+ * control's `aria-describedby`.
+ *
+ * @param handle Runtime handle carrying the paragraph's props.
+ * @returns The render function producing the help.
+ * @example <SettingsSection.Help id="email-help">Where down alerts go.</SettingsSection.Help>
+ */
+SettingsSection.Help = function SettingsSectionHelp(handle: Handle<SettingsSection.HelpProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<p
+				data-slot="settings-row-help"
+				{...rest}
+				data-settings-section-part="help"
+				mix={mergeMix([m(0), text("sm"), fg("neutral.muted"), pretty()], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * A row's control. In an `"action"` row on a wide card it is one small-text line tall, so the
+ * button centres on the label's first line.
+ *
+ * @param handle Runtime handle carrying the wrapper's props.
+ * @returns The render function producing the control.
+ * @example <SettingsSection.Control><Switch name="weekly" aria-labelledby="weekly" /></SettingsSection.Control>
+ */
+SettingsSection.Control = function SettingsSectionControl(
+	handle: Handle<SettingsSection.ControlProps>,
+) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let layout =
+			(handle.context.get(SettingsSection.Row) as SettingsSection.RowContext | undefined)?.layout ??
+			DEFAULT_ROW_LAYOUT;
+		return (
+			<div
+				data-slot="settings-row-control"
+				{...rest}
+				data-settings-section-part="control"
+				mix={mergeMix([minIs(0), layout === "action" ? onTitleLine(CARD_CONTAINER) : []], mix)}
+			/>
+		);
+	};
+};
 
 /**
  * Client island: what makes an instant section save as it changes, attaching
