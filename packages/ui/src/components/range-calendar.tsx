@@ -40,21 +40,10 @@ export namespace RangeCalendar {
 	export type Color = Calendar.Color;
 
 	/**
-	 * Per-part styling for the bare fallback pair's two internally composed
-	 * inputs, layered after each input's own built-in styling. Style the
-	 * composed grid's parts through {@link Calendar}'s own compound parts.
-	 */
-	export interface PartsProps {
-		/** Styling for the bare fallback's start-date input, rendered through {@link Input}. */
-		start?: TagProps<"input">["mix"];
-		/** Styling for the bare fallback's end-date input, rendered through {@link Input}. */
-		end?: TagProps<"input">["mix"];
-	}
-
-	/**
 	 * Props accepted by {@link RangeCalendar}. Composing
 	 * {@link RangeCalendar.Header} and {@link RangeCalendar.Grid} as `children`
-	 * renders the visual month surface; omitting `children` renders a bare native `<input type="date">` pair from the fields below.
+	 * renders the visual month surface; omitting `children` renders a bare native `<input type="date">` pair from the fields below,
+	 * which `[data-slot="start-input"]` and `[data-slot="end-input"]` selectors on `mix` reach.
 	 */
 	export interface Props extends TagProps<"div"> {
 		/** Semantic color role for the bare fallback pair's focus rings. Defaults to {@link DEFAULT_COLOR}. */
@@ -89,8 +78,6 @@ export namespace RangeCalendar {
 		startLabel?: string;
 		/** Accessible label for the bare fallback pair's end-date input. Read only when `children` is unset. */
 		endLabel?: string;
-		/** Per-part styling for the bare fallback pair's internally composed inputs. */
-		parts?: PartsProps;
 	}
 
 	/** Every prop {@link Calendar.HeaderProps} accepts, unchanged. */
@@ -190,7 +177,6 @@ export function RangeCalendar(handle: Handle<RangeCalendar.Props>) {
 			autoComplete,
 			startLabel,
 			endLabel,
-			parts,
 			children,
 			mix,
 			...rest
@@ -232,7 +218,6 @@ export function RangeCalendar(handle: Handle<RangeCalendar.Props>) {
 							readOnly={readOnly}
 							autoComplete={autoComplete}
 							aria-label={startLabel}
-							mix={parts?.start}
 						/>
 						<Input
 							type="date"
@@ -249,7 +234,6 @@ export function RangeCalendar(handle: Handle<RangeCalendar.Props>) {
 							readOnly={readOnly}
 							autoComplete={autoComplete}
 							aria-label={endLabel}
-							mix={parts?.end}
 						/>
 					</div>
 				)}
