@@ -9,6 +9,7 @@
  */
 
 import type {} from "@vitest/browser-playwright";
+import type { RemixNode } from "remix/component";
 import type { RenderResult } from "remix/component/test";
 
 import { bs, is } from "@sdxc/u/size";
@@ -34,13 +35,24 @@ afterEach(async () => {
 });
 
 /** Every string the shell needs. */
-const LABELS: AppShell.Labels = {
+const LABELS = {
 	nav: "Main",
 	skip: "Skip to content",
 	menu: "Open navigation",
 	close: "Close navigation",
 	collapse: "Collapse sidebar",
 };
+
+/** What a test changes about the shell: its settings, and the content of each part. */
+interface ShellOptions extends Omit<AppShell.Props, "children"> {
+	nav?: RemixNode;
+	footer?: RemixNode;
+	topbar?: RemixNode;
+	banner?: RemixNode;
+	/** Stands in for the top bar and main inside the content card. */
+	pane?: RemixNode;
+	children?: RemixNode;
+}
 
 /** A square standing in for an icon, so rows have a 16px glyph to measure. */
 function Glyph() {
@@ -90,12 +102,14 @@ function expectWholeAvatar(row: HTMLElement) {
 }
 
 /** Mounts a small ops app's shell at the current viewport. */
-function mountShell(props: Partial<AppShell.Props> = {}) {
+function mountShell(options: ShellOptions = {}) {
+	let { nav, footer, topbar, banner, pane, children, ...settings } = options;
 	mounted = render(
-		<AppShell
-			labels={LABELS}
-			workspace={
-				<>
+		<AppShell {...settings}>
+			<AppShell.Skip>{LABELS.skip}</AppShell.Skip>
+			{banner ? <AppShell.Banner>{banner}</AppShell.Banner> : null}
+			<AppShell.Sidebar aria-label={LABELS.nav}>
+				<AppShell.SidebarHeader closeLabel={LABELS.close}>
 					<AppShell.Identity
 						avatar={<Glyph />}
 						name="Acme Ops"
@@ -107,38 +121,52 @@ function mountShell(props: Partial<AppShell.Props> = {}) {
 						<Menu.Item>Switch workspace</Menu.Item>
 						<Menu.Item>Workspace settings</Menu.Item>
 					</Menu>
-				</>
-			}
-			nav={
-				<>
-					<AppShell.Group>
-						<AppShell.Item href="#overview" icon={<Glyph />} label="Overview" />
-						<AppShell.Item
-							href="#monitors"
-							icon={<Glyph />}
-							label="Monitors"
-							count={2}
-							countTone="danger"
-							countLabel="2 down"
-							active
-						/>
-						<AppShell.Item href="#incidents" icon={<Glyph />} label="Incidents" current />
-					</AppShell.Group>
-					<AppShell.Group title="Settings">
-						<AppShell.Item href="#team" icon={<Glyph />} label="Team" />
-					</AppShell.Group>
-				</>
-			}
-			footer={<AppShell.Identity avatar={<Glyph />} name="Ada Lovelace" detail="ada@acme.dev" />}
-			topbar={<span>Incidents</span>}
-			{...props}
-		>
-			{props.children ?? (
-				<>
-					<h1>Incidents</h1>
-					<p style="block-size: 1600px">Body</p>
-				</>
-			)}
+				</AppShell.SidebarHeader>
+				<AppShell.Nav aria-label={LABELS.nav}>
+					{nav ?? (
+						<>
+							<AppShell.Group>
+								<AppShell.Item href="#overview" icon={<Glyph />} label="Overview" />
+								<AppShell.Item
+									href="#monitors"
+									icon={<Glyph />}
+									label="Monitors"
+									count={2}
+									countTone="danger"
+									countLabel="2 down"
+									active
+								/>
+								<AppShell.Item href="#incidents" icon={<Glyph />} label="Incidents" current />
+							</AppShell.Group>
+							<AppShell.Group title="Settings">
+								<AppShell.Item href="#team" icon={<Glyph />} label="Team" />
+							</AppShell.Group>
+						</>
+					)}
+				</AppShell.Nav>
+				<AppShell.SidebarFooter>
+					{footer ?? (
+						<AppShell.Identity avatar={<Glyph />} name="Ada Lovelace" detail="ada@acme.dev" />
+					)}
+				</AppShell.SidebarFooter>
+			</AppShell.Sidebar>
+			<AppShell.Content>
+				{pane ?? (
+					<>
+						<AppShell.Topbar menuLabel={LABELS.menu} collapseLabel={LABELS.collapse}>
+							{topbar ?? <span>Incidents</span>}
+						</AppShell.Topbar>
+						<AppShell.Main>
+							{children ?? (
+								<>
+									<h1>Incidents</h1>
+									<p style="block-size: 1600px">Body</p>
+								</>
+							)}
+						</AppShell.Main>
+					</>
+				)}
+			</AppShell.Content>
 		</AppShell>,
 	);
 }
@@ -630,8 +658,11 @@ describe("AppShell", () => {
 		let before = document.title;
 		mountShell({
 			pane: (
-				<AppShell.Pane labels={LABELS} title="Invoices — Acme">
-					<p>Screen</p>
+				<AppShell.Pane>
+					<AppShell.Topbar menuLabel={LABELS.menu} collapseLabel={LABELS.collapse} />
+					<AppShell.Main documentTitle="Invoices — Acme">
+						<p>Screen</p>
+					</AppShell.Main>
 				</AppShell.Pane>
 			),
 		});
@@ -645,8 +676,13 @@ describe("AppShell", () => {
 	test("a pane passed in stands in for the top bar and main", () => {
 		mountShell({
 			pane: (
-				<AppShell.Pane labels={LABELS} id="framed" topbar={<span>Crumb</span>}>
-					<p>Screen</p>
+				<AppShell.Pane id="framed">
+					<AppShell.Topbar menuLabel={LABELS.menu} collapseLabel={LABELS.collapse}>
+						<span>Crumb</span>
+					</AppShell.Topbar>
+					<AppShell.Main>
+						<p>Screen</p>
+					</AppShell.Main>
 				</AppShell.Pane>
 			),
 		});
@@ -656,6 +692,41 @@ describe("AppShell", () => {
 		);
 		expect(document.querySelector("main#framed-main")!.textContent).toBe("Screen");
 		expect(document.querySelectorAll("main")).toHaveLength(1);
+	});
+
+	test("parts rendered alone draw with the default settings", () => {
+		mounted = render(
+			<>
+				<AppShell.Topbar menuLabel={LABELS.menu} collapseLabel={LABELS.collapse} />
+				<AppShell.Main>Screen</AppShell.Main>
+			</>,
+		);
+		expect(document.querySelector("main")!.id).toBe("app-shell-main");
+		expect(
+			document.querySelector('[data-slot="app-shell-menu"] button')!.getAttribute("popovertarget"),
+		).toBe("app-shell-sidebar");
+	});
+
+	test("leaves no banner row and no sidebar footer when those parts are left out", async () => {
+		await page.viewport(1280, 800);
+		mounted = render(
+			<AppShell>
+				<AppShell.Sidebar aria-label="Main">
+					<AppShell.Nav aria-label="Main">
+						<AppShell.Group>
+							<AppShell.Item href="#a" label="A" />
+						</AppShell.Group>
+					</AppShell.Nav>
+				</AppShell.Sidebar>
+				<AppShell.Content>
+					<AppShell.Main>Screen</AppShell.Main>
+				</AppShell.Content>
+			</AppShell>,
+		);
+		let card = document.querySelector<HTMLElement>('[data-slot="app-shell-content"]')!;
+		expect(Math.round(card.getBoundingClientRect().top)).toBe(8);
+		expect(Math.round(card.getBoundingClientRect().left)).toBe(256);
+		expect(document.querySelector('[data-slot="app-shell-sidebar-footer"]')).toBeNull();
 	});
 
 	test("nothing scrolls sideways at 320px, open or closed", async () => {

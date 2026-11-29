@@ -78,22 +78,17 @@ const DEFAULT_COUNT_TONE: AppShell.CountTone = "neutral";
 /** Motion for width and fade changes; reduced motion drops it. */
 const EASE = "200ms cubic-bezier(0.2, 0, 0, 1)";
 
+/** Selects the banner, which runs across the top of the docked frame. */
+const BANNER = '[data-app-shell-part="banner"]';
+
+/** Selects the sidebar, the docked frame's first column. */
+const SIDEBAR = '[data-app-shell-part="sidebar"]';
+
+/** Selects the content card, the docked frame's second column. */
+const CONTENT = '[data-app-shell-part="content"]';
+
 /** Prop types for {@link AppShell} and its parts. */
 export namespace AppShell {
-	/** Every string the shell shows or announces. */
-	export interface Labels {
-		/** The nav landmark's name, such as "Main". */
-		nav: string;
-		/** The skip link's text, such as "Skip to content". */
-		skip: string;
-		/** The phone menu button's name, such as "Open navigation". */
-		menu: string;
-		/** The sheet's close button's name, such as "Close navigation". */
-		close: string;
-		/** The collapse toggle's name, such as "Collapse sidebar"; checked means collapsed. */
-		collapse: string;
-	}
-
 	/** How the current row is marked: a soft fill, or a 2px pill on its leading edge. */
 	export type Indicator = "fill" | "pill";
 
@@ -103,32 +98,10 @@ export namespace AppShell {
 	/** The tone of a row's count; a solid tone reads as "needs you", `neutral` as a tally. */
 	export type CountTone = "neutral" | "brand" | "success" | "warning" | "danger";
 
-	/** Props accepted by {@link AppShell}. */
-	export interface Props {
-		labels: Labels;
+	/** The settings the shell's parts read: the ids they link by, the state, the breakpoint. */
+	export interface Settings {
 		/** Draws the sidebar as the icon rail; read it with `readAppShellCookie`. @default false */
 		collapsed?: boolean;
-		/** The workspace switcher at the top of the sidebar, usually an `AppShell.Identity`. */
-		workspace?: RemixNode;
-		/** The sidebar's links: `AppShell.Group`s of `AppShell.Item`s, or a swapped panel. */
-		nav: RemixNode;
-		/** The foot of the sidebar, usually the user menu's `AppShell.Identity`. */
-		footer?: RemixNode;
-		/** The top bar's content: a breadcrumb, a search field, the one global action. */
-		topbar?: RemixNode;
-		/** A notice above the whole frame, such as a sandbox banner; it pushes the frame down. */
-		banner?: RemixNode;
-		/** The screen, rendered inside `<main>`. */
-		children?: RemixNode;
-		/**
-		 * Stands in for the top bar and `<main>`, such as a named frame whose content is an
-		 * {@link AppShell.Pane}, so a link aimed at it reloads the screen and its top bar alone.
-		 */
-		pane?: RemixNode;
-		/** Opens the rail over the content while the pointer rests on it. @default true */
-		peek?: boolean;
-		/** @default "fill" */
-		indicator?: Indicator;
 		/**
 		 * Prefix for the sidebar's and main's ids (`<id>-sidebar`, `<id>-main`).
 		 * @default "app-shell"
@@ -150,19 +123,74 @@ export namespace AppShell {
 		sheetBelow?: SheetBelow;
 	}
 
-	/** Props accepted by {@link AppShell.Pane}: the shell props its top bar and `<main>` read. */
-	export interface PaneProps extends Pick<
-		Props,
-		"collapsed" | "topbar" | "id" | "fill" | "cookieName" | "cookiePath" | "sheetBelow"
-	> {
-		labels: Pick<Labels, "menu" | "collapse">;
+	/** The resolved settings every part reads from the nearest shell or pane. */
+	export interface Context {
+		collapsed: boolean;
+		/** Whether the rail opens over the content on hover or focus; a pane never draws the rail. */
+		peek: boolean;
+		id: string;
+		fill: boolean;
+		cookieName: string;
+		cookiePath?: string;
+		sheetBelow: SheetBelow;
+	}
+
+	/** Props accepted by {@link AppShell}: its settings, and its parts as children. */
+	export interface Props extends Settings, Omit<TagProps<"div">, "id"> {
+		/** Opens the rail over the content while the pointer rests on it. @default true */
+		peek?: boolean;
+		/** @default "fill" */
+		indicator?: Indicator;
+	}
+
+	/** Props accepted by {@link AppShell.Pane}: the settings its top bar and `<main>` read. */
+	export interface PaneProps extends Settings {
+		/** The pane's {@link AppShell.Topbar} and {@link AppShell.Main}. */
+		children?: RemixNode;
+	}
+
+	/** Every native `<a>` attribute; its text is the skip link's, such as "Skip to content". */
+	export type SkipProps = TagProps<"a">;
+
+	/** Every native `<div>` attribute; holds a notice such as a sandbox banner. */
+	export interface BannerProps extends TagProps<"div"> {}
+
+	/**
+	 * Every native `<aside>` attribute; `aria-label` names the sidebar, such as "Main". Its
+	 * children are the sidebar's header, nav and footer.
+	 */
+	export interface SidebarProps extends Omit<TagProps<"aside">, "id"> {}
+
+	/** Props accepted by {@link AppShell.SidebarHeader}. */
+	export interface SidebarHeaderProps extends TagProps<"div"> {
+		/** The sheet's close button's name, such as "Close navigation". */
+		closeLabel: string;
+	}
+
+	/** Every native `<nav>` attribute; `aria-label` names the landmark, such as "Main". */
+	export interface NavProps extends TagProps<"nav"> {}
+
+	/** Every native `<div>` attribute; holds the foot of the sidebar, such as the user menu. */
+	export interface SidebarFooterProps extends TagProps<"div"> {}
+
+	/** Every native `<div>` attribute; holds the {@link AppShell.Topbar} and {@link AppShell.Main}. */
+	export interface ContentProps extends TagProps<"div"> {}
+
+	/** Props accepted by {@link AppShell.Topbar}; its children are the bar's content. */
+	export interface TopbarProps extends TagProps<"header"> {
+		/** The phone menu button's name, such as "Open navigation". */
+		menuLabel: string;
+		/** The collapse toggle's name, such as "Collapse sidebar"; checked means collapsed. */
+		collapseLabel: string;
+	}
+
+	/** Props accepted by {@link AppShell.Main}; its children are the screen. */
+	export interface MainProps extends Omit<TagProps<"main">, "id"> {
 		/**
 		 * The document title for the screen. A navigation that reloads only the pane leaves the
 		 * page's `<title>` behind, so the shell's controls apply this one once it lands.
 		 */
-		title?: string;
-		/** The screen, rendered inside `<main>`. */
-		children: RemixNode;
+		documentTitle?: string;
 	}
 
 	/** Props accepted by {@link AppShell.Group}. */
@@ -216,58 +244,160 @@ export namespace AppShell {
 }
 
 /**
- * Renders the shell. The sidebar is one `<aside popover="auto">`: a grid column from `sheetBelow`,
- * the icon rail while `collapsed`, and a sheet the top bar's menu button opens below it. Load
+ * The settings a part reads: the nearest {@link AppShell.Pane}'s inside a frame that renders
+ * the pane alone, else the shell's, else the defaults, so a part rendered alone still draws.
+ */
+function shellContext(handle: Pick<Handle, "context">): AppShell.Context {
+	let pane = handle.context.get(AppShell.Pane) as AppShell.Context | undefined;
+	let shell = handle.context.get(AppShell) as AppShell.Context | undefined;
+	return (
+		pane ??
+		shell ?? {
+			collapsed: false,
+			peek: DEFAULT_PEEK,
+			id: DEFAULT_ID,
+			fill: false,
+			cookieName: APP_SHELL_COOKIE,
+			sheetBelow: DEFAULT_SHEET_BELOW,
+		}
+	);
+}
+
+/** Resolves a shell's or a pane's settings against the defaults. */
+function resolveSettings(settings: AppShell.Settings, peek = DEFAULT_PEEK): AppShell.Context {
+	return {
+		collapsed: settings.collapsed ?? false,
+		peek,
+		id: settings.id ?? DEFAULT_ID,
+		fill: settings.fill ?? false,
+		cookieName: settings.cookieName ?? APP_SHELL_COOKIE,
+		cookiePath: settings.cookiePath,
+		sheetBelow: settings.sheetBelow ?? DEFAULT_SHEET_BELOW,
+	};
+}
+
+/**
+ * Renders the shell's frame and lays out the parts it is given: an {@link AppShell.Banner}
+ * across the top, then the {@link AppShell.Sidebar} beside the {@link AppShell.Content} card
+ * from `sheetBelow`, the sidebar a sheet the top bar's menu button opens below it. Load
  * `@sdxc/ui/app/app-shell-toggle` in the browser entry for the cookie, ⌘B and Esc-back.
  *
- * @param handle Runtime handle carrying the shell's props.
+ * @param handle Runtime handle carrying the shell's settings and parts.
  * @returns The render function producing the shell's markup.
  * @example
- * <AppShell labels={labels} collapsed={readAppShellCookie(request.headers.get("Cookie"))} workspace={<AppShell.Identity … />} nav={<AppShell.Group title="Monitoring"><AppShell.Item href="/monitors" icon={<ActivityIcon />} label="Monitors" current /></AppShell.Group>}>
- * 	<PageHeader title="Monitors" />
+ * <AppShell collapsed={readAppShellCookie(request.headers.get("Cookie"))}>
+ * 	<AppShell.Skip>Skip to content</AppShell.Skip>
+ * 	<AppShell.Sidebar aria-label="Main">
+ * 		<AppShell.SidebarHeader closeLabel="Close navigation"><AppShell.Identity … /></AppShell.SidebarHeader>
+ * 		<AppShell.Nav aria-label="Main"><AppShell.Group>…</AppShell.Group></AppShell.Nav>
+ * 	</AppShell.Sidebar>
+ * 	<AppShell.Content>
+ * 		<AppShell.Topbar menuLabel="Open navigation" collapseLabel="Collapse sidebar">…</AppShell.Topbar>
+ * 		<AppShell.Main><PageHeader>…</PageHeader></AppShell.Main>
+ * 	</AppShell.Content>
  * </AppShell>
  */
-export function AppShell(handle: Handle<AppShell.Props>) {
+export function AppShell(handle: Handle<AppShell.Props, AppShell.Context>) {
 	return () => {
 		let {
-			labels,
-			collapsed = false,
-			workspace,
-			nav,
-			footer,
-			topbar,
-			banner,
-			children,
-			pane,
+			collapsed,
+			id,
+			fill,
+			cookieName,
+			cookiePath,
+			sheetBelow,
 			peek = DEFAULT_PEEK,
 			indicator = DEFAULT_INDICATOR,
-			id = DEFAULT_ID,
-			cookieName = APP_SHELL_COOKIE,
-			cookiePath,
-			sheetBelow = DEFAULT_SHEET_BELOW,
-			fill = false,
+			mix,
+			...rest
 		} = handle.props;
-		let { docked, sheet } = appShellQueries(sheetBelow);
-		let sidebarId = `${id}-sidebar`;
-		let mainId = `${id}-main`;
+		let context = resolveSettings(
+			{ collapsed, id, fill, cookieName, cookiePath, sheetBelow },
+			peek,
+		);
+		handle.context.set(context);
+		let { docked } = appShellQueries(context.sheetBelow);
 
 		return (
 			<div
+				{...rest}
 				data-slot="app-shell"
 				data-indicator={indicator}
-				mix={[
-					raw({ display: "flex", flexDirection: "column", minBlockSize: "100dvh" }),
-					bg(),
-					media(docked, [
-						raw({ blockSize: "100dvh", minBlockSize: "0", overflow: "hidden" }),
-						bg("neutral.tint"),
-					]),
-				]}
-			>
-				<a
-					href={`#${mainId}`}
-					data-slot="app-shell-skip"
-					mix={[
+				mix={mergeMix(
+					[
+						raw({ display: "flex", flexDirection: "column", minBlockSize: "100dvh" }),
+						bg(),
+						media(docked, [
+							raw({
+								display: "grid",
+								gridTemplateRows: "auto minmax(0, 1fr)",
+								blockSize: "100dvh",
+								minBlockSize: "0",
+								overflow: "hidden",
+								transition: `grid-template-columns ${EASE}`,
+							}),
+							bg("neutral.tint"),
+							when(
+								"&:not(:has([data-app-shell-collapse]:checked))",
+								raw({ gridTemplateColumns: `${SIDEBAR_WIDTH} minmax(0, 1fr)` }),
+							),
+							when(
+								"&:has([data-app-shell-collapse]:checked)",
+								raw({ gridTemplateColumns: `${RAIL_WIDTH} minmax(0, 1fr)` }),
+							),
+							when(`& > ${BANNER}`, raw({ gridColumn: "1 / -1", gridRow: "1" })),
+							when(`& > ${SIDEBAR}`, raw({ gridColumn: "1", gridRow: "2" })),
+							when(`& > ${CONTENT}`, raw({ gridColumn: "2", gridRow: "2" })),
+						]),
+						media("(prefers-reduced-motion: reduce)", raw({ transition: "none" })),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+}
+
+/**
+ * Provides the shell's settings to a {@link AppShell.Topbar} and {@link AppShell.Main} drawn
+ * without the shell around them, such as the content of a named frame inside
+ * {@link AppShell.Content}, so a navigation reloads the top bar and the screen together.
+ *
+ * @param handle Runtime handle carrying the pane's settings.
+ * @returns The render function producing the pane's parts.
+ * @example
+ * <AppShell.Pane id="tern" collapsed={collapsed}>
+ * 	<AppShell.Topbar menuLabel="Open navigation" collapseLabel="Collapse sidebar"><ModelPicker /></AppShell.Topbar>
+ * 	<AppShell.Main><Chat /></AppShell.Main>
+ * </AppShell.Pane>
+ */
+AppShell.Pane = function AppShellPane(handle: Handle<AppShell.PaneProps, AppShell.Context>) {
+	return () => {
+		let { children, ...settings } = handle.props;
+		handle.context.set(resolveSettings(settings));
+		return <>{children}</>;
+	};
+};
+
+/**
+ * The skip link, visually hidden until focused, that jumps to the shell's `<main>`. Write it
+ * first so it is the page's first tab stop.
+ *
+ * @param handle Runtime handle carrying the link's props.
+ * @returns The render function producing the link.
+ * @example <AppShell.Skip>Skip to content</AppShell.Skip>
+ */
+AppShell.Skip = function AppShellSkip(handle: Handle<AppShell.SkipProps>) {
+	return () => {
+		let { children, href: _href, role: _role, mix, ...rest } = handle.props;
+		let { id } = shellContext(handle);
+		return (
+			<a
+				data-slot="app-shell-skip"
+				{...rest}
+				href={`#${id}-main`}
+				mix={mergeMix(
+					[
 						when("&:not(:focus)", visuallyHidden()),
 						when("&:focus", [
 							raw({
@@ -286,285 +416,361 @@ export function AppShell(handle: Handle<AppShell.Props>) {
 							weight("medium"),
 							outline({ color: "brand.ring", offset: 2 }),
 						]),
-					]}
-				>
-					{labels.skip}
-				</a>
+					],
+					mix,
+				)}
+			>
+				{children}
+			</a>
+		);
+	};
+};
 
-				{banner ? <div data-slot="app-shell-banner">{banner}</div> : null}
+/**
+ * A notice above the whole frame, such as a sandbox banner; it pushes the frame down.
+ *
+ * @param handle Runtime handle carrying the banner's props.
+ * @returns The render function producing the banner.
+ * @example <AppShell.Banner><Banner color="warning" aria-label="Sandbox"><Banner.Message>Sandbox data</Banner.Message></Banner></AppShell.Banner>
+ */
+AppShell.Banner = function AppShellBanner(handle: Handle<AppShell.BannerProps>) {
+	return () => <div data-slot="app-shell-banner" {...handle.props} data-app-shell-part="banner" />;
+};
 
-				<div
-					data-slot="app-shell-frame"
-					mix={[
-						raw({ display: "flex", flexDirection: "column", flex: "1 0 auto" }),
+/**
+ * The sidebar as one `<aside popover="auto">`: a column of the frame from `sheetBelow`, the
+ * icon rail while collapsed, and a sheet the top bar's menu button opens below it. Its
+ * header, nav and footer stack in the order written.
+ *
+ * @param handle Runtime handle carrying the sidebar's props.
+ * @returns The render function producing the sidebar.
+ * @example
+ * <AppShell.Sidebar aria-label="Main">
+ * 	<AppShell.Nav aria-label="Main">…</AppShell.Nav>
+ * </AppShell.Sidebar>
+ */
+AppShell.Sidebar = function AppShellSidebar(handle: Handle<AppShell.SidebarProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let { id, peek, sheetBelow } = shellContext(handle);
+		let { docked, sheet } = appShellQueries(sheetBelow);
+
+		return (
+			<aside
+				popover="auto"
+				{...rest}
+				id={`${id}-sidebar`}
+				data-slot="app-shell-sidebar"
+				data-app-shell-part="sidebar"
+				data-peek={peek ? "true" : "false"}
+				mix={mergeMix(
+					[
+						raw({ flexDirection: "column", boxSizing: "border-box", color: "inherit" }),
+						media(sheet, [
+							/**
+							 * The sheet keeps its box while it slides out: only `display` and `translate`
+							 * follow the open state, so closing is one slide at full width.
+							 */
+							raw({
+								position: "fixed",
+								insetBlock: "0",
+								insetInlineStart: "0",
+								insetInlineEnd: "auto",
+								margin: "0",
+								padding: "0 0 env(safe-area-inset-bottom, 0px)",
+								inlineSize: "min(var(--ui-app-sheet-width, 18rem), 85vw)",
+								blockSize: "100dvh",
+								maxBlockSize: "100dvh",
+								border: "0",
+								borderInlineEnd: "1px solid var(--ui-neutral-border)",
+								boxShadow: "var(--ui-shadow-surface)",
+								overflow: "hidden",
+								translate: "-100%",
+								transition: `translate 250ms cubic-bezier(0.2, 0, 0, 1), display 250ms allow-discrete, overlay 250ms allow-discrete`,
+							}),
+							bg("neutral.tint"),
+							when("&:popover-open", raw({ display: "flex", translate: "0" })),
+							when("@starting-style", when("&:popover-open", raw({ translate: "-100%" }))),
+							when(
+								"&::backdrop",
+								raw({
+									backgroundColor:
+										"color-mix(in oklab, var(--ui-neutral-fg-emphasis, CanvasText) 40%, transparent)",
+								}),
+							),
+						]),
 						media(docked, [
 							raw({
-								display: "grid",
-								flex: "1 1 0%",
+								display: "flex",
+								position: "relative",
+								inset: "auto",
+								margin: "0",
+								padding: "0",
+								border: "0",
+								blockSize: "auto",
 								minBlockSize: "0",
-								transition: `grid-template-columns ${EASE}`,
+								overflow: "hidden",
+								zIndex: "2",
+								backgroundColor: "transparent",
+								transition: `inline-size ${EASE}, box-shadow ${EASE}, background-color ${EASE}`,
 							}),
+							when(`${EXPANDED} &`, raw({ inlineSize: SIDEBAR_WIDTH })),
+							when(`${COLLAPSED} &${RAIL_STATE}`, [raw({ inlineSize: RAIL_WIDTH })]),
+							when(`${COLLAPSED} &${PEEK_STATE}`, [
+								raw({
+									inlineSize: SIDEBAR_WIDTH,
+									backgroundColor: "var(--ui-neutral-bg-tint)",
+									boxShadow: "var(--ui-shadow-surface)",
+									transitionDelay: "150ms",
+								}),
+							]),
 							when(
-								`${EXPANDED} &`,
-								raw({ gridTemplateColumns: `${SIDEBAR_WIDTH} minmax(0, 1fr)` }),
+								"& [data-app-shell-label]",
+								raw({ transition: `opacity ${EASE}`, whiteSpace: "nowrap" }),
 							),
-							when(`${COLLAPSED} &`, raw({ gridTemplateColumns: `${RAIL_WIDTH} minmax(0, 1fr)` })),
+							when(`${COLLAPSED} &${RAIL_STATE} [data-app-shell-label]`, raw({ opacity: "0" })),
 						]),
-						media("(prefers-reduced-motion: reduce)", raw({ transition: "none" })),
+						media("(prefers-reduced-motion: reduce)", [
+							raw({ transition: "none", transitionDelay: "0s" }),
+							when("& [data-app-shell-label]", raw({ transition: "none" })),
+						]),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The sidebar's top row, 3.5rem tall: its content, usually the workspace switcher's
+ * {@link AppShell.Identity}, and the sheet's close button, shown only while the sidebar is open
+ * as a sheet.
+ *
+ * @param handle Runtime handle carrying the row's props.
+ * @returns The render function producing the row.
+ * @example
+ * <AppShell.SidebarHeader closeLabel="Close navigation">
+ * 	<AppShell.Identity avatar={<Logo />} name="Acme Ops" />
+ * </AppShell.SidebarHeader>
+ */
+AppShell.SidebarHeader = function AppShellSidebarHeader(
+	handle: Handle<AppShell.SidebarHeaderProps>,
+) {
+	return () => {
+		let { closeLabel, children, mix, ...rest } = handle.props;
+		let { id, sheetBelow } = shellContext(handle);
+		let { docked } = appShellQueries(sheetBelow);
+		let sidebarId = `${id}-sidebar`;
+
+		return (
+			<div
+				data-slot="app-shell-sidebar-header"
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({
+							display: "flex",
+							alignItems: "center",
+							gap: "0.25rem",
+							minBlockSize: "var(--ui-app-header-height, 3.5rem)",
+							paddingInline: "0.5rem",
+							paddingBlockStart: "env(safe-area-inset-top, 0px)",
+							boxSizing: "border-box",
+							flexShrink: "0",
+						}),
+						media(docked, raw({ marginBlockStart: "var(--ui-app-inset-gap, 0.5rem)" })),
+					],
+					mix,
+				)}
+			>
+				<div mix={[raw({ flex: "1 1 0%", minInlineSize: "0" })]}>{children}</div>
+				<span
+					data-slot="app-shell-close"
+					mix={[
+						when('[data-slot="app-shell-sidebar"]:not(:popover-open) &', raw({ display: "none" })),
+						when('[data-slot="app-shell-sidebar"]:popover-open &', raw({ display: "inline-flex" })),
 					]}
 				>
-					<aside
-						id={sidebarId}
-						popover="auto"
-						aria-label={labels.nav}
-						data-slot="app-shell-sidebar"
-						data-peek={peek ? "true" : "false"}
-						mix={[
-							raw({ flexDirection: "column", boxSizing: "border-box", color: "inherit" }),
-							media(sheet, [
-								/**
-								 * The sheet keeps its box while it slides out: only `display` and `translate`
-								 * follow the open state, so closing is one slide at full width.
-								 */
-								raw({
-									position: "fixed",
-									insetBlock: "0",
-									insetInlineStart: "0",
-									insetInlineEnd: "auto",
-									margin: "0",
-									padding: "0 0 env(safe-area-inset-bottom, 0px)",
-									inlineSize: "min(var(--ui-app-sheet-width, 18rem), 85vw)",
-									blockSize: "100dvh",
-									maxBlockSize: "100dvh",
-									border: "0",
-									borderInlineEnd: "1px solid var(--ui-neutral-border)",
-									boxShadow: "var(--ui-shadow-surface)",
-									overflow: "hidden",
-									translate: "-100%",
-									transition: `translate 250ms cubic-bezier(0.2, 0, 0, 1), display 250ms allow-discrete, overlay 250ms allow-discrete`,
-								}),
-								bg("neutral.tint"),
-								when("&:popover-open", raw({ display: "flex", translate: "0" })),
-								when("@starting-style", when("&:popover-open", raw({ translate: "-100%" }))),
-								when(
-									"&::backdrop",
-									raw({
-										backgroundColor:
-											"color-mix(in oklab, var(--ui-neutral-fg-emphasis, CanvasText) 40%, transparent)",
-									}),
-								),
-							]),
-							media(docked, [
-								raw({
-									display: "flex",
-									position: "relative",
-									inset: "auto",
-									margin: "0",
-									padding: "0",
-									border: "0",
-									blockSize: "auto",
-									minBlockSize: "0",
-									overflow: "hidden",
-									zIndex: "2",
-									backgroundColor: "transparent",
-									transition: `inline-size ${EASE}, box-shadow ${EASE}, background-color ${EASE}`,
-								}),
-								when(`${EXPANDED} &`, raw({ inlineSize: SIDEBAR_WIDTH })),
-								when(`${COLLAPSED} &${RAIL_STATE}`, [raw({ inlineSize: RAIL_WIDTH })]),
-								when(`${COLLAPSED} &${PEEK_STATE}`, [
-									raw({
-										inlineSize: SIDEBAR_WIDTH,
-										backgroundColor: "var(--ui-neutral-bg-tint)",
-										boxShadow: "var(--ui-shadow-surface)",
-										transitionDelay: "150ms",
-									}),
-								]),
-								when(
-									"& [data-app-shell-label]",
-									raw({ transition: `opacity ${EASE}`, whiteSpace: "nowrap" }),
-								),
-								when(`${COLLAPSED} &${RAIL_STATE} [data-app-shell-label]`, raw({ opacity: "0" })),
-							]),
-							media("(prefers-reduced-motion: reduce)", [
-								raw({ transition: "none", transitionDelay: "0s" }),
-								when("& [data-app-shell-label]", raw({ transition: "none" })),
-							]),
-						]}
+					<Button
+						type="button"
+						variant="ghost"
+						color="neutral"
+						size="sm"
+						popovertarget={sidebarId}
+						popovertargetaction="hide"
+						aria-label={closeLabel}
 					>
-						<div
-							data-slot="app-shell-sidebar-header"
-							mix={[
-								raw({
-									display: "flex",
-									alignItems: "center",
-									gap: "0.25rem",
-									minBlockSize: "var(--ui-app-header-height, 3.5rem)",
-									paddingInline: "0.5rem",
-									paddingBlockStart: "env(safe-area-inset-top, 0px)",
-									boxSizing: "border-box",
-									flexShrink: "0",
-								}),
-								media(docked, raw({ marginBlockStart: "var(--ui-app-inset-gap, 0.5rem)" })),
-							]}
-						>
-							<div mix={[raw({ flex: "1 1 0%", minInlineSize: "0" })]}>{workspace}</div>
-							<span
-								data-slot="app-shell-close"
-								mix={[
-									when(
-										'[data-slot="app-shell-sidebar"]:not(:popover-open) &',
-										raw({ display: "none" }),
-									),
-									when(
-										'[data-slot="app-shell-sidebar"]:popover-open &',
-										raw({ display: "inline-flex" }),
-									),
-								]}
-							>
-								<Button
-									type="button"
-									variant="ghost"
-									color="neutral"
-									size="sm"
-									popovertarget={sidebarId}
-									popovertargetaction="hide"
-									aria-label={labels.close}
-								>
-									<XIcon size={16} aria-hidden="true" />
-								</Button>
-							</span>
-						</div>
-
-						<nav
-							aria-label={labels.nav}
-							data-slot="app-shell-nav"
-							mix={[
-								raw({
-									display: "flex",
-									flexDirection: "column",
-									gap: "1rem",
-									flex: "1 1 auto",
-									minBlockSize: "0",
-									overflowX: "hidden",
-									overflowY: "auto",
-									overscrollBehavior: "contain",
-									scrollbarWidth: "thin",
-									padding: "0.5rem",
-								}),
-								/**
-								 * Classic scrollbars steal inline space from the 52px rail and shift the
-								 * current row's fill off the icon; the rail stays scrollable by wheel and
-								 * keyboard with the bar hidden, the way overlay scrollbars already behave.
-								 */
-								when(`${RAIL_SIDEBAR} &`, noScrollbar()),
-							]}
-						>
-							{nav}
-						</nav>
-
-						{footer ? (
-							<div
-								data-slot="app-shell-sidebar-footer"
-								mix={[
-									raw({
-										flexShrink: "0",
-										padding: "0.5rem",
-										paddingBlockEnd: "max(0.5rem, env(safe-area-inset-bottom, 0px))",
-									}),
-								]}
-							>
-								{footer}
-							</div>
-						) : null}
-					</aside>
-
-					<div
-						data-slot="app-shell-content"
-						mix={[
-							raw({
-								minInlineSize: "0",
-								flex: "1 0 auto",
-								containerType: "inline-size",
-								containerName: "ui-app-content",
-								"--ui-app-sticky-top": "var(--ui-app-header-height, 3.5rem)",
-							}),
-							bg(),
-							media(docked, [
-								raw({
-									marginBlock: "var(--ui-app-inset-gap, 0.5rem)",
-									marginInlineEnd: "var(--ui-app-inset-gap, 0.5rem)",
-									borderRadius: "var(--ui-app-inset-radius, 0.75rem)",
-									border: "1px solid var(--ui-neutral-border)",
-									/**
-									 * The border is the card's one edge; the shadow only lifts it off the frame,
-									 * so it carries no ring of its own.
-									 */
-									boxShadow: "var(--ui-app-inset-shadow, 0 1px 3px rgb(0 0 0 / 0.04))",
-									overflowY: "auto",
-									overflowX: "hidden",
-									minBlockSize: "0",
-									scrollbarWidth: "thin",
-									position: "relative",
-									zIndex: "1",
-								}),
-							]),
-							fill ? media(docked, raw({ display: "flex", flexDirection: "column" })) : [],
-						]}
-					>
-						{pane ?? (
-							<AppShell.Pane
-								labels={labels}
-								collapsed={collapsed}
-								topbar={topbar}
-								id={id}
-								cookieName={cookieName}
-								cookiePath={cookiePath}
-								sheetBelow={sheetBelow}
-								fill={fill}
-							>
-								{children}
-							</AppShell.Pane>
-						)}
-					</div>
-				</div>
+						<XIcon size={16} aria-hidden="true" />
+					</Button>
+				</span>
 			</div>
 		);
 	};
-}
+};
 
 /**
- * Renders the shell's top bar and `<main>`, the part of the shell a screen changes. `AppShell`
- * draws one itself; render it on its own as the content of a frame passed as `pane`, so a
- * navigation reloads the top bar and the screen together while the sidebar stays put.
+ * The sidebar's links in a `<nav>` that takes the sidebar's spare height and scrolls on its
+ * own: {@link AppShell.Group}s of {@link AppShell.Item}s, or a swapped panel behind an
+ * {@link AppShell.Back} row.
  *
- * @param handle Runtime handle carrying the pane's props.
- * @returns The render function producing the top bar and the screen.
- * @example
- * <AppShell.Pane labels={labels} id="tern" topbar={<ModelPicker />}><Chat /></AppShell.Pane>
+ * @param handle Runtime handle carrying the nav's props.
+ * @returns The render function producing the nav.
+ * @example <AppShell.Nav aria-label="Main"><AppShell.Group>…</AppShell.Group></AppShell.Nav>
  */
-AppShell.Pane = function AppShellPane(handle: Handle<AppShell.PaneProps>) {
+AppShell.Nav = function AppShellNav(handle: Handle<AppShell.NavProps>) {
 	return () => {
-		let {
-			labels,
-			collapsed = false,
-			topbar,
-			title,
-			children,
-			id = DEFAULT_ID,
-			cookieName = APP_SHELL_COOKIE,
-			cookiePath,
-			sheetBelow = DEFAULT_SHEET_BELOW,
-			fill = false,
-		} = handle.props;
-		let { docked, sheet } = appShellQueries(sheetBelow);
-		let sidebarId = `${id}-sidebar`;
-		let mainId = `${id}-main`;
+		let { mix, ...rest } = handle.props;
+		return (
+			<nav
+				data-slot="app-shell-nav"
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({
+							display: "flex",
+							flexDirection: "column",
+							gap: "1rem",
+							flex: "1 1 auto",
+							minBlockSize: "0",
+							overflowX: "hidden",
+							overflowY: "auto",
+							overscrollBehavior: "contain",
+							scrollbarWidth: "thin",
+							padding: "0.5rem",
+						}),
+						/**
+						 * Classic scrollbars steal inline space from the 52px rail and shift the
+						 * current row's fill off the icon; the rail stays scrollable by wheel and
+						 * keyboard with the bar hidden, the way overlay scrollbars already behave.
+						 */
+						when(`${RAIL_SIDEBAR} &`, noScrollbar()),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The foot of the sidebar, clear of the phone's home indicator, usually the user menu's
+ * {@link AppShell.Identity}.
+ *
+ * @param handle Runtime handle carrying the footer's props.
+ * @returns The render function producing the footer.
+ * @example <AppShell.SidebarFooter><AppShell.Identity … /></AppShell.SidebarFooter>
+ */
+AppShell.SidebarFooter = function AppShellSidebarFooter(
+	handle: Handle<AppShell.SidebarFooterProps>,
+) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="app-shell-sidebar-footer"
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({
+							flexShrink: "0",
+							padding: "0.5rem",
+							paddingBlockEnd: "max(0.5rem, env(safe-area-inset-bottom, 0px))",
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The content card inset on the tinted frame, which scrolls on its own while the sidebar is
+ * docked and names the `ui-app-content` container. It holds the {@link AppShell.Topbar} and
+ * {@link AppShell.Main}, or a named frame whose content is an {@link AppShell.Pane}.
+ *
+ * @param handle Runtime handle carrying the card's props.
+ * @returns The render function producing the card.
+ * @example
+ * <AppShell.Content>
+ * 	<AppShell.Topbar menuLabel="Open navigation" collapseLabel="Collapse sidebar" />
+ * 	<AppShell.Main>…</AppShell.Main>
+ * </AppShell.Content>
+ */
+AppShell.Content = function AppShellContent(handle: Handle<AppShell.ContentProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let { fill, sheetBelow } = shellContext(handle);
+		let { docked } = appShellQueries(sheetBelow);
 
 		return (
-			<>
-				<header
-					data-slot="app-shell-topbar"
-					mix={[
+			<div
+				{...rest}
+				data-slot="app-shell-content"
+				data-app-shell-part="content"
+				mix={mergeMix(
+					[
+						raw({
+							minInlineSize: "0",
+							flex: "1 0 auto",
+							containerType: "inline-size",
+							containerName: "ui-app-content",
+							"--ui-app-sticky-top": "var(--ui-app-header-height, 3.5rem)",
+						}),
+						bg(),
+						media(docked, [
+							raw({
+								marginBlock: "var(--ui-app-inset-gap, 0.5rem)",
+								marginInlineEnd: "var(--ui-app-inset-gap, 0.5rem)",
+								borderRadius: "var(--ui-app-inset-radius, 0.75rem)",
+								border: "1px solid var(--ui-neutral-border)",
+								/**
+								 * The border is the card's one edge; the shadow only lifts it off the frame,
+								 * so it carries no ring of its own.
+								 */
+								boxShadow: "var(--ui-app-inset-shadow, 0 1px 3px rgb(0 0 0 / 0.04))",
+								overflowY: "auto",
+								overflowX: "hidden",
+								minBlockSize: "0",
+								scrollbarWidth: "thin",
+								position: "relative",
+								zIndex: "1",
+							}),
+						]),
+						fill ? media(docked, raw({ display: "flex", flexDirection: "column" })) : [],
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The sticky top bar: the phone menu button below `sheetBelow`, the collapse toggle from it,
+ * and the bar's content, such as a breadcrumb, a search field or the one global action.
+ *
+ * @param handle Runtime handle carrying the bar's props.
+ * @returns The render function producing the bar.
+ * @example
+ * <AppShell.Topbar menuLabel="Open navigation" collapseLabel="Collapse sidebar">
+ * 	<CommandPalette.Trigger for="palette">Search</CommandPalette.Trigger>
+ * </AppShell.Topbar>
+ */
+AppShell.Topbar = function AppShellTopbar(handle: Handle<AppShell.TopbarProps>) {
+	return () => {
+		let { menuLabel, collapseLabel, children, mix, ...rest } = handle.props;
+		let { collapsed, id, cookieName, cookiePath, sheetBelow } = shellContext(handle);
+		let { docked, sheet } = appShellQueries(sheetBelow);
+		let sidebarId = `${id}-sidebar`;
+
+		return (
+			<header
+				data-slot="app-shell-topbar"
+				{...rest}
+				mix={mergeMix(
+					[
 						raw({
 							position: "sticky",
 							insetBlockStart: "0",
@@ -579,56 +785,78 @@ AppShell.Pane = function AppShellPane(handle: Handle<AppShell.PaneProps>) {
 						}),
 						bg(),
 						media(docked, raw({ paddingInline: "1rem" })),
+					],
+					mix,
+				)}
+			>
+				<span
+					data-slot="app-shell-menu"
+					mix={[
+						media(sheet, raw({ display: "inline-flex" })),
+						media(docked, raw({ display: "none" })),
 					]}
 				>
-					<span
-						data-slot="app-shell-menu"
-						mix={[
-							media(sheet, raw({ display: "inline-flex" })),
-							media(docked, raw({ display: "none" })),
-						]}
+					<Button
+						type="button"
+						variant="ghost"
+						color="neutral"
+						size="sm"
+						popovertarget={sidebarId}
+						aria-label={menuLabel}
 					>
-						<Button
-							type="button"
-							variant="ghost"
-							color="neutral"
-							size="sm"
-							popovertarget={sidebarId}
-							aria-label={labels.menu}
-						>
-							<MenuIcon size={16} aria-hidden="true" />
-						</Button>
-					</span>
-					<AppShellToggle
-						collapsed={collapsed}
-						label={labels.collapse}
-						cookieName={cookieName}
-						cookiePath={cookiePath}
-						sidebarId={sidebarId}
-						sheetBelow={sheetBelow}
-					/>
-					<div
-						data-slot="app-shell-topbar-content"
-						mix={[
-							raw({
-								display: "flex",
-								alignItems: "center",
-								gap: "0.5rem",
-								flex: "1 1 auto",
-								minInlineSize: "0",
-							}),
-						]}
-					>
-						{topbar}
-					</div>
-				</header>
-
-				<main
-					id={mainId}
-					data-title={title}
-					tabIndex={-1}
-					data-slot="app-shell-main"
+						<MenuIcon size={16} aria-hidden="true" />
+					</Button>
+				</span>
+				<AppShellToggle
+					collapsed={collapsed}
+					label={collapseLabel}
+					cookieName={cookieName}
+					cookiePath={cookiePath}
+					sidebarId={sidebarId}
+					sheetBelow={sheetBelow}
+				/>
+				<div
+					data-slot="app-shell-topbar-content"
 					mix={[
+						raw({
+							display: "flex",
+							alignItems: "center",
+							gap: "0.5rem",
+							flex: "1 1 auto",
+							minInlineSize: "0",
+						}),
+					]}
+				>
+					{children}
+				</div>
+			</header>
+		);
+	};
+};
+
+/**
+ * The screen in a `<main>` the skip link lands on, padded by `--ui-app-gutter`, which a sticky
+ * page header reads to span the card.
+ *
+ * @param handle Runtime handle carrying the main's props.
+ * @returns The render function producing the main landmark.
+ * @example <AppShell.Main documentTitle="Invoices — Acme"><InvoiceList /></AppShell.Main>
+ */
+AppShell.Main = function AppShellMain(handle: Handle<AppShell.MainProps>) {
+	return () => {
+		let { documentTitle, mix, ...rest } = handle.props;
+		let { id, fill, sheetBelow } = shellContext(handle);
+		let { docked } = appShellQueries(sheetBelow);
+
+		return (
+			<main
+				id={`${id}-main`}
+				data-title={documentTitle}
+				tabIndex={-1}
+				{...rest}
+				data-slot="app-shell-main"
+				mix={mergeMix(
+					[
 						raw({
 							"--ui-app-gutter": "var(--ui-app-content-padding, 1rem)",
 							display: "block",
@@ -648,11 +876,10 @@ AppShell.Pane = function AppShellPane(handle: Handle<AppShell.PaneProps>) {
 									}),
 								)
 							: [],
-					]}
-				>
-					{children}
-				</main>
-			</>
+					],
+					mix,
+				)}
+			/>
 		);
 	};
 };
