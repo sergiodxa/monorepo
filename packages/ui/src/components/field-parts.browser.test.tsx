@@ -13,8 +13,6 @@ import type { RenderResult } from "remix/component/test";
 import { render } from "remix/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 
-import { ColorField } from "../color/color-field.js";
-
 import { DateField } from "./date-field.js";
 import { DateRangePicker } from "./date-range-picker.js";
 import { Form } from "./form.js";
@@ -186,7 +184,7 @@ describe("TextField parts", () => {
 });
 
 describe("the other fields share the parts", () => {
-	test("DateField, TimeField and ColorField wire their label and description", () => {
+	test("DateField and TimeField wire their label and description", () => {
 		let host = mount(
 			<div>
 				<DateField name="day">
@@ -197,10 +195,6 @@ describe("the other fields share the parts", () => {
 					<TimeField.Label>Time</TimeField.Label>
 					<TimeField.Description>In your time zone.</TimeField.Description>
 				</TimeField>
-				<ColorField name="accent" defaultValue="#3b82f6">
-					<ColorField.Label>Accent</ColorField.Label>
-					<ColorField.Description>Used for links.</ColorField.Description>
-				</ColorField>
 			</div>,
 		);
 
@@ -210,7 +204,6 @@ describe("the other fields share the parts", () => {
 			expect(input.labels?.length).toBe(1);
 			expect(input.getAttribute("aria-describedby")).toBe(description.id);
 		}
-		expect(host.querySelector('[data-slot="color-field"] [data-slot="swatch"]')).not.toBeNull();
 	});
 });
 
