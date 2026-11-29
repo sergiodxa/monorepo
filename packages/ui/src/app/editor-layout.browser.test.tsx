@@ -8,6 +8,7 @@
  */
 
 import type {} from "@vitest/browser-playwright";
+import type { Handle, RemixNode } from "remix/component";
 
 import { render } from "remix/component/test";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
@@ -19,10 +20,52 @@ import { EditorLayout } from "./editor-layout.js";
 
 import "../theme.css";
 
+/** What a test's editor holds; each field draws one part, and an unset one leaves it out. */
+interface EditorOptions {
+	title: RemixNode;
+	back?: { href: string; label: string };
+	status?: RemixNode;
+	preview?: RemixNode;
+	primary?: RemixNode;
+	sidebar?: RemixNode;
+	form?: string;
+	children?: RemixNode;
+}
+
+/** Draws a post editor from a test's options. */
+function Editor(handle: Handle<EditorOptions>) {
+	return () => {
+		let { title, back, status, preview, primary, sidebar, form, children } = handle.props;
+		return (
+			<EditorLayout form={form}>
+				<EditorLayout.Bar>
+					{back ? <EditorLayout.Back href={back.href} aria-label={back.label} /> : null}
+					<EditorLayout.Title>{title}</EditorLayout.Title>
+					<EditorLayout.Actions>
+						{status}
+						{sidebar ? <EditorLayout.SettingsToggle>Settings</EditorLayout.SettingsToggle> : null}
+						{preview}
+						{primary}
+					</EditorLayout.Actions>
+				</EditorLayout.Bar>
+				<EditorLayout.Main>{children}</EditorLayout.Main>
+				{sidebar ? (
+					<EditorLayout.Sidebar>
+						<EditorLayout.SidebarHeader closeLabel="Close settings">
+							Post settings
+						</EditorLayout.SidebarHeader>
+						<EditorLayout.SidebarBody>{sidebar}</EditorLayout.SidebarBody>
+					</EditorLayout.Sidebar>
+				) : null}
+			</EditorLayout>
+		);
+	};
+}
+
 /** Mounts a post editor filling the page and returns its root. */
 function mount(): HTMLElement {
 	let mounted = render(
-		<EditorLayout
+		<Editor
 			back={{ href: "/posts", label: "Posts" }}
 			title="Designing a calmer editor for writers who publish every single day"
 			status={<span>Saved</span>}
@@ -33,10 +76,9 @@ function mount(): HTMLElement {
 			}
 			primary={<Button size="sm">Publish</Button>}
 			sidebar={<p>Status: Draft</p>}
-			labels={{ settings: "Settings", closeSettings: "Close settings", sidebar: "Post settings" }}
 		>
 			<p>{"A quiet editor keeps the writing in front. ".repeat(40)}</p>
-		</EditorLayout>,
+		</Editor>,
 	);
 	return mounted.container.querySelector<HTMLElement>('[data-slot="editor-layout"]')!;
 }
@@ -89,17 +131,13 @@ describe("EditorLayout", () => {
 		await page.viewport(1280, 800);
 		document.documentElement.style.setProperty("--ui-color-neutral-200", "#e5e5e5");
 		let mounted = render(
-			<EditorLayout
-				title="A long article"
-				sidebar={<p>Status: Draft</p>}
-				labels={{ settings: "Settings", closeSettings: "Close settings", sidebar: "Post settings" }}
-			>
+			<Editor title="A long article" sidebar={<p>Status: Draft</p>}>
 				<p>{"A quiet editor keeps the writing in front. ".repeat(600)}</p>
-			</EditorLayout>,
+			</Editor>,
 		);
 		let root = mounted.container;
 		let sidebar = root.querySelector<HTMLElement>('[data-slot="editor-sidebar"]')!;
-		let area = root.querySelector<HTMLElement>('[data-slot="editor-main"]')!.parentElement!;
+		let area = root.querySelector<HTMLElement>('[data-slot="editor-main"]')!;
 		let edged = [sidebar, ...sidebar.querySelectorAll<HTMLElement>("*")].find(
 			(element) => getComputedStyle(element).borderInlineStartWidth === "1px",
 		)!;
@@ -151,6 +189,18 @@ describe("EditorLayout", () => {
 		);
 	});
 
+	test("without a sidebar the writing column takes the full width", async () => {
+		await page.viewport(1280, 800);
+		let mounted = render(
+			<EditorLayout>
+				<EditorLayout.Main>Body</EditorLayout.Main>
+			</EditorLayout>,
+		);
+		let main = mounted.container.querySelector('[data-slot="editor-main"]')!;
+		expect(Math.round(main.getBoundingClientRect().width)).toBe(1280);
+		expect(mounted.container.querySelector('[data-slot="editor-bar"]')).toBeNull();
+	});
+
 	test("never scrolls the page sideways at 320px", async () => {
 		await page.viewport(320, 640);
 		mount();
@@ -160,7 +210,7 @@ describe("EditorLayout", () => {
 
 	test("⌘S submits the document's form while the body is focused", async () => {
 		let mounted = render(
-			<EditorLayout
+			<Editor
 				title="Draft"
 				form="post-form"
 				primary={
@@ -168,7 +218,6 @@ describe("EditorLayout", () => {
 						Publish
 					</Button>
 				}
-				labels={{ settings: "Settings", closeSettings: "Close settings", sidebar: "Post settings" }}
 			>
 				<form id="post-form" method="post" action="/posts/1">
 					<textarea name="body" aria-label="Body" />
@@ -176,7 +225,7 @@ describe("EditorLayout", () => {
 				<form method="post" action="/posts/1/comments">
 					<input name="comment" aria-label="Comment" />
 				</form>
-			</EditorLayout>,
+			</Editor>,
 		);
 		let counts = { post: 0, comment: 0 };
 		for (let form of mounted.container.querySelectorAll("form")) {
