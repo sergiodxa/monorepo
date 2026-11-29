@@ -165,11 +165,8 @@ export namespace CodeView {
 	/** Every native `<span>` attribute. */
 	export interface HeaderPartProps extends TagProps<"span"> {}
 
-	/** Props accepted by {@link CodeView.AgeLegend}. */
-	export interface AgeLegendProps extends TagProps<"div"> {
-		/** The legend's ends, such as `{ older: "Older", newer: "Newer" }`. */
-		labels: { older: string; newer: string };
-	}
+	/** Props accepted by {@link CodeView.AgeLegend}: every native `<div>` attribute. */
+	export interface AgeLegendProps extends TagProps<"div"> {}
 
 	/** Props {@link CodeViewSelection} receives from {@link CodeView}. */
 	export interface SelectionProps {
@@ -710,17 +707,21 @@ CodeView.Actions = function CodeViewActions(handle: Handle<CodeView.HeaderPartPr
 };
 
 /**
- * Renders the age strip's legend: the older label, one swatch per step in the strip's own
- * colors, and the newer label.
+ * Renders the age strip's legend: an {@link CodeView.AgeLabel} at each end around a
+ * {@link CodeView.AgeScale}, in the order written.
  *
  * @param handle Runtime handle carrying the legend's props.
  * @returns The render function producing the legend.
- * @example <CodeView.AgeLegend labels={{ older: t("blame.older"), newer: t("blame.newer") }} />
+ * @example
+ * <CodeView.AgeLegend>
+ * 	<CodeView.AgeLabel>{t("blame.older")}</CodeView.AgeLabel>
+ * 	<CodeView.AgeScale />
+ * 	<CodeView.AgeLabel>{t("blame.newer")}</CodeView.AgeLabel>
+ * </CodeView.AgeLegend>
  */
 CodeView.AgeLegend = function CodeViewAgeLegend(handle: Handle<CodeView.AgeLegendProps>) {
 	return () => {
-		let { labels, mix, ...rest } = handle.props;
-		let steps = Array.from({ length: AGE_STEPS }, (_, index) => index + 1);
+		let { mix, ...rest } = handle.props;
 		return (
 			<div
 				{...rest}
@@ -729,25 +730,53 @@ CodeView.AgeLegend = function CodeViewAgeLegend(handle: Handle<CodeView.AgeLegen
 					[hstack({ gap: 1.5, align: "center" }), text("xs"), fg("neutral.muted")],
 					mix,
 				)}
+			/>
+		);
+	};
+};
+
+/**
+ * One end of the age legend, such as "Older" or "Newer".
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the label.
+ */
+CodeView.AgeLabel = function CodeViewAgeLabel(handle: Handle<CodeView.HeaderPartProps>) {
+	return () => <span data-slot="code-view-age-label" {...handle.props} />;
+};
+
+/**
+ * One swatch per step of the age strip, oldest first, in the strip's own colors; decorative,
+ * since the labels around it say which end is which.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the swatches.
+ */
+CodeView.AgeScale = function CodeViewAgeScale(handle: Handle<CodeView.HeaderPartProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let steps = Array.from({ length: AGE_STEPS }, (_, index) => index + 1);
+		return (
+			<span
+				aria-hidden="true"
+				data-slot="code-view-age-scale"
+				{...rest}
+				mix={mergeMix([hstack({ gap: 0.5 })], mix)}
 			>
-				<span>{labels.older}</span>
-				<span aria-hidden="true" mix={[hstack({ gap: 0.5 })]}>
-					{steps.map((step) => (
-						<span
-							data-age={step}
-							mix={[
-								is(2.5),
-								bs(2.5),
-								rounded("sm"),
-								raw({
-									backgroundColor: `var(--code-age-${step}, color-mix(in oklab, var(--ui-brand-fg) ${Math.round((step / AGE_STEPS) * 100)}%, var(--ui-surface-raised, Canvas)))`,
-								}),
-							]}
-						/>
-					))}
-				</span>
-				<span>{labels.newer}</span>
-			</div>
+				{steps.map((step) => (
+					<span
+						data-age={step}
+						mix={[
+							is(2.5),
+							bs(2.5),
+							rounded("sm"),
+							raw({
+								backgroundColor: `var(--code-age-${step}, color-mix(in oklab, var(--ui-brand-fg) ${Math.round((step / AGE_STEPS) * 100)}%, var(--ui-surface-raised, Canvas)))`,
+							}),
+						]}
+					/>
+				))}
+			</span>
 		);
 	};
 };
