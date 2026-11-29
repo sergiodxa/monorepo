@@ -63,6 +63,7 @@ export const PACKAGES_WITHOUT_COMMAND_LINES: readonly string[] = [
 	"backoff",
 	"billing",
 	"bracket-params",
+	"bytes",
 	"cache",
 	"captcha",
 	"catch-response-middleware",
