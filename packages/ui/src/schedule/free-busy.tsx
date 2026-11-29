@@ -7,11 +7,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps, RemixElement, RemixNode } from "remix/component";
 
 import { visuallyHidden } from "@sdxc/u/a11y";
 import { mergeMix, raw } from "@sdxc/u/general";
 import { when } from "@sdxc/u/state";
+import { Fragment } from "remix/component";
 
 /** The container the grid queries to narrow its names column on a small screen. */
 const CONTAINER = "ui-free-busy";
@@ -63,19 +64,6 @@ export namespace FreeBusy {
 		end: number;
 	}
 
-	/** One person's row. */
-	export interface Person {
-		/** Unique on the grid. */
-		id: string;
-		name: string;
-		/** A muted line under the name, such as "Lisbon · 2:00 PM local". */
-		detail?: string;
-		avatar?: RemixNode;
-		busy: Busy[];
-		/** Outside their working hours, drawn as a hatch on a tint. */
-		outside?: Range[];
-	}
-
 	/** A suggested time everyone can make, drawn as a band across every row. */
 	export interface Slot {
 		/** Minutes from midnight. */
@@ -97,8 +85,8 @@ export namespace FreeBusy {
 		label: string;
 	}
 
-	/** Props accepted by {@link FreeBusy}. */
-	export interface Props extends Omit<TagProps<"div">, "children"> {
+	/** Props accepted by {@link FreeBusy}, generic over the records it draws a row for. */
+	export interface Props<T> extends Omit<TagProps<"div">, "children"> {
 		/** The grid's accessible name, such as "Availability on November 18". */
 		label: string;
 		/** The first visible minute from midnight, such as 480. */
@@ -109,7 +97,10 @@ export namespace FreeBusy {
 		step?: number;
 		/** The axis labels; each also draws an hour line down the tracks. */
 		hours: Hour[];
-		people: Person[];
+		/** The people compared, one row each, top to bottom. */
+		items: readonly T[];
+		/** Draws one person's row as a {@link FreeBusy.Person}; set `key` on it. */
+		children: (item: T, index: number) => RemixNode;
 		slots?: Slot[];
 		/** The present minute, drawn as a thin line. */
 		now?: number;
@@ -117,6 +108,25 @@ export namespace FreeBusy {
 		formatTime?: (minute: number) => string;
 		labels: Labels;
 	}
+
+	/** What the grid hands every row: the visible range and how a row's summary reads. */
+	export interface Context {
+		start: number;
+		end: number;
+		format: (minute: number) => string;
+		labels: Labels;
+	}
+
+	/** Every native `<div>` attribute for the name cell, plus the day the row's track draws. */
+	export interface PersonProps extends TagProps<"div"> {
+		/** Their busy stretches; the row's hidden summary reads them in order. */
+		busy: Busy[];
+		/** Outside their working hours, drawn as a hatch on a tint. */
+		outside?: Range[];
+	}
+
+	/** Every native `<span>` attribute. */
+	export interface SpanProps extends TagProps<"span"> {}
 }
 
 /**
@@ -125,10 +135,15 @@ export namespace FreeBusy {
  * lines up at any width; each name carries a hidden summary of that person's busy times.
  *
  * @example
- * <FreeBusy label="Availability" start={480} end={1140} hours={hours} labels={labels}
- * 	people={[{ id: "ana", name: "Ana", busy: [{ start: 540, end: 600 }] }]} />
+ * <FreeBusy label="Availability" start={480} end={1140} hours={hours} labels={labels} items={people}>
+ * 	{(person) => (
+ * 		<FreeBusy.Person key={person.id} busy={person.busy}>
+ * 			<FreeBusy.Name>{person.name}</FreeBusy.Name>
+ * 		</FreeBusy.Person>
+ * 	)}
+ * </FreeBusy>
  */
-export function FreeBusy(handle: Handle<FreeBusy.Props>) {
+export function FreeBusy<T>(handle: Handle<FreeBusy.Props<T>, FreeBusy.Context>) {
 	return () => {
 		let {
 			label,
@@ -136,7 +151,8 @@ export function FreeBusy(handle: Handle<FreeBusy.Props>) {
 			end,
 			step,
 			hours,
-			people,
+			items,
+			children,
 			slots = [],
 			now,
 			formatTime,
@@ -154,16 +170,8 @@ export function FreeBusy(handle: Handle<FreeBusy.Props>) {
 		let hasSlots = slots.length > 0;
 		let axisRow = hasSlots ? 2 : 1;
 		let firstPersonRow = axisRow + 1;
-		let lastRow = axisRow + people.length;
-		let stickyCell = raw({
-			position: "sticky",
-			insetInlineStart: "0",
-			zIndex: "4",
-			boxSizing: "border-box",
-			minInlineSize: "0",
-			backgroundColor: "var(--ui-bg, Canvas)",
-			borderInlineEnd: "1px solid var(--ui-neutral-border)",
-		});
+		let lastRow = axisRow + items.length;
+		handle.context.set({ start, end, format, labels });
 
 		return (
 			<div
@@ -203,7 +211,10 @@ export function FreeBusy(handle: Handle<FreeBusy.Props>) {
 				>
 					{hasSlots ? (
 						<>
-							<span aria-hidden="true" mix={[stickyCell, raw({ gridRow: "1", gridColumn: "1" })]} />
+							<span
+								aria-hidden="true"
+								mix={[stickyCell(), raw({ gridRow: "1", gridColumn: "1" })]}
+							/>
 							<div
 								data-slot="free-busy-slots"
 								mix={[
@@ -229,7 +240,7 @@ export function FreeBusy(handle: Handle<FreeBusy.Props>) {
 					<span
 						aria-hidden="true"
 						mix={[
-							stickyCell,
+							stickyCell(),
 							raw({
 								gridRow: `${axisRow}`,
 								gridColumn: "1",
@@ -303,17 +314,8 @@ export function FreeBusy(handle: Handle<FreeBusy.Props>) {
 							/>
 						))}
 					</div>
-					{people.map((person, index) => (
-						<PersonRow
-							person={person}
-							row={firstPersonRow + index}
-							summary={summarize(person.busy, format, labels)}
-							percent={percent}
-							width={width}
-							start={start}
-							end={end}
-							stickyCell={stickyCell}
-						/>
+					{items.map((item, index) => (
+						<RowPlacement row={firstPersonRow + index}>{children(item, index)}</RowPlacement>
 					))}
 					<div
 						aria-hidden="true"
@@ -449,100 +451,128 @@ function SlotLabel(handle: Handle<{ slot: FreeBusy.Slot; left: string; width: st
 	};
 }
 
-/** One person: a sticky name cell with the row's hidden summary, and a track of their day. */
-function PersonRow(
-	handle: Handle<{
-		person: FreeBusy.Person;
-		row: number;
-		summary: string;
-		percent: (minute: number) => string;
-		width: (from: number, to: number) => string;
-		start: number;
-		end: number;
-		stickyCell: ReturnType<typeof raw>;
-	}>,
-) {
+/** The name cells' shared look: pinned to the start edge while the tracks scroll under it. */
+function stickyCell() {
+	return raw({
+		position: "sticky",
+		insetInlineStart: "0",
+		zIndex: "4",
+		boxSizing: "border-box",
+		minInlineSize: "0",
+		backgroundColor: "var(--ui-bg, Canvas)",
+		borderInlineEnd: "1px solid var(--ui-neutral-border)",
+	});
+}
+
+/** What {@link RowPlacement} hands the row drawn inside it. */
+interface RowPlacementContext {
+	row: number;
+}
+
+/**
+ * Hands the row the caller drew its grid line, so each {@link FreeBusy.Person} lands on its own
+ * row beside the grid lines, bands and now line drawn across every row. It adds no element.
+ */
+function RowPlacement(handle: Handle<{ row: number; children: RemixNode }, RowPlacementContext>) {
 	return () => {
-		let { person, row, summary, percent, width, start, end, stickyCell } = handle.props;
+		handle.context.set({ row: handle.props.row });
+		return <>{handle.props.children}</>;
+	};
+}
+
+/** Reads the grid's context, or the whole day with no labels outside a grid. */
+function freeBusyOf(handle: Handle<object, object>): FreeBusy.Context {
+	let context = handle.context.get(FreeBusy) as FreeBusy.Context | undefined;
+	return (
+		context ?? {
+			start: 0,
+			end: 1440,
+			format: defaultFormatTime,
+			labels: { busy: "{times}", free: "" },
+		}
+	);
+}
+
+/** True for a Remix element of component `type`. */
+function isElementOf(node: unknown, type: unknown): node is RemixElement {
+	return typeof node === "object" && node !== null && "type" in node && node.type === type;
+}
+
+/**
+ * Splits `node` into the elements of `type` and everything else, looking through arrays and
+ * fragments, so the name cell draws an avatar before the column of name and detail.
+ */
+function split(node: RemixNode, type: unknown, found: RemixNode[], rest: RemixNode[]): void {
+	if (Array.isArray(node)) {
+		for (let child of node) split(child, type, found, rest);
+		return;
+	}
+	if (isElementOf(node, type)) found.push(node);
+	else if (isElementOf(node, Fragment)) split(node.props.children as RemixNode, type, found, rest);
+	else if (node !== null && node !== undefined && node !== false) rest.push(node);
+}
+
+/**
+ * One person's row: a sticky name cell holding the parts it is given and a hidden summary of
+ * `busy`, and a track drawing `outside` hatched and each busy block at its minutes. An
+ * {@link FreeBusy.Avatar} leads the cell wherever it is written; the rest stack beside it.
+ *
+ * @example
+ * <FreeBusy.Person data-id="ana" busy={[{ start: 540, end: 600 }]} outside={[{ start: 1020, end: 1140 }]}>
+ * 	<FreeBusy.Name>Ana</FreeBusy.Name>
+ * 	<FreeBusy.Detail>Lisbon · 2:00 PM local</FreeBusy.Detail>
+ * </FreeBusy.Person>
+ */
+FreeBusy.Person = function FreeBusyPerson(handle: Handle<FreeBusy.PersonProps>) {
+	return () => {
+		let { busy, outside, children, mix, ...rest } = handle.props;
+		let { start, end, format, labels } = freeBusyOf(handle);
+		let placement = handle.context.get(RowPlacement) as RowPlacementContext | undefined;
+		let row = placement?.row ?? 1;
+		let span = Math.max(1, end - start);
+		let percent = (minute: number) =>
+			`${((Math.min(end, Math.max(start, minute)) - start) / span) * 100}%`;
+		let width = (from: number, to: number) =>
+			`${((Math.min(end, to) - Math.max(start, from)) / span) * 100}%`;
 		let visible = (range: FreeBusy.Range) => range.end > start && range.start < end;
 		let place = (range: FreeBusy.Range) =>
 			`inset-inline-start: ${percent(range.start)}; inline-size: ${width(range.start, range.end)}`;
+		let avatars: RemixNode[] = [];
+		let parts: RemixNode[] = [];
+		split(children, FreeBusy.Avatar, avatars, parts);
 		return (
 			<>
 				<div
 					data-slot="free-busy-person"
-					data-id={person.id}
+					{...rest}
 					style={`grid-row: ${row}`}
-					mix={[
-						stickyCell,
-						raw({
-							gridColumn: "1",
-							display: "flex",
-							alignItems: "center",
-							gap: "0.5rem",
-							paddingBlock: "0.375rem",
-							paddingInline: "0.5rem",
-							borderBlockEnd: "1px solid var(--ui-neutral-border)",
-						}),
-					]}
-				>
-					{person.avatar === undefined ? null : (
-						<span
-							aria-hidden="true"
-							mix={[
-								raw({
-									display: "flex",
-									flexShrink: "0",
-									inlineSize: "1.75rem",
-									blockSize: "1.75rem",
-								}),
-							]}
-						>
-							{person.avatar}
-						</span>
+					mix={mergeMix(
+						[
+							stickyCell(),
+							raw({
+								gridColumn: "1",
+								display: "flex",
+								alignItems: "center",
+								gap: "0.5rem",
+								paddingBlock: "0.375rem",
+								paddingInline: "0.5rem",
+								borderBlockEnd: "1px solid var(--ui-neutral-border)",
+							}),
+						],
+						mix,
 					)}
+				>
+					{avatars}
 					<span mix={[raw({ display: "flex", flexDirection: "column", minInlineSize: "0" })]}>
-						<span
-							data-slot="free-busy-name"
-							mix={[
-								raw({
-									fontSize: "0.8125rem",
-									lineHeight: "1.125rem",
-									fontWeight: "600",
-									color: "var(--ui-neutral-fg-emphasis)",
-									whiteSpace: "nowrap",
-									overflow: "hidden",
-									textOverflow: "ellipsis",
-								}),
-							]}
-						>
-							{person.name}
-						</span>
-						{person.detail === undefined ? null : (
-							<span
-								mix={[
-									raw({
-										fontSize: "0.6875rem",
-										lineHeight: "1rem",
-										color: "var(--ui-neutral-fg-muted)",
-										whiteSpace: "nowrap",
-										overflow: "hidden",
-										textOverflow: "ellipsis",
-									}),
-								]}
-							>
-								{person.detail}
-							</span>
-						)}
+						{parts}
 						<span data-slot="free-busy-summary" mix={[visuallyHidden()]}>
-							{summary}
+							{summarize(busy, format, labels)}
 						</span>
 					</span>
 				</div>
 				<div
 					aria-hidden="true"
 					data-slot="free-busy-track"
-					data-id={person.id}
 					style={`grid-row: ${row}`}
 					mix={[
 						raw({
@@ -554,7 +584,7 @@ function PersonRow(
 						}),
 					]}
 				>
-					{(person.outside ?? []).filter(visible).map((range) => (
+					{(outside ?? []).filter(visible).map((range) => (
 						<span
 							data-slot="free-busy-outside"
 							style={place(range)}
@@ -569,7 +599,7 @@ function PersonRow(
 							]}
 						/>
 					))}
-					{person.busy.filter(visible).map((block) => (
+					{busy.filter(visible).map((block) => (
 						<span
 							data-slot="free-busy-block"
 							data-start={block.start}
@@ -612,4 +642,88 @@ function PersonRow(
 			</>
 		);
 	};
-}
+};
+
+/**
+ * The person's picture or mark, at 1.75rem before the name and hidden from assistive tech,
+ * since the name says who it is.
+ *
+ * @example <FreeBusy.Avatar><Avatar name="Ana" /></FreeBusy.Avatar>
+ */
+FreeBusy.Avatar = function FreeBusyAvatar(handle: Handle<FreeBusy.SpanProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				aria-hidden="true"
+				data-slot="free-busy-avatar"
+				{...rest}
+				mix={mergeMix(
+					[raw({ display: "flex", flexShrink: "0", inlineSize: "1.75rem", blockSize: "1.75rem" })],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The person's name, on one line cut with an ellipsis when the names column narrows.
+ *
+ * @example <FreeBusy.Name>Ana</FreeBusy.Name>
+ */
+FreeBusy.Name = function FreeBusyName(handle: Handle<FreeBusy.SpanProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="free-busy-name"
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({
+							fontSize: "0.8125rem",
+							lineHeight: "1.125rem",
+							fontWeight: "600",
+							color: "var(--ui-neutral-fg-emphasis)",
+							whiteSpace: "nowrap",
+							overflow: "hidden",
+							textOverflow: "ellipsis",
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * A muted line under the name, such as their city and local time, cut like the name.
+ *
+ * @example <FreeBusy.Detail>Lisbon · 2:00 PM local</FreeBusy.Detail>
+ */
+FreeBusy.Detail = function FreeBusyDetail(handle: Handle<FreeBusy.SpanProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				data-slot="free-busy-detail"
+				{...rest}
+				mix={mergeMix(
+					[
+						raw({
+							fontSize: "0.6875rem",
+							lineHeight: "1rem",
+							color: "var(--ui-neutral-fg-muted)",
+							whiteSpace: "nowrap",
+							overflow: "hidden",
+							textOverflow: "ellipsis",
+						}),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};

@@ -38,8 +38,17 @@ const HOURS: FreeBusyTypes.Hour[] = Array.from({ length: 12 }, (_, index) => ({
 	label: `${8 + index}:00`,
 }));
 
+/** A teammate as the app stores one; the grid reads only what the row parts are given. */
+interface Teammate {
+	id: string;
+	name: string;
+	detail?: string;
+	busy: FreeBusyTypes.Busy[];
+	outside?: FreeBusyTypes.Range[];
+}
+
 /** Three people: one busy twice, one with a titled tentative block, one free. */
-const PEOPLE: FreeBusyTypes.Person[] = [
+const PEOPLE: Teammate[] = [
 	{
 		id: "ana",
 		name: "Ana",
@@ -63,6 +72,21 @@ const SLOTS: FreeBusyTypes.Slot[] = [
 /** The rows' strings. */
 const LABELS: FreeBusyTypes.Labels = { busy: "Busy {times}", free: "Free all day" };
 
+/** Draws one teammate's row from the grid's parts. */
+function drawPerson(person: Teammate) {
+	return (
+		<FreeBusy.Person
+			key={person.id}
+			data-id={person.id}
+			busy={person.busy}
+			outside={person.outside}
+		>
+			<FreeBusy.Name>{person.name}</FreeBusy.Name>
+			{person.detail === undefined ? null : <FreeBusy.Detail>{person.detail}</FreeBusy.Detail>}
+		</FreeBusy.Person>
+	);
+}
+
 /** Mounts the grid in a box of the given width and returns its scroller. */
 function mount(width = "60rem"): HTMLElement {
 	mounted = render(
@@ -72,11 +96,13 @@ function mount(width = "60rem"): HTMLElement {
 				start={480}
 				end={1140}
 				hours={HOURS}
-				people={PEOPLE}
+				items={PEOPLE}
 				slots={SLOTS}
 				now={630}
 				labels={LABELS}
-			/>
+			>
+				{drawPerson}
+			</FreeBusy>
 		</div>,
 	);
 	return mounted.container.querySelector<HTMLElement>('[data-slot="free-busy"]')!;
@@ -85,7 +111,8 @@ function mount(width = "60rem"): HTMLElement {
 describe("FreeBusy", () => {
 	test("places a busy block at its minutes as a share of the track", () => {
 		let grid = mount();
-		let track = grid.querySelector<HTMLElement>('[data-slot="free-busy-track"][data-id="ana"]')!;
+		let track = grid.querySelector<HTMLElement>('[data-slot="free-busy-person"][data-id="ana"]')!
+			.nextElementSibling as HTMLElement;
 		let block = track.querySelector<HTMLElement>('[data-start="540"]')!.getBoundingClientRect();
 		let box = track.getBoundingClientRect();
 		expect(block.left - box.left).toBeCloseTo((box.width * 60) / 660, 0);
@@ -125,10 +152,12 @@ describe("FreeBusy", () => {
 				start={480}
 				end={1140}
 				hours={HOURS}
-				people={PEOPLE}
+				items={PEOPLE}
 				slots={SLOTS}
 				labels={LABELS}
-			/>,
+			>
+				{drawPerson}
+			</FreeBusy>,
 		);
 		let grid = mounted.container.querySelector<HTMLElement>('[data-slot="free-busy"]')!;
 		expect(grid.scrollWidth).toBeGreaterThan(grid.clientWidth);
@@ -158,6 +187,55 @@ describe("FreeBusy", () => {
 		);
 	});
 
+	test("draws every item through the render function, in order, with its index", () => {
+		mounted = render(
+			<FreeBusy
+				label="Availability"
+				start={480}
+				end={1140}
+				hours={HOURS}
+				items={PEOPLE}
+				labels={LABELS}
+			>
+				{(person, index) => (
+					<FreeBusy.Person key={person.id} data-index={index} busy={person.busy}>
+						<FreeBusy.Avatar>{person.name.slice(0, 1)}</FreeBusy.Avatar>
+						<FreeBusy.Name>{person.name}</FreeBusy.Name>
+					</FreeBusy.Person>
+				)}
+			</FreeBusy>,
+		);
+		let rows = [
+			...mounted.container.querySelectorAll<HTMLElement>('[data-slot="free-busy-person"]'),
+		];
+		expect(
+			rows.map((row) => row.querySelector('[data-slot="free-busy-name"]')?.textContent),
+		).toEqual(["Ana", "Bo", "Cy"]);
+		expect(rows.map((row) => row.dataset.index)).toEqual(["0", "1", "2"]);
+		expect(rows[0]!.firstElementChild?.getAttribute("data-slot")).toBe("free-busy-avatar");
+		let tops = rows.map((row) => row.getBoundingClientRect().top);
+		expect(tops[1]!).toBeGreaterThan(tops[0]!);
+		expect(tops[2]!).toBeGreaterThan(tops[1]!);
+	});
+
+	test("draws no rows for an empty list", () => {
+		mounted = render(
+			<FreeBusy
+				label="Availability"
+				start={480}
+				end={1140}
+				hours={HOURS}
+				items={[]}
+				labels={LABELS}
+			>
+				{() => <FreeBusy.Person busy={[]} />}
+			</FreeBusy>,
+		);
+		let grid = mounted.container.querySelector<HTMLElement>('[data-slot="free-busy"]')!;
+		expect(grid.querySelectorAll('[data-slot="free-busy-person"]')).toHaveLength(0);
+		expect(grid.querySelector('[data-slot="free-busy-axis"]')).not.toBeNull();
+	});
+
 	test("keeps a phone's page as wide as the screen", async () => {
 		await page.viewport(375, 812);
 		mounted = render(
@@ -166,10 +244,12 @@ describe("FreeBusy", () => {
 				start={480}
 				end={1140}
 				hours={HOURS}
-				people={PEOPLE}
+				items={PEOPLE}
 				slots={SLOTS}
 				labels={LABELS}
-			/>,
+			>
+				{drawPerson}
+			</FreeBusy>,
 		);
 		expect(document.documentElement.scrollWidth).toBe(375);
 	});

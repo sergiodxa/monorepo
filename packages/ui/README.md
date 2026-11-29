@@ -593,7 +593,8 @@ Calendars, schedules and finding a time together.
   `.Empty`), and a phone's scrolling strip of `.Day` cells with a `.Note` under each.
 - `YearView` — twelve small months whose day dots weigh how busy each day is, every day a link.
 - `FreeBusy` — people's busy times side by side over one day, with outside-hours hatching and the
-  free slots everyone can make.
+  free slots everyone can make; `items` with a render function drawing each `.Person` row from
+  `.Avatar`, `.Name` and `.Detail`.
 - `layoutTimedItems()`, `layoutSpanItems()` — the overlap columns and all-day rows the views place
   events with, for a custom view.
 
