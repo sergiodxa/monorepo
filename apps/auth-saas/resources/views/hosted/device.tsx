@@ -52,13 +52,14 @@ export function DeviceCodePage(handle: Handle<DeviceCodePage.Props>) {
 
 					<form method="get" action={action} mix={[vstack({ gap: 4 })]}>
 						<TextField
-							label={t("hostedDevice.codeLabel")}
 							name="user_code"
 							type="text"
 							required
 							autoComplete="off"
 							defaultValue={defaultUserCode ?? undefined}
-						/>
+						>
+							<TextField.Label>{t("hostedDevice.codeLabel")}</TextField.Label>
+						</TextField>
 
 						<Button type="submit" color="brand" mix={[is("100%")]}>
 							{t("hostedDevice.submit")}

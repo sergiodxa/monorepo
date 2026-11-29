@@ -69,13 +69,9 @@ export function MagicLinkPage(handle: Handle<MagicLinkPage.Props>) {
 						)}
 
 						<form method="post" action={props.codeAction} mix={[vstack({ gap: 4 })]}>
-							<TextField
-								label={t("hostedMagicLink.confirmation.codeLabel")}
-								name="code"
-								type="text"
-								required
-								autoComplete="one-time-code"
-							/>
+							<TextField name="code" type="text" required autoComplete="one-time-code">
+								<TextField.Label>{t("hostedMagicLink.confirmation.codeLabel")}</TextField.Label>
+							</TextField>
 							<Button type="submit" color="brand" mix={[is("100%")]}>
 								{t("hostedMagicLink.confirmation.codeSubmit")}
 							</Button>
@@ -158,13 +154,9 @@ export function MagicLinkPage(handle: Handle<MagicLinkPage.Props>) {
 				</Card.Header>
 				<Card.Content>
 					<Form method="post" action={props.action} issues={props.issues}>
-						<TextField
-							label={t("hostedMagicLink.identifier.label")}
-							name="email"
-							type="email"
-							required
-							autoComplete="username"
-						/>
+						<TextField name="email" type="email" required autoComplete="username">
+							<TextField.Label>{t("hostedMagicLink.identifier.label")}</TextField.Label>
+						</TextField>
 						{props.challenge && (
 							<TurnstileWidget siteKey={props.turnstileSiteKey} nonce={props.turnstileNonce} />
 						)}

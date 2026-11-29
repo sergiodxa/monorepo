@@ -48,14 +48,15 @@ export function SecondFactorPage(handle: Handle<SecondFactorPage.Props>) {
 
 					<form method="post" action={action} mix={[vstack({ gap: 4 })]}>
 						<TextField
-							label={t("hostedSecondFactor.codeLabel")}
 							name="submission"
 							type="text"
 							required
 							autoComplete="one-time-code"
 							// oxlint-disable-next-line jsx-a11y/no-autofocus -- The page exists to collect this one code, so focus belongs in the field the moment it renders rather than a tab away.
 							autoFocus
-						/>
+						>
+							<TextField.Label>{t("hostedSecondFactor.codeLabel")}</TextField.Label>
+						</TextField>
 
 						<Checkbox name="trustDevice" value="true">
 							{t("hostedSecondFactor.remember")}

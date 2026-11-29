@@ -49,14 +49,15 @@ export function StepUpPage(handle: Handle<StepUpPage.Props>) {
 
 					<form method="post" action={action} mix={[vstack({ gap: 4 })]}>
 						<TextField
-							label={t("hostedStepUp.codeLabel")}
 							name="submission"
 							type="text"
 							required
 							autoComplete="one-time-code"
 							// oxlint-disable-next-line jsx-a11y/no-autofocus -- The page exists to collect this one code, so focus belongs in the field the moment it renders rather than a tab away.
 							autoFocus
-						/>
+						>
+							<TextField.Label>{t("hostedStepUp.codeLabel")}</TextField.Label>
+						</TextField>
 
 						<Button type="submit" color="brand" mix={[is("100%")]}>
 							{t("hostedStepUp.submit")}

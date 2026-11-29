@@ -85,14 +85,15 @@ export function EnrolTotpFactorPage(handle: Handle<EnrolTotpFactorPage.Props>) {
 						<input type="hidden" name="enrolmentId" value={enrolmentId} />
 
 						<TextField
-							label={codeLabel}
 							name="code"
 							type="text"
 							required
 							autoComplete="one-time-code"
 							// oxlint-disable-next-line jsx-a11y/no-autofocus -- The page exists to collect this one code, so focus belongs in the field the moment it renders rather than a tab away.
 							autoFocus
-						/>
+						>
+							<TextField.Label>{codeLabel}</TextField.Label>
+						</TextField>
 
 						<Button type="submit" color="brand" mix={[is("100%")]}>
 							{submitLabel}

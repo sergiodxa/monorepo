@@ -75,21 +75,18 @@ export function SignInPage(handle: Handle<SignInPage.Props>) {
 
 					<form method="post" action={action} mix={[vstack({ gap: 4 })]}>
 						<TextField
-							label={t("hostedSignIn.identifier.label")}
 							name="identifier"
 							type="text"
 							required
 							autoComplete="username"
 							defaultValue={loginHint ?? undefined}
-						/>
+						>
+							<TextField.Label>{t("hostedSignIn.identifier.label")}</TextField.Label>
+						</TextField>
 
-						<TextField
-							label={t("hostedSignIn.password.label")}
-							name="password"
-							type="password"
-							required
-							autoComplete="current-password"
-						/>
+						<TextField name="password" type="password" required autoComplete="current-password">
+							<TextField.Label>{t("hostedSignIn.password.label")}</TextField.Label>
+						</TextField>
 
 						<Checkbox name="remember" value="true" defaultChecked>
 							{t("hostedSignIn.remember")}

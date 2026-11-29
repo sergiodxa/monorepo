@@ -51,28 +51,17 @@ export function SignUpPage(handle: Handle<SignUpPage.Props>) {
 
 				<Card.Content>
 					<Form method="post" action={action} issues={issues}>
-						<TextField
-							label={t("hostedSignUp.identifier.label")}
-							name="email"
-							type="email"
-							required
-							autoComplete="email"
-						/>
+						<TextField name="email" type="email" required autoComplete="email">
+							<TextField.Label>{t("hostedSignUp.identifier.label")}</TextField.Label>
+						</TextField>
 
-						<TextField
-							label={t("hostedSignUp.password.label")}
-							name="password"
-							type="password"
-							required
-							autoComplete="new-password"
-						/>
+						<TextField name="password" type="password" required autoComplete="new-password">
+							<TextField.Label>{t("hostedSignUp.password.label")}</TextField.Label>
+						</TextField>
 
-						<TextField
-							label={t("hostedSignUp.name.label")}
-							name="name"
-							type="text"
-							autoComplete="name"
-						/>
+						<TextField name="name" type="text" autoComplete="name">
+							<TextField.Label>{t("hostedSignUp.name.label")}</TextField.Label>
+						</TextField>
 
 						<TurnstileWidget siteKey={turnstileSiteKey} nonce={turnstileNonce} />
 

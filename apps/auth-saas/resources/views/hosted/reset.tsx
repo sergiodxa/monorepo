@@ -113,13 +113,9 @@ export function ResetPage(handle: Handle<ResetPage.Props>) {
 					</Card.Header>
 					<Card.Content>
 						<Form method="post" action={props.action} issues={props.issues}>
-							<TextField
-								label={t("hostedReset.newPassword.label")}
-								name="newPassword"
-								type="password"
-								required
-								autoComplete="new-password"
-							/>
+							<TextField name="newPassword" type="password" required autoComplete="new-password">
+								<TextField.Label>{t("hostedReset.newPassword.label")}</TextField.Label>
+							</TextField>
 							{props.challenge && (
 								<TurnstileWidget siteKey={props.turnstileSiteKey} nonce={props.turnstileNonce} />
 							)}
@@ -139,13 +135,9 @@ export function ResetPage(handle: Handle<ResetPage.Props>) {
 				</Card.Header>
 				<Card.Content>
 					<Form method="post" action={props.action} issues={props.issues}>
-						<TextField
-							label={t("hostedReset.identifier.label")}
-							name="identifier"
-							type="text"
-							required
-							autoComplete="username"
-						/>
+						<TextField name="identifier" type="text" required autoComplete="username">
+							<TextField.Label>{t("hostedReset.identifier.label")}</TextField.Label>
+						</TextField>
 						{props.challenge && (
 							<TurnstileWidget siteKey={props.turnstileSiteKey} nonce={props.turnstileNonce} />
 						)}
