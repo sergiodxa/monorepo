@@ -15,8 +15,19 @@ describe(ShortcutList.name, () => {
 	test("pairs each action with a cap per key, in press order", async () => {
 		let html = await renderToString(
 			<ShortcutList aria-label="Shortcuts">
-				<ShortcutList.Item keys={["⌘", "K"]}>Open search</ShortcutList.Item>
-				<ShortcutList.Item keys={["?"]}>Show shortcuts</ShortcutList.Item>
+				<ShortcutList.Item>
+					<ShortcutList.Action>Open search</ShortcutList.Action>
+					<ShortcutList.Keys>
+						<ShortcutList.Key>⌘</ShortcutList.Key>
+						<ShortcutList.Key>K</ShortcutList.Key>
+					</ShortcutList.Keys>
+				</ShortcutList.Item>
+				<ShortcutList.Item>
+					<ShortcutList.Action>Show shortcuts</ShortcutList.Action>
+					<ShortcutList.Keys>
+						<ShortcutList.Key>?</ShortcutList.Key>
+					</ShortcutList.Keys>
+				</ShortcutList.Item>
 			</ShortcutList>,
 		);
 
@@ -30,7 +41,13 @@ describe(ShortcutList.name, () => {
 	test("keeps a repeated key as two caps", async () => {
 		let html = await renderToString(
 			<ShortcutList>
-				<ShortcutList.Item keys={["G", "G"]}>Go to the top</ShortcutList.Item>
+				<ShortcutList.Item>
+					<ShortcutList.Action>Go to the top</ShortcutList.Action>
+					<ShortcutList.Keys>
+						<ShortcutList.Key>G</ShortcutList.Key>
+						<ShortcutList.Key>G</ShortcutList.Key>
+					</ShortcutList.Keys>
+				</ShortcutList.Item>
 			</ShortcutList>,
 		);
 

@@ -433,7 +433,7 @@ Dashboard and workspace components.
 - `SplitView` — a list beside a detail pane, each scrolling on its own, with j/k through the list;
   `scrollKey` keys the list's remembered scroll (default the pathname), so pages sharing one list
   keep it in place.
-- `ShortcutList` — a `<dl>` pairing actions with key caps.
+- `ShortcutList` — a `<dl>` of `.Item`s pairing an `.Action` with its `.Keys` caps.
 - `FileTrigger`, `DropZone` — a button opening the file picker, and a drop target, both over a
   native file input.
 - `DragSession<Data>()` — the dragged `source`, the `target` under the pointer with its
@@ -972,10 +972,20 @@ export default clientEntry(
 				</Button>
 				<Modal id="shortcuts" aria-label="Keyboard shortcuts">
 					<ShortcutList>
-						<ShortcutList.Item keys={keyComboGlyphs("mod+s", handle.props.apple)}>
-							Save
+						<ShortcutList.Item>
+							<ShortcutList.Action>Save</ShortcutList.Action>
+							<ShortcutList.Keys>
+								{keyComboGlyphs("mod+s", handle.props.apple).map((key) => (
+									<ShortcutList.Key>{key}</ShortcutList.Key>
+								))}
+							</ShortcutList.Keys>
 						</ShortcutList.Item>
-						<ShortcutList.Item keys={["?"]}>Show shortcuts</ShortcutList.Item>
+						<ShortcutList.Item>
+							<ShortcutList.Action>Show shortcuts</ShortcutList.Action>
+							<ShortcutList.Keys>
+								<ShortcutList.Key>?</ShortcutList.Key>
+							</ShortcutList.Keys>
+						</ShortcutList.Item>
 					</ShortcutList>
 				</Modal>
 				<div role="status" aria-live="polite">

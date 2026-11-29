@@ -33,14 +33,18 @@ export namespace ShortcutList {
 	 * Props accepted by {@link ShortcutList.Item}.
 	 */
 	export interface ItemProps extends TagProps<"div"> {
-		/**
-		 * The caps to press, in press order, each already the glyph to print — a combo
-		 * formatted for the reader's keyboard by `keyComboGlyphs()`, or a bare character.
-		 */
-		keys: string[];
-		/** What pressing the keys does. */
+		/** A {@link ShortcutList.Action} and its {@link ShortcutList.Keys}. */
 		children: RemixNode;
 	}
+
+	/** Every native `<dt>` attribute. */
+	export interface ActionProps extends TagProps<"dt"> {}
+
+	/** Every native `<dd>` attribute. */
+	export interface KeysProps extends TagProps<"dd"> {}
+
+	/** Every native `<kbd>` attribute. */
+	export interface KeyProps extends TagProps<"kbd"> {}
 }
 
 /**
@@ -51,8 +55,12 @@ export namespace ShortcutList {
  * @returns The render function producing the list's markup.
  * @example
  * <ShortcutList>
- * 	<ShortcutList.Item keys={keyComboGlyphs("mod+k", apple)}>{t("openSearch")}</ShortcutList.Item>
- * 	<ShortcutList.Item keys={["?"]}>{t("showShortcuts")}</ShortcutList.Item>
+ * 	<ShortcutList.Item>
+ * 		<ShortcutList.Action>{t("openSearch")}</ShortcutList.Action>
+ * 		<ShortcutList.Keys>
+ * 			{keyComboGlyphs("mod+k", apple).map((key) => <ShortcutList.Key>{key}</ShortcutList.Key>)}
+ * 		</ShortcutList.Keys>
+ * 	</ShortcutList.Item>
  * </ShortcutList>
  */
 export function ShortcutList(handle: Handle<ShortcutList.Props>) {
@@ -75,29 +83,69 @@ export function ShortcutList(handle: Handle<ShortcutList.Props>) {
 }
 
 /**
- * Renders one binding as a `<dt>` naming the action and a `<dd>` holding a cap per key.
- * The wrapping `<div>` lays out as its children, so both cells join the list's own grid.
+ * Renders one binding: its {@link ShortcutList.Action} and {@link ShortcutList.Keys}. The
+ * wrapping `<div>` lays out as its children, so both cells join the list's own grid.
  *
  * @param handle Runtime handle carrying the wrapping `<div>`'s props.
  * @returns The render function producing the binding's markup.
- * @example
- * <ShortcutList.Item keys={["⌘", "K"]}>{t("openSearch")}</ShortcutList.Item>
  */
 ShortcutList.Item = function ShortcutListItem(handle: Handle<ShortcutList.ItemProps>) {
 	return () => {
-		let { children, keys, mix, ...rest } = handle.props;
+		let { mix, ...rest } = handle.props;
+		return <div {...rest} data-slot="shortcut" mix={mergeMix(contents(), mix)} />;
+	};
+};
 
+/**
+ * What pressing the keys does, in the list's first column.
+ *
+ * @param handle Runtime handle carrying the host `<dt>`'s props.
+ * @returns The render function producing the action.
+ * @example <ShortcutList.Action>{t("openSearch")}</ShortcutList.Action>
+ */
+ShortcutList.Action = function ShortcutListAction(handle: Handle<ShortcutList.ActionProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
 		return (
-			<div {...rest} data-slot="shortcut" mix={mergeMix(contents(), mix)}>
-				<dt mix={[text("sm"), fg("neutral"), pretty()]}>{children}</dt>
-				<dd mix={[m(0), flex(), gap(1), items("center"), justify("end")]}>
-					{keys.map((key, index) => (
-						<Keyboard key={`${index}-${key}`} mix={[m(0), weight("medium")]}>
-							{key}
-						</Keyboard>
-					))}
-				</dd>
-			</div>
+			<dt
+				data-slot="shortcut-action"
+				{...rest}
+				mix={mergeMix([text("sm"), fg("neutral"), pretty()], mix)}
+			/>
 		);
+	};
+};
+
+/**
+ * The caps to press, in press order, end-aligned in the list's second column.
+ *
+ * @param handle Runtime handle carrying the host `<dd>`'s props.
+ * @returns The render function producing the caps.
+ */
+ShortcutList.Keys = function ShortcutListKeys(handle: Handle<ShortcutList.KeysProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<dd
+				data-slot="shortcut-keys"
+				{...rest}
+				mix={mergeMix([m(0), flex(), gap(1), items("center"), justify("end")], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * One cap, already the glyph to print: a combo formatted for the reader's keyboard by
+ * `keyComboGlyphs()`, or a bare character.
+ *
+ * @param handle Runtime handle carrying the host `<kbd>`'s props.
+ * @returns The render function producing the cap.
+ * @example <ShortcutList.Key>⌘</ShortcutList.Key>
+ */
+ShortcutList.Key = function ShortcutListKey(handle: Handle<ShortcutList.KeyProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return <Keyboard {...rest} mix={[m(0), weight("medium"), mix]} />;
 	};
 };
