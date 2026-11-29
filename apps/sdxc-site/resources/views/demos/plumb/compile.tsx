@@ -69,17 +69,14 @@ export function CompileChapter() {
 		<LandingSection id="compile" ruled mix={[renderNearView(439, 881)]}>
 			<Split lean="media">
 				<Split.Copy>
-					<LandingHeader
-						eyebrow="$ plumb inspect"
-						description={
-							<>
-								Plumb walks your schema once and emits one function: no loop over rules, no
-								closures, <strong>no allocation on the happy path</strong>. Print it with{" "}
-								<code>plumb inspect</code> and read it like code you wrote.
-							</>
-						}
-					>
-						Read the code it runs
+					<LandingHeader>
+						<LandingHeader.Eyebrow>$ plumb inspect</LandingHeader.Eyebrow>
+						<LandingHeader.Title>Read the code it runs</LandingHeader.Title>
+						<LandingHeader.Description>
+							Plumb walks your schema once and emits one function: no loop over rules, no closures,{" "}
+							<strong>no allocation on the happy path</strong>. Print it with{" "}
+							<code>plumb inspect</code> and read it like code you wrote.
+						</LandingHeader.Description>
 					</LandingHeader>
 					<CheckList>
 						<CheckRow>Compiled once, when the module loads</CheckRow>
@@ -88,15 +85,24 @@ export function CompileChapter() {
 					</CheckList>
 				</Split.Copy>
 				<Split.Media>
-					<CodeStage
-						variant="code"
-						lineNumbers
-						name="plumb-compile"
-						tabs={[
-							{ label: "user.ts", content: SCHEMA, language: "ts" },
-							{ label: "user.compiled.js", content: COMPILED, language: "js" },
-						]}
-					/>
+					<CodeStage variant="code" lineNumbers name="plumb-compile">
+						<CodeStage.Header>
+							<CodeStage.Tabs>
+								<CodeStage.Tab value="schema" defaultChecked>
+									user.ts
+								</CodeStage.Tab>
+								<CodeStage.Tab value="compiled">user.compiled.js</CodeStage.Tab>
+							</CodeStage.Tabs>
+						</CodeStage.Header>
+						<CodeStage.Panels>
+							<CodeStage.Panel value="schema" language="ts">
+								{SCHEMA}
+							</CodeStage.Panel>
+							<CodeStage.Panel value="compiled" language="js">
+								{COMPILED}
+							</CodeStage.Panel>
+						</CodeStage.Panels>
+					</CodeStage>
 				</Split.Media>
 			</Split>
 		</LandingSection>

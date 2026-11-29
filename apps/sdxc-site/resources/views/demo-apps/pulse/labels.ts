@@ -7,15 +7,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { DetailSheet } from "@sdxc/ui/app";
+
 import type {
-	AppShell,
-	DetailSheet,
-	FilterBar,
-	RangePicker,
-	SelectionBar,
-	SettingsLayout,
-	ViewOptions,
-} from "@sdxc/ui/app";
+	DemoFilterBar,
+	DemoSelectionBar,
+	DemoViewOptions,
+} from "~/resources/components/demo-list-bars";
 
 import type { IncidentStatus, ServiceStatus, ServiceTrend } from "./data";
 
@@ -53,7 +51,7 @@ export const INCIDENT_STATUS: Record<
 };
 
 /** The frame's strings. */
-export const SHELL: AppShell.Labels = {
+export const SHELL = {
 	nav: "Main",
 	skip: "Skip to content",
 	menu: "Open navigation",
@@ -364,7 +362,7 @@ export const COPY = {
 		is: "is",
 		isAnyOf: "is any of",
 		clear: "Clear filters",
-		remove: (field: string, values: string) => `Remove ${field}: ${values}`,
+		remove: "Remove",
 		status: "Status",
 		region: "Region",
 		search: "Search services",
@@ -386,7 +384,7 @@ export const COPY = {
 } as const;
 
 /** The filter toolbar's strings. */
-export const FILTER_LABELS: FilterBar.Labels = {
+export const FILTER_LABELS: DemoFilterBar.Labels = {
 	toolbar: COPY.filters.toolbar,
 	tabs: COPY.filters.tabs,
 	filters: COPY.filters.filters,
@@ -399,7 +397,7 @@ export const FILTER_LABELS: FilterBar.Labels = {
 };
 
 /** The display menu's strings. */
-export const VIEW_LABELS: ViewOptions.Labels = {
+export const VIEW_LABELS: DemoViewOptions.Labels = {
 	trigger: "Display",
 	layout: "Layout",
 	grouping: "Grouping",
@@ -414,7 +412,7 @@ export const VIEW_LABELS: ViewOptions.Labels = {
 export const DENSITY = { compact: "Compact", comfortable: "Comfortable" } as const;
 
 /** The selection bar's strings. */
-export const SELECTION_LABELS: SelectionBar.Labels = {
+export const SELECTION_LABELS: DemoSelectionBar.Labels = {
 	toolbar: "Services",
 	clear: "Clear selection",
 	selected: "{count} selected",
@@ -433,13 +431,7 @@ export const SHEET_LABELS: DetailSheet.Labels = {
 	position: "Service",
 };
 
-/** The range picker's strings. */
-export const RANGE_LABELS: RangePicker.Labels = {
-	group: COPY.range.group,
-	apply: COPY.range.apply,
-};
-
 /** The settings nav's strings. */
-export const SETTINGS_LABELS: SettingsLayout.Labels = {
+export const SETTINGS_LABELS = {
 	back: COPY.settings.back,
 };

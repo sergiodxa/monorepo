@@ -12,27 +12,31 @@ import { raw } from "@sdxc/u/general";
 import { TrackList } from "@sdxc/ui/audio";
 
 /** The source the page shows. */
-const CODE = `<TrackList labels={labels} columns={{ album: true, added: true }}>
-	<TrackList.Row
-		index={1}
-		title="Last Train Bloom"
-		artists={<a href="/artist/neon-orchard">Neon Orchard</a>}
-		album={<a href="/album/midnight-citrus">Midnight Citrus</a>}
-		added="Yesterday"
-		duration={242}
-		play={<TrackList.PlayButton aria-label="Play Last Train Bloom" />}
-	/>
+const CODE = `<TrackList columns={{ album: true, added: true }} playingLabel="Now playing">
+	<TrackList.Header>
+		<TrackList.Heading cell="index">#</TrackList.Heading>
+		<TrackList.Heading cell="title">Title</TrackList.Heading>
+		<TrackList.Heading cell="album">Album</TrackList.Heading>
+		<TrackList.Heading cell="added">Date added</TrackList.Heading>
+		<TrackList.Heading cell="duration">Duration</TrackList.Heading>
+		<TrackList.Heading cell="trailing">Actions</TrackList.Heading>
+	</TrackList.Header>
+	<TrackList.Body>
+		<TrackList.Row>
+			<TrackList.Index index={1}>
+				<TrackList.PlayButton aria-label="Play Last Train Bloom" />
+			</TrackList.Index>
+			<TrackList.Main>
+				<TrackList.Title>Last Train Bloom</TrackList.Title>
+				<TrackList.Artists><a href="/artist/neon-orchard">Neon Orchard</a></TrackList.Artists>
+			</TrackList.Main>
+			<TrackList.Album><a href="/album/midnight-citrus">Midnight Citrus</a></TrackList.Album>
+			<TrackList.Added>Yesterday</TrackList.Added>
+			<TrackList.Duration seconds={242} />
+			<TrackList.Trailing>{likeButton}</TrackList.Trailing>
+		</TrackList.Row>
+	</TrackList.Body>
 </TrackList>`;
-
-/** The table's strings. */
-const LABELS: TrackList.Labels = {
-	index: "#",
-	title: "Title",
-	album: "Album",
-	added: "Date added",
-	duration: "Duration",
-	playing: "Now playing",
-};
 
 /** The tracks the preview lists. */
 const TRACKS = [
@@ -73,29 +77,45 @@ export default {
 	code: CODE,
 	render: () => (
 		<div mix={[raw({ inlineSize: "100%" })]}>
-			<TrackList labels={LABELS} columns={{ album: true, added: true }}>
-				{TRACKS.map((track, index) => (
-					<TrackList.Row
-						index={index + 1}
-						title={track.title}
-						artists={<a href="#artist">{track.artist}</a>}
-						album={<a href="#album">{track.album}</a>}
-						added={track.added}
-						duration={track.duration}
-						explicit={track.explicit}
-						current={track.current}
-						play={<TrackList.PlayButton type="button" aria-label={`Play ${track.title}`} />}
-						trailing={
-							<HeartIcon
-								size={16}
-								aria-hidden="true"
-								mix={[
-									raw({ color: "var(--ui-brand-fg)", fill: index < 2 ? "currentColor" : "none" }),
-								]}
-							/>
-						}
-					/>
-				))}
+			<TrackList columns={{ album: true, added: true }} playingLabel="Now playing">
+				<TrackList.Header>
+					<TrackList.Heading cell="index">#</TrackList.Heading>
+					<TrackList.Heading cell="title">Title</TrackList.Heading>
+					<TrackList.Heading cell="album">Album</TrackList.Heading>
+					<TrackList.Heading cell="added">Date added</TrackList.Heading>
+					<TrackList.Heading cell="duration">Duration</TrackList.Heading>
+					<TrackList.Heading cell="trailing">Actions</TrackList.Heading>
+				</TrackList.Header>
+				<TrackList.Body>
+					{TRACKS.map((track, index) => (
+						<TrackList.Row current={track.current}>
+							<TrackList.Index index={index + 1}>
+								<TrackList.PlayButton type="button" aria-label={`Play ${track.title}`} />
+							</TrackList.Index>
+							<TrackList.Main>
+								<TrackList.Title>{track.title}</TrackList.Title>
+								<TrackList.Artists>
+									{track.explicit ? <TrackList.Explicit /> : null}
+									<a href="#artist">{track.artist}</a>
+								</TrackList.Artists>
+							</TrackList.Main>
+							<TrackList.Album>
+								<a href="#album">{track.album}</a>
+							</TrackList.Album>
+							<TrackList.Added>{track.added}</TrackList.Added>
+							<TrackList.Duration seconds={track.duration} />
+							<TrackList.Trailing>
+								<HeartIcon
+									size={16}
+									aria-hidden="true"
+									mix={[
+										raw({ color: "var(--ui-brand-fg)", fill: index < 2 ? "currentColor" : "none" }),
+									]}
+								/>
+							</TrackList.Trailing>
+						</TrackList.Row>
+					))}
+				</TrackList.Body>
 			</TrackList>
 		</div>
 	),

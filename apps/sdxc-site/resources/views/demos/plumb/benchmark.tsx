@@ -37,44 +37,49 @@ export function BenchmarkChapter() {
 					<DrawnChart
 						aria-label="Parse throughput in millions of operations per second, higher is better"
 						pauseLabel="Pause the chart"
-						metric={{
-							value: 39.6,
-							format: { minimumFractionDigits: 1, maximumFractionDigits: 1 },
-							suffix: "M ops/s",
-							label: "User.parse on valid input, plumb 4.2",
-						}}
 						series={BENCHMARK.map((row) => ({
 							label: row.label,
 							value: row.value,
 							display: `${row.value.toFixed(1)}M`,
 						}))}
 						highlight={1}
-						footnote="Operations per second, higher is better. Same machine, same input, same run."
-					/>
+					>
+						<DrawnChart.Metric
+							value={39.6}
+							format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }}
+							suffix="M ops/s"
+						>
+							User.parse on valid input, plumb 4.2
+						</DrawnChart.Metric>
+						<DrawnChart.Footnote>
+							Operations per second, higher is better. Same machine, same input, same run.
+						</DrawnChart.Footnote>
+					</DrawnChart>
 				</Split.Media>
 				<Split.Copy>
-					<LandingHeader
-						eyebrow="bench/parse.ts"
-						description={
-							<>
-								Valid input parses at 96% of a guard written by hand. Invalid input is slower,
-								because <strong>collecting every issue with its path allocates</strong>, so that bar
-								is on the chart too.
-							</>
-						}
-					>
-						Within 4% of hand-written
+					<LandingHeader>
+						<LandingHeader.Eyebrow>bench/parse.ts</LandingHeader.Eyebrow>
+						<LandingHeader.Title>Within 4% of hand-written</LandingHeader.Title>
+						<LandingHeader.Description>
+							Valid input parses at 96% of a guard written by hand. Invalid input is slower, because{" "}
+							<strong>collecting every issue with its path allocates</strong>, so that bar is on the
+							chart too.
+						</LandingHeader.Description>
 					</LandingHeader>
 					<PropertyList mix={[raw({ fontSize: "0.875rem" })]}>
 						{SETUP.map(([label, value]) => (
-							<PropertyList.Item key={label} label={label}>
-								{value}
+							<PropertyList.Item key={label}>
+								<PropertyList.Label>{label}</PropertyList.Label>
+								<PropertyList.Value>{value}</PropertyList.Value>
 							</PropertyList.Item>
 						))}
-						<PropertyList.Item label="Reproduce">
-							<a href="#docs">
-								<code>bun run bench</code> in a clone
-							</a>
+						<PropertyList.Item>
+							<PropertyList.Label>Reproduce</PropertyList.Label>
+							<PropertyList.Value>
+								<a href="#docs">
+									<code>bun run bench</code> in a clone
+								</a>
+							</PropertyList.Value>
 						</PropertyList.Item>
 					</PropertyList>
 				</Split.Copy>

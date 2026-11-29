@@ -475,9 +475,7 @@ function Connections(handle: Handle<Connections.Props>) {
 				) : null}
 				<AuthorNote context={context} />
 				<Pager
-					label="Older and newer posts"
-					previous={neighbour(context, view.older, "Older")}
-					next={neighbour(context, view.newer, "Newer")}
+					aria-label="Older and newer posts"
 					mix={[
 						raw({
 							"--ui-pager-link-inline-size": "100%",
@@ -487,27 +485,22 @@ function Connections(handle: Handle<Connections.Props>) {
 							"--ui-pager-link-hover-border-color": "var(--ui-brand-border)",
 						}),
 					]}
-				/>
+				>
+					{view.older === null ? null : (
+						<Pager.Previous href={context.href(view.older.path)}>
+							<Pager.Caption>{`Older · ${kindLabel(context, view.older)}`}</Pager.Caption>
+							<Pager.Label>{view.older.title}</Pager.Label>
+						</Pager.Previous>
+					)}
+					{view.newer === null ? null : (
+						<Pager.Next href={context.href(view.newer.path)}>
+							<Pager.Caption>{`Newer · ${kindLabel(context, view.newer)}`}</Pager.Caption>
+							<Pager.Label>{view.newer.title}</Pager.Label>
+						</Pager.Next>
+					)}
+				</Pager>
 			</footer>
 		);
-	};
-}
-
-/**
- * A neighbouring post as the pager names it: its title, under the direction and its kind.
- *
- * @param direction The caption's first word, "Older" or "Newer".
- */
-function neighbour(
-	context: DemoBlogContext,
-	post: DemoBlogPost | null,
-	direction: string,
-): Pager.Link | undefined {
-	if (post === null) return undefined;
-	return {
-		href: context.href(post.path),
-		label: post.title,
-		caption: `${direction} · ${kindLabel(context, post)}`,
 	};
 }
 

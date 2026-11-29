@@ -159,27 +159,39 @@ export function Entry(handle: Handle<Entry.Props>) {
 		let time = <RelativeTime date={entry.at} now={now} locale="en" />;
 		if (entry.type === "comment") {
 			return (
-				<Timeline.Comment
-					id={`comment-${entry.id}`}
-					avatar={<Avatar handle={entry.author} size={32} />}
-					author={nameOf(entry.author)}
-					action={COPY.issue.commented}
-					time={time}
-				>
-					<Body blocks={entry.body} context={context} />
+				<Timeline.Comment id={`comment-${entry.id}`}>
+					<Timeline.Avatar>
+						<Avatar handle={entry.author} size={32} />
+					</Timeline.Avatar>
+					<Timeline.Card>
+						<Timeline.Header>
+							<Timeline.Line>
+								<Timeline.Actor>{nameOf(entry.author)}</Timeline.Actor>
+								<Timeline.Description>{COPY.issue.commented}</Timeline.Description>
+								<Timeline.Time>{time}</Timeline.Time>
+							</Timeline.Line>
+						</Timeline.Header>
+						<Timeline.Body>
+							<Body blocks={entry.body} context={context} />
+						</Timeline.Body>
+					</Timeline.Card>
 				</Timeline.Comment>
 			);
 		}
 		let { icon, tone } = eventIcon(entry);
 		return (
-			<Timeline.Event
-				icon={icon}
-				tone={tone}
-				avatar={<Avatar handle={entry.actor} size={20} />}
-				actor={nameOf(entry.actor)}
-				time={time}
-			>
-				<EventText event={entry} context={context} />
+			<Timeline.Event tone={tone}>
+				<Timeline.Icon>{icon}</Timeline.Icon>
+				<Timeline.Line>
+					<Timeline.Avatar>
+						<Avatar handle={entry.actor} size={20} />
+					</Timeline.Avatar>
+					<Timeline.Actor>{nameOf(entry.actor)}</Timeline.Actor>
+					<Timeline.Description>
+						<EventText event={entry} context={context} />
+					</Timeline.Description>
+					<Timeline.Time>{time}</Timeline.Time>
+				</Timeline.Line>
 			</Timeline.Event>
 		);
 	};
@@ -260,15 +272,33 @@ export function SidePanel(handle: Handle<SidePanel.Props>) {
 				<SavingSignal />
 				<PropertyList>
 					{before}
-					<PropertyList.Item
-						label={COPY.issue.assignees}
-						empty={COPY.issue.noAssignees}
-						edit={{
-							id: "delta-issue-assignees",
-							label: COPY.issue.editAssignees,
-							popover: (
-								<FilterMenu.Popover
-									id="delta-issue-assignees"
+					<PropertyList.Item>
+						<PropertyList.Label>{COPY.issue.assignees}</PropertyList.Label>
+						<PropertyList.Value>
+							<PropertyList.Edit
+								popovertarget="delta-issue-assignees"
+								label={COPY.issue.editAssignees}
+							>
+								{assignees.length === 0 ? (
+									<PropertyList.Empty>{COPY.issue.noAssignees}</PropertyList.Empty>
+								) : (
+									<span mix={[raw({ display: "grid", gap: "0.375rem" })]}>
+										{assignees.map((person) => (
+											<span
+												mix={[
+													raw({ display: "inline-flex", alignItems: "center", gap: "0.375rem" }),
+												]}
+											>
+												<Avatar handle={person} size={20} />
+												{nameOf(person)}
+											</span>
+										))}
+									</span>
+								)}
+							</PropertyList.Edit>
+							<FilterMenu.Popover id="delta-issue-assignees" {...saves}>
+								<FilterMenu.Title>{PICKER_LABELS.assignees.title}</FilterMenu.Title>
+								<FilterMenu.List
 									mode="multiple"
 									name="assignee"
 									action={pickerAction(page, "assignees")}
@@ -284,33 +314,25 @@ export function SidePanel(handle: Handle<SidePanel.Props>) {
 										},
 									]}
 									labels={PICKER_LABELS.assignees}
-									{...saves}
 								/>
-							),
-						}}
-					>
-						{assignees.length === 0 ? null : (
-							<span mix={[raw({ display: "grid", gap: "0.375rem" })]}>
-								{assignees.map((person) => (
-									<span
-										mix={[raw({ display: "inline-flex", alignItems: "center", gap: "0.375rem" })]}
-									>
-										<Avatar handle={person} size={20} />
-										{nameOf(person)}
-									</span>
-								))}
-							</span>
-						)}
+							</FilterMenu.Popover>
+						</PropertyList.Value>
 					</PropertyList.Item>
-					<PropertyList.Item
-						label={COPY.issue.labels}
-						empty={COPY.issue.noLabels}
-						edit={{
-							id: "delta-issue-labels",
-							label: COPY.issue.editLabels,
-							popover: (
-								<FilterMenu.Popover
-									id="delta-issue-labels"
+					<PropertyList.Item>
+						<PropertyList.Label>{COPY.issue.labels}</PropertyList.Label>
+						<PropertyList.Value>
+							<PropertyList.Edit popovertarget="delta-issue-labels" label={COPY.issue.editLabels}>
+								{labels.length === 0 ? (
+									<PropertyList.Empty>{COPY.issue.noLabels}</PropertyList.Empty>
+								) : (
+									<span mix={[raw({ display: "flex", flexWrap: "wrap", gap: "0.25rem" })]}>
+										{labels.map((id) => chip(id))}
+									</span>
+								)}
+							</PropertyList.Edit>
+							<FilterMenu.Popover id="delta-issue-labels" {...saves}>
+								<FilterMenu.Title>{PICKER_LABELS.labels.title}</FilterMenu.Title>
+								<FilterMenu.List
 									mode="multiple"
 									name="label"
 									action={pickerAction(page, "labels")}
@@ -327,26 +349,31 @@ export function SidePanel(handle: Handle<SidePanel.Props>) {
 										},
 									]}
 									labels={PICKER_LABELS.labels}
-									{...saves}
 								/>
-							),
-						}}
-					>
-						{labels.length === 0 ? null : (
-							<span mix={[raw({ display: "flex", flexWrap: "wrap", gap: "0.25rem" })]}>
-								{labels.map((id) => chip(id))}
-							</span>
-						)}
+							</FilterMenu.Popover>
+						</PropertyList.Value>
 					</PropertyList.Item>
-					<PropertyList.Item
-						label={COPY.issue.milestone}
-						empty={COPY.issue.noMilestone}
-						edit={{
-							id: "delta-issue-milestone",
-							label: COPY.issue.editMilestone,
-							popover: (
-								<FilterMenu.Popover
-									id="delta-issue-milestone"
+					<PropertyList.Item>
+						<PropertyList.Label>{COPY.issue.milestone}</PropertyList.Label>
+						<PropertyList.Value>
+							<PropertyList.Edit
+								popovertarget="delta-issue-milestone"
+								label={COPY.issue.editMilestone}
+							>
+								{milestone === undefined ? (
+									<PropertyList.Empty>{COPY.issue.noMilestone}</PropertyList.Empty>
+								) : (
+									<span
+										mix={[raw({ display: "inline-flex", alignItems: "center", gap: "0.375rem" })]}
+									>
+										<MilestoneIcon size={14} aria-hidden="true" />
+										{milestone.title}
+									</span>
+								)}
+							</PropertyList.Edit>
+							<FilterMenu.Popover id="delta-issue-milestone" {...saves}>
+								<FilterMenu.Title>{PICKER_LABELS.milestone.title}</FilterMenu.Title>
+								<FilterMenu.List
 									mode="single"
 									name="milestone"
 									action={pickerAction(page, "milestone")}
@@ -369,28 +396,23 @@ export function SidePanel(handle: Handle<SidePanel.Props>) {
 										},
 									]}
 									labels={PICKER_LABELS.milestone}
-									{...saves}
 								/>
-							),
-						}}
-					>
-						{milestone === undefined ? null : (
-							<span mix={[raw({ display: "inline-flex", alignItems: "center", gap: "0.375rem" })]}>
-								<MilestoneIcon size={14} aria-hidden="true" />
-								{milestone.title}
-							</span>
-						)}
+							</FilterMenu.Popover>
+						</PropertyList.Value>
 					</PropertyList.Item>
 					{after}
-					<PropertyList.Item label={COPY.issue.participants}>
-						<span mix={[raw({ display: "flex", flexWrap: "wrap", gap: "0.25rem" })]}>
-							{participants.map((person) => (
-								<span title={nameOf(person)}>
-									<Avatar handle={person} size={24} />
-									<span mix={[visuallyHidden()]}>{nameOf(person)}</span>
-								</span>
-							))}
-						</span>
+					<PropertyList.Item>
+						<PropertyList.Label>{COPY.issue.participants}</PropertyList.Label>
+						<PropertyList.Value>
+							<span mix={[raw({ display: "flex", flexWrap: "wrap", gap: "0.25rem" })]}>
+								{participants.map((person) => (
+									<span title={nameOf(person)}>
+										<Avatar handle={person} size={24} />
+										<span mix={[visuallyHidden()]}>{nameOf(person)}</span>
+									</span>
+								))}
+							</span>
+						</PropertyList.Value>
 					</PropertyList.Item>
 				</PropertyList>
 			</aside>
@@ -559,14 +581,24 @@ export function IssueScreen(handle: Handle<IssueScreen.Props>) {
 									{COPY.issue.conversation}
 								</h2>
 								<Timeline>
-									<Timeline.Comment
-										id={`issue-${issue.number}-body`}
-										avatar={<Avatar handle={issue.author} size={32} />}
-										author={nameOf(issue.author)}
-										action={COPY.issue.commented}
-										time={<RelativeTime date={issue.createdAt} now={now} locale="en" />}
-									>
-										<Body blocks={issue.body} context={context} />
+									<Timeline.Comment id={`issue-${issue.number}-body`}>
+										<Timeline.Avatar>
+											<Avatar handle={issue.author} size={32} />
+										</Timeline.Avatar>
+										<Timeline.Card>
+											<Timeline.Header>
+												<Timeline.Line>
+													<Timeline.Actor>{nameOf(issue.author)}</Timeline.Actor>
+													<Timeline.Description>{COPY.issue.commented}</Timeline.Description>
+													<Timeline.Time>
+														<RelativeTime date={issue.createdAt} now={now} locale="en" />
+													</Timeline.Time>
+												</Timeline.Line>
+											</Timeline.Header>
+											<Timeline.Body>
+												<Body blocks={issue.body} context={context} />
+											</Timeline.Body>
+										</Timeline.Card>
 									</Timeline.Comment>
 									{issue.timeline.map((entry) => (
 										<Entry entry={entry} now={now} context={context} />

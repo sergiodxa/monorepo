@@ -13,13 +13,15 @@ import { QuantityStepper } from "@sdxc/ui/commerce/quantity-stepper";
 /** The source the page shows. */
 const CODE = `<ul>
 	{cart.lines.map((line, index) => (
-		<CartLine
-			name={line.name}
-			details={line.picks.join(" · ")}
-			price={formatAmount(line.total, "USD")}
-			media={<img src={line.picture} alt="" />}
-			action={<QuantityStepper action="/cart/line" value={line.qty} fields={{ line: String(index) }} labels={labels(line)} />}
-		/>
+		<CartLine>
+			<CartLine.Media><img src={line.picture} alt="" /></CartLine.Media>
+			<CartLine.Name>{line.name}</CartLine.Name>
+			<CartLine.Details>{line.picks.join(" · ")}</CartLine.Details>
+			<CartLine.Price>{formatAmount(line.total, "USD")}</CartLine.Price>
+			<CartLine.Action>
+				<QuantityStepper action="/cart/line" value={line.qty} fields={{ line: String(index) }} labels={labels(line)} />
+			</CartLine.Action>
+		</CartLine>
 	))}
 </ul>`;
 
@@ -59,13 +61,14 @@ export default {
 			]}
 		>
 			{LINES.map((line) => (
-				<CartLine
-					name={line.name}
-					details={line.picks === "" ? undefined : line.picks}
-					price={line.price}
-					media={<Plate />}
-					mediaBackground="oklch(0.9 0.07 75)"
-					action={
+				<CartLine>
+					<CartLine.Media background="oklch(0.9 0.07 75)">
+						<Plate />
+					</CartLine.Media>
+					<CartLine.Name>{line.name}</CartLine.Name>
+					{line.picks === "" ? null : <CartLine.Details>{line.picks}</CartLine.Details>}
+					<CartLine.Price>{line.price}</CartLine.Price>
+					<CartLine.Action>
 						<QuantityStepper
 							action="#line"
 							value={line.qty}
@@ -76,8 +79,8 @@ export default {
 								count: `${line.qty} of ${line.name}`,
 							}}
 						/>
-					}
-				/>
+					</CartLine.Action>
+				</CartLine>
 			))}
 		</ul>
 	),

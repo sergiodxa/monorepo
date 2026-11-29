@@ -13,14 +13,6 @@ import { SiteHeader } from "@sdxc/ui/landing";
 
 import UndercurrentLogo from "~/resources/views/demos/undercurrent/logo";
 
-/** The sections the bar links to, in page order. */
-const SECTIONS: SiteHeader.Link[] = [
-	{ href: "#latest", label: "Letter" },
-	{ href: "#listen", label: "Episodes" },
-	{ href: "#archive", label: "Archive" },
-	{ href: "#host", label: "About" },
-];
-
 /**
  * Renders the bar a little wider than the letter, like a letterhead, so four sections, the
  * wordmark and the button fit on one line from the `xl` container; membership is linked from
@@ -32,15 +24,29 @@ export default function NewsletterHeader() {
 	return () => (
 		<SiteHeader
 			id="undercurrent-header"
-			brand={<UndercurrentLogo />}
-			items={SECTIONS}
-			cta={{ href: "#subscribe", label: "Subscribe" }}
 			navLabel="Sections"
 			menuLabel="Open the section menu"
 			closeLabel="Close the section menu"
 			collapseAt="xl"
-			sheet={<DialogDismiss />}
 			mix={[raw({ "--ui-landing-measure": "50rem" })]}
-		/>
+		>
+			<SiteHeader.Brand>
+				<UndercurrentLogo />
+			</SiteHeader.Brand>
+			<SiteHeader.Nav>
+				<SiteHeader.Link href="#latest">Letter</SiteHeader.Link>
+				<SiteHeader.Link href="#listen">Episodes</SiteHeader.Link>
+				<SiteHeader.Link href="#archive">Archive</SiteHeader.Link>
+				<SiteHeader.Link href="#host">About</SiteHeader.Link>
+			</SiteHeader.Nav>
+			<SiteHeader.Actions>
+				<SiteHeader.Action href="#subscribe" variant="primary">
+					Subscribe
+				</SiteHeader.Action>
+			</SiteHeader.Actions>
+			<SiteHeader.Sheet>
+				<DialogDismiss />
+			</SiteHeader.Sheet>
+		</SiteHeader>
 	);
 }

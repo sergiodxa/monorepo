@@ -37,12 +37,13 @@ namespace Finishes {
 export default function Finishes(handle: Handle<Finishes.Props>) {
 	return () => (
 		<LandingSection id="finishes" tone="plain" spacing="normal" align="center">
-			<LandingHeader
-				eyebrow="05 · Finishes"
-				align="center"
-				description="Every case is blasted and anodised in the same shop. The keycaps are moulded to match each one, and the escape key stays orange on all three."
-			>
-				Three finishes, one price
+			<LandingHeader layout="center">
+				<LandingHeader.Eyebrow>05 · Finishes</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Three finishes, one price</LandingHeader.Title>
+				<LandingHeader.Description>
+					Every case is blasted and anodised in the same shop. The keycaps are moulded to match each
+					one, and the escape key stays orange on all three.
+				</LandingHeader.Description>
 			</LandingHeader>
 			<div
 				mix={[

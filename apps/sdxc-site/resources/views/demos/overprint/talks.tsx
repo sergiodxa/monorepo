@@ -29,17 +29,17 @@ import { BLUE, DISPLAY, halftone, MONO, PAPER, PINK } from "~/resources/views/de
 export default function ConferenceTalks() {
 	return () => (
 		<LandingSection id="talks" mix={[renderNearView(890, 1282)]}>
-			<LandingHeader
-				eyebrow="Overprint 2026 · On video"
-				layout="split"
-				description={
-					<>
-						Every talk from last year, captioned and free to watch.{" "}
-						<strong>This year's go up within a week</strong> of the day, and ticket holders get them
-						the same night.
-					</>
-				}
-				action={
+			<LandingHeader layout="split">
+				<LandingHeader.Eyebrow>Overprint 2026 · On video</LandingHeader.Eyebrow>
+				<LandingHeader.Title mix={[css({ textTransform: "uppercase" })]}>
+					Last year, on the wall
+				</LandingHeader.Title>
+				<LandingHeader.Description>
+					Every talk from last year, captioned and free to watch.{" "}
+					<strong>This year's go up within a week</strong> of the day, and ticket holders get them
+					the same night.
+				</LandingHeader.Description>
+				<LandingHeader.Action>
 					<LinkButton
 						href="/examples/overprint/videos"
 						variant="surface"
@@ -47,10 +47,7 @@ export default function ConferenceTalks() {
 					>
 						All 2026 videos
 					</LinkButton>
-				}
-				parts={{ title: [css({ textTransform: "uppercase" })] }}
-			>
-				Last year, on the wall
+				</LandingHeader.Action>
 			</LandingHeader>
 			<ul
 				mix={css({

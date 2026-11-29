@@ -7,27 +7,40 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Handle } from "remix/component";
+
 import { raw } from "@sdxc/u/general";
 import { FareOptions } from "@sdxc/ui/travel/fare-options";
 
 /** The source the page shows, matching the markup below. */
 const CODE = `<FareOptions
-	legend="Choose your fare"
 	name="fare"
 	statusLabels={{ yes: "Included", no: "Not included", fee: "Available for a fee" }}
 >
-	<FareOptions.Option value="basic" title="Basic" price="$412" features={[
-		{ label: "Personal item", included: "yes" },
-		{ label: "Carry-on bag", included: "fee" },
-		{ label: "Changes", included: "no" },
-	]} />
-	<FareOptions.Option value="standard" title="Standard" price="$468" priceDetail="+$56"
-		ribbon="Recommended" checked features={[…]} />
-	<FareOptions.Option value="flex" title="Flex" price="$544" priceDetail="+$132" features={[…]} />
+	<FareOptions.Legend>Choose your fare</FareOptions.Legend>
+	<FareOptions.List>
+		<FareOptions.Option value="basic">
+			<FareOptions.Title>Basic</FareOptions.Title>
+			<FareOptions.Price>
+				$412
+				<FareOptions.PriceDetail>Round trip</FareOptions.PriceDetail>
+			</FareOptions.Price>
+			<FareOptions.Features>
+				<FareOptions.Feature included="yes">Personal item</FareOptions.Feature>
+				<FareOptions.Feature included="fee">Carry-on bag</FareOptions.Feature>
+				<FareOptions.Feature included="no">Changes</FareOptions.Feature>
+			</FareOptions.Features>
+		</FareOptions.Option>
+		<FareOptions.Option value="standard" checked>
+			<FareOptions.Ribbon>Recommended</FareOptions.Ribbon>
+			<FareOptions.Title>Standard</FareOptions.Title>
+			…
+		</FareOptions.Option>
+	</FareOptions.List>
 </FareOptions>`;
 
 /** What every fare lists, in the same order so the cards compare line by line. */
-const FEATURES: Record<string, FareOptions.Feature[]> = {
+const FEATURES: Record<string, Array<{ label: string; included: FareOptions.Included }>> = {
 	basic: [
 		{ label: "Personal item", included: "yes" },
 		{ label: "Carry-on bag", included: "fee" },
@@ -51,6 +64,43 @@ const FEATURES: Record<string, FareOptions.Feature[]> = {
 	],
 };
 
+/** Props {@link Fare} reads. */
+interface FareProps {
+	value: string;
+	title: string;
+	price: string;
+	detail: string;
+	ribbon?: string;
+	checked?: boolean;
+}
+
+/**
+ * One fare card: its title, price and the shared feature list for that fare.
+ *
+ * @param handle Runtime handle carrying the fare's value, words and state.
+ * @returns The render function producing the card.
+ */
+function Fare(handle: Handle<FareProps>) {
+	return () => {
+		let { value, title, price, detail, ribbon, checked } = handle.props;
+		return (
+			<FareOptions.Option value={value} checked={checked}>
+				{ribbon === undefined ? null : <FareOptions.Ribbon>{ribbon}</FareOptions.Ribbon>}
+				<FareOptions.Title>{title}</FareOptions.Title>
+				<FareOptions.Price>
+					{price}
+					<FareOptions.PriceDetail>{detail}</FareOptions.PriceDetail>
+				</FareOptions.Price>
+				<FareOptions.Features>
+					{(FEATURES[value] ?? []).map((feature) => (
+						<FareOptions.Feature included={feature.included}>{feature.label}</FareOptions.Feature>
+					))}
+				</FareOptions.Features>
+			</FareOptions.Option>
+		);
+	};
+}
+
 /** What the preview registry reads: the source to show, and the markup to draw. */
 export default {
 	code: CODE,
@@ -60,33 +110,22 @@ export default {
 			mix={[raw({ inlineSize: "100%", maxInlineSize: "46rem", marginBlock: "1.5rem" })]}
 		>
 			<FareOptions
-				legend="Choose your fare"
 				name="fare"
 				statusLabels={{ yes: "Included", no: "Not included", fee: "Available for a fee" }}
 			>
-				<FareOptions.Option
-					value="basic"
-					title="Basic"
-					price="$412"
-					priceDetail="Round trip"
-					features={FEATURES.basic}
-				/>
-				<FareOptions.Option
-					value="standard"
-					title="Standard"
-					price="$468"
-					priceDetail="+$56"
-					ribbon="Recommended"
-					checked
-					features={FEATURES.standard}
-				/>
-				<FareOptions.Option
-					value="flex"
-					title="Flex"
-					price="$544"
-					priceDetail="+$132"
-					features={FEATURES.flex}
-				/>
+				<FareOptions.Legend>Choose your fare</FareOptions.Legend>
+				<FareOptions.List>
+					<Fare value="basic" title="Basic" price="$412" detail="Round trip" />
+					<Fare
+						value="standard"
+						title="Standard"
+						price="$468"
+						detail="+$56"
+						ribbon="Recommended"
+						checked
+					/>
+					<Fare value="flex" title="Flex" price="$544" detail="+$132" />
+				</FareOptions.List>
 			</FareOptions>
 		</form>
 	),

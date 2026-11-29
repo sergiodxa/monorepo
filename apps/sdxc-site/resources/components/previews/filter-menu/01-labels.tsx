@@ -9,27 +9,25 @@
 import { FilterMenu } from "@sdxc/ui/app/filter-menu";
 
 /** The source the page shows, matching the markup below. */
-const CODE = `<FilterMenu
-	id="issue-labels"
-	mode="multiple"
-	name="label"
-	action="/acme/delta/issues/231/labels"
-	trigger="Labels"
-	groups={[{ label: "Labels", items: labels.map((label) => ({
-		value: label.id,
-		label: label.name,
-		description: label.description,
-		color: label.color,
-		selected: issue.labels.includes(label.id),
-	})) }]}
-	labels={{
-		title: "Apply labels to this issue",
-		filter: "Filter labels",
-		empty: "No labels match",
-		more: "{count} more",
-		save: "Save",
-	}}
-/>`;
+const CODE = `<FilterMenu id="issue-labels">
+	<FilterMenu.Trigger>Labels</FilterMenu.Trigger>
+	<FilterMenu.Popover>
+		<FilterMenu.Title>Apply labels to this issue</FilterMenu.Title>
+		<FilterMenu.List
+			mode="multiple"
+			name="label"
+			action="/acme/delta/issues/231/labels"
+			groups={[{ label: "Labels", items: labels.map((label) => ({
+				value: label.id,
+				label: label.name,
+				description: label.description,
+				color: label.color,
+				selected: issue.labels.includes(label.id),
+			})) }]}
+			labels={{ filter: "Filter labels", empty: "No labels match", more: "{count} more", save: "Save" }}
+		/>
+	</FilterMenu.Popover>
+</FilterMenu>`;
 
 /** The repository's labels, with the two this issue carries selected. */
 const LABELS: FilterMenu.Item[] = [
@@ -90,20 +88,23 @@ export default {
 	title: "Labels, several at once",
 	code: CODE,
 	render: () => (
-		<FilterMenu
-			id="preview-issue-labels"
-			mode="multiple"
-			name="label"
-			action="/examples/acme/delta/issues/231/labels"
-			trigger="Labels"
-			groups={[{ label: "Labels", items: LABELS }]}
-			labels={{
-				title: "Apply labels to this issue",
-				filter: "Filter labels",
-				empty: "No labels match",
-				more: "{count} more",
-				save: "Save",
-			}}
-		/>
+		<FilterMenu id="preview-issue-labels">
+			<FilterMenu.Trigger>Labels</FilterMenu.Trigger>
+			<FilterMenu.Popover>
+				<FilterMenu.Title>Apply labels to this issue</FilterMenu.Title>
+				<FilterMenu.List
+					mode="multiple"
+					name="label"
+					action="/examples/acme/delta/issues/231/labels"
+					groups={[{ label: "Labels", items: LABELS }]}
+					labels={{
+						filter: "Filter labels",
+						empty: "No labels match",
+						more: "{count} more",
+						save: "Save",
+					}}
+				/>
+			</FilterMenu.Popover>
+		</FilterMenu>
 	),
 };

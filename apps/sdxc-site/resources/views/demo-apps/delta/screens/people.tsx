@@ -391,10 +391,15 @@ function Contributions(handle: Handle<Contributions.Props>) {
 							labels={{
 								caption,
 								day: (count, date) => COPY.people.day(count, date),
-								less: COPY.people.less,
-								more: COPY.people.more,
 							}}
-						/>
+						>
+							<ContributionGraph.Summary>{caption}</ContributionGraph.Summary>
+							<ContributionGraph.Legend>
+								<ContributionGraph.LegendLabel>{COPY.people.less}</ContributionGraph.LegendLabel>
+								<ContributionGraph.LegendScale />
+								<ContributionGraph.LegendLabel>{COPY.people.more}</ContributionGraph.LegendLabel>
+							</ContributionGraph.Legend>
+						</ContributionGraph>
 					</div>
 					<nav aria-label={COPY.people.years}>
 						<ul
@@ -582,8 +587,8 @@ export function OrgScreen(handle: Handle<OrgScreen.Props>) {
 		let { activity, members, now, repos } = handle.props;
 		return (
 			<>
-				<PageHeader
-					title={
+				<PageHeader>
+					<PageHeader.Title>
 						<span mix={[raw({ display: "inline-flex", alignItems: "center", gap: "0.75rem" })]}>
 							<span
 								mix={[
@@ -597,8 +602,8 @@ export function OrgScreen(handle: Handle<OrgScreen.Props>) {
 							</span>
 							<span mix={[font("mono")]}>{COPY.org}</span>
 						</span>
-					}
-					description={
+					</PageHeader.Title>
+					<PageHeader.Description>
 						<span mix={[raw({ display: "grid", gap: "0.375rem" })]}>
 							<span>{COPY.people.orgBio}</span>
 							<span
@@ -624,8 +629,8 @@ export function OrgScreen(handle: Handle<OrgScreen.Props>) {
 								</span>
 							</span>
 						</span>
-					}
-				/>
+					</PageHeader.Description>
+				</PageHeader>
 				<HeadingScope level={2}>
 					<div mix={[raw({ containerName: "delta-profile", containerType: "inline-size" })]}>
 						<div

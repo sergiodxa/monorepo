@@ -83,9 +83,14 @@ toggle is still a form that posts and returns to the same page.
 	pressed={on}
 	fields={fields(kind)}
 	labels={labels}
-	pressedContent={
+>
+	<OptimisticToggle.On>
 		<Reaction icon={icon(true)} count={counted ? base + 1 : -1} large={large} />
-	}
+	</OptimisticToggle.On>
+	<OptimisticToggle.Off>
+		<Reaction icon={icon(false)} count={counted ? base : -1} large={large} />
+	</OptimisticToggle.Off>
+</OptimisticToggle>
 ```
 
 Each toggle is kept in a cookie of its own, so three quick presses on three posts never

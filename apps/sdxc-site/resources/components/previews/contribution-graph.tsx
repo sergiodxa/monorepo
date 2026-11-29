@@ -20,10 +20,15 @@ const CODE = `<ContributionGraph
 	labels={{
 		caption: \`\${total.toLocaleString("en-US")} contributions in the last year\`,
 		day: (count, date) => \`\${count === 0 ? "No" : count} contribution\${count === 1 ? "" : "s"} on \${date}\`,
-		less: "Less",
-		more: "More",
 	}}
-/>`;
+>
+	<ContributionGraph.Summary>{\`\${total.toLocaleString("en-US")} contributions in the last year\`}</ContributionGraph.Summary>
+	<ContributionGraph.Legend>
+		<ContributionGraph.LegendLabel>Less</ContributionGraph.LegendLabel>
+		<ContributionGraph.LegendScale />
+		<ContributionGraph.LegendLabel>More</ContributionGraph.LegendLabel>
+	</ContributionGraph.Legend>
+</ContributionGraph>`;
 
 /** One day in milliseconds. */
 const DAY_MS = 86_400_000;
@@ -74,8 +79,6 @@ function graphLabels(total: number): ContributionGraph.Labels {
 		caption: `${total.toLocaleString("en-US")} contributions in the last year`,
 		day: (count, date) =>
 			`${count === 0 ? "No" : count} contribution${count === 1 ? "" : "s"} on ${date}`,
-		less: "Less",
-		more: "More",
 	};
 }
 
@@ -84,6 +87,7 @@ function Graph() {
 	return () => {
 		let days = buildDays();
 		let total = days.reduce((sum, day) => sum + day.count, 0);
+		let labels = graphLabels(total);
 		return (
 			<ContributionGraph
 				days={days}
@@ -91,8 +95,15 @@ function Graph() {
 				end={END}
 				locale="en-US"
 				href={(date) => `/examples/sergiodxa?tab=overview&from=${date}&to=${date}`}
-				labels={graphLabels(total)}
-			/>
+				labels={labels}
+			>
+				<ContributionGraph.Summary>{labels.caption}</ContributionGraph.Summary>
+				<ContributionGraph.Legend>
+					<ContributionGraph.LegendLabel>Less</ContributionGraph.LegendLabel>
+					<ContributionGraph.LegendScale />
+					<ContributionGraph.LegendLabel>More</ContributionGraph.LegendLabel>
+				</ContributionGraph.Legend>
+			</ContributionGraph>
 		);
 	};
 }

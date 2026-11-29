@@ -97,43 +97,45 @@ export function Phone(handle: Handle<Phone.Props>) {
 					raw({ inlineSize: "100%", maxInlineSize: maxWidth ?? "18.5rem", marginInline: "auto" }),
 				]}
 			>
-				<div
-					mix={[
-						raw({
-							backgroundColor: BEZEL,
-							padding: "0.5rem",
-							borderRadius: "inherit",
-							boxShadow: "inset 0 0 0 1.5px rgb(255 255 255 / 0.14)",
-						}),
-					]}
-				>
+				<ProductFrame.Body>
 					<div
 						mix={[
-							relative(),
-							overflow("hidden"),
-							vstack({ gap: 0, align: "stretch" }),
-							text("xs"),
 							raw({
-								aspectRatio: "9 / 19.5",
-								borderRadius: "13% / 6%",
-								backgroundColor: SCREEN,
-								color: "var(--ui-neutral-fg-emphasis)",
+								backgroundColor: BEZEL,
+								padding: "0.5rem",
+								borderRadius: "inherit",
+								boxShadow: "inset 0 0 0 1.5px rgb(255 255 255 / 0.14)",
 							}),
 						]}
 					>
-						<StatusBar />
 						<div
 							mix={[
-								vstack({ gap: 3, align: "stretch" }),
+								relative(),
 								overflow("hidden"),
-								raw({ flex: "1", paddingInline: "0.875rem", paddingBlockStart: "0.5rem" }),
+								vstack({ gap: 0, align: "stretch" }),
+								text("xs"),
+								raw({
+									aspectRatio: "9 / 19.5",
+									borderRadius: "13% / 6%",
+									backgroundColor: SCREEN,
+									color: "var(--ui-neutral-fg-emphasis)",
+								}),
 							]}
 						>
-							{children}
+							<StatusBar />
+							<div
+								mix={[
+									vstack({ gap: 3, align: "stretch" }),
+									overflow("hidden"),
+									raw({ flex: "1", paddingInline: "0.875rem", paddingBlockStart: "0.5rem" }),
+								]}
+							>
+								{children}
+							</div>
+							<TabBar tab={tab} />
 						</div>
-						<TabBar tab={tab} />
 					</div>
-				</div>
+				</ProductFrame.Body>
 			</ProductFrame>
 		);
 

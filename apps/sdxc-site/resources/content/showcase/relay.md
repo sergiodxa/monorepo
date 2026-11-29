@@ -59,13 +59,21 @@ The inbox is a [SplitView](/api/ui/split-view) with the conversation list on one
 <SplitView
 	cookiePath={demoAppCookiePath("relay")}
 	id="relay-inbox"
-	list={<ConversationList view={view} selected={selected} archived={archived} />}
-	detail={selected ? <DemoAppFrame name={CONVERSATION_FRAME} app="relay" … /> : null}
-	empty={<NoSelection view={view} />}
 	active={selected ? "detail" : "list"}
 	layout={layout}
 	cookie={SPLIT_COOKIE}
-/>
+>
+	<SplitView.List resizeLabel="Resize conversations">
+		<ConversationList view={view} selected={selected} archived={archived} />
+	</SplitView.List>
+	<SplitView.Detail>
+		{selected ? (
+			<DemoAppFrame name={CONVERSATION_FRAME} app="relay" … />
+		) : (
+			<SplitView.Empty><NoSelection view={view} /></SplitView.Empty>
+		)}
+	</SplitView.Detail>
+</SplitView>
 ```
 
 The split's width is kept in the `relay-split` cookie under Relay's own path, and the server reads it before rendering. A visitor who drags the divider gets the same layout on the next load, with no jump after hydration. The shell's collapsed state has a cookie of its own. Because both cookies change the markup, the edge cache keeps one copy per combination of their values. Below 64rem the sidebar turns into a sheet, so a laptop-width window still shows the list beside the conversation.

@@ -7,7 +7,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { hstack } from "@sdxc/u/layout";
 import { is } from "@sdxc/u/size";
 import { LinkButton } from "@sdxc/ui";
 import { CodeView, codeStats, lineLink } from "@sdxc/ui/app/code-view";
@@ -71,9 +70,12 @@ let { lines, loc, bytes } = codeStats(source);
 	issueHref="/acme/delta/issues/new"
 	labels={labels}
 >
-	<CodeView.Header meta={\`\${lines} lines (\${loc} loc) · \${formatBytes(bytes)}\`}>
-		<LinkButton href={\`/acme/delta/raw/main/\${path}\`} variant="outline" size="sm">Raw</LinkButton>
-		<LinkButton href={\`/acme/delta/blame/main/\${path}\`} variant="outline" size="sm">Blame</LinkButton>
+	<CodeView.Header>
+		<CodeView.Meta>{\`\${lines} lines (\${loc} loc) · \${formatBytes(bytes)}\`}</CodeView.Meta>
+		<CodeView.Actions>
+			<LinkButton href={\`/acme/delta/raw/main/\${path}\`} variant="outline" size="sm">Raw</LinkButton>
+			<LinkButton href={\`/acme/delta/blame/main/\${path}\`} variant="outline" size="sm">Blame</LinkButton>
+		</CodeView.Actions>
 	</CodeView.Header>
 </CodeView>`;
 
@@ -96,8 +98,9 @@ export default {
 				issueHref="/examples/acme/delta/issues/new"
 				labels={CODE_VIEW_LABELS}
 			>
-				<CodeView.Header meta={fileMeta(SOURCE)}>
-					<div mix={[hstack({ gap: 2 })]}>
+				<CodeView.Header>
+					<CodeView.Meta>{fileMeta(SOURCE)}</CodeView.Meta>
+					<CodeView.Actions>
 						<LinkButton
 							href="/examples/acme/delta/raw/main/src/lexer/identifier.ts"
 							variant="outline"
@@ -112,7 +115,7 @@ export default {
 						>
 							Blame
 						</LinkButton>
-					</div>
+					</CodeView.Actions>
 				</CodeView.Header>
 			</CodeView>
 		</div>

@@ -14,8 +14,20 @@ import { SiteFooter } from "@sdxc/ui/landing";
 import { RELEASE } from "~/resources/views/demos/plumb/data";
 import { PlumbLogo } from "~/resources/views/demos/plumb/logo";
 
+/** A footer link and the anchor on this page it lands on. */
+interface FooterLink {
+	label: string;
+	href: string;
+}
+
+/** A footer column: a heading over its links. */
+interface FooterColumn {
+	title: string;
+	links: FooterLink[];
+}
+
 /** Each column's heading and its links, every one an anchor on this page. */
-const COLUMNS: SiteFooter.Column[] = [
+const COLUMNS: FooterColumn[] = [
 	{
 		title: "Docs",
 		links: [
@@ -52,16 +64,36 @@ const COLUMNS: SiteFooter.Column[] = [
  */
 export function LibraryFooter() {
 	return () => (
-		<SiteFooter
-			brand={
-				<a href="#top" aria-label="plumb home" mix={[fg("neutral.emphasis")]}>
-					<PlumbLogo />
-				</a>
-			}
-			tagline="TypeScript schemas that compile to the checks you would write by hand."
-			columns={COLUMNS}
-			social={
-				<>
+		<SiteFooter>
+			<SiteFooter.Label>Footer</SiteFooter.Label>
+			<SiteFooter.Brand>
+				<SiteFooter.Mark>
+					<a href="#top" aria-label="plumb home" mix={[fg("neutral.emphasis")]}>
+						<PlumbLogo />
+					</a>
+				</SiteFooter.Mark>
+				<SiteFooter.Tagline>
+					TypeScript schemas that compile to the checks you would write by hand.
+				</SiteFooter.Tagline>
+			</SiteFooter.Brand>
+			<SiteFooter.Columns>
+				{COLUMNS.map((column) => (
+					<SiteFooter.Column>
+						<SiteFooter.ColumnTitle>{column.title}</SiteFooter.ColumnTitle>
+						<SiteFooter.ColumnList>
+							{column.links.map((link) => (
+								<SiteFooter.ColumnLink href={link.href}>{link.label}</SiteFooter.ColumnLink>
+							))}
+						</SiteFooter.ColumnList>
+					</SiteFooter.Column>
+				))}
+			</SiteFooter.Columns>
+			<SiteFooter.Bottom>
+				<SiteFooter.Legal>
+					<span>{`MIT License · © 2026 the plumb contributors`}</span>
+					<span>{`v${RELEASE.version}`}</span>
+				</SiteFooter.Legal>
+				<SiteFooter.Social>
 					<a href="#changelog" aria-label="Release feed">
 						<RssIcon aria-hidden="true" />
 					</a>
@@ -71,14 +103,8 @@ export function LibraryFooter() {
 					<a href="#sponsors" aria-label="Sponsor plumb">
 						<HeartIcon aria-hidden="true" />
 					</a>
-				</>
-			}
-			legal={
-				<>
-					<span>{`MIT License · © 2026 the plumb contributors`}</span>
-					<span>{`v${RELEASE.version}`}</span>
-				</>
-			}
-		/>
+				</SiteFooter.Social>
+			</SiteFooter.Bottom>
+		</SiteFooter>
 	);
 }

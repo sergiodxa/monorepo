@@ -11,7 +11,15 @@ import type { Handle } from "remix/component";
 import { ChevronDownIcon, MonitorIcon } from "@sdxc/icons";
 import { raw } from "@sdxc/u/general";
 import { Accordion, LinkButton } from "@sdxc/ui";
-import { CheckRow, ClosingCta, FaqBand, PricingBand, TestimonialBand } from "@sdxc/ui/landing";
+import {
+	CheckList,
+	CheckRow,
+	ClosingCta,
+	FaqBand,
+	LandingHeader,
+	PricingBand,
+	TestimonialBand,
+} from "@sdxc/ui/landing";
 import { landingCtaChrome } from "@sdxc/ui/styles";
 
 import { renderNearView } from "~/resources/views/demos/near-view";
@@ -156,44 +164,46 @@ function StoryAvatar(handle: Handle<{ initials: string; hue: number }>) {
 export function Stories() {
 	let [lead, ...rest] = STORIES;
 	return () => (
-		<TestimonialBand
-			id="stories"
-			mix={[renderNearView(670)]}
-			tone="tinted"
-			layout="carousel"
-			carouselLabel="More household stories"
-			parts={{
-				quotes: [
+		<TestimonialBand id="stories" mix={[renderNearView(670)]} tone="tinted" layout="carousel">
+			<LandingHeader>
+				<LandingHeader.Eyebrow>Households</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Fewer messages about milk</LandingHeader.Title>
+				<LandingHeader.Description>
+					What people told us after their first month of sharing one list.
+				</LandingHeader.Description>
+			</LandingHeader>
+			<TestimonialBand.Quote variant="featured">
+				<TestimonialBand.Text>{lead.quote}</TestimonialBand.Text>
+				<TestimonialBand.Caption>
+					<TestimonialBand.Avatar>
+						<StoryAvatar initials={lead.avatar} hue={lead.hue} />
+					</TestimonialBand.Avatar>
+					<TestimonialBand.Name>{lead.name}</TestimonialBand.Name>
+					<TestimonialBand.JobTitle>{lead.jobTitle}</TestimonialBand.JobTitle>
+				</TestimonialBand.Caption>
+			</TestimonialBand.Quote>
+			<TestimonialBand.Quotes
+				aria-label="More household stories"
+				mix={[
 					raw({
 						"--ui-shadow-surface":
 							"0 0 0 1px oklch(0.3 0.1 290 / 0.06), 0 1px 2px oklch(0.3 0.1 290 / 0.08)",
 					}),
-				],
-			}}
-			eyebrow="Households"
-			title="Fewer messages about milk"
-			description="What people told us after their first month of sharing one list."
-			featured={
-				<TestimonialBand.Quote
-					variant="featured"
-					name={lead.name}
-					jobTitle={lead.jobTitle}
-					avatar={<StoryAvatar initials={lead.avatar} hue={lead.hue} />}
-				>
-					{lead.quote}
-				</TestimonialBand.Quote>
-			}
-		>
-			{rest.map((story) => (
-				<TestimonialBand.Quote
-					key={story.name}
-					name={story.name}
-					jobTitle={story.jobTitle}
-					avatar={<StoryAvatar initials={story.avatar} hue={story.hue} />}
-				>
-					{story.quote}
-				</TestimonialBand.Quote>
-			))}
+				]}
+			>
+				{rest.map((story) => (
+					<TestimonialBand.Quote key={story.name}>
+						<TestimonialBand.Text>{story.quote}</TestimonialBand.Text>
+						<TestimonialBand.Caption>
+							<TestimonialBand.Avatar>
+								<StoryAvatar initials={story.avatar} hue={story.hue} />
+							</TestimonialBand.Avatar>
+							<TestimonialBand.Name>{story.name}</TestimonialBand.Name>
+							<TestimonialBand.JobTitle>{story.jobTitle}</TestimonialBand.JobTitle>
+						</TestimonialBand.Caption>
+					</TestimonialBand.Quote>
+				))}
+			</TestimonialBand.Quotes>
 		</TestimonialBand>
 	);
 }
@@ -206,61 +216,63 @@ export function Stories() {
  */
 export function Pricing() {
 	return () => (
-		<PricingBand
-			id="pricing"
-			mix={[renderNearView(730, 1160)]}
-			tone="tinted"
-			columns={2}
-			eyebrow="Pricing"
-			title="Free for most homes"
-			description={
-				<>
+		<PricingBand id="pricing" mix={[renderNearView(730, 1160)]} tone="tinted" columns={2}>
+			<LandingHeader>
+				<LandingHeader.Eyebrow>Pricing</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Free for most homes</LandingHeader.Title>
+				<LandingHeader.Description>
 					Start free and stay there if it fits. <strong>Plus is priced per household</strong>,
 					however many people live in it.
-				</>
-			}
-		>
-			<PricingBand.Plan
-				name="Free"
-				price="$0"
-				period="forever"
-				description="Everything a couple or a small flat needs to share."
-				features={
-					<>
+				</LandingHeader.Description>
+			</LandingHeader>
+			<PricingBand.Plans>
+				<PricingBand.Plan>
+					<PricingBand.PlanHeader>
+						<PricingBand.Name>Free</PricingBand.Name>
+					</PricingBand.PlanHeader>
+					<PricingBand.Price>
+						$0<PricingBand.Period>forever</PricingBand.Period>
+					</PricingBand.Price>
+					<PricingBand.Description>
+						Everything a couple or a small flat needs to share.
+					</PricingBand.Description>
+					<CheckList>
 						<CheckRow>Up to 4 people</CheckRow>
 						<CheckRow>Unlimited lists and chores</CheckRow>
 						<CheckRow>Shared calendar</CheckRow>
 						<CheckRow>Works offline on every device</CheckRow>
-					</>
-				}
-				action={
-					<LinkButton href="#download" variant="surface" mix={[landingCtaChrome()]}>
-						Download free
-					</LinkButton>
-				}
-			/>
-			<PricingBand.Plan
-				featured
-				name="Plus"
-				badge="Most households"
-				price="$4"
-				period="/month, billed yearly"
-				description="For bigger families and homes that plan the whole week."
-				features={
-					<>
+					</CheckList>
+					<PricingBand.Action>
+						<LinkButton href="#download" variant="surface" mix={[landingCtaChrome()]}>
+							Download free
+						</LinkButton>
+					</PricingBand.Action>
+				</PricingBand.Plan>
+				<PricingBand.Plan featured>
+					<PricingBand.PlanHeader>
+						<PricingBand.Name>Plus</PricingBand.Name>
+						<span>Most households</span>
+					</PricingBand.PlanHeader>
+					<PricingBand.Price>
+						$4<PricingBand.Period>/month, billed yearly</PricingBand.Period>
+					</PricingBand.Price>
+					<PricingBand.Description>
+						For bigger families and homes that plan the whole week.
+					</PricingBand.Description>
+					<CheckList>
 						<CheckRow>Unlimited people and kid accounts</CheckRow>
 						<CheckRow>Meal plans that fill the list</CheckRow>
 						<CheckRow>Reminders by place</CheckRow>
 						<CheckRow>Two years of history and receipts</CheckRow>
 						<CheckRow>Priority help from a person</CheckRow>
-					</>
-				}
-				action={
-					<LinkButton href="#download" color="brand" mix={[landingCtaChrome()]}>
-						Try Plus free for 30 days
-					</LinkButton>
-				}
-			/>
+					</CheckList>
+					<PricingBand.Action>
+						<LinkButton href="#download" color="brand" mix={[landingCtaChrome()]}>
+							Try Plus free for 30 days
+						</LinkButton>
+					</PricingBand.Action>
+				</PricingBand.Plan>
+			</PricingBand.Plans>
 		</PricingBand>
 	);
 }
@@ -273,49 +285,49 @@ export function Pricing() {
  */
 export function Questions() {
 	return () => (
-		<FaqBand
-			id="faq"
-			columns={2}
-			eyebrow="Questions"
-			title="Before you switch"
-			mix={[raw({ "--ui-landing-faq-gap": "0.75rem" })]}
-		>
-			{QUESTIONS.map((column, index) => (
-				<Accordion
-					key={index}
-					mix={[
-						raw({
-							"--ui-neutral-border": "transparent",
-							display: "flex",
-							flexDirection: "column",
-							gap: "var(--ui-landing-faq-gap)",
-						}),
-					]}
-				>
-					{column.map(([question, answer]) => (
-						<Accordion.Item
-							key={question}
-							name={`rooftree-faq-${index}`}
-							mix={[
-								raw({
-									paddingInline: "1.25rem",
-									borderRadius: "1.25rem",
-									backgroundColor: "var(--ui-surface-raised)",
-									boxShadow: "var(--ui-shadow-surface)",
-								}),
-							]}
-						>
-							<Accordion.Trigger>
-								{question}
-								<ChevronDownIcon data-slot="icon" aria-hidden="true" />
-							</Accordion.Trigger>
-							<Accordion.Content>
-								<p>{answer}</p>
-							</Accordion.Content>
-						</Accordion.Item>
-					))}
-				</Accordion>
-			))}
+		<FaqBand id="faq" columns={2} mix={[raw({ "--ui-landing-faq-gap": "0.75rem" })]}>
+			<LandingHeader>
+				<LandingHeader.Eyebrow>Questions</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Before you switch</LandingHeader.Title>
+			</LandingHeader>
+			<FaqBand.Questions>
+				{QUESTIONS.map((column, index) => (
+					<Accordion
+						key={index}
+						mix={[
+							raw({
+								"--ui-neutral-border": "transparent",
+								display: "flex",
+								flexDirection: "column",
+								gap: "var(--ui-landing-faq-gap)",
+							}),
+						]}
+					>
+						{column.map(([question, answer]) => (
+							<Accordion.Item
+								key={question}
+								name={`rooftree-faq-${index}`}
+								mix={[
+									raw({
+										paddingInline: "1.25rem",
+										borderRadius: "1.25rem",
+										backgroundColor: "var(--ui-surface-raised)",
+										boxShadow: "var(--ui-shadow-surface)",
+									}),
+								]}
+							>
+								<Accordion.Trigger>
+									{question}
+									<ChevronDownIcon data-slot="icon" aria-hidden="true" />
+								</Accordion.Trigger>
+								<Accordion.Content>
+									<p>{answer}</p>
+								</Accordion.Content>
+							</Accordion.Item>
+						))}
+					</Accordion>
+				))}
+			</FaqBand.Questions>
 		</FaqBand>
 	);
 }
@@ -328,19 +340,20 @@ export function Questions() {
  */
 export function Download() {
 	return () => (
-		<ClosingCta
-			id="download"
-			tone="brand"
-			inset
-			title="Bring everyone onto one list tonight"
-			description="Download it, invite the household with a link, and the next shop is already shared."
-			actions={
-				<StoreBadges align="center">
-					<LinkButton href="#platforms" variant="surface" mix={[landingCtaChrome()]}>
-						<MonitorIcon size={16} /> Mac & Windows
-					</LinkButton>
-				</StoreBadges>
-			}
-		/>
+		<ClosingCta id="download" tone="brand" inset>
+			<LandingHeader layout="center">
+				<LandingHeader.Title>Bring everyone onto one list tonight</LandingHeader.Title>
+				<LandingHeader.Description>
+					Download it, invite the household with a link, and the next shop is already shared.
+				</LandingHeader.Description>
+				<LandingHeader.Actions>
+					<StoreBadges align="center">
+						<LinkButton href="#platforms" variant="surface" mix={[landingCtaChrome()]}>
+							<MonitorIcon size={16} /> Mac & Windows
+						</LinkButton>
+					</StoreBadges>
+				</LandingHeader.Actions>
+			</LandingHeader>
+		</ClosingCta>
 	);
 }

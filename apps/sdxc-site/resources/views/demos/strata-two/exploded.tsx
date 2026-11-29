@@ -358,17 +358,13 @@ const LAYERS: Layer[] = [
 export default function ExplodedScene() {
 	return () => (
 		<LandingSection id="design" class={STAGE_CLASS} tone="plain" spacing="normal" mix={[stage()]}>
-			<LandingHeader
-				eyebrow="01 · Inside"
-				description={
-					<>
-						Plate, board and foam float on eight gaskets inside a case cut from one block,{" "}
-						<strong>so every key lands on the same soft stop</strong>, at the edges as in the
-						middle.
-					</>
-				}
-			>
-				Eight layers, one block around them
+			<LandingHeader>
+				<LandingHeader.Eyebrow>01 · Inside</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Eight layers, one block around them</LandingHeader.Title>
+				<LandingHeader.Description>
+					Plate, board and foam float on eight gaskets inside a case cut from one block,{" "}
+					<strong>so every key lands on the same soft stop</strong>, at the edges as in the middle.
+				</LandingHeader.Description>
 			</LandingHeader>
 			<ScrollScene timeline={TIMELINE} length={2.6}>
 				<div

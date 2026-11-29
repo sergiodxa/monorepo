@@ -76,7 +76,7 @@ The feed plays through. When a reel ends the next one starts, and after the last
 >
 ```
 
-Each `ReelFeed.Item` gets its own `href`, an `offset` from the current reel, the clip's `sources` and a drawn `backdrop` that keeps moving behind the transparent clip. A reel opened directly at `reels/<id>` renders with the page already scrolled to it.
+Each `ReelFeed.Item` gets its own `href`, an `offset` from the current reel, the clip's `sources` and a drawn `ReelFeed.Backdrop` that keeps moving behind the transparent clip, with the author, caption and actions in a `ReelFeed.Overlay` above it. A reel opened directly at `reels/<id>` renders with the page already scrolled to it.
 
 ## Carousels, grids and a double tap
 

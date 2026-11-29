@@ -7,17 +7,14 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { AppShell } from "@sdxc/ui/app/app-shell";
 import type { CommandPalette } from "@sdxc/ui/app/command-palette";
 import type { DetailSheet } from "@sdxc/ui/app/detail-sheet";
-import type { FilterBar } from "@sdxc/ui/app/filter-bar";
 import type { KeyboardHelp } from "@sdxc/ui/app/keyboard-help";
-import type { SettingsLayout } from "@sdxc/ui/app/settings-layout";
-import type { SplitView } from "@sdxc/ui/app/split-view";
-import type { ViewOptions } from "@sdxc/ui/app/view-options";
+
+import type { DemoFilterBar, DemoViewOptions } from "~/resources/components/demo-list-bars";
 
 /** The shell's landmark, skip link, phone menu and collapse toggle. */
-export const SHELL_LABELS: AppShell.Labels = {
+export const SHELL_LABELS = {
 	nav: "Relay",
 	skip: "Skip to content",
 	menu: "Open navigation",
@@ -26,7 +23,7 @@ export const SHELL_LABELS: AppShell.Labels = {
 };
 
 /** The inbox's resize handle and the phone back link. */
-export const SPLIT_LABELS: SplitView.Labels = {
+export const SPLIT_LABELS = {
 	resizeList: "Resize conversations",
 	back: "Conversations",
 };
@@ -36,12 +33,16 @@ export const PALETTE_LABELS: CommandPalette.Labels = {
 	title: "Command menu",
 	open: "Open command menu",
 	placeholder: "Search conversations, contacts or commands…",
-	recent: "Recent",
-	noResults: "Nothing matches",
-	noResultsHint: "Try a person, a company or a subject.",
 	results: "{count} results",
 	back: "Back",
 	close: "Close",
+};
+
+/** The command menu's Recent heading and what it says when nothing matches. */
+export const PALETTE_COPY = {
+	recent: "Recent",
+	noResults: "Nothing matches",
+	noResultsHint: "Try a person, a company or a subject.",
 };
 
 /** The keyboard help sheet's chrome. */
@@ -55,7 +56,7 @@ export const HELP_LABELS: KeyboardHelp.Labels = {
 };
 
 /** The contacts toolbar. */
-export const FILTER_LABELS: FilterBar.Labels = {
+export const FILTER_LABELS: DemoFilterBar.Labels = {
 	toolbar: "Filter contacts",
 	tabs: "Contact lists",
 	filters: "Filters",
@@ -63,12 +64,12 @@ export const FILTER_LABELS: FilterBar.Labels = {
 	is: "is",
 	isAnyOf: "is any of",
 	clear: "Clear filters",
-	remove: (field, values) => `Remove ${field}: ${values}`,
+	remove: "Remove",
 	options: "View",
 };
 
 /** The contacts display popover. */
-export const VIEW_OPTIONS_LABELS: ViewOptions.Labels = {
+export const VIEW_OPTIONS_LABELS: DemoViewOptions.Labels = {
 	trigger: "Display",
 	layout: "Layout",
 	grouping: "Grouping",
@@ -90,7 +91,7 @@ export const SHEET_LABELS: DetailSheet.Labels = {
 };
 
 /** The settings section nav. */
-export const SETTINGS_LABELS: SettingsLayout.Labels = { nav: "Settings", back: "Settings" };
+export const SETTINGS_LABELS = { nav: "Settings", back: "Settings" };
 
 /** The read and star toggles' names and their failure word. */
 export const TOGGLE_LABELS = {

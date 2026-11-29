@@ -10,17 +10,23 @@ import { raw } from "@sdxc/u/general";
 import { ShippingEstimate } from "@sdxc/ui/commerce/shipping-estimate";
 
 /** The source the page shows. */
-const CODE = `<ShippingEstimate
-	action="/cart"
-	value={url.searchParams.get("postcode") ?? undefined}
-	options={rates.map((rate) => ({
-		id: rate.id,
-		label: rate.name,
-		arrives: \`Arrives \${formatDay(rate.arrives)}\`,
-		price: rate.price === 0 ? "Free" : formatAmount(rate.price, "GBP"),
-	}))}
-	labels={{ field: "Postcode", submit: "Estimate", heading: "Estimate shipping" }}
-/>`;
+const CODE = `<ShippingEstimate>
+	<ShippingEstimate.Heading>Estimate shipping</ShippingEstimate.Heading>
+	<ShippingEstimate.Form action="/cart">
+		<ShippingEstimate.Label>Postcode</ShippingEstimate.Label>
+		<ShippingEstimate.Input value={url.searchParams.get("postcode") ?? ""} />
+		<ShippingEstimate.Submit>Estimate</ShippingEstimate.Submit>
+	</ShippingEstimate.Form>
+	<ShippingEstimate.Options>
+		{rates.map((rate) => (
+			<ShippingEstimate.Option>
+				<ShippingEstimate.Method>{rate.name}</ShippingEstimate.Method>
+				<ShippingEstimate.Arrives>Arrives {formatDay(rate.arrives)}</ShippingEstimate.Arrives>
+				<ShippingEstimate.Price>{rate.price === 0 ? "Free" : formatAmount(rate.price, "GBP")}</ShippingEstimate.Price>
+			</ShippingEstimate.Option>
+		))}
+	</ShippingEstimate.Options>
+</ShippingEstimate>`;
 
 /** The ways the preview's order could travel. */
 const OPTIONS = [
@@ -34,12 +40,23 @@ export default {
 	code: CODE,
 	render: () => (
 		<div mix={[raw({ inlineSize: "100%", maxInlineSize: "24rem" })]}>
-			<ShippingEstimate
-				action="#estimate"
-				value="LS1 4AP"
-				options={OPTIONS}
-				labels={{ field: "Postcode", submit: "Estimate", heading: "Estimate shipping" }}
-			/>
+			<ShippingEstimate>
+				<ShippingEstimate.Heading>Estimate shipping</ShippingEstimate.Heading>
+				<ShippingEstimate.Form action="#estimate">
+					<ShippingEstimate.Label>Postcode</ShippingEstimate.Label>
+					<ShippingEstimate.Input value="LS1 4AP" />
+					<ShippingEstimate.Submit>Estimate</ShippingEstimate.Submit>
+				</ShippingEstimate.Form>
+				<ShippingEstimate.Options>
+					{OPTIONS.map((option) => (
+						<ShippingEstimate.Option data-option={option.id}>
+							<ShippingEstimate.Method>{option.label}</ShippingEstimate.Method>
+							<ShippingEstimate.Arrives>{option.arrives}</ShippingEstimate.Arrives>
+							<ShippingEstimate.Price>{option.price}</ShippingEstimate.Price>
+						</ShippingEstimate.Option>
+					))}
+				</ShippingEstimate.Options>
+			</ShippingEstimate>
 		</div>
 	),
 };

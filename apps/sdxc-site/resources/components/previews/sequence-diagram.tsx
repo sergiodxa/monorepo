@@ -28,14 +28,13 @@ const CODE = `<SequenceDiagram
 		{ from: 1, to: 2, label: "Trade code and verifier", code: "POST /token" },
 		{ from: 2, to: 1, label: "Issue the tokens" },
 	]}
-	outcome="Signed in"
-	footnote={
-		<>
-			<LockIcon size={14} aria-hidden="true" />
-			No client secret in the browser
-		</>
-	}
-/>`;
+>
+	<SequenceDiagram.Outcome>Signed in</SequenceDiagram.Outcome>
+	<SequenceDiagram.Footnote>
+		<LockIcon size={14} aria-hidden="true" />
+		No client secret in the browser
+	</SequenceDiagram.Footnote>
+</SequenceDiagram>`;
 
 /** What the preview registry reads: the source to show, and the diagram to draw. */
 export default {
@@ -60,14 +59,13 @@ export default {
 					{ from: 1, to: 2, label: "Trade code and verifier", code: "POST /token" },
 					{ from: 2, to: 1, label: "Issue the tokens" },
 				]}
-				outcome="Signed in"
-				footnote={
-					<>
-						<LockIcon size={14} aria-hidden="true" />
-						No client secret in the browser
-					</>
-				}
-			/>
+			>
+				<SequenceDiagram.Outcome>Signed in</SequenceDiagram.Outcome>
+				<SequenceDiagram.Footnote>
+					<LockIcon size={14} aria-hidden="true" />
+					No client secret in the browser
+				</SequenceDiagram.Footnote>
+			</SequenceDiagram>
 		</div>
 	),
 };

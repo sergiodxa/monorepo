@@ -19,15 +19,26 @@ import { raw } from "@sdxc/u/general";
 import { RatingBreakdown } from "@sdxc/ui/travel/rating-breakdown";
 
 /** The source the page shows, matching the markup below. */
-const CODE = `<RatingBreakdown score={4.86} count="128 reviews">
+const CODE = `<RatingBreakdown>
+	<RatingBreakdown.Score score={4.86}>
+		<RatingBreakdown.Count>128 reviews</RatingBreakdown.Count>
+	</RatingBreakdown.Score>
 	<RatingBreakdown.Group kind="stars" aria-label="Ratings by star">
 		{stars.map((star) => (
-			<RatingBreakdown.Bar label={\`\${star.level} stars\`} value={star.share} display={star.percent} />
+			<RatingBreakdown.Bar value={star.share} display={star.percent}>
+				{star.level} stars
+			</RatingBreakdown.Bar>
 		))}
 	</RatingBreakdown.Group>
 	<RatingBreakdown.Group kind="categories" aria-label="Ratings by category">
-		<RatingBreakdown.Bar label="Cleanliness" icon={<SparklesIcon />} value={4.9} display="4.9" />
-		<RatingBreakdown.Bar label="Location" icon={<MapPinIcon />} value={4.7} display="4.7" />
+		<RatingBreakdown.Bar value={4.9} display="4.9">
+			<SparklesIcon />
+			Cleanliness
+		</RatingBreakdown.Bar>
+		<RatingBreakdown.Bar value={4.7} display="4.7">
+			<MapPinIcon />
+			Location
+		</RatingBreakdown.Bar>
 	</RatingBreakdown.Group>
 </RatingBreakdown>`;
 
@@ -45,38 +56,42 @@ export default {
 	code: CODE,
 	render: () => (
 		<div mix={[raw({ inlineSize: "100%", maxInlineSize: "40rem", paddingBlock: "1.5rem" })]}>
-			<RatingBreakdown score={4.86} count="128 reviews">
+			<RatingBreakdown>
+				<RatingBreakdown.Score score={4.86}>
+					<RatingBreakdown.Count>128 reviews</RatingBreakdown.Count>
+				</RatingBreakdown.Score>
 				<RatingBreakdown.Group kind="stars" aria-label="Ratings by star">
 					{STARS.map((star) => (
-						<RatingBreakdown.Bar
-							label={star.level === 1 ? "1 star" : `${star.level} stars`}
-							value={star.share}
-							display={`${Math.round(star.share * 100)}%`}
-						/>
+						<RatingBreakdown.Bar value={star.share} display={`${Math.round(star.share * 100)}%`}>
+							{star.level === 1 ? "1 star" : `${star.level} stars`}
+						</RatingBreakdown.Bar>
 					))}
 				</RatingBreakdown.Group>
 				<RatingBreakdown.Group kind="categories" aria-label="Ratings by category">
-					<RatingBreakdown.Bar
-						label="Cleanliness"
-						icon={<SparklesIcon />}
-						value={4.9}
-						display="4.9"
-					/>
-					<RatingBreakdown.Bar
-						label="Accuracy"
-						icon={<CircleCheckIcon />}
-						value={4.9}
-						display="4.9"
-					/>
-					<RatingBreakdown.Bar label="Check-in" icon={<KeyRoundIcon />} value={5} display="5.0" />
-					<RatingBreakdown.Bar
-						label="Communication"
-						icon={<MessageCircleIcon />}
-						value={4.8}
-						display="4.8"
-					/>
-					<RatingBreakdown.Bar label="Location" icon={<MapPinIcon />} value={4.7} display="4.7" />
-					<RatingBreakdown.Bar label="Value" icon={<TagIcon />} value={4.6} display="4.6" />
+					<RatingBreakdown.Bar value={4.9} display="4.9">
+						<SparklesIcon />
+						Cleanliness
+					</RatingBreakdown.Bar>
+					<RatingBreakdown.Bar value={4.9} display="4.9">
+						<CircleCheckIcon />
+						Accuracy
+					</RatingBreakdown.Bar>
+					<RatingBreakdown.Bar value={5} display="5.0">
+						<KeyRoundIcon />
+						Check-in
+					</RatingBreakdown.Bar>
+					<RatingBreakdown.Bar value={4.8} display="4.8">
+						<MessageCircleIcon />
+						Communication
+					</RatingBreakdown.Bar>
+					<RatingBreakdown.Bar value={4.7} display="4.7">
+						<MapPinIcon />
+						Location
+					</RatingBreakdown.Bar>
+					<RatingBreakdown.Bar value={4.6} display="4.6">
+						<TagIcon />
+						Value
+					</RatingBreakdown.Bar>
 				</RatingBreakdown.Group>
 			</RatingBreakdown>
 		</div>

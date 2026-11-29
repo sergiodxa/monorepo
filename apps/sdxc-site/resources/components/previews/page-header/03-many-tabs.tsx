@@ -11,24 +11,21 @@ import { Badge, Button } from "@sdxc/ui";
 import { PageHeader } from "@sdxc/ui/app/page-header";
 
 /** The source the page shows, matching the markup below. */
-const CODE = `<PageHeader
-	title="acme / delta"
-	status={<Badge variant="secondary">Public</Badge>}
-	primaryAction={<Button variant="outline">Watch</Button>}
-	tabsLabel="Repository"
-	tabs={[
-		{ href: "/acme/delta", label: "Code" },
-		{ href: "/acme/delta/issues", label: "Issues", count: 26 },
-		{ href: "/acme/delta/pulls", label: "Pull requests", count: 71, current: true },
-		{ href: "/acme/delta/discussions", label: "Discussions", count: 4 },
-		{ href: "/acme/delta/actions", label: "Actions" },
-		{ href: "/acme/delta/projects", label: "Projects", count: 2 },
-		{ href: "/acme/delta/security", label: "Security" },
-		{ href: "/acme/delta/settings", label: "Settings" },
-	]}
-	tabsNarrow={2}
-	tabsMore="More"
-/>`;
+const CODE = `<PageHeader>
+	<PageHeader.Title>acme / delta</PageHeader.Title>
+	<PageHeader.Status><Badge variant="secondary">Public</Badge></PageHeader.Status>
+	<PageHeader.Actions><Button variant="outline">Watch</Button></PageHeader.Actions>
+	<PageHeader.Tabs aria-label="Repository" narrow={2} more="More">
+		<PageHeader.Tab href="/acme/delta">Code</PageHeader.Tab>
+		<PageHeader.Tab href="/acme/delta/issues" count={26}>Issues</PageHeader.Tab>
+		<PageHeader.Tab href="/acme/delta/pulls" count={71} current>Pull requests</PageHeader.Tab>
+		<PageHeader.Tab href="/acme/delta/discussions" count={4}>Discussions</PageHeader.Tab>
+		<PageHeader.Tab href="/acme/delta/actions">Actions</PageHeader.Tab>
+		<PageHeader.Tab href="/acme/delta/projects" count={2}>Projects</PageHeader.Tab>
+		<PageHeader.Tab href="/acme/delta/security">Security</PageHeader.Tab>
+		<PageHeader.Tab href="/acme/delta/settings">Settings</PageHeader.Tab>
+	</PageHeader.Tabs>
+</PageHeader>`;
 
 /** A tab's address in the preview, which returns the reader to this page. */
 function tab(path: string): string {
@@ -41,23 +38,32 @@ export default {
 	code: CODE,
 	viewports: true,
 	render: () => (
-		<PageHeader
-			title="acme / delta"
-			status={<Badge variant="secondary">Public</Badge>}
-			primaryAction={<Button variant="outline">Watch</Button>}
-			tabsLabel="Repository"
-			tabs={[
-				{ href: tab(""), label: "Code" },
-				{ href: tab("/issues"), label: "Issues", count: 26 },
-				{ href: tab("/pulls"), label: "Pull requests", count: 71, current: true },
-				{ href: tab("/discussions"), label: "Discussions", count: 4 },
-				{ href: tab("/actions"), label: "Actions" },
-				{ href: tab("/projects"), label: "Projects", count: 2 },
-				{ href: tab("/security"), label: "Security" },
-				{ href: tab("/settings"), label: "Settings" },
-			]}
-			tabsNarrow={2}
-			tabsMore="More"
-		/>
+		<PageHeader>
+			<PageHeader.Title>acme / delta</PageHeader.Title>
+			<PageHeader.Status>
+				<Badge variant="secondary">Public</Badge>
+			</PageHeader.Status>
+			<PageHeader.Actions>
+				<Button variant="outline">Watch</Button>
+			</PageHeader.Actions>
+			<PageHeader.Tabs aria-label="Repository" narrow={2} more="More">
+				<PageHeader.Tab href={tab("")}>Code</PageHeader.Tab>
+				<PageHeader.Tab href={tab("/issues")} count={26}>
+					Issues
+				</PageHeader.Tab>
+				<PageHeader.Tab href={tab("/pulls")} count={71} current>
+					Pull requests
+				</PageHeader.Tab>
+				<PageHeader.Tab href={tab("/discussions")} count={4}>
+					Discussions
+				</PageHeader.Tab>
+				<PageHeader.Tab href={tab("/actions")}>Actions</PageHeader.Tab>
+				<PageHeader.Tab href={tab("/projects")} count={2}>
+					Projects
+				</PageHeader.Tab>
+				<PageHeader.Tab href={tab("/security")}>Security</PageHeader.Tab>
+				<PageHeader.Tab href={tab("/settings")}>Settings</PageHeader.Tab>
+			</PageHeader.Tabs>
+		</PageHeader>
 	),
 };

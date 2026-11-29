@@ -16,13 +16,13 @@ import { listStyle, raw } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
 import { m, minIs, p } from "@sdxc/u/size";
 import { tabularNums, text, weight } from "@sdxc/u/typography";
-import { Button, HeadingScope, Input, Select, Switch, TextArea } from "@sdxc/ui";
+import { Button, Confirm, HeadingScope, Input, Select, Switch, TextArea } from "@sdxc/ui";
 import { DangerZone } from "@sdxc/ui/app/danger-zone";
 import { PageHeader } from "@sdxc/ui/app/page-header";
 import { SettingsLayout } from "@sdxc/ui/app/settings-layout";
-import { SettingsSection } from "@sdxc/ui/app/settings-section";
 import { Skeleton } from "@sdxc/ui/app/skeleton";
 
+import { DemoSettingRow, DemoSettingsSection } from "~/resources/components/demo-settings";
 import DemoAppFrame from "~/resources/views/demo-apps/frame";
 import { MAIN_FRAME } from "~/resources/views/demo-apps/main-frame";
 import { MODELS, PERSON, actionHref, href } from "~/resources/views/demo-apps/tern/data";
@@ -97,7 +97,7 @@ export function UsagePanel(handle: Handle<{ ghost?: boolean }>) {
 function General() {
 	return () => (
 		<div mix={[vstack({ gap: 8, align: "stretch" }), minIs(0)]}>
-			<SettingsSection
+			<DemoSettingsSection
 				title="General"
 				description="How Tern looks and which model a new chat starts on."
 				save="explicit"
@@ -105,9 +105,9 @@ function General() {
 					action: actionHref("settings/general"),
 					fields: <input type="hidden" name="section" value="general" />,
 				}}
-				labels={{ save: "Save preferences" }}
+				saveLabel="Save preferences"
 			>
-				<SettingsSection.Row label="Theme" htmlFor="tern-settings-theme">
+				<DemoSettingRow label="Theme" htmlFor="tern-settings-theme">
 					<Select id="tern-settings-theme" name="theme">
 						<Select.Option value="system" selected>
 							Match the system
@@ -115,8 +115,8 @@ function General() {
 						<Select.Option value="light">Light</Select.Option>
 						<Select.Option value="dark">Dark</Select.Option>
 					</Select>
-				</SettingsSection.Row>
-				<SettingsSection.Row
+				</DemoSettingRow>
+				<DemoSettingRow
 					label="Language"
 					description="Tern answers in the language you write in."
 					htmlFor="tern-settings-language"
@@ -128,8 +128,8 @@ function General() {
 						<Select.Option value="pt-PT">Português (Portugal)</Select.Option>
 						<Select.Option value="es">Español</Select.Option>
 					</Select>
-				</SettingsSection.Row>
-				<SettingsSection.Row label="Default model" htmlFor="tern-settings-model">
+				</DemoSettingRow>
+				<DemoSettingRow label="Default model" htmlFor="tern-settings-model">
 					<Select id="tern-settings-model" name="model">
 						{MODELS.map((model) => (
 							<Select.Option value={model.id} selected={model.id === "soar"}>
@@ -137,8 +137,8 @@ function General() {
 							</Select.Option>
 						))}
 					</Select>
-				</SettingsSection.Row>
-			</SettingsSection>
+				</DemoSettingRow>
+			</DemoSettingsSection>
 			<section
 				aria-labelledby="tern-usage-title"
 				mix={[
@@ -166,7 +166,7 @@ function General() {
 function Personalization() {
 	return () => (
 		<div mix={[vstack({ gap: 8, align: "stretch" }), minIs(0)]}>
-			<SettingsSection
+			<DemoSettingsSection
 				title="About you"
 				description="Tern reads this before every chat."
 				save="explicit"
@@ -174,19 +174,19 @@ function Personalization() {
 					action: actionHref("settings/personalization"),
 					fields: <input type="hidden" name="section" value="about" />,
 				}}
-				labels={{ save: "Save" }}
+				saveLabel="Save"
 			>
-				<SettingsSection.Row label="What should Tern call you?" htmlFor="tern-settings-name">
+				<DemoSettingRow label="What should Tern call you?" htmlFor="tern-settings-name">
 					<Input id="tern-settings-name" name="nickname" defaultValue={PERSON.name.split(" ")[0]} />
-				</SettingsSection.Row>
-				<SettingsSection.Row label="What do you do?" htmlFor="tern-settings-role">
+				</DemoSettingRow>
+				<DemoSettingRow label="What do you do?" htmlFor="tern-settings-role">
 					<Input
 						id="tern-settings-role"
 						name="role"
 						defaultValue="Designer and co-founder at Harbor"
 					/>
-				</SettingsSection.Row>
-				<SettingsSection.Row
+				</DemoSettingRow>
+				<DemoSettingRow
 					label="How should Tern reply?"
 					description="Tone, length, format, anything you would tell a new colleague."
 					htmlFor="tern-settings-style"
@@ -198,9 +198,9 @@ function Personalization() {
 						rows={4}
 						defaultValue="Short and direct. British spelling. Tables when comparing things. No emoji."
 					/>
-				</SettingsSection.Row>
-			</SettingsSection>
-			<SettingsSection
+				</DemoSettingRow>
+			</DemoSettingsSection>
+			<DemoSettingsSection
 				title="Memory"
 				description="Each change saves as soon as you flip it."
 				save="instant"
@@ -208,9 +208,9 @@ function Personalization() {
 					action: actionHref("settings/personalization"),
 					fields: <input type="hidden" name="section" value="memory" />,
 				}}
-				labels={{ save: "Save memory setting" }}
+				saveLabel="Save memory setting"
 			>
-				<SettingsSection.Row
+				<DemoSettingRow
 					layout="inline-switch"
 					label="Remember things across chats"
 					description="Tern keeps short notes, such as your studio’s name, and shows each one before using it."
@@ -223,8 +223,8 @@ function Personalization() {
 						aria-describedby="tern-settings-memory-help"
 						checked
 					/>
-				</SettingsSection.Row>
-			</SettingsSection>
+				</DemoSettingRow>
+			</DemoSettingsSection>
 		</div>
 	);
 }
@@ -233,7 +233,7 @@ function Personalization() {
 function DataControls() {
 	return () => (
 		<div mix={[vstack({ gap: 8, align: "stretch" }), minIs(0)]}>
-			<SettingsSection
+			<DemoSettingsSection
 				title="Your data"
 				description="Each change saves as soon as you flip it."
 				save="instant"
@@ -241,9 +241,9 @@ function DataControls() {
 					action: actionHref("settings/data"),
 					fields: <input type="hidden" name="section" value="training" />,
 				}}
-				labels={{ save: "Save data setting" }}
+				saveLabel="Save data setting"
 			>
-				<SettingsSection.Row
+				<DemoSettingRow
 					layout="inline-switch"
 					label="Improve Tern with my chats"
 					description="Off: your chats are never used to train models."
@@ -255,8 +255,8 @@ function DataControls() {
 						aria-labelledby="tern-settings-training"
 						aria-describedby="tern-settings-training-help"
 					/>
-				</SettingsSection.Row>
-			</SettingsSection>
+				</DemoSettingRow>
+			</DemoSettingsSection>
 			<section
 				aria-labelledby="tern-export-title"
 				mix={[
@@ -283,29 +283,39 @@ function DataControls() {
 					</Button>
 				</form>
 			</section>
-			<DangerZone title="Danger zone">
-				<DangerZone.Action
-					id="tern-settings-delete-all"
-					title="Delete every chat"
-					description="Removes all chats and their canvases. Projects stay, empty."
-					consequences={["8 chats deleted", "Shared links stop working"]}
-					buttonLabel="Delete all chats…"
-					confirm={{
-						title: "Delete every chat?",
-						description: "This cannot be undone.",
-						confirmLabel: "Delete all chats",
-						cancelLabel: "Cancel",
-						typeToConfirm: {
-							value: "delete my chats",
-							label: "Type “delete my chats”",
-							name: "confirmation",
-						},
-						form: {
-							action: actionHref("settings/data"),
-							fields: <input type="hidden" name="section" value="delete-all" />,
-						},
-					}}
-				/>
+			<DangerZone>
+				<DangerZone.Title>Danger zone</DangerZone.Title>
+				<DangerZone.Card>
+					<DangerZone.Action>
+						<DangerZone.ActionTitle>Delete every chat</DangerZone.ActionTitle>
+						<DangerZone.ActionDescription>
+							Removes all chats and their canvases. Projects stay, empty.
+						</DangerZone.ActionDescription>
+						<DangerZone.Consequences>
+							<li>8 chats deleted</li>
+							<li>Shared links stop working</li>
+						</DangerZone.Consequences>
+						<DangerZone.Trigger commandfor="tern-settings-delete-all">
+							Delete all chats…
+						</DangerZone.Trigger>
+						<Confirm id="tern-settings-delete-all">
+							<Confirm.Form action={actionHref("settings/data")}>
+								<input type="hidden" name="section" value="delete-all" />
+								<Confirm.Header>
+									<Confirm.Title>Delete every chat?</Confirm.Title>
+									<Confirm.Description>This cannot be undone.</Confirm.Description>
+								</Confirm.Header>
+								<Confirm.Phrase value="delete my chats" name="confirmation">
+									Type “delete my chats”
+								</Confirm.Phrase>
+								<Confirm.Footer>
+									<Confirm.Cancel>Cancel</Confirm.Cancel>
+									<Confirm.Action>Delete all chats</Confirm.Action>
+								</Confirm.Footer>
+							</Confirm.Form>
+						</Confirm>
+					</DangerZone.Action>
+				</DangerZone.Card>
 			</DangerZone>
 		</div>
 	);
@@ -325,28 +335,35 @@ export function SettingsScreen(handle: Handle<{ collapsed: boolean; page: Settin
 		return (
 			<TernShell collapsed={collapsed} crumb="Settings">
 				<div mix={[vstack({ gap: 6, align: "stretch" })]}>
-					<PageHeader title="Settings" description={`For ${PERSON.email}`} />
-					<SettingsLayout
-						sections={[
-							{
-								label: "Account",
-								items: [
+					<PageHeader>
+						<PageHeader.Title>Settings</PageHeader.Title>
+						<PageHeader.Description>{`For ${PERSON.email}`}</PageHeader.Description>
+					</PageHeader>
+					<SettingsLayout page={page === null ? "index" : "section"} frame={MAIN_FRAME}>
+						<SettingsLayout.Nav aria-label={SETTINGS_LABELS.nav}>
+							<SettingsLayout.Group>
+								<SettingsLayout.GroupLabel>Account</SettingsLayout.GroupLabel>
+								{[
 									item("general", "General"),
 									item("personalization", "Personalisation"),
 									item("data", "Data controls"),
-								],
-							},
-						]}
-						page={page === null ? "index" : "section"}
-						backHref={href("settings")}
-						frame={MAIN_FRAME}
-						labels={SETTINGS_LABELS}
-					>
-						<HeadingScope level={2}>
-							{shown === "personalization" ? <Personalization /> : null}
-							{shown === "data" ? <DataControls /> : null}
-							{shown === "general" ? <General /> : null}
-						</HeadingScope>
+								].map((entry) => (
+									<SettingsLayout.Item href={entry.href} current={entry.current}>
+										{entry.label}
+									</SettingsLayout.Item>
+								))}
+							</SettingsLayout.Group>
+						</SettingsLayout.Nav>
+						<SettingsLayout.Content>
+							<SettingsLayout.Back href={href("settings")}>
+								{SETTINGS_LABELS.back}
+							</SettingsLayout.Back>
+							<HeadingScope level={2}>
+								{shown === "personalization" ? <Personalization /> : null}
+								{shown === "data" ? <DataControls /> : null}
+								{shown === "general" ? <General /> : null}
+							</HeadingScope>
+						</SettingsLayout.Content>
 					</SettingsLayout>
 				</div>
 			</TernShell>

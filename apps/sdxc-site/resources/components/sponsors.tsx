@@ -51,32 +51,30 @@ export default function Sponsors(handle: Handle<Sponsors.Props>) {
 					the people and teams below.
 				</p>
 
-				<SponsorWall
-					mix={[is("100%"), raw({ marginBlockStart: "1rem" })]}
-					actions={
-						<>
-							<LinkButton href={routes.sponsors.href()} color="brand">
-								<HeartIcon size={16} aria-hidden="true" />
-								Sponsor this work
-							</LinkButton>
-							<LinkButton href={SPONSOR_PROFILE_HREF} variant="outline" color="neutral">
-								GitHub Sponsors
-							</LinkButton>
-						</>
-					}
-				>
+				<SponsorWall mix={[is("100%"), raw({ marginBlockStart: "1rem" })]}>
 					<SponsorWall.Individuals>
-						{sponsors.map((sponsor) => (
-							<SponsorWall.Person
-								key={sponsor.login}
-								href={sponsor.url}
-								name={sponsor.name}
-								src={sponsor.avatarUrl}
-								size="lg"
-								rel="noreferrer"
-							/>
-						))}
+						<SponsorWall.People>
+							{sponsors.map((sponsor) => (
+								<SponsorWall.Person
+									key={sponsor.login}
+									href={sponsor.url}
+									name={sponsor.name}
+									src={sponsor.avatarUrl}
+									size="lg"
+									rel="noreferrer"
+								/>
+							))}
+						</SponsorWall.People>
 					</SponsorWall.Individuals>
+					<SponsorWall.Actions>
+						<LinkButton href={routes.sponsors.href()} color="brand">
+							<HeartIcon size={16} aria-hidden="true" />
+							Sponsor this work
+						</LinkButton>
+						<LinkButton href={SPONSOR_PROFILE_HREF} variant="outline" color="neutral">
+							GitHub Sponsors
+						</LinkButton>
+					</SponsorWall.Actions>
 				</SponsorWall>
 			</SectionBlock>
 		);

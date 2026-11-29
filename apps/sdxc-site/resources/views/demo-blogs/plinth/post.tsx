@@ -247,27 +247,22 @@ function PostFooter(handle: Handle<PostPage.Props>) {
 				) : null}
 				{layout === "article" ? <SubscribeBlock context={context} /> : null}
 				<Pager
-					label="More entries"
-					previous={
-						view.older
-							? {
-									href: context.href(view.older.path),
-									caption: `Older · ${context.site.kinds[view.older.kind]?.singular ?? view.older.kind}`,
-									label: view.older.title,
-								}
-							: undefined
-					}
-					next={
-						view.newer
-							? {
-									href: context.href(view.newer.path),
-									caption: `Newer · ${context.site.kinds[view.newer.kind]?.singular ?? view.newer.kind}`,
-									label: view.newer.title,
-								}
-							: undefined
-					}
+					aria-label="More entries"
 					mix={[inkPager(), raw({ "--ui-pager-link-inline-size": "100%" })]}
-				/>
+				>
+					{view.older ? (
+						<Pager.Previous href={context.href(view.older.path)}>
+							<Pager.Caption>{`Older · ${context.site.kinds[view.older.kind]?.singular ?? view.older.kind}`}</Pager.Caption>
+							<Pager.Label>{view.older.title}</Pager.Label>
+						</Pager.Previous>
+					) : null}
+					{view.newer ? (
+						<Pager.Next href={context.href(view.newer.path)}>
+							<Pager.Caption>{`Newer · ${context.site.kinds[view.newer.kind]?.singular ?? view.newer.kind}`}</Pager.Caption>
+							<Pager.Label>{view.newer.title}</Pager.Label>
+						</Pager.Next>
+					) : null}
+				</Pager>
 				{view.related.length > 0 ? (
 					<section
 						aria-labelledby="plinth-read-next"

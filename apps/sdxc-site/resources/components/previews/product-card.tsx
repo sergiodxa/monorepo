@@ -14,17 +14,24 @@ import { Price } from "@sdxc/ui/commerce/price";
 import { ProductCard } from "@sdxc/ui/commerce/product-card";
 
 /** The source the page shows. */
-const CODE = `<ProductCard
-	href={\`/posters/\${poster.slug}\`}
-	title={poster.title}
-	subtitle={poster.artist}
-	media={<img src={poster.picture} alt="" />}
-	hoverMedia={<img src={poster.framed} alt="" />}
-	price={<Price amount={poster.price} compareAt={poster.compareAt} currency="USD" size="sm" />}
-	badges={poster.onSale ? <Badge>Sale</Badge> : undefined}
-	swatches={poster.frames}
-	action={<WishlistButton poster={poster} />}
-/>`;
+const CODE = `<ProductCard>
+	<ProductCard.Media>
+		<ProductCard.Image><img src={poster.picture} alt="" /></ProductCard.Image>
+		<ProductCard.HoverImage><img src={poster.framed} alt="" /></ProductCard.HoverImage>
+		{poster.onSale ? <ProductCard.Badges><Badge>Sale</Badge></ProductCard.Badges> : null}
+		<ProductCard.Action><WishlistButton poster={poster} /></ProductCard.Action>
+	</ProductCard.Media>
+	<ProductCard.Title>
+		<ProductCard.Link href={\`/posters/\${poster.slug}\`}>{poster.title}</ProductCard.Link>
+	</ProductCard.Title>
+	<ProductCard.Subtitle>{poster.artist}</ProductCard.Subtitle>
+	<ProductCard.Price>
+		<Price amount={poster.price} compareAt={poster.compareAt} currency="USD" size="sm" />
+	</ProductCard.Price>
+	<ProductCard.Swatches aria-label="Frames">
+		{poster.frames.map((frame) => <ProductCard.Swatch name={frame.name} color={frame.color} />)}
+	</ProductCard.Swatches>
+</ProductCard>`;
 
 /** A poster drawn as a sun over hills, optionally inside a frame. */
 function Poster(handle: Handle<{ sky: string; sun: string; framed?: boolean }>) {
@@ -57,6 +64,17 @@ const FRAMES = [
 	{ name: "White", color: "#f4f2ee" },
 ];
 
+/** The frames each poster comes in, as the card's colour dots. */
+function Swatches() {
+	return () => (
+		<ProductCard.Swatches aria-label="Frames">
+			{FRAMES.map((frame) => (
+				<ProductCard.Swatch name={frame.name} color={frame.color} />
+			))}
+		</ProductCard.Swatches>
+	);
+}
+
 /** What the preview registry reads: the source to show, and the markup to draw. */
 export default {
 	code: CODE,
@@ -71,62 +89,80 @@ export default {
 				}),
 			]}
 		>
-			<ProductCard
-				href="/examples/shop/dusk"
-				title="Dune at dusk"
-				subtitle="Ana Ortiz"
-				media={<Poster sky="oklch(0.78 0.11 55)" sun="oklch(0.93 0.08 90)" />}
-				hoverMedia={<Poster framed sky="oklch(0.78 0.11 55)" sun="oklch(0.93 0.08 90)" />}
-				mediaBackground="oklch(0.95 0.01 80)"
-				price={<Price amount={3600} compareAt={4500} currency="USD" size="sm" />}
-				badges={
-					<span
-						mix={[
-							raw({
-								paddingInline: "0.5rem",
-								borderRadius: "999px",
-								fontSize: "0.75rem",
-								fontWeight: "650",
-								color: "white",
-								backgroundColor: "oklch(0.32 0.01 275)",
-							}),
-						]}
-					>
-						Sale
-					</span>
-				}
-				swatches={FRAMES}
-				action={
-					<button
-						type="button"
-						aria-label="Save Dune at dusk"
-						mix={[
-							raw({
-								display: "inline-grid",
-								placeItems: "center",
-								inlineSize: "2.25rem",
-								blockSize: "2.25rem",
-								border: "0",
-								borderRadius: "999px",
-								backgroundColor: "rgb(255 255 255 / 0.9)",
-								cursor: "pointer",
-							}),
-						]}
-					>
-						<HeartIcon size={16} aria-hidden="true" />
-					</button>
-				}
-			/>
-			<ProductCard
-				href="/examples/shop/tide"
-				title="Low tide"
-				subtitle="Mo Rahman"
-				media={<Poster sky="oklch(0.8 0.06 230)" sun="oklch(0.96 0.03 90)" />}
-				hoverMedia={<Poster framed sky="oklch(0.8 0.06 230)" sun="oklch(0.96 0.03 90)" />}
-				mediaBackground="oklch(0.95 0.01 230)"
-				price={<Price amount={2900} from currency="USD" size="sm" />}
-				swatches={FRAMES}
-			/>
+			<ProductCard>
+				<ProductCard.Media background="oklch(0.95 0.01 80)">
+					<ProductCard.Image>
+						<Poster sky="oklch(0.78 0.11 55)" sun="oklch(0.93 0.08 90)" />
+					</ProductCard.Image>
+					<ProductCard.HoverImage>
+						<Poster framed sky="oklch(0.78 0.11 55)" sun="oklch(0.93 0.08 90)" />
+					</ProductCard.HoverImage>
+					<ProductCard.Badges>
+						<span
+							mix={[
+								raw({
+									paddingInline: "0.5rem",
+									borderRadius: "999px",
+									fontSize: "0.75rem",
+									fontWeight: "650",
+									color: "white",
+									backgroundColor: "oklch(0.32 0.01 275)",
+								}),
+							]}
+						>
+							Sale
+						</span>
+					</ProductCard.Badges>
+					<ProductCard.Action>
+						<button
+							type="button"
+							aria-label="Save Dune at dusk"
+							mix={[
+								raw({
+									display: "inline-grid",
+									placeItems: "center",
+									inlineSize: "2.25rem",
+									blockSize: "2.25rem",
+									border: "0",
+									borderRadius: "999px",
+									backgroundColor: "rgb(255 255 255 / 0.9)",
+									cursor: "pointer",
+								}),
+							]}
+						>
+							<HeartIcon size={16} aria-hidden="true" />
+						</button>
+					</ProductCard.Action>
+				</ProductCard.Media>
+				<ProductCard.Title>
+					<ProductCard.Link href="/examples/shop/dusk">Dune at dusk</ProductCard.Link>
+				</ProductCard.Title>
+				<ProductCard.Subtitle>Ana Ortiz</ProductCard.Subtitle>
+				<ProductCard.Price>
+					<Price amount={3600} compareAt={4500} currency="USD" size="sm" />
+				</ProductCard.Price>
+				<Swatches />
+			</ProductCard>
+			<ProductCard>
+				<ProductCard.Media background="oklch(0.95 0.01 230)">
+					<ProductCard.Image>
+						<Poster sky="oklch(0.8 0.06 230)" sun="oklch(0.96 0.03 90)" />
+					</ProductCard.Image>
+					<ProductCard.HoverImage>
+						<Poster framed sky="oklch(0.8 0.06 230)" sun="oklch(0.96 0.03 90)" />
+					</ProductCard.HoverImage>
+				</ProductCard.Media>
+				<ProductCard.Title>
+					<ProductCard.Link href="/examples/shop/tide">Low tide</ProductCard.Link>
+				</ProductCard.Title>
+				<ProductCard.Subtitle>Mo Rahman</ProductCard.Subtitle>
+				<ProductCard.Price>
+					<Price amount={2900} currency="USD" size="sm">
+						<Price.Current>From</Price.Current>
+					</Price>
+				</ProductCard.Price>
+				<Swatches />
+			</ProductCard>
 		</div>
 	),
 };

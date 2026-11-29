@@ -59,11 +59,8 @@ export function TitleCard(handle: Handle<TitleCard.Props>) {
 		let { ranked = false, shape = "landscape", title } = handle.props;
 		let rank = ranked ? trendingRank(title.id) : undefined;
 		return (
-			<VideoCard
-				href={href(`title/${title.id}`)}
-				title={title.name}
-				shape={shape}
-				art={
+			<VideoCard href={href(`title/${title.id}`)} shape={shape} data-rmx-prefetch="intent">
+				<VideoCard.Art>
 					<span>
 						<KeyArt title={title} />
 						{rank === undefined ? null : (
@@ -81,11 +78,11 @@ export function TitleCard(handle: Handle<TitleCard.Props>) {
 						)}
 						<CardPeek title={title} />
 					</span>
-				}
-				meta={cardMeta(title)}
-				badge={title.badge}
-				data-rmx-prefetch="intent"
-			/>
+					{title.badge === undefined ? null : <VideoCard.Badge>{title.badge}</VideoCard.Badge>}
+				</VideoCard.Art>
+				<VideoCard.Title>{title.name}</VideoCard.Title>
+				<VideoCard.Meta>{cardMeta(title)}</VideoCard.Meta>
+			</VideoCard>
 		);
 	};
 }
@@ -196,12 +193,15 @@ export function ResumeCard(handle: Handle<ResumeCard.Props>) {
 		return (
 			<VideoCard
 				href={watchHref(title, progress.season, progress.episode)}
-				title={title.name}
-				art={<KeyArt title={title} />}
-				meta={meta}
 				progress={progress.share}
 				progressLabel={`${percent}% watched`}
-			/>
+			>
+				<VideoCard.Art>
+					<KeyArt title={title} />
+				</VideoCard.Art>
+				<VideoCard.Title>{title.name}</VideoCard.Title>
+				<VideoCard.Meta>{meta}</VideoCard.Meta>
+			</VideoCard>
 		);
 	};
 }
@@ -225,18 +225,20 @@ export function TitleShelf(handle: Handle<TitleShelf.Props>) {
 		let { id, more, ranked = false, shape = "landscape", title, titles } = handle.props;
 		if (titles.length === 0) return null;
 		return (
-			<VideoShelf
-				id={`vesper-${id}`}
-				title={title}
-				size={shape}
-				labels={SHELF_LABELS}
-				action={more === undefined ? undefined : <SeeAll page={more} />}
-			>
-				{titles.map((entry) => (
-					<VideoShelf.Item>
-						<TitleCard title={entry} shape={shape} ranked={ranked} />
-					</VideoShelf.Item>
-				))}
+			<VideoShelf id={`vesper-${id}`} size={shape} labels={SHELF_LABELS}>
+				<VideoShelf.Title>{title}</VideoShelf.Title>
+				{more === undefined ? null : (
+					<VideoShelf.Action>
+						<SeeAll page={more} />
+					</VideoShelf.Action>
+				)}
+				<VideoShelf.Scroller>
+					{titles.map((entry) => (
+						<VideoShelf.Item>
+							<TitleCard title={entry} shape={shape} ranked={ranked} />
+						</VideoShelf.Item>
+					))}
+				</VideoShelf.Scroller>
 			</VideoShelf>
 		);
 	};
@@ -510,7 +512,6 @@ export function Billboard(handle: Handle<Billboard.Props>) {
 			<TitleHero
 				size="feature"
 				aria-labelledby={id}
-				art={<KeyArt title={title} named={false} priority />}
 				mix={[
 					raw({
 						"--ui-title-hero-offset": "0px",
@@ -524,6 +525,9 @@ export function Billboard(handle: Handle<Billboard.Props>) {
 					}),
 				]}
 			>
+				<TitleHero.Art>
+					<KeyArt title={title} named={false} priority />
+				</TitleHero.Art>
 				{eyebrow === undefined ? null : <TitleHero.Eyebrow>{eyebrow}</TitleHero.Eyebrow>}
 				<TitleHero.Title
 					id={id}

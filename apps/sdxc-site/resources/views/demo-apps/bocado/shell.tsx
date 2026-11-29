@@ -716,38 +716,50 @@ export default function BocadoShell(handle: Handle<BocadoShell.Props>) {
 				<TabBar label="Primary" hideFrom="48rem">
 					<TabBar.Item
 						href={href()}
-						icon={<HouseIcon />}
-						label="Home"
 						current={current === "home"}
 						data-main-nav="home"
 						data-main-scroll-top=""
-					/>
+					>
+						<TabBar.ItemIcon>
+							<HouseIcon />
+						</TabBar.ItemIcon>
+						<TabBar.ItemLabel>Home</TabBar.ItemLabel>
+					</TabBar.Item>
 					<TabBar.Item
 						href={href("search")}
-						icon={<SearchIcon />}
-						label="Search"
 						current={current === "search"}
 						data-main-nav="search"
 						data-main-scroll-top=""
-					/>
+					>
+						<TabBar.ItemIcon>
+							<SearchIcon />
+						</TabBar.ItemIcon>
+						<TabBar.ItemLabel>Search</TabBar.ItemLabel>
+					</TabBar.Item>
 					<TabBar.Item
 						href={href("orders")}
-						icon={<ReceiptIcon />}
-						label="Orders"
 						current={current === "orders"}
 						data-main-nav="orders"
 						data-main-scroll-top=""
-					/>
+					>
+						<TabBar.ItemIcon>
+							<ReceiptIcon />
+						</TabBar.ItemIcon>
+						<TabBar.ItemLabel>Orders</TabBar.ItemLabel>
+					</TabBar.Item>
 					<TabBar.Item
 						href={href("cart")}
-						icon={<ShoppingBagIcon />}
-						label="Cart"
 						current={current === "cart"}
 						count={count}
 						countLabel={`${count} in cart`}
 						data-main-nav="cart"
 						data-main-scroll-top=""
-					/>
+					>
+						<TabBar.ItemIcon>
+							<ShoppingBagIcon />
+						</TabBar.ItemIcon>
+						<TabBar.ItemLabel>Cart</TabBar.ItemLabel>
+					</TabBar.Item>
 				</TabBar>
 			</div>
 		);

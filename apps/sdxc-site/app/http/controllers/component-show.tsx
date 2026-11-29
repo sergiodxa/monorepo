@@ -152,26 +152,30 @@ export default createAction(routes.api.component, async (ctx) => {
 			>
 				<article mix={[mf("h-entry"), vstack({ gap: 10, align: "stretch" })]}>
 					<header mix={[vstack({ gap: 4, align: "stretch" })]}>
-						<DocsPageHeader
-							crumbs={[
-								{ label: "API", href: routes.api.index.href() },
-								{ label: "@sdxc/ui", href: routes.api.show.href({ name: "ui" }) },
-								{ label: reference.name },
-							]}
-							title={<EntryTitle href={activePath}>{reference.name}</EntryTitle>}
-							description={
+						<DocsPageHeader>
+							<DocsPageHeader.Crumbs>
+								<DocsPageHeader.Crumb href={routes.api.index.href()}>API</DocsPageHeader.Crumb>
+								<DocsPageHeader.Crumb href={routes.api.show.href({ name: "ui" })}>
+									@sdxc/ui
+								</DocsPageHeader.Crumb>
+								<DocsPageHeader.Crumb current>{reference.name}</DocsPageHeader.Crumb>
+							</DocsPageHeader.Crumbs>
+							<DocsPageHeader.Title>
+								<EntryTitle href={activePath}>{reference.name}</EntryTitle>
+							</DocsPageHeader.Title>
+							<DocsPageHeader.Description>
 								<EntrySummary>
 									<ReferenceProse>{toHeadline(reference.summary)}</ReferenceProse>
 								</EntrySummary>
-							}
-							actions={
+							</DocsPageHeader.Description>
+							<DocsPageHeader.Meta>
 								<PageActions
 									markdownHref={markdownHref}
 									markdownUrl={absoluteUrl(markdownHref)}
 									sourceUrl={`${CATALOGUE_SOURCE_BASE}ui/src/${reference.module}/${component}.tsx`}
 								/>
-							}
-						/>
+							</DocsPageHeader.Meta>
+						</DocsPageHeader>
 					</header>
 
 					<EntryContent>
@@ -200,7 +204,12 @@ export default createAction(routes.api.component, async (ctx) => {
 							lead="An ordinary dependency: install it, import the theme once, and import the component where it is used."
 						>
 							<div mix={[vstack({ gap: 3, align: "stretch" })]}>
-								<CodeBlock labels={CODE_LABELS} code={INSTALL} language="bash" title="Terminal" />
+								<CodeBlock labels={CODE_LABELS} code={INSTALL} language="bash">
+									<CodeBlock.Header>
+										<CodeBlock.Title>Terminal</CodeBlock.Title>
+										<CodeBlock.Copy />
+									</CodeBlock.Header>
+								</CodeBlock>
 								<CodeBlock labels={CODE_LABELS} code={THEME_IMPORT} language="typescript" />
 								{reference.module === "components" ? (
 									<>
@@ -215,8 +224,12 @@ export default createAction(routes.api.component, async (ctx) => {
 											labels={CODE_LABELS}
 											code={`sdxc ui add ${component}`}
 											language="bash"
-											title="Terminal"
-										/>
+										>
+											<CodeBlock.Header>
+												<CodeBlock.Title>Terminal</CodeBlock.Title>
+												<CodeBlock.Copy />
+											</CodeBlock.Header>
+										</CodeBlock>
 									</>
 								) : null}
 							</div>

@@ -15,8 +15,20 @@ import { css } from "remix/component";
 import { BLEND, BLUE, DISPLAY, PINK } from "~/resources/views/demos/overprint/ink";
 import ConferenceLogo from "~/resources/views/demos/overprint/logo";
 
+/** A footer link and where it lands. */
+interface FooterLink {
+	label: string;
+	href: string;
+}
+
+/** A footer column: a heading over its links. */
+interface FooterColumn {
+	title: string;
+	links: FooterLink[];
+}
+
 /** The link columns: four, so a phone sets them two by two and a wide footer in one row. */
-const COLUMNS: SiteFooter.Column[] = [
+const COLUMNS: FooterColumn[] = [
 	{
 		title: "The day",
 		links: [
@@ -76,14 +88,15 @@ function Letter() {
 					})}
 				>
 					<TextField
-						label="Email address"
 						type="email"
 						name="email"
 						autoComplete="email"
 						placeholder="you@example.com"
 						required
 						mix={css({ flex: "1" })}
-					/>
+					>
+						<TextField.Label>Email address</TextField.Label>
+					</TextField>
 					<Button type="submit" color="brand" mix={[landingCtaChrome()]}>
 						Sign up
 					</Button>
@@ -153,15 +166,39 @@ function Wordmark() {
  */
 export default function ConferenceFooter() {
 	return () => (
-		<SiteFooter
-			brand={<ConferenceLogo />}
-			tagline="A one-day conference on the web platform. Rotterdam, Thursday 15 April 2027."
-			columns={COLUMNS}
-			newsletter={<Letter />}
-			newsletterPlacement="band"
-			legal={<p mix={css({ margin: "0" })}>© 2026 Stichting Overprint. Printed in two inks.</p>}
-			wordmark={<Wordmark />}
-			mix={css({ marginBlockStart: "auto" })}
-		/>
+		<SiteFooter mix={css({ marginBlockStart: "auto" })}>
+			<SiteFooter.Label>Footer</SiteFooter.Label>
+			<SiteFooter.Newsletter>
+				<Letter />
+			</SiteFooter.Newsletter>
+			<SiteFooter.Brand>
+				<SiteFooter.Mark>
+					<ConferenceLogo />
+				</SiteFooter.Mark>
+				<SiteFooter.Tagline>
+					A one-day conference on the web platform. Rotterdam, Thursday 15 April 2027.
+				</SiteFooter.Tagline>
+			</SiteFooter.Brand>
+			<SiteFooter.Columns>
+				{COLUMNS.map((column) => (
+					<SiteFooter.Column>
+						<SiteFooter.ColumnTitle>{column.title}</SiteFooter.ColumnTitle>
+						<SiteFooter.ColumnList>
+							{column.links.map((link) => (
+								<SiteFooter.ColumnLink href={link.href}>{link.label}</SiteFooter.ColumnLink>
+							))}
+						</SiteFooter.ColumnList>
+					</SiteFooter.Column>
+				))}
+			</SiteFooter.Columns>
+			<SiteFooter.Bottom>
+				<SiteFooter.Legal>
+					<p mix={css({ margin: "0" })}>© 2026 Stichting Overprint. Printed in two inks.</p>
+				</SiteFooter.Legal>
+			</SiteFooter.Bottom>
+			<SiteFooter.Wordmark>
+				<Wordmark />
+			</SiteFooter.Wordmark>
+		</SiteFooter>
 	);
 }

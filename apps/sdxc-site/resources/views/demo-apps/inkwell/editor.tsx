@@ -26,7 +26,7 @@ import { RelativeTime } from "@sdxc/ui/relative-time";
 import { StatusDot } from "@sdxc/ui/status-dot";
 import { Timeline } from "@sdxc/ui/timeline";
 
-import type { Post, PostStatus } from "~/resources/views/demo-apps/inkwell/data";
+import type { Author, Post, PostStatus } from "~/resources/views/demo-apps/inkwell/data";
 
 import DemoAppFrame from "~/resources/views/demo-apps/frame";
 import {
@@ -128,20 +128,24 @@ export function EditorScreen(handle: Handle<EditorScreenProps>) {
 		return (
 			<EditorLayout
 				form={FORM_ID}
-				back={{ href: href(listPage), label: kind === "page" ? "Pages" : "Posts" }}
-				title={post?.title ?? `New ${noun}`}
-				status={
-					<SaveStatus
-						id="post-save-status"
-						state={justSaved ? "saved" : undefined}
-						editedAt={editedAt}
-						form={FORM_ID}
-						locale="en-US"
-						labels={SAVE_STATUS_LABELS}
+				mix={[raw({ margin: "calc(-1 * var(--ui-app-gutter, 1rem))", inlineSize: "auto" })]}
+			>
+				<EditorLayout.Bar>
+					<EditorLayout.Back
+						href={href(listPage)}
+						aria-label={kind === "page" ? "Pages" : "Posts"}
 					/>
-				}
-				preview={
-					<>
+					<EditorLayout.Title>{post?.title ?? `New ${noun}`}</EditorLayout.Title>
+					<EditorLayout.Actions>
+						<SaveStatus
+							id="post-save-status"
+							state={justSaved ? "saved" : undefined}
+							editedAt={editedAt}
+							form={FORM_ID}
+							locale="en-US"
+							labels={SAVE_STATUS_LABELS}
+						/>
+						<EditorLayout.SettingsToggle>Settings</EditorLayout.SettingsToggle>
 						{isDraft ? (
 							<Button
 								type="submit"
@@ -166,146 +170,146 @@ export function EditorScreen(handle: Handle<EditorScreenProps>) {
 								Preview
 							</LinkButton>
 						)}
-					</>
-				}
-				primary={
-					<Button
-						type="submit"
-						form={FORM_ID}
-						name="intent"
-						value={primary.intent}
-						color="brand"
-						size="sm"
-						disabled={primary.disabled}
-						title={primary.disabled ? "No unpublished changes" : undefined}
+						<Button
+							type="submit"
+							form={FORM_ID}
+							name="intent"
+							value={primary.intent}
+							color="brand"
+							size="sm"
+							disabled={primary.disabled}
+							title={primary.disabled ? "No unpublished changes" : undefined}
+						>
+							{primary.label}
+						</Button>
+					</EditorLayout.Actions>
+				</EditorLayout.Bar>
+				<EditorLayout.Main>
+					<form
+						id={FORM_ID}
+						method="post"
+						action={action(page)}
+						mix={[vstack({ gap: 4, align: "stretch" }), raw({ paddingBlock: "1.5rem 4rem" })]}
 					>
-						{primary.label}
-					</Button>
-				}
-				sidebar={
-					post === null ? <NewDocumentSidebar noun={noun} /> : <PostSidebar post={post} now={now} />
-				}
-				labels={{
-					settings: "Settings",
-					closeSettings: "Close settings",
-					sidebar: kind === "page" ? "Page settings" : "Post settings",
-				}}
-				mix={[raw({ margin: "calc(-1 * var(--ui-app-gutter, 1rem))", inlineSize: "auto" })]}
-			>
-				<form
-					id={FORM_ID}
-					method="post"
-					action={action(page)}
-					mix={[vstack({ gap: 4, align: "stretch" }), raw({ paddingBlock: "1.5rem 4rem" })]}
-				>
-					<div mix={[vstack({ gap: 1, align: "stretch" })]}>
-						<label htmlFor="post-title" mix={[visuallyHidden()]}>
-							Title
-						</label>
+						<div mix={[vstack({ gap: 1, align: "stretch" })]}>
+							<label htmlFor="post-title" mix={[visuallyHidden()]}>
+								Title
+							</label>
+							<textarea
+								id="post-title"
+								name="title"
+								rows={1}
+								defaultValue={values?.title ?? post?.title ?? ""}
+								placeholder={`Give this ${noun} a title`}
+								required
+								aria-invalid={issue === "title" ? "true" : undefined}
+								aria-describedby={issue === "title" ? titleIssueId : undefined}
+								autoComplete="off"
+								mix={[
+									font("serif"),
+									fg("neutral.emphasis"),
+									raw({
+										fontSize: "clamp(1.75rem, 1.4rem + 1.6vw, 2.5rem)",
+										fontWeight: "600",
+										letterSpacing: "-0.015em",
+										lineHeight: "1.15",
+										border: "none",
+										background: "transparent",
+										padding: "0",
+										outline: "none",
+										inlineSize: "100%",
+										resize: "none",
+										fieldSizing: "content",
+										textWrap: "balance",
+									}),
+								]}
+							/>
+							{issue === "title" ? (
+								<FieldError id={titleIssueId}>Give the {noun} a title, then save again.</FieldError>
+							) : null}
+						</div>
+						{kind === "post" ? (
+							<input
+								name="excerpt"
+								aria-label="Excerpt"
+								defaultValue={values?.excerpt ?? post?.excerpt ?? ""}
+								placeholder="A line for the index and the newsletter"
+								autoComplete="off"
+								mix={[
+									font("serif"),
+									fg("neutral.muted"),
+									raw({
+										fontSize: "1.125rem",
+										fontStyle: "italic",
+										border: "none",
+										background: "transparent",
+										padding: "0",
+										outline: "none",
+										inlineSize: "100%",
+									}),
+								]}
+							/>
+						) : null}
+						<hr
+							mix={[
+								m(0),
+								raw({
+									border: "none",
+									blockSize: "1px",
+									inlineSize: "3rem",
+									backgroundColor: "var(--ui-color-brand-300)",
+								}),
+							]}
+						/>
 						<textarea
-							id="post-title"
-							name="title"
-							rows={1}
-							defaultValue={values?.title ?? post?.title ?? ""}
-							placeholder={`Give this ${noun} a title`}
-							required
-							aria-invalid={issue === "title" ? "true" : undefined}
-							aria-describedby={issue === "title" ? titleIssueId : undefined}
-							autoComplete="off"
+							name="body"
+							aria-label="Body"
+							placeholder="Start writing…"
+							rows={14}
+							defaultValue={body}
 							mix={[
 								font("serif"),
 								fg("neutral.emphasis"),
+								leading("relaxed"),
 								raw({
-									fontSize: "clamp(1.75rem, 1.4rem + 1.6vw, 2.5rem)",
-									fontWeight: "600",
-									letterSpacing: "-0.015em",
-									lineHeight: "1.15",
+									fontSize: "1.1875rem",
+									lineHeight: "1.7",
 									border: "none",
 									background: "transparent",
 									padding: "0",
 									outline: "none",
-									inlineSize: "100%",
 									resize: "none",
-									fieldSizing: "content",
-									textWrap: "balance",
-								}),
-							]}
-						/>
-						{issue === "title" ? (
-							<FieldError id={titleIssueId}>Give the {noun} a title, then save again.</FieldError>
-						) : null}
-					</div>
-					{kind === "post" ? (
-						<input
-							name="excerpt"
-							aria-label="Excerpt"
-							defaultValue={values?.excerpt ?? post?.excerpt ?? ""}
-							placeholder="A line for the index and the newsletter"
-							autoComplete="off"
-							mix={[
-								font("serif"),
-								fg("neutral.muted"),
-								raw({
-									fontSize: "1.125rem",
-									fontStyle: "italic",
-									border: "none",
-									background: "transparent",
-									padding: "0",
-									outline: "none",
 									inlineSize: "100%",
+									fieldSizing: "content",
+									minBlockSize: "16rem",
 								}),
 							]}
 						/>
-					) : null}
-					<hr
-						mix={[
-							m(0),
-							raw({
-								border: "none",
-								blockSize: "1px",
-								inlineSize: "3rem",
-								backgroundColor: "var(--ui-color-brand-300)",
-							}),
-						]}
-					/>
-					<textarea
-						name="body"
-						aria-label="Body"
-						placeholder="Start writing…"
-						rows={14}
-						defaultValue={body}
-						mix={[
-							font("serif"),
-							fg("neutral.emphasis"),
-							leading("relaxed"),
-							raw({
-								fontSize: "1.1875rem",
-								lineHeight: "1.7",
-								border: "none",
-								background: "transparent",
-								padding: "0",
-								outline: "none",
-								resize: "none",
-								inlineSize: "100%",
-								fieldSizing: "content",
-								minBlockSize: "16rem",
-							}),
-						]}
-					/>
-					<p mix={[m(0), text("xs"), fg("neutral.muted")]}>
-						{words === 0
-							? "Drafts save when you press ⌘S."
-							: `${words} words · ${Math.max(1, Math.round(words / 230))} min read`}
-					</p>
-					<SaveBar
-						labels={{
-							message: "Unsaved changes",
-							discard: "Discard",
-							save: isDraft ? "Save draft" : "Update",
-							shortcut: "⌘S",
-						}}
-					/>
-				</form>
+						<p mix={[m(0), text("xs"), fg("neutral.muted")]}>
+							{words === 0
+								? "Drafts save when you press ⌘S."
+								: `${words} words · ${Math.max(1, Math.round(words / 230))} min read`}
+						</p>
+						<SaveBar labels={{ message: "Unsaved changes" }}>
+							<SaveBar.Discard>Discard</SaveBar.Discard>
+							<SaveBar.Save>
+								{isDraft ? "Save draft" : "Update"} <SaveBar.Shortcut>⌘S</SaveBar.Shortcut>
+							</SaveBar.Save>
+						</SaveBar>
+					</form>
+				</EditorLayout.Main>
+				<EditorLayout.Sidebar>
+					<EditorLayout.SidebarHeader closeLabel="Close settings">
+						{kind === "page" ? "Page settings" : "Post settings"}
+					</EditorLayout.SidebarHeader>
+					<EditorLayout.SidebarBody>
+						{post === null ? (
+							<NewDocumentSidebar noun={noun} />
+						) : (
+							<PostSidebar post={post} now={now} />
+						)}
+					</EditorLayout.SidebarBody>
+				</EditorLayout.Sidebar>
 			</EditorLayout>
 		);
 	};
@@ -413,12 +417,22 @@ function PostSidebar(handle: Handle<PostSidebarProps>) {
 		return (
 			<div mix={[vstack({ gap: 6, align: "stretch" })]}>
 				<PropertyList>
-					<PropertyList.Item
-						label="Status"
-						edit={{
-							id: "edit-status",
-							label: "Change status",
-							content: (
+					<PropertyList.Item>
+						<PropertyList.Label>Status</PropertyList.Label>
+						<PropertyList.Value>
+							<PropertyList.Edit popovertarget="edit-status" label="Change status">
+								<span mix={[hstack({ gap: 2, align: "center" }), raw({ flexWrap: "wrap" })]}>
+									<StatusDot color={STATUS_COLOR[post.status]}>
+										{STATUS_LABEL[post.status]}
+									</StatusDot>
+									{post.changed ? (
+										<Badge color="warning" variant="secondary">
+											Changed
+										</Badge>
+									) : null}
+								</span>
+							</PropertyList.Edit>
+							<PropertyList.Popover id="edit-status" aria-label="Change status">
 								<PopoverForm legend="Status" target="edit-status">
 									{(["draft", "published", "scheduled"] as const).map((status) => (
 										<Choice
@@ -431,25 +445,20 @@ function PostSidebar(handle: Handle<PostSidebarProps>) {
 										/>
 									))}
 								</PopoverForm>
-							),
-						}}
-					>
-						<span mix={[hstack({ gap: 2, align: "center" }), raw({ flexWrap: "wrap" })]}>
-							<StatusDot color={STATUS_COLOR[post.status]}>{STATUS_LABEL[post.status]}</StatusDot>
-							{post.changed ? (
-								<Badge color="warning" variant="secondary">
-									Changed
-								</Badge>
-							) : null}
-						</span>
+							</PropertyList.Popover>
+						</PropertyList.Value>
 					</PropertyList.Item>
-					<PropertyList.Item
-						label="Schedule"
-						empty="Not scheduled"
-						edit={{
-							id: "edit-schedule",
-							label: "Change schedule",
-							content: (
+					<PropertyList.Item>
+						<PropertyList.Label>Schedule</PropertyList.Label>
+						<PropertyList.Value>
+							<PropertyList.Edit popovertarget="edit-schedule" label="Change schedule">
+								{post.status === "scheduled" ? (
+									<RelativeTime date={postDate(post, now)} now={now} locale="en-US" local />
+								) : (
+									<PropertyList.Empty>Not scheduled</PropertyList.Empty>
+								)}
+							</PropertyList.Edit>
+							<PropertyList.Popover id="edit-schedule" aria-label="Change schedule">
 								<PopoverForm legend="Publish on" target="edit-schedule">
 									<input
 										type="datetime-local"
@@ -462,19 +471,16 @@ function PostSidebar(handle: Handle<PostSidebarProps>) {
 										In the publication's time zone, Europe/Oslo.
 									</span>
 								</PopoverForm>
-							),
-						}}
-					>
-						{post.status === "scheduled" ? (
-							<RelativeTime date={postDate(post, now)} now={now} locale="en-US" local />
-						) : null}
+							</PropertyList.Popover>
+						</PropertyList.Value>
 					</PropertyList.Item>
-					<PropertyList.Item
-						label="Author"
-						edit={{
-							id: "edit-author",
-							label: "Change author",
-							content: (
+					<PropertyList.Item>
+						<PropertyList.Label>Author</PropertyList.Label>
+						<PropertyList.Value>
+							<PropertyList.Edit popovertarget="edit-author" label="Change author">
+								<Byline author={author} />
+							</PropertyList.Edit>
+							<PropertyList.Popover id="edit-author" aria-label="Change author">
 								<PopoverForm legend="Author" target="edit-author">
 									{AUTHORS.map((person) => (
 										<Choice
@@ -487,18 +493,26 @@ function PostSidebar(handle: Handle<PostSidebarProps>) {
 										/>
 									))}
 								</PopoverForm>
-							),
-						}}
-					>
-						<Byline author={author} />
+							</PropertyList.Popover>
+						</PropertyList.Value>
 					</PropertyList.Item>
-					<PropertyList.Item
-						label="Tags"
-						empty="No tags"
-						edit={{
-							id: "edit-tags",
-							label: "Change tags",
-							content: (
+					<PropertyList.Item>
+						<PropertyList.Label>Tags</PropertyList.Label>
+						<PropertyList.Value>
+							<PropertyList.Edit popovertarget="edit-tags" label="Change tags">
+								{post.tags.length === 0 ? (
+									<PropertyList.Empty>No tags</PropertyList.Empty>
+								) : (
+									<span mix={[hstack({ gap: 1, align: "center" }), raw({ flexWrap: "wrap" })]}>
+										{post.tags.map((tag) => (
+											<Badge variant="outline" color="neutral">
+												{tag}
+											</Badge>
+										))}
+									</span>
+								)}
+							</PropertyList.Edit>
+							<PropertyList.Popover id="edit-tags" aria-label="Change tags">
 								<PopoverForm legend="Tags" target="edit-tags">
 									{TAGS.map((tag) => (
 										<Choice
@@ -510,30 +524,31 @@ function PostSidebar(handle: Handle<PostSidebarProps>) {
 										/>
 									))}
 								</PopoverForm>
-							),
-						}}
-					>
-						{post.tags.length === 0 ? null : (
-							<span mix={[hstack({ gap: 1, align: "center" }), raw({ flexWrap: "wrap" })]}>
-								{post.tags.map((tag) => (
-									<Badge variant="outline" color="neutral">
-										{tag}
-									</Badge>
-								))}
+							</PropertyList.Popover>
+						</PropertyList.Value>
+					</PropertyList.Item>
+					<PropertyList.Item>
+						<PropertyList.Label>Slug</PropertyList.Label>
+						<PropertyList.Value>
+							<span
+								mix={[
+									text("xs"),
+									raw({ fontFamily: "var(--ui-font-mono)", wordBreak: "break-all" }),
+								]}
+							>
+								/{post.slug}
 							</span>
-						)}
+						</PropertyList.Value>
 					</PropertyList.Item>
-					<PropertyList.Item label="Slug">
-						<span
-							mix={[text("xs"), raw({ fontFamily: "var(--ui-font-mono)", wordBreak: "break-all" })]}
-						>
-							/{post.slug}
-						</span>
-					</PropertyList.Item>
-					<PropertyList.Item label="Published" empty="Not yet">
-						{post.status === "published" ? (
-							<RelativeTime date={postDate(post, now)} now={now} locale="en-US" local />
-						) : null}
+					<PropertyList.Item>
+						<PropertyList.Label>Published</PropertyList.Label>
+						<PropertyList.Value>
+							{post.status === "published" ? (
+								<RelativeTime date={postDate(post, now)} now={now} locale="en-US" local />
+							) : (
+								<PropertyList.Empty>Not yet</PropertyList.Empty>
+							)}
+						</PropertyList.Value>
 					</PropertyList.Item>
 				</PropertyList>
 				<section aria-labelledby="post-history-title" mix={[vstack({ gap: 3, align: "stretch" })]}>
@@ -577,44 +592,60 @@ export function PostHistory(handle: Handle<PostHistoryProps>) {
 		);
 		return (
 			<Timeline>
-				<Timeline.Event
-					icon={<PenLineIcon />}
-					avatar={<Initials author={author} />}
-					actor={author.name}
-					time={at(post.editedMinutesAgo)}
-				>
+				<HistoryEvent icon={<PenLineIcon />} author={author} time={at(post.editedMinutesAgo)}>
 					edited the draft
-				</Timeline.Event>
+				</HistoryEvent>
 				{post.status === "draft" ? null : (
-					<Timeline.Event
+					<HistoryEvent
 						icon={post.status === "published" ? <SendIcon /> : <CalendarClockIcon />}
 						tone={post.status === "published" ? "success" : "brand"}
-						avatar={<Initials author={author} />}
-						actor={author.name}
+						author={author}
 						time={at(post.publishedMinutesAgo ?? post.editedMinutesAgo + 30)}
 					>
 						{post.status === "published" ? "published it" : "scheduled it"}
-					</Timeline.Event>
+					</HistoryEvent>
 				)}
-				<Timeline.More summary="2 more events">
-					<Timeline.Event
-						icon={<CircleDotIcon />}
-						avatar={<Initials author={editor} />}
-						actor={editor.name}
-						time={at(created - 60)}
-					>
-						copy-edited the draft
-					</Timeline.Event>
-					<Timeline.Event
-						icon={<PenLineIcon />}
-						avatar={<Initials author={author} />}
-						actor={author.name}
-						time={at(created)}
-					>
-						started the draft
-					</Timeline.Event>
+				<Timeline.More>
+					<Timeline.Summary>2 more events</Timeline.Summary>
+					<Timeline.MoreList>
+						<HistoryEvent icon={<CircleDotIcon />} author={editor} time={at(created - 60)}>
+							copy-edited the draft
+						</HistoryEvent>
+						<HistoryEvent icon={<PenLineIcon />} author={author} time={at(created)}>
+							started the draft
+						</HistoryEvent>
+					</Timeline.MoreList>
 				</Timeline.More>
 			</Timeline>
+		);
+	};
+}
+
+/** Props accepted by {@link HistoryEvent}. */
+interface HistoryEventProps {
+	icon: RemixNode;
+	tone?: Timeline.Tone;
+	author: Author;
+	time: RemixNode;
+	children: RemixNode;
+}
+
+/** One revision on the history's rail: the change's glyph, who made it, what and when. */
+function HistoryEvent(handle: Handle<HistoryEventProps>) {
+	return () => {
+		let { icon, tone, author, time, children } = handle.props;
+		return (
+			<Timeline.Event tone={tone}>
+				<Timeline.Icon>{icon}</Timeline.Icon>
+				<Timeline.Line>
+					<Timeline.Avatar>
+						<Initials author={author} />
+					</Timeline.Avatar>
+					<Timeline.Actor>{author.name}</Timeline.Actor>
+					<Timeline.Description>{children}</Timeline.Description>
+					<Timeline.Time>{time}</Timeline.Time>
+				</Timeline.Line>
+			</Timeline.Event>
 		);
 	};
 }
@@ -640,15 +671,36 @@ interface NewDocumentSidebarProps {
 function NewDocumentSidebar(handle: Handle<NewDocumentSidebarProps>) {
 	return () => (
 		<PropertyList>
-			<PropertyList.Item label="Status">
-				<StatusDot color="neutral">Draft</StatusDot>
+			<PropertyList.Item>
+				<PropertyList.Label>Status</PropertyList.Label>
+				<PropertyList.Value>
+					<StatusDot color="neutral">Draft</StatusDot>
+				</PropertyList.Value>
 			</PropertyList.Item>
-			<PropertyList.Item label="Author">
-				<Byline author={AUTHORS[0]!} />
+			<PropertyList.Item>
+				<PropertyList.Label>Author</PropertyList.Label>
+				<PropertyList.Value>
+					<Byline author={AUTHORS[0]!} />
+				</PropertyList.Value>
 			</PropertyList.Item>
-			<PropertyList.Item label="Schedule" empty="Not scheduled" />
-			<PropertyList.Item label="Tags" empty="No tags" />
-			<PropertyList.Item label="Slug" empty={`Set from the ${handle.props.noun}'s title`} />
+			<PropertyList.Item>
+				<PropertyList.Label>Schedule</PropertyList.Label>
+				<PropertyList.Value>
+					<PropertyList.Empty>Not scheduled</PropertyList.Empty>
+				</PropertyList.Value>
+			</PropertyList.Item>
+			<PropertyList.Item>
+				<PropertyList.Label>Tags</PropertyList.Label>
+				<PropertyList.Value>
+					<PropertyList.Empty>No tags</PropertyList.Empty>
+				</PropertyList.Value>
+			</PropertyList.Item>
+			<PropertyList.Item>
+				<PropertyList.Label>Slug</PropertyList.Label>
+				<PropertyList.Value>
+					<PropertyList.Empty>{`Set from the ${handle.props.noun}'s title`}</PropertyList.Empty>
+				</PropertyList.Value>
+			</PropertyList.Item>
 		</PropertyList>
 	);
 }

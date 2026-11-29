@@ -14,21 +14,38 @@ import { StepList } from "@sdxc/ui/landing";
 
 /** The source the page shows, matching the markup below. */
 const CODE = `<StepList>
-	<StepList.Item title="Add a monitor">Paste the URL you want watched.</StepList.Item>
-	<StepList.Item title="Pick who gets paged">Route alerts to a person or a rotation.</StepList.Item>
-	<StepList.Item title="Share the status page">Customers subscribe to updates.</StepList.Item>
+	<StepList.Item>
+		<StepList.Title>Add a monitor</StepList.Title>
+		<StepList.Body>Paste the URL you want watched.</StepList.Body>
+	</StepList.Item>
+	<StepList.Item>
+		<StepList.Title>Pick who gets paged</StepList.Title>
+		<StepList.Body>Route alerts to a person or a rotation.</StepList.Body>
+	</StepList.Item>
+	<StepList.Item>
+		<StepList.Title>Share the status page</StepList.Title>
+		<StepList.Body>Customers subscribe to updates.</StepList.Body>
+	</StepList.Item>
 </StepList>
 
 <StepList variant="timeline">
-	<StepList.Item meta="14:02 UTC" title="Checkout starts failing">
-		Probes in eu-west and us-east both see <strong>503s from checkout</strong>, so the
-		failure is confirmed in 3 seconds.
+	<StepList.Item>
+		<StepList.Meta>14:02 UTC</StepList.Meta>
+		<StepList.Title>Checkout starts failing</StepList.Title>
+		<StepList.Body>
+			Probes in eu-west and us-east both see <strong>503s from checkout</strong>, so the
+			failure is confirmed in 3 seconds.
+		</StepList.Body>
 	</StepList.Item>
-	<StepList.Item meta="14:04 UTC" title="On-call acknowledges">
-		Ana gets the page with the failing region, the response body and the last deploy.
+	<StepList.Item>
+		<StepList.Meta>14:04 UTC</StepList.Meta>
+		<StepList.Title>On-call acknowledges</StepList.Title>
+		<StepList.Body>Ana gets the page with the failing region, the response body and the last deploy.</StepList.Body>
 	</StepList.Item>
-	<StepList.Item meta="14:19 UTC" title="Back to green">
-		The rollback lands, every region passes, and subscribers get the all-clear.
+	<StepList.Item>
+		<StepList.Meta>14:19 UTC</StepList.Meta>
+		<StepList.Title>Back to green</StepList.Title>
+		<StepList.Body>The rollback lands, every region passes, and subscribers get the all-clear.</StepList.Body>
 	</StepList.Item>
 </StepList>`;
 
@@ -39,26 +56,43 @@ export default {
 		<div mix={[is("full"), vstack({ gap: 16, align: "stretch" })]}>
 			<HeadingScope>
 				<StepList>
-					<StepList.Item title="Add a monitor">Paste the URL you want watched.</StepList.Item>
-					<StepList.Item title="Pick who gets paged">
-						Route alerts to a person or a rotation.
+					<StepList.Item>
+						<StepList.Title>Add a monitor</StepList.Title>
+						<StepList.Body>Paste the URL you want watched.</StepList.Body>
 					</StepList.Item>
-					<StepList.Item title="Share the status page">
-						Customers subscribe to updates.
+					<StepList.Item>
+						<StepList.Title>Pick who gets paged</StepList.Title>
+						<StepList.Body>Route alerts to a person or a rotation.</StepList.Body>
+					</StepList.Item>
+					<StepList.Item>
+						<StepList.Title>Share the status page</StepList.Title>
+						<StepList.Body>Customers subscribe to updates.</StepList.Body>
 					</StepList.Item>
 				</StepList>
 			</HeadingScope>
 			<HeadingScope>
 				<StepList variant="timeline">
-					<StepList.Item meta="14:02 UTC" title="Checkout starts failing">
-						Probes in eu-west and us-east both see <strong>503s from checkout</strong>, so the
-						failure is confirmed in 3 seconds.
+					<StepList.Item>
+						<StepList.Meta>14:02 UTC</StepList.Meta>
+						<StepList.Title>Checkout starts failing</StepList.Title>
+						<StepList.Body>
+							Probes in eu-west and us-east both see <strong>503s from checkout</strong>, so the
+							failure is confirmed in 3 seconds.
+						</StepList.Body>
 					</StepList.Item>
-					<StepList.Item meta="14:04 UTC" title="On-call acknowledges">
-						Ana gets the page with the failing region, the response body and the last deploy.
+					<StepList.Item>
+						<StepList.Meta>14:04 UTC</StepList.Meta>
+						<StepList.Title>On-call acknowledges</StepList.Title>
+						<StepList.Body>
+							Ana gets the page with the failing region, the response body and the last deploy.
+						</StepList.Body>
 					</StepList.Item>
-					<StepList.Item meta="14:19 UTC" title="Back to green">
-						The rollback lands, every region passes, and subscribers get the all-clear.
+					<StepList.Item>
+						<StepList.Meta>14:19 UTC</StepList.Meta>
+						<StepList.Title>Back to green</StepList.Title>
+						<StepList.Body>
+							The rollback lands, every region passes, and subscribers get the all-clear.
+						</StepList.Body>
 					</StepList.Item>
 				</StepList>
 			</HeadingScope>

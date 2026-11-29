@@ -89,10 +89,22 @@ export default function BookProof() {
 	return () => (
 		<LandingSection id="praise" spacing="compact" ruled aria-label="Praise for The Measure">
 			<StatStrip variant="ruled" size="display" align="start">
-				<StatStrip.Item label="Readers since the first edition">18,400</StatStrip.Item>
-				<StatStrip.Item label="Average from 1,260 reviews">4.9</StatStrip.Item>
-				<StatStrip.Item label="Pages in fourteen chapters">312</StatStrip.Item>
-				<StatStrip.Item label="Hours of video lessons">6.5</StatStrip.Item>
+				<StatStrip.Item>
+					<StatStrip.Figure>18,400</StatStrip.Figure>
+					<StatStrip.Label>Readers since the first edition</StatStrip.Label>
+				</StatStrip.Item>
+				<StatStrip.Item>
+					<StatStrip.Figure>4.9</StatStrip.Figure>
+					<StatStrip.Label>Average from 1,260 reviews</StatStrip.Label>
+				</StatStrip.Item>
+				<StatStrip.Item>
+					<StatStrip.Figure>312</StatStrip.Figure>
+					<StatStrip.Label>Pages in fourteen chapters</StatStrip.Label>
+				</StatStrip.Item>
+				<StatStrip.Item>
+					<StatStrip.Figure>6.5</StatStrip.Figure>
+					<StatStrip.Label>Hours of video lessons</StatStrip.Label>
+				</StatStrip.Item>
 			</StatStrip>
 			<div
 				mix={[

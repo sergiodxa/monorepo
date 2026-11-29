@@ -284,16 +284,13 @@ function Swatch(handle: Handle<Swatch.Props>) {
 export default function MaterialsScene() {
 	return () => (
 		<LandingSection id="materials" tone="tinted" spacing="normal">
-			<LandingHeader
-				eyebrow="02 · Materials"
-				description={
-					<>
-						Each one was picked for how it sounds as much as how it looks:{" "}
-						<strong>dense metal, thick plastic, and weight where the hollow used to be</strong>.
-					</>
-				}
-			>
-				Three materials, chosen by ear
+			<LandingHeader>
+				<LandingHeader.Eyebrow>02 · Materials</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Three materials, chosen by ear</LandingHeader.Title>
+				<LandingHeader.Description>
+					Each one was picked for how it sounds as much as how it looks:{" "}
+					<strong>dense metal, thick plastic, and weight where the hollow used to be</strong>.
+				</LandingHeader.Description>
 			</LandingHeader>
 			<ScrollScene timeline={TIMELINE} length={2}>
 				<div

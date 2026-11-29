@@ -126,7 +126,9 @@ function ChartError() {
 						Retry
 					</LinkButton>
 				</Empty.Action>
-				<Empty.RequestId label="Request ID">rep_7Kq2xV9mTb</Empty.RequestId>
+				<Empty.RequestId>
+					Request ID <Empty.RequestIdValue>rep_7Kq2xV9mTb</Empty.RequestIdValue>
+				</Empty.RequestId>
 			</Empty>
 		</HeadingScope>
 	);
@@ -207,12 +209,9 @@ export function ReportStats(handle: Handle<{ ghost?: boolean }>) {
 					<StatCard href={ghost ? undefined : figure.href}>
 						<StatCard.Label>{shown(figure.label)}</StatCard.Label>
 						<StatCard.Value>{shown(figure.value)}</StatCard.Value>
-						<StatCard.Delta
-							trend={ghost ? "flat" : figure.trend}
-							invert={figure.invert}
-							comparison={shown(figure.comparison)}
-						>
-							{shown(figure.change)}
+						<StatCard.Delta trend={ghost ? "flat" : figure.trend} invert={figure.invert}>
+							<StatCard.Change>{shown(figure.change)}</StatCard.Change>
+							<StatCard.Comparison>{shown(figure.comparison)}</StatCard.Comparison>
 						</StatCard.Delta>
 					</StatCard>
 				))}
@@ -269,7 +268,10 @@ export function ReportsScreen(handle: Handle<ReportsScreen.Props>) {
 
 		return (
 			<div mix={[vstack({ gap: 6, align: "stretch" })]}>
-				<PageHeader title="Reports" description="The last 14 days, against the 14 before." />
+				<PageHeader>
+					<PageHeader.Title>Reports</PageHeader.Title>
+					<PageHeader.Description>The last 14 days, against the 14 before.</PageHeader.Description>
+				</PageHeader>
 				<DemoAppFrame app="relay" part="reports/stats" fallback={<ReportStats ghost />} />
 				<section aria-labelledby="relay-volume" mix={[vstack({ gap: 3, align: "stretch" })]}>
 					<h2

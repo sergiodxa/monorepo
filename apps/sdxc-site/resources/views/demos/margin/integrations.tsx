@@ -68,17 +68,14 @@ export default function MarginIntegrations() {
 		<LandingSection id="integrations" mix={[renderNearView(425, 993)]}>
 			<Split>
 				<Split.Copy>
-					<LandingHeader
-						eyebrow="Integrations"
-						description={
-							<>
-								Margin joins the calls on your calendar or takes a file you drop in. When the notes
-								are approved, <strong>each to-do lands where your team tracks work</strong>, still
-								carrying its timestamp.
-							</>
-						}
-					>
-						The to-dos leave the meeting
+					<LandingHeader>
+						<LandingHeader.Eyebrow>Integrations</LandingHeader.Eyebrow>
+						<LandingHeader.Title>The to-dos leave the meeting</LandingHeader.Title>
+						<LandingHeader.Description>
+							Margin joins the calls on your calendar or takes a file you drop in. When the notes
+							are approved, <strong>each to-do lands where your team tracks work</strong>, still
+							carrying its timestamp.
+						</LandingHeader.Description>
 					</LandingHeader>
 					<div>
 						<p
@@ -136,9 +133,10 @@ export default function MarginIntegrations() {
 							detail: `${MEETING_TITLE} · ${ACTION_ITEMS.length} to-dos`,
 						}}
 						targets={TARGETS}
-						outcome="Sent to 6 places"
-						footnote="Each item links back to its line"
-					/>
+					>
+						<FanOutDiagram.Outcome>Sent to 6 places</FanOutDiagram.Outcome>
+						<FanOutDiagram.Footnote>Each item links back to its line</FanOutDiagram.Footnote>
+					</FanOutDiagram>
 				</Split.Media>
 			</Split>
 		</LandingSection>

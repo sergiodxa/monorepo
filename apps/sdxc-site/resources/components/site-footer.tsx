@@ -32,69 +32,56 @@ const COPYRIGHT_YEAR = 2026;
 export default function SiteFooter(_handle: Handle) {
 	return () => (
 		<UiSiteFooter
-			brand={
-				<a
-					href={routes.home.href()}
-					mix={[
-						text("4xl"),
-						weight("medium"),
-						tracking("-0.04em"),
-						leading("none"),
-						fg("neutral.emphasis"),
-					]}
-				>
-					sdxc
-				</a>
-			}
-			tagline="TypeScript packages built on web standards, for Cloudflare Workers, Bun, Deno and Node."
-			columns={[
-				{
-					title: "Docs",
-					links: [
-						{ label: "Guides", href: routes.docs.index.href() },
-						{
-							label: "Conventions",
-							href: routes.docs.show.href({ slug: "conventions/result-everywhere" }),
-						},
-						{ label: "Versioning", href: routes.docs.show.href({ slug: "releases/versioning" }) },
-						{ label: "Changelog", href: routes.docs.changelog.href() },
-					],
-				},
-				{
-					title: "API",
-					links: [
-						{ label: "Every package", href: routes.api.index.href() },
-						{ label: "Utilities", href: routes.api.show.href({ name: "u" }) },
-						{ label: "Components", href: routes.api.show.href({ name: "ui" }) },
-						{ label: "MCP server", href: routes.mcp.href() },
-					],
-				},
-				{
-					title: "Project",
-					links: [
-						{ label: "Philosophy", href: routes.philosophy.href() },
-						{ label: "Showcase", href: routes.showcase.index.href() },
-						{ label: "Maintenance", href: routes.maintenance.href() },
-						{ label: "Security", href: routes.security.href() },
-					],
-				},
-				{
-					title: "Elsewhere",
-					links: [
-						{ label: "Source on GitHub", href: REPOSITORY_URL },
-						{ label: "Packages on npm", href: NPM_ORG_URL },
-						{ label: "The author's blog", href: AUTHOR_URL },
-						{ label: "Sponsor the work", href: routes.sponsors.href() },
-					],
-				},
+			mix={[
+				raw({ "--site-footer-gutter": "1.25rem" }),
+				media("(min-width: 48rem)", raw({ "--site-footer-gutter": "calc(3rem + 1px)" })),
+				when(
+					'& [data-slot="site-footer-content"]',
+					raw({ paddingInline: "var(--site-footer-gutter) !important" }),
+				),
 			]}
-			legal={
-				<p mix={[m(0)]}>
-					© {COPYRIGHT_YEAR} <OwnerCard />. MIT licensed.
-				</p>
-			}
-			social={
-				<>
+		>
+			<UiSiteFooter.Label>Footer</UiSiteFooter.Label>
+			<UiSiteFooter.Brand>
+				<UiSiteFooter.Mark>
+					<a
+						href={routes.home.href()}
+						mix={[
+							text("4xl"),
+							weight("medium"),
+							tracking("-0.04em"),
+							leading("none"),
+							fg("neutral.emphasis"),
+						]}
+					>
+						sdxc
+					</a>
+				</UiSiteFooter.Mark>
+				<UiSiteFooter.Tagline>
+					TypeScript packages built on web standards, for Cloudflare Workers, Bun, Deno and Node.
+				</UiSiteFooter.Tagline>
+			</UiSiteFooter.Brand>
+			<UiSiteFooter.Columns>
+				{footerColumns().map((column) => (
+					<UiSiteFooter.Column key={column.title}>
+						<UiSiteFooter.ColumnTitle>{column.title}</UiSiteFooter.ColumnTitle>
+						<UiSiteFooter.ColumnList>
+							{column.links.map((link) => (
+								<UiSiteFooter.ColumnLink key={link.href} href={link.href}>
+									{link.label}
+								</UiSiteFooter.ColumnLink>
+							))}
+						</UiSiteFooter.ColumnList>
+					</UiSiteFooter.Column>
+				))}
+			</UiSiteFooter.Columns>
+			<UiSiteFooter.Bottom>
+				<UiSiteFooter.Legal>
+					<p mix={[m(0)]}>
+						© {COPYRIGHT_YEAR} <OwnerCard />. MIT licensed.
+					</p>
+				</UiSiteFooter.Legal>
+				<UiSiteFooter.Social>
 					<a href={REPOSITORY_URL} aria-label="GitHub" title="GitHub">
 						<GitHubMark />
 					</a>
@@ -107,18 +94,55 @@ export default function SiteFooter(_handle: Handle) {
 					<a href={routes.llms.href()} aria-label="llms.txt" title="llms.txt" data-rmx-document>
 						<BotIcon aria-hidden="true" />
 					</a>
-				</>
-			}
-			mix={[
-				raw({ "--site-footer-gutter": "1.25rem" }),
-				media("(min-width: 48rem)", raw({ "--site-footer-gutter": "calc(3rem + 1px)" })),
-				when(
-					'& > div > div:has(> [data-slot="site-footer-main"])',
-					raw({ paddingInline: "var(--site-footer-gutter) !important" }),
-				),
-			]}
-		/>
+				</UiSiteFooter.Social>
+			</UiSiteFooter.Bottom>
+		</UiSiteFooter>
 	);
+}
+
+/** The footer's titled link columns, in the order they read. */
+function footerColumns() {
+	return [
+		{
+			title: "Docs",
+			links: [
+				{ label: "Guides", href: routes.docs.index.href() },
+				{
+					label: "Conventions",
+					href: routes.docs.show.href({ slug: "conventions/result-everywhere" }),
+				},
+				{ label: "Versioning", href: routes.docs.show.href({ slug: "releases/versioning" }) },
+				{ label: "Changelog", href: routes.docs.changelog.href() },
+			],
+		},
+		{
+			title: "API",
+			links: [
+				{ label: "Every package", href: routes.api.index.href() },
+				{ label: "Utilities", href: routes.api.show.href({ name: "u" }) },
+				{ label: "Components", href: routes.api.show.href({ name: "ui" }) },
+				{ label: "MCP server", href: routes.mcp.href() },
+			],
+		},
+		{
+			title: "Project",
+			links: [
+				{ label: "Philosophy", href: routes.philosophy.href() },
+				{ label: "Showcase", href: routes.showcase.index.href() },
+				{ label: "Maintenance", href: routes.maintenance.href() },
+				{ label: "Security", href: routes.security.href() },
+			],
+		},
+		{
+			title: "Elsewhere",
+			links: [
+				{ label: "Source on GitHub", href: REPOSITORY_URL },
+				{ label: "Packages on npm", href: NPM_ORG_URL },
+				{ label: "The author's blog", href: AUTHOR_URL },
+				{ label: "Sponsor the work", href: routes.sponsors.href() },
+			],
+		},
+	];
 }
 
 /** GitHub's mark, which the icon set leaves out with every other brand. */

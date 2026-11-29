@@ -513,7 +513,10 @@ export function PullFilesScreen(handle: Handle<PullFilesScreen.Props>) {
 				<HeadingScope level={2}>
 					{diff === undefined ? (
 						<div mix={[raw({ paddingBlock: "2rem" })]}>
-							<Empty kind="no-results" icon={<FileDiffIcon />}>
+							<Empty kind="no-results">
+								<Empty.Icon>
+									<FileDiffIcon />
+								</Empty.Icon>
 								<Empty.Title>{COPY.review.missingTitle}</Empty.Title>
 								<Empty.Description>{COPY.review.missingHint}</Empty.Description>
 							</Empty>
@@ -607,7 +610,7 @@ export function PullFilesScreen(handle: Handle<PullFilesScreen.Props>) {
 									}
 									extra={(file) => ({
 										viewed: viewed.has(file.path),
-										viewedControl: (
+										children: (
 											<ViewedToggle
 												pull={pull.number}
 												file={file}

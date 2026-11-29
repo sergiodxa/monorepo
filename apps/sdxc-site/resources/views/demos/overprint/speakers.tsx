@@ -27,18 +27,15 @@ import { BLEND, BLUE, DISPLAY, halftone, MONO, PINK } from "~/resources/views/de
 export default function ConferenceSpeakers() {
 	return () => (
 		<LandingSection id="speakers" mix={[renderNearView(1740, 2666)]}>
-			<LandingHeader
-				eyebrow="Speakers · 12"
-				layout="split"
-				description={
-					<>
-						People who ship the features they talk about: browser engineers, accessibility leads and
-						the teams who <strong>put new APIs in front of millions of users</strong>.
-					</>
-				}
-				parts={{ title: [css({ textTransform: "uppercase" })] }}
-			>
-				Twelve people, no sales pitches
+			<LandingHeader layout="split">
+				<LandingHeader.Eyebrow>Speakers · 12</LandingHeader.Eyebrow>
+				<LandingHeader.Title mix={[css({ textTransform: "uppercase" })]}>
+					Twelve people, no sales pitches
+				</LandingHeader.Title>
+				<LandingHeader.Description>
+					People who ship the features they talk about: browser engineers, accessibility leads and
+					the teams who <strong>put new APIs in front of millions of users</strong>.
+				</LandingHeader.Description>
 			</LandingHeader>
 			<ul
 				mix={css({

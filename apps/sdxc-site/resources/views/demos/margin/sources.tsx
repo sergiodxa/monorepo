@@ -37,18 +37,14 @@ const CITED_COUNT = Object.values(MARGIN_NOTES).filter((note) => note.pen === "i
 export default function MarginSources() {
 	return () => (
 		<LandingSection id="sources" mix={[renderNearView(605, 1600)]}>
-			<LandingHeader
-				eyebrow="How it works"
-				layout="split"
-				description={
-					<>
-						Margin transcribes the call, then writes notes that each end in a timestamp. Follow one
-						and you land on the line it came from, <strong>so a note is checked in a click</strong>,
-						not trusted on faith.
-					</>
-				}
-			>
-				Every note points at a line
+			<LandingHeader layout="split">
+				<LandingHeader.Eyebrow>How it works</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Every note points at a line</LandingHeader.Title>
+				<LandingHeader.Description>
+					Margin transcribes the call, then writes notes that each end in a timestamp. Follow one
+					and you land on the line it came from, <strong>so a note is checked in a click</strong>,
+					not trusted on faith.
+				</LandingHeader.Description>
 			</LandingHeader>
 			<figure
 				mix={[

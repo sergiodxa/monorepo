@@ -11,21 +11,28 @@ import { raw } from "@sdxc/u/general";
 import { Agenda } from "@sdxc/ui/schedule/agenda";
 
 /** The source the page shows, matching the markup below apart from the preview's frame. */
-const CODE = `<Agenda
-	id="schedule"
-	label="Next three days"
-	today="2026-11-18"
-	days={[
-		{
-			date: "2026-11-18",
-			events: [
-				{ id: "standup", title: "Standup", time: "9:30 – 9:45 AM", detail: "Huddle" },
-				{ id: "crit", title: "Design crit", time: "2 – 3 PM", popover: <EventCard /> },
-			],
-		},
-		{ date: "2026-11-19", events: [{ id: "retro", title: "Sprint retro", time: "3:30 – 4:30 PM", href: "/events/retro" }] },
-	]}
-/>`;
+const CODE = `<Agenda id="schedule" label="Next three days" today="2026-11-18">
+	<Agenda.Days>
+		<Agenda.Day date="2026-11-18">
+			<Agenda.Event>
+				<Agenda.Time>9:30 – 9:45 AM</Agenda.Time>
+				<Agenda.Title>Standup</Agenda.Title>
+				<Agenda.Detail>Huddle</Agenda.Detail>
+			</Agenda.Event>
+			<Agenda.Event>
+				<Agenda.Time>2 – 3 PM</Agenda.Time>
+				<Agenda.Title>Design crit</Agenda.Title>
+				<Agenda.Popover><EventCard /></Agenda.Popover>
+			</Agenda.Event>
+		</Agenda.Day>
+		<Agenda.Day date="2026-11-19">
+			<Agenda.Event href="/events/retro">
+				<Agenda.Time>3:30 – 4:30 PM</Agenda.Time>
+				<Agenda.Title>Sprint retro</Agenda.Title>
+			</Agenda.Event>
+		</Agenda.Day>
+	</Agenda.Days>
+</Agenda>`;
 
 /** What the preview registry reads: the source to show, and the markup to draw. */
 export default {
@@ -43,72 +50,48 @@ export default {
 				}),
 			]}
 		>
-			<Agenda
-				id="preview-agenda"
-				label="Next three days"
-				locale="en-US"
-				today="2026-11-18"
-				days={[
-					{
-						date: "2026-11-18",
-						href: "#2026-11-18",
-						events: [
-							{
-								id: "standup",
-								title: "Standup",
-								time: "9:30 – 9:45 AM",
-								detail: "Huddle · #product",
-								color: "oklch(0.52 0.13 320)",
-								past: true,
-							},
-							{
-								id: "crit",
-								title: "Design crit",
-								time: "2 – 3 PM",
-								detail: "Video call",
-								popover: (
-									<p mix={[raw({ margin: "0", padding: "1rem", maxInlineSize: "16rem" })]}>
-										Mara presents the onboarding flow; bring one question each.
-									</p>
-								),
-							},
-							{
-								id: "metrics",
-								title: "Metrics walkthrough",
-								time: "4 – 5 PM",
-								tentative: true,
-								color: "oklch(0.6 0.14 40)",
-							},
-						],
-					},
-					{
-						date: "2026-11-19",
-						href: "#2026-11-19",
-						events: [
-							{
-								id: "dentist",
-								title: "Dentist",
-								time: "8 – 8:45 AM",
-								detail: "5th Ave",
-								color: "oklch(0.58 0.12 150)",
-							},
-							{ id: "retro", title: "Sprint retro", time: "3:30 – 4:30 PM", href: "#retro" },
-						],
-					},
-					{
-						date: "2026-11-20",
-						href: "#2026-11-20",
-						events: [
-							{
-								id: "offsite",
-								title: "Product offsite",
-								time: "All day",
-								color: "oklch(0.62 0.1 200)",
-							},
-						],
-					},
-				]}
-			/>
+			<Agenda id="preview-agenda" label="Next three days" locale="en-US" today="2026-11-18">
+				<Agenda.Days>
+					<Agenda.Day date="2026-11-18" href="#2026-11-18">
+						<Agenda.Event color="oklch(0.52 0.13 320)" past>
+							<Agenda.Time>9:30 – 9:45 AM</Agenda.Time>
+							<Agenda.Title>Standup</Agenda.Title>
+							<Agenda.Detail>Huddle · #product</Agenda.Detail>
+						</Agenda.Event>
+						<Agenda.Event>
+							<Agenda.Time>2 – 3 PM</Agenda.Time>
+							<Agenda.Title>Design crit</Agenda.Title>
+							<Agenda.Detail>Video call</Agenda.Detail>
+							<Agenda.Popover>
+								<p mix={[raw({ margin: "0", padding: "1rem", maxInlineSize: "16rem" })]}>
+									Mara presents the onboarding flow; bring one question each.
+								</p>
+							</Agenda.Popover>
+						</Agenda.Event>
+						<Agenda.Event color="oklch(0.6 0.14 40)" tentative>
+							<Agenda.Time>4 – 5 PM</Agenda.Time>
+							<Agenda.Title>Metrics walkthrough</Agenda.Title>
+						</Agenda.Event>
+					</Agenda.Day>
+					<Agenda.Day date="2026-11-19" href="#2026-11-19">
+						<Agenda.Event color="oklch(0.58 0.12 150)">
+							<Agenda.Time>8 – 8:45 AM</Agenda.Time>
+							<Agenda.Title>Dentist</Agenda.Title>
+							<Agenda.Detail>5th Ave</Agenda.Detail>
+						</Agenda.Event>
+						<Agenda.Event href="#retro">
+							<Agenda.Time>3:30 – 4:30 PM</Agenda.Time>
+							<Agenda.Title>Sprint retro</Agenda.Title>
+						</Agenda.Event>
+					</Agenda.Day>
+					<Agenda.Day date="2026-11-20" href="#2026-11-20">
+						<Agenda.Event color="oklch(0.62 0.1 200)">
+							<Agenda.Time>All day</Agenda.Time>
+							<Agenda.Title>Product offsite</Agenda.Title>
+						</Agenda.Event>
+					</Agenda.Day>
+				</Agenda.Days>
+			</Agenda>
 		</div>
 	),
 };

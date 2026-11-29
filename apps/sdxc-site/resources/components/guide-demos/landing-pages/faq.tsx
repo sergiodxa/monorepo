@@ -8,7 +8,7 @@
 
 import { ChevronDownIcon } from "@sdxc/icons";
 import { Accordion } from "@sdxc/ui";
-import { FaqBand } from "@sdxc/ui/landing";
+import { FaqBand, LandingHeader } from "@sdxc/ui/landing";
 
 /** Each question and its answer, in the order the band lists them. */
 const QUESTIONS = [
@@ -31,20 +31,26 @@ export default {
 	viewports: true,
 	render: () => (
 		<>
-			<FaqBand eyebrow="FAQ" title="Questions, answered">
-				<Accordion>
-					{QUESTIONS.map(([question, answer]) => (
-						<Accordion.Item key={question} name="guide-faq">
-							<Accordion.Trigger>
-								{question}
-								<ChevronDownIcon data-slot="icon" aria-hidden="true" />
-							</Accordion.Trigger>
-							<Accordion.Content>
-								<p>{answer}</p>
-							</Accordion.Content>
-						</Accordion.Item>
-					))}
-				</Accordion>
+			<FaqBand>
+				<LandingHeader>
+					<LandingHeader.Eyebrow>FAQ</LandingHeader.Eyebrow>
+					<LandingHeader.Title>Questions, answered</LandingHeader.Title>
+				</LandingHeader>
+				<FaqBand.Questions>
+					<Accordion>
+						{QUESTIONS.map(([question, answer]) => (
+							<Accordion.Item key={question} name="guide-faq">
+								<Accordion.Trigger>
+									{question}
+									<ChevronDownIcon data-slot="icon" aria-hidden="true" />
+								</Accordion.Trigger>
+								<Accordion.Content>
+									<p>{answer}</p>
+								</Accordion.Content>
+							</Accordion.Item>
+						))}
+					</Accordion>
+				</FaqBand.Questions>
 			</FaqBand>
 		</>
 	),

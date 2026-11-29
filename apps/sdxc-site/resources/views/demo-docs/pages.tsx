@@ -61,22 +61,70 @@ namespace DemoDocsHome {
 	}
 }
 
+/**
+ * A hub section's size as its card words it: its own label, else its page count, else
+ * nothing, so a section without a count draws no line.
+ */
+function sectionCount(section: DemoDocsSite["hub"]["sections"][number]): string | undefined {
+	if (section.countLabel) return section.countLabel;
+	if (section.count === undefined) return undefined;
+	return section.count === 1 ? "1 page" : `${section.count} pages`;
+}
+
 /** The hub: what the docs cover, where a newcomer starts, and every section by topic. */
 export function DemoDocsHome(handle: Handle<DemoDocsHome.Props>) {
 	return () => {
 		let { site, slug } = handle.props;
+		let { eyebrow, lead, sections, start, title, topics = [] } = site.hub;
 		return (
-			<DocsHub
-				{...site.hub}
-				search={<SearchBox site={site} slug={slug} />}
-				labels={{
-					start: "Start here",
-					sections: "Browse by topic",
-					topics: "Popular topics",
-					popular: "Popular pages",
-				}}
-				formatCount={(count) => (count === 1 ? "1 page" : `${count} pages`)}
-			/>
+			<DocsHub>
+				<DocsHub.Header>
+					<DocsHub.Intro>
+						{eyebrow ? <DocsHub.Eyebrow>{eyebrow}</DocsHub.Eyebrow> : null}
+						<DocsHub.Title>{title}</DocsHub.Title>
+						{lead ? <DocsHub.Lead>{lead}</DocsHub.Lead> : null}
+					</DocsHub.Intro>
+					<DocsHub.Search>
+						<SearchBox site={site} slug={slug} />
+					</DocsHub.Search>
+					{topics.length > 0 ? (
+						<DocsHub.Topics aria-label="Popular topics">
+							{topics.map((topic) => (
+								<DocsHub.Topic key={topic.href} href={topic.href}>
+									{topic.title}
+								</DocsHub.Topic>
+							))}
+						</DocsHub.Topics>
+					) : null}
+				</DocsHub.Header>
+				<DocsHub.Block kind="start">
+					<DocsHub.BlockTitle>Start here</DocsHub.BlockTitle>
+					<DocsHub.List>
+						{start.map((item) => (
+							<DocsHub.Card key={item.href} href={item.href}>
+								{item.eyebrow ? <DocsHub.CardEyebrow>{item.eyebrow}</DocsHub.CardEyebrow> : null}
+								<DocsHub.CardTitle>{item.title}</DocsHub.CardTitle>
+								<DocsHub.CardDescription>{item.description}</DocsHub.CardDescription>
+								{item.cta ? <DocsHub.CardCta>{item.cta}</DocsHub.CardCta> : null}
+							</DocsHub.Card>
+						))}
+					</DocsHub.List>
+				</DocsHub.Block>
+				<DocsHub.Block kind="sections">
+					<DocsHub.BlockTitle>Browse by topic</DocsHub.BlockTitle>
+					<DocsHub.List>
+						{sections.map((section) => (
+							<DocsHub.Card key={section.href} href={section.href}>
+								<DocsHub.CardTitle>{section.title}</DocsHub.CardTitle>
+								<DocsHub.CardDescription>{section.description}</DocsHub.CardDescription>
+								{sectionCount(section) ? (
+									<DocsHub.CardCount>{sectionCount(section)}</DocsHub.CardCount>
+								) : null}
+							</DocsHub.Card>
+						))}
+					</DocsHub.List>
+				</DocsHub.Block>
+			</DocsHub>
 		);
 	};
 }
@@ -231,21 +279,31 @@ export function DemoDocsMissing(handle: Handle<DemoDocsMissing.Props>) {
 	return () => {
 		let { path, query, site, slug } = handle.props;
 		return (
-			<DocsNotFound
-				path={path}
-				search={<SearchBox site={site} slug={slug} query={query} />}
-				links={site.hub.start.map((item) => ({
-					title: item.title,
-					href: item.href,
-					description: item.description,
-				}))}
-				labels={{
-					eyebrow: "404",
-					title: "This page isn’t here",
-					body: "No page answers to this address. It may have moved; search for it, or start from one of these.",
-					linksTitle: "Start from one of these",
-				}}
-			/>
+			<DocsNotFound>
+				<DocsNotFound.Header>
+					<DocsNotFound.Eyebrow>404</DocsNotFound.Eyebrow>
+					<DocsNotFound.Title>This page isn’t here</DocsNotFound.Title>
+					<DocsNotFound.Body>
+						No page answers to this address. It may have moved; search for it, or start from one of
+						these.
+					</DocsNotFound.Body>
+					<DocsNotFound.Path>{path}</DocsNotFound.Path>
+				</DocsNotFound.Header>
+				<DocsNotFound.Search>
+					<SearchBox site={site} slug={slug} query={query} />
+				</DocsNotFound.Search>
+				<DocsNotFound.Links>
+					<DocsNotFound.LinksTitle>Start from one of these</DocsNotFound.LinksTitle>
+					<DocsNotFound.List>
+						{site.hub.start.map((item) => (
+							<DocsNotFound.Link key={item.href} href={item.href}>
+								<DocsNotFound.LinkTitle>{item.title}</DocsNotFound.LinkTitle>
+								<DocsNotFound.LinkDescription>{item.description}</DocsNotFound.LinkDescription>
+							</DocsNotFound.Link>
+						))}
+					</DocsNotFound.List>
+				</DocsNotFound.Links>
+			</DocsNotFound>
 		);
 	};
 }

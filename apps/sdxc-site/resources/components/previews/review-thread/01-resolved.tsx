@@ -9,19 +9,27 @@
 import { is, m, maxIs } from "@sdxc/u/size";
 import { ReviewThread } from "@sdxc/ui/app/review-thread";
 
-import { MoreMenu, Person, PULL, THREAD_LABELS } from "~/resources/components/previews/diff";
+import type { PreviewComment } from "~/resources/components/previews/diff";
+
+import {
+	MoreMenu,
+	Person,
+	PULL,
+	THREAD_LABELS,
+	ThreadComments,
+} from "~/resources/components/previews/diff";
 
 /** The source the page shows, matching the markup below apart from the preview's width. */
-const CODE = `<ReviewThread
-	resolved
-	resolvedSummary="sergio marked this conversation as resolved"
-	comments={comments}
-	resolveAction="/acme/delta/pull/412/threads/1838/resolve"
-	labels={labels}
-/>`;
+const CODE = `<ReviewThread resolved labels={labels}>
+	<ReviewThread.Summary>sergio marked this conversation as resolved</ReviewThread.Summary>
+	<ReviewThread.Comments>{comments}</ReviewThread.Comments>
+	<ReviewThread.Footer>
+		<ReviewThread.Resolve action="/acme/delta/pull/412/threads/1838/resolve" />
+	</ReviewThread.Footer>
+</ReviewThread>`;
 
 /** Ana asks about the old module, and the author answers with the commit that removed it. */
-const COMMENTS: ReviewThread.Comment[] = [
+const COMMENTS: PreviewComment[] = [
 	{
 		id: "discussion_r1838",
 		avatar: <Person initials="AS" />,
@@ -56,14 +64,13 @@ export default {
 	code: CODE,
 	render: () => (
 		<div mix={[is("full"), maxIs("48rem")]}>
-			<ReviewThread
-				id="preview-review-thread-resolved"
-				resolved
-				resolvedSummary="sergio marked this conversation as resolved"
-				comments={COMMENTS}
-				resolveAction={`${PULL}/threads/1838/resolve`}
-				labels={THREAD_LABELS}
-			/>
+			<ReviewThread id="preview-review-thread-resolved" resolved labels={THREAD_LABELS}>
+				<ReviewThread.Summary>sergio marked this conversation as resolved</ReviewThread.Summary>
+				<ThreadComments comments={COMMENTS} />
+				<ReviewThread.Footer>
+					<ReviewThread.Resolve action={`${PULL}/threads/1838/resolve`} />
+				</ReviewThread.Footer>
+			</ReviewThread>
 		</div>
 	),
 };

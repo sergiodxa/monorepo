@@ -80,19 +80,27 @@ function Headline(handle: Handle<Headline.Props>) {
 		return (
 			<div mix={vstack({ gap: 3, align: "stretch" })}>
 				<StatStrip>
-					<StatStrip.Item label={<Delta after={summary.last7} before={summary.previous7} />}>
-						{NUMBER_FORMAT.format(summary.last7)}
+					<StatStrip.Item>
+						<StatStrip.Figure>{NUMBER_FORMAT.format(summary.last7)}</StatStrip.Figure>
+						<StatStrip.Label>
+							<Delta after={summary.last7} before={summary.previous7} />
+						</StatStrip.Label>
 					</StatStrip.Item>
-					<StatStrip.Item
-						label={<Delta after={summary.last30} before={summary.previous30} period="30 days" />}
-					>
-						{NUMBER_FORMAT.format(summary.last30)}
+					<StatStrip.Item>
+						<StatStrip.Figure>{NUMBER_FORMAT.format(summary.last30)}</StatStrip.Figure>
+						<StatStrip.Label>
+							<Delta after={summary.last30} before={summary.previous30} period="30 days" />
+						</StatStrip.Label>
 					</StatStrip.Item>
-					<StatStrip.Item label="All time">{NUMBER_FORMAT.format(summary.total)}</StatStrip.Item>
-					<StatStrip.Item
-						label={peak > 0 && peakDay ? `Best day, ${formatDay(peakDay)}` : "Best day"}
-					>
-						{NUMBER_FORMAT.format(peak)}
+					<StatStrip.Item>
+						<StatStrip.Figure>{NUMBER_FORMAT.format(summary.total)}</StatStrip.Figure>
+						<StatStrip.Label>All time</StatStrip.Label>
+					</StatStrip.Item>
+					<StatStrip.Item>
+						<StatStrip.Figure>{NUMBER_FORMAT.format(peak)}</StatStrip.Figure>
+						<StatStrip.Label>
+							{peak > 0 && peakDay ? `Best day, ${formatDay(peakDay)}` : "Best day"}
+						</StatStrip.Label>
 					</StatStrip.Item>
 				</StatStrip>
 				{children ? <p mix={[text("sm"), fg("neutral.muted")]}>{children}</p> : null}
@@ -308,16 +316,31 @@ function PackageDetails(handle: Handle<PackageDetails.Props>) {
 		return (
 			<section mix={vstack({ gap: 4, align: "stretch" })}>
 				<StatStrip>
-					<StatStrip.Item label="Latest">{stats.latest ?? "—"}</StatStrip.Item>
-					<StatStrip.Item label="Published">
-						{stats.latestPublishedAt ? formatDay(stats.latestPublishedAt.slice(0, 10)) : "—"}
+					<StatStrip.Item>
+						<StatStrip.Figure>{stats.latest ?? "—"}</StatStrip.Figure>
+						<StatStrip.Label>Latest</StatStrip.Label>
 					</StatStrip.Item>
-					<StatStrip.Item label="First published">
-						{stats.createdAt ? formatDay(stats.createdAt.slice(0, 10)) : "—"}
+					<StatStrip.Item>
+						<StatStrip.Figure>
+							{stats.latestPublishedAt ? formatDay(stats.latestPublishedAt.slice(0, 10)) : "—"}
+						</StatStrip.Figure>
+						<StatStrip.Label>Published</StatStrip.Label>
 					</StatStrip.Item>
-					<StatStrip.Item label="Versions">{NUMBER_FORMAT.format(stats.versions)}</StatStrip.Item>
-					<StatStrip.Item label="Unpacked size">
-						{stats.unpackedSize === null ? "—" : formatFileSize(stats.unpackedSize)}
+					<StatStrip.Item>
+						<StatStrip.Figure>
+							{stats.createdAt ? formatDay(stats.createdAt.slice(0, 10)) : "—"}
+						</StatStrip.Figure>
+						<StatStrip.Label>First published</StatStrip.Label>
+					</StatStrip.Item>
+					<StatStrip.Item>
+						<StatStrip.Figure>{NUMBER_FORMAT.format(stats.versions)}</StatStrip.Figure>
+						<StatStrip.Label>Versions</StatStrip.Label>
+					</StatStrip.Item>
+					<StatStrip.Item>
+						<StatStrip.Figure>
+							{stats.unpackedSize === null ? "—" : formatFileSize(stats.unpackedSize)}
+						</StatStrip.Figure>
+						<StatStrip.Label>Unpacked size</StatStrip.Label>
 					</StatStrip.Item>
 				</StatStrip>
 

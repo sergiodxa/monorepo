@@ -217,28 +217,44 @@ export function PackagePage(handle: Handle<{ ctx: Screen; deal: PackageDeal }>) 
 					{deal.stay.name} with flights from {findAirport(origin)!.city}
 				</Title>
 				<div mix={[raw({ display: "grid", gap: "1.5rem", marginBlockStart: "1.5rem" })]}>
-					<PackageSavings
-						title="Your package"
-						savings={`You save ${money(deal.saving)}`}
-						bundleLabel="Package price"
-						bundlePrice={money(deal.separately - deal.saving)}
-						bundleDetail={`${search.adults + search.children} travellers · taxes included`}
-						separateTotal={money(deal.separately)}
-						separateLabel="Booked separately"
-					>
-						<PackageSavings.Part
-							kind="flight"
-							icon={<AirlineMark code={out.airline} size={1.5} />}
-							label={`Return flights ${out.from} ⇄ ${deal.out.segments.at(-1)!.to}`}
-							detail={`${out.flight} out · ${backLeg.flight} back · Standard fare`}
-							price={money(deal.flightCost)}
-						/>
-						<PackageSavings.Part
-							kind="stay"
-							label={`${deal.stay.name}, ${placeOf(deal.stay).name}`}
-							detail={formatRange(search.start!, search.end!)}
-							price={money(deal.stayCost)}
-						/>
+					<PackageSavings separateLabel="Booked separately">
+						<PackageSavings.Title>Your package</PackageSavings.Title>
+						<PackageSavings.Parts>
+							<PackageSavings.Part kind="flight">
+								<PackageSavings.PartIcon>
+									<AirlineMark code={out.airline} size={1.5} />
+								</PackageSavings.PartIcon>
+								<PackageSavings.PartLabel>
+									{`Return flights ${out.from} ⇄ ${deal.out.segments.at(-1)!.to}`}
+								</PackageSavings.PartLabel>
+								<PackageSavings.PartDetail>
+									{`${out.flight} out · ${backLeg.flight} back · Standard fare`}
+								</PackageSavings.PartDetail>
+								<PackageSavings.Separate>{money(deal.flightCost)}</PackageSavings.Separate>
+							</PackageSavings.Part>
+							<PackageSavings.Part kind="stay">
+								<PackageSavings.PartLabel>
+									{`${deal.stay.name}, ${placeOf(deal.stay).name}`}
+								</PackageSavings.PartLabel>
+								<PackageSavings.PartDetail>
+									{formatRange(search.start!, search.end!)}
+								</PackageSavings.PartDetail>
+								<PackageSavings.Separate>{money(deal.stayCost)}</PackageSavings.Separate>
+							</PackageSavings.Part>
+						</PackageSavings.Parts>
+						<PackageSavings.Bundle>
+							<PackageSavings.BundleLabel>Package price</PackageSavings.BundleLabel>
+							<PackageSavings.Savings>{`You save ${money(deal.saving)}`}</PackageSavings.Savings>
+							<PackageSavings.Total>
+								<PackageSavings.Separate>{money(deal.separately)}</PackageSavings.Separate>
+								<PackageSavings.Amount>
+									{money(deal.separately - deal.saving)}
+								</PackageSavings.Amount>
+							</PackageSavings.Total>
+							<PackageSavings.BundleDetail>
+								{`${search.adults + search.children} travellers · taxes included`}
+							</PackageSavings.BundleDetail>
+						</PackageSavings.Bundle>
 					</PackageSavings>
 					<form
 						method="post"

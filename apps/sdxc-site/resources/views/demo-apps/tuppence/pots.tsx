@@ -18,7 +18,7 @@ import type { Pot } from "./data";
 import type { Wallet } from "./state";
 
 import { HOME, POTS, RECURRING, TODAY, actionHref, findAccount, findPot, href } from "./data";
-import { EntryRow } from "./ledger-parts";
+import { EntryRow, StatementDay } from "./ledger-parts";
 import { DemoNote, Money, Panel, SERIF, Screen, ScreenTitle, dayTitle, longDate } from "./parts";
 import { balanceOf, entries, potBalance } from "./state";
 
@@ -405,16 +405,17 @@ function PotDetail(handle: Handle<PotDetail.Props>) {
 							})}
 						>
 							<TextField
-								label="Amount"
 								name="amount"
-								prefix="€"
 								defaultValue={amount}
 								placeholder="0.00"
 								autoComplete="off"
-								errorMessage={errorText}
 								required
 								mix={raw({ flex: "1 1 12rem" })}
-							/>
+							>
+								<TextField.Label>Amount</TextField.Label>
+								<TextField.Prefix>€</TextField.Prefix>
+								<TextField.Error>{errorText}</TextField.Error>
+							</TextField>
 							<Button type="submit" color="brand">
 								Move money
 							</Button>
@@ -429,13 +430,13 @@ function PotDetail(handle: Handle<PotDetail.Props>) {
 					<Panel title="Recent moves" flush>
 						<Ledger>
 							{[...new Set(moves.map((entry) => entry.date))].map((day) => (
-								<Ledger.Day title={dayTitle(day, TODAY)}>
+								<StatementDay title={dayTitle(day, TODAY)}>
 									{moves
 										.filter((entry) => entry.date === day)
 										.map((entry) => (
 											<EntryRow entry={entry} link={href(`transactions?tx=${entry.id}`)} />
 										))}
-								</Ledger.Day>
+								</StatementDay>
 							))}
 						</Ledger>
 					</Panel>

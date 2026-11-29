@@ -248,7 +248,10 @@ function NoSelection(handle: Handle<{ view: InboxView }>) {
 
 		return (
 			<HeadingScope level={2}>
-				<Empty size="compact" icon={<MailIcon />}>
+				<Empty size="compact">
+					<Empty.Icon>
+						<MailIcon />
+					</Empty.Icon>
 					<Empty.Title>No conversation selected</Empty.Title>
 					<Empty.Description>{line}</Empty.Description>
 				</Empty>
@@ -282,24 +285,29 @@ export function InboxScreen(handle: Handle<InboxScreen.Props>) {
 				<SplitView
 					cookiePath={demoAppCookiePath("relay")}
 					id="relay-inbox"
-					list={<ConversationList view={view} selected={selected} archived={archived} />}
-					detail={
-						selected ? (
+					active={selected ? "detail" : "list"}
+					layout={layout}
+					cookie={SPLIT_COOKIE}
+				>
+					<SplitView.List resizeLabel={SPLIT_LABELS.resizeList}>
+						<ConversationList view={view} selected={selected} archived={archived} />
+					</SplitView.List>
+					<SplitView.Detail>
+						<SplitView.Back href={href(viewPage(view))}>{SPLIT_LABELS.back}</SplitView.Back>
+						{selected ? (
 							<DemoAppFrame
 								name={CONVERSATION_FRAME}
 								app="relay"
 								part={conversationPart(view, selected)}
 								fallback={<ConversationPlaceholder conversation={selected} />}
 							/>
-						) : null
-					}
-					empty={<NoSelection view={view} />}
-					active={selected ? "detail" : "list"}
-					backHref={href(viewPage(view))}
-					layout={layout}
-					cookie={SPLIT_COOKIE}
-					labels={SPLIT_LABELS}
-				/>
+						) : (
+							<SplitView.Empty>
+								<NoSelection view={view} />
+							</SplitView.Empty>
+						)}
+					</SplitView.Detail>
+				</SplitView>
 			</div>
 		);
 	};

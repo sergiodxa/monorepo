@@ -225,7 +225,10 @@ export function CommitsScreen(handle: Handle<CommitsScreen.Props>) {
 				/>
 				<HeadingScope level={2}>
 					{history.commits.length === 0 ? (
-						<Empty kind="first-run" icon={<GitCommitHorizontalIcon />}>
+						<Empty kind="first-run">
+							<Empty.Icon>
+								<GitCommitHorizontalIcon />
+							</Empty.Icon>
 							<Empty.Title>
 								{history.shallow ? COPY.commits.shallowTitle : COPY.commits.emptyTitle}
 							</Empty.Title>
@@ -350,7 +353,10 @@ export function CommitScreen(handle: Handle<CommitScreen.Props>) {
 							</pre>
 						) : null}
 						{full === undefined ? (
-							<Empty kind="no-results" icon={<GitCommitHorizontalIcon />}>
+							<Empty kind="no-results">
+								<Empty.Icon>
+									<GitCommitHorizontalIcon />
+								</Empty.Icon>
 								<Empty.Title>{COPY.commit.missingTitle}</Empty.Title>
 								<Empty.Description>{COPY.commit.missingHint}</Empty.Description>
 								<Empty.Action>

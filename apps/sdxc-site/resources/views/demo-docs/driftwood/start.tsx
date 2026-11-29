@@ -61,11 +61,13 @@ export const QUICKSTART: DemoDocsPage = {
 			</p>
 
 			<Steps>
-				<Steps.Item id="install-the-cli" title="Install the CLI">
+				<Steps.Item>
+					<Steps.Title id="install-the-cli">Install the CLI</Steps.Title>
 					<p>Install Driftwood globally, so the command is on your path in every project.</p>
 					<Install packages={["@driftwood/cli"]} selected={request.tab("package-manager")} />
 				</Steps.Item>
-				<Steps.Item id="log-in" title="Log in">
+				<Steps.Item>
+					<Steps.Title id="log-in">Log in</Steps.Title>
 					<p>
 						Log in once per machine. The command opens your browser to approve the session and
 						stores a token in your home folder.
@@ -76,7 +78,8 @@ export const QUICKSTART: DemoDocsPage = {
 						code={"driftwood login\n# ✓ Logged in as ada@example.com"}
 					/>
 				</Steps.Item>
-				<Steps.Item id="create-a-project" title="Create a project">
+				<Steps.Item>
+					<Steps.Title id="create-a-project">Create a project</Steps.Title>
 					<p>
 						Run <code>init</code> in your site’s folder. It asks for a name and writes a{" "}
 						<code>driftwood.toml</code> beside your files.
@@ -84,16 +87,18 @@ export const QUICKSTART: DemoDocsPage = {
 					<Code title="Terminal" language="sh" code={"cd my-site\ndriftwood init"} />
 					<FileTree
 						aria-label="The project after init"
-						title="my-site"
 						nodes={[
 							{ name: "driftwood.toml", comment: "written by init", highlight: true },
 							{ name: "index.html" },
 							{ name: "about.html" },
 							{ name: "assets", children: [{ name: "site.css" }, "…"] },
 						]}
-					/>
+					>
+						<FileTree.Title>my-site</FileTree.Title>
+					</FileTree>
 				</Steps.Item>
-				<Steps.Item id="deploy-it" title="Deploy it">
+				<Steps.Item>
+					<Steps.Title id="deploy-it">Deploy it</Steps.Title>
 					<p>
 						Deploy the folder. Driftwood uploads every file the first time, and only the changed
 						ones after that.
@@ -157,7 +162,6 @@ export const PROJECT_LAYOUT: DemoDocsPage = {
 			<Heading id="the-tree">The tree</Heading>
 			<FileTree
 				aria-label="A Driftwood project"
-				title="my-site"
 				moreLabel="More files"
 				nodes={[
 					{ name: "driftwood.toml", comment: "project settings", highlight: true },
@@ -179,7 +183,9 @@ export const PROJECT_LAYOUT: DemoDocsPage = {
 					},
 					{ name: ".driftwoodignore" },
 				]}
-			/>
+			>
+				<FileTree.Title>my-site</FileTree.Title>
+			</FileTree>
 
 			<Heading id="driftwood-toml">driftwood.toml</Heading>
 			<p>

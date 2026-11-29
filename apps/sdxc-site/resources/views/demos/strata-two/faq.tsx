@@ -8,7 +8,7 @@
 
 import { ChevronDownIcon } from "@sdxc/icons";
 import { Accordion } from "@sdxc/ui";
-import { FaqBand } from "@sdxc/ui/landing";
+import { FaqBand, LandingHeader } from "@sdxc/ui/landing";
 
 import { PREORDER } from "~/resources/views/demos/strata-two/preorder-data";
 
@@ -39,20 +39,26 @@ const QUESTIONS = [
  */
 export default function Faq() {
 	return () => (
-		<FaqBand id="faq" eyebrow="Questions" title="Before you reserve">
-			<Accordion>
-				{QUESTIONS.map(([question, answer]) => (
-					<Accordion.Item key={question} name="strata-faq">
-						<Accordion.Trigger>
-							{question}
-							<ChevronDownIcon data-slot="icon" aria-hidden="true" />
-						</Accordion.Trigger>
-						<Accordion.Content>
-							<p>{answer}</p>
-						</Accordion.Content>
-					</Accordion.Item>
-				))}
-			</Accordion>
+		<FaqBand id="faq">
+			<LandingHeader>
+				<LandingHeader.Eyebrow>Questions</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Before you reserve</LandingHeader.Title>
+			</LandingHeader>
+			<FaqBand.Questions>
+				<Accordion>
+					{QUESTIONS.map(([question, answer]) => (
+						<Accordion.Item key={question} name="strata-faq">
+							<Accordion.Trigger>
+								{question}
+								<ChevronDownIcon data-slot="icon" aria-hidden="true" />
+							</Accordion.Trigger>
+							<Accordion.Content>
+								<p>{answer}</p>
+							</Accordion.Content>
+						</Accordion.Item>
+					))}
+				</Accordion>
+			</FaqBand.Questions>
 		</FaqBand>
 	);
 }

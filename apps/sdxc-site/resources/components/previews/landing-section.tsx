@@ -13,15 +13,12 @@ import { landingCtaChrome } from "@sdxc/ui/styles";
 
 /** The source the page shows, matching the markup below. */
 const CODE = `<LandingSection>
-	<LandingHeader
-		eyebrow="Status pages"
-		description={
-			<>
-				Publish incidents and maintenance from <strong>the dashboard your team already watches</strong>.
-			</>
-		}
-	>
-		Tell customers before they ask
+	<LandingHeader>
+		<LandingHeader.Eyebrow>Status pages</LandingHeader.Eyebrow>
+		<LandingHeader.Title>Tell customers before they ask</LandingHeader.Title>
+		<LandingHeader.Description>
+			Publish incidents and maintenance from <strong>the dashboard your team already watches</strong>.
+		</LandingHeader.Description>
 	</LandingHeader>
 	<CtaGroup>
 		<Button color="brand" mix={[landingCtaChrome()]}>Create a status page</Button>
@@ -32,14 +29,17 @@ const CODE = `<LandingSection>
 </LandingSection>
 
 <LandingSection tone="tinted" spacing="compact" inset>
-	<LandingHeader eyebrow="Integrations" description="…">
-		Alerts where your team already talks
+	<LandingHeader>
+		<LandingHeader.Eyebrow>Integrations</LandingHeader.Eyebrow>
+		<LandingHeader.Title>Alerts where your team already talks</LandingHeader.Title>
+		<LandingHeader.Description>…</LandingHeader.Description>
 	</LandingHeader>
 </LandingSection>
 
 <LandingSection tone="brand" spacing="cta" align="center" inset>
-	<LandingHeader description="…" align="center">
-		Five monitors free, forever
+	<LandingHeader layout="center">
+		<LandingHeader.Title>Five monitors free, forever</LandingHeader.Title>
+		<LandingHeader.Description>…</LandingHeader.Description>
 	</LandingHeader>
 	<CtaGroup>…</CtaGroup>
 </LandingSection>`;
@@ -51,16 +51,13 @@ export default {
 	render: () => (
 		<HeadingScope>
 			<LandingSection>
-				<LandingHeader
-					eyebrow="Status pages"
-					description={
-						<>
-							Publish incidents and maintenance from{" "}
-							<strong>the dashboard your team already watches</strong>.
-						</>
-					}
-				>
-					Tell customers before they ask
+				<LandingHeader>
+					<LandingHeader.Eyebrow>Status pages</LandingHeader.Eyebrow>
+					<LandingHeader.Title>Tell customers before they ask</LandingHeader.Title>
+					<LandingHeader.Description>
+						Publish incidents and maintenance from{" "}
+						<strong>the dashboard your team already watches</strong>.
+					</LandingHeader.Description>
 				</LandingHeader>
 				<CtaGroup>
 					<Button color="brand" mix={[landingCtaChrome()]}>
@@ -72,19 +69,20 @@ export default {
 				</CtaGroup>
 			</LandingSection>
 			<LandingSection tone="tinted" spacing="compact" inset>
-				<LandingHeader
-					eyebrow="Integrations"
-					description="Slack, PagerDuty, Opsgenie and plain webhooks, wired in a minute each."
-				>
-					Alerts where your team already talks
+				<LandingHeader>
+					<LandingHeader.Eyebrow>Integrations</LandingHeader.Eyebrow>
+					<LandingHeader.Title>Alerts where your team already talks</LandingHeader.Title>
+					<LandingHeader.Description>
+						Slack, PagerDuty, Opsgenie and plain webhooks, wired in a minute each.
+					</LandingHeader.Description>
 				</LandingHeader>
 			</LandingSection>
 			<LandingSection tone="brand" spacing="cta" align="center" inset>
-				<LandingHeader
-					align="center"
-					description="Six regions, thirty-second checks and a public status page, before you pay anything."
-				>
-					Five monitors free, forever
+				<LandingHeader layout="center">
+					<LandingHeader.Title>Five monitors free, forever</LandingHeader.Title>
+					<LandingHeader.Description>
+						Six regions, thirty-second checks and a public status page, before you pay anything.
+					</LandingHeader.Description>
 				</LandingHeader>
 				<CtaGroup>
 					<Button color="neutral" mix={[landingCtaChrome()]}>

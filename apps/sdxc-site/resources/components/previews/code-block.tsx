@@ -29,28 +29,41 @@ $ bun run dev`;
 const LABELS = { copy: "Copy code", copied: "Copied" };
 
 /** The source the page shows, matching the markup below. */
-const CODE = `<CodeBlock
-	title="vite.config.ts"
-	language="ts"
-	code={config}
-	add={[3, 6]}
-	labels={{ copy: "Copy code", copied: "Copied" }}
-/>
+const CODE = `<CodeBlock language="ts" code={config} add={[3, 6]} labels={{ copy: "Copy code", copied: "Copied" }}>
+	<CodeBlock.Header>
+		<CodeBlock.Title>vite.config.ts</CodeBlock.Title>
+		<CodeBlock.Copy />
+	</CodeBlock.Header>
+</CodeBlock>
 
 <CodeBlock
-	title="Terminal"
 	language="sh"
 	code={"$ bun add @cloudflare/vite-plugin\\ninstalled @cloudflare/vite-plugin@1.14.0\\n$ bun run dev"}
 	labels={{ copy: "Copy code", copied: "Copied" }}
-/>`;
+>
+	<CodeBlock.Header>
+		<CodeBlock.Title>Terminal</CodeBlock.Title>
+		<CodeBlock.Copy />
+	</CodeBlock.Header>
+</CodeBlock>`;
 
 /** What the preview registry reads: the source to show, and the markup to draw. */
 export default {
 	code: CODE,
 	render: () => (
 		<div mix={[is("full"), vstack({ gap: 6, align: "stretch" })]}>
-			<CodeBlock title="vite.config.ts" language="ts" code={CONFIG} add={[3, 6]} labels={LABELS} />
-			<CodeBlock title="Terminal" language="sh" code={SESSION} labels={LABELS} />
+			<CodeBlock language="ts" code={CONFIG} add={[3, 6]} labels={LABELS}>
+				<CodeBlock.Header>
+					<CodeBlock.Title>vite.config.ts</CodeBlock.Title>
+					<CodeBlock.Copy />
+				</CodeBlock.Header>
+			</CodeBlock>
+			<CodeBlock language="sh" code={SESSION} labels={LABELS}>
+				<CodeBlock.Header>
+					<CodeBlock.Title>Terminal</CodeBlock.Title>
+					<CodeBlock.Copy />
+				</CodeBlock.Header>
+			</CodeBlock>
 		</div>
 	),
 };

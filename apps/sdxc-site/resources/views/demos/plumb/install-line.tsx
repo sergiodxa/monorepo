@@ -59,17 +59,17 @@ export function InstallLine(handle: Handle<InstallLine.Props>) {
 						<InstallTabs.Option
 							key={option.value}
 							value={option.value}
-							label={option.value}
 							defaultChecked={index === 0}
-							actions={
+						>
+							<InstallTabs.Label>{option.value}</InstallTabs.Label>
+							<InstallTabs.Panel>
+								<InstallTabs.Command>{option.command}</InstallTabs.Command>
 								<CopyButton
 									target={`${name}-${option.value}-value`}
 									label={`Copy the ${option.value} command`}
 									copiedLabel="Copied"
 								/>
-							}
-						>
-							{option.command}
+							</InstallTabs.Panel>
 						</InstallTabs.Option>
 					))}
 				</InstallTabs>

@@ -11,20 +11,18 @@ import { raw } from "@sdxc/u/general";
 import { FilterLinks } from "@sdxc/ui";
 
 /** The source the page shows, matching the markup below. */
-const CODE = `<FilterLinks
-	label="Filter by type"
-	items={[
-		{ label: "Everything", href: "?type=all", count: 86, current: true },
-		{ label: "Essays", href: "?type=essays", count: 24 },
-		{ label: "Guides", href: "?type=guides", count: 15 },
-		{ label: "Notes", href: "?type=notes", count: 31 },
-		{ label: "Links", href: "?type=links", count: 16 },
-	]}
-/>
+const CODE = `<FilterLinks aria-label="Filter by type">
+	<FilterLinks.Link href="?type=all" current>
+		Everything <FilterLinks.Count>86</FilterLinks.Count>
+	</FilterLinks.Link>
+	<FilterLinks.Link href="?type=essays">
+		Essays <FilterLinks.Count>24</FilterLinks.Count>
+	</FilterLinks.Link>
+	…
+</FilterLinks>
 
 <FilterLinks
-	label="Filter by type, outlined"
-	items={items}
+	aria-label="Filter by type, outlined"
 	mix={[
 		raw({
 			"--ui-filter-links-link-radius": "0.25rem",
@@ -35,11 +33,12 @@ const CODE = `<FilterLinks
 			"--ui-filter-links-link-font-size": "0.75rem",
 		}),
 	]}
-/>
+>
+	…
+</FilterLinks>
 
 <FilterLinks
-	label="Filter by type, joined"
-	items={items}
+	aria-label="Filter by type, joined"
 	mix={[
 		raw({
 			"--ui-filter-links-gap": "0",
@@ -49,16 +48,32 @@ const CODE = `<FilterLinks
 			"--ui-filter-links-link-border-color": "var(--ui-neutral-border)",
 		}),
 	]}
-/>`;
+>
+	…
+</FilterLinks>`;
 
 /** The filters the preview draws, one per kind of entry plus everything. */
-const ITEMS: FilterLinks.Item[] = [
+const ITEMS = [
 	{ label: "Everything", href: "?type=all", count: 86, current: true },
 	{ label: "Essays", href: "?type=essays", count: 24 },
 	{ label: "Guides", href: "?type=guides", count: 15 },
 	{ label: "Notes", href: "?type=notes", count: 31 },
 	{ label: "Links", href: "?type=links", count: 16 },
 ];
+
+/** The preview's filter links, each with its count. */
+function Links() {
+	return () => (
+		<>
+			{ITEMS.map((item) => (
+				<FilterLinks.Link href={item.href} current={item.current}>
+					{item.label}
+					<FilterLinks.Count>{item.count}</FilterLinks.Count>
+				</FilterLinks.Link>
+			))}
+		</>
+	);
+}
 
 /** What the preview registry reads: the source to show, and the markup to draw. */
 export default {
@@ -75,10 +90,11 @@ export default {
 				}),
 			]}
 		>
-			<FilterLinks label="Filter by type" items={ITEMS} />
+			<FilterLinks aria-label="Filter by type">
+				<Links />
+			</FilterLinks>
 			<FilterLinks
-				label="Filter by type, outlined"
-				items={ITEMS}
+				aria-label="Filter by type, outlined"
 				mix={[
 					raw({
 						"--ui-filter-links-link-radius": "0.25rem",
@@ -89,10 +105,11 @@ export default {
 						"--ui-filter-links-link-font-size": "0.75rem",
 					}),
 				]}
-			/>
+			>
+				<Links />
+			</FilterLinks>
 			<FilterLinks
-				label="Filter by type, joined"
-				items={ITEMS}
+				aria-label="Filter by type, joined"
 				mix={[
 					raw({
 						"--ui-filter-links-gap": "0",
@@ -102,7 +119,9 @@ export default {
 						"--ui-filter-links-link-border-color": "var(--ui-neutral-border)",
 					}),
 				]}
-			/>
+			>
+				<Links />
+			</FilterLinks>
 		</div>
 	),
 };

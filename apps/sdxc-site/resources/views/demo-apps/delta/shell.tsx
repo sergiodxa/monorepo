@@ -15,6 +15,7 @@ import {
 	CircleDotIcon,
 	CirclePlayIcon,
 	CodeIcon,
+	FileIcon,
 	GitCommitHorizontalIcon,
 	GitPullRequestIcon,
 	InboxIcon,
@@ -43,7 +44,7 @@ import type { TreeNode } from "./data";
 import { ORG, REPO, actionHref, fileHref, href, repoHref } from "./data";
 import { FilesPane, PANE_ID } from "./files";
 import { DeltaMark, InitialsTile } from "./glyphs";
-import { COPY, HELP_LABELS, PALETTE_LABELS, SHELL_LABELS } from "./labels";
+import { COPY, HELP_LABELS, PALETTE_COPY, PALETTE_LABELS, SHELL_LABELS } from "./labels";
 
 /** The cookie Delta's collapsed sidebar is remembered in, apart from the other demos'. */
 export const SHELL_COOKIE = "delta-sidebar";
@@ -242,42 +243,58 @@ function DeltaPalette(handle: Handle<{ paths: readonly string[] }>) {
 			recent={["go-to-file", "go-code"]}
 			remember="delta:palette"
 		>
-			<CommandPalette.Group heading="Repository">
-				<CommandPalette.Item
-					id="go-to-file"
-					title={COPY.keys.goToFile}
-					icon={<CodeIcon />}
-					page="files"
+			<CommandPalette.List>
+				<CommandPalette.Recent>{PALETTE_COPY.recent}</CommandPalette.Recent>
+				<CommandPalette.Group>
+					<CommandPalette.GroupHeading>Repository</CommandPalette.GroupHeading>
+					<CommandPalette.Item id="go-to-file" label={COPY.keys.goToFile} page="files" shortcut="t">
+						<CommandPalette.ItemIcon>
+							<CodeIcon />
+						</CommandPalette.ItemIcon>
+						<CommandPalette.ItemTitle>{COPY.keys.goToFile}</CommandPalette.ItemTitle>
+					</CommandPalette.Item>
+					{REPO_TABS.map((entry) => (
+						<CommandPalette.Item
+							id={`go-${entry.tab}`}
+							label={`Go to ${entry.label}`}
+							href={repoHref(entry.page)}
+							shortcut={entry.shortcut}
+						>
+							<CommandPalette.ItemIcon>{entry.icon}</CommandPalette.ItemIcon>
+							<CommandPalette.ItemTitle>Go to {entry.label}</CommandPalette.ItemTitle>
+						</CommandPalette.Item>
+					))}
+				</CommandPalette.Group>
+				<CommandPalette.Group>
+					<CommandPalette.GroupHeading>Go to</CommandPalette.GroupHeading>
+					{NAV.flatMap((group) => group.rows).map((row) => (
+						<CommandPalette.Item
+							id={`nav-${row.section}`}
+							label={`Go to ${row.label}`}
+							href={href(row.page)}
+						>
+							<CommandPalette.ItemIcon>{row.icon}</CommandPalette.ItemIcon>
+							<CommandPalette.ItemTitle>Go to {row.label}</CommandPalette.ItemTitle>
+						</CommandPalette.Item>
+					))}
+				</CommandPalette.Group>
+				<CommandPalette.Finder
+					id="files"
+					aria-label={COPY.find.title}
+					placeholder={COPY.find.placeholder}
 					shortcut="t"
-				/>
-				{REPO_TABS.map((entry) => (
-					<CommandPalette.Item
-						id={`go-${entry.tab}`}
-						title={`Go to ${entry.label}`}
-						icon={entry.icon}
-						href={repoHref(entry.page)}
-						shortcut={entry.shortcut}
-					/>
-				))}
-			</CommandPalette.Group>
-			<CommandPalette.Group heading="Go to">
-				{NAV.flatMap((group) => group.rows).map((row) => (
-					<CommandPalette.Item
-						id={`nav-${row.section}`}
-						title={`Go to ${row.label}`}
-						icon={row.icon}
-						href={href(row.page)}
-					/>
-				))}
-			</CommandPalette.Group>
-			<CommandPalette.Finder
-				id="files"
-				title={COPY.find.title}
-				placeholder={COPY.find.placeholder}
-				shortcut="t"
-				paths={handle.props.paths}
-				href={fileHref(FINDER_SLOT).replace(FINDER_SLOT, "{path}")}
-			/>
+					paths={handle.props.paths}
+					href={fileHref(FINDER_SLOT).replace(FINDER_SLOT, "{path}")}
+				>
+					<FileIcon size={14} />
+				</CommandPalette.Finder>
+			</CommandPalette.List>
+			<CommandPalette.Empty>
+				<CommandPalette.EmptyTitle>
+					{PALETTE_COPY.noResults} <CommandPalette.Query />
+				</CommandPalette.EmptyTitle>
+				<CommandPalette.EmptyHint>{PALETTE_COPY.noResultsHint}</CommandPalette.EmptyHint>
+			</CommandPalette.Empty>
 		</CommandPalette>
 	);
 }
@@ -316,124 +333,138 @@ export function DeltaFrame(handle: Handle<DeltaFrame.Props>) {
 			<AppShell
 				cookiePath={demoAppCookiePath("delta")}
 				id="delta"
-				labels={SHELL_LABELS}
 				collapsed={collapsed}
 				cookieName={SHELL_COOKIE}
 				indicator="pill"
-				workspace={
-					<>
-						<AppShell.Identity
-							avatar={<DeltaMark />}
-							name={COPY.org}
-							detail="Delta organization"
-							commandfor="delta-workspace-menu"
-							command="toggle-popover"
-						/>
-						<WorkspaceMenu
-							id="delta-workspace-menu"
-							label="Switch organization"
-							current={{ name: COPY.org, href: href() }}
-							others={["Personal account"]}
-						/>
-					</>
-				}
-				nav={<DeltaNav current={current} />}
-				footer={
-					<>
-						<AppShell.Identity
-							avatar={<InitialsTile name={COPY.user} size={24} />}
-							name={COPY.user}
-							detail={`@${COPY.handle}`}
-							commandfor="delta-user-menu"
-							command="toggle-popover"
-						/>
-						<UserMenu
-							id="delta-user-menu"
-							label="Account"
-							helpId={HELP_ID}
-							profileHref={href(`u/${COPY.handle}`)}
-							extra={
-								<Menu.Item type="submit" form="delta-reset">
-									<RotateCwIcon />
-									{COPY.reset}
-								</Menu.Item>
-							}
-						/>
-						<form
-							id="delta-reset"
-							method="post"
-							action={actionHref("reset")}
-							data-rmx-document
-							hidden
-						/>
-					</>
-				}
-				topbar={
-					<>
-						<span mix={[grow()]} />
-						<CommandPalette.Trigger for={PALETTE_ID}>Search or jump to…</CommandPalette.Trigger>
-						<Button
-							type="button"
-							variant="ghost"
-							color="neutral"
-							size="sm"
-							commandfor={HELP_ID}
-							command="show-modal"
-							aria-label={HELP_LABELS.open}
-							title={HELP_LABELS.open}
-							mix={[media("(max-width: 40rem)", raw({ display: "none" }))]}
-						>
-							<KeyboardIcon size={16} aria-hidden="true" />
-						</Button>
-					</>
-				}
 			>
-				<div
-					data-delta-workspace=""
-					mix={[
-						raw({
-							display: "grid",
-							gridTemplateColumns: "minmax(0, 1fr)",
-							gap: "1.5rem",
-							alignItems: "start",
-							[`@media ${WITH_PANE}`]: {
-								"&:has([data-main-region] [data-delta-path])": {
-									gridTemplateColumns: "16.5rem minmax(0, 1fr)",
-								},
-							},
-						}),
-					]}
-				>
-					<aside
-						id={PANE_ID}
-						aria-label={COPY.files.title}
-						data-delta-pane=""
-						mix={[
-							raw({
-								display: "none",
-								flexDirection: "column",
-								gap: "0.5rem",
-								position: "sticky",
-								insetBlockStart: "calc(var(--ui-app-sticky-top, 3.5rem) + 0.5rem)",
-								maxBlockSize: "calc(100dvh - var(--ui-app-sticky-top, 3.5rem) - 3rem)",
-								overflowY: "auto",
-								overscrollBehavior: "contain",
-								scrollbarWidth: "thin",
-								[`@media ${WITH_PANE}`]: {
-									"[data-delta-workspace]:has([data-main-region] [data-delta-path]) > &": {
-										display: "flex",
+				<AppShell.Skip>{SHELL_LABELS.skip}</AppShell.Skip>
+				<AppShell.Sidebar aria-label={SHELL_LABELS.nav}>
+					<AppShell.SidebarHeader closeLabel={SHELL_LABELS.close}>
+						{
+							<>
+								<AppShell.Identity
+									avatar={<DeltaMark />}
+									name={COPY.org}
+									detail="Delta organization"
+									commandfor="delta-workspace-menu"
+									command="toggle-popover"
+								/>
+								<WorkspaceMenu
+									id="delta-workspace-menu"
+									label="Switch organization"
+									current={{ name: COPY.org, href: href() }}
+									others={["Personal account"]}
+								/>
+							</>
+						}
+					</AppShell.SidebarHeader>
+					<AppShell.Nav aria-label={SHELL_LABELS.nav}>
+						<DeltaNav current={current} />
+					</AppShell.Nav>
+					<AppShell.SidebarFooter>
+						{
+							<>
+								<AppShell.Identity
+									avatar={<InitialsTile name={COPY.user} size={24} />}
+									name={COPY.user}
+									detail={`@${COPY.handle}`}
+									commandfor="delta-user-menu"
+									command="toggle-popover"
+								/>
+								<UserMenu
+									id="delta-user-menu"
+									label="Account"
+									helpId={HELP_ID}
+									profileHref={href(`u/${COPY.handle}`)}
+									extra={
+										<Menu.Item type="submit" form="delta-reset">
+											<RotateCwIcon />
+											{COPY.reset}
+										</Menu.Item>
+									}
+								/>
+								<form
+									id="delta-reset"
+									method="post"
+									action={actionHref("reset")}
+									data-rmx-document
+									hidden
+								/>
+							</>
+						}
+					</AppShell.SidebarFooter>
+				</AppShell.Sidebar>
+				<AppShell.Content>
+					<AppShell.Topbar menuLabel={SHELL_LABELS.menu} collapseLabel={SHELL_LABELS.collapse}>
+						{
+							<>
+								<span mix={[grow()]} />
+								<CommandPalette.Trigger for={PALETTE_ID}>Search or jump to…</CommandPalette.Trigger>
+								<Button
+									type="button"
+									variant="ghost"
+									color="neutral"
+									size="sm"
+									commandfor={HELP_ID}
+									command="show-modal"
+									aria-label={HELP_LABELS.open}
+									title={HELP_LABELS.open}
+									mix={[media("(max-width: 40rem)", raw({ display: "none" }))]}
+								>
+									<KeyboardIcon size={16} aria-hidden="true" />
+								</Button>
+							</>
+						}
+					</AppShell.Topbar>
+					<AppShell.Main>
+						<div
+							data-delta-workspace=""
+							mix={[
+								raw({
+									display: "grid",
+									gridTemplateColumns: "minmax(0, 1fr)",
+									gap: "1.5rem",
+									alignItems: "start",
+									[`@media ${WITH_PANE}`]: {
+										"&:has([data-main-region] [data-delta-path])": {
+											gridTemplateColumns: "16.5rem minmax(0, 1fr)",
+										},
 									},
-								},
-							}),
-						]}
-					>
-						<FilesPane nodes={tree} current={file} />
-					</aside>
-					<div mix={[raw({ minInlineSize: 0 })]}>{children}</div>
-				</div>
-				<MainFrameSync root={href()} />
-				<DeltaPalette paths={paths} />
-				<KeyboardHelp id={HELP_ID} labels={HELP_LABELS} groups={HELP_GROUPS} />
+								}),
+							]}
+						>
+							<aside
+								id={PANE_ID}
+								aria-label={COPY.files.title}
+								data-delta-pane=""
+								mix={[
+									raw({
+										display: "none",
+										flexDirection: "column",
+										gap: "0.5rem",
+										position: "sticky",
+										insetBlockStart: "calc(var(--ui-app-sticky-top, 3.5rem) + 0.5rem)",
+										maxBlockSize: "calc(100dvh - var(--ui-app-sticky-top, 3.5rem) - 3rem)",
+										overflowY: "auto",
+										overscrollBehavior: "contain",
+										scrollbarWidth: "thin",
+										[`@media ${WITH_PANE}`]: {
+											"[data-delta-workspace]:has([data-main-region] [data-delta-path]) > &": {
+												display: "flex",
+											},
+										},
+									}),
+								]}
+							>
+								<FilesPane nodes={tree} current={file} />
+							</aside>
+							<div mix={[raw({ minInlineSize: 0 })]}>{children}</div>
+						</div>
+						<MainFrameSync root={href()} />
+						<DeltaPalette paths={paths} />
+						<KeyboardHelp id={HELP_ID} labels={HELP_LABELS} groups={HELP_GROUPS} />
+					</AppShell.Main>
+				</AppShell.Content>
 			</AppShell>
 		);
 	};
@@ -470,6 +501,14 @@ export function RepoCounts(handle: Handle<RepoCounts.Props, RepoCounts.Context>)
 	};
 }
 
+/** One tab under a repository screen's title; each tab is a URL. */
+export interface RepoTabLink {
+	href: string;
+	label: string;
+	count?: number;
+	current?: boolean;
+}
+
 namespace RepoHeader {
 	export interface Props {
 		/** The screen's own title, the page's one `h1`. */
@@ -485,7 +524,7 @@ namespace RepoHeader {
 		/** Sticks the header under the top bar and compacts it once the page scrolls under it. */
 		sticky?: boolean;
 		/** Tabs in place of the repository's own, such as a pull request's Conversation and Files. */
-		tabs?: PageHeader.Tab[];
+		tabs?: RepoTabLink[];
 		/** The tab this screen belongs to. */
 		tab: RepoTab;
 		/** The commits on the branch, which the Commits tab counts. */
@@ -514,7 +553,7 @@ export function RepoHeader(handle: Handle<RepoHeader.Props>) {
 		let provided = handle.context.get(RepoCounts);
 		let counts: Record<string, number> = { ...provided?.counts, commits };
 		let hidden = provided?.hidden ?? [];
-		let tabs: PageHeader.Tab[] =
+		let tabs: RepoTabLink[] =
 			handle.props.tabs ??
 			REPO_TABS.filter((entry) => entry.tab === tab || !hidden.includes(entry.tab)).map(
 				(entry) => ({
@@ -524,28 +563,45 @@ export function RepoHeader(handle: Handle<RepoHeader.Props>) {
 					current: entry.tab === tab,
 				}),
 			);
+		let crumbs: Array<{ label: string; href?: string }> = [
+			{ label: COPY.org, href: href() },
+			{ label: COPY.repo, href: trail.length === 0 ? undefined : repoHref() },
+			...trail,
+		];
+		let back =
+			parent ??
+			crumbs
+				.slice(0, -1)
+				.reverse()
+				.find((crumb) => crumb.href);
 		return (
 			<PageHeader
-				title={title}
-				crumbsLabel={COPY.crumbs}
-				crumbs={[
-					{ label: COPY.org, href: href() },
-					{ label: COPY.repo, href: trail.length === 0 ? undefined : repoHref() },
-					...trail,
-				]}
-				parent={parent}
-				description={description}
-				status={status}
 				sticky={sticky}
-				actions={actions}
-				tabs={tabs}
-				tabsLabel={COPY.tabs.label}
-				tabsMore={COPY.tabs.more}
 				mix={[
 					raw({ "& nav[aria-label] a, & h1": { overflowWrap: "anywhere" } }),
 					sticky ? raw({ zIndex: 5 }) : null,
 				]}
-			/>
+			>
+				<PageHeader.Crumbs aria-label={COPY.crumbs}>
+					{crumbs.map((crumb, index) => (
+						<PageHeader.Crumb href={crumb.href} current={index === crumbs.length - 1}>
+							{crumb.label}
+						</PageHeader.Crumb>
+					))}
+				</PageHeader.Crumbs>
+				{back?.href ? <PageHeader.Parent href={back.href}>{back.label}</PageHeader.Parent> : null}
+				<PageHeader.Title>{title}</PageHeader.Title>
+				{status ? <PageHeader.Status>{status}</PageHeader.Status> : null}
+				{actions ? <PageHeader.Actions>{actions}</PageHeader.Actions> : null}
+				{description ? <PageHeader.Description>{description}</PageHeader.Description> : null}
+				<PageHeader.Tabs aria-label={COPY.tabs.label} more={COPY.tabs.more}>
+					{tabs.map((entry) => (
+						<PageHeader.Tab href={entry.href} count={entry.count} current={entry.current}>
+							{entry.label}
+						</PageHeader.Tab>
+					))}
+				</PageHeader.Tabs>
+			</PageHeader>
 		);
 	};
 }

@@ -26,8 +26,9 @@ const CODE = `<Table.Container>
 
 <Table aria-label="Incidents">
 	<Table.Header>…</Table.Header>
-	<Table.Error colSpan={3} action={<LinkButton href={currentUrl} size="sm" variant="outline">Retry</LinkButton>}>
-		Incidents could not load. Request 7f3a2c91.
+	<Table.Error colSpan={3}>
+		<Table.ErrorMessage>Incidents could not load. Request 7f3a2c91.</Table.ErrorMessage>
+		<LinkButton href={currentUrl} size="sm" variant="outline">Retry</LinkButton>
 	</Table.Error>
 </Table>
 
@@ -69,15 +70,11 @@ export default {
 			<Table.Container>
 				<Table aria-label="Incidents">
 					<Header />
-					<Table.Error
-						colSpan={3}
-						action={
-							<LinkButton href="/examples/incidents" size="sm" variant="outline">
-								Retry
-							</LinkButton>
-						}
-					>
-						Incidents could not load. Request 7f3a2c91.
+					<Table.Error colSpan={3}>
+						<Table.ErrorMessage>Incidents could not load. Request 7f3a2c91.</Table.ErrorMessage>
+						<LinkButton href="/examples/incidents" size="sm" variant="outline">
+							Retry
+						</LinkButton>
 					</Table.Error>
 				</Table>
 			</Table.Container>

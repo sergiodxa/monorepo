@@ -83,20 +83,25 @@ export default createAction(routes.docs.changelog, async (ctx) => {
 			>
 				<article mix={[mf("h-feed")]}>
 					<header mix={[vstack({ gap: 3 })]}>
-						<DocsPageHeader
-							crumbs={[
-								{ label: "Documentation", href: routes.docs.index.href() },
-								{ label: "Releases" },
-								{ label: TITLE },
-							]}
-							title={<span mix={[mf("p-name")]}>{TITLE}</span>}
-							description={DESCRIPTION}
-						/>
+						<DocsPageHeader>
+							<DocsPageHeader.Crumbs>
+								<DocsPageHeader.Crumb href={routes.docs.index.href()}>
+									Documentation
+								</DocsPageHeader.Crumb>
+								<DocsPageHeader.Crumb>Releases</DocsPageHeader.Crumb>
+								<DocsPageHeader.Crumb current>{TITLE}</DocsPageHeader.Crumb>
+							</DocsPageHeader.Crumbs>
+							<DocsPageHeader.Title>
+								<span mix={[mf("p-name")]}>{TITLE}</span>
+							</DocsPageHeader.Title>
+							<DocsPageHeader.Description>{DESCRIPTION}</DocsPageHeader.Description>
+						</DocsPageHeader>
 					</header>
 
 					{releases.length === 0 ? (
 						<div mix={[m("2.5rem", 0, 0, 0)]}>
-							<Callout kind="note" label="Note">
+							<Callout kind="note">
+								<Callout.Title>Note</Callout.Title>
 								<p mix={[m(0)]}>
 									The releases could not be read just now. Every one of them is published in full{" "}
 									<a href={RELEASES_HREF} mix={[fg("brand")]} rel="noreferrer">

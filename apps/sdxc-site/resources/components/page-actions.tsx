@@ -33,19 +33,33 @@ export default function PageActions(handle: Handle<PageActions.Props>) {
 		let { markdownHref, markdownUrl, sourceUrl } = handle.props;
 
 		return (
-			<SharedPageActions
-				markdownHref={markdownHref}
-				labels={{
-					copy: "Copy page",
-					copied: "Copied",
-					failed: "Could not copy the page",
-					more: "Open this page elsewhere",
-				}}
-				links={buildOpenLinks(markdownHref, markdownUrl, sourceUrl).map((link) => ({
-					...link,
-					external: true,
-				}))}
-			/>
+			<SharedPageActions>
+				<SharedPageActions.Copy
+					href={markdownHref}
+					copied="Copied"
+					failed="Could not copy the page"
+				>
+					Copy page
+				</SharedPageActions.Copy>
+				<SharedPageActions.More aria-label="Open this page elsewhere" />
+				<SharedPageActions.Menu aria-label="Open this page elsewhere">
+					{buildOpenLinks(markdownHref, markdownUrl, sourceUrl).map((link) => (
+						<SharedPageActions.Link
+							key={link.href}
+							href={link.href}
+							target="_blank"
+							rel="noopener noreferrer"
+						>
+							<SharedPageActions.LinkText>
+								<SharedPageActions.LinkTitle>{link.label}</SharedPageActions.LinkTitle>
+								<SharedPageActions.LinkDescription>
+									{link.description}
+								</SharedPageActions.LinkDescription>
+							</SharedPageActions.LinkText>
+						</SharedPageActions.Link>
+					))}
+				</SharedPageActions.Menu>
+			</SharedPageActions>
 		);
 	};
 }

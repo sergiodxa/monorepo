@@ -196,8 +196,8 @@ describe("GET /docs/*slug", () => {
 	test("draws a note and a warning alert as labelled asides rather than as a quote", async () => {
 		let body = await (await fetchApp("/docs/sdxc/deploy")).text();
 
-		expect(body).toContain('aria-label="Note"');
-		expect(body).toContain('aria-label="Warning"');
+		expect(body).toMatch(/<aside aria-labelledby="([^"]+)"[\s\S]*?id="\1"[^>]*>[\s\S]*?Note</);
+		expect(body).toMatch(/data-kind="warning"[\s\S]*?data-slot="callout-title"[\s\S]*?Warning</);
 		expect(body).not.toContain("[!WARNING]");
 	});
 });

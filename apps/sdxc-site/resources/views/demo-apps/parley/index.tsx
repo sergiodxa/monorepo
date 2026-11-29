@@ -170,7 +170,10 @@ function notFound(collapsed: boolean): DemoAppScreen {
 		status: 404,
 		body: (
 			<ParleyPane collapsed={collapsed} title="Not found" back={href()}>
-				<Empty icon={<CompassIcon />}>
+				<Empty>
+					<Empty.Icon>
+						<CompassIcon />
+					</Empty.Icon>
 					<Empty.Title>Nothing lives at this address</Empty.Title>
 					<Empty.Description>
 						The channel may have been archived, or the link is mistyped. Home has everything new.

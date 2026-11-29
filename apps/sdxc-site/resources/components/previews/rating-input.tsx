@@ -12,11 +12,12 @@ import { RatingInput } from "@sdxc/ui";
 const CODE = `<form method="post" action="/reviews">
 	<RatingInput
 		name="rating"
-		legend="How would you rate this print?"
 		value={4}
 		required
 		labels={["1 star — Poor", "2 stars — Fair", "3 stars — Good", "4 stars — Great", "5 stars — Excellent"]}
-	/>
+	>
+		<RatingInput.Legend>How would you rate this print?</RatingInput.Legend>
+	</RatingInput>
 </form>`;
 
 /** One name per star, lowest first. */
@@ -33,13 +34,9 @@ export default {
 	code: CODE,
 	render: () => (
 		<form method="post" action="#review">
-			<RatingInput
-				name="rating"
-				legend="How would you rate this print?"
-				value={4}
-				required
-				labels={LABELS}
-			/>
+			<RatingInput name="rating" value={4} required labels={LABELS}>
+				<RatingInput.Legend>How would you rate this print?</RatingInput.Legend>
+			</RatingInput>
 		</form>
 	),
 };

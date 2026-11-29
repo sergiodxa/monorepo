@@ -459,11 +459,16 @@ export default function MurmurShell(handle: Handle<MurmurShell.Props>) {
 						return (
 							<TabBar.Item
 								href={href(destination.page)}
-								icon={<Icon />}
-								label={destination.id === "library" ? "Library" : destination.label}
 								current={destination.id === current}
 								data-main-nav={destination.id}
-							/>
+							>
+								<TabBar.ItemIcon>
+									<Icon />
+								</TabBar.ItemIcon>
+								<TabBar.ItemLabel>
+									{destination.id === "library" ? "Library" : destination.label}
+								</TabBar.ItemLabel>
+							</TabBar.Item>
 						);
 					})}
 				</TabBar>

@@ -10,7 +10,7 @@
 import type { FrameHandle, Handle, RemixNode } from "remix/component";
 
 import { raw } from "@sdxc/u/general";
-import { OptimisticToggle } from "@sdxc/ui/app/optimistic-toggle";
+import { OptimisticToggleBehavior } from "@sdxc/ui/app/optimistic-toggle";
 import { CharacterCount } from "@sdxc/ui/character-count";
 import { themeScope } from "@sdxc/ui/styles";
 import { http, HttpResponse } from "msw";
@@ -61,7 +61,7 @@ const ISLANDS: Record<string, Function> = {
 	CopyLink,
 	EmojiTextarea,
 	FeedKeys,
-	OptimisticToggle,
+	OptimisticToggleBehavior,
 };
 
 /** Every frame load the page asked for, in order, with the frame name it was aimed at. */

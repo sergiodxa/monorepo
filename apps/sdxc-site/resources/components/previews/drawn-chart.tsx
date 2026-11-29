@@ -13,7 +13,6 @@ import { DrawnChart } from "@sdxc/ui/landing";
 const CODE = `<DrawnChart
 	aria-label="Median time between checks, by how often a feed posts"
 	pauseLabel="Pause the animation"
-	metric={{ value: 18240, suffix: " feeds", label: "Checked in the last hour" }}
 	series={[
 		{ label: "Posts several times an hour", value: 15, display: "15 min" },
 		{ label: "Posts hourly", value: 30, display: "30 min" },
@@ -21,8 +20,12 @@ const CODE = `<DrawnChart
 		{ label: "Posts daily or less", value: 240, display: "4 h" },
 	]}
 	highlight={0}
-	footnote="Median over the last 30 days"
-/>`;
+>
+	<DrawnChart.Metric value={18240} suffix=" feeds">
+		Checked in the last hour
+	</DrawnChart.Metric>
+	<DrawnChart.Footnote>Median over the last 30 days</DrawnChart.Footnote>
+</DrawnChart>`;
 
 /** What the preview registry reads: the source to show, and the figure to draw. */
 export default {
@@ -33,7 +36,6 @@ export default {
 			<DrawnChart
 				aria-label="Median time between checks, by how often a feed posts"
 				pauseLabel="Pause the animation"
-				metric={{ value: 18240, suffix: " feeds", label: "Checked in the last hour" }}
 				series={[
 					{ label: "Posts several times an hour", value: 15, display: "15 min" },
 					{ label: "Posts hourly", value: 30, display: "30 min" },
@@ -41,8 +43,12 @@ export default {
 					{ label: "Posts daily or less", value: 240, display: "4 h" },
 				]}
 				highlight={0}
-				footnote="Median over the last 30 days"
-			/>
+			>
+				<DrawnChart.Metric value={18240} suffix=" feeds">
+					Checked in the last hour
+				</DrawnChart.Metric>
+				<DrawnChart.Footnote>Median over the last 30 days</DrawnChart.Footnote>
+			</DrawnChart>
 		</div>
 	),
 };

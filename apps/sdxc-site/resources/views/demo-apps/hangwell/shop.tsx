@@ -77,89 +77,121 @@ function Filters(handle: Handle<Filters.Props>) {
 		if (sort !== null) keep.sort = sort;
 		let selected = query.filters;
 		return (
-			<FacetFilters id={id} action={base} keep={keep} labels={{ apply: "Show results" }}>
+			<FacetFilters id={id} action={base} keep={keep}>
 				{query.collection?.kind === "style" ? null : (
-					<FacetFilters.Group title="Style">
-						{counts.style.map((option) => (
-							<FacetFilters.Check
-								name="style"
-								value={option.value}
-								label={STYLES.find((style) => style.id === option.value)?.name ?? option.value}
-								count={option.count}
-								checked={option.selected}
-							/>
-						))}
+					<FacetFilters.Group>
+						<FacetFilters.Title>Style</FacetFilters.Title>
+						<FacetFilters.Options>
+							{counts.style.map((option) => (
+								<FacetFilters.Check
+									name="style"
+									value={option.value}
+									count={option.count}
+									checked={option.selected}
+								>
+									{STYLES.find((style) => style.id === option.value)?.name ?? option.value}
+								</FacetFilters.Check>
+							))}
+						</FacetFilters.Options>
 					</FacetFilters.Group>
 				)}
-				<FacetFilters.Group title="Colour">
-					{counts.color.map((option) => (
-						<FacetFilters.Check
-							name="color"
-							value={option.value}
-							label={findPaint(option.value)?.name ?? option.value}
-							swatch={findPaint(option.value)?.color}
-							count={option.count}
-							checked={option.selected}
-						/>
-					))}
+				<FacetFilters.Group>
+					<FacetFilters.Title>Colour</FacetFilters.Title>
+					<FacetFilters.Options>
+						{counts.color.map((option) => (
+							<FacetFilters.Check
+								name="color"
+								value={option.value}
+								swatch={findPaint(option.value)?.color}
+								count={option.count}
+								checked={option.selected}
+							>
+								{findPaint(option.value)?.name ?? option.value}
+							</FacetFilters.Check>
+						))}
+					</FacetFilters.Options>
 				</FacetFilters.Group>
-				<FacetFilters.Group title="Price">
-					<FacetFilters.Range
-						minName="price_min"
-						maxName="price_max"
-						min={selected.price.min}
-						max={selected.price.max}
-						prefix="€"
-						labels={{ min: "Lowest price, euros", max: "Highest price, euros" }}
-						buckets={counts.price.buckets.map((bucket) => ({
-							label: rangeLabel(bucket.min, bucket.max),
-							count: bucket.count,
-							selected: bucket.selected,
-							href: shopLink(base, url.searchParams, {
-								...selected,
-								price: bucket.selected
-									? { min: null, max: null }
-									: { min: bucket.min, max: bucket.max },
-							}),
-						}))}
-					/>
+				<FacetFilters.Group>
+					<FacetFilters.Title>Price</FacetFilters.Title>
+					<FacetFilters.Options>
+						<FacetFilters.Range>
+							<FacetFilters.Bound name="price_min" value={selected.price.min} prefix="€">
+								Lowest price, euros
+							</FacetFilters.Bound>
+							<FacetFilters.Bound name="price_max" value={selected.price.max} prefix="€">
+								Highest price, euros
+							</FacetFilters.Bound>
+							{counts.price.buckets.length === 0 ? null : (
+								<FacetFilters.Buckets>
+									{counts.price.buckets.map((bucket) => (
+										<FacetFilters.Bucket
+											count={bucket.count}
+											selected={bucket.selected}
+											href={shopLink(base, url.searchParams, {
+												...selected,
+												price: bucket.selected
+													? { min: null, max: null }
+													: { min: bucket.min, max: bucket.max },
+											})}
+										>
+											{rangeLabel(bucket.min, bucket.max)}
+										</FacetFilters.Bucket>
+									))}
+								</FacetFilters.Buckets>
+							)}
+						</FacetFilters.Range>
+					</FacetFilters.Options>
 				</FacetFilters.Group>
-				<FacetFilters.Group title="Availability">
-					<FacetFilters.Toggle
-						name="ready"
-						label="Framed, ready to ship"
-						count={counts.framed.count}
-						checked={counts.framed.selected}
-					/>
-					<FacetFilters.Toggle
-						name="sale"
-						label="On sale"
-						count={counts.sale.count}
-						checked={counts.sale.selected}
-					/>
+				<FacetFilters.Group>
+					<FacetFilters.Title>Availability</FacetFilters.Title>
+					<FacetFilters.Options>
+						<FacetFilters.Toggle
+							name="ready"
+							count={counts.framed.count}
+							checked={counts.framed.selected}
+						>
+							Framed, ready to ship
+						</FacetFilters.Toggle>
+						<FacetFilters.Toggle
+							name="sale"
+							count={counts.sale.count}
+							checked={counts.sale.selected}
+						>
+							On sale
+						</FacetFilters.Toggle>
+					</FacetFilters.Options>
 				</FacetFilters.Group>
-				<FacetFilters.Group title="Orientation" open={false}>
-					{counts.orientation.map((option) => (
-						<FacetFilters.Check
-							name="orientation"
-							value={option.value}
-							label={option.value === "portrait" ? "Portrait" : "Landscape"}
-							count={option.count}
-							checked={option.selected}
-						/>
-					))}
+				<FacetFilters.Group open={false}>
+					<FacetFilters.Title>Orientation</FacetFilters.Title>
+					<FacetFilters.Options>
+						{counts.orientation.map((option) => (
+							<FacetFilters.Check
+								name="orientation"
+								value={option.value}
+								count={option.count}
+								checked={option.selected}
+							>
+								{option.value === "portrait" ? "Portrait" : "Landscape"}
+							</FacetFilters.Check>
+						))}
+					</FacetFilters.Options>
 				</FacetFilters.Group>
-				<FacetFilters.Group title="Artist" open={selected.artist.length > 0}>
-					{counts.artist.map((option) => (
-						<FacetFilters.Check
-							name="artist"
-							value={option.value}
-							label={ARTISTS.find((artist) => artist.id === option.value)?.name ?? option.value}
-							count={option.count}
-							checked={option.selected}
-						/>
-					))}
+				<FacetFilters.Group open={selected.artist.length > 0}>
+					<FacetFilters.Title>Artist</FacetFilters.Title>
+					<FacetFilters.Options>
+						{counts.artist.map((option) => (
+							<FacetFilters.Check
+								name="artist"
+								value={option.value}
+								count={option.count}
+								checked={option.selected}
+							>
+								{ARTISTS.find((artist) => artist.id === option.value)?.name ?? option.value}
+							</FacetFilters.Check>
+						))}
+					</FacetFilters.Options>
 				</FacetFilters.Group>
+				<FacetFilters.Apply>Show results</FacetFilters.Apply>
 			</FacetFilters>
 		);
 	};
@@ -295,23 +327,31 @@ export default function ShopPage(handle: Handle<ShopPage.Props>) {
 									{[...sortParams.entries()].map(([name, value]) => (
 										<input type="hidden" name={name} value={value} />
 									))}
-									<SortSelect
-										name="sort"
-										value={query.sort.id}
-										label="Sort by"
-										options={SORTS.map((entry) => ({ value: entry.id, label: entry.label }))}
-									/>
+									<SortSelect>
+										<SortSelect.Label>Sort by</SortSelect.Label>
+										<SortSelect.Select name="sort">
+											{SORTS.map((entry) => (
+												<option value={entry.id} selected={entry.id === query.sort.id}>
+													{entry.label}
+												</option>
+											))}
+										</SortSelect.Select>
+										<SortSelect.Submit />
+									</SortSelect>
 									<noscript>
 										<button type="submit">Sort</button>
 									</noscript>
 								</form>
 							</div>
 						</div>
-						<FacetFilters.Applied
-							label="Applied filters"
-							chips={chips}
-							clear={chips.length === 0 ? undefined : { label: "Clear all", href: clearHref }}
-						/>
+						{chips.length === 0 ? null : (
+							<FacetFilters.Applied aria-label="Applied filters">
+								{chips.map((chip) => (
+									<FacetFilters.Chip href={chip.href}>{chip.label}</FacetFilters.Chip>
+								))}
+								<FacetFilters.Clear href={clearHref}>Clear all</FacetFilters.Clear>
+							</FacetFilters.Applied>
+						)}
 						{result.total === 0 ? (
 							<NoResults clearHref={clearHref} />
 						) : (

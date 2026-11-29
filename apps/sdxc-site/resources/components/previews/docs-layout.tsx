@@ -56,18 +56,45 @@ const SECTIONS = [
 ];
 
 /** The source the page shows, matching the markup below. */
-const CODE = `<DocsLayout
-	sidebar={<DocsNav tree={tree} activePath={url.pathname} />}
-	toc={anchors}
-	tocLabel="On this page"
-	menuLabel="Menu"
-	drawerLabel="Documentation"
-	closeLabel="Close menu"
-	header={<SiteHeader … />}
-	stickyTop="4rem"
->
-	<h1>Install the CLI</h1>
-	…
+const CODE = `<DocsLayout toc={anchors} stickyTop="4rem">
+	<DocsLayout.Header>
+		<SiteHeader>
+			<SiteHeader.Brand>
+				<a href="/">Acme</a>
+			</SiteHeader.Brand>
+			<SiteHeader.Nav>
+				<SiteHeader.Link href="/docs">Docs</SiteHeader.Link>
+			</SiteHeader.Nav>
+			<SiteHeader.Actions>…</SiteHeader.Actions>
+		</SiteHeader>
+	</DocsLayout.Header>
+	<DocsLayout.Shell>
+		<DocsLayout.Sidebar>
+			<DocsNav tree={tree} activePath={url.pathname} />
+		</DocsLayout.Sidebar>
+		<DocsLayout.Content>
+			<DocsLayout.Bar>
+				<DocsLayout.Menu>Menu</DocsLayout.Menu>
+				<DocsLayout.BarOutline>On this page</DocsLayout.BarOutline>
+			</DocsLayout.Bar>
+			<DocsLayout.Article>
+				<h1>Install the CLI</h1>
+				…
+			</DocsLayout.Article>
+		</DocsLayout.Content>
+		<DocsLayout.Rail>
+			<DocsLayout.Outline>On this page</DocsLayout.Outline>
+		</DocsLayout.Rail>
+	</DocsLayout.Shell>
+	<DocsLayout.Drawer aria-label="Documentation">
+		<DocsLayout.DrawerHeader>
+			<DocsLayout.DrawerTitle>Documentation</DocsLayout.DrawerTitle>
+			<DocsLayout.DrawerClose aria-label="Close menu" />
+		</DocsLayout.DrawerHeader>
+		<DocsLayout.DrawerContent>
+			<DocsNav tree={tree} activePath={url.pathname} />
+		</DocsLayout.DrawerContent>
+	</DocsLayout.Drawer>
 </DocsLayout>`;
 
 /** What the preview registry reads: the source to show, and the shell to draw. */
@@ -77,26 +104,47 @@ export default {
 	viewports: true,
 	render: () => (
 		<DocsLayout
-			sidebar={<DocsNav tree={TREE} activePath="#cli" />}
 			toc={SECTIONS.map((section) => ({ id: section.id, text: section.title, level: 2 }))}
-			tocLabel="On this page"
-			menuLabel="Menu"
-			drawerLabel="Documentation"
-			closeLabel="Close menu"
 			drawerId="docs-layout-preview-drawer"
-			main={false}
 		>
-			<div mix={[vstack({ gap: 6 })]}>
-				<h1 mix={[m(0), text("3xl"), weight("bold"), fg("neutral.emphasis")]}>Install the CLI</h1>
-				{SECTIONS.map((section) => (
-					<section key={section.id} mix={[vstack({ gap: 2 })]}>
-						<h2 id={section.id} mix={[m(0), text("xl"), weight("semibold")]}>
-							{section.title}
-						</h2>
-						<p mix={[m(0), fg("neutral")]}>{section.body}</p>
-					</section>
-				))}
-			</div>
+			<DocsLayout.Shell>
+				<DocsLayout.Sidebar>
+					<DocsNav tree={TREE} activePath="#cli" />
+				</DocsLayout.Sidebar>
+				<DocsLayout.Content>
+					<DocsLayout.Bar>
+						<DocsLayout.Menu>Menu</DocsLayout.Menu>
+						<DocsLayout.BarOutline>On this page</DocsLayout.BarOutline>
+					</DocsLayout.Bar>
+					<DocsLayout.Article main={false}>
+						<div mix={[vstack({ gap: 6 })]}>
+							<h1 mix={[m(0), text("3xl"), weight("bold"), fg("neutral.emphasis")]}>
+								Install the CLI
+							</h1>
+							{SECTIONS.map((section) => (
+								<section key={section.id} mix={[vstack({ gap: 2 })]}>
+									<h2 id={section.id} mix={[m(0), text("xl"), weight("semibold")]}>
+										{section.title}
+									</h2>
+									<p mix={[m(0), fg("neutral")]}>{section.body}</p>
+								</section>
+							))}
+						</div>
+					</DocsLayout.Article>
+				</DocsLayout.Content>
+				<DocsLayout.Rail>
+					<DocsLayout.Outline>On this page</DocsLayout.Outline>
+				</DocsLayout.Rail>
+			</DocsLayout.Shell>
+			<DocsLayout.Drawer aria-label="Documentation">
+				<DocsLayout.DrawerHeader>
+					<DocsLayout.DrawerTitle>Documentation</DocsLayout.DrawerTitle>
+					<DocsLayout.DrawerClose aria-label="Close menu" />
+				</DocsLayout.DrawerHeader>
+				<DocsLayout.DrawerContent>
+					<DocsNav tree={TREE} activePath="#cli" />
+				</DocsLayout.DrawerContent>
+			</DocsLayout.Drawer>
 		</DocsLayout>
 	),
 };

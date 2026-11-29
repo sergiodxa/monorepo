@@ -13,18 +13,20 @@ import { SiteHeader } from "@sdxc/ui/landing";
 import { BeaconLogo } from "~/resources/components/previews/site-header";
 
 /** The source the page shows, matching the markup below. */
-const CODE = `<SiteHeader
-	variant="floating"
-	collapseAt="lg"
-	brand={<a href="/" aria-label="Beacon home"><BeaconLogo /></a>}
-	items={[
-		{ label: "Features", href: "/features" },
-		{ label: "Pricing", href: "/pricing", current: true },
-		{ label: "Changelog", href: "/changelog" },
-	]}
-	actions={[{ label: "Log in", href: "/login" }]}
-	cta={{ label: "Start free", href: "/signup" }}
-/>`;
+const CODE = `<SiteHeader variant="floating" collapseAt="lg">
+	<SiteHeader.Brand>
+		<a href="/" aria-label="Beacon home"><BeaconLogo /></a>
+	</SiteHeader.Brand>
+	<SiteHeader.Nav>
+		<SiteHeader.Link href="/features">Features</SiteHeader.Link>
+		<SiteHeader.Link href="/pricing" aria-current="page">Pricing</SiteHeader.Link>
+		<SiteHeader.Link href="/changelog">Changelog</SiteHeader.Link>
+	</SiteHeader.Nav>
+	<SiteHeader.Actions>
+		<SiteHeader.Action href="/login">Log in</SiteHeader.Action>
+		<SiteHeader.Action href="/signup" variant="primary">Start free</SiteHeader.Action>
+	</SiteHeader.Actions>
+</SiteHeader>`;
 
 /** What the preview registry reads: the title, the source to show, and the header to draw. */
 export default {
@@ -33,21 +35,25 @@ export default {
 	flush: true,
 	viewports: true,
 	render: () => (
-		<SiteHeader
-			variant="floating"
-			collapseAt="lg"
-			brand={
+		<SiteHeader variant="floating" collapseAt="lg">
+			<SiteHeader.Brand>
 				<a href="#top" aria-label="Beacon home" mix={[fg("neutral.emphasis")]}>
 					<BeaconLogo />
 				</a>
-			}
-			items={[
-				{ label: "Features", href: "#features" },
-				{ label: "Pricing", href: "#pricing", current: true },
-				{ label: "Changelog", href: "#changelog" },
-			]}
-			actions={[{ label: "Log in", href: "#login" }]}
-			cta={{ label: "Start free", href: "#signup" }}
-		/>
+			</SiteHeader.Brand>
+			<SiteHeader.Nav>
+				<SiteHeader.Link href="#features">Features</SiteHeader.Link>
+				<SiteHeader.Link href="#pricing" aria-current="page">
+					Pricing
+				</SiteHeader.Link>
+				<SiteHeader.Link href="#changelog">Changelog</SiteHeader.Link>
+			</SiteHeader.Nav>
+			<SiteHeader.Actions>
+				<SiteHeader.Action href="#login">Log in</SiteHeader.Action>
+				<SiteHeader.Action href="#signup" variant="primary">
+					Start free
+				</SiteHeader.Action>
+			</SiteHeader.Actions>
+		</SiteHeader>
 	),
 };

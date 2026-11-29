@@ -8,7 +8,7 @@
 
 import type { RemixNode } from "remix/component";
 
-import { TestimonialBand } from "@sdxc/ui/landing";
+import { LandingHeader, TestimonialBand } from "@sdxc/ui/landing";
 
 import { renderNearView } from "~/resources/views/demos/near-view";
 
@@ -83,35 +83,37 @@ const REVIEWS: readonly Review[] = [
  */
 export default function BookTestimonials() {
 	return () => (
-		<TestimonialBand
-			id="reviews"
-			mix={[renderNearView(960, 1805)]}
-			columns={3}
-			eyebrow="Reader reviews"
-			title="Readers who now notice everything"
-			description={
-				<>
+		<TestimonialBand id="reviews" mix={[renderNearView(960, 1805)]} columns={3}>
+			<LandingHeader>
+				<LandingHeader.Eyebrow>Reader reviews</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Readers who now notice everything</LandingHeader.Title>
+				<LandingHeader.Description>
 					Rated 4.9 out of 5 by 1,260 readers. <strong>A warning</strong>: you will start spotting
 					widows on restaurant menus.
-				</>
-			}
-			featured={
-				<TestimonialBand.Quote
-					variant="featured"
-					name="Noor Haddad"
-					jobTitle="Head of design, Fieldnote"
-				>
+				</LandingHeader.Description>
+			</LandingHeader>
+			<TestimonialBand.Quote variant="featured">
+				<TestimonialBand.Text>
 					We rebuilt our reading view from chapter 2 alone. Session length on long articles went up
 					by a third, and nobody on the team could say what had changed. That is what good type
 					does.
-				</TestimonialBand.Quote>
-			}
-		>
-			{REVIEWS.map((review) => (
-				<TestimonialBand.Quote key={review.name} name={review.name} jobTitle={review.jobTitle}>
-					{review.quote}
-				</TestimonialBand.Quote>
-			))}
+				</TestimonialBand.Text>
+				<TestimonialBand.Caption>
+					<TestimonialBand.Name>Noor Haddad</TestimonialBand.Name>
+					<TestimonialBand.JobTitle>Head of design, Fieldnote</TestimonialBand.JobTitle>
+				</TestimonialBand.Caption>
+			</TestimonialBand.Quote>
+			<TestimonialBand.Quotes>
+				{REVIEWS.map((review) => (
+					<TestimonialBand.Quote key={review.name}>
+						<TestimonialBand.Text>{review.quote}</TestimonialBand.Text>
+						<TestimonialBand.Caption>
+							<TestimonialBand.Name>{review.name}</TestimonialBand.Name>
+							<TestimonialBand.JobTitle>{review.jobTitle}</TestimonialBand.JobTitle>
+						</TestimonialBand.Caption>
+					</TestimonialBand.Quote>
+				))}
+			</TestimonialBand.Quotes>
 		</TestimonialBand>
 	);
 }

@@ -17,43 +17,48 @@ import { CodeTabs } from "@sdxc/ui/docs";
 const LABELS = { copy: "Copy code", copied: "Copied" };
 
 /** The source the page shows, matching the markup below. */
-const CODE = `<CodeTabs
-	syncKey="framework"
-	aria-label="Framework"
-	tabs={[
-		{ label: "Remix", value: "remix", children: <CodeBlock title="app/routes.ts" language="ts" code={remixRoutes} labels={labels} /> },
-		{ label: "Hono", value: "hono", children: <CodeBlock title="src/index.ts" language="ts" code={honoApp} labels={labels} /> },
-	]}
-/>`;
+const CODE = `<CodeTabs syncKey="framework" selected="remix">
+	<CodeTabs.List aria-label="Framework">
+		<CodeTabs.Tab value="remix">Remix</CodeTabs.Tab>
+		<CodeTabs.Tab value="hono">Hono</CodeTabs.Tab>
+	</CodeTabs.List>
+	<CodeTabs.Panels>
+		<CodeTabs.Panel value="remix">
+			<CodeBlock language="ts" code={remixRoutes} labels={labels}>…</CodeBlock>
+		</CodeTabs.Panel>
+		<CodeTabs.Panel value="hono">
+			<CodeBlock language="ts" code={honoApp} labels={labels}>…</CodeBlock>
+		</CodeTabs.Panel>
+	</CodeTabs.Panels>
+</CodeTabs>`;
 
 /** One set of tabs; the preview draws two to show them switching together. */
 function FrameworkTabs(handle: Handle<{ routes: string; app: string }>) {
 	return () => (
-		<CodeTabs
-			syncKey="framework"
-			aria-label="Framework"
-			tabs={[
-				{
-					label: "Remix",
-					value: "remix",
-					children: (
-						<CodeBlock
-							title="app/routes.ts"
-							language="ts"
-							code={handle.props.routes}
-							labels={LABELS}
-						/>
-					),
-				},
-				{
-					label: "Hono",
-					value: "hono",
-					children: (
-						<CodeBlock title="src/index.ts" language="ts" code={handle.props.app} labels={LABELS} />
-					),
-				},
-			]}
-		/>
+		<CodeTabs syncKey="framework" selected="remix">
+			<CodeTabs.List aria-label="Framework">
+				<CodeTabs.Tab value="remix">Remix</CodeTabs.Tab>
+				<CodeTabs.Tab value="hono">Hono</CodeTabs.Tab>
+			</CodeTabs.List>
+			<CodeTabs.Panels>
+				<CodeTabs.Panel value="remix">
+					<CodeBlock language="ts" code={handle.props.routes} labels={LABELS}>
+						<CodeBlock.Header>
+							<CodeBlock.Title>app/routes.ts</CodeBlock.Title>
+							<CodeBlock.Copy />
+						</CodeBlock.Header>
+					</CodeBlock>
+				</CodeTabs.Panel>
+				<CodeTabs.Panel value="hono">
+					<CodeBlock language="ts" code={handle.props.app} labels={LABELS}>
+						<CodeBlock.Header>
+							<CodeBlock.Title>src/index.ts</CodeBlock.Title>
+							<CodeBlock.Copy />
+						</CodeBlock.Header>
+					</CodeBlock>
+				</CodeTabs.Panel>
+			</CodeTabs.Panels>
+		</CodeTabs>
 	);
 }
 

@@ -140,15 +140,19 @@ export function HomeScreen() {
 
 		return (
 			<div mix={[vstack({ gap: 6, align: "stretch" })]}>
-				<PageHeader
-					title={<SerifTitle>Good morning, Maya</SerifTitle>}
-					description={`${draftCount} drafts in progress and ${queued.length} posts queued. The next one goes out ${nextOut ? "in two days" : "when you schedule it"}.`}
-					primaryAction={
+				<PageHeader>
+					<PageHeader.Title>
+						<SerifTitle>Good morning, Maya</SerifTitle>
+					</PageHeader.Title>
+					<PageHeader.Actions>
 						<LinkButton href={href("posts/new")} color="brand" size="sm">
 							New post
 						</LinkButton>
-					}
-				/>
+					</PageHeader.Actions>
+					<PageHeader.Description>
+						{`${draftCount} drafts in progress and ${queued.length} posts queued. The next one goes out ${nextOut ? "in two days" : "when you schedule it"}.`}
+					</PageHeader.Description>
+				</PageHeader>
 				<DemoAppFrame app={SLUG} part="home/stats" fallback={<StatsPlaceholder />} />
 				<HeadingScope level={2}>
 					<div
@@ -231,8 +235,9 @@ export function HomeStats(handle: Handle<HomePartProps>) {
 						<StatCard.Label>{stat.label}</StatCard.Label>
 						<StatCard.Value>{stat.count(now)}</StatCard.Value>
 						{stat.delta === undefined ? null : (
-							<StatCard.Delta trend="up" comparison={stat.delta.comparison}>
-								{stat.delta.value}
+							<StatCard.Delta trend="up">
+								<StatCard.Change>{stat.delta.value}</StatCard.Change>
+								<StatCard.Comparison>{stat.delta.comparison}</StatCard.Comparison>
 							</StatCard.Delta>
 						)}
 						{stat.footer === undefined ? null : <StatCard.Footer>{stat.footer}</StatCard.Footer>}
@@ -257,12 +262,9 @@ export function StatsPlaceholder() {
 						<TextBar width="1.5ch" />
 					</StatCard.Value>
 					{stat.delta === undefined ? null : (
-						<StatCard.Delta
-							trend="up"
-							comparison={stat.delta.comparison}
-							mix={[raw({ visibility: "hidden" })]}
-						>
-							{stat.delta.value}
+						<StatCard.Delta trend="up" mix={[raw({ visibility: "hidden" })]}>
+							<StatCard.Change>{stat.delta.value}</StatCard.Change>
+							<StatCard.Comparison>{stat.delta.comparison}</StatCard.Comparison>
 						</StatCard.Delta>
 					)}
 					{stat.footer === undefined ? null : <StatCard.Footer>{stat.footer}</StatCard.Footer>}
@@ -358,10 +360,13 @@ export function ActivityFeed(handle: Handle<HomePartProps>) {
 				{ACTIVITY.slice(0, VISIBLE_ACTIVITY).map((entry) => (
 					<ActivityEvent entry={entry} now={now} />
 				))}
-				<Timeline.More summary={`${ACTIVITY.length - VISIBLE_ACTIVITY} more events`}>
-					{ACTIVITY.slice(VISIBLE_ACTIVITY).map((entry) => (
-						<ActivityEvent entry={entry} now={now} />
-					))}
+				<Timeline.More>
+					<Timeline.Summary>{`${ACTIVITY.length - VISIBLE_ACTIVITY} more events`}</Timeline.Summary>
+					<Timeline.MoreList>
+						{ACTIVITY.slice(VISIBLE_ACTIVITY).map((entry) => (
+							<ActivityEvent entry={entry} now={now} />
+						))}
+					</Timeline.MoreList>
 				</Timeline.More>
 			</Timeline>
 		);
@@ -407,7 +412,9 @@ export function ReaderComments() {
 							Retry
 						</LinkButton>
 					</Empty.Action>
-					<Empty.RequestId label="Request ID">req_7f3a9c21e0</Empty.RequestId>
+					<Empty.RequestId>
+						Request ID <Empty.RequestIdValue>req_7f3a9c21e0</Empty.RequestIdValue>
+					</Empty.RequestId>
 				</Empty>
 			</HeadingScope>
 		</div>
@@ -605,24 +612,28 @@ function ActivityEvent(handle: Handle<ActivityEventProps>) {
 		let author = findAuthor(entry.authorId);
 		let post = POSTS.find((candidate) => candidate.id === entry.postId);
 		return (
-			<Timeline.Event
-				icon={ACTIVITY_ICON[entry.kind]()}
-				tone={entry.tone}
-				avatar={<Initials author={author} />}
-				actor={author.name}
-				time={
-					<RelativeTime
-						date={minutesBefore(now, entry.minutesAgo)}
-						now={now}
-						locale="en-US"
-						local
-					/>
-				}
-			>
-				{`${entry.verb} `}
-				<a href={href(`posts/${entry.postId}`)} mix={[fg("neutral.emphasis"), font("serif")]}>
-					{post?.title ?? entry.postId}
-				</a>
+			<Timeline.Event tone={entry.tone}>
+				<Timeline.Icon>{ACTIVITY_ICON[entry.kind]()}</Timeline.Icon>
+				<Timeline.Line>
+					<Timeline.Avatar>
+						<Initials author={author} />
+					</Timeline.Avatar>
+					<Timeline.Actor>{author.name}</Timeline.Actor>
+					<Timeline.Description>
+						{`${entry.verb} `}
+						<a href={href(`posts/${entry.postId}`)} mix={[fg("neutral.emphasis"), font("serif")]}>
+							{post?.title ?? entry.postId}
+						</a>
+					</Timeline.Description>
+					<Timeline.Time>
+						<RelativeTime
+							date={minutesBefore(now, entry.minutesAgo)}
+							now={now}
+							locale="en-US"
+							local
+						/>
+					</Timeline.Time>
+				</Timeline.Line>
 			</Timeline.Event>
 		);
 	};

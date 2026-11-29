@@ -272,7 +272,10 @@ export function NotificationsScreen(handle: Handle<NotificationsScreen.Props>) {
 				}
 			>
 				{shown.length === 0 ? (
-					<Empty kind="cleared" icon={<AtSignIcon />}>
+					<Empty kind="cleared">
+						<Empty.Icon>
+							<AtSignIcon />
+						</Empty.Icon>
 						<Empty.Title>Nothing to see here yet</Empty.Title>
 						<Empty.Description>When someone mentions you, you'll find it here.</Empty.Description>
 					</Empty>

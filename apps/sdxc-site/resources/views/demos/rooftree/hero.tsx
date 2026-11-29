@@ -16,7 +16,7 @@ import { combine, raw } from "@sdxc/u/general";
 import { container, hstack, vstack } from "@sdxc/u/layout";
 import { at, dark, motionSafe } from "@sdxc/u/responsive";
 import { leading, text, weight } from "@sdxc/u/typography";
-import { AccentText, LandingHero, LogoCloud, MotionLoop } from "@sdxc/ui/landing";
+import { AccentText, LandingHeader, LandingHero, LogoCloud, MotionLoop } from "@sdxc/ui/landing";
 
 import { Masthead, MASTHEADS } from "~/resources/views/demos/rooftree/brand";
 import { Initials } from "~/resources/views/demos/rooftree/phone";
@@ -37,40 +37,39 @@ const DRIFT_KEYFRAMES = "rooftree-hero-drift";
  */
 export function Hero() {
 	return () => (
-		<LandingHero
-			id="top"
-			tone="plain"
-			align="center"
-			mediaPlacement="below"
-			entrance
-			eyebrow="New: meal plans that fill the grocery list"
-			eyebrowVariant="pill"
-			eyebrowHref="#features"
-			title={
-				<>
+		<LandingHero id="top" tone="plain" entrance>
+			<LandingHero.Header layout="center">
+				<LandingHeader.Eyebrow variant="pill" href="#features">
+					New: meal plans that fill the grocery list
+				</LandingHeader.Eyebrow>
+				<LandingHeader.Title>
 					The whole household, on <AccentText variant="highlight">one list</AccentText>
-				</>
-			}
-			description={
-				<>
+				</LandingHeader.Title>
+				<LandingHeader.Description>
 					Groceries, chores, the family calendar and tonight's dinner, shared by everyone under your
 					roof. <strong>A tick on one phone shows on every phone in under a second.</strong>
-				</>
-			}
-			actions={<StoreBadges align="center" />}
-			note={
-				<>
+				</LandingHeader.Description>
+				<LandingHeader.Actions>
+					<StoreBadges align="center" />
+				</LandingHeader.Actions>
+				<LandingHeader.Note>
 					Free for up to four people. Also on{" "}
 					<a href="#platforms" mix={[fg("neutral.emphasis"), weight("medium")]}>
 						Mac, Windows and the web
 					</a>
 					.
-				</>
-			}
-			proof={<RatingProof />}
-			media={<PhoneStage />}
-			below={<PressMarquee />}
-		/>
+				</LandingHeader.Note>
+				<LandingHeader.Proof>
+					<RatingProof />
+				</LandingHeader.Proof>
+			</LandingHero.Header>
+			<LandingHero.Media>
+				<PhoneStage />
+			</LandingHero.Media>
+			<LandingHero.Below>
+				<PressMarquee />
+			</LandingHero.Below>
+		</LandingHero>
 	);
 }
 
@@ -354,10 +353,13 @@ function PressMarquee() {
 		<div
 			mix={[raw({ inlineSize: "100%", paddingBlockStart: "clamp(3rem, 2.5rem + 2cqi, 4.5rem)" })]}
 		>
-			<LogoCloud layout="marquee" label="As written about in" muted>
-				{MASTHEADS.map((mark) => (
-					<Masthead key={mark.name} {...mark} />
-				))}
+			<LogoCloud layout="marquee" muted>
+				<LogoCloud.Label>As written about in</LogoCloud.Label>
+				<LogoCloud.Marks>
+					{MASTHEADS.map((mark) => (
+						<Masthead key={mark.name} {...mark} />
+					))}
+				</LogoCloud.Marks>
 			</LogoCloud>
 		</div>
 	);

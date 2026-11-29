@@ -24,12 +24,23 @@ monitor.on("down", (incident) => incident.page("on-call"));`;
 
 /** The source the page shows, matching the markup below. */
 const CODE = `<div mix={[vstack({ gap: 4, align: "stretch" })]}>
-	<CodeStage variant="slab" title="monitor.ts" language="ts" lineNumbers>
-		{snippet}
+	<CodeStage variant="slab" language="ts" lineNumbers>
+		<CodeStage.Header>
+			<CodeStage.Title>monitor.ts</CodeStage.Title>
+		</CodeStage.Header>
+		<CodeStage.Body>{snippet}</CodeStage.Body>
 	</CodeStage>
-	<CodeStage title="install.sh">npm add @beacon/cli</CodeStage>
-	<CodeStage variant="terminal" title="~">
-		$ beacon check https://api.example.com
+	<CodeStage>
+		<CodeStage.Header>
+			<CodeStage.Title>install.sh</CodeStage.Title>
+		</CodeStage.Header>
+		<CodeStage.Body>npm add @beacon/cli</CodeStage.Body>
+	</CodeStage>
+	<CodeStage variant="terminal">
+		<CodeStage.Header>
+			<CodeStage.Title>~</CodeStage.Title>
+		</CodeStage.Header>
+		<CodeStage.Body>$ beacon check https://api.example.com</CodeStage.Body>
 	</CodeStage>
 </div>`;
 
@@ -39,12 +50,23 @@ export default {
 	render: () => (
 		<div mix={[is("full")]}>
 			<div mix={[vstack({ gap: 4, align: "stretch" })]}>
-				<CodeStage variant="slab" title="monitor.ts" language="ts" lineNumbers>
-					{SNIPPET}
+				<CodeStage variant="slab" language="ts" lineNumbers>
+					<CodeStage.Header>
+						<CodeStage.Title>monitor.ts</CodeStage.Title>
+					</CodeStage.Header>
+					<CodeStage.Body>{SNIPPET}</CodeStage.Body>
 				</CodeStage>
-				<CodeStage title="install.sh">npm add @beacon/cli</CodeStage>
-				<CodeStage variant="terminal" title="~">
-					$ beacon check https://api.example.com
+				<CodeStage>
+					<CodeStage.Header>
+						<CodeStage.Title>install.sh</CodeStage.Title>
+					</CodeStage.Header>
+					<CodeStage.Body>npm add @beacon/cli</CodeStage.Body>
+				</CodeStage>
+				<CodeStage variant="terminal">
+					<CodeStage.Header>
+						<CodeStage.Title>~</CodeStage.Title>
+					</CodeStage.Header>
+					<CodeStage.Body>$ beacon check https://api.example.com</CodeStage.Body>
 				</CodeStage>
 			</div>
 		</div>

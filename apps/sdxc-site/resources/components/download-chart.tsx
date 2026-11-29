@@ -10,12 +10,11 @@
 import type { Handle, RemixNode } from "remix/component";
 
 import { fg } from "@sdxc/u/color";
-import { opacity } from "@sdxc/u/effects";
+import { raw } from "@sdxc/u/general";
 import { gap, grid, gridTemplate, hstack, vstack } from "@sdxc/u/layout";
 import { overflow } from "@sdxc/u/overflow";
 import { media } from "@sdxc/u/responsive";
 import { m } from "@sdxc/u/size";
-import { focusVisible, hover } from "@sdxc/u/state";
 import { tabularNums, text, weight } from "@sdxc/u/typography";
 import { Chart } from "@sdxc/ui/app";
 
@@ -88,7 +87,7 @@ export default function DownloadChart(handle: Handle<DownloadChart.Props>) {
 					<Chart.Area
 						color={1}
 						markerCount={days.length}
-						parts={{ marker: [opacity(0), hover(opacity(100)), focusVisible(opacity(100))] }}
+						mix={[raw({ "--ui-chart-point-opacity": "0" })]}
 						points={daily.map((value, index) => ({
 							x: index,
 							y: value,
@@ -115,7 +114,7 @@ export default function DownloadChart(handle: Handle<DownloadChart.Props>) {
 					<Chart.Area
 						color={3}
 						markerCount={days.length}
-						parts={{ marker: [opacity(0), hover(opacity(100)), focusVisible(opacity(100))] }}
+						mix={[raw({ "--ui-chart-point-opacity": "0" })]}
 						points={running.map((value, index) => ({
 							x: index,
 							y: value,

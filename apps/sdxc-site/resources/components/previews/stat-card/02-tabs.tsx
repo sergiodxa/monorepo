@@ -20,17 +20,26 @@ const CODE = `<div mix={[vstack({ gap: 3, align: "stretch" })]}>
 		<StatCard href="/examples/dashboard?metric=requests" current>
 			<StatCard.Label>Requests</StatCard.Label>
 			<StatCard.Value>610k</StatCard.Value>
-			<StatCard.Delta trend="up" comparison="vs yesterday">+8%</StatCard.Delta>
+			<StatCard.Delta trend="up">
+				<StatCard.Change>+8%</StatCard.Change>
+				<StatCard.Comparison>vs yesterday</StatCard.Comparison>
+			</StatCard.Delta>
 		</StatCard>
 		<StatCard href="/examples/dashboard?metric=errors">
 			<StatCard.Label>Errors</StatCard.Label>
 			<StatCard.Value>2,431</StatCard.Value>
-			<StatCard.Delta trend="up" invert comparison="vs yesterday">+14%</StatCard.Delta>
+			<StatCard.Delta trend="up" invert>
+				<StatCard.Change>+14%</StatCard.Change>
+				<StatCard.Comparison>vs yesterday</StatCard.Comparison>
+			</StatCard.Delta>
 		</StatCard>
 		<StatCard href="/examples/dashboard?metric=latency">
 			<StatCard.Label>p95 latency</StatCard.Label>
 			<StatCard.Value>182 ms</StatCard.Value>
-			<StatCard.Delta trend="down" invert comparison="vs yesterday">−6 ms</StatCard.Delta>
+			<StatCard.Delta trend="down" invert>
+				<StatCard.Change>−6 ms</StatCard.Change>
+				<StatCard.Comparison>vs yesterday</StatCard.Comparison>
+			</StatCard.Delta>
 		</StatCard>
 	</StatCard.Group>
 	<Chart width={480} height={140} xDomain={[0, 11]} yDomain={[0, 80]} aria-label="Requests per hour, last 12 hours">
@@ -48,22 +57,25 @@ export default {
 				<StatCard href="/examples/dashboard?metric=requests" current>
 					<StatCard.Label>Requests</StatCard.Label>
 					<StatCard.Value>610k</StatCard.Value>
-					<StatCard.Delta trend="up" comparison="vs yesterday">
-						+8%
+					<StatCard.Delta trend="up">
+						<StatCard.Change>+8%</StatCard.Change>
+						<StatCard.Comparison>vs yesterday</StatCard.Comparison>
 					</StatCard.Delta>
 				</StatCard>
 				<StatCard href="/examples/dashboard?metric=errors">
 					<StatCard.Label>Errors</StatCard.Label>
 					<StatCard.Value>2,431</StatCard.Value>
-					<StatCard.Delta trend="up" invert comparison="vs yesterday">
-						+14%
+					<StatCard.Delta trend="up" invert>
+						<StatCard.Change>+14%</StatCard.Change>
+						<StatCard.Comparison>vs yesterday</StatCard.Comparison>
 					</StatCard.Delta>
 				</StatCard>
 				<StatCard href="/examples/dashboard?metric=latency">
 					<StatCard.Label>p95 latency</StatCard.Label>
 					<StatCard.Value>182 ms</StatCard.Value>
-					<StatCard.Delta trend="down" invert comparison="vs yesterday">
-						−6 ms
+					<StatCard.Delta trend="down" invert>
+						<StatCard.Change>−6 ms</StatCard.Change>
+						<StatCard.Comparison>vs yesterday</StatCard.Comparison>
 					</StatCard.Delta>
 				</StatCard>
 			</StatCard.Group>

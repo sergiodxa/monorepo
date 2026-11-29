@@ -196,30 +196,28 @@ export function RecurringScreen(handle: Handle<RecurringScreen.Props>) {
 				</div>
 				<Panel title="Next two weeks">
 					<div mix={raw({ "--ui-day-strip-cell": "4.25rem" })}>
-						<DayStrip
-							label="The next two weeks"
-							locale={LOCALE}
-							today={TODAY}
-							days={days.map((date) => {
+						<DayStrip label="The next two weeks" locale={LOCALE} today={TODAY}>
+							{days.map((date) => {
 								let onDay = dueOn(date);
 								let total = onDay.reduce(
 									(sum, entry) =>
 										sum + toHome(entry.amount, findAccount(entry.account)?.currency ?? HOME),
 									0,
 								);
-								return {
-									date,
-									href: href(date === picked ? "recurring" : `recurring?on=${date}`),
-									current: date === picked,
-									label:
-										onDay.length === 0
-											? "Nothing due"
-											: onDay.map((entry) => findMerchant(entry.merchant)?.name).join(", "),
-									note:
-										onDay.length === 0 ? undefined : (
-											<span
+								return (
+									<DayStrip.Day
+										date={date}
+										href={href(date === picked ? "recurring" : `recurring?on=${date}`)}
+										current={date === picked}
+										label={
+											onDay.length === 0
+												? "Nothing due"
+												: onDay.map((entry) => findMerchant(entry.merchant)?.name).join(", ")
+										}
+									>
+										{onDay.length === 0 ? null : (
+											<DayStrip.Note
 												mix={raw({
-													fontSize: "0.6875rem",
 													fontWeight: "600",
 													color: total > 0 ? "var(--ui-success-fg)" : "inherit",
 												})}
@@ -230,11 +228,12 @@ export function RecurringScreen(handle: Handle<RecurringScreen.Props>) {
 													sign="ledger"
 													compact={Math.abs(total) >= 100000}
 												/>
-											</span>
-										),
-								};
+											</DayStrip.Note>
+										)}
+									</DayStrip.Day>
+								);
 							})}
-						/>
+						</DayStrip>
 					</div>
 					<p
 						data-slot="tuppence-day-summary"

@@ -79,23 +79,28 @@ export default createAction(routes.api.icon, async (ctx) => {
 				feedback={{ sent: isFeedbackSent(ctx.url) }}
 			>
 				<article mix={[mf("h-entry"), vstack({ gap: 6, align: "stretch" })]}>
-					<DocsPageHeader
-						crumbs={[
-							{ label: "API", href: routes.api.index.href() },
-							{ label: "@sdxc/icons", href: routes.api.icons.href() },
-							{ label: icon.name },
-						]}
-						title={<EntryTitle href={activePath}>{icon.name}</EntryTitle>}
-						mono
-						description={<EntrySummary>{summary}</EntrySummary>}
-						actions={
+					<DocsPageHeader>
+						<DocsPageHeader.Crumbs>
+							<DocsPageHeader.Crumb href={routes.api.index.href()}>API</DocsPageHeader.Crumb>
+							<DocsPageHeader.Crumb href={routes.api.icons.href()}>
+								@sdxc/icons
+							</DocsPageHeader.Crumb>
+							<DocsPageHeader.Crumb current>{icon.name}</DocsPageHeader.Crumb>
+						</DocsPageHeader.Crumbs>
+						<DocsPageHeader.Title mono>
+							<EntryTitle href={activePath}>{icon.name}</EntryTitle>
+						</DocsPageHeader.Title>
+						<DocsPageHeader.Description>
+							<EntrySummary>{summary}</EntrySummary>
+						</DocsPageHeader.Description>
+						<DocsPageHeader.Meta>
 							<PageActions
 								markdownHref={markdownHref}
 								markdownUrl={absoluteUrl(markdownHref)}
 								sourceUrl={SOURCE_URL}
 							/>
-						}
-					/>
+						</DocsPageHeader.Meta>
+					</DocsPageHeader>
 					<div mix={[mf("e-content")]}>
 						<IconDetail icon={icon} style={style} svg={await renderIconSvg(icon.name, style)} />
 					</div>

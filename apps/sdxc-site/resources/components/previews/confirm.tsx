@@ -1,7 +1,7 @@
 /**
- * Live preview island for `Confirm`. One call composes the whole interruption — the
- * alertdialog, its heading, its supporting copy and the cancel/confirm pair — and a
- * trigger opens it with an invoker command, so the interruption itself needs no script.
+ * Live preview island for `Confirm`: the alertdialog's parts (its heading, its supporting copy
+ * and the cancel/confirm pair) written in place, and a trigger that opens it with an invoker
+ * command, so the interruption itself needs no script.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -33,20 +33,20 @@ function settle(next: string) {
 		Cancel subscription
 	</Button>
 
-	<Confirm
-		id="preview-confirm"
-		title="Cancel the Team plan?"
-		description={CONSEQUENCES}
-		confirmLabel="Cancel the plan"
-		cancelLabel="Keep the plan"
-		color="danger"
-		parts={{
-			action: on<HTMLButtonElement, "click">("click", () =>
-				settle("Cancellation scheduled for 30 September."),
-			),
-			cancel: on<HTMLButtonElement, "click">("click", () => settle("Still on the Team plan.")),
-		}}
-	/>
+	<Confirm id="preview-confirm" color="danger">
+		<Confirm.Header>
+			<Confirm.Title>Cancel the Team plan?</Confirm.Title>
+			<Confirm.Description>{CONSEQUENCES}</Confirm.Description>
+		</Confirm.Header>
+		<Confirm.Footer>
+			<Confirm.Cancel mix={on("click", () => settle("Still on the Team plan."))}>
+				Keep the plan
+			</Confirm.Cancel>
+			<Confirm.Action mix={on("click", () => settle("Cancellation scheduled for 30 September."))}>
+				Cancel the plan
+			</Confirm.Action>
+		</Confirm.Footer>
+	</Confirm>
 
 	<p mix={[text("sm"), fg("neutral"), textAlign("center")]}>{outcome ?? "No decision yet."}</p>
 </div>`;
@@ -67,24 +67,28 @@ export const ConfirmPreview = clientEntry(import.meta.url, function ConfirmPrevi
 				Cancel subscription
 			</Button>
 
-			<Confirm
-				id="preview-confirm"
-				title="Cancel the Team plan?"
-				description={CONSEQUENCES}
-				confirmLabel="Cancel the plan"
-				cancelLabel="Keep the plan"
-				color="danger"
-				parts={{
-					action: [
-						on<HTMLButtonElement, "click">("click", () =>
-							settle("Cancellation scheduled for 30 September."),
-						),
-					],
-					cancel: [
-						on<HTMLButtonElement, "click">("click", () => settle("Still on the Team plan.")),
-					],
-				}}
-			/>
+			<Confirm id="preview-confirm" color="danger">
+				<Confirm.Header>
+					<Confirm.Title>Cancel the Team plan?</Confirm.Title>
+					<Confirm.Description>{CONSEQUENCES}</Confirm.Description>
+				</Confirm.Header>
+				<Confirm.Footer>
+					<Confirm.Cancel
+						mix={[on<HTMLButtonElement, "click">("click", () => settle("Still on the Team plan."))]}
+					>
+						Keep the plan
+					</Confirm.Cancel>
+					<Confirm.Action
+						mix={[
+							on<HTMLButtonElement, "click">("click", () =>
+								settle("Cancellation scheduled for 30 September."),
+							),
+						]}
+					>
+						Cancel the plan
+					</Confirm.Action>
+				</Confirm.Footer>
+			</Confirm>
 
 			<p mix={[text("sm"), fg("neutral"), textAlign("center")]}>{outcome ?? "No decision yet."}</p>
 		</div>

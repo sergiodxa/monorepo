@@ -40,7 +40,6 @@ import {
 	DEFAULT_VARIANT,
 	FRAMES,
 	LOCALE,
-	MOUNT_PRICE,
 	POSTERS,
 	SHIPPING,
 	SIZES,
@@ -194,6 +193,7 @@ export function BuyBox(handle: Handle<BuyBox.Props>) {
 		let rating = ratingOf(poster);
 		let images = galleryImages(poster, variant);
 		let current = images.find((entry) => entry.id === image)?.id ?? images[0]!.id;
+		let shown = images.findIndex((entry) => entry.id === current);
 		let price = salePrice(poster, variant);
 		let list = listPrice(poster, variant);
 		let stock = availability(poster, variant);
@@ -233,19 +233,45 @@ export function BuyBox(handle: Handle<BuyBox.Props>) {
 						}),
 					]}
 				>
-					<ProductGallery
-						images={images.map((entry) => ({
-							id: entry.id,
-							alt: entry.alt,
-							media: entry.art,
-							href: variantHref(poster, variant, entry.id),
-						}))}
-						current={current}
-						background={WALL}
-						ratio="4 / 5"
-						lightbox={LIGHTBOX}
-						labels={{ zoom: "View full screen", image: "Image {n} of {total}" }}
-					/>
+					<ProductGallery background={WALL} ratio="4 / 5">
+						<ProductGallery.Thumbnails>
+							{images.map((entry) => (
+								<ProductGallery.Thumbnail
+									href={variantHref(poster, variant, entry.id)}
+									current={entry.id === current}
+									aria-label={entry.alt}
+								>
+									{entry.art}
+								</ProductGallery.Thumbnail>
+							))}
+						</ProductGallery.Thumbnails>
+						<ProductGallery.Stage aria-label={images[shown]!.alt}>
+							{images[shown]!.art}
+						</ProductGallery.Stage>
+						<ProductGallery.Zoom lightbox={LIGHTBOX} index={shown} aria-label="View full screen" />
+						<ProductGallery.Strip>
+							{images.map((entry, index) => (
+								<ProductGallery.Slide
+									index={index}
+									current={entry.id === current}
+									aria-label={`${entry.alt}, Image ${index + 1} of ${images.length}`}
+								>
+									{entry.art}
+								</ProductGallery.Slide>
+							))}
+						</ProductGallery.Strip>
+						{images.length < 2 ? null : (
+							<ProductGallery.Dots>
+								{images.map((entry, index) => (
+									<ProductGallery.Dot
+										index={index}
+										current={entry.id === current}
+										title={entry.alt}
+									/>
+								))}
+							</ProductGallery.Dots>
+						)}
+					</ProductGallery>
 					<Lightbox
 						id={LIGHTBOX}
 						label={`${poster.title} images`}
@@ -321,49 +347,72 @@ export function BuyBox(handle: Handle<BuyBox.Props>) {
 						</p>
 					</div>
 					<VariantPicker target={BUY_FRAME}>
-						<VariantPicker.Axis label="Format" value={FORMAT_NAMES[variant.format]}>
-							<VariantPicker.Choice
-								variant="card"
-								href={link({
-									format: "framed",
-									size: variant.size ?? "50x70",
-									frame: variant.frame ?? "oak",
-									mount: variant.mount,
-								})}
-								selected={variant.format === "framed"}
-								label="Framed"
-								detail={`From ${money(framedFrom)}`}
-								note="Ready to hang"
-							/>
-							<VariantPicker.Choice
-								variant="card"
-								href={link({
-									format: "print",
-									size: variant.size ?? "50x70",
-									frame: null,
-									mount: false,
-								})}
-								selected={variant.format === "print"}
-								label="Print"
-								detail={`From ${money(printFrom)}`}
-								note="Ships in a tube"
-							/>
-							<VariantPicker.Choice
-								variant="card"
-								href={link({ format: "digital", size: null, frame: null, mount: false })}
-								selected={variant.format === "digital"}
-								label="Print file"
-								detail={money(
-									salePrice(poster, { format: "digital", size: null, frame: null, mount: false }),
-								)}
-								note="Instant download"
-							/>
+						<VariantPicker.Axis>
+							<VariantPicker.Header>
+								<VariantPicker.Label>
+									Format<VariantPicker.Value>{FORMAT_NAMES[variant.format]}</VariantPicker.Value>
+								</VariantPicker.Label>
+							</VariantPicker.Header>
+							<VariantPicker.Options>
+								<VariantPicker.Choice
+									variant="card"
+									href={link({
+										format: "framed",
+										size: variant.size ?? "50x70",
+										frame: variant.frame ?? "oak",
+										mount: variant.mount,
+									})}
+									selected={variant.format === "framed"}
+								>
+									<VariantPicker.Name>Framed</VariantPicker.Name>
+									<VariantPicker.Detail>{`From ${money(framedFrom)}`}</VariantPicker.Detail>
+									<VariantPicker.Note>Ready to hang</VariantPicker.Note>
+								</VariantPicker.Choice>
+								<VariantPicker.Choice
+									variant="card"
+									href={link({
+										format: "print",
+										size: variant.size ?? "50x70",
+										frame: null,
+										mount: false,
+									})}
+									selected={variant.format === "print"}
+								>
+									<VariantPicker.Name>Print</VariantPicker.Name>
+									<VariantPicker.Detail>{`From ${money(printFrom)}`}</VariantPicker.Detail>
+									<VariantPicker.Note>Ships in a tube</VariantPicker.Note>
+								</VariantPicker.Choice>
+								<VariantPicker.Choice
+									variant="card"
+									href={link({ format: "digital", size: null, frame: null, mount: false })}
+									selected={variant.format === "digital"}
+								>
+									<VariantPicker.Name>Print file</VariantPicker.Name>
+									<VariantPicker.Detail>
+										{money(
+											salePrice(poster, {
+												format: "digital",
+												size: null,
+												frame: null,
+												mount: false,
+											}),
+										)}
+									</VariantPicker.Detail>
+									<VariantPicker.Note>Instant download</VariantPicker.Note>
+								</VariantPicker.Choice>
+							</VariantPicker.Options>
 						</VariantPicker.Axis>
 						{variant.format === "digital" ? null : (
-							<VariantPicker.Axis
-								label="Size"
-								value={size === undefined ? undefined : sizeName(size, poster.orientation)}
-								aside={
+							<VariantPicker.Axis>
+								<VariantPicker.Header>
+									<VariantPicker.Label>
+										Size
+										{size === undefined ? null : (
+											<VariantPicker.Value>
+												{sizeName(size, poster.orientation)}
+											</VariantPicker.Value>
+										)}
+									</VariantPicker.Label>
 									<button
 										type="button"
 										command="show-modal"
@@ -389,51 +438,74 @@ export function BuyBox(handle: Handle<BuyBox.Props>) {
 										<RulerIcon />
 										Size guide
 									</button>
-								}
-							>
-								{SIZES.map((option) => {
-									let next: Variant = { ...variant, size: option.id };
-									let open = availability(poster, next);
-									return (
-										<VariantPicker.Choice
-											href={link(next)}
-											selected={variant.size === option.id}
-											unavailable={!open.available}
-											label={sizeName(option, poster.orientation)}
+								</VariantPicker.Header>
+								<VariantPicker.Options>
+									{SIZES.map((option) => {
+										let next: Variant = { ...variant, size: option.id };
+										let open = availability(poster, next);
+										return (
+											<VariantPicker.Choice
+												href={link(next)}
+												selected={variant.size === option.id}
+												unavailable={!open.available}
+											>
+												{sizeName(option, poster.orientation)}
+											</VariantPicker.Choice>
+										);
+									})}
+								</VariantPicker.Options>
+							</VariantPicker.Axis>
+						)}
+						{variant.format !== "framed" ? null : (
+							<VariantPicker.Axis>
+								<VariantPicker.Header>
+									<VariantPicker.Label>
+										Frame
+										<VariantPicker.Value>
+											{findFrame(variant.frame ?? "")?.name}
+										</VariantPicker.Value>
+									</VariantPicker.Label>
+								</VariantPicker.Header>
+								<VariantPicker.Options>
+									{FRAMES.map((frame) => (
+										<VariantPicker.Swatch
+											href={link({ ...variant, frame: frame.id })}
+											name={
+												frame.surcharge === 0
+													? frame.name
+													: `${frame.name} (+${money(frame.surcharge)})`
+											}
+											color={frame.color}
+											selected={variant.frame === frame.id}
 										/>
-									);
-								})}
+									))}
+								</VariantPicker.Options>
 							</VariantPicker.Axis>
 						)}
 						{variant.format !== "framed" ? null : (
-							<VariantPicker.Axis label="Frame" value={findFrame(variant.frame ?? "")?.name}>
-								{FRAMES.map((frame) => (
-									<VariantPicker.Swatch
-										href={link({ ...variant, frame: frame.id })}
-										name={
-											frame.surcharge === 0
-												? frame.name
-												: `${frame.name} (+${money(frame.surcharge)})`
-										}
-										color={frame.color}
-										selected={variant.frame === frame.id}
-									/>
-								))}
-							</VariantPicker.Axis>
-						)}
-						{variant.format !== "framed" ? null : (
-							<VariantPicker.Axis label="Mount" value={variant.mount ? "White mount" : "No mount"}>
-								<VariantPicker.Choice
-									href={link({ ...variant, mount: false })}
-									selected={!variant.mount}
-									label="No mount"
-								/>
-								<VariantPicker.Choice
-									href={link({ ...variant, mount: true })}
-									selected={variant.mount}
-									label="White mount"
-									detail={`+${money(MOUNT_PRICE)}`}
-								/>
+							<VariantPicker.Axis>
+								<VariantPicker.Header>
+									<VariantPicker.Label>
+										Mount
+										<VariantPicker.Value>
+											{variant.mount ? "White mount" : "No mount"}
+										</VariantPicker.Value>
+									</VariantPicker.Label>
+								</VariantPicker.Header>
+								<VariantPicker.Options>
+									<VariantPicker.Choice
+										href={link({ ...variant, mount: false })}
+										selected={!variant.mount}
+									>
+										No mount
+									</VariantPicker.Choice>
+									<VariantPicker.Choice
+										href={link({ ...variant, mount: true })}
+										selected={variant.mount}
+									>
+										White mount
+									</VariantPicker.Choice>
+								</VariantPicker.Options>
 							</VariantPicker.Axis>
 						)}
 					</VariantPicker>
@@ -830,22 +902,21 @@ export function Reviews(handle: Handle<Reviews.Props>) {
 						}),
 					]}
 				>
-					<RatingBreakdown
-						score={rating.average}
-						display={rating.average.toFixed(1)}
-						count={`${rating.count} reviews`}
-						outOf="out of 5"
-					>
+					<RatingBreakdown>
+						<RatingBreakdown.Score
+							score={rating.average}
+							display={rating.average.toFixed(1)}
+							outOf="out of 5"
+						>
+							<RatingBreakdown.Count>{`${rating.count} reviews`}</RatingBreakdown.Count>
+						</RatingBreakdown.Score>
 						<RatingBreakdown.Group kind="stars">
 							{[5, 4, 3, 2, 1].map((stars) => {
 								let count = all.filter((review) => review.rating === stars).length;
 								return (
-									<RatingBreakdown.Bar
-										label={`${stars} stars`}
-										value={count}
-										max={all.length}
-										display={String(count)}
-									/>
+									<RatingBreakdown.Bar value={count} max={all.length} display={String(count)}>
+										{`${stars} stars`}
+									</RatingBreakdown.Bar>
 								);
 							})}
 						</RatingBreakdown.Group>
@@ -928,42 +999,46 @@ export function Reviews(handle: Handle<Reviews.Props>) {
 						</p>
 					) : (
 						page.map((review) => (
-							<ReviewCard
-								author={`${review.author} · ${review.city}`}
-								rating={review.rating}
-								title={review.title}
-								body={review.body}
-								date={reviewAge(review.daysAgo)}
-								verified="Verified buyer"
-								meta={variantName(poster, review.variant)}
-								helpful={
-									<form
-										method="post"
-										action={actionHref(`p/${poster.id}/helpful`)}
-										data-rmx-target={REVIEWS_FRAME}
-									>
-										<input type="hidden" name="review" value={review.id} />
-										<input type="hidden" name="back" value={`p/${poster.id}`} />
-										<button
-											type="submit"
-											mix={[
-												raw({
-													padding: "0.25rem 0.625rem",
-													border: "1px solid var(--ui-neutral-border)",
-													borderRadius: "999px",
-													background: "none",
-													font: "inherit",
-													fontSize: "0.8125rem",
-													color: "inherit",
-													cursor: "pointer",
-												}),
-											]}
+							<ReviewCard>
+								<ReviewCard.Header>
+									<ReviewCard.Rating value={review.rating} />
+									<ReviewCard.Title>{review.title}</ReviewCard.Title>
+								</ReviewCard.Header>
+								<ReviewCard.Body>{review.body}</ReviewCard.Body>
+								<ReviewCard.Footer>
+									<ReviewCard.Author>{`${review.author} · ${review.city}`}</ReviewCard.Author>
+									<ReviewCard.Date>{reviewAge(review.daysAgo)}</ReviewCard.Date>
+									<ReviewCard.Verified>Verified buyer</ReviewCard.Verified>
+									<ReviewCard.Meta>{variantName(poster, review.variant)}</ReviewCard.Meta>
+									<ReviewCard.Helpful>
+										<form
+											method="post"
+											action={actionHref(`p/${poster.id}/helpful`)}
+											data-rmx-target={REVIEWS_FRAME}
 										>
-											Helpful ({review.helpful})
-										</button>
-									</form>
-								}
-							/>
+											<input type="hidden" name="review" value={review.id} />
+											<input type="hidden" name="back" value={`p/${poster.id}`} />
+											<button
+												type="submit"
+												mix={[
+													raw({
+														padding: "0.25rem 0.625rem",
+														border: "1px solid var(--ui-neutral-border)",
+														borderRadius: "999px",
+														background: "none",
+														font: "inherit",
+														fontSize: "0.8125rem",
+														color: "inherit",
+														cursor: "pointer",
+													}),
+												]}
+											>
+												Helpful ({review.helpful})
+											</button>
+										</form>
+									</ReviewCard.Helpful>
+								</ReviewCard.Footer>
+							</ReviewCard>
 						))
 					)}
 					{shown.length > page.length ? (
@@ -1027,16 +1102,17 @@ export default function ProductPage(handle: Handle<ProductPage.Props>) {
 					<Frame name={BUY_FRAME} src={source} />
 				</Gutter>
 				<div mix={[raw({ marginBlockStart: "clamp(2rem, 6vw, 4rem)" })]}>
-					<SectionBar
-						id="hw-product-sections"
-						label="On this page"
-						top="4rem"
-						items={[
-							{ id: "reviews", label: "Reviews", count: rating.count },
-							{ id: "questions", label: "Questions", count: questions.length },
-							{ id: "more", label: "More like this" },
-						]}
-					/>
+					<SectionBar id="hw-product-sections" aria-label="On this page" top="4rem">
+						<SectionBar.Link section="reviews" current>
+							Reviews
+							<SectionBar.Count>{rating.count}</SectionBar.Count>
+						</SectionBar.Link>
+						<SectionBar.Link section="questions">
+							Questions
+							<SectionBar.Count>{questions.length}</SectionBar.Count>
+						</SectionBar.Link>
+						<SectionBar.Link section="more">More like this</SectionBar.Link>
+					</SectionBar>
 				</div>
 				<Gutter>
 					<section
@@ -1082,21 +1158,34 @@ export default function ProductPage(handle: Handle<ProductPage.Props>) {
 						>
 							Questions and answers
 						</h2>
-						<QuestionList
-							labels={{ answers: "{n} answers" }}
-							questions={questions.map((question) => ({
-								id: question.id,
-								question: question.question,
-								meta: `Asked ${question.daysAgo} days ago`,
-								answers: question.answers.map((answer) => ({
-									id: `${question.id}-${answer.id}`,
-									author: answer.author,
-									badge: answer.staff ? "Hangwell" : "Buyer",
-									body: answer.body,
-									meta: `${answer.helpful} found this helpful`,
-								})),
-							}))}
-						/>
+						{questions.length === 0 ? null : (
+							<QuestionList>
+								{questions.map((question) => (
+									<QuestionList.Question data-question={question.id}>
+										<QuestionList.Text>{question.question}</QuestionList.Text>
+										<QuestionList.Meta>
+											{`Asked ${question.daysAgo} days ago · ${question.answers.length} answers`}
+										</QuestionList.Meta>
+										{question.answers.length === 0 ? null : (
+											<QuestionList.Answers>
+												{question.answers.map((answer) => (
+													<QuestionList.Answer data-answer={`${question.id}-${answer.id}`}>
+														<QuestionList.Body>{answer.body}</QuestionList.Body>
+														<QuestionList.Byline>
+															<QuestionList.Author>{answer.author}</QuestionList.Author>
+															<QuestionList.Badge>
+																{answer.staff ? "Hangwell" : "Buyer"}
+															</QuestionList.Badge>
+															<span>{`${answer.helpful} found this helpful`}</span>
+														</QuestionList.Byline>
+													</QuestionList.Answer>
+												))}
+											</QuestionList.Answers>
+										)}
+									</QuestionList.Question>
+								))}
+							</QuestionList>
+						)}
 						<form
 							method="post"
 							action={actionHref(`p/${poster.id}/ask`)}

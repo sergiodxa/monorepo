@@ -15,19 +15,22 @@ import { Wordmark, WORDMARKS } from "~/resources/components/demo-media";
 
 /** The source the page shows, matching the markup below. */
 const CODE = `<LogoCloud>
-	<img src={northwind} alt="Northwind" />
-	<img src={voltage} alt="Voltage" />
-	<img src={layerline} alt="Layerline" />
-	<img src={fernway} alt="Fernway" />
-	<img src={quadrant} alt="Quadrant" />
+	<LogoCloud.Marks>
+		<img src={northwind} alt="Northwind" />
+		<img src={voltage} alt="Voltage" />
+		<img src={layerline} alt="Layerline" />
+		<img src={fernway} alt="Fernway" />
+		<img src={quadrant} alt="Quadrant" />
+	</LogoCloud.Marks>
 </LogoCloud>
 
-<LogoCloud layout="spread" label="Trusted by on-call teams at" muted>
-	{marks}
+<LogoCloud layout="spread" muted>
+	<LogoCloud.Label>Trusted by on-call teams at</LogoCloud.Label>
+	<LogoCloud.Marks>{marks}</LogoCloud.Marks>
 </LogoCloud>
 
 <LogoCloud layout="grid" muted>
-	{marks}
+	<LogoCloud.Marks>{marks}</LogoCloud.Marks>
 </LogoCloud>`;
 
 /** What the preview registry reads: the source to show, and the clouds to draw. */
@@ -36,19 +39,26 @@ export default {
 	render: () => (
 		<div mix={[is("full"), vstack({ gap: 12, align: "stretch" })]}>
 			<LogoCloud>
-				{WORDMARKS.map((mark) => (
-					<Wordmark key={mark.name} name={mark.name} glyph={mark.glyph} />
-				))}
+				<LogoCloud.Marks>
+					{WORDMARKS.map((mark) => (
+						<Wordmark key={mark.name} name={mark.name} glyph={mark.glyph} />
+					))}
+				</LogoCloud.Marks>
 			</LogoCloud>
-			<LogoCloud layout="spread" label="Trusted by on-call teams at" muted>
-				{WORDMARKS.map((mark) => (
-					<Wordmark key={mark.name} name={mark.name} glyph={mark.glyph} />
-				))}
+			<LogoCloud layout="spread" muted>
+				<LogoCloud.Label>Trusted by on-call teams at</LogoCloud.Label>
+				<LogoCloud.Marks>
+					{WORDMARKS.map((mark) => (
+						<Wordmark key={mark.name} name={mark.name} glyph={mark.glyph} />
+					))}
+				</LogoCloud.Marks>
 			</LogoCloud>
 			<LogoCloud layout="grid" muted>
-				{WORDMARKS.map((mark) => (
-					<Wordmark key={mark.name} name={mark.name} glyph={mark.glyph} />
-				))}
+				<LogoCloud.Marks>
+					{WORDMARKS.map((mark) => (
+						<Wordmark key={mark.name} name={mark.name} glyph={mark.glyph} />
+					))}
+				</LogoCloud.Marks>
 			</LogoCloud>
 		</div>
 	),

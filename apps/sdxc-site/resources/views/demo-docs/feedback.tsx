@@ -101,22 +101,27 @@ export function DemoDocsFeedback(handle: Handle<DemoDocsFeedback.Props>) {
 	return () => {
 		let { path, sent, slug } = handle.props;
 		return (
-			<DocsFeedback
-				id={FEEDBACK_ID}
-				action={demoDocsFeedbackAction(slug, path)}
-				page={demoDocsHref(slug)(path)}
-				state={sent ? "sent" : "idle"}
-				frame={FEEDBACK_FRAME}
-				resetScroll="manual"
-				labels={{
-					question: "Was this page helpful?",
-					yes: "Yes",
-					no: "No",
-					note: "What could make it better? (optional)",
-					send: "Send",
-					thanks: "Thanks for telling us. We read every note.",
-				}}
-			/>
+			<DocsFeedback id={FEEDBACK_ID} state={sent ? "sent" : "idle"}>
+				<DocsFeedback.Thanks>Thanks for telling us. We read every note.</DocsFeedback.Thanks>
+				<DocsFeedback.Form
+					action={demoDocsFeedbackAction(slug, path)}
+					page={demoDocsHref(slug)(path)}
+					frame={FEEDBACK_FRAME}
+					resetScroll="manual"
+				>
+					<DocsFeedback.Vote>
+						<DocsFeedback.Question>Was this page helpful?</DocsFeedback.Question>
+						<DocsFeedback.Choices>
+							<DocsFeedback.Choice value="yes">Yes</DocsFeedback.Choice>
+							<DocsFeedback.Choice value="no">No</DocsFeedback.Choice>
+						</DocsFeedback.Choices>
+					</DocsFeedback.Vote>
+					<DocsFeedback.Note>
+						<DocsFeedback.NoteField>What could make it better? (optional)</DocsFeedback.NoteField>
+						<DocsFeedback.Send>Send</DocsFeedback.Send>
+					</DocsFeedback.Note>
+				</DocsFeedback.Form>
+			</DocsFeedback>
 		);
 	};
 }

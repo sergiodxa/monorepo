@@ -20,13 +20,15 @@ import { raw } from "@sdxc/u/general";
 import { HeadingScope, LabelChip, LinkButton } from "@sdxc/ui";
 import { clearFiltersHref, paramValues, setParamHref } from "@sdxc/ui/app";
 import { Empty } from "@sdxc/ui/app/empty";
-import { FilterBar } from "@sdxc/ui/app/filter-bar";
-import { SelectionBar } from "@sdxc/ui/app/selection-bar";
 import { SPLIT_VIEW_ITEM_ATTRIBUTE, SplitView } from "@sdxc/ui/app/split-view";
 import { TAB_BAR_BLOCK_SIZE } from "@sdxc/ui/app/tab-bar";
-import { ViewOptions } from "@sdxc/ui/app/view-options";
 import { Frame } from "remix/component";
 
+import {
+	DemoFilterBar,
+	DemoSelectionBar,
+	DemoViewOptions,
+} from "~/resources/components/demo-list-bars";
 import { demoAppCookiePath } from "~/resources/views/demo-apps";
 import { MainAnchor } from "~/resources/views/demo-apps/main-frame";
 
@@ -607,7 +609,7 @@ function IssueList(handle: Handle<IssueList.Props>) {
 		let count = (facet: Facet, test: (issue: IssueView) => boolean) =>
 			without(facet).filter(test).length;
 		let hidden = new Set(scope.hide ?? []);
-		let facets: FilterBar.Facet[] = [
+		let facets: DemoFilterBar.Facet[] = [
 			{
 				name: "status",
 				label: "Status",
@@ -716,7 +718,7 @@ function IssueList(handle: Handle<IssueList.Props>) {
 					</div>
 
 					<HeadingScope level={2}>
-						<FilterBar
+						<DemoFilterBar
 							prefetch="intent"
 							target={VIEW_FRAME}
 							id="cairn-issues"
@@ -725,11 +727,10 @@ function IssueList(handle: Handle<IssueList.Props>) {
 							facets={facets}
 							search={{ label: "Search issues", placeholder: "Search by title or id" }}
 							options={
-								<ViewOptions
+								<DemoViewOptions
 									id="cairn-view"
 									url={listUrl(url)}
 									target={VIEW_FRAME}
-									inline
 									grouping={{
 										defaultValue: "status",
 										options: [
@@ -834,7 +835,7 @@ function IssueList(handle: Handle<IssueList.Props>) {
 						</HeadingScope>
 					)}
 				</div>
-				<SelectionBar
+				<DemoSelectionBar
 					target="cairn-rows"
 					form={BULK_FORM}
 					locale={LOCALE}
@@ -972,14 +973,18 @@ export function ListView(handle: Handle<ListView.Props>) {
 					cookiePath={demoAppCookiePath("cairn")}
 					id="cairn-split"
 					data-rmx-preserve-attrs="style data-collapsed"
-					list={list}
-					detail={<Frame name={ISSUE_FRAME} src={frameSrc(url)} />}
 					active="detail"
-					backHref={setParamHref(listUrl(url), "issue", null)}
 					layout={layout}
 					cookie={SPLIT_COOKIE}
-					labels={SPLIT_LABELS}
-				/>
+				>
+					<SplitView.List resizeLabel={SPLIT_LABELS.resizeList}>{list}</SplitView.List>
+					<SplitView.Detail>
+						<SplitView.Back href={setParamHref(listUrl(url), "issue", null)}>
+							{SPLIT_LABELS.back}
+						</SplitView.Back>
+						<Frame name={ISSUE_FRAME} src={frameSrc(url)} />
+					</SplitView.Detail>
+				</SplitView>
 			</div>
 		);
 	};

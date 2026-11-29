@@ -26,14 +26,13 @@ const CODE = `<FanOutDiagram
 		{ title: "Dana's queue", detail: "+3 posts" },
 		{ title: "Eli's queue", detail: "+3 posts" },
 	]}
-	outcome="Delivered to 5 readers"
-	footnote={
-		<>
-			<InboxIcon size={14} aria-hidden="true" />
-			One request, however many follow
-		</>
-	}
-/>`;
+>
+	<FanOutDiagram.Outcome>Delivered to 5 readers</FanOutDiagram.Outcome>
+	<FanOutDiagram.Footnote>
+		<InboxIcon size={14} aria-hidden="true" />
+		One request, however many follow
+	</FanOutDiagram.Footnote>
+</FanOutDiagram>`;
 
 /** What the preview registry reads: the source to show, and the diagram to draw. */
 export default {
@@ -56,14 +55,13 @@ export default {
 					{ title: "Dana's queue", detail: "+3 posts" },
 					{ title: "Eli's queue", detail: "+3 posts" },
 				]}
-				outcome="Delivered to 5 readers"
-				footnote={
-					<>
-						<InboxIcon size={14} aria-hidden="true" />
-						One request, however many follow
-					</>
-				}
-			/>
+			>
+				<FanOutDiagram.Outcome>Delivered to 5 readers</FanOutDiagram.Outcome>
+				<FanOutDiagram.Footnote>
+					<InboxIcon size={14} aria-hidden="true" />
+					One request, however many follow
+				</FanOutDiagram.Footnote>
+			</FanOutDiagram>
 		</div>
 	),
 };

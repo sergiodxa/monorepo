@@ -49,85 +49,80 @@ export default function MarginPricing(handle: Handle<MarginPricing.Props>) {
 
 		return (
 			<LandingSection id="pricing" mix={[renderNearView(530, 925)]}>
-				<LandingHeader
-					eyebrow="Pricing"
-					layout="split"
-					description={
-						<>
-							The first {FREE_HOURS} hours each month are free. After that,{" "}
-							{formatCents(FIRST_RATE_CENTS)} per recorded hour, and{" "}
-							{formatCents(VOLUME_RATE_CENTS)} past {FIRST_TIER_HOURS}. <strong>No seats</strong>:
-							everyone in the workspace reads, edits and assigns for free.
-						</>
-					}
-				>
-					Pay for hours recorded
+				<LandingHeader layout="split">
+					<LandingHeader.Eyebrow>Pricing</LandingHeader.Eyebrow>
+					<LandingHeader.Title>Pay for hours recorded</LandingHeader.Title>
+					<LandingHeader.Description>
+						The first {FREE_HOURS} hours each month are free. After that,{" "}
+						{formatCents(FIRST_RATE_CENTS)} per recorded hour, and {formatCents(VOLUME_RATE_CENTS)}{" "}
+						past {FIRST_TIER_HOURS}. <strong>No seats</strong>: everyone in the workspace reads,
+						edits and assigns for free.
+					</LandingHeader.Description>
 				</LandingHeader>
 				<UsageEstimate
-					action="#pricing"
-					submitLabel="Update the estimate"
-					fields={
-						<>
-							<NumberField>
-								<Label htmlFor="margin-hours">Recorded hours a month</Label>
-								<NumberField.Group>
-									<NumberField.Input
-										id="margin-hours"
-										name="hours"
-										min={0}
-										max={MAX_HOURS}
-										step={1}
-										defaultValue={input.hours}
-									/>
-								</NumberField.Group>
-							</NumberField>
-							<fieldset
-								mix={[
-									raw({
-										display: "flex",
-										flexDirection: "column",
-										gap: "0.5rem",
-										margin: "0",
-										padding: "0",
-										border: "0",
-										minInlineSize: "0",
-									}),
-								]}
-							>
-								<legend
-									mix={[
-										raw({
-											padding: "0",
-											marginBlockEnd: "0.5rem",
-											fontSize: "0.875rem",
-											fontWeight: "500",
-											color: "var(--ui-neutral-fg-emphasis)",
-										}),
-									]}
-								>
-									After the notes are written, the transcript is…
-								</legend>
-								<RadioGroup name="retention">
-									{RETENTIONS.map((retention) => (
-										<RadioGroup.Radio
-											value={retention}
-											defaultChecked={retention === input.retention}
-										>
-											{RETENTION_LABELS[retention]}
-											{RETENTION_CENTS[retention] > 0
-												? ` (+${formatCents(RETENTION_CENTS[retention])} / h)`
-												: ""}
-										</RadioGroup.Radio>
-									))}
-								</RadioGroup>
-							</fieldset>
-						</>
-					}
 					live={{
 						frame: BILL_FRAME,
 						src: `${handle.props.url.pathname}${handle.props.url.search}`,
 					}}
-				/>
+				>
+					<UsageEstimate.Form action="#pricing">
+						<NumberField>
+							<Label htmlFor="margin-hours">Recorded hours a month</Label>
+							<NumberField.Group>
+								<NumberField.Input
+									id="margin-hours"
+									name="hours"
+									min={0}
+									max={MAX_HOURS}
+									step={1}
+									defaultValue={input.hours}
+								/>
+							</NumberField.Group>
+						</NumberField>
+						<fieldset
+							mix={[
+								raw({
+									display: "flex",
+									flexDirection: "column",
+									gap: "0.5rem",
+									margin: "0",
+									padding: "0",
+									border: "0",
+									minInlineSize: "0",
+								}),
+							]}
+						>
+							<legend
+								mix={[
+									raw({
+										padding: "0",
+										marginBlockEnd: "0.5rem",
+										fontSize: "0.875rem",
+										fontWeight: "500",
+										color: "var(--ui-neutral-fg-emphasis)",
+									}),
+								]}
+							>
+								After the notes are written, the transcript is…
+							</legend>
+							<RadioGroup name="retention">
+								{RETENTIONS.map((retention) => (
+									<RadioGroup.Radio
+										value={retention}
+										defaultChecked={retention === input.retention}
+									>
+										{RETENTION_LABELS[retention]}
+										{RETENTION_CENTS[retention] > 0
+											? ` (+${formatCents(RETENTION_CENTS[retention])} / h)`
+											: ""}
+									</RadioGroup.Radio>
+								))}
+							</RadioGroup>
+						</fieldset>
+						<UsageEstimate.Submit>Update the estimate</UsageEstimate.Submit>
+					</UsageEstimate.Form>
+					<UsageEstimate.Sheet />
+				</UsageEstimate>
 			</LandingSection>
 		);
 	};
@@ -155,21 +150,34 @@ export function MarginBill(handle: Handle<MarginBill.Props>) {
 		let input = readEstimateInput(handle.props.url.searchParams);
 		let bill = estimate(input);
 		return (
-			<UsageEstimate.Bill
-				label="Estimated monthly bill"
-				rows={bill.rows.map((row) => ({
-					label: row.label,
-					detail: row.detail,
-					amount: formatCents(row.cents),
-				}))}
-				total={{ label: `For ${input.hours} hours a month`, amount: formatCents(bill.totalCents) }}
-				footnote="Billed monthly on hours actually recorded. Audio is deleted within 24 hours whatever you pick."
-				cta={
+			<UsageEstimate.Bill>
+				<UsageEstimate.Table aria-label="Estimated monthly bill">
+					<UsageEstimate.Lines>
+						{bill.rows.map((row) => (
+							<UsageEstimate.Line>
+								<UsageEstimate.Label>
+									{row.label}
+									<UsageEstimate.Detail>{row.detail}</UsageEstimate.Detail>
+								</UsageEstimate.Label>
+								<UsageEstimate.Amount>{formatCents(row.cents)}</UsageEstimate.Amount>
+							</UsageEstimate.Line>
+						))}
+					</UsageEstimate.Lines>
+					<UsageEstimate.Total>
+						<UsageEstimate.Label>For {input.hours} hours a month</UsageEstimate.Label>
+						<UsageEstimate.Amount>{formatCents(bill.totalCents)}</UsageEstimate.Amount>
+					</UsageEstimate.Total>
+				</UsageEstimate.Table>
+				<UsageEstimate.Footnote>
+					Billed monthly on hours actually recorded. Audio is deleted within 24 hours whatever you
+					pick.
+				</UsageEstimate.Footnote>
+				<UsageEstimate.Action>
 					<LinkButton href="/examples/margin/sign-up" color="brand" mix={[landingCtaChrome()]}>
 						Start with {FREE_HOURS} free hours
 					</LinkButton>
-				}
-			/>
+				</UsageEstimate.Action>
+			</UsageEstimate.Bill>
 		);
 	};
 }

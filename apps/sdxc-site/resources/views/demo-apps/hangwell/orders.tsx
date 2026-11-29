@@ -127,17 +127,18 @@ function ParcelTracker(handle: Handle<{ order: Order; now: number }>) {
 		let steps = parcelSteps(order);
 		let at = steps.indexOf(reached);
 		return (
-			<OrderSteps
-				current={reached}
-				steps={steps.map((step, index) => ({
-					id: step,
-					label: STEP_LABELS[step],
-					detail:
-						index <= at
-							? `${stamp(order.placedAt + STEP_MINUTES[step] * 60_000)} · ${scanPlace(step, order)}`
-							: undefined,
-				}))}
-			/>
+			<OrderSteps current={reached} steps={steps}>
+				{steps.map((step, index) => (
+					<OrderSteps.Step step={step}>
+						{STEP_LABELS[step]}
+						{index <= at ? (
+							<OrderSteps.Detail>
+								{`${stamp(order.placedAt + STEP_MINUTES[step] * 60_000)} · ${scanPlace(step, order)}`}
+							</OrderSteps.Detail>
+						) : null}
+					</OrderSteps.Step>
+				))}
+			</OrderSteps>
 		);
 	};
 }
@@ -161,28 +162,30 @@ function OrderBreakdown(handle: Handle<{ order: Order }>) {
 		let { order } = handle.props;
 		let totals = orderTotals(order);
 		return (
-			<PriceBreakdown
-				note={`Includes ${money(totals.vat)} VAT. Paid with ${findPayment(order.draft.payment)?.name ?? "a demo method"}.`}
-			>
-				<PriceBreakdown.Line label="Subtotal" amount={money(totals.subtotal)} />
-				{totals.discount === 0 ? null : (
-					<PriceBreakdown.Line
-						label={totals.promo?.label ?? "Discount"}
-						amount={money(totals.discount)}
-						tone="discount"
-					/>
-				)}
-				{totals.shipping === null ? null : (
-					<PriceBreakdown.Line
-						label={`Shipping · ${findShipping(order.draft.shipping)?.name ?? "Standard"}`}
-						amount={
-							totals.shipping + totals.oversize === 0
-								? "Free"
-								: money(totals.shipping + totals.oversize)
-						}
-					/>
-				)}
-				<PriceBreakdown.Total label="Total" amount={money(totals.total)} />
+			<PriceBreakdown>
+				<PriceBreakdown.Lines>
+					<PriceBreakdown.Line amount={money(totals.subtotal)}>Subtotal</PriceBreakdown.Line>
+					{totals.discount === 0 ? null : (
+						<PriceBreakdown.Line amount={money(totals.discount)} tone="discount">
+							{totals.promo?.label ?? "Discount"}
+						</PriceBreakdown.Line>
+					)}
+					{totals.shipping === null ? null : (
+						<PriceBreakdown.Line
+							amount={
+								totals.shipping + totals.oversize === 0
+									? "Free"
+									: money(totals.shipping + totals.oversize)
+							}
+						>
+							{`Shipping · ${findShipping(order.draft.shipping)?.name ?? "Standard"}`}
+						</PriceBreakdown.Line>
+					)}
+					<PriceBreakdown.Total amount={money(totals.total)}>Total</PriceBreakdown.Total>
+				</PriceBreakdown.Lines>
+				<PriceBreakdown.Note>
+					{`Includes ${money(totals.vat)} VAT. Paid with ${findPayment(order.draft.payment)?.name ?? "a demo method"}.`}
+				</PriceBreakdown.Note>
 			</PriceBreakdown>
 		);
 	};
@@ -365,13 +368,18 @@ export function OrderPage(handle: Handle<OrderPage.Props>) {
 					<Panel title="What you ordered" id="hw-lines">
 						<ul mix={[raw({ listStyle: "none", margin: "0", padding: "0" })]}>
 							{order.lines.map((line, index) => (
-								<CartLine
-									name={linePoster(line).title}
-									details={`${variantName(linePoster(line), line.variant)}${line.qty > 1 ? ` · × ${line.qty}` : ""}`}
-									price={<Amount value={lineTotal(line)} currency={CURRENCY} locale={LOCALE} />}
-									media={<LineArt order={order} index={index} />}
-									mediaBackground={WALL}
-								/>
+								<CartLine>
+									<CartLine.Media background={WALL}>
+										<LineArt order={order} index={index} />
+									</CartLine.Media>
+									<CartLine.Name>{linePoster(line).title}</CartLine.Name>
+									<CartLine.Details>
+										{`${variantName(linePoster(line), line.variant)}${line.qty > 1 ? ` · × ${line.qty}` : ""}`}
+									</CartLine.Details>
+									<CartLine.Price>
+										<Amount value={lineTotal(line)} currency={CURRENCY} locale={LOCALE} />
+									</CartLine.Price>
+								</CartLine>
 							))}
 						</ul>
 						<OrderBreakdown order={order} />
@@ -806,29 +814,31 @@ export function ReturnPage(handle: Handle<ReturnPage.Props>) {
 							}),
 						]}
 					>
-						<PriceBreakdown
-							note={
-								totals.discount === 0
+						<PriceBreakdown>
+							<PriceBreakdown.Lines>
+								{chosen.length === 0 ? (
+									<PriceBreakdown.Line amount={money(0)}>Nothing chosen yet</PriceBreakdown.Line>
+								) : (
+									chosen.map((index) => (
+										<PriceBreakdown.Line amount={money(refunds[index] ?? 0)}>
+											{linePoster(order.lines[index]!).title}
+											{totals.lineDiscounts[index] ? (
+												<PriceBreakdown.Detail>
+													{`${money(lineTotal(order.lines[index]!))} less ${money(totals.lineDiscounts[index] ?? 0)} discount`}
+												</PriceBreakdown.Detail>
+											) : null}
+										</PriceBreakdown.Line>
+									))
+								)}
+								<PriceBreakdown.Total amount={money(refund)} name="refund">
+									Refund
+								</PriceBreakdown.Total>
+							</PriceBreakdown.Lines>
+							<PriceBreakdown.Note>
+								{totals.discount === 0
 									? "Refunded to the original payment method. Shipping isn't refunded."
-									: `Each line is refunded less its share of ${totals.promo?.code ?? "the discount"}. Shipping isn't refunded.`
-							}
-						>
-							{chosen.length === 0 ? (
-								<PriceBreakdown.Line label="Nothing chosen yet" amount={money(0)} />
-							) : (
-								chosen.map((index) => (
-									<PriceBreakdown.Line
-										label={linePoster(order.lines[index]!).title}
-										detail={
-											totals.lineDiscounts[index]
-												? `${money(lineTotal(order.lines[index]!))} less ${money(totals.lineDiscounts[index] ?? 0)} discount`
-												: undefined
-										}
-										amount={money(refunds[index] ?? 0)}
-									/>
-								))
-							)}
-							<PriceBreakdown.Total label="Refund" amount={money(refund)} name="refund" />
+									: `Each line is refunded less its share of ${totals.promo?.code ?? "the discount"}. Shipping isn't refunded.`}
+							</PriceBreakdown.Note>
 						</PriceBreakdown>
 						<div
 							mix={[
@@ -948,29 +958,33 @@ export function ReturnLabel(handle: Handle<ReturnLabel.Props>) {
 						</strong>
 					</div>
 					<div mix={[raw({ display: "grid", gap: "1.25rem" })]}>
-						<OrderSteps
-							current="started"
-							steps={[
-								{ id: "started", label: "Return started", detail: stamp(entry.startedAt) },
-								{ id: "sent", label: entry.method === "pickup" ? "Collected" : "Dropped off" },
-								{ id: "received", label: "Received at the studio" },
-								{ id: "refunded", label: `Refunded ${money(refund)}` },
-							]}
-						/>
+						<OrderSteps current="started" steps={["started", "sent", "received", "refunded"]}>
+							<OrderSteps.Step step="started">
+								Return started<OrderSteps.Detail>{stamp(entry.startedAt)}</OrderSteps.Detail>
+							</OrderSteps.Step>
+							<OrderSteps.Step step="sent">
+								{entry.method === "pickup" ? "Collected" : "Dropped off"}
+							</OrderSteps.Step>
+							<OrderSteps.Step step="received">Received at the studio</OrderSteps.Step>
+							<OrderSteps.Step step="refunded">{`Refunded ${money(refund)}`}</OrderSteps.Step>
+						</OrderSteps>
 						<ul mix={[raw({ listStyle: "none", margin: "0", padding: "0" })]}>
 							{entry.lines.map((index) => {
 								let line = order.lines[index];
 								if (line === undefined) return null;
 								return (
-									<CartLine
-										name={linePoster(line).title}
-										details={variantName(linePoster(line), line.variant)}
-										price={
+									<CartLine>
+										<CartLine.Media background={WALL}>
+											<LineArt order={order} index={index} />
+										</CartLine.Media>
+										<CartLine.Name>{linePoster(line).title}</CartLine.Name>
+										<CartLine.Details>
+											{variantName(linePoster(line), line.variant)}
+										</CartLine.Details>
+										<CartLine.Price>
 											<Amount value={refunds[index] ?? 0} currency={CURRENCY} locale={LOCALE} />
-										}
-										media={<LineArt order={order} index={index} />}
-										mediaBackground={WALL}
-									/>
+										</CartLine.Price>
+									</CartLine>
 								);
 							})}
 						</ul>

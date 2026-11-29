@@ -442,54 +442,50 @@ export default function ReelsPage(handle: Handle<ReelsPage.Props>) {
 				>
 					Reels
 				</h1>
-				<ReelFeed
-					label="Reels"
-					followAddress
-					autoAdvance
-					loop
-					prefetchTarget="main"
-					controls={
-						<>
-							<div
-								mix={[
-									raw({
-										position: "absolute",
-										insetBlockStart: "50%",
-										insetInlineEnd: "1.5rem",
-										translate: "0 -50%",
-										display: "none",
-										gap: "0.75rem",
-										"@media (min-width: 64rem) and (hover: hover)": { display: "grid" },
-									}),
-								]}
+				<ReelFeed label="Reels" followAddress autoAdvance loop prefetchTarget="main">
+					<ReelFeed.Scroller>
+						{REELS.map((reel, position) => (
+							<ReelFeed.Item
+								id={`reel-${reel.id}`}
+								href={href(`reels/${reel.id}`)}
+								label={reelTitle(reel)}
+								data-title={reelTitle(reel)}
+								offset={position - index}
+								loopAt={reel.seconds}
+								sources={sourcesOf(reel)}
+								labels={{ pause: "Pause" }}
+								mix={[raw({ [`@media ${TABLET}`]: { paddingBlock: "1rem" } })]}
 							>
-								<StepLink target={REELS[index - 1]} current={current} direction={-1} />
-								<StepLink target={REELS[index + 1] ?? REELS[0]} current={current} direction={1} />
-							</div>
-							<ReelTitle />
-						</>
-					}
-				>
-					{REELS.map((reel, position) => (
-						<ReelFeed.Item
-							id={`reel-${reel.id}`}
-							href={href(`reels/${reel.id}`)}
-							label={reelTitle(reel)}
-							data-title={reelTitle(reel)}
-							offset={position - index}
-							loopAt={reel.seconds}
-							sources={sourcesOf(reel)}
-							backdrop={<PhotoArt photo={reel.scene} decorative moving />}
-							labels={{ pause: "Pause" }}
-							mix={[raw({ [`@media ${TABLET}`]: { paddingBlock: "1rem" } })]}
-						>
-							<span
-								aria-hidden="true"
-								style={`position: absolute; inset: 0; pointer-events: none; anchor-name: --reel-${reel.id}`}
-							/>
-							<ReelOverlay reel={reel} index={position} state={state} />
-						</ReelFeed.Item>
-					))}
+								<ReelFeed.Backdrop>
+									<PhotoArt photo={reel.scene} decorative moving />
+								</ReelFeed.Backdrop>
+								<ReelFeed.Overlay>
+									<span
+										aria-hidden="true"
+										style={`position: absolute; inset: 0; pointer-events: none; anchor-name: --reel-${reel.id}`}
+									/>
+									<ReelOverlay reel={reel} index={position} state={state} />
+								</ReelFeed.Overlay>
+							</ReelFeed.Item>
+						))}
+					</ReelFeed.Scroller>
+					<div
+						mix={[
+							raw({
+								position: "absolute",
+								insetBlockStart: "50%",
+								insetInlineEnd: "1.5rem",
+								translate: "0 -50%",
+								display: "none",
+								gap: "0.75rem",
+								"@media (min-width: 64rem) and (hover: hover)": { display: "grid" },
+							}),
+						]}
+					>
+						<StepLink target={REELS[index - 1]} current={current} direction={-1} />
+						<StepLink target={REELS[index + 1] ?? REELS[0]} current={current} direction={1} />
+					</div>
+					<ReelTitle />
 				</ReelFeed>
 				<p mix={[srOnly()]}>Swipe or use the arrow keys to move between reels.</p>
 			</div>

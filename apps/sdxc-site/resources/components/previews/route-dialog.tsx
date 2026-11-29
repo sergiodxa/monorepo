@@ -21,7 +21,9 @@ const CODE = `{url.searchParams.has("edit") ? (
 			<Dialog.Header>
 				<Dialog.Title id="edit-title">Edit event</Dialog.Title>
 			</Dialog.Header>
-			<TextField label="Title" name="title" defaultValue="Design review" />
+			<TextField name="title" defaultValue="Design review">
+	<TextField.Label>Title</TextField.Label>
+</TextField>
 			<Dialog.Footer>
 				<a href="/week">Cancel</a>
 				<Button type="submit">Save</Button>
@@ -76,7 +78,9 @@ export const RouteDialogPreview = clientEntry(
 										Reload or share the address and it opens the same way.
 									</Dialog.Description>
 								</Dialog.Header>
-								<TextField label="Title" name="title" defaultValue="Design review" />
+								<TextField name="title" defaultValue="Design review">
+									<TextField.Label>Title</TextField.Label>
+								</TextField>
 								<Dialog.Footer>
 									<a href="#edit" data-cancel="">
 										Cancel

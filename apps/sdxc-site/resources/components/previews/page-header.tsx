@@ -12,42 +12,52 @@ import { Badge, Button } from "@sdxc/ui";
 import { PageHeader } from "@sdxc/ui/app/page-header";
 
 /** The source the page shows, matching the markup below. */
-const CODE = `<PageHeader
-	crumbsLabel="Breadcrumb"
-	crumbs={[{ label: "Monitors", href: "/monitors" }, { label: "checkout-api" }]}
-	title="checkout-api"
-	status={<Badge color="danger" variant="secondary">Down</Badge>}
-	description="HTTPS check of api.acme.dev/health every 30 seconds from 6 regions."
-	overflow={<Button variant="ghost" color="neutral" aria-label="More actions">…</Button>}
-	actions={<Button variant="outline" color="neutral">Pause</Button>}
-	primaryAction={<Button>Edit monitor</Button>}
-/>`;
+const CODE = `<PageHeader>
+	<PageHeader.Crumbs aria-label="Breadcrumb">
+		<PageHeader.Crumb href="/monitors">Monitors</PageHeader.Crumb>
+		<PageHeader.Crumb current>checkout-api</PageHeader.Crumb>
+	</PageHeader.Crumbs>
+	<PageHeader.Parent href="/monitors">Monitors</PageHeader.Parent>
+	<PageHeader.Title>checkout-api</PageHeader.Title>
+	<PageHeader.Status><Badge color="danger" variant="secondary">Down</Badge></PageHeader.Status>
+	<PageHeader.Actions>
+		<Button variant="outline" color="neutral">Pause</Button>
+		<Button>Edit monitor</Button>
+		<Button variant="ghost" color="neutral" aria-label="More actions">…</Button>
+	</PageHeader.Actions>
+	<PageHeader.Description>
+		HTTPS check of api.acme.dev/health every 30 seconds from 6 regions.
+	</PageHeader.Description>
+</PageHeader>`;
 
 /** What the preview registry reads: the source to show, and the header to draw. */
 export default {
 	code: CODE,
 	render: () => (
-		<PageHeader
-			crumbsLabel="Breadcrumb"
-			crumbs={[{ label: "Monitors", href: "#monitors" }, { label: "checkout-api" }]}
-			title="checkout-api"
-			status={
+		<PageHeader>
+			<PageHeader.Crumbs aria-label="Breadcrumb">
+				<PageHeader.Crumb href="#monitors">Monitors</PageHeader.Crumb>
+				<PageHeader.Crumb current>checkout-api</PageHeader.Crumb>
+			</PageHeader.Crumbs>
+			<PageHeader.Parent href="#monitors">Monitors</PageHeader.Parent>
+			<PageHeader.Title>checkout-api</PageHeader.Title>
+			<PageHeader.Status>
 				<Badge color="danger" variant="secondary">
 					Down
 				</Badge>
-			}
-			description="HTTPS check of api.acme.dev/health every 30 seconds from 6 regions."
-			overflow={
-				<Button variant="ghost" color="neutral" size="sm" aria-label="More actions">
-					<EllipsisIcon size={16} aria-hidden="true" />
-				</Button>
-			}
-			actions={
+			</PageHeader.Status>
+			<PageHeader.Actions>
 				<Button variant="outline" color="neutral" size="sm">
 					Pause
 				</Button>
-			}
-			primaryAction={<Button size="sm">Edit monitor</Button>}
-		/>
+				<Button size="sm">Edit monitor</Button>
+				<Button variant="ghost" color="neutral" size="sm" aria-label="More actions">
+					<EllipsisIcon size={16} aria-hidden="true" />
+				</Button>
+			</PageHeader.Actions>
+			<PageHeader.Description>
+				HTTPS check of api.acme.dev/health every 30 seconds from 6 regions.
+			</PageHeader.Description>
+		</PageHeader>
 	),
 };

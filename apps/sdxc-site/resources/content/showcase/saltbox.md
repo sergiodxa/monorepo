@@ -57,7 +57,7 @@ The masthead sets the site title large in the interface sans, the tagline in ita
 
 Under it sits the header band, the place a 2010s theme put a 1000-pixel photograph. Here it is a row of three saltbox houses drawn entirely in CSS: each house is a `clip-path` polygon with the long, lopsided roof the style is named for, its clapboard siding a repeating gradient, its two windows two more gradient layers positioned on top, and a low sun a radial gradient in the sky. Every colour reads from the brand palette, so the band themes with the blog and costs no image request. In dark mode the sky turns to night, the sun becomes a moon, and the windows stay lit.
 
-The nav bar below is the landing kit's [SiteHeader](/api/ui/site-header), with "Home" in its brand slot, each kind's feed and the archives and about pages as links, search and RSS as icon tools and Subscribe as its button. It sticks to the top as the masthead scrolls away, and on a phone it folds into a menu button that opens a sheet.
+The nav bar below is the landing kit's [SiteHeader](/api/ui/site-header), with "Home" in its `SiteHeader.Brand`, each kind's feed and the archives and about pages as `SiteHeader.Link` parts, search and RSS as icons in `SiteHeader.Tools` and Subscribe as its primary `SiteHeader.Action`. It sticks to the top as the masthead scrolls away, and on a phone it folds into a menu button that opens a sheet.
 
 ## The loop: one shape per post, the same frame for all
 

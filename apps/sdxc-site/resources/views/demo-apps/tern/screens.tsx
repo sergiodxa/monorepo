@@ -91,21 +91,21 @@ export function ChatScreen(handle: Handle<ChatScreen.Props>) {
 						<SplitView
 							cookiePath={demoAppCookiePath("tern")}
 							id="tern-canvas"
-							list={chat}
-							detail={
+							active="detail"
+							frame={MAIN_FRAME}
+							layout={layout}
+							cookie={SPLIT_COOKIE}
+						>
+							<SplitView.List resizeLabel={SPLIT_LABELS.resizeList}>{chat}</SplitView.List>
+							<SplitView.Detail>
+								<SplitView.Back href={href(`c/${base.id}`)}>{SPLIT_LABELS.back}</SplitView.Back>
 								<DemoAppFrame
 									app="tern"
 									part={`canvas/${base.id}`}
 									fallback={<CanvasPane conversation={base} ghost />}
 								/>
-							}
-							active="detail"
-							backHref={href(`c/${base.id}`)}
-							frame={MAIN_FRAME}
-							layout={layout}
-							cookie={SPLIT_COOKIE}
-							labels={SPLIT_LABELS}
-						/>
+							</SplitView.Detail>
+						</SplitView>
 					) : (
 						chat
 					)}
@@ -274,7 +274,10 @@ export function SearchScreen(handle: Handle<{ query: string; collapsed: boolean 
 						raw({ maxInlineSize: "48rem", marginInline: "auto", inlineSize: "100%" }),
 					]}
 				>
-					<PageHeader title="Search chats" description="Every chat, by any word in it." />
+					<PageHeader>
+						<PageHeader.Title>Search chats</PageHeader.Title>
+						<PageHeader.Description>Every chat, by any word in it.</PageHeader.Description>
+					</PageHeader>
 					<form
 						method="get"
 						{...TO_MAIN}
@@ -390,16 +393,16 @@ export function ProjectScreen(handle: Handle<{ project: Project; collapsed: bool
 		return (
 			<TernShell collapsed={collapsed} crumb={project.name}>
 				<div mix={[vstack({ gap: 6, align: "stretch" })]}>
-					<PageHeader
-						title={project.name}
-						description={project.description}
-						primaryAction={
+					<PageHeader>
+						<PageHeader.Title>{project.name}</PageHeader.Title>
+						<PageHeader.Actions>
 							<LinkButton {...TO_MAIN} href={href()}>
 								<SquarePenIcon size={16} aria-hidden="true" />
 								New chat
 							</LinkButton>
-						}
-					/>
+						</PageHeader.Actions>
+						<PageHeader.Description>{project.description}</PageHeader.Description>
+					</PageHeader>
 					<div
 						mix={[
 							raw({ display: "grid", gap: "1.5rem", gridTemplateColumns: "minmax(0, 1fr)" }),

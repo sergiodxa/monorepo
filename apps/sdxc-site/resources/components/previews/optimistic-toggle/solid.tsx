@@ -16,9 +16,10 @@ const CODE = `<OptimisticToggle
 	pressed={person.following}
 	variant="solid"
 	labels={{ label: \`Follow \${person.name}\`, pressed: \`Unfollow \${person.name}\`, failed: "Failed" }}
-	pressedContent="Following"
-	unpressedContent="Follow"
-/>`;
+>
+	<OptimisticToggle.On>Following</OptimisticToggle.On>
+	<OptimisticToggle.Off>Follow</OptimisticToggle.Off>
+</OptimisticToggle>`;
 
 /** What the preview registry reads: the title, the source to show, and the markup to draw. */
 export default {
@@ -40,9 +41,10 @@ export default {
 						pressed: `Unfollow ${person.name}`,
 						failed: "Failed",
 					}}
-					pressedContent="Following"
-					unpressedContent="Follow"
-				/>
+				>
+					<OptimisticToggle.On>Following</OptimisticToggle.On>
+					<OptimisticToggle.Off>Follow</OptimisticToggle.Off>
+				</OptimisticToggle>
 			))}
 		</div>
 	),

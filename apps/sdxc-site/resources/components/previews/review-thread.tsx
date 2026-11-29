@@ -10,31 +10,51 @@
 import { is, maxIs } from "@sdxc/u/size";
 import { ReviewThread } from "@sdxc/ui/app/review-thread";
 
-import { PULL, THREAD_COMMENTS, THREAD_LABELS } from "~/resources/components/previews/diff";
+import {
+	PULL,
+	THREAD_COMMENTS,
+	THREAD_LABELS,
+	ThreadComments,
+} from "~/resources/components/previews/diff";
 
 /** The source the page shows, matching the markup below apart from the preview's width. */
 const CODE = `<Frame name="thread-1841" src="/acme/delta/pull/412/threads/1841">
 	<ReviewThread
 		frame="thread-1841"
-		comments={[
-			{ id: "discussion_r1841", avatar: <Avatar>…</Avatar>, author: "ana", action: "commented", time: "yesterday", body: <p>…</p> },
-			{ id: "discussion_r1847", avatar: <Avatar>…</Avatar>, author: "sergio", action: "commented", time: "2 hours ago", body: <p>…</p> },
-		]}
-		replyAction="/acme/delta/pull/412/threads/1841/replies"
-		resolveAction="/acme/delta/pull/412/threads/1841/resolve"
-		fields={<input type="hidden" name="csrf" value={token} />}
 		labels={{
 			reply: "Reply",
 			replyPlaceholder: "Reply…",
 			resolve: "Resolve conversation",
 			unresolve: "Unresolve conversation",
-			outdated: "Outdated",
-			pending: "Pending",
 			suggestion: "Suggested change",
 			applySuggestion: "Apply suggestion",
 			columns,
 		}}
-	/>
+	>
+		<ReviewThread.Comments>
+			<Timeline.Comment id="discussion_r1841">
+				<Timeline.Avatar><Avatar>…</Avatar></Timeline.Avatar>
+				<Timeline.Card>
+					<Timeline.Header>
+						<Timeline.Line>
+							<Timeline.Actor>ana</Timeline.Actor>
+							<Timeline.Description>commented</Timeline.Description>
+							<Timeline.Time>yesterday</Timeline.Time>
+						</Timeline.Line>
+					</Timeline.Header>
+					<Timeline.Body><p>…</p></Timeline.Body>
+				</Timeline.Card>
+			</Timeline.Comment>
+		</ReviewThread.Comments>
+		<ReviewThread.Footer>
+			<ReviewThread.Reply action="/acme/delta/pull/412/threads/1841/replies">
+				<input type="hidden" name="csrf" value={token} />
+			</ReviewThread.Reply>
+			<ReviewThread.Resolve action="/acme/delta/pull/412/threads/1841/resolve">
+				<input type="hidden" name="csrf" value={token} />
+			</ReviewThread.Resolve>
+		</ReviewThread.Footer>
+	</ReviewThread>
 </Frame>`;
 
 /** What the preview registry reads: the source to show, and the thread to draw. */
@@ -42,13 +62,13 @@ export default {
 	code: CODE,
 	render: () => (
 		<div mix={[is("full"), maxIs("48rem")]}>
-			<ReviewThread
-				id="preview-review-thread"
-				comments={THREAD_COMMENTS}
-				replyAction={`${PULL}/threads/1841/replies`}
-				resolveAction={`${PULL}/threads/1841/resolve`}
-				labels={THREAD_LABELS}
-			/>
+			<ReviewThread id="preview-review-thread" labels={THREAD_LABELS}>
+				<ThreadComments comments={THREAD_COMMENTS} />
+				<ReviewThread.Footer>
+					<ReviewThread.Reply action={`${PULL}/threads/1841/replies`} />
+					<ReviewThread.Resolve action={`${PULL}/threads/1841/resolve`} />
+				</ReviewThread.Footer>
+			</ReviewThread>
 		</div>
 	),
 };

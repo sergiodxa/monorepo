@@ -209,6 +209,11 @@ const COMPONENTS: Foundations = {
 				},
 				{ name: "--ui-checkbox-size", default: "1.25rem", controls: "Edge of a Checkbox." },
 				{
+					name: "--ui-autocomplete-font-size, --ui-autocomplete-block-size",
+					default: "0.875rem, 2.5rem",
+					controls: "Type size and height of an `Autocomplete`'s field.",
+				},
+				{
 					name: "--ui-radio-size, --ui-radio-mark-size",
 					default: "1.25rem, 0.625rem",
 					controls: "A radio's circle and its checked dot.",

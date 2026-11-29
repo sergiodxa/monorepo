@@ -351,12 +351,9 @@ import { Button, Dialog, TextField } from "@sdxc/ui";
 			</Dialog.Description>
 		</Dialog.Header>
 
-		<TextField
-			label="Email"
-			type="email"
-			name="email"
-			required
-		/>
+		<TextField type="email" name="email" required>
+			<TextField.Label>Email</TextField.Label>
+		</TextField>
 
 		<Dialog.Footer>
 			<Button

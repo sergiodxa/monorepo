@@ -130,47 +130,53 @@ function TotalsBreakdown(handle: Handle<TotalsBreakdown.Props>) {
 		let { method, shippingChosen, totals } = handle.props;
 		let shipping = findShipping(method);
 		return (
-			<PriceBreakdown note={`Includes ${money(totals.vat)} VAT.`}>
-				<PriceBreakdown.Line label="Subtotal" amount={money(totals.subtotal)} name="subtotal" />
-				{totals.discount === 0 ? null : (
-					<PriceBreakdown.Line
-						label={totals.promo?.label ?? "Discount"}
-						amount={money(totals.discount)}
-						tone="discount"
-						name="discount"
-					/>
-				)}
-				{totals.shipping === null ? (
-					<PriceBreakdown.Line label="Shipping" amount="None, it downloads" name="shipping" />
-				) : null}
-				{totals.shipping !== null && shippingChosen ? (
-					<PriceBreakdown.Line
-						label={`Shipping · ${shipping?.name ?? "Standard"}`}
-						amount={totals.shipping === 0 ? "Free" : money(totals.shipping)}
-						name="shipping"
-					/>
-				) : null}
-				{totals.shipping === null || shippingChosen ? null : (
-					<PriceBreakdown.Line
-						label="Shipping"
-						detail={
-							totals.toFreeShipping === 0
-								? "Standard is free"
-								: `Free over ${money(FREE_SHIPPING_FROM)}`
-						}
-						amount={totals.shipping === 0 ? "Free" : `From ${money(totals.shipping)}`}
-						name="shipping"
-					/>
-				)}
-				{totals.oversize === 0 ? null : (
-					<PriceBreakdown.Line
-						label="Oversize parcel"
-						detail="70 × 100 frames"
-						amount={money(totals.oversize)}
-						name="oversize"
-					/>
-				)}
-				<PriceBreakdown.Total label="Total" amount={money(totals.total)} name="total" />
+			<PriceBreakdown>
+				<PriceBreakdown.Lines>
+					<PriceBreakdown.Line amount={money(totals.subtotal)} name="subtotal">
+						Subtotal
+					</PriceBreakdown.Line>
+					{totals.discount === 0 ? null : (
+						<PriceBreakdown.Line amount={money(totals.discount)} tone="discount" name="discount">
+							{totals.promo?.label ?? "Discount"}
+						</PriceBreakdown.Line>
+					)}
+					{totals.shipping === null ? (
+						<PriceBreakdown.Line amount="None, it downloads" name="shipping">
+							Shipping
+						</PriceBreakdown.Line>
+					) : null}
+					{totals.shipping !== null && shippingChosen ? (
+						<PriceBreakdown.Line
+							amount={totals.shipping === 0 ? "Free" : money(totals.shipping)}
+							name="shipping"
+						>
+							{`Shipping · ${shipping?.name ?? "Standard"}`}
+						</PriceBreakdown.Line>
+					) : null}
+					{totals.shipping === null || shippingChosen ? null : (
+						<PriceBreakdown.Line
+							amount={totals.shipping === 0 ? "Free" : `From ${money(totals.shipping)}`}
+							name="shipping"
+						>
+							Shipping
+							<PriceBreakdown.Detail>
+								{totals.toFreeShipping === 0
+									? "Standard is free"
+									: `Free over ${money(FREE_SHIPPING_FROM)}`}
+							</PriceBreakdown.Detail>
+						</PriceBreakdown.Line>
+					)}
+					{totals.oversize === 0 ? null : (
+						<PriceBreakdown.Line amount={money(totals.oversize)} name="oversize">
+							Oversize parcel
+							<PriceBreakdown.Detail>70 × 100 frames</PriceBreakdown.Detail>
+						</PriceBreakdown.Line>
+					)}
+					<PriceBreakdown.Total amount={money(totals.total)} name="total">
+						Total
+					</PriceBreakdown.Total>
+				</PriceBreakdown.Lines>
+				<PriceBreakdown.Note>{`Includes ${money(totals.vat)} VAT.`}</PriceBreakdown.Note>
 			</PriceBreakdown>
 		);
 	};
@@ -244,9 +250,11 @@ export function CartPage(handle: Handle<CartPage.Props>) {
 							{lines.map((line, index) => {
 								let poster = linePoster(line);
 								return (
-									<CartLine
-										id={`line-${index}`}
-										name={
+									<CartLine id={`line-${index}`}>
+										<CartLine.Media background={WALL}>
+											<LineArt line={line} />
+										</CartLine.Media>
+										<CartLine.Name>
 											<a
 												href={href(`p/${poster.id}`)}
 												mix={[
@@ -256,8 +264,8 @@ export function CartPage(handle: Handle<CartPage.Props>) {
 											>
 												{poster.title}
 											</a>
-										}
-										details={
+										</CartLine.Name>
+										<CartLine.Details>
 											<span mix={[raw({ display: "grid", gap: "0.375rem" })]}>
 												<LineDetails line={line} />
 												<form
@@ -285,8 +293,8 @@ export function CartPage(handle: Handle<CartPage.Props>) {
 													</button>
 												</form>
 											</span>
-										}
-										price={
+										</CartLine.Details>
+										<CartLine.Price>
 											<span mix={[raw({ display: "grid", justifyItems: "end", gap: "0.125rem" })]}>
 												<Amount value={lineTotal(line)} currency={CURRENCY} locale={LOCALE} />
 												{line.qty > 1 ? (
@@ -299,10 +307,8 @@ export function CartPage(handle: Handle<CartPage.Props>) {
 													</span>
 												) : null}
 											</span>
-										}
-										media={<LineArt line={line} />}
-										mediaBackground={WALL}
-										action={
+										</CartLine.Price>
+										<CartLine.Action>
 											<QuantityStepper
 												action={actionHref("cart/line")}
 												value={line.qty}
@@ -315,8 +321,8 @@ export function CartPage(handle: Handle<CartPage.Props>) {
 													count: `${line.qty} of ${poster.title}`,
 												}}
 											/>
-										}
-									/>
+										</CartLine.Action>
+									</CartLine>
 								);
 							})}
 						</ul>
@@ -336,58 +342,63 @@ export function CartPage(handle: Handle<CartPage.Props>) {
 					>
 						<h2 mix={[raw({ margin: "0", fontSize: "1.25rem", fontWeight: "500" })]}>Summary</h2>
 						<TotalsBreakdown totals={totals} shippingChosen={false} method="standard" />
-						<PromoCode
-							action={actionHref("cart/promo")}
-							value={promoError?.code}
-							error={promoError?.message}
-							fields={{ back: "cart" }}
-							applied={
-								totals.promo === null
-									? []
-									: [
-											{
-												code: totals.promo.code,
-												label: totals.promo.label,
-												remove: {
-													action: actionHref("cart/promo/remove"),
-													fields: { back: "cart" },
-												},
-											},
-										]
-							}
-							labels={{
-								toggle: "Have a promo code?",
-								field: "Promo code",
-								apply: "Apply",
-								remove: "Remove code",
-							}}
-						/>
+						<PromoCode invalid={promoError !== undefined}>
+							{totals.promo === null ? null : (
+								<PromoCode.Applied>
+									<PromoCode.Code
+										code={totals.promo.code}
+										action={actionHref("cart/promo/remove")}
+										fields={{ back: "cart" }}
+										removeLabel="Remove code"
+									>
+										{totals.promo.label}
+									</PromoCode.Code>
+								</PromoCode.Applied>
+							)}
+							<PromoCode.Details open={promoError !== undefined}>
+								<PromoCode.Toggle>Have a promo code?</PromoCode.Toggle>
+								<PromoCode.Form action={actionHref("cart/promo")} fields={{ back: "cart" }}>
+									<PromoCode.Label>Promo code</PromoCode.Label>
+									<PromoCode.Input value={promoError?.code ?? ""} />
+									<PromoCode.Apply>Apply</PromoCode.Apply>
+									{promoError === undefined ? null : (
+										<PromoCode.Error>{promoError.message}</PromoCode.Error>
+									)}
+								</PromoCode.Form>
+							</PromoCode.Details>
+						</PromoCode>
 						{lines.some(isPhysical) ? (
-							<ShippingEstimate
-								action={href("cart")}
-								value={postcode}
-								error={
-									postcode !== "" && !postcodeValid ? "Enter a postcode like 4050-174." : undefined
-								}
-								options={
-									postcode !== "" && postcodeValid
-										? SHIPPING.map((method) => ({
-												id: method.id,
-												label: method.name,
-												arrives:
-													method.id === "pickup"
+							<ShippingEstimate invalid={postcode !== "" && !postcodeValid}>
+								<ShippingEstimate.Heading>Delivery estimate</ShippingEstimate.Heading>
+								<ShippingEstimate.Form action={href("cart")}>
+									<ShippingEstimate.Label>Postcode</ShippingEstimate.Label>
+									<ShippingEstimate.Input value={postcode} />
+									<ShippingEstimate.Submit>Estimate</ShippingEstimate.Submit>
+									{postcode !== "" && !postcodeValid ? (
+										<ShippingEstimate.Error>Enter a postcode like 4050-174.</ShippingEstimate.Error>
+									) : null}
+								</ShippingEstimate.Form>
+								{postcode !== "" && postcodeValid ? (
+									<ShippingEstimate.Options>
+										{SHIPPING.map((method) => (
+											<ShippingEstimate.Option data-option={method.id}>
+												<ShippingEstimate.Method>{method.name}</ShippingEstimate.Method>
+												<ShippingEstimate.Arrives>
+													{method.id === "pickup"
 														? "Ready tomorrow in Porto"
-														: `${shortDay(addWorkingDays(now, method.days[0]))} – ${shortDay(addWorkingDays(now, method.days[1]))}`,
-												price:
-													method.price === 0 ||
+														: `${shortDay(addWorkingDays(now, method.days[0]))} – ${shortDay(addWorkingDays(now, method.days[1]))}`}
+												</ShippingEstimate.Arrives>
+												<ShippingEstimate.Price>
+													{method.price === 0 ||
 													(method.id === "standard" && totals.toFreeShipping === 0)
 														? "Free"
-														: money(method.price),
-											}))
-										: undefined
-								}
-								labels={{ field: "Postcode", submit: "Estimate", heading: "Delivery estimate" }}
-							/>
+														: money(method.price)}
+												</ShippingEstimate.Price>
+											</ShippingEstimate.Option>
+										))}
+									</ShippingEstimate.Options>
+								) : null}
+							</ShippingEstimate>
 						) : null}
 						<LinkButton href={href("checkout")} color="brand" size="lg">
 							Check out · {money(totals.total)}
@@ -470,8 +481,8 @@ export function CheckoutPage(handle: Handle<CheckoutPage.Props>) {
 				>
 					Checkout
 				</h1>
-				<CheckoutLayout
-					steps={
+				<CheckoutLayout>
+					<CheckoutLayout.Steps>
 						<StepIndicator label="Checkout steps">
 							{steps.map((entry, at) => (
 								<StepIndicator.Step
@@ -483,23 +494,32 @@ export function CheckoutPage(handle: Handle<CheckoutPage.Props>) {
 								</StepIndicator.Step>
 							))}
 						</StepIndicator>
-					}
-					summary={
-						<OrderSummary
-							collapsible
-							labels={{ show: "Show order summary", heading: "Order summary" }}
-							total={<Amount value={totals.total} currency={CURRENCY} locale={LOCALE} />}
-							lines={
+					</CheckoutLayout.Steps>
+					<CheckoutLayout.Summary>
+						<OrderSummary collapsible>
+							<OrderSummary.Toggle>
+								Show order summary
+								<OrderSummary.Total>
+									<Amount value={totals.total} currency={CURRENCY} locale={LOCALE} />
+								</OrderSummary.Total>
+							</OrderSummary.Toggle>
+							<OrderSummary.Heading>Order summary</OrderSummary.Heading>
+							<OrderSummary.Lines>
 								<ul mix={[raw({ listStyle: "none", margin: "0", padding: "0" })]}>
 									{visitor.lines.map((line) => (
-										<CartLine
-											name={linePoster(line).title}
-											details={<LineDetails line={line} />}
-											price={<Amount value={lineTotal(line)} currency={CURRENCY} locale={LOCALE} />}
-											media={<LineArt line={line} />}
-											mediaBackground={WALL}
-											action={
-												line.qty > 1 ? (
+										<CartLine>
+											<CartLine.Media background={WALL}>
+												<LineArt line={line} />
+											</CartLine.Media>
+											<CartLine.Name>{linePoster(line).title}</CartLine.Name>
+											<CartLine.Details>
+												<LineDetails line={line} />
+											</CartLine.Details>
+											<CartLine.Price>
+												<Amount value={lineTotal(line)} currency={CURRENCY} locale={LOCALE} />
+											</CartLine.Price>
+											{line.qty > 1 ? (
+												<CartLine.Action>
 													<span
 														mix={[
 															raw({ fontSize: "0.8125rem", color: "var(--ui-neutral-fg-muted)" }),
@@ -507,32 +527,33 @@ export function CheckoutPage(handle: Handle<CheckoutPage.Props>) {
 													>
 														× {line.qty}
 													</span>
-												) : undefined
-											}
-										/>
+												</CartLine.Action>
+											) : null}
+										</CartLine>
 									))}
 								</ul>
-							}
-							breakdown={
+							</OrderSummary.Lines>
+							<OrderSummary.Breakdown>
 								<TotalsBreakdown
 									totals={totals}
 									shippingChosen={shippingChosen || step === "shipping"}
 									method={draft.shipping}
 								/>
-							}
-						/>
-					}
-				>
-					{step === "information" ? (
-						<InformationStep visitor={visitor} draft={draft} errors={errors?.fields ?? {}} />
-					) : null}
-					{step === "shipping" ? <ShippingStep draft={draft} totals={totals} /> : null}
-					{step === "payment" ? (
-						<PaymentStep draft={draft} errors={errors?.fields ?? {}} totals={totals} />
-					) : null}
-					{step === "review" ? (
-						<ReviewStep visitor={visitor} draft={draft} totals={totals} />
-					) : null}
+							</OrderSummary.Breakdown>
+						</OrderSummary>
+					</CheckoutLayout.Summary>
+					<CheckoutLayout.Main>
+						{step === "information" ? (
+							<InformationStep visitor={visitor} draft={draft} errors={errors?.fields ?? {}} />
+						) : null}
+						{step === "shipping" ? <ShippingStep draft={draft} totals={totals} /> : null}
+						{step === "payment" ? (
+							<PaymentStep draft={draft} errors={errors?.fields ?? {}} totals={totals} />
+						) : null}
+						{step === "review" ? (
+							<ReviewStep visitor={visitor} draft={draft} totals={totals} />
+						) : null}
+					</CheckoutLayout.Main>
 				</CheckoutLayout>
 			</Gutter>
 		);
@@ -842,7 +863,9 @@ function InformationStep(handle: Handle<InformationStep.Props>) {
 									options={CITIES.map((city) => ({ value: city, label: city }))}
 									autocomplete="address-level2"
 									aria-invalid={errors.city === undefined ? undefined : "true"}
-								/>
+								>
+									<Autocomplete.Empty />
+								</Autocomplete>
 								{errors.city === undefined ? null : (
 									<p
 										mix={[

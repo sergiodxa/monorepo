@@ -188,7 +188,10 @@ function submitSettings(section: string | undefined, form: FormData): Answer {
 /** The app's own 404, inside its frame, with the way back to the overview. */
 function NotFound() {
 	return () => (
-		<Empty icon={<SearchIcon />}>
+		<Empty>
+			<Empty.Icon>
+				<SearchIcon />
+			</Empty.Icon>
 			<Empty.Title>{COPY.notFound.title}</Empty.Title>
 			<Empty.Description>{COPY.notFound.description}</Empty.Description>
 			<Empty.Action>

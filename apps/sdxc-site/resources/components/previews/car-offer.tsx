@@ -12,58 +12,96 @@ import { Badge, Button } from "@sdxc/ui";
 import { CarOffer } from "@sdxc/ui/travel/car-offer";
 
 /** The source the page shows, matching the markup below. */
-const CODE = `<CarOffer
-	art={<CarArt />}
-	category="Compact"
-	model="Velo C3 or similar"
-	badges={<Badge color="success" variant="secondary">Great value</Badge>}
-	specs={[
-		{ kind: "seats", label: "5 seats" },
-		{ kind: "bags", label: "2 bags" },
-		{ kind: "transmission", label: "Automatic" },
-		{ kind: "electric", label: "Electric · 380 km" },
-		{ kind: "ac", label: "A/C" },
-	]}
-	perks={["Free cancellation", "Unlimited mileage"]}
-	vendor="Tallow Rent"
-	rating="8.6 · Excellent"
-	pickup="In terminal · Merrow Airport"
-	price="$38"
-	priceUnit="/ day"
-	total="$266 total for 7 days"
-	actions={<Button>View deal</Button>}
-/>`;
+const CODE = `<CarOffer>
+	<CarOffer.Art>
+		<CarArt />
+	</CarOffer.Art>
+	<CarOffer.Details>
+		<CarOffer.Badges>
+			<Badge color="success" variant="secondary">
+				Great value
+			</Badge>
+		</CarOffer.Badges>
+		<CarOffer.Title>
+			Compact<CarOffer.Model>Velo C3 or similar</CarOffer.Model>
+		</CarOffer.Title>
+		<CarOffer.Specs>
+			<CarOffer.Spec kind="seats">5 seats</CarOffer.Spec>
+			<CarOffer.Spec kind="bags">2 bags</CarOffer.Spec>
+			<CarOffer.Spec kind="transmission">Automatic</CarOffer.Spec>
+			<CarOffer.Spec kind="electric">Electric · 380 km</CarOffer.Spec>
+			<CarOffer.Spec kind="ac">A/C</CarOffer.Spec>
+		</CarOffer.Specs>
+		<CarOffer.Perks>
+			<CarOffer.Perk>Free cancellation</CarOffer.Perk>
+			<CarOffer.Perk>Unlimited mileage</CarOffer.Perk>
+		</CarOffer.Perks>
+		<CarOffer.Vendor>
+			<CarOffer.Company>
+				<CarOffer.CompanyName>Tallow Rent</CarOffer.CompanyName>
+				<CarOffer.Rating>8.6 · Excellent</CarOffer.Rating>
+			</CarOffer.Company>
+			<CarOffer.Pickup>In terminal · Merrow Airport</CarOffer.Pickup>
+		</CarOffer.Vendor>
+	</CarOffer.Details>
+	<CarOffer.Price>
+		<CarOffer.Amount>
+			$38<CarOffer.Unit>/ day</CarOffer.Unit>
+		</CarOffer.Amount>
+		<CarOffer.Total>$266 total for 7 days</CarOffer.Total>
+		<CarOffer.Actions>
+			<Button type="button">View deal</Button>
+		</CarOffer.Actions>
+	</CarOffer.Price>
+</CarOffer>`;
 
 /** What the preview registry reads: the source to show, and the markup to draw. */
 export default {
 	code: CODE,
 	render: () => (
 		<div mix={[raw({ inlineSize: "100%", maxInlineSize: "48rem", marginBlock: "1.5rem" })]}>
-			<CarOffer
-				art={<CarArt />}
-				category="Compact"
-				model="Velo C3 or similar"
-				badges={
-					<Badge color="success" variant="secondary">
-						Great value
-					</Badge>
-				}
-				specs={[
-					{ kind: "seats", label: "5 seats" },
-					{ kind: "bags", label: "2 bags" },
-					{ kind: "transmission", label: "Automatic" },
-					{ kind: "electric", label: "Electric · 380 km" },
-					{ kind: "ac", label: "A/C" },
-				]}
-				perks={["Free cancellation", "Unlimited mileage"]}
-				vendor="Tallow Rent"
-				rating="8.6 · Excellent"
-				pickup="In terminal · Merrow Airport"
-				price="$38"
-				priceUnit="/ day"
-				total="$266 total for 7 days"
-				actions={<Button type="button">View deal</Button>}
-			/>
+			<CarOffer>
+				<CarOffer.Art>
+					<CarArt />
+				</CarOffer.Art>
+				<CarOffer.Details>
+					<CarOffer.Badges>
+						<Badge color="success" variant="secondary">
+							Great value
+						</Badge>
+					</CarOffer.Badges>
+					<CarOffer.Title>
+						Compact<CarOffer.Model>Velo C3 or similar</CarOffer.Model>
+					</CarOffer.Title>
+					<CarOffer.Specs>
+						<CarOffer.Spec kind="seats">5 seats</CarOffer.Spec>
+						<CarOffer.Spec kind="bags">2 bags</CarOffer.Spec>
+						<CarOffer.Spec kind="transmission">Automatic</CarOffer.Spec>
+						<CarOffer.Spec kind="electric">Electric · 380 km</CarOffer.Spec>
+						<CarOffer.Spec kind="ac">A/C</CarOffer.Spec>
+					</CarOffer.Specs>
+					<CarOffer.Perks>
+						<CarOffer.Perk>Free cancellation</CarOffer.Perk>
+						<CarOffer.Perk>Unlimited mileage</CarOffer.Perk>
+					</CarOffer.Perks>
+					<CarOffer.Vendor>
+						<CarOffer.Company>
+							<CarOffer.CompanyName>Tallow Rent</CarOffer.CompanyName>
+							<CarOffer.Rating>8.6 · Excellent</CarOffer.Rating>
+						</CarOffer.Company>
+						<CarOffer.Pickup>In terminal · Merrow Airport</CarOffer.Pickup>
+					</CarOffer.Vendor>
+				</CarOffer.Details>
+				<CarOffer.Price>
+					<CarOffer.Amount>
+						$38<CarOffer.Unit>/ day</CarOffer.Unit>
+					</CarOffer.Amount>
+					<CarOffer.Total>$266 total for 7 days</CarOffer.Total>
+					<CarOffer.Actions>
+						<Button type="button">View deal</Button>
+					</CarOffer.Actions>
+				</CarOffer.Price>
+			</CarOffer>
 		</div>
 	),
 };

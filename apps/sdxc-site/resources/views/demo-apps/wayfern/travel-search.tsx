@@ -250,7 +250,9 @@ function airportOptions() {
 }
 
 /** The text style of a bare field inside a segment. */
-const BARE_INPUT = [raw({ fontSize: "0.9375rem", blockSize: "auto", padding: "0" })];
+const BARE_INPUT = [
+	raw({ "--ui-autocomplete-font-size": "0.9375rem", "--ui-autocomplete-block-size": "auto" }),
+];
 
 /** A native select styled to sit bare inside a segment. */
 function selectStyle() {
@@ -362,8 +364,10 @@ export function FlightSearchForm(handle: Handle<FlightSearchForm.Props>) {
 							defaultValue={from}
 							variant="bare"
 							options={airportOptions()}
-							parts={{ input: BARE_INPUT }}
-						/>
+							mix={BARE_INPUT}
+						>
+							<Autocomplete.Empty />
+						</Autocomplete>
 					</Segment>
 					<Segment label="To" htmlFor={`${id}-to`} layout={layout}>
 						<Autocomplete
@@ -374,8 +378,10 @@ export function FlightSearchForm(handle: Handle<FlightSearchForm.Props>) {
 							defaultValue={to}
 							variant="bare"
 							options={airportOptions()}
-							parts={{ input: BARE_INPUT }}
-						/>
+							mix={BARE_INPUT}
+						>
+							<Autocomplete.Empty />
+						</Autocomplete>
 					</Segment>
 					<Bare layout={layout}>
 						<DatesField
@@ -553,8 +559,10 @@ export function PackageSearchForm(handle: Handle<PackageSearchForm.Props>) {
 						options={airportOptions().filter(
 							(option) => findAirport(option.value)?.place === undefined,
 						)}
-						parts={{ input: BARE_INPUT }}
-					/>
+						mix={BARE_INPUT}
+					>
+						<Autocomplete.Empty />
+					</Autocomplete>
 				</Segment>
 				<Segment label="Staying in" htmlFor={`${id}-where`} layout={layout}>
 					<Autocomplete
@@ -569,8 +577,10 @@ export function PackageSearchForm(handle: Handle<PackageSearchForm.Props>) {
 							label: entry.name,
 							description: entry.blurb,
 						}))}
-						parts={{ input: BARE_INPUT }}
-					/>
+						mix={BARE_INPUT}
+					>
+						<Autocomplete.Empty />
+					</Autocomplete>
 				</Segment>
 				<Bare layout={layout}>
 					<DatesField

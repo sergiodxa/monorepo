@@ -16,7 +16,7 @@ import {
 	RulerIcon,
 	TypeIcon,
 } from "@sdxc/icons";
-import { Feature, FeatureBand } from "@sdxc/ui/landing";
+import { Feature, FeatureBand, LandingHeader } from "@sdxc/ui/landing";
 
 import { renderNearView } from "~/resources/views/demos/near-view";
 
@@ -105,22 +105,24 @@ export default function BookLearn() {
 			layout="grid"
 			columns={3}
 			gridVariant="list"
-			eyebrow="What you’ll learn"
-			title="Fourteen chapters, one habit: look closer"
-			description={
-				<>
+		>
+			<LandingHeader>
+				<LandingHeader.Eyebrow>What you’ll learn</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Fourteen chapters, one habit: look closer</LandingHeader.Title>
+				<LandingHeader.Description>
 					Each chapter takes one decision you make every day without noticing, shows what it costs a
 					reader, and ends with <strong>the CSS that fixes it</strong>.
-				</>
-			}
-		>
-			{SKILLS.map((skill) => (
-				<Feature key={skill.title}>
-					<Feature.Icon>{skill.icon}</Feature.Icon>
-					<Feature.Title>{skill.title}</Feature.Title>
-					<Feature.Description>{skill.body}</Feature.Description>
-				</Feature>
-			))}
+				</LandingHeader.Description>
+			</LandingHeader>
+			<FeatureBand.Body>
+				{SKILLS.map((skill) => (
+					<Feature key={skill.title}>
+						<Feature.Icon>{skill.icon}</Feature.Icon>
+						<Feature.Title>{skill.title}</Feature.Title>
+						<Feature.Description>{skill.body}</Feature.Description>
+					</Feature>
+				))}
+			</FeatureBand.Body>
 		</FeatureBand>
 	);
 }

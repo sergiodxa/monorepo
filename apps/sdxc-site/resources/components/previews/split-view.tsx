@@ -21,15 +21,23 @@ import { SPLIT_VIEW_ITEM_ATTRIBUTE, SplitView, SplitViewToggle } from "@sdxc/ui/
 /** The source the page shows, matching the markup below. */
 const CODE = `<SplitView
 	id="inbox"
-	sidebar={<FolderNav />}
-	rail={<FolderIcons />}
-	list={<ConversationList />}
-	detail={selected ? <Conversation id={selected} /> : null}
-	empty={<p>Pick a conversation to read it here.</p>}
-	backHref="/inbox"
+	active={selected ? "detail" : "list"}
 	layout={readSplitViewLayout(request.headers.get("Cookie"))}
-	labels={{ resizeSidebar: "Resize folders", resizeList: "Resize conversations", back: "Inbox" }}
-/>
+>
+	<SplitView.Sidebar resizeLabel="Resize folders">
+		<FolderNav />
+		<SplitView.Rail><FolderIcons /></SplitView.Rail>
+	</SplitView.Sidebar>
+	<SplitView.List resizeLabel="Resize conversations"><ConversationList /></SplitView.List>
+	<SplitView.Detail>
+		<SplitView.Back href="/inbox">Inbox</SplitView.Back>
+		{selected ? (
+			<Conversation id={selected} />
+		) : (
+			<SplitView.Empty><p>Pick a conversation to read it here.</p></SplitView.Empty>
+		)}
+	</SplitView.Detail>
+</SplitView>
 
 // each conversation link in the list
 <a href="/inbox?c=42" data-split-view-item aria-current={selected === 42 ? "page" : undefined}>…</a>`;
@@ -170,22 +178,21 @@ export default {
 				bg(),
 			]}
 		>
-			<SplitView
-				id="preview-inbox"
-				sidebar={<FolderNav />}
-				rail={<FolderIcons />}
-				list={<ConversationList />}
-				detail={<Conversation />}
-				empty={<p>Pick a conversation to read it here.</p>}
-				backHref="#preview-inbox"
-				cookie="ui-split-view-preview"
-				keys="view"
-				labels={{
-					resizeSidebar: "Resize folders",
-					resizeList: "Resize conversations",
-					back: "Inbox",
-				}}
-			/>
+			<SplitView id="preview-inbox" active="detail" cookie="ui-split-view-preview" keys="view">
+				<SplitView.Sidebar resizeLabel="Resize folders">
+					<FolderNav />
+					<SplitView.Rail>
+						<FolderIcons />
+					</SplitView.Rail>
+				</SplitView.Sidebar>
+				<SplitView.List resizeLabel="Resize conversations">
+					<ConversationList />
+				</SplitView.List>
+				<SplitView.Detail>
+					<SplitView.Back href="#preview-inbox">Inbox</SplitView.Back>
+					<Conversation />
+				</SplitView.Detail>
+			</SplitView>
 		</div>
 	),
 };

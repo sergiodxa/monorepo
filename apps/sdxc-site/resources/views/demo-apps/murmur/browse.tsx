@@ -258,7 +258,10 @@ function Results(handle: Handle<{ query: string; listener: Listener; back: strin
 			found.tracks.length + found.albums.length + found.artists.length + found.playlists.length;
 		if (total === 0) {
 			return (
-				<Empty kind="no-results" icon={<SearchXIcon />}>
+				<Empty kind="no-results">
+					<Empty.Icon>
+						<SearchXIcon />
+					</Empty.Icon>
 					<Empty.Title>No results for “{query}”</Empty.Title>
 					<Empty.Description>
 						Check the spelling, or try a genre like “ambient” or “house”.
@@ -523,19 +526,22 @@ export function LibraryPage(handle: Handle<LibraryPage.Props>) {
 		let tiles: RemixNode[] = [];
 		if (view === "all" || view === "playlists") {
 			tiles.push(
-				<MediaTile
-					href={href("liked")}
-					title="Liked Songs"
-					subtitle={`Playlist · ${listener.liked.length} songs`}
-					art={<Cover src={LIKED_ART} />}
-					play={
-						listener.liked.length === 0 ? undefined : (
+				<MediaTile>
+					<MediaTile.Link href={href("liked")}>
+						<MediaTile.Art>
+							<Cover src={LIKED_ART} />
+						</MediaTile.Art>
+						<MediaTile.Title>Liked Songs</MediaTile.Title>
+						<MediaTile.Subtitle>{`Playlist · ${listener.liked.length} songs`}</MediaTile.Subtitle>
+					</MediaTile.Link>
+					{listener.liked.length === 0 ? null : (
+						<MediaTile.Play>
 							<PlayForm context="liked" back={back}>
 								<PlayCircle context="liked" name="Liked Songs" size="md" />
 							</PlayForm>
-						)
-					}
-				/>,
+						</MediaTile.Play>
+					)}
+				</MediaTile>,
 				...mine.map((playlist) => <PlaylistTile playlist={playlist} back={back} />),
 			);
 		}
@@ -545,12 +551,15 @@ export function LibraryPage(handle: Handle<LibraryPage.Props>) {
 				let playlist = findPlaylist(id);
 				if (playlist !== undefined) {
 					tiles.push(
-						<MediaTile
-							href={href(`playlist/${id}`)}
-							title={playlist.title}
-							subtitle={`Playlist · ${playlist.owner}`}
-							art={<Cover src={playlistArt(playlist)} />}
-						/>,
+						<MediaTile>
+							<MediaTile.Link href={href(`playlist/${id}`)}>
+								<MediaTile.Art>
+									<Cover src={playlistArt(playlist)} />
+								</MediaTile.Art>
+								<MediaTile.Title>{playlist.title}</MediaTile.Title>
+								<MediaTile.Subtitle>{`Playlist · ${playlist.owner}`}</MediaTile.Subtitle>
+							</MediaTile.Link>
+						</MediaTile>,
 					);
 				}
 			}
@@ -626,7 +635,10 @@ export function LibraryPage(handle: Handle<LibraryPage.Props>) {
 					</ul>
 				</nav>
 				{tiles.length === 0 ? (
-					<Empty kind="first-run" icon={<SearchIcon />}>
+					<Empty kind="first-run">
+						<Empty.Icon>
+							<SearchIcon />
+						</Empty.Icon>
 						<Empty.Title>Nothing here yet</Empty.Title>
 						<Empty.Description>
 							Save albums and playlists, or follow artists, and they gather here.

@@ -12,21 +12,41 @@ import { PriceList } from "@sdxc/ui/landing";
 
 /** The source the page shows, matching the markup below. */
 const CODE = `<PriceList>
-	<PriceList.Group title="Bread" description="From 7 am until it runs out">
-		<PriceList.Item name="Country sourdough" price="$9">
-			Two-day ferment, big and crackly.
-		</PriceList.Item>
-		<PriceList.Item name="Seeded rye" price="$10">
-			Sunflower, flax and pumpkin seeds.
-		</PriceList.Item>
+	<PriceList.Group>
+		<PriceList.Header>
+			<PriceList.Title>Bread</PriceList.Title>
+			<PriceList.Lead>From 7 am until it runs out</PriceList.Lead>
+		</PriceList.Header>
+		<PriceList.Items>
+			<PriceList.Item>
+				<PriceList.Name>Country sourdough</PriceList.Name>
+				<PriceList.Price>$9</PriceList.Price>
+				<PriceList.Description>Two-day ferment, big and crackly.</PriceList.Description>
+			</PriceList.Item>
+			<PriceList.Item>
+				<PriceList.Name>Seeded rye</PriceList.Name>
+				<PriceList.Price>$10</PriceList.Price>
+				<PriceList.Description>Sunflower, flax and pumpkin seeds.</PriceList.Description>
+			</PriceList.Item>
+		</PriceList.Items>
 	</PriceList.Group>
-	<PriceList.Group title="Pastry" description="From 7 am">
-		<PriceList.Item name="Butter croissant" price="$4.25">
-			Three days from dough to plate.
-		</PriceList.Item>
-		<PriceList.Item name="Cardamom bun" price="$4.50">
-			Our most-asked-for bake.
-		</PriceList.Item>
+	<PriceList.Group>
+		<PriceList.Header>
+			<PriceList.Title>Pastry</PriceList.Title>
+			<PriceList.Lead>From 7 am</PriceList.Lead>
+		</PriceList.Header>
+		<PriceList.Items>
+			<PriceList.Item>
+				<PriceList.Name>Butter croissant</PriceList.Name>
+				<PriceList.Price>$4.25</PriceList.Price>
+				<PriceList.Description>Three days from dough to plate.</PriceList.Description>
+			</PriceList.Item>
+			<PriceList.Item>
+				<PriceList.Name>Cardamom bun</PriceList.Name>
+				<PriceList.Price>$4.50</PriceList.Price>
+				<PriceList.Description>Our most-asked-for bake.</PriceList.Description>
+			</PriceList.Item>
+		</PriceList.Items>
 	</PriceList.Group>
 </PriceList>`;
 
@@ -36,21 +56,41 @@ export default {
 	render: () => (
 		<div mix={[is("full")]}>
 			<PriceList>
-				<PriceList.Group title="Bread" description="From 7 am until it runs out">
-					<PriceList.Item name="Country sourdough" price="$9">
-						Two-day ferment, big and crackly.
-					</PriceList.Item>
-					<PriceList.Item name="Seeded rye" price="$10">
-						Sunflower, flax and pumpkin seeds.
-					</PriceList.Item>
+				<PriceList.Group>
+					<PriceList.Header>
+						<PriceList.Title>Bread</PriceList.Title>
+						<PriceList.Lead>From 7 am until it runs out</PriceList.Lead>
+					</PriceList.Header>
+					<PriceList.Items>
+						<PriceList.Item>
+							<PriceList.Name>Country sourdough</PriceList.Name>
+							<PriceList.Price>$9</PriceList.Price>
+							<PriceList.Description>Two-day ferment, big and crackly.</PriceList.Description>
+						</PriceList.Item>
+						<PriceList.Item>
+							<PriceList.Name>Seeded rye</PriceList.Name>
+							<PriceList.Price>$10</PriceList.Price>
+							<PriceList.Description>Sunflower, flax and pumpkin seeds.</PriceList.Description>
+						</PriceList.Item>
+					</PriceList.Items>
 				</PriceList.Group>
-				<PriceList.Group title="Pastry" description="From 7 am">
-					<PriceList.Item name="Butter croissant" price="$4.25">
-						Three days from dough to plate.
-					</PriceList.Item>
-					<PriceList.Item name="Cardamom bun" price="$4.50">
-						Our most-asked-for bake.
-					</PriceList.Item>
+				<PriceList.Group>
+					<PriceList.Header>
+						<PriceList.Title>Pastry</PriceList.Title>
+						<PriceList.Lead>From 7 am</PriceList.Lead>
+					</PriceList.Header>
+					<PriceList.Items>
+						<PriceList.Item>
+							<PriceList.Name>Butter croissant</PriceList.Name>
+							<PriceList.Price>$4.25</PriceList.Price>
+							<PriceList.Description>Three days from dough to plate.</PriceList.Description>
+						</PriceList.Item>
+						<PriceList.Item>
+							<PriceList.Name>Cardamom bun</PriceList.Name>
+							<PriceList.Price>$4.50</PriceList.Price>
+							<PriceList.Description>Our most-asked-for bake.</PriceList.Description>
+						</PriceList.Item>
+					</PriceList.Items>
 				</PriceList.Group>
 			</PriceList>
 		</div>

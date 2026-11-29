@@ -10,25 +10,21 @@
 import { ColorField } from "@sdxc/ui/color";
 
 /** The source the page shows, matching the markup below. */
-const CODE = `<ColorField
-	label="Brand color"
-	name="brandColor"
-	format="rgb"
-	defaultValue="rgb(16, 185, 129)"
-	description="Buttons and links across your Acme workspace use this color."
-/>`;
+const CODE = `<ColorField name="brandColor" format="rgb" defaultValue="rgb(16, 185, 129)">
+	<ColorField.Label>Brand color</ColorField.Label>
+	<ColorField.Description>Buttons and links across your Acme workspace use this color.</ColorField.Description>
+</ColorField>`;
 
 /** What the preview registry reads: the title, the source to show, and the markup to draw. */
 export default {
 	title: "RGB with a hint",
 	code: CODE,
 	render: () => (
-		<ColorField
-			label="Brand color"
-			name="brandColor"
-			format="rgb"
-			defaultValue="rgb(16, 185, 129)"
-			description="Buttons and links across your Acme workspace use this color."
-		/>
+		<ColorField name="brandColor" format="rgb" defaultValue="rgb(16, 185, 129)">
+			<ColorField.Label>Brand color</ColorField.Label>
+			<ColorField.Description>
+				Buttons and links across your Acme workspace use this color.
+			</ColorField.Description>
+		</ColorField>
 	),
 };

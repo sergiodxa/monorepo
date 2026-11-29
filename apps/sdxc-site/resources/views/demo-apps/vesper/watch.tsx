@@ -346,17 +346,18 @@ function EpisodesPanel(
 						<EpisodeList.Item
 							href={watchHref(title, playing.season.number, episode.number)}
 							number={episode.number}
-							title={episode.title}
-							still={
+							current={episode.number === playing.episode.number}
+						>
+							<EpisodeList.Still>
 								<KeyArt
 									title={title}
 									frame={stillFrame(playing.season.number, episode.number)}
 									named={false}
 								/>
-							}
-							duration={`${episode.minutes}m`}
-							current={episode.number === playing.episode.number}
-						/>
+							</EpisodeList.Still>
+							<EpisodeList.Title>{episode.title}</EpisodeList.Title>
+							<EpisodeList.Duration>{`${episode.minutes}m`}</EpisodeList.Duration>
+						</EpisodeList.Item>
 					))}
 				</EpisodeList>
 			</div>

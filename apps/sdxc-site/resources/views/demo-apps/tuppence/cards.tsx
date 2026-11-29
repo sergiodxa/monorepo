@@ -49,18 +49,13 @@ function CardChoice(handle: Handle<{ card: Card; current: boolean; frozen: boole
 				<span mix={raw({ inlineSize: "4.5rem", flex: "none" })} aria-hidden="true">
 					<PaymentCard
 						label={card.name}
-						brand=""
-						last4={card.last4}
-						holder=""
-						expires=""
-						network=""
 						kind={card.kind}
 						tone={card.tone}
-						frozen={frozen}
-						frozenLabel=""
-						virtualLabel=""
 						mix={raw({ "--ui-payment-card-radius": "0.375rem" })}
-					/>
+					>
+						<PaymentCard.Number>{card.last4}</PaymentCard.Number>
+						{frozen ? <PaymentCard.Frozen /> : null}
+					</PaymentCard>
 				</span>
 				<span mix={raw({ display: "flex", flexDirection: "column", minInlineSize: "0" })}>
 					<span mix={raw({ fontWeight: "600" })}>{card.name}</span>
@@ -104,17 +99,22 @@ export function CardsScreen(handle: Handle<CardsScreen.Props>) {
 				>
 					<div mix={raw({ display: "flex", flexDirection: "column", gap: "1rem" })}>
 						<PaymentCard
-							label={`${card.name} ending ${card.last4}`}
-							brand="Tuppence"
-							last4={card.last4}
-							holder={HOLDER.name}
-							expires={card.expires}
-							network="debit"
+							label={`${card.name} ending ${card.last4}${frozen ? ", frozen" : ""}`}
 							kind={card.kind}
 							tone={card.tone}
-							frozen={frozen}
 							mix={raw({ marginInline: "auto" })}
-						/>
+						>
+							<PaymentCard.Brand>Tuppence</PaymentCard.Brand>
+							{card.kind === "virtual" ? <PaymentCard.Tag>Virtual</PaymentCard.Tag> : null}
+							<PaymentCard.Number>{card.last4}</PaymentCard.Number>
+							<PaymentCard.Holder>{HOLDER.name}</PaymentCard.Holder>
+							<PaymentCard.Expiry>
+								<PaymentCard.ExpiryLabel>Exp</PaymentCard.ExpiryLabel>
+								{card.expires}
+							</PaymentCard.Expiry>
+							<PaymentCard.Network>debit</PaymentCard.Network>
+							{frozen ? <PaymentCard.Frozen>Frozen</PaymentCard.Frozen> : null}
+						</PaymentCard>
 						<nav aria-label="Your cards" mix={raw({ display: "grid", gap: "0.5rem" })}>
 							{CARDS.map((choice) => (
 								<CardChoice

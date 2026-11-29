@@ -71,29 +71,36 @@ function PullEntryView(handle: Handle<PullEntryView.Props>) {
 		if (entry.type === "commits") {
 			let state = checksState(pull.checks);
 			return (
-				<Timeline.Commits
-					icon={<GitCommitHorizontalIcon />}
-					avatar={<Avatar handle={entry.actor} size={20} />}
-					actor={nameOf(entry.actor)}
-					summary={COPY.pull.added(entry.commits.length)}
-					time={time}
-				>
-					{entry.commits.map((commit) => (
-						<Timeline.Commit
-							sha={shortSha(commit.sha)}
-							href={commitHref(commit.sha)}
-							avatar={<Avatar handle={entry.actor} size={16} />}
-							check={
-								commit.sha === pull.head ? (
-									<CheckRunIcon state={state} label={CHECK_LABELS.states[state]} />
-								) : (
-									<CheckRunIcon state="success" label={CHECK_LABELS.states.success} />
-								)
-							}
-						>
-							{commit.subject}
-						</Timeline.Commit>
-					))}
+				<Timeline.Commits>
+					<Timeline.Icon>
+						<GitCommitHorizontalIcon />
+					</Timeline.Icon>
+					<Timeline.Line>
+						<Timeline.Avatar>
+							<Avatar handle={entry.actor} size={20} />
+						</Timeline.Avatar>
+						<Timeline.Actor>{nameOf(entry.actor)}</Timeline.Actor>
+						<Timeline.Description>{COPY.pull.added(entry.commits.length)}</Timeline.Description>
+						<Timeline.Time>{time}</Timeline.Time>
+					</Timeline.Line>
+					<Timeline.CommitList>
+						{entry.commits.map((commit) => (
+							<Timeline.Commit href={commitHref(commit.sha)}>
+								<Timeline.Avatar>
+									<Avatar handle={entry.actor} size={16} />
+								</Timeline.Avatar>
+								<Timeline.Subject>{commit.subject}</Timeline.Subject>
+								<Timeline.Check>
+									{commit.sha === pull.head ? (
+										<CheckRunIcon state={state} label={CHECK_LABELS.states[state]} />
+									) : (
+										<CheckRunIcon state="success" label={CHECK_LABELS.states.success} />
+									)}
+								</Timeline.Check>
+								<Timeline.Sha>{shortSha(commit.sha)}</Timeline.Sha>
+							</Timeline.Commit>
+						))}
+					</Timeline.CommitList>
 				</Timeline.Commits>
 			);
 		}
@@ -112,35 +119,41 @@ function PullEntryView(handle: Handle<PullEntryView.Props>) {
 					</div>
 				);
 			return (
-				<Timeline.Event
-					id={`review-${entry.review.id}`}
-					icon={icon}
-					tone={tone}
-					avatar={<Avatar handle={entry.review.author} size={20} />}
-					actor={nameOf(entry.review.author)}
-					time={time}
-					body={body}
-				>
-					{verb}
+				<Timeline.Event id={`review-${entry.review.id}`} tone={tone}>
+					<Timeline.Icon>{icon}</Timeline.Icon>
+					<Timeline.Line>
+						<Timeline.Avatar>
+							<Avatar handle={entry.review.author} size={20} />
+						</Timeline.Avatar>
+						<Timeline.Actor>{nameOf(entry.review.author)}</Timeline.Actor>
+						<Timeline.Description>{verb}</Timeline.Description>
+						<Timeline.Time>{time}</Timeline.Time>
+					</Timeline.Line>
+					{body === undefined ? null : <Timeline.Body>{body}</Timeline.Body>}
 				</Timeline.Event>
 			);
 		}
 		if (entry.type === "merged") {
 			return (
-				<Timeline.Event
-					id="merged"
-					icon={<GitMergeIcon />}
-					tone="brand"
-					avatar={<Avatar handle={entry.actor} size={20} />}
-					actor={nameOf(entry.actor)}
-					time={time}
-				>
-					{`${COPY.pull.mergedCommit} `}
-					<a href={commitHref(entry.sha)} mix={[raw({ fontFamily: "var(--ui-font-mono)" })]}>
-						{shortSha(entry.sha)}
-					</a>
-					{` ${COPY.pull.into} `}
-					<code mix={[raw({ fontFamily: "var(--ui-font-mono)" })]}>main</code>
+				<Timeline.Event id="merged" tone="brand">
+					<Timeline.Icon>
+						<GitMergeIcon />
+					</Timeline.Icon>
+					<Timeline.Line>
+						<Timeline.Avatar>
+							<Avatar handle={entry.actor} size={20} />
+						</Timeline.Avatar>
+						<Timeline.Actor>{nameOf(entry.actor)}</Timeline.Actor>
+						<Timeline.Description>
+							{`${COPY.pull.mergedCommit} `}
+							<a href={commitHref(entry.sha)} mix={[raw({ fontFamily: "var(--ui-font-mono)" })]}>
+								{shortSha(entry.sha)}
+							</a>
+							{` ${COPY.pull.into} `}
+							<code mix={[raw({ fontFamily: "var(--ui-font-mono)" })]}>main</code>
+						</Timeline.Description>
+						<Timeline.Time>{time}</Timeline.Time>
+					</Timeline.Line>
 				</Timeline.Event>
 			);
 		}
@@ -208,33 +221,42 @@ function Merge(handle: Handle<Merge.Props>) {
 		let tone = CHECK_TONES[checks];
 		let state: MergeBox.State = mergeState(pull, checks, approvals > 0 && !changes);
 		return (
-			<MergeBox
-				id="delta-merge"
-				state={state}
-				action={`${actionHref(`delta/pull/${pull.number}`)}?do=merge`}
-				rows={{
-					reviews,
-					checks: {
-						tone,
-						title: rows.checksRow[checks],
-						children: (
-							<CheckRuns
-								runs={pull.checks.map((check) => ({ ...check, href: actionsHref() }))}
-								labels={CHECK_LABELS}
-								locale="en"
-							/>
-						),
-					},
-					conflicts: { tone: "success", title: rows.conflictsRow, detail: rows.conflictsDetail },
-				}}
-				labels={{
-					...MERGE_LABELS,
-					status: {
-						...MERGE_LABELS.status,
-						blocked: checks === "failure" ? rows.reasons.failing : rows.reasons.review,
-					},
-				}}
-			/>
+			<MergeBox id="delta-merge" state={state}>
+				<MergeBox.Row tone={reviews.tone}>
+					<MergeBox.RowTitle>{reviews.title}</MergeBox.RowTitle>
+					<MergeBox.RowDetail>{reviews.detail}</MergeBox.RowDetail>
+				</MergeBox.Row>
+				<MergeBox.Row tone={tone}>
+					<MergeBox.RowTitle>{rows.checksRow[checks]}</MergeBox.RowTitle>
+					<MergeBox.RowBody>
+						<CheckRuns
+							runs={pull.checks.map((check) => ({ ...check, href: actionsHref() }))}
+							labels={CHECK_LABELS}
+							locale="en"
+						/>
+					</MergeBox.RowBody>
+				</MergeBox.Row>
+				<MergeBox.Row tone="success">
+					<MergeBox.RowTitle>{rows.conflictsRow}</MergeBox.RowTitle>
+					<MergeBox.RowDetail>{rows.conflictsDetail}</MergeBox.RowDetail>
+				</MergeBox.Row>
+				{state === "merged" || state === "closed" ? (
+					<MergeBox.Outcome>
+						<MergeBox.OutcomeMessage>{MERGE_LABELS.status[state]}</MergeBox.OutcomeMessage>
+					</MergeBox.Outcome>
+				) : (
+					<MergeBox.Control
+						action={`${actionHref(`delta/pull/${pull.number}`)}?do=merge`}
+						labels={{
+							...MERGE_LABELS,
+							status: {
+								...MERGE_LABELS.status,
+								blocked: checks === "failure" ? rows.reasons.failing : rows.reasons.review,
+							},
+						}}
+					/>
+				)}
+			</MergeBox>
 		);
 	};
 }
@@ -247,7 +269,10 @@ const CHECK_TONES: Record<"failure" | "pending" | "success", MergeBox.Tone> = {
 };
 
 /** The reviews row: changes requested, approved, or waiting on a review. */
-function reviewsRow(approvals: number, changes: boolean): MergeBox.Row {
+function reviewsRow(
+	approvals: number,
+	changes: boolean,
+): { tone: MergeBox.Tone; title: string; detail: string } {
 	let rows = COPY.pull.reviewsRow;
 	if (changes) return { tone: "danger", title: rows.changes, detail: rows.changesDetail };
 	if (approvals > 0) {
@@ -289,15 +314,33 @@ export function PullScreen(handle: Handle<PullScreen.Props>) {
 		let page = `delta/pull/${pull.number}`;
 		let saves = { [SAVES_ATTRIBUTE]: SAVE_STATUS_ID };
 		let reviewers = (
-			<PropertyList.Item
-				label={COPY.pull.reviewers}
-				empty={COPY.pull.noReviewers}
-				edit={{
-					id: "delta-pull-reviewers",
-					label: COPY.pull.editReviewers,
-					popover: (
-						<FilterMenu.Popover
-							id="delta-pull-reviewers"
+			<PropertyList.Item>
+				<PropertyList.Label>{COPY.pull.reviewers}</PropertyList.Label>
+				<PropertyList.Value>
+					<PropertyList.Edit popovertarget="delta-pull-reviewers" label={COPY.pull.editReviewers}>
+						{pull.reviewers.length === 0 ? (
+							<PropertyList.Empty>{COPY.pull.noReviewers}</PropertyList.Empty>
+						) : (
+							<span mix={[raw({ display: "grid", gap: "0.375rem" })]}>
+								{pull.reviewers.map((reviewer) => (
+									<span
+										data-reviewer={reviewer.handle}
+										data-review-state={reviewer.state}
+										mix={[raw({ display: "flex", alignItems: "center", gap: "0.375rem" })]}
+									>
+										<Avatar handle={reviewer.handle} size={20} />
+										<span mix={[raw({ flex: "1 1 auto", minInlineSize: 0 })]}>
+											{nameOf(reviewer.handle)}
+										</span>
+										<ReviewState state={reviewer.state} />
+									</span>
+								))}
+							</span>
+						)}
+					</PropertyList.Edit>
+					<FilterMenu.Popover id="delta-pull-reviewers" {...saves}>
+						<FilterMenu.Title>{PICKER_LABELS.reviewers.title}</FilterMenu.Title>
+						<FilterMenu.List
 							mode="multiple"
 							name="reviewer"
 							action={`${actionHref(page)}?set=reviewers`}
@@ -316,41 +359,25 @@ export function PullScreen(handle: Handle<PullScreen.Props>) {
 								},
 							]}
 							labels={PICKER_LABELS.reviewers}
-							{...saves}
 						/>
-					),
-				}}
-			>
-				{pull.reviewers.length === 0 ? null : (
-					<span mix={[raw({ display: "grid", gap: "0.375rem" })]}>
-						{pull.reviewers.map((reviewer) => (
-							<span
-								data-reviewer={reviewer.handle}
-								data-review-state={reviewer.state}
-								mix={[raw({ display: "flex", alignItems: "center", gap: "0.375rem" })]}
-							>
-								<Avatar handle={reviewer.handle} size={20} />
-								<span mix={[raw({ flex: "1 1 auto", minInlineSize: 0 })]}>
-									{nameOf(reviewer.handle)}
-								</span>
-								<ReviewState state={reviewer.state} />
-							</span>
-						))}
-					</span>
-				)}
+					</FilterMenu.Popover>
+				</PropertyList.Value>
 			</PropertyList.Item>
 		);
 		let development =
 			pull.closes.length === 0 ? null : (
-				<PropertyList.Item label={COPY.pull.development}>
-					<span mix={[raw({ display: "grid", gap: "0.25rem" })]}>
-						<span mix={[raw({ fontSize: "0.75rem", color: "var(--ui-neutral-fg-muted)" })]}>
-							{COPY.pull.closes}
+				<PropertyList.Item>
+					<PropertyList.Label>{COPY.pull.development}</PropertyList.Label>
+					<PropertyList.Value>
+						<span mix={[raw({ display: "grid", gap: "0.25rem" })]}>
+							<span mix={[raw({ fontSize: "0.75rem", color: "var(--ui-neutral-fg-muted)" })]}>
+								{COPY.pull.closes}
+							</span>
+							{pull.closes.map((number) => (
+								<a href={issueHref(number)} data-rmx-prefetch="intent">{`#${number}`}</a>
+							))}
 						</span>
-						{pull.closes.map((number) => (
-							<a href={issueHref(number)} data-rmx-prefetch="intent">{`#${number}`}</a>
-						))}
-					</span>
+					</PropertyList.Value>
 				</PropertyList.Item>
 			);
 		return (
@@ -388,14 +415,24 @@ export function PullScreen(handle: Handle<PullScreen.Props>) {
 									{COPY.pull.conversation}
 								</h2>
 								<Timeline>
-									<Timeline.Comment
-										id={`pull-${pull.number}-body`}
-										avatar={<Avatar handle={pull.author} size={32} />}
-										author={nameOf(pull.author)}
-										action={COPY.issue.commented}
-										time={<RelativeTime date={pull.createdAt} now={now} locale="en" />}
-									>
-										<Body blocks={pull.body} context={context} />
+									<Timeline.Comment id={`pull-${pull.number}-body`}>
+										<Timeline.Avatar>
+											<Avatar handle={pull.author} size={32} />
+										</Timeline.Avatar>
+										<Timeline.Card>
+											<Timeline.Header>
+												<Timeline.Line>
+													<Timeline.Actor>{nameOf(pull.author)}</Timeline.Actor>
+													<Timeline.Description>{COPY.issue.commented}</Timeline.Description>
+													<Timeline.Time>
+														<RelativeTime date={pull.createdAt} now={now} locale="en" />
+													</Timeline.Time>
+												</Timeline.Line>
+											</Timeline.Header>
+											<Timeline.Body>
+												<Body blocks={pull.body} context={context} />
+											</Timeline.Body>
+										</Timeline.Card>
 									</Timeline.Comment>
 									{pull.timeline.map((entry) => (
 										<PullEntryView entry={entry} pull={pull} now={now} context={context} />

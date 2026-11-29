@@ -12,7 +12,7 @@ import { fg } from "@sdxc/u/color";
 import { raw } from "@sdxc/u/general";
 import { m, p } from "@sdxc/u/size";
 import { when } from "@sdxc/u/state";
-import { AuthorBand } from "@sdxc/ui/landing";
+import { AuthorBand, LandingHeader } from "@sdxc/ui/landing";
 
 import { renderNearView } from "~/resources/views/demos/near-view";
 
@@ -94,21 +94,20 @@ function Signature() {
  */
 export default function NewsletterHost() {
 	return () => (
-		<AuthorBand
-			id="host"
-			mix={[renderNearView(1061, 1188)]}
-			ruled
-			portrait={<Portrait />}
-			eyebrow="Who writes it"
-			title="Written by someone who has opened the valves"
-			description={
-				<>
-					I’m Tove Adler. I spent eleven years keeping a city’s water running, and I started
-					Undercurrent because nobody outside the department ever asked how it worked.{" "}
-					<strong>Readers ask now</strong>, and half the letters start with their questions.
-				</>
-			}
-			credentials={
+		<AuthorBand id="host" mix={[renderNearView(1061, 1188)]} ruled>
+			<AuthorBand.Portrait>
+				<Portrait />
+			</AuthorBand.Portrait>
+			<AuthorBand.Copy>
+				<LandingHeader>
+					<LandingHeader.Eyebrow>Who writes it</LandingHeader.Eyebrow>
+					<LandingHeader.Title>Written by someone who has opened the valves</LandingHeader.Title>
+					<LandingHeader.Description>
+						I’m Tove Adler. I spent eleven years keeping a city’s water running, and I started
+						Undercurrent because nobody outside the department ever asked how it worked.{" "}
+						<strong>Readers ask now</strong>, and half the letters start with their questions.
+					</LandingHeader.Description>
+				</LandingHeader>
 				<ul
 					mix={[
 						m(0),
@@ -128,14 +127,30 @@ export default function NewsletterHost() {
 						<li key={line}>{line}</li>
 					))}
 				</ul>
-			}
-			signature={<Signature />}
-			name="Tove Adler"
-			jobTitle="Writer and host"
-			social={[
-				{ href: "/examples/newsletter/reply", label: "Write to Tove", icon: <MailIcon /> },
-				{ href: "/examples/newsletter/feed.xml", label: "Podcast feed", icon: <RssIcon /> },
-			]}
-		/>
+				<AuthorBand.Byline>
+					<AuthorBand.Signature>
+						<Signature />
+					</AuthorBand.Signature>
+					<AuthorBand.Name>Tove Adler</AuthorBand.Name>
+					<AuthorBand.JobTitle>Writer and host</AuthorBand.JobTitle>
+					<AuthorBand.Social>
+						<AuthorBand.SocialLink
+							href="/examples/newsletter/reply"
+							aria-label="Write to Tove"
+							title="Write to Tove"
+						>
+							<MailIcon />
+						</AuthorBand.SocialLink>
+						<AuthorBand.SocialLink
+							href="/examples/newsletter/feed.xml"
+							aria-label="Podcast feed"
+							title="Podcast feed"
+						>
+							<RssIcon />
+						</AuthorBand.SocialLink>
+					</AuthorBand.Social>
+				</AuthorBand.Byline>
+			</AuthorBand.Copy>
+		</AuthorBand>
 	);
 }

@@ -9,7 +9,7 @@
 
 import { raw } from "@sdxc/u/general";
 import { Link, LinkButton } from "@sdxc/ui";
-import { CheckList, CheckRow, LandingHero } from "@sdxc/ui/landing";
+import { CheckList, CheckRow, LandingHeader, LandingHero } from "@sdxc/ui/landing";
 import { landingCtaChrome } from "@sdxc/ui/styles";
 
 import { FREE_HOURS } from "~/resources/views/demos/margin/estimate";
@@ -24,40 +24,33 @@ import { HAND } from "~/resources/views/demos/margin/type";
  */
 export default function MarginHero() {
 	return () => (
-		<LandingHero
-			id="top"
-			tone="plain"
-			mediaPlacement="end"
-			entrance
-			eyebrowVariant="mono"
-			eyebrow="Meeting notes, with sources"
-			title={<>Notes that show where every line came from</>}
-			description={
-				<>
+		<LandingHero layout="split" id="top" tone="plain" entrance>
+			<LandingHero.Header>
+				<LandingHeader.Eyebrow variant="mono">Meeting notes, with sources</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Notes that show where every line came from</LandingHeader.Title>
+				<LandingHeader.Description>
 					Margin turns a recorded call into a summary, decisions and to-dos, and{" "}
 					<strong>every one ends in the timestamp of the sentence it came from</strong>. Click it to
 					read the line yourself.
-				</>
-			}
-			actions={
-				<>
+				</LandingHeader.Description>
+				<LandingHeader.Actions>
 					<LinkButton href="/examples/margin/sign-up" color="brand" mix={[landingCtaChrome()]}>
 						Try it on a recording
 					</LinkButton>
 					<Link href="#sources" color="neutral" mix={[raw({ fontWeight: "500" })]}>
 						Read the transcript
 					</Link>
-				</>
-			}
-			note={`${FREE_HOURS} recorded hours free every month. No card.`}
-			proof={
-				<CheckList orientation="horizontal">
-					<CheckRow>Audio deleted in 24 hours</CheckRow>
-					<CheckRow>Never trains on your calls</CheckRow>
-					<CheckRow>Gaps flagged, not guessed</CheckRow>
-				</CheckList>
-			}
-			media={
+				</LandingHeader.Actions>
+				<LandingHeader.Note>{`${FREE_HOURS} recorded hours free every month. No card.`}</LandingHeader.Note>
+				<LandingHeader.Proof>
+					<CheckList orientation="horizontal">
+						<CheckRow>Audio deleted in 24 hours</CheckRow>
+						<CheckRow>Never trains on your calls</CheckRow>
+						<CheckRow>Gaps flagged, not guessed</CheckRow>
+					</CheckList>
+				</LandingHeader.Proof>
+			</LandingHero.Header>
+			<LandingHero.Media>
 				<div mix={[raw({ position: "relative", paddingBlockStart: "0.75rem" })]}>
 					<NotesSheet />
 					<p
@@ -76,7 +69,7 @@ export default function MarginHero() {
 						every time links to its line ↓
 					</p>
 				</div>
-			}
-		/>
+			</LandingHero.Media>
+		</LandingHero>
 	);
 }

@@ -241,7 +241,10 @@ function PeopleList(
 /** No results for a query: what was searched, and a way out. */
 function NoResults(handle: Handle<{ query: string }>) {
 	return () => (
-		<Empty kind="no-results" icon={<SearchXIcon />}>
+		<Empty kind="no-results">
+			<Empty.Icon>
+				<SearchXIcon />
+			</Empty.Icon>
 			<Empty.Title>No results for “{handle.props.query}”</Empty.Title>
 			<Empty.Description>Try a shorter word, a name, or one of the trends.</Empty.Description>
 			<Empty.Action>

@@ -207,28 +207,62 @@ export const COMPONENT_PREVIEWS: Record<string, ComponentPreview> = {
 
 	activity: {
 		code: `<Activity open>
-	<Activity.Summary busy="Thinking">Thought for 14s</Activity.Summary>
+	<Activity.Summary>
+		<Activity.Busy>Thinking</Activity.Busy>
+		<Activity.Done>Thought for 14s</Activity.Done>
+	</Activity.Summary>
 	<Activity.Note>I'll check how the search calls the API, then cancel stale requests.</Activity.Note>
 	<Activity.Steps>
-		<Activity.Step icon={<FileSearchIcon />}>Read search.tsx</Activity.Step>
-		<Activity.Step icon={<TerminalIcon />} detail={<pre>1 failed, 1 passed</pre>}>
-			Ran the tests
+		<Activity.Step>
+			<Activity.StepIcon><FileSearchIcon /></Activity.StepIcon>
+			Read search.tsx
 		</Activity.Step>
-		<Activity.Step running icon={<TerminalIcon />}>Running a command 0:12</Activity.Step>
+		<Activity.Step>
+			<Activity.StepDetails>
+				<Activity.StepSummary>
+					<Activity.StepIcon><TerminalIcon /></Activity.StepIcon>
+					Ran the tests
+				</Activity.StepSummary>
+				<pre>1 failed, 1 passed</pre>
+			</Activity.StepDetails>
+		</Activity.Step>
+		<Activity.Step running>
+			<Activity.StepIcon><TerminalIcon /></Activity.StepIcon>
+			Running a command 0:12
+		</Activity.Step>
 	</Activity.Steps>
 </Activity>`,
 		render: () => (
 			<Activity open mix={[is("26rem")]}>
-				<Activity.Summary busy="Thinking">Thought for 14s</Activity.Summary>
+				<Activity.Summary>
+					<Activity.Busy>Thinking</Activity.Busy>
+					<Activity.Done>Thought for 14s</Activity.Done>
+				</Activity.Summary>
 				<Activity.Note>
 					I'll check how the search calls the API, then cancel stale requests.
 				</Activity.Note>
 				<Activity.Steps>
-					<Activity.Step icon={<FileSearchIcon size={16} />}>Read search.tsx</Activity.Step>
-					<Activity.Step icon={<TerminalIcon size={16} />} detail={<pre>1 failed, 1 passed</pre>}>
-						Ran the tests
+					<Activity.Step>
+						<Activity.StepIcon>
+							<FileSearchIcon size={16} />
+						</Activity.StepIcon>
+						Read search.tsx
 					</Activity.Step>
-					<Activity.Step running icon={<TerminalIcon size={16} />}>
+					<Activity.Step>
+						<Activity.StepDetails>
+							<Activity.StepSummary>
+								<Activity.StepIcon>
+									<TerminalIcon size={16} />
+								</Activity.StepIcon>
+								Ran the tests
+							</Activity.StepSummary>
+							<pre>1 failed, 1 passed</pre>
+						</Activity.StepDetails>
+					</Activity.Step>
+					<Activity.Step running>
+						<Activity.StepIcon>
+							<TerminalIcon size={16} />
+						</Activity.StepIcon>
 						Running a command 0:12
 					</Activity.Step>
 				</Activity.Steps>
@@ -532,13 +566,55 @@ export const COMPONENT_PREVIEWS: Record<string, ComponentPreview> = {
 	},
 
 	"color-field": {
-		code: `<ColorField label="Accent color" name="accentColor" defaultValue="#3b82f6" />`,
-		render: () => <ColorField label="Accent color" name="accentColor" defaultValue="#3b82f6" />,
+		code: `<ColorField name="accentColor" defaultValue="#3b82f6">
+	<ColorField.Label>Accent color</ColorField.Label>
+</ColorField>`,
+		render: () => (
+			<ColorField name="accentColor" defaultValue="#3b82f6">
+				<ColorField.Label>Accent color</ColorField.Label>
+			</ColorField>
+		),
 	},
 
 	"color-picker": {
-		code: `<ColorPicker label="Accent color" name="accentColor" defaultValue="#3b82f6" />`,
-		render: () => <ColorPicker label="Accent color" name="accentColor" defaultValue="#3b82f6" />,
+		code: `<ColorPicker>
+	<Label htmlFor="preview-accent">Accent color</Label>
+	<ColorPicker.Group>
+		<Input id="preview-accent" name="accentColor" defaultValue="#3b82f6" />
+		<ColorPicker.Trigger
+			commandfor="preview-accent-panel"
+			command="toggle-popover"
+			aria-label="Pick a color"
+			value="#3b82f6"
+		/>
+	</ColorPicker.Group>
+	<ColorPicker.Dialog id="preview-accent-panel">
+		<ColorSwatchPicker aria-label="Presets">
+			<ColorSwatchPicker.Swatch value="#3b82f6" aria-label="Blue" defaultChecked />
+			<ColorSwatchPicker.Swatch value="#ef4444" aria-label="Red" />
+		</ColorSwatchPicker>
+	</ColorPicker.Dialog>
+</ColorPicker>`,
+		render: () => (
+			<ColorPicker>
+				<Label htmlFor="preview-accent">Accent color</Label>
+				<ColorPicker.Group>
+					<Input id="preview-accent" name="accentColor" defaultValue="#3b82f6" />
+					<ColorPicker.Trigger
+						commandfor="preview-accent-panel"
+						command="toggle-popover"
+						aria-label="Pick a color"
+						value="#3b82f6"
+					/>
+				</ColorPicker.Group>
+				<ColorPicker.Dialog id="preview-accent-panel">
+					<ColorSwatchPicker aria-label="Presets">
+						<ColorSwatchPicker.Swatch value="#3b82f6" aria-label="Blue" defaultChecked />
+						<ColorSwatchPicker.Swatch value="#ef4444" aria-label="Red" />
+					</ColorSwatchPicker>
+				</ColorPicker.Dialog>
+			</ColorPicker>
+		),
 	},
 
 	"color-slider": {
@@ -672,25 +748,31 @@ export const COMPONENT_PREVIEWS: Record<string, ComponentPreview> = {
 
 	confirm: {
 		code: `<Button commandfor="preview-confirm" command="show-modal" color="danger">Delete project</Button>
-<Confirm
-	id="preview-confirm"
-	title="Delete this project?"
-	description="This cannot be undone."
-	confirmLabel="Delete"
-	cancelLabel="Cancel"
-/>`,
+<Confirm id="preview-confirm">
+	<Confirm.Header>
+		<Confirm.Title>Delete this project?</Confirm.Title>
+		<Confirm.Description>This cannot be undone.</Confirm.Description>
+	</Confirm.Header>
+	<Confirm.Footer>
+		<Confirm.Cancel>Cancel</Confirm.Cancel>
+		<Confirm.Action>Delete</Confirm.Action>
+	</Confirm.Footer>
+</Confirm>`,
 		render: () => (
 			<>
 				<Button commandfor="preview-confirm" command="show-modal" color="danger">
 					Delete project
 				</Button>
-				<Confirm
-					id="preview-confirm"
-					title="Delete this project?"
-					description="This cannot be undone."
-					confirmLabel="Delete"
-					cancelLabel="Cancel"
-				/>
+				<Confirm id="preview-confirm">
+					<Confirm.Header>
+						<Confirm.Title>Delete this project?</Confirm.Title>
+						<Confirm.Description>This cannot be undone.</Confirm.Description>
+					</Confirm.Header>
+					<Confirm.Footer>
+						<Confirm.Cancel>Cancel</Confirm.Cancel>
+						<Confirm.Action>Delete</Confirm.Action>
+					</Confirm.Footer>
+				</Confirm>
 			</>
 		),
 	},
@@ -709,24 +791,51 @@ export const COMPONENT_PREVIEWS: Record<string, ComponentPreview> = {
 	},
 
 	"date-field": {
-		code: `<DateField label="Birthday" name="birthday" />`,
-		render: () => <DateField label="Birthday" name="birthday" />,
+		code: `<DateField name="birthday">
+	<DateField.Label>Birthday</DateField.Label>
+</DateField>`,
+		render: () => (
+			<DateField name="birthday">
+				<DateField.Label>Birthday</DateField.Label>
+			</DateField>
+		),
 	},
 
 	"date-picker": {
-		code: `<DatePicker label="Birthday" name="birthday" />`,
-		render: () => <DatePicker label="Birthday" name="birthday" />,
+		code: `<DatePicker>
+	<Label htmlFor="preview-birthday">Birthday</Label>
+	<DatePicker.Group>
+		<Input id="preview-birthday" type="date" name="birthday" />
+	</DatePicker.Group>
+</DatePicker>`,
+		render: () => (
+			<DatePicker>
+				<Label htmlFor="preview-birthday">Birthday</Label>
+				<DatePicker.Group>
+					<Input id="preview-birthday" type="date" name="birthday" />
+				</DatePicker.Group>
+			</DatePicker>
+		),
 	},
 
 	"date-range-picker": {
-		code: `<DateRangePicker startLabel="Check in" endLabel="Check out" startName="checkIn" endName="checkOut" />`,
+		code: `<DateRangePicker layout="split">
+	<DateField name="checkIn">
+		<DateField.Label>Check in</DateField.Label>
+	</DateField>
+	<DateField name="checkOut">
+		<DateField.Label>Check out</DateField.Label>
+	</DateField>
+</DateRangePicker>`,
 		render: () => (
-			<DateRangePicker
-				startLabel="Check in"
-				endLabel="Check out"
-				startName="checkIn"
-				endName="checkOut"
-			/>
+			<DateRangePicker layout="split">
+				<DateField name="checkIn">
+					<DateField.Label>Check in</DateField.Label>
+				</DateField>
+				<DateField name="checkOut">
+					<DateField.Label>Check out</DateField.Label>
+				</DateField>
+			</DateRangePicker>
 		),
 	},
 
@@ -859,12 +968,16 @@ export const COMPONENT_PREVIEWS: Record<string, ComponentPreview> = {
 
 	form: {
 		code: `<Form method="post">
-	<TextField name="email" label="Email" type="email" />
+	<TextField name="email" type="email">
+		<TextField.Label>Email</TextField.Label>
+	</TextField>
 	<Button type="submit">Send</Button>
 </Form>`,
 		render: () => (
 			<Form method="post">
-				<TextField name="email" label="Email" type="email" />
+				<TextField name="email" type="email">
+					<TextField.Label>Email</TextField.Label>
+				</TextField>
 				<Button type="submit">Send</Button>
 			</Form>
 		),
@@ -1613,8 +1726,14 @@ export const COMPONENT_PREVIEWS: Record<string, ComponentPreview> = {
 	},
 
 	"text-field": {
-		code: `<TextField label="Email" type="email" name="email" />`,
-		render: () => <TextField label="Email" type="email" name="email" />,
+		code: `<TextField type="email" name="email">
+	<TextField.Label>Email</TextField.Label>
+</TextField>`,
+		render: () => (
+			<TextField type="email" name="email">
+				<TextField.Label>Email</TextField.Label>
+			</TextField>
+		),
 	},
 
 	textarea: {
@@ -1629,8 +1748,14 @@ export const COMPONENT_PREVIEWS: Record<string, ComponentPreview> = {
 	},
 
 	"time-field": {
-		code: `<TimeField label="Start time" name="startTime" />`,
-		render: () => <TimeField label="Start time" name="startTime" />,
+		code: `<TimeField name="startTime">
+	<TimeField.Label>Start time</TimeField.Label>
+</TimeField>`,
+		render: () => (
+			<TimeField name="startTime">
+				<TimeField.Label>Start time</TimeField.Label>
+			</TimeField>
+		),
 	},
 
 	toast: {

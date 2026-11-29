@@ -16,16 +16,31 @@ import { PropertyList } from "@sdxc/ui/property-list";
 
 /** The source the page shows, matching the markup below. */
 const CODE = `<PropertyList>
-	<PropertyList.Item label="Status"><Badge color="success">Up</Badge></PropertyList.Item>
-	<PropertyList.Item label="URL"><Link href="https://api.example.com/health">api.example.com/health</Link></PropertyList.Item>
-	<PropertyList.Item label="Interval">30 seconds</PropertyList.Item>
-	<PropertyList.Item
-		label="Owner"
-		edit={{ id: "edit-owner", label: "Edit owner", content: <OwnerForm /> }}
-	>
-		<Avatar size="sm">…</Avatar> Ana Souza
+	<PropertyList.Item>
+		<PropertyList.Label>Status</PropertyList.Label>
+		<PropertyList.Value><Badge color="success">Up</Badge></PropertyList.Value>
 	</PropertyList.Item>
-	<PropertyList.Item label="Escalation" empty="No policy" />
+	<PropertyList.Item>
+		<PropertyList.Label>Interval</PropertyList.Label>
+		<PropertyList.Value>30 seconds</PropertyList.Value>
+	</PropertyList.Item>
+	<PropertyList.Item>
+		<PropertyList.Label>Owner</PropertyList.Label>
+		<PropertyList.Value>
+			<PropertyList.Edit popovertarget="edit-owner" label="Edit owner">
+				<Avatar size="sm">…</Avatar> Ana Souza
+			</PropertyList.Edit>
+			<PropertyList.Popover id="edit-owner" aria-label="Edit owner">
+				<OwnerForm />
+			</PropertyList.Popover>
+		</PropertyList.Value>
+	</PropertyList.Item>
+	<PropertyList.Item>
+		<PropertyList.Label>Escalation</PropertyList.Label>
+		<PropertyList.Value>
+			<PropertyList.Empty>No policy</PropertyList.Empty>
+		</PropertyList.Value>
+	</PropertyList.Item>
 </PropertyList>`;
 
 /** The people the owner can be, each with what owning the monitor means for them. */
@@ -64,23 +79,42 @@ export default {
 	render: () => (
 		<div mix={[is("full"), maxIs("28rem")]}>
 			<PropertyList>
-				<PropertyList.Item label="Status">
-					<Badge color="success">Up</Badge>
+				<PropertyList.Item>
+					<PropertyList.Label>Status</PropertyList.Label>
+					<PropertyList.Value>
+						<Badge color="success">Up</Badge>
+					</PropertyList.Value>
 				</PropertyList.Item>
-				<PropertyList.Item label="URL">
-					<Link href="#api">api.example.com/health</Link>
+				<PropertyList.Item>
+					<PropertyList.Label>URL</PropertyList.Label>
+					<PropertyList.Value>
+						<Link href="#api">api.example.com/health</Link>
+					</PropertyList.Value>
 				</PropertyList.Item>
-				<PropertyList.Item label="Interval">30 seconds</PropertyList.Item>
-				<PropertyList.Item
-					label="Owner"
-					edit={{ id: "preview-edit-owner", label: "Edit owner", content: <OwnerForm /> }}
-				>
-					<Avatar size="sm">
-						<Avatar.Fallback>AS</Avatar.Fallback>
-					</Avatar>
-					Ana Souza
+				<PropertyList.Item>
+					<PropertyList.Label>Interval</PropertyList.Label>
+					<PropertyList.Value>30 seconds</PropertyList.Value>
 				</PropertyList.Item>
-				<PropertyList.Item label="Escalation" empty="No policy" />
+				<PropertyList.Item>
+					<PropertyList.Label>Owner</PropertyList.Label>
+					<PropertyList.Value>
+						<PropertyList.Edit popovertarget="preview-edit-owner" label="Edit owner">
+							<Avatar size="sm">
+								<Avatar.Fallback>AS</Avatar.Fallback>
+							</Avatar>
+							Ana Souza
+						</PropertyList.Edit>
+						<PropertyList.Popover id="preview-edit-owner" aria-label="Edit owner">
+							<OwnerForm />
+						</PropertyList.Popover>
+					</PropertyList.Value>
+				</PropertyList.Item>
+				<PropertyList.Item>
+					<PropertyList.Label>Escalation</PropertyList.Label>
+					<PropertyList.Value>
+						<PropertyList.Empty>No policy</PropertyList.Empty>
+					</PropertyList.Value>
+				</PropertyList.Item>
 			</PropertyList>
 		</div>
 	),

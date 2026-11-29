@@ -26,16 +26,6 @@ export const FEEDBACK_SENT_PARAM = "feedback";
 /** The value {@link FEEDBACK_SENT_PARAM} carries after a recorded vote. */
 export const FEEDBACK_SENT_VALUE = "sent";
 
-/** The block's words, in the site's voice. */
-const LABELS: DocsFeedback.Labels = {
-	question: "Was this page helpful?",
-	yes: "Yes",
-	no: "No",
-	note: "What could make it better? (optional)",
-	send: "Send feedback",
-	thanks: "Thanks for the feedback.",
-};
-
 /**
  * Whether `url` is the page the endpoint just sent a reader back to, so the block shows its
  * thank-you in place of the form.
@@ -73,13 +63,22 @@ namespace DocsFeedbackBlock {
 export default function DocsFeedbackBlock(handle: Handle<DocsFeedbackBlock.Props>) {
 	return () => (
 		<div>
-			<DocsFeedback
-				id={DOCS_FEEDBACK_ID}
-				action={routes.docsFeedback.href()}
-				page={handle.props.path}
-				state={handle.props.sent ? "sent" : "idle"}
-				labels={LABELS}
-			/>
+			<DocsFeedback id={DOCS_FEEDBACK_ID} state={handle.props.sent ? "sent" : "idle"}>
+				<DocsFeedback.Thanks>Thanks for the feedback.</DocsFeedback.Thanks>
+				<DocsFeedback.Form action={routes.docsFeedback.href()} page={handle.props.path}>
+					<DocsFeedback.Vote>
+						<DocsFeedback.Question>Was this page helpful?</DocsFeedback.Question>
+						<DocsFeedback.Choices>
+							<DocsFeedback.Choice value="yes">Yes</DocsFeedback.Choice>
+							<DocsFeedback.Choice value="no">No</DocsFeedback.Choice>
+						</DocsFeedback.Choices>
+					</DocsFeedback.Vote>
+					<DocsFeedback.Note>
+						<DocsFeedback.NoteField>What could make it better? (optional)</DocsFeedback.NoteField>
+						<DocsFeedback.Send>Send feedback</DocsFeedback.Send>
+					</DocsFeedback.Note>
+				</DocsFeedback.Form>
+			</DocsFeedback>
 			<p mix={[m("0.75rem", 0, 0, 0), text("sm"), fg("neutral.muted")]}>
 				Still stuck?{" "}
 				<a href={contactHref(handle.props.path)} mix={[fg("brand"), weight("medium")]}>

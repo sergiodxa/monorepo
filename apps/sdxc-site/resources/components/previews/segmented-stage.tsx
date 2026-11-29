@@ -8,7 +8,13 @@
  */
 
 import { Button, HeadingScope, LinkButton } from "@sdxc/ui";
-import { CodeStage, LandingHero, ProductFrame, SegmentedStage } from "@sdxc/ui/landing";
+import {
+	CodeStage,
+	LandingHeader,
+	LandingHero,
+	ProductFrame,
+	SegmentedStage,
+} from "@sdxc/ui/landing";
 import { landingCtaChrome } from "@sdxc/ui/styles";
 
 import { IncidentCard, StatusBoard } from "~/resources/components/demo-media";
@@ -21,28 +27,60 @@ const SNIPPET = `let response = await fetch("https://api.beacon.dev/v1/monitors"
 });`;
 
 /** The source the page shows, matching the markup below. */
-const CODE = `<LandingHero
-	title="Know it is down before your users do"
-	description="Checks from six regions, and a status page your customers trust."
-	actions={…}
-	media={
+const CODE = `<LandingHero>
+	<LandingHero.Header>
+		<LandingHeader.Title>Know it is down before your users do</LandingHeader.Title>
+		<LandingHeader.Description>
+			Checks from six regions, and a status page your customers trust.
+		</LandingHeader.Description>
+		<LandingHeader.Actions>…</LandingHeader.Actions>
+	</LandingHero.Header>
+	<LandingHero.Media>
 		<SegmentedStage name="hero-views" aria-label="Product views">
-			<SegmentedStage.Item value="status" label="Status page" defaultChecked>
-				<ProductFrame lights title="Status" url="status.example.com">
-					<StatusBoard />
-				</ProductFrame>
+			<SegmentedStage.Item value="status" defaultChecked>
+				<SegmentedStage.Label>Status page</SegmentedStage.Label>
+				<SegmentedStage.Panel>
+					<ProductFrame>
+						<ProductFrame.Chrome>
+							<ProductFrame.Lights />
+							<ProductFrame.Title>Status</ProductFrame.Title>
+							<ProductFrame.Url>status.example.com</ProductFrame.Url>
+						</ProductFrame.Chrome>
+						<ProductFrame.Body>
+							<StatusBoard />
+						</ProductFrame.Body>
+					</ProductFrame>
+				</SegmentedStage.Panel>
 			</SegmentedStage.Item>
-			<SegmentedStage.Item value="incident" label="Incidents">
-				<ProductFrame lights title="Incident" url="app.beacon.dev">
-					<IncidentCard />
-				</ProductFrame>
+			<SegmentedStage.Item value="incident">
+				<SegmentedStage.Label>Incidents</SegmentedStage.Label>
+				<SegmentedStage.Panel>
+					<ProductFrame>
+						<ProductFrame.Chrome>
+							<ProductFrame.Lights />
+							<ProductFrame.Title>Incident</ProductFrame.Title>
+							<ProductFrame.Url>app.beacon.dev</ProductFrame.Url>
+						</ProductFrame.Chrome>
+						<ProductFrame.Body>
+							<IncidentCard />
+						</ProductFrame.Body>
+					</ProductFrame>
+				</SegmentedStage.Panel>
 			</SegmentedStage.Item>
-			<SegmentedStage.Item value="api" label="API">
-				<CodeStage variant="slab" title="create-monitor.ts" language="ts">{snippet}</CodeStage>
+			<SegmentedStage.Item value="api">
+				<SegmentedStage.Label>API</SegmentedStage.Label>
+				<SegmentedStage.Panel>
+					<CodeStage variant="slab" language="ts">
+						<CodeStage.Header>
+							<CodeStage.Title>create-monitor.ts</CodeStage.Title>
+						</CodeStage.Header>
+						<CodeStage.Body>{snippet}</CodeStage.Body>
+					</CodeStage>
+				</SegmentedStage.Panel>
 			</SegmentedStage.Item>
 		</SegmentedStage>
-	}
-/>`;
+	</LandingHero.Media>
+</LandingHero>`;
 
 /** What the preview registry reads: the source to show, and the hero to draw. */
 export default {
@@ -50,44 +88,68 @@ export default {
 	viewports: true,
 	render: () => (
 		<HeadingScope>
-			<LandingHero
-				title="Know it is down before your users do"
-				description={
-					<>
+			<LandingHero>
+				<LandingHero.Header>
+					<LandingHeader.Title>Know it is down before your users do</LandingHeader.Title>
+					<LandingHeader.Description>
 						Checks from six regions, alerts that only fire when <strong>two regions agree</strong>,
 						and a status page your customers trust.
-					</>
-				}
-				actions={
-					<>
+					</LandingHeader.Description>
+					<LandingHeader.Actions>
 						<Button color="brand" mix={[landingCtaChrome()]}>
 							Start free
 						</Button>
 						<LinkButton href="/examples/pricing" variant="surface" mix={[landingCtaChrome()]}>
 							See pricing
 						</LinkButton>
-					</>
-				}
-				media={
+					</LandingHeader.Actions>
+				</LandingHero.Header>
+				<LandingHero.Media>
 					<SegmentedStage name="preview-hero-views" aria-label="Product views">
-						<SegmentedStage.Item value="status" label="Status page" defaultChecked>
-							<ProductFrame lights title="Status" url="status.example.com">
-								<StatusBoard />
-							</ProductFrame>
+						<SegmentedStage.Item value="status" defaultChecked>
+							<SegmentedStage.Label>Status page</SegmentedStage.Label>
+							<SegmentedStage.Panel>
+								<ProductFrame>
+									<ProductFrame.Chrome>
+										<ProductFrame.Lights />
+										<ProductFrame.Title>Status</ProductFrame.Title>
+										<ProductFrame.Url>status.example.com</ProductFrame.Url>
+									</ProductFrame.Chrome>
+									<ProductFrame.Body>
+										<StatusBoard />
+									</ProductFrame.Body>
+								</ProductFrame>
+							</SegmentedStage.Panel>
 						</SegmentedStage.Item>
-						<SegmentedStage.Item value="incident" label="Incidents">
-							<ProductFrame lights title="Incident" url="app.beacon.dev">
-								<IncidentCard />
-							</ProductFrame>
+						<SegmentedStage.Item value="incident">
+							<SegmentedStage.Label>Incidents</SegmentedStage.Label>
+							<SegmentedStage.Panel>
+								<ProductFrame>
+									<ProductFrame.Chrome>
+										<ProductFrame.Lights />
+										<ProductFrame.Title>Incident</ProductFrame.Title>
+										<ProductFrame.Url>app.beacon.dev</ProductFrame.Url>
+									</ProductFrame.Chrome>
+									<ProductFrame.Body>
+										<IncidentCard />
+									</ProductFrame.Body>
+								</ProductFrame>
+							</SegmentedStage.Panel>
 						</SegmentedStage.Item>
-						<SegmentedStage.Item value="api" label="API">
-							<CodeStage variant="slab" title="create-monitor.ts" language="ts">
-								{SNIPPET}
-							</CodeStage>
+						<SegmentedStage.Item value="api">
+							<SegmentedStage.Label>API</SegmentedStage.Label>
+							<SegmentedStage.Panel>
+								<CodeStage variant="slab" language="ts">
+									<CodeStage.Header>
+										<CodeStage.Title>create-monitor.ts</CodeStage.Title>
+									</CodeStage.Header>
+									<CodeStage.Body>{SNIPPET}</CodeStage.Body>
+								</CodeStage>
+							</SegmentedStage.Panel>
 						</SegmentedStage.Item>
 					</SegmentedStage>
-				}
-			/>
+				</LandingHero.Media>
+			</LandingHero>
 		</HeadingScope>
 	),
 };

@@ -483,14 +483,14 @@ export function BocadoCartLine(handle: Handle<BocadoCartLine.Props>) {
 		if (entry === undefined) return null;
 		let picks = choiceSummary(cart.restaurant, line);
 		return (
-			<CartLine
-				data-cart-line={line.item}
-				name={entry.name}
-				details={picks === "" ? undefined : picks}
-				price={money(lineTotal(cart.restaurant, line))}
-				media={<DishArt dish={entry.dish} />}
-				mediaBackground={cart.restaurant.tones[0]}
-				action={
+			<CartLine data-cart-line={line.item}>
+				<CartLine.Media background={cart.restaurant.tones[0]}>
+					<DishArt dish={entry.dish} />
+				</CartLine.Media>
+				<CartLine.Name>{entry.name}</CartLine.Name>
+				{picks === "" ? null : <CartLine.Details>{picks}</CartLine.Details>}
+				<CartLine.Price>{money(lineTotal(cart.restaurant, line))}</CartLine.Price>
+				<CartLine.Action>
 					<QuantityStepper
 						action={actionHref("cart/line")}
 						value={line.qty}
@@ -503,8 +503,8 @@ export function BocadoCartLine(handle: Handle<BocadoCartLine.Props>) {
 							count: `${line.qty} of ${entry.name}`,
 						}}
 					/>
-				}
-			/>
+				</CartLine.Action>
+			</CartLine>
 		);
 	};
 }

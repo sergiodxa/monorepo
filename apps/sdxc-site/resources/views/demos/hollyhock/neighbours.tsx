@@ -12,7 +12,7 @@ import { ChevronDownIcon } from "@sdxc/icons";
 import { raw } from "@sdxc/u/general";
 import { when } from "@sdxc/u/state";
 import { Accordion, LinkButton } from "@sdxc/ui";
-import { ClosingCta, FaqBand, TestimonialBand } from "@sdxc/ui/landing";
+import { ClosingCta, FaqBand, LandingHeader, TestimonialBand } from "@sdxc/ui/landing";
 import { landingCtaChrome } from "@sdxc/ui/styles";
 
 import { PHONE } from "~/resources/views/demos/hollyhock/site-chrome";
@@ -147,35 +147,38 @@ function NeighbourAvatar(handle: Handle<{ initials: string; hue: number }>) {
 export function Neighbours() {
 	let [lead, ...rest] = NOTES;
 	return () => (
-		<TestimonialBand
-			id="neighbours"
-			mix={[renderNearView(674, 785)]}
-			layout="carousel"
-			carouselLabel="More notes from neighbours"
-			eyebrow="From the neighbourhood"
-			title="What the street says about us"
-			description="Notes left on the board by the till, copied out with permission."
-			featured={
-				<TestimonialBand.Quote
-					variant="featured"
-					name={lead.name}
-					jobTitle={lead.where}
-					avatar={<NeighbourAvatar initials={lead.initials} hue={lead.hue} />}
-				>
-					{lead.quote}
-				</TestimonialBand.Quote>
-			}
-		>
-			{rest.map((note) => (
-				<TestimonialBand.Quote
-					key={note.name}
-					name={note.name}
-					jobTitle={note.where}
-					avatar={<NeighbourAvatar initials={note.initials} hue={note.hue} />}
-				>
-					{note.quote}
-				</TestimonialBand.Quote>
-			))}
+		<TestimonialBand id="neighbours" mix={[renderNearView(674, 785)]} layout="carousel">
+			<LandingHeader>
+				<LandingHeader.Eyebrow>From the neighbourhood</LandingHeader.Eyebrow>
+				<LandingHeader.Title>What the street says about us</LandingHeader.Title>
+				<LandingHeader.Description>
+					Notes left on the board by the till, copied out with permission.
+				</LandingHeader.Description>
+			</LandingHeader>
+			<TestimonialBand.Quote variant="featured">
+				<TestimonialBand.Text>{lead.quote}</TestimonialBand.Text>
+				<TestimonialBand.Caption>
+					<TestimonialBand.Avatar>
+						<NeighbourAvatar initials={lead.initials} hue={lead.hue} />
+					</TestimonialBand.Avatar>
+					<TestimonialBand.Name>{lead.name}</TestimonialBand.Name>
+					<TestimonialBand.JobTitle>{lead.where}</TestimonialBand.JobTitle>
+				</TestimonialBand.Caption>
+			</TestimonialBand.Quote>
+			<TestimonialBand.Quotes aria-label="More notes from neighbours">
+				{rest.map((note) => (
+					<TestimonialBand.Quote key={note.name}>
+						<TestimonialBand.Text>{note.quote}</TestimonialBand.Text>
+						<TestimonialBand.Caption>
+							<TestimonialBand.Avatar>
+								<NeighbourAvatar initials={note.initials} hue={note.hue} />
+							</TestimonialBand.Avatar>
+							<TestimonialBand.Name>{note.name}</TestimonialBand.Name>
+							<TestimonialBand.JobTitle>{note.where}</TestimonialBand.JobTitle>
+						</TestimonialBand.Caption>
+					</TestimonialBand.Quote>
+				))}
+			</TestimonialBand.Quotes>
 		</TestimonialBand>
 	);
 }
@@ -194,45 +197,49 @@ export function Questions() {
 			mix={[raw({ "--ui-landing-faq-gap": "0.75rem" }), renderNearView(341, 503)]}
 			tone="tinted"
 			columns={2}
-			eyebrow="Questions"
-			title="Asked at the counter"
 		>
-			{QUESTIONS.map((column, index) => (
-				<Accordion
-					key={index}
-					mix={[
-						raw({
-							"--ui-neutral-border": "transparent",
-							display: "flex",
-							flexDirection: "column",
-							gap: "var(--ui-landing-faq-gap)",
-						}),
-					]}
-				>
-					{column.map(([question, answer]) => (
-						<Accordion.Item
-							key={question}
-							name={`hollyhock-faq-${index}`}
-							mix={[
-								raw({
-									paddingInline: "1.25rem",
-									borderRadius: "var(--ui-landing-card-radius-inner)",
-									backgroundColor: "var(--ui-surface-raised, var(--ui-bg))",
-									boxShadow: "var(--ui-shadow-surface)",
-								}),
-							]}
-						>
-							<Accordion.Trigger>
-								{question}
-								<ChevronDownIcon data-slot="icon" aria-hidden="true" />
-							</Accordion.Trigger>
-							<Accordion.Content>
-								<p>{answer}</p>
-							</Accordion.Content>
-						</Accordion.Item>
-					))}
-				</Accordion>
-			))}
+			<LandingHeader>
+				<LandingHeader.Eyebrow>Questions</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Asked at the counter</LandingHeader.Title>
+			</LandingHeader>
+			<FaqBand.Questions>
+				{QUESTIONS.map((column, index) => (
+					<Accordion
+						key={index}
+						mix={[
+							raw({
+								"--ui-neutral-border": "transparent",
+								display: "flex",
+								flexDirection: "column",
+								gap: "var(--ui-landing-faq-gap)",
+							}),
+						]}
+					>
+						{column.map(([question, answer]) => (
+							<Accordion.Item
+								key={question}
+								name={`hollyhock-faq-${index}`}
+								mix={[
+									raw({
+										paddingInline: "1.25rem",
+										borderRadius: "var(--ui-landing-card-radius-inner)",
+										backgroundColor: "var(--ui-surface-raised, var(--ui-bg))",
+										boxShadow: "var(--ui-shadow-surface)",
+									}),
+								]}
+							>
+								<Accordion.Trigger>
+									{question}
+									<ChevronDownIcon data-slot="icon" aria-hidden="true" />
+								</Accordion.Trigger>
+								<Accordion.Content>
+									<p>{answer}</p>
+								</Accordion.Content>
+							</Accordion.Item>
+						))}
+					</Accordion>
+				))}
+			</FaqBand.Questions>
 		</FaqBand>
 	);
 }
@@ -246,14 +253,14 @@ export function Questions() {
  */
 export function Closing() {
 	return () => (
-		<ClosingCta
-			id="come-by"
-			tone="brand"
-			inset
-			title="Tomorrow's bread, kept back for you"
-			description="Order tonight, collect any time we're open tomorrow. Or just come by; the kettle's always on."
-			actions={
-				<>
+		<ClosingCta id="come-by" tone="brand" inset>
+			<LandingHeader layout="center">
+				<LandingHeader.Title>Tomorrow's bread, kept back for you</LandingHeader.Title>
+				<LandingHeader.Description>
+					Order tonight, collect any time we're open tomorrow. Or just come by; the kettle's always
+					on.
+				</LandingHeader.Description>
+				<LandingHeader.Actions>
 					<LinkButton
 						href="#order"
 						variant="surface"
@@ -272,8 +279,8 @@ export function Closing() {
 					<LinkButton href={PHONE.href} variant="ghost" mix={[landingCtaChrome()]}>
 						Call {PHONE.label}
 					</LinkButton>
-				</>
-			}
-		/>
+				</LandingHeader.Actions>
+			</LandingHeader>
+		</ClosingCta>
 	);
 }

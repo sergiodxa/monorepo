@@ -52,8 +52,10 @@ const CODE = `<Composer method="post" action="/channels/general/messages">
 			{ id: "1", handle: "ana", name: "Ana Lima", detail: "Design", initials: "AL", color: "#7c3aed" },
 			{ id: "2", handle: "marco", name: "Marco Díaz", detail: "Backend", initials: "MD", color: "#0891b2" },
 		]}
-		labels={{ list: "People", empty: "Nobody matches" }}
-	/>
+		aria-label="People"
+	>
+		Nobody matches
+	</MentionMenu>
 	<Composer.Toolbar>
 		<Composer.Hint>
 			<Keyboard>@</Keyboard> to mention
@@ -67,7 +69,9 @@ export const MentionMenuPreview = clientEntry(import.meta.url, function MentionM
 	return () => (
 		<Composer method="post" action="/examples/mention-menu" mix={[is("26rem")]}>
 			<Composer.Input name="body" aria-label="Message #general" placeholder="Message #general" />
-			<MentionMenu people={PEOPLE} labels={{ list: "People", empty: "Nobody matches" }} />
+			<MentionMenu people={PEOPLE} aria-label="People">
+				Nobody matches
+			</MentionMenu>
 			<Composer.Toolbar>
 				<Composer.Hint>
 					<Keyboard>@</Keyboard> to mention

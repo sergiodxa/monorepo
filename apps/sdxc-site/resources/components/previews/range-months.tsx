@@ -21,7 +21,7 @@ const CODE = `<RangeMonths
 	today={today}
 	min={today}
 	isUnavailable={(date) => booked.has(date)}
-	dayNote={(date) => \`$\${nightlyPrice(date)}\`}
+	dayNote={(date) => <RangeMonths.Note>\${nightlyPrice(date)}</RangeMonths.Note>}
 	href={({ start, end, month }) =>
 		\`?\${new URLSearchParams({ month, ...(start && { checkIn: start }), ...(end && { checkOut: end }) })}\`
 	}
@@ -56,7 +56,7 @@ export default {
 				today="2026-09-02"
 				min="2026-09-02"
 				isUnavailable={(date) => BOOKED.has(date)}
-				dayNote={(date) => `$${nightlyPrice(date)}`}
+				dayNote={(date) => <RangeMonths.Note>{`$${nightlyPrice(date)}`}</RangeMonths.Note>}
 				href={() => "#range-months"}
 			/>
 		</div>

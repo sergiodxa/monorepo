@@ -26,10 +26,11 @@ import {
 	tracking,
 	weight,
 } from "@sdxc/u/typography";
-import { FilterLinks, HeadingScope, Pagination } from "@sdxc/ui";
+import { HeadingScope, Pagination } from "@sdxc/ui";
 import { LinkHost, NewsletterForm, PostEntry, PostStream, SeriesNav, Widget } from "@sdxc/ui/blog";
 
 import type { DemoBlogPost } from "~/app/services/demo-blogs";
+import type { FilterItem } from "~/resources/components/filter-items";
 import type { DemoBlogContext } from "~/resources/views/demo-blogs";
 
 import { groupByYear } from "~/app/services/demo-blogs";
@@ -315,7 +316,7 @@ export function TypeCode(handle: Handle<TypeCode.Props>) {
 }
 
 /**
- * The FilterLinks items for a list narrowed by kind: "All" first, then every kind the list holds
+ * The filter links for a list narrowed by kind: "All" first, then every kind the list holds
  * with its count, the one being shown marked current.
  *
  * @param href Builds the address of the same list narrowed to a kind, `null` for everything.
@@ -326,7 +327,7 @@ export function kindFilters(
 	counts: Array<{ kind: string; count: number }>,
 	total: number,
 	href: (kind: string | null) => string,
-): FilterLinks.Item[] {
+): FilterItem[] {
 	return [
 		{ label: "All", href: href(null), count: total, current: current === null },
 		...counts.map((entry) => ({

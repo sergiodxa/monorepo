@@ -324,7 +324,10 @@ export function LikedPage(handle: Handle<LikedPage.Props>) {
 					}
 				/>
 				{tracks.length === 0 ? (
-					<Empty kind="first-run" icon={<HeartIcon />}>
+					<Empty kind="first-run">
+						<Empty.Icon>
+							<HeartIcon />
+						</Empty.Icon>
 						<Empty.Title>Songs you like will appear here</Empty.Title>
 						<Empty.Description>Press the heart on any track to save it here.</Empty.Description>
 						<Empty.Action>

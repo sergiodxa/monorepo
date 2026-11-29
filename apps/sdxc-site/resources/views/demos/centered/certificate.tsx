@@ -7,7 +7,7 @@
  */
 
 import { raw } from "@sdxc/u/general";
-import { FeatureBand } from "@sdxc/ui/landing";
+import { FeatureBand, LandingHeader } from "@sdxc/ui/landing";
 
 import { CenteredLogo } from "~/resources/views/demos/centered/chrome";
 import { Pot } from "~/resources/views/demos/centered/clay";
@@ -21,27 +21,25 @@ import { renderNearView } from "~/resources/views/demos/near-view";
  */
 export function CourseCertificate() {
 	return () => (
-		<FeatureBand
-			id="certificate"
-			layout="split"
-			lean="media"
-			mediaSide="start"
-			eyebrow="Certificate"
-			title="Earned with pieces, not with clicks"
-			description={
-				<>
-					Watching every lesson is not enough. <strong>You send three finished pieces</strong>, and
-					a potter checks them against what the modules teach.
-				</>
-			}
-			media={<Certificate />}
-			mix={[renderNearView(465, 880)]}
-		>
-			<ul>
-				<li>Photograph a cylinder, a bowl and a lidded jar from two sides</li>
-				<li>Reviewed within ten days, with notes on each piece</li>
-				<li>A public address that shows the pieces it was earned with</li>
-			</ul>
+		<FeatureBand id="certificate" layout="split" lean="media" mix={[renderNearView(465, 880)]}>
+			<FeatureBand.Media>
+				<Certificate />
+			</FeatureBand.Media>
+			<FeatureBand.Copy>
+				<LandingHeader>
+					<LandingHeader.Eyebrow>Certificate</LandingHeader.Eyebrow>
+					<LandingHeader.Title>Earned with pieces, not with clicks</LandingHeader.Title>
+					<LandingHeader.Description>
+						Watching every lesson is not enough. <strong>You send three finished pieces</strong>,
+						and a potter checks them against what the modules teach.
+					</LandingHeader.Description>
+				</LandingHeader>
+				<ul>
+					<li>Photograph a cylinder, a bowl and a lidded jar from two sides</li>
+					<li>Reviewed within ten days, with notes on each piece</li>
+					<li>A public address that shows the pieces it was earned with</li>
+				</ul>
+			</FeatureBand.Copy>
 		</FeatureBand>
 	);
 }

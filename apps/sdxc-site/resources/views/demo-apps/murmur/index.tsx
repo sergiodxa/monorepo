@@ -198,7 +198,10 @@ function NotFound() {
 	return () => (
 		<Gutter>
 			<HeadingScope level={1}>
-				<Empty icon={<DiscIcon />}>
+				<Empty>
+					<Empty.Icon>
+						<DiscIcon />
+					</Empty.Icon>
 					<Empty.Title>This page skipped</Empty.Title>
 					<Empty.Description>It may have moved, or the address has a typo.</Empty.Description>
 					<Empty.Action>

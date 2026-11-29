@@ -43,8 +43,13 @@ const CODE = `<MessageGroup>
 			<p>
 				@Sam can you check the dark one? <MessageGroup.Edited>(edited)</MessageGroup.Edited>
 			</p>
-			<MessageGroup.Thread href="#thread" avatars={<Avatar size="sm"><Avatar.Fallback>T</Avatar.Fallback></Avatar>}>
-				<strong>3 replies</strong> Last reply 10:58
+			<MessageGroup.Thread href="#thread">
+				<MessageGroup.ThreadAvatars>
+					<Avatar size="sm"><Avatar.Fallback>T</Avatar.Fallback></Avatar>
+				</MessageGroup.ThreadAvatars>
+				<MessageGroup.ThreadSummary>
+					<strong>3 replies</strong> Last reply 10:58
+				</MessageGroup.ThreadSummary>
 			</MessageGroup.Thread>
 		</MessageGroup.Content>
 	</MessageGroup.Item>
@@ -83,15 +88,15 @@ export const MessageGroupPreview = clientEntry(import.meta.url, function Message
 						<p>
 							@Sam can you check the dark one? <MessageGroup.Edited>(edited)</MessageGroup.Edited>
 						</p>
-						<MessageGroup.Thread
-							href="#thread"
-							avatars={
+						<MessageGroup.Thread href="#thread">
+							<MessageGroup.ThreadAvatars>
 								<Avatar size="sm">
 									<Avatar.Fallback>T</Avatar.Fallback>
 								</Avatar>
-							}
-						>
-							<strong>3 replies</strong> Last reply 10:58
+							</MessageGroup.ThreadAvatars>
+							<MessageGroup.ThreadSummary>
+								<strong>3 replies</strong> Last reply 10:58
+							</MessageGroup.ThreadSummary>
 						</MessageGroup.Thread>
 					</MessageGroup.Content>
 				</MessageGroup.Item>

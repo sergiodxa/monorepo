@@ -16,15 +16,27 @@ export default {
 	render: () => (
 		<>
 			<ProofStrip>
-				<LogoCloud layout="spread" label="Trusted by on-call teams at" muted>
-					{WORDMARKS.map((mark) => (
-						<Wordmark key={mark.name} name={mark.name} glyph={mark.glyph} />
-					))}
+				<LogoCloud layout="spread" muted>
+					<LogoCloud.Label>Trusted by on-call teams at</LogoCloud.Label>
+					<LogoCloud.Marks>
+						{WORDMARKS.map((mark) => (
+							<Wordmark key={mark.name} name={mark.name} glyph={mark.glyph} />
+						))}
+					</LogoCloud.Marks>
 				</LogoCloud>
 				<StatStrip>
-					<StatStrip.Item label="Checks run every day">4.2M</StatStrip.Item>
-					<StatStrip.Item label="Probe regions">6</StatStrip.Item>
-					<StatStrip.Item label="Median alert latency">38s</StatStrip.Item>
+					<StatStrip.Item>
+						<StatStrip.Figure>4.2M</StatStrip.Figure>
+						<StatStrip.Label>Checks run every day</StatStrip.Label>
+					</StatStrip.Item>
+					<StatStrip.Item>
+						<StatStrip.Figure>6</StatStrip.Figure>
+						<StatStrip.Label>Probe regions</StatStrip.Label>
+					</StatStrip.Item>
+					<StatStrip.Item>
+						<StatStrip.Figure>38s</StatStrip.Figure>
+						<StatStrip.Label>Median alert latency</StatStrip.Label>
+					</StatStrip.Item>
 				</StatStrip>
 			</ProofStrip>
 		</>

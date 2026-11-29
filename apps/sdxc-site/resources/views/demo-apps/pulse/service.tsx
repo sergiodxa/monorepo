@@ -16,7 +16,7 @@ import { raw } from "@sdxc/u/general";
 import { vstack } from "@sdxc/u/layout";
 import { bs, is, minIs } from "@sdxc/u/size";
 import { font, nowrap, text } from "@sdxc/u/typography";
-import { Button, HeadingScope, Input, Select, StatusDot } from "@sdxc/ui";
+import { Button, Confirm, HeadingScope, Input, Select, StatusDot } from "@sdxc/ui";
 import { Chart } from "@sdxc/ui/app/chart";
 import { DangerZone } from "@sdxc/ui/app/danger-zone";
 import { Empty } from "@sdxc/ui/app/empty";
@@ -160,11 +160,16 @@ export function ServiceUptime(handle: Handle<{ service: Service }>) {
 		return (
 			<StatusStrip
 				label={COPY.services.stripLabel(service.name)}
-				summary={COPY.services.stripSummary(uptime === null ? "—" : PERCENT.format(uptime))}
-				start={COPY.services.start}
-				end={COPY.services.end}
 				periods={uptimeDays(service, COPY.services.dayLabel)}
-			/>
+			>
+				<StatusStrip.Caption>
+					<StatusStrip.Start>{COPY.services.start}</StatusStrip.Start>
+					<StatusStrip.Summary>
+						{COPY.services.stripSummary(uptime === null ? "—" : PERCENT.format(uptime))}
+					</StatusStrip.Summary>
+					<StatusStrip.End>{COPY.services.end}</StatusStrip.End>
+				</StatusStrip.Caption>
+			</StatusStrip>
 		);
 	};
 }
@@ -335,51 +340,86 @@ function SettingsTab(handle: Handle<{ service: Service }>) {
 		let base = `services/${service.id}`;
 		return (
 			<div mix={[vstack({ gap: 6, align: "stretch" }), minIs(0)]}>
-				<SettingsSection
-					title={COPY.service.settingsTitle}
-					description={COPY.service.settingsDescription}
-					save="explicit"
-					form={{ action: actionHref(`${base}/settings`) }}
-					labels={{ save: COPY.service.save }}
-				>
-					<SettingsSection.Row label={COPY.service.nameLabel} htmlFor="pulse-service-name">
-						<Input id="pulse-service-name" name="name" defaultValue={service.name} required />
-					</SettingsSection.Row>
-					<SettingsSection.Row label={COPY.service.intervalLabel} htmlFor="pulse-service-interval">
-						<Select id="pulse-service-interval" name="interval">
-							{Object.entries(COPY.service.intervals).map(([value, label]) => (
-								<Select.Option
-									key={value}
-									value={value}
-									selected={Number(value) === service.interval}
-								>
-									{label}
-								</Select.Option>
-							))}
-						</Select>
-					</SettingsSection.Row>
-					<SettingsSection.Row
-						label={COPY.service.timeoutLabel}
-						description={COPY.service.timeoutHint}
-						htmlFor="pulse-service-timeout"
-					>
-						<Input id="pulse-service-timeout" name="timeoutMs" type="number" defaultValue="10000" />
-					</SettingsSection.Row>
+				<SettingsSection save="explicit">
+					<SettingsSection.Header>
+						<SettingsSection.Title>{COPY.service.settingsTitle}</SettingsSection.Title>
+						<SettingsSection.Description>
+							{COPY.service.settingsDescription}
+						</SettingsSection.Description>
+					</SettingsSection.Header>
+					<SettingsSection.Form action={actionHref(`${base}/settings`)}>
+						<SettingsSection.Row>
+							<SettingsSection.Label for="pulse-service-name">
+								{COPY.service.nameLabel}
+							</SettingsSection.Label>
+							<SettingsSection.Control>
+								<Input id="pulse-service-name" name="name" defaultValue={service.name} required />
+							</SettingsSection.Control>
+						</SettingsSection.Row>
+						<SettingsSection.Row>
+							<SettingsSection.Label for="pulse-service-interval">
+								{COPY.service.intervalLabel}
+							</SettingsSection.Label>
+							<SettingsSection.Control>
+								<Select id="pulse-service-interval" name="interval">
+									{Object.entries(COPY.service.intervals).map(([value, label]) => (
+										<Select.Option
+											key={value}
+											value={value}
+											selected={Number(value) === service.interval}
+										>
+											{label}
+										</Select.Option>
+									))}
+								</Select>
+							</SettingsSection.Control>
+						</SettingsSection.Row>
+						<SettingsSection.Row>
+							<SettingsSection.Label for="pulse-service-timeout">
+								{COPY.service.timeoutLabel}
+							</SettingsSection.Label>
+							<SettingsSection.Help>{COPY.service.timeoutHint}</SettingsSection.Help>
+							<SettingsSection.Control>
+								<Input
+									id="pulse-service-timeout"
+									name="timeoutMs"
+									type="number"
+									defaultValue="10000"
+								/>
+							</SettingsSection.Control>
+						</SettingsSection.Row>
+						<SettingsSection.Footer>
+							<SettingsSection.Save>{COPY.service.save}</SettingsSection.Save>
+						</SettingsSection.Footer>
+					</SettingsSection.Form>
 				</SettingsSection>
-				<DangerZone title={COPY.service.danger}>
-					<DangerZone.Action
-						id="pulse-service-delete"
-						title={COPY.service.deleteTitle}
-						description={COPY.service.deleteDescription}
-						buttonLabel={COPY.service.deleteButton}
-						confirm={{
-							title: COPY.service.deleteConfirmTitle,
-							description: COPY.service.deleteConfirmBody(service.name),
-							confirmLabel: COPY.services.delete,
-							cancelLabel: COPY.service.cancel,
-							form: { action: actionHref(`${base}/delete`) },
-						}}
-					/>
+				<DangerZone>
+					<DangerZone.Title>{COPY.service.danger}</DangerZone.Title>
+					<DangerZone.Card>
+						<DangerZone.Action>
+							<DangerZone.ActionTitle>{COPY.service.deleteTitle}</DangerZone.ActionTitle>
+							<DangerZone.ActionDescription>
+								{COPY.service.deleteDescription}
+							</DangerZone.ActionDescription>
+							<DangerZone.Trigger commandfor="pulse-service-delete">
+								{COPY.service.deleteButton}
+							</DangerZone.Trigger>
+							<Confirm id="pulse-service-delete">
+								<Confirm.Form action={actionHref(`${base}/delete`)}>
+									<Confirm.Header>
+										<Confirm.Title>{COPY.service.deleteConfirmTitle}</Confirm.Title>
+										<Confirm.Description>
+											{COPY.service.deleteConfirmBody(service.name)}
+										</Confirm.Description>
+									</Confirm.Header>
+									<Confirm.Footer>
+										<Confirm.Cancel>{COPY.service.cancel}</Confirm.Cancel>
+										<Confirm.Action>{COPY.services.delete}</Confirm.Action>
+									</Confirm.Footer>
+								</Confirm.Form>
+							</Confirm>
+						</DangerZone.Action>
+					</DangerZone.Card>
 				</DangerZone>
 			</div>
 		);
@@ -398,47 +438,51 @@ export default function ServicePage(handle: Handle<ServicePage.Props>) {
 
 		return (
 			<div mix={[vstack({ gap: 5, align: "stretch" }), minIs(0)]}>
-				<PageHeader
-					title={<span mix={[font("mono")]}>{service.name}</span>}
-					crumbs={[{ label: COPY.services.title, href: href("services") }, { label: service.name }]}
-					crumbsLabel={COPY.service.crumbs}
-					parent={{ href: href("services"), label: COPY.services.title }}
-					description={
-						<span mix={[text("sm"), fg("neutral.muted")]}>
-							{COPY.sheet.description(service.kind, REGIONS[service.region])}
-						</span>
-					}
-					status={
+				<PageHeader>
+					<PageHeader.Crumbs aria-label={COPY.service.crumbs}>
+						<PageHeader.Crumb href={href("services")}>{COPY.services.title}</PageHeader.Crumb>
+						<PageHeader.Crumb current>{service.name}</PageHeader.Crumb>
+					</PageHeader.Crumbs>
+					<PageHeader.Parent href={href("services")}>{COPY.services.title}</PageHeader.Parent>
+					<PageHeader.Title>
+						<span mix={[font("mono")]}>{service.name}</span>
+					</PageHeader.Title>
+					<PageHeader.Status>
 						<StatusDot color={STATUS[service.status].color}>
 							{STATUS[service.status].label}
 						</StatusDot>
-					}
-					actions={
-						<>
-							<form method="post" action={actionHref(`${base}/${paused ? "resume" : "pause"}`)}>
-								<Button type="submit" size="sm" variant="outline" color="neutral">
-									{paused ? <PlayIcon size={14} /> : <PauseIcon size={14} />}
-									{paused ? COPY.service.resume : COPY.service.pause}
-								</Button>
-							</form>
-						</>
-					}
-					primaryAction={
+					</PageHeader.Status>
+					<PageHeader.Actions>
+						<form method="post" action={actionHref(`${base}/${paused ? "resume" : "pause"}`)}>
+							<Button type="submit" size="sm" variant="outline" color="neutral">
+								{paused ? <PlayIcon size={14} /> : <PauseIcon size={14} />}
+								{paused ? COPY.service.resume : COPY.service.pause}
+							</Button>
+						</form>
 						<form method="post" action={actionHref(`${base}/check`)}>
 							<Button type="submit" size="sm" disabled={paused}>
 								<RefreshCwIcon size={14} />
 								{COPY.service.runCheck}
 							</Button>
 						</form>
-					}
-					tabs={TABS.map((id) => ({
-						href: tabHref(id),
-						label: COPY.service[id],
-						count: id === "incidents" ? incidents : undefined,
-						current: id === tab,
-					}))}
-					tabsLabel={COPY.service.tabs}
-				/>
+					</PageHeader.Actions>
+					<PageHeader.Description>
+						<span mix={[text("sm"), fg("neutral.muted")]}>
+							{COPY.sheet.description(service.kind, REGIONS[service.region])}
+						</span>
+					</PageHeader.Description>
+					<PageHeader.Tabs aria-label={COPY.service.tabs}>
+						{TABS.map((id) => (
+							<PageHeader.Tab
+								href={tabHref(id)}
+								count={id === "incidents" ? incidents : undefined}
+								current={id === tab}
+							>
+								{COPY.service[id]}
+							</PageHeader.Tab>
+						))}
+					</PageHeader.Tabs>
+				</PageHeader>
 				<HeadingScope level={2}>
 					{tab === "overview" ? <OverviewTab service={service} /> : null}
 					{tab === "checks" ? <ChecksTab service={service} /> : null}

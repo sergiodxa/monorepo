@@ -68,45 +68,66 @@ export function Tour() {
 			id="features"
 			mix={[renderNearView(890, 1135)]}
 			layout="stage"
-			eyebrow="How it works"
-			title="Four screens, one household"
-			description={
-				<>
-					Every list, rota and plan is shared the moment you make it, and{" "}
-					<strong>everyone sees who has what</strong> without a group chat.
-				</>
-			}
 			stageLabel="Rooftree's screens"
 		>
-			<TabbedStage.Item
-				value="lists"
-				defaultChecked
-				label="Lists that know who's at the shop"
-				description="Whoever is out sees the list by aisle, and everyone at home watches items tick off live, so nothing is bought twice."
-			>
-				<ListsScreen />
-			</TabbedStage.Item>
-			<TabbedStage.Item
-				value="chores"
-				label="Chores that rotate themselves"
-				description="Set a chore once and Rooftree passes it along every Monday. The streak shows the fairness instead of a debate."
-			>
-				<ChoresScreen />
-			</TabbedStage.Item>
-			<TabbedStage.Item
-				value="calendar"
-				label="One calendar, a colour each"
-				description="School runs, repairs and practice in one week view, each person in their own colour, with reminders where they're needed."
-			>
-				<CalendarScreen />
-			</TabbedStage.Item>
-			<TabbedStage.Item
-				value="meals"
-				label="Meal plans that fill the list"
-				description="Plan the week's dinners, pick a cook for each, and add every missing ingredient to the groceries in one tap."
-			>
-				<MealsScreen />
-			</TabbedStage.Item>
+			<LandingHeader>
+				<LandingHeader.Eyebrow>How it works</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Four screens, one household</LandingHeader.Title>
+				<LandingHeader.Description>
+					Every list, rota and plan is shared the moment you make it, and{" "}
+					<strong>everyone sees who has what</strong> without a group chat.
+				</LandingHeader.Description>
+			</LandingHeader>
+			<FeatureBand.Body>
+				<TabbedStage.Item value="lists" defaultChecked>
+					<TabbedStage.Tab>
+						<TabbedStage.Label>Lists that know who's at the shop</TabbedStage.Label>
+						<TabbedStage.Description>
+							Whoever is out sees the list by aisle, and everyone at home watches items tick off
+							live, so nothing is bought twice.
+						</TabbedStage.Description>
+					</TabbedStage.Tab>
+					<TabbedStage.Panel>
+						<ListsScreen />
+					</TabbedStage.Panel>
+				</TabbedStage.Item>
+				<TabbedStage.Item value="chores">
+					<TabbedStage.Tab>
+						<TabbedStage.Label>Chores that rotate themselves</TabbedStage.Label>
+						<TabbedStage.Description>
+							Set a chore once and Rooftree passes it along every Monday. The streak shows the
+							fairness instead of a debate.
+						</TabbedStage.Description>
+					</TabbedStage.Tab>
+					<TabbedStage.Panel>
+						<ChoresScreen />
+					</TabbedStage.Panel>
+				</TabbedStage.Item>
+				<TabbedStage.Item value="calendar">
+					<TabbedStage.Tab>
+						<TabbedStage.Label>One calendar, a colour each</TabbedStage.Label>
+						<TabbedStage.Description>
+							School runs, repairs and practice in one week view, each person in their own colour,
+							with reminders where they're needed.
+						</TabbedStage.Description>
+					</TabbedStage.Tab>
+					<TabbedStage.Panel>
+						<CalendarScreen />
+					</TabbedStage.Panel>
+				</TabbedStage.Item>
+				<TabbedStage.Item value="meals">
+					<TabbedStage.Tab>
+						<TabbedStage.Label>Meal plans that fill the list</TabbedStage.Label>
+						<TabbedStage.Description>
+							Plan the week's dinners, pick a cook for each, and add every missing ingredient to the
+							groceries in one tap.
+						</TabbedStage.Description>
+					</TabbedStage.Tab>
+					<TabbedStage.Panel>
+						<MealsScreen />
+					</TabbedStage.Panel>
+				</TabbedStage.Item>
+			</FeatureBand.Body>
 		</FeatureBand>
 	);
 }
@@ -192,11 +213,12 @@ const DETAILS = [
 export function Details() {
 	return () => (
 		<LandingSection id="small-things" mix={[renderNearView(940, 2300)]}>
-			<LandingHeader
-				eyebrow="The small things"
-				description="The features families asked for once they had used Rooftree for a month."
-			>
-				Built for the aisle, not the desk
+			<LandingHeader>
+				<LandingHeader.Eyebrow>The small things</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Built for the aisle, not the desk</LandingHeader.Title>
+				<LandingHeader.Description>
+					The features families asked for once they had used Rooftree for a month.
+				</LandingHeader.Description>
 			</LandingHeader>
 			<Bento columns={3}>
 				{DETAILS.map((detail) => {
@@ -246,27 +268,25 @@ function colourBlock(hue: number) {
  */
 export function Privacy() {
 	return () => (
-		<FeatureBand
-			id="privacy"
-			mix={[renderNearView(380, 780)]}
-			layout="split"
-			tone="inverse"
-			inset
-			eyebrow="Privacy"
-			title="What happens at home stays there"
-			description={
-				<>
-					Lists, rotas and plans are encrypted on your devices with a key only your household holds.{" "}
-					<strong>We can't read them, and we never sell a thing.</strong>
-				</>
-			}
-			media={<HouseholdKey />}
-		>
-			<ul>
-				<li>End-to-end encrypted on every device</li>
-				<li>No ads, no trackers, no data brokers</li>
-				<li>Export or delete everything in one tap</li>
-			</ul>
+		<FeatureBand id="privacy" mix={[renderNearView(380, 780)]} layout="split" tone="inverse" inset>
+			<FeatureBand.Copy>
+				<LandingHeader>
+					<LandingHeader.Eyebrow>Privacy</LandingHeader.Eyebrow>
+					<LandingHeader.Title>What happens at home stays there</LandingHeader.Title>
+					<LandingHeader.Description>
+						Lists, rotas and plans are encrypted on your devices with a key only your household
+						holds. <strong>We can't read them, and we never sell a thing.</strong>
+					</LandingHeader.Description>
+				</LandingHeader>
+				<ul>
+					<li>End-to-end encrypted on every device</li>
+					<li>No ads, no trackers, no data brokers</li>
+					<li>Export or delete everything in one tap</li>
+				</ul>
+			</FeatureBand.Copy>
+			<FeatureBand.Media>
+				<HouseholdKey />
+			</FeatureBand.Media>
 		</FeatureBand>
 	);
 }
@@ -374,17 +394,13 @@ const PLATFORMS = [
 export function Platforms() {
 	return () => (
 		<LandingSection id="platforms" align="center" mix={[renderNearView(595, 990)]}>
-			<LandingHeader
-				align="center"
-				eyebrow="Everywhere you are"
-				description={
-					<>
-						iPhone and Android in one family is the usual case.{" "}
-						<strong>Every device gets every feature.</strong>
-					</>
-				}
-			>
-				Mixed phones, one household
+			<LandingHeader layout="center">
+				<LandingHeader.Eyebrow>Everywhere you are</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Mixed phones, one household</LandingHeader.Title>
+				<LandingHeader.Description>
+					iPhone and Android in one family is the usual case.{" "}
+					<strong>Every device gets every feature.</strong>
+				</LandingHeader.Description>
 			</LandingHeader>
 			<div mix={[vstack({ gap: 12, align: "stretch" }), raw({ inlineSize: "100%" })]}>
 				<ul
@@ -435,10 +451,22 @@ export function Platforms() {
 					})}
 				</ul>
 				<StatStrip align="center" size="display">
-					<StatStrip.Item label="App Store rating">4.9</StatStrip.Item>
-					<StatStrip.Item label="Households sharing a list">1.2M</StatStrip.Item>
-					<StatStrip.Item label="Items ticked off last month">38M</StatStrip.Item>
-					<StatStrip.Item label="Median sync between phones">0.4s</StatStrip.Item>
+					<StatStrip.Item>
+						<StatStrip.Figure>4.9</StatStrip.Figure>
+						<StatStrip.Label>App Store rating</StatStrip.Label>
+					</StatStrip.Item>
+					<StatStrip.Item>
+						<StatStrip.Figure>1.2M</StatStrip.Figure>
+						<StatStrip.Label>Households sharing a list</StatStrip.Label>
+					</StatStrip.Item>
+					<StatStrip.Item>
+						<StatStrip.Figure>38M</StatStrip.Figure>
+						<StatStrip.Label>Items ticked off last month</StatStrip.Label>
+					</StatStrip.Item>
+					<StatStrip.Item>
+						<StatStrip.Figure>0.4s</StatStrip.Figure>
+						<StatStrip.Label>Median sync between phones</StatStrip.Label>
+					</StatStrip.Item>
 				</StatStrip>
 			</div>
 		</LandingSection>

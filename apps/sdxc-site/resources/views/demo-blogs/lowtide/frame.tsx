@@ -54,14 +54,14 @@ export function DemoBlogShell(handle: Handle<DemoBlogShell.Props>) {
 	return () => {
 		let { children, current, site, slug } = handle.props;
 		let href = demoBlogHref(slug);
-		let items: SiteHeader.Link[] = [
+		let items = [
 			...Object.entries(site.kinds).map(([kind, entry]) => ({
 				label: entry.label,
 				href: `${href()}?type=${kind}`,
-				current: current === `?type=${kind}`,
+				path: `?type=${kind}`,
 			})),
-			{ label: "Archive", href: href(ARCHIVE_PAGE), current: current === ARCHIVE_PAGE },
-			{ label: "About", href: href(ABOUT_PAGE), current: current === ABOUT_PAGE },
+			{ label: "Archive", href: href(ARCHIVE_PAGE), path: ARCHIVE_PAGE },
+			{ label: "About", href: href(ABOUT_PAGE), path: ABOUT_PAGE },
 		];
 
 		return (
@@ -74,17 +74,37 @@ export function DemoBlogShell(handle: Handle<DemoBlogShell.Props>) {
 					]}
 				>
 					<SiteHeader
-						brand={<Wordmark site={site} slug={slug} />}
-						items={items}
-						cta={{ label: "Subscribe", href: href(SUBSCRIBE_PAGE) }}
-						tools={<HeaderTools site={site} slug={slug} />}
 						navLabel={`${site.name} sections`}
 						menuLabel="Open the menu"
 						closeLabel="Close the menu"
 						collapseAt="lg"
-						sheet={<DialogDismiss />}
 						mix={[raw({ "--ui-landing-measure": PAGE_MAX })]}
-					/>
+					>
+						<SiteHeader.Brand>
+							<Wordmark site={site} slug={slug} />
+						</SiteHeader.Brand>
+						<SiteHeader.Nav>
+							{items.map((item) => (
+								<SiteHeader.Link
+									href={item.href}
+									aria-current={current === item.path ? "page" : undefined}
+								>
+									{item.label}
+								</SiteHeader.Link>
+							))}
+						</SiteHeader.Nav>
+						<SiteHeader.Actions>
+							<SiteHeader.Tools>
+								<HeaderTools site={site} slug={slug} />
+							</SiteHeader.Tools>
+							<SiteHeader.Action href={href(SUBSCRIBE_PAGE)} variant="primary">
+								Subscribe
+							</SiteHeader.Action>
+						</SiteHeader.Actions>
+						<SiteHeader.Sheet>
+							<DialogDismiss />
+						</SiteHeader.Sheet>
+					</SiteHeader>
 					<div mix={[raw({ flex: "1 0 auto" })]}>{children}</div>
 					<BlogFooter site={site} slug={slug} />
 				</div>
@@ -174,7 +194,7 @@ function BlogFooter(handle: Handle<Wordmark.Props>) {
 	return () => {
 		let { site, slug } = handle.props;
 		let href = demoBlogHref(slug);
-		let columns: SiteFooter.Column[] = [
+		let columns = [
 			{
 				title: "Read",
 				links: [
@@ -204,25 +224,41 @@ function BlogFooter(handle: Handle<Wordmark.Props>) {
 		];
 
 		return (
-			<SiteFooter
-				brand={<Wordmark site={site} slug={slug} />}
-				tagline={site.tagline}
-				columns={columns}
-				legal={
-					<span mix={[text("sm"), fg("neutral.muted")]}>
-						© 2026 {site.author.name}. An invented blog,{" "}
-						<a
-							href={routes.showcase.show.href({ slug })}
-							mix={[fg("inherit"), media("(hover: hover)", hover(fg("neutral.emphasis")))]}
-						>
-							a demo built with @sdxc/ui
-						</a>
-						.
-					</span>
-				}
-				ruled
-				mix={[raw({ "--ui-landing-measure": PAGE_MAX })]}
-			/>
+			<SiteFooter ruled mix={[raw({ "--ui-landing-measure": PAGE_MAX })]}>
+				<SiteFooter.Label>Footer</SiteFooter.Label>
+				<SiteFooter.Brand>
+					<SiteFooter.Mark>
+						<Wordmark site={site} slug={slug} />
+					</SiteFooter.Mark>
+					<SiteFooter.Tagline>{site.tagline}</SiteFooter.Tagline>
+				</SiteFooter.Brand>
+				<SiteFooter.Columns>
+					{columns.map((column) => (
+						<SiteFooter.Column>
+							<SiteFooter.ColumnTitle>{column.title}</SiteFooter.ColumnTitle>
+							<SiteFooter.ColumnList>
+								{column.links.map((link) => (
+									<SiteFooter.ColumnLink href={link.href}>{link.label}</SiteFooter.ColumnLink>
+								))}
+							</SiteFooter.ColumnList>
+						</SiteFooter.Column>
+					))}
+				</SiteFooter.Columns>
+				<SiteFooter.Bottom>
+					<SiteFooter.Legal>
+						<span mix={[text("sm"), fg("neutral.muted")]}>
+							© 2026 {site.author.name}. An invented blog,{" "}
+							<a
+								href={routes.showcase.show.href({ slug })}
+								mix={[fg("inherit"), media("(hover: hover)", hover(fg("neutral.emphasis")))]}
+							>
+								a demo built with @sdxc/ui
+							</a>
+							.
+						</span>
+					</SiteFooter.Legal>
+				</SiteFooter.Bottom>
+			</SiteFooter>
 		);
 	};
 }

@@ -21,8 +21,8 @@ import { visuallyHidden } from "@sdxc/u/a11y";
 import { raw } from "@sdxc/u/general";
 import { HeadingScope, LabelChip, RelativeTime } from "@sdxc/ui";
 import { Empty } from "@sdxc/ui/app/empty";
-import { FilterBar } from "@sdxc/ui/app/filter-bar";
-import { SelectionBar } from "@sdxc/ui/app/selection-bar";
+
+import { DemoFilterBar, DemoSelectionBar } from "~/resources/components/demo-list-bars";
 
 import type { ListQuery } from "../query";
 import type { IssueView } from "../records";
@@ -361,7 +361,7 @@ export function IssuesScreen(handle: Handle<IssuesScreen.Props>) {
 		let facetCount = (facet: Facet, test: (issue: IssueView) => boolean) =>
 			issues.filter((issue) => issueMatches(issue, query, facets, facet) && test(issue)).length;
 		let authors = PEOPLE.filter((person) => issues.some((issue) => issue.author === person.handle));
-		let barFacets: FilterBar.Facet[] = [
+		let barFacets: DemoFilterBar.Facet[] = [
 			{
 				name: "author",
 				label: COPY.issues.author,
@@ -421,7 +421,7 @@ export function IssuesScreen(handle: Handle<IssuesScreen.Props>) {
 				/>
 				<HeadingScope level={2}>
 					<div mix={[raw({ display: "grid", gap: "0.75rem", paddingBlockStart: "1rem" })]}>
-						<FilterBar
+						<DemoFilterBar
 							id="delta-issues"
 							prefetch="intent"
 							url={url}
@@ -482,11 +482,10 @@ export function IssuesScreen(handle: Handle<IssuesScreen.Props>) {
 							/>
 							{rows.length === 0 ? (
 								<div mix={[raw({ padding: "2.5rem 1rem" })]}>
-									<Empty
-										kind={filtered ? "no-results" : "cleared"}
-										size="compact"
-										icon={<CircleDotIcon />}
-									>
+									<Empty kind={filtered ? "no-results" : "cleared"} size="compact">
+										<Empty.Icon>
+											<CircleDotIcon />
+										</Empty.Icon>
 										<Empty.Title>{emptyTitle}</Empty.Title>
 										<Empty.Description>
 											{filtered ? COPY.issues.noneHint : COPY.issues.emptyHint}
@@ -501,7 +500,7 @@ export function IssuesScreen(handle: Handle<IssuesScreen.Props>) {
 								</ul>
 							)}
 						</section>
-						<SelectionBar
+						<DemoSelectionBar
 							target={ROWS_ID}
 							form={BULK_FORM}
 							locale="en"

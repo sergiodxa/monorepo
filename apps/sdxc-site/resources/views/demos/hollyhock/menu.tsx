@@ -131,26 +131,33 @@ function DietMarks(handle: Handle<{ diet: Diet[] }>) {
 export function Menu() {
 	return () => (
 		<LandingSection id="menu" mix={[renderNearView(1129, 2020)]}>
-			<LandingHeader
-				eyebrow="Menu and prices"
-				description={
-					<>
-						Everything is baked here, on Alder Street, the night before or that morning.{" "}
-						<strong>Prices include tax.</strong>
-					</>
-				}
-			>
-				What's on the counter
+			<LandingHeader>
+				<LandingHeader.Eyebrow>Menu and prices</LandingHeader.Eyebrow>
+				<LandingHeader.Title>What's on the counter</LandingHeader.Title>
+				<LandingHeader.Description>
+					Everything is baked here, on Alder Street, the night before or that morning.{" "}
+					<strong>Prices include tax.</strong>
+				</LandingHeader.Description>
 			</LandingHeader>
 			<PriceList columnWidth="22rem">
 				{BOARDS.map((board) => (
-					<PriceList.Group key={board.title} title={board.title} description={board.when}>
-						{board.items.map((item) => (
-							<PriceList.Item key={item.name} name={item.name} price={item.price}>
-								{item.line}
-								{item.diet ? <DietMarks diet={item.diet} /> : null}
-							</PriceList.Item>
-						))}
+					<PriceList.Group key={board.title}>
+						<PriceList.Header>
+							<PriceList.Title>{board.title}</PriceList.Title>
+							<PriceList.Lead>{board.when}</PriceList.Lead>
+						</PriceList.Header>
+						<PriceList.Items>
+							{board.items.map((item) => (
+								<PriceList.Item key={item.name}>
+									<PriceList.Name>{item.name}</PriceList.Name>
+									<PriceList.Price>{item.price}</PriceList.Price>
+									<PriceList.Description>
+										{item.line}
+										{item.diet ? <DietMarks diet={item.diet} /> : null}
+									</PriceList.Description>
+								</PriceList.Item>
+							))}
+						</PriceList.Items>
 					</PriceList.Group>
 				))}
 			</PriceList>

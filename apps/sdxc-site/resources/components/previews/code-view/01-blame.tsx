@@ -13,8 +13,15 @@ import { CODE_VIEW_LABELS, fileMeta, SOURCE } from "~/resources/components/previ
 
 /** The source the page shows, matching the markup below apart from the preview's width. */
 const CODE = `<CodeView path="src/lexer/identifier.ts" language="ts" code={source} blame={hunks} labels={labels}>
-	<CodeView.Header meta={meta}>
-		<CodeView.AgeLegend labels={{ older: "Older", newer: "Newer" }} />
+	<CodeView.Header>
+		<CodeView.Meta>{meta}</CodeView.Meta>
+		<CodeView.Actions>
+			<CodeView.AgeLegend>
+				<CodeView.AgeLabel>Older</CodeView.AgeLabel>
+				<CodeView.AgeScale />
+				<CodeView.AgeLabel>Newer</CodeView.AgeLabel>
+			</CodeView.AgeLegend>
+		</CodeView.Actions>
 	</CodeView.Header>
 </CodeView>`;
 
@@ -74,8 +81,15 @@ export default {
 				}
 				labels={CODE_VIEW_LABELS}
 			>
-				<CodeView.Header meta={fileMeta(SOURCE)}>
-					<CodeView.AgeLegend labels={{ older: "Older", newer: "Newer" }} />
+				<CodeView.Header>
+					<CodeView.Meta>{fileMeta(SOURCE)}</CodeView.Meta>
+					<CodeView.Actions>
+						<CodeView.AgeLegend>
+							<CodeView.AgeLabel>Older</CodeView.AgeLabel>
+							<CodeView.AgeScale />
+							<CodeView.AgeLabel>Newer</CodeView.AgeLabel>
+						</CodeView.AgeLegend>
+					</CodeView.Actions>
 				</CodeView.Header>
 			</CodeView>
 		</div>

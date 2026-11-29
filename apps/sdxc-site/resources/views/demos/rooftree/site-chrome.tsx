@@ -18,16 +18,20 @@ import { SiteFooter as Footer, SiteHeader as Header } from "@sdxc/ui/landing";
 import { Wordmark } from "~/resources/views/demos/rooftree/brand";
 import { StoreBadges } from "~/resources/views/demos/rooftree/store-badges";
 
-/** The header's sections, in the order the page reaches them. */
-const NAV: Header.Link[] = [
-	{ label: "Features", href: "#features" },
-	{ label: "Stories", href: "#stories" },
-	{ label: "Privacy", href: "#privacy" },
-	{ label: "Pricing", href: "#pricing" },
-];
+/** A footer link and the section of this page it lands on. */
+interface FooterLink {
+	label: string;
+	href: string;
+}
+
+/** A footer column: a heading over its links. */
+interface FooterColumn {
+	title: string;
+	links: FooterLink[];
+}
 
 /** The footer's columns, each a title over links to this page's sections. */
-const FOOTER_COLUMNS: Footer.Column[] = [
+const FOOTER_COLUMNS: FooterColumn[] = [
 	{
 		title: "Product",
 		links: [
@@ -65,28 +69,36 @@ const FOOTER_COLUMNS: Footer.Column[] = [
 ];
 
 /**
- * The floating header: the wordmark, four section links and "Sign in" from the `lg`
- * container up, and the pill download call at every width. The phone sheet closes as
- * soon as a section link is followed, so the reader lands on the section, not the menu.
+ * The floating header: the wordmark, four section links in page order and "Sign in" from
+ * the `lg` container up, and the pill download call at every width. The phone sheet closes
+ * as soon as a section link is followed, so the reader lands on the section, not the menu.
  *
  * @returns The render function producing the header.
  */
 export function SiteHeader() {
 	return () => (
-		<Header
-			variant="floating"
-			collapseAt="lg"
-			navLabel="Sections"
-			brand={
+		<Header variant="floating" collapseAt="lg" navLabel="Sections">
+			<Header.Brand>
 				<a href="#top" aria-label="Rooftree, back to top" mix={[raw({ textDecoration: "none" })]}>
 					<Wordmark />
 				</a>
-			}
-			items={NAV}
-			actions={[{ label: "Sign in", href: "#pricing" }]}
-			cta={{ label: "Get the app", href: "#download" }}
-			sheet={<DialogDismiss />}
-		/>
+			</Header.Brand>
+			<Header.Nav>
+				<Header.Link href="#features">Features</Header.Link>
+				<Header.Link href="#stories">Stories</Header.Link>
+				<Header.Link href="#privacy">Privacy</Header.Link>
+				<Header.Link href="#pricing">Pricing</Header.Link>
+			</Header.Nav>
+			<Header.Actions>
+				<Header.Action href="#pricing">Sign in</Header.Action>
+				<Header.Action href="#download" variant="primary">
+					Get the app
+				</Header.Action>
+			</Header.Actions>
+			<Header.Sheet>
+				<DialogDismiss />
+			</Header.Sheet>
+		</Header>
 	);
 }
 
@@ -98,22 +110,38 @@ export function SiteHeader() {
  */
 export function SiteFooter() {
 	return () => (
-		<Footer
-			ruled={false}
-			brand={
-				<a href="#top" aria-label="Rooftree, back to top" mix={[raw({ textDecoration: "none" })]}>
-					<Wordmark />
-				</a>
-			}
-			tagline="One shared list, rota and calendar for everyone under your roof. Made by a small team in Lisbon."
-			newsletter={
-				<div mix={[vstack({ gap: 3, align: "start" })]}>
-					<StoreBadges />
-				</div>
-			}
-			columns={FOOTER_COLUMNS}
-			legal={
-				<>
+		<Footer ruled={false}>
+			<Footer.Label>Footer</Footer.Label>
+			<Footer.Brand>
+				<Footer.Mark>
+					<a href="#top" aria-label="Rooftree, back to top" mix={[raw({ textDecoration: "none" })]}>
+						<Wordmark />
+					</a>
+				</Footer.Mark>
+				<Footer.Tagline>
+					One shared list, rota and calendar for everyone under your roof. Made by a small team in
+					Lisbon.
+				</Footer.Tagline>
+				<Footer.Newsletter>
+					<div mix={[vstack({ gap: 3, align: "start" })]}>
+						<StoreBadges />
+					</div>
+				</Footer.Newsletter>
+			</Footer.Brand>
+			<Footer.Columns>
+				{FOOTER_COLUMNS.map((column) => (
+					<Footer.Column>
+						<Footer.ColumnTitle>{column.title}</Footer.ColumnTitle>
+						<Footer.ColumnList>
+							{column.links.map((link) => (
+								<Footer.ColumnLink href={link.href}>{link.label}</Footer.ColumnLink>
+							))}
+						</Footer.ColumnList>
+					</Footer.Column>
+				))}
+			</Footer.Columns>
+			<Footer.Bottom>
+				<Footer.Legal>
 					<p mix={[text("sm"), leading("normal")]}>
 						© 2026 Rooftree Labs. A demo landing; Rooftree is not a real app.
 					</p>
@@ -123,10 +151,12 @@ export function SiteFooter() {
 					<a href="#faq" mix={[fg("neutral"), hover(fg("neutral.emphasis"))]}>
 						Terms
 					</a>
-				</>
-			}
-			wordmark={<GiantWordmark />}
-		/>
+				</Footer.Legal>
+			</Footer.Bottom>
+			<Footer.Wordmark>
+				<GiantWordmark />
+			</Footer.Wordmark>
+		</Footer>
 	);
 }
 

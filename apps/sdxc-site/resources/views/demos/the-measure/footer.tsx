@@ -22,8 +22,20 @@ import { css } from "remix/component";
 import BookLogo from "~/resources/views/demos/the-measure/logo";
 import { SERIF } from "~/resources/views/demos/the-measure/type";
 
+/** A footer link and where it lands. */
+interface FooterLink {
+	label: string;
+	href: string;
+}
+
+/** A footer column: a heading over its links. */
+interface FooterColumn {
+	title: string;
+	links: FooterLink[];
+}
+
 /** The link columns: four, so a phone sets them two by two and a wide footer in one row. */
-const COLUMNS: SiteFooter.Column[] = [
+const COLUMNS: FooterColumn[] = [
 	{
 		title: "The book",
 		links: [
@@ -83,14 +95,15 @@ function Letters() {
 					]}
 				>
 					<TextField
-						label="Email address"
 						type="email"
 						name="email"
 						autoComplete="email"
 						placeholder="you@studio.com"
 						required
 						mix={[raw({ flex: "1" })]}
-					/>
+					>
+						<TextField.Label>Email address</TextField.Label>
+					</TextField>
 					<Button type="submit" color="neutral" mix={[landingCtaChrome()]}>
 						Subscribe
 					</Button>
@@ -145,25 +158,47 @@ function Wordmark() {
  */
 export default function BookFooter() {
 	return () => (
-		<SiteFooter
-			brand={<BookLogo />}
-			tagline="Web typography, set by hand. A book and video course by Odile Varga."
-			columns={COLUMNS}
-			newsletter={<Letters />}
-			newsletterPlacement="band"
-			social={
-				<>
+		<SiteFooter mix={[raw({ marginBlockStart: "auto" })]}>
+			<SiteFooter.Label>Footer</SiteFooter.Label>
+			<SiteFooter.Newsletter>
+				<Letters />
+			</SiteFooter.Newsletter>
+			<SiteFooter.Brand>
+				<SiteFooter.Mark>
+					<BookLogo />
+				</SiteFooter.Mark>
+				<SiteFooter.Tagline>
+					Web typography, set by hand. A book and video course by Odile Varga.
+				</SiteFooter.Tagline>
+			</SiteFooter.Brand>
+			<SiteFooter.Columns>
+				{COLUMNS.map((column) => (
+					<SiteFooter.Column>
+						<SiteFooter.ColumnTitle>{column.title}</SiteFooter.ColumnTitle>
+						<SiteFooter.ColumnList>
+							{column.links.map((link) => (
+								<SiteFooter.ColumnLink href={link.href}>{link.label}</SiteFooter.ColumnLink>
+							))}
+						</SiteFooter.ColumnList>
+					</SiteFooter.Column>
+				))}
+			</SiteFooter.Columns>
+			<SiteFooter.Bottom>
+				<SiteFooter.Legal>
+					<p mix={[m(0)]}>© 2026 Odile Varga. Set in the reader’s own serif.</p>
+				</SiteFooter.Legal>
+				<SiteFooter.Social>
 					<a href="/examples/book/letters" aria-label="Letters by email">
 						<MailIcon aria-hidden="true" />
 					</a>
 					<a href="/examples/book/feed.xml" aria-label="RSS feed">
 						<RssIcon aria-hidden="true" />
 					</a>
-				</>
-			}
-			legal={<p mix={[m(0)]}>© 2026 Odile Varga. Set in the reader’s own serif.</p>}
-			wordmark={<Wordmark />}
-			mix={[raw({ marginBlockStart: "auto" })]}
-		/>
+				</SiteFooter.Social>
+			</SiteFooter.Bottom>
+			<SiteFooter.Wordmark>
+				<Wordmark />
+			</SiteFooter.Wordmark>
+		</SiteFooter>
 	);
 }

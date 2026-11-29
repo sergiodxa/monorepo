@@ -50,25 +50,18 @@ function submit(event: SubmitEvent) {
 >
 	{created ? <Alert color="success">Workspace created.</Alert> : null}
 
-	<TextField
-		label="Workspace name"
-		name="name"
-		required
-		description="Shown in the sidebar and on invitations."
-	/>
-	<TextField
-		label="Address"
-		name="slug"
-		required
-		description="Teammates reach the workspace at this.acme.dev."
-	/>
-	<TextField
-		label="Billing owner"
-		name="ownerEmail"
-		type="email"
-		required
-		description="Invoices and renewal notices go here."
-	/>
+	<TextField name="name" required>
+		<TextField.Label>Workspace name</TextField.Label>
+		<TextField.Description>Shown in the sidebar and on invitations.</TextField.Description>
+	</TextField>
+	<TextField name="slug" required>
+		<TextField.Label>Address</TextField.Label>
+		<TextField.Description>Teammates reach the workspace at this.acme.dev.</TextField.Description>
+	</TextField>
+	<TextField name="ownerEmail" type="email" required>
+		<TextField.Label>Billing owner</TextField.Label>
+		<TextField.Description>Invoices and renewal notices go here.</TextField.Description>
+	</TextField>
 
 	<Label htmlFor="region">Data region</Label>
 	<Select id="region" name="region">
@@ -132,25 +125,20 @@ export const FormPreview = clientEntry(import.meta.url, function FormPreview(han
 			>
 				{created ? <Alert color="success">Workspace created.</Alert> : null}
 
-				<TextField
-					label="Workspace name"
-					name="name"
-					required
-					description="Shown in the sidebar and on invitations."
-				/>
-				<TextField
-					label="Address"
-					name="slug"
-					required
-					description="Teammates reach the workspace at this.acme.dev."
-				/>
-				<TextField
-					label="Billing owner"
-					name="ownerEmail"
-					type="email"
-					required
-					description="Invoices and renewal notices go here."
-				/>
+				<TextField name="name" required>
+					<TextField.Label>Workspace name</TextField.Label>
+					<TextField.Description>Shown in the sidebar and on invitations.</TextField.Description>
+				</TextField>
+				<TextField name="slug" required>
+					<TextField.Label>Address</TextField.Label>
+					<TextField.Description>
+						Teammates reach the workspace at this.acme.dev.
+					</TextField.Description>
+				</TextField>
+				<TextField name="ownerEmail" type="email" required>
+					<TextField.Label>Billing owner</TextField.Label>
+					<TextField.Description>Invoices and renewal notices go here.</TextField.Description>
+				</TextField>
 
 				<div mix={[vstack({ gap: 2, align: "stretch" })]}>
 					<Label htmlFor="preview-form-region">Data region</Label>

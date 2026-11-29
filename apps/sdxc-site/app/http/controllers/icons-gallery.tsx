@@ -122,39 +122,43 @@ export default createAction(routes.api.icons, async (ctx) => {
 			>
 				<article mix={[mf("h-entry"), vstack({ gap: 10, align: "stretch" })]}>
 					<header mix={[vstack({ gap: 4, align: "stretch" })]}>
-						<DocsPageHeader
-							crumbs={[
-								{ label: "API", href: routes.api.index.href() },
-								...(group ? [{ label: group }] : []),
-								{ label: entry.name },
-							]}
-							title={<EntryTitle href={activePath}>{entry.name}</EntryTitle>}
-							mono
-							description={<EntrySummary>{entry.description}</EntrySummary>}
-							actions={
+						<DocsPageHeader>
+							<DocsPageHeader.Crumbs>
+								<DocsPageHeader.Crumb href={routes.api.index.href()}>API</DocsPageHeader.Crumb>
+								{group ? <DocsPageHeader.Crumb>{group}</DocsPageHeader.Crumb> : null}
+								<DocsPageHeader.Crumb current>{entry.name}</DocsPageHeader.Crumb>
+							</DocsPageHeader.Crumbs>
+							<DocsPageHeader.Title mono>
+								<EntryTitle href={activePath}>{entry.name}</EntryTitle>
+							</DocsPageHeader.Title>
+							<DocsPageHeader.Description>
+								<EntrySummary>{entry.description}</EntrySummary>
+							</DocsPageHeader.Description>
+							<DocsPageHeader.Meta>
 								<PageActions
 									markdownHref={markdownHref}
 									markdownUrl={absoluteUrl(markdownHref)}
 									sourceUrl={SOURCE_URL}
 								/>
-							}
-						/>
+							</DocsPageHeader.Meta>
+						</DocsPageHeader>
 
 						<InstallCommand
 							packages={[entry.name, ...entry.peers]}
 							persist="cookie"
 							selected={manager}
-							title={TERMINAL_TITLE}
 							labels={CODE_LABELS}
 							aria-label={REMEMBERED_TABS[PACKAGE_MANAGER_KEY].label}
-						/>
+						>
+							{TERMINAL_TITLE}
+						</InstallCommand>
 
 						<Callout
 							kind="note"
-							label="Credit"
-							title="These icons are Lucide’s"
+							aria-label="Credit: These icons are Lucide’s"
 							mix={[raw({ maxInlineSize: "none" })]}
 						>
+							<Callout.Title>These icons are Lucide’s</Callout.Title>
 							<p mix={[m(0), raw({ maxInlineSize: "none" })]}>
 								Every icon here is drawn by the{" "}
 								<a href={LUCIDE_LINKS.home} mix={[fg("brand")]}>

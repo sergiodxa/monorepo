@@ -27,27 +27,15 @@ const TIME_FIELD_CODE = `<form
 			<Card.Description>Front desk · Ana Ruiz</Card.Description>
 		</Card.Header>
 		<Card.Content mix={[vstack({ gap: 4, align: "stretch" })]}>
-			<TimeField
-				label="Shift starts"
-				name="startTime"
-				required
-				min="09:00"
-				max="17:00"
-				step={900}
-				defaultValue="09:30"
-				description="Between 09:00 and 17:00, in quarter-hour steps."
-			/>
+			<TimeField name="startTime" required min="09:00" max="17:00" step={900} defaultValue="09:30">
+				<TimeField.Label>Shift starts</TimeField.Label>
+				<TimeField.Description>Between 09:00 and 17:00, in quarter-hour steps.</TimeField.Description>
+			</TimeField>
 
-			<TimeField
-				label="Shift ends"
-				name="endTime"
-				required
-				min="09:00"
-				max="17:00"
-				step={900}
-				defaultValue="09:00"
-				errorMessage={issues.endTime}
-			/>
+			<TimeField name="endTime" required min="09:00" max="17:00" step={900} defaultValue="09:00">
+				<TimeField.Label>Shift ends</TimeField.Label>
+				<TimeField.Error>{issues.endTime}</TimeField.Error>
+			</TimeField>
 		</Card.Content>
 		<Card.Footer mix={[hstack({ gap: 2, align: "center", justify: "end" })]}>
 			<Button type="submit">Save the shift</Button>
@@ -74,26 +62,30 @@ export const TimeFieldPreview = clientEntry(import.meta.url, function TimeFieldP
 				</Card.Header>
 				<Card.Content mix={[vstack({ gap: 4, align: "stretch" })]}>
 					<TimeField
-						label="Shift starts"
 						name="startTime"
 						required
 						min="09:00"
 						max="17:00"
 						step={QUARTER_HOUR}
 						defaultValue="09:30"
-						description="Between 09:00 and 17:00, in quarter-hour steps."
-					/>
+					>
+						<TimeField.Label>Shift starts</TimeField.Label>
+						<TimeField.Description>
+							Between 09:00 and 17:00, in quarter-hour steps.
+						</TimeField.Description>
+					</TimeField>
 
 					<TimeField
-						label="Shift ends"
 						name="endTime"
 						required
 						min="09:00"
 						max="17:00"
 						step={QUARTER_HOUR}
 						defaultValue="09:00"
-						errorMessage="The shift ends before it starts."
-					/>
+					>
+						<TimeField.Label>Shift ends</TimeField.Label>
+						<TimeField.Error>The shift ends before it starts.</TimeField.Error>
+					</TimeField>
 				</Card.Content>
 				<Card.Footer mix={[hstack({ gap: 2, align: "center", justify: "end" })]}>
 					<Button type="submit">Save the shift</Button>

@@ -208,31 +208,54 @@ export function PosterCard(handle: Handle<PosterCard.Props>) {
 		let artist = findArtist(poster.artist);
 		let from = fromPrice(poster);
 		let list = listPrice(poster, { format: "print", size: "a4", frame: null, mount: false });
+		let paints = poster.paints.slice(0, 5);
 		return (
-			<ProductCard
-				href={href(`p/${poster.id}`)}
-				title={poster.title}
-				subtitle={artist?.name}
-				mediaBackground={WALL}
-				media={<Mat poster={poster} />}
-				hoverMedia={<Mat poster={poster} framed />}
-				price={
+			<ProductCard>
+				<ProductCard.Media background={WALL}>
+					<ProductCard.Image>
+						<Mat poster={poster} />
+					</ProductCard.Image>
+					<ProductCard.HoverImage>
+						<Mat poster={poster} framed />
+					</ProductCard.HoverImage>
+					<ProductCard.Badges>
+						<PosterBadge poster={poster} />
+					</ProductCard.Badges>
+					<ProductCard.Action>
+						<WishButton poster={poster} saved={saved} back={back} />
+					</ProductCard.Action>
+				</ProductCard.Media>
+				<ProductCard.Title>
+					<ProductCard.Link href={href(`p/${poster.id}`)}>{poster.title}</ProductCard.Link>
+				</ProductCard.Title>
+				{artist === undefined ? null : <ProductCard.Subtitle>{artist.name}</ProductCard.Subtitle>}
+				<ProductCard.Price>
 					<Price
 						amount={from}
 						currency={CURRENCY}
 						locale={LOCALE}
-						from
 						size="sm"
 						compareAt={poster.sale === undefined ? undefined : list}
-					/>
-				}
-				badges={<PosterBadge poster={poster} />}
-				swatches={poster.paints.map((id) => ({
-					name: findPaint(id)?.name ?? id,
-					color: findPaint(id)?.color ?? "gray",
-				}))}
-				action={<WishButton poster={poster} saved={saved} back={back} />}
-			/>
+					>
+						<Price.Current>From</Price.Current>
+						<Price.Compare />
+						<Price.Save />
+					</Price>
+				</ProductCard.Price>
+				{paints.length === 0 ? null : (
+					<ProductCard.Swatches aria-label="Colours">
+						{paints.map((id) => (
+							<ProductCard.Swatch
+								name={findPaint(id)?.name ?? id}
+								color={findPaint(id)?.color ?? "gray"}
+							/>
+						))}
+						{poster.paints.length > paints.length ? (
+							<ProductCard.SwatchMore>{`+${poster.paints.length - paints.length}`}</ProductCard.SwatchMore>
+						) : null}
+					</ProductCard.Swatches>
+				)}
+			</ProductCard>
 		);
 	};
 }

@@ -67,46 +67,70 @@ function Offer(handle: Handle<{ offer: CarOfferData; search: CarSearch; today: s
 		let window = rentalWindow(search, today);
 		let quote = carQuote(offer, window.pickup, window.dropoff, [], search.dropoff !== search.place);
 		let { car } = offer;
+		let pickup = findRentalPlace(search.place)?.name;
+		let bestPrice =
+			offer.daily ===
+			Math.min(
+				...carOffers(search.place)
+					.filter((entry) => entry.car.id === car.id)
+					.map((entry) => entry.daily),
+			);
 		return (
-			<CarOffer
-				art={<CarArt car={car} />}
-				category={car.name}
-				model={`${car.model} or similar`}
-				level={2}
-				specs={[
-					{ kind: "seats", label: `${car.seats} seats` },
-					{ kind: "bags", label: `${car.bags} ${car.bags === 1 ? "bag" : "bags"}` },
-					{ kind: "transmission", label: car.transmission },
-					{ kind: car.fuel === "Electric" ? "electric" : "fuel", label: car.fuel },
-					{ kind: "ac", label: "Air conditioning" },
-				]}
-				perks={offer.freeCancel ? ["Free cancellation until pickup"] : undefined}
-				vendor={offer.company.name}
-				rating={offer.company.rating.toFixed(1)}
-				pickup={findRentalPlace(search.place)?.name}
-				badges={
-					offer.daily ===
-					Math.min(
-						...carOffers(search.place)
-							.filter((entry) => entry.car.id === car.id)
-							.map((entry) => entry.daily),
-					) ? (
-						<Badge color="success">Best price for {car.name.toLowerCase()}</Badge>
-					) : undefined
-				}
-				price={money(offer.daily)}
-				priceUnit="/ day"
-				total={`${money(quote.total)} total`}
-				actions={
-					<a
-						href={carsHref(`cars/${offer.id}`, search)}
-						mix={primaryButton()}
-						aria-label={`Choose the ${car.name} from ${offer.company.name}`}
-					>
-						Choose
-					</a>
-				}
-			/>
+			<CarOffer>
+				<CarOffer.Art>
+					<CarArt car={car} />
+				</CarOffer.Art>
+				<CarOffer.Details>
+					{bestPrice ? (
+						<CarOffer.Badges>
+							<Badge color="success">Best price for {car.name.toLowerCase()}</Badge>
+						</CarOffer.Badges>
+					) : null}
+					<CarOffer.Title level={2}>
+						{car.name}
+						<CarOffer.Model>{`${car.model} or similar`}</CarOffer.Model>
+					</CarOffer.Title>
+					<CarOffer.Specs>
+						<CarOffer.Spec kind="seats">{`${car.seats} seats`}</CarOffer.Spec>
+						<CarOffer.Spec kind="bags">
+							{`${car.bags} ${car.bags === 1 ? "bag" : "bags"}`}
+						</CarOffer.Spec>
+						<CarOffer.Spec kind="transmission">{car.transmission}</CarOffer.Spec>
+						<CarOffer.Spec kind={car.fuel === "Electric" ? "electric" : "fuel"}>
+							{car.fuel}
+						</CarOffer.Spec>
+						<CarOffer.Spec kind="ac">Air conditioning</CarOffer.Spec>
+					</CarOffer.Specs>
+					{offer.freeCancel ? (
+						<CarOffer.Perks>
+							<CarOffer.Perk>Free cancellation until pickup</CarOffer.Perk>
+						</CarOffer.Perks>
+					) : null}
+					<CarOffer.Vendor>
+						<CarOffer.Company>
+							<CarOffer.CompanyName>{offer.company.name}</CarOffer.CompanyName>
+							<CarOffer.Rating>{offer.company.rating.toFixed(1)}</CarOffer.Rating>
+						</CarOffer.Company>
+						{pickup === undefined ? null : <CarOffer.Pickup>{pickup}</CarOffer.Pickup>}
+					</CarOffer.Vendor>
+				</CarOffer.Details>
+				<CarOffer.Price>
+					<CarOffer.Amount>
+						{money(offer.daily)}
+						<CarOffer.Unit>/ day</CarOffer.Unit>
+					</CarOffer.Amount>
+					<CarOffer.Total>{`${money(quote.total)} total`}</CarOffer.Total>
+					<CarOffer.Actions>
+						<a
+							href={carsHref(`cars/${offer.id}`, search)}
+							mix={primaryButton()}
+							aria-label={`Choose the ${car.name} from ${offer.company.name}`}
+						>
+							Choose
+						</a>
+					</CarOffer.Actions>
+				</CarOffer.Price>
+			</CarOffer>
 		);
 	};
 }
@@ -426,22 +450,23 @@ export function CarCheckout(handle: Handle<{ ctx: Screen; offer: CarOfferData }>
 							}),
 						]}
 					>
-						<PriceBreakdown
-							note={
-								offer.freeCancel
+						<PriceBreakdown>
+							<PriceBreakdown.Lines>
+								{quote.lines.map((line) => (
+									<PriceBreakdown.Line amount={money(line.cents)} line={line.key}>
+										{line.label}
+										{line.detail === undefined ? null : (
+											<PriceBreakdown.Detail>{line.detail}</PriceBreakdown.Detail>
+										)}
+									</PriceBreakdown.Line>
+								))}
+								<PriceBreakdown.Total amount={money(quote.total)}>Total</PriceBreakdown.Total>
+							</PriceBreakdown.Lines>
+							<PriceBreakdown.Note>
+								{offer.freeCancel
 									? "Free cancellation until pickup."
-									: "Paid at booking, refundable minus one day."
-							}
-						>
-							{quote.lines.map((line) => (
-								<PriceBreakdown.Line
-									label={line.label}
-									detail={line.detail}
-									amount={money(line.cents)}
-									line={line.key}
-								/>
-							))}
-							<PriceBreakdown.Total label="Total" amount={money(quote.total)} />
+									: "Paid at booking, refundable minus one day."}
+							</PriceBreakdown.Note>
 						</PriceBreakdown>
 					</aside>
 				</div>

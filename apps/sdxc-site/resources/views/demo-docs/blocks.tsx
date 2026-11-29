@@ -85,7 +85,30 @@ namespace Code {
 
 /** A titled code block with the demos' copy strings. */
 export function Code(handle: Handle<Code.Props>) {
-	return () => <CodeBlock {...handle.props} labels={CODE_LABELS} />;
+	return () => {
+		let { title, ...rest } = handle.props;
+		return (
+			<CodeBlock {...rest} labels={CODE_LABELS}>
+				{title === undefined ? undefined : <CodeTitle>{title}</CodeTitle>}
+			</CodeBlock>
+		);
+	};
+}
+
+namespace CodeTitle {
+	export interface Props {
+		children: string;
+	}
+}
+
+/** The header naming the file a block belongs in, or "Terminal", with the copy button. */
+export function CodeTitle(handle: Handle<CodeTitle.Props>) {
+	return () => (
+		<CodeBlock.Header>
+			<CodeBlock.Title>{handle.props.children}</CodeBlock.Title>
+			<CodeBlock.Copy />
+		</CodeBlock.Header>
+	);
 }
 
 namespace Install {
@@ -103,10 +126,11 @@ export function Install(handle: Handle<Install.Props>) {
 		<InstallCommand
 			{...handle.props}
 			persist="cookie"
-			title="Terminal"
 			labels={CODE_LABELS}
 			aria-label="Package manager"
-		/>
+		>
+			Terminal
+		</InstallCommand>
 	);
 }
 
@@ -125,7 +149,8 @@ export function Aside(handle: Handle<Aside.Props>) {
 	return () => {
 		let { children, kind, title } = handle.props;
 		return (
-			<Callout kind={kind} label={CALLOUT_LABELS[kind]} title={title}>
+			<Callout kind={kind} aria-label={title ? `${CALLOUT_LABELS[kind]}: ${title}` : undefined}>
+				<Callout.Title>{title ?? CALLOUT_LABELS[kind]}</Callout.Title>
 				<p>{children}</p>
 			</Callout>
 		);
@@ -165,23 +190,24 @@ export function LanguageTabs(handle: Handle<LanguageTabs.Props>) {
 	return () => {
 		let { syncKey, tabs } = handle.props;
 		return (
-			<CodeTabs
-				syncKey={syncKey}
-				persist="local"
-				aria-label={handle.props["aria-label"]}
-				tabs={tabs.map((tab) => ({
-					label: tab.label,
-					value: tab.value,
-					children: (
-						<CodeBlock
-							code={tab.code}
-							language={tab.language}
-							title={tab.title}
-							labels={CODE_LABELS}
-						/>
-					),
-				}))}
-			/>
+			<CodeTabs syncKey={syncKey} persist="local" selected={tabs[0]?.value}>
+				<CodeTabs.List aria-label={handle.props["aria-label"]}>
+					{tabs.map((tab) => (
+						<CodeTabs.Tab key={tab.value} value={tab.value}>
+							{tab.label}
+						</CodeTabs.Tab>
+					))}
+				</CodeTabs.List>
+				<CodeTabs.Panels>
+					{tabs.map((tab) => (
+						<CodeTabs.Panel key={tab.value} value={tab.value}>
+							<CodeBlock code={tab.code} language={tab.language} labels={CODE_LABELS}>
+								{tab.title === undefined ? undefined : <CodeTitle>{tab.title}</CodeTitle>}
+							</CodeBlock>
+						</CodeTabs.Panel>
+					))}
+				</CodeTabs.Panels>
+			</CodeTabs>
 		);
 	};
 }

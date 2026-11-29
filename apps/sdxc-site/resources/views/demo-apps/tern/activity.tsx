@@ -75,16 +75,50 @@ export function TurnActivityView(handle: Handle<TurnActivityView.Props>) {
 		let { activity, open } = handle.props;
 		return (
 			<Activity open={open}>
-				<Activity.Summary busy="Thinking">Thought for {activity.seconds}s</Activity.Summary>
+				<Activity.Summary>
+					<Activity.Busy>Thinking</Activity.Busy>
+					<Activity.Done>Thought for {activity.seconds}s</Activity.Done>
+				</Activity.Summary>
 				{activity.note === undefined ? null : <Activity.Note>{activity.note}</Activity.Note>}
 				<Activity.Steps>
 					{activity.steps.map((step) => (
-						<Activity.Step icon={stepIcon(step.kind)} detail={stepDetail(step)} duration={step.ms}>
-							{step.label}
-						</Activity.Step>
+						<StepView step={step} />
 					))}
 				</Activity.Steps>
 			</Activity>
+		);
+	};
+}
+
+namespace StepView {
+	export interface Props {
+		step: ActivityStep;
+	}
+}
+
+/** One step: its glyph and label, opening onto its output or commands when it has either. */
+function StepView(handle: Handle<StepView.Props>) {
+	return () => {
+		let { step } = handle.props;
+		let icon = stepIcon(step.kind);
+		let line = (
+			<>
+				{icon === undefined ? null : <Activity.StepIcon>{icon}</Activity.StepIcon>}
+				{step.label}
+			</>
+		);
+		let detail = stepDetail(step);
+		return (
+			<Activity.Step duration={step.ms}>
+				{detail === undefined ? (
+					line
+				) : (
+					<Activity.StepDetails>
+						<Activity.StepSummary>{line}</Activity.StepSummary>
+						{detail}
+					</Activity.StepDetails>
+				)}
+			</Activity.Step>
 		);
 	};
 }

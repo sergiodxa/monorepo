@@ -14,21 +14,24 @@ import { raw } from "@sdxc/u/general";
 import { MediaTile } from "@sdxc/ui/audio";
 
 /** The source the page shows, matching the markup below apart from the drawn art. */
-const CODE = `<MediaTile
-	href="/album/tidelight"
-	title="Tidelight"
-	subtitle="2025 · Lumen Harbor"
-	art={<img src="/covers/tidelight.jpg" alt="" />}
-	play={<button type="button" aria-label="Play Tidelight">…</button>}
-/>
+const CODE = `<MediaTile>
+	<MediaTile.Link href="/album/tidelight">
+		<MediaTile.Art><img src="/covers/tidelight.jpg" alt="" /></MediaTile.Art>
+		<MediaTile.Title>Tidelight</MediaTile.Title>
+		<MediaTile.Subtitle>2025 · Lumen Harbor</MediaTile.Subtitle>
+	</MediaTile.Link>
+	<MediaTile.Play>
+		<button type="button" aria-label="Play Tidelight">…</button>
+	</MediaTile.Play>
+</MediaTile>
 
-<MediaTile
-	shape="round"
-	href="/artist/night-ferry"
-	title="Night Ferry"
-	subtitle="Artist"
-	art={<img src="/artists/night-ferry.jpg" alt="" />}
-/>`;
+<MediaTile shape="round">
+	<MediaTile.Link href="/artist/night-ferry">
+		<MediaTile.Art><img src="/artists/night-ferry.jpg" alt="" /></MediaTile.Art>
+		<MediaTile.Title>Night Ferry</MediaTile.Title>
+		<MediaTile.Subtitle>Artist</MediaTile.Subtitle>
+	</MediaTile.Link>
+</MediaTile>`;
 
 /** A gradient standing in for a cover. */
 function Art(handle: Handle<{ from: string; to: string }>) {
@@ -84,28 +87,42 @@ export default {
 				}),
 			]}
 		>
-			<MediaTile
-				href="#tidelight"
-				title="Tidelight"
-				subtitle="2025 · Lumen Harbor"
-				art={<Art from="oklch(0.32 0.08 240)" to="oklch(0.55 0.1 220)" />}
-				play={<Play name="Tidelight" />}
-			/>
-			<MediaTile
-				href="#night-drive"
-				title="Night Drive"
-				subtitle="Synths, streetlights and the long way home."
-				art={<Art from="oklch(0.2 0.06 285)" to="oklch(0.5 0.18 330)" />}
-				play={<Play name="Night Drive" />}
-			/>
-			<MediaTile
-				shape="round"
-				href="#night-ferry"
-				title="Night Ferry"
-				subtitle="Artist"
-				art={<Art from="oklch(0.3 0.1 260)" to="oklch(0.6 0.14 200)" />}
-				play={<Play name="Night Ferry" />}
-			/>
+			<MediaTile>
+				<MediaTile.Link href="#tidelight">
+					<MediaTile.Art>
+						<Art from="oklch(0.32 0.08 240)" to="oklch(0.55 0.1 220)" />
+					</MediaTile.Art>
+					<MediaTile.Title>Tidelight</MediaTile.Title>
+					<MediaTile.Subtitle>2025 · Lumen Harbor</MediaTile.Subtitle>
+				</MediaTile.Link>
+				<MediaTile.Play>
+					<Play name="Tidelight" />
+				</MediaTile.Play>
+			</MediaTile>
+			<MediaTile>
+				<MediaTile.Link href="#night-drive">
+					<MediaTile.Art>
+						<Art from="oklch(0.2 0.06 285)" to="oklch(0.5 0.18 330)" />
+					</MediaTile.Art>
+					<MediaTile.Title>Night Drive</MediaTile.Title>
+					<MediaTile.Subtitle>Synths, streetlights and the long way home.</MediaTile.Subtitle>
+				</MediaTile.Link>
+				<MediaTile.Play>
+					<Play name="Night Drive" />
+				</MediaTile.Play>
+			</MediaTile>
+			<MediaTile shape="round">
+				<MediaTile.Link href="#night-ferry">
+					<MediaTile.Art>
+						<Art from="oklch(0.3 0.1 260)" to="oklch(0.6 0.14 200)" />
+					</MediaTile.Art>
+					<MediaTile.Title>Night Ferry</MediaTile.Title>
+					<MediaTile.Subtitle>Artist</MediaTile.Subtitle>
+				</MediaTile.Link>
+				<MediaTile.Play>
+					<Play name="Night Ferry" />
+				</MediaTile.Play>
+			</MediaTile>
 		</div>
 	),
 };

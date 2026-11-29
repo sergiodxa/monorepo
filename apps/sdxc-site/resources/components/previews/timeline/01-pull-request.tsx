@@ -18,29 +18,51 @@ import { Timeline } from "@sdxc/ui/timeline";
 
 /** The source the page shows, matching the markup below. */
 const CODE = `<Timeline aria-label="Conversation">
-	<Timeline.Comment
-		id="issuecomment-1"
-		avatar={<Avatar size="sm">…</Avatar>}
-		author="sergio"
-		action="commented"
-		time="2 days ago"
-		menu={<Button variant="ghost" size="sm" aria-label="Comment actions"><EllipsisIcon /></Button>}
-		reactions={<Button variant="outline" size="sm">👍 3</Button>}
-	>
-		<p>Identifiers that start with a non-ASCII letter fall through to the error token…</p>
+	<Timeline.Comment id="issuecomment-1">
+		<Timeline.Avatar><Avatar size="sm">…</Avatar></Timeline.Avatar>
+		<Timeline.Card>
+			<Timeline.Header>
+				<Timeline.Line>
+					<Timeline.Actor>sergio</Timeline.Actor>
+					<Timeline.Description>commented</Timeline.Description>
+					<Timeline.Time>2 days ago</Timeline.Time>
+				</Timeline.Line>
+				<Timeline.Menu>
+					<Button variant="ghost" size="sm" aria-label="Comment actions"><EllipsisIcon /></Button>
+				</Timeline.Menu>
+			</Timeline.Header>
+			<Timeline.Body>
+				<p>Identifiers that start with a non-ASCII letter fall through to the error token…</p>
+			</Timeline.Body>
+			<Timeline.Reactions>
+				<Button variant="outline" size="sm">👍 3</Button>
+			</Timeline.Reactions>
+		</Timeline.Card>
 	</Timeline.Comment>
-	<Timeline.Commits icon={<GitCommitHorizontalIcon />} actor="sergio" summary="added 2 commits" time="2 days ago">
-		<Timeline.Commit sha="4f2a9c1" href="/acme/delta/commit/4f2a9c1" check={<CheckRunIcon state="success" label="All checks passed" />}>
-			Read identifiers with Unicode starts
-		</Timeline.Commit>
-		<Timeline.Commit sha="b81d3e7" href="/acme/delta/commit/b81d3e7" check={<CheckRunIcon state="failure" label="1 check failed" />}>
-			Drop the ASCII-only fast path
-		</Timeline.Commit>
+	<Timeline.Commits>
+		<Timeline.Icon><GitCommitHorizontalIcon /></Timeline.Icon>
+		<Timeline.Line>
+			<Timeline.Actor>sergio</Timeline.Actor>
+			<Timeline.Description>added 2 commits</Timeline.Description>
+			<Timeline.Time>2 days ago</Timeline.Time>
+		</Timeline.Line>
+		<Timeline.CommitList>
+			<Timeline.Commit href="/acme/delta/commit/4f2a9c1">
+				<Timeline.Subject>Read identifiers with Unicode starts</Timeline.Subject>
+				<Timeline.Check><CheckRunIcon state="success" label="All checks passed" /></Timeline.Check>
+				<Timeline.Sha>4f2a9c1</Timeline.Sha>
+			</Timeline.Commit>
+			…
+		</Timeline.CommitList>
 	</Timeline.Commits>
-	<Timeline.Event icon={<EyeIcon />} actor="sergio" time="2 days ago">requested a review from ana</Timeline.Event>
-	<Timeline.Comment id="issuecomment-2" avatar={<Avatar size="sm">…</Avatar>} author="ana" action="commented" time="yesterday">
-		<p>Looks right. Can we keep the fast path for pure ASCII input? The benchmark drops 8%.</p>
-	</Timeline.Comment>
+	<Timeline.Event>
+		<Timeline.Icon><EyeIcon /></Timeline.Icon>
+		<Timeline.Line>
+			<Timeline.Actor>sergio</Timeline.Actor>
+			<Timeline.Description>requested a review from ana</Timeline.Description>
+			<Timeline.Time>2 days ago</Timeline.Time>
+		</Timeline.Line>
+	</Timeline.Event>
 </Timeline>`;
 
 /** Props for {@link Person}. */
@@ -72,65 +94,98 @@ export default {
 	code: CODE,
 	render: () => (
 		<Timeline aria-label="Conversation">
-			<Timeline.Comment
-				id="preview-comment-1"
-				avatar={<Person initials="SX" />}
-				author="sergio"
-				action="commented"
-				time="2 days ago"
-				menu={<CommentMenu />}
-				reactions={
-					<div mix={[hstack({ gap: 1 })]}>
-						<Button variant="outline" size="sm" aria-label="3 people reacted with thumbs up">
-							👍 3
-						</Button>
-						<Button variant="outline" size="sm" aria-label="1 person reacted with rocket">
-							🚀 1
-						</Button>
-					</div>
-				}
-			>
-				<p mix={[m(0)]}>
-					Identifiers that start with a non-ASCII letter fall through to the error token, so{" "}
-					<code>ñandú</code> never parses. This reads the start through the Unicode ID_Start table.
-				</p>
+			<Timeline.Comment id="preview-comment-1">
+				<Timeline.Avatar>
+					<Person initials="SX" />
+				</Timeline.Avatar>
+				<Timeline.Card>
+					<Timeline.Header>
+						<Timeline.Line>
+							<Timeline.Actor>sergio</Timeline.Actor>
+							<Timeline.Description>commented</Timeline.Description>
+							<Timeline.Time>2 days ago</Timeline.Time>
+						</Timeline.Line>
+						<Timeline.Menu>
+							<CommentMenu />
+						</Timeline.Menu>
+					</Timeline.Header>
+					<Timeline.Body>
+						<p mix={[m(0)]}>
+							Identifiers that start with a non-ASCII letter fall through to the error token, so{" "}
+							<code>ñandú</code> never parses. This reads the start through the Unicode ID_Start
+							table.
+						</p>
+					</Timeline.Body>
+					<Timeline.Reactions>
+						<div mix={[hstack({ gap: 1 })]}>
+							<Button variant="outline" size="sm" aria-label="3 people reacted with thumbs up">
+								👍 3
+							</Button>
+							<Button variant="outline" size="sm" aria-label="1 person reacted with rocket">
+								🚀 1
+							</Button>
+						</div>
+					</Timeline.Reactions>
+				</Timeline.Card>
 			</Timeline.Comment>
-			<Timeline.Commits
-				icon={<GitCommitHorizontalIcon />}
-				actor="sergio"
-				summary="added 2 commits"
-				time="2 days ago"
-			>
-				<Timeline.Commit
-					sha="4f2a9c1"
-					href="/examples/acme/delta/commit/4f2a9c1"
-					check={<CheckRunIcon state="success" label="All checks passed" />}
-				>
-					Read identifiers with Unicode starts
-				</Timeline.Commit>
-				<Timeline.Commit
-					sha="b81d3e7"
-					href="/examples/acme/delta/commit/b81d3e7"
-					check={<CheckRunIcon state="failure" label="1 check failed" />}
-				>
-					Drop the ASCII-only fast path
-				</Timeline.Commit>
+			<Timeline.Commits>
+				<Timeline.Icon>
+					<GitCommitHorizontalIcon />
+				</Timeline.Icon>
+				<Timeline.Line>
+					<Timeline.Actor>sergio</Timeline.Actor>
+					<Timeline.Description>added 2 commits</Timeline.Description>
+					<Timeline.Time>2 days ago</Timeline.Time>
+				</Timeline.Line>
+				<Timeline.CommitList>
+					<Timeline.Commit href="/examples/acme/delta/commit/4f2a9c1">
+						<Timeline.Subject>Read identifiers with Unicode starts</Timeline.Subject>
+						<Timeline.Check>
+							<CheckRunIcon state="success" label="All checks passed" />
+						</Timeline.Check>
+						<Timeline.Sha>4f2a9c1</Timeline.Sha>
+					</Timeline.Commit>
+					<Timeline.Commit href="/examples/acme/delta/commit/b81d3e7">
+						<Timeline.Subject>Drop the ASCII-only fast path</Timeline.Subject>
+						<Timeline.Check>
+							<CheckRunIcon state="failure" label="1 check failed" />
+						</Timeline.Check>
+						<Timeline.Sha>b81d3e7</Timeline.Sha>
+					</Timeline.Commit>
+				</Timeline.CommitList>
 			</Timeline.Commits>
-			<Timeline.Event icon={<EyeIcon />} actor="sergio" time="2 days ago">
-				requested a review from ana
+			<Timeline.Event>
+				<Timeline.Icon>
+					<EyeIcon />
+				</Timeline.Icon>
+				<Timeline.Line>
+					<Timeline.Actor>sergio</Timeline.Actor>
+					<Timeline.Description>requested a review from ana</Timeline.Description>
+					<Timeline.Time>2 days ago</Timeline.Time>
+				</Timeline.Line>
 			</Timeline.Event>
-			<Timeline.Comment
-				id="preview-comment-2"
-				avatar={<Person initials="AS" />}
-				author="ana"
-				action="commented"
-				time="yesterday"
-				menu={<CommentMenu />}
-			>
-				<p mix={[m(0)]}>
-					Looks right. Can we keep the fast path for pure ASCII input? The lexer benchmark drops 8%
-					without it.
-				</p>
+			<Timeline.Comment id="preview-comment-2">
+				<Timeline.Avatar>
+					<Person initials="AS" />
+				</Timeline.Avatar>
+				<Timeline.Card>
+					<Timeline.Header>
+						<Timeline.Line>
+							<Timeline.Actor>ana</Timeline.Actor>
+							<Timeline.Description>commented</Timeline.Description>
+							<Timeline.Time>yesterday</Timeline.Time>
+						</Timeline.Line>
+						<Timeline.Menu>
+							<CommentMenu />
+						</Timeline.Menu>
+					</Timeline.Header>
+					<Timeline.Body>
+						<p mix={[m(0)]}>
+							Looks right. Can we keep the fast path for pure ASCII input? The lexer benchmark drops
+							8% without it.
+						</p>
+					</Timeline.Body>
+				</Timeline.Card>
 			</Timeline.Comment>
 		</Timeline>
 	),

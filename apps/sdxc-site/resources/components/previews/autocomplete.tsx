@@ -25,14 +25,16 @@ const CODE = `<form method="get" action="/stays">
 		name="where"
 		label="Where to?"
 		placeholder="Search destinations"
-		heading="Suggested destinations"
 		valueName="placeId"
 		options={[
 			{ value: "brl", label: "Brightwater Lake", description: "Lakeside cabins", icon: <TreePineIcon /> },
 			{ value: "cap", label: "Calder Peaks", description: "Ski town", icon: <MountainIcon /> },
 			// …
 		]}
-	/>
+	>
+		<Autocomplete.Heading>Suggested destinations</Autocomplete.Heading>
+		<Autocomplete.Empty>No places match</Autocomplete.Empty>
+	</Autocomplete>
 </form>`;
 
 /** Six invented destinations, each with the glyph its kind of stay reads as. */
@@ -89,10 +91,12 @@ export default {
 				name="where"
 				label="Where to?"
 				placeholder="Search destinations"
-				heading="Suggested destinations"
 				valueName="placeId"
 				options={DESTINATIONS}
-			/>
+			>
+				<Autocomplete.Heading>Suggested destinations</Autocomplete.Heading>
+				<Autocomplete.Empty />
+			</Autocomplete>
 		</form>
 	),
 };

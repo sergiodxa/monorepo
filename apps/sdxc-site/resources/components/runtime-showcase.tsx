@@ -31,7 +31,7 @@ import { badRequest, ok } from "@sdxc/response";
 import { isFailure } from "@sdxc/result";`;
 
 /** Each runtime's entry file: the shared handler, then the line that serves it. */
-const RUNTIMES: CodeStage.Tab[] = [
+const RUNTIMES: readonly { label: string; content: string }[] = [
 	{
 		label: "Workers",
 		content: `${IMPORTS}\n\n${HANDLER}\n\nexport default { fetch: handle };`,
@@ -72,8 +72,22 @@ export default function RuntimeShowcase(_handle: Handle<MarkdownProps>) {
 				aria-label="One handler on four runtimes"
 				language="ts"
 				lineNumbers
-				tabs={RUNTIMES}
-			/>
+			>
+				<CodeStage.Header>
+					<CodeStage.Tabs>
+						{RUNTIMES.map((runtime, index) => (
+							<CodeStage.Tab value={runtime.label} defaultChecked={index === 0}>
+								{runtime.label}
+							</CodeStage.Tab>
+						))}
+					</CodeStage.Tabs>
+				</CodeStage.Header>
+				<CodeStage.Panels>
+					{RUNTIMES.map((runtime) => (
+						<CodeStage.Panel value={runtime.label}>{runtime.content}</CodeStage.Panel>
+					))}
+				</CodeStage.Panels>
+			</CodeStage>
 		</div>
 	);
 }

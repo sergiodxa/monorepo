@@ -10,12 +10,14 @@ import { raw } from "@sdxc/u/general";
 import { SECTION_BAR_BLOCK_SIZE, SectionBar } from "@sdxc/ui/section-bar";
 
 /** The source the page shows, matching the markup below. */
-const CODE = `<SectionBar
-	id="menu-bar"
-	label="Menu categories"
-	top="4rem"
-	items={sections.map((section) => ({ id: section.id, label: section.name, count: section.items.length }))}
-/>
+const CODE = `<SectionBar id="menu-bar" aria-label="Menu categories" top="4rem">
+	{sections.map((section, index) => (
+		<SectionBar.Link section={section.id} current={index === 0}>
+			{section.name}
+			<SectionBar.Count>{section.items.length}</SectionBar.Count>
+		</SectionBar.Link>
+	))}
+</SectionBar>
 {sections.map((section) => (
 	<section id={section.id} style={\`scroll-margin-top: calc(4rem + \${SECTION_BAR_BLOCK_SIZE})\`}>
 		<h2>{section.name}</h2>
@@ -61,11 +63,14 @@ export default {
 				}),
 			]}
 		>
-			<SectionBar
-				id="preview-menu-bar"
-				label="Menu categories"
-				items={SECTIONS.map(({ count, id, label }) => ({ id, label, count }))}
-			/>
+			<SectionBar id="preview-menu-bar" aria-label="Menu categories">
+				{SECTIONS.map((section, index) => (
+					<SectionBar.Link section={section.id} current={index === 0}>
+						{section.label}
+						<SectionBar.Count>{section.count}</SectionBar.Count>
+					</SectionBar.Link>
+				))}
+			</SectionBar>
 			{SECTIONS.map((section) => (
 				<section
 					id={section.id}

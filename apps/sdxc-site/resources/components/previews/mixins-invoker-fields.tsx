@@ -29,7 +29,9 @@ const CODE = `<Button commandfor="new-ticket" command="show-modal">New ticket</B
 		<Dialog.Header>
 			<Dialog.Title id="new-ticket-title">New ticket</Dialog.Title>
 		</Dialog.Header>
-		<TextField label="Subject" name="subject" />
+		<TextField name="subject">
+	<TextField.Label>Subject</TextField.Label>
+</TextField>
 		<Label htmlFor="new-ticket-type">Type</Label>
 		<Select id="new-ticket-type" name="type">
 			<Select.Option value="question" selected>Question</Select.Option>
@@ -76,7 +78,9 @@ export const InvokerFieldsPreview = clientEntry(import.meta.url, function Invoke
 					<Dialog.Header>
 						<Dialog.Title id="preview-new-ticket-title">New ticket</Dialog.Title>
 					</Dialog.Header>
-					<TextField label="Subject" name="subject" />
+					<TextField name="subject">
+						<TextField.Label>Subject</TextField.Label>
+					</TextField>
 					<div mix={[vstack({ gap: 1.5, align: "stretch" })]}>
 						<Label htmlFor="preview-new-ticket-type">Type</Label>
 						<Select id="preview-new-ticket-type" name="type">

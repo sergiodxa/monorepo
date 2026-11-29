@@ -48,6 +48,7 @@ import {
 import { ParleyEmoji } from "~/resources/views/demo-apps/parley/emoji-panel";
 import {
 	HELP_LABELS,
+	PALETTE_COPY,
 	PALETTE_LABELS,
 	SHELL_LABELS,
 } from "~/resources/views/demo-apps/parley/labels";
@@ -229,55 +230,79 @@ function ParleySwitcher() {
 			recent={["go-home", "c:launch-v3"]}
 			remember="parley:switcher"
 		>
-			<CommandPalette.Group heading="Channels">
-				{CHANNELS.map((channel) => (
+			<CommandPalette.List>
+				<CommandPalette.Recent>{PALETTE_COPY.recent}</CommandPalette.Recent>
+				<CommandPalette.Group>
+					<CommandPalette.GroupHeading>Channels</CommandPalette.GroupHeading>
+					{CHANNELS.map((channel) => (
+						<CommandPalette.Item
+							id={channel.key}
+							label={`#${channel.name}`}
+							keywords={[channel.name]}
+							href={href(conversationPage(channel.key))}
+						>
+							<CommandPalette.ItemIcon>
+								{channel.private ? <LockIcon /> : <HashIcon />}
+							</CommandPalette.ItemIcon>
+							<CommandPalette.ItemTitle>#{channel.name}</CommandPalette.ItemTitle>
+							<CommandPalette.ItemDescription>{channel.topic}</CommandPalette.ItemDescription>
+						</CommandPalette.Item>
+					))}
+				</CommandPalette.Group>
+				<CommandPalette.Group>
+					<CommandPalette.GroupHeading>People</CommandPalette.GroupHeading>
+					{PEOPLE.filter((person) => person.handle !== ME.handle && !person.bot).map((person) => (
+						<CommandPalette.Item
+							id={`d:${person.handle}`}
+							label={person.name}
+							keywords={[person.handle]}
+							href={href(`d/${person.handle}`)}
+						>
+							<CommandPalette.ItemIcon>
+								<AtSignIcon />
+							</CommandPalette.ItemIcon>
+							<CommandPalette.ItemTitle>{person.name}</CommandPalette.ItemTitle>
+							<CommandPalette.ItemDescription>{person.title}</CommandPalette.ItemDescription>
+						</CommandPalette.Item>
+					))}
+				</CommandPalette.Group>
+				<CommandPalette.Group>
+					<CommandPalette.GroupHeading>Go to</CommandPalette.GroupHeading>
+					<CommandPalette.Item id="go-home" label="Home" href={href()} shortcut="g h">
+						<CommandPalette.ItemIcon>
+							<HouseIcon />
+						</CommandPalette.ItemIcon>
+						<CommandPalette.ItemTitle>Home</CommandPalette.ItemTitle>
+						<CommandPalette.ItemDescription>
+							Unread messages and mentions
+						</CommandPalette.ItemDescription>
+					</CommandPalette.Item>
 					<CommandPalette.Item
-						id={channel.key}
-						title={`#${channel.name}`}
-						description={channel.topic}
-						keywords={[channel.name]}
-						icon={channel.private ? <LockIcon /> : <HashIcon />}
-						href={href(conversationPage(channel.key))}
-					/>
-				))}
-			</CommandPalette.Group>
-			<CommandPalette.Group heading="People">
-				{PEOPLE.filter((person) => person.handle !== ME.handle && !person.bot).map((person) => (
-					<CommandPalette.Item
-						id={`d:${person.handle}`}
-						title={person.name}
-						description={person.title}
-						keywords={[person.handle]}
-						icon={<AtSignIcon />}
-						href={href(`d/${person.handle}`)}
-					/>
-				))}
-			</CommandPalette.Group>
-			<CommandPalette.Group heading="Go to">
-				<CommandPalette.Item
-					id="go-home"
-					title="Home"
-					description="Unread messages and mentions"
-					icon={<HouseIcon />}
-					href={href()}
-					shortcut="g h"
-				/>
-				<CommandPalette.Item
-					id="go-search"
-					title="Search messages"
-					icon={<SearchIcon />}
-					href={href("search")}
-					shortcut="/"
-				/>
-			</CommandPalette.Group>
+						id="go-search"
+						label="Search messages"
+						href={href("search")}
+						shortcut="/"
+					>
+						<CommandPalette.ItemIcon>
+							<SearchIcon />
+						</CommandPalette.ItemIcon>
+						<CommandPalette.ItemTitle>Search messages</CommandPalette.ItemTitle>
+					</CommandPalette.Item>
+				</CommandPalette.Group>
+			</CommandPalette.List>
+			<CommandPalette.Empty>
+				<CommandPalette.EmptyTitle>
+					{PALETTE_COPY.noResults} <CommandPalette.Query />
+				</CommandPalette.EmptyTitle>
+				<CommandPalette.EmptyHint>{PALETTE_COPY.noResultsHint}</CommandPalette.EmptyHint>
+			</CommandPalette.Empty>
 		</CommandPalette>
 	);
 }
 
-/** The labels, ids and cookie the shell and its pane share, so the toggle and skip link agree. */
+/** The ids and cookie the shell and its pane share, so the toggle and skip link agree. */
 const SHELL = {
 	id: "parley",
-	labels: SHELL_LABELS,
 	cookieName: SHELL_COOKIE,
 	cookiePath: demoAppCookiePath(SLUG),
 } as const;
@@ -303,77 +328,83 @@ export function ParleyApp(handle: Handle<ParleyApp.Props>) {
 		let { current, collapsed, unread, src, pane } = handle.props;
 		return (
 			<>
-				<AppShell
-					{...SHELL}
-					collapsed={collapsed}
-					indicator="fill"
-					workspace={
-						<>
-							<AppShell.Identity
-								avatar={<ParleyMark />}
-								name="Fernhill"
-								detail="Parley · 9 members"
-								commandfor="parley-workspace-menu"
-								command="toggle-popover"
-							/>
-							<WorkspaceMenu
-								id="parley-workspace-menu"
-								label="Switch workspace"
-								current={{ name: "Fernhill", href: href() }}
-								others={["Sprout beta testers"]}
-							/>
-						</>
-					}
-					nav={<ParleyNav current={current} unread={unread} />}
-					footer={
-						<>
-							<AppShell.Identity
-								avatar={<Face person={ME} size="sm" presence />}
-								name={ME.name}
-								detail="Active"
-								commandfor="parley-user-menu"
-								command="toggle-popover"
-							/>
-							<UserMenu
-								id="parley-user-menu"
-								label="Account"
-								helpId={HELP_ID}
-								extra={
-									<form
-										method="post"
-										action={actionHref("reset")}
-										data-rmx-document=""
-										mix={[raw({ display: "contents" })]}
-									>
-										<button
-											type="submit"
-											role="menuitem"
-											mix={[
-												raw({
-													all: "unset",
-													boxSizing: "border-box",
-													display: "flex",
-													inlineSize: "100%",
-													paddingInline: "0.5rem",
-													paddingBlock: "0.375rem",
-													borderRadius: "var(--ui-radius-sm)",
-													fontSize: "0.875rem",
-													cursor: "pointer",
-													"&:hover, &:focus-visible": {
-														backgroundColor: "var(--ui-neutral-bg-tint-hover)",
-													},
-												}),
-											]}
-										>
-											Reset the demo
-										</button>
-									</form>
-								}
-							/>
-						</>
-					}
-					pane={pane ?? <MainFrame src={src} />}
-				/>
+				<AppShell {...SHELL} collapsed={collapsed} indicator="fill">
+					<AppShell.Skip>{SHELL_LABELS.skip}</AppShell.Skip>
+					<AppShell.Sidebar aria-label={SHELL_LABELS.nav}>
+						<AppShell.SidebarHeader closeLabel={SHELL_LABELS.close}>
+							{
+								<>
+									<AppShell.Identity
+										avatar={<ParleyMark />}
+										name="Fernhill"
+										detail="Parley · 9 members"
+										commandfor="parley-workspace-menu"
+										command="toggle-popover"
+									/>
+									<WorkspaceMenu
+										id="parley-workspace-menu"
+										label="Switch workspace"
+										current={{ name: "Fernhill", href: href() }}
+										others={["Sprout beta testers"]}
+									/>
+								</>
+							}
+						</AppShell.SidebarHeader>
+						<AppShell.Nav aria-label={SHELL_LABELS.nav}>
+							<ParleyNav current={current} unread={unread} />
+						</AppShell.Nav>
+						<AppShell.SidebarFooter>
+							{
+								<>
+									<AppShell.Identity
+										avatar={<Face person={ME} size="sm" presence />}
+										name={ME.name}
+										detail="Active"
+										commandfor="parley-user-menu"
+										command="toggle-popover"
+									/>
+									<UserMenu
+										id="parley-user-menu"
+										label="Account"
+										helpId={HELP_ID}
+										extra={
+											<form
+												method="post"
+												action={actionHref("reset")}
+												data-rmx-document=""
+												mix={[raw({ display: "contents" })]}
+											>
+												<button
+													type="submit"
+													role="menuitem"
+													mix={[
+														raw({
+															all: "unset",
+															boxSizing: "border-box",
+															display: "flex",
+															inlineSize: "100%",
+															paddingInline: "0.5rem",
+															paddingBlock: "0.375rem",
+															borderRadius: "var(--ui-radius-sm)",
+															fontSize: "0.875rem",
+															cursor: "pointer",
+															"&:hover, &:focus-visible": {
+																backgroundColor: "var(--ui-neutral-bg-tint-hover)",
+															},
+														}),
+													]}
+												>
+													Reset the demo
+												</button>
+											</form>
+										}
+									/>
+								</>
+							}
+						</AppShell.SidebarFooter>
+					</AppShell.Sidebar>
+					<AppShell.Content>{pane ?? <MainFrame src={src} />}</AppShell.Content>
+				</AppShell>
 				<MainFrameSync root={href()} />
 				<ParleyEmoji />
 				<ParleySwitcher />
@@ -408,92 +439,93 @@ export function ParleyPane(handle: Handle<ParleyPane.Props>) {
 	return () => {
 		let { collapsed, title, detail, back, actions, flush, children } = handle.props;
 		let pane = (
-			<AppShell.Pane
-				{...SHELL}
-				collapsed={collapsed}
-				topbar={
-					<>
-						{back === undefined ? null : (
+			<AppShell.Pane {...SHELL} collapsed={collapsed}>
+				<AppShell.Topbar menuLabel={SHELL_LABELS.menu} collapseLabel={SHELL_LABELS.collapse}>
+					{
+						<>
+							{back === undefined ? null : (
+								<span
+									mix={[
+										raw({ display: "contents" }),
+										media("(min-width: 48rem)", raw({ display: "none" })),
+									]}
+								>
+									<LinkButton
+										href={back}
+										{...TO_MAIN}
+										variant="ghost"
+										color="neutral"
+										size="sm"
+										aria-label="Back to conversations"
+										mix={[raw({ inlineSize: "2rem", paddingInline: "0" })]}
+									>
+										<ArrowLeftIcon size={18} aria-hidden="true" />
+									</LinkButton>
+								</span>
+							)}
+							<span mix={[grow(), raw({ display: "grid", minInlineSize: "0" })]}>
+								<h1 mix={[truncate(), text("sm"), weight("semibold"), raw({ margin: "0" })]}>
+									{title}
+								</h1>
+								{detail === undefined ? null : (
+									<span
+										mix={[
+											truncate(),
+											text("xs"),
+											fg("neutral.muted"),
+											media("(max-width: 40rem)", raw({ display: "none" })),
+										]}
+									>
+										{detail}
+									</span>
+								)}
+							</span>
+							{actions}
+							<CommandPalette.Trigger
+								for={PALETTE_ID}
+								aria-label="Jump to a conversation"
+								mix={[
+									media(
+										"(max-width: 64rem)",
+										raw({
+											inlineSize: "2rem",
+											flexShrink: 0,
+											paddingInline: 0,
+											overflow: "hidden",
+											justifyContent: "flex-start",
+											paddingInlineStart: "0.5625rem",
+										}),
+									),
+								]}
+							>
+								Jump to…
+							</CommandPalette.Trigger>
 							<span
 								mix={[
 									raw({ display: "contents" }),
-									media("(min-width: 48rem)", raw({ display: "none" })),
+									media("(max-width: 40rem)", raw({ display: "none" })),
 								]}
 							>
-								<LinkButton
-									href={back}
-									{...TO_MAIN}
+								<Button
+									type="button"
 									variant="ghost"
 									color="neutral"
 									size="sm"
-									aria-label="Back to conversations"
+									commandfor={HELP_ID}
+									command="show-modal"
+									aria-label={HELP_LABELS.open}
+									title={HELP_LABELS.open}
 									mix={[raw({ inlineSize: "2rem", paddingInline: "0" })]}
 								>
-									<ArrowLeftIcon size={18} aria-hidden="true" />
-								</LinkButton>
+									<KeyboardIcon size={16} aria-hidden="true" />
+								</Button>
 							</span>
-						)}
-						<span mix={[grow(), raw({ display: "grid", minInlineSize: "0" })]}>
-							<h1 mix={[truncate(), text("sm"), weight("semibold"), raw({ margin: "0" })]}>
-								{title}
-							</h1>
-							{detail === undefined ? null : (
-								<span
-									mix={[
-										truncate(),
-										text("xs"),
-										fg("neutral.muted"),
-										media("(max-width: 40rem)", raw({ display: "none" })),
-									]}
-								>
-									{detail}
-								</span>
-							)}
-						</span>
-						{actions}
-						<CommandPalette.Trigger
-							for={PALETTE_ID}
-							aria-label="Jump to a conversation"
-							mix={[
-								media(
-									"(max-width: 64rem)",
-									raw({
-										inlineSize: "2rem",
-										flexShrink: 0,
-										paddingInline: 0,
-										overflow: "hidden",
-										justifyContent: "flex-start",
-										paddingInlineStart: "0.5625rem",
-									}),
-								),
-							]}
-						>
-							Jump to…
-						</CommandPalette.Trigger>
-						<span
-							mix={[
-								raw({ display: "contents" }),
-								media("(max-width: 40rem)", raw({ display: "none" })),
-							]}
-						>
-							<Button
-								type="button"
-								variant="ghost"
-								color="neutral"
-								size="sm"
-								commandfor={HELP_ID}
-								command="show-modal"
-								aria-label={HELP_LABELS.open}
-								title={HELP_LABELS.open}
-								mix={[raw({ inlineSize: "2rem", paddingInline: "0" })]}
-							>
-								<KeyboardIcon size={16} aria-hidden="true" />
-							</Button>
-						</span>
-					</>
-				}
-			>
-				<HeadingScope level={2}>{children}</HeadingScope>
+						</>
+					}
+				</AppShell.Topbar>
+				<AppShell.Main>
+					<HeadingScope level={2}>{children}</HeadingScope>
+				</AppShell.Main>
 			</AppShell.Pane>
 		);
 		return flush ? (

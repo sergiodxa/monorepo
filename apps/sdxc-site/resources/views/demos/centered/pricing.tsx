@@ -7,7 +7,7 @@
  */
 
 import { Badge, LinkButton } from "@sdxc/ui";
-import { CheckRow, PricingBand } from "@sdxc/ui/landing";
+import { CheckList, CheckRow, LandingHeader, PricingBand } from "@sdxc/ui/landing";
 import { landingCtaChrome } from "@sdxc/ui/styles";
 
 import { LESSONS } from "~/resources/views/demos/centered/data";
@@ -38,79 +38,87 @@ export const COHORT_START = "February 2, 2027";
  */
 export function CoursePricing() {
 	return () => (
-		<PricingBand
-			id="pricing"
-			tone="tinted"
-			mix={[renderNearView(685, 1675)]}
-			eyebrow="Pricing"
-			title="Learn alone, with a cohort, or as a studio"
-			columns={3}
-			description={
-				<>
+		<PricingBand id="pricing" tone="tinted" mix={[renderNearView(685, 1675)]} columns={3}>
+			<LandingHeader>
+				<LandingHeader.Eyebrow>Pricing</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Learn alone, with a cohort, or as a studio</LandingHeader.Title>
+				<LandingHeader.Description>
 					Every plan has every lesson for good, and <strong>a full refund for 30 days</strong>.
 					Clay, a wheel and a kiln are yours to find; the FAQ says how.
-				</>
-			}
-		>
-			<PricingBand.Plan
-				name="Self-paced"
-				price={`$${SELF_PACED_PRICE}`}
-				period="once"
-				description="The whole course, at your speed, for as long as it exists."
-				features={
-					<>
+				</LandingHeader.Description>
+			</LandingHeader>
+			<PricingBand.Plans>
+				<PricingBand.Plan>
+					<PricingBand.PlanHeader>
+						<PricingBand.Name>Self-paced</PricingBand.Name>
+					</PricingBand.PlanHeader>
+					<PricingBand.Price>
+						${SELF_PACED_PRICE}
+						<PricingBand.Period>once</PricingBand.Period>
+					</PricingBand.Price>
+					<PricingBand.Description>
+						The whole course, at your speed, for as long as it exists.
+					</PricingBand.Description>
+					<CheckList>
 						<CheckRow>All {LESSONS.length} lessons, with chapters and transcripts</CheckRow>
 						<CheckRow>Progress and practice log on every device</CheckRow>
 						<CheckRow>Student forum, answered weekly</CheckRow>
 						<CheckRow>Certificate on review of your pieces</CheckRow>
-					</>
-				}
-				action={
-					<LinkButton href="#enroll" color="neutral" variant="surface" mix={[landingCtaChrome()]}>
-						Start self-paced
-					</LinkButton>
-				}
-			/>
-			<PricingBand.Plan
-				name="Cohort"
-				price={`$${COHORT_PRICE}`}
-				period="8 weeks"
-				featured
-				badge={<Badge color="brand">Starts {COHORT_START.replace(", 2027", "")}</Badge>}
-				description={`Everything self-paced has, with ${COHORT_SEATS} students and Ines on Thursdays.`}
-				features={
-					<>
+					</CheckList>
+					<PricingBand.Action>
+						<LinkButton href="#enroll" color="neutral" variant="surface" mix={[landingCtaChrome()]}>
+							Start self-paced
+						</LinkButton>
+					</PricingBand.Action>
+				</PricingBand.Plan>
+				<PricingBand.Plan featured>
+					<PricingBand.PlanHeader>
+						<PricingBand.Name>Cohort</PricingBand.Name>
+						<Badge color="brand">Starts {COHORT_START.replace(", 2027", "")}</Badge>
+					</PricingBand.PlanHeader>
+					<PricingBand.Price>
+						${COHORT_PRICE}
+						<PricingBand.Period>8 weeks</PricingBand.Period>
+					</PricingBand.Price>
+					<PricingBand.Description>
+						Everything self-paced has, with {COHORT_SEATS} students and Ines on Thursdays.
+					</PricingBand.Description>
+					<CheckList>
 						<CheckRow>A live critique of your pieces every week</CheckRow>
 						<CheckRow>All six modules in eight weeks, in step</CheckRow>
 						<CheckRow>Recordings if you miss a Thursday</CheckRow>
 						<CheckRow>Certificate reviewed by Ines herself</CheckRow>
-					</>
-				}
-				action={
-					<LinkButton href="#enroll" color="brand" mix={[landingCtaChrome()]}>
-						Join the cohort
-					</LinkButton>
-				}
-			/>
-			<PricingBand.Plan
-				name="Team seats"
-				price={`$${SEAT_PRICE}`}
-				period={`a seat, from ${TEAM_MINIMUM}`}
-				description="For studios, schools and community workshops that teach together."
-				features={
-					<>
+					</CheckList>
+					<PricingBand.Action>
+						<LinkButton href="#enroll" color="brand" mix={[landingCtaChrome()]}>
+							Join the cohort
+						</LinkButton>
+					</PricingBand.Action>
+				</PricingBand.Plan>
+				<PricingBand.Plan>
+					<PricingBand.PlanHeader>
+						<PricingBand.Name>Team seats</PricingBand.Name>
+					</PricingBand.PlanHeader>
+					<PricingBand.Price>
+						${SEAT_PRICE}
+						<PricingBand.Period>a seat, from {TEAM_MINIMUM}</PricingBand.Period>
+					</PricingBand.Price>
+					<PricingBand.Description>
+						For studios, schools and community workshops that teach together.
+					</PricingBand.Description>
+					<CheckList>
 						<CheckRow>Self-paced access for every seat</CheckRow>
 						<CheckRow>Seats you can reassign between terms</CheckRow>
 						<CheckRow>A progress view for whoever runs the class</CheckRow>
 						<CheckRow>One invoice, paid by card or transfer</CheckRow>
-					</>
-				}
-				action={
-					<LinkButton href="#enroll" color="neutral" variant="surface" mix={[landingCtaChrome()]}>
-						Buy {TEAM_MINIMUM} seats or more
-					</LinkButton>
-				}
-			/>
+					</CheckList>
+					<PricingBand.Action>
+						<LinkButton href="#enroll" color="neutral" variant="surface" mix={[landingCtaChrome()]}>
+							Buy {TEAM_MINIMUM} seats or more
+						</LinkButton>
+					</PricingBand.Action>
+				</PricingBand.Plan>
+			</PricingBand.Plans>
 		</PricingBand>
 	);
 }

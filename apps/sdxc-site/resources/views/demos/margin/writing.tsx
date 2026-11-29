@@ -53,17 +53,14 @@ export default function MarginWriting() {
 		<LandingSection id="drafting" tone="tinted" mix={[renderNearView(416, 762)]}>
 			<Split lean="media">
 				<Split.Copy>
-					<LandingHeader
-						eyebrow="Drafting"
-						description={
-							<>
-								This is the run on the call above, at reading speed. Each note is written with the
-								line it rests on, and <strong>a gap in the call stays a gap</strong>: no owner
-								invented, no date guessed.
-							</>
-						}
-					>
-						Watch it write the notes
+					<LandingHeader>
+						<LandingHeader.Eyebrow>Drafting</LandingHeader.Eyebrow>
+						<LandingHeader.Title>Watch it write the notes</LandingHeader.Title>
+						<LandingHeader.Description>
+							This is the run on the call above, at reading speed. Each note is written with the
+							line it rests on, and <strong>a gap in the call stays a gap</strong>: no owner
+							invented, no date guessed.
+						</LandingHeader.Description>
 					</LandingHeader>
 					<CheckList>
 						<CheckRow>Nothing is written without a timestamp</CheckRow>
@@ -76,9 +73,10 @@ export default function MarginWriting() {
 						variant="code"
 						aria-label="Margin drafting notes from the pricing call, each with its source"
 						pauseLabel="Pause the drafting"
-						title={`${MEETING_FILE} → notes`}
 						lines={LINES}
-					/>
+					>
+						<TypedTerminal.Title>{`${MEETING_FILE} → notes`}</TypedTerminal.Title>
+					</TypedTerminal>
 				</Split.Media>
 			</Split>
 		</LandingSection>

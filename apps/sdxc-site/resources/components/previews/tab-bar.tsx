@@ -13,10 +13,22 @@ import { TabBar } from "@sdxc/ui/app/tab-bar";
 
 /** The source the page shows, matching the markup below apart from the preview's frame. */
 const CODE = `<TabBar label="Primary">
-	<TabBar.Item href="/" icon={<HouseIcon />} label="Home" />
-	<TabBar.Item href="/search" icon={<SearchIcon />} label="Search" />
-	<TabBar.Item href="/inbox" icon={<InboxIcon />} label="Inbox" current />
-	<TabBar.Item href="/alerts" icon={<BellIcon />} label="Alerts" count={3} countLabel="3 new" />
+	<TabBar.Item href="/">
+		<TabBar.ItemIcon><HouseIcon /></TabBar.ItemIcon>
+		<TabBar.ItemLabel>Home</TabBar.ItemLabel>
+	</TabBar.Item>
+	<TabBar.Item href="/search">
+		<TabBar.ItemIcon><SearchIcon /></TabBar.ItemIcon>
+		<TabBar.ItemLabel>Search</TabBar.ItemLabel>
+	</TabBar.Item>
+	<TabBar.Item href="/inbox" current>
+		<TabBar.ItemIcon><InboxIcon /></TabBar.ItemIcon>
+		<TabBar.ItemLabel>Inbox</TabBar.ItemLabel>
+	</TabBar.Item>
+	<TabBar.Item href="/alerts" count={3} countLabel="3 new">
+		<TabBar.ItemIcon><BellIcon /></TabBar.ItemIcon>
+		<TabBar.ItemLabel>Alerts</TabBar.ItemLabel>
+	</TabBar.Item>
 </TabBar>`;
 
 /** What the preview registry reads: the source to show, and the markup to draw. */
@@ -66,16 +78,35 @@ export default {
 				))}
 			</div>
 			<TabBar label="Primary" hideFrom="never">
-				<TabBar.Item href="#home" icon={<HouseIcon />} label="Home" />
-				<TabBar.Item href="#search" icon={<SearchIcon />} label="Search" />
-				<TabBar.Item href="#inbox" icon={<InboxIcon />} label="Inbox" current />
+				<TabBar.Item href="#home">
+					<TabBar.ItemIcon>
+						<HouseIcon />
+					</TabBar.ItemIcon>
+					<TabBar.ItemLabel>Home</TabBar.ItemLabel>
+				</TabBar.Item>
+				<TabBar.Item href="#search">
+					<TabBar.ItemIcon>
+						<SearchIcon />
+					</TabBar.ItemIcon>
+					<TabBar.ItemLabel>Search</TabBar.ItemLabel>
+				</TabBar.Item>
+				<TabBar.Item href="#inbox" current>
+					<TabBar.ItemIcon>
+						<InboxIcon />
+					</TabBar.ItemIcon>
+					<TabBar.ItemLabel>Inbox</TabBar.ItemLabel>
+				</TabBar.Item>
 				<TabBar.Item
 					href="#alerts"
-					icon={<BellIcon />}
-					label="Alerts"
+
 					count={3}
 					countLabel="3 new"
-				/>
+				>
+					<TabBar.ItemIcon>
+						<BellIcon />
+					</TabBar.ItemIcon>
+					<TabBar.ItemLabel>Alerts</TabBar.ItemLabel>
+				</TabBar.Item>
 			</TabBar>
 		</div>
 	),

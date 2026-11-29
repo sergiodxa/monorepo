@@ -36,5 +36,10 @@ export default function Stats(handle: Handle<Stats.Props>) {
 
 /** Renders one cell: the number, and what it counts. */
 export function Stat(handle: Handle<Stats.StatProps>) {
-	return () => <StatStrip.Item label={handle.props.label}>{handle.props.children}</StatStrip.Item>;
+	return () => (
+		<StatStrip.Item>
+			<StatStrip.Figure>{handle.props.children}</StatStrip.Figure>
+			<StatStrip.Label>{handle.props.label}</StatStrip.Label>
+		</StatStrip.Item>
+	);
 }

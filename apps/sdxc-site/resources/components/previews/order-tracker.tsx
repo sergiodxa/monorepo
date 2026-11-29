@@ -13,7 +13,9 @@ import { OrderSteps } from "@sdxc/ui/commerce/order-tracker";
 const CODE = `<div id="order">
 	<h1 data-order-headline>Your food is being made</h1>
 	<span data-order-eta-label>Arriving in</span> <span data-order-eta>18 min</span>
-	<OrderSteps steps={steps} current="preparing" />
+	<OrderSteps steps={steps.map((step) => step.id)} current="preparing">
+		{steps.map((step) => <OrderSteps.Step step={step.id}>{step.label}</OrderSteps.Step>)}
+	</OrderSteps>
 	<OrderLive
 		src={\`/orders/\${order.id}/progress\`}
 		root="order"
@@ -59,7 +61,11 @@ export default {
 					<strong mix={[raw({ fontSize: "1.125rem" })]}>18 min</strong>
 				</span>
 			</div>
-			<OrderSteps steps={STEPS} current="preparing" />
+			<OrderSteps steps={STEPS.map((step) => step.id)} current="preparing">
+				{STEPS.map((step) => (
+					<OrderSteps.Step step={step.id}>{step.label}</OrderSteps.Step>
+				))}
+			</OrderSteps>
 		</div>
 	),
 };

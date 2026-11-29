@@ -15,9 +15,24 @@ import type { PreviewRequest } from "~/resources/components/ui-previews.server";
 
 /** The source the page shows, matching the markup below. */
 const CODE = `<ShortcutList mix={[is("18rem")]}>
-	<ShortcutList.Item keys={keyComboGlyphs("mod+k", appleKeyboard)}>Open search</ShortcutList.Item>
-	<ShortcutList.Item keys={keyComboGlyphs("mod+s", appleKeyboard)}>Save the draft</ShortcutList.Item>
-	<ShortcutList.Item keys={["?"]}>Show keyboard shortcuts</ShortcutList.Item>
+	<ShortcutList.Item>
+		<ShortcutList.Action>Open search</ShortcutList.Action>
+		<ShortcutList.Keys>
+			{keyComboGlyphs("mod+k", appleKeyboard).map((key) => <ShortcutList.Key>{key}</ShortcutList.Key>)}
+		</ShortcutList.Keys>
+	</ShortcutList.Item>
+	<ShortcutList.Item>
+		<ShortcutList.Action>Save the draft</ShortcutList.Action>
+		<ShortcutList.Keys>
+			{keyComboGlyphs("mod+s", appleKeyboard).map((key) => <ShortcutList.Key>{key}</ShortcutList.Key>)}
+		</ShortcutList.Keys>
+	</ShortcutList.Item>
+	<ShortcutList.Item>
+		<ShortcutList.Action>Show keyboard shortcuts</ShortcutList.Action>
+		<ShortcutList.Keys>
+			<ShortcutList.Key>?</ShortcutList.Key>
+		</ShortcutList.Keys>
+	</ShortcutList.Item>
 </ShortcutList>`;
 
 /** What the preview registry reads: the title, the source to show, and the markup to draw. */
@@ -26,13 +41,28 @@ export default {
 	code: CODE,
 	render: ({ appleKeyboard }: PreviewRequest) => (
 		<ShortcutList mix={[is("18rem")]}>
-			<ShortcutList.Item keys={keyComboGlyphs("mod+k", appleKeyboard)}>
-				Open search
+			<ShortcutList.Item>
+				<ShortcutList.Action>Open search</ShortcutList.Action>
+				<ShortcutList.Keys>
+					{keyComboGlyphs("mod+k", appleKeyboard).map((key) => (
+						<ShortcutList.Key>{key}</ShortcutList.Key>
+					))}
+				</ShortcutList.Keys>
 			</ShortcutList.Item>
-			<ShortcutList.Item keys={keyComboGlyphs("mod+s", appleKeyboard)}>
-				Save the draft
+			<ShortcutList.Item>
+				<ShortcutList.Action>Save the draft</ShortcutList.Action>
+				<ShortcutList.Keys>
+					{keyComboGlyphs("mod+s", appleKeyboard).map((key) => (
+						<ShortcutList.Key>{key}</ShortcutList.Key>
+					))}
+				</ShortcutList.Keys>
 			</ShortcutList.Item>
-			<ShortcutList.Item keys={["?"]}>Show keyboard shortcuts</ShortcutList.Item>
+			<ShortcutList.Item>
+				<ShortcutList.Action>Show keyboard shortcuts</ShortcutList.Action>
+				<ShortcutList.Keys>
+					<ShortcutList.Key>?</ShortcutList.Key>
+				</ShortcutList.Keys>
+			</ShortcutList.Item>
 		</ShortcutList>
 	),
 };

@@ -9,11 +9,12 @@
 import { Banner } from "@sdxc/ui/banner";
 
 /** The source the page shows, matching the markup below. */
-const CODE = `<Banner
-	label="Maintenance"
-	dismiss={{ label: "Dismiss", action: "/banners/dismiss", fields: { id: "maintenance-nov" } }}
->
-	Checks pause for 10 minutes on Sunday at 02:00 UTC.
+const CODE = `<Banner aria-label="Maintenance">
+	<Banner.Icon />
+	<Banner.Message>Checks pause for 10 minutes on Sunday at 02:00 UTC.</Banner.Message>
+	<Banner.Dismiss action="/banners/dismiss" closeLabel="Dismiss">
+		<input type="hidden" name="id" value="maintenance-nov" />
+	</Banner.Dismiss>
 </Banner>`;
 
 /** What the preview registry reads: the title, the source to show, and the markup to draw. */
@@ -21,16 +22,12 @@ export default {
 	title: "Dismissible",
 	code: CODE,
 	render: () => (
-		<Banner
-			label="Maintenance"
-			dismiss={{
-				label: "Dismiss",
-				action: "#dismiss",
-				method: "get",
-				fields: { id: "maintenance-nov" },
-			}}
-		>
-			Checks pause for 10 minutes on Sunday at 02:00 UTC.
+		<Banner aria-label="Maintenance">
+			<Banner.Icon />
+			<Banner.Message>Checks pause for 10 minutes on Sunday at 02:00 UTC.</Banner.Message>
+			<Banner.Dismiss action="#dismiss" method="get" closeLabel="Dismiss">
+				<input type="hidden" name="id" value="maintenance-nov" />
+			</Banner.Dismiss>
 		</Banner>
 	),
 };

@@ -12,11 +12,8 @@ import { Button, LinkButton } from "@sdxc/ui";
 import { TitleHero } from "@sdxc/ui/video";
 
 /** The source the page shows, matching the markup below apart from the drawn art. */
-const CODE = `<TitleHero
-	size="title"
-	art={<img src="/art/tidewater.jpg" alt="" />}
-	aria-labelledby="tidewater-title"
->
+const CODE = `<TitleHero size="title" aria-labelledby="tidewater-title">
+	<TitleHero.Art><img src="/art/tidewater.jpg" alt="" /></TitleHero.Art>
 	<TitleHero.Eyebrow>Original series</TitleHero.Eyebrow>
 	<TitleHero.Title id="tidewater-title" level={1}>Tidewater</TitleHero.Title>
 	<TitleHero.Facts>
@@ -52,10 +49,8 @@ export default {
 				}),
 			]}
 		>
-			<TitleHero
-				size="title"
-				aria-labelledby="title-hero-preview"
-				art={
+			<TitleHero size="title" aria-labelledby="title-hero-preview">
+				<TitleHero.Art>
 					<span
 						mix={[
 							raw({
@@ -64,8 +59,7 @@ export default {
 							}),
 						]}
 					/>
-				}
-			>
+				</TitleHero.Art>
 				<TitleHero.Eyebrow>Original series</TitleHero.Eyebrow>
 				<TitleHero.Title
 					id="title-hero-preview"

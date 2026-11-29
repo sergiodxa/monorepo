@@ -55,7 +55,7 @@ import {
 	ME,
 } from "./data";
 import { CairnMark, PersonTile, ProjectGlyph, StatusIcon } from "./glyphs";
-import { HELP_LABELS, PALETTE_LABELS, SHELL_LABELS } from "./labels";
+import { HELP_LABELS, PALETTE_COPY, PALETTE_LABELS, SHELL_LABELS } from "./labels";
 import { allIssues } from "./state";
 
 /** The cookie Cairn's collapsed sidebar is remembered in, apart from the other demos'. */
@@ -218,91 +218,135 @@ function CairnPalette(handle: Handle<{ state: VisitorState }>) {
 				recent={["create", "go-my"]}
 				remember="cairn:palette"
 			>
-				<CommandPalette.Group heading="Commands">
-					<CommandPalette.Item
-						id="create"
-						title="Create issue"
-						icon={<SquarePenIcon />}
-						href={href("new")}
-					/>
-					<CommandPalette.Item
-						id="go-my"
-						title="Go to My issues"
-						icon={<CircleUserRoundIcon />}
-						href={href()}
-						shortcut="g m"
-					/>
-					<CommandPalette.Item
-						id="go-inbox"
-						title="Go to Inbox"
-						icon={<InboxIcon />}
-						href={href("inbox")}
-						shortcut="g i"
-					/>
-					<CommandPalette.Item
-						id="go-projects"
-						title="Go to Projects"
-						icon={<LayersIcon />}
-						href={href("projects")}
-						shortcut="g p"
-					/>
-					<CommandPalette.Item
-						id="go-roadmap"
-						title="Go to Roadmap"
-						icon={<ChartGanttIcon />}
-						href={href("roadmap")}
-						shortcut="g r"
-					/>
-					<CommandPalette.Item
-						id="go-cycles"
-						title="Go to Cycles"
-						icon={<IterationCwIcon />}
-						href={href("cycles")}
-						shortcut="g y"
-					/>
-					{TEAMS.map((team) => (
+				<CommandPalette.List>
+					<CommandPalette.Recent>{PALETTE_COPY.recent}</CommandPalette.Recent>
+					<CommandPalette.Group>
+						<CommandPalette.GroupHeading>Commands</CommandPalette.GroupHeading>
+						<CommandPalette.Item id="create" label="Create issue" href={href("new")}>
+							<CommandPalette.ItemIcon>
+								<SquarePenIcon />
+							</CommandPalette.ItemIcon>
+							<CommandPalette.ItemTitle>Create issue</CommandPalette.ItemTitle>
+						</CommandPalette.Item>
+						<CommandPalette.Item id="go-my" label="Go to My issues" href={href()} shortcut="g m">
+							<CommandPalette.ItemIcon>
+								<CircleUserRoundIcon />
+							</CommandPalette.ItemIcon>
+							<CommandPalette.ItemTitle>Go to My issues</CommandPalette.ItemTitle>
+						</CommandPalette.Item>
 						<CommandPalette.Item
-							id={`go-board-${team.id}`}
-							title={`Open ${team.name} board`}
-							icon={<KanbanIcon />}
-							href={href(`team/${team.id}/board`)}
-						/>
-					))}
-				</CommandPalette.Group>
-				<CommandPalette.Group heading="Issues">
-					{issues.map((issue) => (
+							id="go-inbox"
+							label="Go to Inbox"
+							href={href("inbox")}
+							shortcut="g i"
+						>
+							<CommandPalette.ItemIcon>
+								<InboxIcon />
+							</CommandPalette.ItemIcon>
+							<CommandPalette.ItemTitle>Go to Inbox</CommandPalette.ItemTitle>
+						</CommandPalette.Item>
 						<CommandPalette.Item
-							id={`issue-${issue.id}`}
-							title={issue.title}
-							description={issue.id}
-							keywords={[issue.id, issue.id.replace("-", "")]}
-							icon={<StatusIcon status={issue.status} />}
-							href={href(`team/${issue.team}?issue=${issue.id}`)}
-						/>
-					))}
-				</CommandPalette.Group>
-				<CommandPalette.Group heading="Projects">
-					{PROJECTS.map((project) => (
+							id="go-projects"
+							label="Go to Projects"
+							href={href("projects")}
+							shortcut="g p"
+						>
+							<CommandPalette.ItemIcon>
+								<LayersIcon />
+							</CommandPalette.ItemIcon>
+							<CommandPalette.ItemTitle>Go to Projects</CommandPalette.ItemTitle>
+						</CommandPalette.Item>
 						<CommandPalette.Item
-							id={`project-${project.id}`}
-							title={project.name}
-							description={project.summary}
-							icon={<ProjectGlyph hue={project.hue} />}
-							href={href(`projects/${project.id}`)}
-						/>
-					))}
-				</CommandPalette.Group>
-				<CommandPalette.Group heading="Views">
-					{VIEWS.map((view) => (
+							id="go-roadmap"
+							label="Go to Roadmap"
+							href={href("roadmap")}
+							shortcut="g r"
+						>
+							<CommandPalette.ItemIcon>
+								<ChartGanttIcon />
+							</CommandPalette.ItemIcon>
+							<CommandPalette.ItemTitle>Go to Roadmap</CommandPalette.ItemTitle>
+						</CommandPalette.Item>
 						<CommandPalette.Item
-							id={`view-${view.id}`}
-							title={view.name}
-							description={view.description}
-							icon={<EyeIcon />}
-							href={href(`views/${view.id}`)}
-						/>
-					))}
-				</CommandPalette.Group>
+							id="go-cycles"
+							label="Go to Cycles"
+							href={href("cycles")}
+							shortcut="g y"
+						>
+							<CommandPalette.ItemIcon>
+								<IterationCwIcon />
+							</CommandPalette.ItemIcon>
+							<CommandPalette.ItemTitle>Go to Cycles</CommandPalette.ItemTitle>
+						</CommandPalette.Item>
+						{TEAMS.map((team) => (
+							<CommandPalette.Item
+								id={`go-board-${team.id}`}
+								label={`Open ${team.name} board`}
+								href={href(`team/${team.id}/board`)}
+							>
+								<CommandPalette.ItemIcon>
+									<KanbanIcon />
+								</CommandPalette.ItemIcon>
+								<CommandPalette.ItemTitle>Open {team.name} board</CommandPalette.ItemTitle>
+							</CommandPalette.Item>
+						))}
+					</CommandPalette.Group>
+					<CommandPalette.Group>
+						<CommandPalette.GroupHeading>Issues</CommandPalette.GroupHeading>
+						{issues.map((issue) => (
+							<CommandPalette.Item
+								id={`issue-${issue.id}`}
+								label={issue.title}
+								keywords={[issue.id, issue.id.replace("-", "")]}
+								href={href(`team/${issue.team}?issue=${issue.id}`)}
+							>
+								<CommandPalette.ItemIcon>
+									<StatusIcon status={issue.status} />
+								</CommandPalette.ItemIcon>
+								<CommandPalette.ItemTitle>{issue.title}</CommandPalette.ItemTitle>
+								<CommandPalette.ItemDescription>{issue.id}</CommandPalette.ItemDescription>
+							</CommandPalette.Item>
+						))}
+					</CommandPalette.Group>
+					<CommandPalette.Group>
+						<CommandPalette.GroupHeading>Projects</CommandPalette.GroupHeading>
+						{PROJECTS.map((project) => (
+							<CommandPalette.Item
+								id={`project-${project.id}`}
+								label={project.name}
+								href={href(`projects/${project.id}`)}
+							>
+								<CommandPalette.ItemIcon>
+									<ProjectGlyph hue={project.hue} />
+								</CommandPalette.ItemIcon>
+								<CommandPalette.ItemTitle>{project.name}</CommandPalette.ItemTitle>
+								<CommandPalette.ItemDescription>{project.summary}</CommandPalette.ItemDescription>
+							</CommandPalette.Item>
+						))}
+					</CommandPalette.Group>
+					<CommandPalette.Group>
+						<CommandPalette.GroupHeading>Views</CommandPalette.GroupHeading>
+						{VIEWS.map((view) => (
+							<CommandPalette.Item
+								id={`view-${view.id}`}
+								label={view.name}
+								href={href(`views/${view.id}`)}
+							>
+								<CommandPalette.ItemIcon>
+									<EyeIcon />
+								</CommandPalette.ItemIcon>
+								<CommandPalette.ItemTitle>{view.name}</CommandPalette.ItemTitle>
+								<CommandPalette.ItemDescription>{view.description}</CommandPalette.ItemDescription>
+							</CommandPalette.Item>
+						))}
+					</CommandPalette.Group>
+				</CommandPalette.List>
+				<CommandPalette.Empty>
+					<CommandPalette.EmptyTitle>
+						{PALETTE_COPY.noResults} <CommandPalette.Query />
+					</CommandPalette.EmptyTitle>
+					<CommandPalette.EmptyHint>{PALETTE_COPY.noResultsHint}</CommandPalette.EmptyHint>
+				</CommandPalette.Empty>
 			</CommandPalette>
 		);
 	};
@@ -337,108 +381,124 @@ export function CairnFrame(handle: Handle<CairnFrame.Props>) {
 			<AppShell
 				cookiePath={demoAppCookiePath("cairn")}
 				id="cairn"
-				labels={SHELL_LABELS}
 				collapsed={collapsed}
 				cookieName={SHELL_COOKIE}
 				indicator="fill"
 				sheetBelow="64rem"
-				workspace={
-					<>
-						<AppShell.Identity
-							avatar={<CairnMark />}
-							name="Saltmarsh"
-							detail="Cairn workspace"
-							commandfor="cairn-workspace-menu"
-							command="toggle-popover"
-						/>
-						<WorkspaceMenu
-							id="cairn-workspace-menu"
-							label="Switch workspace"
-							current={{ name: "Saltmarsh", href: href() }}
-							others={["Saltmarsh Labs", "Personal"]}
-						/>
-					</>
-				}
-				nav={<CairnNav current={current} unread={unread} />}
-				footer={
-					<>
-						<AppShell.Identity
-							avatar={<PersonTile person={me} size={24} decorative />}
-							name="Ilse Varga"
-							detail="ilse@saltmarsh.studio"
-							commandfor="cairn-user-menu"
-							command="toggle-popover"
-						/>
-						<UserMenu
-							id="cairn-user-menu"
-							label="Account"
-							helpId={HELP_ID}
-							extra={
-								<Menu.Item type="submit" form="cairn-reset">
-									<RotateCwIcon />
-									Reset the demo
-								</Menu.Item>
-							}
-						/>
-						<form
-							id="cairn-reset"
-							method="post"
-							action={actionHref("reset")}
-							data-rmx-document
-							hidden
-						/>
-					</>
-				}
-				topbar={
-					<>
-						<span
-							data-main-crumb=""
-							mix={[
-								grow(),
-								truncate(),
-								text("sm"),
-								weight("medium"),
-								fg("neutral.muted"),
-								media("(max-width: 40rem)", raw({ visibility: "hidden" })),
-							]}
-						>
-							{crumb}
-						</span>
-						<CommandPalette.Trigger for={PALETTE_ID}>Search or jump to…</CommandPalette.Trigger>
-						<Button
-							type="button"
-							size="sm"
-							color="brand"
-							commandfor={CREATE_ID}
-							command="show-modal"
-							data-shortcut="c"
-							data-shortcut-label="Create issue"
-							data-shortcut-group="Issues"
-						>
-							<PlusIcon size={16} aria-hidden="true" />
-							<span mix={[media("(max-width: 40rem)", visuallyHidden())]}>Create issue</span>
-							<Keyboard mix={[media("(max-width: 64rem)", raw({ display: "none" }))]}>C</Keyboard>
-						</Button>
-						<Button
-							type="button"
-							variant="ghost"
-							color="neutral"
-							size="sm"
-							commandfor={HELP_ID}
-							command="show-modal"
-							aria-label={HELP_LABELS.open}
-							title={HELP_LABELS.open}
-							mix={[media("(max-width: 40rem)", raw({ display: "none" }))]}
-						>
-							<KeyboardIcon size={16} aria-hidden="true" />
-						</Button>
-					</>
-				}
 			>
-				{children}
-				<MainFrameSync root={href()} />
-				<CairnPalette state={state} />
-				<KeyboardHelp id={HELP_ID} labels={HELP_LABELS} groups={HELP_GROUPS} />
+				<AppShell.Skip>{SHELL_LABELS.skip}</AppShell.Skip>
+				<AppShell.Sidebar aria-label={SHELL_LABELS.nav}>
+					<AppShell.SidebarHeader closeLabel={SHELL_LABELS.close}>
+						{
+							<>
+								<AppShell.Identity
+									avatar={<CairnMark />}
+									name="Saltmarsh"
+									detail="Cairn workspace"
+									commandfor="cairn-workspace-menu"
+									command="toggle-popover"
+								/>
+								<WorkspaceMenu
+									id="cairn-workspace-menu"
+									label="Switch workspace"
+									current={{ name: "Saltmarsh", href: href() }}
+									others={["Saltmarsh Labs", "Personal"]}
+								/>
+							</>
+						}
+					</AppShell.SidebarHeader>
+					<AppShell.Nav aria-label={SHELL_LABELS.nav}>
+						<CairnNav current={current} unread={unread} />
+					</AppShell.Nav>
+					<AppShell.SidebarFooter>
+						{
+							<>
+								<AppShell.Identity
+									avatar={<PersonTile person={me} size={24} decorative />}
+									name="Ilse Varga"
+									detail="ilse@saltmarsh.studio"
+									commandfor="cairn-user-menu"
+									command="toggle-popover"
+								/>
+								<UserMenu
+									id="cairn-user-menu"
+									label="Account"
+									helpId={HELP_ID}
+									extra={
+										<Menu.Item type="submit" form="cairn-reset">
+											<RotateCwIcon />
+											Reset the demo
+										</Menu.Item>
+									}
+								/>
+								<form
+									id="cairn-reset"
+									method="post"
+									action={actionHref("reset")}
+									data-rmx-document
+									hidden
+								/>
+							</>
+						}
+					</AppShell.SidebarFooter>
+				</AppShell.Sidebar>
+				<AppShell.Content>
+					<AppShell.Topbar menuLabel={SHELL_LABELS.menu} collapseLabel={SHELL_LABELS.collapse}>
+						{
+							<>
+								<span
+									data-main-crumb=""
+									mix={[
+										grow(),
+										truncate(),
+										text("sm"),
+										weight("medium"),
+										fg("neutral.muted"),
+										media("(max-width: 40rem)", raw({ visibility: "hidden" })),
+									]}
+								>
+									{crumb}
+								</span>
+								<CommandPalette.Trigger for={PALETTE_ID}>Search or jump to…</CommandPalette.Trigger>
+								<Button
+									type="button"
+									size="sm"
+									color="brand"
+									commandfor={CREATE_ID}
+									command="show-modal"
+									data-shortcut="c"
+									data-shortcut-label="Create issue"
+									data-shortcut-group="Issues"
+								>
+									<PlusIcon size={16} aria-hidden="true" />
+									<span mix={[media("(max-width: 40rem)", visuallyHidden())]}>Create issue</span>
+									<Keyboard mix={[media("(max-width: 64rem)", raw({ display: "none" }))]}>
+										C
+									</Keyboard>
+								</Button>
+								<Button
+									type="button"
+									variant="ghost"
+									color="neutral"
+									size="sm"
+									commandfor={HELP_ID}
+									command="show-modal"
+									aria-label={HELP_LABELS.open}
+									title={HELP_LABELS.open}
+									mix={[media("(max-width: 40rem)", raw({ display: "none" }))]}
+								>
+									<KeyboardIcon size={16} aria-hidden="true" />
+								</Button>
+							</>
+						}
+					</AppShell.Topbar>
+					<AppShell.Main>
+						{children}
+						<MainFrameSync root={href()} />
+						<CairnPalette state={state} />
+						<KeyboardHelp id={HELP_ID} labels={HELP_LABELS} groups={HELP_GROUPS} />
+					</AppShell.Main>
+				</AppShell.Content>
 			</AppShell>
 		);
 	};
@@ -514,32 +574,41 @@ export function CairnShell(handle: Handle<CairnShell.Props>) {
 			>
 				{children}
 				<TabBar label="Primary" hideFrom="48rem">
-					<TabBar.Item
-						href={href()}
-						icon={<CircleUserRoundIcon />}
-						label="My issues"
-						current={current === "my"}
-					/>
+					<TabBar.Item href={href()} current={current === "my"}>
+						<TabBar.ItemIcon>
+							<CircleUserRoundIcon />
+						</TabBar.ItemIcon>
+						<TabBar.ItemLabel>My issues</TabBar.ItemLabel>
+					</TabBar.Item>
 					<TabBar.Item
 						href={href("inbox")}
-						icon={<InboxIcon />}
-						label="Inbox"
 						current={current === "inbox"}
 						count={unread}
 						countLabel={`${unread} unread`}
-					/>
+					>
+						<TabBar.ItemIcon>
+							<InboxIcon />
+						</TabBar.ItemIcon>
+						<TabBar.ItemLabel>Inbox</TabBar.ItemLabel>
+					</TabBar.Item>
 					<TabBar.Item
 						href={href(`team/${team ?? "web"}/board`)}
-						icon={<KanbanIcon />}
-						label="Board"
 						current={current.startsWith("board:")}
-					/>
+					>
+						<TabBar.ItemIcon>
+							<KanbanIcon />
+						</TabBar.ItemIcon>
+						<TabBar.ItemLabel>Board</TabBar.ItemLabel>
+					</TabBar.Item>
 					<TabBar.Item
 						href={href("projects")}
-						icon={<LayersIcon />}
-						label="Projects"
 						current={current === "projects" || current === "roadmap"}
-					/>
+					>
+						<TabBar.ItemIcon>
+							<LayersIcon />
+						</TabBar.ItemIcon>
+						<TabBar.ItemLabel>Projects</TabBar.ItemLabel>
+					</TabBar.Item>
 				</TabBar>
 				<CreateIssueDialog id={CREATE_ID} team={team ?? "web"} from={from} />
 			</div>

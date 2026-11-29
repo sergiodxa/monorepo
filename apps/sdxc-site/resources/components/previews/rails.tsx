@@ -27,7 +27,10 @@ const FEATURES = [
 
 /** The source the page shows, matching the markup below. */
 const CODE = `<LandingSection>
-	<LandingHeader eyebrow="Platform">Built like infrastructure</LandingHeader>
+	<LandingHeader>
+		<LandingHeader.Eyebrow>Platform</LandingHeader.Eyebrow>
+		<LandingHeader.Title>Built like infrastructure</LandingHeader.Title>
+	</LandingHeader>
 </LandingSection>
 <Rails ruled marks="corners">
 	<FeatureRow />
@@ -43,11 +46,12 @@ export default {
 	render: () => (
 		<HeadingScope>
 			<LandingSection>
-				<LandingHeader
-					eyebrow="Platform"
-					description="Rails frame the column, marks pin its corners."
-				>
-					Built like infrastructure
+				<LandingHeader>
+					<LandingHeader.Eyebrow>Platform</LandingHeader.Eyebrow>
+					<LandingHeader.Title>Built like infrastructure</LandingHeader.Title>
+					<LandingHeader.Description>
+						Rails frame the column, marks pin its corners.
+					</LandingHeader.Description>
 				</LandingHeader>
 			</LandingSection>
 			<Rails ruled marks="corners">

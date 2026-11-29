@@ -113,9 +113,14 @@ function CommentItem(handle: Handle<{ comment: CommentView; post: Post }>) {
 						pressed={comment.liked}
 						fields={{ back: `p/${post.id}` }}
 						labels={{ label: "Like comment", pressed: "Unlike comment", failed: "Couldn't like" }}
-						pressedContent={<HeartIcon size={14} fill="currentColor" aria-hidden="true" />}
-						unpressedContent={<HeartIcon size={14} aria-hidden="true" />}
-					/>
+					>
+						<OptimisticToggle.On>
+							<HeartIcon size={14} fill="currentColor" aria-hidden="true" />
+						</OptimisticToggle.On>
+						<OptimisticToggle.Off>
+							<HeartIcon size={14} aria-hidden="true" />
+						</OptimisticToggle.Off>
+					</OptimisticToggle>
 				</span>
 			</li>
 		);

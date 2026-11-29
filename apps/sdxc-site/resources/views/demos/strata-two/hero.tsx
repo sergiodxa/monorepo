@@ -11,7 +11,7 @@ import { animation } from "@sdxc/u/animation";
 import { raw } from "@sdxc/u/general";
 import { media } from "@sdxc/u/responsive";
 import { Link, LinkButton } from "@sdxc/ui";
-import { LandingHero } from "@sdxc/ui/landing";
+import { LandingHeader, LandingHero } from "@sdxc/ui/landing";
 import { landingCtaChrome } from "@sdxc/ui/styles";
 
 import { Keyboard } from "~/resources/views/demos/strata-two/keyboard";
@@ -28,33 +28,30 @@ import { stage, STAGE_CLASS } from "~/resources/views/demos/strata-two/stage";
 export default function Hero() {
 	return () => (
 		<div class={STAGE_CLASS} mix={[stage()]}>
-			<LandingHero
-				id="top"
-				tone="plain"
-				align="center"
-				mediaPlacement="below"
-				entrance
-				eyebrow={`Strata Two · Batch ${PREORDER.batch} open`}
-				title="Milled from one block, tuned to every key"
-				description={
-					<>
+			<LandingHero id="top" tone="plain" entrance>
+				<LandingHero.Header layout="center">
+					<LandingHeader.Eyebrow>{`Strata Two · Batch ${PREORDER.batch} open`}</LandingHeader.Eyebrow>
+					<LandingHeader.Title>Milled from one block, tuned to every key</LandingHeader.Title>
+					<LandingHeader.Description>
 						A 75% keyboard in a case cut from a single block of aluminium, its plate floating on
 						eight gaskets, <strong>so the corner keys sound and feel like the middle ones</strong>.
-					</>
-				}
-				actions={
-					<>
+					</LandingHeader.Description>
+					<LandingHeader.Actions>
 						<LinkButton href="#preorder" color="brand" mix={[landingCtaChrome()]}>
 							Preorder — {PREORDER.price}
 						</LinkButton>
 						<Link href="#design" color="neutral" mix={[raw({ fontWeight: "500" })]}>
 							See it come apart
 						</Link>
-					</>
-				}
-				note={`${PREORDER.deposit} deposit, refundable until it ships. Batch ${PREORDER.batch} ships ${PREORDER.ships}.`}
-				media={<HeroStage />}
-			/>
+					</LandingHeader.Actions>
+					<LandingHeader.Note>
+						{`${PREORDER.deposit} deposit, refundable until it ships. Batch ${PREORDER.batch} ships ${PREORDER.ships}.`}
+					</LandingHeader.Note>
+				</LandingHero.Header>
+				<LandingHero.Media>
+					<HeroStage />
+				</LandingHero.Media>
+			</LandingHero>
 		</div>
 	);
 }

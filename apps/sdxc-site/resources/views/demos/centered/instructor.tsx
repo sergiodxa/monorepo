@@ -8,7 +8,7 @@
 
 import { raw } from "@sdxc/u/general";
 import { when } from "@sdxc/u/state";
-import { AuthorBand } from "@sdxc/ui/landing";
+import { AuthorBand, LandingHeader } from "@sdxc/ui/landing";
 
 import { renderNearView } from "~/resources/views/demos/near-view";
 
@@ -77,21 +77,20 @@ function Portrait() {
  */
 export function CourseInstructor() {
 	return () => (
-		<AuthorBand
-			id="instructor"
-			tone="tinted"
-			mix={[renderNearView(605, 1065)]}
-			portrait={<Portrait />}
-			eyebrow="Your instructor"
-			title="Taught by a potter who still throws every day"
-			description={
-				<>
-					Ines Duarte has run a production studio for fifteen years. She teaches the way she
-					learned: <strong>slowly, in order, and with the mistakes left in</strong>, so you see what
-					a wobble looks like before you meet your own.
-				</>
-			}
-			credentials={
+		<AuthorBand id="instructor" tone="tinted" mix={[renderNearView(605, 1065)]}>
+			<AuthorBand.Portrait>
+				<Portrait />
+			</AuthorBand.Portrait>
+			<AuthorBand.Copy>
+				<LandingHeader>
+					<LandingHeader.Eyebrow>Your instructor</LandingHeader.Eyebrow>
+					<LandingHeader.Title>Taught by a potter who still throws every day</LandingHeader.Title>
+					<LandingHeader.Description>
+						Ines Duarte has run a production studio for fifteen years. She teaches the way she
+						learned: <strong>slowly, in order, and with the mistakes left in</strong>, so you see
+						what a wobble looks like before you meet your own.
+					</LandingHeader.Description>
+				</LandingHeader>
 				<ul
 					mix={[
 						raw({
@@ -114,9 +113,11 @@ export function CourseInstructor() {
 						<li key={line}>{line}</li>
 					))}
 				</ul>
-			}
-			name="Ines Duarte"
-			jobTitle="Potter, Porto"
-		/>
+				<AuthorBand.Byline>
+					<AuthorBand.Name>Ines Duarte</AuthorBand.Name>
+					<AuthorBand.JobTitle>Potter, Porto</AuthorBand.JobTitle>
+				</AuthorBand.Byline>
+			</AuthorBand.Copy>
+		</AuthorBand>
 	);
 }

@@ -8,7 +8,7 @@
 
 import { ChevronDownIcon } from "@sdxc/icons";
 import { Accordion } from "@sdxc/ui";
-import { FaqBand } from "@sdxc/ui/landing";
+import { FaqBand, LandingHeader } from "@sdxc/ui/landing";
 
 import { FREE_HOURS } from "~/resources/views/demos/margin/estimate";
 import { renderNearView } from "~/resources/views/demos/near-view";
@@ -49,28 +49,28 @@ const QUESTIONS = [
  */
 export default function MarginFaq() {
 	return () => (
-		<FaqBand
-			id="faq"
-			eyebrow="Questions"
-			title="Before you invite it to a call"
-			columns={2}
-			mix={[renderNearView(317, 546)]}
-		>
-			{[QUESTIONS.slice(0, 3), QUESTIONS.slice(3)].map((column) => (
-				<Accordion>
-					{column.map(([question, answer]) => (
-						<Accordion.Item key={question} name="margin-faq">
-							<Accordion.Trigger>
-								{question}
-								<ChevronDownIcon data-slot="icon" aria-hidden="true" />
-							</Accordion.Trigger>
-							<Accordion.Content>
-								<p>{answer}</p>
-							</Accordion.Content>
-						</Accordion.Item>
-					))}
-				</Accordion>
-			))}
+		<FaqBand id="faq" columns={2} mix={[renderNearView(317, 546)]}>
+			<LandingHeader>
+				<LandingHeader.Eyebrow>Questions</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Before you invite it to a call</LandingHeader.Title>
+			</LandingHeader>
+			<FaqBand.Questions>
+				{[QUESTIONS.slice(0, 3), QUESTIONS.slice(3)].map((column) => (
+					<Accordion>
+						{column.map(([question, answer]) => (
+							<Accordion.Item key={question} name="margin-faq">
+								<Accordion.Trigger>
+									{question}
+									<ChevronDownIcon data-slot="icon" aria-hidden="true" />
+								</Accordion.Trigger>
+								<Accordion.Content>
+									<p>{answer}</p>
+								</Accordion.Content>
+							</Accordion.Item>
+						))}
+					</Accordion>
+				))}
+			</FaqBand.Questions>
 		</FaqBand>
 	);
 }

@@ -25,35 +25,41 @@ npm add @sdxc/icons @sdxc/ui remix
 
 ## Publish an episode
 
-Chapters and the transcript are arrays of `{ start, … }` in seconds. The library ships no copy,
+Each chapter and transcript passage takes its `start` in seconds. The library ships no copy,
 so the list's name, the transcript's label and the fallback for a browser without audio are
-yours to pass:
+yours to write:
 
 ```tsx {% title="resources/views/episode.tsx" %}
 import { EpisodePlayer } from "@sdxc/ui/landing";
 
-<EpisodePlayer
-	src="/audio/63.mp3"
-	type="audio/mpeg"
-	title="No. 63: The quiet release"
-	meta="12 March · 41 min"
-	captions={{ src: "/audio/63.vtt", srclang: "en", label: "English" }}
-	chapters={[
-		{ start: 0, title: "Cold open" },
-		{ start: 312, title: "Why we stopped shipping on Fridays" },
-	]}
-	transcript={[
-		{
-			start: 0,
-			speaker: "Ana",
-			text: "Welcome back. This one starts with a confession.",
-		},
-		{ start: 9, speaker: "Leo", text: "Go on." },
-	]}
-	chaptersLabel="Chapters"
-	transcriptLabel="Read the transcript"
-	fallback={<a href="/audio/63.mp3">Download the episode</a>}
-/>;
+<EpisodePlayer src="/audio/63.mp3">
+	<EpisodePlayer.Header>
+		<EpisodePlayer.Title>No. 63: The quiet release</EpisodePlayer.Title>
+		<EpisodePlayer.Meta>12 March · 41 min</EpisodePlayer.Meta>
+	</EpisodePlayer.Header>
+	<EpisodePlayer.Audio
+		type="audio/mpeg"
+		captions={{ src: "/audio/63.vtt", srclang: "en", label: "English" }}
+	>
+		<a href="/audio/63.mp3">Download the episode</a>
+	</EpisodePlayer.Audio>
+	<EpisodePlayer.Chapters aria-label="Chapters">
+		<EpisodePlayer.Chapter start={0}>Cold open</EpisodePlayer.Chapter>
+		<EpisodePlayer.Chapter start={312}>
+			Why we stopped shipping on Fridays
+		</EpisodePlayer.Chapter>
+	</EpisodePlayer.Chapters>
+	<EpisodePlayer.Transcript>
+		<EpisodePlayer.Summary>Read the transcript</EpisodePlayer.Summary>
+		<EpisodePlayer.Cue start={0}>
+			<EpisodePlayer.Speaker>Ana</EpisodePlayer.Speaker> Welcome back. This one
+			starts with a confession.
+		</EpisodePlayer.Cue>
+		<EpisodePlayer.Cue start={9}>
+			<EpisodePlayer.Speaker>Leo</EpisodePlayer.Speaker> Go on.
+		</EpisodePlayer.Cue>
+	</EpisodePlayer.Transcript>
+</EpisodePlayer>;
 ```
 
 The chapters are an ordered list of links and the transcript sits in a closed `<details>`, so
@@ -103,10 +109,17 @@ import { VideoPlayer } from "@sdxc/ui/video";
 			<VideoPlayer.Fullscreen label="Full screen" />
 		</VideoPlayer.Controls>
 	</VideoPlayer.Screen>
-	<VideoPlayer.Caption meta="Lesson 7 · 11:43">Centering 3 kg</VideoPlayer.Caption>
+	<VideoPlayer.Caption>
+		<VideoPlayer.Title>Centering 3 kg</VideoPlayer.Title>
+		<VideoPlayer.Meta>Lesson 7 · 11:43</VideoPlayer.Meta>
+	</VideoPlayer.Caption>
 	<VideoPlayer.Side>
-		<VideoPlayer.Chapters label="Chapters" />
-		<VideoPlayer.Transcript label="Transcript" />
+		<VideoPlayer.Chapters aria-label="Chapters">
+			<VideoPlayer.SideLabel>Chapters</VideoPlayer.SideLabel>
+		</VideoPlayer.Chapters>
+		<VideoPlayer.Transcript aria-label="Transcript">
+			<VideoPlayer.SideLabel>Transcript</VideoPlayer.SideLabel>
+		</VideoPlayer.Transcript>
 	</VideoPlayer.Side>
 </VideoPlayer>;
 ```
@@ -163,15 +176,13 @@ import { expect, test } from "vitest";
 
 test("every chapter links into the audio at its start", async () => {
 	let html = await renderToString(
-		<EpisodePlayer
-			src="/audio/63.mp3"
-			title="No. 63"
-			captions={{ src: "/audio/63.vtt", srclang: "en", label: "English" }}
-			chapters={[{ start: 312, title: "Why we stopped shipping on Fridays" }]}
-			chaptersLabel="Chapters"
-			transcriptLabel="Read the transcript"
-			fallback={<a href="/audio/63.mp3">Download the episode</a>}
-		/>,
+		<EpisodePlayer src="/audio/63.mp3">
+			<EpisodePlayer.Chapters aria-label="Chapters">
+				<EpisodePlayer.Chapter start={312}>
+					Why we stopped shipping on Fridays
+				</EpisodePlayer.Chapter>
+			</EpisodePlayer.Chapters>
+		</EpisodePlayer>,
 	);
 
 	expect(html).toContain('href="/audio/63.mp3#t=312"');

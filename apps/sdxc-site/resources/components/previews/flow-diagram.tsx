@@ -25,14 +25,13 @@ const CODE = `<FlowDiagram
 		{ title: "Test", code: "bun run test" },
 		{ title: "Ship", code: "sdxc deploy" },
 	]}
-	outcome="Deployed"
-	footnote={
-		<>
-			<BellIcon size={14} aria-hidden="true" />
-			A failed step pages the on-call
-		</>
-	}
-/>`;
+>
+	<FlowDiagram.Outcome>Deployed</FlowDiagram.Outcome>
+	<FlowDiagram.Footnote>
+		<BellIcon size={14} aria-hidden="true" />
+		A failed step pages the on-call
+	</FlowDiagram.Footnote>
+</FlowDiagram>`;
 
 /** What the preview registry reads: the source to show, and the diagram to draw. */
 export default {
@@ -54,13 +53,13 @@ export default {
 					{ title: "Test", code: "bun run test" },
 					{ title: "Ship", code: "sdxc deploy" },
 				]}
-				outcome="Deployed"
-				footnote={
-					<>
-						<BellIcon size={14} aria-hidden="true" />A failed step pages the on-call
-					</>
-				}
-			/>
+			>
+				<FlowDiagram.Outcome>Deployed</FlowDiagram.Outcome>
+				<FlowDiagram.Footnote>
+					<BellIcon size={14} aria-hidden="true" />
+					A failed step pages the on-call
+				</FlowDiagram.Footnote>
+			</FlowDiagram>
 		</div>
 	),
 };

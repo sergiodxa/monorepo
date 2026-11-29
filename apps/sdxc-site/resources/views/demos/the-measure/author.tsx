@@ -11,7 +11,7 @@ import { fg } from "@sdxc/u/color";
 import { raw } from "@sdxc/u/general";
 import { m, p } from "@sdxc/u/size";
 import { when } from "@sdxc/u/state";
-import { AuthorBand } from "@sdxc/ui/landing";
+import { AuthorBand, LandingHeader } from "@sdxc/ui/landing";
 
 import { renderNearView } from "~/resources/views/demos/near-view";
 import { SERIF } from "~/resources/views/demos/the-measure/type";
@@ -101,21 +101,20 @@ function Signature() {
  */
 export default function BookAuthor() {
 	return () => (
-		<AuthorBand
-			id="author"
-			mix={[renderNearView(630, 1140)]}
-			ruled
-			portrait={<Portrait />}
-			eyebrow="About the author"
-			title="Written by a type designer who ships code"
-			description={
-				<>
-					Odile Varga has drawn typefaces for fifteen years and built design systems for ten. She
-					wrote The Measure for the people she kept explaining it to:{" "}
-					<strong>the engineers who set the type</strong> that designers only drew.
-				</>
-			}
-			credentials={
+		<AuthorBand id="author" mix={[renderNearView(630, 1140)]} ruled>
+			<AuthorBand.Portrait>
+				<Portrait />
+			</AuthorBand.Portrait>
+			<AuthorBand.Copy>
+				<LandingHeader>
+					<LandingHeader.Eyebrow>About the author</LandingHeader.Eyebrow>
+					<LandingHeader.Title>Written by a type designer who ships code</LandingHeader.Title>
+					<LandingHeader.Description>
+						Odile Varga has drawn typefaces for fifteen years and built design systems for ten. She
+						wrote The Measure for the people she kept explaining it to:{" "}
+						<strong>the engineers who set the type</strong> that designers only drew.
+					</LandingHeader.Description>
+				</LandingHeader>
 				<ul
 					mix={[
 						m(0),
@@ -135,15 +134,33 @@ export default function BookAuthor() {
 						<li key={line}>{line}</li>
 					))}
 				</ul>
-			}
-			signature={<Signature />}
-			name="Odile Varga"
-			jobTitle="Type designer, Lisbon"
-			social={[
-				{ href: "/examples/book/odile", label: "Website", icon: <GlobeIcon /> },
-				{ href: "/examples/book/letters", label: "Newsletter", icon: <MailIcon /> },
-				{ href: "/examples/book/feed.xml", label: "RSS feed", icon: <RssIcon /> },
-			]}
-		/>
+				<AuthorBand.Byline>
+					<AuthorBand.Signature>
+						<Signature />
+					</AuthorBand.Signature>
+					<AuthorBand.Name>Odile Varga</AuthorBand.Name>
+					<AuthorBand.JobTitle>Type designer, Lisbon</AuthorBand.JobTitle>
+					<AuthorBand.Social>
+						<AuthorBand.SocialLink href="/examples/book/odile" aria-label="Website" title="Website">
+							<GlobeIcon />
+						</AuthorBand.SocialLink>
+						<AuthorBand.SocialLink
+							href="/examples/book/letters"
+							aria-label="Newsletter"
+							title="Newsletter"
+						>
+							<MailIcon />
+						</AuthorBand.SocialLink>
+						<AuthorBand.SocialLink
+							href="/examples/book/feed.xml"
+							aria-label="RSS feed"
+							title="RSS feed"
+						>
+							<RssIcon />
+						</AuthorBand.SocialLink>
+					</AuthorBand.Social>
+				</AuthorBand.Byline>
+			</AuthorBand.Copy>
+		</AuthorBand>
 	);
 }

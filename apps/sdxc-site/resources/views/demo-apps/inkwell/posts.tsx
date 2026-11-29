@@ -19,15 +19,14 @@ import { Badge, Button, Label, LinkButton, Select, TextField } from "@sdxc/ui";
 import { clearFiltersHref, setParamHref } from "@sdxc/ui/app";
 import { DetailSheet } from "@sdxc/ui/app/detail-sheet";
 import { Empty } from "@sdxc/ui/app/empty";
-import { FilterBar } from "@sdxc/ui/app/filter-bar";
 import { PageHeader } from "@sdxc/ui/app/page-header";
-import { SelectionBar } from "@sdxc/ui/app/selection-bar";
 import { Table } from "@sdxc/ui/app/table";
 import { HeadingScope } from "@sdxc/ui/heading-scope";
 
 import type { Post } from "~/resources/views/demo-apps/inkwell/data";
 import type { PostsQuery } from "~/resources/views/demo-apps/inkwell/posts-query";
 
+import { DemoFilterBar, DemoSelectionBar } from "~/resources/components/demo-list-bars";
 import DemoAppFrame from "~/resources/views/demo-apps/frame";
 import {
 	AUTHORS,
@@ -47,7 +46,7 @@ import {
 import { action, Byline, href, SerifTitle, SLUG } from "~/resources/views/demo-apps/inkwell/shell";
 
 /** The filter bar's strings. */
-const FILTER_LABELS: FilterBar.Labels = {
+const FILTER_LABELS: DemoFilterBar.Labels = {
 	toolbar: "Filter posts",
 	tabs: "Post status",
 	filters: "Filters",
@@ -55,7 +54,7 @@ const FILTER_LABELS: FilterBar.Labels = {
 	is: "is",
 	isAnyOf: "is any of",
 	clear: "Clear filters",
-	remove: (field, values) => `Remove ${field}: ${values}`,
+	remove: "Remove",
 	options: "View",
 };
 
@@ -119,16 +118,20 @@ export function PostsScreen(handle: Handle<PostsScreenProps>) {
 
 		return (
 			<div mix={[vstack({ gap: 4, align: "stretch" })]}>
-				<PageHeader
-					title={<SerifTitle>Posts</SerifTitle>}
-					description="Everything Lantern Review has published, queued or left in the drawer."
-					primaryAction={
+				<PageHeader>
+					<PageHeader.Title>
+						<SerifTitle>Posts</SerifTitle>
+					</PageHeader.Title>
+					<PageHeader.Actions>
 						<LinkButton href={href("posts/new")} color="brand" size="sm">
 							New post
 						</LinkButton>
-					}
-				/>
-				<FilterBar
+					</PageHeader.Actions>
+					<PageHeader.Description>
+						Everything Lantern Review has published, queued or left in the drawer.
+					</PageHeader.Description>
+				</PageHeader>
+				<DemoFilterBar
 					prefetch="intent"
 					id="posts-filters"
 					url={listUrl}
@@ -259,21 +262,14 @@ function PostsTable(handle: Handle<PostsTableProps>) {
 							<Table.Header>
 								<Table.Row>
 									<Table.SelectAll label="Select all posts" />
-									<Table.Column
-										href={sortHref(titleSort)}
-										sortDirection={columnSort(query.sort, "title")}
-									>
-										Title
+									<Table.Column sortDirection={columnSort(query.sort, "title")}>
+										<Table.SortLink href={sortHref(titleSort)}>Title</Table.SortLink>
 									</Table.Column>
 									<Table.Column mix={[wideOnly]}>Author</Table.Column>
 									<Table.Column>Status</Table.Column>
 									<Table.Column mix={[wideOnly]}>Tags</Table.Column>
-									<Table.Column
-										href={sortHref(dateSort)}
-										sortDirection={columnSort(query.sort, "date")}
-										mix={[wideOnly]}
-									>
-										Date
+									<Table.Column sortDirection={columnSort(query.sort, "date")} mix={[wideOnly]}>
+										<Table.SortLink href={sortHref(dateSort)}>Date</Table.SortLink>
 									</Table.Column>
 									<Table.ActionsColumn label="Actions" />
 								</Table.Row>
@@ -363,7 +359,7 @@ function PostsTable(handle: Handle<PostsTableProps>) {
 						</Table>
 					</Table.Container>
 				</div>
-				<SelectionBar
+				<DemoSelectionBar
 					target="posts-table"
 					form="posts-bulk"
 					pagination={{ summary: `Viewing 1–${rows.length} of ${rows.length}` }}
@@ -405,10 +401,10 @@ function PostsTable(handle: Handle<PostsTableProps>) {
  *
  * @param sort The list's sort param.
  * @param column The column's sort key.
- * @returns The column's direction, or `undefined` when another column sorts the list.
+ * @returns The column's direction, or `"none"` when another column sorts the list.
  */
-function columnSort(sort: string, column: "title" | "date"): Table.SortDirection | undefined {
-	if (sort.replace("-", "") !== column) return undefined;
+function columnSort(sort: string, column: "title" | "date"): Table.SortDirection | "none" {
+	if (sort.replace("-", "") !== column) return "none";
 	return sort.startsWith("-") ? "descending" : "ascending";
 }
 
@@ -440,18 +436,39 @@ function QuickEditSheet(handle: Handle<QuickEditSheetProps>) {
 		let closeHref = setParamHref(listUrl, "quick", null, ["page"]);
 
 		return (
-			<DetailSheet
-				id="quick-edit"
-				title={post.title}
-				description="Quick edit"
-				closeHref={closeHref}
-				position={
-					index === -1
-						? undefined
-						: { index: index + 1, total: rows.length, previousHref: at(-1), nextHref: at(1) }
-				}
-				labels={SHEET_LABELS}
-				footer={
+			<DetailSheet id="quick-edit">
+				<DetailSheet.Header>
+					<DetailSheet.Title>{post.title}</DetailSheet.Title>
+					<DetailSheet.Description>Quick edit</DetailSheet.Description>
+					<DetailSheet.Actions>
+						<DetailSheet.Controls
+							closeHref={closeHref}
+							position={
+								index === -1
+									? undefined
+									: { index: index + 1, total: rows.length, previousHref: at(-1), nextHref: at(1) }
+							}
+							labels={SHEET_LABELS}
+						/>
+					</DetailSheet.Actions>
+				</DetailSheet.Header>
+				<DetailSheet.Body>
+					{titleIssue || edited !== undefined ? (
+						<QuickEditForm
+							post={post}
+							back={listUrl.search}
+							titleIssue={titleIssue}
+							edited={edited}
+						/>
+					) : (
+						<DemoAppFrame
+							app={SLUG}
+							part={`posts/${post.id}/quick${listUrl.search}`}
+							fallback={<QuickEditPlaceholder />}
+						/>
+					)}
+				</DetailSheet.Body>
+				<DetailSheet.Footer>
 					<div mix={[hstack({ gap: 2, align: "center" }), raw({ flexWrap: "wrap" })]}>
 						<Button type="submit" form="quick-edit-form" color="brand" size="sm">
 							Update post
@@ -470,22 +487,7 @@ function QuickEditSheet(handle: Handle<QuickEditSheetProps>) {
 							Open editor
 						</LinkButton>
 					</div>
-				}
-			>
-				{titleIssue || edited !== undefined ? (
-					<QuickEditForm
-						post={post}
-						back={listUrl.search}
-						titleIssue={titleIssue}
-						edited={edited}
-					/>
-				) : (
-					<DemoAppFrame
-						app={SLUG}
-						part={`posts/${post.id}/quick${listUrl.search}`}
-						fallback={<QuickEditPlaceholder />}
-					/>
-				)}
+				</DetailSheet.Footer>
 			</DetailSheet>
 		);
 	};
@@ -516,21 +518,18 @@ export function QuickEditForm(handle: Handle<QuickEditFormProps>) {
 				mix={[vstack({ gap: 4, align: "stretch" })]}
 			>
 				<input type="hidden" name="back" value={back} />
-				<TextField
-					label="Title"
-					name="title"
-					defaultValue={shown.title}
-					errorMessage={titleIssue ? "Give the post a title, then update it again." : undefined}
-					required
-				/>
-				<TextField
-					label="Slug"
-					name="slug"
-					defaultValue={shown.slug}
-					description={`lanternreview.example/${post.slug}`}
-					parts={{ description: [truncate()] }}
-					pattern="[a-z0-9\-]+"
-				/>
+				<TextField name="title" defaultValue={shown.title} required>
+					<TextField.Label>Title</TextField.Label>
+					{titleIssue ? (
+						<TextField.Error>Give the post a title, then update it again.</TextField.Error>
+					) : null}
+				</TextField>
+				<TextField name="slug" defaultValue={shown.slug} pattern="[a-z0-9\-]+">
+					<TextField.Label>Slug</TextField.Label>
+					<TextField.Description mix={truncate()}>
+						{`lanternreview.example/${post.slug}`}
+					</TextField.Description>
+				</TextField>
 				<div mix={[vstack({ gap: 1.5, align: "stretch" })]}>
 					<Label htmlFor="quick-edit-status">Status</Label>
 					<Select id="quick-edit-status" name="status">

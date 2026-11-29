@@ -40,11 +40,11 @@ const FINANCE: Foundations = {
 		},
 		{
 			title: "Masked numbers only",
-			body: "`PaymentCard` takes the last four digits and draws the rest as dots, so a full number is never passed.",
+			body: "`PaymentCard.Number` takes the last four digits and draws the rest as dots, so a full number is never passed.",
 		},
 		{
 			title: "State in the name",
-			body: "A frozen card frosts over and its accessible name says frozen.",
+			body: "A `PaymentCard.Frozen` part frosts the card over; say frozen in the card's `label` too.",
 		},
 	],
 	roles:

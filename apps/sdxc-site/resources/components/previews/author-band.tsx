@@ -8,41 +8,54 @@
  */
 
 import { GlobeIcon, MailIcon, RssIcon } from "@sdxc/icons";
-import { AuthorBand, CheckList, CheckRow } from "@sdxc/ui/landing";
+import { AuthorBand, CheckList, CheckRow, LandingHeader } from "@sdxc/ui/landing";
 
 /** The source the page shows, matching the markup below. */
-const CODE = `<AuthorBand
-	portrait={<img src={portrait} alt="Odile Varga at her drafting table" />}
-	eyebrow="About the author"
-	title="Written by a type designer who ships code"
-	description={
-		<>
-			Odile Varga has drawn typefaces for fifteen years and built design systems for ten.
-			She wrote The Measure for <strong>the engineers who set the type</strong>.
-		</>
-	}
-	credentials={
+const CODE = `<AuthorBand>
+	<AuthorBand.Portrait>
+		<img src={portrait} alt="Odile Varga at her drafting table" />
+	</AuthorBand.Portrait>
+	<AuthorBand.Copy>
+		<LandingHeader>
+			<LandingHeader.Eyebrow>About the author</LandingHeader.Eyebrow>
+			<LandingHeader.Title>Written by a type designer who ships code</LandingHeader.Title>
+			<LandingHeader.Description>
+				Odile Varga has drawn typefaces for fifteen years and built design systems for ten.
+				She wrote The Measure for <strong>the engineers who set the type</strong>.
+			</LandingHeader.Description>
+		</LandingHeader>
 		<CheckList>
 			<CheckRow>Drew the Larch and Merrow type families</CheckRow>
 			<CheckRow>Built the design system behind three public banks</CheckRow>
 			<CheckRow>Has taught her typography workshop to 2,000 people</CheckRow>
 		</CheckList>
-	}
-	name="Odile Varga"
-	jobTitle="Type designer, Lisbon"
-	signature={<svg viewBox="0 0 160 56" aria-hidden="true">…</svg>}
-	social={[
-		{ href: "https://odile.type", label: "Website", icon: <GlobeIcon /> },
-		{ href: "https://odile.type/feed", label: "Newsletter", icon: <RssIcon /> },
-		{ href: "mailto:hello@odile.type", label: "Email", icon: <MailIcon /> },
-	]}
-	video={{
-		thumbnail: <img src={still} alt="" />,
-		title: "Why type is code",
-		duration: "2:13",
-		href: "/videos/intro",
-	}}
-/>`;
+		<AuthorBand.Byline>
+			<AuthorBand.Signature>
+				<svg viewBox="0 0 160 56" aria-hidden="true">…</svg>
+			</AuthorBand.Signature>
+			<AuthorBand.Name>Odile Varga</AuthorBand.Name>
+			<AuthorBand.JobTitle>Type designer, Lisbon</AuthorBand.JobTitle>
+			<AuthorBand.Social>
+				<AuthorBand.SocialLink href="https://odile.type" aria-label="Website" title="Website">
+					<GlobeIcon />
+				</AuthorBand.SocialLink>
+				<AuthorBand.SocialLink href="https://odile.type/feed" aria-label="Newsletter" title="Newsletter">
+					<RssIcon />
+				</AuthorBand.SocialLink>
+				<AuthorBand.SocialLink href="mailto:hello@odile.type" aria-label="Email" title="Email">
+					<MailIcon />
+				</AuthorBand.SocialLink>
+			</AuthorBand.Social>
+		</AuthorBand.Byline>
+		<AuthorBand.Video>
+			<AuthorBand.VideoLink href="/videos/intro">
+				<img src={still} alt="" />
+				<AuthorBand.VideoTitle>Why type is code</AuthorBand.VideoTitle>
+			</AuthorBand.VideoLink>
+			<AuthorBand.VideoCaption>Why type is code (2:13)</AuthorBand.VideoCaption>
+		</AuthorBand.Video>
+	</AuthorBand.Copy>
+</AuthorBand>`;
 
 /** A drawn 3:4 portrait in the brand tints, standing in for a photo. */
 function portrait() {
@@ -117,37 +130,50 @@ export default {
 	code: CODE,
 	viewports: true,
 	render: () => (
-		<AuthorBand
-			portrait={portrait()}
-			eyebrow="About the author"
-			title="Written by a type designer who ships code"
-			description={
-				<>
-					Odile Varga has drawn typefaces for fifteen years and built design systems for ten. She
-					wrote The Measure for <strong>the engineers who set the type</strong>.
-				</>
-			}
-			credentials={
+		<AuthorBand>
+			<AuthorBand.Portrait>{portrait()}</AuthorBand.Portrait>
+			<AuthorBand.Copy>
+				<LandingHeader>
+					<LandingHeader.Eyebrow>About the author</LandingHeader.Eyebrow>
+					<LandingHeader.Title>Written by a type designer who ships code</LandingHeader.Title>
+					<LandingHeader.Description>
+						Odile Varga has drawn typefaces for fifteen years and built design systems for ten. She
+						wrote The Measure for <strong>the engineers who set the type</strong>.
+					</LandingHeader.Description>
+				</LandingHeader>
 				<CheckList>
 					<CheckRow>Drew the Larch and Merrow type families</CheckRow>
 					<CheckRow>Built the design system behind three public banks</CheckRow>
 					<CheckRow>Has taught her typography workshop to 2,000 people</CheckRow>
 				</CheckList>
-			}
-			name="Odile Varga"
-			jobTitle="Type designer, Lisbon"
-			signature={signature()}
-			social={[
-				{ href: "/examples/odile", label: "Website", icon: <GlobeIcon /> },
-				{ href: "/examples/odile/feed", label: "Newsletter", icon: <RssIcon /> },
-				{ href: "mailto:hello@example.com", label: "Email", icon: <MailIcon /> },
-			]}
-			video={{
-				thumbnail: still(),
-				title: "Why type is code",
-				duration: "2:13",
-				href: "/examples/videos/intro",
-			}}
-		/>
+				<AuthorBand.Byline>
+					<AuthorBand.Signature>{signature()}</AuthorBand.Signature>
+					<AuthorBand.Name>Odile Varga</AuthorBand.Name>
+					<AuthorBand.JobTitle>Type designer, Lisbon</AuthorBand.JobTitle>
+					<AuthorBand.Social>
+						<AuthorBand.SocialLink href="/examples/odile" aria-label="Website" title="Website">
+							<GlobeIcon />
+						</AuthorBand.SocialLink>
+						<AuthorBand.SocialLink
+							href="/examples/odile/feed"
+							aria-label="Newsletter"
+							title="Newsletter"
+						>
+							<RssIcon />
+						</AuthorBand.SocialLink>
+						<AuthorBand.SocialLink href="mailto:hello@example.com" aria-label="Email" title="Email">
+							<MailIcon />
+						</AuthorBand.SocialLink>
+					</AuthorBand.Social>
+				</AuthorBand.Byline>
+				<AuthorBand.Video>
+					<AuthorBand.VideoLink href="/examples/videos/intro">
+						{still()}
+						<AuthorBand.VideoTitle>Why type is code</AuthorBand.VideoTitle>
+					</AuthorBand.VideoLink>
+					<AuthorBand.VideoCaption>Why type is code (2:13)</AuthorBand.VideoCaption>
+				</AuthorBand.Video>
+			</AuthorBand.Copy>
+		</AuthorBand>
 	),
 };

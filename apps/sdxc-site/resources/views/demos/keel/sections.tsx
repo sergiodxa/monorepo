@@ -212,52 +212,67 @@ const QUESTIONS = [
  */
 export function HeroSection() {
 	return () => (
-		<LandingHero
-			align="start"
-			mediaPlacement="below"
-			tone="grid"
-			entrance
-			title="Turn API usage into paid invoices"
-			description={
-				<>
+		<LandingHero tone="grid" entrance>
+			<LandingHero.Header>
+				<LandingHeader.Title>Turn API usage into paid invoices</LandingHeader.Title>
+				<LandingHeader.Description>
 					Keel meters every event your product emits, prices it on any plan you can describe and
 					sends the invoice on the first of the month, so{" "}
 					<strong>finance closes without asking engineering</strong>.
-				</>
-			}
-			actions={
-				<>
+				</LandingHeader.Description>
+				<LandingHeader.Actions>
 					<LinkButton href="#start" color="brand" mix={[landingCtaChrome()]}>
 						Start free
 					</LinkButton>
 					<LinkButton href="#product" variant="surface" mix={[landingCtaChrome()]}>
 						Read the quickstart
 					</LinkButton>
-				</>
-			}
-			release={<a href="#changelog">v4.2 · Spend alerts, Oct 28</a>}
-			media={
+				</LandingHeader.Actions>
+				<LandingHeader.Release>
+					<a href="#changelog">v4.2 · Spend alerts, Oct 28</a>
+				</LandingHeader.Release>
+			</LandingHero.Header>
+			<LandingHero.Media>
 				<div mix={[raw({ position: "relative" })]}>
 					<SegmentedStage name="keel-hero-views" aria-label="Keel product views" align="start">
-						<SegmentedStage.Item value="revenue" label="Revenue" defaultChecked>
-							<ProductFrame lights title="Revenue" url="app.keel.dev">
-								<RevenueBoard />
-							</ProductFrame>
+						<SegmentedStage.Item value="revenue" defaultChecked>
+							<SegmentedStage.Label>Revenue</SegmentedStage.Label>
+							<SegmentedStage.Panel>
+								<ProductFrame>
+									<ProductFrame.Chrome>
+										<ProductFrame.Lights />
+										<ProductFrame.Title>Revenue</ProductFrame.Title>
+										<ProductFrame.Url>app.keel.dev</ProductFrame.Url>
+									</ProductFrame.Chrome>
+									<ProductFrame.Body>
+										<RevenueBoard />
+									</ProductFrame.Body>
+								</ProductFrame>
+							</SegmentedStage.Panel>
 						</SegmentedStage.Item>
-						<SegmentedStage.Item value="meters" label="Meters">
-							<MetersPanel />
+						<SegmentedStage.Item value="meters">
+							<SegmentedStage.Label>Meters</SegmentedStage.Label>
+							<SegmentedStage.Panel>
+								<MetersPanel />
+							</SegmentedStage.Panel>
 						</SegmentedStage.Item>
-						<SegmentedStage.Item value="api" label="API">
-							<CodeStage variant="slab" title="track-usage.ts" language="ts" lineNumbers>
-								{TRACK_USAGE_TS}
-							</CodeStage>
+						<SegmentedStage.Item value="api">
+							<SegmentedStage.Label>API</SegmentedStage.Label>
+							<SegmentedStage.Panel>
+								<CodeStage variant="slab" language="ts" lineNumbers>
+									<CodeStage.Header>
+										<CodeStage.Title>track-usage.ts</CodeStage.Title>
+									</CodeStage.Header>
+									<CodeStage.Body>{TRACK_USAGE_TS}</CodeStage.Body>
+								</CodeStage>
+							</SegmentedStage.Panel>
 						</SegmentedStage.Item>
 					</SegmentedStage>
 					<Crosshair corner="end-start" size="md" />
 					<Crosshair corner="end-end" size="md" />
 				</div>
-			}
-		/>
+			</LandingHero.Media>
+		</LandingHero>
 	);
 }
 
@@ -269,10 +284,13 @@ export function HeroSection() {
 export function CustomersStrip() {
 	return () => (
 		<Rails ruled marks="corners" spacing="compact">
-			<LogoCloud layout="ruled" label="Billing for API-first companies like" muted>
-				{CUSTOMERS.map((customer) => (
-					<CustomerMark key={customer.name} name={customer.name} glyph={customer.glyph} />
-				))}
+			<LogoCloud layout="ruled" muted>
+				<LogoCloud.Label>Billing for API-first companies like</LogoCloud.Label>
+				<LogoCloud.Marks>
+					{CUSTOMERS.map((customer) => (
+						<CustomerMark key={customer.name} name={customer.name} glyph={customer.glyph} />
+					))}
+				</LogoCloud.Marks>
 			</LogoCloud>
 		</Rails>
 	);
@@ -290,18 +308,14 @@ export function MeteringChapter() {
 			<HeadingScope level={2}>
 				<Split>
 					<Split.Copy>
-						<LandingHeader
-							mix={[raw({ "--ui-landing-header-end": "2rem" })]}
-							eyebrow="01 / Metering"
-							description={
-								<>
-									One call per event, from any language. Keel{" "}
-									<strong>deduplicates, aggregates and keeps every event</strong> for seven years,
-									so each invoice line traces back to the requests behind it.
-								</>
-							}
-						>
-							Send events, Keel does the math
+						<LandingHeader mix={[raw({ "--ui-landing-header-end": "2rem" })]}>
+							<LandingHeader.Eyebrow>01 / Metering</LandingHeader.Eyebrow>
+							<LandingHeader.Title>Send events, Keel does the math</LandingHeader.Title>
+							<LandingHeader.Description>
+								One call per event, from any language. Keel{" "}
+								<strong>deduplicates, aggregates and keeps every event</strong> for seven years, so
+								each invoice line traces back to the requests behind it.
+							</LandingHeader.Description>
 						</LandingHeader>
 						<CheckList>
 							<CheckRow>Idempotency keys drop retried events</CheckRow>
@@ -310,16 +324,28 @@ export function MeteringChapter() {
 						</CheckList>
 					</Split.Copy>
 					<Split.Media>
-						<CodeStage
-							variant="code"
-							lineNumbers
-							name="keel-track-usage"
-							tabs={[
-								{ label: "node.ts", content: TRACK_USAGE_TS, language: "ts" },
-								{ label: "worker.py", content: TRACK_USAGE_PY, language: "py" },
-								{ label: "curl.sh", content: TRACK_USAGE_SH, language: "sh" },
-							]}
-						/>
+						<CodeStage variant="code" lineNumbers name="keel-track-usage">
+							<CodeStage.Header>
+								<CodeStage.Tabs>
+									<CodeStage.Tab value="node" defaultChecked>
+										node.ts
+									</CodeStage.Tab>
+									<CodeStage.Tab value="python">worker.py</CodeStage.Tab>
+									<CodeStage.Tab value="curl">curl.sh</CodeStage.Tab>
+								</CodeStage.Tabs>
+							</CodeStage.Header>
+							<CodeStage.Panels>
+								<CodeStage.Panel value="node" language="ts">
+									{TRACK_USAGE_TS}
+								</CodeStage.Panel>
+								<CodeStage.Panel value="python" language="py">
+									{TRACK_USAGE_PY}
+								</CodeStage.Panel>
+								<CodeStage.Panel value="curl" language="sh">
+									{TRACK_USAGE_SH}
+								</CodeStage.Panel>
+							</CodeStage.Panels>
+						</CodeStage>
 					</Split.Media>
 				</Split>
 			</HeadingScope>
@@ -336,10 +362,22 @@ export function FiguresStrip() {
 	return () => (
 		<Rails ruled marks="corners" spacing="compact">
 			<StatStrip size="display" variant="gap">
-				<StatStrip.Item label="Billed through Keel last year">$2.4B</StatStrip.Item>
-				<StatStrip.Item label="Usage events metered each month">41B</StatStrip.Item>
-				<StatStrip.Item label="Median days from contract to first invoice">18</StatStrip.Item>
-				<StatStrip.Item label="Fewer failed payments after recovery">37%</StatStrip.Item>
+				<StatStrip.Item>
+					<StatStrip.Figure>$2.4B</StatStrip.Figure>
+					<StatStrip.Label>Billed through Keel last year</StatStrip.Label>
+				</StatStrip.Item>
+				<StatStrip.Item>
+					<StatStrip.Figure>41B</StatStrip.Figure>
+					<StatStrip.Label>Usage events metered each month</StatStrip.Label>
+				</StatStrip.Item>
+				<StatStrip.Item>
+					<StatStrip.Figure>18</StatStrip.Figure>
+					<StatStrip.Label>Median days from contract to first invoice</StatStrip.Label>
+				</StatStrip.Item>
+				<StatStrip.Item>
+					<StatStrip.Figure>37%</StatStrip.Figure>
+					<StatStrip.Label>Fewer failed payments after recovery</StatStrip.Label>
+				</StatStrip.Item>
 			</StatStrip>
 		</Rails>
 	);
@@ -359,50 +397,65 @@ export function WorkflowBand() {
 			layout="stage"
 			tone="inverse"
 			inset
-			eyebrow="02 / Workflow"
-			title="From raw events to paid invoices"
-			description={
-				<>
-					Four steps run on their own every month, and you can inspect each one{" "}
-					<strong>before a customer sees it</strong>.
-				</>
-			}
 			stageLabel="A billing month in Keel"
 		>
-			<TabbedStage.Item
-				value="meter"
-				label="Meter the usage"
-				description="Events stream into meters that count, sum or take the peak, per customer and per day."
-				defaultChecked
-			>
-				<MetersPanel />
-			</TabbedStage.Item>
-			<TabbedStage.Item
-				value="price"
-				label="Price it on any plan"
-				description={
-					<>
-						Flat, tiered, graduated or committed spend with overages. Preview a plan on{" "}
-						<strong>last month's real usage</strong> before you publish it.
-					</>
-				}
-			>
-				<PricePanel />
-			</TabbedStage.Item>
-			<TabbedStage.Item
-				value="invoice"
-				label="Send the invoice"
-				description="Invoices finalize on the first with tax, currency and every line itemized, then go out by email and API."
-			>
-				<InvoicePanel />
-			</TabbedStage.Item>
-			<TabbedStage.Item
-				value="collect"
-				label="Collect what's owed"
-				description="A declined card retries on the customer's payday and sends one reminder, never a flood."
-			>
-				<RecoveryPanel />
-			</TabbedStage.Item>
+			<LandingHeader>
+				<LandingHeader.Eyebrow>02 / Workflow</LandingHeader.Eyebrow>
+				<LandingHeader.Title>From raw events to paid invoices</LandingHeader.Title>
+				<LandingHeader.Description>
+					Four steps run on their own every month, and you can inspect each one{" "}
+					<strong>before a customer sees it</strong>.
+				</LandingHeader.Description>
+			</LandingHeader>
+			<FeatureBand.Body>
+				<TabbedStage.Item value="meter" defaultChecked>
+					<TabbedStage.Tab>
+						<TabbedStage.Label>Meter the usage</TabbedStage.Label>
+						<TabbedStage.Description>
+							Events stream into meters that count, sum or take the peak, per customer and per day.
+						</TabbedStage.Description>
+					</TabbedStage.Tab>
+					<TabbedStage.Panel>
+						<MetersPanel />
+					</TabbedStage.Panel>
+				</TabbedStage.Item>
+				<TabbedStage.Item value="price">
+					<TabbedStage.Tab>
+						<TabbedStage.Label>Price it on any plan</TabbedStage.Label>
+						<TabbedStage.Description>
+							Flat, tiered, graduated or committed spend with overages. Preview a plan on{" "}
+							<strong>last month's real usage</strong> before you publish it.
+						</TabbedStage.Description>
+					</TabbedStage.Tab>
+					<TabbedStage.Panel>
+						<PricePanel />
+					</TabbedStage.Panel>
+				</TabbedStage.Item>
+				<TabbedStage.Item value="invoice">
+					<TabbedStage.Tab>
+						<TabbedStage.Label>Send the invoice</TabbedStage.Label>
+						<TabbedStage.Description>
+							Invoices finalize on the first with tax, currency and every line itemized, then go out
+							by email and API.
+						</TabbedStage.Description>
+					</TabbedStage.Tab>
+					<TabbedStage.Panel>
+						<InvoicePanel />
+					</TabbedStage.Panel>
+				</TabbedStage.Item>
+				<TabbedStage.Item value="collect">
+					<TabbedStage.Tab>
+						<TabbedStage.Label>Collect what's owed</TabbedStage.Label>
+						<TabbedStage.Description>
+							A declined card retries on the customer's payday and sends one reminder, never a
+							flood.
+						</TabbedStage.Description>
+					</TabbedStage.Tab>
+					<TabbedStage.Panel>
+						<RecoveryPanel />
+					</TabbedStage.Panel>
+				</TabbedStage.Item>
+			</FeatureBand.Body>
 		</FeatureBand>
 	);
 }
@@ -417,17 +470,13 @@ export function PlatformChapter() {
 	return () => (
 		<Rails id="platform" ruled marks="corners" mix={[renderNearView(1145)]}>
 			<HeadingScope level={2}>
-				<LandingHeader
-					layout="split"
-					eyebrow="03 / Platform"
-					description={
-						<>
-							The parts of billing nobody wants to build twice,{" "}
-							<strong>shipped and maintained</strong> so your team works on the product.
-						</>
-					}
-				>
-					Everything after the meter
+				<LandingHeader layout="split">
+					<LandingHeader.Eyebrow>03 / Platform</LandingHeader.Eyebrow>
+					<LandingHeader.Title>Everything after the meter</LandingHeader.Title>
+					<LandingHeader.Description>
+						The parts of billing nobody wants to build twice,{" "}
+						<strong>shipped and maintained</strong> so your team works on the product.
+					</LandingHeader.Description>
 				</LandingHeader>
 				<Bento columns={3}>
 					<Bento.Cell>
@@ -496,16 +545,13 @@ export function SecurityChapter() {
 	return () => (
 		<Rails id="security" ruled marks="corners" mix={[renderNearView(800, 1300)]}>
 			<HeadingScope level={2}>
-				<LandingHeader
-					eyebrow="04 / Security"
-					description={
-						<>
-							Billing data is financial data. Keel is held to the same controls as{" "}
-							<strong>the ledger it feeds</strong>.
-						</>
-					}
-				>
-					Built to pass your audit
+				<LandingHeader>
+					<LandingHeader.Eyebrow>04 / Security</LandingHeader.Eyebrow>
+					<LandingHeader.Title>Built to pass your audit</LandingHeader.Title>
+					<LandingHeader.Description>
+						Billing data is financial data. Keel is held to the same controls as{" "}
+						<strong>the ledger it feeds</strong>.
+					</LandingHeader.Description>
 				</LandingHeader>
 				<Feature.Grid variant="list" columns={3}>
 					<Feature>
@@ -580,9 +626,9 @@ export function ChangelogSection() {
 	return () => (
 		<Rails id="changelog" ruled marks="corners">
 			<HeadingScope level={2}>
-				<ChangelogStrip
-					title="Changelog"
-					action={
+				<ChangelogStrip>
+					<ChangelogStrip.Header>
+						<ChangelogStrip.Title>Changelog</ChangelogStrip.Title>
 						<a
 							href="#changelog"
 							mix={[hstack({ gap: 1.5, align: "center" }), font("mono"), text("sm")]}
@@ -593,18 +639,20 @@ export function ChangelogSection() {
 								mix={[raw({ inlineSize: "1em", blockSize: "1em" })]}
 							/>
 						</a>
-					}
-				>
-					{RELEASES.map((release) => (
-						<ChangelogStrip.Entry
-							key={release.dateTime}
-							dateTime={release.dateTime}
-							date={release.date}
-							title={release.title}
-						>
-							{release.body}
-						</ChangelogStrip.Entry>
-					))}
+					</ChangelogStrip.Header>
+					<ChangelogStrip.List>
+						{RELEASES.map((release) => (
+							<ChangelogStrip.Entry key={release.dateTime}>
+								<ChangelogStrip.Body>
+									<ChangelogStrip.Date dateTime={release.dateTime}>
+										{release.date}
+									</ChangelogStrip.Date>
+									<ChangelogStrip.EntryTitle>{release.title}</ChangelogStrip.EntryTitle>
+									<ChangelogStrip.Summary>{release.body}</ChangelogStrip.Summary>
+								</ChangelogStrip.Body>
+							</ChangelogStrip.Entry>
+						))}
+					</ChangelogStrip.List>
 				</ChangelogStrip>
 			</HeadingScope>
 		</Rails>
@@ -619,39 +667,41 @@ export function ChangelogSection() {
  */
 export function TestimonialSection() {
 	return () => (
-		<TestimonialBand
-			id="customers"
-			mix={[renderNearView(990, 1545)]}
-			tone="tinted"
-			columns={2}
-			eyebrow="05 / Customers"
-			title="Finance and engineering agree"
-			description="Teams that bill for usage moved off homegrown billing, and nobody asked to go back."
-			featured={
-				<TestimonialBand.Quote
-					variant="featured"
-					name="Amara Okafor"
-					jobTitle="Head of Finance, Orbitkit"
-					avatar="AO"
-					logo={<CustomerMark name="Orbitkit" glyph="orbit" />}
-					href="#customers"
-					linkLabel="Read the Orbitkit story"
-				>
+		<TestimonialBand id="customers" mix={[renderNearView(990, 1545)]} tone="tinted" columns={2}>
+			<LandingHeader>
+				<LandingHeader.Eyebrow>05 / Customers</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Finance and engineering agree</LandingHeader.Title>
+				<LandingHeader.Description>
+					Teams that bill for usage moved off homegrown billing, and nobody asked to go back.
+				</LandingHeader.Description>
+			</LandingHeader>
+			<TestimonialBand.Quote variant="featured">
+				<TestimonialBand.Logo>
+					<CustomerMark name="Orbitkit" glyph="orbit" />
+				</TestimonialBand.Logo>
+				<TestimonialBand.Text>
 					We closed October in two days instead of nine. Every invoice line links back to the
 					requests behind it, so <strong>audit questions take minutes</strong> now.
-				</TestimonialBand.Quote>
-			}
-		>
-			{QUOTES.map((quote) => (
-				<TestimonialBand.Quote
-					key={quote.name}
-					name={quote.name}
-					jobTitle={quote.jobTitle}
-					avatar={quote.initials}
-				>
-					{quote.quote}
-				</TestimonialBand.Quote>
-			))}
+				</TestimonialBand.Text>
+				<TestimonialBand.Caption>
+					<TestimonialBand.Avatar>AO</TestimonialBand.Avatar>
+					<TestimonialBand.Name>Amara Okafor</TestimonialBand.Name>
+					<TestimonialBand.JobTitle>Head of Finance, Orbitkit</TestimonialBand.JobTitle>
+				</TestimonialBand.Caption>
+				<TestimonialBand.Link href="#customers">Read the Orbitkit story</TestimonialBand.Link>
+			</TestimonialBand.Quote>
+			<TestimonialBand.Quotes>
+				{QUOTES.map((quote) => (
+					<TestimonialBand.Quote key={quote.name}>
+						<TestimonialBand.Text>{quote.quote}</TestimonialBand.Text>
+						<TestimonialBand.Caption>
+							<TestimonialBand.Avatar>{quote.initials}</TestimonialBand.Avatar>
+							<TestimonialBand.Name>{quote.name}</TestimonialBand.Name>
+							<TestimonialBand.JobTitle>{quote.jobTitle}</TestimonialBand.JobTitle>
+						</TestimonialBand.Caption>
+					</TestimonialBand.Quote>
+				))}
+			</TestimonialBand.Quotes>
 		</TestimonialBand>
 	);
 }
@@ -664,78 +714,84 @@ export function TestimonialSection() {
  */
 export function PricingSection() {
 	return () => (
-		<PricingBand
-			id="pricing"
-			mix={[renderNearView(745, 1685)]}
-			eyebrow="06 / Pricing"
-			title="Pay as your revenue grows"
-			description={
-				<>
+		<PricingBand id="pricing" mix={[renderNearView(745, 1685)]}>
+			<LandingHeader>
+				<LandingHeader.Eyebrow>06 / Pricing</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Pay as your revenue grows</LandingHeader.Title>
+				<LandingHeader.Description>
 					Every plan meters without limits. You pay a share of <strong>what Keel bills</strong>,
 					never for seats.
-				</>
-			}
-		>
-			<PricingBand.Plan
-				name="Starter"
-				price="$0"
-				period="/month"
-				description="For a first usage-priced product, until it bills $10k a month."
-				features={
-					<>
+				</LandingHeader.Description>
+			</LandingHeader>
+			<PricingBand.Plans>
+				<PricingBand.Plan>
+					<PricingBand.PlanHeader>
+						<PricingBand.Name>Starter</PricingBand.Name>
+					</PricingBand.PlanHeader>
+					<PricingBand.Price>
+						$0<PricingBand.Period>/month</PricingBand.Period>
+					</PricingBand.Price>
+					<PricingBand.Description>
+						For a first usage-priced product, until it bills $10k a month.
+					</PricingBand.Description>
+					<CheckList>
 						<CheckRow>Unlimited events and meters</CheckRow>
 						<CheckRow>Tiered and graduated pricing</CheckRow>
 						<CheckRow>Invoices in 135 currencies</CheckRow>
 						<CheckRow>Sandbox workspace</CheckRow>
-					</>
-				}
-				action={
-					<LinkButton href="#start" variant="surface">
-						Start free
-					</LinkButton>
-				}
-			/>
-			<PricingBand.Plan
-				name="Growth"
-				price="0.5%"
-				period="of billed revenue"
-				featured
-				badge={<Badge color="brand">Most popular</Badge>}
-				description="For a team selling usage plans to hundreds of customers."
-				features={
-					<>
+					</CheckList>
+					<PricingBand.Action>
+						<LinkButton href="#start" variant="surface">
+							Start free
+						</LinkButton>
+					</PricingBand.Action>
+				</PricingBand.Plan>
+				<PricingBand.Plan featured>
+					<PricingBand.PlanHeader>
+						<PricingBand.Name>Growth</PricingBand.Name>
+						<Badge color="brand">Most popular</Badge>
+					</PricingBand.PlanHeader>
+					<PricingBand.Price>
+						0.5%<PricingBand.Period>of billed revenue</PricingBand.Period>
+					</PricingBand.Price>
+					<PricingBand.Description>
+						For a team selling usage plans to hundreds of customers.
+					</PricingBand.Description>
+					<CheckList>
 						<CheckRow>Everything in Starter</CheckRow>
 						<CheckRow>Customer portal on your domain</CheckRow>
 						<CheckRow>Tax in 60 countries</CheckRow>
 						<CheckRow>Payday-aware payment recovery</CheckRow>
 						<CheckRow>SSO and audit log</CheckRow>
-					</>
-				}
-				action={
-					<LinkButton href="#start" color="brand">
-						Start a 30-day trial
-					</LinkButton>
-				}
-			/>
-			<PricingBand.Plan
-				name="Scale"
-				price="Custom"
-				description="For companies billing millions a month on committed contracts."
-				features={
-					<>
+					</CheckList>
+					<PricingBand.Action>
+						<LinkButton href="#start" color="brand">
+							Start a 30-day trial
+						</LinkButton>
+					</PricingBand.Action>
+				</PricingBand.Plan>
+				<PricingBand.Plan>
+					<PricingBand.PlanHeader>
+						<PricingBand.Name>Scale</PricingBand.Name>
+					</PricingBand.PlanHeader>
+					<PricingBand.Price>Custom</PricingBand.Price>
+					<PricingBand.Description>
+						For companies billing millions a month on committed contracts.
+					</PricingBand.Description>
+					<CheckList>
 						<CheckRow>Everything in Growth</CheckRow>
 						<CheckRow>Volume pricing on billed revenue</CheckRow>
 						<CheckRow>Revenue recognition</CheckRow>
 						<CheckRow>EU or US data residency</CheckRow>
 						<CheckRow>A named billing engineer</CheckRow>
-					</>
-				}
-				action={
-					<LinkButton href="#start" variant="surface">
-						Talk to sales
-					</LinkButton>
-				}
-			/>
+					</CheckList>
+					<PricingBand.Action>
+						<LinkButton href="#start" variant="surface">
+							Talk to sales
+						</LinkButton>
+					</PricingBand.Action>
+				</PricingBand.Plan>
+			</PricingBand.Plans>
 		</PricingBand>
 	);
 }
@@ -748,29 +804,31 @@ export function PricingSection() {
  */
 export function FaqSection() {
 	return () => (
-		<FaqBand
-			id="faq"
-			ruled
-			columns={2}
-			eyebrow="07 / FAQ"
-			title="Questions, answered"
-			description="What finance and engineering teams ask before they move billing to Keel."
-		>
-			{QUESTIONS.map((column, index) => (
-				<Accordion key={index}>
-					{column.map(([question, answer]) => (
-						<Accordion.Item key={question} name="keel-faq">
-							<Accordion.Trigger>
-								{question}
-								<ChevronDownIcon data-slot="icon" aria-hidden="true" />
-							</Accordion.Trigger>
-							<Accordion.Content>
-								<p>{answer}</p>
-							</Accordion.Content>
-						</Accordion.Item>
-					))}
-				</Accordion>
-			))}
+		<FaqBand id="faq" ruled columns={2}>
+			<LandingHeader>
+				<LandingHeader.Eyebrow>07 / FAQ</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Questions, answered</LandingHeader.Title>
+				<LandingHeader.Description>
+					What finance and engineering teams ask before they move billing to Keel.
+				</LandingHeader.Description>
+			</LandingHeader>
+			<FaqBand.Questions>
+				{QUESTIONS.map((column, index) => (
+					<Accordion key={index}>
+						{column.map(([question, answer]) => (
+							<Accordion.Item key={question} name="keel-faq">
+								<Accordion.Trigger>
+									{question}
+									<ChevronDownIcon data-slot="icon" aria-hidden="true" />
+								</Accordion.Trigger>
+								<Accordion.Content>
+									<p>{answer}</p>
+								</Accordion.Content>
+							</Accordion.Item>
+						))}
+					</Accordion>
+				))}
+			</FaqBand.Questions>
 		</FaqBand>
 	);
 }
@@ -783,22 +841,22 @@ export function FaqSection() {
  */
 export function ClosingBand() {
 	return () => (
-		<ClosingCta
-			id="start"
-			tone="inverse"
-			inset
-			title="Ship usage pricing this sprint"
-			description="Send your first event in ten minutes and invoice real customers when you are ready. Starter is free until you bill $10k a month."
-			actions={
-				<>
+		<ClosingCta id="start" tone="inverse" inset>
+			<LandingHeader layout="center">
+				<LandingHeader.Title>Ship usage pricing this sprint</LandingHeader.Title>
+				<LandingHeader.Description>
+					Send your first event in ten minutes and invoice real customers when you are ready.
+					Starter is free until you bill $10k a month.
+				</LandingHeader.Description>
+				<LandingHeader.Actions>
 					<LinkButton href="#top" color="brand" mix={[landingCtaChrome()]}>
 						Start free
 					</LinkButton>
 					<LinkButton href="#faq" variant="surface" mix={[landingCtaChrome()]}>
 						Talk to sales
 					</LinkButton>
-				</>
-			}
-		/>
+				</LandingHeader.Actions>
+			</LandingHeader>
+		</ClosingCta>
 	);
 }

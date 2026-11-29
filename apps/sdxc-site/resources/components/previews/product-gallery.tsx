@@ -12,12 +12,27 @@ import { raw } from "@sdxc/u/general";
 import { ProductGallery } from "@sdxc/ui/commerce/product-gallery";
 
 /** The source the page shows. */
-const CODE = `<ProductGallery
-	images={poster.images.map((image) => ({ id: image.id, alt: image.alt, href: \`?image=\${image.id}\`, media: <img src={image.src} alt="" /> }))}
-	current={url.searchParams.get("image") ?? "front"}
-	lightbox="poster-photos"
-	labels={{ zoom: "Zoom", image: "Image {n} of {total}" }}
-/>
+const CODE = `<ProductGallery>
+	<ProductGallery.Thumbnails>
+		{images.map((image, index) => (
+			<ProductGallery.Thumbnail href={\`?image=\${image.id}\`} current={index === shown} aria-label={image.alt}>
+				<img src={image.src} alt="" />
+			</ProductGallery.Thumbnail>
+		))}
+	</ProductGallery.Thumbnails>
+	<ProductGallery.Stage aria-label={images[shown].alt}><img src={images[shown].src} alt="" /></ProductGallery.Stage>
+	<ProductGallery.Zoom lightbox="poster-photos" index={shown} aria-label="Zoom" />
+	<ProductGallery.Strip>
+		{images.map((image, index) => (
+			<ProductGallery.Slide index={index} current={index === shown} aria-label={\`\${image.alt}, image \${index + 1} of \${images.length}\`}>
+				<img src={image.src} alt="" />
+			</ProductGallery.Slide>
+		))}
+	</ProductGallery.Strip>
+	<ProductGallery.Dots>
+		{images.map((image, index) => <ProductGallery.Dot index={index} current={index === shown} title={image.alt} />)}
+	</ProductGallery.Dots>
+</ProductGallery>
 <Lightbox id="poster-photos" label="Photos of Dune at dusk" photos={poster.images} />`;
 
 /** One drawn view of the poster: alone, in its frame, or a close detail. */
@@ -50,25 +65,50 @@ function View(handle: Handle<{ view: "front" | "framed" | "detail" }>) {
 	};
 }
 
-/** The poster's pictures. */
-const IMAGES: ProductGallery.Image[] = (["front", "framed", "detail"] as const).map((view) => ({
-	id: view,
-	alt: `Dune at dusk, ${view}`,
-	href: `/examples/shop/dune?image=${view}`,
-	media: <View view={view} />,
-}));
+/** The poster's views. */
+const VIEWS = ["front", "framed", "detail"] as const;
 
 /** What the preview registry reads: the source to show, and the markup to draw. */
 export default {
 	code: CODE,
 	render: () => (
 		<div mix={[raw({ inlineSize: "100%", maxInlineSize: "24rem", paddingBlock: "1rem" })]}>
-			<ProductGallery
-				images={IMAGES}
-				current="front"
-				background="oklch(0.95 0.01 80)"
-				labels={{ zoom: "Zoom", image: "Image {n} of {total}" }}
-			/>
+			<ProductGallery background="oklch(0.95 0.01 80)">
+				<ProductGallery.Thumbnails>
+					{VIEWS.map((view, index) => (
+						<ProductGallery.Thumbnail
+							href={`/examples/shop/dune?image=${view}`}
+							current={index === 0}
+							aria-label={`Dune at dusk, ${view}`}
+						>
+							<View view={view} />
+						</ProductGallery.Thumbnail>
+					))}
+				</ProductGallery.Thumbnails>
+				<ProductGallery.Stage aria-label="Dune at dusk, front">
+					<View view="front" />
+				</ProductGallery.Stage>
+				<ProductGallery.Strip>
+					{VIEWS.map((view, index) => (
+						<ProductGallery.Slide
+							index={index}
+							current={index === 0}
+							aria-label={`Dune at dusk, ${view}, Image ${index + 1} of ${VIEWS.length}`}
+						>
+							<View view={view} />
+						</ProductGallery.Slide>
+					))}
+				</ProductGallery.Strip>
+				<ProductGallery.Dots>
+					{VIEWS.map((view, index) => (
+						<ProductGallery.Dot
+							index={index}
+							current={index === 0}
+							title={`Dune at dusk, ${view}`}
+						/>
+					))}
+				</ProductGallery.Dots>
+			</ProductGallery>
 		</div>
 	),
 };

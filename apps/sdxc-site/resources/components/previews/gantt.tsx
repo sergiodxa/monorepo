@@ -12,12 +12,37 @@ import { Gantt } from "@sdxc/ui/app/gantt";
 
 /** The source the page shows, matching the markup below apart from the preview's frame. */
 const CODE = `<Gantt label="Roadmap" start="2026-09-01" end="2027-02-28" today="2026-11-12" labels={labels}>
-	<Gantt.Group title="Q4 2026">
-		<Gantt.Item name="Checkout v2" start="2026-09-14" end="2026-12-11" progress={0.7} />
-		<Gantt.Item name="Search revamp" start="2026-09-07" end="2026-11-06" projectedEnd="2026-11-25" progress={0.85} />
+	<Gantt.Group>
+		<Gantt.GroupHeader>
+			<Gantt.GroupTitle>Q4 2026</Gantt.GroupTitle>
+		</Gantt.GroupHeader>
+		<Gantt.GroupItems>
+			<Gantt.Item start="2026-09-14" end="2026-12-11" progress={0.7}>
+				<Gantt.ItemLabel>
+					<Gantt.ItemName>Checkout v2</Gantt.ItemName>
+				</Gantt.ItemLabel>
+				<Gantt.ItemBar>Checkout v2</Gantt.ItemBar>
+			</Gantt.Item>
+			<Gantt.Item start="2026-09-07" end="2026-11-06" projectedEnd="2026-11-25" progress={0.85}>
+				<Gantt.ItemLabel>
+					<Gantt.ItemName>Search revamp</Gantt.ItemName>
+				</Gantt.ItemLabel>
+				<Gantt.ItemBar>Search revamp</Gantt.ItemBar>
+			</Gantt.Item>
+		</Gantt.GroupItems>
 	</Gantt.Group>
-	<Gantt.Group title="Q1 2027">
-		<Gantt.Item name="Design tokens" start="2026-12-07" end="2027-02-19" />
+	<Gantt.Group>
+		<Gantt.GroupHeader>
+			<Gantt.GroupTitle>Q1 2027</Gantt.GroupTitle>
+		</Gantt.GroupHeader>
+		<Gantt.GroupItems>
+			<Gantt.Item start="2026-12-07" end="2027-02-19">
+				<Gantt.ItemLabel>
+					<Gantt.ItemName>Design tokens</Gantt.ItemName>
+				</Gantt.ItemLabel>
+				<Gantt.ItemBar>Design tokens</Gantt.ItemBar>
+			</Gantt.Item>
+		</Gantt.GroupItems>
 	</Gantt.Group>
 </Gantt>`;
 
@@ -55,19 +80,48 @@ export default {
 				labels={LABELS}
 				mix={[raw({ flex: "1 1 auto" })]}
 			>
-				<Gantt.Group title="Q4 2026">
-					<Gantt.Item name="Checkout v2" start="2026-09-14" end="2026-12-11" progress={0.7} />
-					<Gantt.Item
-						name="Search revamp"
-						start="2026-09-07"
-						end="2026-11-06"
-						projectedEnd="2026-11-25"
-						progress={0.85}
-					/>
+				<Gantt.Group>
+					<Gantt.GroupHeader>
+						<Gantt.GroupTitle>Q4 2026</Gantt.GroupTitle>
+					</Gantt.GroupHeader>
+					<Gantt.GroupItems>
+						<Gantt.Item start="2026-09-14" end="2026-12-11" progress={0.7}>
+							<Gantt.ItemLabel>
+								<Gantt.ItemName>Checkout v2</Gantt.ItemName>
+							</Gantt.ItemLabel>
+							<Gantt.ItemBar>Checkout v2</Gantt.ItemBar>
+						</Gantt.Item>
+						<Gantt.Item
+							start="2026-09-07"
+							end="2026-11-06"
+							projectedEnd="2026-11-25"
+							progress={0.85}
+						>
+							<Gantt.ItemLabel>
+								<Gantt.ItemName>Search revamp</Gantt.ItemName>
+							</Gantt.ItemLabel>
+							<Gantt.ItemBar>Search revamp</Gantt.ItemBar>
+						</Gantt.Item>
+					</Gantt.GroupItems>
 				</Gantt.Group>
-				<Gantt.Group title="Q1 2027">
-					<Gantt.Item name="Design tokens" start="2026-12-07" end="2027-02-19" />
-					<Gantt.Item name="Edge cache" />
+				<Gantt.Group>
+					<Gantt.GroupHeader>
+						<Gantt.GroupTitle>Q1 2027</Gantt.GroupTitle>
+					</Gantt.GroupHeader>
+					<Gantt.GroupItems>
+						<Gantt.Item start="2026-12-07" end="2027-02-19">
+							<Gantt.ItemLabel>
+								<Gantt.ItemName>Design tokens</Gantt.ItemName>
+							</Gantt.ItemLabel>
+							<Gantt.ItemBar>Design tokens</Gantt.ItemBar>
+						</Gantt.Item>
+						<Gantt.Item>
+							<Gantt.ItemLabel>
+								<Gantt.ItemName>Edge cache</Gantt.ItemName>
+							</Gantt.ItemLabel>
+							<Gantt.ItemBar>No dates yet</Gantt.ItemBar>
+						</Gantt.Item>
+					</Gantt.GroupItems>
 				</Gantt.Group>
 			</Gantt>
 		</div>

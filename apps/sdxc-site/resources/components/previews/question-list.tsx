@@ -10,22 +10,26 @@ import { raw } from "@sdxc/u/general";
 import { QuestionList } from "@sdxc/ui/commerce/question-list";
 
 /** The source the page shows. */
-const CODE = `<QuestionList
-	questions={product.questions.map((question) => ({
-		id: question.id,
-		question: question.text,
-		meta: \`Asked by \${question.author} · \${question.when}\`,
-		answers: question.answers.map((answer) => ({
-			id: answer.id,
-			author: answer.author,
-			badge: answer.fromStore ? "Store" : undefined,
-			body: answer.text,
-			meta: answer.when,
-		})),
-	}))}
-	empty="No questions yet. Ask the first one."
-	labels={{ answers: "{n} answers" }}
-/>`;
+const CODE = `<QuestionList>
+	{product.questions.map((question) => (
+		<QuestionList.Question>
+			<QuestionList.Text>{question.text}</QuestionList.Text>
+			<QuestionList.Meta>Asked by {question.author} · {question.when} · {question.answers.length} answers</QuestionList.Meta>
+			<QuestionList.Answers>
+				{question.answers.map((answer) => (
+					<QuestionList.Answer>
+						<QuestionList.Body>{answer.text}</QuestionList.Body>
+						<QuestionList.Byline>
+							<QuestionList.Author>{answer.author}</QuestionList.Author>
+							{answer.fromStore ? <QuestionList.Badge>Store</QuestionList.Badge> : null}
+							<span>{answer.when}</span>
+						</QuestionList.Byline>
+					</QuestionList.Answer>
+				))}
+			</QuestionList.Answers>
+		</QuestionList.Question>
+	))}
+</QuestionList>`;
 
 /** The questions the preview shows. */
 const QUESTIONS = [
@@ -63,7 +67,30 @@ export default {
 	code: CODE,
 	render: () => (
 		<div mix={[raw({ inlineSize: "100%", maxInlineSize: "34rem" })]}>
-			<QuestionList questions={QUESTIONS} labels={{ answers: "{n} answers" }} />
+			<QuestionList>
+				{QUESTIONS.map((entry) => (
+					<QuestionList.Question>
+						<QuestionList.Text>{entry.question}</QuestionList.Text>
+						<QuestionList.Meta>
+							{entry.meta} · {entry.answers.length} answers
+						</QuestionList.Meta>
+						{entry.answers.length === 0 ? null : (
+							<QuestionList.Answers>
+								{entry.answers.map((answer) => (
+									<QuestionList.Answer>
+										<QuestionList.Body>{answer.body}</QuestionList.Body>
+										<QuestionList.Byline>
+											<QuestionList.Author>{answer.author}</QuestionList.Author>
+											<QuestionList.Badge>{answer.badge}</QuestionList.Badge>
+											<span>{answer.meta}</span>
+										</QuestionList.Byline>
+									</QuestionList.Answer>
+								))}
+							</QuestionList.Answers>
+						)}
+					</QuestionList.Question>
+				))}
+			</QuestionList>
 		</div>
 	),
 };

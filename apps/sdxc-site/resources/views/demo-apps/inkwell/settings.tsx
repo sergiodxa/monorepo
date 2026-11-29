@@ -17,9 +17,9 @@ import { Input, Select } from "@sdxc/ui";
 import { PageHeader } from "@sdxc/ui/app/page-header";
 import { SaveBar } from "@sdxc/ui/app/save-bar";
 import { SettingsLayout } from "@sdxc/ui/app/settings-layout";
-import { SettingsSection } from "@sdxc/ui/app/settings-section";
 import { Table } from "@sdxc/ui/app/table";
 
+import { DemoSettingRow, DemoSettingsSection } from "~/resources/components/demo-settings";
 import {
 	AUTHORS,
 	minutesBefore,
@@ -61,22 +61,36 @@ export function SettingsScreen(handle: Handle<SettingsScreenProps>) {
 
 		return (
 			<div mix={[vstack({ gap: 5, align: "stretch" })]}>
-				<PageHeader
-					title={<SerifTitle>Settings</SerifTitle>}
-					description={`How ${PUBLICATION.name} looks, publishes and who writes for it.`}
-				/>
-				<SettingsLayout
-					sections={[
-						{ label: "Publication", items: [item("general"), item("publishing")] },
-						{ label: "People", items: [item("team")] },
-					]}
-					page={index ? "index" : "section"}
-					backHref={href("settings")}
-					labels={{ nav: "Settings", back: "Settings" }}
-				>
-					{tab === "general" ? <GeneralSettings /> : null}
-					{tab === "publishing" ? <PublishingSettings /> : null}
-					{tab === "team" ? <TeamSettings now={now} /> : null}
+				<PageHeader>
+					<PageHeader.Title>
+						<SerifTitle>Settings</SerifTitle>
+					</PageHeader.Title>
+					<PageHeader.Description>
+						{`How ${PUBLICATION.name} looks, publishes and who writes for it.`}
+					</PageHeader.Description>
+				</PageHeader>
+				<SettingsLayout page={index ? "index" : "section"}>
+					<SettingsLayout.Nav aria-label="Settings">
+						{[
+							{ label: "Publication", items: [item("general"), item("publishing")] },
+							{ label: "People", items: [item("team")] },
+						].map((group) => (
+							<SettingsLayout.Group>
+								<SettingsLayout.GroupLabel>{group.label}</SettingsLayout.GroupLabel>
+								{group.items.map((entry) => (
+									<SettingsLayout.Item href={entry.href} current={entry.current}>
+										{entry.label}
+									</SettingsLayout.Item>
+								))}
+							</SettingsLayout.Group>
+						))}
+					</SettingsLayout.Nav>
+					<SettingsLayout.Content>
+						<SettingsLayout.Back href={href("settings")}>Settings</SettingsLayout.Back>
+						{tab === "general" ? <GeneralSettings /> : null}
+						{tab === "publishing" ? <PublishingSettings /> : null}
+						{tab === "team" ? <TeamSettings now={now} /> : null}
+					</SettingsLayout.Content>
 				</SettingsLayout>
 			</div>
 		);
@@ -87,26 +101,26 @@ export function SettingsScreen(handle: Handle<SettingsScreenProps>) {
 function GeneralSettings() {
 	return () => (
 		<div mix={[vstack({ gap: 8, align: "stretch" })]}>
-			<SettingsSection
+			<DemoSettingsSection
 				title="Publication"
 				description="What readers see in the masthead, search results and shared links."
 				form={{
 					action: action("settings/general"),
 					fields: <input type="hidden" name="section" value="publication" />,
 				}}
-				labels={SAVE_LABELS}
+				saveLabel={SAVE_LABELS.save}
 			>
-				<SettingsSection.Row label="Name" htmlFor="settings-name">
+				<DemoSettingRow label="Name" htmlFor="settings-name">
 					<Input id="settings-name" name="name" defaultValue={PUBLICATION.name} required />
-				</SettingsSection.Row>
-				<SettingsSection.Row
+				</DemoSettingRow>
+				<DemoSettingRow
 					label="Tagline"
 					description="One sentence under the masthead."
 					htmlFor="settings-tagline"
 				>
 					<Input id="settings-tagline" name="tagline" defaultValue={PUBLICATION.tagline} />
-				</SettingsSection.Row>
-				<SettingsSection.Row label="Language" htmlFor="settings-language">
+				</DemoSettingRow>
+				<DemoSettingRow label="Language" htmlFor="settings-language">
 					<Select id="settings-language" name="language">
 						<Select.Option value="en" selected>
 							English
@@ -114,8 +128,8 @@ function GeneralSettings() {
 						<Select.Option value="nb">Norwegian Bokmål</Select.Option>
 						<Select.Option value="pt">Portuguese</Select.Option>
 					</Select>
-				</SettingsSection.Row>
-				<SettingsSection.Row
+				</DemoSettingRow>
+				<DemoSettingRow
 					label="Time zone"
 					description="Scheduled posts go out at this zone's time."
 					htmlFor="settings-zone"
@@ -127,21 +141,21 @@ function GeneralSettings() {
 						<Select.Option value="Europe/Lisbon">Europe/Lisbon</Select.Option>
 						<Select.Option value="America/New_York">America/New_York</Select.Option>
 					</Select>
-				</SettingsSection.Row>
-			</SettingsSection>
-			<SettingsSection
+				</DemoSettingRow>
+			</DemoSettingsSection>
+			<DemoSettingsSection
 				title="Newsletter"
 				description="Who the issue comes from, and where replies land."
 				form={{
 					action: action("settings/general"),
 					fields: <input type="hidden" name="section" value="newsletter" />,
 				}}
-				labels={SAVE_LABELS}
+				saveLabel={SAVE_LABELS.save}
 			>
-				<SettingsSection.Row label="Sender name" htmlFor="settings-sender">
+				<DemoSettingRow label="Sender name" htmlFor="settings-sender">
 					<Input id="settings-sender" name="sender" defaultValue="Maya at Lantern Review" />
-				</SettingsSection.Row>
-				<SettingsSection.Row
+				</DemoSettingRow>
+				<DemoSettingRow
 					label="Reply-to address"
 					description="Readers' replies go here, not to each author."
 					htmlFor="settings-reply"
@@ -152,8 +166,8 @@ function GeneralSettings() {
 						type="email"
 						defaultValue="letters@lanternreview.example"
 					/>
-				</SettingsSection.Row>
-			</SettingsSection>
+				</DemoSettingRow>
+			</DemoSettingsSection>
 		</div>
 	);
 }
@@ -170,12 +184,12 @@ function PublishingSettings() {
 			action={action("settings/publishing")}
 			mix={[vstack({ gap: 8, align: "stretch" })]}
 		>
-			<SettingsSection
+			<DemoSettingsSection
 				title="Defaults for new posts"
 				description="What a new draft starts with; every post can change its own."
-				labels={SAVE_LABELS}
+				saveLabel={SAVE_LABELS.save}
 			>
-				<SettingsSection.Row label="Author" htmlFor="publishing-author">
+				<DemoSettingRow label="Author" htmlFor="publishing-author">
 					<Select id="publishing-author" name="author">
 						<Select.Option value="writer" selected>
 							Whoever creates the post
@@ -184,8 +198,8 @@ function PublishingSettings() {
 							<Select.Option value={author.id}>{author.name}</Select.Option>
 						))}
 					</Select>
-				</SettingsSection.Row>
-				<SettingsSection.Row
+				</DemoSettingRow>
+				<DemoSettingRow
 					label="Review"
 					description="Contributors' posts wait for an editor before they can go live."
 					htmlFor="publishing-review"
@@ -197,11 +211,11 @@ function PublishingSettings() {
 						<Select.Option value="everyone">Everyone needs review</Select.Option>
 						<Select.Option value="nobody">Nobody needs review</Select.Option>
 					</Select>
-				</SettingsSection.Row>
-				<SettingsSection.Row label="Default tags" htmlFor="publishing-tags">
+				</DemoSettingRow>
+				<DemoSettingRow label="Default tags" htmlFor="publishing-tags">
 					<Input id="publishing-tags" name="tags" defaultValue="Essays" />
-				</SettingsSection.Row>
-				<SettingsSection.Row
+				</DemoSettingRow>
+				<DemoSettingRow
 					label="Excerpt length"
 					description="Words taken from the body when a post has no excerpt."
 					htmlFor="publishing-excerpt"
@@ -214,22 +228,22 @@ function PublishingSettings() {
 						max="120"
 						defaultValue="40"
 					/>
-				</SettingsSection.Row>
-				<SettingsSection.Row label="Reading time" htmlFor="publishing-reading">
+				</DemoSettingRow>
+				<DemoSettingRow label="Reading time" htmlFor="publishing-reading">
 					<Select id="publishing-reading" name="readingTime">
 						<Select.Option value="show" selected>
 							Show under the title
 						</Select.Option>
 						<Select.Option value="hide">Hide</Select.Option>
 					</Select>
-				</SettingsSection.Row>
-			</SettingsSection>
-			<SettingsSection
+				</DemoSettingRow>
+			</DemoSettingsSection>
+			<DemoSettingsSection
 				title="Addresses"
 				description="Changing the structure redirects every old address to its new one."
-				labels={SAVE_LABELS}
+				saveLabel={SAVE_LABELS.save}
 			>
-				<SettingsSection.Row label="Post addresses" htmlFor="publishing-permalinks">
+				<DemoSettingRow label="Post addresses" htmlFor="publishing-permalinks">
 					<Select id="publishing-permalinks" name="permalinks">
 						<Select.Option value="slug" selected>
 							/on-slow-reading
@@ -237,17 +251,17 @@ function PublishingSettings() {
 						<Select.Option value="year">/2026/on-slow-reading</Select.Option>
 						<Select.Option value="tag">/essays/on-slow-reading</Select.Option>
 					</Select>
-				</SettingsSection.Row>
-				<SettingsSection.Row label="Tag pages" htmlFor="publishing-tag-base">
+				</DemoSettingRow>
+				<DemoSettingRow label="Tag pages" htmlFor="publishing-tag-base">
 					<Input id="publishing-tag-base" name="tagBase" defaultValue="topics" />
-				</SettingsSection.Row>
-			</SettingsSection>
-			<SettingsSection
+				</DemoSettingRow>
+			</DemoSettingsSection>
+			<DemoSettingsSection
 				title="Feeds"
 				description="What feed readers and the newsletter receive."
-				labels={SAVE_LABELS}
+				saveLabel={SAVE_LABELS.save}
 			>
-				<SettingsSection.Row label="Posts in the feed" htmlFor="publishing-feed-count">
+				<DemoSettingRow label="Posts in the feed" htmlFor="publishing-feed-count">
 					<Input
 						id="publishing-feed-count"
 						name="feedCount"
@@ -256,8 +270,8 @@ function PublishingSettings() {
 						max="100"
 						defaultValue="20"
 					/>
-				</SettingsSection.Row>
-				<SettingsSection.Row
+				</DemoSettingRow>
+				<DemoSettingRow
 					label="Feed content"
 					description="Full text keeps readers in their reader; excerpts bring them to the site."
 					htmlFor="publishing-feed-content"
@@ -268,16 +282,14 @@ function PublishingSettings() {
 						</Select.Option>
 						<Select.Option value="excerpt">Excerpt only</Select.Option>
 					</Select>
-				</SettingsSection.Row>
-			</SettingsSection>
-			<SaveBar
-				labels={{
-					message: "Unsaved changes",
-					discard: "Discard",
-					save: "Save changes",
-					shortcut: "⌘S",
-				}}
-			/>
+				</DemoSettingRow>
+			</DemoSettingsSection>
+			<SaveBar labels={{ message: "Unsaved changes" }}>
+				<SaveBar.Discard>Discard</SaveBar.Discard>
+				<SaveBar.Save>
+					Save changes <SaveBar.Shortcut>⌘S</SaveBar.Shortcut>
+				</SaveBar.Save>
+			</SaveBar>
 		</form>
 	);
 }
@@ -331,13 +343,13 @@ function TeamSettings(handle: Handle<TeamSettingsProps>) {
 					</Table>
 				</Table.Container>
 			</section>
-			<SettingsSection
+			<DemoSettingsSection
 				title="Invite a writer"
 				description="They get an email with a link that works for seven days."
 				form={{ action: action("settings/team") }}
-				labels={{ save: "Send invite" }}
+				saveLabel="Send invite"
 			>
-				<SettingsSection.Row label="Email" htmlFor="invite-email">
+				<DemoSettingRow label="Email" htmlFor="invite-email">
 					<Input
 						id="invite-email"
 						name="email"
@@ -345,8 +357,8 @@ function TeamSettings(handle: Handle<TeamSettingsProps>) {
 						placeholder="name@example.com"
 						required
 					/>
-				</SettingsSection.Row>
-				<SettingsSection.Row
+				</DemoSettingRow>
+				<DemoSettingRow
 					label="Role"
 					description="Contributors write; editors also publish and schedule."
 					htmlFor="invite-role"
@@ -357,8 +369,8 @@ function TeamSettings(handle: Handle<TeamSettingsProps>) {
 						</Select.Option>
 						<Select.Option value="editor">Editor</Select.Option>
 					</Select>
-				</SettingsSection.Row>
-			</SettingsSection>
+				</DemoSettingRow>
+			</DemoSettingsSection>
 		</div>
 	);
 }

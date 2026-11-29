@@ -45,7 +45,7 @@ scope placed by hand.
 
 ```tsx {% title="resources/components/landing.tsx" %}
 import { Button, LinkButton } from "@sdxc/ui";
-import { ClosingCta, LandingHero } from "@sdxc/ui/landing";
+import { ClosingCta, LandingHeader, LandingHero } from "@sdxc/ui/landing";
 import { landingCtaChrome } from "@sdxc/ui/styles";
 
 import { Faq } from "~/resources/components/landing/faq";
@@ -56,20 +56,20 @@ import { Proof } from "~/resources/components/landing/proof";
 export function Landing() {
 	return () => (
 		<main>
-			<LandingHero
-				align="center"
-				eyebrow="Status pages are here"
-				eyebrowHref="/changelog"
-				title="Know it is down before your users do"
-				description={
-					<>
+			<LandingHero>
+				<LandingHero.Header layout="center">
+					<LandingHeader.Eyebrow href="/changelog">
+						Status pages are here
+					</LandingHeader.Eyebrow>
+					<LandingHeader.Title>
+						Know it is down before your users do
+					</LandingHeader.Title>
+					<LandingHeader.Description>
 						Checks from six regions, alerts that only fire when{" "}
 						<strong>two regions agree</strong>, and a status page your
 						customers trust.
-					</>
-				}
-				actions={
-					<>
+					</LandingHeader.Description>
+					<LandingHeader.Actions>
 						<Button color="brand" mix={[landingCtaChrome()]}>
 							Start free
 						</Button>
@@ -80,21 +80,29 @@ export function Landing() {
 						>
 							See pricing
 						</LinkButton>
-					</>
-				}
-				note="Five monitors free, no card required."
-				media={<HeroShot />}
-			/>
+					</LandingHeader.Actions>
+					<LandingHeader.Note>
+						Five monitors free, no card required.
+					</LandingHeader.Note>
+				</LandingHero.Header>
+				<LandingHero.Media>
+					<HeroShot />
+				</LandingHero.Media>
+			</LandingHero>
 
 			<Proof />
 			<Features />
 			<Faq />
-			<ClosingCta
-				inset
-				title="Start watching your endpoints today"
-				description="Five monitors and a status page, free for as long as you need them."
-				actions={
-					<>
+			<ClosingCta inset>
+				<LandingHeader layout="center">
+					<LandingHeader.Title>
+						Start watching your endpoints today
+					</LandingHeader.Title>
+					<LandingHeader.Description>
+						Five monitors and a status page, free for as long as you need
+						them.
+					</LandingHeader.Description>
+					<LandingHeader.Actions>
 						<Button color="brand" mix={[landingCtaChrome()]}>
 							Create an account
 						</Button>
@@ -105,9 +113,9 @@ export function Landing() {
 						>
 							Talk to us
 						</LinkButton>
-					</>
-				}
-			/>
+					</LandingHeader.Actions>
+				</LandingHeader>
+			</ClosingCta>
 		</main>
 	);
 }
@@ -115,8 +123,8 @@ export function Landing() {
 
 Render `<Landing />` from the page's controller inside your document layout, like any other
 page. Nothing on it hydrates: the FAQ is `<details>`, and tabbed bands switch with radio
-inputs and CSS. Actions take the 40px landing size from the `CtaGroup` the hero puts them
-in, and `landingCtaChrome()` gives both the brand's corner radius and a tactile edge; the
+inputs and CSS. Actions take the 40px landing size from the `CtaGroup` that
+`LandingHeader.Actions` draws, and `landingCtaChrome()` gives both the brand's corner radius and a tactile edge; the
 `surface` variant is a secondary that still reads as a button beside a solid primary.
 
 Here is that page, live. Switch between Desktop and Phone to see each band rearrange itself
@@ -129,12 +137,13 @@ feature bands, the questions, and an inset closing call to action.
 
 ## The hero
 
-`LandingHero` stacks the eyebrow, title, lead, actions and a `note` line in a set rhythm, then
-places `media` under the copy at the full measure. That suits a text-led hero; for a
-product-led one, where the media is taller than the copy, `mediaPlacement="end"` puts it
-beside the copy and steps the headline down one size. `"background"` lays it behind the
-statement instead. The eyebrow is a quiet pill, and `eyebrowHref` turns it into a link to the
-announcement it names.
+`LandingHero.Header` is a display-size `LandingHeader`: it stacks the `.Eyebrow`, `.Title`,
+`.Description`, `.Actions` and a `.Note` in a set rhythm, and `LandingHero.Media` goes under
+the copy at the full measure. That suits a text-led hero; for a product-led one, where the
+media is taller than the copy, `layout="split"` on the hero sets it beside the copy and
+steps the headline down one size. `<LandingHero.Media variant="background">` lays it behind
+the statement instead. The eyebrow is a quiet pill, and its `href` turns it into a link to
+the announcement it names.
 
 Frame the product with `ProductFrame` so it reads as the product rather than as a loose
 image. `stage="panel"` sets the frame on a tinted panel, the way a product shot is staged:
@@ -144,11 +153,18 @@ import { ProductFrame } from "@sdxc/ui/landing";
 
 export function HeroShot() {
 	return () => (
-		<ProductFrame stage="panel" lights title="Status" url="status.example.com">
-			<img
-				src="/images/monitors.png"
-				alt="Monitors dashboard with six regions passing"
-			/>
+		<ProductFrame stage="panel">
+			<ProductFrame.Chrome>
+				<ProductFrame.Lights />
+				<ProductFrame.Title>Status</ProductFrame.Title>
+				<ProductFrame.Url>status.example.com</ProductFrame.Url>
+			</ProductFrame.Chrome>
+			<ProductFrame.Body>
+				<img
+					src="/images/monitors.png"
+					alt="Monitors dashboard with six regions passing"
+				/>
+			</ProductFrame.Body>
 		</ProductFrame>
 	);
 }
@@ -192,22 +208,23 @@ export function HeroPhones() {
 		<PhoneFan
 			label="Three screens of the app"
 			pauseLabel="Pause the phone animation"
-			start={
+		>
+			<PhoneFan.Start>
 				<PhoneFrame>
 					<img src="/images/lists.png" alt="" mix={[screenCorners()]} />
 				</PhoneFrame>
-			}
-			front={
+			</PhoneFan.Start>
+			<PhoneFan.Front>
 				<PhoneFrame>
 					<img src="/images/home.png" alt="Home" mix={[screenCorners()]} />
 				</PhoneFrame>
-			}
-			end={
+			</PhoneFan.Front>
+			<PhoneFan.End>
 				<PhoneFrame>
 					<img src="/images/meals.png" alt="" mix={[screenCorners()]} />
 				</PhoneFrame>
-			}
-		/>
+			</PhoneFan.End>
+		</PhoneFan>
 	);
 }
 ```
@@ -223,17 +240,29 @@ import { LogoCloud, StatStrip, ProofStrip } from "@sdxc/ui/landing";
 export function Proof() {
 	return () => (
 		<ProofStrip>
-			<LogoCloud layout="spread" label="Trusted by on-call teams at" muted>
-				<img src="/logos/northwind.svg" alt="Northwind" />
-				<img src="/logos/voltage.svg" alt="Voltage" />
-				<img src="/logos/layerline.svg" alt="Layerline" />
-				<img src="/logos/fernway.svg" alt="Fernway" />
-				<img src="/logos/quadrant.svg" alt="Quadrant" />
+			<LogoCloud layout="spread" muted>
+				<LogoCloud.Label>Trusted by on-call teams at</LogoCloud.Label>
+				<LogoCloud.Marks>
+					<img src="/logos/northwind.svg" alt="Northwind" />
+					<img src="/logos/voltage.svg" alt="Voltage" />
+					<img src="/logos/layerline.svg" alt="Layerline" />
+					<img src="/logos/fernway.svg" alt="Fernway" />
+					<img src="/logos/quadrant.svg" alt="Quadrant" />
+				</LogoCloud.Marks>
 			</LogoCloud>
 			<StatStrip>
-				<StatStrip.Item label="Checks run every day">4.2M</StatStrip.Item>
-				<StatStrip.Item label="Probe regions">6</StatStrip.Item>
-				<StatStrip.Item label="Median alert latency">38s</StatStrip.Item>
+				<StatStrip.Item>
+					<StatStrip.Figure>4.2M</StatStrip.Figure>
+					<StatStrip.Label>Checks run every day</StatStrip.Label>
+				</StatStrip.Item>
+				<StatStrip.Item>
+					<StatStrip.Figure>6</StatStrip.Figure>
+					<StatStrip.Label>Probe regions</StatStrip.Label>
+				</StatStrip.Item>
+				<StatStrip.Item>
+					<StatStrip.Figure>38s</StatStrip.Figure>
+					<StatStrip.Label>Median alert latency</StatStrip.Label>
+				</StatStrip.Item>
 			</StatStrip>
 		</ProofStrip>
 	);
@@ -252,101 +281,136 @@ The proof band: five muted wordmarks spread across the measure over three figure
 
 ## Feature bands
 
-`FeatureBand` is the band a landing repeats. Its `layout` decides the body:
+`FeatureBand` is the band a landing repeats. A `LandingHeader` opens it, and its `layout`
+decides how the rest is laid out:
 
-- `"split"` puts claims beside `media`. Children that are a `<ul>` render as checked claims.
-  `mediaSide` chooses which column leads: `"end"` (the default) is copy then media; `"start"`
-  puts media first and leans the wide track that way unless `lean` is set. Alternate
-  `mediaSide` down a stack of product bands so the page reads as a zigzag rather than one
-  repeated layout.
-- `"grid"` lays `Feature` cards in `columns`, two on a tablet and all of them on a wide band.
-- `"steps"` numbers `StepList.Item` children for a "how it works" band.
+- `"split"` sets a `FeatureBand.Copy` beside a `FeatureBand.Media`. The header and the claims
+  go in the copy, where a `<ul>` renders as checked claims. The column written first leads:
+  copy then media, or media first with `lean="copy"` to keep the wide track on the copy.
+  Alternate the order down a stack of product bands so the page reads as a zigzag rather
+  than one repeated layout.
+- `"grid"` lays the `Feature` cards in `FeatureBand.Body` in `columns`, two on a tablet and all
+  of them on a wide band.
+- `"steps"` numbers the `StepList.Item` children of `FeatureBand.Body` for a "how it works"
+  band.
 - `"stage"` lists `TabbedStage.Item` children down a rail beside a sticky stage that shows the
-  selected one's media.
+  selected one's media; `stageLabel` names it.
 - `"timeline"` sets `StepList.Item` children on a vertical rule, each with a `meta` line and
   optional `media`.
 
 ```tsx {% title="resources/components/landing/features.tsx" %}
 import { BellRingIcon, GaugeIcon, GlobeIcon } from "@sdxc/icons";
-import { Feature, FeatureBand, ProductFrame, StepList } from "@sdxc/ui/landing";
+import {
+	Feature,
+	FeatureBand,
+	LandingHeader,
+	ProductFrame,
+	StepList,
+} from "@sdxc/ui/landing";
 
 export function Features() {
 	return () => (
 		<>
-			<FeatureBand
-				layout="split"
-				eyebrow="Incidents"
-				title="Incidents write their own record"
-				description={
-					<>
-						Every state change lands on the timeline as it happens, so the{" "}
-						<strong>post-mortem is already written</strong> when the page
-						clears.
-					</>
-				}
-				media={
-					<ProductFrame lights title="Incident #482">
-						<img src="/images/incident.png" alt="Incident timeline" />
+			<FeatureBand layout="split">
+				<FeatureBand.Copy>
+					<LandingHeader>
+						<LandingHeader.Eyebrow>Incidents</LandingHeader.Eyebrow>
+						<LandingHeader.Title>
+							Incidents write their own record
+						</LandingHeader.Title>
+						<LandingHeader.Description>
+							Every state change lands on the timeline as it happens, so
+							the <strong>post-mortem is already written</strong> when
+							the page clears.
+						</LandingHeader.Description>
+					</LandingHeader>
+					<ul>
+						<li>Status changes posted as they happen</li>
+						<li>Responders and acknowledgements recorded</li>
+						<li>One link to share with customers</li>
+					</ul>
+				</FeatureBand.Copy>
+				<FeatureBand.Media>
+					<ProductFrame>
+						<ProductFrame.Chrome>
+							<ProductFrame.Lights />
+							<ProductFrame.Title>Incident #482</ProductFrame.Title>
+						</ProductFrame.Chrome>
+						<ProductFrame.Body>
+							<img src="/images/incident.png" alt="Incident timeline" />
+						</ProductFrame.Body>
 					</ProductFrame>
-				}
-			>
-				<ul>
-					<li>Status changes posted as they happen</li>
-					<li>Responders and acknowledgements recorded</li>
-					<li>One link to share with customers</li>
-				</ul>
+				</FeatureBand.Media>
 			</FeatureBand>
 
-			<FeatureBand
-				layout="grid"
-				tone="brand"
-				inset
-				eyebrow="On-call"
-				title="Built for the 3 a.m. page"
-				columns={3}
-			>
-				<Feature>
-					<Feature.Icon>
-						<GlobeIcon />
-					</Feature.Icon>
-					<Feature.Title>Six probe regions</Feature.Title>
-					<Feature.Description>
-						Every check runs from <strong>three continents</strong>, so a
-						local outage never hides behind a healthy one.
-					</Feature.Description>
-				</Feature>
-				<Feature>
-					<Feature.Icon>
-						<BellRingIcon />
-					</Feature.Icon>
-					<Feature.Title>Alerts that agree</Feature.Title>
-					<Feature.Description>
-						A page fires only when <strong>two regions</strong> see the
-						failure, which keeps flaky networks off your phone.
-					</Feature.Description>
-				</Feature>
-				<Feature>
-					<Feature.Icon>
-						<GaugeIcon />
-					</Feature.Icon>
-					<Feature.Title>Latency per region</Feature.Title>
-					<Feature.Description>
-						Response time is charted per region, so you see{" "}
-						<strong>slow before down</strong>.
-					</Feature.Description>
-				</Feature>
+			<FeatureBand layout="grid" tone="brand" inset columns={3}>
+				<LandingHeader>
+					<LandingHeader.Eyebrow>On-call</LandingHeader.Eyebrow>
+					<LandingHeader.Title>
+						Built for the 3 a.m. page
+					</LandingHeader.Title>
+				</LandingHeader>
+				<FeatureBand.Body>
+					<Feature>
+						<Feature.Icon>
+							<GlobeIcon />
+						</Feature.Icon>
+						<Feature.Title>Six probe regions</Feature.Title>
+						<Feature.Description>
+							Every check runs from <strong>three continents</strong>,
+							so a local outage never hides behind a healthy one.
+						</Feature.Description>
+					</Feature>
+					<Feature>
+						<Feature.Icon>
+							<BellRingIcon />
+						</Feature.Icon>
+						<Feature.Title>Alerts that agree</Feature.Title>
+						<Feature.Description>
+							A page fires only when <strong>two regions</strong> see
+							the failure, which keeps flaky networks off your phone.
+						</Feature.Description>
+					</Feature>
+					<Feature>
+						<Feature.Icon>
+							<GaugeIcon />
+						</Feature.Icon>
+						<Feature.Title>Latency per region</Feature.Title>
+						<Feature.Description>
+							Response time is charted per region, so you see{" "}
+							<strong>slow before down</strong>.
+						</Feature.Description>
+					</Feature>
+				</FeatureBand.Body>
 			</FeatureBand>
 
-			<FeatureBand layout="steps" eyebrow="Setup" title="Live in three steps">
-				<StepList.Item title="Add a monitor">
-					Paste the URL you want watched and pick the regions that check it.
-				</StepList.Item>
-				<StepList.Item title="Pick who gets paged">
-					Route alerts to a rotation, a channel, or a single phone.
-				</StepList.Item>
-				<StepList.Item title="Share the status page">
-					Customers subscribe and hear about incidents before they ask.
-				</StepList.Item>
+			<FeatureBand layout="steps">
+				<LandingHeader>
+					<LandingHeader.Eyebrow>Setup</LandingHeader.Eyebrow>
+					<LandingHeader.Title>Live in three steps</LandingHeader.Title>
+				</LandingHeader>
+				<FeatureBand.Body>
+					<StepList.Item>
+						<StepList.Title>Add a monitor</StepList.Title>
+						<StepList.Body>
+							Paste the URL you want watched and pick the regions that
+							check it.
+						</StepList.Body>
+					</StepList.Item>
+					<StepList.Item>
+						<StepList.Title>Pick who gets paged</StepList.Title>
+						<StepList.Body>
+							Route alerts to a rotation, a channel, or a single phone.
+						</StepList.Body>
+					</StepList.Item>
+					<StepList.Item>
+						<StepList.Title>Share the status page</StepList.Title>
+						<StepList.Body>
+							Customers subscribe and hear about incidents before they
+							ask.
+						</StepList.Body>
+					</StepList.Item>
+				</FeatureBand.Body>
 			</FeatureBand>
 		</>
 	);
@@ -366,13 +430,13 @@ three feature cards, and three numbered steps.
 
 ## Questions
 
-`FaqBand` takes one `Accordion`, or two for a pair of columns that stack into one list on a
-narrow screen:
+`FaqBand` opens on a `LandingHeader` and lays out `FaqBand.Questions`: one `Accordion`, or two
+for a pair of columns that stack into one list on a narrow screen:
 
 ```tsx {% title="resources/components/landing/faq.tsx" %}
 import { ChevronDownIcon } from "@sdxc/icons";
 import { Accordion } from "@sdxc/ui";
-import { FaqBand } from "@sdxc/ui/landing";
+import { FaqBand, LandingHeader } from "@sdxc/ui/landing";
 
 const QUESTIONS = [
 	[
@@ -391,20 +455,29 @@ const QUESTIONS = [
 
 export function Faq() {
 	return () => (
-		<FaqBand eyebrow="FAQ" title="Questions, answered">
-			<Accordion>
-				{QUESTIONS.map(([question, answer]) => (
-					<Accordion.Item key={question} name="faq">
-						<Accordion.Trigger>
-							{question}
-							<ChevronDownIcon data-slot="icon" aria-hidden="true" />
-						</Accordion.Trigger>
-						<Accordion.Content>
-							<p>{answer}</p>
-						</Accordion.Content>
-					</Accordion.Item>
-				))}
-			</Accordion>
+		<FaqBand>
+			<LandingHeader>
+				<LandingHeader.Eyebrow>FAQ</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Questions, answered</LandingHeader.Title>
+			</LandingHeader>
+			<FaqBand.Questions>
+				<Accordion>
+					{QUESTIONS.map(([question, answer]) => (
+						<Accordion.Item key={question} name="faq">
+							<Accordion.Trigger>
+								{question}
+								<ChevronDownIcon
+									data-slot="icon"
+									aria-hidden="true"
+								/>
+							</Accordion.Trigger>
+							<Accordion.Content>
+								<p>{answer}</p>
+							</Accordion.Content>
+						</Accordion.Item>
+					))}
+				</Accordion>
+			</FaqBand.Questions>
 		</FaqBand>
 	);
 }
@@ -418,49 +491,60 @@ The questions band, with three questions that open one at a time.
 
 ## Header and footer
 
-`SiteHeader` is the sticky bar above the hero, and `SiteFooter` closes the page. Both take
-their links as data, so the header can draw each one twice: in the bar on a wide screen, and
-in a full-screen phone sheet behind the menu button. A group with `columns` opens a mega
-panel on a wide screen and a disclosure in the sheet. The `cta` stays in the bar at every
-width and repeats full width at the foot of the sheet. Panels and the sheet open through the
-Popover API and `<dialog>`, so they work before any script loads.
+`SiteHeader` is the sticky bar above the hero, and `SiteFooter` closes the page. Both are
+built from parts. You write the header's parts once and it draws them twice: in the bar on a
+wide screen, and in a full-screen phone sheet behind the menu button. A `SiteHeader.Group`
+opens a mega panel on a wide screen and a disclosure in the sheet. A primary
+`SiteHeader.Action` stays in the bar at every width and repeats full width at the foot of the
+sheet. Panels and the sheet open through the Popover API and `<dialog>`, so they work before
+any script loads.
 
 ```tsx {% title="resources/components/landing/header.tsx" %}
 import { SiteHeader } from "@sdxc/ui/landing";
 
 export function Header() {
 	return () => (
-		<SiteHeader
-			brand={
+		<SiteHeader>
+			<SiteHeader.Brand>
 				<a href="/" aria-label="Beacon home">
 					<BeaconLogo />
 				</a>
-			}
-			items={[
-				{
-					label: "Product",
-					columns: [
-						{
-							title: "Monitor",
-							links: [{ label: "Uptime", href: "/uptime" }],
-						},
-					],
-				},
-				{ label: "Pricing", href: "/pricing" },
-			]}
-			actions={[{ label: "Log in", href: "/login" }]}
-			cta={{ label: "Start free", href: "/signup" }}
-		/>
+			</SiteHeader.Brand>
+			<SiteHeader.Nav>
+				<SiteHeader.Group>
+					<SiteHeader.GroupTrigger>Product</SiteHeader.GroupTrigger>
+					<SiteHeader.Panel>
+						<SiteHeader.Column>
+							<SiteHeader.ColumnTitle>Monitor</SiteHeader.ColumnTitle>
+							<SiteHeader.ColumnList>
+								<SiteHeader.ColumnLink href="/uptime">
+									Uptime
+								</SiteHeader.ColumnLink>
+							</SiteHeader.ColumnList>
+						</SiteHeader.Column>
+					</SiteHeader.Panel>
+				</SiteHeader.Group>
+				<SiteHeader.Link href="/pricing">Pricing</SiteHeader.Link>
+			</SiteHeader.Nav>
+			<SiteHeader.Actions>
+				<SiteHeader.Action href="/login">Log in</SiteHeader.Action>
+				<SiteHeader.Action href="/signup" variant="primary">
+					Start free
+				</SiteHeader.Action>
+			</SiteHeader.Actions>
+		</SiteHeader>
 	);
 }
 ```
 
 The bar starts transparent and fills once the page scrolls under it; `variant="floating"`
 holds it off the edges as a rounded bar. On a one-page site, where the links are anchors on the
-same page, pass `<DialogDismiss />` from `@sdxc/ui` through `sheet`: it closes the sheet when
-a link is followed or the backdrop is pressed. It is a client island, so the browser entry
-imports `@sdxc/ui/dialog-dismiss` for it. `SiteFooter` takes `columns` the same way, plus `newsletter`, `social`, `legal` and an
-optional full-width `wordmark`, and picks a column count that never leaves a short last row.
+same page, put `<DialogDismiss />` from `@sdxc/ui` in `SiteHeader.Sheet`: it closes the sheet
+when a link is followed or the backdrop is pressed. It is a client island, so the browser entry
+imports `@sdxc/ui/dialog-dismiss` for it. `SiteFooter` takes a `SiteFooter.Brand`, a
+`SiteFooter.Columns` of titled columns, a `SiteFooter.Bottom` row for the legal and social
+links, and an optional full-width `SiteFooter.Wordmark`. It picks a column count that never
+leaves a short last row.
 
 ## Motion and more bands
 
@@ -501,14 +585,16 @@ The rest of the patterns cover bands most landings reach for sooner or later:
 So the bands on one page don't all share a shape, most of them come in more than one:
 
 - `LogoCloud` takes `layout="tiles"`, `"ruled"` or `"marquee"`.
-- `FeatureBand` takes `mediaSide="start"` on a split to lead with media, and `lean` when the
-  default track width is wrong for that shot.
+- `FeatureBand` leads with media when `FeatureBand.Media` is written before
+  `FeatureBand.Copy`, and takes `lean` when the default track width is wrong for that shot.
 - `Feature.Grid` takes `variant="list"` for claims without cards, and a `Feature` takes
   `span={2}` to widen it.
-- `LandingHeader` takes `layout="split"`, `tone="statement"`, a `subtitle` or an `action`.
-- `TestimonialBand` takes a `featured` quote and `layout="carousel"`.
+- `LandingHeader` takes `layout="split"`, a `.Title` with `tone="statement"`, a `.Subtitle`
+  inside the title, or an `.Action` at the row's end.
+- `TestimonialBand` takes `layout="carousel"`, and a `variant="featured"` quote written before
+  its `.Quotes` spans the band above them.
 - `AccentText` takes `variant="sheen"`, `"pill"` or `"chip"`.
-- `LandingHero` takes a `release` pin and an `entrance`.
+- `LandingHero` takes an `entrance`, and its header a `LandingHeader.Release` pin.
 - `PhoneFrame` and `PhoneFan` stage phone captures the way `ProductFrame` stages a desktop
   window; pair them with `screenCorners()` on the screen itself.
 
@@ -555,11 +641,12 @@ import { viewReveal } from "@sdxc/ui/animations";
 export function PricingTeaser() {
 	return () => (
 		<LandingSection tone="tinted" ruled mix={[viewReveal()]}>
-			<LandingHeader
-				eyebrow="Pricing"
-				description="One price per monitor, billed monthly."
-			>
-				Pay for what you watch
+			<LandingHeader>
+				<LandingHeader.Eyebrow>Pricing</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Pay for what you watch</LandingHeader.Title>
+				<LandingHeader.Description>
+					One price per monitor, billed monthly.
+				</LandingHeader.Description>
 			</LandingHeader>
 			<Split lean="copy">
 				<Split.Copy>
@@ -574,8 +661,13 @@ export function PricingTeaser() {
 					</CtaGroup>
 				</Split.Copy>
 				<Split.Media>
-					<CodeStage variant="terminal" title="~">
-						$ beacon monitors add https://api.example.com
+					<CodeStage variant="terminal">
+						<CodeStage.Header>
+							<CodeStage.Title>~</CodeStage.Title>
+						</CodeStage.Header>
+						<CodeStage.Body>
+							$ beacon monitors add https://api.example.com
+						</CodeStage.Body>
 					</CodeStage>
 				</Split.Media>
 			</Split>

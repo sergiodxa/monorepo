@@ -120,16 +120,13 @@ const READINGS = [
 export default function InUseScene() {
 	return () => (
 		<LandingSection id="in-use" class={STAGE_CLASS} tone="plain" spacing="normal" mix={[stage()]}>
-			<LandingHeader
-				eyebrow="03 · In use"
-				description={
-					<>
-						Wired at 4,000 Hz for a match, on the 2.4 GHz receiver for the desk, on Bluetooth for
-						the tablet, <strong>switched with Fn and 1, 2 or 3</strong>.
-					</>
-				}
-			>
-				Quiet enough for a call, quick enough for a match
+			<LandingHeader>
+				<LandingHeader.Eyebrow>03 · In use</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Quiet enough for a call, quick enough for a match</LandingHeader.Title>
+				<LandingHeader.Description>
+					Wired at 4,000 Hz for a match, on the 2.4 GHz receiver for the desk, on Bluetooth for the
+					tablet, <strong>switched with Fn and 1, 2 or 3</strong>.
+				</LandingHeader.Description>
 			</LandingHeader>
 			<ScrollScene timeline={TIMELINE} length={2.2}>
 				<div

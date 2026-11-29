@@ -319,20 +319,26 @@ function PhoneTabs(handle: Handle<{ current: Destination }>) {
 					return (
 						<TabBar.Item
 							href={href(destination.page)}
-							icon={<Icon size={24} strokeWidth={destination.id === current ? 2.5 : 1.75} />}
-							label={destination.label}
 							current={destination.id === current}
 							data-main-nav={destination.id}
-						/>
+						>
+							<TabBar.ItemIcon>
+								<Icon size={24} strokeWidth={destination.id === current ? 2.5 : 1.75} />
+							</TabBar.ItemIcon>
+							<TabBar.ItemLabel>{destination.label}</TabBar.ItemLabel>
+						</TabBar.Item>
 					);
 				})}
 				<TabBar.Item
 					href={href(`u/${ME.handle}`)}
-					icon={<PersonAvatar person={ME} size={1.5} />}
-					label="Profile"
 					current={current === "profile"}
 					data-main-nav="profile"
-				/>
+				>
+					<TabBar.ItemIcon>
+						<PersonAvatar person={ME} size={1.5} />
+					</TabBar.ItemIcon>
+					<TabBar.ItemLabel>Profile</TabBar.ItemLabel>
+				</TabBar.Item>
 			</TabBar>
 		);
 	};

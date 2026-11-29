@@ -12,14 +12,15 @@ import type { Handle } from "remix/component";
 import { LockIcon } from "@sdxc/icons";
 import { vstack } from "@sdxc/u/layout";
 import { minIs } from "@sdxc/u/size";
-import { Group, HeadingScope, Input, Select, Switch } from "@sdxc/ui";
+import { Confirm, Group, HeadingScope, Input, Select, Switch } from "@sdxc/ui";
 import { DangerZone } from "@sdxc/ui/app/danger-zone";
 import { Empty } from "@sdxc/ui/app/empty";
 import { PageHeader } from "@sdxc/ui/app/page-header";
 import { SettingsLayout } from "@sdxc/ui/app/settings-layout";
-import { SettingsSection } from "@sdxc/ui/app/settings-section";
 
 import type { DemoAppRequest } from "~/resources/views/demo-apps";
+
+import { DemoSettingRow, DemoSettingsSection } from "~/resources/components/demo-settings";
 
 import type { PulseSettingsSection } from "./shell";
 
@@ -38,17 +39,17 @@ function General() {
 		let copy = COPY.settings.general;
 		return (
 			<div mix={[vstack({ gap: 8, align: "stretch" }), minIs(0)]}>
-				<SettingsSection
+				<DemoSettingsSection
 					title={copy.section}
 					description={copy.sectionDescription}
 					save="explicit"
 					form={{ action: actionHref("settings") }}
-					labels={{ save: copy.save }}
+					saveLabel={copy.save}
 				>
-					<SettingsSection.Row label={copy.name} htmlFor="pulse-settings-name">
+					<DemoSettingRow label={copy.name} htmlFor="pulse-settings-name">
 						<Input id="pulse-settings-name" name="name" defaultValue={COPY.workspace} required />
-					</SettingsSection.Row>
-					<SettingsSection.Row
+					</DemoSettingRow>
+					<DemoSettingRow
 						label={copy.slug}
 						description={copy.slugHint}
 						htmlFor="pulse-settings-slug"
@@ -66,8 +67,8 @@ function General() {
 								required
 							/>
 						</Group>
-					</SettingsSection.Row>
-					<SettingsSection.Row label={copy.timezone} htmlFor="pulse-settings-timezone">
+					</DemoSettingRow>
+					<DemoSettingRow label={copy.timezone} htmlFor="pulse-settings-timezone">
 						<Select id="pulse-settings-timezone" name="timezone">
 							{TIME_ZONES.map((zone) => (
 								<Select.Option key={zone} value={zone} selected={zone === "Europe/Berlin"}>
@@ -75,41 +76,60 @@ function General() {
 								</Select.Option>
 							))}
 						</Select>
-					</SettingsSection.Row>
-				</SettingsSection>
-				<DangerZone title={copy.danger}>
-					<DangerZone.Action
-						id="pulse-settings-transfer"
-						title={copy.transferTitle}
-						description={copy.transferDescription}
-						buttonLabel={copy.transferButton}
-						confirm={{
-							title: copy.transferConfirmTitle,
-							description: copy.transferConfirmBody,
-							confirmLabel: copy.transferConfirm,
-							cancelLabel: copy.cancel,
-							form: { action: actionHref("settings/transfer") },
-						}}
-					/>
-					<DangerZone.Action
-						id="pulse-settings-delete"
-						title={copy.deleteTitle}
-						description={copy.deleteDescription}
-						consequences={[...copy.deleteConsequences]}
-						buttonLabel={copy.deleteButton}
-						confirm={{
-							title: copy.deleteConfirmTitle,
-							description: copy.deleteConfirmBody,
-							confirmLabel: copy.deleteConfirm,
-							cancelLabel: copy.cancel,
-							typeToConfirm: {
-								value: WORKSPACE_SLUG,
-								label: copy.deleteType,
-								name: "confirmation",
-							},
-							form: { action: actionHref("settings/delete") },
-						}}
-					/>
+					</DemoSettingRow>
+				</DemoSettingsSection>
+				<DangerZone>
+					<DangerZone.Title>{copy.danger}</DangerZone.Title>
+					<DangerZone.Card>
+						<DangerZone.Action>
+							<DangerZone.ActionTitle>{copy.transferTitle}</DangerZone.ActionTitle>
+							<DangerZone.ActionDescription>
+								{copy.transferDescription}
+							</DangerZone.ActionDescription>
+							<DangerZone.Trigger commandfor="pulse-settings-transfer">
+								{copy.transferButton}
+							</DangerZone.Trigger>
+							<Confirm id="pulse-settings-transfer">
+								<Confirm.Form action={actionHref("settings/transfer")}>
+									<Confirm.Header>
+										<Confirm.Title>{copy.transferConfirmTitle}</Confirm.Title>
+										<Confirm.Description>{copy.transferConfirmBody}</Confirm.Description>
+									</Confirm.Header>
+									<Confirm.Footer>
+										<Confirm.Cancel>{copy.cancel}</Confirm.Cancel>
+										<Confirm.Action>{copy.transferConfirm}</Confirm.Action>
+									</Confirm.Footer>
+								</Confirm.Form>
+							</Confirm>
+						</DangerZone.Action>
+						<DangerZone.Action>
+							<DangerZone.ActionTitle>{copy.deleteTitle}</DangerZone.ActionTitle>
+							<DangerZone.ActionDescription>{copy.deleteDescription}</DangerZone.ActionDescription>
+							<DangerZone.Consequences>
+								{copy.deleteConsequences.map((consequence) => (
+									<li>{consequence}</li>
+								))}
+							</DangerZone.Consequences>
+							<DangerZone.Trigger commandfor="pulse-settings-delete">
+								{copy.deleteButton}
+							</DangerZone.Trigger>
+							<Confirm id="pulse-settings-delete">
+								<Confirm.Form action={actionHref("settings/delete")}>
+									<Confirm.Header>
+										<Confirm.Title>{copy.deleteConfirmTitle}</Confirm.Title>
+										<Confirm.Description>{copy.deleteConfirmBody}</Confirm.Description>
+									</Confirm.Header>
+									<Confirm.Phrase value={WORKSPACE_SLUG} name="confirmation">
+										{copy.deleteType}
+									</Confirm.Phrase>
+									<Confirm.Footer>
+										<Confirm.Cancel>{copy.cancel}</Confirm.Cancel>
+										<Confirm.Action>{copy.deleteConfirm}</Confirm.Action>
+									</Confirm.Footer>
+								</Confirm.Form>
+							</Confirm>
+						</DangerZone.Action>
+					</DangerZone.Card>
 				</DangerZone>
 			</div>
 		);
@@ -122,31 +142,27 @@ function Notifications() {
 		let copy = COPY.settings.notifications;
 		return (
 			<div mix={[vstack({ gap: 8, align: "stretch" }), minIs(0)]}>
-				<SettingsSection
+				<DemoSettingsSection
 					title={copy.instant}
 					description={copy.instantDescription}
 					save="instant"
 					form={{ action: actionHref("settings/notifications") }}
-					labels={{ save: copy.saveSwitches }}
+					saveLabel={copy.saveSwitches}
 				>
-					<SettingsSection.Row layout="inline-switch" label={copy.down} labelId="pulse-alert-down">
+					<DemoSettingRow layout="inline-switch" label={copy.down} labelId="pulse-alert-down">
 						<Switch name="pageOnDown" aria-labelledby="pulse-alert-down" checked />
-					</SettingsSection.Row>
-					<SettingsSection.Row
+					</DemoSettingRow>
+					<DemoSettingRow
 						layout="inline-switch"
 						label={copy.degraded}
 						labelId="pulse-alert-degraded"
 					>
 						<Switch name="postOnDegraded" aria-labelledby="pulse-alert-degraded" checked />
-					</SettingsSection.Row>
-					<SettingsSection.Row
-						layout="inline-switch"
-						label={copy.deploys}
-						labelId="pulse-alert-deploys"
-					>
+					</DemoSettingRow>
+					<DemoSettingRow layout="inline-switch" label={copy.deploys} labelId="pulse-alert-deploys">
 						<Switch name="postDeploys" aria-labelledby="pulse-alert-deploys" />
-					</SettingsSection.Row>
-					<SettingsSection.Row
+					</DemoSettingRow>
+					<DemoSettingRow
 						layout="inline-switch"
 						label={copy.weekly}
 						description={copy.weeklyHint}
@@ -159,16 +175,16 @@ function Notifications() {
 							aria-describedby="pulse-alert-weekly-hint"
 							checked
 						/>
-					</SettingsSection.Row>
-				</SettingsSection>
-				<SettingsSection
+					</DemoSettingRow>
+				</DemoSettingsSection>
+				<DemoSettingsSection
 					title={copy.escalation}
 					description={copy.escalationDescription}
 					save="explicit"
 					form={{ action: actionHref("settings/escalation") }}
-					labels={{ save: copy.save }}
+					saveLabel={copy.save}
 				>
-					<SettingsSection.Row label={copy.email} htmlFor="pulse-escalation-email">
+					<DemoSettingRow label={copy.email} htmlFor="pulse-escalation-email">
 						<Input
 							id="pulse-escalation-email"
 							name="email"
@@ -176,8 +192,8 @@ function Notifications() {
 							defaultValue="oncall@northwind.dev"
 							required
 						/>
-					</SettingsSection.Row>
-					<SettingsSection.Row label={copy.after} htmlFor="pulse-escalation-after">
+					</DemoSettingRow>
+					<DemoSettingRow label={copy.after} htmlFor="pulse-escalation-after">
 						<Select id="pulse-escalation-after" name="after">
 							{Object.entries(copy.afterOptions).map(([value, label]) => (
 								<Select.Option key={value} value={value} selected={value === "15"}>
@@ -185,8 +201,8 @@ function Notifications() {
 								</Select.Option>
 							))}
 						</Select>
-					</SettingsSection.Row>
-				</SettingsSection>
+					</DemoSettingRow>
+				</DemoSettingsSection>
 			</div>
 		);
 	};
@@ -195,7 +211,10 @@ function Notifications() {
 /** The billing section, which only owners may see: a permission state naming who can help. */
 function Billing() {
 	return () => (
-		<Empty kind="permission" size="compact" icon={<LockIcon />}>
+		<Empty kind="permission" size="compact">
+			<Empty.Icon>
+				<LockIcon />
+			</Empty.Icon>
 			<Empty.Title>{COPY.settings.billing.permission}</Empty.Title>
 			<Empty.Description>{COPY.settings.billing.permissionHint}</Empty.Description>
 		</Empty>
@@ -216,13 +235,21 @@ export default function Settings(handle: Handle<Settings.Props>) {
 		let copy = COPY.settings[section];
 		return (
 			<div mix={[vstack({ gap: 5, align: "stretch" }), minIs(0)]}>
-				<PageHeader title={copy.title} description={copy.description} />
-				<SettingsLayout backHref={href("settings")} labels={SETTINGS_LABELS}>
-					<HeadingScope level={2}>
-						{section === "general" ? <General /> : null}
-						{section === "notifications" ? <Notifications /> : null}
-						{section === "billing" ? <Billing /> : null}
-					</HeadingScope>
+				<PageHeader>
+					<PageHeader.Title>{copy.title}</PageHeader.Title>
+					<PageHeader.Description>{copy.description}</PageHeader.Description>
+				</PageHeader>
+				<SettingsLayout>
+					<SettingsLayout.Content>
+						<SettingsLayout.Back href={href("settings")}>
+							{SETTINGS_LABELS.back}
+						</SettingsLayout.Back>
+						<HeadingScope level={2}>
+							{section === "general" ? <General /> : null}
+							{section === "notifications" ? <Notifications /> : null}
+							{section === "billing" ? <Billing /> : null}
+						</HeadingScope>
+					</SettingsLayout.Content>
 				</SettingsLayout>
 			</div>
 		);

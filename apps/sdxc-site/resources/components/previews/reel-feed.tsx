@@ -14,18 +14,23 @@ import routes from "~/routes/web";
 
 /** The source the page shows, matching the markup below apart from the drawn backdrops. */
 const CODE = `<ReelFeed label="Reels" followAddress prefetchTarget="main">
-	{reels.map((reel, index) => (
-		<ReelFeed.Item
-			href={\`/reels/\${reel.id}\`}
-			label={\`Reel by \${reel.author}\`}
-			offset={index - current}
-			loopAt={reel.seconds}
-			sources={[{ src: reel.webm, type: "video/webm" }]}
-			labels={{ pause: "Pause" }}
-		>
-			<p>{reel.caption}</p>
-		</ReelFeed.Item>
-	))}
+	<ReelFeed.Scroller>
+		{reels.map((reel, index) => (
+			<ReelFeed.Item
+				href={\`/reels/\${reel.id}\`}
+				label={\`Reel by \${reel.author}\`}
+				offset={index - current}
+				loopAt={reel.seconds}
+				sources={[{ src: reel.webm, type: "video/webm" }]}
+				labels={{ pause: "Pause" }}
+			>
+				<ReelFeed.Backdrop>{reel.poster}</ReelFeed.Backdrop>
+				<ReelFeed.Overlay>
+					<p>{reel.caption}</p>
+				</ReelFeed.Overlay>
+			</ReelFeed.Item>
+		))}
+	</ReelFeed.Scroller>
 </ReelFeed>`;
 
 /** The reels: who made each, its caption and the hue of its backdrop. */
@@ -52,53 +57,60 @@ export default {
 			]}
 		>
 			<ReelFeed label="Reels">
-				{REELS.map((reel, index) => (
-					<ReelFeed.Item
-						href={`#reel-${index + 1}`}
-						label={`Reel by ${reel.author}`}
-						offset={index}
-						loopAt={20}
-						sources={[
-							{
-								src: routes.showcase.media.href({ file: "video/lesson.webm" }),
-								type: "video/webm",
-							},
-							{ src: routes.showcase.media.href({ file: "video/lesson.mp4" }), type: "video/mp4" },
-						]}
-						backdrop={
-							<span
-								mix={[
-									raw({
-										display: "block",
-										blockSize: "100%",
-										background: `linear-gradient(160deg, oklch(0.8 0.08 ${reel.hue}), oklch(0.4 0.1 ${reel.hue + 30}))`,
-									}),
-								]}
-							/>
-						}
-						labels={{ pause: "Pause" }}
-					>
-						<p
-							mix={[
-								raw({
-									position: "absolute",
-									insetInline: "0",
-									insetBlockEnd: "0",
-									margin: "0",
-									padding: "3rem 1rem 1rem",
-									background: "linear-gradient(transparent, rgb(0 0 0 / 0.55))",
-									color: "oklch(0.99 0 0)",
-									fontSize: "0.875rem",
-									lineHeight: "1.4",
-								}),
+				<ReelFeed.Scroller>
+					{REELS.map((reel, index) => (
+						<ReelFeed.Item
+							href={`#reel-${index + 1}`}
+							label={`Reel by ${reel.author}`}
+							offset={index}
+							loopAt={20}
+							sources={[
+								{
+									src: routes.showcase.media.href({ file: "video/lesson.webm" }),
+									type: "video/webm",
+								},
+								{
+									src: routes.showcase.media.href({ file: "video/lesson.mp4" }),
+									type: "video/mp4",
+								},
 							]}
+							labels={{ pause: "Pause" }}
 						>
-							<strong>{reel.author}</strong>
-							<br />
-							{reel.caption}
-						</p>
-					</ReelFeed.Item>
-				))}
+							<ReelFeed.Backdrop>
+								<span
+									mix={[
+										raw({
+											display: "block",
+											blockSize: "100%",
+											background: `linear-gradient(160deg, oklch(0.8 0.08 ${reel.hue}), oklch(0.4 0.1 ${reel.hue + 30}))`,
+										}),
+									]}
+								/>
+							</ReelFeed.Backdrop>
+							<ReelFeed.Overlay>
+								<p
+									mix={[
+										raw({
+											position: "absolute",
+											insetInline: "0",
+											insetBlockEnd: "0",
+											margin: "0",
+											padding: "3rem 1rem 1rem",
+											background: "linear-gradient(transparent, rgb(0 0 0 / 0.55))",
+											color: "oklch(0.99 0 0)",
+											fontSize: "0.875rem",
+											lineHeight: "1.4",
+										}),
+									]}
+								>
+									<strong>{reel.author}</strong>
+									<br />
+									{reel.caption}
+								</p>
+							</ReelFeed.Overlay>
+						</ReelFeed.Item>
+					))}
+				</ReelFeed.Scroller>
 			</ReelFeed>
 		</div>
 	),

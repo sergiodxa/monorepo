@@ -71,11 +71,17 @@ function BlockView(handle: Handle<{ block: Block; codeId: string }>) {
 					<CodeBlock
 						code={block.code}
 						language={block.language}
-						title={block.title}
 						labels={CODE_LABELS}
 						codeId={codeId}
 						mix={[raw({ marginBlock: "1em" })]}
-					/>
+					>
+						{block.title === undefined ? undefined : (
+							<CodeBlock.Header>
+								<CodeBlock.Title>{block.title}</CodeBlock.Title>
+								<CodeBlock.Copy />
+							</CodeBlock.Header>
+						)}
+					</CodeBlock>
 				);
 			case "table":
 				return (

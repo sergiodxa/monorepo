@@ -36,8 +36,16 @@ import routes from "~/routes/web";
 const DESCRIPTION =
 	"What the collection is, the conventions it keeps, and how to build a Remix app with it, from the router to the jobs behind it.";
 
-/** The hub's block headings. */
-const LABELS: DocsHub.Labels = { start: "Start here", sections: "Browse by topic" };
+/** One card on the hub: where it goes, what it covers, and the line above or below it. */
+interface HubCard {
+	title: string;
+	href: string;
+	description: string;
+	/** The small line above a start card's title. */
+	eyebrow?: string;
+	/** A section's size, worded for a reader scanning the cards. */
+	count?: string;
+}
 
 /** A section's count, worded for a reader scanning the cards. */
 function formatGuideCount(count: number): string {
@@ -84,7 +92,7 @@ export default createAction(routes.docs.index, async (ctx) => {
 	let tree = await buildGuidesNav();
 	let facts = readPackageFacts();
 
-	let start: DocsHub.StartItem[] = (first?.guides ?? []).map((guide) => ({
+	let start: HubCard[] = (first?.guides ?? []).map((guide) => ({
 		title: guide.frontmatter.title,
 		href: routes.docs.show.href({ slug: guide.slug }),
 		description: guide.frontmatter.description,
@@ -92,7 +100,7 @@ export default createAction(routes.docs.index, async (ctx) => {
 	}));
 
 	let sections = rest
-		.flatMap((section): DocsHub.Section[] => {
+		.flatMap((section): HubCard[] => {
 			let entry = section.guides.at(0);
 			if (!entry) return [];
 			return [
@@ -100,7 +108,7 @@ export default createAction(routes.docs.index, async (ctx) => {
 					title: section.title,
 					href: routes.docs.show.href({ slug: entry.slug }),
 					description: describeSection(section),
-					count: section.guides.length,
+					count: formatGuideCount(section.guides.length),
 				},
 			];
 		})
@@ -109,7 +117,7 @@ export default createAction(routes.docs.index, async (ctx) => {
 				title: "Package reference",
 				href: routes.api.index.href(),
 				description: "Every package, grouped by the problem it solves, each with its own page.",
-				countLabel: `${facts.published} packages`,
+				count: `${facts.published} packages`,
 			},
 			{
 				title: "Changelog",
@@ -137,16 +145,46 @@ export default createAction(routes.docs.index, async (ctx) => {
 				filterQuery={ctx.url.searchParams.get("filter")}
 				activePath={routes.docs.index.href()}
 			>
-				<DocsHub
-					eyebrow="Guides"
-					title="Documentation"
-					lead={DESCRIPTION}
-					search={<HubSearch appleKeyboard={isApplePlatform(ctx)} />}
-					start={start}
-					sections={sections}
-					labels={LABELS}
-					formatCount={formatGuideCount}
-				/>
+				<DocsHub>
+					<DocsHub.Header>
+						<DocsHub.Intro>
+							<DocsHub.Eyebrow>Guides</DocsHub.Eyebrow>
+							<DocsHub.Title>Documentation</DocsHub.Title>
+							<DocsHub.Lead>{DESCRIPTION}</DocsHub.Lead>
+						</DocsHub.Intro>
+						<DocsHub.Search>
+							<HubSearch appleKeyboard={isApplePlatform(ctx)} />
+						</DocsHub.Search>
+					</DocsHub.Header>
+					{start.length > 0 ? (
+						<DocsHub.Block kind="start">
+							<DocsHub.BlockTitle>Start here</DocsHub.BlockTitle>
+							<DocsHub.List>
+								{start.map((card) => (
+									<DocsHub.Card key={card.href} href={card.href}>
+										{card.eyebrow ? (
+											<DocsHub.CardEyebrow>{card.eyebrow}</DocsHub.CardEyebrow>
+										) : null}
+										<DocsHub.CardTitle>{card.title}</DocsHub.CardTitle>
+										<DocsHub.CardDescription>{card.description}</DocsHub.CardDescription>
+									</DocsHub.Card>
+								))}
+							</DocsHub.List>
+						</DocsHub.Block>
+					) : null}
+					<DocsHub.Block kind="sections">
+						<DocsHub.BlockTitle>Browse by topic</DocsHub.BlockTitle>
+						<DocsHub.List>
+							{sections.map((card) => (
+								<DocsHub.Card key={card.href} href={card.href}>
+									<DocsHub.CardTitle>{card.title}</DocsHub.CardTitle>
+									<DocsHub.CardDescription>{card.description}</DocsHub.CardDescription>
+									{card.count ? <DocsHub.CardCount>{card.count}</DocsHub.CardCount> : null}
+								</DocsHub.Card>
+							))}
+						</DocsHub.List>
+					</DocsHub.Block>
+				</DocsHub>
 			</DocsLayout>
 		</DocumentLayout>,
 	);

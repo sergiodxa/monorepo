@@ -10,12 +10,14 @@ import { Button } from "@sdxc/ui";
 import { Banner } from "@sdxc/ui/banner";
 
 /** The source the page shows, matching the markup below. */
-const CODE = `<Banner
-	color="danger"
-	label="Integrations"
-	action={<Button size="sm" variant="outline">Reconnect Slack</Button>}
->
-	Slack stopped accepting alerts 2 hours ago. Down alerts go to email until you reconnect it.
+const CODE = `<Banner color="danger" aria-label="Integrations">
+	<Banner.Icon />
+	<Banner.Message>
+		Slack stopped accepting alerts 2 hours ago. Down alerts go to email until you reconnect it.
+	</Banner.Message>
+	<Banner.Action>
+		<Button size="sm" variant="outline">Reconnect Slack</Button>
+	</Banner.Action>
 </Banner>`;
 
 /** What the preview registry reads: the title, the source to show, and the markup to draw. */
@@ -23,16 +25,16 @@ export default {
 	title: "Failing integration",
 	code: CODE,
 	render: () => (
-		<Banner
-			color="danger"
-			label="Integrations"
-			action={
+		<Banner color="danger" aria-label="Integrations">
+			<Banner.Icon />
+			<Banner.Message>
+				Slack stopped accepting alerts 2 hours ago. Down alerts go to email until you reconnect it.
+			</Banner.Message>
+			<Banner.Action>
 				<Button size="sm" variant="outline">
 					Reconnect Slack
 				</Button>
-			}
-		>
-			Slack stopped accepting alerts 2 hours ago. Down alerts go to email until you reconnect it.
+			</Banner.Action>
 		</Banner>
 	),
 };

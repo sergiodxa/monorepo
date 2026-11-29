@@ -22,7 +22,8 @@ import { raw } from "@sdxc/u/general";
 import { HeadingScope, LabelChip, RelativeTime } from "@sdxc/ui";
 import { CheckRunIcon } from "@sdxc/ui/app/check-runs";
 import { Empty } from "@sdxc/ui/app/empty";
-import { FilterBar } from "@sdxc/ui/app/filter-bar";
+
+import { DemoFilterBar } from "~/resources/components/demo-list-bars";
 
 import type { PullView } from "../pull-records";
 import type { ListQuery } from "../query";
@@ -267,7 +268,7 @@ export function PullsScreen(handle: Handle<PullsScreen.Props>) {
 		};
 		let facetCount = (facet: Facet, test: (pull: PullView) => boolean) =>
 			pulls.filter((pull) => pullMatches(pull, query, facets, facet) && test(pull)).length;
-		let barFacets: FilterBar.Facet[] = [
+		let barFacets: DemoFilterBar.Facet[] = [
 			{
 				name: "author",
 				label: COPY.issues.author,
@@ -320,7 +321,7 @@ export function PullsScreen(handle: Handle<PullsScreen.Props>) {
 				/>
 				<HeadingScope level={2}>
 					<div mix={[raw({ display: "grid", gap: "0.75rem", paddingBlock: "1rem 2rem" })]}>
-						<FilterBar
+						<DemoFilterBar
 							id="delta-pulls"
 							prefetch="intent"
 							url={url}
@@ -368,11 +369,10 @@ export function PullsScreen(handle: Handle<PullsScreen.Props>) {
 							/>
 							{rows.length === 0 ? (
 								<div mix={[raw({ padding: "2.5rem 1rem" })]}>
-									<Empty
-										kind={filtered ? "no-results" : "cleared"}
-										size="compact"
-										icon={<GitPullRequestIcon />}
-									>
+									<Empty kind={filtered ? "no-results" : "cleared"} size="compact">
+										<Empty.Icon>
+											<GitPullRequestIcon />
+										</Empty.Icon>
 										<Empty.Title>{emptyTitle}</Empty.Title>
 										<Empty.Description>
 											{filtered ? COPY.pulls.noneHint : COPY.pulls.emptyHint}

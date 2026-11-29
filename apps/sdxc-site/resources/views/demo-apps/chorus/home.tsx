@@ -254,7 +254,10 @@ export function HomeScreen(handle: Handle<HomeScreen.Props>) {
 				</div>
 				<NewPostsPill feed={feed} arrived={arrived} />
 				{items.length === 0 ? (
-					<Empty kind="first-run" icon={<UsersIcon />}>
+					<Empty kind="first-run">
+						<Empty.Icon>
+							<UsersIcon />
+						</Empty.Icon>
 						<Empty.Title>Follow people to fill this timeline</Empty.Title>
 						<Empty.Description>
 							Following shows posts from the people you follow, newest first.

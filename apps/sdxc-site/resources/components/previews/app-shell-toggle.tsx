@@ -9,13 +9,13 @@
 
 import { OpsShell } from "~/resources/components/previews/app-shell";
 
-/** The source the page shows: the shell renders the toggle, so an app writes none itself. */
-const CODE = `<AppShell
-	labels={{ nav: "Main", skip: "Skip to content", menu: "Menu", close: "Close menu", collapse: "Collapse sidebar" }}
-	collapsed={readAppShellCookie(request.headers.get("Cookie"))}
-	nav={nav}
->
-	{page}
+/** The source the page shows: the shell's top bar renders the toggle, so an app writes none itself. */
+const CODE = `<AppShell collapsed={readAppShellCookie(request.headers.get("Cookie"))}>
+	<AppShell.Sidebar aria-label="Main">…</AppShell.Sidebar>
+	<AppShell.Content>
+		<AppShell.Topbar menuLabel="Menu" collapseLabel="Collapse sidebar" />
+		<AppShell.Main>{page}</AppShell.Main>
+	</AppShell.Content>
 </AppShell>`;
 
 /** What the preview registry reads: the source to show, and the shell to draw. */

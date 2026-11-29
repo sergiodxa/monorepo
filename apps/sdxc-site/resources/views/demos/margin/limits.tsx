@@ -75,17 +75,14 @@ const LIMITS: readonly Limit[] = [
 export default function MarginLimits() {
 	return () => (
 		<LandingSection id="limits" mix={[renderNearView(762, 1674)]}>
-			<LandingHeader
-				eyebrow="Limits"
-				description={
-					<>
-						Margin is a good note-taker, not a perfect one. These are the mistakes it still makes,
-						shown the way they appear in your notes, and{" "}
-						<strong>what it does so you catch them</strong>.
-					</>
-				}
-			>
-				What it still gets wrong
+			<LandingHeader>
+				<LandingHeader.Eyebrow>Limits</LandingHeader.Eyebrow>
+				<LandingHeader.Title>What it still gets wrong</LandingHeader.Title>
+				<LandingHeader.Description>
+					Margin is a good note-taker, not a perfect one. These are the mistakes it still makes,
+					shown the way they appear in your notes, and{" "}
+					<strong>what it does so you catch them</strong>.
+				</LandingHeader.Description>
 			</LandingHeader>
 			<ul
 				mix={[

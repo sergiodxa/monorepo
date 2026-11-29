@@ -103,22 +103,28 @@ export default async function foundationsPage(
 			>
 				<article mix={[mf("h-entry"), vstack({ gap: 10, align: "stretch" })]}>
 					<header mix={[vstack({ gap: 4, align: "stretch" })]}>
-						<DocsPageHeader
-							crumbs={[
-								{ label: "API", href: routes.api.index.href() },
-								{ label: "@sdxc/ui", href: routes.api.show.href({ name: "ui" }) },
-								{ label: foundations.title },
-							]}
-							title={<EntryTitle href={activePath}>{foundations.title}</EntryTitle>}
-							description={<EntrySummary>{foundations.summary}</EntrySummary>}
-							actions={
+						<DocsPageHeader>
+							<DocsPageHeader.Crumbs>
+								<DocsPageHeader.Crumb href={routes.api.index.href()}>API</DocsPageHeader.Crumb>
+								<DocsPageHeader.Crumb href={routes.api.show.href({ name: "ui" })}>
+									@sdxc/ui
+								</DocsPageHeader.Crumb>
+								<DocsPageHeader.Crumb current>{foundations.title}</DocsPageHeader.Crumb>
+							</DocsPageHeader.Crumbs>
+							<DocsPageHeader.Title>
+								<EntryTitle href={activePath}>{foundations.title}</EntryTitle>
+							</DocsPageHeader.Title>
+							<DocsPageHeader.Description>
+								<EntrySummary>{foundations.summary}</EntrySummary>
+							</DocsPageHeader.Description>
+							<DocsPageHeader.Meta>
 								<PageActions
 									markdownHref={markdownHref}
 									markdownUrl={absoluteUrl(markdownHref)}
 									sourceUrl={`${CATALOGUE_SOURCE_BASE}${foundations.source}`}
 								/>
-							}
-						/>
+							</DocsPageHeader.Meta>
+						</DocsPageHeader>
 					</header>
 
 					<EntryContent>

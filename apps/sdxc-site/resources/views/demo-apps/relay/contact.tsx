@@ -143,18 +143,19 @@ export function ContactScreen(handle: Handle<ContactScreen.Props>) {
 
 		return (
 			<div mix={[vstack({ gap: 6, align: "stretch" })]}>
-				<PageHeader
-					crumbs={[{ label: "Contacts", href: href("contacts") }, { label: contact.name }]}
-					crumbsLabel="Breadcrumb"
-					parent={{ href: href("contacts"), label: "Contacts" }}
-					title={contact.name}
-					description={`${contact.title} at ${company?.name ?? "an unknown company"}`}
-					status={
+				<PageHeader>
+					<PageHeader.Crumbs aria-label="Breadcrumb">
+						<PageHeader.Crumb href={href("contacts")}>Contacts</PageHeader.Crumb>
+						<PageHeader.Crumb current>{contact.name}</PageHeader.Crumb>
+					</PageHeader.Crumbs>
+					<PageHeader.Parent href={href("contacts")}>Contacts</PageHeader.Parent>
+					<PageHeader.Title>{contact.name}</PageHeader.Title>
+					<PageHeader.Status>
 						<Badge variant="secondary" color={plan === "Enterprise" ? "brand" : "neutral"}>
 							{plan}
 						</Badge>
-					}
-					actions={
+					</PageHeader.Status>
+					<PageHeader.Actions>
 						<LinkButton
 							href={href(`contacts?contact=${contact.id}`)}
 							variant="outline"
@@ -163,8 +164,11 @@ export function ContactScreen(handle: Handle<ContactScreen.Props>) {
 						>
 							Show in list
 						</LinkButton>
-					}
-				/>
+					</PageHeader.Actions>
+					<PageHeader.Description>
+						{`${contact.title} at ${company?.name ?? "an unknown company"}`}
+					</PageHeader.Description>
+				</PageHeader>
 				<div
 					mix={[
 						raw({ display: "grid", gap: "2rem", gridTemplateColumns: "minmax(0, 1fr)" }),

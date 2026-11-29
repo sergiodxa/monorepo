@@ -12,7 +12,7 @@ import { raw } from "@sdxc/u/general";
 import { m } from "@sdxc/u/size";
 import { text, weight } from "@sdxc/u/typography";
 import { Link } from "@sdxc/ui";
-import { LandingHero } from "@sdxc/ui/landing";
+import { LandingHeader, LandingHero } from "@sdxc/ui/landing";
 
 import SubscribeForm from "~/resources/views/demos/undercurrent/subscribe-form";
 
@@ -25,54 +25,50 @@ import SubscribeForm from "~/resources/views/demos/undercurrent/subscribe-form";
  */
 export default function NewsletterHero() {
 	return () => (
-		<LandingHero
-			id="top"
-			tone="plain"
-			entrance
-			eyebrowVariant="mono"
-			eyebrow="A letter and a podcast, every other week"
-			title="Letters from under the street"
-			description={
-				<>
+		<LandingHero id="top" tone="plain" entrance>
+			<LandingHero.Header>
+				<LandingHeader.Eyebrow variant="mono">
+					A letter and a podcast, every other week
+				</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Letters from under the street</LandingHeader.Title>
+				<LandingHeader.Description>
 					Undercurrent is about the infrastructure nobody notices until it stops: water mains, the
 					grid, traffic signals, the post. A letter arrives every other Thursday, and on Sunday the
 					episode follows, <strong>the letter read aloud with the people in it</strong>.
-				</>
-			}
-			actions={
-				<div id="subscribe" mix={[raw({ inlineSize: "100%" })]}>
-					<SubscribeForm label="Subscribe free" confirmation="subscribed" />
-				</div>
-			}
-			note={
-				<>
+				</LandingHeader.Description>
+				<LandingHeader.Actions>
+					<div id="subscribe" mix={[raw({ inlineSize: "100%" })]}>
+						<SubscribeForm label="Subscribe free" confirmation="subscribed" />
+					</div>
+				</LandingHeader.Actions>
+				<LandingHeader.Note>
 					Thursdays at 7 a.m., about a ten-minute read. Episodes run 15 to 30 minutes in any podcast
 					app. One click to leave.
-				</>
-			}
-			proof={
-				<p
-					mix={[
-						m(0),
-						text("sm"),
-						fg("neutral"),
-						raw({
-							paddingBlockStart: "1rem",
-							borderBlockStart: "1px solid var(--ui-landing-hairline)",
-						}),
-					]}
-				>
-					Not sure yet?{" "}
-					<Link href="#latest" mix={[weight("medium")]}>
-						Read this fortnight’s letter
-					</Link>{" "}
-					or{" "}
-					<Link href="#listen" mix={[weight("medium")]}>
-						play the episode
-					</Link>{" "}
-					below. No address needed.
-				</p>
-			}
-		/>
+				</LandingHeader.Note>
+				<LandingHeader.Proof>
+					<p
+						mix={[
+							m(0),
+							text("sm"),
+							fg("neutral"),
+							raw({
+								paddingBlockStart: "1rem",
+								borderBlockStart: "1px solid var(--ui-landing-hairline)",
+							}),
+						]}
+					>
+						Not sure yet?{" "}
+						<Link href="#latest" mix={[weight("medium")]}>
+							Read this fortnight’s letter
+						</Link>{" "}
+						or{" "}
+						<Link href="#listen" mix={[weight("medium")]}>
+							play the episode
+						</Link>{" "}
+						below. No address needed.
+					</p>
+				</LandingHeader.Proof>
+			</LandingHero.Header>
+		</LandingHero>
 	);
 }

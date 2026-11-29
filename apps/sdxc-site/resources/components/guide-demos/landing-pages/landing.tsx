@@ -8,7 +8,7 @@
  */
 
 import { Button, LinkButton } from "@sdxc/ui";
-import { ClosingCta, LandingHero, ProductFrame } from "@sdxc/ui/landing";
+import { ClosingCta, LandingHeader, LandingHero, ProductFrame } from "@sdxc/ui/landing";
 import { landingCtaChrome } from "@sdxc/ui/styles";
 
 import { StatusBoard } from "~/resources/components/demo-media";
@@ -21,53 +21,59 @@ export default {
 	viewports: true,
 	render: () => (
 		<>
-			<LandingHero
-				align="center"
-				eyebrow="Status pages are here"
-				eyebrowHref="/examples/changelog"
-				title="Know it is down before your users do"
-				description={
-					<>
+			<LandingHero>
+				<LandingHero.Header layout="center">
+					<LandingHeader.Eyebrow href="/examples/changelog">
+						Status pages are here
+					</LandingHeader.Eyebrow>
+					<LandingHeader.Title>Know it is down before your users do</LandingHeader.Title>
+					<LandingHeader.Description>
 						Checks from six regions, alerts that only fire when <strong>two regions agree</strong>,
 						and a status page your customers trust.
-					</>
-				}
-				actions={
-					<>
+					</LandingHeader.Description>
+					<LandingHeader.Actions>
 						<Button color="brand" mix={[landingCtaChrome()]}>
 							Start free
 						</Button>
 						<LinkButton href="/examples/pricing" variant="surface" mix={[landingCtaChrome()]}>
 							See pricing
 						</LinkButton>
-					</>
-				}
-				note="Five monitors free, no card required."
-				media={
-					<ProductFrame stage="panel" lights title="Status" url="status.example.com">
-						<StatusBoard />
+					</LandingHeader.Actions>
+					<LandingHeader.Note>Five monitors free, no card required.</LandingHeader.Note>
+				</LandingHero.Header>
+				<LandingHero.Media>
+					<ProductFrame stage="panel">
+						<ProductFrame.Chrome>
+							<ProductFrame.Lights />
+							<ProductFrame.Title>Status</ProductFrame.Title>
+							<ProductFrame.Url>status.example.com</ProductFrame.Url>
+						</ProductFrame.Chrome>
+						<ProductFrame.Body>
+							<StatusBoard />
+						</ProductFrame.Body>
 					</ProductFrame>
-				}
-			/>
+				</LandingHero.Media>
+			</LandingHero>
 
 			{proof.render()}
 			{features.render()}
 			{faq.render()}
-			<ClosingCta
-				inset
-				title="Start watching your endpoints today"
-				description="Five monitors and a status page, free for as long as you need them."
-				actions={
-					<>
+			<ClosingCta inset>
+				<LandingHeader layout="center">
+					<LandingHeader.Title>Start watching your endpoints today</LandingHeader.Title>
+					<LandingHeader.Description>
+						Five monitors and a status page, free for as long as you need them.
+					</LandingHeader.Description>
+					<LandingHeader.Actions>
 						<Button color="brand" mix={[landingCtaChrome()]}>
 							Create an account
 						</Button>
 						<LinkButton href="/examples/pricing" variant="surface" mix={[landingCtaChrome()]}>
 							Talk to us
 						</LinkButton>
-					</>
-				}
-			/>
+					</LandingHeader.Actions>
+				</LandingHeader>
+			</ClosingCta>
 		</>
 	),
 };

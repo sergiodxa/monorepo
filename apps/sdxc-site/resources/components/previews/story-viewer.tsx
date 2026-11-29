@@ -21,8 +21,8 @@ const CODE = `<StoryViewer label="Stories" closeHref="/" labels={{ close: "Close
 			previousHref={person.previousHref}
 			nextHref={person.segments[1]?.href ?? person.nextHref}
 			labels={{ previous: "Previous", next: "Next" }}
-			header={<p>{person.handle}</p>}
 		>
+			<StoryViewer.Header><p>{person.handle}</p></StoryViewer.Header>
 			{person.segments.map((segment, position) => (
 				<StoryViewer.Segment href={segment.href} current={position === 0}>
 					<img src={segment.photo} alt={segment.alt} />
@@ -74,12 +74,12 @@ export default {
 							previousHref={index === 0 ? "#story-viewer" : `#${PEOPLE[0]!.handle}-3`}
 							nextHref={hrefs[1] ?? "#story-viewer"}
 							labels={{ previous: "Previous", next: "Next" }}
-							header={
+						>
+							<StoryViewer.Header>
 								<p mix={[raw({ margin: "0", fontSize: "0.875rem", fontWeight: "650" })]}>
 									{person.handle}
 								</p>
-							}
-						>
+							</StoryViewer.Header>
 							{person.hues.map((hue, position) => (
 								<StoryViewer.Segment href={hrefs[position]!} current={position === 0}>
 									<span

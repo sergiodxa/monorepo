@@ -8,7 +8,7 @@
  */
 
 import type { TableOfContents } from "@sdxc/ui";
-import type { DocsHub, DocsTree, NextSteps } from "@sdxc/ui/docs";
+import type { DocsTree } from "@sdxc/ui/docs";
 import type { RemixNode } from "remix/component";
 
 import type { PaletteScale } from "~/resources/components/demo-theme";
@@ -24,6 +24,41 @@ export interface DemoDocsRequest {
 	tab: (syncKey: string) => string | undefined;
 }
 
+/** What a demo's hub says and links, which `DemoDocsHome` draws with `DocsHub`'s parts. */
+export interface DemoDocsHub {
+	/** Small line above the title. */
+	eyebrow?: string;
+	title: string;
+	/** One or two sentences under the title saying what the docs cover. */
+	lead?: string;
+	/** The path a newcomer takes, most important first. */
+	start: Array<{
+		title: string;
+		href: string;
+		description: string;
+		eyebrow?: string;
+		cta?: string;
+	}>;
+	/** Chips under the search for the most asked-about tasks. */
+	topics?: Array<{ title: string; href: string }>;
+	/** Every section, entered at its first page, with how many pages it holds. */
+	sections: Array<{
+		title: string;
+		href: string;
+		description: string;
+		count?: number;
+		/** The count's own wording ("16 utilities"), drawn in place of "N pages". */
+		countLabel?: string;
+	}>;
+}
+
+/** One destination a page hands the reader on to, and the line on what it gets them. */
+export interface DemoDocsNextStep {
+	title: string;
+	href: string;
+	description: string;
+}
+
 /** One page of a docs demo: its header, its headings for the rail, and its body. */
 export interface DemoDocsPage {
 	title: string;
@@ -36,7 +71,7 @@ export interface DemoDocsPage {
 	/** Every `AnchorHeading` the body draws, in order, which the rail and search both read. */
 	toc: TableOfContents.Item[];
 	/** Where the page hands the reader on, drawn under the body before the pager. */
-	next?: NextSteps.Item[];
+	next?: DemoDocsNextStep[];
 	render: (request: DemoDocsRequest) => RemixNode;
 }
 
@@ -63,7 +98,7 @@ export interface DemoDocsSite {
 	/** The sidebar; every `href` in it is a page of {@link pages} or the hub. */
 	tree: DocsTree;
 	/** The hub at the site's root, which routes a reader by task. */
-	hub: Omit<DocsHub.Props, "labels" | "search">;
+	hub: DemoDocsHub;
 	/** Every page keyed by its path under the site, such as `guides/quickstart`. */
 	pages: Record<string, DemoDocsPage>;
 	/** Links in the footer's row besides the docs home, such as a status page or changelog. */

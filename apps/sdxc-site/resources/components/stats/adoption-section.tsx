@@ -74,16 +74,23 @@ export default function AdoptionSection(handle: Handle<AdoptionSection.Props>) {
 				</p>
 
 				<StatStrip>
-					<StatStrip.Item label="Packages with outside dependents">
-						{adopted.length} of {snapshot.packages.length}
+					<StatStrip.Item>
+						<StatStrip.Figure>
+							{adopted.length} of {snapshot.packages.length}
+						</StatStrip.Figure>
+						<StatStrip.Label>Packages with outside dependents</StatStrip.Label>
 					</StatStrip.Item>
-					<StatStrip.Item label="Outside dependents, estimated">
-						{NUMBER_FORMAT.format(outside)}
+					<StatStrip.Item>
+						<StatStrip.Figure>{NUMBER_FORMAT.format(outside)}</StatStrip.Figure>
+						<StatStrip.Label>Outside dependents, estimated</StatStrip.Label>
 					</StatStrip.Item>
-					<StatStrip.Item label="Repositories installing the collection">
-						{snapshot.repositoriesNote === "no-token"
-							? "—"
-							: NUMBER_FORMAT.format(snapshot.repositories.length)}
+					<StatStrip.Item>
+						<StatStrip.Figure>
+							{snapshot.repositoriesNote === "no-token"
+								? "—"
+								: NUMBER_FORMAT.format(snapshot.repositories.length)}
+						</StatStrip.Figure>
+						<StatStrip.Label>Repositories installing the collection</StatStrip.Label>
 					</StatStrip.Item>
 				</StatStrip>
 

@@ -91,7 +91,7 @@ export interface ShellScreen {
 }
 
 /** Every string the shell shows or announces. */
-const SHELL_LABELS: AppShell.Labels = {
+const SHELL_LABELS = {
 	nav: "Inkwell",
 	skip: "Skip to content",
 	menu: "Open navigation",
@@ -221,141 +221,151 @@ export function InkwellShell(handle: Handle<InkwellShellProps>) {
 		let { current, collapsed, place, children } = handle.props;
 		let editor = AUTHORS[0]!;
 		return (
-			<AppShell
-				cookiePath={demoAppCookiePath("inkwell")}
-				id="inkwell-shell"
-				labels={SHELL_LABELS}
-				collapsed={collapsed}
-				workspace={
-					<>
-						<AppShell.Identity
-							avatar={mark(24)}
-							name={PUBLICATION.name}
-							detail="Inkwell · Quarterly"
-							commandfor="inkwell-workspace-menu"
-							command="toggle-popover"
-						/>
-						<WorkspaceMenu
-							id="inkwell-workspace-menu"
-							label="Switch publication"
-							current={{ name: PUBLICATION.name, href: href() }}
-							others={["Lantern Review Archive", "Field Notes Weekly"]}
-						/>
-					</>
-				}
-				nav={
-					<>
-						<AppShell.Group>
-							<AppShell.Item
-								data-rmx-prefetch="intent"
-								href={href()}
-								icon={<HouseIcon />}
-								label="Home"
-								data-main-nav="home"
-								current={current === "home"}
-							/>
-							<AppShell.Item
-								data-rmx-prefetch="intent"
-								href={href("posts")}
-								icon={<FileTextIcon />}
-								label="Posts"
-								data-main-nav="posts"
-								current={current === "posts"}
-							/>
-							<AppShell.Item
-								data-rmx-prefetch="intent"
-								href={href("pages")}
-								icon={<FilesIcon />}
-								label="Pages"
-								data-main-nav="pages"
-								current={current === "pages"}
-							/>
-							<AppShell.Item
-								data-rmx-prefetch="intent"
-								href={href("media")}
-								icon={<ImageIcon />}
-								label="Media"
-								data-main-nav="media"
-								current={current === "media"}
-							/>
-						</AppShell.Group>
-						<AppShell.Group title="Views">
-							<AppShell.Item
-								data-rmx-prefetch="intent"
-								href={href("posts?status=draft")}
-								icon={<PenLineIcon />}
-								label="Drafts"
-								count={DRAFT_COUNT}
-								countTone="neutral"
-								countLabel={`${DRAFT_COUNT} drafts`}
-								data-main-nav="drafts"
-								current={current === "drafts"}
-							/>
-							<AppShell.Item
-								data-rmx-prefetch="intent"
-								href={href("posts?status=scheduled")}
-								icon={<CalendarClockIcon />}
-								label="Scheduled"
-								count={SCHEDULED_COUNT}
-								countTone="brand"
-								countLabel={`${SCHEDULED_COUNT} scheduled`}
-								data-main-nav="scheduled"
-								current={current === "scheduled"}
-							/>
-						</AppShell.Group>
-						<AppShell.Group title="Publication">
-							<AppShell.Item
-								data-rmx-prefetch="intent"
-								href={href("settings")}
-								icon={<SettingsIcon />}
-								label="Settings"
-								data-main-nav="settings"
-								current={current === "settings"}
-							/>
-						</AppShell.Group>
-					</>
-				}
-				footer={
-					<>
-						<AppShell.Identity
-							avatar={<Initials author={editor} size="md" />}
-							name={editor.name}
-							detail={editor.role}
-							commandfor="inkwell-user-menu"
-							command="toggle-popover"
-						/>
-						<UserMenu
-							id="inkwell-user-menu"
-							label="Account"
-							profileHref={href("settings/team")}
-							settingsHref={href("settings")}
-							helpId={HELP_ID}
-						/>
-					</>
-				}
-				topbar={
-					<>
-						<p
-							mix={[
-								m(0),
-								text("sm"),
-								fg("neutral.muted"),
-								truncate(),
-								raw({ flex: "1 1 auto", minInlineSize: "0" }),
-							]}
-						>
-							<span mix={[font("serif"), fg("neutral.emphasis"), weight("semibold")]}>
-								{PUBLICATION.name}
-							</span>
-							{" / "}
-							<span data-main-crumb="">{place}</span>
-						</p>
-					</>
-				}
-			>
-				{children}
-				<MainFrameSync root={href()} />
-				<KeyboardHelp id={HELP_ID} labels={HELP_LABELS} groups={HELP_GROUPS} />
+			<AppShell cookiePath={demoAppCookiePath("inkwell")} id="inkwell-shell" collapsed={collapsed}>
+				<AppShell.Skip>{SHELL_LABELS.skip}</AppShell.Skip>
+				<AppShell.Sidebar aria-label={SHELL_LABELS.nav}>
+					<AppShell.SidebarHeader closeLabel={SHELL_LABELS.close}>
+						{
+							<>
+								<AppShell.Identity
+									avatar={mark(24)}
+									name={PUBLICATION.name}
+									detail="Inkwell · Quarterly"
+									commandfor="inkwell-workspace-menu"
+									command="toggle-popover"
+								/>
+								<WorkspaceMenu
+									id="inkwell-workspace-menu"
+									label="Switch publication"
+									current={{ name: PUBLICATION.name, href: href() }}
+									others={["Lantern Review Archive", "Field Notes Weekly"]}
+								/>
+							</>
+						}
+					</AppShell.SidebarHeader>
+					<AppShell.Nav aria-label={SHELL_LABELS.nav}>
+						{
+							<>
+								<AppShell.Group>
+									<AppShell.Item
+										data-rmx-prefetch="intent"
+										href={href()}
+										icon={<HouseIcon />}
+										label="Home"
+										data-main-nav="home"
+										current={current === "home"}
+									/>
+									<AppShell.Item
+										data-rmx-prefetch="intent"
+										href={href("posts")}
+										icon={<FileTextIcon />}
+										label="Posts"
+										data-main-nav="posts"
+										current={current === "posts"}
+									/>
+									<AppShell.Item
+										data-rmx-prefetch="intent"
+										href={href("pages")}
+										icon={<FilesIcon />}
+										label="Pages"
+										data-main-nav="pages"
+										current={current === "pages"}
+									/>
+									<AppShell.Item
+										data-rmx-prefetch="intent"
+										href={href("media")}
+										icon={<ImageIcon />}
+										label="Media"
+										data-main-nav="media"
+										current={current === "media"}
+									/>
+								</AppShell.Group>
+								<AppShell.Group title="Views">
+									<AppShell.Item
+										data-rmx-prefetch="intent"
+										href={href("posts?status=draft")}
+										icon={<PenLineIcon />}
+										label="Drafts"
+										count={DRAFT_COUNT}
+										countTone="neutral"
+										countLabel={`${DRAFT_COUNT} drafts`}
+										data-main-nav="drafts"
+										current={current === "drafts"}
+									/>
+									<AppShell.Item
+										data-rmx-prefetch="intent"
+										href={href("posts?status=scheduled")}
+										icon={<CalendarClockIcon />}
+										label="Scheduled"
+										count={SCHEDULED_COUNT}
+										countTone="brand"
+										countLabel={`${SCHEDULED_COUNT} scheduled`}
+										data-main-nav="scheduled"
+										current={current === "scheduled"}
+									/>
+								</AppShell.Group>
+								<AppShell.Group title="Publication">
+									<AppShell.Item
+										data-rmx-prefetch="intent"
+										href={href("settings")}
+										icon={<SettingsIcon />}
+										label="Settings"
+										data-main-nav="settings"
+										current={current === "settings"}
+									/>
+								</AppShell.Group>
+							</>
+						}
+					</AppShell.Nav>
+					<AppShell.SidebarFooter>
+						{
+							<>
+								<AppShell.Identity
+									avatar={<Initials author={editor} size="md" />}
+									name={editor.name}
+									detail={editor.role}
+									commandfor="inkwell-user-menu"
+									command="toggle-popover"
+								/>
+								<UserMenu
+									id="inkwell-user-menu"
+									label="Account"
+									profileHref={href("settings/team")}
+									settingsHref={href("settings")}
+									helpId={HELP_ID}
+								/>
+							</>
+						}
+					</AppShell.SidebarFooter>
+				</AppShell.Sidebar>
+				<AppShell.Content>
+					<AppShell.Topbar menuLabel={SHELL_LABELS.menu} collapseLabel={SHELL_LABELS.collapse}>
+						{
+							<>
+								<p
+									mix={[
+										m(0),
+										text("sm"),
+										fg("neutral.muted"),
+										truncate(),
+										raw({ flex: "1 1 auto", minInlineSize: "0" }),
+									]}
+								>
+									<span mix={[font("serif"), fg("neutral.emphasis"), weight("semibold")]}>
+										{PUBLICATION.name}
+									</span>
+									{" / "}
+									<span data-main-crumb="">{place}</span>
+								</p>
+							</>
+						}
+					</AppShell.Topbar>
+					<AppShell.Main>
+						{children}
+						<MainFrameSync root={href()} />
+						<KeyboardHelp id={HELP_ID} labels={HELP_LABELS} groups={HELP_GROUPS} />
+					</AppShell.Main>
+				</AppShell.Content>
 			</AppShell>
 		);
 	};

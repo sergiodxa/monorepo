@@ -34,56 +34,52 @@ export function Example(handle: Handle<Example.Props>) {
 	return () => {
 		let { children, code, label } = handle.props;
 		return (
-			<CodeTabs
-				aria-label={label}
-				persist="none"
-				tabs={[
-					{
-						label: "Preview",
-						value: "preview",
-						children: (
-							<div
-								data-not-typeset=""
+			<CodeTabs persist="none" selected="preview">
+				<CodeTabs.List aria-label={label}>
+					<CodeTabs.Tab value="preview">Preview</CodeTabs.Tab>
+					<CodeTabs.Tab value="code">Code</CodeTabs.Tab>
+				</CodeTabs.List>
+				<CodeTabs.Panels>
+					<CodeTabs.Panel value="preview">
+						<div
+							data-not-typeset=""
+							mix={[
+								raw({
+									display: "grid",
+									minBlockSize: "10rem",
+									padding: "2rem 1rem",
+									overflowX: "auto",
+									borderRadius: "var(--ui-radius-md, 0.375rem)",
+									boxShadow: "inset 0 0 0 1px var(--ui-neutral-border)",
+									backgroundColor: "var(--ui-bg)",
+									backgroundImage:
+										"radial-gradient(circle at 1px 1px, var(--ui-neutral-border) 1px, transparent 0)",
+									backgroundSize: "14px 14px",
+								}),
+							]}
+						>
+							<HeadingScope
+								level={4}
 								mix={[
 									raw({
-										display: "grid",
-										minBlockSize: "10rem",
-										padding: "2rem 1rem",
-										overflowX: "auto",
-										borderRadius: "var(--ui-radius-md, 0.375rem)",
-										boxShadow: "inset 0 0 0 1px var(--ui-neutral-border)",
-										backgroundColor: "var(--ui-bg)",
-										backgroundImage:
-											"radial-gradient(circle at 1px 1px, var(--ui-neutral-border) 1px, transparent 0)",
-										backgroundSize: "14px 14px",
+										display: "flex",
+										flexWrap: "wrap",
+										alignItems: "center",
+										justifyContent: "safe center",
+										gap: "0.75rem",
+										minInlineSize: 0,
 									}),
 								]}
 							>
-								<HeadingScope
-									level={4}
-									mix={[
-										raw({
-											display: "flex",
-											flexWrap: "wrap",
-											alignItems: "center",
-											justifyContent: "safe center",
-											gap: "0.75rem",
-											minInlineSize: 0,
-										}),
-									]}
-								>
-									{children}
-								</HeadingScope>
-							</div>
-						),
-					},
-					{
-						label: "Code",
-						value: "code",
-						children: <CodeBlock code={code} language="tsx" labels={CODE_LABELS} />,
-					},
-				]}
-			/>
+								{children}
+							</HeadingScope>
+						</div>
+					</CodeTabs.Panel>
+					<CodeTabs.Panel value="code">
+						<CodeBlock code={code} language="tsx" labels={CODE_LABELS} />
+					</CodeTabs.Panel>
+				</CodeTabs.Panels>
+			</CodeTabs>
 		);
 	};
 }

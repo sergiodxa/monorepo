@@ -25,14 +25,13 @@ import { text, weight } from "@sdxc/u/typography";
 import { Badge, HeadingScope, LinkButton, PropertyList, RelativeTime, Timeline } from "@sdxc/ui";
 import { DetailSheet } from "@sdxc/ui/app/detail-sheet";
 import { Empty } from "@sdxc/ui/app/empty";
-import { FilterBar } from "@sdxc/ui/app/filter-bar";
 import { PageHeader } from "@sdxc/ui/app/page-header";
 import { Skeleton } from "@sdxc/ui/app/skeleton";
 import { Table } from "@sdxc/ui/app/table";
-import { ViewOptions } from "@sdxc/ui/app/view-options";
 
 import type { Contact, Plan } from "~/resources/views/demo-apps/relay/data";
 
+import { DemoFilterBar, DemoViewOptions } from "~/resources/components/demo-list-bars";
 import DemoAppFrame from "~/resources/views/demo-apps/frame";
 import {
 	COMPANIES,
@@ -183,27 +182,53 @@ export function ContactProperties(handle: Handle<{ contact: Contact; ghost?: boo
 
 		return (
 			<PropertyList>
-				<PropertyList.Item label="Email">{shown(contact.email)}</PropertyList.Item>
-				<PropertyList.Item label="Company">{shown(company?.name)}</PropertyList.Item>
-				<PropertyList.Item label="Plan">
-					{ghost ? <Skeleton.Text block>{badge}</Skeleton.Text> : badge}
+				<PropertyList.Item>
+					<PropertyList.Label>Email</PropertyList.Label>
+					<PropertyList.Value>{shown(contact.email)}</PropertyList.Value>
 				</PropertyList.Item>
-				<PropertyList.Item label="Role">{shown(contact.title)}</PropertyList.Item>
-				<PropertyList.Item label="Location">{shown(contact.location)}</PropertyList.Item>
-				<PropertyList.Item label="Last seen" empty={shown("Never signed in")}>
-					{contact.lastSeen
-						? shown(<RelativeTime date={contact.lastSeen} now={NOW} locale="en" />)
-						: null}
+				<PropertyList.Item>
+					<PropertyList.Label>Company</PropertyList.Label>
+					<PropertyList.Value>{shown(company?.name)}</PropertyList.Value>
 				</PropertyList.Item>
-				<PropertyList.Item label="Lifetime value">
-					{shown(
-						new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(
-							contact.lifetimeValue,
-						),
-					)}
+				<PropertyList.Item>
+					<PropertyList.Label>Plan</PropertyList.Label>
+					<PropertyList.Value>
+						{ghost ? <Skeleton.Text block>{badge}</Skeleton.Text> : badge}
+					</PropertyList.Value>
 				</PropertyList.Item>
-				<PropertyList.Item label="Customer since">
-					{shown(<RelativeTime date={contact.since} now={NOW} locale="en" />)}
+				<PropertyList.Item>
+					<PropertyList.Label>Role</PropertyList.Label>
+					<PropertyList.Value>{shown(contact.title)}</PropertyList.Value>
+				</PropertyList.Item>
+				<PropertyList.Item>
+					<PropertyList.Label>Location</PropertyList.Label>
+					<PropertyList.Value>{shown(contact.location)}</PropertyList.Value>
+				</PropertyList.Item>
+				<PropertyList.Item>
+					<PropertyList.Label>Last seen</PropertyList.Label>
+					<PropertyList.Value>
+						{contact.lastSeen ? (
+							shown(<RelativeTime date={contact.lastSeen} now={NOW} locale="en" />)
+						) : (
+							<PropertyList.Empty>{shown("Never signed in")}</PropertyList.Empty>
+						)}
+					</PropertyList.Value>
+				</PropertyList.Item>
+				<PropertyList.Item>
+					<PropertyList.Label>Lifetime value</PropertyList.Label>
+					<PropertyList.Value>
+						{shown(
+							new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(
+								contact.lifetimeValue,
+							),
+						)}
+					</PropertyList.Value>
+				</PropertyList.Item>
+				<PropertyList.Item>
+					<PropertyList.Label>Customer since</PropertyList.Label>
+					<PropertyList.Value>
+						{shown(<RelativeTime date={contact.since} now={NOW} locale="en" />)}
+					</PropertyList.Value>
 				</PropertyList.Item>
 			</PropertyList>
 		);
@@ -299,13 +324,15 @@ export function ContactActivity(handle: Handle<{ contact: Contact; ghost?: boole
 		let events = activityOf(contact);
 		let shown = (node: RemixNode) => (ghost ? <Skeleton.Text>{node}</Skeleton.Text> : node);
 		let event = (item: ActivityEvent) => (
-			<Timeline.Event
-				icon={ghost ? <span /> : activityIcon(item.kind)}
-				tone={ghost ? "neutral" : item.tone}
-				actor={shown(item.actor)}
-				time={shown(<RelativeTime date={item.at} now={NOW} locale="en" />)}
-			>
-				{shown(item.text)}
+			<Timeline.Event tone={ghost ? "neutral" : item.tone}>
+				<Timeline.Icon>{ghost ? <span /> : activityIcon(item.kind)}</Timeline.Icon>
+				<Timeline.Line>
+					<Timeline.Actor>{shown(item.actor)}</Timeline.Actor>
+					<Timeline.Description>{shown(item.text)}</Timeline.Description>
+					<Timeline.Time>
+						{shown(<RelativeTime date={item.at} now={NOW} locale="en" />)}
+					</Timeline.Time>
+				</Timeline.Line>
 			</Timeline.Event>
 		);
 		let rest = events.slice(4);
@@ -314,8 +341,9 @@ export function ContactActivity(handle: Handle<{ contact: Contact; ghost?: boole
 			<Timeline aria-label={ghost ? undefined : `${contact.name}'s activity`}>
 				{events.slice(0, 4).map(event)}
 				{rest.length > 0 ? (
-					<Timeline.More summary={shown(`${rest.length} earlier events`)}>
-						{ghost ? null : rest.map(event)}
+					<Timeline.More>
+						<Timeline.Summary>{shown(`${rest.length} earlier events`)}</Timeline.Summary>
+						{ghost ? null : <Timeline.MoreList>{rest.map(event)}</Timeline.MoreList>}
 					</Timeline.More>
 				) : null}
 			</Timeline>
@@ -417,34 +445,42 @@ function ContactSheet(handle: Handle<{ contact: Contact; list: Contact[]; url: U
 		let company = findCompany(contact.companyId);
 
 		return (
-			<DetailSheet
-				id="relay-contact-sheet"
-				title={contact.name}
-				description={`${contact.title} at ${company?.name ?? "an unknown company"}`}
-				closeHref={href(withContact(url, null))}
-				permalink={href(`contacts/${contact.id}`)}
-				position={
-					index >= 0
-						? {
-								index: index + 1,
-								total: list.length,
-								previousHref: previous ? href(withContact(url, previous.id)) : null,
-								nextHref: next ? href(withContact(url, next.id)) : null,
+			<DetailSheet id="relay-contact-sheet">
+				<DetailSheet.Header>
+					<DetailSheet.Title>{contact.name}</DetailSheet.Title>
+					<DetailSheet.Description>
+						{`${contact.title} at ${company?.name ?? "an unknown company"}`}
+					</DetailSheet.Description>
+					<DetailSheet.Actions>
+						<DetailSheet.Controls
+							closeHref={href(withContact(url, null))}
+							permalink={href(`contacts/${contact.id}`)}
+							position={
+								index >= 0
+									? {
+											index: index + 1,
+											total: list.length,
+											previousHref: previous ? href(withContact(url, previous.id)) : null,
+											nextHref: next ? href(withContact(url, next.id)) : null,
+										}
+									: undefined
 							}
-						: undefined
-				}
-				footer={
+							labels={SHEET_LABELS}
+						/>
+					</DetailSheet.Actions>
+				</DetailSheet.Header>
+				<DetailSheet.Body>
+					<DemoAppFrame
+						app="relay"
+						part={`contacts/${contact.id}/sheet`}
+						fallback={<ContactSheetBody contact={contact} ghost />}
+					/>
+				</DetailSheet.Body>
+				<DetailSheet.Footer>
 					<LinkButton href={href(`contacts/${contact.id}`)} variant="outline" color="neutral">
 						Open contact
 					</LinkButton>
-				}
-				labels={SHEET_LABELS}
-			>
-				<DemoAppFrame
-					app="relay"
-					part={`contacts/${contact.id}/sheet`}
-					fallback={<ContactSheetBody contact={contact} ghost />}
-				/>
+				</DetailSheet.Footer>
 			</DetailSheet>
 		);
 	};
@@ -463,7 +499,7 @@ function ContactsToolbar(handle: Handle<{ url: URL; query: ContactQuery }>) {
 		let searched = CONTACTS.filter((contact) => matchesSearch(contact, query.q));
 
 		return (
-			<FilterBar
+			<DemoFilterBar
 				prefetch="intent"
 				id="relay-contacts-filter"
 				url={url}
@@ -494,10 +530,9 @@ function ContactsToolbar(handle: Handle<{ url: URL; query: ContactQuery }>) {
 				]}
 				sort={{ label: "Sort by", options: [...SORTS], defaultValue: DEFAULT_SORT }}
 				options={
-					<ViewOptions
+					<DemoViewOptions
 						id="relay-contacts-view"
 						url={url}
-						inline
 						density={{
 							defaultValue: DEFAULT_DENSITY,
 							options: [
@@ -596,10 +631,12 @@ export function ContactsScreen(handle: Handle<ContactsScreen.Props>) {
 		return (
 			<>
 				<div mix={[vstack({ gap: 4, align: "stretch" })]}>
-					<PageHeader
-						title="Contacts"
-						description={`${CONTACTS.length} people at ${COMPANIES.length} companies`}
-					/>
+					<PageHeader>
+						<PageHeader.Title>Contacts</PageHeader.Title>
+						<PageHeader.Description>
+							{`${CONTACTS.length} people at ${COMPANIES.length} companies`}
+						</PageHeader.Description>
+					</PageHeader>
 					{state === "first-run" ? (
 						<HeadingScope level={2}>
 							<Empty kind="first-run">

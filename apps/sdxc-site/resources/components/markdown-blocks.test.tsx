@@ -57,14 +57,14 @@ describe("an alert", () => {
 		let html = await render("> [!CAUTION]\n> Rotate the key first.");
 
 		expect(html).toContain('data-kind="danger"');
-		expect(html).toContain('aria-label="Caution"');
+		expect(html).toMatch(/aria-labelledby="([^"]+)"[\s\S]*id="\1"[^>]*>[\s\S]*?Caution</);
 	});
 
 	test("draws an important alert as a note labelled Important", async () => {
 		let html = await render("> [!IMPORTANT]\n> Read this.");
 
 		expect(html).toContain('data-kind="note"');
-		expect(html).toContain('aria-label="Important"');
+		expect(html).toMatch(/aria-labelledby="([^"]+)"[\s\S]*id="\1"[^>]*>[\s\S]*?Important</);
 	});
 });
 

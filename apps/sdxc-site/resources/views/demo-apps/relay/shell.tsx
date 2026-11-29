@@ -44,6 +44,7 @@ import { CONTACTS, CONVERSATIONS, findContact } from "~/resources/views/demo-app
 import { HELP_ID, RelayKeyboardHelp } from "~/resources/views/demo-apps/relay/keyboard-help";
 import {
 	HELP_LABELS,
+	PALETTE_COPY,
 	PALETTE_LABELS,
 	SHELL_LABELS,
 } from "~/resources/views/demo-apps/relay/labels";
@@ -260,67 +261,105 @@ function RelayPalette() {
 				recent={["go-inbox", "go-contacts"]}
 				remember="relay:palette"
 			>
-				<CommandPalette.Group heading="Navigation">
-					{VIEWS.map((view) => (
+				<CommandPalette.List>
+					<CommandPalette.Recent>{PALETTE_COPY.recent}</CommandPalette.Recent>
+					<CommandPalette.Group>
+						<CommandPalette.GroupHeading>Navigation</CommandPalette.GroupHeading>
+						{VIEWS.map((view) => (
+							<CommandPalette.Item
+								id={`go-${view.slug}`}
+								label={`Go to ${view.label}`}
+								href={href(viewPage(view))}
+								shortcut={view.shortcut}
+							>
+								<CommandPalette.ItemIcon>{viewIcon(view.icon)}</CommandPalette.ItemIcon>
+								<CommandPalette.ItemTitle>Go to {view.label}</CommandPalette.ItemTitle>
+							</CommandPalette.Item>
+						))}
 						<CommandPalette.Item
-							id={`go-${view.slug}`}
-							title={`Go to ${view.label}`}
-							icon={viewIcon(view.icon)}
-							href={href(viewPage(view))}
-							shortcut={view.shortcut}
-						/>
-					))}
-					<CommandPalette.Item
-						id="go-contacts"
-						title="Go to Contacts"
-						icon={<UsersIcon />}
-						href={href("contacts")}
-						shortcut="g c"
-					/>
-					<CommandPalette.Item
-						id="go-reports"
-						title="Go to Reports"
-						icon={<ChartLineIcon />}
-						href={href("reports")}
-						shortcut="g r"
-					/>
-					<CommandPalette.Item
-						id="go-settings"
-						title="Go to Settings"
-						icon={<SettingsIcon />}
-						href={href("settings")}
-						shortcut="g s"
-					/>
-				</CommandPalette.Group>
-				<CommandPalette.Group heading="Conversations">
-					{CONVERSATIONS.filter((conversation) => conversation.status === "open").map(
-						(conversation) => {
-							let contact = findContact(conversation.contactId);
-							return (
-								<CommandPalette.Item
-									id={`conversation-${conversation.id}`}
-									title={conversation.subject}
-									description={contact?.name}
-									keywords={contact ? [contact.name, contact.email] : []}
-									icon={<MessageSquareIcon />}
-									href={inbox ? href(conversationPage(inbox, conversation.id)) : href()}
-								/>
-							);
-						},
-					)}
-				</CommandPalette.Group>
-				<CommandPalette.Group heading="Contacts">
-					{CONTACTS.map((contact) => (
+							id="go-contacts"
+							label="Go to Contacts"
+							href={href("contacts")}
+							shortcut="g c"
+						>
+							<CommandPalette.ItemIcon>
+								<UsersIcon />
+							</CommandPalette.ItemIcon>
+							<CommandPalette.ItemTitle>Go to Contacts</CommandPalette.ItemTitle>
+						</CommandPalette.Item>
 						<CommandPalette.Item
-							id={`contact-${contact.id}`}
-							title={contact.name}
-							description={contact.email}
-							keywords={[contact.email, contact.title]}
-							icon={<UserRoundIcon />}
-							href={href(`contacts/${contact.id}`)}
-						/>
-					))}
-				</CommandPalette.Group>
+							id="go-reports"
+							label="Go to Reports"
+							href={href("reports")}
+							shortcut="g r"
+						>
+							<CommandPalette.ItemIcon>
+								<ChartLineIcon />
+							</CommandPalette.ItemIcon>
+							<CommandPalette.ItemTitle>Go to Reports</CommandPalette.ItemTitle>
+						</CommandPalette.Item>
+						<CommandPalette.Item
+							id="go-settings"
+							label="Go to Settings"
+							href={href("settings")}
+							shortcut="g s"
+						>
+							<CommandPalette.ItemIcon>
+								<SettingsIcon />
+							</CommandPalette.ItemIcon>
+							<CommandPalette.ItemTitle>Go to Settings</CommandPalette.ItemTitle>
+						</CommandPalette.Item>
+					</CommandPalette.Group>
+					<CommandPalette.Group>
+						<CommandPalette.GroupHeading>Conversations</CommandPalette.GroupHeading>
+						{CONVERSATIONS.filter((conversation) => conversation.status === "open").map(
+							(conversation) => {
+								let contact = findContact(conversation.contactId);
+								return (
+									<CommandPalette.Item
+										id={`conversation-${conversation.id}`}
+										label={conversation.subject}
+										keywords={contact ? [contact.name, contact.email] : []}
+										href={inbox ? href(conversationPage(inbox, conversation.id)) : href()}
+									>
+										<CommandPalette.ItemIcon>
+											<MessageSquareIcon />
+										</CommandPalette.ItemIcon>
+										<CommandPalette.ItemTitle>{conversation.subject}</CommandPalette.ItemTitle>
+										{contact ? (
+											<CommandPalette.ItemDescription>
+												{contact.name}
+											</CommandPalette.ItemDescription>
+										) : null}
+									</CommandPalette.Item>
+								);
+							},
+						)}
+					</CommandPalette.Group>
+					<CommandPalette.Group>
+						<CommandPalette.GroupHeading>Contacts</CommandPalette.GroupHeading>
+						{CONTACTS.map((contact) => (
+							<CommandPalette.Item
+								id={`contact-${contact.id}`}
+								label={contact.name}
+								keywords={[contact.email, contact.title]}
+								href={href(`contacts/${contact.id}`)}
+							>
+								<CommandPalette.ItemIcon>
+									<UserRoundIcon />
+								</CommandPalette.ItemIcon>
+								<CommandPalette.ItemTitle>{contact.name}</CommandPalette.ItemTitle>
+								<CommandPalette.ItemDescription>{contact.email}</CommandPalette.ItemDescription>
+							</CommandPalette.Item>
+						))}
+					</CommandPalette.Group>
+				</CommandPalette.List>
+				<CommandPalette.Empty>
+					<CommandPalette.EmptyTitle>
+						{PALETTE_COPY.noResults} <CommandPalette.Query />
+					</CommandPalette.EmptyTitle>
+					<CommandPalette.EmptyHint>{PALETTE_COPY.noResultsHint}</CommandPalette.EmptyHint>
+				</CommandPalette.Empty>
 			</CommandPalette>
 		);
 	};
@@ -338,82 +377,96 @@ export function RelayShell(handle: Handle<RelayShell.Props>) {
 			<AppShell
 				cookiePath={demoAppCookiePath("relay")}
 				id="relay"
-				labels={SHELL_LABELS}
 				collapsed={collapsed}
 				cookieName={SHELL_COOKIE}
 				indicator="fill"
 				sheetBelow="64rem"
-				workspace={
-					<>
-						<AppShell.Identity
-							avatar={<RelayMark />}
-							name="Relay"
-							detail="Fernway support"
-							commandfor="relay-workspace-menu"
-							command="toggle-popover"
-						/>
-						<WorkspaceMenu
-							id="relay-workspace-menu"
-							label="Switch workspace"
-							current={{ name: "Fernway support", href: href() }}
-							others={["Fernway sales", "Fernway partners"]}
-						/>
-					</>
-				}
-				nav={<RelayNav current={current} />}
-				footer={
-					<>
-						<AppShell.Identity
-							avatar={<Initials letters="NH" />}
-							name="Noor Haddad"
-							detail="noor@fernway.app"
-							commandfor="relay-user-menu"
-							command="toggle-popover"
-						/>
-						<UserMenu
-							id="relay-user-menu"
-							label="Account"
-							profileHref={href("settings/signature")}
-							settingsHref={href("settings")}
-							helpId={HELP_ID}
-						/>
-					</>
-				}
-				topbar={
-					<>
-						<span
-							data-main-crumb=""
-							mix={[
-								grow(),
-								truncate(),
-								text("sm"),
-								weight("medium"),
-								fg("neutral.muted"),
-								media("(max-width: 40rem)", raw({ visibility: "hidden" })),
-							]}
-						>
-							{crumb}
-						</span>
-						<CommandPalette.Trigger for={PALETTE_ID}>Search or jump to…</CommandPalette.Trigger>
-						<Button
-							type="button"
-							variant="ghost"
-							color="neutral"
-							size="sm"
-							commandfor={HELP_ID}
-							command="show-modal"
-							aria-label={HELP_LABELS.open}
-							title={HELP_LABELS.open}
-						>
-							<KeyboardIcon size={16} aria-hidden="true" />
-						</Button>
-					</>
-				}
 			>
-				{children}
-				<MainFrameSync root={href()} />
-				<RelayPalette />
-				<RelayKeyboardHelp />
+				<AppShell.Skip>{SHELL_LABELS.skip}</AppShell.Skip>
+				<AppShell.Sidebar aria-label={SHELL_LABELS.nav}>
+					<AppShell.SidebarHeader closeLabel={SHELL_LABELS.close}>
+						{
+							<>
+								<AppShell.Identity
+									avatar={<RelayMark />}
+									name="Relay"
+									detail="Fernway support"
+									commandfor="relay-workspace-menu"
+									command="toggle-popover"
+								/>
+								<WorkspaceMenu
+									id="relay-workspace-menu"
+									label="Switch workspace"
+									current={{ name: "Fernway support", href: href() }}
+									others={["Fernway sales", "Fernway partners"]}
+								/>
+							</>
+						}
+					</AppShell.SidebarHeader>
+					<AppShell.Nav aria-label={SHELL_LABELS.nav}>
+						<RelayNav current={current} />
+					</AppShell.Nav>
+					<AppShell.SidebarFooter>
+						{
+							<>
+								<AppShell.Identity
+									avatar={<Initials letters="NH" />}
+									name="Noor Haddad"
+									detail="noor@fernway.app"
+									commandfor="relay-user-menu"
+									command="toggle-popover"
+								/>
+								<UserMenu
+									id="relay-user-menu"
+									label="Account"
+									profileHref={href("settings/signature")}
+									settingsHref={href("settings")}
+									helpId={HELP_ID}
+								/>
+							</>
+						}
+					</AppShell.SidebarFooter>
+				</AppShell.Sidebar>
+				<AppShell.Content>
+					<AppShell.Topbar menuLabel={SHELL_LABELS.menu} collapseLabel={SHELL_LABELS.collapse}>
+						{
+							<>
+								<span
+									data-main-crumb=""
+									mix={[
+										grow(),
+										truncate(),
+										text("sm"),
+										weight("medium"),
+										fg("neutral.muted"),
+										media("(max-width: 40rem)", raw({ visibility: "hidden" })),
+									]}
+								>
+									{crumb}
+								</span>
+								<CommandPalette.Trigger for={PALETTE_ID}>Search or jump to…</CommandPalette.Trigger>
+								<Button
+									type="button"
+									variant="ghost"
+									color="neutral"
+									size="sm"
+									commandfor={HELP_ID}
+									command="show-modal"
+									aria-label={HELP_LABELS.open}
+									title={HELP_LABELS.open}
+								>
+									<KeyboardIcon size={16} aria-hidden="true" />
+								</Button>
+							</>
+						}
+					</AppShell.Topbar>
+					<AppShell.Main>
+						{children}
+						<MainFrameSync root={href()} />
+						<RelayPalette />
+						<RelayKeyboardHelp />
+					</AppShell.Main>
+				</AppShell.Content>
 			</AppShell>
 		);
 

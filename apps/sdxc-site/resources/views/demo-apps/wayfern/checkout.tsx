@@ -495,18 +495,22 @@ function CheckoutForm(handle: Handle<CheckoutForm.Props>) {
 							<Rating rating={stay.rating} reviews={stay.reviews} compact />
 						</span>
 					</div>
-					<PriceBreakdown
-						note={`Charged on ${formatDay(addDays(start, -3), { year: true })} in the demo's make-believe.`}
-					>
-						{price.lines.map((line) => (
-							<PriceBreakdown.Line
-								label={line.key === "nights" ? (line.detail ?? line.label) : line.label}
-								amount={money(Math.abs(line.cents))}
-								tone={line.key === "discount" ? "discount" : undefined}
-								line={line.key}
-							/>
-						))}
-						<PriceBreakdown.Total label="Total (USD)" amount={money(price.total)} />
+					<PriceBreakdown>
+						<PriceBreakdown.Lines>
+							{price.lines.map((line) => (
+								<PriceBreakdown.Line
+									amount={money(Math.abs(line.cents))}
+									tone={line.key === "discount" ? "discount" : undefined}
+									line={line.key}
+								>
+									{line.key === "nights" ? (line.detail ?? line.label) : line.label}
+								</PriceBreakdown.Line>
+							))}
+							<PriceBreakdown.Total amount={money(price.total)}>Total (USD)</PriceBreakdown.Total>
+						</PriceBreakdown.Lines>
+						<PriceBreakdown.Note>
+							{`Charged on ${formatDay(addDays(start, -3), { year: true })} in the demo's make-believe.`}
+						</PriceBreakdown.Note>
 					</PriceBreakdown>
 				</aside>
 			</form>

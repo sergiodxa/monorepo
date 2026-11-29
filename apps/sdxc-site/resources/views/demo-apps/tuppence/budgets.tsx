@@ -76,14 +76,15 @@ function EditBudget(handle: Handle<EditBudget.Props>) {
 					})}
 				>
 					<TextField
-						label="Monthly limit"
 						name="amount"
-						prefix="€"
 						defaultValue={value === undefined ? "" : (value / 100).toFixed(0)}
 						autoComplete="off"
 						required
 						mix={raw({ flex: "1 1 10rem" })}
-					/>
+					>
+						<TextField.Label>Monthly limit</TextField.Label>
+						<TextField.Prefix>€</TextField.Prefix>
+					</TextField>
 					<Button type="submit" color="brand">
 						Save budget
 					</Button>

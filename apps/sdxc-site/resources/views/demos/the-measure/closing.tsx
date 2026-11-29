@@ -8,7 +8,7 @@
 
 import { weight } from "@sdxc/u/typography";
 import { Link, LinkButton } from "@sdxc/ui";
-import { ClosingCta } from "@sdxc/ui/landing";
+import { ClosingCta, LandingHeader } from "@sdxc/ui/landing";
 import { landingCtaChrome } from "@sdxc/ui/styles";
 
 /**
@@ -19,22 +19,22 @@ import { landingCtaChrome } from "@sdxc/ui/styles";
  */
 export default function BookClosing() {
 	return () => (
-		<ClosingCta
-			tone="plain"
-			ruled
-			eyebrow="The last page"
-			title="Your next paragraph could read better"
-			description="Start with the free chapter, or get the whole book and every lesson today."
-			actions={
-				<>
+		<ClosingCta tone="plain" ruled>
+			<LandingHeader layout="center">
+				<LandingHeader.Eyebrow>The last page</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Your next paragraph could read better</LandingHeader.Title>
+				<LandingHeader.Description>
+					Start with the free chapter, or get the whole book and every lesson today.
+				</LandingHeader.Description>
+				<LandingHeader.Actions>
 					<LinkButton href="#pricing" color="brand" mix={[landingCtaChrome()]}>
 						Buy the book — $39
 					</LinkButton>
 					<Link href="#sample" color="neutral" mix={[weight("medium")]}>
 						Read chapter 2 free
 					</Link>
-				</>
-			}
-		/>
+				</LandingHeader.Actions>
+			</LandingHeader>
+		</ClosingCta>
 	);
 }

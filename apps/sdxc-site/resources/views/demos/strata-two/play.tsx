@@ -29,18 +29,14 @@ export default function PlayBand() {
 			align="center"
 			mix={[stage()]}
 		>
-			<LandingHeader
-				eyebrow="04 · Hear it"
-				align="center"
-				description={
-					<>
-						Click any key, or tap the board and type on your own keyboard.{" "}
-						<strong>Pick a switch and hear the difference</strong>: Silk bottoms out round and low,
-						Notch ticks at the bump first.
-					</>
-				}
-			>
-				Press a key, hear the case
+			<LandingHeader layout="center">
+				<LandingHeader.Eyebrow>04 · Hear it</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Press a key, hear the case</LandingHeader.Title>
+				<LandingHeader.Description>
+					Click any key, or tap the board and type on your own keyboard.{" "}
+					<strong>Pick a switch and hear the difference</strong>: Silk bottoms out round and low,
+					Notch ticks at the bump first.
+				</LandingHeader.Description>
 			</LandingHeader>
 			<div
 				mix={[

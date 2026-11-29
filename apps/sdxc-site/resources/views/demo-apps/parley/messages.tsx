@@ -454,14 +454,18 @@ function Line(handle: Handle<Line.Props>) {
 						<MessageGroup.Thread
 							href={href(withParam(withoutParam(place.back, "details"), "thread", entry.id))}
 							{...TO_MAIN}
-							avatars={repliers.slice(0, 4).map((person) => (
-								<Face person={person} size="xs" />
-							))}
 						>
-							<strong>
-								{replies.length} {replies.length === 1 ? "reply" : "replies"}
-							</strong>{" "}
-							Last reply {whenOf(lastReply.at, now)}
+							<MessageGroup.ThreadAvatars>
+								{repliers.slice(0, 4).map((person) => (
+									<Face person={person} size="xs" />
+								))}
+							</MessageGroup.ThreadAvatars>
+							<MessageGroup.ThreadSummary>
+								<strong>
+									{replies.length} {replies.length === 1 ? "reply" : "replies"}
+								</strong>{" "}
+								Last reply {whenOf(lastReply.at, now)}
+							</MessageGroup.ThreadSummary>
 						</MessageGroup.Thread>
 					) : null}
 				</MessageGroup.Content>

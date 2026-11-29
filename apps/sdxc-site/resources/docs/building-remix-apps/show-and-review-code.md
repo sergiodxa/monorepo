@@ -67,10 +67,13 @@ let stats = codeStats(source);
 		copied: "Copied",
 	}}
 >
-	<CodeView.Header meta={`${stats.lines} lines (${stats.loc} loc)`}>
-		<LinkButton href={`/raw/${sha}/app/routes.ts`} size="sm">
-			Raw
-		</LinkButton>
+	<CodeView.Header>
+		<CodeView.Meta>{`${stats.lines} lines (${stats.loc} loc)`}</CodeView.Meta>
+		<CodeView.Actions>
+			<LinkButton href={`/raw/${sha}/app/routes.ts`} size="sm">
+				Raw
+			</LinkButton>
+		</CodeView.Actions>
 	</CodeView.Header>
 </CodeView>;
 ```
@@ -230,35 +233,53 @@ a full-width row right after that line.
 
 ## Answer in a thread
 
-`ReviewThread` is that row. Render it inside a named frame and point its forms at your
-handlers; a reply, Resolve and Apply suggestion each post and reload only that frame:
+`ReviewThread` is that row. Render it inside a named frame, write the parts it needs, and
+point its forms at your handlers; a reply, Resolve and Apply suggestion each post and reload
+only that frame:
 
 ```tsx {% title="resources/components/thread-frame.tsx" %}
 import { diffLines } from "@sdxc/diff";
 import { ReviewThread } from "@sdxc/ui/app/review-thread";
 
+let csrf = <input type="hidden" name="csrf" value={csrfToken} />;
+
 <ReviewThread
 	id={`thread-${thread.id}`}
 	frame={`thread-${thread.id}`}
-	comments={thread.comments}
 	resolved={thread.resolved}
-	resolvedSummary={`${thread.resolvedBy} marked this conversation as resolved`}
-	suggestion={{
-		path: thread.path,
-		language: "ts",
-		hunks: diffLines(thread.original, thread.suggested).hunks,
-		applyAction: `/threads/${thread.id}/apply`,
-	}}
-	replyAction={`/threads/${thread.id}/replies`}
-	resolveAction={`/threads/${thread.id}/resolve`}
-	fields={<input type="hidden" name="csrf" value={csrfToken} />}
 	labels={threadLabels}
-/>;
+>
+	<ReviewThread.Summary>
+		{thread.resolvedBy} marked this conversation as resolved
+	</ReviewThread.Summary>
+	<ReviewThread.Comments>
+		{thread.comments.map((comment) => (
+			<CommentCard comment={comment} />
+		))}
+	</ReviewThread.Comments>
+	<ReviewThread.Suggestion
+		path={thread.path}
+		language="ts"
+		hunks={diffLines(thread.original, thread.suggested).hunks}
+		applyAction={`/threads/${thread.id}/apply`}
+	>
+		{csrf}
+	</ReviewThread.Suggestion>
+	<ReviewThread.Footer>
+		<ReviewThread.Reply action={`/threads/${thread.id}/replies`}>
+			{csrf}
+		</ReviewThread.Reply>
+		<ReviewThread.Resolve action={`/threads/${thread.id}/resolve`}>
+			{csrf}
+		</ReviewThread.Resolve>
+	</ReviewThread.Footer>
+</ReviewThread>;
 ```
 
-A resolved thread, or an `outdated` one whose lines have changed since, folds to one line
-behind a `<details>`, so a long review keeps open only what still needs an answer. An outdated
-thread passes `excerpt` to show the lines it was about, which the diff no longer draws.
+`CommentCard` is your own `Timeline.Comment`. A resolved thread, or an `outdated` one whose
+lines have changed since, folds behind its `ReviewThread.Summary` in a `<details>`, so a long
+review keeps open only what still needs an answer. An outdated thread writes a
+`ReviewThread.Excerpt` to show the lines it was about, which the diff no longer draws.
 
 ## Test it
 

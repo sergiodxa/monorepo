@@ -44,20 +44,20 @@ const CODE = `<form method="post">
 		layout="ABC DEF"
 		rows={rows}
 		selected="14C"
-		deck="Main deck · LK 482"
 		exitRows={[12]}
 		wings={[12, 17]}
-		sections={[{ from: 10, title: "Larkwing Plus" }, { from: 11, title: "Economy" }]}
-	/>
-	<SeatMap.Legend
-		items={[
-			{ swatch: "available", label: "Available" },
-			{ swatch: "selected", label: "Your seat" },
-			{ swatch: "extra-legroom", label: "Extra legroom" },
-			{ swatch: "exit", label: "Exit row" },
-			{ swatch: "taken", label: "Taken" },
-		]}
-	/>
+	>
+		<SeatMap.Deck>Main deck · LK 482</SeatMap.Deck>
+		<SeatMap.Section from={10}>Larkwing Plus</SeatMap.Section>
+		<SeatMap.Section from={11}>Economy</SeatMap.Section>
+	</SeatMap>
+	<SeatMap.Legend>
+		<SeatMap.LegendItem swatch="available">Available</SeatMap.LegendItem>
+		<SeatMap.LegendItem swatch="selected">Your seat</SeatMap.LegendItem>
+		<SeatMap.LegendItem swatch="extra-legroom">Extra legroom</SeatMap.LegendItem>
+		<SeatMap.LegendItem swatch="exit">Exit row</SeatMap.LegendItem>
+		<SeatMap.LegendItem swatch="taken">Taken</SeatMap.LegendItem>
+	</SeatMap.Legend>
 </form>`;
 
 /** What the preview registry reads: the source to show, and the markup to draw. */
@@ -90,23 +90,20 @@ export default {
 				layout="ABC DEF"
 				rows={ROWS}
 				selected="14C"
-				deck="Main deck · LK 482"
 				exitRows={[12]}
 				wings={[12, 17]}
-				sections={[
-					{ from: 10, title: "Larkwing Plus" },
-					{ from: 11, title: "Economy" },
-				]}
-			/>
-			<SeatMap.Legend
-				items={[
-					{ swatch: "available", label: "Available" },
-					{ swatch: "selected", label: "Your seat" },
-					{ swatch: "extra-legroom", label: "Extra legroom" },
-					{ swatch: "exit", label: "Exit row" },
-					{ swatch: "taken", label: "Taken" },
-				]}
-			/>
+			>
+				<SeatMap.Deck>Main deck · LK 482</SeatMap.Deck>
+				<SeatMap.Section from={10}>Larkwing Plus</SeatMap.Section>
+				<SeatMap.Section from={11}>Economy</SeatMap.Section>
+			</SeatMap>
+			<SeatMap.Legend>
+				<SeatMap.LegendItem swatch="available">Available</SeatMap.LegendItem>
+				<SeatMap.LegendItem swatch="selected">Your seat</SeatMap.LegendItem>
+				<SeatMap.LegendItem swatch="extra-legroom">Extra legroom</SeatMap.LegendItem>
+				<SeatMap.LegendItem swatch="exit">Exit row</SeatMap.LegendItem>
+				<SeatMap.LegendItem swatch="taken">Taken</SeatMap.LegendItem>
+			</SeatMap.Legend>
 		</form>
 	),
 };

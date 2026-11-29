@@ -108,8 +108,9 @@ export function ServiceProperties(handle: Handle<{ service: Service }>) {
 		return (
 			<PropertyList>
 				{PROPERTY_ROWS.map((row) => (
-					<PropertyList.Item key={row.label} label={row.label} empty="—">
-						{row.value(service)}
+					<PropertyList.Item key={row.label}>
+						<PropertyList.Label>{row.label}</PropertyList.Label>
+						<PropertyList.Value>{row.value(service)}</PropertyList.Value>
 					</PropertyList.Item>
 				))}
 			</PropertyList>
@@ -129,10 +130,13 @@ export function ServicePropertiesPlaceholder() {
 		<div aria-hidden="true">
 			<PropertyList>
 				{PROPERTY_ROWS.map((row, index) => (
-					<PropertyList.Item key={row.label} label={row.label}>
-						<span mix={row.mono ? [ghostText(), font("mono")] : [ghostText()]}>
-							{index === 1 ? PLACEHOLDER_ENDPOINT : PLACEHOLDER_VALUE}
-						</span>
+					<PropertyList.Item key={row.label}>
+						<PropertyList.Label>{row.label}</PropertyList.Label>
+						<PropertyList.Value>
+							<span mix={row.mono ? [ghostText(), font("mono")] : [ghostText()]}>
+								{index === 1 ? PLACEHOLDER_ENDPOINT : PLACEHOLDER_VALUE}
+							</span>
+						</PropertyList.Value>
 					</PropertyList.Item>
 				))}
 			</PropertyList>
@@ -216,14 +220,17 @@ export function ServiceTimeline(handle: Handle<ServiceTimeline.Props>) {
 			let look = ACTIVITY_LOOK[entry.kind];
 			let Icon = look.icon;
 			return (
-				<Timeline.Event
-					key={`${entry.kind}-${entry.at}`}
-					icon={<Icon />}
-					tone={look.tone}
-					actor={entry.actor}
-					time={<RelativeTime date={entry.at} now={NOW} locale={LOCALE} />}
-				>
-					{entry.body}
+				<Timeline.Event key={`${entry.kind}-${entry.at}`} tone={look.tone}>
+					<Timeline.Icon>
+						<Icon />
+					</Timeline.Icon>
+					<Timeline.Line>
+						<Timeline.Actor>{entry.actor}</Timeline.Actor>
+						<Timeline.Description>{entry.body}</Timeline.Description>
+						<Timeline.Time>
+							<RelativeTime date={entry.at} now={NOW} locale={LOCALE} />
+						</Timeline.Time>
+					</Timeline.Line>
 				</Timeline.Event>
 			);
 		};
@@ -238,7 +245,10 @@ export function ServiceTimeline(handle: Handle<ServiceTimeline.Props>) {
 			<Timeline aria-label={COPY.service.activity}>
 				{shown.map(event)}
 				{rest.length === 0 ? null : (
-					<Timeline.More summary={COPY.service.more(rest.length)}>{rest.map(event)}</Timeline.More>
+					<Timeline.More>
+						<Timeline.Summary>{COPY.service.more(rest.length)}</Timeline.Summary>
+						<Timeline.MoreList>{rest.map(event)}</Timeline.MoreList>
+					</Timeline.More>
 				)}
 			</Timeline>
 		);

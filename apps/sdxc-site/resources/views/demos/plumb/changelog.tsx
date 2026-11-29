@@ -49,9 +49,9 @@ const RELEASES = [
 export function ChangelogChapter() {
 	return () => (
 		<LandingSection id="changelog" ruled spacing="compact">
-			<ChangelogStrip
-				title="CHANGELOG.md"
-				action={
+			<ChangelogStrip>
+				<ChangelogStrip.Header>
+					<ChangelogStrip.Title>CHANGELOG.md</ChangelogStrip.Title>
 					<a
 						href="#changelog"
 						mix={[hstack({ gap: 1.5, align: "center" }), font("mono"), text("sm")]}
@@ -62,18 +62,20 @@ export function ChangelogChapter() {
 							mix={[raw({ inlineSize: "1em", blockSize: "1em" })]}
 						/>
 					</a>
-				}
-			>
-				{RELEASES.map((release) => (
-					<ChangelogStrip.Entry
-						key={release.dateTime}
-						dateTime={release.dateTime}
-						date={release.date}
-						title={release.title}
-					>
-						{release.body}
-					</ChangelogStrip.Entry>
-				))}
+				</ChangelogStrip.Header>
+				<ChangelogStrip.List>
+					{RELEASES.map((release) => (
+						<ChangelogStrip.Entry key={release.dateTime}>
+							<ChangelogStrip.Body>
+								<ChangelogStrip.Date dateTime={release.dateTime}>
+									{release.date}
+								</ChangelogStrip.Date>
+								<ChangelogStrip.EntryTitle>{release.title}</ChangelogStrip.EntryTitle>
+								<ChangelogStrip.Summary>{release.body}</ChangelogStrip.Summary>
+							</ChangelogStrip.Body>
+						</ChangelogStrip.Entry>
+					))}
+				</ChangelogStrip.List>
 			</ChangelogStrip>
 		</LandingSection>
 	);

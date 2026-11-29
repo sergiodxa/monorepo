@@ -7,7 +7,7 @@
  */
 
 import { LinkButton } from "@sdxc/ui";
-import { ClosingCta } from "@sdxc/ui/landing";
+import { ClosingCta, LandingHeader } from "@sdxc/ui/landing";
 import { landingCtaChrome } from "@sdxc/ui/styles";
 
 import { InstallLine } from "~/resources/views/demos/plumb/install-line";
@@ -20,23 +20,25 @@ import { InstallLine } from "~/resources/views/demos/plumb/install-line";
  */
 export function ClosingBand() {
 	return () => (
-		<ClosingCta
-			id="start"
-			tone="tinted"
-			inset
-			title="Validate your first request body"
-			description="Install plumb, write the schema you already have in your head, and read the function it compiles to. Five minutes, no account, MIT."
-			actions={
-				<InstallLine
-					name="plumb-install-closing"
-					align="center"
-					after={
-						<LinkButton href="#docs" color="brand" mix={[landingCtaChrome()]}>
-							Read the quickstart
-						</LinkButton>
-					}
-				/>
-			}
-		/>
+		<ClosingCta id="start" tone="tinted" inset>
+			<LandingHeader layout="center">
+				<LandingHeader.Title>Validate your first request body</LandingHeader.Title>
+				<LandingHeader.Description>
+					Install plumb, write the schema you already have in your head, and read the function it
+					compiles to. Five minutes, no account, MIT.
+				</LandingHeader.Description>
+				<LandingHeader.Actions>
+					<InstallLine
+						name="plumb-install-closing"
+						align="center"
+						after={
+							<LinkButton href="#docs" color="brand" mix={[landingCtaChrome()]}>
+								Read the quickstart
+							</LinkButton>
+						}
+					/>
+				</LandingHeader.Actions>
+			</LandingHeader>
+		</ClosingCta>
 	);
 }

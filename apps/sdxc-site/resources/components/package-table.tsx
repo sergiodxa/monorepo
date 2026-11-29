@@ -46,9 +46,6 @@ export type Range = keyof typeof RANGES;
 /** A column the table can be ordered by. */
 export type SortKey = "name" | "week" | "growth" | "month" | "total" | "jsdelivr";
 
-/** The columns a header can sort by, in the order they appear. */
-const SORT_KEYS: SortKey[] = ["name", "week", "growth", "month", "total", "jsdelivr"];
-
 /** What the reader picked, carried through every link so one choice never resets another. */
 export type StatsQuery = {
 	range: Range;
@@ -143,42 +140,36 @@ export const PackageTable = clientEntry(
 			let query = { ...handle.props.query, sort };
 			let rows = sortRows(handle.props.rows, sort);
 			let showJsdelivr = rows.some((row) => row.jsdelivr30 > 0);
-			let sortable = SORT_KEYS.reduce(
-				(columns, key) => {
-					columns[key] = {
-						href: statsHref(query, { sort: key }),
-						sortDirection: sort === key ? sortDirection(key) : undefined,
-						parts: { link: [on("click", (event) => sortBy(key, event))] },
-					};
-					return columns;
-				},
-				{} as Record<SortKey, Table.ColumnProps>,
-			);
+			let direction = (key: SortKey) => (sort === key ? sortDirection(key) : "none");
+			let link = (key: SortKey) => ({
+				href: statsHref(query, { sort: key }),
+				mix: [on<HTMLAnchorElement>("click", (event) => sortBy(key, event))],
+			});
 
 			return (
 				<Table.Container mix={media("(min-width: 64rem)", overflow("visible"))}>
 					<Table aria-label="Downloads by package">
 						<Table.Header mix={[sticky(), insTop(HEADER_OFFSET), z(1), bg(), nowrap()]}>
 							<Table.Row>
-								<Table.Column {...sortable.name} mix={is("1%")}>
-									Package
+								<Table.Column sortDirection={direction("name")} mix={is("1%")}>
+									<Table.SortLink {...link("name")}>Package</Table.SortLink>
 								</Table.Column>
 								<Table.Column>Trend</Table.Column>
-								<Table.Column numeric {...sortable.week}>
-									7 days
+								<Table.Column numeric sortDirection={direction("week")}>
+									<Table.SortLink {...link("week")}>7 days</Table.SortLink>
 								</Table.Column>
-								<Table.Column numeric {...sortable.growth}>
-									Change
+								<Table.Column numeric sortDirection={direction("growth")}>
+									<Table.SortLink {...link("growth")}>Change</Table.SortLink>
 								</Table.Column>
-								<Table.Column numeric {...sortable.month}>
-									30 days
+								<Table.Column numeric sortDirection={direction("month")}>
+									<Table.SortLink {...link("month")}>30 days</Table.SortLink>
 								</Table.Column>
-								<Table.Column numeric {...sortable.total}>
-									Total
+								<Table.Column numeric sortDirection={direction("total")}>
+									<Table.SortLink {...link("total")}>Total</Table.SortLink>
 								</Table.Column>
 								{showJsdelivr ? (
-									<Table.Column numeric {...sortable.jsdelivr}>
-										jsDelivr
+									<Table.Column numeric sortDirection={direction("jsdelivr")}>
+										<Table.SortLink {...link("jsdelivr")}>jsDelivr</Table.SortLink>
 									</Table.Column>
 								) : null}
 								<Table.Column>Latest</Table.Column>

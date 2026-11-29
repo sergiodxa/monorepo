@@ -26,14 +26,10 @@ const DIALOG_CODE = `<Button commandfor="invite" command="show-modal">Invite peo
 		</Dialog.Description>
 	</Dialog.Header>
 
-	<TextField
-		label="Email addresses"
-		name="invites"
-		type="email"
-		placeholder="ana@acme.com, luis@acme.com"
-		description="Separate more than one address with a comma."
-		required
-	/>
+	<TextField name="invites" type="email" placeholder="ana@acme.com, luis@acme.com" required>
+		<TextField.Label>Email addresses</TextField.Label>
+		<TextField.Description>Separate more than one address with a comma.</TextField.Description>
+	</TextField>
 
 	<Label htmlFor="invite-role">Role</Label>
 	<Select id="invite-role" name="role">
@@ -75,14 +71,12 @@ export const DialogPreview = clientEntry(import.meta.url, function DialogPreview
 					</Dialog.Description>
 				</Dialog.Header>
 
-				<TextField
-					label="Email addresses"
-					name="invites"
-					type="email"
-					placeholder="ana@acme.com, luis@acme.com"
-					description="Separate more than one address with a comma."
-					required
-				/>
+				<TextField name="invites" type="email" placeholder="ana@acme.com, luis@acme.com" required>
+					<TextField.Label>Email addresses</TextField.Label>
+					<TextField.Description>
+						Separate more than one address with a comma.
+					</TextField.Description>
+				</TextField>
 
 				<div mix={[vstack({ gap: 2, align: "stretch" })]}>
 					<Label htmlFor="preview-dialog-role">Role</Label>

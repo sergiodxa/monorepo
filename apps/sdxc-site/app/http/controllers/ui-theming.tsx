@@ -89,27 +89,31 @@ export default async function themingPage(ctx: AppContext, tree: NavTree) {
 			>
 				<article mix={[mf("h-entry"), vstack({ gap: 10, align: "stretch" })]}>
 					<header mix={[vstack({ gap: 4, align: "stretch" })]}>
-						<DocsPageHeader
-							crumbs={[
-								{ label: "API", href: routes.api.index.href() },
-								{ label: "@sdxc/ui", href: routes.api.show.href({ name: "ui" }) },
-								{ label: THEMING_TITLE },
-							]}
-							title={<EntryTitle href={activePath}>{THEMING_TITLE}</EntryTitle>}
-							description={
+						<DocsPageHeader>
+							<DocsPageHeader.Crumbs>
+								<DocsPageHeader.Crumb href={routes.api.index.href()}>API</DocsPageHeader.Crumb>
+								<DocsPageHeader.Crumb href={routes.api.show.href({ name: "ui" })}>
+									@sdxc/ui
+								</DocsPageHeader.Crumb>
+								<DocsPageHeader.Crumb current>{THEMING_TITLE}</DocsPageHeader.Crumb>
+							</DocsPageHeader.Crumbs>
+							<DocsPageHeader.Title>
+								<EntryTitle href={activePath}>{THEMING_TITLE}</EntryTitle>
+							</DocsPageHeader.Title>
+							<DocsPageHeader.Description>
 								<EntrySummary>
 									Every color a component draws comes from a variable, and every variable belongs to
 									a role. Redefine the variables and the whole catalogue moves with them.
 								</EntrySummary>
-							}
-							actions={
+							</DocsPageHeader.Description>
+							<DocsPageHeader.Meta>
 								<PageActions
 									markdownHref={markdownHref}
 									markdownUrl={absoluteUrl(markdownHref)}
 									sourceUrl={`${CATALOGUE_SOURCE_BASE}ui/src/theme.css`}
 								/>
-							}
-						/>
+							</DocsPageHeader.Meta>
+						</DocsPageHeader>
 					</header>
 
 					<EntryContent>

@@ -47,16 +47,16 @@ export default function SectionBlock(handle: Handle<SectionBlock.Props>) {
 		if (title) {
 			header = (
 				<HeadingScope level={2}>
-					<LandingHeader
-						eyebrow={eyebrow ? `[ ${eyebrow} ]` : undefined}
-						eyebrowVariant="mono"
-						align={align}
-						mix={[maxIs("52rem")]}
-						parts={{
-							eyebrow: [raw({ "--ui-landing-eyebrow-color": "var(--ui-brand-fg)" })],
-						}}
-					>
-						{title}
+					<LandingHeader layout={align === "center" ? "center" : "stack"} mix={[maxIs("52rem")]}>
+						{eyebrow ? (
+							<LandingHeader.Eyebrow
+								variant="mono"
+								mix={[raw({ "--ui-landing-eyebrow-color": "var(--ui-brand-fg)" })]}
+							>
+								{`[ ${eyebrow} ]`}
+							</LandingHeader.Eyebrow>
+						) : null}
+						<LandingHeader.Title>{title}</LandingHeader.Title>
 					</LandingHeader>
 				</HeadingScope>
 			);

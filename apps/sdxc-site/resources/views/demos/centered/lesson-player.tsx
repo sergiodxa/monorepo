@@ -133,15 +133,22 @@ export function LessonPlayer() {
 					</VideoPlayer.Controls>
 				</VideoPlayer.Screen>
 				<VideoPlayer.Scrubber />
-				<VideoPlayer.Caption
-					meta={`Module ${PREVIEW.module} · ${module.title} · ${formatLength(PREVIEW.seconds)}`}
-				>
-					{String(PREVIEW.number).padStart(2, "0")} · {PREVIEW.title}
+				<VideoPlayer.Caption>
+					<VideoPlayer.Title>
+						{String(PREVIEW.number).padStart(2, "0")} · {PREVIEW.title}
+					</VideoPlayer.Title>
+					<VideoPlayer.Meta>
+						{`Module ${PREVIEW.module} · ${module.title} · ${formatLength(PREVIEW.seconds)}`}
+					</VideoPlayer.Meta>
 				</VideoPlayer.Caption>
 				<NextLesson />
 				<VideoPlayer.Side>
-					<VideoPlayer.Chapters label="Chapters" />
-					<VideoPlayer.Transcript label="Transcript" />
+					<VideoPlayer.Chapters aria-label="Chapters">
+						<VideoPlayer.SideLabel>Chapters</VideoPlayer.SideLabel>
+					</VideoPlayer.Chapters>
+					<VideoPlayer.Transcript aria-label="Transcript">
+						<VideoPlayer.SideLabel>Transcript</VideoPlayer.SideLabel>
+					</VideoPlayer.Transcript>
 				</VideoPlayer.Side>
 			</VideoPlayer>
 		);

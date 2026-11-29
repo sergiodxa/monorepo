@@ -10,14 +10,10 @@
 import { OpsShell } from "~/resources/components/previews/app-shell";
 
 /** The source the page shows, matching the markup below. */
-const CODE = `<AppShell
-	labels={labels}
-	collapsed={readAppShellCookie(request.headers.get("Cookie"))}
-	workspace={workspace}
-	nav={nav}
-	footer={footer}
->
-	{page}
+const CODE = `<AppShell collapsed={readAppShellCookie(request.headers.get("Cookie"))}>
+	<AppShell.Skip>Skip to content</AppShell.Skip>
+	<AppShell.Sidebar aria-label="Main">…</AppShell.Sidebar>
+	<AppShell.Content>…</AppShell.Content>
 </AppShell>`;
 
 /** What the preview registry reads: the title, the source to show, and the shell to draw. */

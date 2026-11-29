@@ -314,18 +314,28 @@ export function ConversationToolbar(handle: Handle<ConversationPane.Props>) {
 					pressed={conversation.starred}
 					fields={{ intent: "star" }}
 					labels={{ label: TOGGLE_LABELS.star, failed: TOGGLE_LABELS.failed }}
-					pressedContent={<StarIcon size={16} fill="currentColor" aria-hidden="true" />}
-					unpressedContent={<StarIcon size={16} aria-hidden="true" />}
-				/>
+				>
+					<OptimisticToggle.On>
+						<StarIcon size={16} fill="currentColor" aria-hidden="true" />
+					</OptimisticToggle.On>
+					<OptimisticToggle.Off>
+						<StarIcon size={16} aria-hidden="true" />
+					</OptimisticToggle.Off>
+				</OptimisticToggle>
 				<OptimisticToggle
 					action={actionHref(page)}
 					name="read"
 					pressed
 					fields={{ intent: "read" }}
 					labels={{ label: TOGGLE_LABELS.read, failed: TOGGLE_LABELS.failed }}
-					pressedContent={<CircleCheckIcon size={16} aria-hidden="true" />}
-					unpressedContent={<CircleIcon size={16} aria-hidden="true" />}
-				/>
+				>
+					<OptimisticToggle.On>
+						<CircleCheckIcon size={16} aria-hidden="true" />
+					</OptimisticToggle.On>
+					<OptimisticToggle.Off>
+						<CircleIcon size={16} aria-hidden="true" />
+					</OptimisticToggle.Off>
+				</OptimisticToggle>
 			</div>
 		);
 	};

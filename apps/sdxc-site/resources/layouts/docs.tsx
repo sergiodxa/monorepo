@@ -38,7 +38,7 @@ const REPOSITORY_HREF = "https://github.com/sergiodxa/monorepo";
 const COPYRIGHT_YEAR = 2026;
 
 /** The site's standing pages, linked from every docs page's footer. */
-const FOOTER_LINKS: DocsFooter.Link[] = [
+const FOOTER_LINKS: { label: string; href: string }[] = [
 	{ label: "Philosophy", href: routes.philosophy.href() },
 	{ label: "Maintenance", href: routes.maintenance.href() },
 	{ label: "Security", href: routes.security.href() },
@@ -93,71 +93,112 @@ export default function DocsLayout(handle: Handle<DocsLayout.Props>) {
 		let section = previous?.section ?? next?.section;
 		let { ad } = pickSidebarAd(activePath);
 
-		return (
-			<Shell
-				dock="md"
-				stickyTop={HEADER_HEIGHT}
-				header={<SiteHeader activePath={activePath} docs />}
-				sidebar={
-					<DocsNav
-						tree={docsTree}
-						activePath={activePath}
-						collapseGroups={flattenNav(tree).length > FOLD_THRESHOLD}
-						filter={{
-							label: "Filter pages",
-							placeholder: "Filter pages",
-							noResults: "No page title matches. Try search instead.",
-							query: filterQuery ?? undefined,
-						}}
-						footer={
-							<p
-								data-docs-contact=""
-								mix={[
-									m(0),
-									raw({ marginInlineStart: CONTACT_ALIGN }),
-									text("sm"),
-									fg("neutral.muted"),
-								]}
-							>
-								Can’t find it?{" "}
-								<a
-									href={routes.docs.contact.index.href()}
-									mix={[fg("neutral.emphasis"), hover(fg("brand"))]}
-								>
-									Contact us
-								</a>
-							</p>
-						}
-					/>
-				}
-				toc={anchors}
-				tocLabel="On this page"
-				menuLabel="Menu"
-				drawerLabel={tree.label}
-				closeLabel="Close menu"
-				railFooter={<SidebarAd ad={ad} />}
-				footer={
-					<DocsFooter
-						legal={`© ${COPYRIGHT_YEAR} ${AUTHOR_NAME}. MIT licensed.`}
-						links={FOOTER_LINKS}
-						linksLabel="Site"
-					>
-						{feedback ? <DocsFeedbackBlock path={activePath} sent={feedback.sent} /> : null}
-						<AuthorNote />
-					</DocsFooter>
-				}
+		let nav = (
+			<DocsNav
+				tree={docsTree}
+				activePath={activePath}
+				collapseGroups={flattenNav(tree).length > FOLD_THRESHOLD}
+				query={filterQuery ?? undefined}
 			>
-				<div mix={[relative(), raw({ isolation: "isolate" }), gridBackdrop(), smoothJumps()]}>
-					{feedback?.sent ? <FeedbackSent path={activePath} /> : null}
-					{children}
-					<DocsPager
-						previous={previous}
-						next={next}
-						section={section}
-						labels={{ nav: "Pagination", previous: "Previous", next: "Next" }}
-						mix={[raw({ marginBlockStart: "4rem" })]}
-					/>
-				</div>
+				<DocsNav.Filter>
+					<DocsNav.FilterLabel>Filter pages</DocsNav.FilterLabel>
+					<DocsNav.FilterInput placeholder="Filter pages" />
+					<DocsNav.FilterEmpty>No page title matches. Try search instead.</DocsNav.FilterEmpty>
+				</DocsNav.Filter>
+				<DocsNav.Footer>
+					<p
+						data-docs-contact=""
+						mix={[m(0), raw({ marginInlineStart: CONTACT_ALIGN }), text("sm"), fg("neutral.muted")]}
+					>
+						Can’t find it?{" "}
+						<a
+							href={routes.docs.contact.index.href()}
+							mix={[fg("neutral.emphasis"), hover(fg("brand"))]}
+						>
+							Contact us
+						</a>
+					</p>
+				</DocsNav.Footer>
+			</DocsNav>
+		);
+
+		return (
+			<Shell dock="md" stickyTop={HEADER_HEIGHT} toc={anchors}>
+				<Shell.Header>
+					<SiteHeader activePath={activePath} docs />
+				</Shell.Header>
+				<Shell.Shell>
+					<Shell.Sidebar>{nav}</Shell.Sidebar>
+					<Shell.Content>
+						<Shell.Bar>
+							<Shell.Menu>Menu</Shell.Menu>
+							<Shell.BarOutline>On this page</Shell.BarOutline>
+						</Shell.Bar>
+						<Shell.Article>
+							<div mix={[relative(), raw({ isolation: "isolate" }), gridBackdrop(), smoothJumps()]}>
+								{feedback?.sent ? <FeedbackSent path={activePath} /> : null}
+								{children}
+								{previous || next ? (
+									<DocsPager aria-label="Pagination" mix={[raw({ marginBlockStart: "4rem" })]}>
+										{previous ? (
+											<DocsPager.Link direction="previous" href={previous.href}>
+												<DocsPager.Label>
+													Previous
+													{previous.section && previous.section !== section ? (
+														<DocsPager.Section>{previous.section}</DocsPager.Section>
+													) : null}
+												</DocsPager.Label>
+												<DocsPager.Title>{previous.title}</DocsPager.Title>
+											</DocsPager.Link>
+										) : null}
+										{next ? (
+											<DocsPager.Link direction="next" href={next.href}>
+												<DocsPager.Label>
+													Next
+													{next.section && next.section !== section ? (
+														<DocsPager.Section>{next.section}</DocsPager.Section>
+													) : null}
+												</DocsPager.Label>
+												<DocsPager.Title>{next.title}</DocsPager.Title>
+											</DocsPager.Link>
+										) : null}
+									</DocsPager>
+								) : null}
+							</div>
+						</Shell.Article>
+					</Shell.Content>
+					<Shell.Rail>
+						<Shell.Outline>On this page</Shell.Outline>
+						<SidebarAd ad={ad} />
+					</Shell.Rail>
+					<Shell.Footer>
+						<DocsFooter>
+							<DocsFooter.Content>
+								{feedback ? <DocsFeedbackBlock path={activePath} sent={feedback.sent} /> : null}
+								<AuthorNote />
+							</DocsFooter.Content>
+							<DocsFooter.Meta>
+								<DocsFooter.Legal>
+									© {COPYRIGHT_YEAR} {AUTHOR_NAME}. MIT licensed.
+								</DocsFooter.Legal>
+								<DocsFooter.Links aria-label="Site">
+									{FOOTER_LINKS.map((link) => (
+										<DocsFooter.Link key={link.href} href={link.href}>
+											{link.label}
+										</DocsFooter.Link>
+									))}
+								</DocsFooter.Links>
+							</DocsFooter.Meta>
+						</DocsFooter>
+					</Shell.Footer>
+				</Shell.Shell>
+				<Shell.Drawer aria-label={tree.label}>
+					<Shell.DrawerHeader>
+						<Shell.DrawerTitle>{tree.label}</Shell.DrawerTitle>
+						<Shell.DrawerClose aria-label="Close menu" />
+					</Shell.DrawerHeader>
+					<Shell.DrawerContent>{nav}</Shell.DrawerContent>
+				</Shell.Drawer>
 			</Shell>
 		);
 	};
@@ -176,7 +217,8 @@ namespace FeedbackSent {
  */
 function FeedbackSent(handle: Handle<FeedbackSent.Props>) {
 	return () => (
-		<Callout kind="tip" label="Feedback sent" mix={[raw({ marginBlockEnd: "1.5rem" })]}>
+		<Callout kind="tip" mix={[raw({ marginBlockEnd: "1.5rem" })]}>
+			<Callout.Title>Feedback sent</Callout.Title>
 			Thanks for the feedback. Have a question it didn’t answer?{" "}
 			<a
 				href={`${routes.docs.contact.index.href()}?${new URLSearchParams({ page: handle.props.path })}`}

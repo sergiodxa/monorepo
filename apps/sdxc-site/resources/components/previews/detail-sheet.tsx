@@ -22,25 +22,33 @@ import { Timeline } from "@sdxc/ui/timeline";
 
 /** The source the page shows, matching the markup below. */
 const CODE = `{selected ? (
-	<DetailSheet
-		id="monitor"
-		title="api.example.com"
-		description="HTTPS · every 30 seconds"
-		closeHref="/monitors#monitor-3"
-		permalink="/monitors/3"
-		position={{ index: 3, total: 84, previousHref: "/monitors?pane=2", nextHref: "/monitors?pane=4" }}
-		footer={<Button variant="outline">Pause monitor</Button>}
-		labels={{
-			close: "Close",
-			copyLink: "Copy link",
-			linkCopied: "Link copied",
-			previous: "Previous monitor",
-			next: "Next monitor",
-			position: "Monitor",
-		}}
-	>
-		<PropertyList>…</PropertyList>
-		<Timeline aria-label="Recent activity">…</Timeline>
+	<DetailSheet id="monitor">
+		<DetailSheet.Header>
+			<DetailSheet.Title>api.example.com</DetailSheet.Title>
+			<DetailSheet.Description>HTTPS · every 30 seconds</DetailSheet.Description>
+			<DetailSheet.Actions>
+				<DetailSheet.Controls
+					closeHref="/monitors#monitor-3"
+					permalink="/monitors/3"
+					position={{ index: 3, total: 84, previousHref: "/monitors?pane=2", nextHref: "/monitors?pane=4" }}
+					labels={{
+						close: "Close",
+						copyLink: "Copy link",
+						linkCopied: "Link copied",
+						previous: "Previous monitor",
+						next: "Next monitor",
+						position: "Monitor",
+					}}
+				/>
+			</DetailSheet.Actions>
+		</DetailSheet.Header>
+		<DetailSheet.Body>
+			<PropertyList>…</PropertyList>
+			<Timeline aria-label="Recent activity">…</Timeline>
+		</DetailSheet.Body>
+		<DetailSheet.Footer>
+			<Button variant="outline">Pause monitor</Button>
+		</DetailSheet.Footer>
 	</DetailSheet>
 ) : null}`;
 
@@ -94,43 +102,86 @@ export default {
 					</li>
 				))}
 			</ul>
-			<DetailSheet
-				id="preview-monitor"
-				title="api.example.com"
-				description="HTTPS · every 30 seconds"
-				closeHref="#monitor-3"
-				permalink="#monitor-3"
-				position={{ index: 3, total: 84, previousHref: "#monitor-2", nextHref: "#monitor-4" }}
-				footer={<Button variant="outline">Pause monitor</Button>}
-				labels={{
-					close: "Close",
-					copyLink: "Copy link",
-					linkCopied: "Link copied",
-					previous: "Previous monitor",
-					next: "Next monitor",
-					position: "Monitor",
-				}}
-				keys="sheet"
-			>
-				<PropertyList>
-					<PropertyList.Item label="Status">
-						<Badge color="success">Up for 12 days</Badge>
-					</PropertyList.Item>
-					<PropertyList.Item label="Regions">Frankfurt, São Paulo, Singapore</PropertyList.Item>
-					<PropertyList.Item label="Response">212 ms median</PropertyList.Item>
-					<PropertyList.Item label="Escalation" empty="No policy" />
-				</PropertyList>
-				<Timeline aria-label="Recent activity">
-					<Timeline.Event icon={<CircleDotIcon />} tone="danger" actor="Uptime" time="2d ago">
-						opened an incident from 3 regions
-					</Timeline.Event>
-					<Timeline.Event icon={<RocketIcon />} tone="brand" actor="deploy-bot" time="2d ago">
-						deployed v4.2.0
-					</Timeline.Event>
-					<Timeline.Event icon={<CircleCheckIcon />} tone="success" actor="Uptime" time="2d ago">
-						resolved the incident after 12 minutes
-					</Timeline.Event>
-				</Timeline>
+			<DetailSheet id="preview-monitor">
+				<DetailSheet.Header>
+					<DetailSheet.Title>api.example.com</DetailSheet.Title>
+					<DetailSheet.Description>HTTPS · every 30 seconds</DetailSheet.Description>
+					<DetailSheet.Actions>
+						<DetailSheet.Controls
+							closeHref="#monitor-3"
+							permalink="#monitor-3"
+							position={{ index: 3, total: 84, previousHref: "#monitor-2", nextHref: "#monitor-4" }}
+							labels={{
+								close: "Close",
+								copyLink: "Copy link",
+								linkCopied: "Link copied",
+								previous: "Previous monitor",
+								next: "Next monitor",
+								position: "Monitor",
+							}}
+							keys="sheet"
+						/>
+					</DetailSheet.Actions>
+				</DetailSheet.Header>
+				<DetailSheet.Body>
+					<PropertyList>
+						<PropertyList.Item>
+							<PropertyList.Label>Status</PropertyList.Label>
+							<PropertyList.Value>
+								<Badge color="success">Up for 12 days</Badge>
+							</PropertyList.Value>
+						</PropertyList.Item>
+						<PropertyList.Item>
+							<PropertyList.Label>Regions</PropertyList.Label>
+							<PropertyList.Value>Frankfurt, São Paulo, Singapore</PropertyList.Value>
+						</PropertyList.Item>
+						<PropertyList.Item>
+							<PropertyList.Label>Response</PropertyList.Label>
+							<PropertyList.Value>212 ms median</PropertyList.Value>
+						</PropertyList.Item>
+						<PropertyList.Item>
+							<PropertyList.Label>Escalation</PropertyList.Label>
+							<PropertyList.Value>
+								<PropertyList.Empty>No policy</PropertyList.Empty>
+							</PropertyList.Value>
+						</PropertyList.Item>
+					</PropertyList>
+					<Timeline aria-label="Recent activity">
+						<Timeline.Event tone="danger">
+							<Timeline.Icon>
+								<CircleDotIcon />
+							</Timeline.Icon>
+							<Timeline.Line>
+								<Timeline.Actor>Uptime</Timeline.Actor>
+								<Timeline.Description>opened an incident from 3 regions</Timeline.Description>
+								<Timeline.Time>2d ago</Timeline.Time>
+							</Timeline.Line>
+						</Timeline.Event>
+						<Timeline.Event tone="brand">
+							<Timeline.Icon>
+								<RocketIcon />
+							</Timeline.Icon>
+							<Timeline.Line>
+								<Timeline.Actor>deploy-bot</Timeline.Actor>
+								<Timeline.Description>deployed v4.2.0</Timeline.Description>
+								<Timeline.Time>2d ago</Timeline.Time>
+							</Timeline.Line>
+						</Timeline.Event>
+						<Timeline.Event tone="success">
+							<Timeline.Icon>
+								<CircleCheckIcon />
+							</Timeline.Icon>
+							<Timeline.Line>
+								<Timeline.Actor>Uptime</Timeline.Actor>
+								<Timeline.Description>resolved the incident after 12 minutes</Timeline.Description>
+								<Timeline.Time>2d ago</Timeline.Time>
+							</Timeline.Line>
+						</Timeline.Event>
+					</Timeline>
+				</DetailSheet.Body>
+				<DetailSheet.Footer>
+					<Button variant="outline">Pause monitor</Button>
+				</DetailSheet.Footer>
 			</DetailSheet>
 		</div>
 	),

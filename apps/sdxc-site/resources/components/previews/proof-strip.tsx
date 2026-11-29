@@ -14,17 +14,29 @@ import { Wordmark, WORDMARKS } from "~/resources/components/demo-media";
 
 /** The source the page shows, matching the markup below. */
 const CODE = `<ProofStrip>
-	<LogoCloud layout="spread" label="Trusted by on-call teams at" muted>
-		<img src={northwind} alt="Northwind" />
-		<img src={voltage} alt="Voltage" />
-		<img src={layerline} alt="Layerline" />
-		<img src={fernway} alt="Fernway" />
-		<img src={quadrant} alt="Quadrant" />
+	<LogoCloud layout="spread" muted>
+		<LogoCloud.Label>Trusted by on-call teams at</LogoCloud.Label>
+		<LogoCloud.Marks>
+			<img src={northwind} alt="Northwind" />
+			<img src={voltage} alt="Voltage" />
+			<img src={layerline} alt="Layerline" />
+			<img src={fernway} alt="Fernway" />
+			<img src={quadrant} alt="Quadrant" />
+		</LogoCloud.Marks>
 	</LogoCloud>
 	<StatStrip>
-		<StatStrip.Item label="Checks run every day">4.2M</StatStrip.Item>
-		<StatStrip.Item label="Probe regions">6</StatStrip.Item>
-		<StatStrip.Item label="Median alert latency">38s</StatStrip.Item>
+		<StatStrip.Item>
+			<StatStrip.Figure>4.2M</StatStrip.Figure>
+			<StatStrip.Label>Checks run every day</StatStrip.Label>
+		</StatStrip.Item>
+		<StatStrip.Item>
+			<StatStrip.Figure>6</StatStrip.Figure>
+			<StatStrip.Label>Probe regions</StatStrip.Label>
+		</StatStrip.Item>
+		<StatStrip.Item>
+			<StatStrip.Figure>38s</StatStrip.Figure>
+			<StatStrip.Label>Median alert latency</StatStrip.Label>
+		</StatStrip.Item>
 	</StatStrip>
 </ProofStrip>`;
 
@@ -35,15 +47,27 @@ export default {
 	render: () => (
 		<HeadingScope>
 			<ProofStrip>
-				<LogoCloud layout="spread" label="Trusted by on-call teams at" muted>
-					{WORDMARKS.map((mark) => (
-						<Wordmark key={mark.name} name={mark.name} glyph={mark.glyph} />
-					))}
+				<LogoCloud layout="spread" muted>
+					<LogoCloud.Label>Trusted by on-call teams at</LogoCloud.Label>
+					<LogoCloud.Marks>
+						{WORDMARKS.map((mark) => (
+							<Wordmark key={mark.name} name={mark.name} glyph={mark.glyph} />
+						))}
+					</LogoCloud.Marks>
 				</LogoCloud>
 				<StatStrip>
-					<StatStrip.Item label="Checks run every day">4.2M</StatStrip.Item>
-					<StatStrip.Item label="Probe regions">6</StatStrip.Item>
-					<StatStrip.Item label="Median alert latency">38s</StatStrip.Item>
+					<StatStrip.Item>
+						<StatStrip.Figure>4.2M</StatStrip.Figure>
+						<StatStrip.Label>Checks run every day</StatStrip.Label>
+					</StatStrip.Item>
+					<StatStrip.Item>
+						<StatStrip.Figure>6</StatStrip.Figure>
+						<StatStrip.Label>Probe regions</StatStrip.Label>
+					</StatStrip.Item>
+					<StatStrip.Item>
+						<StatStrip.Figure>38s</StatStrip.Figure>
+						<StatStrip.Label>Median alert latency</StatStrip.Label>
+					</StatStrip.Item>
 				</StatStrip>
 			</ProofStrip>
 		</HeadingScope>

@@ -55,30 +55,34 @@ const CODE = `<DocsNav
 	tree={tree}
 	activePath="/docs/alerts/webhooks"
 	collapseGroups
-	filter={{ label: "Filter pages", placeholder: "Filter pages", noResults: "No page matches" }}
-	footer={<a href="/support">Contact support</a>}
-/>`;
+>
+	<DocsNav.Filter>
+		<DocsNav.FilterLabel>Filter pages</DocsNav.FilterLabel>
+		<DocsNav.FilterInput placeholder="Filter pages" />
+		<DocsNav.FilterEmpty>No page matches</DocsNav.FilterEmpty>
+	</DocsNav.Filter>
+	<DocsNav.Footer>
+		<a href="/support">Contact support</a>
+	</DocsNav.Footer>
+</DocsNav>`;
 
 /** What the preview registry reads: the source to show, and the sidebar to draw. */
 export default {
 	code: CODE,
 	render: () => (
 		<div mix={[is("full"), maxIs("16rem")]}>
-			<DocsNav
-				tree={TREE}
-				activePath="#webhooks"
-				collapseGroups
-				filter={{
-					label: "Filter pages",
-					placeholder: "Filter pages",
-					noResults: "No page matches",
-				}}
-				footer={
+			<DocsNav tree={TREE} activePath="#webhooks" collapseGroups>
+				<DocsNav.Filter>
+					<DocsNav.FilterLabel>Filter pages</DocsNav.FilterLabel>
+					<DocsNav.FilterInput placeholder="Filter pages" />
+					<DocsNav.FilterEmpty>No page matches</DocsNav.FilterEmpty>
+				</DocsNav.Filter>
+				<DocsNav.Footer>
 					<a href="#support" mix={[text("sm"), fg("brand")]}>
 						Contact support
 					</a>
-				}
-			/>
+				</DocsNav.Footer>
+			</DocsNav>
 		</div>
 	),
 };

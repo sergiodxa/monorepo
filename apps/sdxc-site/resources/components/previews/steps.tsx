@@ -12,13 +12,16 @@ import { Steps } from "@sdxc/ui/docs";
 
 /** The source the page shows, matching the markup below. */
 const CODE = `<Steps>
-	<Steps.Item id="add-a-monitor" title="Add a monitor">
+	<Steps.Item>
+		<Steps.Title id="add-a-monitor">Add a monitor</Steps.Title>
 		<p>Paste the URL you want watched and pick how often it is checked.</p>
 	</Steps.Item>
-	<Steps.Item id="choose-who-gets-alerted" title="Choose who gets alerted">
+	<Steps.Item>
+		<Steps.Title id="choose-who-gets-alerted">Choose who gets alerted</Steps.Title>
 		<p>Route alerts to a person, a rotation or a Slack channel.</p>
 	</Steps.Item>
-	<Steps.Item id="send-a-test-alert" title="Send a test alert">
+	<Steps.Item>
+		<Steps.Title id="send-a-test-alert">Send a test alert</Steps.Title>
 		<pre><code>curl -X POST https://api.example.com/monitors/checkout/test</code></pre>
 	</Steps.Item>
 </Steps>`;
@@ -30,13 +33,16 @@ export default {
 		<div mix={[is("full")]}>
 			<HeadingScope level={2}>
 				<Steps>
-					<Steps.Item id="add-a-monitor" title="Add a monitor">
+					<Steps.Item>
+						<Steps.Title id="add-a-monitor">Add a monitor</Steps.Title>
 						<p>Paste the URL you want watched and pick how often it is checked.</p>
 					</Steps.Item>
-					<Steps.Item id="choose-who-gets-alerted" title="Choose who gets alerted">
+					<Steps.Item>
+						<Steps.Title id="choose-who-gets-alerted">Choose who gets alerted</Steps.Title>
 						<p>Route alerts to a person, a rotation or a Slack channel.</p>
 					</Steps.Item>
-					<Steps.Item id="send-a-test-alert" title="Send a test alert">
+					<Steps.Item>
+						<Steps.Title id="send-a-test-alert">Send a test alert</Steps.Title>
 						<pre style={{ margin: "0", overflowX: "auto" }}>
 							<code>curl -X POST https://api.example.com/monitors/checkout/test</code>
 						</pre>

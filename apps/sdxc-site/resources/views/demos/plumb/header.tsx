@@ -17,54 +17,50 @@ import { SiteHeader } from "@sdxc/ui/landing";
 import { REPO } from "~/resources/views/demos/plumb/data";
 import { PlumbLogo } from "~/resources/views/demos/plumb/logo";
 
-/** The in-page destinations, in reading order. */
-const ITEMS: SiteHeader.Link[] = [
-	{ label: "Docs", href: "#docs" },
-	{ label: "Benchmarks", href: "#benchmarks" },
-	{ label: "Changelog", href: "#changelog" },
-	{ label: "Sponsor", href: "#sponsors" },
-];
-
 /**
- * Renders the bar. The star count is a quiet action beside the primary one, set in
- * tabular mono, so it reads as a figure rather than a second button to press.
+ * Renders the bar, its links in reading order. The star count is a quiet action beside the
+ * primary one, set in tabular mono, so it reads as a figure rather than a second button.
  *
  * @returns The render function producing the header.
  */
 export function LibraryHeader() {
 	return () => (
-		<SiteHeader
-			id="plumb-header"
-			collapseAt="lg"
-			brand={
+		<SiteHeader id="plumb-header" collapseAt="lg">
+			<SiteHeader.Brand>
 				<a href="#top" aria-label="plumb home" mix={[fg("neutral.emphasis")]}>
 					<PlumbLogo />
 				</a>
-			}
-			items={ITEMS}
-			actions={[
-				{
-					label: (
-						<span
-							mix={[
-								raw({
-									display: "inline-flex",
-									alignItems: "center",
-									gap: "0.375rem",
-									fontVariantNumeric: "tabular-nums",
-								}),
-							]}
-						>
-							<StarIcon aria-hidden="true" mix={[raw({ inlineSize: "1em", blockSize: "1em" })]} />
-							{REPO.stars}
-							<span mix={[visuallyHidden()]}>stars on GitHub</span>
-						</span>
-					),
-					href: "#community",
-				},
-			]}
-			cta={{ label: "Get started", href: "#docs" }}
-			sheet={<DialogDismiss />}
-		/>
+			</SiteHeader.Brand>
+			<SiteHeader.Nav>
+				<SiteHeader.Link href="#docs">Docs</SiteHeader.Link>
+				<SiteHeader.Link href="#benchmarks">Benchmarks</SiteHeader.Link>
+				<SiteHeader.Link href="#changelog">Changelog</SiteHeader.Link>
+				<SiteHeader.Link href="#sponsors">Sponsor</SiteHeader.Link>
+			</SiteHeader.Nav>
+			<SiteHeader.Actions>
+				<SiteHeader.Action href="#community">
+					<span
+						mix={[
+							raw({
+								display: "inline-flex",
+								alignItems: "center",
+								gap: "0.375rem",
+								fontVariantNumeric: "tabular-nums",
+							}),
+						]}
+					>
+						<StarIcon aria-hidden="true" mix={[raw({ inlineSize: "1em", blockSize: "1em" })]} />
+						{REPO.stars}
+						<span mix={[visuallyHidden()]}>stars on GitHub</span>
+					</span>
+				</SiteHeader.Action>
+				<SiteHeader.Action href="#docs" variant="primary">
+					Get started
+				</SiteHeader.Action>
+			</SiteHeader.Actions>
+			<SiteHeader.Sheet>
+				<DialogDismiss />
+			</SiteHeader.Sheet>
+		</SiteHeader>
 	);
 }

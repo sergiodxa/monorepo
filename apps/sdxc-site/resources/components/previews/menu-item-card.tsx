@@ -11,15 +11,17 @@ import { Badge } from "@sdxc/ui";
 import { MenuItemCard } from "@sdxc/ui/commerce/menu-item-card";
 
 /** The source the page shows. */
-const CODE = `<MenuItemCard
-	dialog="item-al-pastor"
-	name="Al pastor trio"
-	description="Spit-roasted pork, charred pineapple, cilantro and onion."
-	price="From $11.50"
-	badges={<Badge color="success" variant="secondary">Vegetarian</Badge>}
-	media={<img src={dish.picture} alt="" />}
-	mediaBackground="oklch(0.9 0.07 75)"
-/>`;
+const CODE = `<MenuItemCard dialog="item-al-pastor">
+	<MenuItemCard.Name>Al pastor trio</MenuItemCard.Name>
+	<MenuItemCard.Description>Spit-roasted pork, charred pineapple, cilantro and onion.</MenuItemCard.Description>
+	<MenuItemCard.Meta>
+		<MenuItemCard.Price>From $11.50</MenuItemCard.Price>
+		<Badge color="success" variant="secondary">Vegetarian</Badge>
+	</MenuItemCard.Meta>
+	<MenuItemCard.Media background="oklch(0.9 0.07 75)">
+		<img src={dish.picture} alt="" />
+	</MenuItemCard.Media>
+</MenuItemCard>`;
 
 /** A plate drawn in two circles, standing in for the dish's picture. */
 function Plate() {
@@ -49,34 +51,38 @@ export default {
 				}),
 			]}
 		>
-			<MenuItemCard
-				dialog="preview-item-missing"
-				name="Al pastor trio"
-				description="Spit-roasted pork, charred pineapple, cilantro and onion."
-				price="From $11.50"
-				badges={
+			<MenuItemCard dialog="preview-item-missing">
+				<MenuItemCard.Name>Al pastor trio</MenuItemCard.Name>
+				<MenuItemCard.Description>
+					Spit-roasted pork, charred pineapple, cilantro and onion.
+				</MenuItemCard.Description>
+				<MenuItemCard.Meta>
+					<MenuItemCard.Price>From $11.50</MenuItemCard.Price>
 					<span
 						mix={[raw({ fontSize: "0.75rem", fontWeight: "700", color: "var(--ui-brand-fg)" })]}
 					>
 						Popular
 					</span>
-				}
-				media={<Plate />}
-				mediaBackground="oklch(0.9 0.07 75)"
-			/>
-			<MenuItemCard
-				dialog="preview-item-missing"
-				name="Hongos trio"
-				description="Garlic oyster mushrooms, epazote, black beans and cotija."
-				price="$10.50"
-				badges={
+				</MenuItemCard.Meta>
+				<MenuItemCard.Media background="oklch(0.9 0.07 75)">
+					<Plate />
+				</MenuItemCard.Media>
+			</MenuItemCard>
+			<MenuItemCard dialog="preview-item-missing">
+				<MenuItemCard.Name>Hongos trio</MenuItemCard.Name>
+				<MenuItemCard.Description>
+					Garlic oyster mushrooms, epazote, black beans and cotija.
+				</MenuItemCard.Description>
+				<MenuItemCard.Meta>
+					<MenuItemCard.Price>$10.50</MenuItemCard.Price>
 					<Badge color="success" variant="secondary">
 						Vegetarian
 					</Badge>
-				}
-				media={<Plate />}
-				mediaBackground="oklch(0.93 0.05 140)"
-			/>
+				</MenuItemCard.Meta>
+				<MenuItemCard.Media background="oklch(0.93 0.05 140)">
+					<Plate />
+				</MenuItemCard.Media>
+			</MenuItemCard>
 		</div>
 	),
 };

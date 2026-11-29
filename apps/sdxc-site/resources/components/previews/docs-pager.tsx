@@ -12,24 +12,38 @@ import { DocsPager } from "@sdxc/ui/docs";
 /** The source the page shows, matching the markup below. */
 const CODE = `let { previous, next } = findNeighbours(tree, "/docs/monitors/http");
 
-<DocsPager
-	previous={previous}
-	next={next}
-	section="Monitors"
-	labels={{ nav: "Pagination", previous: "Previous", next: "Next" }}
-/>`;
+<DocsPager aria-label="Pagination">
+	<DocsPager.Link direction="previous" href={previous.href}>
+		<DocsPager.Label>Previous</DocsPager.Label>
+		<DocsPager.Title>{previous.title}</DocsPager.Title>
+	</DocsPager.Link>
+	<DocsPager.Link direction="next" href={next.href}>
+		<DocsPager.Label>
+			Next
+			{next.section !== "Monitors" ? <DocsPager.Section>{next.section}</DocsPager.Section> : null}
+		</DocsPager.Label>
+		<DocsPager.Title>{next.title}</DocsPager.Title>
+	</DocsPager.Link>
+</DocsPager>`;
 
 /** What the preview registry reads: the source to show, and the markup to draw. */
 export default {
 	code: CODE,
 	render: () => (
 		<div mix={[is("full")]}>
-			<DocsPager
-				previous={{ title: "Add a monitor", href: "#add-a-monitor", section: "Monitors" }}
-				next={{ title: "Route alerts to the person on call", href: "#alerts", section: "Alerts" }}
-				section="Monitors"
-				labels={{ nav: "Pagination", previous: "Previous", next: "Next" }}
-			/>
+			<DocsPager aria-label="Pagination">
+				<DocsPager.Link direction="previous" href="#add-a-monitor">
+					<DocsPager.Label>Previous</DocsPager.Label>
+					<DocsPager.Title>Add a monitor</DocsPager.Title>
+				</DocsPager.Link>
+				<DocsPager.Link direction="next" href="#alerts">
+					<DocsPager.Label>
+						Next
+						<DocsPager.Section>Alerts</DocsPager.Section>
+					</DocsPager.Label>
+					<DocsPager.Title>Route alerts to the person on call</DocsPager.Title>
+				</DocsPager.Link>
+			</DocsPager>
 		</div>
 	),
 };

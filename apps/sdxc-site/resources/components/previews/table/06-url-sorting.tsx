@@ -118,18 +118,18 @@ let direction = (key) => (sort.key === key ? sort.direction : undefined);
 							mix={[on<HTMLInputElement, "change">("change", toggleAll)]}
 						/>
 					</Table.Column>
-					<Table.Column href={sortHref("id", sort)} sortDirection={direction("id")}>
-						Invoice
+					<Table.Column sortDirection={direction("id") ?? "none"}>
+						<Table.SortLink href={sortHref("id", sort)}>Invoice</Table.SortLink>
 					</Table.Column>
-					<Table.Column href={sortHref("customer", sort)} sortDirection={direction("customer")}>
-						Customer
+					<Table.Column sortDirection={direction("customer") ?? "none"}>
+						<Table.SortLink href={sortHref("customer", sort)}>Customer</Table.SortLink>
 					</Table.Column>
-					<Table.Column href={sortHref("issued", sort)} sortDirection={direction("issued")}>
-						Issued
+					<Table.Column sortDirection={direction("issued") ?? "none"}>
+						<Table.SortLink href={sortHref("issued", sort)}>Issued</Table.SortLink>
 					</Table.Column>
 					<Table.Column>Status</Table.Column>
-					<Table.Column align="end" href={sortHref("total", sort)} sortDirection={direction("total")}>
-						Total
+					<Table.Column align="end" sortDirection={direction("total") ?? "none"}>
+						<Table.SortLink href={sortHref("total", sort)}>Total</Table.SortLink>
 					</Table.Column>
 				</Table.Row>
 			</Table.Header>
@@ -159,8 +159,8 @@ let direction = (key) => (sort.key === key ? sort.direction : undefined);
 						<Table.Cell>{invoice.totalLabel}</Table.Cell>
 					</Table.Row>
 				))}
-				<Table.LoadMore href="?page=2" colSpan={6}>
-					Load the next 25 invoices
+				<Table.LoadMore colSpan={6}>
+					<Table.LoadMoreLink href="?page=2">Load the next 25 invoices</Table.LoadMoreLink>
 				</Table.LoadMore>
 			</Table.Body>
 		</Table>
@@ -232,31 +232,21 @@ export const TableSortingPreview = clientEntry(
 										mix={[on<HTMLInputElement, "change">("change", toggleAll)]}
 									/>
 								</Table.Column>
-								<Table.Column
-									href={sortHref("id", sort)}
-									sortDirection={sort.key === "id" ? sort.direction : undefined}
-								>
-									Invoice
+								<Table.Column sortDirection={sort.key === "id" ? sort.direction : "none"}>
+									<Table.SortLink href={sortHref("id", sort)}>Invoice</Table.SortLink>
 								</Table.Column>
-								<Table.Column
-									href={sortHref("customer", sort)}
-									sortDirection={sort.key === "customer" ? sort.direction : undefined}
-								>
-									Customer
+								<Table.Column sortDirection={sort.key === "customer" ? sort.direction : "none"}>
+									<Table.SortLink href={sortHref("customer", sort)}>Customer</Table.SortLink>
 								</Table.Column>
-								<Table.Column
-									href={sortHref("issued", sort)}
-									sortDirection={sort.key === "issued" ? sort.direction : undefined}
-								>
-									Issued
+								<Table.Column sortDirection={sort.key === "issued" ? sort.direction : "none"}>
+									<Table.SortLink href={sortHref("issued", sort)}>Issued</Table.SortLink>
 								</Table.Column>
 								<Table.Column>Status</Table.Column>
 								<Table.Column
 									align="end"
-									href={sortHref("total", sort)}
-									sortDirection={sort.key === "total" ? sort.direction : undefined}
+									sortDirection={sort.key === "total" ? sort.direction : "none"}
 								>
-									Total
+									<Table.SortLink href={sortHref("total", sort)}>Total</Table.SortLink>
 								</Table.Column>
 							</Table.Row>
 						</Table.Header>
@@ -288,8 +278,8 @@ export const TableSortingPreview = clientEntry(
 									<Table.Cell>{invoice.totalLabel}</Table.Cell>
 								</Table.Row>
 							))}
-							<Table.LoadMore href="?page=2" colSpan={6}>
-								Load the next 25 invoices
+							<Table.LoadMore colSpan={6}>
+								<Table.LoadMoreLink href="?page=2">Load the next 25 invoices</Table.LoadMoreLink>
 							</Table.LoadMore>
 						</Table.Body>
 					</Table>

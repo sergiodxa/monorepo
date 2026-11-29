@@ -157,11 +157,13 @@ function Tray() {
 export default function InTheBox() {
 	return () => (
 		<LandingSection id="box" tone="tinted" spacing="normal" mix={[renderNearView(730, 1027)]}>
-			<LandingHeader
-				eyebrow="07 · In the box"
-				description="Nothing to buy on the day it arrives: the cable, the receiver and the tools to change a switch are in the tray."
-			>
-				Eight things, each in its own cut-out
+			<LandingHeader>
+				<LandingHeader.Eyebrow>07 · In the box</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Eight things, each in its own cut-out</LandingHeader.Title>
+				<LandingHeader.Description>
+					Nothing to buy on the day it arrives: the cable, the receiver and the tools to change a
+					switch are in the tray.
+				</LandingHeader.Description>
 			</LandingHeader>
 			<div
 				mix={[

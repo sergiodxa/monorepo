@@ -12,16 +12,20 @@ import { raw } from "@sdxc/u/general";
 import { MediaGrid } from "@sdxc/ui";
 
 /** The source the page shows, matching the markup below apart from the drawn pictures. */
-const CODE = `<MediaGrid label="Posts">
+const CODE = `<MediaGrid aria-label="Posts">
 	{posts.map((post) => (
-		<MediaGrid.Item
-			href={post.href}
-			label={post.alt}
-			tall={post.video}
-			badge={post.video ? <FilmIcon /> : post.many ? <LayersIcon /> : undefined}
-			overlay={<span><HeartIcon fill="currentColor" /> {post.likes}</span>}
-		>
-			<img src={post.thumb} alt="" />
+		<MediaGrid.Item href={post.href} label={post.alt} tall={post.video}>
+			<MediaGrid.Picture>
+				<img src={post.thumb} alt="" />
+			</MediaGrid.Picture>
+			{post.many ? (
+				<MediaGrid.Badge>
+					<LayersIcon />
+				</MediaGrid.Badge>
+			) : null}
+			<MediaGrid.Overlay>
+				<HeartIcon fill="currentColor" /> {post.likes}
+			</MediaGrid.Overlay>
 		</MediaGrid.Item>
 	))}
 </MediaGrid>`;
@@ -41,26 +45,24 @@ export default {
 	code: CODE,
 	render: () => (
 		<div mix={[raw({ inlineSize: "100%", maxInlineSize: "24rem", marginInline: "auto" })]}>
-			<MediaGrid label="Posts">
+			<MediaGrid aria-label="Posts">
 				{TILES.map((tile, index) => (
-					<MediaGrid.Item
-						href={`#post-${index + 1}`}
-						label={`Post ${index + 1}`}
-						tall={tile.video}
-						badge={iconFor(tile)}
-						overlay={
+					<MediaGrid.Item href={`#post-${index + 1}`} label={`Post ${index + 1}`} tall={tile.video}>
+						<MediaGrid.Picture>
+							<span
+								mix={[
+									raw({
+										background: `linear-gradient(160deg, oklch(0.85 0.07 ${tile.hue}), oklch(0.5 0.11 ${tile.hue + 25}))`,
+									}),
+								]}
+							/>
+						</MediaGrid.Picture>
+						{tile.video || tile.many ? <MediaGrid.Badge>{iconFor(tile)}</MediaGrid.Badge> : null}
+						<MediaGrid.Overlay>
 							<span mix={[raw({ display: "inline-flex", alignItems: "center", gap: "0.375rem" })]}>
 								<HeartIcon size={16} fill="currentColor" strokeWidth={0} /> {tile.likes}
 							</span>
-						}
-					>
-						<span
-							mix={[
-								raw({
-									background: `linear-gradient(160deg, oklch(0.85 0.07 ${tile.hue}), oklch(0.5 0.11 ${tile.hue + 25}))`,
-								}),
-							]}
-						/>
+						</MediaGrid.Overlay>
 					</MediaGrid.Item>
 				))}
 			</MediaGrid>

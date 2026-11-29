@@ -164,7 +164,10 @@ function notFound(collapsed: boolean): TernScreen {
 		status: 404,
 		body: (
 			<TernShell collapsed={collapsed} crumb="Not found">
-				<Empty icon={<CompassIcon />}>
+				<Empty>
+					<Empty.Icon>
+						<CompassIcon />
+					</Empty.Icon>
 					<Empty.Title>Nothing lives at this address</Empty.Title>
 					<Empty.Description>
 						The chat may have been deleted, or the link is mistyped. A new chat is one click away.

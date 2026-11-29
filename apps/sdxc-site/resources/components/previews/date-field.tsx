@@ -21,22 +21,23 @@ const DATE_FIELD_CODE = `let today = new Date();
 let { min, max } = quarterBounds(today);
 let value = toDayKey(today, systemTimeZone());
 
-function pickDate(event: Event & { currentTarget: HTMLInputElement }) {
-	value = event.currentTarget.value;
+function pickDate(event: Event) {
+	if (event.target instanceof HTMLInputElement) value = event.target.value;
 	void handle.update();
 }
 
 <DateField
-	label="Transaction date"
 	name="transactionDate"
-	description={relativeDayHint(parseDayValue(value), today)}
 	value={value}
 	min={min}
 	max={max}
 	required
 	autoComplete="off"
-	parts={{ input: [on<HTMLInputElement, "change">("change", pickDate)] }}
-/>`;
+	mix={on("change", pickDate)}
+>
+	<DateField.Label>Transaction date</DateField.Label>
+	<DateField.Description>{relativeDayHint(parseDayValue(value), today)}</DateField.Description>
+</DateField>`;
 
 /** A dated expense claim, hydrated so the field's own hint tracks the day it holds. */
 export const DateFieldPreview = clientEntry(
@@ -47,24 +48,26 @@ export const DateFieldPreview = clientEntry(
 		let value = toDayKey(today, systemTimeZone());
 
 		/** Keeps the picked day so the description beneath the field can describe it. */
-		function pickDate(event: Event & { currentTarget: HTMLInputElement }) {
-			value = event.currentTarget.value;
+		function pickDate(event: Event) {
+			if (event.target instanceof HTMLInputElement) value = event.target.value;
 			void handle.update();
 		}
 
 		return () => (
 			<DateField
-				label="Transaction date"
 				name="transactionDate"
-				description={relativeDayHint(parseDayValue(value), today)}
 				value={value}
 				min={min}
 				max={max}
 				required
 				autoComplete="off"
-				parts={{ input: [on<HTMLInputElement, "change">("change", pickDate)] }}
-				mix={[is("18rem")]}
-			/>
+				mix={[is("18rem"), on<HTMLDivElement, "change">("change", pickDate)]}
+			>
+				<DateField.Label>Transaction date</DateField.Label>
+				<DateField.Description>
+					{relativeDayHint(parseDayValue(value), today)}
+				</DateField.Description>
+			</DateField>
 		);
 	},
 );

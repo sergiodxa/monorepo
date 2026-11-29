@@ -31,18 +31,15 @@ const ROUTES = [
 export default function ConferenceTravel() {
 	return () => (
 		<LandingSection id="travel" mix={[renderNearView(580, 1051)]}>
-			<LandingHeader
-				eyebrow="Travel and stay"
-				layout="split"
-				description={
-					<>
-						Rotterdam is 25 minutes from Schiphol and two and a half hours from Paris, Brussels and
-						London by train. <strong>Rooms hold at the conference rate until 1 March.</strong>
-					</>
-				}
-				parts={{ title: [css({ textTransform: "uppercase" })] }}
-			>
-				Getting here is the easy part
+			<LandingHeader layout="split">
+				<LandingHeader.Eyebrow>Travel and stay</LandingHeader.Eyebrow>
+				<LandingHeader.Title mix={[css({ textTransform: "uppercase" })]}>
+					Getting here is the easy part
+				</LandingHeader.Title>
+				<LandingHeader.Description>
+					Rotterdam is 25 minutes from Schiphol and two and a half hours from Paris, Brussels and
+					London by train. <strong>Rooms hold at the conference rate until 1 March.</strong>
+				</LandingHeader.Description>
 			</LandingHeader>
 			<div
 				mix={css({

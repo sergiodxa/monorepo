@@ -31,31 +31,63 @@ const CODE = `<CommandPalette.Trigger for="ops-palette" shortcut="mod+shift+k">S
 		title: "Command menu",
 		open: "Open command menu",
 		placeholder: "Search monitors or run a command…",
-		recent: "Recent",
-		noResults: "No commands match",
-		noResultsHint: "Try a monitor name, or “create”.",
 		results: "{count} results",
 		back: "Back",
 		close: "Close",
 	}}
 >
-	<CommandPalette.Group heading="Navigation">
-		<CommandPalette.Item id="go-monitors" title="Go to Monitors" icon={<ActivityIcon size={16} />} href="/monitors" shortcut="g m" />
-		<CommandPalette.Item id="go-incidents" title="Go to Incidents" icon={<SirenIcon size={16} />} href="/incidents" shortcut="g i" />
-	</CommandPalette.Group>
-	<CommandPalette.Group heading="Monitors">
-		<CommandPalette.Item id="create-monitor" title="Create Monitor" keywords={["new", "check", "add"]} icon={<PlusIcon size={16} />} href="/monitors/new" shortcut="c" />
-		<CommandPalette.Item id="pause-all" title="Pause All Monitors" description="Stops every check until resumed" icon={<CirclePauseIcon size={16} />} form="pause-all" />
-	</CommandPalette.Group>
-	<CommandPalette.Group heading="Account">
-		<CommandPalette.Item id="copy-account-id" title="Copy Account ID" keywords={["clipboard"]} icon={<CopyIcon size={16} />} command="--copy-account-id" commandfor="account" />
-		<CommandPalette.Item id="switch-team" title="Switch Team…" icon={<UsersIcon size={16} />} page="teams" />
-	</CommandPalette.Group>
-	<CommandPalette.Page id="teams" title="Switch Team" placeholder="Search teams…">
-		<CommandPalette.Item id="team-acme" title="Acme Ops" href="/teams/acme" />
-		<CommandPalette.Item id="team-globex" title="Globex Infrastructure" href="/teams/globex" />
-		<CommandPalette.Item id="team-paris" title="Équipe Paris" href="/teams/paris" />
-	</CommandPalette.Page>
+	<CommandPalette.List>
+		<CommandPalette.Recent>Recent</CommandPalette.Recent>
+		<CommandPalette.Group>
+			<CommandPalette.GroupHeading>Navigation</CommandPalette.GroupHeading>
+			<CommandPalette.Item id="go-monitors" label="Go to Monitors" href="/monitors" shortcut="g m">
+				<CommandPalette.ItemIcon><ActivityIcon size={16} /></CommandPalette.ItemIcon>
+				<CommandPalette.ItemTitle>Go to Monitors</CommandPalette.ItemTitle>
+			</CommandPalette.Item>
+			<CommandPalette.Item id="go-incidents" label="Go to Incidents" href="/incidents" shortcut="g i">
+				<CommandPalette.ItemIcon><SirenIcon size={16} /></CommandPalette.ItemIcon>
+				<CommandPalette.ItemTitle>Go to Incidents</CommandPalette.ItemTitle>
+			</CommandPalette.Item>
+		</CommandPalette.Group>
+		<CommandPalette.Group>
+			<CommandPalette.GroupHeading>Monitors</CommandPalette.GroupHeading>
+			<CommandPalette.Item id="create-monitor" label="Create Monitor" keywords={["new", "check", "add"]} href="/monitors/new" shortcut="c">
+				<CommandPalette.ItemIcon><PlusIcon size={16} /></CommandPalette.ItemIcon>
+				<CommandPalette.ItemTitle>Create Monitor</CommandPalette.ItemTitle>
+			</CommandPalette.Item>
+			<CommandPalette.Item id="pause-all" label="Pause All Monitors" form="pause-all">
+				<CommandPalette.ItemIcon><CirclePauseIcon size={16} /></CommandPalette.ItemIcon>
+				<CommandPalette.ItemTitle>Pause All Monitors</CommandPalette.ItemTitle>
+				<CommandPalette.ItemDescription>Stops every check until resumed</CommandPalette.ItemDescription>
+			</CommandPalette.Item>
+		</CommandPalette.Group>
+		<CommandPalette.Group>
+			<CommandPalette.GroupHeading>Account</CommandPalette.GroupHeading>
+			<CommandPalette.Item id="copy-account-id" label="Copy Account ID" keywords={["clipboard"]} command="--copy-account-id" commandfor="account">
+				<CommandPalette.ItemIcon><CopyIcon size={16} /></CommandPalette.ItemIcon>
+				<CommandPalette.ItemTitle>Copy Account ID</CommandPalette.ItemTitle>
+			</CommandPalette.Item>
+			<CommandPalette.Item id="switch-team" label="Switch Team…" page="teams">
+				<CommandPalette.ItemIcon><UsersIcon size={16} /></CommandPalette.ItemIcon>
+				<CommandPalette.ItemTitle>Switch Team…</CommandPalette.ItemTitle>
+			</CommandPalette.Item>
+		</CommandPalette.Group>
+		<CommandPalette.Page id="teams" aria-label="Switch Team" placeholder="Search teams…">
+			<CommandPalette.Item id="team-acme" label="Acme Ops" href="/teams/acme">
+				<CommandPalette.ItemTitle>Acme Ops</CommandPalette.ItemTitle>
+			</CommandPalette.Item>
+			<CommandPalette.Item id="team-globex" label="Globex Infrastructure" href="/teams/globex">
+				<CommandPalette.ItemTitle>Globex Infrastructure</CommandPalette.ItemTitle>
+			</CommandPalette.Item>
+			<CommandPalette.Item id="team-paris" label="Équipe Paris" href="/teams/paris">
+				<CommandPalette.ItemTitle>Équipe Paris</CommandPalette.ItemTitle>
+			</CommandPalette.Item>
+		</CommandPalette.Page>
+	</CommandPalette.List>
+	<CommandPalette.Empty>
+		<CommandPalette.EmptyTitle>No commands match <CommandPalette.Query /></CommandPalette.EmptyTitle>
+		<CommandPalette.EmptyHint>Try a monitor name, or “create”.</CommandPalette.EmptyHint>
+	</CommandPalette.Empty>
 </CommandPalette>`;
 
 /** What the preview registry reads: the source to show, and the markup to draw. */
@@ -78,72 +110,105 @@ export default {
 					title: "Command menu",
 					open: "Open command menu",
 					placeholder: "Search monitors or run a command…",
-					recent: "Recent",
-					noResults: "No commands match",
-					noResultsHint: "Try a monitor name, or “create”.",
 					results: "{count} results",
 					back: "Back",
 					close: "Close",
 				}}
 			>
-				<CommandPalette.Group heading="Navigation">
-					<CommandPalette.Item
-						id="go-monitors"
-						title="Go to Monitors"
-						icon={<ActivityIcon size={16} />}
-						href="/examples/monitors"
-						shortcut="g m"
-					/>
-					<CommandPalette.Item
-						id="go-incidents"
-						title="Go to Incidents"
-						icon={<SirenIcon size={16} />}
-						href="/examples/incidents"
-						shortcut="g i"
-					/>
-				</CommandPalette.Group>
-				<CommandPalette.Group heading="Monitors">
-					<CommandPalette.Item
-						id="create-monitor"
-						title="Create Monitor"
-						keywords={["new", "check", "add"]}
-						icon={<PlusIcon size={16} />}
-						href="/examples/monitors/new"
-						shortcut="c"
-					/>
-					<CommandPalette.Item
-						id="pause-all"
-						title="Pause All Monitors"
-						description="Stops every check until resumed"
-						icon={<CirclePauseIcon size={16} />}
-						form="pause-all"
-					/>
-				</CommandPalette.Group>
-				<CommandPalette.Group heading="Account">
-					<CommandPalette.Item
-						id="copy-account-id"
-						title="Copy Account ID"
-						keywords={["clipboard"]}
-						icon={<CopyIcon size={16} />}
-						command="--copy-account-id"
-						commandfor="account"
-					/>
-					<CommandPalette.Item
-						id="switch-team"
-						title="Switch Team…"
-						icon={<UsersIcon size={16} />}
-						page="teams"
-					/>
-				</CommandPalette.Group>
-				<CommandPalette.Page id="teams" title="Switch Team" placeholder="Search teams…">
-					<CommandPalette.Item id="team-acme" title="Acme Ops" href="/examples/teams/acme" />
-					<CommandPalette.Item
-						id="team-globex"
-						title="Globex Infrastructure"
-						href="/examples/teams/globex"
-					/>
-					<CommandPalette.Item id="team-paris" title="Équipe Paris" href="/examples/teams/paris" />
-				</CommandPalette.Page>
+				<CommandPalette.List>
+					<CommandPalette.Recent>Recent</CommandPalette.Recent>
+					<CommandPalette.Group>
+						<CommandPalette.GroupHeading>Navigation</CommandPalette.GroupHeading>
+						<CommandPalette.Item
+							id="go-monitors"
+							label="Go to Monitors"
+							href="/examples/monitors"
+							shortcut="g m"
+						>
+							<CommandPalette.ItemIcon>
+								<ActivityIcon size={16} />
+							</CommandPalette.ItemIcon>
+							<CommandPalette.ItemTitle>Go to Monitors</CommandPalette.ItemTitle>
+						</CommandPalette.Item>
+						<CommandPalette.Item
+							id="go-incidents"
+							label="Go to Incidents"
+							href="/examples/incidents"
+							shortcut="g i"
+						>
+							<CommandPalette.ItemIcon>
+								<SirenIcon size={16} />
+							</CommandPalette.ItemIcon>
+							<CommandPalette.ItemTitle>Go to Incidents</CommandPalette.ItemTitle>
+						</CommandPalette.Item>
+					</CommandPalette.Group>
+					<CommandPalette.Group>
+						<CommandPalette.GroupHeading>Monitors</CommandPalette.GroupHeading>
+						<CommandPalette.Item
+							id="create-monitor"
+							label="Create Monitor"
+							keywords={["new", "check", "add"]}
+							href="/examples/monitors/new"
+							shortcut="c"
+						>
+							<CommandPalette.ItemIcon>
+								<PlusIcon size={16} />
+							</CommandPalette.ItemIcon>
+							<CommandPalette.ItemTitle>Create Monitor</CommandPalette.ItemTitle>
+						</CommandPalette.Item>
+						<CommandPalette.Item id="pause-all" label="Pause All Monitors" form="pause-all">
+							<CommandPalette.ItemIcon>
+								<CirclePauseIcon size={16} />
+							</CommandPalette.ItemIcon>
+							<CommandPalette.ItemTitle>Pause All Monitors</CommandPalette.ItemTitle>
+							<CommandPalette.ItemDescription>
+								Stops every check until resumed
+							</CommandPalette.ItemDescription>
+						</CommandPalette.Item>
+					</CommandPalette.Group>
+					<CommandPalette.Group>
+						<CommandPalette.GroupHeading>Account</CommandPalette.GroupHeading>
+						<CommandPalette.Item
+							id="copy-account-id"
+							label="Copy Account ID"
+							keywords={["clipboard"]}
+							command="--copy-account-id"
+							commandfor="account"
+						>
+							<CommandPalette.ItemIcon>
+								<CopyIcon size={16} />
+							</CommandPalette.ItemIcon>
+							<CommandPalette.ItemTitle>Copy Account ID</CommandPalette.ItemTitle>
+						</CommandPalette.Item>
+						<CommandPalette.Item id="switch-team" label="Switch Team…" page="teams">
+							<CommandPalette.ItemIcon>
+								<UsersIcon size={16} />
+							</CommandPalette.ItemIcon>
+							<CommandPalette.ItemTitle>Switch Team…</CommandPalette.ItemTitle>
+						</CommandPalette.Item>
+					</CommandPalette.Group>
+					<CommandPalette.Page id="teams" aria-label="Switch Team" placeholder="Search teams…">
+						<CommandPalette.Item id="team-acme" label="Acme Ops" href="/examples/teams/acme">
+							<CommandPalette.ItemTitle>Acme Ops</CommandPalette.ItemTitle>
+						</CommandPalette.Item>
+						<CommandPalette.Item
+							id="team-globex"
+							label="Globex Infrastructure"
+							href="/examples/teams/globex"
+						>
+							<CommandPalette.ItemTitle>Globex Infrastructure</CommandPalette.ItemTitle>
+						</CommandPalette.Item>
+						<CommandPalette.Item id="team-paris" label="Équipe Paris" href="/examples/teams/paris">
+							<CommandPalette.ItemTitle>Équipe Paris</CommandPalette.ItemTitle>
+						</CommandPalette.Item>
+					</CommandPalette.Page>
+				</CommandPalette.List>
+				<CommandPalette.Empty>
+					<CommandPalette.EmptyTitle>
+						No commands match <CommandPalette.Query />
+					</CommandPalette.EmptyTitle>
+					<CommandPalette.EmptyHint>Try a monitor name, or “create”.</CommandPalette.EmptyHint>
+				</CommandPalette.Empty>
 			</CommandPalette>
 		</div>
 	),

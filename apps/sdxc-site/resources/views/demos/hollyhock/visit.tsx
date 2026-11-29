@@ -72,16 +72,13 @@ const DIRECTIONS = [
 export function Visit() {
 	return () => (
 		<LandingSection id="visit" mix={[renderNearView(625, 1056)]}>
-			<LandingHeader
-				eyebrow="Find us"
-				description={
-					<>
-						<strong>14 Alder Street, Millbrook</strong>, on the corner of 3rd Avenue, across from
-						the library and a short walk from Linden Park.
-					</>
-				}
-			>
-				The corner with the striped awning
+			<LandingHeader>
+				<LandingHeader.Eyebrow>Find us</LandingHeader.Eyebrow>
+				<LandingHeader.Title>The corner with the striped awning</LandingHeader.Title>
+				<LandingHeader.Description>
+					<strong>14 Alder Street, Millbrook</strong>, on the corner of 3rd Avenue, across from the
+					library and a short walk from Linden Park.
+				</LandingHeader.Description>
 			</LandingHeader>
 			<div
 				mix={[
@@ -493,11 +490,13 @@ const PARKING = [
 export function GettingIn() {
 	return () => (
 		<LandingSection id="getting-in" tone="tinted" mix={[renderNearView(591, 1142)]}>
-			<LandingHeader
-				eyebrow="Access and parking"
-				description="Everything we could think of. If there's something we've missed, call us and we'll sort it before you arrive."
-			>
-				Easy to get in, easy to park
+			<LandingHeader>
+				<LandingHeader.Eyebrow>Access and parking</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Easy to get in, easy to park</LandingHeader.Title>
+				<LandingHeader.Description>
+					Everything we could think of. If there's something we've missed, call us and we'll sort it
+					before you arrive.
+				</LandingHeader.Description>
 			</LandingHeader>
 			<div
 				mix={[

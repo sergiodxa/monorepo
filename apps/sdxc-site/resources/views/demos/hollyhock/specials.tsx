@@ -143,16 +143,17 @@ export function Specials(handle: Handle<{ now: Date }>) {
 				tone="tinted"
 				mix={[gingham("var(--ui-color-brand-400)", "2.5rem", 7), renderNearView(564, 1150)]}
 			>
-				<LandingHeader
-					eyebrow={isToday ? `Today, ${dayName}` : `We're closed today · Next up, ${dayName}`}
-					description={
-						<>
-							Every day has its own bake. <strong>{special.name}</strong>:{" "}
-							{special.line.toLowerCase()}
-						</>
-					}
-				>
-					{dayName} is {special.name.toLowerCase()} day
+				<LandingHeader>
+					<LandingHeader.Eyebrow>
+						{isToday ? `Today, ${dayName}` : `We're closed today · Next up, ${dayName}`}
+					</LandingHeader.Eyebrow>
+					<LandingHeader.Title>
+						{dayName} is {special.name.toLowerCase()} day
+					</LandingHeader.Title>
+					<LandingHeader.Description>
+						Every day has its own bake. <strong>{special.name}</strong>:{" "}
+						{special.line.toLowerCase()}
+					</LandingHeader.Description>
 				</LandingHeader>
 				<div
 					mix={[

@@ -14,18 +14,20 @@ import { vstack } from "@sdxc/u/layout";
 import { minIs } from "@sdxc/u/size";
 import { HeadingScope, LinkButton, StatusDot } from "@sdxc/ui";
 import { clearFiltersHref, paramValues, setParamHref } from "@sdxc/ui/app";
-import { AutoRefresh } from "@sdxc/ui/app/auto-refresh";
 import { DetailSheet } from "@sdxc/ui/app/detail-sheet";
 import { Empty } from "@sdxc/ui/app/empty";
-import { FilterBar } from "@sdxc/ui/app/filter-bar";
 import { PageHeader } from "@sdxc/ui/app/page-header";
-import { SelectionBar } from "@sdxc/ui/app/selection-bar";
 import { Skeleton } from "@sdxc/ui/app/skeleton";
 import { Table } from "@sdxc/ui/app/table";
-import { ViewOptions } from "@sdxc/ui/app/view-options";
 
 import type { DemoAppRequest } from "~/resources/views/demo-apps";
 
+import {
+	DemoAutoRefresh,
+	DemoFilterBar,
+	DemoSelectionBar,
+	DemoViewOptions,
+} from "~/resources/components/demo-list-bars";
 import DemoAppFrame from "~/resources/views/demo-apps/frame";
 
 import type { RegionId, Service, ServiceStatus } from "./data";
@@ -247,9 +249,12 @@ export default function Services(handle: Handle<Services.Props>) {
 
 		return (
 			<div mix={[vstack({ gap: 4, align: "stretch" }), minIs(0)]}>
-				<PageHeader title={COPY.services.title} description={COPY.services.description} />
+				<PageHeader>
+					<PageHeader.Title>{COPY.services.title}</PageHeader.Title>
+					<PageHeader.Description>{COPY.services.description}</PageHeader.Description>
+				</PageHeader>
 				<HeadingScope level={2}>
-					<FilterBar
+					<DemoFilterBar
 						prefetch="intent"
 						id="pulse-services"
 						url={url}
@@ -307,10 +312,9 @@ export default function Services(handle: Handle<Services.Props>) {
 						}}
 						options={
 							<>
-								<ViewOptions
+								<DemoViewOptions
 									id="pulse-services-view"
 									url={url}
-									inline
 									density={{
 										defaultValue: "compact",
 										options: [
@@ -320,10 +324,10 @@ export default function Services(handle: Handle<Services.Props>) {
 									}}
 									labels={VIEW_LABELS}
 								/>
-								<AutoRefresh {...autoRefresh} show="choices" />
+								<DemoAutoRefresh {...autoRefresh} show="choices" />
 							</>
 						}
-						status={<AutoRefresh {...autoRefresh} show="status" />}
+						status={<DemoAutoRefresh {...autoRefresh} show="status" />}
 						collapse
 						labels={FILTER_LABELS}
 					/>
@@ -391,20 +395,16 @@ export default function Services(handle: Handle<Services.Props>) {
 									{state === "loading" ? (
 										<Skeleton.Table rows={8} columns={6} label={COPY.services.loading} />
 									) : (
-										<Table.Error
-											colSpan={6}
-											action={
-												<LinkButton
-													href={setParamHref(url, "state", null)}
-													size="sm"
-													variant="outline"
-													color="neutral"
-												>
-													{COPY.services.retry}
-												</LinkButton>
-											}
-										>
-											{COPY.services.failed}
+										<Table.Error colSpan={6}>
+											<Table.ErrorMessage>{COPY.services.failed}</Table.ErrorMessage>
+											<LinkButton
+												href={setParamHref(url, "state", null)}
+												size="sm"
+												variant="outline"
+												color="neutral"
+											>
+												{COPY.services.retry}
+											</LinkButton>
 										</Table.Error>
 									)}
 								</Table>
@@ -412,7 +412,7 @@ export default function Services(handle: Handle<Services.Props>) {
 						)}
 					</div>
 
-					<SelectionBar
+					<DemoSelectionBar
 						target="pulse-services-rows"
 						form={BULK_FORM}
 						locale={LOCALE}
@@ -454,35 +454,43 @@ export default function Services(handle: Handle<Services.Props>) {
 					/>
 
 					{peeked === undefined ? null : (
-						<DetailSheet
-							id="pulse-peek"
-							title={peeked.name}
-							description={COPY.sheet.description(peeked.kind, REGIONS[peeked.region])}
-							closeHref={setParamHref(url, "peek", null)}
-							permalink={href(`services/${peeked.id}`)}
-							position={{
-								index: peekIndex + 1,
-								total: rows.length,
-								previousHref:
-									peekIndex > 0 ? setParamHref(url, "peek", rows[peekIndex - 1]!.id) : null,
-								nextHref:
-									peekIndex < rows.length - 1
-										? setParamHref(url, "peek", rows[peekIndex + 1]!.id)
-										: null,
-							}}
-							footer={
+						<DetailSheet id="pulse-peek">
+							<DetailSheet.Header>
+								<DetailSheet.Title>{peeked.name}</DetailSheet.Title>
+								<DetailSheet.Description>
+									{COPY.sheet.description(peeked.kind, REGIONS[peeked.region])}
+								</DetailSheet.Description>
+								<DetailSheet.Actions>
+									<DetailSheet.Controls
+										closeHref={setParamHref(url, "peek", null)}
+										permalink={href(`services/${peeked.id}`)}
+										position={{
+											index: peekIndex + 1,
+											total: rows.length,
+											previousHref:
+												peekIndex > 0 ? setParamHref(url, "peek", rows[peekIndex - 1]!.id) : null,
+											nextHref:
+												peekIndex < rows.length - 1
+													? setParamHref(url, "peek", rows[peekIndex + 1]!.id)
+													: null,
+										}}
+										labels={SHEET_LABELS}
+										keys="sheet"
+									/>
+								</DetailSheet.Actions>
+							</DetailSheet.Header>
+							<DetailSheet.Body>
+								<DemoAppFrame
+									app="pulse"
+									part={`services/${peeked.id}/peek`}
+									fallback={<PeekPlaceholder service={peeked} />}
+								/>
+							</DetailSheet.Body>
+							<DetailSheet.Footer>
 								<LinkButton href={href(`services/${peeked.id}`)} size="sm">
 									{COPY.sheet.open}
 								</LinkButton>
-							}
-							labels={SHEET_LABELS}
-							keys="sheet"
-						>
-							<DemoAppFrame
-								app="pulse"
-								part={`services/${peeked.id}/peek`}
-								fallback={<PeekPlaceholder service={peeked} />}
-							/>
+							</DetailSheet.Footer>
 						</DetailSheet>
 					)}
 				</HeadingScope>

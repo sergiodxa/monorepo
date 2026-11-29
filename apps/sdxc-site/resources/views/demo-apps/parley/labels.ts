@@ -6,14 +6,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { AppShell } from "@sdxc/ui/app/app-shell";
 import type { CommandPalette } from "@sdxc/ui/app/command-palette";
 import type { KeyboardHelp } from "@sdxc/ui/app/keyboard-help";
-import type { SplitView } from "@sdxc/ui/app/split-view";
 import type { TypingIndicator } from "@sdxc/ui/chat/typing-indicator";
 
 /** The shell's landmark, skip link, phone menu and collapse toggle. */
-export const SHELL_LABELS: AppShell.Labels = {
+export const SHELL_LABELS = {
 	nav: "Channels and direct messages",
 	skip: "Skip to conversation",
 	menu: "Open channels",
@@ -22,7 +20,7 @@ export const SHELL_LABELS: AppShell.Labels = {
 };
 
 /** The conversation and side panel split. */
-export const SPLIT_LABELS: SplitView.Labels = {
+export const SPLIT_LABELS = {
 	resizeList: "Resize conversation",
 	back: "Conversation",
 };
@@ -32,12 +30,16 @@ export const PALETTE_LABELS: CommandPalette.Labels = {
 	title: "Jump to",
 	open: "Jump to a conversation",
 	placeholder: "Jump to a channel, person or command…",
-	recent: "Recent",
-	noResults: "Nothing matches",
-	noResultsHint: "Try a channel name or a teammate's first name.",
 	results: "{count} results",
 	back: "Back",
 	close: "Close",
+};
+
+/** The switcher's Recent heading and what it says when nothing matches. */
+export const PALETTE_COPY = {
+	recent: "Recent",
+	noResults: "Nothing matches",
+	noResultsHint: "Try a channel name or a teammate's first name.",
 };
 
 /** The keyboard help sheet's chrome. */

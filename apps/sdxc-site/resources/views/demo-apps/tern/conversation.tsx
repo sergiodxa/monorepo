@@ -406,18 +406,28 @@ function AssistantMessage(
 							pressed={turn.rating === "up"}
 							fields={fields}
 							labels={{ label: MESSAGE_LABELS.good, failed: MESSAGE_LABELS.failed }}
-							pressedContent={<ThumbsUpIcon size={16} fill="currentColor" aria-hidden="true" />}
-							unpressedContent={<ThumbsUpIcon size={16} aria-hidden="true" />}
-						/>
+						>
+							<OptimisticToggle.On>
+								<ThumbsUpIcon size={16} fill="currentColor" aria-hidden="true" />
+							</OptimisticToggle.On>
+							<OptimisticToggle.Off>
+								<ThumbsUpIcon size={16} aria-hidden="true" />
+							</OptimisticToggle.Off>
+						</OptimisticToggle>
 						<OptimisticToggle
 							action={actionHref(page)}
 							name="down"
 							pressed={turn.rating === "down"}
 							fields={fields}
 							labels={{ label: MESSAGE_LABELS.bad, failed: MESSAGE_LABELS.failed }}
-							pressedContent={<ThumbsDownIcon size={16} fill="currentColor" aria-hidden="true" />}
-							unpressedContent={<ThumbsDownIcon size={16} aria-hidden="true" />}
-						/>
+						>
+							<OptimisticToggle.On>
+								<ThumbsDownIcon size={16} fill="currentColor" aria-hidden="true" />
+							</OptimisticToggle.On>
+							<OptimisticToggle.Off>
+								<ThumbsDownIcon size={16} aria-hidden="true" />
+							</OptimisticToggle.Off>
+						</OptimisticToggle>
 					</Message.Footer>
 				)}
 			</Message>
@@ -543,17 +553,15 @@ export function ChatComposer(handle: Handle<ChatComposer.Props>) {
 							variant="ghost"
 							size="sm"
 							aria-label={COMPOSER_LABELS.attach}
-							parts={{
-								trigger: [
-									raw({
-										borderRadius: "999px",
-										inlineSize: "2.25rem",
-										blockSize: "2.25rem",
-										paddingInline: 0,
-										justifyContent: "center",
-									}),
-								],
-							}}
+							mix={[
+								raw({
+									borderRadius: "999px",
+									inlineSize: "2.25rem",
+									blockSize: "2.25rem",
+									paddingInline: 0,
+									justifyContent: "center",
+								}),
+							]}
 						>
 							<PaperclipIcon size={18} aria-hidden="true" />
 						</FileTrigger>

@@ -164,22 +164,24 @@ export function OvertoneShell(handle: Handle<OvertoneShell.Props>) {
 				>
 					<SplitView
 						id={VIEW_ID}
-						sidebar={<SectionNav context={context} section={section} />}
-						list={list === null ? null : <ListPane {...list} />}
-						detail={<Frame name={DETAIL_FRAME} src={`${url.pathname}${url.search}`} />}
 						active={active}
 						layout={layout}
 						cookie={SPLIT_COOKIE}
 						scrollKey={section ?? "none"}
 						cookiePath={context.href()}
 						keys="page"
-						labels={{
-							resizeSidebar: "Resize sections",
-							resizeList: "Resize posts",
-							back: "Back",
-						}}
 						mix={[raw({ flex: "1 1 auto", minBlockSize: 0 })]}
-					/>
+					>
+						<SplitView.Sidebar resizeLabel="Resize sections">
+							<SectionNav context={context} section={section} />
+						</SplitView.Sidebar>
+						<SplitView.List resizeLabel="Resize posts">
+							{list === null ? null : <ListPane {...list} />}
+						</SplitView.List>
+						<SplitView.Detail>
+							<Frame name={DETAIL_FRAME} src={`${url.pathname}${url.search}`} />
+						</SplitView.Detail>
+					</SplitView>
 				</div>
 			</DemoTheme>
 		);

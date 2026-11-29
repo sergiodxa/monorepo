@@ -12,19 +12,37 @@ import { Button } from "@sdxc/ui";
 import { PackageSavings } from "@sdxc/ui/travel/package-savings";
 
 /** The source the page shows, matching the markup below. */
-const CODE = `<PackageSavings
-	title="Flight + Hotel + Car"
-	savings="You save $212"
-	bundleLabel="Package price"
-	bundlePrice="$1,486"
-	bundleDetail="2 travellers · taxes included"
-	separateTotal="$1,698"
-	separateLabel="Booked separately"
-	action={<Button>Book package</Button>}
->
-	<PackageSavings.Part kind="flight" label="Return flights MRW ⇄ VLS" detail="Larkwing Air · Economy" price="$684" />
-	<PackageSavings.Part kind="stay" label="5 nights at Hotel Saltmarsh" detail="Double room · breakfast" price="$824" />
-	<PackageSavings.Part kind="car" label="Compact car, 5 days" detail="Tallow Rent" price="$190" />
+const CODE = `<PackageSavings separateLabel="Booked separately">
+	<PackageSavings.Title>Flight + Hotel + Car</PackageSavings.Title>
+	<PackageSavings.Parts>
+		<PackageSavings.Part kind="flight">
+			<PackageSavings.PartLabel>Return flights MRW ⇄ VLS</PackageSavings.PartLabel>
+			<PackageSavings.PartDetail>Larkwing Air · Economy</PackageSavings.PartDetail>
+			<PackageSavings.Separate>$684</PackageSavings.Separate>
+		</PackageSavings.Part>
+		<PackageSavings.Part kind="stay">
+			<PackageSavings.PartLabel>5 nights at Hotel Saltmarsh</PackageSavings.PartLabel>
+			<PackageSavings.PartDetail>Double room · breakfast</PackageSavings.PartDetail>
+			<PackageSavings.Separate>$824</PackageSavings.Separate>
+		</PackageSavings.Part>
+		<PackageSavings.Part kind="car">
+			<PackageSavings.PartLabel>Compact car, 5 days</PackageSavings.PartLabel>
+			<PackageSavings.PartDetail>Tallow Rent</PackageSavings.PartDetail>
+			<PackageSavings.Separate>$190</PackageSavings.Separate>
+		</PackageSavings.Part>
+	</PackageSavings.Parts>
+	<PackageSavings.Bundle>
+		<PackageSavings.BundleLabel>Package price</PackageSavings.BundleLabel>
+		<PackageSavings.Savings>You save $212</PackageSavings.Savings>
+		<PackageSavings.Total>
+			<PackageSavings.Separate>$1,698</PackageSavings.Separate>
+			<PackageSavings.Amount>$1,486</PackageSavings.Amount>
+		</PackageSavings.Total>
+		<PackageSavings.BundleDetail>2 travellers · taxes included</PackageSavings.BundleDetail>
+		<PackageSavings.Action>
+			<Button>Book package</Button>
+		</PackageSavings.Action>
+	</PackageSavings.Bundle>
 </PackageSavings>`;
 
 /** What the preview registry reads: the source to show, and the markup to draw. */
@@ -43,34 +61,37 @@ export default {
 				}),
 			]}
 		>
-			<PackageSavings
-				title="Flight + Hotel + Car"
-				savings="You save $212"
-				bundleLabel="Package price"
-				bundlePrice="$1,486"
-				bundleDetail="2 travellers · taxes included"
-				separateTotal="$1,698"
-				separateLabel="Booked separately"
-				action={<Button type="button">Book package</Button>}
-			>
-				<PackageSavings.Part
-					kind="flight"
-					label="Return flights MRW ⇄ VLS"
-					detail="Larkwing Air · Economy"
-					price="$684"
-				/>
-				<PackageSavings.Part
-					kind="stay"
-					label="5 nights at Hotel Saltmarsh"
-					detail="Double room · breakfast"
-					price="$824"
-				/>
-				<PackageSavings.Part
-					kind="car"
-					label="Compact car, 5 days"
-					detail="Tallow Rent"
-					price="$190"
-				/>
+			<PackageSavings separateLabel="Booked separately">
+				<PackageSavings.Title>Flight + Hotel + Car</PackageSavings.Title>
+				<PackageSavings.Parts>
+					<PackageSavings.Part kind="flight">
+						<PackageSavings.PartLabel>Return flights MRW ⇄ VLS</PackageSavings.PartLabel>
+						<PackageSavings.PartDetail>Larkwing Air · Economy</PackageSavings.PartDetail>
+						<PackageSavings.Separate>$684</PackageSavings.Separate>
+					</PackageSavings.Part>
+					<PackageSavings.Part kind="stay">
+						<PackageSavings.PartLabel>5 nights at Hotel Saltmarsh</PackageSavings.PartLabel>
+						<PackageSavings.PartDetail>Double room · breakfast</PackageSavings.PartDetail>
+						<PackageSavings.Separate>$824</PackageSavings.Separate>
+					</PackageSavings.Part>
+					<PackageSavings.Part kind="car">
+						<PackageSavings.PartLabel>Compact car, 5 days</PackageSavings.PartLabel>
+						<PackageSavings.PartDetail>Tallow Rent</PackageSavings.PartDetail>
+						<PackageSavings.Separate>$190</PackageSavings.Separate>
+					</PackageSavings.Part>
+				</PackageSavings.Parts>
+				<PackageSavings.Bundle>
+					<PackageSavings.BundleLabel>Package price</PackageSavings.BundleLabel>
+					<PackageSavings.Savings>You save $212</PackageSavings.Savings>
+					<PackageSavings.Total>
+						<PackageSavings.Separate>$1,698</PackageSavings.Separate>
+						<PackageSavings.Amount>$1,486</PackageSavings.Amount>
+					</PackageSavings.Total>
+					<PackageSavings.BundleDetail>2 travellers · taxes included</PackageSavings.BundleDetail>
+					<PackageSavings.Action>
+						<Button type="button">Book package</Button>
+					</PackageSavings.Action>
+				</PackageSavings.Bundle>
 			</PackageSavings>
 		</div>
 	),

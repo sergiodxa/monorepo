@@ -373,14 +373,14 @@ export function DashboardScreen(handle: Handle<DashboardScreen.Props>) {
 		let waiting = pulls.length + reviews.length + issues.length + failures.length;
 		return (
 			<>
-				<PageHeader
-					title={copy.title}
-					description={
-						waiting === 0
+				<PageHeader>
+					<PageHeader.Title>{copy.title}</PageHeader.Title>
+					<PageHeader.Description>
+						{waiting === 0
 							? copy.nothing
-							: copy.summary(pulls.length + reviews.length, issues.length, failures.length)
-					}
-				/>
+							: copy.summary(pulls.length + reviews.length, issues.length, failures.length)}
+					</PageHeader.Description>
+				</PageHeader>
 				<HeadingScope level={2}>
 					<div mix={[raw({ containerName: "delta-dashboard", containerType: "inline-size" })]}>
 						<div
@@ -594,9 +594,14 @@ export function DashboardScreen(handle: Handle<DashboardScreen.Props>) {
 export function NotFoundScreen() {
 	return () => (
 		<>
-			<PageHeader title={COPY.notFound.title} />
+			<PageHeader>
+				<PageHeader.Title>{COPY.notFound.title}</PageHeader.Title>
+			</PageHeader>
 			<HeadingScope level={2}>
-				<Empty icon={<CompassIcon />}>
+				<Empty>
+					<Empty.Icon>
+						<CompassIcon />
+					</Empty.Icon>
 					<Empty.Description>{COPY.notFound.hint}</Empty.Description>
 					<Empty.Action>
 						<LinkButton href={repoHref()} color="brand">

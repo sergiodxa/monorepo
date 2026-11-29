@@ -193,49 +193,64 @@ export function RoadmapTimeline(handle: Handle<{ issues: IssueView[]; tab: Roadm
 				today={TODAY}
 				locale={LOCALE}
 				labels={ROADMAP_LABELS}
-				header={
+				mix={[raw({ flex: "1 1 auto", minBlockSize: 0 })]}
+			>
+				<Gantt.Header>
 					<nav aria-label="Roadmap tabs" mix={[raw({ display: "flex", gap: "0.25rem" })]}>
 						{tabLink("active", "Active")}
 						{tabLink("closed", "Closed")}
 					</nav>
-				}
-				mix={[raw({ flex: "1 1 auto", minBlockSize: 0 })]}
-			>
+				</Gantt.Header>
 				{quarters.map((name) => (
-					<Gantt.Group title={name}>
-						{shown
-							.filter((project) => quarter(project) === name)
-							.map((project) => {
-								let done = share(projectPoints(project, issues));
-								return (
-									<Gantt.Item
-										name={project.name}
-										href={href(`projects/${project.id}`)}
-										icon={<ProjectGlyph hue={project.hue} />}
-										meta={
-											<>
-												<HealthBadge health={project.health} />
-												<PersonTile person={findPerson(project.lead)} size={20} />
-											</>
-										}
-										start={project.start}
-										end={project.target}
-										progress={done}
-										projectedEnd={project.projected}
-										trailing={
-											project.health === "planned" ? null : (
-												<Sparkline
-													values={trend(done)}
-													label={`${project.name} burn-up`}
-													dot={false}
-													domain={[0, 1]}
-													parts={{ plot: [raw({ inlineSize: "2rem", blockSize: "0.875rem" })] }}
-												/>
-											)
-										}
-									/>
-								);
-							})}
+					<Gantt.Group>
+						<Gantt.GroupHeader>
+							<Gantt.GroupTitle>{name}</Gantt.GroupTitle>
+						</Gantt.GroupHeader>
+						<Gantt.GroupItems>
+							{shown
+								.filter((project) => quarter(project) === name)
+								.map((project) => {
+									let done = share(projectPoints(project, issues));
+									return (
+										<Gantt.Item
+											start={project.start}
+											end={project.target}
+											progress={done}
+											projectedEnd={project.projected}
+										>
+											<Gantt.ItemLabel>
+												<Gantt.ItemIcon>
+													<ProjectGlyph hue={project.hue} />
+												</Gantt.ItemIcon>
+												<Gantt.ItemName href={href(`projects/${project.id}`)}>
+													{project.name}
+												</Gantt.ItemName>
+												<Gantt.ItemMeta>
+													<HealthBadge health={project.health} />
+													<PersonTile person={findPerson(project.lead)} size={20} />
+												</Gantt.ItemMeta>
+											</Gantt.ItemLabel>
+											<Gantt.ItemBar>
+												<Gantt.ItemIcon>
+													<ProjectGlyph hue={project.hue} />
+												</Gantt.ItemIcon>
+												{project.name}
+												{project.health === "planned" ? null : (
+													<Gantt.ItemTrailing>
+														<Sparkline
+															values={trend(done)}
+															label={`${project.name} burn-up`}
+															dot={false}
+															domain={[0, 1]}
+															style="inline-size: 2rem; --ui-sparkline-block-size: 0.875rem"
+														/>
+													</Gantt.ItemTrailing>
+												)}
+											</Gantt.ItemBar>
+										</Gantt.Item>
+									);
+								})}
+						</Gantt.GroupItems>
 					</Gantt.Group>
 				))}
 			</Gantt>

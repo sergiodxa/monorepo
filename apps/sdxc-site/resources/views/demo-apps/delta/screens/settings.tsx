@@ -15,6 +15,7 @@ import { raw } from "@sdxc/u/general";
 import { font, text } from "@sdxc/u/typography";
 import {
 	Checkbox,
+	Confirm,
 	FieldError,
 	Group,
 	HeadingScope,
@@ -73,159 +74,198 @@ function General(handle: Handle<General.Props>) {
 		return (
 			<>
 				{settings.archived ? (
-					<Banner color="warning" label={copy.archivedTitle} icon={<ArchiveIcon />}>
-						{copy.archivedHint}
+					<Banner color="warning" aria-label={copy.archivedTitle}>
+						<Banner.Icon>
+							<ArchiveIcon />
+						</Banner.Icon>
+						<Banner.Message>{copy.archivedHint}</Banner.Message>
 					</Banner>
 				) : null}
-				<SettingsSection
-					title={copy.section}
-					description={copy.sectionHint}
-					save="explicit"
-					form={{
-						action: actionHref("delta/settings"),
-						fields: <input type="hidden" name="intent" value="general" />,
-					}}
-					labels={{ save: copy.save }}
-				>
-					<SettingsSection.Row
-						label={copy.name}
-						description={copy.nameHint}
-						htmlFor="delta-settings-name"
-						descriptionId="delta-settings-name-hint"
-					>
-						<Group>
-							<Group.Text id="delta-settings-name-prefix" htmlFor="delta-settings-name">
-								<span mix={[font("mono")]}>{`${COPY.org} /`}</span>
-							</Group.Text>
-							<Input
-								id="delta-settings-name"
-								name="name"
-								defaultValue={values.name}
-								required
-								maxLength={100}
-								spellcheck={false}
-								autocomplete="off"
-								aria-invalid={errors.name ? "true" : undefined}
-								aria-describedby={described(
-									"name",
-									"delta-settings-name-prefix delta-settings-name-hint",
-								)}
-								mix={[font("mono")]}
-							/>
-						</Group>
-						{errors.name ? (
-							<FieldError id="delta-settings-name-error">{errors.name}</FieldError>
-						) : null}
-					</SettingsSection.Row>
-					<SettingsSection.Row label={copy.description} htmlFor="delta-settings-description">
-						<TextArea
-							id="delta-settings-description"
-							name="description"
-							rows={3}
-							maxLength={350}
-							defaultValue={values.description}
-							aria-invalid={errors.description ? "true" : undefined}
-							aria-describedby={described("description")}
-						/>
-						{errors.description ? (
-							<FieldError id="delta-settings-description-error">{errors.description}</FieldError>
-						) : null}
-					</SettingsSection.Row>
-					<SettingsSection.Row label={copy.website} htmlFor="delta-settings-website">
-						<Input
-							id="delta-settings-website"
-							name="website"
-							type="url"
-							inputmode="url"
-							defaultValue={values.website}
-							placeholder="https://"
-							aria-invalid={errors.website ? "true" : undefined}
-							aria-describedby={described("website")}
-						/>
-						{errors.website ? (
-							<FieldError id="delta-settings-website-error">{errors.website}</FieldError>
-						) : null}
-					</SettingsSection.Row>
-				</SettingsSection>
-				<SettingsSection
-					title={copy.features}
-					description={copy.featuresHint}
-					save="instant"
-					form={{
-						action: actionHref("delta/settings"),
-						fields: <input type="hidden" name="intent" value="features" />,
-					}}
-					labels={{ save: copy.saveFeatures }}
-				>
-					{FEATURES.map((feature) => (
-						<SettingsSection.Row
-							layout="inline-switch"
-							label={copy.featureNames[feature]}
-							description={copy.featureHints[feature]}
-							labelId={`delta-feature-${feature}`}
-							descriptionId={`delta-feature-${feature}-hint`}
-						>
-							<Switch
-								key={`${feature}-${settings[feature]}`}
-								name={feature}
-								checked={settings[feature]}
-								aria-labelledby={`delta-feature-${feature}`}
-								aria-describedby={`delta-feature-${feature}-hint`}
-							/>
+				<SettingsSection save="explicit">
+					<SettingsSection.Header>
+						<SettingsSection.Title>{copy.section}</SettingsSection.Title>
+						<SettingsSection.Description>{copy.sectionHint}</SettingsSection.Description>
+					</SettingsSection.Header>
+					<SettingsSection.Form action={actionHref("delta/settings")}>
+						<input type="hidden" name="intent" value="general" />
+						<SettingsSection.Row>
+							<SettingsSection.Label for="delta-settings-name">{copy.name}</SettingsSection.Label>
+							<SettingsSection.Help id="delta-settings-name-hint">
+								{copy.nameHint}
+							</SettingsSection.Help>
+							<SettingsSection.Control>
+								<Group>
+									<Group.Text id="delta-settings-name-prefix" htmlFor="delta-settings-name">
+										<span mix={[font("mono")]}>{`${COPY.org} /`}</span>
+									</Group.Text>
+									<Input
+										id="delta-settings-name"
+										name="name"
+										defaultValue={values.name}
+										required
+										maxLength={100}
+										spellcheck={false}
+										autocomplete="off"
+										aria-invalid={errors.name ? "true" : undefined}
+										aria-describedby={described(
+											"name",
+											"delta-settings-name-prefix delta-settings-name-hint",
+										)}
+										mix={[font("mono")]}
+									/>
+								</Group>
+								{errors.name ? (
+									<FieldError id="delta-settings-name-error">{errors.name}</FieldError>
+								) : null}
+							</SettingsSection.Control>
 						</SettingsSection.Row>
-					))}
+						<SettingsSection.Row>
+							<SettingsSection.Label for="delta-settings-description">
+								{copy.description}
+							</SettingsSection.Label>
+							<SettingsSection.Control>
+								<TextArea
+									id="delta-settings-description"
+									name="description"
+									rows={3}
+									maxLength={350}
+									defaultValue={values.description}
+									aria-invalid={errors.description ? "true" : undefined}
+									aria-describedby={described("description")}
+								/>
+								{errors.description ? (
+									<FieldError id="delta-settings-description-error">
+										{errors.description}
+									</FieldError>
+								) : null}
+							</SettingsSection.Control>
+						</SettingsSection.Row>
+						<SettingsSection.Row>
+							<SettingsSection.Label for="delta-settings-website">
+								{copy.website}
+							</SettingsSection.Label>
+							<SettingsSection.Control>
+								<Input
+									id="delta-settings-website"
+									name="website"
+									type="url"
+									inputmode="url"
+									defaultValue={values.website}
+									placeholder="https://"
+									aria-invalid={errors.website ? "true" : undefined}
+									aria-describedby={described("website")}
+								/>
+								{errors.website ? (
+									<FieldError id="delta-settings-website-error">{errors.website}</FieldError>
+								) : null}
+							</SettingsSection.Control>
+						</SettingsSection.Row>
+						<SettingsSection.Footer>
+							<SettingsSection.Save>{copy.save}</SettingsSection.Save>
+						</SettingsSection.Footer>
+					</SettingsSection.Form>
 				</SettingsSection>
-				<DangerZone title={copy.danger}>
-					{settings.archived ? (
-						<DangerZone.Action
-							id="delta-settings-unarchive"
-							title={copy.unarchiveTitle}
-							description={copy.unarchiveHint}
-							actionPlacement="end"
-							buttonLabel={copy.unarchive}
-							confirm={{
-								title: copy.unarchiveConfirmTitle,
-								description: copy.unarchiveConfirmHint,
-								confirmLabel: copy.unarchive,
-								cancelLabel: copy.cancel,
-								form: { action: actionHref("delta/settings/unarchive") },
-							}}
-						/>
-					) : (
-						<DangerZone.Action
-							id="delta-settings-archive"
-							title={copy.archiveTitle}
-							description={copy.archiveHint}
-							actionPlacement="end"
-							buttonLabel={copy.archive}
-							confirm={{
-								title: copy.archiveConfirmTitle,
-								description: copy.archiveConfirmHint,
-								confirmLabel: copy.archive,
-								cancelLabel: copy.cancel,
-								form: { action: actionHref("delta/settings/archive") },
-							}}
-						/>
-					)}
-					<DangerZone.Action
-						id="delta-settings-delete"
-						title={copy.deleteTitle}
-						description={copy.deleteHint}
-						consequences={[...copy.deleteConsequences]}
-						buttonLabel={copy.delete}
-						confirm={{
-							title: copy.deleteConfirmTitle,
-							description: copy.deleteConfirmHint,
-							confirmLabel: copy.deleteConfirm,
-							cancelLabel: copy.cancel,
-							typeToConfirm: {
-								value: FULL_NAME,
-								label: copy.deleteType(FULL_NAME),
-								name: "confirmation",
-							},
-							form: { action: actionHref("delta/settings/delete") },
-						}}
-					/>
+				<SettingsSection save="instant">
+					<SettingsSection.Header>
+						<SettingsSection.Title>{copy.features}</SettingsSection.Title>
+						<SettingsSection.Description>{copy.featuresHint}</SettingsSection.Description>
+					</SettingsSection.Header>
+					<SettingsSection.Form action={actionHref("delta/settings")}>
+						<input type="hidden" name="intent" value="features" />
+						{FEATURES.map((feature) => (
+							<SettingsSection.Row layout="inline-switch">
+								<SettingsSection.Label id={`delta-feature-${feature}`}>
+									{copy.featureNames[feature]}
+								</SettingsSection.Label>
+								<SettingsSection.Help id={`delta-feature-${feature}-hint`}>
+									{copy.featureHints[feature]}
+								</SettingsSection.Help>
+								<SettingsSection.Control>
+									<Switch
+										key={`${feature}-${settings[feature]}`}
+										name={feature}
+										checked={settings[feature]}
+										aria-labelledby={`delta-feature-${feature}`}
+										aria-describedby={`delta-feature-${feature}-hint`}
+									/>
+								</SettingsSection.Control>
+							</SettingsSection.Row>
+						))}
+						<SettingsSection.Save>{copy.saveFeatures}</SettingsSection.Save>
+					</SettingsSection.Form>
+				</SettingsSection>
+				<DangerZone>
+					<DangerZone.Title>{copy.danger}</DangerZone.Title>
+					<DangerZone.Card>
+						{settings.archived ? (
+							<DangerZone.Action actionPlacement="end">
+								<DangerZone.ActionTitle>{copy.unarchiveTitle}</DangerZone.ActionTitle>
+								<DangerZone.ActionDescription>{copy.unarchiveHint}</DangerZone.ActionDescription>
+								<DangerZone.Trigger commandfor="delta-settings-unarchive">
+									{copy.unarchive}
+								</DangerZone.Trigger>
+								<Confirm id="delta-settings-unarchive">
+									<Confirm.Form action={actionHref("delta/settings/unarchive")}>
+										<Confirm.Header>
+											<Confirm.Title>{copy.unarchiveConfirmTitle}</Confirm.Title>
+											<Confirm.Description>{copy.unarchiveConfirmHint}</Confirm.Description>
+										</Confirm.Header>
+										<Confirm.Footer>
+											<Confirm.Cancel>{copy.cancel}</Confirm.Cancel>
+											<Confirm.Action>{copy.unarchive}</Confirm.Action>
+										</Confirm.Footer>
+									</Confirm.Form>
+								</Confirm>
+							</DangerZone.Action>
+						) : (
+							<DangerZone.Action actionPlacement="end">
+								<DangerZone.ActionTitle>{copy.archiveTitle}</DangerZone.ActionTitle>
+								<DangerZone.ActionDescription>{copy.archiveHint}</DangerZone.ActionDescription>
+								<DangerZone.Trigger commandfor="delta-settings-archive">
+									{copy.archive}
+								</DangerZone.Trigger>
+								<Confirm id="delta-settings-archive">
+									<Confirm.Form action={actionHref("delta/settings/archive")}>
+										<Confirm.Header>
+											<Confirm.Title>{copy.archiveConfirmTitle}</Confirm.Title>
+											<Confirm.Description>{copy.archiveConfirmHint}</Confirm.Description>
+										</Confirm.Header>
+										<Confirm.Footer>
+											<Confirm.Cancel>{copy.cancel}</Confirm.Cancel>
+											<Confirm.Action>{copy.archive}</Confirm.Action>
+										</Confirm.Footer>
+									</Confirm.Form>
+								</Confirm>
+							</DangerZone.Action>
+						)}
+						<DangerZone.Action>
+							<DangerZone.ActionTitle>{copy.deleteTitle}</DangerZone.ActionTitle>
+							<DangerZone.ActionDescription>{copy.deleteHint}</DangerZone.ActionDescription>
+							<DangerZone.Consequences>
+								{copy.deleteConsequences.map((consequence) => (
+									<li>{consequence}</li>
+								))}
+							</DangerZone.Consequences>
+							<DangerZone.Trigger commandfor="delta-settings-delete">
+								{copy.delete}
+							</DangerZone.Trigger>
+							<Confirm id="delta-settings-delete">
+								<Confirm.Form action={actionHref("delta/settings/delete")}>
+									<Confirm.Header>
+										<Confirm.Title>{copy.deleteConfirmTitle}</Confirm.Title>
+										<Confirm.Description>{copy.deleteConfirmHint}</Confirm.Description>
+									</Confirm.Header>
+									<Confirm.Phrase value={FULL_NAME} name="confirmation">
+										{copy.deleteType(FULL_NAME)}
+									</Confirm.Phrase>
+									<Confirm.Footer>
+										<Confirm.Cancel>{copy.cancel}</Confirm.Cancel>
+										<Confirm.Action>{copy.deleteConfirm}</Confirm.Action>
+									</Confirm.Footer>
+								</Confirm.Form>
+							</Confirm>
+						</DangerZone.Action>
+					</DangerZone.Card>
 				</DangerZone>
 			</>
 		);
@@ -241,88 +281,97 @@ function Branches(handle: Handle<{ settings: RepoSettings }>) {
 		let { settings } = handle.props;
 		let copy = COPY.settings.branches;
 		return (
-			<SettingsSection
-				title={
-					<span mix={[raw({ display: "inline-flex", alignItems: "center", gap: "0.5rem" })]}>
-						<ShieldIcon size={16} aria-hidden="true" mix={[fg("brand")]} />
-						{copy.rule}
-						<span
-							mix={[
-								font("mono"),
-								text("sm"),
-								raw({
-									paddingInline: "0.375rem",
-									borderRadius: "var(--ui-radius-md)",
-									background: "color-mix(in oklch, var(--ui-brand-bg-solid) 12%, transparent)",
-								}),
-								fg("brand"),
-							]}
-						>
-							main
-						</span>
-					</span>
-				}
-				description={copy.ruleHint}
-				save="explicit"
-				form={{
-					action: actionHref("delta/settings/branches"),
-					fields: <input type="hidden" name="intent" value="protection" />,
-				}}
-				labels={{ save: copy.save }}
-			>
-				<SettingsSection.Row
-					label={copy.reviews}
-					description={copy.reviewsHint}
-					htmlFor="delta-rule-reviews"
-				>
-					<Select key={`reviews-${settings.reviews}`} id="delta-rule-reviews" name="reviews">
-						{[0, 1, 2, 3, 4, 5, 6].map((count) => (
-							<Select.Option value={String(count)} selected={count === settings.reviews}>
-								{copy.reviewCount(count)}
-							</Select.Option>
-						))}
-					</Select>
-				</SettingsSection.Row>
-				<SettingsSection.Row label={copy.checks} description={copy.checksHint} layout="stacked">
-					<Checkbox name="checks" checked={settings.checks}>
-						<span mix={[text("sm")]}>{copy.checksLabel}</span>
-					</Checkbox>
-					<ul
-						aria-label={copy.requiredChecks}
-						mix={[
-							raw({
-								listStyle: "none",
-								margin: "0.25rem 0 0",
-								padding: 0,
-								display: "flex",
-								flexWrap: "wrap",
-								gap: "0.375rem",
-							}),
-						]}
-					>
-						{copy.checkNames.map((name) => (
-							<li
+			<SettingsSection save="explicit">
+				<SettingsSection.Header>
+					<SettingsSection.Title>
+						<span mix={[raw({ display: "inline-flex", alignItems: "center", gap: "0.5rem" })]}>
+							<ShieldIcon size={16} aria-hidden="true" mix={[fg("brand")]} />
+							{copy.rule}
+							<span
 								mix={[
 									font("mono"),
-									text("xs"),
-									fg("neutral.muted"),
+									text("sm"),
 									raw({
-										padding: "0.125rem 0.5rem",
-										border: "1px solid var(--ui-neutral-border)",
-										borderRadius: "999px",
+										paddingInline: "0.375rem",
+										borderRadius: "var(--ui-radius-md)",
+										background: "color-mix(in oklch, var(--ui-brand-bg-solid) 12%, transparent)",
+									}),
+									fg("brand"),
+								]}
+							>
+								main
+							</span>
+						</span>
+					</SettingsSection.Title>
+					<SettingsSection.Description>{copy.ruleHint}</SettingsSection.Description>
+				</SettingsSection.Header>
+				<SettingsSection.Form action={actionHref("delta/settings/branches")}>
+					<input type="hidden" name="intent" value="protection" />
+					<SettingsSection.Row>
+						<SettingsSection.Label for="delta-rule-reviews">{copy.reviews}</SettingsSection.Label>
+						<SettingsSection.Help>{copy.reviewsHint}</SettingsSection.Help>
+						<SettingsSection.Control>
+							<Select key={`reviews-${settings.reviews}`} id="delta-rule-reviews" name="reviews">
+								{[0, 1, 2, 3, 4, 5, 6].map((count) => (
+									<Select.Option value={String(count)} selected={count === settings.reviews}>
+										{copy.reviewCount(count)}
+									</Select.Option>
+								))}
+							</Select>
+						</SettingsSection.Control>
+					</SettingsSection.Row>
+					<SettingsSection.Row layout="stacked">
+						<SettingsSection.Label>{copy.checks}</SettingsSection.Label>
+						<SettingsSection.Help>{copy.checksHint}</SettingsSection.Help>
+						<SettingsSection.Control>
+							<Checkbox name="checks" checked={settings.checks}>
+								<span mix={[text("sm")]}>{copy.checksLabel}</span>
+							</Checkbox>
+							<ul
+								aria-label={copy.requiredChecks}
+								mix={[
+									raw({
+										listStyle: "none",
+										margin: "0.25rem 0 0",
+										padding: 0,
+										display: "flex",
+										flexWrap: "wrap",
+										gap: "0.375rem",
 									}),
 								]}
 							>
-								{name}
-							</li>
-						))}
-					</ul>
-				</SettingsSection.Row>
-				<SettingsSection.Row label={copy.linear} description={copy.linearHint} layout="stacked">
-					<Checkbox name="linear" checked={settings.linear}>
-						<span mix={[text("sm")]}>{copy.linearLabel}</span>
-					</Checkbox>
-				</SettingsSection.Row>
+								{copy.checkNames.map((name) => (
+									<li
+										mix={[
+											font("mono"),
+											text("xs"),
+											fg("neutral.muted"),
+											raw({
+												padding: "0.125rem 0.5rem",
+												border: "1px solid var(--ui-neutral-border)",
+												borderRadius: "999px",
+											}),
+										]}
+									>
+										{name}
+									</li>
+								))}
+							</ul>
+						</SettingsSection.Control>
+					</SettingsSection.Row>
+					<SettingsSection.Row layout="stacked">
+						<SettingsSection.Label>{copy.linear}</SettingsSection.Label>
+						<SettingsSection.Help>{copy.linearHint}</SettingsSection.Help>
+						<SettingsSection.Control>
+							<Checkbox name="linear" checked={settings.linear}>
+								<span mix={[text("sm")]}>{copy.linearLabel}</span>
+							</Checkbox>
+						</SettingsSection.Control>
+					</SettingsSection.Row>
+					<SettingsSection.Footer>
+						<SettingsSection.Save>{copy.save}</SettingsSection.Save>
+					</SettingsSection.Footer>
+				</SettingsSection.Form>
 			</SettingsSection>
 		);
 	};
@@ -354,34 +403,35 @@ export function SettingsScreen(handle: Handle<SettingsScreen.Props>) {
 					commits={commits}
 				/>
 				<div mix={[raw({ paddingBlockStart: "1.25rem" })]}>
-					<SettingsLayout
-						page={page === "index" ? "index" : "section"}
-						backHref={repoHref("settings")}
-						labels={{ nav: COPY.settings.nav, back: COPY.settings.title }}
-						sections={[
-							{
-								items: [
-									{
-										href: repoHref("settings/general"),
-										label: COPY.settings.general.title,
-										current: section === "general",
-									},
-									{
-										href: repoHref("settings/branches"),
-										label: COPY.settings.branches.title,
-										current: section === "branches",
-									},
-								],
-							},
-						]}
-					>
-						<HeadingScope level={2}>
-							{section === "general" ? (
-								<General settings={settings} draft={draft} />
-							) : (
-								<Branches settings={settings} />
-							)}
-						</HeadingScope>
+					<SettingsLayout page={page === "index" ? "index" : "section"}>
+						<SettingsLayout.Nav aria-label={COPY.settings.nav}>
+							<SettingsLayout.Group>
+								<SettingsLayout.Item
+									href={repoHref("settings/general")}
+									current={section === "general"}
+								>
+									{COPY.settings.general.title}
+								</SettingsLayout.Item>
+								<SettingsLayout.Item
+									href={repoHref("settings/branches")}
+									current={section === "branches"}
+								>
+									{COPY.settings.branches.title}
+								</SettingsLayout.Item>
+							</SettingsLayout.Group>
+						</SettingsLayout.Nav>
+						<SettingsLayout.Content>
+							<SettingsLayout.Back href={repoHref("settings")}>
+								{COPY.settings.title}
+							</SettingsLayout.Back>
+							<HeadingScope level={2}>
+								{section === "general" ? (
+									<General settings={settings} draft={draft} />
+								) : (
+									<Branches settings={settings} />
+								)}
+							</HeadingScope>
+						</SettingsLayout.Content>
 					</SettingsLayout>
 				</div>
 			</>

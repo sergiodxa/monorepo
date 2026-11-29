@@ -44,7 +44,7 @@ import {
 	toHome,
 } from "./data";
 import { budgetStatuses, monthToDate, spendingByCategory, upcoming } from "./figures";
-import { EntryRow } from "./ledger-parts";
+import { EntryRow, StatementDay } from "./ledger-parts";
 import { CategoryTile, Money, Panel, SERIF, Screen, dayTitle } from "./parts";
 import { balances, entries, potBalance } from "./state";
 
@@ -455,30 +455,28 @@ function ComingUp() {
 		return (
 			<Panel title="Coming up" action={<Link href={href("recurring")}>All bills</Link>}>
 				<div mix={raw({ "--ui-day-strip-cell": "4.25rem", marginInline: "-0.25rem" })}>
-					<DayStrip
-						label="The next two weeks"
-						locale={LOCALE}
-						today={TODAY}
-						days={days.map((date) => {
+					<DayStrip label="The next two weeks" locale={LOCALE} today={TODAY}>
+						{days.map((date) => {
 							let onDay = due.filter((entry) => entry.date === date);
 							let total = onDay.reduce(
 								(sum, entry) =>
 									sum + toHome(entry.amount, findAccount(entry.account)?.currency ?? HOME),
 								0,
 							);
-							return {
-								date,
-								href: onDay.length > 0 ? href(`recurring?on=${date}`) : undefined,
-								label:
-									onDay.length > 0
-										? onDay.map((entry) => findMerchant(entry.merchant)?.name).join(", ")
-										: undefined,
-								note:
-									onDay.length > 0 ? (
-										<span
+							return (
+								<DayStrip.Day
+									date={date}
+									href={onDay.length > 0 ? href(`recurring?on=${date}`) : undefined}
+									label={
+										onDay.length > 0
+											? onDay.map((entry) => findMerchant(entry.merchant)?.name).join(", ")
+											: undefined
+									}
+								>
+									{onDay.length > 0 ? (
+										<DayStrip.Note
 											data-tone={total > 0 ? "in" : "out"}
 											mix={raw({
-												fontSize: "0.6875rem",
 												fontWeight: "600",
 												color: total > 0 ? "var(--ui-success-fg)" : "var(--ui-fg)",
 											})}
@@ -489,11 +487,12 @@ function ComingUp() {
 												sign="ledger"
 												compact={Math.abs(total) >= 100000}
 											/>
-										</span>
-									) : undefined,
-							};
+										</DayStrip.Note>
+									) : null}
+								</DayStrip.Day>
+							);
 						})}
-					/>
+					</DayStrip>
 				</div>
 				<ul
 					mix={raw({
@@ -613,13 +612,13 @@ function RecentActivity(handle: Handle<{ wallet: Wallet }>) {
 			>
 				<Ledger>
 					{days.map((day) => (
-						<Ledger.Day title={dayTitle(day, TODAY)}>
+						<StatementDay title={dayTitle(day, TODAY)}>
 							{latest
 								.filter((entry) => entry.date === day)
 								.map((entry) => (
 									<EntryRow entry={entry} link={href(`transactions?tx=${entry.id}`)} />
 								))}
-						</Ledger.Day>
+						</StatementDay>
 					))}
 				</Ledger>
 			</Panel>

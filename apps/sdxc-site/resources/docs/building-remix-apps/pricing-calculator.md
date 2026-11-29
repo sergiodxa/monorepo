@@ -60,7 +60,8 @@ export function estimate(query: URLSearchParams): Estimate {
 ## Print the bill
 
 `UsageEstimate.Bill` lays out the lines, the total under a rule, a footnote and the page's next
-step. Pass it as `bill`, and the form's fields named the way `estimate` reads them:
+step. Put it in `UsageEstimate.Sheet`, beside a `UsageEstimate.Form` whose fields are named the
+way `estimate` reads them:
 
 ```tsx {% title="resources/components/pricing.tsx" %}
 import type { Handle } from "remix/component";
@@ -80,23 +81,41 @@ export function Bill(handle: Handle<{ url: URL }>) {
 	return () => {
 		let bill = estimate(handle.props.url.searchParams);
 		return (
-			<UsageEstimate.Bill
-				label="Estimated monthly bill"
-				rows={bill.rows.map((row) => ({
-					...row,
-					amount: formatCents(row.cents),
-				}))}
-				total={{
-					label: `For ${bill.hours} hours`,
-					amount: formatCents(bill.totalCents),
-				}}
-				footnote="Billed monthly on the hours you actually record."
-				cta={
+			<UsageEstimate.Bill>
+				<UsageEstimate.Table aria-label="Estimated monthly bill">
+					<UsageEstimate.Lines>
+						{bill.rows.map((row) => (
+							<UsageEstimate.Line>
+								<UsageEstimate.Label>
+									{row.label}
+									<UsageEstimate.Detail>
+										{row.detail}
+									</UsageEstimate.Detail>
+								</UsageEstimate.Label>
+								<UsageEstimate.Amount>
+									{formatCents(row.cents)}
+								</UsageEstimate.Amount>
+							</UsageEstimate.Line>
+						))}
+					</UsageEstimate.Lines>
+					<UsageEstimate.Total>
+						<UsageEstimate.Label>
+							For {bill.hours} hours
+						</UsageEstimate.Label>
+						<UsageEstimate.Amount>
+							{formatCents(bill.totalCents)}
+						</UsageEstimate.Amount>
+					</UsageEstimate.Total>
+				</UsageEstimate.Table>
+				<UsageEstimate.Footnote>
+					Billed monthly on the hours you actually record.
+				</UsageEstimate.Footnote>
+				<UsageEstimate.Action>
 					<LinkButton href="/sign-up" color="brand">
 						Start free
 					</LinkButton>
-				}
-			/>
+				</UsageEstimate.Action>
+			</UsageEstimate.Bill>
 		);
 	};
 }
@@ -104,22 +123,24 @@ export function Bill(handle: Handle<{ url: URL }>) {
 export function Pricing(handle: Handle<{ url: URL }>) {
 	return () => (
 		<section id="pricing">
-			<UsageEstimate
-				action="#pricing"
-				submitLabel="Update the estimate"
-				fields={
+			<UsageEstimate>
+				<UsageEstimate.Form action="#pricing">
 					<TextField
-						label="Hours a month"
 						type="number"
 						name="hours"
 						min={0}
 						defaultValue={
 							handle.props.url.searchParams.get("hours") ?? "40"
 						}
-					/>
-				}
-				bill={<Bill url={handle.props.url} />}
-			/>
+					>
+						<TextField.Label>Hours a month</TextField.Label>
+					</TextField>
+					<UsageEstimate.Submit>Update the estimate</UsageEstimate.Submit>
+				</UsageEstimate.Form>
+				<UsageEstimate.Sheet>
+					<Bill url={handle.props.url} />
+				</UsageEstimate.Sheet>
+			</UsageEstimate>
 		</section>
 	);
 }
@@ -131,19 +152,23 @@ bookmark or send.
 
 ## Re-price as they type
 
-Swap `bill` for `live`. The bill becomes a blocking frame named `frame` that first loads `src`,
-the page's own address, so the server still prints it into the page:
+Give the calculator `live` and leave the sheet empty. The sheet becomes a blocking frame named
+`frame` that first loads `src`, the page's own address, so the server still prints the bill
+into the page:
 
 ```tsx {% title="resources/components/pricing.tsx" %}
 <UsageEstimate
-	action="#pricing"
-	submitLabel="Update the estimate"
-	fields={fields}
 	live={{
 		frame: "pricing-bill",
 		src: `${url.pathname}${url.search}`,
 	}}
-/>
+>
+	<UsageEstimate.Form action="#pricing">
+		{fields}
+		<UsageEstimate.Submit>Update the estimate</UsageEstimate.Submit>
+	</UsageEstimate.Form>
+	<UsageEstimate.Sheet />
+</UsageEstimate>
 ```
 
 With the island loaded, every input waits for `delay` milliseconds of quiet (250 by default),
@@ -210,7 +235,7 @@ test("bills the hours past the free ten and clamps what the reader typed", () =>
 
 ## Where to go next
 
-- [`UsageEstimate`](/api/ui/usage-estimate) — every prop of the calculator and its bill, with a
+- [`UsageEstimate`](/api/ui/usage-estimate) — every part of the calculator and its bill, with a
   live demo.
 - [Build a landing page](/docs/building-remix-apps/landing-pages) — the bands around it.
 - [Test your app](/docs/operations-and-testing/test-your-app) — hold `estimate` to the prices

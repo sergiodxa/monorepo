@@ -34,56 +34,80 @@ const ROWS = [MODULES.slice(0, 2), MODULES.slice(2, 4), MODULES.slice(4, 6)];
 export function CourseCurriculum() {
 	return () => (
 		<LandingSection id="curriculum" tone="tinted" mix={[renderNearView(1315, 2630)]}>
-			<LandingHeader
-				eyebrow="Curriculum"
-				description={
-					<>
-						Each module builds on the last, and each ends in a piece you make before moving on.{" "}
-						<strong>Lessons marked free play without an account.</strong>
-					</>
-				}
-			>
-				Six modules, one skill at a time
+			<LandingHeader>
+				<LandingHeader.Eyebrow>Curriculum</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Six modules, one skill at a time</LandingHeader.Title>
+				<LandingHeader.Description>
+					Each module builds on the last, and each ends in a piece you make before moving on.{" "}
+					<strong>Lessons marked free play without an account.</strong>
+				</LandingHeader.Description>
 			</LandingHeader>
 			<div mix={[raw({ display: "grid", gap: "3.5rem" })]}>
 				<StatStrip size="display" variant="ruled">
-					<StatStrip.Item label="Lessons">
-						<Figure>{LESSONS.length}</Figure>
+					<StatStrip.Item>
+						<StatStrip.Figure>
+							<Figure>{LESSONS.length}</Figure>
+						</StatStrip.Figure>
+						<StatStrip.Label>Lessons</StatStrip.Label>
 					</StatStrip.Item>
-					<StatStrip.Item label="Minutes on the wheel">
-						<Figure>{Math.round(TOTAL_SECONDS / 60)}</Figure>
+					<StatStrip.Item>
+						<StatStrip.Figure>
+							<Figure>{Math.round(TOTAL_SECONDS / 60)}</Figure>
+						</StatStrip.Figure>
+						<StatStrip.Label>Minutes on the wheel</StatStrip.Label>
 					</StatStrip.Item>
-					<StatStrip.Item label="Free previews">
-						<Figure>{FREE_LESSONS}</Figure>
+					<StatStrip.Item>
+						<StatStrip.Figure>
+							<Figure>{FREE_LESSONS}</Figure>
+						</StatStrip.Figure>
+						<StatStrip.Label>Free previews</StatStrip.Label>
 					</StatStrip.Item>
-					<StatStrip.Item label="Pieces you keep">
-						<Figure>{MODULES.length}</Figure>
+					<StatStrip.Item>
+						<StatStrip.Figure>
+							<Figure>{MODULES.length}</Figure>
+						</StatStrip.Figure>
+						<StatStrip.Label>Pieces you keep</StatStrip.Label>
 					</StatStrip.Item>
 				</StatStrip>
 				{ROWS.map((row, rowIndex) => (
 					<Curriculum key={rowIndex}>
-						{row.map((module, index) => {
-							let number = rowIndex * 2 + index + 1;
-							let lessons = LESSONS.filter((lesson) => lesson.module === number);
-							let free = lessons.filter((lesson) => lesson.free).length;
-							return (
-								<Curriculum.Part
-									key={module.title}
-									title={`Module ${number} · ${module.title}`}
-									meta={`${lessons.length} lessons · ${moduleMinutes(module)}${free > 0 ? ` · ${free} free` : ""}`}
-								>
-									{lessons.map((lesson) => (
-										<Curriculum.Lesson
-											key={lesson.number}
-											number={String(lesson.number).padStart(2, "0")}
-											title={lesson.title}
-											meta={formatLength(lesson.seconds)}
-											badge={lesson.free ? "Free preview" : undefined}
-										/>
-									))}
-								</Curriculum.Part>
-							);
-						})}
+						<Curriculum.Parts>
+							{row.map((module, index) => {
+								let number = rowIndex * 2 + index + 1;
+								let lessons = LESSONS.filter((lesson) => lesson.module === number);
+								let free = lessons.filter((lesson) => lesson.free).length;
+								return (
+									<Curriculum.Part key={module.title}>
+										<Curriculum.PartHeader>
+											<Curriculum.PartTitle>
+												Module {number} · {module.title}
+											</Curriculum.PartTitle>
+											<Curriculum.PartMeta>
+												{`${lessons.length} lessons · ${moduleMinutes(module)}${free > 0 ? ` · ${free} free` : ""}`}
+											</Curriculum.PartMeta>
+										</Curriculum.PartHeader>
+										<Curriculum.Lessons>
+											{lessons.map((lesson) => (
+												<Curriculum.Lesson key={lesson.number}>
+													<Curriculum.Row>
+														<Curriculum.Number>
+															{String(lesson.number).padStart(2, "0")}
+														</Curriculum.Number>
+														<Curriculum.Title>
+															{lesson.title}
+															{lesson.free ? (
+																<Curriculum.Badge>Free preview</Curriculum.Badge>
+															) : null}
+														</Curriculum.Title>
+														<Curriculum.Meta>{formatLength(lesson.seconds)}</Curriculum.Meta>
+													</Curriculum.Row>
+												</Curriculum.Lesson>
+											))}
+										</Curriculum.Lessons>
+									</Curriculum.Part>
+								);
+							})}
+						</Curriculum.Parts>
 					</Curriculum>
 				))}
 			</div>

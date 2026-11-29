@@ -8,7 +8,7 @@
 
 import { ChevronDownIcon } from "@sdxc/icons";
 import { Accordion } from "@sdxc/ui";
-import { FaqBand } from "@sdxc/ui/landing";
+import { FaqBand, LandingHeader } from "@sdxc/ui/landing";
 
 /** Each question and its two-to-three-sentence answer, split across the two columns. */
 const QUESTIONS = [
@@ -49,29 +49,31 @@ const QUESTIONS = [
  */
 export function FaqSection() {
 	return () => (
-		<FaqBand
-			id="faq"
-			ruled
-			columns={2}
-			eyebrow="FAQ.md"
-			title="Before you npm install"
-			description="What developers ask before they put plumb between a request and their database."
-		>
-			{QUESTIONS.map((column, index) => (
-				<Accordion key={index}>
-					{column.map(([question, answer]) => (
-						<Accordion.Item key={question} name="plumb-faq">
-							<Accordion.Trigger>
-								{question}
-								<ChevronDownIcon data-slot="icon" aria-hidden="true" />
-							</Accordion.Trigger>
-							<Accordion.Content>
-								<p>{answer}</p>
-							</Accordion.Content>
-						</Accordion.Item>
-					))}
-				</Accordion>
-			))}
+		<FaqBand id="faq" ruled columns={2}>
+			<LandingHeader>
+				<LandingHeader.Eyebrow>FAQ.md</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Before you npm install</LandingHeader.Title>
+				<LandingHeader.Description>
+					What developers ask before they put plumb between a request and their database.
+				</LandingHeader.Description>
+			</LandingHeader>
+			<FaqBand.Questions>
+				{QUESTIONS.map((column, index) => (
+					<Accordion key={index}>
+						{column.map(([question, answer]) => (
+							<Accordion.Item key={question} name="plumb-faq">
+								<Accordion.Trigger>
+									{question}
+									<ChevronDownIcon data-slot="icon" aria-hidden="true" />
+								</Accordion.Trigger>
+								<Accordion.Content>
+									<p>{answer}</p>
+								</Accordion.Content>
+							</Accordion.Item>
+						))}
+					</Accordion>
+				))}
+			</FaqBand.Questions>
 		</FaqBand>
 	);
 }

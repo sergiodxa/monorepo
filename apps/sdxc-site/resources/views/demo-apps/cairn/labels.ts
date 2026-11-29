@@ -7,18 +7,19 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { AppShell } from "@sdxc/ui/app/app-shell";
 import type { CommandPalette } from "@sdxc/ui/app/command-palette";
 import type { DetailSheet } from "@sdxc/ui/app/detail-sheet";
-import type { FilterBar } from "@sdxc/ui/app/filter-bar";
 import type { Gantt } from "@sdxc/ui/app/gantt";
 import type { KeyboardHelp } from "@sdxc/ui/app/keyboard-help";
-import type { SelectionBar } from "@sdxc/ui/app/selection-bar";
-import type { SplitView } from "@sdxc/ui/app/split-view";
-import type { ViewOptions } from "@sdxc/ui/app/view-options";
+
+import type {
+	DemoFilterBar,
+	DemoSelectionBar,
+	DemoViewOptions,
+} from "~/resources/components/demo-list-bars";
 
 /** The shell's landmark, skip link, phone menu and collapse toggle. */
-export const SHELL_LABELS: AppShell.Labels = {
+export const SHELL_LABELS = {
 	nav: "Cairn",
 	skip: "Skip to content",
 	menu: "Open navigation",
@@ -27,7 +28,7 @@ export const SHELL_LABELS: AppShell.Labels = {
 };
 
 /** The list and detail split's resize handle and phone back link. */
-export const SPLIT_LABELS: SplitView.Labels = {
+export const SPLIT_LABELS = {
 	resizeList: "Resize issues",
 	back: "Issues",
 };
@@ -37,12 +38,16 @@ export const PALETTE_LABELS: CommandPalette.Labels = {
 	title: "Command menu",
 	open: "Open command menu",
 	placeholder: "Search issues, projects or commands…",
-	recent: "Recent",
-	noResults: "Nothing matches",
-	noResultsHint: "Try an issue id like WEB-140, a title or a project.",
 	results: "{count} results",
 	back: "Back",
 	close: "Close",
+};
+
+/** The command menu's Recent heading and what it says when nothing matches. */
+export const PALETTE_COPY = {
+	recent: "Recent",
+	noResults: "Nothing matches",
+	noResultsHint: "Try an issue id like WEB-140, a title or a project.",
 };
 
 /** The keyboard help sheet's chrome. */
@@ -56,7 +61,7 @@ export const HELP_LABELS: KeyboardHelp.Labels = {
 };
 
 /** The issue list's toolbar. */
-export const FILTER_LABELS: FilterBar.Labels = {
+export const FILTER_LABELS: DemoFilterBar.Labels = {
 	toolbar: "Filter issues",
 	tabs: "Issue lists",
 	filters: "Filter",
@@ -64,12 +69,12 @@ export const FILTER_LABELS: FilterBar.Labels = {
 	is: "is",
 	isAnyOf: "is any of",
 	clear: "Clear filters",
-	remove: (field, values) => `Remove ${field}: ${values}`,
+	remove: "Remove",
 	options: "Display",
 };
 
 /** The display popover. */
-export const VIEW_LABELS: ViewOptions.Labels = {
+export const VIEW_LABELS: DemoViewOptions.Labels = {
 	trigger: "Display",
 	layout: "Layout",
 	grouping: "Grouping",
@@ -81,7 +86,7 @@ export const VIEW_LABELS: ViewOptions.Labels = {
 };
 
 /** The bulk bar. */
-export const SELECTION_LABELS: SelectionBar.Labels = {
+export const SELECTION_LABELS: DemoSelectionBar.Labels = {
 	toolbar: "Selected issues",
 	clear: "Clear selection",
 	selected: "{count} selected",

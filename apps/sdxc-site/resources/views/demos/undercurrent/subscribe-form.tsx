@@ -55,14 +55,15 @@ export default function SubscribeForm(handle: Handle<SubscribeForm.Props>) {
 				]}
 			>
 				<TextField
-					label="Email address"
 					type="email"
 					name="email"
 					autoComplete="email"
 					placeholder="you@example.com"
 					required
 					mix={[raw({ flex: "1" })]}
-				/>
+				>
+					<TextField.Label>Email address</TextField.Label>
+				</TextField>
 				<Button type="submit" color="brand" mix={[landingCtaChrome()]}>
 					{handle.props.label}
 				</Button>

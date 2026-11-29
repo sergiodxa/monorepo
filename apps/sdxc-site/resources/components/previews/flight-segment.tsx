@@ -7,24 +7,43 @@
  */
 
 import { raw } from "@sdxc/u/general";
-import { FlightSegment } from "@sdxc/ui/travel/flight-segment";
+import { FlightRoute, FlightSegment } from "@sdxc/ui/travel/flight-segment";
 
 /** The source the page shows, matching the markup below. */
-const CODE = `<FlightSegment
-	airline="Larkwing Air"
-	mark={<LarkwingMark />}
-	flightNumber="LW 214"
-	departure={{ time: "22:40", dateTime: "2026-03-14T22:40", code: "MRW", city: "Merrow" }}
-	arrival={{ time: "06:05", dateTime: "2026-03-15T06:05", code: "OSK", city: "Oskarn" }}
-	duration="7h 25m"
-	stops={1}
-	stopsLabel="1 stop · VLS"
-	dayOffset="+1"
-	dayOffsetLabel="arrives the next day"
-	labels={{ departs: "Departs", arrives: "Arrives", duration: "Flight time" }}
-	aircraft="Aerion 320neo"
-	cabin="Economy"
-/>`;
+const CODE = `<FlightSegment>
+	<FlightSegment.Carrier>
+		<FlightSegment.Mark>
+			<LarkwingMark />
+		</FlightSegment.Mark>
+		<FlightSegment.Airline>Larkwing Air</FlightSegment.Airline>
+		<FlightSegment.Number>LW 214</FlightSegment.Number>
+	</FlightSegment.Carrier>
+	<FlightRoute>
+		<FlightRoute.End label="Departs">
+			<FlightRoute.Time dateTime="2026-03-14T22:40">22:40</FlightRoute.Time>
+			<FlightRoute.Place>
+				<FlightRoute.Code>MRW</FlightRoute.Code>Merrow
+			</FlightRoute.Place>
+		</FlightRoute.End>
+		<FlightRoute.Path stops={1}>
+			<FlightRoute.Duration label="Flight time">7h 25m</FlightRoute.Duration>
+			<FlightRoute.Track />
+			<FlightRoute.Stops>1 stop · VLS</FlightRoute.Stops>
+		</FlightRoute.Path>
+		<FlightRoute.End label="Arrives">
+			<FlightRoute.Time dateTime="2026-03-15T06:05">
+				06:05<FlightRoute.DayOffset label="arrives the next day">+1</FlightRoute.DayOffset>
+			</FlightRoute.Time>
+			<FlightRoute.Place>
+				<FlightRoute.Code>OSK</FlightRoute.Code>Oskarn
+			</FlightRoute.Place>
+		</FlightRoute.End>
+	</FlightRoute>
+	<FlightSegment.Meta>
+		<FlightSegment.MetaItem>Aerion 320neo</FlightSegment.MetaItem>
+		<FlightSegment.MetaItem>Economy</FlightSegment.MetaItem>
+	</FlightSegment.Meta>
+</FlightSegment>`;
 
 /** What the preview registry reads: the source to show, and the markup to draw. */
 export default {
@@ -42,21 +61,40 @@ export default {
 				}),
 			]}
 		>
-			<FlightSegment
-				airline="Larkwing Air"
-				mark={<LarkwingMark />}
-				flightNumber="LW 214"
-				departure={{ time: "22:40", dateTime: "2026-03-14T22:40", code: "MRW", city: "Merrow" }}
-				arrival={{ time: "06:05", dateTime: "2026-03-15T06:05", code: "OSK", city: "Oskarn" }}
-				duration="7h 25m"
-				stops={1}
-				stopsLabel="1 stop · VLS"
-				dayOffset="+1"
-				dayOffsetLabel="arrives the next day"
-				labels={{ departs: "Departs", arrives: "Arrives", duration: "Flight time" }}
-				aircraft="Aerion 320neo"
-				cabin="Economy"
-			/>
+			<FlightSegment>
+				<FlightSegment.Carrier>
+					<FlightSegment.Mark>
+						<LarkwingMark />
+					</FlightSegment.Mark>
+					<FlightSegment.Airline>Larkwing Air</FlightSegment.Airline>
+					<FlightSegment.Number>LW 214</FlightSegment.Number>
+				</FlightSegment.Carrier>
+				<FlightRoute>
+					<FlightRoute.End label="Departs">
+						<FlightRoute.Time dateTime="2026-03-14T22:40">22:40</FlightRoute.Time>
+						<FlightRoute.Place>
+							<FlightRoute.Code>MRW</FlightRoute.Code>Merrow
+						</FlightRoute.Place>
+					</FlightRoute.End>
+					<FlightRoute.Path stops={1}>
+						<FlightRoute.Duration label="Flight time">7h 25m</FlightRoute.Duration>
+						<FlightRoute.Track />
+						<FlightRoute.Stops>1 stop · VLS</FlightRoute.Stops>
+					</FlightRoute.Path>
+					<FlightRoute.End label="Arrives">
+						<FlightRoute.Time dateTime="2026-03-15T06:05">
+							06:05<FlightRoute.DayOffset label="arrives the next day">+1</FlightRoute.DayOffset>
+						</FlightRoute.Time>
+						<FlightRoute.Place>
+							<FlightRoute.Code>OSK</FlightRoute.Code>Oskarn
+						</FlightRoute.Place>
+					</FlightRoute.End>
+				</FlightRoute>
+				<FlightSegment.Meta>
+					<FlightSegment.MetaItem>Aerion 320neo</FlightSegment.MetaItem>
+					<FlightSegment.MetaItem>Economy</FlightSegment.MetaItem>
+				</FlightSegment.Meta>
+			</FlightSegment>
 		</div>
 	),
 };

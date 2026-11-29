@@ -74,16 +74,13 @@ export function Order(handle: Handle<{ now: Date }>) {
 
 		return (
 			<LandingSection id="order" mix={[renderNearView(969, 1611)]}>
-				<LandingHeader
-					eyebrow="Order for pickup"
-					description={
-						<>
-							Tell us what you'd like and when. <strong>Pay when you collect</strong>, no account
-							and no card details online.
-						</>
-					}
-				>
-					Save a loaf before it sells out
+				<LandingHeader>
+					<LandingHeader.Eyebrow>Order for pickup</LandingHeader.Eyebrow>
+					<LandingHeader.Title>Save a loaf before it sells out</LandingHeader.Title>
+					<LandingHeader.Description>
+						Tell us what you'd like and when. <strong>Pay when you collect</strong>, no account and
+						no card details online.
+					</LandingHeader.Description>
 				</LandingHeader>
 				<div
 					mix={[
@@ -359,15 +356,13 @@ function OrderForm(handle: Handle<{ days: ReturnType<typeof pickupDays> }>) {
 						}),
 					]}
 				>
-					<TextField label="Your name" name="name" required autoComplete="name" />
-					<TextField
-						label="Phone"
-						name="phone"
-						type="tel"
-						required
-						autoComplete="tel"
-						description="Only to text you if something sells out."
-					/>
+					<TextField name="name" required autoComplete="name">
+						<TextField.Label>Your name</TextField.Label>
+					</TextField>
+					<TextField name="phone" type="tel" required autoComplete="tel">
+						<TextField.Label>Phone</TextField.Label>
+						<TextField.Description>Only to text you if something sells out.</TextField.Description>
+					</TextField>
 				</div>
 
 				<Button type="submit" color="brand" mix={[landingCtaChrome()]}>

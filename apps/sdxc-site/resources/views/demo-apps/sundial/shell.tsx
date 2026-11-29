@@ -61,7 +61,7 @@ import { viewHref, viewSpan } from "./views";
 export const HELP_ID = "sundial-keys";
 
 /** The shell's strings. */
-const SHELL_LABELS: AppShell.Labels = {
+const SHELL_LABELS = {
 	nav: "Sundial",
 	skip: "Skip to calendar",
 	menu: "Open navigation",
@@ -196,20 +196,22 @@ function SidebarExtras(handle: Handle<{ context: ViewContext; hidden: string[] }
 					}
 					dayNote={(date) =>
 						busy.has(date) ? (
-							<span
-								aria-hidden="true"
-								mix={[
-									raw({
-										display: "block",
-										inlineSize: "4px",
-										blockSize: "4px",
-										margin: "0 auto",
-										borderRadius: "999px",
-										backgroundColor: "currentColor",
-										opacity: "0.55",
-									}),
-								]}
-							/>
+							<RangeMonths.Note>
+								<span
+									aria-hidden="true"
+									mix={[
+										raw({
+											display: "block",
+											inlineSize: "4px",
+											blockSize: "4px",
+											margin: "0 auto",
+											borderRadius: "999px",
+											backgroundColor: "currentColor",
+											opacity: "0.55",
+										}),
+									]}
+								/>
+							</RangeMonths.Note>
 						) : null
 					}
 					mix={[raw({ "--ui-range-months-cell": "2rem", fontSize: "0.8125rem" })]}
@@ -432,351 +434,370 @@ export function SundialShell(handle: Handle<SundialShell.Props>) {
 		return (
 			<AppShell
 				id="sundial"
-				labels={SHELL_LABELS}
 				collapsed={collapsed}
 				cookieName={SHELL_COOKIE}
 				cookiePath={demoAppCookiePath(SLUG)}
 				peek={false}
 				fill
 				sheetBelow="64rem"
-				workspace={
-					<>
-						<AppShell.Identity
-							avatar={<SundialMark />}
-							name="Ridgeline"
-							detail="Sundial workspace"
-							commandfor="sundial-workspace-menu"
-							command="toggle-popover"
-						/>
-						<WorkspaceMenu
-							id="sundial-workspace-menu"
-							label="Switch workspace"
-							current={{ name: "Ridgeline", href: href() }}
-							others={["Personal"]}
-						/>
-					</>
-				}
-				nav={
-					<>
-						<div mix={[raw({ paddingBlockEnd: "0.5rem" }), FULL_SIDEBAR_ONLY]}>
-							<QuickAdd
-								action={actionHref("events/quick")}
-								back={context.back}
-								timeZone={context.zone}
-							/>
-						</div>
-						<div
-							mix={[raw({ paddingInline: "0.5rem", paddingBlockEnd: "0.5rem" }), FULL_SIDEBAR_ONLY]}
-						>
-							<LinkButton href={newHref} color="brand" mix={[raw({ inlineSize: "100%" })]}>
-								<PlusIcon size={16} aria-hidden="true" />
-								New event
-							</LinkButton>
-						</div>
-						<AppShell.Group>
-							{VIEWS.map((view) => (
-								<AppShell.Item
-									data-rmx-prefetch="intent"
-									href={viewHref(view.id, context.anchor)}
-									icon={view.icon}
-									label={view.label}
-									current={currentView === view.id}
+			>
+				<AppShell.Skip>{SHELL_LABELS.skip}</AppShell.Skip>
+				<AppShell.Sidebar aria-label={SHELL_LABELS.nav}>
+					<AppShell.SidebarHeader closeLabel={SHELL_LABELS.close}>
+						{
+							<>
+								<AppShell.Identity
+									avatar={<SundialMark />}
+									name="Ridgeline"
+									detail="Sundial workspace"
+									commandfor="sundial-workspace-menu"
+									command="toggle-popover"
 								/>
-							))}
-							<AppShell.Item
-								data-rmx-prefetch="intent"
-								href={viewHref("find", context.anchor)}
-								icon={<UsersIcon />}
-								label="Find a time"
-								current={context.view === "find"}
-							/>
-							<AppShell.Item
-								data-rmx-prefetch="intent"
-								href={viewHref("import", context.anchor)}
-								icon={<ArrowDownUpIcon />}
-								label="Import and export"
-								current={context.view === "import"}
-							/>
-						</AppShell.Group>
-						<SidebarExtras context={context} hidden={hidden} />
-					</>
-				}
-				footer={
-					<>
-						<AppShell.Identity
-							avatar={<PersonDot id={ME} size={24} />}
-							name="Noor Haddad"
-							detail="noor@ridgeline.studio"
-							commandfor="sundial-user-menu"
-							command="toggle-popover"
-						/>
-						<UserMenu
-							id="sundial-user-menu"
-							label="Account"
-							helpId={HELP_ID}
-							extra={
-								<Menu.Item type="submit" form="sundial-reset">
-									<RotateCwIcon />
-									Reset the demo
-								</Menu.Item>
-							}
-						/>
-						<form id="sundial-reset" method="post" action={actionHref("reset")} hidden />
-					</>
-				}
-				topbar={
-					<div
-						mix={[
-							raw({
-								display: "flex",
-								alignItems: "center",
-								gap: "0.5rem",
-								flex: "1 1 auto",
-								minInlineSize: "0",
-							}),
-						]}
-					>
-						<LinkButton
-							href={viewHref(currentView ?? "find", context.today)}
-							size="sm"
-							variant="outline"
-							color="neutral"
-							data-shortcut="t"
-							data-shortcut-label="Go to today"
-							data-shortcut-group="Navigation"
-						>
-							Today
-						</LinkButton>
-						<div mix={[raw({ display: "flex" })]}>
-							<LinkButton
-								href={previous}
-								data-rmx-prefetch="intent"
-								size="sm"
-								variant="ghost"
-								color="neutral"
-								aria-label="Previous"
-								title="Previous (K)"
-								data-shortcut="k"
-								data-shortcut-label="Previous range"
-								data-shortcut-group="Navigation"
+								<WorkspaceMenu
+									id="sundial-workspace-menu"
+									label="Switch workspace"
+									current={{ name: "Ridgeline", href: href() }}
+									others={["Personal"]}
+								/>
+							</>
+						}
+					</AppShell.SidebarHeader>
+					<AppShell.Nav aria-label={SHELL_LABELS.nav}>
+						{
+							<>
+								<div mix={[raw({ paddingBlockEnd: "0.5rem" }), FULL_SIDEBAR_ONLY]}>
+									<QuickAdd
+										action={actionHref("events/quick")}
+										back={context.back}
+										timeZone={context.zone}
+									/>
+								</div>
+								<div
+									mix={[
+										raw({ paddingInline: "0.5rem", paddingBlockEnd: "0.5rem" }),
+										FULL_SIDEBAR_ONLY,
+									]}
+								>
+									<LinkButton href={newHref} color="brand" mix={[raw({ inlineSize: "100%" })]}>
+										<PlusIcon size={16} aria-hidden="true" />
+										New event
+									</LinkButton>
+								</div>
+								<AppShell.Group>
+									{VIEWS.map((view) => (
+										<AppShell.Item
+											data-rmx-prefetch="intent"
+											href={viewHref(view.id, context.anchor)}
+											icon={view.icon}
+											label={view.label}
+											current={currentView === view.id}
+										/>
+									))}
+									<AppShell.Item
+										data-rmx-prefetch="intent"
+										href={viewHref("find", context.anchor)}
+										icon={<UsersIcon />}
+										label="Find a time"
+										current={context.view === "find"}
+									/>
+									<AppShell.Item
+										data-rmx-prefetch="intent"
+										href={viewHref("import", context.anchor)}
+										icon={<ArrowDownUpIcon />}
+										label="Import and export"
+										current={context.view === "import"}
+									/>
+								</AppShell.Group>
+								<SidebarExtras context={context} hidden={hidden} />
+							</>
+						}
+					</AppShell.Nav>
+					<AppShell.SidebarFooter>
+						{
+							<>
+								<AppShell.Identity
+									avatar={<PersonDot id={ME} size={24} />}
+									name="Noor Haddad"
+									detail="noor@ridgeline.studio"
+									commandfor="sundial-user-menu"
+									command="toggle-popover"
+								/>
+								<UserMenu
+									id="sundial-user-menu"
+									label="Account"
+									helpId={HELP_ID}
+									extra={
+										<Menu.Item type="submit" form="sundial-reset">
+											<RotateCwIcon />
+											Reset the demo
+										</Menu.Item>
+									}
+								/>
+								<form id="sundial-reset" method="post" action={actionHref("reset")} hidden />
+							</>
+						}
+					</AppShell.SidebarFooter>
+				</AppShell.Sidebar>
+				<AppShell.Content>
+					<AppShell.Topbar menuLabel={SHELL_LABELS.menu} collapseLabel={SHELL_LABELS.collapse}>
+						{
+							<div
+								mix={[
+									raw({
+										display: "flex",
+										alignItems: "center",
+										gap: "0.5rem",
+										flex: "1 1 auto",
+										minInlineSize: "0",
+									}),
+								]}
 							>
-								<ChevronLeftIcon size={18} aria-hidden="true" />
-							</LinkButton>
-							<LinkButton
-								href={next}
-								data-rmx-prefetch="intent"
-								size="sm"
-								variant="ghost"
-								color="neutral"
-								aria-label="Next"
-								title="Next (J)"
-								data-shortcut="j"
-								data-shortcut-label="Next range"
-								data-shortcut-group="Navigation"
-							>
-								<ChevronRightIcon size={18} aria-hidden="true" />
-							</LinkButton>
-						</div>
-						<h1
-							mix={[
-								raw({
-									flex: "1 1 auto",
-									minInlineSize: "0",
-									margin: "0",
-									fontSize: "1.0625rem",
-									fontWeight: "650",
-									letterSpacing: "-0.01em",
-									whiteSpace: "nowrap",
-									overflow: "hidden",
-									textOverflow: "ellipsis",
-									color: "var(--ui-neutral-fg-emphasis)",
-								}),
-								media("(max-width: 30rem)", raw({ fontSize: "0.9375rem" })),
-							]}
-						>
-							{rangeTitle(context)}
-						</h1>
-						<nav
-							aria-label="Views"
+								<LinkButton
+									href={viewHref(currentView ?? "find", context.today)}
+									size="sm"
+									variant="outline"
+									color="neutral"
+									data-shortcut="t"
+									data-shortcut-label="Go to today"
+									data-shortcut-group="Navigation"
+								>
+									Today
+								</LinkButton>
+								<div mix={[raw({ display: "flex" })]}>
+									<LinkButton
+										href={previous}
+										data-rmx-prefetch="intent"
+										size="sm"
+										variant="ghost"
+										color="neutral"
+										aria-label="Previous"
+										title="Previous (K)"
+										data-shortcut="k"
+										data-shortcut-label="Previous range"
+										data-shortcut-group="Navigation"
+									>
+										<ChevronLeftIcon size={18} aria-hidden="true" />
+									</LinkButton>
+									<LinkButton
+										href={next}
+										data-rmx-prefetch="intent"
+										size="sm"
+										variant="ghost"
+										color="neutral"
+										aria-label="Next"
+										title="Next (J)"
+										data-shortcut="j"
+										data-shortcut-label="Next range"
+										data-shortcut-group="Navigation"
+									>
+										<ChevronRightIcon size={18} aria-hidden="true" />
+									</LinkButton>
+								</div>
+								<h1
+									mix={[
+										raw({
+											flex: "1 1 auto",
+											minInlineSize: "0",
+											margin: "0",
+											fontSize: "1.0625rem",
+											fontWeight: "650",
+											letterSpacing: "-0.01em",
+											whiteSpace: "nowrap",
+											overflow: "hidden",
+											textOverflow: "ellipsis",
+											color: "var(--ui-neutral-fg-emphasis)",
+										}),
+										media("(max-width: 30rem)", raw({ fontSize: "0.9375rem" })),
+									]}
+								>
+									{rangeTitle(context)}
+								</h1>
+								<nav
+									aria-label="Views"
+									mix={[
+										raw({
+											display: "flex",
+											padding: "0.125rem",
+											borderRadius: "0.5rem",
+											backgroundColor: "var(--ui-neutral-bg-tint)",
+										}),
+										media("(max-width: 48rem)", raw({ display: "none" })),
+									]}
+								>
+									{VIEWS.map((view) => (
+										<a
+											href={viewHref(view.id, context.anchor)}
+											data-rmx-prefetch="intent"
+											aria-current={currentView === view.id ? "page" : undefined}
+											data-shortcut={view.key}
+											data-shortcut-label={`${view.label} view`}
+											data-shortcut-group="Navigation"
+											mix={[
+												raw({
+													display: "inline-flex",
+													alignItems: "center",
+													blockSize: "1.75rem",
+													paddingInline: "0.625rem",
+													borderRadius: "0.375rem",
+													fontSize: "0.8125rem",
+													fontWeight: "500",
+													color: "var(--ui-neutral-fg-muted)",
+													textDecoration: "none",
+													"&:hover": { color: "var(--ui-neutral-fg-emphasis)" },
+													"&[aria-current='page']": {
+														backgroundColor: "var(--ui-bg, Canvas)",
+														color: "var(--ui-neutral-fg-emphasis)",
+														boxShadow:
+															"0 1px 2px rgb(0 0 0 / 0.08), 0 0 0 1px var(--ui-neutral-border)",
+													},
+													"&:focus-visible": {
+														outline: "2px solid var(--ui-brand-ring)",
+														outlineOffset: "1px",
+													},
+												}),
+											]}
+										>
+											{view.label}
+										</a>
+									))}
+								</nav>
+								<LinkButton
+									href={viewHref("find", context.anchor)}
+									size="sm"
+									variant="ghost"
+									color="neutral"
+									data-shortcut="f"
+									data-shortcut-label="Find a time"
+									data-shortcut-group="Navigation"
+									mix={[media("(max-width: 64rem)", raw({ display: "none" }))]}
+								>
+									<UsersIcon size={16} aria-hidden="true" />
+									Find a time
+								</LinkButton>
+								<LinkButton
+									href={newHref}
+									size="sm"
+									color="brand"
+									data-shortcut="c"
+									data-shortcut-label="New event"
+									data-shortcut-group="Events"
+								>
+									<PlusIcon size={16} aria-hidden="true" />
+									<span mix={[media("(max-width: 40rem)", visuallyHidden())]}>New event</span>
+									<Keyboard mix={[media("(max-width: 64rem)", raw({ display: "none" }))]}>
+										C
+									</Keyboard>
+								</LinkButton>
+								<Button
+									type="button"
+									variant="ghost"
+									color="neutral"
+									size="sm"
+									commandfor={HELP_ID}
+									command="show-modal"
+									aria-label={HELP_LABELS.open}
+									title={HELP_LABELS.open}
+									mix={[media("(max-width: 64rem)", raw({ display: "none" }))]}
+								>
+									<KeyboardIcon size={16} aria-hidden="true" />
+								</Button>
+							</div>
+						}
+					</AppShell.Topbar>
+					<AppShell.Main>
+						<div
+							data-sundial-screen={context.view}
 							mix={[
 								raw({
 									display: "flex",
-									padding: "0.125rem",
-									borderRadius: "0.5rem",
-									backgroundColor: "var(--ui-neutral-bg-tint)",
+									flexDirection: "column",
+									flex: "1 1 auto",
+									minInlineSize: "0",
+									minBlockSize: "0",
+									"[data-slot='app-shell-content']:has(&)": { "--ui-app-content-padding": "0px" },
+									"[data-main-region]:has(&), [data-main-screen]:has(&)": {
+										display: "flex",
+										flexDirection: "column",
+										flex: "1 1 auto",
+										minBlockSize: "0",
+									},
 								}),
-								media("(max-width: 48rem)", raw({ display: "none" })),
+								media("(max-width: 64rem)", raw({ blockSize: "calc(100dvh - 3.5rem)" })),
 							]}
 						>
-							{VIEWS.map((view) => (
+							<nav
+								aria-label="Views"
+								mix={[
+									raw({ display: "none" }),
+									media(
+										"(max-width: 48rem)",
+										raw({
+											display: "flex",
+											gap: "0.25rem",
+											padding: "0.375rem 0.5rem",
+											overflowX: "auto",
+											borderBlockEnd: "1px solid var(--ui-neutral-border)",
+											flex: "none",
+										}),
+									),
+								]}
+							>
+								{VIEWS.map((view) => (
+									<a
+										href={viewHref(view.id, context.anchor)}
+										aria-current={currentView === view.id ? "page" : undefined}
+										mix={[
+											raw({
+												flex: "none",
+												display: "inline-flex",
+												alignItems: "center",
+												blockSize: "2rem",
+												paddingInline: "0.75rem",
+												borderRadius: "999px",
+												fontSize: "0.8125rem",
+												fontWeight: "500",
+												color: "var(--ui-neutral-fg-muted)",
+												textDecoration: "none",
+												"&[aria-current='page']": {
+													backgroundColor: "var(--ui-neutral-fg-emphasis)",
+													color: "var(--ui-bg, Canvas)",
+												},
+											}),
+										]}
+									>
+										{view.label}
+									</a>
+								))}
 								<a
-									href={viewHref(view.id, context.anchor)}
-									data-rmx-prefetch="intent"
-									aria-current={currentView === view.id ? "page" : undefined}
-									data-shortcut={view.key}
-									data-shortcut-label={`${view.label} view`}
-									data-shortcut-group="Navigation"
+									href={viewHref("find", context.anchor)}
+									aria-current={context.view === "find" ? "page" : undefined}
 									mix={[
 										raw({
+											flex: "none",
 											display: "inline-flex",
 											alignItems: "center",
-											blockSize: "1.75rem",
-											paddingInline: "0.625rem",
-											borderRadius: "0.375rem",
+											blockSize: "2rem",
+											paddingInline: "0.75rem",
+											borderRadius: "999px",
 											fontSize: "0.8125rem",
 											fontWeight: "500",
 											color: "var(--ui-neutral-fg-muted)",
 											textDecoration: "none",
-											"&:hover": { color: "var(--ui-neutral-fg-emphasis)" },
 											"&[aria-current='page']": {
-												backgroundColor: "var(--ui-bg, Canvas)",
-												color: "var(--ui-neutral-fg-emphasis)",
-												boxShadow:
-													"0 1px 2px rgb(0 0 0 / 0.08), 0 0 0 1px var(--ui-neutral-border)",
-											},
-											"&:focus-visible": {
-												outline: "2px solid var(--ui-brand-ring)",
-												outlineOffset: "1px",
+												backgroundColor: "var(--ui-neutral-fg-emphasis)",
+												color: "var(--ui-bg, Canvas)",
 											},
 										}),
 									]}
 								>
-									{view.label}
+									Find a time
 								</a>
-							))}
-						</nav>
-						<LinkButton
-							href={viewHref("find", context.anchor)}
-							size="sm"
-							variant="ghost"
-							color="neutral"
-							data-shortcut="f"
-							data-shortcut-label="Find a time"
-							data-shortcut-group="Navigation"
-							mix={[media("(max-width: 64rem)", raw({ display: "none" }))]}
-						>
-							<UsersIcon size={16} aria-hidden="true" />
-							Find a time
-						</LinkButton>
-						<LinkButton
-							href={newHref}
-							size="sm"
-							color="brand"
-							data-shortcut="c"
-							data-shortcut-label="New event"
-							data-shortcut-group="Events"
-						>
-							<PlusIcon size={16} aria-hidden="true" />
-							<span mix={[media("(max-width: 40rem)", visuallyHidden())]}>New event</span>
-							<Keyboard mix={[media("(max-width: 64rem)", raw({ display: "none" }))]}>C</Keyboard>
-						</LinkButton>
-						<Button
-							type="button"
-							variant="ghost"
-							color="neutral"
-							size="sm"
-							commandfor={HELP_ID}
-							command="show-modal"
-							aria-label={HELP_LABELS.open}
-							title={HELP_LABELS.open}
-							mix={[media("(max-width: 64rem)", raw({ display: "none" }))]}
-						>
-							<KeyboardIcon size={16} aria-hidden="true" />
-						</Button>
-					</div>
-				}
-			>
-				<div
-					data-sundial-screen={context.view}
-					mix={[
-						raw({
-							display: "flex",
-							flexDirection: "column",
-							flex: "1 1 auto",
-							minInlineSize: "0",
-							minBlockSize: "0",
-							"[data-slot='app-shell-content']:has(&)": { "--ui-app-content-padding": "0px" },
-							"[data-main-region]:has(&), [data-main-screen]:has(&)": {
-								display: "flex",
-								flexDirection: "column",
-								flex: "1 1 auto",
-								minBlockSize: "0",
-							},
-						}),
-						media("(max-width: 64rem)", raw({ blockSize: "calc(100dvh - 3.5rem)" })),
-					]}
-				>
-					<nav
-						aria-label="Views"
-						mix={[
-							raw({ display: "none" }),
-							media(
-								"(max-width: 48rem)",
-								raw({
-									display: "flex",
-									gap: "0.25rem",
-									padding: "0.375rem 0.5rem",
-									overflowX: "auto",
-									borderBlockEnd: "1px solid var(--ui-neutral-border)",
-									flex: "none",
-								}),
-							),
-						]}
-					>
-						{VIEWS.map((view) => (
-							<a
-								href={viewHref(view.id, context.anchor)}
-								aria-current={currentView === view.id ? "page" : undefined}
-								mix={[
-									raw({
-										flex: "none",
-										display: "inline-flex",
-										alignItems: "center",
-										blockSize: "2rem",
-										paddingInline: "0.75rem",
-										borderRadius: "999px",
-										fontSize: "0.8125rem",
-										fontWeight: "500",
-										color: "var(--ui-neutral-fg-muted)",
-										textDecoration: "none",
-										"&[aria-current='page']": {
-											backgroundColor: "var(--ui-neutral-fg-emphasis)",
-											color: "var(--ui-bg, Canvas)",
-										},
-									}),
-								]}
-							>
-								{view.label}
-							</a>
-						))}
-						<a
-							href={viewHref("find", context.anchor)}
-							aria-current={context.view === "find" ? "page" : undefined}
-							mix={[
-								raw({
-									flex: "none",
-									display: "inline-flex",
-									alignItems: "center",
-									blockSize: "2rem",
-									paddingInline: "0.75rem",
-									borderRadius: "999px",
-									fontSize: "0.8125rem",
-									fontWeight: "500",
-									color: "var(--ui-neutral-fg-muted)",
-									textDecoration: "none",
-									"&[aria-current='page']": {
-										backgroundColor: "var(--ui-neutral-fg-emphasis)",
-										color: "var(--ui-bg, Canvas)",
-									},
-								}),
-							]}
-						>
-							Find a time
-						</a>
-					</nav>
-					{children}
-				</div>
-				<KeyboardHelp id={HELP_ID} labels={HELP_LABELS} groups={HELP_GROUPS} />
+							</nav>
+							{children}
+						</div>
+						<KeyboardHelp id={HELP_ID} labels={HELP_LABELS} groups={HELP_GROUPS} />
+					</AppShell.Main>
+				</AppShell.Content>
 			</AppShell>
 		);
 	};

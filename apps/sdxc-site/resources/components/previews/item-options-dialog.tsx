@@ -12,22 +12,33 @@ import { MenuItemCard } from "@sdxc/ui/commerce/menu-item-card";
 import { OptionGroup } from "@sdxc/ui/commerce/option-group";
 
 /** The source the page shows. */
-const CODE = `<MenuItemCard dialog="item-al-pastor" name="Al pastor trio" price="$11.50" />
+const CODE = `<MenuItemCard dialog="item-al-pastor">…</MenuItemCard>
 <ItemOptionsDialog
 	id="item-al-pastor"
 	action="/cart/add"
-	title="Al pastor trio"
-	description="Spit-roasted pork, charred pineapple, cilantro and onion."
 	base={1150}
 	currency="USD"
-	total="$11.50"
 	fields={{ item: "al-pastor" }}
-	quantity={{ label: "Quantity" }}
-	submitLabel={<>Add <span data-options-qty>1</span> to cart</>}
 	closeLabel="Close"
 >
-	<OptionGroup name="tortilla" title="Tortilla" required requiredLabel="Required" choices={tortillas} />
-	<OptionGroup name="extras" title="Extras" max={3} choices={extras} />
+	<ItemOptionsDialog.Body>
+		<ItemOptionsDialog.Media><img src={dish.picture} alt="" /></ItemOptionsDialog.Media>
+		<ItemOptionsDialog.Content>
+			<ItemOptionsDialog.Header>
+				<ItemOptionsDialog.Title>Al pastor trio</ItemOptionsDialog.Title>
+				<ItemOptionsDialog.Description>Spit-roasted pork, charred pineapple, cilantro and onion.</ItemOptionsDialog.Description>
+			</ItemOptionsDialog.Header>
+			<OptionGroup name="tortilla" required>…</OptionGroup>
+			<OptionGroup name="extras" max={3}>…</OptionGroup>
+			<ItemOptionsDialog.Quantity>Quantity</ItemOptionsDialog.Quantity>
+		</ItemOptionsDialog.Content>
+	</ItemOptionsDialog.Body>
+	<ItemOptionsDialog.Footer>
+		<ItemOptionsDialog.Submit>
+			Add <span data-options-qty>1</span> to cart
+			<ItemOptionsDialog.Total>$11.50</ItemOptionsDialog.Total>
+		</ItemOptionsDialog.Submit>
+	</ItemOptionsDialog.Footer>
 </ItemOptionsDialog>`;
 
 /** A plate drawn in two circles, standing in for the dish's picture. */
@@ -49,55 +60,74 @@ export default {
 	code: CODE,
 	render: () => (
 		<div mix={[raw({ inlineSize: "100%", maxInlineSize: "22rem" })]}>
-			<MenuItemCard
-				dialog="preview-item-options"
-				name="Al pastor trio"
-				description="Spit-roasted pork, charred pineapple, cilantro and onion."
-				price="$11.50"
-				media={<Plate />}
-				mediaBackground="oklch(0.9 0.07 75)"
-			/>
+			<MenuItemCard dialog="preview-item-options">
+				<MenuItemCard.Name>Al pastor trio</MenuItemCard.Name>
+				<MenuItemCard.Description>
+					Spit-roasted pork, charred pineapple, cilantro and onion.
+				</MenuItemCard.Description>
+				<MenuItemCard.Meta>
+					<MenuItemCard.Price>$11.50</MenuItemCard.Price>
+				</MenuItemCard.Meta>
+				<MenuItemCard.Media background="oklch(0.9 0.07 75)">
+					<Plate />
+				</MenuItemCard.Media>
+			</MenuItemCard>
 			<ItemOptionsDialog
 				id="preview-item-options"
 				action="#add"
-				title="Al pastor trio"
-				description="Spit-roasted pork, charred pineapple, cilantro and onion."
-				price="$11.50"
-				media={<Plate />}
-				mediaBackground="oklch(0.9 0.07 75)"
 				base={1150}
 				currency="USD"
-				total="$11.50"
-				quantity={{ label: "Quantity" }}
-				submitLabel={
-					<>
-						Add <span data-options-qty="">1</span> to cart
-					</>
-				}
 				closeLabel="Close"
 			>
-				<OptionGroup
-					name="tortilla"
-					title="Tortilla"
-					hint="Pick one"
-					required
-					requiredLabel="Required"
-					choices={[
-						{ value: "corn", label: "Blue corn", price: 0 },
-						{ value: "flour", label: "Flour", price: 50, priceLabel: "+$0.50" },
-					]}
-				/>
-				<OptionGroup
-					name="extras"
-					title="Extras"
-					hint="Optional, up to 2"
-					max={2}
-					choices={[
-						{ value: "guac", label: "Guacamole", price: 150, priceLabel: "+$1.50" },
-						{ value: "queso", label: "Queso fresco", price: 100, priceLabel: "+$1.00" },
-						{ value: "onions", label: "Pickled onions", price: 50, priceLabel: "+$0.50" },
-					]}
-				/>
+				<ItemOptionsDialog.Body>
+					<ItemOptionsDialog.Media background="oklch(0.9 0.07 75)">
+						<Plate />
+					</ItemOptionsDialog.Media>
+					<ItemOptionsDialog.Content>
+						<ItemOptionsDialog.Header>
+							<ItemOptionsDialog.Title>Al pastor trio</ItemOptionsDialog.Title>
+							<ItemOptionsDialog.Description>
+								Spit-roasted pork, charred pineapple, cilantro and onion.
+							</ItemOptionsDialog.Description>
+							<ItemOptionsDialog.Price>$11.50</ItemOptionsDialog.Price>
+						</ItemOptionsDialog.Header>
+						<OptionGroup name="tortilla" required>
+							<OptionGroup.Legend>
+								<OptionGroup.Title>Tortilla</OptionGroup.Title>
+								<OptionGroup.Hint>Pick one</OptionGroup.Hint>
+								<OptionGroup.Required>Required</OptionGroup.Required>
+							</OptionGroup.Legend>
+							<OptionGroup.Choice value="corn" price={0}>
+								Blue corn
+							</OptionGroup.Choice>
+							<OptionGroup.Choice value="flour" price={50}>
+								Flour<OptionGroup.Cost>+$0.50</OptionGroup.Cost>
+							</OptionGroup.Choice>
+						</OptionGroup>
+						<OptionGroup name="extras" max={2}>
+							<OptionGroup.Legend>
+								<OptionGroup.Title>Extras</OptionGroup.Title>
+								<OptionGroup.Hint>Optional, up to 2</OptionGroup.Hint>
+							</OptionGroup.Legend>
+							<OptionGroup.Choice value="guac" price={150}>
+								Guacamole<OptionGroup.Cost>+$1.50</OptionGroup.Cost>
+							</OptionGroup.Choice>
+							<OptionGroup.Choice value="queso" price={100}>
+								Queso fresco<OptionGroup.Cost>+$1.00</OptionGroup.Cost>
+							</OptionGroup.Choice>
+							<OptionGroup.Choice value="onions" price={50}>
+								Pickled onions<OptionGroup.Cost>+$0.50</OptionGroup.Cost>
+							</OptionGroup.Choice>
+						</OptionGroup>
+						<ItemOptionsDialog.Quantity>Quantity</ItemOptionsDialog.Quantity>
+					</ItemOptionsDialog.Content>
+				</ItemOptionsDialog.Body>
+				<ItemOptionsDialog.Footer>
+					<ItemOptionsDialog.Submit>
+						Add <span data-options-qty="">1</span> to cart
+						<ItemOptionsDialog.Total>$11.50</ItemOptionsDialog.Total>
+					</ItemOptionsDialog.Submit>
+				</ItemOptionsDialog.Footer>
 			</ItemOptionsDialog>
 		</div>
 	),

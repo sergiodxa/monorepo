@@ -73,41 +73,6 @@ export default function SiteHeader(handle: Handle<SiteHeader.Props>) {
 			<UiSiteHeader
 				collapseAt="lg"
 				navLabel="Site"
-				brand={
-					<a
-						href={routes.home.href()}
-						mix={[fg("neutral.emphasis"), text("lg"), weight("semibold"), tracking("tight")]}
-					>
-						sdxc
-					</a>
-				}
-				items={[
-					{ label: "Docs", href: routes.docs.index.href(), current: current === "docs" },
-					{ label: "API", href: routes.api.index.href(), current: current === "api" },
-					{
-						label: "Utilities",
-						href: routes.api.show.href({ name: "u" }),
-						current: current === "utilities",
-					},
-					{
-						label: "Components",
-						href: routes.api.show.href({ name: "ui" }),
-						current: current === "components",
-					},
-					{
-						label: "Showcase",
-						href: routes.showcase.index.href(),
-						current: current === "showcase",
-					},
-					{ label: "GitHub", href: REPOSITORY_HREF },
-				]}
-				tools={<SiteSearch activePath={activePath} searchQuery={searchQuery} />}
-				sheet={
-					<>
-						<SheetLinks />
-						<DialogDismiss />
-					</>
-				}
 				mix={[
 					docs
 						? [
@@ -128,9 +93,61 @@ export default function SiteHeader(handle: Handle<SiteHeader.Props>) {
 						when("& [data-search-trigger]", raw({ blockSize: "2.5rem", borderRadius: "0.625rem" })),
 					),
 				]}
-			/>
+			>
+				<UiSiteHeader.Brand>
+					<a
+						href={routes.home.href()}
+						mix={[fg("neutral.emphasis"), text("lg"), weight("semibold"), tracking("tight")]}
+					>
+						sdxc
+					</a>
+				</UiSiteHeader.Brand>
+				<UiSiteHeader.Nav>
+					{destinations(current).map((destination) => (
+						<UiSiteHeader.Link
+							key={destination.href}
+							href={destination.href}
+							aria-current={destination.current ? "page" : undefined}
+						>
+							{destination.label}
+						</UiSiteHeader.Link>
+					))}
+				</UiSiteHeader.Nav>
+				<UiSiteHeader.Actions>
+					<UiSiteHeader.Tools>
+						<SiteSearch activePath={activePath} searchQuery={searchQuery} />
+					</UiSiteHeader.Tools>
+				</UiSiteHeader.Actions>
+				<UiSiteHeader.Sheet>
+					<SheetLinks />
+					<DialogDismiss />
+				</UiSiteHeader.Sheet>
+			</UiSiteHeader>
 		);
 	};
+}
+
+/**
+ * The bar's destinations in reading order, each marked when it is the page being read. The
+ * repository is a destination too, and never the current page.
+ */
+function destinations(current: Destination | null) {
+	return [
+		{ label: "Docs", href: routes.docs.index.href(), current: current === "docs" },
+		{ label: "API", href: routes.api.index.href(), current: current === "api" },
+		{
+			label: "Utilities",
+			href: routes.api.show.href({ name: "u" }),
+			current: current === "utilities",
+		},
+		{
+			label: "Components",
+			href: routes.api.show.href({ name: "ui" }),
+			current: current === "components",
+		},
+		{ label: "Showcase", href: routes.showcase.index.href(), current: current === "showcase" },
+		{ label: "GitHub", href: REPOSITORY_HREF, current: false },
+	];
 }
 
 /**

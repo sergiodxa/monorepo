@@ -75,15 +75,18 @@ function Recorded(handle: Handle<Recorded.Props>) {
 		return (
 			<div mix={vstack({ gap: 4, align: "stretch" })}>
 				<StatStrip>
-					<StatStrip.Item label="Searches, last 30 days">
-						{NUMBER_FORMAT.format(searches)}
+					<StatStrip.Item>
+						<StatStrip.Figure>{NUMBER_FORMAT.format(searches)}</StatStrip.Figure>
+						<StatStrip.Label>Searches, last 30 days</StatStrip.Label>
 					</StatStrip.Item>
-					<StatStrip.Item label="Found nothing">
-						{NUMBER_FORMAT.format(events.missCount)}
+					<StatStrip.Item>
+						<StatStrip.Figure>{NUMBER_FORMAT.format(events.missCount)}</StatStrip.Figure>
+						<StatStrip.Label>Found nothing</StatStrip.Label>
 					</StatStrip.Item>
 					{events.toolCallCount > 0 ? (
-						<StatStrip.Item label="MCP calls, last 30 days">
-							{NUMBER_FORMAT.format(events.toolCallCount)}
+						<StatStrip.Item>
+							<StatStrip.Figure>{NUMBER_FORMAT.format(events.toolCallCount)}</StatStrip.Figure>
+							<StatStrip.Label>MCP calls, last 30 days</StatStrip.Label>
 						</StatStrip.Item>
 					) : null}
 				</StatStrip>

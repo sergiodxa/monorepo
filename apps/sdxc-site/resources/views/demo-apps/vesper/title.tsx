@@ -511,20 +511,23 @@ function Episodes(handle: Handle<Episodes.Props>) {
 							<EpisodeList.Item
 								href={watchHref(title, season.number, episode.number)}
 								number={episode.number}
-								title={episode.title}
-								still={
+								progress={share}
+								progressLabel={watchedLabel(share)}
+								current={current}
+							>
+								<EpisodeList.Still>
 									<KeyArt
 										title={title}
 										frame={stillFrame(season.number, episode.number)}
 										named={false}
 									/>
-								}
-								duration={`${episode.minutes}m`}
-								synopsis={episode.synopsis}
-								progress={share}
-								progressLabel={watchedLabel(share)}
-								current={current}
-							/>
+								</EpisodeList.Still>
+								<EpisodeList.Title>{episode.title}</EpisodeList.Title>
+								<EpisodeList.Duration>{`${episode.minutes}m`}</EpisodeList.Duration>
+								{episode.synopsis === undefined ? null : (
+									<EpisodeList.Synopsis>{episode.synopsis}</EpisodeList.Synopsis>
+								)}
+							</EpisodeList.Item>
 						);
 					})}
 				</EpisodeList>

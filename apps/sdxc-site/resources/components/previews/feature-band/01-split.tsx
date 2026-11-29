@@ -13,21 +13,27 @@ import { m, p } from "@sdxc/u/size";
 import { when } from "@sdxc/u/state";
 import { font, text, weight } from "@sdxc/u/typography";
 import { Badge, HeadingScope } from "@sdxc/ui";
-import { FeatureBand, ProductFrame } from "@sdxc/ui/landing";
+import { FeatureBand, LandingHeader, ProductFrame } from "@sdxc/ui/landing";
 
 /** The source the page shows, matching the markup below. */
-const CODE = `<FeatureBand
-	layout="split"
-	eyebrow="Incidents"
-	title="Incidents write their own record"
-	description="Every state change lands on the timeline as it happens."
-	media={<ProductFrame lights title="Incident #482" url="app.beacon.dev">…</ProductFrame>}
->
-	<ul>
-		<li>Status changes posted as they happen</li>
-		<li>Responders and acknowledgements recorded</li>
-		<li>One link to share with customers</li>
-	</ul>
+const CODE = `<FeatureBand layout="split">
+	<FeatureBand.Copy>
+		<LandingHeader>
+			<LandingHeader.Eyebrow>Incidents</LandingHeader.Eyebrow>
+			<LandingHeader.Title>Incidents write their own record</LandingHeader.Title>
+			<LandingHeader.Description>
+				Every state change lands on the timeline as it happens.
+			</LandingHeader.Description>
+		</LandingHeader>
+		<ul>
+			<li>Status changes posted as they happen</li>
+			<li>Responders and acknowledgements recorded</li>
+			<li>One link to share with customers</li>
+		</ul>
+	</FeatureBand.Copy>
+	<FeatureBand.Media>
+		<ProductFrame>…</ProductFrame>
+	</FeatureBand.Media>
 </FeatureBand>`;
 
 /** Rows the framed incident panel lists. */
@@ -49,51 +55,60 @@ export default {
 	viewports: true,
 	render: () => (
 		<HeadingScope>
-			<FeatureBand
-				layout="split"
-				eyebrow="Incidents"
-				title="Incidents write their own record"
-				description={
-					<>
-						Every state change lands on the timeline as it happens, so the{" "}
-						<strong>post-mortem is already written</strong> when the page clears.
-					</>
-				}
-				media={
-					<ProductFrame lights title="Incident #482" url="app.beacon.dev">
-						<ul mix={[raw({ listStyle: "none" }), m(0), p(0)]}>
-							{ROWS.map((row) => (
-								<li
-									key={row.name}
-									mix={[
-										hstack({ gap: 3, align: "center", justify: "between" }),
-										p(3.5, 5),
-										when(
-											"& + &",
-											raw({ borderBlockStart: "1px solid var(--ui-landing-hairline)" }),
-										),
-									]}
-								>
-									<span mix={[vstack({ gap: 0.5, align: "start" })]}>
-										<span mix={[text("sm"), weight("semibold"), fg("neutral.emphasis")]}>
-											{row.name}
+			<FeatureBand layout="split">
+				<FeatureBand.Copy>
+					<LandingHeader>
+						<LandingHeader.Eyebrow>Incidents</LandingHeader.Eyebrow>
+						<LandingHeader.Title>Incidents write their own record</LandingHeader.Title>
+						<LandingHeader.Description>
+							Every state change lands on the timeline as it happens, so the{" "}
+							<strong>post-mortem is already written</strong> when the page clears.
+						</LandingHeader.Description>
+					</LandingHeader>
+					<ul>
+						<li>Status changes posted as they happen</li>
+						<li>Responders and acknowledgements recorded</li>
+						<li>One link to share with customers</li>
+					</ul>
+				</FeatureBand.Copy>
+				<FeatureBand.Media>
+					<ProductFrame>
+						<ProductFrame.Chrome>
+							<ProductFrame.Lights />
+							<ProductFrame.Title>Incident #482</ProductFrame.Title>
+							<ProductFrame.Url>app.beacon.dev</ProductFrame.Url>
+						</ProductFrame.Chrome>
+						<ProductFrame.Body>
+							<ul mix={[raw({ listStyle: "none" }), m(0), p(0)]}>
+								{ROWS.map((row) => (
+									<li
+										key={row.name}
+										mix={[
+											hstack({ gap: 3, align: "center", justify: "between" }),
+											p(3.5, 5),
+											when(
+												"& + &",
+												raw({ borderBlockStart: "1px solid var(--ui-landing-hairline)" }),
+											),
+										]}
+									>
+										<span mix={[vstack({ gap: 0.5, align: "start" })]}>
+											<span mix={[text("sm"), weight("semibold"), fg("neutral.emphasis")]}>
+												{row.name}
+											</span>
+											<span mix={[font("mono"), text("xs"), fg("neutral.muted")]}>
+												{row.detail}
+											</span>
 										</span>
-										<span mix={[font("mono"), text("xs"), fg("neutral.muted")]}>{row.detail}</span>
-									</span>
-									<Badge color={row.color} variant="secondary">
-										{row.status}
-									</Badge>
-								</li>
-							))}
-						</ul>
+										<Badge color={row.color} variant="secondary">
+											{row.status}
+										</Badge>
+									</li>
+								))}
+							</ul>
+						</ProductFrame.Body>
 					</ProductFrame>
-				}
-			>
-				<ul>
-					<li>Status changes posted as they happen</li>
-					<li>Responders and acknowledgements recorded</li>
-					<li>One link to share with customers</li>
-				</ul>
+				</FeatureBand.Media>
 			</FeatureBand>
 		</HeadingScope>
 	),

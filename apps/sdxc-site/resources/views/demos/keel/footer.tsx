@@ -15,8 +15,20 @@ import { SiteFooter } from "@sdxc/ui/landing";
 
 import { KeelLogo } from "~/resources/views/demos/keel/marks";
 
+/** A footer link and the anchor on this page it lands on. */
+interface FooterLink {
+	label: string;
+	href: string;
+}
+
+/** A footer column: a heading over its links. */
+interface FooterColumn {
+	title: string;
+	links: FooterLink[];
+}
+
 /** Each column's heading and its links, every one an anchor on this page. */
-const COLUMNS: SiteFooter.Column[] = [
+const COLUMNS: FooterColumn[] = [
 	{
 		title: "Product",
 		links: [
@@ -64,29 +76,32 @@ const COLUMNS: SiteFooter.Column[] = [
  */
 export function SaasFooter() {
 	return () => (
-		<SiteFooter
-			brand={
-				<a href="#top" aria-label="Keel home" mix={[fg("neutral.emphasis")]}>
-					<KeelLogo />
-				</a>
-			}
-			tagline="Usage-based billing for API companies, from the first metered event to the paid invoice."
-			columns={COLUMNS}
-			social={
-				<>
-					<a href="#changelog" aria-label="Changelog feed">
-						<RssIcon aria-hidden="true" />
+		<SiteFooter>
+			<SiteFooter.Label>Footer</SiteFooter.Label>
+			<SiteFooter.Brand>
+				<SiteFooter.Mark>
+					<a href="#top" aria-label="Keel home" mix={[fg("neutral.emphasis")]}>
+						<KeelLogo />
 					</a>
-					<a href="#product" aria-label="Documentation">
-						<BookOpenIcon aria-hidden="true" />
-					</a>
-					<a href="#top" aria-label="System status">
-						<ActivityIcon aria-hidden="true" />
-					</a>
-				</>
-			}
-			legal={
-				<>
+				</SiteFooter.Mark>
+				<SiteFooter.Tagline>
+					Usage-based billing for API companies, from the first metered event to the paid invoice.
+				</SiteFooter.Tagline>
+			</SiteFooter.Brand>
+			<SiteFooter.Columns>
+				{COLUMNS.map((column) => (
+					<SiteFooter.Column>
+						<SiteFooter.ColumnTitle>{column.title}</SiteFooter.ColumnTitle>
+						<SiteFooter.ColumnList>
+							{column.links.map((link) => (
+								<SiteFooter.ColumnLink href={link.href}>{link.label}</SiteFooter.ColumnLink>
+							))}
+						</SiteFooter.ColumnList>
+					</SiteFooter.Column>
+				))}
+			</SiteFooter.Columns>
+			<SiteFooter.Bottom>
+				<SiteFooter.Legal>
 					<p>© 2026 Keel Billing, Inc. A demo product.</p>
 					<a href="#top" mix={[font("mono"), text("xs")]}>
 						<span
@@ -105,8 +120,19 @@ export function SaasFooter() {
 						/>
 						All systems normal
 					</a>
-				</>
-			}
-		/>
+				</SiteFooter.Legal>
+				<SiteFooter.Social>
+					<a href="#changelog" aria-label="Changelog feed">
+						<RssIcon aria-hidden="true" />
+					</a>
+					<a href="#product" aria-label="Documentation">
+						<BookOpenIcon aria-hidden="true" />
+					</a>
+					<a href="#top" aria-label="System status">
+						<ActivityIcon aria-hidden="true" />
+					</a>
+				</SiteFooter.Social>
+			</SiteFooter.Bottom>
+		</SiteFooter>
 	);
 }

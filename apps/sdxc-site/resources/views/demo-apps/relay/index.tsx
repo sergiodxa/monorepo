@@ -223,7 +223,10 @@ function notFound(): RelayScreen {
 		current: "none",
 		crumb: "Not found",
 		content: (
-			<Empty icon={<CompassIcon />}>
+			<Empty>
+				<Empty.Icon>
+					<CompassIcon />
+				</Empty.Icon>
 				<Empty.Title>Nothing lives at this address</Empty.Title>
 				<Empty.Description>
 					The conversation may have moved, or the link is mistyped. Your inbox is one click away.

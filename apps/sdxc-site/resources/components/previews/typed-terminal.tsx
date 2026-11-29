@@ -13,7 +13,6 @@ import { TypedTerminal } from "@sdxc/ui/landing";
 const CODE = `<TypedTerminal
 	aria-label="A sign-in spec and its run"
 	pauseLabel="Pause the animation"
-	title="specs/sign-in.spec"
 	lines={[
 		{ kind: "input", text: 'visit "/login"' },
 		{ kind: "input", text: 'fill "Email" with "ada@example.com"' },
@@ -21,7 +20,9 @@ const CODE = `<TypedTerminal
 		{ kind: "input", text: 'see "Welcome back, Ada"' },
 		{ kind: "output", text: "✓ 4 steps · 2.1s", status: "ok" },
 	]}
-/>`;
+>
+	<TypedTerminal.Title>specs/sign-in.spec</TypedTerminal.Title>
+</TypedTerminal>`;
 
 /** What the preview registry reads: the source to show, and the terminal to draw. */
 export default {
@@ -32,7 +33,6 @@ export default {
 			<TypedTerminal
 				aria-label="A sign-in spec and its run"
 				pauseLabel="Pause the animation"
-				title="specs/sign-in.spec"
 				lines={[
 					{ kind: "input", text: 'visit "/login"' },
 					{ kind: "input", text: 'fill "Email" with "ada@example.com"' },
@@ -40,7 +40,9 @@ export default {
 					{ kind: "input", text: 'see "Welcome back, Ada"' },
 					{ kind: "output", text: "✓ 4 steps · 2.1s", status: "ok" },
 				]}
-			/>
+			>
+				<TypedTerminal.Title>specs/sign-in.spec</TypedTerminal.Title>
+			</TypedTerminal>
 		</div>
 	),
 };

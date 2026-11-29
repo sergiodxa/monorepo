@@ -10,23 +10,19 @@
 import { TimeField } from "@sdxc/ui";
 
 /** The source the page shows, matching the markup below. */
-const CODE = `<TimeField
-	label="End time"
-	name="endTime"
-	defaultValue="09:00"
-	errorMessage="The meeting ends before it starts at 10:00."
-/>`;
+const CODE = `<TimeField name="endTime" defaultValue="09:00">
+	<TimeField.Label>End time</TimeField.Label>
+	<TimeField.Error>The meeting ends before it starts at 10:00.</TimeField.Error>
+</TimeField>`;
 
 /** What the preview registry reads: the title, the source to show, and the markup to draw. */
 export default {
 	title: "Invalid value",
 	code: CODE,
 	render: () => (
-		<TimeField
-			label="End time"
-			name="endTime"
-			defaultValue="09:00"
-			errorMessage="The meeting ends before it starts at 10:00."
-		/>
+		<TimeField name="endTime" defaultValue="09:00">
+			<TimeField.Label>End time</TimeField.Label>
+			<TimeField.Error>The meeting ends before it starts at 10:00.</TimeField.Error>
+		</TimeField>
 	),
 };

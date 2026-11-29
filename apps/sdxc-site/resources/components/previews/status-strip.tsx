@@ -26,11 +26,14 @@ const DAYS: StatusStrip.Period[] = Array.from({ length: 90 }, (_, index) => {
 /** The source the page shows, matching the markup below. */
 const CODE = `<StatusStrip
 	label="api.acme.dev uptime, last 90 days"
-	summary="99.95% uptime"
-	start="90 days ago"
-	end="Today"
 	periods={days.map((day) => ({ status: day.status, label: formatDay(day.date), value: day.uptime }))}
-/>`;
+>
+	<StatusStrip.Caption>
+		<StatusStrip.Start>90 days ago</StatusStrip.Start>
+		<StatusStrip.Summary>99.95% uptime</StatusStrip.Summary>
+		<StatusStrip.End>Today</StatusStrip.End>
+	</StatusStrip.Caption>
+</StatusStrip>`;
 
 /** What the preview registry reads: the source to show, and the markup to draw. */
 export default {
@@ -38,11 +41,14 @@ export default {
 	render: () => (
 		<StatusStrip
 			label="api.acme.dev uptime, last 90 days"
-			summary="99.95% uptime"
-			start="90 days ago"
-			end="Today"
 			periods={DAYS}
 			mix={[is("100%"), maxIs("40rem")]}
-		/>
+		>
+			<StatusStrip.Caption>
+				<StatusStrip.Start>90 days ago</StatusStrip.Start>
+				<StatusStrip.Summary>99.95% uptime</StatusStrip.Summary>
+				<StatusStrip.End>Today</StatusStrip.End>
+			</StatusStrip.Caption>
+		</StatusStrip>
 	),
 };

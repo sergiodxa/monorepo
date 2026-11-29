@@ -672,68 +672,59 @@ export const MurmurPlayer = clientEntry(
 								[`@media ${DESKTOP}`]: { display: "grid" },
 							}),
 						]}
-						track={
-							<PlayerBar.Track
-								art={art}
-								title={title}
-								subtitle={artists}
-								data-player-track={track?.id}
+					>
+						<PlayerBar.Track data-player-track={track?.id}>
+							{art === undefined ? null : <PlayerBar.Art>{art}</PlayerBar.Art>}
+							<PlayerBar.Title>{title}</PlayerBar.Title>
+							<PlayerBar.Subtitle>{artists}</PlayerBar.Subtitle>
+						</PlayerBar.Track>
+						<PlayerBar.Controls>
+							{transport}
+							{seekBar}
+							<noscript>
+								<span mix={[raw({ fontSize: "0.75rem", color: "var(--ui-neutral-fg-muted)" })]}>
+									Playback needs JavaScript; the rest of Murmur works without it.
+								</span>
+							</noscript>
+						</PlayerBar.Controls>
+						<PlayerBar.Extras>
+							<PlayerBar.Button
+								label="Now playing view"
+								disabled={disabled}
+								commandfor={NOW_VIEW}
+								command="show-modal"
+							>
+								<Maximize2Icon size={16} />
+							</PlayerBar.Button>
+							<PlayerBar.Button label="Queue" popovertarget={QUEUE_PANEL} disabled={disabled}>
+								<ListMusicIcon size={18} />
+							</PlayerBar.Button>
+							<PlayerBar.Button
+								label={muted ? "Unmute" : "Mute"}
+								mix={on("click", () => {
+									if (audio !== undefined) audio.muted = !audio.muted;
+								})}
+							>
+								<VolumeIcon size={18} />
+							</PlayerBar.Button>
+							<PlayerBar.Range
+								aria-label="Volume"
+								value={muted ? 0 : volume * 100}
+								max={100}
+								mix={[
+									raw({ inlineSize: "7rem", flex: "none" }),
+									on("input", (event) => {
+										if (audio === undefined) return;
+										audio.volume = Number(event.currentTarget.value) / 100;
+										audio.muted = false;
+									}),
+								]}
 							/>
-						}
-						controls={
-							<>
-								{transport}
-								{seekBar}
-								<noscript>
-									<span mix={[raw({ fontSize: "0.75rem", color: "var(--ui-neutral-fg-muted)" })]}>
-										Playback needs JavaScript; the rest of Murmur works without it.
-									</span>
-								</noscript>
-							</>
-						}
-						extras={
-							<>
-								<PlayerBar.Button
-									label="Now playing view"
-									disabled={disabled}
-									commandfor={NOW_VIEW}
-									command="show-modal"
-								>
-									<Maximize2Icon size={16} />
-								</PlayerBar.Button>
-								<PlayerBar.Button label="Queue" popovertarget={QUEUE_PANEL} disabled={disabled}>
-									<ListMusicIcon size={18} />
-								</PlayerBar.Button>
-								<PlayerBar.Button
-									label={muted ? "Unmute" : "Mute"}
-									mix={on("click", () => {
-										if (audio !== undefined) audio.muted = !audio.muted;
-									})}
-								>
-									<VolumeIcon size={18} />
-								</PlayerBar.Button>
-								<PlayerBar.Range
-									aria-label="Volume"
-									value={muted ? 0 : volume * 100}
-									max={100}
-									mix={[
-										raw({ inlineSize: "7rem", flex: "none" }),
-										on("input", (event) => {
-											if (audio === undefined) return;
-											audio.volume = Number(event.currentTarget.value) / 100;
-											audio.muted = false;
-										}),
-									]}
-								/>
-							</>
-						}
-					/>
+						</PlayerBar.Extras>
+					</PlayerBar>
 					{track === undefined ? null : (
 						<PlayerBar.Mini
 							data-player-mini=""
-							title={track.title}
-							subtitle={track.artists.map(artistName).join(", ")}
-							art={art}
 							progress={share}
 							mix={[
 								raw({
@@ -744,16 +735,16 @@ export const MurmurPlayer = clientEntry(
 									[`@media ${DESKTOP}`]: { display: "none" },
 								}),
 							]}
-							expand={
-								<button
-									type="button"
-									data-slot="player-bar-mini-expand"
-									commandfor={NOW_VIEW}
-									command="show-modal"
-									aria-label={`Open now playing: ${track.title}`}
-								/>
-							}
-							actions={
+						>
+							<PlayerBar.Expand
+								commandfor={NOW_VIEW}
+								command="show-modal"
+								aria-label={`Open now playing: ${track.title}`}
+							/>
+							{art === undefined ? null : <PlayerBar.Art>{art}</PlayerBar.Art>}
+							<PlayerBar.Title>{track.title}</PlayerBar.Title>
+							<PlayerBar.Subtitle>{track.artists.map(artistName).join(", ")}</PlayerBar.Subtitle>
+							<PlayerBar.Actions>
 								<PlayerBar.Button
 									label={playing ? "Pause" : "Play"}
 									mix={on("click", () => void toggle())}
@@ -764,8 +755,8 @@ export const MurmurPlayer = clientEntry(
 										<PlayIcon size={22} fill="currentColor" />
 									)}
 								</PlayerBar.Button>
-							}
-						/>
+							</PlayerBar.Actions>
+						</PlayerBar.Mini>
 					)}
 					<aside
 						id={QUEUE_PANEL}
@@ -867,29 +858,40 @@ export const MurmurPlayer = clientEntry(
 								{seekBar}
 								<div data-now-transport="">{transport}</div>
 								<div data-now-next="">
-									<QueueList.Section title="Up next" empty="Nothing else queued">
-										{following.slice(0, 4).map(({ index, track: queued }) =>
-											queued === undefined ? null : (
-												<QueueList.Item
-													title={queued.title}
-													subtitle={queued.artists.map(artistName).join(", ")}
-													duration={queued.duration}
-													art={<QueuedArt track={queued} />}
-													action={
-														<button
-															type="button"
-															aria-label={`Play ${queued.title}`}
-															mix={on("click", () => {
-																if (queue === null) return;
-																queue = jumpTo(queue, index);
-																void load(true);
-															})}
-														/>
-													}
-												/>
-											),
+									<QueueList>
+										<QueueList.Heading>Up next</QueueList.Heading>
+										{following.length === 0 ? (
+											<QueueList.Empty>Nothing else queued</QueueList.Empty>
+										) : (
+											<QueueList.Items>
+												{following.slice(0, 4).map(({ index, track: queued }) =>
+													queued === undefined ? null : (
+														<QueueList.Item>
+															<QueueList.Art>
+																<QueuedArt track={queued} />
+															</QueueList.Art>
+															<QueueList.Title>{queued.title}</QueueList.Title>
+															<QueueList.Subtitle>
+																{queued.artists.map(artistName).join(", ")}
+															</QueueList.Subtitle>
+															<QueueList.Duration seconds={queued.duration} />
+															<QueueList.Action>
+																<button
+																	type="button"
+																	aria-label={`Play ${queued.title}`}
+																	mix={on("click", () => {
+																		if (queue === null) return;
+																		queue = jumpTo(queue, index);
+																		void load(true);
+																	})}
+																/>
+															</QueueList.Action>
+														</QueueList.Item>
+													),
+												)}
+											</QueueList.Items>
 										)}
-									</QueueList.Section>
+									</QueueList>
 								</div>
 							</div>
 						</div>
@@ -945,22 +947,26 @@ function QueueBody(handle: Handle<QueueBody.Props>) {
 		let { next, onJump, place, track } = handle.props;
 		return (
 			<div mix={[raw({ display: "grid", gap: "1.25rem" })]}>
-				<QueueList.Section title="Now playing" empty="Nothing playing">
-					{track === undefined
-						? null
-						: [
-								<QueueList.Item
-									current
-									title={track.title}
-									subtitle={track.artists.map(artistName).join(", ")}
-									duration={track.duration}
-									art={<QueuedArt track={track} />}
-								/>,
-							]}
-				</QueueList.Section>
-				<QueueList.Section
-					title={
-						place === undefined ? (
+				<QueueList>
+					<QueueList.Heading>Now playing</QueueList.Heading>
+					{track === undefined ? (
+						<QueueList.Empty>Nothing playing</QueueList.Empty>
+					) : (
+						<QueueList.Items>
+							<QueueList.Item current>
+								<QueueList.Art>
+									<QueuedArt track={track} />
+								</QueueList.Art>
+								<QueueList.Title>{track.title}</QueueList.Title>
+								<QueueList.Subtitle>{track.artists.map(artistName).join(", ")}</QueueList.Subtitle>
+								<QueueList.Duration seconds={track.duration} />
+							</QueueList.Item>
+						</QueueList.Items>
+					)}
+				</QueueList>
+				<QueueList>
+					<QueueList.Heading>
+						{place === undefined ? (
 							"Next up"
 						) : (
 							<>
@@ -969,30 +975,36 @@ function QueueBody(handle: Handle<QueueBody.Props>) {
 									{place.name}
 								</a>
 							</>
-						)
-					}
-					empty="Nothing else queued"
-				>
-					{next.length === 0
-						? null
-						: next.map(({ index, track: queued }) =>
+						)}
+					</QueueList.Heading>
+					{next.length === 0 ? (
+						<QueueList.Empty>Nothing else queued</QueueList.Empty>
+					) : (
+						<QueueList.Items>
+							{next.map(({ index, track: queued }) =>
 								queued === undefined ? null : (
-									<QueueList.Item
-										title={queued.title}
-										subtitle={queued.artists.map(artistName).join(", ")}
-										duration={queued.duration}
-										art={<QueuedArt track={queued} />}
-										action={
+									<QueueList.Item>
+										<QueueList.Art>
+											<QueuedArt track={queued} />
+										</QueueList.Art>
+										<QueueList.Title>{queued.title}</QueueList.Title>
+										<QueueList.Subtitle>
+											{queued.artists.map(artistName).join(", ")}
+										</QueueList.Subtitle>
+										<QueueList.Duration seconds={queued.duration} />
+										<QueueList.Action>
 											<button
 												type="button"
 												aria-label={`Play ${queued.title}`}
 												mix={on("click", () => onJump(index))}
 											/>
-										}
-									/>
+										</QueueList.Action>
+									</QueueList.Item>
 								),
 							)}
-				</QueueList.Section>
+						</QueueList.Items>
+					)}
+				</QueueList>
 			</div>
 		);
 	};

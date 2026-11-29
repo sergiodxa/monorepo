@@ -115,6 +115,7 @@ export const FACE_KIND = {
 	feature: "landing-feature",
 	"feature-band": "landing-feature",
 	"field-error": "field-error",
+	"field-parts": "field",
 	"file-tree": "tree",
 	"file-trigger": "file-trigger",
 	"filter-bar": "filter-bar",

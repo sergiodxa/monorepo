@@ -305,33 +305,37 @@ export function BoardView(handle: Handle<BoardView.Props>) {
 						{COLUMNS.map((status) => {
 							let cards = ordered.filter((issue) => issue.status === status);
 							return (
-								<Board.Column
-									value={status}
-									title={STATUS_NAMES[status]}
-									icon={<StatusIcon status={status} />}
-									count={cards.length}
-									empty="No issues"
-									actions={
-										<Button
-											type="button"
-											variant="ghost"
-											color="neutral"
-											size="sm"
-											commandfor={CREATE_ID}
-											command="show-modal"
-											name="status"
-											value={status}
-											aria-label={`Create issue in ${STATUS_NAMES[status]}`}
-											title="Create issue"
-											mix={[raw({ blockSize: "1.5rem", minInlineSize: "1.5rem", padding: "0" })]}
-										>
-											<PlusIcon size={14} aria-hidden="true" />
-										</Button>
-									}
-								>
-									{cards.map((issue) => (
-										<IssueCard issue={issue} team={team} url={url} page={page} />
-									))}
+								<Board.Column value={status}>
+									<Board.ColumnHeader>
+										<Board.ColumnIcon>
+											<StatusIcon status={status} />
+										</Board.ColumnIcon>
+										<Board.ColumnTitle>{STATUS_NAMES[status]}</Board.ColumnTitle>
+										<Board.ColumnCount>{cards.length}</Board.ColumnCount>
+										<Board.ColumnActions>
+											<Button
+												type="button"
+												variant="ghost"
+												color="neutral"
+												size="sm"
+												commandfor={CREATE_ID}
+												command="show-modal"
+												name="status"
+												value={status}
+												aria-label={`Create issue in ${STATUS_NAMES[status]}`}
+												title="Create issue"
+												mix={[raw({ blockSize: "1.5rem", minInlineSize: "1.5rem", padding: "0" })]}
+											>
+												<PlusIcon size={14} aria-hidden="true" />
+											</Button>
+										</Board.ColumnActions>
+									</Board.ColumnHeader>
+									<Board.ColumnEmpty>No issues</Board.ColumnEmpty>
+									<Board.Cards>
+										{cards.map((issue) => (
+											<IssueCard issue={issue} team={team} url={url} page={page} />
+										))}
+									</Board.Cards>
 								</Board.Column>
 							);
 						})}
@@ -359,34 +363,40 @@ export function SheetView(handle: Handle<BoardView.Props>) {
 		return (
 			<>
 				<MainAnchor url={url} />
-				<DetailSheet
-					id="cairn-issue-sheet"
-					title={open.title}
-					description={`${open.id} · ${STATUS_NAMES[open.status]}`}
-					closeHref={setParamHref(url, "issue", null)}
-					target={SHEET_FRAME}
-					permalink={href(`issue/${open.id}`)}
-					position={{
-						index: index + 1,
-						total: ordered.length,
-						previousHref: index > 0 ? setParamHref(url, "issue", ordered[index - 1]!.id) : null,
-						nextHref:
-							index < ordered.length - 1
-								? setParamHref(url, "issue", ordered[index + 1]!.id)
-								: null,
-					}}
-					labels={SHEET_LABELS}
-					keys="sheet"
-					inset
-				>
-					<IssueDetail
-						issue={open}
-						state={state}
-						returnTo={boardPage(team, url)}
-						level={2}
-						frames={{ view: BOARD_FRAME, issue: SHEET_FRAME }}
-						sheet
-					/>
+				<DetailSheet id="cairn-issue-sheet" inset>
+					<DetailSheet.Header>
+						<DetailSheet.Title>{open.title}</DetailSheet.Title>
+						<DetailSheet.Description>{`${open.id} · ${STATUS_NAMES[open.status]}`}</DetailSheet.Description>
+						<DetailSheet.Actions>
+							<DetailSheet.Controls
+								closeHref={setParamHref(url, "issue", null)}
+								target={SHEET_FRAME}
+								permalink={href(`issue/${open.id}`)}
+								position={{
+									index: index + 1,
+									total: ordered.length,
+									previousHref:
+										index > 0 ? setParamHref(url, "issue", ordered[index - 1]!.id) : null,
+									nextHref:
+										index < ordered.length - 1
+											? setParamHref(url, "issue", ordered[index + 1]!.id)
+											: null,
+								}}
+								labels={SHEET_LABELS}
+								keys="sheet"
+							/>
+						</DetailSheet.Actions>
+					</DetailSheet.Header>
+					<DetailSheet.Body>
+						<IssueDetail
+							issue={open}
+							state={state}
+							returnTo={boardPage(team, url)}
+							level={2}
+							frames={{ view: BOARD_FRAME, issue: SHEET_FRAME }}
+							sheet
+						/>
+					</DetailSheet.Body>
 				</DetailSheet>
 			</>
 		);

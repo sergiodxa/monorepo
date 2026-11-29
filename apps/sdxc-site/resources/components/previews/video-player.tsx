@@ -24,7 +24,7 @@ const CODE = `<VideoPlayer duration={703} chapters={chapters} transcript={transc
 			<VideoPlayer.Time />
 			<VideoPlayer.CaptionsToggle label="Subtitles/closed captions" />
 			<VideoPlayer.Settings label="Settings">
-				<VideoPlayer.SettingsToggle name="ambient" label="Ambient mode" checked />
+				<VideoPlayer.SettingsToggle name="ambient" checked>Ambient mode</VideoPlayer.SettingsToggle>
 				<VideoPlayer.CaptionsMenu label="Subtitles/CC" offLabel="Off" backLabel="Back" />
 				<VideoPlayer.SettingsMenu name="sleep" label="Sleep timer" backLabel="Back">
 					<VideoPlayer.SettingsOption value="off" checked>Off</VideoPlayer.SettingsOption>
@@ -39,10 +39,17 @@ const CODE = `<VideoPlayer duration={703} chapters={chapters} transcript={transc
 		</VideoPlayer.Controls>
 	</VideoPlayer.Screen>
 	<VideoPlayer.Scrubber />
-	<VideoPlayer.Caption meta="Lesson 7 · 11:43">Centering 3 kg</VideoPlayer.Caption>
+	<VideoPlayer.Caption>
+		<VideoPlayer.Title>Centering 3 kg</VideoPlayer.Title>
+		<VideoPlayer.Meta>Lesson 7 · 11:43</VideoPlayer.Meta>
+	</VideoPlayer.Caption>
 	<VideoPlayer.Side>
-		<VideoPlayer.Chapters label="Chapters" />
-		<VideoPlayer.Transcript label="Transcript" />
+		<VideoPlayer.Chapters aria-label="Chapters">
+			<VideoPlayer.SideLabel>Chapters</VideoPlayer.SideLabel>
+		</VideoPlayer.Chapters>
+		<VideoPlayer.Transcript aria-label="Transcript">
+			<VideoPlayer.SideLabel>Transcript</VideoPlayer.SideLabel>
+		</VideoPlayer.Transcript>
 	</VideoPlayer.Side>
 </VideoPlayer>`;
 
@@ -108,7 +115,9 @@ export default {
 						<VideoPlayer.Time />
 						<VideoPlayer.CaptionsToggle label="Subtitles/closed captions" />
 						<VideoPlayer.Settings label="Settings">
-							<VideoPlayer.SettingsToggle name="ambient" label="Ambient mode" checked />
+							<VideoPlayer.SettingsToggle name="ambient" checked>
+								Ambient mode
+							</VideoPlayer.SettingsToggle>
 							<VideoPlayer.CaptionsMenu label="Subtitles/CC" offLabel="Off" backLabel="Back" />
 							<VideoPlayer.SettingsMenu name="sleep" label="Sleep timer" backLabel="Back">
 								<VideoPlayer.SettingsOption value="off" checked>
@@ -125,10 +134,17 @@ export default {
 					</VideoPlayer.Controls>
 				</VideoPlayer.Screen>
 				<VideoPlayer.Scrubber />
-				<VideoPlayer.Caption meta="Lesson 7 · 11:43">Centering 3 kg</VideoPlayer.Caption>
+				<VideoPlayer.Caption>
+					<VideoPlayer.Title>Centering 3 kg</VideoPlayer.Title>
+					<VideoPlayer.Meta>Lesson 7 · 11:43</VideoPlayer.Meta>
+				</VideoPlayer.Caption>
 				<VideoPlayer.Side>
-					<VideoPlayer.Chapters label="Chapters" />
-					<VideoPlayer.Transcript label="Transcript" />
+					<VideoPlayer.Chapters aria-label="Chapters">
+						<VideoPlayer.SideLabel>Chapters</VideoPlayer.SideLabel>
+					</VideoPlayer.Chapters>
+					<VideoPlayer.Transcript aria-label="Transcript">
+						<VideoPlayer.SideLabel>Transcript</VideoPlayer.SideLabel>
+					</VideoPlayer.Transcript>
 				</VideoPlayer.Side>
 			</VideoPlayer>
 		</div>

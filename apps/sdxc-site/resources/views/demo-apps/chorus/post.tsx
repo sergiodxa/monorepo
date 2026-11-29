@@ -155,13 +155,14 @@ export function PostActions(handle: Handle<PostActions.Props>) {
 						pressed={on}
 						fields={fields(kind)}
 						labels={labels}
-						pressedContent={
+					>
+						<OptimisticToggle.On>
 							<Reaction icon={icon(true)} count={counted ? base + 1 : -1} large={large} />
-						}
-						unpressedContent={
+						</OptimisticToggle.On>
+						<OptimisticToggle.Off>
 							<Reaction icon={icon(false)} count={counted ? base : -1} large={large} />
-						}
-					/>
+						</OptimisticToggle.Off>
+					</OptimisticToggle>
 				</span>
 			);
 		};

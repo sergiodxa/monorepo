@@ -11,30 +11,33 @@ import { diffLines } from "@sdxc/diff";
 import { is, m, maxIs } from "@sdxc/u/size";
 import { ReviewThread } from "@sdxc/ui/app/review-thread";
 
+import type { PreviewComment } from "~/resources/components/previews/diff";
+
 import {
 	IDENTIFIER_AFTER,
 	MoreMenu,
 	Person,
 	PULL,
 	THREAD_LABELS,
+	ThreadComments,
 } from "~/resources/components/previews/diff";
 
 /** The source the page shows, matching the markup below apart from the preview's width. */
-const CODE = `<ReviewThread
-	comments={[
-		{ author: "ana", action: "suggested a change", body: <p>…</p>, … },
-		{ author: "sergio", action: "commented", pending: true, body: <p>…</p>, … },
-	]}
-	suggestion={{
-		path: "src/lexer/identifier.ts",
-		hunks: diffLines(before, after, { context: 0 }).hunks,
-		language: "ts",
-		applyAction: "/acme/delta/pull/412/threads/1841/suggestions/1/apply",
-	}}
-	replyAction="/acme/delta/pull/412/threads/1841/replies"
-	resolveAction="/acme/delta/pull/412/threads/1841/resolve"
-	labels={labels}
-/>`;
+const CODE = `<ReviewThread labels={labels}>
+	<ReviewThread.Comments>
+		{/* ana's comment, then sergio's with <ReviewThread.Pending>Pending</ReviewThread.Pending> */}
+	</ReviewThread.Comments>
+	<ReviewThread.Suggestion
+		path="src/lexer/identifier.ts"
+		hunks={diffLines(before, after, { context: 0 }).hunks}
+		language="ts"
+		applyAction="/acme/delta/pull/412/threads/1841/suggestions/1/apply"
+	/>
+	<ReviewThread.Footer>
+		<ReviewThread.Reply action="/acme/delta/pull/412/threads/1841/replies" />
+		<ReviewThread.Resolve action="/acme/delta/pull/412/threads/1841/resolve" />
+	</ReviewThread.Footer>
+</ReviewThread>`;
 
 /** The branch's file with Ana's suggestion applied to line 10. */
 const SUGGESTED = IDENTIFIER_AFTER.replace(
@@ -43,7 +46,7 @@ const SUGGESTED = IDENTIFIER_AFTER.replace(
 );
 
 /** Ana's suggestion, and the author's reply in a review not yet submitted. */
-const COMMENTS: ReviewThread.Comment[] = [
+const COMMENTS: PreviewComment[] = [
 	{
 		id: "discussion_r1841",
 		avatar: <Person initials="AS" />,
@@ -75,19 +78,19 @@ export default {
 	code: CODE,
 	render: () => (
 		<div mix={[is("full"), maxIs("48rem")]}>
-			<ReviewThread
-				id="preview-review-thread-suggestion"
-				comments={COMMENTS}
-				suggestion={{
-					path: "src/lexer/identifier.ts",
-					hunks: diffLines(IDENTIFIER_AFTER, SUGGESTED, { context: 0 }).hunks,
-					language: "ts",
-					applyAction: `${PULL}/threads/1841/suggestions/1/apply`,
-				}}
-				replyAction={`${PULL}/threads/1841/replies`}
-				resolveAction={`${PULL}/threads/1841/resolve`}
-				labels={THREAD_LABELS}
-			/>
+			<ReviewThread id="preview-review-thread-suggestion" labels={THREAD_LABELS}>
+				<ThreadComments comments={COMMENTS} />
+				<ReviewThread.Suggestion
+					path="src/lexer/identifier.ts"
+					hunks={diffLines(IDENTIFIER_AFTER, SUGGESTED, { context: 0 }).hunks}
+					language="ts"
+					applyAction={`${PULL}/threads/1841/suggestions/1/apply`}
+				/>
+				<ReviewThread.Footer>
+					<ReviewThread.Reply action={`${PULL}/threads/1841/replies`} />
+					<ReviewThread.Resolve action={`${PULL}/threads/1841/resolve`} />
+				</ReviewThread.Footer>
+			</ReviewThread>
 		</div>
 	),
 };

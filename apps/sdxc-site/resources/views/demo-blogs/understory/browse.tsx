@@ -18,9 +18,11 @@ import { Button, FilterLinks, SearchField } from "@sdxc/ui";
 import { ArchiveList } from "@sdxc/ui/blog";
 
 import type { DemoBlogPost } from "~/app/services/demo-blogs";
+import type { FilterItem } from "~/resources/components/filter-items";
 import type { DemoBlogContext } from "~/resources/views/demo-blogs";
 
 import { countKinds, groupByYear } from "~/app/services/demo-blogs";
+import { FilterItems } from "~/resources/components/filter-items";
 import { ARCHIVE_PAGE, SEARCH_PAGE, TAGS_PAGE } from "~/resources/views/demo-blogs";
 import {
 	CardGrid,
@@ -49,7 +51,7 @@ function typeChips(
 	type: string | null,
 	base: string,
 	extra = "",
-): FilterLinks.Item[] {
+): FilterItem[] {
 	let join = (query: string) => (query === "" ? base : `${base}?${query}`);
 	let prefix = extra === "" ? "" : `${extra}&`;
 	return [
@@ -93,12 +95,11 @@ export function ArchivePage(handle: Handle<ArchivePage.Props>) {
 					}
 					lead={`${posts.length} posts planted since the garden began. The feed shows them as cards; this page lists them all on one page.`}
 				>
-					<FilterLinks
-						label="Filter the archive by type"
-						wrap
-						items={typeChips(context, context.posts, type, context.href(ARCHIVE_PAGE))}
-						mix={[kindFilter()]}
-					/>
+					<FilterLinks aria-label="Filter the archive by type" wrap mix={[kindFilter()]}>
+						<FilterItems
+							items={typeChips(context, context.posts, type, context.href(ARCHIVE_PAGE))}
+						/>
+					</FilterLinks>
 				</PageIntro>
 				<ArchiveList
 					mix={[
@@ -302,18 +303,17 @@ export function SearchPage(handle: Handle<SearchPage.Props>) {
 					<SearchForm context={context} query={query} type={type} />
 				</PageIntro>
 				{trimmed !== "" && matches.length > 0 ? (
-					<FilterLinks
-						label="Filter results by type"
-						wrap
-						mix={[kindFilter()]}
-						items={typeChips(
-							context,
-							matches,
-							type,
-							context.href(SEARCH_PAGE),
-							`q=${encodeURIComponent(trimmed)}`,
-						)}
-					/>
+					<FilterLinks aria-label="Filter results by type" wrap mix={[kindFilter()]}>
+						<FilterItems
+							items={typeChips(
+								context,
+								matches,
+								type,
+								context.href(SEARCH_PAGE),
+								`q=${encodeURIComponent(trimmed)}`,
+							)}
+						/>
+					</FilterLinks>
 				) : null}
 				{trimmed !== "" && results.length === 0 ? (
 					<p mix={[m(0), fg("neutral.muted"), text("lg")]}>

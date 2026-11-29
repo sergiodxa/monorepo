@@ -35,18 +35,15 @@ const WIDE = "@container overprint-schedule (min-width: 48rem)";
 export default function ConferenceSchedule() {
 	return () => (
 		<LandingSection id="schedule" mix={[renderNearView(1607, 2735)]}>
-			<LandingHeader
-				eyebrow="Thursday 15 April · Programme"
-				layout="split"
-				description={
-					<>
-						Two rooms run side by side from 09:30, and every break is shared, so{" "}
-						<strong>you never miss coffee to catch a talk</strong>. All times are Rotterdam time.
-					</>
-				}
-				parts={{ title: [css({ textTransform: "uppercase" })] }}
-			>
-				Two rooms, one day
+			<LandingHeader layout="split">
+				<LandingHeader.Eyebrow>Thursday 15 April · Programme</LandingHeader.Eyebrow>
+				<LandingHeader.Title mix={[css({ textTransform: "uppercase" })]}>
+					Two rooms, one day
+				</LandingHeader.Title>
+				<LandingHeader.Description>
+					Two rooms run side by side from 09:30, and every break is shared, so{" "}
+					<strong>you never miss coffee to catch a talk</strong>. All times are Rotterdam time.
+				</LandingHeader.Description>
 			</LandingHeader>
 			<div
 				data-slot="overprint-schedule"

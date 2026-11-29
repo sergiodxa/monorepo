@@ -124,21 +124,19 @@ export function SearchForm(handle: Handle<SearchForm.Props>) {
 				name="where"
 				label="Where"
 				placeholder="Search destinations"
-				heading="Suggested destinations"
 				defaultValue={where}
 				variant="bare"
 				options={placeOptions()}
-				parts={{
-					input: [
-						raw({
-							fontSize: layout === "bar" ? "0.875rem" : "1rem",
-							blockSize: "auto",
-							padding: "0",
-							"&::placeholder": { color: "var(--ui-neutral-fg-muted)" },
-						}),
-					],
-				}}
-			/>
+				mix={[
+					raw({
+						"--ui-autocomplete-font-size": layout === "bar" ? "0.875rem" : "1rem",
+						"--ui-autocomplete-block-size": "auto",
+					}),
+				]}
+			>
+				<Autocomplete.Heading>Suggested destinations</Autocomplete.Heading>
+				<Autocomplete.Empty />
+			</Autocomplete>
 		);
 		if (layout === "stack") {
 			let card = raw({

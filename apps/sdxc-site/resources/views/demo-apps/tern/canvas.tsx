@@ -98,11 +98,15 @@ function CanvasBody(handle: Handle<{ conversation: Conversation }>) {
 					<CodeBlock
 						code={canvas.content}
 						language={canvas.language}
-						title={canvas.title}
 						labels={CODE_LABELS}
 						codeId="tern-canvas-code"
 						lineNumbers
-					/>
+					>
+						<CodeBlock.Header>
+							<CodeBlock.Title>{canvas.title}</CodeBlock.Title>
+							<CodeBlock.Copy />
+						</CodeBlock.Header>
+					</CodeBlock>
 				</div>
 			);
 		}

@@ -11,7 +11,7 @@ import type { Handle } from "remix/component";
 
 import { GitBranchIcon } from "@sdxc/icons";
 import { raw } from "@sdxc/u/general";
-import { RelativeTime } from "@sdxc/ui";
+import { RelativeTime, Timeline } from "@sdxc/ui";
 import { ReviewThread } from "@sdxc/ui/app/review-thread";
 
 import { languageOf } from "~/app/services/delta/source";
@@ -21,7 +21,7 @@ import type { PullView, ThreadView } from "../pull-records";
 import type { RecordState } from "../states";
 
 import { actionHref, pullHref } from "../data";
-import { COPY, THREAD_LABELS } from "../labels";
+import { COPY, THREAD_BADGES, THREAD_LABELS } from "../labels";
 import { Body } from "../markup";
 import { RepoHeader } from "../shell";
 import { Avatar, StatePill, nameOf } from "../states";
@@ -248,32 +248,72 @@ export function PullThread(handle: Handle<PullThread.Props>) {
 			<ReviewThread
 				id={`thread-${thread.id}`}
 				data-thread-id={thread.id}
-				comments={thread.comments.map((comment) => ({
-					id: `discussion-${comment.id}`,
-					avatar: <Avatar handle={comment.author} size={24} />,
-					author: nameOf(comment.author),
-					action: comment === starter ? `on ${thread.path}` : undefined,
-					time: <RelativeTime date={comment.at} now={now} locale="en" />,
-					pending: comment.pending,
-					body: <Body blocks={comment.body} context={context} />,
-				}))}
 				resolved={thread.resolved}
-				resolvedSummary={summary}
 				outdated={thread.outdated}
-				excerpt={
-					showExcerpt && thread.excerpt !== undefined
-						? { path: thread.path, hunks: [thread.excerpt], language: languageOf(thread.path) }
-						: undefined
-				}
-				suggestion={
-					thread.suggestion === undefined
-						? undefined
-						: { path: thread.path, hunks: thread.suggestion, language: languageOf(thread.path) }
-				}
-				replyAction={thread.pending || pull.state !== "open" ? undefined : action("reply")}
-				resolveAction={thread.pending || pull.state !== "open" ? undefined : action("resolve")}
 				labels={THREAD_LABELS}
-			/>
+			>
+				{thread.resolved || thread.outdated ? (
+					<ReviewThread.Summary>
+						{thread.outdated ? (
+							<ReviewThread.Outdated>{THREAD_BADGES.outdated}</ReviewThread.Outdated>
+						) : null}
+						{thread.resolved ? <span>{summary}</span> : null}
+						{!thread.resolved && showExcerpt && thread.excerpt !== undefined ? (
+							<ReviewThread.Path>{thread.path}</ReviewThread.Path>
+						) : null}
+					</ReviewThread.Summary>
+				) : null}
+				{showExcerpt && thread.excerpt !== undefined ? (
+					<ReviewThread.Excerpt
+						path={thread.path}
+						hunks={[thread.excerpt]}
+						language={languageOf(thread.path)}
+					/>
+				) : null}
+				<ReviewThread.Comments>
+					{thread.comments.map((comment) => (
+						<Timeline.Comment id={`discussion-${comment.id}`}>
+							<Timeline.Avatar>
+								<Avatar handle={comment.author} size={24} />
+							</Timeline.Avatar>
+							<Timeline.Card>
+								<Timeline.Header>
+									<Timeline.Line>
+										<Timeline.Actor>{nameOf(comment.author)}</Timeline.Actor>
+										{comment === starter || comment.pending ? (
+											<Timeline.Description>
+												{comment === starter ? `on ${thread.path}` : null}
+												{comment.pending ? (
+													<ReviewThread.Pending>{THREAD_BADGES.pending}</ReviewThread.Pending>
+												) : null}
+											</Timeline.Description>
+										) : null}
+										<Timeline.Time>
+											<RelativeTime date={comment.at} now={now} locale="en" />
+										</Timeline.Time>
+									</Timeline.Line>
+								</Timeline.Header>
+								<Timeline.Body>
+									<Body blocks={comment.body} context={context} />
+								</Timeline.Body>
+							</Timeline.Card>
+						</Timeline.Comment>
+					))}
+				</ReviewThread.Comments>
+				{thread.suggestion === undefined ? null : (
+					<ReviewThread.Suggestion
+						path={thread.path}
+						hunks={thread.suggestion}
+						language={languageOf(thread.path)}
+					/>
+				)}
+				{thread.pending || pull.state !== "open" ? null : (
+					<ReviewThread.Footer>
+						<ReviewThread.Reply action={action("reply")} />
+						<ReviewThread.Resolve action={action("resolve")} />
+					</ReviewThread.Footer>
+				)}
+			</ReviewThread>
 		);
 	};
 }

@@ -97,40 +97,50 @@ function EarlierEpisodes() {
 export default function NewsletterEpisodes() {
 	return () => (
 		<LandingSection id="listen" ruled mix={[renderNearView(1176, 1280)]}>
-			<LandingHeader
-				eyebrow="Listen"
-				description={
-					<>
-						Each episode is the letter read aloud, then the conversation it came from.{" "}
-						<strong>Chapters and a full transcript</strong> come with every one.
-					</>
-				}
-			>
-				Hear the letter, with the people in it
+			<LandingHeader>
+				<LandingHeader.Eyebrow>Listen</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Hear the letter, with the people in it</LandingHeader.Title>
+				<LandingHeader.Description>
+					Each episode is the letter read aloud, then the conversation it came from.{" "}
+					<strong>Chapters and a full transcript</strong> come with every one.
+				</LandingHeader.Description>
 			</LandingHeader>
-			<EpisodePlayer
-				src={LATEST_AUDIO}
-				type="audio/mpeg"
-				captions={{ src: LATEST_CAPTIONS, srclang: "en", label: "English" }}
-				title={LATEST?.title}
-				meta={
-					<>
+			<EpisodePlayer src={LATEST_AUDIO} mix={[raw({ marginBlockStart: "2.5rem" })]}>
+				<EpisodePlayer.Header>
+					<EpisodePlayer.Title>{LATEST?.title}</EpisodePlayer.Title>
+					<EpisodePlayer.Meta>
 						Episode {LATEST?.number} · {LATEST?.guest} · {formatEpisodeTime(LATEST?.duration ?? 0)}
-					</>
-				}
-				chapters={LATEST_CHAPTERS}
-				transcript={LATEST_TRANSCRIPT}
-				chaptersLabel="Chapters"
-				transcriptLabel="Read the transcript"
-				fallback={<a href={LATEST_AUDIO}>Download the episode</a>}
-				note={
+					</EpisodePlayer.Meta>
+				</EpisodePlayer.Header>
+				<EpisodePlayer.Audio
+					type="audio/mpeg"
+					captions={{ src: LATEST_CAPTIONS, srclang: "en", label: "English" }}
+				>
+					<a href={LATEST_AUDIO}>Download the episode</a>
+				</EpisodePlayer.Audio>
+				<EpisodePlayer.Chapters aria-label="Chapters">
+					{LATEST_CHAPTERS.map((chapter) => (
+						<EpisodePlayer.Chapter key={chapter.start} start={chapter.start}>
+							{chapter.title}
+						</EpisodePlayer.Chapter>
+					))}
+				</EpisodePlayer.Chapters>
+				<EpisodePlayer.Transcript>
+					<EpisodePlayer.Summary>Read the transcript</EpisodePlayer.Summary>
+					{LATEST_TRANSCRIPT.map((cue) => (
+						<EpisodePlayer.Cue key={cue.start} start={cue.start}>
+							{cue.speaker ? <EpisodePlayer.Speaker>{cue.speaker}</EpisodePlayer.Speaker> : null}{" "}
+							{cue.text}
+						</EpisodePlayer.Cue>
+					))}
+				</EpisodePlayer.Transcript>
+				<EpisodePlayer.Note>
 					<span mix={[text("sm")]}>
 						This demo’s audio is a placeholder: a chime where each chapter starts, and quiet
 						between.
 					</span>
-				}
-				mix={[raw({ marginBlockStart: "2.5rem" })]}
-			/>
+				</EpisodePlayer.Note>
+			</EpisodePlayer>
 			<EarlierEpisodes />
 			<p mix={[m(0), raw({ marginBlockStart: "1.5rem" }), text("sm"), fg("neutral")]}>
 				<Link

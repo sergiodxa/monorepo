@@ -30,7 +30,7 @@ import DemoAppFrame from "~/resources/views/demo-apps/frame";
 import type { MetricId, MetricSeries, RangeId } from "./metrics";
 
 import { href, LOCALE, NOW, SERVICES } from "./data";
-import { COPY, INCIDENT_STATUS, RANGE_LABELS, STATUS, TREND } from "./labels";
+import { COPY, INCIDENT_STATUS, STATUS, TREND } from "./labels";
 import {
 	DEFAULT_RANGE,
 	METRIC_IDS,
@@ -259,12 +259,9 @@ export function StatsBody(handle: Handle<StatsBody.Props>) {
 						<StatCard key={id} href={overviewHref(id, range)} current={id === metric}>
 							<StatCard.Label>{COPY.overview.metrics[id]}</StatCard.Label>
 							<StatCard.Value mix={[font("mono")]}>{formatValue(id, summary.value)}</StatCard.Value>
-							<StatCard.Delta
-								trend={summary.trend}
-								invert={summary.invert}
-								comparison={COPY.overview.comparison(rangeName)}
-							>
-								{formatChange(id, summary.change)}
+							<StatCard.Delta trend={summary.trend} invert={summary.invert}>
+								<StatCard.Change>{formatChange(id, summary.change)}</StatCard.Change>
+								<StatCard.Comparison>{COPY.overview.comparison(rangeName)}</StatCard.Comparison>
 							</StatCard.Delta>
 							<StatCard.Footer>{FOOTERS[id]}</StatCard.Footer>
 						</StatCard>
@@ -333,23 +330,25 @@ export default function Overview(handle: Handle<Overview.Props>) {
 
 		return (
 			<div mix={[vstack({ gap: 5, align: "stretch" }), minIs(0)]}>
-				<PageHeader
-					title={COPY.overview.title}
-					description={COPY.overview.description}
-					actions={
+				<PageHeader>
+					<PageHeader.Title>{COPY.overview.title}</PageHeader.Title>
+					<PageHeader.Description>{COPY.overview.description}</PageHeader.Description>
+					<PageHeader.Actions>
 						<RangePicker
 							value={range}
 							action={href()}
 							params={metric === "uptime" ? {} : { metric }}
-							presets={RANGE_IDS.map((id) => ({
-								value: id,
-								label: COPY.range.presets[id].label,
-								description: COPY.range.presets[id].description,
-							}))}
-							labels={RANGE_LABELS}
-						/>
-					}
-				/>
+							aria-label={COPY.range.group}
+							applyLabel={COPY.range.apply}
+						>
+							{RANGE_IDS.map((id) => (
+								<RangePicker.Preset value={id} description={COPY.range.presets[id].description}>
+									{COPY.range.presets[id].label}
+								</RangePicker.Preset>
+							))}
+						</RangePicker>
+					</PageHeader.Actions>
+				</PageHeader>
 				<HeadingScope level={2}>
 					{state === "loading" ? (
 						<StatsPlaceholder label={COPY.overview.loadingStats} />
@@ -423,20 +422,18 @@ export default function Overview(handle: Handle<Overview.Props>) {
 									/>
 								) : null}
 								{state === "error" ? (
-									<Table.Error
-										colSpan={5}
-										action={
-											<LinkButton
-												href={query({ state: "live" })}
-												size="sm"
-												variant="outline"
-												color="neutral"
-											>
-												{COPY.overview.retry}
-											</LinkButton>
-										}
-									>
-										{COPY.overview.failed}. {COPY.overview.failedHint}
+									<Table.Error colSpan={5}>
+										<Table.ErrorMessage>
+											{COPY.overview.failed}. {COPY.overview.failedHint}
+										</Table.ErrorMessage>
+										<LinkButton
+											href={query({ state: "live" })}
+											size="sm"
+											variant="outline"
+											color="neutral"
+										>
+											{COPY.overview.retry}
+										</LinkButton>
 									</Table.Error>
 								) : null}
 								{state === "live" ? (
@@ -470,8 +467,9 @@ export default function Overview(handle: Handle<Overview.Props>) {
 															TREND[service.trend].label,
 														)}
 														tone={TREND[service.trend].tone}
-														state={TREND[service.trend].label}
-													/>
+													>
+														<Sparkline.State>{TREND[service.trend].label}</Sparkline.State>
+													</Sparkline>
 												</Table.Cell>
 												<Table.DateCell date={service.checkedAt} now={NOW} locale={LOCALE} />
 											</Table.Row>

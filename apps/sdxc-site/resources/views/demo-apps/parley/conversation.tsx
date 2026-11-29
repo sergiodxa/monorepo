@@ -137,8 +137,10 @@ export function ChatComposer(handle: Handle<ChatComposer.Props>) {
 					<MentionMenu
 						target={id}
 						people={mentionPeople(conversation)}
-						labels={{ list: COMPOSER_LABELS.mentions, empty: COMPOSER_LABELS.mentionsEmpty }}
-					/>
+						aria-label={COMPOSER_LABELS.mentions}
+					>
+						{COMPOSER_LABELS.mentionsEmpty}
+					</MentionMenu>
 					<Composer.Toolbar>
 						<FileTrigger
 							name="files"
@@ -146,9 +148,7 @@ export function ChatComposer(handle: Handle<ChatComposer.Props>) {
 							variant="ghost"
 							size="sm"
 							aria-label={COMPOSER_LABELS.attach}
-							parts={{
-								trigger: [raw({ inlineSize: "2rem", paddingInline: 0, justifyContent: "center" })],
-							}}
+							mix={[raw({ inlineSize: "2rem", paddingInline: 0, justifyContent: "center" })]}
 						>
 							<PaperclipIcon size={17} aria-hidden="true" />
 						</FileTrigger>
@@ -503,15 +503,19 @@ export function ConversationScreen(handle: Handle<ConversationScreen.Props>) {
 							id="parley-split"
 							cookie={SPLIT_COOKIE}
 							cookiePath={demoAppCookiePath(SLUG)}
-							list={column}
-							detail={panelContent}
 							active="detail"
-							backHref={href(withoutParam(withoutParam(page, "thread"), "details"))}
 							frame={MAIN_FRAME}
 							layout={layout}
 							keys="view"
-							labels={SPLIT_LABELS}
-						/>
+						>
+							<SplitView.List resizeLabel={SPLIT_LABELS.resizeList}>{column}</SplitView.List>
+							<SplitView.Detail>
+								<SplitView.Back href={href(withoutParam(withoutParam(page, "thread"), "details"))}>
+									{SPLIT_LABELS.back}
+								</SplitView.Back>
+								{panelContent}
+							</SplitView.Detail>
+						</SplitView>
 					)}
 				</div>
 			</ParleyPane>

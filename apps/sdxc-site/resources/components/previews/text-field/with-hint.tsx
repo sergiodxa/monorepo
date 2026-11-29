@@ -10,25 +10,21 @@
 import { TextField } from "@sdxc/ui";
 
 /** The source the page shows, matching the markup below. */
-const CODE = `<TextField
-	label="Password"
-	type="password"
-	name="password"
-	autoComplete="new-password"
-	description="Use at least 12 characters, mixing letters and numbers."
-/>`;
+const CODE = `<TextField type="password" name="password" autoComplete="new-password">
+	<TextField.Label>Password</TextField.Label>
+	<TextField.Description>Use at least 12 characters, mixing letters and numbers.</TextField.Description>
+</TextField>`;
 
 /** What the preview registry reads: the title, the source to show, and the markup to draw. */
 export default {
 	title: "With a hint",
 	code: CODE,
 	render: () => (
-		<TextField
-			label="Password"
-			type="password"
-			name="password"
-			autoComplete="new-password"
-			description="Use at least 12 characters, mixing letters and numbers."
-		/>
+		<TextField type="password" name="password" autoComplete="new-password">
+			<TextField.Label>Password</TextField.Label>
+			<TextField.Description>
+				Use at least 12 characters, mixing letters and numbers.
+			</TextField.Description>
+		</TextField>
 	),
 };

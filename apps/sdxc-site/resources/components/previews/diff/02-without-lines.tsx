@@ -31,10 +31,11 @@ export default {
 					additions={0}
 					deletions={0}
 					binary
-					menu={<MoreMenu />}
-					viewedControl={<ViewedToggle path="docs/assets/identifiers.png" viewed={false} />}
 					labels={FILE_LABELS}
-				/>
+				>
+					<MoreMenu />
+					<ViewedToggle path="docs/assets/identifiers.png" viewed={false} />
+				</Diff.File>
 				<Diff.File
 					id="preview-diff-lockfile"
 					path="package-lock.json"
@@ -42,10 +43,11 @@ export default {
 					additions={1834}
 					deletions={1210}
 					tooLarge
-					menu={<MoreMenu />}
-					viewedControl={<ViewedToggle path="package-lock.json" viewed={false} />}
 					labels={FILE_LABELS}
-				/>
+				>
+					<MoreMenu />
+					<ViewedToggle path="package-lock.json" viewed={false} />
+				</Diff.File>
 			</Diff>
 		</div>
 	),

@@ -14,16 +14,37 @@ import { Ledger } from "@sdxc/ui/finance/ledger";
 
 /** The source the page shows, matching the markup below. */
 const CODE = `<Ledger>
-	<Ledger.Day title="Today" total={<Amount value={-6140} currency="EUR" />}>
-		<Ledger.Entry mark={<Mark letters="CL" />} title="Café Lumen" meta="Eating out · Pending"
-			amount={<Amount value={-340} currency="EUR" sign="ledger" />} href="?tx=1" muted />
-		<Ledger.Entry mark={<Mark letters="TR" />} title="Tasca do Ribeiro" meta="Eating out · Split 3 ways"
-			amount={<Amount value={-5800} currency="EUR" sign="ledger" />}
-			amountMeta={<>You: <Amount value={-1933} currency="EUR" /></>} href="?tx=2" current />
+	<Ledger.Day>
+		<Ledger.DayHeader>
+			<Ledger.DayTitle>Today</Ledger.DayTitle>
+			<Ledger.DayTotal><Amount value={-6140} currency="EUR" /></Ledger.DayTotal>
+		</Ledger.DayHeader>
+		<Ledger.Entries>
+			<Ledger.Entry href="?tx=1" muted>
+				<Ledger.EntryMark><Mark letters="CL" /></Ledger.EntryMark>
+				<Ledger.EntryTitle>Café Lumen</Ledger.EntryTitle>
+				<Ledger.EntryMeta>Eating out · Pending</Ledger.EntryMeta>
+				<Ledger.EntryAmount><Amount value={-340} currency="EUR" sign="ledger" /></Ledger.EntryAmount>
+			</Ledger.Entry>
+			<Ledger.Entry href="?tx=2" current>
+				<Ledger.EntryMark><Mark letters="TR" /></Ledger.EntryMark>
+				<Ledger.EntryTitle>Tasca do Ribeiro</Ledger.EntryTitle>
+				<Ledger.EntryMeta>Eating out · Split 3 ways</Ledger.EntryMeta>
+				<Ledger.EntryAmount><Amount value={-5800} currency="EUR" sign="ledger" /></Ledger.EntryAmount>
+				<Ledger.EntryAmountMeta>You: <Amount value={-1933} currency="EUR" /></Ledger.EntryAmountMeta>
+			</Ledger.Entry>
+		</Ledger.Entries>
 	</Ledger.Day>
-	<Ledger.Day title="Yesterday">
-		<Ledger.Entry mark={<Mark letters="AN" />} title="Atelier Norte" meta="Income"
-			amount={<Amount value={210000} currency="EUR" sign="ledger" />} href="?tx=3" />
+	<Ledger.Day>
+		<Ledger.DayHeader><Ledger.DayTitle>Yesterday</Ledger.DayTitle></Ledger.DayHeader>
+		<Ledger.Entries>
+			<Ledger.Entry href="?tx=3">
+				<Ledger.EntryMark><Mark letters="AN" /></Ledger.EntryMark>
+				<Ledger.EntryTitle>Atelier Norte</Ledger.EntryTitle>
+				<Ledger.EntryMeta>Income</Ledger.EntryMeta>
+				<Ledger.EntryAmount><Amount value={210000} currency="EUR" sign="ledger" /></Ledger.EntryAmount>
+			</Ledger.Entry>
+		</Ledger.Entries>
 	</Ledger.Day>
 </Ledger>`;
 
@@ -55,37 +76,55 @@ export default {
 	render: () => (
 		<div mix={raw({ inlineSize: "100%", maxInlineSize: "28rem", marginBlock: "1.5rem" })}>
 			<Ledger>
-				<Ledger.Day title="Today" total={<Amount value={-6140} currency="EUR" />}>
-					<Ledger.Entry
-						mark={<Mark letters="CL" hue={55} />}
-						title="Café Lumen"
-						meta="Eating out · Pending"
-						amount={<Amount value={-340} currency="EUR" sign="ledger" />}
-						href="#tx-1"
-						muted
-					/>
-					<Ledger.Entry
-						mark={<Mark letters="TR" hue={25} />}
-						title="Tasca do Ribeiro"
-						meta="Eating out · Split 3 ways"
-						amount={<Amount value={-5800} currency="EUR" sign="ledger" />}
-						amountMeta={
-							<>
+				<Ledger.Day>
+					<Ledger.DayHeader>
+						<Ledger.DayTitle>Today</Ledger.DayTitle>
+						<Ledger.DayTotal>
+							<Amount value={-6140} currency="EUR" />
+						</Ledger.DayTotal>
+					</Ledger.DayHeader>
+					<Ledger.Entries>
+						<Ledger.Entry href="#tx-1" muted>
+							<Ledger.EntryMark>
+								<Mark letters="CL" hue={55} />
+							</Ledger.EntryMark>
+							<Ledger.EntryTitle>Café Lumen</Ledger.EntryTitle>
+							<Ledger.EntryMeta>Eating out · Pending</Ledger.EntryMeta>
+							<Ledger.EntryAmount>
+								<Amount value={-340} currency="EUR" sign="ledger" />
+							</Ledger.EntryAmount>
+						</Ledger.Entry>
+						<Ledger.Entry href="#tx-2" current>
+							<Ledger.EntryMark>
+								<Mark letters="TR" hue={25} />
+							</Ledger.EntryMark>
+							<Ledger.EntryTitle>Tasca do Ribeiro</Ledger.EntryTitle>
+							<Ledger.EntryMeta>Eating out · Split 3 ways</Ledger.EntryMeta>
+							<Ledger.EntryAmount>
+								<Amount value={-5800} currency="EUR" sign="ledger" />
+							</Ledger.EntryAmount>
+							<Ledger.EntryAmountMeta>
 								You: <Amount value={-1933} currency="EUR" />
-							</>
-						}
-						href="#tx-2"
-						current
-					/>
+							</Ledger.EntryAmountMeta>
+						</Ledger.Entry>
+					</Ledger.Entries>
 				</Ledger.Day>
-				<Ledger.Day title="Yesterday">
-					<Ledger.Entry
-						mark={<Mark letters="AN" hue={150} />}
-						title="Atelier Norte"
-						meta="Income"
-						amount={<Amount value={210000} currency="EUR" sign="ledger" />}
-						href="#tx-3"
-					/>
+				<Ledger.Day>
+					<Ledger.DayHeader>
+						<Ledger.DayTitle>Yesterday</Ledger.DayTitle>
+					</Ledger.DayHeader>
+					<Ledger.Entries>
+						<Ledger.Entry href="#tx-3">
+							<Ledger.EntryMark>
+								<Mark letters="AN" hue={150} />
+							</Ledger.EntryMark>
+							<Ledger.EntryTitle>Atelier Norte</Ledger.EntryTitle>
+							<Ledger.EntryMeta>Income</Ledger.EntryMeta>
+							<Ledger.EntryAmount>
+								<Amount value={210000} currency="EUR" sign="ledger" />
+							</Ledger.EntryAmount>
+						</Ledger.Entry>
+					</Ledger.Entries>
 				</Ledger.Day>
 			</Ledger>
 		</div>

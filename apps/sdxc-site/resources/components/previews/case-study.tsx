@@ -11,18 +11,41 @@ import { is } from "@sdxc/u/size";
 import { CaseStudy } from "@sdxc/ui/landing";
 
 /** The source the page shows, matching the markup below. */
-const CODE = `<CaseStudy
-	index="01 / 03"
-	client="Harbour Line"
-	meta="River ferries · 2025 · 14 weeks"
-	title="A ferry that tells you the tram will wait"
-	scene={<DeparturesBoard />}
-	sceneLabel="The pier 3 board: the 08:22 to Hoboken reads “Tram 4 waits 3 min”"
-	plate="#0d1b2e"
-	problem="Riders changing from ferry to tram missed one connection in five."
-	built="One timetable service behind the pier boards, the rider app and tram dispatch."
-	result={{ value: "−31%", label: "missed connections over the first winter" }}
-/>`;
+const CODE = `<CaseStudy>
+	<CaseStudy.Head>
+		<CaseStudy.Index>01 / 03</CaseStudy.Index>
+		<CaseStudy.Client>Harbour Line</CaseStudy.Client>
+		<CaseStudy.Meta>River ferries · 2025 · 14 weeks</CaseStudy.Meta>
+	</CaseStudy.Head>
+	<CaseStudy.Plate
+		fill="#0d1b2e"
+		aria-label="The pier 3 board: the 08:22 to Hoboken reads “Tram 4 waits 3 min”"
+	>
+		<DeparturesBoard />
+	</CaseStudy.Plate>
+	<CaseStudy.Title>A ferry that tells you the tram will wait</CaseStudy.Title>
+	<CaseStudy.Facts>
+		<CaseStudy.Fact>
+			<CaseStudy.FactLabel>Problem</CaseStudy.FactLabel>
+			<CaseStudy.FactBody>
+				Riders changing from ferry to tram missed one connection in five.
+			</CaseStudy.FactBody>
+		</CaseStudy.Fact>
+		<CaseStudy.Fact>
+			<CaseStudy.FactLabel>What we built</CaseStudy.FactLabel>
+			<CaseStudy.FactBody>
+				One timetable service behind the pier boards, the rider app and tram dispatch.
+			</CaseStudy.FactBody>
+		</CaseStudy.Fact>
+		<CaseStudy.Fact>
+			<CaseStudy.FactLabel>Result</CaseStudy.FactLabel>
+			<CaseStudy.FactBody>
+				<CaseStudy.Figure>−31%</CaseStudy.Figure>
+				<span>missed connections over the first winter</span>
+			</CaseStudy.FactBody>
+		</CaseStudy.Fact>
+	</CaseStudy.Facts>
+</CaseStudy>`;
 
 /** The board's rows: departure, destination and the status riders read. */
 const ROWS = [
@@ -91,18 +114,41 @@ export default {
 	code: CODE,
 	render: () => (
 		<div mix={[is("full")]}>
-			<CaseStudy
-				index="01 / 03"
-				client="Harbour Line"
-				meta="River ferries · 2025 · 14 weeks"
-				title="A ferry that tells you the tram will wait"
-				scene={<DeparturesBoard />}
-				sceneLabel="The pier 3 board: the 08:22 to Hoboken reads “Tram 4 waits 3 min”"
-				plate="#0d1b2e"
-				problem="Riders changing from ferry to tram missed one connection in five."
-				built="One timetable service behind the pier boards, the rider app and tram dispatch."
-				result={{ value: "−31%", label: "missed connections over the first winter" }}
-			/>
+			<CaseStudy>
+				<CaseStudy.Head>
+					<CaseStudy.Index>01 / 03</CaseStudy.Index>
+					<CaseStudy.Client>Harbour Line</CaseStudy.Client>
+					<CaseStudy.Meta>River ferries · 2025 · 14 weeks</CaseStudy.Meta>
+				</CaseStudy.Head>
+				<CaseStudy.Plate
+					fill="#0d1b2e"
+					aria-label="The pier 3 board: the 08:22 to Hoboken reads “Tram 4 waits 3 min”"
+				>
+					<DeparturesBoard />
+				</CaseStudy.Plate>
+				<CaseStudy.Title>A ferry that tells you the tram will wait</CaseStudy.Title>
+				<CaseStudy.Facts>
+					<CaseStudy.Fact>
+						<CaseStudy.FactLabel>Problem</CaseStudy.FactLabel>
+						<CaseStudy.FactBody>
+							Riders changing from ferry to tram missed one connection in five.
+						</CaseStudy.FactBody>
+					</CaseStudy.Fact>
+					<CaseStudy.Fact>
+						<CaseStudy.FactLabel>What we built</CaseStudy.FactLabel>
+						<CaseStudy.FactBody>
+							One timetable service behind the pier boards, the rider app and tram dispatch.
+						</CaseStudy.FactBody>
+					</CaseStudy.Fact>
+					<CaseStudy.Fact>
+						<CaseStudy.FactLabel>Result</CaseStudy.FactLabel>
+						<CaseStudy.FactBody>
+							<CaseStudy.Figure>−31%</CaseStudy.Figure>
+							<span>missed connections over the first winter</span>
+						</CaseStudy.FactBody>
+					</CaseStudy.Fact>
+				</CaseStudy.Facts>
+			</CaseStudy>
 		</div>
 	),
 };

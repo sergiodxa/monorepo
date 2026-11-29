@@ -17,6 +17,7 @@ import { FareCalendar } from "@sdxc/ui/travel/fare-calendar";
 import { FareOptions } from "@sdxc/ui/travel/fare-options";
 import { FlightItinerary } from "@sdxc/ui/travel/flight-itinerary";
 import { FlightOption } from "@sdxc/ui/travel/flight-option";
+import { FlightRoute, FlightSegment } from "@sdxc/ui/travel/flight-segment";
 import { PriceBreakdown } from "@sdxc/ui/travel/price-breakdown";
 import { SeatMap } from "@sdxc/ui/travel/seat-map";
 
@@ -137,11 +138,11 @@ function Segments(handle: Handle<{ option: Option; cabin?: string }>) {
 				let wait = Math.round((segment.departs - previous.arrives) / 60_000);
 				let airport = findAirport(segment.from)!;
 				parts.push(
-					<FlightItinerary.Layover
-						tone={wait < 75 || wait > 360 ? "warning" : "default"}
-						note={wait < 75 ? "Short connection" : undefined}
-					>
+					<FlightItinerary.Layover tone={wait < 75 || wait > 360 ? "warning" : "default"}>
 						{formatMinutes(wait)} layover in {airport.code} {airport.city}
+						{wait < 75 ? (
+							<FlightItinerary.LayoverNote>Short connection</FlightItinerary.LayoverNote>
+						) : null}
 					</FlightItinerary.Layover>,
 				);
 			}
@@ -158,26 +159,101 @@ function SegmentLine(handle: Handle<{ segment: Segment; cabin?: string }>) {
 		let from = findAirport(segment.from)!;
 		let to = findAirport(segment.to)!;
 		return (
-			<FlightItinerary.Segment
-				airline={findAirline(segment.airline)?.name ?? segment.airline}
-				mark={<AirlineMark code={segment.airline} size={1.5} />}
-				flightNumber={segment.flight}
-				aircraft={segment.aircraft}
-				cabin={cabin}
-				departure={{
-					time: clock(segment.departs, from.code),
-					code: from.code,
-					city: from.city,
-					dateTime: new Date(segment.departs).toISOString(),
-				}}
-				arrival={{
-					time: clock(segment.arrives, to.code),
-					code: to.code,
-					city: to.city,
-					dateTime: new Date(segment.arrives).toISOString(),
-				}}
-				duration={formatMinutes(Math.round((segment.arrives - segment.departs) / 60_000))}
-			/>
+			<FlightItinerary.Segment>
+				<FlightSegment>
+					<FlightSegment.Carrier>
+						<FlightSegment.Mark>
+							<AirlineMark code={segment.airline} size={1.5} />
+						</FlightSegment.Mark>
+						<FlightSegment.Airline>
+							{findAirline(segment.airline)?.name ?? segment.airline}
+						</FlightSegment.Airline>
+						<FlightSegment.Number>{segment.flight}</FlightSegment.Number>
+					</FlightSegment.Carrier>
+					<FlightRoute>
+						<RouteEnd
+							time={clock(segment.departs, from.code)}
+							dateTime={new Date(segment.departs).toISOString()}
+							code={from.code}
+							city={from.city}
+						/>
+						<FlightRoute.Path>
+							<FlightRoute.Duration>
+								{formatMinutes(Math.round((segment.arrives - segment.departs) / 60_000))}
+							</FlightRoute.Duration>
+							<FlightRoute.Track />
+						</FlightRoute.Path>
+						<RouteEnd
+							time={clock(segment.arrives, to.code)}
+							dateTime={new Date(segment.arrives).toISOString()}
+							code={to.code}
+							city={to.city}
+						/>
+					</FlightRoute>
+					<FlightSegment.Meta>
+						<FlightSegment.MetaItem>{segment.aircraft}</FlightSegment.MetaItem>
+						{cabin === undefined ? null : <FlightSegment.MetaItem>{cabin}</FlightSegment.MetaItem>}
+					</FlightSegment.Meta>
+				</FlightSegment>
+			</FlightItinerary.Segment>
+		);
+	};
+}
+
+/** One end of a route: the local time over the airport code and, when known, its city. */
+function RouteEnd(
+	handle: Handle<{
+		time: string;
+		dateTime?: string;
+		code: string;
+		city?: string;
+		dayOffset?: string;
+	}>,
+) {
+	return () => {
+		let { city, code, dateTime, dayOffset, time } = handle.props;
+		return (
+			<FlightRoute.End>
+				<FlightRoute.Time dateTime={dateTime}>
+					{time}
+					{dayOffset === undefined ? null : (
+						<FlightRoute.DayOffset label="arrives the next day">{dayOffset}</FlightRoute.DayOffset>
+					)}
+				</FlightRoute.Time>
+				<FlightRoute.Place>
+					<FlightRoute.Code>{code}</FlightRoute.Code>
+					{city}
+				</FlightRoute.Place>
+			</FlightRoute.End>
+		);
+	};
+}
+
+/** A whole journey on one line: both ends, its duration, a dot per stop and the stops in words. */
+function JourneyRoute(handle: Handle<{ option: Option; city?: boolean; stopsLabel?: boolean }>) {
+	return () => {
+		let { city = false, option, stopsLabel = true } = handle.props;
+		let first = option.segments[0]!;
+		let last = option.segments.at(-1)!;
+		return (
+			<FlightRoute>
+				<RouteEnd
+					time={clock(first.departs, first.from)}
+					code={first.from}
+					city={city ? findAirport(first.from)!.city : undefined}
+				/>
+				<FlightRoute.Path stops={option.segments.length - 1}>
+					<FlightRoute.Duration>{formatMinutes(journeyMinutes(option))}</FlightRoute.Duration>
+					<FlightRoute.Track />
+					{stopsLabel ? <FlightRoute.Stops>{stopsText(option)}</FlightRoute.Stops> : null}
+				</FlightRoute.Path>
+				<RouteEnd
+					time={clock(last.arrives, last.to)}
+					code={last.to}
+					city={city ? findAirport(last.to)!.city : undefined}
+					dayOffset={dayOffset(option)}
+				/>
+			</FlightRoute>
 		);
 	};
 }
@@ -189,30 +265,25 @@ function Journey(
 	return () => {
 		let { cabin, open, option, title } = handle.props;
 		let first = option.segments[0]!;
-		let last = option.segments.at(-1)!;
+		let airline = findAirline(first.airline)?.name;
 		return (
-			<FlightItinerary
-				title={title}
-				airline={findAirline(first.airline)?.name}
-				departure={{
-					time: clock(first.departs, first.from),
-					code: first.from,
-					city: findAirport(first.from)!.city,
-				}}
-				arrival={{
-					time: clock(last.arrives, last.to),
-					code: last.to,
-					city: findAirport(last.to)!.city,
-				}}
-				duration={formatMinutes(journeyMinutes(option))}
-				stops={option.segments.length - 1}
-				stopsLabel={stopsText(option)}
-				dayOffset={dayOffset(option)}
-				dayOffsetLabel="arrives the next day"
-				toggleLabel="Flight details"
-				open={open}
-			>
-				<Segments option={option} cabin={cabin} />
+			<FlightItinerary>
+				<FlightItinerary.Header>
+					{title === undefined ? null : <FlightItinerary.Title>{title}</FlightItinerary.Title>}
+					{airline === undefined ? null : (
+						<FlightItinerary.Airline>{airline}</FlightItinerary.Airline>
+					)}
+					<FlightItinerary.Totals>
+						{stopsText(option)} · {formatMinutes(journeyMinutes(option))}
+					</FlightItinerary.Totals>
+				</FlightItinerary.Header>
+				<JourneyRoute option={option} city stopsLabel={false} />
+				<FlightItinerary.Details open={open}>
+					<FlightItinerary.Toggle>Flight details</FlightItinerary.Toggle>
+					<FlightItinerary.Legs>
+						<Segments option={option} cabin={cabin} />
+					</FlightItinerary.Legs>
+				</FlightItinerary.Details>
 			</FlightItinerary>
 		);
 	};
@@ -797,50 +868,49 @@ export default function FlightsPage(handle: Handle<{ ctx: Screen }>) {
 								>
 									{options.map((option) => {
 										let first = option.segments[0]!;
-										let last = option.segments.at(-1)!;
 										return (
 											<li>
-												<FlightOption
-													price={money(option.price)}
-													priceDetail={
-														search.trip === "round" ? "per adult, each way" : "per adult"
-													}
-													featured={option.id === marks.cheapest}
-													badges={
-														<>
-															{option.id === marks.cheapest ? (
-																<Badge color="success">Cheapest</Badge>
-															) : null}
-															{option.id === marks.fastest ? (
-																<Badge color="brand">Fastest</Badge>
-															) : null}
-														</>
-													}
-													action={
-														<a
-															href={flightsHref(
-																"flights",
-																{ ...search, picks: [...search.picks, option.id] },
-																false,
-															)}
-															mix={primaryButton()}
-															aria-label={`Select ${first.flight} at ${clock(first.departs, first.from)}`}
-														>
-															Select
-														</a>
-													}
-												>
-													<FlightOption.Journey
-														airline={findAirline(first.airline)?.name ?? first.airline}
-														mark={<AirlineMark code={first.airline} />}
-														departure={{ time: clock(first.departs, first.from), code: first.from }}
-														arrival={{ time: clock(last.arrives, last.to), code: last.to }}
-														duration={formatMinutes(journeyMinutes(option))}
-														stops={option.segments.length - 1}
-														stopsLabel={stopsText(option)}
-														dayOffset={dayOffset(option)}
-														dayOffsetLabel="arrives the next day"
-													/>
+												<FlightOption featured={option.id === marks.cheapest}>
+													<FlightOption.Badges>
+														{option.id === marks.cheapest ? (
+															<Badge color="success">Cheapest</Badge>
+														) : null}
+														{option.id === marks.fastest ? (
+															<Badge color="brand">Fastest</Badge>
+														) : null}
+													</FlightOption.Badges>
+													<FlightOption.Journeys>
+														<FlightOption.Journey>
+															<FlightOption.Carrier>
+																<FlightOption.Mark>
+																	<AirlineMark code={first.airline} />
+																</FlightOption.Mark>
+																<FlightOption.Airline>
+																	{findAirline(first.airline)?.name ?? first.airline}
+																</FlightOption.Airline>
+															</FlightOption.Carrier>
+															<JourneyRoute option={option} />
+														</FlightOption.Journey>
+													</FlightOption.Journeys>
+													<FlightOption.Price>
+														<FlightOption.Amount>{money(option.price)}</FlightOption.Amount>
+														<FlightOption.PriceDetail>
+															{search.trip === "round" ? "per adult, each way" : "per adult"}
+														</FlightOption.PriceDetail>
+														<FlightOption.Action>
+															<a
+																href={flightsHref(
+																	"flights",
+																	{ ...search, picks: [...search.picks, option.id] },
+																	false,
+																)}
+																mix={primaryButton()}
+																aria-label={`Select ${first.flight} at ${clock(first.departs, first.from)}`}
+															>
+																Select
+															</a>
+														</FlightOption.Action>
+													</FlightOption.Price>
 												</FlightOption>
 											</li>
 										);
@@ -1058,24 +1128,34 @@ export function FaresPage(handle: Handle<{ ctx: Screen }>) {
 						.map(([name, value]) => (
 							<input type="hidden" name={name} value={value} />
 						))}
-					<FareOptions legend="Fare" name="fare" statusLabels={STATUS_LABELS}>
-						{FARE_CLASSES.map((fare) => {
-							let total = picked.reduce((sum, option) => sum + farePrice(option, fare.id), 0);
-							return (
-								<FareOptions.Option
-									value={fare.id}
-									title={fare.name}
-									price={money(total)}
-									priceDetail={`per adult, ${picked.length === 1 ? "one flight" : `${picked.length} flights`}`}
-									features={fare.features.map((feature) => ({
-										label: feature.label,
-										included: feature.included,
-									}))}
-									ribbon={fare.id === "standard" ? "Most picked" : undefined}
-									checked={search.fare === fare.id}
-								/>
-							);
-						})}
+					<FareOptions name="fare" statusLabels={STATUS_LABELS}>
+						<FareOptions.Legend>Fare</FareOptions.Legend>
+						<FareOptions.List>
+							{FARE_CLASSES.map((fare) => {
+								let total = picked.reduce((sum, option) => sum + farePrice(option, fare.id), 0);
+								return (
+									<FareOptions.Option value={fare.id} checked={search.fare === fare.id}>
+										{fare.id === "standard" ? (
+											<FareOptions.Ribbon>Most picked</FareOptions.Ribbon>
+										) : null}
+										<FareOptions.Title>{fare.name}</FareOptions.Title>
+										<FareOptions.Price>
+											{money(total)}
+											<FareOptions.PriceDetail>
+												{`per adult, ${picked.length === 1 ? "one flight" : `${picked.length} flights`}`}
+											</FareOptions.PriceDetail>
+										</FareOptions.Price>
+										<FareOptions.Features>
+											{fare.features.map((feature) => (
+												<FareOptions.Feature included={feature.included}>
+													{feature.label}
+												</FareOptions.Feature>
+											))}
+										</FareOptions.Features>
+									</FareOptions.Option>
+								);
+							})}
+						</FareOptions.List>
 					</FareOptions>
 					<p mix={[raw({ margin: "0", color: "var(--ui-neutral-fg-muted)" })]}>
 						{travellers} {travellers === 1 ? "traveller" : "travellers"} · taxes and airport charges
@@ -1165,15 +1245,13 @@ export function SeatsPage(handle: Handle<{ ctx: Screen }>) {
 					{seats.map((seat) => (
 						<input type="hidden" name="seat" value={seat} />
 					))}
-					<SeatMap.Legend
-						items={[
-							{ swatch: "available", label: "Available" },
-							{ swatch: "selected", label: "Your seat" },
-							{ swatch: "taken", label: "Taken" },
-							{ swatch: "extra-legroom", label: "Extra legroom" },
-							{ swatch: "exit", label: "Exit row" },
-						]}
-					/>
+					<SeatMap.Legend>
+						<SeatMap.LegendItem swatch="available">Available</SeatMap.LegendItem>
+						<SeatMap.LegendItem swatch="selected">Your seat</SeatMap.LegendItem>
+						<SeatMap.LegendItem swatch="taken">Taken</SeatMap.LegendItem>
+						<SeatMap.LegendItem swatch="extra-legroom">Extra legroom</SeatMap.LegendItem>
+						<SeatMap.LegendItem swatch="exit">Exit row</SeatMap.LegendItem>
+					</SeatMap.Legend>
 					<div mix={[raw({ maxBlockSize: "70dvh", overflow: "auto", borderRadius: "1rem" })]}>
 						<SeatMap
 							rows={cabin.rows.map((row) => ({
@@ -1438,16 +1516,19 @@ export function FlightCheckout(handle: Handle<FlightCheckout.Props>) {
 								</span>
 							</div>
 						))}
-						<PriceBreakdown note="Prices in US dollars for the whole party.">
-							{quote.lines.map((line) => (
-								<PriceBreakdown.Line
-									label={line.label}
-									detail={line.detail}
-									amount={money(line.cents)}
-									line={line.key}
-								/>
-							))}
-							<PriceBreakdown.Total label="Total" amount={money(quote.total)} />
+						<PriceBreakdown>
+							<PriceBreakdown.Lines>
+								{quote.lines.map((line) => (
+									<PriceBreakdown.Line amount={money(line.cents)} line={line.key}>
+										{line.label}
+										{line.detail === undefined ? null : (
+											<PriceBreakdown.Detail>{line.detail}</PriceBreakdown.Detail>
+										)}
+									</PriceBreakdown.Line>
+								))}
+								<PriceBreakdown.Total amount={money(quote.total)}>Total</PriceBreakdown.Total>
+							</PriceBreakdown.Lines>
+							<PriceBreakdown.Note>Prices in US dollars for the whole party.</PriceBreakdown.Note>
 						</PriceBreakdown>
 					</aside>
 				</form>

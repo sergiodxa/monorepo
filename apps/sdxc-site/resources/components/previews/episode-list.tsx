@@ -12,27 +12,24 @@ import { EpisodeList } from "@sdxc/ui/video";
 
 /** The source the page shows, matching the markup below apart from the drawn stills. */
 const CODE = `<EpisodeList aria-label="Tidewater, season 1">
-	<EpisodeList.Item
-		href="/watch/tidewater/1-1"
-		number={1}
-		title="Last Ferry"
-		still={<img src="/stills/tidewater-101.jpg" alt="" />}
-		duration="52m"
-		synopsis="The year's final crossing docks one passenger short."
-		progress={1}
-		progressLabel="Watched"
-	/>
+	<EpisodeList.Item href="/watch/tidewater/1-1" number={1} progress={1} progressLabel="Watched">
+		<EpisodeList.Still><img src="/stills/tidewater-101.jpg" alt="" /></EpisodeList.Still>
+		<EpisodeList.Title>Last Ferry</EpisodeList.Title>
+		<EpisodeList.Duration>52m</EpisodeList.Duration>
+		<EpisodeList.Synopsis>The year's final crossing docks one passenger short.</EpisodeList.Synopsis>
+	</EpisodeList.Item>
 	<EpisodeList.Item
 		href="/watch/tidewater/1-2"
 		number={2}
-		title="Slack Water"
-		still={<img src="/stills/tidewater-102.jpg" alt="" />}
-		duration="47m"
-		synopsis="A diver finds a car where the old pier used to stand."
 		progress={0.35}
 		progressLabel="35% watched"
 		current
-	/>
+	>
+		<EpisodeList.Still><img src="/stills/tidewater-102.jpg" alt="" /></EpisodeList.Still>
+		<EpisodeList.Title>Slack Water</EpisodeList.Title>
+		<EpisodeList.Duration>47m</EpisodeList.Duration>
+		<EpisodeList.Synopsis>A diver finds a car where the old pier used to stand.</EpisodeList.Synopsis>
+	</EpisodeList.Item>
 </EpisodeList>`;
 
 /** The season's episodes. */
@@ -70,8 +67,11 @@ export default {
 				<EpisodeList.Item
 					href={`#episode-${index + 1}`}
 					number={index + 1}
-					title={episode.title}
-					still={
+					progress={episode.progress}
+					progressLabel={episode.progress === 1 ? "Watched" : "35% watched"}
+					current={index === 1}
+				>
+					<EpisodeList.Still>
 						<span
 							mix={[
 								raw({
@@ -79,13 +79,11 @@ export default {
 								}),
 							]}
 						/>
-					}
-					duration={`${episode.minutes}m`}
-					synopsis={episode.synopsis}
-					progress={episode.progress}
-					progressLabel={episode.progress === 1 ? "Watched" : "35% watched"}
-					current={index === 1}
-				/>
+					</EpisodeList.Still>
+					<EpisodeList.Title>{episode.title}</EpisodeList.Title>
+					<EpisodeList.Duration>{`${episode.minutes}m`}</EpisodeList.Duration>
+					<EpisodeList.Synopsis>{episode.synopsis}</EpisodeList.Synopsis>
+				</EpisodeList.Item>
 			))}
 		</EpisodeList>
 	),

@@ -14,11 +14,12 @@ import { minIs } from "@sdxc/u/size";
 import { font } from "@sdxc/u/typography";
 import { Badge, HeadingScope } from "@sdxc/ui";
 import { Empty } from "@sdxc/ui/app/empty";
-import { FilterBar } from "@sdxc/ui/app/filter-bar";
 import { PageHeader } from "@sdxc/ui/app/page-header";
 import { Table } from "@sdxc/ui/app/table";
 
 import type { DemoAppRequest } from "~/resources/views/demo-apps";
+
+import { DemoFilterBar } from "~/resources/components/demo-list-bars";
 
 import type { Incident } from "./data";
 
@@ -64,9 +65,12 @@ export default function Incidents(handle: Handle<Incidents.Props>) {
 
 		return (
 			<div mix={[vstack({ gap: 4, align: "stretch" }), minIs(0)]}>
-				<PageHeader title={COPY.incidents.title} description={COPY.incidents.description} />
+				<PageHeader>
+					<PageHeader.Title>{COPY.incidents.title}</PageHeader.Title>
+					<PageHeader.Description>{COPY.incidents.description}</PageHeader.Description>
+				</PageHeader>
 				<HeadingScope level={2}>
-					<FilterBar
+					<DemoFilterBar
 						prefetch="intent"
 						id="pulse-incidents"
 						url={url}
@@ -94,9 +98,7 @@ export default function Incidents(handle: Handle<Incidents.Props>) {
 										<Table.Column>{COPY.incidents.columns.service}</Table.Column>
 										<Table.Column>{COPY.incidents.columns.severity}</Table.Column>
 										<Table.Column>{COPY.incidents.columns.status}</Table.Column>
-										<Table.Column sortDirection="descending">
-											{COPY.incidents.columns.started}
-										</Table.Column>
+										<Table.Column>{COPY.incidents.columns.started}</Table.Column>
 										<Table.Column numeric>{COPY.incidents.columns.duration}</Table.Column>
 									</Table.Row>
 								</Table.Header>

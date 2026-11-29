@@ -113,23 +113,19 @@ export const ServicesTable = clientEntry(
 						<Table.Header>
 							<Table.Row>
 								<Table.SelectAll label={labels.selectAll} />
-								<Table.Column href={sort.name.href} sortDirection={sort.name.direction}>
-									{labels.columns.name}
+								<Table.Column sortDirection={sort.name.direction ?? "none"}>
+									<Table.SortLink href={sort.name.href}>{labels.columns.name}</Table.SortLink>
 								</Table.Column>
-								<Table.Column href={sort.status.href} sortDirection={sort.status.direction}>
-									{labels.columns.status}
+								<Table.Column sortDirection={sort.status.direction ?? "none"}>
+									<Table.SortLink href={sort.status.href}>{labels.columns.status}</Table.SortLink>
 								</Table.Column>
-								<Table.Column
-									numeric
-									href={sort.latency.href}
-									sortDirection={sort.latency.direction}
-								>
-									{labels.columns.latency}
+								<Table.Column numeric sortDirection={sort.latency.direction ?? "none"}>
+									<Table.SortLink href={sort.latency.href}>{labels.columns.latency}</Table.SortLink>
 								</Table.Column>
 								<Table.Column>{labels.columns.trend}</Table.Column>
 								<Table.Column>{labels.columns.uptime}</Table.Column>
-								<Table.Column href={sort.checked.href} sortDirection={sort.checked.direction}>
-									{labels.columns.checked}
+								<Table.Column sortDirection={sort.checked.direction ?? "none"}>
+									<Table.SortLink href={sort.checked.href}>{labels.columns.checked}</Table.SortLink>
 								</Table.Column>
 								<Table.ActionsColumn label={labels.columns.actions} />
 							</Table.Row>
@@ -166,8 +162,9 @@ export const ServicesTable = clientEntry(
 											domain={sparklineDomain(row.latency)}
 											label={row.trend.aria}
 											tone={row.trend.tone}
-											state={row.trend.label}
-										/>
+										>
+											<Sparkline.State>{row.trend.label}</Sparkline.State>
+										</Sparkline>
 									</Table.Cell>
 									<Table.Cell mix={[minIs("14rem")]}>
 										<StatusStrip

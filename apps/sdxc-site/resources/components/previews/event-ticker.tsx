@@ -13,7 +13,6 @@ import { EventTicker } from "@sdxc/ui/landing";
 const CODE = `<EventTicker
 	aria-label="Recent checkout checks, newest first"
 	pauseLabel="Pause the animation"
-	title="Checkout, every 5 minutes"
 	statusLabels={{ ok: "Passed", warn: "Slow", fail: "Failed", pending: "Running" }}
 	rows={[
 		{ time: "09:25", label: "Checkout", status: "ok", detail: "4 steps in 1.2s" },
@@ -33,8 +32,10 @@ const CODE = `<EventTicker
 			flipTo: { status: "ok", detail: "4 steps in 1.3s" },
 		},
 	]}
-	footnote="A failure pages the on-call with the step that broke"
-/>`;
+>
+	<EventTicker.Title>Checkout, every 5 minutes</EventTicker.Title>
+	<EventTicker.Footnote>A failure pages the on-call with the step that broke</EventTicker.Footnote>
+</EventTicker>`;
 
 /** What the preview registry reads: the source to show, and the ticker to draw. */
 export default {
@@ -45,7 +46,6 @@ export default {
 			<EventTicker
 				aria-label="Recent checkout checks, newest first"
 				pauseLabel="Pause the animation"
-				title="Checkout, every 5 minutes"
 				statusLabels={{ ok: "Passed", warn: "Slow", fail: "Failed", pending: "Running" }}
 				rows={[
 					{ time: "09:25", label: "Checkout", status: "ok", detail: "4 steps in 1.2s" },
@@ -65,8 +65,12 @@ export default {
 						flipTo: { status: "ok", detail: "4 steps in 1.3s" },
 					},
 				]}
-				footnote="A failure pages the on-call with the step that broke"
-			/>
+			>
+				<EventTicker.Title>Checkout, every 5 minutes</EventTicker.Title>
+				<EventTicker.Footnote>
+					A failure pages the on-call with the step that broke
+				</EventTicker.Footnote>
+			</EventTicker>
 		</div>
 	),
 };

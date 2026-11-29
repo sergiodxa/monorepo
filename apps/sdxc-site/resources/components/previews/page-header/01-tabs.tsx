@@ -10,43 +10,53 @@ import { Badge, Button } from "@sdxc/ui";
 import { PageHeader } from "@sdxc/ui/app/page-header";
 
 /** The source the page shows, matching the markup below. */
-const CODE = `<PageHeader
-	crumbsLabel="Breadcrumb"
-	crumbs={[{ label: "Monitors", href: "/monitors" }, { label: "checkout-api" }]}
-	title="checkout-api"
-	status={<Badge color="success" variant="secondary">Up</Badge>}
-	primaryAction={<Button>Edit monitor</Button>}
-	tabsLabel="Monitor views"
-	tabs={[
-		{ href: "/monitors/42", label: "Overview", current: true },
-		{ href: "/monitors/42/incidents", label: "Incidents", count: 3 },
-		{ href: "/monitors/42/checks", label: "Check log" },
-		{ href: "/monitors/42/settings", label: "Settings" },
-	]}
-/>`;
+const CODE = `<PageHeader>
+	<PageHeader.Crumbs aria-label="Breadcrumb">
+		<PageHeader.Crumb href="/monitors">Monitors</PageHeader.Crumb>
+		<PageHeader.Crumb current>checkout-api</PageHeader.Crumb>
+	</PageHeader.Crumbs>
+	<PageHeader.Parent href="/monitors">Monitors</PageHeader.Parent>
+	<PageHeader.Title>checkout-api</PageHeader.Title>
+	<PageHeader.Status><Badge color="success" variant="secondary">Up</Badge></PageHeader.Status>
+	<PageHeader.Actions><Button>Edit monitor</Button></PageHeader.Actions>
+	<PageHeader.Tabs aria-label="Monitor views">
+		<PageHeader.Tab href="/monitors/42" current>Overview</PageHeader.Tab>
+		<PageHeader.Tab href="/monitors/42/incidents" count={3}>Incidents</PageHeader.Tab>
+		<PageHeader.Tab href="/monitors/42/checks">Check log</PageHeader.Tab>
+		<PageHeader.Tab href="/monitors/42/settings">Settings</PageHeader.Tab>
+	</PageHeader.Tabs>
+</PageHeader>`;
 
 /** What the preview registry reads: the title, the source to show, and the header to draw. */
 export default {
 	title: "With tabs and counts",
 	code: CODE,
 	render: () => (
-		<PageHeader
-			crumbsLabel="Breadcrumb"
-			crumbs={[{ label: "Monitors", href: "#monitors" }, { label: "checkout-api" }]}
-			title="checkout-api"
-			status={
+		<PageHeader>
+			<PageHeader.Crumbs aria-label="Breadcrumb">
+				<PageHeader.Crumb href="#monitors">Monitors</PageHeader.Crumb>
+				<PageHeader.Crumb current>checkout-api</PageHeader.Crumb>
+			</PageHeader.Crumbs>
+			<PageHeader.Parent href="#monitors">Monitors</PageHeader.Parent>
+			<PageHeader.Title>checkout-api</PageHeader.Title>
+			<PageHeader.Status>
 				<Badge color="success" variant="secondary">
 					Up
 				</Badge>
-			}
-			primaryAction={<Button size="sm">Edit monitor</Button>}
-			tabsLabel="Monitor views"
-			tabs={[
-				{ href: "#overview", label: "Overview", current: true },
-				{ href: "#incidents", label: "Incidents", count: 3 },
-				{ href: "#checks", label: "Check log" },
-				{ href: "#settings", label: "Settings" },
-			]}
-		/>
+			</PageHeader.Status>
+			<PageHeader.Actions>
+				<Button size="sm">Edit monitor</Button>
+			</PageHeader.Actions>
+			<PageHeader.Tabs aria-label="Monitor views">
+				<PageHeader.Tab href="#overview" current>
+					Overview
+				</PageHeader.Tab>
+				<PageHeader.Tab href="#incidents" count={3}>
+					Incidents
+				</PageHeader.Tab>
+				<PageHeader.Tab href="#checks">Check log</PageHeader.Tab>
+				<PageHeader.Tab href="#settings">Settings</PageHeader.Tab>
+			</PageHeader.Tabs>
+		</PageHeader>
 	),
 };

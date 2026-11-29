@@ -22,16 +22,20 @@ import { Wordmark } from "~/resources/views/demos/hollyhock/art";
  */
 export const PHONE = { label: "(555) 555-0142", href: "tel:+15555550142" } as const;
 
-/** The header's sections, in the order the page reaches them. */
-const NAV: Header.Link[] = [
-	{ label: "Today's bake", href: "#today" },
-	{ label: "Menu", href: "#menu" },
-	{ label: "Hours", href: "#hours" },
-	{ label: "Find us", href: "#visit" },
-];
+/** A footer link and where it lands. */
+interface FooterLink {
+	label: string;
+	href: string;
+}
+
+/** A footer column: a heading over its links. */
+interface FooterColumn {
+	title: string;
+	links: FooterLink[];
+}
 
 /** The footer's columns, each a title over links to this page's sections or a way to reach us. */
-const FOOTER_COLUMNS: Footer.Column[] = [
+const FOOTER_COLUMNS: FooterColumn[] = [
 	{
 		title: "Visit",
 		links: [
@@ -69,9 +73,9 @@ const FOOTER_COLUMNS: Footer.Column[] = [
 ];
 
 /**
- * The sticky header: the mark and name, four section links from the `lg` container up, the
- * phone number as a quiet action and the pickup order as the one call. The phone sheet
- * closes as soon as a link in it is followed.
+ * The sticky header: the mark and name, four section links in page order from the `lg`
+ * container up, the phone number as a quiet action and the pickup order as the one call.
+ * The phone sheet closes as soon as a link in it is followed.
  *
  * @returns The render function producing the header.
  */
@@ -83,7 +87,8 @@ export function SiteHeader() {
 			navLabel="Sections"
 			menuLabel="Open sections"
 			closeLabel="Close sections"
-			brand={
+		>
+			<Header.Brand>
 				<a
 					href="#top"
 					aria-label="Hollyhock Bakery, back to top"
@@ -91,12 +96,23 @@ export function SiteHeader() {
 				>
 					<Wordmark />
 				</a>
-			}
-			items={NAV}
-			actions={[{ label: `Call ${PHONE.label}`, href: PHONE.href }]}
-			cta={{ label: "Order ahead", href: "#order" }}
-			sheet={<DialogDismiss />}
-		/>
+			</Header.Brand>
+			<Header.Nav>
+				<Header.Link href="#today">Today's bake</Header.Link>
+				<Header.Link href="#menu">Menu</Header.Link>
+				<Header.Link href="#hours">Hours</Header.Link>
+				<Header.Link href="#visit">Find us</Header.Link>
+			</Header.Nav>
+			<Header.Actions>
+				<Header.Action href={PHONE.href}>{`Call ${PHONE.label}`}</Header.Action>
+				<Header.Action href="#order" variant="primary">
+					Order ahead
+				</Header.Action>
+			</Header.Actions>
+			<Header.Sheet>
+				<DialogDismiss />
+			</Header.Sheet>
+		</Header>
 	);
 }
 
@@ -108,31 +124,49 @@ export function SiteHeader() {
  */
 export function SiteFooter() {
 	return () => (
-		<Footer
-			label="Hollyhock Bakery"
-			brand={
-				<a
-					href="#top"
-					aria-label="Hollyhock Bakery, back to top"
-					mix={[raw({ textDecoration: "none" })]}
-				>
-					<Wordmark />
-				</a>
-			}
-			tagline="The corner bakery on Alder Street. Sourdough, buns and pies, baked through the night by Rosa, Mateo and a mixer called Big Dough."
-			columns={FOOTER_COLUMNS}
-			legal={
-				<>
+		<Footer>
+			<Footer.Label>Hollyhock Bakery</Footer.Label>
+			<Footer.Brand>
+				<Footer.Mark>
+					<a
+						href="#top"
+						aria-label="Hollyhock Bakery, back to top"
+						mix={[raw({ textDecoration: "none" })]}
+					>
+						<Wordmark />
+					</a>
+				</Footer.Mark>
+				<Footer.Tagline>
+					The corner bakery on Alder Street. Sourdough, buns and pies, baked through the night by
+					Rosa, Mateo and a mixer called Big Dough.
+				</Footer.Tagline>
+			</Footer.Brand>
+			<Footer.Columns>
+				{FOOTER_COLUMNS.map((column) => (
+					<Footer.Column>
+						<Footer.ColumnTitle>{column.title}</Footer.ColumnTitle>
+						<Footer.ColumnList>
+							{column.links.map((link) => (
+								<Footer.ColumnLink href={link.href}>{link.label}</Footer.ColumnLink>
+							))}
+						</Footer.ColumnList>
+					</Footer.Column>
+				))}
+			</Footer.Columns>
+			<Footer.Bottom>
+				<Footer.Legal>
 					<p mix={[text("sm"), leading("normal")]}>
 						© 2026 Hollyhock Bakery. A demo landing; Hollyhock is not a real bakery.
 					</p>
 					<a href="#questions" mix={[fg("neutral"), hover(fg("neutral.emphasis"))]}>
 						Allergens
 					</a>
-				</>
-			}
-			wordmark={<GiantWordmark />}
-		/>
+				</Footer.Legal>
+			</Footer.Bottom>
+			<Footer.Wordmark>
+				<GiantWordmark />
+			</Footer.Wordmark>
+		</Footer>
 	);
 }
 

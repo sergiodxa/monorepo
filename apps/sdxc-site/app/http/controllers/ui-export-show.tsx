@@ -125,27 +125,30 @@ export default createAction(routes.api.uiExport, async (ctx) => {
 			>
 				<article mix={[mf("h-entry"), vstack({ gap: 10, align: "stretch" })]}>
 					<header mix={[vstack({ gap: 4, align: "stretch" })]}>
-						<DocsPageHeader
-							crumbs={[
-								{ label: "API", href: routes.api.index.href() },
-								{ label: "@sdxc/ui", href: routes.api.show.href({ name: "ui" }) },
-								{ label: reference.name },
-							]}
-							title={<EntryTitle href={activePath}>{reference.name}</EntryTitle>}
-							mono
-							description={
+						<DocsPageHeader>
+							<DocsPageHeader.Crumbs>
+								<DocsPageHeader.Crumb href={routes.api.index.href()}>API</DocsPageHeader.Crumb>
+								<DocsPageHeader.Crumb href={routes.api.show.href({ name: "ui" })}>
+									@sdxc/ui
+								</DocsPageHeader.Crumb>
+								<DocsPageHeader.Crumb current>{reference.name}</DocsPageHeader.Crumb>
+							</DocsPageHeader.Crumbs>
+							<DocsPageHeader.Title mono>
+								<EntryTitle href={activePath}>{reference.name}</EntryTitle>
+							</DocsPageHeader.Title>
+							<DocsPageHeader.Description>
 								<EntrySummary>
 									<ReferenceProse>{toHeadline(reference.summary)}</ReferenceProse>
 								</EntrySummary>
-							}
-							actions={
+							</DocsPageHeader.Description>
+							<DocsPageHeader.Meta>
 								<PageActions
 									markdownHref={markdownHref}
 									markdownUrl={absoluteUrl(markdownHref)}
 									sourceUrl={`${CATALOGUE_SOURCE_BASE}ui/src/${reference.subpath}/${reference.module}.ts`}
 								/>
-							}
-						/>
+							</DocsPageHeader.Meta>
+						</DocsPageHeader>
 						<CodeBlock
 							language="tsx"
 							labels={CODE_LABELS}

@@ -15,10 +15,9 @@ import { raw } from "@sdxc/u/general";
 import { font, tabularNums, text, weight } from "@sdxc/u/typography";
 import { HeadingScope, RelativeTime } from "@sdxc/ui";
 import { paramValues } from "@sdxc/ui/app";
-import { AutoRefresh } from "@sdxc/ui/app/auto-refresh";
 import { Empty } from "@sdxc/ui/app/empty";
-import { FilterBar } from "@sdxc/ui/app/filter-bar";
 
+import { DemoAutoRefresh, DemoFilterBar } from "~/resources/components/demo-list-bars";
 import { DEMO_APP_TOAST_PARAM } from "~/resources/views/demo-apps";
 
 import type { Run, RunStatus } from "../seed/actions";
@@ -273,7 +272,10 @@ function RunsBody(handle: Handle<RunsBody.Props>) {
 		let { now, runs, shown } = handle.props;
 		if (runs.length === 0) {
 			return (
-				<Empty kind="first-run" icon={<CirclePlayIcon />}>
+				<Empty kind="first-run">
+					<Empty.Icon>
+						<CirclePlayIcon />
+					</Empty.Icon>
 					<Empty.Title>{COPY.actions.emptyTitle}</Empty.Title>
 					<Empty.Description>{COPY.actions.emptyHint}</Empty.Description>
 				</Empty>
@@ -281,7 +283,10 @@ function RunsBody(handle: Handle<RunsBody.Props>) {
 		}
 		if (shown.length === 0) {
 			return (
-				<Empty kind="no-results" icon={<CirclePlayIcon />}>
+				<Empty kind="no-results">
+					<Empty.Icon>
+						<CirclePlayIcon />
+					</Empty.Icon>
 					<Empty.Title>{COPY.actions.noneTitle}</Empty.Title>
 					<Empty.Description>{COPY.actions.noneHint}</Empty.Description>
 				</Empty>
@@ -339,7 +344,7 @@ export function ActionsScreen(handle: Handle<ActionsScreen.Props>) {
 				/>
 				<HeadingScope level={2}>
 					<div mix={[raw({ display: "grid", gap: "0.75rem", paddingBlockStart: "1rem" })]}>
-						<FilterBar
+						<DemoFilterBar
 							id="delta-runs"
 							url={url}
 							prefetch="intent"
@@ -387,8 +392,8 @@ export function ActionsScreen(handle: Handle<ActionsScreen.Props>) {
 									})),
 								},
 							]}
-							options={<AutoRefresh {...autoRefresh} show="choices" />}
-							status={<AutoRefresh {...autoRefresh} show="status" />}
+							options={<DemoAutoRefresh {...autoRefresh} show="choices" />}
+							status={<DemoAutoRefresh {...autoRefresh} show="status" />}
 							collapse
 							labels={RUNS_FILTER_LABELS}
 						/>

@@ -8,7 +8,7 @@
  */
 
 import { Badge, Link } from "@sdxc/ui";
-import { CheckRow, PricingBand } from "@sdxc/ui/landing";
+import { CheckList, CheckRow, LandingHeader, PricingBand } from "@sdxc/ui/landing";
 
 import { renderNearView } from "~/resources/views/demos/near-view";
 import CheckoutButton from "~/resources/views/demos/the-measure/checkout-button";
@@ -21,14 +21,11 @@ import CheckoutButton from "~/resources/views/demos/the-measure/checkout-button"
  */
 export default function BookPricing() {
 	return () => (
-		<PricingBand
-			id="pricing"
-			mix={[renderNearView(735, 1225)]}
-			eyebrow="Pricing"
-			title="Pick how you want to learn"
-			columns={2}
-			description={
-				<>
+		<PricingBand id="pricing" mix={[renderNearView(735, 1225)]} columns={2}>
+			<LandingHeader>
+				<LandingHeader.Eyebrow>Pricing</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Pick how you want to learn</LandingHeader.Title>
+				<LandingHeader.Description>
 					One payment, yours for good, with <strong>free updates</strong> for as long as the book is
 					in print. Buying for a team of up to ten? The complete edition with a live Q&amp;A is
 					$349,{" "}
@@ -36,46 +33,54 @@ export default function BookPricing() {
 						with seats you can reassign
 					</Link>
 					.
-				</>
-			}
-		>
-			<PricingBand.Plan
-				name="The book"
-				price="$39"
-				period="one-time"
-				description="The second edition in every format, for reading on your own time."
-				features={
-					<>
+				</LandingHeader.Description>
+			</LandingHeader>
+			<PricingBand.Plans>
+				<PricingBand.Plan>
+					<PricingBand.PlanHeader>
+						<PricingBand.Name>The book</PricingBand.Name>
+					</PricingBand.PlanHeader>
+					<PricingBand.Price>
+						$39<PricingBand.Period>one-time</PricingBand.Period>
+					</PricingBand.Price>
+					<PricingBand.Description>
+						The second edition in every format, for reading on your own time.
+					</PricingBand.Description>
+					<CheckList>
 						<CheckRow>312 pages, fourteen chapters</CheckRow>
 						<CheckRow>PDF, EPUB and Kindle, DRM-free</CheckRow>
 						<CheckRow>CSS starter files for every chapter</CheckRow>
 						<CheckRow>Free updates for every edition</CheckRow>
-					</>
-				}
-				action={<CheckoutButton plan="book">Buy the book</CheckoutButton>}
-			/>
-			<PricingBand.Plan
-				name="Complete edition"
-				price="$99"
-				period="one-time"
-				featured
-				badge={<Badge color="brand">Most chosen</Badge>}
-				description="The book with the video course that sets every chapter live."
-				features={
-					<>
+					</CheckList>
+					<PricingBand.Action>
+						<CheckoutButton plan="book">Buy the book</CheckoutButton>
+					</PricingBand.Action>
+				</PricingBand.Plan>
+				<PricingBand.Plan featured>
+					<PricingBand.PlanHeader>
+						<PricingBand.Name>Complete edition</PricingBand.Name>
+						<Badge color="brand">Most chosen</Badge>
+					</PricingBand.PlanHeader>
+					<PricingBand.Price>
+						$99<PricingBand.Period>one-time</PricingBand.Period>
+					</PricingBand.Price>
+					<PricingBand.Description>
+						The book with the video course that sets every chapter live.
+					</PricingBand.Description>
+					<CheckList>
 						<CheckRow>Everything in the book</CheckRow>
 						<CheckRow>38 video lessons, six and a half hours</CheckRow>
 						<CheckRow>The type scale workbook</CheckRow>
 						<CheckRow>Private reader forum with Odile</CheckRow>
 						<CheckRow>Certificate of completion</CheckRow>
-					</>
-				}
-				action={
-					<CheckoutButton plan="complete" featured>
-						Get the complete edition
-					</CheckoutButton>
-				}
-			/>
+					</CheckList>
+					<PricingBand.Action>
+						<CheckoutButton plan="complete" featured>
+							Get the complete edition
+						</CheckoutButton>
+					</PricingBand.Action>
+				</PricingBand.Plan>
+			</PricingBand.Plans>
 		</PricingBand>
 	);
 }

@@ -11,22 +11,29 @@ import { diffLines } from "@sdxc/diff";
 import { is, m, maxIs } from "@sdxc/u/size";
 import { ReviewThread } from "@sdxc/ui/app/review-thread";
 
+import type { PreviewComment } from "~/resources/components/previews/diff";
+
 import {
 	IDENTIFIER_BEFORE,
 	MoreMenu,
 	Person,
 	PULL,
 	THREAD_LABELS,
+	ThreadComments,
 } from "~/resources/components/previews/diff";
 
 /** The source the page shows, matching the markup below apart from the preview's width. */
-const CODE = `<ReviewThread
-	outdated
-	excerpt={{ path: "src/lexer/identifier.ts", hunks: excerpt, language: "ts" }}
-	comments={comments}
-	replyAction="/acme/delta/pull/412/threads/1822/replies"
-	labels={labels}
-/>`;
+const CODE = `<ReviewThread outdated labels={labels}>
+	<ReviewThread.Summary>
+		<ReviewThread.Outdated>Outdated</ReviewThread.Outdated>
+		<ReviewThread.Path>src/lexer/identifier.ts</ReviewThread.Path>
+	</ReviewThread.Summary>
+	<ReviewThread.Excerpt path="src/lexer/identifier.ts" hunks={excerpt} language="ts" />
+	<ReviewThread.Comments>{comments}</ReviewThread.Comments>
+	<ReviewThread.Footer>
+		<ReviewThread.Reply action="/acme/delta/pull/412/threads/1822/replies" />
+	</ReviewThread.Footer>
+</ReviewThread>`;
 
 /** The file as the first push left it, which read code points at the start only. */
 const FIRST_PUSH = IDENTIFIER_BEFORE.replace(
@@ -35,7 +42,7 @@ const FIRST_PUSH = IDENTIFIER_BEFORE.replace(
 );
 
 /** Mei's note on the first push, which the second push answered. */
-const COMMENTS: ReviewThread.Comment[] = [
+const COMMENTS: PreviewComment[] = [
 	{
 		id: "discussion_r1822",
 		avatar: <Person initials="MC" />,
@@ -58,18 +65,21 @@ export default {
 	code: CODE,
 	render: () => (
 		<div mix={[is("full"), maxIs("48rem")]}>
-			<ReviewThread
-				id="preview-review-thread-outdated"
-				outdated
-				excerpt={{
-					path: "src/lexer/identifier.ts",
-					hunks: diffLines(IDENTIFIER_BEFORE, FIRST_PUSH, { context: 2 }).hunks,
-					language: "ts",
-				}}
-				comments={COMMENTS}
-				replyAction={`${PULL}/threads/1822/replies`}
-				labels={THREAD_LABELS}
-			/>
+			<ReviewThread id="preview-review-thread-outdated" outdated labels={THREAD_LABELS}>
+				<ReviewThread.Summary>
+					<ReviewThread.Outdated>Outdated</ReviewThread.Outdated>
+					<ReviewThread.Path>src/lexer/identifier.ts</ReviewThread.Path>
+				</ReviewThread.Summary>
+				<ReviewThread.Excerpt
+					path="src/lexer/identifier.ts"
+					hunks={diffLines(IDENTIFIER_BEFORE, FIRST_PUSH, { context: 2 }).hunks}
+					language="ts"
+				/>
+				<ThreadComments comments={COMMENTS} />
+				<ReviewThread.Footer>
+					<ReviewThread.Reply action={`${PULL}/threads/1822/replies`} />
+				</ReviewThread.Footer>
+			</ReviewThread>
 		</div>
 	),
 };

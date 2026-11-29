@@ -99,17 +99,14 @@ export function CourseWork() {
 		return (
 			<LandingSection id="work" mix={[renderNearView(1605, 3295)]}>
 				<div mix={[container(BAND), raw({ display: "grid", gap: "3rem" })]}>
-					<LandingHeader
-						eyebrow="Student work"
-						description={
-							<>
-								Shared by students, with their own notes.{" "}
-								<strong>We show the leaning cylinder next to the lidded jar</strong>, because that
-								is what the middle of the course looks like.
-							</>
-						}
-					>
-						Pots from the course, wobbles included
+					<LandingHeader>
+						<LandingHeader.Eyebrow>Student work</LandingHeader.Eyebrow>
+						<LandingHeader.Title>Pots from the course, wobbles included</LandingHeader.Title>
+						<LandingHeader.Description>
+							Shared by students, with their own notes.{" "}
+							<strong>We show the leaning cylinder next to the lidded jar</strong>, because that is
+							what the middle of the course looks like.
+						</LandingHeader.Description>
 					</LandingHeader>
 					<ul
 						mix={[
@@ -176,7 +173,6 @@ export function CourseWork() {
 						<DrawnChart
 							aria-label={`Share of students who finished each module, falling from ${COMPLETION[0]!.percent}% to ${finished}%`}
 							pauseLabel="Pause the chart"
-							metric={{ value: COHORT_SIZE, label: "students started January to June 2025" }}
 							series={COMPLETION.map((entry) => ({
 								label: `${entry.module} · ${MODULES[entry.module - 1]!.title}`,
 								value: entry.percent,
@@ -184,8 +180,15 @@ export function CourseWork() {
 							}))}
 							max={100}
 							highlight={COMPLETION.length - 1}
-							footnote="Finished a module means watched every lesson and logged its piece. Self-paced and cohort students together."
-						/>
+						>
+							<DrawnChart.Metric value={COHORT_SIZE}>
+								students started January to June 2025
+							</DrawnChart.Metric>
+							<DrawnChart.Footnote>
+								Finished a module means watched every lesson and logged its piece. Self-paced and
+								cohort students together.
+							</DrawnChart.Footnote>
+						</DrawnChart>
 					</div>
 				</div>
 			</LandingSection>

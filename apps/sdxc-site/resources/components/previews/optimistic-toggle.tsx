@@ -48,18 +48,20 @@ const CODE = `<OptimisticToggle
 	pressed={conversation.starred}
 	fields={{ returnTo: "/inbox" }}
 	labels={{ label: "Star", failed: "Failed" }}
-	pressedContent={<StarIcon size={16} fill="currentColor" aria-hidden="true" />}
-	unpressedContent={<StarIcon size={16} aria-hidden="true" />}
-/>
+>
+	<OptimisticToggle.On><StarIcon size={16} fill="currentColor" aria-hidden="true" /></OptimisticToggle.On>
+	<OptimisticToggle.Off><StarIcon size={16} aria-hidden="true" /></OptimisticToggle.Off>
+</OptimisticToggle>
 <OptimisticToggle
 	action={\`/inbox/\${conversation.id}/read\`}
 	name="read"
 	pressed={conversation.read}
 	fields={{ returnTo: "/inbox" }}
 	labels={{ label: "Read", failed: "Failed" }}
-	pressedContent={<CircleCheckIcon size={16} aria-hidden="true" />}
-	unpressedContent={<CircleIcon size={16} aria-hidden="true" />}
-/>
+>
+	<OptimisticToggle.On><CircleCheckIcon size={16} aria-hidden="true" /></OptimisticToggle.On>
+	<OptimisticToggle.Off><CircleIcon size={16} aria-hidden="true" /></OptimisticToggle.Off>
+</OptimisticToggle>
 
 // The action answers the background post with 204, and a plain form post with a redirect:
 if (ctx.request.headers.get("x-optimistic-toggle")) return new Response(null, { status: 204 });
@@ -88,18 +90,28 @@ export default {
 						pressed={conversation.starred}
 						fields={{ returnTo: "/examples/inbox" }}
 						labels={{ label: "Star", failed: "Failed" }}
-						pressedContent={<StarIcon size={16} fill="currentColor" aria-hidden="true" />}
-						unpressedContent={<StarIcon size={16} aria-hidden="true" />}
-					/>
+					>
+						<OptimisticToggle.On>
+							<StarIcon size={16} fill="currentColor" aria-hidden="true" />
+						</OptimisticToggle.On>
+						<OptimisticToggle.Off>
+							<StarIcon size={16} aria-hidden="true" />
+						</OptimisticToggle.Off>
+					</OptimisticToggle>
 					<OptimisticToggle
 						action={`/examples/inbox/${conversation.id}/read`}
 						name="read"
 						pressed={conversation.read}
 						fields={{ returnTo: "/examples/inbox" }}
 						labels={{ label: "Read", failed: "Failed" }}
-						pressedContent={<CircleCheckIcon size={16} aria-hidden="true" />}
-						unpressedContent={<CircleIcon size={16} aria-hidden="true" />}
-					/>
+					>
+						<OptimisticToggle.On>
+							<CircleCheckIcon size={16} aria-hidden="true" />
+						</OptimisticToggle.On>
+						<OptimisticToggle.Off>
+							<CircleIcon size={16} aria-hidden="true" />
+						</OptimisticToggle.Off>
+					</OptimisticToggle>
 					<span mix={[vstack({ gap: 0, align: "stretch" }), minIs(0), text("sm")]}>
 						<span mix={[weight(conversation.read ? "normal" : "semibold"), fg("neutral.emphasis")]}>
 							{conversation.from}

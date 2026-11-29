@@ -52,24 +52,10 @@ export function PlinthShell(handle: Handle<PlinthShell.Props>) {
 	return () => {
 		let { children, context, current } = handle.props;
 		let { href, site } = context;
-		let items: SiteHeader.Item[] = [
-			{
-				label: "Index",
-				columns: [
-					{
-						title: "By type",
-						links: Object.entries(site.kinds).map(([kind, entry]) => ({
-							label: entry.label,
-							href: `${href()}?type=${kind}`,
-							description: entry.description,
-						})),
-					},
-				],
-				footer: { label: "Everything, newest first", href: href() },
-			},
-			{ label: "Archive", href: href(ARCHIVE_PAGE), current: current === "archive" },
-			{ label: "Topics", href: href(TAGS_PAGE), current: current === "tags" },
-			{ label: "About", href: href(ABOUT_PAGE), current: current === "about" },
+		let links = [
+			{ label: "Archive", href: href(ARCHIVE_PAGE), page: "archive" },
+			{ label: "Topics", href: href(TAGS_PAGE), page: "tags" },
+			{ label: "About", href: href(ABOUT_PAGE), page: "about" },
 		];
 
 		return (
@@ -86,22 +72,63 @@ export function PlinthShell(handle: Handle<PlinthShell.Props>) {
 						mix={[raw({ blockSize: "0.375rem", backgroundColor: "var(--ui-color-brand-500)" })]}
 					/>
 					<SiteHeader
-						brand={<Wordmark context={context} />}
-						items={items}
-						cta={{ label: "Subscribe", href: href(SUBSCRIBE_PAGE) }}
-						tools={<HeaderTools context={context} />}
 						navLabel={`${site.name} sections`}
 						menuLabel="Open the menu"
 						closeLabel="Close the menu"
 						collapseAt="lg"
-						sheet={<DialogDismiss />}
 						mix={[
 							raw({
 								"--ui-landing-measure": PAGE_MAX,
 								borderBlockEnd: "2px solid var(--ui-neutral-fg-emphasis)",
 							}),
 						]}
-					/>
+					>
+						<SiteHeader.Brand>
+							<Wordmark context={context} />
+						</SiteHeader.Brand>
+						<SiteHeader.Nav>
+							<SiteHeader.Group>
+								<SiteHeader.GroupTrigger>Index</SiteHeader.GroupTrigger>
+								<SiteHeader.Panel>
+									<SiteHeader.Column>
+										<SiteHeader.ColumnTitle>By type</SiteHeader.ColumnTitle>
+										<SiteHeader.ColumnList>
+											{Object.entries(site.kinds).map(([kind, entry]) => (
+												<SiteHeader.ColumnLink href={`${href()}?type=${kind}`}>
+													{entry.label}
+													<SiteHeader.ColumnLinkDescription>
+														{entry.description}
+													</SiteHeader.ColumnLinkDescription>
+												</SiteHeader.ColumnLink>
+											))}
+										</SiteHeader.ColumnList>
+									</SiteHeader.Column>
+									<SiteHeader.PanelFooter href={href()}>
+										Everything, newest first
+									</SiteHeader.PanelFooter>
+								</SiteHeader.Panel>
+							</SiteHeader.Group>
+							{links.map((link) => (
+								<SiteHeader.Link
+									href={link.href}
+									aria-current={current === link.page ? "page" : undefined}
+								>
+									{link.label}
+								</SiteHeader.Link>
+							))}
+						</SiteHeader.Nav>
+						<SiteHeader.Actions>
+							<SiteHeader.Tools>
+								<HeaderTools context={context} />
+							</SiteHeader.Tools>
+							<SiteHeader.Action href={href(SUBSCRIBE_PAGE)} variant="primary">
+								Subscribe
+							</SiteHeader.Action>
+						</SiteHeader.Actions>
+						<SiteHeader.Sheet>
+							<DialogDismiss />
+						</SiteHeader.Sheet>
+					</SiteHeader>
 					<main mix={[raw({ flex: "1 0 auto" })]}>{children}</main>
 					<BlogFooter context={context} />
 				</div>
@@ -192,7 +219,7 @@ function BlogFooter(handle: Handle<Wordmark.Props>) {
 	return () => {
 		let { context } = handle.props;
 		let { href, site, slug } = context;
-		let columns: SiteFooter.Column[] = [
+		let columns = [
 			{
 				title: "Index",
 				links: [
@@ -224,21 +251,6 @@ function BlogFooter(handle: Handle<Wordmark.Props>) {
 
 		return (
 			<SiteFooter
-				brand={<Wordmark context={context} />}
-				tagline={site.tagline}
-				columns={columns}
-				legal={
-					<span mix={[text("sm"), fg("neutral.muted")]}>
-						© 2026 {site.author.name}. An invented blog,{" "}
-						<a
-							href={routes.showcase.show.href({ slug })}
-							mix={[fg("inherit"), media("(hover: hover)", hover(fg("neutral.emphasis")))]}
-						>
-							a demo built with @sdxc/ui
-						</a>
-						.
-					</span>
-				}
 				ruled
 				mix={[
 					raw({
@@ -246,7 +258,41 @@ function BlogFooter(handle: Handle<Wordmark.Props>) {
 						borderBlockStart: "2px solid var(--ui-neutral-fg-emphasis)",
 					}),
 				]}
-			/>
+			>
+				<SiteFooter.Label>Footer</SiteFooter.Label>
+				<SiteFooter.Brand>
+					<SiteFooter.Mark>
+						<Wordmark context={context} />
+					</SiteFooter.Mark>
+					<SiteFooter.Tagline>{site.tagline}</SiteFooter.Tagline>
+				</SiteFooter.Brand>
+				<SiteFooter.Columns>
+					{columns.map((column) => (
+						<SiteFooter.Column>
+							<SiteFooter.ColumnTitle>{column.title}</SiteFooter.ColumnTitle>
+							<SiteFooter.ColumnList>
+								{column.links.map((link) => (
+									<SiteFooter.ColumnLink href={link.href}>{link.label}</SiteFooter.ColumnLink>
+								))}
+							</SiteFooter.ColumnList>
+						</SiteFooter.Column>
+					))}
+				</SiteFooter.Columns>
+				<SiteFooter.Bottom>
+					<SiteFooter.Legal>
+						<span mix={[text("sm"), fg("neutral.muted")]}>
+							© 2026 {site.author.name}. An invented blog,{" "}
+							<a
+								href={routes.showcase.show.href({ slug })}
+								mix={[fg("inherit"), media("(hover: hover)", hover(fg("neutral.emphasis")))]}
+							>
+								a demo built with @sdxc/ui
+							</a>
+							.
+						</span>
+					</SiteFooter.Legal>
+				</SiteFooter.Bottom>
+			</SiteFooter>
 		);
 	};
 }

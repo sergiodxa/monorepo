@@ -45,18 +45,16 @@ export default function ConferenceVenue() {
 				})}
 			>
 				<div mix={css({ display: "grid", gap: "2rem" })}>
-					<LandingHeader
-						eyebrow="Venue · Katendrecht"
-						description={
-							<>
-								A nineteenth-century ship-propeller foundry on the south bank, its casting floor now
-								the main hall. <strong>Six minutes on foot from the metro</strong>, and the river is
-								outside the lunch terrace.
-							</>
-						}
-						parts={{ title: [css({ textTransform: "uppercase" })] }}
-					>
-						A foundry on the river
+					<LandingHeader>
+						<LandingHeader.Eyebrow>Venue · Katendrecht</LandingHeader.Eyebrow>
+						<LandingHeader.Title mix={[css({ textTransform: "uppercase" })]}>
+							A foundry on the river
+						</LandingHeader.Title>
+						<LandingHeader.Description>
+							A nineteenth-century ship-propeller foundry on the south bank, its casting floor now
+							the main hall. <strong>Six minutes on foot from the metro</strong>, and the river is
+							outside the lunch terrace.
+						</LandingHeader.Description>
 					</LandingHeader>
 					<dl mix={css({ margin: "0", display: "grid", borderBlockStart: `3px solid ${BLUE}` })}>
 						{FACTS.map(([label, detail]) => (

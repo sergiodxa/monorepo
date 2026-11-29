@@ -24,23 +24,15 @@ const TEXT_FIELD_CODE = `<form
 			<Card.Description>You can rename it later; the address stays.</Card.Description>
 		</Card.Header>
 		<Card.Content mix={[vstack({ gap: 4, align: "stretch" })]}>
-			<TextField
-				label="Workspace name"
-				name="name"
-				required
-				autoComplete="organization"
-				defaultValue="Acme Design"
-				description="Shown to everyone you invite."
-			/>
+			<TextField name="name" required autoComplete="organization" defaultValue="Acme Design">
+				<TextField.Label>Workspace name</TextField.Label>
+				<TextField.Description>Shown to everyone you invite.</TextField.Description>
+			</TextField>
 
-			<TextField
-				label="Billing email"
-				type="email"
-				name="billingEmail"
-				required
-				defaultValue="billing@acme"
-				errorMessage="Enter an address we can invoice."
-			/>
+			<TextField type="email" name="billingEmail" required defaultValue="billing@acme">
+				<TextField.Label>Billing email</TextField.Label>
+				<TextField.Error>Enter an address we can invoice.</TextField.Error>
+			</TextField>
 		</Card.Content>
 		<Card.Footer mix={[hstack({ gap: 2, align: "center", justify: "end" })]}>
 			<Button type="submit">Create workspace</Button>
@@ -66,23 +58,15 @@ export const TextFieldPreview = clientEntry(import.meta.url, function TextFieldP
 					<Card.Description>You can rename it later; the address stays.</Card.Description>
 				</Card.Header>
 				<Card.Content mix={[vstack({ gap: 4, align: "stretch" })]}>
-					<TextField
-						label="Workspace name"
-						name="name"
-						required
-						autoComplete="organization"
-						defaultValue="Acme Design"
-						description="Shown to everyone you invite."
-					/>
+					<TextField name="name" required autoComplete="organization" defaultValue="Acme Design">
+						<TextField.Label>Workspace name</TextField.Label>
+						<TextField.Description>Shown to everyone you invite.</TextField.Description>
+					</TextField>
 
-					<TextField
-						label="Billing email"
-						type="email"
-						name="billingEmail"
-						required
-						defaultValue="billing@acme"
-						errorMessage="Enter an address we can invoice."
-					/>
+					<TextField type="email" name="billingEmail" required defaultValue="billing@acme">
+						<TextField.Label>Billing email</TextField.Label>
+						<TextField.Error>Enter an address we can invoice.</TextField.Error>
+					</TextField>
 				</Card.Content>
 				<Card.Footer mix={[hstack({ gap: 2, align: "center", justify: "end" })]}>
 					<Button type="submit">Create workspace</Button>

@@ -251,74 +251,89 @@ function DishDialog(handle: Handle<DishDialog.Props>) {
 			<ItemOptionsDialog
 				id={dialogId(entry)}
 				action={actionHref("cart/add")}
-				title={entry.name}
-				description={entry.description}
-				price={money(entry.price)}
-				badges={entry.tag === undefined ? undefined : <DishTag tag={entry.tag} />}
-				media={<DishArt dish={entry.dish} />}
-				mediaBackground={restaurant.tones[0]}
 				base={entry.price}
 				currency="USD"
 				locale="en-US"
-				total={money(entry.price)}
 				fields={fields}
-				quantity={{ label: "Quantity", max: 20 }}
-				disabled={closed}
 				closeLabel="Close"
-				notice={
-					other === undefined ? undefined : (
-						<p
-							data-cart-conflict=""
-							mix={[
-								raw({
-									display: "flex",
-									gap: "0.5rem",
-									margin: "0",
-									color: "var(--ui-warning-fg, var(--ui-neutral-fg))",
-								}),
-							]}
-						>
-							<TriangleAlertIcon
-								aria-hidden="true"
-								size={17}
-								mix={[raw({ flexShrink: "0", marginBlockStart: "0.0625rem" })]}
-							/>
-							Your cart holds {lineCount(other.lines)} from {other.restaurant.name}. Adding this
-							starts a new cart from {restaurant.name}.
-						</p>
-					)
-				}
-				submitLabel={iife(() => {
-					if (closed) return `Opens at ${restaurant.opensAt}`;
-					if (other !== undefined) {
-						return "Start a new cart";
-					}
-					return (
-						<>
-							Add <span data-options-qty="">1</span> to cart
-						</>
-					);
-				})}
 			>
-				{itemGroups(restaurant, entry).map((group) => (
-					<OptionGroup
-						name={`g.${group.id}`}
-						title={group.name}
-						hint={iife(() => {
-							if (group.required) return "Pick one";
-							return group.max === 1 ? "Optional, pick one" : `Optional, up to ${group.max}`;
+				<ItemOptionsDialog.Body>
+					<ItemOptionsDialog.Media background={restaurant.tones[0]}>
+						<DishArt dish={entry.dish} />
+					</ItemOptionsDialog.Media>
+					<ItemOptionsDialog.Content>
+						<ItemOptionsDialog.Header>
+							<ItemOptionsDialog.Title>{entry.name}</ItemOptionsDialog.Title>
+							<ItemOptionsDialog.Description>{entry.description}</ItemOptionsDialog.Description>
+							<ItemOptionsDialog.Price>
+								{money(entry.price)}
+								{entry.tag === undefined ? null : <DishTag tag={entry.tag} />}
+							</ItemOptionsDialog.Price>
+						</ItemOptionsDialog.Header>
+						{itemGroups(restaurant, entry).map((group) => (
+							<OptionGroup name={`g.${group.id}`} required={group.required} max={group.max}>
+								<OptionGroup.Legend>
+									<OptionGroup.Title>{group.name}</OptionGroup.Title>
+									<OptionGroup.Hint>
+										{iife(() => {
+											if (group.required) return "Pick one";
+											return group.max === 1
+												? "Optional, pick one"
+												: `Optional, up to ${group.max}`;
+										})}
+									</OptionGroup.Hint>
+									{group.required ? <OptionGroup.Required>Required</OptionGroup.Required> : null}
+								</OptionGroup.Legend>
+								{group.choices.map((choice) => (
+									<OptionGroup.Choice value={choice.id} price={choice.price}>
+										{choice.name}
+										{choice.price === 0 ? null : (
+											<OptionGroup.Cost>{`+${money(choice.price)}`}</OptionGroup.Cost>
+										)}
+									</OptionGroup.Choice>
+								))}
+							</OptionGroup>
+						))}
+						<ItemOptionsDialog.Quantity max={20}>Quantity</ItemOptionsDialog.Quantity>
+					</ItemOptionsDialog.Content>
+				</ItemOptionsDialog.Body>
+				<ItemOptionsDialog.Footer>
+					{other === undefined ? null : (
+						<ItemOptionsDialog.Notice>
+							<p
+								data-cart-conflict=""
+								mix={[
+									raw({
+										display: "flex",
+										gap: "0.5rem",
+										margin: "0",
+										color: "var(--ui-warning-fg, var(--ui-neutral-fg))",
+									}),
+								]}
+							>
+								<TriangleAlertIcon
+									aria-hidden="true"
+									size={17}
+									mix={[raw({ flexShrink: "0", marginBlockStart: "0.0625rem" })]}
+								/>
+								Your cart holds {lineCount(other.lines)} from {other.restaurant.name}. Adding this
+								starts a new cart from {restaurant.name}.
+							</p>
+						</ItemOptionsDialog.Notice>
+					)}
+					<ItemOptionsDialog.Submit disabled={closed}>
+						{iife(() => {
+							if (closed) return `Opens at ${restaurant.opensAt}`;
+							if (other !== undefined) return "Start a new cart";
+							return (
+								<>
+									Add <span data-options-qty="">1</span> to cart
+								</>
+							);
 						})}
-						required={group.required}
-						requiredLabel="Required"
-						max={group.max}
-						choices={group.choices.map((choice) => ({
-							value: choice.id,
-							label: choice.name,
-							price: choice.price,
-							priceLabel: choice.price === 0 ? undefined : `+${money(choice.price)}`,
-						}))}
-					/>
-				))}
+						<ItemOptionsDialog.Total>{money(entry.price)}</ItemOptionsDialog.Total>
+					</ItemOptionsDialog.Submit>
+				</ItemOptionsDialog.Footer>
 			</ItemOptionsDialog>
 		);
 	};
@@ -363,8 +378,7 @@ export default function RestaurantPage(handle: Handle<RestaurantPage.Props>) {
 				</Gutter>
 				<SectionBar
 					id="bocado-menu-bar"
-					label="Menu categories"
-					items={items}
+					aria-label="Menu categories"
 					top={TOP_BAR}
 					mix={[
 						raw({
@@ -372,7 +386,14 @@ export default function RestaurantPage(handle: Handle<RestaurantPage.Props>) {
 							"--ui-section-bar-inset": `max(${GUTTER}, calc((100vw - 78rem) / 2 + ${GUTTER}))`,
 						}),
 					]}
-				/>
+				>
+					{items.map((item, index) => (
+						<SectionBar.Link section={item.id} current={index === 0}>
+							{item.label}
+							<SectionBar.Count>{item.count}</SectionBar.Count>
+						</SectionBar.Link>
+					))}
+				</SectionBar>
 				<Gutter>
 					<div
 						mix={[
@@ -433,16 +454,19 @@ export default function RestaurantPage(handle: Handle<RestaurantPage.Props>) {
 													}),
 												]}
 											>
-												<MenuItemCard
-													dialog={dialogId(entry)}
-													name={entry.name}
-													description={entry.description}
-													price={`${startsFrom(restaurant, entry) ? "From " : ""}${money(entry.price)}`}
-													badges={<DishBadges entry={entry} />}
-													media={<DishArt dish={entry.dish} />}
-													mediaBackground={restaurant.tones[0]}
-													unavailable={closed}
-												/>
+												<MenuItemCard dialog={dialogId(entry)} unavailable={closed}>
+													<MenuItemCard.Name>{entry.name}</MenuItemCard.Name>
+													<MenuItemCard.Description>{entry.description}</MenuItemCard.Description>
+													<MenuItemCard.Meta>
+														<MenuItemCard.Price>
+															{`${startsFrom(restaurant, entry) ? "From " : ""}${money(entry.price)}`}
+														</MenuItemCard.Price>
+														<DishBadges entry={entry} />
+													</MenuItemCard.Meta>
+													<MenuItemCard.Media background={restaurant.tones[0]}>
+														<DishArt dish={entry.dish} />
+													</MenuItemCard.Media>
+												</MenuItemCard>
 											</li>
 										))}
 									</ul>

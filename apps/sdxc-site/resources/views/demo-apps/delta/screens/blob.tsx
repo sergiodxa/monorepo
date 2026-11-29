@@ -58,31 +58,33 @@ export function RefPicker(handle: Handle<RefPicker.Props>) {
 		let { branchHref, current } = handle.props;
 		let onBranch = current === DELTA_BRANCH;
 		return (
-			<FilterMenu
-				id="delta-ref-picker"
-				mode="navigate"
-				trigger={
-					<>
-						<GitBranchIcon size={14} aria-hidden="true" />
-						<span mix={[font("mono")]}>{onBranch ? DELTA_BRANCH : shortSha(current)}</span>
-					</>
-				}
-				groups={[
-					{
-						label: COPY.refs.branches,
-						items: [
+			<FilterMenu id="delta-ref-picker">
+				<FilterMenu.Trigger>
+					<GitBranchIcon size={14} aria-hidden="true" />
+					<span mix={[font("mono")]}>{onBranch ? DELTA_BRANCH : shortSha(current)}</span>
+				</FilterMenu.Trigger>
+				<FilterMenu.Popover>
+					<FilterMenu.Title>{REF_LABELS.title}</FilterMenu.Title>
+					<FilterMenu.List
+						mode="navigate"
+						groups={[
 							{
-								value: DELTA_BRANCH,
-								label: DELTA_BRANCH,
-								href: branchHref,
-								badge: COPY.refs.default,
-								selected: onBranch,
+								label: COPY.refs.branches,
+								items: [
+									{
+										value: DELTA_BRANCH,
+										label: DELTA_BRANCH,
+										href: branchHref,
+										badge: COPY.refs.default,
+										selected: onBranch,
+									},
+								],
 							},
-						],
-					},
-				]}
-				labels={REF_LABELS}
-			/>
+						]}
+						labels={REF_LABELS}
+					/>
+				</FilterMenu.Popover>
+			</FilterMenu>
 		);
 	};
 }
@@ -293,20 +295,27 @@ export function BlobScreen(handle: Handle<BlobScreen.Props>) {
 						now={now}
 						locale="en"
 					>
-						<CodeView.Header
-							meta={COPY.file.meta(stats.lines, stats.loc, formatBytes(stats.bytes))}
-						>
-							<span
-								role="group"
-								aria-label={COPY.file.view}
-								mix={[raw({ display: "inline-flex", gap: "0.125rem" })]}
-							>
-								<ViewLink path={file.path} gitRef={gitRef} view="blob" current={view} />
-								<ViewLink path={file.path} gitRef={gitRef} view="blame" current={view} />
-							</span>
-							{view === "blame" ? (
-								<CodeView.AgeLegend labels={{ older: COPY.file.older, newer: COPY.file.newer }} />
-							) : null}
+						<CodeView.Header>
+							<CodeView.Meta>
+								{COPY.file.meta(stats.lines, stats.loc, formatBytes(stats.bytes))}
+							</CodeView.Meta>
+							<CodeView.Actions>
+								<span
+									role="group"
+									aria-label={COPY.file.view}
+									mix={[raw({ display: "inline-flex", gap: "0.125rem" })]}
+								>
+									<ViewLink path={file.path} gitRef={gitRef} view="blob" current={view} />
+									<ViewLink path={file.path} gitRef={gitRef} view="blame" current={view} />
+								</span>
+								{view === "blame" ? (
+									<CodeView.AgeLegend>
+										<CodeView.AgeLabel>{COPY.file.older}</CodeView.AgeLabel>
+										<CodeView.AgeScale />
+										<CodeView.AgeLabel>{COPY.file.newer}</CodeView.AgeLabel>
+									</CodeView.AgeLegend>
+								) : null}
+							</CodeView.Actions>
 						</CodeView.Header>
 					</CodeView>
 				</div>
@@ -339,7 +348,10 @@ export function NotInBuild(handle: Handle<NotInBuild.Props>) {
 					commits={commitCount}
 				/>
 				<HeadingScope level={2}>
-					<Empty kind="no-results" icon={<GitCommitHorizontalIcon />}>
+					<Empty kind="no-results">
+						<Empty.Icon>
+							<GitCommitHorizontalIcon />
+						</Empty.Icon>
 						<Empty.Title>{COPY.notInBuild.title}</Empty.Title>
 						<Empty.Description>{COPY.notInBuild.hint}</Empty.Description>
 						<Empty.Action>

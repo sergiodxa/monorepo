@@ -12,7 +12,7 @@ import type { Handle } from "remix/component";
 import { fg } from "@sdxc/u/color";
 import { is } from "@sdxc/u/size";
 import { Button, HeadingScope, LinkButton } from "@sdxc/ui";
-import { LandingHero, LogoCloud, ProductFrame } from "@sdxc/ui/landing";
+import { LandingHeader, LandingHero, LogoCloud, ProductFrame } from "@sdxc/ui/landing";
 import { landingCtaChrome, landingSlowSpin } from "@sdxc/ui/styles";
 
 import { StatusBoard, Wordmark, WORDMARKS } from "~/resources/components/demo-media";
@@ -21,44 +21,57 @@ import { StatusBoard, Wordmark, WORDMARKS } from "~/resources/components/demo-me
 const RINGS = [20, 30, 40, 49] as const;
 
 /** The source the page shows, matching the markup below. */
-const CODE = `<LandingHero
-	eyebrow="Status pages are here"
-	eyebrowHref="/examples/changelog/status-pages"
-	title="Know it is down before your users do"
-	description={
-		<>
+const CODE = `<LandingHero>
+	<LandingHero.Header>
+		<LandingHeader.Eyebrow href="/examples/changelog/status-pages">
+			Status pages are here
+		</LandingHeader.Eyebrow>
+		<LandingHeader.Title>Know it is down before your users do</LandingHeader.Title>
+		<LandingHeader.Description>
 			Checks from six regions, alerts that only fire when <strong>two regions agree</strong>,
 			and a status page your customers trust.
-		</>
-	}
-	actions={
-		<>
+		</LandingHeader.Description>
+		<LandingHeader.Actions>
 			<Button color="brand" mix={[landingCtaChrome()]}>Start free</Button>
 			<LinkButton href="/examples/pricing" variant="surface" mix={[landingCtaChrome()]}>
 				See pricing
 			</LinkButton>
-		</>
-	}
-	note="Five monitors free, no card required."
-	proof={<LogoCloud muted>{marks}</LogoCloud>}
-	media={
-		<ProductFrame stage="panel" lights title="Status" url="status.example.com">
-			<StatusBoard />
+		</LandingHeader.Actions>
+		<LandingHeader.Note>Five monitors free, no card required.</LandingHeader.Note>
+		<LandingHeader.Proof>
+			<LogoCloud muted>
+				<LogoCloud.Marks>{marks}</LogoCloud.Marks>
+			</LogoCloud>
+		</LandingHeader.Proof>
+	</LandingHero.Header>
+	<LandingHero.Media>
+		<ProductFrame stage="panel">
+			<ProductFrame.Chrome>
+				<ProductFrame.Lights />
+				<ProductFrame.Title>Status</ProductFrame.Title>
+				<ProductFrame.Url>status.example.com</ProductFrame.Url>
+			</ProductFrame.Chrome>
+			<ProductFrame.Body>
+				<StatusBoard />
+			</ProductFrame.Body>
 		</ProductFrame>
-	}
-/>
+	</LandingHero.Media>
+</LandingHero>
 
-<LandingHero
-	mediaPlacement="end"
-	tone="plain"
-	eyebrow="New"
-	eyebrowVariant="pill"
-	title="Every outage, explained in one page"
-	description="…"
-	actions={…}
-	backdrop={<svg mix={[landingSlowSpin()]}>{rings}</svg>}
-	media={…}
-/>`;
+<LandingHero layout="split" tone="plain">
+	<LandingHero.Header>
+		<LandingHeader.Eyebrow variant="pill">New</LandingHeader.Eyebrow>
+		<LandingHeader.Title>Every outage, explained in one page</LandingHeader.Title>
+		<LandingHeader.Description>…</LandingHeader.Description>
+		<LandingHeader.Actions>…</LandingHeader.Actions>
+	</LandingHero.Header>
+	<LandingHero.Media>
+		<LandingHero.Backdrop>
+			<svg mix={[landingSlowSpin()]}>{rings}</svg>
+		</LandingHero.Backdrop>
+		…
+	</LandingHero.Media>
+</LandingHero>`;
 
 /**
  * Concentric hairline rings for the product-led hero's backdrop; the hero hides them from
@@ -89,69 +102,81 @@ export default {
 	viewports: true,
 	render: () => (
 		<HeadingScope>
-			<LandingHero
-				eyebrow="Status pages are here"
-				eyebrowHref="/examples/changelog/status-pages"
-				title="Know it is down before your users do"
-				description={
-					<>
+			<LandingHero>
+				<LandingHero.Header>
+					<LandingHeader.Eyebrow href="/examples/changelog/status-pages">
+						Status pages are here
+					</LandingHeader.Eyebrow>
+					<LandingHeader.Title>Know it is down before your users do</LandingHeader.Title>
+					<LandingHeader.Description>
 						Checks from six regions, alerts that only fire when <strong>two regions agree</strong>,
 						and a status page your customers trust.
-					</>
-				}
-				actions={
-					<>
+					</LandingHeader.Description>
+					<LandingHeader.Actions>
 						<Button color="brand" mix={[landingCtaChrome()]}>
 							Start free
 						</Button>
 						<LinkButton href="/examples/pricing" variant="surface" mix={[landingCtaChrome()]}>
 							See pricing
 						</LinkButton>
-					</>
-				}
-				note="Five monitors free, no card required."
-				proof={
-					<LogoCloud muted>
-						{WORDMARKS.slice(0, 4).map((mark) => (
-							<Wordmark key={mark.name} name={mark.name} glyph={mark.glyph} />
-						))}
-					</LogoCloud>
-				}
-				media={
-					<ProductFrame stage="panel" lights title="Status" url="status.example.com">
-						<StatusBoard />
+					</LandingHeader.Actions>
+					<LandingHeader.Note>Five monitors free, no card required.</LandingHeader.Note>
+					<LandingHeader.Proof>
+						<LogoCloud muted>
+							<LogoCloud.Marks>
+								{WORDMARKS.slice(0, 4).map((mark) => (
+									<Wordmark key={mark.name} name={mark.name} glyph={mark.glyph} />
+								))}
+							</LogoCloud.Marks>
+						</LogoCloud>
+					</LandingHeader.Proof>
+				</LandingHero.Header>
+				<LandingHero.Media>
+					<ProductFrame stage="panel">
+						<ProductFrame.Chrome>
+							<ProductFrame.Lights />
+							<ProductFrame.Title>Status</ProductFrame.Title>
+							<ProductFrame.Url>status.example.com</ProductFrame.Url>
+						</ProductFrame.Chrome>
+						<ProductFrame.Body>
+							<StatusBoard />
+						</ProductFrame.Body>
 					</ProductFrame>
-				}
-			/>
-			<LandingHero
-				mediaPlacement="end"
-				tone="plain"
-				eyebrow="New"
-				eyebrowVariant="pill"
-				title="Every outage, explained in one page"
-				description={
-					<>
+				</LandingHero.Media>
+			</LandingHero>
+			<LandingHero layout="split" tone="plain">
+				<LandingHero.Header>
+					<LandingHeader.Eyebrow variant="pill">New</LandingHeader.Eyebrow>
+					<LandingHeader.Title>Every outage, explained in one page</LandingHeader.Title>
+					<LandingHeader.Description>
 						Incidents post themselves from the monitors that caught them, so customers read{" "}
 						<strong>what broke and when it is fixed</strong> without opening a ticket.
-					</>
-				}
-				actions={
-					<>
+					</LandingHeader.Description>
+					<LandingHeader.Actions>
 						<Button color="brand" mix={[landingCtaChrome()]}>
 							Publish a status page
 						</Button>
 						<LinkButton href="/examples/status" variant="surface" mix={[landingCtaChrome()]}>
 							See a live one
 						</LinkButton>
-					</>
-				}
-				backdrop={<Rings />}
-				media={
-					<ProductFrame stage="panel" lights title="Status" url="status.example.com">
-						<StatusBoard />
+					</LandingHeader.Actions>
+				</LandingHero.Header>
+				<LandingHero.Media>
+					<LandingHero.Backdrop>
+						<Rings />
+					</LandingHero.Backdrop>
+					<ProductFrame stage="panel">
+						<ProductFrame.Chrome>
+							<ProductFrame.Lights />
+							<ProductFrame.Title>Status</ProductFrame.Title>
+							<ProductFrame.Url>status.example.com</ProductFrame.Url>
+						</ProductFrame.Chrome>
+						<ProductFrame.Body>
+							<StatusBoard />
+						</ProductFrame.Body>
 					</ProductFrame>
-				}
-			/>
+				</LandingHero.Media>
+			</LandingHero>
 		</HeadingScope>
 	),
 };

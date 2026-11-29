@@ -10,41 +10,51 @@ import { raw } from "@sdxc/u/general";
 import { PromoCode } from "@sdxc/ui/commerce/promo-code";
 
 /** The source the page shows. */
-const CODE = `<PromoCode
-	action="/cart/promo"
-	value={submission?.code}
-	error={submission?.error}
-	applied={cart.codes.map((code) => ({
-		code: code.code,
-		label: code.description,
-		remove: { action: "/cart/promo/remove", fields: { code: code.code } },
-	}))}
-	labels={{ toggle: "Have a promo code?", field: "Promo code", apply: "Apply", remove: "Remove" }}
-/>`;
+const CODE = `<PromoCode invalid={submission?.error !== undefined}>
+	<PromoCode.Applied>
+		{cart.codes.map((code) => (
+			<PromoCode.Code code={code.code} action="/cart/promo/remove" fields={{ code: code.code }} removeLabel="Remove">
+				{code.description}
+			</PromoCode.Code>
+		))}
+	</PromoCode.Applied>
+	<PromoCode.Details open={submission !== undefined}>
+		<PromoCode.Toggle>Have a promo code?</PromoCode.Toggle>
+		<PromoCode.Form action="/cart/promo">
+			<PromoCode.Label>Promo code</PromoCode.Label>
+			<PromoCode.Input value={submission?.code ?? ""} />
+			<PromoCode.Apply>Apply</PromoCode.Apply>
+			{submission?.error ? <PromoCode.Error>{submission.error}</PromoCode.Error> : null}
+		</PromoCode.Form>
+	</PromoCode.Details>
+</PromoCode>`;
 
 /** What the preview registry reads: the source to show, and the markup to draw. */
 export default {
 	code: CODE,
 	render: () => (
 		<div mix={[raw({ inlineSize: "100%", maxInlineSize: "24rem" })]}>
-			<PromoCode
-				action="#promo"
-				value="SUMMER24"
-				error="SUMMER24 ended on 31 August."
-				applied={[
-					{
-						code: "WALLS10",
-						label: "10% off prints",
-						remove: { action: "#remove", fields: { code: "WALLS10" } },
-					},
-				]}
-				labels={{
-					toggle: "Have a promo code?",
-					field: "Promo code",
-					apply: "Apply",
-					remove: "Remove",
-				}}
-			/>
+			<PromoCode invalid>
+				<PromoCode.Applied>
+					<PromoCode.Code
+						code="WALLS10"
+						action="#remove"
+						fields={{ code: "WALLS10" }}
+						removeLabel="Remove"
+					>
+						10% off prints
+					</PromoCode.Code>
+				</PromoCode.Applied>
+				<PromoCode.Details open>
+					<PromoCode.Toggle>Have a promo code?</PromoCode.Toggle>
+					<PromoCode.Form action="#promo">
+						<PromoCode.Label>Promo code</PromoCode.Label>
+						<PromoCode.Input value="SUMMER24" />
+						<PromoCode.Apply>Apply</PromoCode.Apply>
+						<PromoCode.Error>SUMMER24 ended on 31 August.</PromoCode.Error>
+					</PromoCode.Form>
+				</PromoCode.Details>
+			</PromoCode>
 		</div>
 	),
 };

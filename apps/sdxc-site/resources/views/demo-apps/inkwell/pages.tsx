@@ -20,12 +20,19 @@ import { href, SerifTitle } from "~/resources/views/demo-apps/inkwell/shell";
 export function PagesScreen() {
 	return () => (
 		<div mix={[vstack({ gap: 6, align: "stretch" })]}>
-			<PageHeader
-				title={<SerifTitle>Pages</SerifTitle>}
-				description="Pages stay put: About, Submissions, the masthead. Posts are for the issue."
-			/>
+			<PageHeader>
+				<PageHeader.Title>
+					<SerifTitle>Pages</SerifTitle>
+				</PageHeader.Title>
+				<PageHeader.Description>
+					Pages stay put: About, Submissions, the masthead. Posts are for the issue.
+				</PageHeader.Description>
+			</PageHeader>
 			<HeadingScope level={2}>
-				<Empty kind="first-run" icon={<FilesIcon />}>
+				<Empty kind="first-run">
+					<Empty.Icon>
+						<FilesIcon />
+					</Empty.Icon>
 					<Empty.Title>No pages yet</Empty.Title>
 					<Empty.Description>
 						Pages hold what readers look for outside the issue, such as how to submit or who edits
@@ -45,7 +52,10 @@ export function PagesScreen() {
 /** The app's own not-found screen; its empty state's title is the screen's one heading. */
 export function NotFoundScreen() {
 	return () => (
-		<Empty icon={<MapIcon />}>
+		<Empty>
+			<Empty.Icon>
+				<MapIcon />
+			</Empty.Icon>
 			<Empty.Title>This page isn't in the archive</Empty.Title>
 			<Empty.Description>
 				The address may be mistyped, or the post was moved. Everything Lantern Review has published

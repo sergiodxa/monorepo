@@ -7,7 +7,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { AppShell as AppShellTypes } from "@sdxc/ui/app/app-shell";
 import type { Handle, RemixNode } from "remix/component";
 
 import {
@@ -51,7 +50,7 @@ export type Destination =
 	| "none";
 
 /** The shell's strings. */
-const LABELS: AppShellTypes.Labels = {
+const LABELS = {
 	nav: "Main",
 	skip: "Skip to content",
 	menu: "Open navigation",
@@ -270,141 +269,170 @@ export default function TuppenceShell(handle: Handle<TuppenceShell.Props>) {
 			<AppShell
 				cookiePath={demoAppCookiePath(SLUG)}
 				id="tuppence"
-				labels={LABELS}
 				collapsed={collapsed}
 				indicator="fill"
-				workspace={
-					<a
-						href={href()}
-						aria-label="Tuppence home"
-						mix={[
-							container("tuppence-brand"),
-							raw({
-								display: "flex",
-								alignItems: "center",
-								gap: "0.625rem",
-								padding: "0.375rem 0.5rem",
-								color: "inherit",
-								textDecoration: "none",
-								fontFamily: SERIF,
-								fontSize: "1.125rem",
-								fontWeight: "700",
-								letterSpacing: "-0.01em",
-							}),
-						]}
-					>
-						<TuppenceMark size={28} />
-						<span
-							data-slot="tuppence-wordmark"
-							mix={atQuery("tuppence-brand (max-width: 6rem)", visuallyHidden())}
-						>
-							Tuppence
-						</span>
-					</a>
-				}
-				nav={<MainNav current={current} />}
-				footer={
-					<>
-						<AppShell.Identity
-							avatar={<HolderAvatar />}
-							name={HOLDER.name}
-							detail={HOLDER.email}
-							commandfor="tuppence-user-menu"
-							command="toggle-popover"
-						/>
-						<UserMenu
-							id="tuppence-user-menu"
-							label="Account"
-							helpId={HELP_ID}
-							extra={
-								<Menu.Item type="submit" form={RESET_FORM}>
-									<RotateCwIcon />
-									Reset the demo
-								</Menu.Item>
-							}
-						/>
-						<form
-							id={RESET_FORM}
-							method="post"
-							action={actionHref("reset")}
-							data-rmx-document
-							hidden
-						/>
-					</>
-				}
-				topbar={
-					<>
-						<span
-							mix={raw({
-								flex: "1",
-								display: "flex",
-								alignItems: "center",
-								gap: "0.5rem",
-								fontWeight: "600",
-							})}
-						>
-							<span mix={media("(min-width: 48rem)", visuallyHidden())}>Tuppence</span>
-						</span>
-						<LinkButton
-							href={href("transfer")}
-							size="sm"
-							color="brand"
-							data-rmx-prefetch="intent"
-							data-shortcut="s"
-							data-shortcut-label="Send money"
-							data-shortcut-group="Money"
-						>
-							<SendIcon size={16} aria-hidden="true" />
-							Send money
-						</LinkButton>
-					</>
-				}
 			>
-				{children}
-				<TabBar label="Primary" hideFrom="48rem">
-					<TabBar.Item
-						href={href()}
-						icon={<HouseIcon />}
-						label="Home"
-						data-main-nav="home"
-						current={current === "home"}
-						data-rmx-prefetch="intent"
-					/>
-					<TabBar.Item
-						href={href("transactions")}
-						icon={<ListIcon />}
-						label="Activity"
-						data-main-nav="transactions"
-						current={current === "transactions"}
-						data-rmx-prefetch="intent"
-					/>
-					<TabBar.Item
-						href={href("spending")}
-						icon={<ChartPieIcon />}
-						label="Spending"
-						data-main-nav="spending"
-						current={current === "spending"}
-						data-rmx-prefetch="intent"
-					/>
-					<TabBar.Item
-						href={href("pots")}
-						icon={<PiggyBankIcon />}
-						label="Pots"
-						data-main-nav="pots"
-						current={current === "pots"}
-						data-rmx-prefetch="intent"
-					/>
-					<TabBar.Item
-						href={href("cards")}
-						icon={<CreditCardIcon />}
-						label="Cards"
-						data-main-nav="cards"
-						current={current === "cards"}
-						data-rmx-prefetch="intent"
-					/>
-				</TabBar>
-				<MainFrameSync root={href()} />
-				<KeyboardHelp id={HELP_ID} labels={HELP_LABELS} groups={HELP_GROUPS} />
+				<AppShell.Skip>{LABELS.skip}</AppShell.Skip>
+				<AppShell.Sidebar aria-label={LABELS.nav}>
+					<AppShell.SidebarHeader closeLabel={LABELS.close}>
+						{
+							<a
+								href={href()}
+								aria-label="Tuppence home"
+								mix={[
+									container("tuppence-brand"),
+									raw({
+										display: "flex",
+										alignItems: "center",
+										gap: "0.625rem",
+										padding: "0.375rem 0.5rem",
+										color: "inherit",
+										textDecoration: "none",
+										fontFamily: SERIF,
+										fontSize: "1.125rem",
+										fontWeight: "700",
+										letterSpacing: "-0.01em",
+									}),
+								]}
+							>
+								<TuppenceMark size={28} />
+								<span
+									data-slot="tuppence-wordmark"
+									mix={atQuery("tuppence-brand (max-width: 6rem)", visuallyHidden())}
+								>
+									Tuppence
+								</span>
+							</a>
+						}
+					</AppShell.SidebarHeader>
+					<AppShell.Nav aria-label={LABELS.nav}>
+						<MainNav current={current} />
+					</AppShell.Nav>
+					<AppShell.SidebarFooter>
+						{
+							<>
+								<AppShell.Identity
+									avatar={<HolderAvatar />}
+									name={HOLDER.name}
+									detail={HOLDER.email}
+									commandfor="tuppence-user-menu"
+									command="toggle-popover"
+								/>
+								<UserMenu
+									id="tuppence-user-menu"
+									label="Account"
+									helpId={HELP_ID}
+									extra={
+										<Menu.Item type="submit" form={RESET_FORM}>
+											<RotateCwIcon />
+											Reset the demo
+										</Menu.Item>
+									}
+								/>
+								<form
+									id={RESET_FORM}
+									method="post"
+									action={actionHref("reset")}
+									data-rmx-document
+									hidden
+								/>
+							</>
+						}
+					</AppShell.SidebarFooter>
+				</AppShell.Sidebar>
+				<AppShell.Content>
+					<AppShell.Topbar menuLabel={LABELS.menu} collapseLabel={LABELS.collapse}>
+						{
+							<>
+								<span
+									mix={raw({
+										flex: "1",
+										display: "flex",
+										alignItems: "center",
+										gap: "0.5rem",
+										fontWeight: "600",
+									})}
+								>
+									<span mix={media("(min-width: 48rem)", visuallyHidden())}>Tuppence</span>
+								</span>
+								<LinkButton
+									href={href("transfer")}
+									size="sm"
+									color="brand"
+									data-rmx-prefetch="intent"
+									data-shortcut="s"
+									data-shortcut-label="Send money"
+									data-shortcut-group="Money"
+								>
+									<SendIcon size={16} aria-hidden="true" />
+									Send money
+								</LinkButton>
+							</>
+						}
+					</AppShell.Topbar>
+					<AppShell.Main>
+						{children}
+						<TabBar label="Primary" hideFrom="48rem">
+							<TabBar.Item
+								href={href()}
+								data-main-nav="home"
+								current={current === "home"}
+								data-rmx-prefetch="intent"
+							>
+								<TabBar.ItemIcon>
+									<HouseIcon />
+								</TabBar.ItemIcon>
+								<TabBar.ItemLabel>Home</TabBar.ItemLabel>
+							</TabBar.Item>
+							<TabBar.Item
+								href={href("transactions")}
+								data-main-nav="transactions"
+								current={current === "transactions"}
+								data-rmx-prefetch="intent"
+							>
+								<TabBar.ItemIcon>
+									<ListIcon />
+								</TabBar.ItemIcon>
+								<TabBar.ItemLabel>Activity</TabBar.ItemLabel>
+							</TabBar.Item>
+							<TabBar.Item
+								href={href("spending")}
+								data-main-nav="spending"
+								current={current === "spending"}
+								data-rmx-prefetch="intent"
+							>
+								<TabBar.ItemIcon>
+									<ChartPieIcon />
+								</TabBar.ItemIcon>
+								<TabBar.ItemLabel>Spending</TabBar.ItemLabel>
+							</TabBar.Item>
+							<TabBar.Item
+								href={href("pots")}
+								data-main-nav="pots"
+								current={current === "pots"}
+								data-rmx-prefetch="intent"
+							>
+								<TabBar.ItemIcon>
+									<PiggyBankIcon />
+								</TabBar.ItemIcon>
+								<TabBar.ItemLabel>Pots</TabBar.ItemLabel>
+							</TabBar.Item>
+							<TabBar.Item
+								href={href("cards")}
+								data-main-nav="cards"
+								current={current === "cards"}
+								data-rmx-prefetch="intent"
+							>
+								<TabBar.ItemIcon>
+									<CreditCardIcon />
+								</TabBar.ItemIcon>
+								<TabBar.ItemLabel>Cards</TabBar.ItemLabel>
+							</TabBar.Item>
+						</TabBar>
+						<MainFrameSync root={href()} />
+						<KeyboardHelp id={HELP_ID} labels={HELP_LABELS} groups={HELP_GROUPS} />
+					</AppShell.Main>
+				</AppShell.Content>
 			</AppShell>
 		);
 	};

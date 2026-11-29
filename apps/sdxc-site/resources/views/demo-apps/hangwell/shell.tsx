@@ -404,12 +404,13 @@ function SearchForm(handle: Handle<{ id: string; query?: string }>) {
 				placeholder="Search posters"
 				defaultValue={handle.props.query}
 				options={searchOptions()}
-				heading="Popular"
-				emptyLabel="Press Enter to search everything"
 				variant="bare"
 				autocomplete="off"
 				mix={[raw({ flex: "1", minInlineSize: "0" })]}
-			/>
+			>
+				<Autocomplete.Heading>Popular</Autocomplete.Heading>
+				<Autocomplete.Empty>Press Enter to search everything</Autocomplete.Empty>
+			</Autocomplete>
 			<button type="submit" mix={[headerButton()]} aria-label="Search">
 				<ArrowRightIcon />
 			</button>
@@ -433,26 +434,9 @@ function BagLines(handle: Handle<BagLines.Props>) {
 				{visitor.lines.map((line, index) => {
 					let poster = linePoster(line);
 					return (
-						<CartLine
-							name={
-								<a
-									href={href(`p/${poster.id}`)}
-									mix={[raw({ color: "inherit", textDecoration: "none" })]}
-								>
-									{poster.title}
-								</a>
-							}
-							details={
-								<span mix={[raw({ display: "grid", gap: "0.25rem" })]}>
-									<span>{variantName(poster, line.variant)}</span>
-									<FulfilmentNote kind={isPhysical(line) ? "ships" : "download"}>
-										{isPhysical(line) ? "Ships in 3–5 days" : "Instant download"}
-									</FulfilmentNote>
-								</span>
-							}
-							price={<Amount value={lineTotal(line)} currency={CURRENCY} locale={LOCALE} />}
-							media={
-								line.variant.format === "framed" ? (
+						<CartLine>
+							<CartLine.Media background={WALL}>
+								{line.variant.format === "framed" ? (
 									<FramedArt
 										poster={poster}
 										frame={line.variant.frame}
@@ -460,10 +444,28 @@ function BagLines(handle: Handle<BagLines.Props>) {
 									/>
 								) : (
 									<PosterArt poster={poster} />
-								)
-							}
-							mediaBackground={WALL}
-							action={
+								)}
+							</CartLine.Media>
+							<CartLine.Name>
+								<a
+									href={href(`p/${poster.id}`)}
+									mix={[raw({ color: "inherit", textDecoration: "none" })]}
+								>
+									{poster.title}
+								</a>
+							</CartLine.Name>
+							<CartLine.Details>
+								<span mix={[raw({ display: "grid", gap: "0.25rem" })]}>
+									<span>{variantName(poster, line.variant)}</span>
+									<FulfilmentNote kind={isPhysical(line) ? "ships" : "download"}>
+										{isPhysical(line) ? "Ships in 3–5 days" : "Instant download"}
+									</FulfilmentNote>
+								</span>
+							</CartLine.Details>
+							<CartLine.Price>
+								<Amount value={lineTotal(line)} currency={CURRENCY} locale={LOCALE} />
+							</CartLine.Price>
+							<CartLine.Action>
 								<QuantityStepper
 									action={actionHref("cart/line")}
 									value={line.qty}
@@ -476,8 +478,8 @@ function BagLines(handle: Handle<BagLines.Props>) {
 										count: `${line.qty} of ${poster.title}`,
 									}}
 								/>
-							}
-						/>
+							</CartLine.Action>
+						</CartLine>
 					);
 				})}
 			</ul>
@@ -708,29 +710,35 @@ export default function HangwellShell(handle: Handle<HangwellShell.Props>) {
 				</main>
 				<Footer />
 				<HeadingScope level={2}>
-					<CartDrawer
-						id={BAG_DRAWER}
-						title={count === 0 ? "Your bag" : `Your bag (${count})`}
-						empty={
-							<div mix={[raw({ display: "grid", gap: "0.75rem", justifyItems: "start" })]}>
-								<p mix={[raw({ margin: "0" })]}>Your bag is empty.</p>
-								<a href={href("shop")} mix={[raw({ color: "inherit", fontWeight: "500" })]}>
-									Browse posters
-								</a>
-							</div>
-						}
-						subtotal={
+					<CartDrawer id={BAG_DRAWER} closeLabel="Close bag">
+						<CartDrawer.Title>{count === 0 ? "Your bag" : `Your bag (${count})`}</CartDrawer.Title>
+						{count === 0 ? (
+							<CartDrawer.Empty>
+								<div mix={[raw({ display: "grid", gap: "0.75rem", justifyItems: "start" })]}>
+									<p mix={[raw({ margin: "0" })]}>Your bag is empty.</p>
+									<a href={href("shop")} mix={[raw({ color: "inherit", fontWeight: "500" })]}>
+										Browse posters
+									</a>
+								</div>
+							</CartDrawer.Empty>
+						) : (
 							<>
-								<span>Subtotal</span>
-								<Amount value={totals.subtotal} currency={CURRENCY} locale={LOCALE} />
+								<CartDrawer.Lines>
+									<BagLines visitor={visitor} back={back} />
+								</CartDrawer.Lines>
+								<CartDrawer.Footer>
+									<CartDrawer.Note>
+										<FreeShippingNote visitor={visitor} />
+									</CartDrawer.Note>
+									<CartDrawer.Subtotal>
+										<span>Subtotal</span>
+										<Amount value={totals.subtotal} currency={CURRENCY} locale={LOCALE} />
+									</CartDrawer.Subtotal>
+									<CartDrawer.Checkout href={href("checkout")}>Check out</CartDrawer.Checkout>
+									<CartDrawer.ViewCart href={href("cart")}>View bag</CartDrawer.ViewCart>
+								</CartDrawer.Footer>
 							</>
-						}
-						note={count === 0 ? undefined : <FreeShippingNote visitor={visitor} />}
-						checkoutHref={href("checkout")}
-						cartHref={href("cart")}
-						labels={{ checkout: "Check out", viewCart: "View bag", close: "Close bag" }}
-					>
-						{count === 0 ? null : <BagLines visitor={visitor} back={back} />}
+						)}
 					</CartDrawer>
 				</HeadingScope>
 				<HeadingScope level={2}>

@@ -103,10 +103,11 @@ export default function UiPackageHero(handle: Handle<UiPackageHero.Props>) {
 					packages={installPackages}
 					persist="cookie"
 					selected={manager}
-					title={TERMINAL_TITLE}
 					labels={CODE_LABELS}
 					aria-label={REMEMBERED_TABS[PACKAGE_MANAGER_KEY].label}
-				/>
+				>
+					{TERMINAL_TITLE}
+				</InstallCommand>
 
 				<p mix={[m(0), text("sm"), leading("relaxed"), fg("neutral")]}>
 					Built on native <code mix={[font("mono"), text("sm")]}>&lt;dialog&gt;</code>, the Popover

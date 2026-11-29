@@ -21,8 +21,9 @@ import { formatFileSize } from "~/app/services/file-size";
 /** The source the page shows, matching the markup below apart from the preview's own sizing. */
 const FILE_TRIGGER_CODE = `let chosen: File | null = null;
 
-function readChoice(event: Event & { currentTarget: HTMLInputElement }) {
-	chosen = event.currentTarget.files?.[0] ?? null;
+function readChoice(event: Event) {
+	if (!(event.target instanceof HTMLInputElement)) return;
+	chosen = event.target.files?.[0] ?? null;
 	void handle.update();
 }
 
@@ -31,7 +32,7 @@ function readChoice(event: Event & { currentTarget: HTMLInputElement }) {
 <FileTrigger
 	name="contacts"
 	accept=".csv,text/csv"
-	mix={[on<HTMLInputElement, "change">("change", readChoice)]}
+	mix={[on<HTMLLabelElement, "change">("change", readChoice)]}
 >
 	<UploadIcon aria-hidden="true" />
 	Choose a CSV
@@ -42,7 +43,7 @@ function readChoice(event: Event & { currentTarget: HTMLInputElement }) {
 	acceptDirectory
 	variant="outline"
 	color="neutral"
-	mix={[on<HTMLInputElement, "change">("change", readChoice)]}
+	mix={[on<HTMLLabelElement, "change">("change", readChoice)]}
 >
 	<FolderIcon aria-hidden="true" />
 	Choose a vCard folder
@@ -76,9 +77,13 @@ export const FileTriggerPreview = clientEntry(
 	function FileTriggerPreview(handle: Handle) {
 		let chosen: File | null = null;
 
-		/** Reads the picked file, which is what the submit below waits for. */
-		function readChoice(event: Event & { currentTarget: HTMLInputElement }) {
-			chosen = event.currentTarget.files?.[0] ?? null;
+		/**
+		 * Reads the picked file, which is what the submit below waits for; the input's
+		 * `change` bubbles to the trigger's label, so the file input is the event's target.
+		 */
+		function readChoice(event: Event) {
+			if (!(event.target instanceof HTMLInputElement)) return;
+			chosen = event.target.files?.[0] ?? null;
 			void handle.update();
 		}
 
@@ -90,7 +95,7 @@ export const FileTriggerPreview = clientEntry(
 					<FileTrigger
 						name="contacts"
 						accept=".csv,text/csv"
-						mix={[on<HTMLInputElement, "change">("change", readChoice)]}
+						mix={[on<HTMLLabelElement, "change">("change", readChoice)]}
 					>
 						<UploadIcon aria-hidden="true" />
 						Choose a CSV
@@ -101,7 +106,7 @@ export const FileTriggerPreview = clientEntry(
 						acceptDirectory
 						variant="outline"
 						color="neutral"
-						mix={[on<HTMLInputElement, "change">("change", readChoice)]}
+						mix={[on<HTMLLabelElement, "change">("change", readChoice)]}
 					>
 						<FolderIcon aria-hidden="true" />
 						Choose a vCard folder

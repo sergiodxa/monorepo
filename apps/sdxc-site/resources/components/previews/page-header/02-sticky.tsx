@@ -24,15 +24,17 @@ const UPDATES = [
 ];
 
 /** The source the page shows, matching the markup below. */
-const CODE = `<PageHeader
-	sticky
-	crumbsLabel="Breadcrumb"
-	crumbs={[{ label: "Incidents", href: "/incidents" }, { label: "INC-218" }]}
-	title="Checkout API returning 502s"
-	status={<Badge color="warning" variant="secondary">Monitoring</Badge>}
-	description="Opened 14:02 by checkout-api · 27 minutes"
-	primaryAction={<Button>Resolve</Button>}
-/>`;
+const CODE = `<PageHeader sticky>
+	<PageHeader.Crumbs aria-label="Breadcrumb">
+		<PageHeader.Crumb href="/incidents">Incidents</PageHeader.Crumb>
+		<PageHeader.Crumb current>INC-218</PageHeader.Crumb>
+	</PageHeader.Crumbs>
+	<PageHeader.Parent href="/incidents">Incidents</PageHeader.Parent>
+	<PageHeader.Title>Checkout API returning 502s</PageHeader.Title>
+	<PageHeader.Status><Badge color="warning" variant="secondary">Monitoring</Badge></PageHeader.Status>
+	<PageHeader.Actions><Button>Resolve</Button></PageHeader.Actions>
+	<PageHeader.Description>Opened 14:02 by checkout-api · 27 minutes</PageHeader.Description>
+</PageHeader>`;
 
 /** What the preview registry reads: the title, the source to show, and the scrolling page to draw. */
 export default {
@@ -49,19 +51,23 @@ export default {
 				}),
 			]}
 		>
-			<PageHeader
-				sticky
-				crumbsLabel="Breadcrumb"
-				crumbs={[{ label: "Incidents", href: "#incidents" }, { label: "INC-218" }]}
-				title="Checkout API returning 502s"
-				status={
+			<PageHeader sticky>
+				<PageHeader.Crumbs aria-label="Breadcrumb">
+					<PageHeader.Crumb href="#incidents">Incidents</PageHeader.Crumb>
+					<PageHeader.Crumb current>INC-218</PageHeader.Crumb>
+				</PageHeader.Crumbs>
+				<PageHeader.Parent href="#incidents">Incidents</PageHeader.Parent>
+				<PageHeader.Title>Checkout API returning 502s</PageHeader.Title>
+				<PageHeader.Status>
 					<Badge color="warning" variant="secondary">
 						Monitoring
 					</Badge>
-				}
-				description="Opened 14:02 by checkout-api · 27 minutes"
-				primaryAction={<Button size="sm">Resolve</Button>}
-			/>
+				</PageHeader.Status>
+				<PageHeader.Actions>
+					<Button size="sm">Resolve</Button>
+				</PageHeader.Actions>
+				<PageHeader.Description>Opened 14:02 by checkout-api · 27 minutes</PageHeader.Description>
+			</PageHeader>
 			{UPDATES.map((update) => (
 				<p key={update} mix={[raw({ marginBlock: "0 4rem" }), text("sm"), fg("neutral.muted")]}>
 					{update}

@@ -18,9 +18,11 @@ import { leading, pretty, text, weight } from "@sdxc/u/typography";
 import { Avatar, FilterLinks, Pager } from "@sdxc/ui";
 
 import type { DemoBlogPost } from "~/app/services/demo-blogs";
+import type { FilterItem } from "~/resources/components/filter-items";
 import type { DemoBlogContext, DemoBlogFeedView } from "~/resources/views/demo-blogs";
 
 import { countKinds, countTags, listSeries } from "~/app/services/demo-blogs";
+import { FilterItems } from "~/resources/components/filter-items";
 import { TAGS_PAGE } from "~/resources/views/demo-blogs";
 import {
 	CardGrid,
@@ -284,7 +286,7 @@ function FilterBar(handle: Handle<FilterBar.Props>) {
 	return () => {
 		let { context, type } = handle.props;
 		let { href, posts, site } = context;
-		let types: FilterLinks.Item[] = [
+		let types: FilterItem[] = [
 			{ label: "Everything", href: href(), count: posts.length, current: type === null },
 			...countKinds(site, posts).map(({ count, kind }) => ({
 				label: (
@@ -300,7 +302,9 @@ function FilterBar(handle: Handle<FilterBar.Props>) {
 		];
 		return (
 			<div data-slot="understory-filters" mix={[vstack({ gap: 3, align: "stretch" })]}>
-				<FilterLinks label="Filter by type" items={types} wrap mix={[kindFilter()]} />
+				<FilterLinks aria-label="Filter by type" wrap mix={[kindFilter()]}>
+					<FilterItems items={types} />
+				</FilterLinks>
 				<nav aria-label="Browse by topic">
 					<p
 						mix={[
@@ -338,9 +342,7 @@ function FeedPager(handle: Handle<FeedPager.Props>) {
 		if (pageCount <= 1) return null;
 		return (
 			<Pager
-				label="Pages"
-				previous={page > 1 ? { href: pageHref(page - 1), label: "Newer" } : undefined}
-				next={page < pageCount ? { href: pageHref(page + 1), label: "Older" } : undefined}
+				aria-label="Pages"
 				mix={[
 					raw({
 						"--ui-pager-link-radius": "999px",
@@ -349,9 +351,13 @@ function FeedPager(handle: Handle<FeedPager.Props>) {
 					}),
 				]}
 			>
-				<span mix={[...labelFace()]}>
-					Page {page} of {pageCount}
-				</span>
+				{page > 1 ? <Pager.Previous href={pageHref(page - 1)}>Newer</Pager.Previous> : null}
+				<Pager.Status>
+					<span mix={[...labelFace()]}>
+						Page {page} of {pageCount}
+					</span>
+				</Pager.Status>
+				{page < pageCount ? <Pager.Next href={pageHref(page + 1)}>Older</Pager.Next> : null}
 			</Pager>
 		);
 	};

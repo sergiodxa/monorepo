@@ -1,7 +1,7 @@
 /**
- * Live preview island for `RadioGroup`. The group submits and enforces its single choice
- * natively, and `aria-checked` is what does not follow live checkedness on its own, so
- * every option's input carries `ariaChecked()`.
+ * Live preview for `RadioGroup`. The group submits and enforces its single choice natively,
+ * and each option's hidden radio announces its own checked state, so the preview needs
+ * no script.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -14,8 +14,6 @@ import { is, m, p } from "@sdxc/u/size";
 import { has } from "@sdxc/u/state";
 import { text, weight } from "@sdxc/u/typography";
 import { Header, RadioGroup } from "@sdxc/ui";
-import { ariaChecked } from "@sdxc/ui/mixins";
-import { clientEntry } from "remix/component";
 
 /** The shipping options the checkout offers, in the order it lists them. */
 const METHODS = [
@@ -43,7 +41,6 @@ const CODE = `<div mix={[vstack({ gap: 6, align: "stretch" })]}>
 					required
 					defaultChecked={method.value === "express"}
 					disabled={method.disabled}
-					parts={{ input: [ariaChecked()] }}
 					mix={[
 						p(3),
 						rounded("md"),
@@ -65,21 +62,21 @@ const CODE = `<div mix={[vstack({ gap: 6, align: "stretch" })]}>
 	<div mix={[vstack({ gap: 2, align: "stretch" })]}>
 		<Header mix={[m(0)]}>Gift wrapping</Header>
 		<RadioGroup aria-label="Gift wrapping" name="giftWrap" orientation="horizontal">
-			<RadioGroup.Radio value="none" defaultChecked parts={{ input: [ariaChecked()] }}>
+			<RadioGroup.Radio value="none" defaultChecked>
 				None
 			</RadioGroup.Radio>
-			<RadioGroup.Radio value="paper" parts={{ input: [ariaChecked()] }}>
+			<RadioGroup.Radio value="paper">
 				Paper
 			</RadioGroup.Radio>
-			<RadioGroup.Radio value="box" parts={{ input: [ariaChecked()] }}>
+			<RadioGroup.Radio value="box">
 				Gift box
 			</RadioGroup.Radio>
 		</RadioGroup>
 	</div>
 </div>`;
 
-/** A checkout's two choices, hydrated so `aria-checked` tracks the live selection. */
-export const RadioGroupPreview = clientEntry(import.meta.url, function RadioGroupPreview() {
+/** A checkout's two choices: a carded shipping list and a horizontal gift-wrap row. */
+export function RadioGroupPreview() {
 	return () => (
 		<div mix={[vstack({ gap: 6, align: "stretch" }), is("22rem")]}>
 			<div mix={[vstack({ gap: 2, align: "stretch" })]}>
@@ -92,7 +89,6 @@ export const RadioGroupPreview = clientEntry(import.meta.url, function RadioGrou
 							required
 							defaultChecked={method.value === "express"}
 							disabled={method.disabled}
-							parts={{ input: [ariaChecked()] }}
 							mix={[
 								p(3),
 								rounded("md"),
@@ -114,19 +110,15 @@ export const RadioGroupPreview = clientEntry(import.meta.url, function RadioGrou
 			<div mix={[vstack({ gap: 2, align: "stretch" })]}>
 				<Header mix={[m(0)]}>Gift wrapping</Header>
 				<RadioGroup aria-label="Gift wrapping" name="giftWrap" orientation="horizontal">
-					<RadioGroup.Radio value="none" defaultChecked parts={{ input: [ariaChecked()] }}>
+					<RadioGroup.Radio value="none" defaultChecked>
 						None
 					</RadioGroup.Radio>
-					<RadioGroup.Radio value="paper" parts={{ input: [ariaChecked()] }}>
-						Paper
-					</RadioGroup.Radio>
-					<RadioGroup.Radio value="box" parts={{ input: [ariaChecked()] }}>
-						Gift box
-					</RadioGroup.Radio>
+					<RadioGroup.Radio value="paper">Paper</RadioGroup.Radio>
+					<RadioGroup.Radio value="box">Gift box</RadioGroup.Radio>
 				</RadioGroup>
 			</div>
 		</div>
 	);
-});
+}
 
 export default { code: CODE, render: () => <RadioGroupPreview /> };

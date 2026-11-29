@@ -12,10 +12,22 @@ import { TabBar } from "@sdxc/ui/app/tab-bar";
 
 /** The source the page shows, matching the markup below apart from the preview's frame. */
 const CODE = `<TabBar label="Primary" showLabels={false}>
-	<TabBar.Item href="/" icon={<HouseIcon />} label="Home" current />
-	<TabBar.Item href="/explore" icon={<SearchIcon />} label="Explore" />
-	<TabBar.Item href="/notifications" icon={<BellIcon />} label="Notifications" count={12} countLabel="12 unread" />
-	<TabBar.Item href="/messages" icon={<MailIcon />} label="Messages" />
+	<TabBar.Item href="/" current>
+		<TabBar.ItemIcon><HouseIcon /></TabBar.ItemIcon>
+		<TabBar.ItemLabel>Home</TabBar.ItemLabel>
+	</TabBar.Item>
+	<TabBar.Item href="/explore">
+		<TabBar.ItemIcon><SearchIcon /></TabBar.ItemIcon>
+		<TabBar.ItemLabel>Explore</TabBar.ItemLabel>
+	</TabBar.Item>
+	<TabBar.Item href="/notifications" count={12} countLabel="12 unread">
+		<TabBar.ItemIcon><BellIcon /></TabBar.ItemIcon>
+		<TabBar.ItemLabel>Notifications</TabBar.ItemLabel>
+	</TabBar.Item>
+	<TabBar.Item href="/messages">
+		<TabBar.ItemIcon><MailIcon /></TabBar.ItemIcon>
+		<TabBar.ItemLabel>Messages</TabBar.ItemLabel>
+	</TabBar.Item>
 </TabBar>`;
 
 /** What the preview registry reads: the title, the source to show, and the markup to draw. */
@@ -41,16 +53,35 @@ export default {
 			]}
 		>
 			<TabBar label="Primary" hideFrom="never" showLabels={false}>
-				<TabBar.Item href="#home" icon={<HouseIcon />} label="Home" current />
-				<TabBar.Item href="#explore" icon={<SearchIcon />} label="Explore" />
+				<TabBar.Item href="#home" current>
+					<TabBar.ItemIcon>
+						<HouseIcon />
+					</TabBar.ItemIcon>
+					<TabBar.ItemLabel>Home</TabBar.ItemLabel>
+				</TabBar.Item>
+				<TabBar.Item href="#explore">
+					<TabBar.ItemIcon>
+						<SearchIcon />
+					</TabBar.ItemIcon>
+					<TabBar.ItemLabel>Explore</TabBar.ItemLabel>
+				</TabBar.Item>
 				<TabBar.Item
 					href="#notifications"
-					icon={<BellIcon />}
-					label="Notifications"
+
 					count={12}
 					countLabel="12 unread"
-				/>
-				<TabBar.Item href="#messages" icon={<MailIcon />} label="Messages" />
+				>
+					<TabBar.ItemIcon>
+						<BellIcon />
+					</TabBar.ItemIcon>
+					<TabBar.ItemLabel>Notifications</TabBar.ItemLabel>
+				</TabBar.Item>
+				<TabBar.Item href="#messages">
+					<TabBar.ItemIcon>
+						<MailIcon />
+					</TabBar.ItemIcon>
+					<TabBar.ItemLabel>Messages</TabBar.ItemLabel>
+				</TabBar.Item>
 			</TabBar>
 		</div>
 	),

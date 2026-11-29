@@ -230,61 +230,16 @@ export default function PulseShell(handle: Handle<PulseShell.Props>) {
 			<AppShell
 				cookiePath={demoAppCookiePath("pulse")}
 				id="pulse-shell"
-				labels={SHELL}
 				collapsed={readAppShellCookie(request.cookie)}
-				workspace={
-					<>
-						<AppShell.Identity
-							avatar={<Initials letters="NW" tone="brand" />}
-							name={COPY.workspace}
-							detail={COPY.plan}
-							commandfor="pulse-workspace-menu"
-							command="toggle-popover"
-						/>
-						<WorkspaceMenu
-							id="pulse-workspace-menu"
-							label="Switch workspace"
-							current={{ name: COPY.workspace, href: href() }}
-							others={["Northwind staging", "Harbor Labs"]}
-						/>
-					</>
-				}
-				nav={
-					settings === undefined ? (
-						<MainNav section={section} />
-					) : (
-						<SettingsNav section={settings} />
-					)
-				}
-				footer={
-					<>
-						<AppShell.Identity
-							avatar={<Initials letters="PR" tone="neutral" />}
-							name={COPY.user}
-							detail={COPY.email}
-							commandfor="pulse-user-menu"
-							command="toggle-popover"
-						/>
-						<UserMenu
-							id="pulse-user-menu"
-							label="Account"
-							profileHref={href("settings/notifications")}
-							settingsHref={href("settings")}
-							helpId={HELP_ID}
-						/>
-					</>
-				}
-				topbar={
-					<span mix={[text("sm"), weight("semibold"), font("mono"), fg("neutral.emphasis")]}>
-						{COPY.app}
-					</span>
-				}
-				banner={
-					<Banner
-						label={COPY.banner.label}
-						color="danger"
-						icon={<TriangleAlertIcon />}
-						action={
+			>
+				<AppShell.Skip>{SHELL.skip}</AppShell.Skip>
+				<AppShell.Banner>
+					<Banner aria-label={COPY.banner.label} color="danger">
+						<Banner.Icon>
+							<TriangleAlertIcon />
+						</Banner.Icon>
+						<Banner.Message>{COPY.banner.text}</Banner.Message>
+						<Banner.Action>
 							<LinkButton
 								href={href("settings/billing")}
 								size="sm"
@@ -293,15 +248,65 @@ export default function PulseShell(handle: Handle<PulseShell.Props>) {
 							>
 								{COPY.banner.action}
 							</LinkButton>
-						}
-					>
-						{COPY.banner.text}
+						</Banner.Action>
 					</Banner>
-				}
-			>
-				{children}
-				<MainFrameSync root={href()} shells={PULSE_SHELLS} />
-				<KeyboardHelp id={HELP_ID} labels={HELP_LABELS} groups={HELP_GROUPS} />
+				</AppShell.Banner>
+				<AppShell.Sidebar aria-label={SHELL.nav}>
+					<AppShell.SidebarHeader closeLabel={SHELL.close}>
+						<>
+							<AppShell.Identity
+								avatar={<Initials letters="NW" tone="brand" />}
+								name={COPY.workspace}
+								detail={COPY.plan}
+								commandfor="pulse-workspace-menu"
+								command="toggle-popover"
+							/>
+							<WorkspaceMenu
+								id="pulse-workspace-menu"
+								label="Switch workspace"
+								current={{ name: COPY.workspace, href: href() }}
+								others={["Northwind staging", "Harbor Labs"]}
+							/>
+						</>
+					</AppShell.SidebarHeader>
+					<AppShell.Nav aria-label={SHELL.nav}>
+						{settings === undefined ? (
+							<MainNav section={section} />
+						) : (
+							<SettingsNav section={settings} />
+						)}
+					</AppShell.Nav>
+					<AppShell.SidebarFooter>
+						<>
+							<AppShell.Identity
+								avatar={<Initials letters="PR" tone="neutral" />}
+								name={COPY.user}
+								detail={COPY.email}
+								commandfor="pulse-user-menu"
+								command="toggle-popover"
+							/>
+							<UserMenu
+								id="pulse-user-menu"
+								label="Account"
+								profileHref={href("settings/notifications")}
+								settingsHref={href("settings")}
+								helpId={HELP_ID}
+							/>
+						</>
+					</AppShell.SidebarFooter>
+				</AppShell.Sidebar>
+				<AppShell.Content>
+					<AppShell.Topbar menuLabel={SHELL.menu} collapseLabel={SHELL.collapse}>
+						<span mix={[text("sm"), weight("semibold"), font("mono"), fg("neutral.emphasis")]}>
+							{COPY.app}
+						</span>
+					</AppShell.Topbar>
+					<AppShell.Main>
+						{children}
+						<MainFrameSync root={href()} shells={PULSE_SHELLS} />
+						<KeyboardHelp id={HELP_ID} labels={HELP_LABELS} groups={HELP_GROUPS} />
+					</AppShell.Main>
+				</AppShell.Content>
 			</AppShell>
 		);
 	};

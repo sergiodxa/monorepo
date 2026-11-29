@@ -10,91 +10,116 @@ import { LayoutGridIcon, LayoutListIcon, TableIcon } from "@sdxc/icons";
 import { ViewOptions } from "@sdxc/ui/app/view-options";
 
 /** The source the page shows, matching the markup below. */
-const CODE = `<ViewOptions
-	id="monitors-view"
-	url={request.url}
-	layout={{ defaultValue: "table", options: [
-		{ value: "list", label: "List", icon: <LayoutListIcon /> },
-		{ value: "table", label: "Table", icon: <TableIcon /> },
-		{ value: "grid", label: "Grid", icon: <LayoutGridIcon /> },
-	] }}
-	grouping={{ defaultValue: "none", options: [
-		{ value: "none", label: "No grouping" }, { value: "status", label: "Status" }, { value: "region", label: "Region" },
-	] }}
-	ordering={{ defaultValue: "name", options: [
-		{ value: "name", label: "Name" }, { value: "-checked", label: "Last checked" },
-	] }}
-	density={{ defaultValue: "compact", options: [
-		{ value: "compact", label: "Compact" }, { value: "comfortable", label: "Comfortable" },
-	] }}
-	properties={{ defaultValue: ["status", "uptime", "response"], options: [
-		{ value: "status", label: "Status" }, { value: "uptime", label: "Uptime" },
-		{ value: "response", label: "Response time" }, { value: "region", label: "Region" },
-		{ value: "tags", label: "Tags" },
-	] }}
-	setDefault={{ action: "/settings/views/monitors" }}
-	labels={{ trigger: "Display", layout: "Layout", grouping: "Grouping", ordering: "Ordering",
-		density: "Density", properties: "Properties", apply: "Apply", setDefault: "Set as default" }}
-/>`;
+const CODE = `<ViewOptions id="monitors-view" url={request.url}>
+	<ViewOptions.Trigger>Display</ViewOptions.Trigger>
+	<ViewOptions.Popover aria-label="Display">
+		<ViewOptions.Field>
+			<ViewOptions.Label>Layout</ViewOptions.Label>
+			<ViewOptions.Segmented name="layout" defaultValue="table">
+				<ViewOptions.Option value="list" label="List"><LayoutListIcon /></ViewOptions.Option>
+				<ViewOptions.Option value="table" label="Table"><TableIcon /></ViewOptions.Option>
+				<ViewOptions.Option value="grid" label="Grid"><LayoutGridIcon /></ViewOptions.Option>
+			</ViewOptions.Segmented>
+		</ViewOptions.Field>
+		<ViewOptions.Field>
+			<ViewOptions.Label>Grouping</ViewOptions.Label>
+			<ViewOptions.Select name="group" defaultValue="none">
+				<ViewOptions.Option value="none">No grouping</ViewOptions.Option>
+				<ViewOptions.Option value="status">Status</ViewOptions.Option>
+				<ViewOptions.Option value="region">Region</ViewOptions.Option>
+			</ViewOptions.Select>
+		</ViewOptions.Field>
+		<ViewOptions.Field>
+			<ViewOptions.Label>Ordering</ViewOptions.Label>
+			<ViewOptions.Select name="order" defaultValue="name">
+				<ViewOptions.Option value="name">Name</ViewOptions.Option>
+				<ViewOptions.Option value="-checked">Last checked</ViewOptions.Option>
+			</ViewOptions.Select>
+		</ViewOptions.Field>
+		<ViewOptions.Field>
+			<ViewOptions.Label>Density</ViewOptions.Label>
+			<ViewOptions.Segmented name="density" defaultValue="compact">
+				<ViewOptions.Option value="compact">Compact</ViewOptions.Option>
+				<ViewOptions.Option value="comfortable">Comfortable</ViewOptions.Option>
+			</ViewOptions.Segmented>
+		</ViewOptions.Field>
+		<ViewOptions.Field>
+			<ViewOptions.Label>Properties</ViewOptions.Label>
+			<ViewOptions.Chips name="props" defaultValue={["status", "uptime", "response"]}>
+				<ViewOptions.Option value="status">Status</ViewOptions.Option>
+				<ViewOptions.Option value="uptime">Uptime</ViewOptions.Option>
+				<ViewOptions.Option value="response">Response time</ViewOptions.Option>
+				<ViewOptions.Option value="region">Region</ViewOptions.Option>
+				<ViewOptions.Option value="tags">Tags</ViewOptions.Option>
+			</ViewOptions.Chips>
+		</ViewOptions.Field>
+		<ViewOptions.Actions>
+			<ViewOptions.SetDefault action="/settings/views/monitors">Set as default</ViewOptions.SetDefault>
+			<ViewOptions.Apply>Apply</ViewOptions.Apply>
+		</ViewOptions.Actions>
+	</ViewOptions.Popover>
+</ViewOptions>`;
 
 /** What the preview registry reads: the source to show, and the markup to draw. */
 export default {
 	code: CODE,
 	render: () => (
-		<ViewOptions
-			id="preview-monitors-view"
-			url="/examples/monitors?status=down&group=region"
-			layout={{
-				defaultValue: "table",
-				options: [
-					{ value: "list", label: "List", icon: <LayoutListIcon size={16} /> },
-					{ value: "table", label: "Table", icon: <TableIcon size={16} /> },
-					{ value: "grid", label: "Grid", icon: <LayoutGridIcon size={16} /> },
-				],
-			}}
-			grouping={{
-				defaultValue: "none",
-				options: [
-					{ value: "none", label: "No grouping" },
-					{ value: "status", label: "Status" },
-					{ value: "region", label: "Region" },
-				],
-			}}
-			ordering={{
-				defaultValue: "name",
-				options: [
-					{ value: "name", label: "Name" },
-					{ value: "-checked", label: "Last checked" },
-				],
-			}}
-			density={{
-				defaultValue: "compact",
-				options: [
-					{ value: "compact", label: "Compact" },
-					{ value: "comfortable", label: "Comfortable" },
-				],
-			}}
-			properties={{
-				defaultValue: ["status", "uptime", "response"],
-				options: [
-					{ value: "status", label: "Status" },
-					{ value: "uptime", label: "Uptime" },
-					{ value: "response", label: "Response time" },
-					{ value: "region", label: "Region" },
-					{ value: "tags", label: "Tags" },
-				],
-			}}
-			setDefault={{ action: "/examples/settings/views/monitors" }}
-			labels={{
-				trigger: "Display",
-				layout: "Layout",
-				grouping: "Grouping",
-				ordering: "Ordering",
-				density: "Density",
-				properties: "Properties",
-				apply: "Apply",
-				setDefault: "Set as default",
-			}}
-		/>
+		<ViewOptions id="preview-monitors-view" url="/examples/monitors?status=down&group=region">
+			<ViewOptions.Trigger>Display</ViewOptions.Trigger>
+			<ViewOptions.Popover aria-label="Display">
+				<ViewOptions.Field>
+					<ViewOptions.Label>Layout</ViewOptions.Label>
+					<ViewOptions.Segmented name="layout" defaultValue="table">
+						<ViewOptions.Option value="list" label="List">
+							<LayoutListIcon size={16} />
+						</ViewOptions.Option>
+						<ViewOptions.Option value="table" label="Table">
+							<TableIcon size={16} />
+						</ViewOptions.Option>
+						<ViewOptions.Option value="grid" label="Grid">
+							<LayoutGridIcon size={16} />
+						</ViewOptions.Option>
+					</ViewOptions.Segmented>
+				</ViewOptions.Field>
+				<ViewOptions.Field>
+					<ViewOptions.Label>Grouping</ViewOptions.Label>
+					<ViewOptions.Select name="group" defaultValue="none">
+						<ViewOptions.Option value="none">No grouping</ViewOptions.Option>
+						<ViewOptions.Option value="status">Status</ViewOptions.Option>
+						<ViewOptions.Option value="region">Region</ViewOptions.Option>
+					</ViewOptions.Select>
+				</ViewOptions.Field>
+				<ViewOptions.Field>
+					<ViewOptions.Label>Ordering</ViewOptions.Label>
+					<ViewOptions.Select name="order" defaultValue="name">
+						<ViewOptions.Option value="name">Name</ViewOptions.Option>
+						<ViewOptions.Option value="-checked">Last checked</ViewOptions.Option>
+					</ViewOptions.Select>
+				</ViewOptions.Field>
+				<ViewOptions.Field>
+					<ViewOptions.Label>Density</ViewOptions.Label>
+					<ViewOptions.Segmented name="density" defaultValue="compact">
+						<ViewOptions.Option value="compact">Compact</ViewOptions.Option>
+						<ViewOptions.Option value="comfortable">Comfortable</ViewOptions.Option>
+					</ViewOptions.Segmented>
+				</ViewOptions.Field>
+				<ViewOptions.Field>
+					<ViewOptions.Label>Properties</ViewOptions.Label>
+					<ViewOptions.Chips name="props" defaultValue={["status", "uptime", "response"]}>
+						<ViewOptions.Option value="status">Status</ViewOptions.Option>
+						<ViewOptions.Option value="uptime">Uptime</ViewOptions.Option>
+						<ViewOptions.Option value="response">Response time</ViewOptions.Option>
+						<ViewOptions.Option value="region">Region</ViewOptions.Option>
+						<ViewOptions.Option value="tags">Tags</ViewOptions.Option>
+					</ViewOptions.Chips>
+				</ViewOptions.Field>
+				<ViewOptions.Actions>
+					<ViewOptions.SetDefault action="/examples/settings/views/monitors">
+						Set as default
+					</ViewOptions.SetDefault>
+					<ViewOptions.Apply>Apply</ViewOptions.Apply>
+				</ViewOptions.Actions>
+			</ViewOptions.Popover>
+		</ViewOptions>
 	),
 };

@@ -71,53 +71,79 @@ export function DemoDocsShell(handle: Handle<DemoDocsShell.Props>) {
 	return () => {
 		let { activePath, children, feedback, query, site, slug, toc = [] } = handle.props;
 		let href = demoDocsHref(slug);
+		let links = [
+			{ label: "Docs home", href: href() },
+			...(site.footerLinks ?? []),
+			{ label: "Built with @sdxc/ui", href: KIT_HREF },
+		];
+		let nav = (
+			<DocsNav tree={site.tree} activePath={activePath}>
+				<DocsNav.Filter>
+					<DocsNav.FilterLabel>Filter pages</DocsNav.FilterLabel>
+					<DocsNav.FilterInput placeholder="Filter pages" />
+					<DocsNav.FilterEmpty>No page title matches. Try search instead.</DocsNav.FilterEmpty>
+				</DocsNav.Filter>
+				<DocsNav.Footer>
+					<a href={href(SEARCH_PAGE)} mix={[navFooterLink()]}>
+						<SearchIcon size={16} aria-hidden="true" />
+						Search the docs
+					</a>
+				</DocsNav.Footer>
+			</DocsNav>
+		);
 
 		return (
 			<DemoTheme brand={site.theme.brand} neutral={site.theme.neutral} tokens={site.theme.tokens}>
 				<div mix={[headingFace()]}>
-					<DocsLayout
-						dock="md"
-						stickyTop={HEADER_HEIGHT}
-						header={<DemoDocsHeader site={site} slug={slug} query={query} />}
-						sidebar={
-							<DocsNav
-								tree={site.tree}
-								activePath={activePath}
-								filter={{
-									label: "Filter pages",
-									placeholder: "Filter pages",
-									noResults: "No page title matches. Try search instead.",
-								}}
-								footer={
-									<a href={href(SEARCH_PAGE)} mix={[navFooterLink()]}>
-										<SearchIcon size={16} aria-hidden="true" />
-										Search the docs
-									</a>
-								}
-							/>
-						}
-						toc={toc}
-						tocLabel="On this page"
-						menuLabel="Menu"
-						drawerLabel={site.tree.label}
-						closeLabel="Close menu"
-						footer={
-							<DocsFooter
-								legal={`© 2026 ${site.name}. A demo built with @sdxc/ui/docs.`}
-								links={[
-									{ label: "Docs home", href: href() },
-									...(site.footerLinks ?? []),
-									{ label: "Built with @sdxc/ui", href: KIT_HREF },
-								]}
-								linksLabel={`${site.name} links`}
-							>
-								{feedback ? (
-									<DemoDocsFeedbackFrame slug={slug} path={feedback.path} sent={feedback.sent} />
-								) : null}
-							</DocsFooter>
-						}
-					>
-						{children}
+					<DocsLayout dock="md" stickyTop={HEADER_HEIGHT} toc={toc}>
+						<DocsLayout.Header>
+							<DemoDocsHeader site={site} slug={slug} query={query} />
+						</DocsLayout.Header>
+						<DocsLayout.Shell>
+							<DocsLayout.Sidebar>{nav}</DocsLayout.Sidebar>
+							<DocsLayout.Content>
+								<DocsLayout.Bar>
+									<DocsLayout.Menu>Menu</DocsLayout.Menu>
+									<DocsLayout.BarOutline>On this page</DocsLayout.BarOutline>
+								</DocsLayout.Bar>
+								<DocsLayout.Article>{children}</DocsLayout.Article>
+							</DocsLayout.Content>
+							<DocsLayout.Rail>
+								<DocsLayout.Outline>On this page</DocsLayout.Outline>
+							</DocsLayout.Rail>
+							<DocsLayout.Footer>
+								<DocsFooter>
+									{feedback ? (
+										<DocsFooter.Content>
+											<DemoDocsFeedbackFrame
+												slug={slug}
+												path={feedback.path}
+												sent={feedback.sent}
+											/>
+										</DocsFooter.Content>
+									) : null}
+									<DocsFooter.Meta>
+										<DocsFooter.Legal>
+											© 2026 {site.name}. A demo built with @sdxc/ui/docs.
+										</DocsFooter.Legal>
+										<DocsFooter.Links aria-label={`${site.name} links`}>
+											{links.map((link) => (
+												<DocsFooter.Link key={link.href} href={link.href}>
+													{link.label}
+												</DocsFooter.Link>
+											))}
+										</DocsFooter.Links>
+									</DocsFooter.Meta>
+								</DocsFooter>
+							</DocsLayout.Footer>
+						</DocsLayout.Shell>
+						<DocsLayout.Drawer aria-label={site.tree.label}>
+							<DocsLayout.DrawerHeader>
+								<DocsLayout.DrawerTitle>{site.tree.label}</DocsLayout.DrawerTitle>
+								<DocsLayout.DrawerClose aria-label="Close menu" />
+							</DocsLayout.DrawerHeader>
+							<DocsLayout.DrawerContent>{nav}</DocsLayout.DrawerContent>
+						</DocsLayout.Drawer>
 					</DocsLayout>
 				</div>
 			</DemoTheme>
@@ -307,61 +333,107 @@ export function DemoDocsArticle(handle: Handle<DemoDocsArticle.Props>) {
 
 		return (
 			<article mix={[vstack({ gap: 10, align: "stretch" })]}>
-				<DocsPageHeader
-					crumbs={[
-						{ label: `${site.name} Docs`, href: href() },
-						...(section ? [{ label: section }] : []),
-						{ label: page.title },
-					]}
-					crumbsLabel="Breadcrumb"
-					title={page.title}
-					mono={page.mono}
-					description={page.description}
-					updated={{ label: "Last updated", date: page.updated, text: formatDate(page.updated) }}
-					actions={
-						<PageActions
-							markdownHref={markdownHref}
-							labels={{
-								copy: "Copy page",
-								copied: "Copied",
-								failed: "Could not copy the page",
-								more: "More page actions",
-							}}
-							links={[
-								{
-									label: "View as Markdown",
-									description: "This page as plain text",
-									href: markdownHref,
-									icon: <FileTextIcon size={16} aria-hidden="true" />,
-								},
-								{
-									label: "Open in Claude",
-									description: "Ask questions about this page",
-									href: `https://claude.ai/new?${new URLSearchParams({ q: `Read ${markdownHref} and help me with ${page.title}.` })}`,
-									icon: <SparklesIcon size={16} aria-hidden="true" />,
-									external: true,
-								},
-							]}
-						/>
-					}
-				/>
+				<DocsPageHeader>
+					<DocsPageHeader.Crumbs aria-label="Breadcrumb">
+						<DocsPageHeader.Crumb href={href()}>{site.name} Docs</DocsPageHeader.Crumb>
+						{section ? <DocsPageHeader.Crumb>{section}</DocsPageHeader.Crumb> : null}
+						<DocsPageHeader.Crumb current>{page.title}</DocsPageHeader.Crumb>
+					</DocsPageHeader.Crumbs>
+					<DocsPageHeader.Title mono={page.mono}>{page.title}</DocsPageHeader.Title>
+					<DocsPageHeader.Description>{page.description}</DocsPageHeader.Description>
+					<DocsPageHeader.Meta>
+						<DocsPageHeader.Updated>
+							Last updated <time dateTime={page.updated}>{formatDate(page.updated)}</time>
+						</DocsPageHeader.Updated>
+						<PageActions>
+							<PageActions.Copy
+								href={markdownHref}
+								copied="Copied"
+								failed="Could not copy the page"
+							>
+								Copy page
+							</PageActions.Copy>
+							<PageActions.More aria-label="More page actions" />
+							<PageActions.Menu aria-label="More page actions">
+								<PageActions.Link href={markdownHref}>
+									<FileTextIcon size={16} aria-hidden="true" />
+									<PageActions.LinkText>
+										<PageActions.LinkTitle>View as Markdown</PageActions.LinkTitle>
+										<PageActions.LinkDescription>
+											This page as plain text
+										</PageActions.LinkDescription>
+									</PageActions.LinkText>
+								</PageActions.Link>
+								<PageActions.Link
+									href={`https://claude.ai/new?${new URLSearchParams({ q: `Read ${markdownHref} and help me with ${page.title}.` })}`}
+									target="_blank"
+									rel="noopener noreferrer"
+								>
+									<SparklesIcon size={16} aria-hidden="true" />
+									<PageActions.LinkText>
+										<PageActions.LinkTitle>Open in Claude</PageActions.LinkTitle>
+										<PageActions.LinkDescription>
+											Ask questions about this page
+										</PageActions.LinkDescription>
+									</PageActions.LinkText>
+								</PageActions.Link>
+							</PageActions.Menu>
+						</PageActions>
+					</DocsPageHeader.Meta>
+				</DocsPageHeader>
 
 				<Typeset preset="docs" mix={[m(0)]}>
 					{children}
 				</Typeset>
 
 				{page.next ? (
-					<NextSteps id="next-steps" title="Next steps" items={page.next} level={2} />
+					<NextSteps aria-labelledby="next-steps">
+						<NextSteps.Title id="next-steps" level={2}>
+							Next steps
+						</NextSteps.Title>
+						<NextSteps.List>
+							{page.next.map((step) => (
+								<NextSteps.Item key={step.href}>
+									<NextSteps.Link href={step.href}>
+										<NextSteps.LinkTitle>{step.title}</NextSteps.LinkTitle>
+										<NextSteps.Description>{step.description}</NextSteps.Description>
+									</NextSteps.Link>
+								</NextSteps.Item>
+							))}
+						</NextSteps.List>
+					</NextSteps>
 				) : null}
 
-				<DocsPager
-					prefetch="intent"
-					previous={previous}
-					next={next}
-					section={section}
-					labels={{ nav: "Pagination", previous: "Previous", next: "Next" }}
-					mix={[raw({ marginBlockStart: "1rem" })]}
-				/>
+				{previous || next ? (
+					<DocsPager
+						aria-label="Pagination"
+						prefetch="intent"
+						mix={[raw({ marginBlockStart: "1rem" })]}
+					>
+						{previous ? (
+							<DocsPager.Link direction="previous" href={previous.href}>
+								<DocsPager.Label>
+									Previous
+									{previous.section && previous.section !== section ? (
+										<DocsPager.Section>{previous.section}</DocsPager.Section>
+									) : null}
+								</DocsPager.Label>
+								<DocsPager.Title>{previous.title}</DocsPager.Title>
+							</DocsPager.Link>
+						) : null}
+						{next ? (
+							<DocsPager.Link direction="next" href={next.href}>
+								<DocsPager.Label>
+									Next
+									{next.section && next.section !== section ? (
+										<DocsPager.Section>{next.section}</DocsPager.Section>
+									) : null}
+								</DocsPager.Label>
+								<DocsPager.Title>{next.title}</DocsPager.Title>
+							</DocsPager.Link>
+						) : null}
+					</DocsPager>
+				) : null}
 			</article>
 		);
 	};

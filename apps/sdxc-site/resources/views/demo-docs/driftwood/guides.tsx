@@ -50,7 +50,8 @@ export const CUSTOM_DOMAINS: DemoDocsPage = {
 			</p>
 
 			<Steps>
-				<Steps.Item id="add-the-domain" title="Add the domain">
+				<Steps.Item>
+					<Steps.Title id="add-the-domain">Add the domain</Steps.Title>
 					<p>Run this in the project’s folder, with the domain you want to serve from.</p>
 					<Code
 						title="Terminal"
@@ -60,7 +61,8 @@ export const CUSTOM_DOMAINS: DemoDocsPage = {
 						}
 					/>
 				</Steps.Item>
-				<Steps.Item id="point-dns" title="Point DNS at Driftwood">
+				<Steps.Item>
+					<Steps.Title id="point-dns">Point DNS at Driftwood</Steps.Title>
 					<p>Create the record the command printed. Pick your provider for its exact form.</p>
 					<LanguageTabs
 						syncKey="driftwood-dns"
@@ -94,7 +96,8 @@ export const CUSTOM_DOMAINS: DemoDocsPage = {
 						Driftwood, and the certificate is never issued.
 					</Aside>
 				</Steps.Item>
-				<Steps.Item id="wait-for-the-certificate" title="Wait for the certificate">
+				<Steps.Item>
+					<Steps.Title id="wait-for-the-certificate">Wait for the certificate</Steps.Title>
 					<p>
 						Check the domain’s status. It reads <code>active</code> once the record resolves and the
 						certificate is issued.

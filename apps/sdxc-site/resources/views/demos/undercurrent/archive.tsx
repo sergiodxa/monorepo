@@ -99,16 +99,13 @@ const TOPICS: readonly Topic[] = [
 export default function NewsletterArchive() {
 	return () => (
 		<LandingSection id="archive" ruled mix={[renderNearView(775, 735)]}>
-			<LandingHeader
-				eyebrow="The archive"
-				description={
-					<>
-						Sixty-three letters since 2024, every one free to read and{" "}
-						<strong>every one with its episode</strong>. Start with the subject you walk past most.
-					</>
-				}
-			>
-				Sixty-three letters, six subjects
+			<LandingHeader>
+				<LandingHeader.Eyebrow>The archive</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Sixty-three letters, six subjects</LandingHeader.Title>
+				<LandingHeader.Description>
+					Sixty-three letters since 2024, every one free to read and{" "}
+					<strong>every one with its episode</strong>. Start with the subject you walk past most.
+				</LandingHeader.Description>
 			</LandingHeader>
 			<div
 				mix={[

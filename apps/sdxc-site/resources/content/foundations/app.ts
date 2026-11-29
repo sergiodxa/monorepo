@@ -116,6 +116,21 @@ const APP: Foundations = {
 					controls: "Radius of every focusable point marker.",
 				},
 				{
+					name: "--ui-chart-point-opacity",
+					default: "1",
+					controls: "Resting opacity of a series' point markers; a hovered or focused one shows.",
+				},
+				{
+					name: "--ui-chart-line-dash",
+					default: "none",
+					controls: "Stroke dash pattern of a Chart.Line.",
+				},
+				{
+					name: "--ui-chart-swatch-size",
+					default: "0.625rem",
+					controls: "Edge of a Chart.Legend.Item's color swatch.",
+				},
+				{
 					name: "--ui-chart-tooltip-gap",
 					default: "0.5rem",
 					controls: "Space between the active point and the tooltip.",

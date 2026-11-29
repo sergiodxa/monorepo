@@ -125,12 +125,9 @@ export function TasksPage(handle: Handle<Props>) {
 
 		return (
 			<form method="get">
-				<TextField
-					label="Search"
-					name="q"
-					type="search"
-					defaultValue={query.q}
-				/>
+				<TextField name="q" type="search" defaultValue={query.q}>
+					<TextField.Label>Search</TextField.Label>
+				</TextField>
 
 				<CheckboxGroup
 					aria-labelledby="status-label"
@@ -241,18 +238,20 @@ export function NewInvoicePage(handle: Handle<Props>) {
 		return (
 			<Form method="post" issues={issues}>
 				<TextField
-					label="Customer name"
 					name="customer[name]"
 					defaultValue={value("customer[name]")}
 					required
-				/>
+				>
+					<TextField.Label>Customer name</TextField.Label>
+				</TextField>
 				<TextField
-					label="Customer email"
 					name="customer[email]"
 					type="email"
 					defaultValue={value("customer[email]")}
 					required
-				/>
+				>
+					<TextField.Label>Customer email</TextField.Label>
+				</TextField>
 
 				{Array.from({ length: rows }, (_, index) => {
 					let description = fieldName(["items", index, "description"]);
@@ -262,16 +261,18 @@ export function NewInvoicePage(handle: Handle<Props>) {
 						<fieldset key={index}>
 							<legend>Line {index + 1}</legend>
 							<TextField
-								label="Description"
 								name={description}
 								defaultValue={value(description)}
-							/>
+							>
+								<TextField.Label>Description</TextField.Label>
+							</TextField>
 							<TextField
-								label="Quantity"
 								name={quantity}
 								type="number"
 								defaultValue={value(quantity) || "1"}
-							/>
+							>
+								<TextField.Label>Quantity</TextField.Label>
+							</TextField>
 						</fieldset>
 					);
 				})}

@@ -69,10 +69,11 @@ export function Install(handle: Handle<Install.Props>) {
 		<InstallCommand
 			{...handle.props}
 			persist="cookie"
-			title="Terminal"
 			labels={CODE_LABELS}
 			aria-label="Package manager"
-		/>
+		>
+			Terminal
+		</InstallCommand>
 	);
 }
 ```

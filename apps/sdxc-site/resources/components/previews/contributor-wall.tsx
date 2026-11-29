@@ -54,7 +54,9 @@ const CODE = `<ContributorWall aria-label="Contributors">
 	{people.map((person) => (
 		<ContributorWall.Person href={person.url} name={person.name} />
 	))}
-	<ContributorWall.More href={contributorsUrl} count="+179" aria-label="All 214 contributors" />
+	<ContributorWall.More href={contributorsUrl} aria-label="All 214 contributors">
+		+179
+	</ContributorWall.More>
 </ContributorWall>`;
 
 /** What the preview registry reads: the source to show, and the markup to draw. */
@@ -66,7 +68,9 @@ export default {
 				{NAMES.map((name) => (
 					<ContributorWall.Person key={name} href="#contributors" name={name} />
 				))}
-				<ContributorWall.More href="#contributors" count="+179" aria-label="All 214 contributors" />
+				<ContributorWall.More href="#contributors" aria-label="All 214 contributors">
+					+179
+				</ContributorWall.More>
 			</ContributorWall>
 		</div>
 	),

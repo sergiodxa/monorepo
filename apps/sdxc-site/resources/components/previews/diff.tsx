@@ -9,13 +9,13 @@
 
 import type { Hunk } from "@sdxc/diff";
 import type { DiffSide } from "@sdxc/ui/app/diff";
-import type { Handle } from "remix/component";
+import type { Handle, RemixNode } from "remix/component";
 
 import { diffLines } from "@sdxc/diff";
 import { EllipsisIcon, SquareCheckIcon, SquareIcon } from "@sdxc/icons";
 import { hstack } from "@sdxc/u/layout";
 import { is, m } from "@sdxc/u/size";
-import { Avatar, Button } from "@sdxc/ui";
+import { Avatar, Button, Timeline } from "@sdxc/ui";
 import { Diff } from "@sdxc/ui/app/diff";
 import { OptimisticToggle } from "@sdxc/ui/app/optimistic-toggle";
 import { ReviewThread } from "@sdxc/ui/app/review-thread";
@@ -149,8 +149,6 @@ export const THREAD_LABELS: ReviewThread.Labels = {
 	replyPlaceholder: "Reply…",
 	resolve: "Resolve conversation",
 	unresolve: "Unresolve conversation",
-	outdated: "Outdated",
-	pending: "Pending",
 	suggestion: "Suggested change",
 	applySuggestion: "Apply suggestion",
 	columns: COLUMN_LABELS,
@@ -204,19 +202,20 @@ export function ViewedToggle(handle: Handle<ViewedToggleProps>) {
 			pressed={handle.props.viewed}
 			fields={{ path: handle.props.path }}
 			labels={{ label: "Viewed", failed: "Failed" }}
-			pressedContent={
+		>
+			<OptimisticToggle.On>
 				<span mix={[hstack({ gap: 1.5, align: "center" })]}>
 					<SquareCheckIcon size={14} aria-hidden="true" />
 					Viewed
 				</span>
-			}
-			unpressedContent={
+			</OptimisticToggle.On>
+			<OptimisticToggle.Off>
 				<span mix={[hstack({ gap: 1.5, align: "center" })]}>
 					<SquareIcon size={14} aria-hidden="true" />
 					Viewed
 				</span>
-			}
-		/>
+			</OptimisticToggle.Off>
+		</OptimisticToggle>
 	);
 }
 
@@ -242,16 +241,61 @@ let { hunks } = diffLines(before, after);
 		hunks={hunks}
 		language="ts"
 		commentHref={(path, side, line) => \`/acme/delta/pull/412/files?comment=\${path}:\${side}\${line}\`}
-		threads={{ R10: <ReviewThread comments={comments} replyAction={replyAction} resolveAction={resolveAction} labels={threadLabels} /> }}
-		menu={<FileMenu />}
-		viewedControl={<OptimisticToggle action="/acme/delta/pull/412/files/viewed" name="viewed" pressed={false} … />}
+		threads={{ R10: <ReviewThread labels={threadLabels}>…</ReviewThread> }}
 		labels={fileLabels}
-	/>
+	>
+		<FileMenu />
+		<OptimisticToggle action="/acme/delta/pull/412/files/viewed" name="viewed" pressed={false} … />
+	</Diff.File>
 	<Diff.File path="src/lexer/unicode.ts" status="added" additions={17} deletions={0} hunks={added} language="ts" labels={fileLabels} />
 </Diff>`;
 
+/** One comment the examples draw in a thread. */
+export interface PreviewComment {
+	id: string;
+	avatar: RemixNode;
+	author: string;
+	action: string;
+	time: string;
+	menu: RemixNode;
+	pending?: boolean;
+	body: RemixNode;
+}
+
+/** Props for {@link ThreadComments}. */
+interface ThreadCommentsProps {
+	comments: readonly PreviewComment[];
+}
+
+/** A thread's comment cards, each a `Timeline.Comment` with a pending badge when unsent. */
+export function ThreadComments(handle: Handle<ThreadCommentsProps>) {
+	return () => (
+		<ReviewThread.Comments>
+			{handle.props.comments.map((comment) => (
+				<Timeline.Comment id={comment.id}>
+					<Timeline.Avatar>{comment.avatar}</Timeline.Avatar>
+					<Timeline.Card>
+						<Timeline.Header>
+							<Timeline.Line>
+								<Timeline.Actor>{comment.author}</Timeline.Actor>
+								<Timeline.Description>
+									{comment.action}
+									{comment.pending ? <ReviewThread.Pending>Pending</ReviewThread.Pending> : null}
+								</Timeline.Description>
+								<Timeline.Time>{comment.time}</Timeline.Time>
+							</Timeline.Line>
+							<Timeline.Menu>{comment.menu}</Timeline.Menu>
+						</Timeline.Header>
+						<Timeline.Body>{comment.body}</Timeline.Body>
+					</Timeline.Card>
+				</Timeline.Comment>
+			))}
+		</ReviewThread.Comments>
+	);
+}
+
 /** Ana's question on the new length check, with the author's answer under it. */
-export const THREAD_COMMENTS: ReviewThread.Comment[] = [
+export const THREAD_COMMENTS: PreviewComment[] = [
 	{
 		id: "discussion_r1841",
 		avatar: <Person initials="AS" />,
@@ -280,13 +324,13 @@ export const THREAD_COMMENTS: ReviewThread.Comment[] = [
 /** The thread drawn under line 10 of the new side. */
 function LineThread() {
 	return () => (
-		<ReviewThread
-			id="preview-diff-thread"
-			comments={THREAD_COMMENTS}
-			replyAction={`${PULL}/threads/1841/replies`}
-			resolveAction={`${PULL}/threads/1841/resolve`}
-			labels={THREAD_LABELS}
-		/>
+		<ReviewThread id="preview-diff-thread" labels={THREAD_LABELS}>
+			<ThreadComments comments={THREAD_COMMENTS} />
+			<ReviewThread.Footer>
+				<ReviewThread.Reply action={`${PULL}/threads/1841/replies`} />
+				<ReviewThread.Resolve action={`${PULL}/threads/1841/resolve`} />
+			</ReviewThread.Footer>
+		</ReviewThread>
 	);
 }
 
@@ -318,10 +362,11 @@ export default {
 						commentHref={commentHref}
 						expandHref={expandHref("src/lexer/identifier.ts")}
 						threads={{ R10: <LineThread /> }}
-						menu={<MoreMenu />}
-						viewedControl={<ViewedToggle path="src/lexer/identifier.ts" viewed={false} />}
 						labels={FILE_LABELS}
-					/>
+					>
+						<MoreMenu />
+						<ViewedToggle path="src/lexer/identifier.ts" viewed={false} />
+					</Diff.File>
 					<Diff.File
 						id="preview-diff-unicode"
 						path="src/lexer/unicode.ts"
@@ -331,10 +376,11 @@ export default {
 						hunks={unicode.hunks}
 						language="ts"
 						commentHref={commentHref}
-						menu={<MoreMenu />}
-						viewedControl={<ViewedToggle path="src/lexer/unicode.ts" viewed={false} />}
 						labels={FILE_LABELS}
-					/>
+					>
+						<MoreMenu />
+						<ViewedToggle path="src/lexer/unicode.ts" viewed={false} />
+					</Diff.File>
 				</Diff>
 			</div>
 		);

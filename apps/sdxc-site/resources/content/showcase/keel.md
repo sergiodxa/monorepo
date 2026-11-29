@@ -61,8 +61,15 @@ Selection is a native radio group, so the tabs switch with arrow keys and withou
 
 ```tsx
 <SegmentedStage name="keel-hero-views" aria-label="Keel product views" align="start">
-	<SegmentedStage.Item value="revenue" label="Revenue" defaultChecked>
-		<ProductFrame lights title="Revenue" url="app.keel.dev">
+	<SegmentedStage.Item value="revenue" defaultChecked>
+		<SegmentedStage.Label>Revenue</SegmentedStage.Label>
+		<SegmentedStage.Panel>
+			<ProductFrame>
+				<ProductFrame.Chrome>
+					<ProductFrame.Lights />
+					<ProductFrame.Title>Revenue</ProductFrame.Title>
+					<ProductFrame.Url>app.keel.dev</ProductFrame.Url>
+				</ProductFrame.Chrome>
 ```
 
 The hero's entrance plays only for a visitor who allows motion. Everything else in the first screen is still.
@@ -73,7 +80,7 @@ The metering chapter is a [Split](/api/ui/split): copy on one side, and on the o
 
 ![The metering code card on its worker.py tab, the same usage event sent from Python beside node.ts and curl.sh tabs](/showcase/keel/metering.webp "The tabs switch with CSS alone, and each language is highlighted on the server.")
 
-The three snippets are module constants in `sections.tsx`, passed as tabs with their language, so the highlighter runs during the server render. The tab strip is another radio group; the code stays selectable text in every tab. The chapter, like every chapter after it, sits inside [Rails](/api/ui/rails): hairline rules down both sides of the content measure with "+" marks where they meet, so the stacked chapters read as one continuous engineered column.
+The three snippets are module constants in `sections.tsx`, written as tab panels with their language, so the highlighter runs during the server render. The tab strip is another radio group; the code stays selectable text in every tab. The chapter, like every chapter after it, sits inside [Rails](/api/ui/rails): hairline rules down both sides of the content measure with "+" marks where they meet, so the stacked chapters read as one continuous engineered column.
 
 ## A billing month as four screens
 

@@ -548,7 +548,6 @@ export function ReviewForm(handle: Handle<ReviewForm.Props>) {
 							name="rating"
 							required
 							value={Number(values.rating) || undefined}
-							legend="Your rating"
 							labels={[
 								"1 star, poor",
 								"2 stars, fair",
@@ -556,7 +555,9 @@ export function ReviewForm(handle: Handle<ReviewForm.Props>) {
 								"4 stars, very good",
 								"5 stars, excellent",
 							]}
-						/>
+						>
+							<RatingInput.Legend>Your rating</RatingInput.Legend>
+						</RatingInput>
 						{error("rating")}
 						<label htmlFor="hw-review-title">Title</label>
 						<input

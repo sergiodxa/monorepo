@@ -11,32 +11,29 @@ import { GitBranchIcon } from "@sdxc/icons";
 import { FilterMenu } from "@sdxc/ui/app/filter-menu";
 
 /** The source the page shows, matching the markup below. */
-const CODE = `<FilterMenu
-	id="ref-picker"
-	mode="navigate"
-	tabs
-	trigger={<><GitBranchIcon size={16} aria-hidden="true" /> main</>}
-	groups={[
-		{ label: "Branches", items: branches.map((branch) => ({
-			value: branch.name,
-			label: branch.name,
-			href: \`/acme/delta/tree/\${branch.name}\`,
-			badge: branch.isDefault ? "default" : undefined,
-			selected: branch.name === current,
-		})) },
-		{ label: "Tags", items: tags.map((tag) => ({ value: tag, label: tag, href: \`/acme/delta/tree/\${tag}\` })) },
-	]}
-	filterAction="/acme/delta/branches"
-	footer={<a href="/acme/delta/branches">View all branches</a>}
-	labels={{
-		title: "Switch branches/tags",
-		filter: "Find a branch…",
-		empty: "Nothing to show",
-		more: "{count} more",
-		save: "Save",
-		tabs: "Ref type",
-	}}
-/>`;
+const CODE = `<FilterMenu id="ref-picker">
+	<FilterMenu.Trigger><GitBranchIcon size={16} aria-hidden="true" /> main</FilterMenu.Trigger>
+	<FilterMenu.Popover>
+		<FilterMenu.Title>Switch branches/tags</FilterMenu.Title>
+		<FilterMenu.List
+			mode="navigate"
+			tabs
+			groups={[
+				{ label: "Branches", items: branches.map((branch) => ({
+					value: branch.name,
+					label: branch.name,
+					href: \`/acme/delta/tree/\${branch.name}\`,
+					badge: branch.isDefault ? "default" : undefined,
+					selected: branch.name === current,
+				})) },
+				{ label: "Tags", items: tags.map((tag) => ({ value: tag, label: tag, href: \`/acme/delta/tree/\${tag}\` })) },
+			]}
+			filterAction="/acme/delta/branches"
+			labels={{ filter: "Find a branch…", empty: "Nothing to show", more: "{count} more", save: "Save", tabs: "Ref type" }}
+		/>
+		<FilterMenu.Footer><a href="/acme/delta/branches">View all branches</a></FilterMenu.Footer>
+	</FilterMenu.Popover>
+</FilterMenu>`;
 
 /** The repository's branches, newest work first. */
 const BRANCHES = [
@@ -63,41 +60,44 @@ function refHref(ref: string): string {
 export default {
 	code: CODE,
 	render: () => (
-		<FilterMenu
-			id="preview-ref-picker"
-			mode="navigate"
-			tabs
-			trigger={
-				<>
-					<GitBranchIcon size={16} aria-hidden="true" /> main
-				</>
-			}
-			groups={[
-				{
-					label: "Branches",
-					items: BRANCHES.map((branch) => ({
-						value: branch,
-						label: branch,
-						href: refHref(branch),
-						badge: branch === "main" ? "default" : undefined,
-						selected: branch === "main",
-					})),
-				},
-				{
-					label: "Tags",
-					items: TAGS.map((tag) => ({ value: tag, label: tag, href: refHref(tag) })),
-				},
-			]}
-			filterAction="/examples/acme/delta/branches"
-			footer={<a href="/examples/acme/delta/branches">View all branches</a>}
-			labels={{
-				title: "Switch branches/tags",
-				filter: "Find a branch…",
-				empty: "Nothing to show",
-				more: "{count} more",
-				save: "Save",
-				tabs: "Ref type",
-			}}
-		/>
+		<FilterMenu id="preview-ref-picker">
+			<FilterMenu.Trigger>
+				<GitBranchIcon size={16} aria-hidden="true" /> main
+			</FilterMenu.Trigger>
+			<FilterMenu.Popover>
+				<FilterMenu.Title>Switch branches/tags</FilterMenu.Title>
+				<FilterMenu.List
+					mode="navigate"
+					tabs
+					groups={[
+						{
+							label: "Branches",
+							items: BRANCHES.map((branch) => ({
+								value: branch,
+								label: branch,
+								href: refHref(branch),
+								badge: branch === "main" ? "default" : undefined,
+								selected: branch === "main",
+							})),
+						},
+						{
+							label: "Tags",
+							items: TAGS.map((tag) => ({ value: tag, label: tag, href: refHref(tag) })),
+						},
+					]}
+					filterAction="/examples/acme/delta/branches"
+					labels={{
+						filter: "Find a branch…",
+						empty: "Nothing to show",
+						more: "{count} more",
+						save: "Save",
+						tabs: "Ref type",
+					}}
+				/>
+				<FilterMenu.Footer>
+					<a href="/examples/acme/delta/branches">View all branches</a>
+				</FilterMenu.Footer>
+			</FilterMenu.Popover>
+		</FilterMenu>
 	),
 };

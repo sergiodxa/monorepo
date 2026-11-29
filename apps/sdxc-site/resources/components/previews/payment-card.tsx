@@ -10,10 +10,22 @@ import { raw } from "@sdxc/u/general";
 import { PaymentCard } from "@sdxc/ui/finance/payment-card";
 
 /** The source the page shows, matching the markup below. */
-const CODE = `<PaymentCard label="Everyday card ending 4821" brand="Tuppence" last4="4821"
-	holder="Noor Halvorsen" expires="09/29" network="debit" />
-<PaymentCard label="Online card ending 0937" brand="Tuppence" last4="0937"
-	holder="Noor Halvorsen" expires="03/27" network="debit" kind="virtual" tone="ink" frozen />`;
+const CODE = `<PaymentCard label="Everyday card ending 4821">
+	<PaymentCard.Brand>Tuppence</PaymentCard.Brand>
+	<PaymentCard.Number>4821</PaymentCard.Number>
+	<PaymentCard.Holder>Noor Halvorsen</PaymentCard.Holder>
+	<PaymentCard.Expiry><PaymentCard.ExpiryLabel>Exp</PaymentCard.ExpiryLabel>09/29</PaymentCard.Expiry>
+	<PaymentCard.Network>debit</PaymentCard.Network>
+</PaymentCard>
+<PaymentCard label="Online card ending 0937, frozen" kind="virtual" tone="ink">
+	<PaymentCard.Brand>Tuppence</PaymentCard.Brand>
+	<PaymentCard.Tag>Virtual</PaymentCard.Tag>
+	<PaymentCard.Number>0937</PaymentCard.Number>
+	<PaymentCard.Holder>Noor Halvorsen</PaymentCard.Holder>
+	<PaymentCard.Expiry><PaymentCard.ExpiryLabel>Exp</PaymentCard.ExpiryLabel>03/27</PaymentCard.Expiry>
+	<PaymentCard.Network>debit</PaymentCard.Network>
+	<PaymentCard.Frozen>Frozen</PaymentCard.Frozen>
+</PaymentCard>`;
 
 /** What the preview registry reads: the source to show, and the markup to draw. */
 export default {
@@ -29,25 +41,26 @@ export default {
 				marginBlock: "1.5rem",
 			})}
 		>
-			<PaymentCard
-				label="Everyday card ending 4821"
-				brand="Tuppence"
-				last4="4821"
-				holder="Noor Halvorsen"
-				expires="09/29"
-				network="debit"
-			/>
-			<PaymentCard
-				label="Online card ending 0937"
-				brand="Tuppence"
-				last4="0937"
-				holder="Noor Halvorsen"
-				expires="03/27"
-				network="debit"
-				kind="virtual"
-				tone="ink"
-				frozen
-			/>
+			<PaymentCard label="Everyday card ending 4821">
+				<PaymentCard.Brand>Tuppence</PaymentCard.Brand>
+				<PaymentCard.Number>4821</PaymentCard.Number>
+				<PaymentCard.Holder>Noor Halvorsen</PaymentCard.Holder>
+				<PaymentCard.Expiry>
+					<PaymentCard.ExpiryLabel>Exp</PaymentCard.ExpiryLabel>09/29
+				</PaymentCard.Expiry>
+				<PaymentCard.Network>debit</PaymentCard.Network>
+			</PaymentCard>
+			<PaymentCard label="Online card ending 0937, frozen" kind="virtual" tone="ink">
+				<PaymentCard.Brand>Tuppence</PaymentCard.Brand>
+				<PaymentCard.Tag>Virtual</PaymentCard.Tag>
+				<PaymentCard.Number>0937</PaymentCard.Number>
+				<PaymentCard.Holder>Noor Halvorsen</PaymentCard.Holder>
+				<PaymentCard.Expiry>
+					<PaymentCard.ExpiryLabel>Exp</PaymentCard.ExpiryLabel>03/27
+				</PaymentCard.Expiry>
+				<PaymentCard.Network>debit</PaymentCard.Network>
+				<PaymentCard.Frozen>Frozen</PaymentCard.Frozen>
+			</PaymentCard>
 		</div>
 	),
 };

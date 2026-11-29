@@ -13,8 +13,8 @@ import { vstack } from "@sdxc/u/layout";
 import { Select, Switch, TextArea } from "@sdxc/ui";
 import { PageHeader } from "@sdxc/ui/app/page-header";
 import { SettingsLayout } from "@sdxc/ui/app/settings-layout";
-import { SettingsSection } from "@sdxc/ui/app/settings-section";
 
+import { DemoSettingRow, DemoSettingsSection } from "~/resources/components/demo-settings";
 import { SETTINGS_LABELS } from "~/resources/views/demo-apps/relay/labels";
 import { actionHref, href } from "~/resources/views/demo-apps/relay/views";
 
@@ -35,7 +35,7 @@ namespace SettingsScreen {
 function AssignmentSettings() {
 	return () => (
 		<div mix={[vstack({ gap: 8, align: "stretch" })]}>
-			<SettingsSection
+			<DemoSettingsSection
 				title="Assignment rules"
 				description="Who owns a conversation when it arrives."
 				save="explicit"
@@ -43,9 +43,9 @@ function AssignmentSettings() {
 					action: actionHref("settings/assignment"),
 					fields: <input type="hidden" name="section" value="rules" />,
 				}}
-				labels={{ save: "Save rules" }}
+				saveLabel="Save rules"
 			>
-				<SettingsSection.Row
+				<DemoSettingRow
 					label="Assign new conversations"
 					description="Round robin skips teammates at their limit."
 					htmlFor="relay-settings-strategy"
@@ -57,8 +57,8 @@ function AssignmentSettings() {
 						<Select.Option value="least-busy">To the least busy teammate</Select.Option>
 						<Select.Option value="manual">Leave unassigned</Select.Option>
 					</Select>
-				</SettingsSection.Row>
-				<SettingsSection.Row
+				</DemoSettingRow>
+				<DemoSettingRow
 					label="Reassign when idle for"
 					description="A conversation nobody answered moves to the next teammate."
 					htmlFor="relay-settings-reassign"
@@ -70,8 +70,8 @@ function AssignmentSettings() {
 						</Select.Option>
 						<Select.Option value="1d">1 day</Select.Option>
 					</Select>
-				</SettingsSection.Row>
-				<SettingsSection.Row
+				</DemoSettingRow>
+				<DemoSettingRow
 					layout="inline-switch"
 					label="Skip teammates who are away"
 					description="Away is set from each person's status."
@@ -84,9 +84,9 @@ function AssignmentSettings() {
 						aria-describedby="relay-settings-skip-help"
 						checked
 					/>
-				</SettingsSection.Row>
-			</SettingsSection>
-			<SettingsSection
+				</DemoSettingRow>
+			</DemoSettingsSection>
+			<DemoSettingsSection
 				title="Office hours"
 				description="Each change saves as soon as you flip it."
 				save="instant"
@@ -94,9 +94,9 @@ function AssignmentSettings() {
 					action: actionHref("settings/assignment"),
 					fields: <input type="hidden" name="section" value="auto-reply" />,
 				}}
-				labels={{ save: "Save office hours" }}
+				saveLabel="Save office hours"
 			>
-				<SettingsSection.Row
+				<DemoSettingRow
 					layout="inline-switch"
 					label="Auto-reply outside office hours"
 					description="Tells customers when to expect an answer. Office hours are 9:00–18:00, Monday to Friday."
@@ -109,8 +109,8 @@ function AssignmentSettings() {
 						aria-describedby="relay-settings-auto-reply-help"
 						checked
 					/>
-				</SettingsSection.Row>
-			</SettingsSection>
+				</DemoSettingRow>
+			</DemoSettingsSection>
 		</div>
 	);
 }
@@ -118,7 +118,7 @@ function AssignmentSettings() {
 /** The signature under every reply, and whether replies carry it. */
 function SignatureSettings() {
 	return () => (
-		<SettingsSection
+		<DemoSettingsSection
 			title="Signature"
 			description="Added under every reply you send."
 			save="explicit"
@@ -126,17 +126,17 @@ function SignatureSettings() {
 				action: actionHref("settings/signature"),
 				fields: <input type="hidden" name="section" value="signature" />,
 			}}
-			labels={{ save: "Save signature" }}
+			saveLabel="Save signature"
 		>
-			<SettingsSection.Row label="Signature" htmlFor="relay-settings-signature" layout="stacked">
+			<DemoSettingRow label="Signature" htmlFor="relay-settings-signature" layout="stacked">
 				<TextArea
 					id="relay-settings-signature"
 					name="signature"
 					rows={4}
 					defaultValue={"Noor Haddad\nCustomer support, Fernway\nfernway.app/help"}
 				/>
-			</SettingsSection.Row>
-			<SettingsSection.Row
+			</DemoSettingRow>
+			<DemoSettingRow
 				layout="inline-switch"
 				label="Add to replies"
 				description="Internal notes never carry it."
@@ -149,8 +149,8 @@ function SignatureSettings() {
 					aria-describedby="relay-settings-signature-on-help"
 					checked
 				/>
-			</SettingsSection.Row>
-		</SettingsSection>
+			</DemoSettingRow>
+		</DemoSettingsSection>
 	);
 }
 
@@ -162,30 +162,34 @@ export function SettingsScreen(handle: Handle<SettingsScreen.Props>) {
 
 		return (
 			<div mix={[vstack({ gap: 6, align: "stretch" })]}>
-				<PageHeader title="Settings" description="For everyone on Fernway's support team." />
-				<SettingsLayout
-					sections={[
-						{
-							label: "Inbox",
-							items: [
-								{
-									href: href("settings/assignment"),
-									label: "Assignment",
-									current: shown === "assignment",
-								},
-								{
-									href: href("settings/signature"),
-									label: "Signature",
-									current: shown === "signature",
-								},
-							],
-						},
-					]}
-					page={page === null ? "index" : "section"}
-					backHref={href("settings")}
-					labels={SETTINGS_LABELS}
-				>
-					{shown === "signature" ? <SignatureSettings /> : <AssignmentSettings />}
+				<PageHeader>
+					<PageHeader.Title>Settings</PageHeader.Title>
+					<PageHeader.Description>For everyone on Fernway's support team.</PageHeader.Description>
+				</PageHeader>
+				<SettingsLayout page={page === null ? "index" : "section"}>
+					<SettingsLayout.Nav aria-label={SETTINGS_LABELS.nav}>
+						<SettingsLayout.Group>
+							<SettingsLayout.GroupLabel>Inbox</SettingsLayout.GroupLabel>
+							<SettingsLayout.Item
+								href={href("settings/assignment")}
+								current={shown === "assignment"}
+							>
+								Assignment
+							</SettingsLayout.Item>
+							<SettingsLayout.Item
+								href={href("settings/signature")}
+								current={shown === "signature"}
+							>
+								Signature
+							</SettingsLayout.Item>
+						</SettingsLayout.Group>
+					</SettingsLayout.Nav>
+					<SettingsLayout.Content>
+						<SettingsLayout.Back href={href("settings")}>
+							{SETTINGS_LABELS.back}
+						</SettingsLayout.Back>
+						{shown === "signature" ? <SignatureSettings /> : <AssignmentSettings />}
+					</SettingsLayout.Content>
 				</SettingsLayout>
 			</div>
 		);

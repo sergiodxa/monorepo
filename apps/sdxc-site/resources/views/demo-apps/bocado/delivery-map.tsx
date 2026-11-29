@@ -24,11 +24,6 @@ export const MAP_HOST = "https://tiles.openfreemap.org";
 
 /** Every word the map speaks. */
 const LABELS = {
-	zoomIn: "Zoom in",
-	zoomOut: "Zoom out",
-	reset: "Back to the whole route",
-	locate: "Show my location",
-	fullscreen: "Full screen",
 	cluster: "{count} places",
 	gestureHint: "Use two fingers to move the map",
 };
@@ -129,7 +124,6 @@ export function DeliveryMap(handle: Handle<DeliveryMap.Props>) {
 				zoom={view.zoom}
 				minZoom={12}
 				maxZoom={18}
-				controls={["zoom", "reset"]}
 				labels={LABELS}
 				workerUrl={WORKER_URL}
 				mix={[
@@ -145,18 +139,22 @@ export function DeliveryMap(handle: Handle<DeliveryMap.Props>) {
 						<CourierGlyph />
 					</GeoMap.RouteMarker>
 				</GeoMap.Route>
-				<GeoMap.Marker
-					at={[...restaurant.at]}
-					label={<StoreIcon size={14} />}
-					aria-label={restaurant.name}
-				/>
+				<GeoMap.Marker at={[...restaurant.at]} aria-label={restaurant.name}>
+					<StoreIcon size={14} />
+				</GeoMap.Marker>
 				<GeoMap.Marker
 					at={[...address.at]}
-					label={<HouseIcon size={14} />}
 					aria-label={`${address.label}, ${address.line}`}
 					tone="brand"
 					current
-				/>
+				>
+					<HouseIcon size={14} />
+				</GeoMap.Marker>
+				<GeoMap.Controls>
+					<GeoMap.ZoomIn aria-label="Zoom in" />
+					<GeoMap.ZoomOut aria-label="Zoom out" />
+					<GeoMap.Reset aria-label="Back to the whole route" />
+				</GeoMap.Controls>
 			</GeoMap>
 		);
 	};

@@ -35,19 +35,18 @@ const FLAGS: Record<Tier["state"], string> = {
 export default function ConferenceTickets() {
 	return () => (
 		<LandingSection id="tickets" mix={[renderNearView(793, 1824)]}>
-			<LandingHeader
-				eyebrow={`Tickets · ${TIERS.reduce((sum, tier) => sum + tier.seats, 0)} seats in three releases`}
-				layout="split"
-				description={
-					<>
-						Every ticket gets the same day: both rooms, lunch, the party and the videos. The price
-						only goes up as releases sell out, so{" "}
-						<strong>the cheapest seat is the one on sale now</strong>.
-					</>
-				}
-				parts={{ title: [css({ textTransform: "uppercase" })] }}
-			>
-				One day, one price at a time
+			<LandingHeader layout="split">
+				<LandingHeader.Eyebrow>
+					{`Tickets · ${TIERS.reduce((sum, tier) => sum + tier.seats, 0)} seats in three releases`}
+				</LandingHeader.Eyebrow>
+				<LandingHeader.Title mix={[css({ textTransform: "uppercase" })]}>
+					One day, one price at a time
+				</LandingHeader.Title>
+				<LandingHeader.Description>
+					Every ticket gets the same day: both rooms, lunch, the party and the videos. The price
+					only goes up as releases sell out, so{" "}
+					<strong>the cheapest seat is the one on sale now</strong>.
+				</LandingHeader.Description>
 			</LandingHeader>
 			<ol
 				aria-label="Ticket releases"

@@ -13,34 +13,37 @@ import { SiteHeader } from "@sdxc/ui/landing";
 
 import { KeelLogo } from "~/resources/views/demos/keel/marks";
 
-/** The in-page destinations, in reading order; each lands on a chapter of this page. */
-const ITEMS: SiteHeader.Link[] = [
-	{ label: "Product", href: "#product" },
-	{ label: "Workflow", href: "#workflow" },
-	{ label: "Platform", href: "#platform" },
-	{ label: "Changelog", href: "#changelog" },
-	{ label: "Pricing", href: "#pricing" },
-];
-
 /**
  * Renders the bar. Five links and both actions fit beside the logo from the `xl`
- * container; below it the sheet carries them, so no label ever wraps in the bar.
+ * container; below it the sheet carries them, so no label ever wraps in the bar. Each link
+ * lands on a chapter of this page, in reading order.
  *
  * @returns The render function producing the header.
  */
 export function SaasHeader() {
 	return () => (
-		<SiteHeader
-			collapseAt="xl"
-			brand={
+		<SiteHeader collapseAt="xl">
+			<SiteHeader.Brand>
 				<a href="#top" aria-label="Keel home" mix={[fg("neutral.emphasis")]}>
 					<KeelLogo />
 				</a>
-			}
-			items={ITEMS}
-			actions={[{ label: "Sign in", href: "#pricing" }]}
-			cta={{ label: "Start free", href: "#start" }}
-			sheet={<DialogDismiss />}
-		/>
+			</SiteHeader.Brand>
+			<SiteHeader.Nav>
+				<SiteHeader.Link href="#product">Product</SiteHeader.Link>
+				<SiteHeader.Link href="#workflow">Workflow</SiteHeader.Link>
+				<SiteHeader.Link href="#platform">Platform</SiteHeader.Link>
+				<SiteHeader.Link href="#changelog">Changelog</SiteHeader.Link>
+				<SiteHeader.Link href="#pricing">Pricing</SiteHeader.Link>
+			</SiteHeader.Nav>
+			<SiteHeader.Actions>
+				<SiteHeader.Action href="#pricing">Sign in</SiteHeader.Action>
+				<SiteHeader.Action href="#start" variant="primary">
+					Start free
+				</SiteHeader.Action>
+			</SiteHeader.Actions>
+			<SiteHeader.Sheet>
+				<DialogDismiss />
+			</SiteHeader.Sheet>
+		</SiteHeader>
 	);
 }

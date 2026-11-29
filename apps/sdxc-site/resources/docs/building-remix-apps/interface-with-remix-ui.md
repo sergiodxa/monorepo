@@ -248,7 +248,9 @@ export function NewProjectDialog(
 					action={routes.projects.action.href()}
 					issues={handle.props.issues}
 				>
-					<TextField name="name" label="Name" required />
+					<TextField name="name" required>
+						<TextField.Label>Name</TextField.Label>
+					</TextField>
 					<Dialog.Footer>
 						<Button
 							type="button"

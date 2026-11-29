@@ -169,11 +169,9 @@ export function EnrollTwoFactorPage(handle: Handle<EnrollTwoFactorProps>) {
 					Can't scan it? <a href={uri}>Open it in your app</a> or enter the
 					key <code>{setupKey}</code>.
 				</p>
-				<TextField
-					label="Code from the app"
-					name="code"
-					autoComplete="one-time-code"
-				/>
+				<TextField name="code" autoComplete="one-time-code">
+					<TextField.Label>Code from the app</TextField.Label>
+				</TextField>
 				<Button type="submit">Turn on two-factor</Button>
 			</form>
 		);

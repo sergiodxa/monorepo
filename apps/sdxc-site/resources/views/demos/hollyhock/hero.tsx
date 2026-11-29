@@ -12,7 +12,7 @@ import type { Handle } from "remix/component";
 import { raw } from "@sdxc/u/general";
 import { dark } from "@sdxc/u/responsive";
 import { LinkButton } from "@sdxc/ui";
-import { AccentText, LandingHero } from "@sdxc/ui/landing";
+import { AccentText, LandingHeader, LandingHero } from "@sdxc/ui/landing";
 import { landingCtaChrome } from "@sdxc/ui/styles";
 
 import type { Status } from "~/resources/views/demos/hollyhock/hours";
@@ -108,37 +108,32 @@ export function Hero(handle: Handle<{ now: Date }>) {
 		let doorOpen = status.state !== "closed";
 
 		return (
-			<LandingHero
-				id="top"
-				tone="plain"
-				mediaPlacement="end"
-				entrance
-				eyebrow={<OpenSign status={status} />}
-				eyebrowVariant="mono"
-				title={
-					<>
+			<LandingHero layout="split" id="top" tone="plain" entrance>
+				<LandingHero.Header>
+					<LandingHeader.Eyebrow variant="mono">
+						<OpenSign status={status} />
+					</LandingHeader.Eyebrow>
+					<LandingHeader.Title>
 						Warm bread on Alder Street, <AccentText variant="swash">out by seven</AccentText>
-					</>
-				}
-				description={
-					<>
+					</LandingHeader.Title>
+					<LandingHeader.Description>
 						Hollyhock is the corner bakery by Linden Park. We bake sourdough, buns and pies through
 						the night and sell them warm until they run out,{" "}
 						<strong>usually by mid-afternoon</strong>.
-					</>
-				}
-				actions={
-					<>
+					</LandingHeader.Description>
+					<LandingHeader.Actions>
 						<LinkButton href="#order" color="brand" mix={[landingCtaChrome()]}>
 							Order for pickup
 						</LinkButton>
 						<LinkButton href="#today" variant="surface" mix={[landingCtaChrome()]}>
 							See today's bake
 						</LinkButton>
-					</>
-				}
-				note="Step-free front door · Six parking spaces out back · Dogs welcome on the porch"
-				media={
+					</LandingHeader.Actions>
+					<LandingHeader.Note>
+						Step-free front door · Six parking spaces out back · Dogs welcome on the porch
+					</LandingHeader.Note>
+				</LandingHero.Header>
+				<LandingHero.Media>
 					<div
 						mix={[
 							gingham("var(--ui-color-brand-500)", "1.5rem"),
@@ -154,8 +149,8 @@ export function Hero(handle: Handle<{ now: Date }>) {
 					>
 						<Storefront open={doorOpen} chalk={chalk} />
 					</div>
-				}
-			/>
+				</LandingHero.Media>
+			</LandingHero>
 		);
 	};
 }

@@ -263,7 +263,10 @@ export function HomeScreen(handle: Handle<HomeScreen.Props>) {
 					<section aria-labelledby="home-unreads">
 						<GroupHeading id="home-unreads">Unreads</GroupHeading>
 						{pending.length === 0 ? (
-							<Empty icon={<CheckCheckIcon />}>
+							<Empty>
+								<Empty.Icon>
+									<CheckCheckIcon />
+								</Empty.Icon>
 								<Empty.Title>You're all caught up</Empty.Title>
 								<Empty.Description>
 									New messages in your channels and direct messages show up here.
@@ -539,7 +542,10 @@ export function SearchScreen(handle: Handle<SearchScreen.Props>) {
 						</nav>
 					)}
 					{query === "" ? (
-						<Empty icon={<SearchIcon />}>
+						<Empty>
+							<Empty.Icon>
+								<SearchIcon />
+							</Empty.Icon>
 							<Empty.Title>Search Fernhill</Empty.Title>
 							<Empty.Description>
 								Find messages, code and files across every channel and direct message.
@@ -558,7 +564,10 @@ export function SearchScreen(handle: Handle<SearchScreen.Props>) {
 						</Empty>
 					) : null}
 					{query !== "" && hits.length === 0 ? (
-						<Empty icon={<SearchXIcon />}>
+						<Empty>
+							<Empty.Icon>
+								<SearchXIcon />
+							</Empty.Icon>
 							<Empty.Title>No messages match “{query}”</Empty.Title>
 							<Empty.Description>
 								{within === undefined

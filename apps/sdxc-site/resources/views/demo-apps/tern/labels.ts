@@ -7,14 +7,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { AppShell } from "@sdxc/ui/app/app-shell";
 import type { CommandPalette } from "@sdxc/ui/app/command-palette";
 import type { KeyboardHelp } from "@sdxc/ui/app/keyboard-help";
-import type { SettingsLayout } from "@sdxc/ui/app/settings-layout";
-import type { SplitView } from "@sdxc/ui/app/split-view";
 
 /** The shell's landmark, skip link, phone menu and collapse toggle. */
-export const SHELL_LABELS: AppShell.Labels = {
+export const SHELL_LABELS = {
 	nav: "Chats",
 	skip: "Skip to chat",
 	menu: "Open chats",
@@ -23,19 +20,23 @@ export const SHELL_LABELS: AppShell.Labels = {
 };
 
 /** The conversation and canvas split. */
-export const SPLIT_LABELS: SplitView.Labels = { resizeList: "Resize chat", back: "Chat" };
+export const SPLIT_LABELS = { resizeList: "Resize chat", back: "Chat" };
 
 /** The command palette's chrome. */
 export const PALETTE_LABELS: CommandPalette.Labels = {
 	title: "Search chats",
 	open: "Search chats",
 	placeholder: "Search chats and commands…",
-	recent: "Recent",
-	noResults: "No chats match",
-	noResultsHint: "Try a word from the conversation.",
 	results: "{count} results",
 	back: "Back",
 	close: "Close",
+};
+
+/** The chat search's Recent heading and what it says when nothing matches. */
+export const PALETTE_COPY = {
+	recent: "Recent",
+	noResults: "No chats match",
+	noResultsHint: "Try a word from the conversation.",
 };
 
 /** The keyboard help sheet's chrome. */
@@ -49,7 +50,7 @@ export const HELP_LABELS: KeyboardHelp.Labels = {
 };
 
 /** The settings section nav. */
-export const SETTINGS_LABELS: SettingsLayout.Labels = { nav: "Settings", back: "Settings" };
+export const SETTINGS_LABELS = { nav: "Settings", back: "Settings" };
 
 /** The composer's buttons and field. */
 export const COMPOSER_LABELS = {

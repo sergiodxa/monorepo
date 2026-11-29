@@ -535,13 +535,16 @@ export function ChorusColumn(handle: Handle<ChorusColumn.Props>) {
 							return (
 								<TabBar.Item
 									href={href(destination.page)}
-									icon={<Icon strokeWidth={here ? 2.6 : 1.9} />}
-									label={destination.label}
 									current={here}
 									count={destination.id === "notifications" && !here ? UNREAD : undefined}
 									countLabel={`${UNREAD} unread`}
 									data-rmx-prefetch="intent"
-								/>
+								>
+									<TabBar.ItemIcon>
+										<Icon strokeWidth={here ? 2.6 : 1.9} />
+									</TabBar.ItemIcon>
+									<TabBar.ItemLabel>{destination.label}</TabBar.ItemLabel>
+								</TabBar.Item>
 							);
 						})}
 					</TabBar>

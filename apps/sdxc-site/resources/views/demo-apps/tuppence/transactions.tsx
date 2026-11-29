@@ -16,8 +16,9 @@ import { Button, LinkButton, Select, TextArea } from "@sdxc/ui";
 import { setParamHref } from "@sdxc/ui/app";
 import { DetailSheet } from "@sdxc/ui/app/detail-sheet";
 import { Empty } from "@sdxc/ui/app/empty";
-import { FilterBar } from "@sdxc/ui/app/filter-bar";
 import { Ledger } from "@sdxc/ui/finance/ledger";
+
+import { DemoFilterBar } from "~/resources/components/demo-list-bars";
 
 import type { Entry, Wallet } from "./state";
 
@@ -34,7 +35,7 @@ import {
 	href,
 	toHome,
 } from "./data";
-import { EntryRow } from "./ledger-parts";
+import { EntryRow, StatementDay } from "./ledger-parts";
 import {
 	CategoryTile,
 	MerchantMark,
@@ -51,7 +52,7 @@ import { NOTE_LIMIT, SPLIT_LIMIT, entries } from "./state";
 const PAGE = 60;
 
 /** The filter bar's strings. */
-const FILTER_LABELS: FilterBar.Labels = {
+const FILTER_LABELS: DemoFilterBar.Labels = {
 	toolbar: "Filter transactions",
 	tabs: "Direction",
 	filters: "Filters",
@@ -59,7 +60,7 @@ const FILTER_LABELS: FilterBar.Labels = {
 	is: "is",
 	isAnyOf: "is any of",
 	clear: "Clear filters",
-	remove: (field, values) => `Remove ${field}: ${values}`,
+	remove: "Remove",
 	options: "Options",
 };
 
@@ -188,7 +189,7 @@ export function Statement(handle: Handle<Statement.Props>) {
 		let back = `${page}${new URL(listHref(null), url).search}`;
 		return (
 			<>
-				<FilterBar
+				<DemoFilterBar
 					prefetch="intent"
 					id="tuppence-statement"
 					url={url}
@@ -273,7 +274,7 @@ export function Statement(handle: Handle<Statement.Props>) {
 									0,
 								);
 								return (
-									<Ledger.Day
+									<StatementDay
 										title={dayTitle(day, TODAY)}
 										total={onDay.length > 1 ? <Money value={net} currency={HOME} /> : undefined}
 									>
@@ -284,7 +285,7 @@ export function Statement(handle: Handle<Statement.Props>) {
 												current={entry.id === open?.id}
 											/>
 										))}
-									</Ledger.Day>
+									</StatementDay>
 								);
 							})}
 						</Ledger>
@@ -397,95 +398,75 @@ function TransactionSheet(handle: Handle<TransactionSheet.Props>) {
 		return (
 			<DetailSheet
 				id="tuppence-transaction"
-				title={merchant?.name ?? entry.merchant}
-				description={`${longDate(entry.date)} at ${entry.time}`}
-				closeHref={closeHref}
-				position={position}
-				labels={SHEET_LABELS}
-				keys="sheet"
 				mix={[
 					when(":root:has(&)", raw({ overflow: "hidden" })),
 					when('[data-slot="app-shell-content"]:has(&)', raw({ overflow: "hidden" })),
 				]}
 			>
-				<div mix={raw({ display: "flex", flexDirection: "column", gap: "1.25rem" })}>
-					<div mix={raw({ display: "flex", alignItems: "center", gap: "0.875rem" })}>
-						<MerchantMark merchant={merchant} size={3.25} />
-						<div mix={raw({ display: "flex", flexDirection: "column" })}>
-							<span
-								mix={raw({
-									fontFamily: SERIF,
-									fontSize: "2rem",
-									fontWeight: "600",
-									letterSpacing: "-0.015em",
-								})}
-							>
-								<Money value={entry.amount} currency={currency} sign="ledger" smallMinor />
-							</span>
-							<span mix={raw({ fontSize: "0.8125rem", color: "var(--ui-neutral-fg-muted)" })}>
-								{entry.pending ? "Pending · " : ""}
-								{merchant?.place}
-							</span>
+				<DetailSheet.Header>
+					<DetailSheet.Title>{merchant?.name ?? entry.merchant}</DetailSheet.Title>
+					<DetailSheet.Description>{`${longDate(entry.date)} at ${entry.time}`}</DetailSheet.Description>
+					<DetailSheet.Actions>
+						<DetailSheet.Controls
+							closeHref={closeHref}
+							position={position}
+							labels={SHEET_LABELS}
+							keys="sheet"
+						/>
+					</DetailSheet.Actions>
+				</DetailSheet.Header>
+				<DetailSheet.Body>
+					<div mix={raw({ display: "flex", flexDirection: "column", gap: "1.25rem" })}>
+						<div mix={raw({ display: "flex", alignItems: "center", gap: "0.875rem" })}>
+							<MerchantMark merchant={merchant} size={3.25} />
+							<div mix={raw({ display: "flex", flexDirection: "column" })}>
+								<span
+									mix={raw({
+										fontFamily: SERIF,
+										fontSize: "2rem",
+										fontWeight: "600",
+										letterSpacing: "-0.015em",
+									})}
+								>
+									<Money value={entry.amount} currency={currency} sign="ledger" smallMinor />
+								</span>
+								<span mix={raw({ fontSize: "0.8125rem", color: "var(--ui-neutral-fg-muted)" })}>
+									{entry.pending ? "Pending · " : ""}
+									{merchant?.place}
+								</span>
+							</div>
 						</div>
-					</div>
-					<dl mix={raw({ margin: "0" })}>
-						<Property label="Account">{`${account?.name} · ${currency}`}</Property>
-						<Property label="Method">{METHODS[entry.method]}</Property>
-						{currency === HOME ? null : (
-							<Property label="In euros">
-								<Money value={toHome(entry.amount, currency)} currency={HOME} />
-							</Property>
-						)}
-						{entry.reference === undefined ? null : (
-							<Property label="Reference">{entry.reference}</Property>
-						)}
-						<Property label="Status">{entry.pending ? "Pending" : "Settled"}</Property>
-					</dl>
-					<form
-						method="post"
-						action={action}
-						mix={raw({ display: "flex", flexDirection: "column", gap: "0.5rem" })}
-					>
-						<input type="hidden" name="intent" value="category" />
-						<input type="hidden" name="back" value={back} />
-						<FormTitle for="tuppence-category">Category</FormTitle>
-						<div mix={raw({ display: "flex", gap: "0.5rem" })}>
-							<Select
-								id="tuppence-category"
-								name="category"
-								aria-label="Category"
-								mix={raw({ flex: "1" })}
-							>
-								{CATEGORIES.map((category) => (
-									<Select.Option value={category.id} selected={category.id === entry.category}>
-										{category.name}
-									</Select.Option>
-								))}
-							</Select>
-							<Button type="submit" variant="outline" color="neutral">
-								Save
-							</Button>
-						</div>
-					</form>
-					{canSplit ? (
+						<dl mix={raw({ margin: "0" })}>
+							<Property label="Account">{`${account?.name} · ${currency}`}</Property>
+							<Property label="Method">{METHODS[entry.method]}</Property>
+							{currency === HOME ? null : (
+								<Property label="In euros">
+									<Money value={toHome(entry.amount, currency)} currency={HOME} />
+								</Property>
+							)}
+							{entry.reference === undefined ? null : (
+								<Property label="Reference">{entry.reference}</Property>
+							)}
+							<Property label="Status">{entry.pending ? "Pending" : "Settled"}</Property>
+						</dl>
 						<form
 							method="post"
 							action={action}
 							mix={raw({ display: "flex", flexDirection: "column", gap: "0.5rem" })}
 						>
-							<input type="hidden" name="intent" value="split" />
+							<input type="hidden" name="intent" value="category" />
 							<input type="hidden" name="back" value={back} />
-							<FormTitle for="tuppence-split">Split the bill</FormTitle>
+							<FormTitle for="tuppence-category">Category</FormTitle>
 							<div mix={raw({ display: "flex", gap: "0.5rem" })}>
 								<Select
-									id="tuppence-split"
-									name="split"
-									aria-label="People sharing it"
+									id="tuppence-category"
+									name="category"
+									aria-label="Category"
 									mix={raw({ flex: "1" })}
 								>
-									{Array.from({ length: SPLIT_LIMIT }, (_, index) => index + 1).map((people) => (
-										<Select.Option value={String(people)} selected={people === (entry.split ?? 1)}>
-											{people === 1 ? "Not split" : `Between ${people} people`}
+									{CATEGORIES.map((category) => (
+										<Select.Option value={category.id} selected={category.id === entry.category}>
+											{category.name}
 										</Select.Option>
 									))}
 								</Select>
@@ -493,49 +474,80 @@ function TransactionSheet(handle: Handle<TransactionSheet.Props>) {
 									Save
 								</Button>
 							</div>
-							{entry.split === undefined ? null : (
-								<p
-									data-slot="tuppence-split-summary"
-									mix={raw({
-										margin: "0",
-										fontSize: "0.875rem",
-										color: "var(--ui-neutral-fg-muted)",
-									})}
-								>
-									Your share is <Money value={-entry.share} currency={currency} />; the other{" "}
-									{entry.split - 1} owe you{" "}
-									<Money value={-(entry.amount - entry.share)} currency={currency} /> between them
-									{shares.length > 0 && shares[0] !== shares[shares.length - 1]
-										? ", the odd cent on the first"
-										: ""}
-									.
-								</p>
-							)}
 						</form>
-					) : null}
-					<form
-						method="post"
-						action={action}
-						mix={raw({ display: "flex", flexDirection: "column", gap: "0.5rem" })}
-					>
-						<input type="hidden" name="intent" value="note" />
-						<input type="hidden" name="back" value={back} />
-						<FormTitle for="tuppence-note">Note</FormTitle>
-						<TextArea
-							id="tuppence-note"
-							name="note"
-							rows={3}
-							maxLength={NOTE_LIMIT}
-							placeholder="Add a note only you can see"
-							defaultValue={entry.note ?? ""}
-						/>
-						<div mix={raw({ display: "flex", justifyContent: "flex-end" })}>
-							<Button type="submit" variant="outline" color="neutral">
-								Save note
-							</Button>
-						</div>
-					</form>
-				</div>
+						{canSplit ? (
+							<form
+								method="post"
+								action={action}
+								mix={raw({ display: "flex", flexDirection: "column", gap: "0.5rem" })}
+							>
+								<input type="hidden" name="intent" value="split" />
+								<input type="hidden" name="back" value={back} />
+								<FormTitle for="tuppence-split">Split the bill</FormTitle>
+								<div mix={raw({ display: "flex", gap: "0.5rem" })}>
+									<Select
+										id="tuppence-split"
+										name="split"
+										aria-label="People sharing it"
+										mix={raw({ flex: "1" })}
+									>
+										{Array.from({ length: SPLIT_LIMIT }, (_, index) => index + 1).map((people) => (
+											<Select.Option
+												value={String(people)}
+												selected={people === (entry.split ?? 1)}
+											>
+												{people === 1 ? "Not split" : `Between ${people} people`}
+											</Select.Option>
+										))}
+									</Select>
+									<Button type="submit" variant="outline" color="neutral">
+										Save
+									</Button>
+								</div>
+								{entry.split === undefined ? null : (
+									<p
+										data-slot="tuppence-split-summary"
+										mix={raw({
+											margin: "0",
+											fontSize: "0.875rem",
+											color: "var(--ui-neutral-fg-muted)",
+										})}
+									>
+										Your share is <Money value={-entry.share} currency={currency} />; the other{" "}
+										{entry.split - 1} owe you{" "}
+										<Money value={-(entry.amount - entry.share)} currency={currency} /> between them
+										{shares.length > 0 && shares[0] !== shares[shares.length - 1]
+											? ", the odd cent on the first"
+											: ""}
+										.
+									</p>
+								)}
+							</form>
+						) : null}
+						<form
+							method="post"
+							action={action}
+							mix={raw({ display: "flex", flexDirection: "column", gap: "0.5rem" })}
+						>
+							<input type="hidden" name="intent" value="note" />
+							<input type="hidden" name="back" value={back} />
+							<FormTitle for="tuppence-note">Note</FormTitle>
+							<TextArea
+								id="tuppence-note"
+								name="note"
+								rows={3}
+								maxLength={NOTE_LIMIT}
+								placeholder="Add a note only you can see"
+								defaultValue={entry.note ?? ""}
+							/>
+							<div mix={raw({ display: "flex", justifyContent: "flex-end" })}>
+								<Button type="submit" variant="outline" color="neutral">
+									Save note
+								</Button>
+							</div>
+						</form>
+					</div>
+				</DetailSheet.Body>
 			</DetailSheet>
 		);
 	};

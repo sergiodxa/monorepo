@@ -16,17 +16,20 @@ import { SiteFooter as Footer, SiteHeader as Header } from "@sdxc/ui/landing";
 
 import { PREORDER } from "~/resources/views/demos/strata-two/preorder-data";
 
-/** The header's sections, in the order the page reaches them. */
-const NAV: Header.Link[] = [
-	{ label: "Design", href: "#design" },
-	{ label: "Finishes", href: "#finishes" },
-	{ label: "Specs", href: "#specs" },
-	{ label: "Compare", href: "#compare" },
-	{ label: "Reviews", href: "#reviews" },
-];
+/** A footer link and the section of this page it lands on. */
+interface FooterLink {
+	label: string;
+	href: string;
+}
+
+/** A footer column: a heading over its links. */
+interface FooterColumn {
+	title: string;
+	links: FooterLink[];
+}
 
 /** The footer's columns, each a title over links to this page's sections. */
-const FOOTER_COLUMNS: Footer.Column[] = [
+const FOOTER_COLUMNS: FooterColumn[] = [
 	{
 		title: "Strata Two",
 		links: [
@@ -85,26 +88,35 @@ export function Wordmark() {
 }
 
 /**
- * The bar: the wordmark, five section links from the `lg` container up, and the preorder
- * call with the price at every width. The sheet closes as soon as a link is followed.
+ * The bar: the wordmark, five section links in page order from the `lg` container up, and
+ * the preorder call with the price at every width. The sheet closes once a link is followed.
  *
  * @returns The render function producing the header.
  */
 export function StrataHeader() {
 	return () => (
-		<Header
-			id="strata-header"
-			collapseAt="lg"
-			navLabel="Sections"
-			brand={
+		<Header id="strata-header" collapseAt="lg" navLabel="Sections">
+			<Header.Brand>
 				<a href="#top" aria-label="Strata, back to top" mix={[raw({ textDecoration: "none" })]}>
 					<Wordmark />
 				</a>
-			}
-			items={NAV}
-			cta={{ label: `Preorder · ${PREORDER.price}`, href: "#preorder" }}
-			sheet={<DialogDismiss />}
-		/>
+			</Header.Brand>
+			<Header.Nav>
+				<Header.Link href="#design">Design</Header.Link>
+				<Header.Link href="#finishes">Finishes</Header.Link>
+				<Header.Link href="#specs">Specs</Header.Link>
+				<Header.Link href="#compare">Compare</Header.Link>
+				<Header.Link href="#reviews">Reviews</Header.Link>
+			</Header.Nav>
+			<Header.Actions>
+				<Header.Action href="#preorder" variant="primary">
+					{`Preorder · ${PREORDER.price}`}
+				</Header.Action>
+			</Header.Actions>
+			<Header.Sheet>
+				<DialogDismiss />
+			</Header.Sheet>
+		</Header>
 	);
 }
 
@@ -116,24 +128,40 @@ export function StrataHeader() {
  */
 export function StrataFooter() {
 	return () => (
-		<Footer
-			brand={
-				<a href="#top" aria-label="Strata, back to top" mix={[raw({ textDecoration: "none" })]}>
-					<Wordmark />
-				</a>
-			}
-			tagline="Keyboards milled in small batches, each one numbered on the floor of its case."
-			columns={FOOTER_COLUMNS}
-			legal={
-				<>
+		<Footer>
+			<Footer.Label>Footer</Footer.Label>
+			<Footer.Brand>
+				<Footer.Mark>
+					<a href="#top" aria-label="Strata, back to top" mix={[raw({ textDecoration: "none" })]}>
+						<Wordmark />
+					</a>
+				</Footer.Mark>
+				<Footer.Tagline>
+					Keyboards milled in small batches, each one numbered on the floor of its case.
+				</Footer.Tagline>
+			</Footer.Brand>
+			<Footer.Columns>
+				{FOOTER_COLUMNS.map((column) => (
+					<Footer.Column>
+						<Footer.ColumnTitle>{column.title}</Footer.ColumnTitle>
+						<Footer.ColumnList>
+							{column.links.map((link) => (
+								<Footer.ColumnLink href={link.href}>{link.label}</Footer.ColumnLink>
+							))}
+						</Footer.ColumnList>
+					</Footer.Column>
+				))}
+			</Footer.Columns>
+			<Footer.Bottom>
+				<Footer.Legal>
 					<p mix={[text("sm"), leading("normal")]}>
 						© 2026 Strata Instruments. A demo landing; Strata Two is not a real keyboard.
 					</p>
 					<a href="#faq" mix={[fg("neutral"), hover(fg("neutral.emphasis"))]}>
 						Warranty
 					</a>
-				</>
-			}
-		/>
+				</Footer.Legal>
+			</Footer.Bottom>
+		</Footer>
 	);
 }

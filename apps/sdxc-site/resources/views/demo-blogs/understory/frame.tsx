@@ -58,40 +58,38 @@ export function UnderstoryShell(handle: Handle<UnderstoryShell.Props>) {
 	return () => {
 		let { children, context, current } = handle.props;
 		let { href, site } = context;
-		let items: SiteHeader.Item[] = [
+		let columns = [
 			{
-				label: "Read",
-				columns: [
+				title: "By type",
+				links: Object.entries(site.kinds).map(([kind, entry]) => ({
+					label: entry.label,
+					href: `${href()}?type=${kind}`,
+					description: entry.description,
+					path: `?type=${kind}`,
+				})),
+			},
+			{
+				title: "Start here",
+				links: [
 					{
-						title: "By type",
-						links: Object.entries(site.kinds).map(([kind, entry]) => ({
-							label: entry.label,
-							href: `${href()}?type=${kind}`,
-							description: entry.description,
-							current: current === `?type=${kind}`,
-						})),
+						label: "The server is just another peer",
+						href: href(START_ESSAY),
+						description: "The essay the rest of the garden grows from.",
+						path: undefined,
 					},
 					{
-						title: "Start here",
-						links: [
-							{
-								label: "The server is just another peer",
-								href: href(START_ESSAY),
-								description: "The essay the rest of the garden grows from.",
-							},
-							{
-								label: "Sync from scratch",
-								href: href(SERIES_START),
-								description: "A three-part tutorial: a log, a clock and a merge.",
-							},
-						],
+						label: "Sync from scratch",
+						href: href(SERIES_START),
+						description: "A three-part tutorial: a log, a clock and a merge.",
+						path: undefined,
 					},
 				],
-				footer: { label: "Everything, newest first", href: href() },
 			},
-			{ label: "Topics", href: href(TAGS_PAGE), current: current === TAGS_PAGE },
-			{ label: "Archive", href: href(ARCHIVE_PAGE), current: current === ARCHIVE_PAGE },
-			{ label: "About", href: href(ABOUT_PAGE), current: current === ABOUT_PAGE },
+		];
+		let links = [
+			{ label: "Topics", href: href(TAGS_PAGE), path: TAGS_PAGE },
+			{ label: "Archive", href: href(ARCHIVE_PAGE), path: ARCHIVE_PAGE },
+			{ label: "About", href: href(ABOUT_PAGE), path: ABOUT_PAGE },
 		];
 
 		return (
@@ -104,18 +102,66 @@ export function UnderstoryShell(handle: Handle<UnderstoryShell.Props>) {
 					]}
 				>
 					<SiteHeader
-						brand={<Wordmark context={context} />}
-						items={items}
-						cta={{ label: "Subscribe", href: href(SUBSCRIBE_PAGE) }}
-						tools={<HeaderTools context={context} />}
 						variant="floating"
 						navLabel={`${site.name} sections`}
 						menuLabel="Open the menu"
 						closeLabel="Close the menu"
 						collapseAt="lg"
-						sheet={<DialogDismiss />}
 						mix={[raw({ "--ui-landing-measure": PAGE_MAX })]}
-					/>
+					>
+						<SiteHeader.Brand>
+							<Wordmark context={context} />
+						</SiteHeader.Brand>
+						<SiteHeader.Nav>
+							<SiteHeader.Group>
+								<SiteHeader.GroupTrigger>Read</SiteHeader.GroupTrigger>
+								<SiteHeader.Panel>
+									{columns.map((column) => (
+										<SiteHeader.Column>
+											<SiteHeader.ColumnTitle>{column.title}</SiteHeader.ColumnTitle>
+											<SiteHeader.ColumnList>
+												{column.links.map((link) => (
+													<SiteHeader.ColumnLink
+														href={link.href}
+														aria-current={
+															link.path !== undefined && current === link.path ? "page" : undefined
+														}
+													>
+														{link.label}
+														<SiteHeader.ColumnLinkDescription>
+															{link.description}
+														</SiteHeader.ColumnLinkDescription>
+													</SiteHeader.ColumnLink>
+												))}
+											</SiteHeader.ColumnList>
+										</SiteHeader.Column>
+									))}
+									<SiteHeader.PanelFooter href={href()}>
+										Everything, newest first
+									</SiteHeader.PanelFooter>
+								</SiteHeader.Panel>
+							</SiteHeader.Group>
+							{links.map((link) => (
+								<SiteHeader.Link
+									href={link.href}
+									aria-current={current === link.path ? "page" : undefined}
+								>
+									{link.label}
+								</SiteHeader.Link>
+							))}
+						</SiteHeader.Nav>
+						<SiteHeader.Actions>
+							<SiteHeader.Tools>
+								<HeaderTools context={context} />
+							</SiteHeader.Tools>
+							<SiteHeader.Action href={href(SUBSCRIBE_PAGE)} variant="primary">
+								Subscribe
+							</SiteHeader.Action>
+						</SiteHeader.Actions>
+						<SiteHeader.Sheet>
+							<DialogDismiss />
+						</SiteHeader.Sheet>
+					</SiteHeader>
 					<div mix={[raw({ flex: "1 0 auto" })]}>{children}</div>
 					<GardenFooter context={context} />
 				</div>
@@ -207,7 +253,7 @@ function GardenFooter(handle: Handle<Wordmark.Props>) {
 	return () => {
 		let { context } = handle.props;
 		let { href, site, slug } = context;
-		let columns: SiteFooter.Column[] = [
+		let columns = [
 			{
 				title: "Read",
 				links: [
@@ -240,25 +286,41 @@ function GardenFooter(handle: Handle<Wordmark.Props>) {
 		];
 
 		return (
-			<SiteFooter
-				brand={<Wordmark context={context} />}
-				tagline={site.tagline}
-				columns={columns}
-				legal={
-					<span mix={[text("sm"), fg("neutral.muted")]}>
-						© 2026 {site.author.name}. An invented blog,{" "}
-						<a
-							href={routes.showcase.show.href({ slug })}
-							mix={[fg("inherit"), media("(hover: hover)", hover(fg("neutral.emphasis")))]}
-						>
-							a demo built with @sdxc/ui
-						</a>
-						.
-					</span>
-				}
-				ruled
-				mix={[raw({ "--ui-landing-measure": PAGE_MAX })]}
-			/>
+			<SiteFooter ruled mix={[raw({ "--ui-landing-measure": PAGE_MAX })]}>
+				<SiteFooter.Label>Footer</SiteFooter.Label>
+				<SiteFooter.Brand>
+					<SiteFooter.Mark>
+						<Wordmark context={context} />
+					</SiteFooter.Mark>
+					<SiteFooter.Tagline>{site.tagline}</SiteFooter.Tagline>
+				</SiteFooter.Brand>
+				<SiteFooter.Columns>
+					{columns.map((column) => (
+						<SiteFooter.Column>
+							<SiteFooter.ColumnTitle>{column.title}</SiteFooter.ColumnTitle>
+							<SiteFooter.ColumnList>
+								{column.links.map((link) => (
+									<SiteFooter.ColumnLink href={link.href}>{link.label}</SiteFooter.ColumnLink>
+								))}
+							</SiteFooter.ColumnList>
+						</SiteFooter.Column>
+					))}
+				</SiteFooter.Columns>
+				<SiteFooter.Bottom>
+					<SiteFooter.Legal>
+						<span mix={[text("sm"), fg("neutral.muted")]}>
+							© 2026 {site.author.name}. An invented blog,{" "}
+							<a
+								href={routes.showcase.show.href({ slug })}
+								mix={[fg("inherit"), media("(hover: hover)", hover(fg("neutral.emphasis")))]}
+							>
+								a demo built with @sdxc/ui
+							</a>
+							.
+						</span>
+					</SiteFooter.Legal>
+				</SiteFooter.Bottom>
+			</SiteFooter>
 		);
 	};
 }

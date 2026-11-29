@@ -169,10 +169,12 @@ export function MediaScreen(handle: Handle<MediaScreenProps>) {
 
 		return (
 			<div mix={[vstack({ gap: 4, align: "stretch" })]}>
-				<PageHeader
-					title={<SerifTitle>Media</SerifTitle>}
-					description={`${MEDIA.length} files, shared by every post and page.`}
-					actions={
+				<PageHeader>
+					<PageHeader.Title>
+						<SerifTitle>Media</SerifTitle>
+					</PageHeader.Title>
+					<PageHeader.Description>{`${MEDIA.length} files, shared by every post and page.`}</PageHeader.Description>
+					<PageHeader.Actions>
 						<nav aria-label="Layout" mix={[hstack({ gap: 1, align: "center" })]}>
 							<LinkButton
 								href={layoutHref("grid")}
@@ -195,8 +197,8 @@ export function MediaScreen(handle: Handle<MediaScreenProps>) {
 								List
 							</LinkButton>
 						</nav>
-					}
-				/>
+					</PageHeader.Actions>
+				</PageHeader>
 				<form
 					method="post"
 					action={action("media")}
@@ -322,14 +324,31 @@ function AttachmentSheet(handle: Handle<AttachmentSheetProps>) {
 		let list = listUrl.searchParams.get("view") === "list";
 
 		return (
-			<DetailSheet
-				id="attachment"
-				title={item.name}
-				description={item.type}
-				closeHref={closeHref}
-				position={{ index: index + 1, total: MEDIA.length, previousHref: at(-1), nextHref: at(1) }}
-				labels={SHEET_LABELS}
-				footer={
+			<DetailSheet id="attachment">
+				<DetailSheet.Header>
+					<DetailSheet.Title>{item.name}</DetailSheet.Title>
+					<DetailSheet.Description>{item.type}</DetailSheet.Description>
+					<DetailSheet.Actions>
+						<DetailSheet.Controls
+							closeHref={closeHref}
+							position={{
+								index: index + 1,
+								total: MEDIA.length,
+								previousHref: at(-1),
+								nextHref: at(1),
+							}}
+							labels={SHEET_LABELS}
+						/>
+					</DetailSheet.Actions>
+				</DetailSheet.Header>
+				<DetailSheet.Body>
+					<DemoAppFrame
+						app={SLUG}
+						part={`media/${item.id}/attachment${list ? "?view=list" : ""}`}
+						fallback={<AttachmentPlaceholder />}
+					/>
+				</DetailSheet.Body>
+				<DetailSheet.Footer>
 					<div mix={[hstack({ gap: 2, align: "center" })]}>
 						<Button type="submit" form="attachment-form" color="brand" size="sm">
 							Save details
@@ -338,13 +357,7 @@ function AttachmentSheet(handle: Handle<AttachmentSheetProps>) {
 							Cancel
 						</LinkButton>
 					</div>
-				}
-			>
-				<DemoAppFrame
-					app={SLUG}
-					part={`media/${item.id}/attachment${list ? "?view=list" : ""}`}
-					fallback={<AttachmentPlaceholder />}
-				/>
+				</DetailSheet.Footer>
 			</DetailSheet>
 		);
 	};
@@ -369,23 +382,42 @@ export function AttachmentDetails(handle: Handle<AttachmentDetailsProps>) {
 					<SwatchArt swatch={item.swatch} id={`sheet-${item.id}`} />
 				</div>
 				<PropertyList>
-					<PropertyList.Item label="Dimensions">
-						<span mix={[tabularNums()]}>{`${item.width} × ${item.height} px`}</span>
+					<PropertyList.Item>
+						<PropertyList.Label>Dimensions</PropertyList.Label>
+						<PropertyList.Value>
+							<span mix={[tabularNums()]}>{`${item.width} × ${item.height} px`}</span>
+						</PropertyList.Value>
 					</PropertyList.Item>
-					<PropertyList.Item label="Size">{fileSize(item.bytes)}</PropertyList.Item>
-					<PropertyList.Item label="Uploaded by">
-						<Byline author={findAuthor(item.authorId)} />
+					<PropertyList.Item>
+						<PropertyList.Label>Size</PropertyList.Label>
+						<PropertyList.Value>{fileSize(item.bytes)}</PropertyList.Value>
 					</PropertyList.Item>
-					<PropertyList.Item label="Uploaded">
-						<RelativeTime
-							date={minutesBefore(now, item.uploadedMinutesAgo)}
-							now={now}
-							locale="en-US"
-							local
-						/>
+					<PropertyList.Item>
+						<PropertyList.Label>Uploaded by</PropertyList.Label>
+						<PropertyList.Value>
+							<Byline author={findAuthor(item.authorId)} />
+						</PropertyList.Value>
 					</PropertyList.Item>
-					<PropertyList.Item label="Used in" empty="Not used yet">
-						{post === undefined ? null : <Link href={href(`posts/${post.id}`)}>{post.title}</Link>}
+					<PropertyList.Item>
+						<PropertyList.Label>Uploaded</PropertyList.Label>
+						<PropertyList.Value>
+							<RelativeTime
+								date={minutesBefore(now, item.uploadedMinutesAgo)}
+								now={now}
+								locale="en-US"
+								local
+							/>
+						</PropertyList.Value>
+					</PropertyList.Item>
+					<PropertyList.Item>
+						<PropertyList.Label>Used in</PropertyList.Label>
+						<PropertyList.Value>
+							{post === undefined ? (
+								<PropertyList.Empty>Not used yet</PropertyList.Empty>
+							) : (
+								<Link href={href(`posts/${post.id}`)}>{post.title}</Link>
+							)}
+						</PropertyList.Value>
 					</PropertyList.Item>
 				</PropertyList>
 				<form
@@ -395,13 +427,13 @@ export function AttachmentDetails(handle: Handle<AttachmentDetailsProps>) {
 					mix={[vstack({ gap: 4, align: "stretch" })]}
 				>
 					<input type="hidden" name="back" value={view === "list" ? "list" : ""} />
-					<TextField label="Alt text" name="alt" defaultValue={item.alt} description={ALT_HELP} />
-					<TextField
-						label="Caption"
-						name="caption"
-						defaultValue={item.caption}
-						placeholder="No caption"
-					/>
+					<TextField name="alt" defaultValue={item.alt}>
+						<TextField.Label>Alt text</TextField.Label>
+						<TextField.Description>{ALT_HELP}</TextField.Description>
+					</TextField>
+					<TextField name="caption" defaultValue={item.caption} placeholder="No caption">
+						<TextField.Label>Caption</TextField.Label>
+					</TextField>
 				</form>
 				<p mix={[m(0), text("xs"), fg("neutral.muted")]}>{ATTACHMENT_NOTE}</p>
 			</div>
@@ -420,19 +452,22 @@ export function AttachmentPlaceholder() {
 			<Skeleton mix={[rounded("lg"), raw({ blockSize: "auto", aspectRatio: "4 / 3" })]} />
 			<PropertyList>
 				{["Dimensions", "Size", "Uploaded by", "Uploaded", "Used in"].map((label, index) => (
-					<PropertyList.Item label={label}>
-						{label === "Uploaded by" ? (
-							<span mix={[hstack({ gap: 2, align: "center" })]}>
-								<Initials author={{ initials: "\u00a0", name: "" }} />
-								<span>
-									<TextBar width="7rem" />
+					<PropertyList.Item>
+						<PropertyList.Label>{label}</PropertyList.Label>
+						<PropertyList.Value>
+							{label === "Uploaded by" ? (
+								<span mix={[hstack({ gap: 2, align: "center" })]}>
+									<Initials author={{ initials: "\u00a0", name: "" }} />
+									<span>
+										<TextBar width="7rem" />
+									</span>
 								</span>
-							</span>
-						) : (
-							<span>
-								<TextBar width={index % 2 === 0 ? "7rem" : "5rem"} />
-							</span>
-						)}
+							) : (
+								<span>
+									<TextBar width={index % 2 === 0 ? "7rem" : "5rem"} />
+								</span>
+							)}
+						</PropertyList.Value>
 					</PropertyList.Item>
 				))}
 			</PropertyList>

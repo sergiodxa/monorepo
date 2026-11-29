@@ -11,24 +11,28 @@ import { Button } from "@sdxc/ui";
 import { Banner } from "@sdxc/ui/banner";
 
 /** The source the page shows, matching the markup below. */
-const BANNER_CODE = `<Banner
-	color="warning"
-	label="Billing"
-	action={<Button size="sm">Update Payment Method</Button>}
->
-	Your card ending 4242 was declined. Update it to keep 48 monitors running.
+const BANNER_CODE = `<Banner color="warning" aria-label="Billing">
+	<Banner.Icon />
+	<Banner.Message>
+		Your card ending 4242 was declined. Update it to keep 48 monitors running.
+	</Banner.Message>
+	<Banner.Action>
+		<Button size="sm">Update Payment Method</Button>
+	</Banner.Action>
 </Banner>`;
 
 /** What the preview registry reads: the source to show, and the markup to draw. */
 export default {
 	code: BANNER_CODE,
 	render: () => (
-		<Banner
-			color="warning"
-			label="Billing"
-			action={<Button size="sm">Update Payment Method</Button>}
-		>
-			Your card ending 4242 was declined. Update it to keep 48 monitors running.
+		<Banner color="warning" aria-label="Billing">
+			<Banner.Icon />
+			<Banner.Message>
+				Your card ending 4242 was declined. Update it to keep 48 monitors running.
+			</Banner.Message>
+			<Banner.Action>
+				<Button size="sm">Update Payment Method</Button>
+			</Banner.Action>
 		</Banner>
 	),
 };

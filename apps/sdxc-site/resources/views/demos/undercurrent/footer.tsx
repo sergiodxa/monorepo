@@ -14,8 +14,20 @@ import { SiteFooter } from "@sdxc/ui/landing";
 
 import UndercurrentLogo from "~/resources/views/demos/undercurrent/logo";
 
+/** A footer link and where it lands. */
+interface FooterLink {
+	label: string;
+	href: string;
+}
+
+/** A footer column: a heading over its links. */
+interface FooterColumn {
+	title: string;
+	links: FooterLink[];
+}
+
 /** The link columns: three, so a phone sets them under each other and the sheet in one row. */
-const COLUMNS: SiteFooter.Column[] = [
+const COLUMNS: FooterColumn[] = [
 	{
 		title: "Read",
 		links: [
@@ -50,22 +62,41 @@ const COLUMNS: SiteFooter.Column[] = [
  */
 export default function NewsletterFooter() {
 	return () => (
-		<SiteFooter
-			brand={<UndercurrentLogo />}
-			tagline="Letters and episodes about the infrastructure under an ordinary day, by Tove Adler."
-			columns={COLUMNS}
-			social={
-				<>
+		<SiteFooter mix={[raw({ marginBlockStart: "auto" })]}>
+			<SiteFooter.Label>Footer</SiteFooter.Label>
+			<SiteFooter.Brand>
+				<SiteFooter.Mark>
+					<UndercurrentLogo />
+				</SiteFooter.Mark>
+				<SiteFooter.Tagline>
+					Letters and episodes about the infrastructure under an ordinary day, by Tove Adler.
+				</SiteFooter.Tagline>
+			</SiteFooter.Brand>
+			<SiteFooter.Columns>
+				{COLUMNS.map((column) => (
+					<SiteFooter.Column>
+						<SiteFooter.ColumnTitle>{column.title}</SiteFooter.ColumnTitle>
+						<SiteFooter.ColumnList>
+							{column.links.map((link) => (
+								<SiteFooter.ColumnLink href={link.href}>{link.label}</SiteFooter.ColumnLink>
+							))}
+						</SiteFooter.ColumnList>
+					</SiteFooter.Column>
+				))}
+			</SiteFooter.Columns>
+			<SiteFooter.Bottom>
+				<SiteFooter.Legal>
+					<p mix={[m(0)]}>© 2026 Tove Adler. Written and recorded in Harbour Ward.</p>
+				</SiteFooter.Legal>
+				<SiteFooter.Social>
 					<a href="/examples/newsletter/reply" aria-label="Write to Tove">
 						<MailIcon aria-hidden="true" />
 					</a>
 					<a href="/examples/newsletter/feed.xml" aria-label="Podcast feed">
 						<RssIcon aria-hidden="true" />
 					</a>
-				</>
-			}
-			legal={<p mix={[m(0)]}>© 2026 Tove Adler. Written and recorded in Harbour Ward.</p>}
-			mix={[raw({ marginBlockStart: "auto" })]}
-		/>
+				</SiteFooter.Social>
+			</SiteFooter.Bottom>
+		</SiteFooter>
 	);
 }

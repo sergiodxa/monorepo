@@ -28,41 +28,46 @@ import { BLUE, DISPLAY } from "~/resources/views/demos/overprint/ink";
 export default function ConferenceSponsors() {
 	return () => (
 		<LandingSection id="sponsors" tone="tinted" mix={[renderNearView(1082, 1194)]}>
-			<LandingHeader
-				eyebrow="Sponsors"
-				align="center"
-				description={
-					<>
-						Their money pays for live captions, the 40 scholarship seats and lunch, so{" "}
-						<strong>a ticket costs less than the day does</strong>. None of them get a talk.
-					</>
-				}
-				parts={{ title: [css({ textTransform: "uppercase" })] }}
-			>
-				Paid for by people who build for the web
+			<LandingHeader layout="center">
+				<LandingHeader.Eyebrow>Sponsors</LandingHeader.Eyebrow>
+				<LandingHeader.Title mix={[css({ textTransform: "uppercase" })]}>
+					Paid for by people who build for the web
+				</LandingHeader.Title>
+				<LandingHeader.Description>
+					Their money pays for live captions, the 40 scholarship seats and lunch, so{" "}
+					<strong>a ticket costs less than the day does</strong>. None of them get a talk.
+				</LandingHeader.Description>
 			</LandingHeader>
-			<SponsorWall
-				actions={
+			<SponsorWall>
+				<SponsorWall.Tier size="xl">
+					<SponsorWall.Label>Headline</SponsorWall.Label>
+					<SponsorWall.Marks>
+						{SPONSORS.headline.map((sponsor) => (
+							<SponsorMark key={sponsor.name} sponsor={sponsor} />
+						))}
+					</SponsorWall.Marks>
+				</SponsorWall.Tier>
+				<SponsorWall.Tier size="md">
+					<SponsorWall.Label>Partners</SponsorWall.Label>
+					<SponsorWall.Marks>
+						{SPONSORS.partner.map((sponsor) => (
+							<SponsorMark key={sponsor.name} sponsor={sponsor} />
+						))}
+					</SponsorWall.Marks>
+				</SponsorWall.Tier>
+				<SponsorWall.Tier size="sm">
+					<SponsorWall.Label>Community</SponsorWall.Label>
+					<SponsorWall.Marks>
+						{SPONSORS.community.map((sponsor) => (
+							<SponsorMark key={sponsor.name} sponsor={sponsor} />
+						))}
+					</SponsorWall.Marks>
+				</SponsorWall.Tier>
+				<SponsorWall.Actions>
 					<LinkButton href="/examples/overprint/sponsor" color="brand" mix={[landingCtaChrome()]}>
 						Read the sponsor pack
 					</LinkButton>
-				}
-			>
-				<SponsorWall.Tier label="Headline" size="xl">
-					{SPONSORS.headline.map((sponsor) => (
-						<SponsorMark key={sponsor.name} sponsor={sponsor} />
-					))}
-				</SponsorWall.Tier>
-				<SponsorWall.Tier label="Partners" size="md">
-					{SPONSORS.partner.map((sponsor) => (
-						<SponsorMark key={sponsor.name} sponsor={sponsor} />
-					))}
-				</SponsorWall.Tier>
-				<SponsorWall.Tier label="Community" size="sm">
-					{SPONSORS.community.map((sponsor) => (
-						<SponsorMark key={sponsor.name} sponsor={sponsor} />
-					))}
-				</SponsorWall.Tier>
+				</SponsorWall.Actions>
 			</SponsorWall>
 		</LandingSection>
 	);

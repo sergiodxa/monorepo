@@ -130,12 +130,12 @@ function SpecTable(handle: Handle<SpecTable.Props>) {
 export default function Specs() {
 	return () => (
 		<LandingSection id="specs" tone="plain" spacing="normal" mix={[renderNearView(757, 1581)]}>
-			<LandingHeader
-				eyebrow="06 · Tech specs"
-				layout="split"
-				description="Measured on a production board from batch 02, with Silk switches and the backlight off."
-			>
-				Every figure, on one sheet
+			<LandingHeader layout="split">
+				<LandingHeader.Eyebrow>06 · Tech specs</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Every figure, on one sheet</LandingHeader.Title>
+				<LandingHeader.Description>
+					Measured on a production board from batch 02, with Silk switches and the backlight off.
+				</LandingHeader.Description>
 			</LandingHeader>
 			<div
 				mix={[

@@ -12,13 +12,15 @@ import { Button, Confirm } from "@sdxc/ui";
 /** The source the page shows, matching the markup below apart from element ids. */
 const CODE = `<Button commandfor="publish-post" command="show-modal" color="brand">Publish</Button>
 
-<Confirm
-	id="publish-post"
-	title="Publish “Shipping the Acme 2.0 editor”?"
-	confirmLabel="Publish"
-	cancelLabel="Keep editing"
-	color="brand"
-/>`;
+<Confirm id="publish-post" color="brand">
+	<Confirm.Header>
+		<Confirm.Title>Publish “Shipping the Acme 2.0 editor”?</Confirm.Title>
+	</Confirm.Header>
+	<Confirm.Footer>
+		<Confirm.Cancel>Keep editing</Confirm.Cancel>
+		<Confirm.Action>Publish</Confirm.Action>
+	</Confirm.Footer>
+</Confirm>`;
 
 /** What the preview registry reads: the title, the source to show, and the markup to draw. */
 export default {
@@ -30,13 +32,15 @@ export default {
 				Publish
 			</Button>
 
-			<Confirm
-				id="example-confirm-publish-post"
-				title="Publish “Shipping the Acme 2.0 editor”?"
-				confirmLabel="Publish"
-				cancelLabel="Keep editing"
-				color="brand"
-			/>
+			<Confirm id="example-confirm-publish-post" color="brand">
+				<Confirm.Header>
+					<Confirm.Title>Publish “Shipping the Acme 2.0 editor”?</Confirm.Title>
+				</Confirm.Header>
+				<Confirm.Footer>
+					<Confirm.Cancel>Keep editing</Confirm.Cancel>
+					<Confirm.Action>Publish</Confirm.Action>
+				</Confirm.Footer>
+			</Confirm>
 		</>
 	),
 };

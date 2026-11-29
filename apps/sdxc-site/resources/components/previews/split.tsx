@@ -34,8 +34,12 @@ const CODE = `<Split lean="copy">
 		</ul>
 	</Split.Copy>
 	<Split.Media bleed="end">
-		<ProductFrame lights title="Elevated API latency in eu-west">
-			{timeline}
+		<ProductFrame>
+			<ProductFrame.Chrome>
+				<ProductFrame.Lights />
+				<ProductFrame.Title>Elevated API latency in eu-west</ProductFrame.Title>
+			</ProductFrame.Chrome>
+			<ProductFrame.Body>{timeline}</ProductFrame.Body>
 		</ProductFrame>
 	</Split.Media>
 </Split>`;
@@ -57,29 +61,37 @@ export default {
 					</ul>
 				</Split.Copy>
 				<Split.Media bleed="end">
-					<ProductFrame lights title="Elevated API latency in eu-west">
-						<div mix={[vstack({ gap: 3, align: "stretch" }), p(5)]}>
-							<span>
-								<Badge color="warning" variant="secondary">
-									Investigating
-								</Badge>
-							</span>
-							<ol
-								mix={[
-									vstack({ gap: 2, align: "stretch" }),
-									raw({ listStyle: "none", margin: "0", padding: "0" }),
-								]}
-							>
-								{TIMELINE.map((entry) => (
-									<li mix={[hstack({ gap: 3, align: "baseline" })]}>
-										<span mix={[font("mono"), text("xs"), fg("neutral.muted")]}>{entry.time}</span>
-										<span mix={[text("sm"), weight("medium"), fg("neutral.emphasis")]}>
-											{entry.event}
-										</span>
-									</li>
-								))}
-							</ol>
-						</div>
+					<ProductFrame>
+						<ProductFrame.Chrome>
+							<ProductFrame.Lights />
+							<ProductFrame.Title>Elevated API latency in eu-west</ProductFrame.Title>
+						</ProductFrame.Chrome>
+						<ProductFrame.Body>
+							<div mix={[vstack({ gap: 3, align: "stretch" }), p(5)]}>
+								<span>
+									<Badge color="warning" variant="secondary">
+										Investigating
+									</Badge>
+								</span>
+								<ol
+									mix={[
+										vstack({ gap: 2, align: "stretch" }),
+										raw({ listStyle: "none", margin: "0", padding: "0" }),
+									]}
+								>
+									{TIMELINE.map((entry) => (
+										<li mix={[hstack({ gap: 3, align: "baseline" })]}>
+											<span mix={[font("mono"), text("xs"), fg("neutral.muted")]}>
+												{entry.time}
+											</span>
+											<span mix={[text("sm"), weight("medium"), fg("neutral.emphasis")]}>
+												{entry.event}
+											</span>
+										</li>
+									))}
+								</ol>
+							</div>
+						</ProductFrame.Body>
 					</ProductFrame>
 				</Split.Media>
 			</Split>

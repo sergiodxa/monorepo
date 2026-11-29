@@ -23,11 +23,6 @@ import { regionView } from "./region";
 
 /** Every word the map speaks. */
 const LABELS = {
-	zoomIn: "Zoom in",
-	zoomOut: "Zoom out",
-	reset: "Back to the start",
-	locate: "Show my location",
-	fullscreen: "Full screen",
 	cluster: "{count} stays",
 	gestureHint: "Use two fingers to move the map",
 };
@@ -85,7 +80,6 @@ export function StaysMap(handle: Handle<StaysMap.Props>) {
 					zoom={view.zoom}
 					minZoom={8}
 					maxZoom={17}
-					controls={["zoom", "reset", "fullscreen"]}
 					navigation={navigate === undefined ? undefined : { href: navigate }}
 					labels={LABELS}
 					workerUrl={WORKER_URL}
@@ -96,12 +90,12 @@ export function StaysMap(handle: Handle<StaysMap.Props>) {
 						return (
 							<GeoMap.Marker
 								at={stay.at}
-								label={price}
 								href={href(query === "" ? `stay/${stay.id}` : `stay/${stay.id}?${query}`)}
 								aria-label={`${stay.name}, ${price}`}
 								current={stay.id === current}
 								mapKey={linked ? stay.id : undefined}
 							>
+								{price}
 								<GeoMap.Popup>
 									<span mix={[raw({ display: "grid", gap: "0.375rem", inlineSize: "13rem" })]}>
 										<img
@@ -136,7 +130,13 @@ export function StaysMap(handle: Handle<StaysMap.Props>) {
 							</GeoMap.Marker>
 						);
 					})}
-					{area ? <GeoMap.Area form={AREA_FORM} label="Search this area" /> : null}
+					{area ? <GeoMap.Area form={AREA_FORM}>Search this area</GeoMap.Area> : null}
+					<GeoMap.Controls>
+						<GeoMap.ZoomIn aria-label="Zoom in" />
+						<GeoMap.ZoomOut aria-label="Zoom out" />
+						<GeoMap.Reset aria-label="Back to the start" />
+						<GeoMap.Fullscreen aria-label="Full screen" />
+					</GeoMap.Controls>
 				</GeoMap>
 				{linked ? <MapCanvasSync /> : null}
 			</div>

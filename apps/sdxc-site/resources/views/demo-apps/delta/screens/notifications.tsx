@@ -24,11 +24,10 @@ import { font, text, weight } from "@sdxc/u/typography";
 import { HeadingScope, RelativeTime } from "@sdxc/ui";
 import { paramValues, setParamHref } from "@sdxc/ui/app";
 import { Empty } from "@sdxc/ui/app/empty";
-import { FilterBar } from "@sdxc/ui/app/filter-bar";
 import { OptimisticToggle } from "@sdxc/ui/app/optimistic-toggle";
 import { PageHeader } from "@sdxc/ui/app/page-header";
-import { SelectionBar } from "@sdxc/ui/app/selection-bar";
 
+import { DemoFilterBar, DemoSelectionBar } from "~/resources/components/demo-list-bars";
 import { DEMO_APP_TOAST_PARAM } from "~/resources/views/demo-apps";
 
 import type { Notification, Reason } from "../seed/notifications";
@@ -357,9 +356,14 @@ export function InboxRow(handle: Handle<InboxRow.Props>) {
 									pressed: COPY.inbox.undone,
 									failed: COPY.inbox.failed,
 								}}
-								pressedContent={<UndoIcon size={16} aria-hidden="true" />}
-								unpressedContent={<CheckIcon size={16} aria-hidden="true" />}
-							/>
+							>
+								<OptimisticToggle.On>
+									<UndoIcon size={16} aria-hidden="true" />
+								</OptimisticToggle.On>
+								<OptimisticToggle.Off>
+									<CheckIcon size={16} aria-hidden="true" />
+								</OptimisticToggle.Off>
+							</OptimisticToggle>
 						</span>
 						<span data-inbox-action="saved">
 							<OptimisticToggle
@@ -372,9 +376,14 @@ export function InboxRow(handle: Handle<InboxRow.Props>) {
 									pressed: COPY.inbox.unsave,
 									failed: COPY.inbox.failed,
 								}}
-								pressedContent={<BookmarkIcon size={16} fill="currentColor" aria-hidden="true" />}
-								unpressedContent={<BookmarkIcon size={16} aria-hidden="true" />}
-							/>
+							>
+								<OptimisticToggle.On>
+									<BookmarkIcon size={16} fill="currentColor" aria-hidden="true" />
+								</OptimisticToggle.On>
+								<OptimisticToggle.Off>
+									<BookmarkIcon size={16} aria-hidden="true" />
+								</OptimisticToggle.Off>
+							</OptimisticToggle>
 						</span>
 					</span>
 				</div>
@@ -390,10 +399,10 @@ function Cleared(handle: Handle<{ view: InboxView; filtered: boolean; hidden?: b
 		let copy = COPY.inbox.empty[filtered ? "filtered" : view];
 		return (
 			<div data-inbox-cleared="" hidden={hidden} mix={[raw({ "&[hidden]": { display: "none" } })]}>
-				<Empty
-					kind={filtered ? "no-results" : "cleared"}
-					icon={view === "inbox" && !filtered ? <CircleCheckBigIcon /> : <MailOpenIcon />}
-				>
+				<Empty kind={filtered ? "no-results" : "cleared"}>
+					<Empty.Icon>
+						{view === "inbox" && !filtered ? <CircleCheckBigIcon /> : <MailOpenIcon />}
+					</Empty.Icon>
 					<Empty.Title>{copy.title}</Empty.Title>
 					<Empty.Description>{copy.hint}</Empty.Description>
 				</Empty>
@@ -469,13 +478,15 @@ export function NotificationsScreen(handle: Handle<NotificationsScreen.Props>) {
 			);
 		return (
 			<>
-				<PageHeader
-					title={COPY.inbox.title}
-					description={unread === 0 ? COPY.inbox.caughtUp : COPY.inbox.unreadCount(unread)}
-				/>
+				<PageHeader>
+					<PageHeader.Title>{COPY.inbox.title}</PageHeader.Title>
+					<PageHeader.Description>
+						{unread === 0 ? COPY.inbox.caughtUp : COPY.inbox.unreadCount(unread)}
+					</PageHeader.Description>
+				</PageHeader>
 				<HeadingScope level={2}>
 					<div mix={[raw({ display: "grid", gap: "0.75rem" })]}>
-						<FilterBar
+						<DemoFilterBar
 							id="delta-inbox"
 							url={url}
 							prefetch="intent"
@@ -560,7 +571,7 @@ export function NotificationsScreen(handle: Handle<NotificationsScreen.Props>) {
 								}}
 							/>
 						</div>
-						<SelectionBar
+						<DemoSelectionBar
 							target={ROWS_ID}
 							form={BULK_FORM}
 							locale="en"

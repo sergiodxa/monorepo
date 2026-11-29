@@ -57,11 +57,12 @@ export default function Preorder(handle: Handle<Preorder.Props>) {
 				spacing="normal"
 				mix={[stage()]}
 			>
-				<LandingHeader
-					eyebrow="10 · Preorder"
-					description={`Reserve with a ${PREORDER.deposit} deposit. The rest is charged when your board leaves the shop, and the deposit comes back in full if you cancel before then.`}
-				>
-					{`Batch ${PREORDER.batch} ships ${PREORDER.ships}`}
+				<LandingHeader>
+					<LandingHeader.Eyebrow>10 · Preorder</LandingHeader.Eyebrow>
+					<LandingHeader.Title>{`Batch ${PREORDER.batch} ships ${PREORDER.ships}`}</LandingHeader.Title>
+					<LandingHeader.Description>
+						{`Reserve with a ${PREORDER.deposit} deposit. The rest is charged when your board leaves the shop, and the deposit comes back in full if you cancel before then.`}
+					</LandingHeader.Description>
 				</LandingHeader>
 				<div
 					mix={[

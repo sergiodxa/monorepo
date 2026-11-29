@@ -23,7 +23,7 @@ import { raw } from "@sdxc/u/general";
 import { when } from "@sdxc/u/state";
 import { Badge, Dialog, HeadingScope } from "@sdxc/ui";
 import { Empty } from "@sdxc/ui/app/empty";
-import { BoardingPass } from "@sdxc/ui/travel/boarding-pass";
+import { BoardingPass, PassCode } from "@sdxc/ui/travel/boarding-pass";
 import { PriceBreakdown } from "@sdxc/ui/travel/price-breakdown";
 import { TripTimeline } from "@sdxc/ui/travel/trip-timeline";
 
@@ -162,7 +162,7 @@ function JourneyTimeline(handle: Handle<{ journey: Journey }>) {
 			if (item.kind === "flight") {
 				push(
 					start.day,
-					<TripTimeline.Item
+					<TimelineEntry
 						kind="flight"
 						time={start.time}
 						dateTime={new Date(item.starts).toISOString()}
@@ -178,7 +178,7 @@ function JourneyTimeline(handle: Handle<{ journey: Journey }>) {
 				item.kind === "stay" ? ["Check in", "Check out"] : ["Pick up", "Return"];
 			push(
 				start.day,
-				<TripTimeline.Item
+				<TimelineEntry
 					kind={item.kind}
 					time={start.time}
 					dateTime={new Date(item.starts).toISOString()}
@@ -190,7 +190,7 @@ function JourneyTimeline(handle: Handle<{ journey: Journey }>) {
 			);
 			push(
 				end.day,
-				<TripTimeline.Item
+				<TimelineEntry
 					kind={item.kind}
 					time={end.time}
 					dateTime={new Date(item.ends).toISOString()}
@@ -205,15 +205,49 @@ function JourneyTimeline(handle: Handle<{ journey: Journey }>) {
 		return (
 			<TripTimeline aria-label={`Trip to ${journey.title}`} kindLabels={KIND_LABELS} level={3}>
 				{ordered.map(([day, nodes]) => (
-					<TripTimeline.Day
-						heading={formatDay(day, { weekday: true })}
-						date={day}
-						detail={`Day ${nightsBetween(first, day) + 1}`}
-					>
-						{nodes}
+					<TripTimeline.Day>
+						<TripTimeline.DayHeader>
+							<TripTimeline.DayHeading date={day}>
+								{formatDay(day, { weekday: true })}
+							</TripTimeline.DayHeading>
+							<TripTimeline.DayDetail>{`Day ${nightsBetween(first, day) + 1}`}</TripTimeline.DayDetail>
+						</TripTimeline.DayHeader>
+						<TripTimeline.Items>{nodes}</TripTimeline.Items>
 					</TripTimeline.Day>
 				))}
 			</TripTimeline>
+		);
+	};
+}
+
+/** One booked moment on a trip's timeline: its time, title, status, detail lines and actions. */
+function TimelineEntry(
+	handle: Handle<{
+		kind: TripTimeline.Kind;
+		time: string;
+		dateTime: string;
+		title: string;
+		details: string[];
+		status?: RemixNode;
+		actions?: RemixNode;
+	}>,
+) {
+	return () => {
+		let { actions, dateTime, details, kind, status, time, title } = handle.props;
+		return (
+			<TripTimeline.Item kind={kind}>
+				<TripTimeline.Time dateTime={dateTime}>{time}</TripTimeline.Time>
+				<TripTimeline.Body>
+					<TripTimeline.Title>{title}</TripTimeline.Title>
+					{status === undefined ? null : <TripTimeline.Status>{status}</TripTimeline.Status>}
+					<TripTimeline.Details>
+						{details.map((line) => (
+							<TripTimeline.Detail>{line}</TripTimeline.Detail>
+						))}
+					</TripTimeline.Details>
+					{actions === undefined ? null : <TripTimeline.Actions>{actions}</TripTimeline.Actions>}
+				</TripTimeline.Body>
+			</TripTimeline.Item>
 		);
 	};
 }
@@ -250,7 +284,10 @@ export default function Trips(handle: Handle<{ ctx: Screen }>) {
 				{upcoming.length === 0 ? (
 					<div mix={[raw({ marginBlockStart: "2rem" })]}>
 						<HeadingScope level={2}>
-							<Empty kind="first-run" icon={<LuggageIcon />}>
+							<Empty kind="first-run">
+								<Empty.Icon>
+									<LuggageIcon />
+								</Empty.Icon>
 								<Empty.Title>No trips booked yet</Empty.Title>
 								<Empty.Description>
 									Book a stay, a flight or a car and it shows here, on one timeline with everything
@@ -456,21 +493,38 @@ export function priceOf(trip: Trip): Quote {
 	);
 }
 
-/** The labels every boarding pass shows. */
-function passLabels(code: string) {
-	return {
-		passenger: "Passenger",
-		flight: "Flight",
-		date: "Date",
-		gate: "Gate",
-		boards: "Boards",
-		seat: "Seat",
-		zone: "Zone",
-		cabin: "Fare",
-		confirmation: "Confirmation",
-		from: "From",
-		to: "To",
-		code: `Boarding code for confirmation ${code}`,
+/** One captioned detail on a boarding pass. */
+function PassField(
+	handle: Handle<{
+		field: string;
+		label: string;
+		wide?: boolean;
+		large?: boolean;
+		children: string;
+	}>,
+) {
+	return () => {
+		let { children, field, label, large, wide } = handle.props;
+		return (
+			<BoardingPass.Field field={field} wide={wide} large={large}>
+				<BoardingPass.FieldLabel>{label}</BoardingPass.FieldLabel>
+				<BoardingPass.FieldValue>{children}</BoardingPass.FieldValue>
+			</BoardingPass.Field>
+		);
+	};
+}
+
+/** One end of a boarding pass's route: the code over the city and the time. */
+function PassPlace(handle: Handle<{ label: string; code: string; city: string; time: string }>) {
+	return () => {
+		let { city, code, label, time } = handle.props;
+		return (
+			<BoardingPass.Place label={label}>
+				<BoardingPass.Code>{code}</BoardingPass.Code>
+				<BoardingPass.City>{city}</BoardingPass.City>
+				<BoardingPass.Time>{time}</BoardingPass.Time>
+			</BoardingPass.Place>
+		);
 	};
 }
 
@@ -487,34 +541,65 @@ function BoardingPasses(handle: Handle<{ trip: FlightTrip }>) {
 				let seed = hashOf(`${trip.id}${segment.flight}`);
 				let seat = leg.seats[index] ?? "—";
 				passes.push(
-					<BoardingPass
-						label={`Boarding pass for ${segment.flight}`}
-						airline={{
-							name: findAirline(segment.airline)?.name ?? segment.airline,
-							mark: <AirlineMark code={segment.airline} size={1.75} />,
-						}}
-						passenger={trip.lead.toUpperCase()}
-						from={{
-							code: from.code,
-							city: from.city,
-							time: localTime(segment.departs, from.timeZone).time,
-						}}
-						to={{
-							code: to.code,
-							city: to.city,
-							time: localTime(segment.arrives, to.timeZone).time,
-						}}
-						flight={segment.flight}
-						date={formatDay(localTime(segment.departs, from.timeZone).day, { weekday: true })}
-						gate={`${"ABC"[seed % 3]}${(seed >>> 3) % 40}`}
-						boards={localTime(segment.departs - 40 * 60_000, from.timeZone).time}
-						seat={seat}
-						zone={String(1 + ((seed >>> 7) % 5))}
-						cabin={FARE_CLASSES.find((fare) => fare.id === leg.fare)?.name ?? "Standard"}
-						confirmation={trip.id}
-						code={`${trip.id}-${segment.flight}-${seat}`}
-						labels={passLabels(trip.id)}
-					/>,
+					<BoardingPass aria-label={`Boarding pass for ${segment.flight}`}>
+						<BoardingPass.Main>
+							<BoardingPass.Band>
+								<BoardingPass.Mark>
+									<AirlineMark code={segment.airline} size={1.75} />
+								</BoardingPass.Mark>
+								{findAirline(segment.airline)?.name ?? segment.airline}
+							</BoardingPass.Band>
+							<BoardingPass.Route>
+								<PassPlace
+									label="From"
+									code={from.code}
+									city={from.city}
+									time={localTime(segment.departs, from.timeZone).time}
+								/>
+								<PassPlace
+									label="To"
+									code={to.code}
+									city={to.city}
+									time={localTime(segment.arrives, to.timeZone).time}
+								/>
+							</BoardingPass.Route>
+							<BoardingPass.Fields>
+								<PassField field="passenger" label="Passenger" wide>
+									{trip.lead.toUpperCase()}
+								</PassField>
+								<PassField field="flight" label="Flight">
+									{segment.flight}
+								</PassField>
+								<PassField field="date" label="Date">
+									{formatDay(localTime(segment.departs, from.timeZone).day, { weekday: true })}
+								</PassField>
+								<PassField field="boards" label="Boards">
+									{localTime(segment.departs - 40 * 60_000, from.timeZone).time}
+								</PassField>
+								<PassField field="gate" label="Gate" large>
+									{`${"ABC"[seed % 3]}${(seed >>> 3) % 40}`}
+								</PassField>
+								<PassField field="seat" label="Seat" large>
+									{seat}
+								</PassField>
+								<PassField field="zone" label="Zone" large>
+									{String(1 + ((seed >>> 7) % 5))}
+								</PassField>
+								<PassField field="cabin" label="Fare">
+									{FARE_CLASSES.find((fare) => fare.id === leg.fare)?.name ?? "Standard"}
+								</PassField>
+								<PassField field="confirmation" label="Confirmation">
+									{trip.id}
+								</PassField>
+							</BoardingPass.Fields>
+						</BoardingPass.Main>
+						<BoardingPass.Stub>
+							<PassCode
+								code={`${trip.id}-${segment.flight}-${seat}`}
+								label={`Boarding code for confirmation ${trip.id}`}
+							/>
+						</BoardingPass.Stub>
+					</BoardingPass>,
 				);
 			});
 		}
@@ -789,21 +874,24 @@ export function TripPage(handle: Handle<{ ctx: Screen; trip: Trip }>) {
 							}),
 						]}
 					>
-						<PriceBreakdown
-							note={`${card.brand} ending in ${card.last4} · a demo card, nothing was charged`}
-						>
-							{price.lines.map((line) => (
-								<PriceBreakdown.Line
-									label={line.key === "nights" ? (line.detail ?? line.label) : line.label}
-									amount={money(Math.abs(line.cents))}
-									tone={line.key === "discount" ? "discount" : undefined}
-									line={line.key}
-								/>
-							))}
-							<PriceBreakdown.Total
-								label={trip.status === "cancelled" ? "Refunded" : "Paid"}
-								amount={money(price.total)}
-							/>
+						<PriceBreakdown>
+							<PriceBreakdown.Lines>
+								{price.lines.map((line) => (
+									<PriceBreakdown.Line
+										amount={money(Math.abs(line.cents))}
+										tone={line.key === "discount" ? "discount" : undefined}
+										line={line.key}
+									>
+										{line.key === "nights" ? (line.detail ?? line.label) : line.label}
+									</PriceBreakdown.Line>
+								))}
+								<PriceBreakdown.Total amount={money(price.total)}>
+									{trip.status === "cancelled" ? "Refunded" : "Paid"}
+								</PriceBreakdown.Total>
+							</PriceBreakdown.Lines>
+							<PriceBreakdown.Note>
+								{`${card.brand} ending in ${card.last4} · a demo card, nothing was charged`}
+							</PriceBreakdown.Note>
 						</PriceBreakdown>
 						{state === "upcoming" ? (
 							<>

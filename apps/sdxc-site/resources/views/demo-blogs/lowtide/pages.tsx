@@ -42,6 +42,7 @@ import type {
 } from "~/resources/views/demo-blogs";
 
 import { countKinds, groupByYear, searchPosts } from "~/app/services/demo-blogs";
+import { FilterItems } from "~/resources/components/filter-items";
 import { FEED_PAGE, SEARCH_PAGE, SUBSCRIBE_PAGE, TAGS_PAGE } from "~/resources/views/demo-blogs";
 import { DemoBlogShell } from "~/resources/views/demo-blogs/lowtide/frame";
 import {
@@ -206,34 +207,35 @@ function FeedPage(handle: Handle<FeedPage.Props>) {
 							</p>
 						</div>
 					)}
-					<FilterLinks
-						label="Filter by type"
-						items={filterItems(context, view.type, countKinds(site, posts), posts.length, (type) =>
-							type === null ? context.href() : `${context.href()}?type=${type}`,
-						)}
-						mix={[filterStyle()]}
-					/>
+					<FilterLinks aria-label="Filter by type" mix={[filterStyle()]}>
+						<FilterItems
+							items={filterItems(
+								context,
+								view.type,
+								countKinds(site, posts),
+								posts.length,
+								(type) => (type === null ? context.href() : `${context.href()}?type=${type}`),
+							)}
+						/>
+					</FilterLinks>
 				</header>
 
 				{view.featured ? <Featured context={context} view={view} /> : null}
 
 				<Stream posts={feed} context={context} />
 				{view.pageCount > 1 ? (
-					<Pager
-						label="Pages"
-						previous={
-							view.page > 1 ? { href: view.pageHref(view.page - 1), label: "Newer" } : undefined
-						}
-						next={
-							view.page < view.pageCount
-								? { href: view.pageHref(view.page + 1), label: "Older" }
-								: undefined
-						}
-						mix={[raw({ paddingBlock: "1.5rem" })]}
-					>
-						<span mix={[font("mono")]}>
-							Page {view.page} of {view.pageCount}
-						</span>
+					<Pager aria-label="Pages" mix={[raw({ paddingBlock: "1.5rem" })]}>
+						{view.page > 1 ? (
+							<Pager.Previous href={view.pageHref(view.page - 1)}>Newer</Pager.Previous>
+						) : null}
+						<Pager.Status>
+							<span mix={[font("mono")]}>
+								Page {view.page} of {view.pageCount}
+							</span>
+						</Pager.Status>
+						{view.page < view.pageCount ? (
+							<Pager.Next href={view.pageHref(view.page + 1)}>Older</Pager.Next>
+						) : null}
 					</Pager>
 				) : null}
 				<SubscribeStrip context={context} />
@@ -548,28 +550,24 @@ function PostFooter(handle: Handle<PostPage.Props>) {
 						</AuthorCard.Footer>
 					</AuthorCard>
 				) : null}
-				<Pager
-					label="More posts"
-					previous={
-						view.older
-							? {
-									href: context.href(view.older.path),
-									caption: neighbourCaption("Older", view.older.kind, post.kind, context),
-									label: view.older.title,
-								}
-							: undefined
-					}
-					next={
-						view.newer
-							? {
-									href: context.href(view.newer.path),
-									caption: neighbourCaption("Newer", view.newer.kind, post.kind, context),
-									label: view.newer.title,
-								}
-							: undefined
-					}
-					mix={[raw({ "--ui-pager-link-inline-size": "100%" })]}
-				/>
+				<Pager aria-label="More posts" mix={[raw({ "--ui-pager-link-inline-size": "100%" })]}>
+					{view.older ? (
+						<Pager.Previous href={context.href(view.older.path)}>
+							<Pager.Caption>
+								{neighbourCaption("Older", view.older.kind, post.kind, context)}
+							</Pager.Caption>
+							<Pager.Label>{view.older.title}</Pager.Label>
+						</Pager.Previous>
+					) : null}
+					{view.newer ? (
+						<Pager.Next href={context.href(view.newer.path)}>
+							<Pager.Caption>
+								{neighbourCaption("Newer", view.newer.kind, post.kind, context)}
+							</Pager.Caption>
+							<Pager.Label>{view.newer.title}</Pager.Label>
+						</Pager.Next>
+					) : null}
+				</Pager>
 				{view.related.length > 0 ? (
 					<section
 						aria-labelledby="related"
@@ -606,18 +604,20 @@ function ArchivePage(handle: Handle<ArchivePage.Props>) {
 					title="Archive"
 					lead={`${posts.length} posts, newest first. Narrow it to one kind, or jump to a year.`}
 				>
-					<FilterLinks
-						label="Filter by type"
-						items={filterItems(
-							context,
-							type,
-							countKinds(context.site, context.posts),
-							context.posts.length,
-							(kind) =>
-								kind === null ? context.href("archive") : `${context.href("archive")}?type=${kind}`,
-						)}
-						mix={[filterStyle()]}
-					/>
+					<FilterLinks aria-label="Filter by type" mix={[filterStyle()]}>
+						<FilterItems
+							items={filterItems(
+								context,
+								type,
+								countKinds(context.site, context.posts),
+								context.posts.length,
+								(kind) =>
+									kind === null
+										? context.href("archive")
+										: `${context.href("archive")}?type=${kind}`,
+							)}
+						/>
+					</FilterLinks>
 				</PageTitle>
 				<ArchiveList
 					mix={[
@@ -779,17 +779,17 @@ function SearchPage(handle: Handle<SearchPage.Props>) {
 					</p>
 				) : (
 					<div data-slot="search-results" mix={[vstack({ gap: 4, align: "stretch" })]}>
-						<FilterLinks
-							label="Filter by type"
-							items={filterItems(
-								context,
-								view.type,
-								countKinds(context.site, view.matches),
-								view.matches.length,
-								searchHref,
-							)}
-							mix={[filterStyle()]}
-						/>
+						<FilterLinks aria-label="Filter by type" mix={[filterStyle()]}>
+							<FilterItems
+								items={filterItems(
+									context,
+									view.type,
+									countKinds(context.site, view.matches),
+									view.matches.length,
+									searchHref,
+								)}
+							/>
+						</FilterLinks>
 						<p role="status" mix={[m(0), text("sm"), fg("neutral.muted")]}>
 							{view.results.length === 0
 								? `Nothing matches “${view.query.trim()}”. Try a shorter word, or browse the topics.`
@@ -919,7 +919,8 @@ function SubscribePage(handle: Handle<SubscribePage.Props>) {
 					lead="One email at the start of each month with everything published in the last: articles, tutorials, notes and links, each with a line on why it matters. No tracking pixels, and one click to leave."
 				/>
 				{sent ? (
-					<Callout kind="tip" label="Almost there" data-slot="subscribe-confirmation">
+					<Callout kind="tip" data-slot="subscribe-confirmation">
+						<Callout.Title>Almost there</Callout.Title>
 						Check your inbox for a confirmation link. Nothing was sent, since Low Tide is a demo,
 						but this is where a real sign-up lands.
 					</Callout>

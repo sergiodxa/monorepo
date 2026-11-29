@@ -200,115 +200,150 @@ function Properties(handle: Handle<{ issue: IssueView }>) {
 
 		return (
 			<PropertyList>
-				<PropertyList.Item label="Status">
-					<PropertyButton menu={menuId("status")} label="Change status" shortcut="s">
-						<StatusIcon status={issue.status} />
-						{STATUS_NAMES[issue.status]}
-					</PropertyButton>
-					<Menu id={menuId("status")} aria-label="Change status" placement="bottom-start">
-						{STATUSES.map((status) => (
-							<Menu.Item
-								type="submit"
-								form={form}
-								name="status"
-								value={status}
-								aria-current={issue.status === status ? "true" : undefined}
-							>
-								<StatusIcon status={status} />
-								<span mix={[raw({ flex: "1 1 auto" })]}>{STATUS_NAMES[status]}</span>
-								{check(issue.status === status)}
-							</Menu.Item>
-						))}
-					</Menu>
-				</PropertyList.Item>
-				<PropertyList.Item label="Priority">
-					<PropertyButton menu={menuId("priority")} label="Change priority" shortcut="p">
-						<PriorityIcon priority={issue.priority} />
-						{PRIORITY_NAMES[issue.priority]}
-					</PropertyButton>
-					<Menu id={menuId("priority")} aria-label="Change priority" placement="bottom-start">
-						{PRIORITIES.map((priority) => (
-							<Menu.Item
-								type="submit"
-								form={form}
-								name="priority"
-								value={String(priority)}
-								aria-current={issue.priority === priority ? "true" : undefined}
-							>
-								<PriorityIcon priority={priority} />
-								<span mix={[raw({ flex: "1 1 auto" })]}>{PRIORITY_NAMES[priority]}</span>
-								{check(issue.priority === priority)}
-							</Menu.Item>
-						))}
-					</Menu>
-				</PropertyList.Item>
-				<PropertyList.Item label="Assignee">
-					<PropertyButton menu={menuId("assignee")} label="Assign issue" shortcut="a">
-						<PersonTile person={assignee} size={18} decorative />
-						{assignee?.name ?? "Unassigned"}
-					</PropertyButton>
-					<Menu id={menuId("assignee")} aria-label="Assign to" placement="bottom-start">
-						<Section aria-labelledby={`${menuId("assignee")}-heading`}>
-							<Header id={`${menuId("assignee")}-heading`}>Assign to</Header>
-							<Menu.Item type="submit" form={form} name="assignee" value="none">
-								<PersonTile person={undefined} size={16} decorative />
-								<span mix={[raw({ flex: "1 1 auto" })]}>No one</span>
-								{check(!issue.assignee)}
-							</Menu.Item>
-							{PEOPLE.map((person) => (
+				<PropertyList.Item>
+					<PropertyList.Label>Status</PropertyList.Label>
+					<PropertyList.Value>
+						<PropertyButton menu={menuId("status")} label="Change status" shortcut="s">
+							<StatusIcon status={issue.status} />
+							{STATUS_NAMES[issue.status]}
+						</PropertyButton>
+						<Menu id={menuId("status")} aria-label="Change status" placement="bottom-start">
+							{STATUSES.map((status) => (
 								<Menu.Item
 									type="submit"
 									form={form}
-									name="assignee"
-									value={person.id}
-									aria-current={issue.assignee === person.id ? "true" : undefined}
+									name="status"
+									value={status}
+									aria-current={issue.status === status ? "true" : undefined}
 								>
-									<PersonTile person={person} size={16} decorative />
-									<span mix={[raw({ flex: "1 1 auto" })]}>
-										{person.id === ME ? `${person.name} (you)` : person.name}
-									</span>
-									{check(issue.assignee === person.id)}
+									<StatusIcon status={status} />
+									<span mix={[raw({ flex: "1 1 auto" })]}>{STATUS_NAMES[status]}</span>
+									{check(issue.status === status)}
 								</Menu.Item>
 							))}
-						</Section>
-					</Menu>
+						</Menu>
+					</PropertyList.Value>
 				</PropertyList.Item>
-				<PropertyList.Item label="Labels" empty="No labels">
-					{issue.labels.length === 0 ? null : (
-						<span mix={[raw({ display: "flex", flexWrap: "wrap", gap: "0.25rem" })]}>
-							{issue.labels.map((id) => {
-								let label = findLabel(id);
-								return label ? (
-									<LabelChip variant="dot" color={label.color}>
-										{label.name}
-									</LabelChip>
-								) : null;
-							})}
-						</span>
-					)}
+				<PropertyList.Item>
+					<PropertyList.Label>Priority</PropertyList.Label>
+					<PropertyList.Value>
+						<PropertyButton menu={menuId("priority")} label="Change priority" shortcut="p">
+							<PriorityIcon priority={issue.priority} />
+							{PRIORITY_NAMES[issue.priority]}
+						</PropertyButton>
+						<Menu id={menuId("priority")} aria-label="Change priority" placement="bottom-start">
+							{PRIORITIES.map((priority) => (
+								<Menu.Item
+									type="submit"
+									form={form}
+									name="priority"
+									value={String(priority)}
+									aria-current={issue.priority === priority ? "true" : undefined}
+								>
+									<PriorityIcon priority={priority} />
+									<span mix={[raw({ flex: "1 1 auto" })]}>{PRIORITY_NAMES[priority]}</span>
+									{check(issue.priority === priority)}
+								</Menu.Item>
+							))}
+						</Menu>
+					</PropertyList.Value>
 				</PropertyList.Item>
-				<PropertyList.Item label="Cycle" empty="No cycle">
-					{cycle ? (
-						<a href={href(`cycles/${cycle.id}`)} data-rmx-prefetch="intent" mix={[propertyLink()]}>
-							<IterationCwIcon size={14} aria-hidden="true" />
-							{`Cycle ${cycle.number}`}
-						</a>
-					) : null}
+				<PropertyList.Item>
+					<PropertyList.Label>Assignee</PropertyList.Label>
+					<PropertyList.Value>
+						<PropertyButton menu={menuId("assignee")} label="Assign issue" shortcut="a">
+							<PersonTile person={assignee} size={18} decorative />
+							{assignee?.name ?? "Unassigned"}
+						</PropertyButton>
+						<Menu id={menuId("assignee")} aria-label="Assign to" placement="bottom-start">
+							<Section aria-labelledby={`${menuId("assignee")}-heading`}>
+								<Header id={`${menuId("assignee")}-heading`}>Assign to</Header>
+								<Menu.Item type="submit" form={form} name="assignee" value="none">
+									<PersonTile person={undefined} size={16} decorative />
+									<span mix={[raw({ flex: "1 1 auto" })]}>No one</span>
+									{check(!issue.assignee)}
+								</Menu.Item>
+								{PEOPLE.map((person) => (
+									<Menu.Item
+										type="submit"
+										form={form}
+										name="assignee"
+										value={person.id}
+										aria-current={issue.assignee === person.id ? "true" : undefined}
+									>
+										<PersonTile person={person} size={16} decorative />
+										<span mix={[raw({ flex: "1 1 auto" })]}>
+											{person.id === ME ? `${person.name} (you)` : person.name}
+										</span>
+										{check(issue.assignee === person.id)}
+									</Menu.Item>
+								))}
+							</Section>
+						</Menu>
+					</PropertyList.Value>
 				</PropertyList.Item>
-				<PropertyList.Item label="Project" empty="No project">
-					{project ? (
-						<a
-							href={href(`projects/${project.id}`)}
-							data-rmx-prefetch="intent"
-							mix={[propertyLink()]}
-						>
-							<ProjectGlyph hue={project.hue} size={14} />
-							{project.name}
-						</a>
-					) : null}
+				<PropertyList.Item>
+					<PropertyList.Label>Labels</PropertyList.Label>
+					<PropertyList.Value>
+						{issue.labels.length === 0 ? (
+							<PropertyList.Empty>No labels</PropertyList.Empty>
+						) : (
+							<span mix={[raw({ display: "flex", flexWrap: "wrap", gap: "0.25rem" })]}>
+								{issue.labels.map((id) => {
+									let label = findLabel(id);
+									return label ? (
+										<LabelChip variant="dot" color={label.color}>
+											{label.name}
+										</LabelChip>
+									) : null;
+								})}
+							</span>
+						)}
+					</PropertyList.Value>
 				</PropertyList.Item>
-				<PropertyList.Item label="Estimate" empty="Not estimated">
-					{issue.estimate === undefined ? null : `${issue.estimate} points`}
+				<PropertyList.Item>
+					<PropertyList.Label>Cycle</PropertyList.Label>
+					<PropertyList.Value>
+						{cycle ? (
+							<a
+								href={href(`cycles/${cycle.id}`)}
+								data-rmx-prefetch="intent"
+								mix={[propertyLink()]}
+							>
+								<IterationCwIcon size={14} aria-hidden="true" />
+								{`Cycle ${cycle.number}`}
+							</a>
+						) : (
+							<PropertyList.Empty>No cycle</PropertyList.Empty>
+						)}
+					</PropertyList.Value>
+				</PropertyList.Item>
+				<PropertyList.Item>
+					<PropertyList.Label>Project</PropertyList.Label>
+					<PropertyList.Value>
+						{project ? (
+							<a
+								href={href(`projects/${project.id}`)}
+								data-rmx-prefetch="intent"
+								mix={[propertyLink()]}
+							>
+								<ProjectGlyph hue={project.hue} size={14} />
+								{project.name}
+							</a>
+						) : (
+							<PropertyList.Empty>No project</PropertyList.Empty>
+						)}
+					</PropertyList.Value>
+				</PropertyList.Item>
+				<PropertyList.Item>
+					<PropertyList.Label>Estimate</PropertyList.Label>
+					<PropertyList.Value>
+						{issue.estimate === undefined ? (
+							<PropertyList.Empty>Not estimated</PropertyList.Empty>
+						) : (
+							`${issue.estimate} points`
+						)}
+					</PropertyList.Value>
 				</PropertyList.Item>
 			</PropertyList>
 		);
@@ -465,14 +500,17 @@ function Activity(handle: Handle<{ issue: IssueView; returnTo: string; frame?: s
 			{
 				at: issue.createdAt,
 				node: (
-					<Timeline.Event
-						icon={<CircleDotIcon />}
-						actor={actorName(issue.createdBy)}
-						time={
-							<RelativeTime date={issue.createdAt} now={now(issue.createdAt)} locale={LOCALE} />
-						}
-					>
-						created the issue
+					<Timeline.Event>
+						<Timeline.Icon>
+							<CircleDotIcon />
+						</Timeline.Icon>
+						<Timeline.Line>
+							<Timeline.Actor>{actorName(issue.createdBy)}</Timeline.Actor>
+							<Timeline.Description>created the issue</Timeline.Description>
+							<Timeline.Time>
+								<RelativeTime date={issue.createdAt} now={now(issue.createdAt)} locale={LOCALE} />
+							</Timeline.Time>
+						</Timeline.Line>
 					</Timeline.Event>
 				),
 			},
@@ -480,25 +518,37 @@ function Activity(handle: Handle<{ issue: IssueView; returnTo: string; frame?: s
 				at: change.at,
 				node: (
 					<Timeline.Event
-						icon={changeIcon(change)}
 						tone={change.field === "status" && change.to === "done" ? "success" : "neutral"}
-						actor={actorName(change.actor)}
-						time={<RelativeTime date={change.at} now={now(change.at)} locale={LOCALE} />}
 					>
-						{changeText(change)}
+						<Timeline.Icon>{changeIcon(change)}</Timeline.Icon>
+						<Timeline.Line>
+							<Timeline.Actor>{actorName(change.actor)}</Timeline.Actor>
+							<Timeline.Description>{changeText(change)}</Timeline.Description>
+							<Timeline.Time>
+								<RelativeTime date={change.at} now={now(change.at)} locale={LOCALE} />
+							</Timeline.Time>
+						</Timeline.Line>
 					</Timeline.Event>
 				),
 			})),
 			...(issue.comments ?? []).map((comment) => ({
 				at: comment.at,
 				node: (
-					<Timeline.Event
-						icon={<MessageSquareIcon />}
-						tone="brand"
-						avatar={<PersonTile person={findPerson(comment.author)} size={20} decorative />}
-						actor={actorName(comment.author)}
-						time={<RelativeTime date={comment.at} now={now(comment.at)} locale={LOCALE} />}
-						body={
+					<Timeline.Event tone="brand">
+						<Timeline.Icon>
+							<MessageSquareIcon />
+						</Timeline.Icon>
+						<Timeline.Line>
+							<Timeline.Avatar>
+								<PersonTile person={findPerson(comment.author)} size={20} decorative />
+							</Timeline.Avatar>
+							<Timeline.Actor>{actorName(comment.author)}</Timeline.Actor>
+							<Timeline.Description>commented</Timeline.Description>
+							<Timeline.Time>
+								<RelativeTime date={comment.at} now={now(comment.at)} locale={LOCALE} />
+							</Timeline.Time>
+						</Timeline.Line>
+						<Timeline.Body>
 							<p
 								id={`comment-${comment.id}`}
 								mix={[
@@ -512,9 +562,7 @@ function Activity(handle: Handle<{ issue: IssueView; returnTo: string; frame?: s
 							>
 								{expandEmoji(comment.body)}
 							</p>
-						}
-					>
-						commented
+						</Timeline.Body>
 					</Timeline.Event>
 				),
 			})),

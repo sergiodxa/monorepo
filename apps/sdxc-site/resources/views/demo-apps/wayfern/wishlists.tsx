@@ -233,7 +233,10 @@ export function WishlistPage(handle: Handle<{ ctx: Screen; list: Wishlist }>) {
 					</p>
 					{list.stays.length === 0 ? (
 						<HeadingScope level={2}>
-							<Empty kind="first-run" icon={<HeartIcon />}>
+							<Empty kind="first-run">
+								<Empty.Icon>
+									<HeartIcon />
+								</Empty.Icon>
 								<Empty.Title>Nothing saved yet</Empty.Title>
 								<Empty.Description>
 									Tap the heart on any stay and it lands here, ready to compare.

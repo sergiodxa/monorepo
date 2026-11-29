@@ -326,12 +326,15 @@ export default function WayfernShell(handle: Handle<WayfernShell.Props>) {
 						return (
 							<TabBar.Item
 								href={href(destination.page)}
-								icon={<Icon />}
-								label={destination.label}
 								current={destination.id === current}
 								data-main-nav={destination.id}
 								data-rmx-prefetch="intent"
-							/>
+							>
+								<TabBar.ItemIcon>
+									<Icon />
+								</TabBar.ItemIcon>
+								<TabBar.ItemLabel>{destination.label}</TabBar.ItemLabel>
+							</TabBar.Item>
 						);
 					})}
 				</TabBar>

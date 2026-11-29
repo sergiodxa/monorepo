@@ -11,8 +11,20 @@ import { SiteFooter } from "@sdxc/ui/landing";
 
 import MarginLogo from "~/resources/views/demos/margin/logo";
 
+/** A footer link and where it lands. */
+interface FooterLink {
+	label: string;
+	href: string;
+}
+
+/** A footer column: a heading over its links. */
+interface FooterColumn {
+	title: string;
+	links: FooterLink[];
+}
+
 /** The link columns: four, so a phone sets them two by two and a wide footer in one row. */
-const COLUMNS: SiteFooter.Column[] = [
+const COLUMNS: FooterColumn[] = [
 	{
 		title: "Product",
 		links: [
@@ -54,16 +66,33 @@ const COLUMNS: SiteFooter.Column[] = [
  */
 export default function MarginFooter() {
 	return () => (
-		<SiteFooter
-			brand={<MarginLogo />}
-			tagline="Meeting notes that cite their sources."
-			columns={COLUMNS}
-			legal={
-				<p mix={[raw({ margin: "0" })]}>
-					© 2026 Margin. Data processing terms and SOC 2 report on request.
-				</p>
-			}
-			mix={[raw({ marginBlockStart: "auto" })]}
-		/>
+		<SiteFooter mix={[raw({ marginBlockStart: "auto" })]}>
+			<SiteFooter.Label>Footer</SiteFooter.Label>
+			<SiteFooter.Brand>
+				<SiteFooter.Mark>
+					<MarginLogo />
+				</SiteFooter.Mark>
+				<SiteFooter.Tagline>Meeting notes that cite their sources.</SiteFooter.Tagline>
+			</SiteFooter.Brand>
+			<SiteFooter.Columns>
+				{COLUMNS.map((column) => (
+					<SiteFooter.Column>
+						<SiteFooter.ColumnTitle>{column.title}</SiteFooter.ColumnTitle>
+						<SiteFooter.ColumnList>
+							{column.links.map((link) => (
+								<SiteFooter.ColumnLink href={link.href}>{link.label}</SiteFooter.ColumnLink>
+							))}
+						</SiteFooter.ColumnList>
+					</SiteFooter.Column>
+				))}
+			</SiteFooter.Columns>
+			<SiteFooter.Bottom>
+				<SiteFooter.Legal>
+					<p mix={[raw({ margin: "0" })]}>
+						© 2026 Margin. Data processing terms and SOC 2 report on request.
+					</p>
+				</SiteFooter.Legal>
+			</SiteFooter.Bottom>
+		</SiteFooter>
 	);
 }

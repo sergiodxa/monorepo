@@ -8,7 +8,7 @@
 
 import { ChevronDownIcon } from "@sdxc/icons";
 import { Accordion } from "@sdxc/ui";
-import { FaqBand } from "@sdxc/ui/landing";
+import { FaqBand, LandingHeader } from "@sdxc/ui/landing";
 
 /** Each question and its answer, in the order the band lists them. */
 const QUESTIONS = [
@@ -46,20 +46,26 @@ const QUESTIONS = [
  */
 export default function BookFaq() {
 	return () => (
-		<FaqBand id="faq" eyebrow="Questions" title="Before you buy">
-			<Accordion>
-				{QUESTIONS.map(([question, answer]) => (
-					<Accordion.Item key={question} name="book-faq">
-						<Accordion.Trigger>
-							{question}
-							<ChevronDownIcon data-slot="icon" aria-hidden="true" />
-						</Accordion.Trigger>
-						<Accordion.Content>
-							<p>{answer}</p>
-						</Accordion.Content>
-					</Accordion.Item>
-				))}
-			</Accordion>
+		<FaqBand id="faq">
+			<LandingHeader>
+				<LandingHeader.Eyebrow>Questions</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Before you buy</LandingHeader.Title>
+			</LandingHeader>
+			<FaqBand.Questions>
+				<Accordion>
+					{QUESTIONS.map(([question, answer]) => (
+						<Accordion.Item key={question} name="book-faq">
+							<Accordion.Trigger>
+								{question}
+								<ChevronDownIcon data-slot="icon" aria-hidden="true" />
+							</Accordion.Trigger>
+							<Accordion.Content>
+								<p>{answer}</p>
+							</Accordion.Content>
+						</Accordion.Item>
+					))}
+				</Accordion>
+			</FaqBand.Questions>
 		</FaqBand>
 	);
 }

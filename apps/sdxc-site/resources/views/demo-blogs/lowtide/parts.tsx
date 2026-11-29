@@ -7,7 +7,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { FilterLinks } from "@sdxc/ui";
 import type { Handle, RemixNode } from "remix/component";
 
 import { fg } from "@sdxc/u/color";
@@ -25,6 +24,7 @@ import { PostStream } from "@sdxc/ui/blog/post-stream";
 import { TagList } from "@sdxc/ui/blog/tag-list";
 
 import type { DemoBlogPost } from "~/app/services/demo-blogs";
+import type { FilterItem } from "~/resources/components/filter-items";
 import type { DemoBlogContext } from "~/resources/views/demo-blogs";
 
 import { PostBody } from "~/resources/views/demo-blogs/parts";
@@ -121,7 +121,7 @@ export function filterItems(
 	counts: Array<{ kind: string; count: number }>,
 	total: number,
 	href: (kind: string | null) => string,
-): FilterLinks.Item[] {
+): FilterItem[] {
 	return [
 		{
 			label: "Everything",

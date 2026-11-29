@@ -24,22 +24,23 @@ const MONITORS = [
 ] as const;
 
 /** The source the page shows, matching the markup below. */
-const CODE = `<ProductFrame
-	stage="panel"
-	shadow="tinted"
-	lights
-	title="Monitors"
-	url="app.beacon.dev"
-	footer="Checked from 12 regions every 30 seconds"
->
-	<ul>
-		{monitors.map((monitor) => (
-			<li>
-				<span>{monitor.host}</span>
-				<span>{monitor.detail}</span>
-			</li>
-		))}
-	</ul>
+const CODE = `<ProductFrame stage="panel" shadow="tinted">
+	<ProductFrame.Chrome>
+		<ProductFrame.Lights />
+		<ProductFrame.Title>Monitors</ProductFrame.Title>
+		<ProductFrame.Url>app.beacon.dev</ProductFrame.Url>
+	</ProductFrame.Chrome>
+	<ProductFrame.Body>
+		<ul>
+			{monitors.map((monitor) => (
+				<li>
+					<span>{monitor.host}</span>
+					<span>{monitor.detail}</span>
+				</li>
+			))}
+		</ul>
+	</ProductFrame.Body>
+	<ProductFrame.Footer>Checked from 12 regions every 30 seconds</ProductFrame.Footer>
 </ProductFrame>`;
 
 /** What the preview registry reads: the source to show, and the markup to draw. */
@@ -47,47 +48,48 @@ export default {
 	code: CODE,
 	render: () => (
 		<div mix={[is("full")]}>
-			<ProductFrame
-				stage="panel"
-				shadow="tinted"
-				lights
-				title="Monitors"
-				url="app.beacon.dev"
-				footer="Checked from 12 regions every 30 seconds"
-			>
-				<ul
-					mix={[
-						vstack({ gap: 0, align: "stretch" }),
-						raw({ listStyle: "none", margin: "0" }),
-						p(2),
-					]}
-				>
-					{MONITORS.map((monitor) => (
-						<li
-							mix={[
-								hstack({ gap: 3, align: "center", justify: "between" }),
-								p(2.5, 3),
-								rounded("md"),
-							]}
-						>
-							<span mix={[hstack({ gap: 2.5, align: "center" })]}>
-								<span
-									aria-hidden="true"
-									mix={[
-										is(2),
-										bs(2),
-										rounded("full"),
-										raw({ backgroundColor: `var(--ui-${monitor.status}-bg-solid)` }),
-									]}
-								/>
-								<span mix={[text("sm"), weight("medium"), fg("neutral.emphasis")]}>
-									{monitor.host}
+			<ProductFrame stage="panel" shadow="tinted">
+				<ProductFrame.Chrome>
+					<ProductFrame.Lights />
+					<ProductFrame.Title>Monitors</ProductFrame.Title>
+					<ProductFrame.Url>app.beacon.dev</ProductFrame.Url>
+				</ProductFrame.Chrome>
+				<ProductFrame.Body>
+					<ul
+						mix={[
+							vstack({ gap: 0, align: "stretch" }),
+							raw({ listStyle: "none", margin: "0" }),
+							p(2),
+						]}
+					>
+						{MONITORS.map((monitor) => (
+							<li
+								mix={[
+									hstack({ gap: 3, align: "center", justify: "between" }),
+									p(2.5, 3),
+									rounded("md"),
+								]}
+							>
+								<span mix={[hstack({ gap: 2.5, align: "center" })]}>
+									<span
+										aria-hidden="true"
+										mix={[
+											is(2),
+											bs(2),
+											rounded("full"),
+											raw({ backgroundColor: `var(--ui-${monitor.status}-bg-solid)` }),
+										]}
+									/>
+									<span mix={[text("sm"), weight("medium"), fg("neutral.emphasis")]}>
+										{monitor.host}
+									</span>
 								</span>
-							</span>
-							<span mix={[font("mono"), text("xs"), fg("neutral.muted")]}>{monitor.detail}</span>
-						</li>
-					))}
-				</ul>
+								<span mix={[font("mono"), text("xs"), fg("neutral.muted")]}>{monitor.detail}</span>
+							</li>
+						))}
+					</ul>
+				</ProductFrame.Body>
+				<ProductFrame.Footer>Checked from 12 regions every 30 seconds</ProductFrame.Footer>
 			</ProductFrame>
 		</div>
 	),

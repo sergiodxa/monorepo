@@ -114,62 +114,67 @@ export function SponsorsChapter() {
 		<LandingSection id="sponsors" ruled mix={[renderNearView(975, 1391)]}>
 			<Split>
 				<Split.Copy>
-					<LandingHeader
-						eyebrow="LICENSE · FUNDING.yml"
-						description={
-							<>
-								No pro tier, no licence key, no relicensing later. Plumb is MIT and stays that way;{" "}
-								<strong>sponsors pay for the maintainers' time</strong>, and the ledger is public
-								every month.
-							</>
-						}
-					>
-						MIT, paid for in the open
+					<LandingHeader>
+						<LandingHeader.Eyebrow>LICENSE · FUNDING.yml</LandingHeader.Eyebrow>
+						<LandingHeader.Title>MIT, paid for in the open</LandingHeader.Title>
+						<LandingHeader.Description>
+							No pro tier, no licence key, no relicensing later. Plumb is MIT and stays that way;{" "}
+							<strong>sponsors pay for the maintainers' time</strong>, and the ledger is public
+							every month.
+						</LandingHeader.Description>
 					</LandingHeader>
 				</Split.Copy>
 				<Split.Media>
 					<PropertyList mix={[raw({ fontSize: "0.875rem" })]}>
 						{LEDGER.map(([label, value]) => (
-							<PropertyList.Item key={label} label={label}>
-								{value}
+							<PropertyList.Item key={label}>
+								<PropertyList.Label>{label}</PropertyList.Label>
+								<PropertyList.Value>{value}</PropertyList.Value>
 							</PropertyList.Item>
 						))}
 					</PropertyList>
 				</Split.Media>
 			</Split>
-			<SponsorWall
-				mix={[raw({ marginBlockStart: "var(--ui-landing-header-space)" })]}
-				actions={
+			<SponsorWall mix={[raw({ marginBlockStart: "var(--ui-landing-header-space)" })]}>
+				<SponsorWall.Tier size="lg">
+					<SponsorWall.Label>Partners</SponsorWall.Label>
+					<SponsorWall.Marks>
+						{PARTNERS.map((sponsor) => (
+							<a key={sponsor.name} href="#sponsors">
+								<SponsorMark name={sponsor.name} glyph={sponsor.glyph} />
+							</a>
+						))}
+					</SponsorWall.Marks>
+				</SponsorWall.Tier>
+				<SponsorWall.Tier size="sm">
+					<SponsorWall.Label>Sponsors</SponsorWall.Label>
+					<SponsorWall.Marks>
+						{SPONSORS.map((sponsor) => (
+							<a key={sponsor.name} href="#sponsors">
+								<SponsorMark name={sponsor.name} glyph={sponsor.glyph} />
+							</a>
+						))}
+					</SponsorWall.Marks>
+				</SponsorWall.Tier>
+				<SponsorWall.Individuals>
+					<SponsorWall.Label>Backers</SponsorWall.Label>
+					<SponsorWall.People>
+						{BACKERS.map((backer) => (
+							<SponsorWall.Person
+								key={backer.name}
+								href="#sponsors"
+								name={backer.name}
+								size={backer.size}
+							/>
+						))}
+					</SponsorWall.People>
+				</SponsorWall.Individuals>
+				<SponsorWall.Actions>
 					<LinkButton href="#sponsors" color="brand" mix={[landingCtaChrome()]}>
 						<HeartIcon aria-hidden="true" data-slot="icon" />
 						Sponsor plumb
 					</LinkButton>
-				}
-			>
-				<SponsorWall.Tier label="Partners" size="lg">
-					{PARTNERS.map((sponsor) => (
-						<a key={sponsor.name} href="#sponsors">
-							<SponsorMark name={sponsor.name} glyph={sponsor.glyph} />
-						</a>
-					))}
-				</SponsorWall.Tier>
-				<SponsorWall.Tier label="Sponsors" size="sm">
-					{SPONSORS.map((sponsor) => (
-						<a key={sponsor.name} href="#sponsors">
-							<SponsorMark name={sponsor.name} glyph={sponsor.glyph} />
-						</a>
-					))}
-				</SponsorWall.Tier>
-				<SponsorWall.Individuals label="Backers">
-					{BACKERS.map((backer) => (
-						<SponsorWall.Person
-							key={backer.name}
-							href="#sponsors"
-							name={backer.name}
-							size={backer.size}
-						/>
-					))}
-				</SponsorWall.Individuals>
+				</SponsorWall.Actions>
 			</SponsorWall>
 		</LandingSection>
 	);

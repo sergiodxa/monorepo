@@ -11,15 +11,15 @@ import { raw } from "@sdxc/u/general";
 import { DayStrip } from "@sdxc/ui/schedule/day-strip";
 
 /** The source the page shows, matching the markup below apart from the preview's frame. */
-const CODE = `<DayStrip
-	label="November 2026"
-	today="2026-11-18"
-	days={[
-		{ date: "2026-11-18", href: "?day=2026-11-18", note: <Dot />, label: "2 events" },
-		{ date: "2026-11-19", href: "?day=2026-11-19" },
-		{ date: "2026-11-20", href: "?day=2026-11-20", current: true, note: <Dot />, label: "1 event" },
-	]}
-/>`;
+const CODE = `<DayStrip label="November 2026" today="2026-11-18">
+	<DayStrip.Day date="2026-11-18" href="?day=2026-11-18" label="2 events">
+		<DayStrip.Note><Dot /></DayStrip.Note>
+	</DayStrip.Day>
+	<DayStrip.Day date="2026-11-19" href="?day=2026-11-19" />
+	<DayStrip.Day date="2026-11-20" href="?day=2026-11-20" current label="1 event">
+		<DayStrip.Note><Dot /></DayStrip.Note>
+	</DayStrip.Day>
+</DayStrip>`;
 
 /** Which November days carry events in the preview. */
 const BUSY = new Set([3, 4, 9, 12, 17, 18, 20, 24]);
@@ -56,22 +56,26 @@ export default {
 				}),
 			]}
 		>
-			<DayStrip
-				label="November 2026"
-				locale="en-US"
-				today="2026-11-18"
-				days={Array.from({ length: 21 }, (_, index) => {
+			<DayStrip label="November 2026" locale="en-US" today="2026-11-18">
+				{Array.from({ length: 21 }, (_, index) => {
 					let day = index + 6;
 					let date = `2026-11-${String(day).padStart(2, "0")}`;
-					return {
-						date,
-						href: `#${date}`,
-						current: day === 20,
-						note: BUSY.has(day) ? <Dot /> : undefined,
-						label: BUSY.has(day) ? "Has events" : undefined,
-					};
+					return (
+						<DayStrip.Day
+							date={date}
+							href={`#${date}`}
+							current={day === 20}
+							label={BUSY.has(day) ? "Has events" : undefined}
+						>
+							{BUSY.has(day) ? (
+								<DayStrip.Note>
+									<Dot />
+								</DayStrip.Note>
+							) : null}
+						</DayStrip.Day>
+					);
 				})}
-			/>
+			</DayStrip>
 		</div>
 	),
 };

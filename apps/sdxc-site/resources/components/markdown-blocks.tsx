@@ -82,17 +82,24 @@ export function Fence(handle: Handle<Fence.Props>) {
 	return () => {
 		let { add, content, highlight, language, path, remove, title, tokens } = handle.props;
 
+		let heading = stringOf(path) ?? stringOf(title) ?? shellTitle(language);
 		return (
 			<CodeBlock
 				code={content}
 				language={language}
 				tokens={tokenList(tokens)}
-				title={stringOf(path) ?? stringOf(title) ?? shellTitle(language)}
 				highlight={lineList(highlight)}
 				add={lineList(add)}
 				remove={lineList(remove)}
 				labels={CODE_LABELS}
-			/>
+			>
+				{heading === undefined ? undefined : (
+					<CodeBlock.Header>
+						<CodeBlock.Title>{heading}</CodeBlock.Title>
+						<CodeBlock.Copy />
+					</CodeBlock.Header>
+				)}
+			</CodeBlock>
 		);
 	};
 }
@@ -145,7 +152,8 @@ namespace CodeTabsTag {
 /**
  * Draws the `code-tabs` tag from the `code-tab` tags inside it. A named strip syncs with
  * every strip naming the same key and opens on the choice the reader's cookie remembers;
- * an unnamed one opens on the tab the author marked `selected`.
+ * an unnamed one opens on the tab the author marked `selected`. With neither, or a value no
+ * tab has, the strip opens on its first tab, checked in the server HTML.
  */
 export function CodeTabsTag(handle: Handle<CodeTabsTag.Props>) {
 	return () => {
@@ -153,23 +161,29 @@ export function CodeTabsTag(handle: Handle<CodeTabsTag.Props>) {
 		let tabs = elementsOf(children).filter((element) => element.type === CodeTabTag);
 		let authored = tabs.find((tab) => tab.props.selected === true);
 		let named = name !== undefined && REMEMBERED_TAB_KEYS.includes(name) ? name : undefined;
+		let labels = tabs.map((tab) => String(tab.props.label));
+		let preferred = named
+			? rememberedTab(handle.context.get(RememberedTabsScope), named)
+			: authored && String(authored.props.label);
+		let selected = preferred !== undefined && labels.includes(preferred) ? preferred : labels[0];
 
 		return (
-			<CodeTabs
-				aria-label={named ? REMEMBERED_TABS[named].label : "Code examples"}
-				syncKey={named}
-				persist={named ? "cookie" : undefined}
-				selected={
-					named
-						? rememberedTab(handle.context.get(RememberedTabsScope), named)
-						: authored && String(authored.props.label)
-				}
-				tabs={tabs.map((tab) => ({
-					label: String(tab.props.label),
-					value: String(tab.props.label),
-					children: tab.props.children as RemixNode,
-				}))}
-			/>
+			<CodeTabs syncKey={named} persist={named ? "cookie" : undefined} selected={selected}>
+				<CodeTabs.List aria-label={named ? REMEMBERED_TABS[named].label : "Code examples"}>
+					{tabs.map((tab) => (
+						<CodeTabs.Tab key={String(tab.props.label)} value={String(tab.props.label)}>
+							{String(tab.props.label)}
+						</CodeTabs.Tab>
+					))}
+				</CodeTabs.List>
+				<CodeTabs.Panels>
+					{tabs.map((tab) => (
+						<CodeTabs.Panel key={String(tab.props.label)} value={String(tab.props.label)}>
+							{tab.props.children as RemixNode}
+						</CodeTabs.Panel>
+					))}
+				</CodeTabs.Panels>
+			</CodeTabs>
 		);
 	};
 }
@@ -200,7 +214,14 @@ export function InstallCommandTag(handle: Handle<InstallCommandTag.Props>) {
 		let parsed = parseInstallCommand(command);
 
 		if (parsed === null) {
-			return <CodeBlock code={command} language="sh" title={TERMINAL_TITLE} labels={CODE_LABELS} />;
+			return (
+				<CodeBlock code={command} language="sh" labels={CODE_LABELS}>
+					<CodeBlock.Header>
+						<CodeBlock.Title>{TERMINAL_TITLE}</CodeBlock.Title>
+						<CodeBlock.Copy />
+					</CodeBlock.Header>
+				</CodeBlock>
+			);
 		}
 
 		return (
@@ -209,10 +230,11 @@ export function InstallCommandTag(handle: Handle<InstallCommandTag.Props>) {
 				dev={parsed.dev}
 				persist="cookie"
 				selected={rememberedTab(handle.context.get(RememberedTabsScope), PACKAGE_MANAGER_KEY)}
-				title={TERMINAL_TITLE}
 				labels={CODE_LABELS}
 				aria-label={REMEMBERED_TABS[PACKAGE_MANAGER_KEY].label}
-			/>
+			>
+				{TERMINAL_TITLE}
+			</InstallCommand>
 		);
 	};
 }
@@ -228,7 +250,8 @@ export function AlertTag(handle: Handle<MarkdownProps>) {
 			(typeof kind === "string" ? ALERT_KINDS[kind] : undefined) ?? DEFAULT_ALERT;
 
 		return (
-			<Callout kind={calloutKind} label={label}>
+			<Callout kind={calloutKind}>
+				<Callout.Title>{label}</Callout.Title>
 				{children}
 			</Callout>
 		);
@@ -252,7 +275,9 @@ export function FilesTag(handle: Handle<FilesTag.Props>) {
 		let { children, title } = handle.props;
 
 		return (
-			<FileTree aria-label={title ?? "Project layout"} title={title} nodes={treeNodes(children)} />
+			<FileTree aria-label={title ?? "Project layout"} nodes={treeNodes(children)}>
+				{title ? <FileTree.Title>{title}</FileTree.Title> : null}
+			</FileTree>
 		);
 	};
 }

@@ -189,11 +189,13 @@ function ReviewCard(handle: Handle<ReviewCard.Props>) {
 export default function Reviews() {
 	return () => (
 		<LandingSection id="reviews" tone="tinted" spacing="normal" mix={[renderNearView(652, 1529)]}>
-			<LandingHeader
-				eyebrow="09 · Reviews"
-				description="Review units were lent and returned. No outlet was paid, and none saw this page before it went up. We quote what they disliked too."
-			>
-				What the press found, faults included
+			<LandingHeader>
+				<LandingHeader.Eyebrow>09 · Reviews</LandingHeader.Eyebrow>
+				<LandingHeader.Title>What the press found, faults included</LandingHeader.Title>
+				<LandingHeader.Description>
+					Review units were lent and returned. No outlet was paid, and none saw this page before it
+					went up. We quote what they disliked too.
+				</LandingHeader.Description>
 			</LandingHeader>
 			<div
 				mix={[

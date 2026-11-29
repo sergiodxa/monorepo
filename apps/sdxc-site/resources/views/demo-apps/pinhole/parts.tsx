@@ -421,7 +421,8 @@ export function LikeToggle(handle: Handle<LikeToggle.Props>) {
 					pressed={liked}
 					fields={{ back }}
 					labels={{ label: "Like", pressed: "Unlike", failed: "Couldn't like" }}
-					pressedContent={
+				>
+					<OptimisticToggle.On>
 						<HeartIcon
 							size={26}
 							style={onMedia ? MEDIA_ICON : FEED_ICON}
@@ -429,16 +430,16 @@ export function LikeToggle(handle: Handle<LikeToggle.Props>) {
 							strokeWidth={1.75}
 							aria-hidden="true"
 						/>
-					}
-					unpressedContent={
+					</OptimisticToggle.On>
+					<OptimisticToggle.Off>
 						<HeartIcon
 							size={26}
 							style={onMedia ? MEDIA_ICON : FEED_ICON}
 							strokeWidth={1.75}
 							aria-hidden="true"
 						/>
-					}
-				/>
+					</OptimisticToggle.Off>
+				</OptimisticToggle>
 			</span>
 		);
 	};
@@ -475,7 +476,8 @@ export function SaveToggle(
 					pressed={saved}
 					fields={{ back }}
 					labels={{ label: "Save", pressed: "Remove from saved", failed: "Couldn't save" }}
-					pressedContent={
+				>
+					<OptimisticToggle.On>
 						<BookmarkIcon
 							size={26}
 							style="inline-size: 1.625rem; block-size: 1.625rem; max-inline-size: none"
@@ -483,16 +485,16 @@ export function SaveToggle(
 							strokeWidth={1.75}
 							aria-hidden="true"
 						/>
-					}
-					unpressedContent={
+					</OptimisticToggle.On>
+					<OptimisticToggle.Off>
 						<BookmarkIcon
 							size={26}
 							style="inline-size: 1.625rem; block-size: 1.625rem; max-inline-size: none"
 							strokeWidth={1.75}
 							aria-hidden="true"
 						/>
-					}
-				/>
+					</OptimisticToggle.Off>
+				</OptimisticToggle>
 			</span>
 		);
 	};
@@ -560,9 +562,10 @@ export function FollowButton(handle: Handle<FollowButton.Props>) {
 						pressed: `Unfollow ${person.name}`,
 						failed: "Couldn't follow",
 					}}
-					pressedContent={<span>Following</span>}
-					unpressedContent={<span>Follow</span>}
-				/>
+				>
+					<OptimisticToggle.On>Following</OptimisticToggle.On>
+					<OptimisticToggle.Off>Follow</OptimisticToggle.Off>
+				</OptimisticToggle>
 			</span>
 		);
 	};
@@ -1039,7 +1042,7 @@ export function PhotoGrid(handle: Handle<PhotoGrid.Props>) {
 		let { label, layout = "grid", state, tiles } = handle.props;
 		return (
 			<MediaGrid
-				label={label}
+				aria-label={label}
 				mix={[raw({ "@media (min-width: 48rem)": { "--ui-media-grid-gap": "0.25rem" } })]}
 			>
 				{tiles.map((tile) => {
@@ -1049,25 +1052,24 @@ export function PhotoGrid(handle: Handle<PhotoGrid.Props>) {
 							href={href(facts.page)}
 							label={facts.name}
 							tall={layout === "mosaic" && tile.kind === "reel"}
-							badge={facts.badge}
-							overlay={
-								<>
-									<span
-										mix={[raw({ display: "inline-flex", alignItems: "center", gap: "0.375rem" })]}
-									>
-										<HeartIcon size={18} fill="currentColor" strokeWidth={0} />{" "}
-										{compact(facts.likes)}
-									</span>
-									<span
-										mix={[raw({ display: "inline-flex", alignItems: "center", gap: "0.375rem" })]}
-									>
-										<MessageCircleIcon size={18} fill="currentColor" strokeWidth={0} />{" "}
-										{compact(facts.comments)}
-									</span>
-								</>
-							}
 						>
-							<PhotoArt photo={facts.photo} decorative />
+							<MediaGrid.Picture>
+								<PhotoArt photo={facts.photo} decorative />
+							</MediaGrid.Picture>
+							{facts.badge === undefined ? null : <MediaGrid.Badge>{facts.badge}</MediaGrid.Badge>}
+							<MediaGrid.Overlay>
+								<span
+									mix={[raw({ display: "inline-flex", alignItems: "center", gap: "0.375rem" })]}
+								>
+									<HeartIcon size={18} fill="currentColor" strokeWidth={0} /> {compact(facts.likes)}
+								</span>
+								<span
+									mix={[raw({ display: "inline-flex", alignItems: "center", gap: "0.375rem" })]}
+								>
+									<MessageCircleIcon size={18} fill="currentColor" strokeWidth={0} />{" "}
+									{compact(facts.comments)}
+								</span>
+							</MediaGrid.Overlay>
 						</MediaGrid.Item>
 					);
 				})}

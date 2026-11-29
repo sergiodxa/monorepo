@@ -13,11 +13,11 @@ import { RangePicker } from "@sdxc/ui/app/range-picker";
 import { clientEntry } from "remix/component";
 
 /** The ranges a monitor's charts offer, each with the letter that picks it. */
-const PRESETS: RangePicker.Preset[] = [
-	{ value: "24h", label: "24h", description: "Last 24 hours", key: "d" },
-	{ value: "7d", label: "7d", description: "Last 7 days", key: "w" },
-	{ value: "30d", label: "30d", description: "Last 30 days", key: "t" },
-	{ value: "90d", label: "90d", description: "Last 90 days", key: "3" },
+const PRESETS = [
+	{ value: "24h", description: "Last 24 hours", shortcut: "d" },
+	{ value: "7d", description: "Last 7 days", shortcut: "w" },
+	{ value: "30d", description: "Last 30 days", shortcut: "t" },
+	{ value: "90d", description: "Last 90 days", shortcut: "3" },
 ];
 
 /** The source the page shows, matching the markup below. */
@@ -25,16 +25,18 @@ const CODE = `<RangePicker
 	value="7d"
 	action="/examples/dashboard"
 	params={{ monitor: "api" }}
-	presets={[
-		{ value: "24h", label: "24h", description: "Last 24 hours", key: "d" },
-		{ value: "7d", label: "7d", description: "Last 7 days", key: "w" },
-		{ value: "30d", label: "30d", description: "Last 30 days", key: "t" },
-		{ value: "90d", label: "90d", description: "Last 90 days", key: "3" },
-	]}
-	custom={{ startName: "from", endName: "to", max: "2026-10-31", key: "c" }}
-	labels={{ group: "Time range", apply: "Apply", custom: "Custom", start: "From", end: "To" }}
+	aria-label="Time range"
+	applyLabel="Apply"
 	mix={rangePickerKeys()}
-/>`;
+>
+	<RangePicker.Preset value="24h" description="Last 24 hours" shortcut="d">24h</RangePicker.Preset>
+	<RangePicker.Preset value="7d" description="Last 7 days" shortcut="w">7d</RangePicker.Preset>
+	<RangePicker.Preset value="30d" description="Last 30 days" shortcut="t">30d</RangePicker.Preset>
+	<RangePicker.Preset value="90d" description="Last 90 days" shortcut="3">90d</RangePicker.Preset>
+	<RangePicker.Custom startName="from" endName="to" max="2026-10-31" startLabel="From" endLabel="To" shortcut="c">
+		Custom
+	</RangePicker.Custom>
+</RangePicker>`;
 
 /** The picker with its keyboard layer, hydrated so its letter keys and select work. */
 export const RangePickerPreview = clientEntry(import.meta.url, function RangePickerPreview() {
@@ -43,11 +45,30 @@ export const RangePickerPreview = clientEntry(import.meta.url, function RangePic
 			value="7d"
 			action="/examples/dashboard"
 			params={{ monitor: "api" }}
-			presets={PRESETS}
-			custom={{ startName: "from", endName: "to", max: "2026-10-31", key: "c" }}
-			labels={{ group: "Time range", apply: "Apply", custom: "Custom", start: "From", end: "To" }}
+			aria-label="Time range"
+			applyLabel="Apply"
 			mix={[rangePickerKeys(), is("100%"), maxIs("40rem")]}
-		/>
+		>
+			{PRESETS.map((preset) => (
+				<RangePicker.Preset
+					value={preset.value}
+					description={preset.description}
+					shortcut={preset.shortcut}
+				>
+					{preset.value}
+				</RangePicker.Preset>
+			))}
+			<RangePicker.Custom
+				startName="from"
+				endName="to"
+				max="2026-10-31"
+				startLabel="From"
+				endLabel="To"
+				shortcut="c"
+			>
+				Custom
+			</RangePicker.Custom>
+		</RangePicker>
 	);
 });
 

@@ -1,13 +1,13 @@
 /**
- * One statement row as every Tuppence list draws it: the merchant's mark, its name, the
- * category with any pending, split or note mark, and the amount in its own currency with
- * the visitor's share or the euro worth under it.
+ * One statement day and row as every Tuppence list draws them: a day's title and total, and
+ * each row's merchant mark, name, category with any pending, split or note mark, and the
+ * amount in its own currency with the visitor's share or the euro worth under it.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle } from "remix/component";
+import type { Handle, RemixNode } from "remix/component";
 
 import { StickyNoteIcon } from "@sdxc/icons";
 import { iife } from "@sdxc/iife";
@@ -60,28 +60,53 @@ export function EntryRow(handle: Handle<EntryRow.Props>) {
 			return undefined;
 		});
 		return (
-			<Ledger.Entry
-				id={`tx-${entry.id}`}
-				mark={<MerchantMark merchant={merchant} />}
-				title={merchant?.name ?? entry.merchant}
-				meta={
-					<>
-						{metaLine(entry)}
-						{entry.note === undefined ? null : (
-							<StickyNoteIcon
-								size={12}
-								aria-label="Has a note"
-								mix={raw({ marginInlineStart: "0.375rem", verticalAlign: "-0.1em" })}
-							/>
-						)}
-					</>
-				}
-				amount={<Money value={entry.amount} currency={currency} sign="ledger" />}
-				amountMeta={under}
-				href={link}
-				current={current}
-				muted={entry.pending}
-			/>
+			<Ledger.Entry id={`tx-${entry.id}`} href={link} current={current} muted={entry.pending}>
+				<Ledger.EntryMark>
+					<MerchantMark merchant={merchant} />
+				</Ledger.EntryMark>
+				<Ledger.EntryTitle>{merchant?.name ?? entry.merchant}</Ledger.EntryTitle>
+				<Ledger.EntryMeta>
+					{metaLine(entry)}
+					{entry.note === undefined ? null : (
+						<StickyNoteIcon
+							size={12}
+							aria-label="Has a note"
+							mix={raw({ marginInlineStart: "0.375rem", verticalAlign: "-0.1em" })}
+						/>
+					)}
+				</Ledger.EntryMeta>
+				<Ledger.EntryAmount>
+					<Money value={entry.amount} currency={currency} sign="ledger" />
+				</Ledger.EntryAmount>
+				{under === undefined ? null : <Ledger.EntryAmountMeta>{under}</Ledger.EntryAmountMeta>}
+			</Ledger.Entry>
+		);
+	};
+}
+
+namespace StatementDay {
+	export interface Props {
+		/** The day as the reader says it, such as "Today". */
+		title: string;
+		/** The day's net movement, drawn at the header's end. */
+		total?: RemixNode;
+		/** {@link EntryRow} rows, newest first. */
+		children: RemixNode;
+	}
+}
+
+/** One day of a Tuppence statement: its title and any net total over its rows. */
+export function StatementDay(handle: Handle<StatementDay.Props>) {
+	return () => {
+		let { title, total, children } = handle.props;
+		return (
+			<Ledger.Day>
+				<Ledger.DayHeader>
+					<Ledger.DayTitle>{title}</Ledger.DayTitle>
+					{total === undefined ? null : <Ledger.DayTotal>{total}</Ledger.DayTotal>}
+				</Ledger.DayHeader>
+				<Ledger.Entries>{children}</Ledger.Entries>
+			</Ledger.Day>
 		);
 	};
 }

@@ -23,8 +23,12 @@ export default {
 	render: () => (
 		<>
 			<LandingSection tone="tinted" ruled mix={[viewReveal()]}>
-				<LandingHeader eyebrow="Pricing" description="One price per monitor, billed monthly.">
-					Pay for what you watch
+				<LandingHeader>
+					<LandingHeader.Eyebrow>Pricing</LandingHeader.Eyebrow>
+					<LandingHeader.Title>Pay for what you watch</LandingHeader.Title>
+					<LandingHeader.Description>
+						One price per monitor, billed monthly.
+					</LandingHeader.Description>
 				</LandingHeader>
 				<Split lean="copy">
 					<Split.Copy>
@@ -39,8 +43,11 @@ export default {
 						</CtaGroup>
 					</Split.Copy>
 					<Split.Media>
-						<CodeStage variant="terminal" title="~">
-							$ beacon monitors add https://api.example.com
+						<CodeStage variant="terminal">
+							<CodeStage.Header>
+								<CodeStage.Title>~</CodeStage.Title>
+							</CodeStage.Header>
+							<CodeStage.Body>$ beacon monitors add https://api.example.com</CodeStage.Body>
 						</CodeStage>
 					</Split.Media>
 				</Split>

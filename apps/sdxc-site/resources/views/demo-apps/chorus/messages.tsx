@@ -82,9 +82,12 @@ export function MessagesScreen(handle: Handle<MessagesScreen.Props>) {
 			<ChorusColumn current="messages" phoneBar header={<TitleBar title="Messages" />}>
 				{share ? (
 					<div mix={[raw({ padding: "0.75rem 1rem 0" })]}>
-						<Banner
-							label="Sharing a post"
-							action={
+						<Banner aria-label="Sharing a post">
+							<Banner.Icon />
+							<Banner.Message>
+								Pick a conversation to send {share.person.name}'s post.
+							</Banner.Message>
+							<Banner.Action>
 								<LinkButton
 									href={href(`post/${share.id}`)}
 									variant="outline"
@@ -93,9 +96,7 @@ export function MessagesScreen(handle: Handle<MessagesScreen.Props>) {
 								>
 									Cancel
 								</LinkButton>
-							}
-						>
-							Pick a conversation to send {share.person.name}'s post.
+							</Banner.Action>
 						</Banner>
 					</div>
 				) : null}

@@ -15,7 +15,6 @@ import { maxIs } from "@sdxc/u/size";
 import { text, weight } from "@sdxc/u/typography";
 import { Description, Label } from "@sdxc/ui";
 import { ColorSwatch, ColorSwatchPicker } from "@sdxc/ui/color";
-import { ariaChecked } from "@sdxc/ui/mixins";
 import { clientEntry, on } from "remix/component";
 
 /** The label colors a tracker offers, each named for what assistive technology announces. */
@@ -58,7 +57,6 @@ const CODE = `let picked = { value: "#3b82f6", name: "Blue" };
 				aria-label={color.name}
 				shape="rounded"
 				checked={color.value === picked.value}
-				parts={{ input: [ariaChecked()] }}
 			/>
 		))}
 	</ColorSwatchPicker>
@@ -76,7 +74,7 @@ const CODE = `let picked = { value: "#3b82f6", name: "Blue" };
 	</div>
 </div>`;
 
-/** A label-color picker for an issue tracker, hydrated so each option reports its state. */
+/** A label-color picker for an issue tracker, hydrated so the pick updates the label preview. */
 export const ColorSwatchPickerPreview = clientEntry(
 	import.meta.url,
 	function ColorSwatchPickerPreview(handle: Handle) {
@@ -107,7 +105,6 @@ export const ColorSwatchPickerPreview = clientEntry(
 							aria-label={color.name}
 							shape="rounded"
 							checked={color.value === picked.value}
-							parts={{ input: [ariaChecked()] }}
 						/>
 					))}
 				</ColorSwatchPicker>

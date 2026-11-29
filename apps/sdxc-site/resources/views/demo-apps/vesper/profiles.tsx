@@ -88,18 +88,24 @@ export default function WhoIsWatching(handle: Handle<{ viewer: Viewer }>) {
 					]}
 				>
 					<form method="post" data-main-scroll-top="">
-						<ProfilePicker
-							title="Who's watching?"
-							footer="Each profile keeps its own list and its own place in every show."
-						>
-							{PROFILES.map((profile) => (
-								<ProfilePicker.Profile
-									name={profile.name}
-									avatar={<ProfileAvatar profile={profile} size="fill" />}
-									formAction={actionHref(`profiles/${profile.id}`)}
-									current={viewer.picked && profile.id === viewer.profile.id}
-								/>
-							))}
+						<ProfilePicker>
+							<ProfilePicker.Title>Who's watching?</ProfilePicker.Title>
+							<ProfilePicker.Profiles>
+								{PROFILES.map((profile) => (
+									<ProfilePicker.Profile
+										formAction={actionHref(`profiles/${profile.id}`)}
+										current={viewer.picked && profile.id === viewer.profile.id}
+									>
+										<ProfilePicker.Avatar>
+											<ProfileAvatar profile={profile} size="fill" />
+										</ProfilePicker.Avatar>
+										<ProfilePicker.Name>{profile.name}</ProfilePicker.Name>
+									</ProfilePicker.Profile>
+								))}
+							</ProfilePicker.Profiles>
+							<ProfilePicker.Footer>
+								Each profile keeps its own list and its own place in every show.
+							</ProfilePicker.Footer>
 						</ProfilePicker>
 					</form>
 				</main>

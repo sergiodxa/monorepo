@@ -234,9 +234,16 @@ export function InboxScreen(handle: Handle<InboxScreen.Props>) {
 					<SplitView
 						cookiePath={demoAppCookiePath("cairn")}
 						id="cairn-inbox"
-						list={<NoticeList issues={issues} open={issue?.id ?? null} />}
-						detail={
-							issue ? (
+						active={issue ? "detail" : "list"}
+						layout={layout}
+						cookie={SPLIT_COOKIE}
+					>
+						<SplitView.List resizeLabel={SPLIT_LABELS.resizeList}>
+							<NoticeList issues={issues} open={issue?.id ?? null} />
+						</SplitView.List>
+						<SplitView.Detail>
+							<SplitView.Back href={href("inbox")}>Inbox</SplitView.Back>
+							{issue ? (
 								<IssueDetail
 									issue={issue}
 									state={state}
@@ -244,24 +251,20 @@ export function InboxScreen(handle: Handle<InboxScreen.Props>) {
 									level={2}
 									closeHref={href("inbox")}
 								/>
-							) : null
-						}
-						empty={
-							<HeadingScope level={2}>
-								<Empty size="compact">
-									<Empty.Title>No issue open</Empty.Title>
-									<Empty.Description>
-										Pick a notification to open its issue here. Press j to start.
-									</Empty.Description>
-								</Empty>
-							</HeadingScope>
-						}
-						active={issue ? "detail" : "list"}
-						backHref={href("inbox")}
-						layout={layout}
-						cookie={SPLIT_COOKIE}
-						labels={{ ...SPLIT_LABELS, back: "Inbox" }}
-					/>
+							) : (
+								<SplitView.Empty>
+									<HeadingScope level={2}>
+										<Empty size="compact">
+											<Empty.Title>No issue open</Empty.Title>
+											<Empty.Description>
+												Pick a notification to open its issue here. Press j to start.
+											</Empty.Description>
+										</Empty>
+									</HeadingScope>
+								</SplitView.Empty>
+							)}
+						</SplitView.Detail>
+					</SplitView>
 				</div>
 			</CairnShell>
 		);

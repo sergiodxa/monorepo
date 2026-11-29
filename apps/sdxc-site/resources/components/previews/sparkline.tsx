@@ -71,8 +71,9 @@ const CODE = `{MONITORS.map((monitor) => (
 			values={monitor.values}
 			label={\`\${monitor.name} response time, \${monitor.state.toLowerCase()}\`}
 			tone={monitor.tone}
-			state={monitor.state}
-		/>
+		>
+			<Sparkline.State>{monitor.state}</Sparkline.State>
+		</Sparkline>
 	</div>
 ))}`;
 
@@ -102,8 +103,9 @@ export default {
 						values={monitor.values}
 						label={`${monitor.name} response time, ${monitor.state.toLowerCase()}`}
 						tone={monitor.tone}
-						state={monitor.state}
-					/>
+					>
+						<Sparkline.State>{monitor.state}</Sparkline.State>
+					</Sparkline>
 				</div>
 			))}
 		</div>

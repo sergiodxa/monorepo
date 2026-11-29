@@ -60,17 +60,13 @@ const DOCS = [
 export function DocsChapter() {
 	return () => (
 		<LandingSection id="docs" ruled mix={[renderNearView(730, 1781)]}>
-			<LandingHeader
-				eyebrow="docs/"
-				layout="split"
-				description={
-					<>
-						Every page opens with the code, then explains it. The quickstart gets a request body
-						validated <strong>in five minutes</strong>.
-					</>
-				}
-			>
-				Start where you are
+			<LandingHeader layout="split">
+				<LandingHeader.Eyebrow>docs/</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Start where you are</LandingHeader.Title>
+				<LandingHeader.Description>
+					Every page opens with the code, then explains it. The quickstart gets a request body
+					validated <strong>in five minutes</strong>.
+				</LandingHeader.Description>
 			</LandingHeader>
 			<Feature.Grid columns={3}>
 				{DOCS.map((doc) => (

@@ -347,7 +347,10 @@ function ProfileTabBody(handle: Handle<ProfileTabBody.Props>) {
 		let mine = person.handle === ME.handle;
 		if (tab === "likes" && !mine) {
 			return (
-				<Empty kind="permission" icon={<LockIcon />}>
+				<Empty kind="permission">
+					<Empty.Icon>
+						<LockIcon />
+					</Empty.Icon>
 					<Empty.Title>Likes are private</Empty.Title>
 					<Empty.Description>Only {person.name} can see the posts they liked.</Empty.Description>
 				</Empty>
@@ -356,7 +359,8 @@ function ProfileTabBody(handle: Handle<ProfileTabBody.Props>) {
 		if (items.length === 0) {
 			let copy = emptyCopy(tab, person);
 			return (
-				<Empty kind="first-run" icon={copy.icon}>
+				<Empty kind="first-run">
+					<Empty.Icon>{copy.icon}</Empty.Icon>
 					<Empty.Title>{copy.title}</Empty.Title>
 					<Empty.Description>{copy.description}</Empty.Description>
 				</Empty>

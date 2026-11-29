@@ -1,7 +1,7 @@
 /**
  * Live preview island for `DropZone`. The zone is a `<label>` around a real file input, so
- * clicking it opens the picker before any script runs; the input is styled out of sight
- * through `parts.input` so the dashed surface is the only thing on screen, and it keeps
+ * clicking it opens the picker before any script runs; the input stays out of sight
+ * so the dashed surface is the only thing on screen, and it keeps
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026

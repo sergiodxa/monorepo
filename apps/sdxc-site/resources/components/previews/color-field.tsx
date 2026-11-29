@@ -14,62 +14,50 @@ import { clientEntry } from "remix/component";
 
 /** The source the page shows, matching the markup below. */
 const CODE = `<form mix={[vstack({ gap: 5, align: "stretch" }), is("100%"), maxIs("22rem")]}>
-	<ColorField
-		label="Brand"
-		name="brandColor"
-		format="hex"
-		defaultValue="#3b82f6"
-		description="Buttons, links and focus rings."
-		mix={[colorPreview()]}
-	/>
-	<ColorField
-		label="Surface"
-		name="surfaceColor"
-		format="rgb"
-		defaultValue="rgb(24 24 27)"
-		description="Panel and sheet backgrounds."
-		mix={[colorPreview()]}
-	/>
-	<ColorField
-		label="Danger"
-		name="dangerColor"
-		format="hsl"
-		defaultValue="hsl(0 84% 60%)"
-		description="Destructive actions and failed states."
-		errorMessage="This one has not passed contrast against the surface yet."
-		mix={[colorPreview()]}
-	/>
+	<ColorField name="brandColor" format="hex" defaultValue="#3b82f6" mix={[colorPreview()]}>
+		<ColorField.Label>Brand</ColorField.Label>
+		<ColorField.Description>Buttons, links and focus rings.</ColorField.Description>
+	</ColorField>
+	<ColorField name="surfaceColor" format="rgb" defaultValue="rgb(24 24 27)" mix={[colorPreview()]}>
+		<ColorField.Label>Surface</ColorField.Label>
+		<ColorField.Description>Panel and sheet backgrounds.</ColorField.Description>
+	</ColorField>
+	<ColorField name="dangerColor" format="hsl" defaultValue="hsl(0 84% 60%)" mix={[colorPreview()]}>
+		<ColorField.Label>Danger</ColorField.Label>
+		<ColorField.Description>Destructive actions and failed states.</ColorField.Description>
+		<ColorField.Error>This one has not passed contrast against the surface yet.</ColorField.Error>
+	</ColorField>
 </form>`;
 
 /** Three theme tokens typed in three notations, hydrated so each swatch follows the typing. */
 export const ColorFieldPreview = clientEntry(import.meta.url, function ColorFieldPreview() {
 	return () => (
 		<form mix={[vstack({ gap: 5, align: "stretch" }), is("100%"), maxIs("22rem")]}>
+			<ColorField name="brandColor" format="hex" defaultValue="#3b82f6" mix={[colorPreview()]}>
+				<ColorField.Label>Brand</ColorField.Label>
+				<ColorField.Description>Buttons, links and focus rings.</ColorField.Description>
+			</ColorField>
 			<ColorField
-				label="Brand"
-				name="brandColor"
-				format="hex"
-				defaultValue="#3b82f6"
-				description="Buttons, links and focus rings."
-				mix={[colorPreview()]}
-			/>
-			<ColorField
-				label="Surface"
 				name="surfaceColor"
 				format="rgb"
 				defaultValue="rgb(24 24 27)"
-				description="Panel and sheet backgrounds."
 				mix={[colorPreview()]}
-			/>
+			>
+				<ColorField.Label>Surface</ColorField.Label>
+				<ColorField.Description>Panel and sheet backgrounds.</ColorField.Description>
+			</ColorField>
 			<ColorField
-				label="Danger"
 				name="dangerColor"
 				format="hsl"
 				defaultValue="hsl(0 84% 60%)"
-				description="Destructive actions and failed states."
-				errorMessage="This one has not passed contrast against the surface yet."
 				mix={[colorPreview()]}
-			/>
+			>
+				<ColorField.Label>Danger</ColorField.Label>
+				<ColorField.Description>Destructive actions and failed states.</ColorField.Description>
+				<ColorField.Error>
+					This one has not passed contrast against the surface yet.
+				</ColorField.Error>
+			</ColorField>
 		</form>
 	);
 });

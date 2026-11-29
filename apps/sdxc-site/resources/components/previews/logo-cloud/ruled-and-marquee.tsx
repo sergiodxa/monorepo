@@ -13,9 +13,13 @@ import { LogoCloud } from "@sdxc/ui/landing";
 import { Wordmark, WORDMARKS } from "~/resources/components/demo-media";
 
 /** The source the page shows, matching the markup below. */
-const CODE = `<LogoCloud layout="ruled" muted>{marks}</LogoCloud>
+const CODE = `<LogoCloud layout="ruled" muted>
+	<LogoCloud.Marks>{marks}</LogoCloud.Marks>
+</LogoCloud>
 
-<LogoCloud layout="marquee" muted>{marks}</LogoCloud>`;
+<LogoCloud layout="marquee" muted>
+	<LogoCloud.Marks>{marks}</LogoCloud.Marks>
+</LogoCloud>`;
 
 /** What the preview registry reads: the title, the source to show, and the walls to draw. */
 export default {
@@ -24,14 +28,18 @@ export default {
 	render: () => (
 		<div mix={[is("full"), vstack({ gap: 12, align: "stretch" })]}>
 			<LogoCloud layout="ruled" muted>
-				{[...WORDMARKS, WORDMARKS[0]!].map((mark, index) => (
-					<Wordmark key={`${mark.name}-${index}`} name={mark.name} glyph={mark.glyph} />
-				))}
+				<LogoCloud.Marks>
+					{[...WORDMARKS, WORDMARKS[0]!].map((mark, index) => (
+						<Wordmark key={`${mark.name}-${index}`} name={mark.name} glyph={mark.glyph} />
+					))}
+				</LogoCloud.Marks>
 			</LogoCloud>
 			<LogoCloud layout="marquee" muted>
-				{WORDMARKS.map((mark) => (
-					<Wordmark key={mark.name} name={mark.name} glyph={mark.glyph} />
-				))}
+				<LogoCloud.Marks>
+					{WORDMARKS.map((mark) => (
+						<Wordmark key={mark.name} name={mark.name} glyph={mark.glyph} />
+					))}
+				</LogoCloud.Marks>
 			</LogoCloud>
 		</div>
 	),

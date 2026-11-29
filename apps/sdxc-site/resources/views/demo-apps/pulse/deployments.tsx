@@ -25,7 +25,10 @@ import { COPY } from "./labels";
 export function Deployments() {
 	return () => (
 		<div mix={[vstack({ gap: 4, align: "stretch" }), minIs(0)]}>
-			<PageHeader title={COPY.deployments.title} description={COPY.deployments.description} />
+			<PageHeader>
+				<PageHeader.Title>{COPY.deployments.title}</PageHeader.Title>
+				<PageHeader.Description>{COPY.deployments.description}</PageHeader.Description>
+			</PageHeader>
 			<Table.Container>
 				<Table aria-label={COPY.deployments.table} density="compact" pinFirstColumn>
 					<Table.Header>
@@ -35,7 +38,7 @@ export function Deployments() {
 							<Table.Column>{COPY.deployments.columns.version}</Table.Column>
 							<Table.Column>{COPY.deployments.columns.author}</Table.Column>
 							<Table.Column numeric>{COPY.deployments.columns.duration}</Table.Column>
-							<Table.Column sortDirection="descending">{COPY.deployments.columns.at}</Table.Column>
+							<Table.Column>{COPY.deployments.columns.at}</Table.Column>
 						</Table.Row>
 					</Table.Header>
 					<Table.Body>
@@ -76,9 +79,15 @@ export function Deployments() {
 export function StatusPages(_handle: Handle) {
 	return () => (
 		<div mix={[vstack({ gap: 4, align: "stretch" }), minIs(0)]}>
-			<PageHeader title={COPY.statusPages.title} description={COPY.statusPages.description} />
+			<PageHeader>
+				<PageHeader.Title>{COPY.statusPages.title}</PageHeader.Title>
+				<PageHeader.Description>{COPY.statusPages.description}</PageHeader.Description>
+			</PageHeader>
 			<HeadingScope level={2}>
-				<Empty kind="first-run" icon={<GlobeIcon />}>
+				<Empty kind="first-run">
+					<Empty.Icon>
+						<GlobeIcon />
+					</Empty.Icon>
 					<Empty.Title>{COPY.statusPages.firstRun}</Empty.Title>
 					<Empty.Description>{COPY.statusPages.firstRunHint}</Empty.Description>
 					<Empty.Action>

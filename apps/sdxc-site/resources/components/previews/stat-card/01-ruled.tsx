@@ -22,12 +22,9 @@ const CODE = `<StatCard.Group variant="ruled" aria-label="This week">
 		<StatCard key={stat.label}>
 			<StatCard.Label>{stat.label}</StatCard.Label>
 			<StatCard.Value>{stat.value}</StatCard.Value>
-			<StatCard.Delta
-				trend={stat.trend}
-				invert={stat.label !== "Checks run"}
-				comparison="from last week"
-			>
-				{stat.delta}
+			<StatCard.Delta trend={stat.trend} invert={stat.label !== "Checks run"}>
+				<StatCard.Change>{stat.delta}</StatCard.Change>
+				<StatCard.Comparison>from last week</StatCard.Comparison>
 			</StatCard.Delta>
 		</StatCard>
 	))}
@@ -43,12 +40,9 @@ export default {
 				<StatCard key={stat.label}>
 					<StatCard.Label>{stat.label}</StatCard.Label>
 					<StatCard.Value>{stat.value}</StatCard.Value>
-					<StatCard.Delta
-						trend={stat.trend}
-						invert={stat.label !== "Checks run"}
-						comparison="from last week"
-					>
-						{stat.delta}
+					<StatCard.Delta trend={stat.trend} invert={stat.label !== "Checks run"}>
+						<StatCard.Change>{stat.delta}</StatCard.Change>
+						<StatCard.Comparison>from last week</StatCard.Comparison>
 					</StatCard.Delta>
 				</StatCard>
 			))}

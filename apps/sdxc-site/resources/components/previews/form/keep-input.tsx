@@ -33,9 +33,15 @@ async action(ctx) {
 
 // The page: every field reads its value from \`values\` and its error from \`issues\`.
 <Form method="post" issues={issues}>
-	<TextField label="Name" name="name" defaultValue={values.name} required />
-	<TextField label="URL" name="url" defaultValue={values.url} required />
-	<TextField label="Check every (seconds)" name="interval" type="number" defaultValue={values.interval} />
+	<TextField name="name" defaultValue={values.name} required>
+	<TextField.Label>Name</TextField.Label>
+</TextField>
+	<TextField name="url" defaultValue={values.url} required>
+	<TextField.Label>URL</TextField.Label>
+</TextField>
+	<TextField name="interval" type="number" defaultValue={values.interval}>
+	<TextField.Label>Check every (seconds)</TextField.Label>
+</TextField>
 	<Button type="submit">Save monitor</Button>
 </Form>`;
 
@@ -45,14 +51,15 @@ export default {
 	code: CODE,
 	render: () => (
 		<Form method="post" action="/examples/monitors/api" issues={ISSUES}>
-			<TextField label="Name" name="name" defaultValue={SUBMITTED.name} required />
-			<TextField label="URL" name="url" defaultValue={SUBMITTED.url} required />
-			<TextField
-				label="Check every (seconds)"
-				name="interval"
-				type="number"
-				defaultValue={SUBMITTED.interval}
-			/>
+			<TextField name="name" defaultValue={SUBMITTED.name} required>
+				<TextField.Label>Name</TextField.Label>
+			</TextField>
+			<TextField name="url" defaultValue={SUBMITTED.url} required>
+				<TextField.Label>URL</TextField.Label>
+			</TextField>
+			<TextField name="interval" type="number" defaultValue={SUBMITTED.interval}>
+				<TextField.Label>Check every (seconds)</TextField.Label>
+			</TextField>
 			<Button type="submit">Save monitor</Button>
 		</Form>
 	),

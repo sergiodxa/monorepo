@@ -10,25 +10,19 @@
 import { TimeField } from "@sdxc/ui";
 
 /** The source the page shows, matching the markup below. */
-const CODE = `<TimeField
-	label="Reminder time"
-	name="reminderTime"
-	min="09:00"
-	max="18:00"
-	description="Acme sends reminders between 09:00 and 18:00."
-/>`;
+const CODE = `<TimeField name="reminderTime" min="09:00" max="18:00">
+	<TimeField.Label>Reminder time</TimeField.Label>
+	<TimeField.Description>Acme sends reminders between 09:00 and 18:00.</TimeField.Description>
+</TimeField>`;
 
 /** What the preview registry reads: the title, the source to show, and the markup to draw. */
 export default {
 	title: "Bounded with a hint",
 	code: CODE,
 	render: () => (
-		<TimeField
-			label="Reminder time"
-			name="reminderTime"
-			min="09:00"
-			max="18:00"
-			description="Acme sends reminders between 09:00 and 18:00."
-		/>
+		<TimeField name="reminderTime" min="09:00" max="18:00">
+			<TimeField.Label>Reminder time</TimeField.Label>
+			<TimeField.Description>Acme sends reminders between 09:00 and 18:00.</TimeField.Description>
+		</TimeField>
 	),
 };

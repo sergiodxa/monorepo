@@ -437,21 +437,23 @@ function BookingCard(handle: Handle<BookingCard.Props>) {
 							: `Pick dates to see the total. ${stay.minNights}-night minimum.`}
 					</p>
 				) : (
-					<PriceBreakdown note="You won't be charged yet">
-						{price.lines.map((line) => (
-							<PriceBreakdown.Line
-								label={line.key === "nights" ? (line.detail ?? line.label) : line.label}
-								amount={money(Math.abs(line.cents))}
-								tone={line.key === "discount" ? "discount" : undefined}
-								name={line.key}
-								line={line.key}
-							/>
-						))}
-						<PriceBreakdown.Total
-							label="Total before taxes and fees are final"
-							amount={money(price.total)}
-							name="total"
-						/>
+					<PriceBreakdown>
+						<PriceBreakdown.Lines>
+							{price.lines.map((line) => (
+								<PriceBreakdown.Line
+									amount={money(Math.abs(line.cents))}
+									tone={line.key === "discount" ? "discount" : undefined}
+									name={line.key}
+									line={line.key}
+								>
+									{line.key === "nights" ? (line.detail ?? line.label) : line.label}
+								</PriceBreakdown.Line>
+							))}
+							<PriceBreakdown.Total amount={money(price.total)} name="total">
+								Total before taxes and fees are final
+							</PriceBreakdown.Total>
+						</PriceBreakdown.Lines>
+						<PriceBreakdown.Note>You won't be charged yet</PriceBreakdown.Note>
 					</PriceBreakdown>
 				)}
 			</form>
@@ -876,7 +878,9 @@ export default function StayPage(handle: Handle<{ stay: Stay; ctx: Screen }>) {
 								isUnavailable={(day) => isBooked(stay, day, mine)}
 								nights
 								dayNote={(day) =>
-									isBooked(stay, day, mine) ? null : `$${Math.round(nightPrice(stay, day) / 100)}`
+									isBooked(stay, day, mine) ? null : (
+										<RangeMonths.Note>{`$${Math.round(nightPrice(stay, day) / 100)}`}</RangeMonths.Note>
+									)
 								}
 								href={(next) => {
 									let params = new URLSearchParams(
@@ -935,23 +939,22 @@ export default function StayPage(handle: Handle<{ stay: Stay; ctx: Screen }>) {
 							}),
 						]}
 					>
-						<RatingBreakdown score={stay.rating} count={`${stay.reviews} reviews`}>
+						<RatingBreakdown>
+							<RatingBreakdown.Score score={stay.rating}>
+								<RatingBreakdown.Count>{`${stay.reviews} reviews`}</RatingBreakdown.Count>
+							</RatingBreakdown.Score>
 							<RatingBreakdown.Group kind="stars">
 								{shares.map((share, index) => (
-									<RatingBreakdown.Bar
-										label={`${5 - index} stars`}
-										value={share}
-										display={`${Math.round(share * 100)}%`}
-									/>
+									<RatingBreakdown.Bar value={share} display={`${Math.round(share * 100)}%`}>
+										{`${5 - index} stars`}
+									</RatingBreakdown.Bar>
 								))}
 							</RatingBreakdown.Group>
 							<RatingBreakdown.Group kind="categories">
 								{categoryScores(stay).map((category) => (
-									<RatingBreakdown.Bar
-										label={category.label}
-										value={category.score}
-										display={category.score.toFixed(1)}
-									/>
+									<RatingBreakdown.Bar value={category.score} display={category.score.toFixed(1)}>
+										{category.label}
+									</RatingBreakdown.Bar>
 								))}
 							</RatingBreakdown.Group>
 						</RatingBreakdown>

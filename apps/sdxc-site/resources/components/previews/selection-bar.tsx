@@ -44,19 +44,18 @@ const CODE = `<form id="monitors" method="post" action="/monitors/bulk">
 	))}
 </form>
 
-<SelectionBar
-	target="monitors"
-	pagination={{ summary: "Viewing 1–5 of 1,213", next: "?page=2" }}
-	actions={[
-		{ label: "Pause", key: "p", icon: <PauseIcon />, name: "intent", value: "pause" },
-		{ label: "Archive", key: "a", icon: <ArchiveIcon />, name: "intent", value: "archive" },
-		{ label: "Delete", key: "x", icon: <TrashIcon />, name: "intent", value: "delete", danger: true },
-	]}
-	labels={{
-		toolbar: "Monitors", clear: "Clear selection", selected: "{count} selected",
-		cleared: "Selection cleared", previous: "Previous page", next: "Next page",
-	}}
-/>`;
+<SelectionBar target="monitors" aria-label="Monitors" selectedLabel="{count} selected" clearedLabel="Selection cleared">
+	<SelectionBar.Pagination>
+		<SelectionBar.Summary>Viewing 1–5 of 1,213</SelectionBar.Summary>
+		<SelectionBar.Previous aria-label="Previous page" />
+		<SelectionBar.Next href="?page=2" aria-label="Next page" />
+	</SelectionBar.Pagination>
+	<SelectionBar.Selection clearLabel="Clear selection">
+		<SelectionBar.Action shortcut="p" name="intent" value="pause"><PauseIcon />Pause</SelectionBar.Action>
+		<SelectionBar.Action shortcut="a" name="intent" value="archive"><ArchiveIcon />Archive</SelectionBar.Action>
+		<SelectionBar.Action shortcut="x" name="intent" value="delete" danger><TrashIcon />Delete</SelectionBar.Action>
+	</SelectionBar.Selection>
+</SelectionBar>`;
 
 /** What the preview registry reads: the source to show, and the markup to draw. */
 export default {
@@ -86,41 +85,31 @@ export default {
 			</form>
 			<SelectionBar
 				target="preview-monitors-bulk"
-				pagination={{ summary: "Viewing 1–5 of 1,213", next: "/examples/monitors?page=2" }}
-				actions={[
-					{
-						label: "Pause",
-						key: "p",
-						icon: <PauseIcon size={16} />,
-						name: "intent",
-						value: "pause",
-					},
-					{
-						label: "Archive",
-						key: "a",
-						icon: <ArchiveIcon size={16} />,
-						name: "intent",
-						value: "archive",
-					},
-					{
-						label: "Delete",
-						key: "x",
-						icon: <TrashIcon size={16} />,
-						name: "intent",
-						value: "delete",
-						danger: true,
-					},
-				]}
 				locale="en-US"
-				labels={{
-					toolbar: "Monitors",
-					clear: "Clear selection",
-					selected: "{count} selected",
-					cleared: "Selection cleared",
-					previous: "Previous page",
-					next: "Next page",
-				}}
-			/>
+				aria-label="Monitors"
+				selectedLabel="{count} selected"
+				clearedLabel="Selection cleared"
+			>
+				<SelectionBar.Pagination>
+					<SelectionBar.Summary>Viewing 1–5 of 1,213</SelectionBar.Summary>
+					<SelectionBar.Previous aria-label="Previous page" />
+					<SelectionBar.Next href="/examples/monitors?page=2" aria-label="Next page" />
+				</SelectionBar.Pagination>
+				<SelectionBar.Selection clearLabel="Clear selection">
+					<SelectionBar.Action shortcut="p" name="intent" value="pause">
+						<PauseIcon size={16} />
+						Pause
+					</SelectionBar.Action>
+					<SelectionBar.Action shortcut="a" name="intent" value="archive">
+						<ArchiveIcon size={16} />
+						Archive
+					</SelectionBar.Action>
+					<SelectionBar.Action shortcut="x" name="intent" value="delete" danger>
+						<TrashIcon size={16} />
+						Delete
+					</SelectionBar.Action>
+				</SelectionBar.Selection>
+			</SelectionBar>
 		</div>
 	),
 };

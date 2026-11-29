@@ -7,24 +7,26 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { AppShell } from "@sdxc/ui/app/app-shell";
-import type { AutoRefresh } from "@sdxc/ui/app/auto-refresh";
 import type { CheckRuns } from "@sdxc/ui/app/check-runs";
 import type { CodeView } from "@sdxc/ui/app/code-view";
 import type { CommandPalette } from "@sdxc/ui/app/command-palette";
 import type { Diff } from "@sdxc/ui/app/diff";
-import type { FilterBar } from "@sdxc/ui/app/filter-bar";
 import type { FilterMenu } from "@sdxc/ui/app/filter-menu";
 import type { KeyboardHelp } from "@sdxc/ui/app/keyboard-help";
 import type { LogViewer } from "@sdxc/ui/app/log-viewer";
 import type { MergeBox } from "@sdxc/ui/app/merge-box";
 import type { ReviewThread } from "@sdxc/ui/app/review-thread";
 import type { SaveStatusProps } from "@sdxc/ui/app/save-status";
-import type { SelectionBar } from "@sdxc/ui/app/selection-bar";
 import type { Tree } from "@sdxc/ui/app/tree";
 
+import type {
+	DemoAutoRefresh,
+	DemoFilterBar,
+	DemoSelectionBar,
+} from "~/resources/components/demo-list-bars";
+
 /** The shell's landmark, skip link, phone menu and collapse toggle. */
-export const SHELL_LABELS: AppShell.Labels = {
+export const SHELL_LABELS = {
 	nav: "Delta",
 	skip: "Skip to content",
 	menu: "Open navigation",
@@ -37,12 +39,16 @@ export const PALETTE_LABELS: CommandPalette.Labels = {
 	title: "Command menu",
 	open: "Open command menu",
 	placeholder: "Search files, screens or commands…",
-	recent: "Recent",
-	noResults: "Nothing matches",
-	noResultsHint: "Try a file name like shell.tsx, or press t to go to a file.",
 	results: "{count} results",
 	back: "Back",
 	close: "Close",
+};
+
+/** The command menu's Recent heading and what it says when nothing matches. */
+export const PALETTE_COPY = {
+	recent: "Recent",
+	noResults: "Nothing matches",
+	noResultsHint: "Try a file name like shell.tsx, or press t to go to a file.",
 };
 
 /** The keyboard help sheet's chrome. */
@@ -78,7 +84,7 @@ export const TREE_LABELS: NonNullable<Tree.NavigationProps["labels"]> = {
 };
 
 /** The branch picker. */
-export const REF_LABELS: FilterMenu.Labels = {
+export const REF_LABELS: FilterMenu.Labels & { title: string } = {
 	title: "Switch branches",
 	filter: "Filter branches",
 	empty: "Nothing to show",
@@ -123,7 +129,7 @@ export const DIFF_FILE_LABELS: Diff.FileLabels = {
 };
 
 /** The inbox's filter bar. */
-export const INBOX_FILTER_LABELS: FilterBar.Labels = {
+export const INBOX_FILTER_LABELS: DemoFilterBar.Labels = {
 	toolbar: "Filter notifications",
 	tabs: "Notification views",
 	filters: "Filters",
@@ -132,11 +138,11 @@ export const INBOX_FILTER_LABELS: FilterBar.Labels = {
 	is: "is",
 	isAnyOf: "is any of",
 	clear: "Clear filters",
-	remove: (field, values) => `Remove ${field}: ${values}`,
+	remove: "Remove",
 };
 
 /** The bar the inbox's selection turns its footer into. */
-export const INBOX_SELECTION_LABELS: SelectionBar.Labels = {
+export const INBOX_SELECTION_LABELS: DemoSelectionBar.Labels = {
 	toolbar: "Notifications",
 	clear: "Clear selection",
 	selected: "{count} selected",
@@ -146,7 +152,7 @@ export const INBOX_SELECTION_LABELS: SelectionBar.Labels = {
 };
 
 /** The runs list's filter bar. */
-export const RUNS_FILTER_LABELS: FilterBar.Labels = {
+export const RUNS_FILTER_LABELS: DemoFilterBar.Labels = {
 	toolbar: "Filter workflow runs",
 	tabs: "Workflow runs",
 	filters: "Filters",
@@ -155,11 +161,11 @@ export const RUNS_FILTER_LABELS: FilterBar.Labels = {
 	is: "is",
 	isAnyOf: "is any of",
 	clear: "Clear filters",
-	remove: (field, values) => `Remove ${field}: ${values}`,
+	remove: "Remove",
 };
 
 /** The runs list's refresh control. */
-export const REFRESH_LABELS: AutoRefresh.Labels = {
+export const REFRESH_LABELS: DemoAutoRefresh.Labels = {
 	trigger: "Auto-refresh",
 	updated: "Updated {time}",
 };
@@ -187,7 +193,7 @@ export const LOG_LABELS: LogViewer.Labels = {
 };
 
 /** The toolbar over a list of issues or pull requests. */
-export const FILTER_LABELS: FilterBar.Labels = {
+export const FILTER_LABELS: DemoFilterBar.Labels = {
 	toolbar: "Filter the list",
 	tabs: "States",
 	filters: "Filters",
@@ -196,11 +202,11 @@ export const FILTER_LABELS: FilterBar.Labels = {
 	is: "is",
 	isAnyOf: "is any of",
 	clear: "Clear filters",
-	remove: (field, values) => `Remove ${field}: ${values}`,
+	remove: "Remove",
 };
 
 /** The bar a list's selection turns its footer into. */
-export const SELECTION_LABELS: SelectionBar.Labels = {
+export const SELECTION_LABELS: DemoSelectionBar.Labels = {
 	toolbar: "Selected issues",
 	clear: "Clear selection",
 	selected: "{count} selected",
@@ -239,7 +245,7 @@ export const PICKER_LABELS = {
 		more: "{count} more, refine your filter",
 		save: "Save",
 	},
-} satisfies Record<string, FilterMenu.Labels>;
+} satisfies Record<string, FilterMenu.Labels & { title: string }>;
 
 /** The quiet status a record's side panel says its saves with. */
 export const SAVE_LABELS: SaveStatusProps["labels"] = {
@@ -250,14 +256,15 @@ export const SAVE_LABELS: SaveStatusProps["labels"] = {
 	edited: "Edited {time}",
 };
 
-/** A review thread's buttons, badges and hidden column names. */
+/** The badges a review thread writes on a folded outdated thread and an unsent comment. */
+export const THREAD_BADGES = { outdated: "Outdated", pending: "Pending" };
+
+/** A review thread's buttons and hidden column names. */
 export const THREAD_LABELS: ReviewThread.Labels = {
 	reply: "Reply",
 	replyPlaceholder: "Reply…",
 	resolve: "Resolve conversation",
 	unresolve: "Unresolve conversation",
-	outdated: "Outdated",
-	pending: "Pending",
 	suggestion: "Suggested change",
 	applySuggestion: "Commit suggestion",
 	columns: {

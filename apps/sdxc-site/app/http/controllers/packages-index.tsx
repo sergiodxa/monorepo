@@ -54,10 +54,14 @@ export default createAction(routes.api.index, async (ctx) => {
 				activePath={routes.api.index.href()}
 			>
 				<article mix={[mf("h-feed")]}>
-					<DocsPageHeader
-						title={<span mix={[mf("p-name")]}>Every package</span>}
-						description={<span mix={[mf("p-summary")]}>{DESCRIPTION}</span>}
-					/>
+					<DocsPageHeader>
+						<DocsPageHeader.Title>
+							<span mix={[mf("p-name")]}>Every package</span>
+						</DocsPageHeader.Title>
+						<DocsPageHeader.Description>
+							<span mix={[mf("p-summary")]}>{DESCRIPTION}</span>
+						</DocsPageHeader.Description>
+					</DocsPageHeader>
 
 					<div mix={[m("2rem", 0, 0, 0)]}>
 						<Button

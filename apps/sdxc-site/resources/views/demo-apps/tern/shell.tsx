@@ -39,7 +39,12 @@ import {
 	historyGroups,
 	href,
 } from "~/resources/views/demo-apps/tern/data";
-import { HELP_LABELS, PALETTE_LABELS, SHELL_LABELS } from "~/resources/views/demo-apps/tern/labels";
+import {
+	HELP_LABELS,
+	PALETTE_COPY,
+	PALETTE_LABELS,
+	SHELL_LABELS,
+} from "~/resources/views/demo-apps/tern/labels";
 
 /** The cookie Tern's collapsed sidebar is remembered in. */
 export const SHELL_COOKIE = "tern-sidebar";
@@ -207,50 +212,68 @@ function TernPalette() {
 			recent={["new-chat", "go-settings"]}
 			remember="tern:palette"
 		>
-			<CommandPalette.Group heading="Actions">
-				<CommandPalette.Item
-					id="new-chat"
-					title="New chat"
-					icon={<SquarePenIcon />}
-					href={href()}
-					shortcut="g n"
-				/>
-				<CommandPalette.Item
-					id="go-settings"
-					title="Open settings"
-					icon={<SettingsIcon />}
-					href={href("settings")}
-				/>
-			</CommandPalette.Group>
-			<CommandPalette.Group heading="Chats">
-				{CONVERSATIONS.map((conversation) => (
-					<CommandPalette.Item
-						id={`chat-${conversation.id}`}
-						title={conversation.title}
-						icon={<MessageSquareIcon />}
-						href={href(`c/${conversation.id}`)}
-					/>
-				))}
-			</CommandPalette.Group>
-			<CommandPalette.Group heading="Projects">
-				{PROJECTS.map((project) => (
-					<CommandPalette.Item
-						id={`project-${project.slug}`}
-						title={project.name}
-						description={project.description}
-						icon={<FolderIcon />}
-						href={href(`projects/${project.slug}`)}
-					/>
-				))}
-			</CommandPalette.Group>
+			<CommandPalette.List>
+				<CommandPalette.Recent>{PALETTE_COPY.recent}</CommandPalette.Recent>
+				<CommandPalette.Group>
+					<CommandPalette.GroupHeading>Actions</CommandPalette.GroupHeading>
+					<CommandPalette.Item id="new-chat" label="New chat" href={href()} shortcut="g n">
+						<CommandPalette.ItemIcon>
+							<SquarePenIcon />
+						</CommandPalette.ItemIcon>
+						<CommandPalette.ItemTitle>New chat</CommandPalette.ItemTitle>
+					</CommandPalette.Item>
+					<CommandPalette.Item id="go-settings" label="Open settings" href={href("settings")}>
+						<CommandPalette.ItemIcon>
+							<SettingsIcon />
+						</CommandPalette.ItemIcon>
+						<CommandPalette.ItemTitle>Open settings</CommandPalette.ItemTitle>
+					</CommandPalette.Item>
+				</CommandPalette.Group>
+				<CommandPalette.Group>
+					<CommandPalette.GroupHeading>Chats</CommandPalette.GroupHeading>
+					{CONVERSATIONS.map((conversation) => (
+						<CommandPalette.Item
+							id={`chat-${conversation.id}`}
+							label={conversation.title}
+							href={href(`c/${conversation.id}`)}
+						>
+							<CommandPalette.ItemIcon>
+								<MessageSquareIcon />
+							</CommandPalette.ItemIcon>
+							<CommandPalette.ItemTitle>{conversation.title}</CommandPalette.ItemTitle>
+						</CommandPalette.Item>
+					))}
+				</CommandPalette.Group>
+				<CommandPalette.Group>
+					<CommandPalette.GroupHeading>Projects</CommandPalette.GroupHeading>
+					{PROJECTS.map((project) => (
+						<CommandPalette.Item
+							id={`project-${project.slug}`}
+							label={project.name}
+							href={href(`projects/${project.slug}`)}
+						>
+							<CommandPalette.ItemIcon>
+								<FolderIcon />
+							</CommandPalette.ItemIcon>
+							<CommandPalette.ItemTitle>{project.name}</CommandPalette.ItemTitle>
+							<CommandPalette.ItemDescription>{project.description}</CommandPalette.ItemDescription>
+						</CommandPalette.Item>
+					))}
+				</CommandPalette.Group>
+			</CommandPalette.List>
+			<CommandPalette.Empty>
+				<CommandPalette.EmptyTitle>
+					{PALETTE_COPY.noResults} <CommandPalette.Query />
+				</CommandPalette.EmptyTitle>
+				<CommandPalette.EmptyHint>{PALETTE_COPY.noResultsHint}</CommandPalette.EmptyHint>
+			</CommandPalette.Empty>
 		</CommandPalette>
 	);
 }
 
-/** The labels, ids and cookie the shell and its pane share, so the toggle and skip link agree. */
+/** The ids, cookie and breakpoint the shell and its pane share, so the toggle and skip link agree. */
 const SHELL = {
 	id: "tern",
-	labels: SHELL_LABELS,
 	cookieName: SHELL_COOKIE,
 	cookiePath: demoAppCookiePath("tern"),
 	sheetBelow: "64rem",
@@ -281,48 +304,54 @@ export function TernApp(handle: Handle<TernApp.Props>) {
 		let { current, collapsed, src, pane } = handle.props;
 		return (
 			<>
-				<AppShell
-					{...SHELL}
-					collapsed={collapsed}
-					indicator="fill"
-					workspace={
-						<>
-							<AppShell.Identity
-								avatar={<TernMark />}
-								name="Tern"
-								detail="Personal"
-								commandfor="tern-workspace-menu"
-								command="toggle-popover"
-							/>
-							<WorkspaceMenu
-								id="tern-workspace-menu"
-								label="Switch workspace"
-								current={{ name: "Personal", href: href() }}
-								others={["Harbor Studio"]}
-							/>
-						</>
-					}
-					nav={<TernNav current={current} />}
-					footer={
-						<>
-							<AppShell.Identity
-								avatar={<Initials />}
-								name={PERSON.name}
-								detail="Studio plan"
-								commandfor="tern-user-menu"
-								command="toggle-popover"
-							/>
-							<UserMenu
-								id="tern-user-menu"
-								label="Account"
-								profileHref={href("settings/personalization")}
-								settingsHref={href("settings")}
-								helpId={HELP_ID}
-							/>
-						</>
-					}
-					pane={pane ?? <MainFrame src={src} />}
-				/>
+				<AppShell {...SHELL} collapsed={collapsed} indicator="fill">
+					<AppShell.Skip>{SHELL_LABELS.skip}</AppShell.Skip>
+					<AppShell.Sidebar aria-label={SHELL_LABELS.nav}>
+						<AppShell.SidebarHeader closeLabel={SHELL_LABELS.close}>
+							{
+								<>
+									<AppShell.Identity
+										avatar={<TernMark />}
+										name="Tern"
+										detail="Personal"
+										commandfor="tern-workspace-menu"
+										command="toggle-popover"
+									/>
+									<WorkspaceMenu
+										id="tern-workspace-menu"
+										label="Switch workspace"
+										current={{ name: "Personal", href: href() }}
+										others={["Harbor Studio"]}
+									/>
+								</>
+							}
+						</AppShell.SidebarHeader>
+						<AppShell.Nav aria-label={SHELL_LABELS.nav}>
+							<TernNav current={current} />
+						</AppShell.Nav>
+						<AppShell.SidebarFooter>
+							{
+								<>
+									<AppShell.Identity
+										avatar={<Initials />}
+										name={PERSON.name}
+										detail="Studio plan"
+										commandfor="tern-user-menu"
+										command="toggle-popover"
+									/>
+									<UserMenu
+										id="tern-user-menu"
+										label="Account"
+										profileHref={href("settings/personalization")}
+										settingsHref={href("settings")}
+										helpId={HELP_ID}
+									/>
+								</>
+							}
+						</AppShell.SidebarFooter>
+					</AppShell.Sidebar>
+					<AppShell.Content>{pane ?? <MainFrame src={src} />}</AppShell.Content>
+				</AppShell>
 				<MainFrameSync root={href()} />
 				<TernPalette />
 				<KeyboardHelp id={HELP_ID} labels={HELP_LABELS} groups={HELP_GROUPS} />
@@ -354,61 +383,60 @@ export function TernShell(handle: Handle<TernShell.Props>) {
 		let { collapsed, crumb, actions, flush, children } = handle.props;
 
 		let pane = (
-			<AppShell.Pane
-				{...SHELL}
-				collapsed={collapsed}
-				topbar={
-					<>
-						<span
-							mix={[
-								grow(),
-								truncate(),
-								text("sm"),
-								weight("medium"),
-								fg("neutral.muted"),
-								media("(max-width: 40rem)", raw({ display: "none" })),
-							]}
-						>
-							{crumb}
-						</span>
-						<span mix={[grow(), media("(min-width: 40.0625rem)", raw({ display: "none" }))]} />
-						{actions}
-						<CommandPalette.Trigger
-							for={PALETTE_ID}
-							aria-label="Search chats"
-							mix={[
-								media(
-									"(max-width: 40rem)",
-									raw({
-										inlineSize: "2rem",
-										flexShrink: 0,
-										paddingInline: 0,
-										overflow: "hidden",
-										justifyContent: "flex-start",
-										paddingInlineStart: "0.5625rem",
-									}),
-								),
-							]}
-						>
-							Search chats…
-						</CommandPalette.Trigger>
-						<Button
-							type="button"
-							variant="ghost"
-							color="neutral"
-							size="sm"
-							commandfor={HELP_ID}
-							command="show-modal"
-							aria-label={HELP_LABELS.open}
-							title={HELP_LABELS.open}
-							mix={[media("(max-width: 40rem)", raw({ display: "none" }))]}
-						>
-							<KeyboardIcon size={16} aria-hidden="true" />
-						</Button>
-					</>
-				}
-			>
-				{children}
+			<AppShell.Pane {...SHELL} collapsed={collapsed}>
+				<AppShell.Topbar menuLabel={SHELL_LABELS.menu} collapseLabel={SHELL_LABELS.collapse}>
+					{
+						<>
+							<span
+								mix={[
+									grow(),
+									truncate(),
+									text("sm"),
+									weight("medium"),
+									fg("neutral.muted"),
+									media("(max-width: 40rem)", raw({ display: "none" })),
+								]}
+							>
+								{crumb}
+							</span>
+							<span mix={[grow(), media("(min-width: 40.0625rem)", raw({ display: "none" }))]} />
+							{actions}
+							<CommandPalette.Trigger
+								for={PALETTE_ID}
+								aria-label="Search chats"
+								mix={[
+									media(
+										"(max-width: 40rem)",
+										raw({
+											inlineSize: "2rem",
+											flexShrink: 0,
+											paddingInline: 0,
+											overflow: "hidden",
+											justifyContent: "flex-start",
+											paddingInlineStart: "0.5625rem",
+										}),
+									),
+								]}
+							>
+								Search chats…
+							</CommandPalette.Trigger>
+							<Button
+								type="button"
+								variant="ghost"
+								color="neutral"
+								size="sm"
+								commandfor={HELP_ID}
+								command="show-modal"
+								aria-label={HELP_LABELS.open}
+								title={HELP_LABELS.open}
+								mix={[media("(max-width: 40rem)", raw({ display: "none" }))]}
+							>
+								<KeyboardIcon size={16} aria-hidden="true" />
+							</Button>
+						</>
+					}
+				</AppShell.Topbar>
+				<AppShell.Main>{children}</AppShell.Main>
 			</AppShell.Pane>
 		);
 

@@ -20,29 +20,60 @@ import {
 } from "@sdxc/ui/landing";
 
 /** The source the page shows, matching the markup below. */
-const CODE = `<Curriculum
-	summary={
-		<StatStrip>
-			<StatStrip.Item label="Chapters">12</StatStrip.Item>
-			<StatStrip.Item label="Pages">286</StatStrip.Item>
-			<StatStrip.Item label="Videos">18</StatStrip.Item>
-			<StatStrip.Item label="Hours of video">4.5</StatStrip.Item>
-		</StatStrip>
-	}
->
-	<Curriculum.Part title="Foundations" meta="4 chapters · 86 pages">
-		<Curriculum.Lesson number="01" title="Why type is code" meta="18 pages" badge="Free">
-			<CheckList>
-				<CheckRow>Glyphs, fonts and the files that carry them</CheckRow>
-				<CheckRow>What a browser does between bytes and pixels</CheckRow>
-			</CheckList>
-			<Link href="/sample.pdf">Read the chapter</Link>
-		</Curriculum.Lesson>
-		<Curriculum.Lesson number="02" title="The measure" meta="22 pages" />
+const CODE = `<Curriculum>
+	<StatStrip>
+		<StatStrip.Item>
+			<StatStrip.Figure>12</StatStrip.Figure>
+			<StatStrip.Label>Chapters</StatStrip.Label>
+		</StatStrip.Item>
+		<StatStrip.Item>
+			<StatStrip.Figure>286</StatStrip.Figure>
+			<StatStrip.Label>Pages</StatStrip.Label>
+		</StatStrip.Item>
+		<StatStrip.Item>
+			<StatStrip.Figure>18</StatStrip.Figure>
+			<StatStrip.Label>Videos</StatStrip.Label>
+		</StatStrip.Item>
+		<StatStrip.Item>
+			<StatStrip.Figure>4.5</StatStrip.Figure>
+			<StatStrip.Label>Hours of video</StatStrip.Label>
+		</StatStrip.Item>
+	</StatStrip>
+	<Curriculum.Parts>
+		<Curriculum.Part>
+			<Curriculum.PartHeader>
+				<Curriculum.PartTitle>Foundations</Curriculum.PartTitle>
+				<Curriculum.PartMeta>4 chapters · 86 pages</Curriculum.PartMeta>
+			</Curriculum.PartHeader>
+			<Curriculum.Lessons>
+				<Curriculum.Lesson expandable>
+					<Curriculum.Row>
+						<Curriculum.Number>01</Curriculum.Number>
+						<Curriculum.Title>
+							Why type is code<Curriculum.Badge>Free</Curriculum.Badge>
+						</Curriculum.Title>
+						<Curriculum.Meta>18 pages</Curriculum.Meta>
+					</Curriculum.Row>
+					<Curriculum.Body>
+						<CheckList>
+							<CheckRow>Glyphs, fonts and the files that carry them</CheckRow>
+							<CheckRow>What a browser does between bytes and pixels</CheckRow>
+						</CheckList>
+						<Link href="/sample.pdf">Read the chapter</Link>
+					</Curriculum.Body>
+				</Curriculum.Lesson>
+				<Curriculum.Lesson>
+					<Curriculum.Row>
+						<Curriculum.Number>02</Curriculum.Number>
+						<Curriculum.Title>The measure</Curriculum.Title>
+						<Curriculum.Meta>22 pages</Curriculum.Meta>
+					</Curriculum.Row>
+				</Curriculum.Lesson>
+				…
+			</Curriculum.Lessons>
+		</Curriculum.Part>
 		…
-	</Curriculum.Part>
-	<Curriculum.Part title="Systems" meta="4 chapters · 104 pages">…</Curriculum.Part>
-	<Curriculum.Part title="Shipping" meta="4 chapters · 96 pages">…</Curriculum.Part>
+	</Curriculum.Parts>
 </Curriculum>
 
 <Curriculum layout="stack">…</Curriculum>`;
@@ -135,45 +166,63 @@ interface ContentsProps {
  */
 function Contents(handle: Handle<ContentsProps>) {
 	return () => (
-		<Curriculum
-			layout={handle.props.layout}
-			summary={
-				<StatStrip>
-					<StatStrip.Item label="Chapters">12</StatStrip.Item>
-					<StatStrip.Item label="Pages">286</StatStrip.Item>
-					<StatStrip.Item label="Videos">18</StatStrip.Item>
-					<StatStrip.Item label="Hours of video">4.5</StatStrip.Item>
-				</StatStrip>
-			}
-		>
-			{PARTS.map((part) => (
-				<Curriculum.Part key={part.title} title={part.title} meta={part.meta}>
-					{part.lessons.map((lesson) => (
-						<Curriculum.Lesson
-							key={lesson.number}
-							number={lesson.number}
-							title={lesson.title}
-							meta={lesson.meta}
-							badge={lesson.badge}
-						>
-							{lesson.topics ? (
-								<>
-									<CheckList>
-										{lesson.topics.map((topic) => (
-											<CheckRow key={topic}>{topic}</CheckRow>
-										))}
-									</CheckList>
-									{lesson.badge ? (
-										<p>
-											<Link href="/examples/sample">Read the chapter</Link>
-										</p>
+		<Curriculum layout={handle.props.layout}>
+			<StatStrip>
+				<StatStrip.Item>
+					<StatStrip.Figure>12</StatStrip.Figure>
+					<StatStrip.Label>Chapters</StatStrip.Label>
+				</StatStrip.Item>
+				<StatStrip.Item>
+					<StatStrip.Figure>286</StatStrip.Figure>
+					<StatStrip.Label>Pages</StatStrip.Label>
+				</StatStrip.Item>
+				<StatStrip.Item>
+					<StatStrip.Figure>18</StatStrip.Figure>
+					<StatStrip.Label>Videos</StatStrip.Label>
+				</StatStrip.Item>
+				<StatStrip.Item>
+					<StatStrip.Figure>4.5</StatStrip.Figure>
+					<StatStrip.Label>Hours of video</StatStrip.Label>
+				</StatStrip.Item>
+			</StatStrip>
+			<Curriculum.Parts>
+				{PARTS.map((part) => (
+					<Curriculum.Part key={part.title}>
+						<Curriculum.PartHeader>
+							<Curriculum.PartTitle>{part.title}</Curriculum.PartTitle>
+							<Curriculum.PartMeta>{part.meta}</Curriculum.PartMeta>
+						</Curriculum.PartHeader>
+						<Curriculum.Lessons>
+							{part.lessons.map((lesson) => (
+								<Curriculum.Lesson key={lesson.number} expandable={lesson.topics !== undefined}>
+									<Curriculum.Row>
+										<Curriculum.Number>{lesson.number}</Curriculum.Number>
+										<Curriculum.Title>
+											{lesson.title}
+											{lesson.badge ? <Curriculum.Badge>{lesson.badge}</Curriculum.Badge> : null}
+										</Curriculum.Title>
+										<Curriculum.Meta>{lesson.meta}</Curriculum.Meta>
+									</Curriculum.Row>
+									{lesson.topics ? (
+										<Curriculum.Body>
+											<CheckList>
+												{lesson.topics.map((topic) => (
+													<CheckRow key={topic}>{topic}</CheckRow>
+												))}
+											</CheckList>
+											{lesson.badge ? (
+												<p>
+													<Link href="/examples/sample">Read the chapter</Link>
+												</p>
+											) : null}
+										</Curriculum.Body>
 									) : null}
-								</>
-							) : null}
-						</Curriculum.Lesson>
-					))}
-				</Curriculum.Part>
-			))}
+								</Curriculum.Lesson>
+							))}
+						</Curriculum.Lessons>
+					</Curriculum.Part>
+				))}
+			</Curriculum.Parts>
 		</Curriculum>
 	);
 }
@@ -185,16 +234,22 @@ export default {
 	render: () => (
 		<>
 			<LandingSection>
-				<LandingHeader
-					eyebrow="What's inside"
-					description="Three parts, read in order or dipped into."
-				>
-					Twelve chapters from the glyph to the shipped page
+				<LandingHeader>
+					<LandingHeader.Eyebrow>What's inside</LandingHeader.Eyebrow>
+					<LandingHeader.Title>
+						Twelve chapters from the glyph to the shipped page
+					</LandingHeader.Title>
+					<LandingHeader.Description>
+						Three parts, read in order or dipped into.
+					</LandingHeader.Description>
 				</LandingHeader>
 				<Contents layout="columns" />
 			</LandingSection>
 			<LandingSection tone="tinted">
-				<LandingHeader eyebrow="Stacked">The same course, one part under the other</LandingHeader>
+				<LandingHeader>
+					<LandingHeader.Eyebrow>Stacked</LandingHeader.Eyebrow>
+					<LandingHeader.Title>The same course, one part under the other</LandingHeader.Title>
+				</LandingHeader>
 				<Contents layout="stack" />
 			</LandingSection>
 		</>

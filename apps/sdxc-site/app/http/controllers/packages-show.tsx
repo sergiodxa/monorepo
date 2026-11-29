@@ -136,32 +136,36 @@ export default createAction(routes.api.show, async (ctx) => {
 						/>
 					) : (
 						<header mix={[vstack({ gap: 4 })]}>
-							<DocsPageHeader
-								crumbs={[
-									{ label: "API", href: routes.api.index.href() },
-									...(group ? [{ label: group }] : []),
-									{ label: entry.name },
-								]}
-								title={<EntryTitle href={activePath}>{entry.name}</EntryTitle>}
-								mono
-								description={<EntrySummary>{entry.description}</EntrySummary>}
-								actions={
+							<DocsPageHeader>
+								<DocsPageHeader.Crumbs>
+									<DocsPageHeader.Crumb href={routes.api.index.href()}>API</DocsPageHeader.Crumb>
+									{group ? <DocsPageHeader.Crumb>{group}</DocsPageHeader.Crumb> : null}
+									<DocsPageHeader.Crumb current>{entry.name}</DocsPageHeader.Crumb>
+								</DocsPageHeader.Crumbs>
+								<DocsPageHeader.Title mono>
+									<EntryTitle href={activePath}>{entry.name}</EntryTitle>
+								</DocsPageHeader.Title>
+								<DocsPageHeader.Description>
+									<EntrySummary>{entry.description}</EntrySummary>
+								</DocsPageHeader.Description>
+								<DocsPageHeader.Meta>
 									<PageActions
 										markdownHref={markdownHref}
 										markdownUrl={absoluteUrl(markdownHref)}
 										sourceUrl={`${SOURCE_BASE}${name}`}
 									/>
-								}
-							/>
+								</DocsPageHeader.Meta>
+							</DocsPageHeader>
 
 							<InstallCommand
 								packages={[entry.name, ...entry.peers]}
 								persist="cookie"
 								selected={manager}
-								title={TERMINAL_TITLE}
 								labels={CODE_LABELS}
 								aria-label={REMEMBERED_TABS[PACKAGE_MANAGER_KEY].label}
-							/>
+							>
+								{TERMINAL_TITLE}
+							</InstallCommand>
 
 							<dl mix={[vstack({ gap: 2 }), m(0)]}>
 								{entry.internalDependencies.length > 0 ? (

@@ -44,16 +44,23 @@ const RELEASES = [
 
 /** The source the page shows, matching the markup below. */
 const CODE = `<LandingSection>
-	<ChangelogStrip title="Changelog" action={<a href="/changelog">View all →</a>}>
-		<ChangelogStrip.Entry
-			dateTime="2026-10-28"
-			date="Oct 28, 2026"
-			title="Status pages on your own domain"
-			href="/changelog/status-domains"
-		>
-			Point status.yourcompany.com at Beacon and we provision the certificate, no DNS tickets.
-		</ChangelogStrip.Entry>
-		{/* …three more entries */}
+	<ChangelogStrip>
+		<ChangelogStrip.Header>
+			<ChangelogStrip.Title>Changelog</ChangelogStrip.Title>
+			<a href="/changelog">View all →</a>
+		</ChangelogStrip.Header>
+		<ChangelogStrip.List>
+			<ChangelogStrip.Entry>
+				<ChangelogStrip.Link href="/changelog/status-domains">
+					<ChangelogStrip.Date dateTime="2026-10-28">Oct 28, 2026</ChangelogStrip.Date>
+					<ChangelogStrip.EntryTitle>Status pages on your own domain</ChangelogStrip.EntryTitle>
+					<ChangelogStrip.Summary>
+						Point status.yourcompany.com at Beacon and we provision the certificate, no DNS tickets.
+					</ChangelogStrip.Summary>
+				</ChangelogStrip.Link>
+			</ChangelogStrip.Entry>
+			{/* …three more entries */}
+		</ChangelogStrip.List>
 	</ChangelogStrip>
 </LandingSection>`;
 
@@ -64,18 +71,24 @@ export default {
 	render: () => (
 		<HeadingScope>
 			<LandingSection>
-				<ChangelogStrip title="Changelog" action={<a href="/examples/changelog">View all →</a>}>
-					{RELEASES.map((release) => (
-						<ChangelogStrip.Entry
-							key={release.dateTime}
-							dateTime={release.dateTime}
-							date={release.date}
-							title={release.title}
-							href={release.href}
-						>
-							{release.body}
-						</ChangelogStrip.Entry>
-					))}
+				<ChangelogStrip>
+					<ChangelogStrip.Header>
+						<ChangelogStrip.Title>Changelog</ChangelogStrip.Title>
+						<a href="/examples/changelog">View all →</a>
+					</ChangelogStrip.Header>
+					<ChangelogStrip.List>
+						{RELEASES.map((release) => (
+							<ChangelogStrip.Entry key={release.dateTime}>
+								<ChangelogStrip.Link href={release.href}>
+									<ChangelogStrip.Date dateTime={release.dateTime}>
+										{release.date}
+									</ChangelogStrip.Date>
+									<ChangelogStrip.EntryTitle>{release.title}</ChangelogStrip.EntryTitle>
+									<ChangelogStrip.Summary>{release.body}</ChangelogStrip.Summary>
+								</ChangelogStrip.Link>
+							</ChangelogStrip.Entry>
+						))}
+					</ChangelogStrip.List>
 				</ChangelogStrip>
 			</LandingSection>
 		</HeadingScope>

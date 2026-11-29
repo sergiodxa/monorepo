@@ -10,23 +10,19 @@
 import { DateField } from "@sdxc/ui";
 
 /** The source the page shows, matching the markup below. */
-const CODE = `<DateField
-	label="Due date"
-	name="dueDate"
-	defaultValue="2026-07-20"
-	errorMessage="Pick a due date after today."
-/>`;
+const CODE = `<DateField name="dueDate" defaultValue="2026-07-20">
+	<DateField.Label>Due date</DateField.Label>
+	<DateField.Error>Pick a due date after today.</DateField.Error>
+</DateField>`;
 
 /** What the preview registry reads: the title, the source to show, and the markup to draw. */
 export default {
 	title: "Invalid value",
 	code: CODE,
 	render: () => (
-		<DateField
-			label="Due date"
-			name="dueDate"
-			defaultValue="2026-07-20"
-			errorMessage="Pick a due date after today."
-		/>
+		<DateField name="dueDate" defaultValue="2026-07-20">
+			<DateField.Label>Due date</DateField.Label>
+			<DateField.Error>Pick a due date after today.</DateField.Error>
+		</DateField>
 	),
 };

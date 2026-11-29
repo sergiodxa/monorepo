@@ -115,39 +115,51 @@ export default createAction(routes.docs.show, async (ctx) => {
 			>
 				<article mix={[mf("h-entry")]}>
 					<header mix={[vstack({ gap: 3 })]}>
-						<DocsPageHeader
-							crumbs={breadcrumbs}
-							title={<EntryTitle href={activePath}>{frontmatter.title}</EntryTitle>}
-							description={<EntrySummary>{frontmatter.description}</EntrySummary>}
-							actions={
-								<>
-									<p mix={[m(0)]}>
-										Last updated{" "}
-										{dated ? (
-											<MicroTime property="dt-updated" value={updatedAt}>
-												{formatUpdated(frontmatter.lastUpdated)}
-											</MicroTime>
-										) : (
-											formatUpdated(frontmatter.lastUpdated)
-										)}
-										{" by "}
-										<span mix={[mf("p-author", "h-card")]}>
-											<a
-												href={AUTHOR_URL}
-												mix={[mf("p-name", "u-url"), fg("neutral"), when("&:hover", fg("brand"))]}
-											>
-												{AUTHOR_NAME}
-											</a>
-										</span>
-									</p>
-									<PageActions
-										markdownHref={markdownHref}
-										markdownUrl={absoluteUrl(markdownHref)}
-										sourceUrl={`${GUIDE_SOURCE_BASE}${slug}.md`}
-									/>
-								</>
-							}
-						/>
+						<DocsPageHeader>
+							<DocsPageHeader.Crumbs>
+								{breadcrumbs.map((crumb, index) => (
+									<DocsPageHeader.Crumb
+										key={crumb.label}
+										href={crumb.href}
+										current={index === breadcrumbs.length - 1}
+									>
+										{crumb.label}
+									</DocsPageHeader.Crumb>
+								))}
+							</DocsPageHeader.Crumbs>
+							<DocsPageHeader.Title>
+								<EntryTitle href={activePath}>{frontmatter.title}</EntryTitle>
+							</DocsPageHeader.Title>
+							<DocsPageHeader.Description>
+								<EntrySummary>{frontmatter.description}</EntrySummary>
+							</DocsPageHeader.Description>
+							<DocsPageHeader.Meta>
+								<p mix={[m(0)]}>
+									Last updated{" "}
+									{dated ? (
+										<MicroTime property="dt-updated" value={updatedAt}>
+											{formatUpdated(frontmatter.lastUpdated)}
+										</MicroTime>
+									) : (
+										formatUpdated(frontmatter.lastUpdated)
+									)}
+									{" by "}
+									<span mix={[mf("p-author", "h-card")]}>
+										<a
+											href={AUTHOR_URL}
+											mix={[mf("p-name", "u-url"), fg("neutral"), when("&:hover", fg("brand"))]}
+										>
+											{AUTHOR_NAME}
+										</a>
+									</span>
+								</p>
+								<PageActions
+									markdownHref={markdownHref}
+									markdownUrl={absoluteUrl(markdownHref)}
+									sourceUrl={`${GUIDE_SOURCE_BASE}${slug}.md`}
+								/>
+							</DocsPageHeader.Meta>
+						</DocsPageHeader>
 
 						<GuideOutcomes outcomes={frontmatter.outcomes} />
 					</header>

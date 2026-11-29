@@ -273,6 +273,7 @@ const CATALOGUE = [
 	{ slug: "feature", module: "landing" },
 	{ slug: "feature-band", module: "landing" },
 	{ slug: "field-error", module: "components" },
+	{ slug: "field-parts", module: "components" },
 	{ slug: "file-tree", module: "docs" },
 	{ slug: "file-trigger", module: "app" },
 	{ slug: "filter-bar", module: "app" },

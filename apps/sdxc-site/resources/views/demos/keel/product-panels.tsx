@@ -70,86 +70,93 @@ const METERS = "keel-meters";
  */
 export function MetersPanel() {
 	return () => (
-		<ProductFrame lights title="Meters" url="keel · Acme Cloud">
-			<div mix={[container(METERS)]}>
-				<ul
-					mix={[
-						raw({ display: "grid", columnGap: "1rem", listStyle: "none" }),
-						combine([
-							raw({ gridTemplateColumns: "minmax(0, 1fr) auto" }),
-							at("26rem", METERS, raw({ gridTemplateColumns: "minmax(0, 1fr) 4.5rem auto" })),
-						]),
-						m(0),
-						p(0),
-						text("sm"),
-					]}
-				>
-					{METER_ROWS.map(([name, event, aggregation, total]) => (
-						<li
-							key={name}
-							mix={[
-								raw({
-									display: "grid",
-									gridColumn: "1 / -1",
-									gridTemplateColumns: "subgrid",
-									alignItems: "center",
-									columnGap: "1rem",
-								}),
-								combine([
-									raw({ padding: "0.875rem 1rem" }),
-									at("26rem", METERS, raw({ padding: "0.875rem 1.25rem" })),
-								]),
-								rowRule(),
-							]}
-						>
-							<span mix={[vstack({ gap: 0.5, align: "stretch" }), raw({ minInlineSize: 0 })]}>
-								<span mix={[weight("semibold"), fg("neutral.emphasis")]}>{name}</span>
+		<ProductFrame>
+			<ProductFrame.Chrome>
+				<ProductFrame.Lights />
+				<ProductFrame.Title>Meters</ProductFrame.Title>
+				<ProductFrame.Url>keel · Acme Cloud</ProductFrame.Url>
+			</ProductFrame.Chrome>
+			<ProductFrame.Body>
+				<div mix={[container(METERS)]}>
+					<ul
+						mix={[
+							raw({ display: "grid", columnGap: "1rem", listStyle: "none" }),
+							combine([
+								raw({ gridTemplateColumns: "minmax(0, 1fr) auto" }),
+								at("26rem", METERS, raw({ gridTemplateColumns: "minmax(0, 1fr) 4.5rem auto" })),
+							]),
+							m(0),
+							p(0),
+							text("sm"),
+						]}
+					>
+						{METER_ROWS.map(([name, event, aggregation, total]) => (
+							<li
+								key={name}
+								mix={[
+									raw({
+										display: "grid",
+										gridColumn: "1 / -1",
+										gridTemplateColumns: "subgrid",
+										alignItems: "center",
+										columnGap: "1rem",
+									}),
+									combine([
+										raw({ padding: "0.875rem 1rem" }),
+										at("26rem", METERS, raw({ padding: "0.875rem 1.25rem" })),
+									]),
+									rowRule(),
+								]}
+							>
+								<span mix={[vstack({ gap: 0.5, align: "stretch" }), raw({ minInlineSize: 0 })]}>
+									<span mix={[weight("semibold"), fg("neutral.emphasis")]}>{name}</span>
+									<span
+										mix={[
+											font("mono"),
+											text("xs"),
+											fg("neutral.muted"),
+											raw({ overflowWrap: "anywhere" }),
+										]}
+									>
+										{event} · {aggregation}
+									</span>
+								</span>
+								<svg
+									viewBox="0 0 70 24"
+									aria-hidden="true"
+									mix={[
+										raw({ inlineSize: "4.5rem" }),
+										combine([
+											raw({ display: "none" }),
+											at("26rem", METERS, raw({ display: "block" })),
+										]),
+									]}
+								>
+									<polyline
+										points={SPARK.map((value, index) => `${index * 5.3},${24 - value}`).join(" ")}
+										fill="none"
+										stroke="var(--ui-color-brand-500)"
+										stroke-width="1.75"
+										stroke-linejoin="round"
+										stroke-linecap="round"
+									/>
+								</svg>
 								<span
 									mix={[
 										font("mono"),
-										text("xs"),
-										fg("neutral.muted"),
-										raw({ overflowWrap: "anywhere" }),
+										weight("medium"),
+										fg("neutral.emphasis"),
+										tabularNums(),
+										raw({ textAlign: "end" }),
 									]}
 								>
-									{event} · {aggregation}
+									{total}
 								</span>
-							</span>
-							<svg
-								viewBox="0 0 70 24"
-								aria-hidden="true"
-								mix={[
-									raw({ inlineSize: "4.5rem" }),
-									combine([
-										raw({ display: "none" }),
-										at("26rem", METERS, raw({ display: "block" })),
-									]),
-								]}
-							>
-								<polyline
-									points={SPARK.map((value, index) => `${index * 5.3},${24 - value}`).join(" ")}
-									fill="none"
-									stroke="var(--ui-color-brand-500)"
-									stroke-width="1.75"
-									stroke-linejoin="round"
-									stroke-linecap="round"
-								/>
-							</svg>
-							<span
-								mix={[
-									font("mono"),
-									weight("medium"),
-									fg("neutral.emphasis"),
-									tabularNums(),
-									raw({ textAlign: "end" }),
-								]}
-							>
-								{total}
-							</span>
-						</li>
-					))}
-				</ul>
-			</div>
+							</li>
+						))}
+					</ul>
+				</div>
+			</ProductFrame.Body>
 		</ProductFrame>
 	);
 }
@@ -162,55 +169,62 @@ export function MetersPanel() {
  */
 export function PricePanel() {
 	return () => (
-		<ProductFrame lights title="Scale plan" url="keel · Plans">
-			<div mix={[vstack({ gap: 0, align: "stretch" }), text("sm")]}>
-				<span
-					mix={[
-						hstack({ gap: 3, align: "center", justify: "between" }),
-						p(3.5, 5),
-						raw({ borderBlockEnd: "1px solid var(--ui-landing-hairline)" }),
-					]}
-				>
-					<span mix={[fg("neutral")]}>
-						Previewing <strong mix={[fg("neutral.emphasis")]}>Orbitkit</strong>, 38.2M requests
-					</span>
-					<Badge color="brand" variant="secondary">
-						Graduated
-					</Badge>
-				</span>
-				{TIERS.map(([range, unit, amount]) => (
+		<ProductFrame>
+			<ProductFrame.Chrome>
+				<ProductFrame.Lights />
+				<ProductFrame.Title>Scale plan</ProductFrame.Title>
+				<ProductFrame.Url>keel · Plans</ProductFrame.Url>
+			</ProductFrame.Chrome>
+			<ProductFrame.Body>
+				<div mix={[vstack({ gap: 0, align: "stretch" }), text("sm")]}>
 					<span
-						key={range}
 						mix={[
-							raw({
-								display: "grid",
-								gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr) auto",
-								alignItems: "center",
-								gap: "1rem",
-							}),
-							p(3, 5),
-							rowRule(),
+							hstack({ gap: 3, align: "center", justify: "between" }),
+							p(3.5, 5),
+							raw({ borderBlockEnd: "1px solid var(--ui-landing-hairline)" }),
 						]}
 					>
-						<span mix={[weight("medium"), fg("neutral.emphasis")]}>{range}</span>
-						<span mix={[fg("neutral")]}>{unit}</span>
-						<span mix={[font("mono"), fg("neutral.emphasis"), tabularNums()]}>{amount}</span>
+						<span mix={[fg("neutral")]}>
+							Previewing <strong mix={[fg("neutral.emphasis")]}>Orbitkit</strong>, 38.2M requests
+						</span>
+						<Badge color="brand" variant="secondary">
+							Graduated
+						</Badge>
 					</span>
-				))}
-				<span
-					mix={[
-						hstack({ gap: 3, align: "center", justify: "between" }),
-						p(3.5, 5),
-						bg("brand.tint"),
-						raw({ borderBlockStart: "1px solid var(--ui-landing-hairline)" }),
-					]}
-				>
-					<span mix={[weight("medium"), fg("brand.emphasis")]}>Usage this month</span>
-					<span mix={[font("mono"), weight("semibold"), fg("brand.emphasis"), tabularNums()]}>
-						$14,880.00
+					{TIERS.map(([range, unit, amount]) => (
+						<span
+							key={range}
+							mix={[
+								raw({
+									display: "grid",
+									gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr) auto",
+									alignItems: "center",
+									gap: "1rem",
+								}),
+								p(3, 5),
+								rowRule(),
+							]}
+						>
+							<span mix={[weight("medium"), fg("neutral.emphasis")]}>{range}</span>
+							<span mix={[fg("neutral")]}>{unit}</span>
+							<span mix={[font("mono"), fg("neutral.emphasis"), tabularNums()]}>{amount}</span>
+						</span>
+					))}
+					<span
+						mix={[
+							hstack({ gap: 3, align: "center", justify: "between" }),
+							p(3.5, 5),
+							bg("brand.tint"),
+							raw({ borderBlockStart: "1px solid var(--ui-landing-hairline)" }),
+						]}
+					>
+						<span mix={[weight("medium"), fg("brand.emphasis")]}>Usage this month</span>
+						<span mix={[font("mono"), weight("semibold"), fg("brand.emphasis"), tabularNums()]}>
+							$14,880.00
+						</span>
 					</span>
-				</span>
-			</div>
+				</div>
+			</ProductFrame.Body>
 		</ProductFrame>
 	);
 }
@@ -223,55 +237,62 @@ export function PricePanel() {
  */
 export function InvoicePanel() {
 	return () => (
-		<ProductFrame lights title="INV-2026-1047" url="keel · Invoices">
-			<div mix={[vstack({ gap: 5, align: "stretch" }), p(5), text("sm")]}>
-				<span mix={[hstack({ gap: 3, align: "start", justify: "between" })]}>
-					<span mix={[vstack({ gap: 0.5, align: "start" })]}>
-						<span mix={[text("base"), weight("semibold"), fg("neutral.emphasis")]}>
-							Orbitkit Inc.
+		<ProductFrame>
+			<ProductFrame.Chrome>
+				<ProductFrame.Lights />
+				<ProductFrame.Title>INV-2026-1047</ProductFrame.Title>
+				<ProductFrame.Url>keel · Invoices</ProductFrame.Url>
+			</ProductFrame.Chrome>
+			<ProductFrame.Body>
+				<div mix={[vstack({ gap: 5, align: "stretch" }), p(5), text("sm")]}>
+					<span mix={[hstack({ gap: 3, align: "start", justify: "between" })]}>
+						<span mix={[vstack({ gap: 0.5, align: "start" })]}>
+							<span mix={[text("base"), weight("semibold"), fg("neutral.emphasis")]}>
+								Orbitkit Inc.
+							</span>
+							<span mix={[text("xs"), fg("neutral.muted")]}>Billed Nov 1, 2026 · Net 15</span>
 						</span>
-						<span mix={[text("xs"), fg("neutral.muted")]}>Billed Nov 1, 2026 · Net 15</span>
+						<Badge color="success" variant="secondary">
+							Paid
+						</Badge>
 					</span>
-					<Badge color="success" variant="secondary">
-						Paid
-					</Badge>
-				</span>
-				<ul mix={[raw({ listStyle: "none" }), m(0), p(0)]}>
-					{INVOICE_LINES.map(([line, quantity, amount]) => (
-						<li
-							key={line}
-							mix={[
-								raw({
-									display: "grid",
-									gridTemplateColumns: "minmax(0, 1fr) auto auto",
-									gap: "1rem",
-									alignItems: "baseline",
-								}),
-								p(2.5, 0),
-								rowRule(),
-							]}
-						>
-							<span mix={[fg("neutral.emphasis"), truncate()]}>{line}</span>
-							<span mix={[font("mono"), text("xs"), fg("neutral.muted")]}>{quantity}</span>
-							<span mix={[font("mono"), fg("neutral.emphasis"), tabularNums()]}>{amount}</span>
-						</li>
-					))}
-				</ul>
-				<span
-					mix={[
-						hstack({ gap: 3, align: "baseline", justify: "between" }),
-						raw({
-							paddingBlockStart: "0.75rem",
-							borderBlockStart: "1px solid var(--ui-neutral-border)",
-						}),
-					]}
-				>
-					<span mix={[weight("medium"), fg("neutral.emphasis")]}>Total due</span>
-					<span mix={[text("xl"), weight("semibold"), fg("neutral.emphasis"), tabularNums()]}>
-						$18,420.00
+					<ul mix={[raw({ listStyle: "none" }), m(0), p(0)]}>
+						{INVOICE_LINES.map(([line, quantity, amount]) => (
+							<li
+								key={line}
+								mix={[
+									raw({
+										display: "grid",
+										gridTemplateColumns: "minmax(0, 1fr) auto auto",
+										gap: "1rem",
+										alignItems: "baseline",
+									}),
+									p(2.5, 0),
+									rowRule(),
+								]}
+							>
+								<span mix={[fg("neutral.emphasis"), truncate()]}>{line}</span>
+								<span mix={[font("mono"), text("xs"), fg("neutral.muted")]}>{quantity}</span>
+								<span mix={[font("mono"), fg("neutral.emphasis"), tabularNums()]}>{amount}</span>
+							</li>
+						))}
+					</ul>
+					<span
+						mix={[
+							hstack({ gap: 3, align: "baseline", justify: "between" }),
+							raw({
+								paddingBlockStart: "0.75rem",
+								borderBlockStart: "1px solid var(--ui-neutral-border)",
+							}),
+						]}
+					>
+						<span mix={[weight("medium"), fg("neutral.emphasis")]}>Total due</span>
+						<span mix={[text("xl"), weight("semibold"), fg("neutral.emphasis"), tabularNums()]}>
+							$18,420.00
+						</span>
 					</span>
-				</span>
-			</div>
+				</div>
+			</ProductFrame.Body>
 		</ProductFrame>
 	);
 }
@@ -284,30 +305,37 @@ export function InvoicePanel() {
  */
 export function RecoveryPanel() {
 	return () => (
-		<ProductFrame lights title="Recovery · Sundial Labs" url="keel · Payments">
-			<ol mix={[raw({ listStyle: "none" }), m(0), p(0), text("sm")]}>
-				{ATTEMPTS.map(([time, event, outcome]) => (
-					<li
-						key={time}
-						mix={[
-							raw({
-								display: "grid",
-								gridTemplateColumns: "6.5rem minmax(0, 1fr) auto",
-								alignItems: "center",
-								gap: "1rem",
-							}),
-							p(3.5, 5),
-							rowRule(),
-						]}
-					>
-						<span mix={[font("mono"), text("xs"), fg("neutral.muted")]}>{time}</span>
-						<span mix={[fg("neutral.emphasis")]}>{event}</span>
-						<Badge color={OUTCOME_COLOR[outcome]} variant="secondary">
-							{outcome}
-						</Badge>
-					</li>
-				))}
-			</ol>
+		<ProductFrame>
+			<ProductFrame.Chrome>
+				<ProductFrame.Lights />
+				<ProductFrame.Title>Recovery · Sundial Labs</ProductFrame.Title>
+				<ProductFrame.Url>keel · Payments</ProductFrame.Url>
+			</ProductFrame.Chrome>
+			<ProductFrame.Body>
+				<ol mix={[raw({ listStyle: "none" }), m(0), p(0), text("sm")]}>
+					{ATTEMPTS.map(([time, event, outcome]) => (
+						<li
+							key={time}
+							mix={[
+								raw({
+									display: "grid",
+									gridTemplateColumns: "6.5rem minmax(0, 1fr) auto",
+									alignItems: "center",
+									gap: "1rem",
+								}),
+								p(3.5, 5),
+								rowRule(),
+							]}
+						>
+							<span mix={[font("mono"), text("xs"), fg("neutral.muted")]}>{time}</span>
+							<span mix={[fg("neutral.emphasis")]}>{event}</span>
+							<Badge color={OUTCOME_COLOR[outcome]} variant="secondary">
+								{outcome}
+							</Badge>
+						</li>
+					))}
+				</ol>
+			</ProductFrame.Body>
 		</ProductFrame>
 	);
 }

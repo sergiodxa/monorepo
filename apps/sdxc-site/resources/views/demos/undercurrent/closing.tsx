@@ -21,11 +21,12 @@ import SubscribeForm from "~/resources/views/demos/undercurrent/subscribe-form";
 export default function NewsletterClosing() {
 	return () => (
 		<LandingSection id="postscript" ruled>
-			<LandingHeader
-				eyebrow="P.S."
-				description="It is about the bins: what happens after the lorry turns the corner, and who weighs it."
-			>
-				The next letter goes out Thursday
+			<LandingHeader>
+				<LandingHeader.Eyebrow>P.S.</LandingHeader.Eyebrow>
+				<LandingHeader.Title>The next letter goes out Thursday</LandingHeader.Title>
+				<LandingHeader.Description>
+					It is about the bins: what happens after the lorry turns the corner, and who weighs it.
+				</LandingHeader.Description>
 			</LandingHeader>
 			<div mix={[raw({ marginBlockStart: "2rem" })]}>
 				<SubscribeForm label="Send me Thursday’s letter" confirmation="subscribed-closing" />

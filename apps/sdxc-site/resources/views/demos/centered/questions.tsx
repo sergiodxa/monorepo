@@ -83,11 +83,12 @@ export function CourseRefunds() {
 	return () => (
 		<LandingSection id="refunds" tone="tinted" spacing="compact" mix={[renderNearView(410, 840)]}>
 			<div mix={[container(REFUND_GRID), raw({ display: "grid", gap: "2rem" })]}>
-				<LandingHeader
-					eyebrow="Refunds"
-					description="Written plainly, so you know before you buy. Email us; nobody asks why."
-				>
-					If it is not for you, you get your money back
+				<LandingHeader>
+					<LandingHeader.Eyebrow>Refunds</LandingHeader.Eyebrow>
+					<LandingHeader.Title>If it is not for you, you get your money back</LandingHeader.Title>
+					<LandingHeader.Description>
+						Written plainly, so you know before you buy. Email us; nobody asks why.
+					</LandingHeader.Description>
 				</LandingHeader>
 				<ul
 					mix={[
@@ -153,28 +154,28 @@ export function CourseRefunds() {
  */
 export function CourseFaq() {
 	return () => (
-		<FaqBand
-			id="faq"
-			columns={2}
-			eyebrow="Questions"
-			title="Before your first lump of clay"
-			mix={[renderNearView(317, 474)]}
-		>
-			{[QUESTIONS.slice(0, 3), QUESTIONS.slice(3)].map((column) => (
-				<Accordion key={column[0]?.[0]}>
-					{column.map(([question, answer]) => (
-						<Accordion.Item key={question} name="course-faq">
-							<Accordion.Trigger>
-								{question}
-								<ChevronDownIcon data-slot="icon" aria-hidden="true" />
-							</Accordion.Trigger>
-							<Accordion.Content>
-								<p>{answer}</p>
-							</Accordion.Content>
-						</Accordion.Item>
-					))}
-				</Accordion>
-			))}
+		<FaqBand id="faq" columns={2} mix={[renderNearView(317, 474)]}>
+			<LandingHeader>
+				<LandingHeader.Eyebrow>Questions</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Before your first lump of clay</LandingHeader.Title>
+			</LandingHeader>
+			<FaqBand.Questions>
+				{[QUESTIONS.slice(0, 3), QUESTIONS.slice(3)].map((column) => (
+					<Accordion key={column[0]?.[0]}>
+						{column.map(([question, answer]) => (
+							<Accordion.Item key={question} name="course-faq">
+								<Accordion.Trigger>
+									{question}
+									<ChevronDownIcon data-slot="icon" aria-hidden="true" />
+								</Accordion.Trigger>
+								<Accordion.Content>
+									<p>{answer}</p>
+								</Accordion.Content>
+							</Accordion.Item>
+						))}
+					</Accordion>
+				))}
+			</FaqBand.Questions>
 		</FaqBand>
 	);
 }
@@ -187,23 +188,22 @@ export function CourseFaq() {
  */
 export function CourseClosing() {
 	return () => (
-		<ClosingCta
-			id="enroll"
-			tone="inverse"
-			inset
-			eyebrow="Enroll"
-			title={`Six modules from now, a jar with a lid that fits`}
-			description={`Self-paced $${SELF_PACED_PRICE}, the ${COHORT_START} cohort $${COHORT_PRICE}, team seats $${SEAT_PRICE} each. Every one comes with ${MODULES.length} pieces to make and 30 days to change your mind.`}
-			actions={
-				<>
+		<ClosingCta id="enroll" tone="inverse" inset>
+			<LandingHeader layout="center">
+				<LandingHeader.Eyebrow>Enroll</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Six modules from now, a jar with a lid that fits</LandingHeader.Title>
+				<LandingHeader.Description>
+					{`Self-paced $${SELF_PACED_PRICE}, the ${COHORT_START} cohort $${COHORT_PRICE}, team seats $${SEAT_PRICE} each. Every one comes with ${MODULES.length} pieces to make and 30 days to change your mind.`}
+				</LandingHeader.Description>
+				<LandingHeader.Actions>
 					<LinkButton href="#pricing" color="brand" mix={[landingCtaChrome()]}>
 						Enroll from ${SELF_PACED_PRICE}
 					</LinkButton>
 					<Link href="#curriculum" color="neutral" mix={[weight("medium")]}>
 						Watch {FREE_LESSONS} lessons free
 					</Link>
-				</>
-			}
-		/>
+				</LandingHeader.Actions>
+			</LandingHeader>
+		</ClosingCta>
 	);
 }

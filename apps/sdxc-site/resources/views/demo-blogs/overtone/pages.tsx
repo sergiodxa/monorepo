@@ -281,16 +281,7 @@ function SectionFilter(handle: Handle<SectionFilter.Props>) {
 				kind === null ? context.href() : `${context.href()}?type=${kind}`);
 		return (
 			<FilterLinks
-				label="Filter by section"
-				items={[
-					{ label: "All", href: href(null), count: posts.length, current: type === null },
-					...countKinds(context.site, posts).map((entry) => ({
-						label: context.site.kinds[entry.kind]?.label ?? entry.kind,
-						href: href(entry.kind),
-						count: entry.count,
-						current: entry.kind === type,
-					})),
-				]}
+				aria-label="Filter by section"
 				mix={[
 					raw({
 						"--ui-filter-links-gap": "0.25rem",
@@ -302,7 +293,18 @@ function SectionFilter(handle: Handle<SectionFilter.Props>) {
 						"--ui-filter-links-count-font-size": "0.75rem",
 					}),
 				]}
-			/>
+			>
+				<FilterLinks.Link href={href(null)} current={type === null}>
+					All
+					<FilterLinks.Count>{posts.length}</FilterLinks.Count>
+				</FilterLinks.Link>
+				{countKinds(context.site, posts).map((entry) => (
+					<FilterLinks.Link href={href(entry.kind)} current={entry.kind === type}>
+						{context.site.kinds[entry.kind]?.label ?? entry.kind}
+						<FilterLinks.Count>{entry.count}</FilterLinks.Count>
+					</FilterLinks.Link>
+				))}
+			</FilterLinks>
 		);
 	};
 }
@@ -323,22 +325,22 @@ function FeedList(handle: Handle<FeedList.Props>) {
 				<PostRows posts={view.feed} context={context} mixed={view.type === null} />
 				{view.pageCount > 1 ? (
 					<Pager
-						label="Pages"
-						previous={
-							view.page > 1 ? { href: view.pageHref(view.page - 1), label: "Newer" } : undefined
-						}
-						next={
-							view.page < view.pageCount
-								? { href: view.pageHref(view.page + 1), label: "Older" }
-								: undefined
-						}
+						aria-label="Pages"
 						mix={[
 							raw({ paddingBlock: "0.75rem 0", paddingInline: "0.25rem", fontSize: "0.8125rem" }),
 						]}
 					>
-						<span mix={[fg("neutral.muted")]}>
-							{view.page} of {view.pageCount}
-						</span>
+						{view.page > 1 ? (
+							<Pager.Previous href={view.pageHref(view.page - 1)}>Newer</Pager.Previous>
+						) : null}
+						<Pager.Status>
+							<span mix={[fg("neutral.muted")]}>
+								{view.page} of {view.pageCount}
+							</span>
+						</Pager.Status>
+						{view.page < view.pageCount ? (
+							<Pager.Next href={view.pageHref(view.page + 1)}>Older</Pager.Next>
+						) : null}
 					</Pager>
 				) : null}
 			</>
@@ -442,15 +444,23 @@ function Welcome(handle: Handle<Welcome.Props>) {
 							{context.posts.slice(0, RECENT_COUNT).map((post) => (
 								<Timeline.Event
 									key={post.path}
-									icon={<KindIcon kind={post.kind} />}
 									tone={post.kind === "articles" ? "brand" : "neutral"}
-									actor={author.name.split(" ")[0]}
-									time={<PostDate date={post.date} style="day" />}
 								>
-									{verbFor(context, post)}{" "}
-									<a href={context.href(post.path)} mix={[quietLink()]}>
-										{post.title}
-									</a>
+									<Timeline.Icon>
+										<KindIcon kind={post.kind} />
+									</Timeline.Icon>
+									<Timeline.Line>
+										<Timeline.Actor>{author.name.split(" ")[0]}</Timeline.Actor>
+										<Timeline.Description>
+											{verbFor(context, post)}{" "}
+											<a href={context.href(post.path)} mix={[quietLink()]}>
+												{post.title}
+											</a>
+										</Timeline.Description>
+										<Timeline.Time>
+											<PostDate date={post.date} style="day" />
+										</Timeline.Time>
+									</Timeline.Line>
 								</Timeline.Event>
 							))}
 						</Timeline>
@@ -866,28 +876,20 @@ function PostFooter(handle: Handle<PostDetail.Props>) {
 					</div>
 				) : null}
 				{post.kind === "articles" ? <AuthorAbout context={context} /> : null}
-				<Pager
-					label="More posts"
-					previous={
-						view.older
-							? {
-									href: context.href(view.older.path),
-									caption: `Older · ${kindLabel(context, view.older)}`,
-									label: view.older.title,
-								}
-							: undefined
-					}
-					next={
-						view.newer
-							? {
-									href: context.href(view.newer.path),
-									caption: `Newer · ${kindLabel(context, view.newer)}`,
-									label: view.newer.title,
-								}
-							: undefined
-					}
-					mix={[raw({ "--ui-pager-link-inline-size": "100%" })]}
-				/>
+				<Pager aria-label="More posts" mix={[raw({ "--ui-pager-link-inline-size": "100%" })]}>
+					{view.older ? (
+						<Pager.Previous href={context.href(view.older.path)}>
+							<Pager.Caption>{`Older · ${kindLabel(context, view.older)}`}</Pager.Caption>
+							<Pager.Label>{view.older.title}</Pager.Label>
+						</Pager.Previous>
+					) : null}
+					{view.newer ? (
+						<Pager.Next href={context.href(view.newer.path)}>
+							<Pager.Caption>{`Newer · ${kindLabel(context, view.newer)}`}</Pager.Caption>
+							<Pager.Label>{view.newer.title}</Pager.Label>
+						</Pager.Next>
+					) : null}
+				</Pager>
 				{view.related.length > 0 ? (
 					<section
 						aria-labelledby="overtone-related"
@@ -1215,7 +1217,8 @@ function SubscribePage(handle: Handle<SubscribePage.Props>) {
 					lead="One email at the start of each month with everything published in the last, each post with a line on why it matters. No tracking pixels, and one click to leave."
 				/>
 				{sent ? (
-					<Callout kind="tip" label="Almost there" data-slot="subscribe-confirmation">
+					<Callout kind="tip" data-slot="subscribe-confirmation">
+						<Callout.Title>Almost there</Callout.Title>
 						Check your inbox for a confirmation link. Nothing was sent, since Overtone is a demo,
 						but this is where a real sign-up lands.
 					</Callout>

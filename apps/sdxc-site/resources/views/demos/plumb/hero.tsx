@@ -9,7 +9,7 @@
 
 import { ArrowRightIcon } from "@sdxc/icons";
 import { raw } from "@sdxc/u/general";
-import { AccentText, LandingHero, TypedTerminal } from "@sdxc/ui/landing";
+import { AccentText, LandingHeader, LandingHero, TypedTerminal } from "@sdxc/ui/landing";
 
 import { PACKAGE, RELEASE } from "~/resources/views/demos/plumb/data";
 import { InstallLine } from "~/resources/views/demos/plumb/install-line";
@@ -39,80 +39,77 @@ const SESSION: readonly TypedTerminal.Line[] = [
  */
 export function LibraryHero() {
 	return () => (
-		<LandingHero
-			align="start"
-			mediaPlacement="end"
-			tone="plain"
-			entrance
-			eyebrow="TypeScript schema validation"
-			title={
-				<>
+		<LandingHero layout="split" tone="plain" entrance>
+			<LandingHero.Header>
+				<LandingHeader.Eyebrow>TypeScript schema validation</LandingHeader.Eyebrow>
+				<LandingHeader.Title>
 					Schemas that <AccentText variant="color">compile</AccentText> to plain ifs
-				</>
-			}
-			description={
-				<>
+				</LandingHeader.Title>
+				<LandingHeader.Description>
 					Plumb turns a schema into straight-line JavaScript once, when the module loads. Parsing a
 					request body then runs <strong>the checks you would have written by hand</strong>, with
 					the type inferred and every error carrying its path.
-				</>
-			}
-			actions={
-				<InstallLine
-					name="plumb-install-hero"
-					after={
-						<a
-							href="#docs"
-							mix={[
-								raw({
-									display: "inline-flex",
-									alignItems: "center",
-									gap: "0.5rem",
-									fontSize: "0.875rem",
-									fontWeight: "500",
-									color: "var(--ui-neutral-fg-emphasis)",
-									textDecoration: "underline",
-									textDecorationColor: "var(--ui-landing-hairline)",
-									textUnderlineOffset: "0.3em",
-								}),
-							]}
-						>
-							Read the quickstart
-							<ArrowRightIcon
-								aria-hidden="true"
-								mix={[raw({ inlineSize: "1em", blockSize: "1em" })]}
-							/>
-						</a>
-					}
-				/>
-			}
-			note="MIT · 0 dependencies · 2.9 kB min+gzip · Node 18+, Bun, Deno and Workers"
-			release={
-				<a href="#changelog">{`v${RELEASE.version} · Async refinements, ${RELEASE.date}`}</a>
-			}
-			backdrop={
-				<div
-					mix={[
-						raw({
-							position: "absolute",
-							inset: "-10% -20%",
-							background:
-								"radial-gradient(closest-side, color-mix(in oklch, var(--ui-brand-bg-solid) 16%, transparent), transparent)",
-							filter: "blur(24px)",
-						}),
-					]}
-				/>
-			}
-			media={
+				</LandingHeader.Description>
+				<LandingHeader.Actions>
+					<InstallLine
+						name="plumb-install-hero"
+						after={
+							<a
+								href="#docs"
+								mix={[
+									raw({
+										display: "inline-flex",
+										alignItems: "center",
+										gap: "0.5rem",
+										fontSize: "0.875rem",
+										fontWeight: "500",
+										color: "var(--ui-neutral-fg-emphasis)",
+										textDecoration: "underline",
+										textDecorationColor: "var(--ui-landing-hairline)",
+										textUnderlineOffset: "0.3em",
+									}),
+								]}
+							>
+								Read the quickstart
+								<ArrowRightIcon
+									aria-hidden="true"
+									mix={[raw({ inlineSize: "1em", blockSize: "1em" })]}
+								/>
+							</a>
+						}
+					/>
+				</LandingHeader.Actions>
+				<LandingHeader.Release>
+					<a href="#changelog">{`v${RELEASE.version} · Async refinements, ${RELEASE.date}`}</a>
+				</LandingHeader.Release>
+				<LandingHeader.Note>
+					MIT · 0 dependencies · 2.9 kB min+gzip · Node 18+, Bun, Deno and Workers
+				</LandingHeader.Note>
+			</LandingHero.Header>
+			<LandingHero.Media>
+				<LandingHero.Backdrop>
+					<div
+						mix={[
+							raw({
+								position: "absolute",
+								inset: "-10% -20%",
+								background:
+									"radial-gradient(closest-side, color-mix(in oklch, var(--ui-brand-bg-solid) 16%, transparent), transparent)",
+								filter: "blur(24px)",
+							}),
+						]}
+					/>
+				</LandingHero.Backdrop>
 				<TypedTerminal
 					variant="code"
 					aria-label="Installing plumb, checking two schemas and benchmarking one"
 					pauseLabel="Pause the session"
-					title="~/api — zsh"
 					prompt="$"
 					lines={SESSION}
-				/>
-			}
-		/>
+				>
+					<TypedTerminal.Title>~/api — zsh</TypedTerminal.Title>
+				</TypedTerminal>
+			</LandingHero.Media>
+		</LandingHero>
 	);
 }

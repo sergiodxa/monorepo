@@ -180,13 +180,6 @@ export default function BookContents() {
 						]}
 					>
 						<LandingHeader
-							eyebrow="Contents"
-							description={
-								<>
-									312 pages in three parts, read in order or by the problem in front of you. Every
-									chapter has <strong>its own video lessons</strong> in the complete edition.
-								</>
-							}
 							mix={[
 								combine([
 									raw({ "--ui-landing-header-end": "0" }),
@@ -194,36 +187,55 @@ export default function BookContents() {
 								]),
 							]}
 						>
-							Three parts, fourteen chapters
+							<LandingHeader.Eyebrow>Contents</LandingHeader.Eyebrow>
+							<LandingHeader.Title>Three parts, fourteen chapters</LandingHeader.Title>
+							<LandingHeader.Description>
+								312 pages in three parts, read in order or by the problem in front of you. Every
+								chapter has <strong>its own video lessons</strong> in the complete edition.
+							</LandingHeader.Description>
 						</LandingHeader>
 						<Curriculum layout="stack">
-							{PARTS.map((part) => (
-								<Curriculum.Part
-									key={part.numeral}
-									title={`${part.numeral}: ${part.title}`}
-									meta={`${part.chapters.length} chapters`}
-								>
-									{part.chapters.map((chapter) => {
-										chapterNumber += 1;
-										let opens = page + 1;
-										page += chapter.pages;
-										return (
-											<Curriculum.Lesson
-												key={chapter.title}
-												number={String(chapterNumber).padStart(2, "0")}
-												title={chapter.title}
-												meta={`p. ${opens}`}
-												badge={chapterNumber === FREE_CHAPTER ? "Free" : undefined}
-											>
-												<p mix={[m(0), fg("neutral")]}>{chapter.summary}</p>
-												<p mix={[m(0), text("sm"), fg("neutral.muted")]}>
-													{chapter.pages} pages · {chapter.lessons} video lessons
-												</p>
-											</Curriculum.Lesson>
-										);
-									})}
-								</Curriculum.Part>
-							))}
+							<Curriculum.Parts>
+								{PARTS.map((part) => (
+									<Curriculum.Part key={part.numeral}>
+										<Curriculum.PartHeader>
+											<Curriculum.PartTitle>
+												{part.numeral}: {part.title}
+											</Curriculum.PartTitle>
+											<Curriculum.PartMeta>{part.chapters.length} chapters</Curriculum.PartMeta>
+										</Curriculum.PartHeader>
+										<Curriculum.Lessons>
+											{part.chapters.map((chapter) => {
+												chapterNumber += 1;
+												let opens = page + 1;
+												page += chapter.pages;
+												return (
+													<Curriculum.Lesson key={chapter.title} expandable>
+														<Curriculum.Row>
+															<Curriculum.Number>
+																{String(chapterNumber).padStart(2, "0")}
+															</Curriculum.Number>
+															<Curriculum.Title>
+																{chapter.title}
+																{chapterNumber === FREE_CHAPTER ? (
+																	<Curriculum.Badge>Free</Curriculum.Badge>
+																) : null}
+															</Curriculum.Title>
+															<Curriculum.Meta>p. {opens}</Curriculum.Meta>
+														</Curriculum.Row>
+														<Curriculum.Body>
+															<p mix={[m(0), fg("neutral")]}>{chapter.summary}</p>
+															<p mix={[m(0), text("sm"), fg("neutral.muted")]}>
+																{chapter.pages} pages · {chapter.lessons} video lessons
+															</p>
+														</Curriculum.Body>
+													</Curriculum.Lesson>
+												);
+											})}
+										</Curriculum.Lessons>
+									</Curriculum.Part>
+								))}
+							</Curriculum.Parts>
 						</Curriculum>
 					</div>
 				</div>

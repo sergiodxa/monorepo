@@ -15,9 +15,7 @@ import { spin } from "@sdxc/ui/animations";
 import { clientEntry } from "remix/component";
 
 /** The source the page shows, matching the markup below apart from the preview's own sizing. */
-const SPINNER_CODE = `<Button isPending parts={{ spinner: [spin()] }}>
-	Publishing
-</Button>
+const SPINNER_CODE = `<Button isPending>Publishing</Button>
 
 <div mix={[hstack({ gap: 2, align: "center" })]}>
 	<Spinner size="sm" mix={[spin()]} aria-label="Checking the domain" />
@@ -35,9 +33,7 @@ const SPINNER_CODE = `<Button isPending parts={{ spinner: [spin()] }}>
 export const SpinnerPreview = clientEntry(import.meta.url, function SpinnerPreview() {
 	return () => (
 		<div mix={[vstack({ gap: 5, align: "center" })]}>
-			<Button isPending parts={{ spinner: [spin()] }}>
-				Publishing
-			</Button>
+			<Button isPending>Publishing</Button>
 
 			<div mix={[hstack({ gap: 2, align: "center" })]}>
 				<Spinner size="sm" mix={[spin()]} aria-label="Checking the domain" />

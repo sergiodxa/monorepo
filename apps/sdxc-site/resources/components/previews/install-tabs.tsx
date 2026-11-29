@@ -11,14 +11,23 @@ import { InstallTabs } from "@sdxc/ui/landing";
 
 /** The source the page shows, matching the markup below. */
 const CODE = `<InstallTabs name="preview-install" aria-label="Package manager">
-	<InstallTabs.Option value="npm" label="npm" defaultChecked>
-		npm add @beacon/cli
+	<InstallTabs.Option value="npm" defaultChecked>
+		<InstallTabs.Label>npm</InstallTabs.Label>
+		<InstallTabs.Panel>
+			<InstallTabs.Command>npm add @beacon/cli</InstallTabs.Command>
+		</InstallTabs.Panel>
 	</InstallTabs.Option>
-	<InstallTabs.Option value="bun" label="bun">
-		bun add @beacon/cli
+	<InstallTabs.Option value="bun">
+		<InstallTabs.Label>bun</InstallTabs.Label>
+		<InstallTabs.Panel>
+			<InstallTabs.Command>bun add @beacon/cli</InstallTabs.Command>
+		</InstallTabs.Panel>
 	</InstallTabs.Option>
-	<InstallTabs.Option value="pnpm" label="pnpm">
-		pnpm add @beacon/cli
+	<InstallTabs.Option value="pnpm">
+		<InstallTabs.Label>pnpm</InstallTabs.Label>
+		<InstallTabs.Panel>
+			<InstallTabs.Command>pnpm add @beacon/cli</InstallTabs.Command>
+		</InstallTabs.Panel>
 	</InstallTabs.Option>
 </InstallTabs>`;
 
@@ -28,14 +37,23 @@ export default {
 	render: () => (
 		<div mix={[is("full")]}>
 			<InstallTabs name="preview-install" aria-label="Package manager">
-				<InstallTabs.Option value="npm" label="npm" defaultChecked>
-					npm add @beacon/cli
+				<InstallTabs.Option value="npm" defaultChecked>
+					<InstallTabs.Label>npm</InstallTabs.Label>
+					<InstallTabs.Panel>
+						<InstallTabs.Command>npm add @beacon/cli</InstallTabs.Command>
+					</InstallTabs.Panel>
 				</InstallTabs.Option>
-				<InstallTabs.Option value="bun" label="bun">
-					bun add @beacon/cli
+				<InstallTabs.Option value="bun">
+					<InstallTabs.Label>bun</InstallTabs.Label>
+					<InstallTabs.Panel>
+						<InstallTabs.Command>bun add @beacon/cli</InstallTabs.Command>
+					</InstallTabs.Panel>
 				</InstallTabs.Option>
-				<InstallTabs.Option value="pnpm" label="pnpm">
-					pnpm add @beacon/cli
+				<InstallTabs.Option value="pnpm">
+					<InstallTabs.Label>pnpm</InstallTabs.Label>
+					<InstallTabs.Panel>
+						<InstallTabs.Command>pnpm add @beacon/cli</InstallTabs.Command>
+					</InstallTabs.Panel>
 				</InstallTabs.Option>
 			</InstallTabs>
 		</div>

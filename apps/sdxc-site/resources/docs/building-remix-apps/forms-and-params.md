@@ -130,28 +130,27 @@ export function NewTeamPage(handle: Handle<Props>) {
 
 		return (
 			<Form method="post" issues={handle.props.issues}>
+				<TextField name="name" defaultValue={value("name")} required>
+					<TextField.Label>Team name</TextField.Label>
+				</TextField>
 				<TextField
-					label="Team name"
-					name="name"
-					defaultValue={value("name")}
-					required
-				/>
-				<TextField
-					label="Billing email"
 					name="billingEmail"
 					type="email"
 					defaultValue={value("billingEmail")}
 					required
-				/>
+				>
+					<TextField.Label>Billing email</TextField.Label>
+				</TextField>
 				<TextField
-					label="Seats"
 					name="seats"
 					type="number"
 					min={1}
 					max={50}
 					defaultValue={value("seats") || "1"}
 					required
-				/>
+				>
+					<TextField.Label>Seats</TextField.Label>
+				</TextField>
 				<Select name="plan" aria-label="Plan">
 					<Select.Option value="free" selected={value("plan") !== "team"}>
 						Free

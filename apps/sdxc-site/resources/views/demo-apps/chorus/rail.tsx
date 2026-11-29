@@ -254,9 +254,14 @@ export function FollowButton(handle: Handle<FollowButton.Props>) {
 					pressed: `Unfollow ${person.name}`,
 					failed: "Couldn't follow",
 				}}
-				pressedContent={<FollowLabel shown="Following" />}
-				unpressedContent={<FollowLabel shown="Follow" />}
-			/>
+			>
+				<OptimisticToggle.On>
+					<FollowLabel shown="Following" />
+				</OptimisticToggle.On>
+				<OptimisticToggle.Off>
+					<FollowLabel shown="Follow" />
+				</OptimisticToggle.Off>
+			</OptimisticToggle>
 		);
 	};
 }

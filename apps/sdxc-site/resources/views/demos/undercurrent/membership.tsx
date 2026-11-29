@@ -8,7 +8,7 @@
  */
 
 import { Link, LinkButton } from "@sdxc/ui";
-import { CheckRow, PricingBand } from "@sdxc/ui/landing";
+import { CheckList, CheckRow, LandingHeader, PricingBand } from "@sdxc/ui/landing";
 import { landingCtaChrome } from "@sdxc/ui/styles";
 
 import { renderNearView } from "~/resources/views/demos/near-view";
@@ -21,14 +21,11 @@ import { renderNearView } from "~/resources/views/demos/near-view";
  */
 export default function NewsletterMembership() {
 	return () => (
-		<PricingBand
-			id="membership"
-			mix={[renderNearView(813, 1112)]}
-			eyebrow="Membership"
-			title="Free to read, kept going by members"
-			columns={2}
-			description={
-				<>
+		<PricingBand id="membership" mix={[renderNearView(813, 1112)]} columns={2}>
+			<LandingHeader>
+				<LandingHeader.Eyebrow>Membership</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Free to read, kept going by members</LandingHeader.Title>
+				<LandingHeader.Description>
 					Every letter and every episode is free, and stays free. About{" "}
 					<strong>one reader in twelve</strong> pays for a membership, and that pays for the
 					recording trips.{" "}
@@ -36,49 +33,55 @@ export default function NewsletterMembership() {
 						Give a year to someone
 					</Link>
 					.
-				</>
-			}
-		>
-			<PricingBand.Plan
-				name="Reader"
-				price="Free"
-				description="The letter every other Thursday and the episode every other Sunday."
-				features={
-					<>
+				</LandingHeader.Description>
+			</LandingHeader>
+			<PricingBand.Plans>
+				<PricingBand.Plan>
+					<PricingBand.PlanHeader>
+						<PricingBand.Name>Reader</PricingBand.Name>
+					</PricingBand.PlanHeader>
+					<PricingBand.Price>Free</PricingBand.Price>
+					<PricingBand.Description>
+						The letter every other Thursday and the episode every other Sunday.
+					</PricingBand.Description>
+					<CheckList>
 						<CheckRow>Every letter, with the full archive</CheckRow>
 						<CheckRow>Every episode, chapters and transcript</CheckRow>
 						<CheckRow>Reply to any letter and Tove reads it</CheckRow>
-					</>
-				}
-				action={
-					<LinkButton href="#subscribe" color="neutral" mix={[landingCtaChrome()]}>
-						Subscribe free
-					</LinkButton>
-				}
-			/>
-			<PricingBand.Plan
-				name="Member"
-				price="$6"
-				period="a month, or $60 a year"
-				description="Everything free, plus the recordings we make on site."
-				features={
-					<>
+					</CheckList>
+					<PricingBand.Action>
+						<LinkButton href="#subscribe" color="neutral" mix={[landingCtaChrome()]}>
+							Subscribe free
+						</LinkButton>
+					</PricingBand.Action>
+				</PricingBand.Plan>
+				<PricingBand.Plan>
+					<PricingBand.PlanHeader>
+						<PricingBand.Name>Member</PricingBand.Name>
+					</PricingBand.PlanHeader>
+					<PricingBand.Price>
+						$6<PricingBand.Period>a month, or $60 a year</PricingBand.Period>
+					</PricingBand.Price>
+					<PricingBand.Description>
+						Everything free, plus the recordings we make on site.
+					</PricingBand.Description>
+					<CheckList>
 						<CheckRow>A field recording each month, 40 minutes</CheckRow>
 						<CheckRow>A private feed without sponsor reads</CheckRow>
 						<CheckRow>Your questions answered first in the mailbag</CheckRow>
 						<CheckRow>Cancel from any letter’s footer</CheckRow>
-					</>
-				}
-				action={
-					<LinkButton
-						href="/examples/newsletter/membership"
-						color="brand"
-						mix={[landingCtaChrome()]}
-					>
-						Become a member
-					</LinkButton>
-				}
-			/>
+					</CheckList>
+					<PricingBand.Action>
+						<LinkButton
+							href="/examples/newsletter/membership"
+							color="brand"
+							mix={[landingCtaChrome()]}
+						>
+							Become a member
+						</LinkButton>
+					</PricingBand.Action>
+				</PricingBand.Plan>
+			</PricingBand.Plans>
 		</PricingBand>
 	);
 }

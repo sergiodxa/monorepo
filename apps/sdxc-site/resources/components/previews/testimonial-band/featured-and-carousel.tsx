@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { TestimonialBand } from "@sdxc/ui/landing";
+import { LandingHeader, TestimonialBand } from "@sdxc/ui/landing";
 
 import { Wordmark } from "~/resources/components/demo-media";
 
@@ -39,23 +39,28 @@ const QUOTES = [
 ] as const;
 
 /** The source the page shows, matching the markup below. */
-const CODE = `<TestimonialBand
-	title="Teams that sleep through the night"
-	layout="carousel"
-	featured={
-		<TestimonialBand.Quote
-			variant="featured"
-			logo={<img src={northwind} alt="Northwind" />}
-			name="Ana Ruiz"
-			jobTitle="VP Engineering, Northwind"
-			href="/customers/northwind"
-		>
+const CODE = `<TestimonialBand layout="carousel">
+	<LandingHeader>
+		<LandingHeader.Title>Teams that sleep through the night</LandingHeader.Title>
+	</LandingHeader>
+	<TestimonialBand.Quote variant="featured">
+		<TestimonialBand.Logo>
+			<img src={northwind} alt="Northwind" />
+		</TestimonialBand.Logo>
+		<TestimonialBand.Text>
 			Alert noise fell <strong>by 83% in the first month</strong>, and nobody has been paged for a false positive since.
-		</TestimonialBand.Quote>
-	}
->
-	<TestimonialBand.Quote name="Ben Okafor" jobTitle="SRE, Voltage" avatar="BO" href="/customers/voltage">…</TestimonialBand.Quote>
-	…
+		</TestimonialBand.Text>
+		<TestimonialBand.Caption>
+			<TestimonialBand.Avatar>AR</TestimonialBand.Avatar>
+			<TestimonialBand.Name>Ana Ruiz</TestimonialBand.Name>
+			<TestimonialBand.JobTitle>VP Engineering, Northwind</TestimonialBand.JobTitle>
+		</TestimonialBand.Caption>
+		<TestimonialBand.Link href="/customers/northwind">Read the story</TestimonialBand.Link>
+	</TestimonialBand.Quote>
+	<TestimonialBand.Quotes>
+		<TestimonialBand.Quote>…</TestimonialBand.Quote>
+		…
+	</TestimonialBand.Quotes>
 </TestimonialBand>`;
 
 /** What the preview registry reads: the title, the source to show, and the band to draw. */
@@ -65,34 +70,38 @@ export default {
 	flush: true,
 	viewports: true,
 	render: () => (
-		<TestimonialBand
-			title="Teams that sleep through the night"
-			layout="carousel"
-			featured={
-				<TestimonialBand.Quote
-					variant="featured"
-					logo={<Wordmark name="Northwind" glyph="ring" />}
-					name="Ana Ruiz"
-					jobTitle="VP Engineering, Northwind"
-					avatar="AR"
-					href="#northwind"
-				>
+		<TestimonialBand layout="carousel">
+			<LandingHeader>
+				<LandingHeader.Title>Teams that sleep through the night</LandingHeader.Title>
+			</LandingHeader>
+			<TestimonialBand.Quote variant="featured">
+				<TestimonialBand.Logo>
+					<Wordmark name="Northwind" glyph="ring" />
+				</TestimonialBand.Logo>
+				<TestimonialBand.Text>
 					Alert noise fell <strong>by 83% in the first month</strong>, and nobody has been paged for
 					a false positive since.
-				</TestimonialBand.Quote>
-			}
-		>
-			{QUOTES.map(([name, jobTitle, initials, quote]) => (
-				<TestimonialBand.Quote
-					key={name}
-					name={name}
-					jobTitle={jobTitle}
-					avatar={initials}
-					href="#story"
-				>
-					{quote}
-				</TestimonialBand.Quote>
-			))}
+				</TestimonialBand.Text>
+				<TestimonialBand.Caption>
+					<TestimonialBand.Avatar>AR</TestimonialBand.Avatar>
+					<TestimonialBand.Name>Ana Ruiz</TestimonialBand.Name>
+					<TestimonialBand.JobTitle>VP Engineering, Northwind</TestimonialBand.JobTitle>
+				</TestimonialBand.Caption>
+				<TestimonialBand.Link href="#northwind">Read the story</TestimonialBand.Link>
+			</TestimonialBand.Quote>
+			<TestimonialBand.Quotes>
+				{QUOTES.map(([name, jobTitle, initials, quote]) => (
+					<TestimonialBand.Quote key={name}>
+						<TestimonialBand.Text>{quote}</TestimonialBand.Text>
+						<TestimonialBand.Caption>
+							<TestimonialBand.Avatar>{initials}</TestimonialBand.Avatar>
+							<TestimonialBand.Name>{name}</TestimonialBand.Name>
+							<TestimonialBand.JobTitle>{jobTitle}</TestimonialBand.JobTitle>
+						</TestimonialBand.Caption>
+						<TestimonialBand.Link href="#story">Read the story</TestimonialBand.Link>
+					</TestimonialBand.Quote>
+				))}
+			</TestimonialBand.Quotes>
 		</TestimonialBand>
 	),
 };

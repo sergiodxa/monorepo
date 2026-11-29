@@ -635,13 +635,14 @@ export function EventDialog(handle: Handle<EventDialog.Props>) {
 							<Dialog.Title id={`${id}-title`}>{isNew ? "New event" : "Edit event"}</Dialog.Title>
 						</Dialog.Header>
 						<TextField
-							label="Title"
 							name="title"
 							defaultValue={draft.title}
 							placeholder="Add a title"
 							maxLength={120}
-							errorMessage={issues.title}
-						/>
+						>
+							<TextField.Label>Title</TextField.Label>
+							<TextField.Error>{issues.title}</TextField.Error>
+						</TextField>
 						<fieldset
 							mix={[
 								raw({
@@ -695,17 +696,16 @@ export function EventDialog(handle: Handle<EventDialog.Props>) {
 									]}
 								>
 									<DateField
-										label={row.label}
 										name={row.date}
 										defaultValue={row.dateValue}
 										required={row.date === "date"}
-									/>
-									<TimeField
-										label="Time"
-										name={row.time}
-										defaultValue={row.timeValue}
-										errorMessage={row.issue}
-									/>
+									>
+										<DateField.Label>{row.label}</DateField.Label>
+									</DateField>
+									<TimeField name={row.time} defaultValue={row.timeValue}>
+										<TimeField.Label>Time</TimeField.Label>
+										<TimeField.Error>{row.issue}</TimeField.Error>
+									</TimeField>
 								</div>
 							))}
 							<label
@@ -929,12 +929,13 @@ export function EventDialog(handle: Handle<EventDialog.Props>) {
 							</div>
 						</fieldset>
 						<TextField
-							label="Location"
 							name="location"
 							defaultValue={draft.location}
 							placeholder="Add a room or a link"
 							maxLength={120}
-						/>
+						>
+							<TextField.Label>Location</TextField.Label>
+						</TextField>
 						<div mix={[raw({ display: "grid", gap: "0.375rem" })]}>
 							<Label htmlFor={`${id}-notes`}>Notes</Label>
 							<TextArea

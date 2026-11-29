@@ -74,17 +74,13 @@ const PROMISES = [
 export default function MarginPrivacy() {
 	return () => (
 		<LandingSection id="privacy" tone="tinted" mix={[renderNearView(662, 1505)]}>
-			<LandingHeader
-				eyebrow="Privacy"
-				layout="split"
-				description={
-					<>
-						A recording of your team is the most sensitive thing you will upload this week. Here is
-						every copy Margin keeps, and <strong>none of it is used to train a model</strong>.
-					</>
-				}
-			>
-				Where your meeting goes
+			<LandingHeader layout="split">
+				<LandingHeader.Eyebrow>Privacy</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Where your meeting goes</LandingHeader.Title>
+				<LandingHeader.Description>
+					A recording of your team is the most sensitive thing you will upload this week. Here is
+					every copy Margin keeps, and <strong>none of it is used to train a model</strong>.
+				</LandingHeader.Description>
 			</LandingHeader>
 			<table
 				aria-label="What Margin stores, where, and for how long"

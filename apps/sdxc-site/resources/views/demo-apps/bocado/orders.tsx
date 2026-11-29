@@ -287,7 +287,11 @@ export function TrackingPage(handle: Handle<TrackingPage.Props>) {
 							>
 								Order status
 							</h2>
-							<OrderSteps steps={[...STEPS]} current={progress.step.id} />
+							<OrderSteps steps={STEPS.map((step) => step.id)} current={progress.step.id}>
+								{STEPS.map((step) => (
+									<OrderSteps.Step step={step.id}>{step.label}</OrderSteps.Step>
+								))}
+							</OrderSteps>
 						</section>
 						<section
 							aria-labelledby="bocado-receipt"

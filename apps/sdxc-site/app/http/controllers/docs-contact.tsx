@@ -97,18 +97,22 @@ async function renderContactPage(view: ContactView, init?: ResponseInit) {
 				filterQuery={ctx.url.searchParams.get("filter")}
 				activePath={routes.docs.contact.index.href()}
 			>
-				<DocsPageHeader
-					crumbs={[
-						{ label: "Documentation", href: routes.docs.index.href() },
-						{ label: "Contact" },
-					]}
-					title={sent ? "Thanks, your message is on its way" : "Contact"}
-					description={
-						sent
+				<DocsPageHeader>
+					<DocsPageHeader.Crumbs>
+						<DocsPageHeader.Crumb href={routes.docs.index.href()}>
+							Documentation
+						</DocsPageHeader.Crumb>
+						<DocsPageHeader.Crumb current>Contact</DocsPageHeader.Crumb>
+					</DocsPageHeader.Crumbs>
+					<DocsPageHeader.Title>
+						{sent ? "Thanks, your message is on its way" : "Contact"}
+					</DocsPageHeader.Title>
+					<DocsPageHeader.Description>
+						{sent
 							? "The reply comes from a person, to the address you gave, usually within a few days."
-							: "Still stuck after reading the guides? Ask here and the reply goes to your inbox."
-					}
-				/>
+							: "Still stuck after reading the guides? Ask here and the reply goes to your inbox."}
+					</DocsPageHeader.Description>
+				</DocsPageHeader>
 
 				{sent ? (
 					<p mix={[m("2rem", 0, 0, 0), text("base")]}>
@@ -134,23 +138,21 @@ async function renderContactPage(view: ContactView, init?: ResponseInit) {
 								{NOTICES[state]}
 							</p>
 						) : null}
-						<TextField
-							name="name"
-							label="Name (optional)"
-							defaultValue={values.name}
-							autoComplete="name"
-						/>
+						<TextField name="name" defaultValue={values.name} autoComplete="name">
+							<TextField.Label>Name (optional)</TextField.Label>
+						</TextField>
 						<TextField
 							type="email"
 							name="email"
-							label="Email"
-							description="Where the reply should go."
 							defaultValue={values.email}
 							autoComplete="email"
 							required
 							color={errors.email ? "danger" : undefined}
-							errorMessage={errors.email}
-						/>
+						>
+							<TextField.Label>Email</TextField.Label>
+							<TextField.Description>Where the reply should go.</TextField.Description>
+							<TextField.Error>{errors.email}</TextField.Error>
+						</TextField>
 						<div mix={[vstack({ gap: 1.5, align: "stretch" })]}>
 							<Label htmlFor="docs-contact-message">Message</Label>
 							<TextArea

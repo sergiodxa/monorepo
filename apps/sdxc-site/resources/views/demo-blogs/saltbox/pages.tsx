@@ -39,6 +39,7 @@ import {
 } from "@sdxc/ui/blog";
 
 import type { DemoBlogPost } from "~/app/services/demo-blogs";
+import type { FilterItem } from "~/resources/components/filter-items";
 import type {
 	DemoBlogContext,
 	DemoBlogFeedView,
@@ -47,6 +48,7 @@ import type {
 } from "~/resources/views/demo-blogs";
 
 import { countKinds, countTags, groupByYear } from "~/app/services/demo-blogs";
+import { FilterItems } from "~/resources/components/filter-items";
 import {
 	ABOUT_PAGE,
 	ARCHIVE_PAGE,
@@ -130,7 +132,7 @@ function filterOptions(
 	type: string | null,
 	base: string,
 	joiner: "?" | "&",
-): FilterLinks.Item[] {
+): FilterItem[] {
 	return [
 		{
 			label: <FilterLabel label="Everything" count={posts.length} />,
@@ -170,7 +172,9 @@ function FeedPage(handle: Handle<FeedPage.Props>) {
 		let loop =
 			featured === null ? view.feed : view.feed.filter((post) => post.path !== featured.path);
 		let filter = (
-			<FilterLinks items={options} label="Filter posts by type" wrap mix={[filterLook()]} />
+			<FilterLinks aria-label="Filter posts by type" wrap mix={[filterLook()]}>
+				<FilterItems items={options} />
+			</FilterLinks>
 		);
 
 		return (
@@ -215,15 +219,7 @@ function Paging(handle: Handle<Paging.Props>) {
 		if (pageCount <= 1) return null;
 		return (
 			<Pager
-				label="Posts"
-				previous={
-					page < pageCount
-						? { href: pageHref(page + 1), label: "Older posts", rel: "next" }
-						: undefined
-				}
-				next={
-					page > 1 ? { href: pageHref(page - 1), label: "Newer posts", rel: "prev" } : undefined
-				}
+				aria-label="Posts"
 				mix={[
 					raw({
 						paddingBlockStart: "0.5rem",
@@ -233,7 +229,19 @@ function Paging(handle: Handle<Paging.Props>) {
 					}),
 				]}
 			>
-				Page {page} of {pageCount}
+				{page < pageCount ? (
+					<Pager.Previous href={pageHref(page + 1)} rel="next">
+						Older posts
+					</Pager.Previous>
+				) : null}
+				<Pager.Status>
+					Page {page} of {pageCount}
+				</Pager.Status>
+				{page > 1 ? (
+					<Pager.Next href={pageHref(page - 1)} rel="prev">
+						Newer posts
+					</Pager.Next>
+				) : null}
 			</Pager>
 		);
 	};
@@ -356,25 +364,7 @@ function PostFooter(handle: Handle<PostPage.Props>) {
 				<AuthorBox context={context} />
 
 				<Pager
-					label="Post navigation"
-					previous={
-						view.older
-							? {
-									href: context.href(view.older.path),
-									caption: neighbourCaption("Previous post", context, view.older, post),
-									label: view.older.title,
-								}
-							: undefined
-					}
-					next={
-						view.newer
-							? {
-									href: context.href(view.newer.path),
-									caption: neighbourCaption("Next post", context, view.newer, post),
-									label: view.newer.title,
-								}
-							: undefined
-					}
+					aria-label="Post navigation"
 					mix={[
 						raw({
 							"--ui-pager-link-inline-size": "100%",
@@ -383,7 +373,24 @@ function PostFooter(handle: Handle<PostPage.Props>) {
 							"--ui-pager-link-hover-border-color": "var(--ui-brand-border)",
 						}),
 					]}
-				/>
+				>
+					{view.older ? (
+						<Pager.Previous href={context.href(view.older.path)}>
+							<Pager.Caption>
+								{neighbourCaption("Previous post", context, view.older, post)}
+							</Pager.Caption>
+							<Pager.Label>{view.older.title}</Pager.Label>
+						</Pager.Previous>
+					) : null}
+					{view.newer ? (
+						<Pager.Next href={context.href(view.newer.path)}>
+							<Pager.Caption>
+								{neighbourCaption("Next post", context, view.newer, post)}
+							</Pager.Caption>
+							<Pager.Label>{view.newer.title}</Pager.Label>
+						</Pager.Next>
+					) : null}
+				</Pager>
 
 				{view.related.length > 0 ? <RelatedPosts posts={view.related} context={context} /> : null}
 
@@ -787,12 +794,9 @@ function ArchivePage(handle: Handle<ArchivePage.Props>) {
 						title="Archives"
 						description={`${posts.length} ${label}, newest first, by the month they went out.`}
 					>
-						<FilterLinks
-							items={options}
-							label="Filter the archive by type"
-							wrap
-							mix={[filterLook()]}
-						/>
+						<FilterLinks aria-label="Filter the archive by type" wrap mix={[filterLook()]}>
+							<FilterItems items={options} />
+						</FilterLinks>
 					</PageHeader>
 					<div data-slot="archive-list" mix={[vstack({ gap: 8, align: "stretch" })]}>
 						{groupByYear(posts).map((year) => (
@@ -998,12 +1002,9 @@ function SearchPage(handle: Handle<SearchPage.Props>) {
 					>
 						<SearchForm context={context} id="search-page-query" query={trimmed} />
 						{matches.length > 0 ? (
-							<FilterLinks
-								items={options}
-								label="Filter results by type"
-								wrap
-								mix={[filterLook()]}
-							/>
+							<FilterLinks aria-label="Filter results by type" wrap mix={[filterLook()]}>
+								<FilterItems items={options} />
+							</FilterLinks>
 						) : null}
 					</PageHeader>
 					{results.length > 0 ? (
@@ -1132,7 +1133,8 @@ function SubscribePage(handle: Handle<SubscribePage.Props>) {
 						description="One plain-text email at the start of each month, with everything I published in the last one. No tracking pixels, and one click to leave."
 					/>
 					{sent ? (
-						<Callout kind="tip" label="Almost there" data-slot="subscribe-confirmation">
+						<Callout kind="tip" data-slot="subscribe-confirmation">
+							<Callout.Title>Almost there</Callout.Title>
 							Check your inbox for a confirmation link. Nothing was sent, since Saltbox is a demo,
 							but this is where a real sign-up lands.
 						</Callout>

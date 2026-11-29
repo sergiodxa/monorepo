@@ -59,16 +59,13 @@ const REPLIES: readonly Reply[] = [
 export default function NewsletterLetters() {
 	return () => (
 		<LandingSection id="replies" ruled mix={[renderNearView(864, 1000)]}>
-			<LandingHeader
-				eyebrow="Replies"
-				description={
-					<>
-						Quoted with permission from replies to the letter.{" "}
-						<strong>We print the complaints too</strong>, when they are fair.
-					</>
-				}
-			>
-				What readers write back
+			<LandingHeader>
+				<LandingHeader.Eyebrow>Replies</LandingHeader.Eyebrow>
+				<LandingHeader.Title>What readers write back</LandingHeader.Title>
+				<LandingHeader.Description>
+					Quoted with permission from replies to the letter.{" "}
+					<strong>We print the complaints too</strong>, when they are fair.
+				</LandingHeader.Description>
 			</LandingHeader>
 			<ul mix={[m(0), p(0), raw({ listStyle: "none", marginBlockStart: "2.5rem" })]}>
 				{REPLIES.map((reply) => (

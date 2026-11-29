@@ -52,11 +52,13 @@ const VERDICT: Record<Row["favours"], string> = {
 export default function Compare() {
 	return () => (
 		<LandingSection id="compare" tone="plain" spacing="normal" mix={[renderNearView(900, 1074)]}>
-			<LandingHeader
-				eyebrow="08 · Compared"
-				description="What changed since Strata One, and the two rows where the first board is still the better buy."
-			>
-				Strata Two against Strata One
+			<LandingHeader>
+				<LandingHeader.Eyebrow>08 · Compared</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Strata Two against Strata One</LandingHeader.Title>
+				<LandingHeader.Description>
+					What changed since Strata One, and the two rows where the first board is still the better
+					buy.
+				</LandingHeader.Description>
 			</LandingHeader>
 			<div mix={[raw({ overflowX: "auto", paddingBlockStart: "1rem" })]}>
 				<table

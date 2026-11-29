@@ -10,11 +10,10 @@
 import type { Handle } from "remix/component";
 
 import { fg } from "@sdxc/u/color";
-import { opacity } from "@sdxc/u/effects";
+import { raw } from "@sdxc/u/general";
 import { gap, grid, gridTemplate, vstack } from "@sdxc/u/layout";
 import { media } from "@sdxc/u/responsive";
 import { m } from "@sdxc/u/size";
-import { focusVisible, hover } from "@sdxc/u/state";
 import { text, weight } from "@sdxc/u/typography";
 import { Chart } from "@sdxc/ui/app";
 
@@ -77,7 +76,7 @@ export default function PackageTrends(handle: Handle<PackageTrends.Props>) {
 						<Chart.Area
 							color={4}
 							markerCount={days.length}
-							parts={{ marker: [opacity(0), hover(opacity(100)), focusVisible(opacity(100))] }}
+							mix={[raw({ "--ui-chart-point-opacity": "0" })]}
 							points={jsdelivr.map((value, index) => ({
 								x: index,
 								y: value,
@@ -124,12 +123,7 @@ export default function PackageTrends(handle: Handle<PackageTrends.Props>) {
 						<Chart.Line
 							color={6}
 							markerCount={upgrades.length}
-							parts={{
-								marker:
-									upgrades.length > 1
-										? [opacity(0), hover(opacity(100)), focusVisible(opacity(100))]
-										: [],
-							}}
+							mix={[raw({ "--ui-chart-point-opacity": upgrades.length > 1 ? "0" : "1" })]}
 							points={upgrades.map((point, index) => ({
 								x: index,
 								y: point.share,

@@ -308,16 +308,18 @@ export default function StoriesPage(handle: Handle<StoriesPage.Props>) {
 								previousHref={previousHref}
 								nextHref={nextHref}
 								labels={{ previous: "Previous", next: "Next" }}
-								header={<GroupHeader group={group} current={current} />}
-								footer={
-									highlights ? undefined : (
+							>
+								<StoryViewer.Header>
+									<GroupHeader group={group} current={current} />
+								</StoryViewer.Header>
+								{highlights ? null : (
+									<StoryViewer.Footer>
 										<ReplyForm
 											group={group}
 											back={group.hrefs[current]!.slice(href().length + 1)}
 										/>
-									)
-								}
-							>
+									</StoryViewer.Footer>
+								)}
 								{group.segments.map((entry, index) => {
 									let near = position === at && (index === current || index === current + 1);
 									return (

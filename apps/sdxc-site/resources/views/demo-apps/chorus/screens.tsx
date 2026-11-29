@@ -209,7 +209,10 @@ export function BookmarksScreen(handle: Handle<{ state: VisitorState; now: numbe
 				header={<TitleBar title="Saved" subtitle={`@${ME.handle}`} />}
 			>
 				{saved.length === 0 ? (
-					<Empty kind="first-run" icon={<BookmarkIcon />}>
+					<Empty kind="first-run">
+						<Empty.Icon>
+							<BookmarkIcon />
+						</Empty.Icon>
 						<Empty.Title>Save posts for later</Empty.Title>
 						<Empty.Description>
 							Press the bookmark on any post to keep it here. Only you can see what you save.

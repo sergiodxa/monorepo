@@ -161,7 +161,10 @@ function notFound(): DemoAppScreen {
 		status: 404,
 		body: (
 			<ChorusColumn current="none" header={<TitleBar title="Not found" back={href()} />}>
-				<Empty icon={<CompassIcon />}>
+				<Empty>
+					<Empty.Icon>
+						<CompassIcon />
+					</Empty.Icon>
 					<Empty.Title>This page doesn't exist</Empty.Title>
 					<Empty.Description>
 						The post may have been deleted, or the link is mistyped. Your timeline is one click

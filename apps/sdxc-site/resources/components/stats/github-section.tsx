@@ -9,10 +9,9 @@
 import type { Handle } from "remix/component";
 
 import { fg } from "@sdxc/u/color";
-import { opacity } from "@sdxc/u/effects";
+import { raw } from "@sdxc/u/general";
 import { gap, grid, gridTemplate, vstack } from "@sdxc/u/layout";
 import { media } from "@sdxc/u/responsive";
-import { focusVisible, hover } from "@sdxc/u/state";
 import { text, weight } from "@sdxc/u/typography";
 import { Link } from "@sdxc/ui";
 import { Chart, Table } from "@sdxc/ui/app";
@@ -30,8 +29,8 @@ const NUMBER_FORMAT = new Intl.NumberFormat("en-US");
 /** One day in milliseconds, for counting back thirty days from the read. */
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** The marker styling that keeps each day's tooltip target invisible until pointed at. */
-const HOVER_MARKERS = [opacity(0), hover(opacity(100)), focusVisible(opacity(100))];
+/** Series styling that keeps each day's tooltip target invisible until pointed at. */
+const HOVER_MARKERS = [raw({ "--ui-chart-point-opacity": "0" })];
 
 /**
  * The running star total for every day from the first star through the day of the read, so
@@ -134,22 +133,34 @@ function GitHubBody(handle: Handle<GitHubBody.Props>) {
 		return (
 			<div mix={vstack({ gap: 8, align: "stretch" })}>
 				<StatStrip>
-					<StatStrip.Item label="Stars">
-						{snapshot.stars ? NUMBER_FORMAT.format(starTotal) : "—"}
+					<StatStrip.Item>
+						<StatStrip.Figure>
+							{snapshot.stars ? NUMBER_FORMAT.format(starTotal) : "—"}
+						</StatStrip.Figure>
+						<StatStrip.Label>Stars</StatStrip.Label>
 					</StatStrip.Item>
-					<StatStrip.Item label="Stars, last 30 days">
-						{snapshot.stars ? NUMBER_FORMAT.format(starsLast30) : "—"}
+					<StatStrip.Item>
+						<StatStrip.Figure>
+							{snapshot.stars ? NUMBER_FORMAT.format(starsLast30) : "—"}
+						</StatStrip.Figure>
+						<StatStrip.Label>Stars, last 30 days</StatStrip.Label>
 					</StatStrip.Item>
 					{traffic ? (
-						<StatStrip.Item label="Views / uniques, last 14 days">
-							{NUMBER_FORMAT.format(traffic.views14.count)} /{" "}
-							{NUMBER_FORMAT.format(traffic.views14.uniques)}
+						<StatStrip.Item>
+							<StatStrip.Figure>
+								{NUMBER_FORMAT.format(traffic.views14.count)} /{" "}
+								{NUMBER_FORMAT.format(traffic.views14.uniques)}
+							</StatStrip.Figure>
+							<StatStrip.Label>Views / uniques, last 14 days</StatStrip.Label>
 						</StatStrip.Item>
 					) : null}
 					{traffic ? (
-						<StatStrip.Item label="Clones / uniques, last 14 days">
-							{NUMBER_FORMAT.format(traffic.clones14.count)} /{" "}
-							{NUMBER_FORMAT.format(traffic.clones14.uniques)}
+						<StatStrip.Item>
+							<StatStrip.Figure>
+								{NUMBER_FORMAT.format(traffic.clones14.count)} /{" "}
+								{NUMBER_FORMAT.format(traffic.clones14.uniques)}
+							</StatStrip.Figure>
+							<StatStrip.Label>Clones / uniques, last 14 days</StatStrip.Label>
 						</StatStrip.Item>
 					) : null}
 				</StatStrip>
@@ -167,7 +178,7 @@ function GitHubBody(handle: Handle<GitHubBody.Props>) {
 							<Chart.Area
 								color={3}
 								markerCount={history.days.length}
-								parts={{ marker: HOVER_MARKERS }}
+								mix={HOVER_MARKERS}
 								points={history.totals.map((value, index) => ({
 									x: index,
 									y: value,
@@ -238,7 +249,7 @@ function TrafficPlot(handle: Handle<TrafficPlot.Props>) {
 				<Chart.Area
 					color={1}
 					markerCount={series.days.length}
-					parts={{ marker: HOVER_MARKERS }}
+					mix={HOVER_MARKERS}
 					points={series.views.map((entry, index) => ({
 						x: index,
 						y: entry.count,
@@ -248,7 +259,7 @@ function TrafficPlot(handle: Handle<TrafficPlot.Props>) {
 				<Chart.Line
 					color={2}
 					markerCount={series.days.length}
-					parts={{ marker: HOVER_MARKERS }}
+					mix={HOVER_MARKERS}
 					points={series.clones.map((entry, index) => ({
 						x: index,
 						y: entry.count,

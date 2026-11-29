@@ -12,42 +12,58 @@ import { text } from "@sdxc/u/typography";
 import { DocsPageHeader, PageActions } from "@sdxc/ui/docs";
 
 /** The source the page shows, matching the markup below. */
-const CODE = `<DocsPageHeader
-	crumbsLabel="Breadcrumb"
-	crumbs={[{ label: "Docs", href: "/docs" }, { label: "Packages" }, { label: "@sdxc/result" }]}
-	title="@sdxc/result"
-	mono
-	description="Return failures as values, so every caller sees the error it has to handle."
-	notice={<PlanNotice>Available on every plan</PlanNotice>}
-	updated={{ label: "Last updated", date: "2026-10-12", text: "Oct 12, 2026" }}
-	actions={<PageActions markdownHref="/docs/result.md" labels={labels} links={links} />}
-/>`;
+const CODE = `<DocsPageHeader>
+	<DocsPageHeader.Crumbs aria-label="Breadcrumb">
+		<DocsPageHeader.Crumb href="/docs">Docs</DocsPageHeader.Crumb>
+		<DocsPageHeader.Crumb>Packages</DocsPageHeader.Crumb>
+		<DocsPageHeader.Crumb current>@sdxc/result</DocsPageHeader.Crumb>
+	</DocsPageHeader.Crumbs>
+	<DocsPageHeader.Title mono>@sdxc/result</DocsPageHeader.Title>
+	<DocsPageHeader.Description>
+		Return failures as values, so every caller sees the error it has to handle.
+	</DocsPageHeader.Description>
+	<PlanNotice>Available on every plan</PlanNotice>
+	<DocsPageHeader.Meta>
+		<DocsPageHeader.Updated>
+			Last updated <time dateTime="2026-10-12">Oct 12, 2026</time>
+		</DocsPageHeader.Updated>
+		<PageActions>…</PageActions>
+	</DocsPageHeader.Meta>
+</DocsPageHeader>`;
 
 /** What the preview registry reads: the source to show, and the markup to draw. */
 export default {
 	code: CODE,
 	render: () => (
-		<DocsPageHeader
-			crumbsLabel="Breadcrumb"
-			crumbs={[{ label: "Docs", href: "#docs" }, { label: "Packages" }, { label: "@sdxc/result" }]}
-			title="@sdxc/result"
-			mono
-			description="Return failures as values, so every caller sees the error it has to handle."
-			notice={<p mix={[m(0), text("sm"), fg("neutral.muted")]}>Works in Workers, Bun and Node.</p>}
-			updated={{ label: "Last updated", date: "2026-10-12", text: "Oct 12, 2026" }}
-			actions={
-				<PageActions
-					menuId="preview-header-actions"
-					markdownHref="#result.md"
-					labels={{
-						copy: "Copy page",
-						copied: "Copied",
-						failed: "Could not copy the page",
-						more: "More ways to use this page",
-					}}
-					links={[{ label: "View as Markdown", href: "#result.md" }]}
-				/>
-			}
-		/>
+		<DocsPageHeader>
+			<DocsPageHeader.Crumbs aria-label="Breadcrumb">
+				<DocsPageHeader.Crumb href="#docs">Docs</DocsPageHeader.Crumb>
+				<DocsPageHeader.Crumb>Packages</DocsPageHeader.Crumb>
+				<DocsPageHeader.Crumb current>@sdxc/result</DocsPageHeader.Crumb>
+			</DocsPageHeader.Crumbs>
+			<DocsPageHeader.Title mono>@sdxc/result</DocsPageHeader.Title>
+			<DocsPageHeader.Description>
+				Return failures as values, so every caller sees the error it has to handle.
+			</DocsPageHeader.Description>
+			<p mix={[m(0), text("sm"), fg("neutral.muted")]}>Works in Workers, Bun and Node.</p>
+			<DocsPageHeader.Meta>
+				<DocsPageHeader.Updated>
+					Last updated <time dateTime="2026-10-12">Oct 12, 2026</time>
+				</DocsPageHeader.Updated>
+				<PageActions>
+					<PageActions.Copy href="#result.md" copied="Copied" failed="Could not copy the page">
+						Copy page
+					</PageActions.Copy>
+					<PageActions.More aria-label="More ways to use this page" />
+					<PageActions.Menu aria-label="More ways to use this page">
+						<PageActions.Link href="#result.md">
+							<PageActions.LinkText>
+								<PageActions.LinkTitle>View as Markdown</PageActions.LinkTitle>
+							</PageActions.LinkText>
+						</PageActions.Link>
+					</PageActions.Menu>
+				</PageActions>
+			</DocsPageHeader.Meta>
+		</DocsPageHeader>
 	),
 };

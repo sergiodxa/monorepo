@@ -7,11 +7,17 @@
  */
 
 import { m } from "@sdxc/u/size";
-import { UiPath } from "@sdxc/ui/docs";
+import { UiLabel, UiPath } from "@sdxc/ui/docs";
 
 /** The source the page shows, matching the markup below. */
 const CODE = `<p>
-	Go to <UiPath items={["Settings", "Notifications", "Add channel"]} /> and pick Slack.
+	Go to{" "}
+	<UiPath>
+		<UiLabel>Settings</UiLabel>
+		<UiLabel>Notifications</UiLabel>
+		<UiLabel>Add channel</UiLabel>
+	</UiPath>{" "}
+	and pick Slack.
 </p>`;
 
 /** What the preview registry reads: the source to show, and the markup to draw. */
@@ -19,7 +25,13 @@ export default {
 	code: CODE,
 	render: () => (
 		<p mix={[m(0)]}>
-			Go to <UiPath items={["Settings", "Notifications", "Add channel"]} /> and pick Slack.
+			Go to{" "}
+			<UiPath>
+				<UiLabel>Settings</UiLabel>
+				<UiLabel>Notifications</UiLabel>
+				<UiLabel>Add channel</UiLabel>
+			</UiPath>{" "}
+			and pick Slack.
 		</p>
 	),
 };

@@ -24,6 +24,7 @@ import type { DemoBlogPost } from "~/app/services/demo-blogs";
 import type { DemoBlogContext, DemoBlogFeedView, DemoBlogView } from "~/resources/views/demo-blogs";
 
 import { countKinds, countTags, groupByYear, listSeries } from "~/app/services/demo-blogs";
+import { FilterItems } from "~/resources/components/filter-items";
 import {
 	ABOUT_PAGE,
 	ARCHIVE_PAGE,
@@ -150,18 +151,17 @@ function FeedPage(handle: Handle<FeedPage.Props>) {
 				<WithRail
 					main={
 						<div mix={[vstack({ gap: 6, align: "stretch" })]}>
-							<FilterLinks
-								label="Filter by type"
-								wrap
-								mix={[inkFilters()]}
-								items={kindFilters(
-									context,
-									view.type,
-									countKinds(site, posts),
-									posts.length,
-									(type) => (type === null ? href() : `${href()}?type=${type}`),
-								)}
-							/>
+							<FilterLinks aria-label="Filter by type" wrap mix={[inkFilters()]}>
+								<FilterItems
+									items={kindFilters(
+										context,
+										view.type,
+										countKinds(site, posts),
+										posts.length,
+										(type) => (type === null ? href() : `${href()}?type=${type}`),
+									)}
+								/>
+							</FilterLinks>
 							<IndexList posts={view.feed} context={context} />
 							<IndexPager page={view.page} pageCount={view.pageCount} pageHref={view.pageHref} />
 						</div>
@@ -464,18 +464,18 @@ function ArchivePage(handle: Handle<ArchivePage.Props>) {
 					</dl>
 				</Masthead>
 				<div mix={[vstack({ gap: 8, align: "stretch" })]}>
-					<FilterLinks
-						label="Filter by type"
-						wrap
-						mix={[inkFilters()]}
-						items={kindFilters(
-							context,
-							type,
-							countKinds(site, context.posts),
-							context.posts.length,
-							(next) => (next === null ? href(ARCHIVE_PAGE) : `${href(ARCHIVE_PAGE)}?type=${next}`),
-						)}
-					/>
+					<FilterLinks aria-label="Filter by type" wrap mix={[inkFilters()]}>
+						<FilterItems
+							items={kindFilters(
+								context,
+								type,
+								countKinds(site, context.posts),
+								context.posts.length,
+								(next) =>
+									next === null ? href(ARCHIVE_PAGE) : `${href(ARCHIVE_PAGE)}?type=${next}`,
+							)}
+						/>
+					</FilterLinks>
 					<IndexList posts={posts} context={context} />
 				</div>
 			</Container>
@@ -684,18 +684,17 @@ function SearchPage(handle: Handle<SearchPage.Props>) {
 					}
 					return (
 						<div data-slot="plinth-search-results" mix={[vstack({ gap: 6, align: "stretch" })]}>
-							<FilterLinks
-								label="Filter by type"
-								wrap
-								mix={[inkFilters()]}
-								items={kindFilters(
-									context,
-									type,
-									countKinds(context.site, matches),
-									matches.length,
-									(next) => (next === null ? base : `${base}&type=${next}`),
-								)}
-							/>
+							<FilterLinks aria-label="Filter by type" wrap mix={[inkFilters()]}>
+								<FilterItems
+									items={kindFilters(
+										context,
+										type,
+										countKinds(context.site, matches),
+										matches.length,
+										(next) => (next === null ? base : `${base}&type=${next}`),
+									)}
+								/>
+							</FilterLinks>
 							<IndexList posts={results} context={context} years={false} />
 						</div>
 					);
@@ -767,7 +766,8 @@ function SubscribePage(handle: Handle<SubscribePage.Props>) {
 				/>
 				<div data-slot="plinth-subscribe" mix={[vstack({ gap: 6, align: "stretch" })]}>
 					{sent ? (
-						<Callout kind="tip" label="Almost there" data-slot="plinth-subscribe-confirmation">
+						<Callout kind="tip" data-slot="plinth-subscribe-confirmation">
+							<Callout.Title>Almost there</Callout.Title>
 							Check your inbox for a confirmation link. Nothing was sent, since Plinth is a demo,
 							but this is where a real sign-up lands.
 						</Callout>

@@ -32,9 +32,10 @@ const CODE = `<Diff labels={{ copied: "Copied" }}>
 		deletions={4}
 		hunks={hunks}
 		viewed
-		viewedControl={<OptimisticToggle action="/acme/delta/pull/412/files/viewed" name="viewed" pressed … />}
 		labels={fileLabels}
-	/>
+	>
+		<OptimisticToggle action="/acme/delta/pull/412/files/viewed" name="viewed" pressed … />
+	</Diff.File>
 	<Diff.File path="src/lexer/index.ts" status="modified" additions={1} deletions={1} hunks={indexHunks} language="ts" labels={fileLabels} />
 </Diff>`;
 
@@ -65,10 +66,11 @@ export default {
 						language="ts"
 						viewed
 						commentHref={commentHref}
-						menu={<MoreMenu />}
-						viewedControl={<ViewedToggle path="src/lexer/identifier.ts" viewed />}
 						labels={FILE_LABELS}
-					/>
+					>
+						<MoreMenu />
+						<ViewedToggle path="src/lexer/identifier.ts" viewed />
+					</Diff.File>
 					<Diff.File
 						id="preview-diff-index"
 						path="src/lexer/index.ts"
@@ -78,10 +80,11 @@ export default {
 						hunks={indexHunks()}
 						language="ts"
 						commentHref={commentHref}
-						menu={<MoreMenu />}
-						viewedControl={<ViewedToggle path="src/lexer/index.ts" viewed={false} />}
 						labels={FILE_LABELS}
-					/>
+					>
+						<MoreMenu />
+						<ViewedToggle path="src/lexer/index.ts" viewed={false} />
+					</Diff.File>
 				</Diff>
 			</div>
 		);

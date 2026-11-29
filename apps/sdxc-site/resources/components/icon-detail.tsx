@@ -116,18 +116,31 @@ export default function IconDetail(handle: Handle<IconDetail.Props>) {
 				</div>
 
 				<CodeBlock
-					title="By component"
 					language="tsx"
 					labels={CODE_LABELS}
 					code={`import { ${icon.component} } from "@sdxc/icons";\n\n<${icon.component} ${attributes} />`}
-				/>
+				>
+					<CodeBlock.Header>
+						<CodeBlock.Title>By component</CodeBlock.Title>
+						<CodeBlock.Copy />
+					</CodeBlock.Header>
+				</CodeBlock>
 				<CodeBlock
-					title="By name"
 					language="tsx"
 					labels={CODE_LABELS}
 					code={`import { Icon } from "@sdxc/icons";\n\n<Icon name="${icon.name}" ${attributes} />`}
-				/>
-				<CodeBlock title="SVG" language="html" labels={CODE_LABELS} code={svg} />
+				>
+					<CodeBlock.Header>
+						<CodeBlock.Title>By name</CodeBlock.Title>
+						<CodeBlock.Copy />
+					</CodeBlock.Header>
+				</CodeBlock>
+				<CodeBlock language="html" labels={CODE_LABELS} code={svg}>
+					<CodeBlock.Header>
+						<CodeBlock.Title>SVG</CodeBlock.Title>
+						<CodeBlock.Copy />
+					</CodeBlock.Header>
+				</CodeBlock>
 
 				<p mix={[m(0), text("sm"), fg("neutral.muted")]}>
 					Drawn by the Lucide contributors.{" "}

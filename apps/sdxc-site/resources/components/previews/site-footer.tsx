@@ -14,44 +14,52 @@ import { Button, HeadingScope, Input } from "@sdxc/ui";
 import { SiteFooter } from "@sdxc/ui/landing";
 
 /** The source the page shows, matching the markup below. */
-const CODE = `<SiteFooter
-	brand={<a href="/" aria-label="Keel home"><KeelLogo /></a>}
-	tagline="Usage-based billing for API companies, from the first metered event to the paid invoice."
-	newsletter={
-		<form action="/newsletter" method="post">
-			<label>
-				<span mix={[visuallyHidden()]}>Email address</span>
-				<Input type="email" name="email" placeholder="you@company.com" required />
-			</label>
-			<Button type="submit" color="neutral">Subscribe</Button>
-		</form>
-	}
-	columns={[
-		{ title: "Product", links: [{ label: "Metering", href: "/metering" }, …] },
-		{ title: "Developers", links: […] },
-		{ title: "Company", links: […] },
-		{ title: "Resources", links: […] },
-		{ title: "Legal", links: […] },
-	]}
-	social={
-		<>
-			<a href="/community" aria-label="Community forum"><MessagesSquareIcon /></a>
-			<a href="/feed.xml" aria-label="RSS feed"><RssIcon /></a>
-			<a href="mailto:hello@keel.dev" aria-label="Email us"><MailIcon /></a>
-		</>
-	}
-	legal={
-		<>
+const CODE = `<SiteFooter>
+	<SiteFooter.Label>Footer</SiteFooter.Label>
+	<SiteFooter.Brand>
+		<SiteFooter.Mark>
+			<a href="/" aria-label="Keel home"><KeelLogo /></a>
+		</SiteFooter.Mark>
+		<SiteFooter.Tagline>
+			Usage-based billing for API companies, from the first metered event to the paid invoice.
+		</SiteFooter.Tagline>
+		<SiteFooter.Newsletter>
+			<form action="/newsletter" method="post">
+				<label>
+					<span mix={[visuallyHidden()]}>Email address</span>
+					<Input type="email" name="email" placeholder="you@company.com" required />
+				</label>
+				<Button type="submit" color="neutral">Subscribe</Button>
+			</form>
+		</SiteFooter.Newsletter>
+	</SiteFooter.Brand>
+	<SiteFooter.Columns>
+		<SiteFooter.Column>
+			<SiteFooter.ColumnTitle>Product</SiteFooter.ColumnTitle>
+			<SiteFooter.ColumnList>
+				<SiteFooter.ColumnLink href="/metering">Metering</SiteFooter.ColumnLink>
+				…
+			</SiteFooter.ColumnList>
+		</SiteFooter.Column>
+		…
+	</SiteFooter.Columns>
+	<SiteFooter.Bottom>
+		<SiteFooter.Legal>
 			<p>© 2026 Keel, Inc.</p>
 			<a href="/privacy">Privacy</a>
 			<a href="/terms">Terms</a>
-		</>
-	}
-	wordmark={<KeelWordmark />}
-/>`;
+		</SiteFooter.Legal>
+		<SiteFooter.Social>
+			<a href="/community" aria-label="Community forum"><MessagesSquareIcon /></a>
+			<a href="/feed.xml" aria-label="RSS feed"><RssIcon /></a>
+			<a href="mailto:hello@keel.dev" aria-label="Email us"><MailIcon /></a>
+		</SiteFooter.Social>
+	</SiteFooter.Bottom>
+	<SiteFooter.Wordmark><KeelWordmark /></SiteFooter.Wordmark>
+</SiteFooter>`;
 
 /** The five link columns a product footer carries. */
-const COLUMNS: SiteFooter.Column[] = [
+const COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
 	{
 		title: "Product",
 		links: [
@@ -105,54 +113,80 @@ export default {
 	viewports: true,
 	render: () => (
 		<HeadingScope>
-			<SiteFooter
-				brand={
-					<a
-						href="#top"
-						aria-label="Keel home"
-						mix={[
-							raw({
-								display: "inline-flex",
-								alignItems: "center",
-								gap: "0.5rem",
-								fontSize: "1.125rem",
-								fontWeight: "600",
-								color: "inherit",
-								textDecoration: "none",
-							}),
-						]}
-					>
-						<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-							<rect width="24" height="24" rx="6" fill="var(--ui-brand-bg-solid)" />
-							<path d="M7 6v12M7 12l9-6M7 12l9 6" stroke="white" stroke-width="2.5" fill="none" />
-						</svg>
-						Keel
-					</a>
-				}
-				tagline="Usage-based billing for API companies, from the first metered event to the paid invoice."
-				newsletter={
-					<form
-						action="#newsletter"
-						mix={[raw({ display: "flex", flexWrap: "wrap", gap: "0.5rem", alignItems: "center" })]}
-					>
-						<label mix={[raw({ display: "flex", flex: "1 1 12rem", minInlineSize: "0" })]}>
-							<span mix={[visuallyHidden()]}>Email address</span>
-							<Input
-								type="email"
-								name="email"
-								placeholder="you@company.com"
-								required
-								mix={[raw({ flex: "1", minInlineSize: "0" })]}
-							/>
-						</label>
-						<Button type="submit" color="neutral">
-							Subscribe
-						</Button>
-					</form>
-				}
-				columns={COLUMNS}
-				social={
-					<>
+			<SiteFooter>
+				<SiteFooter.Label>Footer</SiteFooter.Label>
+				<SiteFooter.Brand>
+					<SiteFooter.Mark>
+						<a
+							href="#top"
+							aria-label="Keel home"
+							mix={[
+								raw({
+									display: "inline-flex",
+									alignItems: "center",
+									gap: "0.5rem",
+									fontSize: "1.125rem",
+									fontWeight: "600",
+									color: "inherit",
+									textDecoration: "none",
+								}),
+							]}
+						>
+							<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+								<rect width="24" height="24" rx="6" fill="var(--ui-brand-bg-solid)" />
+								<path d="M7 6v12M7 12l9-6M7 12l9 6" stroke="white" stroke-width="2.5" fill="none" />
+							</svg>
+							Keel
+						</a>
+					</SiteFooter.Mark>
+					<SiteFooter.Tagline>
+						Usage-based billing for API companies, from the first metered event to the paid invoice.
+					</SiteFooter.Tagline>
+					<SiteFooter.Newsletter>
+						<form
+							action="#newsletter"
+							mix={[
+								raw({ display: "flex", flexWrap: "wrap", gap: "0.5rem", alignItems: "center" }),
+							]}
+						>
+							<label mix={[raw({ display: "flex", flex: "1 1 12rem", minInlineSize: "0" })]}>
+								<span mix={[visuallyHidden()]}>Email address</span>
+								<Input
+									type="email"
+									name="email"
+									placeholder="you@company.com"
+									required
+									mix={[raw({ flex: "1", minInlineSize: "0" })]}
+								/>
+							</label>
+							<Button type="submit" color="neutral">
+								Subscribe
+							</Button>
+						</form>
+					</SiteFooter.Newsletter>
+				</SiteFooter.Brand>
+				<SiteFooter.Columns>
+					{COLUMNS.map((column) => (
+						<SiteFooter.Column key={column.title}>
+							<SiteFooter.ColumnTitle>{column.title}</SiteFooter.ColumnTitle>
+							<SiteFooter.ColumnList>
+								{column.links.map((link) => (
+									<SiteFooter.ColumnLink key={link.href} href={link.href}>
+										{link.label}
+									</SiteFooter.ColumnLink>
+								))}
+							</SiteFooter.ColumnList>
+						</SiteFooter.Column>
+					))}
+				</SiteFooter.Columns>
+				<SiteFooter.Bottom>
+					<SiteFooter.Legal>
+						<p>© 2026 Keel, Inc.</p>
+						<a href="#privacy">Privacy</a>
+						<a href="#terms">Terms</a>
+						<a href="#cookies">Cookies</a>
+					</SiteFooter.Legal>
+					<SiteFooter.Social>
 						<a href="#community" aria-label="Community forum">
 							<MessagesSquareIcon />
 						</a>
@@ -162,17 +196,9 @@ export default {
 						<a href="#contact" aria-label="Email us">
 							<MailIcon />
 						</a>
-					</>
-				}
-				legal={
-					<>
-						<p>© 2026 Keel, Inc.</p>
-						<a href="#privacy">Privacy</a>
-						<a href="#terms">Terms</a>
-						<a href="#cookies">Cookies</a>
-					</>
-				}
-				wordmark={
+					</SiteFooter.Social>
+				</SiteFooter.Bottom>
+				<SiteFooter.Wordmark>
 					<svg viewBox="0 0 400 110">
 						<text
 							x="200"
@@ -186,8 +212,8 @@ export default {
 							keel
 						</text>
 					</svg>
-				}
-			/>
+				</SiteFooter.Wordmark>
+			</SiteFooter>
 		</HeadingScope>
 	),
 };

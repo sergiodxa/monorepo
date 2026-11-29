@@ -15,17 +15,23 @@ import { QuantityStepper } from "@sdxc/ui/commerce/quantity-stepper";
 /** The source the page shows. */
 const CODE = `<CartDrawer.Trigger drawer="bag" href="/cart" count={cart.count} label="Bag" />
 
-<CartDrawer
-	id="bag"
-	title="Your bag"
-	empty="Your bag is empty."
-	note={<p>You're €16.00 away from free shipping.</p>}
-	subtotal={<><span>Subtotal</span><span>€84.00</span></>}
-	checkoutHref="/checkout"
-	cartHref="/cart"
-	labels={{ checkout: "Checkout", viewCart: "View bag", close: "Close bag" }}
->
-	<ul>{cart.lines.map((line) => <CartLine … action={<QuantityStepper … />} />)}</ul>
+<CartDrawer id="bag" closeLabel="Close bag">
+	<CartDrawer.Title>Your bag</CartDrawer.Title>
+	{cart.lines.length === 0 ? (
+		<CartDrawer.Empty>Your bag is empty.</CartDrawer.Empty>
+	) : (
+		<>
+			<CartDrawer.Lines>
+				<ul>{cart.lines.map((line) => <CartLine>…</CartLine>)}</ul>
+			</CartDrawer.Lines>
+			<CartDrawer.Footer>
+				<CartDrawer.Note><p>You're €16.00 away from free shipping.</p></CartDrawer.Note>
+				<CartDrawer.Subtotal><span>Subtotal</span><span>€84.00</span></CartDrawer.Subtotal>
+				<CartDrawer.Checkout href="/checkout">Checkout</CartDrawer.Checkout>
+				<CartDrawer.ViewCart href="/cart">View bag</CartDrawer.ViewCart>
+			</CartDrawer.Footer>
+		</>
+	)}
 </CartDrawer>`;
 
 /** The bag's lines. */
@@ -43,52 +49,50 @@ export default {
 				Open the bag
 			</span>
 			<CartDrawer.Trigger drawer="preview-bag" href="#cart" count={2} label="Bag" />
-			<CartDrawer
-				id="preview-bag"
-				title="Your bag"
-				empty="Your bag is empty."
-				note={
-					<div mix={[raw({ display: "grid", gap: "0.375rem", fontSize: "0.8125rem" })]}>
-						<span>You're €16.00 away from free shipping.</span>
-						<meter
-							value={84}
-							max={100}
-							aria-label="Progress to free shipping"
-							mix={[raw({ inlineSize: "100%" })]}
-						/>
-					</div>
-				}
-				subtotal={
-					<>
+			<CartDrawer id="preview-bag" closeLabel="Close bag">
+				<CartDrawer.Title>Your bag</CartDrawer.Title>
+				<CartDrawer.Lines>
+					<ul>
+						{LINES.map((line) => (
+							<CartLine>
+								<CartLine.Name>{line.name}</CartLine.Name>
+								<CartLine.Details>{line.details}</CartLine.Details>
+								<CartLine.Price>{line.price}</CartLine.Price>
+								<CartLine.Action>
+									<QuantityStepper
+										action="#line"
+										value={line.qty}
+										labels={{
+											fewer: `One fewer ${line.name}`,
+											more: `One more ${line.name}`,
+											remove: `Remove ${line.name}`,
+											count: `${line.qty} of ${line.name}`,
+										}}
+									/>
+								</CartLine.Action>
+							</CartLine>
+						))}
+					</ul>
+				</CartDrawer.Lines>
+				<CartDrawer.Footer>
+					<CartDrawer.Note>
+						<div mix={[raw({ display: "grid", gap: "0.375rem", fontSize: "0.8125rem" })]}>
+							<span>You're €16.00 away from free shipping.</span>
+							<meter
+								value={84}
+								max={100}
+								aria-label="Progress to free shipping"
+								mix={[raw({ inlineSize: "100%" })]}
+							/>
+						</div>
+					</CartDrawer.Note>
+					<CartDrawer.Subtotal>
 						<span>Subtotal</span>
 						<span>€84.00</span>
-					</>
-				}
-				checkoutHref="#checkout"
-				cartHref="#cart"
-				labels={{ checkout: "Checkout", viewCart: "View bag", close: "Close bag" }}
-			>
-				<ul>
-					{LINES.map((line) => (
-						<CartLine
-							name={line.name}
-							details={line.details}
-							price={line.price}
-							action={
-								<QuantityStepper
-									action="#line"
-									value={line.qty}
-									labels={{
-										fewer: `One fewer ${line.name}`,
-										more: `One more ${line.name}`,
-										remove: `Remove ${line.name}`,
-										count: `${line.qty} of ${line.name}`,
-									}}
-								/>
-							}
-						/>
-					))}
-				</ul>
+					</CartDrawer.Subtotal>
+					<CartDrawer.Checkout href="#checkout">Checkout</CartDrawer.Checkout>
+					<CartDrawer.ViewCart href="#cart">View bag</CartDrawer.ViewCart>
+				</CartDrawer.Footer>
 			</CartDrawer>
 		</div>
 	),

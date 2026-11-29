@@ -210,37 +210,35 @@ export function PastSponsors(handle: Handle<PastSponsors.Props>) {
 					without them.
 				</p>
 
-				<SponsorWall
-					mix={[is("100%"), raw({ marginBlockStart: "1rem" })]}
-					actions={
-						<>
-							<LinkButton href={SPONSOR_PROFILE_HREF} color="brand" rel="noreferrer">
-								<HeartIcon size={16} aria-hidden="true" />
-								Sponsor on GitHub
-							</LinkButton>
-							<LinkButton
-								href="https://ko-fi.com/sergiodxa"
-								variant="outline"
-								color="neutral"
-								rel="noreferrer"
-							>
-								Give once on Ko-fi
-							</LinkButton>
-						</>
-					}
-				>
+				<SponsorWall mix={[is("100%"), raw({ marginBlockStart: "1rem" })]}>
 					<SponsorWall.Individuals>
-						{sponsors.map((sponsor) => (
-							<SponsorWall.Person
-								key={sponsor.login}
-								href={sponsor.url}
-								name={sponsor.name}
-								src={sponsor.avatarUrl}
-								size="sm"
-								rel="noreferrer"
-							/>
-						))}
+						<SponsorWall.People>
+							{sponsors.map((sponsor) => (
+								<SponsorWall.Person
+									key={sponsor.login}
+									href={sponsor.url}
+									name={sponsor.name}
+									src={sponsor.avatarUrl}
+									size="sm"
+									rel="noreferrer"
+								/>
+							))}
+						</SponsorWall.People>
 					</SponsorWall.Individuals>
+					<SponsorWall.Actions>
+						<LinkButton href={SPONSOR_PROFILE_HREF} color="brand" rel="noreferrer">
+							<HeartIcon size={16} aria-hidden="true" />
+							Sponsor on GitHub
+						</LinkButton>
+						<LinkButton
+							href="https://ko-fi.com/sergiodxa"
+							variant="outline"
+							color="neutral"
+							rel="noreferrer"
+						>
+							Give once on Ko-fi
+						</LinkButton>
+					</SponsorWall.Actions>
 				</SponsorWall>
 			</SectionBlock>
 		);

@@ -81,16 +81,13 @@ export function RuntimesChapter() {
 		<LandingSection id="runtimes" ruled mix={[renderNearView(417, 718)]}>
 			<Split lean="media">
 				<Split.Copy>
-					<LandingHeader
-						eyebrow="examples/"
-						description={
-							<>
-								A schema is a value you import. <code>safeParse</code> returns the typed value or a
-								list of issues, <strong>never throws</strong>, and reads the same in every server.
-							</>
-						}
-					>
-						One schema, every server
+					<LandingHeader>
+						<LandingHeader.Eyebrow>examples/</LandingHeader.Eyebrow>
+						<LandingHeader.Title>One schema, every server</LandingHeader.Title>
+						<LandingHeader.Description>
+							A schema is a value you import. <code>safeParse</code> returns the typed value or a
+							list of issues, <strong>never throws</strong>, and reads the same in every server.
+						</LandingHeader.Description>
 					</LandingHeader>
 					<CheckList>
 						<CheckRow>Implements Standard Schema v1</CheckRow>
@@ -99,17 +96,26 @@ export function RuntimesChapter() {
 					</CheckList>
 				</Split.Copy>
 				<Split.Media bleed="end">
-					<CodeStage
-						variant="code"
-						lineNumbers
-						name="plumb-runtimes"
-						tabs={[
-							{ label: "remix.ts", content: REMIX, language: "ts" },
-							{ label: "hono.ts", content: HONO, language: "ts" },
-							{ label: "next.ts", content: NEXT, language: "ts" },
-							{ label: "worker.js", content: WORKER, language: "js" },
-						]}
-					/>
+					<CodeStage variant="code" lineNumbers name="plumb-runtimes" language="ts">
+						<CodeStage.Header>
+							<CodeStage.Tabs>
+								<CodeStage.Tab value="remix" defaultChecked>
+									remix.ts
+								</CodeStage.Tab>
+								<CodeStage.Tab value="hono">hono.ts</CodeStage.Tab>
+								<CodeStage.Tab value="next">next.ts</CodeStage.Tab>
+								<CodeStage.Tab value="worker">worker.js</CodeStage.Tab>
+							</CodeStage.Tabs>
+						</CodeStage.Header>
+						<CodeStage.Panels>
+							<CodeStage.Panel value="remix">{REMIX}</CodeStage.Panel>
+							<CodeStage.Panel value="hono">{HONO}</CodeStage.Panel>
+							<CodeStage.Panel value="next">{NEXT}</CodeStage.Panel>
+							<CodeStage.Panel value="worker" language="js">
+								{WORKER}
+							</CodeStage.Panel>
+						</CodeStage.Panels>
+					</CodeStage>
 				</Split.Media>
 			</Split>
 		</LandingSection>

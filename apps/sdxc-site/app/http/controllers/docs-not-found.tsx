@@ -21,13 +21,12 @@ import DocsLayout from "~/resources/layouts/docs";
 import DocumentLayout from "~/resources/layouts/document";
 import routes from "~/routes/web";
 
-/** The 404's words. */
-const LABELS: DocsNotFound.Labels = {
-	eyebrow: "404",
-	title: "Page not found",
-	body: "No documentation page answers to this address. Search for what it names, or start from one of these.",
-	linksTitle: "Start from one of these",
-};
+/** A page the 404 offers to start from, with the line on what it gets the reader. */
+interface StartLink {
+	title: string;
+	href: string;
+	description?: string;
+}
 
 /** How many of the newcomer's guides the 404 offers after the way back. */
 const START_LINKS = 3;
@@ -44,7 +43,7 @@ const START_LINKS = 3;
 export default async function docsNotFound(ctx: AppContext, tree: NavTree) {
 	let path = ctx.url.pathname;
 	let guides = (await listStartGuides()).slice(0, START_LINKS);
-	let links: DocsNotFound.Link[] = [
+	let links: StartLink[] = [
 		{ title: `Back to ${tree.label}`, href: tree.href },
 		...guides
 			.map((guide) => ({
@@ -64,11 +63,17 @@ export default async function docsNotFound(ctx: AppContext, tree: NavTree) {
 			siteFooter={false}
 		>
 			<DocsLayout tree={tree} filterQuery={ctx.url.searchParams.get("filter")} activePath="">
-				<DocsNotFound
-					path={path}
-					labels={LABELS}
-					links={links}
-					search={
+				<DocsNotFound>
+					<DocsNotFound.Header>
+						<DocsNotFound.Eyebrow>404</DocsNotFound.Eyebrow>
+						<DocsNotFound.Title>Page not found</DocsNotFound.Title>
+						<DocsNotFound.Body>
+							No documentation page answers to this address. Search for what it names, or start from
+							one of these.
+						</DocsNotFound.Body>
+						<DocsNotFound.Path>{path}</DocsNotFound.Path>
+					</DocsNotFound.Header>
+					<DocsNotFound.Search>
 						<SearchField aria-label="Search the documentation">
 							<form
 								method="get"
@@ -87,8 +92,21 @@ export default async function docsNotFound(ctx: AppContext, tree: NavTree) {
 								</Button>
 							</form>
 						</SearchField>
-					}
-				/>
+					</DocsNotFound.Search>
+					<DocsNotFound.Links>
+						<DocsNotFound.LinksTitle>Start from one of these</DocsNotFound.LinksTitle>
+						<DocsNotFound.List>
+							{links.map((link) => (
+								<DocsNotFound.Link key={link.href} href={link.href}>
+									<DocsNotFound.LinkTitle>{link.title}</DocsNotFound.LinkTitle>
+									{link.description ? (
+										<DocsNotFound.LinkDescription>{link.description}</DocsNotFound.LinkDescription>
+									) : null}
+								</DocsNotFound.Link>
+							))}
+						</DocsNotFound.List>
+					</DocsNotFound.Links>
+				</DocsNotFound>
 			</DocsLayout>
 		</DocumentLayout>,
 		{ status: 404 },

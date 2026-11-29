@@ -19,10 +19,17 @@ import { PhoneFan, PhoneFrame, screenCorners } from "@sdxc/ui/landing";
 const CODE = `<PhoneFan
 	label="Three screens of Rooftree"
 	pauseLabel="Pause the phone animation"
-	start={<PhoneFrame>…</PhoneFrame>}
-	front={<PhoneFrame>…</PhoneFrame>}
-	end={<PhoneFrame>…</PhoneFrame>}
-/>`;
+>
+	<PhoneFan.Start>
+		<PhoneFrame>…</PhoneFrame>
+	</PhoneFan.Start>
+	<PhoneFan.Front>
+		<PhoneFrame>…</PhoneFrame>
+	</PhoneFan.Front>
+	<PhoneFan.End>
+		<PhoneFrame>…</PhoneFrame>
+	</PhoneFan.End>
+</PhoneFan>`;
 
 /**
  * A tall phone screen with a quiet title and a tinted body, clipped to the bezel.
@@ -68,13 +75,17 @@ export default {
 	viewports: true,
 	render: () => (
 		<div mix={[is("full"), raw({ maxInlineSize: "36rem", marginInline: "auto" })]}>
-			<PhoneFan
-				label="Three screens of Rooftree"
-				pauseLabel="Pause the phone animation"
-				start={Screen("Lists", "color-mix(in oklch, var(--ui-brand-bg-solid) 18%, transparent)")}
-				front={Screen("Today", "color-mix(in oklch, var(--ui-brand-bg-solid) 28%, transparent)")}
-				end={Screen("Meals", "color-mix(in oklch, var(--ui-brand-bg-solid) 14%, transparent)")}
-			/>
+			<PhoneFan label="Three screens of Rooftree" pauseLabel="Pause the phone animation">
+				<PhoneFan.Start>
+					{Screen("Lists", "color-mix(in oklch, var(--ui-brand-bg-solid) 18%, transparent)")}
+				</PhoneFan.Start>
+				<PhoneFan.Front>
+					{Screen("Today", "color-mix(in oklch, var(--ui-brand-bg-solid) 28%, transparent)")}
+				</PhoneFan.Front>
+				<PhoneFan.End>
+					{Screen("Meals", "color-mix(in oklch, var(--ui-brand-bg-solid) 14%, transparent)")}
+				</PhoneFan.End>
+			</PhoneFan>
 		</div>
 	),
 };

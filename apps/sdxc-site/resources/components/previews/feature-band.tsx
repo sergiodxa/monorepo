@@ -16,7 +16,7 @@ import { m, p } from "@sdxc/u/size";
 import { when } from "@sdxc/u/state";
 import { font, text, weight } from "@sdxc/u/typography";
 import { Badge, HeadingScope } from "@sdxc/ui";
-import { FeatureBand, ProductFrame, StepList, TabbedStage } from "@sdxc/ui/landing";
+import { FeatureBand, LandingHeader, ProductFrame, StepList, TabbedStage } from "@sdxc/ui/landing";
 
 /** One row a framed panel lists: a name, a mono detail line and a status badge. */
 interface Row {
@@ -76,37 +76,51 @@ const ESCALATION: Row[] = [
 const CODE = `<FeatureBand
 	layout="stage"
 	id="how-it-works"
-	eyebrow="How it works"
-	title="From a failed probe to the right phone"
-	description="Every alert is <strong>confirmed from two regions</strong> before it pages anyone."
+	stageLabel="From a failed probe to the right phone"
 >
-	<TabbedStage.Item
-		value="watch"
-		label="Watch every endpoint"
-		description="Probes in six regions check each URL every thirty seconds."
-		defaultChecked
-	>
-		<Panel title="Monitors" rows={MONITORS} />
+	<LandingHeader>
+		<LandingHeader.Eyebrow>How it works</LandingHeader.Eyebrow>
+		<LandingHeader.Title>From a failed probe to the right phone</LandingHeader.Title>
+		<LandingHeader.Description>
+			Every alert is <strong>confirmed from two regions</strong> before it pages anyone.
+		</LandingHeader.Description>
+	</LandingHeader>
+	<FeatureBand.Body>
+	<TabbedStage.Item value="watch" defaultChecked>
+		<TabbedStage.Tab>
+			<TabbedStage.Label>Watch every endpoint</TabbedStage.Label>
+			<TabbedStage.Description>
+				Probes in six regions check each URL every thirty seconds.
+			</TabbedStage.Description>
+		</TabbedStage.Tab>
+		<TabbedStage.Panel>
+			<Panel title="Monitors" rows={MONITORS} />
+		</TabbedStage.Panel>
 	</TabbedStage.Item>
-	<TabbedStage.Item value="confirm" label="Confirm before paging" description="…">
-		<Panel title="checkout.beacon.dev" rows={PROBES} />
-	</TabbedStage.Item>
-	<TabbedStage.Item value="page" label="Page the right person" description="…">
-		<Panel title="Incident #2114" rows={ESCALATION} />
-	</TabbedStage.Item>
+	<TabbedStage.Item value="confirm">…</TabbedStage.Item>
+	<TabbedStage.Item value="page">…</TabbedStage.Item>
+	</FeatureBand.Body>
 </FeatureBand>
 
-<FeatureBand
-	layout="timeline"
-	tone="tinted"
-	eyebrow="Incident timeline"
-	title="One incident, start to finish"
-	description="Seventeen minutes from the first 503 to the all-clear on the status page."
->
-	<StepList.Item meta="14:02 UTC" title="Checkout starts failing">…</StepList.Item>
-	<StepList.Item meta="14:04 UTC" title="Ana acknowledges">…</StepList.Item>
-	<StepList.Item meta="14:11 UTC" title="Status page updated">…</StepList.Item>
-	<StepList.Item meta="14:19 UTC" title="Back to green">…</StepList.Item>
+<FeatureBand layout="timeline" tone="tinted">
+	<LandingHeader>
+		<LandingHeader.Eyebrow>Incident timeline</LandingHeader.Eyebrow>
+		<LandingHeader.Title>One incident, start to finish</LandingHeader.Title>
+		<LandingHeader.Description>
+			Seventeen minutes from the first 503 to the all-clear on the status page.
+		</LandingHeader.Description>
+	</LandingHeader>
+	<FeatureBand.Body>
+	<StepList.Item>
+		<StepList.Meta>14:02 UTC</StepList.Meta>
+		<StepList.Title>Checkout starts failing</StepList.Title>
+		<StepList.Body>…</StepList.Body>
+		<StepList.Media>
+			<Panel title="checkout.beacon.dev" rows={PROBES} />
+		</StepList.Media>
+	</StepList.Item>
+	…
+	</FeatureBand.Body>
 </FeatureBand>`;
 
 /**
@@ -127,27 +141,36 @@ interface PanelProps {
  */
 function Panel(handle: Handle<PanelProps>) {
 	return () => (
-		<ProductFrame lights title={handle.props.title} url="app.beacon.dev">
-			<ul mix={[raw({ listStyle: "none" }), m(0), p(0)]}>
-				{handle.props.rows.map((row) => (
-					<li
-						key={row.name}
-						mix={[
-							hstack({ gap: 3, align: "center", justify: "between" }),
-							p(3.5, 5),
-							when("& + &", raw({ borderBlockStart: "1px solid var(--ui-landing-hairline)" })),
-						]}
-					>
-						<span mix={[vstack({ gap: 0.5, align: "start" })]}>
-							<span mix={[text("sm"), weight("semibold"), fg("neutral.emphasis")]}>{row.name}</span>
-							<span mix={[font("mono"), text("xs"), fg("neutral.muted")]}>{row.detail}</span>
-						</span>
-						<Badge color={row.color} variant="secondary">
-							{row.status}
-						</Badge>
-					</li>
-				))}
-			</ul>
+		<ProductFrame>
+			<ProductFrame.Chrome>
+				<ProductFrame.Lights />
+				<ProductFrame.Title>{handle.props.title}</ProductFrame.Title>
+				<ProductFrame.Url>app.beacon.dev</ProductFrame.Url>
+			</ProductFrame.Chrome>
+			<ProductFrame.Body>
+				<ul mix={[raw({ listStyle: "none" }), m(0), p(0)]}>
+					{handle.props.rows.map((row) => (
+						<li
+							key={row.name}
+							mix={[
+								hstack({ gap: 3, align: "center", justify: "between" }),
+								p(3.5, 5),
+								when("& + &", raw({ borderBlockStart: "1px solid var(--ui-landing-hairline)" })),
+							]}
+						>
+							<span mix={[vstack({ gap: 0.5, align: "start" })]}>
+								<span mix={[text("sm"), weight("semibold"), fg("neutral.emphasis")]}>
+									{row.name}
+								</span>
+								<span mix={[font("mono"), text("xs"), fg("neutral.muted")]}>{row.detail}</span>
+							</span>
+							<Badge color={row.color} variant="secondary">
+								{row.status}
+							</Badge>
+						</li>
+					))}
+				</ul>
+			</ProductFrame.Body>
 		</ProductFrame>
 	);
 }
@@ -161,74 +184,101 @@ export default {
 			<FeatureBand
 				layout="stage"
 				id="how-it-works"
-				eyebrow="How it works"
-				title="From a failed probe to the right phone"
-				description={
-					<>
-						Every alert is <strong>confirmed from two regions</strong> before it pages anyone.
-					</>
-				}
+				stageLabel="From a failed probe to the right phone"
 			>
-				<TabbedStage.Item
-					value="watch"
-					label="Watch every endpoint"
-					description="Probes in six regions check each URL every thirty seconds."
-					defaultChecked
-				>
-					<Panel title="Monitors" rows={MONITORS} />
-				</TabbedStage.Item>
-				<TabbedStage.Item
-					value="confirm"
-					label="Confirm before paging"
-					description={
-						<>
-							A failure pages someone only when <strong>two regions agree</strong>, so one flaky
-							network stays quiet.
-						</>
-					}
-				>
-					<Panel title="checkout.beacon.dev" rows={PROBES} />
-				</TabbedStage.Item>
-				<TabbedStage.Item
-					value="page"
-					label="Page the right person"
-					description="Alerts follow the on-call rotation and escalate after five quiet minutes."
-				>
-					<Panel title="Incident #2114" rows={ESCALATION} />
-				</TabbedStage.Item>
+				<LandingHeader>
+					<LandingHeader.Eyebrow>How it works</LandingHeader.Eyebrow>
+					<LandingHeader.Title>From a failed probe to the right phone</LandingHeader.Title>
+					<LandingHeader.Description>
+						Every alert is <strong>confirmed from two regions</strong> before it pages anyone.
+					</LandingHeader.Description>
+				</LandingHeader>
+				<FeatureBand.Body>
+					<TabbedStage.Item value="watch" defaultChecked>
+						<TabbedStage.Tab>
+							<TabbedStage.Label>Watch every endpoint</TabbedStage.Label>
+							<TabbedStage.Description>
+								Probes in six regions check each URL every thirty seconds.
+							</TabbedStage.Description>
+						</TabbedStage.Tab>
+						<TabbedStage.Panel>
+							<Panel title="Monitors" rows={MONITORS} />
+						</TabbedStage.Panel>
+					</TabbedStage.Item>
+					<TabbedStage.Item value="confirm">
+						<TabbedStage.Tab>
+							<TabbedStage.Label>Confirm before paging</TabbedStage.Label>
+							<TabbedStage.Description>
+								A failure pages someone only when <strong>two regions agree</strong>, so one flaky
+								network stays quiet.
+							</TabbedStage.Description>
+						</TabbedStage.Tab>
+						<TabbedStage.Panel>
+							<Panel title="checkout.beacon.dev" rows={PROBES} />
+						</TabbedStage.Panel>
+					</TabbedStage.Item>
+					<TabbedStage.Item value="page">
+						<TabbedStage.Tab>
+							<TabbedStage.Label>Page the right person</TabbedStage.Label>
+							<TabbedStage.Description>
+								Alerts follow the on-call rotation and escalate after five quiet minutes.
+							</TabbedStage.Description>
+						</TabbedStage.Tab>
+						<TabbedStage.Panel>
+							<Panel title="Incident #2114" rows={ESCALATION} />
+						</TabbedStage.Panel>
+					</TabbedStage.Item>
+				</FeatureBand.Body>
 			</FeatureBand>
 
-			<FeatureBand
-				layout="timeline"
-				tone="tinted"
-				eyebrow="Incident timeline"
-				title="One incident, start to finish"
-				description="Seventeen minutes from the first 503 to the all-clear on the status page."
-			>
-				<StepList.Item
-					meta="14:02 UTC"
-					title="Checkout starts failing"
-					media={<Panel title="checkout.beacon.dev" rows={PROBES} />}
-				>
-					Probes in eu-west and us-east both see <strong>503s from checkout</strong>, so the failure
-					is confirmed three seconds after the first one.
-				</StepList.Item>
-				<StepList.Item
-					meta="14:04 UTC"
-					title="Ana acknowledges"
-					media={<Panel title="Incident #2114" rows={ESCALATION} />}
-				>
-					The page carries the failing regions, the response body and the deploy that went out at
-					13:58, so Ana starts with <strong>the likely cause</strong>.
-				</StepList.Item>
-				<StepList.Item meta="14:11 UTC" title="Status page updated">
-					Customers on the status page see “Checkout is failing for some card payments” and can
-					subscribe to updates.
-				</StepList.Item>
-				<StepList.Item meta="14:19 UTC" title="Back to green">
-					The rollback lands, all six regions pass, and subscribers get the all-clear with the
-					incident’s duration.
-				</StepList.Item>
+			<FeatureBand layout="timeline" tone="tinted">
+				<LandingHeader>
+					<LandingHeader.Eyebrow>Incident timeline</LandingHeader.Eyebrow>
+					<LandingHeader.Title>One incident, start to finish</LandingHeader.Title>
+					<LandingHeader.Description>
+						Seventeen minutes from the first 503 to the all-clear on the status page.
+					</LandingHeader.Description>
+				</LandingHeader>
+				<FeatureBand.Body>
+					<StepList.Item>
+						<StepList.Meta>14:02 UTC</StepList.Meta>
+						<StepList.Title>Checkout starts failing</StepList.Title>
+						<StepList.Body>
+							Probes in eu-west and us-east both see <strong>503s from checkout</strong>, so the
+							failure is confirmed three seconds after the first one.
+						</StepList.Body>
+						<StepList.Media>
+							<Panel title="checkout.beacon.dev" rows={PROBES} />
+						</StepList.Media>
+					</StepList.Item>
+					<StepList.Item>
+						<StepList.Meta>14:04 UTC</StepList.Meta>
+						<StepList.Title>Ana acknowledges</StepList.Title>
+						<StepList.Body>
+							The page carries the failing regions, the response body and the deploy that went out
+							at 13:58, so Ana starts with <strong>the likely cause</strong>.
+						</StepList.Body>
+						<StepList.Media>
+							<Panel title="Incident #2114" rows={ESCALATION} />
+						</StepList.Media>
+					</StepList.Item>
+					<StepList.Item>
+						<StepList.Meta>14:11 UTC</StepList.Meta>
+						<StepList.Title>Status page updated</StepList.Title>
+						<StepList.Body>
+							Customers on the status page see “Checkout is failing for some card payments” and can
+							subscribe to updates.
+						</StepList.Body>
+					</StepList.Item>
+					<StepList.Item>
+						<StepList.Meta>14:19 UTC</StepList.Meta>
+						<StepList.Title>Back to green</StepList.Title>
+						<StepList.Body>
+							The rollback lands, all six regions pass, and subscribers get the all-clear with the
+							incident’s duration.
+						</StepList.Body>
+					</StepList.Item>
+				</FeatureBand.Body>
 			</FeatureBand>
 		</HeadingScope>
 	),

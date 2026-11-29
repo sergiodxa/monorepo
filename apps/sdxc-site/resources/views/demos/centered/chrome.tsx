@@ -11,17 +11,20 @@ import { raw } from "@sdxc/u/general";
 import { DialogDismiss } from "@sdxc/ui";
 import { SiteFooter, SiteHeader } from "@sdxc/ui/landing";
 
-/** The header's sections, in page order. */
-const SECTIONS: SiteHeader.Link[] = [
-	{ href: "#curriculum", label: "Curriculum" },
-	{ href: "#instructor", label: "Instructor" },
-	{ href: "#work", label: "Student work" },
-	{ href: "#pricing", label: "Pricing" },
-	{ href: "#faq", label: "FAQ" },
-];
+/** A footer link and the section of this page it lands on. */
+interface FooterLink {
+	label: string;
+	href: string;
+}
+
+/** A footer column: a heading over its links. */
+interface FooterColumn {
+	title: string;
+	links: FooterLink[];
+}
 
 /** The footer's columns, each a title over links to this page's sections. */
-const COLUMNS: SiteFooter.Column[] = [
+const COLUMNS: FooterColumn[] = [
 	{
 		title: "The course",
 		links: [
@@ -97,8 +100,8 @@ export function CenteredLogo() {
 }
 
 /**
- * The header: wordmark, five sections from the `lg` container and the enrol call; below it
- * the sections fold into a sheet that closes when a link is followed.
+ * The header: wordmark, five sections in page order from the `lg` container and the enrol
+ * call; below it the sections fold into a sheet that closes when a link is followed.
  *
  * @returns The render function producing the header.
  */
@@ -106,15 +109,30 @@ export function CourseHeader() {
 	return () => (
 		<SiteHeader
 			id="course-header"
-			brand={<CenteredLogo />}
-			items={SECTIONS}
-			cta={{ href: "#pricing", label: "Enroll" }}
 			navLabel="Sections"
 			menuLabel="Open the section menu"
 			closeLabel="Close the section menu"
 			collapseAt="lg"
-			sheet={<DialogDismiss />}
-		/>
+		>
+			<SiteHeader.Brand>
+				<CenteredLogo />
+			</SiteHeader.Brand>
+			<SiteHeader.Nav>
+				<SiteHeader.Link href="#curriculum">Curriculum</SiteHeader.Link>
+				<SiteHeader.Link href="#instructor">Instructor</SiteHeader.Link>
+				<SiteHeader.Link href="#work">Student work</SiteHeader.Link>
+				<SiteHeader.Link href="#pricing">Pricing</SiteHeader.Link>
+				<SiteHeader.Link href="#faq">FAQ</SiteHeader.Link>
+			</SiteHeader.Nav>
+			<SiteHeader.Actions>
+				<SiteHeader.Action href="#pricing" variant="primary">
+					Enroll
+				</SiteHeader.Action>
+			</SiteHeader.Actions>
+			<SiteHeader.Sheet>
+				<DialogDismiss />
+			</SiteHeader.Sheet>
+		</SiteHeader>
 	);
 }
 
@@ -126,11 +144,33 @@ export function CourseHeader() {
  */
 export function CourseFooter() {
 	return () => (
-		<SiteFooter
-			brand={<CenteredLogo />}
-			tagline="Wheel-throwing, filmed close, taught in order. From a lump of clay to a lidded jar."
-			columns={COLUMNS}
-			legal="© 2026 Centered Studio. An invented course on sdxc.dev, for demonstration."
-		/>
+		<SiteFooter>
+			<SiteFooter.Label>Footer</SiteFooter.Label>
+			<SiteFooter.Brand>
+				<SiteFooter.Mark>
+					<CenteredLogo />
+				</SiteFooter.Mark>
+				<SiteFooter.Tagline>
+					Wheel-throwing, filmed close, taught in order. From a lump of clay to a lidded jar.
+				</SiteFooter.Tagline>
+			</SiteFooter.Brand>
+			<SiteFooter.Columns>
+				{COLUMNS.map((column) => (
+					<SiteFooter.Column>
+						<SiteFooter.ColumnTitle>{column.title}</SiteFooter.ColumnTitle>
+						<SiteFooter.ColumnList>
+							{column.links.map((link) => (
+								<SiteFooter.ColumnLink href={link.href}>{link.label}</SiteFooter.ColumnLink>
+							))}
+						</SiteFooter.ColumnList>
+					</SiteFooter.Column>
+				))}
+			</SiteFooter.Columns>
+			<SiteFooter.Bottom>
+				<SiteFooter.Legal>
+					© 2026 Centered Studio. An invented course on sdxc.dev, for demonstration.
+				</SiteFooter.Legal>
+			</SiteFooter.Bottom>
+		</SiteFooter>
 	);
 }

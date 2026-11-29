@@ -19,16 +19,21 @@ const CODE = `<GeoMap
 	center={[-32, 44]}
 	zoom={11}
 	basemap={{ kind: "geojson", data: island, ground: "water" }}
-	controls={["zoom", "fullscreen"]}
 	labels={labels}
 >
 	{stays.map((stay) => (
-		<GeoMap.Marker at={stay.at} label={stay.price} mapKey={stay.id} current={stay.id === selected}>
+		<GeoMap.Marker at={stay.at} mapKey={stay.id} current={stay.id === selected}>
+			{stay.price}
 			<GeoMap.Popup>
 				<StayCard stay={stay} />
 			</GeoMap.Popup>
 		</GeoMap.Marker>
 	))}
+	<GeoMap.Controls>
+		<GeoMap.ZoomIn aria-label="Zoom in" />
+		<GeoMap.ZoomOut aria-label="Zoom out" />
+		<GeoMap.Fullscreen aria-label="Full screen" />
+	</GeoMap.Controls>
 </GeoMap>`;
 
 /** The middle of the island. */
@@ -169,24 +174,14 @@ export default {
 				center={CENTER}
 				zoom={11}
 				basemap={{ kind: "geojson", data: ISLAND, ground: "water" }}
-				controls={["zoom", "fullscreen"]}
 				labels={{
-					zoomIn: "Zoom in",
-					zoomOut: "Zoom out",
-					reset: "Back to the island",
-					locate: "Show my location",
-					fullscreen: "Full screen",
 					cluster: "{count} stays",
 					gestureHint: "Use two fingers to move the map",
 				}}
 			>
 				{STAYS.map((stay) => (
-					<GeoMap.Marker
-						at={stay.at}
-						label={stay.price}
-						mapKey={stay.id}
-						current={stay.id === "lake"}
-					>
+					<GeoMap.Marker at={stay.at} mapKey={stay.id} current={stay.id === "lake"}>
+						{stay.price}
 						{stay.id === "lake" ? (
 							<GeoMap.Popup>
 								<div mix={[raw({ padding: "0.875rem 1rem", display: "grid", gap: "0.25rem" })]}>
@@ -200,6 +195,11 @@ export default {
 						) : null}
 					</GeoMap.Marker>
 				))}
+				<GeoMap.Controls>
+					<GeoMap.ZoomIn aria-label="Zoom in" />
+					<GeoMap.ZoomOut aria-label="Zoom out" />
+					<GeoMap.Fullscreen aria-label="Full screen" />
+				</GeoMap.Controls>
 			</GeoMap>
 		</div>
 	),

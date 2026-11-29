@@ -58,10 +58,11 @@ export default {
 						language="ts"
 						view="split"
 						commentHref={commentHref}
-						menu={<MoreMenu />}
-						viewedControl={<ViewedToggle path="src/lexer/identifier.ts" viewed={false} />}
 						labels={FILE_LABELS}
-					/>
+					>
+						<MoreMenu />
+						<ViewedToggle path="src/lexer/identifier.ts" viewed={false} />
+					</Diff.File>
 				</Diff>
 			</div>
 		);

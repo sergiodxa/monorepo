@@ -126,6 +126,36 @@ function card(context: ViewContext, instance: Instance): RemixNode {
 	);
 }
 
+namespace AgendaItem {
+	export interface Props {
+		context: ViewContext;
+		instance: Instance;
+		/** Draws the dot hatched, for an invitation not yet answered. */
+		tentative?: boolean;
+	}
+}
+
+/** One occurrence as an agenda row: its times, title and place, opening its card in a popover. */
+function AgendaItem(handle: Handle<AgendaItem.Props>) {
+	return () => {
+		let { context, instance, tentative } = handle.props;
+		let location = locationOf(instance.event);
+		return (
+			<Agenda.Event
+				data-id={instance.key}
+				color={eventColor(instance)}
+				tentative={tentative}
+				past={instance.end.getTime() < context.now.at}
+			>
+				<Agenda.Time>{formatTimes(instance, context.zone)}</Agenda.Time>
+				<Agenda.Title>{instance.event.title ?? ""}</Agenda.Title>
+				{location === undefined ? null : <Agenda.Detail>{location}</Agenda.Detail>}
+				<Agenda.Popover>{card(context, instance)}</Agenda.Popover>
+			</Agenda.Event>
+		);
+	};
+}
+
 /** The hour columns: the viewer's zone, then the second one, each read on a reference day. */
 function zoneColumns(context: ViewContext, days: string[], single: boolean): TimeGrid.Zone[] {
 	let reference = days.includes(context.today) ? context.today : (days[0] ?? context.today);
@@ -244,16 +274,19 @@ function Strip(handle: Handle<{ context: ViewContext; view: ViewId }>) {
 				locale={LOCALE}
 				today={context.today}
 				mix={[raw({ flex: "none", borderBlockEnd: "1px solid var(--ui-neutral-border)" })]}
-				days={Array.from({ length: 21 }, (_, index) => {
+			>
+				{Array.from({ length: 21 }, (_, index) => {
 					let date = shiftDate(first, index);
 					let count = counts.get(date) ?? 0;
-					return {
-						date,
-						href: viewHref(view === "week" ? "days" : view, date),
-						current: date === context.anchor,
-						note:
-							count === 0 ? undefined : (
-								<span aria-hidden="true" mix={[raw({ display: "flex", gap: "2px" })]}>
+					return (
+						<DayStrip.Day
+							date={date}
+							href={viewHref(view === "week" ? "days" : view, date)}
+							current={date === context.anchor}
+							label={count === 0 ? undefined : `${count} ${count === 1 ? "event" : "events"}`}
+						>
+							{count === 0 ? null : (
+								<DayStrip.Note mix={[raw({ gap: "2px" })]}>
 									{Array.from({ length: Math.min(count, 3) }, () => (
 										<span
 											mix={[
@@ -267,12 +300,12 @@ function Strip(handle: Handle<{ context: ViewContext; view: ViewId }>) {
 											]}
 										/>
 									))}
-								</span>
-							),
-						label: count === 0 ? undefined : `${count} ${count === 1 ? "event" : "events"}`,
-					};
+								</DayStrip.Note>
+							)}
+						</DayStrip.Day>
+					);
 				})}
-			/>
+			</DayStrip>
 		);
 	};
 }
@@ -514,24 +547,17 @@ export function MonthScreen(handle: Handle<{ context: ViewContext }>) {
 					<Agenda
 						id="sundial-month-day"
 						label={`Events on ${formatDay(context.anchor)}`}
-						days={[
-							{
-								date: context.anchor,
-								href: viewHref("day", context.anchor),
-								events: chosen.map((instance) => ({
-									id: instance.key,
-									title: instance.event.title ?? "",
-									time: formatTimes(instance, context.zone),
-									color: eventColor(instance),
-									detail: locationOf(instance.event),
-									popover: card(context, instance),
-									past: instance.end.getTime() < context.now.at,
-								})),
-							},
-						]}
 						today={context.today}
 						locale={LOCALE}
-					/>
+					>
+						<Agenda.Days>
+							<Agenda.Day date={context.anchor} href={viewHref("day", context.anchor)}>
+								{chosen.map((instance) => (
+									<AgendaItem context={context} instance={instance} />
+								))}
+							</Agenda.Day>
+						</Agenda.Days>
+					</Agenda>
 					{chosen.length === 0 ? (
 						<p
 							mix={[
@@ -595,20 +621,7 @@ export function AgendaScreen(handle: Handle<{ context: ViewContext }>) {
 			let date = first < context.anchor ? context.anchor : first;
 			byDay.set(date, [...(byDay.get(date) ?? []), instance]);
 		}
-		let days: Agenda.Day[] = [...byDay.keys()].sort().map((date) => ({
-			date,
-			href: viewHref("day", date),
-			events: (byDay.get(date) ?? []).map((instance) => ({
-				id: instance.key,
-				title: instance.event.title ?? "",
-				time: formatTimes(instance, context.zone),
-				color: eventColor(instance),
-				detail: locationOf(instance.event),
-				popover: card(context, instance),
-				tentative: rsvpOf(instance.event) === "pending" || rsvpOf(instance.event) === "maybe",
-				past: instance.end.getTime() < context.now.at,
-			})),
-		}));
+		let days = [...byDay.keys()].sort();
 		return (
 			<div
 				mix={[
@@ -618,11 +631,31 @@ export function AgendaScreen(handle: Handle<{ context: ViewContext }>) {
 				<Agenda
 					id="sundial-agenda"
 					label={`Agenda from ${formatDay(context.anchor)}`}
-					days={days}
 					today={context.today}
 					locale={LOCALE}
-					empty={<p>Nothing planned for the next two weeks.</p>}
-				/>
+				>
+					{days.length === 0 ? (
+						<Agenda.Empty>
+							<p>Nothing planned for the next two weeks.</p>
+						</Agenda.Empty>
+					) : (
+						<Agenda.Days>
+							{days.map((date) => (
+								<Agenda.Day date={date} href={viewHref("day", date)}>
+									{(byDay.get(date) ?? []).map((instance) => (
+										<AgendaItem
+											context={context}
+											instance={instance}
+											tentative={
+												rsvpOf(instance.event) === "pending" || rsvpOf(instance.event) === "maybe"
+											}
+										/>
+									))}
+								</Agenda.Day>
+							))}
+						</Agenda.Days>
+					)}
+				</Agenda>
 			</div>
 		);
 	};

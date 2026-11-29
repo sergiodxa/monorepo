@@ -7,8 +7,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EpisodePlayer } from "@sdxc/ui/landing";
-
 /** One episode as the list shows it. */
 export interface Episode {
 	number: number;
@@ -68,7 +66,7 @@ export const EPISODES: readonly Episode[] = [
 ];
 
 /** The latest episode's chapters, where the placeholder audio chimes. */
-export const LATEST_CHAPTERS: readonly EpisodePlayer.Chapter[] = [
+export const LATEST_CHAPTERS: readonly { start: number; title: string }[] = [
 	{ start: 0, title: "The shower on the ninth floor" },
 	{ start: 112, title: "What pressure means at a tap" },
 	{ start: 270, title: "The tower on Linden Hill" },
@@ -78,7 +76,7 @@ export const LATEST_CHAPTERS: readonly EpisodePlayer.Chapter[] = [
 ];
 
 /** The latest episode's transcript, one passage per change of speaker or chapter. */
-export const LATEST_TRANSCRIPT: readonly EpisodePlayer.Cue[] = [
+export const LATEST_TRANSCRIPT: readonly { start: number; speaker?: string; text: string }[] = [
 	{
 		start: 0,
 		speaker: "Tove",

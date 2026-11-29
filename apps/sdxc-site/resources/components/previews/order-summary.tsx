@@ -15,20 +15,33 @@ import { OrderSummary } from "@sdxc/ui/commerce/order-summary";
 import { PriceBreakdown } from "@sdxc/ui/travel/price-breakdown";
 
 /** The source the page shows. */
-const CODE = `<OrderSummary
-	collapsible
-	lines={<ul>{cart.lines.map((line) => <CartLine name={line.title} details={line.variant} price={line.price} />)}</ul>}
-	breakdown={
+const CODE = `<OrderSummary collapsible>
+	<OrderSummary.Toggle>
+		Show order summary<OrderSummary.Total>€84.15</OrderSummary.Total>
+	</OrderSummary.Toggle>
+	<OrderSummary.Heading>Order summary</OrderSummary.Heading>
+	<OrderSummary.Lines>
+		<ul>
+			{cart.lines.map((line) => (
+				<CartLine>
+					<CartLine.Name>{line.title}</CartLine.Name>
+					<CartLine.Details>{line.variant}</CartLine.Details>
+					<CartLine.Price>{line.price}</CartLine.Price>
+				</CartLine>
+			))}
+		</ul>
+	</OrderSummary.Lines>
+	<OrderSummary.Breakdown>
 		<PriceBreakdown>
-			<PriceBreakdown.Line label="Subtotal" amount="€84.00" />
-			<PriceBreakdown.Line label="Shipping" amount="€4.95" />
-			<PriceBreakdown.Line label="WALLS10" amount="€4.80" tone="discount" />
-			<PriceBreakdown.Total label="Total" amount="€84.15" />
+			<PriceBreakdown.Lines>
+				<PriceBreakdown.Line amount="€84.00">Subtotal</PriceBreakdown.Line>
+				<PriceBreakdown.Line amount="€4.95">Shipping</PriceBreakdown.Line>
+				<PriceBreakdown.Line amount="€4.80" tone="discount">WALLS10</PriceBreakdown.Line>
+				<PriceBreakdown.Total amount="€84.15">Total</PriceBreakdown.Total>
+			</PriceBreakdown.Lines>
 		</PriceBreakdown>
-	}
-	total="€84.15"
-	labels={{ show: "Show order summary", heading: "Order summary" }}
-/>`;
+	</OrderSummary.Breakdown>
+</OrderSummary>`;
 
 /** A framed print, drawn as a mount and a wash of colour. */
 function Print(handle: Handle<{ color: string }>) {
@@ -49,37 +62,46 @@ export default {
 	code: CODE,
 	render: () => (
 		<div mix={[raw({ inlineSize: "100%", maxInlineSize: "24rem" })]}>
-			<OrderSummary
-				collapsible
-				lines={
+			<OrderSummary collapsible>
+				<OrderSummary.Toggle>
+					Show order summary<OrderSummary.Total>€84.15</OrderSummary.Total>
+				</OrderSummary.Toggle>
+				<OrderSummary.Heading>Order summary</OrderSummary.Heading>
+				<OrderSummary.Lines>
 					<ul>
-						<CartLine
-							name="Tidepool"
-							details="50×70 · Oak frame"
-							price="€64.00"
-							media={<Print color="oklch(0.62 0.09 220)" />}
-							mediaBackground="oklch(0.93 0.02 80)"
-						/>
-						<CartLine
-							name="Fern study"
-							details={<FulfilmentNote kind="download">Instant download</FulfilmentNote>}
-							price="€20.00"
-							media={<Print color="oklch(0.6 0.11 150)" />}
-							mediaBackground="oklch(0.93 0.02 80)"
-						/>
+						<CartLine>
+							<CartLine.Media background="oklch(0.93 0.02 80)">
+								<Print color="oklch(0.62 0.09 220)" />
+							</CartLine.Media>
+							<CartLine.Name>Tidepool</CartLine.Name>
+							<CartLine.Details>50×70 · Oak frame</CartLine.Details>
+							<CartLine.Price>€64.00</CartLine.Price>
+						</CartLine>
+						<CartLine>
+							<CartLine.Media background="oklch(0.93 0.02 80)">
+								<Print color="oklch(0.6 0.11 150)" />
+							</CartLine.Media>
+							<CartLine.Name>Fern study</CartLine.Name>
+							<CartLine.Details>
+								<FulfilmentNote kind="download">Instant download</FulfilmentNote>
+							</CartLine.Details>
+							<CartLine.Price>€20.00</CartLine.Price>
+						</CartLine>
 					</ul>
-				}
-				breakdown={
+				</OrderSummary.Lines>
+				<OrderSummary.Breakdown>
 					<PriceBreakdown>
-						<PriceBreakdown.Line label="Subtotal" amount="€84.00" />
-						<PriceBreakdown.Line label="Shipping" amount="€4.95" />
-						<PriceBreakdown.Line label="WALLS10" amount="€4.80" tone="discount" />
-						<PriceBreakdown.Total label="Total" amount="€84.15" />
+						<PriceBreakdown.Lines>
+							<PriceBreakdown.Line amount="€84.00">Subtotal</PriceBreakdown.Line>
+							<PriceBreakdown.Line amount="€4.95">Shipping</PriceBreakdown.Line>
+							<PriceBreakdown.Line amount="€4.80" tone="discount">
+								WALLS10
+							</PriceBreakdown.Line>
+							<PriceBreakdown.Total amount="€84.15">Total</PriceBreakdown.Total>
+						</PriceBreakdown.Lines>
 					</PriceBreakdown>
-				}
-				total="€84.15"
-				labels={{ show: "Show order summary", heading: "Order summary" }}
-			/>
+				</OrderSummary.Breakdown>
+			</OrderSummary>
 		</div>
 	),
 };

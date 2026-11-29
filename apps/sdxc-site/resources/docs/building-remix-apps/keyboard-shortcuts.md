@@ -184,14 +184,18 @@ export const Inbox = clientEntry(
 					</Modal.Header>
 					<ShortcutList>
 						{INBOX_SHORTCUTS.map((shortcut) => (
-							<ShortcutList.Item
-								key={shortcut.combo}
-								keys={keyComboGlyphs(
-									shortcut.combo,
-									handle.props.apple,
-								)}
-							>
-								{shortcut.label}
+							<ShortcutList.Item key={shortcut.combo}>
+								<ShortcutList.Action>
+									{shortcut.label}
+								</ShortcutList.Action>
+								<ShortcutList.Keys>
+									{keyComboGlyphs(
+										shortcut.combo,
+										handle.props.apple,
+									).map((key) => (
+										<ShortcutList.Key>{key}</ShortcutList.Key>
+									))}
+								</ShortcutList.Keys>
 							</ShortcutList.Item>
 						))}
 					</ShortcutList>

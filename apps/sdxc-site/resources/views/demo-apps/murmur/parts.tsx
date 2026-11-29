@@ -22,16 +22,6 @@ import type { Album, Artist, Playlist, Track } from "./data";
 import { albumArt, artistArt, playlistArt } from "./art";
 import { actionHref, addedLabel, artistName, findAlbum, findArtist, href } from "./data";
 
-/** The labels the track table reads, the same on every screen. */
-const TRACK_LABELS: TrackList.Labels = {
-	index: "#",
-	title: "Title",
-	album: "Album",
-	added: "Date added",
-	duration: "Duration",
-	playing: "Now playing",
-};
-
 /** The shelf paging buttons' names. */
 const SHELF_LABELS = { previous: "Scroll back", next: "Scroll forward" };
 
@@ -325,41 +315,60 @@ export function Tracks(handle: Handle<Tracks.Props>) {
 		} = handle.props;
 		return (
 			<div data-track-context={context}>
-				<TrackList
-					labels={TRACK_LABELS}
-					columns={{ album, added: added !== undefined }}
-					header={header}
-				>
-					{tracks.map((track, index) => {
-						let source = findAlbum(track.album);
-						let rowContext = single ? `track:${track.id}` : context;
-						return (
-							<TrackList.Row
-								data-track-id={track.id}
-								index={index + 1}
-								title={track.title}
-								artists={<ArtistLinks ids={track.artists} />}
-								explicit={track.explicit}
-								art={art && source !== undefined ? <Cover src={albumArt(source)} /> : undefined}
-								album={
-									album && source !== undefined ? (
-										<a href={href(`album/${source.id}`)}>{source.title}</a>
-									) : undefined
-								}
-								added={added === undefined ? undefined : addedLabel(added[index] ?? 0)}
-								duration={track.duration}
-								current={current === track.id}
-								play={
-									<PlayForm context={rowContext} track={track.id} back={back}>
-										<TrackList.PlayButton
-											aria-label={`Play ${track.title} by ${artistName(track.artists[0] ?? "")}`}
-										/>
-									</PlayForm>
-								}
-								trailing={<LikeForm track={track} liked={liked.includes(track.id)} back={back} />}
-							/>
-						);
-					})}
+				<TrackList columns={{ album, added: added !== undefined }} playingLabel="Now playing">
+					{header ? (
+						<TrackList.Header>
+							<TrackList.Heading cell="index">#</TrackList.Heading>
+							<TrackList.Heading cell="title">Title</TrackList.Heading>
+							{album ? <TrackList.Heading cell="album">Album</TrackList.Heading> : null}
+							{added === undefined ? null : (
+								<TrackList.Heading cell="added">Date added</TrackList.Heading>
+							)}
+							<TrackList.Heading cell="duration">Duration</TrackList.Heading>
+							<TrackList.Heading cell="trailing">Actions</TrackList.Heading>
+						</TrackList.Header>
+					) : null}
+					<TrackList.Body>
+						{tracks.map((track, index) => {
+							let source = findAlbum(track.album);
+							let rowContext = single ? `track:${track.id}` : context;
+							return (
+								<TrackList.Row data-track-id={track.id} current={current === track.id}>
+									<TrackList.Index index={index + 1}>
+										<PlayForm context={rowContext} track={track.id} back={back}>
+											<TrackList.PlayButton
+												aria-label={`Play ${track.title} by ${artistName(track.artists[0] ?? "")}`}
+											/>
+										</PlayForm>
+									</TrackList.Index>
+									<TrackList.Main>
+										{art && source !== undefined ? (
+											<TrackList.Art>
+												<Cover src={albumArt(source)} />
+											</TrackList.Art>
+										) : null}
+										<TrackList.Title>{track.title}</TrackList.Title>
+										<TrackList.Artists>
+											{track.explicit ? <TrackList.Explicit /> : null}
+											<ArtistLinks ids={track.artists} />
+										</TrackList.Artists>
+									</TrackList.Main>
+									{album && source !== undefined ? (
+										<TrackList.Album>
+											<a href={href(`album/${source.id}`)}>{source.title}</a>
+										</TrackList.Album>
+									) : null}
+									{added === undefined ? null : (
+										<TrackList.Added>{addedLabel(added[index] ?? 0)}</TrackList.Added>
+									)}
+									<TrackList.Duration seconds={track.duration} />
+									<TrackList.Trailing>
+										<LikeForm track={track} liked={liked.includes(track.id)} back={back} />
+									</TrackList.Trailing>
+								</TrackList.Row>
+							);
+						})}
+					</TrackList.Body>
 				</TrackList>
 			</div>
 		);
@@ -380,13 +389,15 @@ export function Shelf(handle: Handle<Shelf.Props>) {
 	return () => (
 		<VideoShelf
 			id={`murmur-${handle.props.id}`}
-			title={handle.props.title}
-			action={handle.props.action}
 			labels={SHELF_LABELS}
 			size="poster"
 			mix={[raw({ "--ui-video-card-radius": "var(--ui-radius-md)" })]}
 		>
-			{handle.props.children}
+			<VideoShelf.Title>{handle.props.title}</VideoShelf.Title>
+			{handle.props.action === undefined ? null : (
+				<VideoShelf.Action>{handle.props.action}</VideoShelf.Action>
+			)}
+			<VideoShelf.Scroller>{handle.props.children}</VideoShelf.Scroller>
 		</VideoShelf>
 	);
 }
@@ -408,13 +419,20 @@ export function AlbumTile(handle: Handle<AlbumTile.Props>) {
 	return () => {
 		let { album, back, subtitle } = handle.props;
 		return (
-			<MediaTile
-				href={href(`album/${album.id}`)}
-				title={album.title}
-				subtitle={subtitle ?? `${album.year} · ${artistName(album.artist)}`}
-				art={<Cover src={albumArt(album)} />}
-				play={<TilePlay context={`album:${album.id}`} name={album.title} back={back} />}
-			/>
+			<MediaTile>
+				<MediaTile.Link href={href(`album/${album.id}`)}>
+					<MediaTile.Art>
+						<Cover src={albumArt(album)} />
+					</MediaTile.Art>
+					<MediaTile.Title>{album.title}</MediaTile.Title>
+					<MediaTile.Subtitle>
+						{subtitle ?? `${album.year} · ${artistName(album.artist)}`}
+					</MediaTile.Subtitle>
+				</MediaTile.Link>
+				<MediaTile.Play>
+					<TilePlay context={`album:${album.id}`} name={album.title} back={back} />
+				</MediaTile.Play>
+			</MediaTile>
 		);
 	};
 }
@@ -431,13 +449,20 @@ export function PlaylistTile(handle: Handle<PlaylistTile.Props>) {
 	return () => {
 		let { back, playlist } = handle.props;
 		return (
-			<MediaTile
-				href={href(`playlist/${playlist.id}`)}
-				title={playlist.title}
-				subtitle={playlist.mine ? `Playlist · ${playlist.owner}` : playlist.description}
-				art={<Cover src={playlistArt(playlist)} />}
-				play={<TilePlay context={`playlist:${playlist.id}`} name={playlist.title} back={back} />}
-			/>
+			<MediaTile>
+				<MediaTile.Link href={href(`playlist/${playlist.id}`)}>
+					<MediaTile.Art>
+						<Cover src={playlistArt(playlist)} />
+					</MediaTile.Art>
+					<MediaTile.Title>{playlist.title}</MediaTile.Title>
+					<MediaTile.Subtitle>
+						{playlist.mine ? `Playlist · ${playlist.owner}` : playlist.description}
+					</MediaTile.Subtitle>
+				</MediaTile.Link>
+				<MediaTile.Play>
+					<TilePlay context={`playlist:${playlist.id}`} name={playlist.title} back={back} />
+				</MediaTile.Play>
+			</MediaTile>
 		);
 	};
 }
@@ -454,14 +479,18 @@ export function ArtistTile(handle: Handle<ArtistTile.Props>) {
 	return () => {
 		let { artist, back } = handle.props;
 		return (
-			<MediaTile
-				shape="round"
-				href={href(`artist/${artist.id}`)}
-				title={artist.name}
-				subtitle="Artist"
-				art={<Cover src={artistArt(artist)} />}
-				play={<TilePlay context={`artist:${artist.id}`} name={artist.name} back={back} />}
-			/>
+			<MediaTile shape="round">
+				<MediaTile.Link href={href(`artist/${artist.id}`)}>
+					<MediaTile.Art>
+						<Cover src={artistArt(artist)} />
+					</MediaTile.Art>
+					<MediaTile.Title>{artist.name}</MediaTile.Title>
+					<MediaTile.Subtitle>Artist</MediaTile.Subtitle>
+				</MediaTile.Link>
+				<MediaTile.Play>
+					<TilePlay context={`artist:${artist.id}`} name={artist.name} back={back} />
+				</MediaTile.Play>
+			</MediaTile>
 		);
 	};
 }

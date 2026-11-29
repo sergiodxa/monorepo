@@ -16,7 +16,9 @@ const CODE = `<Empty kind="error">
 	<Empty.Action>
 		<Button variant="outline">Retry</Button>
 	</Empty.Action>
-	<Empty.RequestId label="Request ID">req_01JD8Z3K4R7Y2M</Empty.RequestId>
+	<Empty.RequestId>
+		Request ID <Empty.RequestIdValue>req_01JD8Z3K4R7Y2M</Empty.RequestIdValue>
+	</Empty.RequestId>
 </Empty>`;
 
 /** What the preview registry reads: the title, the source to show, and the markup to draw. */
@@ -30,7 +32,9 @@ export default {
 			<Empty.Action>
 				<Button variant="outline">Retry</Button>
 			</Empty.Action>
-			<Empty.RequestId label="Request ID">req_01JD8Z3K4R7Y2M</Empty.RequestId>
+			<Empty.RequestId>
+				Request ID <Empty.RequestIdValue>req_01JD8Z3K4R7Y2M</Empty.RequestIdValue>
+			</Empty.RequestId>
 		</Empty>
 	),
 };

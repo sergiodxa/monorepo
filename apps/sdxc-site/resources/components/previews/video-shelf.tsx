@@ -11,24 +11,24 @@ import { raw } from "@sdxc/u/general";
 import { VideoCard, VideoShelf } from "@sdxc/ui/video";
 
 /** The source the page shows, matching the markup below apart from the drawn art. */
-const CODE = `<VideoShelf
-	id="continue"
-	title="Continue watching"
-	action={<a href="/my-list">See all</a>}
-	labels={{ previous: "Previous titles", next: "More titles" }}
->
-	{titles.map((title) => (
-		<VideoShelf.Item>
-			<VideoCard
-				href={title.href}
-				title={title.name}
-				art={<img src={title.still} alt="" />}
-				meta={title.episode}
-				progress={title.watched}
-				progressLabel={\`\${Math.round(title.watched * 100)}% watched\`}
-			/>
-		</VideoShelf.Item>
-	))}
+const CODE = `<VideoShelf id="continue" labels={{ previous: "Previous titles", next: "More titles" }}>
+	<VideoShelf.Title>Continue watching</VideoShelf.Title>
+	<VideoShelf.Action><a href="/my-list">See all</a></VideoShelf.Action>
+	<VideoShelf.Scroller>
+		{titles.map((title) => (
+			<VideoShelf.Item>
+				<VideoCard
+					href={title.href}
+					progress={title.watched}
+					progressLabel={\`\${Math.round(title.watched * 100)}% watched\`}
+				>
+					<VideoCard.Art><img src={title.still} alt="" /></VideoCard.Art>
+					<VideoCard.Title>{title.name}</VideoCard.Title>
+					<VideoCard.Meta>{title.episode}</VideoCard.Meta>
+				</VideoCard>
+			</VideoShelf.Item>
+		))}
+	</VideoShelf.Scroller>
 </VideoShelf>`;
 
 /** The titles on the shelf: a name, the episode the viewer is on, a share watched and a hue. */
@@ -48,30 +48,35 @@ export default {
 		<div mix={[raw({ inlineSize: "100%", minInlineSize: "0", "--ui-video-shelf-inset": "0px" })]}>
 			<VideoShelf
 				id="video-shelf-preview"
-				title="Continue watching"
-				action={<a href="#my-list">See all</a>}
 				labels={{ previous: "Previous titles", next: "More titles" }}
 			>
-				{TITLES.map((title) => (
-					<VideoShelf.Item>
-						<VideoCard
-							href={`#${title.name.toLowerCase().replaceAll(" ", "-")}`}
-							title={title.name}
-							art={
-								<span
-									mix={[
-										raw({
-											background: `linear-gradient(oklch(0.24 0.06 ${title.hue}), oklch(0.55 0.11 ${title.hue + 20}))`,
-										}),
-									]}
-								/>
-							}
-							meta={title.episode}
-							progress={title.watched}
-							progressLabel={`${Math.round(title.watched * 100)}% watched`}
-						/>
-					</VideoShelf.Item>
-				))}
+				<VideoShelf.Title>Continue watching</VideoShelf.Title>
+				<VideoShelf.Action>
+					<a href="#my-list">See all</a>
+				</VideoShelf.Action>
+				<VideoShelf.Scroller>
+					{TITLES.map((title) => (
+						<VideoShelf.Item>
+							<VideoCard
+								href={`#${title.name.toLowerCase().replaceAll(" ", "-")}`}
+								progress={title.watched}
+								progressLabel={`${Math.round(title.watched * 100)}% watched`}
+							>
+								<VideoCard.Art>
+									<span
+										mix={[
+											raw({
+												background: `linear-gradient(oklch(0.24 0.06 ${title.hue}), oklch(0.55 0.11 ${title.hue + 20}))`,
+											}),
+										]}
+									/>
+								</VideoCard.Art>
+								<VideoCard.Title>{title.name}</VideoCard.Title>
+								<VideoCard.Meta>{title.episode}</VideoCard.Meta>
+							</VideoCard>
+						</VideoShelf.Item>
+					))}
+				</VideoShelf.Scroller>
 			</VideoShelf>
 		</div>
 	),

@@ -63,27 +63,40 @@ const BACKERS: readonly SponsorWall.PersonProps[] = [
 
 /** The source the page shows, matching the markup below. */
 const CODE = `<LandingSection>
-	<LandingHeader eyebrow="Partners" align="center" description="…">
-		Built with the support of these teams
+	<LandingHeader layout="center">
+		<LandingHeader.Eyebrow>Partners</LandingHeader.Eyebrow>
+		<LandingHeader.Title>Built with the support of these teams</LandingHeader.Title>
+		<LandingHeader.Description>…</LandingHeader.Description>
 	</LandingHeader>
-	<SponsorWall
-		actions={
+	<SponsorWall>
+		<SponsorWall.Tier size="xl">
+			<SponsorWall.Label>Gold partners</SponsorWall.Label>
+			<SponsorWall.Marks>
+				<a href="https://northwind.com"><svg role="img" aria-label="Northwind">…</svg></a>
+				<a href="https://voltage.com"><svg role="img" aria-label="Voltage">…</svg></a>
+			</SponsorWall.Marks>
+		</SponsorWall.Tier>
+		<SponsorWall.Tier size="lg">
+			<SponsorWall.Label>Silver partners</SponsorWall.Label>
+			<SponsorWall.Marks>{silver}</SponsorWall.Marks>
+		</SponsorWall.Tier>
+		<SponsorWall.Tier size="sm">
+			<SponsorWall.Label>Sponsors</SponsorWall.Label>
+			<SponsorWall.Marks>{bronze}</SponsorWall.Marks>
+		</SponsorWall.Tier>
+		<SponsorWall.Individuals>
+			<SponsorWall.Label>Individual backers</SponsorWall.Label>
+			<SponsorWall.People>
+				<SponsorWall.Person href="https://github.com/ana" name="Ana Souza" src={ana} size="lg" />
+				<SponsorWall.Person href="https://github.com/dana" name="Dana Okafor" size="md" />
+				…
+			</SponsorWall.People>
+		</SponsorWall.Individuals>
+		<SponsorWall.Actions>
 			<LinkButton href="/sponsor" color="brand" mix={[landingCtaChrome()]}>
 				Become a sponsor
 			</LinkButton>
-		}
-	>
-		<SponsorWall.Tier label="Gold partners" size="xl">
-			<a href="https://northwind.com"><svg role="img" aria-label="Northwind">…</svg></a>
-			<a href="https://voltage.com"><svg role="img" aria-label="Voltage">…</svg></a>
-		</SponsorWall.Tier>
-		<SponsorWall.Tier label="Silver partners" size="lg">{silver}</SponsorWall.Tier>
-		<SponsorWall.Tier label="Sponsors" size="sm">{bronze}</SponsorWall.Tier>
-		<SponsorWall.Individuals label="Individual backers">
-			<SponsorWall.Person href="https://github.com/ana" name="Ana Souza" src={ana} size="lg" />
-			<SponsorWall.Person href="https://github.com/dana" name="Dana Okafor" size="md" />
-			…
-		</SponsorWall.Individuals>
+		</SponsorWall.Actions>
 	</SponsorWall>
 </LandingSection>`;
 
@@ -93,44 +106,56 @@ export default {
 	viewports: true,
 	render: () => (
 		<LandingSection>
-			<LandingHeader
-				eyebrow="Partners"
-				align="center"
-				description="Keel is free and open source. These companies and people pay for the time it takes to keep it that way."
-			>
-				Built with the support of these teams
+			<LandingHeader layout="center">
+				<LandingHeader.Eyebrow>Partners</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Built with the support of these teams</LandingHeader.Title>
+				<LandingHeader.Description>
+					Keel is free and open source. These companies and people pay for the time it takes to keep
+					it that way.
+				</LandingHeader.Description>
 			</LandingHeader>
-			<SponsorWall
-				actions={
+			<SponsorWall>
+				<SponsorWall.Tier size="xl">
+					<SponsorWall.Label>Gold partners</SponsorWall.Label>
+					<SponsorWall.Marks>
+						{GOLD.map((mark) => (
+							<a key={mark.name} href={`/examples/${mark.name.toLowerCase()}`}>
+								<Wordmark name={mark.name} glyph={mark.glyph} />
+							</a>
+						))}
+					</SponsorWall.Marks>
+				</SponsorWall.Tier>
+				<SponsorWall.Tier size="lg">
+					<SponsorWall.Label>Silver partners</SponsorWall.Label>
+					<SponsorWall.Marks>
+						{SILVER.map((mark) => (
+							<a key={mark.name} href={`/examples/${mark.name.toLowerCase()}`}>
+								<Wordmark name={mark.name} glyph={mark.glyph} />
+							</a>
+						))}
+					</SponsorWall.Marks>
+				</SponsorWall.Tier>
+				<SponsorWall.Tier size="sm">
+					<SponsorWall.Label>Sponsors</SponsorWall.Label>
+					<SponsorWall.Marks>
+						{BRONZE.map((mark) => (
+							<Wordmark key={mark.name} name={mark.name} glyph={mark.glyph} />
+						))}
+					</SponsorWall.Marks>
+				</SponsorWall.Tier>
+				<SponsorWall.Individuals>
+					<SponsorWall.Label>Individual backers</SponsorWall.Label>
+					<SponsorWall.People>
+						{BACKERS.map((backer) => (
+							<SponsorWall.Person key={backer.name} {...backer} />
+						))}
+					</SponsorWall.People>
+				</SponsorWall.Individuals>
+				<SponsorWall.Actions>
 					<LinkButton href="/examples/sponsor" color="brand" mix={[landingCtaChrome()]}>
 						Become a sponsor
 					</LinkButton>
-				}
-			>
-				<SponsorWall.Tier label="Gold partners" size="xl">
-					{GOLD.map((mark) => (
-						<a key={mark.name} href={`/examples/${mark.name.toLowerCase()}`}>
-							<Wordmark name={mark.name} glyph={mark.glyph} />
-						</a>
-					))}
-				</SponsorWall.Tier>
-				<SponsorWall.Tier label="Silver partners" size="lg">
-					{SILVER.map((mark) => (
-						<a key={mark.name} href={`/examples/${mark.name.toLowerCase()}`}>
-							<Wordmark name={mark.name} glyph={mark.glyph} />
-						</a>
-					))}
-				</SponsorWall.Tier>
-				<SponsorWall.Tier label="Sponsors" size="sm">
-					{BRONZE.map((mark) => (
-						<Wordmark key={mark.name} name={mark.name} glyph={mark.glyph} />
-					))}
-				</SponsorWall.Tier>
-				<SponsorWall.Individuals label="Individual backers">
-					{BACKERS.map((backer) => (
-						<SponsorWall.Person key={backer.name} {...backer} />
-					))}
-				</SponsorWall.Individuals>
+				</SponsorWall.Actions>
 			</SponsorWall>
 		</LandingSection>
 	),

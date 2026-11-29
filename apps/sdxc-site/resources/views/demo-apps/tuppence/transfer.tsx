@@ -176,33 +176,32 @@ function EnterAmount(handle: Handle<EnterAmount.Props>) {
 							</span>
 						</div>
 						<TextField
-							label="Amount"
 							name="amount"
-							prefix={source.symbol}
 							defaultValue={amount}
 							placeholder="0.00"
 							autoComplete="off"
 							required
-							description={
-								<>
-									From {source.name}, <Money value={available} currency={source.currency} />{" "}
-									available
-								</>
-							}
-							errorMessage={
-								error === null ? undefined : (
+						>
+							<TextField.Label>Amount</TextField.Label>
+							<TextField.Prefix>{source.symbol}</TextField.Prefix>
+							<TextField.Description>
+								From {source.name}, <Money value={available} currency={source.currency} /> available
+							</TextField.Description>
+							{error === null ? null : (
+								<TextField.Error>
 									<AmountError error={error} available={available} currency={source.currency} />
-								)
-							}
-						/>
+								</TextField.Error>
+							)}
+						</TextField>
 						<TextField
-							label="Reference"
 							name="reference"
 							defaultValue={reference}
 							maxLength={40}
 							placeholder="What's it for?"
 							autoComplete="off"
-						/>
+						>
+							<TextField.Label>Reference</TextField.Label>
+						</TextField>
 						<div mix={raw({ display: "flex", justifyContent: "flex-end", gap: "0.5rem" })}>
 							<LinkButton href={href("transfer")} variant="ghost" color="neutral">
 								Back

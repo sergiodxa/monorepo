@@ -25,9 +25,10 @@ const CODE = `<ul>
 		</li>
 	))}
 </ul>
-<MapCanvas label="Stays in Porto Novo" art={<Town />}>
+<MapCanvas label="Stays in Porto Novo">
+	<MapCanvas.Art><Town /></MapCanvas.Art>
 	{stays.map((stay) => (
-		<MapCanvas.Pin x={stay.x} y={stay.y} label={stay.price} mapKey={stay.id} />
+		<MapCanvas.Pin x={stay.x} y={stay.y} mapKey={stay.id}>{stay.price}</MapCanvas.Pin>
 	))}
 </MapCanvas>
 {/* One island links every data-map-key row and pin on the page through mapLinks(). */}
@@ -85,31 +86,23 @@ function render() {
 					</li>
 				))}
 			</ul>
-			<MapCanvas
-				label="Stays in Porto Novo"
-				art={
-					<>
-						<rect width="400" height="300" mix={[raw({ fill: "oklch(0.96 0.012 95)" })]} />
-						<path
-							d="M0 252 C60 236 90 268 150 270 S250 244 300 262 S370 300 400 288 L400 300 L0 300 Z"
-							mix={[raw({ fill: "oklch(0.86 0.06 230)" })]}
-						/>
-						<g mix={[raw({ fill: "none", stroke: "white", strokeLinecap: "round" })]}>
-							<path d="M0 170 C100 160 180 176 400 140" stroke-width="12" />
-							<path d="M210 0 C200 90 214 200 196 252" stroke-width="10" />
-							<path d="M40 40 L380 30" stroke-width="7" />
-						</g>
-					</>
-				}
-			>
-				{STAYS.map((stay) => (
-					<MapCanvas.Pin
-						x={stay.x}
-						y={stay.y}
-						label={stay.price}
-						href={`#${stay.id}`}
-						mapKey={stay.id}
+			<MapCanvas label="Stays in Porto Novo">
+				<MapCanvas.Art>
+					<rect width="400" height="300" mix={[raw({ fill: "oklch(0.96 0.012 95)" })]} />
+					<path
+						d="M0 252 C60 236 90 268 150 270 S250 244 300 262 S370 300 400 288 L400 300 L0 300 Z"
+						mix={[raw({ fill: "oklch(0.86 0.06 230)" })]}
 					/>
+					<g mix={[raw({ fill: "none", stroke: "white", strokeLinecap: "round" })]}>
+						<path d="M0 170 C100 160 180 176 400 140" stroke-width="12" />
+						<path d="M210 0 C200 90 214 200 196 252" stroke-width="10" />
+						<path d="M40 40 L380 30" stroke-width="7" />
+					</g>
+				</MapCanvas.Art>
+				{STAYS.map((stay) => (
+					<MapCanvas.Pin x={stay.x} y={stay.y} href={`#${stay.id}`} mapKey={stay.id}>
+						{stay.price}
+					</MapCanvas.Pin>
 				))}
 			</MapCanvas>
 			<MapCanvasSync />

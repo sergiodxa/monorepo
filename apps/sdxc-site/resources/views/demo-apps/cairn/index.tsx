@@ -179,7 +179,10 @@ function notFound(state: VisitorState): DemoAppScreen {
 		status: 404,
 		body: (
 			<CairnShell current="none" state={state} from="">
-				<Empty icon={<CompassIcon />}>
+				<Empty>
+					<Empty.Icon>
+						<CompassIcon />
+					</Empty.Icon>
 					<Empty.Title>Nothing lives at this address</Empty.Title>
 					<Empty.Description>
 						The issue may have moved to another team, or the link is mistyped. Your issues are one

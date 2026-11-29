@@ -18,13 +18,19 @@ const CODE = `<StatCard.Group aria-label="Last 7 days">
 	<StatCard>
 		<StatCard.Label>Uptime</StatCard.Label>
 		<StatCard.Value>99.98%</StatCard.Value>
-		<StatCard.Delta trend="up" trendLabel="Up" comparison="vs last week">+0.02%</StatCard.Delta>
+		<StatCard.Delta trend="up" trendLabel="Up">
+			<StatCard.Change>+0.02%</StatCard.Change>
+			<StatCard.Comparison>vs last week</StatCard.Comparison>
+		</StatCard.Delta>
 		<StatCard.Footer>One 4-minute outage on Tuesday</StatCard.Footer>
 	</StatCard>
 	<StatCard>
 		<StatCard.Label>p95 latency</StatCard.Label>
 		<StatCard.Value>182 ms</StatCard.Value>
-		<StatCard.Delta trend="up" invert trendLabel="Up" comparison="vs last week">+12 ms</StatCard.Delta>
+		<StatCard.Delta trend="up" invert trendLabel="Up">
+			<StatCard.Change>+12 ms</StatCard.Change>
+			<StatCard.Comparison>vs last week</StatCard.Comparison>
+		</StatCard.Delta>
 		<StatCard.Chart>
 			<Sparkline values={latency} label="p95 latency, rising over the last 12 hours" area tone="warning" />
 		</StatCard.Chart>
@@ -33,13 +39,19 @@ const CODE = `<StatCard.Group aria-label="Last 7 days">
 	<StatCard>
 		<StatCard.Label>Error rate</StatCard.Label>
 		<StatCard.Value>0.4%</StatCard.Value>
-		<StatCard.Delta trend="down" invert trendLabel="Down" comparison="vs last week">−0.3%</StatCard.Delta>
+		<StatCard.Delta trend="down" invert trendLabel="Down">
+			<StatCard.Change>−0.3%</StatCard.Change>
+			<StatCard.Comparison>vs last week</StatCard.Comparison>
+		</StatCard.Delta>
 		<StatCard.Footer>Mostly 502s from the billing API</StatCard.Footer>
 	</StatCard>
 	<StatCard>
 		<StatCard.Label>Open incidents</StatCard.Label>
 		<StatCard.Value>2</StatCard.Value>
-		<StatCard.Delta trend="flat" trendLabel="No change" comparison="vs yesterday">0</StatCard.Delta>
+		<StatCard.Delta trend="flat" trendLabel="No change">
+			<StatCard.Change>0</StatCard.Change>
+			<StatCard.Comparison>vs yesterday</StatCard.Comparison>
+		</StatCard.Delta>
 		<StatCard.Footer>Both on checkout, oldest 3h 12m</StatCard.Footer>
 	</StatCard>
 </StatCard.Group>`;
@@ -52,16 +64,18 @@ export default {
 			<StatCard>
 				<StatCard.Label>Uptime</StatCard.Label>
 				<StatCard.Value>99.98%</StatCard.Value>
-				<StatCard.Delta trend="up" trendLabel="Up" comparison="vs last week">
-					+0.02%
+				<StatCard.Delta trend="up" trendLabel="Up">
+					<StatCard.Change>+0.02%</StatCard.Change>
+					<StatCard.Comparison>vs last week</StatCard.Comparison>
 				</StatCard.Delta>
 				<StatCard.Footer>One 4-minute outage on Tuesday</StatCard.Footer>
 			</StatCard>
 			<StatCard>
 				<StatCard.Label>p95 latency</StatCard.Label>
 				<StatCard.Value>182 ms</StatCard.Value>
-				<StatCard.Delta trend="up" invert trendLabel="Up" comparison="vs last week">
-					+12 ms
+				<StatCard.Delta trend="up" invert trendLabel="Up">
+					<StatCard.Change>+12 ms</StatCard.Change>
+					<StatCard.Comparison>vs last week</StatCard.Comparison>
 				</StatCard.Delta>
 				<StatCard.Chart>
 					<Sparkline
@@ -76,16 +90,18 @@ export default {
 			<StatCard>
 				<StatCard.Label>Error rate</StatCard.Label>
 				<StatCard.Value>0.4%</StatCard.Value>
-				<StatCard.Delta trend="down" invert trendLabel="Down" comparison="vs last week">
-					−0.3%
+				<StatCard.Delta trend="down" invert trendLabel="Down">
+					<StatCard.Change>−0.3%</StatCard.Change>
+					<StatCard.Comparison>vs last week</StatCard.Comparison>
 				</StatCard.Delta>
 				<StatCard.Footer>Mostly 502s from the billing API</StatCard.Footer>
 			</StatCard>
 			<StatCard>
 				<StatCard.Label>Open incidents</StatCard.Label>
 				<StatCard.Value>2</StatCard.Value>
-				<StatCard.Delta trend="flat" trendLabel="No change" comparison="vs yesterday">
-					0
+				<StatCard.Delta trend="flat" trendLabel="No change">
+					<StatCard.Change>0</StatCard.Change>
+					<StatCard.Comparison>vs yesterday</StatCard.Comparison>
 				</StatCard.Delta>
 				<StatCard.Footer>Both on checkout, oldest 3h 12m</StatCard.Footer>
 			</StatCard>

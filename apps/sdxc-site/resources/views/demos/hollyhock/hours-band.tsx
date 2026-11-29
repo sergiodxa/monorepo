@@ -56,16 +56,13 @@ export function Hours(handle: Handle<{ now: Date }>) {
 
 		return (
 			<LandingSection id="hours" tone="tinted" mix={[renderNearView(663, 1200)]}>
-				<LandingHeader
-					eyebrow="Opening hours"
-					description={
-						<>
-							The times below are Alder Street time, wherever you're reading this.{" "}
-							<strong>Holidays are already counted in.</strong>
-						</>
-					}
-				>
-					The week ahead, holidays included
+				<LandingHeader>
+					<LandingHeader.Eyebrow>Opening hours</LandingHeader.Eyebrow>
+					<LandingHeader.Title>The week ahead, holidays included</LandingHeader.Title>
+					<LandingHeader.Description>
+						The times below are Alder Street time, wherever you're reading this.{" "}
+						<strong>Holidays are already counted in.</strong>
+					</LandingHeader.Description>
 				</LandingHeader>
 				<div
 					mix={[
