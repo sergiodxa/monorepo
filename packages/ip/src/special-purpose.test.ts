@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { SPECIAL_PURPOSE_RANGES as PUBLISHED_RANGES } from "@sdxc/ip/special-purpose";
 import { unwrap } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
@@ -90,6 +91,15 @@ describe("SPECIAL_PURPOSE_RANGES", () => {
 		expect(ROW_ENDS.map(([range]) => range)).toEqual(
 			SPECIAL_PURPOSE_RANGES.map((row) => row.range),
 		);
+	});
+
+	test("publishes the same table from @sdxc/ip/special-purpose", () => {
+		expect(PUBLISHED_RANGES).toBe(SPECIAL_PURPOSE_RANGES);
+		expect(PUBLISHED_RANGES[0]).toEqual({
+			range: "0.0.0.0/8",
+			classification: "reserved",
+			rfc: "RFC 791",
+		});
 	});
 
 	test("cites an RFC on every row", () => {
