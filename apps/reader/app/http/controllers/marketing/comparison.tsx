@@ -136,21 +136,20 @@ export default createAction(routes.marketing.comparison, (ctx) => {
 			}}
 		>
 			<MarketingLayout t={t} isSignedIn={isSignedIn}>
-				<LandingHero
-					entrance
-					align="center"
-					eyebrow={t("landing.compare.eyebrow", { competitor })}
-					eyebrowVariant="mono"
-					title={
-						<Trans
-							intl={ctx.intl}
-							i18nKey={page("title")}
-							components={{ strong: <AccentText>{""}</AccentText> }}
-						/>
-					}
-					description={t(page("description"))}
-					actions={
-						<>
+				<LandingHero entrance>
+					<LandingHero.Header layout="center">
+						<LandingHeader.Eyebrow variant="mono">
+							{t("landing.compare.eyebrow", { competitor })}
+						</LandingHeader.Eyebrow>
+						<LandingHeader.Title>
+							<Trans
+								intl={ctx.intl}
+								i18nKey={page("title")}
+								components={{ strong: <AccentText>{""}</AccentText> }}
+							/>
+						</LandingHeader.Title>
+						<LandingHeader.Description>{t(page("description"))}</LandingHeader.Description>
+						<LandingHeader.Actions>
 							{isSignedIn ? (
 								<LinkButton href={routes.reading.index.href()} size="lg">
 									{t("landing.nav.open")}
@@ -161,16 +160,15 @@ export default createAction(routes.marketing.comparison, (ctx) => {
 							<LinkButton href="#table" variant="surface" size="lg">
 								{t("landing.compare.tableLink")}
 							</LinkButton>
-						</>
-					}
-				/>
+						</LandingHeader.Actions>
+					</LandingHero.Header>
+				</LandingHero>
 
 				<LandingSection id="table" ruled mix={[viewReveal()]}>
-					<LandingHeader
-						eyebrow={t("landing.compare.tableEyebrow")}
-						description={t("landing.compare.checked")}
-					>
-						{t(page("tableTitle"))}
+					<LandingHeader>
+						<LandingHeader.Eyebrow>{t("landing.compare.tableEyebrow")}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{t(page("tableTitle"))}</LandingHeader.Title>
+						<LandingHeader.Description>{t("landing.compare.checked")}</LandingHeader.Description>
 					</LandingHeader>
 					<Table.Container>
 						<Table aria-label={t("landing.compare.tableLabel", { competitor })}>
@@ -195,8 +193,9 @@ export default createAction(routes.marketing.comparison, (ctx) => {
 				</LandingSection>
 
 				<LandingSection mix={[viewReveal()]}>
-					<LandingHeader eyebrow={t("landing.compare.reasonsEyebrow")}>
-						{t(page("reasonsTitle"))}
+					<LandingHeader>
+						<LandingHeader.Eyebrow>{t("landing.compare.reasonsEyebrow")}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{t(page("reasonsTitle"))}</LandingHeader.Title>
 					</LandingHeader>
 					<Feature.Grid variant="list" columns={3}>
 						{(["one", "two", "three"] as const).map((item) => (
@@ -209,8 +208,11 @@ export default createAction(routes.marketing.comparison, (ctx) => {
 				</LandingSection>
 
 				<LandingSection tone="tinted" inset mix={[viewReveal()]}>
-					<LandingHeader eyebrow={t("landing.compare.winsEyebrow")}>
-						{t("landing.compare.winsTitle", { competitor })}
+					<LandingHeader>
+						<LandingHeader.Eyebrow>{t("landing.compare.winsEyebrow")}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>
+							{t("landing.compare.winsTitle", { competitor })}
+						</LandingHeader.Title>
 					</LandingHeader>
 					<Feature.Grid variant="list" columns={3}>
 						{(["one", "two", "three"] as const).map((item) => (
@@ -227,33 +229,41 @@ export default createAction(routes.marketing.comparison, (ctx) => {
 					</Feature.Grid>
 				</LandingSection>
 
-				<FeatureBand
-					layout="split"
-					lean="media"
-					eyebrow={t("landing.compare.switchEyebrow")}
-					title={t("landing.compare.switchTitle", { competitor })}
-					media={<DataScene t={t} framed={false} />}
-				>
-					<StepList variant="timeline">
-						{(["export", "import", "read"] as const).map((step) => (
-							<StepList.Item
-								key={step}
-								title={t(`landing.compare.switch.${step}.title`, { competitor })}
-							>
-								{t(`landing.compare.switch.${step}.description`)}
-							</StepList.Item>
-						))}
-					</StepList>
+				<FeatureBand layout="split" lean="media">
+					<FeatureBand.Copy>
+						<LandingHeader>
+							<LandingHeader.Eyebrow>{t("landing.compare.switchEyebrow")}</LandingHeader.Eyebrow>
+							<LandingHeader.Title>
+								{t("landing.compare.switchTitle", { competitor })}
+							</LandingHeader.Title>
+						</LandingHeader>
+						<StepList variant="timeline">
+							{(["export", "import", "read"] as const).map((step) => (
+								<StepList.Item key={step}>
+									<StepList.Title>
+										{t(`landing.compare.switch.${step}.title`, { competitor })}
+									</StepList.Title>
+									<StepList.Body>{t(`landing.compare.switch.${step}.description`)}</StepList.Body>
+								</StepList.Item>
+							))}
+						</StepList>
+					</FeatureBand.Copy>
+					<FeatureBand.Media>
+						<DataScene t={t} framed={false} />
+					</FeatureBand.Media>
 				</FeatureBand>
 
-				<FaqBand
-					id="faq"
-					columns={2}
-					eyebrow={t("landing.faq.eyebrow")}
-					title={t("landing.compare.faqTitle", { competitor })}
-				>
-					<FaqColumn name="compare-faq" items={faqs.slice(0, 1)} />
-					<FaqColumn name="compare-faq" items={faqs.slice(1)} />
+				<FaqBand id="faq" columns={2}>
+					<LandingHeader>
+						<LandingHeader.Eyebrow>{t("landing.faq.eyebrow")}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>
+							{t("landing.compare.faqTitle", { competitor })}
+						</LandingHeader.Title>
+					</LandingHeader>
+					<FaqBand.Questions>
+						<FaqColumn name="compare-faq" items={faqs.slice(0, 1)} />
+						<FaqColumn name="compare-faq" items={faqs.slice(1)} />
+					</FaqBand.Questions>
 				</FaqBand>
 
 				<LandingSection spacing="compact">
@@ -276,13 +286,19 @@ export default createAction(routes.marketing.comparison, (ctx) => {
 					</div>
 				</LandingSection>
 
-				<ClosingCta
-					tone="brand"
-					inset
-					title={t("landing.compare.closing", { competitor })}
-					description={t("landing.closing.description")}
-					actions={<SignIn label={t("landing.compare.cta")} />}
-				/>
+				<ClosingCta tone="brand" inset>
+					<LandingHeader layout="center">
+						<LandingHeader.Title>
+							{t("landing.compare.closing", { competitor })}
+						</LandingHeader.Title>
+						<LandingHeader.Description>
+							{t("landing.closing.description")}
+						</LandingHeader.Description>
+						<LandingHeader.Actions>
+							<SignIn label={t("landing.compare.cta")} />
+						</LandingHeader.Actions>
+					</LandingHeader>
+				</ClosingCta>
 			</MarketingLayout>
 		</DocumentLayout>,
 	);

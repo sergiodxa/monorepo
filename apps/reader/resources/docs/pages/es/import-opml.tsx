@@ -47,23 +47,29 @@ export default function ImportOpml(handle: Handle<DocBody.Props>) {
 
 				<H2Es id="import">Importa el archivo</H2Es>
 				<Steps>
-					<Steps.Item title="Abre Preferencias">
+					<Steps.Item>
+						<Steps.Title>Abre Preferencias</Steps.Title>
 						<p>
 							Abre el menú con tu nombre al pie de la barra lateral y elige{" "}
 							<UiLabel>Preferencias</UiLabel>.
 						</p>
 					</Steps.Item>
-					<Steps.Item title="Elige el archivo">
+					<Steps.Item>
+						<Steps.Title>Elige el archivo</Steps.Title>
 						<p>
 							En <UiLabel>Llevarte tus suscripciones</UiLabel>, elige tu archivo en{" "}
 							<UiLabel>Archivo OPML</UiLabel>.
 						</p>
 					</Steps.Item>
-					<Steps.Item title="Importa">
+					<Steps.Item>
+						<Steps.Title>Importa</Steps.Title>
 						<p>
 							Pulsa <UiLabel>Importar</UiLabel>. Reader sigue cada feed del archivo y lo guarda en
 							la carpeta que indica el archivo. Las entradas empiezan a llegar a{" "}
-							<UiPath items={["Lectura"]} /> en menos de un minuto.
+							<UiPath>
+								<UiLabel>Lectura</UiLabel>
+							</UiPath>{" "}
+							en menos de un minuto.
 						</p>
 					</Steps.Item>
 				</Steps>
@@ -89,7 +95,8 @@ export default function ImportOpml(handle: Handle<DocBody.Props>) {
 						{figures.freeFeeds} feeds, De pago {figures.paidFeeds} y Premium {figures.premiumFeeds}.
 					</li>
 				</ul>
-				<Callout kind="note" label="Nota">
+				<Callout kind="note">
+					<Callout.Title>Nota</Callout.Title>
 					<p>
 						Las carpetas forman parte del plan De pago. En Gratis se siguen igualmente todos los
 						feeds del archivo, sin carpeta, y no se crea ninguna carpeta. Un feed que ya sigues

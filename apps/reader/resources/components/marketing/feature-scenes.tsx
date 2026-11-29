@@ -370,10 +370,6 @@ export const FEATURE_STEP_VISUALS: Record<FeatureSlug, (t: LandingTranslate) => 
 		<DrawnChart
 			aria-label={t("landing.freshness.chart.label")}
 			pauseLabel={t("landing.freshness.chart.pause")}
-			metric={{
-				value: DAY_MS / POLL_FLOOR_MS,
-				label: t("landing.freshness.chart.metric"),
-			}}
 			series={POLL_BANDS.map((band, index) => ({
 				label:
 					band.minRate > 0
@@ -383,10 +379,14 @@ export const FEATURE_STEP_VISUALS: Record<FeatureSlug, (t: LandingTranslate) => 
 				display: formatInterval(band.intervalMs),
 			}))}
 			highlight={0}
-			footnote={t("landing.freshness.chart.footnote", {
-				dormant: formatInterval(POLL_DORMANT_MS),
-			})}
-		/>
+		>
+			<DrawnChart.Metric value={DAY_MS / POLL_FLOOR_MS}>
+				{t("landing.freshness.chart.metric")}
+			</DrawnChart.Metric>
+			<DrawnChart.Footnote>
+				{t("landing.freshness.chart.footnote", { dormant: formatInterval(POLL_DORMANT_MS) })}
+			</DrawnChart.Footnote>
+		</DrawnChart>
 	),
 	filters: (t) => (
 		<ReaderWindow
@@ -422,18 +422,31 @@ export const FEATURE_STEP_VISUALS: Record<FeatureSlug, (t: LandingTranslate) => 
 		</ReaderWindow>
 	),
 	"your-data": () => (
-		<CodeStage variant="code" name="reader-opml" title="subscriptions.opml" language="xml">
-			{SUBSCRIPTIONS_OPML}
+		<CodeStage variant="code" name="reader-opml" language="xml">
+			<CodeStage.Header>
+				<CodeStage.Title>subscriptions.opml</CodeStage.Title>
+			</CodeStage.Header>
+			<CodeStage.Body>{SUBSCRIPTIONS_OPML}</CodeStage.Body>
 		</CodeStage>
 	),
 	agents: () => (
-		<CodeStage
-			variant="code"
-			name="reader-agents"
-			tabs={[
-				{ label: "mcp.json", content: MCP_JSON, language: "json" },
-				{ label: "search.sh", content: SEARCH_SH, language: "sh" },
-			]}
-		/>
+		<CodeStage variant="code" name="reader-agents">
+			<CodeStage.Header>
+				<CodeStage.Tabs>
+					<CodeStage.Tab value="mcp" defaultChecked>
+						mcp.json
+					</CodeStage.Tab>
+					<CodeStage.Tab value="search">search.sh</CodeStage.Tab>
+				</CodeStage.Tabs>
+			</CodeStage.Header>
+			<CodeStage.Panels>
+				<CodeStage.Panel value="mcp" language="json">
+					{MCP_JSON}
+				</CodeStage.Panel>
+				<CodeStage.Panel value="search" language="sh">
+					{SEARCH_SH}
+				</CodeStage.Panel>
+			</CodeStage.Panels>
+		</CodeStage>
 	),
 };

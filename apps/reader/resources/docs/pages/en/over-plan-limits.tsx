@@ -32,12 +32,17 @@ export default function OverPlanLimits(handle: Handle<DocBody.Props>) {
 			<>
 				<p>
 					You can be over your plan after moving to a smaller one, or when a payment lapses past its{" "}
-					{figures.graceDays} days. <UiPath items={["Settings", "Your plan"]} /> then shows{" "}
-					<UiLabel>Over your plan</UiLabel> and says by how much.
+					{figures.graceDays} days.{" "}
+					<UiPath>
+						<UiLabel>Settings</UiLabel>
+						<UiLabel>Your plan</UiLabel>
+					</UiPath>{" "}
+					then shows <UiLabel>Over your plan</UiLabel> and says by how much.
 				</p>
 
 				<H2 id="kept">What stays</H2>
-				<Callout kind="note" label="Note">
+				<Callout kind="note">
+					<Callout.Title>Note</Callout.Title>
 					<p>
 						Nothing has been deleted, and nothing will be. Everything you follow and kept stays.
 					</p>

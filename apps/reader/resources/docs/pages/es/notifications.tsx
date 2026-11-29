@@ -45,22 +45,32 @@ export default function Notifications(handle: Handle<DocBody.Props>) {
 
 				<H2Es id="set-up">Actívalas</H2Es>
 				<Steps>
-					<Steps.Item title="Elige un feed">
+					<Steps.Item>
+						<Steps.Title>Elige un feed</Steps.Title>
 						<p>
 							En la página del feed, elige{" "}
-							<UiPath items={["Más acciones", "Avisarme de esta fuente"]} />. Repite con cada feed
-							del que quieras enterarte.
+							<UiPath>
+								<UiLabel>Más acciones</UiLabel>
+								<UiLabel>Avisarme de esta fuente</UiLabel>
+							</UiPath>
+							. Repite con cada feed del que quieras enterarte.
 						</p>
 					</Steps.Item>
-					<Steps.Item title="Elige cómo te avisamos">
+					<Steps.Item>
+						<Steps.Title>Elige cómo te avisamos</Steps.Title>
 						<p>
-							En <UiPath items={["Preferencias", "Notificaciones"]} />, en{" "}
-							<UiLabel>Por dónde te avisamos</UiLabel>, activa{" "}
+							En{" "}
+							<UiPath>
+								<UiLabel>Preferencias</UiLabel>
+								<UiLabel>Notificaciones</UiLabel>
+							</UiPath>
+							, en <UiLabel>Por dónde te avisamos</UiLabel>, activa{" "}
 							<UiLabel>En los navegadores que permitas</UiLabel>, <UiLabel>Por correo</UiLabel>, o
 							ambos, y pulsa <UiLabel>Guardar</UiLabel>.
 						</p>
 					</Steps.Item>
-					<Steps.Item title="Permite este navegador">
+					<Steps.Item>
+						<Steps.Title>Permite este navegador</Steps.Title>
 						<p>
 							Para las notificaciones push, pulsa{" "}
 							<UiLabel>Permitir notificaciones en este navegador</UiLabel> y acepta el aviso del
@@ -68,7 +78,8 @@ export default function Notifications(handle: Handle<DocBody.Props>) {
 						</p>
 					</Steps.Item>
 				</Steps>
-				<Callout kind="note" label="Nota">
+				<Callout kind="note">
+					<Callout.Title>Nota</Callout.Title>
 					<p>
 						El correo viene con Premium y llega como mucho una vez cada {figures.emailGapHours}{" "}
 						horas. Las notificaciones push llegan como mucho una vez cada {figures.pushGapMinutes}{" "}

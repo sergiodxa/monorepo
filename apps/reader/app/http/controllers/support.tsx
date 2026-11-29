@@ -115,16 +115,16 @@ async function renderPage(ctx: AppContext, model: SupportPage.Model, init?: Resp
 			}}
 		>
 			<DocsLayout t={t} isSignedIn={isAuthenticated()} activePath={routes.support.index.href()}>
-				<DocsPageHeader
-					crumbsLabel={t("docs.nav.crumbs")}
-					crumbs={[
-						{ label: t("docs.eyebrow"), href: routes.docs.index.href() },
-						{ label: t("support.title") },
-					]}
-					title={t("support.title")}
-					description={t("support.description")}
-					mix={[raw({ marginBlockEnd: "0.75rem" })]}
-				/>
+				<DocsPageHeader mix={[raw({ marginBlockEnd: "0.75rem" })]}>
+					<DocsPageHeader.Crumbs aria-label={t("docs.nav.crumbs")}>
+						<DocsPageHeader.Crumb href={routes.docs.index.href()}>
+							{t("docs.eyebrow")}
+						</DocsPageHeader.Crumb>
+						<DocsPageHeader.Crumb current>{t("support.title")}</DocsPageHeader.Crumb>
+					</DocsPageHeader.Crumbs>
+					<DocsPageHeader.Title>{t("support.title")}</DocsPageHeader.Title>
+					<DocsPageHeader.Description>{t("support.description")}</DocsPageHeader.Description>
+				</DocsPageHeader>
 				<SupportForm t={t} {...model} honeypot={honeypot} />
 			</DocsLayout>
 		</DocumentLayout>,
@@ -298,22 +298,24 @@ function SupportForm(handle: Handle<SupportPage.Model & { t: LandingTranslate }>
 				<input type="hidden" name="page" value={values.page ?? ""} />
 
 				<TextField
-					label={t("support.name")}
 					name="name"
 					autoComplete="name"
 					maxLength={SUPPORT_LIMITS.name}
 					defaultValue={values.name}
-				/>
+				>
+					<TextField.Label>{t("support.name")}</TextField.Label>
+				</TextField>
 				<TextField
-					label={t("support.email")}
-					description={t("support.emailHint")}
 					name="email"
 					type="email"
 					autoComplete="email"
 					required
 					maxLength={SUPPORT_LIMITS.email}
 					defaultValue={values.email}
-				/>
+				>
+					<TextField.Label>{t("support.email")}</TextField.Label>
+					<TextField.Description>{t("support.emailHint")}</TextField.Description>
+				</TextField>
 
 				<div mix={[raw({ display: "grid", gap: "0.5rem" })]}>
 					<Label htmlFor="support-topic">{t("support.topic")}</Label>

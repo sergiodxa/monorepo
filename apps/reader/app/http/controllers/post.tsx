@@ -358,19 +358,20 @@ export default createAction(routes.post, {
 									failed: ctx.intl.t("timeline.saveFailed"),
 									refused: { [SHELF_FULL_STATUS]: ctx.intl.t("timeline.saveFull") },
 								}}
-								pressedContent={
+							>
+								<OptimisticToggle.On>
 									<span style="display: inline-flex; align-items: center; gap: 0.375rem;">
 										<BookmarkCheckIcon size={16} />
 										{ctx.intl.t("timeline.unsave")}
 									</span>
-								}
-								unpressedContent={
+								</OptimisticToggle.On>
+								<OptimisticToggle.Off>
 									<span style="display: inline-flex; align-items: center; gap: 0.375rem;">
 										<BookmarkIcon size={16} />
 										{ctx.intl.t("timeline.save")}
 									</span>
-								}
-							/>
+								</OptimisticToggle.Off>
+							</OptimisticToggle>
 
 							{item.url && (
 								<LinkButton

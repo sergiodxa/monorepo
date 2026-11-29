@@ -30,7 +30,12 @@ export default function Export(handle: Handle<DocBody.Props>) {
 			<>
 				<p>
 					Todo lo que sigues y guardas es tuyo para llevártelo, en cualquier plan. Las dos descargas
-					están en <UiPath items={["Preferencias", "Llevarte tus suscripciones"]} />.
+					están en{" "}
+					<UiPath>
+						<UiLabel>Preferencias</UiLabel>
+						<UiLabel>Llevarte tus suscripciones</UiLabel>
+					</UiPath>
+					.
 				</p>
 
 				<H2Es id="opml">Descarga tus suscripciones</H2Es>

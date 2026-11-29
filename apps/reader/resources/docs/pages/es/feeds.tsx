@@ -92,10 +92,14 @@ export default function Feeds(handle: Handle<DocBody.Props>) {
 
 				<H2Es id="span">Cuánto tiempo se quedan las entradas</H2Es>
 				<p>
-					Abre <UiPath items={["Más acciones", "Cuánto tiempo se quedan estas entradas"]} /> y elige
-					un plazo. Las entradas más antiguas salen de tu cola, leídas o no. Las entradas guardadas
-					se quedan siempre. Un feed nuevo conserva sus entradas para siempre hasta que elijas otra
-					cosa.
+					Abre{" "}
+					<UiPath>
+						<UiLabel>Más acciones</UiLabel>
+						<UiLabel>Cuánto tiempo se quedan estas entradas</UiLabel>
+					</UiPath>{" "}
+					y elige un plazo. Las entradas más antiguas salen de tu cola, leídas o no. Las entradas
+					guardadas se quedan siempre. Un feed nuevo conserva sus entradas para siempre hasta que
+					elijas otra cosa.
 				</p>
 				<FactTable
 					caption="Los plazos durante los que un feed puede conservar sus entradas."
@@ -117,16 +121,25 @@ export default function Feeds(handle: Handle<DocBody.Props>) {
 				<p>
 					Reader quita los parámetros de seguimiento de los enlaces que da un feed. Si los enlaces
 					de un sitio se rompen sin ellos, elige{" "}
-					<UiPath items={["Más acciones", "Conservar los parámetros del enlace"]} /> y los enlaces
-					se abren tal como se publicaron. <UiLabel>Quitar los parámetros del enlace</UiLabel>{" "}
-					vuelve a activar la limpieza.
+					<UiPath>
+						<UiLabel>Más acciones</UiLabel>
+						<UiLabel>Conservar los parámetros del enlace</UiLabel>
+					</UiPath>{" "}
+					y los enlaces se abren tal como se publicaron.{" "}
+					<UiLabel>Quitar los parámetros del enlace</UiLabel> vuelve a activar la limpieza.
 				</p>
 
 				<H2Es id="unfollow">Deja de seguir un feed</H2Es>
 				<p>
-					Elige <UiPath items={["Más acciones", "Dejar de seguir"]} /> y confirma.
+					Elige{" "}
+					<UiPath>
+						<UiLabel>Más acciones</UiLabel>
+						<UiLabel>Dejar de seguir</UiLabel>
+					</UiPath>{" "}
+					y confirma.
 				</p>
-				<Callout kind="warning" label="Atención">
+				<Callout kind="warning">
+					<Callout.Title>Atención</Callout.Title>
 					<p>
 						Al dejar de seguir un feed se van con él sus entradas y lo que hayas leído de ellas. Las
 						entradas guardadas se quedan.

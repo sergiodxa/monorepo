@@ -41,8 +41,12 @@ export default function Saving(handle: Handle<DocBody.Props>) {
 
 				<H2Es id="find">Encuentra lo que guardaste</H2Es>
 				<p>
-					Abre <UiPath items={["Guardadas"]} /> en la barra lateral. Muestra todas las entradas que
-					conservaste, y es la única lista que nada recorta. En De pago y Premium también puedes{" "}
+					Abre{" "}
+					<UiPath>
+						<UiLabel>Guardadas</UiLabel>
+					</UiPath>{" "}
+					en la barra lateral. Muestra todas las entradas que conservaste, y es la única lista que
+					nada recorta. En De pago y Premium también puedes{" "}
 					<a href={docHref("labels")}>etiquetar entradas guardadas</a> y leer una etiqueta cada vez.
 				</p>
 
@@ -51,7 +55,8 @@ export default function Saving(handle: Handle<DocBody.Props>) {
 					Una entrada guardada se queda cuando se agota el plazo de su feed, cuando dejas de seguir
 					el feed y cuando el feed deja de listarla.
 				</p>
-				<Callout kind="note" label="Nota">
+				<Callout kind="note">
+					<Callout.Title>Nota</Callout.Title>
 					<p>
 						Guardar conserva el título, el extracto y el enlace. Si el sitio desaparece, el enlace
 						también.

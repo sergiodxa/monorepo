@@ -28,7 +28,12 @@ import { getViewer } from "~/app/http/middleware/auth";
 import requireUser from "~/app/http/middleware/require-user";
 import { mintAgentToken } from "~/app/mcp/token";
 import { userStore } from "~/app/models/user-store";
-import { SettingsCode, SettingsPhoneNav, settingsNav } from "~/resources/components/settings-area";
+import {
+	SettingsCode,
+	SettingsPhoneNav,
+	SettingsSideNav,
+	settingsNav,
+} from "~/resources/components/settings-area";
 import AppLayout from "~/resources/layouts/app";
 import routes from "~/routes/web";
 
@@ -84,47 +89,50 @@ export default createAction(routes.tokens.create, {
 				locale={ctx.locale}
 				{...await chrome(ctx)}
 			>
-				<SettingsLayout sections={nav.sections} labels={nav.labels} page="section">
-					<SettingsPhoneNav
-						sections={nav.sections}
-						label={nav.labels.nav}
-						jump={ctx.intl.t("settings.nav.jump")}
-					/>
+				<SettingsLayout page="section">
+					<SettingsSideNav sections={nav.sections} label={nav.labels.nav} />
+					<SettingsLayout.Content>
+						<SettingsPhoneNav
+							sections={nav.sections}
+							label={nav.labels.nav}
+							jump={ctx.intl.t("settings.nav.jump")}
+						/>
 
-					<section mix={[vstack({ gap: 4, align: "stretch" })]}>
-						<Description>{ctx.intl.t("agent.minted.description")}</Description>
+						<section mix={[vstack({ gap: 4, align: "stretch" })]}>
+							<Description>{ctx.intl.t("agent.minted.description")}</Description>
 
-						<Alert color="warning">
-							<Alert.Content>
-								<Alert.Description>{ctx.intl.t("agent.minted.once")}</Alert.Description>
-							</Alert.Content>
-						</Alert>
+							<Alert color="warning">
+								<Alert.Content>
+									<Alert.Description>{ctx.intl.t("agent.minted.once")}</Alert.Description>
+								</Alert.Content>
+							</Alert>
 
-						{/**
-						 * The value itself, selected whole by one click. There is no copy button,
-						 * because a button that copies needs script and the value has to be reachable
-						 * without it. The address sits under it, since a client needs both.
-						 */}
-						<div mix={[vstack({ gap: 1.5, align: "stretch" })]}>
-							<h2 mix={[m(0), text("sm"), weight("medium"), fg("neutral.emphasis")]}>
-								{ctx.intl.t("agent.minted.token")}
-							</h2>
-							<SettingsCode>{minted.token}</SettingsCode>
-						</div>
+							{/**
+							 * The value itself, selected whole by one click. There is no copy button,
+							 * because a button that copies needs script and the value has to be reachable
+							 * without it. The address sits under it, since a client needs both.
+							 */}
+							<div mix={[vstack({ gap: 1.5, align: "stretch" })]}>
+								<h2 mix={[m(0), text("sm"), weight("medium"), fg("neutral.emphasis")]}>
+									{ctx.intl.t("agent.minted.token")}
+								</h2>
+								<SettingsCode>{minted.token}</SettingsCode>
+							</div>
 
-						<div mix={[vstack({ gap: 1.5, align: "stretch" })]}>
-							<h2 mix={[m(0), text("sm"), weight("medium"), fg("neutral.emphasis")]}>
-								{ctx.intl.t("agent.address")}
-							</h2>
-							<SettingsCode>{agentEndpoint(ctx)}</SettingsCode>
-						</div>
+							<div mix={[vstack({ gap: 1.5, align: "stretch" })]}>
+								<h2 mix={[m(0), text("sm"), weight("medium"), fg("neutral.emphasis")]}>
+									{ctx.intl.t("agent.address")}
+								</h2>
+								<SettingsCode>{agentEndpoint(ctx)}</SettingsCode>
+							</div>
 
-						<div mix={[flex(), gap(2), items("center")]}>
-							<LinkButton href={routes.settings.href()} color="neutral" variant="outline">
-								{ctx.intl.t("agent.minted.back")}
-							</LinkButton>
-						</div>
-					</section>
+							<div mix={[flex(), gap(2), items("center")]}>
+								<LinkButton href={routes.settings.href()} color="neutral" variant="outline">
+									{ctx.intl.t("agent.minted.back")}
+								</LinkButton>
+							</div>
+						</section>
+					</SettingsLayout.Content>
 				</SettingsLayout>
 			</AppLayout>,
 		);

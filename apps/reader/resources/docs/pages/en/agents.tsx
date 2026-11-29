@@ -44,30 +44,39 @@ export default function Agents(handle: Handle<DocBody.Props>) {
 
 				<H2 id="connect">Connect one</H2>
 				<Steps>
-					<Steps.Item title="Mint a token">
+					<Steps.Item>
+						<Steps.Title>Mint a token</Steps.Title>
 						<p>
-							In <UiPath items={["Settings", "Agents"]} />, fill in{" "}
-							<UiLabel>What is this for?</UiLabel> so you recognise the token later, and choose{" "}
-							<UiLabel>What it may do</UiLabel>: <UiLabel>Read only</UiLabel> or{" "}
+							In{" "}
+							<UiPath>
+								<UiLabel>Settings</UiLabel>
+								<UiLabel>Agents</UiLabel>
+							</UiPath>
+							, fill in <UiLabel>What is this for?</UiLabel> so you recognise the token later, and
+							choose <UiLabel>What it may do</UiLabel>: <UiLabel>Read only</UiLabel> or{" "}
 							<UiLabel>Read and write</UiLabel>. Press <UiLabel>Mint a token</UiLabel>.
 						</p>
 					</Steps.Item>
-					<Steps.Item title="Copy it now">
+					<Steps.Item>
+						<Steps.Title>Copy it now</Steps.Title>
 						<p>
 							The token is shown once. Copy it before leaving the page; mint another if you lose it.
 						</p>
 					</Steps.Item>
-					<Steps.Item title="Configure your client">
+					<Steps.Item>
+						<Steps.Title>Configure your client</Steps.Title>
 						<p>
 							Give your assistant's client the address Settings shows, ending in <code>/mcp</code>,
 							and the token as a bearer token.
 						</p>
 					</Steps.Item>
-					<Steps.Item title="Ask">
+					<Steps.Item>
+						<Steps.Title>Ask</Steps.Title>
 						<p>Ask your assistant what is new. It reads your queue rather than a browser.</p>
 					</Steps.Item>
 				</Steps>
-				<Callout kind="tip" label="Tip">
+				<Callout kind="tip">
+					<Callout.Title>Tip</Callout.Title>
 					<p>
 						Choose Read only unless the assistant needs to act. A read token can never mark, save,
 						follow or unfollow anything.

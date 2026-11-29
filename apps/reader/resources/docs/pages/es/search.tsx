@@ -84,17 +84,20 @@ export default function Search(handle: Handle<DocBody.Props>) {
 
 				<H2Es id="save">Guarda una búsqueda</H2Es>
 				<Steps>
-					<Steps.Item title="Haz la búsqueda">
+					<Steps.Item>
+						<Steps.Title>Haz la búsqueda</Steps.Title>
 						<p>Busca lo que quieras volver a consultar.</p>
 					</Steps.Item>
-					<Steps.Item title="Ponle nombre">
+					<Steps.Item>
+						<Steps.Title>Ponle nombre</Steps.Title>
 						<p>
 							Pulsa <UiLabel>Guardar esta búsqueda</UiLabel>, escribe un nombre de hasta{" "}
 							{figures.searchNameLength} caracteres en <UiLabel>Ponle nombre a la búsqueda</UiLabel>{" "}
 							y guárdala.
 						</p>
 					</Steps.Item>
-					<Steps.Item title="Ábrela desde la barra lateral">
+					<Steps.Item>
+						<Steps.Title>Ábrela desde la barra lateral</Steps.Title>
 						<p>
 							La búsqueda aparece bajo <UiLabel>Búsquedas guardadas</UiLabel> en la barra lateral y
 							se vuelve a ejecutar cada vez que la abres. Para quitarla, ábrela y pulsa{" "}

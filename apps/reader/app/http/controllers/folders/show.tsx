@@ -378,23 +378,29 @@ export default createAction(routes.folder, {
 					 * unfiled and everything in them stays.
 					 */}
 					<HeadingScope level={2}>
-						<Confirm
-							id={deletePromptId(folderId)}
-							/**
-							 * Letting go of a folder is left to the browser to navigate, so the queue it
-							 * answers with arrives as a new document and this prompt goes with the old
-							 * one.
-							 */
-							parts={{ form: [attrs({ "data-rmx-document": "" })] }}
-							title={ctx.intl.t("folders.delete.title")}
-							description={ctx.intl.t("folders.delete.confirm", { title: folder.title })}
-							confirmLabel={ctx.intl.t("folders.delete.submit")}
-							cancelLabel={ctx.intl.t("folders.delete.cancel")}
-							form={{
-								action: routes.folders.delete.href({ folderId }),
-								fields: <input type="hidden" name="_method" value="DELETE" />,
-							}}
-						/>
+						<Confirm id={deletePromptId(folderId)}>
+							<Confirm.Form
+								action={routes.folders.delete.href({ folderId })}
+								/**
+								 * Letting go of a folder is left to the browser to navigate, so the queue it
+								 * answers with arrives as a new document and this prompt goes with the old
+								 * one.
+								 */
+								data-rmx-document=""
+							>
+								<input type="hidden" name="_method" value="DELETE" />
+								<Confirm.Header>
+									<Confirm.Title>{ctx.intl.t("folders.delete.title")}</Confirm.Title>
+									<Confirm.Description>
+										{ctx.intl.t("folders.delete.confirm", { title: folder.title })}
+									</Confirm.Description>
+								</Confirm.Header>
+								<Confirm.Footer>
+									<Confirm.Cancel>{ctx.intl.t("folders.delete.cancel")}</Confirm.Cancel>
+									<Confirm.Action>{ctx.intl.t("folders.delete.submit")}</Confirm.Action>
+								</Confirm.Footer>
+							</Confirm.Form>
+						</Confirm>
 					</HeadingScope>
 
 					{note && (

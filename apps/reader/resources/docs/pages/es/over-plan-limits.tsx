@@ -33,12 +33,16 @@ export default function OverPlanLimits(handle: Handle<DocBody.Props>) {
 				<p>
 					Puedes quedar por encima de tu plan después de pasar a uno más pequeño, o cuando un pago
 					vence y pasan sus {figures.graceDays} días de margen.{" "}
-					<UiPath items={["Preferencias", "Tu plan"]} /> muestra entonces{" "}
-					<UiLabel>Por encima de tu plan</UiLabel> y dice por cuánto.
+					<UiPath>
+						<UiLabel>Preferencias</UiLabel>
+						<UiLabel>Tu plan</UiLabel>
+					</UiPath>{" "}
+					muestra entonces <UiLabel>Por encima de tu plan</UiLabel> y dice por cuánto.
 				</p>
 
 				<H2Es id="kept">Qué se queda</H2Es>
-				<Callout kind="note" label="Nota">
+				<Callout kind="note">
+					<Callout.Title>Nota</Callout.Title>
 					<p>No se ha borrado nada, ni se borrará. Todo lo que sigues y guardaste se queda.</p>
 				</Callout>
 

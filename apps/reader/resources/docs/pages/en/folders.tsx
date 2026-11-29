@@ -33,19 +33,26 @@ export default function Folders(handle: Handle<DocBody.Props>) {
 			<>
 				<H2 id="file">File a feed into a folder</H2>
 				<Steps>
-					<Steps.Item title="Open the feed">
+					<Steps.Item>
+						<Steps.Title>Open the feed</Steps.Title>
 						<p>
 							Pick the feed under <UiLabel>Feeds</UiLabel> in the sidebar.
 						</p>
 					</Steps.Item>
-					<Steps.Item title="Choose its folder">
+					<Steps.Item>
+						<Steps.Title>Choose its folder</Steps.Title>
 						<p>
-							Open <UiPath items={["More actions", "Which folder this feed reads in"]} />. Pick a
-							folder you have, or type a name in <UiLabel>Name this folder…</UiLabel> to make a new
-							one.
+							Open{" "}
+							<UiPath>
+								<UiLabel>More actions</UiLabel>
+								<UiLabel>Which folder this feed reads in</UiLabel>
+							</UiPath>
+							. Pick a folder you have, or type a name in <UiLabel>Name this folder…</UiLabel> to
+							make a new one.
 						</p>
 					</Steps.Item>
-					<Steps.Item title="File it">
+					<Steps.Item>
+						<Steps.Title>File it</Steps.Title>
 						<p>
 							Press <UiLabel>File</UiLabel>. The feed now sits under that folder in the sidebar. To
 							take it out, choose <UiLabel>Take out of this folder</UiLabel> in the same menu.

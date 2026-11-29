@@ -38,13 +38,18 @@ export default function Labels(handle: Handle<DocBody.Props>) {
 
 				<H2Es id="add">Ponle una etiqueta a una entrada</H2Es>
 				<Steps>
-					<Steps.Item title="Abre Guardadas">
+					<Steps.Item>
+						<Steps.Title>Abre Guardadas</Steps.Title>
 						<p>
-							Abre <UiPath items={["Guardadas"]} />. Cada entrada guardada tiene una franja de
-							etiquetas bajo su título.
+							Abre{" "}
+							<UiPath>
+								<UiLabel>Guardadas</UiLabel>
+							</UiPath>
+							. Cada entrada guardada tiene una franja de etiquetas bajo su título.
 						</p>
 					</Steps.Item>
-					<Steps.Item title="Añade una etiqueta">
+					<Steps.Item>
+						<Steps.Title>Añade una etiqueta</Steps.Title>
 						<p>
 							Escribe en el campo <UiLabel>Etiqueta…</UiLabel> y pulsa Enter. Elige una etiqueta que
 							ya tengas entre las sugerencias, o escribe un nombre nuevo de hasta{" "}

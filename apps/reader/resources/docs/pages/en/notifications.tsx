@@ -44,29 +44,40 @@ export default function Notifications(handle: Handle<DocBody.Props>) {
 
 				<H2 id="set-up">Set them up</H2>
 				<Steps>
-					<Steps.Item title="Pick a feed">
+					<Steps.Item>
+						<Steps.Title>Pick a feed</Steps.Title>
 						<p>
 							On the feed's page, choose{" "}
-							<UiPath items={["More actions", "Notify me about this feed"]} />. Repeat for each feed
-							worth hearing about.
+							<UiPath>
+								<UiLabel>More actions</UiLabel>
+								<UiLabel>Notify me about this feed</UiLabel>
+							</UiPath>
+							. Repeat for each feed worth hearing about.
 						</p>
 					</Steps.Item>
-					<Steps.Item title="Choose how you are reached">
+					<Steps.Item>
+						<Steps.Title>Choose how you are reached</Steps.Title>
 						<p>
-							In <UiPath items={["Settings", "Notifications"]} />, under{" "}
-							<UiLabel>How you are reached</UiLabel>, turn on{" "}
+							In{" "}
+							<UiPath>
+								<UiLabel>Settings</UiLabel>
+								<UiLabel>Notifications</UiLabel>
+							</UiPath>
+							, under <UiLabel>How you are reached</UiLabel>, turn on{" "}
 							<UiLabel>On the browsers you allow</UiLabel>, <UiLabel>By email</UiLabel>, or both,
 							and press <UiLabel>Save</UiLabel>.
 						</p>
 					</Steps.Item>
-					<Steps.Item title="Allow this browser">
+					<Steps.Item>
+						<Steps.Title>Allow this browser</Steps.Title>
 						<p>
 							For push, press <UiLabel>Allow notifications in this browser</UiLabel> and accept your
 							browser's prompt. It asks once, and nothing is sent until you allow it.
 						</p>
 					</Steps.Item>
 				</Steps>
-				<Callout kind="note" label="Note">
+				<Callout kind="note">
+					<Callout.Title>Note</Callout.Title>
 					<p>
 						Email comes with Premium and arrives at most once every {figures.emailGapHours} hours.
 						Push arrives at most once every {figures.pushGapMinutes} minutes.

@@ -341,21 +341,21 @@ export default createAction(routes.tag, {
 					 * the whole of what the prompt says.
 					 */}
 					<HeadingScope level={2}>
-						<Confirm
-							id={deletePromptId(tagId)}
-							parts={{ form: [attrs({ "data-rmx-document": "" })] }}
-							title={ctx.intl.t("tags.delete.title")}
-							description={ctx.intl.t("tags.delete.confirm", {
-								name: tag.name,
-								count: entries.length,
-							})}
-							confirmLabel={ctx.intl.t("tags.delete.submit")}
-							cancelLabel={ctx.intl.t("tags.delete.cancel")}
-							form={{
-								action: routes.tags.delete.href({ tagId }),
-								fields: <input type="hidden" name="_method" value="DELETE" />,
-							}}
-						/>
+						<Confirm id={deletePromptId(tagId)}>
+							<Confirm.Form action={routes.tags.delete.href({ tagId })} data-rmx-document="">
+								<input type="hidden" name="_method" value="DELETE" />
+								<Confirm.Header>
+									<Confirm.Title>{ctx.intl.t("tags.delete.title")}</Confirm.Title>
+									<Confirm.Description>
+										{ctx.intl.t("tags.delete.confirm", { name: tag.name, count: entries.length })}
+									</Confirm.Description>
+								</Confirm.Header>
+								<Confirm.Footer>
+									<Confirm.Cancel>{ctx.intl.t("tags.delete.cancel")}</Confirm.Cancel>
+									<Confirm.Action>{ctx.intl.t("tags.delete.submit")}</Confirm.Action>
+								</Confirm.Footer>
+							</Confirm.Form>
+						</Confirm>
 					</HeadingScope>
 
 					{note && (

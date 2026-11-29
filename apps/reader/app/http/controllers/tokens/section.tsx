@@ -136,108 +136,123 @@ export default function tokensSection(
 
 	return (
 		<>
-			<SettingsSection
-				id={SETTINGS_ANCHORS.agents}
-				title={ctx.intl.t("agent.legend")}
-				description={ctx.intl.t("agent.description")}
-				save="instant"
-				labels={{ save: ctx.intl.t("agent.mint.submit") }}
-			>
-				{note && (
-					<SettingsNote color={note.color}>
-						<Alert.Description>{note.message}</Alert.Description>
-					</SettingsNote>
-				)}
+			<SettingsSection id={SETTINGS_ANCHORS.agents} save="instant">
+				<SettingsSection.Header>
+					<SettingsSection.Title>{ctx.intl.t("agent.legend")}</SettingsSection.Title>
+					<SettingsSection.Description>
+						{ctx.intl.t("agent.description")}
+					</SettingsSection.Description>
+				</SettingsSection.Header>
+				<SettingsSection.Card>
+					{note && (
+						<SettingsNote color={note.color}>
+							<Alert.Description>{note.message}</Alert.Description>
+						</SettingsNote>
+					)}
 
-				{!entitled && (
-					<SettingsNote color="warning">
-						<Alert.Description>{ctx.intl.t("agent.locked")}</Alert.Description>
-					</SettingsNote>
-				)}
+					{!entitled && (
+						<SettingsNote color="warning">
+							<Alert.Description>{ctx.intl.t("agent.locked")}</Alert.Description>
+						</SettingsNote>
+					)}
 
-				{entitled && (
-					<SettingsSection.Row layout="stacked" label={ctx.intl.t("agent.address")}>
-						<div mix={[vstack({ gap: 2, align: "start" })]}>
-							<SettingsCode>{agentEndpoint(ctx)}</SettingsCode>
-							<LinkButton
-								href={routes.mcp.index.href()}
-								color="neutral"
-								variant="outline"
-								size="sm"
-							>
-								{ctx.intl.t("agent.connect")}
-							</LinkButton>
-						</div>
-					</SettingsSection.Row>
-				)}
-
-				{tokens.length === 0 ? (
-					<div mix={[p(4)]}>
-						<Text mix={[text("sm"), fg("neutral.muted")]}>{ctx.intl.t("agent.tokens.none")}</Text>
-					</div>
-				) : (
-					tokens.map((token) => (
-						<SettingsSection.Row
-							key={token.id}
-							layout="inline-switch"
-							label={token.name}
-							description={[
-								ctx.intl.t(`agent.scopes.${token.scope}`),
-								stateOf(ctx, token, now),
-								ctx.intl.t("agent.tokens.expires", {
-									date: exactDate(token.expiresAt, ctx.locale),
-								}),
-							].join(" · ")}
-						>
-							{isLive(token, now) && (
-								/**
-								 * A method override rather than a `DELETE` a form cannot send, which is how
-								 * every other revocation on this app's surface reaches its route.
-								 */
-								<form method="post" action={routes.tokens.revoke.href({ tokenId: token.id })}>
-									<input type="hidden" name="_method" value="DELETE" />
-
-									<Button type="submit" size="sm" color="neutral" variant="outline">
-										{ctx.intl.t("agent.tokens.revoke")}
-									</Button>
-								</form>
-							)}
+					{entitled && (
+						<SettingsSection.Row layout="stacked">
+							<SettingsSection.Label>{ctx.intl.t("agent.address")}</SettingsSection.Label>
+							<SettingsSection.Control>
+								<div mix={[vstack({ gap: 2, align: "start" })]}>
+									<SettingsCode>{agentEndpoint(ctx)}</SettingsCode>
+									<LinkButton
+										href={routes.mcp.index.href()}
+										color="neutral"
+										variant="outline"
+										size="sm"
+									>
+										{ctx.intl.t("agent.connect")}
+									</LinkButton>
+								</div>
+							</SettingsSection.Control>
 						</SettingsSection.Row>
-					))
-				)}
+					)}
+
+					{tokens.length === 0 ? (
+						<div mix={[p(4)]}>
+							<Text mix={[text("sm"), fg("neutral.muted")]}>{ctx.intl.t("agent.tokens.none")}</Text>
+						</div>
+					) : (
+						tokens.map((token) => (
+							<SettingsSection.Row key={token.id} layout="inline-switch">
+								<SettingsSection.Label>{token.name}</SettingsSection.Label>
+								<SettingsSection.Help>
+									{[
+										ctx.intl.t(`agent.scopes.${token.scope}`),
+										stateOf(ctx, token, now),
+										ctx.intl.t("agent.tokens.expires", {
+											date: exactDate(token.expiresAt, ctx.locale),
+										}),
+									].join(" · ")}
+								</SettingsSection.Help>
+								<SettingsSection.Control>
+									{isLive(token, now) && (
+										/**
+										 * A method override rather than a `DELETE` a form cannot send, which is how
+										 * every other revocation on this app's surface reaches its route.
+										 */
+										<form method="post" action={routes.tokens.revoke.href({ tokenId: token.id })}>
+											<input type="hidden" name="_method" value="DELETE" />
+
+											<Button type="submit" size="sm" color="neutral" variant="outline">
+												{ctx.intl.t("agent.tokens.revoke")}
+											</Button>
+										</form>
+									)}
+								</SettingsSection.Control>
+							</SettingsSection.Row>
+						))
+					)}
+				</SettingsSection.Card>
 			</SettingsSection>
 
 			{entitled && (
-				<SettingsSection
-					id={NEW_TOKEN_ANCHOR}
-					title={ctx.intl.t("agent.mint.legend")}
-					save="explicit"
-					form={{ action: routes.tokens.create.href() }}
-					labels={{ save: ctx.intl.t("agent.mint.submit") }}
-				>
-					<SettingsSection.Row label={ctx.intl.t("agent.mint.name")} htmlFor={NAME_ID}>
-						<Input
-							id={NAME_ID}
-							name={NAME_FIELD}
-							required
-							maxLength={TOKEN_NAME_MAX}
-							placeholder={ctx.intl.t("agent.mint.placeholder")}
-						/>
-					</SettingsSection.Row>
+				<SettingsSection id={NEW_TOKEN_ANCHOR} save="explicit">
+					<SettingsSection.Header>
+						<SettingsSection.Title>{ctx.intl.t("agent.mint.legend")}</SettingsSection.Title>
+					</SettingsSection.Header>
+					<SettingsSection.Form action={routes.tokens.create.href()}>
+						<SettingsSection.Row>
+							<SettingsSection.Label for={NAME_ID}>
+								{ctx.intl.t("agent.mint.name")}
+							</SettingsSection.Label>
+							<SettingsSection.Control>
+								<Input
+									id={NAME_ID}
+									name={NAME_FIELD}
+									required
+									maxLength={TOKEN_NAME_MAX}
+									placeholder={ctx.intl.t("agent.mint.placeholder")}
+								/>
+							</SettingsSection.Control>
+						</SettingsSection.Row>
 
-					<SettingsSection.Row
-						label={ctx.intl.t("agent.mint.scope")}
-						description={ctx.intl.t("agent.mint.scopeHint")}
-						htmlFor={SCOPE_ID}
-					>
-						<Select id={SCOPE_ID} name={SCOPE_FIELD}>
-							{AGENT_SCOPES.map((scope) => (
-								<Select.Option key={scope} value={scope} selected={scope === "read"}>
-									{ctx.intl.t(`agent.scopes.${scope}`)}
-								</Select.Option>
-							))}
-						</Select>
-					</SettingsSection.Row>
+						<SettingsSection.Row>
+							<SettingsSection.Label for={SCOPE_ID}>
+								{ctx.intl.t("agent.mint.scope")}
+							</SettingsSection.Label>
+							<SettingsSection.Help>{ctx.intl.t("agent.mint.scopeHint")}</SettingsSection.Help>
+							<SettingsSection.Control>
+								<Select id={SCOPE_ID} name={SCOPE_FIELD}>
+									{AGENT_SCOPES.map((scope) => (
+										<Select.Option key={scope} value={scope} selected={scope === "read"}>
+											{ctx.intl.t(`agent.scopes.${scope}`)}
+										</Select.Option>
+									))}
+								</Select>
+							</SettingsSection.Control>
+						</SettingsSection.Row>
+						<SettingsSection.Footer>
+							<SettingsSection.Save>{ctx.intl.t("agent.mint.submit")}</SettingsSection.Save>
+						</SettingsSection.Footer>
+					</SettingsSection.Form>
 				</SettingsSection>
 			)}
 		</>

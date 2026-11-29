@@ -44,31 +44,40 @@ export default function Agents(handle: Handle<DocBody.Props>) {
 
 				<H2Es id="connect">Conecta uno</H2Es>
 				<Steps>
-					<Steps.Item title="Emite un token">
+					<Steps.Item>
+						<Steps.Title>Emite un token</Steps.Title>
 						<p>
-							En <UiPath items={["Preferencias", "Agentes"]} />, rellena{" "}
-							<UiLabel>¿Para qué es?</UiLabel> para reconocer el token más adelante, y elige{" "}
-							<UiLabel>Qué puede hacer</UiLabel>: <UiLabel>Solo lectura</UiLabel> o{" "}
+							En{" "}
+							<UiPath>
+								<UiLabel>Preferencias</UiLabel>
+								<UiLabel>Agentes</UiLabel>
+							</UiPath>
+							, rellena <UiLabel>¿Para qué es?</UiLabel> para reconocer el token más adelante, y
+							elige <UiLabel>Qué puede hacer</UiLabel>: <UiLabel>Solo lectura</UiLabel> o{" "}
 							<UiLabel>Lectura y escritura</UiLabel>. Pulsa <UiLabel>Emitir un token</UiLabel>.
 						</p>
 					</Steps.Item>
-					<Steps.Item title="Cópialo ahora">
+					<Steps.Item>
+						<Steps.Title>Cópialo ahora</Steps.Title>
 						<p>
 							El token se muestra una sola vez. Cópialo antes de salir de la página; si lo pierdes,
 							emite otro.
 						</p>
 					</Steps.Item>
-					<Steps.Item title="Configura tu cliente">
+					<Steps.Item>
+						<Steps.Title>Configura tu cliente</Steps.Title>
 						<p>
 							Dale al cliente de tu asistente la dirección que muestran las Preferencias, que
 							termina en <code>/mcp</code>, y el token como bearer token.
 						</p>
 					</Steps.Item>
-					<Steps.Item title="Pregunta">
+					<Steps.Item>
+						<Steps.Title>Pregunta</Steps.Title>
 						<p>Pregúntale a tu asistente qué hay de nuevo. Lee tu cola en lugar de un navegador.</p>
 					</Steps.Item>
 				</Steps>
-				<Callout kind="tip" label="Consejo">
+				<Callout kind="tip">
+					<Callout.Title>Consejo</Callout.Title>
 					<p>
 						Elige Solo lectura salvo que el asistente necesite actuar. Un token de lectura nunca
 						puede marcar, guardar, seguir ni dejar de seguir nada.

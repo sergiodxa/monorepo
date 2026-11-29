@@ -40,14 +40,16 @@ export default function GettingStarted(handle: Handle<DocBody.Props>) {
 
 				<H2Es id="sign-in">Inicia sesión</H2Es>
 				<Steps>
-					<Steps.Item title="Abre Reader y pulsa Iniciar sesión">
+					<Steps.Item>
+						<Steps.Title>Abre Reader y pulsa Iniciar sesión</Steps.Title>
 						<p>
 							Pulsa <UiLabel>Iniciar sesión</UiLabel> en la parte superior de la página de inicio.
 							Reader te identifica a través de <strong>auth.sergiodxa.com</strong>; la primera vez,
 							sigue sus pasos para crear tu cuenta.
 						</p>
 					</Steps.Item>
-					<Steps.Item title="Llega a Lectura">
+					<Steps.Item>
+						<Steps.Title>Llega a Lectura</Steps.Title>
 						<p>
 							Al iniciar sesión llegas a <UiLabel>Lectura</UiLabel>, tu cola. Está vacía hasta que
 							sigas algo.
@@ -57,14 +59,16 @@ export default function GettingStarted(handle: Handle<DocBody.Props>) {
 
 				<H2Es id="follow">Sigue tu primer feed</H2Es>
 				<Steps>
-					<Steps.Item title="Pega una dirección">
+					<Steps.Item>
+						<Steps.Title>Pega una dirección</Steps.Title>
 						<p>
 							Pega la dirección de un sitio en <UiLabel>Sigue un feed o un sitio…</UiLabel>, en la
 							parte superior de Lectura, y pulsa Enter. Sirve la dirección del propio feed, y
 							también la de un sitio que anuncie uno, como la página de inicio de un blog.
 						</p>
 					</Steps.Item>
-					<Steps.Item title="Recibe también sus entradas anteriores">
+					<Steps.Item>
+						<Steps.Title>Recibe también sus entradas anteriores</Steps.Title>
 						<p>
 							Cuando el feed publica su archivo, Reader también trae sus entradas anteriores: hasta{" "}
 							{figures.historyPosts} de ellas de hasta {figures.historyPages} páginas de archivo,
@@ -73,7 +77,8 @@ export default function GettingStarted(handle: Handle<DocBody.Props>) {
 					</Steps.Item>
 				</Steps>
 
-				<Callout kind="tip" label="Consejo">
+				<Callout kind="tip">
+					<Callout.Title>Consejo</Callout.Title>
 					<p>
 						¿Vienes de otro lector? Importa todo de una vez desde un archivo OPML:{" "}
 						<a href={docHref("import-opml")}>Importar desde otro lector</a>.
@@ -99,7 +104,11 @@ export default function GettingStarted(handle: Handle<DocBody.Props>) {
 				</Scene>
 				<p>
 					Para conservar una entrada para después, pulsa <UiLabel>Guardar</UiLabel> en ella; desde
-					ese momento se queda en <UiPath items={["Guardadas"]} /> pase lo que pase con el feed.
+					ese momento se queda en{" "}
+					<UiPath>
+						<UiLabel>Guardadas</UiLabel>
+					</UiPath>{" "}
+					pase lo que pase con el feed.
 				</p>
 
 				<H2Es id="phone">Lee en tu teléfono</H2Es>

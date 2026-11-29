@@ -80,38 +80,42 @@ export default createAction(routes.marketing.useCase, (ctx) => {
 			}}
 		>
 			<MarketingLayout t={t} isSignedIn={isSignedIn}>
-				<LandingHero
-					entrance
-					mediaPlacement="end"
-					eyebrow={t(`landing.nav.useCases.${slug}`)}
-					eyebrowVariant="mono"
-					title={
-						<Trans
-							intl={ctx.intl}
-							i18nKey={page("title")}
-							components={{ strong: <AccentText>{""}</AccentText> }}
-						/>
-					}
-					description={t(page("description"))}
-					actions={
-						isSignedIn ? (
-							<LinkButton href={routes.reading.index.href()} size="lg">
-								{t("landing.nav.open")}
-							</LinkButton>
-						) : (
-							<SignIn label={t("landing.hero.cta")} />
-						)
-					}
-					media={
+				<LandingHero layout="split" entrance>
+					<LandingHero.Header>
+						<LandingHeader.Eyebrow variant="mono">
+							{t(`landing.nav.useCases.${slug}`)}
+						</LandingHeader.Eyebrow>
+						<LandingHeader.Title>
+							<Trans
+								intl={ctx.intl}
+								i18nKey={page("title")}
+								components={{ strong: <AccentText>{""}</AccentText> }}
+							/>
+						</LandingHeader.Title>
+						<LandingHeader.Description>{t(page("description"))}</LandingHeader.Description>
+						<LandingHeader.Actions>
+							{isSignedIn ? (
+								<LinkButton href={routes.reading.index.href()} size="lg">
+									{t("landing.nav.open")}
+								</LinkButton>
+							) : (
+								<SignIn label={t("landing.hero.cta")} />
+							)}
+						</LandingHeader.Actions>
+					</LandingHero.Header>
+					<LandingHero.Media>
 						<ReaderWindow t={t} title={t("nav.reading")} path="/reading" label={t(page("heroAlt"))}>
 							<QueueView t={t} posts={content.posts} waiting={0} />
 						</ReaderWindow>
-					}
-				/>
+					</LandingHero.Media>
+				</LandingHero>
 
 				<LandingSection ruled mix={[viewReveal()]}>
-					<LandingHeader eyebrow={t("landing.useCases.capabilitiesEyebrow")}>
-						{t(page("capabilitiesTitle"))}
+					<LandingHeader>
+						<LandingHeader.Eyebrow>
+							{t("landing.useCases.capabilitiesEyebrow")}
+						</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{t(page("capabilitiesTitle"))}</LandingHeader.Title>
 					</LandingHeader>
 					<Feature.Grid variant="list" columns={3}>
 						{content.features.map((feature) => {
@@ -134,39 +138,46 @@ export default createAction(routes.marketing.useCase, (ctx) => {
 					</Feature.Grid>
 				</LandingSection>
 
-				<FeatureBand
-					layout="split"
-					lean="media"
-					tone="tinted"
-					eyebrow={t(page("spotlight.eyebrow"))}
-					title={t(page("spotlight.title"))}
-					description={t(page("spotlight.description"))}
-					media={content.spotlight(t)}
-				>
-					<Checks
-						items={(["one", "two", "three"] as const).map((item) =>
-							t(page(`spotlight.checks.${item}`)),
-						)}
-					/>
+				<FeatureBand layout="split" lean="media" tone="tinted">
+					<FeatureBand.Copy>
+						<LandingHeader>
+							<LandingHeader.Eyebrow>{t(page("spotlight.eyebrow"))}</LandingHeader.Eyebrow>
+							<LandingHeader.Title>{t(page("spotlight.title"))}</LandingHeader.Title>
+							<LandingHeader.Description>
+								{t(page("spotlight.description"))}
+							</LandingHeader.Description>
+						</LandingHeader>
+						<Checks
+							items={(["one", "two", "three"] as const).map((item) =>
+								t(page(`spotlight.checks.${item}`)),
+							)}
+						/>
+					</FeatureBand.Copy>
+					<FeatureBand.Media>{content.spotlight(t)}</FeatureBand.Media>
 				</FeatureBand>
 
-				<FaqBand
-					id="faq"
-					columns={2}
-					eyebrow={t("landing.faq.eyebrow")}
-					title={t(page("faqTitle"))}
-				>
-					<FaqColumn name="use-case-faq" items={faqs.slice(0, 1)} />
-					<FaqColumn name="use-case-faq" items={faqs.slice(1)} />
+				<FaqBand id="faq" columns={2}>
+					<LandingHeader>
+						<LandingHeader.Eyebrow>{t("landing.faq.eyebrow")}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{t(page("faqTitle"))}</LandingHeader.Title>
+					</LandingHeader>
+					<FaqBand.Questions>
+						<FaqColumn name="use-case-faq" items={faqs.slice(0, 1)} />
+						<FaqColumn name="use-case-faq" items={faqs.slice(1)} />
+					</FaqBand.Questions>
 				</FaqBand>
 
-				<ClosingCta
-					tone="brand"
-					inset
-					title={t(page("closing"))}
-					description={t("landing.closing.description")}
-					actions={<SignIn label={t("landing.hero.cta")} />}
-				/>
+				<ClosingCta tone="brand" inset>
+					<LandingHeader layout="center">
+						<LandingHeader.Title>{t(page("closing"))}</LandingHeader.Title>
+						<LandingHeader.Description>
+							{t("landing.closing.description")}
+						</LandingHeader.Description>
+						<LandingHeader.Actions>
+							<SignIn label={t("landing.hero.cta")} />
+						</LandingHeader.Actions>
+					</LandingHeader>
+				</ClosingCta>
 			</MarketingLayout>
 		</DocumentLayout>,
 	);

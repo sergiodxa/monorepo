@@ -43,48 +43,68 @@ namespace DocsLayout {
 export default function DocsLayout(handle: Handle<DocsLayout.Props>) {
 	return () => {
 		let { activePath, children, footer, isSignedIn, t, toc = [] } = handle.props;
+		let nav = (
+			<DocsNav tree={docsTree(t, t("docs.nav.label"))} activePath={activePath}>
+				<DocsNav.Filter>
+					<DocsNav.FilterLabel>{t("docs.nav.filter")}</DocsNav.FilterLabel>
+					<DocsNav.FilterInput placeholder={t("docs.nav.filterPlaceholder")} />
+					<DocsNav.FilterEmpty>{t("docs.nav.noResults")}</DocsNav.FilterEmpty>
+				</DocsNav.Filter>
+				<DocsNav.Footer>
+					<NavFooter t={t} />
+				</DocsNav.Footer>
+			</DocsNav>
+		);
 
 		return (
 			<MarketingLayout t={t} isSignedIn={isSignedIn} siteFooter={false}>
-				<Shell
-					main={false}
-					dock="md"
-					stickyTop={HEADER_HEIGHT}
-					sidebar={
-						<DocsNav
-							tree={docsTree(t, t("docs.nav.label"))}
-							activePath={activePath}
-							filter={{
-								label: t("docs.nav.filter"),
-								placeholder: t("docs.nav.filterPlaceholder"),
-								noResults: t("docs.nav.noResults"),
-							}}
-							footer={<NavFooter t={t} />}
-						/>
-					}
-					toc={toc}
-					tocLabel={t("docs.nav.toc")}
-					menuLabel={t("docs.nav.menu")}
-					drawerLabel={t("docs.nav.label")}
-					closeLabel={t("docs.nav.close")}
-					footer={
-						<DocsFooter
-							legal={<SiteCredit t={t} />}
-							links={[
-								{ label: t("app.name"), href: routes.home.href() },
-								{ label: t("docs.title"), href: routes.docs.index.href() },
-								{ label: t("docs.footer.plans"), href: docHref("plans") },
-								{ label: t("docs.nav.support"), href: routes.support.index.href() },
-							]}
-							linksLabel={t("landing.footer.label")}
-						>
-							{footer}
-						</DocsFooter>
-					}
-				>
-					<div data-slot="docs-prose" mix={[docsProse()]}>
-						{children}
-					</div>
+				<Shell dock="md" stickyTop={HEADER_HEIGHT} toc={toc}>
+					<Shell.Shell>
+						<Shell.Sidebar>{nav}</Shell.Sidebar>
+						<Shell.Content>
+							<Shell.Bar>
+								<Shell.Menu>{t("docs.nav.menu")}</Shell.Menu>
+								<Shell.BarOutline>{t("docs.nav.toc")}</Shell.BarOutline>
+							</Shell.Bar>
+							<Shell.Article main={false}>
+								<div data-slot="docs-prose" mix={[docsProse()]}>
+									{children}
+								</div>
+							</Shell.Article>
+						</Shell.Content>
+						<Shell.Rail>
+							<Shell.Outline>{t("docs.nav.toc")}</Shell.Outline>
+						</Shell.Rail>
+						<Shell.Footer>
+							<DocsFooter>
+								{footer ? <DocsFooter.Content>{footer}</DocsFooter.Content> : null}
+								<DocsFooter.Meta>
+									<DocsFooter.Legal>
+										<SiteCredit t={t} />
+									</DocsFooter.Legal>
+									<DocsFooter.Links aria-label={t("landing.footer.label")}>
+										<DocsFooter.Link href={routes.home.href()}>{t("app.name")}</DocsFooter.Link>
+										<DocsFooter.Link href={routes.docs.index.href()}>
+											{t("docs.title")}
+										</DocsFooter.Link>
+										<DocsFooter.Link href={docHref("plans")}>
+											{t("docs.footer.plans")}
+										</DocsFooter.Link>
+										<DocsFooter.Link href={routes.support.index.href()}>
+											{t("docs.nav.support")}
+										</DocsFooter.Link>
+									</DocsFooter.Links>
+								</DocsFooter.Meta>
+							</DocsFooter>
+						</Shell.Footer>
+					</Shell.Shell>
+					<Shell.Drawer aria-label={t("docs.nav.label")}>
+						<Shell.DrawerHeader>
+							<Shell.DrawerTitle>{t("docs.nav.label")}</Shell.DrawerTitle>
+							<Shell.DrawerClose aria-label={t("docs.nav.close")} />
+						</Shell.DrawerHeader>
+						<Shell.DrawerContent>{nav}</Shell.DrawerContent>
+					</Shell.Drawer>
 				</Shell>
 			</MarketingLayout>
 		);

@@ -129,154 +129,167 @@ export default createAction(routes.home, (ctx) => {
 			}}
 		>
 			<MarketingLayout t={t} isSignedIn={false} devLogin={devLoginEnabled(ctx.url)}>
-				<LandingHero
-					entrance
-					mediaPlacement="below"
-					eyebrow={t("landing.hero.eyebrow")}
-					eyebrowVariant="mono"
-					title={
-						<Trans
-							intl={ctx.intl}
-							i18nKey="landing.hero.title"
-							components={{ strong: <AccentText>{""}</AccentText> }}
-						/>
-					}
-					description={t("landing.hero.description")}
-					actions={
-						<div mix={[raw({ display: "grid", gap: "1.25rem", justifyItems: "start" })]}>
-							<div mix={[raw({ display: "flex", flexWrap: "wrap", gap: "0.75rem" })]}>
-								<SignIn label={t("landing.hero.cta")} />
-								<LinkButton href="#how" variant="surface" size="lg">
-									{t("landing.hero.secondary")}
-								</LinkButton>
-							</div>
-							<Checks
-								horizontal
-								items={[
-									t("landing.hero.checks.anyFeed"),
-									t("landing.hero.checks.opml"),
-									t("landing.hero.checks.free"),
-								]}
+				<LandingHero entrance>
+					<LandingHero.Header>
+						<LandingHeader.Eyebrow variant="mono">
+							{t("landing.hero.eyebrow")}
+						</LandingHeader.Eyebrow>
+						<LandingHeader.Title>
+							<Trans
+								intl={ctx.intl}
+								i18nKey="landing.hero.title"
+								components={{ strong: <AccentText>{""}</AccentText> }}
 							/>
-						</div>
-					}
-					media={
+						</LandingHeader.Title>
+						<LandingHeader.Description>{t("landing.hero.description")}</LandingHeader.Description>
+						<LandingHeader.Actions>
+							<div mix={[raw({ display: "grid", gap: "1.25rem", justifyItems: "start" })]}>
+								<div mix={[raw({ display: "flex", flexWrap: "wrap", gap: "0.75rem" })]}>
+									<SignIn label={t("landing.hero.cta")} />
+									<LinkButton href="#how" variant="surface" size="lg">
+										{t("landing.hero.secondary")}
+									</LinkButton>
+								</div>
+								<Checks
+									horizontal
+									items={[
+										t("landing.hero.checks.anyFeed"),
+										t("landing.hero.checks.opml"),
+										t("landing.hero.checks.free"),
+									]}
+								/>
+							</div>
+						</LandingHeader.Actions>
+					</LandingHero.Header>
+					<LandingHero.Media>
 						<SegmentedStage
 							name="reader-hero-views"
 							aria-label={t("landing.hero.views.label")}
 							align="start"
 						>
-							<SegmentedStage.Item
-								value="queue"
-								label={t("landing.hero.views.queue")}
-								defaultChecked
-							>
-								<ReaderWindow
-									t={t}
-									title={t("nav.reading")}
-									path="/reading"
-									label={t("landing.hero.views.queueAlt")}
-								>
-									<QueueView t={t} />
-								</ReaderWindow>
+							<SegmentedStage.Item value="queue" defaultChecked>
+								<SegmentedStage.Label>{t("landing.hero.views.queue")}</SegmentedStage.Label>
+								<SegmentedStage.Panel>
+									<ReaderWindow
+										t={t}
+										title={t("nav.reading")}
+										path="/reading"
+										label={t("landing.hero.views.queueAlt")}
+									>
+										<QueueView t={t} />
+									</ReaderWindow>
+								</SegmentedStage.Panel>
 							</SegmentedStage.Item>
-							<SegmentedStage.Item value="article" label={t("landing.hero.views.article")}>
-								<ReaderWindow
-									t={t}
-									title="Field Notes"
-									path="/reading/field-notes/walking-the-same-route"
-									label={t("landing.hero.views.articleAlt")}
-									active="saved"
-								>
-									<ArticleView t={t} />
-								</ReaderWindow>
+							<SegmentedStage.Item value="article">
+								<SegmentedStage.Label>{t("landing.hero.views.article")}</SegmentedStage.Label>
+								<SegmentedStage.Panel>
+									<ReaderWindow
+										t={t}
+										title="Field Notes"
+										path="/reading/field-notes/walking-the-same-route"
+										label={t("landing.hero.views.articleAlt")}
+										active="saved"
+									>
+										<ArticleView t={t} />
+									</ReaderWindow>
+								</SegmentedStage.Panel>
 							</SegmentedStage.Item>
-							<SegmentedStage.Item value="feed" label={t("landing.hero.views.feed")}>
-								<ReaderWindow
-									t={t}
-									title="Harbor Daily"
-									path="/reading/harbor-daily"
-									label={t("landing.hero.views.feedAlt")}
-									active="feed"
-								>
-									<FeedView t={t} />
-								</ReaderWindow>
+							<SegmentedStage.Item value="feed">
+								<SegmentedStage.Label>{t("landing.hero.views.feed")}</SegmentedStage.Label>
+								<SegmentedStage.Panel>
+									<ReaderWindow
+										t={t}
+										title="Harbor Daily"
+										path="/reading/harbor-daily"
+										label={t("landing.hero.views.feedAlt")}
+										active="feed"
+									>
+										<FeedView t={t} />
+									</ReaderWindow>
+								</SegmentedStage.Panel>
 							</SegmentedStage.Item>
 						</SegmentedStage>
-					}
-				/>
+					</LandingHero.Media>
+				</LandingHero>
 
 				<LandingSection spacing="compact" ruled mix={[viewReveal()]}>
 					<StatStrip size="display" variant="gap" align="center">
 						{figures.map((item) => (
-							<StatStrip.Item key={item.label} label={item.label}>
-								{item.value}
+							<StatStrip.Item key={item.label}>
+								<StatStrip.Figure>{item.value}</StatStrip.Figure>
+								<StatStrip.Label>{item.label}</StatStrip.Label>
 							</StatStrip.Item>
 						))}
 					</StatStrip>
 				</LandingSection>
 
-				<FeatureBand
-					id="how"
-					layout="split"
-					lean="media"
-					eyebrow={t("landing.freshness.eyebrow")}
-					title={t("landing.freshness.title")}
-					description={
-						<Trans
-							intl={ctx.intl}
-							i18nKey="landing.freshness.description"
-							components={{ strong: <strong>{""}</strong> }}
+				<FeatureBand id="how" layout="split" lean="media">
+					<FeatureBand.Copy>
+						<LandingHeader>
+							<LandingHeader.Eyebrow>{t("landing.freshness.eyebrow")}</LandingHeader.Eyebrow>
+							<LandingHeader.Title>{t("landing.freshness.title")}</LandingHeader.Title>
+							<LandingHeader.Description>
+								<Trans
+									intl={ctx.intl}
+									i18nKey="landing.freshness.description"
+									components={{ strong: <strong>{""}</strong> }}
+								/>
+							</LandingHeader.Description>
+						</LandingHeader>
+						<Checks
+							items={[
+								t("landing.freshness.checks.rate"),
+								t("landing.freshness.checks.push"),
+								t("landing.freshness.checks.history"),
+							]}
 						/>
-					}
-					media={<RefreshDiagram t={t} />}
-				>
-					<Checks
-						items={[
-							t("landing.freshness.checks.rate"),
-							t("landing.freshness.checks.push"),
-							t("landing.freshness.checks.history"),
-						]}
-					/>
-					<MoreLink
-						href={routes.marketing.feature.href({ slug: "freshness" })}
-						label={t("landing.freshness.more")}
-					/>
+						<MoreLink
+							href={routes.marketing.feature.href({ slug: "freshness" })}
+							label={t("landing.freshness.more")}
+						/>
+					</FeatureBand.Copy>
+					<FeatureBand.Media>
+						<RefreshDiagram t={t} />
+					</FeatureBand.Media>
 				</FeatureBand>
 
-				<FeatureBand
-					layout="split"
-					lean="media"
-					eyebrow={t("landing.filters.eyebrow")}
-					title={t("landing.filters.title")}
-					description={
-						<Trans
-							intl={ctx.intl}
-							i18nKey="landing.filters.description"
-							components={{ strong: <strong>{""}</strong> }}
+				<FeatureBand layout="split" lean="media">
+					<FeatureBand.Copy>
+						<LandingHeader>
+							<LandingHeader.Eyebrow>{t("landing.filters.eyebrow")}</LandingHeader.Eyebrow>
+							<LandingHeader.Title>{t("landing.filters.title")}</LandingHeader.Title>
+							<LandingHeader.Description>
+								<Trans
+									intl={ctx.intl}
+									i18nKey="landing.filters.description"
+									components={{ strong: <strong>{""}</strong> }}
+								/>
+							</LandingHeader.Description>
+						</LandingHeader>
+						<Checks
+							items={[
+								t("landing.filters.checks.actions"),
+								t("landing.filters.checks.preview"),
+								t("landing.filters.checks.forward"),
+							]}
 						/>
-					}
-					media={<FiltersScene t={t} framed={false} />}
-				>
-					<Checks
-						items={[
-							t("landing.filters.checks.actions"),
-							t("landing.filters.checks.preview"),
-							t("landing.filters.checks.forward"),
-						]}
-					/>
-					<MoreLink
-						href={routes.marketing.feature.href({ slug: "filters" })}
-						label={t("landing.filters.more")}
-					/>
+						<MoreLink
+							href={routes.marketing.feature.href({ slug: "filters" })}
+							label={t("landing.filters.more")}
+						/>
+					</FeatureBand.Copy>
+					<FeatureBand.Media>
+						<FiltersScene t={t} framed={false} />
+					</FeatureBand.Media>
 				</FeatureBand>
 
 				<LandingSection id="features" mix={[viewReveal()]}>
-					<LandingHeader
-						eyebrow={t("landing.features.eyebrow")}
-						description={t("landing.features.description")}
-					>
-						{t("landing.features.title")}
+					<LandingHeader>
+						<LandingHeader.Eyebrow>{t("landing.features.eyebrow")}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{t("landing.features.title")}</LandingHeader.Title>
+						<LandingHeader.Description>
+							{t("landing.features.description")}
+						</LandingHeader.Description>
 					</LandingHeader>
 					<Feature.Grid columns={3}>
 						{CARD_FEATURES.map((slug) => {
@@ -304,12 +317,12 @@ export default createAction(routes.home, (ctx) => {
 				</LandingSection>
 
 				<LandingSection tone="inverse" inset mix={[viewReveal()]}>
-					<LandingHeader
-						eyebrow={t("landing.privacy.eyebrow")}
-						description={t("landing.privacy.description")}
-						align="center"
-					>
-						{t("landing.privacy.title")}
+					<LandingHeader layout="center">
+						<LandingHeader.Eyebrow>{t("landing.privacy.eyebrow")}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{t("landing.privacy.title")}</LandingHeader.Title>
+						<LandingHeader.Description>
+							{t("landing.privacy.description")}
+						</LandingHeader.Description>
 					</LandingHeader>
 					<Feature.Grid variant="list" columns={3}>
 						{PRIVACY_FACTS.map((fact) => (
@@ -325,11 +338,10 @@ export default createAction(routes.home, (ctx) => {
 				</LandingSection>
 
 				<LandingSection id="plans" mix={[viewReveal()]}>
-					<LandingHeader
-						eyebrow={t("landing.plans.eyebrow")}
-						description={t("landing.plans.description")}
-					>
-						{t("landing.plans.title")}
+					<LandingHeader>
+						<LandingHeader.Eyebrow>{t("landing.plans.eyebrow")}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{t("landing.plans.title")}</LandingHeader.Title>
+						<LandingHeader.Description>{t("landing.plans.description")}</LandingHeader.Description>
 					</LandingHeader>
 					<PlansTable t={t} locale={ctx.locale} />
 					<div mix={[raw({ marginBlockStart: "1.5rem" })]}>
@@ -345,11 +357,12 @@ export default createAction(routes.home, (ctx) => {
 				</LandingSection>
 
 				<LandingSection tone="tinted" mix={[viewReveal()]}>
-					<LandingHeader
-						eyebrow={t("landing.useCases.eyebrow")}
-						description={t("landing.useCases.description")}
-					>
-						{t("landing.useCases.title")}
+					<LandingHeader>
+						<LandingHeader.Eyebrow>{t("landing.useCases.eyebrow")}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{t("landing.useCases.title")}</LandingHeader.Title>
+						<LandingHeader.Description>
+							{t("landing.useCases.description")}
+						</LandingHeader.Description>
 					</LandingHeader>
 					<Feature.Grid variant="list" columns={2}>
 						{USE_CASE_SLUGS.map((slug) => {
@@ -396,31 +409,36 @@ export default createAction(routes.home, (ctx) => {
 					</div>
 				</LandingSection>
 
-				<FaqBand
-					id="faq"
-					columns={2}
-					eyebrow={t("landing.faq.eyebrow")}
-					title={t("landing.faq.title")}
-					description={
-						<Trans
-							intl={ctx.intl}
-							i18nKey="landing.faq.more"
-							components={{ link: <a href={routes.docs.index.href()}>{""}</a> }}
-						/>
-					}
-				>
-					{[faqs.slice(0, half), faqs.slice(half)].map((column, index) => (
-						<FaqColumn key={index} name="reader-faq" items={column} />
-					))}
+				<FaqBand id="faq" columns={2}>
+					<LandingHeader>
+						<LandingHeader.Eyebrow>{t("landing.faq.eyebrow")}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{t("landing.faq.title")}</LandingHeader.Title>
+						<LandingHeader.Description>
+							<Trans
+								intl={ctx.intl}
+								i18nKey="landing.faq.more"
+								components={{ link: <a href={routes.docs.index.href()}>{""}</a> }}
+							/>
+						</LandingHeader.Description>
+					</LandingHeader>
+					<FaqBand.Questions>
+						{[faqs.slice(0, half), faqs.slice(half)].map((column, index) => (
+							<FaqColumn key={index} name="reader-faq" items={column} />
+						))}
+					</FaqBand.Questions>
 				</FaqBand>
 
-				<ClosingCta
-					tone="brand"
-					inset
-					title={t("landing.closing.title")}
-					description={t("landing.closing.description")}
-					actions={<SignIn label={t("landing.hero.cta")} />}
-				/>
+				<ClosingCta tone="brand" inset>
+					<LandingHeader layout="center">
+						<LandingHeader.Title>{t("landing.closing.title")}</LandingHeader.Title>
+						<LandingHeader.Description>
+							{t("landing.closing.description")}
+						</LandingHeader.Description>
+						<LandingHeader.Actions>
+							<SignIn label={t("landing.hero.cta")} />
+						</LandingHeader.Actions>
+					</LandingHeader>
+				</ClosingCta>
 			</MarketingLayout>
 		</DocumentLayout>,
 	);

@@ -81,17 +81,20 @@ export default function Search(handle: Handle<DocBody.Props>) {
 
 				<H2 id="save">Save a search</H2>
 				<Steps>
-					<Steps.Item title="Run the search">
+					<Steps.Item>
+						<Steps.Title>Run the search</Steps.Title>
 						<p>Search for what you want to come back to.</p>
 					</Steps.Item>
-					<Steps.Item title="Name it">
+					<Steps.Item>
+						<Steps.Title>Name it</Steps.Title>
 						<p>
 							Press <UiLabel>Save this search</UiLabel>, type a name of up to{" "}
 							{figures.searchNameLength} characters in <UiLabel>Name this search</UiLabel>, and
 							save.
 						</p>
 					</Steps.Item>
-					<Steps.Item title="Open it from the sidebar">
+					<Steps.Item>
+						<Steps.Title>Open it from the sidebar</Steps.Title>
 						<p>
 							The search appears under <UiLabel>Saved searches</UiLabel> in the sidebar and runs
 							again each time you open it. To remove it, open it and press{" "}

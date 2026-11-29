@@ -40,9 +40,13 @@ export default function Saving(handle: Handle<DocBody.Props>) {
 
 				<H2 id="find">Find what you saved</H2>
 				<p>
-					Open <UiPath items={["Saved"]} /> in the sidebar. It lists every post you kept, and it is
-					the one list nothing prunes. On Paid and Premium you can also{" "}
-					<a href={docHref("labels")}>label saved posts</a> and read one label at a time.
+					Open{" "}
+					<UiPath>
+						<UiLabel>Saved</UiLabel>
+					</UiPath>{" "}
+					in the sidebar. It lists every post you kept, and it is the one list nothing prunes. On
+					Paid and Premium you can also <a href={docHref("labels")}>label saved posts</a> and read
+					one label at a time.
 				</p>
 
 				<H2 id="keeps">What a save keeps</H2>
@@ -50,7 +54,8 @@ export default function Saving(handle: Handle<DocBody.Props>) {
 					A saved post stays when its feed's span runs out, when you unfollow the feed, and when the
 					feed stops listing it.
 				</p>
-				<Callout kind="note" label="Note">
+				<Callout kind="note">
+					<Callout.Title>Note</Callout.Title>
 					<p>
 						Saving keeps the title, the excerpt and the link. When the site goes, the link goes.
 					</p>

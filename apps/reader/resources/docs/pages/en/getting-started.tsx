@@ -39,14 +39,16 @@ export default function GettingStarted(handle: Handle<DocBody.Props>) {
 
 				<H2 id="sign-in">Sign in</H2>
 				<Steps>
-					<Steps.Item title="Open Reader and press Sign in">
+					<Steps.Item>
+						<Steps.Title>Open Reader and press Sign in</Steps.Title>
 						<p>
 							Press <UiLabel>Sign in</UiLabel> at the top of the home page. Reader signs you in
 							through <strong>auth.sergiodxa.com</strong>; the first time, follow its steps to make
 							your account.
 						</p>
 					</Steps.Item>
-					<Steps.Item title="Land on Reading">
+					<Steps.Item>
+						<Steps.Title>Land on Reading</Steps.Title>
 						<p>
 							Once you are signed in you arrive at <UiLabel>Reading</UiLabel>, your queue. It is
 							empty until you follow something.
@@ -56,14 +58,16 @@ export default function GettingStarted(handle: Handle<DocBody.Props>) {
 
 				<H2 id="follow">Follow your first feed</H2>
 				<Steps>
-					<Steps.Item title="Paste an address">
+					<Steps.Item>
+						<Steps.Title>Paste an address</Steps.Title>
 						<p>
 							Paste a site's address into <UiLabel>Follow a feed or site…</UiLabel> at the top of
 							Reading and press Enter. A feed's own address works, and so does the address of a site
 							that advertises one, like a blog's home page.
 						</p>
 					</Steps.Item>
-					<Steps.Item title="Get its older posts too">
+					<Steps.Item>
+						<Steps.Title>Get its older posts too</Steps.Title>
 						<p>
 							When the feed publishes its archive, Reader also fetches its older posts: up to{" "}
 							{figures.historyPosts} of them from up to {figures.historyPages} archive pages, behind
@@ -72,7 +76,8 @@ export default function GettingStarted(handle: Handle<DocBody.Props>) {
 					</Steps.Item>
 				</Steps>
 
-				<Callout kind="tip" label="Tip">
+				<Callout kind="tip">
+					<Callout.Title>Tip</Callout.Title>
 					<p>
 						Coming from another reader? Import everything at once from an OPML file instead:{" "}
 						<a href={docHref("import-opml")}>Import from another reader</a>.
@@ -98,7 +103,10 @@ export default function GettingStarted(handle: Handle<DocBody.Props>) {
 				</Scene>
 				<p>
 					To keep a post for later, press <UiLabel>Save</UiLabel> on it; it then stays on{" "}
-					<UiPath items={["Saved"]} /> whatever happens to the feed.
+					<UiPath>
+						<UiLabel>Saved</UiLabel>
+					</UiPath>{" "}
+					whatever happens to the feed.
 				</p>
 
 				<H2 id="phone">Read on your phone</H2>

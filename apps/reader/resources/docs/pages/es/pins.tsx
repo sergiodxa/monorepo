@@ -35,8 +35,12 @@ export default function Pins(handle: Handle<DocBody.Props>) {
 
 				<H2Es id="pin">Fija un feed</H2Es>
 				<p>
-					Abre la página del feed y elige <UiPath items={["Más acciones", "Fijar"]} />. En un feed
-					fijado, el mismo menú dice <UiLabel>Dejar de fijar</UiLabel>.
+					Abre la página del feed y elige{" "}
+					<UiPath>
+						<UiLabel>Más acciones</UiLabel>
+						<UiLabel>Fijar</UiLabel>
+					</UiPath>
+					. En un feed fijado, el mismo menú dice <UiLabel>Dejar de fijar</UiLabel>.
 				</p>
 
 				<H2Es id="strip">Qué muestra la franja</H2Es>

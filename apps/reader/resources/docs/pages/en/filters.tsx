@@ -43,25 +43,34 @@ export default function Filters(handle: Handle<DocBody.Props>) {
 
 				<H2 id="add">Add a filter</H2>
 				<Steps>
-					<Steps.Item title="Open Filters">
+					<Steps.Item>
+						<Steps.Title>Open Filters</Steps.Title>
 						<p>
-							Open <UiPath items={["Settings", "Filters"]} />.
+							Open{" "}
+							<UiPath>
+								<UiLabel>Settings</UiLabel>
+								<UiLabel>Filters</UiLabel>
+							</UiPath>
+							.
 						</p>
 					</Steps.Item>
-					<Steps.Item title="Write the sentence">
+					<Steps.Item>
+						<Steps.Title>Write the sentence</Steps.Title>
 						<p>
 							Under <UiLabel>Add a filter</UiLabel>, choose the <UiLabel>Part of the post</UiLabel>{" "}
 							(title, link, summary or author), the <UiLabel>Text to look for</UiLabel> (up to 100
 							characters), and <UiLabel>What happens to it</UiLabel>.
 						</p>
 					</Steps.Item>
-					<Steps.Item title="Choose where it applies">
+					<Steps.Item>
+						<Steps.Title>Choose where it applies</Steps.Title>
 						<p>
 							In <UiLabel>Where it applies</UiLabel>, keep <UiLabel>Every feed you follow</UiLabel>{" "}
 							or pick one feed.
 						</p>
 					</Steps.Item>
-					<Steps.Item title="Add it">
+					<Steps.Item>
+						<Steps.Title>Add it</Steps.Title>
 						<p>
 							Press <UiLabel>Add filter</UiLabel>. It acts on what arrives from now on.
 						</p>
@@ -78,7 +87,8 @@ export default function Filters(handle: Handle<DocBody.Props>) {
 						["Flag", "It arrives marked Flagged, so it stands out in the list."],
 					]}
 				/>
-				<Callout kind="note" label="Note">
+				<Callout kind="note">
+					<Callout.Title>Note</Callout.Title>
 					<p>
 						A filter on the summary reads its first {figures.summaryChars} characters, which is the
 						line under the title, not the article.

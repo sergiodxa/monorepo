@@ -30,7 +30,11 @@ export default function Export(handle: Handle<DocBody.Props>) {
 			<>
 				<p>
 					Everything you follow and keep is yours to take, on every plan. Both downloads are in{" "}
-					<UiPath items={["Settings", "Carrying your subscriptions"]} />.
+					<UiPath>
+						<UiLabel>Settings</UiLabel>
+						<UiLabel>Carrying your subscriptions</UiLabel>
+					</UiPath>
+					.
 				</p>
 
 				<H2 id="opml">Download your subscriptions</H2>

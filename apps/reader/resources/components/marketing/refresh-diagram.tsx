@@ -45,16 +45,13 @@ export default function RefreshDiagram(handle: Handle<{ t: LandingTranslate }>) 
 					title: t("landing.freshness.diagram.queue", { name }),
 					detail: t("landing.freshness.diagram.added"),
 				}))}
-				outcome={t("landing.freshness.diagram.outcome")}
-				footnote={
-					<>
-						<UsersIcon size={14} aria-hidden="true" />
-						{t("landing.freshness.diagram.footnote", {
-							pollFloor: formatInterval(POLL_FLOOR_MS),
-						})}
-					</>
-				}
-			/>
+			>
+				<FanOutDiagram.Outcome>{t("landing.freshness.diagram.outcome")}</FanOutDiagram.Outcome>
+				<FanOutDiagram.Footnote>
+					<UsersIcon size={14} aria-hidden="true" />
+					{t("landing.freshness.diagram.footnote", { pollFloor: formatInterval(POLL_FLOOR_MS) })}
+				</FanOutDiagram.Footnote>
+			</FanOutDiagram>
 		);
 	};
 }

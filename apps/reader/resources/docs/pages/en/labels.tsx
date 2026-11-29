@@ -37,13 +37,18 @@ export default function Labels(handle: Handle<DocBody.Props>) {
 
 				<H2 id="add">Put a label on a post</H2>
 				<Steps>
-					<Steps.Item title="Open Saved">
+					<Steps.Item>
+						<Steps.Title>Open Saved</Steps.Title>
 						<p>
-							Open <UiPath items={["Saved"]} />. Every saved post has a strip of labels under its
-							title.
+							Open{" "}
+							<UiPath>
+								<UiLabel>Saved</UiLabel>
+							</UiPath>
+							. Every saved post has a strip of labels under its title.
 						</p>
 					</Steps.Item>
-					<Steps.Item title="Add a label">
+					<Steps.Item>
+						<Steps.Title>Add a label</Steps.Title>
 						<p>
 							Type in the <UiLabel>Label…</UiLabel> field and press Enter. Pick a label you already
 							have from the suggestions, or type a new name of up to {figures.tagNameLength}{" "}

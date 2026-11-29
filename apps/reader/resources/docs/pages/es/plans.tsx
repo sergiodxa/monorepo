@@ -42,8 +42,12 @@ export default function Plans(handle: Handle<DocBody.Props>) {
 
 				<H2Es id="your-plan">Consulta tu plan</H2Es>
 				<p>
-					<UiPath items={["Preferencias", "Tu plan"]} /> dice en qué plan estás, qué conserva y
-					cuánto usas de él: cuántos feeds sigues y cuántas entradas has guardado.
+					<UiPath>
+						<UiLabel>Preferencias</UiLabel>
+						<UiLabel>Tu plan</UiLabel>
+					</UiPath>{" "}
+					dice en qué plan estás, qué conserva y cuánto usas de él: cuántos feeds sigues y cuántas
+					entradas has guardado.
 				</p>
 
 				<H2Es id="change">Cambia de plan</H2Es>
@@ -56,7 +60,8 @@ export default function Plans(handle: Handle<DocBody.Props>) {
 					Para cambiar tu tarjeta, ver facturas o cancelar, pulsa{" "}
 					<UiLabel>Gestionar la facturación</UiLabel>.
 				</p>
-				<Callout kind="note" label="Nota">
+				<Callout kind="note">
+					<Callout.Title>Nota</Callout.Title>
 					<p>
 						Un cambio de plan nunca borra nada. Pasar a un plan menor pausa lo nuevo mientras
 						superes sus números. Consulta{" "}

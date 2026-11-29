@@ -33,19 +33,26 @@ export default function Folders(handle: Handle<DocBody.Props>) {
 			<>
 				<H2Es id="file">Guarda un feed en una carpeta</H2Es>
 				<Steps>
-					<Steps.Item title="Abre el feed">
+					<Steps.Item>
+						<Steps.Title>Abre el feed</Steps.Title>
 						<p>
 							Elige el feed bajo <UiLabel>Feeds</UiLabel> en la barra lateral.
 						</p>
 					</Steps.Item>
-					<Steps.Item title="Elige su carpeta">
+					<Steps.Item>
+						<Steps.Title>Elige su carpeta</Steps.Title>
 						<p>
-							Abre <UiPath items={["Más acciones", "En qué carpeta se lee este feed"]} />. Elige una
-							carpeta que ya tengas, o escribe un nombre en <UiLabel>Nombra esta carpeta…</UiLabel>{" "}
-							para crear una nueva.
+							Abre{" "}
+							<UiPath>
+								<UiLabel>Más acciones</UiLabel>
+								<UiLabel>En qué carpeta se lee este feed</UiLabel>
+							</UiPath>
+							. Elige una carpeta que ya tengas, o escribe un nombre en{" "}
+							<UiLabel>Nombra esta carpeta…</UiLabel> para crear una nueva.
 						</p>
 					</Steps.Item>
-					<Steps.Item title="Guárdalo">
+					<Steps.Item>
+						<Steps.Title>Guárdalo</Steps.Title>
 						<p>
 							Pulsa <UiLabel>Guardar</UiLabel>. El feed aparece ahora bajo esa carpeta en la barra
 							lateral. Para sacarlo, elige <UiLabel>Sacar de esta carpeta</UiLabel> en el mismo

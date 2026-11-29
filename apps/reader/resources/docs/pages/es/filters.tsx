@@ -43,12 +43,19 @@ export default function Filters(handle: Handle<DocBody.Props>) {
 
 				<H2Es id="add">Añade un filtro</H2Es>
 				<Steps>
-					<Steps.Item title="Abre Filtros">
+					<Steps.Item>
+						<Steps.Title>Abre Filtros</Steps.Title>
 						<p>
-							Abre <UiPath items={["Preferencias", "Filtros"]} />.
+							Abre{" "}
+							<UiPath>
+								<UiLabel>Preferencias</UiLabel>
+								<UiLabel>Filtros</UiLabel>
+							</UiPath>
+							.
 						</p>
 					</Steps.Item>
-					<Steps.Item title="Escribe la frase">
+					<Steps.Item>
+						<Steps.Title>Escribe la frase</Steps.Title>
 						<p>
 							En <UiLabel>Añadir un filtro</UiLabel>, elige la{" "}
 							<UiLabel>Parte de la entrada</UiLabel> (título, enlace, resumen o autoría), el{" "}
@@ -56,13 +63,15 @@ export default function Filters(handle: Handle<DocBody.Props>) {
 							<UiLabel>Qué le pasa</UiLabel>.
 						</p>
 					</Steps.Item>
-					<Steps.Item title="Elige dónde se aplica">
+					<Steps.Item>
+						<Steps.Title>Elige dónde se aplica</Steps.Title>
 						<p>
 							En <UiLabel>Dónde se aplica</UiLabel>, deja{" "}
 							<UiLabel>Todos los feeds que sigues</UiLabel> o elige un feed.
 						</p>
 					</Steps.Item>
-					<Steps.Item title="Añádelo">
+					<Steps.Item>
+						<Steps.Title>Añádelo</Steps.Title>
 						<p>
 							Pulsa <UiLabel>Añadir filtro</UiLabel>. Actúa sobre lo que llegue a partir de ahora.
 						</p>
@@ -79,7 +88,8 @@ export default function Filters(handle: Handle<DocBody.Props>) {
 						["Destacar", "Llega marcada como Destacada, así que resalta en la lista."],
 					]}
 				/>
-				<Callout kind="note" label="Nota">
+				<Callout kind="note">
+					<Callout.Title>Nota</Callout.Title>
 					<p>
 						Un filtro sobre el resumen lee sus primeros {figures.summaryChars} caracteres, que son
 						la línea bajo el título, no el artículo.

@@ -27,18 +27,26 @@ export default function Appearance(_handle: Handle<DocBody.Props>) {
 		<>
 			<H2 id="change">Change colours and face</H2>
 			<Steps>
-				<Steps.Item title="Open the setting">
+				<Steps.Item>
+					<Steps.Title>Open the setting</Steps.Title>
 					<p>
-						Open <UiPath items={["Settings", "How your pages look"]} />.
+						Open{" "}
+						<UiPath>
+							<UiLabel>Settings</UiLabel>
+							<UiLabel>How your pages look</UiLabel>
+						</UiPath>
+						.
 					</p>
 				</Steps.Item>
-				<Steps.Item title="Choose colours">
+				<Steps.Item>
+					<Steps.Title>Choose colours</Steps.Title>
 					<p>
 						Under <UiLabel>Colours</UiLabel>, pick <UiLabel>Follow my system</UiLabel>,{" "}
 						<UiLabel>Light</UiLabel> or <UiLabel>Dark</UiLabel>.
 					</p>
 				</Steps.Item>
-				<Steps.Item title="Choose a reading face">
+				<Steps.Item>
+					<Steps.Title>Choose a reading face</Steps.Title>
 					<p>
 						Under <UiLabel>Reading face</UiLabel>, pick <UiLabel>Sans serif</UiLabel> or{" "}
 						<UiLabel>Serif</UiLabel>, then press <UiLabel>Save</UiLabel>.

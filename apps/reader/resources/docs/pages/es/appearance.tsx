@@ -27,18 +27,26 @@ export default function Appearance(_handle: Handle<DocBody.Props>) {
 		<>
 			<H2Es id="change">Cambia los colores y la tipografía</H2Es>
 			<Steps>
-				<Steps.Item title="Abre el ajuste">
+				<Steps.Item>
+					<Steps.Title>Abre el ajuste</Steps.Title>
 					<p>
-						Abre <UiPath items={["Preferencias", "Cómo se ven tus páginas"]} />.
+						Abre{" "}
+						<UiPath>
+							<UiLabel>Preferencias</UiLabel>
+							<UiLabel>Cómo se ven tus páginas</UiLabel>
+						</UiPath>
+						.
 					</p>
 				</Steps.Item>
-				<Steps.Item title="Elige los colores">
+				<Steps.Item>
+					<Steps.Title>Elige los colores</Steps.Title>
 					<p>
 						En <UiLabel>Colores</UiLabel>, elige <UiLabel>Seguir a mi sistema</UiLabel>,{" "}
 						<UiLabel>Claro</UiLabel> u <UiLabel>Oscuro</UiLabel>.
 					</p>
 				</Steps.Item>
-				<Steps.Item title="Elige una tipografía de lectura">
+				<Steps.Item>
+					<Steps.Title>Elige una tipografía de lectura</Steps.Title>
 					<p>
 						En <UiLabel>Tipografía de lectura</UiLabel>, elige <UiLabel>Sin serifa</UiLabel> o{" "}
 						<UiLabel>Con serifa</UiLabel> y pulsa <UiLabel>Guardar</UiLabel>.

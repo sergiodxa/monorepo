@@ -36,10 +36,12 @@ export default function Reading(handle: Handle<DocBody.Props>) {
 			<>
 				<H2Es id="queue">Qué contiene la cola</H2Es>
 				<p>
-					<UiPath items={["Lectura"]} /> es una sola lista con todas las entradas de todos los feeds
-					que sigues, de la más reciente a la más antigua, y sigue cargando a medida que te
-					desplazas. La página de cada feed, en <UiLabel>Feeds</UiLabel> en la barra lateral, es la
-					misma lista reducida a ese feed.
+					<UiPath>
+						<UiLabel>Lectura</UiLabel>
+					</UiPath>{" "}
+					es una sola lista con todas las entradas de todos los feeds que sigues, de la más reciente
+					a la más antigua, y sigue cargando a medida que te desplazas. La página de cada feed, en{" "}
+					<UiLabel>Feeds</UiLabel> en la barra lateral, es la misma lista reducida a ese feed.
 				</p>
 
 				<H2Es id="narrow">Mostrar todas, sin leer o leídas</H2Es>
@@ -66,7 +68,8 @@ export default function Reading(handle: Handle<DocBody.Props>) {
 						confirma.
 					</li>
 				</ul>
-				<Callout kind="warning" label="Atención">
+				<Callout kind="warning">
+					<Callout.Title>Atención</Callout.Title>
 					<p>
 						Marcar todo leído no se puede deshacer. Reader no guarda registro de qué entradas
 						estaban sin leer antes.

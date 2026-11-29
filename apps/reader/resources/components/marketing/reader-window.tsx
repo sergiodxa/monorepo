@@ -83,35 +83,34 @@ export function ReaderWindow(handle: Handle<ReaderWindow.Props>) {
 		let { active = "reading", children, label, path, t, title } = handle.props;
 
 		return (
-			<ProductFrame
-				lights
-				title={title}
-				url={`reader.sergiodxa.com${path}`}
-				designWidth={DESIGN_WIDTH}
-				fit="scale"
-				role="img"
-				aria-label={label}
-			>
-				<div aria-hidden="true" data-slot="product-mockup" mix={[container(WINDOW)]}>
-					<div
-						mix={[
-							raw({
-								display: "grid",
-								gridTemplateColumns: "minmax(0, 1fr)",
-								textAlign: "start",
-								fontSize: "0.8125rem",
-								lineHeight: "1.25rem",
-								minBlockSize: "100%",
-							}),
-							at(RAIL_AT, WINDOW, raw({ gridTemplateColumns: "13.5rem minmax(0, 1fr)" })),
-						]}
-					>
-						<Sidebar t={t} active={active} />
-						<div mix={[raw({ minInlineSize: "0", padding: "1rem 1.125rem 1.25rem" })]}>
-							{children}
+			<ProductFrame role="img" aria-label={label}>
+				<ProductFrame.Chrome>
+					<ProductFrame.Lights />
+					<ProductFrame.Title>{title}</ProductFrame.Title>
+					<ProductFrame.Url>{`reader.sergiodxa.com${path}`}</ProductFrame.Url>
+				</ProductFrame.Chrome>
+				<ProductFrame.Body designWidth={DESIGN_WIDTH} fit="scale">
+					<div aria-hidden="true" data-slot="product-mockup" mix={[container(WINDOW)]}>
+						<div
+							mix={[
+								raw({
+									display: "grid",
+									gridTemplateColumns: "minmax(0, 1fr)",
+									textAlign: "start",
+									fontSize: "0.8125rem",
+									lineHeight: "1.25rem",
+									minBlockSize: "100%",
+								}),
+								at(RAIL_AT, WINDOW, raw({ gridTemplateColumns: "13.5rem minmax(0, 1fr)" })),
+							]}
+						>
+							<Sidebar t={t} active={active} />
+							<div mix={[raw({ minInlineSize: "0", padding: "1rem 1.125rem 1.25rem" })]}>
+								{children}
+							</div>
 						</div>
 					</div>
-				</div>
+				</ProductFrame.Body>
 			</ProductFrame>
 		);
 	};

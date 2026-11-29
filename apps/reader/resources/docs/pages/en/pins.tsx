@@ -35,8 +35,12 @@ export default function Pins(handle: Handle<DocBody.Props>) {
 
 				<H2 id="pin">Pin a feed</H2>
 				<p>
-					Open the feed's page and choose <UiPath items={["More actions", "Pin"]} />. The same menu
-					says <UiLabel>Unpin</UiLabel> on a pinned feed.
+					Open the feed's page and choose{" "}
+					<UiPath>
+						<UiLabel>More actions</UiLabel>
+						<UiLabel>Pin</UiLabel>
+					</UiPath>
+					. The same menu says <UiLabel>Unpin</UiLabel> on a pinned feed.
 				</p>
 
 				<H2 id="strip">What the strip shows</H2>

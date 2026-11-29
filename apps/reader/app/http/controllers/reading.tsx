@@ -817,25 +817,28 @@ export async function renderReadingQueue(
 				 */}
 				{entries.length > 0 && (
 					<HeadingScope level={2}>
-						<Confirm
-							id={MARK_ALL_PROMPT_ID}
-							color="brand"
-							/**
-							 * The sweep is left to the browser to navigate, so the page it answers with
-							 * arrives as a new document and this prompt goes with the old one.
-							 */
-							parts={{ form: [attrs({ "data-rmx-document": "" })] }}
-							title={ctx.intl.t("timeline.markAllRead.title")}
-							description={ctx.intl.t("timeline.markAllRead.confirm")}
-							confirmLabel={ctx.intl.t("timeline.markAllRead.submit")}
-							cancelLabel={ctx.intl.t("timeline.markAllRead.cancel")}
-							form={{
-								action: routes.readAll.href(),
-								fields: (
-									<QueueFields query={view.query} readState={view.readState} feedId={view.feedId} />
-								),
-							}}
-						/>
+						<Confirm id={MARK_ALL_PROMPT_ID} color="brand">
+							<Confirm.Form
+								action={routes.readAll.href()}
+								/**
+								 * The sweep is left to the browser to navigate, so the page it answers with
+								 * arrives as a new document and this prompt goes with the old one.
+								 */
+								data-rmx-document=""
+							>
+								<QueueFields query={view.query} readState={view.readState} feedId={view.feedId} />
+								<Confirm.Header>
+									<Confirm.Title>{ctx.intl.t("timeline.markAllRead.title")}</Confirm.Title>
+									<Confirm.Description>
+										{ctx.intl.t("timeline.markAllRead.confirm")}
+									</Confirm.Description>
+								</Confirm.Header>
+								<Confirm.Footer>
+									<Confirm.Cancel>{ctx.intl.t("timeline.markAllRead.cancel")}</Confirm.Cancel>
+									<Confirm.Action>{ctx.intl.t("timeline.markAllRead.submit")}</Confirm.Action>
+								</Confirm.Footer>
+							</Confirm.Form>
+						</Confirm>
 					</HeadingScope>
 				)}
 

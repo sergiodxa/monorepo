@@ -118,12 +118,14 @@ export default createAction(routes.sidebar.feeds, {
 					title: ctx.intl.t("nav.palette.title"),
 					open: ctx.intl.t("nav.palette.open"),
 					placeholder: ctx.intl.t("nav.palette.placeholder"),
-					recent: ctx.intl.t("nav.palette.recent"),
-					noResults: ctx.intl.t("nav.palette.noResults"),
-					noResultsHint: ctx.intl.t("nav.palette.noResultsHint"),
 					results: ctx.intl.t("nav.palette.results"),
 					back: ctx.intl.t("nav.palette.back"),
 					close: ctx.intl.t("nav.palette.close"),
+				}}
+				copy={{
+					recent: ctx.intl.t("nav.palette.recent"),
+					noResults: ctx.intl.t("nav.palette.noResults"),
+					noResultsHint: ctx.intl.t("nav.palette.noResultsHint"),
 				}}
 				places={{
 					label: ctx.intl.t("nav.palette.places"),

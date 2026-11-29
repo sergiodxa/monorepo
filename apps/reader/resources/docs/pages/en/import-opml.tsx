@@ -47,22 +47,28 @@ export default function ImportOpml(handle: Handle<DocBody.Props>) {
 
 				<H2 id="import">Import the file</H2>
 				<Steps>
-					<Steps.Item title="Open Settings">
+					<Steps.Item>
+						<Steps.Title>Open Settings</Steps.Title>
 						<p>
 							Open the menu with your name at the foot of the sidebar and choose{" "}
 							<UiLabel>Settings</UiLabel>.
 						</p>
 					</Steps.Item>
-					<Steps.Item title="Choose the file">
+					<Steps.Item>
+						<Steps.Title>Choose the file</Steps.Title>
 						<p>
 							Under <UiLabel>Carrying your subscriptions</UiLabel>, pick your file in{" "}
 							<UiLabel>OPML file</UiLabel>.
 						</p>
 					</Steps.Item>
-					<Steps.Item title="Import">
+					<Steps.Item>
+						<Steps.Title>Import</Steps.Title>
 						<p>
 							Press <UiLabel>Import</UiLabel>. Reader follows each feed in the file and files it
-							into the folder the file names. Posts start arriving in <UiPath items={["Reading"]} />{" "}
+							into the folder the file names. Posts start arriving in{" "}
+							<UiPath>
+								<UiLabel>Reading</UiLabel>
+							</UiPath>{" "}
 							within a minute.
 						</p>
 					</Steps.Item>
@@ -89,7 +95,8 @@ export default function ImportOpml(handle: Handle<DocBody.Props>) {
 						{figures.freeFeeds} feeds, Paid {figures.paidFeeds} and Premium {figures.premiumFeeds}.
 					</li>
 				</ul>
-				<Callout kind="note" label="Note">
+				<Callout kind="note">
+					<Callout.Title>Note</Callout.Title>
 					<p>
 						Folders are part of Paid. On Free, every feed in the file is still followed, unfiled,
 						and no folder is made. A feed you already follow keeps the folder you put it in, so

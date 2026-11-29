@@ -36,9 +36,12 @@ export default function Reading(handle: Handle<DocBody.Props>) {
 			<>
 				<H2 id="queue">What the queue holds</H2>
 				<p>
-					<UiPath items={["Reading"]} /> is one list of every post from every feed you follow,
-					newest first, and it keeps going as you scroll. Each feed's own page, under{" "}
-					<UiLabel>Feeds</UiLabel> in the sidebar, is the same list narrowed to that feed.
+					<UiPath>
+						<UiLabel>Reading</UiLabel>
+					</UiPath>{" "}
+					is one list of every post from every feed you follow, newest first, and it keeps going as
+					you scroll. Each feed's own page, under <UiLabel>Feeds</UiLabel> in the sidebar, is the
+					same list narrowed to that feed.
 				</p>
 
 				<H2 id="narrow">Show all, unread or read</H2>
@@ -62,7 +65,8 @@ export default function Reading(handle: Handle<DocBody.Props>) {
 						confirm.
 					</li>
 				</ul>
-				<Callout kind="warning" label="Warning">
+				<Callout kind="warning">
+					<Callout.Title>Warning</Callout.Title>
 					<p>
 						Mark all read has no undo. Reader keeps no record of which posts were unread before.
 					</p>

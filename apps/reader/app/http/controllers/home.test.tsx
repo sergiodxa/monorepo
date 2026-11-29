@@ -45,8 +45,12 @@ describe("GET /", () => {
 	test("stacks every section header so its lead starts under its title", async () => {
 		let html = await (await fetchRoute(createRouter(), routes.home.href())).text();
 
-		expect(html).toContain('data-layout="stack"');
-		expect(html).not.toContain('data-layout="split"');
+		let headers = [...html.matchAll(/<header data-slot="landing-header"[^>]*>/g)].map(
+			(match) => match[0],
+		);
+
+		expect(headers.length).toBeGreaterThan(0);
+		expect(headers.some((header) => header.includes('data-layout="split"'))).toBe(false);
 	});
 
 	test("sends a signed-in reader to their queue", async () => {

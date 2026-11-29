@@ -32,7 +32,6 @@ import { bs, maxIs, minIs, p, pb } from "@sdxc/u/size";
 import { text } from "@sdxc/u/typography";
 import { Alert, Badge, Button, Confirm, HeadingScope, LinkButton, Menu, Text } from "@sdxc/ui";
 import { Empty } from "@sdxc/ui/app";
-import { attrs } from "remix/component";
 import * as s from "remix/data-schema";
 import { createAction } from "remix/router";
 
@@ -790,22 +789,28 @@ export default createAction(routes.feed, {
 					 * Commands, so the sentence costs nothing until it is the thing being decided.
 					 */}
 					<HeadingScope level={2}>
-						<Confirm
-							id={unfollowPromptId(feedId)}
-							/**
-							 * Letting go of a feed is left to the browser to navigate, so the list it answers
-							 * with arrives as a new document and this prompt goes with the old one.
-							 */
-							parts={{ form: [attrs({ "data-rmx-document": "" })] }}
-							title={ctx.intl.t("feeds.unfollow.title")}
-							description={ctx.intl.t("feeds.unfollow.confirm", { title: feed.title })}
-							confirmLabel={ctx.intl.t("feeds.unfollow.submit")}
-							cancelLabel={ctx.intl.t("feeds.unfollow.cancel")}
-							form={{
-								action: routes.feeds.unfollow.href({ feedId }),
-								fields: <input type="hidden" name="_method" value="DELETE" />,
-							}}
-						/>
+						<Confirm id={unfollowPromptId(feedId)}>
+							<Confirm.Form
+								action={routes.feeds.unfollow.href({ feedId })}
+								/**
+								 * Letting go of a feed is left to the browser to navigate, so the list it
+								 * answers with arrives as a new document and this prompt goes with the old one.
+								 */
+								data-rmx-document=""
+							>
+								<input type="hidden" name="_method" value="DELETE" />
+								<Confirm.Header>
+									<Confirm.Title>{ctx.intl.t("feeds.unfollow.title")}</Confirm.Title>
+									<Confirm.Description>
+										{ctx.intl.t("feeds.unfollow.confirm", { title: feed.title })}
+									</Confirm.Description>
+								</Confirm.Header>
+								<Confirm.Footer>
+									<Confirm.Cancel>{ctx.intl.t("feeds.unfollow.cancel")}</Confirm.Cancel>
+									<Confirm.Action>{ctx.intl.t("feeds.unfollow.submit")}</Confirm.Action>
+								</Confirm.Footer>
+							</Confirm.Form>
+						</Confirm>
 					</HeadingScope>
 
 					{/**

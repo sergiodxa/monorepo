@@ -162,11 +162,11 @@ export namespace AppLayout {
 		/** One line under the heading, saying what the page holds. */
 		description?: RemixNode;
 		/** The page this one sits under, linked above the heading. */
-		parent?: PageHeader.Parent;
+		parent?: { href: string; label: string };
 		/** A badge after the heading, such as a feed whose last checks failed. */
 		status?: RemixNode;
 		/** Views of the page, each one a URL, drawn as tabs under the heading. */
-		tabs?: PageHeader.Tab[];
+		tabs?: Array<{ href: string; label: string; count?: number; current?: boolean }>;
 		/** Names the tabs for anyone listening. */
 		tabsLabel?: string;
 		/** The one action the page is for, drawn last in the header. */
@@ -476,8 +476,16 @@ export namespace FeedPalette {
 		icon?: RemixNode;
 	}
 
+	/** What the palette writes over its recent picks and when nothing matches. */
+	export interface Copy {
+		recent: string;
+		noResults: string;
+		noResultsHint: string;
+	}
+
 	export interface Props {
 		labels: CommandPalette.Labels;
+		copy: Copy;
 		/** The app's own places, offered first: the queue, saved posts and the settings. */
 		places: { label: string; items: Place[] };
 		folders: { label: string; items: Place[] };
@@ -492,24 +500,38 @@ export namespace FeedPalette {
  */
 export function FeedPalette(handle: Handle<FeedPalette.Props>) {
 	return () => {
-		let { feeds, folders, labels, places } = handle.props;
+		let { copy, feeds, folders, labels, places } = handle.props;
 		let groups = [places, folders, feeds].filter((group) => group.items.length > 0);
 
 		return (
 			<CommandPalette id={FEED_PALETTE_ID} labels={labels} remember="reader:palette">
-				{groups.map((group) => (
-					<CommandPalette.Group key={group.label} heading={group.label}>
-						{group.items.map((place) => (
-							<CommandPalette.Item
-								key={place.id}
-								id={place.id}
-								title={place.title}
-								href={place.href}
-								icon={place.icon}
-							/>
-						))}
-					</CommandPalette.Group>
-				))}
+				<CommandPalette.List>
+					<CommandPalette.Recent>{copy.recent}</CommandPalette.Recent>
+					{groups.map((group) => (
+						<CommandPalette.Group key={group.label}>
+							<CommandPalette.GroupHeading>{group.label}</CommandPalette.GroupHeading>
+							{group.items.map((place) => (
+								<CommandPalette.Item
+									key={place.id}
+									id={place.id}
+									label={place.title}
+									href={place.href}
+								>
+									{place.icon ? (
+										<CommandPalette.ItemIcon>{place.icon}</CommandPalette.ItemIcon>
+									) : null}
+									<CommandPalette.ItemTitle>{place.title}</CommandPalette.ItemTitle>
+								</CommandPalette.Item>
+							))}
+						</CommandPalette.Group>
+					))}
+				</CommandPalette.List>
+				<CommandPalette.Empty>
+					<CommandPalette.EmptyTitle>
+						{copy.noResults} <CommandPalette.Query />
+					</CommandPalette.EmptyTitle>
+					<CommandPalette.EmptyHint>{copy.noResultsHint}</CommandPalette.EmptyHint>
+				</CommandPalette.Empty>
 			</CommandPalette>
 		);
 	};
@@ -620,19 +642,13 @@ export default function AppLayout(handle: Handle<AppLayout.Props>) {
 
 		return (
 			<DocumentLayout assets={assets} title={documentTitle} locale={locale}>
-				<AppShell
-					id={SHELL_ID}
-					collapsed={collapsed}
-					labels={{
-						nav: nav.label,
-						skip: nav.skip,
-						menu: nav.openSidebar,
-						close: nav.closeSidebar,
-						collapse: nav.collapse,
-					}}
-					workspace={<Brand label="Reader" />}
-					nav={
-						<>
+				<AppShell id={SHELL_ID} collapsed={collapsed}>
+					<AppShell.Skip>{nav.skip}</AppShell.Skip>
+					<AppShell.Sidebar aria-label={nav.label}>
+						<AppShell.SidebarHeader closeLabel={nav.closeSidebar}>
+							<Brand label="Reader" />
+						</AppShell.SidebarHeader>
+						<AppShell.Nav aria-label={nav.label}>
 							<AppShell.Group>
 								<AppShell.Item
 									href={routes.reading.index.href()}
@@ -657,10 +673,8 @@ export default function AppLayout(handle: Handle<AppLayout.Props>) {
 							<div mix={[raw({ display: "contents" })]}>
 								<Frame name={SIDEBAR_FEEDS_FRAME} src={sidebarFeedsSrc} />
 							</div>
-						</>
-					}
-					footer={
-						<>
+						</AppShell.Nav>
+						<AppShell.SidebarFooter>
 							<AppShell.Identity
 								avatar={
 									<Avatar size="sm">
@@ -694,10 +708,10 @@ export default function AppLayout(handle: Handle<AppLayout.Props>) {
 									{nav.logout}
 								</Menu.Item>
 							</Menu>
-						</>
-					}
-					topbar={
-						<>
+						</AppShell.SidebarFooter>
+					</AppShell.Sidebar>
+					<AppShell.Content>
+						<AppShell.Topbar menuLabel={nav.openSidebar} collapseLabel={nav.collapse}>
 							{/**
 							 * Searching starts from the bar every page shares, so a reader can look for a
 							 * post from wherever they are standing.
@@ -743,28 +757,44 @@ export default function AppLayout(handle: Handle<AppLayout.Props>) {
 								searchFieldId={SIDEBAR_SEARCH_FIELD_ID}
 								sidebarId={SIDEBAR_ID}
 							/>
-						</>
-					}
-				>
-					<div mix={[raw({ display: "flex", flexDirection: "column", gap: "1.5rem" })]}>
-						{header && (
-							<PageHeader
-								title={title}
-								parent={parent}
-								description={description}
-								status={status}
-								tabs={tabs}
-								tabsLabel={tabsLabel}
-								actions={actions}
-								primaryAction={primaryAction}
-							/>
-						)}
-						{children}
-					</div>
+						</AppShell.Topbar>
+						<AppShell.Main>
+							<div mix={[raw({ display: "flex", flexDirection: "column", gap: "1.5rem" })]}>
+								{header && (
+									<PageHeader>
+										{parent ? (
+											<PageHeader.Parent href={parent.href}>{parent.label}</PageHeader.Parent>
+										) : null}
+										<PageHeader.Title>{title}</PageHeader.Title>
+										{status ? <PageHeader.Status>{status}</PageHeader.Status> : null}
+										{actions || primaryAction ? (
+											<PageHeader.Actions>
+												{actions}
+												{primaryAction}
+											</PageHeader.Actions>
+										) : null}
+										{description ? (
+											<PageHeader.Description>{description}</PageHeader.Description>
+										) : null}
+										{tabs && tabs.length > 0 ? (
+											<PageHeader.Tabs aria-label={tabsLabel}>
+												{tabs.map((tab) => (
+													<PageHeader.Tab href={tab.href} count={tab.count} current={tab.current}>
+														{tab.label}
+													</PageHeader.Tab>
+												))}
+											</PageHeader.Tabs>
+										) : null}
+									</PageHeader>
+								)}
+								{children}
+							</div>
 
-					{toasts.length > 0 && (
-						<Toasts labels={{ region: nav.toasts, dismiss: nav.dismiss }} initial={toasts} />
-					)}
+							{toasts.length > 0 && (
+								<Toasts labels={{ region: nav.toasts, dismiss: nav.dismiss }} initial={toasts} />
+							)}
+						</AppShell.Main>
+					</AppShell.Content>
 				</AppShell>
 			</DocumentLayout>
 		);

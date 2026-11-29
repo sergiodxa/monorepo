@@ -90,9 +90,13 @@ export default function Feeds(handle: Handle<DocBody.Props>) {
 
 				<H2 id="span">How long posts stay</H2>
 				<p>
-					Open <UiPath items={["More actions", "How long these posts stay"]} /> and pick a span.
-					Older posts leave your queue, read or not. Saved posts always stay. A new feed keeps its
-					posts forever until you choose otherwise.
+					Open{" "}
+					<UiPath>
+						<UiLabel>More actions</UiLabel>
+						<UiLabel>How long these posts stay</UiLabel>
+					</UiPath>{" "}
+					and pick a span. Older posts leave your queue, read or not. Saved posts always stay. A new
+					feed keeps its posts forever until you choose otherwise.
 				</p>
 				<FactTable
 					caption="The spans a feed can keep its posts for."
@@ -113,16 +117,26 @@ export default function Feeds(handle: Handle<DocBody.Props>) {
 				<H2 id="links">Keep link parameters</H2>
 				<p>
 					Reader removes tracking parameters from the links a feed gives. If a site's links break
-					without them, choose <UiPath items={["More actions", "Keep link parameters"]} /> and the
-					links open exactly as published. <UiLabel>Strip link parameters</UiLabel> turns the
-					cleaning back on.
+					without them, choose{" "}
+					<UiPath>
+						<UiLabel>More actions</UiLabel>
+						<UiLabel>Keep link parameters</UiLabel>
+					</UiPath>{" "}
+					and the links open exactly as published. <UiLabel>Strip link parameters</UiLabel> turns
+					the cleaning back on.
 				</p>
 
 				<H2 id="unfollow">Unfollow a feed</H2>
 				<p>
-					Choose <UiPath items={["More actions", "Unfollow"]} /> and confirm.
+					Choose{" "}
+					<UiPath>
+						<UiLabel>More actions</UiLabel>
+						<UiLabel>Unfollow</UiLabel>
+					</UiPath>{" "}
+					and confirm.
 				</p>
-				<Callout kind="warning" label="Warning">
+				<Callout kind="warning">
+					<Callout.Title>Warning</Callout.Title>
 					<p>
 						Unfollowing takes the feed's posts with it, and what you have read of them. Saved posts
 						stay.

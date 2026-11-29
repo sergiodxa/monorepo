@@ -108,8 +108,8 @@ namespace MarketingLayout {
 
 /**
  * Renders the sticky header and the footer around `children`. Signing in starts the
- * provider's flow from a `POST`, so the header's action rides the bar's `tools` slot and
- * the sheet's foot rather than the link-only `cta`.
+ * provider's flow from a `POST`, so the header's action rides the bar's tools and the
+ * sheet's own closing content rather than a link-only action.
  */
 export default function MarketingLayout(handle: Handle<MarketingLayout.Props>) {
 	return () => {
@@ -132,7 +132,7 @@ export default function MarketingLayout(handle: Handle<MarketingLayout.Props>) {
 			href: routes.marketing.comparison.href({ slug }),
 		}));
 
-		let items: SiteHeader.Item[] = [
+		let groups: MenuGroup.Props[] = [
 			{
 				label: t("landing.nav.features.label"),
 				columns: [
@@ -148,8 +148,6 @@ export default function MarketingLayout(handle: Handle<MarketingLayout.Props>) {
 				label: t("landing.nav.compare.label"),
 				columns: [{ title: t("landing.nav.compare.label"), links: comparisonLinks }],
 			},
-			{ label: t("landing.nav.plans"), href: `${routes.home.href()}#plans` },
-			{ label: t("landing.nav.help"), href: routes.docs.index.href() },
 		];
 
 		let action = isSignedIn ? (
@@ -190,62 +188,78 @@ export default function MarketingLayout(handle: Handle<MarketingLayout.Props>) {
 					navLabel={t("landing.nav.label")}
 					menuLabel={t("landing.nav.menu")}
 					closeLabel={t("landing.nav.close")}
-					brand={<BrandLink label={t("app.name")} />}
-					items={items}
-					tools={action}
-					sheet={
-						<>
-							<div
-								data-slot="marketing-sheet-cta"
-								mix={[
-									landingContainer(),
-									raw({
-										display: "grid",
-										boxSizing: "border-box",
-										inlineSize: "100%",
-										paddingBlockStart: "1rem",
-										paddingBlockEnd: "max(1rem, env(safe-area-inset-bottom))",
-										borderBlockStart: "1px solid var(--ui-landing-hairline)",
-									}),
-									when(
-										"& :is(form, a, button)",
-										raw({ inlineSize: "100%", justifyContent: "center" }),
-									),
-								]}
-							>
-								{isSignedIn ? (
-									<LinkButton href={routes.reading.index.href()}>
-										{t("landing.nav.open")}
-									</LinkButton>
-								) : (
-									<SignIn label={t("landing.nav.signIn")} />
-								)}
-							</div>
-							<DialogDismiss />
-						</>
-					}
-				/>
+				>
+					<SiteHeader.Brand>
+						<BrandLink label={t("app.name")} />
+					</SiteHeader.Brand>
+					<SiteHeader.Nav>
+						{groups.map((group) => (
+							<MenuGroup key={group.label} label={group.label} columns={group.columns} />
+						))}
+						<SiteHeader.Link href={`${routes.home.href()}#plans`}>
+							{t("landing.nav.plans")}
+						</SiteHeader.Link>
+						<SiteHeader.Link href={routes.docs.index.href()}>
+							{t("landing.nav.help")}
+						</SiteHeader.Link>
+					</SiteHeader.Nav>
+					<SiteHeader.Actions>
+						<SiteHeader.Tools>{action}</SiteHeader.Tools>
+					</SiteHeader.Actions>
+					<SiteHeader.Sheet>
+						<div
+							data-slot="marketing-sheet-cta"
+							mix={[
+								landingContainer(),
+								raw({
+									display: "grid",
+									boxSizing: "border-box",
+									inlineSize: "100%",
+									paddingBlockStart: "1rem",
+									paddingBlockEnd: "max(1rem, env(safe-area-inset-bottom))",
+									borderBlockStart: "1px solid var(--ui-landing-hairline)",
+								}),
+								when(
+									"& :is(form, a, button)",
+									raw({ inlineSize: "100%", justifyContent: "center" }),
+								),
+							]}
+						>
+							{isSignedIn ? (
+								<LinkButton href={routes.reading.index.href()}>{t("landing.nav.open")}</LinkButton>
+							) : (
+								<SignIn label={t("landing.nav.signIn")} />
+							)}
+						</div>
+						<DialogDismiss />
+					</SiteHeader.Sheet>
+				</SiteHeader>
 
 				<main mix={[raw({ flexGrow: "1" })]}>{children}</main>
 
 				{siteFooter ? (
-					<SiteFooter
-						prefetch="intent"
-						label={t("landing.footer.label")}
-						brand={<BrandLink label={t("app.name")} />}
-						tagline={t("landing.footer.tagline")}
-						columns={[
-							{ title: t("landing.nav.features.label"), links: featureLinks },
-							{ title: t("landing.nav.useCases.label"), links: useCaseLinks },
-							{ title: t("landing.nav.compare.label"), links: comparisonLinks },
-							{ title: t("landing.nav.help"), links: helpLinks(t) },
-						]}
-						legal={
-							<p>
-								<SiteCredit t={t} />
-							</p>
-						}
-					/>
+					<SiteFooter prefetch="intent">
+						<SiteFooter.Label>{t("landing.footer.label")}</SiteFooter.Label>
+						<SiteFooter.Brand>
+							<SiteFooter.Mark>
+								<BrandLink label={t("app.name")} />
+							</SiteFooter.Mark>
+							<SiteFooter.Tagline>{t("landing.footer.tagline")}</SiteFooter.Tagline>
+						</SiteFooter.Brand>
+						<SiteFooter.Columns>
+							<FooterColumn title={t("landing.nav.features.label")} links={featureLinks} />
+							<FooterColumn title={t("landing.nav.useCases.label")} links={useCaseLinks} />
+							<FooterColumn title={t("landing.nav.compare.label")} links={comparisonLinks} />
+							<FooterColumn title={t("landing.nav.help")} links={helpLinks(t)} />
+						</SiteFooter.Columns>
+						<SiteFooter.Bottom>
+							<SiteFooter.Legal>
+								<p>
+									<SiteCredit t={t} />
+								</p>
+							</SiteFooter.Legal>
+						</SiteFooter.Bottom>
+					</SiteFooter>
 				) : null}
 			</div>
 		);
@@ -256,7 +270,7 @@ export default function MarketingLayout(handle: Handle<MarketingLayout.Props>) {
  * The footer's help column: the hub, the first two tasks, the plan reference and the door
  * to fixing a problem, which are the pages a visitor deciding whether to sign in reaches for.
  */
-function helpLinks(t: LandingTranslate): SiteFooter.Link[] {
+function helpLinks(t: LandingTranslate): ChromeLink[] {
 	let page = (slug: string) => routes.docs.show.href({ slug });
 	return [
 		{ label: t("docs.title"), href: routes.docs.index.href() },
@@ -265,6 +279,78 @@ function helpLinks(t: LandingTranslate): SiteFooter.Link[] {
 		{ label: t("docs.footer.plans"), href: page("plans") },
 		{ label: t("docs.footer.fix"), href: page("no-feed-found") },
 	];
+}
+
+/**
+ * One destination the header's menus and the footer's columns share. The description and
+ * icon show in a mega panel only; the footer and the phone sheet use the label alone.
+ */
+interface ChromeLink {
+	label: string;
+	href: string;
+	description?: string;
+	icon?: RemixNode;
+}
+
+namespace MenuGroup {
+	export interface Props {
+		label: string;
+		columns: { title: string; links: ChromeLink[] }[];
+	}
+}
+
+/** A header menu whose columns open as a mega panel on the bar and a disclosure in the sheet. */
+function MenuGroup(handle: Handle<MenuGroup.Props>) {
+	return () => (
+		<SiteHeader.Group>
+			<SiteHeader.GroupTrigger>{handle.props.label}</SiteHeader.GroupTrigger>
+			<SiteHeader.Panel>
+				{handle.props.columns.map((column) => (
+					<SiteHeader.Column key={column.title}>
+						<SiteHeader.ColumnTitle>{column.title}</SiteHeader.ColumnTitle>
+						<SiteHeader.ColumnList>
+							{column.links.map((link) => (
+								<SiteHeader.ColumnLink key={link.href} href={link.href}>
+									{link.icon ? (
+										<SiteHeader.ColumnLinkIcon>{link.icon}</SiteHeader.ColumnLinkIcon>
+									) : null}
+									{link.label}
+									{link.description ? (
+										<SiteHeader.ColumnLinkDescription>
+											{link.description}
+										</SiteHeader.ColumnLinkDescription>
+									) : null}
+								</SiteHeader.ColumnLink>
+							))}
+						</SiteHeader.ColumnList>
+					</SiteHeader.Column>
+				))}
+			</SiteHeader.Panel>
+		</SiteHeader.Group>
+	);
+}
+
+namespace FooterColumn {
+	export interface Props {
+		title: string;
+		links: ChromeLink[];
+	}
+}
+
+/** A titled column of footer links, labels only. */
+function FooterColumn(handle: Handle<FooterColumn.Props>) {
+	return () => (
+		<SiteFooter.Column>
+			<SiteFooter.ColumnTitle>{handle.props.title}</SiteFooter.ColumnTitle>
+			<SiteFooter.ColumnList>
+				{handle.props.links.map((link) => (
+					<SiteFooter.ColumnLink key={link.href} href={link.href}>
+						{link.label}
+					</SiteFooter.ColumnLink>
+				))}
+			</SiteFooter.ColumnList>
+		</SiteFooter.Column>
+	);
 }
 
 namespace SignIn {

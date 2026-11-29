@@ -13,10 +13,13 @@ import { SettingsLayout } from "@sdxc/ui/app/settings-layout";
 import { render } from "remix/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 
+import type { SettingsNavGroup } from "~/resources/components/settings-area";
+
 import {
 	anchoredSections,
 	SettingsCode,
 	SettingsPhoneNav,
+	SettingsSideNav,
 } from "~/resources/components/settings-area";
 
 import "@sdxc/ui/reset.css";
@@ -34,7 +37,7 @@ afterEach(() => {
 });
 
 /** The area's groups as a section page draws them, with Filters the page being shown. */
-const SECTIONS: ReadonlyArray<SettingsLayout.Group> = [
+const SECTIONS: ReadonlyArray<SettingsNavGroup> = [
 	{
 		label: "Account",
 		items: [
@@ -61,13 +64,12 @@ function mount(width: number): HTMLElement {
 	document.body.appendChild(host);
 
 	mounted = render(
-		<SettingsLayout
-			sections={SECTIONS}
-			page="section"
-			labels={{ nav: "Settings", back: "Settings" }}
-		>
-			<SettingsPhoneNav sections={SECTIONS} label="Settings" jump="Jump to a section" />
-			<SettingsCode>{TOKEN}</SettingsCode>
+		<SettingsLayout page="section">
+			<SettingsSideNav sections={SECTIONS} label="Settings" />
+			<SettingsLayout.Content>
+				<SettingsPhoneNav sections={SECTIONS} label="Settings" jump="Jump to a section" />
+				<SettingsCode>{TOKEN}</SettingsCode>
+			</SettingsLayout.Content>
 		</SettingsLayout>,
 		{ container: host },
 	);
@@ -140,8 +142,10 @@ describe("anchoredSections", () => {
 		document.body.appendChild(host);
 
 		mounted = render(
-			<SettingsLayout labels={{ back: "Settings" }} mix={[anchoredSections()]}>
-				<section id="agents">Agents</section>
+			<SettingsLayout mix={[anchoredSections()]}>
+				<SettingsLayout.Content>
+					<section id="agents">Agents</section>
+				</SettingsLayout.Content>
 			</SettingsLayout>,
 			{ container: host },
 		);

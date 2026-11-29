@@ -8,7 +8,6 @@
  */
 
 import type { I18n } from "@sdxc/i18n";
-import type { SettingsLayout } from "@sdxc/ui/app/settings-layout";
 import type { Handle, RemixNode } from "remix/component";
 
 import { ChevronDownIcon } from "@sdxc/icons";
@@ -28,6 +27,7 @@ import {
 	weight,
 } from "@sdxc/u/typography";
 import { Alert, Disclosure } from "@sdxc/ui";
+import { SettingsLayout } from "@sdxc/ui/app/settings-layout";
 
 import routes from "~/routes/web";
 
@@ -51,6 +51,20 @@ export type SettingsPage = "filters" | "agents";
  */
 const NARROW = "@container ui-settings-layout (max-width: 47.999rem)";
 
+/** One section of the settings area the nav links. */
+export interface SettingsNavItem {
+	href: string;
+	label: string;
+	/** Marks the page being shown. */
+	current?: boolean;
+}
+
+/** A run of sections under a heading, such as "Account". */
+export interface SettingsNavGroup {
+	label?: string;
+	items: ReadonlyArray<SettingsNavItem>;
+}
+
 /** What the reader's account turns on or off in the settings area. */
 export interface SettingsReach {
 	/** Whether filters are switched on for this reader, which is when `/rules` answers. */
@@ -68,13 +82,13 @@ export interface SettingsReach {
  * @param intl - The request's dictionary.
  * @param current - The page being shown, or `null` on `/settings`, whose sections are all on screen at once.
  * @param reach - What the reader's account has switched on.
- * @returns Props to spread onto `SettingsLayout`, and to hand `SettingsPhoneNav`.
+ * @returns The groups and strings to hand `SettingsSideNav` and `SettingsPhoneNav`.
  */
 export function settingsNav(
 	intl: I18n,
 	current: SettingsPage | null,
 	reach: SettingsReach,
-): { sections: SettingsLayout.Group[]; labels: { nav: string; back: string } } {
+): { sections: SettingsNavGroup[]; labels: { nav: string; back: string } } {
 	let settings = routes.settings.href();
 	let anchor = (id: string) => `${settings}#${id}`;
 
@@ -131,10 +145,44 @@ export function anchoredSections() {
 	);
 }
 
+export namespace SettingsSideNav {
+	export interface Props {
+		sections: ReadonlyArray<SettingsNavGroup>;
+		/** Name of the nav landmark, such as "Settings". */
+		label: string;
+	}
+}
+
+/**
+ * The settings area's side nav, drawn from the same groups as {@link SettingsPhoneNav}, so
+ * every page of the area lists its sections the same way.
+ *
+ * @example
+ * <SettingsLayout><SettingsSideNav sections={nav.sections} label={nav.labels.nav} />…</SettingsLayout>
+ */
+export function SettingsSideNav(handle: Handle<SettingsSideNav.Props>) {
+	return () => (
+		<SettingsLayout.Nav aria-label={handle.props.label}>
+			{handle.props.sections.map((group) => (
+				<SettingsLayout.Group>
+					{group.label ? (
+						<SettingsLayout.GroupLabel>{group.label}</SettingsLayout.GroupLabel>
+					) : null}
+					{group.items.map((item) => (
+						<SettingsLayout.Item href={item.href} current={item.current}>
+							{item.label}
+						</SettingsLayout.Item>
+					))}
+				</SettingsLayout.Group>
+			))}
+		</SettingsLayout.Nav>
+	);
+}
+
 export namespace SettingsPhoneNav {
 	export interface Props {
 		/** The same groups the layout's side nav draws. */
-		sections: ReadonlyArray<SettingsLayout.Group>;
+		sections: ReadonlyArray<SettingsNavGroup>;
 		/** Name of the nav landmark, the same as the side nav's. */
 		label: string;
 		/** What the closed nav says on `/settings`, where no one section is current. */

@@ -484,21 +484,18 @@ export default function Timeline(handle: Handle<Timeline.Props>) {
 											pressed: copy.markUnread,
 											failed: copy.markFailed,
 										}}
-										/**
-										 * Coloured inline, since what stands in the island reaches the browser as
-										 * props: an unread post's ring carries the brand, a read one settles.
-										 */
-										pressedContent={
+									>
+										<OptimisticToggle.On>
 											<span style={`${MARK_BOX} color: var(--ui-neutral-fg-muted);`}>
 												<CircleCheckIcon size={MARK_ICON_SIZE} />
 											</span>
-										}
-										unpressedContent={
+										</OptimisticToggle.On>
+										<OptimisticToggle.Off>
 											<span style={`${MARK_BOX} color: var(--ui-brand-fg);`}>
 												<CircleIcon size={MARK_ICON_SIZE} />
 											</span>
-										}
-									/>
+										</OptimisticToggle.Off>
+									</OptimisticToggle>
 								</span>
 
 								{/**
@@ -653,17 +650,18 @@ export default function Timeline(handle: Handle<Timeline.Props>) {
 												failed: copy.saveFailed,
 												refused: { [SHELF_FULL_STATUS]: copy.saveFull },
 											}}
-											pressedContent={
+										>
+											<OptimisticToggle.On>
 												<span style={`${MARK_BOX} color: var(--ui-brand-fg);`}>
 													<BookmarkCheckIcon size={MARK_ICON_SIZE} />
 												</span>
-											}
-											unpressedContent={
+											</OptimisticToggle.On>
+											<OptimisticToggle.Off>
 												<span style={`${MARK_BOX} color: var(--ui-neutral-fg-muted);`}>
 													<BookmarkIcon size={MARK_ICON_SIZE} />
 												</span>
-											}
-										/>
+											</OptimisticToggle.Off>
+										</OptimisticToggle>
 									</span>
 								)}
 							</article>

@@ -95,21 +95,20 @@ export default createAction(routes.marketing.feature, (ctx) => {
 			}}
 		>
 			<MarketingLayout t={t} isSignedIn={isSignedIn}>
-				<LandingHero
-					entrance
-					mediaPlacement="end"
-					eyebrow={t(`landing.nav.features.${key}`)}
-					eyebrowVariant="mono"
-					title={
-						<Trans
-							intl={ctx.intl}
-							i18nKey={page("title")}
-							components={{ strong: <AccentText>{""}</AccentText> }}
-						/>
-					}
-					description={t(page("description"))}
-					actions={
-						<>
+				<LandingHero layout="split" entrance>
+					<LandingHero.Header>
+						<LandingHeader.Eyebrow variant="mono">
+							{t(`landing.nav.features.${key}`)}
+						</LandingHeader.Eyebrow>
+						<LandingHeader.Title>
+							<Trans
+								intl={ctx.intl}
+								i18nKey={page("title")}
+								components={{ strong: <AccentText>{""}</AccentText> }}
+							/>
+						</LandingHeader.Title>
+						<LandingHeader.Description>{t(page("description"))}</LandingHeader.Description>
+						<LandingHeader.Actions>
 							{isSignedIn ? (
 								<LinkButton href={routes.reading.index.href()} size="lg">
 									{t("landing.nav.open")}
@@ -120,15 +119,16 @@ export default createAction(routes.marketing.feature, (ctx) => {
 							<LinkButton href={`${routes.home.href()}#plans`} variant="surface" size="lg">
 								{t("landing.features.plansLink")}
 							</LinkButton>
-						</>
-					}
-					note={t(page("plan"))}
-					media={FEATURE_HEROES[slug](t)}
-				/>
+						</LandingHeader.Actions>
+						<LandingHeader.Note>{t(page("plan"))}</LandingHeader.Note>
+					</LandingHero.Header>
+					<LandingHero.Media>{FEATURE_HEROES[slug](t)}</LandingHero.Media>
+				</LandingHero>
 
 				<LandingSection ruled mix={[viewReveal()]}>
-					<LandingHeader eyebrow={t("landing.features.factsEyebrow")}>
-						{t(page("factsTitle"))}
+					<LandingHeader>
+						<LandingHeader.Eyebrow>{t("landing.features.factsEyebrow")}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{t(page("factsTitle"))}</LandingHeader.Title>
 					</LandingHeader>
 					<Feature.Grid variant="list" columns={3}>
 						{TRIPLE.map((item) => (
@@ -140,26 +140,28 @@ export default createAction(routes.marketing.feature, (ctx) => {
 					</Feature.Grid>
 				</LandingSection>
 
-				<FeatureBand
-					id="how-it-works"
-					layout="split"
-					lean="media"
-					eyebrow={t("landing.features.stepsEyebrow")}
-					title={t(page("stepsTitle"))}
-					media={FEATURE_STEP_VISUALS[slug](t)}
-				>
-					<StepList variant="timeline">
-						{TRIPLE.map((item) => (
-							<StepList.Item key={item} title={t(page(`steps.${item}.title`))}>
-								{t(page(`steps.${item}.description`))}
-							</StepList.Item>
-						))}
-					</StepList>
+				<FeatureBand id="how-it-works" layout="split" lean="media">
+					<FeatureBand.Copy>
+						<LandingHeader>
+							<LandingHeader.Eyebrow>{t("landing.features.stepsEyebrow")}</LandingHeader.Eyebrow>
+							<LandingHeader.Title>{t(page("stepsTitle"))}</LandingHeader.Title>
+						</LandingHeader>
+						<StepList variant="timeline">
+							{TRIPLE.map((item) => (
+								<StepList.Item key={item}>
+									<StepList.Title>{t(page(`steps.${item}.title`))}</StepList.Title>
+									<StepList.Body>{t(page(`steps.${item}.description`))}</StepList.Body>
+								</StepList.Item>
+							))}
+						</StepList>
+					</FeatureBand.Copy>
+					<FeatureBand.Media>{FEATURE_STEP_VISUALS[slug](t)}</FeatureBand.Media>
 				</FeatureBand>
 
 				<LandingSection tone="tinted" mix={[viewReveal()]}>
-					<LandingHeader eyebrow={t("landing.features.eyebrow")}>
-						{t("landing.features.relatedTitle")}
+					<LandingHeader>
+						<LandingHeader.Eyebrow>{t("landing.features.eyebrow")}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{t("landing.features.relatedTitle")}</LandingHeader.Title>
 					</LandingHeader>
 					<Feature.Grid columns={3}>
 						{related.map((other) => {
@@ -186,23 +188,28 @@ export default createAction(routes.marketing.feature, (ctx) => {
 					</Feature.Grid>
 				</LandingSection>
 
-				<FaqBand
-					id="faq"
-					columns={2}
-					eyebrow={t("landing.faq.eyebrow")}
-					title={t(page("faqTitle"))}
-				>
-					<FaqColumn name="feature-faq" items={faqs.slice(0, 2)} />
-					<FaqColumn name="feature-faq" items={faqs.slice(2)} />
+				<FaqBand id="faq" columns={2}>
+					<LandingHeader>
+						<LandingHeader.Eyebrow>{t("landing.faq.eyebrow")}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{t(page("faqTitle"))}</LandingHeader.Title>
+					</LandingHeader>
+					<FaqBand.Questions>
+						<FaqColumn name="feature-faq" items={faqs.slice(0, 2)} />
+						<FaqColumn name="feature-faq" items={faqs.slice(2)} />
+					</FaqBand.Questions>
 				</FaqBand>
 
-				<ClosingCta
-					tone="brand"
-					inset
-					title={t(page("closing"))}
-					description={t("landing.closing.description")}
-					actions={<SignIn label={t("landing.hero.cta")} />}
-				/>
+				<ClosingCta tone="brand" inset>
+					<LandingHeader layout="center">
+						<LandingHeader.Title>{t(page("closing"))}</LandingHeader.Title>
+						<LandingHeader.Description>
+							{t("landing.closing.description")}
+						</LandingHeader.Description>
+						<LandingHeader.Actions>
+							<SignIn label={t("landing.hero.cta")} />
+						</LandingHeader.Actions>
+					</LandingHeader>
+				</ClosingCta>
 			</MarketingLayout>
 		</DocumentLayout>,
 	);

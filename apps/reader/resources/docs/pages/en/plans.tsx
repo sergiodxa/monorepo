@@ -42,8 +42,12 @@ export default function Plans(handle: Handle<DocBody.Props>) {
 
 				<H2 id="your-plan">See your plan</H2>
 				<p>
-					<UiPath items={["Settings", "Your plan"]} /> says which plan you are on, what it keeps,
-					and how much of it you use: how many feeds you follow and how many posts you saved.
+					<UiPath>
+						<UiLabel>Settings</UiLabel>
+						<UiLabel>Your plan</UiLabel>
+					</UiPath>{" "}
+					says which plan you are on, what it keeps, and how much of it you use: how many feeds you
+					follow and how many posts you saved.
 				</p>
 
 				<H2 id="change">Change plans</H2>
@@ -55,7 +59,8 @@ export default function Plans(handle: Handle<DocBody.Props>) {
 				<p>
 					To change your card, see invoices or cancel, press <UiLabel>Manage billing</UiLabel>.
 				</p>
-				<Callout kind="note" label="Note">
+				<Callout kind="note">
+					<Callout.Title>Note</Callout.Title>
 					<p>
 						A plan change never deletes anything. Moving to a smaller plan pauses what is new while
 						you are over its numbers. See{" "}

@@ -20,7 +20,12 @@ import { agentEndpoint, NEW_TOKEN_ANCHOR } from "~/app/http/controllers/tokens/s
 import { getViewer } from "~/app/http/middleware/auth";
 import requireUser from "~/app/http/middleware/require-user";
 import { userStore } from "~/app/models/user-store";
-import { SettingsCode, SettingsPhoneNav, settingsNav } from "~/resources/components/settings-area";
+import {
+	SettingsCode,
+	SettingsPhoneNav,
+	SettingsSideNav,
+	settingsNav,
+} from "~/resources/components/settings-area";
 import AppLayout from "~/resources/layouts/app";
 import routes from "~/routes/web";
 
@@ -45,61 +50,64 @@ export default createAction(routes.mcp.index, {
 				locale={ctx.locale}
 				{...await chrome(ctx)}
 			>
-				<SettingsLayout sections={nav.sections} labels={nav.labels} page="section">
-					<SettingsPhoneNav
-						sections={nav.sections}
-						label={nav.labels.nav}
-						jump={ctx.intl.t("settings.nav.jump")}
-					/>
+				<SettingsLayout page="section">
+					<SettingsSideNav sections={nav.sections} label={nav.labels.nav} />
+					<SettingsLayout.Content>
+						<SettingsPhoneNav
+							sections={nav.sections}
+							label={nav.labels.nav}
+							jump={ctx.intl.t("settings.nav.jump")}
+						/>
 
-					<section mix={[vstack({ gap: 3, align: "stretch" })]}>
-						<Description>{ctx.intl.t("agent.page.description")}</Description>
+						<section mix={[vstack({ gap: 3, align: "stretch" })]}>
+							<Description>{ctx.intl.t("agent.page.description")}</Description>
 
-						<SettingsCode>{agentEndpoint(ctx)}</SettingsCode>
+							<SettingsCode>{agentEndpoint(ctx)}</SettingsCode>
 
-						<ol
+							<ol
+								mix={[
+									m(0),
+									vstack({ gap: 2 }),
+									raw({ listStyleType: "decimal", paddingInlineStart: "1.25rem" }),
+								]}
+							>
+								{STEPS.map((step) => (
+									<li key={step} mix={[text("sm"), fg("neutral")]}>
+										{ctx.intl.t(`agent.page.steps.${step}`)}
+									</li>
+								))}
+							</ol>
+						</section>
+
+						{/**
+						 * The limit stated where somebody meets it, rather than discovered as a hang: a
+						 * client that can only start an OAuth flow finds nothing here to start one with.
+						 */}
+						<section
 							mix={[
-								m(0),
-								vstack({ gap: 2 }),
-								raw({ listStyleType: "decimal", paddingInlineStart: "1.25rem" }),
+								vstack({ gap: 3, align: "stretch" }),
+								pbs(6),
+								borderEdge("block-start", { color: "neutral.border", width: 1 }),
 							]}
 						>
-							{STEPS.map((step) => (
-								<li key={step} mix={[text("sm"), fg("neutral")]}>
-									{ctx.intl.t(`agent.page.steps.${step}`)}
-								</li>
-							))}
-						</ol>
-					</section>
+							{/** Level 2, since the layout's own page heading is the document's only `h1`. */}
+							<h2 mix={[m(0), text("sm"), weight("medium"), fg("neutral.emphasis")]}>
+								{ctx.intl.t("agent.page.clients.legend")}
+							</h2>
 
-					{/**
-					 * The limit stated where somebody meets it, rather than discovered as a hang: a
-					 * client that can only start an OAuth flow finds nothing here to start one with.
-					 */}
-					<section
-						mix={[
-							vstack({ gap: 3, align: "stretch" }),
-							pbs(6),
-							borderEdge("block-start", { color: "neutral.border", width: 1 }),
-						]}
-					>
-						{/** Level 2, since the layout's own page heading is the document's only `h1`. */}
-						<h2 mix={[m(0), text("sm"), weight("medium"), fg("neutral.emphasis")]}>
-							{ctx.intl.t("agent.page.clients.legend")}
-						</h2>
+							<Description>{ctx.intl.t("agent.page.clients.description")}</Description>
 
-						<Description>{ctx.intl.t("agent.page.clients.description")}</Description>
-
-						<div>
-							<LinkButton
-								href={`${routes.settings.href()}#${NEW_TOKEN_ANCHOR}`}
-								color="neutral"
-								variant="outline"
-							>
-								{ctx.intl.t("agent.page.clients.tokens")}
-							</LinkButton>
-						</div>
-					</section>
+							<div>
+								<LinkButton
+									href={`${routes.settings.href()}#${NEW_TOKEN_ANCHOR}`}
+									color="neutral"
+									variant="outline"
+								>
+									{ctx.intl.t("agent.page.clients.tokens")}
+								</LinkButton>
+							</div>
+						</section>
+					</SettingsLayout.Content>
 				</SettingsLayout>
 			</AppLayout>,
 		);

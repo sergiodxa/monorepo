@@ -81,20 +81,47 @@ export default createAction(routes.docs.index, (ctx) => {
 			}}
 		>
 			<DocsLayout t={t} isSignedIn={isAuthenticated()} activePath={path}>
-				<DocsHub
-					eyebrow={t("docs.eyebrow")}
-					title={t("docs.hub.title")}
-					lead={t("docs.hub.lead")}
-					start={start}
-					topics={topics}
-					sections={sections}
-					labels={{
-						start: t("docs.hub.start"),
-						sections: t("docs.hub.sections"),
-						topics: t("docs.hub.topics"),
-					}}
-					formatCount={(count) => t("docs.hub.guides", { count })}
-				/>
+				<DocsHub>
+					<DocsHub.Header>
+						<DocsHub.Intro>
+							<DocsHub.Eyebrow>{t("docs.eyebrow")}</DocsHub.Eyebrow>
+							<DocsHub.Title>{t("docs.hub.title")}</DocsHub.Title>
+							<DocsHub.Lead>{t("docs.hub.lead")}</DocsHub.Lead>
+						</DocsHub.Intro>
+						<DocsHub.Topics aria-label={t("docs.hub.topics")}>
+							{topics.map((topic) => (
+								<DocsHub.Topic key={topic.href} href={topic.href}>
+									{topic.title}
+								</DocsHub.Topic>
+							))}
+						</DocsHub.Topics>
+					</DocsHub.Header>
+					<DocsHub.Block kind="start">
+						<DocsHub.BlockTitle>{t("docs.hub.start")}</DocsHub.BlockTitle>
+						<DocsHub.List>
+							{start.map((item) => (
+								<DocsHub.Card key={item.href} href={item.href}>
+									<DocsHub.CardTitle>{item.title}</DocsHub.CardTitle>
+									<DocsHub.CardDescription>{item.description}</DocsHub.CardDescription>
+								</DocsHub.Card>
+							))}
+						</DocsHub.List>
+					</DocsHub.Block>
+					<DocsHub.Block kind="sections">
+						<DocsHub.BlockTitle>{t("docs.hub.sections")}</DocsHub.BlockTitle>
+						<DocsHub.List>
+							{sections.map((section) => (
+								<DocsHub.Card key={section.href} href={section.href}>
+									<DocsHub.CardTitle>{section.title}</DocsHub.CardTitle>
+									<DocsHub.CardDescription>{section.description}</DocsHub.CardDescription>
+									<DocsHub.CardCount>
+										{t("docs.hub.guides", { count: section.count })}
+									</DocsHub.CardCount>
+								</DocsHub.Card>
+							))}
+						</DocsHub.List>
+					</DocsHub.Block>
+				</DocsHub>
 			</DocsLayout>
 		</DocumentLayout>,
 	);

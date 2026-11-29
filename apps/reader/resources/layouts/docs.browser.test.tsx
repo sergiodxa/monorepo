@@ -57,15 +57,17 @@ function mountGuide() {
 	let t = bindFigures(translate("en").t, FIGURES);
 	mounted = render(
 		<DocsLayout t={t} isSignedIn={false} activePath="/docs/feeds" toc={TOC}>
-			<DocsPageHeader
-				crumbs={[
-					{ label: "Help", href: "/docs" },
-					{ label: "Read" },
-					{ label: "Follow and manage feeds" },
-				]}
-				title="Follow and manage feeds"
-				description="Follow a site, check it now, choose how long its posts stay, or unfollow it."
-			/>
+			<DocsPageHeader>
+				<DocsPageHeader.Crumbs>
+					<DocsPageHeader.Crumb href="/docs">Help</DocsPageHeader.Crumb>
+					<DocsPageHeader.Crumb>Read</DocsPageHeader.Crumb>
+					<DocsPageHeader.Crumb current>Follow and manage feeds</DocsPageHeader.Crumb>
+				</DocsPageHeader.Crumbs>
+				<DocsPageHeader.Title>Follow and manage feeds</DocsPageHeader.Title>
+				<DocsPageHeader.Description>
+					Follow a site, check it now, choose how long its posts stay, or unfollow it.
+				</DocsPageHeader.Description>
+			</DocsPageHeader>
 			<Feeds t={t} figures={FIGURES} locale="en" />
 		</DocsLayout>,
 	);
@@ -74,22 +76,24 @@ function mountGuide() {
 /** Mounts the quickstart, whose steps run straight into a tip, ending on its next pages. */
 function mountQuickstart() {
 	let t = bindFigures(translate("en").t, FIGURES);
-	let card = (title: string) => ({
-		title,
-		href: "/docs/x",
-		description: "Every post from every feed, newest first, narrowed and marked.",
-	});
 	mounted = render(
 		<DocsLayout t={t} isSignedIn={false} activePath="/docs/getting-started">
 			<GettingStarted t={t} figures={FIGURES} locale="en" />
-			<NextSteps
-				title="Up next"
-				items={[
-					card("Import from another reader"),
-					card("Read your queue"),
-					card("Keyboard shortcuts"),
-				]}
-			/>
+			<NextSteps>
+				<NextSteps.Title>Up next</NextSteps.Title>
+				<NextSteps.List>
+					{["Import from another reader", "Read your queue", "Keyboard shortcuts"].map((title) => (
+						<NextSteps.Item>
+							<NextSteps.Link href="/docs/x">
+								<NextSteps.LinkTitle>{title}</NextSteps.LinkTitle>
+								<NextSteps.Description>
+									Every post from every feed, newest first, narrowed and marked.
+								</NextSteps.Description>
+							</NextSteps.Link>
+						</NextSteps.Item>
+					))}
+				</NextSteps.List>
+			</NextSteps>
 		</DocsLayout>,
 	);
 }
@@ -97,19 +101,35 @@ function mountQuickstart() {
 /** Mounts the hub, whose chips and cards are lists the page's prose rules must leave alone. */
 function mountHub() {
 	let t = bindFigures(translate("en").t, FIGURES);
-	let card = (title: string) => ({ title, href: "/docs/x", description: "One line about it." });
+	let cards = (titles: string[]) =>
+		titles.map((title) => (
+			<DocsHub.Card href="/docs/x">
+				<DocsHub.CardTitle>{title}</DocsHub.CardTitle>
+				<DocsHub.CardDescription>One line about it.</DocsHub.CardDescription>
+			</DocsHub.Card>
+		));
 	mounted = render(
 		<DocsLayout t={t} isSignedIn={false} activePath="/docs">
-			<DocsHub
-				title="How can we help?"
-				start={[card("Start reading"), card("Import from another reader")]}
-				topics={["Read your queue", "Search your posts", "Plans"].map((title) => ({
-					title,
-					href: "/docs/x",
-				}))}
-				sections={[card("Get started"), card("Read"), card("Find"), card("Fix a problem")]}
-				labels={{ start: "Where should I start?", sections: "Browse by topic", topics: "Topics" }}
-			/>
+			<DocsHub>
+				<DocsHub.Header>
+					<DocsHub.Intro>
+						<DocsHub.Title>How can we help?</DocsHub.Title>
+					</DocsHub.Intro>
+					<DocsHub.Topics aria-label="Topics">
+						{["Read your queue", "Search your posts", "Plans"].map((title) => (
+							<DocsHub.Topic href="/docs/x">{title}</DocsHub.Topic>
+						))}
+					</DocsHub.Topics>
+				</DocsHub.Header>
+				<DocsHub.Block kind="start">
+					<DocsHub.BlockTitle>Where should I start?</DocsHub.BlockTitle>
+					<DocsHub.List>{cards(["Start reading", "Import from another reader"])}</DocsHub.List>
+				</DocsHub.Block>
+				<DocsHub.Block kind="sections">
+					<DocsHub.BlockTitle>Browse by topic</DocsHub.BlockTitle>
+					<DocsHub.List>{cards(["Get started", "Read", "Find", "Fix a problem"])}</DocsHub.List>
+				</DocsHub.Block>
+			</DocsHub>
 		</DocsLayout>,
 	);
 }

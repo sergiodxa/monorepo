@@ -67,16 +67,25 @@ export default createAction(routes.docs.show, async (ctx) => {
 		return ctx.render(
 			<DocumentLayout assets={ctx.assets} title={t("docs.notFound.title")} locale={ctx.locale}>
 				<DocsLayout t={t} isSignedIn={isSignedIn} activePath={ctx.url.pathname}>
-					<DocsNotFound
-						path={query}
-						links={links}
-						labels={{
-							eyebrow: t("docs.notFound.eyebrow"),
-							title: t("docs.notFound.title"),
-							body: t("docs.notFound.body"),
-							linksTitle: t("docs.notFound.links"),
-						}}
-					/>
+					<DocsNotFound>
+						<DocsNotFound.Header>
+							<DocsNotFound.Eyebrow>{t("docs.notFound.eyebrow")}</DocsNotFound.Eyebrow>
+							<DocsNotFound.Title>{t("docs.notFound.title")}</DocsNotFound.Title>
+							<DocsNotFound.Body>{t("docs.notFound.body")}</DocsNotFound.Body>
+							<DocsNotFound.Path>{query}</DocsNotFound.Path>
+						</DocsNotFound.Header>
+						<DocsNotFound.Links>
+							<DocsNotFound.LinksTitle>{t("docs.notFound.links")}</DocsNotFound.LinksTitle>
+							<DocsNotFound.List>
+								{links.map((link) => (
+									<DocsNotFound.Link key={link.href} href={link.href}>
+										<DocsNotFound.LinkTitle>{link.title}</DocsNotFound.LinkTitle>
+										<DocsNotFound.LinkDescription>{link.description}</DocsNotFound.LinkDescription>
+									</DocsNotFound.Link>
+								))}
+							</DocsNotFound.List>
+						</DocsNotFound.Links>
+					</DocsNotFound>
 				</DocsLayout>
 			</DocumentLayout>,
 			{ status: 404 },
@@ -119,32 +128,38 @@ export default createAction(routes.docs.show, async (ctx) => {
 				activePath={path}
 				toc={module.TOC}
 				footer={
-					<DocsFeedback
-						id="docs-feedback"
-						resetScroll="manual"
-						action={routes.docs.feedback.href()}
-						page={path}
-						state={sent ? "sent" : "idle"}
-						labels={{
-							question: t("docs.feedback.question"),
-							yes: t("docs.feedback.yes"),
-							no: t("docs.feedback.no"),
-							note: t("docs.feedback.note"),
-							send: t("docs.feedback.send"),
-							thanks: t("docs.feedback.thanks"),
-						}}
-					/>
+					<DocsFeedback id="docs-feedback" state={sent ? "sent" : "idle"}>
+						<DocsFeedback.Thanks>{t("docs.feedback.thanks")}</DocsFeedback.Thanks>
+						<DocsFeedback.Form
+							action={routes.docs.feedback.href()}
+							page={path}
+							resetScroll="manual"
+						>
+							<DocsFeedback.Vote>
+								<DocsFeedback.Question>{t("docs.feedback.question")}</DocsFeedback.Question>
+								<DocsFeedback.Choices>
+									<DocsFeedback.Choice value="yes">{t("docs.feedback.yes")}</DocsFeedback.Choice>
+									<DocsFeedback.Choice value="no">{t("docs.feedback.no")}</DocsFeedback.Choice>
+								</DocsFeedback.Choices>
+							</DocsFeedback.Vote>
+							<DocsFeedback.Note>
+								<DocsFeedback.NoteField>{t("docs.feedback.note")}</DocsFeedback.NoteField>
+								<DocsFeedback.Send>{t("docs.feedback.send")}</DocsFeedback.Send>
+							</DocsFeedback.Note>
+						</DocsFeedback.Form>
+					</DocsFeedback>
 				}
 			>
 				<article mix={[mf("h-entry"), docsProse()]} lang={ctx.locale}>
-					<DocsPageHeader
-						crumbsLabel={t("docs.nav.crumbs")}
-						crumbs={[
-							{ label: t("docs.eyebrow"), href: routes.docs.index.href() },
-							{ label: sectionTitle(t, page.section) },
-							{ label: title },
-						]}
-						title={
+					<DocsPageHeader mix={[raw({ marginBlockEnd: "0.75rem" })]}>
+						<DocsPageHeader.Crumbs aria-label={t("docs.nav.crumbs")}>
+							<DocsPageHeader.Crumb href={routes.docs.index.href()}>
+								{t("docs.eyebrow")}
+							</DocsPageHeader.Crumb>
+							<DocsPageHeader.Crumb>{sectionTitle(t, page.section)}</DocsPageHeader.Crumb>
+							<DocsPageHeader.Crumb current>{title}</DocsPageHeader.Crumb>
+						</DocsPageHeader.Crumbs>
+						<DocsPageHeader.Title>
 							<a
 								href={path}
 								mix={[
@@ -155,11 +170,12 @@ export default createAction(routes.docs.show, async (ctx) => {
 							>
 								{title}
 							</a>
-						}
-						description={<span mix={[mf("p-summary")]}>{description}</span>}
-						notice={page.plan ? <PlanRequirement intl={ctx.intl} plan={page.plan} /> : undefined}
-						mix={[raw({ marginBlockEnd: "0.75rem" })]}
-					/>
+						</DocsPageHeader.Title>
+						<DocsPageHeader.Description>
+							<span mix={[mf("p-summary")]}>{description}</span>
+						</DocsPageHeader.Description>
+						{page.plan ? <PlanRequirement intl={ctx.intl} plan={page.plan} /> : null}
+					</DocsPageHeader>
 					<p mix={[mf("p-author", "h-card"), m(0), text("sm"), fg("neutral.muted")]}>
 						<a
 							href={PUBLISHER.url}
@@ -217,7 +233,8 @@ function PageEnd(handle: Handle<PageEnd.Props>) {
 
 		return (
 			<div data-slot="docs-page-end" mix={[raw({ display: "grid", gap: "2.5rem" })]}>
-				<Callout kind="note" label={t("docs.page.stuck.title")}>
+				<Callout kind="note">
+					<Callout.Title>{t("docs.page.stuck.title")}</Callout.Title>
 					<p>
 						<Trans
 							intl={intl}
@@ -228,7 +245,21 @@ function PageEnd(handle: Handle<PageEnd.Props>) {
 				</Callout>
 
 				{next.length > 0 ? (
-					<NextSteps id="up-next" level={2} title={t("docs.page.next")} items={next} />
+					<NextSteps aria-labelledby="up-next">
+						<NextSteps.Title id="up-next" level={2}>
+							{t("docs.page.next")}
+						</NextSteps.Title>
+						<NextSteps.List>
+							{next.map((link) => (
+								<NextSteps.Item key={link.href}>
+									<NextSteps.Link href={link.href}>
+										<NextSteps.LinkTitle>{link.title}</NextSteps.LinkTitle>
+										<NextSteps.Description>{link.description}</NextSteps.Description>
+									</NextSteps.Link>
+								</NextSteps.Item>
+							))}
+						</NextSteps.List>
+					</NextSteps>
 				) : null}
 			</div>
 		);

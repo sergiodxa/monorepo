@@ -59,6 +59,7 @@ import {
 	SETTINGS_ANCHORS,
 	SettingsNote,
 	SettingsPhoneNav,
+	SettingsSideNav,
 	settingsNav,
 } from "~/resources/components/settings-area";
 import AppLayout from "~/resources/layouts/app";
@@ -252,75 +253,79 @@ function planSection(ctx: AppContext, entitlement: UserStore.Entitlement) {
 	);
 
 	return (
-		<SettingsSection
-			id={SETTINGS_ANCHORS.plan}
-			title={ctx.intl.t("settings.plan.legend")}
-			description={[
-				ctx.intl.t("settings.plan.current", {
-					plan: ctx.intl.t(`settings.plan.names.${entitlement.tier}`),
-				}),
-				ctx.intl.t("settings.plan.allowance", {
-					feeds: entitlement.limits.feeds,
-					saved: entitlement.limits.saved,
-					posts: entitlement.limits.posts,
-				}),
-				ctx.intl.t("settings.plan.history"),
-				ctx.intl.t("settings.plan.includes"),
-			].join(" ")}
-			actions={planActions}
-			save="none"
-		>
-			{/**
-			 * A failed card, said on the day it fails and not acted on. Nothing has changed,
-			 * and the way out is the platform's own page rather than anything on this one.
-			 */}
-			{entitlement.graceUntil !== null && (
-				<SettingsNote color="warning">
-					<Alert.Description>{ctx.intl.t("settings.plan.lapsed")}</Alert.Description>
-				</SettingsNote>
-			)}
+		<SettingsSection id={SETTINGS_ANCHORS.plan} save="none">
+			<SettingsSection.Header>
+				<SettingsSection.Title>{ctx.intl.t("settings.plan.legend")}</SettingsSection.Title>
+				<SettingsSection.Actions>{planActions}</SettingsSection.Actions>
+				<SettingsSection.Description>
+					{[
+						ctx.intl.t("settings.plan.current", {
+							plan: ctx.intl.t(`settings.plan.names.${entitlement.tier}`),
+						}),
+						ctx.intl.t("settings.plan.allowance", {
+							feeds: entitlement.limits.feeds,
+							saved: entitlement.limits.saved,
+							posts: entitlement.limits.posts,
+						}),
+						ctx.intl.t("settings.plan.history"),
+						ctx.intl.t("settings.plan.includes"),
+					].join(" ")}
+				</SettingsSection.Description>
+			</SettingsSection.Header>
+			<SettingsSection.Card>
+				{/**
+				 * A failed card, said on the day it fails and not acted on. Nothing has changed,
+				 * and the way out is the platform's own page rather than anything on this one.
+				 */}
+				{entitlement.graceUntil !== null && (
+					<SettingsNote color="warning">
+						<Alert.Description>{ctx.intl.t("settings.plan.lapsed")}</Alert.Description>
+					</SettingsNote>
+				)}
 
-			{/**
-			 * Every limit the reader is over, one sentence each, each naming the two ways out
-			 * and neither of them a deletion this app would perform. There is no countdown,
-			 * because nothing is going to be deleted.
-			 */}
-			{entitlement.over.length > 0 && (
-				<SettingsNote color="warning">
-					<Alert.Description>{ctx.intl.t("settings.plan.over.description")}</Alert.Description>
+				{/**
+				 * Every limit the reader is over, one sentence each, each naming the two ways out
+				 * and neither of them a deletion this app would perform. There is no countdown,
+				 * because nothing is going to be deleted.
+				 */}
+				{entitlement.over.length > 0 && (
+					<SettingsNote color="warning">
+						<Alert.Description>{ctx.intl.t("settings.plan.over.description")}</Alert.Description>
 
-					{entitlement.over.map((refusal) => (
-						<Alert.Description key={refusal.limit}>
-							{ctx.intl.t(`settings.plan.over.${refusal.limit}`, {
-								count: overBy(refusal),
-							})}
-						</Alert.Description>
-					))}
-				</SettingsNote>
-			)}
+						{entitlement.over.map((refusal) => (
+							<Alert.Description key={refusal.limit}>
+								{ctx.intl.t(`settings.plan.over.${refusal.limit}`, {
+									count: overBy(refusal),
+								})}
+							</Alert.Description>
+						))}
+					</SettingsNote>
+				)}
 
-			{/**
-			 * The platform could not open a hosted page. Said here, beside the buttons that
-			 * asked for it, so a failure is visible rather than a silent return to this panel.
-			 */}
-			{ctx.url.searchParams.get(BILLING_PARAM) === "failed" && (
-				<SettingsNote color="danger">
-					<Alert.Description>{ctx.intl.t("settings.plan.billingFailed")}</Alert.Description>
-				</SettingsNote>
-			)}
+				{/**
+				 * The platform could not open a hosted page. Said here, beside the buttons that
+				 * asked for it, so a failure is visible rather than a silent return to this panel.
+				 */}
+				{ctx.url.searchParams.get(BILLING_PARAM) === "failed" && (
+					<SettingsNote color="danger">
+						<Alert.Description>{ctx.intl.t("settings.plan.billingFailed")}</Alert.Description>
+					</SettingsNote>
+				)}
 
-			{/**
-			 * Where the reader stands against the plan's numbers — said on its own, because the
-			 * offer to move up already sits on the section title.
-			 */}
-			<SettingsSection.Row
-				layout="stacked"
-				label={ctx.intl.t("settings.plan.usageLabel")}
-				description={ctx.intl.t("settings.plan.usage", {
-					feeds: entitlement.feeds,
-					saved: entitlement.saved,
-				})}
-			/>
+				{/**
+				 * Where the reader stands against the plan's numbers — said on its own, because the
+				 * offer to move up already sits on the section title.
+				 */}
+				<SettingsSection.Row layout="stacked">
+					<SettingsSection.Label>{ctx.intl.t("settings.plan.usageLabel")}</SettingsSection.Label>
+					<SettingsSection.Help>
+						{ctx.intl.t("settings.plan.usage", {
+							feeds: entitlement.feeds,
+							saved: entitlement.saved,
+						})}
+					</SettingsSection.Help>
+				</SettingsSection.Row>
+			</SettingsSection.Card>
 		</SettingsSection>
 	);
 }
@@ -337,44 +342,53 @@ function appearanceSection(ctx: AppContext, current: Presentation) {
 	let saved = ctx.url.searchParams.get(APPEARANCE_PARAM) === "saved";
 
 	return (
-		<SettingsSection
-			id={SETTINGS_ANCHORS.appearance}
-			title={ctx.intl.t("settings.appearance.legend")}
-			description={ctx.intl.t("settings.appearance.description")}
-			save="explicit"
-			form={{ action: routes.appearance.href() }}
-			labels={{ save: ctx.intl.t("settings.appearance.save") }}
-			footer={
-				saved ? (
-					<Text role="status" mix={[text("sm"), fg("success")]}>
-						{ctx.intl.t("settings.appearance.saved")}
-					</Text>
-				) : null
-			}
-		>
-			<SettingsSection.Row label={ctx.intl.t("settings.appearance.theme.label")} htmlFor={THEME_ID}>
-				<Select id={THEME_ID} name={THEME_FIELD}>
-					{THEMES.map((name) => (
-						<Select.Option key={name} value={name} selected={name === current.theme}>
-							{ctx.intl.t(`settings.appearance.theme.names.${name}`)}
-						</Select.Option>
-					))}
-				</Select>
-			</SettingsSection.Row>
+		<SettingsSection id={SETTINGS_ANCHORS.appearance} save="explicit">
+			<SettingsSection.Header>
+				<SettingsSection.Title>{ctx.intl.t("settings.appearance.legend")}</SettingsSection.Title>
+				<SettingsSection.Description>
+					{ctx.intl.t("settings.appearance.description")}
+				</SettingsSection.Description>
+			</SettingsSection.Header>
+			<SettingsSection.Form action={routes.appearance.href()}>
+				<SettingsSection.Row>
+					<SettingsSection.Label for={THEME_ID}>
+						{ctx.intl.t("settings.appearance.theme.label")}
+					</SettingsSection.Label>
+					<SettingsSection.Control>
+						<Select id={THEME_ID} name={THEME_FIELD}>
+							{THEMES.map((name) => (
+								<Select.Option key={name} value={name} selected={name === current.theme}>
+									{ctx.intl.t(`settings.appearance.theme.names.${name}`)}
+								</Select.Option>
+							))}
+						</Select>
+					</SettingsSection.Control>
+				</SettingsSection.Row>
 
-			<SettingsSection.Row
-				label={ctx.intl.t("settings.appearance.face.label")}
-				description={ctx.intl.t("settings.appearance.face.hint")}
-				htmlFor={FACE_ID}
-			>
-				<Select id={FACE_ID} name={FACE_FIELD}>
-					{READING_FACES.map((name) => (
-						<Select.Option key={name} value={name} selected={name === current.face}>
-							{ctx.intl.t(`settings.appearance.face.names.${name}`)}
-						</Select.Option>
-					))}
-				</Select>
-			</SettingsSection.Row>
+				<SettingsSection.Row>
+					<SettingsSection.Label for={FACE_ID}>
+						{ctx.intl.t("settings.appearance.face.label")}
+					</SettingsSection.Label>
+					<SettingsSection.Help>{ctx.intl.t("settings.appearance.face.hint")}</SettingsSection.Help>
+					<SettingsSection.Control>
+						<Select id={FACE_ID} name={FACE_FIELD}>
+							{READING_FACES.map((name) => (
+								<Select.Option key={name} value={name} selected={name === current.face}>
+									{ctx.intl.t(`settings.appearance.face.names.${name}`)}
+								</Select.Option>
+							))}
+						</Select>
+					</SettingsSection.Control>
+				</SettingsSection.Row>
+				<SettingsSection.Footer>
+					<SettingsSection.Save>{ctx.intl.t("settings.appearance.save")}</SettingsSection.Save>
+					{saved ? (
+						<Text role="status" mix={[text("sm"), fg("success")]}>
+							{ctx.intl.t("settings.appearance.saved")}
+						</Text>
+					) : null}
+				</SettingsSection.Footer>
+			</SettingsSection.Form>
 		</SettingsSection>
 	);
 }
@@ -450,145 +464,171 @@ function notificationsSections(ctx: AppContext, notifications: UserStore.Notific
 
 	return (
 		<>
-			<SettingsSection
-				id={SETTINGS_ANCHORS.notifications}
-				title={ctx.intl.t("notifications.legend")}
-				description={ctx.intl.t("notifications.description")}
-				save="explicit"
-				form={{ action: routes.notifications.channels.href() }}
-				labels={{ save: ctx.intl.t("notifications.channels.save") }}
-			>
-				{noteBlock(notes.channels)}
+			<SettingsSection id={SETTINGS_ANCHORS.notifications} save="explicit">
+				<SettingsSection.Header>
+					<SettingsSection.Title>{ctx.intl.t("notifications.legend")}</SettingsSection.Title>
+					<SettingsSection.Description>
+						{ctx.intl.t("notifications.description")}
+					</SettingsSection.Description>
+				</SettingsSection.Header>
+				<SettingsSection.Form action={routes.notifications.channels.href()}>
+					{noteBlock(notes.channels)}
 
-				{notifications.feeds === 0 && (
-					<div mix={[p(4)]}>
-						<Text mix={[text("sm"), fg("neutral.muted")]}>
-							{ctx.intl.t("notifications.noFeeds")}
-						</Text>
-					</div>
-				)}
+					{notifications.feeds === 0 && (
+						<div mix={[p(4)]}>
+							<Text mix={[text("sm"), fg("neutral.muted")]}>
+								{ctx.intl.t("notifications.noFeeds")}
+							</Text>
+						</div>
+					)}
 
-				{/**
-				 * A reader can end up with feeds picked and nothing to be reached on, believing they
-				 * configured something. The object's own event finds them; this is what prevents it.
-				 */}
-				{notifications.feeds > 0 && !notifications.push && !notifications.email && (
-					<SettingsNote color="warning">
-						<Alert.Description>{ctx.intl.t("notifications.noChannel")}</Alert.Description>
-					</SettingsNote>
-				)}
+					{/**
+					 * A reader can end up with feeds picked and nothing to be reached on, believing they
+					 * configured something. The object's own event finds them; this is what prevents it.
+					 */}
+					{notifications.feeds > 0 && !notifications.push && !notifications.email && (
+						<SettingsNote color="warning">
+							<Alert.Description>{ctx.intl.t("notifications.noChannel")}</Alert.Description>
+						</SettingsNote>
+					)}
 
-				<SettingsSection.Row
-					layout="inline-switch"
-					label={ctx.intl.t("notifications.channels.push")}
-					description={ctx.intl.t("notifications.channels.pushHint")}
-					htmlFor={PUSH_ID}
-				>
-					<Checkbox id={PUSH_ID} name={PUSH_FIELD} defaultChecked={notifications.push} />
-				</SettingsSection.Row>
+					<SettingsSection.Row layout="inline-switch">
+						<SettingsSection.Label for={PUSH_ID}>
+							{ctx.intl.t("notifications.channels.push")}
+						</SettingsSection.Label>
+						<SettingsSection.Help>
+							{ctx.intl.t("notifications.channels.pushHint")}
+						</SettingsSection.Help>
+						<SettingsSection.Control>
+							<Checkbox id={PUSH_ID} name={PUSH_FIELD} defaultChecked={notifications.push} />
+						</SettingsSection.Control>
+					</SettingsSection.Row>
 
-				<SettingsSection.Row
-					layout="inline-switch"
-					label={ctx.intl.t("notifications.channels.email")}
-					description={emailHint}
-					htmlFor={EMAIL_ID}
-				>
-					<Checkbox
-						id={EMAIL_ID}
-						name={EMAIL_FIELD}
-						defaultChecked={notifications.email}
-						disabled={!notifications.emailAllowed}
-					/>
-				</SettingsSection.Row>
+					<SettingsSection.Row layout="inline-switch">
+						<SettingsSection.Label for={EMAIL_ID}>
+							{ctx.intl.t("notifications.channels.email")}
+						</SettingsSection.Label>
+						<SettingsSection.Help>{emailHint}</SettingsSection.Help>
+						<SettingsSection.Control>
+							<Checkbox
+								id={EMAIL_ID}
+								name={EMAIL_FIELD}
+								defaultChecked={notifications.email}
+								disabled={!notifications.emailAllowed}
+							/>
+						</SettingsSection.Control>
+					</SettingsSection.Row>
+					<SettingsSection.Footer>
+						<SettingsSection.Save>{ctx.intl.t("notifications.channels.save")}</SettingsSection.Save>
+					</SettingsSection.Footer>
+				</SettingsSection.Form>
 			</SettingsSection>
 
-			<SettingsSection
-				id="quiet-hours"
-				title={ctx.intl.t("notifications.quiet.legend")}
-				description={ctx.intl.t("notifications.quiet.description")}
-				save="explicit"
-				form={{ action: routes.notifications.quietHours.href() }}
-				labels={{ save: ctx.intl.t("notifications.quiet.save") }}
-				footer={
-					<Text mix={[text("xs"), fg("neutral.muted")]}>
-						{ctx.intl.t("notifications.quiet.zone", { zone: notifications.timeZone })}
-					</Text>
-				}
-			>
-				{noteBlock(notes.quiet)}
+			<SettingsSection id="quiet-hours" save="explicit">
+				<SettingsSection.Header>
+					<SettingsSection.Title>{ctx.intl.t("notifications.quiet.legend")}</SettingsSection.Title>
+					<SettingsSection.Description>
+						{ctx.intl.t("notifications.quiet.description")}
+					</SettingsSection.Description>
+				</SettingsSection.Header>
+				<SettingsSection.Form action={routes.notifications.quietHours.href()}>
+					{noteBlock(notes.quiet)}
 
-				<SettingsSection.Row
-					layout="inline-switch"
-					label={ctx.intl.t("notifications.quiet.enabled")}
-					htmlFor={QUIET_ENABLED_ID}
-				>
-					<Checkbox
-						id={QUIET_ENABLED_ID}
-						name={QUIET_ENABLED_FIELD}
-						defaultChecked={notifications.quietHours}
-					/>
-				</SettingsSection.Row>
+					<SettingsSection.Row layout="inline-switch">
+						<SettingsSection.Label for={QUIET_ENABLED_ID}>
+							{ctx.intl.t("notifications.quiet.enabled")}
+						</SettingsSection.Label>
+						<SettingsSection.Control>
+							<Checkbox
+								id={QUIET_ENABLED_ID}
+								name={QUIET_ENABLED_FIELD}
+								defaultChecked={notifications.quietHours}
+							/>
+						</SettingsSection.Control>
+					</SettingsSection.Row>
 
-				<SettingsSection.Row label={ctx.intl.t("notifications.quiet.from")} htmlFor={QUIET_FROM_ID}>
-					<Select id={QUIET_FROM_ID} name={QUIET_FROM_FIELD}>
-						{hourOptions(notifications.quietFrom)}
-					</Select>
-				</SettingsSection.Row>
+					<SettingsSection.Row>
+						<SettingsSection.Label for={QUIET_FROM_ID}>
+							{ctx.intl.t("notifications.quiet.from")}
+						</SettingsSection.Label>
+						<SettingsSection.Control>
+							<Select id={QUIET_FROM_ID} name={QUIET_FROM_FIELD}>
+								{hourOptions(notifications.quietFrom)}
+							</Select>
+						</SettingsSection.Control>
+					</SettingsSection.Row>
 
-				<SettingsSection.Row label={ctx.intl.t("notifications.quiet.to")} htmlFor={QUIET_TO_ID}>
-					<Select id={QUIET_TO_ID} name={QUIET_TO_FIELD}>
-						{hourOptions(notifications.quietTo)}
-					</Select>
-				</SettingsSection.Row>
+					<SettingsSection.Row>
+						<SettingsSection.Label for={QUIET_TO_ID}>
+							{ctx.intl.t("notifications.quiet.to")}
+						</SettingsSection.Label>
+						<SettingsSection.Control>
+							<Select id={QUIET_TO_ID} name={QUIET_TO_FIELD}>
+								{hourOptions(notifications.quietTo)}
+							</Select>
+						</SettingsSection.Control>
+					</SettingsSection.Row>
+					<SettingsSection.Footer>
+						<SettingsSection.Save>{ctx.intl.t("notifications.quiet.save")}</SettingsSection.Save>
+						<Text mix={[text("xs"), fg("neutral.muted")]}>
+							{ctx.intl.t("notifications.quiet.zone", { zone: notifications.timeZone })}
+						</Text>
+					</SettingsSection.Footer>
+				</SettingsSection.Form>
 			</SettingsSection>
 
 			<div mix={[vstack({ gap: 3, align: "stretch" })]}>
-				<SettingsSection
-					id="devices"
-					title={ctx.intl.t("notifications.devices.legend")}
-					description={ctx.intl.t("notifications.devices.description")}
-					save="instant"
-					labels={{ save: ctx.intl.t("notifications.channels.save") }}
-				>
-					{noteBlock(notes.devices)}
+				<SettingsSection id="devices" save="instant">
+					<SettingsSection.Header>
+						<SettingsSection.Title>
+							{ctx.intl.t("notifications.devices.legend")}
+						</SettingsSection.Title>
+						<SettingsSection.Description>
+							{ctx.intl.t("notifications.devices.description")}
+						</SettingsSection.Description>
+					</SettingsSection.Header>
+					<SettingsSection.Card>
+						{noteBlock(notes.devices)}
 
-					{notifications.devices.length === 0 ? (
-						<div mix={[p(4)]}>
-							<Text mix={[text("sm"), fg("neutral.muted")]}>
-								{ctx.intl.t("notifications.devices.none")}
-							</Text>
-						</div>
-					) : (
-						notifications.devices.map((device) => (
-							<SettingsSection.Row
-								key={device.id}
-								layout="inline-switch"
-								label={device.userAgent ?? device.service}
-								description={
-									device.lastDeliveredAt === null
-										? ctx.intl.t("notifications.devices.never")
-										: ctx.intl.t("notifications.devices.delivered", {
-												date: shortDate(device.lastDeliveredAt, ctx.locale, Date.now()),
-											})
-								}
-							>
-								{/**
-								 * A method override rather than a `DELETE` a form cannot send, which is how
-								 * every other revocation on this app's surface reaches its route.
-								 */}
-								<form
-									method="post"
-									action={routes.notifications.forget.href({ deviceId: device.id })}
-								>
-									<input type="hidden" name="_method" value="DELETE" />
+						{notifications.devices.length === 0 ? (
+							<div mix={[p(4)]}>
+								<Text mix={[text("sm"), fg("neutral.muted")]}>
+									{ctx.intl.t("notifications.devices.none")}
+								</Text>
+							</div>
+						) : (
+							notifications.devices.map((device) => (
+								<SettingsSection.Row key={device.id} layout="inline-switch">
+									<SettingsSection.Label>
+										{device.userAgent ?? device.service}
+									</SettingsSection.Label>
+									<SettingsSection.Help>
+										{device.lastDeliveredAt === null
+											? ctx.intl.t("notifications.devices.never")
+											: ctx.intl.t("notifications.devices.delivered", {
+													date: shortDate(device.lastDeliveredAt, ctx.locale, Date.now()),
+												})}
+									</SettingsSection.Help>
+									<SettingsSection.Control>
+										{/**
+										 * A method override rather than a `DELETE` a form cannot send, which is how
+										 * every other revocation on this app's surface reaches its route.
+										 */}
+										<form
+											method="post"
+											action={routes.notifications.forget.href({ deviceId: device.id })}
+										>
+											<input type="hidden" name="_method" value="DELETE" />
 
-									<Button type="submit" size="sm" color="neutral" variant="outline">
-										{ctx.intl.t("notifications.devices.forget")}
-									</Button>
-								</form>
-							</SettingsSection.Row>
-						))
-					)}
+											<Button type="submit" size="sm" color="neutral" variant="outline">
+												{ctx.intl.t("notifications.devices.forget")}
+											</Button>
+										</form>
+									</SettingsSection.Control>
+								</SettingsSection.Row>
+							))
+						)}
+					</SettingsSection.Card>
 				</SettingsSection>
 
 				{/**
@@ -618,98 +658,104 @@ function notificationsSections(ctx: AppContext, notifications: UserStore.Notific
  */
 function transferSection(ctx: AppContext) {
 	return (
-		<SettingsSection
-			id={SETTINGS_ANCHORS.data}
-			title={ctx.intl.t("feeds.transfer.legend")}
-			save="instant"
-			labels={{ save: ctx.intl.t("feeds.transfer.import.submit") }}
-		>
-			{noteBlock(importNote(ctx))}
+		<SettingsSection id={SETTINGS_ANCHORS.data} save="instant">
+			<SettingsSection.Header>
+				<SettingsSection.Title>{ctx.intl.t("feeds.transfer.legend")}</SettingsSection.Title>
+			</SettingsSection.Header>
+			<SettingsSection.Card>
+				{noteBlock(importNote(ctx))}
 
-			<SettingsSection.Row label={ctx.intl.t("settings.data.export")}>
-				{/** Outlined rather than quiet: a bare label reads as a sentence, not as the
-				 * control that hands a reader a file. */}
-				<div mix={[flex(), flexWrap("wrap"), gap(2)]}>
-					<LinkButton
-						href={routes.feeds.export.href()}
-						color="neutral"
-						variant="outline"
-						size="sm"
-						data-rmx-document=""
-					>
-						{ctx.intl.t("feeds.transfer.export")}
-					</LinkButton>
-					<LinkButton
-						href={routes.dataExport.href()}
-						color="neutral"
-						variant="outline"
-						size="sm"
-						title={ctx.intl.t("feeds.transfer.exportAllDescription")}
-						data-rmx-document=""
-					>
-						{ctx.intl.t("feeds.transfer.exportAll")}
-					</LinkButton>
-				</div>
-			</SettingsSection.Row>
+				<SettingsSection.Row>
+					<SettingsSection.Label>{ctx.intl.t("settings.data.export")}</SettingsSection.Label>
+					<SettingsSection.Control>
+						{/** Outlined rather than quiet: a bare label reads as a sentence, not as the
+						 * control that hands a reader a file. */}
+						<div mix={[flex(), flexWrap("wrap"), gap(2)]}>
+							<LinkButton
+								href={routes.feeds.export.href()}
+								color="neutral"
+								variant="outline"
+								size="sm"
+								data-rmx-document=""
+							>
+								{ctx.intl.t("feeds.transfer.export")}
+							</LinkButton>
+							<LinkButton
+								href={routes.dataExport.href()}
+								color="neutral"
+								variant="outline"
+								size="sm"
+								title={ctx.intl.t("feeds.transfer.exportAllDescription")}
+								data-rmx-document=""
+							>
+								{ctx.intl.t("feeds.transfer.exportAll")}
+							</LinkButton>
+						</div>
+					</SettingsSection.Control>
+				</SettingsSection.Row>
 
-			<SettingsSection.Row
-				label={ctx.intl.t("feeds.transfer.import.label")}
-				description={ctx.intl.t("feeds.transfer.import.description")}
-				descriptionId={IMPORT_DESCRIPTION_ID}
-				htmlFor={IMPORT_FILE_ID}
-			>
-				{/**
-				 * `multipart/form-data` is the encoding that carries a file's bytes along with the
-				 * field naming it; url-encoding sends the name the reader picked it under and leaves
-				 * the document itself on their disk.
-				 */}
-				<form
-					method="post"
-					action={routes.feeds.import.href()}
-					encType="multipart/form-data"
-					mix={[vstack({ gap: 2, align: "start" }), maxIs("100%")]}
-				>
-					{/**
-					 * A native file input rather than a styled trigger. The trigger hides the input
-					 * behind a button-like label, so nothing on the page says which file was chosen —
-					 * and without script there is nothing to say it with.
-					 */}
-					<input
-						id={IMPORT_FILE_ID}
-						type="file"
-						name={FILE_FIELD}
-						accept={IMPORT_ACCEPT}
-						aria-describedby={IMPORT_DESCRIPTION_ID}
-						mix={[
-							maxIs("100%"),
-							text("sm"),
-							fg("neutral.muted"),
-							cursor("pointer"),
-							/**
-							 * The platform draws this control, and only its button half can be restyled —
-							 * which is the half worth restyling.
-							 */
-							when("&::file-selector-button", [
-								mie(3),
-								pi(3),
-								pb(1),
-								rounded("md"),
-								border({ color: "neutral.strong", width: 1 }),
-								bg("transparent"),
-								fg("neutral"),
-								text("sm"),
-								weight("medium"),
-								cursor("pointer"),
-							]),
-							when("&:hover::file-selector-button", bg("neutral.tint")),
-						]}
-					/>
+				<SettingsSection.Row>
+					<SettingsSection.Label for={IMPORT_FILE_ID}>
+						{ctx.intl.t("feeds.transfer.import.label")}
+					</SettingsSection.Label>
+					<SettingsSection.Help id={IMPORT_DESCRIPTION_ID}>
+						{ctx.intl.t("feeds.transfer.import.description")}
+					</SettingsSection.Help>
+					<SettingsSection.Control>
+						{/**
+						 * `multipart/form-data` is the encoding that carries a file's bytes along with the
+						 * field naming it; url-encoding sends the name the reader picked it under and leaves
+						 * the document itself on their disk.
+						 */}
+						<form
+							method="post"
+							action={routes.feeds.import.href()}
+							encType="multipart/form-data"
+							mix={[vstack({ gap: 2, align: "start" }), maxIs("100%")]}
+						>
+							{/**
+							 * A native file input rather than a styled trigger. The trigger hides the input
+							 * behind a button-like label, so nothing on the page says which file was chosen —
+							 * and without script there is nothing to say it with.
+							 */}
+							<input
+								id={IMPORT_FILE_ID}
+								type="file"
+								name={FILE_FIELD}
+								accept={IMPORT_ACCEPT}
+								aria-describedby={IMPORT_DESCRIPTION_ID}
+								mix={[
+									maxIs("100%"),
+									text("sm"),
+									fg("neutral.muted"),
+									cursor("pointer"),
+									/**
+									 * The platform draws this control, and only its button half can be restyled —
+									 * which is the half worth restyling.
+									 */
+									when("&::file-selector-button", [
+										mie(3),
+										pi(3),
+										pb(1),
+										rounded("md"),
+										border({ color: "neutral.strong", width: 1 }),
+										bg("transparent"),
+										fg("neutral"),
+										text("sm"),
+										weight("medium"),
+										cursor("pointer"),
+									]),
+									when("&:hover::file-selector-button", bg("neutral.tint")),
+								]}
+							/>
 
-					<Button type="submit" color="brand" size="sm">
-						{ctx.intl.t("feeds.transfer.import.submit")}
-					</Button>
-				</form>
-			</SettingsSection.Row>
+							<Button type="submit" color="brand" size="sm">
+								{ctx.intl.t("feeds.transfer.import.submit")}
+							</Button>
+						</form>
+					</SettingsSection.Control>
+				</SettingsSection.Row>
+			</SettingsSection.Card>
 		</SettingsSection>
 	);
 }
@@ -777,85 +823,88 @@ async function settingsPage(
 			 * Every section is on this one page, so the nav's links are anchors into it. A phone,
 			 * which hides the side nav on a section page, reaches them through the folded nav.
 			 */}
-			<SettingsLayout
-				sections={nav.sections}
-				labels={nav.labels}
-				page="section"
-				mix={[anchoredSections()]}
-			>
-				<SettingsPhoneNav
-					sections={nav.sections}
-					label={nav.labels.nav}
-					jump={ctx.intl.t("settings.nav.jump")}
-				/>
-
-				{planSection(ctx, entitlement)}
-
-				{appearanceSection(ctx, current)}
-
-				{notificationsSections(ctx, notifications)}
-
-				{/**
-				 * What the app does on the reader's behalf, said in the place they would have come
-				 * looking for a switch. The sentence points at the check they can ask for on a
-				 * feed's own page, which is the whole of what is left to act on here.
-				 */}
-				<SettingsSection
-					id={SETTINGS_ANCHORS.cadence}
-					title={ctx.intl.t("settings.cadence.legend")}
-					description={ctx.intl.t("settings.cadence.description", {
-						floor: formatInterval(POLL_FLOOR_MS),
-					})}
-					save="instant"
-					labels={{ save: ctx.intl.t("settings.appearance.save") }}
-				>
-					{/**
-					 * When the feeds were last brought up to date is the schedule's own news, so it
-					 * is the section's one row, with the exact date in the tooltip behind it.
-					 */}
-					<SettingsSection.Row
-						layout="stacked"
-						label={<span title={lastRefreshed.exact}>{lastRefreshed.short}</span>}
+			<SettingsLayout page="section" mix={[anchoredSections()]}>
+				<SettingsSideNav sections={nav.sections} label={nav.labels.nav} />
+				<SettingsLayout.Content>
+					<SettingsPhoneNav
+						sections={nav.sections}
+						label={nav.labels.nav}
+						jump={ctx.intl.t("settings.nav.jump")}
 					/>
-				</SettingsSection>
 
-				{/**
-				 * Where a reader goes to decide what happens to a post as it arrives. It sits in
-				 * this area because it is configured once and read back later, which is what every
-				 * other section here is. With filters switched off `/rules` only sends a reader on
-				 * to the queue, so the section is left out with the page it points at.
-				 */}
-				{filtersOn && (
-					<SettingsSection
-						id={SETTINGS_ANCHORS.filters}
-						title={ctx.intl.t("rules.heading")}
-						description={ctx.intl.t("rules.description")}
-						save="instant"
-						labels={{ save: ctx.intl.t("settings.appearance.save") }}
-					>
-						<SettingsSection.Row
-							layout="inline-switch"
-							label={
-								filters === 0
-									? ctx.intl.t("rules.empty")
-									: ctx.intl.t("settings.filters.count", { count: filters })
-							}
-						>
-							<LinkButton
-								href={routes.rules.index.href()}
-								color="neutral"
-								variant="outline"
-								size="sm"
-							>
-								{ctx.intl.t("settings.filters.manage")}
-							</LinkButton>
-						</SettingsSection.Row>
+					{planSection(ctx, entitlement)}
+
+					{appearanceSection(ctx, current)}
+
+					{notificationsSections(ctx, notifications)}
+
+					{/**
+					 * What the app does on the reader's behalf, said in the place they would have come
+					 * looking for a switch. The sentence points at the check they can ask for on a
+					 * feed's own page, which is the whole of what is left to act on here.
+					 */}
+					<SettingsSection id={SETTINGS_ANCHORS.cadence} save="instant">
+						<SettingsSection.Header>
+							<SettingsSection.Title>{ctx.intl.t("settings.cadence.legend")}</SettingsSection.Title>
+							<SettingsSection.Description>
+								{ctx.intl.t("settings.cadence.description", {
+									floor: formatInterval(POLL_FLOOR_MS),
+								})}
+							</SettingsSection.Description>
+						</SettingsSection.Header>
+						<SettingsSection.Card>
+							{/**
+							 * When the feeds were last brought up to date is the schedule's own news, so it
+							 * is the section's one row, with the exact date in the tooltip behind it.
+							 */}
+							<SettingsSection.Row layout="stacked">
+								<SettingsSection.Label>
+									<span title={lastRefreshed.exact}>{lastRefreshed.short}</span>
+								</SettingsSection.Label>
+							</SettingsSection.Row>
+						</SettingsSection.Card>
 					</SettingsSection>
-				)}
 
-				{tokensSection(ctx, tokens, entitlement.can.agent.connect)}
+					{/**
+					 * Where a reader goes to decide what happens to a post as it arrives. It sits in
+					 * this area because it is configured once and read back later, which is what every
+					 * other section here is. With filters switched off `/rules` only sends a reader on
+					 * to the queue, so the section is left out with the page it points at.
+					 */}
+					{filtersOn && (
+						<SettingsSection id={SETTINGS_ANCHORS.filters} save="instant">
+							<SettingsSection.Header>
+								<SettingsSection.Title>{ctx.intl.t("rules.heading")}</SettingsSection.Title>
+								<SettingsSection.Description>
+									{ctx.intl.t("rules.description")}
+								</SettingsSection.Description>
+							</SettingsSection.Header>
+							<SettingsSection.Card>
+								<SettingsSection.Row layout="inline-switch">
+									<SettingsSection.Label>
+										{filters === 0
+											? ctx.intl.t("rules.empty")
+											: ctx.intl.t("settings.filters.count", { count: filters })}
+									</SettingsSection.Label>
+									<SettingsSection.Control>
+										<LinkButton
+											href={routes.rules.index.href()}
+											color="neutral"
+											variant="outline"
+											size="sm"
+										>
+											{ctx.intl.t("settings.filters.manage")}
+										</LinkButton>
+									</SettingsSection.Control>
+								</SettingsSection.Row>
+							</SettingsSection.Card>
+						</SettingsSection>
+					)}
 
-				{transferSection(ctx)}
+					{tokensSection(ctx, tokens, entitlement.can.agent.connect)}
+
+					{transferSection(ctx)}
+				</SettingsLayout.Content>
 			</SettingsLayout>
 		</AppLayout>,
 		correction && { headers: correction },
