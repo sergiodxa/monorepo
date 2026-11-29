@@ -122,17 +122,13 @@ export default function ChapterView(handle: Handle<ChapterView.Props>) {
 			<main>
 				<LandingSection id="chapter" level={1} spacing="compact">
 					<div mix={[vstack({ gap: 8, align: "stretch" })]}>
-						<LandingHeader
-							eyebrow={`Free chapter · ${bookTitle}`}
-							description={
-								<>
-									{minutes} minute read, {sections.length} sections.{" "}
-									{download && <>The EPUB works on Kindle, Kobo, Apple Books or any reading app.</>}
-								</>
-							}
-							mix={[raw({ "--ui-landing-header-end": "0" })]}
-						>
-							{title}
+						<LandingHeader mix={[raw({ "--ui-landing-header-end": "0" })]}>
+							<LandingHeader.Eyebrow>{`Free chapter · ${bookTitle}`}</LandingHeader.Eyebrow>
+							<LandingHeader.Title>{title}</LandingHeader.Title>
+							<LandingHeader.Description>
+								{minutes} minute read, {sections.length} sections.{" "}
+								{download && <>The EPUB works on Kindle, Kobo, Apple Books or any reading app.</>}
+							</LandingHeader.Description>
 						</LandingHeader>
 						{download && (
 							<div mix={[vstack({ gap: 2, align: "start" })]}>
@@ -239,13 +235,14 @@ export default function ChapterView(handle: Handle<ChapterView.Props>) {
 					</div>
 				</LandingSection>
 
-				<ClosingCta
-					tone="tinted"
-					eyebrow="Keep reading"
-					title="The rest is in the handbook"
-					description="Every chapter, the example app and the community, for one payment."
-					actions={
-						<>
+				<ClosingCta tone="tinted">
+					<LandingHeader layout="center">
+						<LandingHeader.Eyebrow>Keep reading</LandingHeader.Eyebrow>
+						<LandingHeader.Title>The rest is in the handbook</LandingHeader.Title>
+						<LandingHeader.Description>
+							Every chapter, the example app and the community, for one payment.
+						</LandingHeader.Description>
+						<LandingHeader.Actions>
 							<LinkButton href={pricing} color="brand" mix={[landingCtaChrome()]}>
 								See the packages
 							</LinkButton>
@@ -254,9 +251,9 @@ export default function ChapterView(handle: Handle<ChapterView.Props>) {
 									Download this chapter
 								</Link>
 							)}
-						</>
-					}
-				/>
+						</LandingHeader.Actions>
+					</LandingHeader>
+				</ClosingCta>
 			</main>
 		);
 	};

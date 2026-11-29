@@ -8,7 +8,7 @@
 
 import type { Handle } from "remix/component";
 
-import { FeatureBand } from "@sdxc/ui/landing";
+import { FeatureBand, LandingHeader } from "@sdxc/ui/landing";
 
 import type { BookCopy } from "~/resources/content/books";
 
@@ -39,23 +39,26 @@ export default function SampleOffer(handle: Handle<SampleOffer.Props>) {
 
 		return (
 			<main>
-				<FeatureBand
-					id="sample"
-					layout="split"
-					level={1}
-					spacing="hero"
-					eyebrow="Free chapter"
-					title={`Read “${copy.sample.page.title}” free`}
-					description={copy.sample.description}
-					media={<SamplePage page={copy.sample.page} />}
-				>
-					<EmailForm
-						action={action}
-						error={error}
-						confirmEmail={confirmEmail}
-						submitLabel="Read the chapter"
-						note="No spam. Unsubscribe anytime."
-					/>
+				<FeatureBand id="sample" layout="split" level={1} spacing="hero">
+					<FeatureBand.Copy>
+						<LandingHeader>
+							<LandingHeader.Eyebrow>Free chapter</LandingHeader.Eyebrow>
+							<LandingHeader.Title>{`Read “${copy.sample.page.title}” free`}</LandingHeader.Title>
+							{copy.sample.description ? (
+								<LandingHeader.Description>{copy.sample.description}</LandingHeader.Description>
+							) : null}
+						</LandingHeader>
+						<EmailForm
+							action={action}
+							error={error}
+							confirmEmail={confirmEmail}
+							submitLabel="Read the chapter"
+							note="No spam. Unsubscribe anytime."
+						/>
+					</FeatureBand.Copy>
+					<FeatureBand.Media>
+						<SamplePage page={copy.sample.page} />
+					</FeatureBand.Media>
 				</FeatureBand>
 			</main>
 		);

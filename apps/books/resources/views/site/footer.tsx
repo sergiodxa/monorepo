@@ -38,7 +38,7 @@ namespace BookFooter {
 export default function BookFooter(handle: Handle<BookFooter.Props>) {
 	return () => {
 		let { landing, sample, tagline, title, upgrade } = handle.props;
-		let columns: SiteFooter.Column[] = [
+		let columns = [
 			{
 				title: "The book",
 				links: [
@@ -59,16 +59,36 @@ export default function BookFooter(handle: Handle<BookFooter.Props>) {
 		];
 
 		return (
-			<SiteFooter
-				brand={<Wordmark href={landing} title={title} />}
-				tagline={tagline}
-				columns={columns}
-				legal={
-					<p mix={[m(0)]}>© {new Date().getUTCFullYear()} Sergio Xalambrí. All rights reserved.</p>
-				}
-				ruled
-				mix={[raw({ marginBlockStart: "auto" })]}
-			/>
+			<SiteFooter ruled mix={[raw({ marginBlockStart: "auto" })]}>
+				<SiteFooter.Label>Footer</SiteFooter.Label>
+				<SiteFooter.Brand>
+					<SiteFooter.Mark>
+						<Wordmark href={landing} title={title} />
+					</SiteFooter.Mark>
+					<SiteFooter.Tagline>{tagline}</SiteFooter.Tagline>
+				</SiteFooter.Brand>
+				<SiteFooter.Columns>
+					{columns.map((column) => (
+						<SiteFooter.Column key={column.title}>
+							<SiteFooter.ColumnTitle>{column.title}</SiteFooter.ColumnTitle>
+							<SiteFooter.ColumnList>
+								{column.links.map((link) => (
+									<SiteFooter.ColumnLink key={link.href} href={link.href}>
+										{link.label}
+									</SiteFooter.ColumnLink>
+								))}
+							</SiteFooter.ColumnList>
+						</SiteFooter.Column>
+					))}
+				</SiteFooter.Columns>
+				<SiteFooter.Bottom>
+					<SiteFooter.Legal>
+						<p mix={[m(0)]}>
+							© {new Date().getUTCFullYear()} Sergio Xalambrí. All rights reserved.
+						</p>
+					</SiteFooter.Legal>
+				</SiteFooter.Bottom>
+			</SiteFooter>
 		);
 	};
 }

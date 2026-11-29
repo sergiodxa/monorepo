@@ -66,16 +66,21 @@ export default function EmailForm(handle: Handle<EmailForm.Props>) {
 					]}
 				>
 					<TextField
-						label={label}
 						type="email"
 						name="email"
 						autoComplete="email"
 						placeholder="you@example.com"
 						required
 						value={confirmEmail}
-						errorMessage={error ? <Lines text={error} /> : undefined}
 						mix={[raw({ flex: "1" })]}
-					/>
+					>
+						<TextField.Label>{label}</TextField.Label>
+						{error ? (
+							<TextField.Error>
+								<Lines text={error} />
+							</TextField.Error>
+						) : null}
+					</TextField>
 					<Button
 						type="submit"
 						color="brand"

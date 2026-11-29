@@ -9,7 +9,7 @@
 import type { Handle } from "remix/component";
 
 import { raw } from "@sdxc/u/general";
-import { FeatureBand } from "@sdxc/ui/landing";
+import { FeatureBand, LandingHeader } from "@sdxc/ui/landing";
 
 import type { BookCopy } from "~/resources/content/books";
 
@@ -43,23 +43,26 @@ export default function HomeView(handle: Handle<HomeView.Props>) {
 
 		return (
 			<main mix={[raw({ flex: "1", display: "grid", alignContent: "center" })]}>
-				<FeatureBand
-					id="subscribe"
-					layout="split"
-					level={1}
-					spacing="hero"
-					eyebrow="Out now"
-					title={title}
-					description={copy.hero.description}
-					media={<Cover />}
-				>
-					<EmailForm
-						action={subscribeAction}
-						error={error}
-						confirmEmail={confirmEmail}
-						submitLabel="Subscribe"
-						note="No spam. Unsubscribe anytime."
-					/>
+				<FeatureBand id="subscribe" layout="split" level={1} spacing="hero">
+					<FeatureBand.Copy>
+						<LandingHeader>
+							<LandingHeader.Eyebrow>Out now</LandingHeader.Eyebrow>
+							<LandingHeader.Title>{title}</LandingHeader.Title>
+							{copy.hero.description ? (
+								<LandingHeader.Description>{copy.hero.description}</LandingHeader.Description>
+							) : null}
+						</LandingHeader>
+						<EmailForm
+							action={subscribeAction}
+							error={error}
+							confirmEmail={confirmEmail}
+							submitLabel="Subscribe"
+							note="No spam. Unsubscribe anytime."
+						/>
+					</FeatureBand.Copy>
+					<FeatureBand.Media>
+						<Cover />
+					</FeatureBand.Media>
 				</FeatureBand>
 			</main>
 		);

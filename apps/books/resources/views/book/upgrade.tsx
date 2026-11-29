@@ -14,7 +14,7 @@ import { raw } from "@sdxc/u/general";
 import { vstack } from "@sdxc/u/layout";
 import { m, p } from "@sdxc/u/size";
 import { font, text, tracking } from "@sdxc/u/typography";
-import { CheckList, CheckRow, FeatureBand } from "@sdxc/ui/landing";
+import { CheckList, CheckRow, FeatureBand, LandingHeader } from "@sdxc/ui/landing";
 import { landingSurface } from "@sdxc/ui/styles";
 
 import type { BookCopy } from "~/resources/content/books";
@@ -82,23 +82,22 @@ export default function UpgradeView(handle: Handle<UpgradeView.Props>) {
 
 		return (
 			<main>
-				<FeatureBand
-					id="upgrade"
-					layout="split"
-					level={1}
-					spacing="hero"
-					eyebrow={`Already have ${from.name}?`}
-					title={`Upgrade to the ${to.name}`}
-					description={
-						<>
-							Enter the address you bought {from.name} with and{" "}
-							<strong>pay only the difference</strong>. Anyone else goes straight to the full
-							checkout.
-						</>
-					}
-					media={<PackageSheet pkg={to} />}
-				>
-					<EmailForm action={action} error={error} submitLabel="Get my upgrade link" />
+				<FeatureBand id="upgrade" layout="split" level={1} spacing="hero">
+					<FeatureBand.Copy>
+						<LandingHeader>
+							<LandingHeader.Eyebrow>{`Already have ${from.name}?`}</LandingHeader.Eyebrow>
+							<LandingHeader.Title>{`Upgrade to the ${to.name}`}</LandingHeader.Title>
+							<LandingHeader.Description>
+								Enter the address you bought {from.name} with and{" "}
+								<strong>pay only the difference</strong>. Anyone else goes straight to the full
+								checkout.
+							</LandingHeader.Description>
+						</LandingHeader>
+						<EmailForm action={action} error={error} submitLabel="Get my upgrade link" />
+					</FeatureBand.Copy>
+					<FeatureBand.Media>
+						<PackageSheet pkg={to} />
+					</FeatureBand.Media>
 				</FeatureBand>
 			</main>
 		);

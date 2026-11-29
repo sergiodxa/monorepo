@@ -20,6 +20,7 @@ import { text, weight } from "@sdxc/u/typography";
 import { Accordion, Badge, Link, LinkButton } from "@sdxc/ui";
 import {
 	AuthorBand,
+	CheckList,
 	CheckRow,
 	ClosingCta,
 	CodeStage,
@@ -175,20 +176,24 @@ function Sample(handle: Handle<{ copy: BookCopy; action: string }>) {
 	return () => {
 		let { action, copy } = handle.props;
 		return (
-			<FeatureBand
-				id="sample"
-				layout="split"
-				ruled
-				eyebrow="Free chapter"
-				title={copy.sample.title}
-				description={copy.sample.description}
-				media={<SamplePage page={copy.sample.page} />}
-			>
-				<EmailForm
-					action={action}
-					submitLabel="Read the chapter"
-					note="No spam. Unsubscribe anytime."
-				/>
+			<FeatureBand id="sample" layout="split" ruled>
+				<FeatureBand.Copy>
+					<LandingHeader>
+						<LandingHeader.Eyebrow>Free chapter</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{copy.sample.title}</LandingHeader.Title>
+						{copy.sample.description ? (
+							<LandingHeader.Description>{copy.sample.description}</LandingHeader.Description>
+						) : null}
+					</LandingHeader>
+					<EmailForm
+						action={action}
+						submitLabel="Read the chapter"
+						note="No spam. Unsubscribe anytime."
+					/>
+				</FeatureBand.Copy>
+				<FeatureBand.Media>
+					<SamplePage page={copy.sample.page} />
+				</FeatureBand.Media>
 			</FeatureBand>
 		);
 	};
@@ -224,8 +229,6 @@ function Contents(handle: Handle<{ copy: BookCopy }>) {
 						]}
 					>
 						<LandingHeader
-							eyebrow="Contents"
-							description={contents.description}
 							mix={[
 								combine([
 									raw({ "--ui-landing-header-end": "0" }),
@@ -237,25 +240,41 @@ function Contents(handle: Handle<{ copy: BookCopy }>) {
 								]),
 							]}
 						>
-							{contents.title}
+							<LandingHeader.Eyebrow>Contents</LandingHeader.Eyebrow>
+							<LandingHeader.Title>{contents.title}</LandingHeader.Title>
+							{contents.description ? (
+								<LandingHeader.Description>{contents.description}</LandingHeader.Description>
+							) : null}
 						</LandingHeader>
 						<Curriculum layout="stack">
-							{contents.parts.map((part) => (
-								<Curriculum.Part
-									title={part.title}
-									meta={part.free ? "Free chapter" : sectionsLabel(part.lessons.length)}
-								>
-									{part.lessons.map((lesson) => (
-										<Curriculum.Lesson
-											number={lesson.number}
-											title={lesson.title}
-											badge={part.free ? "Free" : undefined}
-										>
-											<p mix={[m(0), fg("neutral")]}>{lesson.summary}</p>
-										</Curriculum.Lesson>
-									))}
-								</Curriculum.Part>
-							))}
+							<Curriculum.Parts>
+								{contents.parts.map((part) => (
+									<Curriculum.Part>
+										<Curriculum.PartHeader>
+											<Curriculum.PartTitle>{part.title}</Curriculum.PartTitle>
+											<Curriculum.PartMeta>
+												{part.free ? "Free chapter" : sectionsLabel(part.lessons.length)}
+											</Curriculum.PartMeta>
+										</Curriculum.PartHeader>
+										<Curriculum.Lessons>
+											{part.lessons.map((lesson) => (
+												<Curriculum.Lesson expandable>
+													<Curriculum.Row>
+														<Curriculum.Number>{lesson.number}</Curriculum.Number>
+														<Curriculum.Title>
+															{lesson.title}
+															{part.free ? <Curriculum.Badge>Free</Curriculum.Badge> : null}
+														</Curriculum.Title>
+													</Curriculum.Row>
+													<Curriculum.Body>
+														<p mix={[m(0), fg("neutral")]}>{lesson.summary}</p>
+													</Curriculum.Body>
+												</Curriculum.Lesson>
+											))}
+										</Curriculum.Lessons>
+									</Curriculum.Part>
+								))}
+							</Curriculum.Parts>
 						</Curriculum>
 					</div>
 				</div>
@@ -278,30 +297,32 @@ function Flow(handle: Handle<{ copy: BookCopy }>) {
 	return () => {
 		let { diagram, ...flow } = handle.props.copy.flow;
 		return (
-			<FeatureBand
-				id="flow"
-				layout="split"
-				lean="media"
-				ruled
-				eyebrow="How it works"
-				title={flow.title}
-				description={flow.description}
-				media={
+			<FeatureBand id="flow" layout="split" lean="media" ruled>
+				<FeatureBand.Copy>
+					<LandingHeader>
+						<LandingHeader.Eyebrow>How it works</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{flow.title}</LandingHeader.Title>
+						{flow.description ? (
+							<LandingHeader.Description>{flow.description}</LandingHeader.Description>
+						) : null}
+					</LandingHeader>
+					<ul>
+						{flow.guarantees.map((line) => (
+							<li>{line}</li>
+						))}
+					</ul>
+				</FeatureBand.Copy>
+				<FeatureBand.Media>
 					<SequenceDiagram
 						aria-label={diagram.label}
 						pauseLabel="Pause the sign-in"
 						actors={diagram.actors.map((name, index) => ({ name, icon: ACTOR_ICONS[index] }))}
 						messages={diagram.messages}
-						outcome={diagram.outcome}
-						footnote={diagram.footnote}
-					/>
-				}
-			>
-				<ul>
-					{flow.guarantees.map((line) => (
-						<li>{line}</li>
-					))}
-				</ul>
+					>
+						<SequenceDiagram.Outcome>{diagram.outcome}</SequenceDiagram.Outcome>
+						<SequenceDiagram.Footnote>{diagram.footnote}</SequenceDiagram.Footnote>
+					</SequenceDiagram>
+				</FeatureBand.Media>
 			</FeatureBand>
 		);
 	};
@@ -312,35 +333,44 @@ function Inside(handle: Handle<{ copy: BookCopy; pages: number }>) {
 	return () => {
 		let { inside } = handle.props.copy;
 		return (
-			<FeatureBand
-				id="inside"
-				layout="split"
-				lean="media"
-				ruled
-				eyebrow="What’s inside"
-				title={inside.title(handle.props.pages)}
-				description={inside.description}
-				media={
-					<CodeStage
-						variant="code"
-						name="book-inside-code"
-						title="pkce.ts"
-						tabs={inside.samples.map((sample) => ({
-							label: sample.label,
-							content: sample.code,
-							language: sample.language,
-						}))}
-					/>
-				}
-			>
-				<dl mix={[m(0), vstack({ gap: 4, align: "stretch" })]}>
-					{inside.claims.map((claim) => (
-						<div mix={[vstack({ gap: 1, align: "stretch" })]}>
-							<dt mix={[weight("semibold"), fg("neutral.emphasis")]}>{claim.title}</dt>
-							<dd mix={[m(0), fg("neutral")]}>{claim.body}</dd>
-						</div>
-					))}
-				</dl>
+			<FeatureBand id="inside" layout="split" lean="media" ruled>
+				<FeatureBand.Copy>
+					<LandingHeader>
+						<LandingHeader.Eyebrow>What’s inside</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{inside.title(handle.props.pages)}</LandingHeader.Title>
+						{inside.description ? (
+							<LandingHeader.Description>{inside.description}</LandingHeader.Description>
+						) : null}
+					</LandingHeader>
+					<dl mix={[m(0), vstack({ gap: 4, align: "stretch" })]}>
+						{inside.claims.map((claim) => (
+							<div mix={[vstack({ gap: 1, align: "stretch" })]}>
+								<dt mix={[weight("semibold"), fg("neutral.emphasis")]}>{claim.title}</dt>
+								<dd mix={[m(0), fg("neutral")]}>{claim.body}</dd>
+							</div>
+						))}
+					</dl>
+				</FeatureBand.Copy>
+				<FeatureBand.Media>
+					<CodeStage variant="code" name="book-inside-code">
+						<CodeStage.Header>
+							<CodeStage.Tabs>
+								{inside.samples.map((sample, index) => (
+									<CodeStage.Tab value={String(index)} defaultChecked={index === 0}>
+										{sample.label}
+									</CodeStage.Tab>
+								))}
+							</CodeStage.Tabs>
+						</CodeStage.Header>
+						<CodeStage.Panels>
+							{inside.samples.map((sample, index) => (
+								<CodeStage.Panel value={String(index)} language={sample.language}>
+									{sample.code}
+								</CodeStage.Panel>
+							))}
+						</CodeStage.Panels>
+					</CodeStage>
+				</FeatureBand.Media>
 			</FeatureBand>
 		);
 	};
@@ -354,13 +384,8 @@ function Author(handle: Handle<{ copy: BookCopy }>) {
 	return () => {
 		let { author } = handle.props.copy;
 		return (
-			<AuthorBand
-				id="author"
-				ruled
-				eyebrow="About the author"
-				title={author.title}
-				description={author.bio}
-				portrait={
+			<AuthorBand id="author" ruled>
+				<AuthorBand.Portrait>
 					<img
 						src={author.photo}
 						alt={`Portrait of ${author.name}`}
@@ -376,8 +401,13 @@ function Author(handle: Handle<{ copy: BookCopy }>) {
 							}),
 						]}
 					/>
-				}
-				credentials={
+				</AuthorBand.Portrait>
+				<AuthorBand.Copy>
+					<LandingHeader>
+						<LandingHeader.Eyebrow>About the author</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{author.title}</LandingHeader.Title>
+						<LandingHeader.Description>{author.bio}</LandingHeader.Description>
+					</LandingHeader>
 					<ul
 						mix={[
 							m(0),
@@ -400,11 +430,19 @@ function Author(handle: Handle<{ copy: BookCopy }>) {
 							<li>{line}</li>
 						))}
 					</ul>
-				}
-				name={author.name}
-				jobTitle={author.jobTitle}
-				social={author.links}
-			/>
+					<AuthorBand.Byline>
+						<AuthorBand.Name>{author.name}</AuthorBand.Name>
+						<AuthorBand.JobTitle>{author.jobTitle}</AuthorBand.JobTitle>
+						<AuthorBand.Social>
+							{author.links.map((link) => (
+								<AuthorBand.SocialLink href={link.href} aria-label={link.label} title={link.label}>
+									{link.icon}
+								</AuthorBand.SocialLink>
+							))}
+						</AuthorBand.Social>
+					</AuthorBand.Byline>
+				</AuthorBand.Copy>
+			</AuthorBand>
 		);
 	};
 }
@@ -416,14 +454,11 @@ function Pricing(handle: Handle<BookLanding.Props>) {
 		let [flagship] = book.packages;
 
 		return (
-			<PricingBand
-				id="pricing"
-				ruled
-				columns={2}
-				eyebrow="Pricing"
-				title={copy.pricing.title}
-				description={
-					<>
+			<PricingBand id="pricing" ruled columns={2}>
+				<LandingHeader>
+					<LandingHeader.Eyebrow>Pricing</LandingHeader.Eyebrow>
+					<LandingHeader.Title>{copy.pricing.title}</LandingHeader.Title>
+					<LandingHeader.Description>
 						{copy.pricing.description}
 						{links.upgrade && (
 							<>
@@ -434,46 +469,48 @@ function Pricing(handle: Handle<BookLanding.Props>) {
 								</Link>
 							</>
 						)}
-					</>
-				}
-			>
-				{book.packages.map((product) => {
-					let pkg = copy.packages[product];
-					let price = prices[product];
-					let href = links.checkout[product];
-					if (!pkg || !price || !href) return null;
-					let featured = product === flagship;
+					</LandingHeader.Description>
+				</LandingHeader>
+				<PricingBand.Plans>
+					{book.packages.map((product) => {
+						let pkg = copy.packages[product];
+						let price = prices[product];
+						let href = links.checkout[product];
+						if (!pkg || !price || !href) return null;
+						let featured = product === flagship;
 
-					return (
-						<PricingBand.Plan
-							name={pkg.name}
-							price={<Price price={price} />}
-							period="one-time"
-							featured={featured}
-							badge={price.discounted ? <Badge color="brand">Launch price</Badge> : undefined}
-							description={pkg.description}
-							features={
-								<>
+						return (
+							<PricingBand.Plan featured={featured}>
+								<PricingBand.PlanHeader>
+									<PricingBand.Name>{pkg.name}</PricingBand.Name>
+									{price.discounted ? <Badge color="brand">Launch price</Badge> : null}
+								</PricingBand.PlanHeader>
+								<PricingBand.Price>
+									<Price price={price} />
+									<PricingBand.Period>one-time</PricingBand.Period>
+								</PricingBand.Price>
+								<PricingBand.Description>{pkg.description}</PricingBand.Description>
+								<CheckList>
 									{pkg.features.map((feature) => (
 										<CheckRow>{feature}</CheckRow>
 									))}
-								</>
-							}
-							action={
-								<div mix={[grid()]}>
-									<LinkButton
-										href={href}
-										color={featured ? "brand" : "neutral"}
-										variant={featured ? undefined : "surface"}
-										mix={[landingCtaChrome()]}
-									>
-										{pkg.action}
-									</LinkButton>
-								</div>
-							}
-						/>
-					);
-				})}
+								</CheckList>
+								<PricingBand.Action>
+									<div mix={[grid()]}>
+										<LinkButton
+											href={href}
+											color={featured ? "brand" : "neutral"}
+											variant={featured ? undefined : "surface"}
+											mix={[landingCtaChrome()]}
+										>
+											{pkg.action}
+										</LinkButton>
+									</div>
+								</PricingBand.Action>
+							</PricingBand.Plan>
+						);
+					})}
+				</PricingBand.Plans>
 			</PricingBand>
 		);
 	};
@@ -487,22 +524,28 @@ function Questions(handle: Handle<{ copy: BookCopy }>) {
 		let columns = [faq.slice(0, half), faq.slice(half)];
 
 		return (
-			<FaqBand id="faq" ruled columns={2} eyebrow="Questions" title="What readers ask first">
-				{columns.map((column) => (
-					<Accordion>
-						{column.map(([question, answer]) => (
-							<Accordion.Item name="book-faq">
-								<Accordion.Trigger>
-									{question}
-									<ChevronDownIcon data-slot="icon" aria-hidden="true" />
-								</Accordion.Trigger>
-								<Accordion.Content>
-									<p>{answer}</p>
-								</Accordion.Content>
-							</Accordion.Item>
-						))}
-					</Accordion>
-				))}
+			<FaqBand id="faq" ruled columns={2}>
+				<LandingHeader>
+					<LandingHeader.Eyebrow>Questions</LandingHeader.Eyebrow>
+					<LandingHeader.Title>What readers ask first</LandingHeader.Title>
+				</LandingHeader>
+				<FaqBand.Questions>
+					{columns.map((column) => (
+						<Accordion>
+							{column.map(([question, answer]) => (
+								<Accordion.Item name="book-faq">
+									<Accordion.Trigger>
+										{question}
+										<ChevronDownIcon data-slot="icon" aria-hidden="true" />
+									</Accordion.Trigger>
+									<Accordion.Content>
+										<p>{answer}</p>
+									</Accordion.Content>
+								</Accordion.Item>
+							))}
+						</Accordion>
+					))}
+				</FaqBand.Questions>
 			</FaqBand>
 		);
 	};
@@ -524,20 +567,27 @@ export default function BookLanding(handle: Handle<BookLanding.Props>) {
 
 		return (
 			<main>
-				<LandingHero
-					id="top"
-					tone="plain"
-					mediaPlacement="end"
-					entrance
-					eyebrow={copy.hero.eyebrow}
-					eyebrowVariant="mono"
-					title={copy.hero.title}
-					description={copy.hero.description}
-					actions={<Actions from={from} sample={hasSample} />}
-					note={note}
-					proof={copy.quote ? <QuoteLine quote={copy.quote} /> : undefined}
-					media={<Cover />}
-				/>
+				<LandingHero layout="split" id="top" tone="plain" entrance>
+					<LandingHero.Header>
+						<LandingHeader.Eyebrow variant="mono">{copy.hero.eyebrow}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{copy.hero.title}</LandingHeader.Title>
+						{copy.hero.description ? (
+							<LandingHeader.Description>{copy.hero.description}</LandingHeader.Description>
+						) : null}
+						<LandingHeader.Actions>
+							<Actions from={from} sample={hasSample} />
+						</LandingHeader.Actions>
+						<LandingHeader.Note>{note}</LandingHeader.Note>
+						{copy.quote ? (
+							<LandingHeader.Proof>
+								<QuoteLine quote={copy.quote} />
+							</LandingHeader.Proof>
+						) : null}
+					</LandingHero.Header>
+					<LandingHero.Media>
+						<Cover />
+					</LandingHero.Media>
+				</LandingHero>
 				{links.sample && <Sample copy={copy} action={links.sample} />}
 				<Contents copy={copy} />
 				<Flow copy={copy} />
@@ -545,14 +595,16 @@ export default function BookLanding(handle: Handle<BookLanding.Props>) {
 				<Author copy={copy} />
 				<Pricing {...handle.props} />
 				<Questions copy={copy} />
-				<ClosingCta
-					tone="plain"
-					ruled
-					eyebrow="The last page"
-					title={copy.closing.title}
-					description={copy.closing.description}
-					actions={<Actions from={from} sample={hasSample} />}
-				/>
+				<ClosingCta tone="plain" ruled>
+					<LandingHeader layout="center">
+						<LandingHeader.Eyebrow>The last page</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{copy.closing.title}</LandingHeader.Title>
+						<LandingHeader.Description>{copy.closing.description}</LandingHeader.Description>
+						<LandingHeader.Actions>
+							<Actions from={from} sample={hasSample} />
+						</LandingHeader.Actions>
+					</LandingHeader>
+				</ClosingCta>
 			</main>
 		);
 	};

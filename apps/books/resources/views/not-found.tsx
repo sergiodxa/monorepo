@@ -10,7 +10,7 @@ import type { Handle } from "remix/component";
 
 import { weight } from "@sdxc/u/typography";
 import { CtaGroup, Link, LinkButton } from "@sdxc/ui";
-import { FeatureBand } from "@sdxc/ui/landing";
+import { FeatureBand, LandingHeader } from "@sdxc/ui/landing";
 import { landingCtaChrome } from "@sdxc/ui/styles";
 
 import type { BookCopy } from "~/resources/content/books";
@@ -38,24 +38,28 @@ export default function NotFoundView(handle: Handle<NotFoundView.Props>) {
 
 		return (
 			<main>
-				<FeatureBand
-					id="not-found"
-					layout="split"
-					level={1}
-					spacing="hero"
-					eyebrow="Error 404"
-					title="This page is not in the book"
-					description="The address may be mistyped, or the page may have moved. The book itself is one click away."
-					media={<Cover />}
-				>
-					<CtaGroup>
-						<LinkButton href={landing} color="brand" mix={[landingCtaChrome()]}>
-							See the book
-						</LinkButton>
-						<Link href={home} color="neutral" mix={[weight("medium")]}>
-							Back to the homepage
-						</Link>
-					</CtaGroup>
+				<FeatureBand id="not-found" layout="split" level={1} spacing="hero">
+					<FeatureBand.Copy>
+						<LandingHeader>
+							<LandingHeader.Eyebrow>Error 404</LandingHeader.Eyebrow>
+							<LandingHeader.Title>This page is not in the book</LandingHeader.Title>
+							<LandingHeader.Description>
+								The address may be mistyped, or the page may have moved. The book itself is one
+								click away.
+							</LandingHeader.Description>
+						</LandingHeader>
+						<CtaGroup>
+							<LinkButton href={landing} color="brand" mix={[landingCtaChrome()]}>
+								See the book
+							</LinkButton>
+							<Link href={home} color="neutral" mix={[weight("medium")]}>
+								Back to the homepage
+							</Link>
+						</CtaGroup>
+					</FeatureBand.Copy>
+					<FeatureBand.Media>
+						<Cover />
+					</FeatureBand.Media>
 				</FeatureBand>
 			</main>
 		);

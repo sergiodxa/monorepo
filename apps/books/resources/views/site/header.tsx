@@ -34,7 +34,7 @@ namespace BookHeader {
 export default function BookHeader(handle: Handle<BookHeader.Props>) {
 	return () => {
 		let { landing, sample, title } = handle.props;
-		let items: SiteHeader.Link[] = [
+		let items = [
 			...(sample ? [{ href: `${landing}#sample`, label: "Free chapter" }] : []),
 			{ href: `${landing}#inside`, label: "Inside" },
 			{ href: `${landing}#author`, label: "Author" },
@@ -44,14 +44,27 @@ export default function BookHeader(handle: Handle<BookHeader.Props>) {
 
 		return (
 			<SiteHeader
-				brand={<Wordmark href={landing} title={title} />}
-				items={items}
-				cta={{ href: `${landing}#pricing`, label: "Buy" }}
 				navLabel="Sections"
 				menuLabel="Open the section menu"
 				closeLabel="Close the section menu"
 				collapseAt="lg"
-			/>
+			>
+				<SiteHeader.Brand>
+					<Wordmark href={landing} title={title} />
+				</SiteHeader.Brand>
+				<SiteHeader.Nav>
+					{items.map((item) => (
+						<SiteHeader.Link key={item.href} href={item.href}>
+							{item.label}
+						</SiteHeader.Link>
+					))}
+				</SiteHeader.Nav>
+				<SiteHeader.Actions>
+					<SiteHeader.Action href={`${landing}#pricing`} variant="primary">
+						Buy
+					</SiteHeader.Action>
+				</SiteHeader.Actions>
+			</SiteHeader>
 		);
 	};
 }
