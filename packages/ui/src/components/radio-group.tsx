@@ -93,17 +93,6 @@ export namespace RadioGroup {
 		required?: boolean;
 		/** The option's visible label text, associated with the input by native nesting. */
 		children?: RemixNode;
-		/**
-		 * Per-part styling for the option's hidden `input` and visible
-		 * `indicator` elements, layered after each part's own built-in styling.
-		 * Use the `mix` prop instead to style the option's outer `<label>` host.
-		 */
-		parts?: {
-			/** Additional mixin(s) applied to the hidden native `<input type="radio">`. */
-			input?: TagProps<"input">["mix"];
-			/** Additional mixin(s) applied to the visible indicator `<span>`. */
-			indicator?: TagProps<"span">["mix"];
-		};
 	}
 }
 
@@ -156,9 +145,9 @@ export function RadioGroup(handle: Handle<RadioGroup.Props, RadioGroup.Context>)
 }
 
 /**
- * Renders a single option: a `<label>` pairing a hidden native `<input
- * type="radio">` with a styled indicator driven by its checked, focus, and
- * disabled state; add `ariaChecked()` via `parts.input` for `aria-checked`.
+ * Renders a single option: a `<label>` pairing a hidden native `<input type="radio">` with
+ * an indicator driven by its checked, focus and disabled state. `--ui-radio-size` and
+ * `--ui-radio-mark-size` size the indicator; `mix` styles the label.
  *
  * @param handle Runtime handle carrying the host `<label>`'s props.
  * @returns The render function producing the option's markup.
@@ -171,18 +160,8 @@ export function RadioGroup(handle: Handle<RadioGroup.Props, RadioGroup.Context>)
  */
 RadioGroup.Radio = function RadioGroupRadio(handle: Handle<RadioGroup.RadioProps>) {
 	return () => {
-		let {
-			value,
-			name,
-			checked,
-			defaultChecked,
-			disabled,
-			required,
-			children,
-			parts,
-			mix,
-			...rest
-		} = handle.props;
+		let { value, name, checked, defaultChecked, disabled, required, children, mix, ...rest } =
+			handle.props;
 		let context = handle.context.get(RadioGroup);
 		let resolvedName = name ?? context.name;
 
@@ -211,7 +190,7 @@ RadioGroup.Radio = function RadioGroupRadio(handle: Handle<RadioGroup.RadioProps
 					defaultChecked={defaultChecked}
 					disabled={disabled}
 					required={required}
-					mix={[visuallyHidden(), parts?.input]}
+					mix={[visuallyHidden()]}
 				/>
 				<span
 					data-slot="indicator"
@@ -239,7 +218,6 @@ RadioGroup.Radio = function RadioGroupRadio(handle: Handle<RadioGroup.RadioProps
 						precededBy("input:checked", after(scale(1))),
 						precededBy("input:checked", [border("brand.solid"), bg("brand.solid")]),
 						precededBy("input:focus-visible", outline({ color: "brand.ring", offset: 2 })),
-						parts?.indicator,
 					]}
 				/>
 				{children}

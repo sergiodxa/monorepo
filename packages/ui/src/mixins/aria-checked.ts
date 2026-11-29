@@ -133,10 +133,7 @@ export function syncAriaChecked(control: HTMLInputElement): void {
  * @example
  * <Checkbox name="terms" mix={[ariaChecked()]}>{t("signup.acceptTerms")}</Checkbox>
  * @example
- * // A radio's own input sits behind the `parts.input` passthrough.
- * <RadioGroup.Radio value="express" parts={{ input: [ariaChecked()] }}>
- * 	{t("shipping.express")}
- * </RadioGroup.Radio>
+ * <input type="radio" name="shipping" value="express" mix={[ariaChecked()]} />
  */
 export const ariaChecked: MixinFactory<HTMLInputElement> = createMixin<HTMLInputElement>(
 	(handle) => {

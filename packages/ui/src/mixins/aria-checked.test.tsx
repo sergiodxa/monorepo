@@ -15,7 +15,6 @@ import { renderToString } from "remix/component/server";
 import { describe, expect, test } from "vitest";
 
 import { Checkbox } from "../components/checkbox.js";
-import { RadioGroup } from "../components/radio-group.js";
 import { Switch } from "../components/switch.js";
 
 import { ariaChecked, syncAriaChecked } from "./aria-checked.js";
@@ -144,14 +143,16 @@ describe("ariaChecked", () => {
 
 		test("renders each radio's own token on its input", async () => {
 			let html = await renderToString(
-				<RadioGroup aria-label="Shipping">
-					<RadioGroup.Radio value="standard" parts={{ input: [ariaChecked()] }}>
-						Standard
-					</RadioGroup.Radio>
-					<RadioGroup.Radio value="express" defaultChecked parts={{ input: [ariaChecked()] }}>
-						Express
-					</RadioGroup.Radio>
-				</RadioGroup>,
+				<fieldset>
+					<input type="radio" name="shipping" value="standard" mix={[ariaChecked()]} />
+					<input
+						type="radio"
+						name="shipping"
+						value="express"
+						defaultChecked
+						mix={[ariaChecked()]}
+					/>
+				</fieldset>,
 			);
 
 			expect(html).toContain('aria-checked="false"');
