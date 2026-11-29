@@ -179,8 +179,8 @@ Every export carries JSDoc, so the editor shows each full signature.
   text input with a `<datalist>`, and a `<search>` landmark.
 - `CharacterCount` — island: a ring and the characters left for a limited field; load
   `@sdxc/ui/character-count`, and check `countCharacters()` on the server.
-- `Autocomplete` — a text field over a styled, filtered suggestion list (icons, descriptions, a
-  `.Heading`, an `.Empty`), with a native `<datalist>` without script; load `@sdxc/ui/autocomplete` for its island.
+- `Autocomplete` — a text field over a styled, filtered `.List` (`items` and a render function drawing
+  each `.Option`, beside a `.Heading` and an `.Empty`), with a native `<datalist>` without script; load `@sdxc/ui/autocomplete` for its island.
 
 ### Components: overlays and menus
 

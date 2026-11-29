@@ -20,6 +20,7 @@ import { clientEntry } from "remix/component";
 
 import { autocomplete } from "../mixins/autocomplete.js";
 import { floatingSurface, surfaceInset } from "../styles/floating-surface.js";
+import { itemKey } from "../utils/item-key.js";
 import { warnIfNoAccessibleLabel } from "../utils/warn-if-no-accessible-name.js";
 
 import { Input } from "./input.js";
@@ -32,18 +33,6 @@ const DEFAULT_EMPTY_LABEL = "No matches";
 
 /** Prop types for {@link Autocomplete} and its parts. */
 export namespace Autocomplete {
-	/** One suggestion: what the hidden field submits, what the field shows, and how it reads. */
-	export interface Option {
-		/** Submitted through `valueName` when picked, such as a place id. */
-		value: string;
-		/** Shown in the list and written into the field when picked. */
-		label: string;
-		/** A second line under the label, also searched as the reader types. */
-		description?: string;
-		/** A glyph before the label, such as an icon from `@sdxc/icons`. */
-		icon?: RemixNode;
-	}
-
 	/**
 	 * Every native `<input>` attribute but the ones the combobox owns, which land on the field;
 	 * `mix` styles the wrapper around the field and its list. The field's type size and height
@@ -57,9 +46,10 @@ export namespace Autocomplete {
 		id: string;
 		/** The field's accessible name; pass `aria-labelledby` instead to point at a visible label. */
 		label?: string;
-		/** The suggestions, in the order the list shows them. */
-		options: Array<Option>;
-		/** An {@link Autocomplete.Heading} and an {@link Autocomplete.Empty}, drawn in the list. */
+		/**
+		 * An {@link Autocomplete.List} of suggestions, with an {@link Autocomplete.Heading} and an
+		 * {@link Autocomplete.Empty} drawn in the same popup.
+		 */
 		children?: RemixNode;
 		/** Names a hidden field carrying the picked option's `value`, emptied once the text is edited. */
 		valueName?: string;
@@ -75,28 +65,61 @@ export namespace Autocomplete {
 
 	/** Every native `<div>` attribute. */
 	export interface PartProps extends TagProps<"div"> {}
+
+	/**
+	 * The suggestions, drawn one {@link Autocomplete.Option} per item by the render function
+	 * given as children, in the order the list shows them.
+	 *
+	 * @template T The caller's own record for one suggestion.
+	 */
+	export interface ListProps<T> {
+		items: readonly T[];
+		/** Draws one suggestion as an {@link Autocomplete.Option}. */
+		children: (item: T, index: number) => RemixNode;
+	}
+
+	/**
+	 * One suggestion: what the hidden field submits, what the field shows, and how it reads,
+	 * with a glyph drawn before the label, such as an icon from `@sdxc/icons`, as children.
+	 */
+	export interface OptionProps {
+		/** Submitted through `valueName` when picked, such as a place id. */
+		value: string;
+		/** Shown in the list and written into the field when picked. */
+		label: string;
+		/** A second line under the label, also searched as the reader types. */
+		description?: string;
+		children?: RemixNode;
+	}
+
+	/** What the field shares with its list. */
+	export interface Context {
+		id: string;
+		label: string | undefined;
+		labelledBy: string | undefined;
+	}
 }
 
 /**
- * Renders the field, its `<datalist>`, a hidden list of styled options (opened by any
- * {@link Autocomplete.Heading} and closed by any {@link Autocomplete.Empty}) and the island that
- * swaps one for the other. Picking fires `change` and an `autocomplete-select` event on the
- * field with `{ value, label }`; Enter on an option never submits the form.
+ * Renders the field, a hidden popup holding its {@link Autocomplete.List} (and any
+ * {@link Autocomplete.Heading} and {@link Autocomplete.Empty}) and the island that swaps the
+ * native datalist for that list. Picking fires `change` and an `autocomplete-select` event on
+ * the field with `{ value, label }`; Enter on an option never submits the form.
  *
  * @example
- * <Autocomplete id="where" name="where" label="Where to?" valueName="placeId" options={[{ value: "lis", label: "Lisbon", description: "Portugal" }]}>
+ * <Autocomplete id="where" name="where" label="Where to?" valueName="placeId">
  * 	<Autocomplete.Heading>Suggested destinations</Autocomplete.Heading>
  * 	<Autocomplete.Empty>No places match</Autocomplete.Empty>
+ * 	<Autocomplete.List items={places}>
+ * 		{(place) => <Autocomplete.Option key={place.id} value={place.id} label={place.name} description={place.country} />}
+ * 	</Autocomplete.List>
  * </Autocomplete>
- * @example
- * <Autocomplete id="q" name="q" variant="bare" aria-labelledby="where-label" options={places} />
  */
-export function Autocomplete(handle: Handle<Autocomplete.Props>) {
+export function Autocomplete(handle: Handle<Autocomplete.Props, Autocomplete.Context>) {
 	return () => {
 		let {
 			id,
 			label,
-			options,
 			children,
 			valueName,
 			variant = "field",
@@ -105,6 +128,7 @@ export function Autocomplete(handle: Handle<Autocomplete.Props>) {
 			...rest
 		} = handle.props;
 		let labelledBy = rest["aria-labelledby"];
+		handle.context.set({ id, label, labelledBy });
 
 		warnIfNoAccessibleLabel(
 			{ "aria-label": label, "aria-labelledby": labelledBy },
@@ -145,11 +169,6 @@ export function Autocomplete(handle: Handle<Autocomplete.Props>) {
 				{valueName ? (
 					<input type="hidden" name={valueName} value="" data-autocomplete-value="" />
 				) : null}
-				<datalist id={`${id}-suggestions`}>
-					{options.map((option) => (
-						<option value={option.label} />
-					))}
-				</datalist>
 				<div
 					id={`${id}-popup`}
 					popover="manual"
@@ -172,17 +191,6 @@ export function Autocomplete(handle: Handle<Autocomplete.Props>) {
 					]}
 				>
 					{children}
-					<div
-						id={`${id}-listbox`}
-						role="listbox"
-						aria-label={label}
-						aria-labelledby={labelledBy}
-						data-autocomplete-listbox=""
-					>
-						{options.map((option, index) => (
-							<AutocompleteOption id={`${id}-option-${index}`} option={option} />
-						))}
-					</div>
 				</div>
 				<AutocompleteSync />
 			</div>
@@ -247,23 +255,109 @@ Autocomplete.Empty = function AutocompleteEmpty(handle: Handle<Autocomplete.Part
 };
 
 /**
- * One row of the list: the icon in a tinted square, the label over its description, both
- * truncating so a long place name never widens the list. A row is at least the pointer
- * target size tall, which grows to 44px on a touch screen.
+ * The field's ids and name, or ones of the list's own when it is drawn outside a field.
+ *
+ * @param handle The part's handle.
+ * @returns What the nearest field shares.
  */
-function AutocompleteOption(handle: Handle<{ id: string; option: Autocomplete.Option }>) {
+function readField<P>(handle: Handle<P>): Autocomplete.Context {
+	return (
+		(handle.context.get(Autocomplete) as Autocomplete.Context | undefined) ?? {
+			id: handle.id,
+			label: undefined,
+			labelledBy: undefined,
+		}
+	);
+}
+
+/**
+ * The suggestions: the field's native `<datalist>`, which works before the island loads, and
+ * the styled listbox the island shows in its place, both drawn from what the render function
+ * returns for each item.
+ *
+ * @param handle Runtime handle carrying the items and the render function.
+ * @returns The render function producing the datalist and the listbox.
+ * @template T The caller's own record for one suggestion.
+ */
+Autocomplete.List = function AutocompleteList<T>(handle: Handle<Autocomplete.ListProps<T>>) {
 	return () => {
-		let { id, option } = handle.props;
+		let { children, items } = handle.props;
+		let { id, label, labelledBy } = readField(handle);
+		let nodes = items.map((item, index) => children(item, index));
+
+		return (
+			<>
+				<datalist id={`${id}-suggestions`}>
+					{nodes.map((node, index) => (
+						<OptionScope key={itemKey(node, index)} id={undefined}>
+							{node}
+						</OptionScope>
+					))}
+				</datalist>
+				<div
+					id={`${id}-listbox`}
+					role="listbox"
+					aria-label={label}
+					aria-labelledby={labelledBy}
+					data-autocomplete-listbox=""
+				>
+					{nodes.map((node, index) => (
+						<OptionScope key={itemKey(node, index)} id={`${id}-option-${index}`}>
+							{node}
+						</OptionScope>
+					))}
+				</div>
+			</>
+		);
+	};
+};
+
+namespace OptionScope {
+	export interface Props {
+		/** The listbox row's id, or `undefined` while the option is drawn into the datalist. */
+		id: string | undefined;
+		children?: RemixNode;
+	}
+
+	/** Where an option is being drawn. */
+	export interface Context {
+		id: string | undefined;
+	}
+}
+
+/** Tells the option drawn inside it whether it is a datalist entry or a listbox row. */
+function OptionScope(handle: Handle<OptionScope.Props, OptionScope.Context>) {
+	return () => {
+		handle.context.set({ id: handle.props.id });
+		return <>{handle.props.children}</>;
+	};
+}
+
+/**
+ * One suggestion. In the list it is a row with its glyph in a tinted square and the label over
+ * its description, both truncating so a long place name never widens the list, at least the
+ * pointer target size tall; in the native datalist it is the label alone.
+ *
+ * @param handle Runtime handle carrying the suggestion.
+ * @returns The render function producing the row, or the datalist entry.
+ */
+Autocomplete.Option = function AutocompleteOption(handle: Handle<Autocomplete.OptionProps>) {
+	return () => {
+		let { children, description, label, value } = handle.props;
+		let scope = handle.context.get(OptionScope) as OptionScope.Context | undefined;
+		if (scope && scope.id === undefined) return <option value={label} />;
+		let glyph = children !== undefined && children !== null && children !== false;
 
 		return (
 			<div
-				id={id}
+				id={scope?.id ?? `${handle.id}-option`}
 				role="option"
 				aria-selected="false"
+				data-slot="autocomplete-option"
 				data-autocomplete-option=""
-				data-value={option.value}
-				data-label={option.label}
-				data-description={option.description}
+				data-value={value}
+				data-label={label}
+				data-description={description}
 				mix={[
 					hstack({ align: "center", gap: 3 }),
 					rounded("md"),
@@ -283,7 +377,7 @@ function AutocompleteOption(handle: Handle<{ id: string; option: Autocomplete.Op
 					),
 				]}
 			>
-				{option.icon ? (
+				{glyph ? (
 					<span
 						aria-hidden="true"
 						mix={[
@@ -300,26 +394,26 @@ function AutocompleteOption(handle: Handle<{ id: string; option: Autocomplete.Op
 							}),
 						]}
 					>
-						{option.icon}
+						{children}
 					</span>
 				) : null}
 				<span mix={[raw({ display: "grid", minInlineSize: "0", flex: "1" })]}>
 					<span data-autocomplete-label="" mix={[truncate(), text("sm"), fg("neutral.emphasis")]}>
-						{option.label}
+						{label}
 					</span>
-					{option.description ? (
+					{description ? (
 						<span
 							data-autocomplete-description=""
 							mix={[truncate(), text("xs"), fg("neutral.muted")]}
 						>
-							{option.description}
+							{description}
 						</span>
 					) : null}
 				</span>
 			</div>
 		);
 	};
-}
+};
 
 /**
  * The island inside every {@link Autocomplete}: once hydrated it drops the field's datalist,

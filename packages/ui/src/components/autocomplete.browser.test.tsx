@@ -8,6 +8,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Handle } from "remix/component";
 import type { RenderResult } from "remix/component/test";
 
 import { raw } from "@sdxc/u/general";
@@ -23,13 +24,39 @@ import { Autocomplete } from "./autocomplete.js";
 import "../reset.css";
 import "../theme.css";
 
+/** One destination as these tests record it. */
+interface Place {
+	code: string;
+	city: string;
+	country: string;
+	icon?: boolean;
+}
+
 /** The destinations every test searches. */
-const OPTIONS: Array<Autocomplete.Option> = [
-	{ value: "lis", label: "Lisbon", description: "Portugal", icon: <svg viewBox="0 0 16 16" /> },
-	{ value: "por", label: "Porto", description: "Portugal" },
-	{ value: "mad", label: "Madrid", description: "Spain" },
-	{ value: "bcn", label: "Barcelona", description: "Catalonia, Spain" },
+const OPTIONS: Array<Place> = [
+	{ code: "lis", city: "Lisbon", country: "Portugal", icon: true },
+	{ code: "por", city: "Porto", country: "Portugal" },
+	{ code: "mad", city: "Madrid", country: "Spain" },
+	{ code: "bcn", city: "Barcelona", country: "Catalonia, Spain" },
 ];
+
+/** The list of `places`, each drawn as an option with its country under the city. */
+function PlaceList(handle: Handle<{ places: readonly Place[] }>) {
+	return () => (
+		<Autocomplete.List items={handle.props.places}>
+			{(place) => (
+				<Autocomplete.Option
+					key={place.code}
+					value={place.code}
+					label={place.city}
+					description={place.country}
+				>
+					{place.icon ? <svg viewBox="0 0 16 16" /> : null}
+				</Autocomplete.Option>
+			)}
+		</Autocomplete.List>
+	);
+}
 
 let mounted: RenderResult | undefined;
 
@@ -50,11 +77,11 @@ async function mount(props: Partial<Autocomplete.Props> = {}) {
 				name="where"
 				label="Where to?"
 				placeholder="Search destinations"
-				options={OPTIONS}
 				{...props}
 			>
 				<Autocomplete.Heading>Suggested destinations</Autocomplete.Heading>
 				<Autocomplete.Empty />
+				<PlaceList places={OPTIONS} />
 			</Autocomplete>
 			<button type="submit">Search</button>
 		</form>,
@@ -82,7 +109,9 @@ function shownLabels(root: HTMLElement): Array<string> {
 describe("Autocomplete", () => {
 	test("renders a plain field suggesting through a native datalist before any script", async () => {
 		document.body.innerHTML = await renderToString(
-			<Autocomplete id="where" name="where" label="Where to?" options={OPTIONS} />,
+			<Autocomplete id="where" name="where" label="Where to?">
+				<PlaceList places={OPTIONS} />
+			</Autocomplete>,
 		);
 		let input = document.querySelector<HTMLInputElement>("#where")!;
 		let datalist = document.getElementById(input.getAttribute("list") ?? "");
@@ -98,6 +127,36 @@ describe("Autocomplete", () => {
 		expect(document.querySelector<HTMLElement>("#where-popup")!.matches(":popover-open")).toBe(
 			false,
 		);
+	});
+
+	test("draws one option per item through the render function, and none for no items", async () => {
+		let seen: string[] = [];
+		document.body.innerHTML = await renderToString(
+			<div>
+				<Autocomplete id="typed" name="typed" label="Typed">
+					<Autocomplete.List items={OPTIONS}>
+						{(place, index) => {
+							seen.push(`${index}:${place.city}`);
+							return <Autocomplete.Option key={place.code} value={place.code} label={place.city} />;
+						}}
+					</Autocomplete.List>
+				</Autocomplete>
+				<Autocomplete id="empty" name="empty" label="Empty">
+					<PlaceList places={[]} />
+				</Autocomplete>
+			</div>,
+		);
+		let rows = Array.from(document.querySelectorAll<HTMLElement>('#typed-listbox [role="option"]'));
+
+		expect(seen).toEqual(["0:Lisbon", "1:Porto", "2:Madrid", "3:Barcelona"]);
+		expect(rows.map((row) => [row.id, row.dataset.value])).toEqual([
+			["typed-option-0", "lis"],
+			["typed-option-1", "por"],
+			["typed-option-2", "mad"],
+			["typed-option-3", "bcn"],
+		]);
+		expect(document.querySelectorAll("#empty-listbox > *")).toHaveLength(0);
+		expect(document.querySelectorAll("#empty-suggestions > *")).toHaveLength(0);
 	});
 
 	test("becomes a combobox that opens its list with the heading on focus", async () => {
