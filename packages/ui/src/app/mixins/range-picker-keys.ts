@@ -57,7 +57,7 @@ function pick(host: HTMLElement, key: string): boolean {
  *
  * @returns A mixin descriptor for {@link RangePicker}'s `mix` prop, inside a hydrated island.
  * @example
- * <RangePicker presets={presets} value={range} labels={labels} mix={rangePickerKeys()} />
+ * <RangePicker value={range} aria-label="Time range" applyLabel="Apply" mix={rangePickerKeys()}>{presets}</RangePicker>
  */
 export const rangePickerKeys = createMixin<HTMLElement>((handle) => {
 	let host: HTMLElement | undefined;
