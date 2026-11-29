@@ -101,15 +101,6 @@ export namespace ListBox {
 		required?: boolean;
 		/** The option's visible content, associated with the input by native nesting. */
 		children?: RemixNode;
-		/**
-		 * Per-part styling for the option's hidden `input` element, layered
-		 * after its own built-in styling. Use the `mix` prop instead to style
-		 * the option's outer `<label>` host.
-		 */
-		parts?: {
-			/** Additional mixin(s) applied to the hidden native `<input>`. */
-			input?: TagProps<"input">["mix"];
-		};
 	}
 
 	/**
@@ -183,18 +174,8 @@ export function ListBox(handle: Handle<ListBox.Props, ListBox.Context>) {
  */
 ListBox.Item = function ListBoxItem(handle: Handle<ListBox.ItemProps>) {
 	return () => {
-		let {
-			value,
-			name,
-			checked,
-			defaultChecked,
-			disabled,
-			required,
-			children,
-			parts,
-			mix,
-			...rest
-		} = handle.props;
+		let { value, name, checked, defaultChecked, disabled, required, children, mix, ...rest } =
+			handle.props;
 		let context = handle.context.get(ListBox);
 		let resolvedName = name ?? context.name;
 		let type: "checkbox" | "radio" = context.multiple ? "checkbox" : "radio";
@@ -249,7 +230,7 @@ ListBox.Item = function ListBoxItem(handle: Handle<ListBox.ItemProps>) {
 					defaultChecked={defaultChecked}
 					disabled={disabled}
 					required={required}
-					mix={[visuallyHidden(), parts?.input]}
+					mix={[visuallyHidden()]}
 				/>
 				{children}
 			</label>
