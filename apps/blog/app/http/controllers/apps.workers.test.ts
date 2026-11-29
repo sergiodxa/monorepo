@@ -55,7 +55,7 @@ describe("GET /apps", () => {
 		expect(html).toContain('href="/apps/encore"');
 		expect(html).toContain('href="/apps/malfoid"');
 		expect(html).toContain("/apps/malfoid/stickers/smug-480.webp");
-		expect(html).toContain("App Store · Coming soon");
+		expect(html).not.toContain("Coming soon");
 		expect(html).toContain('href="https://uptime.sergiodxa.com"');
 		expect(html).toContain('href="https://reader.sergiodxa.com"');
 		expect(html).toContain("/apps/wakaba/screenshots/en/path-progress-light.webp");

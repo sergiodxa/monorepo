@@ -68,15 +68,14 @@ describe("GET /apps/malfoid", () => {
 		expect(html).toContain('rel="apple-touch-icon"');
 	});
 
-	test("shows a coming-soon status and no store link before the listing exists", async () => {
+	test("links the published listing and adds Safari's smart banner", async () => {
 		let html = await (await fetchPage("/apps/malfoid")).text();
 
-		expect(APP_STORE.id).toBeNull();
-		expect(html).toContain('data-app-store="coming-soon"');
-		expect(html).not.toContain('data-app-store="available"');
-		expect(html).not.toContain("apps.apple.com");
-		expect(html).not.toContain("testflight");
-		expect(html).not.toContain('name="apple-itunes-app"');
+		expect(APP_STORE.id).toBe("6839029134");
+		expect(html).toContain('data-app-store="available"');
+		expect(html).not.toContain('data-app-store="coming-soon"');
+		expect(html).toContain('href="https://apps.apple.com/app/id6839029134"');
+		expect(html).toContain('name="apple-itunes-app" content="app-id=6839029134"');
 	});
 
 	test("opens every one of the 170 stickers in the viewer, named by its alt text", async () => {
@@ -170,7 +169,7 @@ describe("GET /apps/malfoid in Spanish", () => {
 		expect(html).toMatch(
 			/<h1[^>]*>[\s\S]*Un poco tierna\. Un poco dramática\. Mucha actitud\.[\s\S]*Tierna\. Dramática\. Con actitud\.[\s\S]*<\/h1>/,
 		);
-		expect(html).toContain("Muy pronto en la");
+		expect(html).toContain("Descárgala en la App Store");
 		expect(html).toContain("Abrir sticker: Malfoid sonríe con aire de superioridad");
 		expect(html).toContain("¿Le escribo a mi ex?");
 		expect(html).toContain('property="og:locale" content="es_AR"');

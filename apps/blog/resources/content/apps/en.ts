@@ -62,7 +62,7 @@ const EN: AppsPage = {
 			id: "malfoid",
 			name: "Malfoid Stickers",
 			href: APP_LINKS.malfoid,
-			platform: "App Store · Coming soon",
+			platform: "App Store",
 			blurb:
 				"Cute & sassy reactions for iMessage on iPhone and iPad: 170 textless stickers of Malfoid, proud, sarcastic and secretly affectionate. Free, with no ads and no data collection.",
 			highlights: [

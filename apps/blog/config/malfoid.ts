@@ -1,7 +1,7 @@
 /**
  * Malfoid Stickers' App Store listing and the colours the browser chrome paints around its
  * pages. Every call to download reads the listing from here, and its id also drives the Safari
- * smart banner; a `null` id renders every call as "Coming soon" instead.
+ * smart banner.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -13,10 +13,10 @@ export interface AppStoreListing {
 }
 
 /**
- * The App Store listing, `null` until the pack is published. Setting the id turns every
- * download call into a link to the listing and adds the `apple-itunes-app` smart banner.
+ * The pack's published App Store listing. Its id turns every download call into a link to the
+ * listing and adds the `apple-itunes-app` smart banner; a `null` id shows "Coming soon" instead.
  */
-export const APP_STORE: AppStoreListing = { id: null };
+export const APP_STORE: AppStoreListing = { id: "6839029134" };
 
 /**
  * The listing's URL, or `null` until {@link APP_STORE} has an id.
