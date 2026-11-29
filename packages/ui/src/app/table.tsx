@@ -225,18 +225,10 @@ export namespace Table {
 	export interface BodyProps extends TagProps<"tbody"> {}
 
 	/**
-	 * Per-part styling for the elements a sortable {@link Table.Column} renders
-	 * besides its own `<th>` host.
-	 */
-	export interface ColumnPartsProps {
-		/** Styling for the header's inner link, rendered only when `href` is set. */
-		link?: TagProps<"a">["mix"];
-	}
-
-	/**
 	 * Every native `<th>` attribute, plus the `mix` passthrough. Setting
-	 * `href` turns the header into a sort link exposing `aria-sort`; `align`
-	 * shadows the deprecated native `align` with the logical values above.
+	 * `sortDirection` makes the header sortable, exposing `aria-sort` for a
+	 * {@link Table.SortLink} inside; `align` shadows the deprecated native
+	 * `align` with the logical values above.
 	 */
 	export interface ColumnProps extends Omit<TagProps<"th">, "align"> {
 		/**
@@ -249,13 +241,24 @@ export namespace Table {
 		 * to the end unless `align` says otherwise, matching `numeric` cells beneath it.
 		 */
 		numeric?: boolean;
-		/** Target URL that re-requests the table sorted by this column. Omit for an unsortable column. */
-		href?: string;
-		/** This column's current sort direction, when it's the active sort key. */
-		sortDirection?: SortDirection;
-		/** Per-part styling for the sortable header's internal elements. */
-		parts?: ColumnPartsProps;
+		/**
+		 * This column's sort direction: `ascending` or `descending` when it is the active sort
+		 * key, `none` when it sorts but is not active. Omit it for an unsortable column.
+		 */
+		sortDirection?: SortDirection | "none";
 	}
+
+	/** What a {@link Table.Column} hands its {@link Table.SortLink}. */
+	export interface ColumnContext {
+		align: Align;
+		sortDirection?: SortDirection | "none";
+	}
+
+	/** Every native `<a>` attribute, plus where the sorted table lives; a type, since anchor props are a union. */
+	export type SortLinkProps = TagProps<"a"> & {
+		/** Target URL that re-requests the table sorted by this column. */
+		href: string;
+	};
 
 	/**
 	 * Every native `<tr>` attribute, unchanged, plus the `mix` passthrough.
@@ -427,31 +430,22 @@ export namespace Table {
 	export interface ErrorMessageProps extends TagProps<"span"> {}
 
 	/**
-	 * Per-part styling for the elements {@link Table.LoadMore} renders besides
-	 * its own `<tr>` host.
-	 */
-	export interface LoadMorePartsProps {
-		/** Styling for the `<td>` spanning the row beneath the link. */
-		cell?: TagProps<"td">["mix"];
-		/** Styling for the link itself. */
-		link?: TagProps<"a">["mix"];
-	}
-
-	/**
 	 * Every native `<tr>` attribute, plus the `mix` passthrough. `colSpan`
 	 * should match the number of columns the surrounding table renders so
 	 * the link spans the full row width.
 	 */
 	export interface LoadMoreProps extends TagProps<"tr"> {
-		/** Target URL that renders the next page of results. */
-		href: string;
 		/** Number of columns the surrounding table renders, so the link spans the full row width. */
 		colSpan: number;
-		/** The link's visible label, e.g. "Load more" or "Next page". */
+		/** A {@link Table.LoadMoreLink}. */
 		children: RemixNode;
-		/** Per-part styling for the row's internal cell and link. */
-		parts?: LoadMorePartsProps;
 	}
+
+	/** Every native `<a>` attribute, plus the next page's address; a type, since anchor props are a union. */
+	export type LoadMoreLinkProps = TagProps<"a"> & {
+		/** Target URL that renders the next page of results. */
+		href: string;
+	};
 }
 
 /**
@@ -662,8 +656,8 @@ Table.Body = function TableBody(handle: Handle<Table.BodyProps>) {
 
 /**
  * Renders a column header inside a native `<th scope="col">`, aligned by `data-align`.
- * Setting `href` makes the header a cell-filling sort link with `aria-sort` and a direction
- * indicator held square, so a header narrow enough to squeeze the link keeps both arrows legible.
+ * Setting `sortDirection` makes the header sortable: it exposes `aria-sort` and leaves its
+ * padding to the {@link Table.SortLink} inside, which fills the cell.
  *
  * @param handle Runtime handle carrying the host `<th>`'s props.
  * @returns The render function producing the column header's markup.
@@ -672,26 +666,27 @@ Table.Body = function TableBody(handle: Handle<Table.BodyProps>) {
  * @example
  * <Table.Column numeric>{t("invoices.amount")}</Table.Column>
  * @example
- * <Table.Column href={sortUrl("name", nextDirection)} sortDirection={activeSort === "name" ? currentDirection : undefined}>
- * 	{t("subjects.name")}
+ * <Table.Column sortDirection={activeSort === "name" ? currentDirection : "none"}>
+ * 	<Table.SortLink href={sortUrl("name", nextDirection)}>{t("subjects.name")}</Table.SortLink>
  * </Table.Column>
  */
-Table.Column = function TableColumn(handle: Handle<Table.ColumnProps>) {
+Table.Column = function TableColumn(handle: Handle<Table.ColumnProps, Table.ColumnContext>) {
 	return () => {
-		let { align, numeric, href, sortDirection, parts, children, mix, ...rest } = handle.props;
+		let { align, numeric, sortDirection, children, mix, ...rest } = handle.props;
 		let resolvedAlign = align ?? (numeric ? DEFAULT_NUMERIC_ALIGN : DEFAULT_ALIGN);
+		handle.context.set({ align: resolvedAlign, sortDirection });
 
 		return (
 			<th
 				{...rest}
 				data-align={resolvedAlign}
 				data-numeric={numeric ? "" : undefined}
-				aria-sort={href ? (sortDirection ?? "none") : undefined}
+				aria-sort={sortDirection}
 				data-slot="column"
 				mix={mergeMix(
 					[
 						attrs({ scope: "col" }),
-						href ? undefined : [pi("1rem"), pb("0.25rem")],
+						sortDirection ? undefined : [pi("1rem"), pb("0.25rem")],
 						textAlign("start"),
 						weight(500),
 						fg("neutral"),
@@ -709,32 +704,54 @@ Table.Column = function TableColumn(handle: Handle<Table.ColumnProps>) {
 					mix,
 				)}
 			>
-				{href ? (
-					<a
-						href={href}
-						mix={[
-							when("&:focus-visible", outline({ color: "brand.ring", offset: -2 })),
-							flex(),
-							justify(JUSTIFY_BY_ALIGN[resolvedAlign]),
-							pi("1rem"),
-							pb("0.25rem"),
-							items("center"),
-							gap("0.25rem"),
-							fg("inherit"),
-							textDecoration("none"),
-							hover(textDecoration("underline")),
-							parts?.link,
-						]}
-					>
-						{children}
-						{sortDirection === "ascending" && <ArrowUpIcon size={14} mix={[shrink()]} />}
-						{sortDirection === "descending" && <ArrowDownIcon size={14} mix={[shrink()]} />}
-						{!sortDirection && <ArrowUpDownIcon size={14} mix={[shrink(), opacity(40)]} />}
-					</a>
-				) : (
-					children
-				)}
+				{children}
 			</th>
+		);
+	};
+};
+
+/**
+ * The sortable header's cell-filling link, followed by its direction indicator held square,
+ * so a header narrow enough to squeeze the link keeps both arrows legible.
+ *
+ * @param handle Runtime handle carrying the host `<a>`'s props.
+ * @returns The render function producing the link.
+ * @example <Table.SortLink href="?sort=name">{t("subjects.name")}</Table.SortLink>
+ */
+Table.SortLink = function TableSortLink(handle: Handle<Table.SortLinkProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		let column = handle.context.get(Table.Column) as Table.ColumnContext | undefined;
+		let align = column?.align ?? DEFAULT_ALIGN;
+		let direction = column?.sortDirection;
+
+		return (
+			<a
+				data-slot="sort-link"
+				{...rest}
+				mix={mergeMix(
+					[
+						when("&:focus-visible", outline({ color: "brand.ring", offset: -2 })),
+						flex(),
+						justify(JUSTIFY_BY_ALIGN[align]),
+						pi("1rem"),
+						pb("0.25rem"),
+						items("center"),
+						gap("0.25rem"),
+						fg("inherit"),
+						textDecoration("none"),
+						hover(textDecoration("underline")),
+					],
+					mix,
+				)}
+			>
+				{children}
+				{direction === "ascending" && <ArrowUpIcon size={14} mix={[shrink()]} />}
+				{direction === "descending" && <ArrowDownIcon size={14} mix={[shrink()]} />}
+				{direction !== "ascending" && direction !== "descending" && (
+					<ArrowUpDownIcon size={14} mix={[shrink(), opacity(40)]} />
+				)}
+			</a>
 		);
 	};
 };
@@ -1593,34 +1610,51 @@ Table.ErrorMessage = function TableErrorMessage(handle: Handle<Table.ErrorMessag
  * @param handle Runtime handle carrying the host `<tr>`'s props.
  * @returns The render function producing the row's markup.
  * @example
- * <Table.LoadMore href={nextPageUrl} colSpan={4}>
- * 	{t("subjects.loadMore")}
+ * <Table.LoadMore colSpan={4}>
+ * 	<Table.LoadMoreLink href={nextPageUrl}>{t("subjects.loadMore")}</Table.LoadMoreLink>
  * </Table.LoadMore>
  */
 Table.LoadMore = function TableLoadMore(handle: Handle<Table.LoadMoreProps>) {
 	return () => {
-		let { href, colSpan, parts, children, mix, ...rest } = handle.props;
+		let { colSpan, children, mix, ...rest } = handle.props;
 
 		return (
 			<tr {...rest} data-slot="load-more" mix={[mix]}>
-				<td colSpan={colSpan} mix={[p("0"), parts?.cell]}>
-					<a
-						href={href}
-						mix={[
-							when("&:focus-visible", outline({ color: "brand.ring", offset: 2 })),
-							center(),
-							pb("1rem"),
-							fg("neutral.muted"),
-							hover(fg("neutral")),
-							fontSize("sm"),
-							textDecoration("none"),
-							parts?.link,
-						]}
-					>
-						{children}
-					</a>
+				<td colSpan={colSpan} mix={[p("0")]}>
+					{children}
 				</td>
 			</tr>
+		);
+	};
+};
+
+/**
+ * The trailing row's link to the next page, centred and muted until hovered.
+ *
+ * @param handle Runtime handle carrying the host `<a>`'s props.
+ * @returns The render function producing the link.
+ * @example <Table.LoadMoreLink href={nextPageUrl}>{t("subjects.loadMore")}</Table.LoadMoreLink>
+ */
+Table.LoadMoreLink = function TableLoadMoreLink(handle: Handle<Table.LoadMoreLinkProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<a
+				data-slot="load-more-link"
+				{...rest}
+				mix={mergeMix(
+					[
+						when("&:focus-visible", outline({ color: "brand.ring", offset: 2 })),
+						center(),
+						pb("1rem"),
+						fg("neutral.muted"),
+						hover(fg("neutral")),
+						fontSize("sm"),
+						textDecoration("none"),
+					],
+					mix,
+				)}
+			/>
 		);
 	};
 };

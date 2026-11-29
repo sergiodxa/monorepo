@@ -404,7 +404,7 @@ Dashboard and workspace components.
   `chartTooltip()` drives; every point is a labeled, focusable marker. Its scales and paths are
   `linearScale`, `bandScale`, `ticks`, `linePath`, `areaPath`, `arcPath`, `pieAngles` and
   `computeMarkerIndices`; `chartPalette()` and `legendToggle()` style its series.
-- `Table` — a table whose `.Column` takes a sort `href` and whose `.LoadMore` row is a link.
+- `Table` — a table whose sortable `.Column` holds a `.SortLink` and whose `.LoadMore` row holds a `.LoadMoreLink`.
 - `GridList`, `Tree` — an interactive row list, and nested `<details>`. `Tree.Leaf` file rows, `Tree.Filter` (with `Tree.NoMatches`) and `Tree.Navigation` make it a file browser.
 - `DropIndicator` — the bar marking where a dragged row will land.
 - `Toast` — a notification stacked by `Toast.Region`, queued by a `Toaster`.

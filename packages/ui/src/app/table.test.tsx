@@ -47,8 +47,8 @@ describe("Table.Column", () => {
 	test("moves a sortable header's padding onto its link, so the whole cell is the target", async () => {
 		let html = String(
 			await renderToString(
-				<Table.Column href="?sort=name" sortDirection="ascending">
-					Name
+				<Table.Column sortDirection="ascending">
+					<Table.SortLink href="?sort=name">Name</Table.SortLink>
 				</Table.Column>,
 			),
 		);
@@ -60,5 +60,33 @@ describe("Table.Column", () => {
 		expect(paddingClass).toBeDefined();
 		expect(linkClasses?.split(" ")).toContain(paddingClass);
 		expect(thClasses?.split(" ")).not.toContain(paddingClass);
+		expect(html).toContain('aria-sort="ascending"');
+	});
+
+	test("draws the unsorted indicator on a sortable column that is not the active key", async () => {
+		let html = String(
+			await renderToString(
+				<Table.Column sortDirection="none">
+					<Table.SortLink href="?sort=name">Name</Table.SortLink>
+				</Table.Column>,
+			),
+		);
+		expect(html).toContain('aria-sort="none"');
+		expect(html).toContain("<svg");
+	});
+
+	test("puts the next page's link in a row spanning every column", async () => {
+		let html = String(
+			await renderToString(
+				<table>
+					<tbody>
+						<Table.LoadMore colSpan={3}>
+							<Table.LoadMoreLink href="?page=2">Load more</Table.LoadMoreLink>
+						</Table.LoadMore>
+					</tbody>
+				</table>,
+			),
+		);
+		expect(html).toMatch(/<td colspan="3"[^>]*><a[^>]*href="\?page=2"/);
 	});
 });
