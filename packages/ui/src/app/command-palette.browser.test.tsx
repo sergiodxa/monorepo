@@ -25,9 +25,6 @@ const LABELS: CommandPalette.Labels = {
 	title: "Command menu",
 	open: "Open command menu",
 	placeholder: "Search or run a command…",
-	recent: "Recent",
-	noResults: "No commands match",
-	noResultsHint: "Try a monitor name or “create”.",
 	results: "{count} results",
 	back: "Back",
 	close: "Close",
@@ -59,43 +56,55 @@ function mount(recent: string[] = ["go-incidents"]): HTMLDialogElement {
 			</button>
 			<CommandPalette.Trigger for="palette">Search…</CommandPalette.Trigger>
 			<CommandPalette id="palette" labels={LABELS} recent={recent} remember={REMEMBER_KEY}>
-				<CommandPalette.Group heading="Navigation">
-					<CommandPalette.Item
-						id="go-monitors"
-						label="Go to Monitors"
-						href="#monitors"
-						shortcut="g m"
-					>
-						<CommandPalette.ItemTitle>Go to Monitors</CommandPalette.ItemTitle>
-					</CommandPalette.Item>
-					<CommandPalette.Item id="go-incidents" label="Go to Incidents" href="#incidents">
-						<CommandPalette.ItemTitle>Go to Incidents</CommandPalette.ItemTitle>
-					</CommandPalette.Item>
-				</CommandPalette.Group>
-				<CommandPalette.Group heading="Monitors">
-					<CommandPalette.Item id="create" label="Create Monitor" keywords={["new", "check"]}>
-						<CommandPalette.ItemTitle>Create Monitor</CommandPalette.ItemTitle>
-					</CommandPalette.Item>
-					<CommandPalette.Item id="pause" label="Pause All Monitors">
-						<CommandPalette.ItemTitle>Pause All Monitors</CommandPalette.ItemTitle>
-					</CommandPalette.Item>
-					<CommandPalette.Item id="cafe" label="Open Café Status Page">
-						<CommandPalette.ItemTitle>Open Café Status Page</CommandPalette.ItemTitle>
-					</CommandPalette.Item>
-				</CommandPalette.Group>
-				<CommandPalette.Group heading="Account">
-					<CommandPalette.Item id="switch" label="Switch Team…" page="teams">
-						<CommandPalette.ItemTitle>Switch Team…</CommandPalette.ItemTitle>
-					</CommandPalette.Item>
-				</CommandPalette.Group>
-				<CommandPalette.Page id="teams" title="Switch Team" placeholder="Search teams…">
-					<CommandPalette.Item id="team-acme" label="Acme Ops">
-						<CommandPalette.ItemTitle>Acme Ops</CommandPalette.ItemTitle>
-					</CommandPalette.Item>
-					<CommandPalette.Item id="team-equipe" label="Équipe Paris">
-						<CommandPalette.ItemTitle>Équipe Paris</CommandPalette.ItemTitle>
-					</CommandPalette.Item>
-				</CommandPalette.Page>
+				<CommandPalette.List>
+					<CommandPalette.Recent>Recent</CommandPalette.Recent>
+					<CommandPalette.Group>
+						<CommandPalette.GroupHeading>Navigation</CommandPalette.GroupHeading>
+						<CommandPalette.Item
+							id="go-monitors"
+							label="Go to Monitors"
+							href="#monitors"
+							shortcut="g m"
+						>
+							<CommandPalette.ItemTitle>Go to Monitors</CommandPalette.ItemTitle>
+						</CommandPalette.Item>
+						<CommandPalette.Item id="go-incidents" label="Go to Incidents" href="#incidents">
+							<CommandPalette.ItemTitle>Go to Incidents</CommandPalette.ItemTitle>
+						</CommandPalette.Item>
+					</CommandPalette.Group>
+					<CommandPalette.Group>
+						<CommandPalette.GroupHeading>Monitors</CommandPalette.GroupHeading>
+						<CommandPalette.Item id="create" label="Create Monitor" keywords={["new", "check"]}>
+							<CommandPalette.ItemTitle>Create Monitor</CommandPalette.ItemTitle>
+						</CommandPalette.Item>
+						<CommandPalette.Item id="pause" label="Pause All Monitors">
+							<CommandPalette.ItemTitle>Pause All Monitors</CommandPalette.ItemTitle>
+						</CommandPalette.Item>
+						<CommandPalette.Item id="cafe" label="Open Café Status Page">
+							<CommandPalette.ItemTitle>Open Café Status Page</CommandPalette.ItemTitle>
+						</CommandPalette.Item>
+					</CommandPalette.Group>
+					<CommandPalette.Group>
+						<CommandPalette.GroupHeading>Account</CommandPalette.GroupHeading>
+						<CommandPalette.Item id="switch" label="Switch Team…" page="teams">
+							<CommandPalette.ItemTitle>Switch Team…</CommandPalette.ItemTitle>
+						</CommandPalette.Item>
+					</CommandPalette.Group>
+					<CommandPalette.Page id="teams" aria-label="Switch Team" placeholder="Search teams…">
+						<CommandPalette.Item id="team-acme" label="Acme Ops">
+							<CommandPalette.ItemTitle>Acme Ops</CommandPalette.ItemTitle>
+						</CommandPalette.Item>
+						<CommandPalette.Item id="team-equipe" label="Équipe Paris">
+							<CommandPalette.ItemTitle>Équipe Paris</CommandPalette.ItemTitle>
+						</CommandPalette.Item>
+					</CommandPalette.Page>
+				</CommandPalette.List>
+				<CommandPalette.Empty>
+					<CommandPalette.EmptyTitle>
+						No commands match <CommandPalette.Query />
+					</CommandPalette.EmptyTitle>
+					<CommandPalette.EmptyHint>Try a monitor name or “create”.</CommandPalette.EmptyHint>
+				</CommandPalette.Empty>
 			</CommandPalette>
 		</div>,
 	);
@@ -330,14 +339,23 @@ describe("CommandPalette.Item parts", () => {
 	test("lays out the icon, title and description in the order written, matching by label", async () => {
 		mounted = render(
 			<CommandPalette id="palette" labels={LABELS}>
-				<CommandPalette.Item id="pause" label="Pause All Monitors" shortcut="p">
-					<CommandPalette.ItemIcon data-testid="icon">•</CommandPalette.ItemIcon>
-					<CommandPalette.ItemTitle>Pause All Monitors</CommandPalette.ItemTitle>
-					<CommandPalette.ItemDescription>Stops every check</CommandPalette.ItemDescription>
-				</CommandPalette.Item>
-				<CommandPalette.Item id="bare" label="Bare">
-					<CommandPalette.ItemTitle>Bare</CommandPalette.ItemTitle>
-				</CommandPalette.Item>
+				<CommandPalette.List>
+					<CommandPalette.Recent>Recent</CommandPalette.Recent>
+					<CommandPalette.Item id="pause" label="Pause All Monitors" shortcut="p">
+						<CommandPalette.ItemIcon data-testid="icon">•</CommandPalette.ItemIcon>
+						<CommandPalette.ItemTitle>Pause All Monitors</CommandPalette.ItemTitle>
+						<CommandPalette.ItemDescription>Stops every check</CommandPalette.ItemDescription>
+					</CommandPalette.Item>
+					<CommandPalette.Item id="bare" label="Bare">
+						<CommandPalette.ItemTitle>Bare</CommandPalette.ItemTitle>
+					</CommandPalette.Item>
+				</CommandPalette.List>
+				<CommandPalette.Empty>
+					<CommandPalette.EmptyTitle>
+						No commands match <CommandPalette.Query />
+					</CommandPalette.EmptyTitle>
+					<CommandPalette.EmptyHint>Try a monitor name or “create”.</CommandPalette.EmptyHint>
+				</CommandPalette.Empty>
 			</CommandPalette>,
 		);
 		let row = document.getElementById("pause")!;
@@ -374,19 +392,31 @@ function repository(): string[] {
 function mountFinder(paths: string[] = repository()): HTMLDialogElement {
 	mounted = render(
 		<CommandPalette id="palette" labels={LABELS}>
-			<CommandPalette.Group heading="Navigation">
-				<CommandPalette.Item id="find" label="Go to File…" page="files">
-					<CommandPalette.ItemTitle>Go to File…</CommandPalette.ItemTitle>
-				</CommandPalette.Item>
-			</CommandPalette.Group>
-			<CommandPalette.Finder
-				id="files"
-				title="Go to File"
-				placeholder="Search files…"
-				shortcut="t"
-				paths={paths}
-				href="/blob/main/{path}"
-			/>
+			<CommandPalette.List>
+				<CommandPalette.Recent>Recent</CommandPalette.Recent>
+				<CommandPalette.Group>
+					<CommandPalette.GroupHeading>Navigation</CommandPalette.GroupHeading>
+					<CommandPalette.Item id="find" label="Go to File…" page="files">
+						<CommandPalette.ItemTitle>Go to File…</CommandPalette.ItemTitle>
+					</CommandPalette.Item>
+				</CommandPalette.Group>
+				<CommandPalette.Finder
+					id="files"
+					aria-label="Go to File"
+					placeholder="Search files…"
+					shortcut="t"
+					paths={paths}
+					href="/blob/main/{path}"
+				>
+					<svg data-testid="file-glyph" viewBox="0 0 24 24" />
+				</CommandPalette.Finder>
+			</CommandPalette.List>
+			<CommandPalette.Empty>
+				<CommandPalette.EmptyTitle>
+					No commands match <CommandPalette.Query />
+				</CommandPalette.EmptyTitle>
+				<CommandPalette.EmptyHint>Try a monitor name or “create”.</CommandPalette.EmptyHint>
+			</CommandPalette.Empty>
 		</CommandPalette>,
 	);
 	document.getElementById("palette")!.addEventListener("click", (event) => {

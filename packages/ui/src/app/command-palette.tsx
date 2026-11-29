@@ -9,7 +9,7 @@
 
 import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "remix/component";
 
-import { ChevronLeftIcon, ChevronRightIcon, FileIcon, SearchIcon } from "@sdxc/icons";
+import { ChevronLeftIcon, ChevronRightIcon, SearchIcon } from "@sdxc/icons";
 import { visuallyHidden } from "@sdxc/u/a11y";
 import { bg, borderEdge, fg, outlineStyle } from "@sdxc/u/color";
 import { rounded } from "@sdxc/u/effects";
@@ -57,7 +57,7 @@ const DEFAULT_FINDER_LIMIT = 50;
  * Types for {@link CommandPalette} and its parts.
  */
 export namespace CommandPalette {
-	/** Every string the palette shows or announces. */
+	/** The accessible names, announcements and placeholder the palette's own controls carry. */
 	export interface Labels {
 		/** The dialog's accessible name, e.g. "Command menu". */
 		title: string;
@@ -65,12 +65,6 @@ export namespace CommandPalette {
 		open: string;
 		/** Names the scope being searched, e.g. "Search monitors or run a command…". */
 		placeholder: string;
-		/** Heading over the recent commands shown before typing. */
-		recent: string;
-		/** Leads the no-results message, which quotes the query after it. */
-		noResults: string;
-		/** A recovery step under the no-results message. */
-		noResultsHint?: string;
 		/** The announced result count, with `{count}` replaced, e.g. "{count} results". */
 		results: string;
 		/** Names the control that goes back from a nested page. */
@@ -90,15 +84,31 @@ export namespace CommandPalette {
 		recent?: string[];
 		/** A `localStorage` key under which the palette remembers the commands run from it. */
 		remember?: string;
-		/** {@link CommandPalette.Group}s, loose {@link CommandPalette.Item}s and {@link CommandPalette.Page}s. */
+		/** A {@link CommandPalette.List} of commands, then a {@link CommandPalette.Empty}. */
 		children: RemixNode;
 	}
 
+	/** What the palette hands its list. */
+	export interface Context {
+		listId: string;
+		title: string;
+	}
+
+	/** Every native `<div>` attribute. */
+	export interface DivProps extends TagProps<"div"> {}
+
+	/** Every native `<p>` attribute. */
+	export interface ParagraphProps extends TagProps<"p"> {}
+
 	/** Props for {@link CommandPalette.Group}. */
 	export interface GroupProps extends TagProps<"div"> {
-		/** Title Case heading, e.g. "Navigation". */
-		heading: string;
+		/** A {@link CommandPalette.GroupHeading}, then the group's items. */
 		children: RemixNode;
+	}
+
+	/** What a group hands its heading. */
+	export interface GroupContext {
+		headingId: string;
 	}
 
 	/** Props for {@link CommandPalette.Item}. */
@@ -140,13 +150,13 @@ export namespace CommandPalette {
 	export interface PageProps {
 		/** The id items open it by. */
 		id: string;
-		/** Shown beside the search field while the page is open. */
-		title: string;
+		/** Names the page, shown beside the search field while it is open and in the help sheet. */
+		"aria-label": string;
 		/** Replaces the root placeholder while the page is open. */
 		placeholder?: string;
 		/**
 		 * A combo or sequence that opens the palette straight on this page, e.g. `"t"`, listed in
-		 * the help sheet under `title`.
+		 * the help sheet under its name.
 		 */
 		shortcut?: string;
 		children: RemixNode;
@@ -156,13 +166,13 @@ export namespace CommandPalette {
 	export interface FinderProps {
 		/** The page id, which an item's `page` opens it by. */
 		id: string;
-		/** Shown beside the search field while the finder is open, e.g. "Go to File". */
-		title: string;
+		/** Names the finder, shown beside the search field while it is open, e.g. "Go to File". */
+		"aria-label": string;
 		/** Replaces the root placeholder while the finder is open. */
 		placeholder?: string;
 		/**
 		 * A combo or sequence that opens the palette straight on the finder, e.g. `"t"`, listed in
-		 * the help sheet under `title`.
+		 * the help sheet under its name.
 		 */
 		shortcut?: string;
 		/** Every path to search, in the order shown before anything is typed. */
@@ -171,8 +181,8 @@ export namespace CommandPalette {
 		href: string;
 		/** How many matches to list at once. @default 50 */
 		limit?: number;
-		/** The glyph before each path. @default a file icon */
-		icon?: RemixNode;
+		/** The glyph before each path, such as a file icon. */
+		children?: RemixNode;
 	}
 
 	/** Props for {@link CommandPalette.Trigger}. */
@@ -217,24 +227,25 @@ function Hint(handle: Handle<{ keys: string }>) {
  * @returns The render function producing the palette.
  * @example
  * <CommandPalette id="palette" labels={labels} recent={["go-monitors"]}>
- * 	<CommandPalette.Group heading="Navigation">
- * 		<CommandPalette.Item id="go-monitors" label="Go to Monitors" href="/monitors" shortcut="g m">
- * 			<CommandPalette.ItemTitle>Go to Monitors</CommandPalette.ItemTitle>
- * 		</CommandPalette.Item>
- * 	</CommandPalette.Group>
- * </CommandPalette>
- * @example
- * <CommandPalette id="palette" labels={labels}>
- * 	<CommandPalette.Item id="go-file" label="Go to File" page="files">
- * 		<CommandPalette.ItemTitle>Go to File</CommandPalette.ItemTitle>
- * 	</CommandPalette.Item>
- * 	<CommandPalette.Finder id="files" title="Go to File" shortcut="t" paths={tree.paths} href="/blob/main/{path}" />
+ * 	<CommandPalette.List>
+ * 		<CommandPalette.Recent>Recent</CommandPalette.Recent>
+ * 		<CommandPalette.Group>
+ * 			<CommandPalette.GroupHeading>Navigation</CommandPalette.GroupHeading>
+ * 			<CommandPalette.Item id="go-monitors" label="Go to Monitors" href="/monitors" shortcut="g m">
+ * 				<CommandPalette.ItemTitle>Go to Monitors</CommandPalette.ItemTitle>
+ * 			</CommandPalette.Item>
+ * 		</CommandPalette.Group>
+ * 	</CommandPalette.List>
+ * 	<CommandPalette.Empty>
+ * 		<CommandPalette.EmptyTitle>No commands match <CommandPalette.Query /></CommandPalette.EmptyTitle>
+ * 	</CommandPalette.Empty>
  * </CommandPalette>
  */
-export function CommandPalette(handle: Handle<CommandPalette.Props>) {
+export function CommandPalette(handle: Handle<CommandPalette.Props, CommandPalette.Context>) {
 	return () => {
 		let { id, labels, shortcut, recent, remember, children, mix, ...rest } = handle.props;
 		let listId = `${id}-list`;
+		handle.context.set({ listId, title: labels.title });
 
 		return (
 			<Modal
@@ -321,20 +332,7 @@ export function CommandPalette(handle: Handle<CommandPalette.Props>) {
 					</button>
 				</div>
 
-				<Command.List id={listId} aria-label={labels.title} mix={[grow(), maxBs("none"), pbs(2)]}>
-					<div role="group" hidden data-palette-recent aria-label={labels.recent}>
-						<GroupHeading>{labels.recent}</GroupHeading>
-						<div data-palette-recent-items />
-					</div>
-					{children}
-				</Command.List>
-
-				<Command.Empty hidden>
-					<p mix={[m(0), fg("neutral.emphasis")]}>
-						{labels.noResults} “<span data-palette-query />”
-					</p>
-					{labels.noResultsHint ? <p mix={[m(0), mbs(1)]}>{labels.noResultsHint}</p> : null}
-				</Command.Empty>
+				{children}
 
 				<div role="status" data-palette-status mix={[visuallyHidden()]} />
 
@@ -350,36 +348,168 @@ export function CommandPalette(handle: Handle<CommandPalette.Props>) {
 	};
 }
 
-/** Renders a group's muted Title Case heading. */
-function GroupHeading(handle: Handle<{ id?: string; children: RemixNode }>) {
-	return () => (
-		<div
-			id={handle.props.id}
-			aria-hidden={handle.props.id === undefined ? "true" : undefined}
-			mix={[pi(2), pbs(2), pbe(1), text("xs"), weight("medium"), fg("neutral.muted")]}
-		>
-			{handle.props.children}
-		</div>
-	);
+/** The muted Title Case heading style a group and the Recent group share. */
+function groupHeadingMix() {
+	return [pi(2), pbs(2), pbe(1), text("xs"), weight("medium"), fg("neutral.muted")];
 }
 
 /**
- * Renders a titled group of commands, hidden by the island while none of its commands match.
+ * The palette's command list, named by the dialog's title and controlled by its search field:
+ * write the {@link CommandPalette.Recent} group, the {@link CommandPalette.Group}s, loose items
+ * and {@link CommandPalette.Page}s inside, in the order shown.
+ *
+ * @param handle Runtime handle carrying the list's props.
+ * @returns The render function producing the list.
+ */
+CommandPalette.List = function CommandPaletteList(handle: Handle<Omit<Command.ListProps, "id">>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let palette = handle.context.get(CommandPalette) as CommandPalette.Context | undefined;
+		return (
+			<Command.List
+				id={palette?.listId}
+				aria-label={palette?.title}
+				{...rest}
+				mix={[grow(), maxBs("none"), pbs(2), mix]}
+			/>
+		);
+	};
+};
+
+/**
+ * The commands run lately, filled by the island before anything is typed and hidden once
+ * typing starts; the children are its heading, such as "Recent", which also names the group.
  *
  * @param handle Runtime handle carrying the group's props.
  * @returns The render function producing the group.
- * @example <CommandPalette.Group heading="Monitors">…</CommandPalette.Group>
+ * @example <CommandPalette.Recent>Recent</CommandPalette.Recent>
  */
-CommandPalette.Group = function CommandPaletteGroup(handle: Handle<CommandPalette.GroupProps>) {
+CommandPalette.Recent = function CommandPaletteRecent(handle: Handle<CommandPalette.DivProps>) {
+	let headingId = `palette-recent-${generateUUID()}`;
+	return () => {
+		let { children, ...rest } = handle.props;
+		return (
+			<div {...rest} role="group" hidden data-palette-recent aria-labelledby={headingId}>
+				<div id={headingId} data-slot="command-palette-recent-heading" mix={groupHeadingMix()}>
+					{children}
+				</div>
+				<div data-palette-recent-items />
+			</div>
+		);
+	};
+};
+
+/**
+ * Renders a group of commands, named by its {@link CommandPalette.GroupHeading} and hidden by the
+ * island while none of its commands match.
+ *
+ * @param handle Runtime handle carrying the group's props.
+ * @returns The render function producing the group.
+ * @example
+ * <CommandPalette.Group>
+ * 	<CommandPalette.GroupHeading>Monitors</CommandPalette.GroupHeading>
+ * 	…
+ * </CommandPalette.Group>
+ */
+CommandPalette.Group = function CommandPaletteGroup(
+	handle: Handle<CommandPalette.GroupProps, CommandPalette.GroupContext>,
+) {
 	let headingId = `palette-group-${generateUUID()}`;
 
 	return () => {
-		let { heading, children, ...rest } = handle.props;
+		let { children, ...rest } = handle.props;
+		handle.context.set({ headingId });
 		return (
 			<div {...rest} role="group" aria-labelledby={headingId} data-palette-group>
-				<GroupHeading id={headingId}>{heading}</GroupHeading>
 				{children}
 			</div>
+		);
+	};
+};
+
+/**
+ * A group's muted Title Case heading, e.g. "Navigation", which names the group and the help
+ * sheet's section for its shortcuts.
+ *
+ * @param handle Runtime handle carrying the heading's props.
+ * @returns The render function producing the heading.
+ */
+CommandPalette.GroupHeading = function CommandPaletteGroupHeading(
+	handle: Handle<CommandPalette.DivProps>,
+) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let group = handle.context.get(CommandPalette.Group) as CommandPalette.GroupContext | undefined;
+		return (
+			<div
+				id={group?.headingId}
+				data-slot="command-palette-group-heading"
+				{...rest}
+				mix={mergeMix(groupHeadingMix(), mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * What the palette says when nothing matches, hidden until then: an
+ * {@link CommandPalette.EmptyTitle} quoting the query and an {@link CommandPalette.EmptyHint}.
+ *
+ * @param handle Runtime handle carrying the message's props.
+ * @returns The render function producing the message.
+ */
+CommandPalette.Empty = function CommandPaletteEmpty(handle: Handle<Command.EmptyProps>) {
+	return () => <Command.Empty hidden {...handle.props} />;
+};
+
+/**
+ * The no-results line, such as "No commands match", followed by a {@link CommandPalette.Query}.
+ *
+ * @param handle Runtime handle carrying the host `<p>`'s props.
+ * @returns The render function producing the line.
+ */
+CommandPalette.EmptyTitle = function CommandPaletteEmptyTitle(
+	handle: Handle<CommandPalette.ParagraphProps>,
+) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<p
+				data-slot="command-palette-empty-title"
+				{...rest}
+				mix={mergeMix([m(0), fg("neutral.emphasis")], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * The query the reader typed, in quotes, which the island fills as they type.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the quoted query.
+ */
+CommandPalette.Query = function CommandPaletteQuery(handle: Handle<CommandPalette.ItemPartProps>) {
+	return () => (
+		<span data-slot="command-palette-query" {...handle.props}>
+			“<span data-palette-query />”
+		</span>
+	);
+};
+
+/**
+ * A recovery step under the no-results line, such as "Try a monitor name or “create”".
+ *
+ * @param handle Runtime handle carrying the host `<p>`'s props.
+ * @returns The render function producing the hint.
+ */
+CommandPalette.EmptyHint = function CommandPaletteEmptyHint(
+	handle: Handle<CommandPalette.ParagraphProps>,
+) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<p data-slot="command-palette-empty-hint" {...rest} mix={mergeMix([m(0), mbs(1)], mix)} />
 		);
 	};
 };
@@ -571,17 +701,17 @@ function ItemControl(
  *
  * @param handle Runtime handle carrying the page's props.
  * @returns The render function producing the page.
- * @example <CommandPalette.Page id="teams" title="Switch Team">…</CommandPalette.Page>
+ * @example <CommandPalette.Page id="teams" aria-label="Switch Team">…</CommandPalette.Page>
  */
 CommandPalette.Page = function CommandPalettePage(handle: Handle<CommandPalette.PageProps>) {
 	return () => {
-		let { id, title, placeholder, shortcut, children } = handle.props;
+		let { id, "aria-label": name, placeholder, shortcut, children } = handle.props;
 		return (
 			<div
 				role="group"
-				aria-label={title}
+				aria-label={name}
 				hidden
-				data-palette-title={title}
+				data-palette-title={name}
 				data-palette-placeholder={placeholder}
 				{...{ [PALETTE_PAGE_ATTRIBUTE]: id, [PALETTE_PAGE_SHORTCUT_ATTRIBUTE]: shortcut }}
 			>
@@ -599,7 +729,9 @@ CommandPalette.Page = function CommandPalettePage(handle: Handle<CommandPalette.
  * @param handle Runtime handle carrying the finder's props.
  * @returns The render function producing the finder's page.
  * @example
- * <CommandPalette.Finder id="files" title="Go to File" shortcut="t" paths={tree.paths} href="/blob/main/{path}" />
+ * <CommandPalette.Finder id="files" aria-label="Go to File" shortcut="t" paths={tree.paths} href="/blob/main/{path}">
+ * 	<FileIcon size={14} />
+ * </CommandPalette.Finder>
  * @example
  * <CommandPalette.Item id="go-file" label="Go to File" page="files">
  * 	<CommandPalette.ItemTitle>Go to File</CommandPalette.ItemTitle>
@@ -607,9 +739,18 @@ CommandPalette.Page = function CommandPalettePage(handle: Handle<CommandPalette.
  */
 CommandPalette.Finder = function CommandPaletteFinder(handle: Handle<CommandPalette.FinderProps>) {
 	return () => {
-		let { id, title, placeholder, shortcut, paths, href, limit, icon } = handle.props;
+		let {
+			id,
+			"aria-label": name,
+			placeholder,
+			shortcut,
+			paths,
+			href,
+			limit,
+			children,
+		} = handle.props;
 		return (
-			<CommandPalette.Page id={id} title={title} placeholder={placeholder} shortcut={shortcut}>
+			<CommandPalette.Page id={id} aria-label={name} placeholder={placeholder} shortcut={shortcut}>
 				<div
 					{...{
 						[PALETTE_FINDER_ATTRIBUTE]: paths.join("\n"),
@@ -619,7 +760,7 @@ CommandPalette.Finder = function CommandPaletteFinder(handle: Handle<CommandPale
 					mix={[when("& mark", [bg("transparent"), fg("neutral.emphasis"), weight("semibold")])]}
 				>
 					<template {...{ [PALETTE_FINDER_ROW_ATTRIBUTE]: "" }}>
-						<FinderRow id={`${id}-row`} path="{path}" href="#" icon={icon} />
+						<FinderRow id={`${id}-row`} path="{path}" href="#" icon={children} />
 					</template>
 					<div {...{ [PALETTE_FINDER_RESULTS_ATTRIBUTE]: "" }} />
 				</div>
@@ -659,7 +800,7 @@ function FinderRow(handle: Handle<{ id: string; path: string; href: string; icon
 					]}
 				>
 					<span aria-hidden="true" mix={[hstack({ align: "center" }), fg("neutral.muted")]}>
-						{icon ?? <FileIcon size={14} />}
+						{icon}
 					</span>
 					<span
 						{...{ [PALETTE_FINDER_PATH_ATTRIBUTE]: "" }}

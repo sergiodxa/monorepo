@@ -421,7 +421,7 @@ Dashboard and workspace components.
   pointer-positioned menu.
 - `PageHeader` — a screen's `.Crumbs`/`.Parent`, `.Title`, `.Status`, `.Description`, `.Actions` and `.Tabs`; tabs that overflow fold into a More menu.
 - `ProfilePicker` — a shared account's "who is using this?" `.Title`, `.Profiles` grid and `.Footer`; each `.Profile` (`.Avatar`, `.Name`) is a submit button.
-- `CommandPalette` — a ⌘K command list of `.Item`s built from `.ItemIcon`, `.ItemTitle` and `.ItemDescription`; `CommandPalette.Finder` is a fuzzy file finder page.
+- `CommandPalette` — a ⌘K `.List` of `.Recent`, `.Group`s (`.GroupHeading`) and `.Item`s (`.ItemIcon`, `.ItemTitle`, `.ItemDescription`), then an `.Empty` quoting the `.Query`; `CommandPalette.Finder` is a fuzzy file finder page.
 - `FilterMenu` — a `.Trigger` and a `.Popover` of `.Title`, `.List` (links, radios or checkboxes, posted as a form on close) and `.Footer`.
 - `CheckRuns`, `MergeBox` — a commit's checks summarised by state, and a merge box of `.Row`s
   then a `.Control` (or a settled `.Outcome`) that says why it is blocked.
