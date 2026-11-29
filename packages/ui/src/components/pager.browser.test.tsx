@@ -197,6 +197,31 @@ describe("Pager", () => {
 		expect(getComputedStyle(caption).fontSize).toBe("12px");
 	});
 
+	test("gives both links one height when one title wraps, and centres the status", () => {
+		let nav = mount(
+			<Pager mix={[raw({ "--ui-pager-link-inline-size": "100%" })]}>
+				<Pager.Previous href="/posts/one">
+					<Pager.Caption>Older</Pager.Caption>
+					<Pager.Label>A short title</Pager.Label>
+				</Pager.Previous>
+				<Pager.Status>2 of 4</Pager.Status>
+				<Pager.Next href="/posts/three">
+					<Pager.Caption>Newer</Pager.Caption>
+					<Pager.Label>A much longer title that has to wrap onto a second line here</Pager.Label>
+				</Pager.Next>
+			</Pager>,
+			700,
+		);
+		let previous = link(nav, "previous")!.getBoundingClientRect();
+		let next = link(nav, "next")!.getBoundingClientRect();
+		let status = nav.querySelector('[data-slot="pager-status"]')!.getBoundingClientRect();
+
+		expect(next.height).toBeGreaterThan(50);
+		expect(previous.height).toBeCloseTo(next.height, 0);
+		expect(previous.top).toBeCloseTo(next.top, 0);
+		expect(status.top + status.height / 2).toBeCloseTo(next.top + next.height / 2, 0);
+	});
+
 	test("restyles the links, caption and status from custom properties set on the root", () => {
 		let nav = mount(
 			<Pager

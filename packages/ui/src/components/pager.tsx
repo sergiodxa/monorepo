@@ -146,7 +146,7 @@ export function Pager(handle: Handle<Pager.Props, Pager.Context>) {
 				<div
 					data-slot="pager-row"
 					mix={[
-						raw({ display: "grid", alignItems: "center" }),
+						raw({ display: "grid", alignItems: "stretch" }),
 						...placed(
 							layout,
 							{ gridTemplateColumns: "minmax(0, 1fr) auto minmax(0, 1fr)", gap: "1rem" },
@@ -187,7 +187,7 @@ Pager.Previous = function PagerPrevious(handle: Handle<Pager.LinkProps>) {
 				<ArrowLeftIcon size={16} mix={mirrored()} />
 				<span
 					data-slot="pager-text"
-					mix={[vstack({ align: "start" }), raw({ minInlineSize: "0" })]}
+					mix={[vstack({ align: "start" }), raw({ minInlineSize: "0", textWrap: "balance" })]}
 				>
 					{children}
 				</span>
@@ -221,7 +221,10 @@ Pager.Next = function PagerNext(handle: Handle<Pager.LinkProps>) {
 					mix,
 				)}
 			>
-				<span data-slot="pager-text" mix={[vstack({ align: "end" }), raw({ minInlineSize: "0" })]}>
+				<span
+					data-slot="pager-text"
+					mix={[vstack({ align: "end" }), raw({ minInlineSize: "0", textWrap: "balance" })]}
+				>
 					{children}
 				</span>
 				<ArrowRightIcon size={16} mix={mirrored()} />
@@ -285,7 +288,10 @@ Pager.Status = function PagerStatus(handle: Handle<Pager.SpanProps>) {
 				{...rest}
 				mix={mergeMix(
 					[
-						raw({ color: "var(--ui-pager-status-fg, var(--ui-neutral-fg-muted))" }),
+						raw({
+							color: "var(--ui-pager-status-fg, var(--ui-neutral-fg-muted))",
+							alignSelf: "center",
+						}),
 						text("sm"),
 						textAlign("center"),
 						...placed(layout, { gridColumn: "2" }, { gridColumn: "1 / -1" }),
