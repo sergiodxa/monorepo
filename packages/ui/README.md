@@ -322,6 +322,7 @@ Landing bands, composition craft and animated visuals. Every piece imports from
 - `Bento`, `Bento.Cell`, `Bento.Media` — cards or a hairline mosaic in equal columns.
 - `StepList` — numbered steps or a `timeline` from parts (`.Item`, `.Title`, `.Body`, `.Meta`, `.Media`).
 - `AnnouncementChip`, `AccentText` — announcement label; marked phrase inside a headline (`color` | `swash` | `highlight`).
+- `RotatingText` — a headline word cycling through `items`, each drawn by its render function, settling on the first.
 
 ### Docs (`@sdxc/ui/docs`)
 

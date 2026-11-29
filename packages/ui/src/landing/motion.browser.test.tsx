@@ -103,7 +103,10 @@ describe("RotatingText", () => {
 	test("is as wide as its widest word and reads every word to assistive technology", () => {
 		let host = mount(
 			<p>
-				Status pages for <RotatingText words={["teams", "agencies", "platform companies"]} />
+				Status pages for{" "}
+				<RotatingText items={["teams", "agencies", "platform companies"]}>
+					{(word) => word}
+				</RotatingText>
 			</p>,
 		);
 		let words = [...host.querySelectorAll<HTMLElement>('[data-slot="rotating-text-word"]')];
@@ -119,12 +122,43 @@ describe("RotatingText", () => {
 
 	test("shows the first word only when motion is reduced", async () => {
 		await prefersReducedMotion();
-		let host = mount(<RotatingText words={["teams", "agencies"]} />);
+		let host = mount(<RotatingText items={["teams", "agencies"]}>{(word) => word}</RotatingText>);
 		let [first, second] = host.querySelectorAll<HTMLElement>('[data-slot="rotating-text-word"]');
 
 		expect(getComputedStyle(first!).animationName).toBe("none");
 		expect(getComputedStyle(first!).opacity).toBe("1");
 		expect(getComputedStyle(second!).opacity).toBe("0");
+	});
+});
+
+describe("RotatingText items", () => {
+	test("draws every item through the render function, typed from the list", () => {
+		let host = mount(
+			<RotatingText
+				items={[
+					{ id: "a", name: "teams" },
+					{ id: "b", name: "agencies" },
+				]}
+				label="teams, agencies"
+			>
+				{(audience, index) => (
+					<em key={audience.id} data-index={index}>
+						{audience.name}
+					</em>
+				)}
+			</RotatingText>,
+		);
+		let drawn = [...host.querySelectorAll('[data-slot="rotating-text-word"] > em')];
+
+		expect(drawn.map((word) => word.textContent)).toEqual(["teams", "agencies"]);
+		expect(drawn.map((word) => word.getAttribute("data-index"))).toEqual(["0", "1"]);
+	});
+
+	test("renders an empty slot for an empty list", () => {
+		let host = mount(<RotatingText items={[]}>{() => "never"}</RotatingText>);
+
+		expect(host.querySelectorAll('[data-slot="rotating-text-word"]')).toHaveLength(0);
+		expect(host.textContent).not.toContain("never");
 	});
 });
 

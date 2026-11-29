@@ -31,9 +31,11 @@ export namespace RotatingText {
 	/**
 	 * Props accepted by {@link RotatingText}.
 	 */
-	export interface Props extends TagProps<"span"> {
+	export interface Props<T> extends Omit<TagProps<"span">, "children"> {
 		/** The alternatives, first one first; two to six read well. */
-		words: RemixNode[];
+		items: readonly T[];
+		/** Draws one alternative; the view stacks each result in the shared slot. */
+		children: (item: T, index: number) => RemixNode;
 		/** Seconds each word holds. Defaults to {@link DEFAULT_INTERVAL}. */
 		interval?: number;
 		/**
@@ -42,8 +44,8 @@ export namespace RotatingText {
 		 */
 		iterations?: number | "infinite";
 		/**
-		 * What assistive technology reads in the word's place. Defaults to the words
-		 * joined with commas, so a listener hears every alternative.
+		 * What assistive technology reads in the word's place. Defaults to the string
+		 * items joined with commas, so a listener hears every alternative.
 		 */
 		label?: string;
 	}
@@ -57,23 +59,23 @@ export namespace RotatingText {
  * @param handle Runtime handle carrying the host `<span>`'s props.
  * @returns The render function producing the word's markup.
  * @example
- * <h1>Status pages for <RotatingText words={["startups", "agencies", "platforms"]} /></h1>
+ * <h1>Status pages for <RotatingText items={["startups", "agencies"]}>{(word) => word}</RotatingText></h1>
  */
-export function RotatingText(handle: Handle<RotatingText.Props>) {
+export function RotatingText<T>(handle: Handle<RotatingText.Props<T>>) {
 	return () => {
-		let { interval, iterations, label, mix, words, ...rest } = handle.props;
-		let count = Math.max(words.length, 1);
+		let { children, interval, iterations, items, label, mix, ...rest } = handle.props;
+		let count = Math.max(items.length, 1);
 		let hold = interval ?? DEFAULT_INTERVAL;
 		let passes = iterations ?? DEFAULT_ITERATIONS;
-		let spoken = label ?? words.filter((word) => typeof word === "string").join(", ");
+		let spoken = label ?? items.filter((item) => typeof item === "string").join(", ");
 
 		return (
 			<span {...rest} data-slot="rotating-text" mix={mergeMix(host(), mix)}>
 				{spoken ? <span mix={[visuallyHidden()]}>{spoken}</span> : null}
 				<span aria-hidden={spoken ? "true" : undefined} mix={[stack(count, hold, passes)]}>
-					{words.map((word, index) => (
+					{items.map((item, index) => (
 						<span key={index} data-slot="rotating-text-word" style={`--i: ${index}`}>
-							{word}
+							{children(item, index)}
 						</span>
 					))}
 				</span>
