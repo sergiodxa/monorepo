@@ -826,11 +826,10 @@ about which tag names are registered, and escaping `{%` covers annotations and v
 at once. A variable resolved to the text `{% $9 %}` writes as `\{% $9 %}`, and a text
 node holding `<callout>` writes as `\<callout>`, so the next parse reads the same tree.
 
-Two normalizers never agree by accident, and the repository already has one: `vp fmt`
-formats every content file. So the serializer's output is a fixed point of the formatter,
-and that is a test, not a claim — formatting `Markdown.stringify(Markdown.parse(file))`
-for each of the thirty-six files changes nothing. A file written back through this package
-and then formatted by the repository stays written.
+Writing back is idempotent, and that is a test, not a claim: for every markdown file the
+applications serve, parsing `Markdown.stringify(Markdown.parse(file))` and writing it again
+yields the same text. A document read and written back any number of times settles after
+the first write.
 
 Given `{ frontmatter }`, `Markdown.stringify` writes the block through `@sdxc/yaml`'s
 `stringify` and prepends it, so a document read, transformed, and written back comes out
