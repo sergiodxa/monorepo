@@ -24,12 +24,6 @@ import {
 import "../reset.css";
 import "../theme.css";
 
-const LABELS: SplitView.Labels = {
-	resizeSidebar: "Resize folders",
-	resizeList: "Resize conversations",
-	back: "Inbox",
-};
-
 /** Forty conversations, the twentieth selected. */
 const CONVERSATIONS = Array.from({ length: 40 }, (_, index) => index + 1);
 
@@ -52,16 +46,24 @@ function Inbox(handle: { props: InboxProps }) {
 		return (
 			<SplitView
 				id="inbox"
-				sidebar={
-					sidebar ? (
+				active={active ?? (selected ? "detail" : "list")}
+				frame={frame}
+				layout={layout}
+				keys={keys}
+				scrollKey={scrollKey}
+			>
+				{sidebar ? (
+					<SplitView.Sidebar resizeLabel="Resize folders">
 						<nav aria-label="Folders">
 							<SplitViewToggle viewId="inbox" pane="sidebar" label="Toggle folders" />
 							<a href="#folder-open">Open</a>
 						</nav>
-					) : undefined
-				}
-				rail={<span data-testid="rail">R</span>}
-				list={
+						<SplitView.Rail>
+							<span data-testid="rail">R</span>
+						</SplitView.Rail>
+					</SplitView.Sidebar>
+				) : null}
+				<SplitView.List resizeLabel="Resize conversations">
 					<ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
 						{CONVERSATIONS.map((n) => (
 							<li key={n}>
@@ -76,17 +78,18 @@ function Inbox(handle: { props: InboxProps }) {
 							</li>
 						))}
 					</ul>
-				}
-				detail={selected ? <article>Conversation {selected}</article> : null}
-				empty={<p>No conversation selected</p>}
-				active={active}
-				backHref="#inbox"
-				frame={frame}
-				layout={layout}
-				keys={keys}
-				scrollKey={scrollKey}
-				labels={LABELS}
-			/>
+				</SplitView.List>
+				<SplitView.Detail>
+					<SplitView.Back href="#inbox">Inbox</SplitView.Back>
+					{selected ? (
+						<article>Conversation {selected}</article>
+					) : (
+						<SplitView.Empty>
+							<p>No conversation selected</p>
+						</SplitView.Empty>
+					)}
+				</SplitView.Detail>
+			</SplitView>
 		);
 	};
 }
@@ -390,6 +393,13 @@ describe("SplitView", () => {
 		pane("list").querySelector<HTMLAnchorElement>('[aria-current="page"]')!.focus();
 		await userEvent.keyboard("j");
 		expect(location.hash).toBe("#sel-4");
+	});
+
+	test("a pane rendered alone takes its ids from the default view id", () => {
+		let host = document.createElement("div");
+		document.body.appendChild(host);
+		mounted.push(render(<SplitView.Empty>Nothing</SplitView.Empty>, { container: host }));
+		expect(host.querySelector('[data-slot="split-view-empty"]')?.textContent).toBe("Nothing");
 	});
 
 	test("aims the back link at the frame it is given", () => {

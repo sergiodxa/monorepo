@@ -17,7 +17,7 @@ import { container, flex, gap, inlineFlex, items, justify, relative, shrink } fr
 import { bs, is, m, p, pi } from "@sdxc/u/size";
 import { before, focusVisible, hover, when } from "@sdxc/u/state";
 import { text, weight } from "@sdxc/u/typography";
-import { clientEntry } from "remix/component";
+import { Fragment, clientEntry } from "remix/component";
 
 import { hitArea } from "../styles/hit-area.js";
 
@@ -41,6 +41,9 @@ export {
 /** Container the view names; every pane's layout answers its width. */
 const CONTAINER = "ui-split-view" as const;
 
+/** The pane a narrow view shows when `active` is left unset. */
+const DEFAULT_ACTIVE: SplitView.Pane = "list";
+
 /** Where j/k answer when `keys` is left unset. */
 const DEFAULT_KEY_SCOPE: SplitViewKeyScope = "page";
 
@@ -57,8 +60,11 @@ function whileRoot<Attribute extends string>(
 	return `:where([data-split-view]${attribute}) > [data-resizable-group] > &`;
 }
 
+/** Selects a sidebar's rail by the marker the sidebar owns. */
+const RAIL = "[data-split-rail]";
+
 /**
- * Prop types for {@link SplitView}.
+ * Prop types for {@link SplitView} and its parts.
  */
 export namespace SplitView {
 	/** A pane of the view. */
@@ -67,38 +73,16 @@ export namespace SplitView {
 	/** The remembered layout {@link readSplitViewLayout} reads from the request's cookie. */
 	export type Layout = SplitViewLayout;
 
-	/** Every string the view announces. */
-	export interface Labels {
-		/** The sidebar divider's name, such as "Resize folders". */
-		resizeSidebar?: string;
-		/** The list divider's name, such as "Resize conversations". */
-		resizeList: string;
-		/** The detail's back link below 48rem, such as "Conversations". */
-		back: string;
-	}
-
-	/** Every native `<div>` attribute, plus the panes and how they are laid out. */
+	/** Every native `<div>` attribute, plus how the panes are laid out; its children are the panes. */
 	export interface Props extends Omit<TagProps<"div">, "id"> {
 		/** The view's id; its panes take `${id}-sidebar`, `${id}-list` and `${id}-detail`. */
 		id: string;
-		/** Folders, views, filters: omit it for a two-pane list + detail. */
-		sidebar?: RemixNode;
-		/** What the sidebar shows collapsed to its rail, such as its icons alone. */
-		rail?: RemixNode;
-		/** The list of records, each link carrying `data-split-view-item`. */
-		list: RemixNode;
-		/** The selected record, or nothing while none is selected. */
-		detail?: RemixNode;
-		/** Shown in the detail pane while nothing is selected. */
-		empty?: RemixNode;
 		/**
 		 * The pane this route shows below 48rem.
 		 *
-		 * @default detail ? "detail" : "list"
+		 * @default "list"
 		 */
 		active?: Pane;
-		/** The list's URL; below 48rem the detail links back to it. */
-		backHref?: string;
 		/** The named frame the back link loads into (`data-rmx-target`), for a view inside one. */
 		frame?: string;
 		/** The remembered split, from {@link readSplitViewLayout}. */
@@ -125,8 +109,42 @@ export namespace SplitView {
 		 * @default location.pathname
 		 */
 		scrollKey?: string;
-		labels: Labels;
 	}
+
+	/** What the view shares with its panes. */
+	export interface Context {
+		id: string;
+		frame?: string;
+		layout?: Layout;
+	}
+
+	/** Props accepted by {@link SplitView.Sidebar}; its children are its content and a rail. */
+	export interface SidebarProps {
+		/** The divider's accessible name, such as "Resize folders". */
+		resizeLabel: string;
+		children?: RemixNode;
+	}
+
+	/** Every native `<div>` attribute; holds what the sidebar shows collapsed, such as its icons. */
+	export interface RailProps extends TagProps<"div"> {}
+
+	/** Props accepted by {@link SplitView.List}; its children are the records, each link carrying `data-split-view-item`. */
+	export interface ListProps {
+		/** The divider's accessible name, such as "Resize conversations". */
+		resizeLabel: string;
+		children?: RemixNode;
+	}
+
+	/** Props accepted by {@link SplitView.Detail}; its children are the selected record or a {@link SplitView.Empty}. */
+	export interface DetailProps {
+		children?: RemixNode;
+	}
+
+	/** Every native `<a>` attribute; `href` is the list's URL, its text the list's name. */
+	export type BackProps = TagProps<"a">;
+
+	/** Every native `<div>` attribute; holds what the detail shows while nothing is selected. */
+	export interface EmptyProps extends TagProps<"div"> {}
 }
 
 /**
@@ -311,50 +329,45 @@ export const SplitViewKeys: EntryComponent<SplitViewKeysProps> = clientEntry(
 	},
 );
 
+/** The view's settings, or the defaults for a pane rendered alone. */
+function viewContext(handle: Pick<Handle, "context">): SplitView.Context {
+	return (handle.context.get(SplitView) as SplitView.Context | undefined) ?? { id: "split-view" };
+}
+
 /**
- * Renders the view. From 64rem the panes sit side by side; below it the sidebar is a sheet
- * opened by a {@link SplitViewToggle}; below 48rem only the `active` pane shows, and the
- * detail gains a back link. Each pane scrolls on its own and keeps its id for a frame.
+ * Renders the view around the panes it is given, in the order written: a
+ * {@link SplitView.Sidebar}, a {@link SplitView.List} and a {@link SplitView.Detail}. From 64rem
+ * the panes sit side by side; below it the sidebar is a sheet opened by a
+ * {@link SplitViewToggle}; below 48rem only the `active` pane shows.
  *
  * @param handle Runtime handle carrying the root `<div>`'s props.
  * @returns The render function producing the view's markup.
  * @example
- * <SplitView
- * 	id="inbox"
- * 	sidebar={<FolderNav />}
- * 	list={<ConversationList />}
- * 	detail={selected ? <Conversation id={selected} /> : null}
- * 	empty={<Empty title="No conversation selected" />}
- * 	backHref="/inbox"
- * 	layout={readSplitViewLayout(request.headers.get("Cookie"))}
- * 	labels={{ resizeSidebar: "Resize folders", resizeList: "Resize conversations", back: "Inbox" }}
- * />
- * @example
- * <SplitView id="customers" list={<CustomerList />} detail={<Customer />} labels={labels} />
+ * <SplitView id="inbox" active={selected ? "detail" : "list"} layout={readSplitViewLayout(request.headers.get("Cookie"))}>
+ * 	<SplitView.Sidebar resizeLabel="Resize folders"><FolderNav /></SplitView.Sidebar>
+ * 	<SplitView.List resizeLabel="Resize conversations"><ConversationList /></SplitView.List>
+ * 	<SplitView.Detail>
+ * 		<SplitView.Back href="/inbox">Inbox</SplitView.Back>
+ * 		{selected ? <Conversation id={selected} /> : <SplitView.Empty>No conversation selected</SplitView.Empty>}
+ * 	</SplitView.Detail>
+ * </SplitView>
  */
-export function SplitView(handle: Handle<SplitView.Props>) {
+export function SplitView(handle: Handle<SplitView.Props, SplitView.Context>) {
 	return () => {
 		let {
 			id,
-			sidebar,
-			rail,
-			list,
-			detail,
-			empty,
-			active,
-			backHref,
+			active = DEFAULT_ACTIVE,
 			frame,
 			layout,
 			cookie,
 			cookiePath,
 			keys,
 			scrollKey,
-			labels,
+			children,
 			mix,
 			...rest
 		} = handle.props;
-		let hasDetail = detail !== null && detail !== undefined && detail !== false;
-		let ids = { sidebar: `${id}-sidebar`, list: `${id}-list`, detail: `${id}-detail` };
+		handle.context.set({ id, frame, layout });
 
 		return (
 			<div
@@ -364,7 +377,7 @@ export function SplitView(handle: Handle<SplitView.Props>) {
 				data-cookie={cookie ?? SPLIT_VIEW_COOKIE}
 				data-cookie-path={cookiePath}
 				data-collapsed={(layout?.collapsed ?? []).join(" ")}
-				data-active={active ?? (hasDetail ? "detail" : "list")}
+				data-active={active}
 				{...rest}
 				mix={mergeMix(
 					[container(CONTAINER), is("full"), bs("full"), raw({ minBlockSize: 0 })],
@@ -380,116 +393,11 @@ export function SplitView(handle: Handle<SplitView.Props>) {
 						bg("transparent"),
 					]}
 				>
-					{sidebar ? (
-						<SidebarPane id={ids.sidebar} size={layout?.sidebar} rail={rail}>
-							{sidebar}
-						</SidebarPane>
-					) : null}
-					{sidebar ? (
-						<SplitViewHandle
-							pane="sidebar"
-							label={labels.resizeSidebar ?? labels.resizeList}
-							controls={`${ids.sidebar} ${ids.list}`}
-						/>
-					) : null}
-					<Resizable.Panel
-						id={ids.list}
-						data-pane="list"
-						data-resizable-panel
-						data-resizable-min="15"
-						data-resizable-max="60"
-						defaultSize={layout?.list}
-						mix={[
-							raw({
-								flex: "0 0 var(--ui-resizable-panel-size, var(--ui-app-list-width, 20rem))",
-								minInlineSize: "min(16rem, 40%)",
-								maxInlineSize: "none",
-								overscrollBehavior: "contain",
-								[whileRoot('[data-collapsed~="list"]')]: { display: "none" },
-								[whileRoot('[data-collapsed~="detail"]')]: { flex: "1 1 auto" },
-								[SINGLE_QUERY]: {
-									display: "none",
-									flex: "1 1 auto",
-									[whileRoot('[data-active="list"]')]: { display: "block" },
-								},
-							}),
-						]}
-					>
-						{list}
-					</Resizable.Panel>
-					<SplitViewHandle
-						pane="list"
-						label={labels.resizeList}
-						controls={`${ids.list} ${ids.detail}`}
-					/>
-					<Resizable.Panel
-						id={ids.detail}
-						data-pane="detail"
-						data-resizable-panel
-						mix={[
-							raw({
-								display: "flex",
-								flexDirection: "column",
-								flex: "1 1 0",
-								minInlineSize: 0,
-								maxInlineSize: "none",
-								[whileRoot('[data-collapsed~="detail"]')]: { display: "none" },
-								[SINGLE_QUERY]: {
-									display: "none",
-									[whileRoot('[data-active="detail"]')]: { display: "flex" },
-								},
-							}),
-						]}
-					>
-						{backHref ? (
-							<a
-								href={backHref}
-								data-rmx-target={frame}
-								data-slot="split-view-back"
-								mix={[
-									inlineFlex(),
-									items("center"),
-									gap(1.5),
-									m(2),
-									pi(2),
-									bs("2rem"),
-									raw({ alignSelf: "start" }),
-									rounded("md"),
-									text("sm"),
-									weight("medium"),
-									fg("neutral.muted"),
-									hover([fg("neutral.emphasis"), bg("neutral.tint")]),
-									focusVisible(outline({ color: "brand.ring", width: 2, offset: -2 })),
-									raw({ display: "none", [SINGLE_QUERY]: { display: "inline-flex" } }),
-								]}
-							>
-								<ArrowLeftIcon size={16} aria-hidden="true" />
-								{labels.back}
-							</a>
-						) : null}
-						{hasDetail ? (
-							detail
-						) : (
-							<div
-								data-slot="split-view-empty"
-								mix={[
-									flex(),
-									items("center"),
-									justify("center"),
-									p(6),
-									fg("neutral.muted"),
-									text("sm"),
-									raw({ flex: "1 1 auto", textAlign: "center" }),
-								]}
-							>
-								{empty}
-							</div>
-						)}
-					</Resizable.Panel>
+					{children}
 				</Resizable>
 				<SplitViewKeys
-					listId={ids.list}
-					sidebarId={sidebar ? ids.sidebar : undefined}
+					listId={`${id}-list`}
+					sidebarId={`${id}-sidebar`}
 					keys={keys}
 					scrollKey={scrollKey}
 				/>
@@ -498,102 +406,302 @@ export function SplitView(handle: Handle<SplitView.Props>) {
 	};
 }
 
-/** Props {@link SidebarPane} reads. */
-interface SidebarPaneProps {
-	id: string;
-	size?: number;
-	rail?: RemixNode;
-	children: RemixNode;
-}
+/**
+ * The list pane and the divider after it: the records, each link carrying
+ * `data-split-view-item`, scrolling on their own at the remembered width.
+ *
+ * @param handle Runtime handle carrying the pane's props.
+ * @returns The render function producing the pane and its divider.
+ * @example <SplitView.List resizeLabel="Resize conversations"><ConversationList /></SplitView.List>
+ */
+SplitView.List = function SplitViewList(handle: Handle<SplitView.ListProps>) {
+	return () => {
+		let { resizeLabel, children } = handle.props;
+		let { id, layout } = viewContext(handle);
+		return (
+			<>
+				<Resizable.Panel
+					id={`${id}-list`}
+					data-pane="list"
+					data-resizable-panel
+					data-resizable-min="15"
+					data-resizable-max="60"
+					defaultSize={layout?.list}
+					mix={[
+						raw({
+							flex: "0 0 var(--ui-resizable-panel-size, var(--ui-app-list-width, 20rem))",
+							minInlineSize: "min(16rem, 40%)",
+							maxInlineSize: "none",
+							overscrollBehavior: "contain",
+							[whileRoot('[data-collapsed~="list"]')]: { display: "none" },
+							[whileRoot('[data-collapsed~="detail"]')]: { flex: "1 1 auto" },
+							[SINGLE_QUERY]: {
+								display: "none",
+								flex: "1 1 auto",
+								[whileRoot('[data-active="list"]')]: { display: "block" },
+							},
+						}),
+					]}
+				>
+					{children}
+				</Resizable.Panel>
+				<SplitViewHandle pane="list" label={resizeLabel} controls={`${id}-list ${id}-detail`} />
+			</>
+		);
+	};
+};
 
 /**
- * The sidebar pane: a column from 64rem that snaps to `--ui-app-rail-width` when collapsed,
- * and a `popover` sheet `--ui-app-sheet-width` wide below it, which a
- * {@link SplitViewToggle} opens and light dismiss closes.
+ * The detail pane: the selected record, or a {@link SplitView.Empty} while none is selected,
+ * under a {@link SplitView.Back} link that shows below 48rem.
  *
- * @param handle Runtime handle carrying the pane's id, remembered size, rail and content.
- * @returns The render function producing the pane's markup.
+ * @param handle Runtime handle carrying the pane's props.
+ * @returns The render function producing the pane.
+ * @example <SplitView.Detail><Conversation id={selected} /></SplitView.Detail>
  */
-function SidebarPane(handle: Handle<SidebarPaneProps>) {
+SplitView.Detail = function SplitViewDetail(handle: Handle<SplitView.DetailProps>) {
 	return () => {
-		let { id, size, rail, children } = handle.props;
-
+		let { id } = viewContext(handle);
 		return (
 			<Resizable.Panel
-				id={id}
-				popover="auto"
-				data-pane="sidebar"
+				id={`${id}-detail`}
+				data-pane="detail"
 				data-resizable-panel
-				data-resizable-min="10"
-				data-resizable-max="35"
-				defaultSize={size}
 				mix={[
 					raw({
 						display: "flex",
 						flexDirection: "column",
-						position: "static",
-						inset: "auto",
-						margin: 0,
-						padding: 0,
-						border: 0,
-						color: "inherit",
-						background: "transparent",
-						blockSize: "auto",
-						inlineSize: "auto",
-						flex: "0 0 var(--ui-resizable-panel-size, var(--ui-app-sidebar-width, 16rem))",
-						minInlineSize: "min(12rem, 30%)",
+						flex: "1 1 0",
+						minInlineSize: 0,
 						maxInlineSize: "none",
-						maxBlockSize: "none",
-						"& > [data-split-rail]": { display: "none" },
-						[whileRoot('[data-collapsed~="sidebar"]')]: {
-							flexBasis: "var(--ui-app-rail-width, 3.25rem)",
-							minInlineSize: 0,
-							overflow: "hidden",
-						},
-						':where([data-split-view][data-collapsed~="sidebar"]) > [data-resizable-group] > & > [data-split-full]':
-							rail ? { display: "none" } : {},
-						':where([data-split-view][data-collapsed~="sidebar"]) > [data-resizable-group] > & > [data-split-rail]':
-							{
-								display: "block",
-							},
-						[SHEET_QUERY]: {
-							"&:not(:popover-open)": { display: "none" },
-							"&:popover-open": {
-								position: "fixed",
-								insetBlock: 0,
-								insetInlineStart: 0,
-								insetInlineEnd: "auto",
-								inlineSize: "min(var(--ui-app-sheet-width, 18rem), calc(100vw - 3rem))",
-								minInlineSize: 0,
-								blockSize: "100dvh",
-								overflow: "auto",
-								background: "var(--ui-bg, Canvas)",
-								borderInlineEnd: "1px solid var(--ui-neutral-border)",
-								boxShadow: "var(--ui-shadow-xl, 0 20px 25px -5px rgb(0 0 0 / 0.1))",
-							},
-							"&::backdrop": { background: "rgb(0 0 0 / 0.3)" },
-							"& > [data-split-full]": { display: "block" },
-							"& > [data-split-rail]": { display: "none" },
-						},
+						[whileRoot('[data-collapsed~="detail"]')]: { display: "none" },
 						[SINGLE_QUERY]: {
-							':where([data-split-view][data-active="sidebar"]) > [data-resizable-group] > &:not(:popover-open)':
-								{
-									display: "flex",
-									flex: "1 1 auto",
-								},
+							display: "none",
+							[whileRoot('[data-active="detail"]')]: { display: "flex" },
 						},
 					}),
 				]}
 			>
-				{rail ? (
-					<>
-						<div data-split-full>{children}</div>
-						<div data-split-rail>{rail}</div>
-					</>
-				) : (
-					children
-				)}
+				{handle.props.children}
 			</Resizable.Panel>
 		);
 	};
+};
+
+/**
+ * The detail's link back to the list, shown below 48rem where the list and the detail are
+ * separate routes.
+ *
+ * @param handle Runtime handle carrying the link's props.
+ * @returns The render function producing the link.
+ * @example <SplitView.Back href="/inbox">Inbox</SplitView.Back>
+ */
+SplitView.Back = function SplitViewBack(handle: Handle<SplitView.BackProps>) {
+	return () => {
+		let { children, mix, ...rest } = handle.props;
+		let { frame } = viewContext(handle);
+		return (
+			<a
+				data-rmx-target={frame}
+				data-slot="split-view-back"
+				{...rest}
+				mix={mergeMix(
+					[
+						inlineFlex(),
+						items("center"),
+						gap(1.5),
+						m(2),
+						pi(2),
+						bs("2rem"),
+						raw({ alignSelf: "start" }),
+						rounded("md"),
+						text("sm"),
+						weight("medium"),
+						fg("neutral.muted"),
+						hover([fg("neutral.emphasis"), bg("neutral.tint")]),
+						focusVisible(outline({ color: "brand.ring", width: 2, offset: -2 })),
+						raw({ display: "none", [SINGLE_QUERY]: { display: "inline-flex" } }),
+					],
+					mix,
+				)}
+			>
+				<ArrowLeftIcon size={16} aria-hidden="true" />
+				{children}
+			</a>
+		);
+	};
+};
+
+/**
+ * What the detail shows while nothing is selected, centred in muted text.
+ *
+ * @param handle Runtime handle carrying the box's props.
+ * @returns The render function producing the empty state.
+ * @example <SplitView.Empty>Pick a conversation to read it here.</SplitView.Empty>
+ */
+SplitView.Empty = function SplitViewEmpty(handle: Handle<SplitView.EmptyProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="split-view-empty"
+				{...rest}
+				mix={mergeMix(
+					[
+						flex(),
+						items("center"),
+						justify("center"),
+						p(6),
+						fg("neutral.muted"),
+						text("sm"),
+						raw({ flex: "1 1 auto", textAlign: "center" }),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * What the sidebar shows collapsed to its rail, such as its icons alone; the rest of the
+ * sidebar's content hides while it is a rail.
+ *
+ * @param handle Runtime handle carrying the box's props.
+ * @returns The render function producing the rail.
+ * @example <SplitView.Rail><FolderIcons /></SplitView.Rail>
+ */
+SplitView.Rail = function SplitViewRail(handle: Handle<SplitView.RailProps>) {
+	return () => <div data-slot="split-view-rail" {...handle.props} data-split-rail />;
+};
+
+/**
+ * The sidebar pane and the divider after it: a column from 64rem that snaps to
+ * `--ui-app-rail-width` when collapsed, showing its {@link SplitView.Rail} there, and a
+ * `popover` sheet `--ui-app-sheet-width` wide below it, which a {@link SplitViewToggle} opens.
+ *
+ * @param handle Runtime handle carrying the pane's props.
+ * @returns The render function producing the pane and its divider.
+ * @example <SplitView.Sidebar resizeLabel="Resize folders"><FolderNav /><SplitView.Rail><FolderIcons /></SplitView.Rail></SplitView.Sidebar>
+ */
+SplitView.Sidebar = function SplitViewSidebar(handle: Handle<SplitView.SidebarProps>) {
+	return () => {
+		let { resizeLabel, children } = handle.props;
+		let { id, layout } = viewContext(handle);
+		let nodes = flattenParts(children);
+		let rail = nodes.filter((node) => isElementOf(node, SplitView.Rail));
+		let full = nodes.filter((node) => !isElementOf(node, SplitView.Rail));
+		let hasRail = rail.length > 0;
+
+		return (
+			<>
+				<Resizable.Panel
+					id={`${id}-sidebar`}
+					popover="auto"
+					data-pane="sidebar"
+					data-resizable-panel
+					data-resizable-min="10"
+					data-resizable-max="35"
+					defaultSize={layout?.sidebar}
+					mix={[
+						raw({
+							display: "flex",
+							flexDirection: "column",
+							position: "static",
+							inset: "auto",
+							margin: 0,
+							padding: 0,
+							border: 0,
+							color: "inherit",
+							background: "transparent",
+							blockSize: "auto",
+							inlineSize: "auto",
+							flex: "0 0 var(--ui-resizable-panel-size, var(--ui-app-sidebar-width, 16rem))",
+							minInlineSize: "min(12rem, 30%)",
+							maxInlineSize: "none",
+							maxBlockSize: "none",
+							[`& > ${RAIL}`]: { display: "none" },
+							[whileRoot('[data-collapsed~="sidebar"]')]: {
+								flexBasis: "var(--ui-app-rail-width, 3.25rem)",
+								minInlineSize: 0,
+								overflow: "hidden",
+							},
+							':where([data-split-view][data-collapsed~="sidebar"]) > [data-resizable-group] > & > [data-split-full]':
+								hasRail ? { display: "none" } : {},
+							':where([data-split-view][data-collapsed~="sidebar"]) > [data-resizable-group] > & > [data-split-rail]':
+								{
+									display: "block",
+								},
+							[SHEET_QUERY]: {
+								"&:not(:popover-open)": { display: "none" },
+								"&:popover-open": {
+									position: "fixed",
+									insetBlock: 0,
+									insetInlineStart: 0,
+									insetInlineEnd: "auto",
+									inlineSize: "min(var(--ui-app-sheet-width, 18rem), calc(100vw - 3rem))",
+									minInlineSize: 0,
+									blockSize: "100dvh",
+									overflow: "auto",
+									background: "var(--ui-bg, Canvas)",
+									borderInlineEnd: "1px solid var(--ui-neutral-border)",
+									boxShadow: "var(--ui-shadow-xl, 0 20px 25px -5px rgb(0 0 0 / 0.1))",
+								},
+								"&::backdrop": { background: "rgb(0 0 0 / 0.3)" },
+								"& > [data-split-full]": { display: "block" },
+								"& > [data-split-rail]": { display: "none" },
+							},
+							[SINGLE_QUERY]: {
+								':where([data-split-view][data-active="sidebar"]) > [data-resizable-group] > &:not(:popover-open)':
+									{
+										display: "flex",
+										flex: "1 1 auto",
+									},
+							},
+						}),
+					]}
+				>
+					{hasRail ? (
+						<>
+							<div data-split-full>{full}</div>
+							{rail}
+						</>
+					) : (
+						children
+					)}
+				</Resizable.Panel>
+				<SplitViewHandle pane="sidebar" label={resizeLabel} controls={`${id}-sidebar ${id}-list`} />
+			</>
+		);
+	};
+};
+
+/**
+ * Whether a rendered node is an element of the given component.
+ *
+ * @param node Any child the caller wrote.
+ * @param type The component to match.
+ * @returns `true` when `node` is an element whose type is `type`.
+ */
+function isElementOf(node: unknown, type: unknown): node is { props: Record<string, unknown> } {
+	return (
+		typeof node === "object" &&
+		node !== null &&
+		"$rmx" in node &&
+		"type" in node &&
+		node.type === type
+	);
+}
+
+/**
+ * The caller's children as one flat list, through arrays and fragments, so a rail written
+ * inside `<>…</>` is found like a direct child.
+ *
+ * @param node The sidebar's `children`.
+ * @returns Every child in document order.
+ */
+function flattenParts(node: RemixNode): RemixNode[] {
+	if (Array.isArray(node)) return node.flatMap((child: RemixNode) => flattenParts(child));
+	if (isElementOf(node, Fragment)) return flattenParts(node.props.children as RemixNode);
+	return [node];
 }

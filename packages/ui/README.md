@@ -430,7 +430,7 @@ Dashboard and workspace components.
 - `Diff`, `ReviewThread` — a change unified or split with comment links, and a resolvable thread anchored to its lines, built from `.Summary`, `.Excerpt`, `.Comments`, `.Suggestion` and `.Footer` (island `@sdxc/ui/app/diff`).
 - `LogViewer` — a CI job's log by step, with search and timestamps.
 - `Resizable` — split panes.
-- `SplitView` — a list beside a detail pane, each scrolling on its own, with j/k through the list;
+- `SplitView` — `.Sidebar`, `.List` and `.Detail` panes, each scrolling on its own, with j/k through the list;
   `scrollKey` keys the list's remembered scroll (default the pathname), so pages sharing one list
   keep it in place.
 - `ShortcutList` — a `<dl>` of `.Item`s pairing an `.Action` with its `.Keys` caps.
