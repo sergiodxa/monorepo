@@ -12,19 +12,12 @@ import { render } from "remix/component/test";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 
-import type { SaveBarProps } from "./save-bar.js";
-
 import { SaveBar } from "./save-bar.js";
 
 /** Disposes every island the test mounted, detaching its document and window listeners. */
 let cleanups: Array<() => void> = [];
 
-const LABELS: SaveBarProps["labels"] = {
-	message: "Unsaved changes",
-	discard: "Discard",
-	save: "Save",
-	shortcut: "⌘S",
-};
+const LABELS: SaveBar.Props["labels"] = { message: "Unsaved changes" };
 
 /** Mounts a monitor form with the bar inside it and returns the form and its submissions. */
 async function mount(): Promise<{
@@ -41,7 +34,12 @@ async function mount(): Promise<{
 				<option value="60">1 minute</option>
 				<option value="30">30 seconds</option>
 			</select>
-			<SaveBar labels={LABELS} />
+			<SaveBar labels={LABELS}>
+				<SaveBar.Discard>Discard</SaveBar.Discard>
+				<SaveBar.Save>
+					Save <SaveBar.Shortcut>⌘S</SaveBar.Shortcut>
+				</SaveBar.Save>
+			</SaveBar>
 		</form>,
 		{ container: host },
 	);

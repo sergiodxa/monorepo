@@ -31,7 +31,7 @@ export namespace SaveBarSync {
 }
 
 /**
- * Applied to the bar (`[data-slot="save-bar"]`): unhides it while the form's values differ
+ * Applied to the bar (`[data-slot="save-bar"]`) or an element inside it: unhides it while the form's values differ
  * from their baseline, which a submission moves to the submitted values, and ⌘S saves them
  * unless the form's own primary save answers it. `[role="status"]` announces `message`.
  *
@@ -47,7 +47,8 @@ export const saveBarSync: MixinFactory<HTMLElement, [options: SaveBarSync.Option
 	handle.addEventListener("insert", (event) => {
 		controller?.abort();
 		controller = new AbortController();
-		if (options) connect(event.node, options, controller.signal);
+		let bar = event.node.closest<HTMLElement>('[data-slot="save-bar"]') ?? event.node;
+		if (options) connect(bar, options, controller.signal);
 	});
 
 	handle.addEventListener("remove", () => {
