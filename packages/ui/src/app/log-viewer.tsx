@@ -69,22 +69,6 @@ export namespace LogViewer {
 	/** Where a step stands. */
 	export type State = "success" | "failure" | "running" | "queued" | "skipped" | "cancelled";
 
-	/** One step of the job. */
-	export interface Step {
-		/** The step's title in its `<summary>`, such as "Run tests". */
-		name: string;
-		/** Picks the step's icon and opens a failed step by default. */
-		state: State;
-		/** How long it took, already formatted, e.g. "1m 12s". */
-		duration?: string;
-		/** The output so far; `##[group]` markers fold and ANSI codes become toned spans. */
-		lines: LogLine[];
-		/** Starts open; a failed step does by default and every other step starts closed. */
-		open?: boolean;
-		/** Makes the step live: its further lines stream from `src`, and `refresh` reloads the page. */
-		stream?: StreamSource;
-	}
-
 	/** Where a running step's further lines come from. */
 	export interface StreamSource {
 		/**
@@ -122,10 +106,8 @@ export namespace LogViewer {
 		refresh: string;
 	}
 
-	/** Props for {@link LogViewer}. */
-	export interface Props extends Omit<TagProps<"section">, "children"> {
-		/** The job's steps in run order; each becomes one collapsible section. */
-		steps: Step[];
+	/** Props for {@link LogViewer}; the children are its {@link LogViewer.Step}s in run order. */
+	export interface Props extends TagProps<"section"> {
 		/** A line's link, e.g. `(step, n) => "#step:" + step + ":" + n`; its fragment becomes the line's id. */
 		lineHref: (step: number, n: number) => string;
 		/** Draws each line's time beside its number. */
@@ -136,17 +118,28 @@ export namespace LogViewer {
 		labels: Labels;
 	}
 
-	/** Props for {@link LogViewer.Stream}. */
-	export interface StreamProps {
-		/** The step's position in the job, from 1, as `lineHref` receives it. */
-		index: number;
-		/** The running step, with the stream its further lines come from. */
-		step: Step & { stream: StreamSource };
-		/** The viewer's `lineHref`, so streamed lines link like drawn ones. */
+	/** What the viewer hands its steps. */
+	export interface Context {
 		lineHref: (step: number, n: number) => string;
-		/** The viewer's strings. */
 		labels: Labels;
 	}
+
+	/** Every native `<details>` attribute, plus the step's place, state and output. */
+	export interface StepProps extends Omit<TagProps<"details">, "open"> {
+		/** The step's position in the job, from 1, as `lineHref` receives it. */
+		index: number;
+		/** Picks the step's icon and opens a failed step by default. */
+		state: State;
+		/** The output so far; `##[group]` markers fold and ANSI codes become toned spans. */
+		lines: readonly LogLine[];
+		/** Starts open; a failed or live step does by default and every other step starts closed. */
+		open?: boolean;
+		/** Makes the step live: its further lines stream from `src`, and `refresh` reloads the page. */
+		stream?: StreamSource;
+	}
+
+	/** Every native `<span>` attribute. */
+	export interface SpanProps extends TagProps<"span"> {}
 
 	/** Props for {@link LogViewerController}; plain data, since they cross into the browser. */
 	export type ControllerProps = LogViewerBehavior.Options;
@@ -356,110 +349,6 @@ function StateIcon(handle: Handle<{ state: LogViewer.State; label: string }>) {
 	};
 }
 
-/** Props {@link LogStep} reads. */
-interface LogStepProps {
-	index: number;
-	step: LogViewer.Step;
-	lineHref: (step: number, n: number) => string;
-	labels: LogViewer.Labels;
-}
-
-/**
- * One step as a `<details>`: a summary row (chevron, state, name, duration) that sticks to the
- * top of the log while the step is open, then its lines. A live step adds the container its
- * streamed lines land in and the no-script Refresh link.
- */
-function LogStep(handle: Handle<LogStepProps>) {
-	return () => {
-		let { index, step, lineHref, labels } = handle.props;
-		let open = step.open ?? (step.state === "failure" || step.stream !== undefined);
-		let nodes = buildLogTree(step.lines);
-		let last = step.lines.at(-1)?.n ?? 0;
-		let live = step.stream;
-		return (
-			<details
-				data-log-step={index}
-				data-state={step.state}
-				open={open}
-				{...(live
-					? {
-							"data-log-stream": live.src,
-							"data-log-next": String(last + 1),
-							"data-log-href": lineHref(index, LOG_LINE_PLACEHOLDER),
-							"data-stream-pending": "",
-						}
-					: {})}
-				mix={[
-					raw({ borderBlockEnd: "1px solid var(--ui-neutral-border)" }),
-					when("&:last-child", raw({ borderBlockEnd: "none" })),
-				]}
-			>
-				<summary
-					mix={[
-						raw({
-							display: "flex",
-							alignItems: "center",
-							gap: "0.5rem",
-							minBlockSize: "2.5rem",
-							paddingInline: "0.75rem",
-							listStyle: "none",
-							cursor: "pointer",
-							fontFamily: "var(--ui-font-sans, system-ui, sans-serif)",
-							"&::-webkit-details-marker": { display: "none" },
-						}),
-						text("sm"),
-						hover(raw({ backgroundColor: "var(--ui-neutral-bg-tint-hover)" })),
-						focusVisible(outline({ color: "brand.ring", offset: -2, width: 2 })),
-						when(
-							":is(details[open]) > &",
-							raw({
-								position: "sticky",
-								insetBlockStart: "0",
-								zIndex: "1",
-								backgroundColor: "var(--ui-log-viewer-surface, var(--ui-bg, Canvas))",
-								borderBlockEnd: "1px solid var(--ui-neutral-border)",
-							}),
-						),
-						when(
-							":is(details[open]) > & [data-slot=log-step-chevron]",
-							raw({ transform: "rotate(90deg)" }),
-						),
-					]}
-				>
-					<ChevronRightIcon
-						size={14}
-						aria-hidden="true"
-						data-slot="log-step-chevron"
-						mix={[
-							raw({ flexShrink: "0" }),
-							motionSafe(raw({ transition: "transform 150ms ease" })),
-							fg("neutral.muted"),
-						]}
-					/>
-					<StateIcon state={step.state} label={labels.states[step.state]} />
-					<span data-slot="log-step-name" mix={[raw({ flex: "1 1 auto", minInlineSize: "0" })]}>
-						{step.name}
-					</span>
-					{step.duration ? (
-						<span mix={[fg("neutral.muted"), text("xs"), tabularNums()]}>{step.duration}</span>
-					) : null}
-				</summary>
-				<div data-slot="log-step-body" mix={[raw({ paddingBlock: "0.25rem 0.5rem" })]}>
-					<LogNodes nodes={nodes} href={(n) => lineHref(index, n)} />
-					{live ? <div data-log-live /> : null}
-				</div>
-				{live ? (
-					<p data-log-refresh mix={[raw({ margin: "0", padding: "0 0.75rem 0.5rem" }), text("sm")]}>
-						<a href={live.refresh} mix={[fg("brand")]}>
-							{labels.refresh}
-						</a>
-					</p>
-				) : null}
-			</details>
-		);
-	};
-}
-
 /**
  * Every line is in the page from the start, so find-in-page and line links work without script;
  * mapping `@sdxc/ui/app/log-viewer` runs {@link LogViewerController} for search, streaming and
@@ -468,12 +357,18 @@ function LogStep(handle: Handle<LogStepProps>) {
  * @param handle Runtime handle carrying the viewer's props.
  * @returns The render function producing the viewer.
  * @example
- * <LogViewer steps={job.steps} lineHref={(step, n) => `#step:${step}:${n}`} timestamps={ts} timestampsHref={ts ? "?" : "?ts=1"} labels={labels} />
+ * <LogViewer lineHref={(step, n) => `#step:${step}:${n}`} timestamps={ts} timestampsHref={ts ? "?" : "?ts=1"} labels={labels}>
+ * 	{job.steps.map((step, index) => (
+ * 		<LogViewer.Step key={index} index={index + 1} state={step.state} lines={step.lines}>
+ * 			<LogViewer.StepName>{step.name}</LogViewer.StepName>
+ * 		</LogViewer.Step>
+ * 	))}
+ * </LogViewer>
  */
-export function LogViewer(handle: Handle<LogViewer.Props>) {
+export function LogViewer(handle: Handle<LogViewer.Props, LogViewer.Context>) {
 	return () => {
 		let {
-			steps,
+			children,
 			lineHref,
 			timestamps = false,
 			timestampsHref,
@@ -481,6 +376,7 @@ export function LogViewer(handle: Handle<LogViewer.Props>) {
 			mix,
 			...rest
 		} = handle.props;
+		handle.context.set({ lineHref, labels });
 		return (
 			<section
 				data-slot="log-viewer"
@@ -556,18 +452,7 @@ export function LogViewer(handle: Handle<LogViewer.Props>) {
 						focusVisible(outline({ color: "brand.ring", offset: -2, width: 2 })),
 					]}
 				>
-					{steps.map((step, position) =>
-						step.stream ? (
-							<LogViewer.Stream
-								index={position + 1}
-								step={step as LogViewer.StreamProps["step"]}
-								lineHref={lineHref}
-								labels={labels}
-							/>
-						) : (
-							<LogStep index={position + 1} step={step} lineHref={lineHref} labels={labels} />
-						),
-					)}
+					{children}
 				</div>
 				<button
 					type="button"
@@ -607,16 +492,147 @@ export function LogViewer(handle: Handle<LogViewer.Props>) {
 }
 
 /**
- * Renders the step the viewer draws for a running step: the lines so far, then each line the
- * stream answers appended in place while the log follows its tail. Without script, or when the
- * stream fails or ends, it offers a Refresh link to the page instead.
+ * One step as a `<details>`: a summary row (chevron, state, then its {@link LogViewer.StepName}
+ * and {@link LogViewer.StepDuration}) that sticks to the top of the log while open, then its lines.
+ * A `stream` makes it live: further lines append in place, and a Refresh link stands in without script.
  *
- * @param handle Runtime handle carrying the step and its stream.
- * @returns The render function producing the live step.
- * @example <LogViewer.Stream index={4} step={{ ...step, stream: { src: "/runs/7/steps/4/log?after=120", refresh: "/runs/7" } }} lineHref={href} labels={labels} />
+ * @param handle Runtime handle carrying the step's props.
+ * @returns The render function producing the step.
+ * @example
+ * <LogViewer.Step index={1} state="failure" lines={step.lines}>
+ * 	<LogViewer.StepName>Run tests</LogViewer.StepName>
+ * 	<LogViewer.StepDuration>1m 12s</LogViewer.StepDuration>
+ * </LogViewer.Step>
  */
-LogViewer.Stream = function LogViewerStream(handle: Handle<LogViewer.StreamProps>) {
-	return () => <LogStep {...handle.props} />;
+LogViewer.Step = function LogViewerStep(handle: Handle<LogViewer.StepProps>) {
+	return () => {
+		let { index, state, lines, open, stream: live, children, mix, ...rest } = handle.props;
+		let viewer = handle.context.get(LogViewer) as LogViewer.Context | undefined;
+		let lineHref = viewer?.lineHref ?? ((step: number, n: number) => `#step:${step}:${n}`);
+		let isOpen = open ?? (state === "failure" || live !== undefined);
+		let nodes = buildLogTree(lines);
+		let last = lines.at(-1)?.n ?? 0;
+		return (
+			<details
+				{...rest}
+				data-log-step={index}
+				data-state={state}
+				open={isOpen}
+				{...(live
+					? {
+							"data-log-stream": live.src,
+							"data-log-next": String(last + 1),
+							"data-log-href": lineHref(index, LOG_LINE_PLACEHOLDER),
+							"data-stream-pending": "",
+						}
+					: {})}
+				mix={mergeMix(
+					[
+						raw({ borderBlockEnd: "1px solid var(--ui-neutral-border)" }),
+						when("&:last-child", raw({ borderBlockEnd: "none" })),
+					],
+					mix,
+				)}
+			>
+				<summary
+					mix={[
+						raw({
+							display: "flex",
+							alignItems: "center",
+							gap: "0.5rem",
+							minBlockSize: "2.5rem",
+							paddingInline: "0.75rem",
+							listStyle: "none",
+							cursor: "pointer",
+							fontFamily: "var(--ui-font-sans, system-ui, sans-serif)",
+							"&::-webkit-details-marker": { display: "none" },
+						}),
+						text("sm"),
+						hover(raw({ backgroundColor: "var(--ui-neutral-bg-tint-hover)" })),
+						focusVisible(outline({ color: "brand.ring", offset: -2, width: 2 })),
+						when(
+							":is(details[open]) > &",
+							raw({
+								position: "sticky",
+								insetBlockStart: "0",
+								zIndex: "1",
+								backgroundColor: "var(--ui-log-viewer-surface, var(--ui-bg, Canvas))",
+								borderBlockEnd: "1px solid var(--ui-neutral-border)",
+							}),
+						),
+						when(
+							":is(details[open]) > & [data-slot=log-step-chevron]",
+							raw({ transform: "rotate(90deg)" }),
+						),
+					]}
+				>
+					<ChevronRightIcon
+						size={14}
+						aria-hidden="true"
+						data-slot="log-step-chevron"
+						mix={[
+							raw({ flexShrink: "0" }),
+							motionSafe(raw({ transition: "transform 150ms ease" })),
+							fg("neutral.muted"),
+						]}
+					/>
+					<StateIcon state={state} label={viewer?.labels.states[state] ?? state} />
+					{children}
+				</summary>
+				<div data-slot="log-step-body" mix={[raw({ paddingBlock: "0.25rem 0.5rem" })]}>
+					<LogNodes nodes={nodes} href={(n) => lineHref(index, n)} />
+					{live ? <div data-log-live /> : null}
+				</div>
+				{live ? (
+					<p data-log-refresh mix={[raw({ margin: "0", padding: "0 0.75rem 0.5rem" }), text("sm")]}>
+						<a href={live.refresh} mix={[fg("brand")]}>
+							{viewer?.labels.refresh}
+						</a>
+					</p>
+				) : null}
+			</details>
+		);
+	};
+};
+
+/**
+ * The step's title in its summary row, such as "Run tests", taking the row's spare width.
+ *
+ * @param handle Runtime handle carrying the `<span>`'s props.
+ * @returns The render function producing the name.
+ * @example <LogViewer.StepName>Run tests</LogViewer.StepName>
+ */
+LogViewer.StepName = function LogViewerStepName(handle: Handle<LogViewer.SpanProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				{...rest}
+				data-slot="log-step-name"
+				mix={mergeMix([raw({ flex: "1 1 auto", minInlineSize: "0" })], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * How long the step took, already formatted ("1m 12s"), muted at the row's end.
+ *
+ * @param handle Runtime handle carrying the `<span>`'s props.
+ * @returns The render function producing the duration.
+ * @example <LogViewer.StepDuration>1m 12s</LogViewer.StepDuration>
+ */
+LogViewer.StepDuration = function LogViewerStepDuration(handle: Handle<LogViewer.SpanProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<span
+				{...rest}
+				data-slot="log-step-duration"
+				mix={mergeMix([fg("neutral.muted"), text("xs"), tabularNums()], mix)}
+			/>
+		);
+	};
 };
 
 /**

@@ -69,8 +69,17 @@ function lines(count: number, from = 1, text = (n: number) => `output line ${n}`
 	}));
 }
 
+/** One step of a test job, as an app's CI records might shape it. */
+interface TestStep {
+	name: string;
+	state: LogViewer.State;
+	duration?: string;
+	lines: LogLine[];
+	stream?: LogViewer.StreamSource;
+}
+
 /** A job of four steps and 20,000 lines; the third step fails at its end. */
-function bigJob(): LogViewer.Step[] {
+function bigJob(): TestStep[] {
 	let install = [
 		{ n: 1, text: "##[group]Run bun install" },
 		...lines(1_998, 2, (n) => `resolved package-${n}@1.0.${n}`),
@@ -90,7 +99,7 @@ function bigJob(): LogViewer.Step[] {
 }
 
 /** A small job whose steps exercise every kind of line. */
-function smallJob(): LogViewer.Step[] {
+function smallJob(): TestStep[] {
 	return [
 		{
 			name: "Build",
@@ -152,8 +161,23 @@ afterAll(() => {
 });
 
 /** Mounts a viewer and lets its island wire up. */
-async function mount(props: Partial<LogViewer.Props> & { steps: LogViewer.Step[] }) {
-	mounted = render(<LogViewer lineHref={lineHref} labels={LABELS} {...props} />);
+async function mount({ steps, ...props }: Partial<LogViewer.Props> & { steps: TestStep[] }) {
+	mounted = render(
+		<LogViewer lineHref={lineHref} labels={LABELS} {...props}>
+			{steps.map((step, index) => (
+				<LogViewer.Step
+					key={index}
+					index={index + 1}
+					state={step.state}
+					lines={step.lines}
+					stream={step.stream}
+				>
+					<LogViewer.StepName>{step.name}</LogViewer.StepName>
+					{step.duration ? <LogViewer.StepDuration>{step.duration}</LogViewer.StepDuration> : null}
+				</LogViewer.Step>
+			))}
+		</LogViewer>,
+	);
 	await new Promise((resolve) => setTimeout(resolve, 0));
 	return document.querySelector<HTMLElement>('[data-slot="log-viewer"]')!;
 }

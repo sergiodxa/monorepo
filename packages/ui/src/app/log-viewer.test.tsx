@@ -41,17 +41,23 @@ async function html(): Promise<string> {
 				lineHref={(step, n) => `/runs/7#step:${step}:${n}`}
 				labels={LABELS}
 				timestampsHref="?ts=1"
-				steps={[
-					{ name: "Install", state: "success", lines: [{ n: 1, text: "ok" }] },
-					{ name: "Test", state: "failure", lines: [{ n: 1, text: "##[error]boom" }] },
-					{
-						name: "Deploy",
-						state: "running",
-						lines: [{ n: 1, text: "uploading" }],
-						stream: { src: "/runs/7/steps/3/log?after=1", refresh: "/runs/7" },
-					},
-				]}
-			/>,
+			>
+				<LogViewer.Step index={1} state="success" lines={[{ n: 1, text: "ok" }]}>
+					<LogViewer.StepName>Install</LogViewer.StepName>
+				</LogViewer.Step>
+				<LogViewer.Step index={2} state="failure" lines={[{ n: 1, text: "##[error]boom" }]}>
+					<LogViewer.StepName>Test</LogViewer.StepName>
+					<LogViewer.StepDuration>30s</LogViewer.StepDuration>
+				</LogViewer.Step>
+				<LogViewer.Step
+					index={3}
+					state="running"
+					lines={[{ n: 1, text: "uploading" }]}
+					stream={{ src: "/runs/7/steps/3/log?after=1", refresh: "/runs/7" }}
+				>
+					<LogViewer.StepName>Deploy</LogViewer.StepName>
+				</LogViewer.Step>
+			</LogViewer>,
 		),
 	);
 }
@@ -71,6 +77,13 @@ describe("LogViewer on the server", () => {
 		expect(markup).toContain('data-log-href="/runs/7#step:3:987654321"');
 		expect(markup).toMatch(/<p data-log-refresh[^>]*><a href="\/runs\/7"[^>]*>Refresh<\/a>/);
 		expect(markup).toContain("uploading");
+	});
+
+	test("draws each step's name and duration parts in its summary row", async () => {
+		let markup = await html();
+		expect(markup).toMatch(/<span data-slot="log-step-name"[^>]*>Test<\/span>/);
+		expect(markup).toMatch(/<span data-slot="log-step-duration"[^>]*>30s<\/span>/);
+		expect(markup).toContain('aria-label="Failed"');
 	});
 
 	test("makes each line's link fragment its id, with the number in an attribute", async () => {
