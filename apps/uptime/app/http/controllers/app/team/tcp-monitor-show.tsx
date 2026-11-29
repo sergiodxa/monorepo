@@ -210,53 +210,72 @@ export default createAction(routes.app.team.tcpMonitors.show, {
 								{ctx.intl.t("page.tcpMonitorDetail.info.title")}
 							</h2>
 							<PropertyList>
-								<PropertyList.Item label={ctx.intl.t("page.tcpMonitorDetail.info.endpoint")}>
-									<code>{endpoint}</code>
+								<PropertyList.Item>
+									<PropertyList.Label>
+										{ctx.intl.t("page.tcpMonitorDetail.info.endpoint")}
+									</PropertyList.Label>
+									<PropertyList.Value>
+										<code>{endpoint}</code>
+									</PropertyList.Value>
 								</PropertyList.Item>
-								<PropertyList.Item label={ctx.intl.t("page.tcpMonitorDetail.info.status")}>
-									<StatusDot color={STATUS_COLOR[monitor.last_status ?? ""] ?? "neutral"}>
-										{statusLabel}
-									</StatusDot>
+								<PropertyList.Item>
+									<PropertyList.Label>
+										{ctx.intl.t("page.tcpMonitorDetail.info.status")}
+									</PropertyList.Label>
+									<PropertyList.Value>
+										<StatusDot color={STATUS_COLOR[monitor.last_status ?? ""] ?? "neutral"}>
+											{statusLabel}
+										</StatusDot>
+									</PropertyList.Value>
 								</PropertyList.Item>
-								<PropertyList.Item label={ctx.intl.t("page.tcpMonitorDetail.info.interval")}>
-									{`${monitor.interval_seconds}s`}
+								<PropertyList.Item>
+									<PropertyList.Label>
+										{ctx.intl.t("page.tcpMonitorDetail.info.interval")}
+									</PropertyList.Label>
+									<PropertyList.Value>{`${monitor.interval_seconds}s`}</PropertyList.Value>
 								</PropertyList.Item>
-								<PropertyList.Item label={ctx.intl.t("page.tcpMonitorDetail.info.timeout")}>
-									{`${monitor.timeout_ms}ms`}
+								<PropertyList.Item>
+									<PropertyList.Label>
+										{ctx.intl.t("page.tcpMonitorDetail.info.timeout")}
+									</PropertyList.Label>
+									<PropertyList.Value>{`${monitor.timeout_ms}ms`}</PropertyList.Value>
 								</PropertyList.Item>
-								<PropertyList.Item
-									label={ctx.intl.t("page.tcpMonitors.table.columns.lastChecked")}
-									empty="—"
-								>
-									{monitor.last_checked_at === null ? null : (
-										<RelativeTime date={monitor.last_checked_at} locale={ctx.locale} local />
-									)}
+								<PropertyList.Item>
+									<PropertyList.Label>
+										{ctx.intl.t("page.tcpMonitors.table.columns.lastChecked")}
+									</PropertyList.Label>
+									<PropertyList.Value>
+										{monitor.last_checked_at === null ? null : (
+											<RelativeTime date={monitor.last_checked_at} locale={ctx.locale} local />
+										)}
+									</PropertyList.Value>
 								</PropertyList.Item>
 							</PropertyList>
 						</section>
 					</div>
 
 					{canDelete && (
-						<Confirm
-							id={DELETE_DIALOG_ID}
-							color="danger"
-							title={ctx.intl.t("app.confirm.deleteTcpMonitor.title", {
-								name: monitor.name,
-							})}
-							description={ctx.intl.t("page.editTcpMonitor.danger.description")}
-							confirmLabel={ctx.intl.t("app.confirm.deleteMonitor.action")}
-							cancelLabel={ctx.intl.t("page.editTcpMonitor.form.cancel")}
-							form={{
-								action: routes.actions.monitor.tcp.delete.href({ team: ctx.team.slug }),
-								method: "post",
-								fields: (
-									<>
-										<input type="hidden" name="_method" value="DELETE" />
-										<input type="hidden" name="monitor_id" value={monitor.id} />
-									</>
-								),
-							}}
-						/>
+						<Confirm id={DELETE_DIALOG_ID} color="danger">
+							<Confirm.Form
+								action={routes.actions.monitor.tcp.delete.href({ team: ctx.team.slug })}
+								method="post"
+							>
+								<input type="hidden" name="_method" value="DELETE" />
+								<input type="hidden" name="monitor_id" value={monitor.id} />
+								<Confirm.Header>
+									<Confirm.Title>
+										{ctx.intl.t("app.confirm.deleteTcpMonitor.title", { name: monitor.name })}
+									</Confirm.Title>
+									<Confirm.Description>
+										{ctx.intl.t("page.editTcpMonitor.danger.description")}
+									</Confirm.Description>
+								</Confirm.Header>
+								<Confirm.Footer>
+									<Confirm.Cancel>{ctx.intl.t("page.editTcpMonitor.form.cancel")}</Confirm.Cancel>
+									<Confirm.Action>{ctx.intl.t("app.confirm.deleteMonitor.action")}</Confirm.Action>
+								</Confirm.Footer>
+							</Confirm.Form>
+						</Confirm>
 					)}
 				</AppShell>
 			</DocumentLayout>,

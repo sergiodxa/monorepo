@@ -412,7 +412,8 @@ describe("GET /", () => {
 		let body = await response.text();
 
 		expect(body).toContain("Estimate your monthly bill");
-		expect(body).toMatch(/<form[^>]*method="get"[^>]*action="#pricing"/);
+		let form = body.match(/<form[^>]*action="#pricing"[^>]*>/)?.[0];
+		expect(form).toContain('method="get"');
 		expect(body).toContain('name="m"');
 		expect(body).toContain('min="1"');
 		expect(body).toContain('max="60"');

@@ -91,19 +91,19 @@ export default createAction(routes.app.team.tcpMonitors.cards.uptimeHistory, {
 				<h2 mix={[m(0), fontSize("md"), weight("semibold")]}>
 					{ctx.intl.t("page.tcpMonitorDetail.history.title")}
 				</h2>
-				<StatusStrip
-					periods={periods}
-					label={ctx.intl.t("page.tcpMonitorDetail.history.title")}
-					start={ctx.intl.t("statusPage.uptimeBar.daysAgo")}
-					end={ctx.intl.t("statusPage.uptimeBar.today")}
-					summary={
-						total === 0
-							? undefined
-							: ctx.intl.t("statusPage.uptimeBar.tooltip.uptime", {
+				<StatusStrip periods={periods} label={ctx.intl.t("page.tcpMonitorDetail.history.title")}>
+					<StatusStrip.Caption>
+						<StatusStrip.Start>{ctx.intl.t("statusPage.uptimeBar.daysAgo")}</StatusStrip.Start>
+						{total === 0 ? null : (
+							<StatusStrip.Summary>
+								{ctx.intl.t("statusPage.uptimeBar.tooltip.uptime", {
 									percentage: uptimePercentage(successful, total),
-								})
-					}
-				/>
+								})}
+							</StatusStrip.Summary>
+						)}
+						<StatusStrip.End>{ctx.intl.t("statusPage.uptimeBar.today")}</StatusStrip.End>
+					</StatusStrip.Caption>
+				</StatusStrip>
 			</section>,
 		);
 	},

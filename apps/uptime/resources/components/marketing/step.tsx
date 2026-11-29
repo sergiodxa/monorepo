@@ -24,5 +24,10 @@ namespace MarketingStep {
  * counters and connector lines apply.
  */
 export default function MarketingStep(handle: Handle<MarketingStep.Props>) {
-	return () => <StepList.Item title={handle.props.title}>{handle.props.description}</StepList.Item>;
+	return () => (
+		<StepList.Item>
+			<StepList.Title>{handle.props.title}</StepList.Title>
+			<StepList.Body>{handle.props.description}</StepList.Body>
+		</StepList.Item>
+	);
 }

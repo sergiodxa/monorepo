@@ -32,11 +32,13 @@ export default function BillingBanner(handle: Handle<BillingBanner.Props>) {
 		let { intl, teamSlug, isOwner } = handle.props;
 
 		return (
-			<Banner
-				color="danger"
-				label={intl.t("page.billing.banner.region")}
-				action={
-					isOwner ? (
+			<Banner color="danger" aria-label={intl.t("page.billing.banner.region")}>
+				<Banner.Icon />
+				<Banner.Message>
+					{intl.t(isOwner ? "page.billing.banner.owner" : "page.billing.banner.member")}
+				</Banner.Message>
+				{isOwner ? (
+					<Banner.Action>
 						<LinkButton
 							href={routes.app.team.checkout.href({ team: teamSlug })}
 							data-rmx-document=""
@@ -44,10 +46,8 @@ export default function BillingBanner(handle: Handle<BillingBanner.Props>) {
 						>
 							{intl.t("page.billing.banner.cta")}
 						</LinkButton>
-					) : undefined
-				}
-			>
-				{intl.t(isOwner ? "page.billing.banner.owner" : "page.billing.banner.member")}
+					</Banner.Action>
+				) : null}
 			</Banner>
 		);
 	};

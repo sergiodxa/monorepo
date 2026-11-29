@@ -116,30 +116,49 @@ function featureCompanion(slug: string, t: Translate): RemixNode {
 			return <ProductMockup area="alerts" t={t} />;
 		case "api":
 			return (
-				<CodeStage
-					variant="code"
-					name="uptime-feature-api"
-					tabs={[
-						{ label: "create-monitor.sh", content: CREATE_MONITOR_SH, language: "sh" },
-						{ label: "mcp.json", content: MCP_JSON, language: "json" },
-					]}
-				/>
+				<CodeStage variant="code" name="uptime-feature-api">
+					<CodeStage.Header>
+						<CodeStage.Tabs>
+							<CodeStage.Tab value="create-monitor" defaultChecked>
+								create-monitor.sh
+							</CodeStage.Tab>
+							<CodeStage.Tab value="mcp">mcp.json</CodeStage.Tab>
+						</CodeStage.Tabs>
+					</CodeStage.Header>
+					<CodeStage.Panels>
+						<CodeStage.Panel value="create-monitor" language="sh">
+							{CREATE_MONITOR_SH}
+						</CodeStage.Panel>
+						<CodeStage.Panel value="mcp" language="json">
+							{MCP_JSON}
+						</CodeStage.Panel>
+					</CodeStage.Panels>
+				</CodeStage>
 			);
 		case "cron-jobs":
 			return (
-				<CodeStage
-					variant="code"
-					name="uptime-feature-cron"
-					tabs={[
-						{ label: "crontab", content: CRONTAB, language: "sh" },
-						{ label: "backup.sh", content: BACKUP_SH, language: "sh" },
-					]}
-				/>
+				<CodeStage variant="code" name="uptime-feature-cron" language="sh">
+					<CodeStage.Header>
+						<CodeStage.Tabs>
+							<CodeStage.Tab value="crontab" defaultChecked>
+								crontab
+							</CodeStage.Tab>
+							<CodeStage.Tab value="backup">backup.sh</CodeStage.Tab>
+						</CodeStage.Tabs>
+					</CodeStage.Header>
+					<CodeStage.Panels>
+						<CodeStage.Panel value="crontab">{CRONTAB}</CodeStage.Panel>
+						<CodeStage.Panel value="backup">{BACKUP_SH}</CodeStage.Panel>
+					</CodeStage.Panels>
+				</CodeStage>
 			);
 		case "dns":
 			return (
-				<CodeStage variant="code" title="example.com.zone" lineNumbers>
-					{ZONE_FILE}
+				<CodeStage variant="code" lineNumbers>
+					<CodeStage.Header>
+						<CodeStage.Title>example.com.zone</CodeStage.Title>
+					</CodeStage.Header>
+					<CodeStage.Body>{ZONE_FILE}</CodeStage.Body>
 				</CodeStage>
 			);
 		case "flows":
@@ -195,8 +214,9 @@ export default createAction(routes.marketing.feature, async (ctx) => {
 	let featureGrid = content.featureGrid ?? "cards";
 
 	let steps = content.steps.map((step) => (
-		<StepList.Item key={step.title} title={step.title}>
-			{step.description}
+		<StepList.Item key={step.title}>
+			<StepList.Title>{step.title}</StepList.Title>
+			<StepList.Body>{step.description}</StepList.Body>
 		</StepList.Item>
 	));
 
@@ -218,60 +238,59 @@ export default createAction(routes.marketing.feature, async (ctx) => {
 			}}
 		>
 			<MarketingLayout isSignedIn={isSignedIn} {...chrome}>
-				<LandingHero
-					tone="tinted"
-					mediaPlacement="end"
-					entrance
-					eyebrow={content.badge}
-					eyebrowVariant="pill"
-					title={
-						<>
+				<LandingHero layout="split" tone="tinted" entrance>
+					<LandingHero.Header>
+						<LandingHeader.Eyebrow variant="pill">{content.badge}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>
 							{content.title} <AccentText>{content.highlight}</AccentText>
-						</>
-					}
-					description={content.description}
-					actions={
-						<div mix={[vstack({ gap: 4, align: "start" }), is("full")]}>
-							<div mix={[inlineFlex(), flexWrap(), items("center"), gap(3)]}>
-								{isSignedIn ? (
-									<AuthCta
-										isSignedIn
-										startLabel={chrome.startLabel}
-										dashboardLabel={chrome.dashboardLabel}
-										icon={<ArrowRightIcon size={20} strokeWidth={1.5} aria-hidden="true" />}
-									/>
-								) : (
-									<LinkButton href={routes.trial.check.index.href()} color="brand" size="lg">
-										{t("landing.hero.cta.try", { days: FREE_TRIAL_DAYS })}
-										<ArrowRightIcon size={20} strokeWidth={1.5} aria-hidden="true" />
+						</LandingHeader.Title>
+						<LandingHeader.Description>{content.description}</LandingHeader.Description>
+						<LandingHeader.Actions>
+							<div mix={[vstack({ gap: 4, align: "start" }), is("full")]}>
+								<div mix={[inlineFlex(), flexWrap(), items("center"), gap(3)]}>
+									{isSignedIn ? (
+										<AuthCta
+											isSignedIn
+											startLabel={chrome.startLabel}
+											dashboardLabel={chrome.dashboardLabel}
+											icon={<ArrowRightIcon size={20} strokeWidth={1.5} aria-hidden="true" />}
+										/>
+									) : (
+										<LinkButton href={routes.trial.check.index.href()} color="brand" size="lg">
+											{t("landing.hero.cta.try", { days: FREE_TRIAL_DAYS })}
+											<ArrowRightIcon size={20} strokeWidth={1.5} aria-hidden="true" />
+										</LinkButton>
+									)}
+									<LinkButton
+										href={`${routes.home.href()}#pricing`}
+										prefetch="intent"
+										color="neutral"
+										variant="outline"
+										size="lg"
+									>
+										{t("landing.hero.cta.pricing")}
 									</LinkButton>
-								)}
-								<LinkButton
-									href={`${routes.home.href()}#pricing`}
-									prefetch="intent"
-									color="neutral"
-									variant="outline"
-									size="lg"
-								>
-									{t("landing.hero.cta.pricing")}
-								</LinkButton>
+								</div>
+								<CheckList orientation="horizontal">
+									{content.highlights.map((highlight) => (
+										<CheckRow key={highlight}>{highlight}</CheckRow>
+									))}
+								</CheckList>
 							</div>
-							<CheckList orientation="horizontal">
-								{content.highlights.map((highlight) => (
-									<CheckRow key={highlight}>{highlight}</CheckRow>
-								))}
-							</CheckList>
-						</div>
-					}
-					media={<ProductMockup area={FEATURE_MOCKUPS[slug] ?? "dashboard"} t={t} />}
-				/>
+						</LandingHeader.Actions>
+					</LandingHero.Header>
+					<LandingHero.Media>
+						<ProductMockup area={FEATURE_MOCKUPS[slug] ?? "dashboard"} t={t} />
+					</LandingHero.Media>
+				</LandingHero>
 
 				{content.trustIndicators ? (
 					<LandingSection spacing="compact" mix={[viewReveal()]}>
 						<StatStrip size="display" variant="gap" align="center">
 							{content.trustIndicators.map((indicator) => (
-								<StatStrip.Item key={indicator.label} label={indicator.label}>
-									{indicator.value}
+								<StatStrip.Item key={indicator.label}>
+									<StatStrip.Figure>{indicator.value}</StatStrip.Figure>
+									<StatStrip.Label>{indicator.label}</StatStrip.Label>
 								</StatStrip.Item>
 							))}
 						</StatStrip>
@@ -279,12 +298,16 @@ export default createAction(routes.marketing.feature, async (ctx) => {
 				) : null}
 
 				<LandingSection id="features" tone="tinted" mix={[viewReveal()]}>
-					<LandingHeader
-						eyebrow={t("landing.marketingPage.everythingBadge")}
-						description={t("landing.marketingPage.everythingDescription")}
-						align="center"
-					>
-						{t(`landing.marketingPage.featureBands.${slug}.features`)}
+					<LandingHeader layout="center">
+						<LandingHeader.Eyebrow>
+							{t("landing.marketingPage.everythingBadge")}
+						</LandingHeader.Eyebrow>
+						<LandingHeader.Title>
+							{t(`landing.marketingPage.featureBands.${slug}.features`)}
+						</LandingHeader.Title>
+						<LandingHeader.Description>
+							{t("landing.marketingPage.everythingDescription")}
+						</LandingHeader.Description>
 					</LandingHeader>
 					<Feature.Grid columns={featureColumns} variant={featureGrid}>
 						{content.features.map((feature) => (
@@ -301,30 +324,36 @@ export default createAction(routes.marketing.feature, async (ctx) => {
 					</Feature.Grid>
 				</LandingSection>
 
-				<FeatureBand
-					id="how-it-works"
-					layout="split"
-					lean="media"
-					eyebrow={t("landing.marketingPage.howItWorksBadge")}
-					title={t(`landing.marketingPage.featureBands.${slug}.steps`)}
-					description={t("landing.marketingPage.howItWorksDescription")}
-					media={companion}
-					mix={[viewReveal()]}
-				>
-					<StepList variant="timeline">{steps}</StepList>
+				<FeatureBand id="how-it-works" layout="split" lean="media" mix={[viewReveal()]}>
+					<FeatureBand.Copy>
+						<LandingHeader>
+							<LandingHeader.Eyebrow>
+								{t("landing.marketingPage.howItWorksBadge")}
+							</LandingHeader.Eyebrow>
+							<LandingHeader.Title>
+								{t(`landing.marketingPage.featureBands.${slug}.steps`)}
+							</LandingHeader.Title>
+							<LandingHeader.Description>
+								{t("landing.marketingPage.howItWorksDescription")}
+							</LandingHeader.Description>
+						</LandingHeader>
+						<StepList variant="timeline">{steps}</StepList>
+					</FeatureBand.Copy>
+					<FeatureBand.Media>{companion}</FeatureBand.Media>
 				</FeatureBand>
 
-				<FaqBand
-					id="faq"
-					columns={2}
-					tone="tinted"
-					eyebrow={t("landing.marketingPage.faqBadge")}
-					title={t("landing.marketingPage.faqTitle")}
-					description={t("landing.marketingPage.faqDescription")}
-					mix={[viewReveal()]}
-				>
-					<FaqAccordion items={firstFaqColumn} />
-					<FaqAccordion items={secondFaqColumn} />
+				<FaqBand id="faq" columns={2} tone="tinted" mix={[viewReveal()]}>
+					<LandingHeader>
+						<LandingHeader.Eyebrow>{t("landing.marketingPage.faqBadge")}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{t("landing.marketingPage.faqTitle")}</LandingHeader.Title>
+						<LandingHeader.Description>
+							{t("landing.marketingPage.faqDescription")}
+						</LandingHeader.Description>
+					</LandingHeader>
+					<FaqBand.Questions>
+						<FaqAccordion items={firstFaqColumn} />
+						<FaqAccordion items={secondFaqColumn} />
+					</FaqBand.Questions>
 				</FaqBand>
 
 				<ClosingBand

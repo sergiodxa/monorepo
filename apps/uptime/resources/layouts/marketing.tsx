@@ -59,12 +59,38 @@ const MARKETING_TOKENS = {
 } as const;
 
 namespace MarketingLayout {
+	/**
+	 * One destination the header's menus and the footer's columns share. The description and
+	 * icon show in a mega panel only; the footer and the phone sheet use the label alone.
+	 */
+	export interface Link {
+		label: string;
+		href: string;
+		description?: string;
+		icon?: RemixNode;
+	}
+
+	/** A titled column of links, in a mega panel or in the footer. */
+	export interface Column {
+		title: string;
+		links: Link[];
+	}
+
+	/** A header menu that opens a mega panel of columns. */
+	export interface Group {
+		label: string;
+		columns: Column[];
+	}
+
+	/** A header entry: a plain link or a menu. */
+	export type Item = Link | Group;
+
 	export interface Props {
 		isSignedIn: boolean;
 		/** Wordmark beside the brand mark, linking home (`landing.header.title`). */
 		brandLabel: string;
 		/** Header destinations, already translated and pointed at their `routes.*` hrefs. */
-		headerItems: SiteHeader.Item[];
+		headerItems: MarketingLayout.Item[];
 		/** Accessible names for the header's navigation, menu button and sheet close button. */
 		headerLabels: { nav: string; open: string; close: string };
 		/** Label for the header CTA's signed-in state (`landing.header.nav.cta.in`). */
@@ -72,9 +98,9 @@ namespace MarketingLayout {
 		/** Label for the header CTA's signed-out state (`landing.header.nav.cta.out`). */
 		startLabel: string;
 		/** Footer columns, already translated and pointed at their `routes.*` hrefs. */
-		footerColumns: SiteFooter.Column[];
+		footerColumns: MarketingLayout.Column[];
 		/** Terms, privacy and trust, set in the footer's bottom row beside the copyright. */
-		legalLinks: SiteFooter.Link[];
+		legalLinks: MarketingLayout.Link[];
 		/** One line under the footer's brand mark (`landing.footer.description`). */
 		tagline: string;
 		/** Fully formatted copyright line (`landing.footer.copyright`, year already interpolated). */
@@ -123,7 +149,7 @@ export function buildMarketingChrome(
 	let entry = (
 		key: PrefixedKey<"landing.footer.sections"> & PrefixedKey<"landing.header.descriptions">,
 		href: string,
-	): SiteHeader.Link => ({
+	): MarketingLayout.Link => ({
 		label: label(key),
 		href,
 		description: t(`landing.header.descriptions.${key}`),
@@ -146,7 +172,7 @@ export function buildMarketingChrome(
 		browserFlows: entry("features.browserFlows", routes.browserFlows.href()),
 	};
 
-	let useCaseLinks: SiteHeader.Link[] = [
+	let useCaseLinks: MarketingLayout.Link[] = [
 		entry("useCases.websiteMonitoring", useCase("website-monitoring")),
 		entry("useCases.apiMonitoring", useCase("api-monitoring")),
 		entry("useCases.saas", useCase("saas")),
@@ -157,7 +183,7 @@ export function buildMarketingChrome(
 		entry("useCases.loginFlows", useCase("login-flow-monitoring")),
 	];
 
-	let audienceLinks: SiteHeader.Link[] = [
+	let audienceLinks: MarketingLayout.Link[] = [
 		entry("solutions.indieHackers", audience("indie-hackers")),
 		entry("solutions.soloDevs", audience("solo-devs")),
 		entry("solutions.startups", audience("startups")),
@@ -168,7 +194,7 @@ export function buildMarketingChrome(
 
 	let mcpLink = entry("docs.mcp", routes.mcp.index.href());
 
-	let headerItems: SiteHeader.Item[] = [
+	let headerItems: MarketingLayout.Item[] = [
 		{
 			label: t("landing.header.nav.features"),
 			columns: [
@@ -229,7 +255,7 @@ export function buildMarketingChrome(
 	 * The trust page sits with the legal pages: like them, it is a standing statement about
 	 * how the service is run, and a reader looking for accountability checks this corner first.
 	 */
-	let legalLinks: SiteFooter.Link[] = [
+	let legalLinks: MarketingLayout.Link[] = [
 		{ label: label("legal.terms"), href: routes.legal.terms.href() },
 		{ label: label("legal.privacy"), href: routes.legal.privacy.href() },
 		{ label: t("trust.footerLink"), href: routes.trust.href() },
@@ -240,7 +266,7 @@ export function buildMarketingChrome(
 	 * the brand block at laptop widths. Solutions lists the use cases, then the audiences,
 	 * in the order the header's Solutions menu groups them.
 	 */
-	let footerColumns: SiteFooter.Column[] = [
+	let footerColumns: MarketingLayout.Column[] = [
 		{ title: label("features.title"), links: Object.values(featureLinks) },
 		{ title: label("solutions.title"), links: [...useCaseLinks, ...audienceLinks] },
 		{
@@ -289,8 +315,8 @@ export function buildMarketingChrome(
 /**
  * Renders the sticky header and the footer around `children`. The header's call to action
  * switches on {@link MarketingLayout.Props.isSignedIn}: a one-click sign-in form when signed
- * out, which is why it rides the bar's `tools` slot and the sheet's foot rather than the
- * header's link-only `cta`. Every chrome link prefetches its page on intent.
+ * out, which is why it rides the bar's tools and the sheet's own closing content rather
+ * than a link-only header action. Every chrome link prefetches its page on intent.
  */
 export default function MarketingLayout(handle: Handle<MarketingLayout.Props>) {
 	return () => {
@@ -322,10 +348,23 @@ export default function MarketingLayout(handle: Handle<MarketingLayout.Props>) {
 					navLabel={headerLabels.nav}
 					menuLabel={headerLabels.open}
 					closeLabel={headerLabels.close}
-					brand={<BrandLink label={brandLabel} />}
-					items={headerItems}
-					tools={
-						<>
+				>
+					<SiteHeader.Brand>
+						<BrandLink label={brandLabel} />
+					</SiteHeader.Brand>
+					<SiteHeader.Nav>
+						{headerItems.map((item) =>
+							"columns" in item ? (
+								<MenuGroup key={item.label} label={item.label} columns={item.columns} />
+							) : (
+								<SiteHeader.Link key={item.href} href={item.href}>
+									{item.label}
+								</SiteHeader.Link>
+							),
+						)}
+					</SiteHeader.Nav>
+					<SiteHeader.Actions>
+						<SiteHeader.Tools>
 							{devLogin && !isSignedIn ? (
 								<a href={devLogin.href} mix={[text("sm"), fg("neutral.muted"), shrink(0)]}>
 									{devLogin.label}
@@ -337,49 +376,64 @@ export default function MarketingLayout(handle: Handle<MarketingLayout.Props>) {
 								startLabel={startLabel}
 								size="sm"
 							/>
-						</>
-					}
-					sheet={
-						<>
-							<div
-								data-slot="marketing-sheet-cta"
-								mix={[
-									landingContainer(),
-									raw({
-										display: "grid",
-										boxSizing: "border-box",
-										inlineSize: "100%",
-										paddingBlockStart: "1rem",
-										paddingBlockEnd: "max(1rem, env(safe-area-inset-bottom))",
-										borderBlockStart: "1px solid var(--ui-landing-hairline)",
-									}),
-									when(
-										"& :is(form, a, button)",
-										raw({ inlineSize: "100%", justifyContent: "center" }),
-									),
-								]}
-							>
-								<AuthCta
-									isSignedIn={isSignedIn}
-									dashboardLabel={dashboardLabel}
-									startLabel={startLabel}
-								/>
-							</div>
-							<DialogDismiss />
-						</>
-					}
-				/>
+						</SiteHeader.Tools>
+					</SiteHeader.Actions>
+					<SiteHeader.Sheet>
+						<div
+							data-slot="marketing-sheet-cta"
+							mix={[
+								landingContainer(),
+								raw({
+									display: "grid",
+									boxSizing: "border-box",
+									inlineSize: "100%",
+									paddingBlockStart: "1rem",
+									paddingBlockEnd: "max(1rem, env(safe-area-inset-bottom))",
+									borderBlockStart: "1px solid var(--ui-landing-hairline)",
+								}),
+								when(
+									"& :is(form, a, button)",
+									raw({ inlineSize: "100%", justifyContent: "center" }),
+								),
+							]}
+						>
+							<AuthCta
+								isSignedIn={isSignedIn}
+								dashboardLabel={dashboardLabel}
+								startLabel={startLabel}
+							/>
+						</div>
+						<DialogDismiss />
+					</SiteHeader.Sheet>
+				</SiteHeader>
 
 				<main mix={[raw({ flexGrow: "1" })]}>{children}</main>
 
 				{siteFooter ? (
-					<SiteFooter
-						prefetch="intent"
-						brand={<BrandLink label={brandLabel} />}
-						tagline={tagline}
-						columns={footerColumns}
-						legal={
-							<>
+					<SiteFooter prefetch="intent">
+						<SiteFooter.Label>Footer</SiteFooter.Label>
+						<SiteFooter.Brand>
+							<SiteFooter.Mark>
+								<BrandLink label={brandLabel} />
+							</SiteFooter.Mark>
+							<SiteFooter.Tagline>{tagline}</SiteFooter.Tagline>
+						</SiteFooter.Brand>
+						<SiteFooter.Columns>
+							{footerColumns.map((column) => (
+								<SiteFooter.Column key={column.title}>
+									<SiteFooter.ColumnTitle>{column.title}</SiteFooter.ColumnTitle>
+									<SiteFooter.ColumnList>
+										{column.links.map((link) => (
+											<SiteFooter.ColumnLink key={link.href} href={link.href}>
+												{link.label}
+											</SiteFooter.ColumnLink>
+										))}
+									</SiteFooter.ColumnList>
+								</SiteFooter.Column>
+							))}
+						</SiteFooter.Columns>
+						<SiteFooter.Bottom>
+							<SiteFooter.Legal>
 								<SiteOwnerCard />
 								<p>{copyrightLine}</p>
 								{legalLinks.map((link) => (
@@ -387,13 +441,44 @@ export default function MarketingLayout(handle: Handle<MarketingLayout.Props>) {
 										{link.label}
 									</a>
 								))}
-							</>
-						}
-					/>
+							</SiteFooter.Legal>
+						</SiteFooter.Bottom>
+					</SiteFooter>
 				) : null}
 			</div>
 		);
 	};
+}
+
+/** A header menu whose columns open as a mega panel on the bar and a disclosure in the sheet. */
+function MenuGroup(handle: Handle<MarketingLayout.Group>) {
+	return () => (
+		<SiteHeader.Group>
+			<SiteHeader.GroupTrigger>{handle.props.label}</SiteHeader.GroupTrigger>
+			<SiteHeader.Panel>
+				{handle.props.columns.map((column) => (
+					<SiteHeader.Column key={column.title}>
+						<SiteHeader.ColumnTitle>{column.title}</SiteHeader.ColumnTitle>
+						<SiteHeader.ColumnList>
+							{column.links.map((link) => (
+								<SiteHeader.ColumnLink key={link.href} href={link.href}>
+									{link.icon ? (
+										<SiteHeader.ColumnLinkIcon>{link.icon}</SiteHeader.ColumnLinkIcon>
+									) : null}
+									{link.label}
+									{link.description ? (
+										<SiteHeader.ColumnLinkDescription>
+											{link.description}
+										</SiteHeader.ColumnLinkDescription>
+									) : null}
+								</SiteHeader.ColumnLink>
+							))}
+						</SiteHeader.ColumnList>
+					</SiteHeader.Column>
+				))}
+			</SiteHeader.Panel>
+		</SiteHeader.Group>
+	);
 }
 
 namespace BrandLink {

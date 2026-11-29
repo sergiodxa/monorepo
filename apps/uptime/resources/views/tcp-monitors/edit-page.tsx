@@ -10,7 +10,7 @@
 import type { Handle } from "remix/component";
 
 import { vstack } from "@sdxc/u/layout";
-import { Alert, Button, LinkButton } from "@sdxc/ui";
+import { Alert, Button, Confirm, LinkButton } from "@sdxc/ui";
 import { DangerZone } from "@sdxc/ui/app";
 import { getContext } from "remix/middleware/async-context";
 
@@ -116,35 +116,53 @@ export default function EditTcpMonitorPage(handle: Handle<EditTcpMonitorPage.Pro
 							</form>
 
 							{canDelete && (
-								<DangerZone
-									id="danger"
-									title={ctx.intl.t("page.editTcpMonitor.danger.title")}
-									description={ctx.intl.t("page.editTcpMonitor.danger.sectionDescription")}
-								>
-									<DangerZone.Action
-										id="delete-tcp-monitor"
-										title={ctx.intl.t("page.editTcpMonitor.danger.cta")}
-										description={ctx.intl.t("page.editTcpMonitor.danger.warning")}
-										buttonLabel={ctx.intl.t("page.editTcpMonitor.danger.cta")}
-										confirm={{
-											title: ctx.intl.t("app.confirm.deleteTcpMonitor.title", {
-												name: monitor.name,
-											}),
-											description: ctx.intl.t("page.editTcpMonitor.danger.description"),
-											confirmLabel: ctx.intl.t("app.confirm.deleteMonitor.action"),
-											cancelLabel: ctx.intl.t("page.editTcpMonitor.form.cancel"),
-											form: {
-												action: routes.actions.monitor.tcp.delete.href({ team: ctx.team.slug }),
-												method: "post",
-												fields: (
-													<>
-														<input type="hidden" name="_method" value="DELETE" />
-														<input type="hidden" name="monitor_id" value={monitor.id} />
-													</>
-												),
-											},
-										}}
-									/>
+								<DangerZone id="danger">
+									<DangerZone.Title>
+										{ctx.intl.t("page.editTcpMonitor.danger.title")}
+									</DangerZone.Title>
+									<DangerZone.Description>
+										{ctx.intl.t("page.editTcpMonitor.danger.sectionDescription")}
+									</DangerZone.Description>
+									<DangerZone.Card>
+										<DangerZone.Action>
+											<DangerZone.ActionTitle>
+												{ctx.intl.t("page.editTcpMonitor.danger.cta")}
+											</DangerZone.ActionTitle>
+											<DangerZone.ActionDescription>
+												{ctx.intl.t("page.editTcpMonitor.danger.warning")}
+											</DangerZone.ActionDescription>
+											<DangerZone.Trigger commandfor="delete-tcp-monitor">
+												{ctx.intl.t("page.editTcpMonitor.danger.cta")}
+											</DangerZone.Trigger>
+											<Confirm id="delete-tcp-monitor">
+												<Confirm.Form
+													action={routes.actions.monitor.tcp.delete.href({ team: ctx.team.slug })}
+													method="post"
+												>
+													<input type="hidden" name="_method" value="DELETE" />
+													<input type="hidden" name="monitor_id" value={monitor.id} />
+													<Confirm.Header>
+														<Confirm.Title>
+															{ctx.intl.t("app.confirm.deleteTcpMonitor.title", {
+																name: monitor.name,
+															})}
+														</Confirm.Title>
+														<Confirm.Description>
+															{ctx.intl.t("page.editTcpMonitor.danger.description")}
+														</Confirm.Description>
+													</Confirm.Header>
+													<Confirm.Footer>
+														<Confirm.Cancel>
+															{ctx.intl.t("page.editTcpMonitor.form.cancel")}
+														</Confirm.Cancel>
+														<Confirm.Action>
+															{ctx.intl.t("app.confirm.deleteMonitor.action")}
+														</Confirm.Action>
+													</Confirm.Footer>
+												</Confirm.Form>
+											</Confirm>
+										</DangerZone.Action>
+									</DangerZone.Card>
 								</DangerZone>
 							)}
 						</div>

@@ -147,67 +147,66 @@ export default function SolutionPageView(handle: Handle<SolutionPageView.Props>)
 
 		return (
 			<>
-				<LandingHero
-					tone="tinted"
-					mediaPlacement="end"
-					entrance
-					eyebrow={content.badge}
-					eyebrowVariant="pill"
-					title={
-						<>
+				<LandingHero layout="split" tone="tinted" entrance>
+					<LandingHero.Header>
+						<LandingHeader.Eyebrow variant="pill">{content.badge}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>
 							{content.title} <AccentText>{content.highlight}</AccentText>
-						</>
-					}
-					description={content.description}
-					actions={
-						<div mix={[vstack({ gap: 4, align: "start" }), is("full")]}>
-							<div mix={[inlineFlex(), flexWrap(), items("center"), gap(3)]}>
-								{isSignedIn ? (
-									<AuthCta
-										isSignedIn
-										startLabel={chrome.startLabel}
-										dashboardLabel={chrome.dashboardLabel}
-										icon={<ArrowRightIcon size={20} strokeWidth={1.5} aria-hidden="true" />}
-									/>
-								) : (
-									<LinkButton href={routes.trial.check.index.href()} color="brand" size="lg">
-										{chrome.tryLabel}
-										<ArrowRightIcon size={20} strokeWidth={1.5} aria-hidden="true" />
+						</LandingHeader.Title>
+						<LandingHeader.Description>{content.description}</LandingHeader.Description>
+						<LandingHeader.Actions>
+							<div mix={[vstack({ gap: 4, align: "start" }), is("full")]}>
+								<div mix={[inlineFlex(), flexWrap(), items("center"), gap(3)]}>
+									{isSignedIn ? (
+										<AuthCta
+											isSignedIn
+											startLabel={chrome.startLabel}
+											dashboardLabel={chrome.dashboardLabel}
+											icon={<ArrowRightIcon size={20} strokeWidth={1.5} aria-hidden="true" />}
+										/>
+									) : (
+										<LinkButton href={routes.trial.check.index.href()} color="brand" size="lg">
+											{chrome.tryLabel}
+											<ArrowRightIcon size={20} strokeWidth={1.5} aria-hidden="true" />
+										</LinkButton>
+									)}
+									<LinkButton
+										href={`${routes.home.href()}#pricing`}
+										prefetch="intent"
+										color="neutral"
+										variant="outline"
+										size="lg"
+									>
+										{chrome.pricingLabel}
 									</LinkButton>
-								)}
-								<LinkButton
-									href={`${routes.home.href()}#pricing`}
-									prefetch="intent"
-									color="neutral"
-									variant="outline"
-									size="lg"
-								>
-									{chrome.pricingLabel}
-								</LinkButton>
+								</div>
+								<CheckList orientation="horizontal">
+									{content.highlights.map((highlight) => (
+										<CheckRow key={highlight}>{highlight}</CheckRow>
+									))}
+								</CheckList>
 							</div>
-							<CheckList orientation="horizontal">
-								{content.highlights.map((highlight) => (
-									<CheckRow key={highlight}>{highlight}</CheckRow>
-								))}
-							</CheckList>
-						</div>
-					}
-					media={media}
-				/>
+						</LandingHeader.Actions>
+					</LandingHero.Header>
+					<LandingHero.Media>{media}</LandingHero.Media>
+				</LandingHero>
 
 				{content.trustIndicators ? (
 					<LandingSection spacing="compact" mix={[viewReveal()]}>
 						<StatStrip size="display" variant="gap" align="center">
 							{content.trustIndicators.map((indicator) => (
-								<StatStrip.Item key={indicator.label} label={indicator.label}>
-									{indicator.valueLabel ? (
-										<>
-											<span aria-hidden="true">{indicator.value}</span>
-											<span mix={[visuallyHidden()]}>{indicator.valueLabel}</span>
-										</>
-									) : (
-										indicator.value
-									)}
+								<StatStrip.Item key={indicator.label}>
+									<StatStrip.Figure>
+										{indicator.valueLabel ? (
+											<>
+												<span aria-hidden="true">{indicator.value}</span>
+												<span mix={[visuallyHidden()]}>{indicator.valueLabel}</span>
+											</>
+										) : (
+											indicator.value
+										)}
+									</StatStrip.Figure>
+									<StatStrip.Label>{indicator.label}</StatStrip.Label>
 								</StatStrip.Item>
 							))}
 						</StatStrip>
@@ -215,11 +214,10 @@ export default function SolutionPageView(handle: Handle<SolutionPageView.Props>)
 				) : null}
 
 				<LandingSection id="capabilities" tone="tinted" mix={[viewReveal()]}>
-					<LandingHeader
-						eyebrow={chrome.everythingBadge}
-						description={chrome.everythingDescription}
-					>
-						{chrome.everythingTitle}
+					<LandingHeader>
+						<LandingHeader.Eyebrow>{chrome.everythingBadge}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{chrome.everythingTitle}</LandingHeader.Title>
+						<LandingHeader.Description>{chrome.everythingDescription}</LandingHeader.Description>
 					</LandingHeader>
 					<Feature.Grid variant="list" columns={featureColumns}>
 						{content.features.map((feature) => (
@@ -244,57 +242,60 @@ export default function SolutionPageView(handle: Handle<SolutionPageView.Props>)
 				</LandingSection>
 
 				{spotlight ? (
-					<FeatureBand
-						id="spotlight"
-						layout="split"
-						lean="media"
-						eyebrow={spotlight.eyebrow}
-						title={spotlight.title}
-						description={spotlight.description}
-						media={chrome.scenes[spotlight.scene]}
-						mix={[viewReveal()]}
-					>
-						<div mix={[vstack({ gap: 6, align: "start" })]}>
-							<CheckList>
-								{spotlight.points.map((point) => (
-									<CheckRow key={point}>{point}</CheckRow>
-								))}
-							</CheckList>
-							<LinkButton href={spotlight.href} prefetch="intent" color="neutral" variant="outline">
-								{spotlight.linkLabel}
-								<ArrowRightIcon size={16} strokeWidth={1.5} aria-hidden="true" />
-							</LinkButton>
-						</div>
+					<FeatureBand id="spotlight" layout="split" lean="media" mix={[viewReveal()]}>
+						<FeatureBand.Copy>
+							<LandingHeader>
+								<LandingHeader.Eyebrow>{spotlight.eyebrow}</LandingHeader.Eyebrow>
+								<LandingHeader.Title>{spotlight.title}</LandingHeader.Title>
+								<LandingHeader.Description>{spotlight.description}</LandingHeader.Description>
+							</LandingHeader>
+							<div mix={[vstack({ gap: 6, align: "start" })]}>
+								<CheckList>
+									{spotlight.points.map((point) => (
+										<CheckRow key={point}>{point}</CheckRow>
+									))}
+								</CheckList>
+								<LinkButton
+									href={spotlight.href}
+									prefetch="intent"
+									color="neutral"
+									variant="outline"
+								>
+									{spotlight.linkLabel}
+									<ArrowRightIcon size={16} strokeWidth={1.5} aria-hidden="true" />
+								</LinkButton>
+							</div>
+						</FeatureBand.Copy>
+						<FeatureBand.Media>{chrome.scenes[spotlight.scene]}</FeatureBand.Media>
 					</FeatureBand>
 				) : null}
 
-				<FeatureBand
-					id="how-it-works"
-					layout="steps"
-					tone={stepsTone}
-					eyebrow={chrome.howItWorksBadge}
-					title={chrome.howItWorksTitle}
-					description={chrome.howItWorksDescription}
-					mix={[viewReveal()]}
-				>
-					{content.steps.map((step) => (
-						<StepList.Item key={step.title} title={step.title}>
-							{step.description}
-						</StepList.Item>
-					))}
+				<FeatureBand id="how-it-works" layout="steps" tone={stepsTone} mix={[viewReveal()]}>
+					<LandingHeader>
+						<LandingHeader.Eyebrow>{chrome.howItWorksBadge}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{chrome.howItWorksTitle}</LandingHeader.Title>
+						<LandingHeader.Description>{chrome.howItWorksDescription}</LandingHeader.Description>
+					</LandingHeader>
+					<FeatureBand.Body>
+						{content.steps.map((step) => (
+							<StepList.Item key={step.title}>
+								<StepList.Title>{step.title}</StepList.Title>
+								<StepList.Body>{step.description}</StepList.Body>
+							</StepList.Item>
+						))}
+					</FeatureBand.Body>
 				</FeatureBand>
 
-				<FaqBand
-					id="faq"
-					columns={2}
-					tone={faqTone}
-					eyebrow={chrome.faqBadge}
-					title={chrome.faqTitle}
-					description={chrome.faqDescription}
-					mix={[viewReveal()]}
-				>
-					<FaqAccordion items={firstFaqColumn} />
-					{secondFaqColumn.length > 0 ? <FaqAccordion items={secondFaqColumn} /> : null}
+				<FaqBand id="faq" columns={2} tone={faqTone} mix={[viewReveal()]}>
+					<LandingHeader>
+						<LandingHeader.Eyebrow>{chrome.faqBadge}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{chrome.faqTitle}</LandingHeader.Title>
+						<LandingHeader.Description>{chrome.faqDescription}</LandingHeader.Description>
+					</LandingHeader>
+					<FaqBand.Questions>
+						<FaqAccordion items={firstFaqColumn} />
+						{secondFaqColumn.length > 0 ? <FaqAccordion items={secondFaqColumn} /> : null}
+					</FaqBand.Questions>
 				</FaqBand>
 
 				<ClosingBand

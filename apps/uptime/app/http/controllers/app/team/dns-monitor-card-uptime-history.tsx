@@ -91,19 +91,19 @@ export default createAction(routes.app.team.dnsMonitors.cards.uptimeHistory, {
 				<h2 mix={[m(0), fontSize("md"), weight("semibold")]}>
 					{ctx.intl.t("page.dnsMonitorDetail.uptimeHistory")}
 				</h2>
-				<StatusStrip
-					periods={periods}
-					label={ctx.intl.t("page.dnsMonitorDetail.uptimeHistory")}
-					start={ctx.intl.t("statusPage.uptimeBar.daysAgo")}
-					end={ctx.intl.t("statusPage.uptimeBar.today")}
-					summary={
-						total === 0
-							? undefined
-							: ctx.intl.t("statusPage.uptimeBar.tooltip.uptime", {
+				<StatusStrip periods={periods} label={ctx.intl.t("page.dnsMonitorDetail.uptimeHistory")}>
+					<StatusStrip.Caption>
+						<StatusStrip.Start>{ctx.intl.t("statusPage.uptimeBar.daysAgo")}</StatusStrip.Start>
+						{total === 0 ? null : (
+							<StatusStrip.Summary>
+								{ctx.intl.t("statusPage.uptimeBar.tooltip.uptime", {
 									percentage: uptimePercentage(successful, total),
-								})
-					}
-				/>
+								})}
+							</StatusStrip.Summary>
+						)}
+						<StatusStrip.End>{ctx.intl.t("statusPage.uptimeBar.today")}</StatusStrip.End>
+					</StatusStrip.Caption>
+				</StatusStrip>
 			</section>,
 		);
 	},

@@ -135,7 +135,7 @@ namespace DashboardPanel {
 		refresh: number;
 		locale: string;
 		/** The auto-refresh control's strings and the menu's interval names, in menu order. */
-		autoRefresh: { trigger: string; updated: string; options: AutoRefresh.Option[] };
+		autoRefresh: { trigger: string; updated: string; options: { value: number; label: string }[] };
 		/** The request's time, so every "2m ago" in the table counts from the same instant. */
 		now: number;
 	}
@@ -203,12 +203,24 @@ function DashboardPanel(handle: Handle<DashboardPanel.Props>) {
 						<AutoRefresh
 							id="dashboard-panel-refresh"
 							value={props.refresh}
-							options={props.autoRefresh.options}
 							hrefFor={(seconds) => dashboardHref(slug, props.tab, seconds)}
 							frame="dashboard-panel"
 							locale={props.locale}
-							labels={{ trigger: props.autoRefresh.trigger, updated: props.autoRefresh.updated }}
-						/>
+						>
+							<AutoRefresh.Trigger>
+								{props.autoRefresh.trigger}
+								<AutoRefresh.Value>
+									{props.autoRefresh.options.find((option) => option.value === props.refresh)
+										?.label ?? ""}
+								</AutoRefresh.Value>
+							</AutoRefresh.Trigger>
+							<AutoRefresh.Menu aria-label={props.autoRefresh.trigger}>
+								{props.autoRefresh.options.map((option) => (
+									<AutoRefresh.Option value={option.value}>{option.label}</AutoRefresh.Option>
+								))}
+							</AutoRefresh.Menu>
+							<AutoRefresh.Status label={props.autoRefresh.updated} />
+						</AutoRefresh>
 					}
 				/>
 
@@ -276,7 +288,8 @@ function FirstRun(handle: Handle<FirstRun.Props>) {
 		let { icon, href, copy } = handle.props;
 
 		return (
-			<Empty kind="first-run" icon={icon}>
+			<Empty kind="first-run">
+				<Empty.Icon>{icon}</Empty.Icon>
 				<Empty.Title>{copy.emptyTitle}</Empty.Title>
 				<Empty.Description>{copy.emptyDescription}</Empty.Description>
 				<Empty.Action>

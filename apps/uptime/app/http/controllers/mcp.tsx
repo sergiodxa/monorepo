@@ -18,6 +18,7 @@ import {
 	CheckRow,
 	CodeStage,
 	FeatureBand,
+	LandingHeader,
 	LandingHero,
 	StepList,
 } from "@sdxc/ui/landing";
@@ -82,81 +83,89 @@ export default createAction(routes.mcp.index, async (ctx) => {
 			}}
 		>
 			<MarketingLayout isSignedIn={isSignedIn} {...chrome}>
-				<LandingHero
-					tone="tinted"
-					mediaPlacement="end"
-					entrance
-					eyebrow={t("mcp.protocol.badge")}
-					eyebrowVariant="pill"
-					title={
-						<>
+				<LandingHero layout="split" tone="tinted" entrance>
+					<LandingHero.Header>
+						<LandingHeader.Eyebrow variant="pill">{t("mcp.protocol.badge")}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>
 							{t("mcp.hero.title")} <AccentText>{t("mcp.hero.highlight")}</AccentText>
-						</>
-					}
-					description={t("mcp.hero.description")}
-					actions={
-						<div mix={[inlineFlex(), flexWrap(), items("center"), gap(3)]}>
-							{isSignedIn ? (
-								<>
-									<LinkButton href={routes.app.index.href()} color="brand" size="lg">
-										{t("mcp.setup.openKeys")}
-										<ArrowRightIcon size={20} strokeWidth={1.5} aria-hidden="true" />
-									</LinkButton>
-									<IntlProvider intl={ctx.intl}>
-										<CopyButton value={MCP_BRIDGE_CONFIG_JSON} label={t("mcp.setup.copy")} />
-									</IntlProvider>
-								</>
-							) : (
-								<AuthCta
-									isSignedIn={false}
-									startLabel={t("mcp.hero.ctaOut")}
-									dashboardLabel={chrome.dashboardLabel}
-									icon={<ArrowRightIcon size={20} strokeWidth={1.5} aria-hidden="true" />}
-								/>
-							)}
-						</div>
-					}
-					note={isSignedIn ? t("mcp.setup.scopesNote") : undefined}
-					media={
-						<CodeStage
-							variant="code"
-							name="uptime-mcp-config"
-							tabs={[{ label: "mcp.json", content: MCP_BRIDGE_CONFIG_JSON, language: "json" }]}
-						/>
-					}
-				/>
+						</LandingHeader.Title>
+						<LandingHeader.Description>{t("mcp.hero.description")}</LandingHeader.Description>
+						<LandingHeader.Actions>
+							<div mix={[inlineFlex(), flexWrap(), items("center"), gap(3)]}>
+								{isSignedIn ? (
+									<>
+										<LinkButton href={routes.app.index.href()} color="brand" size="lg">
+											{t("mcp.setup.openKeys")}
+											<ArrowRightIcon size={20} strokeWidth={1.5} aria-hidden="true" />
+										</LinkButton>
+										<IntlProvider intl={ctx.intl}>
+											<CopyButton value={MCP_BRIDGE_CONFIG_JSON} label={t("mcp.setup.copy")} />
+										</IntlProvider>
+									</>
+								) : (
+									<AuthCta
+										isSignedIn={false}
+										startLabel={t("mcp.hero.ctaOut")}
+										dashboardLabel={chrome.dashboardLabel}
+										icon={<ArrowRightIcon size={20} strokeWidth={1.5} aria-hidden="true" />}
+									/>
+								)}
+							</div>
+						</LandingHeader.Actions>
+						{isSignedIn ? (
+							<LandingHeader.Note>{t("mcp.setup.scopesNote")}</LandingHeader.Note>
+						) : null}
+					</LandingHero.Header>
+					<LandingHero.Media>
+						<CodeStage variant="code" name="uptime-mcp-config">
+							<CodeStage.Header>
+								<CodeStage.Tabs>
+									<CodeStage.Tab value="mcp" defaultChecked>
+										mcp.json
+									</CodeStage.Tab>
+								</CodeStage.Tabs>
+							</CodeStage.Header>
+							<CodeStage.Panels>
+								<CodeStage.Panel value="mcp" language="json">
+									{MCP_BRIDGE_CONFIG_JSON}
+								</CodeStage.Panel>
+							</CodeStage.Panels>
+						</CodeStage>
+					</LandingHero.Media>
+				</LandingHero>
 
-				<FeatureBand
-					id="tools"
-					layout="split"
-					lean="media"
-					eyebrow={t("mcp.tools.badge")}
-					title={t("mcp.tools.title")}
-					description={t("mcp.tools.description")}
-					media={<ProductMockup area="api-keys" t={t} />}
-					mix={[viewReveal()]}
-				>
-					<CheckList>
-						<CheckRow>{t("mcp.tools.api")}</CheckRow>
-						<CheckRow>{t("mcp.tools.scopes")}</CheckRow>
-						<CheckRow>{t("mcp.tools.remote")}</CheckRow>
-					</CheckList>
+				<FeatureBand id="tools" layout="split" lean="media" mix={[viewReveal()]}>
+					<FeatureBand.Copy>
+						<LandingHeader>
+							<LandingHeader.Eyebrow>{t("mcp.tools.badge")}</LandingHeader.Eyebrow>
+							<LandingHeader.Title>{t("mcp.tools.title")}</LandingHeader.Title>
+							<LandingHeader.Description>{t("mcp.tools.description")}</LandingHeader.Description>
+						</LandingHeader>
+						<CheckList>
+							<CheckRow>{t("mcp.tools.api")}</CheckRow>
+							<CheckRow>{t("mcp.tools.scopes")}</CheckRow>
+							<CheckRow>{t("mcp.tools.remote")}</CheckRow>
+						</CheckList>
+					</FeatureBand.Copy>
+					<FeatureBand.Media>
+						<ProductMockup area="api-keys" t={t} />
+					</FeatureBand.Media>
 				</FeatureBand>
 
-				<FeatureBand
-					id="setup"
-					layout="steps"
-					tone="tinted"
-					eyebrow={t("mcp.setup.badge")}
-					title={t("mcp.setup.heading")}
-					description={t("mcp.setup.lead")}
-					mix={[viewReveal()]}
-				>
-					{SETUP_STEPS.map((step) => (
-						<StepList.Item key={step} title={t(`mcp.setup.stepTitles.${step}`)}>
-							{t(`mcp.setup.steps.${step}`)}
-						</StepList.Item>
-					))}
+				<FeatureBand id="setup" layout="steps" tone="tinted" mix={[viewReveal()]}>
+					<LandingHeader>
+						<LandingHeader.Eyebrow>{t("mcp.setup.badge")}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{t("mcp.setup.heading")}</LandingHeader.Title>
+						<LandingHeader.Description>{t("mcp.setup.lead")}</LandingHeader.Description>
+					</LandingHeader>
+					<FeatureBand.Body>
+						{SETUP_STEPS.map((step) => (
+							<StepList.Item key={step}>
+								<StepList.Title>{t(`mcp.setup.stepTitles.${step}`)}</StepList.Title>
+								<StepList.Body>{t(`mcp.setup.steps.${step}`)}</StepList.Body>
+							</StepList.Item>
+						))}
+					</FeatureBand.Body>
 				</FeatureBand>
 
 				<ClosingBand

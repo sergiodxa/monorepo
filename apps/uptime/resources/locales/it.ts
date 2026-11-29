@@ -1401,7 +1401,7 @@ export default {
 				is: "è",
 				isAnyOf: "è uno tra",
 				clear: "Cancella filtri",
-				remove: "Rimuovi {$field}: {$values}",
+				remove: "Rimuovi",
 			},
 			palette: {
 				title: "Menu comandi",

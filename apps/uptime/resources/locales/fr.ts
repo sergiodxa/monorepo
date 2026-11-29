@@ -1410,7 +1410,7 @@ export default {
 				is: "est",
 				isAnyOf: "est l'un de",
 				clear: "Effacer les filtres",
-				remove: "Retirer {$field} : {$values}",
+				remove: "Retirer",
 			},
 			palette: {
 				title: "Menu des commandes",

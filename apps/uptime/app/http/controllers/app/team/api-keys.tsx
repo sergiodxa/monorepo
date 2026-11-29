@@ -195,24 +195,32 @@ export default createAction(routes.app.team.apiKeys.index, {
 													>
 														{t("page.apiKeys.table.actions.delete")}
 													</Button>
-													<Confirm
-														id={deleteDialogId}
-														title={t("app.confirm.deleteApiKey.title", { name: apiKey.name })}
-														description={t("app.confirm.deleteApiKey.description")}
-														confirmLabel={t("page.apiKeys.table.actions.delete")}
-														cancelLabel={t("page.apiKeys.form.actions.cancel")}
-														form={{
-															action: routes.teamAdminActions.apiKey.delete.href({
+													<Confirm id={deleteDialogId}>
+														<Confirm.Form
+															action={routes.teamAdminActions.apiKey.delete.href({
 																team: ctx.team.slug,
-															}),
-															fields: (
-																<>
-																	<input type="hidden" name="_method" value="DELETE" />
-																	<input type="hidden" name="api_key_id" value={apiKey.id} />
-																</>
-															),
-														}}
-													/>
+															})}
+														>
+															<input type="hidden" name="_method" value="DELETE" />
+															<input type="hidden" name="api_key_id" value={apiKey.id} />
+															<Confirm.Header>
+																<Confirm.Title>
+																	{t("app.confirm.deleteApiKey.title", { name: apiKey.name })}
+																</Confirm.Title>
+																<Confirm.Description>
+																	{t("app.confirm.deleteApiKey.description")}
+																</Confirm.Description>
+															</Confirm.Header>
+															<Confirm.Footer>
+																<Confirm.Cancel>
+																	{t("page.apiKeys.form.actions.cancel")}
+																</Confirm.Cancel>
+																<Confirm.Action>
+																	{t("page.apiKeys.table.actions.delete")}
+																</Confirm.Action>
+															</Confirm.Footer>
+														</Confirm.Form>
+													</Confirm>
 												</Table.Actions>
 											</Table.Row>
 										);

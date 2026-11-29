@@ -130,18 +130,27 @@ export default createAction(routes.app.team.flowMonitors.show, {
 				>
 					<div mix={[vstack({ gap: 8, align: "stretch" })]}>
 						<PropertyList>
-							<PropertyList.Item label={t("info.interval")}>
-								{flowIntervalLabel(ctx.intl.t, ctx.locale, monitor.interval_seconds)}
+							<PropertyList.Item>
+								<PropertyList.Label>{t("info.interval")}</PropertyList.Label>
+								<PropertyList.Value>
+									{flowIntervalLabel(ctx.intl.t, ctx.locale, monitor.interval_seconds)}
+								</PropertyList.Value>
 							</PropertyList.Item>
-							<PropertyList.Item label={t("info.lastChecked")}>
-								{monitor.last_checked_at === null ? null : (
-									<RelativeTime date={monitor.last_checked_at} locale={ctx.locale} local />
-								)}
+							<PropertyList.Item>
+								<PropertyList.Label>{t("info.lastChecked")}</PropertyList.Label>
+								<PropertyList.Value>
+									{monitor.last_checked_at === null ? null : (
+										<RelativeTime date={monitor.last_checked_at} locale={ctx.locale} local />
+									)}
+								</PropertyList.Value>
 							</PropertyList.Item>
-							<PropertyList.Item label={t("info.monitoring")}>
-								{monitor.is_enabled
-									? t("info.active")
-									: ctx.intl.t("page.flowMonitors.table.status.disabled")}
+							<PropertyList.Item>
+								<PropertyList.Label>{t("info.monitoring")}</PropertyList.Label>
+								<PropertyList.Value>
+									{monitor.is_enabled
+										? t("info.active")
+										: ctx.intl.t("page.flowMonitors.table.status.disabled")}
+								</PropertyList.Value>
 							</PropertyList.Item>
 						</PropertyList>
 

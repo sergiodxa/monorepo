@@ -79,85 +79,79 @@ export default function PricingEstimateView(handle: Handle<PricingEstimateView.P
 
 		return (
 			<div mix={[vstack({ gap: 10, align: "stretch" })]}>
-				<UsageEstimate
-					action={action}
-					submitLabel={t("landing.pricing.estimate.submit")}
-					fields={
-						<>
-							<button type="submit" tabIndex={-1} aria-hidden="true" mix={[visuallyHidden()]}>
-								{t("landing.pricing.estimate.submit")}
-							</button>
-							<div mix={[vstack({ gap: 1, align: "stretch" })]}>
-								<Heading level={3} mix={[m(0), fontSize("lg"), weight(600)]}>
-									{t("landing.pricing.estimate.title")}
-								</Heading>
-								<p mix={[m(0), fontSize("sm"), fg("neutral.muted")]}>
-									{t("landing.pricing.estimate.description", values)}
-								</p>
-							</div>
-							<ol mix={[vstack({ gap: 3, align: "stretch" }), m(0), p(0), pis(0)]}>
-								{intervals.map((minutes, index) => {
-									let id = `pricing-monitor-${index}`;
-									return (
-										<li
-											key={id}
-											mix={[hstack({ gap: 2, align: "end" }), raw({ listStyle: "none" })]}
-										>
-											<Label mix={[vstack({ gap: 1, align: "stretch" }), raw({ flexGrow: "1" })]}>
-												<span mix={[fontSize("sm")]}>
-													{t("landing.pricing.estimate.monitor", { index: index + 1 })}
+				<UsageEstimate live={{ frame: PRICING_BILL_FRAME, src: billSrc(estimate) }}>
+					<UsageEstimate.Form action={action}>
+						<button type="submit" tabIndex={-1} aria-hidden="true" mix={[visuallyHidden()]}>
+							{t("landing.pricing.estimate.submit")}
+						</button>
+						<div mix={[vstack({ gap: 1, align: "stretch" })]}>
+							<Heading level={3} mix={[m(0), fontSize("lg"), weight(600)]}>
+								{t("landing.pricing.estimate.title")}
+							</Heading>
+							<p mix={[m(0), fontSize("sm"), fg("neutral.muted")]}>
+								{t("landing.pricing.estimate.description", values)}
+							</p>
+						</div>
+						<ol mix={[vstack({ gap: 3, align: "stretch" }), m(0), p(0), pis(0)]}>
+							{intervals.map((minutes, index) => {
+								let id = `pricing-monitor-${index}`;
+								return (
+									<li key={id} mix={[hstack({ gap: 2, align: "end" }), raw({ listStyle: "none" })]}>
+										<Label mix={[vstack({ gap: 1, align: "stretch" }), raw({ flexGrow: "1" })]}>
+											<span mix={[fontSize("sm")]}>
+												{t("landing.pricing.estimate.monitor", { index: index + 1 })}
+											</span>
+											<span mix={[hstack({ gap: 2, align: "center" })]}>
+												<Input
+													id={id}
+													type="number"
+													name={MONITOR_PARAM}
+													min={MIN_INTERVAL_MINUTES}
+													max={MAX_INTERVAL_MINUTES}
+													step={1}
+													inputMode="numeric"
+													defaultValue={String(minutes)}
+													mix={[maxIs("8rem")]}
+												/>
+												<span mix={[fontSize("sm"), fg("neutral.muted")]}>
+													{t("landing.pricing.estimate.minutes")}
 												</span>
-												<span mix={[hstack({ gap: 2, align: "center" })]}>
-													<Input
-														id={id}
-														type="number"
-														name={MONITOR_PARAM}
-														min={MIN_INTERVAL_MINUTES}
-														max={MAX_INTERVAL_MINUTES}
-														step={1}
-														inputMode="numeric"
-														defaultValue={String(minutes)}
-														mix={[maxIs("8rem")]}
-													/>
-													<span mix={[fontSize("sm"), fg("neutral.muted")]}>
-														{t("landing.pricing.estimate.minutes")}
-													</span>
-												</span>
-											</Label>
-											{canRemove ? (
-												<Button
-													type="submit"
-													name={REMOVE_PARAM}
-													value={String(index)}
-													formNoValidate
-													variant="ghost"
-													color="neutral"
-													size="sm"
-												>
-													{t("landing.pricing.estimate.remove", { index: index + 1 })}
-												</Button>
-											) : null}
-										</li>
-									);
-								})}
-							</ol>
-							{intervals.length < MAX_MONITORS ? (
-								<Button
-									type="submit"
-									name={ADD_PARAM}
-									value="1"
-									formNoValidate
-									variant="outline"
-									color="neutral"
-									size="sm"
-								>
-									{t("landing.pricing.estimate.add")}
-								</Button>
-							) : null}
-						</>
-					}
-					live={{ frame: PRICING_BILL_FRAME, src: billSrc(estimate) }}
-				/>
+											</span>
+										</Label>
+										{canRemove ? (
+											<Button
+												type="submit"
+												name={REMOVE_PARAM}
+												value={String(index)}
+												formNoValidate
+												variant="ghost"
+												color="neutral"
+												size="sm"
+											>
+												{t("landing.pricing.estimate.remove", { index: index + 1 })}
+											</Button>
+										) : null}
+									</li>
+								);
+							})}
+						</ol>
+						{intervals.length < MAX_MONITORS ? (
+							<Button
+								type="submit"
+								name={ADD_PARAM}
+								value="1"
+								formNoValidate
+								variant="outline"
+								color="neutral"
+								size="sm"
+							>
+								{t("landing.pricing.estimate.add")}
+							</Button>
+						) : null}
+						<UsageEstimate.Submit>{t("landing.pricing.estimate.submit")}</UsageEstimate.Submit>
+					</UsageEstimate.Form>
+					<UsageEstimate.Sheet />
+				</UsageEstimate>
 
 				<div mix={[vstack({ gap: 4, align: "stretch" })]}>
 					<Heading level={3} mix={[m(0), fontSize("lg"), weight(600)]}>
@@ -211,36 +205,50 @@ export function PricingBill(handle: Handle<PricingBillProps>) {
 		let { cost, pings } = estimate;
 
 		return (
-			<UsageEstimate.Bill
-				label={t("landing.pricing.estimate.bill")}
-				rows={[
-					{
-						label: t("landing.pricing.estimate.subscription"),
-						detail: t("landing.pricing.estimate.subscriptionDetail", {
-							included: count.format(INCLUDED_PINGS),
-						}),
-						amount: money.format(cost.totalUsd - cost.additionalCostUsd),
-					},
-					{
-						label: t("landing.pricing.estimate.extra"),
-						detail:
-							cost.billedBlocks === 0
-								? t("landing.pricing.estimate.extraNone", { pings: count.format(pings) })
-								: t("landing.pricing.estimate.extraDetail", {
-										over: count.format(cost.additionalPings),
-										blocks: cost.billedBlocks,
-										blockPrice: money.format(PRICE_PER_BLOCK_USD),
-									}),
-						amount: money.format(cost.additionalCostUsd),
-					},
-				]}
-				total={{
-					label: t("landing.pricing.estimate.total"),
-					detail: t("landing.pricing.estimate.totalDetail", { pings: count.format(pings) }),
-					amount: money.format(cost.totalUsd),
-				}}
-				footnote={t("landing.pricing.estimate.footnote")}
-			/>
+			<UsageEstimate.Bill>
+				<UsageEstimate.Table aria-label={t("landing.pricing.estimate.bill")}>
+					<UsageEstimate.Lines>
+						<UsageEstimate.Line>
+							<UsageEstimate.Label>
+								{t("landing.pricing.estimate.subscription")}
+								<UsageEstimate.Detail>
+									{t("landing.pricing.estimate.subscriptionDetail", {
+										included: count.format(INCLUDED_PINGS),
+									})}
+								</UsageEstimate.Detail>
+							</UsageEstimate.Label>
+							<UsageEstimate.Amount>
+								{money.format(cost.totalUsd - cost.additionalCostUsd)}
+							</UsageEstimate.Amount>
+						</UsageEstimate.Line>
+						<UsageEstimate.Line>
+							<UsageEstimate.Label>
+								{t("landing.pricing.estimate.extra")}
+								<UsageEstimate.Detail>
+									{cost.billedBlocks === 0
+										? t("landing.pricing.estimate.extraNone", { pings: count.format(pings) })
+										: t("landing.pricing.estimate.extraDetail", {
+												over: count.format(cost.additionalPings),
+												blocks: cost.billedBlocks,
+												blockPrice: money.format(PRICE_PER_BLOCK_USD),
+											})}
+								</UsageEstimate.Detail>
+							</UsageEstimate.Label>
+							<UsageEstimate.Amount>{money.format(cost.additionalCostUsd)}</UsageEstimate.Amount>
+						</UsageEstimate.Line>
+					</UsageEstimate.Lines>
+					<UsageEstimate.Total>
+						<UsageEstimate.Label>
+							{t("landing.pricing.estimate.total")}
+							<UsageEstimate.Detail>
+								{t("landing.pricing.estimate.totalDetail", { pings: count.format(pings) })}
+							</UsageEstimate.Detail>
+						</UsageEstimate.Label>
+						<UsageEstimate.Amount>{money.format(cost.totalUsd)}</UsageEstimate.Amount>
+					</UsageEstimate.Total>
+				</UsageEstimate.Table>
+				<UsageEstimate.Footnote>{t("landing.pricing.estimate.footnote")}</UsageEstimate.Footnote>
+			</UsageEstimate.Bill>
 		);
 	};
 }

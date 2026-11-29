@@ -440,56 +440,58 @@ export default createAction(routes.home, async (ctx) => {
 			}}
 		>
 			<MarketingLayout isSignedIn={isSignedIn} devLogin={devLogin} {...chrome}>
-				<LandingHero
-					tone="tinted"
-					mediaPlacement="end"
-					entrance
-					eyebrow={t("landing.hero.pill")}
-					eyebrowVariant="pill"
-					title={
-						<Trans
-							intl={ctx.intl}
-							i18nKey="landing.hero.title"
-							components={{ strong: <AccentText>{""}</AccentText> }}
-						/>
-					}
-					description={t("landing.hero.description")}
-					actions={
-						<div mix={[vstack({ gap: 4, align: "start" }), is("full")]}>
-							<div mix={[inlineFlex(), flexWrap(), items("center"), gap(3)]}>
-								<AuthCta
-									isSignedIn={isSignedIn}
-									dashboardLabel={t("landing.hero.cta.in")}
-									startLabel={t("landing.hero.cta.out")}
-									icon={<ArrowRightIcon size={20} strokeWidth={1.5} aria-hidden="true" />}
-								/>
-								<LinkButton href="#pricing" color="neutral" variant="outline" size="lg">
-									{t("landing.hero.cta.pricing")}
-								</LinkButton>
+				<LandingHero layout="split" tone="tinted" entrance>
+					<LandingHero.Header>
+						<LandingHeader.Eyebrow variant="pill">{t("landing.hero.pill")}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>
+							<Trans
+								intl={ctx.intl}
+								i18nKey="landing.hero.title"
+								components={{ strong: <AccentText>{""}</AccentText> }}
+							/>
+						</LandingHeader.Title>
+						<LandingHeader.Description>{t("landing.hero.description")}</LandingHeader.Description>
+						<LandingHeader.Actions>
+							<div mix={[vstack({ gap: 4, align: "start" }), is("full")]}>
+								<div mix={[inlineFlex(), flexWrap(), items("center"), gap(3)]}>
+									<AuthCta
+										isSignedIn={isSignedIn}
+										dashboardLabel={t("landing.hero.cta.in")}
+										startLabel={t("landing.hero.cta.out")}
+										icon={<ArrowRightIcon size={20} strokeWidth={1.5} aria-hidden="true" />}
+									/>
+									<LinkButton href="#pricing" color="neutral" variant="outline" size="lg">
+										{t("landing.hero.cta.pricing")}
+									</LinkButton>
+								</div>
+								<CheckList orientation="horizontal">
+									{HERO_TRUST_INDICATORS.map((indicator) => (
+										<CheckRow key={indicator}>{indicator}</CheckRow>
+									))}
+								</CheckList>
 							</div>
-							<CheckList orientation="horizontal">
-								{HERO_TRUST_INDICATORS.map((indicator) => (
-									<CheckRow key={indicator}>{indicator}</CheckRow>
-								))}
-							</CheckList>
-						</div>
-					}
-					media={<ProductMockup area="dashboard" t={t} />}
-				/>
+						</LandingHeader.Actions>
+					</LandingHero.Header>
+					<LandingHero.Media>
+						<ProductMockup area="dashboard" t={t} />
+					</LandingHero.Media>
+				</LandingHero>
 
 				<LandingSection spacing="compact" mix={[viewReveal()]}>
 					<StatStrip size="display" variant="gap" align="center">
 						{PRODUCT_FIGURES.map((figure) => (
-							<StatStrip.Item key={figure.label} label={figure.label}>
-								{figure.value}
+							<StatStrip.Item key={figure.label}>
+								<StatStrip.Figure>{figure.value}</StatStrip.Figure>
+								<StatStrip.Label>{figure.label}</StatStrip.Label>
 							</StatStrip.Item>
 						))}
 					</StatStrip>
 				</LandingSection>
 
 				<LandingSection id="try" spacing="compact" tone="tinted" inset mix={[viewReveal()]}>
-					<LandingHeader description={t("landing.try.description")} align="center">
-						{t("landing.try.title")}
+					<LandingHeader layout="center">
+						<LandingHeader.Title>{t("landing.try.title")}</LandingHeader.Title>
+						<LandingHeader.Description>{t("landing.try.description")}</LandingHeader.Description>
 					</LandingHeader>
 					<form
 						method="post"
@@ -506,12 +508,13 @@ export default createAction(routes.home, async (ctx) => {
 						<TextField
 							name={TRIAL_URL_FIELD}
 							type="url"
-							label={t("landing.try.label")}
 							placeholder={t("landing.try.placeholder")}
 							autoComplete="url"
 							required
 							mix={[grow(1), is("full"), textAlign("start")]}
-						/>
+						>
+							<TextField.Label>{t("landing.try.label")}</TextField.Label>
+						</TextField>
 						{turnstileSiteKey === null ? null : (
 							<TurnstileWidget siteKey={turnstileSiteKey} field={TURNSTILE_FIELD} theme="auto" />
 						)}
@@ -522,11 +525,12 @@ export default createAction(routes.home, async (ctx) => {
 				</LandingSection>
 
 				<LandingSection id="benefits" mix={[viewReveal()]}>
-					<LandingHeader
-						eyebrow={t("landing.benefits.badge")}
-						description={t("landing.benefits.description")}
-					>
-						{t("landing.benefits.title")}
+					<LandingHeader>
+						<LandingHeader.Eyebrow>{t("landing.benefits.badge")}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{t("landing.benefits.title")}</LandingHeader.Title>
+						<LandingHeader.Description>
+							{t("landing.benefits.description")}
+						</LandingHeader.Description>
 					</LandingHeader>
 					<Feature.Grid variant="list" columns={3}>
 						{BENEFITS.map((benefit) => (
@@ -540,12 +544,12 @@ export default createAction(routes.home, async (ctx) => {
 				</LandingSection>
 
 				<LandingSection id="features" tone="tinted" mix={[viewReveal()]}>
-					<LandingHeader
-						eyebrow={t("landing.features.badge")}
-						description={t("landing.features.description")}
-						layout="split"
-					>
-						{t("landing.features.title")}
+					<LandingHeader layout="split">
+						<LandingHeader.Eyebrow>{t("landing.features.badge")}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{t("landing.features.title")}</LandingHeader.Title>
+						<LandingHeader.Description>
+							{t("landing.features.description")}
+						</LandingHeader.Description>
 					</LandingHeader>
 					<Feature.Grid columns={3}>
 						{FEATURE_LINKS.map((feature) => (
@@ -563,52 +567,82 @@ export default createAction(routes.home, async (ctx) => {
 					</Feature.Grid>
 				</LandingSection>
 
-				<FeatureBand
-					id="agents"
-					layout="split"
-					lean="media"
-					eyebrow={t("mcp.tools.badge")}
-					title={t("mcp.tools.title")}
-					description={t("mcp.tools.description")}
-					mix={[viewReveal()]}
-					media={
-						<CodeStage
-							variant="code"
-							name="uptime-home-api"
-							tabs={[
-								{ label: "create-monitor.sh", content: CREATE_MONITOR_SH, language: "sh" },
-								{ label: "mcp.json", content: MCP_JSON, language: "json" },
-							]}
-						/>
-					}
-				>
-					<div mix={[vstack({ gap: 6, align: "start" })]}>
-						<CheckList>
-							<CheckRow>{t("mcp.tools.api")}</CheckRow>
-							<CheckRow>{t("mcp.tools.scopes")}</CheckRow>
-							<CheckRow>{t("mcp.tools.remote")}</CheckRow>
-						</CheckList>
-						<LinkButton
-							href={routes.mcp.index.href()}
-							prefetch="intent"
-							color="neutral"
-							variant="outline"
-						>
-							{t("landing.footer.sections.docs.mcp")}
-							<ArrowRightIcon size={16} strokeWidth={1.5} aria-hidden="true" />
-						</LinkButton>
-					</div>
+				<FeatureBand id="agents" layout="split" lean="media" mix={[viewReveal()]}>
+					<FeatureBand.Copy>
+						<LandingHeader>
+							<LandingHeader.Eyebrow>{t("mcp.tools.badge")}</LandingHeader.Eyebrow>
+							<LandingHeader.Title>{t("mcp.tools.title")}</LandingHeader.Title>
+							<LandingHeader.Description>{t("mcp.tools.description")}</LandingHeader.Description>
+						</LandingHeader>
+						<div mix={[vstack({ gap: 6, align: "start" })]}>
+							<CheckList>
+								<CheckRow>{t("mcp.tools.api")}</CheckRow>
+								<CheckRow>{t("mcp.tools.scopes")}</CheckRow>
+								<CheckRow>{t("mcp.tools.remote")}</CheckRow>
+							</CheckList>
+							<LinkButton
+								href={routes.mcp.index.href()}
+								prefetch="intent"
+								color="neutral"
+								variant="outline"
+							>
+								{t("landing.footer.sections.docs.mcp")}
+								<ArrowRightIcon size={16} strokeWidth={1.5} aria-hidden="true" />
+							</LinkButton>
+						</div>
+					</FeatureBand.Copy>
+					<FeatureBand.Media>
+						<CodeStage variant="code" name="uptime-home-api">
+							<CodeStage.Header>
+								<CodeStage.Tabs>
+									<CodeStage.Tab value="create-monitor" defaultChecked>
+										create-monitor.sh
+									</CodeStage.Tab>
+									<CodeStage.Tab value="mcp">mcp.json</CodeStage.Tab>
+								</CodeStage.Tabs>
+							</CodeStage.Header>
+							<CodeStage.Panels>
+								<CodeStage.Panel value="create-monitor" language="sh">
+									{CREATE_MONITOR_SH}
+								</CodeStage.Panel>
+								<CodeStage.Panel value="mcp" language="json">
+									{MCP_JSON}
+								</CodeStage.Panel>
+							</CodeStage.Panels>
+						</CodeStage>
+					</FeatureBand.Media>
 				</FeatureBand>
 
-				<FeatureBand
-					id="flows"
-					layout="split"
-					lean="media"
-					eyebrow={t("landing.flows.badge")}
-					title={t("landing.flows.title")}
-					description={t("landing.flows.description")}
-					mix={[viewReveal()]}
-					media={
+				<FeatureBand id="flows" layout="split" lean="media" mix={[viewReveal()]}>
+					<FeatureBand.Copy>
+						<LandingHeader>
+							<LandingHeader.Eyebrow>{t("landing.flows.badge")}</LandingHeader.Eyebrow>
+							<LandingHeader.Title>{t("landing.flows.title")}</LandingHeader.Title>
+							<LandingHeader.Description>
+								{t("landing.flows.description")}
+							</LandingHeader.Description>
+						</LandingHeader>
+						<div mix={[hstack({ gap: 3 }), flexWrap()]}>
+							<LinkButton
+								href={routes.marketing.feature.href({ slug: "flows" })}
+								prefetch="intent"
+								color="neutral"
+								variant="outline"
+							>
+								{t("landing.flows.link")}
+								<ArrowRightIcon size={16} strokeWidth={1.5} aria-hidden="true" />
+							</LinkButton>
+							<LinkButton
+								href={routes.browserFlows.href()}
+								prefetch="intent"
+								color="neutral"
+								variant="ghost"
+							>
+								{t("landing.browserExamples.learnMore")}
+							</LinkButton>
+						</div>
+					</FeatureBand.Copy>
+					<FeatureBand.Media>
 						<FlowDiagram
 							labels={{
 								name: t("landing.flows.diagram.name"),
@@ -627,35 +661,16 @@ export default createAction(routes.home, async (ctx) => {
 								alert: t("landing.flows.diagram.alert"),
 							}}
 						/>
-					}
-				>
-					<div mix={[hstack({ gap: 3 }), flexWrap()]}>
-						<LinkButton
-							href={routes.marketing.feature.href({ slug: "flows" })}
-							prefetch="intent"
-							color="neutral"
-							variant="outline"
-						>
-							{t("landing.flows.link")}
-							<ArrowRightIcon size={16} strokeWidth={1.5} aria-hidden="true" />
-						</LinkButton>
-						<LinkButton
-							href={routes.browserFlows.href()}
-							prefetch="intent"
-							color="neutral"
-							variant="ghost"
-						>
-							{t("landing.browserExamples.learnMore")}
-						</LinkButton>
-					</div>
+					</FeatureBand.Media>
 				</FeatureBand>
 
 				<LandingSection mix={[viewReveal()]}>
-					<LandingHeader
-						eyebrow={t("landing.completeFeatureSet.badge")}
-						description={t("landing.completeFeatureSet.description")}
-					>
-						{t("landing.completeFeatureSet.title")}
+					<LandingHeader>
+						<LandingHeader.Eyebrow>{t("landing.completeFeatureSet.badge")}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{t("landing.completeFeatureSet.title")}</LandingHeader.Title>
+						<LandingHeader.Description>
+							{t("landing.completeFeatureSet.description")}
+						</LandingHeader.Description>
 					</LandingHeader>
 					<Feature.Grid variant="list" columns={3}>
 						{CAPABILITIES.map((capability) => (
@@ -669,12 +684,12 @@ export default createAction(routes.home, async (ctx) => {
 				</LandingSection>
 
 				<LandingSection id="use-cases" tone="tinted" mix={[viewReveal()]}>
-					<LandingHeader
-						eyebrow={t("landing.useCases.badge")}
-						description={t("landing.useCases.description")}
-						layout="split"
-					>
-						{t("landing.useCases.title")}
+					<LandingHeader layout="split">
+						<LandingHeader.Eyebrow>{t("landing.useCases.badge")}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{t("landing.useCases.title")}</LandingHeader.Title>
+						<LandingHeader.Description>
+							{t("landing.useCases.description")}
+						</LandingHeader.Description>
 					</LandingHeader>
 					<Feature.Grid columns={3}>
 						{USE_CASE_LINKS.map((useCase) => (
@@ -709,11 +724,12 @@ export default createAction(routes.home, async (ctx) => {
 				</LandingSection>
 
 				<LandingSection id="pricing" mix={[viewReveal()]}>
-					<LandingHeader
-						eyebrow={t("landing.pricing.badge")}
-						description={t("landing.pricing.description")}
-					>
-						{t("landing.pricing.title")}
+					<LandingHeader>
+						<LandingHeader.Eyebrow>{t("landing.pricing.badge")}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{t("landing.pricing.title")}</LandingHeader.Title>
+						<LandingHeader.Description>
+							{t("landing.pricing.description")}
+						</LandingHeader.Description>
 					</LandingHeader>
 					<PricingEstimateView
 						estimate={estimateFromQuery(ctx.url.searchParams)}
@@ -723,17 +739,16 @@ export default createAction(routes.home, async (ctx) => {
 					/>
 				</LandingSection>
 
-				<FaqBand
-					id="faq"
-					columns={2}
-					tone="tinted"
-					eyebrow={t("landing.faq.badge")}
-					title={t("landing.faq.title")}
-					description={t("landing.faq.description")}
-					mix={[viewReveal()]}
-				>
-					<FaqAccordion items={firstFaqColumn} />
-					<FaqAccordion items={secondFaqColumn} />
+				<FaqBand id="faq" columns={2} tone="tinted" mix={[viewReveal()]}>
+					<LandingHeader>
+						<LandingHeader.Eyebrow>{t("landing.faq.badge")}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{t("landing.faq.title")}</LandingHeader.Title>
+						<LandingHeader.Description>{t("landing.faq.description")}</LandingHeader.Description>
+					</LandingHeader>
+					<FaqBand.Questions>
+						<FaqAccordion items={firstFaqColumn} />
+						<FaqAccordion items={secondFaqColumn} />
+					</FaqBand.Questions>
 				</FaqBand>
 
 				<ClosingBand

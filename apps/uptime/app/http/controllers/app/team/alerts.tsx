@@ -124,7 +124,10 @@ export default createAction(routes.app.team.alerts.index, {
 					}
 				>
 					{alerts.length === 0 ? (
-						<Empty kind="first-run" icon={<BellIcon size={24} strokeWidth={1.5} />}>
+						<Empty kind="first-run">
+							<Empty.Icon>
+								<BellIcon size={24} strokeWidth={1.5} />
+							</Empty.Icon>
 							<Empty.Title>{ctx.intl.t("page.alerts.empty.title")}</Empty.Title>
 							<Empty.Description>{ctx.intl.t("page.alerts.empty.description")}</Empty.Description>
 							<Empty.Action>

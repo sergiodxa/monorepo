@@ -70,19 +70,33 @@ function wrappedLinks(container: Element): string[] {
 }
 
 /**
- * Opens `panel` and reads each item's description and whether its text column starts past
- * the icon tile; an item without a tile counts as beside it. Measured open, since a closed
- * popover has no layout.
+ * Opens `panel` and reads each item's label, description, and whether both start past the
+ * icon tile; an item without a tile counts as beside it. The label is the link's own text,
+ * measured through a range. Measured open, since a closed popover has no layout.
  */
 function panelItems(panel: HTMLElement) {
 	panel.showPopover();
-	let items = [...panel.querySelectorAll("li a")].map((link) => {
-		let text = link.lastElementChild!;
-		let tile = link.firstElementChild === text ? null : link.firstElementChild;
+	let items = [...panel.querySelectorAll('[data-slot="site-header-column-link"]')].map((link) => {
+		let tile = link.querySelector('[data-slot="site-header-column-link-icon"]');
+		let description = link.querySelector('[data-slot="site-header-column-link-description"]');
+		let labelNodes = [...link.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE);
+		let range = document.createRange();
+		if (labelNodes.length > 0) {
+			range.setStartBefore(labelNodes[0]!);
+			range.setEndAfter(labelNodes.at(-1)!);
+		}
+		let label = labelNodes
+			.map((node) => node.textContent)
+			.join("")
+			.trim();
+		let tileRight = tile?.getBoundingClientRect().right ?? 0;
 		return {
-			label: text.firstElementChild?.textContent?.trim(),
-			description: text.children[1]?.textContent?.trim(),
-			beside: tile ? text.getBoundingClientRect().left >= tile.getBoundingClientRect().right : true,
+			label: label || undefined,
+			description: description?.textContent?.trim(),
+			beside: tile
+				? range.getBoundingClientRect().left >= tileRight &&
+					(description?.getBoundingClientRect().left ?? tileRight) >= tileRight
+				: true,
 		};
 	});
 	panel.hidePopover();

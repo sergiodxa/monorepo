@@ -110,7 +110,6 @@ export default function AlertChannelFields(handle: Handle<AlertChannelFields.Pro
 					<legend>{t("legends.email")}</legend>
 					<div mix={[vstack({ gap: SETTINGS_FIELD_GAP })]}>
 						<TextField
-							label={t("config.email.to.label")}
 							type="email"
 							name="email_to"
 							defaultValue={submittedText(
@@ -118,16 +117,19 @@ export default function AlertChannelFields(handle: Handle<AlertChannelFields.Pro
 								"email_to",
 								config?.strategy === "email" ? config.config.to : "",
 							)}
-						/>
+						>
+							<TextField.Label>{t("config.email.to.label")}</TextField.Label>
+						</TextField>
 						<TextField
-							label={t("config.email.subjectPrefix.label")}
 							name="email_subject_prefix"
 							defaultValue={submittedText(
 								submission,
 								"email_subject_prefix",
 								config?.strategy === "email" ? config.config.subjectPrefix : "",
 							)}
-						/>
+						>
+							<TextField.Label>{t("config.email.subjectPrefix.label")}</TextField.Label>
+						</TextField>
 					</div>
 				</fieldset>
 
@@ -135,7 +137,6 @@ export default function AlertChannelFields(handle: Handle<AlertChannelFields.Pro
 					<legend>{t("legends.webhook")}</legend>
 					<div mix={[vstack({ gap: SETTINGS_FIELD_GAP })]}>
 						<TextField
-							label={t("config.webhook.url.label")}
 							type="url"
 							name="webhook_url"
 							defaultValue={submittedText(
@@ -143,16 +144,19 @@ export default function AlertChannelFields(handle: Handle<AlertChannelFields.Pro
 								"webhook_url",
 								config?.strategy === "webhook" ? config.config.url : "",
 							)}
-						/>
+						>
+							<TextField.Label>{t("config.webhook.url.label")}</TextField.Label>
+						</TextField>
 						<TextField
-							label={t("config.webhook.secret.label")}
 							name="webhook_secret"
 							defaultValue={submittedText(
 								submission,
 								"webhook_secret",
 								config?.strategy === "webhook" ? config.config.secret : "",
 							)}
-						/>
+						>
+							<TextField.Label>{t("config.webhook.secret.label")}</TextField.Label>
+						</TextField>
 						<Field label={t("config.webhook.signature.label")}>
 							<Select name="webhook_signature">
 								{WEBHOOK_SIGNATURE_SCHEMES.map((scheme) => (
@@ -186,7 +190,6 @@ export default function AlertChannelFields(handle: Handle<AlertChannelFields.Pro
 					<legend>{t("legends.slack")}</legend>
 					<div mix={[vstack({ gap: SETTINGS_FIELD_GAP })]}>
 						<TextField
-							label={t("config.slack.webhookUrl.label")}
 							type="url"
 							name="slack_webhook_url"
 							defaultValue={submittedText(
@@ -194,7 +197,9 @@ export default function AlertChannelFields(handle: Handle<AlertChannelFields.Pro
 								"slack_webhook_url",
 								config?.strategy === "slack" ? config.config.webhookUrl : "",
 							)}
-						/>
+						>
+							<TextField.Label>{t("config.slack.webhookUrl.label")}</TextField.Label>
+						</TextField>
 					</div>
 				</fieldset>
 
@@ -202,7 +207,6 @@ export default function AlertChannelFields(handle: Handle<AlertChannelFields.Pro
 					<legend>{t("legends.discord")}</legend>
 					<div mix={[vstack({ gap: SETTINGS_FIELD_GAP })]}>
 						<TextField
-							label={t("config.discord.webhookUrl.label")}
 							type="url"
 							name="discord_webhook_url"
 							defaultValue={submittedText(
@@ -210,7 +214,9 @@ export default function AlertChannelFields(handle: Handle<AlertChannelFields.Pro
 								"discord_webhook_url",
 								config?.strategy === "discord" ? config.config.webhookUrl : "",
 							)}
-						/>
+						>
+							<TextField.Label>{t("config.discord.webhookUrl.label")}</TextField.Label>
+						</TextField>
 					</div>
 				</fieldset>
 
@@ -218,10 +224,8 @@ export default function AlertChannelFields(handle: Handle<AlertChannelFields.Pro
 					<legend>{t("legends.pagerduty")}</legend>
 					<div mix={[vstack({ gap: SETTINGS_FIELD_GAP })]}>
 						<TextField
-							label={t("config.pagerduty.routingKey.label")}
 							name="pagerduty_routing_key"
 							placeholder={t("config.pagerduty.routingKey.placeholder")}
-							description={t("config.pagerduty.routingKey.description")}
 							autoComplete="off"
 							maxLength={MAX_ROUTING_KEY_LENGTH}
 							defaultValue={submittedText(
@@ -229,7 +233,12 @@ export default function AlertChannelFields(handle: Handle<AlertChannelFields.Pro
 								"pagerduty_routing_key",
 								config?.strategy === "pagerduty" ? config.config.routingKey : "",
 							)}
-						/>
+						>
+							<TextField.Label>{t("config.pagerduty.routingKey.label")}</TextField.Label>
+							<TextField.Description>
+								{t("config.pagerduty.routingKey.description")}
+							</TextField.Description>
+						</TextField>
 					</div>
 				</fieldset>
 			</div>

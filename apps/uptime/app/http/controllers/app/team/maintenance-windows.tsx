@@ -118,7 +118,10 @@ export default createAction(routes.app.team.maintenanceWindows.index, {
 					}
 				>
 					{windows.length === 0 ? (
-						<Empty kind="first-run" icon={<WrenchIcon size={24} strokeWidth={1.5} />}>
+						<Empty kind="first-run">
+							<Empty.Icon>
+								<WrenchIcon size={24} strokeWidth={1.5} />
+							</Empty.Icon>
 							<Empty.Title>{ctx.intl.t("page.maintenance.empty.title")}</Empty.Title>
 							<Empty.Description>
 								{ctx.intl.t("page.maintenance.empty.description")}

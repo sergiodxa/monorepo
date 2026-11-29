@@ -356,32 +356,48 @@ export default createAction(routes.app.team.dnsMonitors.show, {
 									{ctx.intl.t("page.dnsMonitorDetail.configuration")}
 								</h2>
 								<PropertyList>
-									<PropertyList.Item label={ctx.intl.t("page.dnsMonitorDetail.info.domain")}>
-										<code>{monitor.domain}</code>
+									<PropertyList.Item>
+										<PropertyList.Label>
+											{ctx.intl.t("page.dnsMonitorDetail.info.domain")}
+										</PropertyList.Label>
+										<PropertyList.Value>
+											<code>{monitor.domain}</code>
+										</PropertyList.Value>
 									</PropertyList.Item>
-									<PropertyList.Item label={ctx.intl.t("page.dnsMonitorDetail.info.status")}>
-										<StatusDot color={statusColor}>{statusLabel}</StatusDot>
+									<PropertyList.Item>
+										<PropertyList.Label>
+											{ctx.intl.t("page.dnsMonitorDetail.info.status")}
+										</PropertyList.Label>
+										<PropertyList.Value>
+											<StatusDot color={statusColor}>{statusLabel}</StatusDot>
+										</PropertyList.Value>
 									</PropertyList.Item>
-									<PropertyList.Item
-										label={ctx.intl.t("page.dnsMonitorDetail.info.recordsWatched")}
-									>
-										{ctx.intl.t("page.dnsMonitorDetail.info.recordsWatchedValue", {
-											enabled: watchedCount,
-											total: records.length,
-										})}
+									<PropertyList.Item>
+										<PropertyList.Label>
+											{ctx.intl.t("page.dnsMonitorDetail.info.recordsWatched")}
+										</PropertyList.Label>
+										<PropertyList.Value>
+											{ctx.intl.t("page.dnsMonitorDetail.info.recordsWatchedValue", {
+												enabled: watchedCount,
+												total: records.length,
+											})}
+										</PropertyList.Value>
 									</PropertyList.Item>
-									<PropertyList.Item
-										label={ctx.intl.t("page.dnsMonitorDetail.info.zoneFileImported")}
-									>
-										{monitor.zone_file_imported_at === null ? (
-											ctx.intl.t("page.dnsMonitorDetail.info.zoneFileNeverImported")
-										) : (
-											<RelativeTime
-												date={monitor.zone_file_imported_at}
-												locale={ctx.locale}
-												local
-											/>
-										)}
+									<PropertyList.Item>
+										<PropertyList.Label>
+											{ctx.intl.t("page.dnsMonitorDetail.info.zoneFileImported")}
+										</PropertyList.Label>
+										<PropertyList.Value>
+											{monitor.zone_file_imported_at === null ? (
+												ctx.intl.t("page.dnsMonitorDetail.info.zoneFileNeverImported")
+											) : (
+												<RelativeTime
+													date={monitor.zone_file_imported_at}
+													locale={ctx.locale}
+													local
+												/>
+											)}
+										</PropertyList.Value>
 									</PropertyList.Item>
 								</PropertyList>
 							</section>
@@ -399,59 +415,78 @@ export default createAction(routes.app.team.dnsMonitors.show, {
 								</div>
 
 								<PropertyList>
-									<PropertyList.Item
-										label={ctx.intl.t("page.dnsMonitorDetail.registration.status")}
-									>
-										<RegistrationBadge status={monitor.registration_status} intl={ctx.intl} />
+									<PropertyList.Item>
+										<PropertyList.Label>
+											{ctx.intl.t("page.dnsMonitorDetail.registration.status")}
+										</PropertyList.Label>
+										<PropertyList.Value>
+											<RegistrationBadge status={monitor.registration_status} intl={ctx.intl} />
+										</PropertyList.Value>
 									</PropertyList.Item>
-									<PropertyList.Item
-										label={ctx.intl.t("page.dnsMonitorDetail.registration.expiresAt")}
-									>
-										{monitor.registration_expires_at === null ? (
-											ctx.intl.t("page.dnsMonitorDetail.registration.notPublished")
-										) : (
-											<RelativeTime
-												date={monitor.registration_expires_at}
-												locale={ctx.locale}
-												local
-											/>
-										)}
+									<PropertyList.Item>
+										<PropertyList.Label>
+											{ctx.intl.t("page.dnsMonitorDetail.registration.expiresAt")}
+										</PropertyList.Label>
+										<PropertyList.Value>
+											{monitor.registration_expires_at === null ? (
+												ctx.intl.t("page.dnsMonitorDetail.registration.notPublished")
+											) : (
+												<RelativeTime
+													date={monitor.registration_expires_at}
+													locale={ctx.locale}
+													local
+												/>
+											)}
+										</PropertyList.Value>
 									</PropertyList.Item>
-									<PropertyList.Item
-										label={ctx.intl.t("page.dnsMonitorDetail.registration.registrar")}
-									>
-										{monitor.registrar ?? withheld(["registrar.name", "registrar.organization"])}
+									<PropertyList.Item>
+										<PropertyList.Label>
+											{ctx.intl.t("page.dnsMonitorDetail.registration.registrar")}
+										</PropertyList.Label>
+										<PropertyList.Value>
+											{monitor.registrar ?? withheld(["registrar.name", "registrar.organization"])}
+										</PropertyList.Value>
 									</PropertyList.Item>
-									<PropertyList.Item
-										label={ctx.intl.t("page.dnsMonitorDetail.registration.registrant")}
-									>
-										{monitor.registrant ?? withheld(["registrant.name", "registrant.organization"])}
+									<PropertyList.Item>
+										<PropertyList.Label>
+											{ctx.intl.t("page.dnsMonitorDetail.registration.registrant")}
+										</PropertyList.Label>
+										<PropertyList.Value>
+											{monitor.registrant ??
+												withheld(["registrant.name", "registrant.organization"])}
+										</PropertyList.Value>
 									</PropertyList.Item>
-									<PropertyList.Item
-										label={ctx.intl.t("page.dnsMonitorDetail.registration.checkedAt")}
-									>
-										{monitor.registration_checked_at === null ? (
-											ctx.intl.t("page.dnsMonitorDetail.registration.never")
-										) : (
-											<RelativeTime
-												date={monitor.registration_checked_at}
-												locale={ctx.locale}
-												local
-											/>
-										)}
+									<PropertyList.Item>
+										<PropertyList.Label>
+											{ctx.intl.t("page.dnsMonitorDetail.registration.checkedAt")}
+										</PropertyList.Label>
+										<PropertyList.Value>
+											{monitor.registration_checked_at === null ? (
+												ctx.intl.t("page.dnsMonitorDetail.registration.never")
+											) : (
+												<RelativeTime
+													date={monitor.registration_checked_at}
+													locale={ctx.locale}
+													local
+												/>
+											)}
+										</PropertyList.Value>
 									</PropertyList.Item>
 									{monitor.registration_epp_statuses &&
 									monitor.registration_epp_statuses.length > 0 ? (
-										<PropertyList.Item
-											label={ctx.intl.t("page.dnsMonitorDetail.registration.eppStatuses")}
-										>
-											<div mix={[flex(), flexWrap(), gap("4px")]}>
-												{monitor.registration_epp_statuses.map((status) => (
-													<Badge key={status} {...badgeVariant("neutral")}>
-														<code>{status}</code>
-													</Badge>
-												))}
-											</div>
+										<PropertyList.Item>
+											<PropertyList.Label>
+												{ctx.intl.t("page.dnsMonitorDetail.registration.eppStatuses")}
+											</PropertyList.Label>
+											<PropertyList.Value>
+												<div mix={[flex(), flexWrap(), gap("4px")]}>
+													{monitor.registration_epp_statuses.map((status) => (
+														<Badge key={status} {...badgeVariant("neutral")}>
+															<code>{status}</code>
+														</Badge>
+													))}
+												</div>
+											</PropertyList.Value>
 										</PropertyList.Item>
 									) : null}
 								</PropertyList>
@@ -471,26 +506,27 @@ export default createAction(routes.app.team.dnsMonitors.show, {
 					</div>
 
 					{canDelete && (
-						<Confirm
-							id={DELETE_DIALOG_ID}
-							color="danger"
-							title={ctx.intl.t("app.confirm.deleteDnsMonitor.title", {
-								name: monitor.name,
-							})}
-							description={ctx.intl.t("page.editDnsMonitor.dangerZone.deleteDescription")}
-							confirmLabel={ctx.intl.t("app.confirm.deleteMonitor.action")}
-							cancelLabel={ctx.intl.t("page.editDnsMonitor.form.cancel")}
-							form={{
-								action: routes.actions.monitor.dns.delete.href({ team: ctx.team.slug }),
-								method: "post",
-								fields: (
-									<>
-										<input type="hidden" name="_method" value="DELETE" />
-										<input type="hidden" name="monitor_id" value={monitor.id} />
-									</>
-								),
-							}}
-						/>
+						<Confirm id={DELETE_DIALOG_ID} color="danger">
+							<Confirm.Form
+								action={routes.actions.monitor.dns.delete.href({ team: ctx.team.slug })}
+								method="post"
+							>
+								<input type="hidden" name="_method" value="DELETE" />
+								<input type="hidden" name="monitor_id" value={monitor.id} />
+								<Confirm.Header>
+									<Confirm.Title>
+										{ctx.intl.t("app.confirm.deleteDnsMonitor.title", { name: monitor.name })}
+									</Confirm.Title>
+									<Confirm.Description>
+										{ctx.intl.t("page.editDnsMonitor.dangerZone.deleteDescription")}
+									</Confirm.Description>
+								</Confirm.Header>
+								<Confirm.Footer>
+									<Confirm.Cancel>{ctx.intl.t("page.editDnsMonitor.form.cancel")}</Confirm.Cancel>
+									<Confirm.Action>{ctx.intl.t("app.confirm.deleteMonitor.action")}</Confirm.Action>
+								</Confirm.Footer>
+							</Confirm.Form>
+						</Confirm>
 					)}
 				</AppShell>
 			</DocumentLayout>,

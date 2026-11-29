@@ -13,6 +13,7 @@ import { vstack } from "@sdxc/u/layout";
 import {
 	Alert,
 	Button,
+	Confirm,
 	Description,
 	FieldError,
 	LinkButton,
@@ -233,35 +234,53 @@ export default function EditDnsMonitorPage(handle: Handle<EditDnsMonitorPage.Pro
 							</form>
 
 							{canDelete && (
-								<DangerZone
-									id="danger"
-									title={ctx.intl.t("page.editDnsMonitor.dangerZone.title")}
-									description={ctx.intl.t("page.editDnsMonitor.dangerZone.description")}
-								>
-									<DangerZone.Action
-										id="delete-dns-monitor"
-										title={ctx.intl.t("page.editDnsMonitor.dangerZone.deleteMonitor")}
-										description={ctx.intl.t("page.editDnsMonitor.dangerZone.warning")}
-										buttonLabel={ctx.intl.t("page.editDnsMonitor.dangerZone.deleteMonitor")}
-										confirm={{
-											title: ctx.intl.t("app.confirm.deleteDnsMonitor.title", {
-												name: monitor.name,
-											}),
-											description: ctx.intl.t("page.editDnsMonitor.dangerZone.deleteDescription"),
-											confirmLabel: ctx.intl.t("app.confirm.deleteMonitor.action"),
-											cancelLabel: ctx.intl.t("page.editDnsMonitor.form.cancel"),
-											form: {
-												action: routes.actions.monitor.dns.delete.href({ team: ctx.team.slug }),
-												method: "post",
-												fields: (
-													<>
-														<input type="hidden" name="_method" value="DELETE" />
-														<input type="hidden" name="monitor_id" value={monitor.id} />
-													</>
-												),
-											},
-										}}
-									/>
+								<DangerZone id="danger">
+									<DangerZone.Title>
+										{ctx.intl.t("page.editDnsMonitor.dangerZone.title")}
+									</DangerZone.Title>
+									<DangerZone.Description>
+										{ctx.intl.t("page.editDnsMonitor.dangerZone.description")}
+									</DangerZone.Description>
+									<DangerZone.Card>
+										<DangerZone.Action>
+											<DangerZone.ActionTitle>
+												{ctx.intl.t("page.editDnsMonitor.dangerZone.deleteMonitor")}
+											</DangerZone.ActionTitle>
+											<DangerZone.ActionDescription>
+												{ctx.intl.t("page.editDnsMonitor.dangerZone.warning")}
+											</DangerZone.ActionDescription>
+											<DangerZone.Trigger commandfor="delete-dns-monitor">
+												{ctx.intl.t("page.editDnsMonitor.dangerZone.deleteMonitor")}
+											</DangerZone.Trigger>
+											<Confirm id="delete-dns-monitor">
+												<Confirm.Form
+													action={routes.actions.monitor.dns.delete.href({ team: ctx.team.slug })}
+													method="post"
+												>
+													<input type="hidden" name="_method" value="DELETE" />
+													<input type="hidden" name="monitor_id" value={monitor.id} />
+													<Confirm.Header>
+														<Confirm.Title>
+															{ctx.intl.t("app.confirm.deleteDnsMonitor.title", {
+																name: monitor.name,
+															})}
+														</Confirm.Title>
+														<Confirm.Description>
+															{ctx.intl.t("page.editDnsMonitor.dangerZone.deleteDescription")}
+														</Confirm.Description>
+													</Confirm.Header>
+													<Confirm.Footer>
+														<Confirm.Cancel>
+															{ctx.intl.t("page.editDnsMonitor.form.cancel")}
+														</Confirm.Cancel>
+														<Confirm.Action>
+															{ctx.intl.t("app.confirm.deleteMonitor.action")}
+														</Confirm.Action>
+													</Confirm.Footer>
+												</Confirm.Form>
+											</Confirm>
+										</DangerZone.Action>
+									</DangerZone.Card>
 								</DangerZone>
 							)}
 						</div>

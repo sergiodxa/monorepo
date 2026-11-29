@@ -309,16 +309,18 @@ export default createAction(routes.trial.report, async (ctx) => {
 			<MarketingLayout isSignedIn={false} {...chrome}>
 				<LandingSection tone="tinted" spacing="compact" level={1}>
 					<div mix={[is("full"), mi("auto"), maxIs("720px")]}>
-						<LandingHeader
-							eyebrow={t("page.trial.report.eyebrow", { days: TRIAL_WATCH_DURATION_DAYS })}
-							description={t("page.trial.report.period", {
-								start: formatDate(new Date(period.from), { locale, timeZone: REPORT_ZONE }),
-								end: formatDate(new Date(period.to), { locale, timeZone: REPORT_ZONE }),
-								zone: REPORT_ZONE,
-							})}
-							parts={{ title: [wordBreak("break-all")] }}
-						>
-							{watch.url}
+						<LandingHeader>
+							<LandingHeader.Eyebrow>
+								{t("page.trial.report.eyebrow", { days: TRIAL_WATCH_DURATION_DAYS })}
+							</LandingHeader.Eyebrow>
+							<LandingHeader.Title mix={[wordBreak("break-all")]}>{watch.url}</LandingHeader.Title>
+							<LandingHeader.Description>
+								{t("page.trial.report.period", {
+									start: formatDate(new Date(period.from), { locale, timeZone: REPORT_ZONE }),
+									end: formatDate(new Date(period.to), { locale, timeZone: REPORT_ZONE }),
+									zone: REPORT_ZONE,
+								})}
+							</LandingHeader.Description>
 						</LandingHeader>
 					</div>
 				</LandingSection>
@@ -383,24 +385,24 @@ export default createAction(routes.trial.report, async (ctx) => {
 					</div>
 				</LandingSection>
 
-				<ClosingCta
-					tone="brand"
-					inset
-					title={
-						offer === "converted"
-							? t("page.trial.report.cta.converted.title")
-							: t("page.trial.report.cta.title", { price: formatUsd(BASE_PRICE_USD) })
-					}
-					description={ctaBody}
-					actions={
-						<LinkButton href={routes.app.index.href()} color="neutral" size="lg">
+				<ClosingCta tone="brand" inset>
+					<LandingHeader layout="center">
+						<LandingHeader.Title>
 							{offer === "converted"
-								? t("page.trial.report.cta.converted.action")
-								: t("page.trial.report.cta.action")}
-							<ArrowRightIcon size={18} strokeWidth={1.5} aria-hidden="true" />
-						</LinkButton>
-					}
-				/>
+								? t("page.trial.report.cta.converted.title")
+								: t("page.trial.report.cta.title", { price: formatUsd(BASE_PRICE_USD) })}
+						</LandingHeader.Title>
+						{ctaBody ? <LandingHeader.Description>{ctaBody}</LandingHeader.Description> : null}
+						<LandingHeader.Actions>
+							<LinkButton href={routes.app.index.href()} color="neutral" size="lg">
+								{offer === "converted"
+									? t("page.trial.report.cta.converted.action")
+									: t("page.trial.report.cta.action")}
+								<ArrowRightIcon size={18} strokeWidth={1.5} aria-hidden="true" />
+							</LinkButton>
+						</LandingHeader.Actions>
+					</LandingHeader>
+				</ClosingCta>
 			</MarketingLayout>
 		</DocumentLayout>,
 	);

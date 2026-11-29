@@ -86,7 +86,10 @@ export default createAction(routes.app.team.statusPages.index, {
 					}
 				>
 					{pages.length === 0 ? (
-						<Empty kind="first-run" icon={<FileTextIcon size={24} strokeWidth={1.5} />}>
+						<Empty kind="first-run">
+							<Empty.Icon>
+								<FileTextIcon size={24} strokeWidth={1.5} />
+							</Empty.Icon>
 							<Empty.Title>{ctx.intl.t("page.statusPages.empty.title")}</Empty.Title>
 							<Empty.Description>
 								{ctx.intl.t("page.statusPages.empty.description")}

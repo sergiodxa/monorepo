@@ -145,34 +145,37 @@ export default function EditStatusPagePage(handle: Handle<EditStatusPagePage.Pro
 										<SettingsSection.Card>
 											<SettingsSection.Body>
 												<TextField
-													label={t("name.label")}
 													type="text"
 													name="name"
 													required
 													placeholder={t("name.placeholder")}
-													description={t("name.description")}
 													defaultValue={submittedText(submission, "name", page.name)}
-												/>
+												>
+													<TextField.Label>{t("name.label")}</TextField.Label>
+													<TextField.Description>{t("name.description")}</TextField.Description>
+												</TextField>
 
 												<TextField
-													label={t("slug.label")}
 													type="text"
 													name="slug"
 													required
 													placeholder={t("slug.placeholder")}
-													description={t("slug.description")}
 													defaultValue={submittedText(submission, "slug", page.slug)}
-												/>
+												>
+													<TextField.Label>{t("slug.label")}</TextField.Label>
+													<TextField.Description>{t("slug.description")}</TextField.Description>
+												</TextField>
 
 												<TextField
-													label={t("title.label")}
 													type="text"
 													name="title"
 													required
 													placeholder={t("title.placeholder")}
-													description={t("title.description")}
 													defaultValue={submittedText(submission, "title", page.title)}
-												/>
+												>
+													<TextField.Label>{t("title.label")}</TextField.Label>
+													<TextField.Description>{t("title.description")}</TextField.Description>
+												</TextField>
 
 												<div mix={[fieldStackLayout()]}>
 													<Label htmlFor="status-page-description">{t("description.label")}</Label>
@@ -190,13 +193,14 @@ export default function EditStatusPagePage(handle: Handle<EditStatusPagePage.Pro
 												</div>
 
 												<TextField
-													label={t("logoUrl.label")}
 													type="url"
 													name="logo_url"
 													placeholder={t("logoUrl.placeholder")}
-													description={t("logoUrl.description")}
 													defaultValue={submittedText(submission, "logo_url", page.logo_url ?? "")}
-												/>
+												>
+													<TextField.Label>{t("logoUrl.label")}</TextField.Label>
+													<TextField.Description>{t("logoUrl.description")}</TextField.Description>
+												</TextField>
 											</SettingsSection.Body>
 										</SettingsSection.Card>
 									</SettingsSection>

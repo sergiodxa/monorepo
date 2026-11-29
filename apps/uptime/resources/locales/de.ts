@@ -1400,7 +1400,7 @@ export default {
 				is: "ist",
 				isAnyOf: "ist einer von",
 				clear: "Filter zurücksetzen",
-				remove: "{$field}: {$values} entfernen",
+				remove: "Entfernen",
 			},
 			palette: {
 				title: "Befehlsmenü",

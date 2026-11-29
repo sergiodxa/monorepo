@@ -118,24 +118,26 @@ export default function NewDnsMonitorPage(handle: Handle<NewDnsMonitorPage.Props
 								<SettingsSection.Card>
 									<SettingsSection.Body>
 										<TextField
-											label={t("name.label")}
-											description={t("name.description")}
 											name="name"
 											required
 											defaultValue={submittedText(submission, "name", "")}
 											placeholder={t("name.placeholder")}
-											errorMessage={fieldIssue(submission, "name")}
-										/>
+										>
+											<TextField.Label>{t("name.label")}</TextField.Label>
+											<TextField.Description>{t("name.description")}</TextField.Description>
+											<TextField.Error>{fieldIssue(submission, "name")}</TextField.Error>
+										</TextField>
 
 										<TextField
-											label={t("domain.label")}
-											description={t("domain.description")}
 											name="domain"
 											required
 											defaultValue={submittedText(submission, "domain", "")}
 											placeholder={t("domain.placeholder")}
-											errorMessage={fieldIssue(submission, "domain")}
-										/>
+										>
+											<TextField.Label>{t("domain.label")}</TextField.Label>
+											<TextField.Description>{t("domain.description")}</TextField.Description>
+											<TextField.Error>{fieldIssue(submission, "domain")}</TextField.Error>
+										</TextField>
 									</SettingsSection.Body>
 								</SettingsSection.Card>
 							</SettingsSection>

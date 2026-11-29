@@ -68,6 +68,13 @@ export function supportHref(page: string): string {
 	return `${routes.docs.contact.index.href()}?page=${encodeURIComponent(page)}`;
 }
 
+/** A neighbouring page the pager links, naming its section when it differs from the page's. */
+interface PagerEntry {
+	title: string;
+	href: string;
+	section?: string;
+}
+
 namespace DocsLayout {
 	export interface Labels {
 		/** The guides' landmark name and the drawer's heading ("Documentation"). */
@@ -95,8 +102,8 @@ namespace DocsLayout {
 		labels: Labels;
 		/** The page's own headings; fewer than two draw neither the rail nor the bar's list. */
 		anchors?: TableOfContents.Item[];
-		previous?: DocsPager.Entry | null;
-		next?: DocsPager.Entry | null;
+		previous?: PagerEntry | null;
+		next?: PagerEntry | null;
 		/** The section the page is filed under, which the pager leaves off a same-section card. */
 		section?: string;
 		/**
@@ -169,11 +176,13 @@ export default function DocsLayout(handle: Handle<DocsLayout.Props>) {
 		} = handle.props;
 
 		let sidebar = (
-			<DocsNav
-				tree={toDocsTree(sections, labels.nav)}
-				activePath={activePath}
-				filter={labels.filter}
-				footer={
+			<DocsNav tree={toDocsTree(sections, labels.nav)} activePath={activePath}>
+				<DocsNav.Filter>
+					<DocsNav.FilterLabel>{labels.filter.label}</DocsNav.FilterLabel>
+					<DocsNav.FilterInput placeholder={labels.filter.placeholder} />
+					<DocsNav.FilterEmpty>{labels.filter.noResults}</DocsNav.FilterEmpty>
+				</DocsNav.Filter>
+				<DocsNav.Footer>
 					<a
 						href={supportHref(activePath)}
 						mix={[
@@ -187,8 +196,8 @@ export default function DocsLayout(handle: Handle<DocsLayout.Props>) {
 						<MailIcon size={16} aria-hidden="true" />
 						{labels.support}
 					</a>
-				}
-			/>
+				</DocsNav.Footer>
+			</DocsNav>
 		);
 
 		return (
@@ -208,61 +217,100 @@ export default function DocsLayout(handle: Handle<DocsLayout.Props>) {
 			>
 				<MarketingLayout isSignedIn={isSignedIn} {...chrome} siteFooter={false}>
 					<DocsShell
-						sidebar={sidebar}
 						toc={anchors}
-						tocLabel={labels.toc}
-						menuLabel={labels.menu}
-						drawerLabel={labels.nav}
-						closeLabel={labels.close}
 						stickyTop={HEADER_HEIGHT}
 						maxWidth={DOCS_MEASURE}
 						measure={ARTICLE_MEASURE}
-						main={false}
-						footer={
-							<DocsFooter
-								legal={
-									<>
-										<SiteOwnerCard /> {" · "}
-										{chrome.copyrightLine}
-									</>
-								}
-								links={chrome.legalLinks}
-								linksLabel={labels.legal}
-							>
-								{footer}
-							</DocsFooter>
-						}
 					>
-						<div
-							data-slot="docs-page"
-							mix={[
-								pbs("2rem"),
-								when('& [data-slot="docs-page-header"]', mbe(PAGE_HEADER_GAP)),
-								when('& [data-slot="typeset"] > table', mbe(TABLE_GAP)),
-								when(
-									'& [data-slot="ui-label"]',
-									raw({
-										maxInlineSize: "100%",
-										whiteSpace: "normal !important",
-										overflowWrap: "anywhere",
-									}),
-								),
-							]}
-						>
-							{children}
-							<div
-								data-slot="docs-page-end"
-								mix={[vstack({ gap: 10, align: "stretch" }), mbs(PAGE_END_GAP)]}
-							>
-								{pageEnd}
-								<DocsPager
-									previous={previous}
-									next={next}
-									section={section}
-									labels={labels.pager}
-								/>
-							</div>
-						</div>
+						<DocsShell.Shell>
+							<DocsShell.Sidebar>{sidebar}</DocsShell.Sidebar>
+							<DocsShell.Content>
+								<DocsShell.Bar>
+									<DocsShell.Menu>{labels.menu}</DocsShell.Menu>
+									<DocsShell.BarOutline>{labels.toc}</DocsShell.BarOutline>
+								</DocsShell.Bar>
+								<DocsShell.Article main={false}>
+									<div
+										data-slot="docs-page"
+										mix={[
+											pbs("2rem"),
+											when('& [data-slot="docs-page-header"]', mbe(PAGE_HEADER_GAP)),
+											when('& [data-slot="typeset"] > table', mbe(TABLE_GAP)),
+											when(
+												'& [data-slot="ui-label"]',
+												raw({
+													maxInlineSize: "100%",
+													whiteSpace: "normal !important",
+													overflowWrap: "anywhere",
+												}),
+											),
+										]}
+									>
+										{children}
+										<div
+											data-slot="docs-page-end"
+											mix={[vstack({ gap: 10, align: "stretch" }), mbs(PAGE_END_GAP)]}
+										>
+											{pageEnd}
+											{previous || next ? (
+												<DocsPager aria-label={labels.pager.nav}>
+													{previous ? (
+														<DocsPager.Link direction="previous" href={previous.href}>
+															<DocsPager.Label>
+																{labels.pager.previous}
+																{previous.section && previous.section !== section ? (
+																	<DocsPager.Section>{previous.section}</DocsPager.Section>
+																) : null}
+															</DocsPager.Label>
+															<DocsPager.Title>{previous.title}</DocsPager.Title>
+														</DocsPager.Link>
+													) : null}
+													{next ? (
+														<DocsPager.Link direction="next" href={next.href}>
+															<DocsPager.Label>
+																{labels.pager.next}
+																{next.section && next.section !== section ? (
+																	<DocsPager.Section>{next.section}</DocsPager.Section>
+																) : null}
+															</DocsPager.Label>
+															<DocsPager.Title>{next.title}</DocsPager.Title>
+														</DocsPager.Link>
+													) : null}
+												</DocsPager>
+											) : null}
+										</div>
+									</div>
+								</DocsShell.Article>
+							</DocsShell.Content>
+							<DocsShell.Rail>
+								<DocsShell.Outline>{labels.toc}</DocsShell.Outline>
+							</DocsShell.Rail>
+							<DocsShell.Footer>
+								<DocsFooter>
+									{footer ? <DocsFooter.Content>{footer}</DocsFooter.Content> : null}
+									<DocsFooter.Meta>
+										<DocsFooter.Legal>
+											<SiteOwnerCard /> {" · "}
+											{chrome.copyrightLine}
+										</DocsFooter.Legal>
+										<DocsFooter.Links aria-label={labels.legal}>
+											{chrome.legalLinks.map((link) => (
+												<DocsFooter.Link key={link.href} href={link.href}>
+													{link.label}
+												</DocsFooter.Link>
+											))}
+										</DocsFooter.Links>
+									</DocsFooter.Meta>
+								</DocsFooter>
+							</DocsShell.Footer>
+						</DocsShell.Shell>
+						<DocsShell.Drawer aria-label={labels.nav}>
+							<DocsShell.DrawerHeader>
+								<DocsShell.DrawerTitle>{labels.nav}</DocsShell.DrawerTitle>
+								<DocsShell.DrawerClose aria-label={labels.close} />
+							</DocsShell.DrawerHeader>
+							<DocsShell.DrawerContent>{sidebar}</DocsShell.DrawerContent>
+						</DocsShell.Drawer>
 					</DocsShell>
 				</MarketingLayout>
 			</div>

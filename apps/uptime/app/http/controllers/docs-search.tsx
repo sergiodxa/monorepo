@@ -84,14 +84,17 @@ export default createAction(routes.docs.search, async (ctx) => {
 				activePath={routes.docs.search.href()}
 				labels={buildDocsLabels(t)}
 			>
-				<DocsPageHeader
-					crumbsLabel={t("app.layout.breadcrumbs.label")}
-					crumbs={[
-						{ label: t("docs.shell.root"), href: routes.docs.index.href() },
-						{ label: t("docs.search.title") },
-					]}
-					title={asked ? t("docs.search.resultsFor", { query }) : t("docs.search.title")}
-				/>
+				<DocsPageHeader>
+					<DocsPageHeader.Crumbs aria-label={t("app.layout.breadcrumbs.label")}>
+						<DocsPageHeader.Crumb href={routes.docs.index.href()}>
+							{t("docs.shell.root")}
+						</DocsPageHeader.Crumb>
+						<DocsPageHeader.Crumb current>{t("docs.search.title")}</DocsPageHeader.Crumb>
+					</DocsPageHeader.Crumbs>
+					<DocsPageHeader.Title>
+						{asked ? t("docs.search.resultsFor", { query }) : t("docs.search.title")}
+					</DocsPageHeader.Title>
+				</DocsPageHeader>
 
 				<DocsSearchForm
 					label={t("docs.search.label")}
@@ -156,15 +159,19 @@ export default createAction(routes.docs.search, async (ctx) => {
 				) : null}
 
 				{results.length === 0 ? (
-					<NextSteps
-						title={t("docs.search.popular")}
-						id="popular"
-						items={popular.map((doc) => ({
-							title: doc.frontmatter.title,
-							href: doc.path,
-							description: doc.frontmatter.description,
-						}))}
-					/>
+					<NextSteps aria-labelledby="popular">
+						<NextSteps.Title id="popular">{t("docs.search.popular")}</NextSteps.Title>
+						<NextSteps.List>
+							{popular.map((doc) => (
+								<NextSteps.Item key={doc.path}>
+									<NextSteps.Link href={doc.path}>
+										<NextSteps.LinkTitle>{doc.frontmatter.title}</NextSteps.LinkTitle>
+										<NextSteps.Description>{doc.frontmatter.description}</NextSteps.Description>
+									</NextSteps.Link>
+								</NextSteps.Item>
+							))}
+						</NextSteps.List>
+					</NextSteps>
 				) : null}
 
 				<p mix={[m("2.5rem", 0, 0, 0), text("sm"), fg("neutral")]}>

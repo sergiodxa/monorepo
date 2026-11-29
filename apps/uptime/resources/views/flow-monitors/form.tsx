@@ -71,10 +71,11 @@ export default function FlowMonitorFormFields(handle: Handle<FlowMonitorFormFiel
 					name="name"
 					required
 					defaultValue={submittedText(submission, "name", values.name)}
-					label={t("name.label")}
 					placeholder={t("name.placeholder")}
-					description={t("name.description")}
-				/>
+				>
+					<TextField.Label>{t("name.label")}</TextField.Label>
+					<TextField.Description>{t("name.description")}</TextField.Description>
+				</TextField>
 
 				<Field
 					label={t("source.label")}

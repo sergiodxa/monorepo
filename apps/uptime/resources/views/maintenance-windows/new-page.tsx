@@ -87,12 +87,13 @@ export default function NewMaintenanceWindowPage(handle: Handle<NewMaintenanceWi
 									<SettingsSection.Card>
 										<SettingsSection.Body>
 											<TextField
-												label={t("name.label")}
 												type="text"
 												name="name"
 												required
 												defaultValue={submittedText(submission, "name", "")}
-											/>
+											>
+												<TextField.Label>{t("name.label")}</TextField.Label>
+											</TextField>
 
 											<MonitorScopeField
 												groups={scopeGroups}
@@ -189,12 +190,15 @@ export default function NewMaintenanceWindowPage(handle: Handle<NewMaintenanceWi
 											</div>
 
 											<TextField
-												label={t("recurringPattern.label")}
 												name="recurring_pattern"
 												defaultValue={submittedText(submission, "recurring_pattern", "")}
 												placeholder={t("recurringPattern.placeholder")}
-												description={t("recurringPattern.description")}
-											/>
+											>
+												<TextField.Label>{t("recurringPattern.label")}</TextField.Label>
+												<TextField.Description>
+													{t("recurringPattern.description")}
+												</TextField.Description>
+											</TextField>
 										</SettingsSection.Body>
 										<SettingsSection.Footer>
 											<Button type="submit">{ctx.intl.t("page.createMaintenance.form.cta")}</Button>

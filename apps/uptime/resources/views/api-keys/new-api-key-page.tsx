@@ -87,72 +87,86 @@ export default function NewApiKeyPage(handle: Handle<NewApiKeyPage.Props>) {
 						},
 					]}
 				>
-					<SettingsSection
-						id="details"
-						title={t("page.apiKeys.form.sections.details.title")}
-						description={t("page.apiKeys.form.sections.details.description")}
-						form={{ action: routes.teamAdminActions.apiKey.create.href({ team: ctx.team.slug }) }}
-						labels={{ save: t("page.apiKeys.form.actions.create") }}
-						mix={[maxIs("56rem")]}
-					>
-						<div mix={[p(4), vstack({ gap: 5, align: "stretch" })]}>
-							<TextField
-								label={t("page.apiKeys.form.fields.name.label")}
-								type="text"
-								name="name"
-								required
-								defaultValue={submittedText(submission, "name", "")}
-								placeholder={t("page.apiKeys.form.fields.name.placeholder")}
-								description={t("page.apiKeys.form.fields.name.description")}
-								errorMessage={fieldIssue(submission, "name")}
-							/>
-
-							<DateField
-								label={t("page.apiKeys.form.fields.expiresAt.label")}
-								name="expires_at"
-								defaultValue={submittedText(submission, "expires_at", "") || undefined}
-								description={t("page.apiKeys.form.fields.expiresAt.description")}
-							/>
-						</div>
-
-						<div mix={[p(4), vstack({ gap: 3, align: "stretch" })]}>
-							<div mix={[vstack({ gap: 0.5, align: "stretch" })]}>
-								<span id="api-key-scopes-label" mix={[fontSize("sm"), weight("medium")]}>
-									{t("page.apiKeys.form.fields.scopes.label")}
-								</span>
-								<Description>{t("page.apiKeys.form.fields.scopes.description")}</Description>
-							</div>
-							<CheckboxGroup
-								aria-labelledby="api-key-scopes-label"
-								aria-describedby={scopesIssue ? SCOPES_ERROR_ID : undefined}
-								aria-invalid={scopesIssue ? "true" : undefined}
-							>
-								<div
-									mix={[
-										grid(),
-										gap(3),
-										media(SCOPES_TWO_COLUMN_QUERY, gridTemplate({ columns: repeat(2, 1) })),
-									]}
+					<SettingsSection id="details" mix={[maxIs("56rem")]}>
+						<SettingsSection.Header>
+							<SettingsSection.Title>
+								{t("page.apiKeys.form.sections.details.title")}
+							</SettingsSection.Title>
+							<SettingsSection.Description>
+								{t("page.apiKeys.form.sections.details.description")}
+							</SettingsSection.Description>
+						</SettingsSection.Header>
+						<SettingsSection.Form
+							action={routes.teamAdminActions.apiKey.create.href({ team: ctx.team.slug })}
+						>
+							<div mix={[p(4), vstack({ gap: 5, align: "stretch" })]}>
+								<TextField
+									type="text"
+									name="name"
+									required
+									defaultValue={submittedText(submission, "name", "")}
+									placeholder={t("page.apiKeys.form.fields.name.placeholder")}
 								>
-									{apiKeyScopes.map((scope) => (
-										<div key={scope} mix={[vstack({ gap: 1 })]}>
-											<Checkbox
-												name="scopes"
-												value={scope}
-												defaultChecked={checked.has(scope)}
-												aria-describedby={descriptionId(scope)}
-											>
-												{scope}
-											</Checkbox>
-											<Description id={descriptionId(scope)} mix={pis("1.75rem")}>
-												{t(`page.apiKeys.form.fields.scopes.descriptions.${scope}`)}
-											</Description>
-										</div>
-									))}
+									<TextField.Label>{t("page.apiKeys.form.fields.name.label")}</TextField.Label>
+									<TextField.Description>
+										{t("page.apiKeys.form.fields.name.description")}
+									</TextField.Description>
+									<TextField.Error>{fieldIssue(submission, "name")}</TextField.Error>
+								</TextField>
+
+								<DateField
+									name="expires_at"
+									defaultValue={submittedText(submission, "expires_at", "") || undefined}
+								>
+									<DateField.Label>{t("page.apiKeys.form.fields.expiresAt.label")}</DateField.Label>
+									<DateField.Description>
+										{t("page.apiKeys.form.fields.expiresAt.description")}
+									</DateField.Description>
+								</DateField>
+							</div>
+
+							<div mix={[p(4), vstack({ gap: 3, align: "stretch" })]}>
+								<div mix={[vstack({ gap: 0.5, align: "stretch" })]}>
+									<span id="api-key-scopes-label" mix={[fontSize("sm"), weight("medium")]}>
+										{t("page.apiKeys.form.fields.scopes.label")}
+									</span>
+									<Description>{t("page.apiKeys.form.fields.scopes.description")}</Description>
 								</div>
-							</CheckboxGroup>
-							{scopesIssue && <FieldError id={SCOPES_ERROR_ID}>{scopesIssue}</FieldError>}
-						</div>
+								<CheckboxGroup
+									aria-labelledby="api-key-scopes-label"
+									aria-describedby={scopesIssue ? SCOPES_ERROR_ID : undefined}
+									aria-invalid={scopesIssue ? "true" : undefined}
+								>
+									<div
+										mix={[
+											grid(),
+											gap(3),
+											media(SCOPES_TWO_COLUMN_QUERY, gridTemplate({ columns: repeat(2, 1) })),
+										]}
+									>
+										{apiKeyScopes.map((scope) => (
+											<div key={scope} mix={[vstack({ gap: 1 })]}>
+												<Checkbox
+													name="scopes"
+													value={scope}
+													defaultChecked={checked.has(scope)}
+													aria-describedby={descriptionId(scope)}
+												>
+													{scope}
+												</Checkbox>
+												<Description id={descriptionId(scope)} mix={pis("1.75rem")}>
+													{t(`page.apiKeys.form.fields.scopes.descriptions.${scope}`)}
+												</Description>
+											</div>
+										))}
+									</div>
+								</CheckboxGroup>
+								{scopesIssue && <FieldError id={SCOPES_ERROR_ID}>{scopesIssue}</FieldError>}
+							</div>
+							<SettingsSection.Footer>
+								<SettingsSection.Save>{t("page.apiKeys.form.actions.create")}</SettingsSection.Save>
+							</SettingsSection.Footer>
+						</SettingsSection.Form>
 					</SettingsSection>
 				</AppShell>
 			</DocumentLayout>

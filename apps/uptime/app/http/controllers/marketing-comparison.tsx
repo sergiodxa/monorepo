@@ -189,54 +189,50 @@ export default createAction(routes.marketing.comparison, async (ctx) => {
 			}}
 		>
 			<MarketingLayout isSignedIn={isSignedIn} {...chrome}>
-				<LandingHero
-					tone="tinted"
-					align="center"
-					entrance
-					eyebrow={badge}
-					eyebrowVariant="pill"
-					title={
-						<>
+				<LandingHero tone="tinted" entrance>
+					<LandingHero.Header layout="center">
+						<LandingHeader.Eyebrow variant="pill">{badge}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>
 							{title} <AccentText>{highlight}</AccentText>
-						</>
-					}
-					description={description}
-					actions={
-						<div mix={[vstack({ gap: 6, align: "center" })]}>
-							<div mix={[inlineFlex(), flexWrap(), items("center"), justify("center"), gap(3)]}>
-								<AuthCta
-									isSignedIn={isSignedIn}
-									startLabel={chrome.startLabel}
-									dashboardLabel={chrome.dashboardLabel}
-									icon={<ArrowRightIcon size={20} strokeWidth={1.5} aria-hidden="true" />}
-								/>
-								{scenarios.length > 0 ? (
-									<LinkButton href="#pricing" color="neutral" variant="outline" size="lg">
-										{t("landing.comparison.costLink")}
-									</LinkButton>
-								) : null}
+						</LandingHeader.Title>
+						<LandingHeader.Description>{description}</LandingHeader.Description>
+						<LandingHeader.Actions>
+							<div mix={[vstack({ gap: 6, align: "center" })]}>
+								<div mix={[inlineFlex(), flexWrap(), items("center"), justify("center"), gap(3)]}>
+									<AuthCta
+										isSignedIn={isSignedIn}
+										startLabel={chrome.startLabel}
+										dashboardLabel={chrome.dashboardLabel}
+										icon={<ArrowRightIcon size={20} strokeWidth={1.5} aria-hidden="true" />}
+									/>
+									{scenarios.length > 0 ? (
+										<LinkButton href="#pricing" color="neutral" variant="outline" size="lg">
+											{t("landing.comparison.costLink")}
+										</LinkButton>
+									) : null}
+								</div>
+								<CheckList orientation="horizontal" mix={[justify("center")]}>
+									{highlights.map((item) => (
+										<CheckRow key={item}>{item}</CheckRow>
+									))}
+								</CheckList>
 							</div>
-							<CheckList orientation="horizontal" mix={[justify("center")]}>
-								{highlights.map((item) => (
-									<CheckRow key={item}>{item}</CheckRow>
-								))}
-							</CheckList>
-						</div>
-					}
-					media={
+						</LandingHeader.Actions>
+					</LandingHero.Header>
+					<LandingHero.Media>
 						<div mix={[is("full"), maxIs("40rem"), mi("auto")]}>
 							<ProductMockup area={COMPARISON_MOCKUPS[slug] ?? "dashboard"} t={t} />
 						</div>
-					}
-				/>
+					</LandingHero.Media>
+				</LandingHero>
 
 				<LandingSection id="compare" mix={[viewReveal()]}>
-					<LandingHeader
-						eyebrow={t("landing.comparison.tableBadge")}
-						description={summary}
-						align="center"
-					>
-						{t("landing.comparison.tableTitle", { competitor })}
+					<LandingHeader layout="center">
+						<LandingHeader.Eyebrow>{t("landing.comparison.tableBadge")}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>
+							{t("landing.comparison.tableTitle", { competitor })}
+						</LandingHeader.Title>
+						<LandingHeader.Description>{summary}</LandingHeader.Description>
 					</LandingHeader>
 
 					<Table.Container>
@@ -262,8 +258,9 @@ export default createAction(routes.marketing.comparison, async (ctx) => {
 				</LandingSection>
 
 				<LandingSection tone="tinted" mix={[viewReveal()]}>
-					<LandingHeader eyebrow={t("landing.comparison.switchBadge")} align="center">
-						{t("landing.comparison.whyTeamsSwitchTitle")}
+					<LandingHeader layout="center">
+						<LandingHeader.Eyebrow>{t("landing.comparison.switchBadge")}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{t("landing.comparison.whyTeamsSwitchTitle")}</LandingHeader.Title>
 					</LandingHeader>
 					<Feature.Grid variant="list" columns={columnsFor(features.length)}>
 						{features.map((feature) => (
@@ -282,12 +279,16 @@ export default createAction(routes.marketing.comparison, async (ctx) => {
 
 				{honestTake && honestTake.length > 0 ? (
 					<LandingSection mix={[viewReveal()]}>
-						<LandingHeader
-							eyebrow={t("landing.comparison.honestTake.badge")}
-							description={t("landing.comparison.honestTake.description", { competitor })}
-							align="center"
-						>
-							{t("landing.comparison.honestTake.title", { competitor })}
+						<LandingHeader layout="center">
+							<LandingHeader.Eyebrow>
+								{t("landing.comparison.honestTake.badge")}
+							</LandingHeader.Eyebrow>
+							<LandingHeader.Title>
+								{t("landing.comparison.honestTake.title", { competitor })}
+							</LandingHeader.Title>
+							<LandingHeader.Description>
+								{t("landing.comparison.honestTake.description", { competitor })}
+							</LandingHeader.Description>
 						</LandingHeader>
 						<Feature.Grid variant="list" columns={columnsFor(honestTake.length)}>
 							{honestTake.map((item) => (
@@ -310,8 +311,9 @@ export default createAction(routes.marketing.comparison, async (ctx) => {
 
 				{perfectFor ? (
 					<LandingSection tone="tinted" inset spacing="compact" mix={[viewReveal()]}>
-						<LandingHeader description={perfectFor.description} align="center">
-							{perfectFor.title}
+						<LandingHeader layout="center">
+							<LandingHeader.Title>{perfectFor.title}</LandingHeader.Title>
+							<LandingHeader.Description>{perfectFor.description}</LandingHeader.Description>
 						</LandingHeader>
 						{perfectFor.highlights.length > 0 ? (
 							<CheckList orientation="horizontal" mix={[justify("center")]}>
@@ -325,12 +327,12 @@ export default createAction(routes.marketing.comparison, async (ctx) => {
 
 				{scenarios.length > 0 ? (
 					<LandingSection id="pricing" mix={[viewReveal()]}>
-						<LandingHeader
-							eyebrow={t("landing.comparison.pricing.badge")}
-							description={t("landing.comparison.pricing.description")}
-							align="center"
-						>
-							{t("landing.comparison.pricing.title")}
+						<LandingHeader layout="center">
+							<LandingHeader.Eyebrow>{t("landing.comparison.pricing.badge")}</LandingHeader.Eyebrow>
+							<LandingHeader.Title>{t("landing.comparison.pricing.title")}</LandingHeader.Title>
+							<LandingHeader.Description>
+								{t("landing.comparison.pricing.description")}
+							</LandingHeader.Description>
 						</LandingHeader>
 
 						<Table.Container>
@@ -375,27 +377,35 @@ export default createAction(routes.marketing.comparison, async (ctx) => {
 					layout="split"
 					lean="media"
 					tone="tinted"
-					eyebrow={t("landing.comparison.stepsBadge")}
-					title={t("landing.comparison.gettingStartedTitle")}
-					media={stepsScene(slug, t)}
 					mix={[viewReveal()]}
 				>
-					<StepList variant="timeline">
-						{steps.map((step) => (
-							<StepList.Item key={step.title} title={step.title}>
-								{step.description}
-							</StepList.Item>
-						))}
-					</StepList>
+					<FeatureBand.Copy>
+						<LandingHeader>
+							<LandingHeader.Eyebrow>{t("landing.comparison.stepsBadge")}</LandingHeader.Eyebrow>
+							<LandingHeader.Title>
+								{t("landing.comparison.gettingStartedTitle")}
+							</LandingHeader.Title>
+						</LandingHeader>
+						<StepList variant="timeline">
+							{steps.map((step) => (
+								<StepList.Item key={step.title}>
+									<StepList.Title>{step.title}</StepList.Title>
+									<StepList.Body>{step.description}</StepList.Body>
+								</StepList.Item>
+							))}
+						</StepList>
+					</FeatureBand.Copy>
+					<FeatureBand.Media>{stepsScene(slug, t)}</FeatureBand.Media>
 				</FeatureBand>
 
-				<FaqBand
-					columns={1}
-					eyebrow={t("landing.faq.badge")}
-					title={t("landing.faq.title")}
-					mix={[viewReveal()]}
-				>
-					<FaqAccordion items={faqs.map((faq) => ({ ...faq }))} />
+				<FaqBand columns={1} mix={[viewReveal()]}>
+					<LandingHeader>
+						<LandingHeader.Eyebrow>{t("landing.faq.badge")}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{t("landing.faq.title")}</LandingHeader.Title>
+					</LandingHeader>
+					<FaqBand.Questions>
+						<FaqAccordion items={faqs.map((faq) => ({ ...faq }))} />
+					</FaqBand.Questions>
 				</FaqBand>
 
 				<LandingSection spacing="compact" mix={[viewReveal()]}>

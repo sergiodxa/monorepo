@@ -102,12 +102,13 @@ export default function EditMaintenanceWindowPage(handle: Handle<EditMaintenance
 										<SettingsSection.Card>
 											<SettingsSection.Body>
 												<TextField
-													label={fields("name.label")}
 													type="text"
 													name="name"
 													required
 													defaultValue={submittedText(submission, "name", window.name)}
-												/>
+												>
+													<TextField.Label>{fields("name.label")}</TextField.Label>
+												</TextField>
 
 												<MonitorScopeField
 													groups={scopeGroups}
@@ -236,7 +237,6 @@ export default function EditMaintenanceWindowPage(handle: Handle<EditMaintenance
 												</Switch>
 
 												<TextField
-													label={fields("recurringPattern.label")}
 													name="recurring_pattern"
 													defaultValue={submittedText(
 														submission,
@@ -244,8 +244,12 @@ export default function EditMaintenanceWindowPage(handle: Handle<EditMaintenance
 														window.recurring_pattern ?? "",
 													)}
 													placeholder={fields("recurringPattern.placeholder")}
-													description={fields("recurringPattern.description")}
-												/>
+												>
+													<TextField.Label>{fields("recurringPattern.label")}</TextField.Label>
+													<TextField.Description>
+														{fields("recurringPattern.description")}
+													</TextField.Description>
+												</TextField>
 											</SettingsSection.Body>
 											<SettingsSection.Footer>
 												<LinkButton variant="outline" href={indexHref}>

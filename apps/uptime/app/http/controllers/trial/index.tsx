@@ -541,13 +541,16 @@ export async function renderTrialPage(view: TrialPageView = {}, init?: ResponseI
 					<TextField
 						name="email"
 						type="email"
-						label={t("page.trial.lead.email.label")}
 						placeholder={t("page.trial.lead.email.placeholder")}
-						errorMessage={leadError ? leadErrorMessage(leadError, t) : undefined}
 						defaultValue={leadError?.email ?? view.leadEmail}
 						autoComplete="email"
 						required
-					/>
+					>
+						<TextField.Label>{t("page.trial.lead.email.label")}</TextField.Label>
+						<TextField.Error>
+							{leadError ? leadErrorMessage(leadError, t) : undefined}
+						</TextField.Error>
+					</TextField>
 					{leadError?.reason === "typo" ? (
 						<input type="hidden" name={TRIAL_EMAIL_CONFIRMED_FIELD} value={leadError.email} />
 					) : null}
@@ -590,11 +593,13 @@ export async function renderTrialPage(view: TrialPageView = {}, init?: ResponseI
 			<MarketingLayout isSignedIn={getViewer() !== null} {...chrome}>
 				<LandingSection tone="tinted" spacing="compact" level={1} mix={[...firstScreen]}>
 					<div mix={[is("full"), mi("auto"), maxIs("720px")]}>
-						<LandingHeader
-							align="center"
-							description={probe === undefined ? t("page.trial.intro", { days }) : undefined}
-						>
-							{t("page.trial.heading", { days })}
+						<LandingHeader layout="center">
+							<LandingHeader.Title>{t("page.trial.heading", { days })}</LandingHeader.Title>
+							{probe === undefined ? (
+								<LandingHeader.Description>
+									{t("page.trial.intro", { days })}
+								</LandingHeader.Description>
+							) : null}
 						</LandingHeader>
 
 						{probe !== undefined ? null : (
@@ -609,13 +614,16 @@ export async function renderTrialPage(view: TrialPageView = {}, init?: ResponseI
 										<TextField
 											name={TRIAL_URL_FIELD}
 											type="url"
-											label={t("page.trial.form.url.label")}
-											description={t("page.trial.form.url.description")}
 											placeholder={t("page.trial.form.url.placeholder")}
 											defaultValue={prefill}
 											autoComplete="url"
 											required
-										/>
+										>
+											<TextField.Label>{t("page.trial.form.url.label")}</TextField.Label>
+											<TextField.Description>
+												{t("page.trial.form.url.description")}
+											</TextField.Description>
+										</TextField>
 
 										<div mix={[vstack({ gap: 2 })]}>
 											{turnstileSiteKey === null ? null : (
@@ -733,11 +741,11 @@ export async function renderTrialPage(view: TrialPageView = {}, init?: ResponseI
 
 				{probe === undefined || monitorOffer !== undefined ? null : (
 					<LandingSection mix={[viewReveal()]}>
-						<LandingHeader
-							align="center"
-							description={t("page.trial.benefits.description", { days })}
-						>
-							{t("page.trial.benefits.title")}
+						<LandingHeader layout="center">
+							<LandingHeader.Title>{t("page.trial.benefits.title")}</LandingHeader.Title>
+							<LandingHeader.Description>
+								{t("page.trial.benefits.description", { days })}
+							</LandingHeader.Description>
 						</LandingHeader>
 						<Feature.Grid variant="list" columns={2}>
 							{benefits.map((point) => (
@@ -753,8 +761,11 @@ export async function renderTrialPage(view: TrialPageView = {}, init?: ResponseI
 
 				{probe === undefined ? null : (
 					<LandingSection tone="tinted" mix={[viewReveal()]}>
-						<LandingHeader align="center" description={t("page.trial.more.description")}>
-							{t("page.trial.more.title")}
+						<LandingHeader layout="center">
+							<LandingHeader.Title>{t("page.trial.more.title")}</LandingHeader.Title>
+							<LandingHeader.Description>
+								{t("page.trial.more.description")}
+							</LandingHeader.Description>
 						</LandingHeader>
 						<Feature.Grid columns={3}>
 							{beyondHttp.map((point) => (
@@ -769,14 +780,14 @@ export async function renderTrialPage(view: TrialPageView = {}, init?: ResponseI
 				)}
 
 				{probe === undefined ? null : (
-					<ClosingCta
-						tone="brand"
-						inset
-						eyebrow={t("page.trial.cta.badge")}
-						title={t("page.trial.cta.title", { price })}
-						description={t("page.trial.cta.description")}
-						actions={
-							<>
+					<ClosingCta tone="brand" inset>
+						<LandingHeader layout="center">
+							<LandingHeader.Eyebrow>{t("page.trial.cta.badge")}</LandingHeader.Eyebrow>
+							<LandingHeader.Title>{t("page.trial.cta.title", { price })}</LandingHeader.Title>
+							<LandingHeader.Description>
+								{t("page.trial.cta.description")}
+							</LandingHeader.Description>
+							<LandingHeader.Actions>
 								<LinkButton href={routes.app.index.href()} color="neutral" size="lg">
 									{t("page.trial.cta.action")}
 									<ArrowRightIcon size={18} strokeWidth={1.5} aria-hidden="true" />
@@ -789,9 +800,9 @@ export async function renderTrialPage(view: TrialPageView = {}, init?: ResponseI
 								>
 									{t("page.trial.cta.pricing")}
 								</LinkButton>
-							</>
-						}
-					/>
+							</LandingHeader.Actions>
+						</LandingHeader>
+					</ClosingCta>
 				)}
 			</MarketingLayout>
 		</DocumentLayout>,

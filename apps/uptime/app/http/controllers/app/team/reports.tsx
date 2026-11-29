@@ -121,20 +121,12 @@ export default createAction(routes.app.team.reports.index, {
 								<SettingsSection.Card>
 									<SettingsSection.Body>
 										<div mix={[hstack({ gap: 4, align: "end" }), flexWrap("wrap")]}>
-											<DateField
-												label={t("form.range.from")}
-												name="from"
-												defaultValue={values.from}
-												max={yesterday}
-												required
-											/>
-											<DateField
-												label={t("form.range.to")}
-												name="to"
-												defaultValue={values.to}
-												max={yesterday}
-												required
-											/>
+											<DateField name="from" defaultValue={values.from} max={yesterday} required>
+												<DateField.Label>{t("form.range.from")}</DateField.Label>
+											</DateField>
+											<DateField name="to" defaultValue={values.to} max={yesterday} required>
+												<DateField.Label>{t("form.range.to")}</DateField.Label>
+											</DateField>
 										</div>
 										<div mix={[vstack({ gap: 2 })]}>
 											<p mix={[fontSize("0.8125rem"), fg("neutral.muted")]}>

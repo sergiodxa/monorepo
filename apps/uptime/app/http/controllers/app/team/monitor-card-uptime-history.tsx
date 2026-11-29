@@ -79,19 +79,19 @@ export default createAction(routes.app.team.monitors.cards.uptimeHistory, {
 		});
 
 		return ctx.render(
-			<StatusStrip
-				periods={periods}
-				label={t("page.monitorDetail.history.label")}
-				start={t("statusPage.uptimeBar.daysAgo")}
-				end={t("statusPage.uptimeBar.today")}
-				summary={
-					totalChecks === 0
-						? undefined
-						: t("statusPage.uptimeBar.tooltip.uptime", {
+			<StatusStrip periods={periods} label={t("page.monitorDetail.history.label")}>
+				<StatusStrip.Caption>
+					<StatusStrip.Start>{t("statusPage.uptimeBar.daysAgo")}</StatusStrip.Start>
+					{totalChecks === 0 ? null : (
+						<StatusStrip.Summary>
+							{t("statusPage.uptimeBar.tooltip.uptime", {
 								percentage: formatPercentage(successfulChecks, totalChecks),
-							})
-				}
-			/>,
+							})}
+						</StatusStrip.Summary>
+					)}
+					<StatusStrip.End>{t("statusPage.uptimeBar.today")}</StatusStrip.End>
+				</StatusStrip.Caption>
+			</StatusStrip>,
 		);
 	},
 });

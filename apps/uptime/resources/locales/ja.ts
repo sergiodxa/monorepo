@@ -1367,7 +1367,7 @@ export default {
 				is: "が次の値",
 				isAnyOf: "が次のいずれか",
 				clear: "フィルターをクリア",
-				remove: "{$field}: {$values} を解除",
+				remove: "解除",
 			},
 			palette: {
 				title: "コマンドメニュー",

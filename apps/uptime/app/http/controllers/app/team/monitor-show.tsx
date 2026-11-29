@@ -385,46 +385,67 @@ function ConfigurationSection(handle: Handle<ConfigurationSection.Props>) {
 		return (
 			<Section title={t("page.monitorDetail.properties.title")}>
 				<PropertyList>
-					<PropertyList.Item label={t("page.monitorDetail.properties.url")}>
-						<code mix={[font("mono"), fontSize("sm")]}>{monitor.url}</code>
+					<PropertyList.Item>
+						<PropertyList.Label>{t("page.monitorDetail.properties.url")}</PropertyList.Label>
+						<PropertyList.Value>
+							<code mix={[font("mono"), fontSize("sm")]}>{monitor.url}</code>
+						</PropertyList.Value>
 					</PropertyList.Item>
-					<PropertyList.Item label={t("page.monitorDetail.properties.interval")}>
-						{t("page.monitorDetail.properties.intervalValue", {
-							minutes: Math.round(monitor.interval_seconds / 60),
-						})}
+					<PropertyList.Item>
+						<PropertyList.Label>{t("page.monitorDetail.properties.interval")}</PropertyList.Label>
+						<PropertyList.Value>
+							{t("page.monitorDetail.properties.intervalValue", {
+								minutes: Math.round(monitor.interval_seconds / 60),
+							})}
+						</PropertyList.Value>
 					</PropertyList.Item>
-					<PropertyList.Item label={t("page.monitorDetail.properties.expectedStatus")}>
-						{monitor.expected_status}
+					<PropertyList.Item>
+						<PropertyList.Label>
+							{t("page.monitorDetail.properties.expectedStatus")}
+						</PropertyList.Label>
+						<PropertyList.Value>{monitor.expected_status}</PropertyList.Value>
 					</PropertyList.Item>
-					<PropertyList.Item
-						label={t("page.monitorDetail.properties.region")}
-						empty={t("page.monitorDetail.properties.noRegion")}
-					>
-						{isLocationHint(hint)
-							? t(`page.createMonitor.form.fields.region.options.${hint}`, {
+					<PropertyList.Item>
+						<PropertyList.Label>{t("page.monitorDetail.properties.region")}</PropertyList.Label>
+						<PropertyList.Value>
+							{isLocationHint(hint) ? (
+								t(`page.createMonitor.form.fields.region.options.${hint}`, {
 									emoji: LOCATION_HINT_EMOJI[hint],
 								})
-							: undefined}
+							) : (
+								<PropertyList.Empty>
+									{t("page.monitorDetail.properties.noRegion")}
+								</PropertyList.Empty>
+							)}
+						</PropertyList.Value>
 					</PropertyList.Item>
-					<PropertyList.Item
-						label={t("page.monitorDetail.properties.lastResponse")}
-						empty={t("page.httpMonitors.table.neverChecked")}
-					>
-						{monitor.last_response_time_ms === null
-							? undefined
-							: new Intl.NumberFormat(locale, {
+					<PropertyList.Item>
+						<PropertyList.Label>
+							{t("page.monitorDetail.properties.lastResponse")}
+						</PropertyList.Label>
+						<PropertyList.Value>
+							{monitor.last_response_time_ms === null ? (
+								<PropertyList.Empty>{t("page.httpMonitors.table.neverChecked")}</PropertyList.Empty>
+							) : (
+								new Intl.NumberFormat(locale, {
 									style: "unit",
 									unit: "millisecond",
 									unitDisplay: "narrow",
-								}).format(monitor.last_response_time_ms)}
+								}).format(monitor.last_response_time_ms)
+							)}
+						</PropertyList.Value>
 					</PropertyList.Item>
-					<PropertyList.Item
-						label={t("page.monitorDetail.properties.lastChecked")}
-						empty={t("page.httpMonitors.table.neverChecked")}
-					>
-						{monitor.last_checked_at === null ? undefined : (
-							<RelativeTime date={monitor.last_checked_at} locale={locale} local />
-						)}
+					<PropertyList.Item>
+						<PropertyList.Label>
+							{t("page.monitorDetail.properties.lastChecked")}
+						</PropertyList.Label>
+						<PropertyList.Value>
+							{monitor.last_checked_at === null ? (
+								<PropertyList.Empty>{t("page.httpMonitors.table.neverChecked")}</PropertyList.Empty>
+							) : (
+								<RelativeTime date={monitor.last_checked_at} locale={locale} local />
+							)}
+						</PropertyList.Value>
 					</PropertyList.Item>
 				</PropertyList>
 			</Section>
@@ -502,26 +523,33 @@ function SslSection(handle: Handle<SslSection.Props>) {
 				}
 			>
 				<PropertyList>
-					<PropertyList.Item label={t("page.monitor.ssl.expiresAt")} empty="—">
-						{monitor.ssl_expires_at === null ? undefined : (
-							<>
-								{formatDate(new Date(monitor.ssl_expires_at), { locale, timeZone: "UTC" })}
-								{daysUntilExpiry === null ? null : (
-									<span mix={[fg("neutral.muted")]}>
-										{" · "}
-										{t("page.monitor.ssl.expiresIn", { days: daysUntilExpiry })}
-									</span>
-								)}
-							</>
-						)}
+					<PropertyList.Item>
+						<PropertyList.Label>{t("page.monitor.ssl.expiresAt")}</PropertyList.Label>
+						<PropertyList.Value>
+							{monitor.ssl_expires_at === null ? undefined : (
+								<>
+									{formatDate(new Date(monitor.ssl_expires_at), { locale, timeZone: "UTC" })}
+									{daysUntilExpiry === null ? null : (
+										<span mix={[fg("neutral.muted")]}>
+											{" · "}
+											{t("page.monitor.ssl.expiresIn", { days: daysUntilExpiry })}
+										</span>
+									)}
+								</>
+							)}
+						</PropertyList.Value>
 					</PropertyList.Item>
-					<PropertyList.Item label={t("page.monitor.ssl.issuer")} empty="—">
-						{monitor.ssl_issuer ?? undefined}
+					<PropertyList.Item>
+						<PropertyList.Label>{t("page.monitor.ssl.issuer")}</PropertyList.Label>
+						<PropertyList.Value>{monitor.ssl_issuer ?? undefined}</PropertyList.Value>
 					</PropertyList.Item>
-					<PropertyList.Item label={t("page.monitor.ssl.lastChecked")} empty="—">
-						{monitor.ssl_last_checked_at === null ? undefined : (
-							<RelativeTime date={monitor.ssl_last_checked_at} locale={locale} local />
-						)}
+					<PropertyList.Item>
+						<PropertyList.Label>{t("page.monitor.ssl.lastChecked")}</PropertyList.Label>
+						<PropertyList.Value>
+							{monitor.ssl_last_checked_at === null ? undefined : (
+								<RelativeTime date={monitor.ssl_last_checked_at} locale={locale} local />
+							)}
+						</PropertyList.Value>
 					</PropertyList.Item>
 				</PropertyList>
 				<p mix={[m(0), text("sm"), fg("neutral.muted")]}>

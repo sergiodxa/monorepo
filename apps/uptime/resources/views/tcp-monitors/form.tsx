@@ -61,22 +61,24 @@ export default function TcpMonitorFormFields(handle: Handle<TcpMonitorFormFields
 					name="name"
 					required
 					defaultValue={submittedText(submission, "name", monitor?.name ?? "")}
-					label={t("name.label")}
 					placeholder={t("name.placeholder")}
-					description={t("name.description")}
-					errorMessage={issue("name")}
-				/>
+				>
+					<TextField.Label>{t("name.label")}</TextField.Label>
+					<TextField.Description>{t("name.description")}</TextField.Description>
+					<TextField.Error>{issue("name")}</TextField.Error>
+				</TextField>
 
 				<TextField
 					type="text"
 					name="host"
 					required
 					defaultValue={submittedText(submission, "host", monitor?.host ?? "")}
-					label={t("host.label")}
 					placeholder={t("host.placeholder")}
-					description={t("host.description")}
-					errorMessage={issue("host")}
-				/>
+				>
+					<TextField.Label>{t("host.label")}</TextField.Label>
+					<TextField.Description>{t("host.description")}</TextField.Description>
+					<TextField.Error>{issue("host")}</TextField.Error>
+				</TextField>
 
 				<div>
 					<StepperField

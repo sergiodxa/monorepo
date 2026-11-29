@@ -1394,7 +1394,7 @@ export default {
 				is: "es",
 				isAnyOf: "es uno de",
 				clear: "Borrar filtros",
-				remove: "Quitar {$field}: {$values}",
+				remove: "Quitar",
 			},
 			palette: {
 				title: "Menú de comandos",

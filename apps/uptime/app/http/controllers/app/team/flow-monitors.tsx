@@ -10,7 +10,7 @@
 import { EyeIcon, PencilIcon, PlusIcon, TrashIcon } from "@sdxc/icons";
 import { vstack } from "@sdxc/u/layout";
 import { AlertDialog, Badge, Button, LinkButton, Menu } from "@sdxc/ui";
-import { Empty, FilterBar, Table } from "@sdxc/ui/app";
+import { Empty, Table } from "@sdxc/ui/app";
 import { createAction } from "remix/router";
 
 import { teamAccess } from "~/app/http/middleware/access";
@@ -25,7 +25,7 @@ import RowMenu from "~/resources/components/row-menu";
 import AppShell from "~/resources/layouts/app-shell";
 import DocumentLayout from "~/resources/layouts/document";
 import { flowIntervalLabel } from "~/resources/views/flow-monitors/interval-label";
-import { sharedFilterLabels } from "~/resources/views/shared/filter-labels";
+import { ListFilterBar } from "~/resources/views/shared/list-filter-bar";
 import ListKeys from "~/resources/views/shared/list-keys";
 import routes from "~/routes/web";
 
@@ -114,7 +114,7 @@ export default createAction(routes.app.team.flowMonitors.index, {
 						</Empty>
 					) : (
 						<div mix={[vstack({ gap: 4, align: "stretch" })]}>
-							<FilterBar
+							<ListFilterBar
 								id="flow-monitors"
 								url={ctx.url}
 								locale={ctx.locale}
@@ -136,11 +136,8 @@ export default createAction(routes.app.team.flowMonitors.index, {
 										})),
 									},
 								]}
-								labels={{
-									toolbar: t("filters.toolbar"),
-									tabs: t("filters.tabs"),
-									...sharedFilterLabels(ctx.intl.t),
-								}}
+								toolbar={t("filters.toolbar")}
+								t={ctx.intl.t}
 							/>
 
 							{rows.length === 0 ? (

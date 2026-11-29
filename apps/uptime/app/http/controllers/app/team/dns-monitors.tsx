@@ -15,7 +15,7 @@ import { fg } from "@sdxc/u/color";
 import { flex, flexWrap, gap, items } from "@sdxc/u/layout";
 import { fontSize } from "@sdxc/u/typography";
 import { Badge, LinkButton, RelativeTime, StatusDot } from "@sdxc/ui";
-import { clearFiltersHref, Empty, FilterBar, paramValues, Table } from "@sdxc/ui/app";
+import { clearFiltersHref, Empty, paramValues, Table } from "@sdxc/ui/app";
 import { getTableName } from "remix/data-table";
 import { createAction } from "remix/router";
 
@@ -30,7 +30,7 @@ import { badgeVariant } from "~/resources/components/badge";
 import RegistrationBadge from "~/resources/components/registration-badge";
 import AppShell from "~/resources/layouts/app-shell";
 import DocumentLayout from "~/resources/layouts/document";
-import { sharedFilterLabels } from "~/resources/views/shared/filter-labels";
+import { ListFilterBar } from "~/resources/views/shared/list-filter-bar";
 import ListKeys from "~/resources/views/shared/list-keys";
 import routes from "~/routes/web";
 
@@ -190,7 +190,7 @@ export default createAction(routes.app.team.dnsMonitors.index, {
 						</Empty>
 					) : (
 						<>
-							<FilterBar
+							<ListFilterBar
 								id="dns-monitors-filters"
 								url={ctx.url}
 								locale={ctx.locale}
@@ -210,11 +210,8 @@ export default createAction(routes.app.team.dnsMonitors.index, {
 										})),
 									},
 								]}
-								labels={{
-									toolbar: ctx.intl.t("page.dnsMonitors.filters.toolbar"),
-									tabs: ctx.intl.t("page.dnsMonitors.filters.toolbar"),
-									...sharedFilterLabels(ctx.intl.t),
-								}}
+								toolbar={ctx.intl.t("page.dnsMonitors.filters.toolbar")}
+								t={ctx.intl.t}
 							/>
 
 							{visible.length === 0 ? (

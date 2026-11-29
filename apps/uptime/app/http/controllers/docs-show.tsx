@@ -114,28 +114,39 @@ export default createAction(routes.docs.show, async (ctx) => {
 					activePath={activePath}
 					labels={labels}
 				>
-					<DocsNotFound
-						path={activePath}
-						search={
+					<DocsNotFound>
+						<DocsNotFound.Header>
+							<DocsNotFound.Eyebrow>{t("docs.notFound.eyebrow")}</DocsNotFound.Eyebrow>
+							<DocsNotFound.Title>{t("docs.error.notFoundTitle")}</DocsNotFound.Title>
+							<DocsNotFound.Body>{t("docs.error.notFoundDescription")}</DocsNotFound.Body>
+							<DocsNotFound.Path>{activePath}</DocsNotFound.Path>
+						</DocsNotFound.Header>
+						<DocsNotFound.Search>
 							<DocsSearchForm
 								label={t("docs.search.label")}
 								placeholder={t("docs.search.placeholder")}
 								submit={t("docs.search.submit")}
 								query={slug.split("/").at(-1)?.replace(/[-_]+/g, " ")}
 							/>
-						}
-						links={popular.map((doc) => ({
-							title: doc.frontmatter.title,
-							href: doc.path,
-							description: doc.frontmatter.description,
-						}))}
-						labels={{
-							eyebrow: t("docs.notFound.eyebrow"),
-							title: t("docs.error.notFoundTitle"),
-							body: t("docs.error.notFoundDescription"),
-							linksTitle: t("docs.notFound.links"),
-						}}
-					/>
+						</DocsNotFound.Search>
+						{popular.length > 0 ? (
+							<DocsNotFound.Links>
+								<DocsNotFound.LinksTitle>{t("docs.notFound.links")}</DocsNotFound.LinksTitle>
+								<DocsNotFound.List>
+									{popular.map((doc) => (
+										<DocsNotFound.Link key={doc.path} href={doc.path}>
+											<DocsNotFound.LinkTitle>{doc.frontmatter.title}</DocsNotFound.LinkTitle>
+											{doc.frontmatter.description ? (
+												<DocsNotFound.LinkDescription>
+													{doc.frontmatter.description}
+												</DocsNotFound.LinkDescription>
+											) : null}
+										</DocsNotFound.Link>
+									))}
+								</DocsNotFound.List>
+							</DocsNotFound.Links>
+						) : null}
+					</DocsNotFound>
 				</DocsLayout>
 			</DocumentLayout>,
 			{ status: 404 },
@@ -254,31 +265,40 @@ export default createAction(routes.docs.show, async (ctx) => {
 					<DocsFeedback
 						id="docs-feedback"
 						mix={[raw({ scrollMarginBlockStart: "var(--ui-docs-scroll-margin)" })]}
-						action={routes.docs.feedback.href()}
-						page={activePath}
 						state={feedbackSent ? "sent" : "idle"}
-						labels={{
-							question: t("docs.feedback.question"),
-							yes: t("docs.feedback.yes"),
-							no: t("docs.feedback.no"),
-							note: t("docs.feedback.note"),
-							send: t("docs.feedback.send"),
-							thanks: t("docs.feedback.thanks"),
-						}}
-					/>
+					>
+						<DocsFeedback.Thanks>{t("docs.feedback.thanks")}</DocsFeedback.Thanks>
+						<DocsFeedback.Form action={routes.docs.feedback.href()} page={activePath}>
+							<DocsFeedback.Vote>
+								<DocsFeedback.Question>{t("docs.feedback.question")}</DocsFeedback.Question>
+								<DocsFeedback.Choices>
+									<DocsFeedback.Choice value="yes">{t("docs.feedback.yes")}</DocsFeedback.Choice>
+									<DocsFeedback.Choice value="no">{t("docs.feedback.no")}</DocsFeedback.Choice>
+								</DocsFeedback.Choices>
+							</DocsFeedback.Vote>
+							<DocsFeedback.Note>
+								<DocsFeedback.NoteField>{t("docs.feedback.note")}</DocsFeedback.NoteField>
+								<DocsFeedback.Send>{t("docs.feedback.send")}</DocsFeedback.Send>
+							</DocsFeedback.Note>
+						</DocsFeedback.Form>
+					</DocsFeedback>
 				}
 				pageEnd={
 					<>
 						{upNext.length > 0 ? (
-							<NextSteps
-								title={t("docs.next.title")}
-								id="up-next"
-								items={upNext.map((doc) => ({
-									title: doc.frontmatter.title,
-									href: doc.path,
-									description: doc.frontmatter.description,
-								}))}
-							/>
+							<NextSteps aria-labelledby="up-next">
+								<NextSteps.Title id="up-next">{t("docs.next.title")}</NextSteps.Title>
+								<NextSteps.List>
+									{upNext.map((doc) => (
+										<NextSteps.Item key={doc.path}>
+											<NextSteps.Link href={doc.path}>
+												<NextSteps.LinkTitle>{doc.frontmatter.title}</NextSteps.LinkTitle>
+												<NextSteps.Description>{doc.frontmatter.description}</NextSteps.Description>
+											</NextSteps.Link>
+										</NextSteps.Item>
+									))}
+								</NextSteps.List>
+							</NextSteps>
 						) : null}
 
 						<aside
@@ -308,55 +328,72 @@ export default createAction(routes.docs.show, async (ctx) => {
 			>
 				<article mix={[mf("h-entry")]}>
 					<data mix={[mf("p-name")]} value={frontmatter.title} />
-					<DocsPageHeader
-						crumbsLabel={t("app.layout.breadcrumbs.label")}
-						crumbs={[
-							{ label: t("docs.shell.root"), href: routes.docs.index.href() },
-							{ label: section },
-							{ label: frontmatter.title },
-						]}
-						title={frontmatter.title}
-						description={frontmatter.description}
-						notice={frontmatter.notice ? <PlanNotice>{frontmatter.notice}</PlanNotice> : undefined}
-						actions={
-							<>
-								<span>
-									{updatedAt ? (
-										<>
-											{t("docs.shell.updated")}{" "}
-											<a
-												href={activePath}
-												mix={[mf("u-url", "u-uid"), fg("neutral.muted"), textDecoration("none")]}
-											>
-												<MicroTime property="dt-updated" value={updatedAt}>
-													{frontmatter.lastUpdated}
-												</MicroTime>
-											</a>
-											{" · "}
-										</>
-									) : (
+					<DocsPageHeader>
+						<DocsPageHeader.Crumbs aria-label={t("app.layout.breadcrumbs.label")}>
+							<DocsPageHeader.Crumb href={routes.docs.index.href()}>
+								{t("docs.shell.root")}
+							</DocsPageHeader.Crumb>
+							<DocsPageHeader.Crumb>{section}</DocsPageHeader.Crumb>
+							<DocsPageHeader.Crumb current>{frontmatter.title}</DocsPageHeader.Crumb>
+						</DocsPageHeader.Crumbs>
+						<DocsPageHeader.Title>{frontmatter.title}</DocsPageHeader.Title>
+						{frontmatter.description ? (
+							<DocsPageHeader.Description>{frontmatter.description}</DocsPageHeader.Description>
+						) : null}
+						{frontmatter.notice ? <PlanNotice>{frontmatter.notice}</PlanNotice> : null}
+						<DocsPageHeader.Meta>
+							<span>
+								{updatedAt ? (
+									<>
+										{t("docs.shell.updated")}{" "}
 										<a
 											href={activePath}
 											mix={[mf("u-url", "u-uid"), fg("neutral.muted"), textDecoration("none")]}
 										>
-											{frontmatter.title}
+											<MicroTime property="dt-updated" value={updatedAt}>
+												{frontmatter.lastUpdated}
+											</MicroTime>
 										</a>
-									)}
-									<SiteOwnerCard property="p-author" />
-								</span>
-								<PageActions
-									markdownHref={`${activePath}${MARKDOWN_SUFFIX}`}
-									labels={{
-										copy: t("docs.actions.copy"),
-										copied: t("docs.actions.copied"),
-										failed: t("docs.actions.failed"),
-										more: t("docs.actions.more"),
-									}}
-									links={pageLinks(t, `${ctx.url.origin}${activePath}`)}
-								/>
-							</>
-						}
-					/>
+										{" · "}
+									</>
+								) : (
+									<a
+										href={activePath}
+										mix={[mf("u-url", "u-uid"), fg("neutral.muted"), textDecoration("none")]}
+									>
+										{frontmatter.title}
+									</a>
+								)}
+								<SiteOwnerCard property="p-author" />
+							</span>
+							<PageActions>
+								<PageActions.Copy
+									href={`${activePath}${MARKDOWN_SUFFIX}`}
+									copied={t("docs.actions.copied")}
+									failed={t("docs.actions.failed")}
+								>
+									{t("docs.actions.copy")}
+								</PageActions.Copy>
+								<PageActions.More aria-label={t("docs.actions.more")} />
+								<PageActions.Menu aria-label={t("docs.actions.more")}>
+									{pageLinks(t, `${ctx.url.origin}${activePath}`).map((link) => (
+										<PageActions.Link
+											key={link.href}
+											href={link.href}
+											{...(link.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+										>
+											<PageActions.LinkText>
+												<PageActions.LinkTitle>{link.label}</PageActions.LinkTitle>
+												<PageActions.LinkDescription>
+													{link.description}
+												</PageActions.LinkDescription>
+											</PageActions.LinkText>
+										</PageActions.Link>
+									))}
+								</PageActions.Menu>
+							</PageActions>
+						</DocsPageHeader.Meta>
+					</DocsPageHeader>
 
 					{feedbackSent ? (
 						<Alert color="success" live="polite" mix={[m(0, 0, "2rem", 0)]}>
@@ -432,11 +469,20 @@ function outlineOf(document: Markdown.Document): TableOfContents.Item[] {
 	return items;
 }
 
+/** One place the page's menu takes it, with the line saying what it does there. */
+interface PageLink {
+	label: string;
+	description: string;
+	href: string;
+	/** Opens in a new tab, for a destination on another site. */
+	external?: boolean;
+}
+
 /**
  * The page's menu beside "Copy page": its Markdown source, and the page handed to an
  * assistant that can answer a question about it.
  */
-function pageLinks(t: Translate, url: string): PageActions.Link[] {
+function pageLinks(t: Translate, url: string): PageLink[] {
 	let prompt = encodeURIComponent(t("docs.actions.prompt", { url }));
 	return [
 		{

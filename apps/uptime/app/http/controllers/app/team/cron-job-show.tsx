@@ -247,33 +247,45 @@ export default createAction(routes.app.team.cronJobs.show, {
 
 						<Section title={t("info.title")}>
 							<PropertyList>
-								<PropertyList.Item label={t("info.schedule")}>
-									<span mix={[vstack({ gap: 0.5 })]}>
-										<span>
-											{describeSchedule(monitor.cron_expression, {
-												locale: ctx.locale,
-												t: ctx.intl.t,
-											})}
-										</span>
-										<span mix={[fontSize("sm"), fg("neutral.muted")]}>
-											{monitor.timezone}
-											{" · "}
-											{t("info.gracePeriodValue", {
-												duration: formatDuration(monitor.grace_period_seconds * 1000, {
+								<PropertyList.Item>
+									<PropertyList.Label>{t("info.schedule")}</PropertyList.Label>
+									<PropertyList.Value>
+										<span mix={[vstack({ gap: 0.5 })]}>
+											<span>
+												{describeSchedule(monitor.cron_expression, {
 													locale: ctx.locale,
-												}),
-											})}
+													t: ctx.intl.t,
+												})}
+											</span>
+											<span mix={[fontSize("sm"), fg("neutral.muted")]}>
+												{monitor.timezone}
+												{" · "}
+												{t("info.gracePeriodValue", {
+													duration: formatDuration(monitor.grace_period_seconds * 1000, {
+														locale: ctx.locale,
+													}),
+												})}
+											</span>
 										</span>
-									</span>
+									</PropertyList.Value>
 								</PropertyList.Item>
-								<PropertyList.Item label={t("info.expression")}>
-									<code mix={[font("mono"), fontSize("sm")]}>{monitor.cron_expression}</code>
+								<PropertyList.Item>
+									<PropertyList.Label>{t("info.expression")}</PropertyList.Label>
+									<PropertyList.Value>
+										<code mix={[font("mono"), fontSize("sm")]}>{monitor.cron_expression}</code>
+									</PropertyList.Value>
 								</PropertyList.Item>
-								<PropertyList.Item label={t("info.alertOnLate")}>
-									{monitor.alert_on_late ? t("info.on") : t("info.off")}
+								<PropertyList.Item>
+									<PropertyList.Label>{t("info.alertOnLate")}</PropertyList.Label>
+									<PropertyList.Value>
+										{monitor.alert_on_late ? t("info.on") : t("info.off")}
+									</PropertyList.Value>
 								</PropertyList.Item>
-								<PropertyList.Item label={t("info.monitoring")}>
-									{monitor.enabled_at === null ? t("info.paused") : t("info.active")}
+								<PropertyList.Item>
+									<PropertyList.Label>{t("info.monitoring")}</PropertyList.Label>
+									<PropertyList.Value>
+										{monitor.enabled_at === null ? t("info.paused") : t("info.active")}
+									</PropertyList.Value>
 								</PropertyList.Item>
 							</PropertyList>
 						</Section>
@@ -303,17 +315,19 @@ export default createAction(routes.app.team.cronJobs.show, {
 						</Section>
 
 						<Section title={t("uptimeHistory")}>
-							<StatusStrip
-								periods={periods}
-								label={t("history.label")}
-								start={ctx.intl.t("statusPage.uptimeBar.daysAgo")}
-								end={ctx.intl.t("statusPage.uptimeBar.today")}
-								summary={
-									windowChecks.total === 0
-										? undefined
-										: formatUptime(uptimePercentage(windowChecks.successful, windowChecks.total))
-								}
-							/>
+							<StatusStrip periods={periods} label={t("history.label")}>
+								<StatusStrip.Caption>
+									<StatusStrip.Start>
+										{ctx.intl.t("statusPage.uptimeBar.daysAgo")}
+									</StatusStrip.Start>
+									{windowChecks.total === 0 ? null : (
+										<StatusStrip.Summary>
+											{formatUptime(uptimePercentage(windowChecks.successful, windowChecks.total))}
+										</StatusStrip.Summary>
+									)}
+									<StatusStrip.End>{ctx.intl.t("statusPage.uptimeBar.today")}</StatusStrip.End>
+								</StatusStrip.Caption>
+							</StatusStrip>
 						</Section>
 
 						<Section title={t("pings.title")}>

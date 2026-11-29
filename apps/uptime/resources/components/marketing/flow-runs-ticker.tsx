@@ -56,7 +56,6 @@ export default function FlowRunsTicker(handle: Handle<FlowRunsTicker.Props>) {
 			<EventTicker
 				aria-label={t("landing.flows.runs.name")}
 				pauseLabel={t("landing.flows.diagram.pause")}
-				title={t("landing.flows.runs.title", { minutes: FLOW_INTERVALS_SECONDS[0] / 60 })}
 				statusLabels={{
 					ok: t("landing.flows.runs.statuses.ok"),
 					warn: t("landing.flows.runs.statuses.warn"),
@@ -99,8 +98,12 @@ export default function FlowRunsTicker(handle: Handle<FlowRunsTicker.Props>) {
 						},
 					},
 				]}
-				footnote={t("landing.flows.runs.footnote")}
-			/>
+			>
+				<EventTicker.Title>
+					{t("landing.flows.runs.title", { minutes: FLOW_INTERVALS_SECONDS[0] / 60 })}
+				</EventTicker.Title>
+				<EventTicker.Footnote>{t("landing.flows.runs.footnote")}</EventTicker.Footnote>
+			</EventTicker>
 		);
 	};
 }

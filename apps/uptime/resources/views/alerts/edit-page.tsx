@@ -103,11 +103,12 @@ export default function EditAlertPage(handle: Handle<EditAlertPage.Props>) {
 										<SettingsSection.Card>
 											<SettingsSection.Body>
 												<TextField
-													label={t("name.label")}
 													name="name"
 													required
 													defaultValue={submittedText(submission, "name", alert.name)}
-												/>
+												>
+													<TextField.Label>{t("name.label")}</TextField.Label>
+												</TextField>
 
 												<MonitorScopeField
 													groups={scopeGroups}

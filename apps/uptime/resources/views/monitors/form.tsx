@@ -123,19 +123,18 @@ export default function MonitorFormFields(handle: Handle<MonitorFormFields.Props
 			return (
 				<>
 					<TextField
-						label={t("name.label")}
-						description={t("name.description")}
 						type="text"
 						name="name"
 						required
 						defaultValue={submittedText(submission, "name", monitor?.name ?? "")}
 						placeholder={t("name.placeholder")}
-						errorMessage={issue("name")}
-					/>
+					>
+						<TextField.Label>{t("name.label")}</TextField.Label>
+						<TextField.Description>{t("name.description")}</TextField.Description>
+						<TextField.Error>{issue("name")}</TextField.Error>
+					</TextField>
 
 					<TextField
-						label={t("url.label")}
-						description={t("url.description")}
 						type="url"
 						name="url"
 						required
@@ -143,8 +142,11 @@ export default function MonitorFormFields(handle: Handle<MonitorFormFields.Props
 							submittedText(submission, "url", monitor?.url ?? defaultUrl ?? "") || undefined
 						}
 						placeholder={t("url.placeholder")}
-						errorMessage={issue("url")}
-					/>
+					>
+						<TextField.Label>{t("url.label")}</TextField.Label>
+						<TextField.Description>{t("url.description")}</TextField.Description>
+						<TextField.Error>{issue("url")}</TextField.Error>
+					</TextField>
 				</>
 			);
 		}

@@ -94,23 +94,25 @@ export default function CronJobForm(handle: Handle<CronJobForm.Props>) {
 					<SettingsSection.Card>
 						<SettingsSection.Body>
 							<TextField
-								label={t("fields.name.label")}
 								type="text"
 								name="name"
 								required
 								defaultValue={submittedText(submission, "name", values.name)}
 								placeholder={t("fields.name.placeholder")}
-								description={t("fields.name.description")}
-							/>
+							>
+								<TextField.Label>{t("fields.name.label")}</TextField.Label>
+								<TextField.Description>{t("fields.name.description")}</TextField.Description>
+							</TextField>
 
 							<TextField
-								label={t("fields.description.label")}
 								type="text"
 								name="description"
 								defaultValue={submittedText(submission, "description", values.description)}
 								placeholder={t("fields.description.placeholder")}
-								description={t("fields.description.description")}
-							/>
+							>
+								<TextField.Label>{t("fields.description.label")}</TextField.Label>
+								<TextField.Description>{t("fields.description.description")}</TextField.Description>
+							</TextField>
 						</SettingsSection.Body>
 					</SettingsSection.Card>
 				</SettingsSection>
@@ -123,14 +125,17 @@ export default function CronJobForm(handle: Handle<CronJobForm.Props>) {
 					<SettingsSection.Card>
 						<SettingsSection.Body>
 							<TextField
-								label={t("fields.cronExpression.label")}
 								type="text"
 								name="cron_expression"
 								required
 								defaultValue={submittedText(submission, "cron_expression", values.cron_expression)}
 								placeholder={t("fields.cronExpression.placeholder")}
-								description={t("fields.cronExpression.description")}
-							/>
+							>
+								<TextField.Label>{t("fields.cronExpression.label")}</TextField.Label>
+								<TextField.Description>
+									{t("fields.cronExpression.description")}
+								</TextField.Description>
+							</TextField>
 
 							<StepperField
 								id={GRACE_PERIOD_INPUT_ID}

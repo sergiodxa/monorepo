@@ -15,7 +15,7 @@ import { vstack } from "@sdxc/u/layout";
 import { m } from "@sdxc/u/size";
 import { fontSize } from "@sdxc/u/typography";
 import { Badge, LinkButton } from "@sdxc/ui";
-import { clearFiltersHref, Empty, FilterBar, paramValues, Table } from "@sdxc/ui/app";
+import { clearFiltersHref, Empty, paramValues, Table } from "@sdxc/ui/app";
 import { createAction } from "remix/router";
 
 import type { SelectAlertEvent } from "~/database/schema";
@@ -28,7 +28,7 @@ import requireUser from "~/app/http/middleware/require-user";
 import { badgeVariant } from "~/resources/components/badge";
 import AppShell from "~/resources/layouts/app-shell";
 import DocumentLayout from "~/resources/layouts/document";
-import { sharedFilterLabels } from "~/resources/views/shared/filter-labels";
+import { ListFilterBar } from "~/resources/views/shared/list-filter-bar";
 import ListKeys from "~/resources/views/shared/list-keys";
 import routes from "~/routes/web";
 
@@ -128,7 +128,10 @@ export default createAction(routes.app.team.alerts.history, {
 					]}
 				>
 					{events.length === 0 ? (
-						<Empty kind="first-run" icon={<RotateCcwClockIcon size={24} strokeWidth={1.5} />}>
+						<Empty kind="first-run">
+							<Empty.Icon>
+								<RotateCcwClockIcon size={24} strokeWidth={1.5} />
+							</Empty.Icon>
 							<Empty.Title>{t("page.alertHistory.empty.title")}</Empty.Title>
 							<Empty.Description>{t("page.alertHistory.empty.description")}</Empty.Description>
 							<Empty.Action>
@@ -140,7 +143,7 @@ export default createAction(routes.app.team.alerts.history, {
 						</Empty>
 					) : (
 						<div mix={[vstack({ gap: 4 })]}>
-							<FilterBar
+							<ListFilterBar
 								id="alert-history"
 								url={ctx.url}
 								locale={ctx.locale}
@@ -165,11 +168,8 @@ export default createAction(routes.app.team.alerts.history, {
 										})),
 									},
 								]}
-								labels={{
-									toolbar: t("page.alertHistory.filters.toolbar"),
-									tabs: t("page.alertHistory.filters.toolbar"),
-									...sharedFilterLabels(ctx.intl.t),
-								}}
+								toolbar={t("page.alertHistory.filters.toolbar")}
+								t={ctx.intl.t}
 							/>
 
 							{shown.length === 0 ? (

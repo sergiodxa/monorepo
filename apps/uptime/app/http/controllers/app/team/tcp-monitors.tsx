@@ -13,7 +13,7 @@ import { NetworkIcon, PlusIcon } from "@sdxc/icons";
 import { fg } from "@sdxc/u/color";
 import { fontSize } from "@sdxc/u/typography";
 import { Badge, LinkButton, StatusDot } from "@sdxc/ui";
-import { clearFiltersHref, Empty, FilterBar, paramValues, Table } from "@sdxc/ui/app";
+import { clearFiltersHref, Empty, paramValues, Table } from "@sdxc/ui/app";
 import { createAction } from "remix/router";
 
 import type { SelectTcpMonitor } from "~/database/schema";
@@ -25,7 +25,7 @@ import requireUser from "~/app/http/middleware/require-user";
 import { badgeVariant } from "~/resources/components/badge";
 import AppShell from "~/resources/layouts/app-shell";
 import DocumentLayout from "~/resources/layouts/document";
-import { sharedFilterLabels } from "~/resources/views/shared/filter-labels";
+import { ListFilterBar } from "~/resources/views/shared/list-filter-bar";
 import ListKeys from "~/resources/views/shared/list-keys";
 import routes from "~/routes/web";
 
@@ -139,7 +139,7 @@ export default createAction(routes.app.team.tcpMonitors.index, {
 						</Empty>
 					) : (
 						<>
-							<FilterBar
+							<ListFilterBar
 								id="tcp-monitors-filters"
 								url={ctx.url}
 								locale={ctx.locale}
@@ -159,11 +159,8 @@ export default createAction(routes.app.team.tcpMonitors.index, {
 										})),
 									},
 								]}
-								labels={{
-									toolbar: ctx.intl.t("page.tcpMonitors.filters.toolbar"),
-									tabs: ctx.intl.t("page.tcpMonitors.filters.toolbar"),
-									...sharedFilterLabels(ctx.intl.t),
-								}}
+								toolbar={ctx.intl.t("page.tcpMonitors.filters.toolbar")}
+								t={ctx.intl.t}
 							/>
 
 							{visible.length === 0 ? (

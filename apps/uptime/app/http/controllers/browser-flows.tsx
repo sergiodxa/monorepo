@@ -113,59 +113,65 @@ export default createAction(routes.browserFlows, async (ctx) => {
 			}}
 		>
 			<MarketingLayout isSignedIn={isSignedIn} {...chrome}>
-				<LandingHero
-					tone="tinted"
-					mediaPlacement="end"
-					entrance
-					eyebrow={t("browserFlows.eyebrow")}
-					eyebrowVariant="pill"
-					title={
-						<>
+				<LandingHero layout="split" tone="tinted" entrance>
+					<LandingHero.Header>
+						<LandingHeader.Eyebrow variant="pill">
+							{t("browserFlows.eyebrow")}
+						</LandingHeader.Eyebrow>
+						<LandingHeader.Title>
 							{page.title} <AccentText>{page.highlight}</AccentText>
-						</>
-					}
-					description={page.description}
-					actions={
-						<div mix={[inlineFlex(), flexWrap(), items("center"), gap(3)]}>
-							{isSignedIn ? (
-								<AuthCta
-									isSignedIn
-									startLabel={chrome.startLabel}
-									dashboardLabel={chrome.dashboardLabel}
-									icon={<ArrowRightIcon size={20} strokeWidth={1.5} aria-hidden="true" />}
-								/>
-							) : (
-								<LinkButton href={routes.trial.check.index.href()} color="brand" size="lg">
-									{tryLabel}
-									<ArrowRightIcon size={20} strokeWidth={1.5} aria-hidden="true" />
+						</LandingHeader.Title>
+						<LandingHeader.Description>{page.description}</LandingHeader.Description>
+						<LandingHeader.Actions>
+							<div mix={[inlineFlex(), flexWrap(), items("center"), gap(3)]}>
+								{isSignedIn ? (
+									<AuthCta
+										isSignedIn
+										startLabel={chrome.startLabel}
+										dashboardLabel={chrome.dashboardLabel}
+										icon={<ArrowRightIcon size={20} strokeWidth={1.5} aria-hidden="true" />}
+									/>
+								) : (
+									<LinkButton href={routes.trial.check.index.href()} color="brand" size="lg">
+										{tryLabel}
+										<ArrowRightIcon size={20} strokeWidth={1.5} aria-hidden="true" />
+									</LinkButton>
+								)}
+								<LinkButton href="#pricing" color="neutral" variant="outline" size="lg">
+									{t("landing.hero.cta.pricing")}
 								</LinkButton>
-							)}
-							<LinkButton href="#pricing" color="neutral" variant="outline" size="lg">
-								{t("landing.hero.cta.pricing")}
-							</LinkButton>
-						</div>
-					}
-					media={<ProductMockup area="flow" t={t} />}
-				/>
+							</div>
+						</LandingHeader.Actions>
+					</LandingHero.Header>
+					<LandingHero.Media>
+						<ProductMockup area="flow" t={t} />
+					</LandingHero.Media>
+				</LandingHero>
 
 				<LandingSection id="examples" mix={[viewReveal()]}>
-					<LandingHeader
-						eyebrow={page.examples.badge}
-						description={page.examples.description}
-						align="center"
-					>
-						{page.examples.title}
+					<LandingHeader layout="center">
+						<LandingHeader.Eyebrow>{page.examples.badge}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{page.examples.title}</LandingHeader.Title>
+						<LandingHeader.Description>{page.examples.description}</LandingHeader.Description>
 					</LandingHeader>
-					<CodeStage
-						id="browser-flow-examples"
-						variant="code"
-						name="browser-flow-examples"
-						tabs={BROWSER_FLOW_EXAMPLES.map((example) => ({
-							label: example.tab,
-							content: example.source,
-						}))}
-						parts={{ body: [tabSize()] }}
-					/>
+					<CodeStage id="browser-flow-examples" variant="code" name="browser-flow-examples">
+						<CodeStage.Header>
+							<CodeStage.Tabs>
+								{BROWSER_FLOW_EXAMPLES.map((example, index) => (
+									<CodeStage.Tab value={example.key} defaultChecked={index === 0}>
+										{example.tab}
+									</CodeStage.Tab>
+								))}
+							</CodeStage.Tabs>
+						</CodeStage.Header>
+						<CodeStage.Panels>
+							{BROWSER_FLOW_EXAMPLES.map((example) => (
+								<CodeStage.Panel value={example.key} mix={[tabSize()]}>
+									{example.source}
+								</CodeStage.Panel>
+							))}
+						</CodeStage.Panels>
+					</CodeStage>
 					<Feature.Grid columns={3} mix={[mbs(8)]}>
 						{BROWSER_FLOW_EXAMPLES.map((example) => (
 							<Feature key={example.key}>
@@ -178,12 +184,10 @@ export default createAction(routes.browserFlows, async (ctx) => {
 				</LandingSection>
 
 				<LandingSection tone="tinted" mix={[viewReveal()]}>
-					<LandingHeader
-						eyebrow={page.contrast.badge}
-						description={page.contrast.description}
-						align="center"
-					>
-						{page.contrast.title}
+					<LandingHeader layout="center">
+						<LandingHeader.Eyebrow>{page.contrast.badge}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{page.contrast.title}</LandingHeader.Title>
+						<LandingHeader.Description>{page.contrast.description}</LandingHeader.Description>
 					</LandingHeader>
 					<Feature.Grid columns={2}>
 						{[
@@ -212,17 +216,16 @@ export default createAction(routes.browserFlows, async (ctx) => {
 				</LandingSection>
 
 				<LandingSection id="pricing" mix={[viewReveal()]}>
-					<LandingHeader
-						eyebrow={page.pricing.badge}
-						description={page.pricing.description}
-						align="center"
-					>
-						{page.pricing.title}
+					<LandingHeader layout="center">
+						<LandingHeader.Eyebrow>{page.pricing.badge}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{page.pricing.title}</LandingHeader.Title>
+						<LandingHeader.Description>{page.pricing.description}</LandingHeader.Description>
 					</LandingHeader>
 					<StatStrip size="display" variant="gap" align="center">
 						{figures.map((figure) => (
-							<StatStrip.Item key={figure.label} label={figure.label}>
-								{figure.value}
+							<StatStrip.Item key={figure.label}>
+								<StatStrip.Figure>{figure.value}</StatStrip.Figure>
+								<StatStrip.Label>{figure.label}</StatStrip.Label>
 							</StatStrip.Item>
 						))}
 					</StatStrip>
@@ -236,15 +239,27 @@ export default createAction(routes.browserFlows, async (ctx) => {
 					layout="split"
 					lean="media"
 					tone="tinted"
-					eyebrow={page.steps.badge}
-					title={page.steps.title}
-					description={page.steps.description}
 					mix={[viewReveal()]}
-					media={
+				>
+					<FeatureBand.Copy>
+						<LandingHeader>
+							<LandingHeader.Eyebrow>{page.steps.badge}</LandingHeader.Eyebrow>
+							<LandingHeader.Title>{page.steps.title}</LandingHeader.Title>
+							<LandingHeader.Description>{page.steps.description}</LandingHeader.Description>
+						</LandingHeader>
+						<StepList variant="timeline">
+							{page.steps.list.map((step) => (
+								<StepList.Item key={step.title}>
+									<StepList.Title>{step.title}</StepList.Title>
+									<StepList.Body>{step.description}</StepList.Body>
+								</StepList.Item>
+							))}
+						</StepList>
+					</FeatureBand.Copy>
+					<FeatureBand.Media>
 						<TypedTerminal
 							aria-label={page.steps.diagram.name}
 							pauseLabel={t("landing.flows.diagram.pause")}
-							title={page.steps.diagram.file}
 							lines={[
 								...page.steps.diagram.code.map((text) => ({ kind: "input" as const, text })),
 								{
@@ -263,28 +278,24 @@ export default createAction(routes.browserFlows, async (ctx) => {
 									}),
 								},
 							]}
-						/>
-					}
-				>
-					<StepList variant="timeline">
-						{page.steps.list.map((step) => (
-							<StepList.Item key={step.title} title={step.title}>
-								{step.description}
-							</StepList.Item>
-						))}
-					</StepList>
+						>
+							<TypedTerminal.Title>{page.steps.diagram.file}</TypedTerminal.Title>
+						</TypedTerminal>
+					</FeatureBand.Media>
 				</FeatureBand>
 
-				<FaqBand
-					id="faq"
-					columns={2}
-					eyebrow={t("landing.faq.badge")}
-					title={t("browserFlows.faq.title")}
-					description={t("browserFlows.faq.description")}
-					mix={[viewReveal()]}
-				>
-					<FaqAccordion items={page.faqs.slice(0, faqSplitIndex)} />
-					<FaqAccordion items={page.faqs.slice(faqSplitIndex)} />
+				<FaqBand id="faq" columns={2} mix={[viewReveal()]}>
+					<LandingHeader>
+						<LandingHeader.Eyebrow>{t("landing.faq.badge")}</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{t("browserFlows.faq.title")}</LandingHeader.Title>
+						<LandingHeader.Description>
+							{t("browserFlows.faq.description")}
+						</LandingHeader.Description>
+					</LandingHeader>
+					<FaqBand.Questions>
+						<FaqAccordion items={page.faqs.slice(0, faqSplitIndex)} />
+						<FaqAccordion items={page.faqs.slice(faqSplitIndex)} />
+					</FaqBand.Questions>
 				</FaqBand>
 
 				<ClosingBand

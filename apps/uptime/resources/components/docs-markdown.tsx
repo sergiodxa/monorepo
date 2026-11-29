@@ -113,14 +113,21 @@ export function docsMarkdownComponents(
 			let { content, language, path, title, tokens } = handle.props;
 			let runs = Array.isArray(tokens) && tokens.every(isToken) ? tokens : undefined;
 			let shell = language !== undefined && SHELL_LANGUAGES.has(language);
+			let heading = path ?? title ?? (shell ? "Terminal" : undefined);
 			return (
 				<CodeBlock
 					code={content}
 					language={language}
 					tokens={runs}
-					title={path ?? title ?? (shell ? "Terminal" : undefined)}
 					labels={{ copy: labels.copy, copied: labels.copied }}
-				/>
+				>
+					{heading === undefined ? undefined : (
+						<CodeBlock.Header>
+							<CodeBlock.Title>{heading}</CodeBlock.Title>
+							<CodeBlock.Copy />
+						</CodeBlock.Header>
+					)}
+				</CodeBlock>
 			);
 		};
 	}
@@ -131,7 +138,8 @@ export function docsMarkdownComponents(
 			let { children, kind } = handle.props;
 			let resolved = isAlertKind(kind) ? kind : "note";
 			return (
-				<Callout kind={CALLOUT_KINDS[resolved]} label={labels.alerts[resolved]}>
+				<Callout kind={CALLOUT_KINDS[resolved]}>
+					<Callout.Title>{labels.alerts[resolved]}</Callout.Title>
 					{children}
 				</Callout>
 			);
@@ -148,7 +156,8 @@ export function docsMarkdownComponents(
 		return () => {
 			let { id, title, children } = handle.props;
 			return (
-				<Steps.Item id={id} title={title}>
+				<Steps.Item>
+					<Steps.Title id={id}>{title}</Steps.Title>
 					{children}
 				</Steps.Item>
 			);
@@ -162,7 +171,13 @@ export function docsMarkdownComponents(
 
 	/** A click path through the product, one chip per control. */
 	function DocsUiPath(handle: Handle<{ items: string[]; children?: RemixNode }>) {
-		return () => <UiPath items={handle.props.items} />;
+		return () => (
+			<UiPath>
+				{handle.props.items.map((item) => (
+					<UiLabel>{item}</UiLabel>
+				))}
+			</UiPath>
+		);
 	}
 
 	/** One key a reader presses. */

@@ -53,14 +53,13 @@ export default function FlowDiagram(handle: Handle<FlowDiagram.Props>) {
 					detail: labels.scheduleDetail,
 				}}
 				steps={STEP_CODE.map((line, index) => ({ title: labels.steps[index], code: line }))}
-				outcome={labels.passed}
-				footnote={
-					<>
-						<BellIcon size={14} aria-hidden="true" />
-						{labels.alert}
-					</>
-				}
-			/>
+			>
+				<RunDiagram.Outcome>{labels.passed}</RunDiagram.Outcome>
+				<RunDiagram.Footnote>
+					<BellIcon size={14} aria-hidden="true" />
+					{labels.alert}
+				</RunDiagram.Footnote>
+			</RunDiagram>
 		);
 	};
 }

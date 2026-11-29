@@ -473,26 +473,32 @@ export function apiReferenceComponents(
 			let { curl, fetch } = handle.props;
 			let codeLabels = { copy: t("docs.code.copy"), copied: t("docs.code.copied") };
 			let curlBlock = (
-				<CodeBlock code={curl} language="bash" title="Terminal" labels={codeLabels} />
+				<CodeBlock code={curl} language="bash" labels={codeLabels}>
+					<CodeBlock.Header>
+						<CodeBlock.Title>Terminal</CodeBlock.Title>
+						<CodeBlock.Copy />
+					</CodeBlock.Header>
+				</CodeBlock>
 			);
 			if (!fetch) return curlBlock;
 			return (
-				<CodeTabs
-					aria-label={t("docs.api.language")}
-					syncKey="api-language"
-					persist="cookie"
-					selected={labels.language}
-					tabs={[
-						{ label: "cURL", value: "curl", children: curlBlock },
-						{
-							label: "JavaScript",
-							value: "javascript",
-							children: (
-								<CodeBlock code={fetch} language="js" title="request.js" labels={codeLabels} />
-							),
-						},
-					]}
-				/>
+				<CodeTabs syncKey="api-language" persist="cookie" selected={labels.language}>
+					<CodeTabs.List aria-label={t("docs.api.language")}>
+						<CodeTabs.Tab value="curl">cURL</CodeTabs.Tab>
+						<CodeTabs.Tab value="javascript">JavaScript</CodeTabs.Tab>
+					</CodeTabs.List>
+					<CodeTabs.Panels>
+						<CodeTabs.Panel value="curl">{curlBlock}</CodeTabs.Panel>
+						<CodeTabs.Panel value="javascript">
+							<CodeBlock code={fetch} language="js" labels={codeLabels}>
+								<CodeBlock.Header>
+									<CodeBlock.Title>request.js</CodeBlock.Title>
+									<CodeBlock.Copy />
+								</CodeBlock.Header>
+							</CodeBlock>
+						</CodeTabs.Panel>
+					</CodeTabs.Panels>
+				</CodeTabs>
 			);
 		};
 	}

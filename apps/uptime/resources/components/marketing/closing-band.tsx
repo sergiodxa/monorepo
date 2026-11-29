@@ -10,7 +10,7 @@
 import type { Handle, RemixNode } from "remix/component";
 
 import { ArrowRightIcon } from "@sdxc/icons";
-import { ClosingCta } from "@sdxc/ui/landing";
+import { ClosingCta, LandingHeader } from "@sdxc/ui/landing";
 
 import AuthCta from "~/resources/components/marketing/auth-cta";
 
@@ -51,14 +51,13 @@ export default function ClosingBand(handle: Handle<ClosingBand.Props>) {
 			handle.props;
 
 		return (
-			<ClosingCta
-				id={id}
-				tone="brand"
-				inset
-				title={title}
-				description={description}
-				actions={
-					<>
+			<ClosingCta id={id} tone="brand" inset>
+				<LandingHeader layout="center">
+					<LandingHeader.Title>{title}</LandingHeader.Title>
+					{description ? (
+						<LandingHeader.Description>{description}</LandingHeader.Description>
+					) : null}
+					<LandingHeader.Actions>
 						<AuthCta
 							isSignedIn={isSignedIn}
 							startLabel={startLabel}
@@ -67,9 +66,9 @@ export default function ClosingBand(handle: Handle<ClosingBand.Props>) {
 							icon={<ArrowRightIcon size={20} strokeWidth={1.5} aria-hidden="true" />}
 						/>
 						{secondary}
-					</>
-				}
-			/>
+					</LandingHeader.Actions>
+				</LandingHeader>
+			</ClosingCta>
 		);
 	};
 }

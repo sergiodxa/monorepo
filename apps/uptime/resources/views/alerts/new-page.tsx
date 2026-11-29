@@ -95,11 +95,12 @@ export default function NewAlertPage(handle: Handle<NewAlertPage.Props>) {
 									<SettingsSection.Card>
 										<SettingsSection.Body>
 											<TextField
-												label={t("name.label")}
 												name="name"
 												required
 												defaultValue={submittedText(submission, "name", "")}
-											/>
+											>
+												<TextField.Label>{t("name.label")}</TextField.Label>
+											</TextField>
 
 											<MonitorScopeField
 												groups={scopeGroups}

@@ -103,15 +103,20 @@ async function renderContactPage(view: ContactView, init?: ResponseInit) {
 				activePath={routes.docs.contact.index.href()}
 				labels={buildDocsLabels(t)}
 			>
-				<DocsPageHeader
-					crumbsLabel={t("app.layout.breadcrumbs.label")}
-					crumbs={[
-						{ label: t("docs.shell.root"), href: routes.docs.index.href() },
-						{ label: t("docs.contact.title") },
-					]}
-					title={view.sent ? t("docs.contact.sent.title") : t("docs.contact.title")}
-					description={view.sent ? t("docs.contact.sent.body") : t("docs.contact.lead")}
-				/>
+				<DocsPageHeader>
+					<DocsPageHeader.Crumbs aria-label={t("app.layout.breadcrumbs.label")}>
+						<DocsPageHeader.Crumb href={routes.docs.index.href()}>
+							{t("docs.shell.root")}
+						</DocsPageHeader.Crumb>
+						<DocsPageHeader.Crumb current>{t("docs.contact.title")}</DocsPageHeader.Crumb>
+					</DocsPageHeader.Crumbs>
+					<DocsPageHeader.Title>
+						{view.sent ? t("docs.contact.sent.title") : t("docs.contact.title")}
+					</DocsPageHeader.Title>
+					<DocsPageHeader.Description>
+						{view.sent ? t("docs.contact.sent.body") : t("docs.contact.lead")}
+					</DocsPageHeader.Description>
+				</DocsPageHeader>
 
 				{view.sent ? (
 					<p mix={[m(0), text("base")]}>
@@ -133,23 +138,21 @@ async function renderContactPage(view: ContactView, init?: ResponseInit) {
 								{view.expired ? t("docs.contact.errors.expired") : t("docs.contact.errors.send")}
 							</p>
 						) : null}
-						<TextField
-							name="name"
-							label={t("docs.contact.name")}
-							defaultValue={values.name}
-							autoComplete="name"
-						/>
+						<TextField name="name" defaultValue={values.name} autoComplete="name">
+							<TextField.Label>{t("docs.contact.name")}</TextField.Label>
+						</TextField>
 						<TextField
 							type="email"
 							name="email"
-							label={t("docs.contact.email")}
-							description={t("docs.contact.emailHint")}
 							defaultValue={values.email}
 							autoComplete="email"
 							required
 							color={errors.email ? "danger" : undefined}
-							errorMessage={errors.email}
-						/>
+						>
+							<TextField.Label>{t("docs.contact.email")}</TextField.Label>
+							<TextField.Description>{t("docs.contact.emailHint")}</TextField.Description>
+							<TextField.Error>{errors.email}</TextField.Error>
+						</TextField>
 						<div mix={[vstack({ gap: 1.5, align: "stretch" })]}>
 							<Label htmlFor="docs-contact-message">{t("docs.contact.message")}</Label>
 							<TextArea

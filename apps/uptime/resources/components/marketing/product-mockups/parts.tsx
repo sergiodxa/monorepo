@@ -82,32 +82,31 @@ export function MockupWindow(handle: Handle<MockupWindow.Props>) {
 	return () => {
 		let { active, children, label, title, url } = handle.props;
 		return (
-			<ProductFrame
-				lights
-				title={title}
-				url={url}
-				designWidth={DESIGN_WIDTH}
-				fit="scale"
-				role="img"
-				aria-label={label}
-			>
-				<div
-					aria-hidden="true"
-					data-slot="product-mockup"
-					mix={[
-						raw({
-							display: "grid",
-							gridTemplateColumns: active ? "2.75rem minmax(0, 1fr)" : "minmax(0, 1fr)",
-							textAlign: "start",
-						}),
-						text("sm"),
-					]}
-				>
-					{active ? <Rail active={active} /> : null}
-					<div mix={[vstack({ gap: 3, align: "stretch" }), p(4), raw({ minInlineSize: "0" })]}>
-						{children}
+			<ProductFrame role="img" aria-label={label}>
+				<ProductFrame.Chrome>
+					<ProductFrame.Lights />
+					<ProductFrame.Title>{title}</ProductFrame.Title>
+					<ProductFrame.Url>{url}</ProductFrame.Url>
+				</ProductFrame.Chrome>
+				<ProductFrame.Body designWidth={DESIGN_WIDTH} fit="scale">
+					<div
+						aria-hidden="true"
+						data-slot="product-mockup"
+						mix={[
+							raw({
+								display: "grid",
+								gridTemplateColumns: active ? "2.75rem minmax(0, 1fr)" : "minmax(0, 1fr)",
+								textAlign: "start",
+							}),
+							text("sm"),
+						]}
+					>
+						{active ? <Rail active={active} /> : null}
+						<div mix={[vstack({ gap: 3, align: "stretch" }), p(4), raw({ minInlineSize: "0" })]}>
+							{children}
+						</div>
 					</div>
-				</div>
+				</ProductFrame.Body>
 			</ProductFrame>
 		);
 	};

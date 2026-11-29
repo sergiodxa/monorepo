@@ -86,17 +86,19 @@ export default createAction(routes.trust, async (ctx) => {
 			}}
 		>
 			<MarketingLayout isSignedIn={isSignedIn} {...chrome}>
-				<LandingHero
-					tone="tinted"
-					align="center"
-					level={1}
-					title={t("trust.heading")}
-					description={t("trust.intro")}
-				/>
+				<LandingHero tone="tinted" level={1}>
+					<LandingHero.Header layout="center">
+						<LandingHeader.Title>{t("trust.heading")}</LandingHeader.Title>
+						<LandingHeader.Description>{t("trust.intro")}</LandingHeader.Description>
+					</LandingHero.Header>
+				</LandingHero>
 
 				<LandingSection mix={[viewReveal()]}>
-					<LandingHeader eyebrow={t("trust.sections.accountability.badge")} align="center">
-						{t("trust.sections.accountability.title")}
+					<LandingHeader layout="center">
+						<LandingHeader.Eyebrow>
+							{t("trust.sections.accountability.badge")}
+						</LandingHeader.Eyebrow>
+						<LandingHeader.Title>{t("trust.sections.accountability.title")}</LandingHeader.Title>
 					</LandingHeader>
 					<Feature.Grid columns={3}>
 						<Feature>
@@ -157,8 +159,11 @@ export default createAction(routes.trust, async (ctx) => {
 				</LandingSection>
 
 				<LandingSection id="regions" tone="tinted" mix={[viewReveal()]}>
-					<LandingHeader description={t("trust.sections.whereChecksRun.intro")} align="center">
-						{t("trust.sections.whereChecksRun.title")}
+					<LandingHeader layout="center">
+						<LandingHeader.Title>{t("trust.sections.whereChecksRun.title")}</LandingHeader.Title>
+						<LandingHeader.Description>
+							{t("trust.sections.whereChecksRun.intro")}
+						</LandingHeader.Description>
 					</LandingHeader>
 					<CheckList
 						mix={[

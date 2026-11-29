@@ -108,47 +108,80 @@ export default createAction(routes.docs.index, async (ctx) => {
 				activePath={routes.docs.index.href()}
 				labels={buildDocsLabels(t)}
 			>
-				<DocsHub
-					eyebrow={t("docs.hub.eyebrow")}
-					title={t("docs.hub.title")}
-					lead={t("docs.hub.description")}
-					search={
-						<DocsSearchForm
-							label={t("docs.search.label")}
-							placeholder={t("docs.search.placeholder")}
-							submit={t("docs.search.submit")}
-						/>
-					}
-					topics={topics(t)}
-					start={start.map((doc, index) => ({
-						title: doc.frontmatter.title,
-						href: doc.path,
-						description: doc.frontmatter.description,
-						eyebrow: t("docs.hub.step", { number: index + 1 }),
-					}))}
-					sections={sections.map((section) => ({
-						title: section.title,
-						href: sectionHref(section),
-						description: descriptions[section.title] ?? "",
-						count: section.docs.length,
-					}))}
-					formatCount={(count) => t("docs.hub.count", { count })}
-					popular={popular.map(({ doc, area }) => ({
-						title: doc.frontmatter.title,
-						href: doc.path,
-						image: (
-							<div aria-hidden="true" inert mix={[raw({ pointerEvents: "none" })]}>
-								<ProductMockup area={area} t={t} />
-							</div>
-						),
-					}))}
-					labels={{
-						start: t("docs.hub.start"),
-						sections: t("docs.hub.sectionsTitle"),
-						topics: t("docs.hub.topicsTitle"),
-						popular: t("docs.hub.popular"),
-					}}
-				/>
+				<DocsHub>
+					<DocsHub.Header>
+						<DocsHub.Intro>
+							<DocsHub.Eyebrow>{t("docs.hub.eyebrow")}</DocsHub.Eyebrow>
+							<DocsHub.Title>{t("docs.hub.title")}</DocsHub.Title>
+							<DocsHub.Lead>{t("docs.hub.description")}</DocsHub.Lead>
+						</DocsHub.Intro>
+						<DocsHub.Search>
+							<DocsSearchForm
+								label={t("docs.search.label")}
+								placeholder={t("docs.search.placeholder")}
+								submit={t("docs.search.submit")}
+							/>
+						</DocsHub.Search>
+						<DocsHub.Topics aria-label={t("docs.hub.topicsTitle")}>
+							{topics(t).map((topic) => (
+								<DocsHub.Topic key={topic.href} href={topic.href}>
+									{topic.title}
+								</DocsHub.Topic>
+							))}
+						</DocsHub.Topics>
+					</DocsHub.Header>
+					{start.length > 0 ? (
+						<DocsHub.Block kind="start">
+							<DocsHub.BlockTitle>{t("docs.hub.start")}</DocsHub.BlockTitle>
+							<DocsHub.List>
+								{start.map((doc, index) => (
+									<DocsHub.Card key={doc.path} href={doc.path}>
+										<DocsHub.CardEyebrow>
+											{t("docs.hub.step", { number: index + 1 })}
+										</DocsHub.CardEyebrow>
+										<DocsHub.CardTitle>{doc.frontmatter.title}</DocsHub.CardTitle>
+										<DocsHub.CardDescription>{doc.frontmatter.description}</DocsHub.CardDescription>
+									</DocsHub.Card>
+								))}
+							</DocsHub.List>
+						</DocsHub.Block>
+					) : null}
+					{sections.length > 0 ? (
+						<DocsHub.Block kind="sections">
+							<DocsHub.BlockTitle>{t("docs.hub.sectionsTitle")}</DocsHub.BlockTitle>
+							<DocsHub.List>
+								{sections.map((section) => (
+									<DocsHub.Card key={section.title} href={sectionHref(section)}>
+										<DocsHub.CardTitle>{section.title}</DocsHub.CardTitle>
+										<DocsHub.CardDescription>
+											{descriptions[section.title] ?? ""}
+										</DocsHub.CardDescription>
+										<DocsHub.CardCount>
+											{t("docs.hub.count", { count: section.docs.length })}
+										</DocsHub.CardCount>
+									</DocsHub.Card>
+								))}
+							</DocsHub.List>
+						</DocsHub.Block>
+					) : null}
+					{popular.length > 0 ? (
+						<DocsHub.Block kind="popular">
+							<DocsHub.BlockTitle>{t("docs.hub.popular")}</DocsHub.BlockTitle>
+							<DocsHub.List>
+								{popular.map(({ doc, area }) => (
+									<DocsHub.Card key={doc.path} href={doc.path}>
+										<DocsHub.CardImage>
+											<div aria-hidden="true" inert mix={[raw({ pointerEvents: "none" })]}>
+												<ProductMockup area={area} t={t} />
+											</div>
+										</DocsHub.CardImage>
+										<DocsHub.CardTitle>{doc.frontmatter.title}</DocsHub.CardTitle>
+									</DocsHub.Card>
+								))}
+							</DocsHub.List>
+						</DocsHub.Block>
+					) : null}
+				</DocsHub>
 			</DocsLayout>
 		</DocumentLayout>,
 	);

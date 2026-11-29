@@ -113,11 +113,15 @@ describe("DocsLayout", () => {
 		await page.viewport(1280, 900);
 		let view = mount(
 			<article>
-				<DocsPageHeader
-					title="Add a monitor"
-					description="Watch a URL."
-					updated={{ label: "Last updated", date: "2026-10-31" }}
-				/>
+				<DocsPageHeader>
+					<DocsPageHeader.Title>Add a monitor</DocsPageHeader.Title>
+					<DocsPageHeader.Description>Watch a URL.</DocsPageHeader.Description>
+					<DocsPageHeader.Meta>
+						<DocsPageHeader.Updated>
+							Last updated <time dateTime="2026-10-31">2026-10-31</time>
+						</DocsPageHeader.Updated>
+					</DocsPageHeader.Meta>
+				</DocsPageHeader>
 				<Typeset preset="docs">
 					<p id="body">The first paragraph.</p>
 				</Typeset>

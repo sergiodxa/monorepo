@@ -12,7 +12,7 @@ import { fg } from "@sdxc/u/color";
 import { hstack, vstack } from "@sdxc/u/layout";
 import { font, fontSize, truncate } from "@sdxc/u/typography";
 import { AlertDialog, Badge, Button, LinkButton } from "@sdxc/ui";
-import { clearFiltersHref, Empty, FilterBar, paramValues, Table } from "@sdxc/ui/app";
+import { clearFiltersHref, Empty, paramValues, Table } from "@sdxc/ui/app";
 import { createAction } from "remix/router";
 
 import type { SelectMonitor } from "~/database/schema";
@@ -26,7 +26,7 @@ import abilities from "~/app/policies/abilities";
 import { badgeVariant } from "~/resources/components/badge";
 import AppShell from "~/resources/layouts/app-shell";
 import DocumentLayout from "~/resources/layouts/document";
-import { sharedFilterLabels } from "~/resources/views/shared/filter-labels";
+import { ListFilterBar } from "~/resources/views/shared/list-filter-bar";
 import ListKeys from "~/resources/views/shared/list-keys";
 import routes from "~/routes/web";
 
@@ -139,7 +139,10 @@ export default createAction(routes.app.team.monitors.index, {
 					}
 				>
 					{monitors.length === 0 ? (
-						<Empty kind="first-run" icon={<MonitorIcon size={20} strokeWidth={1.5} />}>
+						<Empty kind="first-run">
+							<Empty.Icon>
+								<MonitorIcon size={20} strokeWidth={1.5} />
+							</Empty.Icon>
 							<Empty.Title>{t("page.httpMonitors.empty.title")}</Empty.Title>
 							<Empty.Description>{t("page.httpMonitors.empty.description")}</Empty.Description>
 							<Empty.Action>
@@ -151,7 +154,7 @@ export default createAction(routes.app.team.monitors.index, {
 						</Empty>
 					) : (
 						<div mix={[vstack({ gap: 4, align: "stretch" })]}>
-							<FilterBar
+							<ListFilterBar
 								id="http-monitors"
 								url={ctx.url}
 								collapse
@@ -172,11 +175,8 @@ export default createAction(routes.app.team.monitors.index, {
 										})),
 									},
 								]}
-								labels={{
-									toolbar: t("page.httpMonitorsList.filters.toolbar"),
-									tabs: t("page.httpMonitorsList.filters.tabs"),
-									...sharedFilterLabels(ctx.intl.t),
-								}}
+								toolbar={t("page.httpMonitorsList.filters.toolbar")}
+								t={ctx.intl.t}
 							/>
 
 							{rows.length === 0 ? (
