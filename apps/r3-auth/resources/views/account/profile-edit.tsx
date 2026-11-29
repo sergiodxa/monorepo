@@ -70,32 +70,35 @@ export default function ProfileEditView(handle: Handle<ProfileEditView.Props>) {
 						<TextField
 							name="displayName"
 							required
-							label={fields.displayName.label}
 							placeholder={fields.displayName.placeholder}
 							defaultValue={fields.displayName.value}
-							errorMessage={fields.displayName.error ?? undefined}
 							autoComplete="name"
-						/>
+						>
+							<TextField.Label>{fields.displayName.label}</TextField.Label>
+							<TextField.Error>{fields.displayName.error}</TextField.Error>
+						</TextField>
 
 						<TextField
 							name="username"
 							required
-							label={fields.username.label}
 							placeholder={fields.username.placeholder}
 							defaultValue={fields.username.value}
-							errorMessage={fields.username.error ?? undefined}
 							autoComplete="username"
-						/>
+						>
+							<TextField.Label>{fields.username.label}</TextField.Label>
+							<TextField.Error>{fields.username.error}</TextField.Error>
+						</TextField>
 
 						<TextField
 							type="url"
 							name="avatar"
 							required
-							label={fields.avatar.label}
 							placeholder={fields.avatar.placeholder}
 							defaultValue={fields.avatar.value}
-							errorMessage={fields.avatar.error ?? undefined}
-						/>
+						>
+							<TextField.Label>{fields.avatar.label}</TextField.Label>
+							<TextField.Error>{fields.avatar.error}</TextField.Error>
+						</TextField>
 					</Card.Content>
 
 					<Card.Footer mix={[flex(), gap(2)]}>

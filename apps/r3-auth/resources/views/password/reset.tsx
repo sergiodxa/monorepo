@@ -66,21 +66,23 @@ export default function ResetPasswordView(handle: Handle<ResetPasswordView.Props
 								type="password"
 								name="password"
 								required
-								label={password.label}
 								placeholder={password.placeholder}
 								autoComplete="new-password"
 								minLength={MINIMUM_PASSWORD_LENGTH}
-							/>
+							>
+								<TextField.Label>{password.label}</TextField.Label>
+							</TextField>
 
 							<TextField
 								type="password"
 								name="passwordConfirmation"
 								required
-								label={confirmation.label}
 								placeholder={confirmation.placeholder}
 								autoComplete="new-password"
 								minLength={MINIMUM_PASSWORD_LENGTH}
-							/>
+							>
+								<TextField.Label>{confirmation.label}</TextField.Label>
+							</TextField>
 						</Card.Content>
 
 						<Card.Footer>

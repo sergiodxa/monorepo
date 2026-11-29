@@ -93,26 +93,29 @@ export default function SubjectEditView(handle: Handle<SubjectEditView.Props>) {
 								name="displayName"
 								required
 								defaultValue={subject.displayName}
-								label={labels.fields.displayName.label}
 								placeholder={labels.fields.displayName.placeholder}
-							/>
+							>
+								<TextField.Label>{labels.fields.displayName.label}</TextField.Label>
+							</TextField>
 
 							<TextField
 								name="username"
 								required
 								defaultValue={subject.username}
-								label={labels.fields.username.label}
 								placeholder={labels.fields.username.placeholder}
-							/>
+							>
+								<TextField.Label>{labels.fields.username.label}</TextField.Label>
+							</TextField>
 
 							<TextField
 								type="url"
 								name="avatar"
 								required
 								defaultValue={subject.avatar}
-								label={labels.fields.avatar.label}
 								placeholder={labels.fields.avatar.placeholder}
-							/>
+							>
+								<TextField.Label>{labels.fields.avatar.label}</TextField.Label>
+							</TextField>
 
 							<div mix={[flex(), flexCol(), gap(1)]}>
 								<Label htmlFor="subject-role">{labels.role}</Label>
@@ -126,11 +129,9 @@ export default function SubjectEditView(handle: Handle<SubjectEditView.Props>) {
 								</Select>
 							</div>
 
-							<TextField
-								readOnly
-								defaultValue={subject.emailAddress}
-								label={labels.fields.email.label}
-							/>
+							<TextField readOnly defaultValue={subject.emailAddress}>
+								<TextField.Label>{labels.fields.email.label}</TextField.Label>
+							</TextField>
 
 							<Checkbox name="emailVerified" defaultChecked={subject.emailVerified}>
 								{labels.emailVerified}

@@ -150,12 +150,9 @@ export default function ClientNewView(handle: Handle<ClientNewView.Props>) {
 								</Alert>
 							)}
 
-							<TextField
-								name="name"
-								required
-								label={labels.fields.name.label}
-								placeholder={labels.fields.name.placeholder}
-							/>
+							<TextField name="name" required placeholder={labels.fields.name.placeholder}>
+								<TextField.Label>{labels.fields.name.label}</TextField.Label>
+							</TextField>
 
 							<div mix={[flex(), flexCol(), gap(1)]}>
 								<Label htmlFor="client-description">{labels.fields.description.label}</Label>
@@ -168,28 +165,27 @@ export default function ClientNewView(handle: Handle<ClientNewView.Props>) {
 								/>
 							</div>
 
-							<TextField
-								type="url"
-								name="logoUrl"
-								label={labels.fields.logoUrl.label}
-								placeholder={labels.fields.logoUrl.placeholder}
-							/>
+							<TextField type="url" name="logoUrl" placeholder={labels.fields.logoUrl.placeholder}>
+								<TextField.Label>{labels.fields.logoUrl.label}</TextField.Label>
+							</TextField>
 
 							<TextField
 								type="url"
 								name="redirectUri"
 								required
-								label={labels.fields.redirectUri.label}
 								placeholder={labels.fields.redirectUri.placeholder}
-							/>
+							>
+								<TextField.Label>{labels.fields.redirectUri.label}</TextField.Label>
+							</TextField>
 
 							<TextField
 								type="url"
 								name="logoutUri"
 								required
-								label={labels.fields.logoutUri.label}
 								placeholder={labels.fields.logoutUri.placeholder}
-							/>
+							>
+								<TextField.Label>{labels.fields.logoutUri.label}</TextField.Label>
+							</TextField>
 						</Card.Content>
 
 						<Card.Footer mix={[flex(), gap(2)]}>

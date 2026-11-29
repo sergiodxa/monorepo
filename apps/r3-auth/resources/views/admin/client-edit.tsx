@@ -143,9 +143,10 @@ export default function ClientEditView(handle: Handle<ClientEditView.Props>) {
 								name="name"
 								required
 								defaultValue={client.name}
-								label={labels.fields.name.label}
 								placeholder={labels.fields.name.placeholder}
-							/>
+							>
+								<TextField.Label>{labels.fields.name.label}</TextField.Label>
+							</TextField>
 
 							<div mix={[flex(), flexCol(), gap(1)]}>
 								<Label htmlFor="client-description">{labels.fields.description.label}</Label>
@@ -163,35 +164,39 @@ export default function ClientEditView(handle: Handle<ClientEditView.Props>) {
 								type="url"
 								name="logoUrl"
 								defaultValue={client.logoUrl ?? ""}
-								label={labels.fields.logoUrl.label}
 								placeholder={labels.fields.logoUrl.placeholder}
-							/>
+							>
+								<TextField.Label>{labels.fields.logoUrl.label}</TextField.Label>
+							</TextField>
 
 							<TextField
 								type="url"
 								name="redirectUri"
 								required
 								defaultValue={client.redirectUri}
-								label={labels.fields.redirectUri.label}
 								placeholder={labels.fields.redirectUri.placeholder}
-							/>
+							>
+								<TextField.Label>{labels.fields.redirectUri.label}</TextField.Label>
+							</TextField>
 
 							<TextField
 								type="url"
 								name="logoutUri"
 								required
 								defaultValue={client.logoutUri}
-								label={labels.fields.logoutUri.label}
 								placeholder={labels.fields.logoutUri.placeholder}
-							/>
+							>
+								<TextField.Label>{labels.fields.logoutUri.label}</TextField.Label>
+							</TextField>
 
 							<TextField
 								type="url"
 								name="backchannelLogoutUri"
 								defaultValue={client.backchannelLogoutUri ?? ""}
-								label={labels.fields.backchannelLogoutUri.label}
 								placeholder={labels.fields.backchannelLogoutUri.placeholder}
-							/>
+							>
+								<TextField.Label>{labels.fields.backchannelLogoutUri.label}</TextField.Label>
+							</TextField>
 
 							<Checkbox
 								name="backchannelLogoutSessionRequired"
@@ -204,9 +209,10 @@ export default function ClientEditView(handle: Handle<ClientEditView.Props>) {
 								type="url"
 								name="frontchannelLogoutUri"
 								defaultValue={client.frontchannelLogoutUri ?? ""}
-								label={labels.fields.frontchannelLogoutUri.label}
 								placeholder={labels.fields.frontchannelLogoutUri.placeholder}
-							/>
+							>
+								<TextField.Label>{labels.fields.frontchannelLogoutUri.label}</TextField.Label>
+							</TextField>
 
 							<Checkbox
 								name="frontchannelLogoutSessionRequired"

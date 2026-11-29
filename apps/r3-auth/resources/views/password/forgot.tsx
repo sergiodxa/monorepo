@@ -59,11 +59,12 @@ export default function ForgotPasswordView(handle: Handle<ForgotPasswordView.Pro
 								type="email"
 								name="email"
 								required
-								label={email.label}
 								placeholder={email.placeholder}
 								defaultValue={value}
 								autoComplete="email"
-							/>
+							>
+								<TextField.Label>{email.label}</TextField.Label>
+							</TextField>
 						</Card.Content>
 
 						<Card.Footer>

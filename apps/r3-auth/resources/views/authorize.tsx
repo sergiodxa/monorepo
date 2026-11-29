@@ -227,37 +227,41 @@ export default function AuthorizeView(handle: Handle<AuthorizeView.Setup>) {
 									<TextField
 										name="name"
 										required
-										label={labels.name.label}
 										placeholder={labels.name.placeholder}
 										autoComplete="name"
-									/>
+									>
+										<TextField.Label>{labels.name.label}</TextField.Label>
+									</TextField>
 
 									<TextField
 										name="username"
 										required
-										label={labels.username.label}
 										placeholder={labels.username.placeholder}
 										autoComplete="username"
-									/>
+									>
+										<TextField.Label>{labels.username.label}</TextField.Label>
+									</TextField>
 
 									<TextField
 										type="email"
 										name="email"
 										required
-										label={labels.email.label}
 										placeholder={labels.email.placeholder}
 										autoComplete="email"
-									/>
+									>
+										<TextField.Label>{labels.email.label}</TextField.Label>
+									</TextField>
 
 									<TextField
 										type="password"
 										name="password"
 										required
-										label={labels.password.label}
 										placeholder={labels.password.placeholder}
 										autoComplete="current-password"
 										minLength={8}
-									/>
+									>
+										<TextField.Label>{labels.password.label}</TextField.Label>
+									</TextField>
 
 									<Button type="submit" color="brand" mix={[is("100%")]}>
 										{labels.submit}
