@@ -586,25 +586,28 @@ function Gallery(handle: Handle<BandProps>) {
 					id={VIEWER_ID}
 					label={t.gallery.viewer}
 					labels={t.gallery.labels}
-					photos={STICKERS.map((entry) => ({
-						alt: t.gallery.reply(entry.prompt[locale], entry.alt[locale]),
-						caption: entry.alt[locale],
-						art: (
-							<div
-								mix={[
-									vstack({ gap: 4, align: "stretch" }),
-									is("full"),
-									maxIs("32rem"),
-									pi(14),
-									at("md", pi(4)),
-								]}
-							>
-								<Bubble>{entry.prompt[locale]}</Bubble>
-								<Reply id={entry.id} locale={locale} tilt={-2} large decorative />
-							</div>
-						),
-					}))}
-				/>
+					items={STICKERS}
+				>
+					{(entry) => (
+						<Lightbox.Slide key={entry.id}>
+							<Lightbox.Art aria-label={t.gallery.reply(entry.prompt[locale], entry.alt[locale])}>
+								<div
+									mix={[
+										vstack({ gap: 4, align: "stretch" }),
+										is("full"),
+										maxIs("32rem"),
+										pi(14),
+										at("md", pi(4)),
+									]}
+								>
+									<Bubble>{entry.prompt[locale]}</Bubble>
+									<Reply id={entry.id} locale={locale} tilt={-2} large decorative />
+								</div>
+							</Lightbox.Art>
+							<Lightbox.Caption>{entry.alt[locale]}</Lightbox.Caption>
+						</Lightbox.Slide>
+					)}
+				</Lightbox>
 			</LandingSection>
 		);
 	};
