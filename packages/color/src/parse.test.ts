@@ -210,6 +210,13 @@ describe("rejection", () => {
 			expect(result.error.input).toBe(input);
 		}
 	});
+
+	test("rejects a long run of digits with a trailing letter in linear time", () => {
+		let input = `rgb(${"0".repeat(50_000)}x 0 0)`;
+		let started = performance.now();
+		expect(isFailure(Color.parse(input))).toBe(true);
+		expect(performance.now() - started).toBeLessThan(500);
+	});
 });
 
 describe("round trips", () => {

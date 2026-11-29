@@ -40,7 +40,7 @@ interface Arguments {
 }
 
 /** A CSS number with an optional unit; `none` is handled before this matches. */
-const TOKEN = /^([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)(%|deg|rad|grad|turn)?$/;
+const TOKEN = /^([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)(%|deg|rad|grad|turn)?$/;
 
 /** A CSS function call, capturing its name and everything between the parentheses. */
 const FUNCTION = /^([a-z][a-z0-9-]*)\((.*)\)$/s;
