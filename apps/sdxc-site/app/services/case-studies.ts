@@ -278,13 +278,13 @@ export function toShowcaseItem(
 	};
 }
 
-/** Apps, then landings, docs sites and blogs, within production and within the demos. */
+/** Apps, then landings, docs sites and blogs, within what runs in production. */
 const CATEGORY_ORDER: ShowcaseCategory[] = ["app", "landing", "docs", "blog"];
 
 /**
- * Every showcase item with a case study, applications in production first, then the demos by
- * kind and title. A case study whose front matter fails to read is left out, and the
- * case-study tests name it.
+ * Every showcase item with a case study: what runs in production first, by kind and name, then
+ * every demo by name alone, so a reader scans the grid alphabetically. A case study whose front
+ * matter fails to read is left out, and the case-study tests name it.
  */
 export async function listShowcaseItems(): Promise<ShowcaseItem[]> {
 	let items = await Promise.all(
@@ -300,8 +300,10 @@ export async function listShowcaseItems(): Promise<ShowcaseItem[]> {
 		.sort(
 			(a, b) =>
 				Number(a.kind === "demo") - Number(b.kind === "demo") ||
-				CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category) ||
-				a.title.localeCompare(b.title),
+				(a.kind === "demo"
+					? 0
+					: CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category)) ||
+				a.title.localeCompare(b.title, "en", { sensitivity: "base" }),
 		);
 }
 

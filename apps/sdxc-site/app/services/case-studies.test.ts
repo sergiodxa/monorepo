@@ -134,6 +134,16 @@ describe("listShowcaseItems", () => {
 		expect(production.map((item) => item.slug).sort()).toEqual([...PRODUCTION_SLUGS].sort());
 	});
 
+	test("lists every demo by name, whatever its kind", async () => {
+		let demos = (await listShowcaseItems()).filter((item) => item.kind === "demo");
+		let titles = demos.map((item) => item.title);
+
+		expect(titles).toEqual(
+			[...titles].sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" })),
+		);
+		expect(new Set(demos.slice(0, 4).map((item) => item.category)).size).toBeGreaterThan(1);
+	});
+
 	test("lists a product landing as a production landing, its source in the app serving it", async () => {
 		let wakaba = (await listShowcaseItems()).find((item) => item.slug === "wakaba");
 

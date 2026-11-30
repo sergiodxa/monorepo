@@ -63,6 +63,17 @@ describe("GET /showcase", () => {
 		expect(body).not.toContain('id="production"');
 	});
 
+	test("lays the demo grid out by name, kinds interleaved", async () => {
+		let body = await (await fetchApp("/showcase?kind=demo")).text();
+		let grid = unwrap(parseDocument(body.slice(body.indexOf('id="items"'))));
+		let names = Array.from(grid.querySelectorAll("article h3"), (title) => title.textContent ?? "");
+
+		expect(names.length).toBeGreaterThan(20);
+		expect(names).toEqual(
+			[...names].sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" })),
+		);
+	});
+
 	test("narrows to one kind of demo, with the current filter marked", async () => {
 		let hrefs = await hrefsIn("/showcase?kind=landing");
 		let body = await (await fetchApp("/showcase?kind=landing")).text();
