@@ -571,18 +571,23 @@ const BLOG: Foundations = {
 			variables: [
 				{
 					name: "--ui-comment-thread-gap",
-					default: "1.5rem",
+					default: "2.25rem",
 					controls: "The space between two comments in one list.",
 				},
 				{
 					name: "--ui-comment-thread-comment-gap",
-					default: "0.5rem",
+					default: "0.75rem",
 					controls: "The space between a comment's parts.",
 				},
 				{
 					name: "--ui-comment-thread-rule-color",
 					default: "neutral border",
 					controls: "The rule down the start of every list of replies.",
+				},
+				{
+					name: "--ui-comment-thread-replies-gap",
+					default: "1.5rem",
+					controls: "The space above a list of replies, on top of the comment's own gap.",
 				},
 				{
 					name: "--ui-comment-thread-indent",
@@ -595,13 +600,13 @@ const BLOG: Foundations = {
 					controls: "The surface of a comment by the post's author.",
 				},
 				{
-					name: "--ui-comment-thread-author-rule-color",
-					default: "brand solid",
-					controls: "The leading rule of the author's comment; `transparent` hides it.",
+					name: "--ui-comment-thread-author-radius",
+					default: "large radius",
+					controls: "The corner radius of the author's comment.",
 				},
 				{
 					name: "--ui-comment-thread-author-padding",
-					default: "0.75rem 1rem",
+					default: "1rem 1.25rem",
 					controls: "The padding of the author's comment.",
 				},
 				{

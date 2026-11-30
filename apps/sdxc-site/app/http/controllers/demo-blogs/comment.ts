@@ -24,6 +24,9 @@ const COMMENT = s.object({ comment: s.string() });
 /** The query a held comment lands on, which the post page reads. */
 export const COMMENTED_PARAM = "commented";
 
+/** The query naming the comment a reply answers, which opens the form under that comment. */
+export const REPLY_TO_PARAM = "replyto";
+
 /** The fragment of the reply form, where the acknowledgement is drawn. */
 export const REPLY_FRAGMENT = "reply";
 

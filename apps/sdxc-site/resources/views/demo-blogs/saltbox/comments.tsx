@@ -22,7 +22,7 @@ import type { DemoBlogPost } from "~/app/services/demo-blogs";
 import type { DemoBlogContext } from "~/resources/views/demo-blogs";
 import type { SaltboxComment } from "~/resources/views/demo-blogs/saltbox/community";
 
-import { REPLY_FRAGMENT } from "~/app/http/controllers/demo-blogs/comment";
+import { REPLY_FRAGMENT, REPLY_TO_PARAM } from "~/app/http/controllers/demo-blogs/comment";
 import { commentsOf, countComments } from "~/resources/views/demo-blogs/saltbox/community";
 import { textLink } from "~/resources/views/demo-blogs/saltbox/parts";
 
@@ -36,14 +36,19 @@ namespace Comments {
 }
 
 /**
- * "5 responses to “Title”", every comment threaded under it, then the reply form. A post
- * nobody commented on goes straight to the form, inviting the first one.
+ * "5 responses to “Title”", every comment threaded under it, then the reply form. A reply
+ * link names its comment in `?replyto=`, which moves the form under that comment; an id the
+ * post does not hold leaves the form at the end.
  */
 export function Comments(handle: Handle<Comments.Props>) {
 	return () => {
 		let { commented, context, post } = handle.props;
 		let comments = commentsOf(post);
 		let count = countComments(post);
+		let replyTo = findComment(
+			comments,
+			new URL(context.request.url).searchParams.get(REPLY_TO_PARAM),
+		);
 		return (
 			<section
 				id="comments"
@@ -70,11 +75,19 @@ export function Comments(handle: Handle<Comments.Props>) {
 						]}
 					>
 						{comments.map((comment) => (
-							<CommentItem key={comment.id} comment={comment} context={context} post={post} />
+							<CommentItem
+								key={comment.id}
+								comment={comment}
+								context={context}
+								post={post}
+								replyTo={replyTo}
+							/>
 						))}
 					</CommentThread>
 				) : null}
-				<ReplyForm post={post} context={context} commented={commented} />
+				{replyTo === null ? (
+					<ReplyForm post={post} context={context} commented={commented} replyTo={null} />
+				) : null}
 			</section>
 		);
 	};
@@ -85,14 +98,21 @@ namespace CommentItem {
 		comment: SaltboxComment;
 		post: DemoBlogPost;
 		context: DemoBlogContext;
+		/** The comment the reader is replying to, whose form opens under it. */
+		replyTo: SaltboxComment | null;
 	}
 }
 
-/** One comment and its replies, each linking to itself and offering a reply. */
+/**
+ * One comment and its replies, each linking to itself and offering a reply. The comment being
+ * replied to trades its Reply link for the form, open under its own body.
+ */
 function CommentItem(handle: Handle<CommentItem.Props>) {
 	return () => {
-		let { comment, context, post } = handle.props;
+		let { comment, context, post, replyTo } = handle.props;
 		let replies = comment.replies ?? [];
+		let replying = replyTo?.id === comment.id;
+		let permalink = context.href(post.path);
 		return (
 			<CommentThread.Comment id={comment.id} byAuthor={comment.byAuthor}>
 				<CommentThread.Header>
@@ -116,15 +136,28 @@ function CommentItem(handle: Handle<CommentItem.Props>) {
 						<p>{paragraph}</p>
 					))}
 				</CommentThread.Body>
-				<CommentThread.Footer>
-					<a href={`#${REPLY_FRAGMENT}`} mix={[textLink()]}>
-						Reply<span mix={[visuallyHidden()]}> to {comment.author}</span>
-					</a>
-				</CommentThread.Footer>
+				{replying ? (
+					<ReplyForm post={post} context={context} commented={false} replyTo={comment} />
+				) : (
+					<CommentThread.Footer>
+						<a
+							href={`${permalink}?${REPLY_TO_PARAM}=${comment.id}#${REPLY_FRAGMENT}`}
+							mix={[textLink()]}
+						>
+							Reply<span mix={[visuallyHidden()]}> to {comment.author}</span>
+						</a>
+					</CommentThread.Footer>
+				)}
 				{replies.length > 0 ? (
 					<CommentThread.Replies>
 						{replies.map((reply) => (
-							<CommentItem key={reply.id} comment={reply} context={context} post={post} />
+							<CommentItem
+								key={reply.id}
+								comment={reply}
+								context={context}
+								post={post}
+								replyTo={replyTo}
+							/>
 						))}
 					</CommentThread.Replies>
 				) : null}
@@ -138,16 +171,20 @@ namespace ReplyForm {
 		post: DemoBlogPost;
 		context: DemoBlogContext;
 		commented: boolean;
+		/** The comment this reply answers, or `null` for a new comment at the end. */
+		replyTo: SaltboxComment | null;
 	}
 }
 
 /**
- * "Leave a reply": a comment, then a name, an email kept private and a website, posted to
- * the post's own address. Once posted, a note in its place says the comment awaits moderation.
+ * "Leave a reply", posted to the post's own address and acknowledged as held for moderation.
+ * Answering a comment, it is titled with whom it replies to, carries that comment's id as
+ * `parent`, and offers a way back to a new comment.
  */
 function ReplyForm(handle: Handle<ReplyForm.Props>) {
 	return () => {
-		let { commented, context, post } = handle.props;
+		let { commented, context, post, replyTo } = handle.props;
+		let permalink = context.href(post.path);
 		return (
 			<div
 				id={REPLY_FRAGMENT}
@@ -163,7 +200,21 @@ function ReplyForm(handle: Handle<ReplyForm.Props>) {
 					}),
 				]}
 			>
-				<h3 mix={[m(0), raw({ fontSize: "1.0625rem" }), fg("neutral.emphasis")]}>Leave a reply</h3>
+				<div
+					mix={[
+						hstack({ gap: 3, align: "baseline", justify: "between" }),
+						raw({ flexWrap: "wrap" }),
+					]}
+				>
+					<h3 mix={[m(0), raw({ fontSize: "1.0625rem" }), fg("neutral.emphasis")]}>
+						{replyTo === null ? "Leave a reply" : `Reply to ${replyTo.author}`}
+					</h3>
+					{replyTo === null ? null : (
+						<a href={`${permalink}#${replyTo.id}`} mix={[textLink(), text("sm")]}>
+							Cancel reply
+						</a>
+					)}
+				</div>
 				{commented ? (
 					<Callout kind="tip">
 						<Callout.Title>Thanks, your comment is awaiting moderation</Callout.Title>
@@ -173,11 +224,8 @@ function ReplyForm(handle: Handle<ReplyForm.Props>) {
 				<p mix={[m(0), text("sm"), fg("neutral.muted"), leading("relaxed")]}>
 					Your email address will not be published. Comments are read before they appear.
 				</p>
-				<form
-					method="post"
-					action={context.href(post.path)}
-					mix={[vstack({ gap: 4, align: "stretch" })]}
-				>
+				<form method="post" action={permalink} mix={[vstack({ gap: 4, align: "stretch" })]}>
+					{replyTo === null ? null : <input type="hidden" name="parent" value={replyTo.id} />}
 					<div mix={[vstack({ gap: 1, align: "stretch" })]}>
 						<label htmlFor="reply-comment" mix={[text("sm"), fg("neutral.emphasis")]}>
 							Comment
@@ -212,6 +260,21 @@ function ReplyForm(handle: Handle<ReplyForm.Props>) {
 			</div>
 		);
 	};
+}
+
+/**
+ * The comment with `id` anywhere in a thread, replies included.
+ *
+ * @returns The comment, or `null` when `id` is missing or names no comment of the post.
+ */
+function findComment(comments: SaltboxComment[], id: string | null): SaltboxComment | null {
+	if (id === null) return null;
+	for (let comment of comments) {
+		if (comment.id === id) return comment;
+		let nested = findComment(comment.replies ?? [], id);
+		if (nested !== null) return nested;
+	}
+	return null;
 }
 
 /**

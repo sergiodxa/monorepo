@@ -228,6 +228,24 @@ describe("a blog whose posts carry comments", () => {
 		expect(page.querySelector('form[method="post"]')?.getAttribute("action")).toBe(post);
 	});
 
+	test("opens the reply form under the comment a Reply link names, and only there", async () => {
+		let { page } = await read(`${post}?replyto=comment-103`);
+		let forms = page.querySelectorAll('[data-slot="reply-form"]');
+		expect(forms.length).toBe(1);
+		let form = forms[0]!;
+		expect(form.closest('[id="comment-103"]')).not.toBeNull();
+		expect(form.querySelector("h3")?.textContent).toBe("Reply to Tobiah Fenn");
+		expect(form.querySelector('input[name="parent"]')?.getAttribute("value")).toBe("comment-103");
+		expect(form.querySelector('a[href$="#comment-103"]')?.textContent).toContain("Cancel reply");
+	});
+
+	test("keeps the form at the end for a reply to a comment the post does not hold", async () => {
+		let { page } = await read(`${post}?replyto=comment-999`);
+		let form = page.querySelector('[data-slot="reply-form"]');
+		expect(form?.closest('[data-slot="comment-thread-comment"]')).toBeNull();
+		expect(form?.querySelector("h3")?.textContent).toBe("Leave a reply");
+	});
+
 	test("says a just-posted comment awaits moderation, and only then", async () => {
 		let before = await read(post);
 		expect(before.page.querySelector('[data-slot="reply-form"]')?.textContent).not.toContain(
