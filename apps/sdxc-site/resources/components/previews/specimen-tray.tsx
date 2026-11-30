@@ -69,7 +69,10 @@ export default {
 			<SpecimenTray scale={100} aria-label="Orphan keys">
 				{KEYS.map((key) => (
 					<SpecimenTray.Compartment size={key.length}>
-						<a href={`/examples/keys/${key.length}`} mix={[raw({ display: "grid", gap: "0.75rem" })]}>
+						<a
+							href={`/examples/keys/${key.length}`}
+							mix={[raw({ display: "grid", gap: "0.75rem" })]}
+						>
 							<SpecimenTray.Specimen>
 								<KeyDrawing />
 							</SpecimenTray.Specimen>
