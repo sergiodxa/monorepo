@@ -11,6 +11,7 @@ export * from "./archive-list.js";
 export * from "./article-layout.js";
 export * from "./author-card.js";
 export * from "./blog-masthead.js";
+export * from "./comment-thread.js";
 export * from "./link-host.js";
 export * from "./newsletter-form.js";
 export * from "./post-byline.js";

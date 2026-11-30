@@ -79,6 +79,7 @@ export * from "./property-list.js";
 export * from "./radio-group.js";
 export * from "./range-calendar.js";
 export * from "./range-months.js";
+export * from "./ranked-list.js";
 export * from "./rating-input.js";
 export * from "./rating.js";
 export * from "./relative-time.js";

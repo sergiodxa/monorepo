@@ -252,6 +252,9 @@ Every export carries JSDoc, so the editor shows each full signature.
 - `Text`, `Header`, `Keyboard`, `Typeset` — muted copy, a section label, a `<kbd>`, and typography
   for rendered markup. `Typeset` sets the body at 18px (`docs`), 20px (`reading`) or 15px (`chat`).
 - `Highlight` — `{ text, match }` segments rendered with each match in a `<mark>`.
+- `RankedList` — a numbered `<ol>` of things ranked by a figure (most read posts, top pages): each
+  `.Item` draws its rank from the list counter, then a `.Label` (`href` for a link) that wraps and a
+  `.Value` held to the end in tabular numerals; `numbered={false}` drops the ranks.
 - `HeadingScope`, `Heading` — a heading-depth scope, and the `<h1>`–`<h6>` that reads it.
   `Heading` accepts `size="display" | "chapter"` for landing type recipes.
 - `SharedElement` — a host with a stable view-transition name across page loads.
@@ -633,6 +636,10 @@ its `CustomProperties` type; set them on the root through `mix` or `style`, and 
 - `ArchiveList` — every post one dense line each, days in its `locale`: an optional `.Jump` of
   `.JumpLink`s, `.Group`s (`id`) with a `.Heading` and `.Count`, and `.Entries` of `.Entry` lines holding
   `.Day` (`date`), `.Kind`, `.Main` with the `.Title` (`href`) and any `.Extra`.
+- `CommentThread` — a post's comments as an `<ol>` of `.Comment`s (`byAuthor` marks the post author's
+  own) holding a `.Header` of the commenter's avatar, `.Author` (`href`) and a `.Permalink` around the
+  `.Date`, a `.Body`, a `.Footer` for actions and nested `.Replies`, each comment's `data-depth` set
+  by the reply lists around it.
 - `Widget` — a sidebar `<section>` named by its `.Heading`, an uppercase heading under a brand rule,
   then its content.
 - `BlogMasthead` — the blog's `<header>`: a `.Mark` beside the `.Title` (a paragraph, with a
