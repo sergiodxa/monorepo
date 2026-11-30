@@ -128,7 +128,9 @@ type ModuleKind =
 	| "travel"
 	| "finance"
 	| "schedule"
-	| "blog";
+	| "blog"
+	| "reading"
+	| "personal";
 
 /** Quiet stage wash in the site's brand hue — one step off the card, like DemoMiniature. */
 const WASH = {
@@ -182,6 +184,7 @@ const CATALOGUE = [
 	{ slug: "auto-refresh", module: "app" },
 	{ slug: "autocomplete", module: "components" },
 	{ slug: "avatar", module: "components" },
+	{ slug: "backlinks", module: "blog" },
 	{ slug: "badge", module: "components" },
 	{ slug: "banner", module: "components" },
 	{ slug: "bento", module: "landing" },
@@ -289,6 +292,7 @@ const CATALOGUE = [
 	{ slug: "free-busy", module: "schedule" },
 	{ slug: "grid-list", module: "app" },
 	{ slug: "group", module: "components" },
+	{ slug: "growth-stage", module: "blog" },
 	{ slug: "header", module: "components" },
 	{ slug: "heading", module: "components" },
 	{ slug: "heading-scope", module: "components" },
@@ -313,6 +317,7 @@ const CATALOGUE = [
 	{ slug: "lightbox", module: "components" },
 	{ slug: "link", module: "components" },
 	{ slug: "link-button", module: "components" },
+	{ slug: "link-graph", module: "blog" },
 	{ slug: "link-host", module: "blog" },
 	{ slug: "listbox", module: "components" },
 	{ slug: "log-viewer", module: "app" },
@@ -321,6 +326,8 @@ const CATALOGUE = [
 	{ slug: "logo-sentence", module: "landing" },
 	{ slug: "map", module: "map" },
 	{ slug: "map-canvas", module: "map" },
+	{ slug: "plotting-chart", module: "map" },
+	{ slug: "route-map", module: "map" },
 	{ slug: "marker", module: "chat" },
 	{ slug: "marquee", module: "landing" },
 	{ slug: "media-tile", module: "audio" },
@@ -355,6 +362,14 @@ const CATALOGUE = [
 	{ slug: "payment-card", module: "finance" },
 	{ slug: "post-byline", module: "blog" },
 	{ slug: "post-entry", module: "blog" },
+	{ slug: "serial-contents", module: "reading" },
+	{ slug: "progress-track", module: "reading" },
+	{ slug: "reading-progress", module: "reading" },
+	{ slug: "reader-settings", module: "reading" },
+	{ slug: "book-cover", module: "reading" },
+	{ slug: "bookshelf", module: "reading" },
+	{ slug: "book-prose", module: "reading" },
+	{ slug: "margin-entry", module: "reading" },
 	{ slug: "post-stream", module: "blog" },
 	{ slug: "price", module: "commerce" },
 	{ slug: "product-card", module: "commerce" },
@@ -404,6 +419,7 @@ const CATALOGUE = [
 	{ slug: "seat-map", module: "travel" },
 	{ slug: "section", module: "components" },
 	{ slug: "section-bar", module: "components" },
+	{ slug: "segmented-meter", module: "components" },
 	{ slug: "segmented-stage", module: "landing" },
 	{ slug: "select", module: "components" },
 	{ slug: "selection-bar", module: "app" },
@@ -425,6 +441,7 @@ const CATALOGUE = [
 	{ slug: "slider", module: "components" },
 	{ slug: "sort-select", module: "commerce" },
 	{ slug: "sparkline", module: "app" },
+	{ slug: "specimen-label", module: "components" },
 	{ slug: "spinner", module: "components" },
 	{ slug: "split", module: "landing" },
 	{ slug: "split-view", module: "app" },
@@ -461,6 +478,9 @@ const CATALOGUE = [
 	{ slug: "toolbar", module: "app" },
 	{ slug: "tooltip", module: "components" },
 	{ slug: "track-list", module: "audio" },
+	{ slug: "record-shelf", module: "audio" },
+	{ slug: "sleeve-stack", module: "audio" },
+	{ slug: "timecode-strip", module: "video" },
 	{ slug: "tree", module: "app" },
 	{ slug: "trip-timeline", module: "travel" },
 	{ slug: "typed-terminal", module: "landing" },
@@ -474,6 +494,15 @@ const CATALOGUE = [
 	{ slug: "video-player", module: "video" },
 	{ slug: "video-shelf", module: "video" },
 	{ slug: "widget", module: "blog" },
+	{ slug: "wall", module: "personal" },
+	{ slug: "specimen-tray", module: "personal" },
+	{ slug: "contact-sheet", module: "personal" },
+	{ slug: "catalogue-card", module: "personal" },
+	{ slug: "recipe-card", module: "personal" },
+	{ slug: "guestbook", module: "personal" },
+	{ slug: "now-page", module: "personal" },
+	{ slug: "change-log", module: "personal" },
+	{ slug: "cross-refs", module: "personal" },
 	{ slug: "year-view", module: "schedule" },
 	{ slug: "youtube-embed", module: "components" },
 ] as const satisfies ReadonlyArray<{ slug: string; module: ModuleKind }>;
@@ -494,6 +523,166 @@ function graphTone(level: number): Tone {
  * inside the shared window / device / docs chrome.
  */
 const OVERRIDES: Record<string, Shape[]> = {
+	wall: windowScene([
+		{ kind: "rect", x: 24, y: 30, w: 42, h: 30, r: 1, tone: "label", ring: true },
+		{ kind: "rect", x: 38, y: 27, w: 14, h: 5, r: 1, tone: "accent" },
+		{ kind: "rect", x: 72, y: 34, w: 30, h: 24, r: 1, tone: "label", ring: true },
+		{ kind: "rect", x: 80, y: 31, w: 14, h: 5, r: 1, tone: "accent" },
+		{ kind: "rect", x: 108, y: 40, w: 28, h: 34, r: 1, tone: "label", ring: true },
+		{ kind: "rect", x: 115, y: 37, w: 14, h: 5, r: 1, tone: "accent" },
+		{ kind: "rect", x: 30, y: 66, w: 56, h: 18, r: 1, tone: "label", ring: true },
+		txt("On the wall", 36, 77, 5, "muted"),
+	]),
+	"specimen-tray": windowScene([
+		{ kind: "rect", x: 22, y: 27, w: 116, h: 59, r: 3, tone: "ink" },
+		{ kind: "rect", x: 27, y: 32, w: 51, h: 24, r: 1, tone: "muted" },
+		{ kind: "rect", x: 82, y: 32, w: 51, h: 24, r: 1, tone: "muted" },
+		{ kind: "rect", x: 27, y: 59, w: 106, h: 22, r: 1, tone: "muted" },
+		{ kind: "circle", cx: 36, cy: 44, r: 4, tone: "accent" },
+		{ kind: "line", x1: 40, y1: 44, x2: 60, y2: 44, tone: "accent", weight: 2 },
+		{ kind: "circle", cx: 91, cy: 44, r: 4, tone: "accent" },
+		{ kind: "line", x1: 95, y1: 44, x2: 106, y2: 44, tone: "accent", weight: 2 },
+		{ kind: "circle", cx: 36, cy: 70, r: 4, tone: "accent" },
+		{ kind: "line", x1: 40, y1: 70, x2: 118, y2: 70, tone: "accent", weight: 2 },
+	]),
+	"contact-sheet": windowScene([
+		{ kind: "rect", x: 22, y: 27, w: 116, h: 59, r: 2, tone: "ink" },
+		...[0, 1, 2, 3, 4].flatMap((column): Shape[] =>
+			[0, 1].flatMap((row): Shape[] => [
+				{ kind: "rect", x: 28 + column * 22, y: 32 + row * 26, w: 17, h: 19, tone: "label" },
+				txt(`${column + row * 5 + 1}A`, 28 + column * 22, 56 + row * 26, 3.5, "muted"),
+			]),
+		),
+		{ kind: "circle", cx: 80.5, cy: 41.5, r: 13, tone: "accent" },
+		{ kind: "circle", cx: 80.5, cy: 41.5, r: 11, tone: "ink" },
+		{ kind: "rect", x: 72, y: 32, w: 17, h: 19, tone: "label" },
+	]),
+	"catalogue-card": windowScene([
+		{ kind: "rect", x: 28, y: 28, w: 104, h: 56, r: 2, tone: "surface", ring: true },
+		{ kind: "line", x1: 40, y1: 28, x2: 40, y2: 84, tone: "accent", weight: 0.8 },
+		...[38, 47, 56, 65, 74].map((y): Shape => ({
+			kind: "line",
+			x1: 28,
+			y1: y,
+			x2: 132,
+			y2: y,
+			tone: "hairline",
+			weight: 0.6,
+		})),
+		txt("FEN 26·312", 44, 36, 4.5, "ink", { font: "mono" }),
+		txt("Winter", 128, 36, 4.5, "ink", { font: "mono", align: "end" }),
+		txt("FENWICK, Ada.", 44, 45, 4.5, "ink", { font: "mono" }),
+		txt("The Weather in the House.", 48, 54, 4.5, "ink", { font: "mono" }),
+		txt("a chapter a night", 44, 72, 5, "accent"),
+		{ kind: "circle", cx: 80, cy: 80, r: 2, tone: "chrome" },
+	]),
+	"recipe-card": windowScene([
+		{ kind: "rect", x: 24, y: 27, w: 112, h: 59, r: 2, tone: "surface", ring: true },
+		txt("Leek and potato soup", 30, 37, 6.5, "ink", { font: "semibold" }),
+		{ kind: "line", x1: 24, y1: 41, x2: 136, y2: 41, tone: "accent", weight: 1 },
+		...[49, 56, 63, 70, 77].map((y): Shape => ({
+			kind: "line",
+			x1: 24,
+			y1: y,
+			x2: 136,
+			y2: y,
+			tone: "hairline",
+			weight: 0.6,
+		})),
+		txt("500 g", 30, 48, 4.5, "ink", { font: "semibold" }),
+		txt("potatoes", 46, 48, 4.5, "muted"),
+		txt("3", 30, 55, 4.5, "ink", { font: "semibold" }),
+		txt("leeks", 46, 55, 4.5, "muted"),
+		txt("1.", 78, 48, 4.5, "accent", { font: "semibold" }),
+		{ kind: "line", x1: 84, y1: 46.5, x2: 130, y2: 46.5, tone: "label", weight: 2.5 },
+		txt("2.", 78, 55, 4.5, "accent", { font: "semibold" }),
+		{ kind: "line", x1: 84, y1: 53.5, x2: 122, y2: 53.5, tone: "label", weight: 2.5 },
+	]),
+	guestbook: windowScene([
+		{ kind: "rect", x: 22, y: 27, w: 116, h: 59, r: 2, tone: "chrome", ring: true },
+		{ kind: "line", x1: 80, y1: 27, x2: 80, y2: 86, tone: "hairline", weight: 1 },
+		txt("Sign the book", 28, 37, 5.5, "ink", { font: "semibold" }),
+		{ kind: "rect", x: 28, y: 42, w: 46, h: 8, r: 1.5, tone: "surface", ring: true },
+		{ kind: "rect", x: 28, y: 53, w: 46, h: 14, r: 1.5, tone: "surface", ring: true },
+		{ kind: "rect", x: 28, y: 71, w: 30, h: 8, r: 2, tone: "accent" },
+		txt("Sign", 43, 76.5, 4.5, "surface", { align: "center", font: "semibold" }),
+		txt("Who came by", 86, 37, 5.5, "ink", { font: "semibold" }),
+		{ kind: "line", x1: 86, y1: 45, x2: 132, y2: 45, tone: "label", weight: 2.5 },
+		txt("Wren, Bristol", 86, 53, 5, "accent"),
+		{ kind: "line", x1: 86, y1: 62, x2: 128, y2: 62, tone: "label", weight: 2.5 },
+		txt("Oskar", 86, 70, 5, "accent"),
+	]),
+	"now-page": windowScene([
+		txt("Now", 24, 36, 8, "ink", { font: "semibold" }),
+		{ kind: "line", x1: 24, y1: 42, x2: 136, y2: 42, tone: "ink", weight: 1 },
+		...[
+			["WRITING", 50],
+			["READING", 64],
+			["LEARNING", 78],
+		].flatMap(([label, y]): Shape[] => [
+			txt(label as string, 24, y as number, 4, "accent", { font: "semibold", tracking: 0.5 }),
+			{
+				kind: "line",
+				x1: 62,
+				y1: (y as number) - 1.5,
+				x2: 132,
+				y2: (y as number) - 1.5,
+				tone: "label",
+				weight: 2.5,
+			},
+			{
+				kind: "line",
+				x1: 24,
+				y1: (y as number) + 5,
+				x2: 136,
+				y2: (y as number) + 5,
+				tone: "hairline",
+				weight: 1,
+			},
+		]),
+	]),
+	"change-log": windowScene([
+		txt("November 2026", 24, 35, 6, "ink", { font: "semibold" }),
+		...[
+			["21 Nov", "GARDEN", 46],
+			["14 Nov", "KITCHEN", 58],
+			["2 Nov", "GALLERY", 70],
+			["30 Oct", "STUDY", 82],
+		].flatMap(([date, room, y]): Shape[] => [
+			{
+				kind: "line",
+				x1: 24,
+				y1: (y as number) - 7,
+				x2: 136,
+				y2: (y as number) - 7,
+				tone: "hairline",
+				weight: 1,
+			},
+			txt(date as string, 24, y as number, 4.5, "muted"),
+			{ kind: "circle", cx: 53, cy: (y as number) - 1.5, r: 1.6, tone: "accent" },
+			txt(room as string, 57, y as number, 4, "accent", { font: "semibold", tracking: 0.4 }),
+			{
+				kind: "line",
+				x1: 88,
+				y1: (y as number) - 1.5,
+				x2: 132,
+				y2: (y as number) - 1.5,
+				tone: "label",
+				weight: 2.5,
+			},
+		]),
+	]),
+	"cross-refs": windowScene([
+		txt("Kept near it", 24, 36, 5.5, "ink", { font: "semibold" }),
+		...[24, 63, 102].flatMap((x): Shape[] => [
+			{ kind: "rect", x, y: 42, w: 34, h: 40, r: 1.5, tone: "surface", ring: true },
+			{ kind: "rect", x: x + 4, y: 47, w: 4, h: 4, tone: "accent" },
+			{ kind: "line", x1: x + 10, y1: 49, x2: x + 26, y2: 49, tone: "muted", weight: 1.5 },
+			{ kind: "line", x1: x + 4, y1: 58, x2: x + 30, y2: 58, tone: "ink", weight: 2.5 },
+			{ kind: "line", x1: x + 4, y1: 67, x2: x + 28, y2: 67, tone: "label", weight: 2 },
+			{ kind: "line", x1: x + 4, y1: 73, x2: x + 22, y2: 73, tone: "label", weight: 2 },
+		]),
+	]),
 	map: windowScene([
 		{ kind: "rect", x: 20, y: 27, w: 120, h: 59, r: 4, tone: "label" },
 		{
@@ -861,6 +1050,89 @@ const OVERRIDES: Record<string, Shape[]> = {
 		txt("$95", 74, 62.5, 5.5, "surface", { align: "center", font: "semibold" }),
 		{ kind: "rect", x: 82, y: 33, w: 20, h: 9, r: 4.5, tone: "surface", ring: true },
 		txt("$240", 92, 39.5, 5.5, "ink", { align: "center", font: "semibold" }),
+	]),
+	"plotting-chart": windowScene([
+		{ kind: "rect", x: 22, y: 28, w: 116, h: 60, tone: "surface", ring: true },
+		...[38, 54, 70, 86, 102, 118].map((x): Shape => ({
+			kind: "line",
+			x1: x,
+			y1: 28,
+			x2: x,
+			y2: 88,
+			tone: "hairline",
+			weight: 0.8,
+		})),
+		...[43, 58, 73].map((y): Shape => ({
+			kind: "line",
+			x1: 22,
+			y1: y,
+			x2: 138,
+			y2: y,
+			tone: "hairline",
+			weight: 0.8,
+		})),
+		{
+			kind: "stroke",
+			d: "M54 52 L62 44 L72 40 L84 40 L96 44 L106 52 L112 62",
+			tone: "accent",
+			weight: 1.2,
+		},
+		{ kind: "stroke", d: "M54 52 L48 58 L42 66", tone: "accent", weight: 1.2 },
+		{ kind: "circle", cx: 54, cy: 52, r: 2.5, tone: "ink" },
+		{ kind: "circle", cx: 54, cy: 52, r: 4.5, tone: "hairline" },
+		{ kind: "circle", cx: 112, cy: 62, r: 4, tone: "accent", ring: true },
+		{ kind: "circle", cx: 42, cy: 66, r: 4, tone: "accent", ring: true },
+		txt("KYOTO", 112, 74, 4.5, "ink", { align: "center", font: "semibold" }),
+		txt("LISBON", 42, 78, 4.5, "ink", { align: "center", font: "semibold" }),
+		{ kind: "circle", cx: 128, cy: 38, r: 6, tone: "hairline" },
+		{ kind: "path", d: "M128 32 L129.6 38 L126.4 38 Z", tone: "accent" },
+		{ kind: "path", d: "M128 44 L129.6 38 L126.4 38 Z", tone: "ink" },
+	]),
+	"route-map": windowScene([
+		{ kind: "rect", x: 30, y: 26, w: 100, h: 64, tone: "surface", ring: true },
+		...[50, 70, 90, 110].map((x): Shape => ({
+			kind: "line",
+			x1: x,
+			y1: 26,
+			x2: x,
+			y2: 90,
+			tone: "hairline",
+			weight: 0.6,
+		})),
+		...[42, 58, 74].map((y): Shape => ({
+			kind: "line",
+			x1: 30,
+			y1: y,
+			x2: 130,
+			y2: y,
+			tone: "hairline",
+			weight: 0.6,
+		})),
+		...[
+			[104, 60],
+			[96, 56],
+			[60, 36],
+			[44, 66],
+			[94, 62],
+		].map(([x, y]): Shape => ({ kind: "circle", cx: x!, cy: y!, r: 0.9, tone: "accent" })),
+		{ kind: "line", x1: 94, y1: 62, x2: 98, y2: 72, tone: "ink", weight: 0.6 },
+		...(
+			[
+				[106, 58, "1"],
+				[94, 50, "2"],
+				[60, 36, "3"],
+				[44, 66, "4"],
+				[98, 74, "5"],
+			] as const
+		).flatMap(([x, y, label]): Shape[] => [
+			{ kind: "circle", cx: x, cy: y, r: 4.5, tone: "accent", ring: true },
+			txt(label, x, y + 1.8, 4.5, "surface", { align: "center", font: "semibold" }),
+		]),
+		txt("ALFAMA", 112, 60, 4, "ink", { font: "mono" }),
+		txt("TRAM 28", 86, 51.5, 4, "ink", { font: "mono", align: "end" }),
+		txt("SINTRA", 66, 37.5, 4, "ink", { font: "mono" }),
+		txt("CASCAIS", 50, 67.5, 4, "ink", { font: "mono" }),
+		txt("BAIRRO ALTO", 104, 75.5, 4, "ink", { font: "mono" }),
 	]),
 	"check-runs": windowScene([
 		{ kind: "circle", cx: 34, cy: 36, r: 4, tone: "accent" },
@@ -1867,6 +2139,68 @@ const OVERRIDES: Record<string, Shape[]> = {
 		{ kind: "line", x1: 38, y1: 78, x2: 78, y2: 78, tone: "ink", weight: 1.6 },
 		txt("4:06", 134, 80, 6, "muted", { align: "end" }),
 	]),
+	"record-shelf": windowScene([
+		{ kind: "rect", x: 26, y: 36, w: 9, h: 50, r: 0.5, tone: "accent" },
+		{ kind: "rect", x: 36, y: 38, w: 10, h: 48, r: 0.5, tone: "ink" },
+		{ kind: "rect", x: 47, y: 58, w: 8, h: 28, r: 0.5, tone: "label" },
+		{ kind: "rect", x: 56, y: 30, w: 9, h: 50, r: 0.5, tone: "accent" },
+		{ kind: "rect", x: 66, y: 36, w: 11, h: 50, r: 0.5, tone: "label" },
+		{ kind: "rect", x: 78, y: 68, w: 12, h: 18, r: 0.5, tone: "ink" },
+		{ kind: "rect", x: 91, y: 36, w: 8, h: 50, r: 0.5, tone: "ink" },
+		{ kind: "rect", x: 100, y: 56, w: 9, h: 30, r: 0.5, tone: "accent" },
+		{ kind: "rect", x: 110, y: 36, w: 10, h: 50, r: 0.5, tone: "label" },
+		{ kind: "line", x1: 60.5, y1: 40, x2: 60.5, y2: 70, tone: "surface", weight: 1.4 },
+		{ kind: "line", x1: 40.5, y1: 48, x2: 40.5, y2: 76, tone: "surface", weight: 1.4 },
+		{ kind: "line", x1: 95, y1: 46, x2: 95, y2: 76, tone: "surface", weight: 1.4 },
+		{ kind: "path", d: "M124 86 L130 52 L136 53 L131 86 Z", tone: "ink" },
+		{ kind: "rect", x: 22, y: 86, w: 116, h: 4, r: 0.5, tone: "ink" },
+	]),
+	"sleeve-stack": windowScene([
+		{ kind: "circle", cx: 92, cy: 58, r: 25, tone: "ink" },
+		{ kind: "circle", cx: 92, cy: 58, r: 19, tone: "chrome" },
+		{ kind: "circle", cx: 92, cy: 58, r: 17, tone: "ink" },
+		{ kind: "circle", cx: 92, cy: 58, r: 8, tone: "accent" },
+		{ kind: "circle", cx: 92, cy: 58, r: 1.5, tone: "ink" },
+		{ kind: "rect", x: 38, y: 32, w: 52, h: 52, r: 1, tone: "label", ring: true },
+		{ kind: "circle", cx: 70, cy: 64, r: 14, tone: "accent" },
+		{ kind: "rect", x: 38, y: 74, w: 52, h: 10, r: 0.5, tone: "ink" },
+		txt("SAUDADE", 43, 42, 5.5, "ink", { font: "semibold" }),
+		txt("FOR MACHINES", 43, 49, 4.5, "ink"),
+	]),
+	"timecode-strip": windowScene([
+		{ kind: "rect", x: 22, y: 50, w: 116, h: 18, r: 1, tone: "ink" },
+		...Array.from({ length: 19 }, (_, index): Shape => ({
+			kind: "rect",
+			x: 24 + index * 6,
+			y: 51.5,
+			w: 2.5,
+			h: 2.5,
+			r: 0.6,
+			tone: "surface",
+		})),
+		...Array.from({ length: 19 }, (_, index): Shape => ({
+			kind: "rect",
+			x: 24 + index * 6,
+			y: 64,
+			w: 2.5,
+			h: 2.5,
+			r: 0.6,
+			tone: "surface",
+		})),
+		...(
+			[
+				[36, "1"],
+				[64, "2"],
+				[96, "3"],
+				[126, "4"],
+			] as const
+		).flatMap(([x, label]): Shape[] => [
+			txt(label, x, 41, 5.5, "accent", { align: "center", font: "semibold" }),
+			{ kind: "line", x1: x, y1: 44, x2: x, y2: 66, tone: "accent", weight: 1.6 },
+		]),
+		txt("0:00", 22, 78, 5, "muted", { font: "mono" }),
+		txt("1:52:00", 138, 78, 5, "muted", { font: "mono", align: "end" }),
+	]),
 	"profile-picker": windowScene([
 		txt("Who's watching?", 80, 40, 8, "ink", { align: "center", font: "semibold" }),
 		{ kind: "rect", x: 33, y: 48, w: 20, h: 20, r: 4, tone: "accent" },
@@ -1929,6 +2263,150 @@ const OVERRIDES: Record<string, Shape[]> = {
 		txt("On slow mornings", 50, 76, 7, "ink", { font: "semibold" }),
 		txt("Oct 28", 50, 84, 4.5, "muted"),
 	]),
+	"serial-contents": windowScene([
+		txt("PART ONE", 24, 34, 4, "accent", { font: "semibold", tracking: 0.6 }),
+		txt("The Low Water", 24, 42, 7, "ink"),
+		{ kind: "line", x1: 24, y1: 47, x2: 136, y2: 47, tone: "hairline", weight: 1 },
+		...(
+			[
+				[56, "Chapter One", "Candlemas", "4 Sep", false],
+				[69, "Interlude", "The Ferryman's Count", "30 Oct", true],
+				[82, "Chapter Two", "What the River Kept", "18 Sep", false],
+			] as const
+		).flatMap(([y, label, title, date, aside]): Shape[] => {
+			let x = aside ? 30 : 24;
+			return [
+				txt(label.toUpperCase(), x, y - 4, 3.5, "muted", { tracking: 0.5 }),
+				txt(title, x, y + 2, 5.5, "ink"),
+				txt(date, 136, y + 2, 4.5, "muted", { align: "end" }),
+				{ kind: "line", x1: 24, y1: y + 6, x2: 136, y2: y + 6, tone: "hairline", weight: 1 },
+			];
+		}),
+		{ kind: "rect", x: 19, y: 77, w: 1.6, h: 9, tone: "accent" },
+	]),
+	"progress-track": windowScene([
+		txt("4 of 7 chapters, in reading order", 24, 46, 5.5, "muted"),
+		...[0, 1, 2, 3, 4, 5, 6].map((index): Shape => {
+			let x = 24 + index * 16.3;
+			let tone: Tone = "hairline";
+			if (index < 3) tone = "accent";
+			if (index === 3) tone = "ink";
+			return { kind: "rect", x, y: index === 3 ? 56 : 57, w: 14.3, h: index === 3 ? 3 : 1.6, tone };
+		}),
+		{ kind: "line", x1: 24, y1: 72, x2: 136, y2: 72, tone: "label", weight: 2.5 },
+		{ kind: "line", x1: 24, y1: 79, x2: 112, y2: 79, tone: "label", weight: 2.5 },
+	]),
+	"reading-progress": windowScene([
+		{ kind: "rect", x: 16, y: 24, w: 78, h: 2, tone: "accent" },
+		txt("Chapter Four", 80, 38, 7, "ink", { align: "center" }),
+		...[48, 55, 62, 69, 76, 83].map((y, index): Shape => ({
+			kind: "line",
+			x1: 30,
+			y1: y,
+			x2: index === 5 ? 96 : 130,
+			y2: y,
+			tone: "label",
+			weight: 2.5,
+		})),
+	]),
+	"reader-settings": windowScene([
+		txt("SIZE", 24, 34, 4, "muted", { font: "semibold", tracking: 0.6 }),
+		...(
+			[
+				[24, 5],
+				[42, 6.5],
+				[60, 8],
+			] as const
+		).flatMap(([x, size], index): Shape[] => [
+			{ kind: "rect", x, y: 37, w: 16, h: 12, r: 2, tone: "surface", ring: true },
+			...(index === 1
+				? [{ kind: "rect", x: x + 0.6, y: 37.6, w: 14.8, h: 10.8, r: 2, tone: "accent" } as Shape]
+				: []),
+			txt("Aa", x + 8, 45.5, size, index === 1 ? "surface" : "ink", { align: "center" }),
+		]),
+		txt("PAPER", 24, 60, 4, "muted", { font: "semibold", tracking: 0.6 }),
+		{ kind: "rect", x: 24, y: 63, w: 22, h: 11, r: 2, tone: "surface", ring: true },
+		txt("white", 35, 70.5, 4.5, "ink", { align: "center" }),
+		{ kind: "rect", x: 49, y: 63, w: 22, h: 11, r: 2, tone: "chrome", ring: true },
+		txt("sepia", 60, 70.5, 4.5, "ink", { align: "center" }),
+		{ kind: "rect", x: 74, y: 63, w: 22, h: 11, r: 2, tone: "ink" },
+		txt("night", 85, 70.5, 4.5, "surface", { align: "center" }),
+		{ kind: "rect", x: 24, y: 79, w: 36, h: 9, r: 4.5, tone: "ink" },
+		txt("Set the page", 42, 85, 4.5, "surface", { align: "center" }),
+	]),
+	"book-cover": windowScene([
+		...(
+			[
+				[30, "accent"],
+				[66, "ink"],
+				[102, "label"],
+			] as const
+		).flatMap(([x, tone]): Shape[] => [
+			{ kind: "rect", x, y: 30, w: 28, h: 42, r: 1, tone },
+			{ kind: "rect", x, y: 30, w: 2, h: 42, tone: "hairline" },
+			{ kind: "circle", cx: x + 14, cy: 46, r: 6, tone: "surface" },
+			{ kind: "line", x1: x + 7, y1: 62, x2: x + 21, y2: 62, tone: "surface", weight: 1.6 },
+		]),
+		txt("The Weir", 44, 82, 5, "ink", { align: "center" }),
+		txt("Small Hours", 80, 82, 5, "ink", { align: "center" }),
+		txt("Moths", 116, 82, 5, "ink", { align: "center" }),
+	]),
+	bookshelf: windowScene([
+		...(
+			[
+				[30, 6, 34, "accent"],
+				[37, 5, 38, "ink"],
+				[43, 7, 32, "label"],
+				[51, 4, 36, "muted"],
+				[56, 6, 30, "accent"],
+				[63, 8, 37, "ink"],
+				[72, 5, 33, "label"],
+				[78, 6, 35, "muted"],
+				[85, 4, 31, "accent"],
+				[90, 7, 38, "ink"],
+				[98, 5, 34, "label"],
+				[104, 6, 29, "accent"],
+				[111, 5, 36, "muted"],
+				[117, 7, 33, "ink"],
+			] as const
+		).map(([x, w, h, tone]): Shape => ({ kind: "rect", x, y: 80 - h, w, h, r: 0.6, tone })),
+		{ kind: "rect", x: 26, y: 80, w: 108, h: 3, tone: "ink" },
+	]),
+	"book-prose": windowScene([
+		txt("T", 30, 45, 15, "accent", { font: "semibold" }),
+		txt("HE RIVER CAME UP", 42, 36, 4.5, "ink", { tracking: 0.4 }),
+		{ kind: "line", x1: 42, y1: 41, x2: 130, y2: 41, tone: "label", weight: 2.2 },
+		{ kind: "line", x1: 42, y1: 46, x2: 130, y2: 46, tone: "label", weight: 2.2 },
+		{ kind: "line", x1: 30, y1: 51, x2: 112, y2: 51, tone: "label", weight: 2.2 },
+		{ kind: "line", x1: 36, y1: 56, x2: 130, y2: 56, tone: "label", weight: 2.2 },
+		{ kind: "line", x1: 30, y1: 61, x2: 98, y2: 61, tone: "label", weight: 2.2 },
+		{ kind: "circle", cx: 76, cy: 69, r: 1.1, tone: "accent" },
+		{ kind: "circle", cx: 84, cy: 69, r: 1.1, tone: "accent" },
+		{ kind: "circle", cx: 80, cy: 74, r: 1.1, tone: "accent" },
+		{ kind: "line", x1: 30, y1: 80, x2: 130, y2: 80, tone: "label", weight: 2.2 },
+		{ kind: "line", x1: 30, y1: 85, x2: 118, y2: 85, tone: "label", weight: 2.2 },
+	]),
+	"margin-entry": windowScene(
+		(
+			[
+				[38, "OVERHEARD", "2 Nov", 3],
+				[66, "THOUGHT", "19 Oct", 2],
+			] as const
+		).flatMap(([y, kind, date, lines]): Shape[] => [
+			txt(kind, 24, y, 4, "accent", { font: "semibold", tracking: 0.5 }),
+			txt(date, 24, y + 7, 4.5, "muted"),
+			...Array.from({ length: lines }, (_, index): Shape => ({
+				kind: "line",
+				x1: 62,
+				y1: y - 1 + index * 6,
+				x2: index === lines - 1 ? 112 : 136,
+				y2: y - 1 + index * 6,
+				tone: "label",
+				weight: 2.4,
+			})),
+			{ kind: "line", x1: 24, y1: y + 16, x2: 136, y2: y + 16, tone: "hairline", weight: 1 },
+		]),
+	),
 	"post-stream": windowScene([
 		{ kind: "rect", x: 16, y: 23, w: 128, h: 12, tone: "chrome" },
 		txt("NOVEMBER 2026", 24, 31, 4.5, "muted", { font: "semibold", tracking: 0.6 }),
@@ -1972,6 +2450,95 @@ const OVERRIDES: Record<string, Shape[]> = {
 		{ kind: "stroke", d: "M65.5 53 L69 53 L69 56.5", tone: "muted", weight: 1 },
 		{ kind: "line", x1: 24, y1: 72, x2: 132, y2: 72, tone: "label", weight: 2.5 },
 		{ kind: "line", x1: 24, y1: 79, x2: 104, y2: 79, tone: "label", weight: 2.5 },
+	]),
+	"specimen-label": windowScene([
+		{ kind: "rect", x: 34, y: 25, w: 92, h: 58, r: 2, tone: "surface", ring: true },
+		{ kind: "rect", x: 42, y: 32, w: 5, h: 5, tone: "accent" },
+		txt("KY·004", 51, 37, 5, "muted", { font: "mono", tracking: 0.4 }),
+		txt("The diary key", 42, 51, 9, "ink", { font: "semibold" }),
+		txt("BRASS · C. 1960 · 38 MM", 42, 60, 4.2, "muted", { font: "mono", tracking: 0.3 }),
+		txt("Found in a sewing tin.", 42, 73, 5.5, "ink"),
+	]),
+	"segmented-meter": windowScene(
+		(
+			[
+				["Outer Wilds", 20, 33],
+				["Bell Foundry", 8, 51],
+				["A Short Hike", 3, 69],
+			] as const
+		).flatMap(([label, filled, y]): Shape[] => [
+			txt(label, 24, y, 5, "ink", { font: "semibold" }),
+			...Array.from({ length: 20 }, (_, index): Shape => ({
+				kind: "rect",
+				x: 24 + index * 5.6,
+				y: y + 4,
+				w: 4.6,
+				h: 6,
+				tone: index < filled ? "accent" : "label",
+			})),
+		]),
+	),
+	"growth-stage": windowScene(
+		(
+			[
+				["Seedling", 34],
+				["Budding", 53],
+				["Evergreen", 72],
+			] as const
+		).flatMap(([label, y], index): Shape[] => [
+			{ kind: "rect", x: 48, y: y - 8, w: 64, h: 13, r: 6.5, tone: "chrome", ring: true },
+			index === 2
+				? { kind: "path", d: `M58 ${y - 6} L62.5 ${y + 2} L53.5 ${y + 2} Z`, tone: "accent" }
+				: { kind: "circle", cx: 58, cy: y - 1.5, r: index === 0 ? 2.4 : 3.4, tone: "accent" },
+			txt(label, 66, y + 0.5, 5.5, "ink", { font: "semibold" }),
+		]),
+	),
+	backlinks: windowScene([
+		txt("LINKED FROM", 24, 33, 4.5, "muted", { font: "semibold", tracking: 0.6 }),
+		{ kind: "circle", cx: 27, cy: 44, r: 2.6, tone: "accent" },
+		txt("Spaced practice", 33, 46, 6.5, "ink", { font: "semibold" }),
+		{ kind: "line", x1: 33, y1: 48.5, x2: 82, y2: 48.5, tone: "label", weight: 0.8 },
+		{ kind: "line", x1: 33, y1: 55, x2: 128, y2: 55, tone: "label", weight: 2.2 },
+		{ kind: "circle", cx: 27, cy: 67, r: 2.6, tone: "accent" },
+		txt("Portuguese verbs", 33, 69, 6.5, "ink", { font: "semibold" }),
+		{ kind: "line", x1: 33, y1: 71.5, x2: 86, y2: 71.5, tone: "label", weight: 0.8 },
+		{ kind: "line", x1: 33, y1: 78, x2: 110, y2: 78, tone: "label", weight: 2.2 },
+	]),
+	"link-graph": windowScene([
+		...(
+			[
+				[48, 40, 80, 56],
+				[80, 56, 116, 38],
+				[80, 56, 64, 76],
+				[116, 38, 120, 72],
+				[48, 40, 34, 66],
+			] as const
+		).map(([x1, y1, x2, y2]): Shape => ({
+			kind: "line",
+			x1,
+			y1,
+			x2,
+			y2,
+			tone: "label",
+			weight: 1.2,
+		})),
+		...(
+			[
+				[48, 40],
+				[80, 56],
+				[116, 38],
+				[64, 76],
+				[120, 72],
+				[34, 66],
+			] as const
+		).flatMap(([cx, cy], index): Shape[] => [
+			{ kind: "circle", cx, cy, r: 5.5, tone: "surface", ring: true },
+			{ kind: "circle", cx, cy, r: 2.4, tone: index === 1 ? "accent" : "muted" },
+		]),
+		{ kind: "circle", cx: 80, cy: 56, r: 8, tone: "accent" },
+		{ kind: "circle", cx: 80, cy: 56, r: 6.6, tone: "surface" },
+		{ kind: "circle", cx: 80, cy: 56, r: 2.8, tone: "accent" },
+		txt("Index cards", 80, 70, 4.5, "ink", { align: "center", font: "semibold" }),
 	]),
 	"series-nav": windowScene([
 		{ kind: "rect", x: 24, y: 27, w: 112, h: 59, r: 4, tone: "surface", ring: true },

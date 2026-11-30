@@ -109,12 +109,14 @@ describe("buildComponentsNav", () => {
 			"Finance",
 			"Schedule",
 			"Blog",
+			"Reading",
+			"Personal",
 			"Mixins",
 			"Behaviors",
 			"Animations",
 			"Styles",
 		]);
-		expect(tree.sections.at(15)?.entries).toContainEqual({
+		expect(tree.sections.at(17)?.entries).toContainEqual({
 			title: "hotkey",
 			href: "/api/ui/mixins/hotkey",
 		});
@@ -142,8 +144,11 @@ describe("namespace groups", () => {
 			"ArchiveList",
 			"ArticleLayout",
 			"AuthorCard",
+			"Backlinks",
 			"BlogMasthead",
 			"CommentThread",
+			"GrowthStage",
+			"LinkGraph",
 			"LinkHost",
 			"NewsletterForm",
 			"PostByline",
@@ -154,7 +159,32 @@ describe("namespace groups", () => {
 			"TagList",
 			"Widget",
 		]);
-		expect(titles("Components")).toEqual(expect.arrayContaining(["FilterLinks", "Pager"]));
+		expect(titles("Reading")).toEqual([
+			"Foundations",
+			"BookCover",
+			"BookProse",
+			"Bookshelf",
+			"MarginEntry",
+			"ProgressTrack",
+			"ReaderSettings",
+			"ReadingProgress",
+			"SerialContents",
+		]);
+		expect(titles("Personal")).toEqual([
+			"Foundations",
+			"CatalogueCard",
+			"ChangeLog",
+			"ContactSheet",
+			"CrossRefs",
+			"Guestbook",
+			"NowPage",
+			"RecipeCard",
+			"SpecimenTray",
+			"Wall",
+		]);
+		expect(titles("Components")).toEqual(
+			expect.arrayContaining(["FilterLinks", "Pager", "SpecimenLabel", "SegmentedMeter"]),
+		);
 		expect(titles("Landing")).toEqual(
 			expect.arrayContaining(["LandingHero", "FlowDiagram", "LandingSection", "SiteHeader"]),
 		);
@@ -183,6 +213,7 @@ describe("namespace groups", () => {
 			"ReelFeed",
 			"StoryRing",
 			"StoryViewer",
+			"TimecodeStrip",
 			"TitleHero",
 			"VideoCard",
 			"VideoPlayer",
@@ -194,6 +225,8 @@ describe("namespace groups", () => {
 			"MediaTile",
 			"PlayerBar",
 			"QueueList",
+			"RecordShelf",
+			"SleeveStack",
 			"TrackList",
 		]);
 		expect(

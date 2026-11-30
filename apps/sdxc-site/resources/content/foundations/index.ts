@@ -20,6 +20,8 @@ import DOCS from "~/resources/content/foundations/docs";
 import FINANCE from "~/resources/content/foundations/finance";
 import LANDING from "~/resources/content/foundations/landing";
 import MAP from "~/resources/content/foundations/map";
+import PERSONAL from "~/resources/content/foundations/personal";
+import READING from "~/resources/content/foundations/reading";
 import SCHEDULE from "~/resources/content/foundations/schedule";
 import TRAVEL from "~/resources/content/foundations/travel";
 import VIDEO from "~/resources/content/foundations/video";
@@ -86,6 +88,8 @@ const FOUNDATIONS_BY_MODULE: Record<ComponentModule, Foundations> = {
 	finance: FINANCE,
 	schedule: SCHEDULE,
 	blog: BLOG,
+	reading: READING,
+	personal: PERSONAL,
 };
 
 /** Every namespace's Foundations, in the order the sidebar lists the namespaces. */
