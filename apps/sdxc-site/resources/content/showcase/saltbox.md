@@ -16,7 +16,7 @@ shots:
   - id: sidebar
     page: "?type=notes"
     highlight: "[data-slot='sidebar']"
-    alt: The sidebar beside the Notes category, stacking search, about the author, recent posts, categories with counts, a tag cloud, monthly archives and subscribe.
+    alt: The sidebar beside the Notes category, stacking search, about the author, the most read posts ranked with their read counts, recent comments, categories with counts, a tag cloud, monthly archives, a blogroll and subscribe.
   - id: series
     page: "tutorials/caddy-in-front"
     highlight: "[data-slot='series-box']"
@@ -24,7 +24,11 @@ shots:
   - id: author-box
     page: "articles/pooling-from-the-go-side"
     highlight: "[data-slot='author-box']"
-    alt: The foot of an article, with its tags, the author box, previous post navigation, related posts and a Comments are closed note with a reply by email link.
+    alt: The foot of an article, with its tags, the author box, previous post navigation and related posts above the comments.
+  - id: comments
+    page: "articles/backups-you-never-restored"
+    highlight: "[data-slot='comments']"
+    alt: Seven responses to an article, numbered and threaded, the author's replies tinted and badged, above a Leave a reply form.
   - id: archive
     page: "archive"
     highlight: "[data-slot='archive-list']"
@@ -39,9 +43,9 @@ shots:
     alt: The Saltbox home on a phone, the masthead and band above a nav bar folded into a menu button, with the type filter and featured post in one column.
 ---
 
-Saltbox is an invented personal blog by Wren Halloran, a backend engineer in St. John's, Newfoundland, who writes about Go, Postgres and running services on servers she can SSH into. It has nineteen posts across five kinds: four articles, four tutorials (three of them a series on self-hosting a Go service), four notes, three links and four glossary terms, and every one of them lives in one feed at the root.
+Saltbox is an invented personal blog by Wren Halloran, a backend engineer in St. John's, Newfoundland, who writes about Go, Postgres and running services on servers she can SSH into. It has twenty-one posts across five kinds: four articles, four tutorials (three of them a series on self-hosting a Go service), six notes (two of them issues of a fortnightly links column), three links and four glossary terms, and every one of them lives in one feed at the root.
 
-Of the four blog demos, Saltbox is the one that looks like what most people still picture when they hear "a blog": a site title and tagline over a header image, a horizontal nav bar, posts as excerpts with a "Posted on" line and "Continue reading", and a sidebar of widgets down the right. It evokes the default blog themes of the 2010s without copying any of them, and it is built from the same `@sdxc/ui` kit as the rest of the showcase: a white page, a brick-red accent, Georgia for reading and a system sans for everything around it.
+Of the four blog demos, Saltbox is the one that looks like what most people still picture when they hear "a blog": a site title and tagline over a header image, a horizontal nav bar, posts as excerpts with a "Posted on" line and "Continue reading", and a sidebar of widgets down the right. It is also the one that looks lived in: posts carry read and comment counts, readers argue under them and the author answers, and a recurring column has reached issue 42. It evokes the default blog themes of the 2010s without copying any of them, and it is built from the same `@sdxc/ui` kit as the rest of the showcase: a white page, a brick-red accent, Georgia for reading and a system sans for everything around it.
 
 ## The brief
 
@@ -61,7 +65,7 @@ The nav bar below is the landing kit's [SiteHeader](/api/ui/site-header), with "
 
 ## The loop: one shape per post, the same frame for all
 
-Every post in the feed has the classic shape: a kind label, a title, a meta line reading "Posted on November 4, 2026 by Wren Halloran in Articles", the body, and a "Tagged" line. Each part of the meta line links where a reader expects: the date to the permalink, the name to the about page, the kind to the feed narrowed to it. What changes from kind to kind is the body.
+Every post in the feed has the classic shape: a kind label, a title, a meta line reading "Posted on November 4, 2026 by Wren Halloran in Articles · 1,061 reads · 4 comments", the body, and a "Tagged" line. The comment count links straight to the thread, and a post nobody has answered yet says "Leave a comment" instead of a zero. Each part of the meta line links where a reader expects: the date to the permalink, the name to the about page, the kind to the feed narrowed to it. What changes from kind to kind is the body.
 
 An article or tutorial shows its lead as an excerpt in the reading serif and a "Continue reading →" link that names the post to a screen reader, so a page of them never reads as six identical links. A note shows in full, through the shared `PostBody`, because a note is short enough to read on the front page. A link points its title straight at the page it saves, with an arrow and a "Visit postgresql.org ↗" line beside "Why I saved it". A glossary term reads as a definition, its one-sentence description set in italic against a rule.
 
@@ -73,7 +77,7 @@ A row of filters with counts sits above the loop, from "Everything (19)" to "Glo
 
 ## A sidebar of widgets that knows its place
 
-The sidebar is where classic blogs got cluttered, so Saltbox keeps the widgets readers actually use and stops there. Search is a GET form, so a result page is an address to share. About the author pairs an [Avatar](/api/ui/avatar) with a short bio. Recent posts lists the five newest. Categories lists each kind with its count and links to the feed narrowed by `?type=`. The tag cloud sizes each tag between two bounds by how many posts carry it, and spells the count out for screen readers. Archives lists every month with posts, each linking to that month's heading on the archive page. Subscribe offers the newsletter and the feed as two buttons.
+The sidebar is where classic blogs got cluttered, so Saltbox keeps the widgets readers actually use and stops there. Search is a GET form, so a result page is an address to share. About the author pairs an [Avatar](/api/ui/avatar) with a short bio. Most read ranks the five posts read most with a [RankedList](/api/ui/ranked-list), its counts aligned in tabular numerals. Recent comments lists the newest five as "Name on Post", each linking to the comment itself, so a conversation can be followed from any page. Categories lists each kind with its count and links to the feed narrowed by `?type=`. The tag cloud sizes each tag between two bounds by how many posts carry it, and spells the count out for screen readers. Archives lists every month with posts, each linking to that month's heading on the archive page. A blogroll lists the blogs the author reads, each with a few words on what it covers. Subscribe offers the newsletter and the feed as two buttons.
 
 ![The sidebar beside the Notes category](/showcase/saltbox/sidebar.webp "Each widget is a titled section, so a reader can skip between them as landmarks.")
 
@@ -91,9 +95,21 @@ A tutorial in a series shows where it sits before anything else: "This post is p
 
 A long article puts its outline in the sidebar as a [TableOfContents](/api/ui/table-of-contents) that sticks while the reader scrolls and marks the section in view. On a phone, where the sidebar sits under the post, the same outline becomes a bar above the body.
 
-Under the body comes the entry footer, with the tags and a permalink, then the author box, then [DocsPager](/api/ui/docs-pager) labelled "Previous post" and "Next post", then up to three related posts chosen by shared tags. Where a classic theme put a comment form, Saltbox says "Comments are closed" and offers a reply by email with the post's title already in the subject line, since a demo with no backend has nowhere to keep a comment.
+Under the body comes the entry footer, with the tags and a permalink, then the author box, then [DocsPager](/api/ui/docs-pager) labelled "Previous post" and "Next post", then up to three related posts chosen by shared tags, and the comments last.
 
-![The foot of an article](/showcase/saltbox/author-box.webp "Tags, the author box, the neighbouring post, related posts, and a reply by email in place of a comment form.")
+![The foot of an article](/showcase/saltbox/author-box.webp "Tags, the author box, the neighbouring post and related posts, with the comments below.")
+
+## Comments, a column and a random post
+
+The comments are what make a long-running blog feel inhabited, so Saltbox draws them the way readers of those blogs expect: a heading reading "7 responses to" the post's title, then every comment threaded under the one it answers. The thread is the blog kit's [CommentThread](/api/ui/comment-thread), assembled from its parts: each comment's header holds an [Avatar](/api/ui/avatar), the commenter's name linking to their site, and a permalink on the date, then the body in the reading serif and a Reply link. Replies nest in an indented list with a rule down its edge, and the author's own replies are tinted and carry an "Author" [Badge](/api/ui/badge).
+
+![A thread of comments under an article](/showcase/saltbox/comments.webp "Seven responses, threaded, the author's replies marked, and the reply form under them.")
+
+Under the thread, "Leave a reply" asks for the comment, a name, an email that stays private and an optional website. It posts to the post's own address, and since the blog is invented the comment is read and dropped: the reader lands back on the form, told the comment is awaiting moderation, the answer a moderated blog gives anyway.
+
+Every other Friday the author posts a short list of what she read, numbered like an issue. Each issue is an ordinary note, shown in full on the front page, labelled as the column over its title, and on its own page it says which column it belongs to and links back to the issue before it.
+
+A shuffle icon in the nav bar opens a random post, a new one on every visit, for the reader who wants to wander a blog's back catalogue rather than read it in order.
 
 ## Archives, topics, search and a helpful 404
 
@@ -111,6 +127,7 @@ The not-found page is the classic "That page can't be found", but useful: it pri
 
 - [WordPress default themes](https://wordpress.org/themes/) — the masthead over a nav bar, the excerpt loop and the widget sidebar of the 2010s defaults; Saltbox keeps the pattern and draws the header band in CSS.
 - [Hugo Stack](https://github.com/CaiJimmy/hugo-theme-stack) — archives with counts and a tag cloud as sidebar widgets; Saltbox links each month straight to its heading in the archive.
+- [Fabio.com.ar](https://www.fabio.com.ar) — a personal blog running since 2002, where comments, read counts, numbered weekly columns and a random-page link make a classic layout feel inhabited; Saltbox keeps those and leaves the crowded sidebar behind.
 - [Simon Willison's weblog](https://simonwillison.net) — one stream where a link looks like a link and a note reads in full; Saltbox gives each kind its own body inside the same classic post frame.
 
 ## Where to start reading
@@ -118,3 +135,4 @@ The not-found page is the classic "That page can't be found", but useful: it pri
 - [`resources/views/demo-blogs/saltbox/frame.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-blogs/saltbox/frame.tsx) — the masthead, the CSS header band, the nav bar, the two columns and the footer.
 - [`resources/views/demo-blogs/saltbox/parts.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-blogs/saltbox/parts.tsx) — a post as the loop draws it, shaped per kind.
 - [`resources/views/demo-blogs/saltbox/widgets.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-blogs/saltbox/widgets.tsx) — the sidebar widgets.
+- [`resources/views/demo-blogs/saltbox/comments.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-blogs/saltbox/comments.tsx) — the threaded comments and the reply form, read from the invented record in `community.ts`.
