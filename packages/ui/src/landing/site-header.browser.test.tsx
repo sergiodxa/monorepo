@@ -202,6 +202,53 @@ describe("SiteHeader on a desktop", () => {
 		}
 	});
 
+	test("widens the actions to fit their tools rather than overlapping them, when the brand is short", async () => {
+		await page.viewport(1100, 800);
+		let host = document.createElement("div");
+		host.style.width = "1100px";
+		document.body.appendChild(host);
+		render(
+			<SiteHeader>
+				<SiteHeader.Brand>
+					<a href="/">Home</a>
+				</SiteHeader.Brand>
+				<SiteHeader.Nav>
+					{["Articles", "Tutorials", "Notes", "Links", "Glossary", "Archives", "About"].map(
+						(label) => (
+							<SiteHeader.Link href={`/${label.toLowerCase()}`}>{label}</SiteHeader.Link>
+						),
+					)}
+				</SiteHeader.Nav>
+				<SiteHeader.Actions>
+					<SiteHeader.Tools>
+						{["Search", "Random", "Feed", "Theme", "Code"].map((label) => (
+							<a
+								href={`/${label.toLowerCase()}`}
+								aria-label={label}
+								style={{ display: "block", flex: "none", width: "40px", height: "40px" }}
+							/>
+						))}
+					</SiteHeader.Tools>
+					<SiteHeader.Action href="/subscribe" variant="primary">
+						Subscribe
+					</SiteHeader.Action>
+				</SiteHeader.Actions>
+			</SiteHeader>,
+			{ container: host },
+		);
+		await frame();
+
+		let tools = Array.from(host.querySelectorAll<HTMLElement>('[data-slot="site-header-tools"] a'));
+		let action = find(host, '[data-slot="site-header-bar"] a[href="/subscribe"]');
+		let nav = find(host, '[data-slot="site-header-nav"]');
+		expect(tools.at(-1)!.getBoundingClientRect().right).toBeLessThanOrEqual(
+			action.getBoundingClientRect().left,
+		);
+		expect(nav.getBoundingClientRect().right).toBeLessThanOrEqual(
+			tools[0]!.getBoundingClientRect().left,
+		);
+	});
+
 	test("opens a mega panel flush under the bar, one track per column", async () => {
 		await page.viewport(1280, 800);
 		let host = mount(1280);

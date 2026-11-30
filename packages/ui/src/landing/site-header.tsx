@@ -1091,7 +1091,7 @@ function row(floating: boolean, breakpoint: SiteHeader.CollapseAt) {
 			CONTAINER,
 			raw({
 				display: "grid",
-				gridTemplateColumns: "1fr auto 1fr",
+				gridTemplateColumns: "minmax(max-content, 1fr) auto minmax(max-content, 1fr)",
 				gap: "2rem",
 				"& > *": { gridRow: "1" },
 				[`& > ${BRAND}`]: { gridColumn: "1" },
