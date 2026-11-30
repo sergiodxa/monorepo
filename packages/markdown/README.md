@@ -198,6 +198,7 @@ Renders any node as `remix/component` output. `options.components` maps a tag na
 type such as `alert` or `code`, to a `MarkdownComponent`, which receives the node's fields and
 attributes as props plus `children`. A tag without a component renders its children; raw HTML
 renders as escaped text.
+`options.unstyled` draws every element without its built-in styles, so the wrapper sets them.
 
 #### `FrameTag`
 

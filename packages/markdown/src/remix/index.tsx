@@ -36,6 +36,13 @@ export type MarkdownComponent = {
 export interface RemixOptions {
 	/** Keyed by tag name, or by a node type a caller wants to draw itself. */
 	components?: Record<string, MarkdownComponent>;
+	/**
+	 * Draws every element with no style of its own, so the element wrapping the output sets
+	 * its headings, rules, lists and spacing; a code block still draws its own frame.
+	 *
+	 * @default false
+	 */
+	unstyled?: boolean;
 }
 
 /**
@@ -81,7 +88,9 @@ function renderNode(node: Markdown.Node, options: RemixOptions): RemixNode {
 			return renderHeading(node, options);
 
 		case "paragraph":
-			return <p mix={[css({ margin: "0 0 1rem" })]}>{renderChildren(node.children, options)}</p>;
+			return (
+				<p mix={look(options, { margin: "0 0 1rem" })}>{renderChildren(node.children, options)}</p>
+			);
 
 		case "code":
 			return (
@@ -97,13 +106,16 @@ function renderNode(node: Markdown.Node, options: RemixOptions): RemixNode {
 		case "list": {
 			if (node.ordered) {
 				return (
-					<ol start={node.start} mix={[css({ margin: "0 0 1rem", paddingLeft: "1.25rem" })]}>
+					<ol
+						start={node.start}
+						mix={look(options, { margin: "0 0 1rem", paddingLeft: "1.25rem" })}
+					>
 						{renderChildren(node.children, options)}
 					</ol>
 				);
 			}
 			return (
-				<ul mix={[css({ margin: "0 0 1rem", paddingLeft: "1.25rem" })]}>
+				<ul mix={look(options, { margin: "0 0 1rem", paddingLeft: "1.25rem" })}>
 					{renderChildren(node.children, options)}
 				</ul>
 			);
@@ -111,13 +123,13 @@ function renderNode(node: Markdown.Node, options: RemixOptions): RemixNode {
 
 		case "listItem":
 			return (
-				<li mix={[css({ marginBottom: "0.4rem" })]}>
+				<li mix={look(options, { marginBottom: "0.4rem" })}>
 					{typeof node.checked === "boolean" && (
 						<input
 							type="checkbox"
 							checked={node.checked}
 							disabled
-							mix={[css({ marginRight: "0.4rem" })]}
+							mix={look(options, { marginRight: "0.4rem" })}
 						/>
 					)}
 					{renderChildren(node.children, options)}
@@ -127,14 +139,12 @@ function renderNode(node: Markdown.Node, options: RemixOptions): RemixNode {
 		case "blockquote":
 			return (
 				<blockquote
-					mix={[
-						css({
-							margin: "0 0 1rem",
-							padding: "0 0 0 1rem",
-							borderLeft: "3px solid var(--ui-neutral-border-strong)",
-							color: "var(--ui-neutral-fg)",
-						}),
-					]}
+					mix={look(options, {
+						margin: "0 0 1rem",
+						padding: "0 0 0 1rem",
+						borderLeft: "3px solid var(--ui-neutral-border-strong)",
+						color: "var(--ui-neutral-fg)",
+					})}
 				>
 					{renderChildren(node.children, options)}
 				</blockquote>
@@ -144,16 +154,14 @@ function renderNode(node: Markdown.Node, options: RemixOptions): RemixNode {
 			return (
 				<aside
 					data-kind={node.kind}
-					mix={[
-						css({
-							margin: "0 0 1rem",
-							padding: "0.75rem 1rem",
-							borderLeft: "3px solid var(--ui-neutral-border-strong)",
-							borderRadius: "0.25rem",
-							backgroundColor: "var(--ui-neutral-bg-tint)",
-							color: "var(--ui-neutral-fg)",
-						}),
-					]}
+					mix={look(options, {
+						margin: "0 0 1rem",
+						padding: "0.75rem 1rem",
+						borderLeft: "3px solid var(--ui-neutral-border-strong)",
+						borderRadius: "0.25rem",
+						backgroundColor: "var(--ui-neutral-bg-tint)",
+						color: "var(--ui-neutral-fg)",
+					})}
 				>
 					{renderChildren(node.children, options)}
 				</aside>
@@ -171,9 +179,11 @@ function renderNode(node: Markdown.Node, options: RemixOptions): RemixNode {
 		case "thematicBreak":
 			return (
 				<hr
-					mix={[
-						css({ margin: "2rem 0", border: 0, borderTop: "1px solid var(--ui-neutral-border)" }),
-					]}
+					mix={look(options, {
+						margin: "2rem 0",
+						border: 0,
+						borderTop: "1px solid var(--ui-neutral-border)",
+					})}
 				/>
 			);
 
@@ -199,15 +209,13 @@ function renderNode(node: Markdown.Node, options: RemixOptions): RemixNode {
 		case "inlineCode":
 			return (
 				<code
-					mix={[
-						css({
-							fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
-							fontSize: "0.9em",
-							padding: "0.125rem 0.3rem",
-							borderRadius: "0.25rem",
-							backgroundColor: "var(--ui-neutral-bg-tint-hover)",
-						}),
-					]}
+					mix={look(options, {
+						fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+						fontSize: "0.9em",
+						padding: "0.125rem 0.3rem",
+						borderRadius: "0.25rem",
+						backgroundColor: "var(--ui-neutral-bg-tint-hover)",
+					})}
 				>
 					{node.value}
 				</code>
@@ -218,13 +226,11 @@ function renderNode(node: Markdown.Node, options: RemixOptions): RemixNode {
 				<a
 					href={node.href}
 					title={node.title}
-					mix={[
-						css({
-							color: "var(--ui-primary-fg)",
-							textDecoration: "underline",
-							textUnderlineOffset: "0.15em",
-						}),
-					]}
+					mix={look(options, {
+						color: "var(--ui-primary-fg)",
+						textDecoration: "underline",
+						textUnderlineOffset: "0.15em",
+					})}
 				>
 					{renderChildren(node.children, options)}
 				</a>
@@ -245,13 +251,11 @@ function renderNode(node: Markdown.Node, options: RemixOptions): RemixNode {
 					<a
 						id={`fnref-${node.identifier}`}
 						href={`#fn-${node.identifier}`}
-						mix={[
-							css({
-								color: "var(--ui-primary-fg)",
-								textDecoration: "underline",
-								textUnderlineOffset: "0.15em",
-							}),
-						]}
+						mix={look(options, {
+							color: "var(--ui-primary-fg)",
+							textDecoration: "underline",
+							textUnderlineOffset: "0.15em",
+						})}
 					>
 						{node.identifier}
 					</a>
@@ -326,6 +330,18 @@ function componentProps(node: Markdown.Node): Record<string, unknown> {
 	return { ...props, ...attributes };
 }
 
+/** The style shape `css()` accepts. */
+type Styles = Parameters<typeof css>[0];
+
+/**
+ * An element's built-in look, or none under `unstyled`: each `css()` rule lands in a cascade
+ * layer later than the wrapper's, so leaving it off is how the wrapper's rules reach the element.
+ */
+function look(options: RemixOptions, styles: Styles) {
+	if (options.unstyled) return undefined;
+	return [css(styles)];
+}
+
 /** Attributes hold numbers and booleans too, and only a string is a path or a title. */
 function stringAttribute(value: Markdown.AttributeValue | undefined): string | undefined {
 	if (typeof value === "string") return value;
@@ -361,15 +377,13 @@ function renderHeading(node: Markdown.Heading, options: RemixOptions): RemixNode
 			<h1
 				id={id}
 				class={className}
-				mix={[
-					css({
-						color: "var(--ui-neutral-fg-emphasis)",
-						fontWeight: 700,
-						lineHeight: 1.2,
-						margin: "0 0 1rem",
-						fontSize: "2.25rem",
-					}),
-				]}
+				mix={look(options, {
+					color: "var(--ui-neutral-fg-emphasis)",
+					fontWeight: 700,
+					lineHeight: 1.2,
+					margin: "0 0 1rem",
+					fontSize: "2.25rem",
+				})}
 			>
 				{children}
 			</h1>
@@ -381,15 +395,13 @@ function renderHeading(node: Markdown.Heading, options: RemixOptions): RemixNode
 			<h2
 				id={id}
 				class={className}
-				mix={[
-					css({
-						color: "var(--ui-neutral-fg-emphasis)",
-						fontWeight: 700,
-						lineHeight: 1.2,
-						margin: "2rem 0 1rem",
-						fontSize: "1.875rem",
-					}),
-				]}
+				mix={look(options, {
+					color: "var(--ui-neutral-fg-emphasis)",
+					fontWeight: 700,
+					lineHeight: 1.2,
+					margin: "2rem 0 1rem",
+					fontSize: "1.875rem",
+				})}
 			>
 				{children}
 			</h2>
@@ -401,15 +413,13 @@ function renderHeading(node: Markdown.Heading, options: RemixOptions): RemixNode
 			<h3
 				id={id}
 				class={className}
-				mix={[
-					css({
-						color: "var(--ui-neutral-fg-emphasis)",
-						fontWeight: 700,
-						lineHeight: 1.2,
-						margin: "1.75rem 0 0.75rem",
-						fontSize: "1.5rem",
-					}),
-				]}
+				mix={look(options, {
+					color: "var(--ui-neutral-fg-emphasis)",
+					fontWeight: 700,
+					lineHeight: 1.2,
+					margin: "1.75rem 0 0.75rem",
+					fontSize: "1.5rem",
+				})}
 			>
 				{children}
 			</h3>
@@ -421,15 +431,13 @@ function renderHeading(node: Markdown.Heading, options: RemixOptions): RemixNode
 			<h4
 				id={id}
 				class={className}
-				mix={[
-					css({
-						color: "var(--ui-neutral-fg-emphasis)",
-						fontWeight: 700,
-						lineHeight: 1.2,
-						margin: "1.5rem 0 0.75rem",
-						fontSize: "1.25rem",
-					}),
-				]}
+				mix={look(options, {
+					color: "var(--ui-neutral-fg-emphasis)",
+					fontWeight: 700,
+					lineHeight: 1.2,
+					margin: "1.5rem 0 0.75rem",
+					fontSize: "1.25rem",
+				})}
 			>
 				{children}
 			</h4>
@@ -441,15 +449,13 @@ function renderHeading(node: Markdown.Heading, options: RemixOptions): RemixNode
 			<h5
 				id={id}
 				class={className}
-				mix={[
-					css({
-						color: "var(--ui-neutral-fg-emphasis)",
-						fontWeight: 700,
-						lineHeight: 1.2,
-						margin: "1.25rem 0 0.5rem",
-						fontSize: "1.125rem",
-					}),
-				]}
+				mix={look(options, {
+					color: "var(--ui-neutral-fg-emphasis)",
+					fontWeight: 700,
+					lineHeight: 1.2,
+					margin: "1.25rem 0 0.5rem",
+					fontSize: "1.125rem",
+				})}
 			>
 				{children}
 			</h5>
@@ -460,15 +466,13 @@ function renderHeading(node: Markdown.Heading, options: RemixOptions): RemixNode
 		<h6
 			id={id}
 			class={className}
-			mix={[
-				css({
-					color: "var(--ui-neutral-fg-emphasis)",
-					fontWeight: 700,
-					lineHeight: 1.2,
-					margin: "1.25rem 0 0.5rem",
-					fontSize: "1rem",
-				}),
-			]}
+			mix={look(options, {
+				color: "var(--ui-neutral-fg-emphasis)",
+				fontWeight: 700,
+				lineHeight: 1.2,
+				margin: "1.25rem 0 0.5rem",
+				fontSize: "1rem",
+			})}
 		>
 			{children}
 		</h6>
@@ -487,7 +491,7 @@ function renderTable(node: Markdown.Table, options: RemixOptions): RemixNode {
 	return (
 		<table>
 			{header.length > 0 && (
-				<thead mix={[css({ backgroundColor: "var(--ui-neutral-bg-tint)" })]}>
+				<thead mix={look(options, { backgroundColor: "var(--ui-neutral-bg-tint)" })}>
 					{header.map((row) => renderRow(row, node.align, options))}
 				</thead>
 			)}
@@ -503,7 +507,7 @@ function renderRow(
 	options: RemixOptions,
 ): RemixNode {
 	return (
-		<tr mix={[css({ borderBottom: "1px solid var(--ui-neutral-border)" })]}>
+		<tr mix={look(options, { borderBottom: "1px solid var(--ui-neutral-border)" })}>
 			{node.children.map((cell, index) =>
 				renderCell(cell, node.header, align[index] ?? null, options),
 			)}
@@ -535,18 +539,16 @@ function renderFootnotes(node: Markdown.Document, options: RemixOptions): RemixN
 
 	return (
 		<ol
-			mix={[
-				css({
-					margin: "2rem 0 0",
-					paddingLeft: "1.25rem",
-					borderTop: "1px solid var(--ui-neutral-border)",
-					paddingTop: "1rem",
-					fontSize: "0.875rem",
-				}),
-			]}
+			mix={look(options, {
+				margin: "2rem 0 0",
+				paddingLeft: "1.25rem",
+				borderTop: "1px solid var(--ui-neutral-border)",
+				paddingTop: "1rem",
+				fontSize: "0.875rem",
+			})}
 		>
 			{definitions.map((definition) => (
-				<li id={`fn-${definition.identifier}`} mix={[css({ marginBottom: "0.4rem" })]}>
+				<li id={`fn-${definition.identifier}`} mix={look(options, { marginBottom: "0.4rem" })}>
 					{renderChildren(definition.children, options)}
 				</li>
 			))}

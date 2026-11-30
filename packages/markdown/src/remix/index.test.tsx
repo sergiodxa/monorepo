@@ -159,6 +159,31 @@ describe("toRemix", () => {
 		);
 	});
 
+	test("leaves every element it draws unstyled when asked, for the wrapper to set", async () => {
+		let heading: Markdown.Heading = {
+			type: "heading",
+			level: 2,
+			attributes: { id: "one" },
+			children: [text("One")],
+			position: position(),
+		};
+		let tree = document(heading, paragraph("Text."), {
+			type: "thematicBreak",
+			attributes: {},
+			position: position(),
+		});
+
+		let styled = await render(tree);
+		let unstyled = await render(tree, { unstyled: true });
+
+		expect(styled).toMatch(/<h2[^>]* class="/);
+		expect(styled).toMatch(/<hr[^>]* class="/);
+		expect(unstyled).toContain('<h2 id="one">One</h2>');
+		expect(unstyled).toContain("<p>Text.</p>");
+		expect(unstyled).toMatch(/<hr\s*\/?>/);
+		expect(unstyled).not.toContain("<style");
+	});
+
 	test("renders a block quote around its blocks", async () => {
 		let html = await render({
 			type: "blockquote",
