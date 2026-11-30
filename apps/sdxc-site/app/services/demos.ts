@@ -10,10 +10,11 @@
 import { listDemoAppSlugs } from "~/resources/views/demo-apps";
 import { listDemoBlogSlugs } from "~/resources/views/demo-blogs";
 import { listDemoDocsSlugs } from "~/resources/views/demo-docs";
+import { listDemoPersonalSlugs } from "~/resources/views/demo-personal";
 import { listDemoSlugs } from "~/resources/views/demos";
 
-/** The four shapes a demo comes in, each drawn by its own renderer. */
-export type DemoKind = "landing" | "docs" | "app" | "blog";
+/** The shapes a demo comes in, each drawn by its own renderer. */
+export type DemoKind = "landing" | "docs" | "app" | "blog" | "personal";
 
 /**
  * The generic names the landing demos had before each took its product's name, so an old
@@ -36,7 +37,7 @@ export const LEGACY_LANDING_SLUGS: Readonly<Record<string, string>> = {
 /**
  * Every demo slug with its kind, read from the folder names alone so no demo module loads.
  *
- * @returns One entry per demo, landings first, then docs sites, then apps, then blogs.
+ * @returns One entry per demo: landings, docs sites, apps, blogs, then personal sites.
  */
 export function listDemoKinds(): Array<{ slug: string; kind: DemoKind }> {
 	return [
@@ -44,6 +45,7 @@ export function listDemoKinds(): Array<{ slug: string; kind: DemoKind }> {
 		...listDemoDocsSlugs().map((slug) => ({ slug, kind: "docs" as const })),
 		...listDemoAppSlugs().map((slug) => ({ slug, kind: "app" as const })),
 		...listDemoBlogSlugs().map((slug) => ({ slug, kind: "blog" as const })),
+		...listDemoPersonalSlugs().map((slug) => ({ slug, kind: "personal" as const })),
 	];
 }
 

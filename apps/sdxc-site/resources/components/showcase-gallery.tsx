@@ -36,6 +36,7 @@ const FILTER_LABELS: Record<ShowcaseFilter, string> = {
 	landing: "Landings",
 	docs: "Docs sites",
 	blog: "Blogs",
+	personal: "Personal sites",
 };
 
 namespace ShowcaseFilters {

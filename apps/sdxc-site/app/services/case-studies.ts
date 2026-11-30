@@ -32,6 +32,7 @@ const DEMO_FOLDERS: Record<ShowcaseCategory, string> = {
 	docs: "sdxc-site/resources/views/demo-docs",
 	app: "sdxc-site/resources/views/demo-apps",
 	blog: "sdxc-site/resources/views/demo-blogs",
+	personal: "sdxc-site/resources/views/demo-personal",
 };
 
 /** The `?kind=` values the showcase filters by, `all` showing everything. */
@@ -43,6 +44,7 @@ export const SHOWCASE_FILTERS = [
 	"landing",
 	"docs",
 	"blog",
+	"personal",
 ] as const;
 
 /** One of {@link SHOWCASE_FILTERS}. */

@@ -64,6 +64,7 @@ const DEMO_ROOTS: Array<{ folder: string; shared: string[]; category: ShowcaseCa
 		shared: ["parts.tsx", "markdown.tsx"],
 		category: "blog" as const,
 	},
+	{ folder: "demo-personal", shared: [], category: "personal" as const },
 ].map(({ category, folder, shared }) => {
 	let root = join(APP, "resources", "views", folder);
 	return { folder: root, shared: shared.map((file) => join(root, file)), category };

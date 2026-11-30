@@ -58,12 +58,15 @@ export const showDemo = createAction(routes.showcase.demo, async (ctx) => {
 	}
 	if (kind === "docs") return run(await import("~/app/http/controllers/demo-docs/show"), ctx);
 	if (kind === "blog") return run(await import("~/app/http/controllers/demo-blogs/show"), ctx);
+	if (kind === "personal") {
+		return run(await import("~/app/http/controllers/demo-personal/show"), ctx);
+	}
 	return defaultHandler(ctx);
 });
 
 /**
  * Takes a demo's form post: an app's action, a docs page's feedback vote, a blog's sign-up or
- * a comment on one of its posts.
+ * a comment on one of its posts, or any form a personal site's pages carry.
  * A landing keeps its forms on GET, so a post to one, like a post to a docs page other than
  * its vote, is `404`.
  */
@@ -79,6 +82,9 @@ export const submitDemo = createAction(routes.showcase.demoAction, async (ctx) =
 	}
 	if (kind === "blog" && page?.split("/").length === 2) {
 		return run(await import("~/app/http/controllers/demo-blogs/comment"), ctx);
+	}
+	if (kind === "personal") {
+		return run(await import("~/app/http/controllers/demo-personal/submit"), ctx);
 	}
 	return notFound();
 });
