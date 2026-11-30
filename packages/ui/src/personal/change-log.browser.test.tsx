@@ -98,6 +98,15 @@ describe("ChangeLog", () => {
 		expect(tag!.offsetLeft).toBeGreaterThan(date!.offsetLeft);
 	});
 
+	test("draws a rule over the first row unless --ui-change-log-top-rule drops it", () => {
+		let log = mount(400);
+		log.style.setProperty("--ui-change-log-rule-color", "black");
+		let rows = log.querySelector<HTMLElement>("[data-slot=change-log-rows]")!;
+		expect(getComputedStyle(rows).borderBlockStartStyle).toBe("solid");
+		log.style.setProperty("--ui-change-log-top-rule", "none");
+		expect(getComputedStyle(rows).borderBlockStartStyle).toBe("none");
+	});
+
 	test("keeps the date in a margin with the tag over the text in a stack", () => {
 		let [date, tag, text] = firstRow(mount(800, { layout: "stack" }));
 		expect(tag!.offsetLeft).toBe(text!.offsetLeft);

@@ -61,6 +61,8 @@ export namespace ChangeLog {
 		"--ui-change-log-rule-color"?: string;
 		/** The rule's style, such as `dotted`; `none` drops it. */
 		"--ui-change-log-rule-style"?: string;
+		/** The rule over the first row, the row rule by default; `none` drops it under a ruled heading. */
+		"--ui-change-log-top-rule"?: string;
 		/** The width of the date's column. */
 		"--ui-change-log-date-width"?: string;
 		/** The width of the tag's column in a wide `row`. */
@@ -204,7 +206,14 @@ function Rows(handle: Handle<ElementProps<"ol">>) {
 		<ol
 			data-slot="change-log-rows"
 			{...handle.props}
-			mix={[raw({ listStyle: "none", margin: 0, padding: 0, borderBlockStart: RULE })]}
+			mix={[
+				raw({
+					listStyle: "none",
+					margin: 0,
+					padding: 0,
+					borderBlockStart: `var(--ui-change-log-top-rule, ${RULE})`,
+				}),
+			]}
 		/>
 	);
 }
