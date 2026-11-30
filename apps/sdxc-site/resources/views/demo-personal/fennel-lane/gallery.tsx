@@ -10,8 +10,9 @@
 import type { Handle, RemixNode } from "remix/component";
 
 import { raw } from "@sdxc/u/general";
+import { Wall } from "@sdxc/ui/personal";
 
-import type { Album } from "~/resources/views/demo-personal/fennel-lane/things";
+import type { Album, Photo } from "~/resources/views/demo-personal/fennel-lane/things";
 
 import { DrawnPhoto } from "~/resources/views/demo-personal/fennel-lane/art";
 import { annotation, RoomPlate, Trail } from "~/resources/views/demo-personal/fennel-lane/frame";
@@ -146,12 +147,12 @@ function AlbumOnWall(handle: Handle<{ album: Album; href: string }>) {
 	};
 }
 
-/** The grid area each print shape takes in a salon hang. */
-const SPANS = {
-	wide: { "@media (min-width: 40rem)": { gridColumn: "span 2" } },
-	tall: { "@media (min-width: 40rem)": { gridRow: "span 2" } },
-	square: {},
-} as const;
+/** Where each shape of print hangs on the salon wall: wide prints across two, tall ones down two. */
+const PLACES: Record<Photo["shape"], { span: number; rows: number }> = {
+	wide: { span: 8, rows: 1 },
+	tall: { span: 4, rows: 2 },
+	square: { span: 4, rows: 1 },
+};
 
 /** One album hung salon-style: its wall text, then every print with a numbered label. */
 export function AlbumPage(handle: Handle<{ album: Album; href: (page?: string) => string }>) {
@@ -173,23 +174,17 @@ export function AlbumPage(handle: Handle<{ album: Album; href: (page?: string) =
 					</p>
 				</RoomPlate>
 				<Band label="The prints">
-					<ol
+					<Wall
+						dense
 						data-slot="fennel-lane-salon"
-						mix={[
-							raw({
-								listStyle: "none",
-								margin: 0,
-								padding: 0,
-								display: "grid",
-								gap: "2.5rem 2rem",
-								gridAutoFlow: "dense",
-								"@media (min-width: 40rem)": { gridTemplateColumns: "repeat(2, minmax(0, 1fr))" },
-								"@media (min-width: 64rem)": { gridTemplateColumns: "repeat(3, minmax(0, 1fr))" },
-							}),
-						]}
+						mix={[raw({ "--ui-wall-row-gap": "2.5rem", "--ui-wall-column-gap": "2rem" })]}
 					>
 						{album.photos.map((photo, index) => (
-							<li id={`print-${index + 1}`} mix={[raw(SPANS[photo.shape])]}>
+							<Wall.Piece
+								id={`print-${index + 1}`}
+								span={PLACES[photo.shape].span}
+								rows={PLACES[photo.shape].rows}
+							>
 								<figure mix={[raw({ margin: 0, display: "grid", gap: "0.75rem" })]}>
 									<Frame>
 										<DrawnPhoto photo={photo} palette={album.palette} label={photo.caption} />
@@ -208,9 +203,9 @@ export function AlbumPage(handle: Handle<{ album: Album; href: (page?: string) =
 										</span>
 									</figcaption>
 								</figure>
-							</li>
+							</Wall.Piece>
 						))}
-					</ol>
+					</Wall>
 					<p
 						mix={[
 							raw({

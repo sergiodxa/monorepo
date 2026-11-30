@@ -36,7 +36,7 @@ import { ChangesPage, SearchPage } from "~/resources/views/demo-personal/fennel-
 import { inlineLink, SearchBox } from "~/resources/views/demo-personal/fennel-lane/parts";
 import {
 	GuestbookPage,
-	NowPage,
+	DoorNotePage,
 	PorchPage,
 	signGuestbook,
 } from "~/resources/views/demo-personal/fennel-lane/porch";
@@ -172,7 +172,7 @@ function roomPage(
 ): Drawn | null {
 	if (item === undefined) return roomIndex(slug, context);
 	if (slug === "porch" && item === "now")
-		return { title: "The note on the door", body: <NowPage href={context.href} /> };
+		return { title: "The note on the door", body: <DoorNotePage href={context.href} /> };
 	if (slug === "porch" && item === "guestbook") {
 		return {
 			title: "The guestbook",

@@ -10,6 +10,7 @@
 import type { Handle, RemixNode } from "remix/component";
 
 import { raw } from "@sdxc/u/general";
+import { HeadingScope } from "@sdxc/ui";
 
 import type { RoomSlug } from "~/resources/views/demo-personal/fennel-lane/content";
 
@@ -92,7 +93,6 @@ export function ChangesPage(
 		let { href, query } = handle.props;
 		let only = readRoom(query);
 		let entries = CHANGES.filter((change) => only === null || change.room === only);
-		let months = [...new Set(entries.map((change) => change.date.slice(0, 7)))];
 		return (
 			<>
 				<PageHead eyebrow="Pinned to the gatepost" title="The logbook">
@@ -130,29 +130,11 @@ export function ChangesPage(
 					/>
 				</PageHead>
 				<Band label="Entries">
-					<div
-						data-slot="fennel-lane-logbook"
-						mix={[raw({ display: "grid", gap: "2.5rem", maxInlineSize: "48rem" })]}
-					>
-						{months.map((month) => (
-							<section aria-labelledby={`month-${month}`}>
-								<h2
-									id={`month-${month}`}
-									mix={[raw({ margin: 0, fontSize: "1.4rem", fontStyle: "italic" })]}
-								>
-									{new Date(`${month}-15T12:00:00Z`).toLocaleDateString("en-GB", {
-										month: "long",
-										year: "numeric",
-										timeZone: "UTC",
-									})}
-								</h2>
-								<Ledger
-									entries={entries.filter((change) => change.date.startsWith(month))}
-									href={href}
-								/>
-							</section>
-						))}
-					</div>
+					<HeadingScope level={2}>
+						<div data-slot="fennel-lane-logbook" mix={[raw({ maxInlineSize: "48rem" })]}>
+							<Ledger entries={entries} href={href} months />
+						</div>
+					</HeadingScope>
 				</Band>
 			</>
 		);

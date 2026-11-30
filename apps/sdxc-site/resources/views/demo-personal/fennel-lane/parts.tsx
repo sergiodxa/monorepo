@@ -1,5 +1,5 @@
 /**
- * Pieces several rooms of No. 9 Fennel Lane share: the logbook's ruled ledger, the reading
+ * Pieces several rooms of No. 9 Fennel Lane share: the logbook's ledger, the reading
  * column long writing is set in, the search box, and the row of filters a room narrows its
  * things by. Each is a composable part so a room can arrange them in its own way.
  *
@@ -11,101 +11,92 @@ import type { Handle, RemixNode } from "remix/component";
 
 import { raw } from "@sdxc/u/general";
 import { FilterLinks } from "@sdxc/ui";
+import { ChangeLog } from "@sdxc/ui/personal";
 
 import type { Change } from "~/resources/views/demo-personal/fennel-lane/content";
 
-import { room, shortDate } from "~/resources/views/demo-personal/fennel-lane/content";
+import { room } from "~/resources/views/demo-personal/fennel-lane/content";
 import { annotation, roomVars } from "~/resources/views/demo-personal/fennel-lane/frame";
 
 namespace Ledger {
 	export interface Props {
 		entries: readonly Change[];
 		href: (page?: string) => string;
-		/** Writes the year beside each date, for a ledger that spans more than one. */
-		years?: boolean;
+		/** Groups the entries under their month written out, for the whole logbook. */
+		months?: boolean;
 	}
 }
 
 /**
- * The logbook as a ruled ledger: the date in the margin, the room it happened in, and what
- * changed as a link to where it can be seen now.
+ * Names the month a change was made in, written out, which the whole logbook groups by.
+ *
+ * @example monthOf({ date: "2026-11-24", … }) // "November 2026"
+ */
+function monthOf(change: Change): string {
+	return new Date(`${change.date.slice(0, 7)}-15T12:00:00Z`).toLocaleDateString("en-GB", {
+		month: "long",
+		year: "numeric",
+		timeZone: "UTC",
+	});
+}
+
+/**
+ * The logbook as a ruled ledger: the date in the margin, the room it happened in keyed by the
+ * room's colour, and what changed as a link to where it can be seen now.
  */
 export function Ledger(handle: Handle<Ledger.Props>) {
 	return () => {
-		let { entries, href, years = false } = handle.props;
+		let { entries, href, months = false } = handle.props;
 		return (
-			<ol
+			<ChangeLog
+				items={entries}
+				layout="stack"
+				locale="en-GB"
+				group={months ? monthOf : undefined}
 				data-slot="fennel-lane-ledger"
 				mix={[
 					raw({
-						listStyle: "none",
-						margin: "1.25rem 0 0",
-						padding: 0,
-						borderBlockStart: "1px solid var(--ui-neutral-border-strong)",
+						marginBlockStart: months ? 0 : "1.25rem",
+						"--ui-change-log-date-width": "4.25rem",
+						"--ui-change-log-date-font-family": "var(--fl-serif)",
+						"--ui-change-log-tag-font-family": "var(--fl-sans)",
+						"--ui-change-log-text-font-family": "var(--fl-serif)",
+						"--ui-change-log-text-font-size": "1.05rem",
+						"--ui-change-log-heading-font-family": "var(--fl-serif)",
+						"--ui-change-log-heading-font-size": "1.4rem",
+						"& [data-slot='change-log-heading']": { fontStyle: "italic", fontWeight: 500 },
 					}),
 				]}
 			>
-				{entries.map((change) => {
+				{(change) => {
 					let where = room(change.room);
 					return (
-						<li
+						<ChangeLog.Row
 							mix={[
 								roomVars(where.hue),
 								raw({
-									display: "grid",
-									gridTemplateColumns: years ? "6.25rem minmax(0, 1fr)" : "4.25rem minmax(0, 1fr)",
-									gap: "0 1rem",
-									paddingBlock: "0.8rem",
-									borderBlockEnd: "1px solid var(--ui-neutral-border)",
+									"--ui-change-log-tag-color": "var(--room-accent)",
+									"--ui-change-log-tag-fg": "var(--room-ink)",
 								}),
 							]}
 						>
-							<time
-								datetime={change.date}
-								mix={[
-									raw({
-										fontFamily: "var(--fl-serif)",
-										fontVariantNumeric: "oldstyle-nums tabular-nums",
-										color: "var(--ui-neutral-fg-muted)",
-										paddingBlockStart: "0.1rem",
-									}),
-								]}
-							>
-								{shortDate(change.date)}
-								{years ? ` ${change.date.slice(0, 4)}` : ""}
-							</time>
-							<div mix={[raw({ display: "grid", gap: "0.15rem", minInlineSize: 0 })]}>
-								<span mix={[annotation(), raw({ color: "var(--room-ink)", fontSize: "0.66rem" })]}>
-									<span
-										aria-hidden="true"
-										mix={[
-											raw({
-												display: "inline-block",
-												inlineSize: "0.5rem",
-												blockSize: "0.5rem",
-												borderRadius: "50%",
-												marginInlineEnd: "0.4rem",
-												backgroundColor: "var(--room-accent)",
-											}),
-										]}
-									/>
-									{where.name}
-								</span>
-								<span
-									mix={[
-										raw({ fontFamily: "var(--fl-serif)", fontSize: "1.05rem", lineHeight: 1.45 }),
-									]}
-								>
-									{change.verb}{" "}
-									<a href={href(change.page)} mix={[inlineLink()]}>
-										{change.what}
-									</a>
-								</span>
-							</div>
-						</li>
+							<ChangeLog.Date
+								date={change.date}
+								mix={[raw({ fontSize: "1rem", fontVariantNumeric: "oldstyle-nums tabular-nums" })]}
+							/>
+							<ChangeLog.Tag mix={[raw({ fontSize: "0.66rem", letterSpacing: "0.16em" })]}>
+								{where.name}
+							</ChangeLog.Tag>
+							<ChangeLog.Text>
+								{change.verb}{" "}
+								<a href={href(change.page)} mix={[inlineLink()]}>
+									{change.what}
+								</a>
+							</ChangeLog.Text>
+						</ChangeLog.Row>
 					);
-				})}
-			</ol>
+				}}
+			</ChangeLog>
 		);
 	};
 }
@@ -124,6 +115,25 @@ export function inlineLink() {
 			outlineOffset: "2px",
 			borderRadius: "2px",
 		},
+	});
+}
+
+/**
+ * The note pinned to the door drawn in the porch's colours: yellow paper ruled in the room's
+ * line, its labels in the house's lettering and its lines in the reading serif.
+ */
+export function doorNote() {
+	return raw({
+		"--ui-now-page-note-bg": "light-dark(oklch(0.97 0.035 95), oklch(0.3 0.03 90))",
+		"--ui-now-page-note-line-color": "var(--room-line)",
+		"--ui-now-page-pin-color": "oklch(0.58 0.17 28)",
+		"--ui-now-page-label-fg": "var(--room-ink)",
+		"--ui-now-page-label-font-family": "var(--fl-sans)",
+		"--ui-now-page-label-font-size": "0.72rem",
+		"--ui-now-page-label-letter-spacing": "0.16em",
+		"--ui-now-page-text-font-family": "var(--fl-serif)",
+		"--ui-now-page-text-font-size": "1.12rem",
+		"& [data-slot='now-page-text'] > ul": { listStyleType: "disc" },
 	});
 }
 

@@ -11,6 +11,7 @@ import type { Handle } from "remix/component";
 
 import { raw } from "@sdxc/u/general";
 import { vstack } from "@sdxc/u/layout";
+import { NowPage } from "@sdxc/ui/personal";
 
 import type { RoomSlug } from "~/resources/views/demo-personal/fennel-lane/content";
 
@@ -26,7 +27,7 @@ import {
 } from "~/resources/views/demo-personal/fennel-lane/content";
 import { annotation, measure, roomVars } from "~/resources/views/demo-personal/fennel-lane/frame";
 import { HouseDrawing } from "~/resources/views/demo-personal/fennel-lane/house";
-import { Ledger } from "~/resources/views/demo-personal/fennel-lane/parts";
+import { doorNote, Ledger } from "~/resources/views/demo-personal/fennel-lane/parts";
 import {
 	ALBUMS,
 	BOXES,
@@ -175,51 +176,29 @@ export function HomePage(handle: Handle<{ href: (page?: string) => string }>) {
 						>
 							What I'm doing now
 						</SectionHeading>
-						<div
+						<NowPage
+							variant="note"
 							mix={[
+								doorNote(),
 								raw({
 									marginBlockStart: "1.25rem",
+									gap: "0.9rem",
 									padding: "1.5rem 1.5rem 1.25rem",
-									backgroundColor: "light-dark(oklch(0.97 0.035 95), oklch(0.3 0.03 90))",
-									boxShadow: "0 1px 0 var(--room-line), 0 12px 24px -16px oklch(0.3 0.05 60 / 0.5)",
-									rotate: "-0.6deg",
-									position: "relative",
-									"&::before": {
-										content: '""',
-										position: "absolute",
-										insetBlockStart: "-0.5rem",
-										insetInlineStart: "50%",
-										inlineSize: "0.9rem",
-										blockSize: "0.9rem",
-										borderRadius: "50%",
-										backgroundColor: "oklch(0.58 0.17 28)",
-										boxShadow: "0 2px 2px oklch(0.2 0.05 30 / 0.4)",
-									},
+									"--ui-now-page-note-tilt": "-0.6deg",
+									"--ui-now-page-text-font-size": "1rem",
 								}),
 							]}
 						>
-							<dl mix={[raw({ margin: 0, display: "grid", gap: "0.9rem" })]}>
-								{NOW.slice(0, 3).map((entry) => (
-									<div>
-										<dt mix={[annotation(), raw({ color: "var(--room-ink)" })]}>{entry.heading}</dt>
-										<dd
-											mix={[
-												raw({
-													margin: "0.25rem 0 0",
-													fontFamily: "var(--fl-serif)",
-													lineHeight: 1.5,
-												}),
-											]}
-										>
-											{entry.lines[0]}
-										</dd>
-									</div>
-								))}
-							</dl>
-							<a href={href("porch/now")} mix={[moreLink()]}>
-								The rest of the note <span aria-hidden="true">→</span>
-							</a>
-						</div>
+							{NOW.slice(0, 3).map((entry) => (
+								<NowPage.Row>
+									<NowPage.Label>{entry.heading}</NowPage.Label>
+									<NowPage.Text mix={[raw({ lineHeight: 1.5 })]}>{entry.lines[0]}</NowPage.Text>
+								</NowPage.Row>
+							))}
+						</NowPage>
+						<a href={href("porch/now")} mix={[moreLink()]}>
+							The rest of the note <span aria-hidden="true">→</span>
+						</a>
 					</section>
 				</div>
 			</>

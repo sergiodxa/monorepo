@@ -331,16 +331,3 @@ export function longDate(iso: string): string {
 		timeZone: "UTC",
 	});
 }
-
-/**
- * Formats an ISO date as day and short month, for ledgers and labels.
- *
- * @example shortDate("2026-11-24") // "24 Nov"
- */
-export function shortDate(iso: string): string {
-	return new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", {
-		day: "numeric",
-		month: "short",
-		timeZone: "UTC",
-	});
-}

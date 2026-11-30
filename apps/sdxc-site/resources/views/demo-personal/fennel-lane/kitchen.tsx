@@ -10,6 +10,8 @@
 import type { Handle } from "remix/component";
 
 import { raw } from "@sdxc/u/general";
+import { HeadingScope } from "@sdxc/ui";
+import { RecipeCard } from "@sdxc/ui/personal";
 
 import type { Recipe, Season } from "~/resources/views/demo-personal/fennel-lane/things";
 
@@ -34,6 +36,11 @@ function cardRuling() {
 		color: "oklch(0.24 0.02 60)",
 		boxShadow: "0 1px 0 oklch(0.2 0.02 60 / 0.15), 0 10px 22px -14px oklch(0.25 0.04 60 / 0.5)",
 	});
+}
+
+/** A section heading on the recipe card, set in the reading serif at the house's heading weight. */
+function cardHeading() {
+	return raw({ fontSize: "1.25rem", fontWeight: 500 });
 }
 
 /**
@@ -132,7 +139,7 @@ export function KitchenPage(handle: Handle<KitchenPage.Props>) {
 								>
 									{RECIPES.filter((recipe) => recipe.season === key).map((recipe) => (
 										<li>
-											<RecipeCard recipe={recipe} href={href(`kitchen/${recipe.slug}`)} />
+											<TinCard recipe={recipe} href={href(`kitchen/${recipe.slug}`)} />
 										</li>
 									))}
 								</ul>
@@ -146,7 +153,7 @@ export function KitchenPage(handle: Handle<KitchenPage.Props>) {
 }
 
 /** A recipe as a small index card in the tin: title on the red rule, what it takes underneath. */
-function RecipeCard(handle: Handle<{ recipe: Recipe; href: string }>) {
+function TinCard(handle: Handle<{ recipe: Recipe; href: string }>) {
 	return () => {
 		let { href, recipe } = handle.props;
 		return (
@@ -225,7 +232,10 @@ namespace RecipePage {
 	}
 }
 
-/** One recipe as a full index card: what to get out, what to do, and the notes from the back. */
+/**
+ * One recipe as a full index card: what to get out, what to do, and the notes from the back
+ * down its own column, then the other cards in the tin.
+ */
 export function RecipePage(handle: Handle<RecipePage.Props>) {
 	return () => {
 		let { href, recipe } = handle.props;
@@ -286,183 +296,95 @@ export function RecipePage(handle: Handle<RecipePage.Props>) {
 					</dl>
 				</RoomPlate>
 				<Band>
-					<div
-						mix={[
-							raw({
-								display: "grid",
-								gap: "2.5rem",
-								"@media (min-width: 60rem)": {
-									gridTemplateColumns: "minmax(0, 1fr) minmax(0, 20rem)",
-								},
-							}),
-						]}
-					>
-						<article
+					<HeadingScope level={2}>
+						<RecipeCard
 							data-slot="fennel-lane-recipe"
 							mix={[
-								cardRuling(),
 								raw({
-									padding: "0 clamp(1.25rem, 4vw, 2.5rem) 2rem",
-									display: "grid",
-									gap: "1.5rem 2.5rem",
-									alignContent: "start",
-									"@media (min-width: 44rem)": {
-										gridTemplateColumns: "minmax(0, 15rem) minmax(0, 1fr)",
+									"--ui-recipe-card-bg": "light-dark(oklch(0.99 0.004 95), oklch(0.93 0.01 95))",
+									"--ui-recipe-card-fg": "oklch(0.24 0.02 60)",
+									"--ui-recipe-card-accent": "oklch(0.55 0.13 25)",
+									"--ui-recipe-card-rule-color": "oklch(0.6 0.06 240 / 0.25)",
+									"--ui-recipe-card-amount-width": "5.5rem",
+									"--ui-recipe-card-title-font-family": "var(--fl-serif)",
+									"--ui-recipe-card-note-bg": "oklch(0.95 0.06 95)",
+									"--ui-recipe-card-note-font-family": "var(--fl-hand)",
+									fontFamily: "var(--fl-serif)",
+									"& [data-slot='recipe-card-amount']": { fontFamily: "var(--fl-sans)" },
+									"& [data-slot='recipe-card-note'] p": { fontSize: "1.15rem", lineHeight: 1.35 },
+									"@container ui-recipe-card (min-width: 60rem)": {
+										"& [data-slot='recipe-card-parts']": { gridTemplateRows: "auto auto auto 1fr" },
 									},
 								}),
 							]}
 						>
-							<p
+							<RecipeCard.Title mix={[raw({ fontSize: "1.6rem", fontWeight: 500 })]}>
+								{recipe.title}
+							</RecipeCard.Title>
+							<RecipeCard.Heading mix={[cardHeading()]}>Get out</RecipeCard.Heading>
+							<RecipeCard.Ingredients items={recipe.ingredients}>
+								{(ingredient) => (
+									<RecipeCard.Ingredient>
+										<RecipeCard.Amount>{ingredient.amount}</RecipeCard.Amount>
+										<span>{ingredient.item}</span>
+									</RecipeCard.Ingredient>
+								)}
+							</RecipeCard.Ingredients>
+							<RecipeCard.Heading mix={[cardHeading()]}>Then</RecipeCard.Heading>
+							<RecipeCard.Method>
+								{recipe.method.map((step) => (
+									<li>{step}</li>
+								))}
+							</RecipeCard.Method>
+							<RecipeCard.Margin
+								aria-labelledby="recipe-margin"
+								data-slot="fennel-lane-margin"
 								mix={[
-									annotation(),
 									raw({
-										gridColumn: "1 / -1",
-										margin: 0,
-										blockSize: "3.2rem",
-										display: "flex",
-										alignItems: "end",
-										paddingBlockEnd: "0.5rem",
-										boxSizing: "border-box",
-										color: "oklch(0.5 0.12 25)",
+										"@container ui-recipe-card (min-width: 60rem)": { gridRow: "2 / span 3" },
 									}),
 								]}
 							>
-								From the tin · {recipe.course}
-							</p>
-							<section aria-labelledby="recipe-ingredients">
-								<h2 id="recipe-ingredients" mix={[raw({ margin: 0, fontSize: "1.25rem" })]}>
-									Get out
-								</h2>
-								<ul
+								<h3
+									id="recipe-margin"
 									mix={[
-										raw({
-											listStyle: "none",
-											margin: "0.75rem 0 0",
-											padding: 0,
-											lineHeight: "1.6rem",
-										}),
+										annotation(),
+										raw({ margin: 0, fontFamily: "var(--fl-sans)", color: "oklch(0.5 0.12 25)" }),
 									]}
 								>
-									{recipe.ingredients.map((ingredient) => (
-										<li
-											mix={[
-												raw({
-													display: "grid",
-													gridTemplateColumns: "5.5rem minmax(0, 1fr)",
-													gap: "0.75rem",
-												}),
-											]}
-										>
-											<span mix={[raw({ fontWeight: 600, fontVariantNumeric: "tabular-nums" })]}>
-												{ingredient.amount}
-											</span>
-											<span mix={[raw({ fontFamily: "var(--fl-serif)" })]}>{ingredient.item}</span>
-										</li>
-									))}
-								</ul>
-							</section>
-							<section aria-labelledby="recipe-method">
-								<h2 id="recipe-method" mix={[raw({ margin: 0, fontSize: "1.25rem" })]}>
-									Then
-								</h2>
-								<ol
-									mix={[
-										raw({
-											margin: "0.75rem 0 0",
-											paddingInlineStart: "1.4rem",
-											fontFamily: "var(--fl-serif)",
-											lineHeight: "1.6rem",
-											"& li": { paddingInlineStart: "0.25rem" },
-											"& li::marker": { fontWeight: 700, color: "oklch(0.5 0.12 25)" },
-										}),
-									]}
-								>
-									{recipe.method.map((step) => (
-										<li>{step}</li>
-									))}
-								</ol>
-							</section>
-						</article>
-						<aside aria-labelledby="recipe-margin" data-slot="fennel-lane-margin">
-							<h2
-								id="recipe-margin"
-								mix={[
-									annotation(),
-									raw({ margin: 0, fontFamily: "var(--fl-sans)", color: "var(--room-ink)" }),
-								]}
-							>
-								On the back of the card
-							</h2>
-							<ul
-								mix={[
-									raw({
-										listStyle: "none",
-										margin: "1rem 0 0",
-										padding: 0,
-										display: "grid",
-										gap: "1rem",
-									}),
-								]}
-							>
+									On the back of the card
+								</h3>
 								{recipe.margin.map((line) => (
-									<li
-										mix={[
-											raw({
-												padding: "0.9rem 1rem",
-												backgroundColor: "light-dark(oklch(0.95 0.06 95), oklch(0.32 0.04 90))",
-												rotate: "0.6deg",
-												"&:nth-child(even)": { rotate: "-0.8deg" },
-											}),
-										]}
-									>
-										<time
-											datetime={line.date}
-											mix={[
-												annotation(),
-												raw({ display: "block", fontSize: "0.62rem", color: "var(--room-ink)" }),
-											]}
-										>
-											{longDate(line.date)}
-										</time>
-										<p
-											mix={[
-												raw({
-													margin: "0.3rem 0 0",
-													fontFamily: "var(--fl-hand)",
-													fontSize: "1.15rem",
-													lineHeight: 1.35,
-												}),
-											]}
-										>
-											{line.text}
-										</p>
-									</li>
+									<RecipeCard.Note>
+										<time datetime={line.date}>{longDate(line.date)}</time>
+										<p>{line.text}</p>
+									</RecipeCard.Note>
 								))}
-							</ul>
-							<p
-								mix={[
-									raw({
-										margin: "1.5rem 0 0",
-										fontSize: "0.9rem",
-										color: "var(--ui-neutral-fg-muted)",
-									}),
-								]}
-							>
-								Also in the tin:{" "}
-								{RECIPES.filter((other) => other.slug !== recipe.slug).map((other, index) => (
-									<>
-										{index > 0 ? ", " : ""}
-										<a
-											href={href(`kitchen/${other.slug}`)}
-											mix={[raw({ color: "var(--room-ink)", textUnderlineOffset: "0.2em" })]}
-										>
-											{other.title}
-										</a>
-									</>
-								))}
-							</p>
-						</aside>
-					</div>
+							</RecipeCard.Margin>
+						</RecipeCard>
+					</HeadingScope>
+					<p
+						mix={[
+							raw({
+								margin: "1.5rem 0 0",
+								fontSize: "0.9rem",
+								color: "var(--ui-neutral-fg-muted)",
+							}),
+						]}
+					>
+						Also in the tin:{" "}
+						{RECIPES.filter((other) => other.slug !== recipe.slug).map((other, index) => (
+							<>
+								{index > 0 ? ", " : ""}
+								<a
+									href={href(`kitchen/${other.slug}`)}
+									mix={[raw({ color: "var(--room-ink)", textUnderlineOffset: "0.2em" })]}
+								>
+									{other.title}
+								</a>
+							</>
+						))}
+					</p>
 				</Band>
 			</>
 		);

@@ -10,6 +10,7 @@
 import type { Handle } from "remix/component";
 
 import { raw } from "@sdxc/u/general";
+import { Backlinks, GrowthStage, LinkGraph } from "@sdxc/ui/blog";
 
 import type { GardenNote, Stage } from "~/resources/views/demo-personal/fennel-lane/writing";
 
@@ -124,7 +125,7 @@ export function GardenPage(handle: Handle<GardenPage.Props>) {
 										}),
 									]}
 								>
-									<StageGlyph stage={key} size={26} />
+									<GrowthStage stage={key} variant="plain" mix={[stageInk("26px")]} />
 									{STAGES[key]}
 								</h2>
 								<p
@@ -225,6 +226,14 @@ namespace GardenMap {
 	}
 }
 
+/** Every link one note makes to another, which the garden map draws as its paths. */
+const PATHS: readonly LinkGraph.Link[] = NOTES.flatMap((note) =>
+	linksFrom(note).map((target) => ({ from: note.slug, to: target.slug })),
+);
+
+/** The meadow the garden map is drawn on, a pale green ground in either scheme. */
+const MEADOW = "light-dark(oklch(0.93 0.035 128), oklch(0.26 0.03 130))";
+
 /**
  * The garden from above: every note where it is planted, a path for every link between two
  * notes, and the stage each has reached. Notes outside a chosen stage fade back.
@@ -232,111 +241,41 @@ namespace GardenMap {
 function GardenMap(handle: Handle<GardenMap.Props>) {
 	return () => {
 		let { href, stage } = handle.props;
-		let paths = NOTES.flatMap((note) =>
-			linksFrom(note)
-				.filter(
-					(target) =>
-						note.slug < target.slug || !linksFrom(target).some((back) => back.slug === note.slug),
-				)
-				.map((target) => ({ from: PLOTS[note.slug]!, to: PLOTS[target.slug]! })),
-		);
 		return (
 			<figure data-slot="fennel-lane-garden-map" mix={[raw({ margin: 0 })]}>
-				<svg
-					viewBox="0 0 600 340"
-					role="group"
+				<LinkGraph
+					items={NOTES}
+					links={PATHS}
+					idOf={(note) => note.slug}
+					positionOf={(note) => PLOTS[note.slug]}
+					width={600}
+					height={340}
 					aria-label="A map of the garden. Each note is a link; paths join notes that link to each other."
 					mix={[
 						raw({
-							display: "block",
-							inlineSize: "100%",
-							blockSize: "auto",
-							backgroundColor: "light-dark(oklch(0.93 0.035 128), oklch(0.26 0.03 130))",
-							backgroundImage: "radial-gradient(circle, var(--room-line) 1px, transparent 1.4px)",
-							backgroundSize: "14px 14px",
-							borderRadius: "0.25rem",
-							"& .fl-plot-label": {
-								fill: "var(--ui-neutral-fg-emphasis)",
-								fontFamily: "var(--fl-serif)",
-								fontSize: "15px",
-								paintOrder: "stroke",
-								stroke: "light-dark(oklch(0.93 0.035 128), oklch(0.26 0.03 130))",
-								strokeWidth: "5px",
-							},
-							"@media (max-width: 40rem)": { "& .fl-plot-label": { fontSize: "19px" } },
-							"& a": { outline: "none" },
-							"& a:is(:hover, :focus-visible) .fl-plot-ring": { opacity: 1 },
-							"& .fl-plot-ring": { opacity: 0 },
-							"& a:hover .fl-plot-label": { textDecoration: "underline" },
+							"--ui-link-graph-bg": `radial-gradient(circle, var(--room-line) 1px, transparent 1.4px) 0 0 / 14px 14px, ${MEADOW}`,
+							"--ui-link-graph-edge-color": "light-dark(oklch(0.62 0.06 70), oklch(0.5 0.04 70))",
+							"--ui-link-graph-node-bg": "light-dark(oklch(0.985 0.008 100), oklch(0.32 0.03 128))",
+							"--ui-link-graph-node-border-color": "var(--room-accent)",
+							"--ui-link-graph-label-font-family": "var(--fl-serif)",
+							"--ui-link-graph-label-halo": MEADOW,
+							"& svg": { borderRadius: "0.25rem" },
 						}),
 					]}
 				>
-					{paths.map((path) => (
-						<path
-							d={`M${path.from.x} ${path.from.y} Q${(path.from.x + path.to.x) / 2} ${(path.from.y + path.to.y) / 2 - 30} ${path.to.x} ${path.to.y}`}
-							fill="none"
-							stroke="light-dark(oklch(0.62 0.06 70), oklch(0.5 0.04 70))"
-							stroke-width="3"
-							stroke-dasharray="1 7"
-							stroke-linecap="round"
-							aria-hidden="true"
-						/>
-					))}
-					{NOTES.map((note) => {
-						let plot = PLOTS[note.slug]!;
-						let faded = stage !== null && note.stage !== stage;
-						let words = note.title.split(" ");
-						let half = Math.ceil(words.length / 2);
-						return (
-							<a
-								href={href(`garden/${note.slug}`)}
-								aria-label={`${note.title} (${STAGES[note.stage]})`}
-							>
-								<g opacity={faded ? "0.3" : "1"}>
-									<circle
-										class="fl-plot-ring"
-										cx={String(plot.x)}
-										cy={String(plot.y)}
-										r="26"
-										fill="none"
-										stroke="var(--ui-brand-ring)"
-										stroke-width="3"
-										stroke-dasharray="5 4"
-									/>
-									<circle
-										cx={String(plot.x)}
-										cy={String(plot.y)}
-										r="18"
-										fill="light-dark(oklch(0.985 0.008 100), oklch(0.32 0.03 128))"
-										stroke="var(--room-accent)"
-										stroke-width="2"
-									/>
-									<g transform={`translate(${plot.x - 11} ${plot.y - 11})`}>
-										<StageShape stage={note.stage} />
-									</g>
-									<text
-										class="fl-plot-label"
-										x={String(plot.x)}
-										y={String(plot.y + 36)}
-										text-anchor="middle"
-										aria-hidden="true"
-									>
-										{words.slice(0, half).join(" ")}
-									</text>
-									<text
-										class="fl-plot-label fl-plot-label-2"
-										x={String(plot.x)}
-										y={String(plot.y + 55)}
-										text-anchor="middle"
-										aria-hidden="true"
-									>
-										{words.slice(half).join(" ")}
-									</text>
-								</g>
-							</a>
-						);
-					})}
-				</svg>
+					{(note) => (
+						<LinkGraph.Node
+							href={href(`garden/${note.slug}`)}
+							aria-label={`${note.title} (${STAGES[note.stage]})`}
+							faded={stage !== null && note.stage !== stage}
+						>
+							<LinkGraph.Glyph>
+								<GrowthStage stage={note.stage} variant="plain" mix={[stageInk("22px")]} />
+							</LinkGraph.Glyph>
+							<LinkGraph.Label mix={[raw({ fontWeight: 400 })]}>{note.title}</LinkGraph.Label>
+						</LinkGraph.Node>
+					)}
+				</LinkGraph>
 				<figcaption
 					mix={[
 						raw({
@@ -355,51 +294,34 @@ function GardenMap(handle: Handle<GardenMap.Props>) {
 	};
 }
 
-/** The shape of a stage inside a 22 by 22 box: a sprout, a bud, or a small tree. */
-function StageShape(handle: Handle<{ stage: Stage }>) {
-	return () => {
-		let ink = "var(--room-ink)";
-		if (handle.props.stage === "seedling") {
-			return (
-				<g aria-hidden="true" fill="none" stroke={ink} stroke-width="2" stroke-linecap="round">
-					<path d="M11 20 V11" />
-					<path
-						d="M11 13 C6 13 4 9 5 6 C9 6 11 9 11 13 Z M11 11 C15 11 18 8 17 5 C13 5 11 8 11 11 Z"
-						fill="var(--room-accent)"
-					/>
-				</g>
-			);
-		}
-		if (handle.props.stage === "budding") {
-			return (
-				<g aria-hidden="true" stroke={ink} stroke-width="2" stroke-linecap="round">
-					<path d="M11 20 V12" fill="none" />
-					<path d="M11 13 C7 12 6 7 11 3 C16 7 15 12 11 13 Z" fill="var(--room-accent)" />
-					<path d="M11 17 C8 17 6 15 6 13 M11 16 C14 16 16 14 16 12" fill="none" />
-				</g>
-			);
-		}
-		return (
-			<g aria-hidden="true" stroke={ink} stroke-width="2" stroke-linejoin="round">
-				<path d="M11 2 L18 13 H14 L19 19 H3 L8 13 H4 Z" fill="var(--room-accent)" />
-				<path d="M11 19 V21" fill="none" />
-			</g>
-		);
-	};
+/**
+ * Draws a stage's glyph in the garden's own colours at a given size: the sprout, bud or tree
+ * filled in the room's accent and outlined in its ink.
+ */
+function stageInk(size: string) {
+	return raw({
+		"--ui-growth-stage-accent": "var(--room-accent)",
+		"--ui-growth-stage-ink": "var(--room-ink)",
+		"--ui-growth-stage-glyph-size": size,
+	});
 }
 
-/** A stage's shape as an inline icon beside text. */
-function StageGlyph(handle: Handle<{ stage: Stage; size: number }>) {
-	return () => (
-		<svg
-			viewBox="0 0 22 22"
-			width={String(handle.props.size)}
-			height={String(handle.props.size)}
-			aria-hidden="true"
-		>
-			<StageShape stage={handle.props.stage} />
-		</svg>
-	);
+/**
+ * A list of neighbouring notes or essays in the garden's lettering: a small-capital title in
+ * the room's ink, serif links underlined in its accent, and an italic line when it is empty.
+ */
+function neighbours() {
+	return raw({
+		"--ui-backlinks-title-fg": "var(--room-ink)",
+		"--ui-backlinks-title-font-family": "var(--fl-sans)",
+		"--ui-backlinks-title-font-size": "0.72rem",
+		"--ui-backlinks-title-letter-spacing": "0.16em",
+		"--ui-backlinks-link-font-family": "var(--fl-serif)",
+		"--ui-backlinks-link-fg": "inherit",
+		"--ui-backlinks-link-decoration-color": "var(--room-accent)",
+		"--ui-backlinks-gap": "0.6rem",
+		"& [data-slot='backlinks-empty']": { fontFamily: "var(--fl-serif)" },
+	});
 }
 
 namespace NotePage {
@@ -434,25 +356,24 @@ export function NotePage(handle: Handle<NotePage.Props>) {
 								}),
 							]}
 						>
-							<span
+							<GrowthStage
+								stage={note.stage}
 								data-slot="fennel-lane-stage"
 								mix={[
 									annotation(),
+									stageInk("18px"),
 									raw({
-										display: "inline-flex",
-										alignItems: "center",
-										gap: "0.4rem",
-										padding: "0.3rem 0.7rem 0.3rem 0.45rem",
-										borderRadius: "999px",
-										backgroundColor: "light-dark(oklch(1 0 0 / 0.6), oklch(0 0 0 / 0.25))",
-										border: "1px solid var(--room-line)",
-										color: "var(--room-ink)",
+										"--ui-growth-stage-bg": "light-dark(oklch(1 0 0 / 0.6), oklch(0 0 0 / 0.25))",
+										"--ui-growth-stage-border-color": "var(--room-line)",
+										"--ui-growth-stage-fg": "var(--room-ink)",
+										"--ui-growth-stage-font-family": "var(--fl-sans)",
+										"--ui-growth-stage-font-size": "0.72rem",
+										fontWeight: 600,
 									}),
 								]}
 							>
-								<StageGlyph stage={note.stage} size={18} />
 								{STAGES[note.stage]}
-							</span>
+							</GrowthStage>
 							<span
 								mix={[
 									raw({
@@ -505,50 +426,37 @@ export function NotePage(handle: Handle<NotePage.Props>) {
 							aria-label="Neighbouring notes"
 							mix={[raw({ display: "grid", alignContent: "start", gap: "1.75rem" })]}
 						>
-							<NoteList
-								title="Paths out of this note"
-								notes={outgoing}
-								href={href}
-								empty="No paths out yet."
-							/>
-							<div data-slot="fennel-lane-backlinks">
-								<NoteList
-									title="Linked from"
-									notes={incoming}
-									href={href}
-									empty="Nothing links here yet. It is a quiet corner."
-								/>
-							</div>
+							<Backlinks
+								items={outgoing}
+								renderItem={(other) => <Neighbour note={other} href={href} />}
+								mix={[neighbours()]}
+							>
+								<Backlinks.Title>Paths out of this note</Backlinks.Title>
+								<Backlinks.Empty>No paths out yet.</Backlinks.Empty>
+							</Backlinks>
+							<Backlinks
+								items={incoming}
+								renderItem={(other) => <Neighbour note={other} href={href} />}
+								data-slot="fennel-lane-backlinks"
+								mix={[neighbours()]}
+							>
+								<Backlinks.Title>Linked from</Backlinks.Title>
+								<Backlinks.Empty>Nothing links here yet. It is a quiet corner.</Backlinks.Empty>
+							</Backlinks>
 							{essays.length === 0 ? null : (
-								<div>
-									<h2
-										mix={[
-											annotation(),
-											raw({ margin: 0, fontFamily: "var(--fl-sans)", color: "var(--room-ink)" }),
-										]}
-									>
-										Grew into essays
-									</h2>
-									<ul
-										mix={[
-											raw({
-												listStyle: "none",
-												margin: "0.6rem 0 0",
-												padding: 0,
-												display: "grid",
-												gap: "0.5rem",
-											}),
-										]}
-									>
-										{essays.map((essay) => (
-											<li mix={[raw({ fontFamily: "var(--fl-serif)", lineHeight: 1.4 })]}>
-												<a href={href(`study/${essay.slug}`)} mix={[inlineLink()]}>
-													{essay.title}
-												</a>
-											</li>
-										))}
-									</ul>
-								</div>
+								<Backlinks
+									items={essays}
+									renderItem={(essay) => (
+										<Backlinks.Item>
+											<Backlinks.Link href={href(`study/${essay.slug}`)}>
+												{essay.title}
+											</Backlinks.Link>
+										</Backlinks.Item>
+									)}
+									mix={[neighbours()]}
+								>
+									<Backlinks.Title>Grew into essays</Backlinks.Title>
+								</Backlinks>
 							)}
 						</aside>
 					</div>
@@ -558,77 +466,15 @@ export function NotePage(handle: Handle<NotePage.Props>) {
 	};
 }
 
-namespace NoteList {
-	export interface Props {
-		title: string;
-		notes: readonly GardenNote[];
-		href: (page?: string) => string;
-		/** What the list says when no note is in it. */
-		empty: string;
-	}
-}
-
-/** A titled list of garden notes, each with its stage, or a line saying there are none. */
-function NoteList(handle: Handle<NoteList.Props>) {
+/** A neighbouring note in a list beside the one being read: its stage, then its title. */
+function Neighbour(handle: Handle<{ note: GardenNote; href: (page?: string) => string }>) {
 	return () => {
-		let { empty, href, notes, title } = handle.props;
+		let { href, note } = handle.props;
 		return (
-			<div>
-				<h2
-					mix={[
-						annotation(),
-						raw({ margin: 0, fontFamily: "var(--fl-sans)", color: "var(--room-ink)" }),
-					]}
-				>
-					{title}
-				</h2>
-				{notes.length === 0 ? (
-					<p
-						mix={[
-							raw({
-								margin: "0.6rem 0 0",
-								fontStyle: "italic",
-								fontFamily: "var(--fl-serif)",
-								color: "var(--ui-neutral-fg-muted)",
-							}),
-						]}
-					>
-						{empty}
-					</p>
-				) : (
-					<ul
-						mix={[
-							raw({
-								listStyle: "none",
-								margin: "0.6rem 0 0",
-								padding: 0,
-								display: "grid",
-								gap: "0.6rem",
-							}),
-						]}
-					>
-						{notes.map((other) => (
-							<li
-								mix={[
-									raw({
-										display: "grid",
-										gridTemplateColumns: "1.25rem minmax(0, 1fr)",
-										gap: "0.5rem",
-										alignItems: "start",
-										fontFamily: "var(--fl-serif)",
-										lineHeight: 1.4,
-									}),
-								]}
-							>
-								<StageGlyph stage={other.stage} size={20} />
-								<a href={href(`garden/${other.slug}`)} mix={[inlineLink()]}>
-									{other.title}
-								</a>
-							</li>
-						))}
-					</ul>
-				)}
-			</div>
+			<Backlinks.Item>
+				<GrowthStage stage={note.stage} variant="plain" mix={[stageInk("20px")]} />
+				<Backlinks.Link href={href(`garden/${note.slug}`)}>{note.title}</Backlinks.Link>
+			</Backlinks.Item>
 		);
 	};
 }
