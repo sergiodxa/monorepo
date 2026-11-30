@@ -7,12 +7,14 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, RemixNode } from "remix/component";
+import type { Handle } from "remix/component";
 
 import { raw } from "@sdxc/u/general";
 import { vstack } from "@sdxc/u/layout";
 import { media } from "@sdxc/u/responsive";
-import { Rating } from "@sdxc/ui";
+import { HeadingScope, Rating } from "@sdxc/ui";
+import { CatalogueCard } from "@sdxc/ui/personal";
+import { Bookshelf } from "@sdxc/ui/reading";
 
 import type { Book } from "~/resources/views/demo-personal/hesper-vane/data";
 import type { View } from "~/resources/views/demo-personal/hesper-vane/view";
@@ -37,75 +39,6 @@ import {
 } from "~/resources/views/demo-personal/hesper-vane/frame";
 import { Trail } from "~/resources/views/demo-personal/hesper-vane/pages/library";
 import { Prose } from "~/resources/views/demo-personal/hesper-vane/prose";
-
-/** The height a row of spines stands in, ledge included; every spine is shorter. */
-const ROW = 228;
-
-/** The ledge's thickness under each row. */
-const LEDGE = 9;
-
-namespace Bookshelf {
-	export interface Props {
-		/** The shelf's accessible name. */
-		label: string;
-		children: RemixNode;
-		slot?: string;
-	}
-
-	export interface BookProps {
-		children: RemixNode;
-	}
-}
-
-/**
- * A shelf of standing books on a wooden ledge. Rows wrap on narrow screens and each row gets
- * its own ledge, because the ledge is painted on a repeating background the rows align to.
- */
-export function Bookshelf(handle: Handle<Bookshelf.Props>) {
-	return () => {
-		let { children, label, slot } = handle.props;
-		return (
-			<ul
-				aria-label={label}
-				data-slot={slot}
-				mix={[
-					raw({
-						listStyle: "none",
-						margin: "0",
-						padding: "0 0.75rem",
-						display: "flex",
-						flexWrap: "wrap",
-						alignItems: "flex-end",
-						columnGap: "3px",
-						rowGap: "0",
-						backgroundImage: `repeating-linear-gradient(to bottom, transparent 0 ${ROW - LEDGE}px, color-mix(in oklch, var(--hv-ink) 72%, oklch(0.5 0.08 55)) ${ROW - LEDGE}px ${ROW - 2}px, color-mix(in oklch, var(--hv-ink) 30%, transparent) ${ROW - 2}px ${ROW}px)`,
-					}),
-				]}
-			>
-				{children}
-			</ul>
-		);
-	};
-}
-
-/** One standing place on the shelf, as tall as a row so the next row lands on its ledge. */
-Bookshelf.Book = function BookshelfBook(handle: Handle<Bookshelf.BookProps>) {
-	return () => (
-		<li
-			mix={[
-				raw({
-					blockSize: `${ROW}px`,
-					display: "flex",
-					alignItems: "flex-end",
-					paddingBlockEnd: `${LEDGE}px`,
-					boxSizing: "border-box",
-				}),
-			]}
-		>
-			{handle.props.children}
-		</li>
-	);
-};
 
 namespace ReadingRoomPage {
 	export interface Props {
@@ -143,7 +76,10 @@ export function ReadingRoomPage(handle: Handle<ReadingRoomPage.Props>) {
 								>
 									{shelf.description}
 								</p>
-								<Bookshelf label={shelf.title} slot={index === 1 ? "hesper-vane-shelf" : undefined}>
+								<Bookshelf
+									aria-label={shelf.title}
+									data-slot={index === 1 ? "hesper-vane-shelf" : undefined}
+								>
 									{shelf.books.map((slug) => {
 										let book = findBook(slug);
 										return book === null ? null : (
@@ -264,7 +200,9 @@ export function BookPage(handle: Handle<BookPage.Props>) {
 						items={[{ label: "Reading room", href: siteHref("reading") }, { label: book.title }]}
 					/>
 					<div mix={[raw({ paddingBlock: "2.5rem" })]}>
-						<CatalogueCard book={book} shelf={shelf?.title ?? "Unshelved"} />
+						<HeadingScope level={2}>
+							<BookCard book={book} shelf={shelf?.title ?? "Unshelved"} />
+						</HeadingScope>
 					</div>
 					{book.review === undefined ? (
 						<p mix={[raw({ textAlign: "center", fontStyle: "italic", color: "var(--hv-soft)" })]}>
@@ -323,7 +261,7 @@ export function BookPage(handle: Handle<BookPage.Props>) {
 	};
 }
 
-namespace CatalogueCard {
+namespace BookCard {
 	export interface Props {
 		book: Book;
 		shelf: string;
@@ -331,10 +269,10 @@ namespace CatalogueCard {
 }
 
 /**
- * A library catalogue card, typed: surname first, the title, the facts, the shelf it is on,
- * and the note in the author's hand. Ruled like the real thing, with a red margin line.
+ * A book's catalogue card, typed: surname first, the title, the facts, the shelf it is on,
+ * and the note in the author's hand.
  */
-export function CatalogueCard(handle: Handle<CatalogueCard.Props>) {
+function BookCard(handle: Handle<BookCard.Props>) {
 	return () => {
 		let { book, shelf } = handle.props;
 		let names = book.author.split(" ");
@@ -342,74 +280,19 @@ export function CatalogueCard(handle: Handle<CatalogueCard.Props>) {
 		let given = names.slice(0, -1).join(" ");
 		let call = `${surname.slice(0, 3).toUpperCase()} ${book.year % 100}·${book.pages}`;
 		return (
-			<div
-				data-slot="hesper-vane-card"
-				mix={[
-					raw({
-						position: "relative",
-						maxInlineSize: "34rem",
-						marginInline: "auto",
-						padding: "1.25rem 1.5rem 1.5rem 3.5rem",
-						backgroundColor: "color-mix(in oklch, var(--hv-paper) 90%, oklch(0.85 0.06 85))",
-						backgroundImage:
-							"linear-gradient(to right, transparent 2.75rem, color-mix(in oklch, var(--hv-accent) 55%, transparent) 2.75rem 2.82rem, transparent 2.82rem), repeating-linear-gradient(to bottom, transparent 0 1.6rem, color-mix(in oklch, var(--hv-rule) 80%, transparent) 1.6rem calc(1.6rem + 1px))",
-						backgroundPosition: "0 0, 0 1.25rem",
-						boxShadow:
-							"0 1px 2px oklch(0.2 0.02 60 / 0.15), 0 8px 20px -14px oklch(0.2 0.02 60 / 0.5)",
-						borderRadius: "3px",
-						fontFamily: "ui-monospace, 'SF Mono', Menlo, 'Courier New', monospace",
-						fontSize: "0.875rem",
-						lineHeight: "1.6rem",
-					}),
-				]}
-			>
-				<span
-					aria-hidden="true"
-					mix={[
-						raw({
-							position: "absolute",
-							insetBlockEnd: "0.75rem",
-							insetInlineStart: "50%",
-							inlineSize: "1rem",
-							blockSize: "1rem",
-							marginInlineStart: "-0.5rem",
-							borderRadius: "50%",
-							backgroundColor: "var(--hv-paper)",
-							boxShadow: "inset 0 1px 2px oklch(0 0 0 / 0.25)",
-						}),
-					]}
-				/>
-				<p
-					mix={[
-						raw({ margin: "0", display: "flex", justifyContent: "space-between", gap: "1rem" }),
-					]}
-				>
+			<CatalogueCard data-slot="hesper-vane-card" mix={[raw({ marginInline: "auto" })]}>
+				<CatalogueCard.Call>
 					<span>{call}</span>
 					<span>{shelf}</span>
-				</p>
-				<p mix={[raw({ margin: "0" })]}>
+				</CatalogueCard.Call>
+				<CatalogueCard.Heading>
 					{surname.toUpperCase()}, {given}.
-				</p>
-				<p mix={[raw({ margin: "0", paddingInlineStart: "2ch" })]}>
+				</CatalogueCard.Heading>
+				<CatalogueCard.Body>
 					{book.title}. {book.year}. {book.pages} pp.
-				</p>
-				{book.note === undefined ? null : (
-					<p
-						mix={[
-							raw({
-								margin: "1.6rem 0 0",
-								fontFamily: "var(--hv-sans), sans-serif",
-								fontStyle: "italic",
-								fontSize: "1.0625rem",
-								color: "var(--hv-accent)",
-								lineHeight: "1.6rem",
-							}),
-						]}
-					>
-						{book.note}
-					</p>
-				)}
-			</div>
+				</CatalogueCard.Body>
+				{book.note === undefined ? null : <CatalogueCard.Note>{book.note}</CatalogueCard.Note>}
+			</CatalogueCard>
 		);
 	};
 }

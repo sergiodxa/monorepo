@@ -12,7 +12,7 @@ import type { Handle } from "remix/component";
 import { raw } from "@sdxc/u/general";
 import { vstack } from "@sdxc/u/layout";
 import { media } from "@sdxc/u/responsive";
-import { when } from "@sdxc/u/state";
+import { NowPage as NowList } from "@sdxc/ui/personal";
 
 import type { View } from "~/resources/views/demo-personal/hesper-vane/view";
 
@@ -27,7 +27,7 @@ import {
 	smallCaps,
 } from "~/resources/views/demo-personal/hesper-vane/frame";
 import { Prose } from "~/resources/views/demo-personal/hesper-vane/prose";
-import { ReaderSettings } from "~/resources/views/demo-personal/hesper-vane/reader";
+import { SettingsForm } from "~/resources/views/demo-personal/hesper-vane/reader";
 import { SERIF } from "~/resources/views/demo-personal/hesper-vane/theme";
 
 /** When the Now page was last rewritten. */
@@ -195,40 +195,16 @@ export function NowPage(handle: Handle<NowPage.Props>) {
 						title="What this winter is for"
 						dek="A page I rewrite when things change, rather than a post. The old versions are not kept; that is rather the point."
 					/>
-					<dl
-						data-slot="hesper-vane-now"
-						mix={[
-							raw({ margin: "0", display: "grid", borderBlockStart: "1px solid var(--hv-rule)" }),
-							when(
-								"& > div",
-								raw({
-									display: "grid",
-									gap: "0.375rem",
-									paddingBlock: "1.375rem",
-									borderBlockEnd: "1px solid var(--hv-rule)",
-								}),
-							),
-							media(
-								"(min-width: 40rem)",
-								when("& > div", raw({ gridTemplateColumns: "8rem minmax(0, 1fr)", gap: "2rem" })),
-							),
-							when("& dt", [
-								smallCaps(),
-								raw({ color: "var(--hv-accent)", paddingBlockStart: "0.125rem" }),
-							]),
-							when(
-								"& dd",
-								raw({ margin: "0", fontSize: "1.1875rem", lineHeight: "1.6", textWrap: "pretty" }),
-							),
-						]}
-					>
+					<NowList data-slot="hesper-vane-now">
 						{rows.map((row) => (
-							<div>
-								<dt>{row.label}</dt>
-								<dd>{row.text}</dd>
-							</div>
+							<NowList.Row>
+								<NowList.Label mix={[smallCaps(), raw({ paddingBlockStart: "0.125rem" })]}>
+									{row.label}
+								</NowList.Label>
+								<NowList.Text>{row.text}</NowList.Text>
+							</NowList.Row>
 						))}
-					</dl>
+					</NowList>
 					<p
 						mix={[raw({ marginBlockStart: "2rem", fontStyle: "italic", color: "var(--hv-soft)" })]}
 					>
@@ -272,7 +248,7 @@ export function SettingsPage(handle: Handle<SettingsPage.Props>) {
 							),
 						]}
 					>
-						<ReaderSettings
+						<SettingsForm
 							prefs={view.prefs}
 							action={siteHref("settings")}
 							saved={view.saved === "reader"}

@@ -138,6 +138,72 @@ export function setCookie(name: string, value: string, path: string): string {
 }
 
 /**
+ * The kit's colour roles drawn from a pinned paper, so the package components on a page take
+ * the paper's ink, rules and cinnabar too; a theme-led paper already derives its colours from
+ * these roles and leaves them alone.
+ */
+const KIT_ON_PAPER: Record<string, string> = {
+	"--ui-bg": "var(--hv-paper)",
+	"--ui-fg": "var(--hv-ink)",
+	"--ui-neutral-fg-emphasis": "var(--hv-ink)",
+	"--ui-neutral-fg-muted": "var(--hv-soft)",
+	"--ui-neutral-border": "var(--hv-rule)",
+	"--ui-neutral-border-strong": "var(--hv-soft)",
+	"--ui-neutral-bg-tint": "var(--hv-wash)",
+	"--ui-neutral-bg-tint-hover": "var(--hv-wash)",
+	"--ui-brand-fg": "var(--hv-accent)",
+	"--ui-brand-ring": "var(--hv-accent)",
+	"--ui-brand-bg-solid": "var(--hv-accent)",
+	"--ui-brand-border-strong": "color-mix(in oklch, var(--hv-accent) 70%, var(--hv-paper))",
+};
+
+/**
+ * How the kit's reading and personal parts are drawn in this house, set once on the page so
+ * every one of them inherits it: cinnabar marks, ruled contents, typed cards on paper-toned
+ * stock, dotted logs and a dark ledge under the shelves.
+ */
+export const KIT_LOOK: Record<string, string> = {
+	"--ui-reading-progress-color": "var(--hv-accent)",
+	"--ui-progress-track-current": "var(--hv-ink)",
+	"--ui-progress-track-read": "color-mix(in oklch, var(--hv-accent) 70%, var(--hv-paper))",
+	"--ui-progress-track-hover": "var(--hv-accent)",
+	"--ui-progress-track-caption-fg": "var(--hv-soft)",
+	"--ui-serial-contents-mark-color": "var(--hv-accent)",
+	"--ui-reader-settings-option-checked": "var(--hv-accent)",
+	"--ui-reader-settings-legend-fg": "var(--hv-soft)",
+	"--ui-bookshelf-row": "228px",
+	"--ui-bookshelf-ledge": "9px",
+	"--ui-bookshelf-ledge-color": "color-mix(in oklch, var(--hv-ink) 72%, oklch(0.5 0.08 55))",
+	"--ui-bookshelf-ledge-edge": "color-mix(in oklch, var(--hv-ink) 30%, transparent)",
+	"--ui-book-prose-drop-cap-color": "var(--hv-accent)",
+	"--ui-book-prose-break-color": "var(--hv-accent)",
+	"--ui-book-prose-quote-rule": "var(--hv-rule)",
+	"--ui-catalogue-card-bg": "color-mix(in oklch, var(--hv-paper) 90%, oklch(0.85 0.06 85))",
+	"--ui-catalogue-card-fg": "var(--hv-ink)",
+	"--ui-catalogue-card-rule-color": "color-mix(in oklch, var(--hv-rule) 80%, transparent)",
+	"--ui-catalogue-card-accent": "var(--hv-accent)",
+	"--ui-catalogue-card-note-font-family": "var(--hv-sans), sans-serif",
+	"--ui-catalogue-card-hole-bg": "var(--hv-paper)",
+	"--ui-margin-entry-rule-color": "var(--hv-rule)",
+	"--ui-margin-entry-label-fg": "var(--hv-accent)",
+	"--ui-margin-entry-date-fg": "var(--hv-soft)",
+	"--ui-change-log-rule-style": "dotted",
+	"--ui-change-log-rule-color": "var(--hv-rule)",
+	"--ui-change-log-date-width": "7.5rem",
+	"--ui-change-log-tag-width": "9rem",
+	"--ui-change-log-date-fg": "var(--hv-soft)",
+	"--ui-change-log-tag-fg": "var(--hv-accent)",
+	"--ui-now-page-rule-color": "var(--hv-rule)",
+	"--ui-now-page-label-width": "8rem",
+	"--ui-now-page-label-fg": "var(--hv-accent)",
+	"--ui-now-page-label-font-size": "1em",
+	"--ui-now-page-label-font-weight": "400",
+	"--ui-now-page-label-letter-spacing": "0.09em",
+	"--ui-now-page-label-text-transform": "none",
+	"--ui-now-page-text-font-size": "1.1875rem",
+};
+
+/**
  * The colours a paper paints with. `auto` leans on the theme's own light and dark roles; the
  * others pin their colours, so a reader who picks sepia at midnight gets sepia.
  */
@@ -151,6 +217,7 @@ export function paperTokens(paper: ReaderPrefs["paper"]): Record<string, string>
 			"--hv-rule": "oklch(0.85 0.017 76)",
 			"--hv-accent": "oklch(0.5 0.15 30)",
 			colorScheme: "light",
+			...KIT_ON_PAPER,
 		};
 	}
 	if (paper === "sepia") {
@@ -162,6 +229,7 @@ export function paperTokens(paper: ReaderPrefs["paper"]): Record<string, string>
 			"--hv-rule": "oklch(0.8 0.045 72)",
 			"--hv-accent": "oklch(0.47 0.13 33)",
 			colorScheme: "light",
+			...KIT_ON_PAPER,
 		};
 	}
 	if (paper === "dark") {
@@ -173,6 +241,7 @@ export function paperTokens(paper: ReaderPrefs["paper"]): Record<string, string>
 			"--hv-rule": "oklch(0.34 0.014 62)",
 			"--hv-accent": "oklch(0.74 0.12 38)",
 			colorScheme: "dark",
+			...KIT_ON_PAPER,
 		};
 	}
 	return {

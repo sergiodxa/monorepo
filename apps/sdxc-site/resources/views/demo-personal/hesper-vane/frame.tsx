@@ -19,6 +19,7 @@ import type { ReaderPrefs } from "~/resources/views/demo-personal/hesper-vane/th
 import DemoTheme from "~/resources/components/demo-theme";
 import {
 	BRAND,
+	KIT_LOOK,
 	NEUTRAL,
 	paperTokens,
 	SANS,
@@ -122,6 +123,7 @@ export function Frame(handle: Handle<Frame.Props>) {
 						vstack({ gap: 0, align: "stretch" }),
 						raw({
 							...paperTokens(prefs.paper),
+							...KIT_LOOK,
 							flex: "1 0 auto",
 							minBlockSize: "100dvh",
 							backgroundColor: "var(--hv-paper)",

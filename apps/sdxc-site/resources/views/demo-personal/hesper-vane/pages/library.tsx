@@ -14,6 +14,7 @@ import { hstack, vstack } from "@sdxc/u/layout";
 import { media } from "@sdxc/u/responsive";
 import { when } from "@sdxc/u/state";
 import { Breadcrumbs, FilterLinks, Pager } from "@sdxc/ui";
+import { ProgressTrack, ReadingProgress, SerialContents } from "@sdxc/ui/reading";
 
 import type { Chapter, Part, Story } from "~/resources/views/demo-personal/hesper-vane/data";
 import type { View } from "~/resources/views/demo-personal/hesper-vane/view";
@@ -41,13 +42,7 @@ import {
 	Tags,
 } from "~/resources/views/demo-personal/hesper-vane/frame";
 import { Prose } from "~/resources/views/demo-personal/hesper-vane/prose";
-import {
-	ChapterIndex,
-	PlaceForm,
-	ReaderSettings,
-	ReadingProgress,
-	StoryPosition,
-} from "~/resources/views/demo-personal/hesper-vane/reader";
+import { PlaceForm, SettingsForm } from "~/resources/views/demo-personal/hesper-vane/reader";
 
 /** A story's address. */
 export function storyHref(story: Story): string {
@@ -633,39 +628,18 @@ function OrderSwitch(handle: Handle<OrderSwitch.Props>) {
 		);
 		return (
 			<div mix={[vstack({ gap: 2, align: "start" }), raw({ marginBlockEnd: "2rem" })]}>
-				<nav aria-label="Order of the contents" data-slot="hesper-vane-order">
-					<ul
-						mix={[
-							raw({
-								listStyle: "none",
-								margin: "0",
-								padding: "0",
-								display: "flex",
-								flexWrap: "wrap",
-								gap: "0.25rem 1.5rem",
-							}),
-						]}
-					>
-						<li>
-							<a
-								href={storyHref(story)}
-								aria-current={published ? undefined : "page"}
-								mix={[orderLink()]}
-							>
-								Reading order
-							</a>
-						</li>
-						<li>
-							<a
-								href={`${storyHref(story)}?order=published`}
-								aria-current={published ? "page" : undefined}
-								mix={[orderLink()]}
-							>
-								Order of publication
-							</a>
-						</li>
-					</ul>
-				</nav>
+				<SerialContents.OrderSwitch
+					aria-label="Order of the contents"
+					data-slot="hesper-vane-order"
+					order={published ? "published" : "reading"}
+				>
+					<SerialContents.OrderLink value="reading" href={storyHref(story)}>
+						Reading order
+					</SerialContents.OrderLink>
+					<SerialContents.OrderLink value="published" href={`${storyHref(story)}?order=published`}>
+						Order of publication
+					</SerialContents.OrderLink>
+				</SerialContents.OrderSwitch>
 				<p
 					mix={[
 						raw({
@@ -685,25 +659,6 @@ function OrderSwitch(handle: Handle<OrderSwitch.Props>) {
 	};
 }
 
-/** A switch link: small capitals, the current order underlined in cinnabar. */
-function orderLink() {
-	return [
-		quietLink(),
-		smallCaps(),
-		raw({ color: "var(--hv-soft)", fontSize: "1.0625rem" }),
-		when(
-			"&[aria-current=page]",
-			raw({
-				color: "var(--hv-ink)",
-				textDecoration: "underline",
-				textDecorationColor: "var(--hv-accent)",
-				textDecorationThickness: "2px",
-				textUnderlineOffset: "0.4em",
-			}),
-		),
-	];
-}
-
 namespace Contents {
 	export interface Props {
 		story: Story;
@@ -711,40 +666,71 @@ namespace Contents {
 	}
 }
 
+/** A line of the contents: a chapter where it reads, or the one still to come at the end. */
+type ContentsItem =
+	| { kind: "chapter"; chapter: Chapter; part: Part; index: number }
+	| { kind: "forthcoming"; part: Part; label: string; title: string; expected: string };
+
+/** Every line of a story's contents in reading order, the forthcoming chapter last. */
+function contentsItems(story: Story): ContentsItem[] {
+	let items: ContentsItem[] = readingOrder(story).map((entry) => ({ kind: "chapter", ...entry }));
+	let last = story.parts.at(-1);
+	if (story.forthcoming !== undefined && last !== undefined) {
+		items.push({ kind: "forthcoming", part: last, ...story.forthcoming });
+	}
+	return items;
+}
+
 /** The contents in the story's order, grouped into its parts, with what is still to come. */
 function ReadingContents(handle: Handle<Contents.Props>) {
 	return () => {
 		let { story, view } = handle.props;
 		return (
-			<ChapterIndex slot="hesper-vane-contents">
-				{story.parts.map((part, partIndex) => (
-					<ChapterIndex.Part label={part.label} title={part.title}>
-						{part.chapters.map((chapter) => (
-							<ChapterIndex.Entry
-								href={chapterHref(story, chapter)}
-								label={chapter.label}
-								title={chapter.title}
-								tone={chapter.placement === undefined ? "default" : "aside"}
-								marked={view.place?.story === story.slug && view.place.chapter === chapter.slug}
-								meta={`${formatDate(chapter.published, "short")} · ${readingMinutes(chapter.body)} min`}
-								note={
-									chapter.placement === undefined
-										? undefined
-										: `Out of order on purpose. ${chapter.placement}`
-								}
-							/>
-						))}
-						{story.forthcoming !== undefined && partIndex === story.parts.length - 1 ? (
-							<ChapterIndex.Entry
-								label={story.forthcoming.label}
-								title={story.forthcoming.title}
-								tone="forthcoming"
-								meta={`expected ${formatDate(story.forthcoming.expected, "short")}`}
-							/>
-						) : null}
-					</ChapterIndex.Part>
-				))}
-			</ChapterIndex>
+			<SerialContents
+				data-slot="hesper-vane-contents"
+				items={contentsItems(story)}
+				partOf={(item) => item.part}
+				renderPart={(part) => (
+					<SerialContents.Part>
+						<SerialContents.PartLabel>{part.label}</SerialContents.PartLabel>
+						{part.title}
+					</SerialContents.Part>
+				)}
+			>
+				{(item) => {
+					if (item.kind === "forthcoming") {
+						return (
+							<SerialContents.Entry tone="forthcoming">
+								<SerialContents.Label>{item.label}</SerialContents.Label>
+								<SerialContents.Title>{item.title}</SerialContents.Title>
+								<SerialContents.Meta>
+									expected {formatDate(item.expected, "short")}
+								</SerialContents.Meta>
+							</SerialContents.Entry>
+						);
+					}
+					let { chapter } = item;
+					return (
+						<SerialContents.Entry
+							tone={chapter.placement === undefined ? "default" : "aside"}
+							marked={view.place?.story === story.slug && view.place.chapter === chapter.slug}
+						>
+							<SerialContents.Label>{chapter.label}</SerialContents.Label>
+							<SerialContents.Title href={chapterHref(story, chapter)}>
+								{chapter.title}
+							</SerialContents.Title>
+							<SerialContents.Meta>
+								{formatDate(chapter.published, "short")} · {readingMinutes(chapter.body)} min
+							</SerialContents.Meta>
+							{chapter.placement === undefined ? null : (
+								<SerialContents.Note>
+									Out of order on purpose. {chapter.placement}
+								</SerialContents.Note>
+							)}
+						</SerialContents.Entry>
+					);
+				}}
+			</SerialContents>
 		);
 	};
 }
@@ -755,31 +741,43 @@ function PublishedContents(handle: Handle<Contents.Props>) {
 		let { story, view } = handle.props;
 		let reading = readingOrder(story);
 		return (
-			<ChapterIndex slot="hesper-vane-contents">
-				<ChapterIndex.Part label="As published" title="From the first instalment to the newest">
-					{publicationOrder(story).map((entry, index) => {
+			<div data-slot="hesper-vane-contents" mix={[vstack({ gap: 3, align: "stretch" })]}>
+				<SerialContents.Part>
+					<SerialContents.PartLabel>As published</SerialContents.PartLabel>
+					From the first instalment to the newest
+				</SerialContents.Part>
+				<SerialContents
+					items={reading}
+					order="published"
+					publishedOf={(entry) => entry.chapter.published}
+				>
+					{(entry, index) => {
 						let before = reading[entry.index - 1]?.chapter;
 						let moved = entry.index !== index;
 						return (
-							<ChapterIndex.Entry
-								href={chapterHref(story, entry.chapter)}
-								label={`${formatDate(entry.chapter.published)} · ${entry.part.label}`}
-								title={`${entry.chapter.label}: ${entry.chapter.title}`}
+							<SerialContents.Entry
 								tone={moved ? "aside" : "default"}
 								marked={
 									view.place?.story === story.slug && view.place.chapter === entry.chapter.slug
 								}
-								meta={`No. ${index + 1}`}
-								note={
-									moved && before !== undefined
-										? `Reads after ${before.label}, “${before.title}”.`
-										: undefined
-								}
-							/>
+							>
+								<SerialContents.Label>
+									{formatDate(entry.chapter.published)} · {entry.part.label}
+								</SerialContents.Label>
+								<SerialContents.Title href={chapterHref(story, entry.chapter)}>
+									{entry.chapter.label}: {entry.chapter.title}
+								</SerialContents.Title>
+								<SerialContents.Meta>No. {index + 1}</SerialContents.Meta>
+								{moved && before !== undefined ? (
+									<SerialContents.Note>
+										Reads after {before.label}, “{before.title}”.
+									</SerialContents.Note>
+								) : null}
+							</SerialContents.Entry>
 						);
-					})}
-				</ChapterIndex.Part>
-			</ChapterIndex>
+					}}
+				</SerialContents>
+			</div>
 		);
 	};
 }
@@ -821,16 +819,22 @@ export function ChapterPage(handle: Handle<ChapterPage.Props>) {
 								{ label: chapter.label },
 							]}
 						/>
-						<StoryPosition current={position + 1} total={order.length} noun={noun}>
-							{order.map((step, index) => (
-								<StoryPosition.Step
-									href={chapterHref(story, step.chapter)}
-									label={`${step.chapter.label}: ${step.chapter.title}`}
-									current={index === position}
-									read={index < position}
-								/>
-							))}
-						</StoryPosition>
+						<ProgressTrack aria-label="Your place in the story" data-slot="hesper-vane-position">
+							<ProgressTrack.Caption mix={[smallCaps()]}>
+								{position + 1} of {order.length} {noun}, in reading order
+							</ProgressTrack.Caption>
+							<ProgressTrack.Steps>
+								{order.map((step, index) => (
+									<ProgressTrack.Step
+										href={chapterHref(story, step.chapter)}
+										title={`${step.chapter.label}: ${step.chapter.title}`}
+										current={index === position}
+									>
+										{step.chapter.label}: {step.chapter.title}
+									</ProgressTrack.Step>
+								))}
+							</ProgressTrack.Steps>
+						</ProgressTrack>
 						<div
 							mix={[
 								vstack({ gap: 2, align: "center" }),
@@ -931,7 +935,7 @@ export function ChapterPage(handle: Handle<ChapterPage.Props>) {
 									}),
 								]}
 							>
-								<ReaderSettings prefs={view.prefs} action={here} saved={view.saved === "reader"} />
+								<SettingsForm prefs={view.prefs} action={here} saved={view.saved === "reader"} />
 							</div>
 						</details>
 					</header>
@@ -1055,12 +1059,11 @@ export function Trail(handle: Handle<Trail.Props>) {
 				{handle.props.items.map((item) => (
 					<Breadcrumbs.Item>
 						{item.href === undefined ? (
-							<span
-								aria-current="page"
-								mix={[raw({ paddingInline: "0.375rem", color: "var(--hv-ink)" })]}
+							<Breadcrumbs.Current
+								mix={[raw({ fontSize: "inherit", fontWeight: "400", color: "var(--hv-ink)" })]}
 							>
 								{item.label}
-							</span>
+							</Breadcrumbs.Current>
 						) : (
 							<Breadcrumbs.Link href={item.href} mix={[raw({ color: "var(--hv-soft)" })]}>
 								{item.label}

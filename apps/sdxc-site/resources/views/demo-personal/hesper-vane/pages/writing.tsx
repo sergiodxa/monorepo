@@ -13,6 +13,7 @@ import { raw } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
 import { media } from "@sdxc/u/responsive";
 import { Pager } from "@sdxc/ui";
+import { ReadingProgress } from "@sdxc/ui/reading";
 
 import type { Essay, ShortStory } from "~/resources/views/demo-personal/hesper-vane/data";
 import type { View } from "~/resources/views/demo-personal/hesper-vane/view";
@@ -38,7 +39,6 @@ import {
 } from "~/resources/views/demo-personal/hesper-vane/frame";
 import { Trail } from "~/resources/views/demo-personal/hesper-vane/pages/library";
 import { Prose } from "~/resources/views/demo-personal/hesper-vane/prose";
-import { ReadingProgress } from "~/resources/views/demo-personal/hesper-vane/reader";
 
 namespace ShortFictionPage {
 	export interface Props {

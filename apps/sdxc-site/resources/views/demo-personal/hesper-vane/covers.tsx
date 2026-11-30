@@ -9,7 +9,7 @@
 
 import type { Handle } from "remix/component";
 
-import { raw } from "@sdxc/u/general";
+import { BookCover, Bookshelf } from "@sdxc/ui/reading";
 
 import type { Book, CoverDesign } from "~/resources/views/demo-personal/hesper-vane/data";
 
@@ -36,31 +36,15 @@ export function Cover(handle: Handle<Cover.Props>) {
 	return () => {
 		let { design, label, slot } = handle.props;
 		return (
-			<svg
-				viewBox="0 0 200 300"
-				role={label === undefined ? undefined : "img"}
-				aria-label={label}
-				aria-hidden={label === undefined ? "true" : undefined}
-				data-slot={slot}
-				mix={[
-					raw({
-						display: "block",
-						inlineSize: "100%",
-						blockSize: "auto",
-						aspectRatio: "2 / 3",
-						boxShadow:
-							"0 1px 1px oklch(0.2 0.02 60 / 0.18), 0 10px 24px -12px oklch(0.2 0.02 60 / 0.45)",
-						borderRadius: "1px 3px 3px 1px",
-					}),
-				]}
-			>
-				{design === "weir" ? <WeirArt /> : null}
-				{design === "meridian" ? <MeridianArt /> : null}
-				{design === "moths" ? <MothsArt /> : null}
-				{design === "bell" ? <BellArt /> : null}
-				{design === "lighthouse" ? <LighthouseArt /> : null}
-				<rect x="0" y="0" width="6" height="300" fill="oklch(0 0 0 / 0.14)" />
-			</svg>
+			<BookCover aria-label={label} data-slot={slot}>
+				<svg viewBox="0 0 200 300" aria-hidden="true">
+					{design === "weir" ? <WeirArt /> : null}
+					{design === "meridian" ? <MeridianArt /> : null}
+					{design === "moths" ? <MothsArt /> : null}
+					{design === "bell" ? <BellArt /> : null}
+					{design === "lighthouse" ? <LighthouseArt /> : null}
+				</svg>
+			</BookCover>
 		);
 	};
 }
@@ -456,77 +440,17 @@ namespace Spine {
 export function Spine(handle: Handle<Spine.Props>) {
 	return () => {
 		let { book, href } = handle.props;
-		let lightness = Number(/oklch\(([\d.]+)/.exec(book.cloth)?.[1] ?? "0.5");
-		let ink = lightness > 0.66 ? "oklch(0.22 0.02 60)" : "oklch(0.96 0.012 85)";
-		let width = `${Math.round(30 + book.pages / 14)}px`;
-		let height = `${200 - (book.year - 2017) * 5 + (book.pages % 17)}px`;
-		let face = (
-			<span
-				mix={[
-					raw({
-						display: "flex",
-						alignItems: "center",
-						justifyContent: "space-between",
-						writingMode: "vertical-rl",
-						inlineSize: height,
-						blockSize: width,
-						boxSizing: "border-box",
-						paddingBlock: "0.25rem",
-						paddingInline: "0.875rem 0.625rem",
-						backgroundColor: book.cloth,
-						backgroundImage:
-							"linear-gradient(90deg, oklch(1 0 0 / 0.08), transparent 22%, transparent 78%, oklch(0 0 0 / 0.16))",
-						color: ink,
-						borderRadius: "2px 2px 1px 1px",
-						boxShadow: "inset 0 0 0 1px oklch(0 0 0 / 0.08)",
-						fontSize: "0.8125rem",
-						lineHeight: "1.1",
-						whiteSpace: "nowrap",
-						overflow: "hidden",
-					}),
-				]}
-			>
-				<span mix={[raw({ overflow: "hidden", textOverflow: "ellipsis" })]}>{book.title}</span>
-				<span
-					mix={[
-						raw({
-							fontSize: "0.625rem",
-							letterSpacing: "0.12em",
-							textTransform: "uppercase",
-							opacity: "0.8",
-							marginBlockStart: "0.75rem",
-						}),
-					]}
-				>
-					{book.author.split(" ").at(-1)}
-				</span>
-			</span>
-		);
-		if (href === undefined) return face;
 		return (
-			<a
+			<Bookshelf.Spine
 				href={href}
-				aria-label={`${book.title} by ${book.author}`}
-				mix={[
-					raw({
-						display: "block",
-						color: "inherit",
-						textDecoration: "none",
-						transition: "translate 160ms ease-out",
-					}),
-					raw({
-						"&:hover": { translate: "0 -6px" },
-						"&:focus-visible": {
-							outline: "2px solid var(--hv-accent)",
-							outlineOffset: "3px",
-							translate: "0 -6px",
-						},
-						"@media (prefers-reduced-motion: reduce)": { transition: "none" },
-					}),
-				]}
+				aria-label={href === undefined ? undefined : `${book.title} by ${book.author}`}
+				cloth={book.cloth}
+				height={`${200 - (book.year - 2017) * 5 + (book.pages % 17)}px`}
+				thickness={`${Math.round(30 + book.pages / 14)}px`}
 			>
-				{face}
-			</a>
+				<span>{book.title}</span>
+				<span>{book.author.split(" ").at(-1)}</span>
+			</Bookshelf.Spine>
 		);
 	};
 }

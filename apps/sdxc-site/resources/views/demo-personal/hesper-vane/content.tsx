@@ -7,8 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { RemixOptions } from "@sdxc/markdown/remix";
-import type { Handle, RemixNode } from "remix/component";
+import type { Handle } from "remix/component";
 
 import { Markdown } from "@sdxc/markdown";
 import { toRemix } from "@sdxc/markdown/remix";
@@ -65,38 +64,6 @@ export function opening(name: string): string {
 		.trim();
 }
 
-namespace PlainHeading {
-	export interface Props {
-		[key: string]: unknown;
-		children?: RemixNode;
-		level: number;
-	}
-}
-
-/**
- * A heading with no styling of its own, so the setting around it (a book page, an article)
- * decides its size and face.
- */
-function PlainHeading(handle: Handle<PlainHeading.Props>) {
-	return () => {
-		let { children, level } = handle.props;
-		if (level <= 2) return <h2>{children}</h2>;
-		if (level === 3) return <h3>{children}</h3>;
-		return <h4>{children}</h4>;
-	};
-}
-
-/** A section break with no rule of its own; the setting draws it as an asterism. */
-function PlainBreak() {
-	return () => <hr />;
-}
-
-/** Long text renders through plain elements, every style coming from its setting. */
-const PLAIN_COMPONENTS: NonNullable<RemixOptions["components"]> = {
-	heading: PlainHeading,
-	thematicBreak: PlainBreak,
-};
-
 namespace Body {
 	export interface Props {
 		/** The path under `content/` without its extension. */
@@ -105,13 +72,13 @@ namespace Body {
 }
 
 /**
- * A body's Markdown as plain elements, styled by whatever wraps it: the chapter reader sets
- * them as a book page, the essay page as an article.
+ * A body's Markdown as elements with no look of their own, styled by whatever wraps it: the
+ * chapter reader sets them as a book page, the essay page as an article.
  */
 export function Body(handle: Handle<Body.Props>) {
 	return () => {
 		let parsed = Markdown.parse(source(handle.props.name));
 		if (isFailure(parsed)) return null;
-		return toRemix(parsed.data.document, { components: PLAIN_COMPONENTS });
+		return toRemix(parsed.data.document, { unstyled: true });
 	};
 }

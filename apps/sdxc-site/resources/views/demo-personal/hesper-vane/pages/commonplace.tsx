@@ -11,7 +11,7 @@ import type { Handle } from "remix/component";
 
 import { raw } from "@sdxc/u/general";
 import { vstack } from "@sdxc/u/layout";
-import { media } from "@sdxc/u/responsive";
+import { MarginEntry } from "@sdxc/ui/reading";
 
 import type { Note } from "~/resources/views/demo-personal/hesper-vane/data";
 import type { View } from "~/resources/views/demo-personal/hesper-vane/view";
@@ -79,64 +79,26 @@ namespace Entry {
 	}
 }
 
-/** One commonplace entry: the margin with its date and kind, and the entry set by its kind. */
+/** One commonplace entry: the margin with its kind and date, and the entry set by its kind. */
 export function Entry(handle: Handle<Entry.Props>) {
 	return () => {
 		let { linked = false, note } = handle.props;
 		let date = formatDate(note.date, "short");
 		return (
-			<article
-				mix={[
-					raw({
-						display: "grid",
-						gap: "0.5rem",
-						paddingBlock: "1.75rem",
-						borderBlockEnd: "1px solid var(--hv-rule)",
-					}),
-					media(
-						"(min-width: 40rem)",
-						raw({ gridTemplateColumns: "8.5rem minmax(0, 1fr)", gap: "2rem" }),
-					),
-				]}
-			>
-				<p
-					mix={[
-						vstack({ gap: 0, align: "start" }),
-						raw({ margin: "0", paddingBlockStart: "0.25rem" }),
-					]}
-				>
-					<span mix={[smallCaps(), raw({ color: "var(--hv-accent)" })]}>
-						{KIND_LABELS[note.kind]}
-					</span>
-					{linked ? (
-						<a
-							href={siteHref(`commonplace/${note.slug}`)}
-							mix={[
-								quietLink(),
-								raw({
-									fontSize: "0.9375rem",
-									color: "var(--hv-soft)",
-									fontVariantNumeric: "oldstyle-nums",
-								}),
-							]}
-						>
-							{date}
-						</a>
-					) : (
-						<span
-							mix={[
-								raw({
-									fontSize: "0.9375rem",
-									color: "var(--hv-soft)",
-									fontVariantNumeric: "oldstyle-nums",
-								}),
-							]}
-						>
-							{date}
-						</span>
-					)}
-				</p>
-				<div mix={[vstack({ gap: 2, align: "start" })]}>
+			<MarginEntry>
+				<MarginEntry.Margin>
+					<MarginEntry.Label mix={[smallCaps()]}>{KIND_LABELS[note.kind]}</MarginEntry.Label>
+					<MarginEntry.Date date={note.date}>
+						{linked ? (
+							<a href={siteHref(`commonplace/${note.slug}`)} mix={[quietLink()]}>
+								{date}
+							</a>
+						) : (
+							date
+						)}
+					</MarginEntry.Date>
+				</MarginEntry.Margin>
+				<MarginEntry.Body mix={[raw({ alignItems: "start" })]}>
 					<h2
 						mix={[
 							raw({ margin: "0", fontWeight: "400", fontSize: "1.3125rem", lineHeight: "1.3" }),
@@ -178,8 +140,8 @@ export function Entry(handle: Handle<Entry.Props>) {
 							— {note.source}
 						</p>
 					)}
-				</div>
-			</article>
+				</MarginEntry.Body>
+			</MarginEntry>
 		);
 	};
 }

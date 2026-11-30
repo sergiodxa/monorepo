@@ -12,6 +12,8 @@ import type { Handle } from "remix/component";
 import { raw } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
 import { media } from "@sdxc/u/responsive";
+import { ChangeLog } from "@sdxc/ui/personal";
+import { Bookshelf } from "@sdxc/ui/reading";
 
 import type { View } from "~/resources/views/demo-personal/hesper-vane/view";
 
@@ -44,7 +46,6 @@ import {
 	smallCaps,
 } from "~/resources/views/demo-personal/hesper-vane/frame";
 import { chapterHref, storyHref } from "~/resources/views/demo-personal/hesper-vane/pages/library";
-import { Bookshelf } from "~/resources/views/demo-personal/hesper-vane/pages/reading";
 
 namespace HomePage {
 	export interface Props {
@@ -507,7 +508,7 @@ function Nightstand() {
 						),
 					]}
 				>
-					<Bookshelf label={shelf.title}>
+					<Bookshelf aria-label={shelf.title}>
 						{[...shelf.books, ...(SHELVES[2]?.books.slice(0, 3) ?? [])].map((slug) => {
 							let book = findBook(slug);
 							return book === null ? null : (
@@ -643,56 +644,48 @@ function Lately() {
 				mix={[raw({ paddingBlockStart: "clamp(3.5rem, 8vw, 5rem)" })]}
 			>
 				<SectionHeading id="hv-lately">Lately, around the house</SectionHeading>
-				<ol
+				<ChangeLog
+					items={changes}
 					data-slot="hesper-vane-lately"
-					mix={[raw({ listStyle: "none", margin: "0", padding: "0" })]}
+					style={{ "--ui-change-log-top-rule": "none" }}
 				>
-					{changes.map((change) => (
-						<li
-							mix={[
-								raw({
-									display: "grid",
-									gap: "0.125rem",
-									paddingBlock: "0.75rem",
-									borderBlockEnd: "1px dotted var(--hv-rule)",
-								}),
-								media(
-									"(min-width: 40rem)",
-									raw({
-										gridTemplateColumns: "7.5rem 9rem minmax(0, 1fr)",
-										gap: "1.5rem",
-										alignItems: "baseline",
-									}),
-								),
-							]}
-						>
-							<span
-								mix={[
-									raw({
-										fontSize: "0.9375rem",
-										color: "var(--hv-soft)",
-										fontVariantNumeric: "oldstyle-nums tabular-nums",
-									}),
-								]}
+					{(change) => (
+						<ChangeLog.Row>
+							<ChangeLog.Date
+								date={change.date}
+								mix={[raw({ fontVariantNumeric: "oldstyle-nums tabular-nums" })]}
 							>
 								{formatDate(change.date, "short")}
-							</span>
-							<span mix={[smallCaps(), raw({ color: "var(--hv-accent)", fontSize: "0.9375rem" })]}>
-								{change.room}
-							</span>
-							<span>
+							</ChangeLog.Date>
+							<ChangeLog.Tag mix={[changeTag()]}>{change.room}</ChangeLog.Tag>
+							<ChangeLog.Text
+								mix={[raw({ fontSize: "inherit", "& a": { textDecorationLine: "none" } })]}
+							>
 								<a href={change.href} mix={[quietLink(), raw({ fontStyle: "italic" })]}>
 									{change.title}
 								</a>
 								<span mix={[raw({ color: "var(--hv-soft)" })]}> · {change.text}</span>
-							</span>
-						</li>
-					))}
-				</ol>
+							</ChangeLog.Text>
+						</ChangeLog.Row>
+					)}
+				</ChangeLog>
 				<div mix={[raw({ paddingBlockStart: "3rem" })]}>
 					<Fleuron />
 				</div>
 			</section>
 		);
 	};
+}
+
+/** A room's name in the log as the rest of the house sets labels: small capitals, no dot. */
+function changeTag() {
+	return [
+		smallCaps(),
+		raw({
+			fontSize: "0.9375rem",
+			fontWeight: "400",
+			textTransform: "none",
+			"&::before": { content: "none" },
+		}),
+	];
 }
