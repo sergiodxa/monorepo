@@ -144,6 +144,28 @@ function addressOf(slug: string, shot: CaseStudyShot): string {
 	return `${base}${rest}`;
 }
 
+/**
+ * Scrolls a highlighted element down until the crop above it clears any fixed or sticky bar
+ * pinned at the top of the viewport, so a target taller than the window keeps its own top
+ * edge in the shot. Runs in the page.
+ *
+ * @param context The margin the crop keeps above the element.
+ */
+function clearStickyHeader(element: Element, context: number): void {
+	let top = element.getBoundingClientRect().top;
+	let cover = 0;
+	for (let node of document.elementsFromPoint(window.innerWidth / 2, 1)) {
+		for (let current: Element | null = node; current !== null; current = current.parentElement) {
+			let position = getComputedStyle(current).position;
+			if (position !== "fixed" && position !== "sticky") continue;
+			let rect = current.getBoundingClientRect();
+			if (rect.top <= 1) cover = Math.max(cover, rect.bottom);
+		}
+	}
+	let overlap = cover - (top - context);
+	if (cover > 0 && overlap > 0) window.scrollBy(0, -overlap);
+}
+
 /** Opens the shot's page, runs its click, and writes the viewport or the highlighted crop to `path`. */
 async function capture(page: Page, slug: string, shot: CaseStudyShot, path: string): Promise<void> {
 	/** A live site that keeps a connection open never goes idle, so its `load` event is enough. */
@@ -168,6 +190,7 @@ async function capture(page: Page, slug: string, shot: CaseStudyShot, path: stri
 
 	let target = page.locator(shot.highlight).first();
 	await target.scrollIntoViewIfNeeded();
+	await target.evaluate(clearStickyHeader, CONTEXT);
 	await page.waitForTimeout(300);
 	let box = await target.boundingBox();
 	if (box === null) throw new Error(`${shot.highlight} is not visible`);
