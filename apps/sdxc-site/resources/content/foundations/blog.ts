@@ -16,7 +16,7 @@ const BLOG: Foundations = {
 	importPath: "@sdxc/ui/blog",
 	source: "ui/src/blog/post-entry.tsx",
 	intro: [
-		"The parts a blog is built from: entries in a stream, a byline, tags and a tag cloud, a series, an archive, sidebar widgets, an author card, a sign-up form and the page a post reads in.",
+		"The parts a blog is built from: entries in a stream, a byline, tags and a tag cloud, a series, an archive, sidebar widgets, an author card, a sign-up form, a comment thread and the page a post reads in.",
 		"They take plain values, so posts can come from Markdown, a database or a CMS, and they draw on the server as links and forms that work with script off.",
 	],
 	reachFor: [
@@ -562,6 +562,52 @@ const BLOG: Foundations = {
 					name: "--ui-archive-list-scroll-margin",
 					default: "1rem",
 					controls: "How far a jumped-to group heading clears the top.",
+				},
+			],
+		},
+		{
+			title: "Comments",
+			lead: "Set on a `CommentThread`; every list of replies inside it reads the same values.",
+			variables: [
+				{
+					name: "--ui-comment-thread-gap",
+					default: "1.5rem",
+					controls: "The space between two comments in one list.",
+				},
+				{
+					name: "--ui-comment-thread-comment-gap",
+					default: "0.5rem",
+					controls: "The space between a comment's parts.",
+				},
+				{
+					name: "--ui-comment-thread-rule-color",
+					default: "neutral border",
+					controls: "The rule down the start of every list of replies.",
+				},
+				{
+					name: "--ui-comment-thread-indent",
+					default: "1rem",
+					controls: "How far a list of replies sits past its rule.",
+				},
+				{
+					name: "--ui-comment-thread-author-bg",
+					default: "brand tint",
+					controls: "The surface of a comment by the post's author.",
+				},
+				{
+					name: "--ui-comment-thread-author-rule-color",
+					default: "brand solid",
+					controls: "The leading rule of the author's comment; `transparent` hides it.",
+				},
+				{
+					name: "--ui-comment-thread-author-padding",
+					default: "0.75rem 1rem",
+					controls: "The padding of the author's comment.",
+				},
+				{
+					name: "--ui-comment-thread-body-font-family",
+					default: "inherit",
+					controls: "The typeface comment bodies are set in.",
 				},
 			],
 		},

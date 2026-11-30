@@ -9,7 +9,7 @@
 
 import type { Handle, RemixNode } from "remix/component";
 
-import { HouseIcon, RssIcon, SearchIcon } from "@sdxc/icons";
+import { HouseIcon, RssIcon, SearchIcon, ShuffleIcon } from "@sdxc/icons";
 import { fg } from "@sdxc/u/color";
 import { raw } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
@@ -27,6 +27,7 @@ import {
 	ABOUT_PAGE,
 	ARCHIVE_PAGE,
 	FEED_PAGE,
+	RANDOM_PAGE,
 	SEARCH_PAGE,
 	SUBSCRIBE_PAGE,
 	TAGS_PAGE,
@@ -335,7 +336,7 @@ function HomeLink(handle: Handle<HomeLink.Props>) {
 	};
 }
 
-/** Search and the feed, as icon links beside the sign-up. */
+/** Search, a random post and the feed, as icon links beside the sign-up. */
 function NavTools(handle: Handle<ContextProps.Props>) {
 	return () => {
 		let { href, site } = handle.props.context;
@@ -343,6 +344,9 @@ function NavTools(handle: Handle<ContextProps.Props>) {
 			<div mix={[hstack({ gap: 1, align: "center" })]}>
 				<a href={href(SEARCH_PAGE)} aria-label={`Search ${site.name}`} mix={[iconLink()]}>
 					<SearchIcon size={18} aria-hidden="true" />
+				</a>
+				<a href={href(RANDOM_PAGE)} aria-label="Read a random post" mix={[iconLink()]}>
+					<ShuffleIcon size={18} aria-hidden="true" />
 				</a>
 				<a href={href(FEED_PAGE)} aria-label="RSS feed" mix={[iconLink()]}>
 					<RssIcon size={18} aria-hidden="true" />

@@ -58,6 +58,8 @@ import {
 	TAGS_PAGE,
 } from "~/resources/views/demo-blogs";
 import { PostBody, PostDate } from "~/resources/views/demo-blogs/parts";
+import { Comments } from "~/resources/views/demo-blogs/saltbox/comments";
+import { columnOf, previousIssue } from "~/resources/views/demo-blogs/saltbox/community";
 import {
 	REPLY_EMAIL,
 	SaltboxShell,
@@ -68,6 +70,7 @@ import {
 	EntryList,
 	EntryMeta,
 	eyebrow,
+	eyebrowText,
 	FilterLabel,
 	filterLook,
 	kindLabel,
@@ -316,6 +319,8 @@ function PostPage(handle: Handle<PostPage.Props>) {
 							</div>
 						) : null}
 
+						{columnOf(post) ? <ColumnBox view={view} context={context} /> : null}
+
 						<PostLead view={view} context={context} />
 
 						<PostBody document={view.article.document} />
@@ -331,7 +336,7 @@ function PostPage(handle: Handle<PostPage.Props>) {
 
 /**
  * What closes a post: its tags and permalink, the author box, the previous and next posts,
- * related posts, and the reply-by-email note that stands where comments would.
+ * related posts, and the comments with the form to add one.
  */
 function PostFooter(handle: Handle<PostPage.Props>) {
 	return () => {
@@ -394,7 +399,7 @@ function PostFooter(handle: Handle<PostPage.Props>) {
 
 				{view.related.length > 0 ? <RelatedPosts posts={view.related} context={context} /> : null}
 
-				<CommentsClosed title={post.title} />
+				<Comments post={post} context={context} commented={view.commented} />
 			</div>
 		);
 	};
@@ -424,7 +429,7 @@ function PostHeader(handle: Handle<PostPage.Props>) {
 		let layout = layoutOf(context, post);
 		return (
 			<div mix={[vstack({ gap: 3, align: "stretch" })]}>
-				<p mix={[eyebrow(), fg("brand")]}>{kindLabel(context, post)}</p>
+				<p mix={[eyebrow(), fg("brand")]}>{eyebrowText(context, post)}</p>
 				<h1
 					mix={[
 						m(0),
@@ -539,6 +544,47 @@ function PostLead(handle: Handle<PostPage.Props>) {
 				]}
 			>
 				{post.description}
+			</p>
+		);
+	};
+}
+
+/**
+ * What a column's issue says before its body: the column it belongs to, how often it runs,
+ * and a link back to the issue before it.
+ */
+function ColumnBox(handle: Handle<PostPage.Props>) {
+	return () => {
+		let { context, view } = handle.props;
+		let { post } = view.article;
+		let column = columnOf(post);
+		if (column === null) return null;
+		let previous = previousIssue(context.posts, post);
+		return (
+			<p
+				data-slot="column-box"
+				mix={[
+					m(0),
+					text("sm"),
+					fg("neutral"),
+					leading("relaxed"),
+					raw({
+						paddingInlineStart: "1rem",
+						borderInlineStart: "4px solid var(--ui-brand-bg-solid)",
+						fontFamily: "var(--ui-font-sans)",
+					}),
+				]}
+			>
+				<strong mix={[fg("neutral.emphasis")]}>{column.name}</strong> is a short list of what I read
+				that week, out every other Friday. This is issue {column.issue}.
+				{previous ? (
+					<>
+						{" "}
+						<a href={context.href(previous.path)} mix={[textLink()]}>
+							Read issue {column.issue - 1} <span aria-hidden="true">→</span>
+						</a>
+					</>
+				) : null}
 			</p>
 		);
 	};
@@ -721,50 +767,6 @@ function RelatedPosts(handle: Handle<RelatedPosts.Props>) {
 						))}
 					</ul>
 				</HeadingScope>
-			</section>
-		);
-	};
-}
-
-namespace CommentsClosed {
-	export interface Props {
-		title: string;
-	}
-}
-
-/** Where a comment form would be: comments are closed, and a reply goes by email instead. */
-function CommentsClosed(handle: Handle<CommentsClosed.Props>) {
-	return () => {
-		let subject = encodeURIComponent(`Re: ${handle.props.title}`);
-		return (
-			<section
-				aria-labelledby="comments-title"
-				data-slot="comments-closed"
-				mix={[
-					vstack({ gap: 2, align: "stretch" }),
-					raw({
-						padding: "1.25rem",
-						border: "1px dashed var(--ui-neutral-border-hover)",
-						borderRadius: "var(--ui-radius-lg)",
-					}),
-				]}
-			>
-				<h2
-					id="comments-title"
-					mix={[m(0), raw({ fontSize: "1.0625rem" }), fg("neutral.emphasis")]}
-				>
-					Comments are closed
-				</h2>
-				<p mix={[m(0), fg("neutral"), leading("relaxed")]}>
-					Have a correction or a question?{" "}
-					<a
-						href={`mailto:${REPLY_EMAIL}?subject=${subject}`}
-						mix={[textLink(), weight("semibold")]}
-					>
-						Reply by email
-					</a>{" "}
-					and I'll answer, and fix the post if I got something wrong.
-				</p>
 			</section>
 		);
 	};

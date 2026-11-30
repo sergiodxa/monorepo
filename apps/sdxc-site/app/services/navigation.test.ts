@@ -143,6 +143,7 @@ describe("namespace groups", () => {
 			"ArticleLayout",
 			"AuthorCard",
 			"BlogMasthead",
+			"CommentThread",
 			"LinkHost",
 			"NewsletterForm",
 			"PostByline",

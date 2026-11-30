@@ -1,7 +1,7 @@
 /**
- * Saltbox's sidebar widgets: search, the author, recent posts, categories with counts, a
- * tag cloud sized by use, archives by month and the ways to subscribe. Each is a titled
- * section, so the sidebar reads as a list of landmarks a reader can skip between.
+ * Saltbox's sidebar widgets: search, the author, the most read posts, recent comments,
+ * categories with counts, a tag cloud sized by use, archives by month, a blogroll and the
+ * ways to subscribe. Each is a titled section, so the sidebar reads as landmarks.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,14 +9,15 @@
 
 import type { Handle } from "remix/component";
 
-import { MailIcon, RssIcon } from "@sdxc/icons";
+import { MailIcon, MessageSquareIcon, RssIcon } from "@sdxc/icons";
+import { visuallyHidden } from "@sdxc/u/a11y";
 import { fg } from "@sdxc/u/color";
 import { listStyle, raw } from "@sdxc/u/general";
 import { gap, hstack, vstack } from "@sdxc/u/layout";
 import { m, p } from "@sdxc/u/size";
 import { hover } from "@sdxc/u/state";
 import { leading, text, weight } from "@sdxc/u/typography";
-import { LinkButton } from "@sdxc/ui";
+import { LinkButton, RankedList } from "@sdxc/ui";
 import { AuthorCard, TagCloud, Widget } from "@sdxc/ui/blog";
 
 import type { DemoBlogContext } from "~/resources/views/demo-blogs";
@@ -29,11 +30,16 @@ import {
 	SUBSCRIBE_PAGE,
 	TAGS_PAGE,
 } from "~/resources/views/demo-blogs";
-import { PostDate } from "~/resources/views/demo-blogs/parts";
+import {
+	BLOGROLL,
+	mostRead,
+	readsOf,
+	recentComments,
+} from "~/resources/views/demo-blogs/saltbox/community";
 import { SearchForm, textLink } from "~/resources/views/demo-blogs/saltbox/parts";
 
-/** How many posts the Recent posts widget lists. */
-const RECENT_COUNT = 5;
+/** How many entries the Most read and Recent comments widgets list. */
+const LIST_COUNT = 5;
 
 namespace ContextProps {
 	export interface Props {
@@ -49,10 +55,12 @@ export function StandardSidebar(handle: Handle<ContextProps.Props>) {
 			<>
 				<SearchWidget context={context} />
 				<AboutWidget context={context} />
-				<RecentWidget context={context} />
+				<PopularWidget context={context} />
+				<RecentCommentsWidget context={context} />
 				<CategoriesWidget context={context} />
 				<TagCloudWidget context={context} />
 				<ArchivesWidget context={context} />
+				<BlogrollWidget />
 				<SubscribeWidget context={context} />
 			</>
 		);
@@ -114,21 +122,60 @@ export function AboutWidget(handle: Handle<ContextProps.Props>) {
 	};
 }
 
-/** The newest posts by title and date. */
-export function RecentWidget(handle: Handle<ContextProps.Props>) {
+/** The posts read most, ranked, each with its read count. */
+export function PopularWidget(handle: Handle<ContextProps.Props>) {
 	return () => {
 		let { href, posts } = handle.props.context;
 		return (
-			<Widget data-slot="recent-widget">
-				<Widget.Heading>Recent posts</Widget.Heading>
-				<ul mix={[m(0), p(0), listStyle(), vstack({ gap: 3, align: "stretch" })]}>
-					{posts.slice(0, RECENT_COUNT).map((post) => (
-						<li key={post.path} mix={[vstack({ gap: 0, align: "stretch" })]}>
-							<a href={href(post.path)} mix={[textLink(), leading("snug"), weight("medium")]}>
+			<Widget data-slot="popular-widget">
+				<Widget.Heading>Most read</Widget.Heading>
+				<RankedList
+					mix={[
+						raw({
+							"--ui-ranked-list-number-fg": "var(--ui-brand-fg)",
+						}),
+					]}
+				>
+					{mostRead(posts, LIST_COUNT).map((post) => (
+						<RankedList.Item key={post.path}>
+							<RankedList.Label href={href(post.path)} mix={[textLink(), weight("medium")]}>
 								{post.title}
-							</a>
-							<span mix={[text("xs"), fg("neutral.muted")]}>
-								<PostDate date={post.date} style="long" />
+							</RankedList.Label>
+							<RankedList.Value>
+								{readsOf(post).toLocaleString("en-US")}
+								<span mix={[visuallyHidden()]}> reads</span>
+							</RankedList.Value>
+						</RankedList.Item>
+					))}
+				</RankedList>
+			</Widget>
+		);
+	};
+}
+
+/**
+ * The newest comments across the blog as "Name on Post", each linking straight to the
+ * comment, so a reader can follow a conversation from any page.
+ */
+export function RecentCommentsWidget(handle: Handle<ContextProps.Props>) {
+	return () => {
+		let { href, posts } = handle.props.context;
+		return (
+			<Widget data-slot="recent-comments-widget">
+				<Widget.Heading>Recent comments</Widget.Heading>
+				<ul mix={[m(0), p(0), listStyle(), vstack({ gap: 3, align: "stretch" })]}>
+					{recentComments(posts, LIST_COUNT).map(({ comment, post }) => (
+						<li key={comment.id} mix={[hstack({ gap: 2, align: "start" })]}>
+							<MessageSquareIcon
+								size={16}
+								aria-hidden="true"
+								mix={[fg("neutral.muted"), raw({ flexShrink: 0, marginBlockStart: "0.2rem" })]}
+							/>
+							<span mix={[text("sm"), fg("neutral"), leading("snug")]}>
+								<span mix={[weight("semibold"), fg("neutral.emphasis")]}>{comment.author}</span> on{" "}
+								<a href={`${href(post.path)}#${comment.id}`} mix={[textLink()]}>
+									{post.title}
+								</a>
 							</span>
 						</li>
 					))}
@@ -289,6 +336,25 @@ export function monthName(month: string): string {
 		year: "numeric",
 		timeZone: "UTC",
 	});
+}
+
+/** The blogs the author reads, each with a few words on what it covers. */
+export function BlogrollWidget() {
+	return () => (
+		<Widget data-slot="blogroll-widget">
+			<Widget.Heading>Blogroll</Widget.Heading>
+			<ul mix={[m(0), p(0), listStyle(), vstack({ gap: 3, align: "stretch" })]}>
+				{BLOGROLL.map((entry) => (
+					<li key={entry.href} mix={[vstack({ gap: 0, align: "stretch" })]}>
+						<a href={entry.href} rel="noreferrer" mix={[textLink(), weight("medium")]}>
+							{entry.name}
+						</a>
+						<span mix={[text("xs"), fg("neutral.muted")]}>{entry.about}</span>
+					</li>
+				))}
+			</ul>
+		</Widget>
+	);
 }
 
 /** The newsletter and the RSS feed, the two ways to hear about new posts. */

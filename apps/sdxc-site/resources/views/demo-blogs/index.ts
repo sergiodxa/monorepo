@@ -32,6 +32,9 @@ export const ABOUT_PAGE = "about";
 /** The search page, which reads `?q=` and narrows by `?type=`. */
 export const SEARCH_PAGE = "search";
 
+/** Redirects to a post picked at random, a new one on every visit. */
+export const RANDOM_PAGE = "random";
+
 /** The four shapes a post takes, which decide its row in a stream and its page. */
 export type DemoBlogLayout = "article" | "note" | "bookmark" | "term";
 
@@ -155,6 +158,8 @@ export interface DemoBlogPostView {
 	related: DemoBlogPost[];
 	/** Every part of the post's series in order; empty for a post in no series. */
 	series: DemoBlogPost[];
+	/** A comment was just posted from the page's form, which the page acknowledges. */
+	commented: boolean;
 }
 
 /** Every page a blog draws. */

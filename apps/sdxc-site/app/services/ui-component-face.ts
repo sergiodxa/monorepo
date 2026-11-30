@@ -223,6 +223,7 @@ const CATALOGUE = [
 	{ slug: "combobox", module: "components" },
 	{ slug: "command", module: "components" },
 	{ slug: "command-palette", module: "app" },
+	{ slug: "comment-thread", module: "blog" },
 	{ slug: "composer", module: "chat" },
 	{ slug: "composer-submit", module: "chat" },
 	{ slug: "composer-format", module: "chat" },
@@ -381,6 +382,7 @@ const CATALOGUE = [
 	{ slug: "rails", module: "landing" },
 	{ slug: "range-calendar", module: "components" },
 	{ slug: "range-months", module: "components" },
+	{ slug: "ranked-list", module: "components" },
 	{ slug: "rating", module: "components" },
 	{ slug: "rating-input", module: "components" },
 	{ slug: "rating-breakdown", module: "travel" },
@@ -2007,6 +2009,39 @@ const OVERRIDES: Record<string, Shape[]> = {
 		}),
 		txt("2025", 24, 85, 7, "ink", { font: "semibold" }),
 	]),
+	"comment-thread": windowScene([
+		{ kind: "circle", cx: 29, cy: 31, r: 4, tone: "label" },
+		txt("Mina Okafor", 37, 33, 5, "ink", { font: "semibold" }),
+		txt("Nov 4", 70, 33, 4.5, "muted"),
+		{ kind: "line", x1: 24, y1: 40, x2: 128, y2: 40, tone: "label", weight: 2.5 },
+		{ kind: "line", x1: 24, y1: 46, x2: 104, y2: 46, tone: "label", weight: 2.5 },
+		{ kind: "line", x1: 30, y1: 53, x2: 30, y2: 86, tone: "hairline", weight: 1.5 },
+		{ kind: "rect", x: 36, y: 53, w: 100, h: 33, r: 2, tone: "chrome" },
+		{ kind: "line", x1: 37, y1: 53, x2: 37, y2: 86, tone: "accent", weight: 2 },
+		{ kind: "circle", cx: 46, cy: 61, r: 4, tone: "accent" },
+		txt("Jun Larsen", 54, 63, 5, "ink", { font: "semibold" }),
+		txt("Author", 84, 63, 4, "accent", { font: "semibold" }),
+		{ kind: "line", x1: 42, y1: 71, x2: 128, y2: 71, tone: "label", weight: 2.5 },
+		{ kind: "line", x1: 42, y1: 78, x2: 112, y2: 78, tone: "label", weight: 2.5 },
+	]),
+	"ranked-list": windowScene(
+		(
+			[
+				["1", "Reading tide tables", "2,418"],
+				["2", "Why wool still wins", "1,903"],
+				["3", "Paper maps", "1,277"],
+				["4", "A camp kettle", "775"],
+				["5", "Resoling old boots", "512"],
+			] as const
+		).flatMap(([rank, title, views], index): Shape[] => {
+			let y = 35 + index * 11;
+			return [
+				txt(rank, 30, y, 5.5, "muted", { align: "end" }),
+				txt(title, 36, y, 5.5, index === 0 ? "accent" : "ink"),
+				txt(views, 134, y, 5, "muted", { align: "end" }),
+			];
+		}),
+	),
 	"tag-cloud": windowScene([
 		txt("css", 24, 44, 11, "accent", { font: "semibold" }),
 		txt("12", 46, 44, 4.5, "muted"),

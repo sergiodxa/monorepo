@@ -26,6 +26,7 @@ import type { DemoBlogContext, DemoBlogLayout } from "~/resources/views/demo-blo
 
 import { ABOUT_PAGE, SEARCH_PAGE, TAGS_PAGE } from "~/resources/views/demo-blogs";
 import { PostBody, PostDate } from "~/resources/views/demo-blogs/parts";
+import { columnOf, countComments, readsOf } from "~/resources/views/demo-blogs/saltbox/community";
 
 /**
  * The layout a post's kind draws it with.
@@ -43,6 +44,17 @@ export function layoutOf(context: DemoBlogContext, post: DemoBlogPost): DemoBlog
  */
 export function kindLabel(context: DemoBlogContext, post: DemoBlogPost): string {
 	return context.site.kinds[post.kind]?.singular ?? post.kind;
+}
+
+/**
+ * The line over a post's title: its kind, and the column it runs in when it is an issue of
+ * one, since the title already carries the issue's number.
+ *
+ * @example eyebrowText(context, fridayLinks) // "Note · Column, every other Friday"
+ */
+export function eyebrowText(context: DemoBlogContext, post: DemoBlogPost): string {
+	let kind = kindLabel(context, post);
+	return columnOf(post) === null ? kind : `${kind} · Column, every other Friday`;
 }
 
 /** A text link in the blog's colours: brand, underlined on hover, ringed on focus. */
@@ -137,7 +149,10 @@ namespace EntryMeta {
 	}
 }
 
-/** "Posted on <date> by <author> in <Type>", each part linking where a reader expects. */
+/**
+ * "Posted on <date> by <author> in <Type>", each part linking where a reader expects, then
+ * how often the post was read and how many comments it has, which link to the thread.
+ */
 export function EntryMeta(handle: Handle<EntryMeta.Props>) {
 	return () => {
 		let { context, minutes, post } = handle.props;
@@ -159,6 +174,10 @@ export function EntryMeta(handle: Handle<EntryMeta.Props>) {
 					</a>
 				</span>
 				{minutes ? <span>{post.minutes} min read</span> : null}
+				<span>{readsOf(post).toLocaleString("en-US")} reads</span>
+				<a href={`${context.href(post.path)}#comments`} mix={[textLink()]}>
+					{commentCount(countComments(post))}
+				</a>
 				{post.updated ? (
 					<span>
 						Updated <PostDate date={post.updated} style="long" />
@@ -167,6 +186,16 @@ export function EntryMeta(handle: Handle<EntryMeta.Props>) {
 			</PostEntry.Meta>
 		);
 	};
+}
+
+/**
+ * A comment count as the meta line reads it, inviting the first comment on a post with none.
+ *
+ * @example commentCount(1) // "1 comment"
+ */
+function commentCount(count: number): string {
+	if (count === 0) return "Leave a comment";
+	return `${count} ${count === 1 ? "comment" : "comments"}`;
 }
 
 namespace TagLinks {
@@ -292,7 +321,7 @@ export function Entry(handle: Handle<Entry.Props>) {
 						</Badge>
 					) : null}
 					<PostEntry.Kind mix={[sansFace()]}>
-						{kindLabel(context, post)}
+						{eyebrowText(context, post)}
 						{post.series ? ` · Part ${post.part} of ${post.series}` : null}
 					</PostEntry.Kind>
 				</div>

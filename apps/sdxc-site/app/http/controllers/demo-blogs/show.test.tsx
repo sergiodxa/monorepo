@@ -1,7 +1,7 @@
 /**
  * Tests the blog demos through the real router: every blog's feed, posts, archive, topics,
- * search, about, sign-up, RSS and 404 answer, every post parses, every link a page draws
- * resolves, and the feed stays one mixed stream that `?type=` narrows.
+ * search, about, sign-up, comments, a random post, RSS and 404 answer, every post parses,
+ * every link a page draws resolves, and the feed stays one mixed stream that `?type=` narrows.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -132,7 +132,7 @@ describe.each(blogs)("the $slug blog demo", ({ posts, site, slug }) => {
 				if (seen.has(link)) continue;
 				seen.add(link);
 				let response = await fetchApp(link, { redirect: "manual" });
-				expect([200, 301], link).toContain(response.status);
+				expect([200, 301, 302], link).toContain(response.status);
 			}
 		}
 	});
@@ -169,16 +169,74 @@ describe.each(blogs)("the $slug blog demo", ({ posts, site, slug }) => {
 		expect(location).toBe(`${href("subscribe")}?sent=1`);
 		expect(location).not.toContain("reader");
 	});
+
+	test("sends a random visit to one of its posts, drawn again on every visit", async () => {
+		let response = await fetchApp(href("random"), { redirect: "manual" });
+		expect(response.status).toBe(302);
+		expect(response.headers.get("Cache-Control")).toBe("no-store");
+		let paths = posts.map((post) => href(post.path));
+		expect(paths).toContain(response.headers.get("Location"));
+	});
+
+	test("takes a comment on a post and lands back on its reply form, holding nothing", async () => {
+		let post = posts[0]!;
+		let response = await fetchApp(href(post.path), {
+			method: "POST",
+			body: new URLSearchParams({ author: "Ada", comment: "Thanks for this" }),
+			redirect: "manual",
+		});
+		expect(response.status).toBe(303);
+		let location = response.headers.get("Location")!;
+		expect(location).toBe(`${href(post.path)}?commented=1#reply`);
+		expect(location).not.toContain("Ada");
+	});
+
+	test("lands an empty comment back on the reply form, unmarked", async () => {
+		let post = posts[0]!;
+		let response = await fetchApp(href(post.path), {
+			method: "POST",
+			body: new URLSearchParams({ comment: "  " }),
+			redirect: "manual",
+		});
+		expect(response.headers.get("Location")).toBe(`${href(post.path)}#reply`);
+	});
 });
 
 describe("blog demos", () => {
-	test("answer a post to any page but the sign-up with 404", async () => {
+	test("answer a post to any page but the sign-up or a post with 404", async () => {
 		let [first] = blogs;
 		let response = await fetchApp(demoBlogHref(first!.slug)("about"), {
 			method: "POST",
 			body: new URLSearchParams({ email: "reader@example.com" }),
 		});
 		expect(response.status).toBe(404);
+	});
+});
+
+describe("a blog whose posts carry comments", () => {
+	let href = demoBlogHref("saltbox");
+	let post = href("articles/backups-you-never-restored");
+
+	test("threads the comments under the post, the author's replies marked", async () => {
+		let { page } = await read(post);
+		let thread = page.querySelector('[data-slot="comments"]');
+		expect(thread?.querySelector("h2")?.textContent).toContain("7 responses");
+		expect(page.querySelector('[id="comment-104"]')?.getAttribute("data-slot")).toBe(
+			"comment-thread-comment",
+		);
+		expect(page.querySelectorAll('[data-slot="comment-thread-replies"]').length).toBe(2);
+		expect(page.querySelector('form[method="post"]')?.getAttribute("action")).toBe(post);
+	});
+
+	test("says a just-posted comment awaits moderation, and only then", async () => {
+		let before = await read(post);
+		expect(before.page.querySelector('[data-slot="reply-form"]')?.textContent).not.toContain(
+			"awaiting moderation",
+		);
+		let after = await read(`${post}?commented=1`);
+		expect(after.page.querySelector('[data-slot="reply-form"]')?.textContent).toContain(
+			"awaiting moderation",
+		);
 	});
 });
 

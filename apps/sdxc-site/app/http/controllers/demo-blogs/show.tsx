@@ -1,7 +1,7 @@
 /**
  * `GET /showcase/:slug/demo(/*page)` — a complete sample blog built from `@sdxc/ui`: one mixed
  * feed at the root, every post, an archive, topics, search, an about page, a newsletter
- * sign-up, an RSS feed and a 404. Marked `noindex, nofollow`, since each blog is invented.
+ * sign-up, an RSS feed, a random post and a 404. Marked `noindex, nofollow`, since each blog is invented.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -19,6 +19,7 @@ import type { DemoBlogContext, DemoBlogSite, DemoBlogView } from "~/resources/vi
 
 import { cookieVariant, withStreamCache } from "~/app/http/caching";
 import defaultHandler from "~/app/http/controllers/default-handler";
+import { COMMENTED_PARAM } from "~/app/http/controllers/demo-blogs/comment";
 import { SUBSCRIBED_PARAM } from "~/app/http/controllers/demo-blogs/subscribe";
 import { NOINDEX_NOFOLLOW } from "~/app/initializers/seo";
 import {
@@ -39,6 +40,7 @@ import {
 	demoBlogHref,
 	FEED_PAGE,
 	findDemoBlogSite,
+	RANDOM_PAGE,
 	SEARCH_PAGE,
 	SUBSCRIBE_PAGE,
 	TAGS_PAGE,
@@ -118,6 +120,7 @@ export default createAction(routes.showcase.demo, async (ctx) => {
 	}
 
 	if (path === FEED_PAGE) return feed(site, slug, posts);
+	if (path === RANDOM_PAGE) return randomPost(href, posts);
 	if (path === ARCHIVE_PAGE) {
 		let filtered = type === null ? posts : posts.filter((post) => post.kind === type);
 		return render("Archive", { view: "archive", posts: filtered, type });
@@ -159,6 +162,7 @@ export default createAction(routes.showcase.demo, async (ctx) => {
 		...findNeighbourPosts(posts, post.path),
 		related: findRelatedPosts(posts, post),
 		series: listSeries(posts, post.series),
+		commented: query.has(COMMENTED_PARAM),
 	});
 });
 
@@ -174,6 +178,18 @@ function varyByTarget(response: Response): Response {
 		status: response.status,
 		statusText: response.statusText,
 		headers,
+	});
+}
+
+/**
+ * Sends the reader to a post picked at random. The answer is never stored, so every visit
+ * draws again; a blog with no posts sends the reader to its feed.
+ */
+function randomPost(href: DemoBlogContext["href"], posts: DemoBlogPost[]): Response {
+	let post = posts[Math.floor(Math.random() * posts.length)];
+	return new Response(null, {
+		status: 302,
+		headers: { Location: href(post?.path), "Cache-Control": "no-store" },
 	});
 }
 

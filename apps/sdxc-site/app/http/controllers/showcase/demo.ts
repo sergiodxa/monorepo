@@ -62,7 +62,8 @@ export const showDemo = createAction(routes.showcase.demo, async (ctx) => {
 });
 
 /**
- * Takes a demo's form post: an app's action, a docs page's feedback vote or a blog's sign-up.
+ * Takes a demo's form post: an app's action, a docs page's feedback vote, a blog's sign-up or
+ * a comment on one of its posts.
  * A landing keeps its forms on GET, so a post to one, like a post to a docs page other than
  * its vote, is `404`.
  */
@@ -75,6 +76,9 @@ export const submitDemo = createAction(routes.showcase.demoAction, async (ctx) =
 	}
 	if (kind === "blog" && page === SUBSCRIBE_PAGE) {
 		return run(await import("~/app/http/controllers/demo-blogs/subscribe"), ctx);
+	}
+	if (kind === "blog" && page?.split("/").length === 2) {
+		return run(await import("~/app/http/controllers/demo-blogs/comment"), ctx);
 	}
 	return notFound();
 });
