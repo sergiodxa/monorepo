@@ -109,6 +109,14 @@ const PROBE_OVERRIDES: Record<string, Record<string, unknown>> = {
 	PostByline: { date: "2026-11-28" },
 	ArchiveList: { date: "2026-11-28" },
 	SeriesNav: { current: 1, total: 2 },
+	LinkGraph: { idOf: () => "a", children: () => "probe" },
+	PlottingChart: {
+		bounds: { west: 0, east: 1, south: 0, north: 1 },
+		from: [0, 0],
+		to: [1, 1],
+		at: [0, 0],
+	},
+	RouteMap: { positionOf: () => [0, 0], children: () => "probe" },
 	TagCloud: { count: 1, steps: 5, range: { least: 1, most: 2 } },
 	RatingInput: { legend: "a", labels: ["a", "b"] },
 	GeoMap: {

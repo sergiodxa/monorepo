@@ -1,7 +1,8 @@
 /**
  * The track table of an album, a playlist or an artist's top songs: a number that turns into a
- * play button under the pointer, the title with its artists, the album, when it was added and
- * its length. The playing row carries `aria-current="true"` and shows an {@link Equalizer}.
+ * play button under the pointer, the title with its artists, the album, when it was added, its
+ * length and a margin note. Sides group the rows with their totals; the playing row shows an
+ * {@link Equalizer}.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -19,16 +20,61 @@ import { formatTrackTime } from "./utils/track-time.js";
 /** The container the table's columns respond to, so it fits a side panel as well as a page. */
 const CONTAINER = "ui-track-list";
 
+/**
+ * The table width under which a table with notes sets each row as a grid, so every note moves
+ * from its margin column to a line of its own under the track.
+ */
+const NOTE_WIDTH = "44rem";
+
+/** Selects a row of a table with notes once the notes leave their column. */
+const NOTE_ROW =
+	"&[data-note] tr:is([data-track-list-part=row], [data-track-list-part=side-header])";
+
 /** Prop types for {@link TrackList} and its parts. */
 export namespace TrackList {
-	/** Which optional columns the table shows; a playlist shows both, an album neither. */
+	/**
+	 * Which optional columns the table shows; a playlist shows the album and date, an album
+	 * neither, and an annotated record its notes, in a margin column after the trailing cell.
+	 */
 	export interface Columns {
 		album?: boolean;
 		added?: boolean;
+		note?: boolean;
 	}
 
 	/** The columns a heading can name, matching the row's cell parts. */
-	export type Cell = "index" | "title" | "album" | "added" | "duration" | "trailing";
+	export type Cell = "index" | "title" | "album" | "added" | "duration" | "trailing" | "note";
+
+	/**
+	 * The custom properties the table's notes and sides read, set on the table through `mix`
+	 * or `style`. Each one falls back to the default look.
+	 */
+	export interface CustomProperties {
+		/** The note column's width while it fits beside the tracks; 40% by default. */
+		"--ui-track-list-note-width"?: string;
+		/** The note's text colour. */
+		"--ui-track-list-note-fg"?: string;
+		/** The note's typeface. */
+		"--ui-track-list-note-font-family"?: string;
+		/** The note's style; `italic` by default. */
+		"--ui-track-list-note-font-style"?: string;
+		/** The note's size. */
+		"--ui-track-list-note-font-size"?: string;
+		/** The colour of the rule down the note's leading edge. */
+		"--ui-track-list-note-rule-color"?: string;
+		/** The side heading's typeface. */
+		"--ui-track-list-side-font-family"?: string;
+		/** The side heading's size. */
+		"--ui-track-list-side-font-size"?: string;
+		/** The side heading's weight. */
+		"--ui-track-list-side-font-weight"?: string;
+		/** The side heading's text colour. */
+		"--ui-track-list-side-fg"?: string;
+		/** The colour of the rule under a side's heading. */
+		"--ui-track-list-side-rule-color"?: string;
+		/** The width of the rule under a side's heading; 2px by default. */
+		"--ui-track-list-side-rule-width"?: string;
+	}
 
 	/** Every native `<table>` attribute, plus its optional columns and the playing mark's name. */
 	export interface Props extends TagProps<"table"> {
@@ -43,7 +89,30 @@ export namespace TrackList {
 	/** What a table shares with its rows. */
 	export interface Context {
 		playingLabel?: string;
+		columns: Columns;
 	}
+
+	/** Every native `<tbody>` attribute, plus the side's name its rows' numbers carry. */
+	export interface SideProps extends TagProps<"tbody"> {
+		/** Prefixes each row's number, so the first track of side B reads `B1`. */
+		side?: string;
+	}
+
+	/** What a side shares with its rows. */
+	export interface SideContext {
+		side?: string;
+	}
+
+	/** Every native `<tr>` attribute, plus the side's running time. */
+	export interface SideHeaderProps extends TagProps<"tr"> {
+		/** The side's length in seconds, shown in the duration column; left out, the cell stays empty. */
+		seconds?: number;
+		/** The side's name as it reads, such as "Side A". */
+		children?: RemixNode;
+	}
+
+	/** Every native `<td>` attribute; holds the note's text. */
+	export interface NoteProps extends TagProps<"td"> {}
 
 	/** Every native `<th>` attribute, plus the column it heads. */
 	export interface HeadingProps extends TagProps<"th"> {
@@ -94,7 +163,7 @@ export namespace TrackList {
 export function TrackList(handle: Handle<TrackList.Props, TrackList.Context>) {
 	return () => {
 		let { children, columns = {}, mix, playingLabel, ...rest } = handle.props;
-		handle.context.set({ playingLabel });
+		handle.context.set({ playingLabel, columns });
 		return (
 			<div
 				data-slot="track-list-frame"
@@ -105,6 +174,7 @@ export function TrackList(handle: Handle<TrackList.Props, TrackList.Context>) {
 					{...rest}
 					data-album={columns.album ? "" : undefined}
 					data-added={columns.added ? "" : undefined}
+					data-note={columns.note ? "" : undefined}
 					mix={mergeMix([tableStyles()], mix)}
 				>
 					<colgroup>
@@ -114,6 +184,7 @@ export function TrackList(handle: Handle<TrackList.Props, TrackList.Context>) {
 						{columns.added ? <col data-col="added" /> : null}
 						<col data-col="duration" />
 						<col data-col="trailing" />
+						{columns.note ? <col data-col="note" /> : null}
 					</colgroup>
 					{children}
 				</table>
@@ -154,6 +225,48 @@ TrackList.Body = function TrackListBody(handle: Handle<TagProps<"tbody">>) {
 };
 
 /**
+ * One side of a record, in place of a {@link TrackList.Body}: a {@link TrackList.SideHeader}
+ * then its rows, numbered from 1 again with the side's name before each number.
+ *
+ * @example
+ * <TrackList.Side side="A">
+ * 	<TrackList.SideHeader seconds={1214}>Side A</TrackList.SideHeader>
+ * 	{rows}
+ * </TrackList.Side>
+ */
+TrackList.Side = function TrackListSide(
+	handle: Handle<TrackList.SideProps, TrackList.SideContext>,
+) {
+	return () => {
+		let { side, ...rest } = handle.props;
+		handle.context.set({ side });
+		return <tbody data-slot="track-list-side" {...rest} data-track-list-part="side" />;
+	};
+};
+
+/**
+ * The heading row a side opens with: its name across the number and title columns, and its
+ * running time in the duration column, so the totals line up with the tracks' lengths.
+ */
+TrackList.SideHeader = function TrackListSideHeader(handle: Handle<TrackList.SideHeaderProps>) {
+	return () => {
+		let { children, seconds, ...rest } = handle.props;
+		let table = handle.context.get(TrackList) as TrackList.Context | undefined;
+		let columns = table?.columns ?? {};
+		let span = 2 + (columns.album ? 1 : 0) + (columns.added ? 1 : 0);
+		return (
+			<tr data-slot="track-list-side-header" {...rest} data-track-list-part="side-header">
+				<th scope="rowgroup" colSpan={span} data-cell="side">
+					{children}
+				</th>
+				<td data-cell="duration">{seconds === undefined ? null : formatTrackTime(seconds)}</td>
+				<td data-cell="trailing" colSpan={columns.note ? 2 : 1} />
+			</tr>
+		);
+	};
+};
+
+/**
  * One track: a {@link TrackList.Index}, a {@link TrackList.Main}, then the album, added,
  * duration and trailing cells, written to match the table's `columns`.
  */
@@ -179,10 +292,14 @@ TrackList.Index = function TrackListIndex(handle: Handle<TrackList.IndexProps>) 
 	return () => {
 		let { children, index, ...rest } = handle.props;
 		let table = handle.context.get(TrackList) as TrackList.Context | undefined;
+		let side = handle.context.get(TrackList.Side) as TrackList.SideContext | undefined;
 		return (
 			<td {...rest} data-cell="index">
 				<span data-slot="track-list-marker">
-					<span data-slot="track-list-index">{index}</span>
+					<span data-slot="track-list-index">
+						{side?.side}
+						{index}
+					</span>
 					<span data-slot="track-list-playing">
 						<Equalizer label={table?.playingLabel} />
 					</span>
@@ -265,6 +382,22 @@ TrackList.Trailing = function TrackListTrailing(handle: Handle<TagProps<"td">>) 
 };
 
 /**
+ * A margin note on the track, written last in its row when the table's `columns.note` is on.
+ * It sits in a column of its own while the table is wide, and on a line under the track,
+ * from the title's edge to the row's end, once the table narrows.
+ */
+TrackList.Note = function TrackListNote(handle: Handle<TrackList.NoteProps>) {
+	return () => {
+		let { children, ...rest } = handle.props;
+		return (
+			<td data-slot="track-list-note" {...rest} data-cell="note">
+				<div data-track-list-part="note">{children}</div>
+			</td>
+		);
+	};
+};
+
+/**
  * The play control in a row's number cell. It shows under the pointer and on keyboard focus,
  * and its hit area covers the whole row, so a press anywhere on the row plays the track.
  */
@@ -278,6 +411,9 @@ TrackList.PlayButton = function TrackListPlayButton(handle: Handle<TrackList.Pla
 		);
 	};
 };
+
+/** Selects a row with a play control, whose number gives way to the control under the pointer. */
+const HAS_PLAY = "tr:has([data-track-list-part=play])";
 
 /** The table's look: quiet rows, a hover wash, the number cell's three states and the narrow form. */
 function tableStyles() {
@@ -372,7 +508,7 @@ function tableStyles() {
 		"& tr:hover [data-track-list-part=play], & tr:focus-within [data-track-list-part=play]": {
 			opacity: "1",
 		},
-		"& tr:hover [data-slot=track-list-index], & tr:focus-within [data-slot=track-list-index], & tr:hover [data-slot=track-list-playing], & tr:focus-within [data-slot=track-list-playing]":
+		[`& ${HAS_PLAY}:is(:hover, :focus-within) :is([data-slot=track-list-index], [data-slot=track-list-playing])`]:
 			{ visibility: "hidden" },
 		"& tr[aria-current=true] [data-slot=track-list-index]": { display: "none" },
 		"& tr[aria-current=true] [data-slot=track-list-playing]": { display: "inline-flex" },
@@ -450,6 +586,43 @@ function tableStyles() {
 			borderRadius: "2px",
 		},
 		"& td[data-cell=trailing]": { textAlign: "end" },
+		"& col[data-col=note]": { inlineSize: "var(--ui-track-list-note-width, 40%)" },
+		"& td[data-cell=note]": {
+			blockSize: "auto",
+			paddingBlock: "0.5rem",
+			whiteSpace: "normal",
+			overflow: "visible",
+		},
+		"& [data-track-list-part=note]": {
+			paddingInlineStart: "0.75rem",
+			borderInlineStart:
+				"2px solid var(--ui-track-list-note-rule-color, var(--ui-brand-border-strong, var(--ui-brand-fg)))",
+			fontFamily: "var(--ui-track-list-note-font-family, var(--ui-font-serif, inherit))",
+			fontStyle: "var(--ui-track-list-note-font-style, italic)",
+			fontSize: "var(--ui-track-list-note-font-size, 0.9375rem)",
+			lineHeight: "1.4",
+			color: "var(--ui-track-list-note-fg, var(--ui-neutral-fg))",
+			textWrap: "pretty",
+		},
+		"& [data-track-list-part=side] + [data-track-list-part=side]::before": { blockSize: "1.5rem" },
+		"& tr[data-track-list-part=side-header] > *": {
+			blockSize: "auto",
+			borderRadius: "0",
+			paddingBlock: "0.25rem 0.5rem",
+			verticalAlign: "baseline",
+			borderBlockEnd:
+				"var(--ui-track-list-side-rule-width, 2px) solid var(--ui-track-list-side-rule-color, var(--ui-neutral-fg-emphasis))",
+		},
+		"& th[data-cell=side]": {
+			textAlign: "start",
+			textTransform: "none",
+			letterSpacing: "normal",
+			fontFamily: "var(--ui-track-list-side-font-family, inherit)",
+			fontSize: "var(--ui-track-list-side-font-size, 1.25rem)",
+			fontWeight: "var(--ui-track-list-side-font-weight, 650)",
+			lineHeight: "1.2",
+			color: "var(--ui-track-list-side-fg, var(--ui-neutral-fg-emphasis))",
+		},
 		"& td[data-cell=trailing] :is(a, button, input, select)": { position: "relative", zIndex: "1" },
 		[`@container ${CONTAINER} (max-width: 52rem)`]: {
 			"& col[data-col=added], & [data-cell=added]": { display: "none" },
@@ -461,12 +634,47 @@ function tableStyles() {
 			"& col[data-col=duration]": { inlineSize: "3.25rem" },
 			"& col[data-col=trailing]": { inlineSize: "2.75rem" },
 			"& td": { paddingInline: "0.25rem" },
-			"& tr:hover [data-slot=track-list-index], & tr:focus-within [data-slot=track-list-index]": {
-				visibility: "visible",
-			},
-			"& tr:hover [data-slot=track-list-playing], & tr:focus-within [data-slot=track-list-playing]":
+			[`& ${HAS_PLAY}:is(:hover, :focus-within) :is([data-slot=track-list-index], [data-slot=track-list-playing])`]:
 				{ visibility: "visible" },
 			"& tr [data-track-list-part=play]:not(:focus-visible)": { opacity: "0" },
+		},
+		[`@container ${CONTAINER} (max-width: ${NOTE_WIDTH})`]: {
+			"&[data-note], &[data-note] > tbody": { display: "block" },
+			"&[data-note] > :is(colgroup, thead)": { display: "none" },
+			"&[data-note] > tbody::before": { display: "none" },
+			"&[data-note] > [data-track-list-part=side] + [data-track-list-part=side]": {
+				marginBlockStart: "1.5rem",
+			},
+			[NOTE_ROW]: {
+				display: "grid",
+				gridTemplateColumns: "2.25rem minmax(0, 1fr) auto auto",
+				alignItems: "center",
+				borderRadius: "var(--ui-radius-md, 0.375rem)",
+			},
+			[`${NOTE_ROW} > *`]: { gridRow: "1" },
+			[`${NOTE_ROW}:is(:hover, :focus-within) > *`]: { backgroundColor: "transparent" },
+			[`${NOTE_ROW} > :is([data-cell=album], [data-cell=added])`]: { display: "none" },
+			"&[data-note] [data-cell=index]": { gridColumn: "1" },
+			"&[data-note] :is([data-cell=title], [data-cell=side])": { gridColumn: "2" },
+			"&[data-note] [data-cell=duration]": { gridColumn: "3", paddingInline: "0.5rem" },
+			"&[data-note] [data-cell=trailing]": { gridColumn: "4" },
+			"&[data-note] tr[data-track-list-part=row] > td:not([data-cell=note])": {
+				blockSize: "auto",
+				paddingBlock: "0.75rem",
+			},
+			"&[data-note] tr[data-track-list-part=side-header]": { alignItems: "end" },
+			"&[data-note] tr[data-track-list-part=side-header] > th": {
+				gridColumn: "1 / 3",
+				display: "block",
+			},
+			[`${NOTE_ROW} > td[data-cell=note]`]: {
+				gridColumn: "2 / -1",
+				gridRow: "2",
+				paddingBlock: "0 0.875rem",
+			},
+			"&[data-note] tr[data-track-list-part=row]:is(:hover, :focus-within)": {
+				backgroundColor: "var(--ui-neutral-bg-tint-hover)",
+			},
 		},
 	});
 }

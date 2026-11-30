@@ -1,7 +1,7 @@
 /**
  * The landing site's top bar as composable parts: brand, primary navigation with full-width
- * mega panels, actions, and a full-screen phone sheet. Panels open through the Popover API and
- * the sheet through a modal `<dialog>` and invoker commands, so both work before any script.
+ * mega panels, colour-keyed section tabs, actions, and a full-screen phone sheet. Panels open
+ * through the Popover API and the sheet through a modal `<dialog>`, so both work without script.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -22,6 +22,7 @@ import { LinkButton } from "../components/link-button.js";
 import { hitArea } from "../styles/hit-area.js";
 import { eyebrow, landingContainer } from "../styles/landing.js";
 import { prefetchAttribute } from "../utils/link-prefetch.js";
+import { warnIfNoAccessibleLabel } from "../utils/warn-if-no-accessible-name.js";
 
 /** Container the bar's breakpoints read; the header spans the viewport, so it tracks it. */
 const CONTAINER = "ui-site-header";
@@ -94,6 +95,21 @@ const ACTIONS = "[data-site-header-part='actions']";
 /** Selects the menu button the header draws after the caller's parts. */
 const MENU = "[data-site-header-part='menu']";
 
+/** Selects the section tabs, which take the bar's second row. */
+const TABS = "[data-site-header-part='tabs']";
+
+/** Selects a tab's key, which a tab sets above its label on the row and as a chip in the grid. */
+const TAB_KEY = "[data-site-header-part='tab-key']";
+
+/** A tab's colour: the one its `color` sets, or the brand's. */
+const TAB_COLOR = "var(--ui-site-header-tab-color, var(--ui-brand-bg-solid))";
+
+/** The text colour on a filled tab. */
+const TAB_ON_COLOR = "var(--ui-site-header-tab-on-color, var(--ui-brand-fg-on-solid))";
+
+/** The hairline between tabs and around the phone grid's tiles. */
+const TAB_RULE = "var(--ui-site-header-tab-rule-color, var(--ui-landing-hairline))";
+
 /** Selects a mega panel column, which the panel counts to size its tracks. */
 const COLUMN = "[data-site-header-part='column']";
 
@@ -126,7 +142,46 @@ export namespace SiteHeader {
 	 * Where a part is drawing: the bar, the sheet's top row beside the close button, or the
 	 * sheet's body. The header renders its parts once per surface.
 	 */
-	export type Surface = "bar" | "sheet-top" | "sheet";
+	export type Surface = "bar" | "sheet-top" | "sheet" | "tabs";
+
+	/**
+	 * Where a tab part is drawing: the wide row, the phone disclosure's summary, the search
+	 * above its grid, or the grid itself. {@link SiteHeader.Tabs} renders its parts once per place.
+	 */
+	export type TabsSurface = "row" | "summary" | "search" | "grid";
+
+	/**
+	 * The custom properties the section tabs read, set on the header or on
+	 * {@link SiteHeader.Tabs} through `mix` or `style`; each falls back to the default look.
+	 */
+	export interface TabsCustomProperties {
+		/** Every tab's colour where a tab sets no `color`; the brand's solid by default. */
+		"--ui-site-header-tab-color"?: string;
+		/** The text colour on a filled tab; the brand's on-solid ink by default. */
+		"--ui-site-header-tab-on-color"?: string;
+		/** A resting tab's text colour. */
+		"--ui-site-header-tab-fg"?: string;
+		/** The height of the colour bar under a resting tab; 4px by default. */
+		"--ui-site-header-tab-bar-size"?: string;
+		/** The hairline between tabs and around the phone grid's tiles. */
+		"--ui-site-header-tab-rule-color"?: string;
+		/** A tab label's typeface. */
+		"--ui-site-header-tab-font-family"?: string;
+		/** A tab label's size. */
+		"--ui-site-header-tab-font-size"?: string;
+		/** A tab label's weight. */
+		"--ui-site-header-tab-font-weight"?: string;
+		/** A tab key's typeface, a monospace by default. */
+		"--ui-site-header-tab-key-font-family"?: string;
+		/** A resting tile's surface in the phone grid. */
+		"--ui-site-header-tab-tile-bg"?: string;
+		/** The narrowest a tile in the phone grid gets before the grid drops a column. */
+		"--ui-site-header-tab-tile-min-width"?: string;
+		/** The phone disclosure's summary border colour. */
+		"--ui-site-header-tabs-summary-border-color"?: string;
+		/** The phone disclosure's summary corner radius. */
+		"--ui-site-header-tabs-summary-radius"?: string;
+	}
 
 	/**
 	 * Props accepted by {@link SiteHeader}. Its children are the header's parts. An `id` also
@@ -229,6 +284,28 @@ export namespace SiteHeader {
 
 	/** Every native `<div>` attribute; holds what the phone sheet ends with. */
 	export interface SheetProps extends TagProps<"div"> {}
+
+	/**
+	 * Every native `<nav>` attribute; `aria-label` names the sections, such as "Collections".
+	 * Holds a {@link SiteHeader.TabsSummary}, an optional {@link SiteHeader.TabsSearch} and
+	 * the {@link SiteHeader.Tab}s.
+	 */
+	export interface TabsProps extends TagProps<"nav"> {}
+
+	/** Every native `<summary>` attribute; holds the phone disclosure's label. */
+	export interface TabsSummaryProps extends TagProps<"summary"> {}
+
+	/** Every native `<div>` attribute; holds a search form the phone disclosure opens onto. */
+	export interface TabsSearchProps extends TagProps<"div"> {}
+
+	/** Every native `<a>` attribute plus the tab's colour; `aria-current="page"` fills it. */
+	export type TabProps = LinkProps & {
+		/** Any CSS colour the tab is keyed by; `--ui-site-header-tab-color` by default. */
+		color?: string;
+	};
+
+	/** Every native `<span>` attribute; holds the tab's key, such as a letter or a number. */
+	export interface TabKeyProps extends TagProps<"span"> {}
 }
 
 /**
@@ -305,11 +382,12 @@ export function SiteHeader(handle: Handle<SiteHeader.Props, SiteHeader.Context>)
 							aria-haspopup="dialog"
 							data-slot="site-header-menu-button"
 							data-site-header-part="menu"
-							mix={[menuButton(), hideFrom(breakpoint, "inline-grid")]}
+							mix={[menuButton(), hideFrom(breakpoint, "inline-grid"), hideBesideTabsOnly()]}
 						>
 							<MenuIcon aria-hidden="true" />
 						</button>
 					</div>
+					<SiteHeaderSurface surface="tabs">{children}</SiteHeaderSurface>
 				</div>
 
 				<dialog
@@ -350,7 +428,8 @@ export function SiteHeader(handle: Handle<SiteHeader.Props, SiteHeader.Context>)
  */
 SiteHeader.Brand = function SiteHeaderBrand(handle: Handle<SiteHeader.BrandProps>) {
 	return () => {
-		if (readSurface(handle) === "sheet") return null;
+		let surface = readSurface(handle);
+		if (surface === "sheet" || surface === "tabs") return null;
 		let { mix, ...rest } = handle.props;
 		return (
 			<div
@@ -377,7 +456,7 @@ SiteHeader.Brand = function SiteHeaderBrand(handle: Handle<SiteHeader.BrandProps
 SiteHeader.Nav = function SiteHeaderNav(handle: Handle<SiteHeader.NavProps>) {
 	return () => {
 		let surface = readSurface(handle);
-		if (surface === "sheet-top") return null;
+		if (surface === "sheet-top" || surface === "tabs") return null;
 		let context = readContext(handle);
 		let { children, mix, ...rest } = handle.props;
 
@@ -814,7 +893,7 @@ SiteHeader.PanelFooter = function SiteHeaderPanelFooter(
 SiteHeader.Actions = function SiteHeaderActions(handle: Handle<SiteHeader.ActionsProps>) {
 	return () => {
 		let surface = readSurface(handle);
-		if (surface === "sheet-top") return null;
+		if (surface === "sheet-top" || surface === "tabs") return null;
 		let { mix, ...rest } = handle.props;
 
 		if (surface === "sheet") {
@@ -938,6 +1017,169 @@ SiteHeader.Sheet = function SiteHeaderSheet(handle: Handle<SiteHeader.SheetProps
 };
 
 /**
+ * Colour-keyed section tabs on the bar's second row, one equal column per
+ * {@link SiteHeader.Tab}, from `collapseAt`. Below it they fold into a native disclosure
+ * whose {@link SiteHeader.TabsSummary} opens onto the {@link SiteHeader.TabsSearch} and a grid
+ * of the same tabs as tiles. A header with tabs and no {@link SiteHeader.Nav} drops the menu
+ * button, since the disclosure is the phone's menu. Dev mode warns without an accessible name.
+ *
+ * @param handle Runtime handle carrying the host `<nav>`'s props.
+ * @returns The render function producing the tabs on the bar, and nothing elsewhere.
+ * @example
+ * <SiteHeader.Tabs aria-label="Drawers">
+ * 	<SiteHeader.TabsSummary>Open the drawers</SiteHeader.TabsSummary>
+ * 	<SiteHeader.TabsSearch><SearchForm /></SiteHeader.TabsSearch>
+ * 	<SiteHeader.Tab href="/records" color="var(--records)" aria-current="page">
+ * 		<SiteHeader.TabKey>A</SiteHeader.TabKey>
+ * 		Records
+ * 	</SiteHeader.Tab>
+ * </SiteHeader.Tabs>
+ */
+SiteHeader.Tabs = function SiteHeaderTabs(handle: Handle<SiteHeader.TabsProps>) {
+	return () => {
+		if (readSurface(handle) !== "tabs") return null;
+		let context = readContext(handle);
+		let { children, mix, ...rest } = handle.props;
+
+		warnIfNoAccessibleLabel(
+			handle.props,
+			"SiteHeader.Tabs: needs an `aria-label` or `aria-labelledby` naming the sections it links to.",
+		);
+
+		return (
+			<nav
+				data-slot="site-header-tabs"
+				{...rest}
+				data-site-header-part="tabs"
+				mix={mergeMix([tabsContainer(context.variant === "floating")], mix)}
+			>
+				<ul
+					data-slot="site-header-tabs-row"
+					mix={[tabsRow(), showFrom(context.collapseAt, "grid")]}
+				>
+					<SiteHeaderTabsSurface surface="row">{children}</SiteHeaderTabsSurface>
+				</ul>
+				<details
+					data-slot="site-header-tabs-menu"
+					mix={[tabsMenu(), hideFrom(context.collapseAt, "block")]}
+				>
+					<SiteHeaderTabsSurface surface="summary">{children}</SiteHeaderTabsSurface>
+					<div data-slot="site-header-tabs-menu-body" mix={[tabsMenuBody()]}>
+						<SiteHeaderTabsSurface surface="search">{children}</SiteHeaderTabsSurface>
+						<ul data-slot="site-header-tabs-grid" mix={[tabsGrid()]}>
+							<SiteHeaderTabsSurface surface="grid">{children}</SiteHeaderTabsSurface>
+						</ul>
+					</div>
+				</details>
+			</nav>
+		);
+	};
+};
+
+/**
+ * The phone disclosure's label, a full-width 44px row with a chevron that turns while the
+ * disclosure is open; the wide row leaves it out.
+ *
+ * @param handle Runtime handle carrying the host `<summary>`'s props.
+ * @returns The render function producing the summary.
+ * @example <SiteHeader.TabsSummary>Open the drawers</SiteHeader.TabsSummary>
+ */
+SiteHeader.TabsSummary = function SiteHeaderTabsSummary(
+	handle: Handle<SiteHeader.TabsSummaryProps>,
+) {
+	return () => {
+		if (readTabsSurface(handle) !== "summary") return null;
+		let { children, mix, ...rest } = handle.props;
+		return (
+			<summary data-slot="site-header-tabs-summary" {...rest} mix={mergeMix([tabsSummary()], mix)}>
+				<span>{children}</span>
+				<ChevronDownIcon aria-hidden="true" />
+			</summary>
+		);
+	};
+};
+
+/**
+ * A search form the phone disclosure opens onto, above the grid of tabs; the wide row leaves
+ * it out, so a header that also searches from the bar puts that form in
+ * {@link SiteHeader.Tools} and each form keeps its own ids.
+ *
+ * @param handle Runtime handle carrying the host `<div>`'s props.
+ * @returns The render function producing the search's wrapper.
+ * @example <SiteHeader.TabsSearch><SearchField … /></SiteHeader.TabsSearch>
+ */
+SiteHeader.TabsSearch = function SiteHeaderTabsSearch(handle: Handle<SiteHeader.TabsSearchProps>) {
+	return () => {
+		if (readTabsSurface(handle) !== "search") return null;
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="site-header-tabs-search"
+				{...rest}
+				mix={mergeMix([raw({ minInlineSize: "0" })], mix)}
+			/>
+		);
+	};
+};
+
+/**
+ * One section as a tab keyed by its `color`. On the row it sits over a bar of that colour,
+ * which rises to fill the tab under the pointer and stays filled while `aria-current` marks
+ * it; in the phone grid it is a tile with a chip of the colour, filled when current.
+ *
+ * @param handle Runtime handle carrying the host `<a>`'s props.
+ * @returns The render function producing the list item and its link.
+ * @example
+ * <SiteHeader.Tab href="/records" color="oklch(0.6 0.2 30)">
+ * 	<SiteHeader.TabKey>A</SiteHeader.TabKey>
+ * 	Records
+ * </SiteHeader.Tab>
+ */
+SiteHeader.Tab = function SiteHeaderTab(handle: Handle<SiteHeader.TabProps>) {
+	return () => {
+		let surface = readTabsSurface(handle);
+		if (surface !== "row" && surface !== "grid") return null;
+		let { color, mix, prefetch, ...rest } = handle.props;
+		let linkPrefetch = prefetchAttribute(prefetch ?? readContext(handle).prefetch);
+		let keyed = color === undefined ? [] : [raw({ "--ui-site-header-tab-color": color })];
+
+		return (
+			<li mix={[raw({ display: "flex", minInlineSize: "0" })]}>
+				<a
+					data-slot="site-header-tab"
+					data-rmx-prefetch={linkPrefetch}
+					{...rest}
+					mix={mergeMix([...keyed, surface === "row" ? rowTab() : gridTab()], mix)}
+				/>
+			</li>
+		);
+	};
+};
+
+/**
+ * The tab's key, such as a letter or a catalogue range: a small monospace line above the
+ * label on the row, and a square chip of the tab's colour before the label in the phone grid.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the key.
+ * @example <SiteHeader.TabKey>Drawer A</SiteHeader.TabKey>
+ */
+SiteHeader.TabKey = function SiteHeaderTabKey(handle: Handle<SiteHeader.TabKeyProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let grid = readTabsSurface(handle) === "grid";
+		return (
+			<span
+				data-slot="site-header-tab-key"
+				{...rest}
+				data-site-header-part="tab-key"
+				mix={mergeMix([grid ? gridTabKey() : rowTabKey()], mix)}
+			/>
+		);
+	};
+};
+
+/**
  * Props {@link SiteHeaderSurface} reads: the surface its parts draw on and the parts.
  */
 interface SurfaceProps {
@@ -954,6 +1196,33 @@ function SiteHeaderSurface(handle: Handle<SurfaceProps, { surface: SiteHeader.Su
 		handle.context.set({ surface: handle.props.surface });
 		return handle.props.children;
 	};
+}
+
+/** Props {@link SiteHeaderTabsSurface} reads: where its tab parts draw, and the parts. */
+interface TabsSurfaceProps {
+	surface: SiteHeader.TabsSurface;
+	children?: RemixNode;
+}
+
+/**
+ * Tells the tab parts beneath it where they draw, so {@link SiteHeader.Tabs} renders the same
+ * parts on the wide row and in the phone disclosure and each part picks its markup there.
+ */
+function SiteHeaderTabsSurface(
+	handle: Handle<TabsSurfaceProps, { surface: SiteHeader.TabsSurface }>,
+) {
+	return () => {
+		handle.context.set({ surface: handle.props.surface });
+		return handle.props.children;
+	};
+}
+
+/** Where a tab part draws, the wide row when it renders outside the tabs. */
+function readTabsSurface(handle: Handle<unknown, any>): SiteHeader.TabsSurface {
+	let surface = handle.context.get(SiteHeaderTabsSurface) as
+		| { surface: SiteHeader.TabsSurface }
+		| undefined;
+	return surface?.surface ?? "row";
 }
 
 /** The surface a part draws on, the bar when it renders outside a header. */
@@ -1584,4 +1853,235 @@ function sheetActions() {
 			borderBlockStart: "1px solid var(--ui-landing-hairline)",
 		}),
 	];
+}
+
+/**
+ * Hides the menu button on a bar that holds section tabs and no navigation, since the tabs'
+ * phone disclosure is then the only menu the header has.
+ */
+function hideBesideTabsOnly() {
+	return when(
+		`:is([data-slot='site-header-bar']:has(${TABS}):not(:has(${NAV}))) &`,
+		raw({ display: "none" }),
+	);
+}
+
+/** The tabs' measure: the bar row's own, so the first tab lines up under the brand. */
+function tabsContainer(floating: boolean) {
+	return [
+		floating
+			? combine([
+					raw({ paddingInline: "calc(var(--ui-landing-gutter, 1rem) - 0.5rem)" }),
+					at("md", CONTAINER, raw({ paddingInline: "1rem" })),
+					at("lg", CONTAINER, raw({ paddingInline: "1.5rem" })),
+				])
+			: landingContainer(),
+		raw({ display: "block", boxSizing: "border-box", inlineSize: "100%" }),
+	];
+}
+
+/** The wide row: one equal column per tab, ruled apart by hairlines. */
+function tabsRow() {
+	return raw({
+		gridAutoFlow: "column",
+		gridAutoColumns: "minmax(0, 1fr)",
+		listStyle: "none",
+		margin: "0",
+		padding: "0",
+		"& > li": { borderInlineStart: `1px solid ${TAB_RULE}` },
+		"& > li:last-child": { borderInlineEnd: `1px solid ${TAB_RULE}` },
+	});
+}
+
+/**
+ * A tab on the wide row: its key and label over a bar of its colour, which grows to fill the
+ * tab under the pointer and on the current section, the text turning to the on-colour ink.
+ * The bar fills at once when motion is reduced.
+ */
+function rowTab() {
+	let filled = raw({ backgroundSize: "100% 100%", color: TAB_ON_COLOR });
+	return combine([
+		raw({
+			display: "flex",
+			flexDirection: "column",
+			alignItems: "flex-start",
+			justifyContent: "center",
+			gap: "0.125rem",
+			inlineSize: "100%",
+			minInlineSize: "0",
+			minBlockSize: "2.75rem",
+			boxSizing: "border-box",
+			paddingBlock: "0.625rem 0.875rem",
+			paddingInline: "0.75rem",
+			fontFamily: "var(--ui-site-header-tab-font-family, inherit)",
+			fontSize: "var(--ui-site-header-tab-font-size, 0.9375rem)",
+			fontWeight: "var(--ui-site-header-tab-font-weight, 600)",
+			lineHeight: "1.25",
+			color: "var(--ui-site-header-tab-fg, var(--ui-neutral-fg-emphasis))",
+			textDecoration: "none",
+			whiteSpace: "nowrap",
+			overflow: "hidden",
+			textOverflow: "ellipsis",
+			backgroundImage: `linear-gradient(${TAB_COLOR}, ${TAB_COLOR})`,
+			backgroundRepeat: "no-repeat",
+			backgroundPosition: "bottom",
+			backgroundSize: "100% var(--ui-site-header-tab-bar-size, 4px)",
+		}),
+		motionSafe(raw({ transition: "background-size 200ms ease, color 200ms ease" })),
+		hover(filled),
+		when('&[aria-current]:not([aria-current="false"])', filled),
+		when(
+			"&:focus-visible",
+			raw({
+				outline: "2px solid var(--ui-focus-ring, var(--ui-brand-border-strong))",
+				outlineOffset: "-4px",
+			}),
+		),
+	]);
+}
+
+/** A tab's key on the wide row: small monospace capitals above the label. */
+function rowTabKey() {
+	return raw({
+		fontFamily: "var(--ui-site-header-tab-key-font-family, var(--ui-font-mono, monospace))",
+		fontSize: "0.625rem",
+		fontWeight: "500",
+		letterSpacing: "0.06em",
+		textTransform: "uppercase",
+		opacity: "0.75",
+	});
+}
+
+/** The phone disclosure, under the bar's row, closing the bar with a little space. */
+function tabsMenu() {
+	return raw({ paddingBlockEnd: "0.75rem" });
+}
+
+/** The disclosure's label row, with the chevron turned while it is open. */
+function tabsSummary() {
+	return combine([
+		raw({
+			display: "flex",
+			alignItems: "center",
+			justifyContent: "space-between",
+			gap: "1rem",
+			minBlockSize: "2.75rem",
+			boxSizing: "border-box",
+			paddingInline: "0.75rem",
+			border: "1px solid var(--ui-site-header-tabs-summary-border-color, var(--ui-neutral-border))",
+			borderRadius: "var(--ui-site-header-tabs-summary-radius, 0.5rem)",
+			fontSize: "0.9375rem",
+			fontWeight: "600",
+			color: "var(--ui-neutral-fg-emphasis)",
+			cursor: "pointer",
+			listStyle: "none",
+		}),
+		when("&::-webkit-details-marker", raw({ display: "none" })),
+		when(
+			"& > svg",
+			raw({
+				flexShrink: "0",
+				inlineSize: "1.125rem",
+				blockSize: "1.125rem",
+				color: "var(--ui-neutral-fg-muted)",
+			}),
+		),
+		motionSafe(when("& > svg", raw({ transitionProperty: "rotate", transitionDuration: "150ms" }))),
+		when(":is(details[open]) > & > svg", raw({ rotate: "180deg" })),
+		hover(raw({ backgroundColor: "var(--ui-neutral-bg-tint-hover)" })),
+		when(
+			"&:focus-visible",
+			raw({
+				outline: "2px solid var(--ui-focus-ring, var(--ui-brand-border-strong))",
+				outlineOffset: "2px",
+			}),
+		),
+	]);
+}
+
+/** The open disclosure's body: the search, then the grid. */
+function tabsMenuBody() {
+	return raw({ display: "grid", gap: "0.75rem", paddingBlockStart: "0.75rem" });
+}
+
+/** The phone grid: as many tile columns as fit, each at least the tile's minimum width. */
+function tabsGrid() {
+	return raw({
+		display: "grid",
+		gridTemplateColumns:
+			"repeat(auto-fill, minmax(min(100%, var(--ui-site-header-tab-tile-min-width, 8.5rem)), 1fr))",
+		gap: "0.375rem",
+		listStyle: "none",
+		margin: "0",
+		padding: "0",
+	});
+}
+
+/**
+ * A tile in the phone grid: a 44px row with its key as a chip of the tab's colour, or a plain
+ * square of it without a key, filled with the colour on the current section.
+ */
+function gridTab() {
+	let chip = {
+		content: '""',
+		flex: "none",
+		inlineSize: "0.75rem",
+		blockSize: "0.75rem",
+		backgroundColor: TAB_COLOR,
+	};
+	return combine([
+		raw({
+			display: "flex",
+			alignItems: "center",
+			gap: "0.5rem",
+			inlineSize: "100%",
+			minInlineSize: "0",
+			minBlockSize: "2.75rem",
+			boxSizing: "border-box",
+			paddingInline: "0.625rem",
+			border: `1px solid ${TAB_RULE}`,
+			backgroundColor: "var(--ui-site-header-tab-tile-bg, var(--ui-bg))",
+			fontFamily: "var(--ui-site-header-tab-font-family, inherit)",
+			fontSize: "var(--ui-site-header-tab-font-size, 0.9375rem)",
+			fontWeight: "var(--ui-site-header-tab-font-weight, 600)",
+			lineHeight: "1.25",
+			color: "var(--ui-site-header-tab-fg, var(--ui-neutral-fg-emphasis))",
+			textDecoration: "none",
+			[`&:not(:has(${TAB_KEY}))::before`]: chip,
+		}),
+		hover(raw({ borderColor: TAB_COLOR })),
+		when(
+			'&[aria-current]:not([aria-current="false"])',
+			raw({ backgroundColor: TAB_COLOR, borderColor: TAB_COLOR, color: TAB_ON_COLOR }),
+		),
+		when(
+			"&:focus-visible",
+			raw({
+				outline: "2px solid var(--ui-focus-ring, var(--ui-brand-border-strong))",
+				outlineOffset: "2px",
+			}),
+		),
+	]);
+}
+
+/** A tab's key in the phone grid: a square chip of the tab's colour holding the key. */
+function gridTabKey() {
+	return raw({
+		display: "grid",
+		placeItems: "center",
+		flex: "none",
+		minInlineSize: "1.5rem",
+		blockSize: "1.5rem",
+		paddingInline: "0.25rem",
+		boxSizing: "border-box",
+		backgroundColor: TAB_COLOR,
+		color: TAB_ON_COLOR,
+		fontFamily: "var(--ui-site-header-tab-key-font-family, var(--ui-font-mono, monospace))",
+		fontSize: "0.6875rem",
+		fontWeight: "600",
+		textTransform: "uppercase",
+		"[aria-current]:not([aria-current='false']) > &": {
+			boxShadow: `inset 0 0 0 1px ${TAB_ON_COLOR}`,
+		},
+	});
 }

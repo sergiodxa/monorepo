@@ -71,6 +71,12 @@ export namespace Breadcrumbs {
 		 */
 		prefetch?: Prefetch;
 	};
+
+	/**
+	 * Every native `<span>` attribute; holds the current page's name. `aria-current`
+	 * defaults to `"page"`.
+	 */
+	export interface CurrentProps extends TagProps<"span"> {}
 }
 
 /**
@@ -219,6 +225,44 @@ Breadcrumbs.Link = function BreadcrumbsLink(handle: Handle<Breadcrumbs.LinkProps
 							weight("medium"),
 							fg("neutral.emphasis"),
 						]),
+					],
+					mix,
+				)}
+			/>
+		);
+	};
+};
+
+/**
+ * The trail's last segment as plain text: the page the reader is on, which has nowhere to
+ * link. It keeps a link's padding, so it sits as far from the separator as any link does,
+ * and reads in the emphasis ink at medium weight with `aria-current="page"`.
+ *
+ * @param handle Runtime handle carrying the host `<span>`'s props.
+ * @returns The render function producing the segment's markup.
+ * @example
+ * <Breadcrumbs.Item>
+ * 	<Breadcrumbs.Current>{t("nav.profile")}</Breadcrumbs.Current>
+ * </Breadcrumbs.Item>
+ */
+Breadcrumbs.Current = function BreadcrumbsCurrent(handle: Handle<Breadcrumbs.CurrentProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+
+		return (
+			<span
+				aria-current="page"
+				{...rest}
+				data-slot="current"
+				mix={mergeMix(
+					[
+						fontSize("sm"),
+						pi(2),
+						pb(0.5),
+						mb(-0.5),
+						when('[data-slot="item"]:first-child > &', mis(-2)),
+						weight("medium"),
+						fg("neutral.emphasis"),
 					],
 					mix,
 				)}

@@ -175,6 +175,9 @@ Every export carries JSDoc, so the editor shows each full signature.
   them.
 - `Slider`, `Meter`, `ProgressBar` — a range input with a fill and `<output>`, and styled `<meter>`
   and `<progress>` (indeterminate when `value` is unset).
+- `SegmentedMeter` — an ARIA meter drawn as a row of `segments` filled up to `value` (`min`, `max`),
+  on a `linear` or `sqrt` `scale` that keeps small values visible; restyled through
+  `--ui-segmented-meter-*`.
 - `Select`, `ComboBox`, `SearchField` — a native `<select>` with customizable-select styling, a
   text input with a `<datalist>`, and a `<search>` landmark.
 - `CharacterCount` — island: a ring and the characters left for a limited field; load
@@ -208,7 +211,8 @@ Every export carries JSDoc, so the editor shows each full signature.
 - `SectionBar` — a sticky row of `.Link` chips (with a `.Count`) linking to a long page's sections; the
   chip of the section being read follows the scroll (island `@sdxc/ui/section-bar`).
 - `StepIndicator` — numbered steps of a flow spread over several pages; done steps link back.
-- `Breadcrumbs`, `Pagination`, `Sidebar` — a trail of parents, a pager landmark, and an app shell
+- `Breadcrumbs`, `Pagination`, `Sidebar` — a trail of parents (ending on an unlinked
+  `Breadcrumbs.Current`), a pager landmark, and an app shell
   rail whose collapse rides a checkbox's `:checked`; menu rows and badges restyle through
   `--ui-sidebar-link-*` and `--ui-sidebar-badge-*`.
 - `FilterLinks` — a row of `.Link` filters (each with an optional `.Count`, `current` marking
@@ -252,6 +256,8 @@ Every export carries JSDoc, so the editor shows each full signature.
 - `Text`, `Header`, `Keyboard`, `Typeset` — muted copy, a section label, a `<kbd>`, and typography
   for rendered markup. `Typeset` sets the body at 18px (`docs`), 20px (`reading`) or 15px (`chat`).
 - `Highlight` — `{ text, match }` segments rendered with each match in a `<mark>`.
+- `SpecimenLabel` — a museum label for an object in a collection: `.Number` led by a square of the
+  `tone`'s colour (or `--ui-specimen-label-key`), `.Title`, `.Meta` and an italic `.Note`.
 - `RankedList` — a numbered `<ol>` of things ranked by a figure (most read posts, top pages): each
   `.Item` draws its rank from the list counter, then a `.Label` (`href` for a link) that wraps and a
   `.Value` held to the end in tabular numerals; `numbered={false}` drops the ranks.
@@ -285,7 +291,7 @@ Landing bands, composition craft and animated visuals. Every piece imports from
 
 **Building blocks**
 
-- `SiteHeader` — sticky bar from parts (`.Brand`, `.Nav`, `.Link`, `.Group`, `.Panel`, `.Actions`, `.Action`, `.Tools`, `.Sheet`) written once for the bar and the phone sheet (`variant`, `collapseAt`, `prefetch`).
+- `SiteHeader` — sticky bar from parts (`.Brand`, `.Nav`, `.Link`, `.Group`, `.Panel`, `.Actions`, `.Action`, `.Tools`, `.Sheet`) written once for the bar and the phone sheet (`variant`, `collapseAt`, `prefetch`). `.Tabs` adds colour-keyed section `.Tab`s (`color`, a `.TabKey`) under the bar that fill on hover and when current, folding on a phone into a disclosure (`.TabsSummary`) holding `.TabsSearch` and a grid of the tabs.
 - `SiteFooter` — page footer from parts (`.Brand`, `.Columns`, `.Newsletter`, `.Bottom`, `.Wordmark`); link columns never leave a short last row.
 - `LandingHero` — hero from parts (`.Header` taking `LandingHeader` parts, `.Media` with `variant="background"`, `.Backdrop`, `.Below`; `layout`: `stack` | `split`).
 - `ProofStrip` — compact ruled band for `LogoCloud` and/or `StatStrip` children.
@@ -488,12 +494,18 @@ Dashboard and workspace components.
   `.Header`, a `.Footer` and link tap zones; `StoryViewerSync` advances, pauses on hold and
   closes on a swipe down.
 - `StoryRing` — a picture in a seen or unseen story ring.
+- `TimecodeStrip` — a runtime as film or a plain track, with a linked `.Mark` at each moment.
 
 ### Audio (`@sdxc/ui/audio`)
 
 - `TrackList` — a track table: `.Header` of `.Heading`s, `.Body` of `.Row`s with `.Index` (a
   `.PlayButton` covering the row), `.Main` (`.Art`, `.Title`, `.Artists`, `.Explicit`), `.Album`,
-  `.Added`, `.Duration` and `.Trailing`; the playing row shows an `Equalizer`.
+  `.Added`, `.Duration` and `.Trailing`; the playing row shows an `Equalizer`. A record's
+  `.Side`s each open with a `.SideHeader` and its total, and `.Note` sets a margin note beside
+  a track, or under it on a narrow table.
+- `RecordShelf` — records spine out as links (`items` drawn as `.Spine`s with `.Title` and
+  `.Artist`), each at its format's height in its own colours, rising under the pointer.
+- `SleeveStack` — a `.Sleeve` with its `.Disc` half out, sliding further out under motion-safe.
 - `MediaTile` — an album, playlist (square) or artist (round): a `.Link` with `.Art`, `.Title`,
   `.Subtitle`, and a `.Play` over the art outside the link.
 - `PlayerBar` — the bar along a music app's foot: `.Track` (`.Art`, `.Title`, `.Subtitle`),
@@ -539,6 +551,10 @@ Places on a map, with the list they belong to.
   on MapLibre (an optional peer) over OpenFreeMap's light and dark styles by default (allow
   `https://tiles.openfreemap.org` in `connect-src` and `img-src`, and `blob:` in `worker-src`), or
   your own GeoJSON basemap or style URL.
+- `PlottingChart` — a plotting sheet with no basemap: `.Graticule`, `.Course` arcs, `.Pin`s as
+  links and a `.CompassRose`, projected from real longitude and latitude.
+- `RouteMap` — one trip fitted to its stops (`items` drawn as numbered `.Stop`s), moving pins and
+  labels that would cover a neighbour.
 - `mapLink(key)`, `mapLinks()` — mixins that light every element sharing a `data-map-key` while one
   is hovered or focused, so a list row and its pin highlight together.
 
@@ -628,6 +644,13 @@ its `CustomProperties` type; set them on the root through `mix` or `style`, and 
 - `TagCloud` — every tag as a `.Tag` (`href`, `count`) sized in `steps` sizes (five by default) across
   the `range` of counts, times `scale`; `.Count` shows the number and `.CountLabel` the words a
   screen reader hears.
+- `GrowthStage` — a note's maturity (`stage`: `seedling`, `budding`, `evergreen`) as a glyph before
+  its name, a `chip` or `plain`; without children the glyph stands alone, named by `aria-label`.
+- `Backlinks` — the notes linking to this one: a `<section>` named by its `.Title`, listing `items`
+  drawn by `renderItem` as `.Item`s holding a `.Link` and an `.Excerpt`, or showing `.Empty`.
+- `LinkGraph` — notes (`items`, `idOf`) and their `links` as a map of `.Node` links holding a
+  `.Glyph` and a `.Label`, placed by `positionOf` or a deterministic layout that pulls linked notes
+  together.
 - `LinkHost` — an outbound link's host without `www.` and an arrow out, on one line; `variant="chip"`.
 - `SeriesNav` — a post's place in a series, a `<nav>` sharing `current` and `total`: `.Header` holding
   `.Label` and `.Progress` ("Part n of m", or your function of both), `.Title` (`href`), `.Parts` of
@@ -655,6 +678,49 @@ its `CustomProperties` type; set them on the root through `mix` or `style`, and 
   `measure` holding `.Header` (`span="full"` crosses the rail), `.Bar` (the outline as a sticky bar
   on a narrow layout), `.Body` and `.Footer` in the order written, and a sticky `.Rail` beside it on a
   wide one holding `.Outline` and anything else; `stickyTop` clears a sticky site header.
+
+### Reading (`@sdxc/ui/reading`)
+
+The parts of long-form and serial reading, set like a printed book and drawn without script.
+Each component lists its custom properties in its `CustomProperties` type.
+
+- `SerialContents` — a serial's `items` drawn by a render function of `.Entry`s (`tone`, `marked`,
+  `current`) holding `.Label`, `.Title` (`href`), `.Meta` and `.Note`; `order="reading"` groups
+  them by `partOf` under `renderPart`'s `.Part` (with `.PartLabel`), `order="published"` sorts by
+  `publishedOf`. `.OrderSwitch` (`order`) of `.OrderLink`s (`value`) switches between them.
+- `ProgressTrack` — a `<nav>` of a `.Caption` and `.Steps` of `.Step` bars (`href`, `current`),
+  every step before the current one filled.
+- `ReadingProgress` — a rule across the top that fills on the `scroller`'s scroll timeline.
+- `ReaderSettings` — a `method="post"` form of `.Choice` fieldsets (`name`, `value`) with a
+  `.Legend` and `.Option` radios (`value`), each holding text and an optional `.Sample`, then `.Actions`.
+- `BookCover` — a 2:3 jacket around its art, shaded at the spine, an image when named.
+- `Bookshelf` — a wrapping `<ul>` of `.Book`s on a ledge per row, each holding a `.Spine`
+  (`cloth`, `height`, `thickness`, `href`).
+- `BookProse` — text set as a book page: indents, a drop cap and small-caps `opening`, asterism breaks.
+- `MarginEntry` — an `<article>` with a `.Margin` (`.Label`, `.Date`) beside its `.Body`.
+
+### Personal (`@sdxc/ui/personal`)
+
+The parts of a personal site and its collections, drawn as the objects they stand for and
+working without script. Each component lists its custom properties in its `CustomProperties` type.
+
+- `Wall` — a twelve-column `<ul>` of `.Piece`s (`span`, `rows`, `tilt`, `drop`), one column on a
+  phone; `dense` packs a salon hang. `Pinned` (`tilt`) leans any piece and `Tape` (`at`) holds one up.
+- `SpecimenTray` — compartments on felt (`scale`), each `.Compartment` (`size`) holding a
+  `.Specimen` drawn at its real length; `Ruler` (`length`, `major`, `mid`, `step`) measures at the same scale.
+- `ContactSheet` — `.Frame`s (`pick`) of a `.Print` and its `.Number` on black paper; `FilmStrip`
+  sets `.Frame`s along sprocketed film.
+- `CatalogueCard` — a typed, ruled card of `.Call`, `.Heading`, `.Body` and `.Note`.
+- `RecipeCard` — an index card of `.Title`, `.Meta`, `.Heading`s, `.Ingredients` (`items`, render
+  function of `.Ingredient` with `.Amount`), `.Method` and a `.Margin` of `.Note`s.
+- `Guestbook` — an open book of `.Page`s holding a POST `.Form`, a `.Thanks` status and
+  `.Entries` (`items`, render function) of `.Entry` with `.Message` and `.Signature`.
+- `NowPage` — a `<dl>` (`variant="list" | "note"`) of `.Row`s (`.Label`, `.Text`, `.Aside`) and an
+  `.Updated` day.
+- `ChangeLog` — `items` drawn by a render function of `.Row`s (`.Date`, `.Tag`, `.Text`), grouped
+  into headed `.Group`s by `group`, in a `row` or `stack` `layout`.
+- `CrossRefs` — `items` drawn as linked `.Item` labels of `.Kind`, `.Title` and `.Reason`; empty, it
+  renders nothing.
 
 ### Component helpers
 

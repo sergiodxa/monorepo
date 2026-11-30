@@ -1,7 +1,8 @@
 /**
  * Renders the music kit in a real browser: a track table whose playing row shows its mark and
  * whose play button covers the row, narrowing to number, title and length; a tile whose play
- * button sits outside its link; the player bar's ranges and toggles; and the queue.
+ * button sits outside its link; the player bar's ranges and toggles; the queue; and a record's
+ * sides with their totals and margin notes.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,6 +10,7 @@
 
 import { render } from "remix/component/test";
 import { afterEach, describe, expect, test } from "vitest";
+import { userEvent } from "vitest/browser";
 
 import { Equalizer } from "./equalizer.js";
 import { MediaTile } from "./media-tile.js";
@@ -145,6 +147,100 @@ describe("TrackList", () => {
 		let art = lone.querySelector("[data-slot=track-list-art]")!.getBoundingClientRect();
 		let title = lone.querySelector("[data-slot=track-list-title]")!.getBoundingClientRect();
 		expect(Math.abs(art.top + art.height / 2 - (title.top + title.height / 2))).toBeLessThan(2);
+	});
+});
+
+/** A record's two sides, with a margin note on two tracks and no player. */
+function Sides() {
+	return () => (
+		<TrackList columns={{ note: true }}>
+			{[
+				{
+					side: "A",
+					tracks: [
+						["Bell on the Downbeat", 214, "The tram bell, a clean high G."],
+						["Harbour Fog", 260],
+					],
+				},
+				{
+					side: "B",
+					tracks: [
+						["Seven Hills", 301],
+						["Last Shop", 188, "Bought before this one ended."],
+					],
+				},
+			].map(({ side, tracks }) => (
+				<TrackList.Side side={side}>
+					<TrackList.SideHeader seconds={tracks.reduce((sum, track) => sum + Number(track[1]), 0)}>
+						Side {side}
+					</TrackList.SideHeader>
+					{tracks.map(([title, seconds, note], index) => (
+						<TrackList.Row>
+							<TrackList.Index index={index + 1} />
+							<TrackList.Main>
+								<TrackList.Title>{title}</TrackList.Title>
+							</TrackList.Main>
+							<TrackList.Duration seconds={Number(seconds)} />
+							<TrackList.Trailing />
+							{note === undefined ? null : <TrackList.Note>{note}</TrackList.Note>}
+						</TrackList.Row>
+					))}
+				</TrackList.Side>
+			))}
+		</TrackList>
+	);
+}
+
+describe("TrackList sides and notes", () => {
+	test("groups each side under its heading and total, numbering rows with the side's name", () => {
+		let host = mount(900, <Sides />);
+		let sides = [...host.querySelectorAll("tbody[data-slot=track-list-side]")];
+		expect(sides).toHaveLength(2);
+		let heading = sides[1]!.querySelector("th[scope=rowgroup]")!;
+		expect(heading.textContent).toBe("Side B");
+		expect(
+			sides[1]!.querySelector("[data-slot=track-list-side-header] [data-cell=duration]")
+				?.textContent,
+		).toBe("8:09");
+		expect(sides[1]!.querySelector("[data-slot=track-list-index]")?.textContent).toBe("B1");
+		let total = sides[0]!.querySelector("[data-slot=track-list-side-header] [data-cell=duration]")!;
+		let length = sides[0]!.querySelector("tr[data-track-list-part=row] [data-cell=duration]")!;
+		expect(
+			Math.abs(total.getBoundingClientRect().right - length.getBoundingClientRect().right),
+		).toBeLessThan(1);
+	});
+
+	test("sets a note in a margin column beside its track on a wide table", () => {
+		let host = mount(900, <Sides />);
+		let row = host.querySelector("tr[data-track-list-part=row]")!;
+		let note = row.querySelector("[data-slot=track-list-note]")!.getBoundingClientRect();
+		let duration = row.querySelector("[data-cell=duration]")!.getBoundingClientRect();
+		expect(note.left).toBeGreaterThan(duration.right);
+		expect(Math.abs(note.top - row.getBoundingClientRect().top)).toBeLessThan(1);
+		expect(getComputedStyle(row.querySelector("[data-track-list-part=note]")!).fontStyle).toBe(
+			"italic",
+		);
+	});
+
+	test("moves a note under its track, from the title's edge, on a narrow table", () => {
+		let host = mount(360, <Sides />);
+		let row = host.querySelector("tr[data-track-list-part=row]")!;
+		let note = row.querySelector("[data-slot=track-list-note]")!.getBoundingClientRect();
+		let title = row.querySelector("[data-cell=title]")!.getBoundingClientRect();
+		expect(note.top).toBeGreaterThanOrEqual(title.bottom - 1);
+		expect(Math.abs(note.left - title.left)).toBeLessThan(1);
+		expect(host.scrollWidth).toBeLessThanOrEqual(360);
+		let plain = host.querySelectorAll("tr[data-track-list-part=row]")[1]!;
+		expect(plain.getBoundingClientRect().height).toBeLessThan(row.getBoundingClientRect().height);
+	});
+
+	test("keeps a row's number visible under the pointer when it has no play button", async () => {
+		let host = mount(900, <Sides />);
+		let row = host.querySelector<HTMLElement>("tr[data-track-list-part=row]")!;
+		await userEvent.hover(row);
+		expect(getComputedStyle(row.querySelector("[data-slot=track-list-index]")!).visibility).toBe(
+			"visible",
+		);
 	});
 });
 
