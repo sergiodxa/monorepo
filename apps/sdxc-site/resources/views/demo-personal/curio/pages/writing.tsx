@@ -13,6 +13,7 @@ import { raw } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
 import { media } from "@sdxc/u/responsive";
 import { focusVisible, when } from "@sdxc/u/state";
+import { Pinned, Tape } from "@sdxc/ui/personal";
 
 import type { DemoPersonalContext } from "~/resources/views/demo-personal";
 
@@ -28,12 +29,10 @@ import {
 	Filters,
 	KeptNear,
 	mono,
-	Pinned,
 	quietLink,
 	RoomHead,
 	SERIF,
 	Stamp,
-	Tape,
 } from "../parts";
 
 /** A sheet of writing paper with a red margin rule, the ground every piece is set on. */

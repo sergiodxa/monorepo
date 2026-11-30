@@ -12,14 +12,16 @@ import type { Handle, RemixNode } from "remix/component";
 import { raw } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
 import { media, motionSafe } from "@sdxc/u/responsive";
-import { focusVisible, hover, when } from "@sdxc/u/state";
+import { focusVisible, hover } from "@sdxc/u/state";
+import { SleeveStack } from "@sdxc/ui/audio";
+import { Pinned, Tape, Wall } from "@sdxc/ui/personal";
 
 import type { DemoPersonalContext } from "~/resources/views/demo-personal";
 
 import type { CollectionId } from "../data/collections";
 
 import { BoxArt, KeyArt, Photo, Poster, Sleeve, Vinyl } from "../art";
-import { PlottingChart } from "../chart";
+import { JourneysChart } from "../chart";
 import { CATALOGUE, findAccession, register } from "../data/catalogue";
 import { COLLECTIONS, collection, labelDate } from "../data/collections";
 import { FILMS } from "../data/films";
@@ -33,15 +35,13 @@ import { PROJECTS } from "../data/workbench";
 import { PIECES } from "../data/writing";
 import {
 	column,
-	pathHref,
 	display,
 	mono,
 	objectLink,
-	Pinned,
+	pathHref,
 	quietLink,
 	SERIF,
 	Stamp,
-	Tape,
 	tint,
 } from "../parts";
 
@@ -58,7 +58,7 @@ export function HomePage(handle: Handle<HomePage.Props>) {
 		return (
 			<>
 				<Greeting context={context} />
-				<Wall context={context} />
+				<ScrapbookWall context={context} />
 				<CabinetFront context={context} />
 				<Recent context={context} />
 			</>
@@ -201,24 +201,17 @@ function NowNote(handle: Handle<NowNote.Props>) {
 	);
 }
 
-/** Where a piece sits on the wall at each width, and how far it drops below its row. */
-interface Placement {
-	/** Columns on the 12-column wall, as `grid-column`. */
-	wide: string;
-	/** Columns on the 6-column wall a tablet gets. */
-	mid: string;
-	/** Space above the piece on the wide wall, which staggers the rows. */
-	drop?: string;
-	tilt: number;
-}
-
 namespace WallPiece {
 	export interface Props {
 		collection: CollectionId;
 		href: string;
-		place: Placement;
+		/** Columns of the 12-column wall, and of the 6-column wall a tablet gets. */
+		span: Wall.Span;
+		tilt: number;
+		/** Space above the piece on the wide wall, which staggers the rows. */
+		drop?: string;
 		/** Which corner the tape holds; none for a piece that stands on its own. */
-		tape?: "top" | "start" | "end";
+		tape?: Tape.Placement;
 		children: RemixNode;
 	}
 }
@@ -229,49 +222,34 @@ namespace WallPiece {
  */
 function WallPiece(handle: Handle<WallPiece.Props>) {
 	return () => {
-		let { children, collection: id, href, place, tape } = handle.props;
+		let { children, collection: id, drop, href, span, tape, tilt } = handle.props;
 		let entry = collection(id);
 		return (
-			<li
-				mix={[
-					raw({ listStyle: "none", inlineSize: "92%" }),
-					when("&:nth-child(even)", raw({ justifySelf: "end" })),
-					media(
-						"(min-width: 40rem)",
-						raw({ inlineSize: "auto", justifySelf: "stretch", gridColumn: place.mid }),
-					),
-					media(
-						"(min-width: 64rem)",
-						raw({ gridColumn: place.wide, marginBlockStart: place.drop ?? "0" }),
-					),
-				]}
-			>
-				<Pinned tilt={place.tilt} data-slot={`curio-wall-${id}`}>
-					{tape === undefined ? null : <Tape at={tape} />}
-					<a href={href} mix={[objectLink(), vstack({ gap: 2.5, align: "stretch" })]}>
-						{children}
-						<span mix={[hstack({ gap: 2, align: "center" }), mono("0.66rem")]}>
-							<span
-								aria-hidden="true"
-								mix={[
-									raw({
-										display: "grid",
-										placeItems: "center",
-										inlineSize: "1.2rem",
-										blockSize: "1.2rem",
-										backgroundColor: tint(id),
-										color: "var(--curio-on-key)",
-										fontWeight: 700,
-									}),
-								]}
-							>
-								{entry.drawer}
-							</span>
-							{entry.label} →
+			<Wall.Piece span={span} tilt={tilt} drop={drop} data-slot={`curio-wall-${id}`}>
+				{tape === undefined ? null : <Tape at={tape} />}
+				<a href={href} mix={[objectLink(), vstack({ gap: 2.5, align: "stretch" })]}>
+					{children}
+					<span mix={[hstack({ gap: 2, align: "center" }), mono("0.66rem")]}>
+						<span
+							aria-hidden="true"
+							mix={[
+								raw({
+									display: "grid",
+									placeItems: "center",
+									inlineSize: "1.2rem",
+									blockSize: "1.2rem",
+									backgroundColor: tint(id),
+									color: "var(--curio-on-key)",
+									fontWeight: 700,
+								}),
+							]}
+						>
+							{entry.drawer}
 						</span>
-					</a>
-				</Pinned>
-			</li>
+						{entry.label} →
+					</span>
+				</a>
+			</Wall.Piece>
 		);
 	};
 }
@@ -280,7 +258,7 @@ function WallPiece(handle: Handle<WallPiece.Props>) {
  * The scrapbook wall: one object per drawer, each drawn in its own medium (a print, a
  * sleeve, a ticket, a parts tag), on a 12-column grid that drops and tilts every piece.
  */
-function Wall(handle: Handle<HomePage.Props>) {
+function ScrapbookWall(handle: Handle<HomePage.Props>) {
 	return () => {
 		let { href } = handle.props.context;
 		let album = ALBUMS[1]!;
@@ -309,23 +287,21 @@ function Wall(handle: Handle<HomePage.Props>) {
 						mix={[raw({ flex: 1, blockSize: "1px", backgroundColor: "var(--curio-ink)" })]}
 					/>
 				</h2>
-				<ul
+				<Wall
 					mix={[
-						raw({ margin: 0, padding: 0, display: "grid", gap: "2.5rem", alignItems: "start" }),
-						media(
-							"(min-width: 40rem)",
-							raw({ gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gap: "2.5rem 2rem" }),
-						),
-						media(
-							"(min-width: 64rem)",
-							raw({ gridTemplateColumns: "repeat(12, minmax(0, 1fr))", gap: "1.5rem 2.25rem" }),
-						),
+						raw({
+							"--ui-wall-narrow-width": "92%",
+							"--ui-wall-row-gap": "2rem",
+							"--ui-wall-column-gap": "2.25rem",
+						}),
 					]}
 				>
 					<WallPiece
 						collection="photographs"
 						href={href(`photographs/${album.slug}`)}
-						place={{ wide: "1 / 5", mid: "1 / 4", tilt: -2.5, drop: "1rem" }}
+						span={{ wide: 4, mid: 3 }}
+						tilt={-2.5}
+						drop="1rem"
 						tape="top"
 					>
 						<Polaroid caption={`${album.title}, ’${String(album.year).slice(2)}`}>
@@ -339,42 +315,28 @@ function Wall(handle: Handle<HomePage.Props>) {
 					<WallPiece
 						collection="records"
 						href={href(`records/${record.slug}`)}
-						place={{ wide: "5 / 10", mid: "4 / 7", tilt: 1.5 }}
+						span={{ wide: 5, mid: 3 }}
+						tilt={1.5}
 					>
-						<div
+						<SleeveStack
 							mix={[
 								raw({
-									position: "relative",
 									inlineSize: "72%",
-									aspectRatio: "1",
-									marginInlineEnd: "28%",
+									"--ui-sleeve-stack-rest": "34%",
+									"--ui-sleeve-stack-pull": "40%",
+									"--ui-sleeve-stack-turn": "40deg",
+									"--ui-sleeve-stack-room": "28%",
+									"--ui-sleeve-stack-shadow": "0 16px 30px -18px rgb(0 0 0 / 0.6)",
 								}),
 							]}
 						>
-							<div
-								mix={[
-									raw({ position: "absolute", inset: "3%", translate: "34% 0" }),
-									motionSafe(
-										raw({
-											transition: "translate 500ms cubic-bezier(.3,.7,.4,1), rotate 900ms ease",
-										}),
-									),
-									when(
-										":is(a:hover, a:focus-visible) &",
-										raw({ translate: "40% 0", rotate: "40deg" }),
-									),
-								]}
-							>
+							<SleeveStack.Disc>
 								<Vinyl disc={record} />
-							</div>
-							<div
-								mix={[
-									raw({ position: "relative", boxShadow: "0 16px 30px -18px rgb(0 0 0 / 0.6)" }),
-								]}
-							>
+							</SleeveStack.Disc>
+							<SleeveStack.Sleeve>
 								<Sleeve disc={record} lettering />
-							</div>
-						</div>
+							</SleeveStack.Sleeve>
+						</SleeveStack>
 						<span mix={[raw({ fontFamily: SERIF, fontStyle: "italic", fontSize: "1.05rem" })]}>
 							{record.title}, {record.artist}. One euro, no sleeve.
 						</span>
@@ -382,7 +344,9 @@ function Wall(handle: Handle<HomePage.Props>) {
 					<WallPiece
 						collection="keys"
 						href={href(`keys/${key.slug}`)}
-						place={{ wide: "10 / 13", mid: "1 / 3", tilt: 4, drop: "3rem" }}
+						span={{ wide: 3, mid: 2 }}
+						tilt={4}
+						drop="3rem"
 						tape="end"
 					>
 						<div
@@ -411,11 +375,12 @@ function Wall(handle: Handle<HomePage.Props>) {
 					<WallPiece
 						collection="journeys"
 						href={href("journeys")}
-						place={{ wide: "1 / 7", mid: "3 / 7", tilt: -1 }}
+						span={{ wide: 6, mid: 4 }}
+						tilt={-1}
 						tape="start"
 					>
 						<div mix={[raw({ boxShadow: "0 16px 30px -22px rgb(0 0 0 / 0.6)" })]}>
-							<PlottingChart
+							<JourneysChart
 								journeys={JOURNEYS}
 								hrefFor={(slug) => href(`journeys/${slug}`)}
 								compact
@@ -428,14 +393,18 @@ function Wall(handle: Handle<HomePage.Props>) {
 					<WallPiece
 						collection="films"
 						href={href(`films/${film.slug}`)}
-						place={{ wide: "7 / 11", mid: "1 / 5", tilt: 2, drop: "2.5rem" }}
+						span={{ wide: 4, mid: 4 }}
+						tilt={2}
+						drop="2.5rem"
 					>
 						<Ticket film={film} number={findAccession("films", film.slug)?.number ?? ""} />
 					</WallPiece>
 					<WallPiece
 						collection="games"
 						href={href(`games/${game.slug}`)}
-						place={{ wide: "11 / 13", mid: "5 / 7", tilt: -3.5, drop: "0.5rem" }}
+						span={{ wide: 2, mid: 2 }}
+						tilt={-3.5}
+						drop="0.5rem"
 						tape="top"
 					>
 						<div
@@ -465,7 +434,9 @@ function Wall(handle: Handle<HomePage.Props>) {
 					<WallPiece
 						collection="writing"
 						href={href(`writing/${piece.slug}`)}
-						place={{ wide: "1 / 5", mid: "1 / 4", tilt: -1.5, drop: "1rem" }}
+						span={{ wide: 4, mid: 3 }}
+						tilt={-1.5}
+						drop="1rem"
 						tape="top"
 					>
 						<div
@@ -499,7 +470,9 @@ function Wall(handle: Handle<HomePage.Props>) {
 					<WallPiece
 						collection="learning"
 						href={href("learning")}
-						place={{ wide: "5 / 9", mid: "4 / 7", tilt: 1, drop: "3rem" }}
+						span={{ wide: 4, mid: 3 }}
+						tilt={1}
+						drop="3rem"
 						tape="end"
 					>
 						<IndexCard />
@@ -507,7 +480,9 @@ function Wall(handle: Handle<HomePage.Props>) {
 					<WallPiece
 						collection="workbench"
 						href={href(`workbench/${project.slug}`)}
-						place={{ wide: "9 / 13", mid: "2 / 6", tilt: 3.5, drop: "0.5rem" }}
+						span={{ wide: 4, mid: 4 }}
+						tilt={3.5}
+						drop="0.5rem"
 					>
 						<PartsTag
 							name={project.name}
@@ -516,7 +491,7 @@ function Wall(handle: Handle<HomePage.Props>) {
 							number={findAccession("workbench", project.slug)?.number ?? ""}
 						/>
 					</WallPiece>
-				</ul>
+				</Wall>
 			</section>
 		);
 	};

@@ -13,6 +13,7 @@ import { raw } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
 import { media } from "@sdxc/u/responsive";
 import { focusVisible, hover } from "@sdxc/u/state";
+import { Pinned } from "@sdxc/ui/personal";
 
 import type { DemoPersonalContext } from "~/resources/views/demo-personal";
 
@@ -28,7 +29,6 @@ import {
 	Filters,
 	KeptNear,
 	mono,
-	Pinned,
 	Prose,
 	quietLink,
 	RoomHead,

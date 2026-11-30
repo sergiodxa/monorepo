@@ -31,7 +31,7 @@ import { HomePage } from "./pages/home";
 import { JourneyPage, JourneysRoom } from "./pages/journeys";
 import { KeyPage, KeysRoom } from "./pages/keys";
 import { LearningRoom } from "./pages/learning";
-import { AboutPage, NotFoundPage, NowPage, RegisterPage, SearchPage } from "./pages/personal";
+import { AboutPage, NotFoundPage, NowRoom, RegisterPage, SearchPage } from "./pages/personal";
 import { AlbumPage, PhotographsRoom } from "./pages/photographs";
 import { RecordPage, RecordsRoom } from "./pages/records";
 import { ProjectPage, WorkbenchRoom } from "./pages/workbench";
@@ -93,7 +93,7 @@ function roomPage(context: DemoPersonalContext, name: string): DemoPersonalPage 
 		case "about":
 			return page(context, "About Noor", name, <AboutPage context={context} />);
 		case "now":
-			return page(context, "Now", name, <NowPage context={context} />);
+			return page(context, "Now", name, <NowRoom context={context} />);
 		case "register":
 			return page(context, "Accession register", name, <RegisterPage context={context} />);
 		case "search": {

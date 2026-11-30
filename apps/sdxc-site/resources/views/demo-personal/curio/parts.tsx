@@ -12,9 +12,9 @@ import type { Handle, Props as TagProps, RemixNode } from "remix/component";
 import { fg } from "@sdxc/u/color";
 import { mergeMix, raw } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
-import { media, motionSafe } from "@sdxc/u/responsive";
-import { focusVisible, hover, when } from "@sdxc/u/state";
+import { focusVisible, hover } from "@sdxc/u/state";
 import { FilterLinks } from "@sdxc/ui";
+import { CrossRefs } from "@sdxc/ui/personal";
 
 import type { CollectionId, ObjectRef } from "./data/collections";
 
@@ -100,210 +100,43 @@ export function objectLink() {
 	];
 }
 
-namespace SpecimenLabel {
-	/** Native `<div>` attributes plus the drawer the object belongs to. */
-	export interface Props extends TagProps<"div"> {
-		collection: CollectionId;
-	}
-}
-
 /**
- * A museum label on cream card: a catalogue number keyed by its drawer's colour, a title, a
- * meta line and Noor's note, each a part, so any object in any drawer is labelled alike.
+ * The custom property that keys a package `SpecimenLabel` to a drawer: its catalogue-number
+ * square takes the drawer's colour, so every label still says where the object lives.
  *
- * @example <SpecimenLabel collection="keys"><SpecimenLabel.Number>KY·004</SpecimenLabel.Number><SpecimenLabel.Title>The diary key</SpecimenLabel.Title></SpecimenLabel>
+ * @example <SpecimenLabel style={labelKey("keys")}>…</SpecimenLabel>
  */
-export function SpecimenLabel(handle: Handle<SpecimenLabel.Props>) {
-	return () => {
-		let { collection: id, mix, children, ...rest } = handle.props;
-		return (
-			<div
-				data-slot="curio-label"
-				{...rest}
-				style={`--curio-key: ${tint(id)}`}
-				mix={mergeMix(
-					[
-						vstack({ gap: 1.5, align: "stretch" }),
-						raw({
-							backgroundColor: "var(--curio-paper)",
-							color: "var(--curio-ink)",
-							border: "1px solid var(--curio-rule)",
-							padding: "0.75rem 0.9rem 0.85rem",
-							boxShadow: "0 1px 0 var(--curio-rule), 0 10px 24px -18px rgb(0 0 0 / 0.5)",
-						}),
-					],
-					mix,
-				)}
-			>
-				{children}
-			</div>
-		);
-	};
-}
-
-/** The catalogue number, led by a square of the drawer's colour. */
-SpecimenLabel.Number = function SpecimenLabelNumber(handle: Handle<TagProps<"span">>) {
-	return () => {
-		let { mix, children, ...rest } = handle.props;
-		return (
-			<span
-				{...rest}
-				mix={mergeMix(
-					[hstack({ gap: 1.5, align: "center" }), mono(), raw({ fontWeight: 600 })],
-					mix,
-				)}
-			>
-				<span
-					aria-hidden="true"
-					mix={[
-						raw({
-							inlineSize: "0.7rem",
-							blockSize: "0.7rem",
-							backgroundColor: "var(--curio-key)",
-							flex: "none",
-						}),
-					]}
-				/>
-				{children}
-			</span>
-		);
-	};
-};
-
-/** The object's name, set in the display face. */
-SpecimenLabel.Title = function SpecimenLabelTitle(handle: Handle<TagProps<"span">>) {
-	return () => {
-		let { mix, ...rest } = handle.props;
-		return (
-			<span
-				{...rest}
-				mix={mergeMix(
-					[display("1.2rem"), raw({ lineHeight: 1.05, letterSpacing: "-0.02em" })],
-					mix,
-				)}
-			/>
-		);
-	};
-};
-
-/** A line of facts: maker, place, date, material. */
-SpecimenLabel.Meta = function SpecimenLabelMeta(handle: Handle<TagProps<"span">>) {
-	return () => {
-		let { mix, ...rest } = handle.props;
-		return (
-			<span
-				{...rest}
-				mix={mergeMix([mono("0.68rem"), raw({ color: "var(--curio-muted)" })], mix)}
-			/>
-		);
-	};
-};
-
-/** Noor's aside, in the italic annotation serif. */
-SpecimenLabel.Note = function SpecimenLabelNote(handle: Handle<TagProps<"span">>) {
-	return () => {
-		let { mix, ...rest } = handle.props;
-		return (
-			<span
-				{...rest}
-				mix={mergeMix(
-					[
-						raw({
-							fontFamily: SERIF,
-							fontStyle: "italic",
-							fontSize: "0.98rem",
-							lineHeight: 1.4,
-							textWrap: "pretty",
-						}),
-					],
-					mix,
-				)}
-			/>
-		);
-	};
-};
-
-namespace Tape {
-	export interface Props {
-		/** Where the strip sits on the piece it holds. */
-		at?: "top" | "start" | "end";
-	}
-}
-
-/** A strip of translucent tape, holding a piece to the wall; decoration only. */
-export function Tape(handle: Handle<Tape.Props>) {
-	return () => {
-		let { at = "top" } = handle.props;
-		let place = {
-			top: {
-				insetBlockStart: "-0.7rem",
-				insetInlineStart: "50%",
-				translate: "-50% 0",
-				rotate: "-3deg",
-			},
-			start: { insetBlockStart: "-0.4rem", insetInlineStart: "-1rem", rotate: "-38deg" },
-			end: { insetBlockStart: "-0.4rem", insetInlineEnd: "-1rem", rotate: "36deg" },
-		}[at];
-		return (
-			<span
-				aria-hidden="true"
-				mix={[
-					raw({
-						position: "absolute",
-						zIndex: 2,
-						inlineSize: "5.5rem",
-						blockSize: "1.4rem",
-						backgroundColor: "var(--curio-tape)",
-						backgroundImage:
-							"repeating-linear-gradient(90deg, transparent 0 3px, rgb(255 255 255 / 0.12) 3px 4px)",
-						clipPath:
-							"polygon(2% 8%, 0 30%, 3% 52%, 0 76%, 2% 100%, 98% 94%, 100% 70%, 97% 46%, 100% 22%, 98% 0)",
-						pointerEvents: "none",
-						...place,
-					}),
-				]}
-			/>
-		);
-	};
-}
-
-namespace Pinned {
-	/** Native `<div>` attributes plus how far the piece leans. */
-	export interface Props extends TagProps<"div"> {
-		/** Degrees the piece leans on the wall; it straightens under the pointer. */
-		tilt?: number;
-	}
+export function labelKey(id: CollectionId): string {
+	return `--ui-specimen-label-key: ${tint(id)}`;
 }
 
 /**
- * A piece pinned to the wall: positioned for its tape, tilted a little, and set straight when
- * the pointer or focus reaches it. Tilts halve on a phone, where the wall is one column.
+ * The cabinet's look for the `@sdxc/ui` parts it hangs: cream labels in its faces, translucent
+ * tape, paper cross-references and meters in its ink. Set once on the shell, so a part
+ * dropped into any drawer already reads as Curio's.
  */
-export function Pinned(handle: Handle<Pinned.Props>) {
-	return () => {
-		let { tilt = 0, mix, ...rest } = handle.props;
-		return (
-			<div
-				{...rest}
-				style={`--curio-tilt: ${tilt}deg`}
-				mix={mergeMix(
-					[
-						raw({ position: "relative", rotate: "calc(var(--curio-tilt) / 2)" }),
-						media("(min-width: 48rem)", raw({ rotate: "var(--curio-tilt)" })),
-						motionSafe(
-							raw({
-								transition:
-									"rotate 260ms cubic-bezier(.3,.7,.4,1), translate 260ms cubic-bezier(.3,.7,.4,1)",
-							}),
-						),
-						when("&:is(:hover, :focus-within)", raw({ rotate: "0deg", translate: "0 -3px" })),
-					],
-					mix,
-				)}
-			/>
-		);
-	};
-}
+export const PART_STYLES = {
+	"--ui-specimen-label-bg": "var(--curio-paper)",
+	"--ui-specimen-label-fg": "var(--curio-ink)",
+	"--ui-specimen-label-border-color": "var(--curio-rule)",
+	"--ui-specimen-label-shadow": "0 1px 0 var(--curio-rule), 0 10px 24px -18px rgb(0 0 0 / 0.5)",
+	"--ui-specimen-label-padding": "0.75rem 0.9rem 0.85rem",
+	"--ui-specimen-label-mono-font-family": MONO,
+	"--ui-specimen-label-title-font-family": DISPLAY,
+	"--ui-specimen-label-title-font-size": "1.2rem",
+	"--ui-specimen-label-title-font-weight": "850",
+	"--ui-specimen-label-meta-fg": "var(--curio-muted)",
+	"--ui-specimen-label-note-font-family": SERIF,
+	"--ui-specimen-label-note-font-size": "0.98rem",
+	"--ui-tape-bg": "var(--curio-tape)",
+	"--ui-cross-refs-item-bg": "var(--curio-paper)",
+	"--ui-cross-refs-item-border-color": "var(--curio-rule)",
+	"--ui-cross-refs-kind-font-family": MONO,
+	"--ui-cross-refs-title-font-family": DISPLAY,
+	"--ui-cross-refs-reason-font-family": SERIF,
+	"--ui-segmented-meter-track": "var(--curio-rule)",
+	"--ui-segmented-meter-fill-outline": "var(--curio-ink)",
+} as const;
 
 namespace RoomHead {
 	export interface Props {
@@ -463,34 +296,22 @@ export function KeptNear(handle: Handle<KeptNear.Props>) {
 				<h2 id="curio-kept-near" mix={[mono("0.78rem"), raw({ margin: 0, fontWeight: 600 })]}>
 					Kept near it in the cabinet
 				</h2>
-				<ul
-					mix={[
-						raw({
-							listStyle: "none",
-							margin: 0,
-							padding: 0,
-							display: "grid",
-							gap: "1rem",
-							gridTemplateColumns: "repeat(auto-fill, minmax(15rem, 1fr))",
-						}),
-					]}
-				>
-					{items.map(({ because, entry }, index) => (
-						<li>
-							<Pinned tilt={index % 2 === 0 ? -1 : 1.2}>
-								<a href={pathHref(href, entry.path)} mix={objectLink()}>
-									<SpecimenLabel collection={entry.collection}>
-										<SpecimenLabel.Number>
-											{entry.number} · {collection(entry.collection).label}
-										</SpecimenLabel.Number>
-										<SpecimenLabel.Title>{entry.title}</SpecimenLabel.Title>
-										<SpecimenLabel.Note>{because}</SpecimenLabel.Note>
-									</SpecimenLabel>
-								</a>
-							</Pinned>
-						</li>
-					))}
-				</ul>
+				<CrossRefs items={items} tilt={1}>
+					{({ because, entry }) => (
+						<CrossRefs.Item href={pathHref(href, entry.path)}>
+							<CrossRefs.Kind
+								style={`--ui-cross-refs-kind-color: ${tint(entry.collection)}`}
+								mix={[raw({ fontWeight: 600 })]}
+							>
+								{entry.number} · {collection(entry.collection).label}
+							</CrossRefs.Kind>
+							<CrossRefs.Title mix={[raw({ letterSpacing: "-0.02em" })]}>
+								{entry.title}
+							</CrossRefs.Title>
+							<CrossRefs.Reason>{because}</CrossRefs.Reason>
+						</CrossRefs.Item>
+					)}
+				</CrossRefs>
 			</aside>
 		);
 	};

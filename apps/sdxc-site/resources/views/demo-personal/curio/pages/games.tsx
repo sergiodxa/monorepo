@@ -13,6 +13,8 @@ import { raw } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
 import { media } from "@sdxc/u/responsive";
 import { focusVisible, hover } from "@sdxc/u/state";
+import { SegmentedMeter, SpecimenLabel } from "@sdxc/ui";
+import { Pinned, Tape } from "@sdxc/ui/personal";
 
 import type { DemoPersonalContext } from "~/resources/views/demo-personal";
 
@@ -28,14 +30,12 @@ import {
 	display,
 	Filters,
 	KeptNear,
+	labelKey,
 	mono,
-	Pinned,
 	Prose,
 	RoomHead,
 	SERIF,
-	SpecimenLabel,
 	Stamp,
-	Tape,
 } from "../parts";
 
 /** The order the statuses are grouped in, the one in the console first. */
@@ -249,47 +249,35 @@ namespace Playtime {
 }
 
 /**
- * Hours as a bar of twenty segments against the most-played game, on a square-root scale so
- * a nine-hour game still shows; a tabletop game counts plays instead and fills by fives.
+ * Hours as a meter of twenty segments against the most-played game, on a square-root scale
+ * so a nine-hour game still shows; a tabletop game counts plays instead and fills by fives.
  */
 function Playtime(handle: Handle<Playtime.Props>) {
 	return () => {
 		let { game } = handle.props;
-		let filled =
-			game.unit === "hours"
-				? Math.max(1, Math.round(Math.sqrt(game.played / MOST_HOURS) * 20))
-				: Math.min(20, Math.round(game.played / 5));
-		let label = game.unit === "hours" ? `${game.played} hours played` : `${game.played} plays`;
+		let hours = game.unit === "hours";
+		let label = hours ? `${game.played} hours played` : `${game.played} plays`;
 		return (
 			<span mix={[vstack({ gap: 1.5, align: "stretch" })]}>
-				<span
-					role="img"
-					aria-label={label}
+				<SegmentedMeter
+					value={game.played}
+					max={hours ? MOST_HOURS : 100}
+					segments={20}
+					scale={hours ? "sqrt" : "linear"}
+					aria-label={hours ? "Playtime" : "Plays"}
+					aria-valuetext={label}
 					mix={[
 						raw({
-							display: "grid",
-							gridTemplateColumns: "repeat(20, 1fr)",
-							gap: "2px",
-							blockSize: "0.8rem",
+							"--ui-segmented-meter-fill": "var(--curio-games)",
+							"--ui-segmented-meter-block-size": "0.8rem",
+							"--ui-segmented-meter-radius": "0",
 						}),
 					]}
-				>
-					{Array.from({ length: 20 }, (_, index) => (
-						<span
-							mix={[
-								raw({
-									backgroundColor: index < filled ? "var(--curio-games)" : "var(--curio-rule)",
-									outline: index < filled ? "1px solid var(--curio-ink)" : "none",
-									outlineOffset: "-1px",
-								}),
-							]}
-						/>
-					))}
-				</span>
+				/>
 				<span mix={[mono("0.66rem"), raw({ display: "flex", justifyContent: "space-between" })]}>
-					<span>{game.unit === "hours" ? "Playtime" : "Plays"}</span>
-					<span mix={[raw({ fontWeight: 700 })]}>
-						{game.unit === "hours" ? `${game.played} h` : game.played}
+					<span aria-hidden="true">{hours ? "Playtime" : "Plays"}</span>
+					<span aria-hidden="true" mix={[raw({ fontWeight: 700 })]}>
+						{hours ? `${game.played} h` : game.played}
 					</span>
 				</span>
 			</span>
@@ -329,7 +317,7 @@ export function GamePage(handle: Handle<GamePage.Props>) {
 								<BoxArt game={game} />
 							</div>
 						</Pinned>
-						<SpecimenLabel collection="games" data-slot="curio-game-label">
+						<SpecimenLabel style={labelKey("games")} data-slot="curio-game-label">
 							<SpecimenLabel.Number>
 								{findAccession("games", game.slug)?.number}
 							</SpecimenLabel.Number>

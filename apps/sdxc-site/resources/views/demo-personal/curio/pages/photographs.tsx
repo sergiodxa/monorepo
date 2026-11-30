@@ -12,7 +12,8 @@ import type { Handle } from "remix/component";
 import { raw } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
 import { media } from "@sdxc/u/responsive";
-import { Lightbox } from "@sdxc/ui";
+import { Lightbox, SpecimenLabel } from "@sdxc/ui";
+import { ContactSheet, FilmStrip, Pinned, Tape } from "@sdxc/ui/personal";
 
 import type { DemoPersonalContext } from "~/resources/views/demo-personal";
 
@@ -28,14 +29,13 @@ import {
 	display,
 	Filters,
 	KeptNear,
+	labelKey,
+	MONO,
 	mono,
 	objectLink,
-	Pinned,
 	quietLink,
 	RoomHead,
 	SERIF,
-	SpecimenLabel,
-	Tape,
 } from "../parts";
 
 /** The subjects a visitor can pull across every roll, with what each filter is called. */
@@ -197,49 +197,20 @@ function AlbumSpread(handle: Handle<AlbumSpread.Props>) {
 					<span mix={[mono("0.66rem"), raw({ color: "var(--curio-muted)" })]}>
 						{album.place} · {album.film}
 					</span>
-					<FilmStrip album={album} />
+					<FilmStrip
+						aria-hidden="true"
+						mix={[
+							raw({ "--ui-film-strip-bg": "#141414", "--ui-film-strip-hole-color": "#f2efe6" }),
+						]}
+					>
+						{album.frames.map((frame) => (
+							<FilmStrip.Frame>
+								<Photo frame={frame} palette={album.palette} label="" />
+							</FilmStrip.Frame>
+						))}
+					</FilmStrip>
 				</div>
 			</li>
-		);
-	};
-}
-
-namespace FilmStrip {
-	export interface Props {
-		album: Album;
-	}
-}
-
-/** The roll as a strip of negatives-turned-positives: sprocket holes and half-frame numbers. */
-function FilmStrip(handle: Handle<FilmStrip.Props>) {
-	return () => {
-		let { album } = handle.props;
-		return (
-			<div
-				aria-hidden="true"
-				mix={[
-					raw({
-						display: "grid",
-						gridAutoFlow: "column",
-						gridAutoColumns: "minmax(0, 1fr)",
-						gap: "4px",
-						padding: "14px 6px",
-						backgroundColor: "#141414",
-						backgroundImage:
-							"radial-gradient(circle, #f2efe6 0 2.2px, transparent 2.6px), radial-gradient(circle, #f2efe6 0 2.2px, transparent 2.6px)",
-						backgroundSize: "12px 12px, 12px 12px",
-						backgroundPosition: "0 1px, 0 calc(100% + 5px)",
-						backgroundRepeat: "repeat-x",
-						borderRadius: "2px",
-					}),
-				]}
-			>
-				{album.frames.map((frame) => (
-					<div mix={[raw({ aspectRatio: "3 / 4", overflow: "hidden" })]}>
-						<Photo frame={frame} palette={album.palette} label="" />
-					</div>
-				))}
-			</div>
 		);
 	};
 }
@@ -275,40 +246,37 @@ function SceneSheet(handle: Handle<SceneSheet.Props>) {
 					Contact sheet · {SCENES[scene]} · {frames.length} frames from{" "}
 					{new Set(frames.map(({ album }) => album.slug)).size} rolls
 				</p>
-				<ul
+				<ContactSheet
 					mix={[
 						raw({
-							listStyle: "none",
-							margin: 0,
-							padding: 0,
-							display: "grid",
-							gap: "1rem",
-							gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 13rem), 1fr))",
+							"--ui-contact-sheet-bg": "#151515",
+							"--ui-contact-sheet-fg": "#f2efe6",
+							"--ui-contact-sheet-frame-min": "13rem",
+							"--ui-contact-sheet-gap": "1rem",
+							"--ui-contact-sheet-ratio": "4 / 3",
+							"--ui-contact-sheet-number-fg": "#f0b44a",
+							"--ui-contact-sheet-number-font-family": MONO,
 						}),
 					]}
 				>
 					{frames.map(({ album, frame }, index) => (
-						<li>
+						<ContactSheet.Frame>
 							<a
 								href={context.href(`photographs/${album.slug}`)}
 								mix={[objectLink(), vstack({ gap: 1.5, align: "stretch" })]}
 							>
-								<div
-									mix={[
-										raw({ aspectRatio: "4 / 3", overflow: "hidden", outline: "1px solid #333" }),
-									]}
-								>
+								<ContactSheet.Print mix={[raw({ outline: "1px solid #333" })]}>
 									<Photo frame={frame} palette={album.palette} label={frame.caption} />
-								</div>
-								<span mix={[mono("0.62rem"), raw({ color: "#f0b44a" })]}>
+								</ContactSheet.Print>
+								<ContactSheet.Number>
 									{String(index + 1).padStart(2, "0")}A · {frame.exposure}
-								</span>
+								</ContactSheet.Number>
 								<span mix={[raw({ fontSize: "0.9rem", lineHeight: 1.35 })]}>{frame.caption}</span>
 								<span mix={[mono("0.6rem"), raw({ opacity: 0.7 })]}>{album.title}</span>
 							</a>
-						</li>
+						</ContactSheet.Frame>
 					))}
-				</ul>
+				</ContactSheet>
 			</section>
 		);
 	};
@@ -367,7 +335,7 @@ export function AlbumPage(handle: Handle<AlbumPage.Props>) {
 							{album.intro}
 						</p>
 					</div>
-					<SpecimenLabel collection="photographs" data-slot="curio-album-label">
+					<SpecimenLabel style={labelKey("photographs")} data-slot="curio-album-label">
 						<SpecimenLabel.Number>
 							{findAccession("photographs", album.slug)?.number}
 						</SpecimenLabel.Number>
@@ -408,7 +376,7 @@ export function AlbumPage(handle: Handle<AlbumPage.Props>) {
 						</li>
 					))}
 				</ul>
-				<ContactSheet album={album} />
+				<RollSheet album={album} />
 				<div mix={[raw({ display: "grid", gap: "3rem", paddingBlockStart: "3.5rem" })]}>
 					<KeptNear refs={album.related} href={href} />
 					<a
@@ -504,73 +472,46 @@ function Print(handle: Handle<Print.Props>) {
 	};
 }
 
-namespace ContactSheet {
+namespace RollSheet {
 	export interface Props {
 		album: Album;
 	}
 }
 
 /** The roll's contact sheet, every frame numbered, Noor's favourite ringed in red grease pencil. */
-function ContactSheet(handle: Handle<ContactSheet.Props>) {
+function RollSheet(handle: Handle<RollSheet.Props>) {
 	return () => {
 		let { album } = handle.props;
 		let pick = album.frames[0]!.seed % album.frames.length;
 		return (
 			<figure
 				data-slot="curio-album-contact"
-				mix={[
-					raw({
-						margin: "1rem 0 0",
-						padding: "1.25rem",
-						backgroundColor: "#151515",
-						color: "#f2efe6",
-					}),
-				]}
+				mix={[raw({ margin: "1rem 0 0", backgroundColor: "#151515", color: "#f2efe6" })]}
 			>
-				<ol
+				<ContactSheet
 					mix={[
 						raw({
-							listStyle: "none",
-							margin: 0,
-							padding: 0,
-							display: "grid",
-							gap: "0.6rem",
-							gridTemplateColumns: "repeat(auto-fill, minmax(6.5rem, 1fr))",
+							"--ui-contact-sheet-bg": "#151515",
+							"--ui-contact-sheet-fg": "#f2efe6",
+							"--ui-contact-sheet-gap": "0.6rem",
+							"--ui-contact-sheet-number-fg": "#f0b44a",
+							"--ui-contact-sheet-number-font-family": MONO,
+							"--ui-contact-sheet-pick-color": "#e2422b",
 						}),
 					]}
 				>
 					{album.frames.map((frame, index) => (
-						<li mix={[raw({ position: "relative" })]}>
-							<span mix={[raw({ display: "block", aspectRatio: "3 / 4", overflow: "hidden" })]}>
+						<ContactSheet.Frame pick={index === pick ? "Noor's pick" : undefined}>
+							<ContactSheet.Print>
 								<Photo frame={frame} palette={album.palette} label={frame.caption} />
-							</span>
-							<span
-								mix={[
-									mono("0.58rem"),
-									raw({ display: "block", marginBlockStart: "0.3rem", color: "#f0b44a" }),
-								]}
-							>
+							</ContactSheet.Print>
+							<ContactSheet.Number>
 								{index * 2 + 1} · {index * 2 + 1}A
-							</span>
-							{index === pick ? (
-								<span
-									aria-label="Noor's pick"
-									role="img"
-									mix={[
-										raw({
-											position: "absolute",
-											inset: "-6px -6px 14px",
-											border: "3px solid #e2422b",
-											borderRadius: "46% 54% 40% 60% / 55% 45% 55% 45%",
-											rotate: "-4deg",
-										}),
-									]}
-								/>
-							) : null}
-						</li>
+							</ContactSheet.Number>
+						</ContactSheet.Frame>
 					))}
-				</ol>
-				<figcaption mix={[mono("0.64rem"), raw({ marginBlockStart: "1rem", opacity: 0.8 })]}>
+				</ContactSheet>
+				<figcaption mix={[mono("0.64rem"), raw({ padding: "0 1.25rem 1.25rem", opacity: 0.8 })]}>
 					Contact sheet · {album.film} · the ringed frame is the one I would print first
 				</figcaption>
 			</figure>

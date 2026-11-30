@@ -13,6 +13,9 @@ import { raw } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
 import { media } from "@sdxc/u/responsive";
 import { focusVisible, hover } from "@sdxc/u/state";
+import { SpecimenLabel } from "@sdxc/ui";
+import { Pinned, Tape } from "@sdxc/ui/personal";
+import { TimecodeStrip } from "@sdxc/ui/video";
 
 import type { DemoPersonalContext } from "~/resources/views/demo-personal";
 
@@ -27,20 +30,19 @@ import {
 	display,
 	Filters,
 	KeptNear,
+	labelKey,
+	MONO,
 	mono,
-	Pinned,
 	Prose,
 	quietLink,
 	RoomHead,
 	SERIF,
-	SpecimenLabel,
-	Tape,
 } from "../parts";
 
-/** Minutes into a film a `h:mm:ss` timecode falls at. */
-function minutesAt(timecode: string): number {
+/** Seconds into a film a `h:mm:ss` timecode falls at. */
+function secondsAt(timecode: string): number {
 	let [hours = 0, minutes = 0, seconds = 0] = timecode.split(":").map(Number);
-	return hours * 60 + minutes + seconds / 60;
+	return hours * 3600 + minutes * 60 + seconds;
 }
 
 namespace FilmsRoom {
@@ -217,7 +219,7 @@ export function FilmPage(handle: Handle<FilmPage.Props>) {
 								<Poster film={film} />
 							</div>
 						</Pinned>
-						<SpecimenLabel collection="films">
+						<SpecimenLabel style={labelKey("films")}>
 							<SpecimenLabel.Number>
 								{findAccession("films", film.slug)?.number}
 							</SpecimenLabel.Number>
@@ -293,60 +295,29 @@ function Moments(handle: Handle<Moments.Props>) {
 				<h2 id="curio-moments" mix={[mono("0.8rem"), raw({ margin: 0, fontWeight: 700 })]}>
 					Moments to catch
 				</h2>
-				<div
+				<TimecodeStrip
+					duration={film.minutes * 60}
+					aria-label={`Runtime of ${film.title}, with the moments marked`}
 					mix={[
 						raw({
-							position: "relative",
-							blockSize: "3.2rem",
-							marginBlock: "1.5rem 0.5rem",
-							backgroundColor: "#151515",
-							backgroundImage:
-								"radial-gradient(circle, #f2efe6 0 2px, transparent 2.4px), radial-gradient(circle, #f2efe6 0 2px, transparent 2.4px)",
-							backgroundSize: "11px 11px",
-							backgroundPosition: "0 0, 0 100%",
-							backgroundRepeat: "repeat-x",
+							"--ui-timecode-strip-mark": "var(--curio-films)",
+							"--ui-timecode-strip-font-family": MONO,
+							"--ui-timecode-strip-muted": "var(--curio-muted)",
+							"--ui-timecode-strip-ring-color": "var(--curio-films)",
+							marginBlockStart: "0.5rem",
 						}),
 					]}
 				>
 					{film.moments.map((moment, index) => (
-						<a
+						<TimecodeStrip.Mark
+							at={secondsAt(moment.at)}
 							href={`#moment-${index + 1}`}
 							aria-label={`Moment ${index + 1} at ${moment.at}`}
-							style={`inset-inline-start: ${((minutesAt(moment.at) / film.minutes) * 100).toFixed(1)}%`}
-							mix={[
-								raw({
-									position: "absolute",
-									insetBlock: "-1.4rem 0.2rem",
-									translate: "-50% 0",
-									display: "flex",
-									flexDirection: "column",
-									alignItems: "center",
-									textDecoration: "none",
-									color: "var(--curio-ink)",
-								}),
-								focusVisible(
-									raw({ outline: "2px solid var(--curio-films)", outlineOffset: "2px" }),
-								),
-							]}
 						>
-							<span mix={[mono("0.6rem"), raw({ fontWeight: 700 })]}>{index + 1}</span>
-							<span
-								aria-hidden="true"
-								mix={[raw({ flex: 1, inlineSize: "3px", backgroundColor: "var(--curio-films)" })]}
-							/>
-						</a>
+							{index + 1}
+						</TimecodeStrip.Mark>
 					))}
-				</div>
-				<div
-					mix={[
-						hstack({ justify: "between" }),
-						mono("0.6rem"),
-						raw({ color: "var(--curio-muted)" }),
-					]}
-				>
-					<span>0:00</span>
-					<span>{`${Math.floor(film.minutes / 60)}:${String(film.minutes % 60).padStart(2, "0")}:00`}</span>
-				</div>
+				</TimecodeStrip>
 				<ol
 					mix={[raw({ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: "0.75rem" })]}
 				>

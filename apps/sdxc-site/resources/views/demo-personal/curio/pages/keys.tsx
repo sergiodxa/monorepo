@@ -12,7 +12,8 @@ import type { Handle } from "remix/component";
 import { raw } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
 import { media } from "@sdxc/u/responsive";
-import { focusVisible, hover } from "@sdxc/u/state";
+import { SpecimenLabel } from "@sdxc/ui";
+import { Ruler, SpecimenTray } from "@sdxc/ui/personal";
 
 import type { DemoPersonalContext } from "~/resources/views/demo-personal";
 
@@ -28,12 +29,16 @@ import {
 	display,
 	Filters,
 	KeptNear,
+	labelKey,
+	MONO,
 	mono,
 	Prose,
 	quietLink,
 	RoomHead,
-	SpecimenLabel,
 } from "../parts";
+
+/** The longest key one compartment holds, in millimetres; a longer one takes two. */
+const TRAY_SCALE = 60;
 
 namespace KeysRoom {
 	export interface Props {
@@ -70,39 +75,27 @@ export function KeysRoom(handle: Handle<KeysRoom.Props>) {
 						]}
 					/>
 				</RoomHead>
-				<ul
+				<SpecimenTray
+					scale={TRAY_SCALE}
 					data-slot="curio-key-tray"
 					mix={[
 						raw({
-							listStyle: "none",
-							margin: "2.5rem 0 0",
-							padding: "clamp(0.6rem, 2vw, 1.2rem)",
-							display: "grid",
-							gap: "clamp(0.6rem, 1.5vw, 1rem)",
-							gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 15rem), 1fr))",
-							gridAutoFlow: "dense",
-							backgroundColor: "oklch(0.32 0.05 160)",
-							backgroundImage: "radial-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1.5px)",
-							backgroundSize: "5px 5px",
-							borderRadius: "4px",
-							boxShadow:
-								"inset 0 0 0 10px oklch(0.4 0.06 60), inset 0 0 0 12px oklch(0.25 0.04 60), 0 24px 40px -30px rgb(0 0 0 / 0.7)",
+							marginBlockStart: "2.5rem",
+							"--ui-specimen-tray-bg": "oklch(0.32 0.05 160)",
+							"--ui-specimen-tray-frame": "oklch(0.4 0.06 60)",
+							"--ui-specimen-label-bg": "oklch(0.97 0.02 85)",
+							"--ui-specimen-label-fg": "oklch(0.18 0.012 255)",
+							"--ui-specimen-label-meta-fg": "oklch(0.42 0.014 255)",
+							"--ui-specimen-label-border-color": "oklch(0.18 0.012 255 / 0.16)",
 						}),
 					]}
 				>
 					{shown.map((key) => (
-						<li
-							mix={[
-								media(
-									"(min-width: 40rem)",
-									raw({ gridColumn: key.length > 60 ? "span 2" : "auto" }),
-								),
-							]}
-						>
+						<SpecimenTray.Compartment size={key.length}>
 							<Compartment item={key} href={href(`keys/${key.slug}`)} />
-						</li>
+						</SpecimenTray.Compartment>
 					))}
-				</ul>
+				</SpecimenTray>
 				<p mix={[mono("0.64rem"), raw({ color: "var(--curio-muted)", marginBlockStart: "1rem" })]}>
 					Every key in the tray is drawn at the same scale, so the long ones look long.
 				</p>
@@ -118,7 +111,7 @@ namespace Compartment {
 	}
 }
 
-/** One compartment of the tray: the key on felt, drawn to scale, and its paper label. */
+/** What one compartment holds: the key on felt, drawn to the tray's scale, and its paper label. */
 function Compartment(handle: Handle<Compartment.Props>) {
 	return () => {
 		let { href, item } = handle.props;
@@ -127,42 +120,22 @@ function Compartment(handle: Handle<Compartment.Props>) {
 				href={href}
 				mix={[
 					vstack({ gap: 4, align: "stretch", justify: "between" }),
-					raw({
-						blockSize: "100%",
-						padding: "1.6rem 1rem 1rem",
-						backgroundColor: "rgb(0 0 0 / 0.18)",
-						boxShadow: "inset 0 2px 6px rgb(0 0 0 / 0.45)",
-						color: "inherit",
-						textDecoration: "none",
-						"--curio-paper": "oklch(0.32 0.05 160)",
-					}),
-					hover(raw({ backgroundColor: "rgb(255 255 255 / 0.06)" })),
-					focusVisible(raw({ outline: "3px solid var(--curio-keys)", outlineOffset: "-3px" })),
+					raw({ blockSize: "100%", "--curio-paper": "oklch(0.32 0.05 160)" }),
 				]}
 			>
-				<span mix={[raw({ display: "block", filter: "drop-shadow(0 6px 4px rgb(0 0 0 / 0.45))" })]}>
-					<KeyArt item={item} toScale />
-				</span>
-				<span
-					mix={[
-						raw({
-							alignSelf: "start",
-							rotate: "-1.5deg",
-							"--curio-paper": "oklch(0.97 0.02 85)",
-							"--curio-ink": "oklch(0.18 0.012 255)",
-							"--curio-muted": "oklch(0.42 0.014 255)",
-							"--curio-rule": "oklch(0.18 0.012 255 / 0.16)",
-						}),
-					]}
+				<SpecimenTray.Specimen>
+					<KeyArt item={item} />
+				</SpecimenTray.Specimen>
+				<SpecimenLabel
+					style={labelKey("keys")}
+					mix={[raw({ alignSelf: "start", rotate: "-1.5deg" })]}
 				>
-					<SpecimenLabel collection="keys">
-						<SpecimenLabel.Number>{findAccession("keys", item.slug)?.number}</SpecimenLabel.Number>
-						<SpecimenLabel.Title>{item.name}</SpecimenLabel.Title>
-						<SpecimenLabel.Meta>
-							{MATERIALS[item.material].label} · {item.length} mm · {item.era}
-						</SpecimenLabel.Meta>
-					</SpecimenLabel>
-				</span>
+					<SpecimenLabel.Number>{findAccession("keys", item.slug)?.number}</SpecimenLabel.Number>
+					<SpecimenLabel.Title>{item.name}</SpecimenLabel.Title>
+					<SpecimenLabel.Meta>
+						{MATERIALS[item.material].label} · {item.length} mm · {item.era}
+					</SpecimenLabel.Meta>
+				</SpecimenLabel>
 			</a>
 		);
 	};
@@ -218,7 +191,17 @@ export function KeyPage(handle: Handle<KeyPage.Props>) {
 						]}
 					>
 						<KeyArt item={item} />
-						<Ruler length={item.length} />
+						<Ruler
+							length={item.length}
+							mix={[
+								raw({
+									marginBlockStart: "0.75rem",
+									"--ui-ruler-fg": "var(--curio-ink)",
+									"--ui-ruler-label-fg": "var(--curio-muted)",
+									"--ui-ruler-font-family": MONO,
+								}),
+							]}
+						/>
 					</div>
 					{item.tag === undefined ? null : (
 						<span
@@ -259,7 +242,7 @@ export function KeyPage(handle: Handle<KeyPage.Props>) {
 					]}
 				>
 					<SpecimenLabel
-						collection="keys"
+						style={labelKey("keys")}
 						data-slot="curio-key-label"
 						mix={[raw({ alignSelf: "start" })]}
 					>
@@ -289,50 +272,6 @@ export function KeyPage(handle: Handle<KeyPage.Props>) {
 					</a>
 				</div>
 			</div>
-		);
-	};
-}
-
-/** How far a rule's tick reaches down: longest at each centimetre, middling at each half. */
-function tickHeight(mm: number): number {
-	if (mm % 10 === 0) return 9;
-	if (mm % 5 === 0) return 6;
-	return 4;
-}
-
-namespace Ruler {
-	export interface Props {
-		/** The key's length in millimetres, which the rule runs to. */
-		length: number;
-	}
-}
-
-/** A millimetre rule under the drawing, at the drawing's own two units to the millimetre. */
-function Ruler(handle: Handle<Ruler.Props>) {
-	return () => {
-		let { length } = handle.props;
-		let width = length * 2 + 24;
-		return (
-			<svg
-				viewBox={`0 0 ${width} 22`}
-				width="100%"
-				aria-hidden="true"
-				style="display:block;margin-block-start:0.75rem;overflow:visible;font-family:var(--curio-mono)"
-			>
-				<path d={`M3 1 H${3 + length * 2}`} stroke="var(--curio-ink)" stroke-width="1" />
-				{Array.from({ length: length + 1 }, (_, mm) => (
-					<path
-						d={`M${3 + mm * 2} 1 V${tickHeight(mm)}`}
-						stroke="var(--curio-ink)"
-						stroke-width="0.5"
-					/>
-				))}
-				{Array.from({ length: Math.floor(length / 10) + 1 }, (_, cm) => (
-					<text x={3 + cm * 20} y="18" font-size="6" text-anchor="middle" fill="var(--curio-muted)">
-						{cm * 10}
-					</text>
-				))}
-			</svg>
 		);
 	};
 }

@@ -13,12 +13,13 @@ import { raw } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
 import { media } from "@sdxc/u/responsive";
 import { focusVisible, hover } from "@sdxc/u/state";
+import { Pinned, Tape } from "@sdxc/ui/personal";
 
 import type { DemoPersonalContext } from "~/resources/views/demo-personal";
 
 import type { Journey, JournalDay } from "../data/journeys";
 
-import { PlottingChart, RouteMap } from "../chart";
+import { JourneyRoute, JourneysChart } from "../chart";
 import { findAccession } from "../data/catalogue";
 import { labelDate } from "../data/collections";
 import { JOURNEYS } from "../data/journeys";
@@ -28,12 +29,10 @@ import {
 	display,
 	KeptNear,
 	mono,
-	Pinned,
 	quietLink,
 	RoomHead,
 	SERIF,
 	Stamp,
-	Tape,
 } from "../parts";
 
 /** The ISO date a given number of days after another. */
@@ -67,7 +66,7 @@ export function JourneysRoom(handle: Handle<JourneysRoom.Props>) {
 					mix={[raw({ margin: "2.5rem 0 0", display: "grid", gap: "0.75rem" })]}
 				>
 					<div mix={[raw({ boxShadow: "0 24px 40px -30px rgb(0 0 0 / 0.6)" })]}>
-						<PlottingChart journeys={JOURNEYS} hrefFor={(slug) => href(`journeys/${slug}`)} />
+						<JourneysChart journeys={JOURNEYS} hrefFor={(slug) => href(`journeys/${slug}`)} />
 					</div>
 					<figcaption
 						mix={[
@@ -241,7 +240,7 @@ export function JourneyPage(handle: Handle<JourneyPage.Props>) {
 						<Pinned tilt={-1}>
 							<Tape at="start" />
 							<Tape at="end" />
-							<RouteMap journey={journey} />
+							<JourneyRoute journey={journey} />
 						</Pinned>
 						<p
 							mix={[

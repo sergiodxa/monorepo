@@ -13,6 +13,8 @@ import { raw } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
 import { media } from "@sdxc/u/responsive";
 import { focusVisible, hover, when } from "@sdxc/u/state";
+import { SpecimenLabel } from "@sdxc/ui";
+import { Guestbook, NowPage, Pinned, Tape } from "@sdxc/ui/personal";
 
 import type { DemoPersonalContext } from "~/resources/views/demo-personal";
 
@@ -23,16 +25,15 @@ import { CATALOGUE, findAccession, register, searchCatalogue } from "../data/cat
 import { COLLECTIONS, collection, labelDate } from "../data/collections";
 import {
 	column,
-	pathHref,
+	DISPLAY,
 	display,
+	labelKey,
 	mono,
 	objectLink,
-	Pinned,
+	pathHref,
 	quietLink,
 	SERIF,
-	SpecimenLabel,
 	Stamp,
-	Tape,
 	tint,
 } from "../parts";
 
@@ -197,26 +198,24 @@ function VisitorsBook(handle: Handle<VisitorsBook.Props>) {
 			font: "inherit",
 		});
 		return (
-			<section
+			<Guestbook
 				id="visitors-book"
 				aria-labelledby="curio-visitors"
 				data-slot="curio-visitors-book"
 				mix={[
 					raw({
 						marginBlockStart: "4rem",
-						padding: "clamp(1.5rem, 4vw, 2.5rem)",
-						backgroundColor: "var(--curio-wall-deep)",
 						border: "2px solid var(--curio-ink)",
-						display: "grid",
-						gap: "1.5rem",
+						"--ui-guestbook-bg": "var(--curio-wall-deep)",
+						"--ui-guestbook-gutter-color": "var(--curio-rule)",
+						"--ui-guestbook-padding": "clamp(1.5rem, 4vw, 2.5rem)",
+						"--ui-guestbook-rule-color": "var(--curio-rule)",
+						"--ui-guestbook-thanks-bg": "var(--curio-paper)",
+						"--ui-guestbook-thanks-edge-color": "var(--curio-records)",
 					}),
-					media(
-						"(min-width: 56rem)",
-						raw({ gridTemplateColumns: "minmax(0, 0.8fr) minmax(0, 1fr)", gap: "3rem" }),
-					),
 				]}
 			>
-				<div mix={[vstack({ gap: 3, align: "start" })]}>
+				<Guestbook.Page>
 					<h2 id="curio-visitors" mix={[display("clamp(2rem, 4vw, 2.8rem)")]}>
 						The visitors' book
 					</h2>
@@ -234,79 +233,67 @@ function VisitorsBook(handle: Handle<VisitorsBook.Props>) {
 						Museums keep one by the door. Tell me which drawer you lingered at, or what I should add
 						to it.
 					</p>
-				</div>
-				{signed ? (
-					<div
-						role="status"
-						mix={[
-							vstack({ gap: 3, align: "start" }),
-							raw({
-								padding: "1.5rem",
-								backgroundColor: "var(--curio-paper)",
-								border: "1px dashed var(--curio-ink)",
-							}),
-						]}
-					>
-						<Stamp>Signed, thank you</Stamp>
-						<p
-							mix={[raw({ margin: 0, fontFamily: SERIF, fontStyle: "italic", fontSize: "1.2rem" })]}
-						>
-							Your note is in the book. I read it on Sunday mornings, with coffee.
-						</p>
-					</div>
-				) : (
-					<form method="post" action={action} mix={[vstack({ gap: 3, align: "stretch" })]}>
-						<label mix={[vstack({ gap: 1, align: "stretch" }), mono("0.7rem")]}>
-							Your name
-							<input name="name" required autocomplete="name" mix={[field]} />
-						</label>
-						<label mix={[vstack({ gap: 1, align: "stretch" }), mono("0.7rem")]}>
-							The drawer you lingered at
-							<select name="drawer" mix={[field]}>
-								{COLLECTIONS.map((entry) => (
-									<option value={entry.id}>
-										{entry.drawer} · {entry.label}
-									</option>
-								))}
-							</select>
-						</label>
-						<label mix={[vstack({ gap: 1, align: "stretch" }), mono("0.7rem")]}>
-							A note
-							<textarea name="note" rows={3} mix={[field, raw({ resize: "vertical" })]} />
-						</label>
-						<button
-							type="submit"
-							mix={[
-								mono("0.76rem"),
-								raw({
-									justifySelf: "start",
-									alignSelf: "start",
-									padding: "0.7rem 1.1rem",
-									border: "2px solid var(--curio-ink)",
-									backgroundColor: "var(--curio-ink)",
-									color: "var(--curio-wall)",
-									fontWeight: 700,
-									cursor: "pointer",
-								}),
-								hover(
-									raw({ backgroundColor: "var(--curio-records)", color: "var(--curio-on-key)" }),
-								),
-								focusVisible(
-									raw({ outline: "3px solid var(--curio-records)", outlineOffset: "3px" }),
-								),
-							]}
-						>
-							Sign the book
-						</button>
-					</form>
-				)}
-			</section>
+				</Guestbook.Page>
+				<Guestbook.Page>
+					{signed ? (
+						<Guestbook.Thanks mix={[vstack({ gap: 3, align: "start" })]}>
+							<Stamp>Signed, thank you</Stamp>
+							<p mix={[raw({ fontFamily: SERIF, fontStyle: "italic", fontSize: "1.2rem" })]}>
+								Your note is in the book. I read it on Sunday mornings, with coffee.
+							</p>
+						</Guestbook.Thanks>
+					) : (
+						<Guestbook.Form action={action}>
+							<label mix={[vstack({ gap: 1, align: "stretch" }), mono("0.7rem")]}>
+								Your name
+								<input name="name" required autocomplete="name" mix={[field]} />
+							</label>
+							<label mix={[vstack({ gap: 1, align: "stretch" }), mono("0.7rem")]}>
+								The drawer you lingered at
+								<select name="drawer" mix={[field]}>
+									{COLLECTIONS.map((entry) => (
+										<option value={entry.id}>
+											{entry.drawer} · {entry.label}
+										</option>
+									))}
+								</select>
+							</label>
+							<label mix={[vstack({ gap: 1, align: "stretch" }), mono("0.7rem")]}>
+								A note
+								<textarea name="note" rows={3} mix={[field, raw({ resize: "vertical" })]} />
+							</label>
+							<button
+								type="submit"
+								mix={[
+									mono("0.76rem"),
+									raw({
+										padding: "0.7rem 1.1rem",
+										border: "2px solid var(--curio-ink)",
+										backgroundColor: "var(--curio-ink)",
+										color: "var(--curio-wall)",
+										fontWeight: 700,
+										cursor: "pointer",
+									}),
+									hover(
+										raw({ backgroundColor: "var(--curio-records)", color: "var(--curio-on-key)" }),
+									),
+									focusVisible(
+										raw({ outline: "3px solid var(--curio-records)", outlineOffset: "3px" }),
+									),
+								]}
+							>
+								Sign the book
+							</button>
+						</Guestbook.Form>
+					)}
+				</Guestbook.Page>
+			</Guestbook>
 		);
 	};
 }
 
 /** What Noor is up to this month, each line linked into the drawer it comes from. */
-export function NowPage(handle: Handle<PersonalPage.Props>) {
+export function NowRoom(handle: Handle<PersonalPage.Props>) {
 	return () => {
 		let { href } = handle.props.context;
 		let lines: { label: string; collection: CollectionId; slug?: string; text: string }[] = [
@@ -365,63 +352,54 @@ export function NowPage(handle: Handle<PersonalPage.Props>) {
 					What has my attention this month. When it changes I rewrite this page rather than post
 					about it.
 				</p>
-				<ol
+				<NowPage
 					data-slot="curio-now"
 					mix={[
 						raw({
-							listStyle: "none",
-							margin: "2.5rem 0 0",
-							padding: 0,
-							borderBlockStart: "2px solid var(--curio-ink)",
+							marginBlockStart: "2.5rem",
+							"--ui-now-page-rule-color": "var(--curio-rule)",
+							"--ui-now-page-label-width": "12rem",
+							"--ui-now-page-aside-width": "12rem",
+							"--ui-now-page-label-fg": "var(--curio-ink)",
+							"--ui-now-page-label-font-family": DISPLAY,
+							"--ui-now-page-label-font-size": "clamp(1.6rem, 3vw, 2.2rem)",
+							"--ui-now-page-label-font-weight": "850",
+							"--ui-now-page-label-letter-spacing": "-0.035em",
+							"--ui-now-page-label-text-transform": "none",
+							"--ui-now-page-text-font-size": "1.12rem",
 						}),
 					]}
 				>
 					{lines.map((line) => (
-						<li
-							mix={[
-								raw({
-									display: "grid",
-									gap: "0.5rem 2rem",
-									paddingBlock: "1.5rem",
-									borderBlockEnd: "1px solid var(--curio-rule)",
-								}),
-								media(
-									"(min-width: 48rem)",
-									raw({
-										gridTemplateColumns: "12rem minmax(0, 1fr) 12rem",
-										alignItems: "baseline",
-									}),
-								),
-							]}
-						>
-							<span mix={[display("clamp(1.6rem, 3vw, 2.2rem)")]}>{line.label}</span>
-							<span mix={[raw({ fontSize: "1.12rem", lineHeight: 1.55, maxInlineSize: "38rem" })]}>
-								{line.text}
-							</span>
-							<a
-								href={href(
-									line.slug === undefined ? line.collection : `${line.collection}/${line.slug}`,
-								)}
-								mix={[mono("0.7rem"), quietLink(), hstack({ gap: 2, align: "center" })]}
-							>
-								<span
-									aria-hidden="true"
-									mix={[
-										raw({
-											inlineSize: "0.7rem",
-											blockSize: "0.7rem",
-											backgroundColor: tint(line.collection),
-										}),
-									]}
-								/>
-								{line.slug === undefined
-									? collection(line.collection).label
-									: (findAccession(line.collection, line.slug)?.number ?? "")}{" "}
-								→
-							</a>
-						</li>
+						<NowPage.Row>
+							<NowPage.Label>{line.label}</NowPage.Label>
+							<NowPage.Text mix={[raw({ maxInlineSize: "38rem" })]}>{line.text}</NowPage.Text>
+							<NowPage.Aside>
+								<a
+									href={href(
+										line.slug === undefined ? line.collection : `${line.collection}/${line.slug}`,
+									)}
+									mix={[mono("0.7rem"), hstack({ gap: 2, align: "center" })]}
+								>
+									<span
+										aria-hidden="true"
+										mix={[
+											raw({
+												inlineSize: "0.7rem",
+												blockSize: "0.7rem",
+												backgroundColor: tint(line.collection),
+											}),
+										]}
+									/>
+									{line.slug === undefined
+										? collection(line.collection).label
+										: (findAccession(line.collection, line.slug)?.number ?? "")}{" "}
+									→
+								</a>
+							</NowPage.Aside>
+						</NowPage.Row>
 					))}
-				</ol>
+				</NowPage>
 			</div>
 		);
 	};
@@ -730,7 +708,7 @@ export function SearchPage(handle: Handle<PersonalPage.Props>) {
 								.map((result) => (
 									<li>
 										<a href={pathHref(href, result.path)} mix={[objectLink()]}>
-											<SpecimenLabel collection={result.collection}>
+											<SpecimenLabel style={labelKey(result.collection)}>
 												<SpecimenLabel.Number>{result.number}</SpecimenLabel.Number>
 												<SpecimenLabel.Title>{result.title}</SpecimenLabel.Title>
 												<SpecimenLabel.Meta>{result.byline}</SpecimenLabel.Meta>
@@ -806,7 +784,7 @@ export function NotFoundPage(handle: Handle<PersonalPage.Props>) {
 				</div>
 				<Pinned tilt={4}>
 					<Tape at="top" />
-					<SpecimenLabel collection="keys" mix={[raw({ minBlockSize: "12rem" })]}>
+					<SpecimenLabel style={labelKey("keys")} mix={[raw({ minBlockSize: "12rem" })]}>
 						<SpecimenLabel.Number>??·000</SpecimenLabel.Number>
 						<SpecimenLabel.Title>Object unknown</SpecimenLabel.Title>
 						<SpecimenLabel.Meta>Provenance unknown · function unknown</SpecimenLabel.Meta>

@@ -782,11 +782,6 @@ export function BoxArt(handle: Handle<BoxArt.Props>) {
 namespace KeyArt {
 	export interface Props {
 		item: OrphanKey;
-		/**
-		 * Draws the key at its true length against a fixed width, so keys side by side compare
-		 * as they would in the drawer; otherwise it fills its box.
-		 */
-		toScale?: boolean;
 	}
 }
 
@@ -882,12 +877,12 @@ function bowShape(item: OrphanKey, cx: number, tone: string, shade: string): Rem
  */
 export function KeyArt(handle: Handle<KeyArt.Props>) {
 	return () => {
-		let { item, toScale } = handle.props;
+		let { item } = handle.props;
 		let { shade, tone } = MATERIALS[item.material];
 		let length = item.length * 2;
 		let bowX = 18;
 		let tip = bowX + length - 4;
-		let width = toScale ? 260 : tip + 10;
+		let width = tip + 10;
 		let bit = item.barrel ? (
 			<g>
 				<rect

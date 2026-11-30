@@ -13,6 +13,7 @@ import { raw } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
 import { dark, media } from "@sdxc/u/responsive";
 import { focusVisible, hover, when } from "@sdxc/u/state";
+import { SiteHeader } from "@sdxc/ui/landing";
 
 import type { PaletteScale } from "~/resources/components/demo-theme";
 import type { DemoPersonalContext } from "~/resources/views/demo-personal";
@@ -20,7 +21,7 @@ import type { DemoPersonalContext } from "~/resources/views/demo-personal";
 import DemoTheme from "~/resources/components/demo-theme";
 
 import { COLLECTIONS } from "./data/collections";
-import { column, display, MONO, mono, quietLink, SERIF, tint } from "./parts";
+import { column, DISPLAY, display, MONO, mono, PART_STYLES, quietLink, SERIF, tint } from "./parts";
 
 /** Vermilion at hue 32: the catalogue stamp's red, loud on a white wall. */
 export const BRAND: PaletteScale = [
@@ -133,6 +134,7 @@ export function CurioShell(handle: Handle<CurioShell.Props>) {
 					mix={[
 						raw({
 							...LIGHT,
+							...PART_STYLES,
 							minBlockSize: "100dvh",
 							display: "flex",
 							flexDirection: "column",
@@ -186,27 +188,39 @@ namespace Header {
 	}
 }
 
-/** The wordmark, the personal pages and search on one line, and the drawer tabs under it. */
+/**
+ * The wordmark, the personal pages and search on one line, and the nine drawers as tabs keyed
+ * by their colours under it. On a phone the drawers, search and personal pages fold into one
+ * disclosure under the wordmark, which is the header's only menu.
+ */
 function Header(handle: Handle<Header.Props>) {
 	return () => {
 		let { context, current } = handle.props;
 		let { href } = context;
 		return (
-			<header
+			<SiteHeader
+				collapseAt="xl"
+				navLabel="Curio"
 				mix={[
 					raw({
+						"--ui-landing-measure": "86rem",
+						"--ui-landing-hairline": "transparent",
+						"--ui-site-header-tab-on-color": "var(--curio-on-key)",
+						"--ui-site-header-tab-fg": "var(--curio-ink)",
+						"--ui-site-header-tab-key-font-family": MONO,
+						"--ui-site-header-tab-font-family": DISPLAY,
+						"--ui-site-header-tab-font-size": "0.98rem",
+						"--ui-site-header-tab-font-weight": "750",
+						"--ui-site-header-tab-bar-size": "5px",
+						"--ui-site-header-tab-rule-color": "var(--curio-rule)",
+						"--ui-site-header-tab-tile-bg": "var(--curio-paper)",
+						"--ui-site-header-tabs-summary-border-color": "var(--curio-ink)",
+						"--ui-site-header-tabs-summary-radius": "0",
 						borderBlockEnd: "2px solid var(--curio-ink)",
-						backgroundColor: "var(--curio-wall)",
 					}),
 				]}
 			>
-				<div
-					mix={[
-						column(),
-						hstack({ gap: 6, align: "center", justify: "between" }),
-						raw({ paddingBlock: "1rem", flexWrap: "wrap" }),
-					]}
-				>
+				<SiteHeader.Brand>
 					<a
 						href={href()}
 						mix={[
@@ -221,141 +235,87 @@ function Header(handle: Handle<Header.Props>) {
 							Cabinet of Noor Achterberg · est. 2014
 						</span>
 					</a>
-					<div
-						mix={[
-							hstack({ gap: 6, align: "center" }),
-							raw({ display: "none" }),
-							media("(min-width: 64rem)", raw({ display: "flex" })),
-						]}
+				</SiteHeader.Brand>
+				<SiteHeader.Actions>
+					<SiteHeader.Tools>
+						<div
+							mix={[
+								hstack({ gap: 6, align: "center" }),
+								raw({ display: "none" }),
+								media("(min-width: 64rem)", raw({ display: "flex" })),
+							]}
+						>
+							<PersonalLinks context={context} current={current} label="About Noor" />
+							<SearchForm context={context} />
+						</div>
+					</SiteHeader.Tools>
+				</SiteHeader.Actions>
+				<SiteHeader.Tabs aria-label="Drawers">
+					<SiteHeader.TabsSummary
+						mix={[raw({ fontFamily: MONO, letterSpacing: "0.06em", textTransform: "uppercase" })]}
 					>
-						<nav aria-label="About Noor">
-							<ul mix={[hstack({ gap: 5 }), raw({ listStyle: "none", margin: 0, padding: 0 })]}>
-								{PERSONAL_LINKS.map((link) => (
-									<li>
-										<a
-											href={href(link.path)}
-											aria-current={current === link.path ? "page" : undefined}
-											mix={[
-												mono("0.74rem"),
-												quietLink(),
-												when(
-													"&[aria-current]",
-													raw({
-														textDecoration: "underline",
-														textDecorationThickness: "2px",
-														textUnderlineOffset: "0.3em",
-													}),
-												),
-											]}
-										>
-											{link.label}
-										</a>
-									</li>
-								))}
-							</ul>
-						</nav>
-						<SearchForm context={context} />
-					</div>
-					<MobileDrawers context={context} current={current} />
-				</div>
-				<nav
-					aria-label="Drawers"
-					mix={[raw({ display: "none" }), media("(min-width: 64rem)", raw({ display: "block" }))]}
-				>
-					<ul
-						mix={[
-							column(),
-							raw({
-								listStyle: "none",
-								marginBlock: 0,
-								display: "grid",
-								gridTemplateColumns: "repeat(9, minmax(0, 1fr))",
-							}),
-						]}
-					>
-						{COLLECTIONS.map((entry) => (
-							<li
-								mix={[
-									raw({ borderInlineStart: "1px solid var(--curio-rule)" }),
-									when("&:last-child", raw({ borderInlineEnd: "1px solid var(--curio-rule)" })),
-								]}
-							>
-								<DrawerTab
-									href={href(entry.id)}
-									current={current === entry.id}
-									letter={entry.drawer}
-									label={entry.label}
-									color={tint(entry.id)}
-								/>
-							</li>
-						))}
-					</ul>
-				</nav>
-			</header>
+						Open the drawers
+					</SiteHeader.TabsSummary>
+					<SiteHeader.TabsSearch mix={[vstack({ gap: 4, align: "stretch" })]}>
+						<SearchForm context={context} wide />
+						<PersonalLinks context={context} current={current} label="About Noor on this phone" />
+					</SiteHeader.TabsSearch>
+					{COLLECTIONS.map((entry) => (
+						<SiteHeader.Tab
+							href={href(entry.id)}
+							color={tint(entry.id)}
+							aria-current={current === entry.id ? "page" : undefined}
+						>
+							<SiteHeader.TabKey>{entry.drawer}</SiteHeader.TabKey>
+							{entry.label}
+						</SiteHeader.Tab>
+					))}
+				</SiteHeader.Tabs>
+			</SiteHeader>
 		);
 	};
 }
 
-namespace DrawerTab {
+namespace PersonalLinks {
 	export interface Props {
-		href: string;
-		current: boolean;
-		letter: string;
+		context: DemoPersonalContext;
+		current?: string;
+		/** Names the landmark, which differs between the bar and the phone disclosure. */
 		label: string;
-		color: string;
 	}
 }
 
-/**
- * One drawer as a tab: its letter and name over a bar of its colour, which rises to fill the
- * tab under the pointer and stays filled on the drawer the visitor is in.
- */
-function DrawerTab(handle: Handle<DrawerTab.Props>) {
+/** About, Now and Register in small capitals, the current one underlined. */
+function PersonalLinks(handle: Handle<PersonalLinks.Props>) {
 	return () => {
-		let { color, current, href, label, letter } = handle.props;
+		let { context, current, label } = handle.props;
 		return (
-			<a
-				href={href}
-				aria-current={current ? "page" : undefined}
-				style={`--curio-tab: ${color}`}
-				mix={[
-					vstack({ gap: 0.5, align: "start" }),
-					raw({
-						position: "relative",
-						paddingBlock: "0.7rem 0.95rem",
-						paddingInline: "0.7rem",
-						color: "inherit",
-						textDecoration: "none",
-						isolation: "isolate",
-						backgroundImage: "linear-gradient(var(--curio-tab), var(--curio-tab))",
-						backgroundRepeat: "no-repeat",
-						backgroundPosition: "bottom",
-						backgroundSize: "100% 5px",
-						transition: "background-size 200ms ease",
-					}),
-					hover(raw({ backgroundSize: "100% 100%", color: "var(--curio-on-key)" })),
-					when(
-						"&[aria-current]",
-						raw({ backgroundSize: "100% 100%", color: "var(--curio-on-key)" }),
-					),
-					focusVisible(raw({ outline: "2px solid var(--curio-ink)", outlineOffset: "-4px" })),
-				]}
-			>
-				<span mix={[mono("0.62rem"), raw({ opacity: 0.75 })]}>Drawer {letter}</span>
-				<span
-					mix={[
-						raw({
-							fontFamily: "var(--curio-display)",
-							fontWeight: 750,
-							fontSize: "0.98rem",
-							letterSpacing: "-0.01em",
-							whiteSpace: "nowrap",
-						}),
-					]}
-				>
-					{label}
-				</span>
-			</a>
+			<nav aria-label={label}>
+				<ul mix={[hstack({ gap: 5 }), raw({ listStyle: "none", margin: 0, padding: 0 })]}>
+					{PERSONAL_LINKS.map((link) => (
+						<li>
+							<a
+								href={context.href(link.path)}
+								aria-current={current === link.path ? "page" : undefined}
+								mix={[
+									mono("0.74rem"),
+									quietLink(),
+									when(
+										"&[aria-current]",
+										raw({
+											textDecoration: "underline",
+											textDecorationThickness: "2px",
+											textUnderlineOffset: "0.3em",
+										}),
+									),
+								]}
+							>
+								{link.label}
+							</a>
+						</li>
+					))}
+				</ul>
+			</nav>
 		);
 	};
 }
@@ -423,127 +383,6 @@ function SearchForm(handle: Handle<SearchForm.Props>) {
 					Find
 				</button>
 			</form>
-		);
-	};
-}
-
-/**
- * The phone's menu: a disclosure under the wordmark opening onto search, the nine drawers as a
- * grid of coloured labels, and the personal pages. Hidden once the header has room for tabs.
- */
-function MobileDrawers(handle: Handle<Header.Props>) {
-	return () => {
-		let { context, current } = handle.props;
-		let { href } = context;
-		return (
-			<details
-				mix={[raw({ inlineSize: "100%" }), media("(min-width: 64rem)", raw({ display: "none" }))]}
-			>
-				<summary
-					mix={[
-						mono("0.76rem"),
-						raw({
-							cursor: "pointer",
-							listStyle: "none",
-							display: "flex",
-							justifyContent: "space-between",
-							alignItems: "center",
-							padding: "0.6rem 0.75rem",
-							border: "1.5px solid var(--curio-ink)",
-							fontWeight: 700,
-						}),
-						when("&::-webkit-details-marker", raw({ display: "none" })),
-						when(
-							":is(details[open]) > &",
-							raw({ backgroundColor: "var(--curio-ink)", color: "var(--curio-wall)" }),
-						),
-						focusVisible(raw({ outline: "2px solid var(--curio-records)", outlineOffset: "2px" })),
-					]}
-				>
-					<span>Open the drawers</span>
-					<span aria-hidden="true">A–I ↓</span>
-				</summary>
-				<div mix={[vstack({ gap: 4, align: "stretch" }), raw({ paddingBlock: "1rem 0.5rem" })]}>
-					<SearchForm context={context} wide />
-					<nav aria-label="Drawers on this phone">
-						<ul
-							mix={[
-								raw({
-									listStyle: "none",
-									margin: 0,
-									padding: 0,
-									display: "grid",
-									gridTemplateColumns: "repeat(auto-fill, minmax(8.5rem, 1fr))",
-									gap: "0.4rem",
-								}),
-							]}
-						>
-							{COLLECTIONS.map((entry) => (
-								<li>
-									<a
-										href={href(entry.id)}
-										aria-current={current === entry.id ? "page" : undefined}
-										mix={[
-											hstack({ gap: 2, align: "center" }),
-											raw({
-												padding: "0.55rem 0.6rem",
-												border: "1px solid var(--curio-rule)",
-												backgroundColor: "var(--curio-paper)",
-												color: "inherit",
-												textDecoration: "none",
-												fontWeight: 650,
-												fontSize: "0.92rem",
-											}),
-											when(
-												"&[aria-current]",
-												raw({
-													backgroundColor: tint(entry.id),
-													color: "var(--curio-on-key)",
-													borderColor: "var(--curio-ink)",
-												}),
-											),
-										]}
-									>
-										<span
-											aria-hidden="true"
-											mix={[
-												mono("0.66rem"),
-												raw({
-													display: "grid",
-													placeItems: "center",
-													inlineSize: "1.4rem",
-													blockSize: "1.4rem",
-													backgroundColor: tint(entry.id),
-													color: "var(--curio-on-key)",
-													flex: "none",
-												}),
-											]}
-										>
-											{entry.drawer}
-										</span>
-										{entry.label}
-									</a>
-								</li>
-							))}
-						</ul>
-					</nav>
-					<nav aria-label="About Noor on this phone">
-						<ul mix={[hstack({ gap: 5 }), raw({ listStyle: "none", margin: 0, padding: 0 })]}>
-							{PERSONAL_LINKS.map((link) => (
-								<li>
-									<a
-										href={href(link.path)}
-										aria-current={current === link.path ? "page" : undefined}
-										mix={[mono("0.76rem"), quietLink()]}
-									>
-										{link.label}
-									</a>
-								</li>
-							))}
-						</ul>
-					</nav>
-				</div>
-			</details>
 		);
 	};
 }
