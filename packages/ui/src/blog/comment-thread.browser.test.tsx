@@ -184,6 +184,34 @@ describe("CommentThread", () => {
 		).toBeGreaterThan(0);
 	});
 
+	test("sets a reply list as far below the footer as two comments sit apart", () => {
+		let host = mount(
+			<CommentThread>
+				<CommentThread.Comment id="first">
+					<CommentThread.Body>First</CommentThread.Body>
+					<CommentThread.Footer>
+						<a href="#reply">Reply</a>
+					</CommentThread.Footer>
+					<CommentThread.Replies>
+						<CommentThread.Comment id="answer">
+							<CommentThread.Body>Answer</CommentThread.Body>
+						</CommentThread.Comment>
+					</CommentThread.Replies>
+				</CommentThread.Comment>
+				<CommentThread.Comment id="second">
+					<CommentThread.Body>Second</CommentThread.Body>
+				</CommentThread.Comment>
+			</CommentThread>,
+		);
+		let footer = comment(host, "first").querySelector("[data-slot=comment-thread-footer]")!;
+		let replies = comment(host, "first").querySelector("[data-slot=comment-thread-replies]")!;
+		let toReplies = replies.getBoundingClientRect().top - footer.getBoundingClientRect().bottom;
+		let betweenComments =
+			comment(host, "second").getBoundingClientRect().top -
+			comment(host, "first").getBoundingClientRect().bottom;
+		expect(toReplies).toBe(betweenComments);
+	});
+
 	test("draws a comment alone at depth zero", () => {
 		let item = mount(
 			<CommentThread.Comment id="solo">
@@ -193,7 +221,7 @@ describe("CommentThread", () => {
 		expect(item.dataset.depth).toBe("0");
 	});
 
-	test("marks the author's comment with a tinted surface and a leading rule", () => {
+	test("marks the author's comment with a tinted, rounded surface and no rule of its own", () => {
 		let host = mount(
 			<CommentThread>
 				<CommentThread.Comment id="reader">
@@ -209,9 +237,8 @@ describe("CommentThread", () => {
 		expect(reader.backgroundColor).toBe("rgba(0, 0, 0, 0)");
 		expect(reader.borderLeftWidth).toBe("0px");
 		expect(author.backgroundColor).toBe("rgb(240, 240, 255)");
-		expect(author.borderLeftColor).toBe("rgb(60, 60, 200)");
-		expect(author.borderLeftStyle).toBe("solid");
-		expect(author.borderLeftWidth).toBe("3px");
+		expect(author.borderLeftWidth).toBe("0px");
+		expect(parseFloat(author.borderTopLeftRadius)).toBeGreaterThan(0);
 		expect(comment(host, "author").hasAttribute("data-by-author")).toBe(true);
 	});
 });
@@ -222,7 +249,7 @@ describe("CommentThread custom properties", () => {
 			<CommentThread
 				style={{
 					"--ui-comment-thread-author-bg": "rgb(1, 2, 3)",
-					"--ui-comment-thread-author-rule-color": "rgb(4, 5, 6)",
+					"--ui-comment-thread-author-radius": "3px",
 					"--ui-comment-thread-rule-color": "rgb(7, 8, 9)",
 					"--ui-comment-thread-body-font-family": "serif",
 				}}
@@ -239,7 +266,7 @@ describe("CommentThread custom properties", () => {
 		);
 		let top = comment(host, "top");
 		expect(getComputedStyle(top).backgroundColor).toBe("rgb(1, 2, 3)");
-		expect(getComputedStyle(top).borderLeftColor).toBe("rgb(4, 5, 6)");
+		expect(getComputedStyle(top).borderTopLeftRadius).toBe("3px");
 		expect(
 			getComputedStyle(top.querySelector("[data-slot=comment-thread-replies]")!).borderLeftColor,
 		).toBe("rgb(7, 8, 9)");

@@ -36,12 +36,17 @@ export namespace CommentThread {
 		"--ui-comment-thread-comment-gap"?: string;
 		/** The colour of the rule down the start of every reply list. */
 		"--ui-comment-thread-rule-color"?: string;
+		/**
+		 * The space a reply list adds above itself, on top of the comment's own gap, so its first
+		 * reply sits as far from the comment's footer as two comments sit apart.
+		 */
+		"--ui-comment-thread-replies-gap"?: string;
 		/** How far a reply list is indented past its rule. */
 		"--ui-comment-thread-indent"?: string;
 		/** The surface of a comment by the post's author. */
 		"--ui-comment-thread-author-bg"?: string;
-		/** The leading rule of a comment by the post's author; `transparent` hides it. */
-		"--ui-comment-thread-author-rule-color"?: string;
+		/** The corner radius of a comment by the post's author. */
+		"--ui-comment-thread-author-radius"?: string;
 		/** The padding of a comment by the post's author. */
 		"--ui-comment-thread-author-padding"?: string;
 		/** The body's typeface, such as the post's reading face. */
@@ -105,7 +110,7 @@ function stackedList() {
 		raw({
 			display: "flex",
 			flexDirection: "column",
-			gap: "var(--ui-comment-thread-gap, 1.5rem)",
+			gap: "var(--ui-comment-thread-gap, 2.25rem)",
 			minInlineSize: 0,
 		}),
 	];
@@ -162,15 +167,15 @@ CommentThread.Comment = function CommentThreadComment(handle: Handle<CommentThre
 						raw({
 							display: "flex",
 							flexDirection: "column",
-							gap: "var(--ui-comment-thread-comment-gap, 0.5rem)",
+							gap: "var(--ui-comment-thread-comment-gap, 0.75rem)",
 							minInlineSize: 0,
 						}),
 						byAuthor
 							? raw({
 									backgroundColor: "var(--ui-comment-thread-author-bg, var(--ui-brand-bg-tint))",
-									borderInlineStart:
-										"3px solid var(--ui-comment-thread-author-rule-color, var(--ui-brand-bg-solid))",
-									padding: "var(--ui-comment-thread-author-padding, 0.75rem 1rem)",
+									borderRadius:
+										"var(--ui-comment-thread-author-radius, var(--ui-radius-lg, 0.5rem))",
+									padding: "var(--ui-comment-thread-author-padding, 1rem 1.25rem)",
 								})
 							: null,
 					],
@@ -393,6 +398,7 @@ CommentThread.Replies = function CommentThreadReplies(
 					[
 						...stackedList(),
 						raw({
+							marginBlockStart: "var(--ui-comment-thread-replies-gap, 1.5rem)",
 							paddingInlineStart: "var(--ui-comment-thread-indent, 1rem)",
 							borderInlineStart:
 								"2px solid var(--ui-comment-thread-rule-color, var(--ui-neutral-border))",
