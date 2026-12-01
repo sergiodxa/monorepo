@@ -656,6 +656,10 @@ export function createWebRouter(env: App.Env, options: ApplicationOptions = {}) 
 		routes.covers,
 		lazy(() => import("~/app/http/controllers/covers")),
 	);
+	router.map(
+		routes.anilistFrame,
+		lazy(() => import("~/app/http/controllers/anilist-frame")),
+	);
 
 	return router;
 }

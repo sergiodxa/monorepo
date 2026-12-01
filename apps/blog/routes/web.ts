@@ -242,4 +242,10 @@ export default route({
 	 * has made one; until then it redirects to the catalogue's image.
 	 */
 	covers: get("/covers/*path"),
+
+	/**
+	 * One AniList title's details, loaded into a room's title dialog when a visitor takes a
+	 * spine off the shelf, so a shelf of hundreds ships only its spines.
+	 */
+	anilistFrame: get("/frames/anilist/:medium/:id"),
 });

@@ -38,6 +38,7 @@ const PACKAGE_MODULES: Record<string, () => Promise<unknown>> = {
 	"@sdxc/ui/lightbox": () => import("@sdxc/ui/lightbox"),
 	"@sdxc/ui/relative-time": () => import("@sdxc/ui/relative-time"),
 	"@sdxc/ui/copy-button": () => import("@sdxc/ui/copy-button"),
+	"@sdxc/ui/dialog-dismiss": () => import("@sdxc/ui/dialog-dismiss"),
 };
 
 run({

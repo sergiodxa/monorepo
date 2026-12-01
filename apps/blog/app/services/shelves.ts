@@ -34,6 +34,31 @@ export async function readShelves(): Promise<Shelves> {
 	return { anilist, appleMusic };
 }
 
+/**
+ * The list entry for one AniList title of `medium`, wherever the author has it: watching,
+ * watched, planned, reading or finished. `null` when no shelf holds it.
+ */
+export function findTitle(
+	shelves: Shelves,
+	medium: AniList.MediaType,
+	id: number,
+): AniList.Entry | null {
+	let snapshot = shelves.anilist;
+	if (snapshot === null) return null;
+	let lists = [
+		snapshot.watching,
+		snapshot.completed,
+		snapshot.planning,
+		snapshot.reading,
+		snapshot.mangaCompleted,
+	];
+	for (let list of lists) {
+		let entry = list.find((item) => item.type === medium && item.id === id);
+		if (entry) return entry;
+	}
+	return null;
+}
+
 /** Whether a provider's snapshot holds anything a shelf would show. */
 export function hasShelf(shelves: Shelves, name: IntegrationName): boolean {
 	if (name === "anilist") {

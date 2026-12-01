@@ -32,13 +32,13 @@ import { Link } from "@sdxc/ui";
 import { landingContainer } from "@sdxc/ui/styles";
 
 import type { House } from "~/app/services/house";
+import type { AniList } from "~/app/services/integrations";
 import type { Shelves } from "~/app/services/shelves";
 import type { RoomDefinition } from "~/config/rooms";
 
 import { notebookSections } from "~/app/models/notebooks";
 import { storyGenres } from "~/app/models/stories";
 import { kindLabel } from "~/app/services/house";
-import { Bookshelf } from "~/resources/components/house/bookshelf";
 import {
 	ArchiveBox,
 	BlueprintSheet,
@@ -47,12 +47,14 @@ import {
 	JewelCase,
 	LooseSheet,
 	Manual,
-	MediaCase,
 	PaperDocument,
 	Postcard,
 	SchoolFolder,
 	ShelfLabel,
 } from "~/resources/components/house/objects";
+import { titleSrc } from "~/resources/components/house/title-details";
+import { TitleDialog } from "~/resources/components/house/title-dialog";
+import { ComicRack, Poster, PosterWall } from "~/resources/components/house/title-shelves";
 import { BlogLayout } from "~/resources/layouts/blog";
 import routes from "~/routes/web";
 
@@ -592,6 +594,23 @@ function Chalkboard(
 	};
 }
 
+/** The Library's title dialog, shared by every cover on its racks. */
+const LIBRARY_DIALOG = "library-title";
+
+/** The Screening Room's title dialog, shared by every poster on its walls. */
+const SCREENING_DIALOG = "screening-title";
+
+/**
+ * The room's one title dialog, starting on the first title its shelves hold; a room with no
+ * titles shelved renders none.
+ */
+function ShelfDialog(handle: Handle<{ id: string; entries: AniList.Entry[] }>) {
+	return () => {
+		let first = handle.props.entries[0];
+		return first ? <TitleDialog id={handle.props.id} src={titleSrc(first)} /> : null;
+	};
+}
+
 /**
  * The Library: the stories the author writes as books face-out, their newest chapters, and
  * from AniList the manga on the nightstand and the ones finished.
@@ -619,15 +638,16 @@ function LibraryRoom(handle: Handle<{ model: RoomView.Model }>) {
 				{reading.length > 0 && (
 					<section aria-labelledby="nightstand" mix={[vstack({ gap: 4 })]}>
 						<ShelfLabel id="nightstand">On the nightstand</ShelfLabel>
-						<Bookshelf id="nightstand-book" entries={reading} />
+						<ComicRack dialog={LIBRARY_DIALOG} entries={reading} />
 					</section>
 				)}
 				{finished.length > 0 && (
 					<section aria-labelledby="finished-reading" mix={[vstack({ gap: 4 })]}>
 						<ShelfLabel id="finished-reading">Finished</ShelfLabel>
-						<Bookshelf id="finished-book" entries={finished} />
+						<ComicRack dialog={LIBRARY_DIALOG} entries={finished} />
 					</section>
 				)}
+				<ShelfDialog id={LIBRARY_DIALOG} entries={[...reading, ...finished]} />
 				<ProviderCredit shelves={shelves} provider="anilist" />
 			</div>
 		);
@@ -635,9 +655,9 @@ function LibraryRoom(handle: Handle<{ model: RoomView.Model }>) {
 }
 
 /**
- * The Screening Room: what is playing now, everything watched and the watchlist as video cases
- * spine-out on shelves, ticket stubs for the author's notes, the viewing log, and the
- * favourites face-out on display.
+ * The Screening Room: what is playing now, everything watched, the favourites and the
+ * watchlist as posters in backlit cases, ticket stubs for the author's notes and the viewing
+ * log. A poster opens the room's title dialog.
  */
 function ScreeningRoom(handle: Handle<{ model: RoomView.Model }>) {
 	return () => {
@@ -653,7 +673,7 @@ function ScreeningRoom(handle: Handle<{ model: RoomView.Model }>) {
 				{watching.length > 0 && (
 					<section aria-labelledby="now-showing" mix={[vstack({ gap: 4 })]}>
 						<ShelfLabel id="now-showing">Now showing</ShelfLabel>
-						<Bookshelf id="now-showing-case" entries={watching} />
+						<PosterWall dialog={SCREENING_DIALOG} entries={watching} min="10rem" />
 					</section>
 				)}
 				{posts.length > 0 && (
@@ -694,19 +714,19 @@ function ScreeningRoom(handle: Handle<{ model: RoomView.Model }>) {
 				{completed.length > 0 && (
 					<section aria-labelledby="watched" mix={[vstack({ gap: 4 })]}>
 						<ShelfLabel id="watched">Watched</ShelfLabel>
-						<Bookshelf id="watched-case" entries={completed} />
+						<PosterWall dialog={SCREENING_DIALOG} entries={completed} min="7.5rem" />
 					</section>
 				)}
 				{favourites.length > 0 && (
-					<Shelf id="favourites" label="Favourites" min="8rem">
+					<Shelf id="favourites" label="Favourites" min="7.5rem">
 						{favourites.map((entry) => (
-							<MediaCase
+							<Poster
 								key={entry.id}
-								href={entry.siteUrl}
-								external
 								title={entry.title}
-								cover={entry.cover?.url}
-								caption="Favourite"
+								cover={entry.cover?.url ?? null}
+								tint={entry.cover?.color ?? null}
+								href={entry.siteUrl}
+								note="A favourite"
 							/>
 						))}
 					</Shelf>
@@ -714,9 +734,10 @@ function ScreeningRoom(handle: Handle<{ model: RoomView.Model }>) {
 				{planning.length > 0 && (
 					<section aria-labelledby="watchlist" mix={[vstack({ gap: 4 })]}>
 						<ShelfLabel id="watchlist">On the watchlist</ShelfLabel>
-						<Bookshelf id="watchlist-case" entries={planning} />
+						<PosterWall dialog={SCREENING_DIALOG} entries={planning} min="7.5rem" />
 					</section>
 				)}
+				<ShelfDialog id={SCREENING_DIALOG} entries={[...watching, ...completed, ...planning]} />
 				<ProviderCredit shelves={shelves} provider="anilist" />
 			</div>
 		);

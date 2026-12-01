@@ -120,6 +120,7 @@ export default createAction(
 			robots: false,
 			devLogin: false,
 			covers: false,
+			anilistFrame: false,
 		});
 
 		return xml(sitemap.toString());
