@@ -65,7 +65,7 @@ export function CollectionView() {
 				room={room.slug}
 				wide
 			>
-				<main mix={[raw({ background: "var(--room-floor)" })]}>
+				<main>
 					<div mix={[landingContainer(), vstack({ gap: 10 }), pbs(4), pbe(12)]}>
 						<p mix={[m(0), font("sans"), text("sm"), fg("neutral.muted")]}>
 							<a href={`/${room.slug}`} mix={[fg("neutral.muted")]}>

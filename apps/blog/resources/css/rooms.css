@@ -54,11 +54,7 @@
 	--folder-orange: oklch(0.68 0.15 55);
 
 	/* The floor every room's stage paints over, replaced per room below */
-	--room-floor: radial-gradient(
-		120% 80% at 50% 0%,
-		var(--room-glow),
-		transparent 60%
-	);
+	--room-floor: radial-gradient(120% 80% at 50% 0%, var(--room-glow), transparent 60%);
 }
 
 /* The Foyer and the shared house identity: forest black, walnut, silver and ivory */
@@ -232,7 +228,12 @@
 	--room-glow: oklch(0.85 0.12 160 / 0.2);
 	--room-display: oklch(0.82 0.15 160);
 	--room-floor:
-		linear-gradient(180deg, transparent 70%, oklch(0.28 0.03 55 / 0.6) 70% 71%, oklch(0.2 0.025 55 / 0.7) 71%),
+		linear-gradient(
+			180deg,
+			transparent 70%,
+			oklch(0.28 0.03 55 / 0.6) 70% 71%,
+			oklch(0.2 0.025 55 / 0.7) 71%
+		),
 		radial-gradient(60% 40% at 50% 0%, var(--room-glow), transparent 70%);
 }
 

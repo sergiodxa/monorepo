@@ -127,7 +127,10 @@ const HALLWAY_ROOMS: ReadonlyArray<RoomSlug> = ["study", "workshop", "schoolroom
 /** The Foyer, then the hallway's rooms; each kind's listing stays linked from the footer. */
 const NAVIGATION_ITEMS: Array<BlogLayout.NavigationItem> = [
 	{ href: routes.feed.href(), label: "Foyer" },
-	...HALLWAY_ROOMS.map((slug) => ({ href: `/${slug}`, label: ROOMS[slug].name.replace(/^The /, "") })),
+	...HALLWAY_ROOMS.map((slug) => ({
+		href: `/${slug}`,
+		label: ROOMS[slug].name.replace(/^The /, ""),
+	})),
 ];
 
 /**
@@ -209,7 +212,14 @@ export function BlogLayout(handle: Handle<BlogLayout.Props>) {
 					}),
 				]}
 			>
-				<div mix={[wide ? is("100%") : [maxIs("85ch"), mi("auto"), pi(4)], pbs(8), pbe(12)]}>
+				<div
+					mix={[
+						wide ? is("100%") : [maxIs("85ch"), mi("auto"), pi(4)],
+						pbs(8),
+						pbe(12),
+						room ? [minBs("100vh"), raw({ background: "var(--room-floor)" })] : [],
+					]}
+				>
 					<header
 						mix={[
 							wide ? landingContainer() : [],

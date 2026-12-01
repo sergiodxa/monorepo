@@ -96,7 +96,9 @@ export function Underline(handle: Handle<ColoredProps>) {
 export function Correction(handle: Handle<{ was: string; children?: RemixNode }>) {
 	return () => (
 		<span>
-			<del mix={[raw({ textDecorationColor: "var(--room-red-ink)", textDecorationThickness: "2px" })]}>
+			<del
+				mix={[raw({ textDecorationColor: "var(--room-red-ink)", textDecorationThickness: "2px" })]}
+			>
 				{handle.props.was}
 			</del>{" "}
 			<ins mix={[font("hand"), raw({ color: "var(--room-red-ink)", textDecoration: "none" })]}>

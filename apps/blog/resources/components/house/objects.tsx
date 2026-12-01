@@ -77,7 +77,7 @@ export function PaperDocument(
 				rel={external ? "noopener" : undefined}
 				mix={[
 					relative(),
-					vstack({ gap: 2 }),
+					vstack({ gap: 3 }),
 					p(5),
 					minBs("12rem"),
 					textDecoration("none"),
@@ -86,8 +86,6 @@ export function PaperDocument(
 					rounded("sm"),
 					raw({
 						boxShadow: "var(--room-shadow)",
-						backgroundImage:
-							"linear-gradient(180deg, transparent 0 2.75rem, var(--room-paper-shade) 2.75rem 2.8rem, transparent 2.8rem)",
 					}),
 					transition("transform, box-shadow", { duration: 200 }),
 					motionSafe(hover([translateY(-1), raw({ boxShadow: "var(--room-shadow-lifted)" })])),
@@ -101,6 +99,12 @@ export function PaperDocument(
 						textTransform("uppercase"),
 						tracking("widest"),
 						fg("var(--room-ink-muted)"),
+						raw({
+							marginInline: "-1.25rem",
+							paddingInline: "1.25rem",
+							paddingBottom: "0.75rem",
+							borderBottom: "1px solid var(--room-paper-shade)",
+						}),
 					]}
 				>
 					{label} · {date}
@@ -399,13 +403,12 @@ export function BlueprintSheet(
 					grid(),
 					gap(4),
 					p(5),
-					minBs("14rem"),
 					textDecoration("none"),
 					fg("neutral.emphasis"),
 					rounded("sm"),
 					border({ width: 1, color: "neutral" }),
 					raw({
-						gridTemplateRows: "1fr auto",
+						alignSelf: "start",
 						background:
 							"linear-gradient(var(--room-grid, oklch(1 0 0 / 0.08)) 1px, transparent 1px) 0 0 / 16px 16px, linear-gradient(90deg, var(--room-grid, oklch(1 0 0 / 0.08)) 1px, transparent 1px) 0 0 / 16px 16px, oklch(0.3 0.08 255)",
 						boxShadow:

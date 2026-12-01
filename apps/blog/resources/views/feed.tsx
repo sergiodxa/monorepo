@@ -16,14 +16,7 @@ import { listStyle, raw } from "@sdxc/u/general";
 import { gap, grid, hstack, vstack } from "@sdxc/u/layout";
 import { media } from "@sdxc/u/responsive";
 import { m, maxIs, mis, p, pbe, pbs } from "@sdxc/u/size";
-import {
-	font,
-	leading,
-	text,
-	textTransform,
-	tracking,
-	weight,
-} from "@sdxc/u/typography";
+import { font, leading, text, textTransform, tracking, weight } from "@sdxc/u/typography";
 import { Badge, Link } from "@sdxc/ui";
 import { landingContainer } from "@sdxc/ui/styles";
 
@@ -111,7 +104,7 @@ export function FeedView() {
 				),
 			}}
 		>
-			<main mix={[mf("h-feed"), raw({ background: "var(--room-floor)" })]}>
+			<main mix={[mf("h-feed")]}>
 				<div mix={[landingContainer(), vstack({ gap: 14 }), pbs(4), pbe(12)]}>
 					<div
 						mix={[
@@ -150,8 +143,8 @@ export function FeedView() {
 							</h1>
 							<p mix={[m(0), font("serif"), text("xl"), leading("relaxed"), maxIs("38rem")]}>
 								Web Developer from Buenos Aires with 10+ years of experience. I work at
-								<strong> Daffy</strong> and maintain several open-source libraries around React Router
-								and OAuth2.
+								<strong> Daffy</strong> and maintain several open-source libraries around React
+								Router and OAuth2.
 							</p>
 							<p
 								mix={[
@@ -163,9 +156,9 @@ export function FeedView() {
 									fg("neutral.muted"),
 								]}
 							>
-								This is my home on the web. Writing about software lives in the Study, but the
-								house also keeps what I build, what I am learning, the stories I write and read,
-								and the things I watch and listen to.
+								This is my home on the web. Writing about software lives in the Study, but the house
+								also keeps what I build, what I am learning, the stories I write and read, and the
+								things I watch and listen to.
 							</p>
 							<p mix={[m(0), font("sans"), text("sm"), fg("neutral.muted")]}>
 								Subscribe with <Link href={routes.rss.feed.href()}>RSS</Link>,{" "}
@@ -208,13 +201,40 @@ function PersonalPages(_handle: Handle) {
 			<span mix={[font("hand"), text("xl")]}>Around the house</span>
 			<ul mix={[m(0), p(0), listStyle("none"), vstack({ gap: 2 })]}>
 				{PERSONAL_PAGES.map((page) => (
-					<li key={page.href} mix={[hstack({ gap: 2, align: "baseline" }), raw({ flexWrap: "wrap" })]}>
-						<a href={page.href} mix={[font("serif"), text("lg"), raw({ color: "var(--room-ink)" })]}>
-							{page.label}
+					<li key={page.href}>
+						<a
+							href={page.href}
+							mix={[
+								hstack({ gap: 2, align: "baseline" }),
+								raw({
+									flexWrap: "wrap",
+									color: "var(--room-ink)",
+									textDecoration: "none",
+									"&:hover > span:first-child, &:focus-visible > span:first-child": {
+										textDecorationColor: "var(--room-red-ink)",
+									},
+								}),
+							]}
+						>
+							<span
+								mix={[
+									font("serif"),
+									text("lg"),
+									raw({
+										textDecorationLine: "underline",
+										textDecorationColor: "var(--room-rule)",
+										textDecorationThickness: "1.5px",
+										textUnderlineOffset: "0.2em",
+									}),
+								]}
+							>
+								{page.label}
+								<span aria-hidden="true"> →</span>
+							</span>
+							<span mix={[font("serif"), text("sm"), raw({ color: "var(--room-ink-muted)" })]}>
+								{page.note}
+							</span>
 						</a>
-						<span mix={[font("serif"), text("sm"), raw({ color: "var(--room-ink-muted)" })]}>
-							{page.note}
-						</span>
 					</li>
 				))}
 			</ul>

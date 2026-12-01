@@ -82,7 +82,7 @@ export function RoomView() {
 			room={model.room.slug}
 			wide
 		>
-			<main mix={[relative(), raw({ background: "var(--room-floor)" })]}>
+			<main mix={[relative()]}>
 				<div mix={[landingContainer(), vstack({ gap: 12 }), pbs(4), pbe(12)]}>
 					<RoomSign room={model.room} />
 					<RoomBody model={model} />
