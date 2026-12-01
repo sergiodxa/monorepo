@@ -34,7 +34,7 @@
 	// large feed readers already subscribe through, so a push reaches them without polling.
 	// `ANILIST_USER` is the AniList account `integrations.sync` snapshots; empty leaves the
 	// AniList integration off.
-	"vars": { "WEBSUB_HUB": "https://pubsubhubbub.appspot.com/", "ANILIST_USER": "" },
+	"vars": { "WEBSUB_HUB": "https://pubsubhubbub.appspot.com/", "ANILIST_USER": "sergiodxa" },
 	"secrets_store_secrets": [
 		{
 			"binding": "CLIENT_ID",
