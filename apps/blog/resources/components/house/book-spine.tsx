@@ -1,7 +1,8 @@
 /**
  * A book standing spine-out on a shelf, as the button that takes it down. It opens the book's
  * dialog through the platform's command invokers, so it works before this island loads; once
- * loaded, a View Transition carries the spine into the dialog and turns it to show the cover.
+ * loaded, it fetches the cover on hover or focus, and a View Transition carries the spine into
+ * the dialog and turns it to show the cover.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -83,8 +84,20 @@ function takeDown(spine: HTMLElement, dialog: HTMLDialogElement): void {
 }
 
 /**
+ * Starts loading the dialog's cover as soon as the reader shows interest in the book, so the
+ * cover is usually there by the time the spine has turned into it.
+ *
+ * @param dialog The `id` of the book's dialog.
+ */
+function fetchCover(dialog: string): void {
+	let cover = document.getElementById(dialog)?.querySelector("img");
+	if (cover && cover.loading !== "eager") cover.loading = "eager";
+}
+
+/**
  * The spine: bound in the cover's accent color, darkened at its rounded edges, with gilt bands
- * at head and tail and the title set down its length. It lifts a little on hover or focus.
+ * at head and tail and the title set down its length, a long one fading out before the tail
+ * band. It lifts a little on hover or focus.
  */
 export const BookSpine = clientEntry(
 	import.meta.url,
@@ -127,6 +140,9 @@ export const BookSpine = clientEntry(
 						motionSafe(hover(raw({ transform: "translateY(-0.4rem)" }))),
 						motionSafe(focusVisible(raw({ transform: "translateY(-0.4rem)" }))),
 						focusVisible(outline({ color: "brand.ring", offset: 2 })),
+						on("pointerenter", () => fetchCover(dialog)),
+						on("focus", () => fetchCover(dialog)),
+						on("pointerdown", () => fetchCover(dialog)),
 						on("click", (event) => {
 							if (!canTurnBook()) return;
 							let target = document.getElementById(dialog);
@@ -139,16 +155,23 @@ export const BookSpine = clientEntry(
 					<span
 						mix={[
 							raw({
-								writingMode: "vertical-rl",
-								textOrientation: "mixed",
-								maxHeight: "100%",
+								display: "flex",
+								flexDirection: "column",
+								alignItems: "center",
+								justifyContent: "safe center",
+								height: "100%",
 								overflow: "hidden",
-								textOverflow: "ellipsis",
-								whiteSpace: "nowrap",
+								maskImage: "linear-gradient(180deg, black calc(100% - 1.25rem), transparent)",
 							}),
 						]}
 					>
-						{title}
+						<span
+							mix={[
+								raw({ writingMode: "vertical-rl", textOrientation: "mixed", whiteSpace: "nowrap" }),
+							]}
+						>
+							{title}
+						</span>
 					</span>
 				</button>
 			);

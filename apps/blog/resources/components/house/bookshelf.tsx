@@ -1,7 +1,7 @@
 /**
  * A shelf of books standing spine-out, the way a real library keeps them, each opening a dialog
- * with its cover and what the author read of it. Spines come in a few widths and heights fixed
- * per book, so the shelf looks lived in and stays the same between visits.
+ * with its cover and what the author read of it. A spine is as thick as the series is long and
+ * as tall as a height fixed per book, so the shelf looks lived in and stays put between visits.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -29,16 +29,32 @@ const ROW_REM = 13.5;
 /** The plank under each row, in rem. */
 const PLANK_REM = 0.7;
 
+/** The thinnest and thickest a spine gets, in rem. */
+const SPINE_WIDTH_REM = { min: 1.9, max: 3.4 };
+
+/** The chapter count at which a spine reaches its thickest. */
+const THICKEST_AT_CHAPTERS = 300;
+
 /**
- * A book's spine size in rem, derived from its AniList id so the same book always stands at
- * the same width and height.
+ * A book's spine size in rem. Its width grows with its length on a log scale, so a long series
+ * stands out without a short one becoming a sliver; an ongoing series with no known length is
+ * as thick as what the author has read. Its height comes from the AniList id, so the same book
+ * always stands at the same height.
  *
- * @param id The book's AniList id.
+ * @param entry The book's list entry.
  */
-export function spineSize(id: number): { width: number; height: number } {
-	let hash = Math.imul(id ^ 0x9e3779b9, 0x85ebca6b) >>> 0;
+export function spineSize(entry: Pick<AniList.Entry, "id" | "chapters" | "progress">): {
+	width: number;
+	height: number;
+} {
+	let length = Math.max(1, entry.chapters ?? entry.progress);
+	let share = Math.min(1, Math.log(length) / Math.log(THICKEST_AT_CHAPTERS));
+	let hash = Math.imul(entry.id ^ 0x9e3779b9, 0x85ebca6b) >>> 0;
 	return {
-		width: 1.9 + (hash % 6) * 0.22,
+		width:
+			Math.round(
+				(SPINE_WIDTH_REM.min + (SPINE_WIDTH_REM.max - SPINE_WIDTH_REM.min) * share) * 100,
+			) / 100,
 		height: 10.5 + ((hash >>> 8) % 6) * 0.5,
 	};
 }
@@ -82,7 +98,7 @@ export function Bookshelf(handle: Handle<{ id: string; entries: AniList.Entry[] 
 					]}
 				>
 					{entries.map((entry) => {
-						let size = spineSize(entry.id);
+						let size = spineSize(entry);
 						return (
 							<li
 								key={entry.id}
@@ -110,8 +126,9 @@ export function Bookshelf(handle: Handle<{ id: string; entries: AniList.Entry[] 
 }
 
 /**
- * The book taken down from the shelf: its cover, what the author read of it, and a link to its
- * AniList page. The cover is the element the spine's View Transition lands on.
+ * The book taken down from the shelf: its cover, where the author is in it, AniList's synopsis
+ * and a link to AniList. Opening it focuses the title, so no control lights up under a click and
+ * a screen reader starts at the book's name; the cover is where the View Transition lands.
  */
 function BookDialog(handle: Handle<{ id: string; entry: AniList.Entry }>) {
 	return () => {
@@ -155,9 +172,22 @@ function BookDialog(handle: Handle<{ id: string; entry: AniList.Entry }>) {
 					</div>
 					<div mix={[vstack({ gap: 4 }), raw({ flex: "1 1 14rem", minWidth: 0 })]}>
 						<Dialog.Header>
-							<Dialog.Title id={titleId}>{entry.title}</Dialog.Title>
+							<Dialog.Title id={titleId} tabIndex={-1} autofocus mix={[raw({ outline: "none" })]}>
+								{entry.title}
+							</Dialog.Title>
 							<Dialog.Description>{readingNote(entry)}</Dialog.Description>
 						</Dialog.Header>
+						{entry.description && (
+							<div
+								mix={[vstack({ gap: 3 }), font("serif"), text("base"), raw({ lineHeight: 1.6 })]}
+							>
+								{entry.description.split("\n\n").map((paragraph, index) => (
+									<p key={String(index)} mix={[m(0), raw({ whiteSpace: "pre-line" })]}>
+										{paragraph}
+									</p>
+								))}
+							</div>
+						)}
 						{facts.length > 0 && (
 							<p mix={[m(0), font("sans"), text("sm"), fg("neutral.muted")]}>{facts.join(" · ")}</p>
 						)}
@@ -172,7 +202,11 @@ function BookDialog(handle: Handle<{ id: string; entry: AniList.Entry }>) {
 								))}
 							</ul>
 						)}
-						<Link href={entry.siteUrl} rel="noopener" mix={[font("sans"), text("sm")]}>
+						<Link
+							href={entry.siteUrl}
+							rel="noopener"
+							mix={[font("sans"), text("sm"), raw({ alignSelf: "flex-start" })]}
+						>
 							Open on AniList ↗
 						</Link>
 					</div>
