@@ -469,7 +469,7 @@ function TitleBlockCell(handle: Handle<{ label: string; value: string }>) {
  * The title printed on a cover while its artwork loads, or for good when there is none; the
  * artwork paints over it once it arrives, so a slow image host never leaves a blank cover.
  */
-function CoverFallback(handle: Handle<{ title: string; byline?: string }>) {
+export function CoverFallback(handle: Handle<{ title: string; byline?: string }>) {
 	return () => (
 		<span
 			aria-hidden="true"

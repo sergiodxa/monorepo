@@ -1,0 +1,157 @@
+/**
+ * A book standing spine-out on a shelf, as the button that takes it down. It opens the book's
+ * dialog through the platform's command invokers, so it works before this island loads; once
+ * loaded, a View Transition carries the spine into the dialog and turns it to show the cover.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Handle } from "remix/component";
+
+import { outline } from "@sdxc/u/color";
+import { raw } from "@sdxc/u/general";
+import { motionSafe } from "@sdxc/u/responsive";
+import { focusVisible, hover } from "@sdxc/u/state";
+import { font, leading, text, weight } from "@sdxc/u/typography";
+import { clientEntry, on } from "remix/component";
+
+/** The `view-transition-name` the spine and the dialog's book share while one becomes the other. */
+const PICKED_BOOK = "picked-book";
+
+/** Props of {@link BookSpine}, serialized into the page for hydration. */
+export type BookSpineProps = {
+	/** The `id` of the book's dialog. */
+	dialog: string;
+	title: string;
+	/** The cover's accent color the spine is bound in, or `null` for the house's leather. */
+	color: string | null;
+	/** The spine's width and height in rem, fixed per book so it never changes between visits. */
+	width: number;
+	height: number;
+};
+
+/**
+ * Whether this browser can carry the spine into the dialog: it runs View Transitions and the
+ * reader has not asked for less motion.
+ */
+function canTurnBook(): boolean {
+	return (
+		typeof document.startViewTransition === "function" &&
+		!matchMedia("(prefers-reduced-motion: reduce)").matches
+	);
+}
+
+/**
+ * Opens the dialog inside a View Transition that hands the shared name from the spine to the
+ * dialog's book, and turns it back onto the spine when the dialog's close button is used.
+ *
+ * @param spine The spine button that was pressed.
+ * @param dialog The book's dialog.
+ */
+function takeDown(spine: HTMLElement, dialog: HTMLDialogElement): void {
+	let book = dialog.querySelector<HTMLElement>("[data-book]");
+	if (book === null) return dialog.showModal();
+	let picked = book;
+	spine.style.viewTransitionName = PICKED_BOOK;
+	let opening = document.startViewTransition(() => {
+		spine.style.viewTransitionName = "";
+		picked.style.viewTransitionName = PICKED_BOOK;
+		dialog.showModal();
+	});
+	void opening.finished.finally(() => {
+		picked.style.viewTransitionName = "";
+	});
+
+	dialog.addEventListener(
+		"command",
+		(event) => {
+			if ((event as CommandEvent).command !== "close" || !dialog.open) return;
+			event.preventDefault();
+			picked.style.viewTransitionName = PICKED_BOOK;
+			let closing = document.startViewTransition(() => {
+				picked.style.viewTransitionName = "";
+				spine.style.viewTransitionName = PICKED_BOOK;
+				dialog.close();
+			});
+			void closing.finished.finally(() => {
+				spine.style.viewTransitionName = "";
+			});
+		},
+		{ once: true },
+	);
+}
+
+/**
+ * The spine: bound in the cover's accent color, darkened at its rounded edges, with gilt bands
+ * at head and tail and the title set down its length. It lifts a little on hover or focus.
+ */
+export const BookSpine = clientEntry(
+	import.meta.url,
+	function BookSpine(handle: Handle<BookSpineProps>) {
+		return () => {
+			let { color, dialog, height, title, width } = handle.props;
+			let binding = color ?? "oklch(0.32 0.06 162)";
+			return (
+				<button
+					type="button"
+					commandfor={dialog}
+					command="show-modal"
+					aria-haspopup="dialog"
+					title={title}
+					mix={[
+						font("serif"),
+						weight("semibold"),
+						text("sm"),
+						leading("tight"),
+						raw({
+							display: "flex",
+							alignItems: "center",
+							justifyContent: "center",
+							flexShrink: 0,
+							width: `${String(width)}rem`,
+							height: `${String(height)}rem`,
+							padding: "1.6rem 0",
+							border: "none",
+							borderRadius: "0.2rem 0.2rem 0.1rem 0.1rem",
+							cursor: "pointer",
+							color: "oklch(0.97 0.01 90)",
+							textShadow: "0 1px 1px oklch(0 0 0 / 0.45)",
+							background: [
+								"linear-gradient(180deg, transparent 0.85rem, oklch(0.82 0.09 85 / 0.75) 0.85rem 0.95rem, transparent 0.95rem 1.1rem, oklch(0.82 0.09 85 / 0.75) 1.1rem 1.2rem, transparent 1.2rem calc(100% - 1.2rem), oklch(0.82 0.09 85 / 0.75) calc(100% - 1.2rem) calc(100% - 1.1rem), transparent calc(100% - 1.1rem) calc(100% - 0.95rem), oklch(0.82 0.09 85 / 0.75) calc(100% - 0.95rem) calc(100% - 0.85rem), transparent calc(100% - 0.85rem))",
+								`linear-gradient(90deg, color-mix(in oklch, ${binding}, black 55%), color-mix(in oklch, ${binding}, black 22%) 20%, color-mix(in oklch, ${binding}, black 30%) 80%, color-mix(in oklch, ${binding}, black 60%))`,
+							].join(", "),
+							boxShadow: "inset 0 1px 0 oklch(1 0 0 / 0.12), 2px 0 3px -1px oklch(0 0 0 / 0.35)",
+							transition: "transform 200ms ease",
+						}),
+						motionSafe(hover(raw({ transform: "translateY(-0.4rem)" }))),
+						motionSafe(focusVisible(raw({ transform: "translateY(-0.4rem)" }))),
+						focusVisible(outline({ color: "brand.ring", offset: 2 })),
+						on("click", (event) => {
+							if (!canTurnBook()) return;
+							let target = document.getElementById(dialog);
+							if (!(target instanceof HTMLDialogElement)) return;
+							event.preventDefault();
+							takeDown(event.currentTarget, target);
+						}),
+					]}
+				>
+					<span
+						mix={[
+							raw({
+								writingMode: "vertical-rl",
+								textOrientation: "mixed",
+								maxHeight: "100%",
+								overflow: "hidden",
+								textOverflow: "ellipsis",
+								whiteSpace: "nowrap",
+							}),
+						]}
+					>
+						{title}
+					</span>
+				</button>
+			);
+		};
+	},
+);
