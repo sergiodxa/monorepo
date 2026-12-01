@@ -237,4 +237,9 @@ export default route({
 	 * and the request is on a loopback host, so production never serves it.
 	 */
 	devLogin: form("/dev/login"),
+	/**
+	 * A cover from an outside catalogue, served from the house's own copy once the daily sync
+	 * has made one; until then it redirects to the catalogue's image.
+	 */
+	covers: get("/covers/*path"),
 });

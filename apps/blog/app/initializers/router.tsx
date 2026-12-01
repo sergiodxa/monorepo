@@ -652,6 +652,10 @@ export function createWebRouter(env: App.Env, options: ApplicationOptions = {}) 
 		routes.devLogin,
 		lazy(() => import("~/app/http/controllers/dev-login"), [requireDevLogin]),
 	);
+	router.map(
+		routes.covers,
+		lazy(() => import("~/app/http/controllers/covers")),
+	);
 
 	return router;
 }

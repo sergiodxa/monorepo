@@ -31,6 +31,8 @@ import {
 	weight,
 } from "@sdxc/u/typography";
 
+import { coverHref } from "~/app/services/covers";
+
 /** Props every object shares: where it leads, and whether that is off the site. */
 interface ObjectLink {
 	href: string;
@@ -529,7 +531,7 @@ export function BookFace(
 					<CoverFallback title={title} byline={byline} />
 					{cover && (
 						<img
-							src={cover}
+							src={coverHref(cover)}
 							alt=""
 							loading="lazy"
 							decoding="async"
@@ -587,7 +589,7 @@ export function MediaCase(
 					<CoverFallback title={title} />
 					{cover && (
 						<img
-							src={cover}
+							src={coverHref(cover)}
 							alt=""
 							loading="lazy"
 							decoding="async"

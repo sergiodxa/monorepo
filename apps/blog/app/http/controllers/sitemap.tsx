@@ -119,6 +119,7 @@ export default createAction(
 			cms: false,
 			robots: false,
 			devLogin: false,
+			covers: false,
 		});
 
 		return xml(sitemap.toString());

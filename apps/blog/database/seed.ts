@@ -13,8 +13,8 @@ import type { BlogModels } from "~/app/models";
 
 import { serializeTopicIds } from "~/app/models/placement";
 import { bookmarkAddress } from "~/app/models/post-values";
-import { collectionValues } from "~/app/models/topics";
 import { Redirect } from "~/app/models/redirect";
+import { collectionValues } from "~/app/models/topics";
 
 /** Milliseconds in a day, for placing seeded posts in time. */
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -311,8 +311,16 @@ async function seedHouse(models: BlogModels, authorId: string, now: number): Pro
 		),
 	);
 	for (let [index, sheet] of [
-		{ slug: "hiragana-and-katakana", title: "Hiragana and katakana share their sounds", section: "Kana" },
-		{ slug: "radicals-hint-meaning", title: "A kanji's radical hints at its meaning", section: "Kanji" },
+		{
+			slug: "hiragana-and-katakana",
+			title: "Hiragana and katakana share their sounds",
+			section: "Kana",
+		},
+		{
+			slug: "radicals-hint-meaning",
+			title: "A kanji's radical hints at its meaning",
+			section: "Kanji",
+		},
 	].entries()) {
 		unwrap(
 			await models.tils.create({
@@ -336,7 +344,11 @@ async function seedHouse(models: BlogModels, authorId: string, now: number): Pro
 				slug: "sample-library",
 				title: "Sample Library",
 				description: "A library seeded for local development.",
-				meta: { kind: "library", status: "active", repository: "https://github.com/example/sample" },
+				meta: {
+					kind: "library",
+					status: "active",
+					repository: "https://github.com/example/sample",
+				},
 			}),
 		),
 	);
@@ -385,7 +397,11 @@ async function seedHouse(models: BlogModels, authorId: string, now: number): Pro
 				slug: "a-sample-story",
 				title: "A Sample Story",
 				description: "A placeholder story for local development.",
-				meta: { synopsis: "Seeded so the Library has a book locally.", genres: "Sample", status: "ongoing" },
+				meta: {
+					synopsis: "Seeded so the Library has a book locally.",
+					genres: "Sample",
+					status: "ongoing",
+				},
 			}),
 		),
 	);
