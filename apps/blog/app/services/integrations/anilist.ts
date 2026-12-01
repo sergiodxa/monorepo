@@ -28,7 +28,7 @@ const ANILIST_URL = "https://graphql.anilist.co";
 /** Recorded when AniList refuses a sync for exceeding its rate limit. */
 const RATE_LIMITED_EVENT = "integrations.anilist.rate_limited";
 
-/** How many completed titles of each kind a snapshot keeps, most recently updated first. */
+/** How many completed anime a snapshot keeps, most recently updated first; finished manga are all kept, since the Library shelves them as narrow spines. */
 const COMPLETED_LIMIT = 24;
 
 /** How many planned titles the watchlist snapshot keeps. */
@@ -505,7 +505,7 @@ export function normalizeLists(payload: InferOutput<typeof LISTS_RESPONSE_SCHEMA
 			completed: (anime.get("COMPLETED") ?? []).slice(0, COMPLETED_LIMIT),
 			planning: (anime.get("PLANNING") ?? []).slice(0, PLANNING_LIMIT),
 			reading: manga.get("CURRENT") ?? [],
-			mangaCompleted: (manga.get("COMPLETED") ?? []).slice(0, COMPLETED_LIMIT),
+			mangaCompleted: manga.get("COMPLETED") ?? [],
 			favourites: [
 				...favouritesOf(favourites?.anime, "anime"),
 				...favouritesOf(favourites?.manga, "manga"),
