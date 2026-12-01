@@ -47,10 +47,13 @@ describe("covers", () => {
 				}),
 			),
 		);
-		let response = await coverRouter().fetch(`https://sergiodxa.com${HOUSE_PATH}`);
+		let response = await coverRouter().fetch(`https://sergiodxa.com${HOUSE_PATH}`, {
+			headers: { "Sec-Fetch-Site": "same-origin", Referer: "https://sergiodxa.com/library" },
+		});
 		expect(response.status).toBe(200);
 		expect(response.headers.get("Content-Type")).toBe("image/jpeg");
 		expect(response.headers.get("Cache-Control")).toContain("immutable");
+		expect(response.headers.get("Cross-Origin-Resource-Policy")).toBe("same-origin");
 		expect(new Uint8Array(await response.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));
 	});
 
@@ -60,6 +63,30 @@ describe("covers", () => {
 		expect(response.status).toBe(307);
 		expect(response.headers.get("Location")).toBe(COVER);
 		expect(response.headers.get("Cache-Control")).toBe("no-store");
+	});
+
+	test("sends another site's page to AniList without fetching the cover", async () => {
+		let response = await coverRouter().fetch(`https://sergiodxa.com${HOUSE_PATH}`, {
+			headers: { "Sec-Fetch-Site": "cross-site" },
+		});
+		expect(response.status).toBe(307);
+		expect(response.headers.get("Location")).toBe(COVER);
+		expect(response.headers.get("Cache-Control")).toBe("no-store");
+	});
+
+	test("treats a subdomain's page as another site", async () => {
+		let response = await coverRouter().fetch(`https://sergiodxa.com${HOUSE_PATH}`, {
+			headers: { "Sec-Fetch-Site": "same-site" },
+		});
+		expect(response.status).toBe(307);
+	});
+
+	test("judges a browser without Sec-Fetch-Site by its Referer", async () => {
+		let response = await coverRouter().fetch(`https://sergiodxa.com${HOUSE_PATH}`, {
+			headers: { Referer: "https://elsewhere.com/page" },
+		});
+		expect(response.status).toBe(307);
+		expect(response.headers.get("Location")).toBe(COVER);
 	});
 
 	test("refuses a path that is not an AniList cover", async () => {
