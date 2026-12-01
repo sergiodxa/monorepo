@@ -18,6 +18,8 @@ import { Button, Link, LinkButton } from "@sdxc/ui";
 import { PageHeader } from "@sdxc/ui/app/page-header";
 import { Table } from "@sdxc/ui/app/table";
 
+import type { PlacementViewModel } from "~/app/http/view-models/cms/placement";
+
 import { CmsEditor } from "~/resources/components/cms-editor";
 import { CmsFilterBar, CmsPagination } from "~/resources/components/cms-list-bars";
 import { TeaserField } from "~/resources/components/teaser-field";
@@ -41,6 +43,7 @@ import {
 	sortRows,
 	statusTab,
 } from "~/resources/views/cms/list";
+import { PlacementFields } from "~/resources/views/cms/placement";
 import routes from "~/routes/web";
 
 /**
@@ -110,6 +113,8 @@ export namespace CMSTutorialsActionView {
 		/** Why the last save was refused, shown under the teaser. */
 		teaserError?: string;
 		values: FormValues;
+		/** The collections it can be filed in and where it is filed. */
+		placement: PlacementViewModel.Form;
 	}
 }
 
@@ -278,7 +283,8 @@ export function CMSTutorialsIndexView() {
  */
 export function CMSTutorialsActionView() {
 	return ({ model, assets }: { model: CMSTutorialsActionView.Props; assets: DocumentAssets }) => {
-		let { action, deleteAction, mode, publicHref, shareHref, teaserError, title, values } = model;
+		let { action, deleteAction, mode, placement, publicHref, shareHref, teaserError } = model;
+		let { title, values } = model;
 		let editing = mode === "edit";
 		let scheduled = isScheduled(values.published_at);
 		let saveLabel = editing ? "Save tutorial" : "Create tutorial";
@@ -378,6 +384,9 @@ export function CMSTutorialsActionView() {
 										Post on X
 									</LinkButton>
 								) : null}
+							</SidebarSection>
+							<SidebarSection title="Placement">
+								<PlacementFields form={FORM_ID} placement={placement} />
 							</SidebarSection>
 							{deleteAction && editing ? (
 								<div mix={[hstack({ gap: 2 })]}>

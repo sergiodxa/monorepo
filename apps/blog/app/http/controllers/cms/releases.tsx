@@ -16,7 +16,9 @@ import type { Release } from "~/app/models/releases";
 
 import { getAuthUser } from "~/app/http/middleware/auth";
 import { flashToast } from "~/app/http/toast";
+import { PlacementSchema } from "~/app/http/validators/cms/placement";
 import { ReleaseSchema } from "~/app/http/validators/cms/release";
+import { PlacementViewModel } from "~/app/http/view-models/cms/placement";
 import { TAGS } from "~/app/initializers/cache";
 import jobs from "~/app/jobs";
 import { isPublishedAt } from "~/app/models/post-values";
@@ -93,6 +95,10 @@ export default createController(routes.cms.releases, {
 				preview: !isPublishedAt(release.published_at),
 				shareHref: shareHref(release),
 				values: { title: release.meta.title, content: release.meta.content },
+				placement: PlacementViewModel.form(
+					await ctx.models.topics.findAll(),
+					PlacementViewModel.values(release.meta),
+				),
 			});
 		},
 
@@ -111,13 +117,19 @@ export default createController(routes.cms.releases, {
 
 			let result = await validate(ctx.get(FormData), ReleaseSchema);
 			succeeded(result, "Invalid release form data");
+			let placement = await validate(ctx.get(FormData), PlacementSchema);
+			succeeded(placement, "Invalid release placement");
 
 			let release = await ctx.models.releases.find(id);
 			if (!release)
 				return redirect(routes.cms.releases.index.href(), { status: redirect.Status.SeeOther });
 
 			let updated = await ctx.models.releases.update(id, {
-				meta: { title: result.data.title.trim() || RELEASE_TITLE, content: result.data.content },
+				meta: {
+					title: result.data.title.trim() || RELEASE_TITLE,
+					content: result.data.content,
+					...PlacementViewModel.input(placement.data),
+				},
 			});
 			if (isFailure(updated))
 				return redirect(routes.cms.releases.index.href(), { status: redirect.Status.SeeOther });

@@ -9,6 +9,7 @@
 import { createRouter } from "remix/router";
 import { describe, expect, test } from "vitest";
 
+import { PlacementViewModel } from "~/app/http/view-models/cms/placement";
 import { TutorialViewModel } from "~/app/http/view-models/cms/tutorials";
 import { pageRenderer } from "~/app/test/renderer";
 import routes from "~/routes/web";
@@ -27,18 +28,22 @@ async function renderForm(model: CMSTutorialsActionView.Props) {
 
 describe("the tutorial editor's public link", () => {
 	test("an edit links the tutorial's public URL", async () => {
-		let html = await renderForm(
-			TutorialViewModel.edit({
+		let html = await renderForm({
+			...TutorialViewModel.edit({
 				tutorial: { id: "t1", title: "A Tool", slug: "a-tool", published_at: null },
 			}),
-		);
+			placement: PlacementViewModel.form([]),
+		});
 
 		let href = routes.post.href({ postType: "tutorials", postSlug: "a-tool" });
 		expect(html).toMatch(new RegExp(`<a [^>]*href="${href}"[^>]*>${href}</a>`));
 	});
 
 	test("a new tutorial has no public URL to link", async () => {
-		let html = await renderForm(TutorialViewModel.new({}));
+		let html = await renderForm({
+			...TutorialViewModel.new({}),
+			placement: PlacementViewModel.form([]),
+		});
 
 		expect(html).toContain("New tutorial");
 		expect(html).not.toContain(`href="/tutorials/`);

@@ -19,6 +19,8 @@ import { PageHeader } from "@sdxc/ui/app/page-header";
 import { Table } from "@sdxc/ui/app/table";
 import { StatusDot } from "@sdxc/ui/status-dot";
 
+import type { PlacementViewModel } from "~/app/http/view-models/cms/placement";
+
 import { CmsEditor } from "~/resources/components/cms-editor";
 import { CmsFilterBar, CmsPagination } from "~/resources/components/cms-list-bars";
 import { CMSLayout } from "~/resources/layouts/cms";
@@ -35,6 +37,7 @@ import {
 	sortRows,
 	statusTab,
 } from "~/resources/views/cms/list";
+import { PlacementFields } from "~/resources/views/cms/placement";
 import routes from "~/routes/web";
 
 /** Type contracts for the releases index screen. */
@@ -78,6 +81,8 @@ export namespace CMSReleasesEditView {
 		/** The "Post on X" link of the saved post. */
 		shareHref: string;
 		values: { title: string; content: string };
+		/** The collections it can be filed in and where it is filed. */
+		placement: PlacementViewModel.Form;
 	}
 }
 
@@ -233,7 +238,8 @@ export function CMSReleasesIndexView() {
  */
 export function CMSReleasesEditView() {
 	return ({ model, assets }: { model: CMSReleasesEditView.Props; assets: DocumentAssets }) => {
-		let { action, deleteAction, preview, publicHref, shareHref, slug, title, values } = model;
+		let { action, deleteAction, placement, preview, publicHref, shareHref, slug, title } = model;
+		let { values } = model;
 
 		return (
 			<CMSLayout assets={assets} title={title} activePath={routes.cms.releases.index.href()}>
@@ -286,6 +292,9 @@ export function CMSReleasesEditView() {
 									<Share2Icon size={16} aria-hidden="true" />
 									Post on X
 								</LinkButton>
+							</SidebarSection>
+							<SidebarSection title="Placement">
+								<PlacementFields form={FORM_ID} placement={placement} />
 							</SidebarSection>
 							<div mix={[hstack({ gap: 2 })]}>
 								<DeleteAction

@@ -572,6 +572,13 @@ export function createWebRouter(env: App.Env, options: ApplicationOptions = {}) 
 		),
 	);
 	router.map(
+		routes.cms.chapters,
+		lazy(
+			() => import("~/app/http/controllers/cms/chapters"),
+			[...CMS_WRITE_GUARDS, pingHubFor(...feedsOf("feed"), ...feedsOf("chapters"))],
+		),
+	);
+	router.map(
 		routes.cms.bookmarks,
 		lazy(
 			() => import("~/app/http/controllers/cms/bookmarks"),

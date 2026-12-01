@@ -117,6 +117,12 @@ const WRITE: Destination[] = [
 		shortcut: "g n",
 	},
 	{ href: routes.cms.tils.index.href(), label: "TILs", icon: <LightbulbIcon />, shortcut: "g l" },
+	{
+		href: routes.cms.chapters.index.href(),
+		label: "Chapters",
+		icon: <BookOpenIcon />,
+		shortcut: "g c",
+	},
 ];
 
 /**
@@ -134,6 +140,7 @@ export const CMS_CREATE = [
 	},
 	{ href: routes.cms.notes.new.href(), label: "New note", kind: "Note", group: "write" },
 	{ href: routes.cms.tils.new.href(), label: "New TIL", kind: "TIL", group: "write" },
+	{ href: routes.cms.chapters.new.href(), label: "New chapter", kind: "Chapter", group: "write" },
 	{
 		href: routes.cms.bookmarks.new.href(),
 		label: "New bookmark",

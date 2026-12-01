@@ -17,6 +17,8 @@ import type { SelectBookmark } from "~/database/schema";
 import { getAuthUser } from "~/app/http/middleware/auth";
 import { flashToast } from "~/app/http/toast";
 import { BookmarkPrefillSchema, BookmarkSchema } from "~/app/http/validators/cms/bookmark";
+import { PlacementSchema } from "~/app/http/validators/cms/placement";
+import { PlacementViewModel } from "~/app/http/view-models/cms/placement";
 import jobs from "~/app/jobs";
 import { flagOf, isOpen, statusOf } from "~/app/models/bookmarks";
 import { bookmarkAddress, bookmarkLabel, cleanUrl } from "~/app/models/post-values";
@@ -58,9 +60,18 @@ function checkOf(record: SelectBookmark, id: string): CMSBookmarksActionView.Che
 	};
 }
 
-/** The form page shown in place of an edit whose bookmark no longer exists. */
-function notFoundModel(id: string | undefined): CMSBookmarksActionView.Props {
+/**
+ * The form page shown in place of an edit whose bookmark no longer exists.
+ *
+ * @param id The id the request named.
+ * @param placement The collections the replacement can be filed in.
+ */
+function notFoundModel(
+	id: string | undefined,
+	placement: PlacementViewModel.Form,
+): CMSBookmarksActionView.Props {
 	return {
+		placement,
 		title: "Bookmark not found",
 		description: `Bookmark ${id ?? ""} was not found.`,
 		mode: "new",
@@ -128,6 +139,8 @@ export default createController(routes.cms.bookmarks, {
 
 			let result = await validate(ctx.get(FormData), BookmarkSchema);
 			succeeded(result, "Invalid bookmark form data");
+			let placement = await validate(ctx.get(FormData), PlacementSchema);
+			succeeded(placement, "Invalid bookmark placement");
 
 			let saved = await createBookmark(ctx.models, user.id, result.data);
 			if (isFailure(saved)) {
@@ -139,6 +152,9 @@ export default createController(routes.cms.bookmarks, {
 				return redirect(duplicateHref(saved.data.id), { status: redirect.Status.SeeOther });
 			}
 
+			await ctx.models.likes.update(saved.data.id, {
+				meta: PlacementViewModel.input(placement.data),
+			});
 			await ctx.jobs.enqueue(jobs.bookmarks.archive, { postId: saved.data.id });
 			if (!saved.data.read) {
 				await ctx.jobs.enqueue(jobs.bookmarks.inspect, { postId: saved.data.id });
@@ -174,7 +190,14 @@ export default createController(routes.cms.bookmarks, {
 		edit: async (ctx) => {
 			let id = ctx.params.id;
 			let bookmark = id ? await ctx.models.likes.find(id) : null;
-			if (!bookmark) return ctx.render(CMSBookmarksActionView, notFoundModel(id), { status: 404 });
+			let topics = await ctx.models.topics.findAll();
+			if (!bookmark) {
+				return ctx.render(
+					CMSBookmarksActionView,
+					notFoundModel(id, PlacementViewModel.form(topics)),
+					{ status: 404 },
+				);
+			}
 
 			let record = await ctx.models.bookmarks.find(bookmark.id);
 			let query = await validate(ctx.url.searchParams, BookmarkPrefillSchema);
@@ -198,6 +221,7 @@ export default createController(routes.cms.bookmarks, {
 						}
 					: {}),
 				...(record ? { check: checkOf(record, bookmark.id) } : {}),
+				placement: PlacementViewModel.form(topics, PlacementViewModel.values(bookmark.meta)),
 			} satisfies CMSBookmarksActionView.Props;
 
 			return ctx.render(CMSBookmarksActionView, model);
@@ -228,6 +252,7 @@ export default createController(routes.cms.bookmarks, {
 				action: routes.cms.bookmarks.index.href(),
 				submitLabel: "Create bookmark",
 				values: { ...EMPTY_VALUES, url },
+				placement: PlacementViewModel.form(await ctx.models.topics.findAll()),
 			} satisfies CMSBookmarksActionView.Props;
 
 			return ctx.render(CMSBookmarksActionView, model);
@@ -249,11 +274,17 @@ export default createController(routes.cms.bookmarks, {
 
 			let result = await validate(ctx.get(FormData), BookmarkSchema);
 			succeeded(result, "Invalid bookmark form data");
+			let placement = await validate(ctx.get(FormData), PlacementSchema);
+			succeeded(placement, "Invalid bookmark placement");
 
 			let updated = await updateBookmark(ctx.models, id, user.id, result.data);
 
 			if (updated.outcome === "missing") {
-				return ctx.render(CMSBookmarksActionView, notFoundModel(id), { status: 404 });
+				return ctx.render(
+					CMSBookmarksActionView,
+					notFoundModel(id, PlacementViewModel.form(await ctx.models.topics.findAll())),
+					{ status: 404 },
+				);
 			}
 
 			if (updated.outcome === "duplicate") {
@@ -270,11 +301,16 @@ export default createController(routes.cms.bookmarks, {
 						label: holder ? bookmarkLabel(holder.meta) : result.data.url,
 						href: routes.cms.bookmarks.edit.href({ id: updated.id }),
 					},
+					placement: PlacementViewModel.form(
+						await ctx.models.topics.findAll(),
+						PlacementViewModel.submitted(placement.data),
+					),
 				} satisfies CMSBookmarksActionView.Props;
 
 				return ctx.render(CMSBookmarksActionView, model, { status: 409 });
 			}
 
+			await ctx.models.likes.update(id, { meta: PlacementViewModel.input(placement.data) });
 			if (updated.moved) {
 				await ctx.jobs.enqueue(jobs.bookmarks.inspect, { postId: id });
 				await ctx.jobs.enqueue(jobs.bookmarks.archive, { postId: id });
