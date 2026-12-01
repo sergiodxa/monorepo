@@ -35,7 +35,6 @@ import { InlinePost } from "~/resources/components/inline-post";
 import { entryPrefetch } from "~/resources/components/prefetch-hints";
 import { BlogLayout } from "~/resources/layouts/blog";
 import { FoyerDoors } from "~/resources/views/house/foyer";
-import { shortDate } from "~/resources/views/house/room";
 import routes from "~/routes/web";
 
 /**
@@ -279,20 +278,14 @@ function AroundTheHouse(handle: Handle<{ lately: Array<FeedViewModel.Lately> }>)
 							{row.item.label}
 						</ActivityRow>
 					) : (
-						<li
+						<ActivityRow
 							key={row.item.href + String(index)}
-							mix={[hstack({ gap: 3, align: "baseline" }), font("serif"), fg("neutral.muted")]}
+							icon={row.item.medium === "anime" ? "📼" : "📚"}
+							href={row.item.href}
+							date={row.item.date}
 						>
-							<span aria-hidden="true">{row.item.medium === "anime" ? "📼" : "📚"}</span>
-							<span>
-								<a href={row.item.href} rel="noopener" mix={[fg("neutral.emphasis")]}>
-									{row.item.label}
-								</a>{" "}
-								<time dateTime={row.item.date} mix={[font("sans"), text("xs")]}>
-									{shortDate(Date.parse(row.item.date))}
-								</time>
-							</span>
-						</li>
+							{row.item.label}
+						</ActivityRow>
 					),
 				)}
 			</ol>
