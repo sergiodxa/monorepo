@@ -68,6 +68,7 @@ import { logger } from "~/app/initializers/logger";
 import { mail } from "~/app/initializers/mail";
 import { jobQueue } from "~/app/initializers/queue";
 import registry from "~/app/models";
+import type { RoomSlug } from "~/config/rooms";
 import { PROFILE } from "~/config/profile";
 import { CONTENT_SECURITY_POLICY, SECURITY_POLICY } from "~/config/security-policy";
 import { securityTxtEntry } from "~/config/security-txt";
@@ -162,6 +163,16 @@ function feedsOf(stream: "feed" | (string & {})): Array<{ href(): string }> {
 	return [routes.rss.topic, routes.atom.topic, routes.jsonFeed.topic].map((feed) => ({
 		href: () => feed.href({ topic: stream }),
 	}));
+}
+
+/**
+ * Maps a room's page onto the rooms controller, which reads the house for that room; the
+ * controller loads on the first request to any room.
+ *
+ * @param slug The room, whose slug is also its path.
+ */
+function roomPage(slug: RoomSlug) {
+	return lazy(() => import("~/app/http/controllers/rooms").then((it) => it.roomPage(slug)));
 }
 
 /**
@@ -457,6 +468,15 @@ export function createWebRouter(env: App.Env, options: ApplicationOptions = {}) 
 	router.map(routes.notes, kindTopic("notes"));
 	router.map(routes.til, kindTopic("til"));
 	router.map(routes.chapters, kindTopic("chapters"));
+	router.map(routes.rooms.study, roomPage("study"));
+	router.map(routes.rooms.workshop, roomPage("workshop"));
+	router.map(routes.rooms.schoolroom, roomPage("schoolroom"));
+	router.map(routes.rooms.library, roomPage("library"));
+	router.map(routes.rooms.screeningRoom, roomPage("screening-room"));
+	router.map(routes.rooms.musicRoom, roomPage("music-room"));
+	router.map(routes.rooms.gameRoom, roomPage("game-room"));
+	router.map(routes.rooms.livingRoom, roomPage("living-room"));
+	router.map(routes.rooms.attic, roomPage("attic"));
 	router.map(
 		routes.topics,
 		lazy(() => import("~/app/http/controllers/topics")),
@@ -551,6 +571,13 @@ export function createWebRouter(env: App.Env, options: ApplicationOptions = {}) 
 		),
 	);
 	router.map(
+		routes.cms.chapters,
+		lazy(
+			() => import("~/app/http/controllers/cms/chapters"),
+			[...CMS_WRITE_GUARDS, pingHubFor(...feedsOf("feed"), ...feedsOf("chapters"))],
+		),
+	);
+	router.map(
 		routes.cms.tutorials,
 		lazy(
 			() => import("~/app/http/controllers/cms/tutorials"),
@@ -569,13 +596,6 @@ export function createWebRouter(env: App.Env, options: ApplicationOptions = {}) 
 		lazy(
 			() => import("~/app/http/controllers/cms/tils"),
 			[...CMS_WRITE_GUARDS, pingHubFor(...feedsOf("feed"))],
-		),
-	);
-	router.map(
-		routes.cms.chapters,
-		lazy(
-			() => import("~/app/http/controllers/cms/chapters"),
-			[...CMS_WRITE_GUARDS, pingHubFor(...feedsOf("feed"), ...feedsOf("chapters"))],
 		),
 	);
 	router.map(
@@ -612,16 +632,16 @@ export function createWebRouter(env: App.Env, options: ApplicationOptions = {}) 
 		lazy(() => import("~/app/http/controllers/cms/webmentions"), CMS_GUARDS),
 	);
 	router.map(
+		routes.cms.integrations,
+		lazy(() => import("~/app/http/controllers/cms/integrations"), CMS_GUARDS),
+	);
+	router.map(
 		routes.cspReports,
 		lazy(() => import("~/app/http/controllers/csp-reports")),
 	);
 	router.map(
 		routes.robots,
 		lazy(() => import("~/app/http/controllers/robots")),
-	);
-	router.map(
-		routes.cms.integrations,
-		lazy(() => import("~/app/http/controllers/cms/integrations"), CMS_GUARDS),
 	);
 	router.map(
 		routes.devLogin,

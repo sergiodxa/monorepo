@@ -123,13 +123,20 @@ leaves the previous snapshot in place and logs the failure. `integrations.sync` 
 existing daily `0 14 * * *` trigger (the account's cron count stays the same), and the CMS can
 queue it by hand. A page reading a missing snapshot omits the widget.
 
-- **AniList**: public GraphQL queries for the configured user name — anime and manga lists by
+- **AniList**: public GraphQL queries for the user name in the `ANILIST_USER` var (empty turns it
+  off), two requests per sync under the current 30-per-minute limit, adult entries left out — anime and manga lists by
   status, favourites, and list activity. An activity keeps AniList's `createdAt` (when it was
   registered) and its progress text as given ("3 - 5"); no per-episode time is invented.
 - **Apple Music**: a developer token signed from `APPLE_MUSIC_*` secrets, and a Music User
   Token the author grants once through MusicKit JS on a CMS page, kept in `AUTH` KV and never
   in a snapshot. Only playlists the author marks public are synced. Recently played items carry
   no timestamps, so they form a "Recently played" shelf and never enter the dated activity list.
+  A library playlist has a public link only through its catalog twin, so an unshared playlist
+  shows without one. `APPLE_MUSIC_TEAM_ID`, `APPLE_MUSIC_KEY_ID` and `APPLE_MUSIC_PRIVATE_KEY`
+  are optional secrets; without them the sync does nothing.
+
+AniList's terms forbid using the API as a backup or storage service; the snapshots hold only
+the author's own recent lists and activity that pages show, replaced on every sync.
 
 ### 7. The Foyer and the activity list
 
@@ -153,13 +160,22 @@ only and disappears under `prefers-reduced-motion`.
 
 `@sdxc/markdown` has no highlight or directive syntax, but it parses registered tags
 (`<name attr="v">…</name>`, attributes checked by a schema) and `toRemix` maps each tag name to
-a component. Learning notes (TILs, and any post in a notebook) parse with a fixed set of
-annotation tags — `<mark color>`, `<circle>`, `<underline color>`, `<correction was>`,
-`<margin-note>`, `<sticky color>`, `<flashcard front>` — rendered as handwritten details over
-readable body type. Existing Markdown is untouched: content without the tags renders exactly as
-before, and the same tags are available to every post body.
+a component. TILs and notes parse with a fixed set of annotation tags (`app/services/annotations.ts`)
+— `<mark color>`, `<circle>`, `<underline color>`, `<correction was>`, `<margin>`,
+`<sticky color>`, `<flashcard front>` — rendered as handwritten details over readable body type
+(`resources/components/annotations.tsx`). Articles and tutorials keep parsing exactly as before, so
+no existing body changes how it renders, and a body whose annotations fail to validate falls back
+to a plain parse instead of failing the page.
 
-### 10. URLs do not move
+### 10. The hallway and the evening rooms
+
+The main navigation is the hallway: the Foyer and the rooms the author's own posts keep
+furnished (Study, Workshop, Schoolroom, Living Room); every other open room is reached from the
+Foyer's doors. Each kind's listing (`/articles`, `/til`, …) stays linked from the footer and
+lights up its room in the hallway. Room pages, collection pages and the Foyer render in their
+room's evening palette (dark); reading pages keep the reader's own scheme and the house palette.
+
+### 11. URLs do not move
 
 Every existing URL, feed, canonical, ActivityPub id and Webmention target stays. Rooms are
 new paths; a post keeps one canonical URL whichever rooms show it. `/p/:id` is not introduced.

@@ -11,6 +11,8 @@ import { Markdown } from "@sdxc/markdown";
 import { isFailure } from "@sdxc/result";
 import { createSentenceCaser } from "@sdxc/strings";
 
+import { ANNOTATION_TAGS } from "~/app/services/annotations";
+import type { AniList } from "~/app/services/integrations";
 import type { Feed } from "~/app/models/feed";
 import type { Kind } from "~/app/models/kinds";
 
@@ -61,6 +63,24 @@ export namespace FeedViewModel {
 	 */
 	export interface Page {
 		activity: Array<ActivityItem>;
+	}
+
+	/**
+	 * One row of "Around the house lately": a post the author published, or something he
+	 * watched or read as AniList logged it. Only dated activity joins the list.
+	 */
+	export type Lately =
+		| { type: "post"; date: string; item: ActivityItem }
+		| { type: "watch"; date: string; item: WatchItem };
+
+	/** An AniList activity as the list shows it, linking to the entry on AniList. */
+	export interface WatchItem {
+		href: string;
+		/** A first-person sentence such as "Watched episodes 3 - 5 of Frieren". */
+		label: string;
+		/** When AniList registered the activity, which may be after the episodes were watched. */
+		date: string;
+		medium: "anime" | "manga";
 	}
 }
 
@@ -186,8 +206,50 @@ export class FeedViewModel {
 	): FeedViewModel.Inline {
 		let title = kind === "til" ? (post.title ?? null) : null;
 		if (post.content.trim() === "") return { title, document: null };
-		let parsed = Markdown.parse(post.content);
+		let annotated = Markdown.parse(post.content, { tags: ANNOTATION_TAGS });
+		let parsed = isFailure(annotated) ? Markdown.parse(post.content) : annotated;
 		return { title, document: isFailure(parsed) ? null : parsed.data.document };
+	}
+
+	/**
+	 * Interleaves the author's posts with what AniList logged, newest first. A post sorts before
+	 * an activity registered at the same instant, and each keeps its own order otherwise, so the
+	 * list reads the same on every render of one snapshot.
+	 *
+	 * @param activity The post rows from {@link FeedViewModel.index}.
+	 * @param watched AniList's activity log, newest first.
+	 * @param limit How many outside rows join the list at most.
+	 */
+	static lately(
+		activity: ReadonlyArray<FeedViewModel.ActivityItem>,
+		watched: ReadonlyArray<AniList.Activity>,
+		limit = 15,
+	): Array<FeedViewModel.Lately> {
+		let posts = activity.map((item, order) => ({
+			row: { type: "post" as const, date: item.date, item },
+			time: Date.parse(item.date),
+			order,
+		}));
+		let watches = watched
+			.filter((entry) => Number.isFinite(Date.parse(entry.createdAt)))
+			.slice(0, limit)
+			.map((entry, order) => ({
+				row: {
+					type: "watch" as const,
+					date: entry.createdAt,
+					item: {
+						href: entry.siteUrl,
+						label: watchLabel(entry),
+						date: entry.createdAt,
+						medium: entry.type,
+					},
+				},
+				time: Date.parse(entry.createdAt),
+				order: activity.length + order,
+			}));
+		return [...posts, ...watches]
+			.sort((a, b) => b.time - a.time || a.order - b.order)
+			.map((entry) => entry.row);
 	}
 
 	/**
@@ -203,4 +265,15 @@ export class FeedViewModel {
 	): item is FeedViewModel.ActivityItem {
 		return item !== null;
 	}
+}
+
+/**
+ * The sentence for one AniList activity, keeping its status and progress as AniList wrote
+ * them: "Watched episode 3 - 5 of Frieren", "Completed Frieren".
+ */
+function watchLabel(entry: AniList.Activity): string {
+	let status = entry.status.trim();
+	let progress = entry.progress?.trim();
+	let verb = status.charAt(0).toUpperCase() + status.slice(1);
+	return progress ? `${verb} ${progress} of ${entry.media.title}` : `${verb} ${entry.media.title}`;
 }

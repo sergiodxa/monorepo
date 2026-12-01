@@ -1,0 +1,295 @@
+/*
+ * The house's rooms: one palette and one set of materials per room, applied when a page renders
+ * with the room's scope on <html> (`room room-<slug> dark`). A room re-themes the blog's raw
+ * --ui-color-* ramps, so every semantic token and every @sdxc/ui component follows it, and
+ * declares its materials (paper, wood, blueprint grid, velvet) as --room-* properties that the
+ * room's components paint with.
+ *
+ * Rooms are evening rooms: their landing pages always render dark, the way the lamp-lit study or
+ * a screening room looks, so the scope carries `dark` and the theme layer's forced-dark tokens.
+ * Reading pages stay on the reader's own scheme and the house palette.
+ *
+ * Every ramp keeps chroma low and inside sRGB for its lightness, and reads in dark as the house
+ * palette does: 950 is the floor, 900 the raised surface, 50 to 200 the text. Body text (step 50
+ * or 100) on step 950 clears 13:1 in every room; muted text (step 300) clears 7:1.
+ *
+ * Paper is a fixed material, the same ivory in every room and scheme, so it carries its own ink:
+ * --room-ink on --room-paper reads 14:1, and the red margin and blue rules stay decorative.
+ */
+
+:root.room {
+	color-scheme: dark;
+}
+
+/*
+ * The materials every page can draw with, rooms or not: paper and its ink, highlighters, red
+ * ink and folder colors. Annotated learning notes use them on reading pages too, so a
+ * highlight always sets its own ink rather than inheriting the page's text color.
+ */
+:root {
+	--room-paper: oklch(0.95 0.018 90);
+	--room-paper-shade: oklch(0.9 0.022 85);
+	--room-ink: oklch(0.24 0.012 250);
+	--room-ink-muted: oklch(0.42 0.012 250);
+	--room-rule: oklch(0.8 0.04 240 / 0.55);
+	--room-margin: oklch(0.62 0.15 25 / 0.7);
+	--room-red-ink: oklch(0.5 0.17 27);
+	--room-highlight-yellow: oklch(0.93 0.12 100 / 0.75);
+	--room-highlight-green: oklch(0.9 0.1 150 / 0.65);
+	--room-highlight-pink: oklch(0.88 0.08 350 / 0.7);
+	--room-highlight-blue: oklch(0.88 0.06 230 / 0.7);
+	--room-silver: oklch(0.78 0.012 230);
+	--room-walnut: oklch(0.3 0.035 55);
+	--room-walnut-light: oklch(0.38 0.04 60);
+	--room-glow: oklch(0.86 0.09 150 / 0.22);
+	--room-shadow: 0 1px 2px oklch(0 0 0 / 0.35), 0 12px 28px -12px oklch(0 0 0 / 0.7);
+	--room-shadow-lifted: 0 2px 4px oklch(0 0 0 / 0.35), 0 22px 40px -16px oklch(0 0 0 / 0.8);
+
+	/* School folders and binders, each a subject's color */
+	--folder-red: oklch(0.55 0.17 25);
+	--folder-blue: oklch(0.52 0.13 255);
+	--folder-yellow: oklch(0.8 0.14 90);
+	--folder-green: oklch(0.55 0.12 150);
+	--folder-purple: oklch(0.5 0.14 300);
+	--folder-orange: oklch(0.68 0.15 55);
+
+	/* The floor every room's stage paints over, replaced per room below */
+	--room-floor: radial-gradient(
+		120% 80% at 50% 0%,
+		var(--room-glow),
+		transparent 60%
+	);
+}
+
+/* The Foyer and the shared house identity: forest black, walnut, silver and ivory */
+:root.room-foyer {
+	--ui-color-neutral-50: oklch(0.97 0.012 90);
+	--ui-color-neutral-100: oklch(0.94 0.012 90);
+	--ui-color-neutral-200: oklch(0.88 0.008 230);
+	--ui-color-neutral-300: oklch(0.8 0.01 220);
+	--ui-color-neutral-400: oklch(0.7 0.012 200);
+	--ui-color-neutral-500: oklch(0.58 0.016 170);
+	--ui-color-neutral-600: oklch(0.47 0.018 165);
+	--ui-color-neutral-700: oklch(0.37 0.02 165);
+	--ui-color-neutral-800: oklch(0.27 0.02 165);
+	--ui-color-neutral-900: oklch(0.2 0.016 165);
+	--ui-color-neutral-950: oklch(0.15 0.012 165);
+
+	--room-glow: oklch(0.7 0.1 160 / 0.2);
+	--room-floor:
+		radial-gradient(90% 60% at 15% 0%, oklch(0.4 0.07 162 / 0.35), transparent 70%),
+		radial-gradient(70% 50% at 90% 10%, oklch(0.8 0.01 230 / 0.08), transparent 70%);
+}
+
+/* The Study: walnut, leather, a green desk lamp over ivory paper */
+:root.room-study {
+	--ui-color-neutral-50: oklch(0.97 0.015 90);
+	--ui-color-neutral-100: oklch(0.94 0.018 90);
+	--ui-color-neutral-200: oklch(0.88 0.015 88);
+	--ui-color-neutral-300: oklch(0.8 0.015 85);
+	--ui-color-neutral-400: oklch(0.7 0.018 80);
+	--ui-color-neutral-500: oklch(0.58 0.02 70);
+	--ui-color-neutral-600: oklch(0.47 0.022 60);
+	--ui-color-neutral-700: oklch(0.37 0.025 55);
+	--ui-color-neutral-800: oklch(0.28 0.025 55);
+	--ui-color-neutral-900: oklch(0.21 0.02 55);
+	--ui-color-neutral-950: oklch(0.17 0.015 55);
+
+	--room-glow: oklch(0.85 0.11 150 / 0.24);
+	--room-floor:
+		radial-gradient(60% 45% at 78% 0%, oklch(0.82 0.12 150 / 0.22), transparent 70%),
+		repeating-linear-gradient(
+			92deg,
+			oklch(0.3 0.03 55 / 0.25) 0 2px,
+			transparent 2px 9px,
+			oklch(0.24 0.025 50 / 0.3) 9px 10px,
+			transparent 10px 23px
+		);
+}
+
+/* The Workshop: blueprint blue under a white grid */
+:root.room-workshop {
+	--ui-color-neutral-50: oklch(0.98 0.005 230);
+	--ui-color-neutral-100: oklch(0.95 0.008 230);
+	--ui-color-neutral-200: oklch(0.9 0.012 230);
+	--ui-color-neutral-300: oklch(0.82 0.018 235);
+	--ui-color-neutral-400: oklch(0.72 0.025 240);
+	--ui-color-neutral-500: oklch(0.62 0.035 245);
+	--ui-color-neutral-600: oklch(0.52 0.05 250);
+	--ui-color-neutral-700: oklch(0.42 0.07 255);
+	--ui-color-neutral-800: oklch(0.32 0.08 255);
+	--ui-color-neutral-900: oklch(0.25 0.075 255);
+	--ui-color-neutral-950: oklch(0.2 0.06 255);
+
+	--ui-color-brand-50: oklch(0.98 0.015 215);
+	--ui-color-brand-100: oklch(0.95 0.03 215);
+	--ui-color-brand-200: oklch(0.9 0.055 215);
+	--ui-color-brand-300: oklch(0.83 0.08 215);
+	--ui-color-brand-400: oklch(0.75 0.1 220);
+	--ui-color-brand-500: oklch(0.65 0.11 220);
+	--ui-color-brand-600: oklch(0.55 0.1 225);
+	--ui-color-brand-700: oklch(0.45 0.09 230);
+	--ui-color-brand-800: oklch(0.36 0.07 235);
+	--ui-color-brand-900: oklch(0.27 0.05 240);
+	--ui-color-brand-950: oklch(0.19 0.035 245);
+
+	--room-glow: oklch(0.9 0.05 220 / 0.18);
+	--room-grid: oklch(0.95 0.01 230 / 0.09);
+	--room-grid-major: oklch(0.95 0.01 230 / 0.16);
+	--room-floor:
+		linear-gradient(var(--room-grid-major) 1px, transparent 1px) 0 0 / 120px 120px,
+		linear-gradient(90deg, var(--room-grid-major) 1px, transparent 1px) 0 0 / 120px 120px,
+		linear-gradient(var(--room-grid) 1px, transparent 1px) 0 0 / 24px 24px,
+		linear-gradient(90deg, var(--room-grid) 1px, transparent 1px) 0 0 / 24px 24px;
+}
+
+/* The Schoolroom: a chalkboard, chalk dust and colorful binders */
+:root.room-schoolroom {
+	--ui-color-neutral-50: oklch(0.98 0.01 95);
+	--ui-color-neutral-100: oklch(0.95 0.012 95);
+	--ui-color-neutral-200: oklch(0.89 0.012 95);
+	--ui-color-neutral-300: oklch(0.81 0.012 100);
+	--ui-color-neutral-400: oklch(0.71 0.015 120);
+	--ui-color-neutral-500: oklch(0.6 0.022 140);
+	--ui-color-neutral-600: oklch(0.49 0.03 150);
+	--ui-color-neutral-700: oklch(0.39 0.04 155);
+	--ui-color-neutral-800: oklch(0.3 0.045 156);
+	--ui-color-neutral-900: oklch(0.23 0.04 158);
+	--ui-color-neutral-950: oklch(0.18 0.03 160);
+
+	--room-glow: oklch(0.95 0.02 95 / 0.08);
+	--room-floor:
+		radial-gradient(40% 30% at 20% 20%, oklch(0.95 0.01 95 / 0.06), transparent 70%),
+		radial-gradient(35% 25% at 75% 55%, oklch(0.95 0.01 95 / 0.05), transparent 70%),
+		radial-gradient(50% 35% at 45% 90%, oklch(0.95 0.01 95 / 0.04), transparent 70%);
+}
+
+/* The Library: dark shelves, leather spines and silver embossing */
+:root.room-library {
+	--ui-color-neutral-50: oklch(0.97 0.014 88);
+	--ui-color-neutral-100: oklch(0.94 0.016 88);
+	--ui-color-neutral-200: oklch(0.87 0.012 80);
+	--ui-color-neutral-300: oklch(0.79 0.012 70);
+	--ui-color-neutral-400: oklch(0.68 0.015 60);
+	--ui-color-neutral-500: oklch(0.56 0.018 55);
+	--ui-color-neutral-600: oklch(0.45 0.02 50);
+	--ui-color-neutral-700: oklch(0.35 0.022 48);
+	--ui-color-neutral-800: oklch(0.26 0.02 45);
+	--ui-color-neutral-900: oklch(0.19 0.018 45);
+	--ui-color-neutral-950: oklch(0.15 0.014 45);
+
+	--room-glow: oklch(0.85 0.06 85 / 0.14);
+	--room-floor:
+		radial-gradient(70% 40% at 50% 0%, var(--room-glow), transparent 70%),
+		repeating-linear-gradient(
+			180deg,
+			transparent 0 15rem,
+			oklch(0.32 0.035 55 / 0.55) 15rem 15.75rem,
+			oklch(0.12 0.01 45 / 0.6) 15.75rem 16rem
+		);
+}
+
+/* The Screening Room: velvet near-black and wall-mounted spotlights */
+:root.room-screening-room {
+	--ui-color-neutral-50: oklch(0.97 0.004 230);
+	--ui-color-neutral-100: oklch(0.94 0.005 230);
+	--ui-color-neutral-200: oklch(0.88 0.006 230);
+	--ui-color-neutral-300: oklch(0.79 0.008 230);
+	--ui-color-neutral-400: oklch(0.68 0.01 220);
+	--ui-color-neutral-500: oklch(0.55 0.012 200);
+	--ui-color-neutral-600: oklch(0.43 0.016 175);
+	--ui-color-neutral-700: oklch(0.32 0.02 170);
+	--ui-color-neutral-800: oklch(0.23 0.02 170);
+	--ui-color-neutral-900: oklch(0.16 0.016 170);
+	--ui-color-neutral-950: oklch(0.12 0.012 170);
+
+	--room-glow: oklch(0.95 0.02 90 / 0.16);
+	--room-floor:
+		radial-gradient(18% 40% at 15% 0%, var(--room-glow), transparent 80%),
+		radial-gradient(18% 40% at 50% 0%, var(--room-glow), transparent 80%),
+		radial-gradient(18% 40% at 85% 0%, var(--room-glow), transparent 80%),
+		repeating-linear-gradient(
+			90deg,
+			oklch(0.2 0.025 165 / 0.5) 0 3px,
+			oklch(0.14 0.015 165 / 0.5) 3px 7px
+		);
+}
+
+/* The Music Room: black and silver stereo equipment on dark wood */
+:root.room-music-room {
+	--ui-color-neutral-50: oklch(0.98 0.004 250);
+	--ui-color-neutral-100: oklch(0.95 0.005 250);
+	--ui-color-neutral-200: oklch(0.89 0.006 250);
+	--ui-color-neutral-300: oklch(0.8 0.008 250);
+	--ui-color-neutral-400: oklch(0.69 0.01 250);
+	--ui-color-neutral-500: oklch(0.57 0.012 250);
+	--ui-color-neutral-600: oklch(0.45 0.012 250);
+	--ui-color-neutral-700: oklch(0.35 0.01 250);
+	--ui-color-neutral-800: oklch(0.25 0.008 250);
+	--ui-color-neutral-900: oklch(0.18 0.006 250);
+	--ui-color-neutral-950: oklch(0.13 0.004 250);
+
+	--room-glow: oklch(0.85 0.12 160 / 0.2);
+	--room-display: oklch(0.82 0.15 160);
+	--room-floor:
+		linear-gradient(180deg, transparent 70%, oklch(0.28 0.03 55 / 0.6) 70% 71%, oklch(0.2 0.025 55 / 0.7) 71%),
+		radial-gradient(60% 40% at 50% 0%, var(--room-glow), transparent 70%);
+}
+
+/* The Game Room: black plastic, muted console colors, a felt-topped table */
+:root.room-game-room {
+	--ui-color-neutral-50: oklch(0.97 0.006 280);
+	--ui-color-neutral-100: oklch(0.94 0.008 280);
+	--ui-color-neutral-200: oklch(0.88 0.01 280);
+	--ui-color-neutral-300: oklch(0.79 0.012 280);
+	--ui-color-neutral-400: oklch(0.68 0.014 280);
+	--ui-color-neutral-500: oklch(0.56 0.016 280);
+	--ui-color-neutral-600: oklch(0.45 0.016 280);
+	--ui-color-neutral-700: oklch(0.35 0.014 280);
+	--ui-color-neutral-800: oklch(0.26 0.012 280);
+	--ui-color-neutral-900: oklch(0.19 0.01 280);
+	--ui-color-neutral-950: oklch(0.14 0.008 280);
+
+	--room-glow: oklch(0.8 0.06 280 / 0.14);
+	--room-floor:
+		radial-gradient(70% 55% at 50% 100%, oklch(0.32 0.06 155 / 0.5), transparent 75%),
+		radial-gradient(60% 40% at 50% 0%, var(--room-glow), transparent 70%);
+}
+
+/* The Living Room: green velvet, warm wood and a soft fireplace glow */
+:root.room-living-room {
+	--ui-color-neutral-50: oklch(0.97 0.014 90);
+	--ui-color-neutral-100: oklch(0.94 0.018 88);
+	--ui-color-neutral-200: oklch(0.88 0.018 85);
+	--ui-color-neutral-300: oklch(0.8 0.02 80);
+	--ui-color-neutral-400: oklch(0.7 0.022 80);
+	--ui-color-neutral-500: oklch(0.59 0.02 90);
+	--ui-color-neutral-600: oklch(0.48 0.022 120);
+	--ui-color-neutral-700: oklch(0.38 0.028 145);
+	--ui-color-neutral-800: oklch(0.29 0.032 150);
+	--ui-color-neutral-900: oklch(0.22 0.03 150);
+	--ui-color-neutral-950: oklch(0.17 0.025 150);
+
+	--room-glow: oklch(0.75 0.12 55 / 0.22);
+	--room-floor:
+		radial-gradient(60% 50% at 50% 105%, var(--room-glow), transparent 75%),
+		radial-gradient(50% 40% at 10% 0%, oklch(0.4 0.06 150 / 0.35), transparent 70%);
+}
+
+/* The Attic: dark trunks, cardboard boxes and dust in the light from one window */
+:root.room-attic {
+	--ui-color-neutral-50: oklch(0.96 0.012 85);
+	--ui-color-neutral-100: oklch(0.93 0.014 85);
+	--ui-color-neutral-200: oklch(0.86 0.014 80);
+	--ui-color-neutral-300: oklch(0.78 0.015 75);
+	--ui-color-neutral-400: oklch(0.67 0.016 70);
+	--ui-color-neutral-500: oklch(0.55 0.016 65);
+	--ui-color-neutral-600: oklch(0.44 0.016 60);
+	--ui-color-neutral-700: oklch(0.34 0.015 60);
+	--ui-color-neutral-800: oklch(0.26 0.013 60);
+	--ui-color-neutral-900: oklch(0.19 0.011 60);
+	--ui-color-neutral-950: oklch(0.14 0.009 60);
+
+	--room-glow: oklch(0.9 0.05 85 / 0.16);
+	--room-floor: linear-gradient(115deg, transparent 20%, var(--room-glow) 35%, transparent 55%);
+}

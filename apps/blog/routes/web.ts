@@ -185,6 +185,22 @@ export default route({
 	til: get("/til"),
 	chapters: get("/chapters"),
 
+	/**
+	 * The rooms of the house, each a way to explore the author's posts, collections and outside
+	 * activity. A room stores nothing, so it answers 404 while it has nothing real to show.
+	 */
+	rooms: {
+		study: get("/study"),
+		workshop: get("/workshop"),
+		schoolroom: get("/schoolroom"),
+		library: get("/library"),
+		screeningRoom: get("/screening-room"),
+		musicRoom: get("/music-room"),
+		gameRoom: get("/game-room"),
+		livingRoom: get("/living-room"),
+		attic: get("/attic"),
+	},
+
 	/** Every topic, kinds' and author's, by title. */
 	topics: get("/topics"),
 	/** An author's topic: its page, or its feed with `.rss`, `.atom` or `.json`. */

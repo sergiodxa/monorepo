@@ -36,6 +36,7 @@ import { discussIntent } from "~/app/services/share";
 import { socialCardVersion } from "~/app/services/social-card";
 import { permalink } from "~/app/services/webmention";
 import { PROFILE } from "~/config/profile";
+import { ANNOTATION_COMPONENTS } from "~/resources/components/annotations";
 import { CodeFence } from "~/resources/components/code-fence";
 import { YouTubeTag } from "~/resources/components/youtube-tag";
 import { BlogLayout } from "~/resources/layouts/blog";
@@ -301,7 +302,12 @@ export function PostView() {
 							{model.post.document ? (
 								<Typeset preset="reading">
 									{toRemix(model.post.document, {
-										components: { code: CodeFence, diagram: DiagramTag, youtube: YouTubeTag },
+										components: {
+											...ANNOTATION_COMPONENTS,
+											code: CodeFence,
+											diagram: DiagramTag,
+											youtube: YouTubeTag,
+										},
 									})}
 								</Typeset>
 							) : (

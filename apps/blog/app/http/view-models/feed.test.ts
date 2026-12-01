@@ -67,3 +67,46 @@ describe("FeedViewModel.index", () => {
 		]);
 	});
 });
+
+describe("FeedViewModel.lately", () => {
+	/** A post row as `index` writes it. */
+	function post(date: string, label: string): FeedViewModel.ActivityItem {
+		return { href: `/notes/${label}`, label, date, preview: false, kind: "note" };
+	}
+
+	/** An AniList activity as the snapshot stores it. */
+	function watched(id: number, createdAt: string, progress: string | null) {
+		return {
+			id,
+			type: "anime" as const,
+			status: "watched episode",
+			progress,
+			createdAt,
+			siteUrl: `https://anilist.co/activity/${String(id)}`,
+			media: { id: 1, title: "Frieren", cover: null, siteUrl: "https://anilist.co/anime/1" },
+		};
+	}
+
+	test("interleaves posts and outside activity newest first, keeping AniList's progress text", () => {
+		let rows = FeedViewModel.lately(
+			[post("2026-11-03T00:00:00.000Z", "c"), post("2026-11-01T00:00:00.000Z", "a")],
+			[watched(1, "2026-11-02T00:00:00.000Z", "3 - 5")],
+		);
+		expect(rows.map((row) => row.item.label)).toEqual([
+			"c",
+			"Watched episode 3 - 5 of Frieren",
+			"a",
+		]);
+	});
+
+	test("sorts a post before an activity registered at the same instant", () => {
+		let at = "2026-11-02T00:00:00.000Z";
+		let rows = FeedViewModel.lately([post(at, "p")], [watched(1, at, null)]);
+		expect(rows.map((row) => row.type)).toEqual(["post", "watch"]);
+	});
+
+	test("leaves out activity without a date it can read", () => {
+		let rows = FeedViewModel.lately([], [watched(1, "not a date", "1")]);
+		expect(rows).toEqual([]);
+	});
+});

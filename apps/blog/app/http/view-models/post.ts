@@ -22,6 +22,7 @@ import type { Webmention } from "~/app/models/webmentions";
 import { POST_KINDS } from "~/app/models/kinds";
 import { noteTitle, timestampFromPublishedOrCreated } from "~/app/models/post-values";
 import { hostOf } from "~/app/models/webmentions";
+import { ANNOTATION_TAGS } from "~/app/services/annotations";
 import { permalink } from "~/app/services/webmention";
 
 /**
@@ -379,7 +380,9 @@ export class PostViewModel {
 		let kind = POST_KINDS[loadedPost.postType === "til" ? "til" : "note"];
 		let tags = loadedPost.postType === "til" ? loadedPost.tags : [];
 		let postUrl = new URL(`/${loadedPost.postType}/${slug}`, requestUrl).toString();
-		let document = this.parseBody(post.meta.content || "", `Failed to parse ${kind.label} content`);
+		let document = this.parseBody(post.meta.content || "", `Failed to parse ${kind.label} content`, {
+			annotations: true,
+		});
 
 		return {
 			title,
@@ -583,10 +586,15 @@ export class PostViewModel {
 	 * @param message Failure message used when the source will not parse.
 	 * @returns The parsed document, or `null` when the post carries no source.
 	 */
-	private static parseBody(content: string, message: string): Markdown.Document | null {
+	private static parseBody(
+		content: string,
+		message: string,
+		options: { annotations?: boolean } = {},
+	): Markdown.Document | null {
 		if (!content.trim()) return null;
 
-		let parsed = Markdown.parse(content);
+		let annotated = options.annotations ? Markdown.parse(content, { tags: ANNOTATION_TAGS }) : null;
+		let parsed = annotated !== null && isSuccess(annotated) ? annotated : Markdown.parse(content);
 		succeeded(parsed, message);
 
 		let highlighted = Markdown.walk(

@@ -35,10 +35,12 @@ import { landingContainer } from "@sdxc/ui/styles";
 import { Frame } from "remix/component";
 
 import type { SocialCard } from "~/app/services/social-card";
+import type { RoomSlug } from "~/config/rooms";
 
 import { KINDS, POST_KINDS } from "~/app/models/kinds";
 import { SOCIAL_CARD_SIZE, socialCardUrl, socialCardVersion } from "~/app/services/social-card";
 import { PROFILE } from "~/config/profile";
+import { ROOM_SLUGS, ROOMS } from "~/config/rooms";
 import { BlogFooter } from "~/resources/components/blog-footer";
 import { NavPill, WIDE_SCREEN } from "~/resources/components/nav-pill";
 import { PillLabel } from "~/resources/components/pill-label";
@@ -100,6 +102,11 @@ export namespace BlogLayout {
 		children: RemixNode;
 		/** The request's document assets, which the renderer hands every view. */
 		assets: DocumentAssets;
+		/**
+		 * The room the page is drawn in: its palette and materials replace the house's, and the
+		 * page renders as the room does, in the evening. Reading pages leave it out.
+		 */
+		room?: RoomSlug | "foyer";
 	}
 
 	/**
@@ -111,11 +118,33 @@ export namespace BlogLayout {
 	}
 }
 
-/** Home, then every kind's topic page in registry order, so a new kind joins the bar. */
+/**
+ * The rooms the hallway always leads to, the ones the author's own posts keep furnished. Every
+ * other room is reached from the Foyer, which lists only the rooms with something in them.
+ */
+const HALLWAY_ROOMS: ReadonlyArray<RoomSlug> = ["study", "workshop", "schoolroom", "living-room"];
+
+/** The Foyer, then the hallway's rooms; each kind's listing stays linked from the footer. */
 const NAVIGATION_ITEMS: Array<BlogLayout.NavigationItem> = [
-	{ href: routes.feed.href(), label: "Home" },
-	...KINDS.map((kind) => ({ href: `/${POST_KINDS[kind].topic}`, label: POST_KINDS[kind].plural })),
+	{ href: routes.feed.href(), label: "Foyer" },
+	...HALLWAY_ROOMS.map((slug) => ({ href: `/${slug}`, label: ROOMS[slug].name.replace(/^The /, "") })),
 ];
+
+/**
+ * The navigation entry a page sits under: its own path when the hallway lists it, else the room
+ * of the kind whose listing or post the path is under, so `/articles` lights up the Study.
+ *
+ * @param path The page's `activePath`.
+ */
+function hallwayPathOf(path: string | undefined): string | undefined {
+	if (path === undefined) return undefined;
+	if (NAVIGATION_ITEMS.some((item) => item.href === path)) return path;
+	let segment = path.split("/")[1] ?? "";
+	let kind = KINDS.find((candidate) => POST_KINDS[candidate].topic === segment);
+	if (kind === undefined) return undefined;
+	let room = ROOM_SLUGS.find((slug) => ROOMS[slug].kinds.includes(kind));
+	return room === undefined ? undefined : `/${room}`;
+}
 
 /**
  * How many of the first {@link NAVIGATION_ITEMS} prefetch their page from every page: home and
@@ -143,10 +172,12 @@ export function BlogLayout(handle: Handle<BlogLayout.Props>) {
 			insideSection,
 			locale,
 			meta = [],
+			room,
 			searchQuery,
 			title,
 			wide,
 		} = handle.props;
+		let hallwayPath = hallwayPathOf(activePath);
 		let resolvedCard = resolveCard({ activePath, canonical, card, description, locale, title });
 
 		return (
@@ -158,6 +189,7 @@ export function BlogLayout(handle: Handle<BlogLayout.Props>) {
 				canonical={canonical}
 				activity={activity}
 				meta={resolvedCard ? withCard(meta, resolvedCard, title) : meta}
+				scope={room ? `room room-${room} dark` : undefined}
 				bodyMix={[
 					m(0),
 					minBs("100vh"),
@@ -214,7 +246,7 @@ export function BlogLayout(handle: Handle<BlogLayout.Props>) {
 						</p>
 						<nav aria-label="Main" mix={[gridArea("nav"), hstack({ gap: 2 }), flexWrap("wrap")]}>
 							{NAVIGATION_ITEMS.map((item, index) => {
-								let isActive = activePath === item.href;
+								let isActive = hallwayPath === item.href;
 
 								return (
 									<NavPill

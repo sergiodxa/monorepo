@@ -1,40 +1,56 @@
 /**
- * View for the site home/feed page. Renders the author intro, an RSS link, and a
- * chronological "Activity" timeline of posts as an `h-feed` of `h-entry` rows, each an
- * activity row with an optional preview badge, notes and TILs read in place.
+ * View for `/`, the Foyer of the house: who the author is, the rooms off the hallway each
+ * glimpsed through its newest real content, and "Around the house lately", the chronological
+ * `h-feed` of every post (each an `h-entry`) interleaved with what AniList logged.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
 import type { DocumentAssets } from "@sdxc/assets-middleware";
+import type { Handle } from "remix/component";
 
 import { mf } from "@sdxc/microformats/ui";
 import { fg } from "@sdxc/u/color";
-import { listStyle } from "@sdxc/u/general";
-import { gap, grid } from "@sdxc/u/layout";
-import { m, maxIs, mbs, mis, p } from "@sdxc/u/size";
-import { text } from "@sdxc/u/typography";
-import { Badge, Heading, Link } from "@sdxc/ui";
+import { listStyle, raw } from "@sdxc/u/general";
+import { gap, grid, hstack, vstack } from "@sdxc/u/layout";
+import { media } from "@sdxc/u/responsive";
+import { m, maxIs, mis, p, pbe, pbs } from "@sdxc/u/size";
+import {
+	font,
+	leading,
+	text,
+	textTransform,
+	tracking,
+	weight,
+} from "@sdxc/u/typography";
+import { Badge, Link } from "@sdxc/ui";
+import { landingContainer } from "@sdxc/ui/styles";
 
 import type { FeedViewModel } from "~/app/http/view-models/feed";
 import type { Kind } from "~/app/models/kinds";
+import type { House } from "~/app/services/house";
+import type { Shelves } from "~/app/services/shelves";
+import type { RoomSlug } from "~/config/rooms";
 
 import { LISTING_ENTRIES, socialCardVersion } from "~/app/services/social-card";
 import { ACTOR_ID } from "~/config/activitypub";
 import { PROFILE } from "~/config/profile";
 import { ActivityRow } from "~/resources/components/activity-row";
+import { ShelfLabel } from "~/resources/components/house/objects";
 import { InlinePost } from "~/resources/components/inline-post";
 import { entryPrefetch } from "~/resources/components/prefetch-hints";
 import { BlogLayout } from "~/resources/layouts/blog";
+import { FoyerDoors } from "~/resources/views/house/foyer";
+import { shortDate } from "~/resources/views/house/room";
 import routes from "~/routes/web";
 
 /**
- * Shapes the feed page model consumed by the view renderer.
+ * Shapes the Foyer's model consumed by the view renderer.
  */
 export namespace FeedView {
 	/**
-	 * One activity entry in the feed list.
+	 * One post entry in the activity list.
 	 */
 	export interface ActivityItem {
 		href: string;
@@ -48,16 +64,33 @@ export namespace FeedView {
 	}
 
 	/**
-	 * Contains all data required to render the feed page.
+	 * Contains all data required to render the Foyer.
 	 */
 	export interface Model {
+		/** The author's posts, newest first, which the social card versions from. */
 		activity: Array<ActivityItem>;
+		/** The posts interleaved with dated outside activity, newest first. */
+		lately: Array<FeedViewModel.Lately>;
+		house: House.Contents;
+		shelves: Shelves;
+		/** The rooms with something in them, in hallway order. */
+		open: Array<RoomSlug>;
 	}
 }
 
+/** The personal pages off the hallway that are not rooms, as the Foyer's directory lists them. */
+const PERSONAL_PAGES: Array<{ href: string; label: string; note: string }> = [
+	{ href: routes.about.href(), label: "About", note: "Who I am and how I got here" },
+	{ href: routes.now.href(), label: "Now", note: "What I am focused on these days" },
+	{ href: routes.uses.href(), label: "Uses", note: "The tools on my desk" },
+	{ href: routes.resume.href(), label: "Résumé", note: "Where I have worked" },
+	{ href: routes.apps.href(), label: "Apps", note: "What I ship to the App Store" },
+	{ href: routes.sponsors.href(), label: "Sponsors", note: "Who keeps the lights on" },
+];
+
 /**
- * Builds the feed page renderer used by the feed route response: the intro, the
- * subscription links, and the activity timeline as an `h-feed` of `h-entry` rows.
+ * Builds the Foyer: the introduction beside the personal pages, the rooms' doors, then the
+ * activity list as an `h-feed` whose posts stay `h-entry` rows exactly as before.
  */
 export function FeedView() {
 	return ({ model, assets }: { model: FeedView.Model; assets: DocumentAssets }) => (
@@ -67,6 +100,8 @@ export function FeedView() {
 			description={PROFILE.summary}
 			activePath="/"
 			activity={ACTOR_ID}
+			room="foyer"
+			wide
 			card={{
 				path: "/",
 				version: socialCardVersion(
@@ -76,54 +111,171 @@ export function FeedView() {
 				),
 			}}
 		>
-			<main mix={[mf("h-feed"), grid(), gap(4)]}>
-				<Heading level={1} mix={[mf("p-name"), m(0), text("4xl")]}>
-					Sergio Xalambrí
-				</Heading>
-				<p mix={[m(0), fg("neutral"), maxIs("60ch"), text("lg")]}>
-					Web Developer from Buenos Aires with 10+ years of experience. I work at
-					<strong> Daffy</strong> and maintain several open-source libraries around React Router and
-					OAuth2.
-				</p>
-				<p mix={[m(0), mbs(1), fg("neutral"), text("lg")]}>
-					Subscribe to my content using <Link href={routes.rss.feed.href()}>RSS</Link>,{" "}
-					<Link href={routes.atom.feed.href()}>Atom</Link>, or{" "}
-					<Link href={routes.jsonFeed.feed.href()}>JSON Feed</Link>.
-				</p>
+			<main mix={[mf("h-feed"), raw({ background: "var(--room-floor)" })]}>
+				<div mix={[landingContainer(), vstack({ gap: 14 }), pbs(4), pbe(12)]}>
+					<div
+						mix={[
+							grid(),
+							gap(10),
+							media(
+								"(min-width: 56rem)",
+								raw({ gridTemplateColumns: "minmax(0, 7fr) minmax(0, 4fr)", alignItems: "end" }),
+							),
+						]}
+					>
+						<header mix={[vstack({ gap: 5 })]}>
+							<p
+								mix={[
+									m(0),
+									font("sans"),
+									text("xs"),
+									textTransform("uppercase"),
+									tracking("widest"),
+									fg("neutral.muted"),
+								]}
+							>
+								Welcome in
+							</p>
+							<h1
+								mix={[
+									mf("p-name"),
+									m(0),
+									font("serif"),
+									text("6xl"),
+									leading("none"),
+									weight("semibold"),
+								]}
+							>
+								Sergio Xalambrí
+							</h1>
+							<p mix={[m(0), font("serif"), text("xl"), leading("relaxed"), maxIs("38rem")]}>
+								Web Developer from Buenos Aires with 10+ years of experience. I work at
+								<strong> Daffy</strong> and maintain several open-source libraries around React Router
+								and OAuth2.
+							</p>
+							<p
+								mix={[
+									m(0),
+									font("serif"),
+									text("lg"),
+									leading("relaxed"),
+									maxIs("38rem"),
+									fg("neutral.muted"),
+								]}
+							>
+								This is my home on the web. Writing about software lives in the Study, but the
+								house also keeps what I build, what I am learning, the stories I write and read,
+								and the things I watch and listen to.
+							</p>
+							<p mix={[m(0), font("sans"), text("sm"), fg("neutral.muted")]}>
+								Subscribe with <Link href={routes.rss.feed.href()}>RSS</Link>,{" "}
+								<Link href={routes.atom.feed.href()}>Atom</Link>, or{" "}
+								<Link href={routes.jsonFeed.feed.href()}>JSON Feed</Link>.
+							</p>
+						</header>
+						<PersonalPages />
+					</div>
 
-				<Heading level={2} mix={[m(0), mbs(2), text("2xl")]}>
-					Activity
-				</Heading>
+					<FoyerDoors house={model.house} shelves={model.shelves} open={model.open} />
 
-				<ol mix={[m(0), p(0), listStyle("none"), grid(), gap(4)]}>
-					{model.activity.map((item, index) => (
+					<AroundTheHouse lately={model.lately} />
+				</div>
+			</main>
+		</BlogLayout>
+	);
+}
+
+/**
+ * The personal pages as a short directory on a sheet of ivory paper, the way a note by the
+ * door says where everything is.
+ */
+function PersonalPages(_handle: Handle) {
+	return () => (
+		<nav
+			aria-label="About me"
+			mix={[
+				vstack({ gap: 3 }),
+				p(6),
+				raw({
+					background: "var(--room-paper)",
+					color: "var(--room-ink)",
+					boxShadow: "var(--room-shadow)",
+					transform: "rotate(0.6deg)",
+					borderRadius: "0.15rem",
+				}),
+			]}
+		>
+			<span mix={[font("hand"), text("xl")]}>Around the house</span>
+			<ul mix={[m(0), p(0), listStyle("none"), vstack({ gap: 2 })]}>
+				{PERSONAL_PAGES.map((page) => (
+					<li key={page.href} mix={[hstack({ gap: 2, align: "baseline" }), raw({ flexWrap: "wrap" })]}>
+						<a href={page.href} mix={[font("serif"), text("lg"), raw({ color: "var(--room-ink)" })]}>
+							{page.label}
+						</a>
+						<span mix={[font("serif"), text("sm"), raw({ color: "var(--room-ink-muted)" })]}>
+							{page.note}
+						</span>
+					</li>
+				))}
+			</ul>
+		</nav>
+	);
+}
+
+/**
+ * "Around the house lately": every post as an `h-entry` row, as the home page always listed
+ * them, with what AniList logged between them as plain rows that link out and claim nothing
+ * the author published.
+ */
+function AroundTheHouse(handle: Handle<{ lately: Array<FeedViewModel.Lately> }>) {
+	return () => (
+		<section aria-labelledby="lately" mix={[vstack({ gap: 5 }), maxIs("60rem")]}>
+			<ShelfLabel id="lately">Around the house lately</ShelfLabel>
+			<ol mix={[m(0), p(0), listStyle("none"), grid(), gap(4)]}>
+				{handle.props.lately.map((row, index) =>
+					row.type === "post" ? (
 						<ActivityRow
-							key={item.href + String(index)}
-							kind={item.kind}
-							href={item.href}
-							date={item.date}
-							prefetch={entryPrefetch(index, item.href)}
+							key={row.item.href + String(index)}
+							kind={row.item.kind}
+							href={row.item.href}
+							date={row.item.date}
+							prefetch={entryPrefetch(index, row.item.href)}
 							mix={[mf("h-entry")]}
-							inline={item.inline ? <InlinePost {...item.inline} /> : undefined}
+							inline={row.item.inline ? <InlinePost {...row.item.inline} /> : undefined}
 							linkMix={[
-								item.inline
+								row.item.inline
 									? mf("u-url")
-									: mf(item.kind === "bookmark" ? "u-bookmark-of" : "u-url", "p-name"),
+									: mf(row.item.kind === "bookmark" ? "u-bookmark-of" : "u-url", "p-name"),
 							]}
 							dateMix={[mf("dt-published")]}
 							badge={
-								item.preview ? (
+								row.item.preview ? (
 									<Badge color="warning" variant="secondary" mix={[mis(2)]}>
 										Preview
 									</Badge>
 								) : undefined
 							}
 						>
-							{item.label}
+							{row.item.label}
 						</ActivityRow>
-					))}
-				</ol>
-			</main>
-		</BlogLayout>
+					) : (
+						<li
+							key={row.item.href + String(index)}
+							mix={[hstack({ gap: 3, align: "baseline" }), font("serif"), fg("neutral.muted")]}
+						>
+							<span aria-hidden="true">{row.item.medium === "anime" ? "📼" : "📚"}</span>
+							<span>
+								<a href={row.item.href} rel="noopener" mix={[fg("neutral.emphasis")]}>
+									{row.item.label}
+								</a>{" "}
+								<time dateTime={row.item.date} mix={[font("sans"), text("xs")]}>
+									{shortDate(Date.parse(row.item.date))}
+								</time>
+							</span>
+						</li>
+					),
+				)}
+			</ol>
+		</section>
 	);
 }

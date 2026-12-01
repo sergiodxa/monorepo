@@ -18,6 +18,7 @@ import { m, minIs } from "@sdxc/u/size";
 import { overflowWrap, text, weight } from "@sdxc/u/typography";
 import { Typeset } from "@sdxc/ui";
 
+import { ANNOTATION_COMPONENTS } from "~/resources/components/annotations";
 import { CodeFence } from "~/resources/components/code-fence";
 
 /**
@@ -45,7 +46,7 @@ export function InlinePost(handle: Handle<InlinePost.Props>) {
 				) : null}
 				{document ? (
 					<Typeset mix={[mf("e-content")]}>
-						{toRemix(document, { components: { code: CodeFence } })}
+						{toRemix(document, { components: { ...ANNOTATION_COMPONENTS, code: CodeFence } })}
 					</Typeset>
 				) : null}
 			</div>

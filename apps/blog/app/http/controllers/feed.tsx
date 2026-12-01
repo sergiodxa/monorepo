@@ -1,7 +1,7 @@
 /**
- * HTTP action for the `/feed` route. Data loading lives in the feed repository and
- * view-shaping in the feed view model, keeping the handler on request orchestration
- * alone.
+ * HTTP action for `/`, the Foyer: the house's doors over "Around the house lately". Data
+ * loading lives in the feed model and the house service and view-shaping in the feed view
+ * model, keeping the handler on request orchestration alone.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -13,6 +13,9 @@ import { FeedViewModel } from "~/app/http/view-models/feed";
 import { NEGOTIATED_ACTIVITY, PUBLIC_PAGE, TAGS } from "~/app/initializers/cache";
 import { Feed } from "~/app/models/feed";
 import { siteActor } from "~/app/services/activitypub";
+import { isRoomOpen, readHouse } from "~/app/services/house";
+import { readShelves, roomHasShelves } from "~/app/services/shelves";
+import { ROOM_SLUGS, ROOMS } from "~/config/rooms";
 import { FeedView } from "~/resources/views/feed";
 import routes from "~/routes/web";
 
@@ -28,10 +31,27 @@ export default createAction(routes.feed, async function feedController(ctx) {
 	});
 	if (actor) return actor;
 
-	let activity = await Feed.listActivity(ctx.models);
-	let model = FeedViewModel.index(activity);
+	let [activity, house, shelves] = await Promise.all([
+		Feed.listActivity(ctx.models),
+		readHouse(ctx.models),
+		readShelves(),
+	]);
+	let page = FeedViewModel.index(activity);
+	let open = ROOM_SLUGS.filter((slug) =>
+		isRoomOpen(house, slug, roomHasShelves(shelves, ROOMS[slug])),
+	);
 
 	ctx.cache(PUBLIC_PAGE, TAGS.postList());
 
-	return ctx.render(FeedView, model, { headers: { Vary: "Accept" } });
+	return ctx.render(
+		FeedView,
+		{
+			activity: page.activity,
+			lately: FeedViewModel.lately(page.activity, shelves.anilist?.activity ?? []),
+			house,
+			shelves,
+			open,
+		},
+		{ headers: { Vary: "Accept" } },
+	);
 });

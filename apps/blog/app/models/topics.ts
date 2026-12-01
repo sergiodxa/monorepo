@@ -156,14 +156,16 @@ export const Topics = createModel(topics, {
 });
 
 /**
- * The query a collection lists by default: every post filed in it, and for a story only its
- * chapters.
+ * The query a collection lists by default: every post filed in it; for a story only its
+ * chapters, and for a series oldest first, the order its parts are read in.
  *
  * @param type The collection's topic type.
  * @param id The collection's id.
  */
 export function collectionQuery(type: SelectTopic["type"], id: string): string {
-	let narrowing = type === "story" ? " kind:chapter" : "";
+	let narrowing = "";
+	if (type === "story") narrowing = " kind:chapter";
+	if (type === "series") narrowing = " order:asc";
 	return canonicalOr(`topic:${id}${narrowing}`);
 }
 

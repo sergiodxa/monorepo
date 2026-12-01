@@ -11,7 +11,9 @@ import { unwrap } from "@sdxc/result";
 
 import type { BlogModels } from "~/app/models";
 
+import { serializeTopicIds } from "~/app/models/placement";
 import { bookmarkAddress } from "~/app/models/post-values";
+import { collectionValues } from "~/app/models/topics";
 import { Redirect } from "~/app/models/redirect";
 
 /** Milliseconds in a day, for placing seeded posts in time. */
@@ -263,6 +265,8 @@ export async function seedDevContent(
 
 	for (let topic of TOPICS) unwrap(await models.topics.create(topic));
 
+	await seedHouse(models, authorId, now);
+
 	for (let redirect of REDIRECTS) await Redirect.upsert(redirects, redirect);
 
 	for (let [index, mention] of MENTIONS.entries()) {
@@ -287,5 +291,120 @@ export async function seedDevContent(
 		});
 		if (mention.status !== "pending")
 			await models.webmentions.setStatus(written.id, mention.status);
+	}
+}
+
+/**
+ * One collection of each type with something filed in it, so every room and collection page
+ * has a shelf locally: a notebook with sectioned sheets, a project holding a release, a series
+ * of two articles, and a sample story with two chapters published out of order.
+ */
+async function seedHouse(models: BlogModels, authorId: string, now: number): Promise<void> {
+	let notebook = unwrap(
+		await models.notebooks.create(
+			collectionValues("notebook", {
+				slug: "japanese",
+				title: "Japanese",
+				description: "Kana, kanji and grammar, one sheet at a time.",
+				meta: { color: "red", subject: "日本語", sections: "Kana\nKanji" },
+			}),
+		),
+	);
+	for (let [index, sheet] of [
+		{ slug: "hiragana-and-katakana", title: "Hiragana and katakana share their sounds", section: "Kana" },
+		{ slug: "radicals-hint-meaning", title: "A kanji's radical hints at its meaning", section: "Kanji" },
+	].entries()) {
+		unwrap(
+			await models.tils.create({
+				author_id: authorId,
+				published_at: publishedAt(now, 6 + index),
+				meta: {
+					slug: sheet.slug,
+					title: sheet.title,
+					content: body(sheet.title),
+					tags: "japanese",
+					topics: serializeTopicIds([notebook.id]),
+					section: sheet.section,
+				},
+			}),
+		);
+	}
+
+	let project = unwrap(
+		await models.projects.create(
+			collectionValues("project", {
+				slug: "sample-library",
+				title: "Sample Library",
+				description: "A library seeded for local development.",
+				meta: { kind: "library", status: "active", repository: "https://github.com/example/sample" },
+			}),
+		),
+	);
+	unwrap(
+		await models.articles.create({
+			author_id: authorId,
+			published_at: publishedAt(now, 9),
+			meta: {
+				slug: "building-the-sample-library",
+				title: "Building the Sample Library",
+				locale: "en",
+				content: body("Building the Sample Library"),
+				topics: serializeTopicIds([project.id]),
+			},
+		}),
+	);
+
+	let series = unwrap(
+		await models.series.create(
+			collectionValues("series", {
+				slug: "sample-series",
+				title: "A Sample Series",
+				description: "Two parts, read in order.",
+			}),
+		),
+	);
+	for (let part of [1, 2]) {
+		unwrap(
+			await models.articles.create({
+				author_id: authorId,
+				published_at: publishedAt(now, 12 - part),
+				meta: {
+					slug: `sample-series-part-${String(part)}`,
+					title: `Sample series, part ${String(part)}`,
+					locale: "en",
+					content: body(`Sample series, part ${String(part)}`),
+					topics: serializeTopicIds([series.id]),
+				},
+			}),
+		);
+	}
+
+	let story = unwrap(
+		await models.stories.create(
+			collectionValues("story", {
+				slug: "a-sample-story",
+				title: "A Sample Story",
+				description: "A placeholder story for local development.",
+				meta: { synopsis: "Seeded so the Library has a book locally.", genres: "Sample", status: "ongoing" },
+			}),
+		),
+	);
+	for (let chapter of [
+		{ number: "2", title: "The second chapter", daysAgo: 1 },
+		{ number: "1", title: "The first chapter", daysAgo: 5 },
+	]) {
+		unwrap(
+			await models.chapters.create({
+				author_id: authorId,
+				published_at: publishedAt(now, chapter.daysAgo),
+				meta: {
+					slug: `a-sample-story-${chapter.number}`,
+					title: chapter.title,
+					content: body(chapter.title),
+					story_id: story.id,
+					chapter_number: chapter.number,
+				},
+			}),
+		);
 	}
 }
