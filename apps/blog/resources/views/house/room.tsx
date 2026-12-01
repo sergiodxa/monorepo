@@ -635,9 +635,9 @@ function LibraryRoom(handle: Handle<{ model: RoomView.Model }>) {
 }
 
 /**
- * The Screening Room: what is playing now as cases under the spotlights, ticket stubs for the
- * author's notes on what was watched, the viewing log, and the shelves of finished series,
- * favourites and the watchlist.
+ * The Screening Room: what is playing now, everything watched and the watchlist as video cases
+ * spine-out on shelves, ticket stubs for the author's notes, the viewing log, and the
+ * favourites face-out on display.
  */
 function ScreeningRoom(handle: Handle<{ model: RoomView.Model }>) {
 	return () => {
@@ -645,29 +645,16 @@ function ScreeningRoom(handle: Handle<{ model: RoomView.Model }>) {
 		let anilist = shelves.anilist;
 		let watching = anilist?.watching ?? [];
 		let log = (anilist?.activity ?? []).filter((entry) => entry.type === "anime").slice(0, 12);
-		let completed = anilist?.completed.slice(0, 12) ?? [];
+		let completed = anilist?.completed ?? [];
 		let favourites = (anilist?.favourites ?? []).filter((entry) => entry.type === "anime");
-		let planning = anilist?.planning.slice(0, 12) ?? [];
+		let planning = anilist?.planning ?? [];
 		return (
 			<div mix={[vstack({ gap: 12 })]}>
 				{watching.length > 0 && (
-					<Shelf id="now-showing" label="Now showing" min="10rem">
-						{watching.map((entry) => (
-							<MediaCase
-								key={entry.id}
-								href={entry.siteUrl}
-								external
-								title={entry.title}
-								cover={entry.cover?.url}
-								tint={entry.cover?.color ?? undefined}
-								caption={
-									entry.episodes
-										? `Episode ${String(entry.progress)} of ${String(entry.episodes)}`
-										: `Episode ${String(entry.progress)}`
-								}
-							/>
-						))}
-					</Shelf>
+					<section aria-labelledby="now-showing" mix={[vstack({ gap: 4 })]}>
+						<ShelfLabel id="now-showing">Now showing</ShelfLabel>
+						<Bookshelf id="now-showing-case" entries={watching} />
+					</section>
 				)}
 				{posts.length > 0 && (
 					<Shelf id="tickets" label="Ticket stubs">
@@ -705,19 +692,10 @@ function ScreeningRoom(handle: Handle<{ model: RoomView.Model }>) {
 					</section>
 				)}
 				{completed.length > 0 && (
-					<Shelf id="watched" label="Watched" min="8rem">
-						{completed.map((entry) => (
-							<MediaCase
-								key={entry.id}
-								href={entry.siteUrl}
-								external
-								title={entry.title}
-								cover={entry.cover?.url}
-								tint={entry.cover?.color ?? undefined}
-								caption={entry.score ? `${String(entry.score)}/10` : (entry.format ?? "Anime")}
-							/>
-						))}
-					</Shelf>
+					<section aria-labelledby="watched" mix={[vstack({ gap: 4 })]}>
+						<ShelfLabel id="watched">Watched</ShelfLabel>
+						<Bookshelf id="watched-case" entries={completed} />
+					</section>
 				)}
 				{favourites.length > 0 && (
 					<Shelf id="favourites" label="Favourites" min="8rem">
@@ -734,18 +712,10 @@ function ScreeningRoom(handle: Handle<{ model: RoomView.Model }>) {
 					</Shelf>
 				)}
 				{planning.length > 0 && (
-					<Shelf id="watchlist" label="On the watchlist" min="8rem">
-						{planning.map((entry) => (
-							<MediaCase
-								key={entry.id}
-								href={entry.siteUrl}
-								external
-								title={entry.title}
-								cover={entry.cover?.url}
-								caption={entry.format ?? "Anime"}
-							/>
-						))}
-					</Shelf>
+					<section aria-labelledby="watchlist" mix={[vstack({ gap: 4 })]}>
+						<ShelfLabel id="watchlist">On the watchlist</ShelfLabel>
+						<Bookshelf id="watchlist-case" entries={planning} />
+					</section>
 				)}
 				<ProviderCredit shelves={shelves} provider="anilist" />
 			</div>

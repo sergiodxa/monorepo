@@ -28,8 +28,11 @@ const ANILIST_URL = "https://graphql.anilist.co";
 /** Recorded when AniList refuses a sync for exceeding its rate limit. */
 const RATE_LIMITED_EVENT = "integrations.anilist.rate_limited";
 
-/** How many completed anime a snapshot keeps, most recently updated first; finished manga are all kept, since the Library shelves them as narrow spines. */
-const COMPLETED_LIMIT = 24;
+/**
+ * How many completed anime a snapshot keeps, most recently updated first: a shelf's worth of
+ * spines, where the full list runs to hundreds of titles and would weigh the page down.
+ */
+const COMPLETED_LIMIT = 60;
 
 /** How many planned titles the watchlist snapshot keeps. */
 const PLANNING_LIMIT = 48;

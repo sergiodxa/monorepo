@@ -1,7 +1,7 @@
 /**
- * A shelf of books standing spine-out, the way a real library keeps them, each opening a dialog
- * with its cover and what the author read of it. A spine is as thick as the series is long and
- * as tall as a height fixed per book, so the shelf looks lived in and stays put between visits.
+ * A shelf of titles standing spine-out, manga as books and anime as video cases, each opening a
+ * dialog with its cover and where the author is in it. A spine is as thick as the series is long;
+ * a book's height is fixed per title and every case stands as tall as the next, as on a real shelf.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -32,49 +32,57 @@ const PLANK_REM = 0.7;
 /** The thinnest and thickest a spine gets, in rem. */
 const SPINE_WIDTH_REM = { min: 1.9, max: 3.4 };
 
-/** The chapter count at which a spine reaches its thickest. */
-const THICKEST_AT_CHAPTERS = 300;
+/** The length at which a spine reaches its thickest: chapters for manga, episodes for anime. */
+const THICKEST_AT = { manga: 300, anime: 100 } as const;
+
+/** The height every video case stands at, in rem. */
+const CASE_HEIGHT_REM = 12;
 
 /**
- * A book's spine size in rem. Its width grows with its length on a log scale, so a long series
+ * A title's spine size in rem. Its width grows with its length on a log scale, so a long series
  * stands out without a short one becoming a sliver; an ongoing series with no known length is
- * as thick as what the author has read. Its height comes from the AniList id, so the same book
- * always stands at the same height.
+ * as thick as what the author has reached. A book's height comes from the AniList id, so it
+ * always stands at the same height; video cases are all one height.
  *
- * @param entry The book's list entry.
+ * @param entry The title's list entry.
  */
-export function spineSize(entry: Pick<AniList.Entry, "id" | "chapters" | "progress">): {
-	width: number;
-	height: number;
-} {
-	let length = Math.max(1, entry.chapters ?? entry.progress);
-	let share = Math.min(1, Math.log(length) / Math.log(THICKEST_AT_CHAPTERS));
+export function spineSize(
+	entry: Pick<AniList.Entry, "id" | "type" | "chapters" | "episodes" | "progress">,
+): { width: number; height: number } {
+	let known = entry.type === "anime" ? entry.episodes : entry.chapters;
+	let length = Math.max(1, known ?? entry.progress);
+	let share = Math.min(1, Math.log(length) / Math.log(THICKEST_AT[entry.type]));
 	let hash = Math.imul(entry.id ^ 0x9e3779b9, 0x85ebca6b) >>> 0;
 	return {
 		width:
 			Math.round(
 				(SPINE_WIDTH_REM.min + (SPINE_WIDTH_REM.max - SPINE_WIDTH_REM.min) * share) * 100,
 			) / 100,
-		height: 10.5 + ((hash >>> 8) % 6) * 0.5,
+		height: entry.type === "anime" ? CASE_HEIGHT_REM : 10.5 + ((hash >>> 8) % 6) * 0.5,
 	};
 }
 
 /**
- * What the dialog says about where the author is with a book: the chapter reached, or that it
- * was finished, with the author's score when there is one.
+ * What the dialog says about where the author is with a title: the chapter or episode reached,
+ * that it was finished, or that it waits on the watchlist, with the author's score when there
+ * is one.
  *
- * @param entry The book's list entry.
+ * @param entry The title's list entry.
  */
-export function readingNote(entry: AniList.Entry): string {
+export function progressNote(entry: AniList.Entry): string {
 	let score = entry.score ? ` · ${String(entry.score)}/10` : "";
-	if (entry.status === "COMPLETED") return `Finished${score}`;
+	let anime = entry.type === "anime";
+	if (entry.status === "COMPLETED") return `${anime ? "Watched" : "Finished"}${score}`;
+	if (entry.status === "PLANNING") return anime ? "On the watchlist" : "On the reading list";
 	if (entry.progress === 0) return `Just started${score}`;
-	let of = entry.chapters ? ` of ${String(entry.chapters)}` : "";
-	return `Reading chapter ${String(entry.progress)}${of}${score}`;
+	let length = anime ? entry.episodes : entry.chapters;
+	let of = length ? ` of ${String(length)}` : "";
+	let verb = anime ? "Watching episode" : "Reading chapter";
+	return `${verb} ${String(entry.progress)}${of}${score}`;
 }
 
 /**
- * The books as spines on shelves, each row on its own plank, followed by one dialog per book.
+ * The titles as spines on shelves, each row on its own plank, followed by one dialog per title.
  * `id` keeps the dialogs of two shelves on one page apart.
  */
 export function Bookshelf(handle: Handle<{ id: string; entries: AniList.Entry[] }>) {
@@ -109,6 +117,7 @@ export function Bookshelf(handle: Handle<{ id: string; entries: AniList.Entry[] 
 								<BookSpine
 									dialog={`${id}-${String(entry.id)}`}
 									title={entry.title}
+									binding={entry.type === "anime" ? "case" : "book"}
 									color={entry.cover?.color ?? null}
 									width={size.width}
 									height={size.height}
@@ -126,9 +135,9 @@ export function Bookshelf(handle: Handle<{ id: string; entries: AniList.Entry[] 
 }
 
 /**
- * The book taken down from the shelf: its cover, where the author is in it, AniList's synopsis
+ * The title taken down from the shelf: its cover, where the author is in it, AniList's synopsis
  * and a link to AniList. Opening it focuses the title, so no control lights up under a click and
- * a screen reader starts at the book's name; the cover is where the View Transition lands.
+ * a screen reader starts at the title; the cover is where the View Transition lands.
  */
 function BookDialog(handle: Handle<{ id: string; entry: AniList.Entry }>) {
 	return () => {
@@ -175,7 +184,7 @@ function BookDialog(handle: Handle<{ id: string; entry: AniList.Entry }>) {
 							<Dialog.Title id={titleId} tabIndex={-1} autofocus mix={[raw({ outline: "none" })]}>
 								{entry.title}
 							</Dialog.Title>
-							<Dialog.Description>{readingNote(entry)}</Dialog.Description>
+							<Dialog.Description>{progressNote(entry)}</Dialog.Description>
 						</Dialog.Header>
 						{entry.description && (
 							<div
@@ -211,7 +220,7 @@ function BookDialog(handle: Handle<{ id: string; entry: AniList.Entry }>) {
 						</Link>
 					</div>
 				</div>
-				<Dialog.Close commandfor={id} aria-label="Put the book back" />
+				<Dialog.Close commandfor={id} aria-label="Put it back on the shelf" />
 			</Dialog>
 		);
 	};
