@@ -13,7 +13,7 @@ import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
 
-import { readAniList, syncAniList } from "~/app/services/integrations/anilist";
+import { plainDescription, readAniList, syncAniList } from "~/app/services/integrations/anilist";
 import { snapshotKey } from "~/app/services/integrations/snapshot";
 
 /** AniList's endpoint, the one request these tests intercept. */
@@ -163,6 +163,7 @@ describe("syncAniList", () => {
 				status: "CURRENT",
 				updatedAt: "2025-12-01T12:00:00.000Z",
 				completedAt: null,
+				description: null,
 			},
 		]);
 		expect(read?.completed.map((item) => [item.id, item.score, item.completedAt])).toEqual([
@@ -270,5 +271,20 @@ describe("readAniList", () => {
 		});
 
 		expect(await readAniList(cache)).toBeNull();
+	});
+});
+
+describe("plainDescription", () => {
+	test("turns AniList's markup into plain paragraphs", () => {
+		expect(
+			plainDescription(
+				"Yuu&#039;s world <i>ended</i>.<br><br>\nNow he fights &amp; survives.<br>\n<br>\n(Source: Viz)",
+			),
+		).toBe("Yuu's world ended.\n\nNow he fights & survives.\n\n(Source: Viz)");
+	});
+
+	test("reads an empty synopsis as none", () => {
+		expect(plainDescription(null)).toBeNull();
+		expect(plainDescription("<br><br>")).toBeNull();
 	});
 });

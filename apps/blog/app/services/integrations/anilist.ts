@@ -76,6 +76,11 @@ export namespace AniList {
 		score: number | null;
 		/** AniList's list status, such as `CURRENT` or `COMPLETED`. */
 		status: string;
+		/**
+		 * AniList's synopsis as plain paragraphs split by blank lines; `null` when it has none, and
+		 * absent from snapshots written before descriptions were kept.
+		 */
+		description?: string | null;
 		/** The ISO instant the entry last changed. */
 		updatedAt: string | null;
 		/** The `YYYY-MM-DD` (or coarser) date the author finished it, when recorded. */
@@ -158,6 +163,7 @@ const LISTS_QUERY = `
 		media {
 			id title { romaji english userPreferred } coverImage { large extraLarge color }
 			episodes chapters siteUrl format seasonYear startDate { year } genres isAdult
+			description(asHtml: false)
 		}
 	}
 
@@ -207,6 +213,7 @@ const MEDIA_SCHEMA = s.object({
 	startDate: s.optional(s.nullable(s.object({ year: s.optional(s.nullable(s.number())) }))),
 	genres: s.optional(s.nullable(s.array(s.nullable(s.string())))),
 	isAdult: s.optional(s.nullable(s.boolean())),
+	description: s.optional(s.nullable(s.string())),
 });
 
 /** A fuzzy date, where any part may be unknown. */
@@ -331,6 +338,7 @@ const STORED_ENTRY: s.Schema<unknown, AniList.Entry> = s.object({
 	status: s.string(),
 	updatedAt: s.nullable(s.string()),
 	completedAt: s.nullable(s.string()),
+	description: s.optional(s.nullable(s.string())),
 });
 
 /** A stored favourite. */
@@ -454,6 +462,7 @@ function entriesByStatus(
 				status: entry.status,
 				updatedAt: entry.updatedAt ? instant(entry.updatedAt) : null,
 				completedAt: fuzzyDate(entry.completedAt),
+				description: plainDescription(media.description),
 			};
 
 			let entries = byStatus.get(entry.status) ?? [];
@@ -463,6 +472,42 @@ function entriesByStatus(
 	}
 
 	return byStatus;
+}
+
+/** The character references AniList's synopses use, by name. */
+const NAMED_ENTITIES: Record<string, string> = {
+	amp: "&",
+	lt: "<",
+	gt: ">",
+	quot: '"',
+	apos: "'",
+	nbsp: " ",
+	mdash: "—",
+	ndash: "–",
+	hellip: "…",
+};
+
+/**
+ * AniList's synopsis as plain text: line breaks kept as paragraphs, every other tag dropped and
+ * character references decoded, so the page renders it as text and never as markup.
+ *
+ * @param raw The `description` AniList returned, which carries `<br>` and inline tags.
+ * @returns Paragraphs separated by one blank line, or `null` for an empty synopsis.
+ */
+export function plainDescription(raw: string | null | undefined): string | null {
+	if (!raw) return null;
+	let text = raw
+		.replace(/<br\s*\/?>/gi, "\n")
+		.replace(/<[^>]*>/g, "")
+		.replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
+		.replace(/&#x([\da-f]+);/gi, (_, code: string) =>
+			String.fromCodePoint(Number.parseInt(code, 16)),
+		)
+		.replace(/&([a-z]+);/gi, (match, name: string) => NAMED_ENTITIES[name.toLowerCase()] ?? match)
+		.replace(/[ \t]+\n/g, "\n")
+		.replace(/\n{3,}/g, "\n\n")
+		.trim();
+	return text === "" ? null : text;
 }
 
 /** The public favourites of one kind. */
