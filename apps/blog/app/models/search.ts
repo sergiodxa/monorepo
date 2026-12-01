@@ -25,6 +25,7 @@ import type { PostType } from "~/app/models/post-values";
 
 import { readInBatches } from "~/app/models/batches";
 import { KINDS, kindNamed, kindOfType, POST_KINDS } from "~/app/models/kinds";
+import { isMembershipTag, membershipTag, topicIdsOf } from "~/app/models/placement";
 import {
 	bookmarkLabel,
 	normalizeUrl,
@@ -124,8 +125,9 @@ const PUBLISHED_MS = epochMs(`"posts"."published_at"`);
 const PUBLICATION_MS = epochMs(`coalesce("posts"."published_at", "posts"."created_at")`);
 
 /** The filter names a query reads, each mapped to the filter it applies; `lang` has aliases. */
-const FILTER_NAMES: Record<string, "tag" | "kind" | "lang"> = {
+const FILTER_NAMES: Record<string, "tag" | "kind" | "lang" | "topic"> = {
 	tag: "tag",
+	topic: "topic",
 	kind: "kind",
 	lang: "lang",
 	locale: "lang",
@@ -382,6 +384,9 @@ export class PostSearch {
 				conditions.push(hasTag(await expandTags(db, filter.values), filter.exclude));
 			}
 			if (name === "lang") conditions.push(inLanguage(filter.values, filter.exclude));
+			if (name === "topic") {
+				conditions.push(hasTag(filter.values.map(membershipTag), filter.exclude));
+			}
 			if (name === "kind") kinds = narrowKinds(kinds, filter);
 		}
 
@@ -499,7 +504,11 @@ export class PostSearch {
 		if (type === "article") {
 			let article = await models.articles.find(id);
 			if (!article) return null;
-			return { title: article.meta.title, tags: [], content: article.meta.content };
+			return {
+				title: article.meta.title,
+				tags: membershipTags(article.meta.topics),
+				content: article.meta.content,
+			};
 		}
 
 		if (type === "tutorial") {
@@ -507,7 +516,7 @@ export class PostSearch {
 			if (!tutorial) return null;
 			return {
 				title: tutorial.meta.title,
-				tags: tutorialTags(tutorial.meta.tags),
+				tags: [...tutorialTags(tutorial.meta.tags), ...membershipTags(tutorial.meta.topics)],
 				content: tutorial.meta.content,
 			};
 		}
@@ -516,19 +525,27 @@ export class PostSearch {
 			let bookmark = await models.likes.find(id);
 			if (!bookmark) return null;
 			let content = [addressOf(bookmark.meta.url), bookmark.meta.description.trim()];
-			return { title: bookmark.meta.title, tags: [], content: content.filter(Boolean).join("\n") };
+			return {
+				title: bookmark.meta.title,
+				tags: membershipTags(bookmark.meta.topics),
+				content: content.filter(Boolean).join("\n"),
+			};
 		}
 
 		if (type === "release") {
 			let release = await models.releases.find(id);
 			if (!release) return null;
-			return { title: release.meta.title, tags: [], content: release.meta.content };
+			return {
+				title: release.meta.title,
+				tags: membershipTags(release.meta.topics),
+				content: release.meta.content,
+			};
 		}
 
 		if (type === "note") {
 			let note = await models.notes.find(id);
 			if (!note) return null;
-			return { title: "", tags: [], content: note.meta.content };
+			return { title: "", tags: membershipTags(note.meta.topics), content: note.meta.content };
 		}
 
 		if (type === "til") {
@@ -536,8 +553,18 @@ export class PostSearch {
 			if (!til) return null;
 			return {
 				title: til.meta.title,
-				tags: tutorialTags(til.meta.tags),
+				tags: [...tutorialTags(til.meta.tags), ...membershipTags(til.meta.topics)],
 				content: til.meta.content,
+			};
+		}
+
+		if (type === "chapter") {
+			let chapter = await models.chapters.find(id);
+			if (!chapter) return null;
+			return {
+				title: chapter.meta.title,
+				tags: membershipTags(chapter.meta.topics, chapter.meta.story_id),
+				content: chapter.meta.content,
 			};
 		}
 
@@ -631,10 +658,22 @@ function tagsOf(stored: string): Array<string> {
 	try {
 		let parsed: unknown = JSON.parse(stored);
 		if (!Array.isArray(parsed)) return [];
-		return parsed.filter((tag): tag is string => typeof tag === "string");
+		return parsed.filter((tag): tag is string => typeof tag === "string" && !isMembershipTag(tag));
 	} catch {
 		return [];
 	}
+}
+
+/**
+ * The projection tags filing a post in its collection topics, which the `topic:` filter
+ * matches: every topic its `topics` meta names, plus a chapter's story.
+ *
+ * @param stored The post's `topics` meta.
+ * @param extra Topic ids the post belongs to through a field of its own, such as `story_id`.
+ */
+function membershipTags(stored: string | undefined, ...extra: Array<string>): Array<string> {
+	let ids = [...topicIdsOf(stored), ...extra.map((id) => id.trim()).filter(Boolean)];
+	return [...new Set(ids)].map(membershipTag);
 }
 
 /** The columns of a matched `post_search` row a result is read back from. */

@@ -18,7 +18,7 @@ import type { SelectTopic } from "~/database/schema";
 
 import { KINDS, POST_KINDS } from "~/app/models/kinds";
 import { PostSearch } from "~/app/models/search";
-import { topics } from "~/database/schema";
+import { topicMeta, topics } from "~/database/schema";
 
 /** A slug: lowercase words of letters and digits joined by single hyphens. */
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -47,7 +47,14 @@ export function tagQuery(tag: string): string | null {
 
 export const Topics = createModel(topics, {
 	generateId: generateUUID,
-	optional: ["description"],
+	optional: ["description", "type"],
+	inheritance: "type",
+	metaTable: {
+		table: topicMeta,
+		foreignKey: "topic_id",
+		latest: ["updated_at", "created_at"],
+		generateId: generateUUID,
+	},
 
 	scopes: {
 		alphabetical: (query) => query.orderBy("title", "asc").orderBy("slug", "asc"),
@@ -147,6 +154,44 @@ export const Topics = createModel(topics, {
 		},
 	},
 });
+
+/**
+ * The query a collection lists by default: every post filed in it, and for a story only its
+ * chapters.
+ *
+ * @param type The collection's topic type.
+ * @param id The collection's id.
+ */
+export function collectionQuery(type: SelectTopic["type"], id: string): string {
+	let narrowing = type === "story" ? " kind:chapter" : "";
+	return canonicalOr(`topic:${id}${narrowing}`);
+}
+
+/** The columns a new collection is created with, before its query is chosen. */
+export interface CollectionInput<Meta> {
+	id?: string;
+	slug: string;
+	title: string;
+	description?: string;
+	meta?: Meta;
+}
+
+/**
+ * A new collection's values with its id chosen up front and its query listing what is filed
+ * in it, so the query is unique among topics; pass the result to the collection model's
+ * `create`, which writes its type and metadata.
+ *
+ * @param type The collection's type, which picks the query's narrowing.
+ * @param values The topic's columns and metadata, without a query.
+ * @example await ctx.models.stories.create(collectionValues("story", { slug, title, meta }))
+ */
+export function collectionValues<Meta>(
+	type: SelectTopic["type"],
+	values: CollectionInput<Meta>,
+): CollectionInput<Meta> & { id: string; query: string } {
+	let id = values.id ?? generateUUID();
+	return { ...values, id, query: collectionQuery(type, id) };
+}
 
 /**
  * A query's canonical text, or the query as given when it cannot run, which `validate` has

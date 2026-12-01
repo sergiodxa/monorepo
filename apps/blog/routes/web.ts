@@ -183,6 +183,7 @@ export default route({
 	releases: get("/releases"),
 	notes: get("/notes"),
 	til: get("/til"),
+	chapters: get("/chapters"),
 
 	/** Every topic, kinds' and author's, by title. */
 	topics: get("/topics"),

@@ -17,6 +17,7 @@ import { notNull } from "remix/data-table";
 
 import type { ReleasedPackage, WeeklyReleaseSummary } from "~/app/services/releases/packages";
 
+import { placementFields } from "./placement";
 import { isPublishedAt } from "./post-values";
 import { Posts } from "./posts";
 
@@ -43,6 +44,7 @@ export const Releases = Posts.extend("release", {
 		content: field.text().required().default(""),
 		/** The packages the job found, kept as written so the share text lists them after an edit. */
 		packages: field.json(s.array(RELEASED_PACKAGE)).default([]),
+		...placementFields(),
 	},
 
 	methods: {

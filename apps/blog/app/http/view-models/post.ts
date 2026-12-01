@@ -78,6 +78,11 @@ export namespace PostViewModel {
 			/** Tutorial and TIL tags, or an empty list for other posts. */
 			tags: Array<string>;
 		};
+		/**
+		 * The story a chapter belongs to, with the chapters on either side in narrative order;
+		 * absent on every other post, and on a chapter whose story is gone.
+		 */
+		story?: StoryContext;
 		/** Markdown string used by feed/alternate format responders. */
 		markdownBody: string;
 		/** Approved Webmentions, split into written responses and one-click reactions. */
@@ -87,6 +92,22 @@ export namespace PostViewModel {
 			/** Likes, reposts and bookmarks, rendered as a row of authors. */
 			reactions: Array<Mention>;
 		};
+	}
+
+	/** Where a chapter sits in its story, for the page's heading and its chapter navigation. */
+	export interface StoryContext {
+		title: string;
+		href: string;
+		/** The chapter's position as the story numbers it, such as "Chapter 3". */
+		position: string;
+		previous: ChapterLink | null;
+		next: ChapterLink | null;
+	}
+
+	/** A neighbouring chapter in a story's navigation. */
+	export interface ChapterLink {
+		title: string;
+		href: string;
 	}
 
 	/** One approved Webmention as the post page renders it. */
@@ -185,8 +206,32 @@ export namespace PostViewModel {
 		};
 	}
 
+	/** A story's chapter: a title heading its Markdown, numbered within its story. */
+	export interface ChapterPost {
+		postType: "chapters";
+		post: {
+			meta: {
+				title: string;
+				slug: string;
+				content: string;
+				chapter_number: string;
+				/** A note to the reader shown before the chapter, such as content warnings. */
+				author_note?: string;
+			};
+			/** Publish timestamp in DB format; `null` means published. */
+			published_at: string | null;
+			created_at: string;
+		};
+	}
+
 	/** Every kind the public post page serves, each mapped by its own branch. */
-	export type LoadedPost = ArticlePost | TutorialPost | NotePost | TilPost | ReleasePost;
+	export type LoadedPost =
+		| ArticlePost
+		| TutorialPost
+		| NotePost
+		| TilPost
+		| ReleasePost
+		| ChapterPost;
 }
 
 /** The kinds a stored mention can carry; anything else reads as a plain mention. */
@@ -265,6 +310,10 @@ export class PostViewModel {
 
 		if (loadedPost.postType === "releases") {
 			return this.release(loadedPost, requestUrl, format, mentions);
+		}
+
+		if (loadedPost.postType === "chapters") {
+			return this.chapter(loadedPost, requestUrl, format, mentions);
 		}
 
 		let post = loadedPost.post;
@@ -414,6 +463,58 @@ export class PostViewModel {
 				tags: [],
 			},
 			markdownBody: `# ${title}\n\n${post.meta.content}\n\n`,
+			mentions: this.mentions(mentions),
+		};
+	}
+
+	/**
+	 * The page of a story's chapter. The author's note, when there is one, leads the body as a
+	 * quote, so a content warning is read before the chapter; the story comes from the
+	 * controller, which reads it beside the chapter.
+	 */
+	private static chapter(
+		loadedPost: PostViewModel.ChapterPost,
+		requestUrl: string,
+		format: "html" | "md" | undefined,
+		mentions: Array<Webmention>,
+	): PostViewModel.Page {
+		let post = loadedPost.post;
+		let { title, slug } = post.meta;
+		let postUrl = new URL(`/${loadedPost.postType}/${slug}`, requestUrl).toString();
+		let note = post.meta.author_note?.trim() ?? "";
+		let quoted = note === "" ? "" : `${note.replace(/^/gm, "> ")}\n\n`;
+		let source = `${quoted}${post.meta.content}`;
+		let document = this.parseBody(source, "Failed to parse chapter content");
+
+		return {
+			title,
+			description: `${POST_KINDS.chapter.label} ${post.meta.chapter_number}: ${title}`,
+			activePath: `/${loadedPost.postType}`,
+			canonical: postUrl,
+			activity: permalink({ postType: loadedPost.postType, slug }).href,
+			meta: [
+				{ property: "og:title", content: title },
+				{ property: "og:type", content: "article" },
+				{ property: "og:url", content: postUrl },
+				{ property: "og:site_name", content: "Sergio Xalambrí" },
+				{ property: "twitter:card", content: "summary" },
+				{ property: "twitter:creator", content: "@sergiodxa" },
+				{ property: "twitter:site", content: "@sergiodxa" },
+				{ property: "twitter:title", content: title },
+			],
+			post: {
+				title,
+				titled: true,
+				document,
+				slug,
+				typePath: loadedPost.postType,
+				eyebrow: `${POST_KINDS.chapter.label} ${post.meta.chapter_number}`,
+				publishedAt: post.published_at,
+				...this.publication(post, postUrl),
+				format,
+				tags: [],
+			},
+			markdownBody: `# ${title}\n\n${source}\n\n`,
 			mentions: this.mentions(mentions),
 		};
 	}

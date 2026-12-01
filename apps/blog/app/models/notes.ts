@@ -12,6 +12,7 @@ import type { ModelRow } from "@sdxc/data-model";
 import { field } from "@sdxc/data-model";
 import { notNull } from "remix/data-table";
 
+import { externalReferenceFields, placementFields } from "./placement";
 import { isPublishedAt, parseTimestamp } from "./post-values";
 import { Posts } from "./posts";
 
@@ -30,6 +31,8 @@ export const Notes = Posts.extend("note", {
 		slug: field.text().required().default(""),
 		/** The Markdown shared on X with the permalink after it, so it fits X's limit. */
 		content: field.text().required().default(""),
+		...placementFields(),
+		...externalReferenceFields(),
 	},
 
 	methods: {

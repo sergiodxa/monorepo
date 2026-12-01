@@ -11,6 +11,7 @@ import type { ModelRow } from "@sdxc/data-model";
 import { field } from "@sdxc/data-model";
 import { notNull } from "remix/data-table";
 
+import { placementFields } from "./placement";
 import { compareByPublishedOrCreatedDesc, isPublishedAt, tutorialTags } from "./post-values";
 import { Posts } from "./posts";
 
@@ -45,6 +46,7 @@ export const Tutorials = Posts.extend("tutorial", {
 		content: field.text().required().default(""),
 		/** The tags as a JSON array; `tutorialTags()` reads it and `serializeTags()` writes it. */
 		tags: field.text(),
+		...placementFields(),
 	},
 
 	methods: {

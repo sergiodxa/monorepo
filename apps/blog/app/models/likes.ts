@@ -11,6 +11,7 @@ import type { ModelRow } from "@sdxc/data-model";
 
 import { field } from "@sdxc/data-model";
 
+import { placementFields } from "./placement";
 import { Posts } from "./posts";
 
 export const Likes = Posts.extend("like", {
@@ -22,6 +23,7 @@ export const Likes = Posts.extend("like", {
 		description: field.text().default(""),
 		/** The Wayback Machine capture's instant (ISO 8601); empty until one is recorded. */
 		archived_at: field.text().default(""),
+		...placementFields(),
 	},
 
 	methods: {

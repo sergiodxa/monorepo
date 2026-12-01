@@ -75,6 +75,7 @@ export default createAction(
 			releases: false,
 			notes: false,
 			til: false,
+			chapters: false,
 			topics: true,
 			topic: topics
 				.filter((topic) => !isBuiltInTopic(topic.slug))

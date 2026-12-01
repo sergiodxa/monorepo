@@ -13,6 +13,9 @@ import { column as c, table } from "remix/data-table";
 
 import { validateTimestamps } from "./validations/timestamps";
 
+/** Every kind of collection a topic can be, the plain saved search first. */
+export const TOPIC_TYPES = ["topic", "notebook", "story", "project", "series"] as const;
+
 /** A saved search a reader can browse and subscribe to. */
 export const topics = table({
 	name: "topics",
@@ -22,6 +25,11 @@ export const topics = table({
 	},
 	columns: {
 		id: c.text().primaryKey(),
+		/**
+		 * How the topic's page renders it; every topic saved before collections existed reads as
+		 * a plain `topic` through the column's default.
+		 */
+		type: c.enum(TOPIC_TYPES),
 		/** The topic's URL segment, under `/topics/` or, for a kind's topic, at the root. */
 		slug: c.text(),
 		title: c.text(),

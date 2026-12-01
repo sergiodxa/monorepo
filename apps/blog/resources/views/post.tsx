@@ -27,7 +27,7 @@ import {
 	tracking,
 	weight,
 } from "@sdxc/u/typography";
-import { Badge, Card, Heading, Link, LinkButton, Typeset } from "@sdxc/ui";
+import { Badge, Card, Heading, Link, LinkButton, Pager, Typeset } from "@sdxc/ui";
 import { Frame, unsafeHTML } from "remix/component";
 
 import type { PostViewModel } from "~/app/http/view-models/post";
@@ -199,12 +199,18 @@ export function PostView() {
 											weight("bold"),
 										]}
 									>
-										<a
-											href={`/${model.post.typePath}`}
-											mix={[fg("inherit"), textDecoration("none")]}
-										>
-											{model.post.eyebrow}
-										</a>
+										{model.story ? (
+											<a href={model.story.href} mix={[fg("inherit"), textDecoration("none")]}>
+												{model.story.title} · {model.story.position}
+											</a>
+										) : (
+											<a
+												href={`/${model.post.typePath}`}
+												mix={[fg("inherit"), textDecoration("none")]}
+											>
+												{model.post.eyebrow}
+											</a>
+										)}
 									</p>
 
 									<div mix={[hstack({ gap: 3, align: "center" }), shrink(0)]}>
@@ -303,6 +309,23 @@ export function PostView() {
 							)}
 						</div>
 					</article>
+
+					{model.story && (model.story.previous || model.story.next) && (
+						<Pager aria-label={`${model.story.title} chapters`}>
+							{model.story.previous && (
+								<Pager.Previous href={model.story.previous.href}>
+									<Pager.Caption>Previous chapter</Pager.Caption>
+									<Pager.Label>{model.story.previous.title}</Pager.Label>
+								</Pager.Previous>
+							)}
+							{model.story.next && (
+								<Pager.Next href={model.story.next.href}>
+									<Pager.Caption>Next chapter</Pager.Caption>
+									<Pager.Label>{model.story.next.title}</Pager.Label>
+								</Pager.Next>
+							)}
+						</Pager>
+					)}
 
 					<PostMentions mentions={model.mentions} />
 

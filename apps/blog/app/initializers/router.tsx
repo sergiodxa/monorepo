@@ -456,6 +456,7 @@ export function createWebRouter(env: App.Env, options: ApplicationOptions = {}) 
 	router.map(routes.releases, kindTopic("releases"));
 	router.map(routes.notes, kindTopic("notes"));
 	router.map(routes.til, kindTopic("til"));
+	router.map(routes.chapters, kindTopic("chapters"));
 	router.map(
 		routes.topics,
 		lazy(() => import("~/app/http/controllers/topics")),

@@ -136,6 +136,18 @@ export const POST_KINDS = {
 		plural: "TILs",
 		objectType: "Note",
 	},
+	chapter: {
+		type: "chapter",
+		names: ["chapter", "chapters"],
+		topic: "chapters",
+		permalink: "page",
+		cms: "chapters",
+		icon: "📖",
+		tint: "brand.emphasis",
+		label: "Chapter",
+		plural: "Chapters",
+		objectType: "Article",
+	},
 } as const satisfies Record<string, PostKind.Definition>;
 
 /** The registry's literal type, which keeps each entry's values narrow. */

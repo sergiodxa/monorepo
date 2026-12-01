@@ -30,6 +30,7 @@ import abilities from "~/app/policies/abilities";
 import { article, tombstone } from "~/app/services/federated-posts";
 import { postEpub } from "~/app/services/post-epub";
 import { findPublicPost, findTombstone, isTombstoned } from "~/app/services/posts";
+import { chapterContext } from "~/app/services/stories";
 import { NotFoundView } from "~/resources/views/not-found";
 import { PostView } from "~/resources/views/post";
 import routeMap from "~/routes/web";
@@ -195,6 +196,14 @@ export default createAction(
 			validation.params.contentType,
 			mentions,
 		);
+		if (post.postType === "chapters") {
+			let story = await chapterContext(ctx.models, {
+				id: post.post.id,
+				storyId: post.post.meta.story_id,
+				number: post.post.meta.chapter_number,
+			});
+			if (story !== null) viewModel.story = story;
+		}
 		let tagTopics = await ctx.models.topics.findForTags(viewModel.post.tags);
 		viewModel.tagHrefs = TopicViewModel.tagHrefs(viewModel.post.tags, tagTopics);
 

@@ -145,6 +145,18 @@ export class FeedViewModel {
 					};
 				}
 
+				if (item.kind === "chapter") {
+					if (!item.slug) return null;
+
+					return {
+						href: routes.post.href({ postType: "chapters", postSlug: item.slug }),
+						label: `I published the chapter ${item.title}`,
+						date: item.date,
+						preview: item.preview,
+						kind: "chapter",
+					};
+				}
+
 				if (!item.slug) return null;
 
 				return {
