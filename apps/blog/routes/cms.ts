@@ -28,4 +28,11 @@ export default route({
 	topics: resources("/topics", { exclude: ["show"] }),
 	redirects: resources("/redirects", { only: ["index", "new", "create", "destroy"] }),
 	webmentions: resources("/webmentions", { only: ["index", "update"] }),
+	/** The AniList and Apple Music snapshots: their state, a manual sync, and Apple's grant. */
+	integrations: route("/integrations", {
+		index: get("/"),
+		sync: post("/sync"),
+		appleMusicToken: post("/apple-music/token"),
+		appleMusicPlaylists: post("/apple-music/playlists"),
+	}),
 });

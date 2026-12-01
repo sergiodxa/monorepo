@@ -613,6 +613,10 @@ export function createWebRouter(env: App.Env, options: ApplicationOptions = {}) 
 		lazy(() => import("~/app/http/controllers/robots")),
 	);
 	router.map(
+		routes.cms.integrations,
+		lazy(() => import("~/app/http/controllers/cms/integrations"), CMS_GUARDS),
+	);
+	router.map(
 		routes.devLogin,
 		lazy(() => import("~/app/http/controllers/dev-login"), [requireDevLogin]),
 	);

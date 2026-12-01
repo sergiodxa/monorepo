@@ -74,4 +74,11 @@ export default jobs({
 		 */
 		refresh: job({ cron: "0 5 * * 1" }),
 	},
+	integrations: {
+		/**
+		 * Replaces the AniList and Apple Music snapshots the room pages read, on the daily 14:00
+		 * UTC trigger the bookmark digest also runs on, and whenever the CMS queues it.
+		 */
+		sync: job({ cron: "0 14 * * *" }),
+	},
 });

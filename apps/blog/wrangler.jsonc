@@ -32,7 +32,9 @@
 	// The WebSub hub the feeds advertise and the CMS pings after a write. Google's public
 	// hub is free, needs no account, accepts the `hub.mode=publish` ping, and is the hub the
 	// large feed readers already subscribe through, so a push reaches them without polling.
-	"vars": { "WEBSUB_HUB": "https://pubsubhubbub.appspot.com/" },
+	// `ANILIST_USER` is the AniList account `integrations.sync` snapshots; empty leaves the
+	// AniList integration off.
+	"vars": { "WEBSUB_HUB": "https://pubsubhubbub.appspot.com/", "ANILIST_USER": "" },
 	"secrets_store_secrets": [
 		{
 			"binding": "CLIENT_ID",
@@ -134,7 +136,8 @@
 	// stores the sponsor roster (GitHub's sponsorship webhook queues it on every change), at
 	// 06:00 UTC `bookmarks.sweep` checks every bookmarked page, and daily at 14:00 UTC
 	// `bookmarks.digest` mails what it flagged. Fridays at 17:00 UTC `releases.weekly` writes
-	// the weekly releases post.
+	// the weekly releases post. The daily 14:00 UTC trigger also runs `integrations.sync`,
+	// which refreshes the AniList and Apple Music snapshots.
 	// Kept equal to the jobs' `cron`, which `app/jobs/dispatcher.test.ts` checks.
 	"triggers": { "crons": ["*/15 * * * *", "0 5 * * 1", "0 6 * * 1", "0 14 * * *", "0 17 * * 5"] },
 

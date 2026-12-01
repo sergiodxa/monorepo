@@ -12,7 +12,9 @@ import type { Handle, RemixNode } from "remix/component";
 
 import {
 	BookAIcon,
+	BookOpenIcon,
 	BookmarkIcon,
+	CableIcon,
 	ExternalLinkIcon,
 	FileTextIcon,
 	GraduationCapIcon,
@@ -200,6 +202,12 @@ function libraryAndSite(): { library: Destination[]; site: Destination[] } {
 				label: "Redirects",
 				icon: <SignpostIcon />,
 				shortcut: "g r",
+			},
+			{
+				href: routes.cms.integrations.index.href(),
+				label: "Integrations",
+				icon: <CableIcon />,
+				shortcut: "g i",
 			},
 		],
 	};
