@@ -592,6 +592,37 @@ function Chalkboard(
 }
 
 /**
+ * A place on a bookshelf: the book stands on a plank that reaches halfway into the gap on
+ * either side, so neighbouring slots join into one shelf under every row however many
+ * columns the shelf wraps to.
+ */
+function BookSlot(handle: Handle<{ children: RemixNode }>) {
+	return () => (
+		<div
+			mix={[
+				relative(),
+				raw({
+					isolation: "isolate",
+					"&::after": {
+						content: '""',
+						position: "absolute",
+						insetInline: "-0.75rem",
+						bottom: "-0.65rem",
+						height: "0.65rem",
+						background:
+							"linear-gradient(180deg, var(--room-walnut-light), var(--room-walnut) 45%, oklch(0.18 0.02 50))",
+						boxShadow: "0 10px 14px -8px oklch(0 0 0 / 0.6)",
+						zIndex: -1,
+					},
+				}),
+			]}
+		>
+			{handle.props.children}
+		</div>
+	);
+}
+
+/**
  * The Library: the stories the author writes as books face-out, their newest chapters, and
  * from AniList the manga on the nightstand and the ones finished.
  */
@@ -618,30 +649,32 @@ function LibraryRoom(handle: Handle<{ model: RoomView.Model }>) {
 				{reading.length > 0 && (
 					<Shelf id="nightstand" label="On the nightstand" min="9rem">
 						{reading.map((entry) => (
-							<BookFace
-								key={entry.id}
-								href={entry.siteUrl}
-								title={entry.title}
-								cover={entry.cover?.url}
-								caption={
-									entry.chapters
-										? `Chapter ${String(entry.progress)} of ${String(entry.chapters)}`
-										: `Chapter ${String(entry.progress)}`
-								}
-							/>
+							<BookSlot key={entry.id}>
+								<BookFace
+									href={entry.siteUrl}
+									title={entry.title}
+									cover={entry.cover?.url}
+									caption={
+										entry.chapters
+											? `Chapter ${String(entry.progress)} of ${String(entry.chapters)}`
+											: `Chapter ${String(entry.progress)}`
+									}
+								/>
+							</BookSlot>
 						))}
 					</Shelf>
 				)}
 				{finished.length > 0 && (
 					<Shelf id="finished-reading" label="Finished" min="8rem">
 						{finished.map((entry) => (
-							<BookFace
-								key={entry.id}
-								href={entry.siteUrl}
-								title={entry.title}
-								cover={entry.cover?.url}
-								caption={entry.score ? `${String(entry.score)}/10` : (entry.format ?? "Manga")}
-							/>
+							<BookSlot key={entry.id}>
+								<BookFace
+									href={entry.siteUrl}
+									title={entry.title}
+									cover={entry.cover?.url}
+									caption={entry.score ? `${String(entry.score)}/10` : (entry.format ?? "Manga")}
+								/>
+							</BookSlot>
 						))}
 					</Shelf>
 				)}

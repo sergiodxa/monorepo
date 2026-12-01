@@ -10,6 +10,7 @@
 
 import type { Handle, RemixNode } from "remix/component";
 
+import { visuallyHidden } from "@sdxc/u/a11y";
 import { bg, border, fg } from "@sdxc/u/color";
 import { rounded, transition } from "@sdxc/u/effects";
 import { raw } from "@sdxc/u/general";
@@ -398,6 +399,7 @@ export function BlueprintSheet(
 		return (
 			<a
 				href={href}
+				class="dark"
 				mix={[
 					relative(),
 					grid(),
@@ -408,9 +410,8 @@ export function BlueprintSheet(
 					rounded("sm"),
 					border({ width: 1, color: "neutral" }),
 					raw({
-						alignSelf: "start",
 						background:
-							"linear-gradient(var(--room-grid, oklch(1 0 0 / 0.08)) 1px, transparent 1px) 0 0 / 16px 16px, linear-gradient(90deg, var(--room-grid, oklch(1 0 0 / 0.08)) 1px, transparent 1px) 0 0 / 16px 16px, oklch(0.3 0.08 255)",
+							"linear-gradient(oklch(1 0 0 / 0.08) 1px, transparent 1px) 0 0 / 16px 16px, linear-gradient(90deg, oklch(1 0 0 / 0.08) 1px, transparent 1px) 0 0 / 16px 16px, oklch(0.3 0.08 255)",
 						boxShadow:
 							"var(--room-shadow), inset 0 0 0 6px oklch(0.3 0.08 255), inset 0 0 0 7px oklch(1 0 0 / 0.35)",
 					}),
@@ -463,6 +464,33 @@ function TitleBlockCell(handle: Handle<{ label: string; value: string }>) {
 }
 
 /**
+ * The title printed on a cover while its artwork loads, or for good when there is none; the
+ * artwork paints over it once it arrives, so a slow image host never leaves a blank cover.
+ */
+function CoverFallback(handle: Handle<{ title: string; byline?: string }>) {
+	return () => (
+		<span
+			aria-hidden="true"
+			mix={[
+				absolute(),
+				inset(0),
+				vstack({ gap: 2, align: "center", justify: "center" }),
+				p(3),
+				font("serif"),
+				raw({ textAlign: "center", color: "var(--room-silver)" }),
+			]}
+		>
+			<span mix={[text("base"), weight("semibold"), leading("tight"), lineClamp(5)]}>
+				{handle.props.title}
+			</span>
+			{handle.props.byline && (
+				<span mix={[font("sans"), text("xs"), tracking("wide")]}>{handle.props.byline}</span>
+			)}
+		</span>
+	);
+}
+
+/**
  * A story as a book standing face-out on the shelf: its cover when it has one, else a leather
  * binding with the title embossed in silver; it slides forward on hover or focus.
  */
@@ -474,6 +502,7 @@ export function BookFace(
 		return (
 			<a
 				href={href}
+				title={`${title} · ${caption}`}
 				mix={[
 					vstack({ gap: 2 }),
 					textDecoration("none"),
@@ -497,32 +526,19 @@ export function BookFace(
 						}),
 					]}
 				>
-					{cover ? (
+					<CoverFallback title={title} byline={byline} />
+					{cover && (
 						<img
 							src={cover}
 							alt=""
 							loading="lazy"
+							decoding="async"
 							mix={[absolute(), inset(0), is("full"), raw({ height: "100%", objectFit: "cover" })]}
 						/>
-					) : (
-						<span
-							mix={[
-								absolute(),
-								inset(0),
-								vstack({ gap: 2, align: "center", justify: "center" }),
-								p(4),
-								font("serif"),
-								raw({ textAlign: "center", color: "var(--room-silver)" }),
-							]}
-						>
-							<span mix={[text("lg"), weight("semibold"), leading("tight")]}>{title}</span>
-							{byline && <span mix={[text("xs"), tracking("wide")]}>{byline}</span>}
-						</span>
 					)}
 				</span>
-				<span mix={[vstack({ gap: 0.5 })]}>
-					<strong mix={[font("serif"), text("base"), leading("tight")]}>{title}</strong>
-					<span mix={[font("sans"), text("xs"), fg("neutral.muted")]}>{caption}</span>
+				<span mix={[visuallyHidden()]}>
+					{title}, {caption}
 				</span>
 			</a>
 		);
@@ -543,6 +559,7 @@ export function MediaCase(
 			<a
 				href={href}
 				rel={external ? "noopener" : undefined}
+				title={`${title} · ${caption}`}
 				mix={[
 					vstack({ gap: 2 }),
 					textDecoration("none"),
@@ -559,17 +576,21 @@ export function MediaCase(
 						raw({
 							aspectRatio: "135 / 190",
 							borderRadius: "0.35rem",
-							background: tint ?? "oklch(0.25 0.02 170)",
+							background: tint
+								? `color-mix(in oklch, ${tint}, oklch(0.15 0 0) 60%)`
+								: "oklch(0.25 0.02 170)",
 							boxShadow:
 								"var(--room-shadow), inset 0 0 0 3px oklch(0.12 0 0 / 0.9), inset 0 0 0 4px oklch(1 0 0 / 0.12)",
 						}),
 					]}
 				>
+					<CoverFallback title={title} />
 					{cover && (
 						<img
 							src={cover}
 							alt=""
 							loading="lazy"
+							decoding="async"
 							mix={[absolute(), inset(0), is("full"), raw({ height: "100%", objectFit: "cover" })]}
 						/>
 					)}
@@ -585,9 +606,8 @@ export function MediaCase(
 						]}
 					/>
 				</span>
-				<span mix={[vstack({ gap: 0.5 })]}>
-					<strong mix={[font("sans"), text("sm"), leading("tight"), lineClamp(2)]}>{title}</strong>
-					<span mix={[font("sans"), text("xs"), fg("neutral.muted")]}>{caption}</span>
+				<span mix={[visuallyHidden()]}>
+					{title}, {caption}
 				</span>
 			</a>
 		);
@@ -674,9 +694,8 @@ export function JewelCase(
 						/>
 					</span>
 				</span>
-				<span mix={[vstack({ gap: 0.5 })]}>
-					<strong mix={[font("sans"), text("sm"), leading("tight"), lineClamp(2)]}>{title}</strong>
-					<span mix={[font("sans"), text("xs"), fg("neutral.muted")]}>{caption}</span>
+				<span mix={[visuallyHidden()]}>
+					{title}, {caption}
 				</span>
 			</a>
 		);
