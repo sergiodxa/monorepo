@@ -49,6 +49,7 @@ import { SearchQuickLinks } from "~/resources/components/search-quick-links";
 import { SEARCH_EXIT_MS } from "~/resources/components/search-surface";
 import { SEARCH_DIALOG_ID, SearchTrigger } from "~/resources/components/search-trigger";
 import DocumentLayout from "~/resources/layouts/document";
+import { shelvedRooms } from "~/resources/layouts/hallway";
 import routes from "~/routes/web";
 
 /**
@@ -103,8 +104,8 @@ export namespace BlogLayout {
 		/** The request's document assets, which the renderer hands every view. */
 		assets: DocumentAssets;
 		/**
-		 * The room the page is drawn in: its palette and materials replace the house's, and the
-		 * page renders as the room does, in the evening. Reading pages leave it out.
+		 * The room page this is: it paints the room's floor behind the whole page. Every other
+		 * page still takes its palette from the room its section belongs to, or the Foyer's.
 		 */
 		room?: RoomSlug | "foyer";
 	}
@@ -119,29 +120,39 @@ export namespace BlogLayout {
 }
 
 /**
- * The rooms the hallway always leads to, the ones the author's own posts keep furnished. Every
- * other room is reached from the Foyer, which lists only the rooms with something in them.
+ * The rooms the author's own posts keep furnished, which the hallway always leads to; the
+ * rooms outside shelves furnish join them on the pages where those shelves have something.
  */
-const HALLWAY_ROOMS: ReadonlyArray<RoomSlug> = ["study", "workshop", "schoolroom", "living-room"];
+const FURNISHED_ROOMS: ReadonlyArray<RoomSlug> = ["study", "workshop", "schoolroom", "living-room"];
 
-/** The Foyer, then the hallway's rooms; each kind's listing stays linked from the footer. */
-const NAVIGATION_ITEMS: Array<BlogLayout.NavigationItem> = [
-	{ href: routes.feed.href(), label: "Foyer" },
-	...HALLWAY_ROOMS.map((slug) => ({
-		href: `/${slug}`,
-		label: ROOMS[slug].name.replace(/^The /, ""),
-	})),
-];
+/**
+ * The Foyer, then the hallway's rooms in house order; each kind's listing stays linked from
+ * the footer.
+ *
+ * @param shelved The rooms whose outside shelves have something to show on this request.
+ */
+function navigationItems(shelved: ReadonlyArray<RoomSlug>): Array<BlogLayout.NavigationItem> {
+	return [
+		{ href: routes.feed.href(), label: "Foyer" },
+		...ROOM_SLUGS.filter((slug) => FURNISHED_ROOMS.includes(slug) || shelved.includes(slug)).map(
+			(slug) => ({ href: `/${slug}`, label: ROOMS[slug].name.replace(/^The /, "") }),
+		),
+	];
+}
 
 /**
  * The navigation entry a page sits under: its own path when the hallway lists it, else the room
  * of the kind whose listing or post the path is under, so `/articles` lights up the Study.
  *
  * @param path The page's `activePath`.
+ * @param items The hallway this page draws.
  */
-function hallwayPathOf(path: string | undefined): string | undefined {
+function hallwayPathOf(
+	path: string | undefined,
+	items: Array<BlogLayout.NavigationItem>,
+): string | undefined {
 	if (path === undefined) return undefined;
-	if (NAVIGATION_ITEMS.some((item) => item.href === path)) return path;
+	if (items.some((item) => item.href === path)) return path;
 	let segment = path.split("/")[1] ?? "";
 	let kind = KINDS.find((candidate) => POST_KINDS[candidate].topic === segment);
 	if (kind === undefined) return undefined;
@@ -150,7 +161,17 @@ function hallwayPathOf(path: string | undefined): string | undefined {
 }
 
 /**
- * How many of the first {@link NAVIGATION_ITEMS} prefetch their page from every page: home and
+ * The room a page belongs to by the hallway entry it sits under; pages outside every room,
+ * such as About or search, belong to the Foyer.
+ *
+ * @param hallwayPath The hallway entry the page lights up.
+ */
+function roomOfPath(hallwayPath: string | undefined): RoomSlug | "foyer" {
+	return ROOM_SLUGS.find((slug) => hallwayPath === `/${slug}`) ?? "foyer";
+}
+
+/**
+ * How many of the hallway's first entries prefetch their page from every page: home and
  * the two long-form sections, the destinations a reader leaves a page for most.
  */
 const PREFETCHED_SECTIONS = 3;
@@ -180,7 +201,8 @@ export function BlogLayout(handle: Handle<BlogLayout.Props>) {
 			title,
 			wide,
 		} = handle.props;
-		let hallwayPath = hallwayPathOf(activePath);
+		let navigation = navigationItems(shelvedRooms());
+		let hallwayPath = hallwayPathOf(activePath, navigation);
 		let resolvedCard = resolveCard({ activePath, canonical, card, description, locale, title });
 
 		return (
@@ -192,7 +214,7 @@ export function BlogLayout(handle: Handle<BlogLayout.Props>) {
 				canonical={canonical}
 				activity={activity}
 				meta={resolvedCard ? withCard(meta, resolvedCard, title) : meta}
-				scope={room ? `room room-${room} dark` : undefined}
+				scope={`room room-${room ?? roomOfPath(hallwayPath)}`}
 				bodyMix={[
 					m(0),
 					minBs("100vh"),
@@ -255,7 +277,7 @@ export function BlogLayout(handle: Handle<BlogLayout.Props>) {
 							<data mix={[mf("p-note")]} value={PROFILE.summary} />
 						</p>
 						<nav aria-label="Main" mix={[gridArea("nav"), hstack({ gap: 2 }), flexWrap("wrap")]}>
-							{NAVIGATION_ITEMS.map((item, index) => {
+							{navigation.map((item, index) => {
 								let isActive = hallwayPath === item.href;
 
 								return (

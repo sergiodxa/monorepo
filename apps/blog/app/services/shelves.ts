@@ -7,10 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { WorkerKVCache } from "@sdxc/cache/worker-kv";
+
 import type { AniList, AppleMusic } from "~/app/services/integrations";
 import type { IntegrationName, RoomDefinition } from "~/config/rooms";
-
-import { WorkerKVCache } from "@sdxc/cache/worker-kv";
 
 import { getEnv } from "~/app/http/middleware/env";
 import { readAniList, readAppleMusic } from "~/app/services/integrations";

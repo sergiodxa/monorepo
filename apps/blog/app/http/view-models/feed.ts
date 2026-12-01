@@ -11,12 +11,12 @@ import { Markdown } from "@sdxc/markdown";
 import { isFailure } from "@sdxc/result";
 import { createSentenceCaser } from "@sdxc/strings";
 
-import { ANNOTATION_TAGS } from "~/app/services/annotations";
-import type { AniList } from "~/app/services/integrations";
 import type { Feed } from "~/app/models/feed";
 import type { Kind } from "~/app/models/kinds";
+import type { AniList } from "~/app/services/integrations";
 
 import { noteTitle, normalizeUrl } from "~/app/models/post-values";
+import { ANNOTATION_TAGS } from "~/app/services/annotations";
 import { PROPER_NOUNS } from "~/config/proper-nouns";
 import routes from "~/routes/web";
 

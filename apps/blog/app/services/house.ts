@@ -316,9 +316,7 @@ function base(
 		external: false,
 		summary: "",
 		tags: [] as Array<string>,
-		timestamp: isPublishedAt(row.published_at)
-			? timestampFromPublishedOrCreated(row)
-			: Number.NaN,
+		timestamp: isPublishedAt(row.published_at) ? timestampFromPublishedOrCreated(row) : Number.NaN,
 		room: primaryRoomOf(kind, meta.room, meta.external_provider),
 		topicIds: topicIdsOf(meta.topics),
 		section: meta.section?.trim() || undefined,

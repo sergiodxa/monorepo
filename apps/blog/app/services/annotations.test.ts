@@ -53,9 +53,9 @@ describe("annotation tags", () => {
 	});
 
 	test("refuses a color it does not know, so the body falls back to plain Markdown", () => {
-		expect(isFailure(Markdown.parse('<mark color="purple">x</mark>', { tags: ANNOTATION_TAGS }))).toBe(
-			true,
-		);
+		expect(
+			isFailure(Markdown.parse('<mark color="purple">x</mark>', { tags: ANNOTATION_TAGS })),
+		).toBe(true);
 	});
 
 	test("leaves content without annotations as it was", () => {

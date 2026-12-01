@@ -41,6 +41,8 @@ import { methodOverride } from "remix/middleware/method-override";
 import { render } from "remix/middleware/render";
 import { createRouter } from "remix/router";
 
+import type { RoomSlug } from "~/config/rooms";
+
 import access from "~/app/http/middleware/access";
 import activityPub from "~/app/http/middleware/activitypub";
 import activityPubRateLimit from "~/app/http/middleware/activitypub-rate-limit";
@@ -49,6 +51,7 @@ import { isAuthenticated } from "~/app/http/middleware/auth";
 import cmsShell from "~/app/http/middleware/cms-shell";
 import createEnvMiddleware from "~/app/http/middleware/env";
 import githubWebhook from "~/app/http/middleware/github-webhook";
+import hallway, { readHallway } from "~/app/http/middleware/hallway";
 import importMapHash from "~/app/http/middleware/import-map-hash";
 import mcpRateLimit from "~/app/http/middleware/mcp-rate-limit";
 import pingHubFor from "~/app/http/middleware/ping-hub";
@@ -68,10 +71,10 @@ import { logger } from "~/app/initializers/logger";
 import { mail } from "~/app/initializers/mail";
 import { jobQueue } from "~/app/initializers/queue";
 import registry from "~/app/models";
-import type { RoomSlug } from "~/config/rooms";
 import { PROFILE } from "~/config/profile";
 import { CONTENT_SECURITY_POLICY, SECURITY_POLICY } from "~/config/security-policy";
 import { securityTxtEntry } from "~/config/security-txt";
+import { readShelvedRoomsFrom } from "~/resources/layouts/hallway";
 import { NotFoundView } from "~/resources/views/not-found";
 import routes from "~/routes/web";
 
@@ -227,6 +230,7 @@ export interface ApplicationOptions {
  * @returns Configured router instance for the worker fetch entrypoint.
  */
 export function createWebRouter(env: App.Env, options: ApplicationOptions = {}) {
+	readShelvedRoomsFrom(readHallway);
 	let router = createRouter({
 		middleware: [
 			headRequests(),
@@ -257,6 +261,7 @@ export function createWebRouter(env: App.Env, options: ApplicationOptions = {}) 
 			 */
 			cop({ insecureBypassPatterns: [...MACHINE_PATHS] }),
 			htmlOnly(session),
+			htmlOnly(hallway()),
 			formData(),
 			methodOverride(),
 			htmlOnly(redirects),

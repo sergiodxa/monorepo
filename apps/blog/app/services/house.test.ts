@@ -80,7 +80,9 @@ describe("readHouse", () => {
 		let house = await readHouse(models);
 		expect(postsIn(house, "study").map((post) => post.title)).toEqual(["About the kit"]);
 		expect(postsIn(house, "workshop").map((post) => post.title)).toEqual(["About the kit"]);
-		expect(house.collections.map((entry) => [entry.topic.title, entry.count])).toEqual([["Kit", 1]]);
+		expect(house.collections.map((entry) => [entry.topic.title, entry.count])).toEqual([
+			["Kit", 1],
+		]);
 	});
 
 	test("keeps a room closed until something real is in it", async () => {

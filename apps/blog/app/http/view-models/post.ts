@@ -380,9 +380,13 @@ export class PostViewModel {
 		let kind = POST_KINDS[loadedPost.postType === "til" ? "til" : "note"];
 		let tags = loadedPost.postType === "til" ? loadedPost.tags : [];
 		let postUrl = new URL(`/${loadedPost.postType}/${slug}`, requestUrl).toString();
-		let document = this.parseBody(post.meta.content || "", `Failed to parse ${kind.label} content`, {
-			annotations: true,
-		});
+		let document = this.parseBody(
+			post.meta.content || "",
+			`Failed to parse ${kind.label} content`,
+			{
+				annotations: true,
+			},
+		);
 
 		return {
 			title,

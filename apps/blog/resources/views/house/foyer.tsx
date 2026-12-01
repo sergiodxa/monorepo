@@ -283,11 +283,13 @@ function Door(handle: Handle<{ room: RoomSlug; span: number; children: RemixNode
 					p(5),
 					rounded("lg"),
 					bg("neutral.bg-tint-hover"),
-					raw({ boxShadow: "inset 0 0 0 1px oklch(1 0 0 / 0.07), var(--room-shadow)" }),
+					raw({ boxShadow: "inset 0 0 0 1px var(--room-edge), var(--room-shadow)" }),
 					media("(min-width: 56rem)", raw({ gridColumn: `span ${String(span)}` })),
 					transition("box-shadow", { duration: 200 }),
-					focusWithin(raw({ boxShadow: "inset 0 0 0 1px oklch(1 0 0 / 0.2), var(--room-shadow)" })),
-					hover(raw({ boxShadow: "inset 0 0 0 1px oklch(1 0 0 / 0.16), var(--room-shadow)" })),
+					focusWithin(
+						raw({ boxShadow: "inset 0 0 0 1px var(--room-edge-hover), var(--room-shadow)" }),
+					),
+					hover(raw({ boxShadow: "inset 0 0 0 1px var(--room-edge-hover), var(--room-shadow)" })),
 				]}
 			>
 				<a

@@ -24,6 +24,7 @@ import { TOPIC_NOT_FOUND, topicPath, TopicViewModel } from "~/app/http/view-mode
 import { PUBLIC_PAGE, TAGS } from "~/app/initializers/cache";
 import { PostSearch } from "~/app/models/search";
 import { isBuiltInTopic } from "~/app/models/topics";
+import { collectionPage } from "~/app/services/collections";
 import {
 	alphabetical,
 	findKindTopic,
@@ -32,7 +33,6 @@ import {
 	topicPosts,
 	topicQuery,
 } from "~/app/services/topics";
-import { collectionPage } from "~/app/services/collections";
 import { CollectionView } from "~/resources/views/house/collection";
 import { NotFoundView } from "~/resources/views/not-found";
 import { TopicView } from "~/resources/views/topic";
