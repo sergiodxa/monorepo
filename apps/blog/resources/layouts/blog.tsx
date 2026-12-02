@@ -26,7 +26,7 @@ import {
 } from "@sdxc/u/layout";
 import { overflow } from "@sdxc/u/overflow";
 import { light, media } from "@sdxc/u/responsive";
-import { is, m, maxBs, maxIs, mbe, mi, minBs, p, pbe, pbs, pi } from "@sdxc/u/size";
+import { is, m, maxBs, maxIs, mbe, minBs, p, pbe, pbs } from "@sdxc/u/size";
 import { when } from "@sdxc/u/state";
 import { color } from "@sdxc/u/tokens";
 import { font, text, textDecoration, textTransform, tracking } from "@sdxc/u/typography";
@@ -96,8 +96,9 @@ export namespace BlogLayout {
 		 */
 		searchQuery?: string;
 		/**
-		 * Drops the reading measure so landing bands paint edge to edge; each band still
-		 * centres its own column. Reading pages stay on the tighter `85ch` column.
+		 * Hands the page the layout's full width so landing bands paint edge to edge; each band
+		 * centres its own column. Reading pages keep their content to an `85ch` column, aligned
+		 * with the header, which spans the same width on every page.
 		 */
 		wide?: boolean;
 		children: RemixNode;
@@ -236,7 +237,7 @@ export function BlogLayout(handle: Handle<BlogLayout.Props>) {
 			>
 				<div
 					mix={[
-						wide ? is("100%") : [maxIs("85ch"), mi("auto"), pi(4)],
+						is("100%"),
 						pbs(8),
 						pbe(12),
 						room ? [minBs("100vh"), raw({ background: "var(--room-floor)" })] : [],
@@ -244,7 +245,7 @@ export function BlogLayout(handle: Handle<BlogLayout.Props>) {
 				>
 					<header
 						mix={[
-							wide ? landingContainer() : [],
+							landingContainer(),
 							mbe(8),
 							grid(),
 							gridTemplate({
@@ -321,8 +322,14 @@ export function BlogLayout(handle: Handle<BlogLayout.Props>) {
 							</div>
 						</Dialog>
 					</header>
-					{children}
-					<div mix={[wide ? landingContainer() : []]}>
+					{wide ? (
+						children
+					) : (
+						<div mix={[landingContainer()]}>
+							<div mix={[maxIs("85ch")]}>{children}</div>
+						</div>
+					)}
+					<div mix={[landingContainer()]}>
 						<BlogFooter />
 					</div>
 				</div>
