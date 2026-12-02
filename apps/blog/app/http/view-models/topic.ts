@@ -30,10 +30,13 @@ import {
 	tilEntry,
 } from "~/app/http/view-models/syndication";
 import { POST_KINDS } from "~/app/models/kinds";
-import { releaseTitle } from "~/app/models/post-values";
+import { plainText, releaseTitle } from "~/app/models/post-values";
 import { isBuiltInTopic } from "~/app/models/topics";
 import { PROFILE } from "~/config/profile";
 import routes from "~/routes/web";
+
+/** How much of a note's or TIL's text its card on a listing shows, before the card clamps it. */
+const SUMMARY_LENGTH = 280;
 
 /** Contracts for the topic templates: one row per post, and the page and index around them. */
 export namespace TopicViewModel {
@@ -43,7 +46,17 @@ export namespace TopicViewModel {
 	 * glossary entry with its definition, a note or TIL as an activity row reading its content,
 	 */
 	export type Item =
-		| { type: "page"; key: string; href: string; label: string; date: string; preview: boolean }
+		| {
+				type: "page";
+				key: string;
+				kind: "article" | "tutorial";
+				href: string;
+				label: string;
+				/** The excerpt its card shows under the title; empty when the post has none. */
+				summary: string;
+				date: string;
+				preview: boolean;
+		  }
 		| { type: "bookmark"; key: string; bookmark: BookmarksViewModel.Item }
 		| { type: "entry"; key: string; entry: GlossaryViewModel.Entry }
 		| {
@@ -54,6 +67,8 @@ export namespace TopicViewModel {
 				href: string;
 				label: string;
 				description: string | null;
+				/** The opening of a note's or TIL's content as plain text, which its card shows. */
+				summary?: string;
 				date: string | null;
 				/** A note's or TIL's content, read in the row with the date as its link. */
 				inline?: FeedViewModel.Inline;
@@ -195,8 +210,10 @@ export class TopicViewModel {
 				return {
 					type: "page",
 					key: hit.id,
+					kind: post.kind,
 					href: hit.url,
 					label: hit.title,
+					summary: hit.excerpt?.trim() ?? "",
 					date: post.post.published_at ?? post.post.created_at,
 					preview: false,
 				};
@@ -214,6 +231,7 @@ export class TopicViewModel {
 					href: hit.url,
 					label: hit.title,
 					description: null,
+					summary: plainText(post.post.meta.content).slice(0, SUMMARY_LENGTH),
 					date: hit.publishedAt,
 					inline: FeedViewModel.inline(post.kind, post.post.meta),
 				};

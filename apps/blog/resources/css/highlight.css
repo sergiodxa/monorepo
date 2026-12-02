@@ -67,6 +67,7 @@
  * property. The block at the end of this file maps one onto the other, so a
  * role and the tier it takes are stated once and in one place.
  */
+[data-surface="paper"],
 :root {
 	/* Chrome. Reads the semantic `--ui-{tone}-*` tokens rather than raw palette
 	steps, which is what lets it follow the color scheme: the theme layer already
@@ -191,8 +192,10 @@ pre[class*="language-"] > code[class*="language-"] {
 
 /*
  * Each token type, and the tier it spends. `@sdxc/highlight/styles.css` holds the
- * selectors that read these.
+ * selectors that read these. A sheet of paper declares them again on itself, so a code block on
+ * it resolves them against the paper's light reading colors.
  */
+[data-surface="paper"],
 :root {
 	--highlight-text: var(--ui-highlight-text);
 

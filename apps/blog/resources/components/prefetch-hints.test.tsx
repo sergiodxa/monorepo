@@ -110,8 +110,10 @@ describe("list pages", () => {
 		let items: Array<TopicViewModel.Item> = Array.from({ length: ENTRIES }, (_, index) => ({
 			type: "page",
 			key: `page-${index}`,
+			kind: "tutorial",
 			href: `/tutorials/entry-${index}`,
 			label: `Entry ${index}`,
+			summary: "",
 			date: "2026-01-01",
 			preview: false,
 		}));

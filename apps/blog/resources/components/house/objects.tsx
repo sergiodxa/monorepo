@@ -10,6 +10,7 @@
 
 import type { Handle, RemixNode } from "remix/component";
 
+import { mf } from "@sdxc/microformats/ui";
 import { visuallyHidden } from "@sdxc/u/a11y";
 import { bg, border, fg } from "@sdxc/u/color";
 import { rounded, transition } from "@sdxc/u/effects";
@@ -38,6 +39,27 @@ interface ObjectLink {
 	href: string;
 	/** A link off the site, which opens where a bookmark points. */
 	external?: boolean;
+}
+
+/**
+ * The instant a dated object was published, for a listing whose objects are `h-entry` posts;
+ * the object then prints its date as the entry's `dt-published`.
+ */
+interface ObjectEntry {
+	datetime?: string;
+}
+
+/** An object's printed date, marked up as the entry's publish time when it has an instant. */
+function ObjectDate(handle: Handle<{ datetime?: string; children: RemixNode }>) {
+	return () => {
+		let { children, datetime } = handle.props;
+		if (datetime === undefined) return <>{children}</>;
+		return (
+			<time datetime={datetime} mix={[mf("dt-published")]}>
+				{children}
+			</time>
+		);
+	};
 }
 
 /**
@@ -70,15 +92,18 @@ export function ShelfLabel(handle: Handle<{ id?: string; children: RemixNode }>)
  * lines, the date in the corner. It lifts off the desk on hover or focus.
  */
 export function PaperDocument(
-	handle: Handle<ObjectLink & { title: string; summary: string; date: string; label: string }>,
+	handle: Handle<
+		ObjectLink & ObjectEntry & { title: string; summary: string; date: string; label: string }
+	>,
 ) {
 	return () => {
-		let { date, external, href, label, summary, title } = handle.props;
+		let { date, datetime, external, href, label, summary, title } = handle.props;
 		return (
 			<a
 				href={href}
 				rel={external ? "noopener" : undefined}
 				mix={[
+					mf("u-url"),
 					relative(),
 					vstack({ gap: 3 }),
 					p(5),
@@ -110,13 +135,23 @@ export function PaperDocument(
 						}),
 					]}
 				>
-					{label} · {date}
+					{label} · <ObjectDate datetime={datetime}>{date}</ObjectDate>
 				</span>
-				<strong mix={[font("serif"), text("xl"), leading("tight"), weight("semibold")]}>
+				<strong
+					mix={[mf("p-name"), font("serif"), text("xl"), leading("tight"), weight("semibold")]}
+				>
 					{title}
 				</strong>
 				{summary && (
-					<span mix={[font("serif"), text("sm"), lineClamp(4), fg("var(--room-ink-muted)")]}>
+					<span
+						mix={[
+							mf("p-summary"),
+							font("serif"),
+							text("sm"),
+							lineClamp(4),
+							fg("var(--room-ink-muted)"),
+						]}
+					>
 						{summary}
 					</span>
 				)}
@@ -130,14 +165,17 @@ export function PaperDocument(
  * title below, the way a drawer of manuals reads at a glance.
  */
 export function Manual(
-	handle: Handle<ObjectLink & { title: string; summary: string; number: number }>,
+	handle: Handle<
+		ObjectLink & ObjectEntry & { title: string; summary: string; number: number; date?: string }
+	>,
 ) {
 	return () => {
-		let { href, number, summary, title } = handle.props;
+		let { date, datetime, href, number, summary, title } = handle.props;
 		return (
 			<a
 				href={href}
 				mix={[
+					mf("u-url"),
 					grid(),
 					textDecoration("none"),
 					bg("var(--room-paper)"),
@@ -168,10 +206,25 @@ export function Manual(
 					<span>No. {String(number).padStart(3, "0")}</span>
 				</span>
 				<span mix={[vstack({ gap: 2 }), p(4)]}>
-					<strong mix={[font("serif"), text("lg"), leading("tight")]}>{title}</strong>
-					<span mix={[font("serif"), text("sm"), lineClamp(3), fg("var(--room-ink-muted)")]}>
-						{summary}
-					</span>
+					<strong mix={[mf("p-name"), font("serif"), text("lg"), leading("tight")]}>{title}</strong>
+					{summary && (
+						<span
+							mix={[
+								mf("p-summary"),
+								font("serif"),
+								text("sm"),
+								lineClamp(3),
+								fg("var(--room-ink-muted)"),
+							]}
+						>
+							{summary}
+						</span>
+					)}
+					{date && (
+						<span mix={[font("sans"), text("xs"), fg("var(--room-ink-muted)")]}>
+							<ObjectDate datetime={datetime}>{date}</ObjectDate>
+						</span>
+					)}
 				</span>
 			</a>
 		);
@@ -221,14 +274,17 @@ export function IndexCard(handle: Handle<ObjectLink & { term: string; definition
  * where a postmark would sit, tilted a little until a reader picks it up.
  */
 export function Postcard(
-	handle: Handle<ObjectLink & { text: string; date: string; tilt?: number; stamp?: string }>,
+	handle: Handle<
+		ObjectLink & ObjectEntry & { text: string; date: string; tilt?: number; stamp?: string }
+	>,
 ) {
 	return () => {
-		let { date, href, stamp, text: words, tilt = 0 } = handle.props;
+		let { date, datetime, href, stamp, text: words, tilt = 0 } = handle.props;
 		return (
 			<a
 				href={href}
 				mix={[
+					mf("u-url"),
 					relative(),
 					grid(),
 					gap(3),
@@ -245,7 +301,11 @@ export function Postcard(
 					motionSafe(focusWithin([rotate(0), translateY(-1)])),
 				]}
 			>
-				<span mix={[font("serif"), text("base"), leading("relaxed"), lineClamp(6)]}>{words}</span>
+				<span
+					mix={[mf("p-summary"), font("serif"), text("base"), leading("relaxed"), lineClamp(6)]}
+				>
+					{words}
+				</span>
 				<span
 					mix={[
 						vstack({ gap: 1, align: "center" }),
@@ -261,7 +321,7 @@ export function Postcard(
 					<span aria-hidden="true" mix={[text("2xl")]}>
 						{stamp ?? "✉️"}
 					</span>
-					{date}
+					<ObjectDate datetime={datetime}>{date}</ObjectDate>
 				</span>
 			</a>
 		);
@@ -273,14 +333,17 @@ export function Postcard(
  * gets jotted down before it is filed.
  */
 export function LooseSheet(
-	handle: Handle<ObjectLink & { title: string; summary: string; date: string; tilt?: number }>,
+	handle: Handle<
+		ObjectLink & ObjectEntry & { title: string; summary: string; date: string; tilt?: number }
+	>,
 ) {
 	return () => {
-		let { date, href, summary, tilt = 0, title } = handle.props;
+		let { date, datetime, href, summary, tilt = 0, title } = handle.props;
 		return (
 			<a
 				href={href}
 				mix={[
+					mf("u-url"),
 					relative(),
 					vstack({ gap: 1 }),
 					p(4),
@@ -301,9 +364,13 @@ export function LooseSheet(
 					motionSafe(focusWithin([rotate(0), translateY(-1)])),
 				]}
 			>
-				<span mix={[font("hand"), text("sm"), fg("var(--room-red-ink)")]}>{date}</span>
-				<strong mix={[font("serif"), text("lg")]}>{title}</strong>
-				<span mix={[font("serif"), text("sm"), lineClamp(4)]}>{summary}</span>
+				<span mix={[font("hand"), text("sm"), fg("var(--room-red-ink)")]}>
+					<ObjectDate datetime={datetime}>{date}</ObjectDate>
+				</span>
+				<strong mix={[mf("p-name"), font("serif"), text("lg")]}>{title}</strong>
+				{summary && (
+					<span mix={[mf("p-summary"), font("serif"), text("sm"), lineClamp(4)]}>{summary}</span>
+				)}
 			</a>
 		);
 	};
