@@ -16,12 +16,14 @@ import { toRemix } from "@sdxc/markdown/remix";
 import { mf } from "@sdxc/microformats/ui";
 import { isFailure } from "@sdxc/result";
 import { bg, border, fg } from "@sdxc/u/color";
-import { ringShadow, rounded, transition } from "@sdxc/u/effects";
+import { rounded, transition } from "@sdxc/u/effects";
 import { listStyle, raw } from "@sdxc/u/general";
 import { gap, grid, gridTemplate, hstack, items } from "@sdxc/u/layout";
-import { m, maxIs, mbs, minIs, mis, p } from "@sdxc/u/size";
+import { m, maxIs, mbs, minIs, mis, p, pbe } from "@sdxc/u/size";
 import { when } from "@sdxc/u/state";
+import { translateY } from "@sdxc/u/transform";
 import {
+	font,
 	leading,
 	nowrap,
 	overflowWrap,
@@ -228,48 +230,77 @@ function BookmarkRow(handle: Handle<{ item: BookmarksViewModel.Item }>) {
 	};
 }
 
-/** A glossary entry's term, linking to its own anchor, with its alias, then its definition. */
+/**
+ * A glossary entry's term, linking to its own anchor, with its alias over the card's red rule,
+ * then its definition written on the card's blue lines, one rule under each line of text.
+ */
 function GlossaryTerm(handle: Handle<{ entry: GlossaryViewModel.Entry }>) {
 	return () => {
 		let { entry } = handle.props;
 		return (
 			<>
-				<dt mix={[m(0), text("xl"), weight("bold"), fg("neutral.emphasis")]}>
+				<dt
+					mix={[
+						m(0),
+						pbe(2),
+						font("serif"),
+						text("xl"),
+						weight("bold"),
+						raw({ borderBottom: "1px solid var(--room-margin)" }),
+					]}
+				>
 					<a href={`#${entry.slug}`} mix={[fg("inherit"), textDecoration("none")]}>
 						{entry.term}
 						{entry.title && (
-							<small mix={[mis(2), text("sm"), fg("neutral.muted")]}>(aka {entry.title})</small>
+							<small mix={[mis(2), text("sm"), weight("normal"), fg("var(--room-ink-muted)")]}>
+								(aka {entry.title})
+							</small>
 						)}
 					</a>
 				</dt>
-				<dd mix={[m(0), mbs(2), text("lg"), fg("neutral.emphasis")]}>{entry.definition}</dd>
+				<dd
+					mix={[
+						m(0),
+						mbs(2),
+						font("serif"),
+						text("base"),
+						leading("relaxed"),
+						raw({
+							backgroundImage:
+								"repeating-linear-gradient(180deg, transparent 0 calc(1lh - 1px), var(--room-rule) calc(1lh - 1px) 1lh)",
+						}),
+					]}
+				>
+					{entry.definition}
+				</dd>
 			</>
 		);
 	};
 }
 
 /**
- * A glossary entry as a card with an anchor id: a group inside the page's definition list, or
- * a list item holding its own when it sits among other kinds. It carries a hairline border at
- * rest so the `:target` highlight recolors an existing edge and the card holds its position.
+ * A glossary entry as an index card with an anchor id: a group inside the page's definition
+ * list, or a list item holding its own when it sits among other kinds. The card a link points
+ * at is pulled out of the box, lifted and ringed, so a reader arriving by its anchor finds it.
  */
 function GlossaryEntry(handle: Handle<{ entry: GlossaryViewModel.Entry; inList?: boolean }>) {
 	return () => {
 		let { entry, inList } = handle.props;
 		let card = [
-			p(4),
-			rounded("lg"),
-			bg("neutral.tint"),
-			border({ width: 1, color: "neutral" }),
-			transition("background-color, border-color, box-shadow", { duration: 120 }),
-			when("&:target", [bg("brand.tint"), border("brand.strong"), ringShadow("brand.ring", 3)]),
-			when("&:target dt", fg("brand.emphasis")),
-			when("&:target dd", fg("brand")),
-			when("&:target small", fg("brand")),
+			p(5),
+			rounded("sm"),
+			bg("var(--room-paper)"),
+			fg("var(--room-ink)"),
+			raw({ boxShadow: "var(--room-shadow)", scrollMarginBlock: "2rem" }),
+			transition("box-shadow, transform", { duration: 160 }),
+			when("&:target", [
+				translateY(-1),
+				raw({ boxShadow: "var(--room-shadow-lifted), 0 0 0 3px var(--ui-brand-ring)" }),
+			]),
 		];
 		if (inList) {
 			return (
-				<li id={entry.slug} mix={[FULL_ROW, card]}>
+				<li id={entry.slug} data-surface="paper" mix={[FULL_ROW, card]}>
 					<dl mix={[m(0)]}>
 						<GlossaryTerm entry={entry} />
 					</dl>
@@ -277,7 +308,7 @@ function GlossaryEntry(handle: Handle<{ entry: GlossaryViewModel.Entry; inList?:
 			);
 		}
 		return (
-			<div id={entry.slug} mix={card}>
+			<div id={entry.slug} data-surface="paper" mix={card}>
 				<GlossaryTerm entry={entry} />
 			</div>
 		);
@@ -334,7 +365,15 @@ export function TopicView() {
 				return <p mix={[m(0), text("base"), fg("neutral")]}>{model.empty}</p>;
 			if (model.entries)
 				return (
-					<dl mix={[m(0), grid(), gap(3)]}>
+					<dl
+						mix={[
+							m(0),
+							grid(),
+							gap(6),
+							mbs(2),
+							raw({ gridTemplateColumns: "repeat(auto-fill, minmax(min(17rem, 100%), 1fr))" }),
+						]}
+					>
 						{model.items.map((item) =>
 							item.type === "entry" ? <GlossaryEntry key={item.key} entry={item.entry} /> : null,
 						)}
