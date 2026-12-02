@@ -20,6 +20,7 @@ import { Badge, Heading, Link } from "@sdxc/ui";
 
 import type { UsesPage } from "~/app/services/uses";
 
+import { Sheet } from "~/resources/components/house/sheet";
 import { BlogLayout } from "~/resources/layouts/blog";
 import routes from "~/routes/web";
 
@@ -179,12 +180,14 @@ export function UsesView() {
 				description={page.description}
 				activePath={routes.uses.href()}
 			>
-				<main mix={[grid(), gap(12), minIs(0)]}>
-					<Header page={page} />
-					{page.sections.map((section) => (
-						<Section key={section.id} section={section} />
-					))}
-				</main>
+				<Sheet as="div" material="graph">
+					<main mix={[grid(), gap(12), minIs(0)]}>
+						<Header page={page} />
+						{page.sections.map((section) => (
+							<Section key={section.id} section={section} />
+						))}
+					</main>
+				</Sheet>
 			</BlogLayout>
 		);
 	};

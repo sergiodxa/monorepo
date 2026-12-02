@@ -59,6 +59,7 @@ import { Badge, Heading, Link, LinkButton } from "@sdxc/ui";
 
 import type { AboutPage } from "~/app/services/about-page";
 
+import { Sheet } from "~/resources/components/house/sheet";
 import { BlogLayout } from "~/resources/layouts/blog";
 import routes from "~/routes/web";
 
@@ -325,215 +326,223 @@ export function AboutView() {
 				description={page.description}
 				activePath={routes.about.href()}
 			>
-				<main mix={[container("about"), grid(), gap(12), minIs(0)]}>
-					<Hero page={page} />
+				<Sheet as="div" material="paper">
+					<main mix={[container("about"), grid(), gap(12), minIs(0)]}>
+						<Hero page={page} />
 
-					<Stats stats={page.stats} />
+						<Stats stats={page.stats} />
 
-					<Section id="now" title={labels.now}>
-						<ul
-							mix={[
-								m(0),
-								p(0),
-								grid(),
-								gap(3),
-								at("md", gridTemplate({ columns: repeat(2, "minmax(0, 1fr)") })),
-								raw({ listStyle: "none" }),
-							]}
-						>
-							{page.now.map((focus) => (
-								<li
-									key={focus.title}
-									mix={[
-										grid(),
-										gap(1),
-										p(5),
-										rounded("lg"),
-										border({ width: 1, color: "neutral" }),
-										raw({ alignContent: "start" }),
-									]}
-								>
-									{focus.href ? (
-										<Link href={focus.href} mix={[weight("semibold"), text("lg")]}>
-											{focus.title}
-										</Link>
-									) : (
-										<span mix={[weight("semibold"), text("lg")]}>{focus.title}</span>
-									)}
-									<span mix={[fg("neutral.muted"), pretty()]}>{focus.detail}</span>
-								</li>
-							))}
-						</ul>
-					</Section>
-
-					<Section id="story" title={labels.story}>
-						<div mix={[grid(), gap(4), maxIs("65ch")]}>
-							{page.story.map((paragraph) => (
-								<p mix={[m(0), leading("relaxed"), pretty()]}>{paragraph}</p>
-							))}
-						</div>
-						<div mix={[grid(), gap(4)]}>
-							<Heading level={3} mix={[m(0), text("lg")]}>
-								{labels.timeline}
-							</Heading>
-							<Timeline milestones={page.timeline} />
-						</div>
-					</Section>
-
-					<figure mix={[m(0), grid(), gap(3), bleed(4)]}>
-						<img
-							src={page.feature.src}
-							alt={page.feature.alt}
-							width={page.feature.width}
-							height={page.feature.height}
-							loading="lazy"
-							mix={[
-								width("100%"),
-								aspect("widescreen"),
-								rounded("xl"),
-								shadow("md"),
-								fit("cover"),
-								raw({ display: "block" }),
-							]}
-						/>
-						<figcaption mix={[pi(4), text("sm"), fg("neutral.muted")]}>
-							{page.feature.caption}
-						</figcaption>
-					</figure>
-
-					<Section id="values" title={labels.values}>
-						<ol
-							mix={[
-								m(0),
-								p(0),
-								grid(),
-								gap(3),
-								gridTemplate({ columns: repeat("auto-fit", "minmax(min(100%, 14rem), 1fr)") }),
-								raw({ listStyle: "none" }),
-							]}
-						>
-							{page.values.map((value, index) => (
-								<li
-									key={value.title}
-									mix={[
-										grid(),
-										gap(2),
-										p(5),
-										rounded("lg"),
-										border({ width: 1, color: "brand" }),
-										bg("brand.tint"),
-										raw({ alignContent: "start" }),
-									]}
-								>
-									<span
-										aria-hidden="true"
-										mix={[text("sm"), weight("bold"), tabularNums(), fg("brand.emphasis")]}
+						<Section id="now" title={labels.now}>
+							<ul
+								mix={[
+									m(0),
+									p(0),
+									grid(),
+									gap(3),
+									at("md", gridTemplate({ columns: repeat(2, "minmax(0, 1fr)") })),
+									raw({ listStyle: "none" }),
+								]}
+							>
+								{page.now.map((focus) => (
+									<li
+										key={focus.title}
+										mix={[
+											grid(),
+											gap(1),
+											p(5),
+											rounded("lg"),
+											border({ width: 1, color: "neutral" }),
+											raw({ alignContent: "start" }),
+										]}
 									>
-										{String(index + 1).padStart(2, "0")}
-									</span>
-									<span mix={[weight("semibold"), text("lg"), fg("brand.emphasis")]}>
-										{value.title}
-									</span>
-									<span mix={[text("sm"), leading("relaxed"), pretty()]}>{value.detail}</span>
-								</li>
-							))}
-						</ol>
-					</Section>
+										{focus.href ? (
+											<Link href={focus.href} mix={[weight("semibold"), text("lg")]}>
+												{focus.title}
+											</Link>
+										) : (
+											<span mix={[weight("semibold"), text("lg")]}>{focus.title}</span>
+										)}
+										<span mix={[fg("neutral.muted"), pretty()]}>{focus.detail}</span>
+									</li>
+								))}
+							</ul>
+						</Section>
 
-					<Section id="projects" title={labels.projects}>
-						<ul mix={[m(0), p(0), grid(), raw({ listStyle: "none" })]}>
-							{page.projects.map((project) => (
-								<li
-									key={project.name}
-									mix={[
-										grid(),
-										gap(1),
-										pbe(3),
-										m(0),
-										borderEdge("block-end", { color: "neutral.border", width: 1, style: "solid" }),
-										at("md", gridTemplate({ columns: "13rem minmax(0, 1fr)" })),
-										at("md", gap(4)),
-									]}
-								>
-									<div mix={[hstack({ gap: 2, align: "center" })]}>
-										<Link href={project.href} mix={[weight("semibold")]}>
-											{project.name}
-										</Link>
-										<Badge variant="outline">{project.since}</Badge>
-									</div>
-									<span mix={[fg("neutral.muted")]}>{project.description}</span>
-								</li>
-							))}
-						</ul>
-					</Section>
+						<Section id="story" title={labels.story}>
+							<div mix={[grid(), gap(4), maxIs("65ch")]}>
+								{page.story.map((paragraph) => (
+									<p mix={[m(0), leading("relaxed"), pretty()]}>{paragraph}</p>
+								))}
+							</div>
+							<div mix={[grid(), gap(4)]}>
+								<Heading level={3} mix={[m(0), text("lg")]}>
+									{labels.timeline}
+								</Heading>
+								<Timeline milestones={page.timeline} />
+							</div>
+						</Section>
 
-					<section
-						aria-labelledby="connect"
-						mix={[
-							grid(),
-							gap(5),
-							p(5),
-							bleed(4),
-							minIs(0),
-							border({ width: 1, color: "neutral" }),
-							rounded("xl"),
-							bg("neutral.bg-tint-hover"),
-						]}
-					>
-						<div mix={[vstack({ gap: 1 })]}>
-							<Heading level={2} id="connect" mix={[m(0), text("2xl")]}>
-								{labels.connect}
-							</Heading>
-							<p mix={[m(0), fg("neutral.muted")]}>{labels.connectNote}</p>
-						</div>
-						<ul
+						<figure mix={[m(0), grid(), gap(3), bleed(4)]}>
+							<img
+								src={page.feature.src}
+								alt={page.feature.alt}
+								width={page.feature.width}
+								height={page.feature.height}
+								loading="lazy"
+								mix={[
+									width("100%"),
+									aspect("widescreen"),
+									rounded("xl"),
+									shadow("md"),
+									fit("cover"),
+									raw({ display: "block" }),
+								]}
+							/>
+							<figcaption mix={[pi(4), text("sm"), fg("neutral.muted")]}>
+								{page.feature.caption}
+							</figcaption>
+						</figure>
+
+						<Section id="values" title={labels.values}>
+							<ol
+								mix={[
+									m(0),
+									p(0),
+									grid(),
+									gap(3),
+									gridTemplate({ columns: repeat("auto-fit", "minmax(min(100%, 14rem), 1fr)") }),
+									raw({ listStyle: "none" }),
+								]}
+							>
+								{page.values.map((value, index) => (
+									<li
+										key={value.title}
+										mix={[
+											grid(),
+											gap(2),
+											p(5),
+											rounded("lg"),
+											border({ width: 1, color: "brand" }),
+											bg("brand.tint"),
+											raw({ alignContent: "start" }),
+										]}
+									>
+										<span
+											aria-hidden="true"
+											mix={[text("sm"), weight("bold"), tabularNums(), fg("brand.emphasis")]}
+										>
+											{String(index + 1).padStart(2, "0")}
+										</span>
+										<span mix={[weight("semibold"), text("lg"), fg("brand.emphasis")]}>
+											{value.title}
+										</span>
+										<span mix={[text("sm"), leading("relaxed"), pretty()]}>{value.detail}</span>
+									</li>
+								))}
+							</ol>
+						</Section>
+
+						<Section id="projects" title={labels.projects}>
+							<ul mix={[m(0), p(0), grid(), raw({ listStyle: "none" })]}>
+								{page.projects.map((project) => (
+									<li
+										key={project.name}
+										mix={[
+											grid(),
+											gap(1),
+											pbe(3),
+											m(0),
+											borderEdge("block-end", {
+												color: "neutral.border",
+												width: 1,
+												style: "solid",
+											}),
+											at("md", gridTemplate({ columns: "13rem minmax(0, 1fr)" })),
+											at("md", gap(4)),
+										]}
+									>
+										<div mix={[hstack({ gap: 2, align: "center" })]}>
+											<Link href={project.href} mix={[weight("semibold")]}>
+												{project.name}
+											</Link>
+											<Badge variant="outline">{project.since}</Badge>
+										</div>
+										<span mix={[fg("neutral.muted")]}>{project.description}</span>
+									</li>
+								))}
+							</ul>
+						</Section>
+
+						<section
+							aria-labelledby="connect"
 							mix={[
-								m(0),
-								p(0),
 								grid(),
-								gap(4),
-								gridTemplate({ columns: repeat("auto-fit", "minmax(min(100%, 13rem), 1fr)") }),
-								raw({ listStyle: "none" }),
+								gap(5),
+								p(5),
+								bleed(4),
+								minIs(0),
+								border({ width: 1, color: "neutral" }),
+								rounded("xl"),
+								bg("neutral.bg-tint-hover"),
 							]}
 						>
-							{page.connect.map((invitation) => (
-								<li
-									key={invitation.title}
-									mix={[
-										grid(),
-										gap(2),
-										p(4),
-										rounded("lg"),
-										bg("neutral.bg"),
-										border({ width: 1, color: "neutral" }),
-										gridTemplate({ rows: "auto 1fr auto" }),
-									]}
-								>
-									<span mix={[weight("semibold")]}>{invitation.title}</span>
-									<span mix={[text("sm"), fg("neutral.muted"), pretty()]}>{invitation.detail}</span>
-									<LinkButton href={invitation.href} size="sm" variant="outline">
-										{invitation.action}
-									</LinkButton>
-								</li>
-							))}
-						</ul>
-					</section>
+							<div mix={[vstack({ gap: 1 })]}>
+								<Heading level={2} id="connect" mix={[m(0), text("2xl")]}>
+									{labels.connect}
+								</Heading>
+								<p mix={[m(0), fg("neutral.muted")]}>{labels.connectNote}</p>
+							</div>
+							<ul
+								mix={[
+									m(0),
+									p(0),
+									grid(),
+									gap(4),
+									gridTemplate({ columns: repeat("auto-fit", "minmax(min(100%, 13rem), 1fr)") }),
+									raw({ listStyle: "none" }),
+								]}
+							>
+								{page.connect.map((invitation) => (
+									<li
+										key={invitation.title}
+										mix={[
+											grid(),
+											gap(2),
+											p(4),
+											rounded("lg"),
+											bg("neutral.bg"),
+											border({ width: 1, color: "neutral" }),
+											gridTemplate({ rows: "auto 1fr auto" }),
+										]}
+									>
+										<span mix={[weight("semibold")]}>{invitation.title}</span>
+										<span mix={[text("sm"), fg("neutral.muted"), pretty()]}>
+											{invitation.detail}
+										</span>
+										<LinkButton href={invitation.href} size="sm" variant="outline">
+											{invitation.action}
+										</LinkButton>
+									</li>
+								))}
+							</ul>
+						</section>
 
-					<Section id="links" title={labels.links}>
-						<ul
-							mix={[m(0), p(0), hstack({ gap: 5 }), flexWrap("wrap"), raw({ listStyle: "none" })]}
-						>
-							{page.links.map((link) => (
-								<li key={link.href}>
-									<Link href={link.href} mix={[weight("medium")]}>
-										{link.label}
-									</Link>{" "}
-									<span mix={[text("sm"), fg("neutral.muted")]}>{displayUrl(link.href)}</span>
-								</li>
-							))}
-						</ul>
-					</Section>
-				</main>
+						<Section id="links" title={labels.links}>
+							<ul
+								mix={[m(0), p(0), hstack({ gap: 5 }), flexWrap("wrap"), raw({ listStyle: "none" })]}
+							>
+								{page.links.map((link) => (
+									<li key={link.href}>
+										<Link href={link.href} mix={[weight("medium")]}>
+											{link.label}
+										</Link>{" "}
+										<span mix={[text("sm"), fg("neutral.muted")]}>{displayUrl(link.href)}</span>
+									</li>
+								))}
+							</ul>
+						</Section>
+					</main>
+				</Sheet>
 			</BlogLayout>
 		);
 	};

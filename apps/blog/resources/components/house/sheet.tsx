@@ -108,41 +108,52 @@ function materialMix(material: SheetMaterial): MixValue<HTMLElement> {
 }
 
 /**
- * A post's body on its kind's paper. The sheet pins the light reading colors on its contents,
- * so headings, links and code keep dark ink on ivory whatever the reader's scheme; a tutorial
- * gets its manual's cover band and a note its stamp, both decoration a screen reader skips.
+ * A post or a page on its paper. The sheet pins the light reading colors on its contents, so
+ * headings, links and code keep dark ink on ivory whatever the reader's scheme; a tutorial gets
+ * its manual's cover band and a note its stamp, both decoration a screen reader skips.
  *
- * @param material The paper, as `sheetOf` picks it for the post's kind.
+ * @param material The paper, as `sheetOf` picks it for a post's kind.
  * @param stamp The postmark on a postcard, usually the note's date.
+ * @param as `article` for a post, the default; `div` for a page whose own `<main>` it holds.
  */
 export function Sheet(
 	handle: Handle<{
 		material: SheetMaterial;
 		stamp?: string;
+		as?: "article" | "div";
 		mix?: MixValue<HTMLElement>;
 		children: RemixNode;
 	}>,
 ) {
 	return () => {
-		let { children, material, mix, stamp } = handle.props;
-		return (
-			<article
-				data-surface="paper"
-				mix={[
-					relative(),
-					bleed(4),
-					bg("var(--room-paper)"),
-					fg("var(--room-ink)"),
-					rounded("sm"),
-					overflow("clip"),
-					raw({ boxShadow: "var(--room-shadow)" }),
-					materialMix(material),
-					mix ?? [],
-				]}
-			>
+		let { as = "article", children, material, mix, stamp } = handle.props;
+		let sheet = [
+			relative(),
+			bleed(4),
+			bg("var(--room-paper)"),
+			fg("var(--room-ink)"),
+			rounded("sm"),
+			overflow("clip"),
+			raw({ boxShadow: "var(--room-shadow)" }),
+			materialMix(material),
+			mix ?? [],
+		];
+		let contents = (
+			<>
 				{material === "manual" && <ManualBand />}
 				{material === "postcard" && stamp && <PostcardStamp>{stamp}</PostcardStamp>}
 				{children}
+			</>
+		);
+		if (as === "div")
+			return (
+				<div data-surface="paper" mix={sheet}>
+					{contents}
+				</div>
+			);
+		return (
+			<article data-surface="paper" mix={[sheet]}>
+				{contents}
 			</article>
 		);
 	};
