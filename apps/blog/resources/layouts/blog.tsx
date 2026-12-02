@@ -26,7 +26,7 @@ import {
 } from "@sdxc/u/layout";
 import { overflow } from "@sdxc/u/overflow";
 import { light, media } from "@sdxc/u/responsive";
-import { is, m, maxBs, maxIs, mbe, minBs, p, pbe, pbs } from "@sdxc/u/size";
+import { is, m, maxBs, maxIs, mbe, mi, minBs, p, pbe, pbs } from "@sdxc/u/size";
 import { when } from "@sdxc/u/state";
 import { color } from "@sdxc/u/tokens";
 import { font, text, textDecoration, textTransform, tracking } from "@sdxc/u/typography";
@@ -97,8 +97,8 @@ export namespace BlogLayout {
 		searchQuery?: string;
 		/**
 		 * Hands the page the layout's full width so landing bands paint edge to edge; each band
-		 * centres its own column. Reading pages keep their content to an `85ch` column, aligned
-		 * with the header, which spans the same width on every page.
+		 * centres its own column. Reading pages keep their content to an `85ch` column centred
+		 * under the header, which spans the same width on every page.
 		 */
 		wide?: boolean;
 		children: RemixNode;
@@ -326,7 +326,7 @@ export function BlogLayout(handle: Handle<BlogLayout.Props>) {
 						children
 					) : (
 						<div mix={[landingContainer()]}>
-							<div mix={[maxIs("85ch")]}>{children}</div>
+							<div mix={[maxIs("85ch"), mi("auto")]}>{children}</div>
 						</div>
 					)}
 					<div mix={[landingContainer()]}>
