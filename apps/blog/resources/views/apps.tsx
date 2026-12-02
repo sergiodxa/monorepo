@@ -12,6 +12,7 @@ import type { Handle, RemixNode } from "remix/component";
 
 import { flexWrap, hstack, vstack } from "@sdxc/u/layout";
 import { minIs } from "@sdxc/u/size";
+import { font, textTransform, tracking } from "@sdxc/u/typography";
 import { LinkButton } from "@sdxc/ui";
 import { AccentText, FeatureBand, LandingHeader, LandingHero } from "@sdxc/ui/landing";
 import { landingCtaChrome } from "@sdxc/ui/styles";
@@ -97,7 +98,9 @@ function Hero(handle: Handle<{ page: AppsPage }>) {
 		return (
 			<LandingHero id="top" tone="plain" spacing="compact">
 				<LandingHero.Header>
-					<LandingHeader.Eyebrow variant="quiet">{page.eyebrow}</LandingHeader.Eyebrow>
+					<LandingHeader.Eyebrow variant="quiet" mix={[font("mono"), textTransform("uppercase")]}>
+						{page.eyebrow}
+					</LandingHeader.Eyebrow>
 					<LandingHeader.Title>{accentTitle(page.heading, page.accent)}</LandingHeader.Title>
 					<LandingHeader.Description>{page.intro}</LandingHeader.Description>
 				</LandingHero.Header>
@@ -116,7 +119,8 @@ namespace AppBand {
 }
 
 /**
- * One app as a split band: platform as eyebrow, name as title, pitch and checks beside a
+ * One app as a split band, labelled like a drawing pinned up in the Workshop: its drawing
+ * number and platform as eyebrow, its name in drafting type, pitch and checks beside a
  * screenshot stage that flips sides every band by writing the media first.
  *
  * @returns The render function producing the band.
@@ -136,8 +140,16 @@ function AppBand(handle: Handle<AppBand.Props>) {
 				{mediaOnStart ? <FeatureBand.Media>{mediaFor(app, page)}</FeatureBand.Media> : null}
 				<FeatureBand.Copy>
 					<LandingHeader>
-						<LandingHeader.Eyebrow variant="quiet">{app.platform}</LandingHeader.Eyebrow>
-						<LandingHeader.Title>{app.name}</LandingHeader.Title>
+						<LandingHeader.Eyebrow
+							variant="numbered"
+							index={`DWG-${String(index + 1).padStart(2, "0")}`}
+							mix={[font("mono"), textTransform("uppercase")]}
+						>
+							{app.platform}
+						</LandingHeader.Eyebrow>
+						<LandingHeader.Title mix={[font("mono"), tracking("tight")]}>
+							{app.name}
+						</LandingHeader.Title>
 						<LandingHeader.Description>{app.blurb}</LandingHeader.Description>
 					</LandingHeader>
 					<ul>
@@ -173,6 +185,7 @@ export function AppsView() {
 				title={page.title}
 				description={page.description}
 				activePath={routes.apps.href()}
+				room="workshop"
 				wide
 			>
 				<main mix={[vstack({ gap: 0, align: "stretch" }), minIs(0)]}>

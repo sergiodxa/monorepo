@@ -105,8 +105,9 @@ export namespace BlogLayout {
 		/** The request's document assets, which the renderer hands every view. */
 		assets: DocumentAssets;
 		/**
-		 * The room page this is: it paints the room's floor behind the whole page. Every other
-		 * page still takes its palette from the room its section belongs to, or the Foyer's.
+		 * The room this page stands in: it paints the room's floor behind the whole page and
+		 * lights the room's hallway entry. Every other page takes its palette from the room its
+		 * section belongs to, or the Foyer's.
 		 */
 		room?: RoomSlug | "foyer";
 	}
@@ -203,7 +204,10 @@ export function BlogLayout(handle: Handle<BlogLayout.Props>) {
 			wide,
 		} = handle.props;
 		let navigation = navigationItems(shelvedRooms());
-		let hallwayPath = hallwayPathOf(activePath, navigation);
+		let hallwayPath =
+			room === undefined || room === "foyer"
+				? hallwayPathOf(activePath, navigation)
+				: `/${room}`;
 		let resolvedCard = resolveCard({ activePath, canonical, card, description, locale, title });
 
 		return (
