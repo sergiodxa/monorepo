@@ -266,7 +266,8 @@ namespace MalfoidStage {
 
 /**
  * Malfoid Stickers' band media: three of the pack's real stickers overlapping on a tinted
- * panel, the smug one raised in the middle, the way the pack's own landing opens.
+ * panel, the smug one raised in the middle, the way the pack's own landing opens. The panel
+ * casts the room's shadow so it lifts off whatever floor the band stands on.
  *
  * @returns The render function producing the stage.
  */
@@ -281,7 +282,12 @@ export function MalfoidStage(handle: Handle<MalfoidStage.Props>) {
 					bg("neutral.tint"),
 					is("full"),
 					p(4),
-					raw({ margin: 0, borderRadius: "2rem", paddingBlockStart: "3rem" }),
+					raw({
+						margin: 0,
+						borderRadius: "2rem",
+						paddingBlockStart: "3rem",
+						boxShadow: "var(--room-shadow)",
+					}),
 				]}
 			>
 				{(

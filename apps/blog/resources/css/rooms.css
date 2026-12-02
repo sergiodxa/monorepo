@@ -490,3 +490,17 @@
 		--ui-highlight-keyword: var(--ui-color-brand-800);
 	}
 }
+
+/*
+ * Text written on a room's grid paper: a line of body text fills one square and a title a
+ * whole number of them, so once the grid rhythm pads a block's first baseline onto a line,
+ * every later line lands on one too. Unlayered, so it holds over a component's own leading.
+ */
+[data-grid-line="title"] {
+	line-height: round(up, 1.1em, 24px);
+}
+
+[data-grid-line="text"] {
+	font-size: 1.125rem;
+	line-height: 24px;
+}

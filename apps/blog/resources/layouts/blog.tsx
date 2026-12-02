@@ -205,9 +205,7 @@ export function BlogLayout(handle: Handle<BlogLayout.Props>) {
 		} = handle.props;
 		let navigation = navigationItems(shelvedRooms());
 		let hallwayPath =
-			room === undefined || room === "foyer"
-				? hallwayPathOf(activePath, navigation)
-				: `/${room}`;
+			room === undefined || room === "foyer" ? hallwayPathOf(activePath, navigation) : `/${room}`;
 		let resolvedCard = resolveCard({ activePath, canonical, card, description, locale, title });
 
 		return (
@@ -240,6 +238,7 @@ export function BlogLayout(handle: Handle<BlogLayout.Props>) {
 				]}
 			>
 				<div
+					data-room-floor={room ? "" : undefined}
 					mix={[
 						is("100%"),
 						pbs(8),

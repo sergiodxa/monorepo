@@ -10,6 +10,7 @@
 import type { DocumentAssets } from "@sdxc/assets-middleware";
 import type { Handle, RemixNode } from "remix/component";
 
+import { raw } from "@sdxc/u/general";
 import { flexWrap, hstack, vstack } from "@sdxc/u/layout";
 import { minIs } from "@sdxc/u/size";
 import { font, textTransform, tracking } from "@sdxc/u/typography";
@@ -19,6 +20,7 @@ import { landingCtaChrome } from "@sdxc/ui/styles";
 
 import type { AppsPage } from "~/app/services/apps-page";
 
+import { GridRhythm } from "~/resources/components/house/grid-rhythm";
 import { BlogLayout } from "~/resources/layouts/blog";
 import {
 	EncoreStage,
@@ -101,8 +103,10 @@ function Hero(handle: Handle<{ page: AppsPage }>) {
 					<LandingHeader.Eyebrow variant="quiet" mix={[font("mono"), textTransform("uppercase")]}>
 						{page.eyebrow}
 					</LandingHeader.Eyebrow>
-					<LandingHeader.Title>{accentTitle(page.heading, page.accent)}</LandingHeader.Title>
-					<LandingHeader.Description>{page.intro}</LandingHeader.Description>
+					<LandingHeader.Title data-grid-line="title">
+						{accentTitle(page.heading, page.accent)}
+					</LandingHeader.Title>
+					<LandingHeader.Description data-grid-line="text">{page.intro}</LandingHeader.Description>
 				</LandingHero.Header>
 			</LandingHero>
 		);
@@ -113,15 +117,16 @@ namespace AppBand {
 	export interface Props {
 		app: AppsPage.App;
 		page: AppsPage;
-		/** Zero-based index in the showcase, used to alternate media side and tone. */
+		/** Zero-based index in the showcase, which numbers the drawing and alternates its side. */
 		index: number;
 	}
 }
 
 /**
  * One app as a split band, labelled like a drawing pinned up in the Workshop: its drawing
- * number and platform as eyebrow, its name in drafting type, pitch and checks beside a
- * screenshot stage that flips sides every band by writing the media first.
+ * number and platform as a solid label over the grid, its name in drafting type, pitch and checks beside a
+ * screenshot stage that flips sides every band by writing the media first. Every band is
+ * plain, so the Workshop's grid floor runs unbroken down the page.
  *
  * @returns The render function producing the band.
  */
@@ -131,30 +136,31 @@ function AppBand(handle: Handle<AppBand.Props>) {
 		let mediaOnStart = index % 2 === 1;
 
 		return (
-			<FeatureBand
-				id={app.id}
-				layout="split"
-				lean={mediaOnStart ? "copy" : "media"}
-				tone={index % 2 === 0 ? "plain" : "tinted"}
-			>
+			<FeatureBand id={app.id} layout="split" lean={mediaOnStart ? "copy" : "media"} tone="plain">
 				{mediaOnStart ? <FeatureBand.Media>{mediaFor(app, page)}</FeatureBand.Media> : null}
-				<FeatureBand.Copy>
+				<FeatureBand.Copy data-grid-column="">
 					<LandingHeader>
 						<LandingHeader.Eyebrow
 							variant="numbered"
 							index={`DWG-${String(index + 1).padStart(2, "0")}`}
-							mix={[font("mono"), textTransform("uppercase")]}
+							mix={[
+								font("mono"),
+								textTransform("uppercase"),
+								raw({ backgroundColor: "var(--ui-neutral-bg-tint)" }),
+							]}
 						>
 							{app.platform}
 						</LandingHeader.Eyebrow>
-						<LandingHeader.Title mix={[font("mono"), tracking("tight")]}>
+						<LandingHeader.Title data-grid-line="title" mix={[font("mono"), tracking("tight")]}>
 							{app.name}
 						</LandingHeader.Title>
-						<LandingHeader.Description>{app.blurb}</LandingHeader.Description>
+						<LandingHeader.Description data-grid-line="text">{app.blurb}</LandingHeader.Description>
 					</LandingHeader>
 					<ul>
 						{app.highlights.map((highlight) => (
-							<li key={highlight}>{highlight}</li>
+							<li key={highlight} data-grid-line="text">
+								{highlight}
+							</li>
 						))}
 					</ul>
 					<span mix={[hstack({ gap: 3, align: "center" }), flexWrap("wrap")]}>
@@ -189,6 +195,7 @@ export function AppsView() {
 				wide
 			>
 				<main mix={[vstack({ gap: 0, align: "stretch" }), minIs(0)]}>
+					<GridRhythm step={24} />
 					<Hero page={page} />
 					{page.apps.map((app, index) => (
 						<AppBand key={app.id} app={app} page={page} index={index} />
