@@ -232,6 +232,8 @@ function writeInline(node: Markdown.Inline, dialect: Dialect, budget: Budget): s
 			return dialect.escape(spend(node.value, budget));
 		case "inlineHtml":
 			return dialect.escape(spend(node.value, budget));
+		case "crossReference":
+			return dialect.escape(spend(node.written, budget));
 		case "inlineCode": {
 			let value = spend(node.value, budget);
 			return value === "" ? "" : dialect.code(value);
