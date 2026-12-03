@@ -199,7 +199,7 @@ export function visit(
 export function idsIn(nodes: readonly Markdown.Node[]): string[] {
 	let ids: string[] = [];
 	visit(nodes, (node) => {
-		if ("attributes" in node && typeof node.attributes.id === "string")
+		if ("attributes" in node && typeof node.attributes?.id === "string")
 			ids.push(node.attributes.id);
 	});
 	return ids;
