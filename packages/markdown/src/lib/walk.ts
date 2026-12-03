@@ -57,6 +57,7 @@ const INLINE_TYPES = new Set<string>([
 	"inlineHtml",
 	"footnoteReference",
 	"variable",
+	"crossReference",
 	"comment",
 	"element",
 	"tag",

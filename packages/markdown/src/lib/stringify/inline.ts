@@ -123,6 +123,8 @@ function stringifyInline(
 			return `[^${node.identifier}]`;
 		case "variable":
 			return `{% $${node.name} %}`;
+		case "crossReference":
+			return node.written;
 		case "tag":
 		case "element":
 			return writeTag(node, context);

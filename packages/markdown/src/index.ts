@@ -35,14 +35,20 @@ export class Markdown {
 	 * @returns The validated frontmatter and the parsed document
 	 * @example Markdown.parse(source, { frontmatter: Frontmatter })
 	 */
-	static parse<Schema extends StandardSchemaV1>(
+	static parse<
+		Schema extends StandardSchemaV1,
+		const Syntax extends readonly Markdown.CrossReferenceSyntax[] = [],
+	>(
 		source: string,
-		options: Markdown.Options<Schema> & { frontmatter: Schema },
-	): Result<Markdown.Parsed<StandardSchemaV1.InferOutput<Schema>>, Markdown.ParseError>;
-	static parse(
+		options: Markdown.Options<Schema> & { frontmatter: Schema; crossReferences?: Syntax },
+	): Result<
+		Markdown.Parsed<StandardSchemaV1.InferOutput<Schema>, Markdown.CrossReferenceOf<Syntax>>,
+		Markdown.ParseError
+	>;
+	static parse<const Syntax extends readonly Markdown.CrossReferenceSyntax[] = []>(
 		source: string,
-		options?: Markdown.Options,
-	): Result<Markdown.Parsed<unknown>, Markdown.ParseError>;
+		options?: Markdown.Options & { crossReferences?: Syntax },
+	): Result<Markdown.Parsed<unknown, Markdown.CrossReferenceOf<Syntax>>, Markdown.ParseError>;
 	static parse(
 		source: string,
 		options: Markdown.Options = {},
@@ -323,6 +329,11 @@ export namespace Markdown {
 		type: "link";
 		href: string;
 		title?: string;
+		/**
+		 * Extra attributes for the `<a>`, such as `rel` or `target`, which a visitor sets and
+		 * the renderers write as an allowlisted element's. `stringify` has no syntax for them.
+		 */
+		attributes?: Attributes;
 		children: Inline[];
 		position: Position;
 	}
@@ -332,6 +343,11 @@ export namespace Markdown {
 		type: "image";
 		src: string;
 		title?: string;
+		/**
+		 * Extra attributes for the `<img>`, such as `width` or `loading`, which a visitor sets
+		 * and the renderers write as an allowlisted element's. `stringify` has no syntax for them.
+		 */
+		attributes?: Attributes;
 		children: Inline[];
 		position: Position;
 	}
@@ -370,6 +386,73 @@ export namespace Markdown {
 		name: string;
 		position: Position;
 	}
+
+	/**
+	 * A reference such as `#123`, `!42`, `@user` or `ENG-381` that one of
+	 * {@link Options.crossReferences} recognized. `written` is the source text, which
+	 * every renderer draws until a visitor turns the node into a link.
+	 */
+	export interface CrossReference {
+		type: "crossReference";
+		/** The `source` of the syntax that matched, such as `"gitlab"`. */
+		source: string;
+		kind: string;
+		written: string;
+		/** What the syntax read from the match, such as `{ project: "acme/app", number: 42 }`. */
+		fields: Record<string, string | number>;
+		position: Position;
+	}
+
+	/**
+	 * One family of references, as `github()`, `gitlab()` and `linear()` build them.
+	 * The parser runs `pattern` over prose, outside code, links and image text, and
+	 * `read` turns each match into a reference or rejects it.
+	 *
+	 * @template Source - The name the syntax gives its references
+	 * @template Found - The kinds it reads, each with its fields
+	 */
+	export interface CrossReferenceSyntax<
+		Source extends string = string,
+		Found extends CrossReferenceFound = CrossReferenceFound,
+	> {
+		source: Source;
+		kinds: readonly Found["kind"][];
+		/**
+		 * A global pattern, run over the text with the character before it prefixed and
+		 * `lastIndex` past that character, so a lookbehind sees across node boundaries.
+		 */
+		pattern: RegExp;
+		/**
+		 * A cheap test every match passes, such as `/[#@]/`; text it rejects skips `pattern`,
+		 * which keeps prose without references from paying for a complex pattern.
+		 */
+		hint?: RegExp;
+		/** @returns The reference a match names, or `undefined` to leave the match as text */
+		read(match: RegExpExecArray): Found | undefined;
+		/** The URL a reference links to when the caller gives none; `undefined` keeps it as text. */
+		href?(reference: Found): string | undefined;
+	}
+
+	/**
+	 * What a syntax reads from one match: its kind, beside the string or number fields
+	 * that identify it. A field left `undefined` is dropped from the node.
+	 */
+	export interface CrossReferenceFound {
+		kind: string;
+	}
+
+	/**
+	 * A reference as a caller reads it, typed from the syntaxes that can produce it:
+	 * its kind's fields beside `source`, `kind`, `written` and `position`.
+	 *
+	 * @template Syntax - The syntaxes passed to {@link Options.crossReferences}
+	 */
+	export type CrossReferenceOf<Syntax extends readonly CrossReferenceSyntax[]> =
+		Syntax[number] extends infer Each
+			? Each extends CrossReferenceSyntax<infer Source, infer Found>
+				? Found & { source: Source; written: string; position: Position }
+				: never
+			: never;
 
 	/**
 	 * An HTML element the document's allowlist opted into. Its `children` say whether
@@ -429,6 +512,7 @@ export namespace Markdown {
 		| InlineHtml
 		| FootnoteReference
 		| Variable
+		| CrossReference
 		| Comment
 		| Element
 		| Tag;
@@ -462,6 +546,11 @@ export namespace Markdown {
 		 * script URL is refused even here. A tag of the same name takes precedence.
 		 */
 		html?: { [Name in HtmlElement]?: readonly string[] };
+		/**
+		 * The reference syntaxes to recognize in prose. A match becomes a `crossReference`
+		 * node and is listed in the parse result; an earlier syntax wins where two overlap.
+		 */
+		crossReferences?: readonly CrossReferenceSyntax[];
 	}
 
 	export interface StringifyOptions {
@@ -469,9 +558,11 @@ export namespace Markdown {
 		frontmatter?: unknown;
 	}
 
-	export interface Parsed<FM> {
+	export interface Parsed<FM, Reference = CrossReferenceOf<readonly CrossReferenceSyntax[]>> {
 		frontmatter: FM;
 		document: Document;
+		/** Every reference the document holds, in source order, for a lookup ahead of the walk. */
+		crossReferences: Reference[];
 	}
 
 	export interface Frontmatter<FM> {

@@ -107,6 +107,9 @@ const CASES: Case[] = [
 	{ name: "many reference definitions and uses", source: manyReferences() },
 	{ name: "one paragraph of many lines", source: "a\n".repeat(PARAGRAPH_LINES) },
 	{ name: "a long link label", source: `[${"a".repeat(RUN_LENGTH)}](/u)` },
+	{ name: "a long run of spaces inside a line", source: `a${" ".repeat(RUN_LENGTH)}b` },
+	{ name: "a long run of spaces inside a heading", source: `# a${" ".repeat(RUN_LENGTH)}b` },
+	{ name: "a long run of tabs inside a list item", source: `- a${"\t".repeat(RUN_LENGTH)}b` },
 	{ name: "a long autolink", source: `<http://example.com/${"a".repeat(RUN_LENGTH)}>` },
 ];
 

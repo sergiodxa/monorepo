@@ -19,30 +19,28 @@ export interface Line {
 	offset: number;
 }
 
-/** Every terminator CommonMark recognizes, so a file written on any platform splits the same. */
-const LINE_BREAK = /\r\n|\n|\r/g;
-
 /**
- * Cuts the body into lines, mapping each back to the whole file. A final
- * terminator ends the last line rather than opening an empty one, which is what
- * keeps a file that ends in a newline from growing a trailing blank line.
+ * Cuts the body into lines at `\n`, `\r` and `\r\n`, mapping each back to the whole
+ * file. A final terminator ends the last line rather than opening an empty one, so a
+ * file that ends in a newline grows no trailing blank line.
  *
  * @param source - The whole file
  * @param start - Where the body begins, which is past any frontmatter block
  * @returns The body's lines, in source order
  */
 export function splitLines(source: string, start: Markdown.Point): Line[] {
-	let body = source.slice(start.offset).replace(/\0/g, "�");
+	let body = source.slice(start.offset);
+	if (body.includes("\0")) body = body.replaceAll("\0", "\uFFFD");
+
 	let lines: Line[] = [];
 	let index = 0;
-	let match: RegExpExecArray | null;
+	for (let cursor = 0; cursor < body.length; cursor++) {
+		let code = body.charCodeAt(cursor);
+		if (code !== 10 && code !== 13) continue;
 
-	LINE_BREAK.lastIndex = 0;
-
-	while ((match = LINE_BREAK.exec(body)) !== null) {
-		lines.push(makeLine(body.slice(index, match.index), lines.length, index, start));
-		index = match.index + match[0].length;
-		LINE_BREAK.lastIndex = index;
+		lines.push(makeLine(body.slice(index, cursor), lines.length, index, start));
+		if (code === 13 && body.charCodeAt(cursor + 1) === 10) cursor += 1;
+		index = cursor + 1;
 	}
 
 	if (index < body.length) lines.push(makeLine(body.slice(index), lines.length, index, start));

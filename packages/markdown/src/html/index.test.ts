@@ -195,6 +195,9 @@ describe("toHTML", () => {
 
 			expect(toHTML(code)).toContain('data-path="app/index.ts"');
 			expect(toHTML(code)).toContain('data-title="Entry"');
+			expect(toHTML(code)).toContain(
+				'<header class="md-code-header"><span class="md-code-title">Entry</span><span class="md-code-path">app/index.ts</span></header><code',
+			);
 		});
 
 		test("escapes the source of a fence nobody painted", () => {
@@ -240,6 +243,48 @@ describe("toHTML", () => {
 			} as unknown as MarkdownTypes.Code;
 
 			expect(toHTML(code)).toContain(">let a</code>");
+		});
+
+		test("draws painted lines as rows carrying their number, highlight and diff mark", () => {
+			let code = {
+				type: "code",
+				language: "ts",
+				content: "+let a\nb\n",
+				attributes: {},
+				position: position(),
+				tokens: [],
+				lines: [
+					{
+						tokens: [
+							{ type: "keyword", value: "let" },
+							{ type: "plain", value: " a" },
+						],
+						number: 1,
+						diff: "added",
+					},
+					{ tokens: [{ type: "plain", value: "b" }], number: 2, highlighted: true },
+				],
+			} as MarkdownTypes.Code;
+
+			expect(toHTML(code)).toBe(
+				'<pre class="md-code language-ts"><code class="language-ts">' +
+					'<span class="md-code-line" data-line="1" data-diff="added"><span class="token keyword">let</span> a</span>\n' +
+					'<span class="md-code-line" data-line="2" data-highlighted>b</span>\n</code></pre>',
+			);
+		});
+
+		test("draws the runs when a painted line is malformed", () => {
+			let code = {
+				type: "code",
+				language: "ts",
+				content: "let a",
+				attributes: {},
+				position: position(),
+				tokens: [{ type: "plain", value: "let a" }],
+				lines: [{ tokens: "painted" }],
+			} as unknown as MarkdownTypes.Code;
+
+			expect(toHTML(code)).toContain('<code class="language-ts">let a</code>');
 		});
 	});
 
@@ -431,6 +476,40 @@ describe("toHTML", () => {
 			};
 
 			expect(toHTML(image)).toBe('<img src="/chart.png" alt="Requests over time" title="Chart" />');
+		});
+
+		test("writes a link's and an image's attributes beside the fields they carry", () => {
+			let link: MarkdownTypes.Link = {
+				type: "link",
+				href: "https://example.com",
+				attributes: { rel: "noopener", target: "_blank", download: true, hidden: false },
+				children: [text("docs")],
+				position: position(),
+			};
+			let image: MarkdownTypes.Image = {
+				type: "image",
+				src: "/chart.png",
+				attributes: { width: 640, loading: "lazy" },
+				children: [text("Chart")],
+				position: position(),
+			};
+
+			expect(toHTML(link)).toBe(
+				'<a href="https://example.com" rel="noopener" target="_blank" download>docs</a>',
+			);
+			expect(toHTML(image)).toBe('<img src="/chart.png" alt="Chart" width="640" loading="lazy" />');
+		});
+
+		test("refuses handlers and keeps the node's own fields over its attributes", () => {
+			let link: MarkdownTypes.Link = {
+				type: "link",
+				href: "/safe",
+				attributes: { href: "/other", onclick: "steal()" },
+				children: [text("go")],
+				position: position(),
+			};
+
+			expect(toHTML(link)).toBe('<a href="/safe">go</a>');
 		});
 
 		test("renders the two breaks as the whitespace each stands for", () => {

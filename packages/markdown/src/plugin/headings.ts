@@ -1,7 +1,7 @@
 /**
  * A `Markdown.walk` visitor that gives every heading a unique `id` — the author's own,
- * or a GitHub-compatible slug of its text — and a table of contents read back from the
- * walked document, so in-page links and navigation agree on one set of anchors.
+ * or a GitHub-compatible slug of its text — and optionally a link to it, plus a table of
+ * contents read back from the walked document, so links and navigation share one set of ids.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -29,6 +29,35 @@ export interface HeadingsOptions {
 	 * suffix. GitHub's slug keeps `#fragment` links copied from GitHub working.
 	 */
 	slug?: (text: string) => string;
+	/**
+	 * Adds a link to the heading's own `#id` to every heading of a chosen level that has
+	 * one; `true` uses the defaults. Walking an anchored document again adds no second link.
+	 */
+	anchor?: boolean | HeadingAnchorOptions;
+}
+
+/** How the self-link a heading carries is placed, labelled and drawn. */
+export interface HeadingAnchorOptions {
+	/**
+	 * `"append"` and `"prepend"` put a link after or before the heading's text; `"wrap"`
+	 * makes the heading's text itself the link.
+	 * @default "append"
+	 */
+	position?: "append" | "prepend" | "wrap";
+	/** The link's `class`, for a stylesheet to show it on hover. */
+	class?: string;
+	/**
+	 * The link's `aria-label`, from the heading's plain text, so a screen reader announces
+	 * the target instead of the symbol. A wrapping link reads as the heading text and
+	 * carries a label only when this is given.
+	 * @default (text) => `Link to ${text}`
+	 */
+	label?: (text: string) => string;
+	/**
+	 * What an appended or prepended link shows, as text or as inline nodes.
+	 * @default "#"
+	 */
+	content?: string | Markdown.Inline[];
 }
 
 /** Which headings a table of contents lists. */
@@ -59,6 +88,7 @@ export interface TableOfContentsEntry {
 export function headings(options: HeadingsOptions = {}) {
 	let levels = new Set(options.levels ?? ALL_LEVELS);
 	let toSlug = options.slug ?? githubSlug;
+	let anchor = resolveAnchor(options.anchor);
 	let slugger = new Slugger();
 
 	/**
@@ -79,19 +109,21 @@ export function headings(options: HeadingsOptions = {}) {
 			return undefined;
 		},
 		/**
-		 * A heading of a chosen level with no `id` gains one; a heading carrying any `id`,
-		 * a variable included, is handed back untouched.
+		 * A heading of a chosen level with no `id` gains one, and with `anchor` a link to it.
+		 * An author's string `id` is kept, and a variable `id` hands the heading back untouched.
 		 */
 		heading(node) {
 			if (typeof node.attributes.id === "string") {
 				slugger.reserve(node.attributes.id);
-				return undefined;
+				if (!levels.has(node.level)) return undefined;
+				return anchored(node, node.attributes.id, anchor);
 			}
 			if (node.attributes.id !== undefined || !levels.has(node.level)) return undefined;
 
 			let id = claim(node);
 			if (id === undefined) return undefined;
-			return { ...node, attributes: { ...node.attributes, id } };
+			let named = { ...node, attributes: { ...node.attributes, id } };
+			return anchored(named, id, anchor) ?? named;
 		},
 	} satisfies Markdown.Visitor;
 }
@@ -120,7 +152,7 @@ export function tableOfContents(
 
 		let entry: TableOfContentsEntry = {
 			id,
-			text: toPlainText(heading),
+			text: headingText(heading),
 			level: heading.level,
 			children: [],
 		};
@@ -135,6 +167,83 @@ export function tableOfContents(
 	return root;
 }
 
+/** The anchor options with every default filled in, or `undefined` when anchors are off. */
+interface ResolvedAnchor {
+	position: NonNullable<HeadingAnchorOptions["position"]>;
+	class: string | undefined;
+	label: ((text: string) => string) | undefined;
+	content: string | Markdown.Inline[];
+}
+
+/** Fills in the anchor defaults; a wrapping link keeps a label only when the caller wrote one. */
+function resolveAnchor(option: HeadingsOptions["anchor"]): ResolvedAnchor | undefined {
+	if (option === undefined || option === false) return undefined;
+	let given = option === true ? {} : option;
+	let position = given.position ?? "append";
+	return {
+		position,
+		class: given.class,
+		label: given.label ?? (position === "wrap" ? undefined : (text) => `Link to ${text}`),
+		content: given.content ?? "#",
+	};
+}
+
+/**
+ * The heading with its self-link added, or `undefined` when anchors are off or a direct
+ * child already links to `#id`, which is what keeps a second walk from adding another.
+ */
+function anchored(
+	heading: Markdown.Heading,
+	id: string,
+	anchor: ResolvedAnchor | undefined,
+): Markdown.Heading | undefined {
+	if (anchor === undefined) return undefined;
+	if (heading.children.some((child) => isAnchor(child, id))) return undefined;
+
+	let attributes: Markdown.Attributes = {};
+	if (anchor.class !== undefined) attributes.class = anchor.class;
+	if (anchor.label !== undefined) attributes["aria-label"] = anchor.label(toPlainText(heading));
+
+	/** The self-link around the given content. */
+	function link(children: Markdown.Inline[]): Markdown.Link {
+		return { type: "link", href: `#${id}`, attributes, children, position: heading.position };
+	}
+
+	if (anchor.position === "wrap") return { ...heading, children: [link(heading.children)] };
+
+	let content: Markdown.Inline[] =
+		typeof anchor.content === "string"
+			? [{ type: "text", value: anchor.content, position: heading.position }]
+			: anchor.content;
+	let children =
+		anchor.position === "prepend"
+			? [link(content), ...heading.children]
+			: [...heading.children, link(content)];
+	return { ...heading, children };
+}
+
+/** A link pointing at the heading's own id, which is the link `anchor` adds. */
+function isAnchor(node: Markdown.Inline, id: string): node is Markdown.Link {
+	return node.type === "link" && node.href === `#${id}`;
+}
+
+/**
+ * A heading's plain text with its self-link's symbol left out: a link standing beside
+ * the text drops out, and a link wrapping the whole heading reads as the text it wraps.
+ */
+function headingText(heading: Markdown.Heading): string {
+	let id = heading.attributes.id;
+	if (typeof id !== "string") return toPlainText(heading);
+
+	let [only] = heading.children;
+	if (heading.children.length === 1 && only !== undefined && isAnchor(only, id)) {
+		return toPlainText(heading);
+	}
+
+	let children = heading.children.filter((child) => !isAnchor(child, id));
+	return toPlainText({ ...heading, children });
+}
+
 /**
  * Every id an author wrote on any node under this one, since an id is unique across the
  * page whichever block carries it.
@@ -142,7 +251,7 @@ export function tableOfContents(
  * @yields Each explicit string id, depth first
  */
 function* explicitIds(node: Markdown.Node): Generator<string> {
-	if ("attributes" in node && typeof node.attributes.id === "string") yield node.attributes.id;
+	if ("attributes" in node && typeof node.attributes?.id === "string") yield node.attributes.id;
 	if (!("children" in node)) return;
 	for (let child of node.children) yield* explicitIds(child);
 }

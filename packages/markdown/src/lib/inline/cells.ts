@@ -90,12 +90,23 @@ export class Cells {
 	 * @returns The nodes taken, in source order
 	 */
 	extract(from: Cell | null, to: Cell | null): Markdown.Inline[] {
-		let taken: Markdown.Inline[] = [];
+		return this.extractCells(from, to).map((cell) => cell.node);
+	}
+
+	/**
+	 * {@link Cells.extract}, keeping each node's cell, so a caller still reads its span.
+	 *
+	 * @param from - The first cell to take, or `null` to take nothing
+	 * @param to - The cell to stop before, or `null` to take the rest
+	 * @returns The cells taken, in source order
+	 */
+	extractCells(from: Cell | null, to: Cell | null): Cell[] {
+		let taken: Cell[] = [];
 		let cursor = from;
 
 		while (cursor && cursor !== to) {
 			let next = cursor.next;
-			taken.push(cursor.node);
+			taken.push(cursor);
 			this.remove(cursor);
 			cursor = next;
 		}
@@ -105,10 +116,15 @@ export class Cells {
 
 	/** @returns Every node still in the list, in source order */
 	toArray(): Markdown.Inline[] {
-		let nodes: Markdown.Inline[] = [];
+		return this.toCells().map((cell) => cell.node);
+	}
 
-		for (let cursor = this.#head; cursor; cursor = cursor.next) nodes.push(cursor.node);
+	/** @returns Every cell still in the list, in source order */
+	toCells(): Cell[] {
+		let cells: Cell[] = [];
 
-		return nodes;
+		for (let cursor = this.#head; cursor; cursor = cursor.next) cells.push(cursor);
+
+		return cells;
 	}
 }

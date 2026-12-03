@@ -44,6 +44,9 @@ function inlineText(node: Markdown.Node, options: ResolvedOptions): string {
 		case "inlineCode":
 			return node.value;
 
+		case "crossReference":
+			return node.written;
+
 		case "code":
 			return options.code ? node.content : "";
 

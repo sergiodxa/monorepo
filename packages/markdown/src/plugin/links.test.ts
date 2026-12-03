@@ -147,6 +147,49 @@ describe("links", () => {
 		expect(unwrap(Markdown.walk(document, links({ base: BASE })))).toBe(document);
 	});
 
+	test("marks a link to another host as external, leaving the site's own alone", () => {
+		let document = parse("[a](https://other.com/x) [b](/docs/b) [c](https://example.com/c)");
+		let walked = unwrap(
+			Markdown.walk(
+				document,
+				links({ base: "https://example.com/", external: { target: "_blank" } }),
+			),
+		);
+		let paragraph = walked.children[0] as MarkdownTypes.Paragraph;
+		let linked = paragraph.children.filter((node) => node.type === "link");
+
+		expect(linked.map((node) => node.attributes)).toEqual([
+			{ rel: "noopener noreferrer", target: "_blank" },
+			undefined,
+			undefined,
+		]);
+	});
+
+	test("treats every http link as external when there is no base", () => {
+		let walked = unwrap(
+			Markdown.walk(parse("[a](https://other.com) [m](mailto:a@b.co)"), links({ external: true })),
+		);
+		let paragraph = walked.children[0] as MarkdownTypes.Paragraph;
+		let linked = paragraph.children.filter((node) => node.type === "link");
+
+		expect(linked.map((node) => node.attributes?.rel)).toEqual(["noopener noreferrer", undefined]);
+	});
+
+	test("joins the rel a link already has and takes the caller's own rule", () => {
+		let link: MarkdownTypes.Link = {
+			type: "link",
+			href: "https://partner.com",
+			attributes: { rel: "sponsored" },
+			children: [],
+			position: parse("x").position,
+		};
+		let visitor = links({
+			external: { rel: ["nofollow"], isExternal: (url) => url.host === "partner.com" },
+		});
+
+		expect(unwrap(Markdown.walk(link, visitor)).attributes).toEqual({ rel: "sponsored nofollow" });
+	});
+
 	test("fails the walk at the link when the base is no absolute URL", () => {
 		let result = Markdown.walk(parse("text\n\n[x](./a.md)"), links({ base: "/docs/" }));
 

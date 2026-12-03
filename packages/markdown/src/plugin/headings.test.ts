@@ -1,17 +1,20 @@
 /**
  * Checks the heading plugin: the ids the visitor gives headings, author ids kept and
- * reserved wherever they stand, de-duplication, the level filter and a custom slug,
- * and the table of contents read back from a walked document.
+ * reserved wherever they stand, de-duplication, the level filter, a custom slug, the
+ * self-link anchors, and the table of contents read back from a walked document.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 import { unwrap } from "@sdxc/result";
+import { renderToString } from "remix/component/server";
 import { describe, expect, test } from "vitest";
 
 import type { Markdown as MarkdownTypes } from "../index.js";
 
+import { toHTML } from "../html/index.js";
 import { Markdown } from "../index.js";
+import { toRemix } from "../remix/index.js";
 
 import { headings, tableOfContents } from "./headings.js";
 
@@ -119,6 +122,141 @@ describe("headings", () => {
 		expect(unwrap(Markdown.walk(document, visitor)).children[0]).toMatchObject({
 			attributes: { id: "usage" },
 		});
+	});
+});
+
+describe("headings anchor", () => {
+	/**
+	 * @param source - The markdown to read
+	 * @param anchor - The anchor option to walk with
+	 * @returns The first block of the walked document
+	 */
+	function first(
+		source: string,
+		anchor: NonNullable<Parameters<typeof headings>[0]>["anchor"] = true,
+	): MarkdownTypes.Block | undefined {
+		return unwrap(Markdown.walk(parse(source), headings({ anchor }))).children[0];
+	}
+
+	test("appends a labelled # link to the heading's id by default", () => {
+		expect(first("## Getting *Started*")).toMatchObject({
+			attributes: { id: "getting-started" },
+			children: [
+				{ type: "text", value: "Getting " },
+				{ type: "emphasis" },
+				{
+					type: "link",
+					href: "#getting-started",
+					attributes: { "aria-label": "Link to Getting Started" },
+					children: [{ type: "text", value: "#" }],
+				},
+			],
+		});
+	});
+
+	test("prepends a link with a class, a label and content of the caller's own", () => {
+		let heading = first("## Usage", {
+			position: "prepend",
+			class: "anchor",
+			label: (text) => `Permalink: ${text}`,
+			content: "¶",
+		});
+
+		expect(heading).toMatchObject({
+			children: [
+				{
+					type: "link",
+					href: "#usage",
+					attributes: { class: "anchor", "aria-label": "Permalink: Usage" },
+					children: [{ value: "¶" }],
+				},
+				{ type: "text", value: "Usage" },
+			],
+		});
+	});
+
+	test("wraps the heading's text in the link, with no label unless one is given", () => {
+		let heading = first("## Usage `walk`", { position: "wrap" });
+
+		expect(heading).toMatchObject({
+			children: [
+				{
+					type: "link",
+					href: "#usage-walk",
+					children: [{ type: "text" }, { type: "inlineCode" }],
+				},
+			],
+		});
+		expect(heading).not.toHaveProperty(["children", 0, "attributes", "aria-label"]);
+	});
+
+	test("anchors an author id, and skips headings outside the chosen levels", () => {
+		let walked = unwrap(
+			Markdown.walk(
+				parse("# Title\n\n## Install {% #setup %}"),
+				headings({ levels: [2], anchor: true }),
+			),
+		);
+
+		expect(walked.children[0]).toMatchObject({ children: [{ type: "text" }] });
+		expect(walked.children[0]).toHaveProperty("children.length", 1);
+		expect(walked.children[1]).toMatchObject({
+			children: [{ type: "text" }, { type: "link", href: "#setup" }],
+		});
+	});
+
+	test("adds no anchor to a heading with no id", () => {
+		expect(first("## !!!")).toMatchObject({ children: [{ type: "text", value: "!!!" }] });
+	});
+
+	test("adds no second anchor when the document is walked again", () => {
+		for (let position of ["append", "prepend", "wrap"] as const) {
+			let visitor = headings({ anchor: { position } });
+			let once = unwrap(Markdown.walk(parse("## Usage"), visitor));
+			let twice = unwrap(Markdown.walk(once, visitor));
+
+			expect(twice).toEqual(once);
+			expect(twice.children[0]).toBe(once.children[0]);
+		}
+	});
+
+	test("keeps the anchor out of the table of contents", () => {
+		for (let position of ["append", "prepend", "wrap"] as const) {
+			let walked = unwrap(
+				Markdown.walk(parse("## Install\n\n### npm"), headings({ anchor: { position } })),
+			);
+
+			expect(tableOfContents(walked)).toEqual([
+				{
+					id: "install",
+					text: "Install",
+					level: 2,
+					children: [{ id: "npm", text: "npm", level: 3, children: [] }],
+				},
+			]);
+		}
+	});
+
+	test("renders the anchor with its attributes in HTML", () => {
+		let walked = unwrap(
+			Markdown.walk(parse("## Usage"), headings({ anchor: { class: "anchor" } })),
+		);
+
+		expect(toHTML(walked)).toBe(
+			'<h2 id="usage">Usage<a href="#usage" class="anchor" aria-label="Link to Usage">#</a></h2>',
+		);
+	});
+
+	test("renders the anchor with its attributes through Remix", async () => {
+		let walked = unwrap(
+			Markdown.walk(parse("## Usage"), headings({ anchor: { class: "anchor" } })),
+		);
+		let html = await renderToString(toRemix(walked, { unstyled: true }));
+
+		expect(html).toMatch(/<h2[^>]*id="usage"[^>]*>Usage<a [^>]*>#<\/a><\/h2>/);
+		expect(html).toContain('href="#usage"');
+		expect(html).toContain('class="anchor"');
+		expect(html).toContain('aria-label="Link to Usage"');
 	});
 });
 

@@ -13,9 +13,11 @@ import { failure, success } from "@sdxc/result";
 
 import type { Markdown } from "../index.js";
 
+import type { CrossReferenceState } from "./cross-references.js";
 import type { ElementShape } from "./elements.js";
 
 import { holdsVariable } from "./attributes.js";
+import { crossReferenceState } from "./cross-references.js";
 import { allowsAttribute, elementShape, isSafeAttributeValue } from "./elements.js";
 import { MarkdownParseError } from "./errors.js";
 
@@ -37,6 +39,8 @@ export interface ResolvedElement {
 /** What both parsing phases read, with every default already applied. */
 export interface ResolvedOptions {
 	tags: Map<string, ResolvedTag>;
+	/** Present when the caller registered reference syntaxes, and fresh for every parse. */
+	crossReferences?: CrossReferenceState;
 }
 
 /**
@@ -68,7 +72,8 @@ export function resolveOptions(options: Markdown.Options): ResolvedOptions {
 		});
 	}
 
-	return { tags };
+	let crossReferences = crossReferenceState(options.crossReferences);
+	return crossReferences ? { tags, crossReferences } : { tags };
 }
 
 /**

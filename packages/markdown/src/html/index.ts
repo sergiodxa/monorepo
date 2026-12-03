@@ -7,8 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 import type { Markdown } from "../index.js";
+import type { CodeLine, CodeToken } from "../lib/painted-code.js";
 
 import { elementShape, holdsBlocks, isSafeAttributeValue } from "../lib/elements.js";
+import { codeLines, codeTokens } from "../lib/painted-code.js";
 import { attributeText } from "../lib/stringify/attributes.js";
 
 /** Builds the markup for one registered tag, given its children already rendered. */
@@ -49,6 +51,7 @@ interface Context {
 	options: HTMLOptions;
 	syntax: HTMLSyntax;
 	footnotes: ReadonlyMap<string, number>;
+	definitions: readonly Markdown.FootnoteDefinition[];
 }
 
 /**
@@ -59,7 +62,13 @@ interface Context {
  */
 export function toHTML(node: Markdown.Node, options: HTMLOptions = {}): string {
 	let syntax = options.syntax ?? "html";
-	return renderNode(node, { options, syntax, footnotes: numberFootnotes(node) });
+	let definitions = node.type === "document" ? collectFootnotes(node, []) : [];
+	return renderNode(node, {
+		options,
+		syntax,
+		footnotes: numberFootnotes(definitions),
+		definitions,
+	});
 }
 
 /**
@@ -69,7 +78,7 @@ export function toHTML(node: Markdown.Node, options: HTMLOptions = {}): string {
 function renderNode(node: Markdown.Node, context: Context): string {
 	switch (node.type) {
 		case "document": {
-			return joinBlocks([renderBlocks(node.children, context), renderFootnotes(node, context)]);
+			return joinBlocks([renderBlocks(node.children, context), renderFootnotes(context)]);
 		}
 
 		case "heading": {
@@ -145,7 +154,11 @@ function renderNode(node: Markdown.Node, context: Context): string {
 
 		case "link": {
 			let attributes = renderAttributes(
-				[{ name: "href", value: node.href }, ...titleAttribute(node.title)],
+				[
+					{ name: "href", value: node.href },
+					...titleAttribute(node.title),
+					...verbatimAttributes(node.attributes, LINK_FIELDS),
+				],
 				context,
 			);
 			return `<a${attributes}>${renderInline(node.children, context)}</a>`;
@@ -157,6 +170,7 @@ function renderNode(node: Markdown.Node, context: Context): string {
 					{ name: "src", value: node.src },
 					{ name: "alt", value: plainText(node.children) },
 					...titleAttribute(node.title),
+					...verbatimAttributes(node.attributes, IMAGE_FIELDS),
 				],
 				context,
 			);
@@ -174,6 +188,9 @@ function renderNode(node: Markdown.Node, context: Context): string {
 
 		case "variable":
 			return `<span class="md-variable">{% $${escapeText(node.name)} %}</span>`;
+
+		case "crossReference":
+			return escapeText(node.written);
 	}
 }
 
@@ -198,11 +215,15 @@ function childrenOf(node: Markdown.Node): readonly Markdown.Node[] {
 	return [];
 }
 
+/** The characters text escapes, so text holding none of them leaves as it came. */
+const ESCAPED_TEXT = /[&<>]/;
+
 /**
  * Text lands in a document where `&` and the angle brackets mean markup, so all
  * three leave as entities and a stray `<div>` shows as the author wrote it.
  */
 function escapeText(value: string): string {
+	if (!ESCAPED_TEXT.test(value)) return value;
 	return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
 
@@ -299,44 +320,57 @@ function renderCode(node: Markdown.Code, context: Context): string {
 	let classes = language ? ["md-code", `language-${language}`] : ["md-code"];
 	let attributes = elementAttributes(node.attributes, context, classes);
 	let inner = language ? ` class="language-${escapeAttribute(language)}"` : "";
-	return `<pre${attributes}><code${inner}>${renderCodeBody(node)}</code></pre>`;
+	return `<pre${attributes}>${renderCodeHeader(node)}<code${inner}>${renderCodeBody(node)}</code></pre>`;
 }
 
-/** Painted runs become the spans a token stylesheet colours; unpainted source stays text. */
+/**
+ * The title and file path a fence's annotation wrote, drawn as a header above the
+ * source the way the Remix renderer draws one; a fence with neither draws nothing.
+ */
+function renderCodeHeader(node: Markdown.Code): string {
+	let { title, path } = node.attributes;
+	let parts = "";
+	if (typeof title === "string" && title !== "") {
+		parts += `<span class="md-code-title">${escapeText(title)}</span>`;
+	}
+	if (typeof path === "string" && path !== "") {
+		parts += `<span class="md-code-path">${escapeText(path)}</span>`;
+	}
+	if (parts === "") return "";
+	return `<header class="md-code-header">${parts}</header>`;
+}
+
+/**
+ * Painted runs become the spans a token stylesheet colours; unpainted source stays text.
+ * A block painted line by line draws one `md-code-line` span per line, joined by the
+ * newlines the source had, so copying the block still copies its lines.
+ */
 function renderCodeBody(node: Markdown.Code): string {
+	let lines = codeLines(node);
+	if (lines.length > 0) return `${lines.map(renderCodeLine).join("\n")}\n`;
+
 	let tokens = codeTokens(node);
 	if (tokens.length === 0) return escapeText(node.content);
+	return renderTokens(tokens);
+}
 
+/** One painted line, its number, highlight and diff mark as data attributes a stylesheet reads. */
+function renderCodeLine(line: CodeLine): string {
+	let attributes = "";
+	if (line.number !== undefined) attributes += ` data-line="${line.number}"`;
+	if (line.highlighted === true) attributes += " data-highlighted";
+	if (line.diff !== undefined) attributes += ` data-diff="${line.diff}"`;
+	return `<span class="md-code-line"${attributes}>${renderTokens(line.tokens)}</span>`;
+}
+
+/** The runs as escaped text and `token` spans. */
+function renderTokens(tokens: readonly CodeToken[]): string {
 	return tokens
 		.map((token) => {
 			if (token.type === "plain") return escapeText(token.value);
 			return `<span class="token ${escapeAttribute(token.type)}">${escapeText(token.value)}</span>`;
 		})
 		.join("");
-}
-
-/** One painted run of source, shaped structurally so a document painted elsewhere renders here. */
-interface CodeToken {
-	type: string;
-	value: string;
-}
-
-/**
- * Painted runs ride on the node as a field another package attaches, so they are
- * read as unknown and narrowed here, which keeps this entry point free of a
- * syntax highlighter.
- */
-function codeTokens(node: Markdown.Code): CodeToken[] {
-	let tokens = (node as { tokens?: unknown }).tokens;
-	if (!Array.isArray(tokens)) return [];
-	return tokens.filter(isToken);
-}
-
-/** Guards the painted runs, so a malformed field draws the raw source instead of throwing. */
-function isToken(value: unknown): value is CodeToken {
-	if (typeof value !== "object" || value === null) return false;
-	let candidate = value as { type?: unknown; value?: unknown };
-	return typeof candidate.type === "string" && typeof candidate.value === "string";
 }
 
 /** The counter a reader sees belongs to the ordered list, and `start` is where the source put it. */
@@ -439,15 +473,7 @@ function renderTagChildren(node: Markdown.Tag, context: Context): string {
  * event handler or a script URL into the markup.
  */
 function renderElement(node: Markdown.Element, context: Context): string {
-	let list: HTMLAttribute[] = [];
-
-	for (let [name, value] of Object.entries(node.attributes)) {
-		if (value === false || value === null || /^on/i.test(name)) continue;
-		if (!isSafeAttributeValue(name, value)) continue;
-		list.push({ name, value: value === true ? true : attributeText(value) });
-	}
-
-	let attributes = renderAttributes(list, context);
+	let attributes = renderAttributes(verbatimAttributes(node.attributes), context);
 	if (elementShape(node.name)?.content === "none") return `<${node.name}${attributes} />`;
 
 	let children = holdsBlocks(node.children)
@@ -455,6 +481,36 @@ function renderElement(node: Markdown.Element, context: Context): string {
 		: renderInline(node.children, context);
 
 	return `<${node.name}${attributes}>${children}</${node.name}>`;
+}
+
+/** The attributes a link's own fields write, which its `attributes` cannot replace. */
+const LINK_FIELDS: ReadonlySet<string> = new Set(["href", "title"]);
+
+/** The attributes an image's own fields write, which its `attributes` cannot replace. */
+const IMAGE_FIELDS: ReadonlySet<string> = new Set(["src", "alt", "title"]);
+
+/**
+ * Attributes written by name, as an allowlisted element's are: event handlers and
+ * script URLs are refused, so a hand-built tree cannot slip them into the markup.
+ *
+ * @param attributes - The node's attributes, if it has any
+ * @param skip - Names the node's own fields already write
+ * @returns The attributes to write, in the order they were set
+ */
+function verbatimAttributes(
+	attributes: Markdown.Attributes | undefined,
+	skip?: ReadonlySet<string>,
+): HTMLAttribute[] {
+	let list: HTMLAttribute[] = [];
+	if (!attributes) return list;
+
+	for (let [name, value] of Object.entries(attributes)) {
+		if (value === false || value === null || /^on/i.test(name) || skip?.has(name)) continue;
+		if (!isSafeAttributeValue(name, value)) continue;
+		list.push({ name, value: value === true ? true : attributeText(value) });
+	}
+
+	return list;
 }
 
 /** Numbering is the document's to assign, so a fragment draws the identifier it was given. */
@@ -469,8 +525,8 @@ function renderFootnoteReference(node: Markdown.FootnoteReference, context: Cont
  * Draws every definition the document holds as one trailing section, which is
  * where a footnote belongs however deep in the prose its body was written.
  */
-function renderFootnotes(node: Markdown.Document, context: Context): string {
-	let definitions = collectFootnotes(node, []);
+function renderFootnotes(context: Context): string {
+	let definitions = context.definitions;
 	if (definitions.length === 0) return "";
 
 	let items = definitions.map((definition) => {
@@ -487,11 +543,10 @@ function renderFootnotes(node: Markdown.Document, context: Context): string {
 }
 
 /** A reference draws the place its definition takes in the trailing list. */
-function numberFootnotes(node: Markdown.Node): ReadonlyMap<string, number> {
+function numberFootnotes(
+	definitions: readonly Markdown.FootnoteDefinition[],
+): ReadonlyMap<string, number> {
 	let numbers = new Map<string, number>();
-	if (node.type !== "document") return numbers;
-
-	let definitions = collectFootnotes(node, []);
 	for (let [index, definition] of definitions.entries()) {
 		numbers.set(definition.identifier, index + 1);
 	}
@@ -499,7 +554,11 @@ function numberFootnotes(node: Markdown.Node): ReadonlyMap<string, number> {
 	return numbers;
 }
 
-/** Gathers definitions in document order, so the trailing list reads the way the source wrote it. */
+/**
+ * Gathers definitions in document order, so the trailing list reads the way the source
+ * wrote it. A definition is a block, so the walk stays out of paragraphs, headings and
+ * tables, whose children are inline.
+ */
 function collectFootnotes(
 	node: Markdown.Node,
 	found: Markdown.FootnoteDefinition[],
@@ -508,6 +567,7 @@ function collectFootnotes(
 		found.push(node);
 		return found;
 	}
+	if (node.type === "paragraph" || node.type === "heading" || node.type === "table") return found;
 
 	for (let child of childrenOf(node)) collectFootnotes(child, found);
 	return found;
@@ -525,5 +585,6 @@ function textOf(node: Markdown.Node): string {
 	}
 	if (node.type === "softBreak" || node.type === "hardBreak") return " ";
 	if (node.type === "variable") return `{% $${node.name} %}`;
+	if (node.type === "crossReference") return node.written;
 	return plainText(childrenOf(node));
 }

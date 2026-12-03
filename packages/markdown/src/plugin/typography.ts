@@ -71,6 +71,7 @@ const INLINE_ONLY = new Set<string>([
 	"inlineHtml",
 	"footnoteReference",
 	"variable",
+	"crossReference",
 ]);
 
 /** Elements whose text is code or keyboard input, which reads as typed and is kept as written. */
@@ -184,7 +185,7 @@ export function typography(options: TypographyOptions = {}) {
 }
 
 /**
- * Flattens an inline subtree into the run's segments. Code lends its characters,
+ * Flattens an inline subtree into the run's segments. Code and references lend their characters,
  * a break reads as whitespace, a variable or footnote reference as a word, and raw
  * HTML and comments lend nothing, so the characters around them meet.
  */
@@ -192,6 +193,7 @@ function collect(nodes: Markdown.Node[], segments: Segment[]): void {
 	for (let node of nodes) {
 		if (node.type === "text") segments.push({ text: node, value: node.value });
 		else if (node.type === "inlineCode") segments.push({ value: node.value });
+		else if (node.type === "crossReference") segments.push({ value: node.written });
 		else if (node.type === "softBreak" || node.type === "hardBreak") segments.push({ value: "\n" });
 		else if (node.type === "variable" || node.type === "footnoteReference") {
 			segments.push({ value: "x" });

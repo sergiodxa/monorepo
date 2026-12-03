@@ -8,6 +8,9 @@
  */
 import type { Markdown } from "../index.js";
 
+/** The first character of a file, where a leaf with no lines reports every point. */
+const ORIGIN: Markdown.Point = { line: 1, column: 1, offset: 0 };
+
 /** One source line a leaf collected, and where its first character sits in the file. */
 export interface Chunk {
 	/** The line's text, with any container prefix already removed. */
@@ -29,6 +32,12 @@ export class SourceText {
 	#starts: number[] = [];
 
 	#chunks: Chunk[];
+
+	/**
+	 * The two most recent lookups. Inline nodes are built left to right, so one node's
+	 * end is usually the next one's start, and both nodes share that point.
+	 */
+	#recent: [number, Markdown.Point, number, Markdown.Point] = [-1, ORIGIN, -1, ORIGIN];
 
 	/** The text the inline phase parses: every chunk, joined by newlines. */
 	readonly value: string;
@@ -56,12 +65,31 @@ export class SourceText {
 	 * past the end clamps to the last chunk, so a node ending at the boundary
 	 * still reports a point inside the document. Chunk starts ascend, so the lookup
 	 * is a binary search and a leaf of many lines resolves each point in log time.
+	 * A point asked for twice is the same object, so nodes that meet share it.
 	 *
 	 * @param index - Index into {@link SourceText.value}
 	 * @returns The point in the source that index was written at
 	 */
 	point(index: number): Markdown.Point {
 		let target = Math.max(0, Math.min(index, this.value.length));
+		let recent = this.#recent;
+		if (recent[0] === target) return recent[1];
+		if (recent[2] === target) return recent[3];
+
+		let point = this.#locate(target);
+		recent[2] = recent[0];
+		recent[3] = recent[1];
+		recent[0] = target;
+		recent[1] = point;
+
+		return point;
+	}
+
+	/**
+	 * @param target - Index into {@link SourceText.value}, already clamped to it
+	 * @returns A new point for that index
+	 */
+	#locate(target: number): Markdown.Point {
 		let at = 0;
 		let high = this.#starts.length - 1;
 
@@ -72,7 +100,7 @@ export class SourceText {
 		}
 
 		let chunk = this.#chunks[at];
-		if (!chunk) return { line: 1, column: 1, offset: 0 };
+		if (!chunk) return ORIGIN;
 
 		let start = this.#starts[at] ?? 0;
 		let column = Math.min(target - start, chunk.text.length);
@@ -103,4 +131,36 @@ export class SourceText {
  */
 export function emptyPosition(point: Markdown.Point): Markdown.Position {
 	return { start: point, end: point };
+}
+
+/**
+ * Counts the spaces (and tabs, unless `spacesOnly`) a string ends with, reading
+ * back from its end, so the cost is the length of the run alone however long the
+ * line or paragraph before it is.
+ *
+ * @param value - The text whose end is measured
+ * @param spacesOnly - Count spaces and stop at the first tab
+ * @returns How many characters the trailing run holds
+ */
+export function trailingBlankLength(value: string, spacesOnly = false): number {
+	let index = value.length;
+	while (index > 0) {
+		let char = value.charCodeAt(index - 1);
+		if (char !== 32 && (spacesOnly || char !== 9)) break;
+		index -= 1;
+	}
+
+	return value.length - index;
+}
+
+/**
+ * Takes the spaces and tabs off a string's end in time proportional to the run.
+ *
+ * @param value - The text to trim
+ * @returns The text without its trailing spaces and tabs
+ */
+export function trimTrailingBlanks(value: string): string {
+	let length = trailingBlankLength(value);
+
+	return length === 0 ? value : value.slice(0, value.length - length);
 }

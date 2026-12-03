@@ -11,11 +11,12 @@
 
 import type { Handle, RemixNode } from "remix/component";
 
-import { createElement, css } from "remix/component";
+import { attrs, createElement, css } from "remix/component";
 
 import type { Markdown } from "../index.js";
 
 import { elementShape, isSafeAttributeValue } from "../lib/elements.js";
+import { codeLines, codeTokens } from "../lib/painted-code.js";
 import { attributeText } from "../lib/stringify/attributes.js";
 
 import { Fence } from "./fence.js";
@@ -96,6 +97,7 @@ function renderNode(node: Markdown.Node, options: RemixOptions): RemixNode {
 			return (
 				<Fence
 					tokens={codeTokens(node)}
+					lines={codeLines(node)}
 					content={node.content}
 					language={node.language ?? "plain"}
 					path={stringAttribute(node.attributes.path)}
@@ -226,18 +228,28 @@ function renderNode(node: Markdown.Node, options: RemixOptions): RemixNode {
 				<a
 					href={node.href}
 					title={node.title}
-					mix={look(options, {
-						color: "var(--ui-primary-fg)",
-						textDecoration: "underline",
-						textUnderlineOffset: "0.15em",
-					})}
+					mix={[
+						...(look(options, {
+							color: "var(--ui-primary-fg)",
+							textDecoration: "underline",
+							textUnderlineOffset: "0.15em",
+						}) ?? []),
+						attrs(verbatimProps(node.attributes, LINK_FIELDS)),
+					]}
 				>
 					{renderChildren(node.children, options)}
 				</a>
 			);
 
 		case "image":
-			return <img src={node.src} alt={plainText(node.children)} title={node.title} />;
+			return (
+				<img
+					src={node.src}
+					alt={plainText(node.children)}
+					title={node.title}
+					mix={[attrs(verbatimProps(node.attributes, IMAGE_FIELDS))]}
+				/>
+			);
 
 		case "softBreak":
 			return "\n";
@@ -265,6 +277,9 @@ function renderNode(node: Markdown.Node, options: RemixOptions): RemixNode {
 		case "variable":
 			return `{% $${node.name} %}`;
 
+		case "crossReference":
+			return node.written;
+
 		case "comment":
 			return null;
 
@@ -278,17 +293,41 @@ function renderNode(node: Markdown.Node, options: RemixOptions): RemixNode {
  * hand-built tree cannot slip an event handler or a script URL into the markup.
  */
 function renderElement(node: Markdown.Element, options: RemixOptions): RemixNode {
-	let props: Record<string, unknown> = {};
-
-	for (let [name, value] of Object.entries(node.attributes)) {
-		if (value === false || value === null || /^on/i.test(name)) continue;
-		if (!isSafeAttributeValue(name, value)) continue;
-		props[name] = value === true ? true : attributeText(value);
-	}
+	let props = verbatimProps(node.attributes);
 
 	if (elementShape(node.name)?.content === "none") return createElement(node.name, props);
 
 	return createElement(node.name, props, renderChildren(node.children, options));
+}
+
+/** The attributes a link's own fields write, which its `attributes` cannot replace. */
+const LINK_FIELDS: ReadonlySet<string> = new Set(["href", "title"]);
+
+/** The attributes an image's own fields write, which its `attributes` cannot replace. */
+const IMAGE_FIELDS: ReadonlySet<string> = new Set(["src", "alt", "title"]);
+
+/**
+ * Attributes written by name, as an allowlisted element's are: event handlers and
+ * script URLs are refused, so a hand-built tree cannot slip them into the markup.
+ *
+ * @param attributes - The node's attributes, if it has any
+ * @param skip - Names the node's own fields already write
+ * @returns The props to set on the element
+ */
+function verbatimProps(
+	attributes: Markdown.Attributes | undefined,
+	skip?: ReadonlySet<string>,
+): Record<string, string | true> {
+	let props: Record<string, string | true> = {};
+	if (!attributes) return props;
+
+	for (let [name, value] of Object.entries(attributes)) {
+		if (value === false || value === null || /^on/i.test(name) || skip?.has(name)) continue;
+		if (!isSafeAttributeValue(name, value)) continue;
+		props[name] = value === true ? true : attributeText(value);
+	}
+
+	return props;
 }
 
 /** Renders a run of nodes in order, which is what every parent does with its children. */
@@ -346,24 +385,6 @@ function look(options: RemixOptions, styles: Styles) {
 function stringAttribute(value: Markdown.AttributeValue | undefined): string | undefined {
 	if (typeof value === "string") return value;
 	return undefined;
-}
-
-/**
- * Painted runs ride on the node as a field another package attaches, so they are
- * read as unknown and narrowed here rather than imported, which keeps this entry
- * point free of a syntax highlighter.
- */
-function codeTokens(node: Markdown.Code): Fence.Token[] {
-	let tokens = (node as { tokens?: unknown }).tokens;
-	if (!Array.isArray(tokens)) return [];
-	return tokens.filter(isToken);
-}
-
-/** Guards the painted runs, so a malformed field draws the raw source instead of throwing. */
-function isToken(value: unknown): value is Fence.Token {
-	if (typeof value !== "object" || value === null) return false;
-	let candidate = value as { type?: unknown; value?: unknown };
-	return typeof candidate.type === "string" && typeof candidate.value === "string";
 }
 
 /** The six levels differ only in their spacing and size, which is why they are written out. */
@@ -582,5 +603,6 @@ function textOf(node: Markdown.Node): string {
 	}
 	if (node.type === "softBreak" || node.type === "hardBreak") return " ";
 	if (node.type === "variable") return `{% $${node.name} %}`;
+	if (node.type === "crossReference") return node.written;
 	return plainText(childrenOf(node));
 }

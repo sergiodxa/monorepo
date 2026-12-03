@@ -14,6 +14,7 @@ import { failure, isFailure, success } from "@sdxc/result";
 import type { Markdown } from "../index.js";
 
 import type { TagOpen } from "./attributes.js";
+import type { TextPiece } from "./cross-references.js";
 import type { Cell } from "./inline/cells.js";
 import type { ResolvedOptions, ResolvedTag } from "./options.js";
 import type { SourceText } from "./source.js";
@@ -25,6 +26,7 @@ import {
 	scanTagClose,
 	scanTagOpen,
 } from "./attributes.js";
+import { findCrossReferences } from "./cross-references.js";
 import { decodeEntity } from "./entities.js";
 import { MarkdownParseError } from "./errors.js";
 import { Cells } from "./inline/cells.js";
@@ -43,6 +45,7 @@ import {
 	skipSpaceAndNewline,
 } from "./inline/scan.js";
 import { tagNode, validateTagAttributes } from "./options.js";
+import { trailingBlankLength } from "./source.js";
 
 export { normalizeLabel } from "./inline/scan.js";
 
@@ -50,22 +53,13 @@ export { normalizeLabel } from "./inline/scan.js";
 const OK = success(undefined);
 
 /** The characters that end a run of ordinary text, whether or not they turn out to begin a node. */
-const SPECIAL = /[\n\\`[\]!<&*_~{@fFwWhH]/;
+const SPECIAL = specialCodes("\n\\`[]!<&*_~{@fFwWhH");
 
 /** The letters a literal autolink may begin with, being its scheme's or its bare host's first one. */
 const URL_START = /[fhw]/i;
 
 /** The name an element opens with, which decides whether a `<` is worth scanning as a tag. */
 const TAG_NAME = /[A-Za-z_][A-Za-z0-9_-]*/y;
-
-/** Spaces a hard or soft break leaves behind at the end of its line. */
-const FINAL_SPACES = / *$/;
-
-/** Spaces the next line opens with, which a break swallows so the text reads continuous. */
-const INITIAL_SPACES = /^ */;
-
-/** Spaces the leaf's last line trails, which belong to no node a reader can see. */
-const TRAILING_BLANKS = /[ \t]*$/;
 
 /** A run of backticks, which opens a code span and has to be closed by a run of the same length. */
 const BACKTICKS = /`+/y;
@@ -84,6 +78,20 @@ export interface InlineContext {
 }
 
 /**
+ * Marks each ASCII character that may begin an inline node, so the text loop
+ * tests one by its code in constant time.
+ *
+ * @param chars - Every character that ends a run of ordinary text
+ * @returns A table indexed by character code, 1 where a node may begin
+ */
+function specialCodes(chars: string): Uint8Array {
+	let table = new Uint8Array(128);
+	for (let index = 0; index < chars.length; index++) table[chars.charCodeAt(index)] = 1;
+
+	return table;
+}
+
+/**
  * Reads one leaf block's text into inline nodes.
  *
  * @param text - The leaf's collected lines, carrying their source coordinates
@@ -94,9 +102,12 @@ export function parseInlines(
 	text: SourceText,
 	context: InlineContext,
 ): Result<Markdown.Inline[], Markdown.ParseError> {
-	let blanks = TRAILING_BLANKS.exec(text.value)?.[0].length ?? 0;
+	let blanks = trailingBlankLength(text.value);
+	let inlines = new InlineRun(text, context, 0, text.value.length - blanks).run();
 
-	return new InlineRun(text, context, 0, text.value.length - blanks).run();
+	let state = context.options.crossReferences;
+	if (state === undefined || isFailure(inlines)) return inlines;
+	return success(findCrossReferences(inlines.data, text, state));
 }
 
 /** One delimiter run on the stack, with the flanking answers the algorithm reads back. */
@@ -225,27 +236,76 @@ function isVerbatimText(cell: Cell): cell is Cell & { node: Markdown.Text } {
 /**
  * Joins the text nodes escapes, entities, and unused delimiters left beside one
  * another, so a reader of the tree sees the words the source wrote rather than
- * the pieces the parser produced.
+ * the pieces the parser produced. With `pieces`, a merged node, or one whose value
+ * differs from its source, records the stretches it was made from.
  *
- * @param nodes - The nodes one range produced
- * @returns The same nodes with neighbouring text merged
+ * @param cells - The cells one range produced
+ * @param pieces - Where to record those stretches, when the parse looks for references
+ * @returns The nodes with neighbouring text merged
  */
-function mergeAdjacentText(nodes: Markdown.Inline[]): Markdown.Inline[] {
+function mergeAdjacentText(
+	cells: readonly Cell[],
+	pieces: WeakMap<Markdown.Text, TextPiece[]> | undefined,
+): Markdown.Inline[] {
 	let merged: Markdown.Inline[] = [];
+	let lead: Cell | undefined;
 
-	for (let node of nodes) {
+	for (let cell of cells) {
+		let { node } = cell;
 		let previous = merged.at(-1);
 
 		if (previous?.type === "text" && node.type === "text") {
+			if (pieces) recordPiece(pieces, previous, lead, cell, node);
 			previous.value += node.value;
 			previous.position = { start: previous.position.start, end: node.position.end };
 			continue;
 		}
 
+		lead = cell;
+		if (pieces && node.type === "text" && !isPlainCell(cell, node)) {
+			pieces.set(node, [textPiece(cell, node, 0)]);
+		}
 		merged.push(node);
 	}
 
 	return merged;
+}
+
+/** Adds one cell's stretch to a merged node, recording the node's first stretch on the first merge. */
+function recordPiece(
+	pieces: WeakMap<Markdown.Text, TextPiece[]>,
+	merged: Markdown.Text,
+	lead: Cell | undefined,
+	cell: Cell,
+	node: Markdown.Text,
+): void {
+	let recorded = pieces.get(merged);
+	if (recorded === undefined) {
+		recorded = lead ? [textPiece(lead, merged, 0)] : [];
+		pieces.set(merged, recorded);
+	}
+	recorded.push(textPiece(cell, node, merged.value.length));
+}
+
+/** Whether a text node is the source between its cell's bounds, on one line, unchanged. */
+function isPlainCell(cell: Cell, node: Markdown.Text): boolean {
+	return cell.verbatim && node.value.length === cell.end - cell.start;
+}
+
+/**
+ * @param cell - The cell a text node came from
+ * @param node - Its text node
+ * @param from - Where the node's value lands in the merged node's value
+ * @returns The stretch, verbatim only when its value is exactly the source it spans
+ */
+function textPiece(cell: Cell, node: Markdown.Text, from: number): TextPiece {
+	return {
+		from,
+		to: from + node.value.length,
+		start: cell.start,
+		end: cell.end,
+		verbatim: isPlainCell(cell, node),
+	};
 }
 
 /**
@@ -263,6 +323,8 @@ class InlineRun {
 	#cells = new Cells();
 	#delimiters: Delimiter | null = null;
 	#brackets: Bracket | null = null;
+	/** Where merged text records its pieces, present only when the parse looks for references. */
+	#pieces: WeakMap<Markdown.Text, TextPiece[]> | undefined;
 
 	/**
 	 * @param text - The leaf's collected lines, carrying their source coordinates
@@ -274,6 +336,7 @@ class InlineRun {
 		this.#text = text;
 		this.#subject = text.value;
 		this.#context = context;
+		this.#pieces = context.options.crossReferences?.pieces;
 		this.#start = start;
 		this.#end = end;
 		this.#pos = start;
@@ -290,7 +353,7 @@ class InlineRun {
 
 		this.#processEmphasis(null);
 
-		return success(mergeAdjacentText(this.#cells.toArray()));
+		return success(mergeAdjacentText(this.#cells.toCells(), this.#pieces));
 	}
 
 	/** @returns Nothing, or the error the character at the cursor produced */
@@ -367,10 +430,10 @@ class InlineRun {
 		let index = start;
 
 		while (index < this.#end) {
-			let char = this.#subject[index] ?? "";
+			let code = this.#subject.charCodeAt(index);
 
-			if (SPECIAL.test(char)) {
-				if (!this.#continuesString(char, index)) break;
+			if (code < 128 && SPECIAL[code] === 1) {
+				if (!this.#continuesString(this.#subject.charAt(index), index)) break;
 			}
 
 			index += 1;
@@ -409,7 +472,7 @@ class InlineRun {
 		let trimmed = 0;
 
 		if (last?.node.type === "text" && last.verbatim && last.end === newline) {
-			trimmed = FINAL_SPACES.exec(last.node.value)?.[0].length ?? 0;
+			trimmed = trailingBlankLength(last.node.value, true);
 
 			if (trimmed > 0) {
 				hard = trimmed >= 2;
@@ -439,9 +502,10 @@ class InlineRun {
 	 * @returns The first index of the next line holding something other than a space
 	 */
 	#skipInitialSpaces(from: number): number {
-		let spaces = INITIAL_SPACES.exec(this.#subject.slice(from, this.#end))?.[0].length ?? 0;
+		let index = from;
+		while (index < this.#end && this.#subject.charCodeAt(index) === 32) index += 1;
 
-		return from + spaces;
+		return index;
 	}
 
 	/** A backslash, which escapes punctuation and turns a line ending into a hard break. */
@@ -656,7 +720,10 @@ class InlineRun {
 
 		let start = opener.cell.start;
 		let end = target.end;
-		let children = mergeAdjacentText(this.#cells.extract(opener.cell.next, null));
+		let children = mergeAdjacentText(
+			this.#cells.extractCells(opener.cell.next, null),
+			this.#pieces,
+		);
 		this.#cells.remove(opener.cell);
 
 		let position = this.#text.position(start, end);
@@ -1103,7 +1170,10 @@ class InlineRun {
 		openerCell.end -= used;
 		closerCell.start += used;
 
-		let children = mergeAdjacentText(this.#cells.extract(openerCell.next, closerCell));
+		let children = mergeAdjacentText(
+			this.#cells.extractCells(openerCell.next, closerCell),
+			this.#pieces,
+		);
 		let position = this.#text.position(openerCell.end, closerCell.start);
 
 		let emphasis = iife((): Markdown.Emphasis | Markdown.Strong | Markdown.Strikethrough => {

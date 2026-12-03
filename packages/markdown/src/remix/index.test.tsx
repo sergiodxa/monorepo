@@ -124,6 +124,31 @@ describe("toRemix", () => {
 		expect(html).toContain("docs");
 	});
 
+	test("writes a link's and an image's attributes, refusing handlers", async () => {
+		let link = await render({
+			type: "link",
+			href: "https://example.com",
+			attributes: { rel: "noopener", target: "_blank", onclick: "steal()", href: "/other" },
+			children: [text("docs")],
+			position: position(),
+		});
+		let image = await render({
+			type: "image",
+			src: "/chart.png",
+			attributes: { width: 640, loading: "lazy" },
+			children: [text("Chart")],
+			position: position(),
+		});
+
+		expect(link).toContain('href="https://example.com"');
+		expect(link).toContain('rel="noopener"');
+		expect(link).toContain('target="_blank"');
+		expect(link).not.toContain("onclick");
+		expect(link).not.toContain("/other");
+		expect(image).toContain('width="640"');
+		expect(image).toContain('loading="lazy"');
+	});
+
 	test("takes an image's alternative text from the inline content under it", async () => {
 		let html = await render({
 			type: "image",
@@ -326,6 +351,27 @@ describe("toRemix", () => {
 		expect(html).toContain('class="token string"');
 		expect(html).toContain("let");
 		expect(html).not.toContain('class="token plain"');
+	});
+
+	test("draws painted lines as rows carrying their number, highlight and diff mark", async () => {
+		let code = {
+			type: "code",
+			language: "ts",
+			content: "+let a\nb\n",
+			attributes: {},
+			position: position(),
+			tokens: [],
+			lines: [
+				{ tokens: [{ type: "keyword", value: "let" }], number: 1, diff: "added" },
+				{ tokens: [{ type: "plain", value: "b" }], number: 2, highlighted: true },
+			],
+		} as Markdown.Code;
+
+		let html = await render(code);
+
+		expect(html).toMatch(
+			/<span data-line="1" data-diff="added"[^>]*><span class="token keyword">let<\/span><\/span>\n<span data-line="2" data-highlighted=""/,
+		);
 	});
 
 	test("draws an alert as an aside carrying the kind it parsed as", async () => {

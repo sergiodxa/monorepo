@@ -34,14 +34,13 @@ import { MarkdownParseError } from "./errors.js";
 import { normalizeLabel, parseInlines } from "./inline.js";
 import { unescapeString } from "./inline/scan.js";
 import { tagNode, validateTagAttributes } from "./options.js";
-import { SourceText } from "./source.js";
+import { SourceText, trailingBlankLength, trimTrailingBlanks } from "./source.js";
 
 /** The indentation that opens a code block, and the width a tab stop advances to. */
 const CODE_INDENT = 4;
 
 const ATX_HEADING = /^#{1,6}(?:[ \t]+|$)/;
 const ATX_EMPTY_CLOSING = /^[ \t]*#+[ \t]*$/;
-const ATX_CLOSING = /[ \t]+#+[ \t]*$/;
 const CODE_FENCE = /^`{3,}(?!.*`)|^~{3,}/;
 const CLOSING_CODE_FENCE = /^(?:`{3,}|~{3,})(?=[ \t]*$)/;
 const SETEXT_UNDERLINE = /^(?:=+|-+)[ \t]*$/;
@@ -51,7 +50,6 @@ const ORDERED_MARKER = /^(\d{1,9})([.)])/;
 const FOOTNOTE_MARKER = /^\[\^([^\]\s]+)\]:[ \t]*/;
 const ALERT_MARKER = /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][ \t]*$/i;
 const TASK_MARKER = /^\[([ xX])\]\s/;
-const TRAILING_SPACE = /[ \t]+$/;
 
 /** The open blocks the first phase builds, before any of them becomes an AST node. */
 type OpenType =
@@ -529,8 +527,9 @@ class BlockParser {
 	#tryAnnotation(container: OpenNode): StartOutcome {
 		if (this.#indented || container.type === "paragraph") return "none";
 
-		let text = this.#line.text.slice(this.#nextNonspace).replace(TRAILING_SPACE, "");
-		if (!text.startsWith("{%")) return "none";
+		if (!this.#line.text.startsWith("{%", this.#nextNonspace)) return "none";
+
+		let text = trimTrailingBlanks(this.#line.text.slice(this.#nextNonspace));
 
 		let found = scanAnnotation(text, 0);
 		if (!found || found.end !== text.length) return "none";
@@ -588,12 +587,13 @@ class BlockParser {
 	 */
 	#readHeadingText(node: OpenNode): void {
 		let base = this.#offset;
-		let body = this.#line.text.slice(base).replace(ATX_EMPTY_CLOSING, "").replace(ATX_CLOSING, "");
+		let body = this.#line.text.slice(base).replace(ATX_EMPTY_CLOSING, "");
+		body = withoutClosingSequence(body);
 
 		let lead = 0;
 		while (lead < body.length && isSpaceOrTab(body.charAt(lead))) lead += 1;
 
-		let text = body.slice(lead).replace(TRAILING_SPACE, "");
+		let text = trimTrailingBlanks(body.slice(lead));
 		let annotated = this.#takeTrailingAnnotation(text, (index) =>
 			this.#pointAt(base + lead + index),
 		);
@@ -1229,7 +1229,7 @@ class BlockParser {
 			return null;
 		}
 
-		return { text: text.slice(0, index).replace(TRAILING_SPACE, ""), attributes: parsed.data };
+		return { text: trimTrailingBlanks(text.slice(0, index)), attributes: parsed.data };
 	}
 
 	/**
@@ -1952,6 +1952,26 @@ function countLines(text: string): number {
 	}
 
 	return count;
+}
+
+/**
+ * Takes an ATX heading's optional closing run of `#` off its text, with the
+ * blanks around it. Reading back from the end keeps a long run of blanks inside
+ * the heading linear; a run of `#` with no blank before it stays as text.
+ *
+ * @param body - The heading's text after its opening sequence
+ * @returns The text without a closing sequence
+ */
+function withoutClosingSequence(body: string): string {
+	let end = body.length - trailingBlankLength(body);
+	let hashes = end;
+	while (hashes > 0 && body.charCodeAt(hashes - 1) === 35) hashes -= 1;
+	if (hashes === end) return body;
+
+	let blanks = trailingBlankLength(body.slice(0, hashes));
+	if (blanks === 0) return body;
+
+	return body.slice(0, hashes - blanks);
 }
 
 /** Whether a character is one of the two the block phase measures indentation with. */

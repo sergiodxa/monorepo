@@ -109,11 +109,12 @@ The output is normalized markdown: parsing it and writing it again yields the sa
 
 ### `@sdxc/markdown`
 
-#### `Markdown.parse(source: string, options?: Markdown.Options): Result<{ frontmatter, document }, MarkdownParseError>`
+#### `Markdown.parse(source: string, options?: Markdown.Options): Result<{ frontmatter, document, crossReferences }, MarkdownParseError>`
 
 Reads the frontmatter block and the body. `frontmatter` is the schema's output, the YAML value as
 `unknown` without a schema, or `{}` when the file has no block (a schema then runs against `{}`).
-A delimited block that is not a mapping counts as body.
+A delimited block that is not a mapping counts as body. `crossReferences` lists the references
+`options.crossReferences` found, in source order (empty without the option).
 
 #### `Markdown.frontmatter(source: string, options?: Markdown.Options): Result<{ frontmatter }, MarkdownParseError>`
 
@@ -147,17 +148,18 @@ The failures. `MarkdownParseError` carries the `position` and any schema `issues
 
 The AST and option types. `Markdown.Node` is `Document | Block | Inline`:
 
-| Blocks                                                                                                                                                                   | Inline                                                                                                                                                               |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `heading` `paragraph` `code` `list` `listItem` `blockquote` `alert` `table` `tableRow` `tableCell` `thematicBreak` `html` `footnoteDefinition` `comment` `element` `tag` | `text` `emphasis` `strong` `strikethrough` `inlineCode` `link` `image` `softBreak` `hardBreak` `inlineHtml` `footnoteReference` `variable` `comment` `element` `tag` |
+| Blocks                                                                                                                                                                   | Inline                                                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `heading` `paragraph` `code` `list` `listItem` `blockquote` `alert` `table` `tableRow` `tableCell` `thematicBreak` `html` `footnoteDefinition` `comment` `element` `tag` | `text` `emphasis` `strong` `strikethrough` `inlineCode` `link` `image` `softBreak` `hardBreak` `inlineHtml` `footnoteReference` `variable` `crossReference` `comment` `element` `tag` |
 
 Each `type` names one interface (`Markdown.Heading`, `Markdown.Link`, …). `tag`, `element` and
 `comment` are block or inline depending on where they are written. Every node has a `position`
 (`start` and `end` points with 1-based `line` and `column` and 0-based `offset`), and every block
 but `comment` has `attributes`. Link reference definitions resolve into `link` nodes.
 
-The namespace also holds `Options` (`frontmatter`, `tags`, `html`), `StringifyOptions`,
-`TagDefinition`, `Visitor`, `Attributes`, `AttributeValue`, `Position` and `Point`.
+The namespace also holds `Options` (`frontmatter`, `tags`, `html`, `crossReferences`),
+`StringifyOptions`, `TagDefinition`, `CrossReferenceSyntax`, `CrossReferenceOf`, `Visitor`,
+`Attributes`, `AttributeValue`, `Position` and `Point`.
 
 ### `@sdxc/markdown/html`
 
@@ -171,17 +173,20 @@ boolean attributes as `name="name"`, for EPUB and other XML consumers.
 Raw HTML renders as escaped text. An annotation's `id` and `class` land on the element and other
 attributes as `data-*`. Elements are semantic, with `md-` classes where HTML has no element:
 
-| Class                                                                     | On                                        |
-| ------------------------------------------------------------------------- | ----------------------------------------- |
-| `md-alert md-alert-<kind>`                                                | an alert's `<aside>`, with `data-kind`    |
-| `md-code`                                                                 | a code block's `<pre>`, with `language-*` |
-| `md-table`, `md-align-left/center/right`                                  | a table and its aligned cells             |
-| `md-task`, `md-task-box`                                                  | a task list item and its checkbox         |
-| `md-footnotes`, `md-footnote-list`, `md-footnote-ref`, `md-footnote-back` | the footnote section and its links        |
-| `md-variable`                                                             | a variable nobody filled in               |
+| Class                                                                     | On                                                                |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `md-alert md-alert-<kind>`                                                | an alert's `<aside>`, with `data-kind`                            |
+| `md-code`                                                                 | a code block's `<pre>`, with `language-*`                         |
+| `md-table`, `md-align-left/center/right`                                  | a table and its aligned cells                                     |
+| `md-task`, `md-task-box`                                                  | a task list item and its checkbox                                 |
+| `md-footnotes`, `md-footnote-list`, `md-footnote-ref`, `md-footnote-back` | the footnote section and its links                                |
+| `md-variable`                                                             | a variable nobody filled in                                       |
+| `md-code-line`                                                            | a painted line, with `data-line`, `data-highlighted`, `data-diff` |
 
 A code node carrying `tokens` (as a syntax highlighter sets them) renders one
-`<span class="token …">` per run.
+`<span class="token …">` per run. A code block's `title` and `path` render as a
+`<header class="md-code-header">` inside its `<pre>`. A link's or image's `attributes`, as a plugin
+sets them, render as attributes beside `href` and `src`, with event handlers and unsafe URLs dropped.
 
 ### `@sdxc/markdown/plain`
 
@@ -212,8 +217,10 @@ resolves frames.
 
 Gives every heading an `id`: the one an annotation wrote, or a GitHub-compatible slug of its text,
 numbered `-1`, `-2` when repeated and never taking an id written elsewhere in the document.
-`options.levels` limits which levels get one; `options.slug` replaces the slug function. Use a
-fresh `headings()` per walk.
+`options.levels` limits which levels get one; `options.slug` replaces the slug function.
+`options.anchor` adds a link to each heading's own `#id`: `true`, or `{ position, class, label,
+content }` with `position` `"append"` (the default), `"prepend"` or `"wrap"`. Use a fresh
+`headings()` per walk.
 
 #### `tableOfContents(node: Markdown.Node, options?: TableOfContentsOptions): TableOfContentsEntry[]`
 
@@ -227,6 +234,66 @@ default. Headings without an `id` are left out, so run it after `headings()`.
 Rewrites the `href` and `src` of links, images and allowlisted elements. `options.base` resolves
 relative URLs the way a browser does (absolute, `mailto:`, `tel:` and `#fragment` URLs stay);
 `options.rewrite(url, node)` then returns a new URL or `undefined` to keep it.
+`options.external` marks links leaving `base`'s host with `rel="noopener noreferrer"`: `true`, or
+`{ rel, target, isExternal(url) }`.
+
+### `@sdxc/markdown/plugin/breaks`
+
+#### `breaks(): Markdown.Visitor`
+
+Turns every soft line break into a hard one, as comments and chat messages expect.
+
+### `@sdxc/markdown/plugin/figures`
+
+#### `figures(options?: FiguresOptions): Markdown.Visitor`
+
+Turns a paragraph holding only an image, or a link around one, into a `figure` element.
+`options.caption` is `"title"` (the default), `"alt"` or `false`; `options.unwrap: false` leaves an
+image with no caption in its paragraph.
+
+### `@sdxc/markdown/plugin/cross-references`
+
+#### `github(options?)`, `gitlab(options?)`, `linear(options)`, `custom(options)`
+
+Syntaxes for `Markdown.parse`'s `crossReferences` option. The parser turns each match in prose
+into a `crossReference` node (code, links, image text and escaped characters stay text) and
+lists them in the result, so you can look references up before the walk.
+
+| Syntax   | Recognizes                                                                                                           |
+| -------- | -------------------------------------------------------------------------------------------------------------------- |
+| `github` | `#123`, `owner/repo#123`, `@user`, commits (`owner/repo@sha` or a bare SHA)                                          |
+| `gitlab` | `#1` issues, `!2` merge requests, `&3` epics, `$4` snippets, `%v1.0`, `~label`, `@user`, commits, with project paths |
+| `linear` | `ENG-381` for the `teams` given                                                                                      |
+| `custom` | your own `kind` and `pattern`, read as `{ value }` or through `read(match)`                                          |
+
+`github({ repository })`, `gitlab({ project, group, host })` and `linear({ teams, workspace })`
+link to their service by default; every preset takes `kinds` to recognize fewer.
+
+#### `crossReferences(syntax, options?): Markdown.Visitor`
+
+Turns the nodes into links. Pass the syntaxes the parse used; `options.href(reference)`
+replaces their URLs and is typed from them, so a `switch` on `reference.kind` sees each
+kind's fields. A reference with no URL renders as the text it was written as.
+
+```ts
+const SYNTAX = [gitlab({ project: "acme/app" }), linear({ teams: ["ENG"] })] as const;
+
+let { document, crossReferences: found } = unwrap(
+	Markdown.parse(source, { crossReferences: SYNTAX }),
+);
+let urls = await lookUp(found); // optional: check they exist, in one request
+let linked = Markdown.walk(
+	document,
+	crossReferences(SYNTAX, { href: (ref) => urls.get(ref.written) }),
+);
+```
+
+### `@sdxc/markdown/plugin/wiki-links`
+
+#### `wikiLinks(options: WikiLinksOptions): Markdown.Visitor`
+
+Turns `[[Target]]` and `[[Target|label]]` into links whose href `options.resolve(target)` returns;
+answering `undefined` keeps the brackets as written.
 
 ### `@sdxc/markdown/plugin/typography`
 
@@ -277,28 +344,35 @@ own origin, and an optional `name` a client entry finds it by; its children are 
 
 Every `{ rule, message, position }` problem in source order; an empty array means the document
 passed. `options.rules` turns rules off by name, `options.ids` adds ids that exist outside the
-document, and `options.custom` adds `(node, report) => void` rules.
+document, and `options.custom` adds `(node, report) => void` rules. `options.path` and
+`options.files` (paths mapped to `anchorIds(document)` of each file) check `other.md#id` links.
+A `{/* lint-disable rule */}`, `{/* lint-enable rule */}` or `{/* lint-disable-next-line rule */}`
+comment silences rules in the source.
 
-| Rule                | Reports                                                   |
-| ------------------- | --------------------------------------------------------- |
-| `code-language`     | a code block with no language                             |
-| `heading-increment` | a heading more than one level deeper than the one before  |
-| `single-h1`         | every level-1 heading after the first                     |
-| `image-alt`         | an image or `img` element with empty alternative text     |
-| `empty-link`        | a link or `a` element with an empty `href` or no text     |
-| `broken-anchor`     | a `#fragment` link matching no id `headings()` would give |
-| `duplicate-id`      | an explicit `id` an earlier block already claimed         |
+| Rule                  | Reports                                                   |
+| --------------------- | --------------------------------------------------------- |
+| `code-language`       | a code block with no language                             |
+| `heading-increment`   | a heading more than one level deeper than the one before  |
+| `single-h1`           | every level-1 heading after the first                     |
+| `image-alt`           | an image or `img` element with empty alternative text     |
+| `empty-link`          | a link or `a` element with an empty `href` or no text     |
+| `broken-anchor`       | a `#fragment` link matching no id `headings()` would give |
+| `duplicate-id`        | an explicit `id` an earlier block already claimed         |
+| `undefined-reference` | a `[label]` reference with no definition                  |
 
 ### Types
 
-`HTMLOptions`, `HTMLSyntax` and `HTMLTagRenderer` from `./html`; `PlainTextOptions` from
-`./plain`; `RemixOptions` and `MarkdownComponent` from `./remix`; `HeadingsOptions`,
-`TableOfContentsOptions` and `TableOfContentsEntry` from `./plugin/headings`; `LinksOptions` and
-`LinkedNode` from `./plugin/links`; `TypographyOptions` and `QuotePair` from
-`./plugin/typography`; `VariablesOptions` from `./plugin/variables`; `EmbedProvider`
-(`{ name, match(url): Markdown.Attributes | null }`) and `EmbedProviderOptions` from
-`./plugin/embeds`; `LintRule`, `LintProblem`, `LintReport`, `LintCustomRule` and `LintOptions`
-from `./plugin/lint`.
+`HTMLOptions`, `HTMLSyntax` and `HTMLTagRenderer` from `./html`; `PlainTextOptions` from `./plain`;
+`RemixOptions` and `MarkdownComponent` from `./remix`; `HeadingsOptions`, `HeadingAnchorOptions`,
+`TableOfContentsOptions` and `TableOfContentsEntry` from `./plugin/headings`; `LinksOptions`,
+`ExternalLinkOptions` and `LinkedNode` from `./plugin/links`; `FiguresOptions` from
+`./plugin/figures`; `GitHubOptions`, `GitHubReference`, `GitLabOptions`, `GitLabReference`,
+`LinearOptions`, `LinearReference`, `CustomOptions` and `CrossReferencesOptions` from
+`./plugin/cross-references`; `WikiLinksOptions` from `./plugin/wiki-links`; `TypographyOptions` and
+`QuotePair` from `./plugin/typography`; `VariablesOptions` from `./plugin/variables`;
+`EmbedProvider` (`{ name, match(url): Markdown.Attributes | null }`) and `EmbedProviderOptions` from
+`./plugin/embeds`; `LintRule`, `LintProblem`, `LintReport`, `LintCustomRule` and `LintOptions` from
+`./plugin/lint`.
 
 ## Pattern: A Documentation Page
 
@@ -540,6 +614,45 @@ let problems = lint(document, {
 let lines = problems.map((p) => `${file}:${p.position.start.line} ${p.message} (${p.rule})`);
 if (lines.length > 0) process.exitCode = 1;
 ```
+
+## Compared With Other Parsers
+
+What each library does out of the box. "Plugin" names the package that adds a feature.
+
+| Feature                     | @sdxc/markdown                            | unified (remark + rehype)             | Markdoc                         | markdown-it                       | marked                  |
+| --------------------------- | ----------------------------------------- | ------------------------------------- | ------------------------------- | --------------------------------- | ----------------------- |
+| CommonMark                  | 648 / 652 examples                        | Full                                  | Partial (no raw HTML)           | Full                              | Partial                 |
+| GFM tables, strikethrough   | Yes                                       | `remark-gfm`                          | Yes                             | Yes                               | Yes                     |
+| GFM task lists, autolinks   | Yes                                       | `remark-gfm`                          | No                              | Plugin, `linkify` option          | Yes                     |
+| Footnotes                   | Yes                                       | `remark-gfm`                          | No                              | `markdown-it-footnote`            | `marked-footnote`       |
+| GitHub alerts               | Yes                                       | `remark-github-blockquote-alert`      | No                              | `markdown-it-github-alerts`       | `marked-alert`          |
+| Tree                        | Typed JSON AST                            | Typed mdast / hast                    | AST                             | Flat token stream                 | Token tree              |
+| Source positions            | Line, column, offset                      | Line, column, offset                  | Line only                       | Line ranges of blocks             | No                      |
+| Frontmatter                 | Parsed YAML, schema-validated             | `remark-frontmatter` + `vfile-matter` | Raw string                      | Plugin                            | Plugin                  |
+| Tags and annotations        | `{% tag %}`, `{% #id .class %}`           | `remark-directive` (`:::name{#id}`)   | `{% tag %}`, `{% #id .class %}` | `markdown-it-attrs`, `-container` | Extension API           |
+| Variables                   | `{% $name %}`, plugin                     | No                                    | `{% $name %}`                   | No                                | No                      |
+| Raw HTML                    | Allowlist, positioned errors              | `rehype-raw` + `rehype-sanitize`      | Escaped                         | On or off                         | Passed through          |
+| Heading ids, contents       | `plugin/headings`                         | `rehype-slug`, `remark-toc`           | Annotation only                 | `markdown-it-anchor`              | `marked-gfm-heading-id` |
+| Smart punctuation           | `plugin/typography`                       | `remark-smartypants`                  | No                              | `typographer` option              | `marked-smartypants`    |
+| GitHub, GitLab, Linear refs | `plugin/cross-references`, found at parse | `remark-github`                       | No                              | Custom rule                       | Custom extension        |
+| Wiki links                  | `plugin/wiki-links`                       | `remark-wiki-link`                    | No                              | `markdown-it-wikilinks`           | Custom extension        |
+| Write back to Markdown      | Yes, normalized round-trip                | `remark-stringify`                    | `Markdoc.format`                | No                                | No                      |
+| Content lint                | `plugin/lint`                             | `remark-lint`                         | `Markdoc.validate` (schema)     | No                                | No                      |
+| Renders to                  | HTML, plain text, Remix                   | HTML, React and more                  | HTML, React                     | HTML                              | HTML                    |
+| Errors                      | `Result` with a position                  | Messages on the vfile                 | Validation errors               | None                              | Throws                  |
+| Direct dependencies         | 4                                         | 13 packages, ~125 installed           | 0                               | 6                                 | 0                       |
+
+Time to render one document from source to HTML on Node 26, in milliseconds (lower is
+faster). The unified row runs the plugins in the table that match this package's features:
+GFM, frontmatter, directives, alerts, and raw HTML with sanitizing.
+
+| Source to HTML            | 1.5 KB post | 12 KB guide | 133 KB document | 1 MB of docs |
+| ------------------------- | ----------- | ----------- | --------------- | ------------ |
+| @sdxc/markdown            | 0.019 ms    | 0.16 ms     | 2.0 ms          | 31 ms        |
+| unified (remark + rehype) | 0.58 ms     | 4.7 ms      | 77 ms           | 769 ms       |
+| Markdoc                   | 0.039 ms    | 0.31 ms     | 5.5 ms          | 67 ms        |
+| markdown-it               | 0.024 ms    | 0.18 ms     | 3.0 ms          | 31 ms        |
+| marked                    | 0.020 ms    | 0.14 ms     | 2.9 ms          | 24 ms        |
 
 ## Versioning
 

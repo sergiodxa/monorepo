@@ -13,6 +13,7 @@ import { isFailure, success } from "@sdxc/result";
 import type { Markdown } from "../index.js";
 
 import { parseBlocks } from "./block.js";
+import { listCrossReferences } from "./cross-references.js";
 import { readFrontmatterBlock, validateFrontmatter } from "./frontmatter.js";
 import { resolveOptions } from "./options.js";
 
@@ -33,10 +34,15 @@ export function parseDocument(
 	let frontmatter = validateFrontmatter(block.data.value, block.data.position, options.frontmatter);
 	if (isFailure(frontmatter)) return frontmatter;
 
-	let document = parseBlocks(source, block.data.bodyStart, resolveOptions(options));
+	let resolved = resolveOptions(options);
+	let document = parseBlocks(source, block.data.bodyStart, resolved);
 	if (isFailure(document)) return document;
 
-	return success({ frontmatter: frontmatter.data, document: document.data });
+	return success({
+		frontmatter: frontmatter.data,
+		document: document.data,
+		crossReferences: listCrossReferences(resolved.crossReferences),
+	});
 }
 
 /**
