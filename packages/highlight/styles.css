@@ -117,3 +117,43 @@ pre[class*="language-"] {
 .token.deleted {
 	color: var(--highlight-deleted);
 }
+
+/*
+ * Line marks on a block painted line by line, as `toHTML` from `@sdxc/markdown`
+ * draws it: one `.md-code-line` row per line, carrying `data-line`,
+ * `data-highlighted` and `data-diff`. The rows form a grid, which lays out none of
+ * the newlines between them while a copy still keeps them, and the number is drawn
+ * from `data-line` so selecting the block selects the code alone.
+ */
+:root {
+	--highlight-line-highlighted: color-mix(in srgb, var(--highlight-function) 12%, transparent);
+	--highlight-line-added: color-mix(in srgb, var(--highlight-inserted) 15%, transparent);
+	--highlight-line-removed: color-mix(in srgb, var(--highlight-deleted) 15%, transparent);
+}
+
+code:has(> .md-code-line) {
+	display: grid;
+	min-width: max-content;
+}
+
+.md-code-line[data-line]::before {
+	content: attr(data-line);
+	display: inline-block;
+	min-width: 2ch;
+	margin-right: 1.5ch;
+	text-align: right;
+	color: var(--highlight-comment);
+	user-select: none;
+}
+
+.md-code-line[data-highlighted] {
+	background-color: var(--highlight-line-highlighted);
+}
+
+.md-code-line[data-diff="added"] {
+	background-color: var(--highlight-line-added);
+}
+
+.md-code-line[data-diff="removed"] {
+	background-color: var(--highlight-line-removed);
+}

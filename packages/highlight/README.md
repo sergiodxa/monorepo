@@ -119,6 +119,27 @@ for (let node of painted.data.children) {
 
 The walk is synchronous, so painting inside a render path needs no `await`.
 
+### Highlight, number and diff lines
+
+A fence's annotation marks lines, and both `@sdxc/markdown` renderers draw them:
+
+````typescript
+let source = [
+	'```ts {% highlight="3" numbers diff %}',
+	"+let added = true;",
+	"-let removed = true;",
+	"let kept = true;",
+	"```",
+].join("\n");
+````
+
+`highlight` takes lines and ranges counted from 1, `numbers` numbers every line (`numbers={10}`
+starts at 10), and `diff` marks lines starting with `+` or `-`, painting the rest in the fence's
+language. The node gains `lines`, one `CodeLine` (`{ tokens, number?, highlighted?, diff? }`) per
+line; `content` stays as written. `toHTML` draws each line as a `.md-code-line` row with
+`data-line`, `data-highlighted` and `data-diff`, which `styles.css` paints, and `toRemix` styles
+its rows itself.
+
 ## API
 
 ### `tokenize(code: string, language: string, options?: ScanOptions): Token[]`

@@ -11,6 +11,7 @@ import { Markdown } from "@sdxc/markdown";
 import { describe, expect, expectTypeOf, test } from "vitest";
 
 import type { Token } from "./lexer.js";
+import type { CodeLine } from "./markdown.js";
 
 import { highlight } from "./markdown.js";
 
@@ -27,8 +28,20 @@ const POSITION: Markdown.Position = {
  * @param language - What the block named, which an indented block never does
  * @returns A code node a visitor or a walk can take
  */
-function code(content: string, language?: string): Markdown.Code {
-	return { type: "code", language, content, attributes: {}, position: POSITION };
+function code(
+	content: string,
+	language?: string,
+	attributes: Markdown.Attributes = {},
+): Markdown.Code {
+	return { type: "code", language, content, attributes, position: POSITION };
+}
+
+/**
+ * @param line - A painted line
+ * @returns Its text, joined from its runs
+ */
+function text(line: CodeLine): string {
+	return line.tokens.map((token) => token.value).join("");
 }
 
 /**
@@ -127,5 +140,47 @@ describe("highlight", () => {
 		expectTypeOf(walked).toHaveProperty("status");
 		expectTypeOf<Awaited<typeof walked>>().toEqualTypeOf<typeof walked>();
 		expect(merged.code(code("let x = 1;", "ts")).language).toBe("typescript");
+	});
+});
+
+describe("highlight line marks", () => {
+	test("attaches no lines to a fence that asks for none", () => {
+		expect(highlight.code(code("let x = 1;\n", "ts")).lines).toBeUndefined();
+	});
+
+	test("highlights the lines and ranges the fence names, one line per source line", () => {
+		let painted = highlight.code(code("a\nb\nc\nd\ne\n", "ts", { highlight: "1,3-4" }));
+
+		expect(painted.lines?.map(text)).toEqual(["a", "b", "c", "d", "e"]);
+		expect(painted.lines?.map((line) => line.highlighted ?? false)).toEqual([
+			true,
+			false,
+			true,
+			true,
+			false,
+		]);
+	});
+
+	test("skips pieces it cannot read and caps a range at the last line", () => {
+		let painted = highlight.code(code("a\nb\n", "ts", { highlight: "x, 2-999999999, 3-1" }));
+
+		expect(painted.lines?.map((line) => line.highlighted ?? false)).toEqual([false, true]);
+	});
+
+	test("numbers every line from 1, or from the number the fence gives", () => {
+		let fromOne = highlight.code(code("a\nb\n", "ts", { numbers: true }));
+		let fromTen = highlight.code(code("a\nb\n", "ts", { numbers: 10 }));
+
+		expect(fromOne.lines?.map((line) => line.number)).toEqual([1, 2]);
+		expect(fromTen.lines?.map((line) => line.number)).toEqual([10, 11]);
+	});
+
+	test("marks diff lines and paints them without the marker, in the fence's language", () => {
+		let painted = highlight.code(code("-let a = 1;\n+let a = 2;\n a;\n", "ts", { diff: true }));
+
+		expect(painted.lines?.map((line) => line.diff)).toEqual(["removed", "added", undefined]);
+		expect(painted.lines?.map(text)).toEqual(["let a = 1;", "let a = 2;", " a;"]);
+		expect(painted.lines?.[0]?.tokens[0]).toEqual({ type: "keyword", value: "let" });
+		expect(painted.content).toBe("-let a = 1;\n+let a = 2;\n a;\n");
 	});
 });
