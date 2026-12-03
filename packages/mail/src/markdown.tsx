@@ -133,6 +133,8 @@ function textOfNode(node: Ast.Block | Ast.Inline): string {
 			return " ";
 		case "variable":
 			return `{% $${node.name} %}`;
+		case "crossReference":
+			return node.written;
 		case "footnoteReference":
 			return `[${node.identifier}]`;
 		case "thematicBreak":
@@ -353,6 +355,9 @@ function convert(node: Ast.Block | Ast.Inline, key: number): RemixNode {
 
 		case "variable":
 			return `{% $${node.name} %}`;
+
+		case "crossReference":
+			return node.written;
 
 		case "comment":
 			return null;

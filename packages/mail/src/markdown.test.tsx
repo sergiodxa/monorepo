@@ -365,6 +365,30 @@ describe("Markdown", () => {
 		expect(plain).toBe("Hi {% $name %}");
 	});
 
+	test("writes an unlinked cross-reference as the text the author wrote", async () => {
+		let reference: Ast.CrossReference = {
+			type: "crossReference",
+			source: "github",
+			kind: "issue",
+			written: "#12",
+			fields: { number: 12 },
+			position: position(),
+		};
+		let image: Ast.Image = {
+			type: "image",
+			src: "/shot.png",
+			children: [text("See "), reference],
+			position: position(),
+		};
+
+		let { html, text: plain } = await render(
+			<Markdown document={document(paragraph(text("Fixes "), reference), paragraph(image))} />,
+		);
+
+		expect(plain).toContain("Fixes #12");
+		expect(html).toContain('alt="See #12"');
+	});
+
 	test("renders a tag's content, since an inbox has no components to hand it to", async () => {
 		let tag: Ast.Tag = {
 			type: "tag",
