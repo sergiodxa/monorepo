@@ -12,11 +12,14 @@ import { isFailure, succeeded } from "@sdxc/result";
 import { validate } from "@sdxc/validate";
 import { createController } from "remix/router";
 
+import type { BlogModels } from "~/app/models";
 import type { Til } from "~/app/models/tils";
 
 import { getAuthUser } from "~/app/http/middleware/auth";
 import { flashToast } from "~/app/http/toast";
+import { PlacementSchema } from "~/app/http/validators/cms/placement";
 import { TilSchema } from "~/app/http/validators/cms/short-post";
+import { PlacementViewModel } from "~/app/http/view-models/cms/placement";
 import { ShortPostViewModel } from "~/app/http/view-models/cms/short-posts";
 import { TAGS } from "~/app/initializers/cache";
 import jobs from "~/app/jobs";
@@ -43,6 +46,21 @@ function source(til: Til): ShortPostViewModel.Source {
 }
 
 /**
+ * The TIL form with the collections it can be filed in, nothing filed unless the stored or
+ * submitted TIL says otherwise.
+ *
+ * @param models The request's models, which list the collections.
+ * @param form The form's heading, behavior and values.
+ */
+async function screen(
+	models: BlogModels,
+	form: ShortPostViewModel.Form,
+	placement?: PlacementViewModel.Values,
+): Promise<CMSShortPostsActionView.Props> {
+	return { ...form, placement: PlacementViewModel.form(await models.topics.findAll(), placement) };
+}
+
+/**
  * CMS TIL routes. Auth is checked per write; parsing and shaping stay in the schema and the
  * view model, and persistence in the TILs model.
  */
@@ -63,7 +81,10 @@ export default createController(routes.cms.tils, {
 
 		/** An empty form for a new TIL. */
 		async new(ctx) {
-			return ctx.render(CMSShortPostsActionView, ShortPostViewModel.new("til"));
+			return ctx.render(
+				CMSShortPostsActionView,
+				await screen(ctx.models, ShortPostViewModel.new("til")),
+			);
 		},
 
 		/**
@@ -80,20 +101,26 @@ export default createController(routes.cms.tils, {
 
 			let result = await validate(ctx.get(FormData), TilSchema);
 			succeeded(result, "Invalid TIL form data");
+			let placement = await validate(ctx.get(FormData), PlacementSchema);
+			succeeded(placement, "Invalid TIL placement");
 			let checked = checkShort({ kind: "til", content: result.data.content });
 			if (isFailure(checked)) {
 				let rejected = ShortPostViewModel.rejected("til", {
 					data: result.data,
 					contentError: checked.error.message,
 				});
-				return ctx.render(CMSShortPostsActionView, rejected, { status: 422 });
+				return ctx.render(
+					CMSShortPostsActionView,
+					await screen(ctx.models, rejected, PlacementViewModel.submitted(placement.data)),
+					{ status: 422 },
+				);
 			}
 
 			let input = ShortPostViewModel.input(result.data);
 			let saved = await ctx.models.tils.create({
 				author_id: user.id,
 				published_at: input.published_at,
-				meta: input.meta,
+				meta: { ...input.meta, ...PlacementViewModel.input(placement.data) },
 			});
 			if (isFailure(saved) || !saved.data) return toList();
 
@@ -117,13 +144,20 @@ export default createController(routes.cms.tils, {
 			let id = ctx.params.id;
 			let til = id ? await ctx.models.tils.find(id) : null;
 			if (!til) {
-				return ctx.render(CMSShortPostsActionView, ShortPostViewModel.notFound("til", id), {
-					status: 404,
-				});
+				return ctx.render(
+					CMSShortPostsActionView,
+					await screen(ctx.models, ShortPostViewModel.notFound("til", id)),
+					{
+						status: 404,
+					},
+				);
 			}
 
 			let model = ShortPostViewModel.edit("til", source(til));
-			return ctx.render(CMSShortPostsActionView, model);
+			return ctx.render(
+				CMSShortPostsActionView,
+				await screen(ctx.models, model, PlacementViewModel.values(til.meta)),
+			);
 		},
 
 		/**
@@ -139,13 +173,19 @@ export default createController(routes.cms.tils, {
 
 			let til = await ctx.models.tils.find(id);
 			if (!til) {
-				return ctx.render(CMSShortPostsActionView, ShortPostViewModel.notFound("til", id), {
-					status: 404,
-				});
+				return ctx.render(
+					CMSShortPostsActionView,
+					await screen(ctx.models, ShortPostViewModel.notFound("til", id)),
+					{
+						status: 404,
+					},
+				);
 			}
 
 			let result = await validate(ctx.get(FormData), TilSchema);
 			succeeded(result, "Invalid TIL form data");
+			let placement = await validate(ctx.get(FormData), PlacementSchema);
+			succeeded(placement, "Invalid TIL placement");
 			let checked = checkShort({ kind: "til", content: result.data.content });
 			if (isFailure(checked)) {
 				let rejected = ShortPostViewModel.rejected("til", {
@@ -154,19 +194,27 @@ export default createController(routes.cms.tils, {
 					data: result.data,
 					contentError: checked.error.message,
 				});
-				return ctx.render(CMSShortPostsActionView, rejected, { status: 422 });
+				return ctx.render(
+					CMSShortPostsActionView,
+					await screen(ctx.models, rejected, PlacementViewModel.submitted(placement.data)),
+					{ status: 422 },
+				);
 			}
 
 			let input = ShortPostViewModel.input(result.data);
 			let updated = await ctx.models.tils.update(id, {
 				author_id: user.id,
 				published_at: input.published_at,
-				meta: { ...input.meta, slug: til.meta.slug },
+				meta: { ...input.meta, slug: til.meta.slug, ...PlacementViewModel.input(placement.data) },
 			});
 			if (isFailure(updated)) {
-				return ctx.render(CMSShortPostsActionView, ShortPostViewModel.notFound("til", id), {
-					status: 404,
-				});
+				return ctx.render(
+					CMSShortPostsActionView,
+					await screen(ctx.models, ShortPostViewModel.notFound("til", id)),
+					{
+						status: 404,
+					},
+				);
 			}
 
 			await ctx.jobs.enqueue(jobs.webmentions.send, { postId: id });

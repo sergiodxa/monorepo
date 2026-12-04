@@ -70,7 +70,9 @@ describe("importMapHash", () => {
 
 		let hash = Base64.encode(unwrap(await sha256(script ?? "")));
 		let policy = response.headers.get("content-security-policy-report-only");
-		expect(policy).toContain(`script-src 'self' 'sha256-${hash}'`);
+		let scriptSrc = policy?.split("; ").find((directive) => directive.startsWith("script-src "));
+		expect(scriptSrc?.split(" ").at(1)).toBe("'self'");
+		expect(scriptSrc?.split(" ").at(-1)).toBe(`'sha256-${hash}'`);
 	});
 
 	test("leaves the enforced policy unsent", async () => {

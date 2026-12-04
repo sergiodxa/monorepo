@@ -22,6 +22,7 @@ import { Badge, Heading, Link, LinkButton } from "@sdxc/ui";
 import type { Resume } from "~/app/services/resume";
 
 import { period } from "~/app/services/resume";
+import { Sheet } from "~/resources/components/house/sheet";
 import { BlogLayout } from "~/resources/layouts/blog";
 import routes from "~/routes/web";
 
@@ -208,122 +209,124 @@ export function ResumeView() {
 				description={resume.description}
 				activePath={routes.resume.href()}
 			>
-				<main mix={[grid(), gap(12), minIs(0)]}>
-					<Header resume={resume} />
+				<Sheet as="div" material="paper">
+					<main mix={[grid(), gap(12), minIs(0)]}>
+						<Header resume={resume} />
 
-					<Section id="experience" title={labels.experience}>
-						<ol mix={[m(0), p(0), grid(), gap(8), raw({ listStyle: "none" })]}>
-							{resume.experience.map((role) => (
-								<RoleEntry key={role.company} role={role} present={labels.present} />
-							))}
-						</ol>
-					</Section>
-
-					<Section id="open-source" title={labels.openSource}>
-						<ul
-							mix={[
-								m(0),
-								p(0),
-								grid(),
-								gap(3),
-								gridTemplate({ columns: repeat("auto-fill", "minmax(min(100%, 16rem), 1fr)") }),
-								raw({ listStyle: "none" }),
-							]}
-						>
-							{resume.openSource.map((project) => (
-								<li
-									key={project.name}
-									mix={[
-										vstack({ gap: 2 }),
-										p(4),
-										rounded("lg"),
-										border({ width: 1, color: "neutral" }),
-										bg("neutral.bg-tint-hover"),
-									]}
-								>
-									<Link href={project.href} mix={[weight("semibold")]}>
-										{project.name}
-									</Link>
-									<span mix={[text("sm")]}>{project.detail}</span>
-									{project.metric ? (
-										<span>
-											<Badge variant="secondary">{project.metric}</Badge>
-										</span>
-									) : null}
-								</li>
-							))}
-						</ul>
-						<p mix={[m(0), text("sm"), fg("neutral.muted")]}>{labels.metricsNote}</p>
-					</Section>
-
-					<Section id="speaking" title={labels.speaking}>
-						<ul mix={[m(0), p(0), grid(), gap(3), raw({ listStyle: "none" })]}>
-							{resume.speaking.map((talk) => (
-								<li
-									key={talk.href}
-									mix={[
-										hstack({ gap: 2, align: "baseline", justify: "between" }),
-										flexWrap("wrap"),
-									]}
-								>
-									<span>
-										<Link href={talk.href} mix={[weight("medium")]}>
-											{talk.title}
-										</Link>
-										<span mix={[fg("neutral.muted")]}> · {talk.event}</span>
-									</span>
-									<span mix={[text("sm"), fg("neutral.muted")]}>{talk.date}</span>
-								</li>
-							))}
-						</ul>
-					</Section>
-
-					<Section id="skills" title={labels.skills}>
-						<dl mix={[m(0), grid(), gap(3)]}>
-							{resume.skills.map((group) => (
-								<div
-									key={group.label}
-									mix={[
-										grid(),
-										gap(1),
-										at("md", gridTemplate({ columns: "12rem minmax(0, 1fr)" })),
-										at("md", gap(6)),
-									]}
-								>
-									<dt mix={[weight("semibold")]}>{group.label}</dt>
-									<dd mix={[m(0), leading("relaxed")]}>{group.items}</dd>
-								</div>
-							))}
-						</dl>
-					</Section>
-
-					<div
-						mix={[
-							grid(),
-							gap(12),
-							at("md", gridTemplate({ columns: repeat(2, "minmax(0, 1fr)") })),
-						]}
-					>
-						<Section id="education" title={labels.education}>
-							{resume.education.map((entry) => (
-								<p key={entry.title} mix={[m(0), leading("relaxed")]}>
-									<strong>{entry.title}.</strong> {entry.detail}
-								</p>
-							))}
+						<Section id="experience" title={labels.experience}>
+							<ol mix={[m(0), p(0), grid(), gap(8), raw({ listStyle: "none" })]}>
+								{resume.experience.map((role) => (
+									<RoleEntry key={role.company} role={role} present={labels.present} />
+								))}
+							</ol>
 						</Section>
 
-						<Section id="languages" title={labels.languages}>
-							<ul mix={[m(0), p(0), grid(), gap(1), raw({ listStyle: "none" })]}>
-								{resume.languages.map((language) => (
-									<li key={language.name}>
-										<strong>{language.name}</strong>
-										<span mix={[fg("neutral.muted")]}> · {language.level}</span>
+						<Section id="open-source" title={labels.openSource}>
+							<ul
+								mix={[
+									m(0),
+									p(0),
+									grid(),
+									gap(3),
+									gridTemplate({ columns: repeat("auto-fill", "minmax(min(100%, 16rem), 1fr)") }),
+									raw({ listStyle: "none" }),
+								]}
+							>
+								{resume.openSource.map((project) => (
+									<li
+										key={project.name}
+										mix={[
+											vstack({ gap: 2 }),
+											p(4),
+											rounded("lg"),
+											border({ width: 1, color: "neutral" }),
+											bg("neutral.bg-tint-hover"),
+										]}
+									>
+										<Link href={project.href} mix={[weight("semibold")]}>
+											{project.name}
+										</Link>
+										<span mix={[text("sm")]}>{project.detail}</span>
+										{project.metric ? (
+											<span>
+												<Badge variant="secondary">{project.metric}</Badge>
+											</span>
+										) : null}
+									</li>
+								))}
+							</ul>
+							<p mix={[m(0), text("sm"), fg("neutral.muted")]}>{labels.metricsNote}</p>
+						</Section>
+
+						<Section id="speaking" title={labels.speaking}>
+							<ul mix={[m(0), p(0), grid(), gap(3), raw({ listStyle: "none" })]}>
+								{resume.speaking.map((talk) => (
+									<li
+										key={talk.href}
+										mix={[
+											hstack({ gap: 2, align: "baseline", justify: "between" }),
+											flexWrap("wrap"),
+										]}
+									>
+										<span>
+											<Link href={talk.href} mix={[weight("medium")]}>
+												{talk.title}
+											</Link>
+											<span mix={[fg("neutral.muted")]}> · {talk.event}</span>
+										</span>
+										<span mix={[text("sm"), fg("neutral.muted")]}>{talk.date}</span>
 									</li>
 								))}
 							</ul>
 						</Section>
-					</div>
-				</main>
+
+						<Section id="skills" title={labels.skills}>
+							<dl mix={[m(0), grid(), gap(3)]}>
+								{resume.skills.map((group) => (
+									<div
+										key={group.label}
+										mix={[
+											grid(),
+											gap(1),
+											at("md", gridTemplate({ columns: "12rem minmax(0, 1fr)" })),
+											at("md", gap(6)),
+										]}
+									>
+										<dt mix={[weight("semibold")]}>{group.label}</dt>
+										<dd mix={[m(0), leading("relaxed")]}>{group.items}</dd>
+									</div>
+								))}
+							</dl>
+						</Section>
+
+						<div
+							mix={[
+								grid(),
+								gap(12),
+								at("md", gridTemplate({ columns: repeat(2, "minmax(0, 1fr)") })),
+							]}
+						>
+							<Section id="education" title={labels.education}>
+								{resume.education.map((entry) => (
+									<p key={entry.title} mix={[m(0), leading("relaxed")]}>
+										<strong>{entry.title}.</strong> {entry.detail}
+									</p>
+								))}
+							</Section>
+
+							<Section id="languages" title={labels.languages}>
+								<ul mix={[m(0), p(0), grid(), gap(1), raw({ listStyle: "none" })]}>
+									{resume.languages.map((language) => (
+										<li key={language.name}>
+											<strong>{language.name}</strong>
+											<span mix={[fg("neutral.muted")]}> · {language.level}</span>
+										</li>
+									))}
+								</ul>
+							</Section>
+						</div>
+					</main>
+				</Sheet>
 			</BlogLayout>
 		);
 	};

@@ -14,7 +14,9 @@ import { createController } from "remix/router";
 
 import { getAuthUser } from "~/app/http/middleware/auth";
 import { flashToast } from "~/app/http/toast";
+import { PlacementSchema } from "~/app/http/validators/cms/placement";
 import { TutorialSchema } from "~/app/http/validators/cms/tutorial";
+import { PlacementViewModel } from "~/app/http/view-models/cms/placement";
 import { TutorialViewModel } from "~/app/http/view-models/cms/tutorials";
 import { TAGS } from "~/app/initializers/cache";
 import jobs from "~/app/jobs";
@@ -73,6 +75,8 @@ export default createController(routes.cms.tutorials, {
 
 			let result = await validate(ctx.get(FormData), TutorialSchema);
 			succeeded(result, "Invalid tutorial form data");
+			let placement = await validate(ctx.get(FormData), PlacementSchema);
+			succeeded(placement, "Invalid tutorial placement");
 			let input = TutorialViewModel.input({ data: result.data });
 			let teaser = checkTeaser({
 				kind: "tutorial",
@@ -84,13 +88,27 @@ export default createController(routes.cms.tutorials, {
 					data: result.data,
 					teaserError: teaser.error.message,
 				});
-				return ctx.render(CMSTutorialsActionView, rejected, { status: 422 });
+				return ctx.render(
+					CMSTutorialsActionView,
+					{
+						...rejected,
+						placement: PlacementViewModel.form(
+							await ctx.models.topics.findAll(),
+							PlacementViewModel.submitted(placement.data),
+						),
+					},
+					{ status: 422 },
+				);
 			}
 
 			let saved = await ctx.models.tutorials.create({
 				author_id: user.id,
 				published_at: input.published_at,
-				meta: { ...input.meta, teaser: teaser.data },
+				meta: {
+					...input.meta,
+					teaser: teaser.data,
+					...PlacementViewModel.input(placement.data),
+				},
 			});
 
 			if (isFailure(saved))
@@ -152,9 +170,14 @@ export default createController(routes.cms.tutorials, {
 			let id = ctx.params.id;
 			let tutorial = id ? await ctx.models.tutorials.find(id) : null;
 
+			let topics = await ctx.models.topics.findAll();
 			if (!tutorial) {
 				let model = TutorialViewModel.notFound({ id });
-				return ctx.render(CMSTutorialsActionView, model, { status: 404 });
+				return ctx.render(
+					CMSTutorialsActionView,
+					{ ...model, placement: PlacementViewModel.form(topics) },
+					{ status: 404 },
+				);
 			}
 
 			let source: TutorialViewModel.SourceEditItem = {
@@ -169,7 +192,10 @@ export default createController(routes.cms.tutorials, {
 			};
 			let model = TutorialViewModel.edit({ tutorial: source });
 
-			return ctx.render(CMSTutorialsActionView, model);
+			return ctx.render(CMSTutorialsActionView, {
+				...model,
+				placement: PlacementViewModel.form(topics, PlacementViewModel.values(tutorial.meta)),
+			});
 		},
 
 		/**
@@ -181,7 +207,10 @@ export default createController(routes.cms.tutorials, {
 		async new(ctx) {
 			let model = TutorialViewModel.new({});
 
-			return ctx.render(CMSTutorialsActionView, model);
+			return ctx.render(CMSTutorialsActionView, {
+				...model,
+				placement: PlacementViewModel.form(await ctx.models.topics.findAll()),
+			});
 		},
 
 		/**
@@ -199,6 +228,8 @@ export default createController(routes.cms.tutorials, {
 
 			let result = await validate(ctx.get(FormData), TutorialSchema);
 			succeeded(result, "Invalid tutorial form data");
+			let placement = await validate(ctx.get(FormData), PlacementSchema);
+			succeeded(placement, "Invalid tutorial placement");
 			let input = TutorialViewModel.input({ data: result.data });
 			let teaser = checkTeaser({
 				kind: "tutorial",
@@ -211,7 +242,17 @@ export default createController(routes.cms.tutorials, {
 					data: result.data,
 					teaserError: teaser.error.message,
 				});
-				return ctx.render(CMSTutorialsActionView, rejected, { status: 422 });
+				return ctx.render(
+					CMSTutorialsActionView,
+					{
+						...rejected,
+						placement: PlacementViewModel.form(
+							await ctx.models.topics.findAll(),
+							PlacementViewModel.submitted(placement.data),
+						),
+					},
+					{ status: 422 },
+				);
 			}
 
 			let previous = await ctx.models.tutorials.find(id);
@@ -219,12 +260,20 @@ export default createController(routes.cms.tutorials, {
 			let updated = await ctx.models.tutorials.update(id, {
 				author_id: user.id,
 				published_at: input.published_at,
-				meta: { ...input.meta, teaser: teaser.data },
+				meta: {
+					...input.meta,
+					teaser: teaser.data,
+					...PlacementViewModel.input(placement.data),
+				},
 			});
 
 			if (isFailure(updated)) {
 				let model = TutorialViewModel.notFound({ id });
-				return ctx.render(CMSTutorialsActionView, model, { status: 404 });
+				return ctx.render(
+					CMSTutorialsActionView,
+					{ ...model, placement: PlacementViewModel.form(await ctx.models.topics.findAll()) },
+					{ status: 404 },
+				);
 			}
 
 			await ctx.jobs.enqueue(jobs.webmentions.send, { postId: id });

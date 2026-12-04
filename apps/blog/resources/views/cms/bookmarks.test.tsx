@@ -10,12 +10,16 @@ import { asyncContext } from "remix/middleware/async-context";
 import { createRouter } from "remix/router";
 import { describe, expect, test } from "vitest";
 
+import { PlacementViewModel } from "~/app/http/view-models/cms/placement";
 import { pageRenderer } from "~/app/test/renderer";
 import routes from "~/routes/web";
 
 import { CMSBookmarksActionView, CMSBookmarksIndexView } from "./bookmarks";
 
 const VALUES = { title: "A Page", url: "https://site.com/page", description: "" };
+
+/** Placement with no collection to file in, which the form tests below leave alone. */
+const PLACEMENT = PlacementViewModel.form([]);
 
 /** Renders the bookmark form through the renderer production hands the controller. */
 async function renderForm(model: CMSBookmarksActionView.Props) {
@@ -97,6 +101,7 @@ describe("the bookmark form's delete", () => {
 			submitLabel: "Save bookmark",
 			deleteAction,
 			values: VALUES,
+			placement: PLACEMENT,
 		});
 
 		expect(html).toContain(`action="${deleteAction}"`);
@@ -112,6 +117,7 @@ describe("the bookmark form's delete", () => {
 			action: routes.cms.bookmarks.index.href(),
 			submitLabel: "Create bookmark",
 			values: VALUES,
+			placement: PLACEMENT,
 		});
 
 		expect(html).not.toContain(`value="DELETE"`);
@@ -129,11 +135,41 @@ describe("the bookmark form's conflict", () => {
 			action: routes.cms.bookmarks.update.href({ id: "b1" }),
 			submitLabel: "Save bookmark",
 			values: VALUES,
+			placement: PLACEMENT,
 			conflict: { label: "The Original", href: holder },
 		});
 
 		expect(html).toContain(`href="${holder}"`);
 		expect(html).toContain("The Original");
 		expect(html).toContain(`name="_method" value="PUT"`);
+	});
+});
+
+describe("the bookmark form's placement", () => {
+	test("checks the collections the bookmark is filed in, grouped by type, and names its room", async () => {
+		let html = await renderForm({
+			title: "A Page",
+			description: "Editing.",
+			mode: "edit",
+			action: routes.cms.bookmarks.update.href({ id: "b1" }),
+			submitLabel: "Save bookmark",
+			values: VALUES,
+			placement: PlacementViewModel.form(
+				[
+					{ id: "p1", title: "sdxc", type: "project" },
+					{ id: "p2", title: "Remix", type: "project" },
+					{ id: "t1", title: "A saved search", type: "topic" },
+				],
+				{ topics: ["p1"], room: "workshop", section: "" },
+			),
+		});
+
+		expect(html).toContain("Projects");
+		expect(html).not.toContain("A saved search");
+		let checked = html.match(/<input[^>]*name="topics"[^>]*>/g) ?? [];
+		expect(checked).toHaveLength(2);
+		expect(checked.find((input) => input.includes('value="p1"'))).toMatch(/checked/);
+		expect(checked.find((input) => input.includes('value="p2"'))).not.toMatch(/checked/);
+		expect(html).toMatch(/<option[^>]*value="workshop"[^>]*selected/);
 	});
 });

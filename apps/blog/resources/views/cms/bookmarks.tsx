@@ -21,6 +21,8 @@ import { PageHeader } from "@sdxc/ui/app/page-header";
 import { SettingsSection } from "@sdxc/ui/app/settings-section";
 import { Table } from "@sdxc/ui/app/table";
 
+import type { PlacementViewModel } from "~/app/http/view-models/cms/placement";
+
 import { CmsFilterBar, CmsPagination } from "~/resources/components/cms-list-bars";
 import { CMSLayout } from "~/resources/layouts/cms";
 import { DateCell } from "~/resources/views/cms/cells";
@@ -35,6 +37,7 @@ import {
 	sortRows,
 	statusTab,
 } from "~/resources/views/cms/list";
+import { PlacementFields } from "~/resources/views/cms/placement";
 import routes from "~/routes/web";
 
 /**
@@ -140,6 +143,8 @@ export namespace CMSBookmarksActionView {
 		conflict?: Conflict;
 		/** The latest read of the page, absent until it was read. */
 		check?: Check | undefined;
+		/** The collections it can be filed in and where it is filed. */
+		placement: PlacementViewModel.Form;
 	}
 }
 
@@ -405,6 +410,7 @@ export function CMSBookmarksActionView() {
 	return ({ model, assets }: { model: CMSBookmarksActionView.Props; assets: DocumentAssets }) => {
 		let { action, check, conflict, deleteAction, description, mode, notice, submitLabel, values } =
 			model;
+		let { placement } = model;
 		let editing = mode === "edit";
 
 		return (
@@ -516,6 +522,12 @@ export function CMSBookmarksActionView() {
 										defaultValue={values.description}
 										placeholder="Read from the page"
 									/>
+								</SettingsSection.Control>
+							</SettingsSection.Row>
+							<SettingsSection.Row layout="stacked">
+								<SettingsSection.Label for="room">Placement</SettingsSection.Label>
+								<SettingsSection.Control>
+									<PlacementFields placement={placement} />
 								</SettingsSection.Control>
 							</SettingsSection.Row>
 							<SettingsSection.Footer>

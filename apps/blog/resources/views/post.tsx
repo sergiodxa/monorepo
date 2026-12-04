@@ -13,12 +13,13 @@ import type { Handle } from "remix/component";
 import { DiagramTag } from "@sdxc/diagram/ui";
 import { toRemix } from "@sdxc/markdown/remix";
 import { MicroTime, mf } from "@sdxc/microformats/ui";
-import { bg, border, fg } from "@sdxc/u/color";
+import { fg } from "@sdxc/u/color";
 import { rounded } from "@sdxc/u/effects";
-import { listStyle } from "@sdxc/u/general";
-import { basis, contents, flexWrap, gap, grid, grow, hstack, shrink } from "@sdxc/u/layout";
-import { bleed, bs, is, m, mbs, mi, minIs, p } from "@sdxc/u/size";
+import { listStyle, raw } from "@sdxc/u/general";
+import { basis, flexWrap, gap, grid, grow, hstack, shrink, vstack } from "@sdxc/u/layout";
+import { bleed, bs, is, m, mbs, mi, minIs, p, pbe } from "@sdxc/u/size";
 import {
+	font,
 	overflowWrap,
 	tabSize,
 	text,
@@ -27,7 +28,7 @@ import {
 	tracking,
 	weight,
 } from "@sdxc/u/typography";
-import { Badge, Card, Heading, Link, LinkButton, Typeset } from "@sdxc/ui";
+import { Badge, Card, Heading, Link, LinkButton, Pager, Typeset } from "@sdxc/ui";
 import { Frame, unsafeHTML } from "remix/component";
 
 import type { PostViewModel } from "~/app/http/view-models/post";
@@ -36,7 +37,9 @@ import { discussIntent } from "~/app/services/share";
 import { socialCardVersion } from "~/app/services/social-card";
 import { permalink } from "~/app/services/webmention";
 import { PROFILE } from "~/config/profile";
+import { ANNOTATION_COMPONENTS } from "~/resources/components/annotations";
 import { CodeFence } from "~/resources/components/code-fence";
+import { Sheet, sheetOf } from "~/resources/components/house/sheet";
 import { YouTubeTag } from "~/resources/components/youtube-tag";
 import { BlogLayout } from "~/resources/layouts/blog";
 import routes from "~/routes/web";
@@ -140,12 +143,13 @@ function PostMentions(handle: Handle<{ mentions: PostViewModel.Page["mentions"] 
 }
 
 /**
- * Builds a page renderer for a blog post detail view. The body panel bleeds over
- * the layout's inline padding and matches the sponsor card's fixed `lg` radius;
- * sponsor copy uses the darker tone weights to clear AA on the tint.
+ * Builds a page renderer for a blog post detail view. The post is read on its kind's paper,
+ * bleeding over the layout's inline padding like the sponsor card under it, whose copy uses
+ * the darker tone weights to clear AA on the tint.
  */
 export function PostView() {
 	return ({ model, assets }: { model: PostView.Model; assets: DocumentAssets }) => {
+		let material = sheetOf(model.post.typePath);
 		return (
 			<BlogLayout
 				assets={assets}
@@ -162,147 +166,172 @@ export function PostView() {
 				}}
 			>
 				<main mix={[grid(), gap(4), mi("auto")]}>
-					<article mix={[mf("h-entry"), contents()]}>
-						<header mix={[contents()]}>
-							<div mix={[hstack({ gap: 2, align: "center" }), is("full"), flexWrap("wrap")]}>
-								{model.post.tags.length > 0 && (
-									<div mix={[hstack({ gap: 2 }), flexWrap("wrap")]}>
-										{model.post.tags.map((tag) => (
-											<a
-												key={tag}
-												href={
-													model.tagHrefs?.[tag] ??
-													`${routes.search.href()}?${new URLSearchParams({ q: `tag:"${tag}"` })}`
-												}
-												mix={[textDecoration("none")]}
-											>
-												<Badge color="brand" variant="secondary" mix={[mf("p-category")]}>
-													{tag}
-												</Badge>
-											</a>
-										))}
-									</div>
-								)}
-							</div>
+					<nav
+						aria-label="This post elsewhere"
+						mix={[hstack({ gap: 4, align: "center", justify: "end" }), flexWrap("wrap")]}
+					>
+						<Link
+							href={routes.post.href({
+								postType: model.post.typePath,
+								postSlug: model.post.slug,
+								ext: "md",
+							})}
+							mix={[text("sm")]}
+						>
+							View as Markdown
+						</Link>
+						{model.post.titled && (
+							<Link
+								href={routes.post.href({
+									postType: model.post.typePath,
+									postSlug: model.post.slug,
+									ext: "epub",
+								})}
+								download={`${model.post.slug}.epub`}
+								mix={[text("sm")]}
+							>
+								Download EPUB
+							</Link>
+						)}
+						<Link
+							href={discussIntent({
+								title: model.post.title,
+								permalink: permalink({
+									postType: model.post.typePath,
+									slug: model.post.slug,
+								}).href,
+							})}
+							target="_blank"
+							rel="noopener"
+							mix={[text("sm")]}
+						>
+							Discuss on X
+						</Link>
+					</nav>
 
-							<hgroup mix={[contents()]}>
-								<div
-									mix={[hstack({ gap: 3, align: "center", justify: "between" }), flexWrap("wrap")]}
-								>
-									<p
-										mix={[
-											m(0),
-											textTransform("uppercase"),
-											tracking("widest"),
-											text("sm"),
-											fg("neutral.muted"),
-											weight("bold"),
-										]}
-									>
-										<a
-											href={`/${model.post.typePath}`}
-											mix={[fg("inherit"), textDecoration("none")]}
-										>
-											{model.post.eyebrow}
-										</a>
-									</p>
-
-									<div mix={[hstack({ gap: 3, align: "center" }), shrink(0)]}>
-										<Link
-											href={routes.post.href({
-												postType: model.post.typePath,
-												postSlug: model.post.slug,
-												ext: "md",
-											})}
-											mix={[text("sm")]}
-										>
-											View as Markdown
-										</Link>
-										{model.post.titled && (
-											<Link
-												href={routes.post.href({
-													postType: model.post.typePath,
-													postSlug: model.post.slug,
-													ext: "epub",
-												})}
-												download={`${model.post.slug}.epub`}
-												mix={[text("sm")]}
-											>
-												Download EPUB
-											</Link>
-										)}
-										<Link
-											href={discussIntent({
-												title: model.post.title,
-												permalink: permalink({
-													postType: model.post.typePath,
-													slug: model.post.slug,
-												}).href,
-											})}
-											target="_blank"
-											rel="noopener"
-											mix={[text("sm")]}
-										>
-											Discuss on X
-										</Link>
-									</div>
-								</div>
-
-								{model.post.titled && (
-									<Heading
-										level={1}
-										mix={[mf("p-name"), m(0), text("4xl"), overflowWrap("break-word")]}
-									>
-										{model.post.title}
-									</Heading>
-								)}
-
-								<p mix={[m(0), text("sm"), fg("neutral.muted")]}>
-									By{" "}
-									<a
-										href={PROFILE.canonical.origin}
-										mix={[mf("p-author", "h-card"), fg("neutral.muted")]}
-									>
-										{PROFILE.name}
+					<Sheet
+						material={material}
+						stamp={model.post.publishedLabel || undefined}
+						mix={[mf("h-entry")]}
+					>
+						<header mix={[vstack({ gap: 3 })]}>
+							<p
+								mix={[
+									m(0),
+									pbe(3),
+									font("sans"),
+									textTransform("uppercase"),
+									tracking("widest"),
+									text("xs"),
+									weight("semibold"),
+									fg("var(--room-ink-muted)"),
+									raw({ borderBottom: "1px solid var(--room-paper-shade)" }),
+								]}
+							>
+								{model.story ? (
+									<a href={model.story.href} mix={[fg("inherit"), textDecoration("none")]}>
+										{model.story.title} · {model.story.position}
 									</a>
-									{model.post.published && (
-										<>
-											{" · "}
-											<a href={model.post.url} mix={[mf("u-url", "u-uid"), fg("neutral.muted")]}>
-												<MicroTime property="dt-published" value={model.post.published}>
-													{model.post.publishedLabel}
-												</MicroTime>
-											</a>
-										</>
-									)}
-								</p>
-							</hgroup>
+								) : (
+									<a href={`/${model.post.typePath}`} mix={[fg("inherit"), textDecoration("none")]}>
+										{model.post.eyebrow}
+									</a>
+								)}
+							</p>
+
+							{model.post.titled && (
+								<Heading
+									level={1}
+									mix={[
+										mf("p-name"),
+										m(0),
+										text("4xl"),
+										overflowWrap("break-word"),
+										material === "page" ? raw({ textAlign: "center" }) : [],
+									]}
+								>
+									{model.post.title}
+								</Heading>
+							)}
+
+							<p
+								mix={[
+									m(0),
+									text("sm"),
+									fg("var(--room-ink-muted)"),
+									material === "page" ? raw({ textAlign: "center" }) : [],
+								]}
+							>
+								By{" "}
+								<a href={PROFILE.canonical.origin} mix={[mf("p-author", "h-card"), fg("inherit")]}>
+									{PROFILE.name}
+								</a>
+								{model.post.published && (
+									<>
+										{" · "}
+										<a href={model.post.url} mix={[mf("u-url", "u-uid"), fg("inherit")]}>
+											<MicroTime property="dt-published" value={model.post.published}>
+												{model.post.publishedLabel}
+											</MicroTime>
+										</a>
+									</>
+								)}
+							</p>
+
+							{model.post.tags.length > 0 && (
+								<div mix={[hstack({ gap: 2 }), flexWrap("wrap")]}>
+									{model.post.tags.map((tag) => (
+										<a
+											key={tag}
+											href={
+												model.tagHrefs?.[tag] ??
+												`${routes.search.href()}?${new URLSearchParams({ q: `tag:"${tag}"` })}`
+											}
+											mix={[textDecoration("none")]}
+										>
+											<Badge color="brand" variant="secondary" mix={[mf("p-category")]}>
+												{tag}
+											</Badge>
+										</a>
+									))}
+								</div>
+							)}
 						</header>
 
-						<div
-							mix={[
-								mf("e-content"),
-								p(4),
-								border({ width: 1, color: "neutral" }),
-								rounded("lg"),
-								bg("neutral.bg-tint-hover"),
-								bleed(4),
-								overflowWrap("break-word"),
-								tabSize(),
-								minIs(0),
-							]}
-						>
+						<div mix={[mf("e-content"), overflowWrap("break-word"), tabSize(), minIs(0)]}>
 							{model.post.document ? (
 								<Typeset preset="reading">
 									{toRemix(model.post.document, {
-										components: { code: CodeFence, diagram: DiagramTag, youtube: YouTubeTag },
+										components: {
+											...ANNOTATION_COMPONENTS,
+											code: CodeFence,
+											diagram: DiagramTag,
+											youtube: YouTubeTag,
+										},
 									})}
 								</Typeset>
 							) : (
 								<p mix={[m(0)]}>No content.</p>
 							)}
 						</div>
-					</article>
+					</Sheet>
+
+					{model.story && (model.story.previous || model.story.next) && (
+						<Pager aria-label={`${model.story.title} chapters`}>
+							{model.story.previous && (
+								<Pager.Previous href={model.story.previous.href}>
+									<Pager.Caption>Previous chapter</Pager.Caption>
+									<Pager.Label>{model.story.previous.title}</Pager.Label>
+								</Pager.Previous>
+							)}
+							{model.story.next && (
+								<Pager.Next href={model.story.next.href}>
+									<Pager.Caption>Next chapter</Pager.Caption>
+									<Pager.Label>{model.story.next.title}</Pager.Label>
+								</Pager.Next>
+							)}
+						</Pager>
+					)}
 
 					<PostMentions mentions={model.mentions} />
 

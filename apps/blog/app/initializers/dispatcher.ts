@@ -61,6 +61,7 @@ dispatcher.map(jobs.activityPub.publish, () => import("~/app/jobs/activitypub/pu
 dispatcher.map(jobs.activityPub.scheduled, () => import("~/app/jobs/activitypub/scheduled"));
 dispatcher.map(jobs.releases.weekly, () => import("~/app/jobs/releases/weekly"));
 dispatcher.map(jobs.sponsors.refresh, () => import("~/app/jobs/sponsors/refresh"));
+dispatcher.map(jobs.integrations.sync, () => import("~/app/jobs/integrations/sync"));
 
 declare module "@sdxc/jobs" {
 	interface JobTypes {

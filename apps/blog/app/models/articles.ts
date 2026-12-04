@@ -12,6 +12,7 @@ import type { ModelRow } from "@sdxc/data-model";
 import { field } from "@sdxc/data-model";
 import { notNull } from "remix/data-table";
 
+import { externalReferenceFields, placementFields } from "./placement";
 import { compareByPublishedOrCreatedDesc, isPublishedAt } from "./post-values";
 import { Posts } from "./posts";
 
@@ -39,6 +40,8 @@ export const Articles = Posts.extend("article", {
 		/** One line written for X, which the share text carries; blank lets the excerpt stand in. */
 		teaser: field.text(),
 		canonical_url: field.text(),
+		...placementFields(),
+		...externalReferenceFields(),
 	},
 
 	methods: {

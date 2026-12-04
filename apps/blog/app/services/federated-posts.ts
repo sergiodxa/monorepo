@@ -113,7 +113,7 @@ export function article(
 	}
 
 	let id = permalink({ postType: post.postType, slug: post.post.meta.slug }).href;
-	let summary = post.post.meta.excerpt?.trim() || null;
+	let summary = ("excerpt" in post.post.meta ? post.post.meta.excerpt?.trim() : "") || null;
 	let object: ActivityPub.Object = {
 		id,
 		type: objectTypeAt(post.postType),

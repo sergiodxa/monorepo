@@ -16,12 +16,14 @@ import { toRemix } from "@sdxc/markdown/remix";
 import { mf } from "@sdxc/microformats/ui";
 import { isFailure } from "@sdxc/result";
 import { bg, border, fg } from "@sdxc/u/color";
-import { ringShadow, rounded, transition } from "@sdxc/u/effects";
-import { listStyle } from "@sdxc/u/general";
+import { rounded, transition } from "@sdxc/u/effects";
+import { listStyle, raw } from "@sdxc/u/general";
 import { gap, grid, gridTemplate, hstack, items } from "@sdxc/u/layout";
-import { m, maxIs, mbs, minIs, mis, p } from "@sdxc/u/size";
+import { m, maxIs, mbs, minIs, mis, p, pbe } from "@sdxc/u/size";
 import { when } from "@sdxc/u/state";
+import { translateY } from "@sdxc/u/transform";
 import {
+	font,
 	leading,
 	nowrap,
 	overflowWrap,
@@ -38,6 +40,7 @@ import type { TopicViewModel } from "~/app/http/view-models/topic";
 
 import { LISTING_ENTRIES, socialCardVersion } from "~/app/services/social-card";
 import { ActivityRow } from "~/resources/components/activity-row";
+import { LooseSheet, Manual, PaperDocument, Postcard } from "~/resources/components/house/objects";
 import { InlinePost } from "~/resources/components/inline-post";
 import { entryPrefetch } from "~/resources/components/prefetch-hints";
 import { BlogLayout } from "~/resources/layouts/blog";
@@ -76,45 +79,91 @@ function absoluteHref(rawHref: string) {
 	return `https://${rawHref}`;
 }
 
+/** A date as the paper objects print it, such as "Dec 1, 2026"; empty when it does not parse. */
+function printedDate(value: string) {
+	let parsed = parseDate(value);
+	if (isFailure(parsed)) return "";
+	return formatParts(parsed.data, {
+		locale: "en",
+		timeZone: "UTC",
+		month: "short",
+		day: "numeric",
+		year: "numeric",
+	})
+		.map((part) => part.value)
+		.join("");
+}
+
+/** The slight angle each loose sheet or postcard lies at, so a stack never looks stamped out. */
+const TILTS = [-1.2, 0.8, -0.4, 1];
+
+/** A row that spans the listing's whole width, for posts drawn as text rather than as paper. */
+const FULL_ROW = raw({ gridColumn: "1 / -1" });
+
 /**
- * An article or a tutorial as an `h-entry`: its linked title, a preview badge while scheduled,
- * and its date, so a microformats reader of the listing finds every entry in it.
+ * A post drawn as the paper its room shelves it on, inside an `h-entry` whose name, summary,
+ * permalink and date the object marks up; one among the list's first entries also hints its
+ * page for prefetching, as every listing link does.
  */
-function PageRow(
-	handle: Handle<{ item: Extract<TopicViewModel.Item, { type: "page" }>; prefetch: Link.Prefetch }>,
+function PaperEntry(
+	handle: Handle<{
+		item: Extract<TopicViewModel.Item, { type: "page" } | { type: "activity" }>;
+		index: number;
+	}>,
 ) {
 	return () => {
-		let { item, prefetch } = handle.props;
+		let { index, item } = handle.props;
+		let date = item.date ?? "";
+		let datetime = isoDate(date);
+		let tilt = TILTS[index % TILTS.length] ?? 0;
+		let object = iife(() => {
+			if (item.type === "page" && item.kind === "tutorial")
+				return (
+					<Manual
+						href={item.href}
+						title={item.label}
+						summary={item.summary}
+						number={index + 1}
+						date={printedDate(date)}
+						datetime={datetime}
+					/>
+				);
+			if (item.type === "page")
+				return (
+					<PaperDocument
+						href={item.href}
+						title={item.label}
+						summary={item.summary}
+						label="Article"
+						date={printedDate(date)}
+						datetime={datetime}
+					/>
+				);
+			if (item.kind === "note")
+				return (
+					<Postcard
+						href={item.href}
+						text={item.summary ?? item.label}
+						date={printedDate(date)}
+						datetime={datetime}
+						tilt={tilt}
+					/>
+				);
+			return (
+				<LooseSheet
+					href={item.href}
+					title={item.inline?.title ?? item.label}
+					summary={item.summary ?? ""}
+					date={printedDate(date)}
+					datetime={datetime}
+					tilt={tilt}
+				/>
+			);
+		});
 		return (
-			<li
-				mix={[
-					mf("h-entry"),
-					grid(),
-					gridTemplate({ columns: "1fr auto" }),
-					gap(3),
-					items("baseline"),
-					p(4),
-					rounded("lg"),
-					bg("neutral.tint"),
-					border({ width: 1, color: "neutral" }),
-				]}
-			>
-				<p mix={[m(0), text("lg"), fg("neutral.emphasis")]}>
-					<Link href={item.href} prefetch={prefetch} mix={[mf("u-url", "p-name")]}>
-						{item.label}
-					</Link>
-					{item.preview && (
-						<Badge color="warning" variant="secondary" mix={[mis(2)]}>
-							Preview
-						</Badge>
-					)}
-				</p>
-				<time
-					datetime={isoDate(item.date)}
-					mix={[mf("dt-published"), text("sm"), fg("neutral.muted"), nowrap(), tabularNums()]}
-				>
-					{formatDate(item.date)}
-				</time>
+			<li mix={[mf("h-entry"), grid()]}>
+				{object}
+				{entryPrefetch(index, item.href) === "render" && <link rel="prefetch" href={item.href} />}
 			</li>
 		);
 	};
@@ -132,6 +181,7 @@ function BookmarkRow(handle: Handle<{ item: BookmarksViewModel.Item }>) {
 			<li
 				mix={[
 					mf("h-entry"),
+					FULL_ROW,
 					grid(),
 					gridTemplate({ columns: "1fr auto" }),
 					gap(3),
@@ -180,48 +230,77 @@ function BookmarkRow(handle: Handle<{ item: BookmarksViewModel.Item }>) {
 	};
 }
 
-/** A glossary entry's term, linking to its own anchor, with its alias, then its definition. */
+/**
+ * A glossary entry's term, linking to its own anchor, with its alias over the card's red rule,
+ * then its definition written on the card's blue lines, one rule under each line of text.
+ */
 function GlossaryTerm(handle: Handle<{ entry: GlossaryViewModel.Entry }>) {
 	return () => {
 		let { entry } = handle.props;
 		return (
 			<>
-				<dt mix={[m(0), text("xl"), weight("bold"), fg("neutral.emphasis")]}>
+				<dt
+					mix={[
+						m(0),
+						pbe(2),
+						font("serif"),
+						text("xl"),
+						weight("bold"),
+						raw({ borderBottom: "1px solid var(--room-margin)" }),
+					]}
+				>
 					<a href={`#${entry.slug}`} mix={[fg("inherit"), textDecoration("none")]}>
 						{entry.term}
 						{entry.title && (
-							<small mix={[mis(2), text("sm"), fg("neutral.muted")]}>(aka {entry.title})</small>
+							<small mix={[mis(2), text("sm"), weight("normal"), fg("var(--room-ink-muted)")]}>
+								(aka {entry.title})
+							</small>
 						)}
 					</a>
 				</dt>
-				<dd mix={[m(0), mbs(2), text("lg"), fg("neutral.emphasis")]}>{entry.definition}</dd>
+				<dd
+					mix={[
+						m(0),
+						mbs(2),
+						font("serif"),
+						text("base"),
+						leading("relaxed"),
+						raw({
+							backgroundImage:
+								"repeating-linear-gradient(180deg, transparent 0 calc(1lh - 1px), var(--room-rule) calc(1lh - 1px) 1lh)",
+						}),
+					]}
+				>
+					{entry.definition}
+				</dd>
 			</>
 		);
 	};
 }
 
 /**
- * A glossary entry as a card with an anchor id: a group inside the page's definition list, or
- * a list item holding its own when it sits among other kinds. It carries a hairline border at
- * rest so the `:target` highlight recolors an existing edge and the card holds its position.
+ * A glossary entry as an index card with an anchor id: a group inside the page's definition
+ * list, or a list item holding its own when it sits among other kinds. The card a link points
+ * at is pulled out of the box, lifted and ringed, so a reader arriving by its anchor finds it.
  */
 function GlossaryEntry(handle: Handle<{ entry: GlossaryViewModel.Entry; inList?: boolean }>) {
 	return () => {
 		let { entry, inList } = handle.props;
 		let card = [
-			p(4),
-			rounded("lg"),
-			bg("neutral.tint"),
-			border({ width: 1, color: "neutral" }),
-			transition("background-color, border-color, box-shadow", { duration: 120 }),
-			when("&:target", [bg("brand.tint"), border("brand.strong"), ringShadow("brand.ring", 3)]),
-			when("&:target dt", fg("brand.emphasis")),
-			when("&:target dd", fg("brand")),
-			when("&:target small", fg("brand")),
+			p(5),
+			rounded("sm"),
+			bg("var(--room-paper)"),
+			fg("var(--room-ink)"),
+			raw({ boxShadow: "var(--room-shadow)", scrollMarginBlock: "2rem" }),
+			transition("box-shadow, transform", { duration: 160 }),
+			when("&:target", [
+				translateY(-1),
+				raw({ boxShadow: "var(--room-shadow-lifted), 0 0 0 3px var(--ui-brand-ring)" }),
+			]),
 		];
 		if (inList) {
 			return (
-				<li id={entry.slug} mix={card}>
+				<li id={entry.slug} data-surface="paper" mix={[FULL_ROW, card]}>
 					<dl mix={[m(0)]}>
 						<GlossaryTerm entry={entry} />
 					</dl>
@@ -229,7 +308,7 @@ function GlossaryEntry(handle: Handle<{ entry: GlossaryViewModel.Entry; inList?:
 			);
 		}
 		return (
-			<div id={entry.slug} mix={card}>
+			<div id={entry.slug} data-surface="paper" mix={card}>
 				<GlossaryTerm entry={entry} />
 			</div>
 		);
@@ -245,12 +324,14 @@ function TopicRow(handle: Handle<{ item: TopicViewModel.Item; index: number }>) 
 		let { item, index } = handle.props;
 		switch (item.type) {
 			case "page":
-				return <PageRow item={item} prefetch={entryPrefetch(index, item.href)} />;
+				return <PaperEntry item={item} index={index} />;
 			case "bookmark":
 				return <BookmarkRow item={item.bookmark} />;
 			case "entry":
 				return <GlossaryEntry entry={item.entry} inList />;
 			case "activity":
+				if (item.kind === "note" || item.kind === "til")
+					return <PaperEntry item={item} index={index} />;
 				return (
 					<ActivityRow
 						kind={item.kind}
@@ -261,7 +342,7 @@ function TopicRow(handle: Handle<{ item: TopicViewModel.Item; index: number }>) 
 						description={item.description ?? undefined}
 						inline={item.inline ? <InlinePost {...item.inline} /> : undefined}
 						linkMix={item.inline ? [mf("u-url")] : undefined}
-						mix={[mf("h-entry")]}
+						mix={[mf("h-entry"), FULL_ROW]}
 					>
 						{item.label}
 					</ActivityRow>
@@ -284,14 +365,32 @@ export function TopicView() {
 				return <p mix={[m(0), text("base"), fg("neutral")]}>{model.empty}</p>;
 			if (model.entries)
 				return (
-					<dl mix={[m(0), grid(), gap(3)]}>
+					<dl
+						mix={[
+							m(0),
+							grid(),
+							gap(6),
+							mbs(2),
+							raw({ gridTemplateColumns: "repeat(auto-fill, minmax(min(17rem, 100%), 1fr))" }),
+						]}
+					>
 						{model.items.map((item) =>
 							item.type === "entry" ? <GlossaryEntry key={item.key} entry={item.entry} /> : null,
 						)}
 					</dl>
 				);
 			return (
-				<ol mix={[m(0), p(0), listStyle("none"), grid(), gap(3), mbs(2)]}>
+				<ol
+					mix={[
+						m(0),
+						p(0),
+						listStyle("none"),
+						grid(),
+						gap(6),
+						mbs(2),
+						raw({ gridTemplateColumns: "repeat(auto-fill, minmax(min(17rem, 100%), 1fr))" }),
+					]}
+				>
 					{model.items.map((item, index) => (
 						<TopicRow key={item.key} item={item} index={index} />
 					))}

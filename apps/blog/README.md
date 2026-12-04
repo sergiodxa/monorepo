@@ -58,6 +58,9 @@ right away. Format, lint, type check and test from the repository root (`bun che
 | Secret      | `SUPPORT_INBOX`                                       | Inbox Encore support requests go to         |
 | Secret      | `GITHUB_TOKEN`                                        | Reads GitHub Sponsors and weekly releases   |
 | Secret      | `GITHUB_SPONSORS_WEBHOOK_SECRET`                      | Verifies GitHub's sponsorship webhook       |
+| Var         | `ANILIST_USER`                                        | AniList user to snapshot; empty is off      |
+| Secrets     | `APPLE_MUSIC_TEAM_ID`, `APPLE_MUSIC_KEY_ID`           | Optional Apple Music developer token ids    |
+| Secret      | `APPLE_MUSIC_PRIVATE_KEY`                             | Optional MusicKit key (PKCS#8 PEM)          |
 | Secrets     | `CLIENT_ID`, `CLIENT_SECRET`, `COOKIE_SESSION_SECRET` | OIDC and session secrets from Secrets Store |
 | Secrets     | `WAYBACK_ACCESS_KEY`, `WAYBACK_SECRET_KEY`            | archive.org keys from Secrets Store         |
 | Secret      | `ACTIVITYPUB_PRIVATE_KEY`                             | ActivityPub signing key from Secrets Store  |
@@ -200,6 +203,14 @@ with it empty, is answered with a 500.
   every sponsorship change, and a Monday cron queues it to catch a missed delivery. Each
   list draws only when it names someone. The
   short `/sponsor` link and the card under every post lead here.
+- Integrations (`/cms/integrations`): the `integrations.sync` job reads the author's AniList
+  lists, favourites and list activity (public GraphQL, for the `ANILIST_USER` var) and Apple
+  Music's public playlists, recently played, recent tracks and heavy rotation, and stores each
+  as a `{ version, syncedAt, data }` snapshot in `CACHE` under `integrations:<provider>:<name>`
+  with no expiration; a failed sync keeps the previous snapshots. Pages read them through
+  `readAniList` / `readAppleMusic`. Apple Music signs its developer token from the optional
+  `APPLE_MUSIC_*` secrets; the author grants the Music User Token on the CMS page through
+  MusicKit JS and picks the public playlists there, both kept in `AUTH`.
 - Press kit (`/press`, in English or Spanish by `Accept-Language` or `?lang=es`): a cover
   with the avatar and cover photo, quick facts, bios in five lengths with a copy button each,
   downloadable photos, topics, open-source work, past talks, formats and links, from one
@@ -399,6 +410,7 @@ expired session signs in first and comes back to the form.
 | `activityPub.publish`   | CMS create, update, delete | Picks `Create`, `Update` or `Delete` for a post and publishes it |
 | `activityPub.scheduled` | `*/15 * * * *`             | Publishes posts whose scheduled date arrived and never federated |
 | `releases.weekly`       | `0 17 * * 5`               | Publishes the week's releases post from GitHub releases          |
+| `integrations.sync`     | `0 14 * * *`, CMS button   | Replaces the AniList and Apple Music snapshots in `CACHE`        |
 
 `activityPub.process` retries what the next attempt can change (a server error, a timeout,
 a `429`, a failing store) on the federation's backoff, about 21 hours over the queue's five

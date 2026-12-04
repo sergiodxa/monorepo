@@ -38,7 +38,7 @@ import {
 } from "@sdxc/u/layout";
 import { overflow } from "@sdxc/u/overflow";
 import { at, media, startingStyle, supports } from "@sdxc/u/responsive";
-import { is, maxBs, maxIs, p } from "@sdxc/u/size";
+import { is, maxBs, maxIs, p, pi, pis } from "@sdxc/u/size";
 import { when } from "@sdxc/u/state";
 import {
 	balance,
@@ -246,6 +246,7 @@ export function Dialog(handle: Handle<Dialog.Props>) {
  * Renders {@link Dialog.HeaderProps.children} as the panel's header slot: a
  * column stacking {@link Dialog.Title} and {@link Dialog.Description},
  * centered while narrow and start-aligned (flipping under `dir="rtl"`) once the panel's own `ui-dialog` container grows past `40rem`.
+ * In a panel with a {@link Dialog.Close}, a long title wraps before reaching the button.
  *
  * @param handle Runtime handle carrying the host `<div>`'s props.
  * @returns The render function producing the header slot's markup.
@@ -270,6 +271,15 @@ Dialog.Header = function DialogHeader(handle: Handle<Dialog.HeaderProps>) {
 						gap(1.5),
 						textAlign("center"),
 						at(COMFORTABLE_WIDTH, CONTAINER_NAME, textAlign("start")),
+						/**
+						 * Clears the corner {@link Dialog.Close} sits in: on both sides while the
+						 * header is centered, so it stays centered, and on the end side once it is
+						 * start-aligned.
+						 */
+						when('[data-slot="dialog"]:has([data-slot="close"]) &', [
+							pi(8),
+							at(COMFORTABLE_WIDTH, CONTAINER_NAME, pis(0)),
+						]),
 					],
 					mix,
 				)}

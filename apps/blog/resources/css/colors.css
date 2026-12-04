@@ -1,5 +1,5 @@
 /*
- * Raw --ui-color-{scale}-{step} palette scales, plus the two font-family
+ * Raw --ui-color-{scale}-{step} palette scales, plus the font-family
  * overrides, consumed by the semantic --ui-{tone}-* tokens the design system's
  * theme layer derives. That theme layer ships no palette of its own, so an app
  * must declare these eleven-step scales itself.
@@ -132,4 +132,6 @@
 	 */
 	--ui-font-serif: "Source Serif 4", "Iowan Old Style", "Palatino Linotype", Palatino, serif;
 	--ui-font-sans: "IBM Plex Sans", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+	/* Handwriting for annotations and labels only, never for running text */
+	--ui-font-hand: "Bradley Hand", "Segoe Print", "Noteworthy", "Comic Neue", cursive;
 }

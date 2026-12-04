@@ -29,7 +29,9 @@ import { POST_KINDS } from "~/app/models/kinds";
 export namespace ActivityRow {
 	export interface Props {
 		/** What the row lists, which picks its emoji and the emoji's tint. */
-		kind: Kind;
+		kind?: Kind;
+		/** The emoji for a row that lists something other than a post, such as outside activity. */
+		icon?: string;
 		href: string;
 		/** The link's content: plain text, or a title with its matches marked. */
 		children: RemixNode;
@@ -122,7 +124,9 @@ export function ActivityRow(handle: Handle<ActivityRow.Props>) {
 		} = handle.props;
 		let { id, role, "aria-selected": selected } = handle.props;
 		let compact = handle.props.size === "sm";
-		let icon = POST_KINDS[kind];
+		let icon = kind
+			? POST_KINDS[kind]
+			: { icon: handle.props.icon ?? "", tint: "neutral.muted" as const };
 		let dateCell = iife(() => {
 			if (date && inline)
 				return (

@@ -22,6 +22,7 @@ import { PageHeader } from "@sdxc/ui/app/page-header";
 import { SaveBar } from "@sdxc/ui/app/save-bar";
 import { Table } from "@sdxc/ui/app/table";
 
+import type { PlacementViewModel } from "~/app/http/view-models/cms/placement";
 import type { ShortPostViewModel } from "~/app/http/view-models/cms/short-posts";
 
 import { POST_KINDS } from "~/app/models/kinds";
@@ -48,6 +49,7 @@ import {
 	sortRows,
 	statusTab,
 } from "~/resources/views/cms/list";
+import { AboutFields, PlacementFields } from "~/resources/views/cms/placement";
 import routes from "~/routes/web";
 
 /**
@@ -65,8 +67,13 @@ export namespace CMSShortPostsIndexView {
  * Types used by the note and TIL form.
  */
 export namespace CMSShortPostsActionView {
-	/** The form's heading, behavior and values. */
-	export interface Props extends ShortPostViewModel.Form {}
+	/** The form's heading, behavior and values, and where the post is filed. */
+	export interface Props extends ShortPostViewModel.Form {
+		/** The collections it can be filed in and where it is filed. */
+		placement: PlacementViewModel.Form;
+		/** The outside work a note is about; a TIL has none. */
+		about?: PlacementViewModel.AboutValues;
+	}
 }
 
 /** The status tabs' values, in the order they show. */
@@ -351,6 +358,7 @@ export function CMSShortPostsActionView() {
 	return ({ model, assets }: { model: CMSShortPostsActionView.Props; assets: DocumentAssets }) => {
 		let { action, contentError, deleteAction, kind, mode, publicHref, shareHref, title, values } =
 			model;
+		let { about, placement } = model;
 		let cms = routesOf(kind);
 		let noun = nounOf(kind);
 		let editing = mode === "edit";
@@ -445,6 +453,14 @@ export function CMSShortPostsActionView() {
 										<Share2Icon size={16} aria-hidden="true" />
 										Post on X
 									</LinkButton>
+								</SidebarSection>
+							) : null}
+							<SidebarSection title="Placement">
+								<PlacementFields form={form} placement={placement} />
+							</SidebarSection>
+							{about ? (
+								<SidebarSection title="About">
+									<AboutFields form={form} about={about} />
 								</SidebarSection>
 							) : null}
 							{deleteAction && editing ? (

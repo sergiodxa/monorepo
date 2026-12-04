@@ -41,6 +41,8 @@ import { methodOverride } from "remix/middleware/method-override";
 import { render } from "remix/middleware/render";
 import { createRouter } from "remix/router";
 
+import type { RoomSlug } from "~/config/rooms";
+
 import access from "~/app/http/middleware/access";
 import activityPub from "~/app/http/middleware/activitypub";
 import activityPubRateLimit from "~/app/http/middleware/activitypub-rate-limit";
@@ -49,6 +51,7 @@ import { isAuthenticated } from "~/app/http/middleware/auth";
 import cmsShell from "~/app/http/middleware/cms-shell";
 import createEnvMiddleware from "~/app/http/middleware/env";
 import githubWebhook from "~/app/http/middleware/github-webhook";
+import hallway, { readHallway } from "~/app/http/middleware/hallway";
 import importMapHash from "~/app/http/middleware/import-map-hash";
 import mcpRateLimit from "~/app/http/middleware/mcp-rate-limit";
 import pingHubFor from "~/app/http/middleware/ping-hub";
@@ -71,6 +74,7 @@ import registry from "~/app/models";
 import { PROFILE } from "~/config/profile";
 import { CONTENT_SECURITY_POLICY, SECURITY_POLICY } from "~/config/security-policy";
 import { securityTxtEntry } from "~/config/security-txt";
+import { readShelvedRoomsFrom } from "~/resources/layouts/hallway";
 import { NotFoundView } from "~/resources/views/not-found";
 import routes from "~/routes/web";
 
@@ -165,6 +169,16 @@ function feedsOf(stream: "feed" | (string & {})): Array<{ href(): string }> {
 }
 
 /**
+ * Maps a room's page onto the rooms controller, which reads the house for that room; the
+ * controller loads on the first request to any room.
+ *
+ * @param slug The room, whose slug is also its path.
+ */
+function roomPage(slug: RoomSlug) {
+	return lazy(() => import("~/app/http/controllers/rooms").then((it) => it.roomPage(slug)));
+}
+
+/**
  * Maps a kind's topic page onto the shared topic controller, which renders the topic the
  * registry names by `slug`; the controller loads on the page's first request.
  *
@@ -216,6 +230,7 @@ export interface ApplicationOptions {
  * @returns Configured router instance for the worker fetch entrypoint.
  */
 export function createWebRouter(env: App.Env, options: ApplicationOptions = {}) {
+	readShelvedRoomsFrom(readHallway);
 	let router = createRouter({
 		middleware: [
 			headRequests(),
@@ -246,6 +261,7 @@ export function createWebRouter(env: App.Env, options: ApplicationOptions = {}) 
 			 */
 			cop({ insecureBypassPatterns: [...MACHINE_PATHS] }),
 			htmlOnly(session),
+			htmlOnly(hallway()),
 			formData(),
 			methodOverride(),
 			htmlOnly(redirects),
@@ -456,6 +472,16 @@ export function createWebRouter(env: App.Env, options: ApplicationOptions = {}) 
 	router.map(routes.releases, kindTopic("releases"));
 	router.map(routes.notes, kindTopic("notes"));
 	router.map(routes.til, kindTopic("til"));
+	router.map(routes.chapters, kindTopic("chapters"));
+	router.map(routes.rooms.study, roomPage("study"));
+	router.map(routes.rooms.workshop, roomPage("workshop"));
+	router.map(routes.rooms.schoolroom, roomPage("schoolroom"));
+	router.map(routes.rooms.library, roomPage("library"));
+	router.map(routes.rooms.screeningRoom, roomPage("screening-room"));
+	router.map(routes.rooms.musicRoom, roomPage("music-room"));
+	router.map(routes.rooms.gameRoom, roomPage("game-room"));
+	router.map(routes.rooms.livingRoom, roomPage("living-room"));
+	router.map(routes.rooms.attic, roomPage("attic"));
 	router.map(
 		routes.topics,
 		lazy(() => import("~/app/http/controllers/topics")),
@@ -550,6 +576,13 @@ export function createWebRouter(env: App.Env, options: ApplicationOptions = {}) 
 		),
 	);
 	router.map(
+		routes.cms.chapters,
+		lazy(
+			() => import("~/app/http/controllers/cms/chapters"),
+			[...CMS_WRITE_GUARDS, pingHubFor(...feedsOf("feed"), ...feedsOf("chapters"))],
+		),
+	);
+	router.map(
 		routes.cms.tutorials,
 		lazy(
 			() => import("~/app/http/controllers/cms/tutorials"),
@@ -604,6 +637,10 @@ export function createWebRouter(env: App.Env, options: ApplicationOptions = {}) 
 		lazy(() => import("~/app/http/controllers/cms/webmentions"), CMS_GUARDS),
 	);
 	router.map(
+		routes.cms.integrations,
+		lazy(() => import("~/app/http/controllers/cms/integrations"), CMS_GUARDS),
+	);
+	router.map(
 		routes.cspReports,
 		lazy(() => import("~/app/http/controllers/csp-reports")),
 	);
@@ -614,6 +651,14 @@ export function createWebRouter(env: App.Env, options: ApplicationOptions = {}) 
 	router.map(
 		routes.devLogin,
 		lazy(() => import("~/app/http/controllers/dev-login"), [requireDevLogin]),
+	);
+	router.map(
+		routes.covers,
+		lazy(() => import("~/app/http/controllers/covers")),
+	);
+	router.map(
+		routes.anilistFrame,
+		lazy(() => import("~/app/http/controllers/anilist-frame")),
 	);
 
 	return router;

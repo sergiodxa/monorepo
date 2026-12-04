@@ -24,6 +24,7 @@ import { TOPIC_NOT_FOUND, topicPath, TopicViewModel } from "~/app/http/view-mode
 import { PUBLIC_PAGE, TAGS } from "~/app/initializers/cache";
 import { PostSearch } from "~/app/models/search";
 import { isBuiltInTopic } from "~/app/models/topics";
+import { collectionPage } from "~/app/services/collections";
 import {
 	alphabetical,
 	findKindTopic,
@@ -32,6 +33,7 @@ import {
 	topicPosts,
 	topicQuery,
 } from "~/app/services/topics";
+import { CollectionView } from "~/resources/views/house/collection";
 import { NotFoundView } from "~/resources/views/not-found";
 import { TopicView } from "~/resources/views/topic";
 import routes from "~/routes/web";
@@ -51,7 +53,12 @@ async function renderTopic(ctx: AppContext, topic: SelectTopic): Promise<Respons
 		query === null ? [] : await topicPosts(ctx.models, await PostSearch.all(ctx.db, query));
 	if (listsEveryEntry(topic)) posts = alphabetical(posts);
 	ctx.cache(PUBLIC_PAGE, TAGS.postList());
-	return ctx.render(TopicView, TopicViewModel.page({ topic, posts }));
+	let page = TopicViewModel.page({ topic, posts });
+	if (topic.type !== "topic") {
+		let collection = await collectionPage(ctx.models, topic, posts);
+		if (collection !== null) return ctx.render(CollectionView, { ...collection, page });
+	}
+	return ctx.render(TopicView, page);
 }
 
 /**

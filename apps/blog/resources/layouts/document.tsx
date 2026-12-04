@@ -20,6 +20,7 @@ import routes from "~/routes/web";
 
 import "@sdxc/ui/reset.css";
 import "~/resources/css/colors.css";
+import "~/resources/css/rooms.css";
 import "@sdxc/ui/theme.css";
 import "@sdxc/highlight/styles.css";
 import "~/resources/css/highlight.css";

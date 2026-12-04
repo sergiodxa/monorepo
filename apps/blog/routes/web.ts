@@ -183,6 +183,23 @@ export default route({
 	releases: get("/releases"),
 	notes: get("/notes"),
 	til: get("/til"),
+	chapters: get("/chapters"),
+
+	/**
+	 * The rooms of the house, each a way to explore the author's posts, collections and outside
+	 * activity. A room stores nothing, so it answers 404 while it has nothing real to show.
+	 */
+	rooms: {
+		study: get("/study"),
+		workshop: get("/workshop"),
+		schoolroom: get("/schoolroom"),
+		library: get("/library"),
+		screeningRoom: get("/screening-room"),
+		musicRoom: get("/music-room"),
+		gameRoom: get("/game-room"),
+		livingRoom: get("/living-room"),
+		attic: get("/attic"),
+	},
 
 	/** Every topic, kinds' and author's, by title. */
 	topics: get("/topics"),
@@ -220,4 +237,15 @@ export default route({
 	 * and the request is on a loopback host, so production never serves it.
 	 */
 	devLogin: form("/dev/login"),
+	/**
+	 * A cover from an outside catalogue, served from the house's own copy once the daily sync
+	 * has made one; until then it redirects to the catalogue's image.
+	 */
+	covers: get("/covers/*path"),
+
+	/**
+	 * One AniList title's details, loaded into a room's title dialog when a visitor takes a
+	 * spine off the shelf, so a shelf of hundreds ships only its spines.
+	 */
+	anilistFrame: get("/frames/anilist/:medium/:id"),
 });

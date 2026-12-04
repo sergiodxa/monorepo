@@ -57,7 +57,7 @@ export function syndicationChannel(base: URL): Syndication.Channel {
 	return {
 		title: "Sergio Xalambrí",
 		description:
-			"Articles, tutorials, notes, TILs, weekly releases, bookmarks, and glossary terms by Sergio Xalambrí.",
+			"Articles, tutorials, notes, TILs, weekly releases, story chapters, bookmarks, and glossary terms by Sergio Xalambrí.",
 		home: base.origin,
 	};
 }
@@ -74,7 +74,7 @@ export async function syndicationEntries(
 	models: BlogModels,
 	base: URL,
 ): Promise<Syndication.Entry[]> {
-	let [articles, tutorials, likes, glossary, notes, tils, releases] = await Promise.all([
+	let [articles, tutorials, likes, glossary, notes, tils, releases, chapters] = await Promise.all([
 		models.articles.findAll({ includePreview: false }),
 		models.tutorials.findAll({ includePreview: false }),
 		models.likes.findAll(),
@@ -82,6 +82,7 @@ export async function syndicationEntries(
 		models.notes.findAll({ includePreview: false }),
 		models.tils.findAll({ includePreview: false }),
 		models.releases.findAll({ includePreview: false }),
+		models.chapters.findAll({ includePreview: false }),
 	]);
 
 	let entries: Syndication.Entry[] = [];
@@ -108,6 +109,20 @@ export async function syndicationEntries(
 			).toString(),
 			published: iso(release.published_at ?? release.created_at),
 			updated: iso(release.updated_at),
+		});
+	}
+
+	for (let chapter of chapters) {
+		entries.push({
+			id: chapter.id,
+			title: chapter.meta.title,
+			summary: plainText(chapter.meta.content),
+			url: new URL(
+				routes.post.href({ postType: POST_KINDS.chapter.topic, postSlug: chapter.meta.slug }),
+				base,
+			).toString(),
+			published: iso(chapter.published_at ?? chapter.created_at),
+			updated: iso(chapter.updated_at),
 		});
 	}
 

@@ -22,6 +22,7 @@ import { Heading, Link } from "@sdxc/ui";
 import type { NowPage } from "~/app/services/now-page";
 
 import { nowUpdatedLabel } from "~/app/services/now-page";
+import { Sheet } from "~/resources/components/house/sheet";
 import { BlogLayout } from "~/resources/layouts/blog";
 import routes from "~/routes/web";
 
@@ -175,13 +176,15 @@ export function NowView() {
 				description={page.description}
 				activePath={routes.now.href()}
 			>
-				<main mix={[grid(), gap(10), minIs(0)]}>
-					<Header page={page} />
-					{page.sections.map((section) => (
-						<Section key={section.id} section={section} />
-					))}
-					<Explainer explainer={page.explainer} />
-				</main>
+				<Sheet as="div" material="ruled">
+					<main mix={[grid(), gap(10), minIs(0)]}>
+						<Header page={page} />
+						{page.sections.map((section) => (
+							<Section key={section.id} section={section} />
+						))}
+						<Explainer explainer={page.explainer} />
+					</main>
+				</Sheet>
 			</BlogLayout>
 		);
 	};

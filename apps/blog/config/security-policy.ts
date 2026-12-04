@@ -15,11 +15,20 @@ import type { CSP, SecurityHeaders } from "@sdxc/security-headers";
  */
 export const CONTENT_SECURITY_POLICY: CSP.Directives = {
 	defaultSrc: ["self"],
-	scriptSrc: ["self"],
+	/** MusicKit JS, which the CMS integrations page loads to authorize Apple Music. */
+	scriptSrc: ["self", "https://js-cdn.music.apple.com"],
 	styleSrc: ["self", "unsafe-inline"],
-	imgSrc: ["self", "data:", "https://avatars.githubusercontent.com"],
+	/** Sponsor avatars, AniList covers, and Apple Music artwork from the integration snapshots. */
+	imgSrc: [
+		"self",
+		"data:",
+		"https://avatars.githubusercontent.com",
+		"https://s4.anilist.co",
+		"https://*.mzstatic.com",
+	],
 	fontSrc: ["self"],
-	connectSrc: ["self"],
+	/** Apple Music's API, which MusicKit JS calls while it authorizes. */
+	connectSrc: ["self", "https://api.music.apple.com"],
 	frameSrc: ["https://www.youtube-nocookie.com"],
 	frameAncestors: ["none"],
 	formAction: ["self", "https://auth.sergiodxa.com"],

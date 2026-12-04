@@ -31,6 +31,7 @@ describe("the post kind registry", () => {
 			"release",
 			"note",
 			"til",
+			"chapter",
 		]);
 	});
 
@@ -56,8 +57,15 @@ describe("the post kind registry", () => {
 	});
 
 	test("serves the kinds with permalinks on the public post page", () => {
-		expect(PUBLIC_TYPE_PATHS).toEqual(["articles", "tutorials", "releases", "notes", "til"]);
-		expect(PUBLIC_POST_TYPES).toEqual(["article", "tutorial", "release", "note", "til"]);
+		expect(PUBLIC_TYPE_PATHS).toEqual([
+			"articles",
+			"tutorials",
+			"releases",
+			"notes",
+			"til",
+			"chapters",
+		]);
+		expect(PUBLIC_POST_TYPES).toEqual(["article", "tutorial", "release", "note", "til", "chapter"]);
 		expect(isPublicTypePath("tutorials")).toBe(true);
 		expect(isPublicTypePath("glossary")).toBe(false);
 		expect(isPublicTypePath(undefined)).toBe(false);
@@ -68,6 +76,10 @@ describe("the post kind registry", () => {
 	test("federates articles and tutorials as Article", () => {
 		expect(objectTypeAt("articles")).toBe("Article");
 		expect(objectTypeAt("tutorials")).toBe("Article");
+	});
+
+	test("federates a story's chapter as an Article", () => {
+		expect(objectTypeAt("chapters")).toBe("Article");
 	});
 
 	test("federates a weekly releases post as a Note", () => {

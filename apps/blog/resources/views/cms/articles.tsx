@@ -18,6 +18,8 @@ import { Button, LinkButton } from "@sdxc/ui";
 import { PageHeader } from "@sdxc/ui/app/page-header";
 import { Table } from "@sdxc/ui/app/table";
 
+import type { PlacementViewModel } from "~/app/http/view-models/cms/placement";
+
 import { CmsEditor } from "~/resources/components/cms-editor";
 import { CmsFilterBar, CmsPagination } from "~/resources/components/cms-list-bars";
 import { TeaserField } from "~/resources/components/teaser-field";
@@ -41,6 +43,7 @@ import {
 	sortRows,
 	statusTab,
 } from "~/resources/views/cms/list";
+import { AboutFields, PlacementFields } from "~/resources/views/cms/placement";
 import routes from "~/routes/web";
 
 /**
@@ -109,6 +112,10 @@ export namespace CMSArticlesActionView {
 		/** Why the last save was refused, shown under the teaser. */
 		teaserError?: string;
 		values: FormValues;
+		/** The collections it can be filed in and where it is filed. */
+		placement: PlacementViewModel.Form;
+		/** The outside work it is about. */
+		about: PlacementViewModel.AboutValues;
 	}
 }
 
@@ -262,7 +269,9 @@ export function CMSArticlesIndexView() {
  */
 export function CMSArticlesActionView() {
 	return ({ model, assets }: { model: CMSArticlesActionView.Props; assets: DocumentAssets }) => {
-		let { action, deleteAction, mode, publicHref, shareHref, teaserError, title, values } = model;
+		let { about, action, deleteAction, mode, placement, publicHref, shareHref, teaserError } =
+			model;
+		let { title, values } = model;
 		let editing = mode === "edit";
 		let scheduled = isScheduled(values.published_at);
 		let saveLabel = editing ? "Save article" : "Create article";
@@ -362,6 +371,12 @@ export function CMSArticlesActionView() {
 										Post on X
 									</LinkButton>
 								) : null}
+							</SidebarSection>
+							<SidebarSection title="Placement">
+								<PlacementFields form={FORM_ID} placement={placement} />
+							</SidebarSection>
+							<SidebarSection title="About">
+								<AboutFields form={FORM_ID} about={about} />
 							</SidebarSection>
 							{deleteAction && editing ? (
 								<div mix={[hstack({ gap: 2 })]}>

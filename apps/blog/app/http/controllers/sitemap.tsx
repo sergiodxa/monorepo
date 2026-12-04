@@ -1,6 +1,6 @@
 /**
  * HTTP action for the XML sitemap. It decides every route the blog declares, listing the section
- * pages, the topic index, every author's topic and every published article and tutorial, with
+ * pages, the open rooms, the topic index, every author's topic and every published article and tutorial, with
  * `lastmod` hints from the freshest post per section, so crawlers get the site's public pages.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -11,7 +11,12 @@ import { xml } from "@sdxc/http/response";
 import { fromRoutes } from "@sdxc/sitemap/remix";
 import { createAction } from "remix/router";
 
+import type { RoomSlug } from "~/config/rooms";
+
 import { isBuiltInTopic } from "~/app/models/topics";
+import { isRoomOpen, readHouse } from "~/app/services/house";
+import { readShelves, roomHasShelves } from "~/app/services/shelves";
+import { ROOMS } from "~/config/rooms";
 import routes from "~/routes/web";
 
 /** The newest of `dates`, or `undefined` when no section has a post yet. */
@@ -30,12 +35,15 @@ export default createAction(
 	 * @returns XML response for the sitemap endpoint.
 	 */
 	async function sitemapAction(ctx) {
-		let [articles, tutorials, likes, topics] = await Promise.all([
+		let [articles, tutorials, likes, topics, house, shelves] = await Promise.all([
 			ctx.models.articles.findAll({ includePreview: false }),
 			ctx.models.tutorials.findAll({ includePreview: false }),
 			ctx.models.likes.findAll(),
 			ctx.models.topics.findAll(),
+			readHouse(ctx.models),
+			readShelves(),
 		]);
+		let open = (slug: RoomSlug) => isRoomOpen(house, slug, roomHasShelves(shelves, ROOMS[slug]));
 
 		let lastArticleDate = articles.at(0)?.created_at;
 		let lastTutorialDate = tutorials.at(0)?.created_at;
@@ -75,6 +83,18 @@ export default createAction(
 			releases: false,
 			notes: false,
 			til: false,
+			chapters: false,
+			rooms: {
+				study: open("study"),
+				workshop: open("workshop"),
+				schoolroom: open("schoolroom"),
+				library: open("library"),
+				screeningRoom: open("screening-room"),
+				musicRoom: open("music-room"),
+				gameRoom: open("game-room"),
+				livingRoom: open("living-room"),
+				attic: open("attic"),
+			},
 			topics: true,
 			topic: topics
 				.filter((topic) => !isBuiltInTopic(topic.slug))
@@ -99,6 +119,8 @@ export default createAction(
 			cms: false,
 			robots: false,
 			devLogin: false,
+			covers: false,
+			anilistFrame: false,
 		});
 
 		return xml(sitemap.toString());

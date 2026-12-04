@@ -11,11 +11,16 @@ import type { BoundModels } from "@sdxc/data-model";
 import type { BlogModels } from "~/app/models";
 import type { Articles } from "~/app/models/articles";
 import type { Bookmarks } from "~/app/models/bookmarks";
+import type { Chapters } from "~/app/models/chapters";
 import type { Glossary } from "~/app/models/glossary";
 import type { Likes } from "~/app/models/likes";
+import type { Notebooks } from "~/app/models/notebooks";
 import type { Notes } from "~/app/models/notes";
 import type { Posts } from "~/app/models/posts";
+import type { Projects } from "~/app/models/projects";
 import type { Releases } from "~/app/models/releases";
+import type { Series } from "~/app/models/series";
+import type { Stories } from "~/app/models/stories";
 import type { Tils } from "~/app/models/tils";
 import type { Topics } from "~/app/models/topics";
 import type { Tutorials } from "~/app/models/tutorials";
@@ -43,6 +48,11 @@ interface BlogModelEntries {
 	releases: typeof Releases;
 	notes: typeof Notes;
 	tils: typeof Tils;
+	notebooks: typeof Notebooks;
+	stories: typeof Stories;
+	projects: typeof Projects;
+	series: typeof Series;
+	chapters: typeof Chapters;
 }
 
 declare module "@sdxc/data-model" {

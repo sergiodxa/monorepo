@@ -15,7 +15,9 @@ import { createController } from "remix/router";
 import { getAuthUser } from "~/app/http/middleware/auth";
 import { flashToast } from "~/app/http/toast";
 import { ArticleSchema } from "~/app/http/validators/cms/article";
+import { AboutSchema, PlacementSchema } from "~/app/http/validators/cms/placement";
 import { ArticleViewModel } from "~/app/http/view-models/cms/articles";
+import { PlacementViewModel } from "~/app/http/view-models/cms/placement";
 import { TAGS } from "~/app/initializers/cache";
 import jobs from "~/app/jobs";
 import { isPublishedAt } from "~/app/models/post-values";
@@ -73,6 +75,10 @@ export default createController(routes.cms.articles, {
 
 			let result = await validate(ctx.get(FormData), ArticleSchema);
 			succeeded(result, "Invalid article form data");
+			let placement = await validate(ctx.get(FormData), PlacementSchema);
+			succeeded(placement, "Invalid article placement");
+			let about = await validate(ctx.get(FormData), AboutSchema);
+			succeeded(about, "Invalid article reference");
 			let input = ArticleViewModel.input({ data: result.data });
 			let teaser = checkTeaser({
 				kind: "article",
@@ -84,13 +90,29 @@ export default createController(routes.cms.articles, {
 					data: result.data,
 					teaserError: teaser.error.message,
 				});
-				return ctx.render(CMSArticlesActionView, rejected, { status: 422 });
+				return ctx.render(
+					CMSArticlesActionView,
+					{
+						...rejected,
+						placement: PlacementViewModel.form(
+							await ctx.models.topics.findAll(),
+							PlacementViewModel.submitted(placement.data),
+						),
+						about: PlacementViewModel.submittedAbout(about.data),
+					},
+					{ status: 422 },
+				);
 			}
 
 			let saved = await ctx.models.articles.create({
 				author_id: user.id,
 				published_at: input.published_at,
-				meta: { ...input.meta, teaser: teaser.data },
+				meta: {
+					...input.meta,
+					teaser: teaser.data,
+					...PlacementViewModel.input(placement.data),
+					...PlacementViewModel.aboutInput(about.data),
+				},
 			});
 
 			if (isFailure(saved))
@@ -150,9 +172,18 @@ export default createController(routes.cms.articles, {
 			let id = ctx.params.id;
 			let article = id ? await ctx.models.articles.find(id) : null;
 
+			let topics = await ctx.models.topics.findAll();
 			if (!article) {
 				let viewProps = ArticleViewModel.notFound({ id });
-				return ctx.render(CMSArticlesActionView, viewProps, { status: 404 });
+				return ctx.render(
+					CMSArticlesActionView,
+					{
+						...viewProps,
+						placement: PlacementViewModel.form(topics),
+						about: PlacementViewModel.about(),
+					},
+					{ status: 404 },
+				);
 			}
 
 			let source: ArticleViewModel.SourceEditItem = {
@@ -168,7 +199,11 @@ export default createController(routes.cms.articles, {
 			};
 			let viewProps = ArticleViewModel.edit({ article: source });
 
-			return ctx.render(CMSArticlesActionView, viewProps);
+			return ctx.render(CMSArticlesActionView, {
+				...viewProps,
+				placement: PlacementViewModel.form(topics, PlacementViewModel.values(article.meta)),
+				about: PlacementViewModel.about(article.meta),
+			});
 		},
 
 		/**
@@ -177,7 +212,11 @@ export default createController(routes.cms.articles, {
 		async new(ctx) {
 			let viewProps = ArticleViewModel.new({});
 
-			return ctx.render(CMSArticlesActionView, viewProps);
+			return ctx.render(CMSArticlesActionView, {
+				...viewProps,
+				placement: PlacementViewModel.form(await ctx.models.topics.findAll()),
+				about: PlacementViewModel.about(),
+			});
 		},
 
 		/**
@@ -195,19 +234,35 @@ export default createController(routes.cms.articles, {
 
 			let result = await validate(ctx.get(FormData), ArticleSchema);
 			succeeded(result, "Invalid article form data");
+			let placement = await validate(ctx.get(FormData), PlacementSchema);
+			succeeded(placement, "Invalid article placement");
+			let about = await validate(ctx.get(FormData), AboutSchema);
+			succeeded(about, "Invalid article reference");
 			let input = ArticleViewModel.input({ data: result.data });
 			let teaser = checkTeaser({
 				kind: "article",
 				title: input.meta.title,
 				teaser: input.meta.teaser,
 			});
+			let topics = await ctx.models.topics.findAll();
 			if (isFailure(teaser)) {
 				let rejected = ArticleViewModel.rejected({
 					id,
 					data: result.data,
 					teaserError: teaser.error.message,
 				});
-				return ctx.render(CMSArticlesActionView, rejected, { status: 422 });
+				return ctx.render(
+					CMSArticlesActionView,
+					{
+						...rejected,
+						placement: PlacementViewModel.form(
+							topics,
+							PlacementViewModel.submitted(placement.data),
+						),
+						about: PlacementViewModel.submittedAbout(about.data),
+					},
+					{ status: 422 },
+				);
 			}
 
 			let previous = await ctx.models.articles.find(id);
@@ -215,12 +270,25 @@ export default createController(routes.cms.articles, {
 			let updated = await ctx.models.articles.update(id, {
 				author_id: user.id,
 				published_at: input.published_at,
-				meta: { ...input.meta, teaser: teaser.data },
+				meta: {
+					...input.meta,
+					teaser: teaser.data,
+					...PlacementViewModel.input(placement.data),
+					...PlacementViewModel.aboutInput(about.data),
+				},
 			});
 
 			if (isFailure(updated)) {
 				let viewProps = ArticleViewModel.notFound({ id });
-				return ctx.render(CMSArticlesActionView, viewProps, { status: 404 });
+				return ctx.render(
+					CMSArticlesActionView,
+					{
+						...viewProps,
+						placement: PlacementViewModel.form(topics),
+						about: PlacementViewModel.about(),
+					},
+					{ status: 404 },
+				);
 			}
 
 			await ctx.jobs.enqueue(jobs.webmentions.send, { postId: id });

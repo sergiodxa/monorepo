@@ -1,7 +1,7 @@
 /**
  * Route definitions for the blog CMS: the dashboard endpoint plus RESTful resource routes
- * for articles, tutorials, notes, TILs, bookmarks, glossary, releases, redirects, and the
- * Webmention moderation queue.
+ * for articles, chapters, tutorials, notes, TILs, bookmarks, glossary, releases, redirects,
+ * and the Webmention moderation queue.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -17,6 +17,8 @@ export default route({
 	dashboard: get("/"),
 	purgeCache: post("/cache/purge"),
 	articles: resources("/articles", { exclude: ["show"] }),
+	/** A story's chapters, each numbered within the story topic it names. */
+	chapters: resources("/chapters", { exclude: ["show"] }),
 	tutorials: resources("/tutorials", { exclude: ["show"] }),
 	notes: resources("/notes", { exclude: ["show"] }),
 	tils: resources("/til", { exclude: ["show"] }),
@@ -28,4 +30,11 @@ export default route({
 	topics: resources("/topics", { exclude: ["show"] }),
 	redirects: resources("/redirects", { only: ["index", "new", "create", "destroy"] }),
 	webmentions: resources("/webmentions", { only: ["index", "update"] }),
+	/** The AniList and Apple Music snapshots: their state, a manual sync, and Apple's grant. */
+	integrations: route("/integrations", {
+		index: get("/"),
+		sync: post("/sync"),
+		appleMusicToken: post("/apple-music/token"),
+		appleMusicPlaylists: post("/apple-music/playlists"),
+	}),
 });

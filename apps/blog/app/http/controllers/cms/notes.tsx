@@ -12,9 +12,13 @@ import { isFailure, succeeded } from "@sdxc/result";
 import { validate } from "@sdxc/validate";
 import { createController } from "remix/router";
 
+import type { BlogModels } from "~/app/models";
+
 import { getAuthUser } from "~/app/http/middleware/auth";
 import { flashToast } from "~/app/http/toast";
+import { AboutSchema, PlacementSchema } from "~/app/http/validators/cms/placement";
 import { NoteSchema } from "~/app/http/validators/cms/short-post";
+import { PlacementViewModel } from "~/app/http/view-models/cms/placement";
 import { ShortPostViewModel } from "~/app/http/view-models/cms/short-posts";
 import { TAGS } from "~/app/initializers/cache";
 import jobs from "~/app/jobs";
@@ -25,6 +29,26 @@ import routes from "~/routes/web";
 /** Answers See Other to the list, which a guard failure and a delete both end on. */
 function toList() {
 	return redirect(routes.cms.notes.index.href(), { status: redirect.Status.SeeOther });
+}
+
+/**
+ * The note form with the collections it can be filed in, nothing filed and nothing referenced
+ * unless the stored or submitted note says otherwise.
+ *
+ * @param models The request's models, which list the collections.
+ * @param form The form's heading, behavior and values.
+ */
+async function screen(
+	models: BlogModels,
+	form: ShortPostViewModel.Form,
+	placement?: PlacementViewModel.Values,
+	about: PlacementViewModel.AboutValues = PlacementViewModel.about(),
+): Promise<CMSShortPostsActionView.Props> {
+	return {
+		...form,
+		placement: PlacementViewModel.form(await models.topics.findAll(), placement),
+		about,
+	};
 }
 
 /**
@@ -56,7 +80,10 @@ export default createController(routes.cms.notes, {
 
 		/** An empty form for a new note. */
 		async new(ctx) {
-			return ctx.render(CMSShortPostsActionView, ShortPostViewModel.new("note"));
+			return ctx.render(
+				CMSShortPostsActionView,
+				await screen(ctx.models, ShortPostViewModel.new("note")),
+			);
 		},
 
 		/**
@@ -73,13 +100,26 @@ export default createController(routes.cms.notes, {
 
 			let result = await validate(ctx.get(FormData), NoteSchema);
 			succeeded(result, "Invalid note form data");
+			let placement = await validate(ctx.get(FormData), PlacementSchema);
+			succeeded(placement, "Invalid note placement");
+			let about = await validate(ctx.get(FormData), AboutSchema);
+			succeeded(about, "Invalid note reference");
 			let checked = checkShort({ kind: "note", content: result.data.content });
 			if (isFailure(checked)) {
 				let rejected = ShortPostViewModel.rejected("note", {
 					data: result.data,
 					contentError: checked.error.message,
 				});
-				return ctx.render(CMSShortPostsActionView, rejected, { status: 422 });
+				return ctx.render(
+					CMSShortPostsActionView,
+					await screen(
+						ctx.models,
+						rejected,
+						PlacementViewModel.submitted(placement.data),
+						PlacementViewModel.submittedAbout(about.data),
+					),
+					{ status: 422 },
+				);
 			}
 
 			let input = ShortPostViewModel.input(result.data);
@@ -87,7 +127,12 @@ export default createController(routes.cms.notes, {
 			let saved = await ctx.models.notes.create({
 				author_id: user.id,
 				published_at: input.published_at,
-				meta: { slug, content: input.meta.content },
+				meta: {
+					slug,
+					content: input.meta.content,
+					...PlacementViewModel.input(placement.data),
+					...PlacementViewModel.aboutInput(about.data),
+				},
 			});
 			if (isFailure(saved) || !saved.data) return toList();
 
@@ -111,9 +156,13 @@ export default createController(routes.cms.notes, {
 			let id = ctx.params.id;
 			let note = id ? await ctx.models.notes.find(id) : null;
 			if (!note) {
-				return ctx.render(CMSShortPostsActionView, ShortPostViewModel.notFound("note", id), {
-					status: 404,
-				});
+				return ctx.render(
+					CMSShortPostsActionView,
+					await screen(ctx.models, ShortPostViewModel.notFound("note", id)),
+					{
+						status: 404,
+					},
+				);
 			}
 
 			let model = ShortPostViewModel.edit("note", {
@@ -122,7 +171,15 @@ export default createController(routes.cms.notes, {
 				content: note.meta.content,
 				published_at: note.published_at,
 			});
-			return ctx.render(CMSShortPostsActionView, model);
+			return ctx.render(
+				CMSShortPostsActionView,
+				await screen(
+					ctx.models,
+					model,
+					PlacementViewModel.values(note.meta),
+					PlacementViewModel.about(note.meta),
+				),
+			);
 		},
 
 		/**
@@ -138,13 +195,21 @@ export default createController(routes.cms.notes, {
 
 			let note = await ctx.models.notes.find(id);
 			if (!note) {
-				return ctx.render(CMSShortPostsActionView, ShortPostViewModel.notFound("note", id), {
-					status: 404,
-				});
+				return ctx.render(
+					CMSShortPostsActionView,
+					await screen(ctx.models, ShortPostViewModel.notFound("note", id)),
+					{
+						status: 404,
+					},
+				);
 			}
 
 			let result = await validate(ctx.get(FormData), NoteSchema);
 			succeeded(result, "Invalid note form data");
+			let placement = await validate(ctx.get(FormData), PlacementSchema);
+			succeeded(placement, "Invalid note placement");
+			let about = await validate(ctx.get(FormData), AboutSchema);
+			succeeded(about, "Invalid note reference");
 			let checked = checkShort({ kind: "note", content: result.data.content });
 			if (isFailure(checked)) {
 				let rejected = ShortPostViewModel.rejected("note", {
@@ -153,19 +218,37 @@ export default createController(routes.cms.notes, {
 					data: result.data,
 					contentError: checked.error.message,
 				});
-				return ctx.render(CMSShortPostsActionView, rejected, { status: 422 });
+				return ctx.render(
+					CMSShortPostsActionView,
+					await screen(
+						ctx.models,
+						rejected,
+						PlacementViewModel.submitted(placement.data),
+						PlacementViewModel.submittedAbout(about.data),
+					),
+					{ status: 422 },
+				);
 			}
 
 			let input = ShortPostViewModel.input(result.data);
 			let updated = await ctx.models.notes.update(id, {
 				author_id: user.id,
 				published_at: input.published_at,
-				meta: { slug: note.meta.slug, content: input.meta.content },
+				meta: {
+					slug: note.meta.slug,
+					content: input.meta.content,
+					...PlacementViewModel.input(placement.data),
+					...PlacementViewModel.aboutInput(about.data),
+				},
 			});
 			if (isFailure(updated)) {
-				return ctx.render(CMSShortPostsActionView, ShortPostViewModel.notFound("note", id), {
-					status: 404,
-				});
+				return ctx.render(
+					CMSShortPostsActionView,
+					await screen(ctx.models, ShortPostViewModel.notFound("note", id)),
+					{
+						status: 404,
+					},
+				);
 			}
 
 			await ctx.jobs.enqueue(jobs.webmentions.send, { postId: id });

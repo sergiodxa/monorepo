@@ -21,6 +21,7 @@ import { SponsorWall } from "@sdxc/ui/landing";
 import type { Sponsor, SponsorRoster } from "~/app/services/sponsors";
 
 import { PROFILE } from "~/config/profile";
+import { Sheet } from "~/resources/components/house/sheet";
 import { BlogLayout } from "~/resources/layouts/blog";
 import routes from "~/routes/web";
 
@@ -40,60 +41,63 @@ export function SponsorsView() {
 			description="Sponsor my articles, tutorials and open-source work, and meet the people who already do."
 			activePath={routes.sponsors.href()}
 		>
-			<main mix={[grid(), gap(8)]}>
-				<header mix={[grid(), gap(4)]}>
-					<Heading level={1} mix={[text("3xl")]}>
-						Sponsors
-					</Heading>
-					<p mix={[m(0), maxIs("60ch"), text("lg"), fg("neutral")]}>
-						I write the articles and tutorials here and maintain open-source libraries around React
-						Router, Remix and OAuth2, these days alongside AI coding agents. Sponsoring pays for the
-						hours and the tokens that work takes, and keeps all of it free to read and use.
-					</p>
-				</header>
+			<Sheet as="div" material="postcard">
+				<main mix={[grid(), gap(8)]}>
+					<header mix={[grid(), gap(4)]}>
+						<Heading level={1} mix={[text("3xl")]}>
+							Sponsors
+						</Heading>
+						<p mix={[m(0), maxIs("60ch"), text("lg"), fg("neutral")]}>
+							I write the articles and tutorials here and maintain open-source libraries around
+							React Router, Remix and OAuth2, these days alongside AI coding agents. Sponsoring pays
+							for the hours and the tokens that work takes, and keeps all of it free to read and
+							use.
+						</p>
+					</header>
 
-				<Card
-					color="brand"
-					mix={[p(4), hstack({ gap: 3, align: "center", justify: "between" }), flexWrap("wrap")]}
-				>
-					<div mix={[minIs(0), grow(1), shrink(1), basis("30rem")]}>
-						<p mix={[m(0), fg("brand.emphasis"), text("base"), weight("bold")]}>
-							Become a monthly sponsor
-						</p>
-						<p mix={[m(0), fg("brand"), text("base")]}>
-							GitHub Sponsors takes any monthly amount, and every one of them adds up.
-						</p>
-					</div>
-					<LinkButton
-						href={PROFILE.github.sponsor}
+					<Card
 						color="brand"
-						size="lg"
-						mix={[shrink(0), weight("bold")]}
+						mix={[p(4), hstack({ gap: 3, align: "center", justify: "between" }), flexWrap("wrap")]}
 					>
-						Sponsor me on GitHub
-					</LinkButton>
-				</Card>
+						<div mix={[minIs(0), grow(1), shrink(1), basis("30rem")]}>
+							<p mix={[m(0), fg("brand.emphasis"), text("base"), weight("bold")]}>
+								Become a monthly sponsor
+							</p>
+							<p mix={[m(0), fg("brand"), text("base")]}>
+								GitHub Sponsors takes any monthly amount, and every one of them adds up.
+							</p>
+						</div>
+						<LinkButton
+							href={PROFILE.github.sponsor}
+							color="brand"
+							size="lg"
+							mix={[shrink(0), weight("bold")]}
+						>
+							Sponsor me on GitHub
+						</LinkButton>
+					</Card>
 
-				<p mix={[m(0), text("sm"), fg("neutral.muted")]}>
-					Rather give once? Send{" "}
-					{TIP_AMOUNTS.map((amount, index) => {
-						let separator = iife(() => {
-							if (index === 0) return "";
-							if (index === TIP_AMOUNTS.length - 1) return " or ";
-							return ", ";
-						});
-						return (
-							<>
-								{separator}
-								<Link href={`${PROFILE.paypal.profile}/${amount}USD`}>${amount}</Link>
-							</>
-						);
-					})}{" "}
-					through PayPal, or any amount on <Link href={PROFILE.kofi.profile}>Ko-fi</Link>.
-				</p>
+					<p mix={[m(0), text("sm"), fg("neutral.muted")]}>
+						Rather give once? Send{" "}
+						{TIP_AMOUNTS.map((amount, index) => {
+							let separator = iife(() => {
+								if (index === 0) return "";
+								if (index === TIP_AMOUNTS.length - 1) return " or ";
+								return ", ";
+							});
+							return (
+								<>
+									{separator}
+									<Link href={`${PROFILE.paypal.profile}/${amount}USD`}>${amount}</Link>
+								</>
+							);
+						})}{" "}
+						through PayPal, or any amount on <Link href={PROFILE.kofi.profile}>Ko-fi</Link>.
+					</p>
 
-				<SponsorLists roster={model} />
-			</main>
+					<SponsorLists roster={model} />
+				</main>
+			</Sheet>
 		</BlogLayout>
 	);
 }

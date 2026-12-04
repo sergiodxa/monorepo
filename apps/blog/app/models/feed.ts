@@ -83,7 +83,7 @@ export class Feed {
 	}
 
 	/**
-	 * Builds the public activity feed from articles, tutorials, notes, TILs, weekly releases,
+	 * Builds the public activity feed from articles, tutorials, notes, TILs, weekly releases, chapters,
 	 * bookmarks, and glossary terms. Items whose date cannot be parsed are dropped, and dates are
 	 * emitted as ISO strings for API and UI stability.
 	 *
@@ -94,15 +94,17 @@ export class Feed {
 	static async listActivity(models: BlogModels, limit?: number): Promise<Array<Feed.ActivityItem>> {
 		if (typeof limit === "number" && limit <= 0) return [];
 
-		let [articles, tutorials, bookmarks, glossary, notes, tils, releases] = await Promise.all([
-			models.articles.findAll({ includePreview: false }),
-			models.tutorials.findAll({ includePreview: false }),
-			models.likes.findAll(),
-			models.glossary.findAll(),
-			models.notes.findAll({ includePreview: false }),
-			models.tils.findAll({ includePreview: false }),
-			models.releases.findAll({ includePreview: false }),
-		]);
+		let [articles, tutorials, bookmarks, glossary, notes, tils, releases, chapters] =
+			await Promise.all([
+				models.articles.findAll({ includePreview: false }),
+				models.tutorials.findAll({ includePreview: false }),
+				models.likes.findAll(),
+				models.glossary.findAll(),
+				models.notes.findAll({ includePreview: false }),
+				models.tils.findAll({ includePreview: false }),
+				models.releases.findAll({ includePreview: false }),
+				models.chapters.findAll({ includePreview: false }),
+			]);
 
 		let rawActivity: Array<{
 			kind: Feed.ActivityItem["kind"];
@@ -179,6 +181,13 @@ export class Feed {
 				slug: release.meta.slug,
 				date: this.activityTimestamp(release),
 				preview: this.isPreview(release),
+			})),
+			...chapters.map((chapter) => ({
+				kind: "chapter" as const,
+				title: chapter.meta.title,
+				slug: chapter.meta.slug,
+				date: this.activityTimestamp(chapter),
+				preview: this.isPreview(chapter),
 			})),
 		]
 			.filter((item) => Number.isFinite(item.date))

@@ -26,7 +26,7 @@ import {
 } from "@sdxc/u/layout";
 import { overflow } from "@sdxc/u/overflow";
 import { light, media } from "@sdxc/u/responsive";
-import { is, m, maxBs, maxIs, mbe, mi, minBs, p, pbe, pbs, pi } from "@sdxc/u/size";
+import { is, m, maxBs, maxIs, mbe, mi, minBs, p, pbe, pbs } from "@sdxc/u/size";
 import { when } from "@sdxc/u/state";
 import { color } from "@sdxc/u/tokens";
 import { font, text, textDecoration, textTransform, tracking } from "@sdxc/u/typography";
@@ -35,10 +35,12 @@ import { landingContainer } from "@sdxc/ui/styles";
 import { Frame } from "remix/component";
 
 import type { SocialCard } from "~/app/services/social-card";
+import type { RoomSlug } from "~/config/rooms";
 
 import { KINDS, POST_KINDS } from "~/app/models/kinds";
 import { SOCIAL_CARD_SIZE, socialCardUrl, socialCardVersion } from "~/app/services/social-card";
 import { PROFILE } from "~/config/profile";
+import { ROOM_SLUGS, ROOMS } from "~/config/rooms";
 import { BlogFooter } from "~/resources/components/blog-footer";
 import { NavPill, WIDE_SCREEN } from "~/resources/components/nav-pill";
 import { PillLabel } from "~/resources/components/pill-label";
@@ -47,6 +49,7 @@ import { SearchQuickLinks } from "~/resources/components/search-quick-links";
 import { SEARCH_EXIT_MS } from "~/resources/components/search-surface";
 import { SEARCH_DIALOG_ID, SearchTrigger } from "~/resources/components/search-trigger";
 import DocumentLayout from "~/resources/layouts/document";
+import { shelvedRooms } from "~/resources/layouts/hallway";
 import routes from "~/routes/web";
 
 /**
@@ -93,13 +96,20 @@ export namespace BlogLayout {
 		 */
 		searchQuery?: string;
 		/**
-		 * Drops the reading measure so landing bands paint edge to edge; each band still
-		 * centres its own column. Reading pages stay on the tighter `85ch` column.
+		 * Hands the page the layout's full width so landing bands paint edge to edge; each band
+		 * centres its own column. Reading pages keep their content to an `85ch` column centred
+		 * under the header, which spans the same width on every page.
 		 */
 		wide?: boolean;
 		children: RemixNode;
 		/** The request's document assets, which the renderer hands every view. */
 		assets: DocumentAssets;
+		/**
+		 * The room this page stands in: it paints the room's floor behind the whole page and
+		 * lights the room's hallway entry. Every other page takes its palette from the room its
+		 * section belongs to, or the Foyer's.
+		 */
+		room?: RoomSlug | "foyer";
 	}
 
 	/**
@@ -111,14 +121,59 @@ export namespace BlogLayout {
 	}
 }
 
-/** Home, then every kind's topic page in registry order, so a new kind joins the bar. */
-const NAVIGATION_ITEMS: Array<BlogLayout.NavigationItem> = [
-	{ href: routes.feed.href(), label: "Home" },
-	...KINDS.map((kind) => ({ href: `/${POST_KINDS[kind].topic}`, label: POST_KINDS[kind].plural })),
-];
+/**
+ * The rooms the author's own posts keep furnished, which the hallway always leads to; the
+ * rooms outside shelves furnish join them on the pages where those shelves have something.
+ */
+const FURNISHED_ROOMS: ReadonlyArray<RoomSlug> = ["study", "workshop", "schoolroom", "living-room"];
 
 /**
- * How many of the first {@link NAVIGATION_ITEMS} prefetch their page from every page: home and
+ * The Foyer, then the hallway's rooms in house order; each kind's listing stays linked from
+ * the footer.
+ *
+ * @param shelved The rooms whose outside shelves have something to show on this request.
+ */
+function navigationItems(shelved: ReadonlyArray<RoomSlug>): Array<BlogLayout.NavigationItem> {
+	return [
+		{ href: routes.feed.href(), label: "Foyer" },
+		...ROOM_SLUGS.filter((slug) => FURNISHED_ROOMS.includes(slug) || shelved.includes(slug)).map(
+			(slug) => ({ href: `/${slug}`, label: ROOMS[slug].name.replace(/^The /, "") }),
+		),
+	];
+}
+
+/**
+ * The navigation entry a page sits under: its own path when the hallway lists it, else the room
+ * of the kind whose listing or post the path is under, so `/articles` lights up the Study.
+ *
+ * @param path The page's `activePath`.
+ * @param items The hallway this page draws.
+ */
+function hallwayPathOf(
+	path: string | undefined,
+	items: Array<BlogLayout.NavigationItem>,
+): string | undefined {
+	if (path === undefined) return undefined;
+	if (items.some((item) => item.href === path)) return path;
+	let segment = path.split("/")[1] ?? "";
+	let kind = KINDS.find((candidate) => POST_KINDS[candidate].topic === segment);
+	if (kind === undefined) return undefined;
+	let room = ROOM_SLUGS.find((slug) => ROOMS[slug].kinds.includes(kind));
+	return room === undefined ? undefined : `/${room}`;
+}
+
+/**
+ * The room a page belongs to by the hallway entry it sits under; pages outside every room,
+ * such as About or search, belong to the Foyer.
+ *
+ * @param hallwayPath The hallway entry the page lights up.
+ */
+function roomOfPath(hallwayPath: string | undefined): RoomSlug | "foyer" {
+	return ROOM_SLUGS.find((slug) => hallwayPath === `/${slug}`) ?? "foyer";
+}
+
+/**
+ * How many of the hallway's first entries prefetch their page from every page: home and
  * the two long-form sections, the destinations a reader leaves a page for most.
  */
 const PREFETCHED_SECTIONS = 3;
@@ -143,10 +198,14 @@ export function BlogLayout(handle: Handle<BlogLayout.Props>) {
 			insideSection,
 			locale,
 			meta = [],
+			room,
 			searchQuery,
 			title,
 			wide,
 		} = handle.props;
+		let navigation = navigationItems(shelvedRooms());
+		let hallwayPath =
+			room === undefined || room === "foyer" ? hallwayPathOf(activePath, navigation) : `/${room}`;
 		let resolvedCard = resolveCard({ activePath, canonical, card, description, locale, title });
 
 		return (
@@ -158,6 +217,7 @@ export function BlogLayout(handle: Handle<BlogLayout.Props>) {
 				canonical={canonical}
 				activity={activity}
 				meta={resolvedCard ? withCard(meta, resolvedCard, title) : meta}
+				scope={`room room-${room ?? roomOfPath(hallwayPath)}`}
 				bodyMix={[
 					m(0),
 					minBs("100vh"),
@@ -177,10 +237,18 @@ export function BlogLayout(handle: Handle<BlogLayout.Props>) {
 					}),
 				]}
 			>
-				<div mix={[wide ? is("100%") : [maxIs("85ch"), mi("auto"), pi(4)], pbs(8), pbe(12)]}>
+				<div
+					data-room-floor={room ? "" : undefined}
+					mix={[
+						is("100%"),
+						pbs(8),
+						pbe(12),
+						room ? [minBs("100vh"), raw({ background: "var(--room-floor)" })] : [],
+					]}
+				>
 					<header
 						mix={[
-							wide ? landingContainer() : [],
+							landingContainer(),
 							mbe(8),
 							grid(),
 							gridTemplate({
@@ -213,8 +281,8 @@ export function BlogLayout(handle: Handle<BlogLayout.Props>) {
 							<data mix={[mf("p-note")]} value={PROFILE.summary} />
 						</p>
 						<nav aria-label="Main" mix={[gridArea("nav"), hstack({ gap: 2 }), flexWrap("wrap")]}>
-							{NAVIGATION_ITEMS.map((item, index) => {
-								let isActive = activePath === item.href;
+							{navigation.map((item, index) => {
+								let isActive = hallwayPath === item.href;
 
 								return (
 									<NavPill
@@ -257,8 +325,14 @@ export function BlogLayout(handle: Handle<BlogLayout.Props>) {
 							</div>
 						</Dialog>
 					</header>
-					{children}
-					<div mix={[wide ? landingContainer() : []]}>
+					{wide ? (
+						children
+					) : (
+						<div mix={[landingContainer()]}>
+							<div mix={[maxIs("85ch"), mi("auto")]}>{children}</div>
+						</div>
+					)}
+					<div mix={[landingContainer()]}>
 						<BlogFooter />
 					</div>
 				</div>

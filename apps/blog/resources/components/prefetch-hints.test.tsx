@@ -87,23 +87,33 @@ describe("list pages", () => {
 	test("the home timeline hints its first on-site entries and two sections", async () => {
 		let items = activity();
 		let router = pageRouter();
-		router.get("/", (ctx) => ctx.render(FeedPage, { activity: items }));
+		router.get("/", (ctx) =>
+			ctx.render(FeedPage, {
+				activity: items,
+				lately: items.map((item) => ({ type: "post" as const, date: item.date, item })),
+				house: { posts: [], collections: [] },
+				shelves: { anilist: null, appleMusic: null },
+				open: [],
+			}),
+		);
 		let page = await renderPage(router, "/");
 
 		expect(prefetchHints(page)).toEqual([
-			"/articles",
-			"/tutorials",
+			"/study",
+			"/workshop",
 			...expectedEntries(items.map((item) => item.href)),
 		]);
 		expect(prefetchHints(page)).toHaveLength(2 + PREFETCHED_ENTRIES - 1);
 	});
 
-	test("a topic's listing hints its first entries and the sections it is not", async () => {
+	test("a topic's listing hints its first entries and the rooms it is not in", async () => {
 		let items: Array<TopicViewModel.Item> = Array.from({ length: ENTRIES }, (_, index) => ({
 			type: "page",
 			key: `page-${index}`,
+			kind: "tutorial",
 			href: `/tutorials/entry-${index}`,
 			label: `Entry ${index}`,
+			summary: "",
 			date: "2026-01-01",
 			preview: false,
 		}));
@@ -124,7 +134,7 @@ describe("list pages", () => {
 
 		expect(prefetchHints(page)).toEqual([
 			"/",
-			"/articles",
+			"/workshop",
 			...expectedEntries(items.map((item) => (item.type === "page" ? item.href : ""))),
 		]);
 	});
@@ -141,8 +151,8 @@ describe("list pages", () => {
 
 		expect(prefetchHints(page)).toEqual([
 			"/",
-			"/articles",
-			"/tutorials",
+			"/study",
+			"/workshop",
 			...expectedEntries(topics.map((topic) => topic.href)),
 		]);
 	});

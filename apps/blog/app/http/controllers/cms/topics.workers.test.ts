@@ -1,7 +1,7 @@
 /**
  * Tests topic management through the real router and D1, signed in as the author: creating a
  * topic from a search's prefilled form, the canonical query a save stores, the refusal a
- * colliding query earns, and a kind's topic keeping its slug and query and staying put.
+ * colliding query earns, a kind's topic staying put, and collections saved with their metadata.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -14,6 +14,7 @@ import { env } from "cloudflare:test";
 import { beforeAll, describe, expect, test } from "vitest";
 
 import { createWebRouter } from "~/app/initializers/router";
+import { collectionQuery } from "~/app/models/topics";
 import { migratedDatabase } from "~/app/test/d1";
 import { bindModels } from "~/app/test/models";
 import { seedAdmin, signedInCookie } from "~/app/test/session";
@@ -126,5 +127,112 @@ describe("the topics CMS", () => {
 			description: articles.description,
 		});
 		expect(restored.status).toBe(303);
+	});
+});
+
+describe("collections in the topics CMS", () => {
+	test("the new form offers every type, and a story's form its story fields", async () => {
+		let page = await (
+			await fetchPath(`${routes.cms.topics.new.href()}?type=story`, { headers: { cookie } })
+		).text();
+		expect(page).toContain(`href="${routes.cms.topics.new.href()}?type=notebook"`);
+		expect(page).toContain('name="type" value="story"');
+		expect(page).toContain('name="synopsis"');
+		expect(page).not.toContain('name="sections"');
+	});
+
+	test("creates a story with its metadata, listing its chapters when the query is blank", async () => {
+		let created = await submit(routes.cms.topics.create.href(), {
+			type: "story",
+			title: `Tale ${TAG}`,
+			slug: "",
+			query: "",
+			description: "A short summary.",
+			cover: "/covers/tale.png",
+			synopsis: "Once upon a time.",
+			genres: "fantasy, mystery",
+			fandom: "",
+			story_status: "complete",
+		});
+		expect(created.status).toBe(303);
+
+		let models = bindModels(db);
+		let topic = await models.topics.findBy({ slug: `tale-${TAG}` });
+		if (topic === null) throw new Error("the story was created");
+		expect(topic.type).toBe("story");
+		expect(topic.query).toBe(collectionQuery("story", topic.id));
+
+		let story = await models.stories.find(topic.id);
+		expect(story?.meta).toMatchObject({
+			cover: "/covers/tale.png",
+			synopsis: "Once upon a time.",
+			genres: "fantasy, mystery",
+			status: "complete",
+		});
+		expect(story?.meta.fandom ?? null).toBeNull();
+
+		let edit = await (
+			await fetchPath(routes.cms.topics.edit.href({ id: topic.id }), { headers: { cookie } })
+		).text();
+		expect(edit).toContain('value="Story"');
+		expect(edit).toContain("Once upon a time.");
+	});
+
+	test("creates a notebook with its metadata, and an edit clears a field left blank", async () => {
+		let created = await submit(routes.cms.topics.create.href(), {
+			type: "notebook",
+			title: `Japanese ${TAG}`,
+			slug: "",
+			query: `kind:til tag:${TAG}`,
+			description: "",
+			color: "red",
+			subject: "日本語",
+			sections: "Hiragana\nKanji",
+		});
+		expect(created.status).toBe(303);
+
+		let models = bindModels(db);
+		let topic = await models.topics.findBy({ slug: `japanese-${TAG}` });
+		if (topic === null) throw new Error("the notebook was created");
+		expect(topic.type).toBe("notebook");
+		expect(topic.query).toBe(`kind:til tag:${TAG}`);
+		expect((await models.notebooks.find(topic.id))?.meta).toMatchObject({
+			color: "red",
+			subject: "日本語",
+			sections: "Hiragana\nKanji",
+		});
+
+		let saved = await submit(routes.cms.topics.update.href({ id: topic.id }), {
+			_method: "PUT",
+			type: "story",
+			title: topic.title,
+			slug: topic.slug,
+			query: topic.query,
+			description: "",
+			color: "blue",
+			subject: "",
+			sections: "Kanji",
+		});
+		expect(saved.status).toBe(303);
+
+		let notebook = await models.notebooks.find(topic.id);
+		expect(notebook?.type).toBe("notebook");
+		expect(notebook?.meta).toMatchObject({ color: "blue", sections: "Kanji" });
+		expect(notebook?.meta.subject ?? null).toBeNull();
+	});
+
+	test("a project refuses a repository that is not a web address", async () => {
+		let refused = await submit(routes.cms.topics.create.href(), {
+			type: "project",
+			title: `Tool ${TAG}`,
+			slug: "",
+			query: "",
+			description: "",
+			project_kind: "library",
+			project_status: "active",
+			repository: "not a url",
+		});
+		expect(refused.status).toBe(422);
+		expect(await bindModels(db).topics.findBy({ slug: `tool-${TAG}` })).toBeNull();
 	});
 });

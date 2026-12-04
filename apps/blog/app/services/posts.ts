@@ -93,6 +93,25 @@ export type PublicPost =
 			};
 			/** The package names the share text lists, as the weekly job found them. */
 			packages: string[];
+	  }
+	| {
+			postType: "chapters";
+			post: {
+				id: string;
+				meta: {
+					title: string;
+					slug: string;
+					content: string;
+					story_id: string;
+					chapter_number: string;
+					author_note?: string;
+					spoilers: boolean;
+				};
+				published_at: string | null;
+				created_at: string;
+				/** When the post or its content last changed, which an EPUB reports as its `modified`. */
+				updated_at: string;
+			};
 	  };
 
 /** What sending a post's Webmentions reads: its permalink parts, source and state. */
@@ -193,6 +212,30 @@ export async function findPublicPost(
 		};
 	}
 
+	if (address.postType === "chapters") {
+		let chapter = await models.chapters.findBySlug(address.postSlug);
+		if (!chapter) return null;
+
+		return {
+			postType: "chapters",
+			post: {
+				id: chapter.id,
+				meta: {
+					title: chapter.meta.title,
+					slug: chapter.meta.slug,
+					content: chapter.meta.content,
+					story_id: chapter.meta.story_id,
+					chapter_number: chapter.meta.chapter_number,
+					author_note: chapter.meta.author_note,
+					spoilers: chapter.meta.spoilers,
+				},
+				published_at: chapter.published_at,
+				created_at: chapter.created_at,
+				updated_at: chapter.updated_at,
+			},
+		};
+	}
+
 	let post = await models.tutorials.findBySlug(address.postSlug);
 	if (!post) return null;
 
@@ -252,6 +295,7 @@ function tombstoneAt(models: BlogModels, address: PublicPostAddress) {
 	if (address.postType === "notes") return models.notes.findTombstone(address.postSlug);
 	if (address.postType === "til") return models.tils.findTombstone(address.postSlug);
 	if (address.postType === "releases") return models.releases.findTombstone(address.postSlug);
+	if (address.postType === "chapters") return models.chapters.findTombstone(address.postSlug);
 	return models.tutorials.findTombstone(address.postSlug);
 }
 
@@ -305,6 +349,8 @@ async function permalinkedMeta(
 	if (type === "til") return (await models.tils.unscoped().where({ id }).first())?.meta ?? null;
 	if (type === "release")
 		return (await models.releases.unscoped().where({ id }).first())?.meta ?? null;
+	if (type === "chapter")
+		return (await models.chapters.unscoped().where({ id }).first())?.meta ?? null;
 	return null;
 }
 
