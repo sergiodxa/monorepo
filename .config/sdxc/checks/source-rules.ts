@@ -31,18 +31,27 @@ const GENERATED = /\/(?:node_modules|dist|\.cloudflare)\/|\/mockServiceWorker\.j
 /** A file inside an app's own layout, where the Worker-only rules apply. */
 const APP_LAYOUT = new RegExp(`^apps/[^/]+/(?:${PROJECT_FOLDERS.join("|")})/`);
 
-/** Each rule, and whether it covers every workspace or only the code an app's Worker runs. */
-const RULES: readonly [rule: SourceRule, scope: "everywhere" | "app layout"][] = [
+/** A benchmark, which loads the libraries it measures a package against. */
+const BENCHMARK = /\.bench\.tsx?$/;
+
+/**
+ * Where a rule applies: every workspace, every file but benchmarks, or only the code an app's
+ * Worker runs.
+ */
+type Scope = "everywhere" | "outside benchmarks" | "app layout";
+
+/** Each rule and the files it covers. */
+const RULES: readonly [rule: SourceRule, scope: Scope][] = [
 	[LOCAL_CONST_RULE, "everywhere"],
 	[CONSTANT_NAMES_RULE, "everywhere"],
-	[STACK_IMPORTS_RULE, "everywhere"],
+	[STACK_IMPORTS_RULE, "outside benchmarks"],
 	[FETCH_PARAM_RULE, "everywhere"],
 	[PROCESS_ENV_RULE, "app layout"],
 	[LOGGER_RULE, "app layout"],
 ];
 
 /** The monorepo check for `rule`, named after it with a `monorepo-` prefix. */
-function monorepoCheck(rule: SourceRule, scope: "everywhere" | "app layout"): ProjectCheck {
+function monorepoCheck(rule: SourceRule, scope: Scope): ProjectCheck {
 	return defineCheck({
 		name: `monorepo-${rule.name}`,
 		async run(ctx) {
@@ -50,6 +59,7 @@ function monorepoCheck(rule: SourceRule, scope: "everywhere" | "app layout"): Pr
 			for (let file of await sourceFiles(ctx)) {
 				if (!appliesTo(rule, file)) continue;
 				if (scope === "app layout" && !APP_LAYOUT.test(file)) continue;
+				if (scope === "outside benchmarks" && BENCHMARK.test(file)) continue;
 				let text = await ctx.readFile(file);
 				if (text === null) continue;
 				for (let found of rule.find(appRelative(file), text)) {

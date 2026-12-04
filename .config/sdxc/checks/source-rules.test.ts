@@ -51,6 +51,19 @@ describe("monorepo source rules", () => {
 		]);
 	});
 
+	test("lets a benchmark load the library it measures against", async () => {
+		let result = await check("monorepo-stack-imports").run(
+			context({
+				"packages/markdown/bench/mdx.bench.ts": 'import { createElement } from "react";\n',
+				"packages/markdown/src/render.ts": 'import { createElement } from "react";\n',
+			}),
+		);
+		expect(result.status).toBe("fail");
+		expect(result.findings).toEqual([
+			"packages/markdown/src/render.ts:1: imports react; use remix/component",
+		]);
+	});
+
 	test("leaves generated files out", async () => {
 		let result = await check("monorepo-local-const").run(
 			context({
