@@ -142,7 +142,7 @@ export function gitlab(
 ): Markdown.CrossReferenceSyntax<"gitlab", GitLabReference> {
 	let { project } = options;
 	let group = options.group ?? namespaceOf(project);
-	let host = (options.host ?? "https://gitlab.com").replace(/\/+$/u, "");
+	let host = withoutTrailingSlashes(options.host ?? "https://gitlab.com");
 	let kinds = new Set<GitLabReference["kind"]>(
 		options.kinds ?? [
 			"issue",
@@ -441,6 +441,13 @@ function splitOnce(
 function namespaceOf(project: string | undefined): string | undefined {
 	if (project === undefined || !project.includes("/")) return undefined;
 	return project.slice(0, project.lastIndexOf("/"));
+}
+
+/** Trims in linear time, so a host made of thousands of slashes costs no more than its length. */
+function withoutTrailingSlashes(value: string): string {
+	let end = value.length;
+	while (end > 0 && value[end - 1] === "/") end -= 1;
+	return value.slice(0, end);
 }
 
 /** A hex word reads as a commit only with a digit and a letter, so `deadbeef` and `1234567` stay text. */

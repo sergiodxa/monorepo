@@ -198,6 +198,16 @@ describe("gitlab", () => {
 			'<p><a href="https://git.acme.com/acme/app/-/merge_requests/2">!2</a></p>',
 		);
 	});
+
+	test("trims a host made of many slashes in linear time", () => {
+		let host = `https://git.acme.com${"/".repeat(100_000)}x`;
+		let started = performance.now();
+		gitlab({ project: "acme/app", host });
+		expect(performance.now() - started).toBeLessThan(100);
+		expect(render("!2", [gitlab({ project: "acme/app", host: "https://git.acme.com///" })])).toBe(
+			'<p><a href="https://git.acme.com/acme/app/-/merge_requests/2">!2</a></p>',
+		);
+	});
 });
 
 describe("linear", () => {
