@@ -226,10 +226,10 @@ describe("linear", () => {
 });
 
 describe("wiki", () => {
-	const SYNTAX = [wiki()] as const;
+	let SYNTAX = [wiki()] as const;
 
 	/** The pages the wiki has; any other target stays as written. */
-	const PAGES = new Map([
+	let PAGES = new Map([
 		["Home", "/wiki/home"],
 		["Getting Started", "/wiki/getting-started"],
 		["API", "/wiki/api"],
@@ -354,7 +354,7 @@ describe("custom", () => {
 });
 
 describe("crossReferences", () => {
-	const SYNTAX = [
+	let SYNTAX = [
 		gitlab({ project: "acme/app" }),
 		linear({ teams: ["ENG"] }),
 		custom({ kind: "incident", pattern: /\bINC-(\d+)\b/ }),
