@@ -412,21 +412,30 @@ function Moods(handle: Handle<BandProps>) {
 									alignItems: "center",
 									backgroundColor: "var(--app-card)",
 								}),
-								at(
-									"xl",
+								at("xl", [
+									p(4),
+									gap(3),
 									raw({
 										gridTemplateColumns: "minmax(0, 1fr)",
 										alignItems: "start",
 										alignContent: "start",
 									}),
-								),
+								]),
 							]}
 						>
-							<div mix={[is(22)]}>
+							<div mix={[is(22), at("xl", is(16))]}>
 								<StickerImage id={MOOD_COVERS[category]} sizes="88px" decorative />
 							</div>
 							<div mix={[vstack({ gap: 1.5, align: "start" })]}>
-								<Heading mix={[m(0), font("display"), text("xl"), weight("semibold")]}>
+								<Heading
+									mix={[
+										m(0),
+										font("display"),
+										text("xl"),
+										weight("semibold"),
+										at("xl", text("lg")),
+									]}
+								>
 									{t.moodNames[category].name}
 								</Heading>
 								<p mix={[m(0), text("sm"), leading("relaxed"), fg("neutral")]}>
