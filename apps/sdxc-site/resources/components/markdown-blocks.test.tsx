@@ -7,6 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { highlight } from "@sdxc/highlight/markdown";
+import { Markdown } from "@sdxc/markdown";
 import { toRemix } from "@sdxc/markdown/remix";
 import { isFailure } from "@sdxc/result";
 import { renderToStream } from "remix/component/server";
@@ -16,11 +18,17 @@ import { readContent } from "~/app/services/content";
 import { DOCS_COMPONENTS } from "~/resources/components/markdown-components";
 
 /** Renders one content file through the map every guide renders through. */
-async function render(source: string): Promise<string> {
+async function render(source: string, options: { paint?: boolean } = {}): Promise<string> {
 	let content = readContent(source);
 	if (isFailure(content)) throw content.error;
+	let document = content.data;
+	if (options.paint) {
+		let painted = Markdown.walk(document, highlight);
+		if (isFailure(painted)) throw painted.error;
+		document = painted.data;
+	}
 	let html = await new Response(
-		renderToStream(toRemix(content.data, { components: DOCS_COMPONENTS })),
+		renderToStream(toRemix(document, { components: DOCS_COMPONENTS })),
 	).text();
 	return html.replace(/<style[^]*?<\/style>/g, "");
 }
@@ -36,6 +44,29 @@ describe("a fence", () => {
 		expect(html).toContain('data-slot="code-block"');
 		expect(html).toContain("app/routes.ts");
 		expect(html.match(/data-mark="highlight"/g)).toHaveLength(1);
+	});
+
+	test("marks and numbers the lines a painted `highlight` range names", async () => {
+		let html = await render(
+			['```ts {% highlight="2-3" numbers %}', "let a = 1;", "let b = 2;", "let c = 3;", "```"].join(
+				"\n",
+			),
+			{ paint: true },
+		);
+
+		expect(html.match(/data-mark="highlight"/g)).toHaveLength(2);
+		expect(html).toContain("data-line-numbers");
+	});
+
+	test("draws a painted diff's markers as marks rather than text", async () => {
+		let html = await render(
+			["```ts {% diff %}", "-let a = 1;", "+let a = 2;", " let b = 3;", "```"].join("\n"),
+			{ paint: true },
+		);
+
+		expect(html.match(/data-mark="add"/g)).toHaveLength(1);
+		expect(html.match(/data-mark="remove"/g)).toHaveLength(1);
+		expect(html).not.toMatch(/>[+-]let/);
 	});
 
 	test("titles an untitled shell fence Terminal", async () => {

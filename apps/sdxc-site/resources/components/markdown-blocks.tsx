@@ -70,27 +70,32 @@ namespace Fence {
 		highlight?: unknown;
 		add?: unknown;
 		remove?: unknown;
+		/** One painted row per source line, present when the fence's annotation marked lines. */
+		lines?: unknown;
 	}
 }
 
 /**
- * Draws every fenced code block. `{% title="…" %}` names the file, and `highlight`, `add`
- * and `remove` (`{% highlight={[2, 3]} %}`) mark lines; a malformed value is dropped rather
- * than thrown, so a typo in one annotation never takes the page down.
+ * Draws every fenced code block. `{% title="…" %}` names the file, and lines are marked
+ * either by the painted rows of `highlight="2-3" numbers diff` or by `highlight`, `add` and
+ * `remove` lists (`{% highlight={[2, 3]} %}`); a malformed value is dropped rather than
+ * thrown, so a typo in one annotation never takes the page down.
  */
 export function Fence(handle: Handle<Fence.Props>) {
 	return () => {
-		let { add, content, highlight, language, path, remove, title, tokens } = handle.props;
+		let { add, content, highlight, language, lines, path, remove, title, tokens } = handle.props;
 
 		let heading = stringOf(path) ?? stringOf(title) ?? shellTitle(language);
+		let painted = paintedLines(lines);
 		return (
 			<CodeBlock
-				code={content}
+				code={painted?.code ?? content}
 				language={language}
-				tokens={tokenList(tokens)}
-				highlight={lineList(highlight)}
-				add={lineList(add)}
-				remove={lineList(remove)}
+				tokens={painted?.tokens ?? tokenList(tokens)}
+				highlight={painted?.highlight ?? lineList(highlight)}
+				add={painted?.add ?? lineList(add)}
+				remove={painted?.remove ?? lineList(remove)}
+				lineNumbers={painted?.lineNumbers}
 				labels={CODE_LABELS}
 			>
 				{heading === undefined ? undefined : (
@@ -121,6 +126,54 @@ function stringOf(value: unknown): string | undefined {
 function lineList(value: unknown): number[] | undefined {
 	if (!Array.isArray(value)) return undefined;
 	return value.every((line) => typeof line === "number") ? value : undefined;
+}
+
+/** A fence's painted rows as the block's props: the code without diff markers, and each mark's lines. */
+interface PaintedLines {
+	code: string;
+	tokens: CodeBlock.Token[];
+	highlight: number[];
+	add: number[];
+	remove: number[];
+	lineNumbers: boolean;
+}
+
+/**
+ * The rows a fence's `highlight`, `numbers` or `diff` annotation painted, or nothing when the
+ * fence marked no lines that way. The code is rebuilt from the rows, so a diff's `+` and `-`
+ * markers become marks instead of text a reader copies.
+ */
+function paintedLines(value: unknown): PaintedLines | undefined {
+	if (!Array.isArray(value) || value.length === 0) return undefined;
+	if (!value.every(isPaintedLine)) return undefined;
+
+	let painted: PaintedLines = {
+		code: "",
+		tokens: [],
+		highlight: [],
+		add: [],
+		remove: [],
+		lineNumbers: false,
+	};
+	value.forEach((line, index) => {
+		if (index > 0) painted.tokens.push({ type: "plain", value: "\n" });
+		painted.tokens.push(...line.tokens);
+		if (line.highlighted === true) painted.highlight.push(index + 1);
+		if (line.diff === "added") painted.add.push(index + 1);
+		if (line.diff === "removed") painted.remove.push(index + 1);
+		if (line.number !== undefined) painted.lineNumbers = true;
+	});
+	painted.code = painted.tokens.map((token) => token.value).join("");
+	return painted;
+}
+
+/** Whether one row has the `{ tokens, number?, highlighted?, diff? }` shape the painter writes. */
+function isPaintedLine(
+	value: unknown,
+): value is { tokens: CodeBlock.Token[]; number?: number; highlighted?: true; diff?: string } {
+	if (typeof value !== "object" || value === null) return false;
+	let candidate = value as { tokens?: unknown };
+	return Array.isArray(candidate.tokens) && candidate.tokens.every(isToken);
 }
 
 /** Painted runs, or nothing when the field is missing or malformed so the block paints itself. */
