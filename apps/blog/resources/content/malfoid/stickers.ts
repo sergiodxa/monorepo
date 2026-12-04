@@ -11,7 +11,7 @@ import type { PageLocale } from "~/app/services/page-locale";
 
 /**
  * The pack's sets of ten, grouped as the landing shows them: the everyday sets (six moods,
- * friendship and memes) and then the occasions, each group in the app's order.
+ * friendship, memes, otaku reactions and confidence) and then the occasions, in the app's order.
  */
 export const STICKER_GROUPS = {
 	everyday: [
@@ -23,6 +23,8 @@ export const STICKER_GROUPS = {
 		"everyday-reactions",
 		"friendship",
 		"memes",
+		"otaku",
+		"confidence",
 	],
 	occasions: [
 		"thanksgiving",
@@ -34,6 +36,7 @@ export const STICKER_GROUPS = {
 		"easter",
 		"parents-day",
 		"earth-day",
+		"matsuri",
 	],
 } as const;
 
@@ -54,7 +57,7 @@ export interface StickerEntry {
 	prompt: Record<PageLocale, string>;
 }
 
-/** All 170 stickers by file name, ten per set, in the app's order. */
+/** Every sticker by file name, ten per set, in the app's order. */
 export const STICKER_CATALOG = {
 	smug: {
 		category: "pride-and-sarcasm",
@@ -1538,6 +1541,300 @@ export const STICKER_CATALOG = {
 		prompt: {
 			en: "The update deleted all my work.",
 			"es-AR": "La actualización borró todo mi trabajo.",
+		},
+	},
+	"matsuri-yukata-confidence": {
+		category: "matsuri",
+		alt: {
+			en: "Malfoid poses confidently in an emerald floral yukata with one hand on her hip and the other relaxed at her side.",
+			"es-AR":
+				"Malfoid posa segura con un yukata verde de flores, una mano en la cintura y la otra relajada a su lado.",
+		},
+		prompt: {
+			en: "I got my yukata for the festival. You?",
+			"es-AR": "Ya tengo mi yukata para el festival. ¿Y tú?",
+		},
+	},
+	"matsuri-fan-blush": {
+		category: "matsuri",
+		alt: {
+			en: "Malfoid hides a shy smile behind an emerald folding fan, blushing and glancing sideways.",
+			"es-AR":
+				"Malfoid oculta una sonrisa tímida detrás de un abanico verde, sonrojada y mirando de reojo.",
+		},
+		prompt: {
+			en: "Someone at the festival asked about you.",
+			"es-AR": "Alguien en el festival preguntó por ti.",
+		},
+	},
+	"matsuri-goldfish-scoop": {
+		category: "matsuri",
+		alt: {
+			en: "Malfoid reacts in frustration as her paper scoop tears and a tiny goldfish splashes back into a shallow water tub.",
+			"es-AR":
+				"Malfoid se frustra cuando se rompe su red de papel y un pececito vuelve al recipiente de agua.",
+		},
+		prompt: { en: "Did you win a goldfish?", "es-AR": "¿Ganaste un pececito?" },
+	},
+	"matsuri-water-balloon": {
+		category: "matsuri",
+		alt: {
+			en: "Malfoid proudly holds a colorful festival yo-yo water balloon by its loop.",
+			"es-AR": "Malfoid sostiene orgullosa un globo de agua de festival por su lazo.",
+		},
+		prompt: { en: "What did you win at the stalls?", "es-AR": "¿Qué ganaste en los puestos?" },
+	},
+	"matsuri-hot-takoyaki": {
+		category: "matsuri",
+		alt: {
+			en: "Malfoid puffs her cheeks with watery eyes after biting a hot takoyaki, holding a pick and a paper tray.",
+			"es-AR":
+				"Malfoid infla las mejillas con lágrimas tras morder un takoyaki caliente, con un palillo y una bandeja de papel.",
+		},
+		prompt: {
+			en: "Careful, the takoyaki just came off the grill.",
+			"es-AR": "Cuidado, el takoyaki acaba de salir de la plancha.",
+		},
+	},
+	"matsuri-candy-apple": {
+		category: "matsuri",
+		alt: {
+			en: "Malfoid guards a glossy red candy apple with both hands and a possessive pout.",
+			"es-AR":
+				"Malfoid protege una manzana acaramelada roja con ambas manos y un puchero posesivo.",
+		},
+		prompt: {
+			en: "Can I have a bite of your candy apple?",
+			"es-AR": "¿Me das una mordida de tu manzana acaramelada?",
+		},
+	},
+	"matsuri-kakigori-freeze": {
+		category: "matsuri",
+		alt: {
+			en: "Malfoid squeezes her eyes shut from brain freeze, touching her temple while holding strawberry shaved ice.",
+			"es-AR":
+				"Malfoid cierra los ojos por el frío y se toca la sien mientras sostiene hielo raspado con jarabe de fresa.",
+		},
+		prompt: {
+			en: "Slow down with the shaved ice!",
+			"es-AR": "¡Más despacio con el hielo raspado!",
+		},
+	},
+	"matsuri-kitsune-mask": {
+		category: "matsuri",
+		alt: {
+			en: "Malfoid winks and smiles while holding a red-and-white fox mask above her head, with her other arm lowered inside its sleeve.",
+			"es-AR":
+				"Malfoid guiña un ojo y sonríe mientras sostiene una máscara de zorro roja y blanca sobre la cabeza, con el otro brazo bajado dentro de la manga.",
+		},
+		prompt: { en: "Where did you get that mask?", "es-AR": "¿De dónde sacaste esa máscara?" },
+	},
+	"matsuri-bon-odori": {
+		category: "matsuri",
+		alt: {
+			en: "Malfoid dances happily with raised arms and swinging yukata sleeves, one sandal-clad foot lifted.",
+			"es-AR":
+				"Malfoid baila feliz con los brazos alzados y las mangas del yukata en movimiento, levantando un pie con sandalia.",
+		},
+		prompt: { en: "The dancing is about to start!", "es-AR": "¡Ya va a empezar el baile!" },
+	},
+	"matsuri-hanabi-wonder": {
+		category: "matsuri",
+		alt: {
+			en: "Malfoid clasps her hands and gazes upward with sparkling gray eyes beside colorful fireworks.",
+			"es-AR":
+				"Malfoid junta las manos y mira hacia arriba con los ojos grises brillantes junto a fuegos artificiales de colores.",
+		},
+		prompt: {
+			en: "Look up, the fireworks started.",
+			"es-AR": "Mira hacia arriba, empezaron los fuegos artificiales.",
+		},
+	},
+	"otaku-cat-grin": {
+		category: "otaku",
+		alt: {
+			en: "Malfoid makes a cheeky cat-mouth grin with both hands tucked inside her sleeves.",
+			"es-AR": "Malfoid sonríe como un gato con las manos escondidas en las mangas.",
+		},
+		prompt: { en: "I know what you did.", "es-AR": "Sé lo que hiciste." },
+	},
+	"otaku-mmo-all-nighter": {
+		category: "otaku",
+		alt: {
+			en: "Malfoid stays up gaming on her laptop, surrounded by snacks.",
+			"es-AR": "Malfoid se desvela jugando en su laptop, rodeada de snacks.",
+		},
+		prompt: {
+			en: "It's 4 a.m. Are you still online?",
+			"es-AR": "Son las 4 de la mañana. ¿Sigues conectada?",
+		},
+	},
+	"otaku-one-more-episode": {
+		category: "otaku",
+		alt: {
+			en: "Sleepy Malfoid hugs a pillow and holds a remote, determined to watch one more episode.",
+			"es-AR":
+				"Malfoid abraza una almohada y sostiene un control remoto, decidida a ver otro episodio a pesar del sueño.",
+		},
+		prompt: { en: "Go to sleep, it's late.", "es-AR": "Vete a dormir, ya es tarde." },
+	},
+	"otaku-convention-haul": {
+		category: "otaku",
+		alt: {
+			en: "Delighted Malfoid proudly holds shopping bags filled with manga.",
+			"es-AR": "Malfoid muestra feliz sus bolsas de compras llenas de manga.",
+		},
+		prompt: { en: "How was the convention?", "es-AR": "¿Qué tal la convención?" },
+	},
+	"otaku-spoiler-defense": {
+		category: "otaku",
+		alt: {
+			en: "Malfoid covers both ears and shuts her eyes to avoid hearing spoilers.",
+			"es-AR": "Malfoid se tapa los oídos y cierra los ojos para no escuchar spoilers.",
+		},
+		prompt: {
+			en: "Did you see the finale? The ending is wild!",
+			"es-AR": "¿Viste el final? ¡No vas a creer cómo termina!",
+		},
+	},
+	"otaku-wink-thumbs-up": {
+		category: "otaku",
+		alt: {
+			en: "Malfoid winks with a cheeky grin and gives a thumbs-up.",
+			"es-AR": "Malfoid guiña un ojo con una sonrisa pícara y levanta el pulgar.",
+		},
+		prompt: { en: "Leave it to me.", "es-AR": "Déjamelo a mí." },
+	},
+	"otaku-double-peace": {
+		category: "otaku",
+		alt: {
+			en: "Malfoid tilts her head with a relaxed grin and makes two peace signs.",
+			"es-AR": "Malfoid inclina la cabeza con una sonrisa relajada y hace dos señales de paz.",
+		},
+		prompt: { en: "Picture time!", "es-AR": "¡Hora de la foto!" },
+	},
+	"otaku-double-thumbs-up": {
+		category: "otaku",
+		alt: {
+			en: "Malfoid cheers with her eyes squeezed shut and both thumbs raised.",
+			"es-AR": "Malfoid grita de alegría con los ojos cerrados y ambos pulgares levantados.",
+		},
+		prompt: { en: "The new season got announced!", "es-AR": "¡Anunciaron la nueva temporada!" },
+	},
+	"otaku-deadpan-pointing": {
+		category: "otaku",
+		alt: {
+			en: "Malfoid points her index finger straight at you with a deadpan expression.",
+			"es-AR": "Malfoid te señala con el dedo índice y una expresión impasible.",
+		},
+		prompt: { en: "Who ate the last slice?", "es-AR": "¿Quién se comió la última porción?" },
+	},
+	"otaku-awkward-explanation": {
+		category: "otaku",
+		alt: {
+			en: "Malfoid gives an awkward explanation with flat closed eyes, a crooked closed mouth, a sweat drop and a hesitant hand gesture.",
+			"es-AR":
+				"Malfoid da una explicación incómoda con los ojos cerrados en líneas rectas, la boca cerrada y torcida, una gota de sudor y un gesto indeciso con la mano.",
+		},
+		prompt: {
+			en: "Why is there a sword in your shopping cart?",
+			"es-AR": "¿Por qué hay una espada en tu carrito de compras?",
+		},
+	},
+	"otaku-hair-flip": {
+		category: "confidence",
+		alt: {
+			en: "Malfoid closes her eyes and proudly sweeps her long hair outward.",
+			"es-AR": "Malfoid cierra los ojos y presume su larga cabellera con un movimiento de la mano.",
+		},
+		prompt: { en: "You look amazing today.", "es-AR": "Hoy te ves increíble." },
+	},
+	"confidence-mirror-check": {
+		category: "confidence",
+		alt: {
+			en: "Malfoid checks her appearance in an engraved silver hand mirror with a satisfied smile.",
+			"es-AR":
+				"Malfoid revisa su apariencia en un espejo de mano de plata grabada con una sonrisa satisfecha.",
+		},
+		prompt: { en: "Ready for the party?", "es-AR": "¿Lista para la fiesta?" },
+	},
+	"confidence-tie-adjustment": {
+		category: "confidence",
+		alt: {
+			en: "Malfoid straightens her tie with a calm, self-assured smile.",
+			"es-AR": "Malfoid se acomoda la corbata con una sonrisa tranquila y segura.",
+		},
+		prompt: { en: "Big interview today, right?", "es-AR": "Hoy es la entrevista importante, ¿no?" },
+	},
+	"confidence-power-pose": {
+		category: "confidence",
+		alt: {
+			en: "Malfoid stands firmly with both hands on her hips and a confident grin.",
+			"es-AR": "Malfoid se planta con ambas manos en la cintura y una sonrisa segura.",
+		},
+		prompt: { en: "Nervous about the presentation?", "es-AR": "¿Nerviosa por la presentación?" },
+	},
+	"confidence-confident-stride": {
+		category: "confidence",
+		alt: {
+			en: "Malfoid steps forward confidently, her long hair and robe flowing behind her.",
+			"es-AR":
+				"Malfoid avanza con confianza mientras su larga cabellera y su túnica vuelan hacia atrás.",
+		},
+		prompt: { en: "Are you coming or not?", "es-AR": "¿Vienes o no?" },
+	},
+	"confidence-self-hug": {
+		category: "confidence",
+		alt: {
+			en: "Malfoid hugs herself with closed eyes and a peaceful smile.",
+			"es-AR": "Malfoid se abraza a sí misma con los ojos cerrados y una sonrisa tranquila.",
+		},
+		prompt: { en: "Rough week, huh?", "es-AR": "Semana difícil, ¿eh?" },
+	},
+	"confidence-clear-boundary": {
+		category: "confidence",
+		alt: {
+			en: "Malfoid calmly raises an open palm to set a boundary, her other hand on her chest.",
+			"es-AR":
+				"Malfoid levanta una palma abierta con calma para poner un límite, con la otra mano en el pecho.",
+		},
+		prompt: {
+			en: "Can you cover my shift again this weekend?",
+			"es-AR": "¿Puedes cubrir mi turno otra vez este fin de semana?",
+		},
+	},
+	"confidence-speaking-up": {
+		category: "confidence",
+		alt: {
+			en: "Malfoid speaks confidently into a microphone with an open explaining gesture.",
+			"es-AR":
+				"Malfoid habla con confianza por un micrófono mientras explica con la otra mano abierta.",
+		},
+		prompt: {
+			en: "Are you going to say something in the meeting?",
+			"es-AR": "¿Vas a decir algo en la reunión?",
+		},
+	},
+	"confidence-confident-flex": {
+		category: "confidence",
+		alt: {
+			en: "Malfoid flexes both arms playfully with a strong, confident grin.",
+			"es-AR": "Malfoid flexiona ambos brazos de forma juguetona con una sonrisa fuerte y segura.",
+		},
+		prompt: {
+			en: "Can you carry all of these boxes?",
+			"es-AR": "¿Puedes cargar todas estas cajas?",
+		},
+	},
+	"confidence-confident-bow": {
+		category: "confidence",
+		alt: {
+			en: "Malfoid takes a graceful bow with one hand over her chest and the other extended.",
+			"es-AR": "Malfoid hace una reverencia elegante con una mano en el pecho y la otra extendida.",
+		},
+		prompt: {
+			en: "That was the best talk of the night.",
+			"es-AR": "Fue la mejor charla de la noche.",
 		},
 	},
 } as const satisfies Record<string, StickerEntry>;

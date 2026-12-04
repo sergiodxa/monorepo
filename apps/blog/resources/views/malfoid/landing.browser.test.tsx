@@ -108,8 +108,8 @@ describe("Sticker viewer", () => {
 		);
 		let slides = host.querySelectorAll("#malfoid-stickers [data-lightbox-slide]");
 
-		expect(slides).toHaveLength(170);
-		expect(index).toBe(90);
+		expect(slides).toHaveLength(200);
+		expect(index).toBe(110);
 		expect(slides[index]?.textContent).toContain("You didn't have to get me anything!");
 		host.remove();
 	});

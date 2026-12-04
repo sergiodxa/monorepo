@@ -78,10 +78,10 @@ describe("GET /apps/malfoid", () => {
 		expect(html).toContain('name="apple-itunes-app" content="app-id=6839029134"');
 	});
 
-	test("opens every one of the 170 stickers in the viewer, named by its alt text", async () => {
+	test("opens every one of the 200 stickers in the viewer, named by its alt text", async () => {
 		let html = await (await fetchPage("/apps/malfoid")).text();
 
-		expect(STICKERS).toHaveLength(170);
+		expect(STICKERS).toHaveLength(200);
 		for (let sticker of STICKERS) {
 			expect(html).toContain(`srcset="/apps/malfoid/stickers/${sticker.id}-240.webp 240w`);
 			expect(html).toContain(
@@ -109,6 +109,9 @@ describe("GET /apps/malfoid", () => {
 			"Everyday reactions",
 			"Friendship",
 			"Memes",
+			"Otaku reactions",
+			"Confidence",
+			"Matsuri",
 			"Lunar New Year",
 			"Mother’s &amp; Father’s Day",
 			"Earth Day",
@@ -119,6 +122,8 @@ describe("GET /apps/malfoid", () => {
 		expect(html).toContain('id="faq"');
 		expect(html).toContain('href="#halloween"');
 		expect(html).toContain('id="halloween"');
+		expect(html).toContain('href="#matsuri"');
+		expect(html).toContain("/apps/malfoid/stickers/otaku-hair-flip-480.webp");
 		expect(html).toContain(
 			"Completely free. No ads. No subscriptions. No data collection. Just Malfoid.",
 		);
@@ -145,7 +150,7 @@ describe("the sticker viewer", () => {
 		expect(html).toContain(
 			"A friend writes “Should I text my ex?” and the reply is a sticker: Malfoid gives a dramatic thumbs-down.",
 		);
-		expect(html).toContain("1 / 170");
+		expect(html).toContain("1 / 200");
 	});
 
 	test("gives every sticker a message in both languages", () => {

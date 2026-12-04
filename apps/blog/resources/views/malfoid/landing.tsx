@@ -1,7 +1,7 @@
 /**
  * Malfoid Stickers' landing at `/apps/malfoid`, in English or Spanish: the pack shown rather
  * than described, led by its real artwork: a hero of five stickers, a conversation she answers
- * without a word, its seventeen sets, every sticker in a viewer, privacy, installation and questions.
+ * without a word, its sets of ten, every sticker in a viewer, privacy, installation and questions.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -396,7 +396,7 @@ function Moods(handle: Handle<BandProps>) {
 						p(0),
 						raw({ listStyle: "none" }),
 						at("md", gridTemplate({ columns: repeat(2, "minmax(0, 1fr)") })),
-						at("xl", gridTemplate({ columns: repeat(4, "minmax(0, 1fr)") })),
+						at("xl", gridTemplate({ columns: repeat(5, "minmax(0, 1fr)") })),
 					]}
 				>
 					{STICKER_GROUPS.everyday.map((category) => (
@@ -450,8 +450,8 @@ function Moods(handle: Handle<BandProps>) {
 							m(0),
 							p(0),
 							raw({ listStyle: "none" }),
-							gridTemplate({ columns: repeat(3, "minmax(0, 1fr)") }),
-							at("lg", gridTemplate({ columns: repeat(9, "minmax(0, 1fr)") })),
+							gridTemplate({ columns: repeat(2, "minmax(0, 1fr)") }),
+							at("md", gridTemplate({ columns: repeat(5, "minmax(0, 1fr)") })),
 						]}
 					>
 						{STICKER_GROUPS.occasions.map((category) => (
@@ -495,7 +495,7 @@ function Moods(handle: Handle<BandProps>) {
 /**
  * Every sticker in the pack, set by set under the headings the table of contents links to.
  * Each tile opens the viewer at that sticker, answering a friend's message at full size; the
- * arrows step through all 170 in the gallery's order, and the art loads ahead of the reader.
+ * arrows step through every sticker in the gallery's order, and the art loads ahead of the reader.
  *
  * @param handle Runtime handle carrying the page's words.
  * @returns The render function producing the band.

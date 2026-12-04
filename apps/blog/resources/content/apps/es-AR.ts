@@ -9,6 +9,7 @@
 import type { AppsPage } from "~/app/services/apps-page";
 
 import { APP_LINKS } from "~/resources/content/apps/shared";
+import { STICKERS } from "~/resources/content/malfoid/stickers";
 
 /** The page a Spanish-speaking reader sees. */
 const ES_AR: AppsPage = {
@@ -63,10 +64,9 @@ const ES_AR: AppsPage = {
 			name: "Malfoid Stickers",
 			href: APP_LINKS.malfoid,
 			platform: "App Store",
-			blurb:
-				"Reacciones tiernas y atrevidas para iMessage en iPhone y iPad: 170 stickers sin texto de Malfoid, orgullosa, sarcástica y secretamente cariñosa. Gratis, sin anuncios y sin recopilar datos.",
+			blurb: `Reacciones tiernas y atrevidas para iMessage en iPhone y iPad: ${STICKERS.length} stickers sin texto de Malfoid, orgullosa, sarcástica y secretamente cariñosa. Gratis, sin anuncios y sin recopilar datos.`,
 			highlights: [
-				"170 stickers para cada estado de ánimo y cada fecha",
+				`${STICKERS.length} stickers para cada estado de ánimo y cada fecha`,
 				"Sin texto, así que funcionan en cualquier idioma",
 				"Sin anuncios, rastreo ni recopilación de datos",
 			],

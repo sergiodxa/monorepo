@@ -14,6 +14,8 @@ import type {
 	StickerId,
 } from "~/resources/content/malfoid/stickers";
 
+import { STICKERS } from "~/resources/content/malfoid/stickers";
+
 /** A title and the sentence under it. */
 export interface CopyItem {
 	title: string;
@@ -102,6 +104,9 @@ export interface LandingCopy {
 	closing: { title: string; description: string; support: string };
 }
 
+/** How many stickers the pack holds, so the copy follows the catalog as sets are added. */
+const STICKER_COUNT = STICKERS.length;
+
 /** The sticker that stands for each set on its card. */
 export const MOOD_COVERS: Record<StickerCategory, StickerId> = {
 	"pride-and-sarcasm": "superior-look",
@@ -112,6 +117,8 @@ export const MOOD_COVERS: Record<StickerCategory, StickerId> = {
 	"everyday-reactions": "eating-popcorn",
 	friendship: "friendship-pinky-promise",
 	memes: "memes-this-is-fine",
+	otaku: "otaku-double-thumbs-up",
+	confidence: "confidence-power-pose",
 	thanksgiving: "thanksgiving-pumpkin-pie",
 	christmas: "christmas-hot-cocoa",
 	"valentines-day": "valentines-day-offering-chocolates",
@@ -121,6 +128,7 @@ export const MOOD_COVERS: Record<StickerCategory, StickerId> = {
 	easter: "easter-reluctant-bunny-ears",
 	"parents-day": "parents-day-wonky-cake",
 	"earth-day": "earth-day-globe-hug",
+	matsuri: "matsuri-kitsune-mask",
 };
 
 /** The landing in English. */
@@ -128,8 +136,7 @@ const EN: LandingCopy = {
 	locale: "en",
 	meta: {
 		title: "Malfoid Stickers: Cute & Sassy Reactions for iMessage",
-		description:
-			"Meet Malfoid, your favorite grumpy blonde with an attitude: 170 free, textless iMessage stickers for iPhone and iPad. No ads, no subscriptions, no data collection.",
+		description: `Meet Malfoid, your favorite grumpy blonde with an attitude: ${STICKER_COUNT} free, textless iMessage stickers for iPhone and iPad. No ads, no subscriptions, no data collection.`,
 		socialCardAlt:
 			"Malfoid Stickers, Cute & Sassy Reactions: three stickers of Malfoid smiling smugly, crying dramatically and hugging a pink heart.",
 		privacyCardAlt:
@@ -154,9 +161,8 @@ const EN: LandingCopy = {
 		eyebrow: "iMessage stickers for iPhone and iPad",
 		title: "A little cute. A little dramatic. A lot of attitude.",
 		shortTitle: "Cute. Dramatic. All attitude.",
-		description:
-			"Meet Malfoid, your favorite grumpy blonde with an attitude. Express yourself with 170 adorable, sarcastic, dramatic, and unapologetically sassy stickers.",
-		seeAll: "See all 170",
+		description: `Meet Malfoid, your favorite grumpy blonde with an attitude. Express yourself with ${STICKER_COUNT} adorable, sarcastic, dramatic, and unapologetically sassy stickers.`,
+		seeAll: `See all ${STICKER_COUNT}`,
 	},
 	meet: {
 		eyebrow: "Meet Malfoid",
@@ -169,7 +175,7 @@ const EN: LandingCopy = {
 		caption: "An example conversation. Every reply is a Malfoid sticker.",
 	},
 	moods: {
-		eyebrow: "Seventeen sets, ten stickers each",
+		eyebrow: "Ten stickers in every set",
 		title: "For every mood—even the ones you’re pretending not to have.",
 		description:
 			"Pride, rage, embarrassment, joy, despair and the everyday in between, plus a set for every holiday on the calendar.",
@@ -209,6 +215,14 @@ const EN: LandingCopy = {
 			name: "Memes",
 			body: "Everything is fine, the brain is buffering, and the table is getting flipped.",
 		},
+		otaku: {
+			name: "Otaku reactions",
+			body: "One more episode, a spoiler shield and a double peace sign. Anime faces for anime feelings.",
+		},
+		confidence: {
+			name: "Confidence",
+			body: "A hair flip, a power pose and a clear boundary. For the days she knows exactly what she’s worth.",
+		},
 		thanksgiving: { name: "Thanksgiving", body: "Turkey, pie and a well-earned nap." },
 		christmas: { name: "Christmas", body: "Presents, cocoa and lights that refuse to untangle." },
 		"valentines-day": {
@@ -227,12 +241,12 @@ const EN: LandingCopy = {
 			body: "Handmade cards, wonky cakes and slightly burnt toast.",
 		},
 		"earth-day": { name: "Earth Day", body: "Saplings, bikes and a globe that needs a hug." },
+		matsuri: { name: "Matsuri", body: "A yukata, takoyaki too hot to eat and fireworks overhead." },
 	},
 	gallery: {
 		eyebrow: "The whole pack",
 		title: "Every last one of her",
-		description:
-			"All 170 stickers, exactly as they appear in Messages. Tap one to see it up close, answering a friend.",
+		description: `All ${STICKER_COUNT} stickers, exactly as they appear in Messages. Tap one to see it up close, answering a friend.`,
 		viewer: "Malfoid stickers",
 		open: (alt) => `Open sticker: ${alt}`,
 		groups: { everyday: "Every day", occasions: "Occasions" },
@@ -263,7 +277,7 @@ const EN: LandingCopy = {
 			"No account, no sign-in, nothing to set up.",
 			"No analytics, no tracking and no data collection.",
 			"No access to your conversations, contacts, photos, camera, microphone or location.",
-			"All 170 stickers are bundled in the app and load offline.",
+			`All ${STICKER_COUNT} stickers are bundled in the app and load offline.`,
 		],
 	},
 	install: {
@@ -329,8 +343,7 @@ const ES: LandingCopy = {
 	locale: "es-AR",
 	meta: {
 		title: "Malfoid Stickers: reacciones tiernas y atrevidas para iMessage",
-		description:
-			"Conoce a Malfoid, tu rubia gruñona favorita con mucha actitud: 170 stickers gratis y sin texto para iMessage en iPhone y iPad. Sin anuncios, sin suscripciones, sin recopilar datos.",
+		description: `Conoce a Malfoid, tu rubia gruñona favorita con mucha actitud: ${STICKER_COUNT} stickers gratis y sin texto para iMessage en iPhone y iPad. Sin anuncios, sin suscripciones, sin recopilar datos.`,
 		socialCardAlt:
 			"Malfoid Stickers, reacciones tiernas y atrevidas: tres stickers de Malfoid sonriendo con superioridad, llorando con drama y abrazando un corazón rosa.",
 		privacyCardAlt:
@@ -357,9 +370,8 @@ const ES: LandingCopy = {
 		eyebrow: "Stickers de iMessage para iPhone y iPad",
 		title: "Un poco tierna. Un poco dramática. Mucha actitud.",
 		shortTitle: "Tierna. Dramática. Con actitud.",
-		description:
-			"Conoce a Malfoid, tu rubia gruñona favorita con mucha actitud. Exprésate con 170 stickers adorables, sarcásticos, dramáticos y descaradamente atrevidos.",
-		seeAll: "Ver los 170",
+		description: `Conoce a Malfoid, tu rubia gruñona favorita con mucha actitud. Exprésate con ${STICKER_COUNT} stickers adorables, sarcásticos, dramáticos y descaradamente atrevidos.`,
+		seeAll: `Ver los ${STICKER_COUNT}`,
 	},
 	meet: {
 		eyebrow: "Conoce a Malfoid",
@@ -372,7 +384,7 @@ const ES: LandingCopy = {
 		caption: "Una conversación de ejemplo. Cada respuesta es un sticker de Malfoid.",
 	},
 	moods: {
-		eyebrow: "Diecisiete sets, diez stickers cada uno",
+		eyebrow: "Diez stickers en cada set",
 		title: "Para cada estado de ánimo, incluso los que finges no tener.",
 		description:
 			"Orgullo, furia, vergüenza, alegría, desánimo y todo lo cotidiano entre medio, más un set para cada fecha especial del año.",
@@ -412,6 +424,14 @@ const ES: LandingCopy = {
 			name: "Memes",
 			body: "Todo está bien, el cerebro está cargando y la mesa va a volar.",
 		},
+		otaku: {
+			name: "Reacciones otaku",
+			body: "Un episodio más, un escudo contra spoilers y doble señal de paz. Caras de anime para sentimientos de anime.",
+		},
+		confidence: {
+			name: "Confianza",
+			body: "Un movimiento de pelo, una pose de poder y un límite claro. Para los días en que sabe exactamente cuánto vale.",
+		},
 		thanksgiving: { name: "Acción de Gracias", body: "Pavo, pastel y una siesta bien merecida." },
 		christmas: {
 			name: "Navidad",
@@ -442,12 +462,15 @@ const ES: LandingCopy = {
 			name: "Día de la Tierra",
 			body: "Arbolitos, bicicletas y un planeta que necesita un abrazo.",
 		},
+		matsuri: {
+			name: "Matsuri",
+			body: "Un yukata, takoyaki demasiado caliente y fuegos artificiales en el cielo.",
+		},
 	},
 	gallery: {
 		eyebrow: "El pack completo",
 		title: "Todas y cada una de ella",
-		description:
-			"Los 170 stickers, tal como aparecen en Mensajes. Toca uno para verlo de cerca, respondiéndole a alguien.",
+		description: `Los ${STICKER_COUNT} stickers, tal como aparecen en Mensajes. Toca uno para verlo de cerca, respondiéndole a alguien.`,
 		viewer: "Stickers de Malfoid",
 		open: (alt) => `Abrir sticker: ${alt}`,
 		groups: { everyday: "Para todos los días", occasions: "Ocasiones" },
@@ -478,7 +501,7 @@ const ES: LandingCopy = {
 			"Sin cuenta, sin inicio de sesión, nada que configurar.",
 			"Sin analíticas, sin rastreo y sin recopilar datos.",
 			"Sin acceso a tus conversaciones, contactos, fotos, cámara, micrófono ni ubicación.",
-			"Los 170 stickers vienen incluidos en la app y cargan sin conexión.",
+			`Los ${STICKER_COUNT} stickers vienen incluidos en la app y cargan sin conexión.`,
 		],
 	},
 	install: {
