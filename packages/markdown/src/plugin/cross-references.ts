@@ -1,5 +1,5 @@
 /**
- * Cross-reference syntaxes for `Markdown.parse` (GitHub, GitLab, Linear and your own)
+ * Cross-reference syntaxes for `Markdown.parse` (GitHub, GitLab, Linear, wiki links and your own)
  * and the visitor that links what they found. The parser recognizes references once;
  * the walk decides where each one points, so one parse serves any set of URLs.
  *
@@ -280,6 +280,54 @@ export function linear(
 	};
 }
 
+/** A page a wiki link names, and the text it shows: the label, or the target without one. */
+export interface WikiReference {
+	kind: "page";
+	target: string;
+	label: string;
+}
+
+/** How wiki links point at pages. */
+export interface WikiOptions {
+	/** The page's URL when the walk is given none; without it, pages link only through the walk. */
+	href?(reference: WikiReference): string | undefined;
+}
+
+/** `[[target]]` or `[[target|label]]`, each part on one line and free of brackets. */
+const WIKI_LINK = /\[\[(?<target>[^[\]|\n]+)(?:\|(?<label>[^[\]\n]+))?\]\]/gu;
+
+/**
+ * `[[Page]]` and `[[Page|label]]`, which link pages by name the way notes and wikis do.
+ * Pages have no URL of their own, so they stay text until the walk's `href` (or this
+ * syntax's) gives one; a linked page shows its label.
+ *
+ * @param options - The URL for each page
+ * @returns A syntax for `Markdown.parse`'s `crossReferences`
+ * @example Markdown.parse(source, { crossReferences: [wiki()] })
+ */
+export function wiki(
+	options: WikiOptions = {},
+): Markdown.CrossReferenceSyntax<"wiki", WikiReference> {
+	return {
+		source: "wiki",
+		kinds: ["page"],
+		hint: /\[\[/u,
+		pattern: WIKI_LINK,
+		read(match) {
+			let target = match.groups?.target?.trim();
+			let label = match.groups?.label?.trim() ?? target;
+			if (!target || !label) return undefined;
+			return { kind: "page", target, label };
+		},
+		href(reference) {
+			return options.href?.(reference);
+		},
+		text(reference) {
+			return reference.label;
+		},
+	};
+}
+
 /** A reference syntax of your own: a kind, a pattern, and how to read and link a match. */
 export interface CustomOptions<Kind extends string, Fields extends object> {
 	kind: Kind;
@@ -369,7 +417,9 @@ export function crossReferences<const Syntax extends readonly Markdown.CrossRefe
 			let link: Markdown.Link = {
 				type: "link",
 				href,
-				children: [{ type: "text", value: node.written, position: node.position }],
+				children: [
+					{ type: "text", value: owner.text?.(reference) ?? node.written, position: node.position },
+				],
 				position: node.position,
 			};
 			return link;

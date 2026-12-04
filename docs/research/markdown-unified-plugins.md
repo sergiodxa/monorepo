@@ -23,11 +23,11 @@ missing piece of the node model that several of them need.
 
 ## Status
 
-The prerequisite and shortlist items 1–8 are built. Breaks, figures and wiki links ship as
-opt-in plugins (`@sdxc/markdown/plugin/breaks`, `/figures`, `/wiki-links`). Item 6 grew into
-cross-references: `Markdown.parse` takes `crossReferences` syntaxes (`github`, `gitlab`,
-`linear` or `custom`, from `/cross-references`), finds them while parsing, and a visitor links
-them. Heading anchors, external links and the lint additions are options on the existing
+The prerequisite and shortlist items 1–8 are built. Breaks and figures ship as opt-in plugins
+(`@sdxc/markdown/plugin/breaks`, `/figures`). Item 6 grew into cross-references:
+`Markdown.parse` takes `crossReferences` syntaxes (`github`, `gitlab`, `linear`, `wiki` or
+`custom`, from `/cross-references`), finds them while parsing, and a visitor links them. Item 8,
+wiki links, is the `wiki()` syntax, so the pages a document names are known before the walk. Heading anchors, external links and the lint additions are options on the existing
 plugins, and item 3 (highlighted, numbered and diff lines) lives in `@sdxc/highlight`.
 
 ## Prerequisite: attributes on links and images

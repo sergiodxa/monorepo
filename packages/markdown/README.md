@@ -253,7 +253,7 @@ image with no caption in its paragraph.
 
 ### `@sdxc/markdown/plugin/cross-references`
 
-#### `github(options?)`, `gitlab(options?)`, `linear(options)`, `custom(options)`
+#### `github(options?)`, `gitlab(options?)`, `linear(options)`, `wiki(options?)`, `custom(options)`
 
 Syntaxes for `Markdown.parse`'s `crossReferences` option. The parser turns each match in prose
 into a `crossReference` node (code, links, image text and escaped characters stay text) and
@@ -264,16 +264,19 @@ lists them in the result, so you can look references up before the walk.
 | `github` | `#123`, `owner/repo#123`, `@user`, commits (`owner/repo@sha` or a bare SHA)                                          |
 | `gitlab` | `#1` issues, `!2` merge requests, `&3` epics, `$4` snippets, `%v1.0`, `~label`, `@user`, commits, with project paths |
 | `linear` | `ENG-381` for the `teams` given                                                                                      |
+| `wiki`   | `[[Page]]` and `[[Page\|label]]`, a linked page showing its label                                                    |
 | `custom` | your own `kind` and `pattern`, read as `{ value }` or through `read(match)`                                          |
 
 `github({ repository })`, `gitlab({ project, group, host })` and `linear({ teams, workspace })`
-link to their service by default; every preset takes `kinds` to recognize fewer.
+link to their service by default; every preset takes `kinds` to recognize fewer. Wiki pages
+link only where `wiki({ href })` or the walk gives a URL.
 
 #### `crossReferences(syntax, options?): Markdown.Visitor`
 
 Turns the nodes into links. Pass the syntaxes the parse used; `options.href(reference)`
 replaces their URLs and is typed from them, so a `switch` on `reference.kind` sees each
-kind's fields. A reference with no URL renders as the text it was written as.
+kind's fields. A linked reference shows what its syntax's `text(reference)` returns (a wiki
+link's label) or the text it was written as; one with no URL stays as written.
 
 ```ts
 const SYNTAX = [gitlab({ project: "acme/app" }), linear({ teams: ["ENG"] })] as const;
@@ -287,13 +290,6 @@ let linked = Markdown.walk(
 	crossReferences(SYNTAX, { href: (ref) => urls.get(ref.written) }),
 );
 ```
-
-### `@sdxc/markdown/plugin/wiki-links`
-
-#### `wikiLinks(options: WikiLinksOptions): Markdown.Visitor`
-
-Turns `[[Target]]` and `[[Target|label]]` into links whose href `options.resolve(target)` returns;
-answering `undefined` keeps the brackets as written.
 
 ### `@sdxc/markdown/plugin/typography`
 
@@ -367,8 +363,8 @@ comment silences rules in the source.
 `TableOfContentsOptions` and `TableOfContentsEntry` from `./plugin/headings`; `LinksOptions`,
 `ExternalLinkOptions` and `LinkedNode` from `./plugin/links`; `FiguresOptions` from
 `./plugin/figures`; `GitHubOptions`, `GitHubReference`, `GitLabOptions`, `GitLabReference`,
-`LinearOptions`, `LinearReference`, `CustomOptions` and `CrossReferencesOptions` from
-`./plugin/cross-references`; `WikiLinksOptions` from `./plugin/wiki-links`; `TypographyOptions` and
+`LinearOptions`, `LinearReference`, `WikiOptions`, `WikiReference`, `CustomOptions` and
+`CrossReferencesOptions` from `./plugin/cross-references`; `TypographyOptions` and
 `QuotePair` from `./plugin/typography`; `VariablesOptions` from `./plugin/variables`;
 `EmbedProvider` (`{ name, match(url): Markdown.Attributes | null }`) and `EmbedProviderOptions` from
 `./plugin/embeds`; `LintRule`, `LintProblem`, `LintReport`, `LintCustomRule` and `LintOptions` from
@@ -384,6 +380,7 @@ import { highlight } from "@sdxc/highlight/markdown";
 import { Markdown } from "@sdxc/markdown";
 import { toHTML } from "@sdxc/markdown/html";
 import { toPlainText } from "@sdxc/markdown/plain";
+import { figures } from "@sdxc/markdown/plugin/figures";
 import { headings, tableOfContents } from "@sdxc/markdown/plugin/headings";
 import { links } from "@sdxc/markdown/plugin/links";
 import { typography } from "@sdxc/markdown/plugin/typography";
@@ -396,11 +393,13 @@ let walked = Markdown.walk(
 	parsed.data.document,
 	Markdown.compose(
 		highlight,
-		headings({ levels: [2, 3] }),
+		headings({ levels: [2, 3], anchor: true }),
 		links({
 			base: "https://example.com/docs/guides/",
 			rewrite: (url) => (url.endsWith(".md") ? url.slice(0, -3) : undefined),
+			external: { target: "_blank" },
 		}),
+		figures(),
 		typography(),
 	),
 );
@@ -412,7 +411,90 @@ let searchText = toPlainText(walked.data, { code: true, images: true });
 ```
 
 The syntax highlighter is the `highlight` visitor from
-[`@sdxc/highlight`](https://www.npmjs.com/package/@sdxc/highlight).
+[`@sdxc/highlight`](https://www.npmjs.com/package/@sdxc/highlight). A fence annotated with
+`{% title="Setup" path="app/setup.ts" highlight="2-3" numbers %}` renders a header with its title
+and path, numbers its lines and highlights lines 2 and 3; `diff` marks `+` and `-` lines. Each
+heading gets a `#` link to itself, links to other sites open in a new tab, and an image on its own
+line becomes a figure captioned with its title.
+
+## Pattern: Issue References And Wiki Links
+
+Find references while parsing, look up the ones the document names in one query, then link only
+those that exist. A reference left without a URL stays as written, so a missing page reads as
+`[[Draft]]` rather than a broken link.
+
+```typescript
+import { Markdown } from "@sdxc/markdown";
+import { toHTML } from "@sdxc/markdown/html";
+import { crossReferences, github, wiki } from "@sdxc/markdown/plugin/cross-references";
+import { headings } from "@sdxc/markdown/plugin/headings";
+import { unwrap } from "@sdxc/result";
+
+const SYNTAX = [github({ repository: "acme/app" }), wiki()] as const;
+
+let { document, crossReferences: found } = unwrap(
+	Markdown.parse(source, { crossReferences: SYNTAX }),
+);
+
+let targets = found.flatMap((ref) => (ref.kind === "page" ? [ref.target] : []));
+let pages = await db.pages.findSlugs(targets); // Map<title, slug>, one query
+
+let linked = unwrap(
+	Markdown.walk(
+		document,
+		crossReferences(SYNTAX, {
+			href(ref) {
+				if (ref.source === "wiki")
+					return pages.has(ref.target) ? `/wiki/${pages.get(ref.target)}` : undefined;
+				if (ref.kind === "issue") return `/issues/${ref.number}`;
+				return undefined;
+			},
+		}),
+	),
+);
+let html = toHTML(unwrap(Markdown.walk(linked, headings())));
+```
+
+`href` replaces every syntax's own URL, so `@ana` and commits stay text here unless it returns a
+URL for them too. Run `headings()` in a walk after the references are linked when a heading may
+hold a labelled wiki link: a walk reaches a heading before its children, so in the same walk the
+heading's id would come from `[[Page|label]]` as written.
+
+## Pattern: Comments And Chat Messages
+
+People writing comments press Enter for a new line and mention each other by name. `breaks()`
+keeps their line breaks, and a `custom()` syntax finds mentions of the people on your site.
+
+```typescript
+import { Markdown } from "@sdxc/markdown";
+import { toHTML } from "@sdxc/markdown/html";
+import { breaks } from "@sdxc/markdown/plugin/breaks";
+import { crossReferences, custom } from "@sdxc/markdown/plugin/cross-references";
+import { links } from "@sdxc/markdown/plugin/links";
+import { unwrap } from "@sdxc/result";
+
+const SYNTAX = [
+	custom({
+		kind: "mention",
+		source: "people",
+		pattern: /(?<![\w@])@(?<value>[a-z\d_]{2,30})\b/,
+		href: ({ value }) => `/people/${value}`,
+	}),
+] as const;
+
+let { document, crossReferences: mentions } = unwrap(
+	Markdown.parse(comment, { crossReferences: SYNTAX }),
+);
+let html = toHTML(
+	unwrap(
+		Markdown.walk(
+			document,
+			Markdown.compose(breaks(), links({ external: true }), crossReferences(SYNTAX)),
+		),
+	),
+);
+let notify = mentions.map((mention) => mention.value); // who to tell about the comment
+```
 
 ## Pattern: Writing A Visitor
 
@@ -615,6 +697,10 @@ let lines = problems.map((p) => `${file}:${p.position.start.line} ${p.message} (
 if (lines.length > 0) process.exitCode = 1;
 ```
 
+A writer silences a rule where it is wrong with a comment beside the content, which CI then
+respects: `{/* lint-disable-next-line broken-anchor -- generated at build */}`, or
+`lint-disable` and `lint-enable` around a stretch.
+
 ## Compared With Other Parsers
 
 What each library does out of the box. "Plugin" names the package that adds a feature.
@@ -635,7 +721,7 @@ What each library does out of the box. "Plugin" names the package that adds a fe
 | Heading ids, contents       | `plugin/headings`                         | `rehype-slug`, `remark-toc`           | Annotation only                 | `markdown-it-anchor`              | `marked-gfm-heading-id` |
 | Smart punctuation           | `plugin/typography`                       | `remark-smartypants`                  | No                              | `typographer` option              | `marked-smartypants`    |
 | GitHub, GitLab, Linear refs | `plugin/cross-references`, found at parse | `remark-github`                       | No                              | Custom rule                       | Custom extension        |
-| Wiki links                  | `plugin/wiki-links`                       | `remark-wiki-link`                    | No                              | `markdown-it-wikilinks`           | Custom extension        |
+| Wiki links                  | `plugin/cross-references`                 | `remark-wiki-link`                    | No                              | `markdown-it-wikilinks`           | Custom extension        |
 | Write back to Markdown      | Yes, normalized round-trip                | `remark-stringify`                    | `Markdoc.format`                | No                                | No                      |
 | Content lint                | `plugin/lint`                             | `remark-lint`                         | `Markdoc.validate` (schema)     | No                                | No                      |
 | Renders to                  | HTML, plain text, Remix                   | HTML, React and more                  | HTML, React                     | HTML                              | HTML                    |

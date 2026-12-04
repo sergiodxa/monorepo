@@ -431,6 +431,11 @@ export namespace Markdown {
 		read(match: RegExpExecArray): Found | undefined;
 		/** The URL a reference links to when the caller gives none; `undefined` keeps it as text. */
 		href?(reference: Found): string | undefined;
+		/**
+		 * The text a linked reference shows, such as a wiki link's label.
+		 * @default the reference as written
+		 */
+		text?(reference: Found): string;
 	}
 
 	/**

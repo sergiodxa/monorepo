@@ -12,7 +12,8 @@ import { toHTML } from "../html/index.js";
 import { Markdown } from "../index.js";
 import { toPlainText } from "../plain/index.js";
 
-import { crossReferences, custom, github, gitlab, linear } from "./cross-references.js";
+import { crossReferences, custom, github, gitlab, linear, wiki } from "./cross-references.js";
+import { headings } from "./headings.js";
 
 /**
  * @param source - Markdown to parse
@@ -211,6 +212,107 @@ describe("linear", () => {
 			'<p><a href="https://linear.app/acme/issue/ENG-1">ENG-1</a></p>',
 		);
 		expect(render("ENG-1", [linear({ teams: ["ENG"] })])).toBe("<p>ENG-1</p>");
+	});
+});
+
+describe("wiki", () => {
+	const SYNTAX = [wiki()] as const;
+
+	/** The pages the wiki has; any other target stays as written. */
+	const PAGES = new Map([
+		["Home", "/wiki/home"],
+		["Getting Started", "/wiki/getting-started"],
+		["API", "/wiki/api"],
+	]);
+
+	/**
+	 * @param source - Markdown to parse with `<a>`, `<kbd>` and `<span>` allowed, walk and render
+	 * @returns The rendered HTML, linking only the pages the wiki has
+	 */
+	function renderWiki(source: string): string {
+		let parsed = Markdown.parse(source, {
+			crossReferences: SYNTAX,
+			html: { a: ["href"], kbd: [], span: [] },
+		});
+		if (parsed.status === "failure") throw parsed.error;
+		let walked = Markdown.walk(
+			parsed.data.document,
+			crossReferences(SYNTAX, { href: (page) => PAGES.get(page.target) }),
+		);
+		if (walked.status === "failure") throw walked.error;
+		return toHTML(walked.data);
+	}
+
+	test("lists every page the document names, so a lookup can run before the walk", () => {
+		expect(
+			parse("See [[Home]] and [[ API | the reference ]].", SYNTAX).crossReferences,
+		).toMatchObject([
+			{ source: "wiki", kind: "page", target: "Home", label: "Home", written: "[[Home]]" },
+			{ kind: "page", target: "API", label: "the reference" },
+		]);
+	});
+
+	test("shows the label in a linked page, and the target without one", () => {
+		expect(renderWiki("[[Home]], [[Getting Started|the guide]] and [[Home|back]]")).toBe(
+			'<p><a href="/wiki/home">Home</a>, <a href="/wiki/getting-started">the guide</a> and ' +
+				'<a href="/wiki/home">back</a></p>',
+		);
+	});
+
+	test("keeps a page with no URL as written", () => {
+		expect(renderWiki("[[Missing]] and [[Home]]")).toBe(
+			'<p>[[Missing]] and <a href="/wiki/home">Home</a></p>',
+		);
+	});
+
+	test("links through its own href when the walk gives none", () => {
+		let syntax = [wiki({ href: ({ target }) => `/w/${target}` })];
+
+		expect(render("[[Home|start]]", syntax)).toBe('<p><a href="/w/Home">start</a></p>');
+	});
+
+	test("keeps empty targets, empty labels and targets broken across lines as text", () => {
+		expect(written("[[]] [[ ]] [[Home| ]] [[Ho\nme]]", SYNTAX)).toEqual([]);
+	});
+
+	test("reaches headings, lists, blockquotes, table cells and inline elements", () => {
+		expect(renderWiki("## [[API]]")).toBe('<h2><a href="/wiki/api">API</a></h2>');
+		expect(renderWiki("- [[Home]]")).toContain('<li><p><a href="/wiki/home">Home</a></p></li>');
+		expect(renderWiki("> [[Home]]")).toContain('<a href="/wiki/home">Home</a>');
+		expect(renderWiki("| a |\n| - |\n| [[API\\|ref]] |")).toContain(
+			'<td><a href="/wiki/api">ref</a></td>',
+		);
+		expect(renderWiki("<span>[[Home]]</span>")).toBe(
+			'<p><span><a href="/wiki/home">Home</a></span></p>',
+		);
+	});
+
+	test("leaves code, links, image text and code-like elements as written", () => {
+		expect(renderWiki("`[[Home]]`")).toBe("<p><code>[[Home]]</code></p>");
+		expect(renderWiki("[go to [[Home]]](/elsewhere)")).toBe(
+			'<p><a href="/elsewhere">go to [[Home]]</a></p>',
+		);
+		expect(renderWiki("![[[Home]]](/a.png)")).toBe('<p><img src="/a.png" alt="[[Home]]" /></p>');
+		expect(renderWiki("<kbd>[[Home]]</kbd>")).toBe("<p><kbd>[[Home]]</kbd></p>");
+	});
+
+	test("gives a heading the id of the label once the pages are linked before the ids", () => {
+		let document = parse("## [[API|Reference]]", SYNTAX).document;
+		let linked = Markdown.walk(document, crossReferences(SYNTAX, { href: () => "/wiki/api" }));
+		if (linked.status === "failure") throw linked.error;
+		let walked = Markdown.walk(linked.data, headings());
+		if (walked.status === "failure") throw walked.error;
+
+		expect(toHTML(walked.data)).toBe('<h2 id="reference"><a href="/wiki/api">Reference</a></h2>');
+	});
+
+	test("writes the document back as written, and a linked page as a markdown link", () => {
+		let { document } = parse("See [[Home|start]].\n", SYNTAX);
+		let walked = Markdown.walk(document, crossReferences(SYNTAX, { href: () => "/wiki/home" }));
+		if (walked.status === "failure") throw walked.error;
+
+		expect(Markdown.stringify(document)).toMatchObject({ data: "See [[Home|start]].\n" });
+		expect(Markdown.stringify(walked.data)).toMatchObject({ data: "See [start](/wiki/home).\n" });
 	});
 });
 

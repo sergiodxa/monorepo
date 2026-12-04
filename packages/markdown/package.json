@@ -18,8 +18,7 @@
 		"./plugin/headings": "./src/plugin/headings.ts",
 		"./plugin/lint": "./src/plugin/lint.ts",
 		"./plugin/links": "./src/plugin/links.ts",
-		"./plugin/typography": "./src/plugin/typography.ts",
-		"./plugin/wiki-links": "./src/plugin/wiki-links.ts"
+		"./plugin/typography": "./src/plugin/typography.ts"
 	},
 	"scripts": {
 		"typecheck": "tsc --noEmit"
