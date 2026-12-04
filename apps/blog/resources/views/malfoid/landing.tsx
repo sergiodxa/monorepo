@@ -404,47 +404,69 @@ function Moods(handle: Handle<BandProps>) {
 							key={category}
 							mix={[
 								grid(),
-								gap(4),
 								p(5),
 								rounded("xl"),
 								raw({
 									gridTemplateColumns: "5.5rem minmax(0, 1fr)",
+									gridTemplateRows: "1fr auto auto auto 1fr",
+									gridTemplateAreas:
+										'"sticker ." "sticker title" "sticker body" "sticker link" "sticker ."',
+									columnGap: "1rem",
+									rowGap: "0.375rem",
 									alignItems: "center",
 									backgroundColor: "var(--app-card)",
 								}),
 								at("xl", [
 									p(4),
-									gap(3),
 									raw({
-										gridTemplateColumns: "minmax(0, 1fr)",
+										gridTemplateColumns: "auto minmax(0, 1fr)",
+										gridTemplateRows: "auto 1fr auto",
+										gridTemplateAreas: '"sticker title" "body body" "link link"',
+										columnGap: "0.75rem",
+										rowGap: "0.5rem",
 										alignItems: "start",
-										alignContent: "start",
 									}),
 								]),
 							]}
 						>
-							<div mix={[is(22), at("xl", is(16))]}>
+							<div
+								mix={[
+									is(22),
+									raw({ gridArea: "sticker" }),
+									at("xl", [is(10), raw({ alignSelf: "center" })]),
+								]}
+							>
 								<StickerImage id={MOOD_COVERS[category]} sizes="88px" decorative />
 							</div>
-							<div mix={[vstack({ gap: 1.5, align: "start" })]}>
-								<Heading
-									mix={[
-										m(0),
-										font("display"),
-										text("xl"),
-										weight("semibold"),
-										at("xl", text("lg")),
-									]}
-								>
-									{t.moodNames[category].name}
-								</Heading>
-								<p mix={[m(0), text("sm"), leading("relaxed"), fg("neutral")]}>
-									{t.moodNames[category].body}
-								</p>
-								<Link href={`#${category}`} mix={[text("sm")]}>
-									{t.moods.seeAll}
-								</Link>
-							</div>
+							<Heading
+								mix={[
+									m(0),
+									font("display"),
+									text("xl"),
+									weight("semibold"),
+									raw({ gridArea: "title" }),
+									at("xl", [text("base"), raw({ alignSelf: "center" })]),
+								]}
+							>
+								{t.moodNames[category].name}
+							</Heading>
+							<p
+								mix={[
+									m(0),
+									text("sm"),
+									leading("relaxed"),
+									fg("neutral"),
+									raw({ gridArea: "body" }),
+								]}
+							>
+								{t.moodNames[category].body}
+							</p>
+							<Link
+								href={`#${category}`}
+								mix={[text("sm"), raw({ gridArea: "link", justifySelf: "start" })]}
+							>
+								{t.moods.seeAll}
+							</Link>
 						</li>
 					))}
 				</ul>
