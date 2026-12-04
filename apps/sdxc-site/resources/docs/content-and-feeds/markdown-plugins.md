@@ -1,21 +1,21 @@
 ---
 title: Anchor, polish and lint markdown
-description: Give headings anchors and a table of contents, rewrite links, set typographic punctuation, turn pasted URLs into embeds, and check content in CI.
+description: Give headings anchors and a table of contents, rewrite and mark links, caption images, keep line breaks, set typographic punctuation, turn pasted URLs into embeds, and check content in CI.
 section:
     title: Markdown
     order: 8
 order: 2
-lastUpdated: 2026-10-25
+lastUpdated: 2026-12-03
 outcomes:
     - "How to give headings anchors and build a table of contents"
-    - "How to rewrite links, set typographic punctuation and turn pasted URLs into embeds"
-    - "How to lint content in CI with `@sdxc/markdown/plugin/lint`"
+    - "How to rewrite and mark links, caption images, keep line breaks and set typographic punctuation"
+    - "How to lint content in CI, and silence a rule where it is wrong"
 ---
 
 A parsed document is a tree, and [`@sdxc/markdown`](/api/markdown) ships the passes most sites
 run over that tree as plugins: anchors and a table of contents for headings, link rewriting,
-typographic punctuation, embeds made from pasted URLs, and a linter that reports what an
-author got wrong with the line to fix. Each one is a visitor for `Markdown.walk`, so plugins
+figures, line breaks, typographic punctuation, embeds made from pasted URLs, and a linter that
+reports what an author got wrong with the line to fix. Each one is a visitor for `Markdown.walk`, so plugins
 compose with your own visitors and [`@sdxc/highlight`](/api/highlight) into a single walk.
 
 This guide picks up where [A markdown content pipeline](/docs/content-and-feeds/markdown-pipeline)
@@ -94,6 +94,32 @@ export function outline(document: Markdown.Document) {
 
 It leaves out any heading with no id, which is why it reads the document `headings()` walked.
 
+### Link each heading to itself
+
+`anchor` adds a link to the heading's own `#id`, so a reader can copy the link to a section.
+`true` appends a `#` labelled for screen readers:
+
+```html
+<h2 id="install">Install<a href="#install" aria-label="Link to Install">#</a></h2>
+```
+
+Pass an object to place it and style it. `position` is `"append"`, `"prepend"` or `"wrap"`,
+which turns the whole heading text into the link; `class` goes on the link, `label` builds its
+`aria-label` from the heading's text, and `content` replaces the `#`:
+
+```typescript {% title="app/services/content/prepare.ts" %}
+headings({
+	levels: [2, 3],
+	anchor: {
+		position: "prepend",
+		class: "heading-anchor",
+		label: (text) => `Link to ${text}`,
+	},
+});
+```
+
+A heading only gets an anchor when it gets an id, so `levels` limits both.
+
 ## Rewrite the URLs a document points at
 
 `links()` rewrites a link's `href` and an image's `src`. `base` resolves every relative URL the
@@ -125,6 +151,61 @@ export function docsLinks(path: string) {
 > [!NOTE]
 > Pass an absolute URL as `base`. Any other value fails the walk at the first relative URL it
 > meets, with that node's position.
+
+### Mark links that leave the site
+
+`external` sets attributes on every link whose host is not `base`'s. `true` writes
+`rel="noopener noreferrer"`; an object sets `rel` and `target`, and `isExternal(url)` decides
+which links count (it receives a `URL`), for a site that spans several hosts:
+
+```typescript {% title="app/services/content/prepare.ts" %}
+links({
+	base: SITE_ORIGIN,
+	external: {
+		target: "_blank",
+		isExternal: (url) => !url.hostname.endsWith("example.com"),
+	},
+});
+```
+
+With `target` and no `rel`, a link still gets `noopener noreferrer`, so a page opened in a new
+tab cannot reach back into yours.
+
+## Caption images as figures
+
+An image an author puts on a line of its own is an illustration, and `figures()` turns that
+paragraph into a `figure`, captioned with the image's title:
+
+```text
+![A chart of load](/load.png "Load over a week")
+```
+
+```html
+<figure>
+	<img src="/load.png" alt="A chart of load" title="Load over a week" />
+	<figcaption>Load over a week</figcaption>
+</figure>
+```
+
+An image inside a sentence stays inline. `caption: "alt"` captions with the alternative text
+instead, `caption: false` writes no caption, and `unwrap: false` leaves an image with no caption
+in its paragraph.
+
+## Keep the line breaks people type
+
+Markdown joins lines a writer broke with Enter into one paragraph, which is right for an article
+and wrong for a comment box or a chat message. `breaks()` turns every soft break into a hard
+one, so `first line` and `second line` on two lines render with a `<br />` between them:
+
+```typescript {% title="app/services/comments/render.ts" %}
+import { Markdown } from "@sdxc/markdown";
+import { breaks } from "@sdxc/markdown/plugin/breaks";
+import { links } from "@sdxc/markdown/plugin/links";
+
+export const COMMENT_VISITOR = Markdown.compose(breaks(), links({ external: true }));
+```
+
+Use it on the content people type into your app, and leave it out of the articles you write.
 
 ## Set prose in typographic punctuation
 
@@ -236,10 +317,30 @@ test.each(Object.entries(POSTS))("%s passes the content lint", (file, source) =>
 
 `single-h1` is off here because the page draws the title from the frontmatter.
 
+Besides checking structure, alternative text and anchors, the lint reports an explicit `id`
+that an earlier block already claimed (`duplicate-id`) and a `[label]` reference with no
+definition (`undefined-reference`).
+
+### Silence a rule where it is wrong
+
+A rule is sometimes wrong about one spot, such as an anchor the page adds at build time. The
+writer silences it there with a comment, so the test keeps every rule on:
+
+```text
+{/* lint-disable-next-line broken-anchor -- the comments section is added at build */}
+Jump to [the comments](#comments).
+```
+
+`lint-disable-next-line` covers the line after the comment. `lint-disable` and `lint-enable`
+cover everything between them, and with no rule named they cover every rule. Text after `--`
+is the reason, for the next person who reads the file.
+
 ## Where to go next
 
 - [A markdown content pipeline](/docs/content-and-feeds/markdown-pipeline) — the schema,
   loader and route these passes slot into.
+- [Link issues, mentions and wiki pages in markdown](/docs/content-and-feeds/markdown-cross-references)
+  — turn `#123`, `@user` and `[[Page]]` into links once you know they exist.
 - [Expand emoji shortcodes in markdown](/docs/content-and-feeds/emoji-markdown) — turn
   `:tada:` into Unicode in the same walk.
 - [Fill markdown templates with variables](/docs/content-and-feeds/markdown-variables) — fill

@@ -5,7 +5,7 @@ section:
     title: Markdown
     order: 8
 order: 1
-lastUpdated: 2026-10-25
+lastUpdated: 2026-12-03
 outcomes:
     - "How to parse posts with typed frontmatter and custom tags using `@sdxc/markdown`"
     - "How to transform the tree in one walk and read it without changing it"
@@ -287,6 +287,32 @@ import "@sdxc/highlight/styles.css";
 
 It picks its light or dark palette from the page's `color-scheme`, which the theme's `system` and
 `dark` classes on `<html>` set for you. Without the import, code renders as plain text.
+
+### Point at lines in a code block
+
+A fence's annotation, written after its language, adds a header and marks lines, and `toRemix`
+draws both. `title` and `path` fill the header; `highlight` takes line numbers and ranges counted
+from 1; `numbers` numbers every line, and `numbers={10}` starts at 10. This block's fence opens
+with `ts {% title="Highlighted lines" highlight="2-3" numbers %}`:
+
+```ts {% title="Highlighted lines" highlight="2-3" numbers %}
+let post = await readPost(slug);
+if (post === null) return notFound("No such post");
+if (isFailure(post)) return notFound("No such post");
+let { frontmatter, document } = post.data;
+```
+
+`diff` marks lines starting with `+` or `-` as added and removed, and paints the rest in the
+fence's language, so a change reads as a diff and as code at once:
+
+```ts {% title="Diff lines" diff %}
+-let post = await readPost(slug);
++let post = await readPost(slug, { drafts: ctx.user?.isEditor });
+ if (post === null) return notFound("No such post");
+```
+
+The node's `content` stays as written, so `Markdown.stringify` writes the fence back with its
+markers. The highlighter's stylesheet colors the marked rows.
 
 ## HTML and plain text for everything else
 

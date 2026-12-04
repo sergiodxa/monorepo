@@ -4,7 +4,7 @@ description: Turn a YouTube URL pasted on its own line into a lazy-loaded, priva
 section:
     title: Markdown
     order: 8
-order: 5
+order: 6
 lastUpdated: 2026-10-25
 outcomes:
     - "How to turn a pasted YouTube URL into a lazy-loaded player with `@sdxc/markdown`"

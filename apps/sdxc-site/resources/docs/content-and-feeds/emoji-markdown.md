@@ -4,7 +4,7 @@ description: Turn `:tada:` and ASCII emoticons in markdown into Unicode characte
 section:
     title: Markdown
     order: 8
-order: 7
+order: 8
 lastUpdated: 2026-11-13
 outcomes:
     - "How to expand `:name:` shortcodes in a markdown walk with `@sdxc/emoji`"

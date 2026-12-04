@@ -4,7 +4,7 @@ description: Write a frame tag in a markdown document to hold a region a route r
 section:
     title: Markdown
     order: 8
-order: 4
+order: 5
 lastUpdated: 2026-10-25
 outcomes:
     - "How to write a frame tag that holds a region a route renders per request"

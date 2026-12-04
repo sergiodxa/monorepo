@@ -4,7 +4,7 @@ description: Overlay tenant image shortcodes on the built-in catalog, keep `:nam
 section:
     title: Markdown
     order: 8
-order: 8
+order: 9
 lastUpdated: 2026-11-13
 outcomes:
     - "How to shape custom emoji entries and merge them onto the built-in catalog"

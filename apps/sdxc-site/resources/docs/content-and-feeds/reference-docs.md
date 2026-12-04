@@ -4,7 +4,7 @@ description: Read the JSDoc in your TypeScript source at build time, emit JSON, 
 section:
     title: Markdown
     order: 8
-order: 6
+order: 7
 lastUpdated: 2026-11-01
 outcomes:
     - "How to read the JSDoc in your TypeScript source at build time with `@sdxc/jsdoc`"

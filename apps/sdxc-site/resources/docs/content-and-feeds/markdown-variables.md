@@ -4,7 +4,7 @@ description: Write one markdown document with holes for per-render values and fi
 section:
     title: Markdown
     order: 8
-order: 3
+order: 4
 lastUpdated: 2026-10-25
 outcomes:
     - "How to write one markdown document with holes for per-render values"
