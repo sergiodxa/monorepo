@@ -1,6 +1,6 @@
 /**
- * The `shell` module: hands URLs and files to the apps macOS assigns them, reveals files
- * in Finder, moves them to the Trash, shows the share picker and plays the alert sound.
+ * The `shell` module: hands URLs and files to the apps macOS assigns them or the caller
+ * picks, names those apps, reveals files in Finder, moves them to the Trash, shows the share picker and plays the alert sound.
  * `file:` URLs go through `openPath`, and `openPath` launches apps and scripts only when
  * the caller allows it, so a path or URL from page content never runs local code.
  *
@@ -23,10 +23,9 @@ final class ShellModule: NativeModule {
 			guard scheme.lowercased() != "file" else {
 				return reply(.invalid("openExternal refuses file: URLs; use openPath."))
 			}
-			guard NSWorkspace.shared.urlForApplication(toOpen: url) != nil else {
-				return reply(.error(code: "not-found", message: "No app opens \(scheme): URLs."))
-			}
-			reply(open(url))
+			guard args.string("app") != nil || NSWorkspace.shared.urlForApplication(toOpen: url) != nil
+			else { return reply(.error(code: "not-found", message: "No app opens \(scheme): URLs.")) }
+			open(url, args, reply)
 		case "openPath":
 			guard let path = args.string("path") else { return reply(.invalid("openPath needs a path.")) }
 			let url = expandedFileURL(path)
@@ -37,7 +36,9 @@ final class ShellModule: NativeModule {
 				return reply(
 					.error(code: "denied", message: "\(url.path) is an app or script; pass allowApps to open it."))
 			}
-			reply(open(url))
+			open(url, args, reply)
+		case "appFor":
+			appFor(args, reply)
 		case "showInFinder":
 			guard let paths = args.strings("paths"), !paths.isEmpty else {
 				return reply(.invalid("showInFinder needs at least one path."))
@@ -119,9 +120,51 @@ final class ShellModule: NativeModule {
 		"pkg", "mpkg", "prefpane", "jar", "webloc", "inetloc", "fileloc",
 	]
 
-	private func open(_ url: URL) -> NativeReply {
-		NSWorkspace.shared.open(url)
-			? .done : .error(code: "failed", message: "No app opened \(url.absoluteString).")
+	/// Opens `url` in the app whose bundle identifier is `args.app`, else its default app, bringing
+	/// that app forward unless `args.background` is set.
+	private func open(_ url: URL, _ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
+		let configuration = NSWorkspace.OpenConfiguration()
+		configuration.activates = args.bool("background") != true
+		let done: (Any?, Error?) -> Void = { _, error in
+			reply(error.map { .error(code: "failed", message: $0.localizedDescription) } ?? .done)
+		}
+		guard let bundleId = args.string("app") else {
+			return NSWorkspace.shared.open(url, configuration: configuration, completionHandler: done)
+		}
+		guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleId) else {
+			return reply(.error(code: "not-found", message: "No app has the identifier \(bundleId)."))
+		}
+		NSWorkspace.shared.open(
+			[url], withApplicationAt: app, configuration: configuration, completionHandler: done)
+	}
+
+	/// Answers the app that opens `args.url` or the file at `args.path`, or `null` when none does.
+	private func appFor(_ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
+		var target: URL
+		if let text = args.string("url") {
+			guard let url = URL(string: text), let scheme = url.scheme, !scheme.isEmpty else {
+				return reply(.invalid("appFor needs an absolute URL."))
+			}
+			target = url
+		} else if let path = args.string("path") {
+			target = expandedFileURL(path)
+			guard FileManager.default.fileExists(atPath: target.path) else {
+				return reply(.error(code: "not-found", message: "Nothing exists at \(target.path)."))
+			}
+		} else {
+			return reply(.invalid("appFor needs a url or a path."))
+		}
+		guard let app = NSWorkspace.shared.urlForApplication(toOpen: target) else {
+			return reply(.value(NSNull()))
+		}
+		var name = FileManager.default.displayName(atPath: app.path)
+		if name.hasSuffix(".app") { name = String(name.dropLast(4)) }
+		reply(
+			.value([
+				"name": name,
+				"identifier": Bundle(url: app)?.bundleIdentifier.map { $0 as Any } ?? NSNull(),
+				"path": app.path,
+			]))
 	}
 
 	private func trash(_ url: URL) -> NativeReply {

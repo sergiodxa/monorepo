@@ -60,6 +60,47 @@ describe("shell", () => {
 		expect(native.calls[0]?.args).toEqual({ path: "/Applications/Notes.app", allowApps: true });
 	});
 
+	test("sends the chosen app and background to both open calls", async () => {
+		let native = stubNative({ "shell.openPath": {}, "shell.openExternal": {} });
+		STUB.native = native;
+		await shell.openPath("~/a.md", { app: "com.apple.TextEdit", background: true });
+		await shell.openExternal("https://sdxc.dev", { app: "com.apple.Safari" });
+
+		expect(native.calls.map((message) => message.args)).toEqual([
+			{ path: "~/a.md", app: "com.apple.TextEdit", background: true },
+			{ url: "https://sdxc.dev", app: "com.apple.Safari" },
+		]);
+	});
+
+	test("appFor sends URLs and schemed strings as url and other strings as path", async () => {
+		let safari = {
+			name: "Safari",
+			identifier: "com.apple.Safari",
+			path: "/Applications/Safari.app",
+		};
+		let native = stubNative({ "shell.appFor": { value: safari } });
+		STUB.native = native;
+		let result = await shell.appFor(new URL("https://sdxc.dev"));
+		await shell.appFor("mailto:me@sdxc.dev");
+		await shell.appFor("~/a.md");
+		await shell.appFor("/Users/me/a.md");
+
+		expect(native.calls.map((message) => message.args)).toEqual([
+			{ url: "https://sdxc.dev/" },
+			{ url: "mailto:me@sdxc.dev" },
+			{ path: "~/a.md" },
+			{ path: "/Users/me/a.md" },
+		]);
+		expect(isSuccess(result) && result.data).toEqual(safari);
+	});
+
+	test("appFor answers null when no app opens the target", async () => {
+		STUB.native = stubNative({ "shell.appFor": { value: null } });
+		let result = await shell.appFor("nothing-handles-this://x");
+
+		expect(isSuccess(result) && result.data).toBeNull();
+	});
+
 	test("answers an app opened without allowApps as denied", async () => {
 		STUB.native = stubNative({ "shell.openPath": { error: { code: "denied" } } });
 		let result = await shell.openPath("~/Downloads/install.command");

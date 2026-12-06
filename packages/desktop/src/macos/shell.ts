@@ -1,5 +1,6 @@
 /**
- * Hands URLs and files to the apps macOS assigns them, reveals files in Finder, moves them
+ * Hands URLs and files to the apps macOS assigns them or the caller picks, names those
+ * apps, reveals files in Finder, moves them
  * to the Trash, shares through the share picker and plays the alert sound. Paths may start
  * with `~`. Failures: `not-found` for a missing file or no app for a URL, `denied`, `invalid`
  * for a malformed argument, `failed` otherwise.
@@ -19,12 +20,30 @@ import { call } from "./call.js";
  * with `not-found` when no app handles the scheme. A `file:` URL fails with `invalid`, so a
  * link from page content never opens a local file; use `openPath` for files.
  */
-export async function openExternal(url: string | URL): Promise<Result<void, NativeError>> {
-	return call("shell", "openExternal", { url: String(url) });
+export async function openExternal(
+	url: string | URL,
+	options: OpenOptions = {},
+): Promise<Result<void, NativeError>> {
+	return call("shell", "openExternal", { url: String(url), ...options });
+}
+
+/** Which app `openExternal()` and `openPath()` use, and whether it comes forward. */
+export interface OpenOptions {
+	/**
+	 * The bundle identifier of the app to open with, such as `"com.apple.TextEdit"`; an
+	 * app that is not installed fails with `not-found`.
+	 * @default the app macOS assigns
+	 */
+	app?: string;
+	/**
+	 * Leaves the app behind the current one.
+	 * @default false
+	 */
+	background?: boolean;
 }
 
 /** How `openPath()` opens a file. */
-export interface OpenPathOptions {
+export interface OpenPathOptions extends OpenOptions {
 	/**
 	 * Opens apps, executables, scripts, installers, Automator workflows and location files,
 	 * which run code when opened and otherwise fail with `denied`.
@@ -39,12 +58,41 @@ export interface OpenPathOptions {
  *
  * @example await shell.openPath("~/Documents/plan.pdf");
  * @example await shell.openPath("/Applications/Notes.app", { allowApps: true });
+ * @example await shell.openPath("~/notes.md", { app: "com.microsoft.VSCode" });
  */
 export async function openPath(
 	path: string,
 	options: OpenPathOptions = {},
 ): Promise<Result<void, NativeError>> {
 	return call("shell", "openPath", { path, ...options });
+}
+
+/** The app that opens a URL or file. */
+export interface AppInfo {
+	/** The name Finder shows, such as `"Safari"`. */
+	name: string;
+	/** Its bundle identifier, which `openPath()` and `openExternal()` take as `app`. */
+	identifier: string | null;
+	/** Where the `.app` bundle is. */
+	path: string;
+}
+
+/**
+ * Answers the app that opens `target`, or `null` when none does, so a page can label a
+ * button "Open in Xcode". A `URL` or a string with a scheme is a URL; any other string is a
+ * path, failing with `not-found` when nothing is there.
+ *
+ * @example let app = await shell.appFor("~/Projects/app/Package.swift");
+ * @example let browser = await shell.appFor("https://sdxc.dev");
+ */
+export async function appFor(target: string | URL): Promise<Result<AppInfo | null, NativeError>> {
+	let args = isURL(target) ? { url: String(target) } : { path: target };
+	return call<AppInfo | null>("shell", "appFor", args);
+}
+
+/** A `URL`, or a string starting with a scheme such as `https:` or `mailto:`. */
+function isURL(target: string | URL): boolean {
+	return typeof target !== "string" || /^[a-z][a-z\d+.-]*:/i.test(target);
 }
 
 /** Opens Finder with `paths` selected; one path or several in the same folder. */
