@@ -1,13 +1,13 @@
 ---
 title: Widgets
-description: Declare desktop and Notification Center widgets as a catalog, fill them from the server with widgets.set, and open a page when one is clicked.
+description: Declare desktop and Notification Center widgets as a catalog, fill and style them from the server, lay them out with view trees or SwiftUI, and open a page when one is clicked.
 section:
     title: Desktop apps
     order: 4.8
 order: 10
 lastUpdated: 2026-12-06
 outcomes:
-    - "How to declare a widget and the sizes it comes in"
+    - "How to declare a widget, its sizes and its look: styles, a view tree or your own SwiftUI"
     - "What a widget can show, and how to keep it current, clear it and fit it to where it was placed"
     - "Why a widget needs an Apple-issued signing identity"
 ---
@@ -17,7 +17,7 @@ closed. With `@sdxc/desktop` there is no Swift to write: declare the widget, and
 a WidgetKit extension that lays out whatever data the server last sent it.
 
 ```bash
-npm add @sdxc/desktop @sdxc/result
+npm add @sdxc/desktop @sdxc/color @sdxc/result
 ```
 
 ## Declare the widget
@@ -110,6 +110,123 @@ if (isSuccess(sizes) && sizes.data.length > 0) {
 	});
 }
 ```
+
+## Style it
+
+`view` styles the built-in layout: an SF Symbol beside the title, a `tint` for the symbol and
+the figure, a `background`, and the `images` the build bundles into the extension. A color is a
+system color name, a hex string, a `Color` from `@sdxc/color`, or `{ light, dark }`:
+
+```typescript {% title="app/widgets/index.ts" %}
+import { Color } from "@sdxc/color";
+import * as widgets from "@sdxc/desktop/macos/widgets";
+
+let brand = Color.oklch(0.7, 0.17, 60);
+
+export default widgets.define({
+	recent: {
+		title: "Recent notes",
+		description: "Your latest notes.",
+		families: ["small", "medium"],
+		view: {
+			symbol: "note.text",
+			tint: brand,
+			background: { light: "#fff8ec", dark: brand.darken(0.55) },
+			images: { logo: "assets/logo.png" },
+		},
+	},
+});
+```
+
+A background may also be `{ gradient: [top, bottom] }` or `{ image: "logo" }`, naming one of the
+`images`. The styles apply before the first `set`, so the placeholder matches too.
+
+## Lay it out yourself
+
+Instead of the fields, `set` takes a view tree built with `ui`: stacks, text, symbols and
+bundled images, spacers, dividers, gauges and dates that keep counting on their own. Send one
+tree, or one per size; a size without its own draws the nearest smaller one:
+
+```typescript {% title="app/services/widgets.ts" %}
+import { ui } from "@sdxc/desktop/macos/widgets";
+
+await widgets.set(widgetset.recent, {
+	small: ui.vstack(
+		[
+			ui.image({ symbol: "flame.fill" }, { color: "orange" }),
+			ui.text(String(streak), { font: "largeTitle", design: "rounded" }),
+			ui.text("day streak", { font: "caption", color: "secondary" }),
+		],
+		{ align: "leading", spacing: 2 },
+	),
+	medium: ui.hstack(
+		[
+			ui.gauge(progress, { style: "ring", label: "Goal" }),
+			ui.vstack(
+				notes
+					.slice(0, 4)
+					.map((note) =>
+						ui.text(note.body, {
+							lineLimit: 1,
+							href: `/notes/${note.id}`,
+						}),
+					),
+				{ align: "leading" },
+			),
+			ui.image({ image: "logo" }, { size: 20 }),
+		],
+		{ spacing: 12 },
+	),
+});
+```
+
+Every node takes `padding`, `color`, `background`, `frame`, `opacity` and `href`, and text takes
+`font`, `size`, `weight`, `design` and `lineLimit`. `ui.date(deadline, { style: "timer" })` ticks
+without another `set`. An image key must be one of the widget's `images`, and the types check it.
+A tree the widget cannot draw fails with `invalid`.
+
+## Draw it in SwiftUI
+
+When a layout needs more than a tree, `widgets.view()` names a SwiftUI view of your own. The
+type parameter is the data `set` takes for that widget:
+
+```typescript {% title="app/widgets/index.ts" %}
+export default widgets.define({
+	stats: {
+		title: "Writing stats",
+		description: "Words this week.",
+		families: ["medium"],
+		view: widgets.view<{ words: number; days: number[] }>("widgets/Stats.swift"),
+	},
+});
+```
+
+The file, found from the config's folder, declares a `DesktopWidgetView` named after it. Its
+`Content` decodes what `set` stored, `nil` before the first one:
+
+```swift {% title="config/widgets/Stats.swift" %}
+import SwiftUI
+import WidgetKit
+
+struct Stats: DesktopWidgetView {
+	struct Content: Decodable {
+		let words: Int
+		let days: [Int]
+	}
+
+	let content: Content?
+
+	var body: some View {
+		VStack(alignment: .leading) {
+			Text("\(content?.words ?? 0) words").font(.headline)
+		}
+		.containerBackground(.fill.tertiary, for: .widget)
+		.widgetURL(widgetLink("/stats"))
+	}
+}
+```
+
+`widgetLink(path)` opens an app path, and the view sets its own `containerBackground`.
 
 > [!WARNING]
 > macOS loads a widget extension only from an app signed with an Apple-issued identity. An Apple
