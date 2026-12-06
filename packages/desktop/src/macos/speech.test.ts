@@ -1,6 +1,6 @@
 /**
- * Tests for the speech wrappers: the options `say` sends, how a stopped reading
- * settles, and the voices answered.
+ * Tests for the speech wrappers: the options `say` sends, how a signal cancels a reading or a
+ * transcription, the voices answered, and the transcripts a `listen` iterable yields.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -11,8 +11,9 @@ import { afterEach, describe, expect, test } from "vitest";
 
 import type { NativeStub } from "../test.js";
 
-import { stubNative } from "../test.js";
+import { sendEvent, stubNative } from "../test.js";
 
+import { on } from "./events.js";
 import * as speech from "./speech.js";
 
 /** The stub each test installs, removed after it. */
@@ -20,28 +21,61 @@ const STUB: { native?: NativeStub } = {};
 
 afterEach(() => STUB.native?.restore());
 
-describe("speech", () => {
-	test("say sends the text with its options and answers how it ended", async () => {
-		let native = stubNative({ "speech.say": { value: { finished: false } } });
+describe("speech.say", () => {
+	test("sends the text with its options and an id", async () => {
+		let native = stubNative({ "speech.say": {} });
 		STUB.native = native;
 		let result = await speech.say("Hello", { voice: "com.apple.voice.Samantha", rate: 1.2 });
 
-		expect(isSuccess(result) && result.data).toEqual({ finished: false });
+		expect(isSuccess(result)).toBe(true);
 		expect(native.calls[0]?.args).toEqual({
 			text: "Hello",
 			voice: "com.apple.voice.Samantha",
 			rate: 1.2,
+			id: expect.any(String),
 		});
 	});
 
-	test("say maps a missing voice to not-found", async () => {
+	test("maps a missing voice to not-found", async () => {
 		STUB.native = stubNative({ "speech.say": { error: { code: "not-found" } } });
 		let result = await speech.say("Hello", { voice: "missing" });
 
 		expect(isFailure(result) && result.error.code).toBe("not-found");
 	});
 
-	test("stop, speaking and voices call their methods", async () => {
+	test("aborting cancels the reading by its id and fails with cancelled", async () => {
+		let controller = new AbortController();
+		let settle: (answer: { error: { code: string } }) => void = () => {};
+		let native = stubNative({
+			"speech.say": () => new Promise((resolve) => (settle = resolve)),
+			"speech.cancel": () => {
+				settle({ error: { code: "cancelled" } });
+				return {};
+			},
+		});
+		STUB.native = native;
+		let reading = speech.say("A long note", { signal: controller.signal });
+		await Promise.resolve();
+		controller.abort();
+		let result = await reading;
+
+		expect(isFailure(result) && result.error.code).toBe("cancelled");
+		expect(native.calls.map((message) => message.method)).toEqual(["say", "cancel"]);
+		expect(native.calls[1]?.args).toEqual({ id: native.calls[0]?.args.id });
+	});
+
+	test("an aborted signal fails without reaching Swift", async () => {
+		let native = stubNative({ "speech.say": {} });
+		STUB.native = native;
+		let result = await speech.say("Hello", { signal: AbortSignal.abort() });
+
+		expect(isFailure(result) && result.error.code).toBe("cancelled");
+		expect(native.calls).toEqual([]);
+	});
+});
+
+describe("speech", () => {
+	test("pause, resume, speaking and voices call their methods", async () => {
 		let voice: speech.Voice = {
 			id: "com.apple.voice.Samantha",
 			name: "Samantha",
@@ -49,21 +83,44 @@ describe("speech", () => {
 			quality: "enhanced",
 		};
 		let native = stubNative({
-			"speech.stop": { value: null },
+			"speech.pause": {},
+			"speech.resume": {},
 			"speech.speaking": { value: true },
 			"speech.voices": { value: [voice] },
 		});
 		STUB.native = native;
-		await speech.stop();
+		await speech.pause();
+		await speech.resume();
 		let speaking = await speech.speaking();
 		let voices = await speech.voices();
 
-		expect(native.calls.map((message) => message.method)).toEqual(["stop", "speaking", "voices"]);
+		expect(native.calls.map((message) => message.method)).toEqual([
+			"pause",
+			"resume",
+			"speaking",
+			"voices",
+		]);
 		expect(isSuccess(speaking) && speaking.data).toBe(true);
 		expect(isSuccess(voices) && voices.data).toEqual([voice]);
 	});
 
-	test("transcribe sends the path and options and answers the transcript", async () => {
+	test("speech events reach on() listeners", async () => {
+		let seen: speech.SpeechEvent[] = [];
+		let off = on("speech", (event) => seen.push(event));
+		sendEvent("speech", { type: "start", text: "Buy milk" });
+		sendEvent("speech", { type: "word", start: 4, length: 4 });
+		await Promise.resolve();
+		off();
+
+		expect(seen).toEqual([
+			{ type: "start", text: "Buy milk" },
+			{ type: "word", start: 4, length: 4 },
+		]);
+	});
+});
+
+describe("speech.transcribe", () => {
+	test("sends the path and options and answers the transcript", async () => {
 		let transcript: speech.Transcript = {
 			text: "Buy milk",
 			segments: [{ text: "Buy", start: 0, duration: 0.3, confidence: 0.9 }],
@@ -72,16 +129,104 @@ describe("speech", () => {
 		};
 		let native = stubNative({ "speech.transcribe": { value: transcript } });
 		STUB.native = native;
-		let result = await speech.transcribe("/tmp/memo.m4a", { language: "en-US" });
+		let result = await speech.transcribe("/tmp/memo.m4a", {
+			language: "en-US",
+			preferOnDevice: false,
+		});
 
 		expect(isSuccess(result) && result.data).toEqual(transcript);
-		expect(native.calls[0]?.args).toEqual({ path: "/tmp/memo.m4a", language: "en-US" });
+		expect(native.calls[0]?.args).toEqual({
+			path: "/tmp/memo.m4a",
+			language: "en-US",
+			preferOnDevice: false,
+			id: expect.any(String),
+		});
 	});
 
-	test("transcribe keeps undeclared", async () => {
+	test("keeps undeclared", async () => {
 		STUB.native = stubNative({ "speech.transcribe": { error: { code: "undeclared" } } });
 		let result = await speech.transcribe("/tmp/memo.m4a");
 
 		expect(isFailure(result) && result.error.code).toBe("undeclared");
+	});
+
+	test("aborting cancels the transcription by its id", async () => {
+		let controller = new AbortController();
+		let settle: (answer: { error: { code: string } }) => void = () => {};
+		let native = stubNative({
+			"speech.transcribe": () => new Promise((resolve) => (settle = resolve)),
+			"speech.cancel": () => {
+				settle({ error: { code: "cancelled" } });
+				return {};
+			},
+		});
+		STUB.native = native;
+		let transcript = speech.transcribe("/tmp/memo.m4a", { signal: controller.signal });
+		await Promise.resolve();
+		controller.abort();
+		let result = await transcript;
+
+		expect(isFailure(result) && result.error.code).toBe("cancelled");
+		expect(native.calls[1]?.args).toEqual({ id: native.calls[0]?.args.id });
+	});
+});
+
+describe("speech.listen", () => {
+	test("yields each transcript for its id and ends after the final one", async () => {
+		let native = stubNative({ "speech.listen": {}, "speech.cancel": {} });
+		STUB.native = native;
+		let dictation = await speech.listen({ language: "en-US" });
+		expect(isSuccess(dictation)).toBe(true);
+		if (!isSuccess(dictation)) return;
+		let id = native.calls[0]?.args.id;
+		sendEvent("speech-heard", { id: "other", text: "Not mine", final: false });
+		sendEvent("speech-heard", { id, text: "Buy", final: false });
+		sendEvent("speech-heard", { id, text: "Buy milk", final: true });
+		let heard: speech.Dictation[] = [];
+		for await (let entry of dictation.data) heard.push(entry);
+
+		expect(heard).toEqual([
+			{ text: "Buy", final: false },
+			{ text: "Buy milk", final: true },
+		]);
+		expect(native.calls.map((message) => message.method)).toEqual(["listen", "cancel"]);
+	});
+
+	test("aborting ends the iterable and closes the microphone", async () => {
+		let controller = new AbortController();
+		let native = stubNative({ "speech.listen": {}, "speech.cancel": {} });
+		STUB.native = native;
+		let dictation = await speech.listen({ signal: controller.signal });
+		expect(isSuccess(dictation)).toBe(true);
+		if (!isSuccess(dictation)) return;
+		sendEvent("speech-heard", { id: native.calls[0]?.args.id, text: "Buy", final: false });
+		let heard: string[] = [];
+		for await (let entry of dictation.data) {
+			heard.push(entry.text);
+			controller.abort();
+		}
+
+		expect(heard).toEqual(["Buy"]);
+		expect(native.calls.map((message) => message.method)).toEqual(["listen", "cancel"]);
+	});
+
+	test("an error from the Mac ends the iterable", async () => {
+		let native = stubNative({ "speech.listen": {}, "speech.cancel": {} });
+		STUB.native = native;
+		let dictation = await speech.listen();
+		expect(isSuccess(dictation)).toBe(true);
+		if (!isSuccess(dictation)) return;
+		sendEvent("speech-heard", { id: native.calls[0]?.args.id, error: "The microphone went away." });
+		let heard: speech.Dictation[] = [];
+		for await (let entry of dictation.data) heard.push(entry);
+
+		expect(heard).toEqual([]);
+	});
+
+	test("fails to start with denied", async () => {
+		STUB.native = stubNative({ "speech.listen": { error: { code: "denied" } } });
+		let dictation = await speech.listen();
+
+		expect(isFailure(dictation) && dictation.error.code).toBe("denied");
 	});
 });
