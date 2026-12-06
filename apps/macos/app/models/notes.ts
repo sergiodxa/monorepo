@@ -30,6 +30,8 @@ export interface NoteStore {
 	list(): Note[];
 	/** Remembers `body` at the front of the list. */
 	add(body: string): void;
+	/** Forgets every note. */
+	clear(): void;
 }
 
 /**
@@ -43,6 +45,9 @@ export function createNoteStore(storage: KeyValueStorage = createMemoryStorage()
 		},
 		add(body: string) {
 			storage.setItem(NOTES_KEY, JSON.stringify([{ body }, ...read(storage)]));
+		},
+		clear() {
+			storage.removeItem(NOTES_KEY);
 		},
 	};
 }
@@ -59,4 +64,22 @@ function read(storage: KeyValueStorage): Note[] {
 function parseJSON(raw: string): unknown {
 	let parsed = wrap((): unknown => JSON.parse(raw));
 	return isSuccess(parsed) ? parsed.data : undefined;
+}
+
+/** `notes` as a Markdown list, one note per item, in the order given. */
+export function notesToMarkdown(notes: Note[]): string {
+	return `# Notes\n\n${notes.map((note) => `- ${note.body.replaceAll("\n", " ")}`).join("\n")}\n`;
+}
+
+/**
+ * The notes in a text file: one per non-empty line, with a Markdown list marker or a
+ * heading dropped, and lines over `maxLength` characters left out.
+ */
+export function notesFromText(text: string, maxLength: number): Note[] {
+	return text
+		.split("\n")
+		.filter((line) => !line.startsWith("#"))
+		.map((line) => line.replace(/^\s*[-*]\s+/, "").trim())
+		.filter((body) => body !== "" && body.length <= maxLength)
+		.map((body) => ({ body }));
 }

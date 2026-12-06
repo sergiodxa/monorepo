@@ -1,32 +1,122 @@
 /**
- * The about page. It exists so a link navigates, and so the rendered text says
- * where the HTML came from: a Remix router running inside this process.
+ * The about page: where the HTML came from, the app's version and the Mac it runs on,
+ * and the controls that change how the app sits in macOS: appearance, launch at login,
+ * updates, the data folder, the Remix website and relaunch.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle } from "remix/component";
+import type { Handle, RemixNode } from "remix/component";
 
-import { vstack } from "@sdxc/u/layout";
+import { flexWrap, hstack, vstack } from "@sdxc/u/layout";
 import { m } from "@sdxc/u/size";
+import { Button } from "@sdxc/ui/button";
 import { Heading } from "@sdxc/ui/heading";
 import { Link } from "@sdxc/ui/link";
+import { Text } from "@sdxc/ui/text";
 
+import type { Notice } from "~/app/services/notice";
+import type { SystemStatus } from "~/app/services/system";
+
+import NoticeCallout from "~/resources/views/notice";
 import routes from "~/routes/web";
 
-/** Renders the second page, with a way back to the notes. */
-export default function AboutView(_handle: Handle) {
-	return () => (
-		<div mix={vstack({ gap: 3, align: "stretch" })}>
-			<Heading size="display">About</Heading>
-			<p mix={m(0)}>
-				This window is AppKit. The page was rendered by a Remix router running in another WebKit
-				view, and the request never left the process.
-			</p>
-			<p mix={m(0)}>
-				<Link href={routes.home.index.href()}>Back to notes</Link>
-			</p>
-		</div>
-	);
+namespace AboutView {
+	export interface Props {
+		status: SystemStatus;
+		notice: Notice | undefined;
+	}
+}
+
+namespace Control {
+	export interface Props {
+		/** What the control changes, beside its buttons. */
+		label: string;
+		/** The `intent` every button in this control posts. */
+		intent: string;
+		children: RemixNode;
+	}
+}
+
+/** One row of buttons posting the same `intent` to the system route, each with its own `value`. */
+function Control(handle: Handle<Control.Props>) {
+	return () => {
+		let { children, intent, label } = handle.props;
+		return (
+			<form method="post" action={routes.system.href()} mix={vstack({ gap: 1, align: "stretch" })}>
+				<input type="hidden" name="intent" value={intent} />
+				<Text>{label}</Text>
+				<div mix={[hstack({ gap: 2 }), flexWrap("wrap")]}>{children}</div>
+			</form>
+		);
+	};
+}
+
+/** The app and Mac details, or a sentence when macOS did not answer. */
+function describe(status: SystemStatus): string {
+	let { info } = status;
+	if (info === null) return "macOS did not report the app's details.";
+	return `${info.name} ${info.version} (${info.build}) on macOS ${info.systemVersion}, ${info.architecture}.`;
+}
+
+/** Renders the details, then each control, under the last notice. */
+export default function AboutView(handle: Handle<AboutView.Props>) {
+	return () => {
+		let { notice, status } = handle.props;
+		let login = status.loginItem?.enabled === true;
+		return (
+			<div mix={vstack({ gap: 5, align: "stretch" })}>
+				<div mix={vstack({ gap: 3, align: "stretch" })}>
+					<Heading size="display">About</Heading>
+					<p mix={m(0)}>
+						This window is AppKit. The page was rendered by a Remix router running in another WebKit
+						view, and the request never left the process.
+					</p>
+					<Text>{describe(status)}</Text>
+				</div>
+				<NoticeCallout notice={notice} />
+				<Control label={`Appearance: ${status.appearance ?? "unknown"}`} intent="appearance">
+					<Button type="submit" name="value" value="light" size="sm">
+						Light
+					</Button>
+					<Button type="submit" name="value" value="dark" size="sm">
+						Dark
+					</Button>
+					<Button type="submit" name="value" value="system" size="sm">
+						Match the system
+					</Button>
+				</Control>
+				<Control label={`Open at login: ${login ? "on" : "off"}`} intent="login-item">
+					<Button type="submit" name="value" value={login ? "off" : "on"} size="sm">
+						{login ? "Don’t open at login" : "Open at login"}
+					</Button>
+				</Control>
+				<Control label="Updates" intent="check-updates">
+					<Button type="submit" size="sm">
+						Check for updates
+					</Button>
+					{status.update === undefined ? null : (
+						<Button type="submit" name="intent" value="install-update" size="sm" color="brand">
+							Install {status.update}
+						</Button>
+					)}
+				</Control>
+				<Control label={status.dataFolder ?? "The data folder"} intent="data-folder">
+					<Button type="submit" size="sm">
+						Show the data folder
+					</Button>
+					<Button type="submit" name="intent" value="website" size="sm">
+						Open remix.run
+					</Button>
+					<Button type="submit" name="intent" value="relaunch" size="sm">
+						Relaunch
+					</Button>
+				</Control>
+				<p mix={m(0)}>
+					<Link href={routes.home.index.href()}>Back to notes</Link>
+				</p>
+			</div>
+		);
+	};
 }

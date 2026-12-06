@@ -21,6 +21,7 @@ import { Text } from "@sdxc/ui/text";
 import { TextArea } from "@sdxc/ui/textarea";
 
 import type { Note } from "~/app/models/notes";
+import type { Notice } from "~/app/services/notice";
 
 /** A note with its place in the stored list, which the Copy button posts back. */
 export interface ListedNote extends Note {
@@ -28,6 +29,7 @@ export interface ListedNote extends Note {
 }
 
 import { NOTE_MAX_LENGTH } from "~/config/notes";
+import NoticeCallout from "~/resources/views/notice";
 import routes from "~/routes/web";
 
 /** The id the field's refusal takes, so the field can name it as its description. */
@@ -45,6 +47,10 @@ namespace HomeView {
 		error?: string;
 		/** The refused submission's text, put back in the field so nothing typed is lost. */
 		value?: string;
+		/** What the last export, import or Delete all did. */
+		notice?: Notice | undefined;
+		/** Whether this session exported, which shows the Show in Finder button. */
+		exported?: boolean;
 	}
 }
 
@@ -56,8 +62,8 @@ namespace NoteList {
 }
 
 /**
- * The notes held so far, each with a Copy button that posts its stored index. An empty
- * list says so, instead of an empty box.
+ * The notes held so far, each with Copy and Open in window buttons that post its stored
+ * index. An empty list says so, instead of an empty box.
  */
 function NoteList(handle: Handle<NoteList.Props>) {
 	return () => {
@@ -69,12 +75,19 @@ function NoteList(handle: Handle<NoteList.Props>) {
 					<li>
 						<div mix={hstack({ gap: 3, justify: "between", align: "center" })}>
 							<span>{note.body}</span>
-							<form method="post" action={routes.copy.href()}>
-								<input type="hidden" name="index" value={String(note.index)} />
-								<Button type="submit" size="sm" aria-label={`Copy “${note.body}”`}>
-									Copy
-								</Button>
-							</form>
+							<div mix={hstack({ gap: 2 })}>
+								<form method="post" action={routes.copy.href()}>
+									<input type="hidden" name="index" value={String(note.index)} />
+									<Button type="submit" size="sm" aria-label={`Copy “${note.body}”`}>
+										Copy
+									</Button>
+								</form>
+								<form method="post" action={routes.noteWindow.href({ index: String(note.index) })}>
+									<Button type="submit" size="sm" aria-label={`Open “${note.body}” in a window`}>
+										Open in window
+									</Button>
+								</form>
+							</div>
 						</div>
 					</li>
 				))}
@@ -89,7 +102,7 @@ function NoteList(handle: Handle<NoteList.Props>) {
  */
 export default function HomeView(handle: Handle<HomeView.Props>) {
 	return () => {
-		let { added, copied, error, notes, value = "" } = handle.props;
+		let { added, copied, error, exported = false, notice, notes, value = "" } = handle.props;
 		let invalid = error !== undefined;
 
 		return (
@@ -105,6 +118,7 @@ export default function HomeView(handle: Handle<HomeView.Props>) {
 					</div>
 					<Text>Notes are kept on this Mac, so they are here after you quit.</Text>
 				</div>
+				<NoticeCallout notice={notice} />
 				{copied === undefined ? null : (
 					<Callout kind="tip">
 						<Callout.Title>Copied to the clipboard</Callout.Title>
@@ -150,6 +164,30 @@ export default function HomeView(handle: Handle<HomeView.Props>) {
 					</div>
 				</form>
 				<NoteList notes={notes} />
+				<div mix={hstack({ gap: 2 })}>
+					<form method="post" action={routes.export.href()}>
+						<Button type="submit" size="sm">
+							Export…
+						</Button>
+					</form>
+					<form method="post" action={routes.import.href()}>
+						<Button type="submit" size="sm">
+							Import…
+						</Button>
+					</form>
+					{exported ? (
+						<form method="post" action={routes.reveal.href()}>
+							<Button type="submit" size="sm">
+								Show in Finder
+							</Button>
+						</form>
+					) : null}
+					<form method="post" action={routes.clear.href()}>
+						<Button type="submit" size="sm" color="danger">
+							Delete all…
+						</Button>
+					</form>
+				</div>
 			</div>
 		);
 	};

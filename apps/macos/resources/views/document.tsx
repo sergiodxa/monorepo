@@ -1,5 +1,5 @@
 /**
- * The document every page shares: the stylesheet and entry script, the two links,
+ * The document every page shares: the stylesheet and entry script, the links,
  * and the column the page's own content sits in. The `system` class lets the theme
  * follow the window's light or dark appearance.
  *
@@ -28,11 +28,13 @@ namespace Document {
 	}
 }
 
-/** The two places a visitor can go, on every page. */
+/** The places a visitor can go, on every page. */
 function Nav(_handle: Handle) {
 	return () => (
 		<nav mix={hstack({ gap: 4 })}>
 			<Link href={routes.home.index.href()}>Notes</Link>
+			<Link href={routes.vault.index.href()}>Private note</Link>
+			<Link href={routes.windows.href()}>Windows</Link>
 			<Link href={routes.about.href()}>About</Link>
 		</nav>
 	);

@@ -11,6 +11,7 @@ import type { RemixNode } from "remix/component";
 
 import { renderToString } from "remix/component/server";
 import { createHtmlResponse } from "remix/response/html";
+import { createRedirectResponse } from "remix/response/redirect";
 
 import Document from "~/resources/views/document";
 
@@ -25,6 +26,17 @@ export async function page(title: string, children: RemixNode, status = 200): Pr
 	let html = await renderToString(<Document title={title}>{children}</Document>);
 	return createHtmlResponse(html, {
 		status,
+		headers: { "cache-control": "no-store" },
+	});
+}
+
+/**
+ * A 303 back to `path` after a form post, so a refresh shows the page instead of
+ * posting again. `request` supplies the origin the window addressed.
+ */
+export function redirectTo(request: Request, path: string): Response {
+	return createRedirectResponse(new URL(path, request.url), {
+		status: 303,
 		headers: { "cache-control": "no-store" },
 	});
 }

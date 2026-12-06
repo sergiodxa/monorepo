@@ -1,7 +1,7 @@
 /**
  * The script `bun run smoke` hands the window. It adds a note, checks the confirmation and
  * the hydrated counter, checks the dock, widget, settings and clipboard through the native
- * modules, opens About, checks an outside link stays out of the window, and quits.
+ * modules, opens About, checks the keychain, a second window and an outside link, and quits.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -109,9 +109,43 @@ async function checkCopied() {
 	return "copied, opening about";
 }
 
-/** About: the page rendered, and a link off the app leaves the window where it is. */
+/** The keychain stores, reads back and deletes an item, with no prompt for the app's own items. */
+async function checkKeychain() {
+	let account = "smoke-test";
+	let stored = await native("keychain", "set", { account, secret: SMOKE_NOTE });
+	if (typeof stored === "string") return `fail: the keychain refused to store (${stored})`;
+	let read = await native("keychain", "get", { account });
+	await native("keychain", "remove", { account });
+	if (read !== SMOKE_NOTE) return `fail: the keychain gave back ${read}`;
+	let gone = await native("keychain", "get", { account });
+	return gone === null || gone === undefined ? null : "fail: the keychain item survived removal";
+}
+
+/** A second window opens, shows up in the list with its path, and closes again. */
+async function checkWindows() {
+	let id = await native("windows", "open", { path: "/notes/0", title: "Smoke" });
+	if (typeof id !== "number") return `fail: no second window (${id})`;
+	let listed = await until(async () => {
+		let open = await native("windows", "list");
+		return (
+			Array.isArray(open) && open.some((window) => window.id === id && window.path === "/notes/0")
+		);
+	});
+	await native("windows", "close", { id });
+	if (!listed) return "fail: the second window is not listed";
+	let closed = await until(async () => {
+		let open = await native("windows", "list");
+		return Array.isArray(open) && !open.some((window) => window.id === id);
+	});
+	return closed ? null : "fail: the second window did not close";
+}
+
+/** About: the page rendered with the app's details, the keychain and a second window work, and a link off the app leaves the window where it is. */
 async function checkAbout() {
 	if (!document.body.innerText.includes("another WebKit view")) return "fail: about";
+	if (!document.body.innerText.includes("Notes 0.1.0")) return "fail: no app details";
+	let failure = (await checkKeychain()) ?? (await checkWindows());
+	if (failure !== null) return failure;
 	let outside = document.createElement("a");
 	outside.href = "x-sdxc-desktop-smoke:outside";
 	document.body.append(outside);

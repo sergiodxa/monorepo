@@ -1,6 +1,6 @@
 /**
  * The Notes app as macOS sees it: its window, the commands its menus, dock menu and
- * menu bar item run, the settings its Settings window shows, and the widget the server
+ * menu bar item run (new windows and the private note's lock among them), the settings its Settings window shows, and the widget the server
  * fills. `sdxc-desktop build --config` reads it, and the server reads it typed.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -19,16 +19,27 @@ export default defineApp(({ menu }) => ({
 	commands: {
 		"new-note": { label: "New Note", shortcut: "cmd+n", href: "/" },
 		"copy-latest": { label: "Copy Latest Note", shortcut: "cmd+shift+c" },
+		"new-window": { label: "New Window", shortcut: "cmd+shift+n" },
+		"lock-vault": { label: "Lock Private Note", shortcut: "cmd+l" },
 	},
 	menus: [
 		menu("Notes", (item) => [
 			item.command("new-note"),
 			item.command("copy-latest"),
+			item.command("new-window"),
+			item.separator(),
+			item.link("Private Note", "/vault", "cmd+shift+p"),
+			item.command("lock-vault"),
+			item.link("Windows", "/windows"),
 			item.separator(),
 			item.link("About Notes", "/about"),
 		]),
 	],
-	dockMenu: (item) => [item.command("new-note"), item.command("copy-latest")],
+	dockMenu: (item) => [
+		item.command("new-note"),
+		item.command("new-window"),
+		item.command("copy-latest"),
+	],
 	statusItem: {
 		symbol: "note.text",
 		items: (item) => [

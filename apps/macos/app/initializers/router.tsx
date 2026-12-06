@@ -65,5 +65,53 @@ export function createWebRouter({ storage = createMemoryStorage() }: WebRouterOp
 		routes.settings,
 		lazy(() => import("~/app/http/controllers/settings")),
 	);
+	router.map(
+		routes.vault,
+		lazy(() => import("~/app/http/controllers/vault")),
+	);
+	router.map(
+		routes.vaultUnlock,
+		lazy(() => import("~/app/http/controllers/vault-unlock")),
+	);
+	router.map(
+		routes.vaultLock,
+		lazy(() => import("~/app/http/controllers/vault-lock")),
+	);
+	router.map(
+		routes.note,
+		lazy(() => import("~/app/http/controllers/note")),
+	);
+	router.map(
+		routes.noteWindow,
+		lazy(() => import("~/app/http/controllers/note-window")),
+	);
+	router.map(
+		routes.windows,
+		lazy(() => import("~/app/http/controllers/windows")),
+	);
+	router.map(
+		routes.window,
+		lazy(() => import("~/app/http/controllers/window")),
+	);
+	router.map(
+		routes.export,
+		lazy(() => import("~/app/http/controllers/export")),
+	);
+	router.map(
+		routes.import,
+		lazy(() => import("~/app/http/controllers/import")),
+	);
+	router.map(
+		routes.clear,
+		lazy(() => import("~/app/http/controllers/clear")),
+	);
+	router.map(
+		routes.reveal,
+		lazy(() => import("~/app/http/controllers/reveal")),
+	);
+	router.map(
+		routes.system,
+		lazy(() => import("~/app/http/controllers/system")),
+	);
 	return router;
 }

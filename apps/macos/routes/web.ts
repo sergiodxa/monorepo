@@ -1,7 +1,7 @@
 /**
- * The two pages the window shows, the form that adds a note, and the buttons that copy a
- * note and open the Settings window. The favicon route exists so WebKit's automatic icon
- * request does not render the not-found page.
+ * Every page and button of the notes app: the notes, a note in its own window, the windows
+ * list, the Touch ID vault, and the posts that reach macOS. The favicon route keeps WebKit's
+ * icon request off the not-found page.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,11 +9,11 @@
 
 import { form, get, post, route } from "remix/routes";
 
-/** Home lists notes and accepts one; about is a second page; the icon request stays empty. */
+/** The app's routes; every POST answers with a redirect to the page it came from. */
 export default route({
 	/** GET lists the notes; POST records one and redirects back here. */
 	home: form("/"),
-	/** A second document, so a link has somewhere to go. */
+	/** App details and the controls for appearance, launch at login and updates. */
 	about: get("/about"),
 	/** WebKit asks for this on its own. An empty response keeps the not-found page out of the icon slot. */
 	favicon: get("/favicon.ico"),
@@ -21,4 +21,28 @@ export default route({
 	copy: post("/copy"),
 	/** POST opens the native Settings window and comes back home. */
 	settings: post("/settings"),
+	/** GET shows the private note once Touch ID unlocked it; POST saves it to the keychain. */
+	vault: form("/vault"),
+	/** POST asks for Touch ID and unlocks the vault for a few minutes. */
+	vaultUnlock: post("/vault/unlock"),
+	/** POST locks the vault again. */
+	vaultLock: post("/vault/lock"),
+	/** One note on its own, the page a note's window shows. */
+	note: get("/notes/:index"),
+	/** POST opens the note at `:index` in a new window. */
+	noteWindow: post("/notes/:index/window"),
+	/** Every open window, with buttons to focus, close or fill the screen with each. */
+	windows: get("/windows"),
+	/** POST focuses, closes or toggles full screen for the window `:id`. */
+	window: post("/windows/:id"),
+	/** POST asks where to save the notes as Markdown and writes them there. */
+	export: post("/export"),
+	/** POST asks for a text file and adds each of its lines as a note. */
+	import: post("/import"),
+	/** POST asks for confirmation in a native alert, then deletes every note. */
+	clear: post("/clear"),
+	/** POST shows the last exported file in Finder. */
+	reveal: post("/reveal"),
+	/** POST changes the appearance, launch at login or checks for an update, by its `intent`. */
+	system: post("/system"),
 });

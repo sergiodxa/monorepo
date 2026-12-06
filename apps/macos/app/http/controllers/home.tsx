@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { shell } from "@sdxc/desktop/native";
 import { isFailure } from "@sdxc/result";
 import { validate } from "@sdxc/validate";
 import { createRedirectResponse } from "remix/response/redirect";
@@ -17,6 +18,8 @@ import type { AppContext } from "~/app/initializers/router";
 import { COPIED_KEY } from "~/app/http/controllers/copy";
 import { NoteSchema } from "~/app/http/validators/note";
 import { notifySaved, ordered, syncDesktop } from "~/app/services/desktop";
+import { takeNotice } from "~/app/services/notice";
+import { lastExport } from "~/app/services/transfer";
 import { NOTE_MAX_LENGTH } from "~/config/notes";
 import HomeView from "~/resources/views/home";
 import routes from "~/routes/web";
@@ -40,11 +43,12 @@ export default createController(routes.home, {
 				copied: typeof copied === "string" ? copied : undefined,
 			});
 		},
-		/** Records a valid note and redirects home with 303; an invalid one gets the form back with 400. */
+		/** Records a valid note and redirects home with 303; an invalid one beeps and gets the form back with 400. */
 		async action(ctx) {
 			let form = await ctx.request.clone().formData();
 			let submission = await validate(ctx.request, NoteSchema);
 			if (isFailure(submission)) {
+				await shell.beep();
 				let value = form.get("body");
 				return renderHome(
 					ctx,
@@ -79,6 +83,8 @@ async function renderHome(
 		"Notes",
 		<HomeView
 			notes={await ordered(ctx.notes.list().map((note, index) => ({ ...note, index })))}
+			notice={takeNotice(ctx.session)}
+			exported={lastExport(ctx.session) !== undefined}
 			added={message.added}
 			copied={message.copied}
 			error={message.error}
