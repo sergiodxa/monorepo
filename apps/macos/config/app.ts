@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { defineApp, item, menu, setting } from "@sdxc/desktop/config";
+import { defineApp } from "@sdxc/desktop/config";
 
-export default defineApp({
+export default defineApp(({ menu }) => ({
 	name: "Notes",
 	identifier: "com.sdxc.macos",
 	version: "0.1.0",
@@ -21,24 +21,24 @@ export default defineApp({
 		"copy-latest": { label: "Copy Latest Note", shortcut: "cmd+shift+c" },
 	},
 	menus: [
-		menu("Notes", [
+		menu("Notes", (item) => [
 			item.command("new-note"),
 			item.command("copy-latest"),
 			item.separator(),
 			item.link("About Notes", "/about"),
 		]),
 	],
-	dockMenu: [item.command("new-note"), item.command("copy-latest")],
+	dockMenu: (item) => [item.command("new-note"), item.command("copy-latest")],
 	statusItem: {
 		symbol: "note.text",
-		items: [
+		items: (item) => [
 			item.command("new-note"),
 			item.command("copy-latest"),
 			item.separator(),
 			item.role("quit"),
 		],
 	},
-	settings: {
+	settings: (setting) => ({
 		order: setting.select({
 			label: "Show notes",
 			default: "newest",
@@ -63,7 +63,7 @@ export default defineApp({
 			max: 5,
 			step: 1,
 		}),
-	},
+	}),
 	widgets: {
 		recent: {
 			name: "Recent notes",
@@ -72,4 +72,4 @@ export default defineApp({
 		},
 	},
 	urlSchemes: ["sdxc-notes"],
-});
+}));
