@@ -75,7 +75,7 @@ final class PermissionsModule: NativeModule {
 		case "camera": done(capture(AVCaptureDevice.authorizationStatus(for: .video)))
 		case "microphone": done(capture(AVCaptureDevice.authorizationStatus(for: .audio)))
 		#if DESKTOP_LOCATION
-		case "location": done(LocationService.shared.status())
+		case "location": LocationService.shared.status(done)
 		#endif
 		#if DESKTOP_CONTACTS
 		case "contacts": done(contacts(CNContactStore.authorizationStatus(for: .contacts)))

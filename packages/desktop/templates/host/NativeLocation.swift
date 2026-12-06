@@ -75,6 +75,10 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
 
 	private let manager = CLLocationManager()
 	private var authorizationWaiters: [(String) -> Void] = []
+	private var statusWaiters: [(String) -> Void] = []
+	/// Set once Core Location reported the saved permission, which it does shortly after the
+	/// manager is created; until then `authorizationStatus` reads `notDetermined` for every app.
+	private var reported = false
 	private var requests: [String: Request] = [:]
 	private var watchers: [String: Watcher] = [:]
 	private var updating = false
@@ -94,7 +98,22 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
 		}
 	}
 
-	func status() -> String {
+	/// The saved permission, answered once Core Location has reported it, or after a second
+	/// should it stay silent.
+	func status(_ done: @escaping (String) -> Void) {
+		guard !reported else { return done(reading()) }
+		statusWaiters.append(done)
+		DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.flushStatus() }
+	}
+
+	/// Answers every `status` call still waiting with what Core Location reads now.
+	private func flushStatus() {
+		let waiters = statusWaiters
+		statusWaiters = []
+		for waiter in waiters { waiter(reading()) }
+	}
+
+	private func reading() -> String {
 		switch manager.authorizationStatus {
 		case .authorizedAlways, .authorized: return "granted"
 		case .denied: return "denied"
@@ -106,10 +125,11 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
 
 	/// Answers the status at once when it is decided, else asks and answers the user's choice.
 	func authorize(_ done: @escaping (String) -> Void) {
-		let current = status()
-		guard current == "not-determined" else { return done(current) }
-		authorizationWaiters.append(done)
-		manager.requestWhenInUseAuthorization()
+		status { current in
+			guard current == "not-determined" else { return done(current) }
+			self.authorizationWaiters.append(done)
+			self.manager.requestWhenInUseAuthorization()
+		}
 	}
 
 	/// The failure a refused or restricted status answers.
@@ -196,7 +216,7 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
 		let distances = watchers.values.map(\.distance)
 		manager.distanceFilter = requests.isEmpty ? (distances.min() ?? kCLDistanceFilterNone) : kCLDistanceFilterNone
 		if manager.distanceFilter == 0 { manager.distanceFilter = kCLDistanceFilterNone }
-		let running = watchers.isEmpty == false && status() == "granted"
+		let running = watchers.isEmpty == false && reading() == "granted"
 		guard running != updating else { return }
 		updating = running
 		if running { manager.startUpdatingLocation() } else { manager.stopUpdatingLocation() }
@@ -234,7 +254,9 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
 
 	nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
 		MainActor.assumeIsolated {
-			let current = status()
+			reported = true
+			flushStatus()
+			let current = reading()
 			guard current != "not-determined" else { return }
 			let waiters = authorizationWaiters
 			authorizationWaiters = []
@@ -259,7 +281,7 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
 	nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
 		let code = (error as? CLError)?.code
 		MainActor.assumeIsolated {
-			if code == .denied { return failAll(Self.refusal(status())) }
+			if code == .denied { return failAll(Self.refusal(reading())) }
 			if code == .locationUnknown, updating { return }
 			let reply = NativeReply.error(code: "failed", message: error.localizedDescription)
 			for id in Array(requests.keys) { finish(id, reply) }
