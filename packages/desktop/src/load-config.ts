@@ -18,7 +18,7 @@ import { failure, isFailure, success, wrap } from "@sdxc/result";
 import * as s from "remix/data-schema";
 import { lazy } from "remix/data-schema/lazy";
 
-import type { AppConfig, MenuItemSpec } from "./config.js";
+import type { AppConfig, MenuItemSpec, WidgetStyle, WidgetView } from "./config.js";
 
 /** Options every object schema shares: keys a newer `AppConfig` adds reach `app.json` intact. */
 const OPEN = { unknownKeys: "passthrough" } as const;
@@ -168,6 +168,23 @@ const SWIFT_SOURCE = s
 	.string()
 	.refine((path) => path.endsWith(".swift"), "Expected a path to a .swift file");
 
+/**
+ * A widget's `view`: the Swift file of its own view, or the built-in layout's styles, whose
+ * colors and images the widget build checks with the files at hand.
+ */
+const WIDGET_VIEW = s.union([
+	s.object({ swift: s.string() }, OPEN),
+	s.object(
+		{
+			symbol: s.optional(s.string()),
+			tint: s.optional(s.any()),
+			background: s.optional(s.any()),
+			images: s.optional(s.record(s.string(), s.string())),
+		},
+		OPEN,
+	),
+]) as s.Schema<unknown, WidgetStyle.Options | WidgetView>;
+
 /** The whole `AppConfig` shape, as `defineApp()` types it. */
 export const APP_CONFIG: s.Schema<unknown, AppConfig> = s.object(
 	{
@@ -245,6 +262,7 @@ export const APP_CONFIG: s.Schema<unknown, AppConfig> = s.object(
 						title: s.string(),
 						description: s.string(),
 						families: s.array(s.enum_(["small", "medium", "large"])),
+						view: s.optional(WIDGET_VIEW),
 					},
 					OPEN,
 				),

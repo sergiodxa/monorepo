@@ -86,6 +86,14 @@ struct WidgetSpec: Decodable {
 	let title: String
 	let description: String
 	let families: [String]
+	let view: WidgetViewSpec?
+}
+
+/// The parts of a widget's `view` the host checks data against: the Swift file of the app's
+/// own view, or the image keys a view tree may name.
+struct WidgetViewSpec: Decodable {
+	let swift: String?
+	let images: [String: String]?
 }
 
 struct FileTypeSpec: Decodable {

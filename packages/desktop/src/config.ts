@@ -109,12 +109,82 @@ export type SettingValue<Spec extends SettingSpec> = Spec extends { type: "toggl
 /** The sizes a widget offers in the widget gallery. */
 export type WidgetFamily = "small" | "medium" | "large";
 
-/** A desktop and Notification Center widget, filled by the server with {@link WidgetData}. */
+/**
+ * A desktop and Notification Center widget. `view` styles the built-in layout, which shows
+ * {@link WidgetData} or a view tree, or names the app's own SwiftUI view from `widgets.view()`.
+ */
 export interface WidgetSpec {
 	/** The widget's name in the gallery, and what it shows until the first `widgets.set()`. */
 	title: string;
 	description: string;
 	families: WidgetFamily[];
+	view?: WidgetStyle.Options | WidgetView;
+}
+
+/** Hidden type of the data a custom widget view decodes, read by `widgets.set()`. */
+declare const WIDGET_DATA: unique symbol;
+
+/** A widget drawn by the app's own SwiftUI view, from `widgets.view()`. */
+export interface WidgetView<Data = unknown> {
+	/** The Swift file, from the config's folder; it declares a `DesktopWidgetView` named after the file. */
+	swift: string;
+	readonly [WIDGET_DATA]?: Data;
+}
+
+/** The styles of the built-in widget layout and of the view trees it draws. */
+export namespace WidgetStyle {
+	/** A macOS system color, which follows the system's own light, dark and accessibility shades. */
+	export type SystemColor =
+		| "primary"
+		| "secondary"
+		| "red"
+		| "orange"
+		| "yellow"
+		| "green"
+		| "mint"
+		| "teal"
+		| "cyan"
+		| "blue"
+		| "indigo"
+		| "purple"
+		| "pink"
+		| "brown"
+		| "gray"
+		| "white"
+		| "black";
+
+	/** Extended sRGB channels, nominally 0–1, with alpha 0–1. */
+	export interface Rgb {
+		r: number;
+		g: number;
+		b: number;
+		alpha?: number;
+	}
+
+	/** A value that converts to sRGB, such as a `Color` from `@sdxc/color`. */
+	export interface Convertible {
+		toRgb(): { r: number; g: number; b: number; alpha: number };
+	}
+
+	/** One color: a system color, `#rgb`, `#rrggbb` or `#rrggbbaa`, sRGB channels or a `Color`. */
+	export type Paint = SystemColor | `#${string}` | Rgb | Convertible;
+
+	/** A color, or one per appearance. */
+	export type Color = Paint | { light: Paint; dark: Paint };
+
+	/** A widget's background: a color, a top-to-bottom gradient, or a key of `images`. */
+	export type Background = Color | { gradient: Color[] } | { image: string };
+
+	/** The built-in layout's styles. */
+	export interface Options {
+		/** An SF Symbol beside the title. */
+		symbol?: string;
+		/** The accent of the symbol and the figure, and what macOS keeps in its tinted widget style. */
+		tint?: Color;
+		background?: Background;
+		/** PNG or JPEG files, from the config's folder, that backgrounds and view trees name by key. */
+		images?: Record<string, string>;
+	}
 }
 
 /** What a widget shows. Every field is optional; the widget lays out what it is given. */

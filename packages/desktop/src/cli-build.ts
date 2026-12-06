@@ -130,6 +130,8 @@ export interface BuildPlan {
 	version: string;
 	/** The validated config with the flags' name, identifier and version applied, or `null`. */
 	config: AppConfig | null;
+	/** The folder paths in the config resolve from: the config's own, else the working directory. */
+	configDir: string;
 	server: string;
 	clients: string[];
 	stylesheets: string[];
@@ -229,6 +231,7 @@ export async function planBuild(
 			config === null
 				? null
 				: withCapabilities({ ...config, name, identifier, version }, distributed.data.capabilities),
+		configDir,
 		server,
 		clients,
 		stylesheets,
@@ -482,6 +485,7 @@ async function buildInto(
 		let widgets = await buildWidgets(ctx, {
 			app: plan.layout.app,
 			config: plan.config,
+			configDir: plan.configDir,
 			identifier: plan.identifier,
 			sdk: sdkPath,
 			architectures: plan.architectures,

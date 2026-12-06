@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import type { AnyCommandContext } from "@sdxc/cli";
@@ -17,7 +17,7 @@ import type { AnyCommandContext } from "@sdxc/cli";
 import { exit } from "@sdxc/cli";
 import { isFailure, wrap } from "@sdxc/result";
 
-import type { AppConfig, WidgetFamily } from "./config.js";
+import type { AppConfig, WidgetFamily, WidgetSpec } from "./config.js";
 
 /** The extension's SwiftUI sources, compiled with the generated `Kinds.swift`. */
 const TEMPLATE_DIR = fileURLToPath(new URL("../templates/widget/", import.meta.url));
@@ -37,6 +37,8 @@ export interface WidgetBuild {
 	/** The `<Name>.app` the extension goes into. */
 	app: string;
 	config: AppConfig;
+	/** The folder a widget's Swift view and images resolve from. */
+	configDir: string;
 	/** The app's bundle identifier; the extension's is `<identifier>.widgets`. */
 	identifier: string;
 	/** The macOS SDK path `xcrun --show-sdk-path` printed. */
@@ -53,7 +55,7 @@ export interface WidgetBuild {
 /**
  * Builds and signs the extension when the config declares widgets, and does nothing
  * otherwise. Answers `null` when done, or the exit to return: 2 for a kind that is not a
- * plain file name, 1 when writing, compiling or signing fails.
+ * plain file name or a view that cannot be built, 1 when writing, compiling or signing fails.
  */
 export async function buildWidgets(
 	ctx: AnyCommandContext,
@@ -70,6 +72,15 @@ export async function buildWidgets(
 	}
 	if (options.architectures.length === 0)
 		return exit(2, "The widgets need an architecture to build for");
+	let problem = Object.entries(options.config.widgets ?? {})
+		.map(([kind, spec]) => widgetProblem(kind, spec))
+		.find((found) => found !== null);
+	if (problem !== undefined && problem !== null) return exit(2, problem);
+	let files = widgetFiles(options.config, options.configDir);
+	for (let source of [...files.swift, ...files.images.map((image) => image.source)]) {
+		let found = await wrap(() => stat(source));
+		if (isFailure(found) || !found.data.isFile()) return exit(2, `Cannot read ${source}`);
+	}
 
 	let name = basename(options.app, ".app");
 	let executable = `${name}Widgets`;
@@ -78,7 +89,7 @@ export async function buildWidgets(
 
 	let work = await wrap(() => mkdtemp(join(tmpdir(), "sdxc-desktop-widgets-")));
 	if (isFailure(work)) return exit(1, `Cannot create a build folder: ${work.error.message}`);
-	let built = await compileAndSign(ctx, options, {
+	let built = await compileAndSign(ctx, options, files, {
 		work: work.data,
 		appex,
 		binary,
@@ -102,6 +113,7 @@ interface ExtensionLayout {
 async function compileAndSign(
 	ctx: AnyCommandContext,
 	options: WidgetBuild,
+	files: WidgetFiles,
 	layout: ExtensionLayout,
 ): Promise<ReturnType<typeof exit> | null> {
 	let kindsFile = join(layout.work, "Kinds.swift");
@@ -110,6 +122,11 @@ async function compileAndSign(
 		await rm(layout.appex, { recursive: true, force: true });
 		await mkdir(join(layout.appex, "Contents", "MacOS"), { recursive: true });
 		await writeFile(kindsFile, widgetSource(options.config, options.identifier));
+		for (let image of files.images) {
+			let target = join(layout.appex, "Contents", "Resources", image.target);
+			await mkdir(dirname(target), { recursive: true });
+			await copyFile(image.source, target);
+		}
 		await writeFile(entitlementsFile, plist(extensionEntitlements(options.identifier)));
 		await writeFile(
 			join(layout.appex, "Contents", "Info.plist"),
@@ -160,6 +177,7 @@ async function compileAndSign(
 		"-o",
 		slices[index] ?? layout.binary,
 		...templates.data,
+		...files.swift,
 		kindsFile,
 	]);
 	if (slices.length > 1) steps.push(["lipo", "-create", "-output", layout.binary, ...slices]);
@@ -224,12 +242,16 @@ export function widgetSource(config: AppConfig, identifier: string): string {
 		)
 			.map((family) => FAMILIES[family])
 			.join(", ");
-		return `\tWidgetKindSpec(kind: ${swiftString(kind)}, title: ${swiftString(spec.title)}, description: ${swiftString(spec.description)}, families: [${families}]),`;
+		return `\tWidgetKindSpec(kind: ${swiftString(kind)}, title: ${swiftString(spec.title)}, description: ${swiftString(spec.description)}, families: [${families}], style: ${swiftString(JSON.stringify(styleOf(kind, spec)))}),`;
 	});
-	let types = widgets.map(
-		(_, index) =>
-			`struct ConfiguredWidget${index}: Widget {\n\tvar body: some WidgetConfiguration { widgetConfiguration(widgetSpecs[${index}]) }\n}`,
-	);
+	let types = widgets.map(([, spec], index) => {
+		let custom = customView(spec);
+		let configuration =
+			custom === null
+				? `widgetConfiguration(widgetSpecs[${index}])`
+				: `customWidgetConfiguration(widgetSpecs[${index}], ${swiftTypeName(custom)}.self)`;
+		return `struct ConfiguredWidget${index}: Widget {\n\tvar body: some WidgetConfiguration { ${configuration} }\n}`;
+	});
 	let members = widgets.map((_, index) => `\t\tConfiguredWidget${index}()`);
 	return [
 		"/** Generated by sdxc-desktop build from the app's config.widgets. */",
@@ -254,6 +276,146 @@ export function widgetSource(config: AppConfig, identifier: string): string {
 		"}",
 		"",
 	].join("\n");
+}
+
+/** The macOS system colors a widget color may name. */
+const SYSTEM_COLORS = new Set([
+	"primary",
+	"secondary",
+	"red",
+	"orange",
+	"yellow",
+	"green",
+	"mint",
+	"teal",
+	"cyan",
+	"blue",
+	"indigo",
+	"purple",
+	"pink",
+	"brown",
+	"gray",
+	"white",
+	"black",
+]);
+
+/** `#rgb`, `#rrggbb` or `#rrggbbaa`. */
+const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+
+/** A Swift type name, which a custom view's file name must be. */
+const SWIFT_TYPE = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+/** The image formats a widget bundles, which `NSImage` reads in the extension. */
+const IMAGE_EXTENSIONS = new Set([".png", ".jpg", ".jpeg"]);
+
+/** The Swift file of a widget drawn by its own view, or `null` for the built-in layout. */
+function customView(spec: WidgetSpec): string | null {
+	return spec.view !== undefined && "swift" in spec.view ? spec.view.swift : null;
+}
+
+/** The SwiftUI type a custom view's file declares: the file's name without `.swift`. */
+function swiftTypeName(file: string): string {
+	return basename(file, ".swift");
+}
+
+/** Where an image of `kind` goes, from the extension's `Contents/Resources`. */
+function imageTarget(kind: string, key: string, source: string): string {
+	return `Images/${kind}/${key}${extname(source).toLowerCase()}`;
+}
+
+/**
+ * The built-in layout's styles as the extension decodes them, with every image named by
+ * where the build puts it; an empty object for a widget drawn by its own view.
+ */
+function styleOf(kind: string, spec: WidgetSpec): Record<string, unknown> {
+	if (spec.view === undefined || "swift" in spec.view) return {};
+	let { images = {}, ...style } = spec.view;
+	let targets = Object.fromEntries(
+		Object.entries(images).map(([key, source]) => [key, imageTarget(kind, key, source)]),
+	);
+	return { ...style, images: targets };
+}
+
+/** The files the extension bundles: every custom view's Swift once, and every image. */
+export interface WidgetFiles {
+	swift: string[];
+	images: { source: string; target: string }[];
+}
+
+/** Resolves every widget's Swift view and images from `configDir`. */
+export function widgetFiles(config: AppConfig, configDir: string): WidgetFiles {
+	let swift = new Set<string>();
+	let images: WidgetFiles["images"] = [];
+	for (let [kind, spec] of Object.entries(config.widgets ?? {})) {
+		let custom = customView(spec);
+		if (custom !== null) swift.add(resolve(configDir, custom));
+		else if (spec.view !== undefined && !("swift" in spec.view)) {
+			for (let [key, source] of Object.entries(spec.view.images ?? {})) {
+				images.push({ source: resolve(configDir, source), target: imageTarget(kind, key, source) });
+			}
+		}
+	}
+	return { swift: [...swift], images };
+}
+
+/** Whether `value` is one color: a system color name, a hex string or sRGB channels. */
+function isPaint(value: unknown): boolean {
+	if (typeof value === "string") return SYSTEM_COLORS.has(value) || HEX_COLOR.test(value);
+	if (typeof value !== "object" || value === null) return false;
+	let { r, g, b, alpha } = value as Record<string, unknown>;
+	return (
+		typeof r === "number" &&
+		typeof g === "number" &&
+		typeof b === "number" &&
+		(alpha === undefined || typeof alpha === "number")
+	);
+}
+
+/** Whether `value` is a color, or a `{ light, dark }` pair of them. */
+export function isWidgetColor(value: unknown): boolean {
+	if (isPaint(value)) return true;
+	if (typeof value !== "object" || value === null) return false;
+	let { light, dark } = value as Record<string, unknown>;
+	return isPaint(light) && isPaint(dark);
+}
+
+/** Whether `value` is a background: a color, a gradient of colors, or a key of `images`. */
+function isBackground(value: unknown, images: Record<string, string>): boolean {
+	if (isWidgetColor(value)) return true;
+	if (typeof value !== "object" || value === null) return false;
+	let { gradient, image } = value as Record<string, unknown>;
+	if (Array.isArray(gradient)) return gradient.length >= 2 && gradient.every(isWidgetColor);
+	return typeof image === "string" && Object.hasOwn(images, image);
+}
+
+/**
+ * Why `spec`'s view cannot be built, or `null` when it can: a custom view's file must be a
+ * `.swift` file named like a Swift type, and the built-in layout's colors and images must parse.
+ */
+export function widgetProblem(kind: string, spec: WidgetSpec): string | null {
+	let at = `widgets.${kind}.view`;
+	let custom = customView(spec);
+	if (custom !== null) {
+		if (!custom.endsWith(".swift") || !SWIFT_TYPE.test(swiftTypeName(custom))) {
+			return `${at}.swift must be a .swift file named like the Swift type it declares`;
+		}
+		return null;
+	}
+	if (spec.view === undefined || "swift" in spec.view) return null;
+	let { tint, background, images = {} } = spec.view;
+	for (let [key, source] of Object.entries(images)) {
+		if (!KIND_NAME.test(key)) return `${at}.images key ${JSON.stringify(key)} must be a plain name`;
+		if (!IMAGE_EXTENSIONS.has(extname(source).toLowerCase())) {
+			return `${at}.images.${key} must be a PNG or JPEG file`;
+		}
+	}
+	if (tint !== undefined && !isWidgetColor(tint)) {
+		return `${at}.tint must be a system color, a hex color, sRGB channels or { light, dark }; pass a Color through widgets.define()`;
+	}
+	if (background !== undefined && !isBackground(background, images)) {
+		return `${at}.background must be a color, { gradient } of two or more colors, or { image } naming a key of images`;
+	}
+	return null;
 }
 
 /** What the extension's `Info.plist` names. */

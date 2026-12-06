@@ -16,6 +16,22 @@ import { APP_CONFIG } from "./load-config.js";
 const BASE = { name: "Notes", identifier: "com.example.notes" };
 
 describe("APP_CONFIG", () => {
+	test("keeps a widget's view, styled or its own, and requires a title", () => {
+		let styled = {
+			tint: { light: "#fff", dark: { r: 0, g: 0, b: 0 } },
+			images: { logo: "logo.png" },
+		};
+		let widgets = {
+			recent: { title: "Recent", description: "", families: ["small"], view: styled },
+			stats: { title: "Stats", description: "", families: [], view: { swift: "w/Stats.swift" } },
+		};
+		let checked = s.parseSafe(APP_CONFIG, { ...BASE, widgets });
+		let untitled = { recent: { name: "Recent", description: "", families: [] } };
+
+		expect(checked.success && checked.value.widgets).toEqual(widgets);
+		expect(s.parseSafe(APP_CONFIG, { ...BASE, widgets: untitled }).success).toBe(false);
+	});
+
 	test("accepts a window's title bar style and vibrancy", () => {
 		let window = { width: 800, height: 600, titleBar: "hiddenInset", vibrancy: "sidebar" };
 		let checked = s.parseSafe(APP_CONFIG, { ...BASE, window });

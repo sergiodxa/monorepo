@@ -1,7 +1,7 @@
 /**
  * The widget extension: one static widget per kind the config declares, each showing the
- * latest data the host stored for it. `sdxc-desktop build` compiles this file with a
- * generated `Kinds.swift` that lists the kinds and holds the `@main` widget bundle.
+ * latest data the host stored for it, in the built-in layout or the app's own view.
+ * `sdxc-desktop build` compiles these files with a generated `Kinds.swift`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -10,12 +10,14 @@
 import SwiftUI
 import WidgetKit
 
-/// One configured widget, as the generated `Kinds.swift` declares it.
+/// One configured widget, as the generated `Kinds.swift` declares it; `style` is the
+/// built-in layout's styles as JSON.
 struct WidgetKindSpec {
 	let kind: String
 	let title: String
 	let description: String
 	let families: [WidgetFamily]
+	let style: String
 }
 
 struct WidgetRow: Decodable, Hashable {
@@ -23,7 +25,7 @@ struct WidgetRow: Decodable, Hashable {
 	let detail: String?
 }
 
-/// What the server sent through `widgets.set()`; every field is optional.
+/// The built-in layout's fields from `widgets.set()`; every field is optional.
 struct WidgetContent: Decodable {
 	var title: String?
 	var subtitle: String?
@@ -35,8 +37,8 @@ struct WidgetContent: Decodable {
 
 struct WidgetEntry: TimelineEntry {
 	let date: Date
-	/// `nil` until the host stores data for the kind.
-	let content: WidgetContent?
+	/// The stored JSON, `nil` until the host stores data for the kind.
+	let data: Data?
 }
 
 /// The file the host writes for `kind`. The path starts at the user's real home, because a
@@ -57,7 +59,7 @@ struct WidgetProvider: TimelineProvider {
 	let spec: WidgetKindSpec
 
 	func placeholder(in context: Context) -> WidgetEntry {
-		WidgetEntry(date: Date(), content: WidgetContent(title: spec.title, caption: spec.description))
+		WidgetEntry(date: Date(), data: nil)
 	}
 
 	func getSnapshot(in context: Context, completion: @escaping (WidgetEntry) -> Void) {
@@ -69,44 +71,67 @@ struct WidgetProvider: TimelineProvider {
 	}
 
 	private func entry() -> WidgetEntry {
-		let content = (try? Data(contentsOf: widgetDataFile(kind: spec.kind))).flatMap {
-			try? JSONDecoder().decode(WidgetContent.self, from: $0)
-		}
-		return WidgetEntry(date: Date(), content: content)
+		WidgetEntry(date: Date(), data: try? Data(contentsOf: widgetDataFile(kind: spec.kind)))
 	}
 }
 
-/// Lays out what it is given, top to bottom, fitting the rows to the family; a widget with
-/// no data yet shows its gallery name and description.
+/// The built-in layout: a view tree when the server sent one, else the fields laid out top
+/// to bottom and fitted to the family; a widget with no data shows its title and description.
 struct WidgetContentView: View {
 	@Environment(\.widgetFamily) private var family
 	let spec: WidgetKindSpec
 	let entry: WidgetEntry
 
 	var body: some View {
-		let content = entry.content ?? WidgetContent(title: spec.title, caption: spec.description)
+		let style = WidgetStyleSpec(json: spec.style)
+		let stored = entry.data.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]
+		Group {
+			if let stored, let tree = treeFor(family, in: stored) {
+				WidgetNodeView(node: tree, images: style.images)
+			} else {
+				fields(stored.flatMap { decodeContent($0) } ?? WidgetContent(title: spec.title, caption: spec.description), style: style)
+			}
+		}
+		.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+		.tint(style.tint)
+		.containerBackground(for: .widget) { style.backgroundView }
+	}
+
+	private func decodeContent(_ stored: [String: Any]) -> WidgetContent? {
+		(try? JSONSerialization.data(withJSONObject: stored)).flatMap {
+			try? JSONDecoder().decode(WidgetContent.self, from: $0)
+		}
+	}
+
+	@ViewBuilder
+	private func fields(_ content: WidgetContent, style: WidgetStyleSpec) -> some View {
 		Group {
 			if family == .systemMedium, content.value != nil, !(content.rows ?? []).isEmpty {
 				HStack(alignment: .top, spacing: 12) {
-					heading(content, rows: false)
+					heading(content, style: style, rows: false)
 					rows(content.rows ?? [], limit: 4)
 				}
 			} else {
 				VStack(alignment: .leading, spacing: 4) {
-					heading(content, rows: true)
+					heading(content, style: style, rows: true)
 				}
 			}
 		}
-		.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-		.containerBackground(.fill.tertiary, for: .widget)
-		.widgetURL(openURL(content.href))
+		.widgetURL(widgetLink(content.href))
 	}
 
 	@ViewBuilder
-	private func heading(_ content: WidgetContent, rows includeRows: Bool) -> some View {
+	private func heading(_ content: WidgetContent, style: WidgetStyleSpec, rows includeRows: Bool) -> some View {
 		VStack(alignment: .leading, spacing: 4) {
-			if let title = content.title {
-				Text(title).font(.headline).lineLimit(1)
+			if content.title != nil || style.symbol != nil {
+				HStack(spacing: 4) {
+					if let symbol = style.symbol {
+						Image(systemName: symbol).foregroundStyle(.tint).widgetAccentable()
+					}
+					if let title = content.title {
+						Text(title).font(.headline).lineLimit(1)
+					}
+				}
 			}
 			if let subtitle = content.subtitle {
 				Text(subtitle).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
@@ -114,6 +139,8 @@ struct WidgetContentView: View {
 			if let value = content.value {
 				Text(value)
 					.font(.system(size: family == .systemSmall ? 34 : 44, weight: .semibold, design: .rounded))
+					.foregroundStyle(style.tint == nil ? AnyShapeStyle(.primary) : AnyShapeStyle(.tint))
+					.widgetAccentable()
 					.minimumScaleFactor(0.5)
 					.lineLimit(1)
 			}
@@ -154,20 +181,20 @@ struct WidgetContentView: View {
 		default: 8
 		}
 	}
-
-	/// `<scheme>://open?path=<href>`, which macOS hands to the host app; `nil` lets a click
-	/// open the app where it was.
-	private func openURL(_ href: String?) -> URL? {
-		guard let href, !href.isEmpty else { return nil }
-		var components = URLComponents()
-		components.scheme = widgetScheme
-		components.host = "open"
-		components.queryItems = [URLQueryItem(name: "path", value: href)]
-		return components.url
-	}
 }
 
-/// The configuration every generated widget returns for its spec.
+/// `<scheme>://open?path=<href>`, which macOS hands to the host app; `nil` for no path, so
+/// a click opens the app where it was.
+func widgetLink(_ href: String?) -> URL? {
+	guard let href, !href.isEmpty else { return nil }
+	var components = URLComponents()
+	components.scheme = widgetScheme
+	components.host = "open"
+	components.queryItems = [URLQueryItem(name: "path", value: href)]
+	return components.url
+}
+
+/// The configuration every generated widget of the built-in layout returns for its spec.
 func widgetConfiguration(_ spec: WidgetKindSpec) -> some WidgetConfiguration {
 	StaticConfiguration(kind: spec.kind, provider: WidgetProvider(spec: spec)) { entry in
 		WidgetContentView(spec: spec, entry: entry)

@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -21,7 +21,13 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import type { WidgetBuild } from "./build-widgets.js";
 import type { AppConfig } from "./config.js";
 
-import { appEntitlements, buildWidgets, widgetSource } from "./build-widgets.js";
+import {
+	appEntitlements,
+	buildWidgets,
+	widgetFiles,
+	widgetProblem,
+	widgetSource,
+} from "./build-widgets.js";
 
 /** The temporary folder holding `Notes.app`, and what the stubbed tools read while running. */
 const FIXTURE = { dir: "", kinds: "", entitlements: "", fail: "" };
@@ -76,6 +82,7 @@ function options(overrides: Partial<WidgetBuild> = {}): WidgetBuild {
 	return {
 		app: join(FIXTURE.dir, "Notes.app"),
 		config: CONFIG,
+		configDir: FIXTURE.dir,
 		identifier: "com.example.notes",
 		sdk: "/SDKs/MacOSX.sdk",
 		architectures: ["arm64"],
@@ -201,6 +208,73 @@ describe("buildWidgets", () => {
 		expect(exec).toEqual([]);
 	});
 
+	test("compiles each custom view once and bundles every image", async () => {
+		await mkdir(join(FIXTURE.dir, "widgets"));
+		await writeFile(join(FIXTURE.dir, "widgets", "Stats.swift"), "struct Stats {}");
+		await writeFile(join(FIXTURE.dir, "widgets", "logo.PNG"), "png");
+		let config: AppConfig = {
+			...CONFIG,
+			widgets: {
+				recent: {
+					title: "Recent",
+					description: "",
+					families: ["small"],
+					view: { tint: "orange", images: { logo: "widgets/logo.PNG" } },
+				},
+				stats: {
+					title: "Stats",
+					description: "",
+					families: [],
+					view: { swift: "widgets/Stats.swift" },
+				},
+				more: {
+					title: "More",
+					description: "",
+					families: [],
+					view: { swift: "widgets/Stats.swift" },
+				},
+			},
+		};
+		let { code, exec } = await run(options({ config }));
+		let appex = join(FIXTURE.dir, "Notes.app", "Contents", "PlugIns", "NotesWidgets.appex");
+
+		expect(code).toBe(0);
+		let swift = exec[0]?.command.filter((arg) => arg.endsWith("Stats.swift")) ?? [];
+		expect(swift).toEqual([join(FIXTURE.dir, "widgets", "Stats.swift")]);
+		expect(
+			await readFile(join(appex, "Contents", "Resources", "Images", "recent", "logo.png"), "utf8"),
+		).toBe("png");
+		expect(FIXTURE.kinds).toContain("customWidgetConfiguration(widgetSpecs[1], Stats.self)");
+		expect(FIXTURE.kinds).toContain("widgetConfiguration(widgetSpecs[0])");
+	});
+
+	test("exits 2 naming a view file that cannot be read", async () => {
+		let config: AppConfig = {
+			...CONFIG,
+			widgets: {
+				stats: { title: "S", description: "", families: [], view: { swift: "Missing.swift" } },
+			},
+		};
+		let { code, stderr, exec } = await run(options({ config }));
+
+		expect(code).toBe(2);
+		expect(stderr).toContain(join(FIXTURE.dir, "Missing.swift"));
+		expect(exec).toEqual([]);
+	});
+
+	test("exits 2 for a style it cannot draw", async () => {
+		let config: AppConfig = {
+			...CONFIG,
+			widgets: {
+				recent: { title: "R", description: "", families: [], view: { tint: {} as never } },
+			},
+		};
+		let { code, stderr } = await run(options({ config }));
+
+		expect(code).toBe(2);
+		expect(stderr).toContain("widgets.recent.view.tint");
+	});
+
 	test("exits 1 naming the tool when compiling fails", async () => {
 		FIXTURE.fail = "swiftc";
 		let { code, stderr, exec } = await run(options());
@@ -241,6 +315,70 @@ describe("widgetSource", () => {
 		expect(source).toContain('let widgetScheme = "com.example.notes"');
 		expect(source).toContain('title: "Say \\"hi\\"\\\\"');
 		expect(source).toContain('description: "two\\nlines"');
+		expect(source).toContain('style: "{}"');
 		expect(source).toContain("families: [.systemSmall, .systemMedium, .systemLarge]");
+	});
+});
+
+describe("widgetProblem", () => {
+	/** A widget with `view`, the rest of its spec fixed. */
+	function spec(view: NonNullable<AppConfig["widgets"]>[string]["view"]) {
+		return { title: "R", description: "", families: [], view };
+	}
+
+	test("accepts every color form and a background image of a declared key", () => {
+		expect(
+			widgetProblem(
+				"recent",
+				spec({
+					tint: { light: "#ff8800", dark: { r: 1, g: 0.5, b: 0, alpha: 0.5 } },
+					background: { image: "logo" },
+					images: { logo: "logo.png" },
+				}),
+			),
+		).toBeNull();
+		expect(
+			widgetProblem("recent", spec({ background: { gradient: ["blue", "#0000ff80"] } })),
+		).toBeNull();
+		expect(widgetProblem("recent", spec({ swift: "widgets/Stats.swift" }))).toBeNull();
+	});
+
+	test("names what it cannot draw", () => {
+		expect(widgetProblem("recent", spec({ tint: "#12" }))).toContain("view.tint");
+		expect(widgetProblem("recent", spec({ background: { image: "nope" } }))).toContain(
+			"view.background",
+		);
+		expect(widgetProblem("recent", spec({ background: { gradient: ["red"] } }))).toContain(
+			"view.background",
+		);
+		expect(widgetProblem("recent", spec({ images: { logo: "logo.gif" } }))).toContain(
+			"PNG or JPEG",
+		);
+		expect(widgetProblem("recent", spec({ swift: "widgets/my-view.swift" }))).toContain(
+			"Swift type",
+		);
+	});
+});
+
+describe("widgetFiles", () => {
+	test("resolves views and images from the config's folder", () => {
+		let config: AppConfig = {
+			name: "Notes",
+			identifier: "com.example.notes",
+			widgets: {
+				recent: {
+					title: "R",
+					description: "",
+					families: [],
+					view: { images: { logo: "a/logo.jpg" } },
+				},
+				stats: { title: "S", description: "", families: [], view: { swift: "w/Stats.swift" } },
+			},
+		};
+
+		expect(widgetFiles(config, "/app")).toEqual({
+			swift: ["/app/w/Stats.swift"],
+			images: [{ source: "/app/a/logo.jpg", target: "Images/recent/logo.jpg" }],
+		});
 	});
 });
