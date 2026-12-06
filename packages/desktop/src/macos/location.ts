@@ -52,7 +52,8 @@ export interface CurrentOptions extends Cancellable {
 	/** @default "high" */
 	accuracy?: LocationAccuracy;
 	/**
-	 * Milliseconds to wait for a fix before failing with `timeout`.
+	 * Milliseconds to wait for a fix before failing with `timeout`; `0` answers only a held fix
+	 * within `maximumAge` and fails at once without one.
 	 * @default 30000
 	 */
 	timeout?: number;

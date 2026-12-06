@@ -140,8 +140,8 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
 	}
 
 	/// One fix at `accuracy`: a held one within `maximumAge` milliseconds answers at once, else the
-	/// next one, or `timeout` after `timeout` milliseconds. Registered before asking for permission,
-	/// so an abort while the prompt is open still answers.
+	/// next one, or `timeout` after `timeout` milliseconds, at once for 0. Registered before asking
+	/// for permission, so an abort while the prompt is open still answers.
 	func current(
 		id: String,
 		accuracy: CLLocationAccuracy,
@@ -161,8 +161,10 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
 			{
 				return self.finish(id, .value(self.position(held)))
 			}
+			let late = NativeReply.error(code: "timeout", message: "No position arrived within \(Int(timeout)) ms.")
+			guard timeout > 0 else { return self.finish(id, late) }
 			DispatchQueue.main.asyncAfter(deadline: .now() + max(0, timeout) / 1000) {
-				self.finish(id, .error(code: "timeout", message: "No position arrived within \(Int(timeout)) ms."))
+				self.finish(id, late)
 			}
 			self.apply()
 			if !self.updating { self.manager.requestLocation() }
