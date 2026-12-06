@@ -8,7 +8,7 @@
  */
 
 import { isFailure, isSuccess } from "@sdxc/result";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import type { NativeStub } from "../test.js";
 
@@ -22,7 +22,10 @@ const STUB: { native?: NativeStub } = {};
 /** A run that exited without printing. */
 const QUIET: process.RunResult = { code: 0, signal: null, stdout: "", stderr: "", timedOut: false };
 
-afterEach(() => STUB.native?.restore());
+afterEach(() => {
+	STUB.native?.restore();
+	vi.restoreAllMocks();
+});
 
 /** Every chunk `stream` yields until it ends. */
 async function collect(stream: AsyncIterable<string>): Promise<string[]> {
@@ -185,6 +188,26 @@ describe("spawn", () => {
 		expect(isSuccess(spawned)).toBe(true);
 		let [started, cancel] = STUB.native.calls;
 		expect(started?.args.callId).toEqual(expect.any(String));
+		expect(cancel).toEqual({
+			module: "process",
+			method: "cancel",
+			args: { callId: started?.args.callId },
+		});
+	});
+
+	test("a signal cancels a subprocess where AbortSignal.any is missing", async () => {
+		vi.spyOn(AbortSignal, "any").mockImplementation(() => {
+			throw new TypeError("not a function");
+		});
+		let controller = new AbortController();
+		STUB.native = stubNative({ "process.spawn": { value: { pid: 7 } }, "process.cancel": {} });
+		let spawned = await process.spawn("/usr/bin/tail", ["-f", "log"], {
+			signal: controller.signal,
+		});
+		controller.abort();
+
+		expect(isSuccess(spawned)).toBe(true);
+		let [started, cancel] = STUB.native.calls;
 		expect(cancel).toEqual({
 			module: "process",
 			method: "cancel",

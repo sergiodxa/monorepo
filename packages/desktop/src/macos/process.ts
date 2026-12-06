@@ -179,6 +179,20 @@ async function* drain(box: Inbox): AsyncGenerator<string, void> {
 }
 
 /**
+ * Forwards `signal` into `ended`, whose signal then aborts on whichever comes first: the
+ * caller's abort, with its reason, or the process ending. The forwarding listener goes away
+ * with `ended`, and this runs on WebKit builds that lack `AbortSignal.any`.
+ */
+function untilEnded(signal: AbortSignal, ended: AbortController): AbortSignal {
+	if (signal.aborted) ended.abort(signal.reason);
+	signal.addEventListener("abort", () => ended.abort(signal.reason), {
+		once: true,
+		signal: ended.signal,
+	});
+	return ended.signal;
+}
+
+/**
  * Starts `command` and answers it as a {@link Subprocess} once it runs. It stops when
  * `signal` aborts, the app quits or the server bundle reloads. Fails like {@link run},
  * with `aborted` when `signal` aborts before the process starts.
@@ -193,7 +207,7 @@ export async function spawn(
 ): Promise<Result<Subprocess, NativeError>> {
 	let id = generateUUID();
 	let ended = new AbortController();
-	let signal = options.signal && AbortSignal.any([options.signal, ended.signal]);
+	let signal = options.signal && untilEnded(options.signal, ended);
 	let streams = { stdout: inbox(), stderr: inbox() };
 	let finished = false;
 	let settle: (exit: Exit) => void = () => {};
