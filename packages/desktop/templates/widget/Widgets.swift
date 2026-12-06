@@ -13,7 +13,7 @@ import WidgetKit
 /// One configured widget, as the generated `Kinds.swift` declares it.
 struct WidgetKindSpec {
 	let kind: String
-	let name: String
+	let title: String
 	let description: String
 	let families: [WidgetFamily]
 }
@@ -23,7 +23,7 @@ struct WidgetRow: Decodable, Hashable {
 	let detail: String?
 }
 
-/// What the server sent through `widgets.update()`; every field is optional.
+/// What the server sent through `widgets.set()`; every field is optional.
 struct WidgetContent: Decodable {
 	var title: String?
 	var subtitle: String?
@@ -57,7 +57,7 @@ struct WidgetProvider: TimelineProvider {
 	let spec: WidgetKindSpec
 
 	func placeholder(in context: Context) -> WidgetEntry {
-		WidgetEntry(date: Date(), content: WidgetContent(title: spec.name, caption: spec.description))
+		WidgetEntry(date: Date(), content: WidgetContent(title: spec.title, caption: spec.description))
 	}
 
 	func getSnapshot(in context: Context, completion: @escaping (WidgetEntry) -> Void) {
@@ -84,7 +84,7 @@ struct WidgetContentView: View {
 	let entry: WidgetEntry
 
 	var body: some View {
-		let content = entry.content ?? WidgetContent(title: spec.name, caption: spec.description)
+		let content = entry.content ?? WidgetContent(title: spec.title, caption: spec.description)
 		Group {
 			if family == .systemMedium, content.value != nil, !(content.rows ?? []).isEmpty {
 				HStack(alignment: .top, spacing: 12) {
@@ -172,7 +172,7 @@ func widgetConfiguration(_ spec: WidgetKindSpec) -> some WidgetConfiguration {
 	StaticConfiguration(kind: spec.kind, provider: WidgetProvider(spec: spec)) { entry in
 		WidgetContentView(spec: spec, entry: entry)
 	}
-	.configurationDisplayName(spec.name)
+	.configurationDisplayName(spec.title)
 	.description(spec.description)
 	.supportedFamilies(spec.families)
 }

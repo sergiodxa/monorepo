@@ -11,36 +11,27 @@ import type { Result } from "@sdxc/result";
 
 import { isFailure, success } from "@sdxc/result";
 
-import type { WidgetData, WidgetFamily } from "../config.js";
+import type { WidgetData, WidgetFamily, WidgetSpec } from "../config.js";
 
 import type { NativeError } from "./call.js";
 
 import { call } from "./call.js";
 
-/** One widget of a catalog, as the widget gallery lists it. */
-export interface WidgetDefinition {
-	/** The widget's name in the gallery, and what it shows until the first `set()`. */
-	title: string;
-	description: string;
-	/** The sizes the gallery offers; an empty list offers all three. */
-	families: WidgetFamily[];
-}
-
 /** A catalog entry: its definition, named after the key `define()` filed it under. */
 export type NamedWidget<
 	Name extends string = string,
-	Definition extends WidgetDefinition = WidgetDefinition,
+	Definition extends WidgetSpec = WidgetSpec,
 > = Definition & { name: Name };
 
 /** The catalog `define()` answers: every widget named after its key. */
 export type WidgetCatalog<
-	Definitions extends Record<string, WidgetDefinition> = Record<string, WidgetDefinition>,
+	Definitions extends Record<string, WidgetSpec> = Record<string, WidgetSpec>,
 > = {
 	[Name in keyof Definitions & string]: NamedWidget<Name, Definitions[Name]>;
 };
 
 /** The sizes `Widget` comes in: its declared families, or all three for an empty list. */
-export type FamilyOf<Widget extends WidgetDefinition> = Widget["families"] extends readonly []
+export type FamilyOf<Widget extends WidgetSpec> = Widget["families"] extends readonly []
 	? WidgetFamily
 	: Widget["families"][number];
 
@@ -56,7 +47,7 @@ export interface WidgetContent extends Omit<WidgetData, "value"> {
  *
  * @example export default widgets.define({ recent: { title: "Recent notes", description: "Your latest notes.", families: ["small", "medium"] } });
  */
-export function define<const Definitions extends Record<string, WidgetDefinition>>(
+export function define<const Definitions extends Record<string, WidgetSpec>>(
 	definitions: Definitions,
 ): WidgetCatalog<Definitions> {
 	let catalog: Record<string, NamedWidget> = {};

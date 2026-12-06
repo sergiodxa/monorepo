@@ -33,7 +33,7 @@ const CONFIG: AppConfig = {
 	urlSchemes: ["notes"],
 	widgets: {
 		recent: {
-			name: "Recent notes",
+			title: "Recent notes",
 			description: "Your latest notes",
 			families: ["small", "medium"],
 		},
@@ -192,7 +192,7 @@ describe("buildWidgets", () => {
 	test("exits 2 for a kind that is not a plain file name", async () => {
 		let config: AppConfig = {
 			...CONFIG,
-			widgets: { "../escape": { name: "Bad", description: "", families: ["small"] } },
+			widgets: { "../escape": { title: "Bad", description: "", families: ["small"] } },
 		};
 		let { code, stderr, exec } = await run(options({ config }));
 
@@ -233,13 +233,13 @@ describe("widgetSource", () => {
 			{
 				name: "Notes",
 				identifier: "com.example.notes",
-				widgets: { stats: { name: 'Say "hi"\\', description: "two\nlines", families: [] } },
+				widgets: { stats: { title: 'Say "hi"\\', description: "two\nlines", families: [] } },
 			},
 			"com.example.notes",
 		);
 
 		expect(source).toContain('let widgetScheme = "com.example.notes"');
-		expect(source).toContain('name: "Say \\"hi\\"\\\\"');
+		expect(source).toContain('title: "Say \\"hi\\"\\\\"');
 		expect(source).toContain('description: "two\\nlines"');
 		expect(source).toContain("families: [.systemSmall, .systemMedium, .systemLarge]");
 	});

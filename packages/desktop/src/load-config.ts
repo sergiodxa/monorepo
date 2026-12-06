@@ -242,7 +242,7 @@ export const APP_CONFIG: s.Schema<unknown, AppConfig> = s.object(
 				s.string(),
 				s.object(
 					{
-						name: s.string(),
+						title: s.string(),
 						description: s.string(),
 						families: s.array(s.enum_(["small", "medium", "large"])),
 					},

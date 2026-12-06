@@ -366,7 +366,7 @@ describe("sdxc-desktop build --config", () => {
 			config: {
 				name: "Notes",
 				identifier: "com.example.notes",
-				widgets: { recent: { name: "Recent", description: "Recent notes", families: ["small"] } },
+				widgets: { recent: { title: "Recent", description: "Recent notes", families: ["small"] } },
 			},
 		});
 		let signed = exec
@@ -503,7 +503,7 @@ describe("sdxc-desktop build --universal and --sign", () => {
 			config: {
 				name: "Notes",
 				identifier: "com.example.notes",
-				widgets: { recent: { name: "Recent", description: "Recent notes", families: ["small"] } },
+				widgets: { recent: { title: "Recent", description: "Recent notes", families: ["small"] } },
 			},
 			answer: (command) => (command[0] === "security" ? KEYCHAIN : undefined),
 		});

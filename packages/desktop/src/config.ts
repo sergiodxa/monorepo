@@ -111,8 +111,8 @@ export type WidgetFamily = "small" | "medium" | "large";
 
 /** A desktop and Notification Center widget, filled by the server with {@link WidgetData}. */
 export interface WidgetSpec {
-	/** The name in the widget gallery. */
-	name: string;
+	/** The widget's name in the gallery, and what it shows until the first `widgets.set()`. */
+	title: string;
 	description: string;
 	families: WidgetFamily[];
 }

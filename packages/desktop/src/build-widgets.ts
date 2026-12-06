@@ -224,7 +224,7 @@ export function widgetSource(config: AppConfig, identifier: string): string {
 		)
 			.map((family) => FAMILIES[family])
 			.join(", ");
-		return `\tWidgetKindSpec(kind: ${swiftString(kind)}, name: ${swiftString(spec.name)}, description: ${swiftString(spec.description)}, families: [${families}]),`;
+		return `\tWidgetKindSpec(kind: ${swiftString(kind)}, title: ${swiftString(spec.title)}, description: ${swiftString(spec.description)}, families: [${families}]),`;
 	});
 	let types = widgets.map(
 		(_, index) =>

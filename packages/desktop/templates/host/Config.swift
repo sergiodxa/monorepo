@@ -83,7 +83,7 @@ struct SettingSpec: Decodable {
 }
 
 struct WidgetSpec: Decodable {
-	let name: String
+	let title: String
 	let description: String
 	let families: [String]
 }

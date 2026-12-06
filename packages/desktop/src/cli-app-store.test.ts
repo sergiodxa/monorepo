@@ -205,7 +205,7 @@ describe("sdxc-desktop build --app-store", () => {
 			{
 				config: {
 					...CONFIG,
-					widgets: { recent: { name: "Recent", description: "", families: [] } },
+					widgets: { recent: { title: "Recent", description: "", families: [] } },
 				},
 			},
 			"widgets",
