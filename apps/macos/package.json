@@ -3,13 +3,18 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"build": "bash scripts/build.sh",
-		"start": "bash scripts/build.sh && open dist/Remix.app",
+		"build": "bun --bun sdxc-desktop build bootstrap/server.ts --name Notes --identifier com.sdxc.macos --client bootstrap/browser.ts --stylesheet resources/css/app.css",
+		"start": "bun run build && open dist/Notes.app",
+		"smoke": "bun run build && DESKTOP_SMOKE=app/test/smoke.js dist/Notes.app/Contents/MacOS/Notes",
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
+		"@sdxc/crypto": "workspace:*",
+		"@sdxc/desktop": "workspace:*",
+		"@sdxc/lazy-route": "workspace:*",
 		"@sdxc/result": "workspace:*",
 		"@sdxc/u": "workspace:*",
+		"@sdxc/ui": "workspace:*",
 		"@sdxc/validate": "workspace:*",
 		"remix": "3.2.0"
 	}

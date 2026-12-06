@@ -273,8 +273,12 @@
     "apps/macos": {
       "name": "@apps/macos",
       "dependencies": {
+        "@sdxc/crypto": "workspace:*",
+        "@sdxc/desktop": "workspace:*",
+        "@sdxc/lazy-route": "workspace:*",
         "@sdxc/result": "workspace:*",
         "@sdxc/u": "workspace:*",
+        "@sdxc/ui": "workspace:*",
         "@sdxc/validate": "workspace:*",
         "remix": "3.2.0",
       },
@@ -1080,6 +1084,23 @@
       "dependencies": {
         "@sdxc/duration": "workspace:*",
         "@sdxc/result": "workspace:*",
+      },
+    },
+    "packages/desktop": {
+      "name": "@sdxc/desktop",
+      "version": "0.0.1",
+      "bin": {
+        "sdxc-desktop": "./src/cli.ts",
+      },
+      "dependencies": {
+        "@sdxc/cli": "workspace:*",
+        "@sdxc/result": "workspace:*",
+      },
+      "devDependencies": {
+        "remix": "3.2.0",
+      },
+      "peerDependencies": {
+        "remix": "3.2.0",
       },
     },
     "packages/diagram": {
@@ -3560,6 +3581,8 @@
     "@sdxc/database-middleware": ["@sdxc/database-middleware@workspace:packages/database-middleware"],
 
     "@sdxc/dates": ["@sdxc/dates@workspace:packages/dates"],
+
+    "@sdxc/desktop": ["@sdxc/desktop@workspace:packages/desktop"],
 
     "@sdxc/diagram": ["@sdxc/diagram@workspace:packages/diagram"],
 

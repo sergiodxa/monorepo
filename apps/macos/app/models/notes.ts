@@ -1,10 +1,23 @@
 /**
- * The notes the window is holding. They live in the hidden WebKit view's JavaScript
- * heap: quitting the app drops them, and each store is its own list.
+ * The notes the window is holding, kept in the app's storage under one key so they
+ * are there again after a quit. A stored value this version cannot read starts the
+ * list over rather than failing every page.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
+
+import type { KeyValueStorage } from "@sdxc/desktop";
+
+import { createMemoryStorage } from "@sdxc/desktop";
+import { isSuccess, wrap } from "@sdxc/result";
+import * as s from "remix/data-schema";
+
+/** The storage key the list is written under. */
+const NOTES_KEY = "notes";
+
+/** The stored shape, checked on every read because the disk outlives any one build. */
+const STORED_NOTES = s.array(s.object({ body: s.string() }));
 
 /** One note, as the visitor wrote it. */
 export interface Note {
@@ -20,17 +33,30 @@ export interface NoteStore {
 }
 
 /**
- * A fresh list. The shell keeps one for the life of the process; a caller that
- * wants an empty window builds another, so the two never share notes.
+ * The list in `storage`. Two stores over one storage share their notes; omitting
+ * it gives a list of its own that ends with the store.
  */
-export function createNoteStore(): NoteStore {
-	let notes: Note[] = [];
+export function createNoteStore(storage: KeyValueStorage = createMemoryStorage()): NoteStore {
 	return {
 		list() {
-			return notes.slice();
+			return read(storage);
 		},
 		add(body: string) {
-			notes.unshift({ body });
+			storage.setItem(NOTES_KEY, JSON.stringify([{ body }, ...read(storage)]));
 		},
 	};
+}
+
+/** The stored notes, or none when the value is missing or not a list of notes. */
+function read(storage: KeyValueStorage): Note[] {
+	let raw = storage.getItem(NOTES_KEY);
+	if (raw === null) return [];
+	let result = s.parseSafe(STORED_NOTES, parseJSON(raw));
+	return result.success ? result.value : [];
+}
+
+/** `raw` as JSON, or `undefined` when it is not JSON, which the schema then refuses. */
+function parseJSON(raw: string): unknown {
+	let parsed = wrap((): unknown => JSON.parse(raw));
+	return isSuccess(parsed) ? parsed.data : undefined;
 }

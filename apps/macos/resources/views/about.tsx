@@ -9,24 +9,24 @@
 import type { Handle } from "remix/component";
 
 import { vstack } from "@sdxc/u/layout";
-import { text } from "@sdxc/u/typography";
-import { css } from "remix/component";
+import { m } from "@sdxc/u/size";
+import { Heading } from "@sdxc/ui/heading";
+import { Link } from "@sdxc/ui/link";
 
-/** Renders the second page. */
+import routes from "~/routes/web";
+
+/** Renders the second page, with a way back to the notes. */
 export default function AboutView(_handle: Handle) {
 	return () => (
-		<div mix={[vstack({ gap: 3 })]}>
-			<h1 mix={[text("3xl"), heading]}>About</h1>
-			<p mix={[copy]}>
+		<div mix={vstack({ gap: 3, align: "stretch" })}>
+			<Heading size="display">About</Heading>
+			<p mix={m(0)}>
 				This window is AppKit. The page was rendered by a Remix router running in another WebKit
 				view, and the request never left the process.
+			</p>
+			<p mix={m(0)}>
+				<Link href={routes.home.index.href()}>Back to notes</Link>
 			</p>
 		</div>
 	);
 }
-
-/** The page heading, without the browser's default margin. */
-const heading = css({ margin: "0" });
-
-/** The paragraph under it. */
-const copy = css({ margin: "0" });

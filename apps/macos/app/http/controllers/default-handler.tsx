@@ -6,13 +6,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { RequestContext } from "remix/router";
-
 import NotFoundView from "~/resources/views/not-found";
 
 import { page } from "./page";
 
 /** Renders the not-found page, naming the path that missed so a bad URL is visible. */
-export default function defaultHandler(ctx: RequestContext) {
+export default function defaultHandler(ctx: { url: URL }) {
 	return page("Not found", <NotFoundView path={ctx.url.pathname} />, 404);
 }

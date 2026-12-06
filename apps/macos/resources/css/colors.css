@@ -1,0 +1,84 @@
+/*
+ * The --ui-color-{scale}-{step} palette the theme's semantic --ui-{tone}-*
+ * tokens point at. The theme ships no colours, so the app declares all five
+ * eleven-step scales here.
+ *
+ * One lightness ramp (50 lightest -> 950 darkest) runs through every scale, so
+ * a step means the same weight in any colour and a tint, a border or a solid
+ * fill lines up across tones. Only hue and chroma change per scale, with chroma
+ * rising toward the middle steps and falling off at both ends.
+ *
+ * `brand` is a system blue at hue 255, close to the macOS accent, so the page's
+ * links and the primary button sit comfortably inside a native window. `neutral`
+ * shares that hue at a whisper of chroma: grey enough for text and surfaces, cool
+ * enough to belong beside the blue. Its dark end is the dark-mode page.
+ *
+ * `success` (150), `warning` (85) and `danger` (25) keep the hues people read as
+ * status without a legend. Pale reds and dark yellows have little room in sRGB,
+ * so danger's light steps and warning's dark steps run at low chroma rather than
+ * being clipped into a different hue.
+ *
+ * The same eleven steps serve both schemes: the theme switches which step each
+ * semantic token reads, so nothing here depends on light or dark.
+ */
+:root {
+	--ui-color-neutral-50: oklch(0.98 0.003 255);
+	--ui-color-neutral-100: oklch(0.96 0.004 255);
+	--ui-color-neutral-200: oklch(0.91 0.006 255);
+	--ui-color-neutral-300: oklch(0.83 0.008 255);
+	--ui-color-neutral-400: oklch(0.73 0.009 255);
+	--ui-color-neutral-500: oklch(0.62 0.01 255);
+	--ui-color-neutral-600: oklch(0.52 0.01 255);
+	--ui-color-neutral-700: oklch(0.42 0.009 255);
+	--ui-color-neutral-800: oklch(0.32 0.008 255);
+	--ui-color-neutral-900: oklch(0.24 0.006 255);
+	--ui-color-neutral-950: oklch(0.16 0.005 255);
+
+	--ui-color-brand-50: oklch(0.98 0.012 255);
+	--ui-color-brand-100: oklch(0.96 0.025 255);
+	--ui-color-brand-200: oklch(0.91 0.05 255);
+	--ui-color-brand-300: oklch(0.83 0.085 255);
+	--ui-color-brand-400: oklch(0.73 0.125 255);
+	--ui-color-brand-500: oklch(0.62 0.165 255);
+	--ui-color-brand-600: oklch(0.52 0.17 255);
+	--ui-color-brand-700: oklch(0.42 0.15 255);
+	--ui-color-brand-800: oklch(0.32 0.115 255);
+	--ui-color-brand-900: oklch(0.24 0.085 255);
+	--ui-color-brand-950: oklch(0.16 0.055 255);
+
+	--ui-color-danger-50: oklch(0.98 0.009 25);
+	--ui-color-danger-100: oklch(0.96 0.02 25);
+	--ui-color-danger-200: oklch(0.91 0.045 25);
+	--ui-color-danger-300: oklch(0.83 0.08 25);
+	--ui-color-danger-400: oklch(0.73 0.16 25);
+	--ui-color-danger-500: oklch(0.62 0.18 25);
+	--ui-color-danger-600: oklch(0.52 0.18 25);
+	--ui-color-danger-700: oklch(0.42 0.16 25);
+	--ui-color-danger-800: oklch(0.32 0.13 25);
+	--ui-color-danger-900: oklch(0.24 0.09 25);
+	--ui-color-danger-950: oklch(0.16 0.06 25);
+
+	--ui-color-warning-50: oklch(0.98 0.02 85);
+	--ui-color-warning-100: oklch(0.96 0.05 85);
+	--ui-color-warning-200: oklch(0.91 0.08 85);
+	--ui-color-warning-300: oklch(0.83 0.12 85);
+	--ui-color-warning-400: oklch(0.73 0.15 85);
+	--ui-color-warning-500: oklch(0.62 0.125 85);
+	--ui-color-warning-600: oklch(0.52 0.105 85);
+	--ui-color-warning-700: oklch(0.42 0.085 85);
+	--ui-color-warning-800: oklch(0.32 0.065 85);
+	--ui-color-warning-900: oklch(0.24 0.048 85);
+	--ui-color-warning-950: oklch(0.16 0.033 85);
+
+	--ui-color-success-50: oklch(0.98 0.02 150);
+	--ui-color-success-100: oklch(0.96 0.045 150);
+	--ui-color-success-200: oklch(0.91 0.08 150);
+	--ui-color-success-300: oklch(0.83 0.13 150);
+	--ui-color-success-400: oklch(0.73 0.17 150);
+	--ui-color-success-500: oklch(0.62 0.16 150);
+	--ui-color-success-600: oklch(0.52 0.135 150);
+	--ui-color-success-700: oklch(0.42 0.11 150);
+	--ui-color-success-800: oklch(0.32 0.085 150);
+	--ui-color-success-900: oklch(0.24 0.063 150);
+	--ui-color-success-950: oklch(0.16 0.042 150);
+}

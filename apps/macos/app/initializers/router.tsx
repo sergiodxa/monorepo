@@ -1,35 +1,61 @@
 /**
- * The fetch router the hidden WebKit view runs. Routes are mapped here, in this
- * module, because the shell ships the app as one script: a dynamic import would
- * ask for a second file the view does not have.
+ * The fetch router the hidden WebKit view runs. Every route loads its controller
+ * through `lazy()`: the server bundle is split into chunks the view imports from
+ * the server origin when a request first reaches them.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { KeyValueStorage } from "@sdxc/desktop";
+import type { RouterContext } from "remix/router";
+
+import { createMemoryStorage } from "@sdxc/desktop";
+import { lazy } from "@sdxc/lazy-route";
 import { createRouter } from "remix/router";
 
-import type { NoteStore } from "~/app/models/notes";
-
-import { about } from "~/app/http/controllers/about";
 import defaultHandler from "~/app/http/controllers/default-handler";
-import { home } from "~/app/http/controllers/home";
+import notes from "~/app/http/middleware/notes";
+import { createSessionMiddleware } from "~/app/initializers/session";
 import { createNoteStore } from "~/app/models/notes";
 import routes from "~/routes/web";
 
-/** WebKit asks for a favicon on its own. An empty response keeps the not-found page out of that slot. */
-function favicon() {
-	return new Response(null, { status: 204 });
+/** What the router keeps between requests. */
+export interface WebRouterOptions {
+	/** Where notes and the session secret live. Defaults to a fresh in-memory storage. */
+	storage?: KeyValueStorage;
+}
+
+/** The context a handler sees once the global middleware has run. */
+export type AppContext = RouterContext<ReturnType<typeof createWebRouter>>;
+
+declare module "remix/router" {
+	/** Types route helpers such as `createController` with the context the global chain builds. */
+	interface RouterTypes {
+		context: AppContext;
+	}
 }
 
 /**
- * A router over `store`. Omitting the store builds a new empty one, which is
- * what the shell's single process does at startup.
+ * A router over `storage`. The window passes the hidden view's `localStorage`, so
+ * notes and sessions survive a quit; a test passes nothing and starts empty.
  */
-export function createWebRouter(store: NoteStore = createNoteStore()) {
-	let router = createRouter({ defaultHandler });
-	router.map(routes.home, home(store));
-	router.map(routes.about, about);
-	router.map(routes.favicon, favicon);
+export function createWebRouter({ storage = createMemoryStorage() }: WebRouterOptions = {}) {
+	let router = createRouter({
+		middleware: [createSessionMiddleware(storage), notes(createNoteStore(storage))],
+		defaultHandler,
+	});
+	router.map(
+		routes.home,
+		lazy(() => import("~/app/http/controllers/home")),
+	);
+	router.map(
+		routes.about,
+		lazy(() => import("~/app/http/controllers/about")),
+	);
+	router.map(
+		routes.favicon,
+		lazy(() => import("~/app/http/controllers/favicon")),
+	);
 	return router;
 }

@@ -1,7 +1,7 @@
 /**
- * The document every page shares: the shell, the two links, and the column the
- * page's own content sits in. Styles come from `@sdxc/u` plus a few `css()` mixins
- * so the window paints without a stylesheet request.
+ * The document every page shares: the stylesheet and entry script, the two links,
+ * and the column the page's own content sits in. The `system` class lets the theme
+ * follow the window's light or dark appearance.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,11 +9,14 @@
 
 import type { Handle, RemixNode } from "remix/component";
 
+import { bg, colorScheme, fg } from "@sdxc/u/color";
 import { hstack, vstack } from "@sdxc/u/layout";
-import { p } from "@sdxc/u/size";
-import { font } from "@sdxc/u/typography";
-import { css } from "remix/component";
+import { m, maxIs, mi, minBs, p } from "@sdxc/u/size";
+import { font, textTransform, tracking } from "@sdxc/u/typography";
+import { Link } from "@sdxc/ui/link";
+import { Text } from "@sdxc/ui/text";
 
+import { ENTRY_SCRIPT_SRC, STYLESHEET_HREF } from "~/config/assets";
 import routes from "~/routes/web";
 
 namespace Document {
@@ -28,35 +31,35 @@ namespace Document {
 /** The two places a visitor can go, on every page. */
 function Nav(_handle: Handle) {
 	return () => (
-		<nav mix={[hstack({ gap: 4 })]}>
-			<a href={routes.home.index.href()} mix={[link]}>
-				Notes
-			</a>
-			<a href={routes.about.href()} mix={[link]}>
-				About
-			</a>
+		<nav mix={hstack({ gap: 4 })}>
+			<Link href={routes.home.index.href()}>Notes</Link>
+			<Link href={routes.about.href()}>About</Link>
 		</nav>
 	);
 }
 
 /**
- * Renders `<html>` around `children`. System colors follow the appearance the
- * window is in, and the column stays a readable measure as the window grows.
+ * Renders `<html>` around `children`. The column stays a readable measure as the
+ * window grows, and the entry script loads as a module so it runs after parsing.
  */
 export default function Document(handle: Handle<Document.Props>) {
 	return () => {
 		let { children, title } = handle.props;
 		return (
-			<html lang="en">
+			<html lang="en" class="system" mix={colorScheme()}>
 				<head>
 					<meta charSet="utf-8" />
 					<meta name="viewport" content="width=device-width, initial-scale=1" />
 					<title>{title}</title>
+					<link rel="stylesheet" href={STYLESHEET_HREF} />
+					<script type="module" src={ENTRY_SCRIPT_SRC}></script>
 				</head>
-				<body mix={[font("sans"), shell]}>
-					<main mix={[vstack({ gap: 5 }), p(8), column]}>
-						<header mix={[vstack({ gap: 3 })]}>
-							<p mix={[mark]}>Remix</p>
+				<body
+					mix={[m(0), minBs("100dvh"), bg("neutral.bg-tint"), fg("neutral.emphasis"), font("sans")]}
+				>
+					<main mix={[vstack({ gap: 6, align: "stretch" }), p(8), maxIs("34rem"), mi("auto")]}>
+						<header mix={vstack({ gap: 3, align: "start" })}>
+							<Text mix={[textTransform("uppercase"), tracking("0.08em")]}>Remix</Text>
 							<Nav />
 						</header>
 						{children}
@@ -66,32 +69,3 @@ export default function Document(handle: Handle<Document.Props>) {
 		);
 	};
 }
-
-/** Page ground and ink, from the system palette so light and dark both read. */
-const shell = css({
-	margin: "0",
-	background: "Canvas",
-	color: "CanvasText",
-	minHeight: "100vh",
-	lineHeight: "1.5",
-});
-
-/** The reading column. */
-const column = css({
-	maxWidth: "34rem",
-	marginInline: "auto",
-});
-
-/** The small label above the links. */
-const mark = css({
-	margin: "0",
-	fontSize: "0.75rem",
-	letterSpacing: "0.08em",
-	textTransform: "uppercase",
-	color: "GrayText",
-});
-
-/** A link in the system link color. */
-const link = css({
-	color: "LinkText",
-});

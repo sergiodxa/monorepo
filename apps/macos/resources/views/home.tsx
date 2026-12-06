@@ -8,107 +8,116 @@
 
 import type { Handle } from "remix/component";
 
-import { vstack } from "@sdxc/u/layout";
-import { text } from "@sdxc/u/typography";
-import { css } from "remix/component";
+import { hstack, vstack } from "@sdxc/u/layout";
+import { m, pis } from "@sdxc/u/size";
+import { overflowWrap } from "@sdxc/u/typography";
+import { Button } from "@sdxc/ui/button";
+import { Callout } from "@sdxc/ui/callout";
+import { CharacterCount } from "@sdxc/ui/character-count";
+import { FieldError } from "@sdxc/ui/field-error";
+import { Heading } from "@sdxc/ui/heading";
+import { Label } from "@sdxc/ui/label";
+import { Text } from "@sdxc/ui/text";
+import { TextArea } from "@sdxc/ui/textarea";
 
 import type { Note } from "~/app/models/notes";
 
+import { NOTE_MAX_LENGTH } from "~/config/notes";
 import routes from "~/routes/web";
+
+/** The id the field's refusal takes, so the field can name it as its description. */
+const ERROR_ID = "note-error";
 
 namespace HomeView {
 	export interface Props {
 		/** Notes newest first. */
 		notes: Note[];
+		/** The note the last POST added, confirmed once above the form. */
+		added?: string;
 		/** Why the last submission was refused, when it was. */
 		error?: string;
+		/** The refused submission's text, put back in the field so nothing typed is lost. */
+		value?: string;
 	}
 }
 
-/** Renders the form and the list. An empty list says so, instead of an empty box. */
-export default function HomeView(handle: Handle<HomeView.Props>) {
-	return () => {
-		let { error, notes } = handle.props;
-		let alert =
-			error === undefined ? null : (
-				<p role="alert" mix={[problem]}>
-					{error}
-				</p>
-			);
-		let list =
-			notes.length === 0 ? (
-				<p mix={[quiet]}>No notes yet.</p>
-			) : (
-				<ul mix={[items]}>
-					{notes.map((note) => (
-						<li>{note.body}</li>
-					))}
-				</ul>
-			);
+namespace NoteList {
+	export interface Props {
+		/** Notes newest first. */
+		notes: Note[];
+	}
+}
 
+/** The notes held so far. An empty list says so, instead of an empty box. */
+function NoteList(handle: Handle<NoteList.Props>) {
+	return () => {
+		let { notes } = handle.props;
+		if (notes.length === 0) return <Text>No notes yet.</Text>;
 		return (
-			<div mix={[vstack({ gap: 4 })]}>
-				<h1 mix={[text("3xl"), heading]}>Notes</h1>
-				<p mix={[lede]}>A note stays in this window until you quit.</p>
-				<form method="post" action={routes.home.action.href()} mix={[vstack({ gap: 3 })]}>
-					{alert}
-					<label htmlFor="note" mix={[label]}>
-						Note
-					</label>
-					<input id="note" name="body" type="text" required autoComplete="off" mix={[field]} />
-					<button type="submit" mix={[button]}>
-						Add note
-					</button>
-				</form>
-				{list}
-			</div>
+			<ul mix={[vstack({ gap: 2, align: "stretch" }), m(0), pis(5), overflowWrap("anywhere")]}>
+				{notes.map((note) => (
+					<li>{note.body}</li>
+				))}
+			</ul>
 		);
 	};
 }
 
-/** The page heading. `text()` sets the size; this clears the browser's default margin. */
-const heading = css({ margin: "0" });
+/**
+ * Renders the confirmation, the form and the list. A refused submission marks the
+ * field invalid and points its description at the reason, so a screen reader reads both.
+ */
+export default function HomeView(handle: Handle<HomeView.Props>) {
+	return () => {
+		let { added, error, notes, value = "" } = handle.props;
+		let invalid = error !== undefined;
 
-/** The sentence under the heading. */
-const lede = css({ margin: "0", color: "GrayText" });
-
-/** The refusal, when the action sends the form back. */
-const problem = css({ margin: "0", color: "#b42318" });
-
-/** The field's label. */
-const label = css({ fontWeight: "600" });
-
-/** The text field, using the system field colors. */
-const field = css({
-	width: "100%",
-	boxSizing: "border-box",
-	font: "inherit",
-	padding: "0.45rem 0.6rem",
-	border: "1px solid GrayText",
-	borderRadius: "6px",
-	background: "Field",
-	color: "FieldText",
-});
-
-/** The submit button. `align-self` keeps it the width of its label inside the column. */
-const button = css({
-	alignSelf: "start",
-	font: "inherit",
-	padding: "0.4rem 0.85rem",
-	border: "0",
-	borderRadius: "6px",
-	background: "AccentColor",
-	color: "white",
-});
-
-/** The empty list. */
-const quiet = css({ margin: "0", color: "GrayText" });
-
-/** The notes, stacked with a little room between them. */
-const items = css({
-	margin: "0",
-	paddingInlineStart: "1.25rem",
-	display: "flex",
-	flexDirection: "column",
-	gap: "0.5rem",
-});
+		return (
+			<div mix={vstack({ gap: 5, align: "stretch" })}>
+				<div mix={vstack({ gap: 2, align: "stretch" })}>
+					<Heading size="display">Notes</Heading>
+					<Text>Notes are kept on this Mac, so they are here after you quit.</Text>
+				</div>
+				{added === undefined ? null : (
+					<Callout kind="tip">
+						<Callout.Title>Note added</Callout.Title>
+						<p>{added}</p>
+					</Callout>
+				)}
+				<form
+					method="post"
+					action={routes.home.action.href()}
+					mix={vstack({ gap: 2, align: "stretch" })}
+				>
+					<Label htmlFor="note">Note</Label>
+					<TextArea
+						id="note"
+						name="body"
+						rows={3}
+						required
+						autoComplete="off"
+						aria-invalid={invalid ? "true" : undefined}
+						aria-describedby={invalid ? ERROR_ID : undefined}
+						defaultValue={value}
+					/>
+					{invalid ? <FieldError id={ERROR_ID}>{error}</FieldError> : null}
+					<div mix={hstack({ gap: 3, justify: "between", align: "center" })}>
+						<Button type="submit" color="brand">
+							Add note
+						</Button>
+						<CharacterCount
+							for="note"
+							max={NOTE_MAX_LENGTH}
+							value={value}
+							labels={{
+								remaining: "{count} characters left",
+								over: "{count} characters over the limit",
+							}}
+						/>
+					</div>
+				</form>
+				<NoteList notes={notes} />
+			</div>
+		);
+	};
+}

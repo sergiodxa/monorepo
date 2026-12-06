@@ -8,8 +8,11 @@
 import type { Handle } from "remix/component";
 
 import { vstack } from "@sdxc/u/layout";
-import { text } from "@sdxc/u/typography";
-import { css } from "remix/component";
+import { m } from "@sdxc/u/size";
+import { font } from "@sdxc/u/typography";
+import { Heading } from "@sdxc/ui/heading";
+import { Link } from "@sdxc/ui/link";
+import { Text } from "@sdxc/ui/text";
 
 import routes from "~/routes/web";
 
@@ -25,25 +28,14 @@ export default function NotFoundView(handle: Handle<NotFoundView.Props>) {
 	return () => {
 		let { path } = handle.props;
 		return (
-			<div mix={[vstack({ gap: 3 })]}>
-				<h1 mix={[text("3xl"), heading]}>Not found</h1>
-				<p mix={[copy]}>That address is not part of this app.</p>
-				<p mix={[copy]}>{path}</p>
-				<p mix={[copy]}>
-					<a href={routes.home.index.href()} mix={[link]}>
-						Back to notes
-					</a>
+			<div mix={vstack({ gap: 3, align: "stretch" })}>
+				<Heading size="display">Not found</Heading>
+				<p mix={m(0)}>That address is not part of this app.</p>
+				<Text mix={font("mono")}>{path}</Text>
+				<p mix={m(0)}>
+					<Link href={routes.home.index.href()}>Back to notes</Link>
 				</p>
 			</div>
 		);
 	};
 }
-
-/** The page heading, without the browser's default margin. */
-const heading = css({ margin: "0" });
-
-/** A paragraph. */
-const copy = css({ margin: "0" });
-
-/** The way back. */
-const link = css({ color: "LinkText" });

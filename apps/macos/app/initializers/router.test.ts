@@ -6,6 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { createMemoryStorage, serve } from "@sdxc/desktop";
 import { expect, test } from "vitest";
 
 import { createWebRouter } from "~/app/initializers/router";
@@ -71,10 +72,45 @@ test("a blank note is refused and not recorded", async () => {
 	let html = await posted.text();
 
 	expect(posted.status).toBe(400);
-	expect(html).toContain("Write a note before adding it.");
+	expect(html).toContain("Write a note of up to 280 characters before adding it.");
 
 	let page = await router.fetch(get("/"));
 	expect(await page.text()).toContain("No notes yet.");
+});
+
+test("a refused note is put back in the field", async () => {
+	let router = createWebRouter();
+	let posted = await router.fetch(post("x".repeat(281)));
+
+	expect(posted.status).toBe(400);
+	expect(await posted.text()).toContain(`${"x".repeat(281)}</textarea>`);
+});
+
+test("through the desktop bridge, the next page confirms the note once", async () => {
+	let handle = serve(createWebRouter());
+	let body = btoa(new URLSearchParams({ body: "Confirmed" }).toString());
+	await handle(
+		"POST",
+		"app://local/",
+		{ "content-type": "application/x-www-form-urlencoded" },
+		body,
+	);
+
+	let confirmed = atob((await handle("GET", "app://local/", {}, null)).body);
+	let again = atob((await handle("GET", "app://local/", {}, null)).body);
+
+	expect(confirmed).toContain("Note added");
+	expect(again).not.toContain("Note added");
+	expect(again).toContain("Confirmed");
+});
+
+test("notes and the session secret survive a new router over the same storage", async () => {
+	let storage = createMemoryStorage();
+	await createWebRouter({ storage }).fetch(post("kept"));
+
+	let page = await createWebRouter({ storage }).fetch(get("/"));
+	expect(await page.text()).toContain("kept");
+	expect(storage.getItem("session-secret")).toMatch(/^[\w-]{43}$/);
 });
 
 test("a note stays in the store that recorded it", async () => {

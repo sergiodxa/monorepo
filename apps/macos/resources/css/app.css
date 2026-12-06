@@ -1,0 +1,8 @@
+/*
+ * The app's one stylesheet: the reset, then the palette, then the theme that maps
+ * the palette onto the semantic tokens every component reads. The palette comes
+ * before the theme because the theme's tokens resolve against it.
+ */
+@import "@sdxc/ui/reset.css";
+@import "./colors.css";
+@import "@sdxc/ui/theme.css";

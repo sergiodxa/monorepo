@@ -13,4 +13,4 @@ import routes from "~/routes/web";
 import { page } from "./page";
 
 /** GET /about. */
-export const about = createAction(routes.about, () => page("About", <AboutView />));
+export default createAction(routes.about, () => page("About", <AboutView />));
