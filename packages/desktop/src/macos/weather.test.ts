@@ -1,6 +1,6 @@
 /**
- * Tests for the WeatherKit wrappers: the coordinate and range each sends, and that every
- * answer keeps the attribution Apple requires beside the data.
+ * Tests for the WeatherKit wrappers: the coordinate, units and window each sends, the
+ * window checked before it reaches Swift, and the attribution answered as itself.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -13,7 +13,7 @@ import type { NativeStub } from "../test.js";
 
 import { stubNative } from "../test.js";
 
-import type { CurrentWeather, WeatherAttribution } from "./weather.js";
+import type { CurrentWeather, Forecast, WeatherAttribution } from "./weather.js";
 
 import * as weather from "./weather.js";
 
@@ -45,35 +45,71 @@ const NOW: CurrentWeather = {
 	pressure: 1016,
 	pressureTrend: "steady",
 	cloudCover: 0.4,
-	uvIndex: 2,
-	visibility: 20000,
+	uvIndex: { value: 2, category: "low" },
+	visibility: 20,
 	isDaylight: true,
 	wind: { speed: 11, gust: null, direction: 220, compass: "SW" },
+	alerts: [],
+	units: "metric",
 	attribution: ATTRIBUTION,
 };
 
+/** An empty forecast as Swift answers it. */
+const FORECAST: Forecast = {
+	days: [],
+	hours: [],
+	minutes: null,
+	timeZone: "Europe/Madrid",
+	units: "metric",
+	attribution: ATTRIBUTION,
+};
+
+/** Barcelona. */
+const HERE = { latitude: 41.39, longitude: 2.17 };
+
 describe("weather", () => {
-	test("current sends the coordinate and answers conditions with attribution", async () => {
+	test("current sends the coordinate and follows the Mac's units by default", async () => {
 		let native = stubNative({ "weather.current": { value: NOW } });
 		STUB.native = native;
-		let result = await weather.current({ latitude: 41.39, longitude: 2.17 });
+		let result = await weather.current(HERE);
 
 		expect(isSuccess(result) && result.data.attribution).toEqual(ATTRIBUTION);
-		expect(native.calls[0]?.args).toEqual({ latitude: 41.39, longitude: 2.17 });
+		expect(native.calls[0]?.args).toEqual({ ...HERE, units: null });
 	});
 
-	test("forecast sends the range it was given", async () => {
-		let native = stubNative({
-			"weather.forecast": { value: { days: [], hours: [], attribution: ATTRIBUTION } },
-		});
+	test("current sends the units it was given", async () => {
+		let native = stubNative({ "weather.current": { value: { ...NOW, units: "imperial" } } });
 		STUB.native = native;
-		await weather.forecast({ latitude: 1, longitude: 2, days: 3 });
-		await weather.forecast({ latitude: 1, longitude: 2, hours: 12 });
+		await weather.current({ ...HERE, units: "imperial" });
+
+		expect(native.calls[0]?.args).toEqual({ ...HERE, units: "imperial" });
+	});
+
+	test("forecast sends its window in milliseconds, ten days by default", async () => {
+		let native = stubNative({ "weather.forecast": { value: FORECAST } });
+		STUB.native = native;
+		await weather.forecast({ ...HERE, in: "12 hours" });
+		await weather.forecast({ ...HERE, in: "5 days", units: "metric" });
+		await weather.forecast(HERE);
 
 		expect(native.calls.map((message) => message.args)).toEqual([
-			{ latitude: 1, longitude: 2, days: 3 },
-			{ latitude: 1, longitude: 2, hours: 12 },
+			{ ...HERE, units: null, milliseconds: 43_200_000 },
+			{ ...HERE, units: "metric", milliseconds: 432_000_000 },
+			{ ...HERE, units: null, milliseconds: 864_000_000 },
 		]);
+	});
+
+	test("a window outside one minute to ten days fails with invalid without reaching Swift", async () => {
+		let native = stubNative({ "weather.forecast": { value: FORECAST } });
+		STUB.native = native;
+		let long = await weather.forecast({ ...HERE, in: "11 days" });
+		let short = await weather.forecast({ ...HERE, in: "30 seconds" });
+		let negative = await weather.forecast({ ...HERE, in: "-1 day" });
+
+		expect([long, short, negative].map((result) => isFailure(result) && result.error.code)).toEqual(
+			["invalid", "invalid", "invalid"],
+		);
+		expect(native.calls).toEqual([]);
 	});
 
 	test("a coordinate off the globe fails with invalid", async () => {
@@ -83,12 +119,19 @@ describe("weather", () => {
 		expect(isFailure(result) && result.error.code).toBe("invalid");
 	});
 
-	test("attribution answers the marks and legal link alone", async () => {
-		STUB.native = stubNative({ "weather.attribution": { value: { attribution: ATTRIBUTION } } });
+	test("an aborted signal fails with aborted without reaching Swift", async () => {
+		let native = stubNative({ "weather.current": { value: NOW } });
+		STUB.native = native;
+		let result = await weather.current({ ...HERE, signal: AbortSignal.abort() });
+
+		expect(isFailure(result) && result.error.code).toBe("aborted");
+		expect(native.calls).toEqual([]);
+	});
+
+	test("attribution answers the marks and legal link as the value itself", async () => {
+		STUB.native = stubNative({ "weather.attribution": { value: ATTRIBUTION } });
 		let result = await weather.attribution();
 
-		expect(isSuccess(result) && result.data.attribution.legalPageURL).toBe(
-			ATTRIBUTION.legalPageURL,
-		);
+		expect(isSuccess(result) && result.data).toEqual(ATTRIBUTION);
 	});
 });
