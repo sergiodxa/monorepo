@@ -638,9 +638,8 @@ export default defineConfig({
 			READER_BROWSER_PROJECT,
 			{
 				/**
-				 * The one app whose sources live under `src/`, and the one with no Cloudflare
-				 * bindings — nothing here imports `cloudflare:workers`, so the stub plugin has
-				 * nothing to stand in for. Rooted at the app for its `~/*` aliases.
+				 * Sources live under `src/`, and nothing here imports `cloudflare:workers`, so the
+				 * stub plugin has nothing to stand in for. Rooted at the app for its `~/*` aliases.
 				 */
 				root: "apps/pkmn",
 				resolve: { tsconfigPaths: true },
@@ -659,6 +658,20 @@ export default defineConfig({
 					 * 5s default applies unless set here. The slowest files spend ~4s applying
 					 * every migration to a fresh database before their first assertion runs.
 					 */
+					testTimeout: 20_000,
+				},
+			},
+			{
+				/**
+				 * The macOS shell. No Cloudflare bindings, so no stub plugin. Rooted at the app
+				 * for its `~/*` aliases and the remix/component JSX runtime.
+				 */
+				root: "apps/macos",
+				resolve: { tsconfigPaths: true },
+				test: {
+					name: "macos",
+					include: ["**/*.test.ts?(x)"],
+					pool: "threads",
 					testTimeout: 20_000,
 				},
 			},

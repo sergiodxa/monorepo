@@ -1,0 +1,30 @@
+/**
+ * Turns a document into the HTML response every page returns. The cache header
+ * is `no-store` because the note list changes in memory and a cached GET would
+ * show the list from before the last submit.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { RemixNode } from "remix/component";
+
+import { renderToString } from "remix/component/server";
+import { createHtmlResponse } from "remix/response/html";
+
+import Document from "~/resources/views/document";
+
+/**
+ * Renders `children` inside the shared document and answers with that HTML.
+ *
+ * @param title The document title.
+ * @param children The page content.
+ * @param status The HTTP status. Defaults to 200.
+ */
+export async function page(title: string, children: RemixNode, status = 200): Promise<Response> {
+	let html = await renderToString(<Document title={title}>{children}</Document>);
+	return createHtmlResponse(html, {
+		status,
+		headers: { "cache-control": "no-store" },
+	});
+}

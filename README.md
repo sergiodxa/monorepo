@@ -57,6 +57,8 @@ Projects under active development, published here as they take shape.
   presentation apart, so anyone can build their own game by writing data.
 - **[demo](apps/demo)**: a job board built for a Remix v3 conference talk, runnable fully
   offline.
+- **[macos](apps/macos)**: a native macOS window that runs a Remix app inside WebKit, with
+  no TCP port and no third-party shell.
 
 ## Packages
 

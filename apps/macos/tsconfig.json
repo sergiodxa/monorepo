@@ -1,0 +1,17 @@
+{
+	"extends": "../../tsconfig.json",
+	"include": ["app/**/*", "bootstrap/**/*", "resources/**/*", "routes/**/*"],
+	"compilerOptions": {
+		"noEmit": true,
+		"allowImportingTsExtensions": true,
+		"jsx": "react-jsx",
+		"jsxImportSource": "remix/component",
+		"types": ["@total-typescript/ts-reset", "bun"],
+		"rootDirs": ["."],
+		"paths": {
+			"~/app/*": ["./app/*"],
+			"~/resources/*": ["./resources/*"],
+			"~/routes/*": ["./routes/*"]
+		}
+	}
+}

@@ -270,6 +270,15 @@
         "vite": "npm:@voidzero-dev/vite-plus-core@0.3.3",
       },
     },
+    "apps/macos": {
+      "name": "@apps/macos",
+      "dependencies": {
+        "@sdxc/result": "workspace:*",
+        "@sdxc/u": "workspace:*",
+        "@sdxc/validate": "workspace:*",
+        "remix": "3.2.0",
+      },
+    },
     "apps/pkmn": {
       "name": "@apps/pkmn",
       "dependencies": {
@@ -2875,6 +2884,8 @@
     "@apps/books": ["@apps/books@workspace:apps/books"],
 
     "@apps/demo": ["@apps/demo@workspace:apps/demo"],
+
+    "@apps/macos": ["@apps/macos@workspace:apps/macos"],
 
     "@apps/pkmn": ["@apps/pkmn@workspace:apps/pkmn"],
 
