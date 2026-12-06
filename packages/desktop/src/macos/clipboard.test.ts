@@ -29,36 +29,59 @@ describe("clipboard", () => {
 		expect(native.calls).toEqual([{ module: "clipboard", method: "readText", args: {} }]);
 	});
 
-	test("sends the text, html and image it writes", async () => {
-		let native = stubNative({
-			"clipboard.writeText": {},
-			"clipboard.writeHTML": {},
-			"clipboard.writeImage": {},
-		});
+	test("writes every format of one copy in a single call", async () => {
+		let native = stubNative({ "clipboard.write": {} });
 		STUB.native = native;
+		await clipboard.write({
+			text: "hi",
+			html: "<b>hi</b>",
+			image: "iVBORw0KGgo=",
+			files: ["~/a.txt"],
+		});
+
+		expect(native.calls).toEqual([
+			{
+				module: "clipboard",
+				method: "write",
+				args: { text: "hi", html: "<b>hi</b>", image: "iVBORw0KGgo=", files: ["~/a.txt"] },
+			},
+		]);
+	});
+
+	test("leaves out formats given as undefined, and writeText writes text alone", async () => {
+		let native = stubNative({ "clipboard.write": {} });
+		STUB.native = native;
+		await clipboard.write({ html: "<b>hi</b>", text: undefined });
 		await clipboard.writeText("hi");
-		await clipboard.writeHTML("<b>hi</b>");
-		await clipboard.writeHTML("<b>hi</b>", "hi");
-		await clipboard.writeImage("iVBORw0KGgo=");
 
 		expect(native.calls.map((message) => message.args)).toEqual([
-			{ text: "hi" },
 			{ html: "<b>hi</b>" },
-			{ html: "<b>hi</b>", text: "hi" },
-			{ png: "iVBORw0KGgo=" },
+			{ text: "hi" },
 		]);
 	});
 
 	test("answers the change count and a refused image", async () => {
 		STUB.native = stubNative({
 			"clipboard.changeCount": { value: 42 },
-			"clipboard.writeImage": { error: { code: "invalid" } },
+			"clipboard.write": { error: { code: "invalid" } },
 		});
 		let count = await clipboard.changeCount();
-		let image = await clipboard.writeImage("nope");
+		let image = await clipboard.write({ image: "/9j/4AAQ" });
 
 		expect(isSuccess(count) && count.data).toBe(42);
 		expect(isFailure(image) && image.error.code).toBe("invalid");
+	});
+
+	test("answers the formats and files on the clipboard", async () => {
+		STUB.native = stubNative({
+			"clipboard.formats": { value: ["text", "files"] },
+			"clipboard.readFiles": { value: ["/Users/me/a.txt"] },
+		});
+		let formats = await clipboard.formats();
+		let files = await clipboard.readFiles();
+
+		expect(isSuccess(formats) && formats.data).toEqual(["text", "files"]);
+		expect(isSuccess(files) && files.data).toEqual(["/Users/me/a.txt"]);
 	});
 
 	test("sends readHTML, readImage and clear with no arguments", async () => {
