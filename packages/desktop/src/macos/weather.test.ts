@@ -134,6 +134,20 @@ describe("weather", () => {
 		expect(native.calls).toEqual([]);
 	});
 
+	test("forecast without a resolution is by day", async () => {
+		let native = stubNative({ "weather.forecast": { value: FORECAST } });
+		STUB.native = native;
+		let result = await weather.forecast({ ...HERE, in: "5 days" });
+
+		expectTypeOf(result).toEqualTypeOf<Result<Forecast<"day">, WeatherError>>();
+		expect(native.calls[0]?.args).toEqual({
+			...HERE,
+			units: null,
+			by: "day",
+			milliseconds: 432_000_000,
+		});
+	});
+
 	test("forecast entries are typed from the resolution", () => {
 		expectTypeOf<Forecast<"day">["entries"]>().toEqualTypeOf<DayForecast[]>();
 		expectTypeOf<Forecast<"hour">["entries"]>().toEqualTypeOf<HourForecast[]>();

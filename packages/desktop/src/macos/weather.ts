@@ -266,9 +266,12 @@ export interface WeatherOptions extends Coordinate {
  *
  * @template By The resolution of the entries.
  */
-export interface ForecastOptions<By extends ForecastResolution> extends WeatherOptions {
-	/** `day` reaches ten days ahead, `hour` 240 hours, `minute` the next hour. */
-	by: By;
+export interface ForecastOptions<By extends ForecastResolution = "day"> extends WeatherOptions {
+	/**
+	 * `day` reaches ten days ahead, `hour` 240 hours, `minute` the next hour.
+	 * @default "day"
+	 */
+	by?: By;
 	/**
 	 * The window from now, at least one minute, such as `"12 hours"` or `"5 days"`.
 	 * @default the most `by` reaches: `"10 days"`, `"240 hours"` or `"1 hour"`
@@ -304,10 +307,11 @@ export async function current(
  * @template By The resolution of the entries.
  * @example await weather.forecast({ ...here, by: "hour", in: "12 hours" });
  */
-export async function forecast<By extends ForecastResolution>(
+export async function forecast<By extends ForecastResolution = "day">(
 	options: ForecastOptions<By>,
 ): Promise<Result<Forecast<By>, WeatherError>> {
-	let { signal, units = null, by, in: window, ...coordinate } = options;
+	let { signal, units = null, by: given, in: window, ...coordinate } = options;
+	let by: ForecastResolution = given ?? "day";
 	let reach = FORECAST_REACH[by];
 	let milliseconds = window === undefined ? reach.ms : toMs(window);
 	if (!Number.isFinite(milliseconds) || milliseconds < 60_000 || milliseconds > reach.ms) {
