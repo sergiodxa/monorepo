@@ -196,7 +196,12 @@ export async function listen(
 ): Promise<Result<AsyncIterable<Dictation>, NativeError>> {
 	let { signal, ...rest } = options;
 	let ended = new AbortController();
-	let stopped = AbortSignal.any(signal ? [signal, ended.signal] : [ended.signal]);
+	let stopped = ended.signal;
+	if (signal?.aborted) ended.abort(signal.reason);
+	signal?.addEventListener("abort", () => ended.abort(signal.reason), {
+		once: true,
+		signal: stopped,
+	});
 	let id = generateUUID();
 	let inbox: Inbox = { heard: [], ended: false, wake: null };
 	let close = () => {

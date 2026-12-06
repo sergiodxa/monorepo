@@ -7,7 +7,7 @@
  */
 
 import { isFailure, isSuccess } from "@sdxc/result";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import type { NativeStub } from "../test.js";
 
@@ -19,7 +19,10 @@ import * as speech from "./speech.js";
 /** The stub each test installs, removed after it. */
 const STUB: { native?: NativeStub } = {};
 
-afterEach(() => STUB.native?.restore());
+afterEach(() => {
+	STUB.native?.restore();
+	vi.restoreAllMocks();
+});
 
 describe("speech.say", () => {
 	test("sends the text with its options", async () => {
@@ -200,6 +203,27 @@ describe("speech.listen", () => {
 
 		expect(heard).toEqual(["Buy"]);
 		expect(native.calls.map((message) => message.method)).toEqual(["listen", "cancel"]);
+		expect(native.calls[1]?.args).toEqual({ callId: native.calls[0]?.args.callId });
+	});
+
+	test("aborting ends the iterable where AbortSignal.any is missing", async () => {
+		vi.spyOn(AbortSignal, "any").mockImplementation(() => {
+			throw new TypeError("not a function");
+		});
+		let controller = new AbortController();
+		let native = stubNative({ "speech.listen": {}, "speech.cancel": {} });
+		STUB.native = native;
+		let dictation = await speech.listen({ signal: controller.signal });
+		expect(isSuccess(dictation)).toBe(true);
+		if (!isSuccess(dictation)) return;
+		sendEvent("speech-heard", { id: native.calls[0]?.args.id, text: "Buy", final: false });
+		let heard: string[] = [];
+		for await (let entry of dictation.data) {
+			heard.push(entry.text);
+			controller.abort();
+		}
+
+		expect(heard).toEqual(["Buy"]);
 		expect(native.calls[1]?.args).toEqual({ callId: native.calls[0]?.args.callId });
 	});
 
