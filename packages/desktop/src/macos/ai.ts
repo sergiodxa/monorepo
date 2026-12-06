@@ -146,7 +146,7 @@ export async function createSession(
 	let session = created.data;
 	let within = (options: GenerateOptions = {}): GenerateOptions => ({
 		...options,
-		signal: options.signal === undefined ? signal : AbortSignal.any([signal, options.signal]),
+		signal: options.signal === undefined ? signal : either(signal, options.signal),
 	});
 	return success({
 		generate: (prompt, options) => ask<string>("generate", { prompt, session }, within(options)),
@@ -177,7 +177,7 @@ async function streamAnswer(
 ): Promise<Result<ReadableStream<string>, NativeError>> {
 	let { signal, ...rest } = options;
 	let ended = new AbortController();
-	let combined = signal === undefined ? ended.signal : AbortSignal.any([signal, ended.signal]);
+	let combined = signal === undefined ? ended.signal : either(signal, ended.signal);
 	let early: AIStreamEvent[] = [];
 	let deliver: (event: AIStreamEvent) => void = (event) => early.push(event);
 	on("ai", (event) => deliver(event), { signal: combined });
@@ -219,4 +219,23 @@ async function streamAnswer(
 			},
 		}),
 	);
+}
+
+/**
+ * Aborts with the reason of whichever of `signals` aborts first, built from a controller so
+ * it runs on the WebKit of every supported macOS; its listeners go once it aborts.
+ */
+function either(...signals: AbortSignal[]): AbortSignal {
+	let controller = new AbortController();
+	for (let signal of signals) {
+		if (signal.aborted) {
+			controller.abort(signal.reason);
+			return controller.signal;
+		}
+		signal.addEventListener("abort", () => controller.abort(signal.reason), {
+			once: true,
+			signal: controller.signal,
+		});
+	}
+	return controller.signal;
 }

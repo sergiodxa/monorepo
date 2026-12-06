@@ -7,7 +7,7 @@
  */
 
 import { isFailure, isSuccess } from "@sdxc/result";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import type { NativeStub } from "../test.js";
 
@@ -31,7 +31,10 @@ async function readText(source: ReadableStream<string>): Promise<string | Native
 	}
 }
 
-afterEach(() => STUB.native?.restore());
+afterEach(() => {
+	STUB.native?.restore();
+	vi.restoreAllMocks();
+});
 
 describe("ai", () => {
 	test("available fails with the reason the model cannot answer", async () => {
@@ -240,5 +243,28 @@ describe("ai", () => {
 
 		expect(isFailure(result) && result.error.code).toBe("aborted");
 		expect(native.calls).toEqual([]);
+	});
+
+	test("signals combine where AbortSignal.any is missing, as on macOS 14.0 to 14.3", async () => {
+		vi.spyOn(AbortSignal, "any").mockImplementation(() => {
+			throw new TypeError("not a function");
+		});
+		let native = stubNative({
+			"ai.createSession": (args) => ({ value: args.callId }),
+			"ai.generate": () => new Promise(() => {}),
+			"ai.stream": (args) => ({ value: args.callId }),
+			"ai.cancel": {},
+		});
+		STUB.native = native;
+		let controller = new AbortController();
+		let streamed = await ai.stream("Hi", { signal: controller.signal });
+		let session = await ai.createSession({ signal: new AbortController().signal });
+		if (!isSuccess(session)) throw new Error("session did not start");
+		let pending = session.data.generate("Hi", { signal: controller.signal });
+		controller.abort();
+		let result = await pending;
+
+		expect(isSuccess(streamed)).toBe(true);
+		expect(isFailure(result) && result.error.code).toBe("aborted");
 	});
 });
