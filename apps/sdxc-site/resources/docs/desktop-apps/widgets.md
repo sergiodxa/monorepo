@@ -8,8 +8,7 @@ order: 10
 lastUpdated: 2026-12-06
 outcomes:
     - "How to declare a widget and the sizes it comes in"
-    - "What a widget can show, and how to keep it current from the server"
-    - "How to clear a widget and fit it to the sizes the user placed"
+    - "What a widget can show, and how to keep it current, clear it and fit it to where it was placed"
     - "Why a widget needs an Apple-issued signing identity"
 ---
 
@@ -18,7 +17,7 @@ closed. With `@sdxc/desktop` there is no Swift to write: declare the widget, and
 a WidgetKit extension that lays out whatever data the server last sent it.
 
 ```bash
-npm add @sdxc/desktop
+npm add @sdxc/desktop @sdxc/result
 ```
 
 ## Declare the widget
