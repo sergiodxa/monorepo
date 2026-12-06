@@ -36,7 +36,7 @@ async function start(...bodies: string[]) {
 		"menu.setStatusTitle": { value: null },
 		"menu.setCommandEnabled": { value: null },
 		"widgets.update": { value: null },
-		"clipboard.writeText": { value: null },
+		"clipboard.write": { value: null },
 		"windows.open": { value: 2 },
 		"auth.authenticate": { value: null },
 		"menu.setStatusSymbol": { value: null },
@@ -80,7 +80,7 @@ test("Copy Latest Note copies the newest note", async () => {
 	sendEvent("command", { command: "copy-latest", source: "menu" });
 
 	await vi.waitFor(() =>
-		expect(callsTo(native, "clipboard.writeText").map((call) => call.args)).toEqual([
+		expect(callsTo(native, "clipboard.write").map((call) => call.args)).toEqual([
 			{ text: "Newest" },
 		]),
 	);
@@ -117,7 +117,7 @@ test("the right-click menu copies the note it was opened on", async () => {
 	sendEvent("command", { command: "copy-note", source: "context-menu", context: "1" });
 
 	await vi.waitFor(() =>
-		expect(callsTo(native, "clipboard.writeText").map((call) => call.args)).toEqual([
+		expect(callsTo(native, "clipboard.write").map((call) => call.args)).toEqual([
 			{ text: "Older" },
 		]),
 	);

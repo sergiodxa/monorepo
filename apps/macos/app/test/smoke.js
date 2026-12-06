@@ -100,7 +100,7 @@ async function checkCopy() {
 	button.click();
 	let copied = await until(() => pageText().includes("Copied to the clipboard"));
 	let text = await native("clipboard", "readText");
-	if (typeof before === "string") await native("clipboard", "writeText", { text: before });
+	if (typeof before === "string") await native("clipboard", "write", { text: before });
 	if (!copied) return "fail: no copy confirmation";
 	return text === SMOKE_NOTE ? null : `fail: the clipboard holds ${text}`;
 }

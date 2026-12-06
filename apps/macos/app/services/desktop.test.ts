@@ -103,10 +103,10 @@ describe("ordered", () => {
 
 describe("copyNote", () => {
 	test("answers whether the clipboard took the note", async () => {
-		let native = install({}, { "clipboard.writeText": { value: null } });
+		let native = install({}, { "clipboard.write": { value: null } });
 
 		expect(await copyNote("Hello")).toBe(true);
-		expect(argsOf(native, "clipboard.writeText")).toEqual([{ text: "Hello" }]);
+		expect(argsOf(native, "clipboard.write")).toEqual([{ text: "Hello" }]);
 		native.restore();
 		expect(await copyNote("Hello")).toBe(false);
 	});

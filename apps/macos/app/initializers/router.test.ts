@@ -176,7 +176,7 @@ test("the favicon request is empty", async () => {
 });
 
 test("Copy puts the note on the clipboard and confirms it on the next page", async () => {
-	let native = installNative({ "clipboard.writeText": { value: null } });
+	let native = installNative({ "clipboard.write": { value: null } });
 	let router = await testRouter();
 	let added = await router.fetch(post("Copy me"));
 	let cookie = added.headers.get("set-cookie")?.split(";")[0] ?? "";
@@ -193,7 +193,7 @@ test("Copy puts the note on the clipboard and confirms it on the next page", asy
 	expect(copied.status).toBe(303);
 	expect(native.calls).toContainEqual({
 		module: "clipboard",
-		method: "writeText",
+		method: "write",
 		args: { text: "Copy me" },
 	});
 	expect(await home.text()).toContain("Copied to the clipboard");
