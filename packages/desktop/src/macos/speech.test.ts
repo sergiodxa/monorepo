@@ -22,7 +22,7 @@ const STUB: { native?: NativeStub } = {};
 afterEach(() => STUB.native?.restore());
 
 describe("speech.say", () => {
-	test("sends the text with its options and an id", async () => {
+	test("sends the text with its options", async () => {
 		let native = stubNative({ "speech.say": {} });
 		STUB.native = native;
 		let result = await speech.say("Hello", { voice: "com.apple.voice.Samantha", rate: 1.2 });
@@ -32,7 +32,6 @@ describe("speech.say", () => {
 			text: "Hello",
 			voice: "com.apple.voice.Samantha",
 			rate: 1.2,
-			id: expect.any(String),
 		});
 	});
 
@@ -43,15 +42,11 @@ describe("speech.say", () => {
 		expect(isFailure(result) && result.error.code).toBe("not-found");
 	});
 
-	test("aborting cancels the reading by its id and fails with cancelled", async () => {
+	test("aborting sends cancel with the call's callId and fails with aborted", async () => {
 		let controller = new AbortController();
-		let settle: (answer: { error: { code: string } }) => void = () => {};
 		let native = stubNative({
-			"speech.say": () => new Promise((resolve) => (settle = resolve)),
-			"speech.cancel": () => {
-				settle({ error: { code: "cancelled" } });
-				return {};
-			},
+			"speech.say": () => new Promise(() => {}),
+			"speech.cancel": {},
 		});
 		STUB.native = native;
 		let reading = speech.say("A long note", { signal: controller.signal });
@@ -59,9 +54,10 @@ describe("speech.say", () => {
 		controller.abort();
 		let result = await reading;
 
-		expect(isFailure(result) && result.error.code).toBe("cancelled");
+		expect(isFailure(result) && result.error.code).toBe("aborted");
 		expect(native.calls.map((message) => message.method)).toEqual(["say", "cancel"]);
-		expect(native.calls[1]?.args).toEqual({ id: native.calls[0]?.args.id });
+		expect(native.calls[0]?.args.callId).toEqual(expect.any(String));
+		expect(native.calls[1]?.args).toEqual({ callId: native.calls[0]?.args.callId });
 	});
 
 	test("an aborted signal fails without reaching Swift", async () => {
@@ -69,7 +65,7 @@ describe("speech.say", () => {
 		STUB.native = native;
 		let result = await speech.say("Hello", { signal: AbortSignal.abort() });
 
-		expect(isFailure(result) && result.error.code).toBe("cancelled");
+		expect(isFailure(result) && result.error.code).toBe("aborted");
 		expect(native.calls).toEqual([]);
 	});
 });
@@ -140,7 +136,6 @@ describe("speech.transcribe", () => {
 			path: "/tmp/memo.m4a",
 			language: "en-US",
 			preferOnDevice: false,
-			id: expect.any(String),
 		});
 	});
 
@@ -151,15 +146,11 @@ describe("speech.transcribe", () => {
 		expect(isFailure(result) && result.error.code).toBe("undeclared");
 	});
 
-	test("aborting cancels the transcription by its id", async () => {
+	test("aborting cancels the transcription by its callId", async () => {
 		let controller = new AbortController();
-		let settle: (answer: { error: { code: string } }) => void = () => {};
 		let native = stubNative({
-			"speech.transcribe": () => new Promise((resolve) => (settle = resolve)),
-			"speech.cancel": () => {
-				settle({ error: { code: "cancelled" } });
-				return {};
-			},
+			"speech.transcribe": () => new Promise(() => {}),
+			"speech.cancel": {},
 		});
 		STUB.native = native;
 		let transcript = speech.transcribe("/tmp/memo.m4a", { signal: controller.signal });
@@ -167,8 +158,8 @@ describe("speech.transcribe", () => {
 		controller.abort();
 		let result = await transcript;
 
-		expect(isFailure(result) && result.error.code).toBe("cancelled");
-		expect(native.calls[1]?.args).toEqual({ id: native.calls[0]?.args.id });
+		expect(isFailure(result) && result.error.code).toBe("aborted");
+		expect(native.calls[1]?.args).toEqual({ callId: native.calls[0]?.args.callId });
 	});
 });
 
@@ -209,6 +200,16 @@ describe("speech.listen", () => {
 
 		expect(heard).toEqual(["Buy"]);
 		expect(native.calls.map((message) => message.method)).toEqual(["listen", "cancel"]);
+		expect(native.calls[1]?.args).toEqual({ callId: native.calls[0]?.args.callId });
+	});
+
+	test("an aborted signal fails without reaching Swift", async () => {
+		let native = stubNative({ "speech.listen": {} });
+		STUB.native = native;
+		let dictation = await speech.listen({ signal: AbortSignal.abort() });
+
+		expect(isFailure(dictation) && dictation.error.code).toBe("aborted");
+		expect(native.calls).toEqual([]);
 	});
 
 	test("an error from the Mac ends the iterable", async () => {

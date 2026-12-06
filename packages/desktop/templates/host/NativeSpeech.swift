@@ -1,7 +1,7 @@
 /**
  * The `speech` module: reads text aloud with `AVSpeechSynthesizer` one reading at a time,
  * pauses and resumes it, sends `speech` events as it goes, lists the installed voices, and
- * hands transcription and dictation to `Transcription`. `cancel` ends any of them by id.
+ * hands transcription and dictation to `Transcription`. A call's signal ends any of them.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -18,11 +18,6 @@ final class SpeechModule: NativeModule {
 		switch method {
 		case "say":
 			say(args, reply)
-		case "cancel":
-			guard let id = args.string("id") else { return reply(.invalid("cancel needs an id.")) }
-			narrator.cancel(id)
-			Transcription.cancel(id)
-			reply(.done)
 		case "pause":
 			narrator.pause()
 			reply(.done)
@@ -55,9 +50,8 @@ final class SpeechModule: NativeModule {
 		}
 	}
 
-	/// Queues the reading `args` describe under the caller's id.
+	/// Queues the reading `args` describe, which the call's signal cuts off or drops.
 	private func say(_ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
-		guard let id = args.string("id") else { return reply(.invalid("say needs an id.")) }
 		guard let text = args.string("text"), !text.isEmpty else {
 			return reply(.invalid("say needs some text."))
 		}
@@ -76,6 +70,9 @@ final class SpeechModule: NativeModule {
 		}
 		if let pitch = args.number("pitch") { utterance.pitchMultiplier = Float(min(2, max(0.5, pitch))) }
 		if let volume = args.number("volume") { utterance.volume = Float(min(1, max(0, volume))) }
+		let id = UUID().uuidString
+		let narrator = narrator
+		NativeCancellation.track(args) { MainActor.assumeIsolated { narrator.cancel(id) } }
 		narrator.enqueue(Reading(id: id, text: text, utterance: utterance, reply: reply))
 	}
 
@@ -97,7 +94,7 @@ struct Reading {
 }
 
 /// Reads one `Reading` at a time and keeps the rest itself, so every reading settles exactly
-/// once: done when spoken through, `cancelled` when its id is cancelled, waiting or not.
+/// once: done when spoken through, `aborted` when its call's signal aborts, waiting or not.
 @MainActor
 final class Narrator: NSObject, AVSpeechSynthesizerDelegate {
 	private let synthesizer = AVSpeechSynthesizer()
@@ -121,9 +118,9 @@ final class Narrator: NSObject, AVSpeechSynthesizerDelegate {
 	func cancel(_ id: String) {
 		if let current, current.id == id {
 			synthesizer.stopSpeaking(at: .immediate)
-			settle(ObjectIdentifier(current.utterance), cancelled: true)
+			settle(ObjectIdentifier(current.utterance), aborted: true)
 		} else if let index = waiting.firstIndex(where: { $0.id == id }) {
-			waiting.remove(at: index).reply(Self.cancelled)
+			waiting.remove(at: index).reply(Self.aborted)
 		}
 	}
 
@@ -135,7 +132,7 @@ final class Narrator: NSObject, AVSpeechSynthesizerDelegate {
 		synthesizer.continueSpeaking()
 	}
 
-	private static let cancelled = NativeReply.error(code: "cancelled", message: "The reading was aborted.")
+	private static let aborted = NativeReply.aborted("The reading was aborted.")
 
 	private func next() {
 		guard current == nil, !waiting.isEmpty else { return }
@@ -146,11 +143,11 @@ final class Narrator: NSObject, AVSpeechSynthesizerDelegate {
 
 	/// Answers the reading `utterance` belongs to, once, and starts the next; a late delegate
 	/// call for a reading already settled finds another one current and does nothing.
-	private func settle(_ utterance: ObjectIdentifier, cancelled: Bool) {
+	private func settle(_ utterance: ObjectIdentifier, aborted: Bool) {
 		guard let reading = current, ObjectIdentifier(reading.utterance) == utterance else { return }
 		current = nil
-		Host.shared.emit("speech", ["type": cancelled ? "cancel" : "end"])
-		reading.reply(cancelled ? Self.cancelled : .done)
+		Host.shared.emit("speech", ["type": aborted ? "abort" : "end"])
+		reading.reply(aborted ? Self.aborted : .done)
 		next()
 	}
 
@@ -189,11 +186,11 @@ final class Narrator: NSObject, AVSpeechSynthesizerDelegate {
 
 	nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
 		let key = ObjectIdentifier(utterance)
-		DispatchQueue.main.async { self.settle(key, cancelled: false) }
+		DispatchQueue.main.async { self.settle(key, aborted: false) }
 	}
 
 	nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
 		let key = ObjectIdentifier(utterance)
-		DispatchQueue.main.async { self.settle(key, cancelled: true) }
+		DispatchQueue.main.async { self.settle(key, aborted: true) }
 	}
 }

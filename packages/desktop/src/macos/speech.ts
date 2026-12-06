@@ -9,10 +9,12 @@
 
 import type { Result } from "@sdxc/result";
 
-import { failure, isFailure, success } from "@sdxc/result";
+import { isFailure, success } from "@sdxc/result";
 import { generateUUID } from "@sdxc/uuid/v4";
 
-import { NativeError, call } from "./call.js";
+import type { NativeError } from "./call.js";
+
+import { call } from "./call.js";
 import { on } from "./events.js";
 
 declare module "./events.js" {
@@ -37,7 +39,7 @@ export interface Voice {
 	default: boolean;
 }
 
-/** Aborting ends the work on the Mac too, and the call fails with `cancelled`. */
+/** Aborting ends the work on the Mac too, and the call fails with `aborted`. */
 interface Cancellable {
 	signal?: AbortSignal;
 }
@@ -68,41 +70,21 @@ export interface SayOptions extends Cancellable {
 /**
  * One `speech` event. `start` carries the text about to be read, `word` the range of the word
  * being spoken in that text (UTF-16 offsets, as `String.prototype.slice` takes them), and
- * `end` or `cancel` closes every reading, so a page can highlight along.
+ * `end` or `abort` closes every reading, so a page can highlight along.
  */
 export type SpeechEvent =
 	| { type: "start"; text: string }
 	| { type: "word"; start: number; length: number }
-	| { type: "pause" | "resume" | "end" | "cancel" };
+	| { type: "pause" | "resume" | "end" | "abort" };
 
 /** One `speech-heard` event for the `listen` iterable `id`: the transcript so far, or why it ended. */
 export type SpeechHeard =
 	| { id: string; text: string; final: boolean }
 	| { id: string; error: string };
 
-/** The failure an already aborted signal answers, matching what Swift answers mid-call. */
-function cancelled(): Result<never, NativeError> {
-	return failure(new NativeError("cancelled", "The speech call was aborted."));
-}
-
-/** Runs `method` under its own id, so aborting `signal` cancels that one call on the Mac. */
-async function cancellable<Value>(
-	method: string,
-	args: Record<string, unknown>,
-	signal: AbortSignal | undefined,
-): Promise<Result<Value, NativeError>> {
-	if (signal?.aborted) return cancelled();
-	let id = generateUUID();
-	let abort = () => void call("speech", "cancel", { id });
-	signal?.addEventListener("abort", abort, { once: true });
-	let answer = await call<Value>("speech", method, { ...args, id });
-	signal?.removeEventListener("abort", abort);
-	return answer;
-}
-
 /**
  * Speaks `text` after the readings already waiting, and settles once it was spoken through.
- * Aborting `signal` cuts it off, or drops it from the queue, and fails with `cancelled`.
+ * Aborting `signal` cuts it off, or drops it from the queue, and fails with `aborted`.
  *
  * @example await speech.say(note.body, { signal: ctx.request.signal });
  */
@@ -111,7 +93,7 @@ export async function say(
 	options: SayOptions = {},
 ): Promise<Result<void, NativeError>> {
 	let { signal, ...rest } = options;
-	return cancellable("say", { text, ...rest }, signal);
+	return call("speech", "say", { text, ...rest }, { signal });
 }
 
 /** Pauses the reading at the end of the word being spoken; `resume` picks it up there. */
@@ -179,7 +161,7 @@ export async function transcribe(
 	options: TranscribeOptions = {},
 ): Promise<Result<Transcript, NativeError>> {
 	let { signal, ...rest } = options;
-	return cancellable<Transcript>("transcribe", { path, ...rest }, signal);
+	return call<Transcript>("speech", "transcribe", { path, ...rest }, { signal });
 }
 
 /** How `listen` dictates. */
@@ -205,7 +187,7 @@ interface Inbox {
  * Dictates from the microphone, answering the transcript each time recognition revises it,
  * until `signal` aborts, the loop breaks or a `final` transcript arrives. Needs
  * `permissions.microphone` and `permissions.speechRecognition`; fails to start with `undeclared`,
- * `denied`, `unsupported` or `cancelled`.
+ * `denied`, `unsupported` or `aborted`.
  *
  * @example for await (let heard of dictation.data) input.value = heard.text;
  */
@@ -213,37 +195,31 @@ export async function listen(
 	options: ListenOptions = {},
 ): Promise<Result<AsyncIterable<Dictation>, NativeError>> {
 	let { signal, ...rest } = options;
-	if (signal?.aborted) return cancelled();
+	let ended = new AbortController();
+	let stopped = AbortSignal.any(signal ? [signal, ended.signal] : [ended.signal]);
 	let id = generateUUID();
 	let inbox: Inbox = { heard: [], ended: false, wake: null };
 	let close = () => {
 		inbox.ended = true;
 		inbox.wake?.();
 	};
-	let off = on("speech-heard", (event) => {
-		if (event.id !== id) return;
-		if ("text" in event) inbox.heard.push({ text: event.text, final: event.final });
-		if (!("text" in event) || event.final) close();
-		else inbox.wake?.();
-	});
-	let stopped = false;
-	let stop = () => {
-		if (stopped) return;
-		stopped = true;
-		off();
-		signal?.removeEventListener("abort", stop);
-		close();
-		void call("speech", "cancel", { id });
-	};
-	signal?.addEventListener("abort", stop, { once: true });
-	let started = await call("speech", "listen", { ...rest, id });
+	stopped.addEventListener("abort", close, { once: true });
+	on(
+		"speech-heard",
+		(event) => {
+			if (event.id !== id) return;
+			if ("text" in event) inbox.heard.push({ text: event.text, final: event.final });
+			if (!("text" in event) || event.final) close();
+			else inbox.wake?.();
+		},
+		{ signal: stopped },
+	);
+	let started = await call("speech", "listen", { ...rest, id }, { signal: stopped, ongoing: true });
 	if (isFailure(started)) {
-		off();
-		signal?.removeEventListener("abort", stop);
+		ended.abort();
 		return started;
 	}
-	if (signal?.aborted) stop();
-	return success(drain(inbox, stop));
+	return success(drain(inbox, () => ended.abort()));
 }
 
 /**
