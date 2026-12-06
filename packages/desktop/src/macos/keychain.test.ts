@@ -41,10 +41,9 @@ describe("keychain.createStorage", () => {
 		});
 	});
 
-	test("answers has from whether an item exists", async () => {
-		STUB.native = stubNative({
-			"keychain.get": (args) => ({ value: args.account === "me" ? "s3cret" : null }),
-		});
+	test("answers has through its own method, never reading the secret", async () => {
+		let native = stubNative({ "keychain.has": (args) => ({ value: args.account === "me" }) });
+		STUB.native = native;
 		let storage = keychain.createStorage();
 		let found = await storage.has("me");
 		let missing = await storage.has("other");
@@ -53,12 +52,13 @@ describe("keychain.createStorage", () => {
 			true,
 			false,
 		]);
+		expect(native.calls.map((message) => message.method)).toEqual(["has", "has"]);
 	});
 
 	test("sends set, delete, keys and clear under the storage's service and label", async () => {
 		let native = stubNative({
 			"keychain.set": {},
-			"keychain.remove": {},
+			"keychain.delete": {},
 			"keychain.accounts": { value: ["a", "b"] },
 			"keychain.clear": {},
 		});
@@ -80,7 +80,7 @@ describe("keychain.createStorage", () => {
 
 	test("answers a refused access as denied", async () => {
 		STUB.native = stubNative({
-			"keychain.get": { error: { code: "denied", message: "User canceled" } },
+			"keychain.has": { error: { code: "denied", message: "User canceled" } },
 		});
 		let result = await keychain.createStorage().has("me");
 
@@ -137,5 +137,64 @@ describe("keychain.createStorage", () => {
 		let keys = await storage.keys();
 
 		expect(isSuccess(keys) && keys.data).toEqual(["count"]);
+	});
+
+	test("clears only the keys the schema declares", async () => {
+		let native = stubNative({ "keychain.clear": {} });
+		STUB.native = native;
+		await keychain.createStorage({ service: "svc", schema: { count: s.number() } }).clear();
+
+		expect(native.calls[0]?.args).toEqual({ service: "svc", accounts: ["count"] });
+	});
+
+	test("files synced and grouped items under the storage's sync and group", async () => {
+		let native = stubNative({
+			"keychain.set": { error: { code: "unsupported", message: "Needs a profile" } },
+		});
+		STUB.native = native;
+		let storage = keychain.createStorage({ sync: true, group: "TEAM.com.example.shared" });
+		let saved = await storage.set("me", "s3cret");
+
+		expect(native.calls[0]?.args).toEqual({
+			account: "me",
+			secret: "s3cret",
+			sync: true,
+			group: "TEAM.com.example.shared",
+		});
+		expect(isFailure(saved) && saved.error.code).toBe("unsupported");
+	});
+
+	test("confirms the user before reading a storage with auth", async () => {
+		let native = stubNative({ "auth.verify": {}, "keychain.get": { value: "s3cret" } });
+		STUB.native = native;
+		let storage = keychain.createStorage({
+			service: "svc",
+			auth: { reason: "show your note", maxAge: 60_000 },
+		});
+		let read = await storage.get("note");
+
+		expect(isSuccess(read) && read.data).toBe("s3cret");
+		expect(native.calls.map((message) => `${message.module}.${message.method}`)).toEqual([
+			"auth.verify",
+			"keychain.get",
+		]);
+		expect(native.calls[0]?.args).toMatchObject({
+			reason: "show your note",
+			maxAge: 60_000,
+			password: true,
+			scope: "keychain:svc",
+		});
+	});
+
+	test("reads nothing when the user cancels a storage's auth check", async () => {
+		let native = stubNative({
+			"auth.verify": { error: { code: "cancelled", message: "User canceled" } },
+		});
+		STUB.native = native;
+		let storage = keychain.createStorage({ auth: { reason: "show your note" } });
+		let read = await storage.get("note");
+
+		expect(isFailure(read) && read.error.code).toBe("cancelled");
+		expect(native.calls.map((message) => message.module)).toEqual(["auth"]);
 	});
 });
