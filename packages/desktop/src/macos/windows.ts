@@ -1,7 +1,7 @@
 /**
- * The app's windows: open another window or tab on an app path, and list, focus, move, size,
- * minimize, search, print or close one by the id it got when it opened. Ids count up
- * from 1 and are never reused while the app runs, so a stale id fails with `not-found`.
+ * The app's windows: open another window or tab on an app path and get back an `AppWindow`
+ * that titles, moves, sizes, navigates, searches, prints or closes it. Each window's `id` is
+ * an opaque string that `windows.get(id)` turns back into a handle after a round trip.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,15 +9,20 @@
 
 import type { Result } from "@sdxc/result";
 
+import { isFailure, success } from "@sdxc/result";
+
 import type { TitleBarStyle, Vibrancy } from "../config.js";
 
+import { base64ToBuffer } from "../base64.js";
+
 import type { NativeError } from "./call.js";
+import type { DesktopEvents, DesktopListenerOptions } from "./events.js";
 
 import { call } from "./call.js";
+import { on as onEvent } from "./events.js";
 
-/** One open window as `list()` reports it. */
+/** What a window reports about itself at the moment `info()` asks. */
 export interface WindowInfo {
-	id: number;
 	title: string;
 	/** The path and query the window shows on the app's origin. */
 	path: string;
@@ -25,13 +30,20 @@ export interface WindowInfo {
 	focused: boolean;
 	/** Whether it is the main window, whose frame and full-screen state outlive a quit. */
 	main: boolean;
+	minimized: boolean;
+	fullScreen: boolean;
+	alwaysOnTop: boolean;
+	/** Whether the close button shows the unsaved-changes dot. */
+	edited: boolean;
+	/** The file the title bar's proxy icon stands for, or `null`. */
+	file: string | null;
 }
 
-/** How `open()` sizes and titles the new window. */
+/** How `open()` sizes, titles and places the new window. */
 export interface OpenOptions {
-	/** Content width in points; applied only together with `height`. */
+	/** Content width in points; give it with `height`. */
 	width?: number;
-	/** Content height in points; applied only together with `width`. */
+	/** Content height in points; give it with `width`. */
 	height?: number;
 	/** A title kept over the page's `<title>`. */
 	title?: string;
@@ -41,25 +53,23 @@ export interface OpenOptions {
 	vibrancy?: Vibrancy;
 	/**
 	 * Opens as a tab: `true` beside the calling window (from the server, the window the user
-	 * is working in), a window id beside that window.
+	 * is working in), an `AppWindow` beside that window.
 	 */
-	tab?: boolean | number;
+	tab?: boolean | AppWindow;
+	/**
+	 * Brings the app forward with the new window; `false` opens it behind whatever app is active.
+	 * @default true
+	 */
+	activate?: boolean;
 }
 
-/** A content size in points. */
-export interface WindowSize {
+/** A window's frame, title bar included, in points from the primary display's top-left corner, y growing down. */
+export interface WindowBounds {
+	x: number;
+	y: number;
 	width: number;
 	height: number;
 }
-
-/** A point on screen, in points from the primary display's top-left corner, y growing down. */
-export interface WindowPosition {
-	x: number;
-	y: number;
-}
-
-/** A window's frame, title bar included, in the same top-left screen space as the `screen` module. */
-export interface WindowBounds extends WindowPosition, WindowSize {}
 
 /** How `find()` searches the page. */
 export interface FindOptions {
@@ -74,201 +84,219 @@ export interface FindOptions {
 	wraps?: boolean;
 }
 
-/** What `find()` found. */
-export interface FindResult {
-	matchFound: boolean;
-}
-
 /** How `printToPDF()` lays out the pages. */
 export interface PDFOptions {
 	/** Prints pages wider than tall. */
 	landscape?: boolean;
 }
 
+/** What happened to a window, as `AppWindow.on` delivers it. */
+export type WindowState = DesktopEvents["window"]["state"];
+
 /**
- * Opens a window on `path` (which starts with `/`), brings the app forward, and answers
- * the new window's id. Fails with `invalid` for any other path, `not-found` for a `tab`
- * id that is closed, and `disallowed` for a tab when the config sets `tabbing: "disallowed"`.
+ * One of the app's windows. The handle holds only the id, so it is cheap to build and stays
+ * valid to keep; once the window closes every call fails with `not-found`.
+ */
+export class AppWindow {
+	/** Opaque and unique for the app's run; store it and hand it to `windows.get()`. */
+	readonly id: string;
+
+	constructor(id: string) {
+		this.id = id;
+	}
+
+	/** The window's title, path and state right now. */
+	async info(): Promise<Result<WindowInfo, NativeError>> {
+		return this.#call<WindowInfo>("info");
+	}
+
+	/** Loads `path` (which starts with `/`) in this window; fails with `invalid` for any other path. */
+	async navigate(path: string): Promise<Result<void, NativeError>> {
+		return this.#call("navigate", { path });
+	}
+
+	/** Reloads the page, as View › Reload does. */
+	async reload(): Promise<Result<void, NativeError>> {
+		return this.#call("reload");
+	}
+
+	/** Brings the window forward, out of the Dock when minimized, and the app with it. */
+	async focus(): Promise<Result<void, NativeError>> {
+		return this.#call("focus");
+	}
+
+	/** Closes the window, as its close button does. */
+	async close(): Promise<Result<void, NativeError>> {
+		return this.#call("close");
+	}
+
+	/** Titles the window, kept over the page's `<title>` across navigations; `null` hands it back to the page. */
+	async setTitle(title: string | null): Promise<Result<void, NativeError>> {
+		return this.#call("setTitle", { title });
+	}
+
+	/** The window's frame, title bar included. */
+	async bounds(): Promise<Result<WindowBounds, NativeError>> {
+		return this.#call<WindowBounds>("bounds");
+	}
+
+	/**
+	 * Moves and sizes the frame; each field left out keeps its value. Fails with `invalid`
+	 * for an empty change or a size that is not positive.
+	 *
+	 * @example await win.setBounds({ x: 0, y: 25, width: 800 });
+	 */
+	async setBounds(change: Partial<WindowBounds>): Promise<Result<void, NativeError>> {
+		return this.#call("setBounds", change);
+	}
+
+	/** Centers the window on its screen, a little above the middle as macOS places windows. */
+	async center(): Promise<Result<void, NativeError>> {
+		return this.#call("center");
+	}
+
+	/** Minimizes the window into the Dock, or brings it back leaving focus where it is. */
+	async setMinimized(minimized: boolean): Promise<Result<void, NativeError>> {
+		return this.#call("setMinimized", { on: minimized });
+	}
+
+	/** Moves the window into full screen or out of it; asking for the state it is in changes nothing. */
+	async setFullScreen(fullScreen: boolean): Promise<Result<void, NativeError>> {
+		return this.#call("setFullScreen", { on: fullScreen });
+	}
+
+	/** Keeps the window above other apps' windows while `true`, as a floating panel does. */
+	async setAlwaysOnTop(onTop: boolean): Promise<Result<void, NativeError>> {
+		return this.#call("setAlwaysOnTop", { on: onTop });
+	}
+
+	/** Marks unsaved changes: a dot in the close button and beside the name in the Window menu. */
+	async setEdited(edited: boolean): Promise<Result<void, NativeError>> {
+		return this.#call("setEdited", { on: edited });
+	}
+
+	/**
+	 * Shows `path`'s file as the proxy icon beside the title, which drags the file and
+	 * Command-clicks to its folders; `null` removes it. Fails with `invalid` for a missing file.
+	 */
+	async setFile(path: string | null): Promise<Result<void, NativeError>> {
+		return this.#call("setFile", { path });
+	}
+
+	/** The windows in this window's tab group, in tab order; a window with no tabs answers itself. */
+	async tabs(): Promise<Result<AppWindow[], NativeError>> {
+		let ids = await this.#call<string[]>("tabs");
+		if (isFailure(ids)) return ids;
+		return success(ids.data.map(get));
+	}
+
+	/**
+	 * Gathers every window into this window's tabs, as Window › Merge All Windows does.
+	 * Fails with `unavailable` when the config sets `window.tabbing: "disallowed"`.
+	 */
+	async mergeAllWindows(): Promise<Result<void, NativeError>> {
+		return this.#call("mergeAllWindows");
+	}
+
+	/**
+	 * Finds the next match of `text`, selecting it and scrolling it into view, and answers
+	 * whether there was one; the same text again moves to the following match.
+	 *
+	 * @example let found = await win.find("invoice", { caseSensitive: true });
+	 */
+	async find(text: string, options: FindOptions = {}): Promise<Result<boolean, NativeError>> {
+		return this.#call<boolean>("find", { text, ...options });
+	}
+
+	/**
+	 * Shows the print panel as a sheet and answers whether the page was printed, `false` when
+	 * the user cancelled. Fails with `busy` while a sheet is open.
+	 */
+	async print(): Promise<Result<boolean, NativeError>> {
+		return this.#call<boolean>("print");
+	}
+
+	/**
+	 * The page as a PDF paginated on the system's default paper size. Fails with `busy` while
+	 * a sheet is open, `failed` when WebKit produced no file.
+	 *
+	 * @example let pdf = await win.printToPDF({ landscape: true });
+	 */
+	async printToPDF(options: PDFOptions = {}): Promise<Result<Uint8Array, NativeError>> {
+		let pdf = await this.#call<string>("printToPDF", { ...options });
+		if (isFailure(pdf)) return pdf;
+		return success(new Uint8Array(base64ToBuffer(pdf.data)));
+	}
+
+	/**
+	 * Calls `listener` each time this window reaches `state`; `resize` and `move` arrive once
+	 * the window holds still. Answers a function that stops listening.
+	 *
+	 * @example win.on("close", () => drafts.discard(note), { once: true });
+	 */
+	on(state: WindowState, listener: () => void, options: DesktopListenerOptions = {}): () => void {
+		let stop = onEvent(
+			"window",
+			(detail) => {
+				if (String(detail.id) !== this.id || detail.state !== state) return;
+				if (options.once) stop();
+				listener();
+			},
+			{ signal: options.signal },
+		);
+		return stop;
+	}
+
+	async #call<Value = void>(
+		method: string,
+		args: Record<string, unknown> = {},
+	): Promise<Result<Value, NativeError>> {
+		return call<Value>("windows", method, { id: this.id, ...args });
+	}
+}
+
+/**
+ * Opens a window on `path` (which starts with `/`) and answers it. Fails with `invalid` for
+ * any other path or a `width` without a `height`, `not-found` for a `tab` window that closed,
+ * and `unavailable` for a tab when the config sets `window.tabbing: "disallowed"`.
  *
- * @example await windows.open("/notes/1", { width: 480, height: 640 });
- * @example await windows.open("/notes/2", { tab: true });
+ * @example let win = await windows.open("/notes/1", { width: 480, height: 640 });
+ * @example await windows.open("/notes/2", { tab: true, activate: false });
  */
 export async function open(
 	path: string,
 	options: OpenOptions = {},
-): Promise<Result<number, NativeError>> {
+): Promise<Result<AppWindow, NativeError>> {
 	let { tab, ...rest } = options;
-	if (typeof tab === "number")
-		return call<number>("windows", "open", { path, ...rest, tabWith: tab });
-	if (tab === true) return call<number>("windows", "open", { path, ...rest, tab });
-	return call<number>("windows", "open", { path, ...rest });
+	let args: Record<string, unknown> = { path, ...rest };
+	if (tab instanceof AppWindow) args.tabWith = tab.id;
+	else if (tab === true) args.tab = true;
+	let id = await call<string>("windows", "open", args);
+	if (isFailure(id)) return id;
+	return success(get(id.data));
 }
 
 /**
- * Merges every window into one window's tabs, gathered around window `id`, else the window
- * the user is working in. Fails with `disallowed` when the config disallows tabs.
+ * The window a stored `id` names, built without asking the host; a closed window's handle
+ * fails each call with `not-found`.
  */
-export async function mergeAll(id?: number): Promise<Result<void, NativeError>> {
-	return call("windows", "mergeAll", id === undefined ? {} : { id });
-}
-
-/**
- * The ids of the windows in window `id`'s tab group, in tab order; a window with no tabs
- * answers only its own id. Fails with `not-found` for a closed window.
- */
-export async function tabs(id: number): Promise<Result<number[], NativeError>> {
-	return call<number[]>("windows", "tabs", { id });
+export function get(id: string): AppWindow {
+	return new AppWindow(id);
 }
 
 /** Every open window, the first one opened first. */
-export async function list(): Promise<Result<WindowInfo[], NativeError>> {
-	return call<WindowInfo[]>("windows", "list");
+export async function list(): Promise<Result<AppWindow[], NativeError>> {
+	let ids = await call<string[]>("windows", "list");
+	if (isFailure(ids)) return ids;
+	return success(ids.data.map(get));
 }
 
 /**
  * The window of the page that made the call. From the server bundle it is the window
  * the user is working in, else the first one, or `null` with no window open.
  */
-export async function current(): Promise<Result<number | null, NativeError>> {
-	return call<number | null>("windows", "current");
-}
-
-/** Brings window `id` forward, restoring it from the Dock. Fails with `not-found` for a closed window. */
-export async function focus(id: number): Promise<Result<void, NativeError>> {
-	return call("windows", "focus", { id });
-}
-
-/** Closes window `id`, as its close button does. Fails with `not-found` for a closed window. */
-export async function close(id: number): Promise<Result<void, NativeError>> {
-	return call("windows", "close", { id });
-}
-
-/**
- * Titles window `id` with `title`, kept over the page's `<title>` across navigations;
- * `null` hands the title back to the page. Fails with `not-found` for a closed window.
- */
-export async function setTitle(
-	id: number,
-	title: string | null,
-): Promise<Result<void, NativeError>> {
-	return call("windows", "setTitle", { id, title });
-}
-
-/**
- * Resizes window `id`'s content area, keeping its top-left corner in place. Fails with
- * `invalid` for a size that is not positive, `not-found` for a closed window.
- */
-export async function setSize(id: number, size: WindowSize): Promise<Result<void, NativeError>> {
-	return call("windows", "setSize", { id, width: size.width, height: size.height });
-}
-
-/** Moves window `id` into full screen, or out of it. Fails with `not-found` for a closed window. */
-export async function toggleFullScreen(id: number): Promise<Result<void, NativeError>> {
-	return call("windows", "toggleFullScreen", { id });
-}
-
-/** Window `id`'s frame, title bar included. Fails with `not-found` for a closed window. */
-export async function bounds(id: number): Promise<Result<WindowBounds, NativeError>> {
-	return call<WindowBounds>("windows", "bounds", { id });
-}
-
-/**
- * Moves and sizes window `id`'s frame; each field left out keeps its value. Fails with
- * `invalid` for an empty change or a size that is not positive.
- *
- * @example await windows.setBounds(id, { x: 0, y: 25, width: 800 });
- */
-export async function setBounds(
-	id: number,
-	change: Partial<WindowBounds>,
-): Promise<Result<void, NativeError>> {
-	return call("windows", "setBounds", { id, ...change });
-}
-
-/** Moves window `id`'s top-left corner to `position`, keeping its size. */
-export async function setPosition(
-	id: number,
-	position: WindowPosition,
-): Promise<Result<void, NativeError>> {
-	return call("windows", "setBounds", { id, x: position.x, y: position.y });
-}
-
-/** Centers window `id` on its screen, a little above the middle as macOS places windows. */
-export async function center(id: number): Promise<Result<void, NativeError>> {
-	return call("windows", "center", { id });
-}
-
-/** Minimizes window `id` into the Dock. */
-export async function minimize(id: number): Promise<Result<void, NativeError>> {
-	return call("windows", "minimize", { id });
-}
-
-/** Brings window `id` back from the Dock, leaving focus where it is; a window already out stays put. */
-export async function restore(id: number): Promise<Result<void, NativeError>> {
-	return call("windows", "restore", { id });
-}
-
-/**
- * Marks window `id` as holding unsaved changes, which puts a dot in its close button and
- * beside its name in the Window menu. Fails with `not-found` for a closed window.
- */
-export async function setDocumentEdited(
-	id: number,
-	edited: boolean,
-): Promise<Result<void, NativeError>> {
-	return call("windows", "setDocumentEdited", { id, edited });
-}
-
-/**
- * Shows the file at `path` as window `id`'s proxy icon beside the title, which drags the
- * file and Command-clicks to its folders; `null` removes it. Fails with `not-found` for a
- * missing file or a closed window.
- */
-export async function setRepresentedFile(
-	id: number,
-	path: string | null,
-): Promise<Result<void, NativeError>> {
-	return call("windows", "setRepresentedFile", { id, path });
-}
-
-/** Keeps window `id` above other apps' windows while `on`, as a floating panel does. */
-export async function setAlwaysOnTop(id: number, on: boolean): Promise<Result<void, NativeError>> {
-	return call("windows", "setAlwaysOnTop", { id, on });
-}
-
-/**
- * Finds the next match of `text` in window `id`'s page, selecting it and scrolling it into
- * view; calling again with the same text moves to the following match. Fails with
- * `invalid` for empty text.
- *
- * @example let found = await windows.find(id, "invoice", { caseSensitive: true });
- */
-export async function find(
-	id: number,
-	text: string,
-	options: FindOptions = {},
-): Promise<Result<FindResult, NativeError>> {
-	return call<FindResult>("windows", "find", { id, text, ...options });
-}
-
-/**
- * Shows the print panel as a sheet on window `id` and answers whether the page was
- * printed, `false` when the user cancelled. Fails with `busy` while a sheet is open.
- */
-export async function print(id: number): Promise<Result<boolean, NativeError>> {
-	return call<boolean>("windows", "print", { id });
-}
-
-/**
- * Prints window `id`'s page to a PDF, paginated on the system's default paper size, and
- * answers the file as base64. Fails with `busy` while a sheet is open, `failed` when
- * WebKit produced no file.
- *
- * @example let pdf = await windows.printToPDF(id, { landscape: true });
- */
-export async function printToPDF(
-	id: number,
-	options: PDFOptions = {},
-): Promise<Result<string, NativeError>> {
-	return call<string>("windows", "printToPDF", { id, ...options });
+export async function current(): Promise<Result<AppWindow | null, NativeError>> {
+	let id = await call<string | null>("windows", "current");
+	if (isFailure(id)) return id;
+	return success(id.data === null ? null : get(id.data));
 }

@@ -1,7 +1,7 @@
 /**
- * The `windows` module: opens more windows and tabs on app paths and lists, focuses, closes,
- * titles, moves, sizes, prints and searches them by the stable id each window gets when
- * it opens. A window id that is no longer open answers `not-found`.
+ * The `windows` module: opens more windows and tabs on app paths and lets an `AppWindow`
+ * handle title, move, size, navigate, print and search its window by the opaque string id
+ * the window got when it opened. An id that is no longer open answers `not-found`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -15,9 +15,9 @@ final class WindowsModule: NativeModule {
 
 	/// Methods that act on one window, named by `id`.
 	private static let perWindow: Set<String> = [
-		"focus", "close", "setTitle", "setSize", "toggleFullScreen", "bounds", "setBounds", "center",
-		"minimize", "restore", "setAlwaysOnTop", "find", "print", "printToPDF", "tabs",
-		"setDocumentEdited", "setRepresentedFile",
+		"info", "navigate", "reload", "focus", "close", "setTitle", "bounds", "setBounds", "center",
+		"setMinimized", "setFullScreen", "setAlwaysOnTop", "setEdited", "setFile", "tabs",
+		"mergeAllWindows", "find", "print", "printToPDF",
 	]
 
 	func call(_ method: String, _ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
@@ -25,49 +25,59 @@ final class WindowsModule: NativeModule {
 		case "open":
 			reply(open(args))
 		case "list":
-			reply(.value(Host.shared.windows.map(describe)))
+			reply(.value(Host.shared.windows.map(\.key)))
 		case "current":
-			reply(.value((Host.shared.caller ?? Host.shared.activeWindow).map { NSNumber(value: $0.id) }))
-		case "mergeAll":
-			reply(mergeAll(args))
+			reply(.value((Host.shared.caller ?? Host.shared.activeWindow)?.key))
 		case _ where Self.perWindow.contains(method):
-			guard let id = args.int("id") else { return reply(.invalid("\(method) needs a window id.")) }
-			guard let page = Host.shared.windows.first(where: { $0.id == id }) else {
-				return reply(.error(code: "not-found", message: "No window has id \(id)."))
-			}
+			guard let id = args.string("id") else { return reply(.invalid("\(method) needs a window id.")) }
+			guard let page = Self.window(id) else { return reply(Self.closed(id)) }
 			apply(method, to: page, args, reply)
 		default:
 			reply(.unknown(name, method))
 		}
 	}
 
+	/// The open window `id` names.
+	private static func window(_ id: String) -> PageWindow? {
+		Host.shared.windows.first { $0.key == id }
+	}
+
+	private static func closed(_ id: String) -> NativeReply {
+		.error(code: "not-found", message: "No open window has id \(id).")
+	}
+
+	private static let tabsOff = NativeReply.error(
+		code: "unavailable",
+		message: "The config's window.tabbing disallows tabs."
+	)
+
 	/// Opens a window on `path`, sized, titled and styled when asked, and answers its id.
+	/// The app comes forward unless `activate` is `false`.
 	private func open(_ args: NativeArgs) -> NativeReply {
 		guard let path = args.string("path"), path.hasPrefix("/") else {
 			return .invalid("open needs a path starting with /.")
+		}
+		let width = args.number("width"), height = args.number("height")
+		if (width == nil) != (height == nil) { return .invalid("open needs width and height together.") }
+		if let width, let height, width <= 0 || height <= 0 {
+			return .invalid("open needs a positive width and height.")
 		}
 		var style = WindowStyle.configured
 		if let titleBar = args.string("titleBar") { style.titleBar = titleBar }
 		if let vibrancy = args.string("vibrancy") { style.vibrancy = vibrancy }
 		var tabWith: PageWindow?
-		if let id = args.int("tabWith") {
-			guard let host = Host.shared.windows.first(where: { $0.id == id }) else {
-				return .error(code: "not-found", message: "No window has id \(id).")
-			}
+		if let id = args.string("tabWith") {
+			guard let host = Self.window(id) else { return Self.closed(id) }
 			tabWith = host
 		} else if args.bool("tab") == true {
 			tabWith = Host.shared.caller ?? Host.shared.activeWindow
 		}
-		if tabWith != nil, WindowTabs.disallowed {
-			return .error(code: "disallowed", message: "The config's window.tabbing disallows tabs.")
-		}
+		if tabWith != nil, WindowTabs.disallowed { return Self.tabsOff }
 		let page = Host.shared.openWindow(path: path, style: style, tabWith: tabWith)
-		if let width = args.number("width"), let height = args.number("height") {
-			page.setContentSize(width: width, height: height)
-		}
+		if let width, let height { page.setContentSize(width: width, height: height) }
 		if let title = args.string("title") { page.fixedTitle = title }
-		NSApp.activate()
-		return .value(NSNumber(value: page.id))
+		if args.bool("activate") ?? true { NSApp.activate() }
+		return .value(page.key)
 	}
 
 	private func apply(
@@ -78,6 +88,15 @@ final class WindowsModule: NativeModule {
 	) {
 		let window = page.window
 		switch method {
+		case "info":
+			return reply(.value(Self.info(of: page)))
+		case "navigate":
+			guard let path = args.string("path"), path.hasPrefix("/") else {
+				return reply(.invalid("navigate needs a path starting with /."))
+			}
+			page.load(path: path)
+		case "reload":
+			page.webView.reload()
 		case "focus":
 			if window.isMiniaturized { window.deminiaturize(nil) }
 			window.makeKeyAndOrderFront(nil)
@@ -86,34 +105,25 @@ final class WindowsModule: NativeModule {
 			window.close()
 		case "setTitle":
 			page.fixedTitle = args.string("title")
-		case "setSize":
-			guard let width = args.number("width"), let height = args.number("height"), width > 0, height > 0
-			else { return reply(.invalid("setSize needs a positive width and height.")) }
-			page.setContentSize(width: width, height: height)
-		case "toggleFullScreen":
-			window.toggleFullScreen(nil)
 		case "bounds":
 			return reply(.value(Self.bounds(of: window)))
 		case "setBounds":
 			return reply(setBounds(window, args))
 		case "center":
 			window.center()
-		case "minimize":
-			window.miniaturize(nil)
-		case "restore":
-			if window.isMiniaturized { window.deminiaturize(nil) }
-		case "setAlwaysOnTop":
-			guard let on = args.bool("on") else { return reply(.invalid("setAlwaysOnTop needs on: true or false.")) }
-			window.level = on ? .floating : .normal
+		case "setMinimized", "setFullScreen", "setAlwaysOnTop", "setEdited":
+			guard let on = args.bool("on") else { return reply(.invalid("\(method) needs on: true or false.")) }
+			Self.set(method, on, page)
+		case "setFile":
+			return reply(setFile(window, args))
 		case "tabs":
-			return reply(.value(WindowTabs.group(of: page)))
-		case "setDocumentEdited":
-			guard let edited = args.bool("edited") else {
-				return reply(.invalid("setDocumentEdited needs edited: true or false."))
-			}
-			window.isDocumentEdited = edited
-		case "setRepresentedFile":
-			return reply(setRepresentedFile(window, args))
+			return reply(.value(WindowTabs.group(of: page).compactMap { id in
+				Host.shared.windows.first { $0.id == id }?.key
+			}))
+		case "mergeAllWindows":
+			if WindowTabs.disallowed { return reply(Self.tabsOff) }
+			window.makeKeyAndOrderFront(nil)
+			window.mergeAllWindows(nil)
 		case "find":
 			return find(in: page, args, reply)
 		case "print":
@@ -124,32 +134,33 @@ final class WindowsModule: NativeModule {
 		reply(.done)
 	}
 
-	/// Merges every window into one tab group, gathered around window `id`, else the
-	/// window the user is working in.
-	private func mergeAll(_ args: NativeArgs) -> NativeReply {
-		if WindowTabs.disallowed {
-			return .error(code: "disallowed", message: "The config's window.tabbing disallows tabs.")
+	/// Puts the window in the asked state; asking for the state it is in changes nothing,
+	/// which `toggleFullScreen` alone would not guarantee.
+	private static func set(_ method: String, _ on: Bool, _ page: PageWindow) {
+		let window = page.window
+		switch method {
+		case "setMinimized":
+			if on, !window.isMiniaturized { window.miniaturize(nil) }
+			if !on, window.isMiniaturized { window.deminiaturize(nil) }
+		case "setFullScreen":
+			if on != window.styleMask.contains(.fullScreen) { window.toggleFullScreen(nil) }
+		case "setAlwaysOnTop":
+			window.level = on ? .floating : .normal
+		default:
+			window.isDocumentEdited = on
 		}
-		var page = Host.shared.activeWindow
-		if let id = args.int("id") {
-			page = Host.shared.windows.first { $0.id == id }
-			if page == nil { return .error(code: "not-found", message: "No window has id \(id).") }
-		}
-		page?.window.makeKeyAndOrderFront(nil)
-		page?.window.mergeAllWindows(nil)
-		return .done
 	}
 
 	/// Puts the file's icon beside the title, which drags the file and Command-clicks to its
 	/// folders; a missing path clears it. The file must exist, as Finder shows it.
-	private func setRepresentedFile(_ window: NSWindow, _ args: NativeArgs) -> NativeReply {
+	private func setFile(_ window: NSWindow, _ args: NativeArgs) -> NativeReply {
 		guard let path = args.string("path") else {
 			window.representedURL = nil
 			return .done
 		}
 		let file = URL(fileURLWithPath: (path as NSString).expandingTildeInPath)
 		guard FileManager.default.fileExists(atPath: file.path) else {
-			return .error(code: "not-found", message: "No file at \(file.path).")
+			return .invalid("No file at \(file.path).")
 		}
 		window.representedURL = file
 		return .done
@@ -204,7 +215,7 @@ final class WindowsModule: NativeModule {
 		configuration.caseSensitive = args.bool("caseSensitive") ?? false
 		configuration.wraps = args.bool("wraps") ?? true
 		page.webView.find(text, configuration: configuration) { result in
-			reply(.value(["matchFound": result.matchFound]))
+			reply(.value(result.matchFound))
 		}
 	}
 
@@ -219,7 +230,7 @@ final class WindowsModule: NativeModule {
 	}
 
 	/// Prints the page to a PDF on the system's paper size, paginated, with no panel, and
-	/// answers the file's bytes as base64. The temporary file is removed either way.
+	/// answers the file's bytes. The temporary file is removed either way.
 	private func printToPDF(_ page: PageWindow, _ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
 		guard page.window.attachedSheet == nil else {
 			return reply(.error(code: "busy", message: "The window is already showing a sheet."))
@@ -242,17 +253,27 @@ final class WindowsModule: NativeModule {
 			guard saved, let data = try? Data(contentsOf: file) else {
 				return reply(.error(code: "failed", message: "The page could not be printed to PDF."))
 			}
-			reply(.value(data.base64EncodedString()))
+			reply(.bytes(data))
 		}
 	}
 
-	private func describe(_ page: PageWindow) -> [String: Any] {
-		[
-			"id": page.id,
-			"title": page.window.title,
+	private static func info(of page: PageWindow) -> [String: Any] {
+		let window = page.window
+		return [
+			"title": window.title,
 			"path": page.currentPath,
-			"focused": page.window.isKeyWindow,
+			"focused": window.isKeyWindow,
 			"main": page.main,
+			"minimized": window.isMiniaturized,
+			"fullScreen": window.styleMask.contains(.fullScreen),
+			"alwaysOnTop": window.level != .normal,
+			"edited": window.isDocumentEdited,
+			"file": window.representedURL?.path as Any? ?? NSNull(),
 		]
 	}
+}
+
+extension PageWindow {
+	/// The window's id as the string TypeScript stores and sends back.
+	var key: String { "\(id)" }
 }

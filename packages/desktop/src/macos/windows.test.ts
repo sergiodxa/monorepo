@@ -1,5 +1,5 @@
 /**
- * Tests for the windows wrappers: the message each sends and how replies map.
+ * Tests for the windows wrappers: the message each sends and how replies map to handles.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -23,12 +23,13 @@ const STUB: { native?: NativeStub } = {};
 afterEach(() => STUB.native?.restore());
 
 describe("windows", () => {
-	test("opens a window with its size and title and answers its id", async () => {
-		let native = stubNative({ "windows.open": { value: 2 } });
+	test("opens a window with its size and title and answers a handle with its id", async () => {
+		let native = stubNative({ "windows.open": { value: "a1" } });
 		STUB.native = native;
 		let result = await windows.open("/about", { width: 400, height: 300, title: "About" });
 
-		expect(isSuccess(result) && result.data).toBe(2);
+		expect(isSuccess(result) && result.data.id).toBe("a1");
+		expect(isSuccess(result) && result.data).toBeInstanceOf(windows.AppWindow);
 		expect(native.calls).toEqual([
 			{
 				module: "windows",
@@ -38,168 +39,224 @@ describe("windows", () => {
 		]);
 	});
 
-	test("lists the open windows and the current one", async () => {
-		let info = { id: 1, title: "Notes", path: "/", focused: true, main: true };
-		STUB.native = stubNative({
-			"windows.list": { value: [info] },
-			"windows.current": { value: 1 },
-		});
-		let listed = await windows.list();
-		let current = await windows.current();
-
-		expect(isSuccess(listed) && listed.data).toEqual([info]);
-		expect(isSuccess(current) && current.data).toBe(1);
-	});
-
-	test("sends the id with each per-window call", async () => {
-		let native = stubNative({
-			"windows.focus": {},
-			"windows.close": {},
-			"windows.setTitle": {},
-			"windows.setSize": {},
-			"windows.toggleFullScreen": {},
-		});
+	test("opens a window with its own title bar and vibrancy, behind the active app", async () => {
+		let native = stubNative({ "windows.open": { value: "a4" } });
 		STUB.native = native;
-		await windows.focus(3);
-		await windows.close(3);
-		await windows.setTitle(3, null);
-		await windows.setSize(3, { width: 500, height: 400 });
-		await windows.toggleFullScreen(3);
-
-		expect(native.calls.map(({ method, args }) => [method, args])).toEqual([
-			["focus", { id: 3 }],
-			["close", { id: 3 }],
-			["setTitle", { id: 3, title: null }],
-			["setSize", { id: 3, width: 500, height: 400 }],
-			["toggleFullScreen", { id: 3 }],
-		]);
-	});
-
-	test("opens a window with its own title bar and vibrancy", async () => {
-		let native = stubNative({ "windows.open": { value: 4 } });
-		STUB.native = native;
-		await windows.open("/panel", { titleBar: "hiddenInset", vibrancy: "sidebar" });
+		await windows.open("/panel", { titleBar: "hiddenInset", vibrancy: "sidebar", activate: false });
 
 		expect(native.calls[0]?.args).toEqual({
 			path: "/panel",
 			titleBar: "hiddenInset",
 			vibrancy: "sidebar",
+			activate: false,
 		});
 	});
 
 	test("opens a tab of the calling window or of a given one", async () => {
-		let native = stubNative({ "windows.open": { value: 5 } });
+		let native = stubNative({ "windows.open": { value: "a5" } });
 		STUB.native = native;
 		await windows.open("/notes/2", { tab: true });
-		await windows.open("/notes/3", { tab: 1, title: "Three" });
+		await windows.open("/notes/3", { tab: windows.get("a1"), title: "Three" });
 		await windows.open("/notes/4", { tab: false });
 
 		expect(native.calls.map((message) => message.args)).toEqual([
 			{ path: "/notes/2", tab: true },
-			{ path: "/notes/3", title: "Three", tabWith: 1 },
+			{ path: "/notes/3", title: "Three", tabWith: "a1" },
 			{ path: "/notes/4" },
 		]);
 	});
 
-	test("merges every window into tabs and lists a window's tab group", async () => {
+	test("lists the open windows and the current one as handles", async () => {
+		STUB.native = stubNative({
+			"windows.list": { value: ["a1", "a2"] },
+			"windows.current": { value: "a2" },
+		});
+		let listed = await windows.list();
+		let current = await windows.current();
+
+		expect(isSuccess(listed) && listed.data.map((win) => win.id)).toEqual(["a1", "a2"]);
+		expect(isSuccess(current) && current.data?.id).toBe("a2");
+	});
+
+	test("answers null for the current window when none is open", async () => {
+		STUB.native = stubNative({ "windows.current": { value: null } });
+		let current = await windows.current();
+
+		expect(isSuccess(current) && current.data).toBeNull();
+	});
+
+	test("gets a handle from a stored id without calling the host", async () => {
+		let native = stubNative({});
+		STUB.native = native;
+		let win = windows.get("a3");
+
+		expect(win.id).toBe("a3");
+		expect(native.calls).toEqual([]);
+	});
+
+	test("reads a window's state", async () => {
+		let info: windows.WindowInfo = {
+			title: "Notes",
+			path: "/",
+			focused: true,
+			main: true,
+			minimized: false,
+			fullScreen: false,
+			alwaysOnTop: false,
+			edited: true,
+			file: null,
+		};
+		let native = stubNative({ "windows.info": { value: info } });
+		STUB.native = native;
+		let result = await windows.get("a1").info();
+
+		expect(isSuccess(result) && result.data).toEqual(info);
+		expect(native.calls[0]?.args).toEqual({ id: "a1" });
+	});
+
+	test("sends the id with each call a handle makes", async () => {
 		let native = stubNative({
-			"windows.mergeAll": {},
-			"windows.tabs": { value: [1, 3, 2] },
+			"windows.navigate": {},
+			"windows.reload": {},
+			"windows.focus": {},
+			"windows.close": {},
+			"windows.setTitle": {},
+			"windows.setFullScreen": {},
+			"windows.setMinimized": {},
+			"windows.setAlwaysOnTop": {},
+			"windows.setEdited": {},
+			"windows.setFile": {},
+			"windows.center": {},
+			"windows.mergeAllWindows": {},
 		});
 		STUB.native = native;
-		await windows.mergeAll();
-		await windows.mergeAll(3);
-		let group = await windows.tabs(3);
+		let win = windows.get("a3");
+		await win.navigate("/notes/7");
+		await win.reload();
+		await win.focus();
+		await win.close();
+		await win.setTitle(null);
+		await win.setFullScreen(true);
+		await win.setMinimized(false);
+		await win.setAlwaysOnTop(true);
+		await win.setEdited(true);
+		await win.setFile("/Users/me/Notes/today.md");
+		await win.setFile(null);
+		await win.center();
+		await win.mergeAllWindows();
 
-		expect(isSuccess(group) && group.data).toEqual([1, 3, 2]);
 		expect(native.calls.map(({ method, args }) => [method, args])).toEqual([
-			["mergeAll", {}],
-			["mergeAll", { id: 3 }],
-			["tabs", { id: 3 }],
+			["navigate", { id: "a3", path: "/notes/7" }],
+			["reload", { id: "a3" }],
+			["focus", { id: "a3" }],
+			["close", { id: "a3" }],
+			["setTitle", { id: "a3", title: null }],
+			["setFullScreen", { id: "a3", on: true }],
+			["setMinimized", { id: "a3", on: false }],
+			["setAlwaysOnTop", { id: "a3", on: true }],
+			["setEdited", { id: "a3", on: true }],
+			["setFile", { id: "a3", path: "/Users/me/Notes/today.md" }],
+			["setFile", { id: "a3", path: null }],
+			["center", { id: "a3" }],
+			["mergeAllWindows", { id: "a3" }],
 		]);
 	});
 
-	test("maps a tab the config disallows to disallowed", async () => {
-		STUB.native = stubNative({ "windows.open": { error: { code: "disallowed" } } });
-		let result = await windows.open("/", { tab: true });
-
-		expect(isFailure(result) && result.error.code).toBe("disallowed");
-	});
-
-	test("reads the bounds and sends geometry and state changes", async () => {
+	test("reads and changes the bounds", async () => {
 		let frame = { x: 10, y: 40, width: 800, height: 600 };
-		let native = stubNative({
-			"windows.bounds": { value: frame },
-			"windows.setBounds": {},
-			"windows.center": {},
-			"windows.minimize": {},
-			"windows.restore": {},
-			"windows.setAlwaysOnTop": {},
-		});
+		let native = stubNative({ "windows.bounds": { value: frame }, "windows.setBounds": {} });
 		STUB.native = native;
-		let read = await windows.bounds(2);
-		await windows.setBounds(2, { width: 900 });
-		await windows.setPosition(2, { x: 0, y: 25 });
-		await windows.center(2);
-		await windows.minimize(2);
-		await windows.restore(2);
-		await windows.setAlwaysOnTop(2, true);
+		let win = windows.get("a2");
+		let read = await win.bounds();
+		await win.setBounds({ x: 0, y: 25, width: 900 });
 
 		expect(isSuccess(read) && read.data).toEqual(frame);
-		expect(native.calls.map(({ method, args }) => [method, args])).toEqual([
-			["bounds", { id: 2 }],
-			["setBounds", { id: 2, width: 900 }],
-			["setBounds", { id: 2, x: 0, y: 25 }],
-			["center", { id: 2 }],
-			["minimize", { id: 2 }],
-			["restore", { id: 2 }],
-			["setAlwaysOnTop", { id: 2, on: true }],
-		]);
+		expect(native.calls[1]?.args).toEqual({ id: "a2", x: 0, y: 25, width: 900 });
 	});
 
-	test("finds text in the page with its options", async () => {
-		let native = stubNative({ "windows.find": { value: { matchFound: true } } });
-		STUB.native = native;
-		let result = await windows.find(1, "invoice", { backwards: true, caseSensitive: true });
+	test("lists a window's tab group as handles", async () => {
+		STUB.native = stubNative({ "windows.tabs": { value: ["a1", "a3", "a2"] } });
+		let group = await windows.get("a3").tabs();
 
-		expect(isSuccess(result) && result.data).toEqual({ matchFound: true });
+		expect(isSuccess(group) && group.data.map((win) => win.id)).toEqual(["a1", "a3", "a2"]);
+	});
+
+	test("maps a tab the config disallows to unavailable", async () => {
+		STUB.native = stubNative({ "windows.open": { error: { code: "unavailable" } } });
+		let result = await windows.open("/", { tab: true });
+
+		expect(isFailure(result) && result.error.code).toBe("unavailable");
+	});
+
+	test("finds text in the page and answers whether it matched", async () => {
+		let native = stubNative({ "windows.find": { value: true } });
+		STUB.native = native;
+		let result = await windows.get("a1").find("invoice", { backwards: true, caseSensitive: true });
+
+		expect(isSuccess(result) && result.data).toBe(true);
 		expect(native.calls[0]?.args).toEqual({
-			id: 1,
+			id: "a1",
 			text: "invoice",
 			backwards: true,
 			caseSensitive: true,
 		});
 	});
 
-	test("prints and answers a PDF as base64", async () => {
+	test("prints and answers a PDF as bytes", async () => {
 		let native = stubNative({
 			"windows.print": { value: false },
 			"windows.printToPDF": { value: "JVBERi0=" },
 		});
 		STUB.native = native;
-		let printed = await windows.print(1);
-		let pdf = await windows.printToPDF(1, { landscape: true });
+		let win = windows.get("a1");
+		let printed = await win.print();
+		let pdf = await win.printToPDF({ landscape: true });
 
 		expect(isSuccess(printed) && printed.data).toBe(false);
-		expect(isSuccess(pdf) && pdf.data).toBe("JVBERi0=");
-		expect(native.calls[1]?.args).toEqual({ id: 1, landscape: true });
+		expect(isSuccess(pdf) && [...pdf.data]).toEqual([0x25, 0x50, 0x44, 0x46, 0x2d]);
+		expect(native.calls[1]?.args).toEqual({ id: "a1", landscape: true });
 	});
 
 	test("answers busy while the window shows a sheet", async () => {
 		STUB.native = stubNative({ "windows.print": { error: { code: "busy" } } });
-		let result = await windows.print(1);
+		let result = await windows.get("a1").print();
 
 		expect(isFailure(result) && result.error.code).toBe("busy");
 	});
 
-	test("delivers window state events", async () => {
-		let seen: DesktopEvents["window"][] = [];
-		let stop = on("window", (detail) => seen.push(detail));
+	test("answers not-found for a closed window", async () => {
+		STUB.native = stubNative({ "windows.focus": { error: { code: "not-found" } } });
+		let result = await windows.get("gone").focus();
+
+		expect(isFailure(result) && result.error.code).toBe("not-found");
+	});
+
+	test("delivers only its own window's state to a handle's listener", async () => {
+		let seen: string[] = [];
+		let win = windows.get("1");
+		let stop = win.on("resize", () => seen.push("resize"));
+		let closed = win.on("close", () => seen.push("close"), { once: true });
+		sendEvent("window", { id: 2, state: "resize" });
+		sendEvent("window", { id: 1, state: "focus" });
 		sendEvent("window", { id: 1, state: "resize" });
+		sendEvent("window", { id: 1, state: "close" });
+		sendEvent("window", { id: 1, state: "close" });
 		await Promise.resolve();
 		stop();
+		closed();
 
-		expect(seen).toEqual([{ id: 1, state: "resize" }]);
+		expect(seen).toEqual(["resize", "close"]);
+	});
+
+	test("stops a handle's listener when its signal aborts", async () => {
+		let seen: string[] = [];
+		let controller = new AbortController();
+		windows.get("1").on("move", () => seen.push("move"), { signal: controller.signal });
+		controller.abort();
+		sendEvent("window", { id: 1, state: "move" });
+		await Promise.resolve();
+
+		expect(seen).toEqual([]);
 	});
 
 	test("delivers files dropped on a marked element with their paths and context", async () => {
@@ -218,26 +275,5 @@ describe("windows", () => {
 		stop();
 
 		expect(seen).toEqual([drop]);
-	});
-
-	test("marks unsaved changes and sets the proxy icon's file", async () => {
-		let native = stubNative({ "windows.setDocumentEdited": {}, "windows.setRepresentedFile": {} });
-		STUB.native = native;
-		await windows.setDocumentEdited(2, true);
-		await windows.setRepresentedFile(2, "/Users/me/Notes/today.md");
-		await windows.setRepresentedFile(2, null);
-
-		expect(native.calls.map(({ method, args }) => [method, args])).toEqual([
-			["setDocumentEdited", { id: 2, edited: true }],
-			["setRepresentedFile", { id: 2, path: "/Users/me/Notes/today.md" }],
-			["setRepresentedFile", { id: 2, path: null }],
-		]);
-	});
-
-	test("answers not-found for a closed window", async () => {
-		STUB.native = stubNative({ "windows.focus": { error: { code: "not-found" } } });
-		let result = await windows.focus(9);
-
-		expect(isFailure(result) && result.error.code).toBe("not-found");
 	});
 });
