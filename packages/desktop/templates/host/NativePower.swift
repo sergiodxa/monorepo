@@ -112,13 +112,15 @@ final class PowerModule: NativeModule {
 		return session["CGSSessionScreenIsLocked"] as? Bool ?? false
 	}
 
+	/// The thermal state's name; a state newer than this host reads as `critical`, so an app
+	/// that throttles on pressure keeps throttling.
 	static func thermalName(_ state: ProcessInfo.ThermalState) -> String {
 		switch state {
 		case .nominal: return "nominal"
 		case .fair: return "fair"
 		case .serious: return "serious"
 		case .critical: return "critical"
-		@unknown default: return "nominal"
+		@unknown default: return "critical"
 		}
 	}
 
