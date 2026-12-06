@@ -37,7 +37,10 @@ export interface Point {
 	y: number;
 }
 
-/** The analyzed image's upright size in pixels, to turn a `Box` or `Point` into pixels. */
+/**
+ * The original image's upright size in pixels, so `box.x * width` is a pixel of the file
+ * even when an image over 8192 pixels was analyzed scaled down.
+ */
 export interface ImageSize {
 	width: number;
 	height: number;

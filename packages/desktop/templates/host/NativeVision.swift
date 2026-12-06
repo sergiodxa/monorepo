@@ -22,11 +22,11 @@ final class VisionModule: NativeModule {
 		let job = VisionJob()
 		NativeCancellation.track(args) { job.cancel() }
 		DispatchQueue.global(qos: .userInitiated).async {
-			guard let image = NativeImage.load(args) else {
+			guard let loaded = NativeImage.loadSized(args) else {
 				return reply(.invalid("\(method) needs an image as bytes or a path to an image file."))
 			}
 			do {
-				let answer = try Self.run(method, image: image, args: args, job: job)
+				let answer = try Self.run(method, image: loaded, args: args, job: job)
 				reply(job.isCancelled ? .aborted("vision.\(method) was aborted.") : answer)
 			} catch {
 				reply(
@@ -38,9 +38,9 @@ final class VisionModule: NativeModule {
 	}
 
 	nonisolated private static func run(
-		_ method: String, image: CGImage, args: NativeArgs, job: VisionJob
+		_ method: String, image: NativeImage.Loaded, args: NativeArgs, job: VisionJob
 	) throws -> NativeReply {
-		let handler = VNImageRequestHandler(cgImage: image, options: [:])
+		let handler = VNImageRequestHandler(cgImage: image.image, options: [:])
 		switch method {
 		case "detectText":
 			let request = textRequest(args)
@@ -70,7 +70,7 @@ final class VisionModule: NativeModule {
 	/// Every detection `args` names (`text`, `barcodes`, `faces`, `labels`, each with its
 	/// options as an object) run in one `perform`, so the image is read once for all of them.
 	nonisolated private static func analyze(
-		_ image: CGImage, handler: VNImageRequestHandler, args: NativeArgs, job: VisionJob
+		_ image: NativeImage.Loaded, handler: VNImageRequestHandler, args: NativeArgs, job: VisionJob
 	) throws -> NativeReply {
 		let textOptions = args.object("text")
 		let labelOptions = args.object("labels")
@@ -217,8 +217,8 @@ final class VisionModule: NativeModule {
 		return CGRect(x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1)
 	}
 
-	/// What a detection answers: its lists beside the analyzed image's pixel size.
-	nonisolated private static func detection(_ image: CGImage, _ parts: [String: Any]) -> NativeReply {
+	/// What a detection answers: its lists beside the source image's upright pixel size.
+	nonisolated private static func detection(_ image: NativeImage.Loaded, _ parts: [String: Any]) -> NativeReply {
 		.value(parts.merging(["width": image.width, "height": image.height]) { part, _ in part })
 	}
 

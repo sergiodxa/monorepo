@@ -11,30 +11,60 @@ import AppKit
 import ImageIO
 
 enum NativeImage {
+	/// A decoded image and its source's upright size in pixels. The size differs from the
+	/// image's own when a source over 8192 pixels was scaled to fit, so a fraction of the
+	/// image maps back to the source's pixels.
+	struct Loaded {
+		let image: CGImage
+		let width: Int
+		let height: Int
+	}
+
 	/// The image in `args`: `image` as base64 bytes of any format ImageIO reads, or `path`
 	/// as a file, with a leading `~` expanded. `nil` when neither decodes.
 	nonisolated static func load(_ args: NativeArgs) -> CGImage? {
+		loadSized(args)?.image
+	}
+
+	/// The image in `args`, as `load` reads it, with its source's upright pixel size.
+	nonisolated static func loadSized(_ args: NativeArgs) -> Loaded? {
 		if let base64 = args.string("image") {
 			let trimmed = base64.split(separator: ",", maxSplits: 1).last.map(String.init) ?? base64
 			guard let data = Data(base64Encoded: trimmed, options: .ignoreUnknownCharacters) else { return nil }
-			return decode(data)
+			return decodeSized(data)
 		}
 		if let path = args.string("path"), let data = try? Data(contentsOf: expandedFileURL(path)) {
-			return decode(data)
+			return decodeSized(data)
 		}
 		return nil
 	}
 
 	/// The first frame of `data`, upright, as ImageIO decodes it.
 	nonisolated static func decode(_ data: Data) -> CGImage? {
+		decodeSized(data)?.image
+	}
+
+	/// The first frame of `data`, upright and at most 8192 pixels on its long side, with the
+	/// frame's full upright size: EXIF orientations 5 to 8 swap its stored width and height.
+	nonisolated static func decodeSized(_ data: Data) -> Loaded? {
 		guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
 		let options: [CFString: Any] = [
 			kCGImageSourceCreateThumbnailFromImageAlways: true,
 			kCGImageSourceCreateThumbnailWithTransform: true,
 			kCGImageSourceThumbnailMaxPixelSize: 8192,
 		]
-		return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
-			?? CGImageSourceCreateImageAtIndex(source, 0, nil)
+		guard
+			let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+				?? CGImageSourceCreateImageAtIndex(source, 0, nil)
+		else { return nil }
+		let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] ?? [:]
+		guard let width = (properties[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue,
+			let height = (properties[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue
+		else { return Loaded(image: image, width: image.width, height: image.height) }
+		let orientation = (properties[kCGImagePropertyOrientation] as? NSNumber)?.intValue ?? 1
+		return orientation >= 5
+			? Loaded(image: image, width: height, height: width)
+			: Loaded(image: image, width: width, height: height)
 	}
 
 	/// `image` as base64 PNG.
