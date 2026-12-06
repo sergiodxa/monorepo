@@ -275,7 +275,9 @@
       "dependencies": {
         "@sdxc/crypto": "workspace:*",
         "@sdxc/desktop": "workspace:*",
+        "@sdxc/i18n": "workspace:*",
         "@sdxc/lazy-route": "workspace:*",
+        "@sdxc/messageformat": "workspace:*",
         "@sdxc/result": "workspace:*",
         "@sdxc/u": "workspace:*",
         "@sdxc/ui": "workspace:*",
@@ -1095,6 +1097,7 @@
       "dependencies": {
         "@sdxc/cli": "workspace:*",
         "@sdxc/data-table-d1": "workspace:*",
+        "@sdxc/duration": "workspace:*",
         "@sdxc/result": "workspace:*",
         "@sdxc/uuid": "workspace:*",
         "oxc-parser": "^0.154.0",
