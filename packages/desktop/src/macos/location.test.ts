@@ -7,7 +7,7 @@
  */
 
 import { isFailure, isSuccess } from "@sdxc/result";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import type { NativeStub } from "../test.js";
 
@@ -21,7 +21,10 @@ import * as location from "./location.js";
 /** The stub each test installs, removed after it. */
 const STUB: { native?: NativeStub } = {};
 
-afterEach(() => STUB.native?.restore());
+afterEach(() => {
+	STUB.native?.restore();
+	vi.restoreAllMocks();
+});
 
 /** A position as Swift sends it. */
 const POSITION: Position = {
@@ -130,6 +133,30 @@ describe("location.watch", () => {
 
 		expect(seen).toEqual([POSITION, MOVED]);
 		expect(native.calls.filter((message) => message.method === "cancel")).toHaveLength(1);
+	});
+
+	test("ends on its signal where the WebKit lacks AbortSignal.any", async () => {
+		vi.spyOn(AbortSignal, "any").mockImplementation(() => {
+			throw new TypeError("not a function");
+		});
+		let controller = new AbortController();
+		let native = stubNative({ "location.watch": {}, "location.cancel": {} });
+		STUB.native = native;
+		let positions = await location.watch({ signal: controller.signal });
+		if (!isSuccess(positions)) throw new Error("watch failed to start");
+		let id = argOf(native, 0, "id");
+		sendEvent("location", { id, position: POSITION });
+		await new Promise((resolve) => setTimeout(resolve));
+		controller.abort();
+		let seen: Position[] = [];
+		for await (let position of positions.data) seen.push(position);
+
+		expect(seen).toEqual([POSITION]);
+		expect(native.calls[1]).toEqual({
+			module: "location",
+			method: "cancel",
+			args: { callId: argOf(native, 0, "callId") },
+		});
 	});
 
 	test("throws the failure that ended the watch, such as losing permission", async () => {

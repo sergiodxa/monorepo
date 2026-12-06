@@ -104,7 +104,7 @@ export async function watch(
 ): Promise<Result<AsyncIterable<Position>, NativeError>> {
 	let { signal, ...rest } = options;
 	let finished = new AbortController();
-	let stop = signal === undefined ? finished.signal : AbortSignal.any([signal, finished.signal]);
+	let stop = followSignal(finished, signal);
 	let id = generateUUID();
 	let inbox: Inbox = { positions: [], ended: false, error: null, wake: null };
 	let close = () => {
@@ -128,6 +128,19 @@ export async function watch(
 		return started;
 	}
 	return success(drain(inbox, () => finished.abort()));
+}
+
+/**
+ * Aborts `controller` when `signal` does, at once when it already has, and answers the
+ * controller's signal; built from listeners so it runs on the WebKit of every supported macOS.
+ */
+function followSignal(controller: AbortController, signal: AbortSignal | undefined): AbortSignal {
+	if (signal?.aborted) controller.abort(signal.reason);
+	signal?.addEventListener("abort", () => controller.abort(signal.reason), {
+		once: true,
+		signal: controller.signal,
+	});
+	return controller.signal;
 }
 
 /**
