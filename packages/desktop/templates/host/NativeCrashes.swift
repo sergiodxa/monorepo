@@ -181,7 +181,7 @@ enum CrashReporter {
 	}
 
 	/// A web content process ended; `window` is `nil` for the server view's.
-	static func reportProcessExit(window: Int?) {
+	static func reportProcessExit(window: String?) {
 		var detail: [String: Any] = [
 			"kind": window == nil ? "server-process" : "page-process",
 			"message": window == nil

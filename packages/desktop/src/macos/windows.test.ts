@@ -233,14 +233,14 @@ describe("windows", () => {
 
 	test("delivers only its own window's state to a handle's listener", async () => {
 		let seen: string[] = [];
-		let win = windows.get("1");
+		let win = windows.get("w1");
 		let stop = win.on("resize", () => seen.push("resize"));
 		let closed = win.on("close", () => seen.push("close"), { once: true });
-		sendEvent("window", { id: 2, state: "resize" });
-		sendEvent("window", { id: 1, state: "focus" });
-		sendEvent("window", { id: 1, state: "resize" });
-		sendEvent("window", { id: 1, state: "close" });
-		sendEvent("window", { id: 1, state: "close" });
+		sendEvent("window", { id: "w2", state: "resize" });
+		sendEvent("window", { id: "w1", state: "focus" });
+		sendEvent("window", { id: "w1", state: "resize" });
+		sendEvent("window", { id: "w1", state: "close" });
+		sendEvent("window", { id: "w1", state: "close" });
 		await Promise.resolve();
 		stop();
 		closed();
@@ -251,9 +251,9 @@ describe("windows", () => {
 	test("stops a handle's listener when its signal aborts", async () => {
 		let seen: string[] = [];
 		let controller = new AbortController();
-		windows.get("1").on("move", () => seen.push("move"), { signal: controller.signal });
+		windows.get("w1").on("move", () => seen.push("move"), { signal: controller.signal });
 		controller.abort();
-		sendEvent("window", { id: 1, state: "move" });
+		sendEvent("window", { id: "w1", state: "move" });
 		await Promise.resolve();
 
 		expect(seen).toEqual([]);
@@ -263,7 +263,7 @@ describe("windows", () => {
 		let seen: DesktopEvents["drop"][] = [];
 		let stop = on("drop", (detail) => seen.push(detail));
 		let drop: DesktopEvents["drop"] = {
-			window: 2,
+			window: "w2",
 			paths: ["/Users/me/a.md", "/Users/me/b.txt"],
 			target: "notes",
 			context: null,

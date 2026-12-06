@@ -36,13 +36,13 @@ export interface CrashReport {
  */
 export type CrashEvent =
 	| { kind: "native"; message: string; report: CrashReport }
-	| { kind: "page-process"; message: string; window: number }
+	| { kind: "page-process"; message: string; window: string }
 	| { kind: "server-process"; message: string }
 	| {
 			kind: "script";
 			message: string;
 			process: "page" | "server";
-			window?: number;
+			window?: string;
 			source?: string;
 			line?: number;
 			column?: number;

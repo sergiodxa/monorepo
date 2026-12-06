@@ -47,7 +47,7 @@ enum WindowTabs {
 
 	/// The ids of the windows in `page`'s tab group, in tab order; a window with no tabs
 	/// is a group of one.
-	static func group(of page: PageWindow) -> [Int] {
+	static func group(of page: PageWindow) -> [String] {
 		let members = page.window.tabbedWindows ?? [page.window]
 		return members.compactMap { window in
 			Host.shared.windows.first { $0.window === window }?.id

@@ -38,17 +38,17 @@ export interface UserActivity {
 }
 
 /**
- * Makes `activity` window `id`'s current activity, replacing any it had; it is current
- * whenever the window is key. Fails with `undeclared` for a type missing from the config's
+ * Makes `activity` the current one of window `id`, an `AppWindow`'s id, replacing any it
+ * had; it is current whenever the window is key. Fails with `undeclared` for a type missing from the config's
  * `activities`, `invalid` for a bad path or url, `not-found` for a closed window.
  *
- * @example await activity.set(id, { type: "com.example.notes.note", title: note.title, path: `/notes/${note.id}` });
+ * @example await activity.set(win.id, { type: "com.example.notes.note", title: note.title, path: `/notes/${note.id}` });
  */
-export async function set(id: number, activity: UserActivity): Promise<Result<void, NativeError>> {
+export async function set(id: string, activity: UserActivity): Promise<Result<void, NativeError>> {
 	return call("activity", "set", { id, ...activity });
 }
 
 /** Ends window `id`'s activity, so Handoff and search stop offering it. */
-export async function clear(id: number): Promise<Result<void, NativeError>> {
+export async function clear(id: string): Promise<Result<void, NativeError>> {
 	return call("activity", "clear", { id });
 }

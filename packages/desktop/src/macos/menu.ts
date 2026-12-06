@@ -71,7 +71,7 @@ export interface PopupOptions {
 	/** CSS pixels from the top edge of the window's page, as `MouseEvent.clientY` measures. */
 	y: number;
 	/** The window to open over; the calling page's window, else the active one, when omitted. */
-	window?: number;
+	window?: string;
 }
 
 /** What the person picked from a `popup()` menu. */
@@ -87,7 +87,7 @@ export interface PopupChoice {
  * `not-found` for an undeclared menu name or window id.
  *
  * @example let chosen = await menu.popup("note", { x: event.clientX, y: event.clientY });
- * @example await menu.popup([{ type: "command", command: "pin" }], { x: 10, y: 10, window: 2 });
+ * @example await menu.popup([{ type: "command", command: "pin" }], { x: 10, y: 10, window: win.id });
  */
 export async function popup(
 	items: MenuItemSpec[] | string,

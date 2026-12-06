@@ -87,7 +87,7 @@ final class MenuModule: NativeModule {
 			return reply(.invalid("x and y must be numbers."))
 		}
 		let page: PageWindow?
-		if let id = args.int("window") {
+		if let id = args.string("window") {
 			page = Host.shared.windows.first { $0.id == id }
 			guard page != nil else { return reply(.error(code: "not-found", message: "No window has id \(id).")) }
 		} else {

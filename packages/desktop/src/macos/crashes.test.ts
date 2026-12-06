@@ -54,7 +54,12 @@ describe("crashes", () => {
 		let seen: unknown[] = [];
 		let stop = on("crash", (detail) => seen.push(detail.kind));
 		sendEvent("crash", { kind: "native", message: REPORT.reason, report: REPORT });
-		sendEvent("crash", { kind: "script", process: "page", window: 1, message: "x is undefined" });
+		sendEvent("crash", {
+			kind: "script",
+			process: "page",
+			window: "w1",
+			message: "x is undefined",
+		});
 		await Promise.resolve();
 		stop();
 

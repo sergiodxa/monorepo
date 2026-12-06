@@ -27,21 +27,21 @@ describe("activity", () => {
 	test("set sends the window id with the activity, and clear only the id", async () => {
 		let native = stubNative({ "activity.set": {}, "activity.clear": {} });
 		STUB.native = native;
-		let set = await activity.set(2, {
+		let set = await activity.set("w2", {
 			type: "com.example.notes.note",
 			title: "Groceries",
 			path: "/notes/7",
 			keywords: ["shopping"],
 			searchable: true,
 		});
-		await activity.clear(2);
+		await activity.clear("w2");
 
 		expect(isSuccess(set)).toBe(true);
 		expect(native.calls.map(({ method, args }) => [method, args])).toEqual([
 			[
 				"set",
 				{
-					id: 2,
+					id: "w2",
 					type: "com.example.notes.note",
 					title: "Groceries",
 					path: "/notes/7",
@@ -49,13 +49,13 @@ describe("activity", () => {
 					searchable: true,
 				},
 			],
-			["clear", { id: 2 }],
+			["clear", { id: "w2" }],
 		]);
 	});
 
 	test("set maps a type missing from the config to undeclared", async () => {
 		STUB.native = stubNative({ "activity.set": { error: { code: "undeclared" } } });
-		let result = await activity.set(1, { type: "com.example.other", title: "x", path: "/" });
+		let result = await activity.set("w1", { type: "com.example.other", title: "x", path: "/" });
 
 		expect(isFailure(result) && result.error.code).toBe("undeclared");
 	});

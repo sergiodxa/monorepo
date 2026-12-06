@@ -15,7 +15,7 @@ final class ActivityModule: NativeModule {
 
 	func call(_ method: String, _ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
 		guard method == "set" || method == "clear" else { return reply(.unknown(name, method)) }
-		guard let id = args.int("id") else { return reply(.invalid("\(method) needs a window id.")) }
+		guard let id = args.string("id") else { return reply(.invalid("\(method) needs a window id.")) }
 		guard let page = Host.shared.windows.first(where: { $0.id == id }) else {
 			return reply(.error(code: "not-found", message: "No window has id \(id)."))
 		}

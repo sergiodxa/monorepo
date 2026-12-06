@@ -25,9 +25,9 @@ final class WindowsModule: NativeModule {
 		case "open":
 			reply(open(args))
 		case "list":
-			reply(.value(Host.shared.windows.map(\.key)))
+			reply(.value(Host.shared.windows.map(\.id)))
 		case "current":
-			reply(.value((Host.shared.caller ?? Host.shared.activeWindow)?.key))
+			reply(.value((Host.shared.caller ?? Host.shared.activeWindow)?.id))
 		case _ where Self.perWindow.contains(method):
 			guard let id = args.string("id") else { return reply(.invalid("\(method) needs a window id.")) }
 			guard let page = Self.window(id) else { return reply(Self.closed(id)) }
@@ -39,7 +39,7 @@ final class WindowsModule: NativeModule {
 
 	/// The open window `id` names.
 	private static func window(_ id: String) -> PageWindow? {
-		Host.shared.windows.first { $0.key == id }
+		Host.shared.windows.first { $0.id == id }
 	}
 
 	private static func closed(_ id: String) -> NativeReply {
@@ -77,7 +77,7 @@ final class WindowsModule: NativeModule {
 		if let width, let height { page.setContentSize(width: width, height: height) }
 		if let title = args.string("title") { page.fixedTitle = title }
 		if args.bool("activate") ?? true { NSApp.activate() }
-		return .value(page.key)
+		return .value(page.id)
 	}
 
 	private func apply(
@@ -117,9 +117,7 @@ final class WindowsModule: NativeModule {
 		case "setFile":
 			return reply(setFile(window, args))
 		case "tabs":
-			return reply(.value(WindowTabs.group(of: page).compactMap { id in
-				Host.shared.windows.first { $0.id == id }?.key
-			}))
+			return reply(.value(WindowTabs.group(of: page)))
 		case "mergeAllWindows":
 			if WindowTabs.disallowed { return reply(Self.tabsOff) }
 			window.makeKeyAndOrderFront(nil)
@@ -271,9 +269,4 @@ final class WindowsModule: NativeModule {
 			"file": window.representedURL?.path as Any? ?? NSNull(),
 		]
 	}
-}
-
-extension PageWindow {
-	/// The window's id as the string TypeScript stores and sends back.
-	var key: String { "\(id)" }
 }

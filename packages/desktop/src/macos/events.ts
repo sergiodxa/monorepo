@@ -58,7 +58,7 @@ export interface DesktopEvents {
 	 * `data-desktop-context`, and `x`/`y` the drop point in the page's CSS pixels.
 	 */
 	drop: {
-		window: number;
+		window: string;
 		paths: string[];
 		target: string;
 		context: string | null;
@@ -113,7 +113,7 @@ export interface DesktopEvents {
 	 * window holds still, at the end of a live resize or 250ms after the last change.
 	 */
 	window: {
-		id: number;
+		id: string;
 		state: "focus" | "blur" | "close" | "resize" | "move" | "minimize" | "restore" | "fullscreen";
 	};
 	/** A display was connected, removed, rearranged or changed resolution. */

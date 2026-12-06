@@ -238,7 +238,7 @@ export class AppWindow {
 		let stop = onEvent(
 			"window",
 			(detail) => {
-				if (String(detail.id) !== this.id || detail.state !== state) return;
+				if (detail.id !== this.id || detail.state !== state) return;
 				if (options.once) stop();
 				listener();
 			},

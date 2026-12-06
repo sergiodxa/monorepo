@@ -12,11 +12,8 @@ import WebKit
 
 @MainActor
 final class PageWindow: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate, NSWindowDelegate {
-	/// The next window's `id`. Ids count up from 1 and are never reused in one run.
-	private static var nextID = 1
-
-	/// Stable for the life of the window, so TypeScript can name it in `windows.*` calls.
-	let id: Int
+	/// Opaque and unique, so TypeScript can store it and name the window in later calls.
+	let id = UUID().uuidString.lowercased()
 	let window: NSWindow
 	let webView: WKWebView
 	let main: Bool
@@ -43,8 +40,6 @@ final class PageWindow: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
 	init(path: String, main: Bool, style: WindowStyle = .configured, tabWith: PageWindow? = nil) {
 		self.path = path
 		self.main = main
-		id = PageWindow.nextID
-		PageWindow.nextID += 1
 		let spec = appConfig?.window
 		webView = WKWebView(frame: .zero, configuration: Host.shared.pageConfiguration())
 		window = NSWindow(

@@ -73,9 +73,9 @@ describe("menu", () => {
 		let native = stubNative({ "menu.popup": { value: { command: null } } });
 		STUB.restore = () => native.restore();
 		let items = [{ type: "command" as const, command: "pin" }, { type: "separator" as const }];
-		let result = await menu.popup(items, { x: 1, y: 2, window: 3 });
+		let result = await menu.popup(items, { x: 1, y: 2, window: "w3" });
 
 		expect(isSuccess(result) && result.data).toEqual({ command: null });
-		expect(native.calls[0]?.args).toEqual({ items, x: 1, y: 2, window: 3 });
+		expect(native.calls[0]?.args).toEqual({ items, x: 1, y: 2, window: "w3" });
 	});
 });
