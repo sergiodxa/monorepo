@@ -66,7 +66,7 @@ final class ServicesProvider: NSObject {
 			Host.shared.emit("service", detail)
 			return
 		}
-		detail["timeout"] = Int(Self.timeout * 1000)
+		detail["deadline"] = (Date().timeIntervalSince1970 + Self.timeout) * 1000
 		var answer: NativeArgs?
 		var answered = false
 		requests.send("service", detail, timeout: Self.timeout) { args in

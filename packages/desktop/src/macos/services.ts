@@ -1,13 +1,14 @@
 /**
- * The `services` native module: `define()` declares the entries an app adds to every app's
- * Services menu, `createService()` types each handler, and `createServices()` maps them and
- * answers each run, writing a returned text back over the other app's selection.
+ * The `services` native module: a catalog of the entries an app adds to every app's
+ * Services menu, one handler per service, and a runner that answers every run through
+ * middleware and the service's handler, writing returned text over the other app's selection.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
 import type { Result } from "@sdxc/result";
+import type { ContextEntries, ContextEntry, ContextValue } from "remix/router";
 
 import { failure, isFailure, success, wrap } from "@sdxc/result";
 
@@ -16,25 +17,20 @@ import type { ServiceDataType, ServiceSpec } from "../config.js";
 import { call } from "./call.js";
 import { on } from "./events.js";
 
-/**
- * A key from `createContextKey()` in `remix/router`, so one key publishes a value to routes
- * and to service runs alike.
- */
-export interface ContextKey<Value> {
-	defaultValue?: Value;
+/** A service run, as the `service` event carries it to every listener. */
+export interface ServiceRequest {
+	/** Names this run in the reply the runner sends. */
+	id: string;
+	/** The service's key in the catalog. */
+	service: string;
+	/** Whether the other app waits for a reply, because the service has return types. */
+	returns: boolean;
+	/** When the host stops waiting, in milliseconds since the epoch, for a run that returns. */
+	deadline?: number;
+	text?: string;
+	urls?: string[];
+	files?: string[];
 }
-
-/** A declared service, named after the key `define()` filed it under. */
-export type Service<Name extends string = string, Spec extends ServiceSpec = ServiceSpec> = Spec & {
-	name: Name;
-};
-
-/** The catalog `define()` answers: every entry named after its key, ready for `config.services`. */
-export type ServiceCatalog<
-	Specs extends Record<string, ServiceSpec> = Record<string, ServiceSpec>,
-> = {
-	[Name in keyof Specs & string]: Service<Name, Specs[Name]>;
-};
 
 /** The selection fields each send type fills. */
 interface SelectionFields {
@@ -63,222 +59,263 @@ type IsUnion<Type, All = Type> = Type extends unknown
  * The selection a service receives: a service with one send type always gets that field,
  * one with several gets whichever the other app's selection held.
  */
-export type ServiceSelection<Spec extends ServiceSpec> =
-	true extends IsUnion<Spec["sendTypes"][number]>
-		? Partial<Pick<SelectionFields, SelectionKey<Spec["sendTypes"][number]>>>
-		: Pick<SelectionFields, SelectionKey<Spec["sendTypes"][number]>>;
+export type ServiceSelection<Definition extends ServiceSpec> =
+	true extends IsUnion<Definition["sendTypes"][number]>
+		? Partial<Pick<SelectionFields, SelectionKey<Definition["sendTypes"][number]>>>
+		: Pick<SelectionFields, SelectionKey<Definition["sendTypes"][number]>>;
 
-/** What a handler answers: the replacement text for a service with return types, else nothing. */
-export type ServiceAnswer<Spec extends ServiceSpec> = Spec extends { returnTypes: "text"[] }
-	? string
-	: void;
+/** What a run ends with: the text that replaces the selection, nothing to keep it, or why it failed. */
+export type ServiceOutcome = Result<string | undefined, Error>;
 
-/** One run of a service, as its handler receives it. */
-export interface ServiceContext<Spec extends ServiceSpec = ServiceSpec> {
-	/** The key the service has in the catalog. */
+/**
+ * What a handler may return: the replacement text for a service with return types, else
+ * nothing, or a `Result` whose failure fails the run.
+ */
+export type ServiceReturn<Definition extends ServiceSpec = ServiceSpec> = Definition extends {
+	returnTypes: "text"[];
+}
+	? string | Result<string, Error>
+	: undefined | void | Result<undefined | void, Error>;
+
+/** The value `get(key)` answers for `Key` after the middleware that published `Entries`. */
+type EntryValue<Entries extends ContextEntries, Key> = Entries extends readonly [
+	...infer Rest extends ContextEntries,
+	infer Last extends ContextEntry,
+]
+	? [Key] extends [Last["key"]]
+		? Last["value"]
+		: EntryValue<Rest, Key>
+	: Key extends { defaultValue: infer Value }
+		? Value
+		: ContextValue<Key> | undefined;
+
+/**
+ * What middleware and a handler receive for one run. `signal` aborts once a reply can no
+ * longer reach the other app, and `get`/`set` carry values under `createContextKey` keys.
+ */
+export interface ServiceContext<
+	Selection = Partial<SelectionFields>,
+	Entries extends ContextEntries = [],
+> {
 	service: string;
-	selection: ServiceSelection<Spec>;
-	/**
-	 * Aborts once a reply can no longer reach the other app: at the host's deadline for a
-	 * service with return types, or when the runner stops listening.
-	 */
+	selection: Selection;
 	signal: AbortSignal;
-	/**
-	 * The value middleware published under `key`, or its default. Reading a key nothing
-	 * set and with no default throws, the same as a route's context.
-	 */
-	get<Value>(key: ContextKey<Value>): Value;
-	/** Publishes `value` under `key` for the middleware after this one and the handler. */
-	set<Value>(key: ContextKey<Value>, value: Value): void;
-	has(key: ContextKey<unknown>): boolean;
+	get: <Key extends object>(key: Key) => EntryValue<Entries, Key>;
+	has: (key: object) => boolean;
+	set: <Key extends object>(key: Key, value: ContextValue<Key>) => void;
 }
 
-/** What a run ends with: the replacement text, nothing to keep the selection, or the error. */
-export type ServiceOutcome = Result<string | void, Error>;
+/** Hidden type of what a middleware publishes, read by {@link createServices}. */
+declare const PUBLISHES: unique symbol;
 
 /**
- * Runs around a handler: it can publish values with `context.set`, wrap the run, or end it
- * early by answering a failure without calling `next`.
- *
- * @example let log: ServiceMiddleware = async (context, next) => { let outcome = await next(); currentLog().info("service", { ok: isSuccess(outcome) }); return outcome; };
+ * Runs around a handler: it may publish values with `context.set`, wrap `next()`, or end
+ * the run early by returning its own outcome. `Publishes` names what it sets, as
+ * `{ key, value }` or a list of them, so handlers read those values typed.
  */
-export type ServiceMiddleware = (
-	context: ServiceContext,
+export type ServiceMiddleware<Publishes extends ContextEntry | ContextEntries = []> = ((
+	context: ServiceContext<Partial<SelectionFields>, ContextEntries>,
 	next: () => Promise<ServiceOutcome>,
-) => Promise<ServiceOutcome>;
+) => Promise<ServiceOutcome>) & { readonly [PUBLISHES]?: Publishes };
 
-/** Middleware for every run of a runner, or for one service's runs in `map()`. */
-export interface ServiceMiddlewareOptions {
-	/** Runs in order, a runner's own before a service's. */
-	middleware?: ServiceMiddleware[];
-}
+/** A middleware publishing anything. */
+// oxlint-disable-next-line typescript/no-explicit-any -- the published entries vary per middleware
+export type AnyServiceMiddleware = ServiceMiddleware<any>;
+
+/** The entries a middleware list publishes, in order. */
+type Published<List extends readonly AnyServiceMiddleware[]> = List extends readonly [
+	infer First,
+	...infer Rest extends readonly AnyServiceMiddleware[],
+]
+	? First extends ServiceMiddleware<infer Publishes>
+		? [...(Publishes extends ContextEntry ? [Publishes] : Publishes), ...Published<Rest>]
+		: Published<Rest>
+	: [];
 
 /**
- * Answers a run. A returned failure or a thrown error ends it with the error's message,
- * which the other app shows as the service's error.
+ * The app's service types, augmented once with the runner's context so every handler reads
+ * what the runner's middleware publishes.
+ *
+ * @example declare module "@sdxc/desktop/macos/services" { interface ServiceTypes { context: ServiceRunnerContext<typeof serviceRunner> } }
  */
-export type ServiceHandler<Spec extends ServiceSpec = ServiceSpec> = (
-	context: ServiceContext<Spec>,
-) =>
-	| ServiceAnswer<Spec>
-	| Result<ServiceAnswer<Spec>, Error>
-	| Promise<ServiceAnswer<Spec> | Result<ServiceAnswer<Spec>, Error>>;
+// oxlint-disable-next-line typescript/no-empty-interface -- filled by module augmentation
+export interface ServiceTypes {}
 
-/** Maps each declared service to its handler and answers the runs other apps send. */
-export interface ServiceRunner<Catalog extends ServiceCatalog, Mapped extends string = never> {
-	/** Answers every run of `service` with `handler`; mapping a service twice is a type error. */
-	map<Name extends Exclude<keyof Catalog & string, Mapped>, Spec extends ServiceSpec>(
-		service: Service<Name, Spec>,
-		handler: ServiceHandler<Spec>,
-		options?: ServiceMiddlewareOptions,
-	): ServiceRunner<Catalog, Mapped | Name>;
-	/**
-	 * Answers runs until `signal` aborts. A run of a service with no handler fails at once
-	 * with a message naming the service, so the other app shows it without waiting.
-	 */
-	listen(options?: { signal?: AbortSignal }): void;
+/** The entries the app's runner publishes, from {@link ServiceTypes}. */
+type AppEntries = ServiceTypes extends { context: ServiceContext<unknown, infer Entries> }
+	? Entries
+	: [];
+
+/** A handler bound to one service, with the middleware it runs after the runner's. */
+export interface Service<Definition extends ServiceSpec = ServiceSpec> {
+	definition: Definition;
+	middleware: readonly AnyServiceMiddleware[];
+	handler(
+		context: ServiceContext<ServiceSelection<Definition>, ContextEntries>,
+	): Promise<ServiceReturn<Definition>>;
 }
 
-/** A run as the host sends it in the `service` event. */
-export interface ServiceRequest {
-	/** Names this run in the host's reply. */
-	id: string;
-	/** The key the service has in `config.services`. */
-	service: string;
-	/** Whether the other app waits for a reply, because the service has return types. */
-	returns: boolean;
-	/** Milliseconds until the host stops waiting, for a run that returns. */
-	timeout?: number;
-	text?: string;
-	urls?: string[];
-	files?: string[];
-}
+/** A handler of `Definition` that also reads what `Middleware` publishes. */
+type ServiceHandler<
+	Definition extends ServiceSpec,
+	Middleware extends readonly AnyServiceMiddleware[],
+> = (
+	context: ServiceContext<ServiceSelection<Definition>, [...AppEntries, ...Published<Middleware>]>,
+) => ServiceReturn<Definition> | Promise<ServiceReturn<Definition>>;
 
 /**
- * Names every service after its key, so `config.services` takes the catalog as it is and
- * `map()` and `createService()` take its entries.
+ * Keeps a catalog of services with their literal send and return types, so handlers read a
+ * typed selection. The same object is the app config's `services`, which builds the menu entries.
  *
  * @example export default services.define({ titleCase: { label: "Title Case", sendTypes: ["text"], returnTypes: ["text"] } });
  */
-export function define<Specs extends Record<string, ServiceSpec>>(
-	specs: Specs,
-): ServiceCatalog<Specs> {
-	let catalog: Record<string, Service> = {};
-	for (let [name, spec] of Object.entries(specs)) catalog[name] = { ...spec, name };
-	return catalog as ServiceCatalog<Specs>;
+export function define<Catalog extends Record<string, ServiceSpec>>(catalog: Catalog): Catalog {
+	return catalog;
 }
 
 /**
- * Types a handler against its declaration, so it can live in its own file.
+ * Binds `handler` to one service of a catalog, with `middleware` that runs only for it.
  *
  * @example export default services.createService(serviceset.titleCase, ({ selection }) => titleCase(selection.text));
+ * @example export default services.createService(serviceset.saveAsNote, { middleware: [unlocked()], handler: ({ get, selection }) => save(get(Notes), selection.text) });
  */
-export function createService<Name extends string, Spec extends ServiceSpec>(
-	_service: Service<Name, Spec>,
-	handler: ServiceHandler<Spec>,
-): ServiceHandler<Spec> {
-	return handler;
+export function createService<
+	Definition extends ServiceSpec,
+	const Middleware extends readonly AnyServiceMiddleware[] = [],
+>(
+	definition: Definition,
+	handler:
+		| ServiceHandler<Definition, Middleware>
+		| { middleware?: Middleware; handler: ServiceHandler<Definition, Middleware> },
+): Service<Definition> {
+	let options = typeof handler === "function" ? { handler } : handler;
+	let run = options.handler as (
+		context: ServiceContext<ServiceSelection<Definition>>,
+	) => ServiceReturn<Definition>;
+	return {
+		definition,
+		middleware: options.middleware ?? [],
+		handler: async (context) => run(context as ServiceContext<ServiceSelection<Definition>>),
+	};
 }
 
-/** A mapped handler with the middleware that runs before it. */
-interface Route {
-	handler: ServiceHandler;
-	middleware: ServiceMiddleware[];
+/** Options for {@link createServices}. */
+export interface ServicesOptions<Middleware extends readonly AnyServiceMiddleware[]> {
+	/** Runs, in order, before every service's own middleware and handler. */
+	middleware?: Middleware;
 }
+
+/** Options for {@link ServiceRunner.listen} and {@link ServiceRunner.invoke}. */
+export interface ServiceRunOptions {
+	/** Stops listening, or aborts an invoked run, when it aborts. */
+	signal?: AbortSignal;
+}
+
+/** Answers the runs of one catalog's services. */
+export interface ServiceRunner<
+	Catalog extends Record<string, ServiceSpec>,
+	Entries extends ContextEntries,
+> {
+	/** Carries the runner's context type to {@link ServiceRunnerContext}. */
+	readonly [PUBLISHES]?: Entries;
+	/** Answers runs of `definition`, a member of the catalog, with `service`; a later map replaces it. */
+	map<Definition extends Catalog[keyof Catalog]>(
+		definition: Definition,
+		service: Service<Definition>,
+	): ServiceRunner<Catalog, Entries>;
+	/**
+	 * Answers every `service` event until `signal` aborts. A run of a service nothing is
+	 * mapped to fails right away, and other `on("service")` listeners still see every run.
+	 */
+	listen(options?: ServiceRunOptions): void;
+	/** Runs `definition` on `selection` the way the Services menu would, for tests and the app itself. */
+	invoke<Definition extends Catalog[keyof Catalog]>(
+		definition: Definition,
+		selection: ServiceSelection<Definition>,
+		options?: ServiceRunOptions,
+	): Promise<ServiceOutcome>;
+}
+
+/** The context a runner's handlers receive, for {@link ServiceTypes}. */
+export type ServiceRunnerContext<Runner> =
+	Runner extends ServiceRunner<Record<string, ServiceSpec>, infer Entries>
+		? ServiceContext<Partial<SelectionFields>, Entries>
+		: never;
 
 /**
- * Creates the runner that answers the services of `catalog`, running `middleware` around
- * every handler.
+ * Creates the runner for `catalog`, with `middleware` that runs before every service.
  *
- * @example services.createServices(serviceset, { middleware: [log] }).map(serviceset.titleCase, titleCase).listen();
+ * @example export const serviceRunner = services.createServices(serviceset, { middleware: [openNotes()] }).map(serviceset.titleCase, titleCase);
  */
-export function createServices<Catalog extends ServiceCatalog>(
-	_catalog: Catalog,
-	options: ServiceMiddlewareOptions = {},
-): ServiceRunner<Catalog> {
+export function createServices<
+	Catalog extends Record<string, ServiceSpec>,
+	const Middleware extends readonly AnyServiceMiddleware[] = [],
+>(
+	catalog: Catalog,
+	options: ServicesOptions<Middleware> = {},
+): ServiceRunner<Catalog, Published<Middleware>> {
 	let shared = options.middleware ?? [];
-	let routes = new Map<string, Route>();
-	let runner: ServiceRunner<Catalog, string> = {
-		map(service, handler, { middleware = [] } = {}) {
-			routes.set(service.name, {
-				handler: handler as unknown as ServiceHandler,
-				middleware: [...shared, ...middleware],
-			});
+	let handlers = new Map<string, Service>();
+
+	/** The catalog key of `definition`, found by identity. */
+	function keyOf(definition: ServiceSpec): string | undefined {
+		return Object.keys(catalog).find((key) => catalog[key] === definition);
+	}
+
+	/** Runs the middleware chain and the handler mapped to `name`. */
+	async function run(
+		name: string,
+		selection: Partial<SelectionFields>,
+		signal: AbortSignal,
+	): Promise<ServiceOutcome> {
+		let service = handlers.get(name);
+		if (!service) return failure(new Error(`No handler is mapped to the service "${name}".`));
+		let context = createContext(name, selection, signal);
+		let chain = [...shared, ...service.middleware];
+		let step = async (index: number): Promise<ServiceOutcome> => {
+			let middleware = chain[index];
+			if (middleware) return middleware(context, async () => step(index + 1));
+			return settle(await wrap(async () => service.handler(context as ServiceContext<never>)));
+		};
+		let outcome = await wrap(async () => step(0));
+		return isFailure(outcome) ? outcome : outcome.data;
+	}
+
+	let runner: ServiceRunner<Catalog, Published<Middleware>> = {
+		map(definition, service) {
+			let key = keyOf(definition);
+			if (key !== undefined) handlers.set(key, service as unknown as Service);
 			return runner;
 		},
 		listen({ signal } = {}) {
-			on("service", (request) => void run(request, routes.get(request.service), signal), {
-				signal,
-			});
-		},
-	};
-	return runner as ServiceRunner<Catalog>;
-}
-
-/** Runs one request through its middleware and handler, and sends the outcome when the other app waits. */
-async function run(
-	request: ServiceRequest,
-	route: Route | undefined,
-	stop: AbortSignal | undefined,
-): Promise<void> {
-	if (!route) {
-		if (request.returns) {
-			await send(
-				request.id,
-				failure(new Error(`No handler answers the service ${request.service}.`)),
+			on(
+				"service",
+				(request) => {
+					let ended = runSignal(request, signal);
+					void run(request.service, selectionOf(request), ended).then(async (outcome) => {
+						if (request.returns && !ended.aborted) await answer(request.id, outcome);
+					});
+				},
+				{ signal },
 			);
-		}
-		return;
-	}
-	let context = createContext(request, runSignal(request, stop));
-	let outcome = await through(route, context, 0);
-	if (!request.returns || context.signal.aborted) return;
-	await send(request.id, outcome);
-}
-
-/** Runs the middleware at `index`, or the handler once every middleware called `next`. */
-async function through(
-	route: Route,
-	context: ServiceContext,
-	index: number,
-): Promise<ServiceOutcome> {
-	let middleware = route.middleware[index];
-	let outcome: Result<unknown, Error> = middleware
-		? await wrap(async () => middleware(context, () => through(route, context, index + 1)))
-		: await wrap(async () => route.handler(context));
-	if (isFailure(outcome)) return outcome;
-	return asOutcome(outcome.data);
-}
-
-/** The context a run's middleware and handler share, with its own store of published values. */
-function createContext(request: ServiceRequest, signal: AbortSignal): ServiceContext {
-	let values = new Map<ContextKey<unknown>, unknown>();
-	return {
-		service: request.service,
-		selection: selectionOf(request),
-		signal,
-		get<Value>(key: ContextKey<Value>): Value {
-			if (values.has(key)) return values.get(key) as Value;
-			if ("defaultValue" in key) return key.defaultValue as Value;
-			throw new Error(`No value was set for this context key in the service ${request.service}.`);
 		},
-		set(key, value) {
-			values.set(key, value);
-		},
-		has(key) {
-			return values.has(key);
+		async invoke(definition, selection, { signal = new AbortController().signal } = {}) {
+			let key = keyOf(definition);
+			if (key === undefined) return failure(new Error("The service is not in this catalog."));
+			return run(key, selection as Partial<SelectionFields>, signal);
 		},
 	};
+	return runner;
 }
 
-/** Aborts when the host stops waiting for the run or the runner stops listening. */
+/** Aborts at the run's deadline, or when the runner stops listening. */
 function runSignal(request: ServiceRequest, stop: AbortSignal | undefined): AbortSignal {
 	let controller = new AbortController();
 	let abort = () => controller.abort(new DOMException("The service run ended.", "AbortError"));
 	if (stop?.aborted) abort();
 	stop?.addEventListener("abort", abort, { once: true });
-	if (request.returns && request.timeout !== undefined) {
-		let timer = setTimeout(abort, request.timeout);
+	if (request.deadline !== undefined) {
+		let timer = setTimeout(abort, Math.max(0, request.deadline - Date.now()));
 		controller.signal.addEventListener("abort", () => clearTimeout(timer), { once: true });
 	}
 	return controller.signal;
@@ -293,27 +330,43 @@ function selectionOf(request: ServiceRequest): Partial<SelectionFields> {
 	return selection;
 }
 
-/** A handler's or middleware's answer as an outcome, whether it returned a Result or a plain value. */
-function asOutcome(answer: unknown): ServiceOutcome {
-	if (isResult(answer)) return answer as ServiceOutcome;
-	return success(typeof answer === "string" ? answer : undefined);
+/** A fresh context for one run; values set on it live only for that run. */
+function createContext(
+	service: string,
+	selection: Partial<SelectionFields>,
+	signal: AbortSignal,
+): ServiceContext<Partial<SelectionFields>, ContextEntries> {
+	let values = new Map<object, unknown>();
+	return {
+		service,
+		selection,
+		signal,
+		get: (key) =>
+			(values.has(key)
+				? values.get(key)
+				: (key as { defaultValue?: unknown }).defaultValue) as never,
+		has: (key) => values.has(key),
+		set: (key, value) => {
+			values.set(key, value);
+		},
+	};
 }
 
-/** Whether `value` is a `Result` from `@sdxc/result`. */
-function isResult(value: unknown): value is Result<unknown, Error> {
-	if (typeof value !== "object" || value === null || !("status" in value)) return false;
-	return (
-		(value.status === "success" && "data" in value) ||
-		(value.status === "failure" && "error" in value && value.error instanceof Error)
-	);
-}
-
-/** Sends the host the text that replaces the selection, nothing to keep it, or the error. */
-async function send(id: string, outcome: ServiceOutcome): Promise<void> {
-	if (isFailure(outcome)) {
-		await call("services", "reply", { id, error: outcome.error.message });
-		return;
+/** A handler's return as an outcome: a thrown error, or a failed `Result`, fails the run. */
+function settle(returned: Result<unknown, Error>): ServiceOutcome {
+	if (isFailure(returned)) return returned;
+	let value = returned.data;
+	if (typeof value === "object" && value !== null && "status" in value) {
+		let result = value as Result<unknown, Error>;
+		if (isFailure(result)) return result;
+		return success(typeof result.data === "string" ? result.data : undefined);
 	}
-	let text = outcome.data;
-	await call("services", "reply", typeof text === "string" ? { id, text } : { id });
+	return success(typeof value === "string" ? value : undefined);
+}
+
+/** Sends `outcome` to the host as the run's reply; a run the host gave up on ignores it. */
+async function answer(id: string, outcome: ServiceOutcome): Promise<void> {
+	if (isFailure(outcome)) await call("services", "reply", { id, error: outcome.error.message });
+	else if (outcome.data === undefined) await call("services", "reply", { id });
+	else await call("services", "reply", { id, text: outcome.data });
 }

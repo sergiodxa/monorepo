@@ -1,7 +1,7 @@
 /**
- * Tests for the `services` runner: the catalog `define()` names, the replies it sends Swift
- * for handler answers, Results and throws, middleware order and values, the run's signal,
- * and runs of a service nothing maps.
+ * Tests for the `services` runner: the replies it sends Swift for handler answers, Results
+ * and throws, middleware order and published values, the run's signal, `invoke()`, and
+ * runs of a service nothing maps.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -45,9 +45,8 @@ function setup(): { native: NativeStub; signal: AbortSignal } {
 }
 
 describe("services", () => {
-	test("define names every entry after its key and keeps the spec for config.services", () => {
+	test("define answers the catalog as written, ready for config.services", () => {
 		expect(SERVICESET.titleCase).toEqual({
-			name: "titleCase",
 			label: "Title Case",
 			sendTypes: ["text"],
 			returnTypes: ["text"],
@@ -69,18 +68,18 @@ describe("services", () => {
 		createService(SERVICESET.saveAsNote, () => "text");
 	});
 
-	test("rejects mapping one service twice", () => {
-		let runner = createServices(SERVICESET).map(SERVICESET.titleCase, () => "x");
-		// @ts-expect-error titleCase is already mapped.
-		runner.map(SERVICESET.titleCase, () => "y");
-	});
-
 	test("replies with the handler's text, a Result's text, or a failure's message", async () => {
 		let { native, signal } = setup();
 		createServices(SERVICESET)
-			.map(SERVICESET.titleCase, ({ selection }) => selection.text.toUpperCase())
-			.map(SERVICESET.share, ({ selection }) =>
-				selection.urls ? success(selection.urls.join(" ")) : failure(new Error("No links")),
+			.map(
+				SERVICESET.titleCase,
+				createService(SERVICESET.titleCase, ({ selection }) => selection.text.toUpperCase()),
+			)
+			.map(
+				SERVICESET.share,
+				createService(SERVICESET.share, ({ selection }) =>
+					selection.urls ? success(selection.urls.join(" ")) : failure(new Error("No links")),
+				),
 			)
 			.listen({ signal });
 		sendEvent("service", { id: "s-1", service: "titleCase", returns: true, text: "hi" });
@@ -101,10 +100,13 @@ describe("services", () => {
 		let { native, signal } = setup();
 		let saved = vi.fn();
 		createServices(SERVICESET)
-			.map(SERVICESET.saveAsNote, saved)
-			.map(SERVICESET.titleCase, () => {
-				throw new Error("No notes folder");
-			})
+			.map(SERVICESET.saveAsNote, createService(SERVICESET.saveAsNote, saved))
+			.map(
+				SERVICESET.titleCase,
+				createService(SERVICESET.titleCase, () => {
+					throw new Error("No notes folder");
+				}),
+			)
 			.listen({ signal });
 		sendEvent("service", { id: "s-1", service: "saveAsNote", returns: false, text: "x" });
 		sendEvent("service", { id: "s-2", service: "titleCase", returns: true, text: "x" });
@@ -122,66 +124,70 @@ describe("services", () => {
 		await vi.waitFor(() => expect(native.calls).toHaveLength(1));
 		expect(native.calls[0]?.args).toEqual({
 			id: "s-1",
-			error: "No handler answers the service titleCase.",
+			error: 'No handler is mapped to the service "titleCase".',
 		});
 	});
 
 	test("runs the runner's middleware, then the service's, sharing values with the handler", async () => {
-		let { native, signal } = setup();
 		let prefix = createContextKey<string>();
 		let order: string[] = [];
-		let publish: ServiceMiddleware = async (context, next) => {
+		let publish: ServiceMiddleware<{ key: typeof prefix; value: string }> = async (
+			context,
+			next,
+		) => {
 			order.push("runner");
 			context.set(prefix, ">");
 			return next();
 		};
-		let wrapAnswer: ServiceMiddleware = async (_context, next) => {
+		let exclaim: ServiceMiddleware = async (_context, next) => {
 			order.push("service");
 			let outcome = await next();
 			return outcome.status === "success" ? success(`${outcome.data ?? ""}!`) : outcome;
 		};
-		createServices(SERVICESET, { middleware: [publish] })
-			.map(SERVICESET.titleCase, (context) => `${context.get(prefix)}${context.selection.text}`, {
-				middleware: [wrapAnswer],
-			})
-			.listen({ signal });
-		sendEvent("service", { id: "s-1", service: "titleCase", returns: true, text: "hi" });
+		let runner = createServices(SERVICESET, { middleware: [publish] }).map(
+			SERVICESET.titleCase,
+			createService(SERVICESET.titleCase, {
+				middleware: [exclaim],
+				handler: (context) => `${context.get(prefix) ?? ""}${context.selection.text}`,
+			}),
+		);
 
-		await vi.waitFor(() => expect(native.calls).toHaveLength(1));
+		let outcome = await runner.invoke(SERVICESET.titleCase, { text: "hi" });
+
 		expect(order).toEqual(["runner", "service"]);
-		expect(native.calls[0]?.args).toEqual({ id: "s-1", text: ">hi!" });
+		expect(outcome).toEqual(success(">hi!"));
 	});
 
 	test("middleware ends a run early with a failure", async () => {
-		let { native, signal } = setup();
 		let handler = vi.fn(() => "x");
-		createServices(SERVICESET, {
+		let runner = createServices(SERVICESET, {
 			middleware: [async () => failure(new Error("Unlock your notes first."))],
-		})
-			.map(SERVICESET.titleCase, handler)
-			.listen({ signal });
-		sendEvent("service", { id: "s-1", service: "titleCase", returns: true, text: "hi" });
+		}).map(SERVICESET.titleCase, createService(SERVICESET.titleCase, handler));
 
-		await vi.waitFor(() => expect(native.calls).toHaveLength(1));
+		let outcome = await runner.invoke(SERVICESET.titleCase, { text: "hi" });
+
 		expect(handler).not.toHaveBeenCalled();
-		expect(native.calls[0]?.args).toEqual({ id: "s-1", error: "Unlock your notes first." });
+		expect(outcome).toEqual(failure(new Error("Unlock your notes first.")));
 	});
 
 	test("aborts the run's signal at the host's deadline and sends no late reply", async () => {
 		let { native, signal } = setup();
 		let aborted = Promise.withResolvers<void>();
 		createServices(SERVICESET)
-			.map(SERVICESET.titleCase, async ({ signal: run }) => {
-				await new Promise((resolve) => run.addEventListener("abort", resolve));
-				aborted.resolve();
-				return "late";
-			})
+			.map(
+				SERVICESET.titleCase,
+				createService(SERVICESET.titleCase, async ({ signal: run }) => {
+					await new Promise((resolve) => run.addEventListener("abort", resolve));
+					aborted.resolve();
+					return "late";
+				}),
+			)
 			.listen({ signal });
 		sendEvent("service", {
 			id: "s-1",
 			service: "titleCase",
 			returns: true,
-			timeout: 10,
+			deadline: Date.now() + 10,
 			text: "x",
 		});
 
@@ -194,9 +200,9 @@ describe("services", () => {
 		let { native } = setup();
 		let controller = new AbortController();
 		let handler = vi.fn(() => "x");
-		createServices(SERVICESET).map(SERVICESET.titleCase, handler).listen({
-			signal: controller.signal,
-		});
+		createServices(SERVICESET)
+			.map(SERVICESET.titleCase, createService(SERVICESET.titleCase, handler))
+			.listen({ signal: controller.signal });
 		controller.abort();
 		sendEvent("service", { id: "s-1", service: "titleCase", returns: true, text: "x" });
 
