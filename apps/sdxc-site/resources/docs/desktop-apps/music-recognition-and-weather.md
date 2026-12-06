@@ -26,23 +26,34 @@ npm add @sdxc/desktop @sdxc/result
 
 `nowPlaying.set()` puts an item in Control Center's Now Playing and makes the app the target of the
 media keys. `enableCommands()` picks the controls macOS offers, and each one the user chooses arrives
-as a `media-command` event:
+as a `media-command` event. Here the play/pause key pauses and resumes a note read aloud, and the
+caller's `signal` cuts the reading off:
 
 ```typescript {% title="app/services/read-aloud.ts" %}
 import { on } from "@sdxc/desktop/macos";
 import * as nowPlaying from "@sdxc/desktop/macos/now-playing";
 import * as speech from "@sdxc/desktop/macos/speech";
 
-export async function readAloud(title: string, body: string): Promise<() => void> {
-	await speech.say(body);
+export async function readAloud(title: string, body: string, signal: AbortSignal) {
+	let done = new AbortController();
+	let paused = false;
 	await nowPlaying.set({ title, artist: "Notes", rate: 1 });
-	await nowPlaying.enableCommands(["toggle", "pause"]);
-	return on("media-command", async (event) => {
-		if (event.command === "toggle" || event.command === "pause") {
-			await speech.stop();
-			await nowPlaying.clear();
-		}
-	});
+	await nowPlaying.enableCommands(["play", "pause", "toggle"]);
+	on(
+		"media-command",
+		(event) => {
+			if (event.command === "toggle") paused = !paused;
+			else if (event.command === "play" || event.command === "pause")
+				paused = event.command === "pause";
+			else return;
+			void (paused ? speech.pause() : speech.resume());
+			void nowPlaying.set({ title, artist: "Notes", rate: paused ? 0 : 1 });
+		},
+		{ signal: done.signal },
+	);
+	await speech.say(body, { signal });
+	done.abort();
+	await nowPlaying.clear();
 }
 ```
 

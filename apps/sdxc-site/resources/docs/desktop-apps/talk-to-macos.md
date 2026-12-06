@@ -71,7 +71,7 @@ without a round trip through a route.
 | `dialogs`, `files`, `shell`                     | Panels and alerts, reading and writing files, Finder, the Trash, sharing           |
 | `quickLook`, `clipboard`                        | Previews, and text, HTML, images and files on the clipboard                        |
 | `notifications`, `dock`                         | Notifications with actions and replies; the badge, bounce and progress             |
-| `sound`, `speech`                               | System sounds, and reading text aloud                                              |
+| `sound`, `speech`                               | System sounds; reading text aloud, transcription and dictation                     |
 | `sqlite`, `keychain`, `auth`                    | Databases, secrets, and Touch ID                                                   |
 | `widgets`                                       | The data each declared widget shows                                                |
 | `services`, `intents`                           | The Services menu, Shortcuts and Siri                                              |

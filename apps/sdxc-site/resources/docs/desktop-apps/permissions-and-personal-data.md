@@ -103,22 +103,46 @@ export async function remindTomorrow(title: string) {
 }
 ```
 
-| Module      | Answers                                                                             |
-| ----------- | ----------------------------------------------------------------------------------- |
-| `location`  | `current()` once, or `watch({ signal })` as an async iterable of positions          |
-| `contacts`  | `search(query)` by name, or by email when it holds an `@`, and `get(id)`            |
-| `calendar`  | `calendars()`, `events({ from, to })`, `addEvent()`, `reminders()`, `addReminder()` |
-| `speech`    | `say(text)`, settling when spoken through; `voices()`, `stop()`, `speaking()`       |
-| `bluetooth` | The radio's `state()`, and `scan({ seconds })` for nearby Bluetooth LE devices      |
+| Module      | Answers                                                                                  |
+| ----------- | ---------------------------------------------------------------------------------------- |
+| `location`  | `current()` once, or `watch({ signal })` as an async iterable of positions               |
+| `contacts`  | `search(query)` by name, or by email when it holds an `@`, and `get(id)`                 |
+| `calendar`  | `calendars()`, `events({ from, to })`, `addEvent()`, `reminders()`, `addReminder()`      |
+| `speech`    | `say(text, { signal })`, settling when spoken through; `pause()`, `resume()`, `voices()` |
+| `bluetooth` | The radio's `state()`, and `scan({ seconds })` for nearby Bluetooth LE devices           |
 
 Dates go to `calendar` as a `Date` or an ISO 8601 string and come back as ISO 8601 strings, and a
 contact or event arrives as plain JSON a page can render. `speech.say()` reads aloud with the
-system voices and needs no permission.
+system voices and needs no permission; aborting its `signal` cuts the reading off, and a `speech`
+event names each word as it is read, so a page can highlight along.
 
 > [!NOTE]
 > Location fails with `disabled` while Location Services is off for the whole Mac, and with
 > `timeout` when no fix arrives in time. Tell the user which one happened on the page, since only
 > they can turn Location Services on or move somewhere with a signal.
+
+## Dictate a note
+
+`speech.listen()` turns what the user says into text as they speak. Declare `speechRecognition`
+beside `microphone`; the first call asks for both. It answers an async iterable whose every value
+holds the whole transcript so far, revised as recognition hears more:
+
+```typescript {% title="app/services/dictation.ts" %}
+import * as speech from "@sdxc/desktop/macos/speech";
+import { isFailure } from "@sdxc/result";
+
+export async function dictate(signal: AbortSignal): Promise<string | null> {
+	let dictation = await speech.listen({ signal });
+	if (isFailure(dictation)) return null;
+	let text = "";
+	for await (let heard of dictation.data) text = heard.text;
+	return text;
+}
+```
+
+Aborting the signal, or breaking out of the loop, closes the microphone, and the loop also ends
+after a value marked `final`. Recognition runs on the Mac when it has the language's model; pass
+`language: "es-ES"` for another language, or `preferOnDevice: false` to use Apple's servers.
 
 ## Test with a refused permission
 
