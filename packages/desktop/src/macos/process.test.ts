@@ -1,6 +1,6 @@
 /**
  * Tests for the process wrappers: arguments cross as an array, input bytes as base64, a
- * non-zero exit and a timeout are successes, a signal cancels by id, and a subprocess
+ * non-zero exit and a timeout are successes, a signal cancels by call id, and a subprocess
  * streams its output, even output printed before `spawn` answered.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -47,7 +47,6 @@ describe("run", () => {
 			module: "process",
 			method: "run",
 			args: {
-				id: expect.any(String),
 				command: "git",
 				args: ["status", "--short"],
 				cwd: "~/Code",
@@ -92,29 +91,34 @@ describe("run", () => {
 		expect(isFailure(result) && result.error.code).toBe("unsupported");
 	});
 
-	test("an already aborted signal fails with cancelled without calling Swift", async () => {
+	test("an already aborted signal fails with aborted without calling Swift", async () => {
 		STUB.native = stubNative({ "process.run": { value: QUIET } });
 		let result = await process.run("/bin/echo", ["hi"], { signal: AbortSignal.abort() });
 
-		expect(isFailure(result) && result.error.code).toBe("cancelled");
+		expect(isFailure(result) && result.error.code).toBe("aborted");
 		expect(STUB.native.calls).toEqual([]);
 	});
 
-	test("aborting mid-run cancels that run by its id", async () => {
+	test("aborting mid-run fails with aborted and cancels that run by its call id", async () => {
 		let controller = new AbortController();
 		STUB.native = stubNative({
 			"process.run": async () => {
 				controller.abort();
 				await Promise.resolve();
-				return { error: { code: "cancelled", message: "Aborted." } };
+				return { error: { code: "aborted", message: "Aborted." } };
 			},
 			"process.cancel": {},
 		});
 		let result = await process.run("/bin/sleep", ["10"], { signal: controller.signal });
 
-		expect(isFailure(result) && result.error.code).toBe("cancelled");
+		expect(isFailure(result) && result.error.code).toBe("aborted");
 		let [started, cancel] = STUB.native.calls;
-		expect(cancel).toEqual({ module: "process", method: "cancel", args: { id: started?.args.id } });
+		expect(started?.args.callId).toEqual(expect.any(String));
+		expect(cancel).toEqual({
+			module: "process",
+			method: "cancel",
+			args: { callId: started?.args.callId },
+		});
 	});
 });
 
@@ -170,7 +174,7 @@ describe("spawn", () => {
 		]);
 	});
 
-	test("aborting a running subprocess cancels it by its id", async () => {
+	test("aborting a running subprocess cancels it by its call id", async () => {
 		let controller = new AbortController();
 		STUB.native = stubNative({ "process.spawn": { value: { pid: 7 } }, "process.cancel": {} });
 		let spawned = await process.spawn("/usr/bin/tail", ["-f", "log"], {
@@ -180,10 +184,15 @@ describe("spawn", () => {
 
 		expect(isSuccess(spawned)).toBe(true);
 		let [started, cancel] = STUB.native.calls;
-		expect(cancel).toEqual({ module: "process", method: "cancel", args: { id: started?.args.id } });
+		expect(started?.args.callId).toEqual(expect.any(String));
+		expect(cancel).toEqual({
+			module: "process",
+			method: "cancel",
+			args: { callId: started?.args.callId },
+		});
 	});
 
-	test("aborting before spawn answers stops the process and fails with cancelled", async () => {
+	test("aborting before spawn answers cancels the process and fails with aborted", async () => {
 		let controller = new AbortController();
 		STUB.native = stubNative({
 			"process.spawn": () => {
@@ -194,15 +203,15 @@ describe("spawn", () => {
 		});
 		let spawned = await process.spawn("/bin/cat", [], { signal: controller.signal });
 
-		expect(isFailure(spawned) && spawned.error.code).toBe("cancelled");
+		expect(isFailure(spawned) && spawned.error.code).toBe("aborted");
 		expect(STUB.native.calls.at(-1)?.method).toBe("cancel");
 	});
 
-	test("an already aborted signal fails with cancelled without calling Swift", async () => {
+	test("an already aborted signal fails with aborted without calling Swift", async () => {
 		STUB.native = stubNative({ "process.spawn": { value: { pid: 7 } } });
 		let spawned = await process.spawn("/bin/cat", [], { signal: AbortSignal.abort() });
 
-		expect(isFailure(spawned) && spawned.error.code).toBe("cancelled");
+		expect(isFailure(spawned) && spawned.error.code).toBe("aborted");
 		expect(STUB.native.calls).toEqual([]);
 	});
 

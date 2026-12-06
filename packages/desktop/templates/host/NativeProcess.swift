@@ -30,7 +30,7 @@ private final class Collected: @unchecked Sendable {
 }
 
 /// A started process, the queue its stdin writes go through in order, and why the host
-/// stopped it, if it did: `timeout`, `cancelled` or `too-large`. Touched on the main thread.
+/// stopped it, if it did: `timeout`, `aborted` or `too-large`. Touched on the main thread.
 private final class Child: @unchecked Sendable {
 	let process: Process
 	let input: FileHandle
@@ -47,8 +47,8 @@ private final class Child: @unchecked Sendable {
 final class ProcessModule: NativeModule {
 	let name = "process"
 
-	/// Running processes by the id TypeScript chose, `run` and `spawn` alike, so `cancel`
-	/// reaches either.
+	/// Running processes: a spawned one under the id TypeScript chose, a run under its own,
+	/// so a server reload stops them all.
 	private var children: [String: Child] = [:]
 
 	/// Seconds a stopped process gets to exit after `SIGTERM` before `SIGKILL` ends it.
@@ -83,9 +83,6 @@ final class ProcessModule: NativeModule {
 		case "write": write(args, reply)
 		case "end": end(args, reply)
 		case "kill": kill(args, reply)
-		case "cancel":
-			if let id = args.string("id"), let child = children[id] { stop(child, because: "cancelled") }
-			reply(.done)
 		case "which":
 			guard let command = args.string("name"), !command.isEmpty, !command.contains("/") else {
 				return reply(.invalid("which needs a command name without a slash."))
@@ -113,9 +110,6 @@ final class ProcessModule: NativeModule {
 	/// A configured, unstarted process for `args`, or the reply refusing it. A bare command
 	/// name is looked up on the `PATH` the process itself gets, `env.PATH` included.
 	private func prepare(_ args: NativeArgs) -> Result<Process, ProcessRefusal> {
-		guard let id = args.string("id"), !id.isEmpty, children[id] == nil else {
-			return .failure(.init(.invalid("Pass an id no running process uses.")))
-		}
 		guard let command = args.string("command"), !command.isEmpty else {
 			return .failure(.init(.invalid("Pass the command to run.")))
 		}
@@ -158,14 +152,14 @@ final class ProcessModule: NativeModule {
 	}
 
 	/// Runs to the end and answers the exit code with all of stdout and stderr. A timeout
-	/// still answers what was printed; `cancel` and `maxBuffer` stop it and fail the call.
+	/// still answers what was printed; an aborted signal and `maxBuffer` stop it and fail the call.
 	private func run(_ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
 		let process: Process
 		switch prepare(args) {
 		case .failure(let refusal): return reply(refusal.reply)
 		case .success(let prepared): process = prepared
 		}
-		let id = args.string("id") ?? ""
+		let id = UUID().uuidString
 		let input = Pipe()
 		let collected = Collected()
 		let group = DispatchGroup()
@@ -196,6 +190,7 @@ final class ProcessModule: NativeModule {
 			return reply(.error(code: "failed", message: error.localizedDescription))
 		}
 		children[id] = child
+		NativeCancellation.track(args) { [weak self] in self?.stop(child, because: "aborted") }
 		ServerReload.watch(name) { [weak self] in self?.terminateAll() }
 		let stdin = ChunkDecoder.bytes(args["input"])
 		DispatchQueue.global().async {
@@ -211,8 +206,8 @@ final class ProcessModule: NativeModule {
 		group.notify(queue: .main) { [weak self] in
 			self?.children[id] = nil
 			switch child.stopped {
-			case "cancelled":
-				return reply(.error(code: "cancelled", message: "The run was aborted."))
+			case "aborted":
+				return reply(.aborted("The run was aborted."))
 			case "too-large":
 				return reply(.error(code: "too-large", message: "The process printed more than maxBuffer bytes."))
 			default:
@@ -233,7 +228,9 @@ final class ProcessModule: NativeModule {
 		case .failure(let refusal): return reply(refusal.reply)
 		case .success(let prepared): process = prepared
 		}
-		let id = args.string("id") ?? ""
+		guard let id = args.string("id"), !id.isEmpty, children[id] == nil else {
+			return reply(.invalid("Pass an id no running process uses."))
+		}
 		let input = Pipe()
 		let group = DispatchGroup()
 		let encoding = args.string("encoding")
@@ -264,10 +261,13 @@ final class ProcessModule: NativeModule {
 		} catch {
 			return reply(.error(code: "failed", message: error.localizedDescription))
 		}
-		children[id] = Child(process: process, input: input.fileHandleForWriting, id: id)
+		let child = Child(process: process, input: input.fileHandleForWriting, id: id)
+		children[id] = child
+		NativeCancellation.track(args, ongoing: true) { [weak self] in self?.stop(child, because: "aborted") }
 		ServerReload.watch(name) { [weak self] in self?.terminateAll() }
 		group.notify(queue: .main) { [weak self] in
 			self?.children[id] = nil
+			NativeCancellation.end(args)
 			var detail = Self.exit(process)
 			detail["id"] = id
 			detail["type"] = "exit"
@@ -335,7 +335,7 @@ final class ProcessModule: NativeModule {
 	/// Stops every process, since nothing reads their output once the server reloads or the
 	/// app quits.
 	private func terminateAll() {
-		for child in children.values { stop(child, because: "cancelled") }
+		for child in children.values { stop(child, because: "aborted") }
 	}
 
 	/// How `process` ended: an exit code, or the name of the signal that stopped it.

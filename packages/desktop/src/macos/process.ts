@@ -28,7 +28,7 @@ export interface SpawnOptions {
 	env?: Record<string, string>;
 	/** @default "utf8" */
 	encoding?: OutputEncoding;
-	/** Aborting stops the process: `SIGTERM`, then `SIGKILL` two seconds later. */
+	/** Aborting stops the process (`SIGTERM`, then `SIGKILL` two seconds later) and fails a pending call with `aborted`. */
 	signal?: AbortSignal;
 }
 
@@ -117,22 +117,17 @@ function wire(data: string | Uint8Array): string | { base64: string } {
 	return typeof data === "string" ? data : { base64: bytesToBase64(data) };
 }
 
-/** The bridge arguments for `command`, leaving out what the caller left out. */
-function message(id: string, command: string, args: readonly string[], options: RunOptions) {
+/** The bridge arguments for `command`, leaving out what the caller left out; `signal` travels in the call's options. */
+function message(command: string, args: readonly string[], options: RunOptions) {
 	let { input, signal: _signal, ...rest } = options;
-	let base = { id, command, args: [...args], ...rest };
+	let base = { command, args: [...args], ...rest };
 	return input === undefined ? base : { ...base, input: wire(input) };
-}
-
-/** The failure an aborted signal answers, matching what Swift answers mid-call. */
-function cancelled(): Result<never, NativeError> {
-	return failure(new NativeError("cancelled", "The process was aborted."));
 }
 
 /**
  * Runs `command` (a path, or a name looked up on `PATH`) to the end. A non-zero exit and a
  * timeout are successes with their `code`, `signal` and output so far; failures are
- * `not-found`, `unsupported` (sandboxed, outside the bundle), `cancelled`, `too-large`, `invalid` and `failed`.
+ * `not-found`, `unsupported` (sandboxed, outside the bundle), `aborted`, `too-large`, `invalid` and `failed`.
  *
  * @example let result = await process.run("git", ["status", "--short"], { cwd: "~/Code/app", signal: ctx.request.signal });
  */
@@ -142,13 +137,7 @@ export async function run(
 	options: RunOptions = {},
 ): Promise<Result<RunResult, NativeError>> {
 	let { signal } = options;
-	if (signal?.aborted) return cancelled();
-	let id = generateUUID();
-	let abort = () => void call("process", "cancel", { id });
-	signal?.addEventListener("abort", abort, { once: true });
-	let result = await call<RunResult>("process", "run", message(id, command, args, options));
-	signal?.removeEventListener("abort", abort);
-	return result;
+	return call<RunResult>("process", "run", message(command, args, options), { signal });
 }
 
 /** Chunks of one stream not yet read, and how a waiting reader is woken. */
@@ -192,7 +181,7 @@ async function* drain(box: Inbox): AsyncGenerator<string, void> {
 /**
  * Starts `command` and answers it as a {@link Subprocess} once it runs. It stops when
  * `signal` aborts, the app quits or the server bundle reloads. Fails like {@link run},
- * and with `cancelled` when `signal` aborts before the process starts.
+ * with `aborted` when `signal` aborts before the process starts.
  *
  * @example let tail = await process.spawn("tail", ["-f", "/var/log/system.log"], { signal });
  * @example for await (let line of tail.data.stdout) log(line);
@@ -202,14 +191,13 @@ export async function spawn(
 	args: readonly string[] = [],
 	options: SpawnOptions = {},
 ): Promise<Result<Subprocess, NativeError>> {
-	let { signal } = options;
-	if (signal?.aborted) return cancelled();
 	let id = generateUUID();
+	let ended = new AbortController();
+	let signal = options.signal && AbortSignal.any([options.signal, ended.signal]);
 	let streams = { stdout: inbox(), stderr: inbox() };
 	let finished = false;
 	let settle: (exit: Exit) => void = () => {};
 	let exited = new Promise<Exit>((resolve) => (settle = resolve));
-	let abort = () => void call("process", "cancel", { id });
 	let off = on("process-output", (event) => {
 		if (event.id !== id) return;
 		if (event.type !== "exit") {
@@ -219,23 +207,21 @@ export async function spawn(
 		}
 		finished = true;
 		off();
-		signal?.removeEventListener("abort", abort);
+		ended.abort();
 		close(streams.stdout);
 		close(streams.stderr);
 		settle({ code: event.code, signal: event.signal });
 	});
-	signal?.addEventListener("abort", abort, { once: true });
 	let started = await call<{ pid: number }>(
 		"process",
 		"spawn",
-		message(id, command, args, options),
+		{ id, ...message(command, args, options) },
+		{ signal, ongoing: true },
 	);
-	if (isFailure(started) || signal?.aborted) {
+	if (isFailure(started)) {
 		off();
-		signal?.removeEventListener("abort", abort);
-		if (isFailure(started)) return started;
-		abort();
-		return cancelled();
+		ended.abort();
+		return started;
 	}
 	return success({
 		pid: started.data.pid,
