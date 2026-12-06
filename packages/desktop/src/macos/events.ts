@@ -18,7 +18,7 @@ import type { ThermalState } from "./power.js";
 import type { ProcessOutput } from "./process.js";
 import type { Display } from "./screen.js";
 import type { ServiceRequest } from "./services.js";
-import type { ShazamMatch } from "./shazam.js";
+import type { ShazamEvent } from "./shazam.js";
 import type { UpdateProgress } from "./updates.js";
 
 /** The `globalThis` function Swift calls with each event. */
@@ -133,8 +133,8 @@ export interface DesktopEvents {
 	audio: AudioEvent;
 	/** A Now Playing control or media key the app enabled with `nowPlaying.enableCommands`. */
 	"media-command": MediaCommandEvent;
-	/** A song recognized between `shazam.listen()` and `shazam.stop()`. */
-	shazam: ShazamMatch;
+	/** A song recognized by a `shazam.listen()` iterable; the iterable reads these for you. */
+	shazam: ShazamEvent;
 	/** A chunk of a spawned process's stdout or stderr, then its exit, always last. */
 	"process-output": ProcessOutput;
 	/** Bytes that arrived on `net` connection `id`. */

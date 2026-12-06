@@ -1,6 +1,6 @@
 /**
- * Tests for the Shazam wrappers: the message each sends, a match and a miss as values,
- * and recognized songs reaching `on("shazam", …)` while listening.
+ * Tests for the Shazam wrappers: the message each source sends, aborting a recognition,
+ * songs reaching a `listen` iterable until it is aborted or left, and saving to the library.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -13,9 +13,8 @@ import type { NativeStub } from "../test.js";
 
 import { sendEvent, stubNative } from "../test.js";
 
-import type { ShazamMatch } from "./shazam.js";
+import type { Song } from "./shazam.js";
 
-import { on } from "./events.js";
 import * as shazam from "./shazam.js";
 
 /** The stub each test installs, removed after it. */
@@ -24,7 +23,7 @@ const STUB: { native?: NativeStub } = {};
 afterEach(() => STUB.native?.restore());
 
 /** A song as Swift answers it. */
-const SONG: ShazamMatch = {
+const SONG: Song = {
 	title: "Clair de Lune",
 	artist: "Claude Debussy",
 	album: "Suite bergamasque",
@@ -39,50 +38,146 @@ const SONG: ShazamMatch = {
 	matchOffset: 31.2,
 };
 
-describe("shazam", () => {
-	test("recognize sends the seconds and answers the match", async () => {
+/** Lets pending event deliveries and native replies settle. */
+async function settle() {
+	await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+describe("shazam.recognize", () => {
+	test("listens on the microphone for the given seconds and answers the song", async () => {
 		let native = stubNative({ "shazam.recognize": { value: SONG } });
 		STUB.native = native;
 		let result = await shazam.recognize({ seconds: 8 });
 
 		expect(isSuccess(result) && result.data).toEqual(SONG);
-		expect(native.calls[0]?.args).toEqual({ seconds: 8 });
+		expect(native.calls[0]?.args).toEqual({ id: expect.any(String), seconds: 8 });
 	});
 
-	test("recognize answers null when nothing matched in time", async () => {
+	test("answers null when nothing matched", async () => {
 		STUB.native = stubNative({ "shazam.recognize": { value: null } });
 		let result = await shazam.recognize();
 
 		expect(isSuccess(result) && result.data).toBeNull();
 	});
 
-	test("recognize without a declared microphone fails with undeclared", async () => {
+	test("without a declared microphone fails with undeclared", async () => {
 		STUB.native = stubNative({ "shazam.recognize": { error: { code: "undeclared" } } });
 		let result = await shazam.recognize();
 
 		expect(isFailure(result) && result.error.code).toBe("undeclared");
 	});
 
-	test("match sends the file's path", async () => {
-		let native = stubNative({ "shazam.match": { value: SONG } });
+	test("a file sends its path", async () => {
+		let native = stubNative({ "shazam.recognize": { value: SONG } });
 		STUB.native = native;
-		await shazam.match("~/Music/clip.m4a");
+		await shazam.recognize({ file: "~/Music/clip.m4a" });
 
-		expect(native.calls[0]?.args).toEqual({ path: "~/Music/clip.m4a" });
+		expect(native.calls[0]?.args).toEqual({ id: expect.any(String), path: "~/Music/clip.m4a" });
 	});
 
-	test("songs recognized while listening reach the shazam listeners", async () => {
-		let native = stubNative({ "shazam.listen": {}, "shazam.stop": {} });
+	test("audio bytes cross as base64", async () => {
+		let native = stubNative({ "shazam.recognize": { value: SONG } });
 		STUB.native = native;
-		let seen: ShazamMatch[] = [];
-		let unsubscribe = on("shazam", (detail) => seen.push(detail));
-		await shazam.listen();
-		sendEvent("shazam", SONG);
-		await Promise.resolve();
-		await shazam.stop();
-		unsubscribe();
+		await shazam.recognize({ audio: new Uint8Array([0x49, 0x44, 0x33]) });
+
+		expect(native.calls[0]?.args).toEqual({ id: expect.any(String), audio: "SUQz" });
+	});
+
+	test("an already aborted signal fails with cancelled without calling Swift", async () => {
+		let native = stubNative();
+		STUB.native = native;
+		let result = await shazam.recognize({ signal: AbortSignal.abort() });
+
+		expect(isFailure(result) && result.error.code).toBe("cancelled");
+		expect(native.calls).toEqual([]);
+	});
+
+	test("aborting mid-recognition cancels that recognition by its id", async () => {
+		let controller = new AbortController();
+		let native = stubNative({
+			"shazam.recognize": async () => {
+				controller.abort();
+				await settle();
+				return { error: { code: "cancelled" } };
+			},
+			"shazam.cancel": {},
+		});
+		STUB.native = native;
+		let result = await shazam.recognize({ signal: controller.signal });
+
+		expect(isFailure(result) && result.error.code).toBe("cancelled");
+		expect(native.calls.map((message) => message.method)).toEqual(["recognize", "cancel"]);
+		expect(native.calls[1]?.args).toEqual({ id: native.calls[0]?.args.id });
+	});
+});
+
+describe("shazam.listen", () => {
+	test("yields the songs of its own session until the loop breaks, then cancels it", async () => {
+		let native = stubNative({ "shazam.listen": {}, "shazam.cancel": {} });
+		STUB.native = native;
+		let songs = await shazam.listen();
+		expect(isSuccess(songs)).toBe(true);
+		if (!isSuccess(songs)) return;
+		let id = native.calls[0]?.args.id;
+		sendEvent("shazam", { id: "someone-else", song: { ...SONG, title: "Other" } });
+		sendEvent("shazam", { id, song: SONG });
+		let seen: Song[] = [];
+		for await (let song of songs.data) {
+			seen.push(song);
+			break;
+		}
+		await settle();
 
 		expect(seen).toEqual([SONG]);
-		expect(native.calls.map((message) => message.method)).toEqual(["listen", "stop"]);
+		expect(native.calls.map((message) => message.method)).toEqual(["listen", "cancel"]);
+		expect(native.calls[1]?.args).toEqual({ id });
+	});
+
+	test("ends after the songs already heard once the signal aborts", async () => {
+		let controller = new AbortController();
+		let native = stubNative({ "shazam.listen": {}, "shazam.cancel": {} });
+		STUB.native = native;
+		let songs = await shazam.listen({ signal: controller.signal });
+		expect(isSuccess(songs)).toBe(true);
+		if (!isSuccess(songs)) return;
+		let id = native.calls[0]?.args.id;
+		let seen: Song[] = [];
+		let reading = (async () => {
+			for await (let song of songs.data) seen.push(song);
+		})();
+		sendEvent("shazam", { id, song: SONG });
+		await settle();
+		controller.abort();
+		await reading;
+
+		expect(seen).toEqual([SONG]);
+		expect(native.calls.map((message) => message.method)).toEqual(["listen", "cancel"]);
+	});
+
+	test("a refused microphone fails to start", async () => {
+		STUB.native = stubNative({ "shazam.listen": { error: { code: "denied" } } });
+		let songs = await shazam.listen();
+
+		expect(isFailure(songs) && songs.error.code).toBe("denied");
+	});
+});
+
+describe("shazam.addToLibrary", () => {
+	test("sends the song", async () => {
+		let native = stubNative({ "shazam.addToLibrary": {} });
+		STUB.native = native;
+		let saved = await shazam.addToLibrary(SONG);
+
+		expect(isSuccess(saved)).toBe(true);
+		expect(native.calls[0]?.args).toEqual({ song: SONG });
+	});
+
+	test("a song without a shazamID fails with invalid without calling Swift", async () => {
+		let native = stubNative();
+		STUB.native = native;
+		let saved = await shazam.addToLibrary({ ...SONG, shazamID: null });
+
+		expect(isFailure(saved) && saved.error.code).toBe("invalid");
+		expect(native.calls).toEqual([]);
 	});
 });
