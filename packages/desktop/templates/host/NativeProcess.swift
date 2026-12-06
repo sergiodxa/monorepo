@@ -14,10 +14,12 @@ private final class Collected: @unchecked Sendable {
 	private let lock = NSLock()
 	private var data: [String: Data] = ["stdout": Data(), "stderr": Data()]
 
-	func append(_ chunk: Data, to stream: String) {
+	/// Appends `chunk` and answers how many bytes `stream` now holds.
+	func append(_ chunk: Data, to stream: String) -> Int {
 		lock.lock()
+		defer { lock.unlock() }
 		data[stream, default: Data()].append(chunk)
-		lock.unlock()
+		return data[stream]?.count ?? 0
 	}
 
 	func take(_ stream: String) -> Data {
@@ -27,28 +29,41 @@ private final class Collected: @unchecked Sendable {
 	}
 }
 
-/// Whether a `run` outlived its timeout, set on the main thread and read there.
-private final class Flag: @unchecked Sendable {
-	var raised = false
-}
-
-/// A spawned process and the queue its stdin writes go through, in order.
-private struct Spawned {
+/// A started process, the queue its stdin writes go through in order, and why the host
+/// stopped it, if it did: `timeout`, `cancelled` or `too-large`. Touched on the main thread.
+private final class Child: @unchecked Sendable {
 	let process: Process
 	let input: FileHandle
 	let writes: DispatchQueue
+	var stopped: String?
+
+	init(process: Process, input: FileHandle, id: String) {
+		self.process = process
+		self.input = input
+		writes = DispatchQueue(label: "sdxc.desktop.process.\(id)")
+	}
 }
 
 final class ProcessModule: NativeModule {
 	let name = "process"
 
-	private var spawned: [String: Spawned] = [:]
-	private var counter = 0
+	/// Running processes by the id TypeScript chose, `run` and `spawn` alike, so `cancel`
+	/// reaches either.
+	private var children: [String: Child] = [:]
 
-	/// Signals `kill` sends by name.
+	/// Seconds a stopped process gets to exit after `SIGTERM` before `SIGKILL` ends it.
+	private static let grace: Double = 2
+
+	/// Every macOS signal by name, for `kill` and for reporting what stopped a process.
 	private static let signals: [String: Int32] = [
-		"SIGTERM": SIGTERM, "SIGKILL": SIGKILL, "SIGINT": SIGINT, "SIGHUP": SIGHUP,
-		"SIGQUIT": SIGQUIT, "SIGUSR1": SIGUSR1, "SIGUSR2": SIGUSR2,
+		"SIGHUP": SIGHUP, "SIGINT": SIGINT, "SIGQUIT": SIGQUIT, "SIGILL": SIGILL,
+		"SIGTRAP": SIGTRAP, "SIGABRT": SIGABRT, "SIGEMT": SIGEMT, "SIGFPE": SIGFPE,
+		"SIGKILL": SIGKILL, "SIGBUS": SIGBUS, "SIGSEGV": SIGSEGV, "SIGSYS": SIGSYS,
+		"SIGPIPE": SIGPIPE, "SIGALRM": SIGALRM, "SIGTERM": SIGTERM, "SIGURG": SIGURG,
+		"SIGSTOP": SIGSTOP, "SIGTSTP": SIGTSTP, "SIGCONT": SIGCONT, "SIGCHLD": SIGCHLD,
+		"SIGTTIN": SIGTTIN, "SIGTTOU": SIGTTOU, "SIGIO": SIGIO, "SIGXCPU": SIGXCPU,
+		"SIGXFSZ": SIGXFSZ, "SIGVTALRM": SIGVTALRM, "SIGPROF": SIGPROF, "SIGWINCH": SIGWINCH,
+		"SIGINFO": SIGINFO, "SIGUSR1": SIGUSR1, "SIGUSR2": SIGUSR2,
 	]
 
 	init() {
@@ -68,6 +83,9 @@ final class ProcessModule: NativeModule {
 		case "write": write(args, reply)
 		case "end": end(args, reply)
 		case "kill": kill(args, reply)
+		case "cancel":
+			if let id = args.string("id"), let child = children[id] { stop(child, because: "cancelled") }
+			reply(.done)
 		case "which":
 			guard let command = args.string("name"), !command.isEmpty, !command.contains("/") else {
 				return reply(.invalid("which needs a command name without a slash."))
@@ -82,25 +100,37 @@ final class ProcessModule: NativeModule {
 		ProcessInfo.processInfo.environment["APP_SANDBOX_CONTAINER_ID"] != nil
 	}
 
-	/// The first executable named `command` on `PATH`, as the app's environment sets it.
-	static func which(_ command: String) -> String? {
-		let path = ProcessInfo.processInfo.environment["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin"
-		for folder in path.split(separator: ":") where !folder.isEmpty {
+	/// The first executable named `command` on `path`, the app's own `PATH` by default.
+	static func which(_ command: String, path: String? = nil) -> String? {
+		let folders = path ?? ProcessInfo.processInfo.environment["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin"
+		for folder in folders.split(separator: ":") where !folder.isEmpty {
 			let candidate = URL(fileURLWithPath: String(folder)).appendingPathComponent(command).path
 			if FileManager.default.isExecutableFile(atPath: candidate) { return candidate }
 		}
 		return nil
 	}
 
-	/// A configured, unstarted process for `args`, or the reply refusing it.
+	/// A configured, unstarted process for `args`, or the reply refusing it. A bare command
+	/// name is looked up on the `PATH` the process itself gets, `env.PATH` included.
 	private func prepare(_ args: NativeArgs) -> Result<Process, ProcessRefusal> {
+		guard let id = args.string("id"), !id.isEmpty, children[id] == nil else {
+			return .failure(.init(.invalid("Pass an id no running process uses.")))
+		}
 		guard let command = args.string("command"), !command.isEmpty else {
 			return .failure(.init(.invalid("Pass the command to run.")))
 		}
 		guard args["args"] == nil || args["args"] is [String] else {
 			return .failure(.init(.invalid("args must be an array of strings.")))
 		}
-		let path = command.contains("/") ? expandedFileURL(command).path : Self.which(command)
+		var environment = ProcessInfo.processInfo.environment
+		if let extra = args.object("env") {
+			guard let strings = extra as? [String: String] else {
+				return .failure(.init(.invalid("env values must be strings.")))
+			}
+			environment.merge(strings) { $1 }
+		}
+		let path = command.contains("/")
+			? expandedFileURL(command).path : Self.which(command, path: environment["PATH"])
 		guard let path, FileManager.default.isExecutableFile(atPath: path) else {
 			return .failure(.init(.error(code: "not-found", message: "No executable \(command) was found.")))
 		}
@@ -114,38 +144,47 @@ final class ProcessModule: NativeModule {
 		let process = Process()
 		process.executableURL = executable
 		process.arguments = args.strings("args") ?? []
-		if let cwd = args.string("cwd") { process.currentDirectoryURL = expandedFileURL(cwd) }
-		if let extra = args.object("env") {
-			guard let strings = extra as? [String: String] else {
-				return .failure(.init(.invalid("env values must be strings.")))
+		process.environment = environment
+		if let cwd = args.string("cwd") {
+			let folder = expandedFileURL(cwd)
+			var isFolder: ObjCBool = false
+			guard FileManager.default.fileExists(atPath: folder.path, isDirectory: &isFolder), isFolder.boolValue
+			else {
+				return .failure(.init(.error(code: "not-found", message: "No folder \(cwd) was found.")))
 			}
-			process.environment = ProcessInfo.processInfo.environment.merging(strings) { $1 }
+			process.currentDirectoryURL = folder
 		}
 		return .success(process)
 	}
 
-	/// Runs to the end and answers the exit code with all of stdout and stderr.
+	/// Runs to the end and answers the exit code with all of stdout and stderr. A timeout
+	/// still answers what was printed; `cancel` and `maxBuffer` stop it and fail the call.
 	private func run(_ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
 		let process: Process
 		switch prepare(args) {
 		case .failure(let refusal): return reply(refusal.reply)
 		case .success(let prepared): process = prepared
 		}
+		let id = args.string("id") ?? ""
 		let input = Pipe()
 		let collected = Collected()
 		let group = DispatchGroup()
+		let limit = args.int("maxBuffer").flatMap { $0 > 0 ? $0 : nil }
 		process.standardInput = input
+		let child = Child(process: process, input: input.fileHandleForWriting, id: id)
 		for stream in ["stdout", "stderr"] {
 			let pipe = Pipe()
 			if stream == "stdout" { process.standardOutput = pipe } else { process.standardError = pipe }
 			group.enter()
-			pipe.fileHandleForReading.readabilityHandler = { handle in
+			pipe.fileHandleForReading.readabilityHandler = { [weak self] handle in
 				let chunk = handle.availableData
 				if chunk.isEmpty {
 					handle.readabilityHandler = nil
-					group.leave()
-				} else {
-					collected.append(chunk, to: stream)
+					return group.leave()
+				}
+				let size = collected.append(chunk, to: stream)
+				if let limit, size > limit {
+					DispatchQueue.main.async { self?.stop(child, because: "too-large") }
 				}
 			}
 		}
@@ -156,40 +195,45 @@ final class ProcessModule: NativeModule {
 		} catch {
 			return reply(.error(code: "failed", message: error.localizedDescription))
 		}
+		children[id] = child
+		ServerReload.watch(name) { [weak self] in self?.terminateAll() }
 		let stdin = ChunkDecoder.bytes(args["input"])
 		DispatchQueue.global().async {
 			if let stdin { try? input.fileHandleForWriting.write(contentsOf: stdin) }
 			try? input.fileHandleForWriting.close()
 		}
-		let timedOut = Flag()
 		if let timeout = args.number("timeout"), timeout > 0 {
-			DispatchQueue.main.asyncAfter(deadline: .now() + timeout / 1000) {
-				guard process.isRunning else { return }
-				timedOut.raised = true
-				process.terminate()
+			DispatchQueue.main.asyncAfter(deadline: .now() + timeout / 1000) { [weak self] in
+				self?.stop(child, because: "timeout")
 			}
 		}
 		let encoding = args.string("encoding")
-		group.notify(queue: .main) {
-			if timedOut.raised {
-				return reply(.error(code: "timeout", message: "The process ran past its timeout and was stopped."))
+		group.notify(queue: .main) { [weak self] in
+			self?.children[id] = nil
+			switch child.stopped {
+			case "cancelled":
+				return reply(.error(code: "cancelled", message: "The run was aborted."))
+			case "too-large":
+				return reply(.error(code: "too-large", message: "The process printed more than maxBuffer bytes."))
+			default:
+				var result = Self.exit(process)
+				result["stdout"] = ChunkDecoder(encoding: encoding).decode(collected.take("stdout"), final: true)
+				result["stderr"] = ChunkDecoder(encoding: encoding).decode(collected.take("stderr"), final: true)
+				result["timedOut"] = child.stopped == "timeout"
+				reply(.value(result))
 			}
-			var result = Self.exit(process)
-			result["stdout"] = ChunkDecoder(encoding: encoding).decode(collected.take("stdout"), final: true)
-			result["stderr"] = ChunkDecoder(encoding: encoding).decode(collected.take("stderr"), final: true)
-			reply(.value(result))
 		}
 	}
 
-	/// Starts the process and answers its id; output and the exit arrive as events.
+	/// Starts the process under the id TypeScript chose and answers its pid; output and the
+	/// exit arrive as events for that id, which TypeScript listens for before this call.
 	private func spawn(_ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
 		let process: Process
 		switch prepare(args) {
 		case .failure(let refusal): return reply(refusal.reply)
 		case .success(let prepared): process = prepared
 		}
-		counter += 1
-		let id = "p\(counter)"
+		let id = args.string("id") ?? ""
 		let input = Pipe()
 		let group = DispatchGroup()
 		let encoding = args.string("encoding")
@@ -220,18 +264,16 @@ final class ProcessModule: NativeModule {
 		} catch {
 			return reply(.error(code: "failed", message: error.localizedDescription))
 		}
-		spawned[id] = Spawned(
-			process: process, input: input.fileHandleForWriting,
-			writes: DispatchQueue(label: "sdxc.desktop.process.\(id)"))
+		children[id] = Child(process: process, input: input.fileHandleForWriting, id: id)
 		ServerReload.watch(name) { [weak self] in self?.terminateAll() }
 		group.notify(queue: .main) { [weak self] in
-			self?.spawned[id] = nil
+			self?.children[id] = nil
 			var detail = Self.exit(process)
 			detail["id"] = id
 			detail["type"] = "exit"
 			Host.shared.emit("process-output", detail)
 		}
-		reply(.value(id))
+		reply(.value(["pid": Int(process.processIdentifier)]))
 	}
 
 	/// Writes to a spawned process's stdin after every earlier write.
@@ -259,30 +301,41 @@ final class ProcessModule: NativeModule {
 		}
 	}
 
+	/// Sends the named signal as is, so `SIGSTOP`, `SIGCONT` or `SIGHUP` reach the program.
 	private func kill(_ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
 		guard let child = running(args, reply) else { return }
 		let name = args.string("signal") ?? "SIGTERM"
 		guard let number = Self.signals[name] else {
-			return reply(.invalid("kill takes \(Self.signals.keys.sorted().joined(separator: ", ")).")
-			)
+			return reply(.invalid("kill takes a signal name such as SIGTERM, SIGINT or SIGKILL."))
 		}
 		Darwin.kill(child.process.processIdentifier, number)
 		reply(.done)
 	}
 
-	/// The spawned process `args.id` names, or `nil` after replying `not-found`.
-	private func running(_ args: NativeArgs, _ reply: (NativeReply) -> Void) -> Spawned? {
-		guard let id = args.string("id"), let child = spawned[id] else {
+	/// The process `args.id` names, or `nil` after replying `not-found`.
+	private func running(_ args: NativeArgs, _ reply: (NativeReply) -> Void) -> Child? {
+		guard let id = args.string("id"), let child = children[id] else {
 			reply(.error(code: "not-found", message: "No running process has that id."))
 			return nil
 		}
 		return child
 	}
 
-	/// Stops every spawned process, since nothing reads their output once the server reloads
-	/// or the app quits.
+	/// Ends `child` with `SIGTERM`, then `SIGKILL` once the grace period passes, so a program
+	/// that ignores `SIGTERM` still stops. The first reason recorded is the one reported.
+	private func stop(_ child: Child, because reason: String) {
+		guard child.process.isRunning else { return }
+		if child.stopped == nil { child.stopped = reason }
+		child.process.terminate()
+		DispatchQueue.main.asyncAfter(deadline: .now() + Self.grace) {
+			if child.process.isRunning { Darwin.kill(child.process.processIdentifier, SIGKILL) }
+		}
+	}
+
+	/// Stops every process, since nothing reads their output once the server reloads or the
+	/// app quits.
 	private func terminateAll() {
-		for child in spawned.values where child.process.isRunning { child.process.terminate() }
+		for child in children.values { stop(child, because: "cancelled") }
 	}
 
 	/// How `process` ended: an exit code, or the name of the signal that stopped it.

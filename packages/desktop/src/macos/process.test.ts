@@ -1,6 +1,7 @@
 /**
- * Tests for the process wrappers: arguments cross as an array, input bytes as base64,
- * a non-zero exit is a success, refusals keep their code, and output reaches listeners.
+ * Tests for the process wrappers: arguments cross as an array, input bytes as base64, a
+ * non-zero exit and a timeout are successes, a signal cancels by id, and a subprocess
+ * streams its output, even output printed before `spawn` answered.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -13,24 +14,32 @@ import type { NativeStub } from "../test.js";
 
 import { sendEvent, stubNative } from "../test.js";
 
-import type { ProcessOutput } from "./process.js";
-
-import { on } from "./events.js";
 import * as process from "./process.js";
 
 /** The stub each test installs, removed after it. */
 const STUB: { native?: NativeStub } = {};
 
+/** A run that exited without printing. */
+const QUIET: process.RunResult = { code: 0, signal: null, stdout: "", stderr: "", timedOut: false };
+
 afterEach(() => STUB.native?.restore());
 
-describe("process", () => {
-	test("run sends the command, its arguments and options, and answers the output", async () => {
-		let answer: process.RunResult = { code: 1, signal: null, stdout: "", stderr: "nope\n" };
+/** Every chunk `stream` yields until it ends. */
+async function collect(stream: AsyncIterable<string>): Promise<string[]> {
+	let chunks: string[] = [];
+	for await (let chunk of stream) chunks.push(chunk);
+	return chunks;
+}
+
+describe("run", () => {
+	test("sends the command, its arguments, options and an id, and answers the output", async () => {
+		let answer: process.RunResult = { ...QUIET, code: 1, stderr: "nope\n" };
 		STUB.native = stubNative({ "process.run": { value: answer } });
 		let result = await process.run("git", ["status", "--short"], {
 			cwd: "~/Code",
 			env: { GIT_PAGER: "cat" },
 			timeout: 5000,
+			maxBuffer: 1024,
 		});
 
 		expect(isSuccess(result) && result.data).toEqual(answer);
@@ -38,19 +47,33 @@ describe("process", () => {
 			module: "process",
 			method: "run",
 			args: {
+				id: expect.any(String),
 				command: "git",
 				args: ["status", "--short"],
 				cwd: "~/Code",
 				env: { GIT_PAGER: "cat" },
 				timeout: 5000,
+				maxBuffer: 1024,
 			},
 		});
 	});
 
-	test("run sends text input as is and bytes as base64", async () => {
-		STUB.native = stubNative({
-			"process.run": { value: { code: 0, signal: null, stdout: "", stderr: "" } },
-		});
+	test("answers a timed-out run as a success with the output so far", async () => {
+		let answer: process.RunResult = {
+			...QUIET,
+			code: null,
+			signal: "SIGTERM",
+			stdout: "half",
+			timedOut: true,
+		};
+		STUB.native = stubNative({ "process.run": { value: answer } });
+		let result = await process.run("/bin/sleep", ["10"], { timeout: 10 });
+
+		expect(isSuccess(result) && result.data).toEqual(answer);
+	});
+
+	test("sends text input as is and bytes as base64", async () => {
+		STUB.native = stubNative({ "process.run": { value: QUIET } });
 		await process.run("/bin/cat", [], { input: "hi" });
 		await process.run("/bin/cat", [], { input: new Uint8Array([104, 105]) });
 
@@ -60,7 +83,7 @@ describe("process", () => {
 		]);
 	});
 
-	test("run keeps a sandbox refusal's code", async () => {
+	test("keeps a sandbox refusal's code", async () => {
 		STUB.native = stubNative({
 			"process.run": { error: { code: "unsupported", message: "Bundle only." } },
 		});
@@ -69,30 +92,143 @@ describe("process", () => {
 		expect(isFailure(result) && result.error.code).toBe("unsupported");
 	});
 
-	test("spawn answers an id, and write, end and kill name it", async () => {
-		STUB.native = stubNative({
-			"process.spawn": { value: "p1" },
-			"process.write": { value: null },
-			"process.end": { value: null },
-			"process.kill": { value: null },
-		});
-		let spawned = await process.spawn("/bin/cat");
-		await process.write("p1", "line\n");
-		await process.end("p1");
-		await process.kill("p1");
-		await process.kill("p1", "SIGKILL");
+	test("an already aborted signal fails with cancelled without calling Swift", async () => {
+		STUB.native = stubNative({ "process.run": { value: QUIET } });
+		let result = await process.run("/bin/echo", ["hi"], { signal: AbortSignal.abort() });
 
-		expect(isSuccess(spawned) && spawned.data).toBe("p1");
+		expect(isFailure(result) && result.error.code).toBe("cancelled");
+		expect(STUB.native.calls).toEqual([]);
+	});
+
+	test("aborting mid-run cancels that run by its id", async () => {
+		let controller = new AbortController();
+		STUB.native = stubNative({
+			"process.run": async () => {
+				controller.abort();
+				await Promise.resolve();
+				return { error: { code: "cancelled", message: "Aborted." } };
+			},
+			"process.cancel": {},
+		});
+		let result = await process.run("/bin/sleep", ["10"], { signal: controller.signal });
+
+		expect(isFailure(result) && result.error.code).toBe("cancelled");
+		let [started, cancel] = STUB.native.calls;
+		expect(cancel).toEqual({ module: "process", method: "cancel", args: { id: started?.args.id } });
+	});
+});
+
+describe("spawn", () => {
+	test("streams output printed before spawn answered, then settles exited", async () => {
+		STUB.native = stubNative({
+			"process.spawn": (args) => {
+				sendEvent("process-output", { id: args.id, type: "stdout", data: "hi\n" });
+				sendEvent("process-output", { id: args.id, type: "stderr", data: "warn\n" });
+				sendEvent("process-output", { id: "other", type: "stdout", data: "not mine\n" });
+				sendEvent("process-output", { id: args.id, type: "exit", code: 0, signal: null });
+				return { value: { pid: 42 } };
+			},
+		});
+		let spawned = await process.spawn("/bin/echo", ["hi"]);
+		if (!isSuccess(spawned)) throw new Error("spawn failed");
+		let child = spawned.data;
+
+		expect(child.pid).toBe(42);
+		expect(await collect(child.stdout)).toEqual(["hi\n"]);
+		expect(await collect(child.stderr)).toEqual(["warn\n"]);
+		expect(await child.exited).toEqual({ code: 0, signal: null });
+	});
+
+	test("write, end and kill name the process, and kill after the exit sends nothing", async () => {
+		STUB.native = stubNative({
+			"process.spawn": { value: { pid: 7 } },
+			"process.write": {},
+			"process.end": {},
+			"process.kill": {},
+		});
+		let spawned = await process.spawn("/bin/cat", [], { encoding: "base64" });
+		if (!isSuccess(spawned)) throw new Error("spawn failed");
+		let child = spawned.data;
+		let id = STUB.native.calls[0]?.args.id;
+		await child.write("line\n");
+		await child.write(new Uint8Array([104, 105]));
+		await child.end();
+		await child.kill("SIGINT");
+		sendEvent("process-output", { id, type: "exit", code: null, signal: "SIGINT" });
+		await child.exited;
+		let late = await child.kill();
+		let written = await child.write("late");
+
+		expect(isSuccess(late)).toBe(true);
+		expect(isFailure(written) && written.error.code).toBe("closed");
 		expect(STUB.native.calls.map((message) => [message.method, message.args])).toEqual([
-			["spawn", { command: "/bin/cat", args: [] }],
-			["write", { id: "p1", data: "line\n" }],
-			["end", { id: "p1" }],
-			["kill", { id: "p1", signal: "SIGTERM" }],
-			["kill", { id: "p1", signal: "SIGKILL" }],
+			["spawn", { id, command: "/bin/cat", args: [], encoding: "base64" }],
+			["write", { id, data: "line\n" }],
+			["write", { id, data: { base64: "aGk=" } }],
+			["end", { id }],
+			["kill", { id, signal: "SIGINT" }],
 		]);
 	});
 
-	test("which answers a path or null", async () => {
+	test("aborting a running subprocess cancels it by its id", async () => {
+		let controller = new AbortController();
+		STUB.native = stubNative({ "process.spawn": { value: { pid: 7 } }, "process.cancel": {} });
+		let spawned = await process.spawn("/usr/bin/tail", ["-f", "log"], {
+			signal: controller.signal,
+		});
+		controller.abort();
+
+		expect(isSuccess(spawned)).toBe(true);
+		let [started, cancel] = STUB.native.calls;
+		expect(cancel).toEqual({ module: "process", method: "cancel", args: { id: started?.args.id } });
+	});
+
+	test("aborting before spawn answers stops the process and fails with cancelled", async () => {
+		let controller = new AbortController();
+		STUB.native = stubNative({
+			"process.spawn": () => {
+				controller.abort();
+				return { value: { pid: 7 } };
+			},
+			"process.cancel": {},
+		});
+		let spawned = await process.spawn("/bin/cat", [], { signal: controller.signal });
+
+		expect(isFailure(spawned) && spawned.error.code).toBe("cancelled");
+		expect(STUB.native.calls.at(-1)?.method).toBe("cancel");
+	});
+
+	test("an already aborted signal fails with cancelled without calling Swift", async () => {
+		STUB.native = stubNative({ "process.spawn": { value: { pid: 7 } } });
+		let spawned = await process.spawn("/bin/cat", [], { signal: AbortSignal.abort() });
+
+		expect(isFailure(spawned) && spawned.error.code).toBe("cancelled");
+		expect(STUB.native.calls).toEqual([]);
+	});
+
+	test("leaving a stream early keeps the others running", async () => {
+		STUB.native = stubNative({ "process.spawn": { value: { pid: 7 } } });
+		let spawned = await process.spawn("/bin/cat");
+		if (!isSuccess(spawned)) throw new Error("spawn failed");
+		let child = spawned.data;
+		let id = STUB.native.calls[0]?.args.id;
+		sendEvent("process-output", { id, type: "stdout", data: "a" });
+		sendEvent("process-output", { id, type: "stderr", data: "b" });
+		await Promise.resolve();
+		for await (let chunk of child.stdout) {
+			expect(chunk).toBe("a");
+			break;
+		}
+		sendEvent("process-output", { id, type: "stdout", data: "dropped" });
+		sendEvent("process-output", { id, type: "exit", code: 0, signal: null });
+
+		expect(await collect(child.stdout)).toEqual([]);
+		expect(await collect(child.stderr)).toEqual(["b"]);
+	});
+});
+
+describe("which", () => {
+	test("answers a path or null", async () => {
 		STUB.native = stubNative({
 			"process.which": (args) => ({ value: args.name === "git" ? "/usr/bin/git" : null }),
 		});
@@ -102,24 +238,10 @@ describe("process", () => {
 		expect(isSuccess(git) && git.data).toBe("/usr/bin/git");
 		expect(isSuccess(missing) && missing.data).toBeNull();
 	});
+});
 
-	test("process-output events reach listeners, the exit last", async () => {
-		let seen: ProcessOutput[] = [];
-		let stop = on("process-output", (detail) => seen.push(detail));
-		sendEvent("process-output", { id: "p1", type: "stdout", data: "hi\n" });
-		sendEvent("process-output", { id: "p1", type: "exit", code: 0, signal: null });
-		await Promise.resolve();
-		stop();
+test("fails as unavailable outside the app", async () => {
+	let result = await process.run("/bin/echo", ["hi"]);
 
-		expect(seen).toEqual([
-			{ id: "p1", type: "stdout", data: "hi\n" },
-			{ id: "p1", type: "exit", code: 0, signal: null },
-		]);
-	});
-
-	test("fails as unavailable outside the app", async () => {
-		let result = await process.run("/bin/echo", ["hi"]);
-
-		expect(isFailure(result) && result.error.code).toBe("unavailable");
-	});
+	expect(isFailure(result) && result.error.code).toBe("unavailable");
 });
