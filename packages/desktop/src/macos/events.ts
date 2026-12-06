@@ -67,7 +67,7 @@ export interface DesktopEvents {
 	};
 	/**
 	 * The app was asked to continue an activity from Handoff or search (`source:
-	 * "activity"`) or a Spotlight item (`"spotlight"`, with its `id`). The active window
+	 * "activity"`) or a Spotlight item (`"spotlight"`, with its `id` and `domain`). The active window
 	 * has already opened `path` when it is known.
 	 */
 	continue:
@@ -78,7 +78,13 @@ export interface DesktopEvents {
 				title: string | null;
 				url: string | null;
 		  }
-		| { source: "spotlight"; type: string; path: string | null; id: string };
+		| {
+				source: "spotlight";
+				type: string;
+				path: string | null;
+				id: string;
+				domain: string | null;
+		  };
 	/**
 	 * A notification was clicked (`action: null`), one of its actions chosen, or it was
 	 * dismissed (`"dismiss"`, with `reportDismiss`). `reply` is the text typed in a reply action.

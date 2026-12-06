@@ -35,8 +35,8 @@ final class ActivityModule: NativeModule {
 		guard appConfig?.activities?.contains(type) == true else {
 			return .error(code: "undeclared", message: "\(type) is not in the config's activities.")
 		}
-		guard let path = args.string("path"), path.hasPrefix("/") else {
-			return .invalid("set needs a path starting with /.")
+		guard let path = args.string("path"), SpotlightModule.isAppPath(path) else {
+			return .invalid("set needs a path starting with a single /.")
 		}
 		let activity = NSUserActivity(activityType: type)
 		activity.title = args.string("title")
@@ -68,7 +68,7 @@ enum Continuation {
 	}
 
 	/// Emits `continue` and opens the activity's path in the active window. A Spotlight
-	/// item's path is the one `spotlight.index` stored for its id.
+	/// item's path and domain are the ones `spotlight` stored for its id.
 	static func handle(_ activity: NSUserActivity) -> Bool {
 		guard accepts(activity.activityType) else { return false }
 		var detail: [String: Any] = ["type": activity.activityType]
@@ -78,8 +78,9 @@ enum Continuation {
 			path = SpotlightModule.path(for: id)
 			detail["source"] = "spotlight"
 			detail["id"] = id
+			detail["domain"] = SpotlightModule.domain(for: id) ?? NSNull()
 		} else {
-			path = (activity.userInfo?["path"] as? String).flatMap { $0.hasPrefix("/") ? $0 : nil }
+			path = (activity.userInfo?["path"] as? String).flatMap { SpotlightModule.isAppPath($0) ? $0 : nil }
 			detail["source"] = "activity"
 			detail["title"] = activity.title ?? NSNull()
 			detail["url"] = activity.webpageURL?.absoluteString ?? NSNull()

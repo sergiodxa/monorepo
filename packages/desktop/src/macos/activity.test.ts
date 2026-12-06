@@ -75,6 +75,7 @@ describe("activity", () => {
 			type: "com.apple.corespotlightitem",
 			path: "/notes/3",
 			id: "3",
+			domain: "notes",
 		};
 		sendEvent("continue", handoff);
 		sendEvent("continue", item);
