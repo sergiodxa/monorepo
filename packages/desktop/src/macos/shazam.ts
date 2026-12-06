@@ -122,8 +122,7 @@ export async function listen(
 	options: ListenOptions = {},
 ): Promise<Result<AsyncIterable<Song>, NativeError>> {
 	let ended = new AbortController();
-	let signal =
-		options.signal === undefined ? ended.signal : AbortSignal.any([options.signal, ended.signal]);
+	let signal = linkSignal(ended, options.signal);
 	let id = generateUUID();
 	let inbox: Inbox = { songs: [], ended: false, wake: null };
 	let close = () => {
@@ -146,6 +145,19 @@ export async function listen(
 		return started;
 	}
 	return success(drain(inbox, () => ended.abort()));
+}
+
+/**
+ * The signal of `ended`, which also aborts with `caller`'s reason, built from a controller so it
+ * runs on the WebKit of every supported macOS; the listener on `caller` goes once `ended` aborts.
+ */
+function linkSignal(ended: AbortController, caller: AbortSignal | undefined): AbortSignal {
+	if (caller?.aborted) ended.abort(caller.reason);
+	caller?.addEventListener("abort", () => ended.abort(caller.reason), {
+		once: true,
+		signal: ended.signal,
+	});
+	return ended.signal;
 }
 
 /**

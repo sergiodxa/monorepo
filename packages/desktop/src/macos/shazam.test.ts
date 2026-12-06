@@ -7,7 +7,7 @@
  */
 
 import { isFailure, isSuccess } from "@sdxc/result";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import type { NativeStub } from "../test.js";
 
@@ -20,7 +20,10 @@ import * as shazam from "./shazam.js";
 /** The stub each test installs, removed after it. */
 const STUB: { native?: NativeStub } = {};
 
-afterEach(() => STUB.native?.restore());
+afterEach(() => {
+	STUB.native?.restore();
+	vi.restoreAllMocks();
+});
 
 /** A song as Swift answers it. */
 const SONG: Song = {
@@ -163,6 +166,29 @@ describe("shazam.listen", () => {
 
 		expect(isFailure(songs) && songs.error.code).toBe("aborted");
 		expect(native.calls).toEqual([]);
+	});
+
+	test("runs on a WebKit without AbortSignal.any, ending when the caller's signal aborts", async () => {
+		vi.spyOn(AbortSignal, "any").mockImplementation(() => {
+			throw new TypeError("not a function");
+		});
+		let controller = new AbortController();
+		let native = stubNative({ "shazam.listen": {}, "shazam.cancel": {} });
+		STUB.native = native;
+		let songs = await shazam.listen({ signal: controller.signal });
+		expect(isSuccess(songs)).toBe(true);
+		if (!isSuccess(songs)) return;
+		let seen: Song[] = [];
+		let reading = (async () => {
+			for await (let song of songs.data) seen.push(song);
+		})();
+		sendEvent("shazam", { id: native.calls[0]?.args.id, song: SONG });
+		await settle();
+		controller.abort();
+		await reading;
+
+		expect(seen).toEqual([SONG]);
+		expect(native.calls.map((message) => message.method)).toEqual(["listen", "cancel"]);
 	});
 
 	test("a refused microphone fails to start", async () => {
