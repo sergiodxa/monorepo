@@ -1,6 +1,6 @@
 /**
  * The `location` module: the Mac's position from Core Location, once with `current` or as
- * `location` events for each `watch` until its caller's id is cancelled. The first call asks
+ * `location` events for each `watch` until its caller's signal aborts. The first call asks
  * for permission when the app declared `permissions.location`, and fails with `denied` once refused.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -21,11 +21,14 @@ final class LocationModule: NativeModule {
 			guard CLLocationManager.locationServicesEnabled() else {
 				return reply(.error(code: "disabled", message: "Location Services are off on this Mac."))
 			}
-			guard let id = args.string("id") else { return reply(.invalid("\(method) needs an id.")) }
 			let accuracy = LocationService.accuracy(args.string("accuracy"))
 			if method == "watch" {
-				service.watch(id: id, accuracy: accuracy, distance: args.number("distance"), reply)
+				guard let id = args.string("id") else { return reply(.invalid("watch needs an id.")) }
+				NativeCancellation.track(args, ongoing: true) { service.stopWatching(id) }
+				service.watch(id: id, args: args, accuracy: accuracy, distance: args.number("distance"), reply)
 			} else {
+				let id = args.string("callId") ?? UUID().uuidString
+				NativeCancellation.track(args) { service.abort(id) }
 				service.current(
 					id: id,
 					accuracy: accuracy,
@@ -34,10 +37,6 @@ final class LocationModule: NativeModule {
 					reply
 				)
 			}
-		case "cancel":
-			guard let id = args.string("id") else { return reply(.invalid("cancel needs an id.")) }
-			service.cancel(id)
-			reply(.done)
 		default:
 			reply(.unknown(name, method))
 		}
@@ -50,7 +49,7 @@ final class LocationModule: NativeModule {
 final class LocationService: NSObject, CLLocationManagerDelegate {
 	static let shared = LocationService()
 
-	/// A `current` call: answers once, whether a fix, its deadline, a failure or `cancel` comes first.
+	/// A `current` call: answers once, whether a fix, its deadline, a failure or an abort comes first.
 	private final class Request {
 		let accuracy: CLLocationAccuracy
 		private var reply: ((NativeReply) -> Void)?
@@ -68,6 +67,7 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
 
 	/// A running `watch`; `last` is the position it was last sent, which its `distance` is measured from.
 	private struct Watcher {
+		let args: NativeArgs
 		let accuracy: CLLocationAccuracy
 		let distance: Double
 		var last: CLLocation?
@@ -121,7 +121,7 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
 
 	/// One fix at `accuracy`: a held one within `maximumAge` milliseconds answers at once, else the
 	/// next one, or `timeout` after `timeout` milliseconds. Registered before asking for permission,
-	/// so a `cancel` sent while the prompt is open still answers.
+	/// so an abort while the prompt is open still answers.
 	func current(
 		id: String,
 		accuracy: CLLocationAccuracy,
@@ -150,14 +150,19 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
 	}
 
 	/// Starts sending `location` events for `id`, answering once permission is settled.
-	func watch(id: String, accuracy: CLLocationAccuracy, distance: Double?, _ reply: @escaping (NativeReply) -> Void) {
-		watchers[id] = Watcher(accuracy: accuracy, distance: max(0, distance ?? 0), last: nil)
+	func watch(
+		id: String,
+		args: NativeArgs,
+		accuracy: CLLocationAccuracy,
+		distance: Double?,
+		_ reply: @escaping (NativeReply) -> Void
+	) {
+		watchers[id] = Watcher(args: args, accuracy: accuracy, distance: max(0, distance ?? 0), last: nil)
 		authorize { status in
-			guard self.watchers[id] != nil else {
-				return reply(.error(code: "cancelled", message: "The location request was aborted."))
-			}
+			guard self.watchers[id] != nil else { return reply(.aborted("The location watch was aborted.")) }
 			guard status == "granted" else {
 				self.watchers[id] = nil
+				NativeCancellation.end(args)
 				return reply(Self.refusal(status))
 			}
 			self.apply()
@@ -165,9 +170,13 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
 		}
 	}
 
-	/// Ends the `current` call or watch `id`; a `current` call fails with `cancelled`.
-	func cancel(_ id: String) {
-		finish(id, .error(code: "cancelled", message: "The location request was aborted."))
+	/// Fails the `current` call `id` with `aborted`, as its caller's signal asked.
+	func abort(_ id: String) {
+		finish(id, .aborted("The location request was aborted."))
+	}
+
+	/// Ends the watch `id`, letting Core Location relax or stop once no other watch needs it.
+	func stopWatching(_ id: String) {
 		guard watchers.removeValue(forKey: id) != nil else { return }
 		apply()
 	}
@@ -214,7 +223,10 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
 		requests = [:]
 		for request in pending.values { request.answer(result) }
 		if case .error(let code, let message) = result {
-			for id in watchers.keys { Host.shared.emit("location", ["id": id, "error": ["code": code, "message": message]]) }
+			for (id, watcher) in watchers {
+				NativeCancellation.end(watcher.args)
+				Host.shared.emit("location", ["id": id, "error": ["code": code, "message": message]])
+			}
 		}
 		watchers = [:]
 		apply()

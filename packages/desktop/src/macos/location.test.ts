@@ -39,9 +39,9 @@ const POSITION: Position = {
 /** A second position, for a watch that moves. */
 const MOVED: Position = { ...POSITION, latitude: -33.46, timestamp: 1_796_000_005_000 };
 
-/** The id the `index`th call sent, which events and `cancel` address. */
-function idOf(native: NativeStub, index: number): unknown {
-	return native.calls[index]?.args.id;
+/** The argument `key` the `index`th call sent: `id` addresses events, `callId` cancels the call. */
+function argOf(native: NativeStub, index: number, key: "id" | "callId"): unknown {
+	return native.calls[index]?.args[key];
 }
 
 describe("location.current", () => {
@@ -52,7 +52,6 @@ describe("location.current", () => {
 
 		expect(isSuccess(result) && result.data).toEqual(POSITION);
 		expect(native.calls[0]?.args).toEqual({
-			id: expect.any(String),
 			accuracy: "best",
 			timeout: 10_000,
 			maximumAge: 60_000,
@@ -66,33 +65,31 @@ describe("location.current", () => {
 		expect(isFailure(result) && result.error.code).toBe("denied");
 	});
 
-	test("an already aborted signal fails with cancelled without reaching Swift", async () => {
+	test("an already aborted signal fails with aborted without reaching Swift", async () => {
 		let native = stubNative({ "location.current": { value: POSITION } });
 		STUB.native = native;
 		let result = await location.current({ signal: AbortSignal.abort() });
 
-		expect(isFailure(result) && result.error.code).toBe("cancelled");
+		expect(isFailure(result) && result.error.code).toBe("aborted");
 		expect(native.calls).toEqual([]);
 	});
 
-	test("aborting mid-call cancels the same id", async () => {
+	test("aborting mid-call fails with aborted and cancels the call by its callId", async () => {
 		let controller = new AbortController();
 		let native = stubNative({
 			"location.current": () => {
 				controller.abort();
-				return { error: { code: "cancelled" } };
+				return { value: POSITION };
 			},
 			"location.cancel": {},
 		});
 		STUB.native = native;
 		let result = await location.current({ signal: controller.signal });
+		let callId = argOf(native, 0, "callId");
 
-		expect(isFailure(result) && result.error.code).toBe("cancelled");
-		expect(native.calls[1]).toEqual({
-			module: "location",
-			method: "cancel",
-			args: { id: idOf(native, 0) },
-		});
+		expect(isFailure(result) && result.error.code).toBe("aborted");
+		expect(callId).toEqual(expect.any(String));
+		expect(native.calls[1]).toEqual({ module: "location", method: "cancel", args: { callId } });
 	});
 });
 
@@ -102,7 +99,7 @@ describe("location.watch", () => {
 		STUB.native = native;
 		let positions = await location.watch({ accuracy: "low", distance: 100 });
 		if (!isSuccess(positions)) throw new Error("watch failed to start");
-		let id = idOf(native, 0);
+		let id = argOf(native, 0, "id");
 		sendEvent("location", { id: "another", position: MOVED });
 		sendEvent("location", { id, position: POSITION });
 		let seen: Position[] = [];
@@ -111,9 +108,10 @@ describe("location.watch", () => {
 			break;
 		}
 
-		expect(native.calls[0]?.args).toEqual({ id, accuracy: "low", distance: 100 });
+		let callId = argOf(native, 0, "callId");
+		expect(native.calls[0]?.args).toEqual({ id, callId, accuracy: "low", distance: 100 });
 		expect(seen).toEqual([POSITION]);
-		expect(native.calls[1]).toEqual({ module: "location", method: "cancel", args: { id } });
+		expect(native.calls[1]).toEqual({ module: "location", method: "cancel", args: { callId } });
 	});
 
 	test("ends after the positions already received when its signal aborts", async () => {
@@ -122,7 +120,7 @@ describe("location.watch", () => {
 		STUB.native = native;
 		let positions = await location.watch({ signal: controller.signal });
 		if (!isSuccess(positions)) throw new Error("watch failed to start");
-		let id = idOf(native, 0);
+		let id = argOf(native, 0, "id");
 		sendEvent("location", { id, position: POSITION });
 		sendEvent("location", { id, position: MOVED });
 		await new Promise((resolve) => setTimeout(resolve));
@@ -139,7 +137,7 @@ describe("location.watch", () => {
 		STUB.native = native;
 		let positions = await location.watch();
 		if (!isSuccess(positions)) throw new Error("watch failed to start");
-		let id = idOf(native, 0);
+		let id = argOf(native, 0, "id");
 		sendEvent("location", { id, position: POSITION });
 		sendEvent("location", { id, error: { code: "denied", message: "Refused." } });
 		let seen: Position[] = [];
@@ -163,12 +161,12 @@ describe("location.watch", () => {
 		expect(native.calls).toHaveLength(1);
 	});
 
-	test("an already aborted signal fails with cancelled without reaching Swift", async () => {
+	test("an already aborted signal fails with aborted without reaching Swift", async () => {
 		let native = stubNative({ "location.watch": {} });
 		STUB.native = native;
 		let positions = await location.watch({ signal: AbortSignal.abort() });
 
-		expect(isFailure(positions) && positions.error.code).toBe("cancelled");
+		expect(isFailure(positions) && positions.error.code).toBe("aborted");
 		expect(native.calls).toEqual([]);
 	});
 });

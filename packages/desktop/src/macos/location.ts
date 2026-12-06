@@ -9,7 +9,7 @@
 
 import type { Result } from "@sdxc/result";
 
-import { failure, isFailure, success } from "@sdxc/result";
+import { isFailure, success } from "@sdxc/result";
 import { generateUUID } from "@sdxc/uuid/v4";
 
 import { NativeError, call } from "./call.js";
@@ -42,7 +42,7 @@ export type LocationEvent =
 	| { id: string; position: Position }
 	| { id: string; error: { code: string; message: string } };
 
-/** Aborting ends the call on the Swift side too, and a pending call fails with `cancelled`. */
+/** Aborting ends the work on the Swift side too, and a pending call fails with `aborted`. */
 interface Cancellable {
 	signal?: AbortSignal;
 }
@@ -71,14 +71,9 @@ export interface WatchOptions extends Cancellable {
 	distance?: number;
 }
 
-/** The failure an already aborted signal answers, matching what Swift answers mid-call. */
-function cancelled(): Result<never, NativeError> {
-	return failure(new NativeError("cancelled", "The location request was aborted."));
-}
-
 /**
  * One fix at the asked accuracy, or a held one within `maximumAge`. Fails with `undeclared`,
- * `disabled`, `denied`, `timeout`, `cancelled` or `failed`.
+ * `disabled`, `denied`, `timeout`, `aborted` or `failed`.
  *
  * @example let here = await location.current({ accuracy: "medium", signal: ctx.request.signal });
  */
@@ -86,13 +81,7 @@ export async function current(
 	options: CurrentOptions = {},
 ): Promise<Result<Position, NativeError>> {
 	let { signal, ...rest } = options;
-	if (signal?.aborted) return cancelled();
-	let id = generateUUID();
-	let abort = () => void call("location", "cancel", { id });
-	signal?.addEventListener("abort", abort, { once: true });
-	let position = await call<Position>("location", "current", { ...rest, id });
-	signal?.removeEventListener("abort", abort);
-	return position;
+	return call<Position>("location", "current", { ...rest }, { signal });
 }
 
 /** Positions received and not yet read, how a waiting reader is woken, and why the watch ended. */
@@ -105,7 +94,7 @@ interface Inbox {
 
 /**
  * Answers every new position until `signal` aborts or the loop breaks; either stops this watch
- * alone. Fails to start with `undeclared`, `disabled`, `denied` or `cancelled`; losing permission
+ * alone. Fails to start with `undeclared`, `disabled`, `denied` or `aborted`; losing permission
  * mid-watch makes the loop throw a `NativeError` with `denied`.
  *
  * @example for await (let position of positions.data) track(position.latitude, position.longitude);
@@ -114,37 +103,31 @@ export async function watch(
 	options: WatchOptions = {},
 ): Promise<Result<AsyncIterable<Position>, NativeError>> {
 	let { signal, ...rest } = options;
-	if (signal?.aborted) return cancelled();
+	let finished = new AbortController();
+	let stop = signal === undefined ? finished.signal : AbortSignal.any([signal, finished.signal]);
 	let id = generateUUID();
 	let inbox: Inbox = { positions: [], ended: false, error: null, wake: null };
-	let off = on("location", (event) => {
-		if (event.id !== id) return;
-		if ("position" in event) inbox.positions.push(event.position);
-		else {
-			inbox.error = new NativeError(event.error.code, event.error.message);
-			inbox.ended = true;
-		}
-		inbox.wake?.();
-	});
-	let stopped = false;
-	let stop = () => {
-		if (stopped) return;
-		stopped = true;
-		off();
-		signal?.removeEventListener("abort", stop);
+	let close = () => {
 		inbox.ended = true;
 		inbox.wake?.();
-		void call("location", "cancel", { id });
 	};
-	signal?.addEventListener("abort", stop, { once: true });
-	let started = await call("location", "watch", { ...rest, id });
+	stop.addEventListener("abort", close, { once: true });
+	on(
+		"location",
+		(event) => {
+			if (event.id !== id) return;
+			if ("position" in event) inbox.positions.push(event.position);
+			else inbox.error = new NativeError(event.error.code, event.error.message);
+			inbox.wake?.();
+		},
+		{ signal: stop },
+	);
+	let started = await call("location", "watch", { ...rest, id }, { signal: stop, ongoing: true });
 	if (isFailure(started)) {
-		off();
-		signal?.removeEventListener("abort", stop);
+		finished.abort();
 		return started;
 	}
-	if (signal?.aborted) stop();
-	return success(drain(inbox, stop));
+	return success(drain(inbox, () => finished.abort()));
 }
 
 /**
