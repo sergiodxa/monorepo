@@ -1,7 +1,7 @@
 /**
  * What is in a picture, found by the Vision framework on the Mac: text, barcodes, faces,
- * labels, and the main subject cut out as a transparent PNG. Images go in as base64 or a
- * file path, so a dropped file or a pasted image work alike.
+ * labels, and the main subject cut out as a transparent PNG. Images go in as bytes or a
+ * file path, so a dropped file and a pasted image work alike.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,19 +9,43 @@
 
 import type { Result } from "@sdxc/result";
 
+import { isFailure, success } from "@sdxc/result";
+
+import { base64ToBuffer, bytesToBase64 } from "../base64.js";
+
 import type { NativeError } from "./call.js";
 
 import { call } from "./call.js";
 
-/** An image as base64 bytes of any format macOS reads (a `data:` URL works), or a file. */
-export type ImageSource = string | { path: string };
+/**
+ * An image as the bytes of any format macOS reads, or a file path (a leading `~` is the
+ * home folder). Images over 8192 pixels on their long side are analyzed scaled to fit.
+ */
+export type ImageSource = Uint8Array | string;
 
-/** A region as fractions of the image's size, origin at the top left. */
+/** A region as fractions of the image's size, origin at the top left, ready for CSS `%`. */
 export interface Box {
 	x: number;
 	y: number;
 	width: number;
 	height: number;
+}
+
+/** A point as fractions of the image's size, origin at the top left. */
+export interface Point {
+	x: number;
+	y: number;
+}
+
+/** The analyzed image's upright size in pixels, to turn a `Box` or `Point` into pixels. */
+export interface ImageSize {
+	width: number;
+	height: number;
+}
+
+/** Every call takes a `signal`; aborting it stops Vision and fails the call with `aborted`. */
+export interface VisionOptions {
+	signal?: AbortSignal;
 }
 
 /** A line of text Vision read. */
@@ -32,92 +56,178 @@ export interface TextLine {
 	box: Box;
 }
 
-/** How `recognizeText` reads. */
-export interface RecognizeTextOptions {
+/** The lines of text in an image, with the image's size. */
+export interface TextDetection extends ImageSize {
+	lines: TextLine[];
+}
+
+/** How `detectText` reads. */
+export interface DetectTextOptions extends VisionOptions {
 	/** BCP 47 tags to read, in order of preference; detected when left out. */
 	languages?: string[];
 	/**
 	 * `fast` trades accuracy for speed.
 	 * @default "accurate"
 	 */
-	level?: "accurate" | "fast";
+	accuracy?: "accurate" | "fast";
+	/** Names, product codes and jargon to prefer when correcting what was read. */
+	customWords?: string[];
+	/**
+	 * Corrects words against the languages' dictionaries; turn it off for codes and serials.
+	 * @default true
+	 */
+	languageCorrection?: boolean;
 }
+
+/** The kinds of barcode Vision reads; a kind added by a later macOS arrives as its own name. */
+export type BarcodeFormat =
+	| "aztec"
+	| "codabar"
+	| "code39"
+	| "code39-checksum"
+	| "code39-full-ascii"
+	| "code39-full-ascii-checksum"
+	| "code93"
+	| "code93i"
+	| "code128"
+	| "data-matrix"
+	| "ean8"
+	| "ean13"
+	| "gs1-databar"
+	| "gs1-databar-expanded"
+	| "gs1-databar-limited"
+	| "i2of5"
+	| "i2of5-checksum"
+	| "itf14"
+	| "micro-pdf417"
+	| "micro-qr"
+	| "msi-plessey"
+	| "pdf417"
+	| "qr"
+	| "upce"
+	| (string & {});
 
 /** A barcode or QR code. */
 export interface Barcode {
 	/** The decoded text, `null` for a code that carries binary data only. */
-	payload: string | null;
-	/** Such as `qr`, `ean13`, `code128`, `pdf417`, `aztec`. */
-	symbology: string;
+	value: string | null;
+	format: BarcodeFormat;
 	box: Box;
+	/** Top left, top right, bottom right, bottom left: the code's outline when it is tilted. */
+	corners: [Point, Point, Point, Point];
 }
 
-/** A face Vision found. */
+/** The barcodes in an image, with the image's size. */
+export interface BarcodeDetection extends ImageSize {
+	barcodes: Barcode[];
+}
+
+/** A face Vision found; it finds faces and recognizes no one. */
 export interface Face {
 	box: Box;
-	confidence: number;
-	/** Head tilt in radians, `null` when Vision does not estimate it. */
+	/** Head tilt toward a shoulder in radians, `null` when Vision has no estimate. */
 	roll: number | null;
-	/** Head turn in radians, `null` when Vision does not estimate it. */
+	/** Head turn left or right in radians, `null` when Vision has no estimate. */
 	yaw: number | null;
+	/** Head nod up or down in radians, `null` when Vision has no estimate. */
+	pitch: number | null;
+}
+
+/** The faces in an image, with the image's size. */
+export interface FaceDetection extends ImageSize {
+	faces: Face[];
 }
 
 /** A label from Vision's built-in classifier. */
 export interface Label {
 	/** Such as `"dog"`, `"beach"`, `"document"`. */
 	label: string;
+	/** From 0 to 1. */
 	confidence: number;
 }
 
-/** The arguments every method sends for its image. */
+/** How many labels `classify` answers. */
+export interface ClassifyOptions extends VisionOptions {
+	/** @default 10 */
+	limit?: number;
+	/** @default 0.1 */
+	minimumConfidence?: number;
+}
+
+/** How `liftSubject` cuts the subject out. */
+export interface LiftSubjectOptions extends VisionOptions {
+	/**
+	 * Crops the PNG to the subject; `false` keeps the image's full size.
+	 * @default true
+	 */
+	crop?: boolean;
+}
+
+/** The image's main subjects on a transparent background. */
+export interface Subject {
+	png: Uint8Array;
+	/** Where the subjects sit in the original image, to place the cropped PNG back over it. */
+	box: Box;
+}
+
+/** The arguments every method sends for its image: bytes as base64 `image`, a file as `path`. */
 function imageArgs(image: ImageSource): Record<string, string> {
-	return typeof image === "string" ? { image } : { path: image.path };
-}
-
-/** Every line of text in the image, in reading order. Fails with `invalid` for an unreadable image. */
-export async function recognizeText(
-	image: ImageSource,
-	options: RecognizeTextOptions = {},
-): Promise<Result<TextLine[], NativeError>> {
-	return call<TextLine[]>("vision", "recognizeText", { ...imageArgs(image), ...options });
-}
-
-/** Every barcode and QR code in the image. */
-export async function detectBarcodes(image: ImageSource): Promise<Result<Barcode[], NativeError>> {
-	return call<Barcode[]>("vision", "detectBarcodes", imageArgs(image));
-}
-
-/** Every face in the image; it finds faces and recognizes no one. */
-export async function detectFaces(image: ImageSource): Promise<Result<Face[], NativeError>> {
-	return call<Face[]>("vision", "detectFaces", imageArgs(image));
-}
-
-/** What the image shows, most confident first. */
-export async function classify(
-	image: ImageSource,
-	options: {
-		/** @default 10 */
-		limit?: number;
-		/** @default 0.1 */
-		minimumConfidence?: number;
-	} = {},
-): Promise<Result<Label[], NativeError>> {
-	return call<Label[]>("vision", "classify", { ...imageArgs(image), ...options });
+	return typeof image === "string" ? { path: image } : { image: bytesToBase64(image) };
 }
 
 /**
- * The image's main subjects on a transparent background, as base64 PNG, the way "Copy
- * Subject" lifts them. Fails with `not-found` when there is no subject.
+ * Every line of text in the image, in reading order. Fails with `invalid` for an
+ * unreadable image, `aborted` when the signal aborts and `failed` when Vision errs.
+ */
+export async function detectText(
+	image: ImageSource,
+	options: DetectTextOptions = {},
+): Promise<Result<TextDetection, NativeError>> {
+	let { signal, ...rest } = options;
+	return call<TextDetection>("vision", "detectText", { ...imageArgs(image), ...rest }, { signal });
+}
+
+/** Every barcode and QR code in the image. Fails as `detectText` does. */
+export async function detectBarcodes(
+	image: ImageSource,
+	options: VisionOptions = {},
+): Promise<Result<BarcodeDetection, NativeError>> {
+	return call<BarcodeDetection>("vision", "detectBarcodes", imageArgs(image), options);
+}
+
+/** Every face in the image. Fails as `detectText` does. */
+export async function detectFaces(
+	image: ImageSource,
+	options: VisionOptions = {},
+): Promise<Result<FaceDetection, NativeError>> {
+	return call<FaceDetection>("vision", "detectFaces", imageArgs(image), options);
+}
+
+/** What the image shows, most confident first. Fails as `detectText` does. */
+export async function classify(
+	image: ImageSource,
+	options: ClassifyOptions = {},
+): Promise<Result<Label[], NativeError>> {
+	let { signal, ...rest } = options;
+	return call<Label[]>("vision", "classify", { ...imageArgs(image), ...rest }, { signal });
+}
+
+/**
+ * The image's main subjects cut out the way "Copy Subject" lifts them, or `null` when it
+ * has none. Fails as `detectText` does.
  */
 export async function liftSubject(
 	image: ImageSource,
-	options: {
-		/**
-		 * Crops the PNG to the subject; `false` keeps the image's full size.
-		 * @default true
-		 */
-		crop?: boolean;
-	} = {},
-): Promise<Result<string, NativeError>> {
-	return call<string>("vision", "liftSubject", { ...imageArgs(image), ...options });
+	options: LiftSubjectOptions = {},
+): Promise<Result<Subject | null, NativeError>> {
+	let { signal, ...rest } = options;
+	let result = await call<{ png: string; box: Box } | null>(
+		"vision",
+		"liftSubject",
+		{ ...imageArgs(image), ...rest },
+		{ signal },
+	);
+	if (isFailure(result)) return result;
+	if (!result.data) return success(null);
+	return success({ png: new Uint8Array(base64ToBuffer(result.data.png)), box: result.data.box });
 }
