@@ -221,6 +221,21 @@ describe("intents", () => {
 		expect(native.calls).toEqual([]);
 	});
 
+	test("a run's signal works on WebKit without AbortSignal.any, as macOS 14.0 ships it", async () => {
+		let native = stubNative({ "intents.reply": {} });
+		CLEANUP.push(native);
+		let any = vi.spyOn(AbortSignal, "any").mockImplementation(() => {
+			throw new TypeError("AbortSignal.any is not a function");
+		});
+		CLEANUP.push({ restore: () => any.mockRestore() });
+		let addNote = createIntent(INTENTSET.addNote, () => "Added");
+		listen(createIntents(INTENTSET).map(INTENTSET.addNote, addNote));
+		run("i-1", "addNote", { text: "Milk" });
+
+		await vi.waitFor(() => expect(native.calls).toHaveLength(1));
+		expect(native.calls[0]?.args).toEqual({ id: "i-1", text: "Added" });
+	});
+
 	test("other listeners still see every run", async () => {
 		CLEANUP.push(stubNative({ "intents.reply": {} }));
 		let seen = vi.fn();

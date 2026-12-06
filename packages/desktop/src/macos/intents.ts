@@ -277,8 +277,7 @@ export function createIntents<
 			on(
 				"intent",
 				(request) => {
-					let deadline = AbortSignal.timeout(Math.max(0, request.deadline - Date.now()));
-					let aborts = signal ? AbortSignal.any([deadline, signal]) : deadline;
+					let aborts = runSignal(request.deadline, signal);
 					void run(request.intent, request.parameters, aborts).then(async (outcome) => {
 						if (!aborts.aborted) await answer(request.id, outcome);
 					});
@@ -291,6 +290,20 @@ export function createIntents<
 		},
 	};
 	return runner as IntentRunner<Catalog, Published<Middleware>>;
+}
+
+/**
+ * Aborts at `deadline` or when `stop` aborts, whichever comes first, built from a controller
+ * and a timer so it runs on the WebKit of every supported macOS.
+ */
+function runSignal(deadline: number, stop: AbortSignal | undefined): AbortSignal {
+	let controller = new AbortController();
+	let abort = () => controller.abort(new DOMException("The intent run ended.", "AbortError"));
+	let timer = setTimeout(abort, Math.max(0, deadline - Date.now()));
+	controller.signal.addEventListener("abort", () => clearTimeout(timer), { once: true });
+	if (stop?.aborted) abort();
+	stop?.addEventListener("abort", abort, { once: true, signal: controller.signal });
+	return controller.signal;
 }
 
 /** A fresh context for one run; values set on it live only for that run. */
