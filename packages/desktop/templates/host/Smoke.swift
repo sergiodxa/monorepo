@@ -12,6 +12,12 @@ import WebKit
 
 @MainActor
 enum Smoke {
+	/// The page load the script last ran for, so a failure can tell whether a newer page came.
+	private static var latestLoad = 0
+
+	/// How long a failed page waits for the next load before the run fails.
+	private static let navigationGrace: TimeInterval = 3
+
 	/// Quits with status 1 when the script has not finished after 60 seconds.
 	static func startTimer() {
 		guard smokeScript != nil else { return }
@@ -41,9 +47,11 @@ enum Smoke {
 	}
 
 	/// Runs the script for page `load`; `"done"` quits 0 and `"fail…"` quits 1. A page that
-	/// navigates away while the script runs, such as a redirect page, hands over to the next.
+	/// navigates away while the script runs, such as a redirect page, hands over to the next;
+	/// the run fails only when no new page loads within a few seconds of the error.
 	static func run(_ webView: WKWebView, load: Int) {
 		guard let script = smokeScript else { return }
+		latestLoad = load
 		webView.callAsyncJavaScript(
 			"\(script)\n;return await globalThis.__desktopSmoke(load);",
 			arguments: ["load": load],
@@ -57,13 +65,21 @@ enum Smoke {
 					Log.write("smoke \(load): \(said.isEmpty ? "ok" : said)")
 					if said == "done" { exit(0) }
 					if said.hasPrefix("fail") { exit(1) }
-				case .failure(let error) where webView.isLoading:
-					Log.write("smoke \(load): left for the next page (\(error.localizedDescription))")
 				case .failure(let error):
-					Log.write("smoke \(load) failed: \(error.localizedDescription)")
-					exit(1)
+					failUnlessReplaced(load: load, error: error)
 				}
 			}
+		}
+	}
+
+	/// A script error on a page that is being replaced is the navigation it started, so the
+	/// run continues on the next page; with no newer load after the grace period, it fails.
+	private static func failUnlessReplaced(load: Int, error: Error) {
+		Log.write("smoke \(load): waiting for the next page (\(error.localizedDescription))")
+		DispatchQueue.main.asyncAfter(deadline: .now() + navigationGrace) {
+			guard latestLoad == load else { return }
+			Log.write("smoke \(load) failed: \(error.localizedDescription)")
+			exit(1)
 		}
 	}
 }
