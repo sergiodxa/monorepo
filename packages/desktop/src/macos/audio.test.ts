@@ -7,7 +7,7 @@
  */
 
 import { isFailure, isSuccess } from "@sdxc/result";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import type { NativeStub } from "../test.js";
 
@@ -24,7 +24,10 @@ const STUB: { native?: NativeStub } = {};
 /** What `audio.record` answers in these tests. */
 const STARTED: audio.Recording = { id: "r1", path: "/tmp/r1.m4a", duration: 0, state: "recording" };
 
-afterEach(() => STUB.native?.restore());
+afterEach(() => {
+	STUB.native?.restore();
+	vi.restoreAllMocks();
+});
 
 describe("audio", () => {
 	test("record sends its options with maxDuration in seconds", async () => {
@@ -76,6 +79,20 @@ describe("audio", () => {
 
 		let callId = native.calls[0]?.args.callId;
 		expect(native.calls[1]).toEqual({ module: "audio", method: "cancel", args: { callId } });
+	});
+
+	test("a signal works where AbortSignal.any is missing, as on macOS 14.0 to 14.3", async () => {
+		vi.spyOn(AbortSignal, "any").mockImplementation(() => {
+			throw new TypeError("not a function");
+		});
+		let native = stubNative({ "audio.record": { value: STARTED }, "audio.cancel": {} });
+		STUB.native = native;
+		let controller = new AbortController();
+		let result = await audio.record({ signal: controller.signal });
+		controller.abort();
+
+		expect(isSuccess(result)).toBe(true);
+		expect(native.calls.at(-1)?.method).toBe("cancel");
 	});
 
 	test("stop answers how the recording ended", async () => {

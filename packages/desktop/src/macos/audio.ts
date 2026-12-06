@@ -96,9 +96,9 @@ export async function record(
 	let { signal, maxDuration, ...rest } = options;
 	let args: Record<string, unknown> = { ...rest };
 	if (maxDuration !== undefined) args.maxSeconds = toMs(maxDuration) / 1000;
-	let ended = new AbortController();
+	let ended = followSignal(signal);
 	let started = await call<Recording>("audio", "record", args, {
-		signal: signal === undefined ? ended.signal : AbortSignal.any([signal, ended.signal]),
+		signal: ended.signal,
 		ongoing: true,
 	});
 	if (isFailure(started)) return started;
@@ -129,4 +129,21 @@ export async function record(
 /** The recordings running now, each `recording` with its length so far. */
 export async function recordings(): Promise<Result<Recording[], NativeError>> {
 	return call<Recording[]>("audio", "recordings");
+}
+
+/**
+ * A controller that aborts with `signal`'s reason, or on its own when the recording ends,
+ * built from listeners so it runs on the WebKit of every supported macOS.
+ */
+function followSignal(signal: AbortSignal | undefined): AbortController {
+	let controller = new AbortController();
+	if (signal === undefined) return controller;
+	if (signal.aborted) controller.abort(signal.reason);
+	else {
+		signal.addEventListener("abort", () => controller.abort(signal.reason), {
+			once: true,
+			signal: controller.signal,
+		});
+	}
+	return controller;
 }
