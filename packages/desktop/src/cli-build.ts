@@ -26,6 +26,7 @@ import { entitlementsPlist } from "./entitlements.js";
 import { buildIcon } from "./icon.js";
 import { infoPlist } from "./info-plist.js";
 import { loadConfig } from "./load-config.js";
+import { keychainIdentity } from "./signing-identity.js";
 
 /** The Swift host and the server page, shipped beside `dist/` in `templates/`. */
 const HOST_DIR = fileURLToPath(new URL("../templates/host/", import.meta.url));
@@ -56,7 +57,7 @@ export interface BuildFlags {
 	public?: string | undefined;
 	icon?: string | undefined;
 	universal: boolean;
-	sign: string;
+	sign?: string | undefined;
 	out: string;
 }
 
@@ -82,7 +83,8 @@ export interface BuildPlan {
 	publicDir: string | undefined;
 	icon: string | undefined;
 	architectures: string[];
-	identity: string;
+	/** The codesign identity, `"-"` for ad hoc, or `undefined` to pick one from the keychain. */
+	identity: string | undefined;
 	layout: Layout;
 }
 
@@ -207,6 +209,7 @@ async function buildInto(
 	let sdk = await ctx.exec(["xcrun", "--sdk", "macosx", "--show-sdk-path"], { stdio: "collect" });
 	if (isFailure(sdk)) return exit(1, `Cannot find the macOS SDK: ${sdk.error.message}`);
 	let sdkPath = sdk.data.stdout.trim();
+	let identity = plan.identity ?? (await keychainIdentity(ctx));
 	let compiled = await compileHost(ctx, plan, sdkPath, scratch);
 	if (compiled !== null) return compiled;
 
@@ -218,12 +221,12 @@ async function buildInto(
 			sdk: sdkPath,
 			architectures: plan.architectures,
 			minimumSystemVersion: MINIMUM_SYSTEM_VERSION,
-			identity: plan.identity,
+			identity,
 			version: plan.version,
 		});
 		if (widgets !== null) return widgets;
 	}
-	return sign(ctx, plan, scratch);
+	return sign(ctx, plan, identity, scratch);
 }
 
 /**
@@ -346,13 +349,14 @@ async function compileHost(
 async function sign(
 	ctx: AnyCommandContext,
 	plan: BuildPlan,
+	identity: string,
 	scratch: string,
 ): Promise<StepOutcome> {
 	let entitlements = join(scratch, "app.entitlements");
 	let granted = plan.config === null ? {} : appEntitlements(plan.config, plan.identifier);
 	let written = await wrap(() => writeFile(entitlements, entitlementsPlist(granted)));
 	if (isFailure(written)) return exit(1, `Cannot write ${entitlements}: ${written.error.message}`);
-	let adHoc = plan.identity === "-";
+	let adHoc = identity === "-";
 	let signed = await run(ctx, [
 		"codesign",
 		"--force",
@@ -360,7 +364,7 @@ async function sign(
 		"--entitlements",
 		entitlements,
 		"--sign",
-		plan.identity,
+		identity,
 		plan.layout.app,
 	]);
 	if (signed !== null) return signed;

@@ -56,6 +56,17 @@ afterEach(async () => {
 	await rm(FIXTURE.dir, { recursive: true, force: true });
 });
 
+/** The SHA-1 of the Apple Development certificate in {@link KEYCHAIN}. */
+const DEVELOPMENT_HASH = "1111111111111111111111111111111111111111";
+
+/** `security find-identity` output listing a Developer ID and an Apple Development certificate. */
+const KEYCHAIN = [
+	'  1) 2222222222222222222222222222222222222222 "Developer ID Application: Example Inc. (ABCDE12345)"',
+	`  2) ${DEVELOPMENT_HASH} "Apple Development: Jane Doe (ABCDE12345)"`,
+	"     2 valid identities found",
+	"",
+].join("\n");
+
 /** How the fake tools answer: stdout text, or an exit code for a failing tool. */
 type Answer = string | { code: number };
 
@@ -123,6 +134,7 @@ describe("sdxc-desktop build", () => {
 			["bun", "build", join(FIXTURE.dir, "browser.ts")],
 			["bun", "build", join(FIXTURE.dir, "app.css")],
 			["xcrun", "--sdk", "macosx"],
+			["security", "find-identity", "-v"],
 			["swiftc", "-target", expect.stringMatching(/-apple-macosx14\.0$/)],
 			["codesign", "--force", "--entitlements"],
 			["codesign", "--verify", "--deep"],
@@ -130,9 +142,9 @@ describe("sdxc-desktop build", () => {
 		expect(exec[0]?.command).toContain(`--outdir=${join(resources, "server")}`);
 		expect(exec[0]?.command).toContain("--entry-naming=server.[ext]");
 		expect(exec[1]?.command).toContain(`--outdir=${join(resources, "assets")}`);
-		expect(exec[4]?.command).toContain("/SDKs/MacOSX.sdk");
-		expect(exec[4]?.command).toContain(appPath("Notes", "Contents", "MacOS", "Notes"));
-		expect(exec[5]?.command.slice(-3)).toEqual(["--sign", "-", appPath("Notes")]);
+		expect(exec[5]?.command).toContain("/SDKs/MacOSX.sdk");
+		expect(exec[5]?.command).toContain(appPath("Notes", "Contents", "MacOS", "Notes"));
+		expect(exec[6]?.command.slice(-3)).toEqual(["--sign", "-", appPath("Notes")]);
 		expect(await readFile(join(resources, "server", "index.html"), "utf8")).toContain(
 			"<title>Server</title>",
 		);
@@ -393,6 +405,46 @@ describe("sdxc-desktop build --universal and --sign", () => {
 			"Developer ID Application: Example (TEAM)",
 			appPath("Notes"),
 		]);
+	});
+
+	test("signs the app and its widgets with the keychain's Apple Development certificate by default", async () => {
+		let { code, exec, stderr } = await run(["build", "server.ts", "--config", "config/app.ts"], {
+			config: {
+				name: "Notes",
+				identifier: "com.example.notes",
+				widgets: { recent: { name: "Recent", description: "Recent notes", families: ["small"] } },
+			},
+			answer: (command) => (command[0] === "security" ? KEYCHAIN : undefined),
+		});
+		let signed = exec
+			.filter((call) => call.command[0] === "codesign" && call.command[1] === "--force")
+			.map((call) => call.command[call.command.indexOf("--sign") + 1]);
+
+		expect(code).toBe(0);
+		expect(signed).toEqual([DEVELOPMENT_HASH, DEVELOPMENT_HASH]);
+		expect(stderr).toContain("Signing with Apple Development: Jane Doe (ABCDE12345)");
+	});
+
+	test("signs ad hoc with --sign - even when the keychain has a certificate", async () => {
+		let { exec } = await run(["build", "server.ts", "--name", "Notes", "--sign", "-"], {
+			answer: (command) => (command[0] === "security" ? KEYCHAIN : undefined),
+		});
+
+		expect(exec.some((call) => call.command[0] === "security")).toBe(false);
+		expect(exec.find((call) => call.command[0] === "codesign")?.command).toContain("-");
+	});
+
+	test("signs ad hoc when the keychain cannot be read", async () => {
+		let { code, exec, stderr } = await run(["build", "server.ts", "--name", "Notes"], {
+			answer: (command) => (command[0] === "security" ? { code: 1 } : undefined),
+		});
+
+		expect(code).toBe(0);
+		expect(exec.find((call) => call.command[0] === "codesign")?.command.slice(-2)).toEqual([
+			"-",
+			appPath("Notes"),
+		]);
+		expect(stderr).toContain("Signing ad hoc");
 	});
 
 	test("exits 1 when the signature does not verify", async () => {

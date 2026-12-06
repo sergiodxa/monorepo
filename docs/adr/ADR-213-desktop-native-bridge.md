@@ -49,7 +49,8 @@ Building it turned up three platform rules:
   `~/Library/Application Support/<identifier>/Widgets/`, and the sandboxed extension reads it
   through a home-relative read-only exception, which works for ad-hoc and Developer ID alike.
   Seeing a widget render needs an Apple-issued signing identity; an Apple Development
-  certificate is enough. The extension is linked with `NSExtensionMain` as its entry point, as
+  certificate is enough, so `build` signs with the keychain's Apple Development certificate
+  (else its Developer ID one) unless `--sign` names another identity or `-`. The extension is linked with `NSExtensionMain` as its entry point, as
   Xcode links one, because an extension that starts at its own `main` crashes on launch.
 
 ## Consequences

@@ -55,10 +55,9 @@ const BUILD_FLAGS = {
 		description: "Compile the host for both Apple silicon and Intel Macs",
 	}),
 	sign: flag.string("sign", {
-		default: "-",
 		valueName: "identity",
 		description:
-			'The codesign identity, such as "Developer ID Application: …". The default, -, signs ad hoc for this Mac',
+			'The codesign identity, such as "Developer ID Application: …", or - to sign ad hoc. The default is the keychain\'s Apple Development certificate, else its Developer ID one, else ad hoc',
 	}),
 	out: flag.string("out", {
 		default: "dist",

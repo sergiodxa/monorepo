@@ -160,19 +160,19 @@ With [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) installed, `sdxc pkg
 
 Writes and signs `<out>/<name>.app`. `--json` prints `{ app, executable, name, identifier, version }`.
 
-| Flag                      | Use                                                                                |
-| ------------------------- | ---------------------------------------------------------------------------------- |
-| `--config <file>`         | A module whose default export is `defineApp({ … })`; the flags below override it   |
-| `--name <name>`           | The window title, the menus and the `.app` name. Required without `--config`       |
-| `--identifier <id>`       | The bundle identifier. Defaults to the config's, else `dev.sdxc.desktop.<name>`    |
-| `--app-version <version>` | The version Finder shows. Defaults to the config's, else `0.0.1`                   |
-| `--client <file>`         | A browser entry bundled into `/assets/`; repeatable                                |
-| `--stylesheet <file>`     | A stylesheet bundled into `/assets/`; repeatable                                   |
-| `--public <dir>`          | A folder copied into `/assets/` as it is                                           |
-| `--icon <file>`           | A square PNG of at least 1024px, made into `AppIcon.icns`. Overrides `config.icon` |
-| `--universal`             | Compile the host for Apple silicon and Intel Macs                                  |
-| `--sign <identity>`       | The codesign identity. Defaults to `-`, an ad hoc signature for this Mac           |
-| `--out <dir>`             | Where the `.app` goes. Defaults to `dist`                                          |
+| Flag                      | Use                                                                                                                                        |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--config <file>`         | A module whose default export is `defineApp({ … })`; the flags below override it                                                           |
+| `--name <name>`           | The window title, the menus and the `.app` name. Required without `--config`                                                               |
+| `--identifier <id>`       | The bundle identifier. Defaults to the config's, else `dev.sdxc.desktop.<name>`                                                            |
+| `--app-version <version>` | The version Finder shows. Defaults to the config's, else `0.0.1`                                                                           |
+| `--client <file>`         | A browser entry bundled into `/assets/`; repeatable                                                                                        |
+| `--stylesheet <file>`     | A stylesheet bundled into `/assets/`; repeatable                                                                                           |
+| `--public <dir>`          | A folder copied into `/assets/` as it is                                                                                                   |
+| `--icon <file>`           | A square PNG of at least 1024px, made into `AppIcon.icns`. Overrides `config.icon`                                                         |
+| `--universal`             | Compile the host for Apple silicon and Intel Macs                                                                                          |
+| `--sign <identity>`       | The codesign identity, or `-` for ad hoc. Defaults to the keychain's Apple Development certificate, else its Developer ID one, else ad hoc |
+| `--out <dir>`             | Where the `.app` goes. Defaults to `dist`                                                                                                  |
 
 With a config, the build writes it to `Contents/Resources/app.json` for the host and fills `Info.plist` from it: `urlSchemes`, `fileTypes`, `icon` (relative to the config file), `copyright`, `category` and `menuBarOnly`, which runs the app without a Dock icon. Widgets declared in the config are built into `Contents/PlugIns`. A real identity signs with a secure timestamp and the hardened runtime, which notarization requires:
 
@@ -234,7 +234,7 @@ A storage that lasts as long as the object, for tests and for state that should 
 - macOS only. The window has one origin, so cookie domains are not compared.
 - Responses are buffered and base64-encoded on their way to the window, and the server bundle's outbound `fetch()` is subject to CORS like any page's.
 - Links and forms load whole documents, because WebKit allows client navigation on a custom scheme only for fragment changes.
-- Widgets need the app and its extension signed with an Apple-issued identity (an Apple Development certificate works); macOS does not load an ad-hoc signed widget extension.
+- Widgets need the app and its extension signed with an Apple-issued identity (an Apple Development certificate works, and `build` picks one from the keychain by default); macOS does not load an ad-hoc signed widget extension.
 
 ## Versioning
 
