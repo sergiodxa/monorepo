@@ -58,7 +58,7 @@ async function permissionRows(): Promise<PermissionRow[]> {
 async function nearHere(rows: PermissionRow[]): Promise<string | null> {
 	let row = rows.find((entry) => entry.kind === "location");
 	if (row?.status !== "granted") return null;
-	let position = await location.current({ accuracy: "medium", timeout: 5 });
+	let position = await location.current({ accuracy: "medium", timeout: 5000 });
 	if (isFailure(position)) return null;
 	return `${position.data.latitude.toFixed(2)}, ${position.data.longitude.toFixed(2)}`;
 }
