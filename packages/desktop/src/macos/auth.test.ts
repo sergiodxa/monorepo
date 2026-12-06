@@ -45,7 +45,7 @@ describe("auth", () => {
 		expect(native.calls[0]?.args).toMatchObject({ reason: "export your keys", scope: "vault" });
 	});
 
-	test("sends the reason, the password choice, maxAge and an id to cancel by", async () => {
+	test("sends the reason, the password choice and maxAge", async () => {
 		let native = stubNative({ "auth.verify": {} });
 		STUB.native = native;
 		let result = await auth.verify("unlock notes", { password: true, maxAge: 60_000 });
@@ -56,35 +56,28 @@ describe("auth", () => {
 			password: true,
 			maxAge: 60_000,
 		});
-		expect(native.calls[0]?.args.id).toMatch(/^[\da-f-]{36}$/);
 	});
 
-	test("cancels the prompt by its id when the signal aborts", async () => {
-		let controller = new AbortController();
-		let native = stubNative({
-			"auth.verify": () => {
-				controller.abort();
-				return { error: { code: "cancelled", message: "Cancelled" } };
-			},
-			"auth.cancel": {},
-		});
+	test("fails with aborted and cancels the prompt when the signal aborts", async () => {
+		let native = stubNative({ "auth.verify": () => new Promise(() => {}), "auth.cancel": {} });
 		STUB.native = native;
-		let result = await auth.verify("unlock notes", { signal: controller.signal });
+		let controller = new AbortController();
+		let pending = auth.verify("unlock notes", { signal: controller.signal });
+		controller.abort();
+		let result = await pending;
+		let callId = native.calls[0]?.args.callId;
 
-		expect(isFailure(result) && result.error.code).toBe("cancelled");
-		expect(native.calls[1]).toEqual({
-			module: "auth",
-			method: "cancel",
-			args: { id: native.calls[0]?.args.id },
-		});
+		expect(isFailure(result) && result.error.code).toBe("aborted");
+		expect(typeof callId).toBe("string");
+		expect(native.calls[1]).toEqual({ module: "auth", method: "cancel", args: { callId } });
 	});
 
-	test("fails an already aborted check without prompting", async () => {
+	test("fails an already aborted check with aborted without prompting", async () => {
 		let native = stubNative({ "auth.verify": {} });
 		STUB.native = native;
 		let result = await auth.verify("unlock notes", { signal: AbortSignal.abort() });
 
-		expect(isFailure(result) && result.error.code).toBe("cancelled");
+		expect(isFailure(result) && result.error.code).toBe("aborted");
 		expect(native.calls).toEqual([]);
 	});
 
@@ -149,25 +142,31 @@ describe("guard()", () => {
 		expect([response.status, await response.text()]).toEqual([401, "cancelled: You cancelled."]);
 	});
 
-	test("closes the prompt when the request is aborted, never answering it", async () => {
-		let controller = new AbortController();
-		let native = stubNative({
-			"auth.verify": () => {
-				controller.abort();
-				return { error: { code: "cancelled", message: "Cancelled" } };
-			},
-			"auth.cancel": {},
-		});
+	test("closes the prompt when the request is aborted, never calling onFailure", async () => {
+		let native = stubNative({ "auth.verify": () => new Promise(() => {}), "auth.cancel": {} });
 		STUB.native = native;
-		let fetched = guarded({ reason: "open the vault" }).fetch(
-			new Request("http://app.localhost/vault", { signal: controller.signal }),
+		let failures: string[] = [];
+		let controller = new AbortController();
+		let fetched = guarded({
+			reason: "open the vault",
+			onFailure: (_context, error) => {
+				failures.push(error.code);
+				return new Response(null, { status: 303 });
+			},
+		}).fetch(new Request("http://app.localhost/vault", { signal: controller.signal }));
+		await Promise.resolve();
+		controller.abort();
+		let settled = await fetched.then(
+			(response) => response.status,
+			() => "rejected",
 		);
 
-		await expect(fetched).rejects.toThrow("aborted");
+		expect(settled).toBe("rejected");
+		expect(failures).toEqual([]);
 		expect(native.calls[1]).toEqual({
 			module: "auth",
 			method: "cancel",
-			args: { id: native.calls[0]?.args.id },
+			args: { callId: native.calls[0]?.args.callId },
 		});
 	});
 

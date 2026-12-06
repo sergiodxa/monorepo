@@ -10,10 +10,11 @@
 import type { Result } from "@sdxc/result";
 import type { Middleware, RequestContext } from "remix/router";
 
-import { failure, isFailure, success } from "@sdxc/result";
-import { generateUUID } from "@sdxc/uuid/v4";
+import { isFailure, success } from "@sdxc/result";
 
-import { NativeError, call } from "./call.js";
+import type { NativeError } from "./call.js";
+
+import { call } from "./call.js";
 
 /** A biometric sensor `verify` can prompt with. */
 export type Sensor = "touchID" | "opticID";
@@ -39,7 +40,7 @@ export interface VerifyOptions {
 	 * @default the reason
 	 */
 	scope?: string;
-	/** Closes the prompt when aborted, and `verify` fails with `cancelled`. */
+	/** Closes the prompt when aborted, and `verify` fails with `aborted`. */
 	signal?: AbortSignal;
 }
 
@@ -60,8 +61,8 @@ export async function sensor(): Promise<Result<Sensor | null, NativeError>> {
  *
  * A pass with `password` allowed satisfies only checks that allow the password too, and
  * an enrollment change since the last pass makes every check prompt. Fails with
- * `cancelled`, `locked` (the sensor is locked and the password is not allowed),
- * `unavailable` (no sensor and no password allowed) or `failed`.
+ * `cancelled` (the user dismissed the prompt), `aborted` (the signal fired), `locked`
+ * (the sensor is locked and the password is not allowed), `unavailable` or `failed`.
  *
  * @example await auth.verify("show your private note", { password: true, maxAge: 300_000 });
  */
@@ -70,13 +71,7 @@ export async function verify(
 	options: VerifyOptions = {},
 ): Promise<Result<void, NativeError>> {
 	let { signal, scope = reason, ...rest } = options;
-	if (signal?.aborted) return failure(new NativeError("cancelled", "The check was aborted."));
-	let id = generateUUID();
-	let abort = () => void call("auth", "cancel", { id });
-	signal?.addEventListener("abort", abort, { once: true });
-	let verified = await call("auth", "verify", { reason, scope, ...rest, id });
-	signal?.removeEventListener("abort", abort);
-	return verified;
+	return call("auth", "verify", { reason, scope, ...rest }, { signal });
 }
 
 /**
@@ -111,7 +106,8 @@ export interface GuardOptions extends Omit<VerifyOptions, "signal"> {
 	/** The prompt's reason, the rest of "<App> is trying to …". */
 	reason: string;
 	/**
-	 * The response for a request whose check failed.
+	 * The response for a request whose check failed; a request that went away mid-check
+	 * skips it, so a notice or redirect runs only for someone still waiting.
 	 *
 	 * @default a plain-text 401 naming the failure
 	 */
@@ -130,9 +126,15 @@ export function guard(options: GuardOptions): Middleware {
 	let { reason, onFailure = unauthorized, ...verifyOptions } = options;
 	return async (context, next) => {
 		let verified = await verify(reason, { ...verifyOptions, signal: context.request.signal });
+		if (isFailure(verified) && verified.error.code === "aborted") return gone();
 		if (isFailure(verified)) return onFailure(context, verified.error);
 		return next();
 	};
+}
+
+/** The answer for a request that went away during its check: nobody reads it. */
+function gone(): Response {
+	return new Response(null, { status: 499 });
 }
 
 /** The default answer to a failed check: 401 with the failure's code and message. */

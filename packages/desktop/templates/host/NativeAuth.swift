@@ -22,9 +22,6 @@ final class AuthModule: NativeModule {
 	/// The passes by scope.
 	private static var passes: [String: Pass] = [:]
 
-	/// The contexts of prompts still showing, by the caller's id, so `cancel` can close one.
-	private static var pending: [String: LAContext] = [:]
-
 	/// The `UserDefaults` key holding the enrollment recorded at the last pass.
 	private static let enrollmentKey = "sdxc.auth.enrollment"
 
@@ -34,9 +31,6 @@ final class AuthModule: NativeModule {
 			reply(.value(Self.sensor()))
 		case "verify":
 			verify(args, reply)
-		case "cancel":
-			if let id = args.string("id") { Self.pending[id]?.invalidate() }
-			reply(.done)
 		case "verifiedAt":
 			guard let scope = args.string("scope") else { return reply(.invalid("verifiedAt needs a scope.")) }
 			reply(.value(Self.passes[scope]?.any.map { $0.timeIntervalSince1970 * 1000 } ?? NSNull()))
@@ -71,13 +65,11 @@ final class AuthModule: NativeModule {
 		guard context.canEvaluatePolicy(policy, error: &error) else {
 			return reply(Self.failure(error))
 		}
-		let id = args.string("id") ?? UUID().uuidString
-		Self.pending[id] = context
+		NativeCancellation.track(args) { context.invalidate() }
 		context.evaluatePolicy(policy, localizedReason: reason) { passed, error in
 			let failure = passed ? nil : Self.failure(error as NSError?)
 			DispatchQueue.main.async {
 				MainActor.assumeIsolated {
-					Self.pending[id] = nil
 					if let failure { return reply(failure) }
 					let now = Date()
 					Self.passes[scope] = Pass(any: now, biometric: password ? pass?.biometric : now)
