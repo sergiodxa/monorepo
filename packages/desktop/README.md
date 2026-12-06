@@ -715,7 +715,7 @@ let tail = await process.spawn("/usr/bin/tail", ["-f", "/tmp/build.log"], { sign
 if (isSuccess(tail)) for await (let chunk of tail.data.stdout) append(chunk);
 ```
 
-`async_hooks` resolves to a working `AsyncLocalStorage` and `AsyncResource` (see [Pattern: Request Context With AsyncLocalStorage](#pattern-request-context-with-asynclocalstorage)). `process.env` holds only what the build defined; read the launch environment with `env.get()`. A sandboxed build runs only executables it ships inside its bundle (sign each with the `com.apple.security.inherit` entitlement); `process.run` answers `unsupported` for anything else, and `os.info().sandboxed` tells which build is running.
+`async_hooks` resolves to a working `AsyncLocalStorage` and `AsyncResource` (see [Pattern: Request Context With AsyncLocalStorage](#pattern-request-context-with-asynclocalstorage)). `process.env` holds only what the build defined; read the launch environment with `env.get()`. A sandboxed build runs only executables it ships inside its bundle (sign each with the `com.apple.security.inherit` entitlement); `process.run` answers `unsupported` for anything else, and `os.info().sandboxed` tells which build is running. Pass `{ signal }`, such as `ctx.request.signal`, to `run` or `spawn`: aborting stops the process (`SIGTERM`, then `SIGKILL` two seconds later), and a call still waiting fails with `aborted`.
 
 ## Pattern: Running The Server In Bun
 
