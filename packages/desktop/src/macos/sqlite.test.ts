@@ -73,6 +73,30 @@ describe("sqlite", () => {
 		expect(isSuccess(read) && read.data.rows[0]?.data).toEqual(bytes);
 	});
 
+	test("the in-memory stubs store a large blob and an exact big integer", async () => {
+		STUB.native = stubNative(sqliteStubs());
+		let db = sqlite.open("app");
+		let bytes = new Uint8Array(512 * 1024).map((_, index) => index % 251);
+		await db.exec("create table t (id integer, data blob)");
+		await db.query("insert into t values (?, ?)", [9_007_199_254_740_993n, bytes]);
+		let read = await db.query<{ id: bigint; data: Uint8Array }>("select id, data from t");
+
+		expect(isSuccess(read) && read.data.rows[0]?.id).toBe(9_007_199_254_740_993n);
+		expect(isSuccess(read) && read.data.rows[0]?.data).toEqual(bytes);
+	});
+
+	test("the in-memory stubs list databases and remove one empty", async () => {
+		STUB.native = stubNative(sqliteStubs());
+		await sqlite.exec("notes", "create table t (n integer)");
+		await sqlite.exec("cache", "create table t (n integer)");
+		let names = await sqlite.list();
+		await sqlite.remove("notes");
+		let gone = await sqlite.query("notes", "select * from t");
+
+		expect(isSuccess(names) && names.data).toEqual(["cache", "notes"]);
+		expect(isFailure(gone) && gone.error.message).toContain("no such table");
+	});
+
 	test("round-trips a blob and reports changes and the last rowid", async () => {
 		STUB.native = stubNative(sqliteStubs());
 		let db = sqlite.open("app");

@@ -11,29 +11,40 @@ import { DatabaseSync } from "node:sqlite";
 
 import type { NativeStubs, StubAnswer } from "./test.js";
 
-/** A value as it crosses the bridge: bytes as base64 under `blob`. */
-type WireValue = null | number | string | boolean | { blob: string };
+import { base64ToBuffer, bytesToBase64 } from "./base64.js";
+
+/** A value as it crosses the bridge: bytes as base64 under `blob`, big integers as text. */
+type WireValue = null | number | string | boolean | { blob: string } | { bigint: string };
 
 /** `value` as `node:sqlite` binds it. */
-function bindable(value: WireValue): null | number | string | Uint8Array {
+function bindable(value: WireValue): null | number | bigint | string | Uint8Array {
 	if (value === null || typeof value === "number" || typeof value === "string") return value;
 	if (typeof value === "boolean") return value ? 1 : 0;
-	return Uint8Array.from(atob(value.blob), (char) => char.charCodeAt(0));
+	if ("bigint" in value) return BigInt(value.bigint);
+	return new Uint8Array(base64ToBuffer(value.blob));
 }
 
-/** A row as the host answers it, with bytes as `{ blob }` and big integers as numbers. */
+/** An integer as the host answers it: a number when exact, else `{ bigint: digits }`. */
+function wireInteger(value: bigint): number | { bigint: string } {
+	let number = Number(value);
+	return Number.isSafeInteger(number) ? number : { bigint: value.toString() };
+}
+
+/** A row as the host answers it, with bytes as `{ blob }` and inexact integers as `{ bigint }`. */
 function wireRow(row: Record<string, unknown>): Record<string, unknown> {
 	let wire: Record<string, unknown> = {};
 	for (let [column, value] of Object.entries(row)) {
-		if (value instanceof Uint8Array) wire[column] = { blob: btoa(String.fromCharCode(...value)) };
-		else wire[column] = typeof value === "bigint" ? Number(value) : value;
+		if (value instanceof Uint8Array) wire[column] = { blob: bytesToBase64(value) };
+		else wire[column] = typeof value === "bigint" ? wireInteger(value) : value;
 	}
 	return wire;
 }
 
 /** Runs one statement the way the host does, answering its rows and what it changed. */
 function run(db: DatabaseSync, sql: string, values: WireValue[]) {
-	let rows = db.prepare(sql).all(...values.map(bindable)) as Record<string, unknown>[];
+	let statement = db.prepare(sql);
+	statement.setReadBigInts(true);
+	let rows = statement.all(...values.map(bindable)) as Record<string, unknown>[];
 	let meta = db.prepare("select changes() as changes, last_insert_rowid() as lastRowId").get() as {
 		changes: number;
 		lastRowId: number;
@@ -72,8 +83,8 @@ interface Hold {
 
 /**
  * `sqlite.*` stubs over fresh in-memory databases, one per name. Transactions behave as
- * the host's do: calls outside a held database wait for its commit or rollback, and an
- * idle transaction rolls back after its timeout.
+ * the host's do: calls outside a held database wait for its commit or rollback, an idle
+ * transaction rolls back after its timeout, and `remove` starts a name over empty.
  *
  * @example let native = stubNative({ ...sqliteStubs() });
  */
@@ -188,5 +199,13 @@ export function sqliteStubs(): NativeStubs {
 		}),
 		"sqlite.close": { value: null },
 		"sqlite.path": (args) => ({ value: `/memory/${String(args.database)}.sqlite` }),
+		"sqlite.remove": admitted((args) => {
+			let name = String(args.database);
+			databases.get(name)?.close();
+			databases.delete(name);
+			return null;
+		}),
+		"sqlite.list": () => ({ value: [...databases.keys()].sort() }),
+		"sqlite.cancel": { value: null },
 	};
 }
