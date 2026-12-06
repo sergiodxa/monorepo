@@ -1,0 +1,223 @@
+---
+title: Music, song recognition, weather and your own Swift
+description: Show the app in Now Playing, recognize songs with Shazam, play Apple Music, read WeatherKit forecasts with their attribution, and add a Swift module of your own when the built-in ones stop short.
+section:
+    title: Desktop apps
+    order: 4.8
+order: 16
+lastUpdated: 2026-12-06
+outcomes:
+    - "How to put the app in Now Playing and answer the media keys"
+    - "How to declare MusicKit, ShazamKit and WeatherKit and build with a provisioning profile"
+    - "How to compile your own Swift module into the app and call it with types"
+---
+
+A notes app can tell you which song is playing, read a note aloud with the media keys as its
+remote, and stamp a note with the weather. `nowPlaying` works in any build. `shazam`, `music` and
+`weather` use Apple services that check the app's identity, so they need an App ID with the
+service turned on and a provisioning profile for it. When none of the modules does what you need,
+the app can compile its own Swift into the host.
+
+```bash
+npm add @sdxc/desktop @sdxc/result
+```
+
+## Show the app in Now Playing
+
+`nowPlaying.set()` puts an item in Control Center's Now Playing and makes the app the target of the
+media keys. `enableCommands()` picks the controls macOS offers, and each one the user chooses arrives
+as a `media-command` event:
+
+```typescript {% title="app/services/read-aloud.ts" %}
+import { on } from "@sdxc/desktop/macos";
+import * as nowPlaying from "@sdxc/desktop/macos/now-playing";
+import * as speech from "@sdxc/desktop/macos/speech";
+
+export async function readAloud(title: string, body: string): Promise<() => void> {
+	await speech.say(body);
+	await nowPlaying.set({ title, artist: "Notes", rate: 1 });
+	await nowPlaying.enableCommands(["toggle", "pause"]);
+	return on("media-command", async (event) => {
+		if (event.command === "toggle" || event.command === "pause") {
+			await speech.stop();
+			await nowPlaying.clear();
+		}
+	});
+}
+```
+
+Pass `duration` and `elapsed` in seconds for a progress bar, `rate: 0` while paused, and `artwork` as
+a base64 PNG. A `seek` command carries the `position` the user dragged to.
+
+## Turn on the Apple services
+
+Declare each service in the config. `musickit` also needs the reason macOS shows before the app
+reads the music library, and recognizing from the microphone needs `permissions.microphone`:
+
+```typescript {% title="config/app.ts" %}
+import { defineApp } from "@sdxc/desktop/config";
+
+export default defineApp({
+	name: "Notes",
+	identifier: "com.example.notes",
+	capabilities: ["shazamkit", "musickit", "weatherkit"],
+	permissions: {
+		microphone: "Recognize the song that is playing.",
+		appleMusic: "Play the songs your notes mention.",
+	},
+});
+```
+
+On the Certificates, Identifiers & Profiles page, enable WeatherKit under Capabilities and MusicKit
+and ShazamKit under App Services for the app's identifier. Then create a Developer ID (or macOS App
+Development) provisioning profile for it, and build with it:
+
+```bash
+bunx @sdxc/desktop build bootstrap/server.ts --config config/app.ts \
+	--sign "Developer ID Application: Example Inc. (ABCDE12345)" \
+	--profile Notes_Developer_ID.provisionprofile
+```
+
+Leave out `--profile` and the build picks an installed profile itself (one you double-clicked or
+Xcode downloaded) that fits the identifier, the signing certificate and the capabilities, and prints
+its name. With none installed, it warns and builds without the capabilities. A `--profile` that names
+another identifier or lacks the WeatherKit entitlement stops the build before compiling. A capability
+left out of the config answers `undeclared` from its module, and the build links its framework only
+when declared.
+
+## Recognize a song and play it
+
+`shazam.recognize()` listens on the microphone and answers the first match, or `null` when nothing
+matched in time; `recognize({ file })` and `recognize({ audio })` do the same for an audio file or
+uploaded bytes. Pass `signal` to stop listening when the request goes away, and the call fails with
+`aborted`. `listen({ signal })` answers an async iterable of every song heard until the signal
+aborts, and `addToLibrary(song)` saves one to the user's Shazam library:
+
+```typescript {% title="app/services/now-listening.ts" %}
+import * as music from "@sdxc/desktop/macos/music";
+import * as shazam from "@sdxc/desktop/macos/shazam";
+import { isFailure, isSuccess } from "@sdxc/result";
+
+export async function songNote(): Promise<string | null> {
+	let heard = await shazam.recognize({ seconds: 10 });
+	if (isFailure(heard) || heard.data === null) return null;
+	let { title, artist, appleMusicID } = heard.data;
+	let access = await music.authorize();
+	if (appleMusicID !== null && isSuccess(access) && access.data === "authorized") {
+		await music.play([appleMusicID]);
+	}
+	return `${title ?? "Unknown song"} by ${artist ?? "unknown artist"}`;
+}
+```
+
+`music.search(query, { types, limit })` searches the catalog, `librarySongs()` and
+`libraryPlaylists()` read the user's library, and `play`, `pause`, `next`, `previous` and
+`nowPlaying` drive the app's own player. Playing catalog songs needs an Apple Music subscription,
+which `music.subscription()` reports.
+
+## Show the weather with its attribution
+
+`weather.current()` answers the conditions at a coordinate in metric units, and `weather.forecast()`
+answers up to ten days, or hours with `hours`:
+
+```typescript {% title="app/services/weather-tag.ts" %}
+import * as location from "@sdxc/desktop/macos/location";
+import * as weather from "@sdxc/desktop/macos/weather";
+import { isFailure } from "@sdxc/result";
+
+export async function weatherTag(): Promise<string | null> {
+	let here = await location.current();
+	if (isFailure(here)) return null;
+	let now = await weather.current(here.data);
+	if (isFailure(now)) return null;
+	return `${Math.round(now.data.temperature)}°C, ${now.data.description}`;
+}
+```
+
+Apple requires an app showing WeatherKit data to show the Apple Weather mark linked to its legal
+page. Every answer carries `attribution`: render `combinedMarkLightURL` (or `combinedMarkDarkURL` on a
+dark background) as a link to `legalPageURL` wherever the data appears.
+
+## Add your own Swift module
+
+List Swift files in `native.sources`, relative to the config file. Every non-private class adopting
+`NativeModule` in them joins the host's modules under its `name`:
+
+```typescript {% title="config/app.ts" %}
+import { defineApp } from "@sdxc/desktop/config";
+
+export default defineApp({
+	name: "Notes",
+	identifier: "com.example.notes",
+	native: { sources: ["native/Tempo.swift"] },
+});
+```
+
+The module reads its arguments with `NativeArgs`, answers once with a `NativeReply`, and sends events
+with `Host.shared.emit`:
+
+```text {% title="config/native/Tempo.swift" %}
+import Foundation
+
+final class TempoModule: NativeModule {
+	let name = "tempo"
+	private var taps: [Date] = []
+
+	func call(_ method: String, _ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
+		guard method == "tap" else { return reply(.unknown(name, method)) }
+		taps = Array((taps + [Date()]).suffix(8))
+		guard let first = taps.first, let last = taps.last, taps.count > 1 else { return reply(.value(nil)) }
+		let bpm = 60 / (last.timeIntervalSince(first) / Double(taps.count - 1))
+		Host.shared.emit("tempo", ["bpm": bpm])
+		reply(.value(["bpm": bpm]))
+	}
+}
+```
+
+`defineNative` types the calls, and declaring the event on `DesktopEvents` types `on()`:
+
+```typescript {% title="app/services/tempo.ts" %}
+import { defineNative } from "@sdxc/desktop/macos";
+
+declare module "@sdxc/desktop/macos" {
+	interface DesktopEvents {
+		tempo: { bpm: number };
+	}
+}
+
+export const tempo = defineNative<{ tap(): { bpm: number } | null }>("tempo");
+```
+
+Check `Privacy.declared(kind)` before the Swift asks for a protected resource, since macOS ends an
+app that asks without its usage string, and answer `Privacy.undeclared(kind)` when it is missing.
+
+## Test the calls
+
+`stubNative` answers your module's calls the same way it answers the built-in ones:
+
+```typescript {% title="app/services/now-listening.test.ts" %}
+import { stubNative } from "@sdxc/desktop/test";
+import { expect, test } from "vitest";
+
+import { songNote } from "~/app/services/now-listening";
+
+test("a recognized song becomes a note", async () => {
+	let native = stubNative({
+		"shazam.recognize": {
+			value: { title: "Clair de Lune", artist: "Debussy", appleMusicID: null },
+		},
+		"music.authorize": { value: "denied" },
+	});
+
+	expect(await songNote()).toBe("Clair de Lune by Debussy");
+	native.restore();
+});
+```
+
+## Where to go next
+
+- [Permissions and personal data](/docs/desktop-apps/permissions-and-personal-data) — the
+  microphone and location reasons these modules read.
+- [Ship your app](/docs/desktop-apps/ship-your-app) — signing, notarizing and the App Store, where
+  `--profile` comes from.
+- [Call macOS from your app](/docs/desktop-apps/talk-to-macos) — `Result`, error codes and events.
