@@ -430,18 +430,22 @@ describe("tabs, reminders and speech", () => {
 
 	test("Read Aloud speaks the note and Stop stops it", async () => {
 		let calls = native({
-			"speech.stop": { value: null },
-			"speech.say": { value: { finished: true } },
+			"speech.say": () => new Promise(() => {}),
+			"speech.cancel": {},
 		});
 		let app = await browser();
 		await app.post("/", { body: "Hello there" });
 		await app.post("/notes/0/speech", { intent: "read" });
 		await app.post("/notes/0/speech", { intent: "stop" });
 
-		expect(calls.calls.filter((call) => call.module === "speech")).toEqual([
-			{ module: "speech", method: "stop", args: {} },
-			{ module: "speech", method: "say", args: { text: "Hello there" } },
-			{ module: "speech", method: "stop", args: {} },
+		let spoken = calls.calls.filter((call) => call.module === "speech");
+		expect(spoken).toEqual([
+			{
+				module: "speech",
+				method: "say",
+				args: { text: "Hello there", callId: expect.any(String) },
+			},
+			{ module: "speech", method: "cancel", args: { callId: spoken[0]?.args.callId } },
 		]);
 	});
 

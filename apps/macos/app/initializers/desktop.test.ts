@@ -50,12 +50,12 @@ async function start(...bodies: string[]) {
 		"services.reply": { value: null },
 		"intents.reply": { value: null },
 		"calendar.addReminder": { value: { id: "r1", title: "t", notes: null } },
-		"speech.stop": { value: null },
-		"speech.say": { value: { finished: true } },
+		"speech.say": {},
+		"speech.cancel": {},
 	});
 	let store = createNoteStore(await openDatabase());
 	for (let body of [...bodies].reverse()) await store.add(body);
-	RUN.stop = listenToDesktop(store);
+	RUN.stop = listenToDesktop(store, translate("en").intl);
 	return Object.assign(native, { store });
 }
 
@@ -242,5 +242,7 @@ test("the right-click menu opens its note in a tab, reminds of it and reads it a
 	expect(callsTo(native, "calendar.addReminder").map((call) => call.args)).toEqual([
 		expect.objectContaining({ title: "Newest", notes: "Newest" }),
 	]);
-	expect(callsTo(native, "speech.say").map((call) => call.args)).toEqual([{ text: "Newest" }]);
+	expect(callsTo(native, "speech.say").map((call) => call.args)).toEqual([
+		{ text: "Newest", callId: expect.any(String) },
+	]);
 });

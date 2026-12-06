@@ -42,16 +42,22 @@ export async function remindTomorrow(note: Note, now?: Date): Promise<Notice> {
 	return { kind: "tip", title: "Added to Reminders", body: "Due tomorrow at 9:00." };
 }
 
+/** The reading in progress, whose controller cuts it off when another starts or Stop is chosen. */
+const READING: { controller?: AbortController } = {};
+
 /**
  * Starts reading `body` aloud and answers at once, so the page comes back while the Mac
  * speaks; reading another note cuts the first one off.
  */
 export async function readAloud(body: string): Promise<void> {
-	await speech.stop();
-	void speech.say(body);
+	READING.controller?.abort();
+	let controller = new AbortController();
+	READING.controller = controller;
+	void speech.say(body, { signal: controller.signal });
 }
 
 /** Stops whatever the Mac is reading aloud. */
 export async function stopReading(): Promise<void> {
-	await speech.stop();
+	READING.controller?.abort();
+	READING.controller = undefined;
 }
