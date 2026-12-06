@@ -1094,6 +1094,7 @@
       },
       "dependencies": {
         "@sdxc/cli": "workspace:*",
+        "@sdxc/data-table-d1": "workspace:*",
         "@sdxc/result": "workspace:*",
       },
       "devDependencies": {
