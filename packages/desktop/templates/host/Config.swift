@@ -1,0 +1,154 @@
+/**
+ * The app's declaration from `defineApp()`, which `sdxc-desktop build --config` writes
+ * to `Resources/app.json`. Menus, the Settings window, the menu bar item and widgets are
+ * built from it; an app built without a config gets the defaults below.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import Foundation
+
+struct CommandSpec: Decodable {
+	let label: String
+	let shortcut: String?
+	let href: String?
+}
+
+/// One menu entry. `type` picks which other fields are set.
+struct MenuItemSpec: Decodable {
+	let type: String
+	let command: String?
+	let label: String?
+	let href: String?
+	let shortcut: String?
+	let role: String?
+	let items: [MenuItemSpec]?
+}
+
+struct MenuSpec: Decodable {
+	let label: String
+	let items: [MenuItemSpec]
+}
+
+struct StatusItemSpec: Decodable {
+	let title: String?
+	let symbol: String?
+	let items: [MenuItemSpec]
+}
+
+struct SettingOption: Decodable {
+	let value: String
+	let label: String
+}
+
+/// A setting's default keeps its JSON type: Bool, Double or String.
+enum SettingDefault: Decodable {
+	case bool(Bool)
+	case number(Double)
+	case string(String)
+
+	init(from decoder: Decoder) throws {
+		let container = try decoder.singleValueContainer()
+		if let value = try? container.decode(Bool.self) {
+			self = .bool(value)
+		} else if let value = try? container.decode(Double.self) {
+			self = .number(value)
+		} else {
+			self = .string(try container.decode(String.self))
+		}
+	}
+
+	var value: Any {
+		switch self {
+		case .bool(let value): value
+		case .number(let value): value
+		case .string(let value): value
+		}
+	}
+}
+
+struct SettingSpec: Decodable {
+	let type: String
+	let label: String
+	let `default`: SettingDefault
+	let description: String?
+	let placeholder: String?
+	let options: [SettingOption]?
+	let min: Double?
+	let max: Double?
+	let step: Double?
+}
+
+struct WidgetSpec: Decodable {
+	let name: String
+	let description: String
+	let families: [String]
+}
+
+struct FileTypeSpec: Decodable {
+	let name: String
+	let extensions: [String]
+	let role: String?
+}
+
+struct WindowSpec: Decodable {
+	let width: Double?
+	let height: Double?
+	let minWidth: Double?
+	let minHeight: Double?
+}
+
+/// A JSON object keeps its keys in document order, which `[String: T]` loses; menus
+/// and the Settings window show entries in the order the config declares them.
+struct Ordered<Value: Decodable>: Decodable {
+	let entries: [(key: String, value: Value)]
+
+	private struct Key: CodingKey {
+		let stringValue: String
+		var intValue: Int? { nil }
+		init?(stringValue: String) { self.stringValue = stringValue }
+		init?(intValue: Int) { nil }
+	}
+
+	init(from decoder: Decoder) throws {
+		let container = try decoder.container(keyedBy: Key.self)
+		entries = try container.allKeys.map { key in
+			(key.stringValue, try container.decode(Value.self, forKey: key))
+		}
+	}
+
+	subscript(key: String) -> Value? {
+		entries.first { $0.key == key }?.value
+	}
+}
+
+struct AppConfig: Decodable {
+	let name: String
+	let identifier: String
+	let version: String?
+	let window: WindowSpec?
+	let commands: Ordered<CommandSpec>?
+	let menus: [MenuSpec]?
+	let dockMenu: [MenuItemSpec]?
+	let statusItem: StatusItemSpec?
+	let settings: Ordered<SettingSpec>?
+	let widgets: Ordered<WidgetSpec>?
+	let urlSchemes: [String]?
+	let fileTypes: [FileTypeSpec]?
+	let updateFeed: String?
+}
+
+/// The bundle's config, or `nil` for an app built without `--config`. A config that
+/// fails to decode is logged and treated as missing, so the window still opens.
+let appConfig: AppConfig? = {
+	guard let file = Bundle.main.url(forResource: "app", withExtension: "json"),
+		let data = try? Data(contentsOf: file)
+	else { return nil }
+	do {
+		return try JSONDecoder().decode(AppConfig.self, from: data)
+	} catch {
+		Log.write("app.json: \(error)")
+		return nil
+	}
+}()

@@ -1,7 +1,7 @@
 /**
- * Tests for the `sdxc-desktop` command line, driven through `invoke()` with every
- * bundler and compiler call answered by the test, so they check which commands a
- * build runs and what it writes without needing bun, Xcode or macOS.
+ * Tests for `sdxc-desktop build`, driven through `invoke()` with every bundler, compiler,
+ * image tool and signer answered by the test, so they check which commands a build runs
+ * and what it writes without needing bun, Xcode or macOS.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -12,15 +12,33 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import type { ExecOutput, ExecRequest } from "@sdxc/cli";
+import type { Result } from "@sdxc/result";
 
+import { ExecError } from "@sdxc/cli";
 import { invoke } from "@sdxc/cli/test";
-import { success } from "@sdxc/result";
+import { failure, success } from "@sdxc/result";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
 import { cli } from "./cli.js";
 
 /** The directory each test runs in, holding a server entry, a client entry and a stylesheet. */
 const FIXTURE = { dir: "" };
+
+/** A config module's default export, as `bun -e` prints it. */
+const CONFIG = {
+	name: "Notes",
+	identifier: "com.example.notes",
+	version: "2.1.0",
+	icon: "icon.png",
+	urlSchemes: ["notes"],
+	fileTypes: [{ name: "Note", extensions: ["note"], role: "editor" }],
+	copyright: "© 2026 Example",
+	category: "public.app-category.productivity",
+	menuBarOnly: true,
+	menus: [
+		{ label: "File", items: [{ type: "submenu", label: "New", items: [{ type: "separator" }] }] },
+	],
+};
 
 beforeEach(async () => {
 	FIXTURE.dir = await mkdtemp(join(tmpdir(), "sdxc-desktop-"));
@@ -29,27 +47,63 @@ beforeEach(async () => {
 	await writeFile(join(FIXTURE.dir, "app.css"), "body {}\n");
 	await mkdir(join(FIXTURE.dir, "public"));
 	await writeFile(join(FIXTURE.dir, "public", "icon.svg"), "<svg/>");
+	await mkdir(join(FIXTURE.dir, "config"));
+	await writeFile(join(FIXTURE.dir, "config", "app.ts"), "export default {};\n");
+	await writeFile(join(FIXTURE.dir, "config", "icon.png"), "png");
 });
 
 afterEach(async () => {
 	await rm(FIXTURE.dir, { recursive: true, force: true });
 });
 
-/** Runs `sdxc-desktop`, answering every command with success and `xcrun` with an SDK path. */
-function run(argv: string[]) {
+/** How the fake tools answer: stdout text, or an exit code for a failing tool. */
+type Answer = string | { code: number };
+
+/**
+ * Runs `sdxc-desktop`, answering `xcrun` with an SDK path, `bun -e` with `config`, `sips -g`
+ * with a 1024px PNG, and everything else with success, unless `answers` says otherwise.
+ */
+function run(
+	argv: string[],
+	options: { config?: unknown; answer?: (command: readonly string[]) => Answer | undefined } = {},
+) {
 	return invoke(cli, argv, {
 		cwd: FIXTURE.dir,
 		interactive: false,
 		async exec(command: readonly string[], _request: ExecRequest) {
-			let stdout = command[0] === "xcrun" ? "/SDKs/MacOSX.sdk\n" : "";
-			let output: ExecOutput = { code: 0, stdout, stderr: "", output: stdout };
-			return success(output);
+			let answer = options.answer?.(command) ?? defaultAnswer(command, options.config ?? CONFIG);
+			return reply(command, answer);
 		},
 	});
 }
 
+/** The answer a tool gives when the test does not override it. */
+function defaultAnswer(command: readonly string[], config: unknown): Answer {
+	if (command[0] === "xcrun") return "/SDKs/MacOSX.sdk\n";
+	if (command[0] === "bun" && command[1] === "-e") return JSON.stringify(config);
+	if (command[0] === "sips" && command[1] === "-g") {
+		return "/icon.png\n  format: png\n  pixelWidth: 1024\n  pixelHeight: 1024\n";
+	}
+	return "";
+}
+
+/** An `Exec` result for `answer`. */
+function reply(command: readonly string[], answer: Answer): Result<ExecOutput, ExecError> {
+	if (typeof answer === "string") {
+		return success({ code: 0, stdout: answer, stderr: "", output: answer });
+	}
+	return failure(
+		new ExecError(`exited ${answer.code}`, { command, code: answer.code, stderr: "boom" }),
+	);
+}
+
+/** `<dir>/dist/<name>.app`, or a path inside it. */
+function appPath(name: string, ...parts: string[]) {
+	return join(FIXTURE.dir, "dist", `${name}.app`, ...parts);
+}
+
 describe("sdxc-desktop build", () => {
-	test("bundles the server, the client and the stylesheet, then compiles the host", async () => {
+	test("bundles the server, the client and the stylesheet, compiles the host, then signs", async () => {
 		let { code, exec, stderr } = await run([
 			"build",
 			"server.ts",
@@ -60,24 +114,25 @@ describe("sdxc-desktop build", () => {
 			"--stylesheet",
 			"app.css",
 		]);
-		let resources = join(FIXTURE.dir, "dist", "Notes.app", "Contents", "Resources");
+		let resources = appPath("Notes", "Contents", "Resources");
 
 		expect(code).toBe(0);
-		expect(stderr).toContain(`Built ${join(FIXTURE.dir, "dist", "Notes.app")}`);
+		expect(stderr).toContain(`Built ${appPath("Notes")}`);
 		expect(exec.map((call) => call.command.slice(0, 3))).toEqual([
 			["bun", "build", join(FIXTURE.dir, "server.ts")],
 			["bun", "build", join(FIXTURE.dir, "browser.ts")],
 			["bun", "build", join(FIXTURE.dir, "app.css")],
 			["xcrun", "--sdk", "macosx"],
 			["swiftc", "-target", expect.stringMatching(/-apple-macosx14\.0$/)],
+			["codesign", "--force", "--entitlements"],
+			["codesign", "--verify", "--deep"],
 		]);
 		expect(exec[0]?.command).toContain(`--outdir=${join(resources, "server")}`);
 		expect(exec[0]?.command).toContain("--entry-naming=server.[ext]");
 		expect(exec[1]?.command).toContain(`--outdir=${join(resources, "assets")}`);
 		expect(exec[4]?.command).toContain("/SDKs/MacOSX.sdk");
-		expect(exec[4]?.command).toContain(
-			join(FIXTURE.dir, "dist", "Notes.app", "Contents", "MacOS", "Notes"),
-		);
+		expect(exec[4]?.command).toContain(appPath("Notes", "Contents", "MacOS", "Notes"));
+		expect(exec[5]?.command.slice(-3)).toEqual(["--sign", "-", appPath("Notes")]);
 		expect(await readFile(join(resources, "server", "index.html"), "utf8")).toContain(
 			"<title>Server</title>",
 		);
@@ -85,14 +140,12 @@ describe("sdxc-desktop build", () => {
 
 	test("writes Info.plist with the name, executable and a default identifier", async () => {
 		await run(["build", "server.ts", "--name", "My Notes"]);
-		let plist = await readFile(
-			join(FIXTURE.dir, "dist", "My Notes.app", "Contents", "Info.plist"),
-			"utf8",
-		);
+		let plist = await readFile(appPath("My Notes", "Contents", "Info.plist"), "utf8");
 
 		expect(plist).toContain("<key>CFBundleName</key>\n\t<string>My Notes</string>");
 		expect(plist).toContain("<key>CFBundleExecutable</key>\n\t<string>My Notes</string>");
 		expect(plist).toContain("<string>dev.sdxc.desktop.my-notes</string>");
+		expect(plist).toContain("<key>CFBundleShortVersionString</key>\n\t<string>0.0.1</string>");
 	});
 
 	test("copies the public folder into the assets", async () => {
@@ -119,10 +172,11 @@ describe("sdxc-desktop build", () => {
 
 		expect(code).toBe(0);
 		expect(JSON.parse(stdout)).toEqual({
-			app: join(FIXTURE.dir, "dist", "Notes.app"),
-			executable: join(FIXTURE.dir, "dist", "Notes.app", "Contents", "MacOS", "Notes"),
+			app: appPath("Notes"),
+			executable: appPath("Notes", "Contents", "MacOS", "Notes"),
 			name: "Notes",
 			identifier: "com.example.notes",
+			version: "0.0.1",
 		});
 	});
 
@@ -140,6 +194,13 @@ describe("sdxc-desktop build", () => {
 		expect(code).toBe(2);
 	});
 
+	test("exits 2 without --name or --config", async () => {
+		let { code, stderr } = await run(["build", "server.ts"]);
+
+		expect(code).toBe(2);
+		expect(stderr).toContain("--name is required without --config");
+	});
+
 	test("exits 1 when a build step fails", async () => {
 		let { code, stderr } = await invoke(cli, ["build", "server.ts", "--name", "Notes"], {
 			cwd: FIXTURE.dir,
@@ -149,5 +210,197 @@ describe("sdxc-desktop build", () => {
 
 		expect(code).toBe(1);
 		expect(stderr).toContain("bun build failed");
+	});
+});
+
+describe("sdxc-desktop build --config", () => {
+	test("reads the config by running it with bun from its folder", async () => {
+		let { code, exec } = await run(["build", "server.ts", "--config", "config/app.ts"]);
+
+		expect(code).toBe(0);
+		expect(exec[0]?.command.slice(0, 2)).toEqual(["bun", "-e"]);
+		expect(exec[0]?.command[2]).toContain(`file://${join(FIXTURE.dir, "config", "app.ts")}`);
+		expect(exec[0]?.cwd).toBe(join(FIXTURE.dir, "config"));
+	});
+
+	test("writes the config to app.json with the flags applied over it", async () => {
+		await run([
+			"build",
+			"server.ts",
+			"--config",
+			"config/app.ts",
+			"--identifier",
+			"com.example.beta",
+		]);
+		let written: unknown = JSON.parse(
+			await readFile(appPath("Notes", "Contents", "Resources", "app.json"), "utf8"),
+		);
+
+		expect(written).toEqual({ ...CONFIG, identifier: "com.example.beta" });
+	});
+
+	test("keeps keys the schema does not know, so newer config fields reach the host", async () => {
+		await run(["build", "server.ts", "--config", "config/app.ts"], {
+			config: { name: "Notes", identifier: "com.example.notes", future: { on: true } },
+		});
+		let written: unknown = JSON.parse(
+			await readFile(appPath("Notes", "Contents", "Resources", "app.json"), "utf8"),
+		);
+
+		expect(written).toMatchObject({ future: { on: true }, version: "0.0.1" });
+	});
+
+	test("fills Info.plist from the config", async () => {
+		await run(["build", "server.ts", "--config", "config/app.ts"]);
+		let plist = await readFile(appPath("Notes", "Contents", "Info.plist"), "utf8");
+
+		expect(plist).toContain("<key>CFBundleIdentifier</key>\n\t<string>com.example.notes</string>");
+		expect(plist).toContain("<key>CFBundleShortVersionString</key>\n\t<string>2.1.0</string>");
+		expect(plist).toContain(
+			"<key>CFBundleURLSchemes</key>\n\t\t\t<array>\n\t\t\t\t<string>notes</string>",
+		);
+		expect(plist).toContain("<key>CFBundleTypeExtensions</key>");
+		expect(plist).toContain("<key>CFBundleIconFile</key>\n\t<string>AppIcon</string>");
+		expect(plist).toContain(
+			"<key>NSHumanReadableCopyright</key>\n\t<string>© 2026 Example</string>",
+		);
+		expect(plist).toContain("<key>LSApplicationCategoryType</key>");
+		expect(plist).toContain("<key>LSUIElement</key>\n\t<true/>");
+	});
+
+	test("makes the config's icon, relative to the config file, into AppIcon.icns", async () => {
+		let { code, exec } = await run(["build", "server.ts", "--config", "config/app.ts"]);
+		let icon = join(FIXTURE.dir, "config", "icon.png");
+
+		expect(code).toBe(0);
+		let sips = exec.filter((call) => call.command[0] === "sips");
+		expect(sips[0]?.command.at(-1)).toBe(icon);
+		expect(sips.slice(1).map((call) => call.command.slice(1, 4))).toEqual([
+			["-z", "16", "16"],
+			["-z", "32", "32"],
+			["-z", "32", "32"],
+			["-z", "64", "64"],
+			["-z", "128", "128"],
+			["-z", "256", "256"],
+			["-z", "256", "256"],
+			["-z", "512", "512"],
+			["-z", "512", "512"],
+			["-z", "1024", "1024"],
+		]);
+		let iconutil = exec.find((call) => call.command[0] === "iconutil");
+		expect(iconutil?.command.slice(0, 3)).toEqual(["iconutil", "-c", "icns"]);
+		expect(iconutil?.command.at(-1)).toBe(
+			appPath("Notes", "Contents", "Resources", "AppIcon.icns"),
+		);
+	});
+
+	test("exits 2 for an icon smaller than 1024px", async () => {
+		let { code, stderr } = await run(["build", "server.ts", "--config", "config/app.ts"], {
+			answer: (command) =>
+				command[0] === "sips" && command[1] === "-g"
+					? "format: png\n  pixelWidth: 512\n  pixelHeight: 512\n"
+					: undefined,
+		});
+
+		expect(code).toBe(2);
+		expect(stderr).toContain("square PNG of at least 1024px");
+	});
+
+	test("exits 2 for a config whose export is not an app config, naming each problem", async () => {
+		let { code, exec, stderr } = await run(["build", "server.ts", "--config", "config/app.ts"], {
+			config: { name: 42, menus: [{ label: "File", items: [{ type: "nope" }] }] },
+		});
+
+		expect(code).toBe(2);
+		expect(stderr).toContain("does not default-export an app config");
+		expect(stderr).toContain("name:");
+		expect(stderr).toContain("identifier:");
+		expect(exec).toHaveLength(1);
+	});
+
+	test("exits 2 for a config bun cannot run", async () => {
+		let { code, stderr } = await run(["build", "server.ts", "--config", "config/app.ts"], {
+			answer: (command) => (command[1] === "-e" ? { code: 1 } : undefined),
+		});
+
+		expect(code).toBe(2);
+		expect(stderr).toContain("Cannot run");
+	});
+
+	test("builds and signs the widgets extension before signing the app", async () => {
+		let { code, exec } = await run(["build", "server.ts", "--config", "config/app.ts"], {
+			config: {
+				name: "Notes",
+				identifier: "com.example.notes",
+				widgets: { recent: { name: "Recent", description: "Recent notes", families: ["small"] } },
+			},
+		});
+		let signed = exec
+			.filter((call) => call.command[0] === "codesign" && call.command[1] === "--force")
+			.map((call) => call.command.at(-1));
+
+		expect(code).toBe(0);
+		expect(signed).toHaveLength(2);
+		expect(signed[0]).toContain(join("Contents", "PlugIns"));
+		expect(signed[1]).toBe(appPath("Notes"));
+	});
+
+	test("exits 2 for a missing config file", async () => {
+		let { code, exec } = await run(["build", "server.ts", "--config", "missing.ts"]);
+
+		expect(code).toBe(2);
+		expect(exec).toEqual([]);
+	});
+});
+
+describe("sdxc-desktop build --universal and --sign", () => {
+	test("compiles one slice per architecture and joins them with lipo", async () => {
+		let { code, exec } = await run(["build", "server.ts", "--name", "Notes", "--universal"]);
+		let swiftc = exec.filter((call) => call.command[0] === "swiftc");
+		let lipo = exec.find((call) => call.command[0] === "lipo");
+
+		expect(code).toBe(0);
+		expect(swiftc.map((call) => call.command[2])).toEqual([
+			"arm64-apple-macosx14.0",
+			"x86_64-apple-macosx14.0",
+		]);
+		expect(lipo?.command.slice(0, 2)).toEqual(["lipo", "-create"]);
+		expect(lipo?.command.slice(-2)).toEqual([
+			"-output",
+			appPath("Notes", "Contents", "MacOS", "Notes"),
+		]);
+	});
+
+	test("signs with a real identity using a timestamp and the hardened runtime", async () => {
+		let { exec } = await run([
+			"build",
+			"server.ts",
+			"--name",
+			"Notes",
+			"--sign",
+			"Developer ID Application: Example (TEAM)",
+		]);
+		let codesign = exec.find((call) => call.command[0] === "codesign");
+
+		expect(codesign?.command.slice(0, 5)).toEqual([
+			"codesign",
+			"--force",
+			"--timestamp",
+			"--options",
+			"runtime",
+		]);
+		expect(codesign?.command.slice(-2)).toEqual([
+			"Developer ID Application: Example (TEAM)",
+			appPath("Notes"),
+		]);
+	});
+
+	test("exits 1 when the signature does not verify", async () => {
+		let { code, stderr } = await run(["build", "server.ts", "--name", "Notes"], {
+			answer: (command) => (command[1] === "--verify" ? { code: 3 } : undefined),
+		});
+
+		expect(code).toBe(1);
+		expect(stderr).toContain("codesign --verify failed");
 	});
 });

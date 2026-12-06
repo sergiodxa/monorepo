@@ -1,29 +1,37 @@
 /**
- * The `sdxc-desktop build` handler: bundles the server entry into `Resources/server`,
- * the browser entries, stylesheets and public folder into `Resources/assets`, writes
- * `Info.plist`, and compiles the Swift host into `Contents/MacOS`.
+ * The `sdxc-desktop build` handler and the build steps `dev` reuses: bundles the server
+ * and browser entries into `Resources`, writes `Info.plist` and `app.json`, makes the
+ * icon, compiles the Swift host, builds widgets, and signs the bundle last.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import { cp, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import type { AnyCommandContext } from "@sdxc/cli";
+import type { AnyCommandContext, ExitError } from "@sdxc/cli";
+import type { Result } from "@sdxc/result";
 
 import { createCommand, exit, success } from "@sdxc/cli";
 import { isFailure, wrap } from "@sdxc/result";
 
+import type { AppConfig } from "./config.js";
+
+import { appEntitlements, buildWidgets } from "./build-widgets.js";
 import { DESKTOP_COMMANDS } from "./cli-contract.js";
+import { entitlementsPlist } from "./entitlements.js";
+import { buildIcon } from "./icon.js";
 import { infoPlist } from "./info-plist.js";
+import { loadConfig } from "./load-config.js";
 
 /** The Swift host and the server page, shipped beside `dist/` in `templates/`. */
 const HOST_DIR = fileURLToPath(new URL("../templates/host/", import.meta.url));
 
 /** The oldest macOS the host's AppKit and WebKit calls run on. */
-const MINIMUM_SYSTEM_VERSION = "14.0";
+export const MINIMUM_SYSTEM_VERSION = "14.0";
 
 /** A name macOS accepts as both a bundle and an executable name. */
 const APP_NAME = /^[A-Za-z0-9][A-Za-z0-9 ._-]*$/;
@@ -31,8 +39,29 @@ const APP_NAME = /^[A-Za-z0-9][A-Za-z0-9 ._-]*$/;
 /** `bun build` flags every browser bundle shares: ES modules split into chunks. */
 const BROWSER_BUNDLE = ["--target=browser", "--format=esm", "--splitting"];
 
+/** The `.icns` file's name in `Resources`, without its extension. */
+const ICON_NAME = "AppIcon";
+
+/** A failed step's exit, or `null` when the step succeeded. */
+export type StepOutcome = ReturnType<typeof exit> | null;
+
+/** The flags `build` and `dev` share, as the handler reads them. */
+export interface BuildFlags {
+	config?: string | undefined;
+	name?: string | undefined;
+	identifier?: string | undefined;
+	version?: string | undefined;
+	client: string[];
+	stylesheet: string[];
+	public?: string | undefined;
+	icon?: string | undefined;
+	universal: boolean;
+	sign: string;
+	out: string;
+}
+
 /** The paths one build writes. */
-interface Layout {
+export interface Layout {
 	app: string;
 	resources: string;
 	server: string;
@@ -40,32 +69,106 @@ interface Layout {
 	executable: string;
 }
 
+/** Everything a build needs, with every path absolute and every default resolved. */
+export interface BuildPlan {
+	name: string;
+	identifier: string;
+	version: string;
+	/** The validated config with the flags' name, identifier and version applied, or `null`. */
+	config: AppConfig | null;
+	server: string;
+	clients: string[];
+	stylesheets: string[];
+	publicDir: string | undefined;
+	icon: string | undefined;
+	architectures: string[];
+	identity: string;
+	layout: Layout;
+}
+
 /**
- * Builds the app in order and stops at the first failing step: a missing input
- * exits 2 before anything is written, a failing bundler or compiler exits 1.
+ * Builds the app in order and stops at the first failing step: a missing or invalid
+ * input exits 2 before anything is written, a failing bundler, compiler or signer exits 1.
  */
 export default createCommand(DESKTOP_COMMANDS.build, async (ctx) => {
-	let { flags } = ctx;
-	if (!APP_NAME.test(flags.name)) {
+	let planned = await planBuild(ctx, ctx.arguments.server, ctx.flags);
+	if (isFailure(planned)) return planned;
+	let plan = planned.data;
+	let built = await buildApp(ctx, plan);
+	if (built !== null) return built;
+
+	if (ctx.flags.json) {
+		let { app, executable } = plan.layout;
+		let { name, identifier, version } = plan;
+		ctx.stdout(`${JSON.stringify({ app, executable, name, identifier, version })}\n`);
+	} else {
+		ctx.stderr(`Built ${plan.layout.app}\n`);
+	}
+	return success();
+});
+
+/**
+ * Resolves the flags and the config into a plan, checking every input exists first.
+ * Flags win over the config, so one config serves several builds (a beta identifier).
+ */
+export async function planBuild(
+	ctx: AnyCommandContext,
+	serverEntry: string,
+	flags: BuildFlags,
+): Promise<Result<BuildPlan, ExitError>> {
+	let config: AppConfig | null = null;
+	let configDir = ctx.cwd;
+	if (flags.config !== undefined) {
+		let file = resolve(ctx.cwd, flags.config);
+		if (!(await isFile(file))) return exit(2, `Cannot read ${file}`);
+		let loaded = await loadConfig(ctx, file);
+		if (isFailure(loaded)) return exit(2, loaded.error.message);
+		config = loaded.data;
+		configDir = dirname(file);
+	}
+
+	let name = flags.name ?? config?.name;
+	if (name === undefined) return exit(2, "--name is required without --config");
+	if (!APP_NAME.test(name)) {
 		return exit(
 			2,
-			`--name ${JSON.stringify(flags.name)} must start with a letter or digit and use only letters, digits, spaces, dots, dashes and underscores`,
+			`The name ${JSON.stringify(name)} must start with a letter or digit and use only letters, digits, spaces, dots, dashes and underscores`,
 		);
 	}
-	let server = resolve(ctx.cwd, ctx.arguments.server);
+	let identifier = flags.identifier ?? config?.identifier ?? `dev.sdxc.desktop.${slug(name)}`;
+	let version = flags.version ?? config?.version ?? "0.0.1";
+
+	let server = resolve(ctx.cwd, serverEntry);
 	let clients = flags.client.map((file) => resolve(ctx.cwd, file));
 	let stylesheets = flags.stylesheet.map((file) => resolve(ctx.cwd, file));
 	let publicDir = flags.public === undefined ? undefined : resolve(ctx.cwd, flags.public);
-	for (let input of [server, ...clients, ...stylesheets]) {
+	let icon = iconPath(ctx.cwd, flags.icon, configDir, config?.icon);
+	for (let input of [server, ...clients, ...stylesheets, ...(icon === undefined ? [] : [icon])]) {
 		if (!(await isFile(input))) return exit(2, `Cannot read ${input}`);
 	}
 	if (publicDir !== undefined && !(await isDirectory(publicDir))) {
 		return exit(2, `Cannot read the folder ${publicDir}`);
 	}
 
-	let identifier = flags.identifier ?? `dev.sdxc.desktop.${slug(flags.name)}`;
-	let layout = layoutFor(resolve(ctx.cwd, flags.out), flags.name);
+	return success({
+		name,
+		identifier,
+		version,
+		config: config === null ? null : { ...config, name, identifier, version },
+		server,
+		clients,
+		stylesheets,
+		publicDir,
+		icon,
+		architectures: flags.universal ? ["arm64", "x86_64"] : [architecture()],
+		identity: flags.sign,
+		layout: layoutFor(resolve(ctx.cwd, flags.out), name),
+	});
+}
 
+/** Writes the whole app from scratch: bundles, metadata, icon, host, widgets, signature. */
+export async function buildApp(ctx: AnyCommandContext, plan: BuildPlan): Promise<StepOutcome> {
+	let { layout } = plan;
 	let prepared = await wrap(async () => {
 		await rm(layout.app, { recursive: true, force: true });
 		await mkdir(layout.server, { recursive: true });
@@ -73,83 +176,216 @@ export default createCommand(DESKTOP_COMMANDS.build, async (ctx) => {
 		await mkdir(join(layout.app, "Contents", "MacOS"), { recursive: true });
 	});
 	if (isFailure(prepared)) return exit(1, `Cannot write ${layout.app}: ${prepared.error.message}`);
+	let scratch = await wrap(() => mkdtemp(join(tmpdir(), "sdxc-desktop-build-")));
+	if (isFailure(scratch)) return exit(1, `Cannot make a scratch folder: ${scratch.error.message}`);
 
+	let outcome = await buildInto(ctx, plan, scratch.data);
+	await wrap(() => rm(scratch.data, { recursive: true, force: true }));
+	return outcome;
+}
+
+/** The steps after the folders exist, using `scratch` for intermediate files. */
+async function buildInto(
+	ctx: AnyCommandContext,
+	plan: BuildPlan,
+	scratch: string,
+): Promise<StepOutcome> {
+	let bundled = await bundle(ctx, plan);
+	if (bundled !== null) return bundled;
+	let described = await writeMetadata(plan);
+	if (described !== null) return described;
+	if (plan.icon !== undefined) {
+		let icon = await buildIcon(
+			ctx,
+			plan.icon,
+			join(plan.layout.resources, `${ICON_NAME}.icns`),
+			scratch,
+		);
+		if (icon !== null) return icon;
+	}
+
+	let sdk = await ctx.exec(["xcrun", "--sdk", "macosx", "--show-sdk-path"], { stdio: "collect" });
+	if (isFailure(sdk)) return exit(1, `Cannot find the macOS SDK: ${sdk.error.message}`);
+	let sdkPath = sdk.data.stdout.trim();
+	let compiled = await compileHost(ctx, plan, sdkPath, scratch);
+	if (compiled !== null) return compiled;
+
+	if (plan.config !== null) {
+		let widgets = await buildWidgets(ctx, {
+			app: plan.layout.app,
+			config: plan.config,
+			identifier: plan.identifier,
+			sdk: sdkPath,
+			architectures: plan.architectures,
+			minimumSystemVersion: MINIMUM_SYSTEM_VERSION,
+			identity: plan.identity,
+			version: plan.version,
+		});
+		if (widgets !== null) return widgets;
+	}
+	return sign(ctx, plan, scratch);
+}
+
+/**
+ * Bundles the server entry, browser entries and stylesheets, and copies the public
+ * folder and the server page, over whatever the app's `Resources` already hold.
+ */
+export async function bundle(ctx: AnyCommandContext, plan: BuildPlan): Promise<StepOutcome> {
+	let { layout } = plan;
 	let steps: (readonly string[])[] = [
 		[
 			"bun",
 			"build",
-			server,
+			plan.server,
 			...BROWSER_BUNDLE,
 			`--outdir=${layout.server}`,
 			"--entry-naming=server.[ext]",
 		],
 	];
-	if (clients.length > 0) {
-		steps.push(["bun", "build", ...clients, ...BROWSER_BUNDLE, `--outdir=${layout.assets}`]);
+	if (plan.clients.length > 0) {
+		steps.push(["bun", "build", ...plan.clients, ...BROWSER_BUNDLE, `--outdir=${layout.assets}`]);
 	}
-	if (stylesheets.length > 0) {
-		steps.push(["bun", "build", ...stylesheets, `--outdir=${layout.assets}`]);
+	if (plan.stylesheets.length > 0) {
+		steps.push(["bun", "build", ...plan.stylesheets, `--outdir=${layout.assets}`]);
 	}
 	for (let step of steps) {
 		let ran = await run(ctx, step);
 		if (ran !== null) return ran;
 	}
-
-	let written = await wrap(async () => {
-		if (publicDir !== undefined) await cp(publicDir, layout.assets, { recursive: true });
+	let copied = await wrap(async () => {
+		if (plan.publicDir !== undefined) {
+			await cp(plan.publicDir, layout.assets, { recursive: true });
+		}
 		await writeFile(
 			join(layout.server, "index.html"),
 			await readFile(join(HOST_DIR, "index.html")),
 		);
+	});
+	if (isFailure(copied)) return exit(1, `Cannot write ${layout.app}: ${copied.error.message}`);
+	return null;
+}
+
+/** Writes `Info.plist`, and `Resources/app.json` when the build has a config. */
+async function writeMetadata(plan: BuildPlan): Promise<StepOutcome> {
+	let { layout, config } = plan;
+	let written = await wrap(async () => {
 		await writeFile(
 			join(layout.app, "Contents", "Info.plist"),
 			infoPlist({
-				name: flags.name,
-				executable: flags.name,
-				identifier,
-				version: flags.version,
+				name: plan.name,
+				executable: plan.name,
+				identifier: plan.identifier,
+				version: plan.version,
 				minimumSystemVersion: MINIMUM_SYSTEM_VERSION,
+				urlSchemes: config?.urlSchemes,
+				fileTypes: config?.fileTypes,
+				iconFile: plan.icon === undefined ? undefined : ICON_NAME,
+				copyright: config?.copyright,
+				category: config?.category,
+				menuBarOnly: config?.menuBarOnly,
 			}),
 		);
+		if (config !== null) {
+			await writeFile(join(layout.resources, "app.json"), `${JSON.stringify(config, null, 2)}\n`);
+		}
 	});
 	if (isFailure(written)) return exit(1, `Cannot write ${layout.app}: ${written.error.message}`);
+	return null;
+}
 
-	let sdk = await ctx.exec(["xcrun", "--sdk", "macosx", "--show-sdk-path"], { stdio: "collect" });
-	if (isFailure(sdk)) return exit(1, `Cannot find the macOS SDK: ${sdk.error.message}`);
-	let compiled = await run(ctx, [
-		"swiftc",
-		"-target",
-		`${architecture()}-apple-macosx${MINIMUM_SYSTEM_VERSION}`,
-		"-sdk",
-		sdk.data.stdout.trim(),
-		"-O",
-		"-whole-module-optimization",
-		"-framework",
-		"Cocoa",
-		"-framework",
-		"WebKit",
-		"-o",
-		layout.executable,
-		join(HOST_DIR, "main.swift"),
-	]);
-	if (compiled !== null) return compiled;
+/**
+ * Compiles every Swift file in the host template into the app's executable, once per
+ * architecture, joining a universal build's slices with `lipo`.
+ */
+async function compileHost(
+	ctx: AnyCommandContext,
+	plan: BuildPlan,
+	sdk: string,
+	scratch: string,
+): Promise<StepOutcome> {
+	let sources = await wrap(async () =>
+		(await readdir(HOST_DIR))
+			.filter((file) => file.endsWith(".swift"))
+			.sort()
+			.map((file) => join(HOST_DIR, file)),
+	);
+	if (isFailure(sources)) return exit(1, `Cannot read the host sources: ${sources.error.message}`);
 
-	if (flags.json) {
-		ctx.stdout(
-			`${JSON.stringify({ app: layout.app, executable: layout.executable, name: flags.name, identifier })}\n`,
-		);
-	} else {
-		ctx.stderr(`Built ${layout.app}\n`);
+	let single = plan.architectures.length === 1;
+	let slices: string[] = [];
+	for (let arch of plan.architectures) {
+		let output = single ? plan.layout.executable : join(scratch, `host-${arch}`);
+		let compiled = await run(ctx, [
+			"swiftc",
+			"-target",
+			`${arch}-apple-macosx${MINIMUM_SYSTEM_VERSION}`,
+			"-sdk",
+			sdk,
+			"-O",
+			"-whole-module-optimization",
+			"-framework",
+			"Cocoa",
+			"-framework",
+			"WebKit",
+			"-o",
+			output,
+			...sources.data,
+		]);
+		if (compiled !== null) return compiled;
+		slices.push(output);
 	}
-	return success();
-});
+	if (single) return null;
+	return run(ctx, ["lipo", "-create", ...slices, "-output", plan.layout.executable]);
+}
+
+/**
+ * Signs the app with its entitlements, after every nested bundle was signed, then
+ * verifies the signature. A real identity adds a secure timestamp and the hardened
+ * runtime, both of which notarization requires.
+ */
+async function sign(
+	ctx: AnyCommandContext,
+	plan: BuildPlan,
+	scratch: string,
+): Promise<StepOutcome> {
+	let entitlements = join(scratch, "app.entitlements");
+	let granted = plan.config === null ? {} : appEntitlements(plan.config, plan.identifier);
+	let written = await wrap(() => writeFile(entitlements, entitlementsPlist(granted)));
+	if (isFailure(written)) return exit(1, `Cannot write ${entitlements}: ${written.error.message}`);
+	let adHoc = plan.identity === "-";
+	let signed = await run(ctx, [
+		"codesign",
+		"--force",
+		...(adHoc ? [] : ["--timestamp", "--options", "runtime"]),
+		"--entitlements",
+		entitlements,
+		"--sign",
+		plan.identity,
+		plan.layout.app,
+	]);
+	if (signed !== null) return signed;
+	return run(ctx, ["codesign", "--verify", "--deep", "--strict", plan.layout.app]);
+}
 
 /** Runs one step with its output on stderr, answering the exit to return when it fails. */
-async function run(ctx: AnyCommandContext, command: readonly string[]) {
+async function run(ctx: AnyCommandContext, command: readonly string[]): Promise<StepOutcome> {
 	let ran = await ctx.exec(command, { stdio: "stderr" });
-	if (isFailure(ran))
+	if (isFailure(ran)) {
 		return exit(1, `${command.slice(0, 2).join(" ")} failed: ${ran.error.message}`);
+	}
 	return null;
+}
+
+/** The icon `--icon` names from the working directory, else the config's from its folder. */
+function iconPath(
+	cwd: string,
+	flag: string | undefined,
+	configDir: string,
+	configured: string | undefined,
+): string | undefined {
+	if (flag !== undefined) return resolve(cwd, flag);
+	if (configured !== undefined) return resolve(configDir, configured);
+	return undefined;
 }
 
 /** Where everything in `<out>/<name>.app` goes. */

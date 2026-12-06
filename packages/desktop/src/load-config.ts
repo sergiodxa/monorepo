@@ -1,0 +1,255 @@
+/**
+ * Reads an app's `defineApp()` module for `sdxc-desktop build --config`. The module runs
+ * in its own `bun` process, which prints its default export as JSON, so a config may
+ * import anything Bun resolves; the JSON is then checked against the `AppConfig` shape.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { dirname } from "node:path";
+import { pathToFileURL } from "node:url";
+
+import type { AnyCommandContext } from "@sdxc/cli";
+import type { Result } from "@sdxc/result";
+
+import { ExecError } from "@sdxc/cli";
+import { failure, isFailure, success, wrap } from "@sdxc/result";
+import * as s from "remix/data-schema";
+import { lazy } from "remix/data-schema/lazy";
+
+import type { AppConfig, MenuItemSpec } from "./config.js";
+
+/** Options every object schema shares: keys a newer `AppConfig` adds reach `app.json` intact. */
+const OPEN = { unknownKeys: "passthrough" } as const;
+
+/** A menu entry, recursive through submenus. */
+const MENU_ITEM: s.Schema<unknown, MenuItemSpec> = lazy(() =>
+	s.variant("type", {
+		command: s.object({ type: s.literal("command"), command: s.string() }, OPEN),
+		link: s.object(
+			{
+				type: s.literal("link"),
+				label: s.string(),
+				href: s.string(),
+				shortcut: s.optional(s.string()),
+			},
+			OPEN,
+		),
+		role: s.object(
+			{
+				type: s.literal("role"),
+				role: s.enum_([
+					"about",
+					"settings",
+					"hide",
+					"hideOthers",
+					"showAll",
+					"quit",
+					"undo",
+					"redo",
+					"cut",
+					"copy",
+					"paste",
+					"selectAll",
+					"minimize",
+					"zoom",
+					"close",
+					"toggleFullScreen",
+					"reload",
+					"back",
+					"forward",
+				]),
+				label: s.optional(s.string()),
+			},
+			OPEN,
+		),
+		separator: s.object({ type: s.literal("separator") }, OPEN),
+		submenu: s.object(
+			{ type: s.literal("submenu"), label: s.string(), items: s.array(MENU_ITEM) },
+			OPEN,
+		),
+	}),
+);
+
+/** A setting, by the control it shows; each default matches its control's value. */
+const SETTING = s.variant("type", {
+	toggle: s.object(
+		{
+			type: s.literal("toggle"),
+			label: s.string(),
+			default: s.boolean(),
+			description: s.optional(s.string()),
+		},
+		OPEN,
+	),
+	text: s.object(
+		{
+			type: s.literal("text"),
+			label: s.string(),
+			default: s.string(),
+			placeholder: s.optional(s.string()),
+			description: s.optional(s.string()),
+		},
+		OPEN,
+	),
+	select: s.object(
+		{
+			type: s.literal("select"),
+			label: s.string(),
+			default: s.string(),
+			options: s.array(s.object({ value: s.string(), label: s.string() })),
+			description: s.optional(s.string()),
+		},
+		OPEN,
+	),
+	number: s.object(
+		{
+			type: s.literal("number"),
+			label: s.string(),
+			default: s.number(),
+			min: s.optional(s.number()),
+			max: s.optional(s.number()),
+			step: s.optional(s.number()),
+			description: s.optional(s.string()),
+		},
+		OPEN,
+	),
+});
+
+/** The whole `AppConfig` shape, as `defineApp()` types it. */
+export const APP_CONFIG: s.Schema<unknown, AppConfig> = s.object(
+	{
+		name: s.string(),
+		identifier: s.string(),
+		version: s.optional(s.string()),
+		icon: s.optional(s.string()),
+		window: s.optional(
+			s.object(
+				{
+					width: s.optional(s.number()),
+					height: s.optional(s.number()),
+					minWidth: s.optional(s.number()),
+					minHeight: s.optional(s.number()),
+				},
+				OPEN,
+			),
+		),
+		commands: s.optional(
+			s.record(
+				s.string(),
+				s.object(
+					{
+						label: s.string(),
+						shortcut: s.optional(s.string()),
+						href: s.optional(s.string()),
+					},
+					OPEN,
+				),
+			),
+		),
+		menus: s.optional(s.array(s.object({ label: s.string(), items: s.array(MENU_ITEM) }, OPEN))),
+		dockMenu: s.optional(s.array(MENU_ITEM)),
+		statusItem: s.optional(
+			s.object(
+				{
+					title: s.optional(s.string()),
+					symbol: s.optional(s.string()),
+					items: s.array(MENU_ITEM),
+				},
+				OPEN,
+			),
+		),
+		settings: s.optional(s.record(s.string(), SETTING)),
+		widgets: s.optional(
+			s.record(
+				s.string(),
+				s.object(
+					{
+						name: s.string(),
+						description: s.string(),
+						families: s.array(s.enum_(["small", "medium", "large"])),
+					},
+					OPEN,
+				),
+			),
+		),
+		urlSchemes: s.optional(s.array(s.string())),
+		fileTypes: s.optional(
+			s.array(
+				s.object(
+					{
+						name: s.string(),
+						extensions: s.array(s.string()),
+						role: s.optional(s.enum_(["editor", "viewer"])),
+					},
+					OPEN,
+				),
+			),
+		),
+		updateFeed: s.optional(s.string()),
+		copyright: s.optional(s.string()),
+		category: s.optional(s.string()),
+		menuBarOnly: s.optional(s.boolean()),
+	},
+	OPEN,
+);
+
+/** Why a config could not be used, with every problem found in it. */
+export class ConfigError extends Error {
+	override name = "ConfigError";
+
+	/** `true` when the module ran but its default export is not an `AppConfig`. */
+	invalid: boolean;
+
+	/**
+	 * @param message - What went wrong, naming the file
+	 * @param invalid - Whether the module's export was read and rejected
+	 */
+	constructor(message: string, invalid: boolean) {
+		super(message);
+		this.invalid = invalid;
+	}
+}
+
+/**
+ * The app declaration `file` default-exports, run with `bun` from the file's folder.
+ * Fails with `invalid: false` when the module cannot run or prints no JSON, and with
+ * `invalid: true`, listing each issue by its path, when the export is not an `AppConfig`.
+ */
+export async function loadConfig(
+	ctx: AnyCommandContext,
+	file: string,
+): Promise<Result<AppConfig, ConfigError>> {
+	let script = [
+		`let module = await import(${JSON.stringify(pathToFileURL(file).href)});`,
+		"process.stdout.write(JSON.stringify(module.default ?? null));",
+	].join("\n");
+	let ran = await ctx.exec(["bun", "-e", script], { cwd: dirname(file), stdio: "collect" });
+	if (isFailure(ran)) {
+		let detail = ran.error instanceof ExecError ? ran.error.stderr.trim() : "";
+		return failure(
+			new ConfigError(`Cannot run ${file}: ${detail === "" ? ran.error.message : detail}`, false),
+		);
+	}
+	let parsed = wrap((): unknown => JSON.parse(ran.data.stdout));
+	if (isFailure(parsed)) {
+		return failure(new ConfigError(`${file} printed no JSON: ${parsed.error.message}`, false));
+	}
+	let checked = s.parseSafe(APP_CONFIG, parsed.data);
+	if (!checked.success) {
+		let issues = checked.issues.map((issue) => `  ${pathOf(issue.path)}: ${issue.message}`);
+		return failure(
+			new ConfigError(`${file} does not default-export an app config:\n${issues.join("\n")}`, true),
+		);
+	}
+	return success(checked.value);
+}
+
+/** An issue's location as `menus.0.items.1.label`, or `(root)` for the export itself. */
+function pathOf(path: ReadonlyArray<PropertyKey | { key: PropertyKey }> | undefined): string {
+	if (path === undefined || path.length === 0) return "(root)";
+	return path
+		.map((segment) => String(typeof segment === "object" ? segment.key : segment))
+		.join(".");
+}

@@ -8,7 +8,11 @@
 	},
 	"type": "module",
 	"exports": {
-		".": "./src/index.ts"
+		".": "./src/index.ts",
+		"./client": "./src/client.ts",
+		"./config": "./src/config.ts",
+		"./native": "./src/native/index.ts",
+		"./test": "./src/test.ts"
 	},
 	"scripts": {
 		"typecheck": "tsc --noEmit"

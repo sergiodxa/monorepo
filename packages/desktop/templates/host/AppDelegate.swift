@@ -1,0 +1,100 @@
+/**
+ * The application's lifecycle: opens the main window and the hidden server inside it,
+ * installs the menus, and turns what macOS tells the app (links and files to open,
+ * activation, appearance, sleep) into events for the server bundle.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import Cocoa
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+	func applicationDidFinishLaunching(_ notification: Notification) {
+		Log.open()
+		Log.write("launch \(appName)")
+		AppModule.restoreAppearance()
+		NotificationsModule.install()
+		NSApp.mainMenu = Menus.main()
+		Menus.installStatusItem()
+		let main = Host.shared.openWindow(main: true)
+		if let container = main.container {
+			Host.shared.startServer(in: container)
+		}
+		NSApp.activate()
+		Smoke.startTimer()
+		DevReload.start()
+		observeSystem()
+	}
+
+	/// An app with a menu bar item keeps running with no window open, like a utility.
+	func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+		appConfig?.statusItem == nil
+	}
+
+	/// Clicking the dock icon with every window closed opens the main window again.
+	func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+		if !flag { Host.shared.openWindow(main: true) }
+		return true
+	}
+
+	func application(_ application: NSApplication, open urls: [URL]) {
+		for url in urls {
+			if url.isFileURL {
+				Host.shared.emit("open-file", ["path": url.path])
+			} else if let path = openPath(url) {
+				Host.shared.navigate(path)
+			} else {
+				Host.shared.emit("open-url", ["url": url.absoluteString])
+			}
+		}
+	}
+
+	/// The path a `<scheme>://open?path=/…` link names, such as a widget click, when the
+	/// scheme is the app's own: the config's first URL scheme, else the bundle identifier.
+	private func openPath(_ url: URL) -> String? {
+		let own = appConfig?.urlSchemes?.first ?? Bundle.main.bundleIdentifier ?? ""
+		guard url.scheme?.lowercased() == own.lowercased(), url.host == "open",
+			let path = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+				.queryItems?.first(where: { $0.name == "path" })?.value,
+			path.hasPrefix("/")
+		else { return nil }
+		return path
+	}
+
+	func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
+		Menus.dock()
+	}
+
+	func applicationDidBecomeActive(_ notification: Notification) {
+		Host.shared.emit("activity", ["active": true])
+	}
+
+	func applicationDidResignActive(_ notification: Notification) {
+		Host.shared.emit("activity", ["active": false])
+	}
+
+	private func observeSystem() {
+		let workspace = NSWorkspace.shared.notificationCenter
+		workspace.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { _ in
+			MainActor.assumeIsolated { Host.shared.emit("power", ["state": "sleep"]) }
+		}
+		workspace.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in
+			MainActor.assumeIsolated { Host.shared.emit("power", ["state": "wake"]) }
+		}
+		DistributedNotificationCenter.default().addObserver(
+			forName: Notification.Name("AppleInterfaceThemeChangedNotification"),
+			object: nil,
+			queue: .main
+		) { _ in
+			MainActor.assumeIsolated { Host.shared.emit("appearance", ["dark": isDark()]) }
+		}
+	}
+}
+
+/// Whether the app currently draws in dark mode.
+@MainActor
+func isDark() -> Bool {
+	NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+}

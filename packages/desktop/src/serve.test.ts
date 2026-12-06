@@ -1,7 +1,7 @@
 /**
  * The handler Swift calls, driven with what Swift sends: a base64 body in, a status,
- * header pairs and a base64 body out. Covers the origin rewrite, redirects as pages,
- * and the cookie jar standing in for WebKit's.
+ * header pairs and a base64 body out. Covers the origin rewrite, redirects as pages
+ * for documents and followed for `fetch()`, and the cookie jar standing in for WebKit's.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -40,6 +40,15 @@ function redirectTarget(result: BridgeResult): string {
 	return target;
 }
 
+/** The headers WebKit sends with a document load on a custom scheme. */
+const DOCUMENT_HEADERS = {
+	Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+	"Upgrade-Insecure-Requests": "1",
+};
+
+/** The headers the Remix client sends when it loads a frame with `fetch()`. */
+const FRAME_HEADERS = { Accept: "text/html", "X-Remix-Frame": "true" };
+
 /** A router that echoes what it was asked, redirects, and sets and reads cookies. */
 function echoRouter() {
 	let router = createRouter();
@@ -50,6 +59,13 @@ function echoRouter() {
 	router.post("/go", ({ request }) =>
 		createRedirectResponse(new URL("/echo", request.url), { status: 303 }),
 	);
+	router.post("/keep", () => createRedirectResponse("/echo", { status: 307 }));
+	router.get("/away", () => createRedirectResponse("https://example.com/"));
+	router.post("/sign-in", () => {
+		let response = createRedirectResponse("/echo?from=sign-in", { status: 303 });
+		response.headers.append("set-cookie", "session=xyz; Path=/");
+		return response;
+	});
 	router.get("/login", () => {
 		let headers = new Headers();
 		headers.append("set-cookie", "session=abc; Path=/; HttpOnly");
@@ -86,7 +102,7 @@ test("a base64 body reaches the router byte for byte", async () => {
 
 test("a redirect becomes a blank page that replaces itself on app://", async () => {
 	let handle = serve(echoRouter());
-	let result = await handle("POST", "app://local/go", {}, null);
+	let result = await handle("POST", "app://local/go", DOCUMENT_HEADERS, null);
 
 	expect(result.status).toBe(200);
 	expect(redirectTarget(result)).toBe("app://local/echo");
@@ -100,13 +116,68 @@ test("a redirect keeps its query string and quotes, and paints no text", async (
 			return new Response(null, { status: 303, headers: { location: target } });
 		},
 	});
-	let result = await handle("POST", "app://local/", {}, null);
+	let result = await handle("POST", "app://local/", DOCUMENT_HEADERS, null);
 	let html = decode(result.body);
 
 	expect(redirectTarget(result)).toBe(`app://local/search?a=1&b=2&q="</script>`);
 	expect(html.match(/<\/script>/g)).toHaveLength(1);
 	expect(html).toContain('href="app://local/search?a=1&amp;b=2&amp;q=&quot;&lt;/script&gt;"');
 	expect(html.replace(/<noscript>.*<\/noscript>/, "")).not.toContain("Continue");
+});
+
+test("a fetch() redirect is followed with a GET and names where it landed", async () => {
+	let handle = serve(echoRouter());
+	let result = await handle("POST", "app://local/go", FRAME_HEADERS, encode("note=hi"));
+
+	expect(result.status).toBe(200);
+	expect(JSON.parse(decode(result.body))).toMatchObject({ url: "https://local/echo" });
+	expect(result.headers).toContainEqual(["X-Desktop-Location", "/echo"]);
+});
+
+test("a followed redirect carries the cookie it set and keeps its query", async () => {
+	let handle = serve(echoRouter());
+	let result = await handle("POST", "app://local/sign-in", { Accept: "*/*" }, null);
+
+	expect(JSON.parse(decode(result.body))).toMatchObject({
+		url: "https://local/echo?from=sign-in",
+		cookie: "session=xyz",
+	});
+	expect(result.headers).toContainEqual(["X-Desktop-Location", "/echo?from=sign-in"]);
+});
+
+test("a 307 repeats the method and body", async () => {
+	let handle = serve(echoRouter());
+	let result = await handle("POST", "app://local/keep", FRAME_HEADERS, encode("same body"));
+
+	expect(decode(result.body)).toBe("same body");
+});
+
+test("a fetch() that is not redirected names no location", async () => {
+	let handle = serve(echoRouter());
+	let result = await handle("GET", "app://local/echo", FRAME_HEADERS, null);
+
+	expect(result.headers.some(([name]) => name === "X-Desktop-Location")).toBe(false);
+});
+
+test("a redirect loop ends after five hops", async () => {
+	let calls = 0;
+	let handle = serve({
+		async fetch() {
+			calls += 1;
+			return new Response(null, { status: 302, headers: { location: "/loop" } });
+		},
+	});
+	let result = await handle("GET", "app://local/loop", {}, null);
+
+	expect(result.status).toBe(508);
+	expect(calls).toBe(6);
+});
+
+test("a fetch() redirect to another origin reaches the window unfollowed", async () => {
+	let handle = serve(echoRouter());
+	let result = await handle("GET", "app://local/away", FRAME_HEADERS, null);
+
+	expect(redirectTarget(result)).toBe("https://example.com/");
 });
 
 test("cookies a response sets are sent with the next request, and never reach the window", async () => {

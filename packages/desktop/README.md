@@ -2,7 +2,7 @@
 
 Run a Remix fetch router as a native macOS app inside WebKit, with no TCP port and no third-party shell.
 
-A hidden web view runs your server bundle and a visible one shows its pages. The window loads `app://local/`, and a small Swift host hands each request to `router.fetch()` in the hidden view. Cookies, redirects and form posts work as they do on a server, files under `/assets/` are served from the app bundle, and the hidden view's `localStorage` survives a quit.
+A hidden web view runs your server bundle and a visible one shows its pages. The window loads `app://local/`, and a small Swift host hands each request to `router.fetch()` in the hidden view. Cookies, redirects and form posts work as they do on a server, files under `/assets/` are served from the app bundle, and the hidden view's `localStorage` survives a quit. Menus, settings and widgets are declared in TypeScript, and the server reaches the clipboard, keychain, notifications, the dock and more through typed calls into Swift.
 
 ## Installation
 
@@ -54,19 +54,82 @@ bunx @sdxc/desktop build bootstrap/server.ts --name Notes \
 
 Pages link them as `/assets/browser.js`, `/assets/app.css` and `/assets/<file>`.
 
-### Hydrate islands
+### Declare the app
 
-Client entries hydrate with `run()` from `remix/component`. Keep links and forms as document loads, because a redirect reaches the window as a page that replaces itself, which only a document load runs:
+A config file declares what macOS needs before the server runs: the window, commands and the menus, dock menu and menu bar item that run them, settings, widgets, URL schemes and file types. Pass it with `--config`:
 
 ```ts
+import { defineApp, item, menu, setting } from "@sdxc/desktop/config";
+
+export default defineApp({
+	name: "Notes",
+	identifier: "com.example.notes",
+	commands: {
+		"new-note": { label: "New Note", shortcut: "cmd+n", href: "/" },
+		"copy-latest": { label: "Copy Latest Note", shortcut: "cmd+shift+c" },
+	},
+	menus: [menu("Notes", [item.command("new-note"), item.command("copy-latest")])],
+	statusItem: { symbol: "note.text", items: [item.command("new-note"), item.role("quit")] },
+	settings: {
+		notify: setting.toggle({ label: "Notify when a note is saved", default: false }),
+	},
+	widgets: {
+		recent: {
+			name: "Recent notes",
+			description: "Your latest notes.",
+			families: ["small", "medium"],
+		},
+	},
+	urlSchemes: ["notes"],
+});
+```
+
+A command with `href` opens that path. Any other command reaches the server as a `command` event. Settings get a native Settings window (⌘,) and persist across launches.
+
+### Talk to macOS
+
+`@sdxc/desktop/native` calls Swift from the server bundle or a browser island. Every function answers a `Result`, and outside the app every call fails with code `unavailable`, so the same code runs in tests and in a browser:
+
+```ts
+import { clipboard, dock, notifications, settings } from "@sdxc/desktop/native";
+import { isSuccess } from "@sdxc/result";
+
+await dock.setBadge(3);
+await clipboard.writeText("Copied from a route");
+let notify = await settings.get<boolean>("notify");
+if (isSuccess(notify) && notify.data) await notifications.show({ title: "Note saved" });
+```
+
+| Module          | What it reaches                                                               |
+| --------------- | ----------------------------------------------------------------------------- |
+| `app`           | Info, folders, quit and relaunch, appearance, launch at login                 |
+| `auth`          | Touch ID, or the account password                                             |
+| `clipboard`     | Text, HTML and PNG images                                                     |
+| `dialogs`       | Open, save and message panels                                                 |
+| `dock`          | The badge, bouncing and a progress bar                                        |
+| `files`         | Reading, writing and listing files                                            |
+| `keychain`      | Generic passwords, under the bundle identifier unless you name a service      |
+| `menu`          | Enabling, checking and renaming commands, and the menu bar item's title       |
+| `notifications` | Permission, scheduled notifications with actions                              |
+| `settings`      | The declared settings; `typedSettings<typeof config>()` types keys and values |
+| `shell`         | Opening URLs and files, showing them in Finder, moving them to the Trash      |
+| `updates`       | Checking `updateFeed` and installing a signed update                          |
+| `widgets`       | The data each declared widget shows                                           |
+| `windows`       | Opening, listing, focusing, resizing and closing windows                      |
+
+`on(type, listener)` hears what macOS sends: `command`, `setting`, `open-url`, `open-file`, `notification`, `download`, `appearance`, `activity` and `power`. Pages receive the same events as `desktop:<type>` DOM events.
+
+`@sdxc/desktop/test` answers calls in a test with `stubNative({ "dock.setBadge": { value: null } })` and delivers events with `sendEvent(type, detail)`.
+
+### Hydrate islands
+
+Client entries hydrate with `run()` from `remix/component`. Links and forms load whole documents: WebKit lets a page on a custom scheme intercept only fragment changes, so Remix's client navigation never takes over. Pass `resolveFrame` from `@sdxc/desktop/client` so frame reloads land on the page a redirect went to:
+
+```ts
+import { resolveFrame } from "@sdxc/desktop/client";
 import { run } from "remix/component";
 
-let navigation: unknown = Reflect.get(window, "navigation");
-if (navigation instanceof EventTarget) {
-	navigation.addEventListener("navigate", (event) => event.stopImmediatePropagation());
-}
-
-run({ loadModule: (url, name) => import(url).then((module) => module[name]) });
+run({ resolveFrame, loadModule: (url, name) => import(url).then((module) => module[name]) });
 ```
 
 ### Debug and smoke-test the window
@@ -91,19 +154,60 @@ globalThis.__desktopSmoke = async (load) => {
 bunx @sdxc/desktop --help
 ```
 
-With [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) installed, `sdxc pkg desktop …` runs the same command line, using the version your project installs.
+With [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) installed, `sdxc pkg desktop …` runs the same command line, using the version your project installs. Every command exits 0 when done, 1 when a tool it runs fails, and 2 for usage errors or an input it cannot read.
 
-`build <server>` writes `<out>/<name>.app`. It exits 2 for an input it cannot read and 1 when a bundler or compiler step fails, and `--json` prints `{ app, executable, name, identifier }`.
+### `build <server>`
 
-| Flag                      | Use                                                          |
-| ------------------------- | ------------------------------------------------------------ |
-| `--name <name>`           | Required. The window title, the menus and the `.app` name    |
-| `--identifier <id>`       | The bundle identifier. Defaults to `dev.sdxc.desktop.<name>` |
-| `--client <file>`         | A browser entry bundled into `/assets/`; repeatable          |
-| `--stylesheet <file>`     | A stylesheet bundled into `/assets/`; repeatable             |
-| `--public <dir>`          | A folder copied into `/assets/` as it is                     |
-| `--out <dir>`             | Where the `.app` goes. Defaults to `dist`                    |
-| `--app-version <version>` | The version Finder shows. Defaults to `0.0.1`                |
+Writes and signs `<out>/<name>.app`. `--json` prints `{ app, executable, name, identifier, version }`.
+
+| Flag                      | Use                                                                                |
+| ------------------------- | ---------------------------------------------------------------------------------- |
+| `--config <file>`         | A module whose default export is `defineApp({ … })`; the flags below override it   |
+| `--name <name>`           | The window title, the menus and the `.app` name. Required without `--config`       |
+| `--identifier <id>`       | The bundle identifier. Defaults to the config's, else `dev.sdxc.desktop.<name>`    |
+| `--app-version <version>` | The version Finder shows. Defaults to the config's, else `0.0.1`                   |
+| `--client <file>`         | A browser entry bundled into `/assets/`; repeatable                                |
+| `--stylesheet <file>`     | A stylesheet bundled into `/assets/`; repeatable                                   |
+| `--public <dir>`          | A folder copied into `/assets/` as it is                                           |
+| `--icon <file>`           | A square PNG of at least 1024px, made into `AppIcon.icns`. Overrides `config.icon` |
+| `--universal`             | Compile the host for Apple silicon and Intel Macs                                  |
+| `--sign <identity>`       | The codesign identity. Defaults to `-`, an ad hoc signature for this Mac           |
+| `--out <dir>`             | Where the `.app` goes. Defaults to `dist`                                          |
+
+With a config, the build writes it to `Contents/Resources/app.json` for the host and fills `Info.plist` from it: `urlSchemes`, `fileTypes`, `icon` (relative to the config file), `copyright`, `category` and `menuBarOnly`, which runs the app without a Dock icon. Widgets declared in the config are built into `Contents/PlugIns`. A real identity signs with a secure timestamp and the hardened runtime, which notarization requires:
+
+```sh
+bunx @sdxc/desktop build bootstrap/server.ts --config config/app.ts --universal \
+	--sign "Developer ID Application: Example Inc. (ABCDE12345)"
+```
+
+### `dev <server>`
+
+Takes the same flags as `build`, builds the app and runs it with `DESKTOP_DEBUG=1`. Each change under the working directory (or each `--watch <dir>`, repeatable) rebuilds the bundles, without recompiling Swift, and the app reloads its server and then its windows. Changes under `--out`, `node_modules` and dot folders are ignored, and Ctrl-C quits the app.
+
+### `package <app>`
+
+Writes `<name>-<version>.dmg`, a compressed disk image that opens on the app beside an Applications shortcut, and `<name>-<version>.zip` for notarization and update feeds, next to the app or in `--out <dir>`. `--json` prints `{ app, name, version, dmg, zip: { path, sha256, size } }`.
+
+### `notarize <file>`
+
+Submits a `.dmg`, `.zip` or `.app` to Apple's notary service, waits for the verdict and staples the ticket to the submitted disk image or app, or to `--staple <path>`. A rejection exits 1 and names the `xcrun notarytool log` command that explains it. `--json` prints `{ file, id, status, stapled }`.
+
+| Flag                        | Use                                                                        |
+| --------------------------- | -------------------------------------------------------------------------- |
+| `--keychain-profile <name>` | Credentials saved with `xcrun notarytool store-credentials`                |
+| `--apple-id <email>`        | The Apple ID to submit as, with `--team-id` and `--password-env`           |
+| `--team-id <id>`            | The developer team the Apple ID submits for                                |
+| `--password-env <name>`     | The environment variable holding the Apple ID's app-specific password      |
+| `--staple <path>`           | What to staple the ticket to; a submitted `.zip` is stapled only with this |
+
+A release runs the three in order:
+
+```sh
+bunx @sdxc/desktop build bootstrap/server.ts --config config/app.ts --universal --sign "Developer ID Application: …"
+bunx @sdxc/desktop package dist/Notes.app --out release
+bunx @sdxc/desktop notarize release/Notes-1.0.0.dmg --keychain-profile notary
+```
 
 ## API
 
@@ -129,6 +233,8 @@ A storage that lasts as long as the object, for tests and for state that should 
 
 - macOS only. The window has one origin, so cookie domains are not compared.
 - Responses are buffered and base64-encoded on their way to the window, and the server bundle's outbound `fetch()` is subject to CORS like any page's.
+- Links and forms load whole documents, because WebKit allows client navigation on a custom scheme only for fragment changes.
+- Widgets need the app and its extension signed with an Apple-issued identity; macOS does not load an ad-hoc signed widget extension.
 
 ## Versioning
 

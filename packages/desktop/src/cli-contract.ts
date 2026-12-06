@@ -1,7 +1,7 @@
 /**
- * The `sdxc-desktop` command line as a contract: `build` bundles a server entry, its
- * browser assets and the Swift host into a macOS `.app`. Help, usage errors and the
- * handler's typed `ctx.arguments` and `ctx.flags` all come from this declaration.
+ * The `sdxc-desktop` command line as a contract: `build` makes a signed `.app`, `dev`
+ * rebuilds it as its sources change, `package` wraps it in a disk image and a zip, and
+ * `notarize` submits either to Apple. Help, usage errors and typed flags come from here.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -10,60 +10,159 @@
 import { argument, command, commands, flag } from "@sdxc/cli";
 import * as s from "remix/data-schema";
 
+/** The flags `build` and `dev` share, since `dev` starts with the same build. */
+const BUILD_FLAGS = {
+	config: flag.string("config", {
+		valueName: "file",
+		description:
+			"A module whose default export is defineApp({ … }) from @sdxc/desktop/config; the flags below override it",
+	}),
+	name: flag.string("name", {
+		valueName: "name",
+		description:
+			"The app's name: the window title, the menu and the .app folder. Required without --config",
+	}),
+	identifier: flag.string("identifier", {
+		valueName: "id",
+		description: "The bundle identifier. Defaults to the config's, else dev.sdxc.desktop.<name>",
+	}),
+	version: flag.string("app-version", {
+		valueName: "version",
+		description: "The version Finder shows. Defaults to the config's, else 0.0.1",
+	}),
+	client: flag
+		.string("client", {
+			valueName: "file",
+			description: "A browser entry, bundled into /assets/ with its chunks; repeatable",
+		})
+		.multiple(),
+	stylesheet: flag
+		.string("stylesheet", {
+			valueName: "file",
+			description: "A stylesheet, bundled into /assets/ with its imports; repeatable",
+		})
+		.multiple(),
+	public: flag.string("public", {
+		valueName: "dir",
+		description: "A folder copied into /assets/ as it is",
+	}),
+	icon: flag.string("icon", {
+		valueName: "file",
+		description:
+			"A square PNG, 1024px or larger, made into the app icon. Overrides the config's icon",
+	}),
+	universal: flag.boolean("universal", {
+		description: "Compile the host for both Apple silicon and Intel Macs",
+	}),
+	sign: flag.string("sign", {
+		default: "-",
+		valueName: "identity",
+		description:
+			'The codesign identity, such as "Developer ID Application: …". The default, -, signs ad hoc for this Mac',
+	}),
+	out: flag.string("out", {
+		default: "dist",
+		valueName: "dir",
+		description: "Where the .app is written",
+	}),
+};
+
 /** Every command `sdxc-desktop` takes. */
 export const DESKTOP_COMMANDS = commands({
 	description: "sdxc-desktop — run a Remix fetch router as a native macOS app inside WebKit",
 	build: command({
 		description:
-			"Build <out>/<name>.app from a server entry that calls serve(). Needs macOS with the Xcode command line tools, and bun on PATH.",
+			"Build and sign <out>/<name>.app from a server entry that calls serve(). Needs macOS with the Xcode command line tools, and bun on PATH.",
 		arguments: {
 			server: argument(s.string(), {
 				description: "The server entry, the module that calls serve() from @sdxc/desktop",
 			}),
 		},
 		flags: {
-			name: flag.string("name", {
-				required: true,
-				valueName: "name",
-				description: "The app's name: the window title, the menu and the .app folder",
-			}),
-			identifier: flag.string("identifier", {
-				valueName: "id",
-				description: "The bundle identifier. Defaults to dev.sdxc.desktop.<name>",
-			}),
-			client: flag
-				.string("client", {
-					valueName: "file",
-					description: "A browser entry, bundled into /assets/ with its chunks; repeatable",
-				})
-				.multiple(),
-			stylesheet: flag
-				.string("stylesheet", {
-					valueName: "file",
-					description: "A stylesheet, bundled into /assets/ with its imports; repeatable",
-				})
-				.multiple(),
-			public: flag.string("public", {
-				valueName: "dir",
-				description: "A folder copied into /assets/ as it is",
-			}),
-			out: flag.string("out", {
-				default: "dist",
-				valueName: "dir",
-				description: "Where the .app is written",
-			}),
-			version: flag.string("app-version", {
-				default: "0.0.1",
-				valueName: "version",
-				description: "The version Finder shows",
-			}),
+			...BUILD_FLAGS,
 			json: flag.boolean("json", {
-				description: "Print the result as JSON: { app, executable, name, identifier }",
+				description: "Print the result as JSON: { app, executable, name, identifier, version }",
 			}),
 		},
 		examples: [
 			"build bootstrap/server.ts --name Notes",
-			"build bootstrap/server.ts --name Notes --client bootstrap/browser.ts --stylesheet resources/app.css",
+			"build bootstrap/server.ts --config config/app.ts --client bootstrap/browser.ts --stylesheet resources/app.css",
+			'build bootstrap/server.ts --config config/app.ts --universal --sign "Developer ID Application: Example Inc. (TEAMID)"',
+		],
+	}),
+	dev: command({
+		description:
+			"Build the app, open it with DESKTOP_DEBUG=1, and rebuild its bundles and reload its windows whenever a watched file changes. Ctrl-C quits the app.",
+		arguments: {
+			server: argument(s.string(), {
+				description: "The server entry, the module that calls serve() from @sdxc/desktop",
+			}),
+		},
+		flags: {
+			...BUILD_FLAGS,
+			watch: flag
+				.string("watch", {
+					valueName: "dir",
+					description:
+						"A folder whose changes rebuild the bundles; repeatable. Defaults to the working directory, minus --out, node_modules and dot folders",
+				})
+				.multiple(),
+		},
+		examples: ["dev bootstrap/server.ts --config config/app.ts --client bootstrap/browser.ts"],
+	}),
+	package: command({
+		description:
+			"Wrap a built .app in <name>-<version>.dmg, to install by dragging it to Applications, and <name>-<version>.zip, for notarization and update feeds",
+		arguments: {
+			app: argument(s.string(), { description: "The .app to package" }),
+		},
+		flags: {
+			out: flag.string("out", {
+				valueName: "dir",
+				description: "Where the disk image and zip are written. Defaults to the .app's folder",
+			}),
+			json: flag.boolean("json", {
+				description:
+					"Print the result as JSON: { app, name, version, dmg, zip: { path, sha256, size } }",
+			}),
+		},
+		examples: ["package dist/Notes.app", "package dist/Notes.app --out release --json"],
+	}),
+	notarize: command({
+		description:
+			"Submit a .dmg, .zip or .app to Apple's notary service, wait for the verdict, and staple the ticket",
+		arguments: {
+			file: argument(s.string(), { description: "The .dmg, .zip or .app to submit" }),
+		},
+		flags: {
+			keychainProfile: flag.string("keychain-profile", {
+				valueName: "profile",
+				description: "Credentials saved with `xcrun notarytool store-credentials`",
+			}),
+			appleId: flag.string("apple-id", {
+				valueName: "email",
+				description: "The Apple ID to submit as, with --team-id and --password-env",
+			}),
+			teamId: flag.string("team-id", {
+				valueName: "id",
+				description: "The developer team the Apple ID submits for",
+			}),
+			passwordEnv: flag.string("password-env", {
+				valueName: "name",
+				description: "The environment variable holding the Apple ID's app-specific password",
+			}),
+			staple: flag.string("staple", {
+				valueName: "path",
+				description:
+					"What to staple the ticket to. Defaults to the submitted .dmg or .app; a .zip is never stapled",
+			}),
+			json: flag.boolean("json", {
+				description: "Print the result as JSON: { file, id, status, stapled }",
+			}),
+		},
+		examples: [
+			"notarize dist/Notes-1.0.0.dmg --keychain-profile notary",
+			"notarize dist/Notes-1.0.0.zip --apple-id me@example.com --team-id ABCDE12345 --password-env NOTARY_PASSWORD --staple dist/Notes.app",
 		],
 	}),
 });

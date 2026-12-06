@@ -9,6 +9,8 @@
 
 import type { CookieJar } from "./cookie-jar.js";
 
+import { LOCATION_HEADER } from "./client.js";
+
 /**
  * The window's origin. The route matcher only searches `http` and `https` URLs,
  * so a request is shown to the router as {@link ROUTER_ORIGIN} and a redirect
@@ -24,6 +26,9 @@ const ROUTER_ORIGIN = "https://local";
  * window is never trusted over the jar's.
  */
 const SKIPPED_REQUEST_HEADERS = new Set(["content-length", "host", "cookie"]);
+
+/** How many redirects one `fetch()` follows before the bridge gives up. */
+const MAX_REDIRECTS = 5;
 
 /** The router surface the bridge calls: anything that answers a `Request`. */
 export interface Fetcher {
@@ -71,18 +76,87 @@ export interface DesktopHandler {
 /**
  * Answers each request through `app`. The request carries `jar`'s cookies, and
  * the response's `Set-Cookie` headers go into `jar` instead of to the window.
+ * WebKit follows no `3xx` from a custom scheme, so a document load gets
+ * {@link redirectDocument} and a `fetch()` gets the redirect followed here.
  */
 export function createBridge(app: Fetcher, jar: CookieJar): DesktopHandler {
-	return async function handle(method, url, headers, body) {
-		let target = new URL(routerURL(url));
-		let requestHeaders = requestHeadersFrom(headers);
+	/** One trip to the router, with the jar's cookies in and its `Set-Cookie` headers kept. */
+	async function send(target: URL, method: string, headers: Headers, body: string | null) {
+		let requestHeaders = new Headers(headers);
 		let cookie = jar.header(target);
 		if (cookie !== null) requestHeaders.set("cookie", cookie);
 		let init: RequestInit = { method, headers: requestHeaders };
 		if (hasBody(method, body)) init.body = base64ToBody(body);
 		let response = await app.fetch(new BridgeRequest(target.href, init, requestHeaders));
 		jar.store(target, response.headers.getSetCookie());
-		return responseResult(response);
+		return response;
+	}
+
+	return async function handle(method, url, headers, body) {
+		let target = new URL(routerURL(url));
+		let requestHeaders = requestHeadersFrom(headers);
+		let response = await send(target, method, requestHeaders, body);
+		if (isDocumentRequest(requestHeaders)) return responseResult(response);
+		let nextMethod = method;
+		let nextBody = body;
+		let hops = 0;
+		let next = redirectTarget(response, target);
+		while (next !== null) {
+			if (hops === MAX_REDIRECTS) return tooManyRedirects();
+			hops += 1;
+			if (!keepsMethod(response.status, nextMethod)) {
+				nextMethod = "GET";
+				nextBody = null;
+				requestHeaders.delete("content-type");
+			}
+			target = next;
+			response = await send(target, nextMethod, requestHeaders, nextBody);
+			next = redirectTarget(response, target);
+		}
+		let result = await responseResult(response);
+		if (hops > 0) result.headers.push([LOCATION_HEADER, target.pathname + target.search]);
+		return result;
+	};
+}
+
+/**
+ * Whether the window asked for a document, which shows the URL it lands on. WebKit
+ * sends no `Sec-Fetch-*` for a custom scheme, but a document load always carries
+ * `Upgrade-Insecure-Requests` and an `Accept` naming XHTML, which `fetch()` never does.
+ */
+function isDocumentRequest(headers: Headers): boolean {
+	let mode = headers.get("sec-fetch-mode");
+	if (mode !== null) return mode === "navigate";
+	if (headers.has("upgrade-insecure-requests")) return true;
+	return headers.get("accept")?.includes("application/xhtml+xml") ?? false;
+}
+
+/**
+ * The router URL a redirect points at, or `null` when `response` is not one the bridge
+ * can follow: not a `3xx`, no `Location`, or a location on another origin, which
+ * reaches the window as the redirect itself.
+ */
+function redirectTarget(response: Response, base: URL): URL | null {
+	if (response.status < 300 || response.status >= 400) return null;
+	let location = response.headers.get("location");
+	if (location === null) return null;
+	let next = new URL(routerURL(location), base);
+	return next.origin === ROUTER_ORIGIN ? next : null;
+}
+
+/** Whether a redirect with `status` repeats `method` and its body, as `fetch()` decides. */
+function keepsMethod(status: number, method: string): boolean {
+	if (status === 307 || status === 308) return true;
+	if (status === 303) return method === "HEAD";
+	return method !== "POST";
+}
+
+/** The answer when redirects chain past {@link MAX_REDIRECTS}, which a browser treats as a loop. */
+function tooManyRedirects(): BridgeResult {
+	return {
+		status: 508,
+		headers: [["Content-Type", "text/plain; charset=utf-8"]],
+		body: bytesToBase64(new TextEncoder().encode("Too many redirects.")),
 	};
 }
 
@@ -104,7 +178,8 @@ function hasBody(method: string, body: string | null): body is string {
 
 /**
  * Status, header pairs and a base64 body, the shape Swift reads. A redirect becomes
- * {@link redirectDocument}, because WebKit ends a custom-scheme load on a `3xx`.
+ * {@link redirectDocument}, because WebKit ends a custom-scheme load on a `3xx`
+ * and shows a blank page with the old URL.
  */
 async function responseResult(response: Response): Promise<BridgeResult> {
 	let location = response.headers.get("location");
