@@ -1,6 +1,6 @@
 /**
  * Tests for the auth module: the message each function sends, how replies map, and the
- * middleware letting a request through only once the user passes.
+ * guard letting a request through only once the user passes.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -23,10 +23,26 @@ afterEach(() => STUB.native?.restore());
 
 describe("auth", () => {
 	test("answers the sensor Swift reports", async () => {
-		STUB.native = stubNative({ "auth.available": { value: { sensor: "touchID" } } });
-		let result = await auth.available();
+		STUB.native = stubNative({ "auth.sensor": { value: "touchID" } });
+		let result = await auth.sensor();
 
-		expect(isSuccess(result) && result.data).toEqual({ sensor: "touchID" });
+		expect(isSuccess(result) && result.data).toBe("touchID");
+	});
+
+	test("sends the reason as the scope when the check names none", async () => {
+		let native = stubNative({ "auth.verify": {} });
+		STUB.native = native;
+		await auth.verify("unlock notes", { maxAge: 60_000 });
+
+		expect(native.calls[0]?.args).toMatchObject({ reason: "unlock notes", scope: "unlock notes" });
+	});
+
+	test("sends the scope the check names", async () => {
+		let native = stubNative({ "auth.verify": {} });
+		STUB.native = native;
+		await auth.verify("export your keys", { scope: "vault", maxAge: 60_000 });
+
+		expect(native.calls[0]?.args).toMatchObject({ reason: "export your keys", scope: "vault" });
 	});
 
 	test("sends the reason, the password choice, maxAge and an id to cancel by", async () => {
@@ -72,33 +88,43 @@ describe("auth", () => {
 		expect(native.calls).toEqual([]);
 	});
 
-	test("reads and forgets the last passed check, and reports enrollment changes", async () => {
-		let native = stubNative({
-			"auth.verifiedAt": { value: 1700000000000 },
-			"auth.forget": {},
-			"auth.changed": { value: true },
-		});
+	test("answers when a scope last passed as a Date", async () => {
+		let native = stubNative({ "auth.verifiedAt": { value: 1700000000000 } });
 		STUB.native = native;
-		let at = await auth.verifiedAt();
-		await auth.forget();
-		let changed = await auth.changed();
+		let at = await auth.verifiedAt("vault");
 
-		expect([isSuccess(at) && at.data, isSuccess(changed) && changed.data]).toEqual([
-			1700000000000,
-			true,
-		]);
-		expect(native.calls.map((message) => message.method)).toEqual([
-			"verifiedAt",
-			"forget",
-			"changed",
-		]);
+		expect(isSuccess(at) && at.data).toEqual(new Date(1700000000000));
+		expect(native.calls[0]?.args).toEqual({ scope: "vault" });
+	});
+
+	test("answers null for a scope that never passed", async () => {
+		STUB.native = stubNative({ "auth.verifiedAt": { value: null } });
+		let at = await auth.verifiedAt("vault");
+
+		expect(isSuccess(at) && at.data).toBeNull();
+	});
+
+	test("forgets one scope, or every pass without one", async () => {
+		let native = stubNative({ "auth.forget": {} });
+		STUB.native = native;
+		await auth.forget("vault");
+		await auth.forget();
+
+		expect(native.calls.map((message) => message.args)).toEqual([{ scope: "vault" }, {}]);
+	});
+
+	test("reports whether the enrollment changed since the last pass", async () => {
+		STUB.native = stubNative({ "auth.hasChanged": { value: true } });
+		let changed = await auth.hasChanged();
+
+		expect(isSuccess(changed) && changed.data).toBe(true);
 	});
 });
 
-describe("auth()", () => {
+describe("guard()", () => {
 	/** A router whose only route sits behind the middleware. */
-	function guarded(options: auth.AuthMiddlewareOptions) {
-		let router = createRouter({ middleware: [auth.auth(options)] });
+	function guarded(options: auth.GuardOptions) {
+		let router = createRouter({ middleware: [auth.guard(options)] });
 		router.get("/vault", () => new Response("secret"));
 		return router;
 	}
