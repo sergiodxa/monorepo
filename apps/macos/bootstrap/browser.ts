@@ -1,12 +1,13 @@
 /**
- * The browser entry. It keeps every link and form a full document load, because the host
- * answers a redirect with a page that runs `location.replace`, which only takes effect on a
- * document load, and then hydrates the page's islands from the modules listed here.
+ * The browser entry. Links and forms load whole documents, because WebKit lets a page on a
+ * custom scheme intercept only fragment changes; frame reloads go through the desktop
+ * resolver, which carries a redirect the host followed, and islands hydrate from below.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
+import { resolveFrame } from "@sdxc/desktop/client";
 import { run } from "remix/component";
 
 /**
@@ -17,19 +18,8 @@ const CLIENT_MODULES: Record<string, () => Promise<unknown>> = {
 	"@sdxc/ui/character-count": () => import("@sdxc/ui/character-count"),
 };
 
-/**
- * Stops the client runtime from intercepting navigations, so the browser performs each
- * one as a document load and a redirect page's `location.replace` runs.
- */
-function keepDocumentNavigations() {
-	let navigation = Reflect.get(window, "navigation");
-	if (!(navigation instanceof EventTarget)) return;
-	navigation.addEventListener("navigate", (event) => event.stopImmediatePropagation());
-}
-
-keepDocumentNavigations();
-
 run({
+	resolveFrame,
 	/** Resolves a hydrated island's module and named export from the id the server wrote. */
 	async loadModule(moduleId, exportName) {
 		let load = CLIENT_MODULES[moduleId];

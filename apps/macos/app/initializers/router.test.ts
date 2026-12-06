@@ -7,6 +7,7 @@
  */
 
 import { createMemoryStorage, serve } from "@sdxc/desktop";
+import { stubNative } from "@sdxc/desktop/test";
 import { expect, test } from "vitest";
 
 import { createWebRouter } from "~/app/initializers/router";
@@ -86,13 +87,17 @@ test("a refused note is put back in the field", async () => {
 	expect(await posted.text()).toContain(`${"x".repeat(281)}</textarea>`);
 });
 
-test("through the desktop bridge, the next page confirms the note once", async () => {
+test("through the desktop bridge, a document POST confirms the note on the next page once", async () => {
 	let handle = serve(createWebRouter());
 	let body = btoa(new URLSearchParams({ body: "Confirmed" }).toString());
 	await handle(
 		"POST",
 		"app://local/",
-		{ "content-type": "application/x-www-form-urlencoded" },
+		{
+			"content-type": "application/x-www-form-urlencoded",
+			accept: "text/html,application/xhtml+xml",
+			"upgrade-insecure-requests": "1",
+		},
 		body,
 	);
 
@@ -102,6 +107,27 @@ test("through the desktop bridge, the next page confirms the note once", async (
 	expect(confirmed).toContain("Note added");
 	expect(again).not.toContain("Note added");
 	expect(again).toContain("Confirmed");
+});
+
+test("through the desktop bridge, a client navigation POST lands on the confirmed page", async () => {
+	let handle = serve(createWebRouter());
+	let body = btoa(new URLSearchParams({ body: "In place" }).toString());
+	let result = await handle(
+		"POST",
+		"app://local/",
+		{
+			"content-type": "application/x-www-form-urlencoded",
+			accept: "text/html",
+			"x-remix-frame": "true",
+		},
+		body,
+	);
+	let again = atob((await handle("GET", "app://local/", {}, null)).body);
+
+	expect(result.status).toBe(200);
+	expect(Object.fromEntries(result.headers)["X-Desktop-Location"]).toBe("/");
+	expect(atob(result.body)).toContain("Note added");
+	expect(again).not.toContain("Note added");
 });
 
 test("notes and the session secret survive a new router over the same storage", async () => {
@@ -139,4 +165,54 @@ test("the favicon request is empty", async () => {
 
 	expect(response.status).toBe(204);
 	expect(await response.text()).toBe("");
+});
+
+test("Copy puts the note on the clipboard and confirms it on the next page", async () => {
+	let native = stubNative({ "clipboard.writeText": { value: null } });
+	let router = createWebRouter();
+	let added = await router.fetch(post("Copy me"));
+	let cookie = added.headers.get("set-cookie")?.split(";")[0] ?? "";
+	let copied = await router.fetch(
+		new Request(`${ORIGIN}/copy`, {
+			method: "POST",
+			headers: { "content-type": "application/x-www-form-urlencoded", cookie },
+			body: new URLSearchParams({ index: "0" }),
+		}),
+	);
+	let cookieAfter = copied.headers.get("set-cookie")?.split(";")[0] ?? cookie;
+	let home = await router.fetch(new Request(`${ORIGIN}/`, { headers: { cookie: cookieAfter } }));
+	native.restore();
+
+	expect(copied.status).toBe(303);
+	expect(native.calls).toContainEqual({
+		module: "clipboard",
+		method: "writeText",
+		args: { text: "Copy me" },
+	});
+	expect(await home.text()).toContain("Copied to the clipboard");
+});
+
+test("Copy outside the app, or of a note that is not there, only redirects home", async () => {
+	let router = createWebRouter();
+	let response = await router.fetch(
+		new Request(`${ORIGIN}/copy`, {
+			method: "POST",
+			headers: { "content-type": "application/x-www-form-urlencoded" },
+			body: new URLSearchParams({ index: "7" }),
+		}),
+	);
+
+	expect(response.status).toBe(303);
+	expect(response.headers.get("location")).toBe(`${ORIGIN}/`);
+});
+
+test("Settings opens the native Settings window and redirects home", async () => {
+	let native = stubNative({ "settings.open": { value: null } });
+	let response = await createWebRouter().fetch(
+		new Request(`${ORIGIN}/settings`, { method: "POST" }),
+	);
+	native.restore();
+
+	expect(response.status).toBe(303);
+	expect(native.calls.map((call) => `${call.module}.${call.method}`)).toEqual(["settings.open"]);
 });

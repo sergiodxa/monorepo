@@ -22,6 +22,11 @@ import { TextArea } from "@sdxc/ui/textarea";
 
 import type { Note } from "~/app/models/notes";
 
+/** A note with its place in the stored list, which the Copy button posts back. */
+export interface ListedNote extends Note {
+	index: number;
+}
+
 import { NOTE_MAX_LENGTH } from "~/config/notes";
 import routes from "~/routes/web";
 
@@ -30,10 +35,12 @@ const ERROR_ID = "note-error";
 
 namespace HomeView {
 	export interface Props {
-		/** Notes newest first. */
-		notes: Note[];
+		/** Notes in the order the settings pick. */
+		notes: ListedNote[];
 		/** The note the last POST added, confirmed once above the form. */
 		added?: string;
+		/** The note the last Copy put on the clipboard, confirmed once above the form. */
+		copied?: string;
 		/** Why the last submission was refused, when it was. */
 		error?: string;
 		/** The refused submission's text, put back in the field so nothing typed is lost. */
@@ -43,12 +50,15 @@ namespace HomeView {
 
 namespace NoteList {
 	export interface Props {
-		/** Notes newest first. */
-		notes: Note[];
+		/** Notes in the order the settings pick. */
+		notes: ListedNote[];
 	}
 }
 
-/** The notes held so far. An empty list says so, instead of an empty box. */
+/**
+ * The notes held so far, each with a Copy button that posts its stored index. An empty
+ * list says so, instead of an empty box.
+ */
 function NoteList(handle: Handle<NoteList.Props>) {
 	return () => {
 		let { notes } = handle.props;
@@ -56,7 +66,17 @@ function NoteList(handle: Handle<NoteList.Props>) {
 		return (
 			<ul mix={[vstack({ gap: 2, align: "stretch" }), m(0), pis(5), overflowWrap("anywhere")]}>
 				{notes.map((note) => (
-					<li>{note.body}</li>
+					<li>
+						<div mix={hstack({ gap: 3, justify: "between", align: "center" })}>
+							<span>{note.body}</span>
+							<form method="post" action={routes.copy.href()}>
+								<input type="hidden" name="index" value={String(note.index)} />
+								<Button type="submit" size="sm" aria-label={`Copy “${note.body}”`}>
+									Copy
+								</Button>
+							</form>
+						</div>
+					</li>
 				))}
 			</ul>
 		);
@@ -69,15 +89,28 @@ function NoteList(handle: Handle<NoteList.Props>) {
  */
 export default function HomeView(handle: Handle<HomeView.Props>) {
 	return () => {
-		let { added, error, notes, value = "" } = handle.props;
+		let { added, copied, error, notes, value = "" } = handle.props;
 		let invalid = error !== undefined;
 
 		return (
 			<div mix={vstack({ gap: 5, align: "stretch" })}>
 				<div mix={vstack({ gap: 2, align: "stretch" })}>
-					<Heading size="display">Notes</Heading>
+					<div mix={hstack({ gap: 3, justify: "between", align: "center" })}>
+						<Heading size="display">Notes</Heading>
+						<form method="post" action={routes.settings.href()}>
+							<Button type="submit" size="sm">
+								Settings…
+							</Button>
+						</form>
+					</div>
 					<Text>Notes are kept on this Mac, so they are here after you quit.</Text>
 				</div>
+				{copied === undefined ? null : (
+					<Callout kind="tip">
+						<Callout.Title>Copied to the clipboard</Callout.Title>
+						<p>{copied}</p>
+					</Callout>
+				)}
 				{added === undefined ? null : (
 					<Callout kind="tip">
 						<Callout.Title>Note added</Callout.Title>

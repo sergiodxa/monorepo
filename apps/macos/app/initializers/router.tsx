@@ -57,5 +57,13 @@ export function createWebRouter({ storage = createMemoryStorage() }: WebRouterOp
 		routes.favicon,
 		lazy(() => import("~/app/http/controllers/favicon")),
 	);
+	router.map(
+		routes.copy,
+		lazy(() => import("~/app/http/controllers/copy")),
+	);
+	router.map(
+		routes.settings,
+		lazy(() => import("~/app/http/controllers/settings")),
+	);
 	return router;
 }

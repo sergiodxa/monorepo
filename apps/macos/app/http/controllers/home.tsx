@@ -1,7 +1,7 @@
 /**
- * The home page and the form action. GET renders the notes `ctx.notes` holds and
- * the confirmation the session flashed. POST records one and redirects back, so a
- * refresh does not submit it again.
+ * The home page and the form action. GET renders the notes `ctx.notes` holds, in the
+ * order the settings pick, and the confirmation the session flashed. POST records one,
+ * updates the dock and widget, and redirects back, so a refresh does not submit it again.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -14,7 +14,9 @@ import { createController } from "remix/router";
 
 import type { AppContext } from "~/app/initializers/router";
 
+import { COPIED_KEY } from "~/app/http/controllers/copy";
 import { NoteSchema } from "~/app/http/validators/note";
+import { notifySaved, ordered, syncDesktop } from "~/app/services/desktop";
 import { NOTE_MAX_LENGTH } from "~/config/notes";
 import HomeView from "~/resources/views/home";
 import routes from "~/routes/web";
@@ -29,10 +31,14 @@ const ADDED_KEY = "added";
 
 export default createController(routes.home, {
 	actions: {
-		/** Lists the notes, with the note the last POST added named once above them. */
+		/** Lists the notes, with the note the last POST added or copied named once above them. */
 		index(ctx) {
 			let added = ctx.session.get(ADDED_KEY);
-			return renderHome(ctx, { added: typeof added === "string" ? added : undefined });
+			let copied = ctx.session.get(COPIED_KEY);
+			return renderHome(ctx, {
+				added: typeof added === "string" ? added : undefined,
+				copied: typeof copied === "string" ? copied : undefined,
+			});
 		},
 		/** Records a valid note and redirects home with 303; an invalid one gets the form back with 400. */
 		async action(ctx) {
@@ -49,6 +55,7 @@ export default createController(routes.home, {
 			let body = submission.data.body.trim();
 			ctx.notes.add(body);
 			ctx.session.flash(ADDED_KEY, body);
+			await Promise.all([syncDesktop(ctx.notes.list()), notifySaved(body)]);
 			let location = new URL(routes.home.index.href(), ctx.request.url);
 			return createRedirectResponse(location, {
 				status: 303,
@@ -63,16 +70,17 @@ export default createController(routes.home, {
  *
  * @param status 200 for a plain view, 400 when the action is sending the form back.
  */
-function renderHome(
+async function renderHome(
 	ctx: AppContext,
-	message: { added?: string; error?: string; value?: string },
+	message: { added?: string; copied?: string; error?: string; value?: string },
 	status = 200,
 ): Promise<Response> {
 	return page(
 		"Notes",
 		<HomeView
-			notes={ctx.notes.list()}
+			notes={await ordered(ctx.notes.list().map((note, index) => ({ ...note, index })))}
 			added={message.added}
+			copied={message.copied}
 			error={message.error}
 			value={message.value}
 		/>,

@@ -3,9 +3,11 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"build": "bun --bun sdxc-desktop build bootstrap/server.ts --name Notes --identifier com.sdxc.macos --client bootstrap/browser.ts --stylesheet resources/css/app.css",
+		"build": "bun --bun sdxc-desktop build bootstrap/server.ts --config config/app.ts --client bootstrap/browser.ts --stylesheet resources/css/app.css",
+		"dev": "bun --bun sdxc-desktop dev bootstrap/server.ts --config config/app.ts --client bootstrap/browser.ts --stylesheet resources/css/app.css",
 		"start": "bun run build && open dist/Notes.app",
 		"smoke": "bun run build && DESKTOP_SMOKE=app/test/smoke.js dist/Notes.app/Contents/MacOS/Notes",
+		"package": "bun run build --universal && bun --bun sdxc-desktop package dist/Notes.app --out release",
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {

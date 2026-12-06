@@ -1,7 +1,7 @@
 /**
- * The script `bun run smoke` hands the window. It adds a note, checks the flashed
- * confirmation and the hydrated counter, opens About, checks an outside link stays
- * out of the window, and quits. The host calls `__desktopSmoke` after each load.
+ * The script `bun run smoke` hands the window. It adds a note, checks the confirmation and
+ * the hydrated counter, checks the dock, widget, settings and clipboard through the native
+ * modules, opens About, checks an outside link stays out of the window, and quits.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -10,12 +10,27 @@
 /** The note the run adds, unique per run so a note kept from an earlier run cannot pass for it. */
 const SMOKE_NOTE = `Hello from the shell ${new Date().toISOString()}`;
 
-/** Where the note survives the page loads of one run. */
-const NOTE_KEY = "smoke-note";
-
 /** @returns {Promise<void>} */
 function pause(ms) {
 	return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** Waits up to five seconds for `check` to answer true. */
+async function until(check) {
+	for (let attempt = 0; attempt < 50; attempt += 1) {
+		if (await check()) return true;
+		await pause(100);
+	}
+	return false;
+}
+
+/**
+ * Calls a native module the way `@sdxc/desktop/native` does. A refused call answers the
+ * error code as `"refused: <code>"`, which no check accepts as a value.
+ */
+async function native(module, method, args = {}) {
+	let reply = await webkit.messageHandlers.desktop.postMessage({ module, method, args });
+	return reply.ok ? reply.value : `refused: ${reply.error.code}`;
 }
 
 /** Sets the field to `value` the way typing does, so the counter hears it. */
@@ -24,44 +39,74 @@ function type(field, value) {
 	field.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
-/**
- * Whether the counter island hydrated: typing near the limit turns it to its warning
- * state, which only the browser runtime can do.
- *
- * @returns {Promise<boolean>}
- */
-async function counterReacts(field, counter) {
-	for (let attempt = 0; attempt < 20 && counter.dataset.state !== "warn"; attempt += 1) {
+/** Whether the counter island hydrated: typing near the limit turns it to its warning state. */
+async function counterReacts() {
+	let field = document.querySelector("#note");
+	let counter = document.querySelector('[data-slot="character-count"]');
+	if (!(counter instanceof HTMLElement)) return false;
+	let reacted = await until(() => {
 		type(field, "x".repeat(270));
-		await pause(100);
-	}
-	let reacted = counter.dataset.state === "warn";
+		return counter.dataset.state === "warn";
+	});
 	type(field, "");
 	return reacted;
 }
 
-/** The first page: fill the form with this run's note and submit it. */
-function submitNote() {
+/** Where the note survives the page loads of one run. */
+const NOTE_KEY = "smoke-note";
+
+/** The note this run added, kept across its page loads. */
+function runNote() {
+	return sessionStorage.getItem(NOTE_KEY) ?? SMOKE_NOTE;
+}
+
+/** The first page: the counter hydrated; fill the form with this run's note and submit it. */
+async function addNote() {
+	if (!(await counterReacts())) return "fail: the character count did not hydrate";
 	let field = document.querySelector("#note");
 	if (!(field instanceof HTMLTextAreaElement)) return "fail: no note field";
-	type(field, sessionStorage.getItem(NOTE_KEY) ?? SMOKE_NOTE);
+	type(field, runNote());
 	sessionStorage.setItem(NOTE_KEY, field.value);
 	field.form?.requestSubmit();
 	return "submitted";
 }
 
-/** The page after the redirect: the note is confirmed and listed, and the counter is live. */
-async function checkHome() {
+/** The native side reflects the notes: dock badge, widget data and the settings defaults. */
+async function checkNative() {
 	let text = document.body.innerText;
-	if (!text.includes("Note added")) return "skip: no confirmation on this page";
-	if (!text.includes(sessionStorage.getItem(NOTE_KEY) ?? "")) return "fail: the note is not listed";
-	let field = document.querySelector("#note");
-	let counter = document.querySelector('[data-slot="character-count"]');
-	if (!(counter instanceof HTMLElement) || !(await counterReacts(field, counter))) {
-		return "fail: the character count did not hydrate";
-	}
+	if (!text.includes("Note added")) return "fail: no confirmation after adding";
+	if (!text.includes(runNote())) return "fail: the note is not listed";
+	let count = document.querySelectorAll("li").length;
+	let badge = await native("dock", "badge");
+	if (badge !== String(count)) return `fail: the dock badge is ${badge}, not ${count}`;
+	let widget = await native("widgets", "current", { kind: "recent" });
+	if (widget?.rows?.[0]?.title !== runNote()) return "fail: the widget does not show the note";
+	let order = await native("settings", "get", { key: "order" });
+	if (order !== "newest") return `fail: the order setting is ${order}`;
+	return null;
+}
+
+/** The second page: the native side is checked, then the newest note's Copy button posts. */
+async function copyNewest() {
+	let failure = await checkNative();
+	if (failure !== null) return failure;
+	sessionStorage.setItem("smoke-clipboard", JSON.stringify(await native("clipboard", "readText")));
+	let button = document.querySelector('form[action="/copy"] button');
+	if (!(button instanceof HTMLButtonElement)) return "fail: no Copy button";
+	button.click();
+	return "copying";
+}
+
+/** The third page: the clipboard holds the note, then what was there before goes back. */
+async function checkCopied() {
+	let text = await native("clipboard", "readText");
+	let before = JSON.parse(sessionStorage.getItem("smoke-clipboard") ?? "null");
+	if (before !== null) await native("clipboard", "writeText", { text: before });
+	if (!document.body.innerText.includes("Copied to the clipboard"))
+		return "fail: no copy confirmation";
+	if (text !== runNote()) return `fail: the clipboard holds ${text}`;
 	location.assign("/about");
-	return "confirmed, opening about";
+	return "copied, opening about";
 }
 
 /** About: the page rendered, and a link off the app leaves the window where it is. */
@@ -82,7 +127,9 @@ async function checkAbout() {
  * @returns {Promise<string>} What to log; `"done"` or `"fail …"` ends the run.
  */
 globalThis.__desktopSmoke = async (load) => {
-	if (load === 1) return submitNote();
+	if (load === 1) return addNote();
+	if (document.body.innerText.trim() === "") return "skip: the redirect page";
 	if (location.pathname === "/about") return checkAbout();
-	return checkHome();
+	if (document.body.innerText.includes("Copied to the clipboard")) return checkCopied();
+	return copyNewest();
 };
