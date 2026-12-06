@@ -151,9 +151,11 @@ the model answers too many prompts with `busy`, and one whose `signal` aborted w
 
 ## Read images, PDFs and recordings
 
-`vision.recognizeText()` reads every line of text in an image, given as base64 or `{ path }`, with
-boxes as fractions of the image. `detectBarcodes()`, `detectFaces()`, `classify()` and
-`liftSubject()` (the subject on a transparent background) take the same input. `pdf.text()` reads a
+`vision.detectText()` reads every line of text in an image, given as a `Uint8Array` or a file
+path, with boxes as fractions of the image beside its `width` and `height` in pixels.
+`detectBarcodes()`, `detectFaces()`, `classify()` and `liftSubject()` (the subject's PNG bytes and
+where it sits, or `null`) take the same input, and `analyze(image, { text: true, barcodes: true })`
+runs several of them on one read of the image. Every call takes a `signal`. `pdf.text()` reads a
 PDF's text page by page, and `pdf.render()` draws a page as a PNG:
 
 ```typescript {% title="app/services/import-image.ts" %}
@@ -162,9 +164,9 @@ import * as vision from "@sdxc/desktop/macos/vision";
 import { isFailure, isSuccess } from "@sdxc/result";
 
 export async function noteFromImage(path: string): Promise<string | null> {
-	let lines = await vision.recognizeText({ path });
-	if (isFailure(lines) || lines.data.length === 0) return null;
-	let text = lines.data.map((line) => line.text).join("\n");
+	let found = await vision.detectText(path);
+	if (isFailure(found) || found.data.lines.length === 0) return null;
+	let text = found.data.lines.map((line) => line.text).join("\n");
 	let detected = await language.detect(text);
 	if (isSuccess(detected) && detected.data.language !== "en") {
 		let english = await language.translate(text, { to: "en" });
@@ -233,14 +235,18 @@ import { noteFromImage } from "~/app/services/import-image";
 
 test("text in another language is translated", async () => {
 	let native = stubNative({
-		"vision.recognizeText": {
-			value: [
-				{
-					text: "Comprar leche",
-					confidence: 1,
-					box: { x: 0, y: 0, width: 1, height: 1 },
-				},
-			],
+		"vision.detectText": {
+			value: {
+				width: 800,
+				height: 600,
+				lines: [
+					{
+						text: "Comprar leche",
+						confidence: 1,
+						box: { x: 0, y: 0, width: 1, height: 1 },
+					},
+				],
+			},
 		},
 		"language.detect": {
 			value: { language: "es", confidence: 0.98, alternatives: [] },
