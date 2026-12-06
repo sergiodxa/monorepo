@@ -77,6 +77,7 @@ let nativeModules: [String: NativeModule] = {
 		NotificationsModule(),
 		SettingsModule(),
 		ShellModule(),
+		SQLiteModule(),
 		UpdatesModule(),
 		WidgetsModule(),
 		WindowsModule(),

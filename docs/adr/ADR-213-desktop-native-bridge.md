@@ -53,6 +53,11 @@ Building it turned up three platform rules:
   (else its Developer ID one) unless `--sign` names another identity or `-`. The extension is linked with `NSExtensionMain` as its entry point, as
   Xcode links one, because an extension that starts at its own `main` crashes on launch.
 
+- **SQLite lives in the host.** WebKit has no SQLite a script can open, so the `sqlite` module runs
+  `libsqlite3` in Swift, with one serial queue and one WAL connection per database file. TypeScript
+  gets a D1-shaped database, so `remix/data-table` reuses the D1 driver's SQLite compiler unchanged.
+  Statements commit one by one, as on D1; `batch` is the atomic path.
+
 ## Consequences
 
 - An app adds a menu item or a setting by editing its config, and a route reaches the system

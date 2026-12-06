@@ -11,14 +11,17 @@
 		".": "./src/index.ts",
 		"./client": "./src/client.ts",
 		"./config": "./src/config.ts",
+		"./data-table": "./src/data-table.ts",
 		"./native": "./src/native/index.ts",
-		"./test": "./src/test.ts"
+		"./test": "./src/test.ts",
+		"./test/sqlite": "./src/test-sqlite.ts"
 	},
 	"scripts": {
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
 		"@sdxc/cli": "workspace:*",
+		"@sdxc/data-table-d1": "workspace:*",
 		"@sdxc/result": "workspace:*"
 	},
 	"devDependencies": {

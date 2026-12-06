@@ -118,6 +118,7 @@ if (isSuccess(notify) && notify.data) await notifications.show({ title: "Note sa
 | `notifications` | Permission, scheduled notifications with actions                              |
 | `settings`      | The declared settings; `typedSettings<typeof config>()` types keys and values |
 | `shell`         | Opening URLs and files, showing them in Finder, moving them to the Trash      |
+| `sqlite`        | SQLite databases in the app's data folder: queries, scripts, batches          |
 | `updates`       | Checking `updateFeed` and installing a signed update                          |
 | `widgets`       | The data each declared widget shows                                           |
 | `windows`       | Opening, listing, focusing, resizing and closing windows                      |
@@ -125,6 +126,31 @@ if (isSuccess(notify) && notify.data) await notifications.show({ title: "Note sa
 `on(type, listener)` hears what macOS sends: `command`, `setting`, `open-url`, `open-file`, `notification`, `download`, `appearance`, `activity` and `power`. Pages receive the same events as `desktop:<type>` DOM events.
 
 `@sdxc/desktop/test` answers calls in a test with `stubNative({ "dock.setBadge": { value: null } })` and delivers events with `sendEvent(type, detail)`.
+
+### Store data in SQLite
+
+The host keeps SQLite databases in `~/Library/Application Support/<identifier>/Databases/<name>.sqlite`. `@sdxc/desktop/data-table` drives one with `remix/data-table`. The server runs in WebKit and reads no files, so migrations ship in the bundle as plain SQL:
+
+```ts
+import { createSqliteDatabaseAdapter } from "@sdxc/desktop/data-table";
+import { column as c, Database, table } from "remix/data-table";
+
+let notes = table({ name: "notes", columns: { id: c.integer().primaryKey(), body: c.text() } });
+
+let db = new Database(createSqliteDatabaseAdapter("notes"));
+await db.migrate([
+	{
+		id: "20261206000000",
+		name: "create_notes",
+		up: "create table notes (id integer primary key, body text not null);",
+	},
+]);
+await db.create(notes, { id: 1, body: "Hello" });
+```
+
+Statements run one at a time off the main thread. Each commits on its own, and a data-table transaction does not roll back, so write multi-step changes to be safe to repeat. `sqlite.batch()` from `@sdxc/desktop/native` runs several statements in one real transaction.
+
+In tests, `sqliteStubs()` from `@sdxc/desktop/test/sqlite` answers the `sqlite` module from in-memory `node:sqlite` databases, so queries and migrations run for real: `stubNative({ ...sqliteStubs() })`.
 
 ### Hydrate islands
 

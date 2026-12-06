@@ -1,0 +1,101 @@
+/**
+ * Stubs for the `sqlite` native module backed by in-memory `node:sqlite` databases, so a
+ * test runs an app's real SQL, data-table queries and migrations without the app. Merge
+ * them into `stubNative()`; each call to `sqliteStubs()` starts with empty databases.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { DatabaseSync } from "node:sqlite";
+
+import type { NativeStubs, StubAnswer } from "./test.js";
+
+/** A value as it crosses the bridge: bytes as base64 under `blob`. */
+type WireValue = null | number | string | boolean | { blob: string };
+
+/** `value` as `node:sqlite` binds it. */
+function bindable(value: WireValue): null | number | string | Uint8Array {
+	if (value === null || typeof value === "number" || typeof value === "string") return value;
+	if (typeof value === "boolean") return value ? 1 : 0;
+	return Uint8Array.from(atob(value.blob), (char) => char.charCodeAt(0));
+}
+
+/** A row as the host answers it, with bytes as `{ blob }` and big integers as numbers. */
+function wireRow(row: Record<string, unknown>): Record<string, unknown> {
+	let wire: Record<string, unknown> = {};
+	for (let [column, value] of Object.entries(row)) {
+		if (value instanceof Uint8Array) wire[column] = { blob: btoa(String.fromCharCode(...value)) };
+		else wire[column] = typeof value === "bigint" ? Number(value) : value;
+	}
+	return wire;
+}
+
+/** Runs one statement the way the host does, answering its rows and what it changed. */
+function run(db: DatabaseSync, sql: string, values: WireValue[]) {
+	let rows = db.prepare(sql).all(...values.map(bindable)) as Record<string, unknown>[];
+	let meta = db.prepare("select changes() as changes, last_insert_rowid() as lastRowId").get() as {
+		changes: number;
+		lastRowId: number;
+	};
+	return {
+		results: rows.map(wireRow),
+		changes: meta.changes,
+		lastRowId: meta.lastRowId,
+		duration: 0,
+	};
+}
+
+/** A failure the way the host reports it: `constraint` for a violated constraint. */
+function failed(error: unknown): StubAnswer {
+	let message = error instanceof Error ? error.message : String(error);
+	return { error: { code: message.includes("constraint") ? "constraint" : "failed", message } };
+}
+
+/**
+ * `sqlite.*` stubs over fresh in-memory databases, one per name.
+ *
+ * @example let native = stubNative({ ...sqliteStubs() });
+ */
+export function sqliteStubs(): NativeStubs {
+	let databases = new Map<string, DatabaseSync>();
+	function database(args: Record<string, unknown>): DatabaseSync {
+		let name = String(args.database);
+		let db = databases.get(name) ?? new DatabaseSync(":memory:");
+		databases.set(name, db);
+		return db;
+	}
+	function guarded(body: (args: Record<string, unknown>) => unknown) {
+		return (args: Record<string, unknown>): StubAnswer => {
+			try {
+				return { value: body(args) };
+			} catch (error) {
+				return failed(error);
+			}
+		};
+	}
+	return {
+		"sqlite.query": guarded((args) =>
+			run(database(args), String(args.sql), (args.values as WireValue[] | undefined) ?? []),
+		),
+		"sqlite.exec": guarded((args) => {
+			database(args).exec(String(args.sql));
+			return null;
+		}),
+		"sqlite.batch": guarded((args) => {
+			let db = database(args);
+			let statements = args.statements as { sql: string; values?: WireValue[] }[];
+			db.exec("BEGIN");
+			try {
+				let results = statements.map((statement) => run(db, statement.sql, statement.values ?? []));
+				db.exec("COMMIT");
+				return results;
+			} catch (error) {
+				db.exec("ROLLBACK");
+				throw error;
+			}
+		}),
+		"sqlite.close": { value: null },
+		"sqlite.path": (args) => ({ value: `/memory/${String(args.database)}.sqlite` }),
+	};
+}

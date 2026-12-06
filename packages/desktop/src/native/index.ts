@@ -23,6 +23,7 @@ export * as menu from "./menu.js";
 export * as notifications from "./notifications.js";
 export * as settings from "./settings.js";
 export * as shell from "./shell.js";
+export * as sqlite from "./sqlite.js";
 export * as updates from "./updates.js";
 export * as widgets from "./widgets.js";
 export * as windows from "./windows.js";
