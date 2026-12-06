@@ -1,7 +1,7 @@
 /**
  * The `sqlite` module: SQLite databases in the app's Application Support folder, one file
  * per name, kept open and used from one serial queue so statements from concurrent requests
- * never interleave. Blobs cross as `{ blob: base64 }`, a batch runs in one transaction, and
+ * never interleave. Blobs cross as `{ blob: base64 }` and integers past ±2^53 as `{ bigint }`;
  * `begin` holds a database for one transaction until it commits, rolls back or times out.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -18,6 +18,12 @@ private let SQLITE_TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.sel
 private struct SQLiteError: Error {
 	let code: String
 	let message: String
+}
+
+/// A call made with a signal: once aborted it is skipped, and a transaction it began rolls back.
+private final class Ticket: @unchecked Sendable {
+	var aborted = false
+	var began: String?
 }
 
 /// The open connections by database name, touched only on `SQLiteModule.queue`.
@@ -54,7 +60,12 @@ final class SQLiteModule: NativeModule {
 		pattern: "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 
 	func call(_ method: String, _ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
-		let methods = ["query", "exec", "batch", "close", "path", "begin", "commit", "rollback"]
+		let methods = [
+			"query", "exec", "batch", "close", "path", "remove", "begin", "commit", "rollback",
+		]
+		if method == "list" {
+			return Self.queue.async { reply(Self.list()) }
+		}
 		guard methods.contains(method) else {
 			return reply(.unknown(name, method))
 		}
@@ -69,11 +80,17 @@ final class SQLiteModule: NativeModule {
 		if method == "begin" || method == "commit" || method == "rollback" {
 			ServerReload.watch(name) { Self.queue.async { Self.rollbackAll() } }
 		}
+		let ticket = Ticket()
+		NativeCancellation.track(args) { Self.queue.async { Self.abort(database, ticket) } }
 		Self.queue.async {
 			Self.admit(database, transaction, reply) {
+				guard !ticket.aborted else { return reply(.aborted("sqlite.\(method) was aborted.")) }
 				do {
 					switch method {
-					case "begin": reply(try Self.begin(database, timeout: timeout))
+					case "begin":
+						let began = try Self.begin(database, timeout: timeout)
+						ticket.began = Self.connections.holders[database]?.id
+						reply(began)
 					case "commit", "rollback":
 						guard let transaction else { return reply(.invalid("\(method) needs a transaction.")) }
 						reply(try Self.end(database, transaction, commit: method == "commit"))
@@ -89,6 +106,25 @@ final class SQLiteModule: NativeModule {
 					reply(.error(code: "failed", message: error.localizedDescription))
 				}
 			}
+		}
+	}
+
+	/// Marks `ticket` aborted, so its call is skipped once admitted, and rolls back the
+	/// transaction it began, which its caller gave up on before the id arrived.
+	nonisolated private static func abort(_ database: String, _ ticket: Ticket) {
+		ticket.aborted = true
+		if let began = ticket.began { _ = try? end(database, began, commit: false) }
+	}
+
+	/// The database names in the app's Databases folder, sorted.
+	nonisolated private static func list() -> NativeReply {
+		do {
+			let folder = try folderURL()
+			let files = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+			let names = files.filter { $0.hasSuffix(".sqlite") }.map { String($0.dropLast(7)) }
+			return .value(names.filter(isValid).sorted())
+		} catch {
+			return .error(code: "failed", message: error.localizedDescription)
 		}
 	}
 
@@ -195,6 +231,20 @@ final class SQLiteModule: NativeModule {
 			guard !inTransaction else { return .invalid("Commit or roll back before closing.") }
 			if let db = connections.open.removeValue(forKey: database) { sqlite3_close_v2(db) }
 			return .done
+		case "remove":
+			guard !inTransaction else { return .invalid("Commit or roll back before removing.") }
+			if let db = connections.open.removeValue(forKey: database) { sqlite3_close_v2(db) }
+			let file = try fileURL(database)
+			for suffix in ["", "-wal", "-shm"] {
+				let url = URL(fileURLWithPath: file.path + suffix)
+				guard FileManager.default.fileExists(atPath: url.path) else { continue }
+				do {
+					try FileManager.default.removeItem(at: url)
+				} catch {
+					throw SQLiteError(code: "failed", message: error.localizedDescription)
+				}
+			}
+			return .done
 		case "exec":
 			guard let sql else { return .invalid("exec needs sql.") }
 			let db = try connection(database)
@@ -228,6 +278,11 @@ final class SQLiteModule: NativeModule {
 
 	/// `~/Library/Application Support/<bundle id>/Databases/<name>.sqlite`, its folder made on demand.
 	nonisolated private static func fileURL(_ database: String) throws -> URL {
+		try folderURL().appendingPathComponent("\(database).sqlite")
+	}
+
+	/// `~/Library/Application Support/<bundle id>/Databases`, made on demand.
+	nonisolated private static func folderURL() throws -> URL {
 		let files = FileManager.default
 		guard let support = files.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
 		else {
@@ -237,7 +292,7 @@ final class SQLiteModule: NativeModule {
 			.appendingPathComponent(Bundle.main.bundleIdentifier ?? "app", isDirectory: true)
 			.appendingPathComponent("Databases", isDirectory: true)
 		try files.createDirectory(at: folder, withIntermediateDirectories: true)
-		return folder.appendingPathComponent("\(database).sqlite")
+		return folder
 	}
 
 	/// The open connection for `database`, opened in WAL mode with foreign keys on the first time.
@@ -296,7 +351,8 @@ final class SQLiteModule: NativeModule {
 		]
 	}
 
-	/// Binds a JSON value: null, a boolean as 0 or 1, a whole or real number, text, or `{ blob }`.
+	/// Binds a JSON value: null, a boolean as 0 or 1, a whole or real number, text, `{ blob }`
+	/// or `{ bigint }`.
 	nonisolated private static func bind(
 		_ db: OpaquePointer, _ statement: OpaquePointer, _ index: Int32, _ value: Any
 	) throws {
@@ -314,6 +370,11 @@ final class SQLiteModule: NativeModule {
 				: sqlite3_bind_double(statement, index, double)
 		case let text as String:
 			status = sqlite3_bind_text(statement, index, text, -1, SQLITE_TRANSIENT)
+		case let object as [String: Any] where object["bigint"] is String:
+			guard let integer = Int64(object["bigint"] as? String ?? "") else {
+				throw SQLiteError(code: "invalid", message: "Value \(index) is past SQLite's 64-bit integers.")
+			}
+			status = sqlite3_bind_int64(statement, index, integer)
 		case let object as [String: Any]:
 			guard let encoded = object["blob"] as? String, let data = Data(base64Encoded: encoded) else {
 				throw SQLiteError(code: "invalid", message: "Value \(index) is not a value SQLite stores.")
@@ -327,14 +388,16 @@ final class SQLiteModule: NativeModule {
 		try check(db, status)
 	}
 
-	/// The current row by column name, with blobs as `{ blob: base64 }`.
+	/// The current row by column name, with blobs as `{ blob: base64 }` and integers JavaScript
+	/// numbers cannot hold exactly as `{ bigint: digits }`.
 	nonisolated private static func row(_ statement: OpaquePointer) -> [String: Any] {
 		var row: [String: Any] = [:]
 		for column in 0..<sqlite3_column_count(statement) {
 			let name = String(cString: sqlite3_column_name(statement, column))
 			switch sqlite3_column_type(statement, column) {
 			case SQLITE_INTEGER:
-				row[name] = Int(sqlite3_column_int64(statement, column))
+				let integer = sqlite3_column_int64(statement, column)
+				row[name] = abs(Double(integer)) < 9.007_199_254_740_992e15 ? Int(integer) : ["bigint": String(integer)]
 			case SQLITE_FLOAT:
 				row[name] = sqlite3_column_double(statement, column)
 			case SQLITE_TEXT:

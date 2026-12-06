@@ -1,6 +1,6 @@
 /**
- * The `sqlite` module's calls: values cross with bytes as base64, rows come back with
- * blobs decoded, a batch is one call, and the D1-shaped database rejects on failure.
+ * The `sqlite` module's calls: values cross with bytes as base64 and big integers as text,
+ * rows come back decoded, an opened database and its transactions bind every call.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -21,16 +21,21 @@ const STUB: { native?: NativeStub } = {};
 
 afterEach(() => STUB.native?.restore());
 
+/** A query answer as the host sends it. */
+function answer(results: Record<string, unknown>[] = []) {
+	return { value: { results, changes: 0, lastRowId: 0 } };
+}
+
 describe("sqlite", () => {
-	test("sends bytes, dates and booleans in a form Swift binds", async () => {
-		STUB.native = stubNative({
-			"sqlite.query": { value: { results: [], changes: 1, lastRowId: 1, duration: 0 } },
-		});
-		await sqlite.query("app", "insert into t values (?, ?, ?, ?)", [
+	test("sends bytes, dates, booleans and big integers in a form Swift binds", async () => {
+		STUB.native = stubNative({ "sqlite.query": answer() });
+		await sqlite.query("app", "insert into t values (?, ?, ?, ?, ?, ?)", [
 			new Uint8Array([1, 2, 3]),
 			true,
 			null,
 			"text",
+			new Date("2026-12-06T00:00:00.000Z"),
+			9_007_199_254_740_993n,
 		]);
 
 		expect(STUB.native.calls[0]).toEqual({
@@ -38,22 +43,51 @@ describe("sqlite", () => {
 			method: "query",
 			args: {
 				database: "app",
-				sql: "insert into t values (?, ?, ?, ?)",
-				values: [{ blob: "AQID" }, true, null, "text"],
+				sql: "insert into t values (?, ?, ?, ?, ?, ?)",
+				values: [
+					{ blob: "AQID" },
+					true,
+					null,
+					"text",
+					"2026-12-06T00:00:00.000Z",
+					{ bigint: "9007199254740993" },
+				],
 			},
 		});
 	});
 
+	test("reads an integer past 2^53 back as an exact bigint", async () => {
+		STUB.native = stubNative({ "sqlite.query": answer([{ id: { bigint: "9007199254740993" } }]) });
+		let read = await sqlite.query<{ id: bigint }>("app", "select id from t");
+
+		expect(isSuccess(read) && read.data.rows[0]?.id).toBe(9_007_199_254_740_993n);
+	});
+
+	test("sends and reads a blob larger than the argument limit", async () => {
+		let bytes = new Uint8Array(512 * 1024).map((_, index) => index % 251);
+		let encoded = Buffer.from(bytes).toString("base64");
+		STUB.native = stubNative({ "sqlite.query": answer([{ data: { blob: encoded } }]) });
+		let read = await sqlite.query<{ data: Uint8Array }>("app", "select ?", [bytes]);
+
+		expect(STUB.native.calls[0]?.args).toMatchObject({ values: [{ blob: encoded }] });
+		expect(isSuccess(read) && read.data.rows[0]?.data).toEqual(bytes);
+	});
+
 	test("round-trips a blob and reports changes and the last rowid", async () => {
 		STUB.native = stubNative(sqliteStubs());
-		await sqlite.exec("app", "create table files (id integer primary key, data blob)");
-		let inserted = await sqlite.query("app", "insert into files (data) values (?)", [
+		let db = sqlite.open("app");
+		await db.exec("create table files (id integer primary key, data blob)");
+		let inserted = await db.query("insert into files (data) values (?)", [
 			new Uint8Array([9, 8, 7]),
 		]);
-		let read = await sqlite.query<{ data: Uint8Array }>("app", "select data from files");
+		let read = await db.query<{ data: Uint8Array }>("select data from files");
 
-		expect(isSuccess(inserted) && inserted.data).toMatchObject({ changes: 1, lastRowId: 1 });
-		expect(isSuccess(read) && read.data.results[0]?.data).toEqual(new Uint8Array([9, 8, 7]));
+		expect(isSuccess(inserted) && inserted.data).toEqual({
+			rows: [],
+			changes: 1,
+			lastInsertRowId: 1,
+		});
+		expect(isSuccess(read) && read.data.rows[0]?.data).toEqual(new Uint8Array([9, 8, 7]));
 	});
 
 	test("a batch applies every statement or none", async () => {
@@ -66,92 +100,101 @@ describe("sqlite", () => {
 		let count = await sqlite.query<{ n: number }>("app", "select count(*) as n from t");
 
 		expect(isFailure(failed) && failed.error.code).toBe("constraint");
-		expect(isSuccess(count) && count.data.results[0]?.n).toBe(0);
-	});
-
-	test("open() answers D1's shapes and rejects with the native error", async () => {
-		STUB.native = stubNative(sqliteStubs());
-		let db = sqlite.open("app");
-		await db.exec("create table t (id integer primary key, name text)");
-		let run = await db.prepare("insert into t (name) values (?)").bind("one").run();
-		let first = await db.prepare("select name from t where id = ?").bind(1).first<string>("name");
-		let [batched] = await db.batch([db.prepare("select count(*) as n from t")]);
-
-		expect(run.meta).toMatchObject({ changes: 1, last_row_id: 1 });
-		expect(first).toBe("one");
-		expect(batched?.results).toEqual([{ n: 1 }]);
-		await expect(db.prepare("select * from missing").all()).rejects.toMatchObject({
-			code: "failed",
-		});
+		expect(isSuccess(count) && count.data.rows[0]?.n).toBe(0);
 	});
 
 	test("a rolled-back transaction leaves nothing behind", async () => {
 		STUB.native = stubNative(sqliteStubs());
-		await sqlite.exec("app", "create table t (n integer)");
-		let tx = await sqlite.begin("app");
-		let id = isSuccess(tx) ? tx.data : "";
-		await sqlite.query("app", "insert into t values (?)", [1], id);
-		await sqlite.rollback("app", id);
-		let after = await sqlite.query("app", "select count(*) as count from t");
+		let db = sqlite.open("app");
+		await db.exec("create table t (n integer)");
+		let tx = await db.begin();
+		if (!isSuccess(tx)) return expect.unreachable(tx.error.message);
+		await tx.data.query("insert into t values (?)", [1]);
+		await tx.data.batch([{ sql: "insert into t values (2)" }]);
+		await tx.data.rollback();
+		let after = await db.query("select count(*) as count from t");
 
 		expect(STUB.native.calls[1]).toMatchObject({ method: "begin", args: { database: "app" } });
-		expect(STUB.native.calls[2]?.args).toMatchObject({ transaction: id });
-		expect(isSuccess(after) && after.data.results).toEqual([{ count: 0 }]);
+		expect(STUB.native.calls[2]?.args).toMatchObject({ database: "app", transaction: tx.data.id });
+		expect(STUB.native.calls[3]?.args).toMatchObject({ transaction: tx.data.id });
+		expect(isSuccess(after) && after.data.rows).toEqual([{ count: 0 }]);
 	});
 
 	test("calls outside a transaction wait for it to commit", async () => {
 		STUB.native = stubNative(sqliteStubs());
-		await sqlite.exec("app", "create table t (n integer)");
-		let tx = await sqlite.begin("app");
-		let id = isSuccess(tx) ? tx.data : "";
-		let outside = sqlite.query("app", "select count(*) as count from t");
-		await sqlite.query("app", "insert into t values (?)", [1], id);
-		await sqlite.commit("app", id);
+		let db = sqlite.open("app");
+		await db.exec("create table t (n integer)");
+		let tx = await db.begin();
+		if (!isSuccess(tx)) return expect.unreachable(tx.error.message);
+		let outside = db.query("select count(*) as count from t");
+		await tx.data.query("insert into t values (?)", [1]);
+		await tx.data.commit();
 		let read = await outside;
 
-		expect(isSuccess(read) && read.data.results).toEqual([{ count: 1 }]);
+		expect(isSuccess(read) && read.data.rows).toEqual([{ count: 1 }]);
 	});
 
 	test("a statement in an ended transaction fails with ended", async () => {
 		STUB.native = stubNative(sqliteStubs());
-		let tx = await sqlite.begin("app");
-		let id = isSuccess(tx) ? tx.data : "";
-		await sqlite.commit("app", id);
-		let late = await sqlite.query("app", "select 1", [], id);
+		let tx = await sqlite.open("app").begin();
+		if (!isSuccess(tx)) return expect.unreachable(tx.error.message);
+		await tx.data.commit();
+		let late = await tx.data.query("select 1");
 
 		expect(isFailure(late) && late.error.code).toBe("ended");
 	});
 
 	test("an idle transaction rolls back after its timeout", async () => {
 		STUB.native = stubNative(sqliteStubs());
-		await sqlite.exec("app", "create table t (n integer)");
-		let tx = await sqlite.begin("app", { timeout: 10 });
-		let id = isSuccess(tx) ? tx.data : "";
-		await sqlite.query("app", "insert into t values (1)", [], id);
-		let after = await sqlite.query("app", "select count(*) as count from t");
+		let db = sqlite.open("app");
+		await db.exec("create table t (n integer)");
+		let tx = await db.begin({ timeout: 10 });
+		if (!isSuccess(tx)) return expect.unreachable(tx.error.message);
+		await tx.data.query("insert into t values (1)");
+		let after = await db.query("select count(*) as count from t");
 
-		expect(isSuccess(after) && after.data.results).toEqual([{ count: 0 }]);
+		expect(isSuccess(after) && after.data.rows).toEqual([{ count: 0 }]);
 		expect(STUB.native.calls[1]?.args).toEqual({ database: "app", timeout: 10 });
 	});
 
-	test("open() with a transaction runs its statements inside it", async () => {
-		STUB.native = stubNative(sqliteStubs());
-		await sqlite.exec("app", "create table t (n integer)");
-		let tx = await sqlite.begin("app");
-		let id = isSuccess(tx) ? tx.data : "";
-		let db = sqlite.open("app", { transaction: id });
-		await db.prepare("insert into t values (?)").bind(2).run();
-		await db.batch([db.prepare("insert into t values (3)")]);
+	test("a call with a signal carries a call id, and an aborted one stays in TypeScript", async () => {
+		STUB.native = stubNative({ "sqlite.begin": { value: "tx1" } });
+		let controller = new AbortController();
+		await sqlite.open("app").begin({ signal: controller.signal, timeout: 50 });
+		controller.abort();
+		let late = await sqlite.query("app", "select 1", [], { signal: controller.signal });
 
-		expect(await db.prepare("select count(*) as count from t").first("count")).toBe(2);
-		await sqlite.rollback("app", id);
-		expect(await sqlite.open("app").prepare("select count(*) as count from t").first("count")).toBe(
-			0,
-		);
+		expect(STUB.native.calls).toHaveLength(1);
+		expect(STUB.native.calls[0]?.args).toMatchObject({ database: "app", timeout: 50 });
+		expect(STUB.native.calls[0]?.args).toHaveProperty("callId");
+		expect(isFailure(late) && late.error.code).toBe("aborted");
+	});
+
+	test("path, close, remove and list reach the host", async () => {
+		STUB.native = stubNative({
+			"sqlite.path": { value: "/data/app.sqlite" },
+			"sqlite.close": {},
+			"sqlite.remove": {},
+			"sqlite.list": { value: ["app", "cache"] },
+		});
+		let db = sqlite.open("app");
+		let file = await db.path();
+		await db.close();
+		await sqlite.remove("app");
+		let names = await sqlite.list();
+
+		expect(isSuccess(file) && file.data).toBe("/data/app.sqlite");
+		expect(isSuccess(names) && names.data).toEqual(["app", "cache"]);
+		expect(STUB.native.calls.map((entry) => [entry.method, entry.args])).toEqual([
+			["path", { database: "app" }],
+			["close", { database: "app" }],
+			["remove", { database: "app" }],
+			["list", {}],
+		]);
 	});
 
 	test("fails as unavailable outside the app", async () => {
-		let result = await sqlite.query("app", "select 1");
+		let result = await sqlite.open("app").query("select 1");
 
 		expect(isFailure(result) && result.error.code).toBe("unavailable");
 	});
