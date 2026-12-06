@@ -127,6 +127,10 @@ describe("buildWidgets", () => {
 		expect(exec[0]?.command).toEqual(
 			expect.arrayContaining([
 				"-application-extension",
+				"-Xlinker",
+				"-e",
+				"-Xlinker",
+				"_NSExtensionMain",
 				"-parse-as-library",
 				"arm64-apple-macosx14.0",
 				"/SDKs/MacOSX.sdk",
@@ -134,6 +138,7 @@ describe("buildWidgets", () => {
 				expect.stringMatching(/templates\/widget\/Widgets\.swift$/),
 			]),
 		);
+		expect(exec[0]?.command.join(" ")).toContain("-Xlinker -e -Xlinker _NSExtensionMain");
 		expect(exec[1]?.command).toEqual([
 			"codesign",
 			"--force",
