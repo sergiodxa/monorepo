@@ -1,6 +1,7 @@
 /**
- * Tests for the net wrappers: connection and server options cross as given, bytes as
- * base64, failures keep their code, and socket events reach listeners.
+ * Tests for the net wrappers: sockets, servers and UDP ports are objects read with
+ * `for await`, a `signal` cancels a pending connect and closes what it opened, bytes cross
+ * as base64, and every listener stops once its socket closes.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -13,9 +14,6 @@ import type { NativeStub } from "../test.js";
 
 import { sendEvent, stubNative } from "../test.js";
 
-import type { DesktopEvents } from "./events.js";
-
-import { on } from "./events.js";
 import * as net from "./net.js";
 
 /** The stub each test installs, removed after it. */
@@ -23,75 +21,274 @@ const STUB: { native?: NativeStub } = {};
 
 afterEach(() => STUB.native?.restore());
 
-describe("net", () => {
-	test("connect sends the options and answers the connection id", async () => {
-		STUB.native = stubNative({ "net.connect": { value: "c1" } });
+/** The id the wrapper gave the call at `index`, which every event for that socket carries. */
+function idOf(index: number): string {
+	let id = STUB.native?.calls[index]?.args.id;
+	if (typeof id !== "string") throw new Error(`Call ${index} carried no id.`);
+	return id;
+}
+
+/** Lets queued event listeners and settled calls run. */
+async function flush(): Promise<void> {
+	for (let turn = 0; turn < 5; turn++) await Promise.resolve();
+}
+
+describe("connect", () => {
+	test("sends the options with its own id and answers a socket at the remote", async () => {
+		STUB.native = stubNative({
+			"net.connect": { value: { remote: { host: "127.0.0.1", port: 6379 } } },
+		});
 		let result = await net.connect({ host: "localhost", port: 6379, tls: true });
 
-		expect(isSuccess(result) && result.data).toBe("c1");
-		expect(STUB.native.calls[0]?.args).toEqual({ host: "localhost", port: 6379, tls: true });
+		expect(isSuccess(result) && result.data.remote).toEqual({ host: "127.0.0.1", port: 6379 });
+		expect(STUB.native.calls[0]?.args).toEqual({
+			id: idOf(0),
+			host: "localhost",
+			port: 6379,
+			tls: true,
+		});
 	});
 
-	test("connect keeps a refusal's code", async () => {
+	test("keeps a refusal's code", async () => {
 		STUB.native = stubNative({ "net.connect": { error: { code: "refused" } } });
 		let result = await net.connect({ host: "localhost", port: 1 });
 
 		expect(isFailure(result) && result.error.code).toBe("refused");
 	});
 
-	test("listen and bind answer the id and the port they got", async () => {
-		STUB.native = stubNative({
-			"net.listen": { value: { id: "s1", port: 50123 } },
-			"net.bind": { value: { id: "u2", port: 50124 } },
-		});
-		let server = await net.listen({ port: 0 });
-		let udp = await net.bind({ port: 0, host: "0.0.0.0", encoding: "base64" });
+	test("an aborted signal fails with cancelled before calling Swift", async () => {
+		STUB.native = stubNative({});
+		let result = await net.connect({ host: "localhost", port: 1, signal: AbortSignal.abort() });
 
-		expect(isSuccess(server) && server.data).toEqual({ id: "s1", port: 50123 });
-		expect(isSuccess(udp) && udp.data).toEqual({ id: "u2", port: 50124 });
-		expect(STUB.native.calls[1]?.args).toEqual({ port: 0, host: "0.0.0.0", encoding: "base64" });
+		expect(isFailure(result) && result.error.code).toBe("cancelled");
+		expect(STUB.native.calls).toEqual([]);
 	});
 
-	test("write, send and close name their socket, with bytes as base64", async () => {
+	test("aborting a pending connect closes its id", async () => {
+		let controller = new AbortController();
+		let answer: (value: { error: { code: string } }) => void = () => {};
 		STUB.native = stubNative({
-			"net.write": { value: null },
-			"net.send": { value: null },
+			"net.connect": () => new Promise((resolve) => (answer = resolve)),
+			"net.close": () => {
+				answer({ error: { code: "cancelled" } });
+				return { value: null };
+			},
+		});
+		let pending = net.connect({ host: "localhost", port: 6379, signal: controller.signal });
+		await flush();
+		controller.abort();
+		let result = await pending;
+
+		expect(isFailure(result) && result.error.code).toBe("cancelled");
+		expect(STUB.native.calls[1]).toMatchObject({ method: "close", args: { id: idOf(0) } });
+	});
+
+	test("aborting after it opened closes the socket", async () => {
+		let controller = new AbortController();
+		STUB.native = stubNative({
+			"net.connect": { value: { remote: { host: "127.0.0.1", port: 6379 } } },
 			"net.close": { value: null },
 		});
-		await net.write("c1", "PING\r\n");
-		await net.write("c1", new Uint8Array([0, 255]));
-		await net.send({ host: "127.0.0.1", port: 9999, data: "hello" });
-		await net.close("c1");
+		await net.connect({ host: "localhost", port: 6379, signal: controller.signal });
+		controller.abort();
+		await flush();
 
-		expect(STUB.native.calls.map((message) => [message.method, message.args])).toEqual([
-			["write", { id: "c1", data: "PING\r\n" }],
-			["write", { id: "c1", data: { base64: "AP8=" } }],
-			["send", { host: "127.0.0.1", port: 9999, data: "hello" }],
-			["close", { id: "c1" }],
+		expect(STUB.native.calls[1]).toMatchObject({ method: "close", args: { id: idOf(0) } });
+	});
+});
+
+describe("Socket", () => {
+	test("yields data buffered before the loop, ends on close and reports the code", async () => {
+		STUB.native = stubNative({
+			"net.connect": { value: { remote: { host: "127.0.0.1", port: 6379 } } },
+		});
+		let result = await net.connect({ host: "localhost", port: 6379 });
+		if (!isSuccess(result)) throw new Error("connect failed");
+		let id = idOf(0);
+		sendEvent("net-data", { id: "someone-else", data: "nope" });
+		sendEvent("net-data", { id, data: "+PO" });
+		sendEvent("net-data", { id, data: "NG\r\n" });
+		sendEvent("net-close", { id, error: "closed" });
+		let chunks: string[] = [];
+		for await (let chunk of result.data) chunks.push(chunk);
+		let closed = await result.data.closed;
+
+		expect(chunks).toEqual(["+PO", "NG\r\n"]);
+		expect(closed?.code).toBe("closed");
+	});
+
+	test("leaving the loop keeps the socket open for the next read", async () => {
+		STUB.native = stubNative({
+			"net.connect": { value: { remote: { host: "127.0.0.1", port: 6379 } } },
+		});
+		let result = await net.connect({ host: "localhost", port: 6379 });
+		if (!isSuccess(result)) throw new Error("connect failed");
+		let id = idOf(0);
+		sendEvent("net-data", { id, data: "first" });
+		sendEvent("net-data", { id, data: "second" });
+		let first: string[] = [];
+		for await (let chunk of result.data) {
+			first.push(chunk);
+			break;
+		}
+		let rest: string[] = [];
+		sendEvent("net-close", { id, error: null });
+		for await (let chunk of result.data) rest.push(chunk);
+
+		expect(first).toEqual(["first"]);
+		expect(rest).toEqual(["second"]);
+		expect(await result.data.closed).toBeNull();
+		expect(STUB.native.calls.map((message) => message.method)).toEqual(["connect"]);
+	});
+
+	test("write, end and close name the socket, with bytes as base64", async () => {
+		STUB.native = stubNative({
+			"net.connect": { value: { remote: { host: "127.0.0.1", port: 6379 } } },
+			"net.write": { value: null },
+			"net.end": { value: null },
+			"net.close": { value: null },
+		});
+		let result = await net.connect({ host: "localhost", port: 6379 });
+		if (!isSuccess(result)) throw new Error("connect failed");
+		let id = idOf(0);
+		await result.data.write("PING\r\n");
+		await result.data.write(new Uint8Array([0, 255]));
+		await result.data.end();
+		await result.data.close();
+
+		expect(STUB.native.calls.slice(1).map((message) => [message.method, message.args])).toEqual([
+			["write", { id, data: "PING\r\n" }],
+			["write", { id, data: { base64: "AP8=" } }],
+			["end", { id }],
+			["close", { id }],
+		]);
+	});
+});
+
+describe("listen", () => {
+	test("yields each client as a socket and stops the server when the loop ends", async () => {
+		STUB.native = stubNative({
+			"net.listen": { value: { port: 50123 } },
+			"net.close": { value: null },
+			"net.write": { value: null },
+		});
+		let result = await net.listen({ port: 0 });
+		if (!isSuccess(result)) throw new Error("listen failed");
+		let server = idOf(0);
+		sendEvent("net-connection", {
+			server,
+			id: `${server}:1`,
+			remote: { host: "127.0.0.1", port: 50200 },
+		});
+		sendEvent("net-data", { id: `${server}:1`, data: "hi" });
+		let remotes: net.RemoteAddress[] = [];
+		let chunks: string[] = [];
+		for await (let client of result.data) {
+			remotes.push(client.remote);
+			await client.write("hello");
+			for await (let chunk of client) {
+				chunks.push(chunk);
+				break;
+			}
+			break;
+		}
+
+		expect(result.data.port).toBe(50123);
+		expect(remotes).toEqual([{ host: "127.0.0.1", port: 50200 }]);
+		expect(chunks).toEqual(["hi"]);
+		expect(STUB.native.calls.map((message) => [message.method, message.args.id])).toEqual([
+			["listen", server],
+			["write", `${server}:1`],
+			["close", server],
 		]);
 	});
 
-	test("socket events reach listeners", async () => {
-		let connections: DesktopEvents["net-connection"][] = [];
-		let data: DesktopEvents["net-data"][] = [];
-		let closes: DesktopEvents["net-close"][] = [];
-		let stops = [
-			on("net-connection", (detail) => connections.push(detail)),
-			on("net-data", (detail) => data.push(detail)),
-			on("net-close", (detail) => closes.push(detail)),
-		];
+	test("aborting ends the loop and closes clients nobody read", async () => {
+		let controller = new AbortController();
+		STUB.native = stubNative({
+			"net.listen": { value: { port: 50123 } },
+			"net.close": { value: null },
+		});
+		let result = await net.listen({ port: 0, signal: controller.signal });
+		if (!isSuccess(result)) throw new Error("listen failed");
+		let server = idOf(0);
 		sendEvent("net-connection", {
-			server: "s1",
-			id: "c2",
+			server,
+			id: `${server}:1`,
 			remote: { host: "127.0.0.1", port: 50200 },
 		});
-		sendEvent("net-data", { id: "c2", data: "hi" });
-		sendEvent("net-close", { id: "c2", error: null });
-		await Promise.resolve();
-		for (let stop of stops) stop();
+		await flush();
+		controller.abort();
+		let clients = 0;
+		for await (let _ of result.data) clients++;
+		await flush();
 
-		expect(connections[0]?.remote).toEqual({ host: "127.0.0.1", port: 50200 });
-		expect(data).toEqual([{ id: "c2", data: "hi" }]);
-		expect(closes).toEqual([{ id: "c2", error: null }]);
+		expect(clients).toBe(0);
+		expect(STUB.native.calls.map((message) => [message.method, message.args.id])).toEqual([
+			["listen", server],
+			["close", `${server}:1`],
+			["close", server],
+		]);
+	});
+
+	test("a failed start keeps the in-use code", async () => {
+		STUB.native = stubNative({ "net.listen": { error: { code: "in-use" } } });
+		let result = await net.listen({ port: 80 });
+
+		expect(isFailure(result) && result.error.code).toBe("in-use");
+	});
+});
+
+describe("bind and send", () => {
+	test("yields each datagram with its sender and replies from the bound port", async () => {
+		STUB.native = stubNative({
+			"net.bind": { value: { port: 50124 } },
+			"net.send": { value: null },
+			"net.close": { value: null },
+		});
+		let result = await net.bind({ port: 0, host: "0.0.0.0", encoding: "base64" });
+		if (!isSuccess(result)) throw new Error("bind failed");
+		let id = idOf(0);
+		sendEvent("net-message", { id, data: "AP8=", remote: { host: "10.0.0.2", port: 5353 } });
+		let messages: net.Message[] = [];
+		for await (let message of result.data) {
+			messages.push(message);
+			await result.data.send({ ...message.remote, data: "ack" });
+			break;
+		}
+
+		expect(STUB.native.calls[0]?.args).toEqual({
+			id,
+			port: 0,
+			host: "0.0.0.0",
+			encoding: "base64",
+		});
+		expect(messages).toEqual([{ data: "AP8=", remote: { host: "10.0.0.2", port: 5353 } }]);
+		expect(STUB.native.calls.slice(1).map((message) => [message.method, message.args])).toEqual([
+			["send", { host: "10.0.0.2", port: 5353, data: "ack", from: id }],
+			["close", { id }],
+		]);
+	});
+
+	test("the port's own net-close ends the loop", async () => {
+		STUB.native = stubNative({ "net.bind": { value: { port: 50124 } } });
+		let result = await net.bind({ port: 0 });
+		if (!isSuccess(result)) throw new Error("bind failed");
+		sendEvent("net-close", { id: idOf(0), error: "failed" });
+		let count = 0;
+		for await (let _ of result.data) count++;
+
+		expect(count).toBe(0);
+	});
+
+	test("send sends one datagram from a fresh port, with bytes as base64", async () => {
+		STUB.native = stubNative({ "net.send": { value: null } });
+		await net.send({ host: "127.0.0.1", port: 9999, data: new Uint8Array([0, 255]) });
+
+		expect(STUB.native.calls[0]?.args).toEqual({
+			host: "127.0.0.1",
+			port: 9999,
+			data: { base64: "AP8=" },
+		});
 	});
 });
