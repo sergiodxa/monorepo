@@ -1,7 +1,7 @@
 /**
- * The `power` module: keeps the display or the system awake while the app holds an
- * assertion, reports battery, thermal, Low Power Mode, idle time and screen lock, and
- * emits `power` events when the screen locks, the power source changes or the Mac heats up.
+ * The `power` module: keeps the display or the system awake while a caller's hold lasts,
+ * reports battery, thermal, Low Power Mode, idle time and screen lock, and emits `power`
+ * events when the screen locks, the power source changes or the Mac heats up.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -14,17 +14,18 @@ import IOKit.pwr_mgt
 final class PowerModule: NativeModule {
 	let name = "power"
 
-	/// Assertions this app holds, released on `allowSleep` or when the process exits.
-	private var assertions: Set<IOPMAssertionID> = []
+	/// Assertions this app holds by the caller's id, released on `cancel` or when the process exits.
+	private var assertions: [String: IOPMAssertionID] = [:]
 
 	func call(_ method: String, _ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
 		switch method {
-		case "preventSleep":
+		case "keepAwake":
+			guard let key = args.string("id") else { return reply(.invalid("keepAwake needs an id.")) }
 			let type: String
 			switch args.string("kind") {
 			case "display": type = kIOPMAssertionTypePreventUserIdleDisplaySleep
 			case "system": type = kIOPMAssertionTypePreventUserIdleSystemSleep
-			default: return reply(.invalid("preventSleep needs kind display or system."))
+			default: return reply(.invalid("keepAwake needs kind display or system."))
 			}
 			let reason = args.string("reason") ?? "\(appName) is working"
 			var id: IOPMAssertionID = 0
@@ -37,15 +38,11 @@ final class PowerModule: NativeModule {
 			guard status == kIOReturnSuccess else {
 				return reply(.error(code: "failed", message: "macOS refused the assertion (\(status))."))
 			}
-			assertions.insert(id)
-			reply(.value(NSNumber(value: id)))
-		case "allowSleep":
-			guard let number = args.int("id") else { return reply(.invalid("allowSleep needs an id.")) }
-			let id = IOPMAssertionID(truncatingIfNeeded: number)
-			guard assertions.remove(id) != nil else {
-				return reply(.error(code: "not-found", message: "No assertion \(number) is held."))
-			}
-			IOPMAssertionRelease(id)
+			if let previous = assertions.updateValue(id, forKey: key) { IOPMAssertionRelease(previous) }
+			reply(.done)
+		case "cancel":
+			guard let key = args.string("id") else { return reply(.invalid("cancel needs an id.")) }
+			if let id = assertions.removeValue(forKey: key) { IOPMAssertionRelease(id) }
 			reply(.done)
 		case "state":
 			reply(.value(Self.state()))

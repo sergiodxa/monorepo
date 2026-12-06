@@ -1,6 +1,6 @@
 /**
- * Tests for the power wrappers: the message each sends, how replies map, and that
- * lock, power source and thermal changes reach `on("power", …)`.
+ * Tests for the power wrappers: how `keepAwake` holds and releases by signal or callback,
+ * how replies map, and that lock, power source and thermal changes reach `on("power", …)`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -24,26 +24,104 @@ const STUB: { native?: NativeStub } = {};
 afterEach(() => STUB.native?.restore());
 
 describe("power", () => {
-	test("preventSleep answers the assertion id and leaves out a missing reason", async () => {
-		let native = stubNative({ "power.preventSleep": { value: 7 } });
+	test("keepAwake with a signal holds until it aborts, then cancels the same id", async () => {
+		let native = stubNative({ "power.keepAwake": {}, "power.cancel": {} });
 		STUB.native = native;
-		let display = await power.preventSleep("display");
-		await power.preventSleep("system", "Exporting");
+		let controller = new AbortController();
+		let held = await power.keepAwake("display", {
+			reason: "Presenting",
+			signal: controller.signal,
+		});
 
-		expect(isSuccess(display) && display.data).toBe(7);
-		expect(native.calls.map((message) => message.args)).toEqual([
-			{ kind: "display" },
-			{ kind: "system", reason: "Exporting" },
-		]);
+		expect(isSuccess(held)).toBe(true);
+		expect(native.calls.map(({ method }) => method)).toEqual(["keepAwake"]);
+		controller.abort();
+		controller.abort();
+		await Promise.resolve();
+
+		let [grant, cancel, ...rest] = native.calls;
+		expect(grant?.args).toEqual({ id: expect.any(String), kind: "display", reason: "Presenting" });
+		expect(cancel).toEqual({ module: "power", method: "cancel", args: { id: grant?.args["id"] } });
+		expect(rest).toEqual([]);
 	});
 
-	test("allowSleep sends the id and maps an unknown one to not-found", async () => {
-		let native = stubNative({ "power.allowSleep": { error: { code: "not-found" } } });
+	test("keepAwake fails with aborted and never reaches Swift for an aborted signal", async () => {
+		let native = stubNative({ "power.keepAwake": {} });
 		STUB.native = native;
-		let result = await power.allowSleep(9);
+		let result = await power.keepAwake("system", { signal: AbortSignal.abort() });
 
-		expect(native.calls[0]?.args).toEqual({ id: 9 });
-		expect(isFailure(result) && result.error.code).toBe("not-found");
+		expect(isFailure(result) && result.error.code).toBe("aborted");
+		expect(native.calls).toEqual([]);
+	});
+
+	test("keepAwake releases a hold whose signal aborts while macOS grants it", async () => {
+		let controller = new AbortController();
+		let native = stubNative({
+			"power.keepAwake": () => {
+				controller.abort();
+				return {};
+			},
+			"power.cancel": {},
+		});
+		STUB.native = native;
+		let result = await power.keepAwake("system", { signal: controller.signal });
+
+		expect(isFailure(result) && result.error.code).toBe("aborted");
+		expect(native.calls.map(({ method }) => method)).toEqual(["keepAwake", "cancel"]);
+	});
+
+	test("keepAwake with a callback holds while it runs and answers its value", async () => {
+		let native = stubNative({ "power.keepAwake": {}, "power.cancel": {} });
+		STUB.native = native;
+		let during: string[] = [];
+		let result = await power.keepAwake("system", async (signal) => {
+			during = native.calls.map(({ method }) => method);
+			return signal.aborted ? "aborted" : "exported";
+		});
+
+		expect(isSuccess(result) && result.data).toBe("exported");
+		expect(during).toEqual(["keepAwake"]);
+		expect(native.calls.map(({ method }) => method)).toEqual(["keepAwake", "cancel"]);
+		expect(native.calls[0]?.args).toEqual({ id: expect.any(String), kind: "system" });
+	});
+
+	test("keepAwake releases the hold when the callback throws", async () => {
+		let native = stubNative({ "power.keepAwake": {}, "power.cancel": {} });
+		STUB.native = native;
+		let work = power.keepAwake("system", () => {
+			throw new Error("disk full");
+		});
+
+		await expect(work).rejects.toThrow("disk full");
+		expect(native.calls.map(({ method }) => method)).toEqual(["keepAwake", "cancel"]);
+	});
+
+	test("keepAwake aborts the callback's signal and releases once when the outer signal aborts", async () => {
+		let native = stubNative({ "power.keepAwake": {}, "power.cancel": {} });
+		STUB.native = native;
+		let controller = new AbortController();
+		let result = await power.keepAwake(
+			"system",
+			async (signal) => {
+				controller.abort("left the page");
+				return signal.reason;
+			},
+			{ signal: controller.signal },
+		);
+
+		expect(isSuccess(result) && result.data).toBe("left the page");
+		expect(native.calls.map(({ method }) => method)).toEqual(["keepAwake", "cancel"]);
+	});
+
+	test("keepAwake skips the callback when macOS refuses the hold", async () => {
+		STUB.native = stubNative({ "power.keepAwake": { error: { code: "failed" } } });
+		let ran = false;
+		let result = await power.keepAwake("display", () => {
+			ran = true;
+		});
+
+		expect(isFailure(result) && result.error.code).toBe("failed");
+		expect(ran).toBe(false);
 	});
 
 	test("state answers the power state", async () => {

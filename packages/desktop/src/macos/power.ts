@@ -9,9 +9,10 @@
 
 import type { Result } from "@sdxc/result";
 
-import type { NativeError } from "./call.js";
+import { failure, isFailure, success } from "@sdxc/result";
+import { generateUUID } from "@sdxc/uuid/v4";
 
-import { call } from "./call.js";
+import { NativeError, call } from "./call.js";
 
 /** `display` keeps the screen on; `system` lets it dim but keeps the Mac from idle sleep. */
 export type SleepKind = "display" | "system";
@@ -35,20 +36,109 @@ export interface PowerState {
 	locked: boolean | null;
 }
 
-/**
- * Keeps the Mac from sleeping while idle until `allowSleep(id)` or the app quits, and
- * answers the assertion's id. `reason` shows in Activity Monitor and `pmset -g assertions`.
- */
-export async function preventSleep(
-	kind: SleepKind,
-	reason?: string,
-): Promise<Result<number, NativeError>> {
-	return call<number>("power", "preventSleep", reason === undefined ? { kind } : { kind, reason });
+/** How `keepAwake` names and ends its hold. */
+export interface KeepAwakeOptions {
+	/** Shows in Activity Monitor and `pmset -g assertions`; defaults to "<app> is working". */
+	reason?: string;
+	/** Aborting it lets the Mac sleep again. */
+	signal?: AbortSignal;
 }
 
-/** Releases an assertion `preventSleep` answered. Fails with `not-found` for an id the app does not hold. */
-export async function allowSleep(id: number): Promise<Result<void, NativeError>> {
-	return call("power", "allowSleep", { id });
+/** `keepAwake` without a callback holds until `signal` aborts, so the signal is required. */
+export interface HeldKeepAwakeOptions extends KeepAwakeOptions {
+	signal: AbortSignal;
+}
+
+/**
+ * Keeps the Mac from idle sleep until `signal` aborts or the app quits. Fails with
+ * `aborted` when the signal aborts before macOS grants the hold.
+ *
+ * @example await power.keepAwake("display", { signal: presentation.signal });
+ */
+export async function keepAwake(
+	kind: SleepKind,
+	options: HeldKeepAwakeOptions,
+): Promise<Result<void, NativeError>>;
+/**
+ * Keeps the Mac from idle sleep while `work` runs and answers what it resolves to. `work`
+ * receives a signal that aborts with `options.signal`, which also ends the hold early; a
+ * throw from `work` releases the hold and rejects.
+ *
+ * @example await power.keepAwake("system", (signal) => exportVault(signal), { reason: "Exporting" });
+ */
+export async function keepAwake<Value>(
+	kind: SleepKind,
+	work: (signal: AbortSignal) => Value | Promise<Value>,
+	options?: KeepAwakeOptions,
+): Promise<Result<Value, NativeError>>;
+export async function keepAwake<Value>(
+	kind: SleepKind,
+	workOrOptions: ((signal: AbortSignal) => Value | Promise<Value>) | HeldKeepAwakeOptions,
+	options: KeepAwakeOptions = {},
+): Promise<Result<Value | void, NativeError>> {
+	if (typeof workOrOptions !== "function") {
+		let held = await hold(kind, workOrOptions);
+		return isFailure(held) ? held : success(undefined);
+	}
+	return holdWhile(kind, workOrOptions, options);
+}
+
+/**
+ * Asks Swift for an assertion and answers the function that releases it; the caller's
+ * signal releases it too. A release before Swift answers reaches Swift after the grant,
+ * so the hold never outlives an aborted signal.
+ */
+async function hold(
+	kind: SleepKind,
+	{ reason, signal }: KeepAwakeOptions,
+): Promise<Result<() => void, NativeError>> {
+	if (signal?.aborted) return failure(abortedError());
+	let id = generateUUID();
+	let released = false;
+	let release = () => {
+		if (released) return;
+		released = true;
+		signal?.removeEventListener("abort", release);
+		void call("power", "cancel", { id });
+	};
+	signal?.addEventListener("abort", release, { once: true });
+	let granted = await call(
+		"power",
+		"keepAwake",
+		reason === undefined ? { id, kind } : { id, kind, reason },
+	);
+	if (isFailure(granted)) {
+		released = true;
+		signal?.removeEventListener("abort", release);
+		return granted;
+	}
+	if (signal?.aborted) return failure(abortedError());
+	return success(release);
+}
+
+/** Holds an assertion for as long as `work` runs, releasing it however `work` settles. */
+async function holdWhile<Value>(
+	kind: SleepKind,
+	work: (signal: AbortSignal) => Value | Promise<Value>,
+	options: KeepAwakeOptions,
+): Promise<Result<Value, NativeError>> {
+	let held = await hold(kind, options);
+	let { signal } = options;
+	if (isFailure(held)) return held;
+	let controller = new AbortController();
+	let abort = () => controller.abort(signal?.reason);
+	signal?.addEventListener("abort", abort, { once: true });
+	try {
+		return success(await work(controller.signal));
+	} finally {
+		signal?.removeEventListener("abort", abort);
+		held.data();
+	}
+}
+
+/** The failure for a signal that aborted before macOS granted the hold. */
+function abortedError(): NativeError {
+	return new NativeError("aborted", "The hold was aborted before macOS granted it.");
 }
 
 /** The power source, battery, thermal pressure, Low Power Mode, idle time and lock state. */
