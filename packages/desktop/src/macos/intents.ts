@@ -1,77 +1,329 @@
 /**
- * The `intents` native module: the App Intents `config.intents` declares run from
- * Shortcuts, Siri and Spotlight as `intent` events, and `reply()` answers each one with
- * the text Shortcuts passes on as the action's result and Siri reads out.
+ * The `intents` native module: a catalog of the App Intents Shortcuts, Siri and Spotlight
+ * run, one handler per intent, and a runner that answers every run through middleware and
+ * the intent's handler, so an intent's result is what its handler returns.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
 import type { Result } from "@sdxc/result";
+import type { ContextEntries, ContextEntry, ContextValue } from "remix/router";
 
-import { isFailure, wrap } from "@sdxc/result";
+import { failure, isFailure, success, wrap } from "@sdxc/result";
 
-import type { NativeError } from "./call.js";
+import type { IntentParameterSpec, IntentParameterType, IntentSpec } from "../config.js";
+
+import type { SFSymbol } from "./sf-symbols.data.js";
 
 import { call } from "./call.js";
 import { on } from "./events.js";
 
-/** A parameter value: dates as ISO 8601 strings, an optional one left empty as `null`. */
+/** A parameter value as it arrives: dates as ISO 8601 strings, an empty optional one as `null`. */
 export type IntentValue = string | number | boolean | null;
 
-/** An intent run, as the `intent` event carries it. */
+/** An intent run, as the `intent` event carries it to every listener. */
 export interface IntentRequest {
-	/** Names this run in `reply()`. */
+	/** Names this run in the reply the runner sends. */
 	id: string;
-	/** The key the intent has in `config.intents`. */
+	/** The intent's key in the catalog. */
 	intent: string;
 	parameters: Record<string, IntentValue>;
+	/** When the host stops waiting, in milliseconds since the epoch; Shortcuts then reports a failure. */
+	deadline: number;
 }
 
-/** What a {@link handle} handler answers: the result text, or nothing for an empty result. */
-export type IntentResult = string | undefined | void;
+/** One intent of a catalog: its spec, with `symbol` limited to names macOS renders. */
+export interface IntentDefinition extends Omit<IntentSpec, "symbol"> {
+	/** The SF Symbol on the App Shortcut's tile. */
+	symbol?: SFSymbol;
+}
+
+/** What a run ends with: the text Shortcuts passes on and Siri reads out, or why it failed. */
+export type IntentOutcome = Result<string | undefined, Error>;
+
+/** What a handler may return: text, nothing, or a `Result` whose failure fails the run. */
+export type IntentReturn = string | undefined | void | Result<string | undefined | void, Error>;
+
+/** The value a parameter of `Type` arrives as. */
+type ParameterValue<Type extends IntentParameterType> = Type extends "number" | "integer"
+	? number
+	: Type extends "boolean"
+		? boolean
+		: string;
+
+/** The parameters of an intent, typed from its spec; an optional one may be `null`. */
+export type IntentParams<Definition> = Definition extends {
+	parameters: infer Parameters extends Record<string, IntentParameterSpec>;
+}
+	? {
+			[Key in keyof Parameters]:
+				| ParameterValue<Parameters[Key]["type"]>
+				| (Parameters[Key] extends { optional: true } ? null : never);
+		}
+	: Record<string, never>;
+
+/** The value `get(key)` answers for `Key` after the middleware that published `Entries`. */
+type EntryValue<Entries extends ContextEntries, Key> = Entries extends readonly [
+	...infer Rest extends ContextEntries,
+	infer Last extends ContextEntry,
+]
+	? [Key] extends [Last["key"]]
+		? Last["value"]
+		: EntryValue<Rest, Key>
+	: Key extends { defaultValue: infer Value }
+		? Value
+		: ContextValue<Key> | undefined;
 
 /**
- * Answers the run `id` with `text` as its result. Fails with `not-found` once the run
- * timed out (25 seconds, after which Shortcuts reports it failed) or was already answered.
+ * What middleware and a handler receive for one run. `signal` aborts at the host's
+ * deadline, and `get`/`set` carry values middleware publishes under `createContextKey` keys.
  */
-export async function reply(id: string, text?: string): Promise<Result<void, NativeError>> {
-	return call("intents", "reply", text === undefined ? { id } : { id, text });
+export interface IntentContext<
+	Params = Record<string, IntentValue>,
+	Entries extends ContextEntries = [],
+> {
+	intent: string;
+	params: Params;
+	signal: AbortSignal;
+	get: <Key extends object>(key: Key) => EntryValue<Entries, Key>;
+	has: (key: object) => boolean;
+	set: <Key extends object>(key: Key, value: ContextValue<Key>) => void;
 }
 
-/** Ends the run `id` as failed; Shortcuts and Siri show `message`. */
-export async function fail(id: string, message: string): Promise<Result<void, NativeError>> {
-	return call("intents", "reply", { id, error: message });
-}
+/** Hidden type of what a middleware publishes, read by {@link createIntents}. */
+declare const PUBLISHES: unique symbol;
 
 /**
- * Runs `handler` for every run of the intent `name` and replies with what it answers, or
- * fails the run with the message of an error it throws. Returns a function that stops it.
+ * Runs around a handler: it may publish values with `context.set`, wrap `next()`, or end
+ * the run early by returning its own outcome. `Publishes` names what it sets, as
+ * `{ key, value }` or a list of them, so handlers read those values typed.
+ */
+export type IntentMiddleware<Publishes extends ContextEntry | ContextEntries = []> = ((
+	context: IntentContext<Record<string, IntentValue>, ContextEntries>,
+	next: () => Promise<IntentOutcome>,
+) => Promise<IntentOutcome>) & { readonly [PUBLISHES]?: Publishes };
+
+/** A middleware publishing anything. */
+// oxlint-disable-next-line typescript/no-explicit-any -- the published entries vary per middleware
+export type AnyIntentMiddleware = IntentMiddleware<any>;
+
+/** The entries a middleware list publishes, in order. */
+type Published<List extends readonly AnyIntentMiddleware[]> = List extends readonly [
+	infer First,
+	...infer Rest extends readonly AnyIntentMiddleware[],
+]
+	? First extends IntentMiddleware<infer Publishes>
+		? [...(Publishes extends ContextEntry ? [Publishes] : Publishes), ...Published<Rest>]
+		: Published<Rest>
+	: [];
+
+/**
+ * The app's intent types, augmented once with the runner's context so every handler reads
+ * what the runner's middleware publishes.
  *
- * @example intents.handle("add-note", async ({ text }) => { await notes.create(String(text)); return "Added"; })
+ * @example declare module "@sdxc/desktop/macos/intents" { interface IntentTypes { context: IntentRunnerContext<typeof intentRunner> } }
  */
-export function handle(
-	name: string,
-	handler: (
-		parameters: Record<string, IntentValue>,
-		request: IntentRequest,
-	) => IntentResult | Promise<IntentResult>,
-): () => void {
-	return on("intent", (request) => {
-		if (request.intent !== name) return;
-		void answer(request, handler);
-	});
+// oxlint-disable-next-line typescript/no-empty-interface -- filled by module augmentation
+export interface IntentTypes {}
+
+/** The entries the app's runner publishes, from {@link IntentTypes}. */
+type AppEntries = IntentTypes extends { context: IntentContext<unknown, infer Entries> }
+	? Entries
+	: [];
+
+/** A handler bound to one intent, with the middleware it runs after the runner's. */
+export interface Intent<Definition extends IntentDefinition = IntentDefinition> {
+	definition: Definition;
+	middleware: readonly AnyIntentMiddleware[];
+	handler(context: IntentContext<IntentParams<Definition>, ContextEntries>): Promise<IntentReturn>;
 }
 
-/** Runs `handler` once and sends its outcome. */
-async function answer(
-	request: IntentRequest,
-	handler: (
-		parameters: Record<string, IntentValue>,
-		request: IntentRequest,
-	) => IntentResult | Promise<IntentResult>,
-): Promise<void> {
-	let outcome = await wrap(async () => handler(request.parameters, request));
-	if (isFailure(outcome)) await fail(request.id, outcome.error.message);
-	else await reply(request.id, outcome.data ?? undefined);
+/** A handler of `Definition` that also reads what `Middleware` publishes. */
+type IntentHandler<Definition, Middleware extends readonly AnyIntentMiddleware[]> = (
+	context: IntentContext<IntentParams<Definition>, [...AppEntries, ...Published<Middleware>]>,
+) => IntentReturn | Promise<IntentReturn>;
+
+/**
+ * Keeps a catalog of intents with their literal types, so handlers read typed parameters.
+ * The same object is the app config's `intents`, which builds the Shortcuts actions.
+ *
+ * @example export default intents.define({ addNote: { title: "Add Note", parameters: { text: { title: "Text", type: "string" } } } });
+ */
+export function define<const Catalog extends Record<string, IntentDefinition>>(
+	catalog: Catalog,
+): Catalog {
+	return catalog;
+}
+
+/**
+ * Binds `handler` to one intent of a catalog, with `middleware` that runs only for it.
+ *
+ * @example export default intents.createIntent(intentset.addNote, async ({ params, signal }) => { await save(params.text, { signal }); return "Added."; });
+ * @example export default intents.createIntent(intentset.exportVault, { middleware: [unlocked()], handler: ({ get }) => exportAll(get(Vault)) });
+ */
+export function createIntent<
+	Definition extends IntentDefinition,
+	const Middleware extends readonly AnyIntentMiddleware[] = [],
+>(
+	definition: Definition,
+	handler:
+		| IntentHandler<Definition, Middleware>
+		| { middleware?: Middleware; handler: IntentHandler<Definition, Middleware> },
+): Intent<Definition> {
+	let options = typeof handler === "function" ? { handler } : handler;
+	let run = options.handler as (context: IntentContext<IntentParams<Definition>>) => IntentReturn;
+	return {
+		definition,
+		middleware: options.middleware ?? [],
+		handler: async (context) => run(context as IntentContext<IntentParams<Definition>>),
+	};
+}
+
+/** Options for {@link createIntents}. */
+export interface IntentsOptions<Middleware extends readonly AnyIntentMiddleware[]> {
+	/** Runs, in order, before every intent's own middleware and handler. */
+	middleware?: Middleware;
+}
+
+/** Options for {@link IntentRunner.listen} and {@link IntentRunner.invoke}. */
+export interface IntentRunOptions {
+	/** Stops listening, or aborts an invoked run, when it aborts. */
+	signal?: AbortSignal;
+}
+
+/** Answers the runs of one catalog's intents. */
+export interface IntentRunner<
+	Catalog extends Record<string, IntentDefinition>,
+	Entries extends ContextEntries,
+> {
+	/** Carries the runner's context type to {@link IntentRunnerContext}. */
+	readonly [PUBLISHES]?: Entries;
+	/** Answers runs of `definition`, a member of the catalog, with `intent`; a later map replaces it. */
+	map<Definition extends Catalog[keyof Catalog]>(
+		definition: Definition,
+		intent: Intent<Definition>,
+	): IntentRunner<Catalog, Entries>;
+	/**
+	 * Answers every `intent` event until `signal` aborts. A run of an intent nothing is mapped
+	 * to fails right away, and other `on("intent")` listeners still see every run.
+	 */
+	listen(options?: IntentRunOptions): void;
+	/** Runs `definition` with `params` the way a Shortcuts run would, for tests and the app itself. */
+	invoke<Definition extends Catalog[keyof Catalog]>(
+		definition: Definition,
+		params: IntentParams<Definition>,
+		options?: IntentRunOptions,
+	): Promise<IntentOutcome>;
+}
+
+/** The context a runner's handlers receive, for {@link IntentTypes}. */
+export type IntentRunnerContext<Runner> =
+	Runner extends IntentRunner<Record<string, IntentDefinition>, infer Entries>
+		? IntentContext<Record<string, IntentValue>, Entries>
+		: never;
+
+/**
+ * Creates the runner for `catalog`, with `middleware` that runs before every intent.
+ *
+ * @example export const intentRunner = intents.createIntents(intentset, { middleware: [openNotes()] }).map(intentset.addNote, addNote);
+ */
+export function createIntents<
+	const Catalog extends Record<string, IntentDefinition>,
+	const Middleware extends readonly AnyIntentMiddleware[] = [],
+>(
+	catalog: Catalog,
+	options: IntentsOptions<Middleware> = {},
+): IntentRunner<Catalog, Published<Middleware>> {
+	let shared = options.middleware ?? [];
+	let handlers = new Map<string, Intent>();
+
+	/** The catalog key of `definition`, found by identity. */
+	function keyOf(definition: IntentDefinition): string | undefined {
+		return Object.keys(catalog).find((key) => catalog[key] === definition);
+	}
+
+	/** Runs the middleware chain and the handler mapped to `name`. */
+	async function run(
+		name: string,
+		params: Record<string, IntentValue>,
+		signal: AbortSignal,
+	): Promise<IntentOutcome> {
+		let intent = handlers.get(name);
+		if (!intent) return failure(new Error(`No handler is mapped to the intent "${name}".`));
+		let context = createContext(name, params, signal);
+		let chain = [...shared, ...intent.middleware];
+		let step = async (index: number): Promise<IntentOutcome> => {
+			let middleware = chain[index];
+			if (middleware) return middleware(context, async () => step(index + 1));
+			return settle(await wrap(async () => intent.handler(context as IntentContext<never>)));
+		};
+		let outcome = await wrap(async () => step(0));
+		return isFailure(outcome) ? outcome : outcome.data;
+	}
+
+	let runner: IntentRunner<Catalog, Published<Middleware>> = {
+		map(definition, intent) {
+			let key = keyOf(definition);
+			if (key !== undefined) handlers.set(key, intent as unknown as Intent);
+			return runner;
+		},
+		listen({ signal } = {}) {
+			on(
+				"intent",
+				(request) => {
+					let deadline = AbortSignal.timeout(Math.max(0, request.deadline - Date.now()));
+					void run(request.intent, request.parameters, deadline).then(async (outcome) =>
+						answer(request.id, outcome),
+					);
+				},
+				{ signal },
+			);
+		},
+		async invoke(definition, params, { signal = new AbortController().signal } = {}) {
+			let key = keyOf(definition);
+			if (key === undefined) return failure(new Error("The intent is not in this catalog."));
+			return run(key, params as Record<string, IntentValue>, signal);
+		},
+	};
+	return runner;
+}
+
+/** A fresh context for one run; values set on it live only for that run. */
+function createContext(
+	intent: string,
+	params: Record<string, IntentValue>,
+	signal: AbortSignal,
+): IntentContext<Record<string, IntentValue>, ContextEntries> {
+	let values = new Map<object, unknown>();
+	return {
+		intent,
+		params,
+		signal,
+		get: (key) =>
+			(values.has(key)
+				? values.get(key)
+				: (key as { defaultValue?: unknown }).defaultValue) as never,
+		has: (key) => values.has(key),
+		set: (key, value) => {
+			values.set(key, value);
+		},
+	};
+}
+
+/** A handler's return as an outcome: a thrown error, or a failed `Result`, fails the run. */
+function settle(returned: Result<IntentReturn, Error>): IntentOutcome {
+	if (isFailure(returned)) return returned;
+	let value = returned.data;
+	if (typeof value === "object" && value !== null) {
+		return isFailure(value) ? value : success(value.data ?? undefined);
+	}
+	return success(value ?? undefined);
+}
+
+/** Sends `outcome` to the host as the run's reply; a run the host gave up on ignores it. */
+async function answer(id: string, outcome: IntentOutcome): Promise<void> {
+	if (isFailure(outcome)) await call("intents", "reply", { id, error: outcome.error.message });
+	else if (outcome.data === undefined) await call("intents", "reply", { id });
+	else await call("intents", "reply", { id, text: outcome.data });
 }

@@ -1,7 +1,7 @@
 /**
  * The `intents` module and the runner behind the App Intents `sdxc-desktop build`
  * generates from `config.intents`: running one in Shortcuts, Siri or Spotlight emits an
- * `intent` event and waits for the server's `intents.reply`, whose text becomes the result.
+ * `intent` event with its deadline and waits for the server's reply, whose text becomes the result.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -36,11 +36,14 @@ enum IntentRunner {
 
 	static let requests = ServerRequests()
 
-	/// Emits `intent` for `name` with its parameter values and answers the reply's text,
-	/// `""` when the server replied without one. Throws the server's error, or a timeout.
+	/// Emits `intent` for `name` with its parameter values and the moment it stops waiting,
+	/// so the server's handler aborts then too, and answers the reply's text, `""` when the
+	/// server replied without one. Throws the server's error, or a timeout.
 	static func run(_ name: String, _ parameters: [String: Any]) async throws -> String {
+		let deadline = (Date().timeIntervalSince1970 + timeout) * 1000
+		let detail: [String: Any] = ["intent": name, "parameters": parameters, "deadline": deadline]
 		let args: NativeArgs? = await withCheckedContinuation { continuation in
-			requests.send("intent", ["intent": name, "parameters": parameters], timeout: timeout) {
+			requests.send("intent", detail, timeout: timeout) {
 				continuation.resume(returning: $0)
 			}
 		}

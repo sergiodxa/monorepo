@@ -1,19 +1,24 @@
 /**
- * Tests for the `intents` wrapper: the replies it sends Swift, and that `handle()` runs only
- * its intent with the parameters, replies with the handler's text and fails on a throw.
+ * Tests for the `intents` runner: it answers each run with its mapped handler through the
+ * runner's and the intent's middleware, fails runs nothing answers, and aborts at the deadline.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import { isFailure } from "@sdxc/result";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { failure, isFailure, isSuccess, success } from "@sdxc/result";
+import { createContextKey } from "remix/router";
+import { afterEach, describe, expect, expectTypeOf, test, vi } from "vitest";
 
+import type { AppConfig } from "../config.js";
 import type { NativeStub } from "../test.js";
 
 import { sendEvent, stubNative } from "../test.js";
 
-import { fail, handle, reply } from "./intents.js";
+import type { IntentMiddleware } from "./intents.js";
+
+import { on } from "./events.js";
+import { createIntent, createIntents, define } from "./intents.js";
 
 /** The stubs and listeners each test installs, removed after it. */
 const CLEANUP: (NativeStub | { restore(): void })[] = [];
@@ -22,54 +27,175 @@ afterEach(() => {
 	for (let item of CLEANUP.splice(0)) item.restore();
 });
 
+/** A catalog with one intent taking parameters and one taking none. */
+const INTENTSET = define({
+	addNote: {
+		title: "Add Note",
+		parameters: {
+			text: { title: "Text", type: "string" },
+			pinned: { title: "Pinned", type: "boolean", optional: true },
+		},
+		symbol: "note.text.badge.plus",
+	},
+	countNotes: { title: "Count Notes" },
+});
+
+/** A key middleware publishes the note count under. */
+const COUNT = createContextKey<number>();
+
+/** Publishes {@link COUNT} for every run. */
+function counted(count: number): IntentMiddleware<{ key: typeof COUNT; value: number }> {
+	return async (context, next) => {
+		context.set(COUNT, count);
+		return next();
+	};
+}
+
+/** Listens on a runner until the test ends. */
+function listen(runner: { listen(options: { signal: AbortSignal }): void }): void {
+	let controller = new AbortController();
+	runner.listen({ signal: controller.signal });
+	CLEANUP.push({ restore: () => controller.abort() });
+}
+
+/** Sends an `intent` event that has `ms` left before the host gives up. */
+function run(id: string, intent: string, parameters: Record<string, unknown> = {}, ms = 25_000) {
+	sendEvent("intent", { id, intent, parameters, deadline: Date.now() + ms });
+}
+
 describe("intents", () => {
-	test("reply and fail send the run's id with the text or the error", async () => {
-		let native = stubNative({ "intents.reply": {} });
-		CLEANUP.push(native);
-		await reply("i-1", "Added");
-		await reply("i-2");
-		await fail("i-3", "Too long");
-
-		expect(native.calls.map((message) => [message.module, message.args])).toEqual([
-			["intents", { id: "i-1", text: "Added" }],
-			["intents", { id: "i-2" }],
-			["intents", { id: "i-3", error: "Too long" }],
-		]);
+	test("define rejects a symbol macOS does not ship", () => {
+		// @ts-expect-error not an SF Symbol name
+		define({ broken: { title: "Broken", symbol: "note.txt" } });
 	});
 
-	test("reply answers not-found for a run that already timed out", async () => {
-		CLEANUP.push(stubNative({ "intents.reply": { error: { code: "not-found" } } }));
-		let result = await reply("i-1", "Late");
-
-		expect(isFailure(result) && result.error.code).toBe("not-found");
+	test("a catalog is the app config's intents", () => {
+		expectTypeOf(INTENTSET).toExtend<NonNullable<AppConfig["intents"]>>();
 	});
 
-	test("handle hands its intent's parameters to the handler and replies with its text", async () => {
+	test("a handler reads its params typed from the catalog in one context", () => {
+		createIntent(INTENTSET.addNote, ({ params, signal, intent }) => {
+			expectTypeOf(params.text).toEqualTypeOf<string>();
+			expectTypeOf(params.pinned).toEqualTypeOf<boolean | null>();
+			expectTypeOf(signal).toEqualTypeOf<AbortSignal>();
+			expectTypeOf(intent).toEqualTypeOf<string>();
+		});
+	});
+
+	test("the runner replies with the mapped handler's text", async () => {
 		let native = stubNative({ "intents.reply": {} });
 		CLEANUP.push(native);
-		let handler = vi.fn(
-			async (parameters: Record<string, unknown>) => `Added ${String(parameters.text)}`,
-		);
-		CLEANUP.push({ restore: handle("add-note", handler) });
-		sendEvent("intent", { id: "i-1", intent: "search", parameters: {} });
-		sendEvent("intent", { id: "i-2", intent: "add-note", parameters: { text: "Milk" } });
+		let addNote = createIntent(INTENTSET.addNote, async ({ params }) => `Added ${params.text}`);
+		listen(createIntents(INTENTSET).map(INTENTSET.addNote, addNote));
+		run("i-1", "addNote", { text: "Milk", pinned: null });
 
 		await vi.waitFor(() => expect(native.calls).toHaveLength(1));
-		expect(handler).toHaveBeenCalledOnce();
-		expect(native.calls[0]?.args).toEqual({ id: "i-2", text: "Added Milk" });
+		expect(native.calls[0]?.args).toEqual({ id: "i-1", text: "Added Milk" });
 	});
 
-	test("handle fails the run when the handler throws", async () => {
+	test("a failed Result fails the run instead of reporting its message as the result", async () => {
 		let native = stubNative({ "intents.reply": {} });
 		CLEANUP.push(native);
-		CLEANUP.push({
-			restore: handle("add-note", async () => {
-				throw new Error("The note is empty");
-			}),
-		});
-		sendEvent("intent", { id: "i-1", intent: "add-note", parameters: { text: "" } });
+		let addNote = createIntent(INTENTSET.addNote, () => failure(new Error("The note is empty")));
+		listen(createIntents(INTENTSET).map(INTENTSET.addNote, addNote));
+		run("i-1", "addNote", { text: "" });
 
 		await vi.waitFor(() => expect(native.calls).toHaveLength(1));
 		expect(native.calls[0]?.args).toEqual({ id: "i-1", error: "The note is empty" });
+	});
+
+	test("a thrown error fails the run, and an empty result replies without text", async () => {
+		let native = stubNative({ "intents.reply": {} });
+		CLEANUP.push(native);
+		let runner = createIntents(INTENTSET)
+			.map(
+				INTENTSET.addNote,
+				createIntent(INTENTSET.addNote, () => {
+					throw new Error("Disk full");
+				}),
+			)
+			.map(
+				INTENTSET.countNotes,
+				createIntent(INTENTSET.countNotes, () => success(undefined)),
+			);
+		listen(runner);
+		run("i-1", "addNote", { text: "Milk" });
+		run("i-2", "countNotes");
+
+		await vi.waitFor(() => expect(native.calls).toHaveLength(2));
+		expect(native.calls.map((message) => message.args)).toEqual(
+			expect.arrayContaining([{ id: "i-1", error: "Disk full" }, { id: "i-2" }]),
+		);
+	});
+
+	test("a run of an intent nothing is mapped to fails right away", async () => {
+		let native = stubNative({ "intents.reply": {} });
+		CLEANUP.push(native);
+		listen(createIntents(INTENTSET));
+		run("i-1", "countNotes");
+
+		await vi.waitFor(() => expect(native.calls).toHaveLength(1));
+		expect(native.calls[0]?.args).toEqual({
+			id: "i-1",
+			error: 'No handler is mapped to the intent "countNotes".',
+		});
+	});
+
+	test("the runner's then the intent's middleware publish values the handler reads", async () => {
+		let order: string[] = [];
+		let trace =
+			(name: string): IntentMiddleware =>
+			async (_context, next) => {
+				order.push(name);
+				return next();
+			};
+		let countNotes = createIntent(INTENTSET.countNotes, {
+			middleware: [trace("intent"), counted(3)],
+			handler: ({ get }) => {
+				expectTypeOf(get(COUNT)).toEqualTypeOf<number>();
+				return `You have ${get(COUNT)} notes.`;
+			},
+		});
+		let runner = createIntents(INTENTSET, { middleware: [trace("runner")] });
+		runner.map(INTENTSET.countNotes, countNotes);
+		let outcome = await runner.invoke(INTENTSET.countNotes, {});
+
+		expect(order).toEqual(["runner", "intent"]);
+		expect(isSuccess(outcome) && outcome.data).toBe("You have 3 notes.");
+	});
+
+	test("middleware ends a run early with its own outcome", async () => {
+		let handler = vi.fn(() => "Added");
+		let locked: IntentMiddleware = async () => failure(new Error("Unlock your notes first."));
+		let runner = createIntents(INTENTSET, { middleware: [locked] });
+		runner.map(INTENTSET.addNote, createIntent(INTENTSET.addNote, handler));
+		let outcome = await runner.invoke(INTENTSET.addNote, { text: "Milk", pinned: true });
+
+		expect(handler).not.toHaveBeenCalled();
+		expect(isFailure(outcome) && outcome.error.message).toBe("Unlock your notes first.");
+	});
+
+	test("the handler's signal aborts at the host's deadline", async () => {
+		CLEANUP.push(stubNative({ "intents.reply": {} }));
+		let aborted = vi.fn();
+		let addNote = createIntent(INTENTSET.addNote, async ({ signal }) => {
+			signal.addEventListener("abort", aborted);
+			await new Promise((resolve) => setTimeout(resolve, 50));
+			return "Late";
+		});
+		listen(createIntents(INTENTSET).map(INTENTSET.addNote, addNote));
+		run("i-1", "addNote", { text: "Milk" }, 10);
+
+		await vi.waitFor(() => expect(aborted).toHaveBeenCalledOnce());
+	});
+
+	test("other listeners still see every run", async () => {
+		CLEANUP.push(stubNative({ "intents.reply": {} }));
+		let seen = vi.fn();
+		CLEANUP.push({ restore: on("intent", ({ intent }) => seen(intent)) });
+		listen(createIntents(INTENTSET));
+		run("i-1", "countNotes");
+
+		await vi.waitFor(() => expect(seen).toHaveBeenCalledWith("countNotes"));
 	});
 });
