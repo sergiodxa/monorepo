@@ -311,7 +311,7 @@ Each module is its own entry point, `@sdxc/desktop/macos/<module>`, imported as 
 | `vision`        | `detectText`, `detectBarcodes`, `detectFaces`, `classify`, `analyze` (several of them on one read of the image), `liftSubject` (the subject's PNG bytes and where it sits, or `null`): images as a `Uint8Array` or a file path, every call with a `signal`                                                                                                                                                                                  |
 | `weather`       | `current`, `forecast` (by day or hour), `attribution`: WeatherKit in metric units, each answer with the attribution Apple requires                                                                                                                                                                                                                                                                                                          |
 | `widgets`       | `define`, `set`, `get`, `delete`, `placed`: a catalog of widgets, what each shows, and the sizes placed                                                                                                                                                                                                                                                                                                                                     |
-| `windows`       | `open`, `list`, `current`, `focus`, `close`, `setTitle`, `setSize`, `bounds`, `setBounds`, `setPosition`, `center`, `minimize`, `restore`, `toggleFullScreen`, `setAlwaysOnTop`, `setDocumentEdited`, `setRepresentedFile`, `mergeAll`, `tabs`, `find`, `print`, `printToPDF`                                                                                                                                                               |
+| `windows`       | `open`, `get` and `current` answer an `AppWindow` (string `id`; `list` answers every one) with `info`, `navigate`, `reload`, `focus`, `close`, `setTitle`, `bounds`, `setBounds`, `center`, `setMinimized`, `setFullScreen`, `setAlwaysOnTop`, `setEdited`, `setFile`, `tabs`, `mergeAllWindows`, `find`, `print`, `printToPDF` and `on`                                                                                                    |
 
 #### Types
 
@@ -488,15 +488,22 @@ on("command", async ({ command, source, context }) => {
 
 ```typescript
 import * as windows from "@sdxc/desktop/macos/windows";
+import { isSuccess } from "@sdxc/result";
 
 let opened = await windows.open("/notes/42", {
 	titleBar: "hidden",
 	vibrancy: "sidebar",
 	tab: true,
 });
+if (isSuccess(opened)) {
+	let win = opened.data;
+	await win.setEdited(true);
+	win.on("close", () => drafts.discard(42), { once: true });
+	session.set("note-window", win.id); // later: windows.get(id)
+}
 ```
 
-`tab: true` opens beside the calling window as a tab; `window.tabbing` in the config decides whether new windows tab on their own, and `window.newTab` what the tab bar's "+" opens.
+`open` answers an `AppWindow`; its `id` is an opaque string that `windows.get(id)` turns back into a handle, and every call on a closed window's handle fails with `not-found`. `tab: true` opens beside the calling window as a tab and `tab: win` beside that window; `window.tabbing` in the config decides whether new windows tab on their own, and `window.newTab` what the tab bar's "+" opens. `activate: false` opens a window without bringing the app forward.
 
 ## Pattern: Dropping Files On A List
 
@@ -658,7 +665,7 @@ import { on } from "@sdxc/desktop/macos";
 import * as activity from "@sdxc/desktop/macos/activity";
 import * as spotlight from "@sdxc/desktop/macos/spotlight";
 
-await activity.set(windowId, {
+await activity.set(win.id, {
 	type: "com.example.notes.note",
 	title: note.title,
 	path: `/notes/${note.id}`,
