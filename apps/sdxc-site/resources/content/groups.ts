@@ -144,6 +144,7 @@ export const PACKAGE_GROUPS: PackageGroupDefinition[] = [
 			"ui",
 			"u",
 			"color",
+			"desktop",
 			"icons",
 			"i18n",
 			"messageformat",
