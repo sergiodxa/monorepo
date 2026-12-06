@@ -194,19 +194,24 @@ export default defineApp({
 });
 ```
 
-`audio.record()` answers the recording's id and path, `audio.stop(id)` answers the file and its
-length, and `speech.transcribe(path)` answers the words, recognized on the Mac whenever it has the
-language's model:
+`audio.record()` answers the running recording, its `stop()` answers the file and its length,
+and `speech.transcribe(path, { signal })` answers the words, recognized on the Mac whenever it
+has the language's model. Pass the request's signal, so a user who leaves the page stops the
+transcription too:
 
 ```typescript {% title="app/services/voice-memo.ts" %}
-import * as audio from "@sdxc/desktop/macos/audio";
+import type { ActiveRecording } from "@sdxc/desktop/macos/audio";
+
 import * as speech from "@sdxc/desktop/macos/speech";
 import { isFailure } from "@sdxc/result";
 
-export async function finishMemo(id: string): Promise<string | null> {
-	let recording = await audio.stop(id);
+export async function finishMemo(
+	memo: ActiveRecording,
+	signal: AbortSignal,
+): Promise<string | null> {
+	let recording = await memo.stop();
 	if (isFailure(recording)) return null;
-	let transcript = await speech.transcribe(recording.data.path);
+	let transcript = await speech.transcribe(recording.data.path, { signal });
 	return isFailure(transcript) ? null : transcript.data.text;
 }
 ```
