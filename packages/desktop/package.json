@@ -26,7 +26,6 @@
 		"./macos/dock": "./src/macos/dock.ts",
 		"./macos/env": "./src/macos/env.ts",
 		"./macos/files": "./src/macos/files.ts",
-		"./macos/http": "./src/macos/http.ts",
 		"./macos/intents": "./src/macos/intents.ts",
 		"./macos/keychain": "./src/macos/keychain.ts",
 		"./macos/language": "./src/macos/language.ts",
@@ -67,7 +66,6 @@
 	},
 	"dependencies": {
 		"@sdxc/cli": "workspace:*",
-		"@sdxc/data-table-d1": "workspace:*",
 		"@sdxc/duration": "workspace:*",
 		"@sdxc/result": "workspace:*",
 		"@sdxc/uuid": "workspace:*",
