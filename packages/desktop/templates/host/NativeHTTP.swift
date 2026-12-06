@@ -1,6 +1,6 @@
 /**
- * The `http` module: outbound HTTP through URLSession, so route handlers reach any server
- * with no CORS and the headers they set. The head answers the call; body chunks are pushed to
+ * The `http` module behind the server view's `fetch()`: outbound HTTP through URLSession, so
+ * route handlers reach any server with no CORS and the headers they set. The head answers the call; body chunks are pushed to
  * the calling view one at a time, each awaiting the view's acknowledgement before the next.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -46,7 +46,8 @@ private final class HTTPExchange {
 	var pending = Data()
 	var pushing = false
 	var finished = false
-	var failure: String?
+	/// Why the body broke, as the code and message TypeScript reads.
+	var failure: (code: String, message: String)?
 
 	init(
 		key: String,
@@ -171,7 +172,6 @@ final class HTTPModule: NativeModule {
 		var request = URLRequest(url: url)
 		request.httpMethod = args.string("method") ?? "GET"
 		request.httpShouldHandleCookies = false
-		if let timeout = args.number("timeout"), timeout > 0 { request.timeoutInterval = timeout / 1000 }
 		var ownCookie = false
 		for pair in (args["headers"] as? [[String]]) ?? [] where pair.count == 2 {
 			let field = pair[0].lowercased()
@@ -309,25 +309,30 @@ final class HTTPModule: NativeModule {
 			return
 		}
 		exchange.finished = true
-		if let error { exchange.failure = error.localizedDescription }
+		if let error { exchange.failure = Self.failure(for: error) }
 		push(exchange)
 	}
 
-	/// The error a request that ended before its head answers, by the stable codes TypeScript reads.
+	/// The error a request that ended before its head answers.
 	private static func reply(for error: Error?) -> NativeReply {
-		guard let error = error as? URLError else {
-			return .error(code: "failed", message: error?.localizedDescription ?? "The request ended without a response.")
-		}
+		guard let error else { return .error(code: "failed", message: "The request ended without a response.") }
+		let failure = failure(for: error)
+		return .error(code: failure.code, message: failure.message)
+	}
+
+	/// The stable code TypeScript reads for a failed task, before or after its head.
+	private static func failure(for error: Error) -> (code: String, message: String) {
+		let message = error.localizedDescription
+		guard let error = error as? URLError else { return ("failed", message) }
 		switch error.code {
-		case .timedOut: return .error(code: "timeout", message: error.localizedDescription)
-		case .cancelled: return .error(code: "cancelled", message: error.localizedDescription)
-		case .notConnectedToInternet, .networkConnectionLost:
-			return .error(code: "offline", message: error.localizedDescription)
+		case .timedOut: return ("timeout", message)
+		case .cancelled: return ("cancelled", message)
+		case .notConnectedToInternet, .networkConnectionLost: return ("offline", message)
 		case .serverCertificateUntrusted, .serverCertificateHasBadDate, .serverCertificateHasUnknownRoot,
 			.serverCertificateNotYetValid, .clientCertificateRejected, .clientCertificateRequired,
 			.secureConnectionFailed:
-			return .error(code: "tls", message: error.localizedDescription)
-		default: return .error(code: "failed", message: error.localizedDescription)
+			return ("tls", message)
+		default: return ("failed", message)
 		}
 	}
 
@@ -343,7 +348,7 @@ final class HTTPModule: NativeModule {
 			exchange.pending = Data(exchange.pending.dropFirst(size))
 			if backlog.remove(size, task: exchange.task.taskIdentifier) { exchange.task.resume() }
 		} else if exchange.finished {
-			event = exchange.failure.map { ["error": $0] } ?? ["end": true]
+			event = exchange.failure.map { ["error": $0.message, "code": $0.code] } ?? ["end": true]
 			forget(exchange)
 		} else {
 			return
