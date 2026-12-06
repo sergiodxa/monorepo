@@ -254,7 +254,6 @@ Calls `listener` with each event of `type` and returns a function that stops it.
 | `shazam`         | A song recognized between `shazam.listen()` and `shazam.stop()`                                               |
 | `ai`             | A piece of a streamed answer, then its end, by request id                                                     |
 | `audio`          | A recording's level while `levels` is on, and the end of every recording                                      |
-| `process-output` | A chunk of a spawned process's `stdout` or `stderr`, then its `exit`, always last                             |
 | `net-connection` | A client connected to a `net.listen()` server, as a new connection id                                         |
 | `net-data`       | Bytes that arrived on a `net` connection                                                                      |
 | `net-message`    | A datagram that arrived on a `net.bind()` UDP port, with its sender                                           |
@@ -296,7 +295,7 @@ Each module is its own entry point, `@sdxc/desktop/macos/<module>`, imported as 
 | `pdf`           | `info`, `text`, `render` (base64 PNG), `merge`                                                                                                                                                                                                                                |
 | `permissions`   | `status`, `request`, `openSettings`, for the declared kinds plus `notifications`, `screenRecording`, `accessibility` and `fullDiskAccess`                                                                                                                                     |
 | `power`         | `preventSleep`, `allowSleep`, `state` (battery, thermal state, idle time, screen lock)                                                                                                                                                                                        |
-| `process`       | `run`, `spawn`, `write`, `end`, `kill`, `which`: executables with arguments as an array, never through a shell; a sandboxed app runs only executables inside its bundle                                                                                                       |
+| `process`       | `run`, `spawn`, `which`: executables with arguments as an array, never through a shell; `spawn` answers a subprocess streaming `stdout` and `stderr`; `{ signal }` stops either; a sandboxed app runs only executables inside its bundle                                      |
 | `quick-look`    | `preview`, `close`: files in the Quick Look panel                                                                                                                                                                                                                             |
 | `screen`        | `displays`, `cursor`                                                                                                                                                                                                                                                          |
 | `services`      | `handle`, `reply`, `fail`: answering the declared services                                                                                                                                                                                                                    |
@@ -708,15 +707,12 @@ await db.transaction(async (tx) => {
 The server bundle runs in WebKit, so `build` bundles it for the browser: Bun swaps `buffer`, `events`, `path`, `util`, `string_decoder`, `url`, `querystring`, `assert`, `stream`, `punycode` and `timers` for browser implementations, and `process`, `Buffer`, `global` and `setImmediate` exist as globals before the app's code runs. `fs`, `child_process`, `net` and `os` bundle as empty or partial stand-ins; reach for the native modules instead: `files`, `process`, `net`, `os` and `env`. `worker_threads`, `cluster` and an `http` server have no equivalent; the router is the server.
 
 ```typescript
-import { on } from "@sdxc/desktop/macos";
 import * as process from "@sdxc/desktop/macos/process";
 
 let result = await process.run("git", ["log", "-1", "--format=%s"], { cwd: "~/Code/app" });
 
-let id = await process.spawn("/usr/bin/tail", ["-f", "/tmp/build.log"]);
-on("process-output", (output) => {
-	if (isSuccess(id) && output.id === id.data && output.type === "stdout") append(output.data);
-});
+let tail = await process.spawn("/usr/bin/tail", ["-f", "/tmp/build.log"], { signal });
+if (isSuccess(tail)) for await (let chunk of tail.data.stdout) append(chunk);
 ```
 
 `async_hooks` resolves to a working `AsyncLocalStorage` and `AsyncResource` (see [Pattern: Request Context With AsyncLocalStorage](#pattern-request-context-with-asynclocalstorage)). `process.env` holds only what the build defined; read the launch environment with `env.get()`. A sandboxed build runs only executables it ships inside its bundle (sign each with the `com.apple.security.inherit` entitlement); `process.run` answers `unsupported` for anything else, and `os.info().sandboxed` tells which build is running.
