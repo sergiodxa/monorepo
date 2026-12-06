@@ -116,6 +116,10 @@ contact or event arrives as plain JSON a page can render. `speech.say()` reads a
 system voices and needs no permission; aborting its `signal` cuts the reading off, and a `speech`
 event names each word as it is read, so a page can highlight along.
 
+`location.current()` waits up to `timeout` milliseconds for a fix. A `maximumAge` lets it answer
+a fix macOS already holds that is at most that many milliseconds old, and with `timeout: 0` that
+held fix is the only answer it gives, failing with `timeout` at once when there is none.
+
 > [!NOTE]
 > Location fails with `disabled` while Location Services is off for the whole Mac, and with
 > `timeout` when no fix arrives in time. Tell the user which one happened on the page, since only
