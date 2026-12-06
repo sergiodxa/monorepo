@@ -42,7 +42,7 @@ export interface SpotlightIndexOptions {
 	 * How long each item stays findable after it is set; Spotlight drops it then.
 	 * Items stay until deleted when this is left out.
 	 */
-	expires?: DurationInput;
+	expiresIn?: DurationInput;
 }
 
 /** One domain's records in Spotlight. Every call fails with `unsupported` where indexing is off. */
@@ -67,12 +67,12 @@ export interface SpotlightIndex {
 /**
  * Answers the index for `domain`. Creating one is free; the calls reach Spotlight.
  *
- * @example let search = spotlight.createIndex({ domain: "notes", expires: "90 days" });
+ * @example let search = spotlight.createIndex({ domain: "notes", expiresIn: "90 days" });
  * @example await search.replace(notes.map((note) => ({ id: `note-${note.id}`, title: note.title, path: `/notes/${note.id}` })));
  */
 export function createIndex(options: SpotlightIndexOptions): SpotlightIndex {
 	let { domain } = options;
-	let expiresIn = options.expires === undefined ? undefined : toMs(options.expires);
+	let expiresIn = options.expiresIn === undefined ? undefined : toMs(options.expiresIn);
 	return {
 		domain,
 		set: (items) => call("spotlight", "set", { domain, items: items.map(encode), expiresIn }),

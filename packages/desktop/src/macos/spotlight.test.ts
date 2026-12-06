@@ -62,10 +62,10 @@ describe("spotlight", () => {
 		]);
 	});
 
-	test("expires sends the duration in milliseconds with set and replace", async () => {
+	test("expiresIn sends the duration in milliseconds with set and replace", async () => {
 		let native = stubNative({ "spotlight.set": {}, "spotlight.replace": {} });
 		STUB.native = native;
-		let search = spotlight.createIndex({ domain: "notes", expires: "2 days" });
+		let search = spotlight.createIndex({ domain: "notes", expiresIn: "2 days" });
 		await search.set([]);
 		await search.replace([]);
 
