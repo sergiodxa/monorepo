@@ -433,7 +433,7 @@ router.map(
 );
 ```
 
-The host keeps each pass under its `scope` (the reason when none is given) for the whole app, so every window and the server share it, and only a check with the same scope reuses it. A pass that allowed the password satisfies only checks that allow it too. A failed check answers 401 unless `onFailure(context, error)` returns another response, such as a redirect home with a notice; the error's code is `cancelled`, `locked` (the sensor is locked and the password is not allowed), `unavailable` or `failed`.
+The host keeps each pass under its `scope` (the reason when none is given) for the whole app, so every window and the server share it, and only a check with the same scope reuses it. A pass that allowed the password satisfies only checks that allow it too. A failed check answers 401 unless `onFailure(context, error)` returns another response, such as a redirect home with a notice; the error's code is `cancelled` (the user dismissed the prompt), `locked` (the sensor is locked and the password is not allowed), `unavailable` or `failed`. A request that goes away mid-check skips `onFailure`, and `verify` itself fails with `aborted` when its `signal` fires.
 
 `verifiedAt(scope)` answers when a scope last passed as a `Date`, and `forget()` drops every pass, for a Lock menu item, or one scope's with `forget(scope)`. `hasChanged()` answers whether the enrolled fingers or face changed since the last pass; a change also makes every check prompt again. `sensor()` answers `"touchID"`, `"opticID"` or `null`, for a button's label.
 
