@@ -1,6 +1,6 @@
 /**
- * One note on its own: the page a note's window shows, with its Copy button and a
- * link to the rest of the notes.
+ * One note on its own: the page a note's window shows, with its Copy and Share buttons
+ * and a link to the rest of the notes.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -38,6 +38,11 @@ export default function NoteView(handle: Handle<NoteView.Props>) {
 						<input type="hidden" name="index" value={String(note.index)} />
 						<Button type="submit" size="sm">
 							Copy
+						</Button>
+					</form>
+					<form method="post" action={routes.noteShare.href({ index: String(note.index) })}>
+						<Button type="submit" size="sm">
+							Share…
 						</Button>
 					</form>
 					<Link href={routes.home.index.href()}>All notes</Link>

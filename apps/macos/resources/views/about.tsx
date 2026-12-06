@@ -60,6 +60,19 @@ function describe(status: SystemStatus): string {
 	return `${info.name} ${info.version} (${info.build}) on macOS ${info.systemVersion}, ${info.architecture}.`;
 }
 
+/** The Mac's power source, thermal state and displays, or a sentence when macOS did not answer. */
+function describeMac(status: SystemStatus): string {
+	let { displays, power } = status;
+	if (power === null || displays === null) return "macOS did not report the power or displays.";
+	let source = power.onBattery
+		? `On battery${power.batteryLevel === null ? "" : ` at ${Math.round(power.batteryLevel * 100)}%`}`
+		: "On power adapter";
+	let screens = displays.map(
+		(display) => `${display.name} ${display.frame.width}×${display.frame.height}`,
+	);
+	return `${source}, thermal state ${power.thermal}, idle ${Math.round(power.idleSeconds)}s. ${screens.join(", ")}.`;
+}
+
 /** Renders the details, then each control, under the last notice. */
 export default function AboutView(handle: Handle<AboutView.Props>) {
 	return () => {
@@ -74,6 +87,7 @@ export default function AboutView(handle: Handle<AboutView.Props>) {
 						view, and the request never left the process.
 					</p>
 					<Text>{describe(status)}</Text>
+					<Text>{describeMac(status)}</Text>
 				</div>
 				<NoticeCallout notice={notice} />
 				<Control label={`Appearance: ${status.appearance ?? "unknown"}`} intent="appearance">
@@ -90,6 +104,11 @@ export default function AboutView(handle: Handle<AboutView.Props>) {
 				<Control label={`Open at login: ${login ? "on" : "off"}`} intent="login-item">
 					<Button type="submit" name="value" value={login ? "off" : "on"} size="sm">
 						{login ? "Don’t open at login" : "Open at login"}
+					</Button>
+				</Control>
+				<Control label={`Keep the Mac awake: ${status.awake ? "on" : "off"}`} intent="awake">
+					<Button type="submit" name="value" value={status.awake ? "off" : "on"} size="sm">
+						{status.awake ? "Let the Mac sleep" : "Keep the Mac awake"}
 					</Button>
 				</Control>
 				<Control label="Updates" intent="check-updates">

@@ -1,7 +1,7 @@
 /**
- * The app's own place in macOS, for the About page: its version and the Mac it runs on,
- * light or dark appearance, launch at login, its data folder, and updates. Each control
- * answers a notice saying what changed or why macOS refused.
+ * The app's own place in macOS, for the About page: its version, the Mac's power and
+ * displays, appearance, launch at login, keeping the Mac awake, its data folder and updates.
+ * Each control answers a notice saying what changed or why macOS refused.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,7 +9,7 @@
 
 import type { Session } from "remix/session";
 
-import { app, shell, updates } from "@sdxc/desktop/native";
+import { app, power, screen, shell, updates } from "@sdxc/desktop/native";
 import { isFailure, isSuccess } from "@sdxc/result";
 
 import type { Notice } from "~/app/services/notice";
@@ -20,9 +20,16 @@ const REMIX_URL = "https://remix.run";
 /** The session key holding the version an update check found, which shows the Install button. */
 const UPDATE_KEY = "update-version";
 
+/** The power assertion keeping the Mac awake, held by the server so every window sees it. */
+const AWAKE: { id: number | undefined } = { id: undefined };
+
 /** What the About page shows; a part macOS did not answer is `null`. */
 export interface SystemStatus {
 	info: app.AppInfo | null;
+	power: power.PowerState | null;
+	displays: screen.Display[] | null;
+	/** Whether the app is keeping the Mac awake. */
+	awake: boolean;
 	appearance: app.AppearanceSetting | null;
 	loginItem: app.LoginItem | null;
 	dataFolder: string | null;
@@ -32,15 +39,20 @@ export interface SystemStatus {
 
 /** Asks macOS for everything the About page shows, at once. */
 export async function systemStatus(session: Session): Promise<SystemStatus> {
-	let [info, appearance, loginItem, paths] = await Promise.all([
+	let [info, appearance, loginItem, paths, powerState, displays] = await Promise.all([
 		app.info(),
 		app.appearance(),
 		app.loginItem(),
 		app.paths(),
+		power.state(),
+		screen.displays(),
 	]);
 	let update = session.get(UPDATE_KEY);
 	return {
 		info: isSuccess(info) ? info.data : null,
+		power: isSuccess(powerState) ? powerState.data : null,
+		displays: isSuccess(displays) ? displays.data : null,
+		awake: AWAKE.id !== undefined,
 		appearance: isSuccess(appearance) ? appearance.data.setting : null,
 		loginItem: isSuccess(loginItem) ? loginItem.data : null,
 		dataFolder: isSuccess(paths) ? paths.data.data : null,
@@ -95,6 +107,20 @@ async function installUpdate(session: Session): Promise<Notice> {
 		: { kind: "tip", title: "Installing the update" };
 }
 
+/** Keeps the display awake until turned off again, or lets the Mac sleep as usual. */
+async function setAwake(on: boolean): Promise<Notice> {
+	if (!on) {
+		if (AWAKE.id !== undefined) await power.allowSleep(AWAKE.id);
+		AWAKE.id = undefined;
+		return { kind: "tip", title: "The Mac sleeps as usual" };
+	}
+	if (AWAKE.id !== undefined) return { kind: "tip", title: "Notes is keeping the Mac awake" };
+	let held = await power.preventSleep("display", "Notes is keeping the Mac awake");
+	if (isFailure(held)) return refused("The Mac may still sleep", held.error);
+	AWAKE.id = held.data;
+	return { kind: "tip", title: "Notes is keeping the Mac awake" };
+}
+
 /** Opens the folder the app keeps its data in, in Finder. */
 async function openDataFolder(): Promise<Notice | undefined> {
 	let paths = await app.paths();
@@ -119,6 +145,7 @@ async function relaunch(): Promise<Notice | undefined> {
 const INTENTS: Record<string, (value: string, session: Session) => Promise<Notice | undefined>> = {
 	appearance: (value) => setAppearance(value),
 	"login-item": (value) => setLoginItem(value === "on"),
+	awake: (value) => setAwake(value === "on"),
 	"check-updates": (_value, session) => checkForUpdates(session),
 	"install-update": (_value, session) => installUpdate(session),
 	"data-folder": () => openDataFolder(),

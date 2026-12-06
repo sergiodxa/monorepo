@@ -7,12 +7,24 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { clipboard, dock, menu, notifications, settings, widgets } from "@sdxc/desktop/native";
+import type { NativeError } from "@sdxc/desktop/native";
+import type { Result } from "@sdxc/result";
+
+import {
+	clipboard,
+	dock,
+	menu,
+	notifications,
+	settings,
+	widgets,
+	windows,
+} from "@sdxc/desktop/native";
 import { isSuccess } from "@sdxc/result";
 
 import type { Note } from "~/app/models/notes";
 
 import app from "~/config/app";
+import routes from "~/routes/web";
 
 /** Every setting's value, typed from the app's declaration. */
 type Settings = settings.SettingValues<settings.SettingsOf<typeof app>>;
@@ -80,4 +92,20 @@ export async function notifySaved(body: string): Promise<void> {
 	let { notify } = await currentSettings();
 	if (!notify || !(await mayNotify())) return;
 	await notifications.show({ title: "Note saved", body, data: { path: "/" } });
+}
+
+/** The longest window title, so a long note does not stretch the title bar. */
+const TITLE_LENGTH = 40;
+
+/** Opens the note stored at `index` in a window of its own, titled with the note's start. */
+export async function openNoteWindow(
+	note: Note,
+	index: number,
+): Promise<Result<number, NativeError>> {
+	let title = note.body.length > TITLE_LENGTH ? `${note.body.slice(0, TITLE_LENGTH)}…` : note.body;
+	return windows.open(routes.note.href({ index: String(index) }), {
+		title,
+		width: 440,
+		height: 320,
+	});
 }

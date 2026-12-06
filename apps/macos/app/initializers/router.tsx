@@ -89,6 +89,10 @@ export function createWebRouter({ storage = createMemoryStorage(), database }: W
 		lazy(() => import("~/app/http/controllers/note-window")),
 	);
 	router.map(
+		routes.noteShare,
+		lazy(() => import("~/app/http/controllers/note-share")),
+	);
+	router.map(
 		routes.windows,
 		lazy(() => import("~/app/http/controllers/windows")),
 	);

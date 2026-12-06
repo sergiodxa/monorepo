@@ -31,6 +31,8 @@ export default route({
 	note: get("/notes/:index"),
 	/** POST opens the note at `:index` in a new window. */
 	noteWindow: post("/notes/:index/window"),
+	/** POST shows the share picker for the note at `:index`, then comes back to its page. */
+	noteShare: post("/notes/:index/share"),
 	/** Every open window, with buttons to focus, close or fill the screen with each. */
 	windows: get("/windows"),
 	/** POST focuses, closes or toggles full screen for the window `:id`. */

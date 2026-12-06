@@ -1,7 +1,8 @@
 /**
  * The script `bun run smoke` hands the window. It adds a note, checks the confirmation and
  * the hydrated counter, checks the dock, widget, settings and clipboard through the native
- * modules, opens About, checks the keychain, a second window and an outside link, and quits.
+ * modules, opens About, checks the keychain, a second window's placement, find in page,
+ * power and displays, an outside link, and quits.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -131,8 +132,10 @@ async function checkWindows() {
 			Array.isArray(open) && open.some((window) => window.id === id && window.path === "/notes/0")
 		);
 	});
+	let placed = await placeWindow(id);
 	await native("windows", "close", { id });
 	if (!listed) return "fail: the second window is not listed";
+	if (placed !== null) return placed;
 	let closed = await until(async () => {
 		let open = await native("windows", "list");
 		return Array.isArray(open) && !open.some((window) => window.id === id);
@@ -140,11 +143,39 @@ async function checkWindows() {
 	return closed ? null : "fail: the second window did not close";
 }
 
+/** The second window moves and resizes where it is told, and Center keeps its size. */
+async function placeWindow(id) {
+	let moved = await native("windows", "setBounds", { id, x: 120, y: 140, width: 520, height: 400 });
+	if (typeof moved === "string") return `fail: setBounds refused (${moved})`;
+	let bounds = await native("windows", "bounds", { id });
+	if (bounds?.x !== 120 || bounds?.y !== 140 || bounds?.width !== 520)
+		return `fail: the window sits at ${JSON.stringify(bounds)}`;
+	await native("windows", "center", { id });
+	let centered = await native("windows", "bounds", { id });
+	return centered?.width === 520 ? null : `fail: Center resized the window to ${centered?.width}`;
+}
+
+/** Find in page matches the About text and misses a word the page lacks; power and displays answer. */
+async function checkSystem() {
+	let [main] = (await native("windows", "list")).filter((window) => window.main);
+	let found = await native("windows", "find", { id: main.id, text: "WebKit" });
+	if (found?.matchFound !== true)
+		return `fail: find missed the page text (${JSON.stringify(found)})`;
+	let missing = await native("windows", "find", { id: main.id, text: "zebra-not-here" });
+	if (missing?.matchFound !== false) return "fail: find matched a missing word";
+	let power = await native("power", "state");
+	if (typeof power?.thermal !== "string") return `fail: no power state (${power})`;
+	let displays = await native("screen", "displays");
+	if (!Array.isArray(displays) || !displays.some((display) => display.main))
+		return `fail: no main display (${JSON.stringify(displays)})`;
+	return null;
+}
+
 /** About: the page rendered with the app's details, the keychain and a second window work, and a link off the app leaves the window where it is. */
 async function checkAbout() {
 	if (!document.body.innerText.includes("another WebKit view")) return "fail: about";
 	if (!document.body.innerText.includes("Notes 0.1.0")) return "fail: no app details";
-	let failure = (await checkKeychain()) ?? (await checkWindows());
+	let failure = (await checkKeychain()) ?? (await checkWindows()) ?? (await checkSystem());
 	if (failure !== null) return failure;
 	let outside = document.createElement("a");
 	outside.href = "x-sdxc-desktop-smoke:outside";

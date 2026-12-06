@@ -1,7 +1,7 @@
 /**
- * The Notes app as macOS sees it: its window, the commands its menus, dock menu and
- * menu bar item run (new windows and the private note's lock among them), the settings its Settings window shows, and the widget the server
- * fills. `sdxc-desktop build --config` reads it, and the server reads it typed.
+ * The Notes app as macOS sees it: its window, the commands its menus, a note's right-click
+ * menu, the dock and the menu bar item run (Quick Note even from another app), its settings
+ * and widget. `sdxc-desktop build --config` reads it, and the server reads it typed.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -21,6 +21,9 @@ export default defineApp(({ menu }) => ({
 		"copy-latest": { label: "Copy Latest Note", shortcut: "cmd+shift+c" },
 		"new-window": { label: "New Window", shortcut: "cmd+shift+n" },
 		"lock-vault": { label: "Lock Private Note", shortcut: "cmd+l" },
+		"quick-note": { label: "Quick Note", shortcut: "ctrl+option+cmd+n", global: true, href: "/" },
+		"copy-note": { label: "Copy Note" },
+		"open-note-window": { label: "Open in New Window" },
 	},
 	menus: [
 		menu("Notes", (item) => [
@@ -31,10 +34,20 @@ export default defineApp(({ menu }) => ({
 			item.link("Private Note", "/vault", "cmd+shift+p"),
 			item.command("lock-vault"),
 			item.link("Windows", "/windows"),
+			item.role("recent", "Open Recent Export"),
+			item.separator(),
+			item.submenu("Find", (find) => [
+				find.role("find"),
+				find.role("findNext"),
+				find.role("findPrevious"),
+			]),
 			item.separator(),
 			item.link("About Notes", "/about"),
 		]),
 	],
+	contextMenus: {
+		note: (item) => [item.command("copy-note"), item.command("open-note-window")],
+	},
 	dockMenu: (item) => [
 		item.command("new-note"),
 		item.command("new-window"),

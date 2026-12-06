@@ -1,6 +1,6 @@
 /**
- * Every window the app has open, as macOS reports them, each with buttons to bring it
- * forward, fill the screen with it, or close it. The main window cannot be closed here.
+ * Every window the app has open, as macOS reports them, each with buttons to place it,
+ * keep it on top, print it, save it as PDF or close it. The main window cannot be closed here.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,7 +9,7 @@
 import type { windows } from "@sdxc/desktop/native";
 import type { Handle } from "remix/component";
 
-import { hstack, vstack } from "@sdxc/u/layout";
+import { flexWrap, hstack, vstack } from "@sdxc/u/layout";
 import { m, pis } from "@sdxc/u/size";
 import { Button } from "@sdxc/ui/button";
 import { Heading } from "@sdxc/ui/heading";
@@ -40,12 +40,30 @@ function WindowActions(handle: Handle<WindowActions.Props>) {
 		let { window } = handle.props;
 		let action = routes.window.href({ id: String(window.id) });
 		return (
-			<form method="post" action={action} mix={hstack({ gap: 2 })}>
+			<form method="post" action={action} mix={[hstack({ gap: 2 }), flexWrap("wrap")]}>
 				<Button type="submit" name="intent" value="focus" size="sm">
 					Bring forward
 				</Button>
+				<Button type="submit" name="intent" value="center" size="sm">
+					Center
+				</Button>
+				<Button type="submit" name="intent" value="minimize" size="sm">
+					Minimize
+				</Button>
+				<Button type="submit" name="intent" value="on-top" size="sm">
+					Keep on top
+				</Button>
+				<Button type="submit" name="intent" value="not-on-top" size="sm">
+					Stop keeping on top
+				</Button>
 				<Button type="submit" name="intent" value="fullscreen" size="sm">
 					Full screen
+				</Button>
+				<Button type="submit" name="intent" value="print" size="sm">
+					Print…
+				</Button>
+				<Button type="submit" name="intent" value="pdf" size="sm">
+					Save as PDF…
 				</Button>
 				{window.main ? null : (
 					<Button type="submit" name="intent" value="close" size="sm" color="danger">

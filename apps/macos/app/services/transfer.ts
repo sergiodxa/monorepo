@@ -1,7 +1,7 @@
 /**
- * Moving notes between the app and files the user picks: a save panel and a Markdown
- * export, an open panel and an import, a native alert before deleting everything, and
- * Finder showing where the last export went.
+ * Moving notes between the app and files the user picks: a Markdown export or a window as
+ * PDF through a save panel, an import through an open panel, a native alert before deleting
+ * everything, and Finder showing the last export. Saved files join Open Recent.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,7 +9,7 @@
 
 import type { Session } from "remix/session";
 
-import { dialogs, dock, files, shell } from "@sdxc/desktop/native";
+import { app, dialogs, dock, files, shell, windows } from "@sdxc/desktop/native";
 import { isFailure, isSuccess } from "@sdxc/result";
 
 import type { NoteStore } from "~/app/models/notes";
@@ -51,6 +51,7 @@ export async function exportNotes(store: NoteStore, session: Session): Promise<N
 		return { kind: "warning", title: "Export failed", body: written.error.message };
 	}
 	session.set(LAST_EXPORT_KEY, path.data);
+	await app.addRecentDocument(path.data);
 	return {
 		kind: "tip",
 		title: `Exported ${notes.length} ${notes.length === 1 ? "note" : "notes"}`,
@@ -108,4 +109,26 @@ export async function revealExport(session: Session): Promise<void> {
 		return;
 	}
 	await shell.showInFinder([path]);
+}
+
+/**
+ * Asks where to save and writes window `id`'s page there as a paginated PDF. Answers what
+ * to tell the user, or `undefined` when they cancelled the panel.
+ */
+export async function savePDF(id: number): Promise<Notice | undefined> {
+	let path = await dialogs.saveFile({
+		title: "Save as PDF",
+		defaultName: "Notes.pdf",
+		extensions: ["pdf"],
+	});
+	if (isFailure(path)) return { kind: "warning", title: "Saving failed", body: path.error.message };
+	if (path.data === null) return undefined;
+	let pdf = await windows.printToPDF(id);
+	if (isFailure(pdf)) return { kind: "warning", title: "Saving failed", body: pdf.error.message };
+	let written = await files.write(path.data, pdf.data, { atomic: true });
+	if (isFailure(written)) {
+		return { kind: "warning", title: "Saving failed", body: written.error.message };
+	}
+	await app.addRecentDocument(path.data);
+	return { kind: "tip", title: "Saved as PDF", body: `Saved as ${fileName(path.data)}.` };
 }

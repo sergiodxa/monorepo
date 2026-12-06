@@ -63,7 +63,7 @@ namespace NoteList {
 
 /**
  * The notes held so far, each with Copy and Open in window buttons that post its stored
- * index. An empty list says so, instead of an empty box.
+ * index, and the native `note` menu on right-click, told the same index.
  */
 function NoteList(handle: Handle<NoteList.Props>) {
 	return () => {
@@ -72,7 +72,7 @@ function NoteList(handle: Handle<NoteList.Props>) {
 		return (
 			<ul mix={[vstack({ gap: 2, align: "stretch" }), m(0), pis(5), overflowWrap("anywhere")]}>
 				{notes.map((note) => (
-					<li>
+					<li data-desktop-context-menu="note" data-desktop-context={String(note.index)}>
 						<div mix={hstack({ gap: 3, justify: "between", align: "center" })}>
 							<span>{note.body}</span>
 							<div mix={hstack({ gap: 2 })}>

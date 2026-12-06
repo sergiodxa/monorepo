@@ -1,7 +1,7 @@
 /**
- * The routes that reach macOS beyond the notes list: the Touch ID vault over the keychain,
- * notes in their own windows, the Windows page, export, import, Delete all and the About
- * controls. Every native call is stubbed, so each test states what macOS answers.
+ * The routes that reach macOS beyond the notes list: the Touch ID vault, notes in their own
+ * windows and the share picker, the Windows page with print and PDF, export, import, Delete
+ * all and the About controls. Every native call is stubbed, so each test states the answers.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -153,6 +153,63 @@ describe("windows", () => {
 		});
 	});
 
+	test("Share offers the note's text to the share picker", async () => {
+		let calls = native({ "shell.share": { value: { service: "Messages" } } });
+		let app = await browser();
+		await app.post("/", { body: "Share me" });
+		let response = await app.post("/notes/0/share");
+
+		expect(response.headers.get("location")).toContain("/notes/0");
+		expect(calls.calls).toContainEqual({
+			module: "shell",
+			method: "share",
+			args: { content: { text: "Share me" }, anchor: {} },
+		});
+	});
+
+	test("Save as PDF writes the window's page where the save panel says", async () => {
+		let calls = native({
+			"dialogs.saveFile": { value: "/Users/me/Desktop/Notes.pdf" },
+			"windows.printToPDF": { value: "JVBERi0=" },
+			"files.write": { value: null },
+			"app.addRecentDocument": { value: null },
+		});
+		let app = await browser();
+		await app.post("/windows/1", { intent: "pdf" });
+
+		expect(calls.calls).toContainEqual(
+			expect.objectContaining({
+				module: "files",
+				method: "write",
+				args: expect.objectContaining({ path: "/Users/me/Desktop/Notes.pdf", data: "JVBERi0=" }),
+			}),
+		);
+		expect(calls.calls).toContainEqual({
+			module: "app",
+			method: "addRecentDocument",
+			args: { path: "/Users/me/Desktop/Notes.pdf" },
+		});
+		expect(await app.get("/windows")).toContain("Saved as PDF");
+	});
+
+	test("Keep on top and Center reach the window, and a refusal says why", async () => {
+		let calls = native({
+			"windows.setAlwaysOnTop": { value: null },
+			"windows.center": { error: { code: "not-found", message: "No window 4." } },
+			"windows.list": { value: [] },
+		});
+		let app = await browser();
+		await app.post("/windows/4", { intent: "on-top" });
+		expect(calls.calls).toContainEqual({
+			module: "windows",
+			method: "setAlwaysOnTop",
+			args: { id: 4, on: true },
+		});
+
+		await app.post("/windows/4", { intent: "center" });
+		expect(await app.get("/windows")).toContain("No window 4.");
+	});
+
 	test("the Windows page lists each window and its buttons post the intent", async () => {
 		let calls = native({
 			"windows.list": {
@@ -264,6 +321,48 @@ describe("about", () => {
 			args: { setting: "dark" },
 		});
 		expect(await app.get("/about")).toContain("Appearance: dark");
+	});
+
+	test("shows the power and displays, and keeps the Mac awake until turned off", async () => {
+		let calls = native({
+			"power.state": {
+				value: {
+					onBattery: true,
+					batteryLevel: 0.8,
+					charging: false,
+					thermal: "nominal",
+					lowPowerMode: false,
+					idleSeconds: 3,
+					locked: false,
+				},
+			},
+			"screen.displays": {
+				value: [
+					{
+						id: 1,
+						name: "Built-in Retina Display",
+						frame: { x: 0, y: 0, width: 1512, height: 982 },
+						visibleFrame: { x: 0, y: 32, width: 1512, height: 950 },
+						scale: 2,
+						main: true,
+						refreshRate: 120,
+					},
+				],
+			},
+			"power.preventSleep": { value: 42 },
+			"power.allowSleep": { value: null },
+		});
+		let app = await browser();
+		let html = await app.get("/about");
+		await app.post("/system", { intent: "awake", value: "on" });
+		let awake = await app.get("/about");
+		await app.post("/system", { intent: "awake", value: "off" });
+
+		expect(html).toContain("On battery at 80%");
+		expect(html).toContain("Built-in Retina Display 1512×982");
+		expect(awake).toContain("Keep the Mac awake: on");
+		expect(calls.calls).toContainEqual({ module: "power", method: "allowSleep", args: { id: 42 } });
+		expect(await app.get("/about")).toContain("Keep the Mac awake: off");
 	});
 
 	test("an update check without a feed says why", async () => {
