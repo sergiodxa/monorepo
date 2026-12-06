@@ -7,7 +7,18 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { column as c, Database, table } from "remix/data-table";
+import {
+	between,
+	column as c,
+	Database,
+	eq,
+	ilike,
+	inList,
+	isNull,
+	or,
+	query,
+	table,
+} from "remix/data-table";
 import { afterEach, describe, expect, test } from "vitest";
 
 import type { NativeStub } from "./test.js";
@@ -27,13 +38,19 @@ const NOTES = table({
 	},
 });
 
-/** The migration that creates {@link NOTES}. */
+/** Tags on a note, to join against {@link NOTES}. */
+const TAGS = table({
+	name: "tags",
+	columns: { id: c.integer().primaryKey(), note_id: c.integer(), name: c.text() },
+});
+
+/** The migration that creates {@link NOTES} and {@link TAGS}. */
 const MIGRATIONS = [
 	{
 		id: "20261206000000",
 		name: "create_notes",
-		up: "create table notes (id integer primary key, body text not null unique, pinned integer not null default 0, meta text);",
-		down: "drop table notes;",
+		up: "create table notes (id integer primary key, body text not null unique, pinned integer not null default 0, meta text); create table tags (id integer primary key, note_id integer, name text);",
+		down: "drop table tags; drop table notes;",
 	},
 ];
 
@@ -164,5 +181,112 @@ describe("createSqliteDatabaseAdapter", () => {
 
 		let tables = await db.exec("select name from sqlite_master where name = 'a'");
 		expect(tables.rows).toEqual([]);
+	});
+
+	test("filters with in, ilike, between, null and or", async () => {
+		let db = await migrated();
+		await db.createMany(NOTES, [
+			{ id: 1, body: "Alpha", pinned: false, meta: null },
+			{ id: 2, body: "beta", pinned: true, meta: { n: 2 } },
+			{ id: 3, body: "Gamma", pinned: false, meta: { n: 3 } },
+		]);
+
+		let notes = () => db.query(NOTES).orderBy("id", "asc");
+		let ids = (rows: { id: number }[]) => rows.map((row) => row.id);
+
+		expect(
+			ids(
+				await notes()
+					.where(inList("id", [1, 3]))
+					.all(),
+			),
+		).toEqual([1, 3]);
+		expect(ids(await notes().where(ilike("body", "ALP%")).all())).toEqual([1]);
+		expect(
+			ids(
+				await notes()
+					.where(between("id", 2, 3))
+					.all(),
+			),
+		).toEqual([2, 3]);
+		expect(ids(await notes().where(isNull("meta")).all())).toEqual([1]);
+		expect(
+			ids(
+				await notes()
+					.where(or(eq("id", 1), eq("pinned", true)))
+					.all(),
+			),
+		).toEqual([1, 2]);
+		expect(ids(await notes().where(inList("id", [])).all())).toEqual([]);
+	});
+
+	test("joins another table", async () => {
+		let db = await migrated();
+		await db.create(NOTES, { id: 1, body: "tagged", pinned: false, meta: null });
+		await db.create(TAGS, { id: 10, note_id: 1, name: "work" });
+
+		let joined = await db.exec(
+			query(TAGS)
+				.join(NOTES, eq(TAGS.note_id, NOTES.id))
+				.select({ tag: TAGS.name, body: NOTES.body }),
+		);
+
+		expect(joined).toEqual([{ tag: "work", body: "tagged" }]);
+	});
+
+	test("upserts on the primary key and returns the decoded row", async () => {
+		let db = await migrated();
+		await db.create(NOTES, { id: 1, body: "draft", pinned: false, meta: null });
+
+		let result = await db
+			.query(NOTES)
+			.upsert(
+				{ id: 1, body: "final", pinned: true, meta: { done: true } },
+				{ returning: ["id", "pinned", "meta"] },
+			);
+
+		expect(result).toMatchObject({
+			affectedRows: 1,
+			insertId: 1,
+			row: { id: 1, pinned: true, meta: { done: true } },
+		});
+	});
+
+	test("inserts many rows and reports the last id", async () => {
+		let db = await migrated();
+		let result = await db.query(NOTES).insertMany([
+			{ body: "one", pinned: false, meta: null },
+			{ body: "two", pinned: false, meta: null },
+		]);
+
+		expect(result).toMatchObject({ affectedRows: 2, insertId: 2 });
+		expect(await db.query(NOTES).where({ pinned: false }).count()).toBe(2);
+		expect(await db.query(NOTES).where({ body: "three" }).exists()).toBe(false);
+	});
+
+	test("checks tables and columns inside and outside a transaction", async () => {
+		let db = await migrated();
+
+		expect(await db.hasTable({ name: "notes" })).toBe(true);
+		expect(await db.hasColumn({ name: "notes" }, "body")).toBe(true);
+		expect(await db.hasColumn({ name: "notes" }, "missing")).toBe(false);
+		await db.transaction(async (tx) => {
+			await tx.executeScript("create table extra (id integer)");
+			expect(await tx.hasTable({ name: "extra" })).toBe(true);
+		});
+	});
+
+	test("wipes by deleting the database and closes its connection", async () => {
+		STUB.native = stubNative({ ...sqliteStubs(), "sqlite.remove": {}, "sqlite.close": {} });
+		let db = new Database(createSqliteDatabaseAdapter("notes"));
+		await db.wipe();
+		await db.close();
+
+		expect(STUB.native.calls.map((entry) => [entry.method, entry.args])).toEqual(
+			expect.arrayContaining([
+				["remove", { database: "notes" }],
+				["close", { database: "notes" }],
+			]),
+		);
 	});
 });

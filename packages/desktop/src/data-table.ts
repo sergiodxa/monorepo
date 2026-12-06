@@ -8,14 +8,26 @@
  */
 
 import type { Result } from "@sdxc/result";
-import type { DatabaseDriver, TransactionToken } from "remix/data-table";
+import type {
+	DataManipulationOperation,
+	DataManipulationResult,
+	DatabaseDriver,
+	TransactionToken,
+} from "remix/data-table";
 
-import { createD1DatabaseAdapter } from "@sdxc/data-table-d1";
 import { isFailure } from "@sdxc/result";
+import { getTablePrimaryKey } from "remix/data-table";
 
 import type { NativeError } from "./macos/call.js";
 import type { QueryResult, SqliteQueries, SqliteTransaction, SqliteValue } from "./macos/sqlite.js";
 
+import {
+	compile,
+	decodeRows,
+	encodeOperation,
+	isWrite,
+	quoteIdentifier,
+} from "./data-table-sql.js";
 import { open } from "./macos/sqlite.js";
 
 /** How the adapter holds transactions. */
@@ -34,51 +46,35 @@ async function settle<T>(result: Promise<Result<T, NativeError>>): Promise<T> {
 	return isFailure(settled) ? Promise.reject(settled.error) : settled.data;
 }
 
-/** `name` as a quoted SQLite identifier, for savepoint names. */
-function quoted(name: string): string {
-	return `"${name.replaceAll('"', '""')}"`;
+/**
+ * The id of the row an insert or upsert wrote, for a table with a one-column primary key:
+ * the key of the last row it returned, else SQLite's last insert rowid.
+ */
+function insertId(operation: DataManipulationOperation, result: QueryResult): unknown {
+	if (
+		operation.kind !== "insert" &&
+		operation.kind !== "insertMany" &&
+		operation.kind !== "upsert"
+	) {
+		return undefined;
+	}
+	let [key, ...rest] = getTablePrimaryKey(operation.table);
+	if (key === undefined || rest.length > 0) return undefined;
+	return result.rows.at(-1)?.[key] ?? result.lastInsertRowId;
 }
 
-/** The rows and metadata the SQL compiler reads from one statement. */
-interface StatementOutput<Row = Record<string, unknown>> {
-	results: Row[];
-	meta: { changes: number; last_row_id: number };
-}
-
-/** A statement the SQL compiler binds, then reads or runs. */
-interface CompiledStatement {
-	bind(...values: unknown[]): CompiledStatement;
-	all<Row = Record<string, unknown>>(): Promise<StatementOutput<Row>>;
-	run<Row = Record<string, unknown>>(): Promise<StatementOutput<Row>>;
-}
-
-/** The compiler's output shape for one query result. */
-function output<Row>(result: QueryResult<Row>): StatementOutput<Row> {
+/**
+ * The driver's answer for `operation`: rows for a read, a write with `returning` or raw SQL,
+ * and SQLite's changed-row count for every write and raw statement.
+ */
+function shape(operation: DataManipulationOperation, result: QueryResult): DataManipulationResult {
+	if (operation.kind === "raw") return { rows: result.rows, affectedRows: result.changes };
+	if (!isWrite(operation)) return { rows: decodeRows(operation, result.rows) };
 	return {
-		results: result.rows,
-		meta: { changes: result.changes, last_row_id: result.lastInsertRowId },
+		rows: operation.returning ? decodeRows(operation, result.rows) : undefined,
+		affectedRows: result.changes,
+		insertId: insertId(operation, result),
 	};
-}
-
-/** `sql` with `values` bound, running through `target` and rejecting on failure. */
-function compiled(target: SqliteQueries, sql: string, values: SqliteValue[]): CompiledStatement {
-	let read = async <Row>() => output(await settle(target.query<Row>(sql, values)));
-	return {
-		bind: (...next) => compiled(target, sql, next as SqliteValue[]),
-		all: read,
-		run: read,
-	};
-}
-
-/** A data-table driver whose statements run through `target`, a database or a transaction. */
-function driver(target: SqliteQueries, savepoints: boolean): DatabaseDriver {
-	return createD1DatabaseAdapter(
-		{
-			prepare: (sql) => compiled(target, sql, []),
-			exec: (sql) => settle(target.exec(sql)),
-		},
-		{ capabilities: { savepoints } },
-	);
 }
 
 /**
@@ -93,51 +89,81 @@ export function createSqliteDatabaseAdapter(
 	options: SqliteAdapterOptions = {},
 ): DatabaseDriver {
 	let database = open(name);
-	let base = driver(database, true);
-	let scopes = new Map<string, { tx: SqliteTransaction; driver: DatabaseDriver }>();
+	let transactions = new Map<string, SqliteTransaction>();
 
-	/** The open transaction behind `token`; a token that already ended rejects. */
-	function scope(token: TransactionToken) {
-		let found = scopes.get(token.id);
-		return found === undefined
+	/** Where `token`'s statements run: its transaction, or the database outside any. */
+	function target(token: TransactionToken | undefined): Promise<SqliteQueries> {
+		if (token === undefined) return Promise.resolve(database);
+		let tx = transactions.get(token.id);
+		return tx === undefined
 			? Promise.reject(new Error(`Transaction ${token.id} already ended.`))
-			: Promise.resolve(found);
+			: Promise.resolve(tx);
 	}
 
-	/** The driver whose statements run inside `token`, or outside any transaction. */
-	async function scoped(token: TransactionToken | undefined): Promise<DatabaseDriver> {
-		return token === undefined ? base : (await scope(token)).driver;
-	}
-
-	/** Runs `sql` inside `token`'s transaction. */
-	async function inside(token: TransactionToken, sql: string): Promise<void> {
-		await settle((await scope(token)).tx.exec(sql));
+	/** Runs one statement through `token`'s target, rejecting with the native error. */
+	async function run(
+		token: TransactionToken | undefined,
+		sql: string,
+		values: readonly unknown[] = [],
+	): Promise<QueryResult> {
+		return settle((await target(token)).query(sql, values as SqliteValue[]));
 	}
 
 	/** Ends `token`'s transaction, forgetting it first so later statements reject at once. */
 	async function end(token: TransactionToken, commit: boolean): Promise<void> {
-		let { tx } = await scope(token);
-		scopes.delete(token.id);
+		let tx = transactions.get(token.id);
+		if (tx === undefined)
+			return Promise.reject(new Error(`Transaction ${token.id} already ended.`));
+		transactions.delete(token.id);
 		await settle(commit ? tx.commit() : tx.rollback());
 	}
 
 	return {
-		...base,
-		execute: async (request) => (await scoped(request.transaction)).execute(request),
-		executeScript: async (sql, token) => (await scoped(token)).executeScript(sql),
-		hasTable: async (table, token) => (await scoped(token)).hasTable(table),
-		hasColumn: async (table, column, token) => (await scoped(token)).hasColumn(table, column),
+		dialect: "sqlite",
+		capabilities: {
+			returning: true,
+			savepoints: true,
+			upsert: true,
+			transactionalDdl: true,
+			migrationLock: false,
+		},
+		async execute({ operation, transaction }) {
+			if (operation.kind === "insertMany" && operation.values.length === 0) {
+				return { affectedRows: 0, rows: operation.returning ? [] : undefined };
+			}
+			let statement = compile(encodeOperation(operation));
+			return shape(operation, await run(transaction, statement.text, statement.values));
+		},
+		executeScript: async (sql, token) => settle((await target(token)).exec(sql)),
+		async hasTable(table, token) {
+			let schema = table.schema === undefined ? "" : `${quoteIdentifier(table.schema)}.`;
+			let sql = `select 1 from ${schema}sqlite_master where type = 'table' and name = ? limit 1`;
+			return (await run(token, sql, [table.name])).rows.length > 0;
+		},
+		async hasColumn(table, column, token) {
+			let schema = table.schema === undefined ? "" : `${quoteIdentifier(table.schema)}.`;
+			let { rows } = await run(token, `pragma ${schema}table_info(${quoteIdentifier(table.name)})`);
+			return rows.some((row) => row.name === column);
+		},
 		async beginTransaction() {
 			let timeout = options.transactionTimeout;
 			let tx = await settle(database.begin(timeout === undefined ? {} : { timeout }));
-			scopes.set(tx.id, { tx, driver: driver(tx, false) });
+			transactions.set(tx.id, tx);
 			return { id: tx.id };
 		},
 		commitTransaction: (token) => end(token, true),
 		rollbackTransaction: (token) => end(token, false),
-		createSavepoint: (token, savepoint) => inside(token, `savepoint ${quoted(savepoint)}`),
-		rollbackToSavepoint: (token, savepoint) =>
-			inside(token, `rollback to savepoint ${quoted(savepoint)}`),
-		releaseSavepoint: (token, savepoint) => inside(token, `release savepoint ${quoted(savepoint)}`),
+		createSavepoint: async (token, savepoint) => {
+			await run(token, `savepoint ${quoteIdentifier(savepoint)}`);
+		},
+		rollbackToSavepoint: async (token, savepoint) => {
+			await run(token, `rollback to savepoint ${quoteIdentifier(savepoint)}`);
+		},
+		releaseSavepoint: async (token, savepoint) => {
+			await run(token, `release savepoint ${quoteIdentifier(savepoint)}`);
+		},
+		/** Deletes the database file once no transaction holds it; the next statement starts it empty. */
+		wipe: () => settle(database.remove()),
+		close: () => settle(database.close()),
 	};
 }

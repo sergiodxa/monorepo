@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { isFailure, isSuccess } from "@sdxc/result";
+import { isFailure, isSuccess, success } from "@sdxc/result";
 import { afterEach, describe, expect, test } from "vitest";
 
 import type { NativeStub } from "../test.js";
@@ -157,14 +157,99 @@ describe("sqlite", () => {
 		expect(STUB.native.calls[1]?.args).toEqual({ database: "app", timeout: 10 });
 	});
 
+	test("aborting begin's signal rolls the transaction back", async () => {
+		STUB.native = stubNative(sqliteStubs());
+		let db = sqlite.open("app");
+		await db.exec("create table t (n integer)");
+		let controller = new AbortController();
+		let tx = await db.begin({ signal: controller.signal });
+		if (!isSuccess(tx)) return expect.unreachable(tx.error.message);
+		await tx.data.query("insert into t values (1)");
+		controller.abort();
+		let after = await db.query("select count(*) as count from t");
+		let late = await tx.data.query("insert into t values (2)");
+		let committed = await tx.data.commit();
+
+		expect(isSuccess(after) && after.data.rows).toEqual([{ count: 0 }]);
+		expect(isFailure(late) && late.error.code).toBe("aborted");
+		expect(isFailure(committed) && committed.error.code).toBe("aborted");
+	});
+
+	test("transaction() commits a success and rolls back a failure", async () => {
+		STUB.native = stubNative(sqliteStubs());
+		let db = sqlite.open("app");
+		await db.exec("create table t (n integer)");
+		let kept = await db.transaction(async (tx) => {
+			let inserted = await tx.query("insert into t values (1)");
+			return isFailure(inserted) ? inserted : success("kept");
+		});
+		let undone = await db.transaction(async (tx) => {
+			await tx.query("insert into t values (2)");
+			return tx.query("insert into missing values (3)");
+		});
+		let rows = await db.query("select n from t");
+
+		expect(isSuccess(kept) && kept.data).toBe("kept");
+		expect(isFailure(undone) && undone.error.code).toBe("failed");
+		expect(isSuccess(rows) && rows.data.rows).toEqual([{ n: 1 }]);
+	});
+
+	test("transaction() hands the callback a signal that aborts with the transaction", async () => {
+		STUB.native = stubNative(sqliteStubs());
+		let db = sqlite.open("app");
+		await db.exec("create table t (n integer)");
+		let controller = new AbortController();
+		let seen: AbortSignal[] = [];
+		let result = await db.transaction(
+			async (tx, signal) => {
+				seen.push(signal);
+				await tx.query("insert into t values (1)");
+				controller.abort();
+				return tx.query("insert into t values (2)");
+			},
+			{ signal: controller.signal },
+		);
+		let rows = await db.query("select n from t");
+
+		expect(seen[0]?.aborted).toBe(true);
+		expect(isFailure(result) && result.error.code).toBe("aborted");
+		expect(isSuccess(rows) && rows.data.rows).toEqual([]);
+	});
+
+	test("a transaction's signal aborts once it commits", async () => {
+		STUB.native = stubNative(sqliteStubs());
+		let tx = await sqlite.open("app").begin();
+		if (!isSuccess(tx)) return expect.unreachable(tx.error.message);
+		let before = tx.data.signal.aborted;
+		await tx.data.commit();
+
+		expect(before).toBe(false);
+		expect(tx.data.signal.aborted).toBe(true);
+	});
+
+	test("transaction() rolls back and rethrows when the callback throws", async () => {
+		STUB.native = stubNative(sqliteStubs());
+		let db = sqlite.open("app");
+		await db.exec("create table t (n integer)");
+
+		await expect(
+			db.transaction(async (tx) => {
+				await tx.query("insert into t values (1)");
+				throw new Error("boom");
+			}),
+		).rejects.toThrow("boom");
+		let rows = await db.query("select n from t");
+		expect(isSuccess(rows) && rows.data.rows).toEqual([]);
+	});
+
 	test("a call with a signal carries a call id, and an aborted one stays in TypeScript", async () => {
-		STUB.native = stubNative({ "sqlite.begin": { value: "tx1" } });
+		STUB.native = stubNative({ "sqlite.begin": { value: "tx1" }, "sqlite.rollback": {} });
 		let controller = new AbortController();
 		await sqlite.open("app").begin({ signal: controller.signal, timeout: 50 });
 		controller.abort();
 		let late = await sqlite.query("app", "select 1", [], { signal: controller.signal });
 
-		expect(STUB.native.calls).toHaveLength(1);
+		expect(STUB.native.calls.map((entry) => entry.method)).toEqual(["begin", "rollback"]);
 		expect(STUB.native.calls[0]?.args).toMatchObject({ database: "app", timeout: 50 });
 		expect(STUB.native.calls[0]?.args).toHaveProperty("callId");
 		expect(isFailure(late) && late.error.code).toBe("aborted");

@@ -9,13 +9,11 @@
 
 import type { Result } from "@sdxc/result";
 
-import { isFailure, success } from "@sdxc/result";
+import { failure, isFailure, success } from "@sdxc/result";
 
 import { base64ToBuffer, bytesToBase64 } from "../base64.js";
 
-import type { NativeError } from "./call.js";
-
-import { call } from "./call.js";
+import { call, NativeError } from "./call.js";
 
 /**
  * A value SQLite stores. Booleans go in as 0 or 1, a `Date` as ISO text, bytes as a blob,
@@ -44,8 +42,13 @@ export interface SqliteCallOptions {
 	signal?: AbortSignal;
 }
 
-/** How long a transaction may sit idle, and how its wait can be given up. */
-export interface BeginOptions extends SqliteCallOptions {
+/** How long a transaction may sit idle, and the signal that ends it. */
+export interface BeginOptions {
+	/**
+	 * Aborting it while `begin` waits gives up the wait; aborting it later rolls the
+	 * transaction back, and every call through it then fails with `aborted`.
+	 */
+	signal?: AbortSignal;
 	/**
 	 * Milliseconds without a statement before the host rolls the transaction back.
 	 *
@@ -76,12 +79,17 @@ export interface SqliteQueries {
 }
 
 /**
- * A transaction holding its database: its statements see each other's writes, calls from
- * outside wait until it ends, and the host rolls it back after its idle timeout or when the
- * server bundle reloads, after which every call fails with `ended`.
+ * A transaction holding its database: its statements see each other's writes and calls from
+ * outside wait until it ends. The host rolls it back after its idle timeout or a server
+ * bundle reload, after which every call fails with `ended`; after its signal aborts, `aborted`.
  */
 export interface SqliteTransaction extends SqliteQueries {
 	readonly id: string;
+	/**
+	 * Aborts when the transaction ends, by commit, rollback or its `begin` signal, so work
+	 * done for it stops with it.
+	 */
+	readonly signal: AbortSignal;
 	/** Applies every write; a failed commit rolls them all back. */
 	commit(): Promise<Result<void, NativeError>>;
 	rollback(): Promise<Result<void, NativeError>>;
@@ -91,11 +99,25 @@ export interface SqliteTransaction extends SqliteQueries {
 export interface SqliteDatabase extends SqliteQueries {
 	readonly name: string;
 	/**
-	 * Starts a transaction, waiting while another one holds the database.
+	 * Starts a transaction, waiting while another one holds the database. Its `signal` gives up
+	 * the wait, or rolls the transaction back once it started.
 	 *
 	 * @example let tx = await db.begin(); if (isSuccess(tx)) { await tx.data.query(sql, values); await tx.data.commit(); }
 	 */
 	begin(options?: BeginOptions): Promise<Result<SqliteTransaction, NativeError>>;
+	/**
+	 * Runs `callback` in a transaction: a success commits it, and a failure, a throw or an abort
+	 * of `options.signal` rolls it back. The callback's `signal` aborts when the transaction ends.
+	 *
+	 * @example await db.transaction(async (tx, signal) => tx.query("delete from notes where id = ?", [id], { signal }));
+	 */
+	transaction<Value, Failure extends Error = NativeError>(
+		callback: (
+			tx: SqliteTransaction,
+			signal: AbortSignal,
+		) => Promise<Result<Value, Failure | NativeError>>,
+		options?: BeginOptions,
+	): Promise<Result<Value, Failure | NativeError>>;
 	/** The file on disk, made on demand, for a backup or `showInFinder`. */
 	path(): Promise<Result<string, NativeError>>;
 	/** Closes the connection; the next call opens it again. */
@@ -166,8 +188,17 @@ function targetArgs(target: Target): Record<string, unknown> {
 		: { database: target.database, transaction: target.transaction };
 }
 
-/** The statements, bound to `target`. */
-function queries(target: Target): SqliteQueries {
+/** The signal a call stops on: its own, its transaction's, or the first of both to abort. */
+function either(
+	own: AbortSignal | undefined,
+	scope: AbortSignal | undefined,
+): AbortSignal | undefined {
+	if (own === undefined || scope === undefined) return own ?? scope;
+	return AbortSignal.any([own, scope]);
+}
+
+/** The statements, bound to `target`, each stopping on `scope` as well as its own signal. */
+function queries(target: Target, scope?: AbortSignal): SqliteQueries {
 	return {
 		async query<Row>(
 			sql: string,
@@ -178,11 +209,17 @@ function queries(target: Target): SqliteQueries {
 				"sqlite",
 				"query",
 				{ ...targetArgs(target), sql, values: values.map(encodeValue) },
-				options,
+				{ signal: either(options.signal, scope) },
 			);
 			return isFailure(result) ? result : success(decodeResult<Row>(result.data));
 		},
-		exec: (sql, options = {}) => call("sqlite", "exec", { ...targetArgs(target), sql }, options),
+		exec: (sql, options = {}) =>
+			call(
+				"sqlite",
+				"exec",
+				{ ...targetArgs(target), sql },
+				{ signal: either(options.signal, scope) },
+			),
 		async batch(statements, options = {}) {
 			let sent = statements.map((statement) => ({
 				sql: statement.sql,
@@ -192,20 +229,45 @@ function queries(target: Target): SqliteQueries {
 				"sqlite",
 				"batch",
 				{ ...targetArgs(target), statements: sent },
-				options,
+				{ signal: either(options.signal, scope) },
 			);
 			return isFailure(result) ? result : success(result.data.map((entry) => decodeResult(entry)));
 		},
 	};
 }
 
-/** The transaction `id` on `database`. */
-function transaction(database: string, id: string): SqliteTransaction {
+/**
+ * The transaction `id` on `database`. An abort of `signal` rolls it back on the host at once,
+ * so the database frees without waiting for the idle timeout.
+ */
+function transaction(database: string, id: string, signal?: AbortSignal): SqliteTransaction {
+	let args = { database, transaction: id };
+	let ended = new AbortController();
+	let rollback = () => call("sqlite", "rollback", args);
+	let onAbort = () => void rollback();
+	if (signal?.aborted) onAbort();
+	else signal?.addEventListener("abort", onAbort, { once: true });
+
+	/** Ends the transaction with `method`, unless its signal already rolled it back. */
+	async function end(method: "commit" | "rollback"): Promise<Result<void, NativeError>> {
+		signal?.removeEventListener("abort", onAbort);
+		if (signal?.aborted) {
+			ended.abort(signal.reason);
+			return failure(
+				new NativeError("aborted", `sqlite.${method} after the transaction was aborted.`),
+			);
+		}
+		let result = await (method === "commit" ? call("sqlite", "commit", args) : rollback());
+		ended.abort();
+		return result;
+	}
+
 	return {
 		id,
-		...queries({ database, transaction: id }),
-		commit: () => call("sqlite", "commit", { database, transaction: id }),
-		rollback: () => call("sqlite", "rollback", { database, transaction: id }),
+		signal: signal === undefined ? ended.signal : AbortSignal.any([signal, ended.signal]),
+		...queries(args, signal),
+		commit: () => end("commit"),
+		rollback: () => end("rollback"),
 	};
 }
 
@@ -216,13 +278,31 @@ function transaction(database: string, id: string): SqliteTransaction {
  * @example let db = sqlite.open("notes"); let rows = await db.query<Note>("select * from notes where id = ?", [1]);
  */
 export function open(name: string): SqliteDatabase {
+	/** Starts a transaction on `name`. */
+	async function begin(options: BeginOptions = {}) {
+		let { signal, ...rest } = options;
+		let id = await call<string>("sqlite", "begin", { database: name, ...rest }, { signal });
+		return isFailure(id) ? id : success(transaction(name, id.data, signal));
+	}
+
 	return {
 		name,
 		...queries({ database: name }),
-		async begin(options = {}) {
-			let { signal, ...rest } = options;
-			let id = await call<string>("sqlite", "begin", { database: name, ...rest }, { signal });
-			return isFailure(id) ? id : success(transaction(name, id.data));
+		begin,
+		async transaction(callback, options) {
+			let begun = await begin(options);
+			if (isFailure(begun)) return begun;
+			let tx = begun.data;
+			let outcome = await callback(tx, tx.signal).catch(async (error: unknown) => {
+				await tx.rollback();
+				return Promise.reject(error);
+			});
+			if (isFailure(outcome)) {
+				await tx.rollback();
+				return outcome;
+			}
+			let committed = await tx.commit();
+			return isFailure(committed) ? committed : outcome;
 		},
 		path: () => call<string>("sqlite", "path", { database: name }),
 		close: () => call("sqlite", "close", { database: name }),
