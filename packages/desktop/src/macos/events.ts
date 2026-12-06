@@ -85,8 +85,8 @@ export interface DesktopEvents {
 	 */
 	notification: { id: string; action: string | null; data: Record<string, string>; reply?: string };
 	/**
-	 * Another app ran one of `config.services` on its selection. A service with return types
-	 * waits for `services.reply(id, text)`, which replaces the selection.
+	 * Another app ran one of `config.services` on its selection. The runner from
+	 * `services.createServices()` answers it; other listeners only observe the run.
 	 */
 	service: ServiceRequest;
 	/** Shortcuts, Siri or Spotlight ran one of `config.intents`; `intents.reply(id, text)` answers it. */

@@ -1,7 +1,7 @@
 /**
  * The `services` module and the provider behind `config.services`: another app's Services
- * menu sends its selection here, the host emits a `service` event, and for a service with
- * return types it waits for `services.reply` and writes the text back over the selection.
+ * menu sends its selection here, the host emits a `service` event with the declared fields,
+ * and for a service with return types it waits for the reply and writes the text back.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -54,17 +54,19 @@ final class ServicesProvider: NSObject {
 		}
 		let returns = spec.returnTypes?.isEmpty == false
 		var detail: [String: Any] = ["service": name, "returns": returns]
-		if let text = pasteboard.string(forType: .string) { detail["text"] = text }
-		let urls = pasteboard.readObjects(forClasses: [NSURL.self]) as? [URL] ?? []
-		let files = urls.filter(\.isFileURL).map(\.path)
-		if !files.isEmpty { detail["files"] = files }
-		if let url = urls.first(where: { !$0.isFileURL }) { detail["url"] = url.absoluteString }
+		let selection = Self.selection(pasteboard, spec.sendTypes)
+		guard !selection.isEmpty else {
+			error.pointee = "The selection holds nothing \(spec.label) can use." as NSString
+			return
+		}
+		detail.merge(selection) { _, new in new }
 
 		guard returns else {
 			detail["id"] = UUID().uuidString
 			Host.shared.emit("service", detail)
 			return
 		}
+		detail["timeout"] = Int(Self.timeout * 1000)
 		var answer: NativeArgs?
 		var answered = false
 		requests.send("service", detail, timeout: Self.timeout) { args in
@@ -85,6 +87,21 @@ final class ServicesProvider: NSObject {
 		guard let text = answer.string("text") else { return }
 		pasteboard.clearContents()
 		pasteboard.setString(text, forType: .string)
+	}
+
+	/// The selection fields `sendTypes` declares, each present only when the pasteboard holds
+	/// it, so a service with one send type always receives that field.
+	private static func selection(_ pasteboard: NSPasteboard, _ sendTypes: [String]) -> [String: Any] {
+		var fields: [String: Any] = [:]
+		let links = pasteboard.readObjects(forClasses: [NSURL.self]) as? [URL] ?? []
+		if sendTypes.contains("text"), let text = pasteboard.string(forType: .string) {
+			fields["text"] = text
+		}
+		let urls = links.filter { !$0.isFileURL }.map(\.absoluteString)
+		if sendTypes.contains("url"), !urls.isEmpty { fields["urls"] = urls }
+		let files = links.filter(\.isFileURL).map(\.path)
+		if sendTypes.contains("files"), !files.isEmpty { fields["files"] = files }
+		return fields
 	}
 }
 
