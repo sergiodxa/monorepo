@@ -21,9 +21,9 @@ import { lock } from "~/app/services/vault";
 export function listenToDesktop(store: NoteStore): () => void {
 	let stops = [
 		on("command", ({ command }) => void runCommand(store, command)),
-		on("setting", () => void syncDesktop(store.list())),
+		on("setting", async () => syncDesktop(await store.list())),
 	];
-	void syncDesktop(store.list());
+	void store.list().then(syncDesktop);
 	return () => {
 		for (let stop of stops) stop();
 	};
@@ -36,7 +36,7 @@ async function runCommand(store: NoteStore, command: string): Promise<void> {
 	} else if (command === "lock-vault") {
 		await lock();
 	} else if (command === "copy-latest") {
-		let [latest] = store.list();
+		let [latest] = await store.list();
 		if (latest !== undefined) await copyNote(latest.body);
 	}
 }

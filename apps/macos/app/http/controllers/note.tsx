@@ -16,9 +16,9 @@ import routes from "~/routes/web";
 import { page } from "./page";
 
 /** GET /notes/:index, counting from the newest note as the list stores them. */
-export default createAction(routes.note, (ctx) => {
+export default createAction(routes.note, async (ctx) => {
 	let index = numberParam(ctx.params, "index");
-	let note = index === undefined ? undefined : ctx.notes.list()[index];
+	let note = index === undefined ? undefined : (await ctx.notes.list())[index];
 	if (index === undefined || note === undefined) {
 		return page("Not found", <NotFoundView path={ctx.url.pathname} />, 404);
 	}

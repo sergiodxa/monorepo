@@ -8,26 +8,26 @@
 
 import type { NativeStub } from "@sdxc/desktop/test";
 
-import { sendEvent, stubNative } from "@sdxc/desktop/test";
+import { sendEvent } from "@sdxc/desktop/test";
 import { afterEach, expect, test, vi } from "vitest";
 
+import { openDatabase } from "~/app/initializers/database";
 import { listenToDesktop } from "~/app/initializers/desktop";
 import { createNoteStore } from "~/app/models/notes";
 import { isUnlocked, unlock } from "~/app/services/vault";
+import { installNative, restoreNative } from "~/app/test/native";
 
 /** The stub and listeners each test installs, removed after it. */
-const RUN: { native?: NativeStub; stop?: () => void } = {};
+const RUN: { stop?: () => void } = {};
 
 afterEach(() => {
 	RUN.stop?.();
-	RUN.native?.restore();
+	restoreNative();
 });
 
 /** A store holding `bodies`, newest first, with every native call answered. */
-function start(...bodies: string[]) {
-	let store = createNoteStore();
-	for (let body of [...bodies].reverse()) store.add(body);
-	RUN.native = stubNative({
+async function start(...bodies: string[]) {
+	let native = installNative({
 		"settings.all": { value: { badge: true } },
 		"dock.setBadge": { value: null },
 		"menu.setStatusTitle": { value: null },
@@ -38,8 +38,10 @@ function start(...bodies: string[]) {
 		"auth.authenticate": { value: null },
 		"menu.setStatusSymbol": { value: null },
 	});
+	let store = createNoteStore(await openDatabase());
+	for (let body of [...bodies].reverse()) await store.add(body);
 	RUN.stop = listenToDesktop(store);
-	return RUN.native;
+	return native;
 }
 
 /** The calls to `module.method` seen so far. */
@@ -48,13 +50,13 @@ function callsTo(native: NativeStub, name: string) {
 }
 
 test("syncs the dock at launch", async () => {
-	let native = start("Newest", "Older");
+	let native = await start("Newest", "Older");
 
 	await vi.waitFor(() => expect(callsTo(native, "dock.setBadge")).toHaveLength(1));
 });
 
 test("Copy Latest Note copies the newest note", async () => {
-	let native = start("Newest", "Older");
+	let native = await start("Newest", "Older");
 	sendEvent("command", { command: "copy-latest", source: "menu" });
 
 	await vi.waitFor(() =>
@@ -65,7 +67,7 @@ test("Copy Latest Note copies the newest note", async () => {
 });
 
 test("a changed setting syncs the dock again", async () => {
-	let native = start("Newest");
+	let native = await start("Newest");
 	await vi.waitFor(() => expect(callsTo(native, "dock.setBadge")).toHaveLength(1));
 	sendEvent("setting", { key: "badge", value: false });
 
@@ -73,7 +75,7 @@ test("a changed setting syncs the dock again", async () => {
 });
 
 test("New Window opens the notes in another window", async () => {
-	let native = start();
+	let native = await start();
 	sendEvent("command", { command: "new-window", source: "shortcut" });
 
 	await vi.waitFor(() =>
@@ -82,7 +84,7 @@ test("New Window opens the notes in another window", async () => {
 });
 
 test("Lock Private Note locks the vault from the menu", async () => {
-	start();
+	await start();
 	await unlock();
 	expect(isUnlocked()).toBe(true);
 	sendEvent("command", { command: "lock-vault", source: "menu" });

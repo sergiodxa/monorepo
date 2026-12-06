@@ -22,7 +22,7 @@ export const COPIED_KEY = "copied";
 export default createAction(routes.copy, async (ctx) => {
 	let form = await ctx.request.formData();
 	let index = Number(form.get("index"));
-	let note = Number.isInteger(index) ? ctx.notes.list()[index] : undefined;
+	let note = Number.isInteger(index) ? (await ctx.notes.list())[index] : undefined;
 	if (note !== undefined && (await copyNote(note.body))) ctx.session.flash(COPIED_KEY, note.body);
 	return createRedirectResponse(new URL(routes.home.index.href(), ctx.request.url), {
 		status: 303,

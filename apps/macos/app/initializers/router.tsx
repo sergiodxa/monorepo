@@ -8,6 +8,7 @@
  */
 
 import type { KeyValueStorage } from "@sdxc/desktop";
+import type { Database } from "remix/data-table";
 import type { RouterContext } from "remix/router";
 
 import { createMemoryStorage } from "@sdxc/desktop";
@@ -22,8 +23,10 @@ import routes from "~/routes/web";
 
 /** What the router keeps between requests. */
 export interface WebRouterOptions {
-	/** Where notes and the session secret live. Defaults to a fresh in-memory storage. */
+	/** Where the session secret lives. Defaults to a fresh in-memory storage. */
 	storage?: KeyValueStorage;
+	/** The migrated SQLite database the notes live in. */
+	database: Database;
 }
 
 /** The context a handler sees once the global middleware has run. */
@@ -37,12 +40,12 @@ declare module "remix/router" {
 }
 
 /**
- * A router over `storage`. The window passes the hidden view's `localStorage`, so
- * notes and sessions survive a quit; a test passes nothing and starts empty.
+ * A router over `database` and `storage`. The window passes the app's SQLite database and
+ * the hidden view's `localStorage`, so notes and sessions survive a quit.
  */
-export function createWebRouter({ storage = createMemoryStorage() }: WebRouterOptions = {}) {
+export function createWebRouter({ storage = createMemoryStorage(), database }: WebRouterOptions) {
 	let router = createRouter({
-		middleware: [createSessionMiddleware(storage), notes(createNoteStore(storage))],
+		middleware: [createSessionMiddleware(storage), notes(createNoteStore(database))],
 		defaultHandler,
 	});
 	router.map(

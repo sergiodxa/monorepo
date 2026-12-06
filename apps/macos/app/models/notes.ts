@@ -1,23 +1,21 @@
 /**
- * The notes the window is holding, kept in the app's storage under one key so they
- * are there again after a quit. A stored value this version cannot read starts the
- * list over rather than failing every page.
+ * The notes the window is holding, in the `notes` table of the app's SQLite database,
+ * read and written through `remix/data-table`, newest first. They stay on disk across
+ * quits and rebuilds.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { KeyValueStorage } from "@sdxc/desktop";
+import type { Database } from "remix/data-table";
 
-import { createMemoryStorage } from "@sdxc/desktop";
-import { isSuccess, wrap } from "@sdxc/result";
-import * as s from "remix/data-schema";
+import { column as c, table } from "remix/data-table";
 
-/** The storage key the list is written under. */
-const NOTES_KEY = "notes";
-
-/** The stored shape, checked on every read because the disk outlives any one build. */
-const STORED_NOTES = s.array(s.object({ body: s.string() }));
+/** The table the notes live in, as the first migration creates it. */
+export const NOTES_TABLE = table({
+	name: "notes",
+	columns: { id: c.integer().primaryKey(), body: c.text() },
+});
 
 /** One note, as the visitor wrote it. */
 export interface Note {
@@ -27,43 +25,27 @@ export interface Note {
 /** The list the home page reads and the form appends to. */
 export interface NoteStore {
 	/** Notes newest first. */
-	list(): Note[];
+	list(): Promise<Note[]>;
 	/** Remembers `body` at the front of the list. */
-	add(body: string): void;
+	add(body: string): Promise<void>;
 	/** Forgets every note. */
-	clear(): void;
+	clear(): Promise<void>;
 }
 
-/**
- * The list in `storage`. Two stores over one storage share their notes; omitting
- * it gives a list of its own that ends with the store.
- */
-export function createNoteStore(storage: KeyValueStorage = createMemoryStorage()): NoteStore {
+/** The notes in `db`, which must have the `notes` table the migrations create. */
+export function createNoteStore(db: Database): NoteStore {
 	return {
-		list() {
-			return read(storage);
+		async list() {
+			let rows = await db.findMany(NOTES_TABLE, { orderBy: ["id", "desc"] });
+			return rows.map((row) => ({ body: row.body }));
 		},
-		add(body: string) {
-			storage.setItem(NOTES_KEY, JSON.stringify([{ body }, ...read(storage)]));
+		async add(body: string) {
+			await db.exec("insert into notes (body) values (?)", [body]);
 		},
-		clear() {
-			storage.removeItem(NOTES_KEY);
+		async clear() {
+			await db.exec("delete from notes");
 		},
 	};
-}
-
-/** The stored notes, or none when the value is missing or not a list of notes. */
-function read(storage: KeyValueStorage): Note[] {
-	let raw = storage.getItem(NOTES_KEY);
-	if (raw === null) return [];
-	let result = s.parseSafe(STORED_NOTES, parseJSON(raw));
-	return result.success ? result.value : [];
-}
-
-/** `raw` as JSON, or `undefined` when it is not JSON, which the schema then refuses. */
-function parseJSON(raw: string): unknown {
-	let parsed = wrap((): unknown => JSON.parse(raw));
-	return isSuccess(parsed) ? parsed.data : undefined;
 }
 
 /** `notes` as a Markdown list, one note per item, in the order given. */

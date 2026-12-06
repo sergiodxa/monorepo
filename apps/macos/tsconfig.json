@@ -1,6 +1,13 @@
 {
 	"extends": "../../tsconfig.json",
-	"include": ["app/**/*", "bootstrap/**/*", "config/**/*", "resources/**/*", "routes/**/*"],
+	"include": [
+		"app/**/*",
+		"bootstrap/**/*",
+		"config/**/*",
+		"database/**/*",
+		"resources/**/*",
+		"routes/**/*"
+	],
 	"compilerOptions": {
 		"noEmit": true,
 		"allowImportingTsExtensions": true,
@@ -11,6 +18,7 @@
 		"paths": {
 			"~/app/*": ["./app/*"],
 			"~/config/*": ["./config/*"],
+			"~/database/*": ["./database/*"],
 			"~/resources/*": ["./resources/*"],
 			"~/routes/*": ["./routes/*"]
 		}

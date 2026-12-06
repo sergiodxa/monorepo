@@ -57,9 +57,9 @@ export default createController(routes.home, {
 				);
 			}
 			let body = submission.data.body.trim();
-			ctx.notes.add(body);
+			await ctx.notes.add(body);
 			ctx.session.flash(ADDED_KEY, body);
-			await Promise.all([syncDesktop(ctx.notes.list()), notifySaved(body)]);
+			await Promise.all([syncDesktop(await ctx.notes.list()), notifySaved(body)]);
 			let location = new URL(routes.home.index.href(), ctx.request.url);
 			return createRedirectResponse(location, {
 				status: 303,
@@ -82,7 +82,7 @@ async function renderHome(
 	return page(
 		"Notes",
 		<HomeView
-			notes={await ordered(ctx.notes.list().map((note, index) => ({ ...note, index })))}
+			notes={await ordered((await ctx.notes.list()).map((note, index) => ({ ...note, index })))}
 			notice={takeNotice(ctx.session)}
 			exported={lastExport(ctx.session) !== undefined}
 			added={message.added}

@@ -17,7 +17,7 @@ open apps/macos/dist/Notes.app
 
 ## What you should see
 
-The window opens on **Notes**, styled by `@sdxc/ui` in the system's light or dark mode. Adding a note posts the form, the action records it, and the page redirects back with a "Note added" confirmation the session flashed. The counter beside the field is a hydrated island. The dock icon and the menu bar item show how many notes there are, each note has a Copy button, and **Settings…** (or ⌘,) opens the native Settings window. Notes, the session secret and the session's cookies live in the hidden view's `localStorage`, so they are there after a quit.
+The window opens on **Notes**, styled by `@sdxc/ui` in the system's light or dark mode. Adding a note posts the form, the action records it, and the page redirects back with a "Note added" confirmation the session flashed. The counter beside the field is a hydrated island. The dock icon and the menu bar item show how many notes there are, each note has a Copy button, and **Settings…** (or ⌘,) opens the native Settings window. Notes live in a SQLite database (`notes.sqlite` in the app's Application Support folder) through `remix/data-table`, migrated when the server starts. The session secret and the session's cookies live in the hidden view's `localStorage`. Both are still there after a quit.
 
 The demo uses every module in `@sdxc/desktop/native`:
 
@@ -40,7 +40,7 @@ Builds the app and runs it with `DESKTOP_SMOKE=app/test/smoke.js`. The script ty
 ## Architecture
 
 - `config/app.ts` declares the app with `defineApp()`: the Notes menu, the dock menu and menu bar item that run its commands, the Settings window, the Recent notes widget and the `sdxc-notes:` scheme.
-- `bootstrap/server.ts` builds the router over `localStorage`, calls `serve()` from `@sdxc/desktop`, and starts `app/initializers/desktop.ts`, which answers menu commands and setting changes.
+- `bootstrap/server.ts` opens and migrates the notes database (`app/initializers/database.ts`, migrations in `database/migrations.ts`), builds the router over it and `localStorage`, calls `serve()` from `@sdxc/desktop`, and starts `app/initializers/desktop.ts`, which answers menu commands and setting changes.
 - `app/services/vault.ts`, `transfer.ts`, `system.ts` and `notice.ts` hold the private note, export and import, the About controls, and the one-time message a page shows after a button.
 - `app/services/desktop.ts` keeps the dock badge, the menu bar title and the widget in line with the notes, copies a note to the clipboard, and sends a notification when the setting asks for one.
 - `app/initializers/router.tsx` runs the session middleware and publishes the note list as `ctx.notes`, and maps every route through `lazy()`. Each controller is its own chunk the hidden view loads on first use.

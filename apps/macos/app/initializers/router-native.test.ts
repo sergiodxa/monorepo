@@ -9,34 +9,28 @@
 
 import type { NativeStub, NativeStubs } from "@sdxc/desktop/test";
 
-import { stubNative } from "@sdxc/desktop/test";
 import { afterEach, describe, expect, test } from "vitest";
 
-import { createWebRouter } from "~/app/initializers/router";
 import { notesFromText, notesToMarkdown } from "~/app/models/notes";
 import { lock } from "~/app/services/vault";
+import { installNative, restoreNative, testRouter } from "~/app/test/native";
 
 /** The origin the tests address the router with. */
 const ORIGIN = "https://desktop.test";
 
-/** The stub of the test that is running, restored after it. */
-const STUB: { native?: NativeStub } = {};
-
 afterEach(async () => {
-	STUB.native?.restore();
-	delete STUB.native;
 	await lock();
+	restoreNative();
 });
 
 /** Installs `stubs` for this test, plus the menu calls locking and unlocking make. */
 function native(stubs: NativeStubs): NativeStub {
-	STUB.native = stubNative({ "menu.setStatusSymbol": { value: null }, ...stubs });
-	return STUB.native;
+	return installNative({ "menu.setStatusSymbol": { value: null }, ...stubs });
 }
 
 /** A browser over one router: it keeps the session cookie between requests, as the window does. */
-function browser() {
-	let router = createWebRouter();
+async function browser() {
+	let router = await testRouter();
 	let jar = { cookie: "" };
 	async function send(path: string, init: RequestInit = {}): Promise<Response> {
 		let headers = new Headers(init.headers);
@@ -60,7 +54,7 @@ function browser() {
 describe("the private note", () => {
 	test("is locked at first, offering this Mac's Touch ID", async () => {
 		native({ "auth.availability": { value: { available: true, biometry: "touchID" } } });
-		let html = await browser().get("/vault");
+		let html = await (await browser()).get("/vault");
 
 		expect(html).toContain("Unlock with Touch ID");
 		expect(html).not.toContain("Save to keychain");
@@ -73,7 +67,7 @@ describe("the private note", () => {
 			"keychain.get": { value: "the combination is 1234" },
 			"keychain.set": { value: null },
 		});
-		let app = browser();
+		let app = await browser();
 		let unlocked = await app.post("/vault/unlock");
 		let page = await app.get("/vault");
 		await app.post("/vault", { secret: "a new secret" });
@@ -105,7 +99,7 @@ describe("the private note", () => {
 			"auth.availability": { value: { available: true, biometry: "touchID" } },
 			"auth.authenticate": { error: { code: "cancelled", message: "You cancelled." } },
 		});
-		let app = browser();
+		let app = await browser();
 		await app.post("/vault/unlock");
 		let html = await app.get("/vault");
 
@@ -120,7 +114,7 @@ describe("the private note", () => {
 			"auth.authenticate": { value: null },
 			"keychain.get": { value: "zebra-secret-42" },
 		});
-		let app = browser();
+		let app = await browser();
 		await app.post("/vault", { secret: "sneaky" });
 		expect(await app.get("/vault")).toContain("Unlock the vault before saving");
 
@@ -137,7 +131,7 @@ describe("the private note", () => {
 describe("windows", () => {
 	test("a note has a page of its own, and a missing one is not found", async () => {
 		native({});
-		let app = browser();
+		let app = await browser();
 		await app.post("/", { body: "Alone in a window" });
 
 		expect(await app.get("/notes/0")).toContain("Alone in a window");
@@ -147,7 +141,7 @@ describe("windows", () => {
 
 	test("Open in window opens the note's page titled with the note", async () => {
 		let calls = native({ "windows.open": { value: 2 } });
-		let app = browser();
+		let app = await browser();
 		await app.post("/", { body: "Pop me out" });
 		let response = await app.post("/notes/0/window");
 
@@ -169,7 +163,7 @@ describe("windows", () => {
 			},
 			"windows.close": { value: null },
 		});
-		let app = browser();
+		let app = await browser();
 		let html = await app.get("/windows");
 		await app.post("/windows/2", { intent: "close" });
 
@@ -186,7 +180,7 @@ describe("files", () => {
 			"dialogs.saveFile": { value: "/Users/me/Desktop/Notes.md" },
 			"files.writeText": { value: null },
 		});
-		let app = browser();
+		let app = await browser();
 		await app.post("/", { body: "Exported" });
 		await app.post("/export");
 
@@ -211,7 +205,7 @@ describe("files", () => {
 			"files.readText": { value: "# Notes\n\n- first\n- second\n" },
 			"dock.bounce": { value: 1 },
 		});
-		let app = browser();
+		let app = await browser();
 		await app.post("/import");
 		let html = await app.get("/");
 
@@ -222,7 +216,7 @@ describe("files", () => {
 	test("Delete all asks first and only Delete All removes the notes", async () => {
 		let answer = { button: 1 };
 		native({ "dialogs.message": () => ({ value: { button: answer.button, suppressed: false } }) });
-		let app = browser();
+		let app = await browser();
 		await app.post("/", { body: "Keep me" });
 		await app.post("/clear");
 		expect(await app.get("/")).toContain("Keep me");
@@ -258,7 +252,7 @@ describe("about", () => {
 			"app.paths": { value: { data: "/Users/me/Library/Application Support/com.sdxc.macos" } },
 			"app.setAppearance": { value: { dark: true, setting: "dark" } },
 		});
-		let app = browser();
+		let app = await browser();
 		let html = await app.get("/about");
 		await app.post("/system", { intent: "appearance", value: "dark" });
 
@@ -276,7 +270,7 @@ describe("about", () => {
 		native({
 			"updates.check": { error: { code: "no-feed", message: "The app declares no update feed." } },
 		});
-		let app = browser();
+		let app = await browser();
 		await app.post("/system", { intent: "check-updates" });
 
 		expect(await app.get("/about")).toContain("The app declares no update feed.");

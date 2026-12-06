@@ -22,7 +22,7 @@ const TITLE_LENGTH = 40;
 /** Opens the note at `:index` in its own window, then comes back home. */
 export default createAction(routes.noteWindow, async (ctx) => {
 	let index = numberParam(ctx.params, "index");
-	let note = index === undefined ? undefined : ctx.notes.list()[index];
+	let note = index === undefined ? undefined : (await ctx.notes.list())[index];
 	if (index !== undefined && note !== undefined) {
 		let title =
 			note.body.length > TITLE_LENGTH ? `${note.body.slice(0, TITLE_LENGTH)}…` : note.body;

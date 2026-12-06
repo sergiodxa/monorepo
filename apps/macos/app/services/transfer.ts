@@ -45,7 +45,7 @@ export async function exportNotes(store: NoteStore, session: Session): Promise<N
 	});
 	if (isFailure(path)) return { kind: "warning", title: "Export failed", body: path.error.message };
 	if (path.data === null) return undefined;
-	let notes = store.list();
+	let notes = await store.list();
 	let written = await files.writeText(path.data, notesToMarkdown(notes), { atomic: true });
 	if (isFailure(written)) {
 		return { kind: "warning", title: "Export failed", body: written.error.message };
@@ -75,8 +75,8 @@ export async function importNotes(store: NoteStore): Promise<Notice | undefined>
 	let text = await files.readText(path);
 	if (isFailure(text)) return { kind: "warning", title: "Import failed", body: text.error.message };
 	let imported = notesFromText(text.data, NOTE_MAX_LENGTH);
-	for (let note of [...imported].reverse()) store.add(note.body);
-	await Promise.all([syncDesktop(store.list()), dock.bounce()]);
+	for (let note of [...imported].reverse()) await store.add(note.body);
+	await Promise.all([syncDesktop(await store.list()), dock.bounce()]);
 	return {
 		kind: "tip",
 		title: `Imported ${imported.length} ${imported.length === 1 ? "note" : "notes"}`,
@@ -86,7 +86,7 @@ export async function importNotes(store: NoteStore): Promise<Notice | undefined>
 
 /** Deletes every note once the user confirms in a native alert; Cancel leaves them. */
 export async function clearNotes(store: NoteStore): Promise<Notice | undefined> {
-	let count = store.list().length;
+	let count = (await store.list()).length;
 	if (count === 0) return undefined;
 	let answer = await dialogs.message({
 		message: `Delete all ${count} notes?`,
@@ -95,7 +95,7 @@ export async function clearNotes(store: NoteStore): Promise<Notice | undefined> 
 		buttons: ["Delete All", "Cancel"],
 	});
 	if (!isSuccess(answer) || answer.data.button !== 0) return undefined;
-	store.clear();
+	await store.clear();
 	await syncDesktop([]);
 	return { kind: "tip", title: "Deleted every note" };
 }
