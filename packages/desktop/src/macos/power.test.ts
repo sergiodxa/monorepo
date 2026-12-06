@@ -126,9 +126,8 @@ describe("power", () => {
 
 	test("state answers the power state", async () => {
 		let reading: power.PowerState = {
-			onBattery: true,
-			batteryLevel: 0.42,
-			charging: false,
+			source: "battery",
+			battery: { level: 0.42, charging: false, minutesRemaining: 95 },
 			thermal: "fair",
 			lowPowerMode: false,
 			idleSeconds: 12.5,
@@ -140,19 +139,23 @@ describe("power", () => {
 		expect(isSuccess(result) && result.data).toEqual(reading);
 	});
 
-	test("lock, battery and thermal changes reach the power listeners", async () => {
+	test("lock, power source, thermal and Low Power Mode changes reach the power listeners", async () => {
 		let seen: DesktopEvents["power"][] = [];
 		let stop = on("power", (detail) => seen.push(detail));
 		sendEvent("power", { state: "lock" });
 		sendEvent("power", { state: "battery" });
+		sendEvent("power", { state: "ups" });
 		sendEvent("power", { state: "thermal", thermal: "serious" });
+		sendEvent("power", { state: "low-power", lowPowerMode: true });
 		await Promise.resolve();
 		stop();
 
 		expect(seen).toEqual([
 			{ state: "lock" },
 			{ state: "battery" },
+			{ state: "ups" },
 			{ state: "thermal", thermal: "serious" },
+			{ state: "low-power", lowPowerMode: true },
 		]);
 	});
 });

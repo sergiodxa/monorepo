@@ -1,7 +1,7 @@
 /**
  * The `power` module: keeps the display or the system awake while a caller's hold lasts,
  * reports battery, thermal, Low Power Mode, idle time and screen lock, and emits `power`
- * events when the screen locks, the power source changes or the Mac heats up.
+ * events when the screen locks, the power source or Low Power Mode changes, or the Mac heats up.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -54,9 +54,8 @@ final class PowerModule: NativeModule {
 	/// The power source, battery, thermal pressure, idle time and lock state right now.
 	static func state() -> [String: Any] {
 		var result: [String: Any] = [
-			"onBattery": false,
-			"batteryLevel": NSNull(),
-			"charging": NSNull(),
+			"source": "ac",
+			"battery": NSNull(),
 			"thermal": thermalName(ProcessInfo.processInfo.thermalState),
 			"lowPowerMode": ProcessInfo.processInfo.isLowPowerModeEnabled,
 			"idleSeconds": CGEventSource.secondsSinceLastEventType(
@@ -66,22 +65,40 @@ final class PowerModule: NativeModule {
 			"locked": screenLocked().map { $0 as Any } ?? NSNull(),
 		]
 		guard let snapshot = IOPSCopyPowerSourcesInfo()?.takeRetainedValue() else { return result }
-		result["onBattery"] = providingSource(snapshot) == kIOPSBatteryPowerValue
+		result["source"] = sourceName(providingSource(snapshot))
 		let sources = IOPSCopyPowerSourcesList(snapshot)?.takeRetainedValue() as? [CFTypeRef] ?? []
 		for source in sources {
 			guard let description = IOPSGetPowerSourceDescription(snapshot, source)?.takeUnretainedValue()
 				as? [String: Any],
 				description[kIOPSTypeKey] as? String == kIOPSInternalBatteryType
 			else { continue }
-			if let current = description[kIOPSCurrentCapacityKey] as? Double,
-				let maximum = description[kIOPSMaxCapacityKey] as? Double, maximum > 0
-			{
-				result["batteryLevel"] = min(1, max(0, current / maximum))
-			}
-			if let charging = description[kIOPSIsChargingKey] as? Bool { result["charging"] = charging }
+			if let battery = battery(description) { result["battery"] = battery }
 			break
 		}
 		return result
+	}
+
+	/// The internal battery's level, charging flag and estimate; `nil` without a capacity reading.
+	private static func battery(_ description: [String: Any]) -> [String: Any]? {
+		guard let current = description[kIOPSCurrentCapacityKey] as? Double,
+			let maximum = description[kIOPSMaxCapacityKey] as? Double, maximum > 0
+		else { return nil }
+		let charging = description[kIOPSIsChargingKey] as? Bool ?? false
+		let minutes = description[charging ? kIOPSTimeToFullChargeKey : kIOPSTimeToEmptyKey] as? Int ?? -1
+		return [
+			"level": min(1, max(0, current / maximum)),
+			"charging": charging,
+			"minutesRemaining": minutes > 0 ? minutes as Any : NSNull(),
+		]
+	}
+
+	/// `ac`, `battery` or `ups` for an IOKit providing source; an unreported source reads as `ac`.
+	private static func sourceName(_ source: String?) -> String {
+		switch source {
+		case kIOPSBatteryPowerValue: return "battery"
+		case kIOPMUPSPowerKey: return "ups"
+		default: return "ac"
+		}
 	}
 
 	/// `kIOPSACPowerValue`, `kIOPSBatteryPowerValue` or `kIOPSUPSPowerValue`.
@@ -108,8 +125,11 @@ final class PowerModule: NativeModule {
 	/// The source that powered the Mac at the last change, so a refresh of the same source stays quiet.
 	private static var lastSource: String?
 	private static var powerSourceLoop: CFRunLoopSource?
+	/// Low Power Mode at the last change, so a repeated notification stays quiet.
+	private static var lastLowPowerMode = false
 
-	/// Starts the observers behind the `power` event's lock, unlock, battery, ac and thermal states.
+	/// Starts the observers behind the `power` event's lock, unlock, battery, ac, ups, thermal
+	/// and low-power states.
 	static func observe() {
 		let distributed = DistributedNotificationCenter.default()
 		for (name, state) in [("com.apple.screenIsLocked", "lock"), ("com.apple.screenIsUnlocked", "unlock")] {
@@ -127,6 +147,14 @@ final class PowerModule: NativeModule {
 				Host.shared.emit("power", ["state": "thermal", "thermal": thermal])
 			}
 		}
+		lastLowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
+		NotificationCenter.default.addObserver(
+			forName: .NSProcessInfoPowerStateDidChange,
+			object: nil,
+			queue: .main
+		) { _ in
+			MainActor.assumeIsolated { PowerModule.lowPowerModeChanged() }
+		}
 		if let snapshot = IOPSCopyPowerSourcesInfo()?.takeRetainedValue() {
 			lastSource = providingSource(snapshot)
 		}
@@ -139,12 +167,20 @@ final class PowerModule: NativeModule {
 		CFRunLoopAddSource(CFRunLoopGetMain(), loop, .commonModes)
 	}
 
-	/// Emits `battery` or `ac` when the providing source switches; capacity ticks stay quiet.
+	/// Emits `battery`, `ac` or `ups` when the providing source switches; capacity ticks stay quiet.
 	private static func powerSourceChanged() {
 		guard let snapshot = IOPSCopyPowerSourcesInfo()?.takeRetainedValue() else { return }
 		let source = providingSource(snapshot)
 		guard source != lastSource else { return }
 		lastSource = source
-		Host.shared.emit("power", ["state": source == kIOPSBatteryPowerValue ? "battery" : "ac"])
+		Host.shared.emit("power", ["state": sourceName(source)])
+	}
+
+	/// Emits `low-power` with the new setting when Low Power Mode turns on or off.
+	private static func lowPowerModeChanged() {
+		let enabled = ProcessInfo.processInfo.isLowPowerModeEnabled
+		guard enabled != lastLowPowerMode else { return }
+		lastLowPowerMode = enabled
+		Host.shared.emit("power", ["state": "low-power", "lowPowerMode": enabled])
 	}
 }

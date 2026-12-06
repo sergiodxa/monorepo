@@ -1,7 +1,8 @@
 /**
  * Keeps the display or the whole Mac awake while work runs, and reads the power state:
  * battery, thermal pressure, Low Power Mode, idle time and screen lock. Changes arrive
- * as `power` events (`lock`, `unlock`, `battery`, `ac`, `thermal`, `sleep`, `wake`).
+ * as `power` events (`lock`, `unlock`, `battery`, `ac`, `ups`, `thermal`, `low-power`,
+ * `sleep`, `wake`).
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -20,14 +21,26 @@ export type SleepKind = "display" | "system";
 /** How hard macOS is working to keep the Mac cool, from `ProcessInfo.thermalState`. */
 export type ThermalState = "nominal" | "fair" | "serious" | "critical";
 
+/** What powers the Mac; the `power` event names a switch to each with the same word. */
+export type PowerSource = "ac" | "battery" | "ups";
+
+/** The internal battery right now. */
+export interface Battery {
+	/** Charge from 0 to 1. */
+	level: number;
+	charging: boolean;
+	/**
+	 * Minutes until empty while discharging, or until full while charging; `null` while
+	 * macOS is still estimating or the battery is full.
+	 */
+	minutesRemaining: number | null;
+}
+
 /** The power state right now. */
 export interface PowerState {
-	/** Whether the battery, rather than a power adapter, powers the Mac. */
-	onBattery: boolean;
-	/** The internal battery's charge from 0 to 1, `null` on a Mac without one. */
-	batteryLevel: number | null;
-	/** `null` on a Mac without a battery. */
-	charging: boolean | null;
+	source: PowerSource;
+	/** `null` on a Mac without an internal battery. */
+	battery: Battery | null;
 	thermal: ThermalState;
 	lowPowerMode: boolean;
 	/** Seconds since the last keyboard, mouse or trackpad input in this login session. */
