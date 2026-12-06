@@ -14,9 +14,22 @@ import type { NativeStub } from "../test.js";
 import { sendEvent, stubNative } from "../test.js";
 
 import * as ai from "./ai.js";
+import { NativeError } from "./call.js";
 
 /** The stub each test installs, removed after it. */
 const STUB: { native?: NativeStub } = {};
+
+/** Reads a stream to its end, answering the text or the `NativeError` it errored with. */
+async function readText(source: ReadableStream<string>): Promise<string | NativeError> {
+	let text = "";
+	try {
+		for await (let piece of source) text += piece;
+		return text;
+	} catch (error) {
+		if (error instanceof NativeError) return error;
+		throw error;
+	}
+}
 
 afterEach(() => STUB.native?.restore());
 
@@ -60,7 +73,7 @@ describe("ai", () => {
 		let result = await ai.generate("Summarize this", {
 			instructions: "Be brief",
 			temperature: 0.2,
-			maximumTokens: 80,
+			maxTokens: 80,
 		});
 
 		expect(isSuccess(result) && result.data).toBe("A short summary.");
@@ -68,7 +81,7 @@ describe("ai", () => {
 			prompt: "Summarize this",
 			instructions: "Be brief",
 			temperature: 0.2,
-			maximumTokens: 80,
+			maxTokens: 80,
 		});
 	});
 
@@ -98,23 +111,66 @@ describe("ai", () => {
 		expect(native.calls[0]?.args).toEqual({ prompt: "Title this note", schema });
 	});
 
-	test("sessions are created, continued and closed by id", async () => {
+	test("a session sends its id with each prompt and its instructions once", async () => {
 		let native = stubNative({
-			"ai.createSession": { value: "s1" },
+			"ai.createSession": (args) => ({ value: args.callId }),
 			"ai.generate": { value: "Sure." },
-			"ai.closeSession": {},
+			"ai.prewarm": {},
 		});
 		STUB.native = native;
-		let session = await ai.createSession({ instructions: "You help with notes." });
-		let id = isSuccess(session) ? session.data : "";
-		await ai.generate("And now?", { session: id });
-		await ai.closeSession(id);
+		let session = await ai.createSession({
+			instructions: "You help with notes.",
+			signal: new AbortController().signal,
+		});
+		if (!isSuccess(session)) throw new Error("session did not start");
+		await session.data.prewarm();
+		await session.data.generate("And now?", { temperature: 0 });
+		let id = native.calls[0]?.args.callId;
 
-		expect(native.calls.map((message) => message.args)).toEqual([
-			{ instructions: "You help with notes." },
-			{ prompt: "And now?", session: "s1" },
-			{ id: "s1" },
-		]);
+		expect(native.calls[0]?.args).toEqual({ instructions: "You help with notes.", callId: id });
+		expect(native.calls[1]?.args).toMatchObject({ session: id });
+		expect(native.calls[2]?.args).toMatchObject({
+			prompt: "And now?",
+			session: id,
+			temperature: 0,
+		});
+		expect(native.calls[2]?.args).not.toHaveProperty("instructions");
+	});
+
+	test("aborting a session's signal forgets it and stops its prompts", async () => {
+		let native = stubNative({
+			"ai.createSession": (args) => ({ value: args.callId }),
+			"ai.generate": () => new Promise(() => {}),
+			"ai.cancel": {},
+		});
+		STUB.native = native;
+		let controller = new AbortController();
+		let session = await ai.createSession({ signal: controller.signal });
+		if (!isSuccess(session)) throw new Error("session did not start");
+		let pending = session.data.generate("Write a long story");
+		controller.abort();
+		let result = await pending;
+		let later = await session.data.generate("Still there?");
+		let sessionCall = native.calls[0]?.args.callId;
+		let promptCall = native.calls[1]?.args.callId;
+		let cancelled = native.calls.filter((message) => message.method === "cancel");
+
+		expect(isFailure(result) && result.error.code).toBe("aborted");
+		expect(isFailure(later) && later.error.code).toBe("aborted");
+		expect(cancelled.map((message) => message.args.callId)).toEqual(
+			expect.arrayContaining([sessionCall, promptCall]),
+		);
+		expect(cancelled).toHaveLength(2);
+		expect(native.calls.filter((message) => message.method === "generate")).toHaveLength(1);
+	});
+
+	test("a session with an already aborted signal never reaches Swift", async () => {
+		let native = stubNative({ "ai.createSession": (args) => ({ value: args.callId }) });
+		STUB.native = native;
+		let result = await ai.createSession({ signal: AbortSignal.abort() });
+
+		expect(isFailure(result) && result.error.code).toBe("aborted");
+		expect(native.calls).toEqual([]);
 	});
 
 	test("stream reads the deltas of its own id, including ones sent before the reply", async () => {
@@ -131,9 +187,9 @@ describe("ai", () => {
 		sendEvent("ai", { id: "other", delta: "nope", text: "nope", done: false });
 		sendEvent("ai", { id, delta: "lo", text: "Hello", done: false });
 		sendEvent("ai", { id, text: "Hello", done: true });
-		let text = await ai.readAll(result.data);
+		let text = await readText(result.data);
 
-		expect(isSuccess(text) && text.data).toBe("Hello");
+		expect(text).toBe("Hello");
 	});
 
 	test("a failure mid-stream errors the stream with its code", async () => {
@@ -142,9 +198,9 @@ describe("ai", () => {
 		if (!isSuccess(result)) throw new Error("stream did not start");
 		let id = String(STUB.native.calls[0]?.args.callId);
 		sendEvent("ai", { id, text: "", done: true, error: { code: "refused", message: "No." } });
-		let text = await ai.readAll(result.data);
+		let text = await readText(result.data);
 
-		expect(isFailure(text) && text.error.code).toBe("refused");
+		expect(text instanceof NativeError && text.code).toBe("refused");
 	});
 
 	test("cancelling the stream sends cancel with its call id", async () => {

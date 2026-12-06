@@ -16,21 +16,22 @@ import FoundationModels
 final class AIModule: NativeModule {
 	let name = "ai"
 
-	/// Sessions by id, as `LanguageModelSession`, kept until `closeSession`.
-	private var sessions: [String: AnyObject] = [:]
+	/// Sessions by their `createSession` call id, as `LanguageModelSession`, kept until that
+	/// call's signal aborts. Only the main actor reads or writes them.
+	@MainActor private var sessions: [String: AnyObject] = [:]
 
 	func call(_ method: String, _ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
-		if method == "closeSession" {
-			guard let id = args.string("id") else { return reply(.invalid("closeSession needs an id.")) }
-			sessions.removeValue(forKey: id)
-			return reply(.done)
-		}
+		MainActor.assumeIsolated { dispatch(method, args, reply) }
+	}
+
+	@MainActor
+	private func dispatch(_ method: String, _ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
 		#if canImport(FoundationModels)
 		if #available(macOS 26.0, *) {
 			return run(method, args, reply)
 		}
 		#endif
-		guard ["available", "generate", "generateObject", "stream", "createSession"].contains(method) else {
+		guard ["available", "generate", "generateObject", "stream", "createSession", "prewarm"].contains(method) else {
 			return reply(.unknown(name, method))
 		}
 		reply(.error(code: "unsupported", message: "On-device language models need macOS 26 or later."))
@@ -38,6 +39,7 @@ final class AIModule: NativeModule {
 
 	#if canImport(FoundationModels)
 	@available(macOS 26.0, *)
+	@MainActor
 	private func run(_ method: String, _ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
 		let model = SystemLanguageModel.default
 		switch method {
@@ -45,11 +47,17 @@ final class AIModule: NativeModule {
 			guard case .available = model.availability else { return reply(Self.unavailable(model)) }
 			return reply(.value(true))
 		case "createSession":
+			guard let id = args.string("callId") else { return reply(.invalid("createSession needs a signal.")) }
 			guard case .available = model.availability else { return reply(Self.unavailable(model)) }
-			let session = LanguageModelSession(model: model, instructions: args.string("instructions"))
-			let id = UUID().uuidString
-			sessions[id] = session
+			sessions[id] = LanguageModelSession(model: model, instructions: args.string("instructions"))
+			NativeCancellation.track(args, ongoing: true) { [weak self] in self?.sessions[id] = nil }
 			return reply(.value(id))
+		case "prewarm":
+			guard let id = args.string("session"), let session = sessions[id] as? LanguageModelSession else {
+				return reply(.error(code: "not-found", message: "There is no such session."))
+			}
+			session.prewarm()
+			return reply(.done)
 		case "generate", "generateObject", "stream":
 			break
 		default:
@@ -73,7 +81,7 @@ final class AIModule: NativeModule {
 		}
 		let options = GenerationOptions(
 			temperature: args.number("temperature"),
-			maximumResponseTokens: args.int("maximumTokens"))
+			maximumResponseTokens: args.int("maxTokens"))
 		switch method {
 		case "generate":
 			let task = Task {
@@ -120,7 +128,7 @@ final class AIModule: NativeModule {
 						Host.shared.emit("ai", ["id": id, "text": text, "done": true, "error": ["code": code, "message": message]])
 					}
 				}
-				await MainActor.run { NativeCancellation.end(["callId": id]) }
+				NativeCancellation.end(["callId": id])
 			}
 			NativeCancellation.track(args, ongoing: true) { task.cancel() }
 			reply(.value(id))
@@ -142,21 +150,47 @@ final class AIModule: NativeModule {
 		}
 	}
 
-	/// The model's errors as the module's codes; the framework's own case name is kept in
-	/// the message, so a guardrail or context-window failure stays recognizable.
+	/// The framework's errors as the module's codes: `refused`, `too-long`, `busy`,
+	/// `not-ready`, `unsupported`, `invalid`, `timeout` and `aborted`, else `failed`.
+	@available(macOS 26.0, *)
 	private static func failure(_ error: Error) -> NativeReply {
 		if error is CancellationError || Task.isCancelled { return .aborted("The request was aborted.") }
-		let described = String(describing: error)
-		if described.contains("guardrailViolation") || described.contains("refusal") {
-			return .error(code: "refused", message: error.localizedDescription)
+		let message = error.localizedDescription
+		if #available(macOS 27.0, *), let code = code27(error) { return .error(code: code, message: message) }
+		return .error(code: code26(error) ?? "failed", message: message)
+	}
+
+	/// The code for an error macOS 26 throws.
+	@available(macOS, introduced: 26.0, deprecated: 27.0)
+	private static func code26(_ error: Error) -> String? {
+		guard let error = error as? LanguageModelSession.GenerationError else { return nil }
+		switch error {
+		case .guardrailViolation, .refusal: return "refused"
+		case .exceededContextWindowSize: return "too-long"
+		case .rateLimited, .concurrentRequests: return "busy"
+		case .assetsUnavailable: return "not-ready"
+		case .unsupportedLanguageOrLocale: return "unsupported"
+		case .unsupportedGuide: return "invalid"
+		case .decodingFailure: return "failed"
+		@unknown default: return nil
 		}
-		if described.contains("exceededContextWindowSize") {
-			return .error(code: "too-long", message: error.localizedDescription)
+	}
+
+	/// The code for an error macOS 27 throws.
+	@available(macOS 27.0, *)
+	private static func code27(_ error: Error) -> String? {
+		if error is LanguageModelSession.Error { return "busy" }
+		if error is SystemLanguageModel.Error { return "not-ready" }
+		guard let error = error as? LanguageModelError else { return nil }
+		switch error {
+		case .guardrailViolation, .refusal: return "refused"
+		case .contextSizeExceeded: return "too-long"
+		case .rateLimited: return "busy"
+		case .unsupportedLanguageOrLocale, .unsupportedCapability: return "unsupported"
+		case .unsupportedGenerationGuide, .unsupportedTranscriptContent: return "invalid"
+		case .timeout: return "timeout"
+		@unknown default: return nil
 		}
-		if described.contains("unsupportedLanguageOrLocale") {
-			return .error(code: "unsupported", message: error.localizedDescription)
-		}
-		return .error(code: "failed", message: error.localizedDescription)
 	}
 	#endif
 }
@@ -180,11 +214,11 @@ enum AISchema {
 		case "object",
 			nil where json["properties"] != nil:
 			let required = Set(json.strings("required") ?? [])
-			let properties = (json.object("properties") ?? [:]).sorted { $0.key < $1.key }.map { key, value in
+			let properties = try (json.object("properties") ?? [:]).sorted { $0.key < $1.key }.map { key, value in
 				let property = value as? [String: Any] ?? [:]
 				return DynamicGenerationSchema.Property(
 					name: key, description: property.string("description"),
-					schema: (try? dynamic(property, name: "\(name)_\(key)")) ?? DynamicGenerationSchema(type: String.self),
+					schema: try dynamic(property, name: "\(name)_\(key)"),
 					isOptional: !required.contains(key))
 			}
 			return DynamicGenerationSchema(name: name, description: description, properties: properties)
