@@ -11,7 +11,7 @@ import type { Result } from "@sdxc/result";
 import { isFailure, isSuccess } from "@sdxc/result";
 import { afterEach, describe, expect, expectTypeOf, test } from "vitest";
 
-import { defineApp, setting } from "../config.js";
+import { defineApp } from "../config.js";
 import { stubNative } from "../test.js";
 
 import type { NativeError } from "./call.js";
@@ -25,7 +25,7 @@ const STUB: { restore?: () => void } = {};
 const APP = defineApp({
 	name: "Notes",
 	identifier: "com.example.notes",
-	settings: {
+	settings: (setting) => ({
 		sync: setting.toggle({ label: "Sync", default: true }),
 		author: setting.text({ label: "Author", default: "" }),
 		theme: setting.select({
@@ -37,7 +37,7 @@ const APP = defineApp({
 			],
 		}),
 		fontSize: setting.number({ label: "Font size", default: 14, min: 10, max: 24 }),
-	},
+	}),
 });
 
 afterEach(() => STUB.restore?.());

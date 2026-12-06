@@ -59,20 +59,23 @@ Pages link them as `/assets/browser.js`, `/assets/app.css` and `/assets/<file>`.
 A config file declares what macOS needs before the server runs: the window, commands and the menus, dock menu and menu bar item that run them, settings, widgets, URL schemes and file types. Pass it with `--config`:
 
 ```ts
-import { defineApp, item, menu, setting } from "@sdxc/desktop/config";
+import { defineApp } from "@sdxc/desktop/config";
 
-export default defineApp({
+export default defineApp(({ menu }) => ({
 	name: "Notes",
 	identifier: "com.example.notes",
 	commands: {
 		"new-note": { label: "New Note", shortcut: "cmd+n", href: "/" },
 		"copy-latest": { label: "Copy Latest Note", shortcut: "cmd+shift+c" },
 	},
-	menus: [menu("Notes", [item.command("new-note"), item.command("copy-latest")])],
-	statusItem: { symbol: "note.text", items: [item.command("new-note"), item.role("quit")] },
-	settings: {
-		notify: setting.toggle({ label: "Notify when a note is saved", default: false }),
+	menus: [menu("Notes", (item) => [item.command("new-note"), item.command("copy-latest")])],
+	statusItem: {
+		symbol: "note.text",
+		items: (item) => [item.command("new-note"), item.role("quit")],
 	},
+	settings: (setting) => ({
+		notify: setting.toggle({ label: "Notify when a note is saved", default: false }),
+	}),
 	widgets: {
 		recent: {
 			name: "Recent notes",
@@ -81,8 +84,10 @@ export default defineApp({
 		},
 	},
 	urlSchemes: ["notes"],
-});
+}));
 ```
+
+Every list of menu entries (`menu`, `item.submenu`, `dockMenu`, `statusItem.items`) is a callback handed the item builders, and `settings` is one handed the setting builders. `defineApp` also takes a plain object when the app declares no menus or settings. Either way it answers plain config, with the settings' types kept for `typedSettings<typeof app>()`.
 
 A command with `href` opens that path. Any other command reaches the server as a `command` event. Settings get a native Settings window (⌘,) and persist across launches.
 

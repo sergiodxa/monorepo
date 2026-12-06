@@ -157,18 +157,76 @@ export interface AppConfig {
 	menuBarOnly?: boolean;
 }
 
+/** The builders a list of menu entries is written with. */
+export type MenuItemBuilders = typeof itemBuilders;
+
+/** A menu's entries, written with the builders the callback is handed. */
+export type MenuItems = (item: MenuItemBuilders) => MenuItemSpec[];
+
+/** The builders the settings are written with, typed by kind so each default matches its control. */
+export type SettingBuilders = typeof settingBuilders;
+
+/** The menu bar item as {@link defineApp} takes it, its entries written with builders. */
+export interface StatusItemDefinition extends Omit<StatusItemSpec, "items"> {
+	items: MenuItems;
+}
+
+/** What {@link defineApp} takes: the config, with every menu list and the settings written through builders. */
+export interface AppDefinition<Settings extends Record<string, SettingSpec>> extends Omit<
+	AppConfig,
+	"dockMenu" | "statusItem" | "settings"
+> {
+	dockMenu?: MenuItems;
+	statusItem?: StatusItemDefinition;
+	settings?: (setting: SettingBuilders) => Settings;
+}
+
+/** What {@link defineApp} hands its callback. */
+export interface AppHelpers {
+	/** A top-level menu titled `label`, with entries from `items`. */
+	menu: (label: string, items: MenuItems) => MenuSpec;
+}
+
+/** The config {@link defineApp} answers: plain data for the build, with the settings' literal types. */
+export type DefinedApp<Settings extends Record<string, SettingSpec>> = Omit<
+	AppConfig,
+	"settings"
+> & {
+	settings: Settings;
+};
+
 /**
- * The app's declaration, kept with its literal types so the server's commands,
- * settings and widgets are checked against it.
+ * The app's declaration, as an object or a callback handed `menu`, answered as plain
+ * config the build writes for Swift. The settings keep their literal types, so the server's
+ * `typedSettings<typeof app>()` checks keys and values against them.
  *
- * @example export default defineApp({ name: "Notes", identifier: "com.example.notes" });
+ * @example export default defineApp(({ menu }) => ({ name: "Notes", identifier: "com.example.notes", menus: [menu("Notes", (item) => [item.command("new-note")])] }));
+ * @example settings: (setting) => ({ badge: setting.toggle({ label: "Show the count", default: true }) })
  */
-export function defineApp<const Config extends AppConfig>(config: Config): Config {
-	return config;
+export function defineApp<
+	Settings extends Record<string, SettingSpec> = Record<never, SettingSpec>,
+>(
+	definition: AppDefinition<Settings> | ((helpers: AppHelpers) => AppDefinition<Settings>),
+): DefinedApp<Settings> {
+	let { dockMenu, statusItem, settings, ...config } =
+		typeof definition === "function" ? definition({ menu }) : definition;
+	let app: DefinedApp<Settings> = {
+		...config,
+		settings: settings?.(settingBuilders) ?? ({} as Settings),
+	};
+	if (dockMenu !== undefined) app.dockMenu = dockMenu(itemBuilders);
+	if (statusItem !== undefined)
+		app.statusItem = { ...statusItem, items: statusItem.items(itemBuilders) };
+	return app;
+}
+
+/** A top-level menu titled `label`, its entries written with the item builders. */
+function menu(label: string, items: MenuItems): MenuSpec {
+	return { label, items: items(itemBuilders) };
 }
 
 /** Builders for menu entries, so a menu reads as a list of what it does. */
-export const item = {
+const itemBuilders = {
 	/** Runs `command`, one of the app's declared commands. */
 	command(command: string): MenuItemSpec {
 		return { type: "command", command };
@@ -186,18 +244,14 @@ export const item = {
 	separator(): MenuItemSpec {
 		return { type: "separator" };
 	},
-	submenu(label: string, items: MenuItemSpec[]): MenuItemSpec {
-		return { type: "submenu", label, items };
+	/** A nested menu titled `label`, its entries written with the same builders. */
+	submenu(label: string, items: MenuItems): MenuItemSpec {
+		return { type: "submenu", label, items: items(itemBuilders) };
 	},
 };
 
-/** A top-level menu titled `label`. */
-export function menu(label: string, items: MenuItemSpec[]): MenuSpec {
-	return { label, items };
-}
-
-/** Builders for settings, typed by kind so each default matches its control. */
-export const setting = {
+/** Builders for settings, each returning its declaration with the kind's literal type. */
+const settingBuilders = {
 	toggle(options: Omit<Extract<SettingSpec, { type: "toggle" }>, "type">) {
 		return { type: "toggle", ...options } as const;
 	},
