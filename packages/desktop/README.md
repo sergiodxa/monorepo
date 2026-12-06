@@ -270,7 +270,7 @@ Each module is its own entry point, `@sdxc/desktop/macos/<module>`, imported as 
 | `ai`            | `availability`, `generate`, `generateObject` (JSON Schema output), `stream` (a `ReadableStream`), `readAll`, `createSession`, `closeSession`: Apple's on-device model, macOS 26                                                                                               |
 | `app`           | `info`, `paths` (home, data, caches, documents, downloads, desktop, temporary, resources), `quit`, `relaunch`, `hide`, `focus`, `haptic`, `appearance`, `setAppearance`, `loginItem`, `setLoginItem`, `addRecentDocument`, `recentDocuments`, `clearRecentDocuments`          |
 | `audio`         | `record`, `stop`, `cancel`, `recordings`: microphone recordings to M4A or WAV, needing `permissions.microphone`                                                                                                                                                               |
-| `auth`          | `available`, `verify` (with `password`, `maxAge` and `signal`), `verifiedAt`, `forget`, `changed`, and the `auth()` middleware: Touch ID or the account password                                                                                                              |
+| `auth`          | `sensor`, `verify` (with `password`, `maxAge`, `scope` and `signal`), `verifiedAt`, `forget`, `hasChanged`, and the `guard()` middleware: Touch ID or the account password                                                                                                    |
 | `bluetooth`     | `state`, `scan`: the radio's state and a timed scan for Bluetooth LE devices                                                                                                                                                                                                  |
 | `calendar`      | `calendars`, `events`, `addEvent`, `reminders`, `addReminder`                                                                                                                                                                                                                 |
 | `clipboard`     | `readText`, `writeText`, `readHTML`, `writeHTML`, `readImage`, `writeImage` (base64 PNG), `clear`, `changeCount`                                                                                                                                                              |
@@ -413,21 +413,30 @@ Sends a `.pkg` from `package --pkg` to App Store Connect with `xcrun altool`, fo
 
 ## Pattern: Touch ID In Front Of A Page
 
-`auth()` from `@sdxc/desktop/macos/auth` is middleware that runs `verify()` before every request it guards, so navigating to the page shows the Touch ID prompt and a request that does not pass never reaches its handler. The request's signal closes the prompt when the user navigates away, and `maxAge` lets the page's own follow-up requests reuse the check:
+`auth.guard()` from `@sdxc/desktop/macos/auth` is middleware that runs `verify()` before every request it guards, so navigating to the page shows the Touch ID prompt and a request that does not pass never reaches its handler. The request's signal closes the prompt when the user navigates away, and `maxAge` lets the page's own follow-up requests reuse the check:
 
 ```typescript
-import { auth } from "@sdxc/desktop/macos/auth";
+import * as auth from "@sdxc/desktop/macos/auth";
 
 router.map(
 	routes.vault,
 	lazy(
 		() => import("~/app/http/controllers/vault"),
-		[auth({ reason: "show your private note", password: true, maxAge: 5 * 60_000 })],
+		[
+			auth.guard({
+				reason: "show your private note",
+				scope: "vault",
+				password: true,
+				maxAge: 5 * 60_000,
+			}),
+		],
 	),
 );
 ```
 
-A failed check answers 401 unless `onFailure(context, error)` returns another response, such as a redirect home with a notice. The host keeps the time of the last pass for the whole app, so every window and the server share it: `verifiedAt()` reads it and `forget()` drops it, for a Lock menu item. `changed()` answers whether the enrolled fingers changed since the previous call.
+The host keeps each pass under its `scope` (the reason when none is given) for the whole app, so every window and the server share it, and only a check with the same scope reuses it. A pass that allowed the password satisfies only checks that allow it too. A failed check answers 401 unless `onFailure(context, error)` returns another response, such as a redirect home with a notice; the error's code is `cancelled`, `locked` (the sensor is locked and the password is not allowed), `unavailable` or `failed`.
+
+`verifiedAt(scope)` answers when a scope last passed as a `Date`, and `forget()` drops every pass, for a Lock menu item, or one scope's with `forget(scope)`. `hasChanged()` answers whether the enrolled fingers or face changed since the last pass; a change also makes every check prompt again. `sensor()` answers `"touchID"`, `"opticID"` or `null`, for a button's label.
 
 ## Pattern: Context Menus On Records
 
