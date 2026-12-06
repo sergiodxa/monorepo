@@ -41,6 +41,14 @@ final class AudioModule: NativeModule {
 				return reply(.error(code: "not-found", message: "There is no recording \(id)."))
 			}
 			reply(.value(recording.finish(aborted: false)))
+		case "pause", "resume":
+			guard let id = args.string("id") else { return reply(.invalid("\(method) needs an id.")) }
+			guard let recording = recordings[id] else {
+				return reply(.error(code: "not-found", message: "There is no recording \(id)."))
+			}
+			let changed = method == "pause" ? recording.pause() : recording.resume()
+			guard changed else { return reply(.error(code: "failed", message: "The recording did not resume.")) }
+			reply(.value(recording.snapshot()))
 		case "recordings":
 			reply(.value(recordings.values.map { $0.snapshot() }))
 		default:
@@ -118,8 +126,9 @@ final class AudioRequest {
 	var recording: AudioRecording?
 }
 
-/// One recording: its file, the level timer while `levels` is on, and the `audio` event
-/// sent when it ends, whether `stop`, its signal, `maxSeconds` or a failure ended it.
+/// One recording: its file, the level timer while `levels` is on, and the `audio` events
+/// sent when it pauses, resumes and ends, whether `stop`, its signal, `maxSeconds` or a
+/// failure ended it.
 @MainActor
 final class AudioRecording: NSObject, AVAudioRecorderDelegate {
 	let id: String
@@ -127,6 +136,7 @@ final class AudioRecording: NSObject, AVAudioRecorderDelegate {
 	let recorder: AVAudioRecorder
 	private var timer: Timer?
 	private var finished = false
+	private var paused = false
 	private var duration: TimeInterval = 0
 	private let args: NativeArgs
 	private let onEnd: () -> Void
@@ -155,9 +165,30 @@ final class AudioRecording: NSObject, AVAudioRecorderDelegate {
 		return end(state: aborted ? "aborted" : "finished")
 	}
 
-	/// The recording while it runs, in the shape `record` and `recordings` answer.
+	/// The recording while it runs, in the shape `record`, `recordings`, `pause` and `resume` answer.
 	func snapshot() -> [String: Any] {
-		["id": id, "path": url.path, "duration": max(duration, recorder.currentTime), "state": "recording"]
+		duration = max(duration, recorder.currentTime)
+		return ["id": id, "path": url.path, "duration": duration, "state": paused ? "paused" : "recording"]
+	}
+
+	/// Pauses into the same file, sending a `paused` event; a paused recording stays as it is.
+	func pause() -> Bool {
+		guard !paused else { return true }
+		duration = max(duration, recorder.currentTime)
+		recorder.pause()
+		paused = true
+		Host.shared.emit("audio", snapshot())
+		return true
+	}
+
+	/// Resumes a paused recording into the same file, sending a `recording` event; answers
+	/// `false` when the recorder refused, and `true` for one already recording.
+	func resume() -> Bool {
+		guard paused else { return true }
+		guard recorder.record() else { return false }
+		paused = false
+		Host.shared.emit("audio", snapshot())
+		return true
 	}
 
 	private func sendLevel() {

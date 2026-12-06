@@ -93,6 +93,39 @@ describe("audio", () => {
 		expect(native.calls[1]).toEqual({ module: "audio", method: "stop", args: { id: "r1" } });
 	});
 
+	test("pause and resume send the id and answer the new state", async () => {
+		let paused: audio.Recording = { ...STARTED, duration: 3, state: "paused" };
+		let native = stubNative({
+			"audio.record": { value: STARTED },
+			"audio.pause": { value: paused },
+			"audio.resume": { value: { ...paused, state: "recording" } },
+		});
+		STUB.native = native;
+		let started = await audio.record();
+		if (!isSuccess(started)) throw started.error;
+		let pause = await started.data.pause();
+		let resume = await started.data.resume();
+
+		expect(isSuccess(pause) && pause.data.state).toBe("paused");
+		expect(isSuccess(resume) && resume.data.state).toBe("recording");
+		expect(native.calls.slice(1)).toEqual([
+			{ module: "audio", method: "pause", args: { id: "r1" } },
+			{ module: "audio", method: "resume", args: { id: "r1" } },
+		]);
+	});
+
+	test("a paused event keeps the signal able to abort the recording", async () => {
+		let native = stubNative({ "audio.record": { value: STARTED }, "audio.cancel": {} });
+		STUB.native = native;
+		let controller = new AbortController();
+		await audio.record({ signal: controller.signal });
+		sendEvent("audio", { ...STARTED, duration: 3, state: "paused" });
+		await Promise.resolve();
+		controller.abort();
+
+		expect(native.calls.at(-1)?.method).toBe("cancel");
+	});
+
 	test("a recording that ended by itself ignores a later abort", async () => {
 		let native = stubNative({ "audio.record": { value: STARTED }, "audio.cancel": {} });
 		STUB.native = native;

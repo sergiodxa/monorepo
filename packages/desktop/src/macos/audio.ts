@@ -41,20 +41,30 @@ export interface RecordOptions {
 }
 
 /**
- * A recording at one moment: `record` answers it `recording`, `recordings` lists the
- * running ones, and `stop` and the `audio` end event answer how it ended. `duration` is in
- * seconds; an `aborted` recording has no file, and a `failed` one carries the `error`.
+ * A recording at one moment: `recording` or `paused` while it runs, then how it ended.
+ * `duration` is the recorded time in seconds, pauses left out; an `aborted` recording has
+ * no file, and a `failed` one carries the `error`.
  */
 export interface Recording {
 	id: string;
 	path: string;
 	duration: number;
-	state: "recording" | "finished" | "aborted" | "failed";
+	state: "recording" | "paused" | "finished" | "aborted" | "failed";
 	error?: { code: NativeErrorCode; message: string };
 }
 
-/** A recording `record` started, which `stop` ends. */
+/** A recording `record` started: `pause` and `resume` keep the same file, `stop` ends it. */
 export interface ActiveRecording extends Recording {
+	/**
+	 * Pauses into the same file and answers it `paused`, with a `paused` event; pausing a
+	 * paused recording answers it unchanged. Fails with `not-found` once it ended.
+	 */
+	pause(): Promise<Result<Recording, NativeError>>;
+	/**
+	 * Resumes a paused recording and answers it `recording`, with a `recording` event;
+	 * resuming a running one answers it unchanged. Fails with `not-found` once it ended.
+	 */
+	resume(): Promise<Result<Recording, NativeError>>;
 	/**
 	 * Stops the recording and answers how it ended. Fails with `not-found` once it ended
 	 * another way: `maxDuration`, its signal, or a failure.
@@ -63,12 +73,15 @@ export interface ActiveRecording extends Recording {
 }
 
 /**
- * One `audio` event: a `level` from 0 (silence) to 1 while `levels` is on, and the end of
- * every recording, whichever of `stop`, its signal, `maxDuration` or a failure ended it.
+ * One `audio` event: a `level` from 0 (silence) to 1 while `levels` is on, a recording
+ * that paused or resumed, and the end of every recording, whatever ended it.
  */
 export type AudioEvent =
 	| { id: string; state: "level"; level: number; duration: number }
-	| (Recording & { state: "finished" | "aborted" | "failed" });
+	| Recording;
+
+/** The states a recording ends in, after which its signal is released. */
+const ENDED_STATES = new Set<AudioEvent["state"]>(["finished", "aborted", "failed"]);
 
 /**
  * Starts recording from the microphone. Fails with `undeclared` without
@@ -93,12 +106,18 @@ export async function record(
 	on(
 		"audio",
 		(event) => {
-			if (event.id === recording.id && event.state !== "level") ended.abort();
+			if (event.id === recording.id && ENDED_STATES.has(event.state)) ended.abort();
 		},
 		{ signal: ended.signal },
 	);
 	return success({
 		...recording,
+		async pause() {
+			return call<Recording>("audio", "pause", { id: recording.id });
+		},
+		async resume() {
+			return call<Recording>("audio", "resume", { id: recording.id });
+		},
 		async stop() {
 			let result = await call<Recording>("audio", "stop", { id: recording.id });
 			ended.abort();
