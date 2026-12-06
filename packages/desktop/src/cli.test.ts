@@ -472,21 +472,21 @@ describe("sdxc-desktop build --universal and --sign", () => {
 	});
 });
 
-describe("sdxc-desktop build with services and intents", () => {
-	/** A config declaring one service and one intent. */
-	const NATIVE_CONFIG = {
-		name: "Notes",
-		identifier: "com.example.notes",
-		services: { "save-as-note": { label: "New Note From Selection", sendTypes: ["text"] } },
-		intents: {
-			"add-note": {
-				title: "Add Note",
-				parameters: { text: { title: "Text", type: "string" } },
-				phrases: ["Add a note in {app}"],
-			},
+/** A config declaring one service and one intent. */
+const NATIVE_CONFIG = {
+	name: "Notes",
+	identifier: "com.example.notes",
+	services: { "save-as-note": { label: "New Note From Selection", sendTypes: ["text"] } },
+	intents: {
+		"add-note": {
+			title: "Add Note",
+			parameters: { text: { title: "Text", type: "string" } },
+			phrases: ["Add a note in {app}"],
 		},
-	};
+	},
+};
 
+describe("sdxc-desktop build with services and intents", () => {
 	test("writes NSServices into Info.plist", async () => {
 		let { code } = await run(["build", "server.ts", "--config", "config/app.ts"], {
 			config: NATIVE_CONFIG,
