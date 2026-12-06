@@ -9,7 +9,7 @@
 
 import type { Result } from "@sdxc/result";
 
-import { failure, isFailure, success } from "@sdxc/result";
+import { isFailure, success } from "@sdxc/result";
 import { generateUUID } from "@sdxc/uuid/v4";
 
 import { bytesToBase64 } from "../base64.js";
@@ -20,7 +20,7 @@ import { on } from "./events.js";
 /** How received bytes cross back: `utf8` text, or `base64` for binary protocols. */
 export type DataEncoding = "utf8" | "base64";
 
-/** Aborting cancels a pending call with `cancelled`, and closes the socket, server or port it opened. */
+/** Aborting fails a pending call with `aborted`, and closes the socket, server or port it opened. */
 interface Cancellable {
 	signal?: AbortSignal;
 }
@@ -61,7 +61,7 @@ export interface RemoteAddress {
 	port: number;
 }
 
-/** One UDP datagram to send; aborting `signal` while it resolves the host fails with `cancelled`. */
+/** One UDP datagram to send; aborting `signal` while it resolves the host fails with `aborted`. */
 export interface Datagram extends Cancellable {
 	host: string;
 	port: number;
@@ -113,11 +113,6 @@ export interface UDPSocket extends AsyncIterable<Message> {
 /** Bytes as they cross to Swift: text as is, bytes as base64. */
 function wire(data: string | Uint8Array): string | { base64: string } {
 	return typeof data === "string" ? data : { base64: bytesToBase64(data) };
-}
-
-/** The failure an already aborted signal answers, matching what Swift answers mid-call. */
-function cancelled(): Result<never, NativeError> {
-	return failure(new NativeError("cancelled", "The call was aborted."));
 }
 
 /**
@@ -233,7 +228,7 @@ function socket(id: string, remote: RemoteAddress, connection: Connection): Sock
 
 /**
  * Opens a TCP connection once it is ready. Failures: `refused`, `not-found` for a host that
- * does not resolve, `timeout`, `tls`, `cancelled`, `invalid`, `failed`. Aborting `signal`
+ * does not resolve, `timeout`, `tls`, `aborted`, `invalid`, `failed`. Aborting `signal`
  * later closes the connection.
  *
  * @example let redis = await net.connect({ host: "127.0.0.1", port: 6379, signal: ctx.request.signal });
@@ -241,46 +236,46 @@ function socket(id: string, remote: RemoteAddress, connection: Connection): Sock
  */
 export async function connect(options: ConnectOptions): Promise<Result<Socket, NativeError>> {
 	let { signal, ...rest } = options;
-	if (signal?.aborted) return cancelled();
 	let id = generateUUID();
 	let abort = () => void closeID(id);
 	let connection = register(id, () => signal?.removeEventListener("abort", abort));
-	signal?.addEventListener("abort", abort, { once: true });
-	let opened = await call<{ remote: RemoteAddress }>("net", "connect", { id, ...rest });
+	let opened = await call<{ remote: RemoteAddress }>("net", "connect", { id, ...rest }, { signal });
 	if (isFailure(opened)) {
 		connection.finish(null);
 		return opened;
 	}
+	if (signal?.aborted) abort();
+	else signal?.addEventListener("abort", abort, { once: true });
 	return success(socket(id, opened.data.remote, connection));
 }
 
 /**
  * Starts a TCP server and answers once it listens. Fails with `in-use` for a taken port,
- * `denied`, `cancelled`, `invalid` or `failed`.
+ * `denied`, `aborted`, `invalid` or `failed`.
  *
  * @example let server = await net.listen({ port: 7070, signal });
  * @example for await (let client of server.data) void client.write("hi\n");
  */
 export async function listen(options: ListenOptions): Promise<Result<Server, NativeError>> {
 	let { signal, ...rest } = options;
-	if (signal?.aborted) return cancelled();
 	let id = generateUUID();
 	let clients = createInbox<Socket>();
 	let offConnection = on("net-connection", (event) => {
 		if (event.server !== id) return;
 		clients.push(socket(event.id, event.remote, register(event.id)));
 	});
-	let stop = stopper(id, signal, clients, offConnection, (client) => void client.close());
-	let listening = await call<{ port: number }>("net", "listen", { id, ...rest });
+	let stop = stopper(id, clients, offConnection, (client) => void client.close());
+	let listening = await call<{ port: number }>("net", "listen", { id, ...rest }, { signal });
 	if (isFailure(listening)) {
 		stop.dispose();
 		return listening;
 	}
+	stop.watch(signal);
 	return success({ port: listening.data.port, [Symbol.asyncIterator]: () => stop.read() });
 }
 
 /**
- * Binds a UDP port and answers once it receives. Fails with `in-use`, `denied`, `cancelled`,
+ * Binds a UDP port and answers once it receives. Fails with `in-use`, `denied`, `aborted`,
  * `invalid` or `failed`.
  *
  * @example let udp = await net.bind({ port: 5353, host: "0.0.0.0", signal });
@@ -288,18 +283,18 @@ export async function listen(options: ListenOptions): Promise<Result<Server, Nat
  */
 export async function bind(options: ListenOptions): Promise<Result<UDPSocket, NativeError>> {
 	let { signal, ...rest } = options;
-	if (signal?.aborted) return cancelled();
 	let id = generateUUID();
 	let messages = createInbox<Message>();
 	let offMessage = on("net-message", (event) => {
 		if (event.id === id) messages.push({ data: event.data, remote: event.remote });
 	});
-	let stop = stopper(id, signal, messages, offMessage);
-	let bound = await call<{ port: number }>("net", "bind", { id, ...rest });
+	let stop = stopper(id, messages, offMessage);
+	let bound = await call<{ port: number }>("net", "bind", { id, ...rest }, { signal });
 	if (isFailure(bound)) {
 		stop.dispose();
 		return bound;
 	}
+	stop.watch(signal);
 	return success({
 		port: bound.data.port,
 		send: (datagram) => sendDatagram(datagram, { from: id }),
@@ -311,6 +306,8 @@ export async function bind(options: ListenOptions): Promise<Result<UDPSocket, Na
 interface Stopper<Item> {
 	/** Stops listening for events and leaves the native side alone, for a failed start. */
 	dispose(): void;
+	/** Closes the server or port once `signal` aborts, at once when it already has. */
+	watch(signal: AbortSignal | undefined): void;
 	/**
 	 * Yields the inbox until it ends; leaving early closes the server or port.
 	 *
@@ -320,23 +317,23 @@ interface Stopper<Item> {
 }
 
 /**
- * Wires server or port `id` to `signal` and its `net-close`, ending `inbox` on either and
- * handing every item nobody read to `unread`, so a client never read still gets closed.
+ * Wires server or port `id` to its `net-close` and a watched signal, ending `inbox` on either
+ * and handing every item nobody read to `unread`, so a client never read still gets closed.
  */
 function stopper<Item>(
 	id: string,
-	signal: AbortSignal | undefined,
 	inbox: Inbox<Item>,
 	offItems: () => void,
 	unread: (item: Item) => void = () => {},
 ): Stopper<Item> {
 	let done = false;
+	let watched: AbortSignal | undefined;
 	let dispose = () => {
 		if (done) return;
 		done = true;
 		offItems();
 		offClose();
-		signal?.removeEventListener("abort", stop);
+		watched?.removeEventListener("abort", stop);
 		inbox.end();
 		for (let item of inbox.drain()) unread(item);
 	};
@@ -348,9 +345,13 @@ function stopper<Item>(
 	let offClose = on("net-close", (event) => {
 		if (event.id === id) dispose();
 	});
-	signal?.addEventListener("abort", stop, { once: true });
 	return {
 		dispose,
+		watch(signal) {
+			watched = signal;
+			if (signal?.aborted) stop();
+			else signal?.addEventListener("abort", stop, { once: true });
+		},
 		async *read() {
 			try {
 				yield* inbox.read();
@@ -371,17 +372,11 @@ export async function send(datagram: Datagram): Promise<Result<void, NativeError
 	return sendDatagram(datagram, {});
 }
 
-/** Sends `datagram` under an id of its own, which its `signal` closes to cancel the send. */
+/** Sends `datagram`, from bound port `from.from` when given, aborted by its `signal`. */
 async function sendDatagram(
 	datagram: Datagram,
 	from: { from?: string },
 ): Promise<Result<void, NativeError>> {
 	let { signal, data, ...target } = datagram;
-	if (signal?.aborted) return cancelled();
-	let id = generateUUID();
-	let abort = () => void closeID(id);
-	signal?.addEventListener("abort", abort, { once: true });
-	let sent = await call("net", "send", { id, ...target, data: wire(data), ...from });
-	signal?.removeEventListener("abort", abort);
-	return sent;
+	return call("net", "send", { ...target, data: wire(data), ...from }, { signal });
 }

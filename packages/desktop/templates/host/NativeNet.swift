@@ -21,13 +21,6 @@ private final class Once: @unchecked Sendable {
 	}
 }
 
-/// A connect or send still in flight, so `close` can cancel it and answer `cancelled`.
-private struct Pending {
-	let connection: NWConnection
-	let once: Once
-	let reply: (NativeReply) -> Void
-}
-
 /// A bound UDP port: its listener, the address it holds, and a connection per peer that wrote.
 private final class Bound {
 	let listener: NWListener
@@ -45,8 +38,8 @@ final class NetModule: NativeModule {
 
 	/// Open TCP connections, by id.
 	private var connections: [String: NWConnection] = [:]
-	/// Connects not yet ready and sends from a fresh port not yet out, by id.
-	private var pending: [String: Pending] = [:]
+	/// Connects not yet ready, by id, so a reload cancels them too.
+	private var pending: [String: NWConnection] = [:]
 	/// TCP servers, by id.
 	private var servers: [String: NWListener] = [:]
 	/// Bound UDP ports, by id.
@@ -79,12 +72,7 @@ final class NetModule: NativeModule {
 
 	/// Closes whatever `id` names; an id already closed is left alone.
 	private func close(_ id: String) {
-		if let waiting = pending.removeValue(forKey: id) {
-			waiting.connection.cancel()
-			if waiting.once.claim() {
-				waiting.reply(.error(code: "cancelled", message: "The call was aborted."))
-			}
-		} else if let connection = connections[id] {
+		if let connection = connections[id] {
 			connection.cancel()
 			closed(id, nil)
 		} else if let server = servers.removeValue(forKey: id) {
@@ -97,7 +85,8 @@ final class NetModule: NativeModule {
 		}
 	}
 
-	/// Opens a TCP connection, over TLS when asked, and answers its remote address once ready.
+	/// Opens a TCP connection, over TLS when asked, and answers its remote address once ready;
+	/// the caller's signal cancels it with `aborted` until then.
 	private func connect(_ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
 		guard let id = args.string("id"), isFree(id) else {
 			return reply(.invalid("connect needs an unused id."))
@@ -110,7 +99,13 @@ final class NetModule: NativeModule {
 			host: NWEndpoint.Host(host), port: port, using: args.bool("tls") == true ? .tls : .tcp)
 		let decoder = ChunkDecoder(encoding: args.string("encoding"))
 		let once = Once()
-		pending[id] = Pending(connection: connection, once: once, reply: reply)
+		pending[id] = connection
+		NativeCancellation.track(args) { [weak self] in
+			guard once.claim() else { return }
+			self?.pending[id] = nil
+			connection.cancel()
+			reply(.aborted("The connect was aborted."))
+		}
 		connection.stateUpdateHandler = { [weak self] state in
 			DispatchQueue.main.async {
 				MainActor.assumeIsolated {
@@ -146,7 +141,8 @@ final class NetModule: NativeModule {
 		connection.start(queue: queue)
 	}
 
-	/// Starts a TCP server or binds a UDP port, answering the port it got.
+	/// Starts a TCP server or binds a UDP port, answering the port it got; the caller's signal
+	/// cancels it with `aborted` until then.
 	private func listen(_ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void, udp: Bool) {
 		guard let id = args.string("id"), isFree(id) else {
 			return reply(.invalid("\(udp ? "bind" : "listen") needs an unused id."))
@@ -166,6 +162,11 @@ final class NetModule: NativeModule {
 		}
 		let encoding = args.string("encoding")
 		let once = Once()
+		NativeCancellation.track(args) {
+			guard once.claim() else { return }
+			listener.cancel()
+			reply(.aborted("\(udp ? "bind" : "listen") was aborted."))
+		}
 		listener.newConnectionHandler = { [weak self] connection in
 			DispatchQueue.main.async {
 				MainActor.assumeIsolated {
@@ -305,12 +306,9 @@ final class NetModule: NativeModule {
 			})
 	}
 
-	/// Sends one UDP datagram: from bound port `from` when given, else from a fresh port, which
-	/// `close` with the send's `id` cancels while the host still resolves.
+	/// Sends one UDP datagram: from bound port `from` when given, else from a fresh port;
+	/// the caller's signal cancels with `aborted` while the host still resolves.
 	private func send(_ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
-		guard let id = args.string("id"), isFree(id) else {
-			return reply(.invalid("send needs an unused id."))
-		}
 		guard let host = args.string("host"), !host.isEmpty, let port = Self.port(args, allowAny: false)
 		else {
 			return reply(.invalid("send needs a host and a port from 1 to 65535."))
@@ -339,16 +337,19 @@ final class NetModule: NativeModule {
 			connection = NWConnection(to: target, using: .udp)
 		}
 		let once = Once()
-		pending[id] = Pending(connection: connection, once: once, reply: reply)
+		NativeCancellation.track(args) {
+			guard once.claim() else { return }
+			connection.cancel()
+			reply(.aborted("The send was aborted."))
+		}
 		connection.start(queue: queue)
 		connection.send(
 			content: data,
-			completion: .contentProcessed { [weak self] error in
+			completion: .contentProcessed { error in
 				connection.cancel()
 				DispatchQueue.main.async {
 					MainActor.assumeIsolated {
 						guard once.claim() else { return }
-						self?.pending[id] = nil
 						reply(error.map { .error(code: Self.code($0), message: $0.localizedDescription) } ?? .done)
 					}
 				}
@@ -363,7 +364,7 @@ final class NetModule: NativeModule {
 
 	/// Closes every socket, since their ids died with the server bundle that held them.
 	private func closeAll() {
-		for (_, waiting) in pending { waiting.connection.cancel() }
+		for (_, connection) in pending { connection.cancel() }
 		pending.removeAll()
 		for (id, connection) in connections {
 			connection.cancel()
