@@ -55,6 +55,7 @@ const PERMISSION_EFFECTS: Record<DeclaredPermission, PermissionEffect> = {
 		entitlement: "com.apple.security.device.bluetooth",
 	},
 	speechRecognition: { usageKeys: ["NSSpeechRecognitionUsageDescription"] },
+	appleMusic: { usageKeys: ["NSAppleMusicUsageDescription"] },
 };
 
 /** The compilation condition of each permission whose framework the host links on demand. */
@@ -110,13 +111,14 @@ export function permissionConditions(permissions: PermissionsSpec | undefined): 
 
 /**
  * The App Sandbox entitlements for `config`: outbound network for `fetch()` and updates,
- * read-write access to files the user picks and to ~/Downloads, printing, and the
- * declared permissions. A sandboxed app reaches nothing else outside its container.
+ * the loopback server the pages browse, read-write access to files the user picks and to
+ * ~/Downloads, printing, and the declared permissions; nothing else outside its container.
  */
 export function sandboxEntitlements(config: Pick<AppConfig, "permissions">): Record<string, true> {
 	return {
 		"com.apple.security.app-sandbox": true,
 		"com.apple.security.network.client": true,
+		"com.apple.security.network.server": true,
 		"com.apple.security.files.user-selected.read-write": true,
 		"com.apple.security.files.downloads.read-write": true,
 		"com.apple.security.files.bookmarks.app-scope": true,

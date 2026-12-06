@@ -66,6 +66,7 @@ export function infoPlist(options: InfoPlistOptions): string {
 		NSHumanReadableCopyright: options.copyright,
 		LSApplicationCategoryType: options.category,
 		LSUIElement: options.menuBarOnly === true ? true : undefined,
+		NSAppTransportSecurity: { NSAllowsLocalNetworking: true },
 		...usageDescriptions(options.permissions),
 	};
 	if (options.urlSchemes !== undefined && options.urlSchemes.length > 0) {

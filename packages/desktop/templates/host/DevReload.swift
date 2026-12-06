@@ -39,6 +39,16 @@ enum DevReload {
 
 	/// Marks the running server page stale, then reloads it past WebKit's cache.
 	private static func reloadServer() {
+		if usesBunRuntime {
+			reloading = true
+			Log.write("dev: restarting the Bun server")
+			Host.shared.bunHelper.restart {
+				Log.write("dev: reloading \(Host.shared.windows.count) window(s)")
+				Host.shared.windows.forEach { $0.webView.reloadFromOrigin() }
+				reloading = false
+			}
+			return
+		}
 		guard let server = Host.shared.serverView else { return }
 		reloading = true
 		Log.write("dev: reloading the server")

@@ -1,15 +1,16 @@
 /**
- * Reads a Mac App Store provisioning profile for `build --app-store`: decodes the signed
- * profile with `security cms`, checks it covers the bundle identifier and has not expired,
- * and answers the team and application identifier the app's signature must carry.
+ * Reads a provisioning profile for `build --profile`, or finds an installed one that fits:
+ * decodes it with `security cms`, checks it covers the bundle identifier and has not
+ * expired, and answers the team, application identifier and entitlements it grants.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import { mkdtemp, rm } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 
 import type { AnyCommandContext } from "@sdxc/cli";
 import type { Result } from "@sdxc/result";
@@ -17,7 +18,9 @@ import type { Result } from "@sdxc/result";
 import { failure, isFailure, success, wrap } from "@sdxc/result";
 import * as s from "remix/data-schema";
 
-/** The entitlements every Mac App Store profile grants, the two a signature must repeat. */
+import type { SigningIdentity } from "./signing-identity.js";
+
+/** The entitlements every provisioning profile grants, the two a signature must repeat. */
 const PROFILE_ENTITLEMENTS = s.object(
 	{
 		"com.apple.application-identifier": s.string(),
@@ -32,6 +35,172 @@ export interface ProvisioningProfile {
 	teamId: string;
 	/** `<team>.<bundle identifier>`, resolved from a wildcard profile to this app's. */
 	applicationIdentifier: string;
+	/** Every entitlement the profile grants, which bounds what the signature may claim. */
+	entitlements: Record<string, unknown>;
+}
+
+/** Which certificate a profile is made for, deciding where the signed app may run. */
+export type ProfileKind = "developer-id" | "development" | "app-store";
+
+/** What {@link findProfile} looks for. */
+export interface ProfileSearch {
+	identifier: string;
+	/** The certificate the build signs with; the profile must list it. */
+	identity: SigningIdentity;
+	kind: ProfileKind;
+	/** Whether a candidate grants what the build needs, such as the capabilities' entitlements. */
+	fits: (profile: ProvisioningProfile) => boolean;
+}
+
+/** An installed profile {@link findProfile} chose, with the name Xcode shows for it. */
+export interface InstalledProfile extends ProvisioningProfile {
+	name: string;
+}
+
+/** Where Xcode and the Finder install profiles, under the home folder. */
+const PROFILE_FOLDERS = [
+	["Library", "Developer", "Xcode", "UserData", "Provisioning Profiles"],
+	["Library", "MobileDevice", "Provisioning Profiles"],
+];
+
+/** The kind of certificate an identity's name starts with. */
+export function identityKind(identity: SigningIdentity): ProfileKind {
+	if (identity.name.startsWith("Developer ID Application:")) return "developer-id";
+	if (identity.name.startsWith("Apple Development:")) return "development";
+	return "app-store";
+}
+
+/**
+ * The first installed macOS profile under `home` that covers `search.identifier`, has not
+ * expired, lists the signing certificate, is of `search.kind` (a development one listing
+ * this Mac), and `fits`; `null` when none does or `home` is unknown.
+ */
+export async function findProfile(
+	ctx: AnyCommandContext,
+	home: string | undefined,
+	search: ProfileSearch,
+): Promise<InstalledProfile | null> {
+	if (home === undefined) return null;
+	let files: string[] = [];
+	for (let folder of PROFILE_FOLDERS) {
+		let dir = join(home, ...folder);
+		let listed = await wrap(() => readdir(dir));
+		if (isFailure(listed)) continue;
+		for (let file of listed.data.sort()) {
+			if (file.endsWith(".provisionprofile")) files.push(join(dir, file));
+		}
+	}
+	if (files.length === 0) return null;
+	let scratch = await wrap(() => mkdtemp(join(tmpdir(), "sdxc-desktop-profiles-")));
+	if (isFailure(scratch)) return null;
+	let device = search.kind === "development" ? await provisioningUDID(ctx) : null;
+	let found: InstalledProfile | null = null;
+	for (let [index, file] of files.entries()) {
+		let decoded = join(scratch.data, `${index}-${basename(file)}.plist`);
+		let candidate = await readInstalled(ctx, file, decoded, search, device);
+		if (candidate !== null) {
+			found = candidate;
+			break;
+		}
+	}
+	await wrap(() => rm(scratch.data, { recursive: true, force: true }));
+	return found;
+}
+
+/** The installed profile at `file` when it meets every condition of `search`, else `null`. */
+async function readInstalled(
+	ctx: AnyCommandContext,
+	file: string,
+	decoded: string,
+	search: ProfileSearch,
+	device: string | null,
+): Promise<InstalledProfile | null> {
+	let unwrapped = await ctx.exec(["security", "cms", "-D", "-i", file, "-o", decoded], {
+		stdio: "collect",
+	});
+	if (isFailure(unwrapped)) return null;
+	let platforms = await extract(ctx, decoded, "Platform", "json");
+	if (!jsonArray(platforms).includes("OSX")) return null;
+	let checked = s.parseSafe(
+		PROFILE_ENTITLEMENTS,
+		parseJSON(await extract(ctx, decoded, "Entitlements", "json")),
+	);
+	if (!checked.success) return null;
+	let teamId = checked.value["com.apple.developer.team-identifier"];
+	let wanted = `${teamId}.${search.identifier}`;
+	if (!covers(checked.value["com.apple.application-identifier"], wanted)) return null;
+	let expires = Date.parse((await extract(ctx, decoded, "ExpirationDate", "raw"))?.trim() ?? "");
+	if (!Number.isFinite(expires) || expires < Date.now()) return null;
+	let certificates = await extract(ctx, decoded, "DeveloperCertificates", "xml1");
+	if (!certificateHashes(certificates ?? "").includes(search.identity.hash.toUpperCase()))
+		return null;
+	let allDevices = (await extract(ctx, decoded, "ProvisionsAllDevices", "raw"))?.trim() === "true";
+	let devices = jsonArray(await extract(ctx, decoded, "ProvisionedDevices", "json"));
+	let kind = profileKind(allDevices, devices);
+	if (kind !== search.kind) return null;
+	if (kind === "development" && (device === null || !devices.includes(device))) return null;
+	let profile: InstalledProfile = {
+		path: file,
+		teamId,
+		applicationIdentifier: wanted,
+		entitlements: checked.value,
+		name: (await extract(ctx, decoded, "Name", "raw"))?.trim() ?? basename(file),
+	};
+	return search.fits(profile) ? profile : null;
+}
+
+/**
+ * A Developer ID profile runs on every Mac, a development one on the Macs it lists, and a
+ * Mac App Store one lists no Mac.
+ */
+function profileKind(allDevices: boolean, devices: readonly string[]): ProfileKind {
+	if (allDevices) return "developer-id";
+	return devices.length > 0 ? "development" : "app-store";
+}
+
+/** One key of the decoded profile in `format`, or `null` when it is absent. */
+async function extract(
+	ctx: AnyCommandContext,
+	decoded: string,
+	key: string,
+	format: "json" | "raw" | "xml1",
+): Promise<string | null> {
+	let read = await ctx.exec(["plutil", "-extract", key, format, "-o", "-", decoded], {
+		stdio: "collect",
+	});
+	return isFailure(read) ? null : read.data.stdout;
+}
+
+/** The SHA-1 of each certificate in a `DeveloperCertificates` array, as `security` prints it. */
+function certificateHashes(xml: string): string[] {
+	return [...xml.matchAll(/<data>([\s\S]*?)<\/data>/g)].map(([, encoded = ""]) =>
+		createHash("sha1")
+			.update(Buffer.from(encoded.replaceAll(/\s/g, ""), "base64"))
+			.digest("hex")
+			.toUpperCase(),
+	);
+}
+
+/** This Mac's provisioning UDID, which development profiles list, or `null`. */
+async function provisioningUDID(ctx: AnyCommandContext): Promise<string | null> {
+	let read = await ctx.exec(["system_profiler", "SPHardwareDataType"], { stdio: "collect" });
+	if (isFailure(read)) return null;
+	let output = read.data.stdout;
+	let udid = /Provisioning UDID:\s*(\S+)/.exec(output) ?? /Hardware UUID:\s*(\S+)/.exec(output);
+	return udid?.[1] ?? null;
+}
+
+/** `text` parsed as JSON, or `null`. */
+function parseJSON(text: string | null): unknown {
+	if (text === null) return null;
+	let parsed = wrap((): unknown => JSON.parse(text));
+	return isFailure(parsed) ? null : parsed.data;
+}
+
+/** The strings in a JSON array, or none. */
+function jsonArray(text: string | null): string[] {
+	let parsed = parseJSON(text);
+	return Array.isArray(parsed) ? parsed.filter((item) => typeof item === "string") : [];
 }
 
 /**
@@ -95,7 +264,7 @@ async function decodeAndCheck(
 	if (Number.isFinite(expires) && expires < Date.now()) {
 		return failure(new Error(`${path} expired on ${new Date(expires).toISOString()}`));
 	}
-	return success({ path, teamId, applicationIdentifier: wanted });
+	return success({ path, teamId, applicationIdentifier: wanted, entitlements: checked.value });
 }
 
 /** Whether the profile's application identifier, possibly ending in `*`, covers `wanted`. */

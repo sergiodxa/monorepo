@@ -111,6 +111,13 @@ struct WindowSpec: Decodable {
 	let restore: Bool?
 }
 
+struct ServerSpec: Decodable {
+	/// The loopback port to try first, before the ones derived from the bundle identifier.
+	let port: Int?
+	/// Whether the server view's `fetch()` to other origins goes through URLSession; on unless `false`.
+	let nativeFetch: Bool?
+}
+
 /// A JSON object keeps its keys in document order, which `[String: T]` loses; menus
 /// and the Settings window show entries in the order the config declares them.
 struct Ordered<Value: Decodable>: Decodable {
@@ -140,6 +147,9 @@ struct AppConfig: Decodable {
 	let identifier: String
 	let version: String?
 	let window: WindowSpec?
+	let server: ServerSpec?
+	/// `"bun"` runs the router in the helper executable; anything else in the hidden WebKit view.
+	let runtime: String?
 	let commands: Ordered<CommandSpec>?
 	let menus: [MenuSpec]?
 	let dockMenu: [MenuItemSpec]?

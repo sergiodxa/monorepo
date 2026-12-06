@@ -7,10 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { NativeMessage } from "./native/call.js";
+import type { NativeMessage } from "./macos/call.js";
 
-import { MESSAGE_HANDLER } from "./native/call.js";
-import { dispatch } from "./native/events.js";
+import { MESSAGE_HANDLER } from "./macos/call.js";
+import { dispatch } from "./macos/events.js";
 
 /** What a stubbed method answers: a value, or an error with a code. */
 export type StubAnswer = { value?: unknown } | { error: { code: string; message?: string } };

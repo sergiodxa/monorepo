@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { readFileSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -130,7 +131,11 @@ describe("sdxc-desktop build", () => {
 		expect(code).toBe(0);
 		expect(stderr).toContain(`Built ${appPath("Notes")}`);
 		expect(exec.map((call) => call.command.slice(0, 3))).toEqual([
-			["bun", "build", join(FIXTURE.dir, "server.ts")],
+			[
+				"bun",
+				expect.stringMatching(/\/server-build\.ts$/),
+				expect.stringMatching(/"entry":"[^"]*sdxc-desktop-server-[^/"]+\/server\.ts","outdir"/),
+			],
 			["bun", "build", join(FIXTURE.dir, "browser.ts")],
 			["bun", "build", join(FIXTURE.dir, "app.css")],
 			["xcrun", "--sdk", "macosx"],
@@ -139,8 +144,10 @@ describe("sdxc-desktop build", () => {
 			["codesign", "--force", "--entitlements"],
 			["codesign", "--verify", "--deep"],
 		]);
-		expect(exec[0]?.command).toContain(`--outdir=${join(resources, "server")}`);
-		expect(exec[0]?.command).toContain("--entry-naming=server.[ext]");
+		expect(JSON.parse(exec[0]?.command[2] ?? "{}")).toMatchObject({
+			outdir: join(resources, "server"),
+			asyncContext: true,
+		});
 		expect(exec[1]?.command).toContain(`--outdir=${join(resources, "assets")}`);
 		expect(exec[5]?.command).toContain("/SDKs/MacOSX.sdk");
 		expect(exec[5]?.command).toContain(appPath("Notes", "Contents", "MacOS", "Notes"));
@@ -221,7 +228,7 @@ describe("sdxc-desktop build", () => {
 		});
 
 		expect(code).toBe(1);
-		expect(stderr).toContain("bun build failed");
+		expect(stderr).toMatch(/bun \S+\/server-build\.ts failed/);
 	});
 });
 
@@ -396,6 +403,75 @@ describe("sdxc-desktop build --universal and --sign", () => {
 			"-output",
 			appPath("Notes", "Contents", "MacOS", "Notes"),
 		]);
+	});
+
+	test("compiles the bun runtime's server into a helper signed with allow-jit before the app", async () => {
+		let entitlements = "";
+		let { code, exec } = await run(
+			["build", "server.ts", "--config", "config/app.ts", "--sign", "Developer ID Application: X"],
+			{
+				config: { name: "Notes", identifier: "com.example.notes", runtime: "bun" },
+				answer(command) {
+					let file = command[command.indexOf("--entitlements") + 1];
+					if (command[0] === "codesign" && file?.endsWith("helper.entitlements")) {
+						entitlements = readFileSync(file, "utf8");
+					}
+					return undefined;
+				},
+			},
+		);
+		let helper = appPath("Notes", "Contents", "Helpers", "Notes Server");
+		let compile = exec.find((call) => call.command.includes("--compile"));
+		let signed = exec
+			.filter((call) => call.command[0] === "codesign" && call.command[1] === "--force")
+			.map((call) => call.command.at(-1));
+		let written = JSON.parse(
+			await readFile(appPath("Notes", "Contents", "Resources", "app.json"), "utf8"),
+		);
+
+		expect(code).toBe(0);
+		expect(compile?.command).toContain(`--outfile=${helper}`);
+		expect(compile?.command.some((arg) => arg.startsWith("--target=bun-darwin-"))).toBe(true);
+		expect(exec.some((call) => call.command.includes("--entry-naming=server.[ext]"))).toBe(false);
+		expect(signed).toEqual([helper, appPath("Notes")]);
+		expect(entitlements).toContain("com.apple.security.cs.allow-jit");
+		expect(entitlements).not.toContain("com.apple.security.inherit");
+		expect(Reflect.get(Object(written), "runtime")).toBe("bun");
+	});
+
+	test("compiles a universal bun helper per architecture and joins it with lipo", async () => {
+		let { code, exec } = await run(
+			["build", "server.ts", "--config", "config/app.ts", "--universal"],
+			{ config: { name: "Notes", identifier: "com.example.notes", runtime: "bun" } },
+		);
+		let targets = exec
+			.filter((call) => call.command.includes("--compile"))
+			.map((call) => call.command.find((arg) => arg.startsWith("--target=")));
+		let lipos = exec
+			.filter((call) => call.command[0] === "lipo")
+			.map((call) => call.command.at(-1));
+
+		expect(code).toBe(0);
+		expect(targets).toEqual(["--target=bun-darwin-arm64", "--target=bun-darwin-x64"]);
+		expect(lipos).toContain(appPath("Notes", "Contents", "Helpers", "Notes Server"));
+	});
+
+	test("signs a sandboxed app's bun helper to inherit the sandbox", async () => {
+		let entitlements = "";
+		let { code } = await run(["build", "server.ts", "--config", "config/app.ts", "--sign", "-"], {
+			config: { name: "Notes", identifier: "com.example.notes", runtime: "bun", sandbox: true },
+			answer(command) {
+				let file = command[command.indexOf("--entitlements") + 1];
+				if (command[0] === "codesign" && file?.endsWith("helper.entitlements")) {
+					entitlements = readFileSync(file, "utf8");
+				}
+				return undefined;
+			},
+		});
+
+		expect(code).toBe(0);
+		expect(entitlements).toContain("com.apple.security.inherit");
+		expect(entitlements).toContain("com.apple.security.app-sandbox");
 	});
 
 	test("signs with a real identity using a timestamp and the hardened runtime", async () => {

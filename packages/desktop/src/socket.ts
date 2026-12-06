@@ -1,7 +1,7 @@
 /**
- * WebSockets between a page and the router. WebKit opens no socket on `app://`, so the
- * host's page script tunnels `new WebSocket("/path")` through Swift, and a route takes
- * it with `upgradeWebSocket(request)`, which answers a socket shaped like the standard one.
+ * WebSockets between a page and the router. A page's `new WebSocket("/path")` reaches the
+ * host's loopback server as an upgrade, Swift relays its frames, and a route takes it with
+ * `upgradeWebSocket(request)`, which answers a socket shaped like the standard one.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -12,11 +12,11 @@ import type { Result } from "@sdxc/result";
 import { failure, isSuccess, success } from "@sdxc/result";
 
 import { base64ToBuffer, bytesToBase64 } from "./base64.js";
-import { call } from "./native/call.js";
+import { call } from "./macos/call.js";
 
 /**
- * The request header naming the tunnel an upgrade request belongs to. The bridge sets it
- * and removes it from every request a page sends, so only a tunnel can carry it.
+ * The request header naming the socket an upgrade request belongs to. The bridge sets it
+ * and removes it from every request a page sends, so only an upgrade can carry it.
  */
 export const SOCKET_HEADER = "x-desktop-socket";
 
@@ -49,14 +49,14 @@ export interface WebSocketUpgrade {
 	response: Response;
 }
 
-/** What the page sends through Swift, and what reaches the server's `socket()` call. */
+/** What a page's socket did, as Swift reports it to the server's `socket()` call. */
 export type SocketEvent = SocketOpenEvent | SocketMessageEvent | SocketCloseEvent;
 
-/** A page opened a socket on `url`, asking for `protocols`. */
+/** A page opened a socket on `url`; `headers` are its upgrade request's, cookies included. */
 export interface SocketOpenEvent {
 	type: "open";
 	url: string;
-	protocols: string[];
+	headers: Record<string, string>;
 }
 
 /** A frame from the page: `text`, or `binary` as base64. */
@@ -74,21 +74,21 @@ export interface SocketCloseEvent {
 }
 
 /** How an open socket reaches the page. `send` resolves `false` once the page is gone. */
-interface SocketTransport {
-	send(frame: { text: string } | { binary: string }): Promise<boolean>;
+export interface SocketTransport {
+	send(data: SocketData): Promise<boolean>;
 	close(code: number, reason: string): void;
 }
 
-/** The bridge's side of one socket. */
-interface SocketControl {
+/** The server's side of one socket, which the runtime opens, feeds and ends. */
+export interface SocketControl {
 	open(transport: SocketTransport): void;
 	receive(data: string | ArrayBuffer): void;
 	closed(code: number, reason: string, wasClean: boolean): void;
 }
 
-/** The sockets of one bridge, by the id Swift gave each tunnel. */
+/** The sockets of one bridge, by the id Swift gave each. */
 export interface SocketHub {
-	/** Opens `id` when the route accepted it and answered below `300`, else refuses the tunnel. */
+	/** Opens `id` when the route accepted it and answered below `300`, else refuses the socket. */
 	settle(id: number, response: Response): Promise<void>;
 	/** Delivers a page's frame or close to the socket of `id`. */
 	receive(id: number, event: SocketMessageEvent | SocketCloseEvent): void;
@@ -151,7 +151,7 @@ export class DesktopSocket extends EventTarget {
 		}
 		let transport = this.#transport;
 		if (this.#state !== DesktopSocket.OPEN || transport === null) return;
-		void transport.send(frame(data)).then((delivered) => {
+		void transport.send(data).then((delivered) => {
 			if (!delivered) this.#finish(1006, "", false);
 		});
 	}
@@ -239,6 +239,18 @@ export function upgradeWebSocket(
 }
 
 /**
+ * The socket a route accepted for the upgrade request tagged `id`, with the controls to
+ * open it once the runtime finished the handshake, or `null` when no route accepted it.
+ */
+export function claimSocket(id: string): { socket: DesktopSocket; control: SocketControl } | null {
+	let socket = UPGRADES.get(id);
+	UPGRADES.delete(id);
+	let control = socket === undefined ? undefined : CONTROLS.get(socket);
+	if (socket === undefined || control === undefined) return null;
+	return { socket, control };
+}
+
+/**
  * The sockets one bridge opened. Each frame and close travels to Swift as a `socket`
  * call; a frame Swift could not deliver means the page is gone, which closes the socket.
  */
@@ -248,8 +260,8 @@ export function createSocketHub(): SocketHub {
 	/** The transport that sends `id`'s frames and close to its page. */
 	function transport(id: number): SocketTransport {
 		return {
-			async send(message) {
-				return isSuccess(await call("socket", "deliver", { id, ...message }));
+			async send(data) {
+				return isSuccess(await call("socket", "deliver", { id, ...frame(data) }));
 			},
 			close(code, reason) {
 				sockets.delete(id);

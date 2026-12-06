@@ -63,6 +63,9 @@ class HeldApp {
 	}
 }
 
+/** How long a file change may take to reach the watcher when the whole suite shares the machine. */
+const WATCH_TIMEOUT_MS = 15_000;
+
 /** Runs `dev`, answering build tools with success and holding the app open until `app.quit`. */
 function run(argv: string[], app: HeldApp, signal?: AbortSignal) {
 	let executable = join(FIXTURE.dir, "dist", "Notes.app", "Contents", "MacOS", "Notes");
@@ -81,7 +84,8 @@ function run(argv: string[], app: HeldApp, signal?: AbortSignal) {
 /** How many times the server entry was bundled so far. */
 function serverBuilds(calls: { command: string[] }[]) {
 	return calls.filter(
-		(call) => call.command[0] === "bun" && call.command[2] === join(FIXTURE.dir, "server.ts"),
+		(call) =>
+			call.command[0] === "bun" && call.command.some((arg) => arg.includes("sdxc-desktop-server-")),
 	).length;
 }
 
@@ -100,27 +104,31 @@ describe("sdxc-desktop dev", () => {
 		expect(exec.some((call) => call.command[0] === "swiftc")).toBe(true);
 	});
 
-	test("rebuilds only the bundles on a source change and rewrites the reload stamp", async () => {
-		let app = new HeldApp();
-		let calls: { command: string[] }[] = [];
-		let running = run(["dev", "server.ts", "--name", "Notes"], app).then((result) => {
-			calls = result.exec;
-			return result;
-		});
-		await app.launched;
-		let stamp = join(FIXTURE.dir, "dist", "Notes.app", "Contents", "Resources", RELOAD_STAMP);
-		await writeFile(join(FIXTURE.dir, "server.ts"), "export const changed = true;\n");
-		await vi.waitFor(async () => expect(await readFile(stamp, "utf8")).toMatch(/^\d+\n$/), {
-			timeout: 3000,
-		});
-		app.quit(success({ code: 0, stdout: "", stderr: "", output: "" }));
-		let { code, stderr } = await running;
+	test(
+		"rebuilds only the bundles on a source change and rewrites the reload stamp",
+		async () => {
+			let app = new HeldApp();
+			let calls: { command: string[] }[] = [];
+			let running = run(["dev", "server.ts", "--name", "Notes"], app).then((result) => {
+				calls = result.exec;
+				return result;
+			});
+			await app.launched;
+			let stamp = join(FIXTURE.dir, "dist", "Notes.app", "Contents", "Resources", RELOAD_STAMP);
+			await writeFile(join(FIXTURE.dir, "server.ts"), "export const changed = true;\n");
+			await vi.waitFor(async () => expect(await readFile(stamp, "utf8")).toMatch(/^\d+\n$/), {
+				timeout: WATCH_TIMEOUT_MS,
+			});
+			app.quit(success({ code: 0, stdout: "", stderr: "", output: "" }));
+			let { code, stderr } = await running;
 
-		expect(code).toBe(0);
-		expect(stderr).toContain("Rebuilt; reloading");
-		expect(serverBuilds(calls)).toBe(2);
-		expect(calls.filter((call) => call.command[0] === "swiftc")).toHaveLength(1);
-	});
+			expect(code).toBe(0);
+			expect(stderr).toContain("Rebuilt; reloading");
+			expect(serverBuilds(calls)).toBe(2);
+			expect(calls.filter((call) => call.command[0] === "swiftc")).toHaveLength(1);
+		},
+		WATCH_TIMEOUT_MS + 5000,
+	);
 
 	test("Ctrl-C stops the app and exits 0", async () => {
 		let app = new HeldApp();

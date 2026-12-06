@@ -1,7 +1,7 @@
 /**
  * Tests for the `AppConfig` schema `sdxc-desktop build --config` checks a config against:
- * the window's title bar, vibrancy, tabbing and restoration, activity types, and the find
- * and tab roles.
+ * the window's title bar, vibrancy, tabbing and restoration, the loopback port, activity
+ * types, and the find and tab roles.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -44,6 +44,30 @@ describe("APP_CONFIG", () => {
 
 		expect(accepted.success && accepted.value.window).toEqual({ restore: true });
 		expect(rejected.success).toBe(false);
+	});
+
+	test("accepts a loopback port, and only a whole one from 1024 to 65535", () => {
+		let accepted = s.parseSafe(APP_CONFIG, { ...BASE, server: { port: 52100 } });
+
+		expect(accepted.success && accepted.value.server).toEqual({ port: 52100 });
+		for (let port of [80, 65536, 52100.5, "52100"]) {
+			expect(s.parseSafe(APP_CONFIG, { ...BASE, server: { port } }).success).toBe(false);
+		}
+	});
+
+	test("accepts nativeFetch as a boolean only", () => {
+		let accepted = s.parseSafe(APP_CONFIG, { ...BASE, server: { nativeFetch: false } });
+
+		expect(accepted.success && accepted.value.server).toEqual({ nativeFetch: false });
+		expect(s.parseSafe(APP_CONFIG, { ...BASE, server: { nativeFetch: "no" } }).success).toBe(false);
+	});
+
+	test("accepts the webkit and bun runtimes, and no other", () => {
+		let bun = s.parseSafe(APP_CONFIG, { ...BASE, runtime: "bun" });
+
+		expect(bun.success && bun.value.runtime).toBe("bun");
+		expect(s.parseSafe(APP_CONFIG, { ...BASE, runtime: "webkit" }).success).toBe(true);
+		expect(s.parseSafe(APP_CONFIG, { ...BASE, runtime: "node" }).success).toBe(false);
 	});
 
 	test("rejects a tabbing mode macOS has no setting for", () => {
@@ -125,6 +149,32 @@ describe("APP_CONFIG permissions", () => {
 
 	test("rejects a reason that is not text", () => {
 		let checked = s.parseSafe(APP_CONFIG, { ...BASE, permissions: { camera: true } });
+
+		expect(checked.success).toBe(false);
+	});
+});
+
+describe("APP_CONFIG capabilities and native sources", () => {
+	test("accepts App ID capabilities, the Apple Music reason and the app's Swift files", () => {
+		let config = {
+			...BASE,
+			capabilities: ["musickit", "shazamkit", "weatherkit"],
+			permissions: { appleMusic: "Play the songs your notes mention." },
+			native: { sources: ["native/Tempo.swift"] },
+		};
+		let checked = s.parseSafe(APP_CONFIG, config);
+
+		expect(checked.success && checked.value).toEqual(config);
+	});
+
+	test("rejects a capability the host has no module for", () => {
+		let checked = s.parseSafe(APP_CONFIG, { ...BASE, capabilities: ["healthkit"] });
+
+		expect(checked.success).toBe(false);
+	});
+
+	test("rejects a native source that is not a Swift file", () => {
+		let checked = s.parseSafe(APP_CONFIG, { ...BASE, native: { sources: ["native/Tempo.m"] } });
 
 		expect(checked.success).toBe(false);
 	});

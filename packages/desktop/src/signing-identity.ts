@@ -73,6 +73,30 @@ export async function findIdentity(
 }
 
 /**
+ * The keychain identity `sign` names, by SHA-1 or full name, or the first of `kinds` when
+ * `sign` is left out; `null` for ad hoc, an unreadable keychain, or a name it lacks.
+ */
+export async function resolveIdentity(
+	ctx: AnyCommandContext,
+	sign: string | undefined,
+	kinds: readonly string[] = PREFERRED_KINDS,
+): Promise<SigningIdentity | null> {
+	if (sign === "-") return null;
+	if (sign === undefined) return findIdentity(ctx, kinds);
+	let listed = await ctx.exec(["security", "find-identity", "-v", "-p", "codesigning"], {
+		stdio: "collect",
+	});
+	if (isFailure(listed)) return null;
+	for (let line of listed.data.stdout.split("\n")) {
+		let match = IDENTITY_LINE.exec(line);
+		if (match?.[1] === undefined || match[2] === undefined) continue;
+		if (match[1] === sign.toUpperCase() || match[2] === sign)
+			return { hash: match[1], name: match[2] };
+	}
+	return null;
+}
+
+/**
  * The identity a build signs with when `--sign` is left out, said on stderr. A keychain
  * `security` cannot read, or one without an Apple certificate, gives `"-"`: ad hoc.
  */

@@ -1,41 +1,38 @@
 /**
- * Installs a fetch router as the server of a desktop window. The hidden WebKit view
- * runs the bundled script that calls this, and the Swift host looks the handler up
- * on `globalThis` for every request the visible window makes.
+ * Installs a fetch router as the server of a desktop app. The hidden WebKit view runs the
+ * bundled script that calls this, and the Swift host looks the handler up on `globalThis`
+ * for every request its loopback server receives from a page.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
 import type { DesktopHandler, Fetcher } from "./bridge.js";
-import type { KeyValueStorage } from "./storage.js";
 
 import { createBridge } from "./bridge.js";
-import { createCookieJar } from "./cookie-jar.js";
+import { bunHost, serveWithBun } from "./bun-serve.js";
+import { installFetch } from "./fetch.js";
 import { installResponse } from "./response.js";
 
 /** The `globalThis` property the Swift host calls. Both sides spell it this way. */
 export const HANDLER_GLOBAL = "__sdxcDesktop";
 
-/** How the window's server keeps state between requests. */
-export interface ServeOptions {
-	/**
-	 * Where cookies with an expiry are kept, so a signed-in session survives a quit.
-	 * Pass the hidden view's `localStorage`; without one, every cookie ends with the process.
-	 */
-	storage?: KeyValueStorage;
-}
-
 /**
- * Makes `app` answer the window's requests and returns the handler it installed,
- * which a test calls directly with what Swift would send. It also replaces this
- * realm's `Response` with one whose headers keep `Set-Cookie`, so cookies reach the jar.
+ * Makes `app` answer the pages' requests and returns the bridge handler, which a test calls
+ * with what Swift would send. In WebKit it keeps `Set-Cookie` on `Response` and sends `fetch()`
+ * to other origins through URLSession; in the Bun runtime the router listens on the host's socket.
  *
- * @example serve(createRouter(), { storage: localStorage });
+ * @example serve(createRouter());
  */
-export function serve(app: Fetcher, options: ServeOptions = {}): DesktopHandler {
+export function serve(app: Fetcher): DesktopHandler {
+	let bun = bunHost();
+	if (bun !== null) {
+		serveWithBun(app, bun);
+		return createBridge(app);
+	}
 	installResponse();
-	let handler = createBridge(app, createCookieJar(options.storage));
+	installFetch();
+	let handler = createBridge(app);
 	Reflect.set(globalThis, HANDLER_GLOBAL, handler);
 	return handler;
 }

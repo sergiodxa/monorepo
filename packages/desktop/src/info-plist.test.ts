@@ -29,6 +29,12 @@ describe("infoPlist", () => {
 		expect(xml).toContain("<key>NSHighResolutionCapable</key>\n\t<true/>");
 	});
 
+	test("lets the pages load the app's loopback server over plain HTTP", () => {
+		expect(infoPlist(BASE)).toContain(
+			"<key>NSAppTransportSecurity</key>\n\t<dict>\n\t\t<key>NSAllowsLocalNetworking</key>\n\t\t<true/>\n\t</dict>",
+		);
+	});
+
 	test("leaves out every optional key the options do not set", () => {
 		let xml = infoPlist({
 			...BASE,

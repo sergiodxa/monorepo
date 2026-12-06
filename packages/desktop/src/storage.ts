@@ -1,7 +1,7 @@
 /**
- * The key-value storage the shell keeps between launches. In the app it is the
- * hidden view's `localStorage`, which WebKit writes to disk for the server origin;
- * the in-memory one here lasts as long as the object.
+ * The key-value storage the shell keeps between launches. In the app it is
+ * `localStorage`, which the hidden view shares with the pages on the loopback origin
+ * and WebKit writes to disk; the in-memory one here lasts as long as the object.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026

@@ -3,7 +3,9 @@
 ## Status
 
 **Accepted** - 2026-12-05. The shell moved into `@sdxc/desktop`; see
-[ADR-212](./ADR-212-desktop-package.md) for how it builds, serves assets and keeps cookies.
+[ADR-212](./ADR-212-desktop-package.md) for how it builds and serves assets. The `app://` scheme
+handler below is **superseded** by [ADR-214](./ADR-214-desktop-pages-over-loopback-http.md):
+pages load from an HTTP server on `127.0.0.1`, where WebKit follows redirects and keeps cookies.
 
 ## Background
 

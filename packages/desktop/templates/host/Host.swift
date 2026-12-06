@@ -18,9 +18,11 @@ final class Host: NSObject, WKNavigationDelegate {
 	private(set) var serverReady = false
 	/// Open windows, the first one opened first. Closing a window removes it.
 	private(set) var windows: [PageWindow] = []
-	private let serverFiles = ServerFiles()
 	private let bridge = NativeBridge()
-	let appScheme = AppScheme()
+	/// The HTTP server on 127.0.0.1 every page window browses.
+	let loopback = Loopback()
+	/// The `bun` runtime's server process, started in place of the server view.
+	let bunHelper = BunHelper()
 	/// Events sent before the server finished loading, delivered once it has.
 	private var pendingEvents: [(String, [String: Any])] = []
 	/// Runs once the server bundle has installed its handler.
@@ -37,27 +39,43 @@ final class Host: NSObject, WKNavigationDelegate {
 		windows.first { $0.window.isKeyWindow } ?? windows.first
 	}
 
-	/// A configuration whose page can browse `app://` and call native modules.
+	/// Whether page windows can load: the router is running and the loopback server listens.
+	var pagesReady: Bool { serverReady && loopback.port != nil }
+
+	/// A configuration whose page browses the loopback server and calls native modules. Every
+	/// page shares the default data store, so the session cookie reaches every window.
 	func pageConfiguration() -> WKWebViewConfiguration {
 		let configuration = WKWebViewConfiguration()
-		configuration.setURLSchemeHandler(appScheme, forURLScheme: "app")
+		configuration.websiteDataStore = .default()
 		configuration.userContentController.addScriptMessageHandler(
 			bridge,
 			contentWorld: .page,
 			name: messageHandlerName
 		)
 		configuration.userContentController.addUserScript(ContextMenu.userScript())
-		configuration.userContentController.addUserScript(SocketShim.userScript())
 		configuration.userContentController.addUserScript(CrashReporter.userScript())
 		return configuration
 	}
 
-	/// Starts the hidden server view inside `container`, one pixel under the page,
-	/// because WebKit runs a view's scripts reliably only while it is in a window.
+	/// Starts the loopback server and the hidden server view inside `container`, one pixel
+	/// under the page, because WebKit runs a view's scripts reliably only while it is in a window.
+	/// The server view loads from the loopback origin too, so it shares the pages' storage.
 	func startServer(in container: NSView) {
+		if usesBunRuntime {
+			loopback.onListening {
+				self.bunHelper.start()
+				self.loadPendingWindows()
+			}
+			loopback.start()
+			return
+		}
+		loopback.onListening {
+			self.loadServerView()
+			self.loadPendingWindows()
+		}
+		loopback.start()
 		let configuration = WKWebViewConfiguration()
 		configuration.websiteDataStore = .default()
-		configuration.setURLSchemeHandler(serverFiles, forURLScheme: "server")
 		configuration.userContentController.addScriptMessageHandler(
 			bridge,
 			contentWorld: .page,
@@ -70,8 +88,13 @@ final class Host: NSObject, WKNavigationDelegate {
 		server.alphaValue = 0
 		container.addSubview(server, positioned: .below, relativeTo: nil)
 		serverView = server
-		guard let url = URL(string: serverEntry) else { return }
-		server.load(URLRequest(url: url))
+	}
+
+	/// Loads the server view's page through the session exchange, so its own requests, the
+	/// bundle's chunks and any same-origin `fetch()`, carry the launch's cookie.
+	private func loadServerView() {
+		guard let serverView, let url = loopback.entryURL(serverPagePath) else { return }
+		serverView.load(URLRequest(url: url))
 	}
 
 	/// Runs `action` now when the server is ready, else once it is.
@@ -109,12 +132,13 @@ final class Host: NSObject, WKNavigationDelegate {
 
 	/// Sends `type` to the server bundle's `on(type, …)` listeners and to every page.
 	func emit(_ type: String, _ detail: [String: Any]) {
-		guard serverReady, let serverView else {
+		guard serverReady, usesBunRuntime || serverView != nil else {
 			pendingEvents.append((type, detail))
 			return
 		}
 		Log.write(type == "crash" ? "event crash \(detail)" : "event \(type)")
-		serverView.callAsyncJavaScript(
+		if usesBunRuntime { bunHelper.emit(type, detail) }
+		serverView?.callAsyncJavaScript(
 			"globalThis.\(eventGlobal)?.(type, detail);",
 			arguments: ["type": type, "detail": detail],
 			in: nil,
@@ -133,7 +157,7 @@ final class Host: NSObject, WKNavigationDelegate {
 	func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
 		webView.callAsyncJavaScript(
 			"await import(entry); return typeof globalThis.\(handlerGlobal);",
-			arguments: ["entry": serverScript],
+			arguments: ["entry": loopback.origin + serverScriptPath],
 			in: nil,
 			in: .page
 		) { outcome in
@@ -162,8 +186,17 @@ final class Host: NSObject, WKNavigationDelegate {
 		Log.write("server process ended; restarting")
 		serverReady = false
 		CrashReporter.reportProcessExit(window: nil)
-		guard let url = URL(string: serverEntry) else { return }
-		webView.load(URLRequest(url: url))
+		loadServerView()
+	}
+
+	/// The Bun helper listens: requests and events reach it from now on.
+	func runtimeReady() {
+		ready()
+	}
+
+	/// The Bun helper exited: requests answer `503` and events wait until it listens again.
+	func runtimeStopped() {
+		serverReady = false
 	}
 
 	private func ready() {
@@ -175,6 +208,12 @@ final class Host: NSObject, WKNavigationDelegate {
 		let events = pendingEvents
 		pendingEvents = []
 		events.forEach { emit($0.0, $0.1) }
+		loadPendingWindows()
+	}
+
+	/// Loads the first page of every window that waited for the router and the loopback server.
+	private func loadPendingWindows() {
+		guard pagesReady else { return }
 		windows.filter { !$0.loaded }.forEach { $0.loadInitial() }
 	}
 

@@ -163,6 +163,11 @@ const INTENT = s.object(
 	OPEN,
 );
 
+/** A Swift file of the app's own, by its path relative to the config file. */
+const SWIFT_SOURCE = s
+	.string()
+	.refine((path) => path.endsWith(".swift"), "Expected a path to a .swift file");
+
 /** The whole `AppConfig` shape, as `defineApp()` types it. */
 export const APP_CONFIG: s.Schema<unknown, AppConfig> = s.object(
 	{
@@ -186,6 +191,24 @@ export const APP_CONFIG: s.Schema<unknown, AppConfig> = s.object(
 				OPEN,
 			),
 		),
+		server: s.optional(
+			s.object(
+				{
+					port: s.optional(
+						s
+							.number()
+							.refine(
+								(port) => Number.isInteger(port) && port >= 1024 && port <= 65535,
+								"Expected a whole port number from 1024 to 65535",
+							),
+					),
+					nativeFetch: s.optional(s.boolean()),
+					asyncContext: s.optional(s.boolean()),
+				},
+				OPEN,
+			),
+		),
+		runtime: s.optional(s.enum_(["webkit", "bun"])),
 		commands: s.optional(
 			s.record(
 				s.string(),
@@ -259,11 +282,14 @@ export const APP_CONFIG: s.Schema<unknown, AppConfig> = s.object(
 					photos: s.optional(s.string()),
 					bluetooth: s.optional(s.string()),
 					speechRecognition: s.optional(s.string()),
+					appleMusic: s.optional(s.string()),
 				},
 				OPEN,
 			),
 		),
 		sandbox: s.optional(s.boolean()),
+		capabilities: s.optional(s.array(s.enum_(["musickit", "shazamkit", "weatherkit"]))),
+		native: s.optional(s.object({ sources: s.array(SWIFT_SOURCE) }, OPEN)),
 	},
 	OPEN,
 );

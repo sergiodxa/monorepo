@@ -1,7 +1,7 @@
 /**
  * The `speech` module: reads text aloud with `AVSpeechSynthesizer`, lists the installed
- * voices and stops speaking. Each `say` answers when its text was spoken, or stopped, so
- * a route can await the whole reading; text said while speaking waits its turn.
+ * voices, stops speaking, and transcribes audio files. Each `say` answers when its text was
+ * spoken, or stopped, so a route can await the whole reading; later text waits its turn.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -42,6 +42,8 @@ final class SpeechModule: NativeModule {
 			if let volume = args.number("volume") { utterance.volume = Float(min(1, max(0, volume))) }
 			delegate.replies[ObjectIdentifier(utterance)] = reply
 			synthesizer.speak(utterance)
+		case "transcribe":
+			Transcription.transcribe(args, reply)
 		case "stop":
 			synthesizer.stopSpeaking(at: .immediate)
 			reply(.done)

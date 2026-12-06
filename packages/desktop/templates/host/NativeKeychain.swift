@@ -30,6 +30,9 @@ final class KeychainModule: NativeModule {
 			reply(status == errSecSuccess || status == errSecItemNotFound ? .done : failure(status))
 		case "accounts":
 			reply(accounts(service: service))
+		case "clear":
+			let status = SecItemDelete(query(service: service) as CFDictionary)
+			reply(status == errSecSuccess || status == errSecItemNotFound ? .done : failure(status))
 		default:
 			reply(.unknown(name, method))
 		}

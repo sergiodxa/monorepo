@@ -10,7 +10,7 @@
 import { isFailure } from "@sdxc/result";
 
 import { bytesToBase64 } from "./base64.js";
-import { call } from "./native/call.js";
+import { call } from "./macos/call.js";
 
 /** What a race against the next task answers when the body has nothing more ready. */
 const WAITING = Symbol("waiting");

@@ -2,7 +2,8 @@
 
 ## Status
 
-**Accepted** - 2026-12-06
+**Accepted** - 2026-12-06. How pages reach the router (the `app://` scheme, the redirect page and
+the cookie jar) is **superseded** by [ADR-214](./ADR-214-desktop-pages-over-loopback-http.md).
 
 ## Background
 
@@ -23,16 +24,15 @@ could not tell a slow start from a broken bundle.
 
 The shell is the package `@sdxc/desktop`, and `apps/macos` is an app built with it.
 
-- `serve(router, { storage })` installs the handler the host calls. It rewrites `app://local`
-  to `https://local` for the route matcher, turns a redirect into a blank page that runs
-  `location.replace`, and keeps a cookie jar. The router reads cookies from a `Request`
-  subclass and sets them through a `Response` subclass installed in the hidden view, so both
-  forbidden names survive; persistent cookies live in `storage`.
-- The Swift host ships in `templates/host/`. The hidden view loads a page from `server://local/`
-  and the host imports `server.js` into it with `await import()`, so readiness is the import
+- `serve(router)` installs the handler the host calls. The router reads cookies from a
+  `Request` subclass and sets them through a `Response` subclass installed in the hidden view,
+  so both forbidden names survive. Pages reach it over loopback HTTP, which WebKit treats as a
+  real origin for redirects and cookies ([ADR-214](./ADR-214-desktop-pages-over-loopback-http.md)).
+- The Swift host ships in `templates/host/`. The hidden view loads a page from
+  `/__desktop/server/` on the pages' loopback origin and the host imports `server.js` into it with `await import()`, so readiness is the import
   settling and a failure arrives with its reason. Chunks load from the same origin, which is
   what lets routes use `lazy()`.
-- The window answers `/assets/*` from `Resources/assets` before asking the router, as a CDN
+- The host answers `/assets/*` from `Resources/assets` before asking the router, as a CDN
   in front of a Worker would, so browser entries, stylesheets and static files need no route.
 - `sdxc-desktop build <server> --name <name>` bundles the server, browser entries and
   stylesheets with `bun build`, writes `Info.plist`, and compiles the host with `swiftc`.
@@ -42,10 +42,9 @@ The shell is the package `@sdxc/desktop`, and `apps/macos` is an app built with 
 
 - Another Remix app becomes a Mac app with one entry file and one command, and the package's
   tests cover the bridge in Node and the cookie round trip in a real browser.
-- The app keeps notes, its session secret and cookies in the hidden view's `localStorage`,
-  which WebKit stores per bundle identifier.
-- Client navigation stays off: islands hydrate, and links and forms are document loads,
-  because the redirect page only runs on one.
+- The app keeps its session secret in `localStorage`, which the hidden view shares with the
+  pages on the loopback origin; cookies live in WebKit's own store for that origin.
+- Remix's client navigation runs in the pages ([ADR-214](./ADR-214-desktop-pages-over-loopback-http.md)).
 - Building needs macOS, the Xcode command line tools and Bun. CI runs the package's tests but
   never compiles the host; `bun run smoke` in `apps/macos` is the check that does.
 

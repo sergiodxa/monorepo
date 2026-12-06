@@ -1,5 +1,5 @@
 /**
- * Values every part of the host shares: the origins and schemes it serves, the
+ * Values every part of the host shares: the server view's page and script, the
  * environment switches for debugging and smoke runs, and small file helpers.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -8,15 +8,13 @@
 
 import Foundation
 
-/// The origin the visible window browses. The router matches on the path.
-let windowOrigin = "app://local/"
+/// The loopback path the hidden view loads, answered from `Resources/server`. The host then
+/// imports `serverScriptPath` into it, so readiness is the import settling and a failed
+/// import comes back with its reason.
+let serverPagePath = "/__desktop/server/"
 
-/// The page the hidden view loads. The host then imports `serverScript` into it,
-/// so readiness is the import settling and a failed import comes back with its reason.
-let serverEntry = "server://local/index.html"
-
-/// The server bundle `sdxc-desktop build` writes. Its chunks load from the same origin.
-let serverScript = "server://local/server.js"
+/// The server bundle `sdxc-desktop build` writes. Its chunks load beside it.
+let serverScriptPath = "/__desktop/server/server.js"
 
 /// The `globalThis` property `serve()` installs and every request calls.
 let handlerGlobal = "__sdxcDesktop"
@@ -27,8 +25,9 @@ let eventGlobal = "__sdxcDesktopEvent"
 /// The message handler both web views expose for native calls.
 let messageHandlerName = "desktop"
 
-/// Schemes the window loads itself. Anything else opens in the app macOS assigns to it.
-let windowSchemes: Set<String> = ["app", "about", "blob", "data"]
+/// Schemes a window loads itself, besides the app's own origin. Anything else opens in the
+/// app macOS assigns to it.
+let windowSchemes: Set<String> = ["about", "blob", "data"]
 
 /// The path prefix answered from `Resources/assets`.
 let assetPrefix = "/assets/"
@@ -90,25 +89,6 @@ func bundleFile(root: String, path: String) -> URL? {
 
 func contentType(_ file: URL) -> String {
 	contentTypes[file.pathExtension.lowercased()] ?? "application/octet-stream"
-}
-
-/// `httpBody` is empty for a document POST. The bytes are on the stream, and
-/// `hasBytesAvailable` is false until something reads, so this reads until the stream ends.
-func requestBody(_ request: URLRequest) -> Data {
-	if let body = request.httpBody, !body.isEmpty { return body }
-	guard let stream = request.httpBodyStream else { return Data() }
-	stream.open()
-	defer { stream.close() }
-	var data = Data()
-	let capacity = 64 * 1024
-	let buffer = UnsafeMutablePointer<UInt8>.allocate(capacity: capacity)
-	defer { buffer.deallocate() }
-	while true {
-		let count = stream.read(buffer, maxLength: capacity)
-		if count <= 0 { break }
-		data.append(buffer, count: count)
-	}
-	return data
 }
 
 func executableName() -> String {

@@ -19,24 +19,50 @@ import { createCommand, exit, success } from "@sdxc/cli";
 import { isFailure, wrap } from "@sdxc/result";
 
 import type { IntentSources } from "./build-intents.js";
-import type { AppConfig } from "./config.js";
+import type { NativeSources } from "./build-native-modules.js";
+import type { AppConfig, Capability, Runtime } from "./config.js";
 import type { ProvisioningProfile } from "./provisioning-profile.js";
 
+import {
+	bunCompileStep,
+	bunEntrySource,
+	helperEntitlements,
+	helperPath,
+	helperSignStep,
+} from "./build-bun-runtime.js";
 import {
 	buildIntentMetadata,
 	INTENTS_MODULE,
 	intentProblem,
 	writeIntentSources,
 } from "./build-intents.js";
+import { readNativeSources, writeAppModules } from "./build-native-modules.js";
 import { appEntitlements, buildWidgets } from "./build-widgets.js";
+import {
+	capabilityConditions,
+	capabilityEntitlements,
+	capabilityProblem,
+	profileProblem,
+} from "./capabilities.js";
 import { DESKTOP_COMMANDS } from "./cli-contract.js";
 import { entitlementsPlist } from "./entitlements.js";
 import { buildIcon } from "./icon.js";
 import { infoPlist } from "./info-plist.js";
 import { loadConfig } from "./load-config.js";
 import { permissionConditions, permissionEntitlements, sandboxEntitlements } from "./privacy.js";
-import { profileEntitlements, readProfile } from "./provisioning-profile.js";
-import { APP_STORE_KINDS, findIdentity, keychainIdentity } from "./signing-identity.js";
+import {
+	findProfile,
+	identityKind,
+	profileEntitlements,
+	readProfile,
+} from "./provisioning-profile.js";
+import { serverBundleStep, serverEntrySource, serverPage } from "./server-bundle.js";
+import {
+	APP_STORE_KINDS,
+	findIdentity,
+	keychainIdentity,
+	resolveIdentity,
+} from "./signing-identity.js";
 
 /** The Swift host and the server page, shipped beside `dist/` in `templates/`. */
 const HOST_DIR = fileURLToPath(new URL("../templates/host/", import.meta.url));
@@ -71,6 +97,7 @@ export interface BuildFlags {
 	out: string;
 	/** Sandboxes the app, embeds `profile` and signs it for the Mac App Store; `build` only. */
 	appStore?: boolean | undefined;
+	/** The provisioning profile to embed: required for the App Store and for capabilities. */
 	profile?: string | undefined;
 }
 
@@ -81,6 +108,8 @@ export interface Layout {
 	server: string;
 	assets: string;
 	executable: string;
+	/** The `bun` runtime's server executable, which the host starts in place of the server view. */
+	helper: string;
 }
 
 /** Where the app is headed, which decides its sandbox, profile and signing identity. */
@@ -88,7 +117,7 @@ export interface Distribution {
 	appStore: boolean;
 	/** Runs the app in the App Sandbox: always for the App Store, else when the config asks. */
 	sandbox: boolean;
-	/** The embedded provisioning profile, which an App Store build always has. */
+	/** The embedded provisioning profile, which App Store builds and capabilities need. */
 	profile: ProvisioningProfile | null;
 }
 
@@ -105,6 +134,10 @@ export interface BuildPlan {
 	publicDir: string | undefined;
 	icon: string | undefined;
 	architectures: string[];
+	/** Where the router runs: the hidden WebKit view, or the bundled Bun executable. */
+	runtime: Runtime;
+	/** The app's own Swift from `native.sources`, or `null` when it has none. */
+	native: NativeSources | null;
 	/** The codesign identity, `"-"` for ad hoc, or `undefined` to pick one from the keychain. */
 	identity: string | undefined;
 	distribution: Distribution;
@@ -150,9 +183,16 @@ export async function planBuild(
 		if (isFailure(loaded)) return exit(2, loaded.error.message);
 		config = loaded.data;
 		configDir = dirname(file);
-		let problem = intentProblem(config);
+		let problem = intentProblem(config) ?? capabilityProblem(config);
 		if (problem !== null) return exit(2, problem);
 	}
+	let hostFiles = await wrap(() => readdir(HOST_DIR));
+	let native = await readNativeSources(
+		config,
+		configDir,
+		isFailure(hostFiles) ? [] : hostFiles.data,
+	);
+	if (isFailure(native)) return exit(2, native.error.message);
 
 	let name = flags.name ?? config?.name;
 	if (name === undefined) return exit(2, "--name is required without --config");
@@ -183,39 +223,60 @@ export async function planBuild(
 		name,
 		identifier,
 		version,
-		config: config === null ? null : { ...config, name, identifier, version },
+		config:
+			config === null
+				? null
+				: withCapabilities({ ...config, name, identifier, version }, distributed.data.capabilities),
 		server,
 		clients,
 		stylesheets,
 		publicDir,
 		icon,
 		architectures: flags.universal ? ["arm64", "x86_64"] : [architecture()],
+		runtime: config?.runtime ?? "webkit",
+		native: native.data,
 		identity: distributed.data.identity,
 		distribution: distributed.data.distribution,
 		layout: layoutFor(resolve(ctx.cwd, flags.out), name),
 	});
 }
 
+/** What {@link planDistribution} settles: where the app goes, its signer, and the capabilities it keeps. */
+interface PlannedDistribution {
+	distribution: Distribution;
+	identity: string | undefined;
+	/** The config's capabilities, or none when no installed profile grants them. */
+	capabilities: Capability[];
+}
+
 /**
  * The distribution `--app-store` and the config ask for, and the identity it signs with.
  * An App Store build needs a category, a profile for this identifier and an Apple-issued
  * App Store certificate; widgets and `updateFeed` stay out, the App Store installing updates.
+ * A direct build embeds `--profile`, else an installed profile its capabilities need.
  */
 async function planDistribution(
 	ctx: AnyCommandContext,
 	flags: BuildFlags,
 	config: AppConfig | null,
 	identifier: string,
-): Promise<Result<{ distribution: Distribution; identity: string | undefined }, ExitError>> {
+): Promise<Result<PlannedDistribution, ExitError>> {
 	let sandbox = config?.sandbox === true;
+	let capabilities = [...new Set(config?.capabilities ?? [])];
 	if (flags.appStore !== true) {
-		if (flags.profile !== undefined) return exit(2, "--profile is used only with --app-store");
+		if (flags.profile === undefined && capabilities.length > 0) {
+			return success(await installedDirectProfile(ctx, flags, identifier, sandbox, capabilities));
+		}
+		let profile = await directProfile(ctx, flags, identifier);
+		if (isFailure(profile)) return profile;
+		let problem = profileProblem(capabilities, profile.data);
+		if (problem !== null) return exit(2, problem);
 		return success({
-			distribution: { appStore: false, sandbox, profile: null },
+			distribution: { appStore: false, sandbox, profile: profile.data },
 			identity: flags.sign,
+			capabilities,
 		});
 	}
-	if (flags.profile === undefined) return exit(2, "--app-store needs --profile <file>");
 	if (config?.category === undefined) {
 		return exit(2, "--app-store needs a config with a category, which App Store Connect requires");
 	}
@@ -226,10 +287,15 @@ async function planDistribution(
 		return exit(2, "--app-store builds update through the App Store; remove updateFeed");
 	}
 	if (flags.sign === "-") return exit(2, "--app-store cannot sign ad hoc");
+	if (flags.profile === undefined) {
+		return installedAppStoreProfile(ctx, flags, identifier, capabilities);
+	}
 	let file = resolve(ctx.cwd, flags.profile);
 	if (!(await isFile(file))) return exit(2, `Cannot read ${file}`);
 	let profile = await readProfile(ctx, file, identifier);
 	if (isFailure(profile)) return exit(2, profile.error.message);
+	let problem = profileProblem(config.capabilities, profile.data);
+	if (problem !== null) return exit(2, problem);
 	let identity = flags.sign ?? (await findIdentity(ctx, APP_STORE_KINDS))?.hash;
 	if (identity === undefined) {
 		return exit(
@@ -240,7 +306,103 @@ async function planDistribution(
 	return success({
 		distribution: { appStore: true, sandbox: true, profile: profile.data },
 		identity,
+		capabilities,
 	});
+}
+
+/**
+ * A direct build's installed profile for its capabilities, found for the signing identity.
+ * Without one, the build warns and leaves the capabilities out, so their modules answer
+ * `undeclared` and the app still builds on a Mac that has no profile for it.
+ */
+async function installedDirectProfile(
+	ctx: AnyCommandContext,
+	flags: BuildFlags,
+	identifier: string,
+	sandbox: boolean,
+	capabilities: Capability[],
+): Promise<PlannedDistribution> {
+	let identity = await resolveIdentity(ctx, flags.sign);
+	let profile =
+		identity === null
+			? null
+			: await findProfile(ctx, ctx.env["HOME"], {
+					identifier,
+					identity,
+					kind: identityKind(identity),
+					fits: (candidate) => profileProblem(capabilities, candidate) === null,
+				});
+	if (identity === null || profile === null) {
+		ctx.stderr(
+			`Built without ${capabilities.join(", ")}: no installed provisioning profile grants them for ${identifier}\n`,
+		);
+		return {
+			distribution: { appStore: false, sandbox, profile: null },
+			identity: flags.sign,
+			capabilities: [],
+		};
+	}
+	ctx.stderr(`Using the provisioning profile ${profile.name}\n`);
+	return {
+		distribution: { appStore: false, sandbox, profile },
+		identity: identity.hash,
+		capabilities,
+	};
+}
+
+/** An App Store build's installed profile, found for its distribution certificate. */
+async function installedAppStoreProfile(
+	ctx: AnyCommandContext,
+	flags: BuildFlags,
+	identifier: string,
+	capabilities: Capability[],
+): Promise<Result<PlannedDistribution, ExitError>> {
+	let identity = await resolveIdentity(ctx, flags.sign, APP_STORE_KINDS);
+	let profile =
+		identity === null
+			? null
+			: await findProfile(ctx, ctx.env["HOME"], {
+					identifier,
+					identity,
+					kind: "app-store",
+					fits: (candidate) => profileProblem(capabilities, candidate) === null,
+				});
+	if (identity === null || profile === null) {
+		return exit(
+			2,
+			`--app-store needs --profile <file>; no installed Mac App Store profile covers ${identifier}`,
+		);
+	}
+	ctx.stderr(`Using the provisioning profile ${profile.name}\n`);
+	return success({
+		distribution: { appStore: true, sandbox: true, profile },
+		identity: identity.hash,
+		capabilities,
+	});
+}
+
+/** `config` with the capabilities the build keeps, leaving the key out when the config had none. */
+function withCapabilities(config: AppConfig, capabilities: Capability[]): AppConfig {
+	if (config.capabilities === undefined) return config;
+	return { ...config, capabilities };
+}
+
+/**
+ * The Developer ID or development profile `--profile` names for a direct build, or `null`
+ * without one. An ad hoc signature carries no team, so it cannot use a profile.
+ */
+async function directProfile(
+	ctx: AnyCommandContext,
+	flags: BuildFlags,
+	identifier: string,
+): Promise<Result<ProvisioningProfile | null, ExitError>> {
+	if (flags.profile === undefined) return success(null);
+	if (flags.sign === "-") return exit(2, "--profile cannot sign ad hoc; pass --sign <identity>");
+	let file = resolve(ctx.cwd, flags.profile);
+	if (!(await isFile(file))) return exit(2, `Cannot read ${file}`);
+	let profile = await readProfile(ctx, file, identifier);
+	if (isFailure(profile)) return exit(2, profile.error.message);
+	return success(profile.data);
 }
 
 /** Writes the whole app from scratch: bundles, metadata, icon, host, widgets, signature. */
@@ -248,7 +410,9 @@ export async function buildApp(ctx: AnyCommandContext, plan: BuildPlan): Promise
 	let { layout } = plan;
 	let prepared = await wrap(async () => {
 		await rm(layout.app, { recursive: true, force: true });
-		await mkdir(layout.server, { recursive: true });
+		await mkdir(plan.runtime === "bun" ? dirname(layout.helper) : layout.server, {
+			recursive: true,
+		});
 		await mkdir(layout.assets, { recursive: true });
 		await mkdir(join(layout.app, "Contents", "MacOS"), { recursive: true });
 	});
@@ -288,9 +452,14 @@ async function buildInto(
 	let written = await writeIntentSources(plan.config, scratch);
 	if (isFailure(written)) return written;
 	let intents = written.data;
-	let compiled = await compileHost(ctx, plan, sdkPath, scratch, intents);
+	let app = plan.native === null ? null : await writeAppModules(plan.native, scratch);
+	if (app !== null && isFailure(app)) {
+		return exit(1, `Cannot write the app's modules: ${app.error.message}`);
+	}
+	let appSwift = app === null ? { sources: [], flags: [] } : app.data;
+	let compiled = await compileHost(ctx, plan, sdkPath, scratch, intents, appSwift);
 	if (compiled !== null) return compiled;
-	let sources = await hostSources(intents);
+	let sources = await hostSources(intents, appSwift.sources);
 	if (intents !== null && !isFailure(sources)) {
 		let metadata = await buildIntentMetadata(ctx, {
 			resources: plan.layout.resources,
@@ -321,21 +490,28 @@ async function buildInto(
 }
 
 /**
- * Bundles the server entry, browser entries and stylesheets, and copies the public
- * folder and the server page, over whatever the app's `Resources` already hold.
+ * Bundles the server entry (or compiles it into the Bun helper), browser entries and
+ * stylesheets, and copies the public folder and the server page, over whatever the app's
+ * `Resources` already hold.
  */
 export async function bundle(ctx: AnyCommandContext, plan: BuildPlan): Promise<StepOutcome> {
 	let { layout } = plan;
-	let steps: (readonly string[])[] = [
-		[
-			"bun",
-			"build",
-			plan.server,
-			...BROWSER_BUNDLE,
-			`--outdir=${layout.server}`,
-			"--entry-naming=server.[ext]",
-		],
-	];
+	let bun = plan.runtime === "bun";
+	let generated = await wrap(async () => {
+		let folder = await mkdtemp(join(tmpdir(), "sdxc-desktop-server-"));
+		let entry = join(folder, "server.ts");
+		await writeFile(entry, bun ? bunEntrySource(plan.server) : serverEntrySource(plan.server));
+		return { folder, entry };
+	});
+	if (isFailure(generated))
+		return exit(1, `Cannot write the server entry: ${generated.error.message}`);
+	let asyncContext = plan.config?.runtime !== "bun" && plan.config?.server?.asyncContext !== false;
+	let server = bun
+		? await compileHelper(ctx, plan, generated.data.entry, generated.data.folder)
+		: await run(ctx, serverBundleStep(generated.data.entry, layout.server, { asyncContext }));
+	await rm(generated.data.folder, { recursive: true, force: true });
+	if (server !== null) return server;
+	let steps: (readonly string[])[] = [];
 	if (plan.clients.length > 0) {
 		steps.push(["bun", "build", ...plan.clients, ...BROWSER_BUNDLE, `--outdir=${layout.assets}`]);
 	}
@@ -350,13 +526,51 @@ export async function bundle(ctx: AnyCommandContext, plan: BuildPlan): Promise<S
 		if (plan.publicDir !== undefined) {
 			await cp(plan.publicDir, layout.assets, { recursive: true });
 		}
+		if (bun) return;
 		await writeFile(
 			join(layout.server, "index.html"),
-			await readFile(join(HOST_DIR, "index.html")),
+			serverPage(await readFile(join(HOST_DIR, "index.html"), "utf8"), asyncContext),
 		);
 	});
 	if (isFailure(copied)) return exit(1, `Cannot write ${layout.app}: ${copied.error.message}`);
 	return null;
+}
+
+/**
+ * Compiles the generated entry into the Bun helper, once per architecture, joining a
+ * universal build's executables with `lipo` the way the host's slices are joined.
+ */
+async function compileHelper(
+	ctx: AnyCommandContext,
+	plan: BuildPlan,
+	entry: string,
+	scratch: string,
+): Promise<StepOutcome> {
+	let single = plan.architectures.length === 1;
+	let slices: string[] = [];
+	for (let arch of plan.architectures) {
+		let output = single ? plan.layout.helper : join(scratch, `helper-${arch}`);
+		let compiled = await run(ctx, bunCompileStep(entry, output, arch));
+		if (compiled !== null) return compiled;
+		slices.push(output);
+	}
+	if (single) return null;
+	return run(ctx, ["lipo", "-create", ...slices, "-output", plan.layout.helper]);
+}
+
+/** Signs the Bun helper with its own entitlements, which the app's signature then seals. */
+async function signHelper(
+	ctx: AnyCommandContext,
+	plan: BuildPlan,
+	identity: string,
+	scratch: string,
+): Promise<StepOutcome> {
+	let entitlements = join(scratch, "helper.entitlements");
+	let written = await wrap(() =>
+		writeFile(entitlements, entitlementsPlist(helperEntitlements(plan.distribution.sandbox))),
+	);
+	if (isFailure(written)) return exit(1, `Cannot write ${entitlements}: ${written.error.message}`);
+	return run(ctx, helperSignStep(identity, entitlements, plan.layout.helper));
 }
 
 /** Writes `Info.plist`, and `Resources/app.json` when the build has a config. */
@@ -390,14 +604,20 @@ async function writeMetadata(plan: BuildPlan): Promise<StepOutcome> {
 	return null;
 }
 
-/** Every Swift file in the host template, sorted, with the generated intents last. */
-async function hostSources(intents: IntentSources | null): Promise<Result<string[], Error>> {
+/**
+ * Every Swift file in the host template, sorted, then the app's own Swift and its
+ * generated registration, with the generated intents last.
+ */
+async function hostSources(
+	intents: IntentSources | null,
+	app: readonly string[],
+): Promise<Result<string[], Error>> {
 	return wrap(async () => {
 		let files = (await readdir(HOST_DIR))
 			.filter((file) => file.endsWith(".swift"))
 			.sort()
 			.map((file) => join(HOST_DIR, file));
-		return intents === null ? files : [...files, intents.source];
+		return intents === null ? [...files, ...app] : [...files, ...app, intents.source];
 	});
 }
 
@@ -412,8 +632,9 @@ async function compileHost(
 	sdk: string,
 	scratch: string,
 	intents: IntentSources | null,
+	app: { sources: string[]; flags: string[] },
 ): Promise<StepOutcome> {
-	let sources = await hostSources(intents);
+	let sources = await hostSources(intents, app.sources);
 	if (isFailure(sources)) return exit(1, `Cannot read the host sources: ${sources.error.message}`);
 
 	let single = plan.architectures.length === 1;
@@ -437,6 +658,8 @@ async function compileHost(
 			"-framework",
 			"WebKit",
 			...permissionConditions(plan.config?.permissions),
+			...capabilityConditions(plan.config?.capabilities),
+			...app.flags,
 			...intentFlags,
 			"-o",
 			output,
@@ -473,6 +696,10 @@ async function sign(
 		}
 	});
 	if (isFailure(written)) return exit(1, `Cannot write ${entitlements}: ${written.error.message}`);
+	if (plan.runtime === "bun") {
+		let helper = await signHelper(ctx, plan, identity, scratch);
+		if (helper !== null) return helper;
+	}
 	let adHoc = identity === "-";
 	let signed = await run(ctx, [
 		"codesign",
@@ -489,8 +716,8 @@ async function sign(
 }
 
 /**
- * The entitlements the declared permissions, the sandbox and the profile add: a sandboxed
- * app gets the App Sandbox set, any other app only its permissions' resource access.
+ * The entitlements the declared permissions, the sandbox, the profile and the capabilities
+ * add: a sandboxed app gets the App Sandbox set, any other app only its permissions' access.
  */
 export function distributionEntitlements(
 	plan: Pick<BuildPlan, "config" | "distribution">,
@@ -500,6 +727,7 @@ export function distributionEntitlements(
 	return {
 		...(sandbox ? sandboxEntitlements({ permissions }) : permissionEntitlements(permissions)),
 		...(profile === null ? {} : profileEntitlements(profile)),
+		...(profile === null ? {} : capabilityEntitlements(plan.config?.capabilities)),
 	};
 }
 
@@ -534,6 +762,7 @@ function layoutFor(out: string, name: string): Layout {
 		server: join(resources, "server"),
 		assets: join(resources, "assets"),
 		executable: join(app, "Contents", "MacOS", name),
+		helper: helperPath(app, name),
 	};
 }
 

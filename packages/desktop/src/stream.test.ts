@@ -1,13 +1,12 @@
 /**
  * Streamed response bodies through the handler Swift calls: a complete body still costs
  * one round trip, a body still being written answers its head first and pumps the rest
- * as `stream` calls, and WebKit stopping the request cancels the body at its source.
+ * as `stream` calls, and a page that stops reading cancels the body at its source.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import { createRouter } from "remix/router";
 import { afterEach, expect, test, vi } from "vitest";
 
 import type { NativeStub, NativeStubs } from "./test.js";
@@ -18,8 +17,8 @@ import { stubNative } from "./test.js";
 /** The stub each test installs, removed after it. */
 const STUB: { native?: NativeStub } = {};
 
-/** The headers the Remix client sends when it loads a frame with `fetch()`. */
-const FRAME_HEADERS = { Accept: "text/html", "X-Remix-Frame": "true" };
+/** The origin the loopback server gives every page. */
+const ORIGIN = "http://127.0.0.1:52001";
 
 afterEach(() => {
 	STUB.native?.restore();
@@ -91,7 +90,7 @@ function methods(native: NativeStub): string[] {
 test("a complete body answers in one round trip even with a stream id", async () => {
 	let native = stubStreams();
 	let handle = serve({ fetch: async () => new Response("whole") });
-	let result = await handle("GET", "app://local/", {}, null, 1);
+	let result = await handle("GET", `${ORIGIN}/`, {}, null, 1);
 
 	expect(decode(result.body)).toBe("whole");
 	expect(result.stream).toBeUndefined();
@@ -106,11 +105,11 @@ test("a body still being written answers its head, then streams each chunk", asy
 		fetch: async () =>
 			new Response(source.body, { headers: { "content-type": "text/event-stream" } }),
 	});
-	let result = await handle("GET", "app://local/events", {}, null, 7);
+	let result = await handle("GET", `${ORIGIN}/events`, {}, null, 7);
 
 	expect(result.stream).toBe(7);
 	expect(decode(result.body)).toBe("data: one\n\n");
-	expect(result.headers).toContainEqual(["Content-Type", "text/event-stream"]);
+	expect(result.headers).toContainEqual(["content-type", "text/event-stream"]);
 
 	source.write("data: two\n\n");
 	await vi.waitFor(() => expect(chunks(native)).toEqual(["data: two\n\n"]));
@@ -125,7 +124,7 @@ test("cancelling a stream cancels the body at its source", async () => {
 	stubStreams();
 	let source = controlledBody();
 	let handle = serve({ fetch: async () => new Response(source.body) });
-	let result = await handle("GET", "app://local/events", {}, null, 3);
+	let result = await handle("GET", `${ORIGIN}/events`, {}, null, 3);
 
 	expect(result.stream).toBe(3);
 	handle.cancel(3);
@@ -141,7 +140,7 @@ test("a cancellation that arrives while the router answers ends the body as it s
 			return new Response(source.body);
 		},
 	});
-	await handle("GET", "app://local/events", {}, null, 4);
+	await handle("GET", `${ORIGIN}/events`, {}, null, 4);
 
 	expect(source.state.cancelled).toBe(true);
 });
@@ -150,7 +149,7 @@ test("a chunk the window no longer reads cancels the body", async () => {
 	stubStreams({ "stream.chunk": { error: { code: "closed" } } });
 	let source = controlledBody();
 	let handle = serve({ fetch: async () => new Response(source.body) });
-	await handle("GET", "app://local/events", {}, null, 5);
+	await handle("GET", `${ORIGIN}/events`, {}, null, 5);
 
 	source.write("late");
 	await vi.waitFor(() => expect(source.state.cancelled).toBe(true));
@@ -160,7 +159,7 @@ test("a body that fails mid-stream fails the request in Swift", async () => {
 	let native = stubStreams();
 	let source = controlledBody();
 	let handle = serve({ fetch: async () => new Response(source.body) });
-	await handle("GET", "app://local/events", {}, null, 6);
+	await handle("GET", `${ORIGIN}/events`, {}, null, 6);
 
 	source.fail("disk gone");
 	await vi.waitFor(() =>
@@ -172,26 +171,12 @@ test("a body that fails mid-stream fails the request in Swift", async () => {
 	);
 });
 
-test("a followed fetch() redirect streams the page it landed on and names it", async () => {
-	stubStreams();
-	let source = controlledBody();
-	let router = createRouter();
-	router.post("/go", () => new Response(null, { status: 303, headers: { location: "/feed" } }));
-	router.get("/feed", () => new Response(source.body));
-	let handle = serve(router);
-	let result = await handle("POST", "app://local/go", FRAME_HEADERS, null, 8);
-
-	expect(result.stream).toBe(8);
-	expect(result.headers).toContainEqual(["X-Desktop-Location", "/feed"]);
-	source.end();
-});
-
 test("without a stream id a streaming body is sent whole", async () => {
 	let native = stubStreams();
 	let source = controlledBody();
 	source.write("a");
 	let handle = serve({ fetch: async () => new Response(source.body) });
-	let pending = handle("GET", "app://local/", {}, null);
+	let pending = handle("GET", `${ORIGIN}/`, {}, null);
 	setTimeout(() => {
 		source.write("b");
 		source.end();

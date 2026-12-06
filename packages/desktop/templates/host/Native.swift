@@ -62,12 +62,14 @@ extension Dictionary where Key == String, Value == Any {
 	func objects(_ key: String) -> [[String: Any]]? { self[key] as? [[String: Any]] }
 }
 
-/// Every module the host offers, by name.
+/// Every module the host offers, by name, then the app's own from `appNativeModules()`.
 @MainActor
 let nativeModules: [String: NativeModule] = {
 	let modules: [NativeModule] = [
 		ActivityModule(),
+		AIModule(),
 		AppModule(),
+		AudioModule(),
 		AuthModule(),
 		BluetoothModule(),
 		CalendarModule(),
@@ -76,18 +78,30 @@ let nativeModules: [String: NativeModule] = {
 		CrashesModule(),
 		DialogsModule(),
 		DockModule(),
+		EnvModule(),
 		FilesModule(),
+		HTTPModule(),
 		IntentsModule(),
 		KeychainModule(),
+		LanguageModule(),
 		LocationModule(),
+		MapsModule(),
 		MenuModule(),
+		MLModule(),
+		MusicModule(),
+		NetModule(),
 		NotificationsModule(),
+		NowPlayingModule(),
+		OSModule(),
+		PDFModule(),
 		PermissionsModule(),
 		PowerModule(),
+		ProcessModule(),
 		QuickLookModule(),
 		ScreenModule(),
 		ServicesModule(),
 		SettingsModule(),
+		ShazamModule(),
 		ShellModule(),
 		ShortcutsModule(),
 		SocketModule(),
@@ -97,10 +111,20 @@ let nativeModules: [String: NativeModule] = {
 		SQLiteModule(),
 		StreamModule(),
 		UpdatesModule(),
+		VisionModule(),
+		WeatherModule(),
 		WidgetsModule(),
 		WindowsModule(),
 	]
-	return Dictionary(uniqueKeysWithValues: modules.map { ($0.name, $0) })
+	var byName = Dictionary(uniqueKeysWithValues: modules.map { ($0.name, $0) })
+	for module in appNativeModules() {
+		guard byName[module.name] == nil else {
+			Log.write("native: the app's module \(module.name) is skipped; the host already has one by that name")
+			continue
+		}
+		byName[module.name] = module
+	}
+	return byName
 }()
 
 /// Receives `call()` messages from both web views and routes each to its module.

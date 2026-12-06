@@ -8,7 +8,7 @@
 
 import { describe, expect, expectTypeOf, test } from "vitest";
 
-import type { SettingsOf, SettingValues } from "./native/settings.js";
+import type { SettingsOf, SettingValues } from "./macos/settings.js";
 
 import { defineApp } from "./config.js";
 

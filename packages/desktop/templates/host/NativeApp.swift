@@ -196,6 +196,7 @@ final class AppModule: NativeModule {
 		}
 		reply(
 			.value([
+				"home": NSHomeDirectory(),
 				"data": support.path,
 				"caches": caches.path,
 				"documents": folder(.documentDirectory)?.path ?? "",

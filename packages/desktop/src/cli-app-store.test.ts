@@ -1,7 +1,7 @@
 /**
- * Tests for Mac App Store distribution: `build --app-store` and a config's `sandbox` and
- * `permissions`, `package --pkg`, and `upload`, driven through `invoke()` with `security`,
- * `plutil`, `codesign`, `productbuild` and `altool` answered by the test.
+ * Tests for distribution: `build --app-store`, `--profile` and `capabilities` on direct
+ * builds, `sandbox` and `permissions`, `package --pkg` and `upload`, through `invoke()`
+ * with `security`, `plutil`, `codesign`, `productbuild` and `altool` answered by the test.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -251,19 +251,115 @@ describe("sdxc-desktop build --app-store", () => {
 		},
 	);
 
-	test("exits 2 for --profile without --app-store", async () => {
-		let { code, stderr } = await run([
-			"build",
-			"server.ts",
-			"--config",
-			"app.ts",
-			"--profile",
-			"Notes.provisionprofile",
-		]);
+	test("checks the config's capabilities against the App Store profile", async () => {
+		let { code, stderr } = await run(APP_STORE_BUILD, {
+			config: { ...CONFIG, capabilities: ["weatherkit"] },
+		});
 
 		expect(code).toBe(2);
-		expect(stderr).toContain("--profile is used only with --app-store");
+		expect(stderr).toContain("does not grant WeatherKit");
 	});
+});
+
+/** A direct build signed with a Developer ID certificate, embedding a profile. */
+const DIRECT_BUILD = [
+	"build",
+	"server.ts",
+	"--config",
+	"app.ts",
+	"--sign",
+	"Developer ID Application: Example Inc. (ABCDE12345)",
+	"--profile",
+	"Notes.provisionprofile",
+];
+
+describe("sdxc-desktop build --profile on a direct build", () => {
+	test("embeds the profile and repeats its identifiers without sandboxing", async () => {
+		let { code, exec } = await run(DIRECT_BUILD);
+		let contents = join(FIXTURE.dir, "dist", "Notes.app", "Contents");
+
+		expect(code).toBe(0);
+		expect(exec.find((call) => call.command[0] === "codesign")?.command).toContain(
+			"Developer ID Application: Example Inc. (ABCDE12345)",
+		);
+		expect(await readFile(join(contents, "embedded.provisionprofile"), "utf8")).toBe(
+			"signed profile",
+		);
+		expect(FIXTURE.entitlements).toContain(
+			"<key>com.apple.application-identifier</key>\n\t<string>ABCDE12345.com.example.notes</string>",
+		);
+		expect(FIXTURE.entitlements).not.toContain("com.apple.security.app-sandbox");
+	});
+
+	test("grants and compiles the capabilities the profile enables", async () => {
+		let { code, exec } = await run(DIRECT_BUILD, {
+			config: {
+				...CONFIG,
+				capabilities: ["weatherkit", "shazamkit", "musickit"],
+				permissions: { ...CONFIG.permissions, appleMusic: "Play songs from notes." },
+			},
+			profile: { ...PROFILE, "com.apple.developer.weatherkit": true },
+		});
+		let swiftc = exec.find((call) => call.command[0] === "swiftc")?.command.join(" ");
+
+		expect(code).toBe(0);
+		expect(FIXTURE.entitlements).toContain(granted("com.apple.developer.weatherkit"));
+		expect(swiftc).toContain("-D DESKTOP_WEATHERKIT -D DESKTOP_SHAZAMKIT -D DESKTOP_MUSICKIT");
+		let info = await readFile(
+			join(FIXTURE.dir, "dist", "Notes.app", "Contents", "Info.plist"),
+			"utf8",
+		);
+		expect(info).toContain(
+			"<key>NSAppleMusicUsageDescription</key>\n\t<string>Play songs from notes.</string>",
+		);
+	});
+
+	test.each([
+		[
+			"a profile that lacks the WeatherKit entitlement",
+			DIRECT_BUILD,
+			{ config: { ...CONFIG, capabilities: ["weatherkit"] } },
+			"Notes.provisionprofile does not grant WeatherKit",
+		],
+		[
+			"MusicKit without the Apple Music reason",
+			DIRECT_BUILD,
+			{ config: { ...CONFIG, capabilities: ["musickit"] } },
+			"needs permissions.appleMusic",
+		],
+		[
+			"a profile for another app",
+			DIRECT_BUILD,
+			{
+				profile: { ...PROFILE, "com.apple.application-identifier": "ABCDE12345.com.example.other" },
+			},
+			"is for ABCDE12345.com.example.other",
+		],
+		[
+			"an ad hoc signature",
+			[
+				"build",
+				"server.ts",
+				"--config",
+				"app.ts",
+				"--sign",
+				"-",
+				"--profile",
+				"Notes.provisionprofile",
+			],
+			{},
+			"--profile cannot sign ad hoc",
+		],
+	] satisfies [string, string[], RunOptions, string][])(
+		"exits 2 before compiling for %s",
+		async (_case, argv, options, message) => {
+			let { code, exec, stderr } = await run(argv, options);
+
+			expect(code).toBe(2);
+			expect(stderr).toContain(message);
+			expect(exec.some((call) => call.command[0] === "swiftc")).toBe(false);
+		},
+	);
 });
 
 describe("sdxc-desktop build entitlements", () => {
@@ -284,6 +380,7 @@ describe("sdxc-desktop build entitlements", () => {
 		expect(code).toBe(0);
 		expect(FIXTURE.entitlements).toContain(granted("com.apple.security.app-sandbox"));
 		expect(FIXTURE.entitlements).toContain(granted("com.apple.security.network.client"));
+		expect(FIXTURE.entitlements).toContain(granted("com.apple.security.network.server"));
 		expect(FIXTURE.entitlements).not.toContain("com.apple.application-identifier");
 	});
 });

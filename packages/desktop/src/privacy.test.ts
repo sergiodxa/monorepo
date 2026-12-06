@@ -26,6 +26,12 @@ describe("usageDescriptions", () => {
 		});
 	});
 
+	test("writes the Apple Music reason MusicKit's authorization shows", () => {
+		expect(usageDescriptions({ appleMusic: "Play the songs your notes mention." })).toEqual({
+			NSAppleMusicUsageDescription: "Play the songs your notes mention.",
+		});
+	});
+
 	test("leaves out empty reasons and an undeclared config", () => {
 		expect(usageDescriptions({ camera: "  " })).toEqual({});
 		expect(usageDescriptions(undefined)).toEqual({});
@@ -55,6 +61,7 @@ describe("sandboxEntitlements", () => {
 		expect(sandboxEntitlements({ permissions: { contacts: "Mention people." } })).toEqual({
 			"com.apple.security.app-sandbox": true,
 			"com.apple.security.network.client": true,
+			"com.apple.security.network.server": true,
 			"com.apple.security.files.user-selected.read-write": true,
 			"com.apple.security.files.downloads.read-write": true,
 			"com.apple.security.files.bookmarks.app-scope": true,

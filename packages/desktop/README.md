@@ -1,8 +1,8 @@
 # @sdxc/desktop
 
-Run a Remix fetch router as a native macOS app inside WebKit, with no TCP port and no third-party shell.
+Run a Remix fetch router as a native macOS app inside WebKit, with no third-party shell.
 
-A hidden web view runs your server bundle and a visible one shows its pages. The window loads `app://local/`, and a small Swift host hands each request to `router.fetch()` in the hidden view, so cookies, redirects, form posts, streamed bodies and WebSockets work as they do on a server. The app's menus, settings, widgets and system integrations are declared in TypeScript, and the server reaches macOS through typed calls into Swift.
+A hidden web view runs your server bundle and visible ones show its pages. The windows browse a small HTTP server the Swift host runs on `127.0.0.1`, which hands each request to `router.fetch()` in the hidden view, so cookies, redirects, form posts, streamed bodies, WebSockets and Remix's client navigation work as they do on the web. The app's menus, settings, widgets and system integrations are declared in TypeScript, and the server reaches macOS through typed calls into Swift.
 
 ## Installation
 
@@ -17,7 +17,6 @@ npm add @sdxc/desktop remix
 | `.`             | `serve`, `upgradeWebSocket`, `DesktopSocket`, `createMemoryStorage`, …           |
 | `./config`      | `defineApp` and the config types                                                 |
 | `./native`      | `call`, `on`, `NativeError` and one namespace per macOS module (`clipboard`, …)  |
-| `./client`      | `startNavigation`, `navigate` and `resolveFrame` for the browser entry           |
 | `./data-table`  | `createSqliteDatabaseAdapter`, a `remix/data-table` driver over the app's SQLite |
 | `./test`        | `stubNative` and `sendEvent`, to run native calls and events in a test           |
 | `./test/sqlite` | `sqliteStubs`, the `sqlite` module over in-memory `node:sqlite` databases        |
@@ -27,7 +26,7 @@ npm add @sdxc/desktop remix
 
 ### Serve a router
 
-The server entry builds your router and calls `serve()`. Pass the hidden view's `localStorage` so cookies with an expiry survive a quit:
+The server entry builds your router and calls `serve()`:
 
 ```typescript
 import { serve } from "@sdxc/desktop";
@@ -43,7 +42,7 @@ router.get(
 		}),
 );
 
-serve(router, { storage: localStorage });
+serve(router);
 ```
 
 The bundle runs in WebKit, so it imports anything that runs in a browser. Routes may load their controllers with `import()`: the server bundle is split into chunks the hidden view loads on first use.
@@ -91,10 +90,14 @@ A command with `href` opens that path; any other reaches the server as a `comman
 
 ### Talk to macOS
 
-`@sdxc/desktop/native` calls Swift from the server bundle or a page. Every function answers a `Result` from [`@sdxc/result`](https://www.npmjs.com/package/@sdxc/result), and outside the app every call fails with code `unavailable`, so the same code runs in a browser and in tests:
+`@sdxc/desktop/macos/<module>` calls Swift from the server bundle or a page, one entry point per Swift module, and `@sdxc/desktop/macos` holds what they share: `on` for host events, `NativeError` and `defineNative`. Every function answers a `Result` from [`@sdxc/result`](https://www.npmjs.com/package/@sdxc/result), and outside the app every call fails with code `unavailable`, so the same code runs in a browser and in tests:
 
 ```typescript
-import { clipboard, dock, notifications, on, typedSettings } from "@sdxc/desktop/native";
+import { on } from "@sdxc/desktop/macos";
+import * as clipboard from "@sdxc/desktop/macos/clipboard";
+import * as dock from "@sdxc/desktop/macos/dock";
+import * as notifications from "@sdxc/desktop/macos/notifications";
+import { typedSettings } from "@sdxc/desktop/macos/settings";
 import { isSuccess } from "@sdxc/result";
 
 import type app from "./app.config.js";
@@ -114,29 +117,25 @@ Pages receive the same events as `desktop:<type>` DOM events on `window`.
 
 ### Navigate in place
 
-The browser entry hydrates islands with `run()` from `remix/component` and hands navigation to `startNavigation()`, so same-app links and forms update the page in place:
+The browser entry is a plain Remix one. `run()` from `remix/component` hydrates islands and takes same-app links, forms, redirects, Back and Forward through the Navigation API, so the page updates in place:
 
 ```typescript
-import { resolveFrame, startNavigation } from "@sdxc/desktop/client";
 import { run } from "remix/component";
 
-let runtime = run({
-	resolveFrame,
+run({
 	loadModule: (url, name) => import(url).then((module) => module[name]),
 });
-
-startNavigation(runtime);
 ```
 
 ## API
 
 ### `@sdxc/desktop`
 
-#### `serve(app: Fetcher, options?: ServeOptions): DesktopHandler`
+#### `serve(app: Fetcher): DesktopHandler`
 
-Installs `app` as the window's server and returns the handler the Swift host calls, which a test calls directly with a method, URL, headers and base64 body. The router sees each request as `https://local/…`, and redirects come back onto `app://local`. `options.storage` keeps cookies that carry an expiry; without it every cookie ends with the process. It also replaces the realm's `Response` with a subclass whose headers keep `Set-Cookie`.
+Installs `app` as the pages' server and returns the handler the Swift host calls, which a test calls directly with a method, URL, headers and base64 body. The router sees each request with the page's own URL (`http://127.0.0.1:<port>/…`), headers and cookies, and its response goes back untouched, so WebKit follows redirects and stores cookies, those with an expiry across launches. It also replaces the realm's `Response` with a subclass whose headers keep `Set-Cookie`.
 
-The window has one origin, so cookie domains are never compared. Bodies cross to the window as base64, and the bundle's outbound `fetch()` is subject to CORS like any page's.
+Bodies cross to the host as base64. It also replaces `fetch()` so requests to other origins go through URLSession, free of CORS (see [Pattern: Calling Outside APIs From Routes](#pattern-calling-outside-apis-from-routes)). See [Pattern: The Loopback Server](#pattern-the-loopback-server) for the port and who may reach it.
 
 #### `upgradeWebSocket(request: Request, options?: UpgradeOptions): Result<WebSocketUpgrade, Error>`
 
@@ -146,9 +145,13 @@ Accepts a WebSocket a page opened on the route's URL, after the same middleware 
 
 The server's end of a page's socket, with the standard `send()`, `close()`, `readyState`, `url`, `protocol` and `open`, `message`, `close` and `error` events. Binary frames arrive as an `ArrayBuffer`, and frames sent before the page sees `open` are queued in order.
 
+#### `createFileStorage(file?: string): KeyValueStorage`
+
+A `KeyValueStorage` kept in one JSON file, by default `storage.json` in the app's Application Support folder, for the Bun runtime, which has no `localStorage`. Every write replaces the file atomically, readable by the user alone; outside the app, with no file given, the values last as long as the object.
+
 #### `createMemoryStorage(): KeyValueStorage`
 
-A cookie storage that lasts as long as the object, for tests and for sessions that end with the process.
+A `KeyValueStorage` that lasts as long as the object, standing in for `localStorage`, which the hidden view shares with the pages, in tests.
 
 #### `HANDLER_GLOBAL`
 
@@ -157,7 +160,7 @@ The `globalThis` property, `"__sdxcDesktop"`, where `serve()` installs the handl
 #### Types
 
 - `Fetcher`: anything with `fetch(request: Request): Promise<Response>`, such as a Remix router.
-- `ServeOptions` and `KeyValueStorage`: `serve()`'s options, and the `getItem`/`setItem`/`removeItem` part of Web Storage that `localStorage` fits.
+- `KeyValueStorage`: the `getItem`/`setItem`/`removeItem` part of Web Storage that `localStorage` fits.
 - `DesktopHandler` and `BridgeResult`: the function Swift calls, with `cancel(stream)` and `socket(id, event)`, and the status, header pairs, base64 body and optional `stream` id it answers.
 - `UpgradeOptions`, `WebSocketUpgrade`, `DesktopSocketEventMap`, `SocketData` and `SocketEvent`: `upgradeWebSocket()`'s options and answer, a socket's events, what `send()` takes, and what the host reports a page did with a socket.
 
@@ -171,43 +174,53 @@ Answers the plain config the build writes for Swift. The callback form receives 
 - Setting builders: `setting.toggle`, `setting.text`, `setting.select` (with `options`) and `setting.number` (with `min`, `max`, `step`), each taking `label`, `default` and an optional `description`.
 - Roles: `about`, `settings`, `hide`, `hideOthers`, `showAll`, `quit`, `undo`, `redo`, `cut`, `copy`, `paste`, `selectAll`, `minimize`, `zoom`, `close`, `toggleFullScreen`, `reload`, `back`, `forward`, `find`, `findNext`, `findPrevious`, `recent` (Open Recent), `mergeAllWindows`, `selectNextTab`, `selectPreviousTab`, `moveTabToNewWindow`, `toggleTabBar` and `showAllTabs`.
 
-| Field          | What it declares                                                                                                                                                                     |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `name`         | The window title, the app menu and the `.app` name                                                                                                                                   |
-| `identifier`   | The bundle identifier                                                                                                                                                                |
-| `version`      | The version Finder shows                                                                                                                                                             |
-| `icon`         | A square PNG of 1024px or more, relative to the config file                                                                                                                          |
-| `window`       | `width`, `height`, `minWidth`, `minHeight`, `titleBar` (`default`, `hiddenInset`, `hidden`), `vibrancy` (`sidebar`, `window`, `under-window`, `hud`), `tabbing`, `newTab`, `restore` |
-| `commands`     | `{ label, shortcut?, href?, global? }` by id; `global: true` keeps the shortcut while another app is in front                                                                        |
-| `menus`        | Menus between the app menu and the Window menu, in order                                                                                                                             |
-| `dockMenu`     | The Dock icon's menu                                                                                                                                                                 |
-| `contextMenus` | Right-click menus by name, shown on elements marked `data-desktop-context-menu="<name>"`                                                                                             |
-| `statusItem`   | A menu bar item with a `title`, an SF Symbol `symbol`, or both, and its `items`                                                                                                      |
-| `settings`     | The Settings window's controls, by key                                                                                                                                               |
-| `widgets`      | `{ name, description, families }` by kind; `families` from `small`, `medium`, `large`                                                                                                |
-| `urlSchemes`   | Schemes the app opens, such as `"notes"` for `notes://…`                                                                                                                             |
-| `fileTypes`    | `{ name, extensions, role? }` the app opens from Finder and the Dock                                                                                                                 |
-| `services`     | Services menu entries: `{ label, sendTypes, returnTypes? }` from `text`, `url`, `files`                                                                                              |
-| `intents`      | Shortcuts and Siri actions: `{ title, description?, parameters?, opensApp?, phrases?, symbol? }`                                                                                     |
-| `activities`   | `NSUserActivity` types `activity.set()` may use                                                                                                                                      |
-| `updateFeed`   | The HTTPS JSON feed `updates.check()` reads                                                                                                                                          |
-| `copyright`    | The line Finder and the About panel show                                                                                                                                             |
-| `category`     | An App Store category such as `"public.app-category.productivity"`                                                                                                                   |
-| `menuBarOnly`  | Runs the app with no Dock icon and no app menu                                                                                                                                       |
-| `permissions`  | A reason per protected resource: `camera`, `microphone`, `location`, `contacts`, `calendars`, `reminders`, `photos`, `bluetooth`, `speechRecognition`                                |
-| `sandbox`      | Runs a direct build in the App Sandbox, as `build --app-store` always does                                                                                                           |
+| Field          | What it declares                                                                                                                                                                                                                                                       |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`         | The window title, the app menu and the `.app` name                                                                                                                                                                                                                     |
+| `identifier`   | The bundle identifier                                                                                                                                                                                                                                                  |
+| `version`      | The version Finder shows                                                                                                                                                                                                                                               |
+| `icon`         | A square PNG of 1024px or more, relative to the config file                                                                                                                                                                                                            |
+| `window`       | `width`, `height`, `minWidth`, `minHeight`, `titleBar` (`default`, `hiddenInset`, `hidden`), `vibrancy` (`sidebar`, `window`, `under-window`, `hud`), `tabbing`, `newTab`, `restore`                                                                                   |
+| `server`       | `{ port?, nativeFetch?, asyncContext? }`: the loopback port to try first (1024 to 65535), `nativeFetch: false` to keep WebKit's CORS-bound `fetch()` in the server view, and `asyncContext: false` to skip the `await` rewrite that carries `AsyncLocalStorage` stores |
+| `runtime`      | `"webkit"` (default) runs the router in the hidden WebKit view; `"bun"` runs it in a Bun executable inside the bundle, with Node and Bun APIs (see [Pattern: Running The Server In Bun](#pattern-running-the-server-in-bun))                                           |
+| `commands`     | `{ label, shortcut?, href?, global? }` by id; `global: true` keeps the shortcut while another app is in front                                                                                                                                                          |
+| `menus`        | Menus between the app menu and the Window menu, in order                                                                                                                                                                                                               |
+| `dockMenu`     | The Dock icon's menu                                                                                                                                                                                                                                                   |
+| `contextMenus` | Right-click menus by name, shown on elements marked `data-desktop-context-menu="<name>"`                                                                                                                                                                               |
+| `statusItem`   | A menu bar item with a `title`, an SF Symbol `symbol`, or both, and its `items`                                                                                                                                                                                        |
+| `settings`     | The Settings window's controls, by key                                                                                                                                                                                                                                 |
+| `widgets`      | `{ name, description, families }` by kind; `families` from `small`, `medium`, `large`                                                                                                                                                                                  |
+| `urlSchemes`   | Schemes the app opens, such as `"notes"` for `notes://…`                                                                                                                                                                                                               |
+| `fileTypes`    | `{ name, extensions, role? }` the app opens from Finder and the Dock                                                                                                                                                                                                   |
+| `services`     | Services menu entries: `{ label, sendTypes, returnTypes? }` from `text`, `url`, `files`                                                                                                                                                                                |
+| `intents`      | Shortcuts and Siri actions: `{ title, description?, parameters?, opensApp?, phrases?, symbol? }`                                                                                                                                                                       |
+| `activities`   | `NSUserActivity` types `activity.set()` may use                                                                                                                                                                                                                        |
+| `updateFeed`   | The HTTPS JSON feed `updates.check()` reads                                                                                                                                                                                                                            |
+| `copyright`    | The line Finder and the About panel show                                                                                                                                                                                                                               |
+| `category`     | An App Store category such as `"public.app-category.productivity"`                                                                                                                                                                                                     |
+| `menuBarOnly`  | Runs the app with no Dock icon and no app menu                                                                                                                                                                                                                         |
+| `permissions`  | A reason per protected resource: `camera`, `microphone`, `location`, `contacts`, `calendars`, `reminders`, `photos`, `bluetooth`, `speechRecognition`, `appleMusic`                                                                                                    |
+| `sandbox`      | Runs a direct build in the App Sandbox, as `build --app-store` always does                                                                                                                                                                                             |
+| `capabilities` | App ID services: `musickit` (`music`), `shazamkit` (`shazam`), `weatherkit` (`weather`); each needs `build --profile`                                                                                                                                                  |
+| `native`       | `{ sources }`: the app's own Swift files, relative to the config file, compiled into the host                                                                                                                                                                          |
 
 A resource left out of `permissions` stays unreachable: pages are refused it and its module fails with `undeclared`. The build links Core Location, Contacts, EventKit, Photos, Core Bluetooth and Speech only for the declared kinds (EventKit for `calendars` or `reminders`), and `permissions.status()` answers `not-determined` for an undeclared one; AVFoundation, for the camera and microphone, is always linked. A declared `camera` or `microphone` lets pages call `navigator.mediaDevices.getUserMedia()`.
 
+A capability compiles its module only when declared. Without `--profile`, the build looks for an installed macOS profile (in Xcode's and `~/Library/MobileDevice`'s profile folders) that covers the identifier, lists the signing certificate, matches its kind (Developer ID, development listing this Mac, or Mac App Store for `--app-store`) and grants the capabilities, and prints the profile's name; finding none, a direct build warns and leaves the capabilities out, so their modules answer `undeclared`. An explicit `--profile` that names another App ID or lacks the WeatherKit entitlement, or an `--app-store` build with no fitting profile, fails before compiling. MusicKit and ShazamKit have no entitlement: enable them as App Services on the App ID, and Apple checks the App ID the embedded profile names. `musickit` also needs `permissions.appleMusic`, and `shazam.recognize` needs `permissions.microphone`.
+
 #### Types
 
-`AppConfig`, `AppDefinition`, `DefinedApp`, `AppHelpers`, `CommandSpec`, `MenuSpec`, `MenuItemSpec`, `MenuRole`, `MenuItems`, `MenuItemBuilders`, `StatusItemSpec`, `StatusItemDefinition`, `SettingSpec`, `SettingValue`, `SettingBuilders`, `WidgetSpec`, `WidgetFamily`, `WidgetData`, `FileTypeSpec`, `ServiceSpec`, `ServiceDataType`, `IntentSpec`, `IntentParameterSpec`, `IntentParameterType`, `WindowSpec`, `TitleBarStyle`, `Vibrancy`, `WindowTabbing`, `PermissionsSpec` and `Shortcut` (a string such as `"cmd+shift+s"`) describe each field above.
+`AppConfig`, `AppDefinition`, `DefinedApp`, `AppHelpers`, `Capability`, `NativeSpec`, `CommandSpec`, `MenuSpec`, `MenuItemSpec`, `MenuRole`, `MenuItems`, `MenuItemBuilders`, `StatusItemSpec`, `StatusItemDefinition`, `SettingSpec`, `SettingValue`, `SettingBuilders`, `WidgetSpec`, `WidgetFamily`, `WidgetData`, `FileTypeSpec`, `ServiceSpec`, `ServiceDataType`, `IntentSpec`, `IntentParameterSpec`, `IntentParameterType`, `WindowSpec`, `TitleBarStyle`, `Vibrancy`, `WindowTabbing`, `PermissionsSpec` and `Shortcut` (a string such as `"cmd+shift+s"`) describe each field above.
 
-### `@sdxc/desktop/native`
+### `@sdxc/desktop/macos`
 
 #### `call<Value>(module: string, method: string, args?: object): Promise<Result<Value, NativeError>>`
 
 Sends one method to Swift and answers its value. Every module function is a typed wrapper over it.
+
+#### `defineNative<Methods>(name: string): NativeFunctions<Methods>`
+
+Typed functions for the app's own Swift module `name` (see [Pattern: Your Own Swift Module](#pattern-your-own-swift-module)): one per method of `Methods`, each taking at most one argument object and answering `Promise<Result<Value, NativeError>>`.
 
 #### `NativeError`
 
@@ -217,36 +230,47 @@ Why Swift refused a call. `code` is stable — `unavailable` outside the app, `d
 
 Calls `listener` with each event of `type` and returns a function that stops it. `DesktopEvents` types every detail:
 
-| Event          | When                                                                                                          |
-| -------------- | ------------------------------------------------------------------------------------------------------------- |
-| `command`      | A command ran; `source` names the menu, dock, status item, shortcut, context menu, global shortcut or tab bar |
-| `setting`      | A setting changed, with its `key` and `value`                                                                 |
-| `open-url`     | The app was asked to open one of its URL schemes                                                              |
-| `open-file`    | A file was opened from Finder, Open Recent or the Dock icon, one event per file                               |
-| `drop`         | Files were dropped on an element marked `data-desktop-drop`                                                   |
-| `continue`     | Handoff, search or Spotlight continued an activity or item                                                    |
-| `notification` | A notification was clicked, one of its actions chosen, or it was dismissed                                    |
-| `service`      | Another app ran one of the declared services                                                                  |
-| `intent`       | Shortcuts, Siri or Spotlight ran one of the declared intents                                                  |
-| `crash`        | A saved crash report, a web content process that ended, or an uncaught script error                           |
-| `appearance`   | The system switched between light and dark                                                                    |
-| `activity`     | The app became active or went to the background                                                               |
-| `power`        | Sleep, wake, lock, unlock, battery, AC, or a thermal state change                                             |
-| `window`       | A window focused, blurred, closed, resized, moved, minimized, restored or went full screen                    |
-| `screen`       | A display was connected, removed or changed                                                                   |
-| `download`     | A download a page started finished or failed                                                                  |
-| `update`       | `updates.install()` progress                                                                                  |
-| `location`     | A new position while `location.watch()` runs                                                                  |
+| Event            | When                                                                                                          |
+| ---------------- | ------------------------------------------------------------------------------------------------------------- |
+| `command`        | A command ran; `source` names the menu, dock, status item, shortcut, context menu, global shortcut or tab bar |
+| `setting`        | A setting changed, with its `key` and `value`                                                                 |
+| `open-url`       | The app was asked to open one of its URL schemes                                                              |
+| `open-file`      | A file was opened from Finder, Open Recent or the Dock icon, one event per file                               |
+| `drop`           | Files were dropped on an element marked `data-desktop-drop`                                                   |
+| `continue`       | Handoff, search or Spotlight continued an activity or item                                                    |
+| `notification`   | A notification was clicked, one of its actions chosen, or it was dismissed                                    |
+| `service`        | Another app ran one of the declared services                                                                  |
+| `intent`         | Shortcuts, Siri or Spotlight ran one of the declared intents                                                  |
+| `crash`          | A saved crash report, a web content process that ended, or an uncaught script error                           |
+| `appearance`     | The system switched between light and dark                                                                    |
+| `activity`       | The app became active or went to the background                                                               |
+| `power`          | Sleep, wake, lock, unlock, battery, AC, or a thermal state change                                             |
+| `window`         | A window focused, blurred, closed, resized, moved, minimized, restored or went full screen                    |
+| `screen`         | A display was connected, removed or changed                                                                   |
+| `download`       | A download a page started finished or failed                                                                  |
+| `update`         | `updates.install()` progress                                                                                  |
+| `location`       | A new position while `location.watch()` runs                                                                  |
+| `media-command`  | A Now Playing control or media key enabled with `nowPlaying.enableCommands`; `seek` carries `position`        |
+| `shazam`         | A song recognized between `shazam.listen()` and `shazam.stop()`                                               |
+| `ai`             | A piece of a streamed answer, then its end, by request id                                                     |
+| `audio`          | A recording's level while `levels` is on, and the end of every recording                                      |
+| `process-output` | A chunk of a spawned process's `stdout` or `stderr`, then its `exit`, always last                             |
+| `net-connection` | A client connected to a `net.listen()` server, as a new connection id                                         |
+| `net-data`       | Bytes that arrived on a `net` connection                                                                      |
+| `net-message`    | A datagram that arrived on a `net.bind()` UDP port, with its sender                                           |
+| `net-close`      | A connection, server or UDP port closed, with the reason when it failed                                       |
 
 #### Modules
 
-Each module is a namespace export. Their JSDoc carries the options and the failure codes of every function.
+Each module is its own entry point, `@sdxc/desktop/macos/<module>`, imported as a namespace (`import * as keychain from "@sdxc/desktop/macos/keychain"`). Two-word modules are kebab-case paths: `now-playing` and `quick-look`. Their JSDoc carries the options and the failure codes of every function.
 
 | Module          | Functions                                                                                                                                                                                                                                                                     |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `activity`      | `set`, `clear`: the Handoff and search activity of a window                                                                                                                                                                                                                   |
-| `app`           | `info`, `paths`, `quit`, `relaunch`, `hide`, `focus`, `haptic`, `appearance`, `setAppearance`, `loginItem`, `setLoginItem`, `addRecentDocument`, `recentDocuments`, `clearRecentDocuments`                                                                                    |
-| `auth`          | `availability`, `authenticate`: Touch ID, or the account password with `allowPassword`                                                                                                                                                                                        |
+| `ai`            | `availability`, `generate`, `generateObject` (JSON Schema output), `stream` (a `ReadableStream`), `readAll`, `createSession`, `closeSession`: Apple's on-device model, macOS 26                                                                                               |
+| `app`           | `info`, `paths` (home, data, caches, documents, downloads, desktop, temporary, resources), `quit`, `relaunch`, `hide`, `focus`, `haptic`, `appearance`, `setAppearance`, `loginItem`, `setLoginItem`, `addRecentDocument`, `recentDocuments`, `clearRecentDocuments`          |
+| `audio`         | `record`, `stop`, `cancel`, `recordings`: microphone recordings to M4A or WAV, needing `permissions.microphone`                                                                                                                                                               |
+| `auth`          | `available`, `verify` (with `password`, `maxAge` and `signal`), `verifiedAt`, `forget`, `changed`, and the `auth()` middleware: Touch ID or the account password                                                                                                              |
 | `bluetooth`     | `state`, `scan`: the radio's state and a timed scan for Bluetooth LE devices                                                                                                                                                                                                  |
 | `calendar`      | `calendars`, `events`, `addEvent`, `reminders`, `addReminder`                                                                                                                                                                                                                 |
 | `clipboard`     | `readText`, `writeText`, `readHTML`, `writeHTML`, `readImage`, `writeImage` (base64 PNG), `clear`, `changeCount`                                                                                                                                                              |
@@ -254,59 +278,51 @@ Each module is a namespace export. Their JSDoc carries the options and the failu
 | `crashes`       | `reports`, `clear`: crash reports saved from earlier runs                                                                                                                                                                                                                     |
 | `dialogs`       | `openFile`, `saveFile`, `message`                                                                                                                                                                                                                                             |
 | `dock`          | `setBadge`, `badge`, `bounce`, `cancelBounce`, `setProgress`, `setIcon`                                                                                                                                                                                                       |
+| `env`           | `get`, `all`: the environment variables the app was launched with, read-only                                                                                                                                                                                                  |
+| `http`          | `fetch`, `request` (a `Result`): outbound HTTP through URLSession with no CORS, the headers given (`Cookie`, `Origin`, `User-Agent`), the app's own cookie jar, `redirect` modes, `timeout` (idle ms) and a streaming body; `serve()` routes cross-origin `fetch()` here      |
 | `files`         | `readText`, `writeText`, `read`, `write` (base64), `exists`, `stat`, `list`, `remove`, `makeDirectory`, `bookmark`, `resolveBookmark`; paths may start with `~`                                                                                                               |
 | `intents`       | `handle`, `reply`, `fail`: answering the declared intents                                                                                                                                                                                                                     |
-| `keychain`      | `get`, `set`, `remove`, `accounts`: generic passwords under the bundle identifier unless a `service` is named                                                                                                                                                                 |
+| `keychain`      | `createStorage({ service?, label?, schema? })`: an async `localStorage` of generic passwords with `get`, `set`, `has`, `delete`, `keys` and `clear`; a Standard Schema per key makes values typed JSON                                                                        |
+| `language`      | `detect`, `tokenize`, `entities`, `sentiment`, `embedding`, `similarity`, `translate` (macOS 26, installed languages), `translationStatus`, `availableLanguages`                                                                                                              |
 | `location`      | `current`, `watch`, `unwatch`                                                                                                                                                                                                                                                 |
+| `maps`          | `search`, `complete`, `geocode`, `reverseGeocode`, `directions`, `eta`, `snapshot` (base64 PNG with markers), `open`                                                                                                                                                          |
 | `menu`          | `setCommandEnabled`, `setCommandChecked`, `setCommandLabel`, `setStatusTitle`, `setStatusSymbol`, `setStatusVisible`, `popup`                                                                                                                                                 |
+| `ml`            | `predict`, `describe`, `unload`: a Core ML model on disk, compiled on first use                                                                                                                                                                                               |
+| `music`         | `authorization`, `authorize`, `subscription`, `search`, `librarySongs`, `libraryPlaylists`, `play`, `pause`, `next`, `previous`, `nowPlaying`: Apple Music through MusicKit, playing in the app's own player                                                                  |
+| `net`           | `connect` (TCP, optional TLS), `listen`, `bind` (UDP), `write`, `send`, `close`: raw sockets over Network.framework; servers accept on `127.0.0.1` unless given a `host`                                                                                                      |
 | `notifications` | `permission`, `requestPermission`, `show`, `cancel`, `cancelAll`, `pending`, `delivered`, `removeDelivered`                                                                                                                                                                   |
+| `now-playing`   | `set`, `clear`, `enableCommands`: the app in Control Center's Now Playing and on the media keys                                                                                                                                                                               |
+| `os`            | `info`: macOS version, architecture, host name, processors, memory, uptime, locale, time zone, home and temporary folders, user, and whether the app is sandboxed                                                                                                             |
+| `pdf`           | `info`, `text`, `render` (base64 PNG), `merge`                                                                                                                                                                                                                                |
 | `permissions`   | `status`, `request`, `openSettings`, for the declared kinds plus `notifications`, `screenRecording`, `accessibility` and `fullDiskAccess`                                                                                                                                     |
 | `power`         | `preventSleep`, `allowSleep`, `state` (battery, thermal state, idle time, screen lock)                                                                                                                                                                                        |
-| `quickLook`     | `preview`, `close`: files in the Quick Look panel                                                                                                                                                                                                                             |
+| `process`       | `run`, `spawn`, `write`, `end`, `kill`, `which`: executables with arguments as an array, never through a shell; a sandboxed app runs only executables inside its bundle                                                                                                       |
+| `quick-look`    | `preview`, `close`: files in the Quick Look panel                                                                                                                                                                                                                             |
 | `screen`        | `displays`, `cursor`                                                                                                                                                                                                                                                          |
 | `services`      | `handle`, `reply`, `fail`: answering the declared services                                                                                                                                                                                                                    |
 | `settings`      | `get`, `set`, `all`, `reset`, `open`, and `typedSettings<typeof app>()`, which checks keys and values against the config                                                                                                                                                      |
+| `shazam`        | `recognize` (the microphone, once), `listen`, `stop`, `match` (an audio file): songs from the Shazam catalog                                                                                                                                                                  |
 | `shell`         | `openExternal`, `openPath`, `showInFinder`, `trash`, `beep`, `share`                                                                                                                                                                                                          |
 | `shortcuts`     | `register`, `unregister`, `unregisterAll`: shortcuts that work while another app is in front; `register` fails with `taken` when another app holds one                                                                                                                        |
 | `sound`         | `play`, `names`: system and bundled sounds by name                                                                                                                                                                                                                            |
-| `speech`        | `say`, `stop`, `speaking`, `voices`                                                                                                                                                                                                                                           |
+| `speech`        | `say`, `stop`, `speaking`, `voices`, `transcribe` (needs `permissions.speechRecognition`)                                                                                                                                                                                     |
 | `spotlight`     | `index`, `remove`, `removeAll`: the app's records in Spotlight search                                                                                                                                                                                                         |
-| `sqlite`        | `open` (a D1-shaped database), `query`, `exec`, `batch` (one transaction), `close`, `path`                                                                                                                                                                                    |
+| `sqlite`        | `open` (a D1-shaped database), `query`, `exec`, `batch` (one transaction), `begin`, `commit`, `rollback`, `close`, `path`                                                                                                                                                     |
 | `updates`       | `check`, `install`: a signed update from `updateFeed`                                                                                                                                                                                                                         |
+| `vision`        | `recognizeText`, `detectBarcodes`, `detectFaces`, `classify`, `liftSubject` (base64 PNG): images as base64 or `{ path }`                                                                                                                                                      |
+| `weather`       | `current`, `forecast` (by day or hour), `attribution`: WeatherKit in metric units, each answer with the attribution Apple requires                                                                                                                                            |
 | `widgets`       | `update`, `reload`, `kinds`, `current`: the data each declared widget shows                                                                                                                                                                                                   |
 | `windows`       | `open`, `list`, `current`, `focus`, `close`, `setTitle`, `setSize`, `bounds`, `setBounds`, `setPosition`, `center`, `minimize`, `restore`, `toggleFullScreen`, `setAlwaysOnTop`, `setDocumentEdited`, `setRepresentedFile`, `mergeAll`, `tabs`, `find`, `print`, `printToPDF` |
 
 #### Types
 
-`DesktopEvents`, `DesktopEventType` and `DesktopListener` type `on()`, and `NativeMessage` is what `call()` sends. Each module exports the types of its own options and answers, such as `windows.OpenOptions` or `notifications.NotificationOptions`.
-
-### `@sdxc/desktop/client`
-
-#### `startNavigation(runtime: NavigationRuntime): DesktopNavigation`
-
-Takes over link clicks and form submissions in the browser entry, since WebKit gives a custom scheme no `navigate` event. Same-app navigations reload the top frame, which diffs the document in place and keeps islands hydrated; history moves with `pushState`, and back and forward restore the scroll position. It reads `data-rmx-target`, `data-rmx-src`, `data-rmx-history`, `data-rmx-reset-scroll`, `data-rmx-reset-focus` and `data-rmx-document`, and leaves modified clicks, `download`, `target="_blank"`, fragment jumps and other origins to the browser. A failed navigation loads the document instead. The answer has `navigate(href, options?)` and `dispose()`.
-
-#### `navigate(href: string, options?: NavigateOptions): Promise<void>`
-
-Navigates from code the way a link click does, through the running `startNavigation()`. `options` takes `target`, `src`, `history` (`push` or `replace`), `resetScroll` and `resetFocus`.
-
-#### `resolveFrame`
-
-A `ResolveFrame` for `run()` that marks a response the host reached through redirects as redirected, so a form that redirects shows the page it landed on.
-
-#### `LOCATION_HEADER`
-
-The header, `X-Desktop-Location`, the host sets on a response it reached by following redirects.
-
-#### Types
-
-`DesktopNavigation`, `NavigateOptions` and `NavigationRuntime`.
+`DesktopEvents`, `DesktopEventType` and `DesktopListener` type `on()`, `NativeMessage` is what `call()` sends, and `NativeFunctions` is what `defineNative` answers. Each module exports the types of its own options and answers, such as `windows.OpenOptions` or `notifications.NotificationOptions`.
 
 ### `@sdxc/desktop/data-table`
 
-#### `createSqliteDatabaseAdapter(name: string): DatabaseDriver`
+#### `createSqliteDatabaseAdapter(name: string, options?: SqliteAdapterOptions): DatabaseDriver`
 
-A `remix/data-table` driver for the database `name`, kept at `~/Library/Application Support/<identifier>/Databases/<name>.sqlite`. Statements run off the main thread, one at a time, and each commits on its own: a data-table transaction groups statements without rolling them back.
+A `remix/data-table` driver for the database `name`, kept at `~/Library/Application Support/<identifier>/Databases/<name>.sqlite`. Statements run off the main thread, one at a time. `db.transaction()` is atomic: its statements commit together or roll back together, nested scopes use savepoints, migrations run one transaction each, and other callers wait until the scope ends. `transactionTimeout` (default 15000ms) rolls back a scope that sits that long without a statement, and a server reload rolls back every open one.
 
 ### `@sdxc/desktop/test`
 
@@ -326,7 +342,11 @@ Delivers an event to `on()` listeners the way the host does.
 
 #### `sqliteStubs(): NativeStubs`
 
-Stubs for the `sqlite` module over fresh in-memory `node:sqlite` databases, one per name, so queries and migrations run for real: `stubNative({ ...sqliteStubs() })`.
+Stubs for the `sqlite` module over fresh in-memory `node:sqlite` databases, one per name, so queries, migrations and transaction rollbacks run for real: `stubNative({ ...sqliteStubs() })`.
+
+### `node:async_hooks` in the server bundle
+
+What `node:async_hooks` and `async_hooks` resolve to in the server bundle: `AsyncLocalStorage` with `run(store, fn, ...args)`, `getStore()`, `enterWith(store)`, `exit(fn, ...args)`, `disable()`, the `defaultValue` and `name` options, and the static `bind(fn)` and `snapshot()`; `AsyncResource` with `runInAsyncScope()`, `bind()`, static `bind()`, `asyncId()` and `emitDestroy()`; and `executionAsyncId()`, `triggerAsyncId()`, `executionAsyncResource()` and a `createHook()` whose callbacks never run. See [Pattern: Request Context With AsyncLocalStorage](#pattern-request-context-with-asynclocalstorage).
 
 ## Command line
 
@@ -340,22 +360,22 @@ Every command exits 0 when done, 1 when a tool it runs fails, and 2 for a usage 
 
 Writes and signs `<out>/<name>.app` from the module that calls `serve()`. With a config, it fills `Info.plist` from it (URL schemes, file types, activities, icon, copyright, category, `menuBarOnly`, permission usage strings), builds the widgets into `Contents/PlugIns`, and generates the App Intents. A real identity signs with a secure timestamp and the hardened runtime, which notarization requires.
 
-| Flag                      | Use                                                                                                                                |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `--config <file>`         | A module whose default export is `defineApp({ … })`; the flags below override it                                                   |
-| `--name <name>`           | The app's name. Required without `--config`                                                                                        |
-| `--identifier <id>`       | The bundle identifier. Defaults to the config's, else `dev.sdxc.desktop.<name>`                                                    |
-| `--app-version <version>` | The version Finder shows. Defaults to the config's, else `0.0.1`                                                                   |
-| `--client <file>`         | A browser entry bundled into `/assets/` with its chunks; repeatable                                                                |
-| `--stylesheet <file>`     | A stylesheet bundled into `/assets/` with its imports; repeatable                                                                  |
-| `--public <dir>`          | A folder copied into `/assets/` as it is                                                                                           |
-| `--icon <file>`           | A square PNG of 1024px or more. Overrides the config's `icon`                                                                      |
-| `--universal`             | Compile the host for Apple silicon and Intel Macs                                                                                  |
-| `--sign <identity>`       | The codesign identity, or `-` for ad hoc. Defaults to the keychain's Apple Development certificate, else Developer ID, else ad hoc |
-| `--out <dir>`             | Where the `.app` goes. Defaults to `dist`                                                                                          |
-| `--app-store`             | Sandbox the app, embed `--profile`, and sign with the keychain's Apple Distribution certificate unless `--sign` names one          |
-| `--profile <file>`        | The Mac App Store provisioning profile. Required with `--app-store`                                                                |
-| `--json`                  | Print `{ app, executable, name, identifier, version }`                                                                             |
+| Flag                      | Use                                                                                                                                                                |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--config <file>`         | A module whose default export is `defineApp({ … })`; the flags below override it                                                                                   |
+| `--name <name>`           | The app's name. Required without `--config`                                                                                                                        |
+| `--identifier <id>`       | The bundle identifier. Defaults to the config's, else `dev.sdxc.desktop.<name>`                                                                                    |
+| `--app-version <version>` | The version Finder shows. Defaults to the config's, else `0.0.1`                                                                                                   |
+| `--client <file>`         | A browser entry bundled into `/assets/` with its chunks; repeatable                                                                                                |
+| `--stylesheet <file>`     | A stylesheet bundled into `/assets/` with its imports; repeatable                                                                                                  |
+| `--public <dir>`          | A folder copied into `/assets/` as it is                                                                                                                           |
+| `--icon <file>`           | A square PNG of 1024px or more. Overrides the config's `icon`                                                                                                      |
+| `--universal`             | Compile the host for Apple silicon and Intel Macs                                                                                                                  |
+| `--sign <identity>`       | The codesign identity, or `-` for ad hoc. Defaults to the keychain's Apple Development certificate, else Developer ID, else ad hoc                                 |
+| `--out <dir>`             | Where the `.app` goes. Defaults to `dist`                                                                                                                          |
+| `--app-store`             | Sandbox the app, embed `--profile`, and sign with the keychain's Apple Distribution certificate unless `--sign` names one                                          |
+| `--profile <file>`        | A provisioning profile to embed: the Mac App Store one `--app-store` requires, or a Developer ID or development one for the config's `capabilities`. Also on `dev` |
+| `--json`                  | Print `{ app, executable, name, identifier, version }`                                                                                                             |
 
 Widgets load only from an app signed with an Apple-issued identity; an Apple Development certificate works.
 
@@ -391,6 +411,24 @@ Sends a `.pkg` from `package --pkg` to App Store Connect with `xcrun altool`, fo
 | `--password-env <name>`  | The environment variable holding the Apple ID's app-specific password                     |
 | `--keychain-item <name>` | The keychain item holding it                                                              |
 
+## Pattern: Touch ID In Front Of A Page
+
+`auth()` from `@sdxc/desktop/macos/auth` is middleware that runs `verify()` before every request it guards, so navigating to the page shows the Touch ID prompt and a request that does not pass never reaches its handler. The request's signal closes the prompt when the user navigates away, and `maxAge` lets the page's own follow-up requests reuse the check:
+
+```typescript
+import { auth } from "@sdxc/desktop/macos/auth";
+
+router.map(
+	routes.vault,
+	lazy(
+		() => import("~/app/http/controllers/vault"),
+		[auth({ reason: "show your private note", password: true, maxAge: 5 * 60_000 })],
+	),
+);
+```
+
+A failed check answers 401 unless `onFailure(context, error)` returns another response, such as a redirect home with a notice. The host keeps the time of the last pass for the whole app, so every window and the server share it: `verifiedAt()` reads it and `forget()` drops it, for a Lock menu item. `changed()` answers whether the enrolled fingers changed since the previous call.
+
 ## Pattern: Context Menus On Records
 
 Mark an element with the menu's name and the record it stands for; a command chosen from that menu reaches the server with the nearest `data-desktop-context` value.
@@ -415,7 +453,8 @@ export default defineApp({
 ```
 
 ```typescript
-import { clipboard, on } from "@sdxc/desktop/native";
+import { on } from "@sdxc/desktop/macos";
+import * as clipboard from "@sdxc/desktop/macos/clipboard";
 
 on("command", async ({ command, source, context }) => {
 	if (source !== "context-menu" || context === undefined) return;
@@ -440,7 +479,7 @@ on("command", async ({ command, source, context }) => {
 ```
 
 ```typescript
-import { windows } from "@sdxc/desktop/native";
+import * as windows from "@sdxc/desktop/macos/windows";
 
 let opened = await windows.open("/notes/42", {
 	titleBar: "hidden",
@@ -460,7 +499,8 @@ Files dropped from Finder on an element marked `data-desktop-drop` reach the ser
 ```
 
 ```typescript
-import { files, on } from "@sdxc/desktop/native";
+import { on } from "@sdxc/desktop/macos";
+import * as files from "@sdxc/desktop/macos/files";
 import { isSuccess } from "@sdxc/result";
 
 on("drop", async ({ paths, target }) => {
@@ -474,7 +514,7 @@ on("drop", async ({ paths, target }) => {
 
 ## Pattern: Streaming Responses And WebSockets
 
-A body still being written reaches the window as it is written, so server-sent events and streamed HTML arrive incrementally; when the page stops reading, the stream is cancelled. A page opens a WebSocket on a relative URL, and the matching route accepts it:
+A body still being written reaches the page as it is written, chunked, so `EventSource`, streamed `fetch()` bodies and streamed HTML arrive incrementally; when the page stops reading, the stream is cancelled. A page opens a WebSocket on a relative URL, and the matching route accepts it:
 
 ```typescript
 import { serve, upgradeWebSocket } from "@sdxc/desktop";
@@ -491,7 +531,7 @@ router.get("/echo", ({ request }) => {
 	return response;
 });
 
-serve(router, { storage: localStorage });
+serve(router);
 ```
 
 ```typescript
@@ -499,12 +539,42 @@ let socket = new WebSocket("/echo");
 socket.addEventListener("open", () => socket.send("ping"));
 ```
 
-A route that answers anything else refuses the socket, and the page sees `error` and a `close` with code `1006`. A page's sockets close when it leaves the page, and `ws://` or `wss://` URLs on other hosts open the browser's own WebSocket.
+A route that answers anything else refuses the upgrade with its status, and the page sees `error` and a `close` with code `1006`. A page's sockets close when it leaves the page.
+
+## Pattern: Calling Outside APIs From Routes
+
+The router runs in a hidden WebKit view, so a browser's `fetch()` would hold its requests to other origins to CORS. `serve()` replaces `fetch()` there: an `http(s)` URL on another origin goes through the host's URLSession, while relative URLs, the loopback origin, `data:` and `blob:` stay with WebKit. Route code calls `fetch()` as on any server:
+
+```ts
+let response = await fetch("https://api.github.com/user", {
+	headers: { Authorization: `Bearer ${token}`, "User-Agent": "Notes" },
+	signal: AbortSignal.timeout(10_000),
+});
+let cookies = response.headers.getSetCookie();
+```
+
+- Headers go out as given, `Cookie`, `Origin`, `Host` and `User-Agent` included; only the connection's own (`Connection`, `Content-Length`, `Transfer-Encoding`…) are dropped.
+- Responses set cookies in a jar of the app's own, apart from the pages' WebKit cookies and saved across launches. A request with its own `Cookie` header sends exactly that; `credentials: "omit"` skips the jar.
+- `redirect: "follow"` (the default) sets `redirected` and `url`; `"manual"` answers the `3xx` itself; `"error"` rejects. `timeout` is the idle time in milliseconds before a request fails.
+- The body streams: Swift pushes each chunk once the code reading it caught up, and pauses the download meanwhile, so a large file never piles up in the view. An aborted signal cancels the URLSession task.
+- Failures reject with a `TypeError`, as `fetch()` does; `http.request()` answers a `Result` whose code is `redirect`, `timeout`, `offline`, `tls`, `cancelled` or `failed`.
+
+Page code keeps the browser's CORS; it calls `fetch()` from `@sdxc/desktop/macos/http` for the same path. `defineApp({ server: { nativeFetch: false } })` leaves the server view's `fetch()` as WebKit's. Requests use the system proxy and TLS settings, and App Transport Security still refuses plain `http://` except to local hosts. URLSession holds back a `text/plain` body sent without `X-Content-Type-Options: nosniff` until 512 bytes arrive, to sniff its type; other types stream from the first byte.
+
+## Pattern: The Loopback Server
+
+Every page loads from `http://127.0.0.1:<port>/`, a server the Swift host runs, so WebKit treats the app as a real origin: it follows redirects, stores cookies (those with an expiry across launches), and fires the Navigation API events Remix's client navigation needs. Nothing about it is a route or a setting the app writes; this is what an app can count on:
+
+- **The port is stable.** It is derived from the bundle identifier, in the range 49152–65535, so cookies and page storage, both keyed by origin, survive a relaunch. `server: { port }` in the config names one to try first. When the port is taken, the app falls back to another one for that launch, and the pages start on a fresh origin without the earlier cookies and storage.
+- **Only the app's windows can use it.** The host opens each window through `/__desktop/session`, which trades a one-time token for an `HttpOnly`, `SameSite=Strict` cookie holding a secret made at launch. A request without that cookie, with a `Host` other than `127.0.0.1:<port>`, or changing state from another site's `Origin` gets `403`, so other processes and websites in the user's browser reach nothing. The router never sees that cookie.
+- **The server shares the pages' origin.** The hidden view runs on the same `http://127.0.0.1:<port>`, loading its bundle from `/__desktop/server/`, a path the host answers from the app bundle and never hands to the router. Its `localStorage` and IndexedDB are the pages' own, so a value a page writes is there when the router renders the next request, and `storage` events reach both sides. The bundle's `fetch("/path")` reaches its own router through the loopback server; a request to another origin goes through URLSession instead.
+- **Links leave the app by origin.** A link to the app's origin stays in the window; any other `http:`, `https:`, `mailto:` or custom-scheme link opens in the app macOS assigns to it.
 
 ## Pattern: Notifications With Actions And Replies
 
 ```typescript
-import { notifications, on } from "@sdxc/desktop/native";
+import { on } from "@sdxc/desktop/macos";
+import * as notifications from "@sdxc/desktop/macos/notifications";
 
 await notifications.show({
 	title: "Note saved",
@@ -550,7 +620,8 @@ export default defineApp({
 ```
 
 ```typescript
-import { intents, services } from "@sdxc/desktop/native";
+import * as intents from "@sdxc/desktop/macos/intents";
+import * as services from "@sdxc/desktop/macos/services";
 
 services.handle("title-case", ({ text }) => titleCase(text ?? ""));
 
@@ -575,7 +646,9 @@ export default defineApp({
 ```
 
 ```typescript
-import { activity, on, spotlight } from "@sdxc/desktop/native";
+import { on } from "@sdxc/desktop/macos";
+import * as activity from "@sdxc/desktop/macos/activity";
+import * as spotlight from "@sdxc/desktop/macos/spotlight";
 
 await activity.set(windowId, {
 	type: "com.example.notes.note",
@@ -595,7 +668,7 @@ Continuing either opens its `path` in the active window before `continue` arrive
 
 ## Pattern: Store Data In SQLite
 
-The server reads no files, so migrations ship in the bundle as plain SQL. `sqlite.batch()` runs several statements in one real transaction when a change must apply whole.
+The server reads no files, so migrations ship in the bundle as plain SQL. `db.transaction()` applies a multi-step change whole or not at all; inside it, query through the scope's `tx`, since a call through `db` waits for the scope to end.
 
 ```typescript
 import { createSqliteDatabaseAdapter } from "@sdxc/desktop/data-table";
@@ -614,13 +687,192 @@ await db.migrate([
 ]);
 
 await db.create(notes, { id: 1, body: "Hello" });
+
+await db.transaction(async (tx) => {
+	await tx.create(notes, { id: 2, body: "Moved" });
+	await tx.delete(notes, 1);
+});
 ```
+
+## Pattern: Node APIs In The Server Bundle
+
+The server bundle runs in WebKit, so `build` bundles it for the browser: Bun swaps `buffer`, `events`, `path`, `util`, `string_decoder`, `url`, `querystring`, `assert`, `stream`, `punycode` and `timers` for browser implementations, and `process`, `Buffer`, `global` and `setImmediate` exist as globals before the app's code runs. `fs`, `child_process`, `net` and `os` bundle as empty or partial stand-ins; reach for the native modules instead: `files`, `process`, `net`, `os` and `env`. `worker_threads`, `cluster` and an `http` server have no equivalent; the router is the server.
+
+```typescript
+import { on } from "@sdxc/desktop/macos";
+import * as process from "@sdxc/desktop/macos/process";
+
+let result = await process.run("git", ["log", "-1", "--format=%s"], { cwd: "~/Code/app" });
+
+let id = await process.spawn("/usr/bin/tail", ["-f", "/tmp/build.log"]);
+on("process-output", (output) => {
+	if (isSuccess(id) && output.id === id.data && output.type === "stdout") append(output.data);
+});
+```
+
+`async_hooks` resolves to a working `AsyncLocalStorage` and `AsyncResource` (see [Pattern: Request Context With AsyncLocalStorage](#pattern-request-context-with-asynclocalstorage)). `process.env` holds only what the build defined; read the launch environment with `env.get()`. A sandboxed build runs only executables it ships inside its bundle (sign each with the `com.apple.security.inherit` entitlement); `process.run` answers `unsupported` for anything else, and `os.info().sandboxed` tells which build is running.
+
+## Pattern: Running The Server In Bun
+
+`defineApp({ runtime: "bun" })` moves the router out of the hidden WebKit view into a Bun executable that `build` compiles with `bun build --compile` into `Contents/Helpers/<name> Server`. The app code stays the same: `serve(router)` listens on a private Unix socket instead, `upgradeWebSocket()` becomes Bun's own upgrade, and `call()` and `on()` reach every native module over a second socket. Pick it when the server needs what WebKit lacks: `node:*` built-ins, `bun:sqlite`, npm packages written for Node, child processes and real sockets.
+
+```typescript
+// config/app.ts
+export default defineApp(() => ({
+	name: "Notes",
+	identifier: "com.example.notes",
+	runtime: "bun",
+}));
+
+// bootstrap/server.ts
+import { createFileStorage, serve } from "@sdxc/desktop";
+import { createSqliteDatabase } from "remix/data-table/sqlite";
+
+let storage = globalThis.localStorage ?? createFileStorage();
+let db = createSqliteDatabase({ filename: `${process.env.DESKTOP_DATA_DIR}/app.sqlite` });
+serve(createRouter({ storage, db }));
+```
+
+What changes:
+
+- **Size.** The helper carries Bun's runtime: about 60 MB per architecture (62 MB for the notes app, against about 2.5 MB with WebKit), and about 130 MB for a `--universal` build, whose two executables `lipo` joins.
+- **Signing.** `build` signs the helper before the app, with the hardened runtime and `com.apple.security.cs.allow-jit`, without which Bun's JIT stays off and code runs about 6× slower. A sandboxed build adds `com.apple.security.app-sandbox` and `com.apple.security.inherit`, so the helper runs in the app's sandbox. A native addon (`.node`) would also need `com.apple.security.cs.disable-library-validation`, which `build` leaves out.
+- **Storage.** The page and server share `localStorage` only in the WebKit runtime; in Bun, keep server state in `createFileStorage()`, the keychain or SQLite. `remix/data-table/sqlite` opens `bun:sqlite` with real transactions, and `@sdxc/desktop/data-table` keeps working through the native module.
+- **Requests.** The loopback server still checks the `Host`, the session cookie and the origin, then forwards each request it accepts to the helper as HTTP/1.1, streaming the answer back and tunnelling WebSocket bytes. The helper's own `fetch()` follows no CORS, and `AsyncLocalStorage` is Bun's own.
+- **Its life.** The host starts the helper when the app launches and opens windows once it listens, restarts it with backoff when it exits (sending a `crash` event), stops it on quit, and writes its standard output and error into the host log as `server:` lines. `dev` recompiles it on every change and restarts it before reloading the windows. The environment carries `DESKTOP_RUNTIME=bun`, `DESKTOP_DATA_DIR` (Application Support) and `DESKTOP_RESOURCES`.
+
+## Pattern: Request Context With AsyncLocalStorage
+
+`node:async_hooks` in the server bundle is a runtime `build` ships, so middleware that keeps per-request state in `AsyncLocalStorage` (`remix/async-context-middleware`, a request logger, a tracing span) works as on Node: the store follows every `await`, `.then()`, timer, event listener and `for await` loop the request starts, and concurrent requests never see each other's.
+
+```typescript
+import { AsyncLocalStorage } from "node:async_hooks";
+
+let requests = new AsyncLocalStorage<{ id: string }>();
+
+let router = createRouter({
+	middleware: [(ctx, next) => requests.run({ id: crypto.randomUUID() }, next)],
+});
+
+export function requestId(): string | undefined {
+	return requests.getStore()?.id;
+}
+```
+
+WebKit resumes an `await` without running any code of the app's, so `build` rewrites each `await`, each `yield` of an async generator and each `for await` in the bundle, its npm dependencies included, to restore the store as the function resumes. That costs about 0.1 µs per `await` (an `await` in a tight loop takes about 4× as long) and one extra microtask per `await`. `defineApp({ server: { asyncContext: false } })` skips the rewrite; a store then holds only during synchronous code. The Bun runtime uses Bun's own `AsyncLocalStorage`.
+
+## Pattern: Music, Recognition, Now Playing And Weather
+
+```typescript
+import { on } from "@sdxc/desktop/macos";
+import * as music from "@sdxc/desktop/macos/music";
+import * as nowPlaying from "@sdxc/desktop/macos/now-playing";
+import * as shazam from "@sdxc/desktop/macos/shazam";
+import * as weather from "@sdxc/desktop/macos/weather";
+import { isSuccess } from "@sdxc/result";
+
+let heard = await shazam.recognize({ seconds: 10 });
+if (isSuccess(heard) && heard.data?.appleMusicID) await music.play([heard.data.appleMusicID]);
+
+await nowPlaying.set({ title: "Reading: Groceries", artist: "Notes", rate: 1 });
+await nowPlaying.enableCommands(["toggle", "seek"]);
+on("media-command", ({ command }) => {
+	if (command === "toggle") toggleReading();
+});
+
+let today = await weather.current({ latitude: 41.39, longitude: 2.17 });
+```
+
+`nowPlaying` needs nothing declared. The others need `capabilities` and `build --profile`. Show `attribution.combinedMarkLightURL` (or the dark mark) linked to `attribution.legalPageURL` wherever WeatherKit data appears, as Apple's terms require.
+
+## Pattern: Maps, On-Device AI And Vision
+
+```typescript
+import * as ai from "@sdxc/desktop/macos/ai";
+import * as language from "@sdxc/desktop/macos/language";
+import * as maps from "@sdxc/desktop/macos/maps";
+import * as speech from "@sdxc/desktop/macos/speech";
+import * as vision from "@sdxc/desktop/macos/vision";
+import { isSuccess } from "@sdxc/result";
+
+let map = await maps.snapshot({
+	center: note.place,
+	radius: 500,
+	markers: [{ ...note.place, title: note.title }],
+});
+
+let summary = await ai.stream(`Summarize this note in one sentence:\n${note.body}`);
+if (isSuccess(summary)) return new Response(summary.data.pipeThrough(new TextEncoderStream()));
+
+let lines = await vision.recognizeText({ path: droppedImage });
+let detected = await language.detect(note.body);
+let english = await language.translate(note.body, { to: "en" });
+let memo = await speech.transcribe(recording.path);
+```
+
+`maps`, `vision`, `language`, `pdf` and `ml` need nothing declared. `ai` and `language.translate` answer `unsupported` below macOS 26; check `ai.availability()` before offering an AI feature, and `language.translationStatus()` before offering a translation, since its languages must be downloaded in System Settings first. `audio.record` needs `permissions.microphone`, and `speech.transcribe` needs `permissions.speechRecognition`.
+
+## Pattern: Your Own Swift Module
+
+List Swift files in `native.sources`. Every non-private class adopting `NativeModule` in them joins the host's modules under its `name`; a name a built-in module uses is skipped and logged:
+
+```swift
+import Foundation
+
+final class TempoModule: NativeModule {
+	let name = "tempo"
+	private var taps: [Date] = []
+
+	func call(_ method: String, _ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
+		switch method {
+		case "tap":
+			taps = Array((taps + [Date()]).suffix(8))
+			guard let first = taps.first, let last = taps.last, taps.count > 1 else { return reply(.value(nil)) }
+			let bpm = 60 / (last.timeIntervalSince(first) / Double(taps.count - 1))
+			Host.shared.emit("tempo", ["bpm": bpm])
+			reply(.value(["bpm": bpm]))
+		case "reset":
+			taps = []
+			reply(.done)
+		default:
+			reply(.unknown(name, method))
+		}
+	}
+}
+```
+
+```typescript
+import { defineNative, on } from "@sdxc/desktop/macos";
+
+declare module "@sdxc/desktop/macos" {
+	interface DesktopEvents {
+		tempo: { bpm: number };
+	}
+}
+
+let tempo = defineNative<{ tap(): { bpm: number } | null; reset(): void }>("tempo");
+await tempo.tap();
+on("tempo", ({ bpm }) => updateMetronome(bpm));
+```
+
+The Swift an app module can use:
+
+| Symbol                                               | What it does                                                                                                                                                |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NativeModule`                                       | `name` and `call(method, args, reply)`, on the main actor; call `reply` exactly once, from any thread                                                       |
+| `NativeArgs`                                         | The call's argument object, read with `string`, `number`, `int`, `bool`, `strings`, `object` and `objects`                                                  |
+| `NativeReply`                                        | `.value(json)` (strings, numbers, booleans, arrays, dictionaries, `nil`), `.done`, `.error(code:message:)`, `.invalid(message)`, `.unknown(module, method)` |
+| `Host.shared.emit(type, detail)`                     | Sends an event to `on(type)` on the server and `desktop:<type>` in pages                                                                                    |
+| `Privacy.declared(kind)`, `Privacy.undeclared(kind)` | Whether `permissions` declares a kind, and the `undeclared` failure to answer when it does not                                                              |
+| `Log.write(message)`                                 | A line in the host's log                                                                                                                                    |
+
+A framework the Swift imports links automatically. Ask for a protected resource only after `Privacy.declared`, since macOS ends an app that asks without the usage string.
 
 ## Pattern: Testing Native Calls
 
 ```typescript
 import { createSqliteDatabaseAdapter } from "@sdxc/desktop/data-table";
-import { on } from "@sdxc/desktop/native";
+import { on } from "@sdxc/desktop/macos";
 import { sendEvent, stubNative } from "@sdxc/desktop/test";
 import { sqliteStubs } from "@sdxc/desktop/test/sqlite";
 import { Database } from "remix/data-table";
@@ -663,7 +915,7 @@ In the App Sandbox (`--app-store`, or `sandbox: true` to try it on a direct buil
 
 ## Pattern: Debugging And Smoke-Testing The Window
 
-`DESKTOP_DEBUG=1` writes the request trace and each page's text to a log in the temporary directory and lets Safari's Develop menu attach to both web views. `DESKTOP_SMOKE=<file.js>` also runs that script after every page load and saves a PNG of each page:
+`DESKTOP_DEBUG=1` writes the request trace and each page's text to a log in the temporary directory and lets Safari's Develop menu attach to both web views; the log names each request's method and path, never its query or cookies. `DESKTOP_SMOKE=<file.js>` also runs that script after every page load and saves a PNG of each page:
 
 ```sh
 DESKTOP_SMOKE=smoke.js dist/Notes.app/Contents/MacOS/Notes
@@ -675,7 +927,7 @@ globalThis.__desktopSmoke = async (load) => {
 };
 ```
 
-The function is called with 1, 2, … per load; `"done"` quits with status 0 and a string starting with `"fail"` quits with status 1.
+The function is called with 1, 2, … per document load, so a run that navigates with Remix sees only load 1. A string starting with `"fail"` quits with status 1; `"done"` first checks the loopback server's refusals over raw connections (no cookie, a foreign `Host`, a cross-site `Origin`, a spent token, a chunked body after `100 Continue`, two requests on one connection), then quits with status 0, or 1 when one of them fails.
 
 ## Versioning
 

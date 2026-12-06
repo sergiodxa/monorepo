@@ -225,6 +225,29 @@ export interface WindowSpec {
 	restore?: boolean;
 }
 
+/** The loopback HTTP server every page window browses. */
+export interface ServerSpec {
+	/**
+	 * The port to try first, from 1024 to 65535. Without one, the port is derived from the
+	 * bundle identifier; a taken port falls back to another, which gives the pages a new origin.
+	 */
+	port?: number;
+	/**
+	 * Sends the server view's `fetch()` to other origins through URLSession, free of CORS.
+	 * @default true
+	 */
+	nativeFetch?: boolean;
+	/**
+	 * Carries `AsyncLocalStorage` stores across every `await` of the WebKit server bundle,
+	 * at about 0.1 µs per `await`; off, a store holds only during synchronous code.
+	 * @default true
+	 */
+	asyncContext?: boolean;
+}
+
+/** The engine that runs the router: a hidden WebKit view, or a bundled Bun process. */
+export type Runtime = "webkit" | "bun";
+
 /** Everything about the app that macOS needs before the server runs. */
 export interface AppConfig {
 	name: string;
@@ -233,6 +256,14 @@ export interface AppConfig {
 	/** A square PNG, 1024px or larger, relative to the config file. */
 	icon?: string;
 	window?: WindowSpec;
+	server?: ServerSpec;
+	/**
+	 * Where the router runs: `webkit`, a hidden web view with web APIs only, or `bun`, a Bun
+	 * executable inside the bundle with Node and Bun APIs, which adds about 60 MB per architecture.
+	 *
+	 * @default "webkit"
+	 */
+	runtime?: Runtime;
 	commands?: Record<string, CommandSpec>;
 	/** Menus added between the app menu and the Window menu, in order. */
 	menus?: MenuSpec[];
@@ -275,6 +306,25 @@ export interface AppConfig {
 	 * build can be tried with the same restrictions the App Store applies.
 	 */
 	sandbox?: boolean;
+	/**
+	 * App ID services the app uses. Each needs a provisioning profile (`build --profile`)
+	 * for an App ID with the service enabled, and compiles its module into the host.
+	 */
+	capabilities?: Capability[];
+	/** The app's own Swift, compiled into the host beside its modules. */
+	native?: NativeSpec;
+}
+
+/** An App ID service: `musickit` for `music`, `shazamkit` for `shazam`, `weatherkit` for `weather`. */
+export type Capability = "musickit" | "shazamkit" | "weatherkit";
+
+/** The app's own Swift. */
+export interface NativeSpec {
+	/**
+	 * Swift files relative to the config file, such as `"native/Tempo.swift"`. Every
+	 * class in them adopting `NativeModule` joins the host's modules, `call()`-able by name.
+	 */
+	sources: string[];
 }
 
 /** A reason per protected resource, shown in the system prompt, such as `"Attach photos to notes."`. */
@@ -290,6 +340,8 @@ export interface PermissionsSpec {
 	photos?: string;
 	bluetooth?: string;
 	speechRecognition?: string;
+	/** Lets the `music` module read the music library and play the catalog. */
+	appleMusic?: string;
 }
 
 /** The builders a list of menu entries is written with. */

@@ -64,6 +64,11 @@ const BUILD_FLAGS = {
 		valueName: "dir",
 		description: "Where the .app is written",
 	}),
+	profile: flag.string("profile", {
+		valueName: "file",
+		description:
+			"A provisioning profile (.provisionprofile) embedded in the app: the Mac App Store one --app-store requires, or a Developer ID or development one for an App ID with the config's capabilities enabled",
+	}),
 };
 
 /** Every command `sdxc-desktop` takes. */
@@ -83,11 +88,6 @@ export const DESKTOP_COMMANDS = commands({
 				description:
 					"Build for the Mac App Store: run in the App Sandbox, embed --profile, and sign with the keychain's Apple Distribution certificate unless --sign names one",
 			}),
-			profile: flag.string("profile", {
-				valueName: "file",
-				description:
-					"The Mac App Store provisioning profile (.provisionprofile) embedded in the app. Required with --app-store",
-			}),
 			json: flag.boolean("json", {
 				description: "Print the result as JSON: { app, executable, name, identifier, version }",
 			}),
@@ -97,6 +97,7 @@ export const DESKTOP_COMMANDS = commands({
 			"build bootstrap/server.ts --config config/app.ts --client bootstrap/browser.ts --stylesheet resources/app.css",
 			'build bootstrap/server.ts --config config/app.ts --universal --sign "Developer ID Application: Example Inc. (TEAMID)"',
 			"build bootstrap/server.ts --config config/app.ts --universal --app-store --profile Notes.provisionprofile",
+			'build bootstrap/server.ts --config config/app.ts --sign "Developer ID Application: Example Inc. (TEAMID)" --profile Notes_Developer_ID.provisionprofile',
 		],
 	}),
 	dev: command({

@@ -1,7 +1,7 @@
 /**
  * A `Response` whose headers keep `Set-Cookie`. A browser builds a script-made
  * response's headers under a guard that silently drops that name, so in the hidden
- * view a session cookie would never exist; `serve()` installs this class in its place.
+ * view a session cookie would never reach the page; `serve()` installs this class in its place.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -14,7 +14,7 @@ const NATIVE_RESPONSE = globalThis.Response;
  * Every header the response was given, `Set-Cookie` included, plus the ones the
  * browser adds on its own, such as the `Content-Type` of a string body.
  */
-class BridgeResponse extends NATIVE_RESPONSE {
+export class BridgeResponse extends NATIVE_RESPONSE {
 	#headers: Headers;
 
 	constructor(body?: BodyInit | null, init?: ResponseInit) {

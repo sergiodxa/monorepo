@@ -1,5 +1,5 @@
 /**
- * One window browsing `app://local/`, behaving like a browser window: file pickers,
+ * One window browsing the app's loopback origin, behaving like a browser window: file pickers,
  * alert/confirm/prompt sheets, `window.open` as another window, downloads saved to
  * ~/Downloads, and links to other schemes handed to the app macOS assigns to them.
  *
@@ -104,17 +104,18 @@ final class PageWindow: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
 		if main, UserDefaults.standard.bool(forKey: fullScreenKey) {
 			DispatchQueue.main.async { self.window.toggleFullScreen(nil) }
 		}
-		if Host.shared.serverReady { loadInitial() }
+		if Host.shared.pagesReady { loadInitial() }
 	}
 
 	/// The view the hidden server view lives in, which only the main window hosts.
 	var container: NSView? { window.contentView }
 
-	/// The page's path and query on `app://local`, or the path the window opened on.
+	/// The page's path and query on the app's origin, or the path the window opened on.
 	var currentPath: String {
-		guard let url = webView.url, url.scheme == "app" else { return path }
-		let query = url.query.map { "?\($0)" } ?? ""
-		return (url.path.isEmpty ? "/" : url.path) + query
+		guard let url = webView.url, Host.shared.loopback.isAppURL(url) else { return path }
+		var components = URLComponents(string: Host.shared.loopback.appPath(url))
+		components?.fragment = nil
+		return components?.string ?? path
 	}
 
 	private var pageTitle: String {
@@ -126,8 +127,10 @@ final class PageWindow: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
 		load(path: path)
 	}
 
+	/// Loads `path` through the loopback server's session exchange, which signs this window
+	/// in with the launch's cookie before it lands on the page.
 	func load(path: String) {
-		guard let url = URL(string: path, relativeTo: URL(string: windowOrigin)) else { return }
+		guard let url = Host.shared.loopback.entryURL(path.hasPrefix("/") ? path : "/" + path) else { return }
 		loaded = true
 		webView.load(URLRequest(url: url))
 	}
@@ -261,7 +264,7 @@ final class PageWindow: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
 		}
 		let scheme = url.scheme?.lowercased() ?? ""
 		let subframe = navigationAction.targetFrame.map { !$0.isMainFrame } ?? false
-		if windowSchemes.contains(scheme) || subframe {
+		if Host.shared.loopback.isAppURL(url) || windowSchemes.contains(scheme) || subframe {
 			decisionHandler(.allow)
 			return
 		}
@@ -328,14 +331,12 @@ final class PageWindow: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
 		guard let url = navigationAction.request.url, url.absoluteString != "about:blank" else {
 			return nil
 		}
-		guard url.scheme?.lowercased() == "app" else {
+		guard Host.shared.loopback.isAppURL(url) else {
 			if windowSchemes.contains(url.scheme?.lowercased() ?? "") { return nil }
 			openExternally(url)
 			return nil
 		}
-		let query = url.query.map { "?\($0)" } ?? ""
-		let fragment = url.fragment.map { "#\($0)" } ?? ""
-		let page = Host.shared.openWindow(path: (url.path.isEmpty ? "/" : url.path) + query + fragment)
+		let page = Host.shared.openWindow(path: Host.shared.loopback.appPath(url))
 		if let width = windowFeatures.width?.doubleValue, let height = windowFeatures.height?.doubleValue {
 			page.setContentSize(width: width, height: height)
 		}

@@ -1,7 +1,7 @@
 /**
  * The permissions an app declares in `defineApp({ permissions })`, read back from the
  * usage strings `sdxc-desktop build` writes to `Info.plist`, and the page views' camera
- * and microphone requests, granted only for `app://` pages of an app that declared them.
+ * and microphone requests, granted only to the app's own pages and only when declared.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -23,6 +23,7 @@ enum Privacy {
 		"photos": "NSPhotoLibraryUsageDescription",
 		"bluetooth": "NSBluetoothAlwaysUsageDescription",
 		"speechRecognition": "NSSpeechRecognitionUsageDescription",
+		"appleMusic": "NSAppleMusicUsageDescription",
 	]
 
 	/// Whether the app declared `kind`; kinds with no usage string count as declared.
@@ -42,7 +43,7 @@ enum Privacy {
 }
 
 extension PageWindow {
-	/// `getUserMedia` on an `app://` page reaches the camera or microphone the config
+	/// `getUserMedia` on one of the app's pages reaches the camera or microphone the config
 	/// declares, and macOS then asks the user once; any other request is denied.
 	func webView(
 		_ webView: WKWebView,
@@ -58,7 +59,9 @@ extension PageWindow {
 		case .cameraAndMicrophone: kinds = ["camera", "microphone"]
 		@unknown default: kinds = ["camera", "microphone"]
 		}
-		let allowed = origin.protocol == "app" && kinds.allSatisfy(Privacy.declared)
+		let own = origin.protocol == "http" && origin.host == "127.0.0.1"
+			&& origin.port == Int(Host.shared.loopback.port ?? 0)
+		let allowed = own && kinds.allSatisfy(Privacy.declared)
 		Log.write("media capture \(kinds.joined(separator: "+")): \(allowed ? "granted" : "denied")")
 		decisionHandler(allowed ? .grant : .deny)
 	}

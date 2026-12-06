@@ -1,7 +1,7 @@
 /**
  * The entry point `sdxc-desktop build` compiles with every other file in this folder.
- * A hidden WKWebView runs the app's server bundle; the visible one browses `app://local/`
- * and this process forwards each request between them. Nothing listens on a TCP port.
+ * A hidden WKWebView runs the app's server bundle; the visible ones browse a loopback HTTP
+ * server on 127.0.0.1 that this process runs, which forwards each request between them.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026

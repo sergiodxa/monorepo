@@ -324,7 +324,7 @@ references live at [sdxc.dev](https://sdxc.dev).
 | Package                                 | Description                                                                                                  |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | [@sdxc/color](packages/color)           | Immutable CSS colors: parse any syntax, convert through OKLCH, gamut-map, mix, scale and check WCAG contrast |
-| [@sdxc/desktop](packages/desktop)       | Run a Remix fetch router as a native macOS app inside WebKit, with no TCP port and no third-party shell      |
+| [@sdxc/desktop](packages/desktop)       | Run a Remix fetch router as a native macOS app inside WebKit, with no third-party shell                      |
 | [@sdxc/i18n](packages/i18n)             | Language detection and MessageFormat 2 translators for Remix routers and remix/component                     |
 | [@sdxc/icons](packages/icons)           | Lucide icons for Remix UI                                                                                    |
 | [@sdxc/lazy-frame](packages/lazy-frame) | A remix/component frame that loads once the reader scrolls near it or opens its dialog                       |

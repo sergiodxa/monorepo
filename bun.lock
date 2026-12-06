@@ -1096,6 +1096,8 @@
         "@sdxc/cli": "workspace:*",
         "@sdxc/data-table-d1": "workspace:*",
         "@sdxc/result": "workspace:*",
+        "@sdxc/uuid": "workspace:*",
+        "oxc-parser": "^0.154.0",
       },
       "devDependencies": {
         "remix": "3.2.0",
