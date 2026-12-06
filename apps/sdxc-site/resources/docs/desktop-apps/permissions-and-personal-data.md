@@ -89,7 +89,7 @@ import { calendar, contacts, location } from "@sdxc/desktop/native";
 import { isSuccess } from "@sdxc/result";
 
 export async function whereAmI(): Promise<string | null> {
-	let here = await location.current({ accuracy: "medium", timeout: 10 });
+	let here = await location.current({ accuracy: "medium", timeout: 10_000 });
 	return isSuccess(here) ? `${here.data.latitude},${here.data.longitude}` : null;
 }
 
@@ -105,7 +105,7 @@ export async function remindTomorrow(title: string) {
 
 | Module      | Answers                                                                             |
 | ----------- | ----------------------------------------------------------------------------------- |
-| `location`  | `current()` once, or `location` events between `watch()` and `unwatch()`            |
+| `location`  | `current()` once, or `watch({ signal })` as an async iterable of positions          |
 | `contacts`  | `search(query)` by name, or by email when it holds an `@`, and `get(id)`            |
 | `calendar`  | `calendars()`, `events({ from, to })`, `addEvent()`, `reminders()`, `addReminder()` |
 | `speech`    | `say(text)`, settling when spoken through; `voices()`, `stop()`, `speaking()`       |
