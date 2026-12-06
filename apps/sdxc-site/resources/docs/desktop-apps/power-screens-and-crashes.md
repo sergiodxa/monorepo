@@ -26,7 +26,7 @@ npm add @sdxc/desktop @sdxc/result
 `display` keeps the screen on, and `system` lets it dim while the Mac keeps working:
 
 ```typescript {% title="app/services/export.ts" %}
-import { power } from "@sdxc/desktop/native";
+import * as power from "@sdxc/desktop/macos/power";
 import { isSuccess } from "@sdxc/result";
 
 export async function whileAwake<Value>(work: () => Promise<Value>): Promise<Value> {
@@ -47,7 +47,7 @@ A `power` event arrives as the Mac sleeps or wakes, locks or unlocks its screen,
 battery and a power adapter, or changes thermal pressure:
 
 ```typescript {% title="app/initializers/desktop.ts" %}
-import { on } from "@sdxc/desktop/native";
+import { on } from "@sdxc/desktop/macos";
 
 import { pauseSync, resumeSync } from "~/app/services/sync";
 
@@ -67,18 +67,20 @@ becoming active or going to the background.
 
 `screen.displays()` answers every connected display, the primary one first, with its frame, the
 visible frame without the menu bar and Dock, its scale and refresh rate. Coordinates are points from
-the primary display's top-left corner, y growing downward, the same space `windows.setBounds`
+the primary display's top-left corner, y growing downward, the same space a window's `setBounds`
 takes:
 
 ```typescript {% title="app/services/placement.ts" %}
-import { screen, windows } from "@sdxc/desktop/native";
+import type * as windows from "@sdxc/desktop/macos/windows";
+
+import * as screen from "@sdxc/desktop/macos/screen";
 import { isFailure } from "@sdxc/result";
 
-export async function fillSecondDisplay(windowId: number): Promise<void> {
+export async function fillSecondDisplay(win: windows.AppWindow): Promise<void> {
 	let displays = await screen.displays();
 	if (isFailure(displays)) return;
 	let target = displays.data.at(1) ?? displays.data.at(0);
-	if (target !== undefined) await windows.setBounds(windowId, target.visibleFrame);
+	if (target !== undefined) await win.setBounds(target.visibleFrame);
 }
 ```
 
@@ -92,7 +94,8 @@ folder. On every later launch each saved report arrives as a `crash` event with 
 until `crashes.clear(ids)` removes it, so send it on and then clear it:
 
 ```typescript {% title="app/initializers/crashes.ts" %}
-import { crashes, on } from "@sdxc/desktop/native";
+import { on } from "@sdxc/desktop/macos";
+import * as crashes from "@sdxc/desktop/macos/crashes";
 
 export function listenToCrashes(
 	send: (report: unknown) => Promise<boolean>,

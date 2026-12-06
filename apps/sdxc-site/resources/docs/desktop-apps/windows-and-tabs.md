@@ -7,7 +7,7 @@ section:
 order: 5
 lastUpdated: 2026-12-06
 outcomes:
-    - "How to open, list and arrange windows and tabs by the id each one gets"
+    - "How to open, list and arrange windows and tabs through the handle each one answers"
     - "How to hide the title bar and mark the parts of a page that move the window"
     - "How to restore windows after a quit, and find, print or export a page as PDF"
 ---
@@ -22,12 +22,12 @@ npm add @sdxc/desktop @sdxc/result
 
 ## Open a window
 
-`windows.open(path)` opens a window on an app path, brings the app forward and answers the new
-window's id. Ids count up from 1 and are never reused while the app runs, so a stale id fails with
-`not-found` instead of reaching another window:
+`windows.open(path)` opens a window on an app path, brings the app forward and answers an
+`AppWindow`, a handle whose methods act on that window. `activate: false` opens it without bringing
+the app forward:
 
 ```typescript {% title="app/services/note-windows.ts" %}
-import { windows } from "@sdxc/desktop/native";
+import * as windows from "@sdxc/desktop/macos/windows";
 
 export function openNote(id: number, options: { tab?: boolean } = {}) {
 	return windows.open(`/notes/${id}`, {
@@ -39,12 +39,23 @@ export function openNote(id: number, options: { tab?: boolean } = {}) {
 ```
 
 `windows.current()` answers the window of the page that made the call; from the server it is the
-window the user is working in. `list()` answers every window with its id, title, path and whether
-it is focused. With an id, `focus`, `close`, `minimize`, `restore`, `center`,
-`toggleFullScreen`, `setSize`, `setBounds`, `setTitle` and `setAlwaysOnTop` do what their names
-say, and `bounds(id)` reads the frame in the same top-left screen space as the `screen` module.
+window the user is working in. `list()` answers every open window, and `win.info()` reads one's
+title, path and state. `focus`, `close`, `center`, `navigate`, `reload`, `setTitle`,
+`setMinimized`, `setFullScreen` and `setAlwaysOnTop` do what their names say, and `bounds()` and
+`setBounds()` read and change the frame in the same top-left screen space as the `screen` module.
 
-Each change arrives as a `window` event with the id and a `state`: `focus`, `blur`, `close`,
+A handle's `id` is an opaque string, so a route or a session can carry it, and `windows.get(id)`
+turns it back into a handle. Once the window closes, every call on its handle fails with
+`not-found`:
+
+```typescript {% title="app/services/note-windows.ts" %}
+export function followNoteWindow(id: string, onClose: () => void) {
+	let win = windows.get(id);
+	return win.on("close", onClose, { once: true });
+}
+```
+
+`win.on(state, listener)` follows that window's `window` events: `focus`, `blur`, `close`,
 `minimize`, `restore`, `fullscreen`, and `resize` or `move` once the window holds still.
 
 ## Tab windows together
@@ -83,9 +94,10 @@ export default defineApp(({ menu }) => ({
 }));
 ```
 
-`windows.open(path, { tab: true })` opens a tab beside the calling window, and `{ tab: id }`
-beside window `id`. `windows.mergeAll()` gathers every window into tabs, and `windows.tabs(id)`
-answers a tab group's ids in order. macOS adds the tab items to the Window menu on its own; the
+`windows.open(path, { tab: true })` opens a tab beside the calling window, and `{ tab: win }`
+beside that window. `win.mergeAllWindows()` gathers every window into its tabs, and `win.tabs()`
+answers the windows in its tab group in order. Both fail with `unavailable` when `tabbing` is
+`disallowed`. macOS adds the tab items to the Window menu on its own; the
 roles above place them in another menu too.
 
 ## Shape the title bar
@@ -119,34 +131,39 @@ region, and a double-click on one zooms or minimizes the window as the user's sy
 ## Restore windows after a quit
 
 `window.restore: true` reopens the windows and tabs that were open at quit, each on the page it
-showed. The main window's frame and full-screen state come back in every app.
+showed. Every window shares the app's cookies, so a restored window is signed in as the others are.
+The main window's frame and full-screen state come back in every app.
 
-For a window holding a document, `windows.setDocumentEdited(id, true)` puts the unsaved-changes dot
-in its close button, and `windows.setRepresentedFile(id, path)` shows the file as the proxy icon
-beside the title, which the user drags or Command-clicks.
+For a window holding a document, `win.setEdited(true)` puts the unsaved-changes dot in its close
+button, and `win.setFile(path)` shows the file as the proxy icon beside the title, which the user
+drags or Command-clicks.
 
 ## Find, print and export a page
 
 The `find`, `findNext` and `findPrevious` roles add the standard find bar to a menu. To search from
-code, `windows.find(id, text)` selects the next match and scrolls to it, answering
-`{ matchFound }`; calling again with the same text moves to the following match.
+code, `win.find(text)` selects the next match and scrolls to it, answering whether there was one;
+calling again with the same text moves to the following match.
 
-`windows.print(id)` shows the print panel as a sheet and answers whether the page printed.
-`printToPDF(id)` answers the page as a PDF in base64, which `files.write` saves:
+`win.print()` shows the print panel as a sheet and answers whether the page printed.
+`win.printToPDF()` answers the page's PDF bytes, which `files.write` saves as base64:
 
 ```typescript {% title="app/services/export.ts" %}
-import { dialogs, files, windows } from "@sdxc/desktop/native";
+import * as dialogs from "@sdxc/desktop/macos/dialogs";
+import * as files from "@sdxc/desktop/macos/files";
+import * as windows from "@sdxc/desktop/macos/windows";
 import { isFailure } from "@sdxc/result";
 
-export async function exportPDF(id: number): Promise<string | null> {
-	let pdf = await windows.printToPDF(id, { landscape: false });
+export async function exportPDF(win: windows.AppWindow): Promise<string | null> {
+	let pdf = await win.printToPDF({ landscape: false });
 	if (isFailure(pdf)) return null;
 	let path = await dialogs.saveFile({
 		defaultName: "Notes.pdf",
 		extensions: ["pdf"],
 	});
 	if (isFailure(path) || path.data === null) return null;
-	let written = await files.write(path.data, pdf.data);
+	let binary = "";
+	for (let byte of pdf.data) binary += String.fromCharCode(byte);
+	let written = await files.write(path.data, btoa(binary));
 	return isFailure(written) ? null : path.data;
 }
 ```
@@ -157,15 +174,17 @@ Both fail with `busy` while a sheet is already open on the window.
 
 ```typescript {% title="app/services/note-windows.test.ts" %}
 import { stubNative } from "@sdxc/desktop/test";
+import { isSuccess } from "@sdxc/result";
 import { expect, test } from "vitest";
 
 import { openNote } from "~/app/services/note-windows";
 
 test("opens a note as a tab", async () => {
-	let native = stubNative({ "windows.open": { value: 3 } });
+	let native = stubNative({ "windows.open": { value: "w3" } });
 
-	await openNote(7, { tab: true });
+	let opened = await openNote(7, { tab: true });
 
+	expect(isSuccess(opened) && opened.data.id).toBe("w3");
 	expect(native.calls[0]).toEqual({
 		module: "windows",
 		method: "open",

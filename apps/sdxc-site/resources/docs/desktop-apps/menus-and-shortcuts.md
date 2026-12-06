@@ -80,7 +80,9 @@ Every command without `href` arrives through `on("command", …)` with its id an
 from: `menu`, `shortcut`, `dock`, `statusItem`, `context-menu`, `global-shortcut` or `tab-bar`:
 
 ```typescript {% title="app/initializers/desktop.ts" %}
-import { clipboard, on, windows } from "@sdxc/desktop/native";
+import { on } from "@sdxc/desktop/macos";
+import * as clipboard from "@sdxc/desktop/macos/clipboard";
+import * as windows from "@sdxc/desktop/macos/windows";
 
 import { latestNote } from "~/app/models/notes";
 
@@ -98,7 +100,7 @@ The `menu` module changes a command everywhere it shows, menu bar, Dock menu and
 alike, with its shortcut following:
 
 ```typescript {% title="app/services/menus.ts" %}
-import { menu } from "@sdxc/desktop/native";
+import * as menu from "@sdxc/desktop/macos/menu";
 
 export async function syncMenus(count: number): Promise<void> {
 	await menu.setCommandEnabled("copy-latest", count > 0);
@@ -156,7 +158,7 @@ To let the user pick the combination, register it at run time instead. `register
 `taken` when another app holds the combination and `invalid` when it does not parse:
 
 ```typescript {% title="app/services/shortcuts.ts" %}
-import { shortcuts } from "@sdxc/desktop/native";
+import * as shortcuts from "@sdxc/desktop/macos/shortcuts";
 import { isFailure } from "@sdxc/result";
 
 export async function useQuickNoteShortcut(shortcut: string): Promise<string | null> {
@@ -183,7 +185,7 @@ import { expect, test, vi } from "vitest";
 import { listenToDesktop } from "~/app/initializers/desktop";
 
 test("the Dock's New Window opens a window", async () => {
-	let native = stubNative({ "windows.open": { value: 2 } });
+	let native = stubNative({ "windows.open": { value: "w2" } });
 	let stop = listenToDesktop();
 
 	sendEvent("command", { command: "new-window", source: "dock" });

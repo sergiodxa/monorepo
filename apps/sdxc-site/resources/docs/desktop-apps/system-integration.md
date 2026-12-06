@@ -32,7 +32,8 @@ urlSchemes: ["notes"],
 ```
 
 ```typescript {% title="app/initializers/desktop.ts" %}
-import { app, on } from "@sdxc/desktop/native";
+import { on } from "@sdxc/desktop/macos";
+import * as app from "@sdxc/desktop/macos/app";
 
 import { addNote } from "~/app/models/notes";
 
@@ -66,7 +67,7 @@ services: {
 a thrown error becomes the error the other app shows:
 
 ```typescript {% title="app/initializers/services.ts" %}
-import { services } from "@sdxc/desktop/native";
+import * as services from "@sdxc/desktop/macos/services";
 
 import { addNote } from "~/app/models/notes";
 
@@ -108,7 +109,7 @@ intents: {
 ```
 
 ```typescript {% title="app/initializers/intents.ts" %}
-import { intents } from "@sdxc/desktop/native";
+import * as intents from "@sdxc/desktop/macos/intents";
 
 import { addNote } from "~/app/models/notes";
 
@@ -132,7 +133,7 @@ ten App Shortcuts at most, and `opensApp: true` brings the app forward when the 
 
 ## Continue a page with Handoff and Spotlight
 
-`activity.set(windowId, activity)` advertises what a window shows: Handoff offers it to the user's
+`activity.set(win.id, activity)` advertises what a window shows: Handoff offers it to the user's
 other devices, and with `searchable: true` Spotlight suggests it. Its `type` must be one of the
 config's `activities`:
 
@@ -141,13 +142,16 @@ activities: ["com.example.notes.note"],
 ```
 
 ```typescript {% title="app/services/handoff.ts" %}
-import { activity, spotlight } from "@sdxc/desktop/native";
+import type { AppWindow } from "@sdxc/desktop/macos/windows";
+
+import * as activity from "@sdxc/desktop/macos/activity";
+import * as spotlight from "@sdxc/desktop/macos/spotlight";
 
 export async function advertiseNote(
-	windowId: number,
+	win: AppWindow,
 	note: { id: number; title: string },
 ) {
-	await activity.set(windowId, {
+	await activity.set(win.id, {
 		type: "com.example.notes.note",
 		title: note.title,
 		path: `/notes/${note.id}`,
@@ -174,7 +178,7 @@ export async function indexNotes(
 `spotlight.index()` adds records to system search, replacing those with the same ids, and they
 stay indexed across launches until `remove(ids)` or `removeAll(domain)`. Continuing an activity or
 opening a Spotlight result opens its `path` in the active window, then sends a `continue` event
-with `source: "activity"` or `"spotlight"`. `activity.clear(windowId)` stops advertising a window.
+with `source: "activity"` or `"spotlight"`. `activity.clear(win.id)` stops advertising a window.
 
 ## Test a service
 

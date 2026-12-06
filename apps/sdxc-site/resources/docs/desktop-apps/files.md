@@ -26,7 +26,8 @@ npm add @sdxc/desktop @sdxc/result
 paths, or `null` when the user cancelled. `files.readText()` reads each one off the main thread:
 
 ```typescript {% title="app/services/transfer.ts" %}
-import { dialogs, files } from "@sdxc/desktop/native";
+import * as dialogs from "@sdxc/desktop/macos/dialogs";
+import * as files from "@sdxc/desktop/macos/files";
 import { isFailure } from "@sdxc/result";
 
 export async function pickNotes(): Promise<string[]> {
@@ -53,7 +54,7 @@ value.
 `dialogs.message()` shows an alert and answers which button was pressed:
 
 ```typescript {% title="app/services/transfer.ts" %}
-import { dialogs } from "@sdxc/desktop/native";
+import * as dialogs from "@sdxc/desktop/macos/dialogs";
 import { isSuccess } from "@sdxc/result";
 
 export async function confirmReplace(): Promise<boolean> {
@@ -70,7 +71,7 @@ export async function confirmReplace(): Promise<boolean> {
 ## Accept dropped files
 
 Mark an element with `data-desktop-drop` and files dropped on it from Finder reach the server as a
-`drop` event with their paths, the window's id, the attribute's value, the nearest
+`drop` event with their paths, the window's string id, the attribute's value, the nearest
 `data-desktop-context` and the drop point. The element carries `data-desktop-drop-over` while
 files hover it, for styling:
 
@@ -89,7 +90,8 @@ files hover it, for styling:
 ```
 
 ```typescript {% title="app/initializers/desktop.ts" %}
-import { files, on } from "@sdxc/desktop/native";
+import { on } from "@sdxc/desktop/macos";
+import * as files from "@sdxc/desktop/macos/files";
 import { isSuccess } from "@sdxc/result";
 
 import { addNote } from "~/app/models/notes";
@@ -144,7 +146,8 @@ menus: [menu("Notes", (item) => [item.role("recent", "Open Recent Export")])],
 Hand a file to macOS once the app has it:
 
 ```typescript {% title="app/services/transfer.ts" %}
-import { quickLook, shell } from "@sdxc/desktop/native";
+import * as quickLook from "@sdxc/desktop/macos/quick-look";
+import * as shell from "@sdxc/desktop/macos/shell";
 
 export async function showExport(path: string): Promise<void> {
 	await quickLook.preview([path]);

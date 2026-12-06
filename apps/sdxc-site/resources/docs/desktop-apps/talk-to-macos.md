@@ -12,7 +12,7 @@ outcomes:
     - "How to test native calls and events in Vitest without the app"
 ---
 
-Your router reaches macOS through `@sdxc/desktop/native`: one namespace per Swift module, each
+Your router reaches macOS through `@sdxc/desktop/macos/<module>`: one entry point per Swift module, each
 function a typed call that answers a `Result`. What macOS sends back, such as a menu command or a
 dropped file, arrives as an event. This guide covers both, and how to test them, so the feature
 guides after it only have to name the module.
@@ -26,7 +26,8 @@ npm add @sdxc/desktop @sdxc/result
 Import the modules you need and branch on the result. A route that copies the newest note:
 
 ```typescript {% title="app/http/controllers/copy.ts" %}
-import { clipboard, dock } from "@sdxc/desktop/native";
+import * as clipboard from "@sdxc/desktop/macos/clipboard";
+import * as dock from "@sdxc/desktop/macos/dock";
 import { isFailure } from "@sdxc/result";
 import { createRedirectResponse } from "remix/response/redirect";
 import { createAction } from "remix/router";
@@ -80,6 +81,30 @@ without a round trip through a route.
 | `location`, `contacts`, `calendar`, `bluetooth` | Personal data and nearby devices                                                   |
 | `power`, `screen`, `crashes`                    | Sleep, battery, displays and crash reports                                         |
 | `updates`                                       | Checking for and installing a newer build                                          |
+| `http`                                          | Outbound HTTP with no CORS, a cookie jar of the app's own, and a streaming body    |
+
+## Call outside APIs
+
+The router runs in a WebKit view, where a browser's `fetch()` would refuse most APIs for lacking
+CORS headers. `serve()` sends `fetch()` calls to other origins through macOS's URLSession instead,
+so route code calls an API as it would on any server:
+
+```typescript {% title="app/http/controllers/profile.ts" %}
+let response = await fetch("https://api.github.com/user", {
+	headers: { Authorization: `Bearer ${token}`, "User-Agent": "Notes" },
+	signal: AbortSignal.timeout(10_000),
+});
+let profile = await response.json();
+```
+
+Headers go out as you set them, `Cookie` and `Origin` included, and cookies the API sets stay in a
+jar of the app's own, apart from the pages' cookies, across launches. The body streams at the pace
+your code reads it, an aborted signal cancels the request, and failures reject with a `TypeError`.
+Relative URLs and the app's own origin still reach your router.
+
+A page keeps the browser's CORS; an island calls `fetch()` from `@sdxc/desktop/macos/http` for the
+same path. To keep WebKit's `fetch()` in the router as well, set `server: { nativeFetch: false }` in
+`defineApp`.
 
 ## Listen for events
 
@@ -87,7 +112,8 @@ without a round trip through a route.
 stops it. Start the listeners in the server entry, after `serve()`:
 
 ```typescript {% title="app/initializers/desktop.ts" %}
-import { on, windows } from "@sdxc/desktop/native";
+import { on } from "@sdxc/desktop/macos";
+import * as windows from "@sdxc/desktop/macos/windows";
 
 export function listenToDesktop(): () => void {
 	let stops = [
@@ -110,7 +136,7 @@ import { serve } from "@sdxc/desktop";
 import { listenToDesktop } from "~/app/initializers/desktop";
 import { createWebRouter } from "~/app/initializers/router";
 
-serve(createWebRouter(), { storage: localStorage });
+serve(createWebRouter());
 listenToDesktop();
 ```
 
@@ -130,7 +156,7 @@ each one. A stub is a value, an error with a code, or a function of the call's a
 with no stub fails with `unknown-method`. `sendEvent()` delivers an event the way the host does:
 
 ```typescript {% title="app/initializers/desktop.test.ts" %}
-import { clipboard } from "@sdxc/desktop/native";
+import * as clipboard from "@sdxc/desktop/macos/clipboard";
 import { sendEvent, stubNative } from "@sdxc/desktop/test";
 import { isFailure } from "@sdxc/result";
 import { afterEach, expect, test, vi } from "vitest";
@@ -142,7 +168,7 @@ let stop = () => {};
 afterEach(() => stop());
 
 test("New Window opens the notes in another window", async () => {
-	let native = stubNative({ "windows.open": { value: 2 } });
+	let native = stubNative({ "windows.open": { value: "w2" } });
 	stop = listenToDesktop();
 
 	sendEvent("command", { command: "new-window", source: "menu" });
