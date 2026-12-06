@@ -137,13 +137,13 @@ export interface DesktopEvents {
 	shazam: ShazamEvent;
 	/** A chunk of a spawned process's stdout or stderr, then its exit, always last. */
 	"process-output": ProcessOutput;
-	/** Bytes that arrived on `net` connection `id`, as base64; `net` sockets answer them as bytes. */
+	/** Bytes for `net` socket `id`, as text or, for `encoding: "bytes"`, base64; the socket yields them for you. */
 	"net-data": { id: string; data: string };
-	/** Connection, server or UDP port `id` closed; `error` says why when it failed. */
+	/** `net` socket, server or UDP port `id` closed, with the failure's code as `error`; the `net` objects read it for you. */
 	"net-close": { id: string; error: string | null };
-	/** A client connected to the `net.listen()` server `server`, as connection `id`. */
+	/** A client of the `net.listen()` server `server`, as socket `id`; the server yields it for you. */
 	"net-connection": { server: string; id: string; remote: RemoteAddress };
-	/** A datagram arrived on the UDP port `net.bind()` answered as `id`, its bytes as base64. */
+	/** A datagram for the `net.bind()` port `id`, as text or base64 like `net-data`; the port yields it for you. */
 	"net-message": { id: string; data: string; remote: RemoteAddress };
 }
 
