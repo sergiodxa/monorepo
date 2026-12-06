@@ -52,6 +52,59 @@ describe("call", () => {
 	});
 });
 
+describe("call with a signal", () => {
+	test("fails with aborted without reaching Swift when the signal is already aborted", async () => {
+		let native = stubNative({ "ocr.read": { value: "text" } });
+		STUB.native = native;
+		let result = await call("ocr", "read", {}, { signal: AbortSignal.abort() });
+
+		expect(isFailure(result) && result.error.code).toBe("aborted");
+		expect(native.calls).toEqual([]);
+	});
+
+	test("fails with aborted at once and sends cancel with the call's id", async () => {
+		let native = stubNative({
+			"ocr.read": () => new Promise(() => {}),
+			"ocr.cancel": {},
+		});
+		STUB.native = native;
+		let controller = new AbortController();
+		let pending = call("ocr", "read", { path: "/a.png" }, { signal: controller.signal });
+		controller.abort();
+		let result = await pending;
+		let callId = native.calls[0]?.args.callId;
+
+		expect(isFailure(result) && result.error.code).toBe("aborted");
+		expect(typeof callId).toBe("string");
+		expect(native.calls).toEqual([
+			{ module: "ocr", method: "read", args: { path: "/a.png", callId } },
+			{ module: "ocr", method: "cancel", args: { callId } },
+		]);
+	});
+
+	test("stops listening for the abort once Swift answers", async () => {
+		let native = stubNative({ "ocr.read": { value: "text" }, "ocr.cancel": {} });
+		STUB.native = native;
+		let controller = new AbortController();
+		let result = await call<string>("ocr", "read", {}, { signal: controller.signal });
+		controller.abort();
+
+		expect(isSuccess(result) && result.data).toBe("text");
+		expect(native.calls.map((sent) => sent.method)).toEqual(["read"]);
+	});
+
+	test("cancels ongoing work when the signal aborts after the answer", async () => {
+		let native = stubNative({ "shazam.listen": {}, "shazam.cancel": {} });
+		STUB.native = native;
+		let controller = new AbortController();
+		await call("shazam", "listen", {}, { signal: controller.signal, ongoing: true });
+		controller.abort();
+		await Promise.resolve();
+
+		expect(native.calls.map((sent) => sent.method)).toEqual(["listen", "cancel"]);
+	});
+});
+
 describe("on", () => {
 	test("calls the listener with each event of its type until stopped", async () => {
 		let seen: string[] = [];

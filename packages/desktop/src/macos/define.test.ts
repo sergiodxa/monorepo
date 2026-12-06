@@ -30,6 +30,7 @@ declare module "./events.js" {
 interface Tempo {
 	tap(): { bpm: number } | null;
 	setMeter(args: { beats: number; unit: number }): void;
+	detect(args: { path: string; signal?: AbortSignal }): number;
 }
 
 /** The stub each test installs, removed after it. */
@@ -49,6 +50,25 @@ describe("defineNative", () => {
 		expect(native.calls).toEqual([
 			{ module: "tempo", method: "tap", args: {} },
 			{ module: "tempo", method: "setMeter", args: { beats: 6, unit: 8 } },
+		]);
+	});
+
+	test("cancels the call with the signal in its argument object", async () => {
+		let native = stubNative({ "tempo.detect": () => new Promise(() => {}), "tempo.cancel": {} });
+		STUB.native = native;
+		let controller = new AbortController();
+		let pending = defineNative<Tempo>("tempo").detect({
+			path: "/a.m4a",
+			signal: controller.signal,
+		});
+		controller.abort();
+		let result = await pending;
+		let callId = native.calls[0]?.args.callId;
+
+		expect(isFailure(result) && result.error.code).toBe("aborted");
+		expect(native.calls).toEqual([
+			{ module: "tempo", method: "detect", args: { path: "/a.m4a", callId } },
+			{ module: "tempo", method: "cancel", args: { callId } },
 		]);
 	});
 

@@ -9,7 +9,8 @@
 
 import type { Result } from "@sdxc/result";
 
-import { failure, success } from "@sdxc/result";
+import { failure, isFailure, success } from "@sdxc/result";
+import { generateUUID } from "@sdxc/uuid/v4";
 
 /** The message handler name both sides use. */
 export const MESSAGE_HANDLER = "desktop";
@@ -74,17 +75,65 @@ interface ReplyHandler {
 	postMessage(message: NativeMessage): Promise<unknown>;
 }
 
+/** How a call can be cancelled. */
+export interface CallOptions {
+	/**
+	 * Aborting fails the call with `aborted` at once and sends `<module>.cancel` with the
+	 * call's `callId`, which Swift answers by ending the work. An aborted signal fails the
+	 * call without reaching Swift.
+	 */
+	signal?: AbortSignal;
+	/**
+	 * The work goes on after Swift answers, like a stream of events, so an abort after the
+	 * answer still cancels it. Pass a signal the caller also aborts when the stream ends.
+	 * @default false
+	 */
+	ongoing?: boolean;
+}
+
 /**
  * Sends `method` of `module` to Swift with `args` and resolves with what Swift
  * returned, typed as `Value` by the caller. Outside the app every call fails with code
  * `unavailable`, which keeps the same code testable in a browser and in Node.
  *
  * @template Value What the method returns on success.
+ * @example let names = await call<string[]>("sound", "names");
+ * @example let text = await call<string>("ocr", "read", { path }, { signal: request.signal });
  */
 export async function call<Value = void>(
 	module: string,
 	method: string,
 	args: Record<string, unknown> = {},
+	options: CallOptions = {},
+): Promise<Result<Value, NativeError>> {
+	let { signal, ongoing = false } = options;
+	if (signal === undefined) return send<Value>(module, method, args);
+	if (signal.aborted) return failure(abortedError(module, method));
+	let callId = generateUUID();
+	let settleAborted: () => void = () => {};
+	let aborted = new Promise<Result<Value, NativeError>>((resolve) => {
+		settleAborted = () => resolve(failure(abortedError(module, method)));
+	});
+	let abort = () => {
+		settleAborted();
+		void send(module, "cancel", { callId });
+	};
+	signal.addEventListener("abort", abort, { once: true });
+	let result = await Promise.race([send<Value>(module, method, { ...args, callId }), aborted]);
+	if (!ongoing || isFailure(result)) signal.removeEventListener("abort", abort);
+	return result;
+}
+
+/** The failure of a call its signal stopped. */
+function abortedError(module: string, method: string): NativeError {
+	return new NativeError("aborted", `${module}.${method} was aborted.`);
+}
+
+/** Posts one message to Swift and reads its reply as a `Result`. */
+async function send<Value>(
+	module: string,
+	method: string,
+	args: Record<string, unknown>,
 ): Promise<Result<Value, NativeError>> {
 	let handler = replyHandler();
 	if (handler === null) {

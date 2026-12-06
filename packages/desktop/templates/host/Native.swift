@@ -80,6 +80,40 @@ extension Dictionary where Key == String, Value == Any {
 	func data(_ key: String) -> Data? { string(key).flatMap { Data(base64Encoded: $0) } }
 }
 
+/// Work started by a call made with a `signal`, kept by the call's `callId` so the bridge can
+/// end it when `<module>.cancel` arrives. Work tracked without `ongoing` ends with its reply;
+/// `ongoing` work, such as a stream of events, stays until cancelled or `end` is called.
+@MainActor
+enum NativeCancellation {
+	private struct Pending {
+		let ongoing: Bool
+		let cancel: () -> Void
+	}
+
+	private static var pending: [String: Pending] = [:]
+
+	/// Runs `cancel` if the call's signal aborts; a call made without a signal tracks nothing.
+	static func track(_ args: NativeArgs, ongoing: Bool = false, _ cancel: @escaping () -> Void) {
+		guard let callId = args.string("callId") else { return }
+		pending[callId] = Pending(ongoing: ongoing, cancel: cancel)
+	}
+
+	/// Forgets ongoing work that ended by itself, such as a stream that finished.
+	static func end(_ args: NativeArgs) {
+		if let callId = args.string("callId") { pending[callId] = nil }
+	}
+
+	/// Forgets work that is not `ongoing` once the module replied to its call.
+	static func replied(_ callId: String) {
+		if pending[callId]?.ongoing == false { pending[callId] = nil }
+	}
+
+	/// Ends the work tracked under `callId`, if it is still running.
+	static func cancel(_ callId: String) {
+		pending.removeValue(forKey: callId)?.cancel()
+	}
+}
+
 /// Every module the host offers, by name, then the app's own from `appNativeModules()`.
 @MainActor
 let nativeModules: [String: NativeModule] = {
@@ -145,7 +179,47 @@ let nativeModules: [String: NativeModule] = {
 	return byName
 }()
 
-/// Receives `call()` messages from both web views and routes each to its module.
+/// Runs `method` of module `moduleName` and calls `respond` once, on the main actor. Every
+/// channel dispatches through here: it answers `<module>.cancel` for tracked work, logs
+/// failures, and forgets a call's tracked work when it replies.
+@MainActor
+func runNative(
+	_ moduleName: String,
+	_ method: String,
+	_ args: NativeArgs,
+	_ respond: @escaping @MainActor (NativeReply) -> Void
+) {
+	guard let module = nativeModules[moduleName] else {
+		respond(.error(code: "unknown-module", message: "There is no module \(moduleName)."))
+		return
+	}
+	let callId = args.string("callId")
+	if method == "cancel", let callId {
+		NativeCancellation.cancel(callId)
+		respond(.done)
+		return
+	}
+	var replied = false
+	module.call(method, args) { reply in
+		let deliver = {
+			guard !replied else { return }
+			replied = true
+			if let callId { NativeCancellation.replied(callId) }
+			if case .error(let code, let text) = reply {
+				Log.write("native \(moduleName).\(method): \(code) \(text)")
+			}
+			respond(reply)
+		}
+		if Thread.isMainThread {
+			MainActor.assumeIsolated { deliver() }
+		} else {
+			DispatchQueue.main.async { deliver() }
+		}
+	}
+}
+
+/// Receives `call()` messages from both web views and runs each with `runNative`, with the
+/// sending window as `Host.shared.caller` while the module starts.
 final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply {
 	func userContentController(
 		_ userContentController: WKUserContentController,
@@ -159,31 +233,10 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply {
 			replyHandler(NativeReply.invalid("A call needs a module and a method.").message, nil)
 			return
 		}
-		let args = body["args"] as? [String: Any] ?? [:]
-		guard let module = nativeModules[moduleName] else {
-			replyHandler(
-				NativeReply.error(code: "unknown-module", message: "There is no module \(moduleName).").message,
-				nil
-			)
-			return
-		}
-		var replied = false
 		Host.shared.caller = Host.shared.windows.first { $0.webView === message.webView }
 		defer { Host.shared.caller = nil }
-		module.call(method, args) { reply in
-			let send = {
-				guard !replied else { return }
-				replied = true
-				if case .error(let code, let text) = reply {
-					Log.write("native \(moduleName).\(method): \(code) \(text)")
-				}
-				replyHandler(reply.message, nil)
-			}
-			if Thread.isMainThread {
-				MainActor.assumeIsolated { send() }
-			} else {
-				DispatchQueue.main.async { send() }
-			}
+		runNative(moduleName, method, body["args"] as? [String: Any] ?? [:]) { reply in
+			replyHandler(reply.message, nil)
 		}
 	}
 }

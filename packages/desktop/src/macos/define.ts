@@ -29,12 +29,12 @@ export type NativeFunctions<Methods> = {
 
 /**
  * The methods of the app's Swift module `name`, typed by `Methods`. Each call posts the
- * method name and its argument object, so the Swift side reads them with `NativeArgs`.
- * Every name but `then` reaches Swift, which keeps the object safe to `await` or return.
+ * method name and its argument object, read in Swift with `NativeArgs`; a `signal` in that
+ * object cancels the call as `call()`'s does. Every name but `then` reaches Swift.
  *
  * @template Methods The module's methods, each taking at most one object of arguments.
- * @example let tempo = defineNative<{ tap(): { bpm: number }; reset(): void }>("tempo");
- * @example let result = await tempo.tap(); if (isSuccess(result)) show(result.data.bpm);
+ * @example let tempo = defineNative<{ detect(args: { path: string; signal?: AbortSignal }): number }>("tempo");
+ * @example let bpm = await tempo.detect({ path, signal: request.signal });
  */
 export function defineNative<Methods>(name: string): NativeFunctions<Methods> {
 	let methods = new Map<string, (args?: object) => Promise<Result<unknown, NativeError>>>();
@@ -44,8 +44,12 @@ export function defineNative<Methods>(name: string): NativeFunctions<Methods> {
 			if (typeof method !== "string" || method === "then") return undefined;
 			let found = methods.get(method);
 			if (found !== undefined) return found;
-			let created = (args?: object) =>
-				call<unknown>(name, method, { ...(args as Record<string, unknown> | undefined) });
+			let created = (args?: object) => {
+				let { signal, ...rest } = { ...(args as Record<string, unknown> | undefined) };
+				return call<unknown>(name, method, rest, {
+					signal: signal instanceof AbortSignal ? signal : undefined,
+				});
+			};
 			methods.set(method, created);
 			return created;
 		},
