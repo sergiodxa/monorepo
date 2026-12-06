@@ -154,6 +154,33 @@ export interface ClassifyOptions extends VisionOptions {
 	minimumConfidence?: number;
 }
 
+/** What `analyze` looks for: `true` runs a detection with its defaults, an object sets its options. */
+export interface AnalyzeOptions extends VisionOptions {
+	text?: boolean | Omit<DetectTextOptions, "signal">;
+	barcodes?: boolean;
+	faces?: boolean;
+	labels?: boolean | Omit<ClassifyOptions, "signal">;
+}
+
+/** What each `analyze` option finds, under the option's own name. */
+export interface AnalysisParts {
+	text: TextLine[];
+	barcodes: Barcode[];
+	faces: Face[];
+	labels: Label[];
+}
+
+/** The image's size and one list for each detection `Options` turns on. */
+export type Analysis<Options extends AnalyzeOptions = AnalyzeOptions> = ImageSize & {
+	[
+		Key in keyof AnalysisParts as Key extends keyof Options
+			? Options[Key] extends false | undefined
+				? never
+				: Key
+			: never
+	]: AnalysisParts[Key];
+};
+
 /** How `liftSubject` cuts the subject out. */
 export interface LiftSubjectOptions extends VisionOptions {
 	/**
@@ -210,6 +237,26 @@ export async function classify(
 ): Promise<Result<Label[], NativeError>> {
 	let { signal, ...rest } = options;
 	return call<Label[]>("vision", "classify", { ...imageArgs(image), ...rest }, { signal });
+}
+
+/**
+ * Several detections from one read of the image, run together by Vision, so asking for
+ * text and barcodes decodes a large photo once. Fails with `invalid` when no detection is
+ * turned on, and otherwise as `detectText` does.
+ *
+ * @example let found = await vision.analyze(path, { text: { accuracy: "fast" }, barcodes: true });
+ */
+export async function analyze<const Options extends AnalyzeOptions>(
+	image: ImageSource,
+	options: Options,
+): Promise<Result<Analysis<Options>, NativeError>> {
+	let { signal, ...parts } = options;
+	let args: Record<string, unknown> = imageArgs(image);
+	for (let [key, value] of Object.entries(parts)) {
+		if (value === true) args[key] = {};
+		else if (typeof value === "object") args[key] = value;
+	}
+	return call<Analysis<Options>>("vision", "analyze", args, { signal });
 }
 
 /**

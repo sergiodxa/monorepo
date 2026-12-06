@@ -7,7 +7,7 @@
  */
 
 import { isFailure, isSuccess } from "@sdxc/result";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, expectTypeOf, test } from "vitest";
 
 import type { NativeStub } from "../test.js";
 
@@ -109,6 +109,38 @@ describe("vision", () => {
 		expect(isFailure(result) && result.error.code).toBe("aborted");
 		expect(native.calls[1]?.method).toBe("cancel");
 		expect(native.calls[1]?.args.callId).toBe(native.calls[0]?.args.callId);
+	});
+
+	test("analyze sends each detection turned on as an object and drops the rest", async () => {
+		let analysis = {
+			width: 10,
+			height: 10,
+			text: [{ text: "Hi", confidence: 1, box: { x: 0, y: 0, width: 1, height: 1 } }],
+			barcodes: [],
+		};
+		let native = stubNative({ "vision.analyze": { value: analysis } });
+		STUB.native = native;
+		let result = await vision.analyze("~/scan.png", {
+			text: { accuracy: "fast" },
+			barcodes: true,
+			faces: false,
+			signal: new AbortController().signal,
+		});
+
+		expect(isSuccess(result) && result.data.text[0]?.text).toBe("Hi");
+		expect(native.calls[0]?.args).toMatchObject({
+			path: "~/scan.png",
+			text: { accuracy: "fast" },
+			barcodes: {},
+		});
+		expect(native.calls[0]?.args).not.toHaveProperty("faces");
+		expect(native.calls[0]?.args).not.toHaveProperty("signal");
+	});
+
+	test("analyze types only the detections turned on", () => {
+		expectTypeOf<vision.Analysis<{ text: true; faces: false }>>().toEqualTypeOf<
+			vision.ImageSize & { text: vision.TextLine[] }
+		>();
 	});
 
 	test("liftSubject answers the PNG as bytes with its box, and null without a subject", async () => {

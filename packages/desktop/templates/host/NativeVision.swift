@@ -14,7 +14,7 @@ final class VisionModule: NativeModule {
 	let name = "vision"
 
 	private static let methods: Set<String> = [
-		"detectText", "detectBarcodes", "detectFaces", "classify", "liftSubject",
+		"detectText", "detectBarcodes", "detectFaces", "classify", "analyze", "liftSubject",
 	]
 
 	func call(_ method: String, _ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
@@ -43,67 +43,116 @@ final class VisionModule: NativeModule {
 		let handler = VNImageRequestHandler(cgImage: image, options: [:])
 		switch method {
 		case "detectText":
-			let request = VNRecognizeTextRequest()
-			request.recognitionLevel = args.string("accuracy") == "fast" ? .fast : .accurate
-			request.usesLanguageCorrection = args.bool("languageCorrection") ?? true
-			if let words = args.strings("customWords") { request.customWords = words }
-			if let languages = args.strings("languages"), !languages.isEmpty {
-				request.recognitionLanguages = languages
-			} else {
-				request.automaticallyDetectsLanguage = true
-			}
-			try job.perform(request, on: handler)
-			let lines = (request.results ?? []).compactMap { observation -> [String: Any]? in
-				guard let candidate = observation.topCandidates(1).first else { return nil }
-				return [
-					"text": candidate.string,
-					"confidence": Double(candidate.confidence),
-					"box": box(observation.boundingBox),
-				]
-			}
-			return detection(image, "lines", lines)
+			let request = textRequest(args)
+			try job.perform([request], on: handler)
+			return detection(image, ["lines": lines(request)])
 		case "detectBarcodes":
 			let request = VNDetectBarcodesRequest()
-			try job.perform(request, on: handler)
-			let barcodes = (request.results ?? []).map { observation -> [String: Any] in
-				[
-					"value": (observation.payloadStringValue as Any?) ?? NSNull(),
-					"format": format(observation.symbology),
-					"box": box(observation.boundingBox),
-					"corners": [
-						observation.topLeft, observation.topRight, observation.bottomRight,
-						observation.bottomLeft,
-					].map(point),
-				]
-			}
-			return detection(image, "barcodes", barcodes)
+			try job.perform([request], on: handler)
+			return detection(image, ["barcodes": barcodes(request)])
 		case "detectFaces":
 			let request = VNDetectFaceRectanglesRequest()
-			try job.perform(request, on: handler)
-			let faces = (request.results ?? []).map { observation -> [String: Any] in
-				[
-					"box": box(observation.boundingBox),
-					"roll": (observation.roll?.doubleValue as Any?) ?? NSNull(),
-					"yaw": (observation.yaw?.doubleValue as Any?) ?? NSNull(),
-					"pitch": (observation.pitch?.doubleValue as Any?) ?? NSNull(),
-				]
-			}
-			return detection(image, "faces", faces)
+			try job.perform([request], on: handler)
+			return detection(image, ["faces": faces(request)])
 		case "classify":
 			let request = VNClassifyImageRequest()
-			try job.perform(request, on: handler)
-			let minimum = args.number("minimumConfidence") ?? 0.1
-			let limit = max(1, args.int("limit") ?? 10)
-			let labels = (request.results ?? [])
-				.filter { Double($0.confidence) >= minimum }
-				.sorted { $0.confidence > $1.confidence }
-				.prefix(limit)
-			return .value(labels.map { ["label": $0.identifier, "confidence": Double($0.confidence)] })
+			try job.perform([request], on: handler)
+			return .value(labels(request, args))
+		case "analyze":
+			return try analyze(image, handler: handler, args: args, job: job)
 		case "liftSubject":
 			return try liftSubject(handler: handler, crop: args.bool("crop") ?? true, job: job)
 		default:
 			return .unknown("vision", method)
 		}
+	}
+
+	/// Every detection `args` names (`text`, `barcodes`, `faces`, `labels`, each with its
+	/// options as an object) run in one `perform`, so the image is read once for all of them.
+	nonisolated private static func analyze(
+		_ image: CGImage, handler: VNImageRequestHandler, args: NativeArgs, job: VisionJob
+	) throws -> NativeReply {
+		let textOptions = args.object("text")
+		let labelOptions = args.object("labels")
+		let text = textOptions.map(textRequest)
+		let barcodeRequest = args.object("barcodes") != nil ? VNDetectBarcodesRequest() : nil
+		let faceRequest = args.object("faces") != nil ? VNDetectFaceRectanglesRequest() : nil
+		let labelRequest = labelOptions != nil ? VNClassifyImageRequest() : nil
+		let requests: [VNRequest] = [text, barcodeRequest, faceRequest, labelRequest].compactMap { $0 }
+		guard !requests.isEmpty else {
+			return .invalid("analyze needs at least one of text, barcodes, faces or labels.")
+		}
+		try job.perform(requests, on: handler)
+		var parts: [String: Any] = [:]
+		if let text { parts["text"] = lines(text) }
+		if let barcodeRequest { parts["barcodes"] = barcodes(barcodeRequest) }
+		if let faceRequest { parts["faces"] = faces(faceRequest) }
+		if let labelRequest, let labelOptions { parts["labels"] = labels(labelRequest, labelOptions) }
+		return detection(image, parts)
+	}
+
+	/// A text request set up from `detectText`'s options.
+	nonisolated private static func textRequest(_ options: NativeArgs) -> VNRecognizeTextRequest {
+		let request = VNRecognizeTextRequest()
+		request.recognitionLevel = options.string("accuracy") == "fast" ? .fast : .accurate
+		request.usesLanguageCorrection = options.bool("languageCorrection") ?? true
+		if let words = options.strings("customWords") { request.customWords = words }
+		if let languages = options.strings("languages"), !languages.isEmpty {
+			request.recognitionLanguages = languages
+		} else {
+			request.automaticallyDetectsLanguage = true
+		}
+		return request
+	}
+
+	nonisolated private static func lines(_ request: VNRecognizeTextRequest) -> [[String: Any]] {
+		(request.results ?? []).compactMap { observation -> [String: Any]? in
+			guard let candidate = observation.topCandidates(1).first else { return nil }
+			return [
+				"text": candidate.string,
+				"confidence": Double(candidate.confidence),
+				"box": box(observation.boundingBox),
+			]
+		}
+	}
+
+	nonisolated private static func barcodes(_ request: VNDetectBarcodesRequest) -> [[String: Any]] {
+		(request.results ?? []).map { observation -> [String: Any] in
+			[
+				"value": (observation.payloadStringValue as Any?) ?? NSNull(),
+				"format": format(observation.symbology),
+				"box": box(observation.boundingBox),
+				"corners": [
+					observation.topLeft, observation.topRight, observation.bottomRight,
+					observation.bottomLeft,
+				].map(point),
+			]
+		}
+	}
+
+	nonisolated private static func faces(_ request: VNDetectFaceRectanglesRequest) -> [[String: Any]] {
+		(request.results ?? []).map { observation -> [String: Any] in
+			[
+				"box": box(observation.boundingBox),
+				"roll": (observation.roll?.doubleValue as Any?) ?? NSNull(),
+				"yaw": (observation.yaw?.doubleValue as Any?) ?? NSNull(),
+				"pitch": (observation.pitch?.doubleValue as Any?) ?? NSNull(),
+			]
+		}
+	}
+
+	/// The labels at or above `minimumConfidence` (default 0.1), most confident first, at
+	/// most `limit` (default 10) of them.
+	nonisolated private static func labels(
+		_ request: VNClassifyImageRequest, _ options: NativeArgs
+	) -> [[String: Any]] {
+		let minimum = options.number("minimumConfidence") ?? 0.1
+		let limit = max(1, options.int("limit") ?? 10)
+		return (request.results ?? [])
+			.filter { Double($0.confidence) >= minimum }
+			.sorted { $0.confidence > $1.confidence }
+			.prefix(limit)
+			.map { ["label": $0.identifier, "confidence": Double($0.confidence)] }
 	}
 
 	/// The subjects on a transparent background with the box they fill in the image, or
@@ -113,7 +162,7 @@ final class VisionModule: NativeModule {
 		handler: VNImageRequestHandler, crop: Bool, job: VisionJob
 	) throws -> NativeReply {
 		let request = VNGenerateForegroundInstanceMaskRequest()
-		try job.perform(request, on: handler)
+		try job.perform([request], on: handler)
 		guard let result = request.results?.first, !result.allInstances.isEmpty else {
 			return .value(NSNull())
 		}
@@ -168,9 +217,9 @@ final class VisionModule: NativeModule {
 		return CGRect(x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1)
 	}
 
-	/// What a detection answers: the items under `key` beside the analyzed image's pixel size.
-	nonisolated private static func detection(_ image: CGImage, _ key: String, _ items: [Any]) -> NativeReply {
-		.value(["width": image.width, "height": image.height, key: items])
+	/// What a detection answers: its lists beside the analyzed image's pixel size.
+	nonisolated private static func detection(_ image: CGImage, _ parts: [String: Any]) -> NativeReply {
+		.value(parts.merging(["width": image.width, "height": image.height]) { part, _ in part })
 	}
 
 	/// Vision's normalized rectangle, origin at the bottom left, as fractions of the image
@@ -207,11 +256,11 @@ final class VisionModule: NativeModule {
 	}
 }
 
-/// The Vision request one call is running, so an aborted signal cancels it mid-flight and
-/// a request started after the abort never runs.
+/// The Vision requests one call is running, so an aborted signal cancels them mid-flight and
+/// requests started after the abort never run.
 final class VisionJob: @unchecked Sendable {
 	private let lock = NSLock()
-	private var request: VNRequest?
+	private var requests: [VNRequest] = []
 	private var cancelled = false
 
 	var isCancelled: Bool {
@@ -220,23 +269,23 @@ final class VisionJob: @unchecked Sendable {
 		return cancelled
 	}
 
-	/// Runs `request` on `handler` as the job's current request; throws `CancellationError`
-	/// when the call was aborted before it starts.
-	func perform(_ request: VNRequest, on handler: VNImageRequestHandler) throws {
+	/// Runs `requests` together on `handler` as the job's current work; throws
+	/// `CancellationError` when the call was aborted before they start.
+	func perform(_ requests: [VNRequest], on handler: VNImageRequestHandler) throws {
 		lock.lock()
-		self.request = request
+		self.requests = requests
 		let skip = cancelled
 		lock.unlock()
 		if skip { throw CancellationError() }
-		try handler.perform([request])
+		try handler.perform(requests)
 	}
 
-	/// Marks the job aborted and cancels the request in flight.
+	/// Marks the job aborted and cancels the requests in flight.
 	func cancel() {
 		lock.lock()
 		cancelled = true
-		let current = request
+		let current = requests
 		lock.unlock()
-		current?.cancel()
+		current.forEach { $0.cancel() }
 	}
 }
