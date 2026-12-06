@@ -1,0 +1,176 @@
+---
+title: Call macOS from your app
+description: Call native modules from a route or an island and branch on their Result, listen for what macOS sends with on(), and test both with stubNative and sendEvent.
+section:
+    title: Desktop apps
+    order: 4.8
+order: 2
+lastUpdated: 2026-12-06
+outcomes:
+    - "How a native call answers a `Result`, and which error codes to branch on"
+    - "How to hear menus, files, notifications and system changes with `on()`"
+    - "How to test native calls and events in Vitest without the app"
+---
+
+Your router reaches macOS through `@sdxc/desktop/native`: one namespace per Swift module, each
+function a typed call that answers a `Result`. What macOS sends back, such as a menu command or a
+dropped file, arrives as an event. This guide covers both, and how to test them, so the feature
+guides after it only have to name the module.
+
+```bash
+npm add @sdxc/desktop @sdxc/result
+```
+
+## Call a module
+
+Import the modules you need and branch on the result. A route that copies the newest note:
+
+```typescript {% title="app/http/controllers/copy.ts" %}
+import { clipboard, dock } from "@sdxc/desktop/native";
+import { isFailure } from "@sdxc/result";
+import { createRedirectResponse } from "remix/response/redirect";
+import { createAction } from "remix/router";
+
+import routes from "~/routes/web";
+
+export default createAction(routes.copy, async (ctx) => {
+	let text = String((await ctx.request.formData()).get("text") ?? "");
+	let copied = await clipboard.writeText(text);
+	if (isFailure(copied)) return new Response(copied.error.message, { status: 500 });
+	await dock.setBadge(null);
+	return createRedirectResponse(routes.home.index.href(), 303);
+});
+```
+
+A failure carries a `NativeError` whose `code` is stable across releases and whose `message` is for
+people:
+
+| Code          | Means                                                                |
+| ------------- | -------------------------------------------------------------------- |
+| `unavailable` | The code runs outside the app, such as in a test or a browser        |
+| `denied`      | The user refused a permission, or macOS refused the access           |
+| `undeclared`  | The config leaves out the permission or activity type the call needs |
+| `not-found`   | No such window, file, command, setting or record                     |
+| `invalid`     | An argument the module cannot use                                    |
+| `failed`      | macOS reported an error of its own                                   |
+
+A module adds its own codes where they help, such as `taken` for a global shortcut another app
+holds or `cancelled` for a dismissed Touch ID prompt; each function's reference names them.
+
+The same calls work from an island in the window's page, so a button can copy or open a window
+without a round trip through a route.
+
+## Know what each module reaches
+
+| Module                                          | What it reaches                                                                    |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `app`                                           | Info, folders, quit and relaunch, appearance, login item, recent files, haptics    |
+| `windows`                                       | Opening, tabbing, placing and closing windows; find, print and PDF                 |
+| `menu`, `shortcuts`                             | Enabling and retitling commands, the menu bar item, pop-up menus, global shortcuts |
+| `settings`                                      | The values of the declared settings                                                |
+| `dialogs`, `files`, `shell`                     | Panels and alerts, reading and writing files, Finder, the Trash, sharing           |
+| `quickLook`, `clipboard`                        | Previews, and text, HTML and images on the clipboard                               |
+| `notifications`, `dock`                         | Notifications with actions and replies; the badge, bounce and progress             |
+| `sound`, `speech`                               | System sounds, and reading text aloud                                              |
+| `sqlite`, `keychain`, `auth`                    | Databases, secrets, and Touch ID                                                   |
+| `widgets`                                       | The data each declared widget shows                                                |
+| `services`, `intents`                           | The Services menu, Shortcuts and Siri                                              |
+| `activity`, `spotlight`                         | Handoff, and the app's records in Spotlight                                        |
+| `permissions`                                   | Status, prompts and System Settings for protected resources                        |
+| `location`, `contacts`, `calendar`, `bluetooth` | Personal data and nearby devices                                                   |
+| `power`, `screen`, `crashes`                    | Sleep, battery, displays and crash reports                                         |
+| `updates`                                       | Checking for and installing a newer build                                          |
+
+## Listen for events
+
+`on(type, listener)` calls `listener` with every event of that type and returns a function that
+stops it. Start the listeners in the server entry, after `serve()`:
+
+```typescript {% title="app/initializers/desktop.ts" %}
+import { on, windows } from "@sdxc/desktop/native";
+
+export function listenToDesktop(): () => void {
+	let stops = [
+		on("command", ({ command }) => {
+			if (command === "new-window") void windows.open("/");
+		}),
+		on("open-url", ({ url }) => {
+			void windows.open(new URL(url).pathname);
+		}),
+	];
+	return () => {
+		for (let stop of stops) stop();
+	};
+}
+```
+
+```typescript {% title="bootstrap/server.ts" %}
+import { serve } from "@sdxc/desktop";
+
+import { listenToDesktop } from "~/app/initializers/desktop";
+import { createWebRouter } from "~/app/initializers/router";
+
+serve(createWebRouter(), { storage: localStorage });
+listenToDesktop();
+```
+
+Each event's detail is typed by its name: `command`, `setting`, `open-url`, `open-file`, `drop`,
+`continue`, `notification`, `service`, `intent`, `crash`, `appearance`, `activity`, `power`,
+`window`, `screen`, `update`, `download` and `location`. Events that arrive before the server
+bundle is ready wait for it, and every listener runs in its own microtask, so one that throws
+leaves the others called.
+
+Pages receive the same events as `desktop:<type>` DOM events, so an island can follow the
+appearance or a window's focus with `addEventListener("desktop:window", …)`.
+
+## Test native calls and events
+
+`stubNative()` from `@sdxc/desktop/test` answers calls from the test instead of Swift and records
+each one. A stub is a value, an error with a code, or a function of the call's arguments; a call
+with no stub fails with `unknown-method`. `sendEvent()` delivers an event the way the host does:
+
+```typescript {% title="app/initializers/desktop.test.ts" %}
+import { clipboard } from "@sdxc/desktop/native";
+import { sendEvent, stubNative } from "@sdxc/desktop/test";
+import { isFailure } from "@sdxc/result";
+import { afterEach, expect, test, vi } from "vitest";
+
+import { listenToDesktop } from "~/app/initializers/desktop";
+
+let stop = () => {};
+
+afterEach(() => stop());
+
+test("New Window opens the notes in another window", async () => {
+	let native = stubNative({ "windows.open": { value: 2 } });
+	stop = listenToDesktop();
+
+	sendEvent("command", { command: "new-window", source: "menu" });
+
+	await vi.waitFor(() =>
+		expect(native.calls).toEqual([
+			{ module: "windows", method: "open", args: { path: "/" } },
+		]),
+	);
+	native.restore();
+});
+
+test("a refused permission is a failure to branch on", async () => {
+	let native = stubNative({ "clipboard.writeText": { error: { code: "denied" } } });
+
+	let copied = await clipboard.writeText("Milk");
+
+	expect(isFailure(copied) && copied.error.code).toBe("denied");
+	native.restore();
+});
+```
+
+Listeners run in a microtask, so wait for their calls with `vi.waitFor`. Without any stub, every
+call fails with `unavailable`, which is how a router test runs code that reaches macOS.
+
+## Where to go next
+
+- [Menus, commands and shortcuts](/docs/desktop-apps/menus-and-shortcuts) — send `command` events
+  from the menu bar, the Dock, a right-click and a global shortcut.
+- [Store data](/docs/desktop-apps/store-data) — keep notes in SQLite and test the real SQL.
+- [`@sdxc/desktop`](/api/desktop) — every module, function and event.

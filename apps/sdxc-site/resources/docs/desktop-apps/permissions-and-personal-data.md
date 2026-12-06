@@ -1,0 +1,148 @@
+---
+title: Permissions and personal data
+description: Declare the protected resources the app uses with the reason macOS shows, then use the camera in a page and read location, contacts, calendars, reminders, speech and Bluetooth from the server.
+section:
+    title: Desktop apps
+    order: 4.8
+order: 12
+lastUpdated: 2026-12-06
+outcomes:
+    - "How to declare a permission and the reason macOS shows when it asks"
+    - "How to check, request and send the user to System Settings for each permission"
+    - "What the location, contacts, calendar, speech and Bluetooth modules answer"
+---
+
+macOS asks the user before an app reaches the camera, the microphone, their location or their
+contacts, and it shows the reason the app gives. With `@sdxc/desktop` you declare each resource and
+its reason once; the build writes the `Info.plist` usage strings and entitlements, and the modules
+that reach the data ask on first use.
+
+```bash
+npm add @sdxc/desktop @sdxc/result
+```
+
+## Declare what the app uses
+
+`permissions` names each protected resource with the reason, written as the end of a sentence
+about your app:
+
+```typescript {% title="config/app.ts" %}
+import { defineApp } from "@sdxc/desktop/config";
+
+export default defineApp({
+	name: "Notes",
+	identifier: "com.example.notes",
+	permissions: {
+		camera: "Attach a photo to a note.",
+		microphone: "Dictate a note.",
+		location: "Tag notes with where you wrote them.",
+		contacts: "Mention people in a note.",
+		reminders: "Turn a note into a reminder.",
+	},
+});
+```
+
+The other keys are `calendars`, `photos`, `bluetooth` and `speechRecognition`. A resource left out
+stays unreachable: pages are refused it and the modules fail with `undeclared`, which keeps macOS
+from ending an app that asks without a reason.
+
+## Use the camera and microphone in a page
+
+A declared `camera` or `microphone` lets the window's pages call
+`navigator.mediaDevices.getUserMedia()`, so a capture island works as it would in a browser:
+
+```typescript {% title="resources/components/photo-capture.tsx" %}
+let video = document.querySelector("video");
+let stream = await navigator.mediaDevices.getUserMedia({ video: true });
+if (video) video.srcObject = stream;
+```
+
+## Check and request a permission
+
+`permissions.status(kind)` reads where the app stands without asking, and `request(kind)` asks when
+the user has not decided yet. Both answer `granted`, `denied`, `restricted` or `not-determined`.
+After a refusal macOS never asks again, so send the user to the right pane instead:
+
+```typescript {% title="app/services/permissions.ts" %}
+import { permissions } from "@sdxc/desktop/native";
+import { isSuccess } from "@sdxc/result";
+
+export async function ensure(kind: permissions.PermissionKind): Promise<boolean> {
+	let status = await permissions.request(kind);
+	if (isSuccess(status) && status.data === "granted") return true;
+	if (isSuccess(status) && status.data === "denied")
+		await permissions.openSettings(kind);
+	return false;
+}
+```
+
+The same calls cover `notifications`, `screenRecording`, `accessibility` and `fullDiskAccess`,
+which need no declaration. Full Disk Access is granted only in System Settings, so `request` fails
+with `unsupported` for it and `openSettings` is the way there.
+
+## Read personal data
+
+Each module asks on its first call and fails with `denied` once refused:
+
+```typescript {% title="app/services/note-context.ts" %}
+import { calendar, contacts, location } from "@sdxc/desktop/native";
+import { isSuccess } from "@sdxc/result";
+
+export async function whereAmI(): Promise<string | null> {
+	let here = await location.current({ accuracy: "medium", timeout: 10 });
+	return isSuccess(here) ? `${here.data.latitude},${here.data.longitude}` : null;
+}
+
+export async function mention(query: string) {
+	let found = await contacts.search(query, { limit: 5 });
+	return isSuccess(found) ? found.data.map((contact) => contact.name) : [];
+}
+
+export async function remindTomorrow(title: string) {
+	return calendar.addReminder({ title, due: new Date(Date.now() + 86_400_000) });
+}
+```
+
+| Module      | Answers                                                                             |
+| ----------- | ----------------------------------------------------------------------------------- |
+| `location`  | `current()` once, or `location` events between `watch()` and `unwatch()`            |
+| `contacts`  | `search(query)` by name, or by email when it holds an `@`, and `get(id)`            |
+| `calendar`  | `calendars()`, `events({ from, to })`, `addEvent()`, `reminders()`, `addReminder()` |
+| `speech`    | `say(text)`, settling when spoken through; `voices()`, `stop()`, `speaking()`       |
+| `bluetooth` | The radio's `state()`, and `scan({ seconds })` for nearby Bluetooth LE devices      |
+
+Dates go to `calendar` as a `Date` or an ISO 8601 string and come back as ISO 8601 strings, and a
+contact or event arrives as plain JSON a page can render. `speech.say()` reads aloud with the
+system voices and needs no permission.
+
+> [!NOTE]
+> Location fails with `disabled` while Location Services is off for the whole Mac, and with
+> `timeout` when no fix arrives in time. Tell the user which one happened on the page, since only
+> they can turn Location Services on or move somewhere with a signal.
+
+## Test with a refused permission
+
+```typescript {% title="app/services/permissions.test.ts" %}
+import { stubNative } from "@sdxc/desktop/test";
+import { expect, test } from "vitest";
+
+import { ensure } from "~/app/services/permissions";
+
+test("a refusal opens System Settings", async () => {
+	let native = stubNative({
+		"permissions.request": { value: "denied" },
+		"permissions.openSettings": {},
+	});
+
+	expect(await ensure("location")).toBe(false);
+	expect(native.calls.at(-1)?.method).toBe("openSettings");
+	native.restore();
+});
+```
+
+## Where to go next
+
+- [Notifications and the Dock badge](/docs/desktop-apps/notifications-and-dock) — the
+  notification permission and what to post once granted.
+- [Ship your app](/docs/desktop-apps/ship-your-app) — the App Sandbox an App Store build runs in.
+- [`@sdxc/desktop`](/api/desktop) — every field each module answers.
