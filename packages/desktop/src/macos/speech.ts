@@ -33,6 +33,8 @@ export interface Voice {
 	language: string;
 	/** `enhanced` and `premium` voices are larger downloads that sound more natural. */
 	quality: "default" | "enhanced" | "premium";
+	/** The voice `say` reads with when given neither `voice` nor `language`; one voice at most. */
+	default: boolean;
 }
 
 /** Aborting ends the work on the Mac too, and the call fails with `cancelled`. */

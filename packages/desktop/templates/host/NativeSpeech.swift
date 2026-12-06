@@ -32,6 +32,7 @@ final class SpeechModule: NativeModule {
 		case "speaking":
 			reply(.value(narrator.speaking))
 		case "voices":
+			let fallback = AVSpeechSynthesisVoice(language: AVSpeechSynthesisVoice.currentLanguageCode())?.identifier
 			reply(
 				.value(
 					AVSpeechSynthesisVoice.speechVoices().map { voice -> [String: Any] in
@@ -40,6 +41,7 @@ final class SpeechModule: NativeModule {
 							"name": voice.name,
 							"language": voice.language,
 							"quality": Self.quality(voice.quality),
+							"default": voice.identifier == fallback,
 						]
 					}
 				)

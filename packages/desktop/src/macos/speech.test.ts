@@ -81,6 +81,7 @@ describe("speech", () => {
 			name: "Samantha",
 			language: "en-US",
 			quality: "enhanced",
+			default: true,
 		};
 		let native = stubNative({
 			"speech.pause": {},
