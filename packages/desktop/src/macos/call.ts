@@ -14,14 +14,44 @@ import { failure, success } from "@sdxc/result";
 /** The message handler name both sides use. */
 export const MESSAGE_HANDLER = "desktop";
 
+/**
+ * The codes every module shares, each meaning the same thing wherever it appears; a
+ * module adds its own only for a failure none of these names. `aborted` is the caller's
+ * `AbortSignal`, `cancelled` the person dismissing a prompt or sheet.
+ *
+ * - `unavailable`: outside the app, or the feature is off on this Mac
+ * - `unsupported`: this macOS version or hardware lacks the feature
+ * - `undeclared`: the app's config does not declare the permission or capability
+ * - `denied`: the person or the system refused a permission
+ * - `invalid`: the arguments are wrong
+ * - `not-found`, `busy`, `timeout`, `failed`: the item is missing, in use, too slow, or the work failed
+ * - `unknown-module`, `unknown-method`, `bridge`: the call never reached a method
+ */
+export type NativeErrorCode =
+	| "unavailable"
+	| "unsupported"
+	| "undeclared"
+	| "denied"
+	| "invalid"
+	| "not-found"
+	| "busy"
+	| "timeout"
+	| "aborted"
+	| "cancelled"
+	| "failed"
+	| "unknown-module"
+	| "unknown-method"
+	| "bridge"
+	| (string & {});
+
 /** Why Swift refused a call. `code` is stable across releases; `message` is for people. */
 export class NativeError extends Error {
 	override name = "NativeError";
 
-	/** `unavailable` outside the app, `denied` for a refused permission, `not-found`, `invalid`, or a module's own code. */
-	code: string;
+	/** One of the shared {@link NativeErrorCode}s, or a module's own. */
+	code: NativeErrorCode;
 
-	constructor(code: string, message: string) {
+	constructor(code: NativeErrorCode, message: string) {
 		super(message);
 		this.code = code;
 	}
@@ -46,8 +76,8 @@ interface ReplyHandler {
 
 /**
  * Sends `method` of `module` to Swift with `args` and resolves with what Swift
- * returned. Outside the app every call fails with code `unavailable`, which keeps
- * the same code testable in a browser and in Node.
+ * returned, typed as `Value` by the caller. Outside the app every call fails with code
+ * `unavailable`, which keeps the same code testable in a browser and in Node.
  *
  * @template Value What the method returns on success.
  */
@@ -76,7 +106,6 @@ export async function call<Value = void>(
 		);
 	}
 	if (!reply.ok) return failure(new NativeError(reply.error.code, reply.error.message));
-	// The reply's shape is Swift's contract for this method; the wrappers own its type.
 	return success(reply.value as Value);
 }
 

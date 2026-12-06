@@ -14,11 +14,27 @@ typealias NativeArgs = [String: Any]
 
 /// What a method answers: a value WebKit can hand to JavaScript (String, NSNumber,
 /// Bool, arrays and dictionaries of those, or nil), or a stable error code with a message.
+/// Codes come from the shared set TypeScript types as `NativeErrorCode` wherever one fits.
 enum NativeReply {
 	case value(Any?)
 	case error(code: String, message: String)
 
 	static let done = NativeReply.value(nil)
+
+	/// Bytes as the base64 string the TypeScript wrapper turns back into a `Uint8Array`.
+	static func bytes(_ data: Data) -> NativeReply {
+		.value(data.base64EncodedString())
+	}
+
+	/// The caller's `AbortSignal` stopped the work.
+	static func aborted(_ message: String) -> NativeReply {
+		.error(code: "aborted", message: message)
+	}
+
+	/// The person dismissed a prompt, sheet or panel.
+	static func cancelled(_ message: String) -> NativeReply {
+		.error(code: "cancelled", message: message)
+	}
 
 	static func invalid(_ message: String) -> NativeReply {
 		.error(code: "invalid", message: message)
@@ -60,6 +76,8 @@ extension Dictionary where Key == String, Value == Any {
 	func strings(_ key: String) -> [String]? { self[key] as? [String] }
 	func object(_ key: String) -> [String: Any]? { self[key] as? [String: Any] }
 	func objects(_ key: String) -> [[String: Any]]? { self[key] as? [[String: Any]] }
+	/// The bytes a `Uint8Array` argument carries, sent as a base64 string.
+	func data(_ key: String) -> Data? { string(key).flatMap { Data(base64Encoded: $0) } }
 }
 
 /// Every module the host offers, by name, then the app's own from `appNativeModules()`.

@@ -11,7 +11,7 @@ import type { AIStreamEvent } from "./ai.js";
 import type { AudioEvent } from "./audio.js";
 import type { CrashEvent } from "./crashes.js";
 import type { IntentRequest } from "./intents.js";
-import type { Position } from "./location.js";
+import type { LocationEvent } from "./location.js";
 import type { RemoteAddress } from "./net.js";
 import type { MediaCommandEvent } from "./now-playing.js";
 import type { ThermalState } from "./power.js";
@@ -36,7 +36,7 @@ export interface DesktopEvents {
 		source:
 			| "menu"
 			| "dock"
-			| "statusItem"
+			| "status-item"
 			| "shortcut"
 			| "context-menu"
 			| "global-shortcut"
@@ -125,8 +125,8 @@ export interface DesktopEvents {
 	 * or `null` when it failed before a file was chosen.
 	 */
 	download: { path: string | null; url: string; state: "finished" | "failed" };
-	/** A new position, sent between `location.watch()` and `location.unwatch()`. */
-	location: Position;
+	/** A position or failure for a `location.watch()` iterable; the iterable reads these for you. */
+	location: LocationEvent;
 	/** A piece of a streamed `ai` answer, then its end; `ai.stream()` reads these for you. */
 	ai: AIStreamEvent;
 	/** A recording's level while `levels` is on, and the end of every recording. */
@@ -137,13 +137,13 @@ export interface DesktopEvents {
 	shazam: ShazamEvent;
 	/** A chunk of a spawned process's stdout or stderr, then its exit, always last. */
 	"process-output": ProcessOutput;
-	/** Bytes that arrived on `net` connection `id`. */
+	/** Bytes that arrived on `net` connection `id`, as base64; `net` sockets answer them as bytes. */
 	"net-data": { id: string; data: string };
 	/** Connection, server or UDP port `id` closed; `error` says why when it failed. */
 	"net-close": { id: string; error: string | null };
 	/** A client connected to the `net.listen()` server `server`, as connection `id`. */
 	"net-connection": { server: string; id: string; remote: RemoteAddress };
-	/** A datagram arrived on the UDP port `net.bind()` answered as `id`. */
+	/** A datagram arrived on the UDP port `net.bind()` answered as `id`, its bytes as base64. */
 	"net-message": { id: string; data: string; remote: RemoteAddress };
 }
 
@@ -153,32 +153,62 @@ export type DesktopEventType = keyof DesktopEvents;
 /** A listener for events of type `Type`. */
 export type DesktopListener<Type extends DesktopEventType> = (detail: DesktopEvents[Type]) => void;
 
+/** How long a listener given to {@link on} stays subscribed. */
+export interface DesktopListenerOptions {
+	/** Stops the listener when it aborts; an already aborted signal subscribes nothing. */
+	signal?: AbortSignal;
+	/** Stops the listener after the first event it receives. */
+	once?: boolean;
+}
+
 /** Listeners by event type. */
 const LISTENERS = new Map<DesktopEventType, Set<DesktopListener<DesktopEventType>>>();
 
 /**
- * Calls `listener` with every event of `type` Swift sends, and returns a function
- * that stops it. The first listener installs the global Swift calls.
+ * Calls `listener` with every event of `type` Swift sends until the returned function
+ * runs, `signal` aborts, or, with `once`, the first event arrives. The first listener
+ * installs the global Swift calls.
+ *
+ * @example on("command", ({ command }) => run(command), { signal: controller.signal });
+ * @example on("open-url", ({ url }) => open(url), { once: true });
  */
 export function on<Type extends DesktopEventType>(
 	type: Type,
 	listener: DesktopListener<Type>,
+	options: DesktopListenerOptions = {},
 ): () => void {
+	let { signal, once = false } = options;
+	if (signal?.aborted) return () => {};
 	installEventGlobal();
 	let listeners = LISTENERS.get(type) ?? new Set();
 	LISTENERS.set(type, listeners);
-	// The map stores listeners under their own type, so the widened entry is read back as `Type`.
-	let stored = listener as DesktopListener<DesktopEventType>;
+	let stop = () => {
+		listeners.delete(stored);
+		signal?.removeEventListener("abort", stop);
+	};
+	let typed = listener as DesktopListener<DesktopEventType>;
+	let stored: DesktopListener<DesktopEventType> = once
+		? (detail) => {
+				stop();
+				typed(detail);
+			}
+		: typed;
 	listeners.add(stored);
-	return () => listeners.delete(stored);
+	signal?.addEventListener("abort", stop, { once: true });
+	return stop;
 }
 
-/** Hands one event to its listeners; a listener that throws does not stop the others. */
+/**
+ * Hands one event to the listeners of `type` on a microtask each, so a listener that
+ * throws does not stop the others, and one stopped before its turn receives nothing.
+ */
 export function dispatch(type: string, detail: unknown): void {
 	let listeners = LISTENERS.get(type as DesktopEventType);
 	if (!listeners) return;
 	for (let listener of listeners) {
-		queueMicrotask(() => listener(detail as DesktopEvents[DesktopEventType]));
+		queueMicrotask(() => {
+			if (listeners.has(listener)) listener(detail as DesktopEvents[DesktopEventType]);
+		});
 	}
 }
 

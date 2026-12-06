@@ -65,4 +65,46 @@ describe("on", () => {
 
 		expect(seen).toEqual(["new-note"]);
 	});
+
+	test("stops the listener when its signal aborts", async () => {
+		let seen: string[] = [];
+		let controller = new AbortController();
+		on("open-url", ({ url }) => seen.push(url), { signal: controller.signal });
+		sendEvent("open-url", { url: "app://one" });
+		await Promise.resolve();
+		controller.abort();
+		sendEvent("open-url", { url: "app://two" });
+		await Promise.resolve();
+
+		expect(seen).toEqual(["app://one"]);
+	});
+
+	test("subscribes nothing with an already aborted signal", async () => {
+		let seen: string[] = [];
+		on("open-url", ({ url }) => seen.push(url), { signal: AbortSignal.abort() });
+		sendEvent("open-url", { url: "app://one" });
+		await Promise.resolve();
+
+		expect(seen).toEqual([]);
+	});
+
+	test("receives only the first event with once, even two sent together", async () => {
+		let seen: string[] = [];
+		on("open-file", ({ path }) => seen.push(path), { once: true });
+		sendEvent("open-file", { path: "/a" });
+		sendEvent("open-file", { path: "/b" });
+		await Promise.resolve();
+
+		expect(seen).toEqual(["/a"]);
+	});
+
+	test("skips a listener stopped after an event was sent but before it ran", async () => {
+		let seen: string[] = [];
+		let stop = on("open-file", ({ path }) => seen.push(path));
+		sendEvent("open-file", { path: "/a" });
+		stop();
+		await Promise.resolve();
+
+		expect(seen).toEqual([]);
+	});
 });

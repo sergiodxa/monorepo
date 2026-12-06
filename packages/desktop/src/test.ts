@@ -7,13 +7,16 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { NativeMessage } from "./macos/call.js";
+import type { NativeErrorCode, NativeMessage } from "./macos/call.js";
+import type { DesktopEventType } from "./macos/events.js";
 
 import { MESSAGE_HANDLER } from "./macos/call.js";
 import { dispatch } from "./macos/events.js";
 
 /** What a stubbed method answers: a value, or an error with a code. */
-export type StubAnswer = { value?: unknown } | { error: { code: string; message?: string } };
+export type StubAnswer =
+	| { value?: unknown }
+	| { error: { code: NativeErrorCode; message?: string } };
 
 /** Answers for `"<module>.<method>"`, as a value or a function of the call's arguments. */
 export type NativeStubs = Record<
@@ -69,7 +72,12 @@ export function stubNative(stubs: NativeStubs = {}): NativeStub {
 	};
 }
 
-/** Delivers `detail` to the listeners of `type`, as the host does when macOS reports it. */
-export function sendEvent(type: string, detail: unknown): void {
+/**
+ * Delivers `detail` to the listeners of `type`, as the host does when macOS reports it.
+ * `type` is one `DesktopEvents` declares, so a renamed event fails to typecheck.
+ *
+ * @example sendEvent("command", { command: "refresh", source: "menu" });
+ */
+export function sendEvent(type: DesktopEventType, detail: unknown): void {
 	dispatch(type, detail);
 }

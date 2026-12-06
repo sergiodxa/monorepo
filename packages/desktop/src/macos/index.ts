@@ -7,9 +7,14 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-export type { NativeMessage } from "./call.js";
+export type { NativeErrorCode, NativeMessage } from "./call.js";
 export type { NativeFunctions } from "./define.js";
-export type { DesktopEvents, DesktopEventType, DesktopListener } from "./events.js";
+export type {
+	DesktopEvents,
+	DesktopEventType,
+	DesktopListener,
+	DesktopListenerOptions,
+} from "./events.js";
 
 export { call, NativeError } from "./call.js";
 export { defineNative } from "./define.js";
