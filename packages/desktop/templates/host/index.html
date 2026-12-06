@@ -1,0 +1,16 @@
+<!doctype html>
+<html>
+	<head>
+		<meta charset="utf-8" />
+		<title>Server</title>
+		<script>
+			addEventListener("error", (event) => {
+				document.body.textContent = "The server script failed: " + event.message;
+			});
+			addEventListener("unhandledrejection", (event) => {
+				document.body.textContent = "The server script failed: " + String(event.reason);
+			});
+		</script>
+	</head>
+	<body></body>
+</html>

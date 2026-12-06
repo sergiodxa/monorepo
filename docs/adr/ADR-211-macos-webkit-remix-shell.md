@@ -2,7 +2,8 @@
 
 ## Status
 
-**Accepted** - 2026-12-05
+**Accepted** - 2026-12-05. The shell moved into `@sdxc/desktop`; see
+[ADR-212](./ADR-212-desktop-package.md) for how it builds, serves assets and keeps cookies.
 
 ## Background
 

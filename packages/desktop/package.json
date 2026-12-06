@@ -1,0 +1,26 @@
+{
+	"name": "@sdxc/desktop",
+	"version": "0.0.1",
+	"description": "Run a Remix fetch router as a native macOS app inside WebKit, with no TCP port and no third-party shell",
+	"license": "MIT",
+	"bin": {
+		"sdxc-desktop": "./src/cli.ts"
+	},
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@sdxc/cli": "workspace:*",
+		"@sdxc/result": "workspace:*"
+	},
+	"devDependencies": {
+		"remix": "3.2.0"
+	},
+	"peerDependencies": {
+		"remix": "3.2.0"
+	}
+}
