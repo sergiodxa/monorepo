@@ -7,9 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { windows } from "@sdxc/desktop/native";
+import type * as windows from "@sdxc/desktop/macos/windows";
 import type { Handle } from "remix/component";
 
+import { intl } from "@sdxc/i18n/ui";
 import { flexWrap, hstack, vstack } from "@sdxc/u/layout";
 import { m, pis } from "@sdxc/u/size";
 import { Button } from "@sdxc/ui/button";
@@ -23,6 +24,7 @@ import routes from "~/routes/web";
 
 /** A window as the page lists it, with how many tabs its group holds, itself included. */
 export interface ListedWindow extends windows.WindowInfo {
+	id: string;
 	tabs: number;
 }
 
@@ -44,39 +46,40 @@ namespace WindowActions {
 function WindowActions(handle: Handle<WindowActions.Props>) {
 	return () => {
 		let { window } = handle.props;
-		let action = routes.window.href({ id: String(window.id) });
+		let action = routes.window.href({ id: window.id });
+		let { t } = intl(handle);
 		return (
 			<form method="post" action={action} mix={[hstack({ gap: 2 }), flexWrap("wrap")]}>
 				<Button type="submit" name="intent" value="focus" size="sm">
-					Bring forward
+					{t("windows.actions.focus")}
 				</Button>
 				<Button type="submit" name="intent" value="center" size="sm">
-					Center
+					{t("windows.actions.center")}
 				</Button>
 				<Button type="submit" name="intent" value="minimize" size="sm">
-					Minimize
+					{t("windows.actions.minimize")}
 				</Button>
 				<Button type="submit" name="intent" value="on-top" size="sm">
-					Keep on top
+					{t("windows.actions.onTop")}
 				</Button>
 				<Button type="submit" name="intent" value="not-on-top" size="sm">
-					Stop keeping on top
+					{t("windows.actions.notOnTop")}
 				</Button>
 				<Button type="submit" name="intent" value="fullscreen" size="sm">
-					Full screen
+					{t("windows.actions.fullscreen")}
 				</Button>
 				<Button type="submit" name="intent" value="merge" size="sm">
-					Merge all windows here
+					{t("windows.actions.merge")}
 				</Button>
 				<Button type="submit" name="intent" value="print" size="sm">
-					Print…
+					{t("windows.actions.print")}
 				</Button>
 				<Button type="submit" name="intent" value="pdf" size="sm">
-					Save as PDF…
+					{t("windows.actions.pdf")}
 				</Button>
 				{window.main ? null : (
 					<Button type="submit" name="intent" value="close" size="sm" color="danger">
-						Close
+						{t("windows.actions.close")}
 					</Button>
 				)}
 			</form>
@@ -88,28 +91,26 @@ function WindowActions(handle: Handle<WindowActions.Props>) {
 export default function WindowsView(handle: Handle<WindowsView.Props>) {
 	return () => {
 		let { notice, windows: open } = handle.props;
+		let { t } = intl(handle);
 		return (
 			<div mix={vstack({ gap: 5, align: "stretch" })}>
 				<div mix={vstack({ gap: 2, align: "stretch" })}>
-					<Heading size="display">Windows</Heading>
-					<Text>
-						Open a note in its own window or a new tab from the notes list, or press ⇧⌘N for a new
-						window.
-					</Text>
+					<Heading size="display">{t("windows.heading")}</Heading>
+					<Text>{t("windows.intro")}</Text>
 				</div>
 				<NoticeCallout notice={notice} />
 				{open === null ? (
-					<Text>macOS did not list the windows.</Text>
+					<Text>{t("windows.unavailable")}</Text>
 				) : (
 					<ul mix={[vstack({ gap: 4, align: "stretch" }), m(0), pis(5)]}>
 						{open.map((window) => (
 							<li>
 								<div mix={vstack({ gap: 2, align: "stretch" })}>
 									<span>
-										{window.title === "" ? "Untitled" : window.title}
-										{window.main ? " (main)" : ""}
-										{window.focused ? " · focused" : ""}
-										{window.tabs > 1 ? ` · ${window.tabs} tabs` : ""}
+										{window.title === "" ? t("windows.untitled") : window.title}
+										{window.main ? t("windows.main") : ""}
+										{window.focused ? t("windows.focused") : ""}
+										{window.tabs > 1 ? t("windows.tabs", { count: window.tabs }) : ""}
 									</span>
 									<Text>{window.path}</Text>
 									<WindowActions window={window} />

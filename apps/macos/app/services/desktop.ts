@@ -7,26 +7,27 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { NativeError } from "@sdxc/desktop/native";
+import type { NativeError } from "@sdxc/desktop/macos";
+import type { I18n } from "@sdxc/i18n";
 import type { Result } from "@sdxc/result";
 
-import {
-	app as nativeApp,
-	clipboard,
-	dock,
-	menu,
-	notifications,
-	settings,
-	sound,
-	spotlight,
-	widgets,
-	windows,
-} from "@sdxc/desktop/native";
+import * as nativeApp from "@sdxc/desktop/macos/app";
+import * as clipboard from "@sdxc/desktop/macos/clipboard";
+import * as dock from "@sdxc/desktop/macos/dock";
+import * as menu from "@sdxc/desktop/macos/menu";
+import * as notifications from "@sdxc/desktop/macos/notifications";
+import * as settings from "@sdxc/desktop/macos/settings";
+import * as sound from "@sdxc/desktop/macos/sound";
+import * as spotlight from "@sdxc/desktop/macos/spotlight";
+import * as widgets from "@sdxc/desktop/macos/widgets";
+import * as windows from "@sdxc/desktop/macos/windows";
 import { isSuccess } from "@sdxc/result";
 
 import type { Note } from "~/app/models/notes";
 
 import app from "~/config/app";
+import widgetset from "~/config/widgets";
+import en from "~/resources/locales/en";
 import routes from "~/routes/web";
 
 /** Every setting's value, typed from the app's declaration. */
@@ -55,18 +56,21 @@ export async function ordered<Entry extends Note>(notes: Entry[]): Promise<Entry
 	return order === "oldest" ? [...notes].reverse() : notes;
 }
 
-/** Brings the dock badge, the menu bar title, the Copy command and the widget in line with `notes`. */
-export async function syncDesktop(notes: Note[]): Promise<void> {
+/**
+ * Brings the dock badge, the menu bar title, the Copy command and the widget in line with
+ * `notes`, the widget's words in `intl`'s language.
+ */
+export async function syncDesktop(notes: Note[], { t }: I18n): Promise<void> {
 	let { badge, widgetRows } = await currentSettings();
 	let count = notes.length;
 	await Promise.all([
 		dock.setBadge(badge ? count : null),
 		menu.setStatusTitle(count === 0 ? null : String(count)),
 		menu.setCommandEnabled("copy-latest", count > 0),
-		widgets.update("recent", {
-			title: "Notes",
+		widgets.set(widgetset.recent, {
+			title: t("desktop.widgetTitle"),
 			value: String(count),
-			caption: count === 1 ? "note" : "notes",
+			caption: t("desktop.widgetCaption", { count }),
 			rows: notes.slice(0, widgetRows).map((note) => ({ title: note.body })),
 			href: "/",
 		}),
@@ -109,28 +113,33 @@ async function mayNotify(): Promise<boolean> {
 	return isSuccess(permission) && permission.data !== "denied";
 }
 
-/** The saved-note notification's buttons; the event names them by `id`. */
-export const NOTE_ACTIONS = {
-	snooze: { id: "snooze", title: "Remind Me in 10 Minutes", background: true },
-	addLine: {
-		id: "add-line",
-		title: "Add a Line",
-		background: true,
-		reply: { placeholder: "Another line", button: "Add" },
-	},
-} satisfies Record<string, notifications.NotificationAction>;
+/** The ids of the saved-note notification's buttons, which the `notification` event names. */
+export const NOTE_ACTION_IDS = { snooze: "snooze", addLine: "add-line" } as const;
+
+/** The saved-note notification's buttons, titled in `t`'s language. */
+function noteActions({ t }: I18n): notifications.NotificationAction[] {
+	return [
+		{ id: NOTE_ACTION_IDS.snooze, title: t("desktop.snooze"), background: true },
+		{
+			id: NOTE_ACTION_IDS.addLine,
+			title: t("desktop.addLine"),
+			background: true,
+			reply: { placeholder: t("desktop.replyPlaceholder"), button: t("desktop.replyButton") },
+		},
+	];
+}
 
 /** How long Remind Me waits before showing the note again. */
 const SNOOZE_SECONDS = 600;
 
 /** The saved-note notification for `note`; its data carries the note's id and text back. */
-function savedNotification(note: Note): notifications.NotificationOptions {
+function savedNotification(note: Note, intl: I18n): notifications.NotificationOptions {
 	return {
 		id: `note-${note.id}`,
-		title: "Note saved",
+		title: intl.t("desktop.saved"),
 		body: note.body,
 		data: { path: "/", note: String(note.id), body: note.body },
-		actions: [NOTE_ACTIONS.snooze, NOTE_ACTIONS.addLine],
+		actions: noteActions(intl),
 	};
 }
 
@@ -138,19 +147,19 @@ function savedNotification(note: Note): notifications.NotificationOptions {
  * Notifies that `note` was saved when the "Notify" setting is on, offering to remind later
  * or add a line. The first time, macOS asks for permission; a refusal leaves it quiet.
  */
-export async function notifySaved(note: Note): Promise<void> {
+export async function notifySaved(note: Note, intl: I18n): Promise<void> {
 	let { notify } = await currentSettings();
 	if (!notify || !(await mayNotify())) return;
-	await notifications.show(savedNotification(note));
+	await notifications.show(savedNotification(note, intl));
 }
 
 /** Shows the saved-note notification again in ten minutes, from the data the snoozed one carried. */
-export async function remindLater(data: Record<string, string>): Promise<void> {
+export async function remindLater(data: Record<string, string>, intl: I18n): Promise<void> {
 	let id = Number(data.note);
 	if (!Number.isInteger(id) || data.body === undefined) return;
 	await notifications.show({
-		...savedNotification({ id, body: data.body }),
-		title: "Reminder",
+		...savedNotification({ id, body: data.body }, intl),
+		title: intl.t("desktop.reminder"),
 		delaySeconds: SNOOZE_SECONDS,
 	});
 }
@@ -177,9 +186,28 @@ export async function openNoteWindow(
 	note: Note,
 	index: number,
 	{ tab = false }: { tab?: boolean } = {},
-): Promise<Result<number, NativeError>> {
+): Promise<Result<windows.AppWindow, NativeError>> {
 	let path = routes.note.href({ index: String(index) });
 	let title = noteTitle(note.body);
 	if (tab) return windows.open(path, { title, tab: true });
 	return windows.open(path, { title, width: 440, height: 320 });
+}
+
+/** A declared command the bundles label. */
+type LabelledCommand = keyof typeof en.commands;
+
+/** Whether the bundles carry a label for the declared command `id`. */
+function isLabelled(id: string): id is LabelledCommand {
+	return Object.hasOwn(en.commands, id);
+}
+
+/** The commands the app declares that the bundles label, whose menu labels follow the language. */
+const COMMAND_IDS: LabelledCommand[] = Object.keys(app.commands ?? {}).filter(isLabelled);
+
+/**
+ * Relabels every declared menu command in `intl`'s language. The declaration's English labels
+ * are what the menus show until this runs; a command the bundle lacks keeps its label.
+ */
+export async function relabelCommands({ t }: I18n): Promise<void> {
+	await Promise.all(COMMAND_IDS.map((id) => menu.setCommandLabel(id, t(`commands.${id}`))));
 }

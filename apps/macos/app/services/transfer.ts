@@ -7,9 +7,16 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { I18n } from "@sdxc/i18n";
 import type { Session } from "remix/session";
 
-import { app, dialogs, dock, files, quickLook, shell, windows } from "@sdxc/desktop/native";
+import * as app from "@sdxc/desktop/macos/app";
+import * as dialogs from "@sdxc/desktop/macos/dialogs";
+import * as dock from "@sdxc/desktop/macos/dock";
+import * as files from "@sdxc/desktop/macos/files";
+import * as quickLook from "@sdxc/desktop/macos/quick-look";
+import * as shell from "@sdxc/desktop/macos/shell";
+import * as windows from "@sdxc/desktop/macos/windows";
 import { isFailure, isSuccess } from "@sdxc/result";
 
 import type { NoteStore } from "~/app/models/notes";
@@ -37,32 +44,47 @@ function fileName(path: string): string {
  * Asks where to save and writes the notes there as Markdown. Answers what to tell the
  * user, or `undefined` when they cancelled the panel.
  */
-export async function exportNotes(store: NoteStore, session: Session): Promise<Notice | undefined> {
-	let path = await dialogs.saveFile({
-		title: "Export notes",
-		defaultName: "Notes.md",
-		extensions: ["md"],
+export async function exportNotes(
+	store: NoteStore,
+	session: Session,
+	{ t }: I18n,
+): Promise<Notice | undefined> {
+	let path = await dialogs.save({
+		message: t("dialogs.exportTitle"),
+		suggestedName: t("dialogs.exportName"),
+		types: ["md"],
 	});
-	if (isFailure(path)) return { kind: "warning", title: "Export failed", body: path.error.message };
+	if (isFailure(path)) {
+		return { kind: "warning", title: t("notices.exportFailed"), body: path.error.message };
+	}
 	if (path.data === null) return undefined;
 	let notes = await store.list();
 	let written = await files.writeText(path.data, notesToMarkdown(notes), { atomic: true });
 	if (isFailure(written)) {
-		return { kind: "warning", title: "Export failed", body: written.error.message };
+		return { kind: "warning", title: t("notices.exportFailed"), body: written.error.message };
 	}
 	session.set(LAST_EXPORT_KEY, path.data);
 	await Promise.all([app.addRecentDocument(path.data), representFile(path.data)]);
 	return {
 		kind: "tip",
-		title: `Exported ${notes.length} ${notes.length === 1 ? "note" : "notes"}`,
-		body: `Saved as ${fileName(path.data)}.`,
+		title: t("notices.exported", { count: notes.length }),
+		body: t("notices.savedAs", { file: fileName(path.data) }),
 	};
 }
 
 /** Shows the file at `path` as the proxy icon of the window the user is working in. */
 async function representFile(path: string): Promise<void> {
-	let id = await windows.current();
-	if (isSuccess(id) && id.data !== null) await windows.setRepresentedFile(id.data, path);
+	let win = await windows.current();
+	if (isSuccess(win) && win.data !== null) await win.data.setFile(path);
+}
+
+/** `bytes` as the base64 `files.write` takes, encoded in slices so no call gets every byte as arguments. */
+function base64(bytes: Uint8Array): string {
+	let binary = "";
+	for (let index = 0; index < bytes.length; index += 0x8000) {
+		binary += String.fromCharCode(...bytes.subarray(index, index + 0x8000));
+	}
+	return btoa(binary);
 }
 
 /** The extensions an import reads, from the open panel, a drop or the Dock. */
@@ -78,56 +100,66 @@ export function isImportable(path: string): boolean {
  * Adds each line of every Markdown or text file in `paths` as a note, keeping each file's
  * top line newest, and skips other files. The dock icon bounces once when it is done.
  */
-export async function importFiles(store: NoteStore, paths: string[]): Promise<Notice | undefined> {
+export async function importFiles(
+	store: NoteStore,
+	paths: string[],
+	intl: I18n,
+): Promise<Notice | undefined> {
+	let { t } = intl;
 	let readable = paths.filter(isImportable);
 	if (readable.length === 0) return undefined;
 	let count = 0;
 	for (let path of readable) {
 		let text = await files.readText(path);
 		if (isFailure(text)) {
-			return { kind: "warning", title: "Import failed", body: text.error.message };
+			return { kind: "warning", title: t("notices.importFailed"), body: text.error.message };
 		}
 		let imported = notesFromText(text.data, NOTE_MAX_LENGTH);
 		for (let note of [...imported].reverse()) await store.add(note.body);
 		count += imported.length;
 	}
-	await Promise.all([syncDesktop(await store.list()), dock.bounce()]);
-	let from = readable.length === 1 ? fileName(readable[0] ?? "") : `${readable.length} files`;
+	await Promise.all([syncDesktop(await store.list(), intl), dock.bounce()]);
+	let from =
+		readable.length === 1
+			? fileName(readable[0] ?? "")
+			: t("notices.files", { count: readable.length });
 	return {
 		kind: "tip",
-		title: `Imported ${count} ${count === 1 ? "note" : "notes"}`,
-		body: `From ${from}.`,
+		title: t("notices.imported", { count }),
+		body: t("notices.importedFrom", { source: from }),
 	};
 }
 
 /** Asks for a Markdown or text file and adds each of its lines as a note. */
-export async function importNotes(store: NoteStore): Promise<Notice | undefined> {
-	let picked = await dialogs.openFile({
-		title: "Import notes",
-		prompt: "Import",
-		extensions: IMPORT_EXTENSIONS,
+export async function importNotes(store: NoteStore, intl: I18n): Promise<Notice | undefined> {
+	let picked = await dialogs.open({
+		message: intl.t("dialogs.importTitle"),
+		prompt: intl.t("dialogs.importPrompt"),
+		types: IMPORT_EXTENSIONS,
 	});
-	if (isFailure(picked))
-		return { kind: "warning", title: "Import failed", body: picked.error.message };
-	let [path] = picked.data ?? [];
-	if (path === undefined) return undefined;
-	return importFiles(store, [path]);
+	if (isFailure(picked)) {
+		return { kind: "warning", title: intl.t("notices.importFailed"), body: picked.error.message };
+	}
+	if (picked.data === null) return undefined;
+	return importFiles(store, [picked.data], intl);
 }
 
 /** Deletes every note once the user confirms in a native alert; Cancel leaves them. */
-export async function clearNotes(store: NoteStore): Promise<Notice | undefined> {
+export async function clearNotes(store: NoteStore, intl: I18n): Promise<Notice | undefined> {
+	let { t } = intl;
 	let count = (await store.list()).length;
 	if (count === 0) return undefined;
-	let answer = await dialogs.message({
-		message: `Delete all ${count} notes?`,
-		detail: "This can’t be undone.",
+	let confirmed = await dialogs.confirm({
+		message: t("dialogs.clearMessage", { count }),
+		detail: t("dialogs.clearDetail"),
 		style: "warning",
-		buttons: ["Delete All", "Cancel"],
+		confirm: t("dialogs.clearConfirm"),
+		cancel: t("dialogs.cancel"),
 	});
-	if (!isSuccess(answer) || answer.data.button !== 0) return undefined;
+	if (!isSuccess(confirmed) || !confirmed.data) return undefined;
 	await store.clear();
-	await syncDesktop([]);
-	return { kind: "tip", title: "Deleted every note" };
+	await syncDesktop([], intl);
+	return { kind: "tip", title: t("notices.cleared") };
 }
 
 /** Shows the last export in Finder, or beeps when this session has not exported yet. */
@@ -141,7 +173,7 @@ export async function revealExport(session: Session): Promise<void> {
 }
 
 /** Opens the last export in Quick Look, or beeps when this session has not exported yet. */
-export async function quickLookExport(session: Session): Promise<Notice | undefined> {
+export async function quickLookExport(session: Session, { t }: I18n): Promise<Notice | undefined> {
 	let path = lastExport(session);
 	if (path === undefined) {
 		await shell.beep();
@@ -149,28 +181,35 @@ export async function quickLookExport(session: Session): Promise<Notice | undefi
 	}
 	let shown = await quickLook.preview([path]);
 	return isFailure(shown)
-		? { kind: "warning", title: "Quick Look failed", body: shown.error.message }
+		? { kind: "warning", title: t("notices.quickLookFailed"), body: shown.error.message }
 		: undefined;
 }
 
 /**
- * Asks where to save and writes window `id`'s page there as a paginated PDF. Answers what
+ * Asks where to save and writes window `win`'s page there as a paginated PDF. Answers what
  * to tell the user, or `undefined` when they cancelled the panel.
  */
-export async function savePDF(id: number): Promise<Notice | undefined> {
-	let path = await dialogs.saveFile({
-		title: "Save as PDF",
-		defaultName: "Notes.pdf",
-		extensions: ["pdf"],
+export async function savePDF(win: windows.AppWindow, { t }: I18n): Promise<Notice | undefined> {
+	let path = await dialogs.save({
+		message: t("dialogs.pdfTitle"),
+		suggestedName: t("dialogs.pdfName"),
+		types: ["pdf"],
 	});
-	if (isFailure(path)) return { kind: "warning", title: "Saving failed", body: path.error.message };
+	if (isFailure(path)) {
+		return { kind: "warning", title: t("notices.pdfFailed"), body: path.error.message };
+	}
 	if (path.data === null) return undefined;
-	let pdf = await windows.printToPDF(id);
-	if (isFailure(pdf)) return { kind: "warning", title: "Saving failed", body: pdf.error.message };
-	let written = await files.write(path.data, pdf.data, { atomic: true });
+	let pdf = await win.printToPDF();
+	if (isFailure(pdf))
+		return { kind: "warning", title: t("notices.pdfFailed"), body: pdf.error.message };
+	let written = await files.write(path.data, base64(pdf.data), { atomic: true });
 	if (isFailure(written)) {
-		return { kind: "warning", title: "Saving failed", body: written.error.message };
+		return { kind: "warning", title: t("notices.pdfFailed"), body: written.error.message };
 	}
 	await app.addRecentDocument(path.data);
-	return { kind: "tip", title: "Saved as PDF", body: `Saved as ${fileName(path.data)}.` };
+	return {
+		kind: "tip",
+		title: t("notices.pdfSaved"),
+		body: t("notices.savedAs", { file: fileName(path.data) }),
+	};
 }

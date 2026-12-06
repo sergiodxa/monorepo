@@ -16,8 +16,8 @@ import type { NoteStore } from "~/app/models/notes";
 
 import { openDatabase } from "~/app/initializers/database";
 import { listenToDesktop } from "~/app/initializers/desktop";
+import { translate } from "~/app/initializers/i18n";
 import { createNoteStore } from "~/app/models/notes";
-import { isUnlocked, unlock } from "~/app/services/vault";
 import { installNative, restoreNative } from "~/app/test/native";
 
 /** The stub and listeners each test installs, removed after it. */
@@ -35,10 +35,11 @@ async function start(...bodies: string[]) {
 		"dock.setBadge": { value: null },
 		"menu.setStatusTitle": { value: null },
 		"menu.setCommandEnabled": { value: null },
-		"widgets.update": { value: null },
+		"menu.setCommandLabel": { value: null },
+		"widgets.set": { value: null },
 		"clipboard.write": { value: null },
-		"windows.open": { value: 2 },
-		"auth.authenticate": { value: null },
+		"windows.open": { value: "w2" },
+		"auth.forget": { value: null },
 		"menu.setStatusSymbol": { value: null },
 		"shell.showInFinder": { value: null },
 		"files.readText": ({ path }) => ({ value: `# ${String(path)}\n- first\n- second` }),
@@ -75,6 +76,22 @@ test("syncs the dock at launch", async () => {
 	await vi.waitFor(() => expect(callsTo(native, "dock.setBadge")).toHaveLength(1));
 });
 
+test("relabels the menu commands in the Mac's language at launch", async () => {
+	let native = await start();
+	RUN.stop?.();
+	RUN.stop = listenToDesktop(native.store, translate("es").intl);
+
+	await vi.waitFor(() =>
+		expect(callsTo(native, "menu.setCommandLabel").map((call) => call.args)).toEqual(
+			expect.arrayContaining([
+				{ command: "new-note", label: "New Note" },
+				{ command: "new-note", label: "Nueva nota" },
+				{ command: "read-note", label: "Leer en voz alta" },
+			]),
+		),
+	);
+});
+
 test("Copy Latest Note copies the newest note", async () => {
 	let native = await start("Newest", "Older");
 	sendEvent("command", { command: "copy-latest", source: "menu" });
@@ -103,13 +120,13 @@ test("New Window opens the notes in another window", async () => {
 	);
 });
 
-test("Lock Private Note locks the vault from the menu", async () => {
-	await start();
-	await unlock();
-	expect(isUnlocked()).toBe(true);
+test("Lock Private Note forgets the Touch ID check from the menu", async () => {
+	let native = await start();
 	sendEvent("command", { command: "lock-vault", source: "menu" });
 
-	await vi.waitFor(() => expect(isUnlocked()).toBe(false));
+	await vi.waitFor(() =>
+		expect(native.calls).toContainEqual({ module: "auth", method: "forget", args: {} }),
+	);
 });
 
 test("the right-click menu copies the note it was opened on", async () => {

@@ -9,7 +9,7 @@
 
 import type { EntryComponent } from "remix/component";
 
-import { windows } from "@sdxc/desktop/native";
+import * as windows from "@sdxc/desktop/macos/windows";
 import { isSuccess } from "@sdxc/result";
 import { clientEntry } from "remix/component";
 
@@ -27,15 +27,15 @@ export const EditedMarker: EntryComponent<EditedMarkerProps> = clientEntry(
 	"~/resources/components/edited-marker#EditedMarker",
 	function EditedMarker(handle) {
 		let edited = false;
-		let window: Promise<number | null> | undefined;
+		let window: Promise<windows.AppWindow | null> | undefined;
 
 		/** Sets the window's mark to `next`, calling macOS only when the mark changes. */
 		async function mark(next: boolean) {
 			if (next === edited) return;
 			edited = next;
-			window ??= windows.current().then((id) => (isSuccess(id) ? id.data : null));
-			let id = await window;
-			if (id !== null) await windows.setDocumentEdited(id, next);
+			window ??= windows.current().then((win) => (isSuccess(win) ? win.data : null));
+			let win = await window;
+			if (win !== null) await win.setEdited(next);
 		}
 
 		/** Reads the field: text in it is a draft the window has not saved. */

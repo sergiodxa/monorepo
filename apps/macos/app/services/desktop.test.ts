@@ -11,6 +11,7 @@ import type { NativeStub, NativeStubs } from "@sdxc/desktop/test";
 import { stubNative } from "@sdxc/desktop/test";
 import { afterEach, describe, expect, test } from "vitest";
 
+import { translate } from "~/app/initializers/i18n";
 import {
 	celebrateSaved,
 	copyNote,
@@ -22,6 +23,9 @@ import {
 	remindLater,
 	syncDesktop,
 } from "~/app/services/desktop";
+
+/** The English translator the native text is written in. */
+const EN = translate("en").intl;
 
 /** The stub each test installs, removed after it. */
 const STUB: { native?: NativeStub } = {};
@@ -36,7 +40,7 @@ function install(settings: Record<string, unknown>, extra: NativeStubs = {}): Na
 		"dock.setBadge": done,
 		"menu.setStatusTitle": done,
 		"menu.setCommandEnabled": done,
-		"widgets.update": done,
+		"widgets.set": done,
 		...extra,
 	});
 	return STUB.native;
@@ -58,14 +62,14 @@ const NOTES = [
 describe("syncDesktop", () => {
 	test("puts the count on the dock and menu bar and the latest notes in the widget", async () => {
 		let native = install({ badge: true, widgetRows: 2 });
-		await syncDesktop(NOTES);
+		await syncDesktop(NOTES, EN);
 
 		expect(argsOf(native, "dock.setBadge")).toEqual([{ label: 3 }]);
 		expect(argsOf(native, "menu.setStatusTitle")).toEqual([{ title: "3" }]);
 		expect(argsOf(native, "menu.setCommandEnabled")).toEqual([
 			{ command: "copy-latest", enabled: true },
 		]);
-		expect(argsOf(native, "widgets.update")).toEqual([
+		expect(argsOf(native, "widgets.set")).toEqual([
 			{
 				kind: "recent",
 				data: {
@@ -81,7 +85,7 @@ describe("syncDesktop", () => {
 
 	test("clears the badge when the setting is off and the menu bar title with no notes", async () => {
 		let native = install({ badge: false, widgetRows: 3 });
-		await syncDesktop([]);
+		await syncDesktop([], EN);
 
 		expect(argsOf(native, "dock.setBadge")).toEqual([{ label: null }]);
 		expect(argsOf(native, "menu.setStatusTitle")).toEqual([{ title: null }]);
@@ -115,7 +119,7 @@ describe("copyNote", () => {
 describe("notifySaved", () => {
 	test("stays quiet while the setting is off", async () => {
 		let native = install({ notify: false });
-		await notifySaved({ id: 7, body: "Hello" });
+		await notifySaved({ id: 7, body: "Hello" }, EN);
 
 		expect(argsOf(native, "notifications.show")).toEqual([]);
 	});
@@ -129,7 +133,7 @@ describe("notifySaved", () => {
 				"notifications.show": { value: "id-1" },
 			},
 		);
-		await notifySaved({ id: 7, body: "Hello" });
+		await notifySaved({ id: 7, body: "Hello" }, EN);
 
 		expect(argsOf(native, "notifications.requestPermission")).toHaveLength(1);
 		expect(argsOf(native, "notifications.show")).toEqual([
@@ -147,7 +151,7 @@ describe("notifySaved", () => {
 
 	test("leaves notifications off when the user refused", async () => {
 		let native = install({ notify: true }, { "notifications.permission": { value: "denied" } });
-		await notifySaved({ id: 7, body: "Hello" });
+		await notifySaved({ id: 7, body: "Hello" }, EN);
 
 		expect(argsOf(native, "notifications.show")).toEqual([]);
 	});
@@ -156,8 +160,8 @@ describe("notifySaved", () => {
 describe("remindLater", () => {
 	test("shows the note again in ten minutes, and ignores data it cannot read", async () => {
 		let native = install({}, { "notifications.show": { value: "id-2" } });
-		await remindLater({ path: "/", note: "7", body: "Hello" });
-		await remindLater({ path: "/" });
+		await remindLater({ path: "/", note: "7", body: "Hello" }, EN);
+		await remindLater({ path: "/" }, EN);
 
 		expect(argsOf(native, "notifications.show")).toEqual([
 			expect.objectContaining({
@@ -224,7 +228,7 @@ describe("noteTitle", () => {
 
 describe("openNoteWindow", () => {
 	test("opens the note as a tab beside the current window", async () => {
-		let native = install({}, { "windows.open": { value: 4 } });
+		let native = install({}, { "windows.open": { value: "w4" } });
 		await openNoteWindow({ id: 3, body: "Third" }, 0, { tab: true });
 
 		expect(argsOf(native, "windows.open")).toEqual([

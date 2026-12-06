@@ -9,7 +9,8 @@
 
 import type { EntryComponent } from "remix/component";
 
-import { activity, windows } from "@sdxc/desktop/native";
+import * as activity from "@sdxc/desktop/macos/activity";
+import * as windows from "@sdxc/desktop/macos/windows";
 import { isSuccess } from "@sdxc/result";
 import { clientEntry } from "remix/component";
 
@@ -29,7 +30,7 @@ export type NoteActivityProps = {
 };
 
 /** Makes the note window `id`'s current activity, searchable and offered to other devices. */
-async function offer(id: number, { body, path, title }: NoteActivityProps): Promise<void> {
+async function offer(id: string, { body, path, title }: NoteActivityProps): Promise<void> {
 	await activity.set(id, {
 		type: NOTE_ACTIVITY,
 		title,
@@ -44,11 +45,11 @@ export const NoteActivity: EntryComponent<NoteActivityProps> = clientEntry(
 	"~/resources/components/note-activity#NoteActivity",
 	function NoteActivity(handle) {
 		let offered: string | undefined;
-		let window: Promise<number | null> | undefined;
+		let window: Promise<string | null> | undefined;
 
 		/** The window this page is in, asked once. */
 		function windowId() {
-			window ??= windows.current().then((id) => (isSuccess(id) ? id.data : null));
+			window ??= windows.current().then((win) => (isSuccess(win) ? (win.data?.id ?? null) : null));
 			return window;
 		}
 

@@ -1,5 +1,5 @@
 /**
- * Route params as numbers: a note's place in the list, or a window's id. A param that
+ * Route params as numbers, such as a note's place in the list. A param that
  * is not a whole number reads as `undefined`, which the controller answers as not found.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)

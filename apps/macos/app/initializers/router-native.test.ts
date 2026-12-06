@@ -19,14 +19,40 @@ import { installNative, restoreNative, testRouter } from "~/app/test/native";
 /** The origin the tests address the router with. */
 const ORIGIN = "https://desktop.test";
 
+/** What `windows.info` answers for the main window. */
+const MAIN_WINDOW = {
+	title: "Notes",
+	path: "/",
+	focused: true,
+	main: true,
+	minimized: false,
+	fullScreen: false,
+	alwaysOnTop: false,
+	edited: false,
+	file: null,
+};
+
+/** What `windows.info` answers for a note's own window. */
+const NOTE_WINDOW = {
+	...MAIN_WINDOW,
+	title: "Pop me out",
+	path: "/notes/0",
+	focused: false,
+	main: false,
+};
+
 afterEach(async () => {
 	await lock();
 	restoreNative();
 });
 
-/** Installs `stubs` for this test, plus the menu calls locking and unlocking make. */
+/** Installs `stubs` for this test, plus the menu and auth calls locking and unlocking make. */
 function native(stubs: NativeStubs): NativeStub {
-	return installNative({ "menu.setStatusSymbol": { value: null }, ...stubs });
+	return installNative({
+		"menu.setStatusSymbol": { value: null },
+		"auth.forget": { value: null },
+		...stubs,
+	});
 }
 
 /** A browser over one router: it keeps the session cookie between requests, as the window does. */
@@ -54,33 +80,24 @@ async function browser() {
 }
 
 describe("the private note", () => {
-	test("is locked at first, offering this Mac's Touch ID", async () => {
-		native({ "auth.availability": { value: { available: true, biometry: "touchID" } } });
-		let html = await (await browser()).get("/vault");
-
-		expect(html).toContain("Unlock with Touch ID");
-		expect(html).not.toContain("Save to keychain");
-	});
-
-	test("unlocks with Touch ID, shows the keychain's note and saves it back", async () => {
+	test("asks for Touch ID on navigation, shows the keychain's note and saves it back", async () => {
 		let calls = native({
-			"auth.availability": { value: { available: true, biometry: "touchID" } },
-			"auth.authenticate": { value: null },
+			"auth.verify": { value: null },
 			"keychain.get": { value: "the combination is 1234" },
 			"keychain.set": { value: null },
 		});
 		let app = await browser();
-		let unlocked = await app.post("/vault/unlock");
 		let page = await app.get("/vault");
 		await app.post("/vault", { secret: "a new secret" });
 
-		expect(unlocked.status).toBe(303);
 		expect(page).toContain("the combination is 1234");
-		expect(calls.calls).toContainEqual({
-			module: "auth",
-			method: "authenticate",
-			args: { reason: "unlock your private note", allowPassword: true },
-		});
+		expect(calls.calls).toContainEqual(
+			expect.objectContaining({
+				module: "auth",
+				method: "verify",
+				args: expect.objectContaining({ reason: "show your private note", password: true }),
+			}),
+		);
 		expect(calls.calls).toContainEqual({
 			module: "menu",
 			method: "setStatusSymbol",
@@ -96,37 +113,43 @@ describe("the private note", () => {
 		expect(await app.get("/vault")).toContain("Saved to the keychain");
 	});
 
-	test("stays locked and says why when Touch ID is cancelled", async () => {
-		native({
-			"auth.availability": { value: { available: true, biometry: "touchID" } },
-			"auth.authenticate": { error: { code: "cancelled", message: "You cancelled." } },
-		});
-		let app = await browser();
-		await app.post("/vault/unlock");
-		let html = await app.get("/vault");
-
-		expect(html).toContain("The vault stayed locked");
-		expect(html).toContain("You cancelled.");
-		expect(html).toContain("Unlock with Touch ID");
-	});
-
-	test("refuses a save while locked, and Lock hides the note again", async () => {
+	test("sends a cancelled check home, saying why, and never reads the keychain", async () => {
 		let calls = native({
-			"auth.availability": { value: { available: false, biometry: "none" } },
-			"auth.authenticate": { value: null },
+			"auth.verify": { error: { code: "cancelled", message: "You cancelled." } },
 			"keychain.get": { value: "zebra-secret-42" },
 		});
 		let app = await browser();
+		let response = await app.send("/vault");
+		let home = await app.get("/");
+
+		expect([response.status, response.headers.get("location")]).toEqual([303, `${ORIGIN}/`]);
+		expect(home).toContain("The private note stayed locked");
+		expect(home).toContain("You cancelled.");
+		expect(calls.calls.some((call) => call.module === "keychain")).toBe(false);
+	});
+
+	test("refuses a save that fails the check", async () => {
+		let calls = native({
+			"auth.verify": { error: { code: "failed", message: "No match." } },
+		});
+		let app = await browser();
 		await app.post("/vault", { secret: "sneaky" });
-		expect(await app.get("/vault")).toContain("Unlock the vault before saving");
 
-		await app.post("/vault/unlock");
-		await app.post("/vault/lock");
-		let html = await app.get("/vault");
-
-		expect(html).toContain("Unlock with your password");
-		expect(html).not.toContain("zebra-secret-42");
 		expect(calls.calls.some((call) => call.method === "set")).toBe(false);
+	});
+
+	test("Lock forgets the check and goes home", async () => {
+		let calls = native({});
+		let app = await browser();
+		let response = await app.post("/vault/lock");
+
+		expect(response.headers.get("location")).toBe(`${ORIGIN}/`);
+		expect(calls.calls).toContainEqual({ module: "auth", method: "forget", args: {} });
+		expect(calls.calls).toContainEqual({
+			module: "menu",
+			method: "setStatusSymbol",
+			args: { symbol: "note.text" },
+		});
 	});
 });
 
@@ -142,7 +165,7 @@ describe("windows", () => {
 	});
 
 	test("Open in window opens the note's page titled with the note", async () => {
-		let calls = native({ "windows.open": { value: 2 } });
+		let calls = native({ "windows.open": { value: "w2" } });
 		let app = await browser();
 		await app.post("/", { body: "Pop me out" });
 		let response = await app.post("/notes/0/window");
@@ -171,13 +194,13 @@ describe("windows", () => {
 
 	test("Save as PDF writes the window's page where the save panel says", async () => {
 		let calls = native({
-			"dialogs.saveFile": { value: "/Users/me/Desktop/Notes.pdf" },
+			"dialogs.save": { value: "/Users/me/Desktop/Notes.pdf" },
 			"windows.printToPDF": { value: "JVBERi0=" },
 			"files.write": { value: null },
 			"app.addRecentDocument": { value: null },
 		});
 		let app = await browser();
-		await app.post("/windows/1", { intent: "pdf" });
+		await app.post("/windows/w1", { intent: "pdf" });
 
 		expect(calls.calls).toContainEqual(
 			expect.objectContaining({
@@ -197,46 +220,43 @@ describe("windows", () => {
 	test("Keep on top and Center reach the window, and a refusal says why", async () => {
 		let calls = native({
 			"windows.setAlwaysOnTop": { value: null },
-			"windows.center": { error: { code: "not-found", message: "No window 4." } },
+			"windows.center": { error: { code: "not-found", message: "No window w4." } },
 			"windows.list": { value: [] },
 		});
 		let app = await browser();
-		await app.post("/windows/4", { intent: "on-top" });
+		await app.post("/windows/w4", { intent: "on-top" });
 		expect(calls.calls).toContainEqual({
 			module: "windows",
 			method: "setAlwaysOnTop",
-			args: { id: 4, on: true },
+			args: { id: "w4", on: true },
 		});
 
-		await app.post("/windows/4", { intent: "center" });
-		expect(await app.get("/windows")).toContain("No window 4.");
+		await app.post("/windows/w4", { intent: "center" });
+		expect(await app.get("/windows")).toContain("No window w4.");
 	});
 
 	test("the Windows page lists each window and its buttons post the intent", async () => {
 		let calls = native({
-			"windows.list": {
-				value: [
-					{ id: 1, title: "Notes", path: "/", focused: true, main: true },
-					{ id: 2, title: "Pop me out", path: "/notes/0", focused: false, main: false },
-				],
-			},
+			"windows.list": { value: ["w1", "w2"] },
+			"windows.info": ({ id }) => ({ value: id === "w1" ? MAIN_WINDOW : NOTE_WINDOW }),
+			"windows.tabs": ({ id }) => ({ value: [id] }),
 			"windows.close": { value: null },
 		});
 		let app = await browser();
 		let html = await app.get("/windows");
-		await app.post("/windows/2", { intent: "close" });
+		await app.post("/windows/w2", { intent: "close" });
 
 		expect(html).toContain("Notes (main)");
 		expect(html).toContain("/notes/0");
 		expect(html.match(/value="close"/g)).toHaveLength(1);
-		expect(calls.calls).toContainEqual({ module: "windows", method: "close", args: { id: 2 } });
+		expect(calls.calls).toContainEqual({ module: "windows", method: "close", args: { id: "w2" } });
 	});
 });
 
 describe("files", () => {
 	test("Export writes the notes as Markdown where the save panel says", async () => {
 		let calls = native({
-			"dialogs.saveFile": { value: "/Users/me/Desktop/Notes.md" },
+			"dialogs.save": { value: "/Users/me/Desktop/Notes.md" },
 			"files.writeText": { value: null },
 		});
 		let app = await browser();
@@ -260,7 +280,7 @@ describe("files", () => {
 
 	test("Import adds each line of the picked file, keeping its top line newest", async () => {
 		native({
-			"dialogs.openFile": { value: ["/Users/me/notes.md"] },
+			"dialogs.open": { value: "/Users/me/notes.md" },
 			"files.readText": { value: "# Notes\n\n- first\n- second\n" },
 			"dock.bounce": { value: 1 },
 		});
@@ -274,7 +294,11 @@ describe("files", () => {
 
 	test("Delete all asks first and only Delete All removes the notes", async () => {
 		let answer = { button: 1 };
-		native({ "dialogs.message": () => ({ value: { button: answer.button, suppressed: false } }) });
+		native({
+			"dialogs.alert": () => ({
+				value: { button: answer.button === 0 ? "Delete All" : "Cancel", checked: false },
+			}),
+		});
 		let app = await browser();
 		await app.post("/", { body: "Keep me" });
 		await app.post("/clear");
@@ -329,9 +353,8 @@ describe("about", () => {
 		let calls = native({
 			"power.state": {
 				value: {
-					onBattery: true,
-					batteryLevel: 0.8,
-					charging: false,
+					source: "battery",
+					battery: { level: 0.8, charging: false, minutesRemaining: 90 },
 					thermal: "nominal",
 					lowPowerMode: false,
 					idleSeconds: 3,
@@ -351,8 +374,8 @@ describe("about", () => {
 					},
 				],
 			},
-			"power.preventSleep": { value: 42 },
-			"power.allowSleep": { value: null },
+			"power.keepAwake": { value: null },
+			"power.cancel": { value: null },
 		});
 		let app = await browser();
 		let html = await app.get("/about");
@@ -363,7 +386,12 @@ describe("about", () => {
 		expect(html).toContain("On battery at 80%");
 		expect(html).toContain("Built-in Retina Display 1512×982");
 		expect(awake).toContain("Keep the Mac awake: on");
-		expect(calls.calls).toContainEqual({ module: "power", method: "allowSleep", args: { id: 42 } });
+		let held = calls.calls.find((call) => call.method === "keepAwake");
+		expect(calls.calls).toContainEqual({
+			module: "power",
+			method: "cancel",
+			args: { id: held?.args.id },
+		});
 		expect(await app.get("/about")).toContain("Keep the Mac awake: off");
 	});
 
@@ -381,21 +409,21 @@ describe("about", () => {
 describe("tabs, reminders and speech", () => {
 	test("the Windows page counts each window's tabs and merges every window into one", async () => {
 		let calls = native({
-			"windows.list": {
-				value: [
-					{ id: 1, title: "Notes", path: "/", focused: true, main: true },
-					{ id: 2, title: "Note 1", path: "/notes/0", focused: false, main: false },
-				],
-			},
-			"windows.tabs": ({ id }) => ({ value: id === 1 ? [1, 2] : [2] }),
-			"windows.mergeAll": { value: null },
+			"windows.list": { value: ["w1", "w2"] },
+			"windows.info": ({ id }) => ({ value: id === "w1" ? MAIN_WINDOW : NOTE_WINDOW }),
+			"windows.tabs": ({ id }) => ({ value: id === "w1" ? ["w1", "w2"] : ["w2"] }),
+			"windows.mergeAllWindows": { value: null },
 		});
 		let app = await browser();
 		let html = await app.get("/windows");
-		await app.post("/windows/2", { intent: "merge" });
+		await app.post("/windows/w2", { intent: "merge" });
 
 		expect(html).toContain("· 2 tabs");
-		expect(calls.calls).toContainEqual({ module: "windows", method: "mergeAll", args: { id: 2 } });
+		expect(calls.calls).toContainEqual({
+			module: "windows",
+			method: "mergeAllWindows",
+			args: { id: "w2" },
+		});
 	});
 
 	test("Remind Me Tomorrow adds the note to Reminders and says so on its page", async () => {
@@ -464,10 +492,10 @@ describe("tabs, reminders and speech", () => {
 describe("export extras", () => {
 	test("Export shows the file as the window's proxy icon, and Quick Look previews it", async () => {
 		let calls = native({
-			"dialogs.saveFile": { value: "/Users/me/Desktop/Notes.md" },
+			"dialogs.save": { value: "/Users/me/Desktop/Notes.md" },
 			"files.writeText": { value: null },
-			"windows.current": { value: 3 },
-			"windows.setRepresentedFile": { value: null },
+			"windows.current": { value: "w3" },
+			"windows.setFile": { value: null },
 			"quickLook.preview": { value: null },
 		});
 		let app = await browser();
@@ -476,8 +504,8 @@ describe("export extras", () => {
 
 		expect(calls.calls).toContainEqual({
 			module: "windows",
-			method: "setRepresentedFile",
-			args: { id: 3, path: "/Users/me/Desktop/Notes.md" },
+			method: "setFile",
+			args: { id: "w3", path: "/Users/me/Desktop/Notes.md" },
 		});
 		expect(calls.calls).toContainEqual({
 			module: "quickLook",
@@ -510,7 +538,7 @@ describe("about extras", () => {
 		expect(html).toContain("Turn a note into a reminder. Allowed.");
 		expect(html).toContain("Tag notes with where you wrote them. Not allowed.");
 		expect(html).toContain("Allow location to see where these notes are written.");
-		expect(html).toContain("1 voices can read notes aloud.");
+		expect(html).toContain("1 voice can read notes aloud.");
 		expect(calls.calls.some((call) => call.module === "location")).toBe(false);
 		expect(calls.calls.some((call) => call.method === "request")).toBe(false);
 		expect(calls.calls.filter((call) => call.method === "openSettings")).toEqual([
