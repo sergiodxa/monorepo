@@ -170,8 +170,7 @@ final class PageWindow: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
 			decisionHandler(.allow)
 			return
 		}
-		Log.write("open externally: \(url.absoluteString)")
-		NSWorkspace.shared.open(url)
+		openExternally(url)
 		decisionHandler(.cancel)
 	}
 
@@ -235,8 +234,7 @@ final class PageWindow: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
 		}
 		guard url.scheme?.lowercased() == "app" else {
 			if windowSchemes.contains(url.scheme?.lowercased() ?? "") { return nil }
-			Log.write("open externally: \(url.absoluteString)")
-			NSWorkspace.shared.open(url)
+			openExternally(url)
 			return nil
 		}
 		let query = url.query.map { "?\($0)" } ?? ""
@@ -387,4 +385,12 @@ final class PageWindow: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
 		}
 		return candidate
 	}
+}
+
+/// Hands a link the window does not show to its default app. A smoke run only logs it, so
+/// checking an outside link leaves no dialog behind for a scheme no app opens.
+@MainActor
+func openExternally(_ url: URL) {
+	Log.write("open externally: \(url.absoluteString)")
+	if smokeScript == nil { NSWorkspace.shared.open(url) }
 }
