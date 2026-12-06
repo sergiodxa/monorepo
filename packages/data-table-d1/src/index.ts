@@ -180,8 +180,8 @@ export function createD1DatabaseAdapter(db: D1Binding, options?: D1AdapterOption
 		async hasTable(table: TableRef, _transaction?: TransactionToken): Promise<boolean> {
 			let schema = table.schema ? quoteIdentifier(table.schema) + "." : "";
 			let sql =
-				"select 1 as exists from " + schema + "sqlite_master where type = ? and name = ? limit 1";
-			let result = await db.prepare(sql).bind("table", table.name).all<{ exists?: number }>();
+				"select 1 as found from " + schema + "sqlite_master where type = ? and name = ? limit 1";
+			let result = await db.prepare(sql).bind("table", table.name).all<{ found?: number }>();
 
 			return Boolean(result.results?.[0]);
 		},

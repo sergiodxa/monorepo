@@ -79,6 +79,13 @@ describe("createD1DatabaseAdapter", () => {
 		});
 	});
 
+	test("hasTable finds a table the schema created and misses one it did not", async () => {
+		let { adapter } = await setup();
+
+		expect(await adapter.hasTable({ name: "users" })).toBe(true);
+		expect(await adapter.hasTable({ name: "missing" })).toBe(false);
+	});
+
 	test("does not advertise savepoint support", () => {
 		expect(createD1DatabaseAdapter(env.DB).capabilities.savepoints).toBe(false);
 	});
