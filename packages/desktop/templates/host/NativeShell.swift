@@ -1,13 +1,15 @@
 /**
  * The `shell` module: hands URLs and files to the apps macOS assigns them, reveals files
  * in Finder, moves them to the Trash, shows the share picker and plays the alert sound.
- * `file:` URLs go through `openPath`, so a URL from page content never opens a local file.
+ * `file:` URLs go through `openPath`, and `openPath` launches apps and scripts only when
+ * the caller allows it, so a path or URL from page content never runs local code.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
 import Cocoa
+import UniformTypeIdentifiers
 
 final class ShellModule: NativeModule {
 	let name = "shell"
@@ -21,12 +23,19 @@ final class ShellModule: NativeModule {
 			guard scheme.lowercased() != "file" else {
 				return reply(.invalid("openExternal refuses file: URLs; use openPath."))
 			}
+			guard NSWorkspace.shared.urlForApplication(toOpen: url) != nil else {
+				return reply(.error(code: "not-found", message: "No app opens \(scheme): URLs."))
+			}
 			reply(open(url))
 		case "openPath":
 			guard let path = args.string("path") else { return reply(.invalid("openPath needs a path.")) }
 			let url = expandedFileURL(path)
 			guard FileManager.default.fileExists(atPath: url.path) else {
 				return reply(.error(code: "not-found", message: "Nothing exists at \(url.path)."))
+			}
+			guard args.bool("allowApps") == true || !launches(url) else {
+				return reply(
+					.error(code: "denied", message: "\(url.path) is an app or script; pass allowApps to open it."))
 			}
 			reply(open(url))
 		case "showInFinder":
@@ -59,8 +68,11 @@ final class ShellModule: NativeModule {
 		var items: [Any] = []
 		if let text = content.string("text") { items.append(text) }
 		if let text = content.string("url") {
-			guard let url = URL(string: text), url.scheme != nil else {
+			guard let url = URL(string: text), let scheme = url.scheme, !scheme.isEmpty else {
 				return reply(.invalid("share needs an absolute url."))
+			}
+			guard scheme.lowercased() != "file" else {
+				return reply(.invalid("share refuses file: URLs; pass files in paths."))
 			}
 			items.append(url)
 		}
@@ -88,6 +100,24 @@ final class ShellModule: NativeModule {
 		page.window.makeKeyAndOrderFront(nil)
 		picker.show(relativeTo: NSRect(x: x, y: y, width: 1, height: 1), of: view, preferredEdge: .minY)
 	}
+
+	/// Whether opening `url` runs code: an app, an executable, a script, an installer, an
+	/// Automator workflow or a location file that opens another URL.
+	private func launches(_ url: URL) -> Bool {
+		let keys: Set<URLResourceKey> = [.contentTypeKey, .isExecutableKey, .isDirectoryKey]
+		guard let values = try? url.resourceValues(forKeys: keys) else { return true }
+		if values.isDirectory != true && values.isExecutable == true { return true }
+		if Self.launchingExtensions.contains(url.pathExtension.lowercased()) { return true }
+		guard let type = values.contentType else { return false }
+		return [UTType.application, .applicationBundle, .executable, .script, .shellScript]
+			.contains { type.conforms(to: $0) }
+	}
+
+	/// Extensions macOS opens by running something, whatever type their file reports.
+	private static let launchingExtensions: Set<String> = [
+		"command", "tool", "terminal", "workflow", "action", "scpt", "scptd", "applescript",
+		"pkg", "mpkg", "prefpane", "jar", "webloc", "inetloc", "fileloc",
+	]
 
 	private func open(_ url: URL) -> NativeReply {
 		NSWorkspace.shared.open(url)

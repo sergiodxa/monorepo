@@ -38,16 +38,40 @@ describe("shell", () => {
 		STUB.native = native;
 		await shell.openPath("~/a.txt");
 		await shell.showInFinder(["~/a.txt", "~/b.txt"]);
+		await shell.showInFinder("~/a.txt");
 		let trashed = await shell.trash("~/a.txt");
 		await shell.beep();
 
 		expect(native.calls.map((message) => [message.method, message.args])).toEqual([
 			["openPath", { path: "~/a.txt" }],
 			["showInFinder", { paths: ["~/a.txt", "~/b.txt"] }],
+			["showInFinder", { paths: ["~/a.txt"] }],
 			["trash", { path: "~/a.txt" }],
 			["beep", {}],
 		]);
 		expect(isSuccess(trashed) && trashed.data).toBe("/Users/me/.Trash/a.txt");
+	});
+
+	test("sends allowApps so the host opens an app only when asked", async () => {
+		let native = stubNative({ "shell.openPath": {} });
+		STUB.native = native;
+		await shell.openPath("/Applications/Notes.app", { allowApps: true });
+
+		expect(native.calls[0]?.args).toEqual({ path: "/Applications/Notes.app", allowApps: true });
+	});
+
+	test("answers an app opened without allowApps as denied", async () => {
+		STUB.native = stubNative({ "shell.openPath": { error: { code: "denied" } } });
+		let result = await shell.openPath("~/Downloads/install.command");
+
+		expect(isFailure(result) && result.error.code).toBe("denied");
+	});
+
+	test("answers a URL scheme no app handles as not-found", async () => {
+		STUB.native = stubNative({ "shell.openExternal": { error: { code: "not-found" } } });
+		let result = await shell.openExternal("nothing-handles-this://x");
+
+		expect(isFailure(result) && result.error.code).toBe("not-found");
 	});
 
 	test("answers a refused file URL as invalid", async () => {

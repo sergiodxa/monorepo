@@ -1,8 +1,8 @@
 /**
  * Hands URLs and files to the apps macOS assigns them, reveals files in Finder, moves them
  * to the Trash, shares through the share picker and plays the alert sound. Paths may start
- * with `~`. Failures: `not-found` for a missing file, `denied`, `invalid` for a malformed
- * argument, `failed` otherwise.
+ * with `~`. Failures: `not-found` for a missing file or no app for a URL, `denied`, `invalid`
+ * for a malformed argument, `failed` otherwise.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -15,22 +15,41 @@ import type { NativeError } from "./call.js";
 import { call } from "./call.js";
 
 /**
- * Opens `url` in the app registered for its scheme (the browser, Mail, FaceTime…). A
- * `file:` URL fails with `invalid`, so a link from page content never opens a local file;
- * use `openPath` for files.
+ * Opens `url` in the app registered for its scheme (the browser, Mail, FaceTime…), failing
+ * with `not-found` when no app handles the scheme. A `file:` URL fails with `invalid`, so a
+ * link from page content never opens a local file; use `openPath` for files.
  */
 export async function openExternal(url: string | URL): Promise<Result<void, NativeError>> {
 	return call("shell", "openExternal", { url: String(url) });
 }
 
-/** Opens the file or folder at `path` in its default app. */
-export async function openPath(path: string): Promise<Result<void, NativeError>> {
-	return call("shell", "openPath", { path });
+/** How `openPath()` opens a file. */
+export interface OpenPathOptions {
+	/**
+	 * Opens apps, executables, scripts, installers, Automator workflows and location files,
+	 * which run code when opened and otherwise fail with `denied`.
+	 * @default false
+	 */
+	allowApps?: boolean;
 }
 
-/** Opens Finder with `paths` selected. */
-export async function showInFinder(paths: string[]): Promise<Result<void, NativeError>> {
-	return call("shell", "showInFinder", { paths });
+/**
+ * Opens the file or folder at `path` in its default app. A path that would run code fails
+ * with `denied` unless `allowApps` is set, so a path from page content never launches anything.
+ *
+ * @example await shell.openPath("~/Documents/plan.pdf");
+ * @example await shell.openPath("/Applications/Notes.app", { allowApps: true });
+ */
+export async function openPath(
+	path: string,
+	options: OpenPathOptions = {},
+): Promise<Result<void, NativeError>> {
+	return call("shell", "openPath", { path, ...options });
+}
+
+/** Opens Finder with `paths` selected; one path or several in the same folder. */
+export async function showInFinder(paths: string | string[]): Promise<Result<void, NativeError>> {
+	return call("shell", "showInFinder", { paths: typeof paths === "string" ? [paths] : paths });
 }
 
 /** Moves `path` to the Trash and answers where it now is, so it can be put back. */
@@ -46,7 +65,7 @@ export async function beep(): Promise<Result<void, NativeError>> {
 /** What `share()` offers to the sharing services; at least one field is required. */
 export interface ShareContent {
 	text?: string;
-	/** An absolute URL. */
+	/** An absolute URL; `file:` URLs fail with `invalid`, so files go in `paths`. */
 	url?: string | URL;
 	/** Files to share; each must exist. */
 	paths?: string[];
