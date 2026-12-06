@@ -1,6 +1,6 @@
 /**
- * Tests for the spotlight wrappers: the items, ids and domain each call sends, and how
- * a refused item maps.
+ * Tests for the spotlight wrappers: what each index call sends for its domain, how items
+ * encode their thumbnail, date and expiry, and how a refused item maps.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -21,37 +21,84 @@ const STUB: { native?: NativeStub } = {};
 afterEach(() => STUB.native?.restore());
 
 describe("spotlight", () => {
-	test("index sends every item", async () => {
-		let native = stubNative({ "spotlight.index": {} });
+	test("set sends the domain and every item, encoding thumbnail and date", async () => {
+		let native = stubNative({ "spotlight.set": {} });
 		STUB.native = native;
-		let items: spotlight.SpotlightItem[] = [
-			{ id: "1", title: "Groceries", description: "Milk", path: "/notes/1", domain: "notes" },
-			{ id: "2", title: "Ideas", keywords: ["app"], path: "/notes/2" },
-		];
-		let result = await spotlight.index(items);
+		let search = spotlight.createIndex({ domain: "notes" });
+		let result = await search.set([
+			{
+				id: "1",
+				title: "Groceries",
+				description: "Milk",
+				keywords: ["food"],
+				path: "/notes/1",
+				thumbnail: new Uint8Array([1, 2, 3]),
+				modifiedAt: new Date("2026-12-06T10:00:00.000Z"),
+			},
+			{ id: "2", title: "Ideas", path: "/notes/2" },
+		]);
 
 		expect(isSuccess(result)).toBe(true);
-		expect(native.calls).toEqual([{ module: "spotlight", method: "index", args: { items } }]);
+		expect(native.calls).toEqual([
+			{
+				module: "spotlight",
+				method: "set",
+				args: {
+					domain: "notes",
+					items: [
+						{
+							id: "1",
+							title: "Groceries",
+							description: "Milk",
+							keywords: ["food"],
+							path: "/notes/1",
+							thumbnail: "AQID",
+							modifiedAt: "2026-12-06T10:00:00.000Z",
+						},
+						{ id: "2", title: "Ideas", path: "/notes/2" },
+					],
+				},
+			},
+		]);
 	});
 
-	test("index maps an item without a path to invalid", async () => {
-		STUB.native = stubNative({ "spotlight.index": { error: { code: "invalid" } } });
-		let result = await spotlight.index([{ id: "1", title: "x", path: "notes" }]);
+	test("expires sends the duration in milliseconds with set and replace", async () => {
+		let native = stubNative({ "spotlight.set": {}, "spotlight.replace": {} });
+		STUB.native = native;
+		let search = spotlight.createIndex({ domain: "notes", expires: "2 days" });
+		await search.set([]);
+		await search.replace([]);
+
+		expect(native.calls.map(({ args }) => args.expiresIn)).toEqual([172_800_000, 172_800_000]);
+	});
+
+	test("set maps an item with a protocol-relative path to invalid", async () => {
+		STUB.native = stubNative({ "spotlight.set": { error: { code: "invalid" } } });
+		let result = await spotlight
+			.createIndex({ domain: "notes" })
+			.set([{ id: "1", title: "x", path: "//evil.example/x" }]);
 
 		expect(isFailure(result) && result.error.code).toBe("invalid");
 	});
 
-	test("remove sends ids, and removeAll a domain only when given", async () => {
-		let native = stubNative({ "spotlight.remove": {}, "spotlight.removeAll": {} });
+	test("delete, replace and clear act on the index's domain, and clear() on all", async () => {
+		let native = stubNative({
+			"spotlight.delete": {},
+			"spotlight.replace": {},
+			"spotlight.clear": {},
+		});
 		STUB.native = native;
-		await spotlight.remove(["1", "2"]);
-		await spotlight.removeAll("notes");
-		await spotlight.removeAll();
+		let search = spotlight.createIndex({ domain: "notes" });
+		await search.delete(["1", "2"]);
+		await search.replace([{ id: "3", title: "New", path: "/notes/3" }]);
+		await search.clear();
+		await spotlight.clear();
 
 		expect(native.calls.map(({ method, args }) => [method, args])).toEqual([
-			["remove", { ids: ["1", "2"] }],
-			["removeAll", { domain: "notes" }],
-			["removeAll", {}],
+			["delete", { domain: "notes", ids: ["1", "2"] }],
+			["replace", { domain: "notes", items: [{ id: "3", title: "New", path: "/notes/3" }] }],
+			["clear", { domain: "notes" }],
+			["clear", {}],
 		]);
 	});
 });
