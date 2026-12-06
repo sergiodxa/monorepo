@@ -132,6 +132,13 @@ type AppEntries = IntentTypes extends { context: IntentContext<unknown, infer En
 	? Entries
 	: [];
 
+/** A catalog `define()` answers: every intent named after its key. */
+export type IntentCatalog<
+	Specs extends Record<string, IntentDefinition> = Record<string, IntentDefinition>,
+> = {
+	[Name in keyof Specs & string]: Specs[Name] & { name: Name };
+};
+
 /** A handler bound to one intent, with the middleware it runs after the runner's. */
 export interface Intent<Definition extends IntentDefinition = IntentDefinition> {
 	definition: Definition;
@@ -145,15 +152,17 @@ type IntentHandler<Definition, Middleware extends readonly AnyIntentMiddleware[]
 ) => IntentReturn | Promise<IntentReturn>;
 
 /**
- * Keeps a catalog of intents with their literal types, so handlers read typed parameters.
- * The same object is the app config's `intents`, which builds the Shortcuts actions.
+ * Names every intent after its key and keeps its literal types, so handlers read typed
+ * parameters; the same object is the app config's `intents`, which builds the Shortcuts actions.
  *
  * @example export default intents.define({ addNote: { title: "Add Note", parameters: { text: { title: "Text", type: "string" } } } });
  */
-export function define<const Catalog extends Record<string, IntentDefinition>>(
-	catalog: Catalog,
-): Catalog {
-	return catalog;
+export function define<const Specs extends Record<string, IntentDefinition>>(
+	specs: Specs,
+): IntentCatalog<Specs> {
+	let catalog: Record<string, IntentDefinition & { name: string }> = {};
+	for (let [name, spec] of Object.entries(specs)) catalog[name] = { ...spec, name };
+	return catalog as IntentCatalog<Specs>;
 }
 
 /**
@@ -188,38 +197,40 @@ export interface IntentsOptions<Middleware extends readonly AnyIntentMiddleware[
 
 /** Options for {@link IntentRunner.listen} and {@link IntentRunner.invoke}. */
 export interface IntentRunOptions {
-	/** Stops listening, or aborts an invoked run, when it aborts. */
+	/** Stops listening and aborts the runs in flight, or aborts an invoked run, when it aborts. */
 	signal?: AbortSignal;
 }
 
 /** Answers the runs of one catalog's intents. */
 export interface IntentRunner<
-	Catalog extends Record<string, IntentDefinition>,
+	Catalog extends IntentCatalog,
 	Entries extends ContextEntries,
+	Mapped extends string = never,
 > {
 	/** Carries the runner's context type to {@link IntentRunnerContext}. */
 	readonly [PUBLISHES]?: Entries;
-	/** Answers runs of `definition`, a member of the catalog, with `intent`; a later map replaces it. */
-	map<Definition extends Catalog[keyof Catalog]>(
-		definition: Definition,
-		intent: Intent<Definition>,
-	): IntentRunner<Catalog, Entries>;
+	/** Answers runs of `definition` with `intent`; mapping an intent twice is a type error. */
+	map<Name extends Exclude<keyof Catalog & string, Mapped>>(
+		definition: Catalog[Name] & { name: Name },
+		intent: Intent<Catalog[Name]>,
+	): IntentRunner<Catalog, Entries, Mapped | Name>;
 	/**
-	 * Answers every `intent` event until `signal` aborts. A run of an intent nothing is mapped
-	 * to fails right away, and other `on("intent")` listeners still see every run.
+	 * Answers every `intent` event until `signal` aborts, which also aborts the runs in flight
+	 * and sends them no reply. A run of an intent nothing is mapped to fails right away.
 	 */
 	listen(options?: IntentRunOptions): void;
 	/** Runs `definition` with `params` the way a Shortcuts run would, for tests and the app itself. */
-	invoke<Definition extends Catalog[keyof Catalog]>(
-		definition: Definition,
-		params: IntentParams<Definition>,
+	invoke<Name extends keyof Catalog & string>(
+		definition: Catalog[Name] & { name: Name },
+		params: IntentParams<Catalog[Name]>,
 		options?: IntentRunOptions,
 	): Promise<IntentOutcome>;
 }
 
 /** The context a runner's handlers receive, for {@link IntentTypes}. */
 export type IntentRunnerContext<Runner> =
-	Runner extends IntentRunner<Record<string, IntentDefinition>, infer Entries>
+	// oxlint-disable-next-line typescript/no-explicit-any -- any catalog and mapped set
+	Runner extends IntentRunner<any, infer Entries, any>
 		? IntentContext<Record<string, IntentValue>, Entries>
 		: never;
 
@@ -229,19 +240,14 @@ export type IntentRunnerContext<Runner> =
  * @example export const intentRunner = intents.createIntents(intentset, { middleware: [openNotes()] }).map(intentset.addNote, addNote);
  */
 export function createIntents<
-	const Catalog extends Record<string, IntentDefinition>,
+	Catalog extends IntentCatalog,
 	const Middleware extends readonly AnyIntentMiddleware[] = [],
 >(
-	catalog: Catalog,
+	_catalog: Catalog,
 	options: IntentsOptions<Middleware> = {},
 ): IntentRunner<Catalog, Published<Middleware>> {
 	let shared = options.middleware ?? [];
 	let handlers = new Map<string, Intent>();
-
-	/** The catalog key of `definition`, found by identity. */
-	function keyOf(definition: IntentDefinition): string | undefined {
-		return Object.keys(catalog).find((key) => catalog[key] === definition);
-	}
 
 	/** Runs the middleware chain and the handler mapped to `name`. */
 	async function run(
@@ -262,10 +268,9 @@ export function createIntents<
 		return isFailure(outcome) ? outcome : outcome.data;
 	}
 
-	let runner: IntentRunner<Catalog, Published<Middleware>> = {
+	let runner: IntentRunner<Catalog, Published<Middleware>, string> = {
 		map(definition, intent) {
-			let key = keyOf(definition);
-			if (key !== undefined) handlers.set(key, intent as unknown as Intent);
+			handlers.set(definition.name, intent as unknown as Intent);
 			return runner;
 		},
 		listen({ signal } = {}) {
@@ -273,20 +278,19 @@ export function createIntents<
 				"intent",
 				(request) => {
 					let deadline = AbortSignal.timeout(Math.max(0, request.deadline - Date.now()));
-					void run(request.intent, request.parameters, deadline).then(async (outcome) =>
-						answer(request.id, outcome),
-					);
+					let aborts = signal ? AbortSignal.any([deadline, signal]) : deadline;
+					void run(request.intent, request.parameters, aborts).then(async (outcome) => {
+						if (!aborts.aborted) await answer(request.id, outcome);
+					});
 				},
 				{ signal },
 			);
 		},
 		async invoke(definition, params, { signal = new AbortController().signal } = {}) {
-			let key = keyOf(definition);
-			if (key === undefined) return failure(new Error("The intent is not in this catalog."));
-			return run(key, params as Record<string, IntentValue>, signal);
+			return run(definition.name, params as Record<string, IntentValue>, signal);
 		},
 	};
-	return runner;
+	return runner as IntentRunner<Catalog, Published<Middleware>>;
 }
 
 /** A fresh context for one run; values set on it live only for that run. */
@@ -321,7 +325,7 @@ function settle(returned: Result<IntentReturn, Error>): IntentOutcome {
 	return success(value ?? undefined);
 }
 
-/** Sends `outcome` to the host as the run's reply; a run the host gave up on ignores it. */
+/** Sends `outcome` to the host as the run's reply. */
 async function answer(id: string, outcome: IntentOutcome): Promise<void> {
 	if (isFailure(outcome)) await call("intents", "reply", { id, error: outcome.error.message });
 	else if (outcome.data === undefined) await call("intents", "reply", { id });

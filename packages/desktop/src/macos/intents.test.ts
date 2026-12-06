@@ -69,6 +69,18 @@ describe("intents", () => {
 		define({ broken: { title: "Broken", symbol: "note.txt" } });
 	});
 
+	test("define names every intent after its key", () => {
+		expect(INTENTSET.countNotes.name).toBe("countNotes");
+		expectTypeOf(INTENTSET.addNote.name).toEqualTypeOf<"addNote">();
+	});
+
+	test("mapping an intent twice is a type error", () => {
+		let countNotes = createIntent(INTENTSET.countNotes, () => "None");
+		let runner = createIntents(INTENTSET).map(INTENTSET.countNotes, countNotes);
+		// @ts-expect-error countNotes is already mapped
+		runner.map(INTENTSET.countNotes, countNotes);
+	});
+
 	test("a catalog is the app config's intents", () => {
 		expectTypeOf(INTENTSET).toExtend<NonNullable<AppConfig["intents"]>>();
 	});
@@ -187,6 +199,26 @@ describe("intents", () => {
 		run("i-1", "addNote", { text: "Milk" }, 10);
 
 		await vi.waitFor(() => expect(aborted).toHaveBeenCalledOnce());
+	});
+
+	test("stopping the runner aborts the runs in flight and sends them no reply", async () => {
+		let native = stubNative({ "intents.reply": {} });
+		CLEANUP.push(native);
+		let started = Promise.withResolvers<AbortSignal>();
+		let addNote = createIntent(INTENTSET.addNote, async ({ signal }) => {
+			started.resolve(signal);
+			await new Promise((resolve) => signal.addEventListener("abort", resolve));
+			return "Added";
+		});
+		let controller = new AbortController();
+		createIntents(INTENTSET).map(INTENTSET.addNote, addNote).listen({ signal: controller.signal });
+		run("i-1", "addNote", { text: "Milk" });
+		let signal = await started.promise;
+		controller.abort();
+
+		expect(signal.aborted).toBe(true);
+		await new Promise((resolve) => setTimeout(resolve, 10));
+		expect(native.calls).toEqual([]);
 	});
 
 	test("other listeners still see every run", async () => {
