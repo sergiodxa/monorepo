@@ -69,7 +69,7 @@ without a round trip through a route.
 | `menu`, `shortcuts`                             | Enabling and retitling commands, the menu bar item, pop-up menus, global shortcuts |
 | `settings`                                      | The values of the declared settings                                                |
 | `dialogs`, `files`, `shell`                     | Panels and alerts, reading and writing files, Finder, the Trash, sharing           |
-| `quickLook`, `clipboard`                        | Previews, and text, HTML and images on the clipboard                               |
+| `quickLook`, `clipboard`                        | Previews, and text, HTML, images and files on the clipboard                        |
 | `notifications`, `dock`                         | Notifications with actions and replies; the badge, bounce and progress             |
 | `sound`, `speech`                               | System sounds, and reading text aloud                                              |
 | `sqlite`, `keychain`, `auth`                    | Databases, secrets, and Touch ID                                                   |
@@ -156,7 +156,7 @@ test("New Window opens the notes in another window", async () => {
 });
 
 test("a refused permission is a failure to branch on", async () => {
-	let native = stubNative({ "clipboard.writeText": { error: { code: "denied" } } });
+	let native = stubNative({ "clipboard.write": { error: { code: "denied" } } });
 
 	let copied = await clipboard.writeText("Milk");
 
