@@ -66,7 +66,7 @@ Tests run from the repository root: `vp test run --project macos`.
 
 - **macOS only.** The host is AppKit and WebKit.
 - **No client navigation.** Islands hydrate, and links and forms load whole documents, because WebKit allows client navigation on a custom scheme only for fragment changes.
-- **Widgets need a real signing identity.** The Recent notes widget builds and receives data, but macOS shows it only when the app is signed with an Apple-issued identity (`--sign`).
+- **Widgets need a real signing identity.** The Recent notes widget builds and receives data, but macOS shows it only when the app is signed with an Apple-issued identity, such as an Apple Development certificate (`bun run build --sign <identity>`).
 - **No Node, and no Cloudflare.** Anything the server bundle imports has to run in a browser.
 
 ## Cloudflare
