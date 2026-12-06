@@ -1,7 +1,8 @@
 /**
  * Hands URLs and files to the apps macOS assigns them, reveals files in Finder, moves them
- * to the Trash and plays the alert sound. Paths may start with `~`. Failures: `not-found`
- * for a missing file, `denied`, `invalid` for a malformed argument, `failed` otherwise.
+ * to the Trash, shares through the share picker and plays the alert sound. Paths may start
+ * with `~`. Failures: `not-found` for a missing file, `denied`, `invalid` for a malformed
+ * argument, `failed` otherwise.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -40,4 +41,38 @@ export async function trash(path: string): Promise<Result<string, NativeError>> 
 /** Plays the system alert sound. */
 export async function beep(): Promise<Result<void, NativeError>> {
 	return call("shell", "beep");
+}
+
+/** What `share()` offers to the sharing services; at least one field is required. */
+export interface ShareContent {
+	text?: string;
+	/** An absolute URL. */
+	url?: string | URL;
+	/** Files to share; each must exist. */
+	paths?: string[];
+}
+
+/** Where the share picker points, in CSS pixels from the page's top-left corner. */
+export interface ShareAnchor {
+	x?: number;
+	y?: number;
+}
+
+/** The service the user picked, by its title (such as `"Messages"`), or `null` when dismissed. */
+export interface ShareOutcome {
+	service: string | null;
+}
+
+/**
+ * Shows the macOS share picker over the calling page's window (the active one from the
+ * server), pointing at `anchor` or the page's center. Fails with `invalid` for empty or
+ * malformed content, `not-found` for a missing file, and `no-window` with no window open.
+ */
+export async function share(
+	content: ShareContent,
+	anchor: ShareAnchor = {},
+): Promise<Result<ShareOutcome, NativeError>> {
+	let { url, ...rest } = content;
+	let sent: Record<string, unknown> = url === undefined ? rest : { ...rest, url: String(url) };
+	return call<ShareOutcome>("shell", "share", { content: sent, anchor });
 }

@@ -1,7 +1,7 @@
 /**
  * The `shell` module: hands URLs and files to the apps macOS assigns them, reveals files
- * in Finder, moves them to the Trash and plays the alert sound. `file:` URLs go through
- * `openPath`, so a URL from page content never opens a local file by itself.
+ * in Finder, moves them to the Trash, shows the share picker and plays the alert sound.
+ * `file:` URLs go through `openPath`, so a URL from page content never opens a local file.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -45,9 +45,48 @@ final class ShellModule: NativeModule {
 		case "beep":
 			NSSound.beep()
 			reply(.done)
+		case "share":
+			share(args, reply)
 		default:
 			reply(.unknown(name, method))
 		}
+	}
+
+	/// Shows the share picker over the calling page's window, else the active one, at the
+	/// page point given (CSS pixels from the web view's top-left) or the web view's center.
+	private func share(_ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
+		let content = args.object("content") ?? [:]
+		var items: [Any] = []
+		if let text = content.string("text") { items.append(text) }
+		if let text = content.string("url") {
+			guard let url = URL(string: text), url.scheme != nil else {
+				return reply(.invalid("share needs an absolute url."))
+			}
+			items.append(url)
+		}
+		for path in content.strings("paths") ?? [] {
+			let url = expandedFileURL(path)
+			guard FileManager.default.fileExists(atPath: url.path) else {
+				return reply(.error(code: "not-found", message: "Nothing exists at \(url.path)."))
+			}
+			items.append(url)
+		}
+		guard !items.isEmpty else { return reply(.invalid("share needs text, a url or paths.")) }
+		guard let page = Host.shared.caller ?? Host.shared.activeWindow else {
+			return reply(.error(code: "no-window", message: "No window is open to share from."))
+		}
+		let view = page.webView
+		let anchor = args.object("anchor") ?? [:]
+		let x = anchor.number("x") ?? view.bounds.midX
+		let top = anchor.number("y") ?? view.bounds.height / 2
+		let y = view.isFlipped ? top : view.bounds.height - top
+		let picker = NSSharingServicePicker(items: items)
+		let delegate = SharePickerDelegate { service in
+			reply(.value(["service": service.map { $0 as Any } ?? NSNull()]))
+		}
+		picker.delegate = delegate
+		page.window.makeKeyAndOrderFront(nil)
+		picker.show(relativeTo: NSRect(x: x, y: y, width: 1, height: 1), of: view, preferredEdge: .minY)
 	}
 
 	private func open(_ url: URL) -> NativeReply {
@@ -67,5 +106,26 @@ final class ShellModule: NativeModule {
 		} catch {
 			return .error(code: "failed", message: error.localizedDescription)
 		}
+	}
+}
+
+/// Answers the share call once with the chosen service's title, or `nil` when dismissed,
+/// keeping itself alive until then because the picker holds its delegate weakly.
+final class SharePickerDelegate: NSObject, NSSharingServicePickerDelegate {
+	private static var pending: Set<SharePickerDelegate> = []
+	private let done: (String?) -> Void
+
+	init(_ done: @escaping (String?) -> Void) {
+		self.done = done
+		super.init()
+		Self.pending.insert(self)
+	}
+
+	func sharingServicePicker(
+		_ sharingServicePicker: NSSharingServicePicker,
+		didChoose service: NSSharingService?
+	) {
+		done(service?.title)
+		Self.pending.remove(self)
 	}
 }

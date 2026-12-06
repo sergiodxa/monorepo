@@ -14,13 +14,16 @@ import type { NativeStub } from "../test.js";
 import { stubNative } from "../test.js";
 
 import {
+	addRecentDocument,
 	appearance,
+	clearRecentDocuments,
 	focus,
 	hide,
 	info,
 	loginItem,
 	paths,
 	quit,
+	recentDocuments,
 	relaunch,
 	setAppearance,
 	setLoginItem,
@@ -111,5 +114,24 @@ describe("app", () => {
 		let result = await paths();
 
 		expect(isSuccess(result) && result.data.data).toContain("com.sdxc.macos");
+	});
+
+	test("recent documents are added, listed and cleared", async () => {
+		let native = stubNative({
+			"app.addRecentDocument": {},
+			"app.recentDocuments": { value: ["/Users/me/a.md"] },
+			"app.clearRecentDocuments": {},
+		});
+		STUBS.push(native);
+		await addRecentDocument("~/a.md");
+		let listed = await recentDocuments();
+		await clearRecentDocuments();
+
+		expect(isSuccess(listed) && listed.data).toEqual(["/Users/me/a.md"]);
+		expect(native.calls.map((message) => [message.method, message.args])).toEqual([
+			["addRecentDocument", { path: "~/a.md" }],
+			["recentDocuments", {}],
+			["clearRecentDocuments", {}],
+		]);
 	});
 });

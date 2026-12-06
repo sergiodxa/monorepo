@@ -31,6 +31,17 @@ export type UpdateCheck =
 	  };
 
 /**
+ * The progress `install()` reports as `update` events: `downloading` as bytes arrive
+ * (`total` is `null` when the server sends no length), `verifying` while the checksum and
+ * signature are checked, `ready` right before the relaunch, `failed` when it stops.
+ */
+export type UpdateProgress =
+	| { state: "downloading"; received: number; total: number | null }
+	| { state: "verifying" }
+	| { state: "ready" }
+	| { state: "failed"; message: string };
+
+/**
  * Reads the feed and reports whether it offers a newer build. Fails with `no-feed`
  * when the app declares no `updateFeed`, and `failed` when the feed cannot be read.
  */
@@ -39,11 +50,9 @@ export async function check(): Promise<Result<UpdateCheck, NativeError>> {
 }
 
 /**
- * Installs the feed's build and relaunches into it; on success the app quits right after
- * answering. Fails with `no-feed`, `no-update` when nothing newer is offered, `checksum`
- * when the download does not match the feed's `sha256`, `signature` when the new bundle
- * is unsigned, invalid, another app, or signed by another team than the running app's,
- * `denied` when the app's folder is not writable, and `failed` for anything else.
+ * Installs the feed's build and relaunches into it, emitting `update` events on the way;
+ * on success the app quits right after answering. Fails with `no-feed`, `no-update`,
+ * `checksum`, `signature` (unsigned, another app or another team), `denied` or `failed`.
  */
 export async function install(): Promise<Result<void, NativeError>> {
 	return call("updates", "install");

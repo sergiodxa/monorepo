@@ -1,7 +1,7 @@
 /**
  * The `app` native module: what the app is and where it keeps files, quitting,
  * relaunching, hiding and focusing it, its light or dark appearance, which persists
- * across launches, and whether it opens at login.
+ * across launches, whether it opens at login, and its recent documents.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -116,4 +116,22 @@ export async function setLoginItem(enabled: boolean): Promise<Result<LoginItem, 
 /** The folders the app reads and writes, its own data and caches folders created. */
 export async function paths(): Promise<Result<AppPaths, NativeError>> {
 	return call<AppPaths>("app", "paths");
+}
+
+/**
+ * Adds the file at `path` to the app's recent documents, shown by the `recent` menu role
+ * and the Dock menu. Fails with `not-found` when nothing exists there.
+ */
+export async function addRecentDocument(path: string): Promise<Result<void, NativeError>> {
+	return call("app", "addRecentDocument", { path });
+}
+
+/** The recent documents' paths, the most recent first. */
+export async function recentDocuments(): Promise<Result<string[], NativeError>> {
+	return call<string[]>("app", "recentDocuments");
+}
+
+/** Empties the recent documents, as the Open Recent menu's "Clear Menu" does. */
+export async function clearRecentDocuments(): Promise<Result<void, NativeError>> {
+	return call("app", "clearRecentDocuments");
 }

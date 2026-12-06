@@ -46,6 +46,7 @@ final class Host: NSObject, WKNavigationDelegate {
 			contentWorld: .page,
 			name: messageHandlerName
 		)
+		configuration.userContentController.addUserScript(ContextMenu.userScript())
 		return configuration
 	}
 
@@ -77,8 +78,8 @@ final class Host: NSObject, WKNavigationDelegate {
 
 	/// Opens a window on `path` and keeps it listed until it closes.
 	@discardableResult
-	func openWindow(path: String = "/", main: Bool = false) -> PageWindow {
-		let page = PageWindow(path: path, main: main || windows.isEmpty)
+	func openWindow(path: String = "/", main: Bool = false, style: WindowStyle = .configured) -> PageWindow {
+		let page = PageWindow(path: path, main: main || windows.isEmpty, style: style)
 		windows.append(page)
 		return page
 	}

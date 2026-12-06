@@ -1,7 +1,7 @@
 /**
  * The `menu` module: enables, checks and retitles a declared command's items in every
- * menu that shows it, and changes the menu bar item's title, symbol and visibility.
- * A command the config does not declare, or a missing menu bar item, is `not-found`.
+ * menu that shows it, changes the menu bar item, and pops up context menus over a page.
+ * A command, context menu or window that does not exist is `not-found`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -53,9 +53,55 @@ final class MenuModule: NativeModule {
 			guard let visible = args.bool("visible") else { return reply(.invalid("visible must be a boolean.")) }
 			item.isVisible = visible
 			reply(.done)
+		case "showContext":
+			guard let menuName = args.string("name") else { return reply(.invalid("name must be a string.")) }
+			guard let items = appConfig?.contextMenus?[menuName] else { return reply(missingContextMenu(menuName)) }
+			popUp(items, source: .contextMenu, context: args.string("context"), path: "Context \(menuName)", args, reply)
+		case "popup":
+			if let menuName = args.string("name") {
+				guard let items = appConfig?.contextMenus?[menuName] else { return reply(missingContextMenu(menuName)) }
+				popUp(items, source: .popup, context: nil, path: "Popup \(menuName)", args, reply)
+			} else {
+				guard let raw = args["items"] as? [Any],
+					let data = try? JSONSerialization.data(withJSONObject: raw),
+					let items = try? JSONDecoder().decode([MenuItemSpec].self, from: data)
+				else { return reply(.invalid("popup needs a context menu name or an array of menu items.")) }
+				popUp(items, source: .popup, context: nil, path: "Popup", args, reply)
+			}
 		default:
 			reply(.unknown(name, method))
 		}
+	}
+
+	/// Shows `items` over the window `args` names (else the calling page's, else the active
+	/// one) at its `x` and `y`, answering `{ command }` with the chosen id or `null`.
+	private func popUp(
+		_ items: [MenuItemSpec],
+		source: MenuSource,
+		context: String?,
+		path: String,
+		_ args: NativeArgs,
+		_ reply: @escaping (NativeReply) -> Void
+	) {
+		guard let x = args.number("x"), let y = args.number("y") else {
+			return reply(.invalid("x and y must be numbers."))
+		}
+		let page: PageWindow?
+		if let id = args.int("window") {
+			page = Host.shared.windows.first { $0.id == id }
+			guard page != nil else { return reply(.error(code: "not-found", message: "No window has id \(id).")) }
+		} else {
+			page = Host.shared.caller ?? Host.shared.activeWindow
+		}
+		guard let page else { return reply(.error(code: "not-found", message: "No window is open.")) }
+		let menu = Menus.transient(items, source: source, context: context, path: path)
+		ContextMenu.popUp(menu, x: x, y: y, in: page) { chosen in
+			reply(.value(["command": chosen.map { $0 as Any } ?? NSNull()]))
+		}
+	}
+
+	private func missingContextMenu(_ name: String) -> NativeReply {
+		.error(code: "not-found", message: "The app declares no context menu \(name).")
 	}
 
 	/// Runs `change` on the items of the command `args` names, after checking the

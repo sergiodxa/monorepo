@@ -17,6 +17,11 @@ export interface CommandSpec {
 	shortcut?: Shortcut;
 	/** A path the window opens instead of sending the command to the server. */
 	href?: string;
+	/**
+	 * Registers `shortcut` system-wide at launch, so it runs the command while another app
+	 * is in front; the event's `source` is `"global-shortcut"`.
+	 */
+	global?: boolean;
 }
 
 /** The standard items macOS already knows how to run. */
@@ -39,7 +44,11 @@ export type MenuRole =
 	| "toggleFullScreen"
 	| "reload"
 	| "back"
-	| "forward";
+	| "forward"
+	| "find"
+	| "findNext"
+	| "findPrevious"
+	| "recent";
 
 /** One entry of a menu. */
 export type MenuItemSpec =
@@ -121,12 +130,29 @@ export interface FileTypeSpec {
 	role?: "editor" | "viewer";
 }
 
-/** The main window's first size and limits. */
+/**
+ * How a window's title bar looks. `hiddenInset` runs the page under a transparent title
+ * bar with the traffic lights kept; `hidden` also drops the title text. Either leaves
+ * moving the window to the page's drag regions (`data-desktop-drag`).
+ */
+export type TitleBarStyle = "default" | "hiddenInset" | "hidden";
+
+/**
+ * The translucent material behind the page. The page shows it only where its own
+ * background is transparent.
+ */
+export type Vibrancy = "sidebar" | "window" | "under-window" | "hud";
+
+/** The main window's first size and limits, and the look of every window. */
 export interface WindowSpec {
 	width?: number;
 	height?: number;
 	minWidth?: number;
 	minHeight?: number;
+	/** Applies to every window; `windows.open` can pick another one. */
+	titleBar?: TitleBarStyle;
+	/** Applies to every window; `windows.open` can pick another one. */
+	vibrancy?: Vibrancy;
 }
 
 /** Everything about the app that macOS needs before the server runs. */
@@ -141,6 +167,11 @@ export interface AppConfig {
 	/** Menus added between the app menu and the Window menu, in order. */
 	menus?: MenuSpec[];
 	dockMenu?: MenuItemSpec[];
+	/**
+	 * Right-click menus by name. An element with `data-desktop-context-menu="<name>"` (or
+	 * inside one) shows that menu in place of WebKit's, and `menu.popup(name)` opens it.
+	 */
+	contextMenus?: Record<string, MenuItemSpec[]>;
 	statusItem?: StatusItemSpec;
 	settings?: Record<string, SettingSpec>;
 	widgets?: Record<string, WidgetSpec>;
@@ -174,9 +205,10 @@ export interface StatusItemDefinition extends Omit<StatusItemSpec, "items"> {
 /** What {@link defineApp} takes: the config, with every menu list and the settings written through builders. */
 export interface AppDefinition<Settings extends Record<string, SettingSpec>> extends Omit<
 	AppConfig,
-	"dockMenu" | "statusItem" | "settings"
+	"dockMenu" | "contextMenus" | "statusItem" | "settings"
 > {
 	dockMenu?: MenuItems;
+	contextMenus?: Record<string, MenuItems>;
 	statusItem?: StatusItemDefinition;
 	settings?: (setting: SettingBuilders) => Settings;
 }
@@ -208,13 +240,18 @@ export function defineApp<
 >(
 	definition: AppDefinition<Settings> | ((helpers: AppHelpers) => AppDefinition<Settings>),
 ): DefinedApp<Settings> {
-	let { dockMenu, statusItem, settings, ...config } =
+	let { dockMenu, contextMenus, statusItem, settings, ...config } =
 		typeof definition === "function" ? definition({ menu }) : definition;
 	let app: DefinedApp<Settings> = {
 		...config,
 		settings: settings?.(settingBuilders) ?? ({} as Settings),
 	};
 	if (dockMenu !== undefined) app.dockMenu = dockMenu(itemBuilders);
+	if (contextMenus !== undefined) {
+		app.contextMenus = Object.fromEntries(
+			Object.entries(contextMenus).map(([name, items]) => [name, items(itemBuilders)]),
+		);
+	}
 	if (statusItem !== undefined)
 		app.statusItem = { ...statusItem, items: statusItem.items(itemBuilders) };
 	return app;

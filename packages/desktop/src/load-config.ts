@@ -59,6 +59,10 @@ const MENU_ITEM: s.Schema<unknown, MenuItemSpec> = lazy(() =>
 					"reload",
 					"back",
 					"forward",
+					"find",
+					"findNext",
+					"findPrevious",
+					"recent",
 				]),
 				label: s.optional(s.string()),
 			},
@@ -131,6 +135,8 @@ export const APP_CONFIG: s.Schema<unknown, AppConfig> = s.object(
 					height: s.optional(s.number()),
 					minWidth: s.optional(s.number()),
 					minHeight: s.optional(s.number()),
+					titleBar: s.optional(s.enum_(["default", "hiddenInset", "hidden"])),
+					vibrancy: s.optional(s.enum_(["sidebar", "window", "under-window", "hud"])),
 				},
 				OPEN,
 			),
@@ -143,6 +149,7 @@ export const APP_CONFIG: s.Schema<unknown, AppConfig> = s.object(
 						label: s.string(),
 						shortcut: s.optional(s.string()),
 						href: s.optional(s.string()),
+						global: s.optional(s.boolean()),
 					},
 					OPEN,
 				),
@@ -150,6 +157,7 @@ export const APP_CONFIG: s.Schema<unknown, AppConfig> = s.object(
 		),
 		menus: s.optional(s.array(s.object({ label: s.string(), items: s.array(MENU_ITEM) }, OPEN))),
 		dockMenu: s.optional(s.array(MENU_ITEM)),
+		contextMenus: s.optional(s.record(s.string(), s.array(MENU_ITEM))),
 		statusItem: s.optional(
 			s.object(
 				{

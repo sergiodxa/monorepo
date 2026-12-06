@@ -1,13 +1,15 @@
 /**
- * The app's windows: open another window on an app path, and list, focus, close,
- * title, size or full-screen one by the id it got when it opened. Ids count up from
- * 1 and are never reused while the app runs, so a stale id fails with `not-found`.
+ * The app's windows: open another window on an app path, and list, focus, move, size,
+ * minimize, search, print or close one by the id it got when it opened. Ids count up
+ * from 1 and are never reused while the app runs, so a stale id fails with `not-found`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
 import type { Result } from "@sdxc/result";
+
+import type { TitleBarStyle, Vibrancy } from "../config.js";
 
 import type { NativeError } from "./call.js";
 
@@ -33,12 +35,49 @@ export interface OpenOptions {
 	height?: number;
 	/** A title kept over the page's `<title>`. */
 	title?: string;
+	/** The title bar style, in place of the config's `window.titleBar`. */
+	titleBar?: TitleBarStyle;
+	/** The material behind the page, in place of the config's `window.vibrancy`. */
+	vibrancy?: Vibrancy;
 }
 
 /** A content size in points. */
 export interface WindowSize {
 	width: number;
 	height: number;
+}
+
+/** A point on screen, in points from the primary display's top-left corner, y growing down. */
+export interface WindowPosition {
+	x: number;
+	y: number;
+}
+
+/** A window's frame, title bar included, in the same top-left screen space as the `screen` module. */
+export interface WindowBounds extends WindowPosition, WindowSize {}
+
+/** How `find()` searches the page. */
+export interface FindOptions {
+	/** Searches toward the start of the page. */
+	backwards?: boolean;
+	/** Tells upper and lower case apart. */
+	caseSensitive?: boolean;
+	/**
+	 * Continues from the other end once the search reaches one.
+	 * @default true
+	 */
+	wraps?: boolean;
+}
+
+/** What `find()` found. */
+export interface FindResult {
+	matchFound: boolean;
+}
+
+/** How `printToPDF()` lays out the pages. */
+export interface PDFOptions {
+	/** Prints pages wider than tall. */
+	landscape?: boolean;
 }
 
 /**
@@ -99,4 +138,87 @@ export async function setSize(id: number, size: WindowSize): Promise<Result<void
 /** Moves window `id` into full screen, or out of it. Fails with `not-found` for a closed window. */
 export async function toggleFullScreen(id: number): Promise<Result<void, NativeError>> {
 	return call("windows", "toggleFullScreen", { id });
+}
+
+/** Window `id`'s frame, title bar included. Fails with `not-found` for a closed window. */
+export async function bounds(id: number): Promise<Result<WindowBounds, NativeError>> {
+	return call<WindowBounds>("windows", "bounds", { id });
+}
+
+/**
+ * Moves and sizes window `id`'s frame; each field left out keeps its value. Fails with
+ * `invalid` for an empty change or a size that is not positive.
+ *
+ * @example await windows.setBounds(id, { x: 0, y: 25, width: 800 });
+ */
+export async function setBounds(
+	id: number,
+	change: Partial<WindowBounds>,
+): Promise<Result<void, NativeError>> {
+	return call("windows", "setBounds", { id, ...change });
+}
+
+/** Moves window `id`'s top-left corner to `position`, keeping its size. */
+export async function setPosition(
+	id: number,
+	position: WindowPosition,
+): Promise<Result<void, NativeError>> {
+	return call("windows", "setBounds", { id, x: position.x, y: position.y });
+}
+
+/** Centers window `id` on its screen, a little above the middle as macOS places windows. */
+export async function center(id: number): Promise<Result<void, NativeError>> {
+	return call("windows", "center", { id });
+}
+
+/** Minimizes window `id` into the Dock. */
+export async function minimize(id: number): Promise<Result<void, NativeError>> {
+	return call("windows", "minimize", { id });
+}
+
+/** Brings window `id` back from the Dock, leaving focus where it is; a window already out stays put. */
+export async function restore(id: number): Promise<Result<void, NativeError>> {
+	return call("windows", "restore", { id });
+}
+
+/** Keeps window `id` above other apps' windows while `on`, as a floating panel does. */
+export async function setAlwaysOnTop(id: number, on: boolean): Promise<Result<void, NativeError>> {
+	return call("windows", "setAlwaysOnTop", { id, on });
+}
+
+/**
+ * Finds the next match of `text` in window `id`'s page, selecting it and scrolling it into
+ * view; calling again with the same text moves to the following match. Fails with
+ * `invalid` for empty text.
+ *
+ * @example let found = await windows.find(id, "invoice", { caseSensitive: true });
+ */
+export async function find(
+	id: number,
+	text: string,
+	options: FindOptions = {},
+): Promise<Result<FindResult, NativeError>> {
+	return call<FindResult>("windows", "find", { id, text, ...options });
+}
+
+/**
+ * Shows the print panel as a sheet on window `id` and answers whether the page was
+ * printed, `false` when the user cancelled. Fails with `busy` while a sheet is open.
+ */
+export async function print(id: number): Promise<Result<boolean, NativeError>> {
+	return call<boolean>("windows", "print", { id });
+}
+
+/**
+ * Prints window `id`'s page to a PDF, paginated on the system's default paper size, and
+ * answers the file as base64. Fails with `busy` while a sheet is open, `failed` when
+ * WebKit produced no file.
+ *
+ * @example let pdf = await windows.printToPDF(id, { landscape: true });
+ */
+export async function printToPDF(
+	id: number,
+	options: PDFOptions = {},
+): Promise<Result<string, NativeError>> {
+	return call<string>("windows", "printToPDF", { id, ...options });
 }

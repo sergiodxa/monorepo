@@ -56,4 +56,28 @@ describe("shell", () => {
 
 		expect(isFailure(result) && result.error.code).toBe("invalid");
 	});
+
+	test("share sends the content with a URL object as its string and answers the service", async () => {
+		let native = stubNative({ "shell.share": { value: { service: "Messages" } } });
+		STUB.native = native;
+		let result = await shell.share(
+			{ text: "Look", url: new URL("https://sdxc.dev"), paths: ["~/a.txt"] },
+			{ x: 12, y: 40 },
+		);
+
+		expect(native.calls[0]?.args).toEqual({
+			content: { text: "Look", url: "https://sdxc.dev/", paths: ["~/a.txt"] },
+			anchor: { x: 12, y: 40 },
+		});
+		expect(isSuccess(result) && result.data).toEqual({ service: "Messages" });
+	});
+
+	test("share answers a dismissed picker as a null service", async () => {
+		let native = stubNative({ "shell.share": { value: { service: null } } });
+		STUB.native = native;
+		let result = await shell.share({ text: "Look" });
+
+		expect(native.calls[0]?.args).toEqual({ content: { text: "Look" }, anchor: {} });
+		expect(isSuccess(result) && result.data.service).toBeNull();
+	});
 });

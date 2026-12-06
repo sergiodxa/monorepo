@@ -7,13 +7,25 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { ThermalState } from "./power.js";
+import type { Display } from "./screen.js";
+import type { UpdateProgress } from "./updates.js";
+
 /** The `globalThis` function Swift calls with each event. */
 export const EVENT_GLOBAL = "__sdxcDesktopEvent";
 
 /** Every event Swift sends, by type, with what it carries. */
 export interface DesktopEvents {
-	/** A declared command ran, from a menu, the dock menu or the menu bar item. */
-	command: { command: string; source: "menu" | "dock" | "statusItem" | "shortcut" };
+	/**
+	 * A command ran, from a menu, the dock menu, the menu bar item, a page's context menu or
+	 * a global shortcut. `context` is the clicked element's `data-desktop-context`, so the
+	 * server knows which record a context menu was opened on.
+	 */
+	command: {
+		command: string;
+		source: "menu" | "dock" | "statusItem" | "shortcut" | "context-menu" | "global-shortcut";
+		context?: string;
+	};
 	/** A setting changed in the Settings window or through `settings.set`. */
 	setting: { key: string; value: unknown };
 	/** The app was asked to open a URL with one of its schemes. */
@@ -26,8 +38,26 @@ export interface DesktopEvents {
 	appearance: { dark: boolean };
 	/** The app became active or went to the background. */
 	activity: { active: boolean };
-	/** The machine is about to sleep or just woke. */
-	power: { state: "sleep" | "wake" };
+	/**
+	 * The Mac is about to sleep or woke, its screen locked or unlocked, it switched to
+	 * battery or a power adapter, or its thermal pressure changed to `thermal`.
+	 */
+	power:
+		| { state: "sleep" | "wake" | "lock" | "unlock" | "battery" | "ac" }
+		| { state: "thermal"; thermal: ThermalState };
+	/**
+	 * Window `id` gained or lost focus, closed, was minimized, entered full screen, or came
+	 * back from the Dock or full screen (`restore`). `resize` and `move` arrive once the
+	 * window holds still, at the end of a live resize or 250ms after the last change.
+	 */
+	window: {
+		id: number;
+		state: "focus" | "blur" | "close" | "resize" | "move" | "minimize" | "restore" | "fullscreen";
+	};
+	/** A display was connected, removed, rearranged or changed resolution. */
+	screen: { displays: Display[] };
+	/** How `updates.install()` is progressing. */
+	update: UpdateProgress;
 	/**
 	 * A download a page started ended. `path` is where it was saved in ~/Downloads,
 	 * or `null` when it failed before a file was chosen.

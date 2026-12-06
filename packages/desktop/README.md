@@ -105,27 +105,64 @@ let notify = await settings.get<boolean>("notify");
 if (isSuccess(notify) && notify.data) await notifications.show({ title: "Note saved" });
 ```
 
-| Module          | What it reaches                                                               |
-| --------------- | ----------------------------------------------------------------------------- |
-| `app`           | Info, folders, quit and relaunch, appearance, launch at login                 |
-| `auth`          | Touch ID, or the account password                                             |
-| `clipboard`     | Text, HTML and PNG images                                                     |
-| `dialogs`       | Open, save and message panels                                                 |
-| `dock`          | The badge, bouncing and a progress bar                                        |
-| `files`         | Reading, writing and listing files                                            |
-| `keychain`      | Generic passwords, under the bundle identifier unless you name a service      |
-| `menu`          | Enabling, checking and renaming commands, and the menu bar item's title       |
-| `notifications` | Permission, scheduled notifications with actions                              |
-| `settings`      | The declared settings; `typedSettings<typeof config>()` types keys and values |
-| `shell`         | Opening URLs and files, showing them in Finder, moving them to the Trash      |
-| `sqlite`        | SQLite databases in the app's data folder: queries, scripts, batches          |
-| `updates`       | Checking `updateFeed` and installing a signed update                          |
-| `widgets`       | The data each declared widget shows                                           |
-| `windows`       | Opening, listing, focusing, resizing and closing windows                      |
+| Module          | What it reaches                                                                 |
+| --------------- | ------------------------------------------------------------------------------- |
+| `app`           | Info, folders, quit and relaunch, appearance, launch at login, recent documents |
+| `auth`          | Touch ID, or the account password                                               |
+| `clipboard`     | Text, HTML and PNG images                                                       |
+| `dialogs`       | Open, save and message panels                                                   |
+| `dock`          | The badge, bouncing and a progress bar                                          |
+| `files`         | Reading, writing and listing files                                              |
+| `keychain`      | Generic passwords, under the bundle identifier unless you name a service        |
+| `menu`          | Enabling, checking and renaming commands, the menu bar item, pop-up menus       |
+| `notifications` | Permission, scheduled notifications with actions                                |
+| `power`         | Keeping the Mac awake, battery, thermal state, idle time and screen lock        |
+| `screen`        | Displays, their frames and scale, and the cursor position                       |
+| `settings`      | The declared settings; `typedSettings<typeof config>()` types keys and values   |
+| `shell`         | Opening URLs and files, Finder, the Trash and the share picker                  |
+| `shortcuts`     | Global shortcuts that work while another app is in front                        |
+| `sqlite`        | SQLite databases in the app's data folder: queries, scripts, batches            |
+| `updates`       | Checking `updateFeed` and installing a signed update, with progress events      |
+| `widgets`       | The data each declared widget shows                                             |
+| `windows`       | Opening, placing, minimizing and closing windows, find in page, print and PDF   |
 
-`on(type, listener)` hears what macOS sends: `command`, `setting`, `open-url`, `open-file`, `notification`, `download`, `appearance`, `activity` and `power`. Pages receive the same events as `desktop:<type>` DOM events.
+`on(type, listener)` hears what macOS sends: `command`, `setting`, `open-url`, `open-file`, `notification`, `download`, `appearance`, `activity`, `power` (sleep, wake, lock, battery, thermal), `screen`, `window` (focus, resize, close…) and `update`. Pages receive the same events as `desktop:<type>` DOM events.
 
 `@sdxc/desktop/test` answers calls in a test with `stubNative({ "dock.setBadge": { value: null } })` and delivers events with `sendEvent(type, detail)`.
+
+### Shape the window
+
+`window.titleBar` hides the title bar (`"hiddenInset"` keeps the traffic lights over the page, `"hidden"` also drops the title) and `window.vibrancy` puts a translucent material behind a page whose background is transparent; `windows.open` takes both per window. With a hidden title bar, mark what moves the window with `data-desktop-drag` or the inherited `--desktop-app-region: drag` (WebKit drops `-webkit-app-region`); links, buttons, fields and `data-desktop-no-drag` stay clickable.
+
+The `find`, `findNext` and `findPrevious` roles add the find bar to a menu, and the `recent` role adds Open Recent, filled from `app.addRecentDocument` and answered as an `open-file` event.
+
+### Context menus and global shortcuts
+
+`contextMenus` declares native right-click menus by name. A right-click inside an element with `data-desktop-context-menu="<name>"` shows that menu instead of WebKit's, and a command chosen from it reaches the server with the nearest `data-desktop-context` value:
+
+```ts
+export default defineApp(({ menu }) => ({
+	commands: {
+		"copy-note": { label: "Copy" },
+		capture: { label: "Quick Note", shortcut: "cmd+shift+space", global: true, href: "/" },
+	},
+	contextMenus: { note: (item) => [item.command("copy-note")] },
+}));
+```
+
+```tsx
+<li data-desktop-context-menu="note" data-desktop-context={String(note.id)}>
+	{note.body}
+</li>
+```
+
+```ts
+on("command", ({ command, source, context }) => {
+	/* source is "context-menu", context the id */
+});
+```
+
+A command with `global: true` keeps its shortcut while another app is in front; `shortcuts.register(shortcut, command)` adds one at runtime and fails with `taken` when another app holds it. `menu.popup(items, { x, y })` shows a menu from code and answers the chosen command.
 
 ### Store data in SQLite
 

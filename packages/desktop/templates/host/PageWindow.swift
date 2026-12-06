@@ -30,11 +30,14 @@ final class PageWindow: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
 	}
 	/// Where each running download is being written, and the URL it came from.
 	private var downloads: [ObjectIdentifier: (url: String, path: String?)] = [:]
+	/// The `resize` and `move` events waiting for the window to hold still.
+	private var settling: [String: DispatchWorkItem] = [:]
 
 	/// The key the main window's full-screen state is kept under between launches.
 	private var fullScreenKey: String { "\(appName) Window FullScreen" }
 
-	init(path: String, main: Bool) {
+	/// Opens on `path` with `style`'s title bar and background, the config's by default.
+	init(path: String, main: Bool, style: WindowStyle = .configured) {
 		self.path = path
 		self.main = main
 		id = PageWindow.nextID
@@ -43,7 +46,7 @@ final class PageWindow: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
 		webView = WKWebView(frame: .zero, configuration: Host.shared.pageConfiguration())
 		window = NSWindow(
 			contentRect: NSRect(x: 0, y: 0, width: spec?.width ?? 880, height: spec?.height ?? 640),
-			styleMask: [.titled, .closable, .miniaturizable, .resizable],
+			styleMask: style.styleMask,
 			backing: .buffered,
 			defer: false
 		)
@@ -56,14 +59,27 @@ final class PageWindow: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
 		window.isReleasedWhenClosed = false
 		window.backgroundColor = .windowBackgroundColor
 		window.delegate = self
+		style.apply(to: window)
 		if let minWidth = spec?.minWidth, let minHeight = spec?.minHeight {
 			window.contentMinSize = NSSize(width: minWidth, height: minHeight)
 		}
-		let container = NSView(frame: window.contentLayoutRect)
+		let contentSize = window.contentRect(forFrameRect: window.frame).size
+		let container = PageContainer(frame: NSRect(origin: .zero, size: contentSize), page: webView)
 		window.contentView = container
+		if let material = style.material {
+			let effect = NSVisualEffectView(frame: container.bounds)
+			effect.material = material
+			effect.blendingMode = .behindWindow
+			effect.state = .followsWindowActiveState
+			effect.autoresizingMask = [.width, .height]
+			container.addSubview(effect)
+			webView.setValue(false, forKey: "drawsBackground")
+			webView.underPageBackgroundColor = .clear
+		}
 		webView.frame = container.bounds
 		webView.autoresizingMask = [.width, .height]
 		container.addSubview(webView)
+		DragRegions.install(in: webView, for: window)
 		if main {
 			window.setFrameAutosaveName("\(appName) Window")
 			if !window.setFrameUsingName("\(appName) Window") { window.center() }
@@ -119,17 +135,73 @@ final class PageWindow: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
 		webView.loadHTMLString(html, baseURL: nil)
 	}
 
+	/// Sends the `window` event for this window in `state`.
+	private func emitState(_ state: String) {
+		Host.shared.emit("window", ["id": id, "state": state])
+	}
+
+	/// Sends `state` once the window has held still for 250ms, so a drag or a resize
+	/// reports where it ended instead of every step on the way.
+	private func emitSettled(_ state: String) {
+		settling[state]?.cancel()
+		let work = DispatchWorkItem { [weak self] in
+			MainActor.assumeIsolated {
+				guard let self else { return }
+				self.settling[state] = nil
+				self.emitState(state)
+			}
+		}
+		settling[state] = work
+		DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: work)
+	}
+
 	func windowWillClose(_ notification: Notification) {
+		settling.values.forEach { $0.cancel() }
+		settling = [:]
+		emitState("close")
 		Host.shared.windowClosed(self)
+	}
+
+	func windowDidBecomeKey(_ notification: Notification) {
+		emitState("focus")
+	}
+
+	func windowDidResignKey(_ notification: Notification) {
+		emitState("blur")
+	}
+
+	/// A live resize reports once, when the user lets go.
+	func windowDidResize(_ notification: Notification) {
+		if !window.inLiveResize { emitSettled("resize") }
+	}
+
+	func windowDidEndLiveResize(_ notification: Notification) {
+		settling.removeValue(forKey: "resize")?.cancel()
+		emitState("resize")
+	}
+
+	func windowDidMove(_ notification: Notification) {
+		emitSettled("move")
+	}
+
+	func windowDidMiniaturize(_ notification: Notification) {
+		emitState("minimize")
+	}
+
+	func windowDidDeminiaturize(_ notification: Notification) {
+		emitState("restore")
 	}
 
 	/// The main window reopens in full screen when it was left there.
 	func windowDidEnterFullScreen(_ notification: Notification) {
 		if main { UserDefaults.standard.set(true, forKey: fullScreenKey) }
+		emitState("fullscreen")
 	}
 
+	/// Leaving full screen reports `restore`, the window back to its own frame.
 	func windowDidExitFullScreen(_ notification: Notification) {
 		if main { UserDefaults.standard.set(false, forKey: fullScreenKey) }
+		emitState("restore")
 	}
 
 	func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {

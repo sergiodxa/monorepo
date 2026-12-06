@@ -10,8 +10,11 @@ import { afterEach, describe, expect, test } from "vitest";
 
 import type { NativeStub } from "../test.js";
 
-import { stubNative } from "../test.js";
+import { sendEvent, stubNative } from "../test.js";
 
+import type { DesktopEvents } from "./events.js";
+
+import { on } from "./events.js";
 import * as updates from "./updates.js";
 
 /** The stub each test installs, removed after it. */
@@ -47,5 +50,21 @@ describe("updates", () => {
 		let result = await updates.install();
 
 		expect(isFailure(result) && result.error.code).toBe("signature");
+	});
+
+	test("install progress reaches the update listeners", async () => {
+		let seen: DesktopEvents["update"][] = [];
+		let stop = on("update", (detail) => seen.push(detail));
+		sendEvent("update", { state: "downloading", received: 512, total: 2048 });
+		sendEvent("update", { state: "verifying" });
+		sendEvent("update", { state: "failed", message: "Offline" });
+		await Promise.resolve();
+		stop();
+
+		expect(seen).toEqual([
+			{ state: "downloading", received: 512, total: 2048 },
+			{ state: "verifying" },
+			{ state: "failed", message: "Offline" },
+		]);
 	});
 });

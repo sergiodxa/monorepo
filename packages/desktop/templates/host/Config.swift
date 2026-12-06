@@ -13,6 +13,8 @@ struct CommandSpec: Decodable {
 	let label: String
 	let shortcut: String?
 	let href: String?
+	/// Registers `shortcut` system-wide at launch.
+	let global: Bool?
 }
 
 /// One menu entry. `type` picks which other fields are set.
@@ -97,6 +99,10 @@ struct WindowSpec: Decodable {
 	let height: Double?
 	let minWidth: Double?
 	let minHeight: Double?
+	/// `default`, `hiddenInset` or `hidden`.
+	let titleBar: String?
+	/// `sidebar`, `window`, `under-window` or `hud`.
+	let vibrancy: String?
 }
 
 /// A JSON object keeps its keys in document order, which `[String: T]` loses; menus
@@ -131,6 +137,7 @@ struct AppConfig: Decodable {
 	let commands: Ordered<CommandSpec>?
 	let menus: [MenuSpec]?
 	let dockMenu: [MenuItemSpec]?
+	let contextMenus: [String: [MenuItemSpec]]?
 	let statusItem: StatusItemSpec?
 	let settings: Ordered<SettingSpec>?
 	let widgets: Ordered<WidgetSpec>?

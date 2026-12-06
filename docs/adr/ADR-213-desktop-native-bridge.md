@@ -57,6 +57,15 @@ Building it turned up three platform rules:
   `libsqlite3` in Swift, with one serial queue and one WAL connection per database file. TypeScript
   gets a D1-shaped database, so `remix/data-table` reuses the D1 driver's SQLite compiler unchanged.
   Statements commit one by one, as on D1; `batch` is the atomic path.
+- **Pages opt into native behavior with attributes.** A right-click inside
+  `data-desktop-context-menu="<name>"` shows a menu declared in `contextMenus`, carrying the
+  nearest `data-desktop-context` value on its `command` event, and `data-desktop-drag` (or the
+  inherited `--desktop-app-region: drag`) moves a window whose title bar is hidden. Each is a
+  script the host injects into page views, because WebKit on macOS drops `-webkit-app-region`
+  and offers no context-menu hook to a page.
+- **Global shortcuts use Carbon hot keys.** `RegisterEventHotKey` works without the
+  Accessibility permission an event tap needs, so a `global` command or `shortcuts.register`
+  costs the user no prompt, and a combination another app holds fails with `taken`.
 
 ## Consequences
 

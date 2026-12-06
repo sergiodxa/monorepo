@@ -84,6 +84,12 @@ enum MenuSource: String {
 	case menu
 	case dock
 	case statusItem
+	case contextMenu = "context-menu"
+	/// A `menu.popup` menu, whose chosen command answers the call instead of running.
+	case popup
+
+	/// Menus built for one showing, whose items stay out of `Menus.commandItems`.
+	var transient: Bool { self == .contextMenu || self == .popup }
 }
 
 /// The target of every item the host runs itself: commands, links, Settings and the
@@ -96,14 +102,23 @@ final class MenuTarget: NSObject, NSMenuItemValidation {
 	struct Command {
 		let id: String
 		let source: MenuSource
+		/// The `data-desktop-context` of the element a context menu was opened on.
+		var context: String? = nil
 	}
+
+	/// The command chosen from the last menu, read once a context menu or popup closes.
+	var chosenCommand: String?
 
 	@objc func runCommand(_ sender: NSMenuItem) {
 		guard let command = sender.representedObject as? Command else { return }
+		chosenCommand = command.id
+		if command.source == .popup { return }
 		if let href = appConfig?.commands?[command.id]?.href {
 			Host.shared.navigate(href)
 		} else {
-			Host.shared.emit("command", ["command": command.id, "source": command.source.rawValue])
+			var detail: [String: Any] = ["command": command.id, "source": command.source.rawValue]
+			if let context = command.context { detail["context"] = context }
+			Host.shared.emit("command", detail)
 		}
 	}
 
@@ -205,6 +220,17 @@ enum Menus {
 			menu.addItem(build(item, source: .dock, path: "Dock"))
 		}
 		dockMenu = menu
+		return menu
+	}
+
+	/// A menu built for one showing, from a context menu or `menu.popup`; its command items
+	/// carry `context` into the `command` event and take the retitles and checkmarks the
+	/// `menu` module applied to the command elsewhere.
+	static func transient(_ items: [MenuItemSpec], source: MenuSource, context: String?, path: String) -> NSMenu {
+		let menu = NSMenu(title: path)
+		for item in items {
+			menu.addItem(build(item, source: source, path: path, context: context))
+		}
 		return menu
 	}
 
@@ -315,7 +341,12 @@ enum Menus {
 	}
 
 	/// One config entry as a menu item; commands are registered under their id.
-	private static func build(_ spec: MenuItemSpec, source: MenuSource, path: String) -> NSMenuItem {
+	private static func build(
+		_ spec: MenuItemSpec,
+		source: MenuSource,
+		path: String,
+		context: String? = nil
+	) -> NSMenuItem {
 		switch spec.type {
 		case "command":
 			guard let id = spec.command, let command = appConfig?.commands?[id] else {
@@ -324,9 +355,14 @@ enum Menus {
 			}
 			let item = NSMenuItem(title: command.label, action: #selector(MenuTarget.runCommand(_:)), keyEquivalent: "")
 			item.target = MenuTarget.shared
-			item.representedObject = MenuTarget.Command(id: id, source: source)
+			item.representedObject = MenuTarget.Command(id: id, source: source, context: context)
 			if source == .menu { apply(command.shortcut, to: item) }
-			commandItems[id, default: []].append(item)
+			if !source.transient {
+				commandItems[id, default: []].append(item)
+			} else if let shown = commandItems[id]?.first {
+				item.title = shown.title
+				item.state = shown.state
+			}
 			trace("menu \(path) > \(command.label) {\(id)}\(shortcutTrace(source == .menu ? command.shortcut : nil))")
 			return item
 		case "link":
@@ -350,7 +386,7 @@ enum Menus {
 			let submenu = NSMenu(title: label)
 			trace("menu \(path) > \(label)")
 			for child in spec.items ?? [] {
-				submenu.addItem(build(child, source: source, path: "\(path) > \(label)"))
+				submenu.addItem(build(child, source: source, path: "\(path) > \(label)", context: context))
 			}
 			item.submenu = submenu
 			return item
@@ -360,14 +396,24 @@ enum Menus {
 		}
 	}
 
+	/// The find roles' `NSTextFinder` actions, carried in the item's tag, which is how
+	/// `performTextFinderAction(_:)` learns which step to run.
+	private static let findActions: [String: NSTextFinder.Action] = [
+		"find": .showFindInterface,
+		"findNext": .nextMatch,
+		"findPrevious": .previousMatch,
+	]
+
 	/// The item for a standard role, titled for the app, with its usual shortcut.
 	private static func role(_ role: String, in path: String) -> NSMenuItem {
+		if role == "recent" { return RecentMenu.item() }
 		guard let spec = roleSpec(role) else {
 			Log.write("menu \(path): unknown role \(role)")
 			return disabledItem(role)
 		}
 		let item = NSMenuItem(title: spec.title, action: spec.action, keyEquivalent: "")
 		item.target = spec.target
+		item.tag = findActions[role]?.rawValue ?? 0
 		apply(spec.shortcut, to: item)
 		trace("menu \(path) > \(spec.title) (\(role))\(shortcutTrace(spec.shortcut))")
 		return item
@@ -447,6 +493,15 @@ enum Menus {
 			return RoleSpec(title: "Zoom In", action: #selector(MenuTarget.zoomIn(_:)), target: target, shortcut: "cmd+=")
 		case "zoomOut":
 			return RoleSpec(title: "Zoom Out", action: #selector(MenuTarget.zoomOut(_:)), target: target, shortcut: "cmd+-")
+		case "find", "findNext", "findPrevious":
+			let titles = ["find": "Find…", "findNext": "Find Next", "findPrevious": "Find Previous"]
+			let shortcuts = ["find": "cmd+f", "findNext": "cmd+g", "findPrevious": "cmd+shift+g"]
+			return RoleSpec(
+				title: titles[role] ?? role,
+				action: #selector(NSResponder.performTextFinderAction(_:)),
+				target: nil,
+				shortcut: shortcuts[role]
+			)
 		default:
 			return nil
 		}

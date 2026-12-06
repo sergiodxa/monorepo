@@ -54,6 +54,21 @@ final class AppModule: NativeModule {
 		case "loginItem": reply(.value(loginItem()))
 		case "setLoginItem": setLoginItem(args, reply)
 		case "paths": paths(reply)
+		case "addRecentDocument":
+			guard let path = args.string("path") else {
+				return reply(.invalid("addRecentDocument needs a path."))
+			}
+			let url = expandedFileURL(path)
+			guard FileManager.default.fileExists(atPath: url.path) else {
+				return reply(.error(code: "not-found", message: "Nothing exists at \(url.path)."))
+			}
+			NSDocumentController.shared.noteNewRecentDocumentURL(url)
+			reply(.done)
+		case "recentDocuments":
+			reply(.value(NSDocumentController.shared.recentDocumentURLs.map(\.path)))
+		case "clearRecentDocuments":
+			NSDocumentController.shared.clearRecentDocuments(nil)
+			reply(.done)
 		default: reply(.unknown(name, method))
 		}
 	}

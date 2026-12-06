@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 		NotificationsModule.install()
 		NSApp.mainMenu = Menus.main()
 		Menus.installStatusItem()
+		GlobalShortcuts.installDeclared()
 		let main = Host.shared.openWindow(main: true)
 		if let container = main.container {
 			Host.shared.startServer(in: container)
@@ -26,6 +27,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 		Smoke.startTimer()
 		DevReload.start()
 		observeSystem()
+		PowerModule.observe()
+		ScreenModule.observe()
 	}
 
 	/// An app with a menu bar item keeps running with no window open, like a utility.

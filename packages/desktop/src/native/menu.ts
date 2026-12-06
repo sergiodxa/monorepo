@@ -1,13 +1,16 @@
 /**
  * The app's menus at run time: enable, check or retitle a declared command in every menu
  * that shows it (menu bar, dock menu, menu bar item), and change the menu bar item's
- * title, SF Symbol and visibility. Menus themselves are declared in `defineApp()`.
+ * title, SF Symbol and visibility, and pop a menu up over a window. Menus themselves are
+ * declared in `defineApp()`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
 import type { Result } from "@sdxc/result";
+
+import type { MenuItemSpec } from "../config.js";
 
 import type { NativeError } from "./call.js";
 
@@ -59,4 +62,37 @@ export async function setStatusSymbol(symbol: string | null): Promise<Result<voi
 /** Hides or shows the menu bar item. Fails with `not-found` when the app declares no `statusItem`. */
 export async function setStatusVisible(visible: boolean): Promise<Result<void, NativeError>> {
 	return call("menu", "setStatusVisible", { visible });
+}
+
+/** Where `popup()` opens its menu. */
+export interface PopupOptions {
+	/** CSS pixels from the left edge of the window's page, as `MouseEvent.clientX` measures. */
+	x: number;
+	/** CSS pixels from the top edge of the window's page, as `MouseEvent.clientY` measures. */
+	y: number;
+	/** The window to open over; the calling page's window, else the active one, when omitted. */
+	window?: number;
+}
+
+/** What the person picked from a `popup()` menu. */
+export interface PopupChoice {
+	/** The chosen command's id, or `null` when the menu was dismissed or a link or role was chosen. */
+	command: string | null;
+}
+
+/**
+ * Pops up `items`, or the context menu the config declares under that name, at a point in
+ * a window and resolves once it closes. A chosen command resolves the promise and is left
+ * to the caller, so no `command` event is sent; links and roles run as usual. Fails with
+ * `not-found` for an undeclared menu name or window id.
+ *
+ * @example let chosen = await menu.popup("note", { x: event.clientX, y: event.clientY });
+ * @example await menu.popup([{ type: "command", command: "pin" }], { x: 10, y: 10, window: 2 });
+ */
+export async function popup(
+	items: MenuItemSpec[] | string,
+	options: PopupOptions,
+): Promise<Result<PopupChoice, NativeError>> {
+	let menu = typeof items === "string" ? { name: items } : { items };
+	return call<PopupChoice>("menu", "popup", { ...menu, ...options });
 }

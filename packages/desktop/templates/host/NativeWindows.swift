@@ -1,16 +1,23 @@
 /**
  * The `windows` module: opens more windows on app paths and lists, focuses, closes,
- * titles and sizes them by the stable id each window gets when it opens. A window
- * id that is no longer open answers `not-found`.
+ * titles, moves, sizes, prints and searches them by the stable id each window gets when
+ * it opens. A window id that is no longer open answers `not-found`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
 import Cocoa
+import WebKit
 
 final class WindowsModule: NativeModule {
 	let name = "windows"
+
+	/// Methods that act on one window, named by `id`.
+	private static let perWindow: Set<String> = [
+		"focus", "close", "setTitle", "setSize", "toggleFullScreen", "bounds", "setBounds", "center",
+		"minimize", "restore", "setAlwaysOnTop", "find", "print", "printToPDF",
+	]
 
 	func call(_ method: String, _ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
 		switch method {
@@ -20,23 +27,26 @@ final class WindowsModule: NativeModule {
 			reply(.value(Host.shared.windows.map(describe)))
 		case "current":
 			reply(.value((Host.shared.caller ?? Host.shared.activeWindow).map { NSNumber(value: $0.id) }))
-		case "focus", "close", "setTitle", "setSize", "toggleFullScreen":
+		case _ where Self.perWindow.contains(method):
 			guard let id = args.int("id") else { return reply(.invalid("\(method) needs a window id.")) }
 			guard let page = Host.shared.windows.first(where: { $0.id == id }) else {
 				return reply(.error(code: "not-found", message: "No window has id \(id)."))
 			}
-			reply(apply(method, to: page, args))
+			apply(method, to: page, args, reply)
 		default:
 			reply(.unknown(name, method))
 		}
 	}
 
-	/// Opens a window on `path`, sized and titled when asked, and answers its id.
+	/// Opens a window on `path`, sized, titled and styled when asked, and answers its id.
 	private func open(_ args: NativeArgs) -> NativeReply {
 		guard let path = args.string("path"), path.hasPrefix("/") else {
 			return .invalid("open needs a path starting with /.")
 		}
-		let page = Host.shared.openWindow(path: path)
+		var style = WindowStyle.configured
+		if let titleBar = args.string("titleBar") { style.titleBar = titleBar }
+		if let vibrancy = args.string("vibrancy") { style.vibrancy = vibrancy }
+		let page = Host.shared.openWindow(path: path, style: style)
 		if let width = args.number("width"), let height = args.number("height") {
 			page.setContentSize(width: width, height: height)
 		}
@@ -45,24 +55,140 @@ final class WindowsModule: NativeModule {
 		return .value(NSNumber(value: page.id))
 	}
 
-	private func apply(_ method: String, to page: PageWindow, _ args: NativeArgs) -> NativeReply {
+	private func apply(
+		_ method: String,
+		to page: PageWindow,
+		_ args: NativeArgs,
+		_ reply: @escaping (NativeReply) -> Void
+	) {
+		let window = page.window
 		switch method {
 		case "focus":
-			if page.window.isMiniaturized { page.window.deminiaturize(nil) }
-			page.window.makeKeyAndOrderFront(nil)
+			if window.isMiniaturized { window.deminiaturize(nil) }
+			window.makeKeyAndOrderFront(nil)
 			NSApp.activate()
 		case "close":
-			page.window.close()
+			window.close()
 		case "setTitle":
 			page.fixedTitle = args.string("title")
 		case "setSize":
 			guard let width = args.number("width"), let height = args.number("height"), width > 0, height > 0
-			else { return .invalid("setSize needs a positive width and height.") }
+			else { return reply(.invalid("setSize needs a positive width and height.")) }
 			page.setContentSize(width: width, height: height)
+		case "toggleFullScreen":
+			window.toggleFullScreen(nil)
+		case "bounds":
+			return reply(.value(Self.bounds(of: window)))
+		case "setBounds":
+			return reply(setBounds(window, args))
+		case "center":
+			window.center()
+		case "minimize":
+			window.miniaturize(nil)
+		case "restore":
+			if window.isMiniaturized { window.deminiaturize(nil) }
+		case "setAlwaysOnTop":
+			guard let on = args.bool("on") else { return reply(.invalid("setAlwaysOnTop needs on: true or false.")) }
+			window.level = on ? .floating : .normal
+		case "find":
+			return find(in: page, args, reply)
+		case "print":
+			return print(page, reply)
 		default:
-			page.window.toggleFullScreen(nil)
+			return printToPDF(page, args, reply)
 		}
+		reply(.done)
+	}
+
+	/// AppKit measures from the primary display's bottom-left corner; flipping against its
+	/// height gives the top-left space the `screen` module and the web use.
+	private static var primaryHeight: CGFloat {
+		NSScreen.screens.first?.frame.height ?? 0
+	}
+
+	/// The window's frame, title bar included, in top-left screen points.
+	private static func bounds(of window: NSWindow) -> [String: Any] {
+		let frame = window.frame
+		return [
+			"x": frame.minX,
+			"y": primaryHeight - frame.maxY,
+			"width": frame.width,
+			"height": frame.height,
+		]
+	}
+
+	/// Moves and sizes the frame; each of x, y, width and height left out keeps its value.
+	private func setBounds(_ window: NSWindow, _ args: NativeArgs) -> NativeReply {
+		let x = args.number("x"), y = args.number("y")
+		let width = args.number("width"), height = args.number("height")
+		guard x != nil || y != nil || width != nil || height != nil else {
+			return .invalid("setBounds needs x, y, width or height.")
+		}
+		if let width, width <= 0 { return .invalid("setBounds needs a positive width.") }
+		if let height, height <= 0 { return .invalid("setBounds needs a positive height.") }
+		let current = window.frame
+		let top = y.map { Self.primaryHeight - $0 } ?? current.maxY
+		let newHeight = height ?? current.height
+		let frame = NSRect(
+			x: x ?? current.minX,
+			y: top - newHeight,
+			width: width ?? current.width,
+			height: newHeight
+		)
+		window.setFrame(frame, display: true, animate: false)
 		return .done
+	}
+
+	/// Finds `text` in the page, selecting and scrolling to the match like Find Next does.
+	private func find(in page: PageWindow, _ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
+		guard let text = args.string("text"), !text.isEmpty else {
+			return reply(.invalid("find needs some text."))
+		}
+		let configuration = WKFindConfiguration()
+		configuration.backwards = args.bool("backwards") ?? false
+		configuration.caseSensitive = args.bool("caseSensitive") ?? false
+		configuration.wraps = args.bool("wraps") ?? true
+		page.webView.find(text, configuration: configuration) { result in
+			reply(.value(["matchFound": result.matchFound]))
+		}
+	}
+
+	/// Shows the print panel as a sheet and answers whether the page was printed.
+	private func print(_ page: PageWindow, _ reply: @escaping (NativeReply) -> Void) {
+		guard page.window.attachedSheet == nil else {
+			return reply(.error(code: "busy", message: "The window is already showing a sheet."))
+		}
+		let operation = page.webView.printOperation(with: NSPrintInfo.shared)
+		operation.view?.frame = page.webView.bounds
+		PrintRun.start(operation, in: page.window) { printed in reply(.value(printed)) }
+	}
+
+	/// Prints the page to a PDF on the system's paper size, paginated, with no panel, and
+	/// answers the file's bytes as base64. The temporary file is removed either way.
+	private func printToPDF(_ page: PageWindow, _ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
+		guard page.window.attachedSheet == nil else {
+			return reply(.error(code: "busy", message: "The window is already showing a sheet."))
+		}
+		let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).pdf")
+		guard let info = NSPrintInfo.shared.copy() as? NSPrintInfo else {
+			return reply(.error(code: "failed", message: "Cannot prepare the print settings."))
+		}
+		info.jobDisposition = .save
+		info.dictionary()[NSPrintInfo.AttributeKey.jobSavingURL] = file
+		info.orientation = args.bool("landscape") == true ? .landscape : .portrait
+		info.horizontalPagination = .fit
+		info.verticalPagination = .automatic
+		let operation = page.webView.printOperation(with: info)
+		operation.showsPrintPanel = false
+		operation.showsProgressPanel = false
+		operation.view?.frame = page.webView.bounds
+		PrintRun.start(operation, in: page.window) { saved in
+			defer { try? FileManager.default.removeItem(at: file) }
+			guard saved, let data = try? Data(contentsOf: file) else {
+				return reply(.error(code: "failed", message: "The page could not be printed to PDF."))
+			}
+			reply(.value(data.base64EncodedString()))
+		}
 	}
 
 	private func describe(_ page: PageWindow) -> [String: Any] {

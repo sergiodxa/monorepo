@@ -117,28 +117,42 @@ final class UpdatesModule: NativeModule {
 		return 0
 	}
 
-	/// Downloads, verifies and swaps in the new bundle, then relaunches into it.
+	/// Downloads, verifies and swaps in the new bundle, then relaunches into it, emitting
+	/// `update` events (downloading, verifying, ready, failed) as it goes.
 	nonisolated static func install(_ feed: UpdateFeed, _ reply: @escaping (NativeReply) -> Void) {
-		guard let url = URL(string: feed.url) else {
-			return reply(.error(code: "failed", message: "The feed's url is not valid."))
+		let fail = { (code: String, message: String) in
+			emitUpdate(["state": "failed", "message": message])
+			reply(.error(code: code, message: message))
 		}
-		URLSession.shared.downloadTask(with: url) { file, response, error in
-			let status = (response as? HTTPURLResponse)?.statusCode ?? 200
-			guard let file, error == nil, (200..<300).contains(status) else {
-				let reason = error?.localizedDescription ?? "The download answered \(status)."
-				return reply(.error(code: "failed", message: reason))
+		guard let url = URL(string: feed.url) else { return fail("failed", "The feed's url is not valid.") }
+		UpdateDownload.start(url) { outcome in
+			let file: URL
+			switch outcome {
+			case .success(let downloaded): file = downloaded
+			case .failure(let failure): return fail(failure.code, failure.message)
 			}
+			defer { try? FileManager.default.removeItem(at: file) }
+			emitUpdate(["state": "verifying"])
 			do {
 				let bundle = try prepare(file, sha256: feed.sha256)
 				try replaceRunningBundle(with: bundle)
 			} catch let failure as UpdateFailure {
-				return reply(.error(code: failure.code, message: failure.message))
+				return fail(failure.code, failure.message)
 			} catch {
-				return reply(.error(code: "failed", message: error.localizedDescription))
+				return fail("failed", error.localizedDescription)
 			}
 			Log.write("update installed \(feed.version); relaunching")
+			emitUpdate(["state": "ready"])
 			relaunch(reply)
-		}.resume()
+		}
+	}
+
+	/// Sends an `update` event from any thread.
+	nonisolated static func emitUpdate(_ detail: [String: Any]) {
+		nonisolated(unsafe) let payload = detail
+		DispatchQueue.main.async {
+			MainActor.assumeIsolated { Host.shared.emit("update", payload) }
+		}
 	}
 
 	/// Checks the archive's digest, unpacks it and answers the verified `.app` inside.
@@ -257,5 +271,74 @@ final class UpdatesModule: NativeModule {
 		}
 		reply(.done)
 		DispatchQueue.main.async { NSApp.terminate(nil) }
+	}
+}
+
+/// One update download on its own session, reporting progress as `downloading` events at
+/// most every quarter second and answering the archive moved out of URLSession's temporary
+/// file, which the system deletes as soon as the delegate returns.
+final class UpdateDownload: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
+	private let done: (Result<URL, UpdateFailure>) -> Void
+	private var lastProgress = Date.distantPast
+	private var finished = false
+
+	private init(_ done: @escaping (Result<URL, UpdateFailure>) -> Void) {
+		self.done = done
+	}
+
+	static func start(_ url: URL, _ done: @escaping (Result<URL, UpdateFailure>) -> Void) {
+		let download = UpdateDownload(done)
+		let session = URLSession(configuration: .ephemeral, delegate: download, delegateQueue: nil)
+		session.downloadTask(with: url).resume()
+		session.finishTasksAndInvalidate()
+		UpdatesModule.emitUpdate(["state": "downloading", "received": 0, "total": NSNull()])
+	}
+
+	func urlSession(
+		_ session: URLSession,
+		downloadTask: URLSessionDownloadTask,
+		didWriteData bytesWritten: Int64,
+		totalBytesWritten: Int64,
+		totalBytesExpectedToWrite: Int64
+	) {
+		let now = Date()
+		let complete = totalBytesExpectedToWrite > 0 && totalBytesWritten >= totalBytesExpectedToWrite
+		guard complete || now.timeIntervalSince(lastProgress) >= 0.25 else { return }
+		lastProgress = now
+		let total: Any = totalBytesExpectedToWrite > 0 ? NSNumber(value: totalBytesExpectedToWrite) : NSNull()
+		UpdatesModule.emitUpdate([
+			"state": "downloading", "received": NSNumber(value: totalBytesWritten), "total": total,
+		])
+	}
+
+	func urlSession(
+		_ session: URLSession,
+		downloadTask: URLSessionDownloadTask,
+		didFinishDownloadingTo location: URL
+	) {
+		let status = (downloadTask.response as? HTTPURLResponse)?.statusCode ?? 200
+		guard (200..<300).contains(status) else {
+			return finish(.failure(UpdateFailure(code: "failed", message: "The download answered \(status).")))
+		}
+		let kept = FileManager.default.temporaryDirectory
+			.appendingPathComponent("update-\(ProcessInfo.processInfo.globallyUniqueString).zip")
+		do {
+			try FileManager.default.moveItem(at: location, to: kept)
+		} catch {
+			return finish(.failure(UpdateFailure(code: "failed", message: error.localizedDescription)))
+		}
+		finish(.success(kept))
+	}
+
+	func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+		guard let error else { return }
+		finish(.failure(UpdateFailure(code: "failed", message: error.localizedDescription)))
+	}
+
+	/// Answers once; the completion callback that follows a finished download is ignored.
+	private func finish(_ outcome: Result<URL, UpdateFailure>) {
+		guard !finished else { return }
+		finished = true
+		done(outcome)
 	}
 }

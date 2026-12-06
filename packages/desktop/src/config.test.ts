@@ -56,6 +56,31 @@ describe("defineApp", () => {
 		});
 	});
 
+	test("builds each named context menu from its callback", () => {
+		let app = defineApp({
+			name: "Notes",
+			identifier: "com.example.notes",
+			commands: {
+				pin: { label: "Pin" },
+				capture: { label: "Quick Capture", shortcut: "cmd+shift+space", global: true },
+			},
+			contextMenus: {
+				note: (item) => [item.command("pin"), item.separator(), item.role("copy")],
+				folder: (item) => [item.link("Open", "/folders")],
+			},
+		});
+
+		expect(app.contextMenus).toEqual({
+			note: [
+				{ type: "command", command: "pin" },
+				{ type: "separator" },
+				{ type: "role", role: "copy" },
+			],
+			folder: [{ type: "link", label: "Open", href: "/folders" }],
+		});
+		expect(app.commands?.capture?.global).toBe(true);
+	});
+
 	test("builds the settings from their callback and keeps each kind's value type", () => {
 		let app = defineApp({
 			name: "Notes",
