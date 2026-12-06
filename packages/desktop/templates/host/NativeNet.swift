@@ -21,7 +21,7 @@ private final class Once: @unchecked Sendable {
 	}
 }
 
-/// A connect still waiting to be ready, so `close` can cancel it and answer `cancelled`.
+/// A connect or send still in flight, so `close` can cancel it and answer `cancelled`.
 private struct Pending {
 	let connection: NWConnection
 	let once: Once
@@ -45,7 +45,7 @@ final class NetModule: NativeModule {
 
 	/// Open TCP connections, by id.
 	private var connections: [String: NWConnection] = [:]
-	/// Connects not yet ready, by id.
+	/// Connects not yet ready and sends from a fresh port not yet out, by id.
 	private var pending: [String: Pending] = [:]
 	/// TCP servers, by id.
 	private var servers: [String: NWListener] = [:]
@@ -82,7 +82,7 @@ final class NetModule: NativeModule {
 		if let waiting = pending.removeValue(forKey: id) {
 			waiting.connection.cancel()
 			if waiting.once.claim() {
-				waiting.reply(.error(code: "cancelled", message: "The connect was aborted."))
+				waiting.reply(.error(code: "cancelled", message: "The call was aborted."))
 			}
 		} else if let connection = connections[id] {
 			connection.cancel()
@@ -305,8 +305,12 @@ final class NetModule: NativeModule {
 			})
 	}
 
-	/// Sends one UDP datagram: from bound port `from` when given, else from a fresh port.
+	/// Sends one UDP datagram: from bound port `from` when given, else from a fresh port, which
+	/// `close` with the send's `id` cancels while the host still resolves.
 	private func send(_ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
+		guard let id = args.string("id"), isFree(id) else {
+			return reply(.invalid("send needs an unused id."))
+		}
 		guard let host = args.string("host"), !host.isEmpty, let port = Self.port(args, allowAny: false)
 		else {
 			return reply(.invalid("send needs a host and a port from 1 to 65535."))
@@ -315,30 +319,39 @@ final class NetModule: NativeModule {
 			return reply(.invalid("send needs data as text or { base64 }."))
 		}
 		let target = NWEndpoint.hostPort(host: NWEndpoint.Host(host), port: port)
-		var connection: NWConnection
-		var fresh = true
+		let connection: NWConnection
 		if let from = args.string("from") {
 			guard let bound = ports[from], let local = bound.listener.port else {
 				return reply(.error(code: "closed", message: "The UDP port is closed."))
 			}
 			if let known = bound.peers.first(where: { Self.same($0.endpoint, target) }) {
-				connection = known
-				fresh = false
-			} else {
-				let parameters = NWParameters.udp
-				parameters.allowLocalEndpointReuse = true
-				parameters.requiredLocalEndpoint = .hostPort(host: bound.host, port: local)
-				connection = NWConnection(to: target, using: parameters)
+				return known.send(
+					content: data,
+					completion: .contentProcessed { error in
+						reply(error.map { .error(code: Self.code($0), message: $0.localizedDescription) } ?? .done)
+					})
 			}
+			let parameters = NWParameters.udp
+			parameters.allowLocalEndpointReuse = true
+			parameters.requiredLocalEndpoint = .hostPort(host: bound.host, port: local)
+			connection = NWConnection(to: target, using: parameters)
 		} else {
 			connection = NWConnection(to: target, using: .udp)
 		}
-		if fresh { connection.start(queue: queue) }
+		let once = Once()
+		pending[id] = Pending(connection: connection, once: once, reply: reply)
+		connection.start(queue: queue)
 		connection.send(
 			content: data,
-			completion: .contentProcessed { error in
-				if fresh { connection.cancel() }
-				reply(error.map { .error(code: Self.code($0), message: $0.localizedDescription) } ?? .done)
+			completion: .contentProcessed { [weak self] error in
+				connection.cancel()
+				DispatchQueue.main.async {
+					MainActor.assumeIsolated {
+						guard once.claim() else { return }
+						self?.pending[id] = nil
+						reply(error.map { .error(code: Self.code($0), message: $0.localizedDescription) } ?? .done)
+					}
+				}
 			})
 	}
 

@@ -61,8 +61,8 @@ export interface RemoteAddress {
 	port: number;
 }
 
-/** One UDP datagram to send. */
-export interface Datagram {
+/** One UDP datagram to send; aborting `signal` while it resolves the host fails with `cancelled`. */
+export interface Datagram extends Cancellable {
 	host: string;
 	port: number;
 	data: string | Uint8Array;
@@ -302,7 +302,7 @@ export async function bind(options: ListenOptions): Promise<Result<UDPSocket, Na
 	}
 	return success({
 		port: bound.data.port,
-		send: (datagram) => call("net", "send", { ...datagram, data: wire(datagram.data), from: id }),
+		send: (datagram) => sendDatagram(datagram, { from: id }),
 		[Symbol.asyncIterator]: () => stop.read(),
 	});
 }
@@ -368,5 +368,20 @@ function stopper<Item>(
  * @example await net.send({ host: "239.255.255.250", port: 1900, data: "M-SEARCH * HTTP/1.1\r\n\r\n" });
  */
 export async function send(datagram: Datagram): Promise<Result<void, NativeError>> {
-	return call("net", "send", { ...datagram, data: wire(datagram.data) });
+	return sendDatagram(datagram, {});
+}
+
+/** Sends `datagram` under an id of its own, which its `signal` closes to cancel the send. */
+async function sendDatagram(
+	datagram: Datagram,
+	from: { from?: string },
+): Promise<Result<void, NativeError>> {
+	let { signal, data, ...target } = datagram;
+	if (signal?.aborted) return cancelled();
+	let id = generateUUID();
+	let abort = () => void closeID(id);
+	signal?.addEventListener("abort", abort, { once: true });
+	let sent = await call("net", "send", { id, ...target, data: wire(data), ...from });
+	signal?.removeEventListener("abort", abort);
+	return sent;
 }

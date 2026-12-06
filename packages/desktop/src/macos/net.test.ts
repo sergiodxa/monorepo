@@ -265,7 +265,7 @@ describe("bind and send", () => {
 		});
 		expect(messages).toEqual([{ data: "AP8=", remote: { host: "10.0.0.2", port: 5353 } }]);
 		expect(STUB.native.calls.slice(1).map((message) => [message.method, message.args])).toEqual([
-			["send", { host: "10.0.0.2", port: 5353, data: "ack", from: id }],
+			["send", { id: idOf(1), host: "10.0.0.2", port: 5353, data: "ack", from: id }],
 			["close", { id }],
 		]);
 	});
@@ -286,9 +286,47 @@ describe("bind and send", () => {
 		await net.send({ host: "127.0.0.1", port: 9999, data: new Uint8Array([0, 255]) });
 
 		expect(STUB.native.calls[0]?.args).toEqual({
+			id: idOf(0),
 			host: "127.0.0.1",
 			port: 9999,
 			data: { base64: "AP8=" },
 		});
+	});
+
+	test("an aborted signal fails send with cancelled before calling Swift", async () => {
+		STUB.native = stubNative({});
+		let result = await net.send({
+			host: "127.0.0.1",
+			port: 9999,
+			data: "x",
+			signal: AbortSignal.abort(),
+		});
+
+		expect(isFailure(result) && result.error.code).toBe("cancelled");
+		expect(STUB.native.calls).toEqual([]);
+	});
+
+	test("aborting a pending send closes its id", async () => {
+		let controller = new AbortController();
+		let answer: (value: { error: { code: string } }) => void = () => {};
+		STUB.native = stubNative({
+			"net.send": () => new Promise((resolve) => (answer = resolve)),
+			"net.close": () => {
+				answer({ error: { code: "cancelled" } });
+				return { value: null };
+			},
+		});
+		let pending = net.send({
+			host: "printer.local",
+			port: 9100,
+			data: "x",
+			signal: controller.signal,
+		});
+		await flush();
+		controller.abort();
+		let result = await pending;
+
+		expect(isFailure(result) && result.error.code).toBe("cancelled");
+		expect(STUB.native.calls[1]).toMatchObject({ method: "close", args: { id: idOf(0) } });
 	});
 });
