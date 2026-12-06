@@ -50,7 +50,7 @@ describe("shazam.recognize", () => {
 		let result = await shazam.recognize({ seconds: 8 });
 
 		expect(isSuccess(result) && result.data).toEqual(SONG);
-		expect(native.calls[0]?.args).toEqual({ id: expect.any(String), seconds: 8 });
+		expect(native.calls[0]?.args).toEqual({ seconds: 8 });
 	});
 
 	test("answers null when nothing matched", async () => {
@@ -72,7 +72,7 @@ describe("shazam.recognize", () => {
 		STUB.native = native;
 		await shazam.recognize({ file: "~/Music/clip.m4a" });
 
-		expect(native.calls[0]?.args).toEqual({ id: expect.any(String), path: "~/Music/clip.m4a" });
+		expect(native.calls[0]?.args).toEqual({ path: "~/Music/clip.m4a" });
 	});
 
 	test("audio bytes cross as base64", async () => {
@@ -80,34 +80,36 @@ describe("shazam.recognize", () => {
 		STUB.native = native;
 		await shazam.recognize({ audio: new Uint8Array([0x49, 0x44, 0x33]) });
 
-		expect(native.calls[0]?.args).toEqual({ id: expect.any(String), audio: "SUQz" });
+		expect(native.calls[0]?.args).toEqual({ audio: "SUQz" });
 	});
 
-	test("an already aborted signal fails with cancelled without calling Swift", async () => {
+	test("an already aborted signal fails with aborted without calling Swift", async () => {
 		let native = stubNative();
 		STUB.native = native;
 		let result = await shazam.recognize({ signal: AbortSignal.abort() });
 
-		expect(isFailure(result) && result.error.code).toBe("cancelled");
+		expect(isFailure(result) && result.error.code).toBe("aborted");
 		expect(native.calls).toEqual([]);
 	});
 
-	test("aborting mid-recognition cancels that recognition by its id", async () => {
+	test("aborting mid-recognition fails with aborted and cancels that call by its callId", async () => {
 		let controller = new AbortController();
 		let native = stubNative({
 			"shazam.recognize": async () => {
 				controller.abort();
 				await settle();
-				return { error: { code: "cancelled" } };
+				return { value: SONG };
 			},
 			"shazam.cancel": {},
 		});
 		STUB.native = native;
 		let result = await shazam.recognize({ signal: controller.signal });
+		await settle();
 
-		expect(isFailure(result) && result.error.code).toBe("cancelled");
+		expect(isFailure(result) && result.error.code).toBe("aborted");
 		expect(native.calls.map((message) => message.method)).toEqual(["recognize", "cancel"]);
-		expect(native.calls[1]?.args).toEqual({ id: native.calls[0]?.args.id });
+		expect(native.calls[0]?.args.callId).toEqual(expect.any(String));
+		expect(native.calls[1]?.args).toEqual({ callId: native.calls[0]?.args.callId });
 	});
 });
 
@@ -130,7 +132,7 @@ describe("shazam.listen", () => {
 
 		expect(seen).toEqual([SONG]);
 		expect(native.calls.map((message) => message.method)).toEqual(["listen", "cancel"]);
-		expect(native.calls[1]?.args).toEqual({ id });
+		expect(native.calls[1]?.args).toEqual({ callId: native.calls[0]?.args.callId });
 	});
 
 	test("ends after the songs already heard once the signal aborts", async () => {
@@ -152,6 +154,15 @@ describe("shazam.listen", () => {
 
 		expect(seen).toEqual([SONG]);
 		expect(native.calls.map((message) => message.method)).toEqual(["listen", "cancel"]);
+	});
+
+	test("an already aborted signal fails with aborted without calling Swift", async () => {
+		let native = stubNative();
+		STUB.native = native;
+		let songs = await shazam.listen({ signal: AbortSignal.abort() });
+
+		expect(isFailure(songs) && songs.error.code).toBe("aborted");
+		expect(native.calls).toEqual([]);
 	});
 
 	test("a refused microphone fails to start", async () => {

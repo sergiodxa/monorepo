@@ -42,7 +42,7 @@ export interface ShazamEvent {
 	song: Song;
 }
 
-/** Aborting closes the microphone or stops reading the audio, and the call fails with `cancelled`. */
+/** Aborting closes the microphone or stops reading the audio, and the call fails with `aborted`. */
 interface Cancellable {
 	signal?: AbortSignal;
 }
@@ -78,15 +78,10 @@ export type RecognizeOptions = MicrophoneSource | FileSource | AudioSource;
 /** Ends a `listen` iterable when aborted, after the songs already recognized. */
 export interface ListenOptions extends Cancellable {}
 
-/** The failure an already aborted signal answers, matching what Swift answers mid-call. */
-function cancelled(): Result<never, NativeError> {
-	return failure(new NativeError("cancelled", "The recognition was aborted."));
-}
-
 /**
  * The first song recognized, or `null` when none matched: in `seconds` on the microphone,
  * or anywhere in the file or bytes. Fails with `undeclared` without `permissions.microphone`,
- * `denied` once refused, `not-found` and `unreadable` for audio, `cancelled`, or `failed`.
+ * `denied` once refused, `not-found` and `unreadable` for audio, `aborted`, or `failed`.
  *
  * @example let heard = await shazam.recognize({ seconds: 10, signal: ctx.request.signal });
  * @example let clip = await shazam.recognize({ file: "~/Music/clip.m4a" });
@@ -95,14 +90,7 @@ export async function recognize(
 	options: RecognizeOptions = {},
 ): Promise<Result<Song | null, NativeError>> {
 	let { signal, file, audio, seconds } = options;
-	if (signal?.aborted) return cancelled();
-	let id = generateUUID();
-	let abort = () => void call("shazam", "cancel", { id });
-	signal?.addEventListener("abort", abort, { once: true });
-	let source = sourceArgs(file, audio, seconds);
-	let song = await call<Song | null>("shazam", "recognize", { id, ...source });
-	signal?.removeEventListener("abort", abort);
-	return song;
+	return call<Song | null>("shazam", "recognize", sourceArgs(file, audio, seconds), { signal });
 }
 
 /** The arguments Swift reads for each source; bytes cross as base64. */
@@ -126,41 +114,38 @@ interface Inbox {
 /**
  * Listens on the microphone with a session of its own and answers every song it recognizes,
  * until `signal` aborts or the loop breaks; either closes the microphone. Audio that matches
- * nothing is skipped. Fails to start with `undeclared`, `denied` or `cancelled`.
+ * nothing is skipped. Fails to start with `undeclared`, `denied` or `aborted`.
  *
  * @example for await (let song of songs.data) log(song.title);
  */
 export async function listen(
 	options: ListenOptions = {},
 ): Promise<Result<AsyncIterable<Song>, NativeError>> {
-	let { signal } = options;
-	if (signal?.aborted) return cancelled();
+	let ended = new AbortController();
+	let signal =
+		options.signal === undefined ? ended.signal : AbortSignal.any([options.signal, ended.signal]);
 	let id = generateUUID();
 	let inbox: Inbox = { songs: [], ended: false, wake: null };
-	let off = on("shazam", (event) => {
-		if (event.id !== id) return;
-		inbox.songs.push(event.song);
-		inbox.wake?.();
-	});
-	let stopped = false;
-	let stop = () => {
-		if (stopped) return;
-		stopped = true;
-		off();
-		signal?.removeEventListener("abort", stop);
+	let close = () => {
 		inbox.ended = true;
 		inbox.wake?.();
-		void call("shazam", "cancel", { id });
 	};
-	signal?.addEventListener("abort", stop, { once: true });
-	let started = await call("shazam", "listen", { id });
+	signal.addEventListener("abort", close, { once: true });
+	on(
+		"shazam",
+		(event) => {
+			if (event.id !== id) return;
+			inbox.songs.push(event.song);
+			inbox.wake?.();
+		},
+		{ signal },
+	);
+	let started = await call("shazam", "listen", { id }, { signal, ongoing: true });
 	if (isFailure(started)) {
-		off();
-		signal?.removeEventListener("abort", stop);
+		ended.abort();
 		return started;
 	}
-	if (signal?.aborted) stop();
-	return success(drain(inbox, stop));
+	return success(drain(inbox, () => ended.abort()));
 }
 
 /**

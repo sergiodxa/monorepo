@@ -1,7 +1,7 @@
 /**
  * The `shazam` module: recognizes a song against the Shazam catalog from the microphone, an
  * audio file or audio bytes (`recognize`), or continuously as `shazam` events (`listen`), each
- * cancelled by its caller's id, and saves songs to the user's Shazam library (`addToLibrary`).
+ * ended by its caller's signal, and saves songs to the user's Shazam library (`addToLibrary`).
  * Compiled when the config declares `capabilities: ["shazamkit"]`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -12,7 +12,7 @@
 import AVFoundation
 import ShazamKit
 
-/// One running `recognize` call: answers once, whether a result, the deadline or `cancel` comes first.
+/// One running `recognize` call: answers once, whether a result, the deadline or an abort comes first.
 @MainActor
 private final class Recognition {
 	private var reply: ((NativeReply) -> Void)?
@@ -29,36 +29,58 @@ private final class Recognition {
 		reply(result)
 	}
 
-	func cancel() {
+	func abort() {
 		onCancel()
-		answer(.error(code: "cancelled", message: "The recognition was aborted."))
+		answer(.aborted("The recognition was aborted."))
+	}
+}
+
+/// One `listen` session, which an abort can stop before the microphone is even granted.
+@MainActor
+private final class Listener {
+	private var session: SHManagedSession?
+	private var task: Task<Void, Never>?
+	private var stopped = false
+
+	/// Emits a `shazam` event tagged `id` for every song, unless the listener was already stopped.
+	func start(_ id: String, onEnd: @escaping @MainActor () -> Void) {
+		guard !stopped else { return }
+		let session = SHManagedSession()
+		self.session = session
+		task = Task { @MainActor in
+			for await result in session.results {
+				if case .match(let match) = result, let song = ShazamModule.song(match) {
+					Host.shared.emit("shazam", ["id": id, "song": song])
+				}
+			}
+			onEnd()
+		}
+	}
+
+	func stop() {
+		stopped = true
+		session?.cancel()
+		task?.cancel()
 	}
 }
 
 final class ShazamModule: NativeModule {
 	let name = "shazam"
 
-	/// Running `recognize` calls by the caller's id, so `cancel` can end one.
-	private var recognitions: [String: Recognition] = [:]
-	/// Running `listen` sessions by the caller's id, each stopped by its closure.
-	private var listening: [String: () -> Void] = [:]
-
 	func call(_ method: String, _ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
 		switch method {
 		case "recognize":
-			guard let id = args.string("id") else { return reply(.invalid("recognize needs an id.")) }
-			recognize(id, args, reply)
+			let recognition = Recognition(reply)
+			NativeCancellation.track(args) { MainActor.assumeIsolated { recognition.abort() } }
+			recognize(args, recognition)
 		case "listen":
 			guard let id = args.string("id") else { return reply(.invalid("listen needs an id.")) }
-			withMicrophone(reply) { [self] in
-				listen(id)
+			let listener = Listener()
+			NativeCancellation.track(args, ongoing: true) { MainActor.assumeIsolated { listener.stop() } }
+			withMicrophone(reply) {
+				listener.start(id) { NativeCancellation.end(args) }
 				reply(.done)
 			}
-		case "cancel":
-			guard let id = args.string("id") else { return reply(.invalid("cancel needs an id.")) }
-			recognitions[id]?.cancel()
-			listening.removeValue(forKey: id)?()
-			reply(.done)
 		case "addToLibrary":
 			guard let song = args.object("song") else { return reply(.invalid("addToLibrary needs a song.")) }
 			Self.addToLibrary(song, reply)
@@ -68,12 +90,7 @@ final class ShazamModule: NativeModule {
 	}
 
 	/// Starts the recognition `args` names: the file at `path`, the base64 `audio`, or the microphone.
-	private func recognize(_ id: String, _ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
-		let recognition = Recognition { [weak self] result in
-			self?.recognitions[id] = nil
-			reply(result)
-		}
-		recognitions[id] = recognition
+	private func recognize(_ args: NativeArgs, _ recognition: Recognition) {
 		if let path = args.string("path") {
 			let url = URL(fileURLWithPath: (path as NSString).expandingTildeInPath)
 			guard FileManager.default.fileExists(atPath: url.path) else {
@@ -132,23 +149,6 @@ final class ShazamModule: NativeModule {
 				session.cancel()
 				recognition.answer(.value(nil))
 			}
-		}
-	}
-
-	/// Starts a session that emits a `shazam` event, tagged with `id`, for every song it recognizes.
-	private func listen(_ id: String) {
-		listening.removeValue(forKey: id)?()
-		let session = SHManagedSession()
-		let task = Task { @MainActor in
-			for await result in session.results {
-				if case .match(let match) = result, let song = Self.song(match) {
-					Host.shared.emit("shazam", ["id": id, "song": song])
-				}
-			}
-		}
-		listening[id] = {
-			session.cancel()
-			task.cancel()
 		}
 	}
 
