@@ -8,7 +8,7 @@
  */
 
 import { isFailure, isSuccess } from "@sdxc/result";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, expectTypeOf, test } from "vitest";
 
 import type { NativeStub } from "../test.js";
 
@@ -46,7 +46,25 @@ describe("connect", () => {
 			host: "localhost",
 			port: 6379,
 			tls: true,
+			encoding: "utf8",
 		});
+	});
+
+	test("bytes yields each chunk as a Uint8Array, sent across as base64", async () => {
+		STUB.native = stubNative({
+			"net.connect": { value: { remote: { host: "10.0.0.9", port: 9100 } } },
+		});
+		let result = await net.connect({ host: "printer.local", port: 9100, encoding: "bytes" });
+		if (!isSuccess(result)) throw new Error("connect failed");
+		let id = idOf(0);
+		sendEvent("net-data", { id, data: "AP8=" });
+		sendEvent("net-close", { id, error: null });
+		let chunks: Uint8Array[] = [];
+		for await (let chunk of result.data) chunks.push(chunk);
+
+		expectTypeOf(result.data).toEqualTypeOf<net.Socket<Uint8Array>>();
+		expect(STUB.native.calls[0]?.args.encoding).toBe("base64");
+		expect(chunks).toEqual([new Uint8Array([0, 255])]);
 	});
 
 	test("keeps a refusal's code", async () => {
@@ -246,14 +264,14 @@ describe("bind and send", () => {
 			"net.send": { value: null },
 			"net.close": { value: null },
 		});
-		let result = await net.bind({ port: 0, host: "0.0.0.0", encoding: "base64" });
+		let result = await net.bind({ port: 0, host: "0.0.0.0", encoding: "bytes" });
 		if (!isSuccess(result)) throw new Error("bind failed");
 		let id = idOf(0);
 		sendEvent("net-message", { id, data: "AP8=", remote: { host: "10.0.0.2", port: 5353 } });
-		let messages: net.Message[] = [];
+		let messages: net.Message<Uint8Array>[] = [];
 		for await (let message of result.data) {
 			messages.push(message);
-			await result.data.send({ ...message.remote, data: "ack" });
+			await result.data.send({ ...message.remote, data: new Uint8Array([1]) });
 			break;
 		}
 
@@ -263,9 +281,11 @@ describe("bind and send", () => {
 			host: "0.0.0.0",
 			encoding: "base64",
 		});
-		expect(messages).toEqual([{ data: "AP8=", remote: { host: "10.0.0.2", port: 5353 } }]);
+		expect(messages).toEqual([
+			{ data: new Uint8Array([0, 255]), remote: { host: "10.0.0.2", port: 5353 } },
+		]);
 		expect(STUB.native.calls.slice(1).map((message) => [message.method, message.args])).toEqual([
-			["send", { host: "10.0.0.2", port: 5353, data: "ack", from: id }],
+			["send", { host: "10.0.0.2", port: 5353, data: { base64: "AQ==" }, from: id }],
 			["close", { id }],
 		]);
 	});
