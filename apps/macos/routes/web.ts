@@ -1,7 +1,7 @@
 /**
  * Every page and button of the notes app: the notes, a note in its own window, the windows
- * list, the Touch ID vault, and the posts that reach macOS. The favicon route keeps WebKit's
- * icon request off the not-found page.
+ * list, the Touch ID vault, the posts that reach macOS, and the live note stream and echo
+ * socket. The favicon route keeps WebKit's icon request off the not-found page.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -33,6 +33,10 @@ export default route({
 	noteWindow: post("/notes/:index/window"),
 	/** POST shows the share picker for the note at `:index`, then comes back to its page. */
 	noteShare: post("/notes/:index/share"),
+	/** POST adds the note at `:index` to Reminders, due tomorrow morning. */
+	noteRemind: post("/notes/:index/remind"),
+	/** POST reads the note at `:index` aloud, or stops reading, by its `intent`. */
+	noteSpeech: post("/notes/:index/speech"),
 	/** Every open window, with buttons to focus, close or fill the screen with each. */
 	windows: get("/windows"),
 	/** POST focuses, closes or toggles full screen for the window `:id`. */
@@ -45,6 +49,14 @@ export default route({
 	clear: post("/clear"),
 	/** POST shows the last exported file in Finder. */
 	reveal: post("/reveal"),
+	/** POST opens the last exported file in Quick Look. */
+	quickLook: post("/quick-look"),
+	/** A server-sent event stream of the note count, a new event after every change. */
+	noteEvents: get("/events/notes"),
+	/** A WebSocket that welcomes the page and echoes each message back in capitals. */
+	echo: get("/socket/echo"),
+	/** POST deletes the saved crash reports the About page lists. */
+	crashes: post("/crashes/clear"),
 	/** POST changes the appearance, launch at login or checks for an update, by its `intent`. */
 	system: post("/system"),
 });

@@ -1,6 +1,7 @@
 /**
- * One note on its own, the page a note's window shows. An index past the end of the
- * list, such as a window left open after Delete all, is the not-found page.
+ * One note on its own, the page a note's window or tab shows, with the notice its last
+ * button flashed. An index past the end of the list, such as a window left open after
+ * Delete all, is the not-found page.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,6 +10,7 @@
 import { createAction } from "remix/router";
 
 import { numberParam } from "~/app/http/validators/params";
+import { takeNotice } from "~/app/services/notice";
 import NotFoundView from "~/resources/views/not-found";
 import NoteView from "~/resources/views/note";
 import routes from "~/routes/web";
@@ -22,5 +24,8 @@ export default createAction(routes.note, async (ctx) => {
 	if (index === undefined || note === undefined) {
 		return page("Not found", <NotFoundView path={ctx.url.pathname} />, 404);
 	}
-	return page(`Note ${index + 1}`, <NoteView note={{ ...note, index }} />);
+	return page(
+		`Note ${index + 1}`,
+		<NoteView note={{ ...note, index }} notice={takeNotice(ctx.session)} />,
+	);
 });

@@ -1,7 +1,7 @@
 /**
  * The home page and the form action. GET renders the notes `ctx.notes` holds, in the
  * order the settings pick, and the confirmation the session flashed. POST records one,
- * updates the dock and widget, and redirects back, so a refresh does not submit it again.
+ * updates the dock, widget and Spotlight, taps the trackpad and chimes, and redirects back.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -17,7 +17,7 @@ import type { AppContext } from "~/app/initializers/router";
 
 import { COPIED_KEY } from "~/app/http/controllers/copy";
 import { NoteSchema } from "~/app/http/validators/note";
-import { notifySaved, ordered, syncDesktop } from "~/app/services/desktop";
+import { celebrateSaved, notifySaved, ordered, syncDesktop } from "~/app/services/desktop";
 import { takeNotice } from "~/app/services/notice";
 import { lastExport } from "~/app/services/transfer";
 import { NOTE_MAX_LENGTH } from "~/config/notes";
@@ -59,7 +59,9 @@ export default createController(routes.home, {
 			let body = submission.data.body.trim();
 			await ctx.notes.add(body);
 			ctx.session.flash(ADDED_KEY, body);
-			await Promise.all([syncDesktop(await ctx.notes.list()), notifySaved(body)]);
+			let notes = await ctx.notes.list();
+			let [saved = { id: 0, body }] = notes;
+			await Promise.all([syncDesktop(notes), notifySaved(saved), celebrateSaved()]);
 			let location = new URL(routes.home.index.href(), ctx.request.url);
 			return createRedirectResponse(location, {
 				status: 303,
@@ -83,6 +85,7 @@ async function renderHome(
 		"Notes",
 		<HomeView
 			notes={await ordered((await ctx.notes.list()).map((note, index) => ({ ...note, index })))}
+			revision={ctx.notes.revision()}
 			notice={takeNotice(ctx.session)}
 			exported={lastExport(ctx.session) !== undefined}
 			added={message.added}

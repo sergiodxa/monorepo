@@ -1,6 +1,7 @@
 /**
  * The buttons beside each window on the Windows page: bring it forward, center, minimize,
- * keep on top, full screen, print, save as PDF or close. The posted `intent` picks which.
+ * keep on top, full screen, gather every window into its tabs, print, save as PDF or close.
+ * The posted `intent` picks which.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -30,6 +31,7 @@ const INTENTS: Record<string, (id: number) => Promise<Notice | undefined>> = {
 	"on-top": (id) => refusal(windows.setAlwaysOnTop(id, true)),
 	"not-on-top": (id) => refusal(windows.setAlwaysOnTop(id, false)),
 	fullscreen: (id) => refusal(windows.toggleFullScreen(id)),
+	merge: (id) => refusal(windows.mergeAll(id)),
 	print: (id) => refusal(windows.print(id)),
 	pdf: (id) => savePDF(id),
 	close: (id) => refusal(windows.close(id)),

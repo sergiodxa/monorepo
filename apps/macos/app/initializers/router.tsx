@@ -93,6 +93,14 @@ export function createWebRouter({ storage = createMemoryStorage(), database }: W
 		lazy(() => import("~/app/http/controllers/note-share")),
 	);
 	router.map(
+		routes.noteRemind,
+		lazy(() => import("~/app/http/controllers/note-remind")),
+	);
+	router.map(
+		routes.noteSpeech,
+		lazy(() => import("~/app/http/controllers/note-speech")),
+	);
+	router.map(
 		routes.windows,
 		lazy(() => import("~/app/http/controllers/windows")),
 	);
@@ -115,6 +123,22 @@ export function createWebRouter({ storage = createMemoryStorage(), database }: W
 	router.map(
 		routes.reveal,
 		lazy(() => import("~/app/http/controllers/reveal")),
+	);
+	router.map(
+		routes.quickLook,
+		lazy(() => import("~/app/http/controllers/quick-look")),
+	);
+	router.map(
+		routes.noteEvents,
+		lazy(() => import("~/app/http/controllers/note-events")),
+	);
+	router.map(
+		routes.echo,
+		lazy(() => import("~/app/http/controllers/echo")),
+	);
+	router.map(
+		routes.crashes,
+		lazy(() => import("~/app/http/controllers/crashes")),
 	);
 	router.map(
 		routes.system,

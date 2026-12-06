@@ -1,7 +1,7 @@
 /**
- * Moving notes between the app and files the user picks: a Markdown export or a window as
- * PDF through a save panel, an import through an open panel, a native alert before deleting
- * everything, and Finder showing the last export. Saved files join Open Recent.
+ * Moving notes between the app and files: a Markdown export or a window as PDF through a
+ * save panel, an import through an open panel, a drop or the Dock, a native alert before
+ * deleting everything, and Finder or Quick Look on the last export. Saved files join Open Recent.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,7 +9,7 @@
 
 import type { Session } from "remix/session";
 
-import { app, dialogs, dock, files, shell, windows } from "@sdxc/desktop/native";
+import { app, dialogs, dock, files, quickLook, shell, windows } from "@sdxc/desktop/native";
 import { isFailure, isSuccess } from "@sdxc/result";
 
 import type { NoteStore } from "~/app/models/notes";
@@ -51,7 +51,7 @@ export async function exportNotes(store: NoteStore, session: Session): Promise<N
 		return { kind: "warning", title: "Export failed", body: written.error.message };
 	}
 	session.set(LAST_EXPORT_KEY, path.data);
-	await app.addRecentDocument(path.data);
+	await Promise.all([app.addRecentDocument(path.data), representFile(path.data)]);
 	return {
 		kind: "tip",
 		title: `Exported ${notes.length} ${notes.length === 1 ? "note" : "notes"}`,
@@ -59,30 +59,59 @@ export async function exportNotes(store: NoteStore, session: Session): Promise<N
 	};
 }
 
+/** Shows the file at `path` as the proxy icon of the window the user is working in. */
+async function representFile(path: string): Promise<void> {
+	let id = await windows.current();
+	if (isSuccess(id) && id.data !== null) await windows.setRepresentedFile(id.data, path);
+}
+
+/** The extensions an import reads, from the open panel, a drop or the Dock. */
+export const IMPORT_EXTENSIONS = ["md", "txt"];
+
+/** Whether `path` names a Markdown or text file an import reads. */
+export function isImportable(path: string): boolean {
+	let extension = path.split(".").pop()?.toLowerCase() ?? "";
+	return path.includes(".") && IMPORT_EXTENSIONS.includes(extension);
+}
+
 /**
- * Asks for a Markdown or text file and adds each of its lines as a note, keeping the
- * file's top line newest. The dock icon bounces once when it is done.
+ * Adds each line of every Markdown or text file in `paths` as a note, keeping each file's
+ * top line newest, and skips other files. The dock icon bounces once when it is done.
  */
+export async function importFiles(store: NoteStore, paths: string[]): Promise<Notice | undefined> {
+	let readable = paths.filter(isImportable);
+	if (readable.length === 0) return undefined;
+	let count = 0;
+	for (let path of readable) {
+		let text = await files.readText(path);
+		if (isFailure(text)) {
+			return { kind: "warning", title: "Import failed", body: text.error.message };
+		}
+		let imported = notesFromText(text.data, NOTE_MAX_LENGTH);
+		for (let note of [...imported].reverse()) await store.add(note.body);
+		count += imported.length;
+	}
+	await Promise.all([syncDesktop(await store.list()), dock.bounce()]);
+	let from = readable.length === 1 ? fileName(readable[0] ?? "") : `${readable.length} files`;
+	return {
+		kind: "tip",
+		title: `Imported ${count} ${count === 1 ? "note" : "notes"}`,
+		body: `From ${from}.`,
+	};
+}
+
+/** Asks for a Markdown or text file and adds each of its lines as a note. */
 export async function importNotes(store: NoteStore): Promise<Notice | undefined> {
 	let picked = await dialogs.openFile({
 		title: "Import notes",
 		prompt: "Import",
-		extensions: ["md", "txt"],
+		extensions: IMPORT_EXTENSIONS,
 	});
 	if (isFailure(picked))
 		return { kind: "warning", title: "Import failed", body: picked.error.message };
 	let [path] = picked.data ?? [];
 	if (path === undefined) return undefined;
-	let text = await files.readText(path);
-	if (isFailure(text)) return { kind: "warning", title: "Import failed", body: text.error.message };
-	let imported = notesFromText(text.data, NOTE_MAX_LENGTH);
-	for (let note of [...imported].reverse()) await store.add(note.body);
-	await Promise.all([syncDesktop(await store.list()), dock.bounce()]);
-	return {
-		kind: "tip",
-		title: `Imported ${imported.length} ${imported.length === 1 ? "note" : "notes"}`,
-		body: `From ${fileName(path)}.`,
-	};
+	return importFiles(store, [path]);
 }
 
 /** Deletes every note once the user confirms in a native alert; Cancel leaves them. */
@@ -109,6 +138,19 @@ export async function revealExport(session: Session): Promise<void> {
 		return;
 	}
 	await shell.showInFinder([path]);
+}
+
+/** Opens the last export in Quick Look, or beeps when this session has not exported yet. */
+export async function quickLookExport(session: Session): Promise<Notice | undefined> {
+	let path = lastExport(session);
+	if (path === undefined) {
+		await shell.beep();
+		return undefined;
+	}
+	let shown = await quickLook.preview([path]);
+	return isFailure(shown)
+		? { kind: "warning", title: "Quick Look failed", body: shown.error.message }
+		: undefined;
 }
 
 /**

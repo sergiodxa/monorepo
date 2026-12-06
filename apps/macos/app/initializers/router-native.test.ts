@@ -1,7 +1,8 @@
 /**
  * The routes that reach macOS beyond the notes list: the Touch ID vault, notes in their own
- * windows and the share picker, the Windows page with print and PDF, export, import, Delete
- * all and the About controls. Every native call is stubbed, so each test states the answers.
+ * windows and the share picker, reminders and speech, the Windows page with tabs, print and
+ * PDF, export, Quick Look, import, Delete all, the About controls, the live note stream and
+ * the echo socket. Every native call is stubbed, so each test states the answers.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -41,6 +42,7 @@ async function browser() {
 		return response;
 	}
 	return {
+		send,
 		get: async (path: string) => (await send(path)).text(),
 		post: (path: string, fields: Record<string, string> = {}) =>
 			send(path, {
@@ -373,5 +375,206 @@ describe("about", () => {
 		await app.post("/system", { intent: "check-updates" });
 
 		expect(await app.get("/about")).toContain("The app declares no update feed.");
+	});
+});
+
+describe("tabs, reminders and speech", () => {
+	test("the Windows page counts each window's tabs and merges every window into one", async () => {
+		let calls = native({
+			"windows.list": {
+				value: [
+					{ id: 1, title: "Notes", path: "/", focused: true, main: true },
+					{ id: 2, title: "Note 1", path: "/notes/0", focused: false, main: false },
+				],
+			},
+			"windows.tabs": ({ id }) => ({ value: id === 1 ? [1, 2] : [2] }),
+			"windows.mergeAll": { value: null },
+		});
+		let app = await browser();
+		let html = await app.get("/windows");
+		await app.post("/windows/2", { intent: "merge" });
+
+		expect(html).toContain("· 2 tabs");
+		expect(calls.calls).toContainEqual({ module: "windows", method: "mergeAll", args: { id: 2 } });
+	});
+
+	test("Remind Me Tomorrow adds the note to Reminders and says so on its page", async () => {
+		let calls = native({
+			"calendar.addReminder": { value: { id: "r1", title: "Call mom", notes: "Call mom" } },
+		});
+		let app = await browser();
+		await app.post("/", { body: "Call mom" });
+		let posted = await app.post("/notes/0/remind");
+
+		expect(posted.headers.get("location")).toBe(`${ORIGIN}/notes/0`);
+		expect(calls.calls).toContainEqual(
+			expect.objectContaining({
+				module: "calendar",
+				method: "addReminder",
+				args: expect.objectContaining({ title: "Call mom", notes: "Call mom" }),
+			}),
+		);
+		expect(await app.get("/notes/0")).toContain("Added to Reminders");
+	});
+
+	test("Remind Me Tomorrow says why when Reminders access is off", async () => {
+		native({
+			"calendar.addReminder": { error: { code: "denied", message: "Reminders access is off." } },
+		});
+		let app = await browser();
+		await app.post("/", { body: "Call mom" });
+		await app.post("/notes/0/remind");
+
+		expect(await app.get("/notes/0")).toContain("Reminders access is off.");
+	});
+
+	test("Read Aloud speaks the note and Stop stops it", async () => {
+		let calls = native({
+			"speech.stop": { value: null },
+			"speech.say": { value: { finished: true } },
+		});
+		let app = await browser();
+		await app.post("/", { body: "Hello there" });
+		await app.post("/notes/0/speech", { intent: "read" });
+		await app.post("/notes/0/speech", { intent: "stop" });
+
+		expect(calls.calls.filter((call) => call.module === "speech")).toEqual([
+			{ module: "speech", method: "stop", args: {} },
+			{ module: "speech", method: "say", args: { text: "Hello there" } },
+			{ module: "speech", method: "stop", args: {} },
+		]);
+	});
+
+	test("a note's page offers its Handoff activity, and the home list takes dropped files", async () => {
+		native({});
+		let app = await browser();
+		await app.post("/", { body: "Hand me off" });
+
+		expect(await app.get("/notes/0")).toContain(
+			'"moduleUrl":"~/resources/components/note-activity"',
+		);
+		expect(await app.get("/")).toContain('data-desktop-drop="notes"');
+	});
+});
+
+describe("export extras", () => {
+	test("Export shows the file as the window's proxy icon, and Quick Look previews it", async () => {
+		let calls = native({
+			"dialogs.saveFile": { value: "/Users/me/Desktop/Notes.md" },
+			"files.writeText": { value: null },
+			"windows.current": { value: 3 },
+			"windows.setRepresentedFile": { value: null },
+			"quickLook.preview": { value: null },
+		});
+		let app = await browser();
+		await app.post("/export");
+		await app.post("/quick-look");
+
+		expect(calls.calls).toContainEqual({
+			module: "windows",
+			method: "setRepresentedFile",
+			args: { id: 3, path: "/Users/me/Desktop/Notes.md" },
+		});
+		expect(calls.calls).toContainEqual({
+			module: "quickLook",
+			method: "preview",
+			args: { paths: ["/Users/me/Desktop/Notes.md"] },
+		});
+		expect(await app.get("/")).toContain("Quick Look");
+	});
+
+	test("Quick Look before any export beeps", async () => {
+		let calls = native({ "shell.beep": { value: null } });
+		await (await browser()).post("/quick-look");
+
+		expect(calls.calls).toContainEqual({ module: "shell", method: "beep", args: {} });
+	});
+});
+
+describe("about extras", () => {
+	test("lists each permission's status without asking, and opens its privacy pane", async () => {
+		let calls = native({
+			"permissions.status": ({ kind }) => ({ value: kind === "reminders" ? "granted" : "denied" }),
+			"permissions.openSettings": { value: null },
+			"speech.voices": { value: [{ id: "v", name: "Samantha", language: "en-US" }] },
+		});
+		let app = await browser();
+		let html = await app.get("/about");
+		await app.post("/system", { intent: "permission", value: "location" });
+		await app.post("/system", { intent: "permission", value: "contacts" });
+
+		expect(html).toContain("Turn a note into a reminder. Allowed.");
+		expect(html).toContain("Tag notes with where you wrote them. Not allowed.");
+		expect(html).toContain("Allow location to see where these notes are written.");
+		expect(html).toContain("1 voices can read notes aloud.");
+		expect(calls.calls.some((call) => call.module === "location")).toBe(false);
+		expect(calls.calls.some((call) => call.method === "request")).toBe(false);
+		expect(calls.calls.filter((call) => call.method === "openSettings")).toEqual([
+			{ module: "permissions", method: "openSettings", args: { kind: "location" } },
+		]);
+		expect(await app.get("/about")).toContain("Notes does not use that");
+	});
+
+	test("says where the notes are written once location is allowed", async () => {
+		native({
+			"permissions.status": { value: "granted" },
+			"location.current": { value: { latitude: 41.3874, longitude: 2.1686, accuracy: 100 } },
+		});
+
+		expect(await (await browser()).get("/about")).toContain("Written near 41.39, 2.17.");
+	});
+
+	test("lists the crash reports and clears them", async () => {
+		let calls = native({
+			"crashes.reports": {
+				value: [
+					{
+						id: "c1",
+						reason: "Signal SIGSEGV (11)",
+						stack: [],
+						time: "2026-12-01T10:00:00Z",
+						version: "0.1.0",
+					},
+				],
+			},
+			"crashes.clear": { value: null },
+		});
+		let app = await browser();
+		let html = await app.get("/about");
+		await app.post("/crashes/clear");
+
+		expect(html).toContain("Signal SIGSEGV (11)");
+		expect(calls.calls).toContainEqual({ module: "crashes", method: "clear", args: {} });
+		expect(await app.get("/about")).toContain("Cleared the crash reports");
+	});
+});
+
+describe("streams and sockets", () => {
+	test("the note stream sends the count now and again after each change", async () => {
+		native({});
+		let app = await browser();
+		let response = await app.send("/events/notes");
+		let reader = response.body?.getReader();
+		let decoder = new TextDecoder();
+		let first = await reader?.read();
+		await app.post("/", { body: "Streamed" });
+		let second = await reader?.read();
+		await reader?.cancel();
+
+		expect(response.headers.get("content-type")).toBe("text/event-stream");
+		expect(decoder.decode(first?.value)).toBe('data: {"count":0,"revision":0}\n\n');
+		expect(decoder.decode(second?.value)).toBe('data: {"count":1,"revision":1}\n\n');
+	});
+
+	test("the echo socket accepts a page's WebSocket and refuses a plain request", async () => {
+		native({});
+		let app = await browser();
+		let plain = await app.send("/socket/echo");
+		let upgraded = await app.send("/socket/echo", {
+			headers: { upgrade: "websocket", "x-desktop-socket": "7" },
+		});
+
+		expect(plain.status).toBe(426);
+		expect(upgraded.status).toBe(200);
 	});
 });

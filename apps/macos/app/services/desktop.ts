@@ -1,7 +1,7 @@
 /**
  * What the notes app tells macOS when its notes change: the count on the dock icon and
- * the menu bar item, the latest notes in the widget, and a notification when the user
- * asked for one. Outside the app every call answers `unavailable` and nothing happens.
+ * the menu bar item, the latest notes in the widget and Spotlight, and a notification with
+ * snooze and reply when the user asked for one. Outside the app every call fails quietly.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -11,11 +11,14 @@ import type { NativeError } from "@sdxc/desktop/native";
 import type { Result } from "@sdxc/result";
 
 import {
+	app as nativeApp,
 	clipboard,
 	dock,
 	menu,
 	notifications,
 	settings,
+	sound,
+	spotlight,
 	widgets,
 	windows,
 } from "@sdxc/desktop/native";
@@ -67,7 +70,29 @@ export async function syncDesktop(notes: Note[]): Promise<void> {
 			rows: notes.slice(0, widgetRows).map((note) => ({ title: note.body })),
 			href: "/",
 		}),
+		indexNotes(notes),
 	]);
+}
+
+/** The Spotlight domain every note is indexed under, so one call clears them all. */
+const SPOTLIGHT_DOMAIN = "notes";
+
+/**
+ * Lists `notes` in Spotlight, replacing what was indexed before. Each result opens the
+ * note's page at its current place in the list, so the whole list is indexed again.
+ */
+export async function indexNotes(notes: Note[]): Promise<void> {
+	await spotlight.removeAll(SPOTLIGHT_DOMAIN);
+	if (notes.length === 0) return;
+	await spotlight.index(
+		notes.map((note, index) => ({
+			id: `note-${note.id}`,
+			title: noteTitle(note.body),
+			description: note.body,
+			path: routes.note.href({ index: String(index) }),
+			domain: SPOTLIGHT_DOMAIN,
+		})),
+	);
 }
 
 /** Copies `body` to the clipboard, answering whether it was copied. */
@@ -84,28 +109,77 @@ async function mayNotify(): Promise<boolean> {
 	return isSuccess(permission) && permission.data !== "denied";
 }
 
-/**
- * Notifies that `body` was saved when the "Notify" setting is on. The first time, macOS
- * asks the user for permission; a refusal leaves notifications off without an error.
- */
-export async function notifySaved(body: string): Promise<void> {
-	let { notify } = await currentSettings();
-	if (!notify || !(await mayNotify())) return;
-	await notifications.show({ title: "Note saved", body, data: { path: "/" } });
+/** The saved-note notification's buttons; the event names them by `id`. */
+export const NOTE_ACTIONS = {
+	snooze: { id: "snooze", title: "Remind Me in 10 Minutes", background: true },
+	addLine: {
+		id: "add-line",
+		title: "Add a Line",
+		background: true,
+		reply: { placeholder: "Another line", button: "Add" },
+	},
+} satisfies Record<string, notifications.NotificationAction>;
+
+/** How long Remind Me waits before showing the note again. */
+const SNOOZE_SECONDS = 600;
+
+/** The saved-note notification for `note`; its data carries the note's id and text back. */
+function savedNotification(note: Note): notifications.NotificationOptions {
+	return {
+		id: `note-${note.id}`,
+		title: "Note saved",
+		body: note.body,
+		data: { path: "/", note: String(note.id), body: note.body },
+		actions: [NOTE_ACTIONS.snooze, NOTE_ACTIONS.addLine],
+	};
 }
 
-/** The longest window title, so a long note does not stretch the title bar. */
+/**
+ * Notifies that `note` was saved when the "Notify" setting is on, offering to remind later
+ * or add a line. The first time, macOS asks for permission; a refusal leaves it quiet.
+ */
+export async function notifySaved(note: Note): Promise<void> {
+	let { notify } = await currentSettings();
+	if (!notify || !(await mayNotify())) return;
+	await notifications.show(savedNotification(note));
+}
+
+/** Shows the saved-note notification again in ten minutes, from the data the snoozed one carried. */
+export async function remindLater(data: Record<string, string>): Promise<void> {
+	let id = Number(data.note);
+	if (!Number.isInteger(id) || data.body === undefined) return;
+	await notifications.show({
+		...savedNotification({ id, body: data.body }),
+		title: "Reminder",
+		delaySeconds: SNOOZE_SECONDS,
+	});
+}
+
+/** A light tap on the trackpad and a quiet chime once a note is saved. */
+export async function celebrateSaved(): Promise<void> {
+	await Promise.all([nativeApp.haptic("levelChange"), sound.play("Glass", { volume: 0.4 })]);
+}
+
+/** The longest window or Spotlight title, so a long note does not stretch the title bar. */
 const TITLE_LENGTH = 40;
 
-/** Opens the note stored at `index` in a window of its own, titled with the note's start. */
+/** The start of `body`, short enough for a title bar, a tab or a search result. */
+export function noteTitle(body: string): string {
+	let [line = ""] = body.split("\n");
+	return line.length > TITLE_LENGTH ? `${line.slice(0, TITLE_LENGTH)}…` : line;
+}
+
+/**
+ * Opens the note stored at `index` in a window of its own, titled with the note's start,
+ * or with `tab` as a tab beside the window the user is working in.
+ */
 export async function openNoteWindow(
 	note: Note,
 	index: number,
+	{ tab = false }: { tab?: boolean } = {},
 ): Promise<Result<number, NativeError>> {
-	let title = note.body.length > TITLE_LENGTH ? `${note.body.slice(0, TITLE_LENGTH)}…` : note.body;
-	return windows.open(routes.note.href({ index: String(index) }), {
-		title,
-		width: 440,
-		height: 320,
-	});
+	let path = routes.note.href({ index: String(index) });
+	let title = noteTitle(note.body);
+	if (tab) return windows.open(path, { title, tab: true });
+	return windows.open(path, { title, width: 440, height: 320 });
 }

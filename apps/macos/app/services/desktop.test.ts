@@ -11,7 +11,17 @@ import type { NativeStub, NativeStubs } from "@sdxc/desktop/test";
 import { stubNative } from "@sdxc/desktop/test";
 import { afterEach, describe, expect, test } from "vitest";
 
-import { copyNote, notifySaved, ordered, syncDesktop } from "~/app/services/desktop";
+import {
+	celebrateSaved,
+	copyNote,
+	indexNotes,
+	noteTitle,
+	notifySaved,
+	openNoteWindow,
+	ordered,
+	remindLater,
+	syncDesktop,
+} from "~/app/services/desktop";
 
 /** The stub each test installs, removed after it. */
 const STUB: { native?: NativeStub } = {};
@@ -39,7 +49,11 @@ function argsOf(native: NativeStub, name: string) {
 		.map((call) => call.args);
 }
 
-const NOTES = [{ body: "Third" }, { body: "Second" }, { body: "First" }];
+const NOTES = [
+	{ id: 3, body: "Third" },
+	{ id: 2, body: "Second" },
+	{ id: 1, body: "First" },
+];
 
 describe("syncDesktop", () => {
 	test("puts the count on the dock and menu bar and the latest notes in the widget", async () => {
@@ -101,7 +115,7 @@ describe("copyNote", () => {
 describe("notifySaved", () => {
 	test("stays quiet while the setting is off", async () => {
 		let native = install({ notify: false });
-		await notifySaved("Hello");
+		await notifySaved({ id: 7, body: "Hello" });
 
 		expect(argsOf(native, "notifications.show")).toEqual([]);
 	});
@@ -115,18 +129,106 @@ describe("notifySaved", () => {
 				"notifications.show": { value: "id-1" },
 			},
 		);
-		await notifySaved("Hello");
+		await notifySaved({ id: 7, body: "Hello" });
 
 		expect(argsOf(native, "notifications.requestPermission")).toHaveLength(1);
 		expect(argsOf(native, "notifications.show")).toEqual([
-			expect.objectContaining({ title: "Note saved", body: "Hello" }),
+			expect.objectContaining({
+				title: "Note saved",
+				body: "Hello",
+				data: { path: "/", note: "7", body: "Hello" },
+				actions: [
+					expect.objectContaining({ id: "snooze", background: true }),
+					expect.objectContaining({ id: "add-line", reply: expect.any(Object) }),
+				],
+			}),
 		]);
 	});
 
 	test("leaves notifications off when the user refused", async () => {
 		let native = install({ notify: true }, { "notifications.permission": { value: "denied" } });
-		await notifySaved("Hello");
+		await notifySaved({ id: 7, body: "Hello" });
 
 		expect(argsOf(native, "notifications.show")).toEqual([]);
+	});
+});
+
+describe("remindLater", () => {
+	test("shows the note again in ten minutes, and ignores data it cannot read", async () => {
+		let native = install({}, { "notifications.show": { value: "id-2" } });
+		await remindLater({ path: "/", note: "7", body: "Hello" });
+		await remindLater({ path: "/" });
+
+		expect(argsOf(native, "notifications.show")).toEqual([
+			expect.objectContaining({
+				id: "note-7",
+				title: "Reminder",
+				body: "Hello",
+				delaySeconds: 600,
+				data: { path: "/", note: "7", body: "Hello" },
+			}),
+		]);
+	});
+});
+
+describe("indexNotes", () => {
+	test("replaces the notes in Spotlight, each opening its page", async () => {
+		let native = install(
+			{},
+			{ "spotlight.removeAll": { value: null }, "spotlight.index": { value: null } },
+		);
+		await indexNotes(NOTES.slice(0, 2));
+
+		expect(argsOf(native, "spotlight.removeAll")).toEqual([{ domain: "notes" }]);
+		expect(argsOf(native, "spotlight.index")).toEqual([
+			{
+				items: [
+					{ id: "note-3", title: "Third", description: "Third", path: "/notes/0", domain: "notes" },
+					{
+						id: "note-2",
+						title: "Second",
+						description: "Second",
+						path: "/notes/1",
+						domain: "notes",
+					},
+				],
+			},
+		]);
+	});
+
+	test("only clears Spotlight once every note is gone", async () => {
+		let native = install({}, { "spotlight.removeAll": { value: null } });
+		await indexNotes([]);
+
+		expect(argsOf(native, "spotlight.removeAll")).toHaveLength(1);
+		expect(argsOf(native, "spotlight.index")).toEqual([]);
+	});
+});
+
+describe("celebrateSaved", () => {
+	test("taps the trackpad and plays Glass quietly", async () => {
+		let native = install({}, { "app.haptic": { value: null }, "sound.play": { value: null } });
+		await celebrateSaved();
+
+		expect(argsOf(native, "app.haptic")).toEqual([{ pattern: "levelChange" }]);
+		expect(argsOf(native, "sound.play")).toEqual([{ name: "Glass", volume: 0.4 }]);
+	});
+});
+
+describe("noteTitle", () => {
+	test("keeps the first line, cut to forty characters", () => {
+		expect(noteTitle("Groceries\nmilk")).toBe("Groceries");
+		expect(noteTitle("x".repeat(50))).toBe(`${"x".repeat(40)}…`);
+	});
+});
+
+describe("openNoteWindow", () => {
+	test("opens the note as a tab beside the current window", async () => {
+		let native = install({}, { "windows.open": { value: 4 } });
+		await openNoteWindow({ id: 3, body: "Third" }, 0, { tab: true });
+
+		expect(argsOf(native, "windows.open")).toEqual([
+			{ path: "/notes/0", title: "Third", tab: true },
+		]);
 	});
 });

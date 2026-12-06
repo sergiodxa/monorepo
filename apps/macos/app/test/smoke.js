@@ -1,8 +1,7 @@
 /**
- * The script `bun run smoke` hands the window. It adds a note, checks the confirmation and
- * the hydrated counter, checks the dock, widget, settings and clipboard through the native
- * modules, opens About, checks the keychain, a second window's placement, find in page,
- * power and displays, an outside link, and quits.
+ * The script `bun run smoke` hands the window, which drives the whole run from the first
+ * page load through client navigation: a note, the dock, widget, live count and clipboard,
+ * then About's keychain, windows, tabs, system and status modules, stream, socket and Back.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -53,61 +52,68 @@ async function counterReacts() {
 	return reacted;
 }
 
-/** Where the note survives the page loads of one run. */
-const NOTE_KEY = "smoke-note";
-
-/** The note this run added, kept across its page loads. */
-function runNote() {
-	return sessionStorage.getItem(NOTE_KEY) ?? SMOKE_NOTE;
-}
-
-/** The first page: the counter hydrated; fill the form with this run's note and submit it. */
+/** The first step: the counter hydrated; fill the form with this run's note and submit it in place. */
 async function addNote() {
 	if (!(await counterReacts())) return "fail: the character count did not hydrate";
 	let field = document.querySelector("#note");
 	if (!(field instanceof HTMLTextAreaElement)) return "fail: no note field";
-	type(field, runNote());
-	sessionStorage.setItem(NOTE_KEY, field.value);
+	type(field, SMOKE_NOTE);
 	field.form?.requestSubmit();
-	return "submitted";
+	let landed = await until(
+		() => document.body.innerText.includes("Note added") && pageText().includes(SMOKE_NOTE),
+	);
+	return landed ? null : "fail: no confirmation after adding";
+}
+
+/** The page's visible text. */
+function pageText() {
+	return document.body.innerText;
 }
 
 /** The native side reflects the notes: dock badge, widget data and the settings defaults. */
 async function checkNative() {
-	let text = document.body.innerText;
-	if (!text.includes("Note added")) return "fail: no confirmation after adding";
-	if (!text.includes(runNote())) return "fail: the note is not listed";
 	let count = document.querySelectorAll("li").length;
 	let badge = await native("dock", "badge");
 	if (badge !== String(count)) return `fail: the dock badge is ${badge}, not ${count}`;
 	let widget = await native("widgets", "current", { kind: "recent" });
-	if (widget?.rows?.[0]?.title !== runNote()) return "fail: the widget does not show the note";
+	if (widget?.rows?.[0]?.title !== SMOKE_NOTE) return "fail: the widget does not show the note";
 	let order = await native("settings", "get", { key: "order" });
 	if (order !== "newest") return `fail: the order setting is ${order}`;
 	return null;
 }
 
-/** The second page: the native side is checked, then the newest note's Copy button posts. */
-async function copyNewest() {
-	let failure = await checkNative();
-	if (failure !== null) return failure;
-	sessionStorage.setItem("smoke-clipboard", JSON.stringify(await native("clipboard", "readText")));
+/** The live count on the home page read the note stream and counts the notes listed. */
+async function checkLiveCount() {
+	let live = await until(() => {
+		let count = document.querySelector('[data-slot="note-count"]');
+		return count instanceof HTMLElement && count.hasAttribute("data-live");
+	});
+	if (!live) return "fail: the note count never read the stream";
+	return null;
+}
+
+/** The newest note's Copy button posts in place, the clipboard holds the note, then what was there goes back. */
+async function checkCopy() {
+	let before = await native("clipboard", "readText");
 	let button = document.querySelector('form[action="/copy"] button');
 	if (!(button instanceof HTMLButtonElement)) return "fail: no Copy button";
 	button.click();
-	return "copying";
+	let copied = await until(() => pageText().includes("Copied to the clipboard"));
+	let text = await native("clipboard", "readText");
+	if (typeof before === "string") await native("clipboard", "writeText", { text: before });
+	if (!copied) return "fail: no copy confirmation";
+	return text === SMOKE_NOTE ? null : `fail: the clipboard holds ${text}`;
 }
 
-/** The third page: the clipboard holds the note, then what was there before goes back. */
-async function checkCopied() {
-	let text = await native("clipboard", "readText");
-	let before = JSON.parse(sessionStorage.getItem("smoke-clipboard") ?? "null");
-	if (before !== null) await native("clipboard", "writeText", { text: before });
-	if (!document.body.innerText.includes("Copied to the clipboard"))
-		return "fail: no copy confirmation";
-	if (text !== runNote()) return `fail: the clipboard holds ${text}`;
-	location.assign("/about");
-	return "copied, opening about";
+/** The About link replaces the page in place, with its URL in history. */
+async function openAbout() {
+	let link = document.querySelector('a[href="/about"]');
+	if (!(link instanceof HTMLAnchorElement)) return "fail: no About link";
+	link.click();
+	let shown = await until(
+		() => location.pathname === "/about" && pageText().includes("another WebKit view"),
+	);
+	return shown ? null : "fail: the About link did not show About";
 }
 
 /** The keychain stores, reads back and deletes an item, with no prompt for the app's own items. */
@@ -171,30 +177,100 @@ async function checkSystem() {
 	return null;
 }
 
-/** About: the page rendered with the app's details, the keychain and a second window work, and a link off the app leaves the window where it is. */
+/** A note opened as a tab joins the main window's tab group, and leaves it once closed. */
+async function checkTabs() {
+	let [main] = (await native("windows", "list")).filter((window) => window.main);
+	let id = await native("windows", "open", { path: "/notes/0", tab: true });
+	if (typeof id !== "number") return `fail: no tab (${id})`;
+	let grouped = await until(async () => {
+		let tabs = await native("windows", "tabs", { id: main.id });
+		return Array.isArray(tabs) && tabs.includes(id);
+	});
+	await native("windows", "close", { id });
+	return grouped ? null : "fail: the tab is not in the main window's group";
+}
+
+/**
+ * Spotlight takes an item and lets it go, and the status-only modules answer without a
+ * prompt: each declared permission, the crash reports and the scheduled notifications.
+ */
+async function checkStatus() {
+	let item = { id: "smoke", title: "Smoke", path: "/", domain: "smoke" };
+	let indexed = await native("spotlight", "index", { items: [item] });
+	await native("spotlight", "removeAll", { domain: "smoke" });
+	if (typeof indexed === "string" && indexed !== "refused: unsupported")
+		return `fail: Spotlight refused the item (${indexed})`;
+	for (let kind of ["camera", "location", "reminders"]) {
+		let status = await native("permissions", "status", { kind });
+		if (typeof status !== "string" || status.startsWith("refused"))
+			return `fail: no ${kind} status (${status})`;
+	}
+	if (!Array.isArray(await native("crashes", "reports"))) return "fail: no crash reports list";
+	if (!Array.isArray(await native("notifications", "pending")))
+		return "fail: no pending notifications list";
+	return null;
+}
+
+/** The About count reads the note stream, and the echo socket welcomes and answers in capitals. */
+async function checkLive() {
+	let live = await until(() => document.querySelector('[data-slot="note-count"][data-live]'));
+	if (!live) return "fail: the About count never read the stream";
+	let welcomed = await until(() =>
+		document.querySelector('[data-slot="echo-log"]')?.textContent?.includes("Welcome"),
+	);
+	if (!welcomed) return "fail: the echo socket did not welcome the page";
+	let field = document.querySelector('[data-slot="echo-log"] + form input');
+	if (!(field instanceof HTMLInputElement)) return "fail: no echo field";
+	field.value = "ping";
+	field.form?.requestSubmit();
+	let echoed = await until(() =>
+		document.querySelector('[data-slot="echo-log"]')?.textContent?.includes("← PING"),
+	);
+	return echoed ? null : "fail: the echo socket did not answer";
+}
+
+/** About: the app's details, the keychain, windows and tabs, system modules, the stream and the socket. */
 async function checkAbout() {
-	if (!document.body.innerText.includes("another WebKit view")) return "fail: about";
-	if (!document.body.innerText.includes("Notes 0.1.0")) return "fail: no app details";
-	let failure = (await checkKeychain()) ?? (await checkWindows()) ?? (await checkSystem());
-	if (failure !== null) return failure;
+	if (!pageText().includes("Notes 0.1.0")) return "fail: no app details";
+	return (
+		(await checkKeychain()) ??
+		(await checkWindows()) ??
+		(await checkTabs()) ??
+		(await checkSystem()) ??
+		(await checkStatus()) ??
+		(await checkLive())
+	);
+}
+
+/** A link off the app leaves the window where it is, and Back returns to the notes in place. */
+async function checkLeaving() {
 	let outside = document.createElement("a");
 	outside.href = "x-sdxc-desktop-smoke:outside";
 	document.body.append(outside);
 	outside.click();
 	await pause(300);
-	return location.pathname === "/about" ? "done" : "fail: an outside link left the app";
+	if (location.pathname !== "/about") return "fail: an outside link left the app";
+	history.back();
+	let back = await until(() => location.pathname === "/" && pageText().includes(SMOKE_NOTE));
+	return back ? null : "fail: Back did not return to the notes";
 }
 
 /**
- * One step per page load.
+ * The whole run, from the first page load: every later page arrives through client
+ * navigation, so a second document load means navigation fell back and fails the run.
  *
  * @param {number} load Which page load this is, counting from 1.
  * @returns {Promise<string>} What to log; `"done"` or `"fail …"` ends the run.
  */
 globalThis.__desktopSmoke = async (load) => {
-	if (load === 1) return addNote();
-	if (document.body.innerText.trim() === "") return "skip: the redirect page";
-	if (location.pathname === "/about") return checkAbout();
-	if (document.body.innerText.includes("Copied to the clipboard")) return checkCopied();
-	return copyNewest();
+	if (load > 1) return `fail: page load ${load} at ${location.pathname}; navigation fell back`;
+	let failure =
+		(await addNote()) ??
+		(await checkNative()) ??
+		(await checkLiveCount()) ??
+		(await checkCopy()) ??
+		(await openAbout()) ??
+		(await checkAbout()) ??
+		(await checkLeaving());
+	return failure ?? "done";
 };

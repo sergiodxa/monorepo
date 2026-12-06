@@ -1,7 +1,7 @@
 /**
- * The about page: where the HTML came from, the app's version and the Mac it runs on,
- * and the controls that change how the app sits in macOS: appearance, launch at login,
- * updates, the data folder, the Remix website and relaunch.
+ * The about page: where the HTML came from, the app's version and the Mac it runs on, the
+ * controls that change how the app sits in macOS, its permissions, the live note stream,
+ * the echo socket, and the crash reports the host saved.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -10,22 +10,41 @@
 import type { Handle, RemixNode } from "remix/component";
 
 import { flexWrap, hstack, vstack } from "@sdxc/u/layout";
-import { m } from "@sdxc/u/size";
+import { m, pis } from "@sdxc/u/size";
 import { Button } from "@sdxc/ui/button";
 import { Heading } from "@sdxc/ui/heading";
 import { Link } from "@sdxc/ui/link";
 import { Text } from "@sdxc/ui/text";
 
+import type { Capabilities } from "~/app/services/capabilities";
 import type { Notice } from "~/app/services/notice";
 import type { SystemStatus } from "~/app/services/system";
 
+import { EchoConsole } from "~/resources/components/echo-console";
+import { NoteCount } from "~/resources/components/note-count";
 import NoticeCallout from "~/resources/views/notice";
 import routes from "~/routes/web";
 
 namespace AboutView {
 	export interface Props {
 		status: SystemStatus;
+		capabilities: Capabilities;
+		/** The note count and store revision the live count starts from. */
+		notes: { count: number; revision: number };
 		notice: Notice | undefined;
+	}
+}
+
+namespace Permissions {
+	export interface Props {
+		capabilities: Capabilities;
+	}
+}
+
+namespace CrashReports {
+	export interface Props {
+		/** The saved reports, or `null` when macOS did not answer. */
+		reports: Capabilities["crashes"];
 	}
 }
 
@@ -73,10 +92,78 @@ function describeMac(status: SystemStatus): string {
 	return `${source}, thermal state ${power.thermal}, idle ${Math.round(power.idleSeconds)}s. ${screens.join(", ")}.`;
 }
 
+/** What a permission's status reads as beside its reason. */
+const PERMISSION_STATUS: Record<string, string> = {
+	granted: "Allowed",
+	denied: "Not allowed",
+	restricted: "Restricted on this Mac",
+	"not-determined": "Not asked yet",
+};
+
+/**
+ * Each permission the app declares, with its reason, what macOS reports, and a button that
+ * opens its privacy pane in System Settings; then where this Mac is, once location is allowed.
+ */
+function Permissions(handle: Handle<Permissions.Props>) {
+	return () => {
+		let { capabilities } = handle.props;
+		return (
+			<form method="post" action={routes.system.href()} mix={vstack({ gap: 2, align: "stretch" })}>
+				<input type="hidden" name="intent" value="permission" />
+				<Heading level={2}>Permissions</Heading>
+				<ul data-slot="permissions" mix={[vstack({ gap: 2, align: "stretch" }), m(0), pis(5)]}>
+					{capabilities.permissions.map((row) => (
+						<li data-permission={row.kind} data-status={row.status ?? "unknown"}>
+							<div mix={hstack({ gap: 3, justify: "between", align: "center" })}>
+								<span>
+									{row.reason} {PERMISSION_STATUS[row.status ?? ""] ?? "Unknown"}.
+								</span>
+								<Button type="submit" name="value" value={row.kind} size="sm">
+									Change…
+								</Button>
+							</div>
+						</li>
+					))}
+				</ul>
+				<Text>
+					{capabilities.location === null
+						? "Allow location to see where these notes are written."
+						: `Written near ${capabilities.location}.`}
+				</Text>
+			</form>
+		);
+	};
+}
+
+/** The crash reports the host saved, newest last, with a button that deletes them. */
+function CrashReports(handle: Handle<CrashReports.Props>) {
+	return () => {
+		let { reports } = handle.props;
+		if (reports === null) return <Text>macOS did not list crash reports.</Text>;
+		if (reports.length === 0) return <Text>No crash reports.</Text>;
+		return (
+			<form method="post" action={routes.crashes.href()} mix={vstack({ gap: 2, align: "stretch" })}>
+				<ul mix={[vstack({ gap: 1, align: "stretch" }), m(0), pis(5)]}>
+					{reports.map((report) => (
+						<li>
+							{report.time}: {report.reason} (version {report.version})
+						</li>
+					))}
+				</ul>
+				<div>
+					<Button type="submit" size="sm" color="danger">
+						Clear crash reports
+					</Button>
+				</div>
+			</form>
+		);
+	};
+}
+
 /** Renders the details, then each control, under the last notice. */
 export default function AboutView(handle: Handle<AboutView.Props>) {
 	return () => {
-		let { notice, status } = handle.props;
+		let { capabilities, notes, notice, status } = handle.props;
 		let login = status.loginItem?.enabled === true;
 		return (
 			<div mix={vstack({ gap: 5, align: "stretch" })}>
@@ -88,6 +175,14 @@ export default function AboutView(handle: Handle<AboutView.Props>) {
 					</p>
 					<Text>{describe(status)}</Text>
 					<Text>{describeMac(status)}</Text>
+					<Text>
+						{capabilities.voices === null
+							? ""
+							: `${capabilities.voices} voices can read notes aloud. `}
+						{capabilities.pendingReminders === null
+							? ""
+							: `${capabilities.pendingReminders} saved-note reminders are waiting.`}
+					</Text>
 				</div>
 				<NoticeCallout notice={notice} />
 				<Control label={`Appearance: ${status.appearance ?? "unknown"}`} intent="appearance">
@@ -132,6 +227,20 @@ export default function AboutView(handle: Handle<AboutView.Props>) {
 						Relaunch
 					</Button>
 				</Control>
+				<Permissions capabilities={capabilities} />
+				<div mix={vstack({ gap: 2, align: "stretch" })}>
+					<Heading level={2}>Live from the router</Heading>
+					<Text>
+						The count streams from the router as notes change; the console talks to it over a
+						WebSocket.
+					</Text>
+					<NoteCount src={routes.noteEvents.href()} count={notes.count} revision={notes.revision} />
+					<EchoConsole src={routes.echo.href()} />
+				</div>
+				<div mix={vstack({ gap: 2, align: "stretch" })}>
+					<Heading level={2}>Crash reports</Heading>
+					<CrashReports reports={capabilities.crashes} />
+				</div>
 				<p mix={m(0)}>
 					<Link href={routes.home.index.href()}>Back to notes</Link>
 				</p>

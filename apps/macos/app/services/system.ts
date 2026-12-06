@@ -1,6 +1,7 @@
 /**
  * The app's own place in macOS, for the About page: its version, the Mac's power and
- * displays, appearance, launch at login, keeping the Mac awake, its data folder and updates.
+ * displays, appearance, launch at login, keeping the Mac awake, its data folder, updates and
+ * the privacy pane of each permission.
  * Each control answers a notice saying what changed or why macOS refused.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -13,6 +14,8 @@ import { app, power, screen, shell, updates } from "@sdxc/desktop/native";
 import { isFailure, isSuccess } from "@sdxc/result";
 
 import type { Notice } from "~/app/services/notice";
+
+import { changePermission } from "~/app/services/capabilities";
 
 /** The site the About page links to, opened in the default browser. */
 const REMIX_URL = "https://remix.run";
@@ -151,6 +154,7 @@ const INTENTS: Record<string, (value: string, session: Session) => Promise<Notic
 	"data-folder": () => openDataFolder(),
 	website: () => openWebsite(),
 	relaunch: () => relaunch(),
+	permission: (value) => changePermission(value),
 };
 
 /**

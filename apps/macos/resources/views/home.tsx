@@ -1,6 +1,7 @@
 /**
- * The home page: the form that adds a note, and the notes already held. The
- * list is the proof a POST reached the action, because the next GET reads it back.
+ * The home page: the form that adds a note, and the notes already held, which take files
+ * dropped from Finder. The list is the proof a POST reached the action, because the next
+ * GET reads it back, and a live count reloads it when notes arrive from elsewhere.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -19,6 +20,7 @@ import { Heading } from "@sdxc/ui/heading";
 import { Label } from "@sdxc/ui/label";
 import { Text } from "@sdxc/ui/text";
 import { TextArea } from "@sdxc/ui/textarea";
+import { css } from "remix/component";
 
 import type { Note } from "~/app/models/notes";
 import type { Notice } from "~/app/services/notice";
@@ -28,7 +30,9 @@ export interface ListedNote extends Note {
 	index: number;
 }
 
-import { NOTE_MAX_LENGTH } from "~/config/notes";
+import { NOTE_MAX_LENGTH, NOTES_DROP } from "~/config/notes";
+import { EditedMarker } from "~/resources/components/edited-marker";
+import { NoteCount } from "~/resources/components/note-count";
 import NoticeCallout from "~/resources/views/notice";
 import routes from "~/routes/web";
 
@@ -39,6 +43,8 @@ namespace HomeView {
 	export interface Props {
 		/** Notes in the order the settings pick. */
 		notes: ListedNote[];
+		/** The store's revision the list was read at, which the live count compares to. */
+		revision: number;
 		/** The note the last POST added, confirmed once above the form. */
 		added?: string;
 		/** The note the last Copy put on the clipboard, confirmed once above the form. */
@@ -63,12 +69,35 @@ namespace NoteList {
 
 /**
  * The notes held so far, each with Copy and Open in window buttons that post its stored
- * index, and the native `note` menu on right-click, told the same index.
+ * index, and the native `note` menu on right-click, told the same index. Markdown or text
+ * files dropped on it are imported, and it is outlined while they hover.
  */
 function NoteList(handle: Handle<NoteList.Props>) {
 	return () => {
 		let { notes } = handle.props;
-		if (notes.length === 0) return <Text>No notes yet.</Text>;
+		return (
+			<div
+				data-desktop-drop={NOTES_DROP}
+				mix={css({
+					borderRadius: "8px",
+					outlineOffset: "6px",
+					"&[data-desktop-drop-over]": { outline: "2px dashed var(--ui-brand-fg)" },
+				})}
+			>
+				{notes.length === 0 ? (
+					<Text>No notes yet. Drop a Markdown or text file here to import it.</Text>
+				) : (
+					<NoteItems notes={notes} />
+				)}
+			</div>
+		);
+	};
+}
+
+/** Each note with its buttons, posting its stored index. */
+function NoteItems(handle: Handle<NoteList.Props>) {
+	return () => {
+		let { notes } = handle.props;
 		return (
 			<ul mix={[vstack({ gap: 2, align: "stretch" }), m(0), pis(5), overflowWrap("anywhere")]}>
 				{notes.map((note) => (
@@ -102,7 +131,16 @@ function NoteList(handle: Handle<NoteList.Props>) {
  */
 export default function HomeView(handle: Handle<HomeView.Props>) {
 	return () => {
-		let { added, copied, error, exported = false, notice, notes, value = "" } = handle.props;
+		let {
+			added,
+			copied,
+			error,
+			exported = false,
+			notice,
+			notes,
+			revision,
+			value = "",
+		} = handle.props;
 		let invalid = error !== undefined;
 
 		return (
@@ -117,6 +155,12 @@ export default function HomeView(handle: Handle<HomeView.Props>) {
 						</form>
 					</div>
 					<Text>Notes are kept on this Mac, so they are here after you quit.</Text>
+					<NoteCount
+						src={routes.noteEvents.href()}
+						count={notes.length}
+						revision={revision}
+						follow
+					/>
 				</div>
 				<NoticeCallout notice={notice} />
 				{copied === undefined ? null : (
@@ -148,6 +192,7 @@ export default function HomeView(handle: Handle<HomeView.Props>) {
 						defaultValue={value}
 					/>
 					{invalid ? <FieldError id={ERROR_ID}>{error}</FieldError> : null}
+					<EditedMarker for="note" />
 					<div mix={hstack({ gap: 3, justify: "between", align: "center" })}>
 						<Button type="submit" color="brand">
 							Add note
@@ -179,6 +224,13 @@ export default function HomeView(handle: Handle<HomeView.Props>) {
 						<form method="post" action={routes.reveal.href()}>
 							<Button type="submit" size="sm">
 								Show in Finder
+							</Button>
+						</form>
+					) : null}
+					{exported ? (
+						<form method="post" action={routes.quickLook.href()}>
+							<Button type="submit" size="sm">
+								Quick Look
 							</Button>
 						</form>
 					) : null}

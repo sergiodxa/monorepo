@@ -1,13 +1,13 @@
 /**
- * The browser entry. Links and forms load whole documents, because WebKit lets a page on a
- * custom scheme intercept only fragment changes; frame reloads go through the desktop
- * resolver, which carries a redirect the host followed, and islands hydrate from below.
+ * The browser entry. Islands hydrate from the modules below, and the desktop navigation
+ * takes over same-app links, forms and Back, reloading the top frame through the desktop
+ * resolver so the page updates in place and a redirect the host followed shows its URL.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import { resolveFrame } from "@sdxc/desktop/client";
+import { resolveFrame, startNavigation } from "@sdxc/desktop/client";
 import { run } from "remix/component";
 
 /**
@@ -16,9 +16,13 @@ import { run } from "remix/component";
  */
 const CLIENT_MODULES: Record<string, () => Promise<unknown>> = {
 	"@sdxc/ui/character-count": () => import("@sdxc/ui/character-count"),
+	"~/resources/components/echo-console": () => import("~/resources/components/echo-console"),
+	"~/resources/components/edited-marker": () => import("~/resources/components/edited-marker"),
+	"~/resources/components/note-activity": () => import("~/resources/components/note-activity"),
+	"~/resources/components/note-count": () => import("~/resources/components/note-count"),
 };
 
-run({
+let runtime = run({
 	resolveFrame,
 	/** Resolves a hydrated island's module and named export from the id the server wrote. */
 	async loadModule(moduleId, exportName) {
@@ -38,3 +42,5 @@ run({
 		return entry;
 	},
 });
+
+startNavigation(runtime);

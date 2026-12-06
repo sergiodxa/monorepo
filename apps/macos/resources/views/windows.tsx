@@ -1,6 +1,7 @@
 /**
- * Every window the app has open, as macOS reports them, each with buttons to place it,
- * keep it on top, print it, save it as PDF or close it. The main window cannot be closed here.
+ * Every window the app has open, as macOS reports them, with its tab count and buttons to
+ * place it, keep it on top, gather every window into its tabs, print it, save it as PDF or
+ * close it. The main window cannot be closed here.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -20,17 +21,22 @@ import type { Notice } from "~/app/services/notice";
 import NoticeCallout from "~/resources/views/notice";
 import routes from "~/routes/web";
 
+/** A window as the page lists it, with how many tabs its group holds, itself included. */
+export interface ListedWindow extends windows.WindowInfo {
+	tabs: number;
+}
+
 namespace WindowsView {
 	export interface Props {
 		/** The open windows, or `null` when macOS could not be asked, such as outside the app. */
-		windows: windows.WindowInfo[] | null;
+		windows: ListedWindow[] | null;
 		notice: Notice | undefined;
 	}
 }
 
 namespace WindowActions {
 	export interface Props {
-		window: windows.WindowInfo;
+		window: ListedWindow;
 	}
 }
 
@@ -59,6 +65,9 @@ function WindowActions(handle: Handle<WindowActions.Props>) {
 				<Button type="submit" name="intent" value="fullscreen" size="sm">
 					Full screen
 				</Button>
+				<Button type="submit" name="intent" value="merge" size="sm">
+					Merge all windows here
+				</Button>
 				<Button type="submit" name="intent" value="print" size="sm">
 					Print…
 				</Button>
@@ -84,7 +93,8 @@ export default function WindowsView(handle: Handle<WindowsView.Props>) {
 				<div mix={vstack({ gap: 2, align: "stretch" })}>
 					<Heading size="display">Windows</Heading>
 					<Text>
-						Open a note in its own window from the notes list, or press ⇧⌘N for a new window.
+						Open a note in its own window or a new tab from the notes list, or press ⇧⌘N for a new
+						window.
 					</Text>
 				</div>
 				<NoticeCallout notice={notice} />
@@ -99,6 +109,7 @@ export default function WindowsView(handle: Handle<WindowsView.Props>) {
 										{window.title === "" ? "Untitled" : window.title}
 										{window.main ? " (main)" : ""}
 										{window.focused ? " · focused" : ""}
+										{window.tabs > 1 ? ` · ${window.tabs} tabs` : ""}
 									</span>
 									<Text>{window.path}</Text>
 									<WindowActions window={window} />
