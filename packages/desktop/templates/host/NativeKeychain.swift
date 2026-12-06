@@ -40,7 +40,7 @@ final class KeychainModule: NativeModule {
 		let place = KeychainPlace(
 			service: args.string("service") ?? Bundle.main.bundleIdentifier ?? appName,
 			sync: args.bool("sync") == true,
-			group: args.string("group")
+			group: args.string("group").map(Self.teamGroup)
 		)
 		let account = args.string("account")
 		let accounts = args.strings("accounts")
@@ -75,6 +75,20 @@ final class KeychainModule: NativeModule {
 		default:
 			reply(.unknown(name, method))
 		}
+	}
+
+	/// The signature's team, which prefixes every access group the app's profile grants.
+	nonisolated private static let team: String? = {
+		guard let task = SecTaskCreateFromSelf(nil) else { return nil }
+		let entitlement = "com.apple.developer.team-identifier" as CFString
+		return SecTaskCopyValueForEntitlement(task, entitlement, nil) as? String
+	}()
+
+	/// `group` as the keychain names it, `<team>.<group>`; a name already carrying the team
+	/// or an unsigned app's name passes through as given.
+	nonisolated private static func teamGroup(_ group: String) -> String {
+		guard let team, !group.hasPrefix("\(team).") else { return group }
+		return "\(team).\(group)"
 	}
 
 	nonisolated private static func get(_ account: String, in place: KeychainPlace) -> NativeReply {

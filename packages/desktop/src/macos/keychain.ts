@@ -80,8 +80,9 @@ export interface KeychainStorageOptions {
 	 */
 	sync?: boolean;
 	/**
-	 * The access group the items belong to (`TEAMID.com.example.shared`), shared by every app
-	 * whose provisioning profile grants it; any other signature answers `unsupported`.
+	 * The access group the items belong to, one of the config's `keychainGroups` such as
+	 * `"com.example.shared"`, shared by every app of the team that declares it. Needs an app
+	 * signed with a provisioning profile granting it; any other signature answers `unsupported`.
 	 */
 	group?: string;
 }

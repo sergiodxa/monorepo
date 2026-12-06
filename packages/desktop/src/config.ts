@@ -311,6 +311,12 @@ export interface AppConfig {
 	 * for an App ID with the service enabled, and compiles its module into the host.
 	 */
 	capabilities?: Capability[];
+	/**
+	 * Keychain access groups the app shares items through, such as `"com.example.shared"`,
+	 * each signed as `<team>.<name>` and used by `keychain.createStorage({ group })`. Needs a
+	 * provisioning profile granting them; without one they stay out of the signature.
+	 */
+	keychainGroups?: string[];
 	/** The app's own Swift, compiled into the host beside its modules. */
 	native?: NativeSpec;
 }

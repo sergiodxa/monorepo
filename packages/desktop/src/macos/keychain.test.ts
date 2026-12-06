@@ -152,14 +152,14 @@ describe("keychain.createStorage", () => {
 			"keychain.set": { error: { code: "unsupported", message: "Needs a profile" } },
 		});
 		STUB.native = native;
-		let storage = keychain.createStorage({ sync: true, group: "TEAM.com.example.shared" });
+		let storage = keychain.createStorage({ sync: true, group: "com.example.shared" });
 		let saved = await storage.set("me", "s3cret");
 
 		expect(native.calls[0]?.args).toEqual({
 			account: "me",
 			secret: "s3cret",
 			sync: true,
-			group: "TEAM.com.example.shared",
+			group: "com.example.shared",
 		});
 		expect(isFailure(saved) && saved.error.code).toBe("unsupported");
 	});

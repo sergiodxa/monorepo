@@ -289,6 +289,7 @@ export const APP_CONFIG: s.Schema<unknown, AppConfig> = s.object(
 		),
 		sandbox: s.optional(s.boolean()),
 		capabilities: s.optional(s.array(s.enum_(["musickit", "shazamkit", "weatherkit"]))),
+		keychainGroups: s.optional(s.array(s.string())),
 		native: s.optional(s.object({ sources: s.array(SWIFT_SOURCE) }, OPEN)),
 	},
 	OPEN,

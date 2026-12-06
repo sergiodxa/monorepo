@@ -89,6 +89,56 @@ export function profileProblem(
 	return null;
 }
 
+/** The entitlement listing the keychain access groups a signature may read and write. */
+const KEYCHAIN_GROUPS_ENTITLEMENT = "keychain-access-groups";
+
+/**
+ * The `keychain-access-groups` entitlement for `groups`, each prefixed with the profile's
+ * team. The app's own identifier comes first, so items stored without a group keep landing
+ * in the group macOS gives an app by default.
+ */
+export function keychainGroupEntitlements(
+	groups: readonly string[] | undefined,
+	profile: ProvisioningProfile,
+): Record<string, string[]> {
+	let declared = [...new Set(groups ?? [])];
+	if (declared.length === 0) return {};
+	let named = declared.map((group) => `${profile.teamId}.${group}`);
+	return { [KEYCHAIN_GROUPS_ENTITLEMENT]: [profile.applicationIdentifier, ...named] };
+}
+
+/**
+ * Why `profile` cannot sign the keychain groups, or `null` when it can: each group needs a
+ * profile whose `keychain-access-groups` covers `<team>.<group>`, a `*` matching any suffix.
+ */
+export function keychainGroupProblem(
+	groups: readonly string[] | undefined,
+	profile: ProvisioningProfile | null,
+): string | null {
+	let declared = [...new Set(groups ?? [])];
+	if (declared.length === 0) return null;
+	if (profile === null) {
+		return `keychainGroups ${declared.join(", ")} need --profile <file>, a provisioning profile for an App ID with Keychain Sharing`;
+	}
+	let granted = profile.entitlements[KEYCHAIN_GROUPS_ENTITLEMENT];
+	let patterns = Array.isArray(granted)
+		? granted.filter((pattern): pattern is string => typeof pattern === "string")
+		: [];
+	for (let group of declared) {
+		let wanted = `${profile.teamId}.${group}`;
+		if (!patterns.some((pattern) => covers(pattern, wanted))) {
+			return `${profile.path} does not grant the keychain group ${wanted}; add it to ${profile.applicationIdentifier} under Certificates, Identifiers & Profiles and download the profile again`;
+		}
+	}
+	return null;
+}
+
+/** Whether a granted pattern covers `wanted`, a trailing `*` matching any suffix. */
+function covers(granted: string, wanted: string): boolean {
+	if (granted.endsWith("*")) return wanted.startsWith(granted.slice(0, -1));
+	return granted === wanted;
+}
+
 /** The declared capabilities, each once, in the order they were declared. */
 function unique(capabilities: readonly Capability[] | undefined): Capability[] {
 	return [...new Set(capabilities ?? [])];

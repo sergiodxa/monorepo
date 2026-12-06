@@ -14,6 +14,8 @@ import {
 	capabilityConditions,
 	capabilityEntitlements,
 	capabilityProblem,
+	keychainGroupEntitlements,
+	keychainGroupProblem,
 	profileProblem,
 } from "./capabilities.js";
 
@@ -84,6 +86,46 @@ describe("profileProblem", () => {
 
 		expect(profileProblem(["weatherkit"], { ...PROFILE, entitlements })).toContain(
 			"/profiles/Notes.provisionprofile does not grant WeatherKit",
+		);
+	});
+});
+
+describe("keychainGroupEntitlements", () => {
+	test("lists the app's own group first, then each declared group under the team", () => {
+		expect(keychainGroupEntitlements(["com.example.shared"], PROFILE)).toEqual({
+			"keychain-access-groups": ["ABCDE12345.com.example.notes", "ABCDE12345.com.example.shared"],
+		});
+		expect(keychainGroupEntitlements(undefined, PROFILE)).toEqual({});
+	});
+});
+
+describe("keychainGroupProblem", () => {
+	test("needs nothing without groups", () => {
+		expect(keychainGroupProblem(undefined, null)).toBeNull();
+	});
+
+	test("needs a profile for any group", () => {
+		expect(keychainGroupProblem(["com.example.shared"], null)).toContain("need --profile");
+	});
+
+	test("accepts a profile whose wildcard covers the group", () => {
+		let profile = {
+			...PROFILE,
+			entitlements: { ...PROFILE.entitlements, "keychain-access-groups": ["ABCDE12345.*"] },
+		};
+		expect(keychainGroupProblem(["com.example.shared"], profile)).toBeNull();
+	});
+
+	test("refuses a profile that grants other groups", () => {
+		let profile = {
+			...PROFILE,
+			entitlements: {
+				...PROFILE.entitlements,
+				"keychain-access-groups": ["ABCDE12345.com.example.notes"],
+			},
+		};
+		expect(keychainGroupProblem(["com.example.shared"], profile)).toContain(
+			"does not grant the keychain group ABCDE12345.com.example.shared",
 		);
 	});
 });

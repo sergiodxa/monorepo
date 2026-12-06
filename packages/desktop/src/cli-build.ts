@@ -42,6 +42,8 @@ import {
 	capabilityConditions,
 	capabilityEntitlements,
 	capabilityProblem,
+	keychainGroupEntitlements,
+	keychainGroupProblem,
 	profileProblem,
 } from "./capabilities.js";
 import { DESKTOP_COMMANDS } from "./cli-contract.js";
@@ -263,13 +265,14 @@ async function planDistribution(
 ): Promise<Result<PlannedDistribution, ExitError>> {
 	let sandbox = config?.sandbox === true;
 	let capabilities = [...new Set(config?.capabilities ?? [])];
+	let needs: ProfileNeeds = { capabilities, groups: config?.keychainGroups ?? [] };
 	if (flags.appStore !== true) {
-		if (flags.profile === undefined && capabilities.length > 0) {
-			return success(await installedDirectProfile(ctx, flags, identifier, sandbox, capabilities));
+		if (flags.profile === undefined && (capabilities.length > 0 || needs.groups.length > 0)) {
+			return success(await installedDirectProfile(ctx, flags, identifier, sandbox, needs));
 		}
 		let profile = await directProfile(ctx, flags, identifier);
 		if (isFailure(profile)) return profile;
-		let problem = profileProblem(capabilities, profile.data);
+		let problem = needsProblem(needs, profile.data);
 		if (problem !== null) return exit(2, problem);
 		return success({
 			distribution: { appStore: false, sandbox, profile: profile.data },
@@ -288,13 +291,13 @@ async function planDistribution(
 	}
 	if (flags.sign === "-") return exit(2, "--app-store cannot sign ad hoc");
 	if (flags.profile === undefined) {
-		return installedAppStoreProfile(ctx, flags, identifier, capabilities);
+		return installedAppStoreProfile(ctx, flags, identifier, needs);
 	}
 	let file = resolve(ctx.cwd, flags.profile);
 	if (!(await isFile(file))) return exit(2, `Cannot read ${file}`);
 	let profile = await readProfile(ctx, file, identifier);
 	if (isFailure(profile)) return exit(2, profile.error.message);
-	let problem = profileProblem(config.capabilities, profile.data);
+	let problem = needsProblem(needs, profile.data);
 	if (problem !== null) return exit(2, problem);
 	let identity = flags.sign ?? (await findIdentity(ctx, APP_STORE_KINDS))?.hash;
 	if (identity === undefined) {
@@ -320,8 +323,9 @@ async function installedDirectProfile(
 	flags: BuildFlags,
 	identifier: string,
 	sandbox: boolean,
-	capabilities: Capability[],
+	needs: ProfileNeeds,
 ): Promise<PlannedDistribution> {
+	let { capabilities } = needs;
 	let identity = await resolveIdentity(ctx, flags.sign);
 	let profile =
 		identity === null
@@ -330,11 +334,11 @@ async function installedDirectProfile(
 					identifier,
 					identity,
 					kind: identityKind(identity),
-					fits: (candidate) => profileProblem(capabilities, candidate) === null,
+					fits: (candidate) => needsProblem(needs, candidate) === null,
 				});
 	if (identity === null || profile === null) {
 		ctx.stderr(
-			`Built without ${capabilities.join(", ")}: no installed provisioning profile grants them for ${identifier}\n`,
+			`Built without ${neededNames(needs)}: no installed provisioning profile grants them for ${identifier}\n`,
 		);
 		return {
 			distribution: { appStore: false, sandbox, profile: null },
@@ -355,8 +359,9 @@ async function installedAppStoreProfile(
 	ctx: AnyCommandContext,
 	flags: BuildFlags,
 	identifier: string,
-	capabilities: Capability[],
+	needs: ProfileNeeds,
 ): Promise<Result<PlannedDistribution, ExitError>> {
+	let { capabilities } = needs;
 	let identity = await resolveIdentity(ctx, flags.sign, APP_STORE_KINDS);
 	let profile =
 		identity === null
@@ -365,7 +370,7 @@ async function installedAppStoreProfile(
 					identifier,
 					identity,
 					kind: "app-store",
-					fits: (candidate) => profileProblem(capabilities, candidate) === null,
+					fits: (candidate) => needsProblem(needs, candidate) === null,
 				});
 	if (identity === null || profile === null) {
 		return exit(
@@ -728,7 +733,25 @@ export function distributionEntitlements(
 		...(sandbox ? sandboxEntitlements({ permissions }) : permissionEntitlements(permissions)),
 		...(profile === null ? {} : profileEntitlements(profile)),
 		...(profile === null ? {} : capabilityEntitlements(plan.config?.capabilities)),
+		...(profile === null ? {} : keychainGroupEntitlements(plan.config?.keychainGroups, profile)),
 	};
+}
+
+/** What the signature needs a provisioning profile for: capabilities and keychain groups. */
+interface ProfileNeeds {
+	capabilities: Capability[];
+	groups: readonly string[];
+}
+
+/** Why `profile` cannot sign `needs`, or `null` when it grants all of them. */
+function needsProblem(needs: ProfileNeeds, profile: ProvisioningProfile | null): string | null {
+	return profileProblem(needs.capabilities, profile) ?? keychainGroupProblem(needs.groups, profile);
+}
+
+/** The capabilities and keychain groups in `needs`, listed for a message. */
+function neededNames(needs: ProfileNeeds): string {
+	let groups = needs.groups.map((group) => `keychain group ${group}`);
+	return [...needs.capabilities, ...groups].join(", ");
 }
 
 /** Runs one step with its output on stderr, answering the exit to return when it fails. */
