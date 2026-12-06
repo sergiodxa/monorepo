@@ -316,7 +316,7 @@ final class HelperChannel {
 		}
 	}
 
-	/// Runs one native call the way the WebKit bridge does, with no calling window.
+	/// Runs one native call through `runNative`, as the WebKit bridge does, with no calling window.
 	private func call(_ frame: [String: Any]) {
 		guard let id = frame["id"] as? NSNumber else { return }
 		let respond: (NativeReply) -> Void = { [weak self] reply in
@@ -326,27 +326,8 @@ final class HelperChannel {
 			respond(.invalid("A call needs a module and a method."))
 			return
 		}
-		guard let module = nativeModules[moduleName] else {
-			respond(.error(code: "unknown-module", message: "There is no module \(moduleName)."))
-			return
-		}
-		var replied = false
 		Host.shared.caller = nil
-		module.call(method, frame["args"] as? [String: Any] ?? [:]) { reply in
-			let deliver = {
-				guard !replied else { return }
-				replied = true
-				if case .error(let code, let text) = reply {
-					Log.write("native \(moduleName).\(method): \(code) \(text)")
-				}
-				respond(reply)
-			}
-			if Thread.isMainThread {
-				MainActor.assumeIsolated { deliver() }
-			} else {
-				DispatchQueue.main.async { deliver() }
-			}
-		}
+		runNative(moduleName, method, frame["args"] as? [String: Any] ?? [:], respond)
 	}
 }
 
