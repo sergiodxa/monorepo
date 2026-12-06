@@ -1,6 +1,6 @@
 ---
 title: Widgets
-description: Declare a desktop and Notification Center widget in defineApp, fill it from the server with widgets.update, and open a page when it is clicked.
+description: Declare desktop and Notification Center widgets as a catalog, fill them from the server with widgets.set, and open a page when one is clicked.
 section:
     title: Desktop apps
     order: 4.8
@@ -9,6 +9,7 @@ lastUpdated: 2026-12-06
 outcomes:
     - "How to declare a widget and the sizes it comes in"
     - "What a widget can show, and how to keep it current from the server"
+    - "How to clear a widget and fit it to the sizes the user placed"
     - "Why a widget needs an Apple-issued signing identity"
 ---
 
@@ -22,43 +23,55 @@ npm add @sdxc/desktop
 
 ## Declare the widget
 
-Each widget has a key, the name and description the widget gallery shows, and the sizes it comes
-in:
+Widgets are a catalog: each has a key, the title and description the widget gallery shows, and
+the sizes it comes in. `widgets.define()` names every widget after its key:
 
-```typescript {% title="config/app.ts" %}
-import { defineApp } from "@sdxc/desktop/config";
+```typescript {% title="app/widgets/index.ts" %}
+import * as widgets from "@sdxc/desktop/macos/widgets";
 
-export default defineApp({
-	name: "Notes",
-	identifier: "com.example.notes",
-	widgets: {
-		recent: {
-			name: "Recent notes",
-			description: "Your latest notes.",
-			families: ["small", "medium"],
-		},
+export default widgets.define({
+	recent: {
+		title: "Recent notes",
+		description: "Your latest notes.",
+		families: ["small", "medium"],
 	},
 });
 ```
 
-`families` takes `small`, `medium` and `large`. The build writes the extension into the app's
-`Contents/PlugIns`, and the widget appears in the gallery once the app has run: right-click the
-desktop and choose **Edit Widgets**.
+The same catalog is the config's `widgets`, which the build compiles into the extension:
+
+```typescript {% title="config/app.ts" %}
+import { defineApp } from "@sdxc/desktop/config";
+
+import widgetset from "~/app/widgets";
+
+export default defineApp({
+	name: "Notes",
+	identifier: "com.example.notes",
+	widgets: widgetset,
+});
+```
+
+`families` takes `small`, `medium` and `large`, and an empty list offers all three. The build
+writes the extension into the app's `Contents/PlugIns`, and the widget appears in the gallery once
+the app has run: right-click the desktop and choose **Edit Widgets**.
 
 ## Fill it from the server
 
-`widgets.update(kind, data)` stores what the widget shows and redraws every copy the user placed.
+`widgets.set(widget, data)` stores what the widget shows and redraws every copy the user placed.
 Every field is optional, and the widget lays out what it is given:
 
 ```typescript {% title="app/services/widgets.ts" %}
-import { widgets } from "@sdxc/desktop/native";
+import * as widgets from "@sdxc/desktop/macos/widgets";
+
+import widgetset from "~/app/widgets";
 
 export async function syncWidget(
 	notes: { id: number; body: string }[],
 ): Promise<void> {
-	await widgets.update("recent", {
+	await widgets.set(widgetset.recent, {
 		title: "Notes",
-		value: String(notes.length),
+		value: notes.length,
 		caption: notes.length === 1 ? "note" : "notes",
 		rows: notes.slice(0, 3).map((note) => ({ title: note.body })),
 		href: "/",
@@ -70,15 +83,34 @@ export async function syncWidget(
 | ---------- | -------------------------------------------------------- |
 | `title`    | The heading                                              |
 | `subtitle` | A line under the heading                                 |
-| `value`    | A large figure, such as a count                          |
+| `value`    | A large figure, such as a count, as text or a number     |
 | `caption`  | A small line under the figure                            |
 | `rows`     | A list of `{ title, detail? }`, as many as the size fits |
-| `href`     | The app path a click opens                               |
+| `href`     | The app path a click opens, starting with `/`            |
 
 Call it wherever the data changes: after a form post, a command, a dropped file or a changed
-setting. Until the first update, a placed widget shows its name and description.
-`widgets.current(kind)` answers what a widget shows now, `reload(kind?)` redraws from the stored
-data, and a kind the config does not declare fails with `not-found`.
+setting. Until the first `set`, a placed widget shows its title and description, and
+`widgets.get(widget)` answers `null`.
+
+## Clear it and fit it to the sizes placed
+
+`widgets.delete(widget)` drops the data, so the widget shows its title and description again; call
+it when the user signs out or locks what the widget showed. `widgets.placed(widget)` answers the
+sizes the user has placed, typed from `families` and empty when none is placed, so the server
+can skip the work or list as many rows as the largest size fits:
+
+```typescript {% title="app/services/widgets.ts" %}
+import { isSuccess } from "@sdxc/result";
+
+let sizes = await widgets.placed(widgetset.recent);
+if (isSuccess(sizes) && sizes.data.length > 0) {
+	let rows = sizes.data.includes("medium") ? 5 : 3;
+	await widgets.set(widgetset.recent, {
+		value: notes.length,
+		rows: notes.slice(0, rows).map((note) => ({ title: note.body })),
+	});
+}
+```
 
 > [!WARNING]
 > macOS loads a widget extension only from an app signed with an Apple-issued identity. An Apple
@@ -94,7 +126,7 @@ import { expect, test } from "vitest";
 import { syncWidget } from "~/app/services/widgets";
 
 test("shows the count and the latest notes", async () => {
-	let native = stubNative({ "widgets.update": {} });
+	let native = stubNative({ "widgets.set": {} });
 
 	await syncWidget([
 		{ id: 2, body: "Eggs" },
