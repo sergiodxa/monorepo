@@ -1,7 +1,7 @@
 /**
- * The `location` module: the Mac's position from Core Location, once with `current` or
- * as `location` events between `watch` and `unwatch`. The first call asks for permission
- * when the app declared `permissions.location`, and fails with `denied` once refused.
+ * The `location` module: the Mac's position from Core Location, once with `current` or as
+ * `location` events for each `watch` until its caller's id is cancelled. The first call asks
+ * for permission when the app declared `permissions.location`, and fails with `denied` once refused.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -21,20 +21,22 @@ final class LocationModule: NativeModule {
 			guard CLLocationManager.locationServicesEnabled() else {
 				return reply(.error(code: "disabled", message: "Location Services are off on this Mac."))
 			}
+			guard let id = args.string("id") else { return reply(.invalid("\(method) needs an id.")) }
 			let accuracy = LocationService.accuracy(args.string("accuracy"))
-			service.authorize { status in
-				guard status == "granted" else {
-					return reply(.error(code: "denied", message: "The app may not read the location."))
-				}
-				if method == "watch" {
-					service.watch(accuracy: accuracy, distance: args.number("distance"))
-					reply(.done)
-				} else {
-					service.current(accuracy: accuracy, timeout: args.number("timeout") ?? 30, reply)
-				}
+			if method == "watch" {
+				service.watch(id: id, accuracy: accuracy, distance: args.number("distance"), reply)
+			} else {
+				service.current(
+					id: id,
+					accuracy: accuracy,
+					timeout: args.number("timeout") ?? 30_000,
+					maximumAge: args.number("maximumAge") ?? 0,
+					reply
+				)
 			}
-		case "unwatch":
-			service.unwatch()
+		case "cancel":
+			guard let id = args.string("id") else { return reply(.invalid("cancel needs an id.")) }
+			service.cancel(id)
 			reply(.done)
 		default:
 			reply(.unknown(name, method))
@@ -42,16 +44,40 @@ final class LocationModule: NativeModule {
 	}
 }
 
-/// The one location manager the `location` and `permissions` modules share, with the
-/// calls waiting on an authorization answer or a position.
+/// The one location manager the `location` and `permissions` modules share. Core Location runs
+/// at the tightest accuracy any pending call or watch asked for, and each watch keeps its own distance.
 @MainActor
 final class LocationService: NSObject, CLLocationManagerDelegate {
 	static let shared = LocationService()
 
+	/// A `current` call: answers once, whether a fix, its deadline, a failure or `cancel` comes first.
+	private final class Request {
+		let accuracy: CLLocationAccuracy
+		private var reply: ((NativeReply) -> Void)?
+
+		init(accuracy: CLLocationAccuracy, reply: @escaping (NativeReply) -> Void) {
+			self.accuracy = accuracy
+			self.reply = reply
+		}
+
+		func answer(_ result: NativeReply) {
+			reply?(result)
+			reply = nil
+		}
+	}
+
+	/// A running `watch`; `last` is the position it was last sent, which its `distance` is measured from.
+	private struct Watcher {
+		let accuracy: CLLocationAccuracy
+		let distance: Double
+		var last: CLLocation?
+	}
+
 	private let manager = CLLocationManager()
 	private var authorizationWaiters: [(String) -> Void] = []
-	private var positionWaiters: [(NativeReply) -> Void] = []
-	private var watching = false
+	private var requests: [String: Request] = [:]
+	private var watchers: [String: Watcher] = [:]
+	private var updating = false
 
 	override init() {
 		super.init()
@@ -86,36 +112,89 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
 		manager.requestWhenInUseAuthorization()
 	}
 
-	/// One fix at `accuracy`, or `timeout` after `seconds` without one.
-	func current(accuracy: CLLocationAccuracy, timeout seconds: Double, _ reply: @escaping (NativeReply) -> Void) {
-		var answered = false
-		let once: (NativeReply) -> Void = { result in
-			guard !answered else { return }
-			answered = true
-			reply(result)
-		}
-		positionWaiters.append(once)
-		if !watching { manager.desiredAccuracy = accuracy }
-		manager.requestLocation()
-		DispatchQueue.main.asyncAfter(deadline: .now() + max(1, seconds)) {
-			once(.error(code: "timeout", message: "No position arrived in \(Int(seconds)) seconds."))
+	/// The failure a refused or restricted status answers.
+	private static func refusal(_ status: String) -> NativeReply {
+		status == "restricted"
+			? .error(code: "denied", message: "A device policy keeps this Mac from sharing its location.")
+			: .error(code: "denied", message: "The app may not read the location.")
+	}
+
+	/// One fix at `accuracy`: a held one within `maximumAge` milliseconds answers at once, else the
+	/// next one, or `timeout` after `timeout` milliseconds. Registered before asking for permission,
+	/// so a `cancel` sent while the prompt is open still answers.
+	func current(
+		id: String,
+		accuracy: CLLocationAccuracy,
+		timeout: Double,
+		maximumAge: Double,
+		_ reply: @escaping (NativeReply) -> Void
+	) {
+		let request = Request(accuracy: accuracy, reply: reply)
+		requests[id] = request
+		authorize { status in
+			guard self.requests[id] === request else { return }
+			guard status == "granted" else { return self.finish(id, Self.refusal(status)) }
+			if let held = self.manager.location,
+				-held.timestamp.timeIntervalSinceNow * 1000 <= maximumAge,
+				held.horizontalAccuracy >= 0,
+				held.horizontalAccuracy <= max(accuracy, 10)
+			{
+				return self.finish(id, .value(self.position(held)))
+			}
+			DispatchQueue.main.asyncAfter(deadline: .now() + max(0, timeout) / 1000) {
+				self.finish(id, .error(code: "timeout", message: "No position arrived within \(Int(timeout)) ms."))
+			}
+			self.apply()
+			if !self.updating { self.manager.requestLocation() }
 		}
 	}
 
-	func watch(accuracy: CLLocationAccuracy, distance: Double?) {
-		manager.desiredAccuracy = accuracy
-		manager.distanceFilter = distance ?? kCLDistanceFilterNone
-		watching = true
-		manager.startUpdatingLocation()
+	/// Starts sending `location` events for `id`, answering once permission is settled.
+	func watch(id: String, accuracy: CLLocationAccuracy, distance: Double?, _ reply: @escaping (NativeReply) -> Void) {
+		watchers[id] = Watcher(accuracy: accuracy, distance: max(0, distance ?? 0), last: nil)
+		authorize { status in
+			guard self.watchers[id] != nil else {
+				return reply(.error(code: "cancelled", message: "The location request was aborted."))
+			}
+			guard status == "granted" else {
+				self.watchers[id] = nil
+				return reply(Self.refusal(status))
+			}
+			self.apply()
+			reply(.done)
+		}
 	}
 
-	func unwatch() {
-		watching = false
-		manager.stopUpdatingLocation()
+	/// Ends the `current` call or watch `id`; a `current` call fails with `cancelled`.
+	func cancel(_ id: String) {
+		finish(id, .error(code: "cancelled", message: "The location request was aborted."))
+		guard watchers.removeValue(forKey: id) != nil else { return }
+		apply()
+	}
+
+	/// Answers and forgets the `current` call `id`, then lets Core Location relax to what is left.
+	private func finish(_ id: String, _ result: NativeReply) {
+		guard let request = requests.removeValue(forKey: id) else { return }
+		request.answer(result)
+		apply()
+	}
+
+	/// Runs Core Location at the tightest accuracy asked for; a pending `current` call drops the
+	/// distance filter so the next update answers it, and updates stop once no watch is left.
+	private func apply() {
+		let accuracies = requests.values.map(\.accuracy) + watchers.values.map(\.accuracy)
+		if let tightest = accuracies.min() { manager.desiredAccuracy = tightest }
+		let distances = watchers.values.map(\.distance)
+		manager.distanceFilter = requests.isEmpty ? (distances.min() ?? kCLDistanceFilterNone) : kCLDistanceFilterNone
+		if manager.distanceFilter == 0 { manager.distanceFilter = kCLDistanceFilterNone }
+		let running = watchers.isEmpty == false && status() == "granted"
+		guard running != updating else { return }
+		updating = running
+		if running { manager.startUpdatingLocation() } else { manager.stopUpdatingLocation() }
 	}
 
 	/// A position as plain JSON; readings Core Location marks invalid are `null`.
-	static func position(_ location: CLLocation) -> [String: Any] {
+	private func position(_ location: CLLocation) -> [String: Any] {
 		[
 			"latitude": location.coordinate.latitude,
 			"longitude": location.coordinate.longitude,
@@ -123,9 +202,22 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
 			"altitude": location.verticalAccuracy < 0 ? NSNull() : location.altitude as Any,
 			"altitudeAccuracy": location.verticalAccuracy < 0 ? NSNull() : location.verticalAccuracy as Any,
 			"speed": location.speed < 0 ? NSNull() : location.speed as Any,
-			"course": location.course < 0 ? NSNull() : location.course as Any,
-			"timestamp": location.timestamp.timeIntervalSince1970 * 1000,
+			"heading": location.course < 0 ? NSNull() : location.course as Any,
+			"approximate": manager.accuracyAuthorization == .reducedAccuracy,
+			"timestamp": (location.timestamp.timeIntervalSince1970 * 1000).rounded(),
 		]
+	}
+
+	/// Ends every pending call and watch with `result`, as when permission is withdrawn.
+	private func failAll(_ result: NativeReply) {
+		let pending = requests
+		requests = [:]
+		for request in pending.values { request.answer(result) }
+		if case .error(let code, let message) = result {
+			for id in watchers.keys { Host.shared.emit("location", ["id": id, "error": ["code": code, "message": message]]) }
+		}
+		watchers = [:]
+		apply()
 	}
 
 	nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
@@ -135,31 +227,30 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
 			let waiters = authorizationWaiters
 			authorizationWaiters = []
 			for waiter in waiters { waiter(current) }
+			if current != "granted" { failAll(Self.refusal(current)) }
 		}
 	}
 
 	nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
 		MainActor.assumeIsolated {
 			guard let location = locations.last else { return }
-			let position = Self.position(location)
-			let waiters = positionWaiters
-			positionWaiters = []
-			for waiter in waiters { waiter(.value(position)) }
-			if watching { Host.shared.emit("location", position) }
+			let sent = position(location)
+			for id in Array(requests.keys) { finish(id, .value(sent)) }
+			for (id, watcher) in watchers {
+				if let last = watcher.last, location.distance(from: last) < watcher.distance { continue }
+				watchers[id]?.last = location
+				Host.shared.emit("location", ["id": id, "position": sent])
+			}
 		}
 	}
 
 	nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
 		let code = (error as? CLError)?.code
 		MainActor.assumeIsolated {
-			if code == .locationUnknown, watching { return }
-			let reply = NativeReply.error(
-				code: code == .denied ? "denied" : "failed",
-				message: error.localizedDescription
-			)
-			let waiters = positionWaiters
-			positionWaiters = []
-			for waiter in waiters { waiter(reply) }
+			if code == .denied { return failAll(Self.refusal(status())) }
+			if code == .locationUnknown, updating { return }
+			let reply = NativeReply.error(code: "failed", message: error.localizedDescription)
+			for id in Array(requests.keys) { finish(id, reply) }
 		}
 	}
 }
