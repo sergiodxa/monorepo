@@ -90,13 +90,13 @@ final class AudioModule: NativeModule {
 			let recording = AudioRecording(id: id, url: url, recorder: recorder, args: args) {
 				[weak self] in self?.recordings.removeValue(forKey: id)
 			}
-			let started = args.number("maxSeconds").map { recorder.record(forDuration: $0) } ?? recorder.record()
-			guard started else {
+			guard recorder.record() else {
 				NativeCancellation.end(args)
 				reply(.error(code: "failed", message: "The recording did not start."))
 				return nil
 			}
 			recordings[id] = recording
+			recording.scheduleLimit()
 			reply(.value(recording.snapshot()))
 			return recording
 		} catch {
@@ -126,15 +126,16 @@ final class AudioRequest {
 	var recording: AudioRecording?
 }
 
-/// One recording: its file, the level timer while `levels` is on, and the `audio` events
-/// sent when it pauses, resumes and ends, whether `stop`, its signal, `maxSeconds` or a
-/// failure ended it.
+/// One recording: its file, the level timer while `levels` is on, the `maxSeconds` limit
+/// counted in recorded time across pauses, and the `audio` events sent when it pauses,
+/// resumes and ends, whether `stop`, its signal, `maxSeconds` or a failure ended it.
 @MainActor
 final class AudioRecording: NSObject, AVAudioRecorderDelegate {
 	let id: String
 	let url: URL
 	let recorder: AVAudioRecorder
 	private var timer: Timer?
+	private var limit: Timer?
 	private var finished = false
 	private var paused = false
 	private var duration: TimeInterval = 0
@@ -176,6 +177,8 @@ final class AudioRecording: NSObject, AVAudioRecorderDelegate {
 		guard !paused else { return true }
 		duration = max(duration, recorder.currentTime)
 		recorder.pause()
+		limit?.invalidate()
+		limit = nil
 		paused = true
 		Host.shared.emit("audio", snapshot())
 		return true
@@ -187,8 +190,20 @@ final class AudioRecording: NSObject, AVAudioRecorderDelegate {
 		guard paused else { return true }
 		guard recorder.record() else { return false }
 		paused = false
+		scheduleLimit()
 		Host.shared.emit("audio", snapshot())
 		return true
+	}
+
+	/// Stops the recording once its recorded time reaches `maxSeconds`, counting from the
+	/// time already recorded, so a pause leaves the remaining time for after `resume`.
+	func scheduleLimit() {
+		guard let maxSeconds = args.number("maxSeconds") else { return }
+		let remaining = maxSeconds - duration
+		guard remaining > 0 else { return recorder.stop() }
+		limit = Timer.scheduledTimer(withTimeInterval: remaining, repeats: false) { [weak self] _ in
+			MainActor.assumeIsolated { self?.recorder.stop() }
+		}
 	}
 
 	private func sendLevel() {
@@ -208,6 +223,8 @@ final class AudioRecording: NSObject, AVAudioRecorderDelegate {
 		NativeCancellation.end(args)
 		timer?.invalidate()
 		timer = nil
+		limit?.invalidate()
+		limit = nil
 		if let error { detail["error"] = ["code": "failed", "message": error] }
 		Host.shared.emit("audio", detail)
 		onEnd()
