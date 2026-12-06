@@ -163,14 +163,33 @@ type ServiceHandler<
 	context: ServiceContext<ServiceSelection<Definition>, [...AppEntries, ...Published<Middleware>]>,
 ) => ServiceReturn<Definition> | Promise<ServiceReturn<Definition>>;
 
+/** A catalog entry: its spec, named after the key `define()` filed it under. */
+export type NamedService<
+	Name extends string = string,
+	Spec extends ServiceSpec = ServiceSpec,
+> = Spec & {
+	name: Name;
+};
+
+/** The catalog `define()` answers: every entry named after its key. */
+export type ServiceCatalog<
+	Specs extends Record<string, ServiceSpec> = Record<string, ServiceSpec>,
+> = {
+	[Name in keyof Specs & string]: NamedService<Name, Specs[Name]>;
+};
+
 /**
- * Keeps a catalog of services with their literal send and return types, so handlers read a
- * typed selection. The same object is the app config's `services`, which builds the menu entries.
+ * Names every service after its key and keeps its literal send and return types, so handlers
+ * read a typed selection. The same object is the app config's `services`, which builds the menu.
  *
  * @example export default services.define({ titleCase: { label: "Title Case", sendTypes: ["text"], returnTypes: ["text"] } });
  */
-export function define<Catalog extends Record<string, ServiceSpec>>(catalog: Catalog): Catalog {
-	return catalog;
+export function define<Specs extends Record<string, ServiceSpec>>(
+	specs: Specs,
+): ServiceCatalog<Specs> {
+	let catalog: Record<string, NamedService> = {};
+	for (let [name, spec] of Object.entries(specs)) catalog[name] = { ...spec, name };
+	return catalog as ServiceCatalog<Specs>;
 }
 
 /**
@@ -213,16 +232,17 @@ export interface ServiceRunOptions {
 
 /** Answers the runs of one catalog's services. */
 export interface ServiceRunner<
-	Catalog extends Record<string, ServiceSpec>,
+	Catalog extends ServiceCatalog,
 	Entries extends ContextEntries,
+	Mapped extends string = never,
 > {
 	/** Carries the runner's context type to {@link ServiceRunnerContext}. */
 	readonly [PUBLISHES]?: Entries;
-	/** Answers runs of `definition`, a member of the catalog, with `service`; a later map replaces it. */
-	map<Definition extends Catalog[keyof Catalog]>(
+	/** Answers runs of `definition`, a member of the catalog, with `service`; mapping one twice is a type error. */
+	map<Definition extends Catalog[Exclude<keyof Catalog & string, Mapped>]>(
 		definition: Definition,
 		service: Service<Definition>,
-	): ServiceRunner<Catalog, Entries>;
+	): ServiceRunner<Catalog, Entries, Mapped | Definition["name"]>;
 	/**
 	 * Answers every `service` event until `signal` aborts. A run of a service nothing is
 	 * mapped to fails right away, and other `on("service")` listeners still see every run.
@@ -238,7 +258,8 @@ export interface ServiceRunner<
 
 /** The context a runner's handlers receive, for {@link ServiceTypes}. */
 export type ServiceRunnerContext<Runner> =
-	Runner extends ServiceRunner<Record<string, ServiceSpec>, infer Entries>
+	// oxlint-disable-next-line typescript/no-explicit-any -- any catalog and mapped set
+	Runner extends ServiceRunner<any, infer Entries, any>
 		? ServiceContext<Partial<SelectionFields>, Entries>
 		: never;
 
@@ -248,19 +269,14 @@ export type ServiceRunnerContext<Runner> =
  * @example export const serviceRunner = services.createServices(serviceset, { middleware: [openNotes()] }).map(serviceset.titleCase, titleCase);
  */
 export function createServices<
-	Catalog extends Record<string, ServiceSpec>,
+	Catalog extends ServiceCatalog,
 	const Middleware extends readonly AnyServiceMiddleware[] = [],
 >(
-	catalog: Catalog,
+	_catalog: Catalog,
 	options: ServicesOptions<Middleware> = {},
 ): ServiceRunner<Catalog, Published<Middleware>> {
 	let shared = options.middleware ?? [];
 	let handlers = new Map<string, Service>();
-
-	/** The catalog key of `definition`, found by identity. */
-	function keyOf(definition: ServiceSpec): string | undefined {
-		return Object.keys(catalog).find((key) => catalog[key] === definition);
-	}
 
 	/** Runs the middleware chain and the handler mapped to `name`. */
 	async function run(
@@ -281,10 +297,9 @@ export function createServices<
 		return isFailure(outcome) ? outcome : outcome.data;
 	}
 
-	let runner: ServiceRunner<Catalog, Published<Middleware>> = {
+	let runner: ServiceRunner<Catalog, Published<Middleware>, string> = {
 		map(definition, service) {
-			let key = keyOf(definition);
-			if (key !== undefined) handlers.set(key, service as unknown as Service);
+			handlers.set(definition.name, service as unknown as Service);
 			return runner;
 		},
 		listen({ signal } = {}) {
@@ -300,12 +315,10 @@ export function createServices<
 			);
 		},
 		async invoke(definition, selection, { signal = new AbortController().signal } = {}) {
-			let key = keyOf(definition);
-			if (key === undefined) return failure(new Error("The service is not in this catalog."));
-			return run(key, selection as Partial<SelectionFields>, signal);
+			return run(definition.name, selection as Partial<SelectionFields>, signal);
 		},
 	};
-	return runner;
+	return runner as ServiceRunner<Catalog, Published<Middleware>>;
 }
 
 /** Aborts at the run's deadline, or when the runner stops listening. */

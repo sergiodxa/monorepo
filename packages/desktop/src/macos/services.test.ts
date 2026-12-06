@@ -45,8 +45,9 @@ function setup(): { native: NativeStub; signal: AbortSignal } {
 }
 
 describe("services", () => {
-	test("define answers the catalog as written, ready for config.services", () => {
+	test("define names every entry after its key and keeps the spec for config.services", () => {
 		expect(SERVICESET.titleCase).toEqual({
+			name: "titleCase",
 			label: "Title Case",
 			sendTypes: ["text"],
 			returnTypes: ["text"],
@@ -66,6 +67,13 @@ describe("services", () => {
 		createService(SERVICESET.saveAsNote, () => {});
 		// @ts-expect-error A service without return types answers nothing.
 		createService(SERVICESET.saveAsNote, () => "text");
+	});
+
+	test("rejects mapping one service twice", () => {
+		let titleCase = createService(SERVICESET.titleCase, () => "x");
+		let runner = createServices(SERVICESET).map(SERVICESET.titleCase, titleCase);
+		// @ts-expect-error titleCase is already mapped.
+		runner.map(SERVICESET.titleCase, titleCase);
 	});
 
 	test("replies with the handler's text, a Result's text, or a failure's message", async () => {
