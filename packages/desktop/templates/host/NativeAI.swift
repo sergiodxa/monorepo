@@ -18,15 +18,8 @@ final class AIModule: NativeModule {
 
 	/// Sessions by id, as `LanguageModelSession`, kept until `closeSession`.
 	private var sessions: [String: AnyObject] = [:]
-	/// Running streams by id, so `cancel` can stop one.
-	private var streams: [String: Task<Void, Never>] = [:]
 
 	func call(_ method: String, _ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
-		if method == "cancel" {
-			guard let id = args.string("id") else { return reply(.invalid("cancel needs an id.")) }
-			streams.removeValue(forKey: id)?.cancel()
-			return reply(.done)
-		}
 		if method == "closeSession" {
 			guard let id = args.string("id") else { return reply(.invalid("closeSession needs an id.")) }
 			sessions.removeValue(forKey: id)
@@ -37,8 +30,7 @@ final class AIModule: NativeModule {
 			return run(method, args, reply)
 		}
 		#endif
-		if method == "availability" { return reply(.value(["available": false, "reason": "unsupported-os"])) }
-		guard ["generate", "generateObject", "stream", "createSession"].contains(method) else {
+		guard ["available", "generate", "generateObject", "stream", "createSession"].contains(method) else {
 			return reply(.unknown(name, method))
 		}
 		reply(.error(code: "unsupported", message: "On-device language models need macOS 26 or later."))
@@ -49,13 +41,9 @@ final class AIModule: NativeModule {
 	private func run(_ method: String, _ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
 		let model = SystemLanguageModel.default
 		switch method {
-		case "availability":
-			switch model.availability {
-			case .available:
-				return reply(.value(["available": true, "reason": NSNull()]))
-			case .unavailable(let reason):
-				return reply(.value(["available": false, "reason": Self.reason(reason)]))
-			}
+		case "available":
+			guard case .available = model.availability else { return reply(Self.unavailable(model)) }
+			return reply(.value(true))
 		case "createSession":
 			guard case .available = model.availability else { return reply(Self.unavailable(model)) }
 			let session = LanguageModelSession(model: model, instructions: args.string("instructions"))
@@ -88,7 +76,7 @@ final class AIModule: NativeModule {
 			maximumResponseTokens: args.int("maximumTokens"))
 		switch method {
 		case "generate":
-			Task {
+			let task = Task {
 				do {
 					let response = try await session.respond(to: prompt, options: options)
 					reply(.value(response.content))
@@ -96,6 +84,7 @@ final class AIModule: NativeModule {
 					reply(Self.failure(error))
 				}
 			}
+			NativeCancellation.track(args) { task.cancel() }
 		case "generateObject":
 			guard let json = args.object("schema") else { return reply(.invalid("generateObject needs a JSON Schema.")) }
 			let schema: GenerationSchema
@@ -104,7 +93,7 @@ final class AIModule: NativeModule {
 			} catch {
 				return reply(.invalid("The schema cannot guide generation: \(error.localizedDescription)"))
 			}
-			Task {
+			let task = Task {
 				do {
 					let response = try await session.respond(to: prompt, schema: schema, includeSchemaInPrompt: true, options: options)
 					let data = Data(response.content.jsonString.utf8)
@@ -113,10 +102,10 @@ final class AIModule: NativeModule {
 					reply(Self.failure(error))
 				}
 			}
+			NativeCancellation.track(args) { task.cancel() }
 		default:
-			let id = UUID().uuidString
-			reply(.value(id))
-			streams[id] = Task { [weak self] in
+			guard let id = args.string("callId") else { return reply(.invalid("stream needs a callId.")) }
+			let task = Task {
 				var text = ""
 				do {
 					for try await snapshot in session.streamResponse(to: prompt, options: options) {
@@ -127,40 +116,36 @@ final class AIModule: NativeModule {
 					}
 					Host.shared.emit("ai", ["id": id, "text": text, "done": true])
 				} catch {
-					let failure = Task.isCancelled ? NativeReply.error(code: "cancelled", message: "The stream was cancelled.") : Self.failure(error)
-					if case .error(let code, let message) = failure {
+					if case .error(let code, let message) = Self.failure(error) {
 						Host.shared.emit("ai", ["id": id, "text": text, "done": true, "error": ["code": code, "message": message]])
 					}
 				}
-				self?.streams.removeValue(forKey: id)
+				await MainActor.run { NativeCancellation.end(["callId": id]) }
 			}
-		}
-	}
-
-	@available(macOS 26.0, *)
-	private static func reason(_ reason: SystemLanguageModel.Availability.UnavailableReason) -> String {
-		switch reason {
-		case .deviceNotEligible: return "device-not-eligible"
-		case .appleIntelligenceNotEnabled: return "apple-intelligence-not-enabled"
-		case .modelNotReady: return "model-not-ready"
-		@unknown default: return "unavailable"
+			NativeCancellation.track(args, ongoing: true) { task.cancel() }
+			reply(.value(id))
 		}
 	}
 
 	@available(macOS 26.0, *)
 	private static func unavailable(_ model: SystemLanguageModel) -> NativeReply {
 		guard case .unavailable(let reason) = model.availability else { return .error(code: "unavailable", message: "") }
-		let code = Self.reason(reason)
-		return .error(
-			code: code == "device-not-eligible" ? "unsupported" : "not-ready",
-			message: "The on-device model is unavailable: \(code)."
-		)
+		switch reason {
+		case .deviceNotEligible:
+			return .error(code: "unsupported", message: "This Mac cannot run Apple Intelligence.")
+		case .appleIntelligenceNotEnabled:
+			return .error(code: "unavailable", message: "Apple Intelligence is turned off in System Settings.")
+		case .modelNotReady:
+			return .error(code: "not-ready", message: "The on-device model is still downloading.")
+		@unknown default:
+			return .error(code: "unavailable", message: "The on-device model is unavailable: \(reason).")
+		}
 	}
 
 	/// The model's errors as the module's codes; the framework's own case name is kept in
 	/// the message, so a guardrail or context-window failure stays recognizable.
 	private static func failure(_ error: Error) -> NativeReply {
-		if error is CancellationError { return .error(code: "cancelled", message: "The request was cancelled.") }
+		if error is CancellationError || Task.isCancelled { return .aborted("The request was aborted.") }
 		let described = String(describing: error)
 		if described.contains("guardrailViolation") || described.contains("refusal") {
 			return .error(code: "refused", message: error.localizedDescription)

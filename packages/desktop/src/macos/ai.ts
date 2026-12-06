@@ -14,18 +14,6 @@ import { failure, isFailure, success } from "@sdxc/result";
 import { call, NativeError } from "./call.js";
 import { on } from "./events.js";
 
-/** Why the model cannot answer on this Mac. */
-export type UnavailableReason =
-	| "unsupported-os"
-	| "device-not-eligible"
-	| "apple-intelligence-not-enabled"
-	| "model-not-ready";
-
-/** Whether the model can answer now, and why not when it cannot. */
-export type Availability =
-	| { available: true; reason: null }
-	| { available: false; reason: UnavailableReason };
-
 /** How the model answers one prompt. */
 export interface GenerateOptions {
 	/** Continues a session from `createSession`, which keeps the earlier turns as context. */
@@ -36,6 +24,8 @@ export interface GenerateOptions {
 	temperature?: number;
 	/** Cuts the answer off after this many tokens. */
 	maximumTokens?: number;
+	/** Stops the model when it aborts; pass `request.signal` so a closed page stops it too. */
+	signal?: AbortSignal;
 }
 
 /**
@@ -59,21 +49,26 @@ export type AIStreamEvent =
 	| { id: string; delta: string; text: string; done: false }
 	| { id: string; text: string; done: true; error?: { code: string; message: string } };
 
-/** Whether the model can answer, without asking it anything. */
-export async function availability(): Promise<Result<Availability, NativeError>> {
-	return call<Availability>("ai", "availability");
+/**
+ * Answers `true` when the model can answer now, without asking it anything. Otherwise it
+ * fails with the reason: `unsupported` below macOS 26 or on a Mac that cannot run Apple
+ * Intelligence, `unavailable` while Apple Intelligence is off, `not-ready` while it downloads.
+ */
+export async function available(): Promise<Result<boolean, NativeError>> {
+	return call<boolean>("ai", "available");
 }
 
 /**
- * The model's answer to `prompt`. Fails with `unsupported` below macOS 26 or on a Mac that
- * cannot run Apple Intelligence, `not-ready` while it is off or downloading, `refused` when
- * the guardrails decline, and `too-long` past the context window.
+ * The model's answer to `prompt`. Fails with the codes `available` fails with, `refused`
+ * when the guardrails decline, `too-long` past the context window, and `aborted` when
+ * `signal` aborts first.
  */
 export async function generate(
 	prompt: string,
 	options: GenerateOptions = {},
 ): Promise<Result<string, NativeError>> {
-	return call<string>("ai", "generate", { prompt, ...options });
+	let { signal, ...args } = options;
+	return call<string>("ai", "generate", { prompt, ...args }, { signal });
 }
 
 /**
@@ -87,42 +82,60 @@ export async function generateObject<Value = unknown>(
 	schema: JSONSchema,
 	options: GenerateOptions = {},
 ): Promise<Result<Value, NativeError>> {
-	return call<Value>("ai", "generateObject", { prompt, schema, ...options });
+	let { signal, ...args } = options;
+	return call<Value>("ai", "generateObject", { prompt, schema, ...args }, { signal });
 }
 
 /**
  * The answer as a stream of text pieces, ready for `new Response(stream)` once encoded.
- * Cancelling the stream stops the model; a failure mid-answer errors it with a `NativeError`.
+ * Aborting `signal` or cancelling the stream stops the model and ends the stream; a failure
+ * mid-answer errors it with a `NativeError`.
  */
 export async function stream(
 	prompt: string,
 	options: GenerateOptions = {},
 ): Promise<Result<ReadableStream<string>, NativeError>> {
+	let { signal, ...args } = options;
+	let ended = new AbortController();
+	let combined = signal === undefined ? ended.signal : AbortSignal.any([signal, ended.signal]);
 	let early: AIStreamEvent[] = [];
 	let deliver: (event: AIStreamEvent) => void = (event) => early.push(event);
-	let stop = on("ai", (event) => deliver(event));
-	let started = await call<string>("ai", "stream", { prompt, ...options });
+	on("ai", (event) => deliver(event), { signal: combined });
+	let started = await call<string>(
+		"ai",
+		"stream",
+		{ prompt, ...args },
+		{ signal: combined, ongoing: true },
+	);
 	if (isFailure(started)) {
-		stop();
+		ended.abort();
 		return started;
 	}
 	let id = started.data;
+	let open = true;
 	return success(
 		new ReadableStream<string>({
 			start(controller) {
-				deliver = (event) => {
-					if (event.id !== id) return;
-					if (!event.done) return controller.enqueue(event.delta);
-					stop();
-					if (event.error === undefined) return controller.close();
-					controller.error(new NativeError(event.error.code, event.error.message));
+				let finish = (error?: NativeError) => {
+					if (!open) return;
+					open = false;
+					ended.abort();
+					if (error === undefined) controller.close();
+					else controller.error(error);
 				};
+				deliver = (event) => {
+					if (event.id !== id || !open) return;
+					if (!event.done) return controller.enqueue(event.delta);
+					if (event.error === undefined) return finish();
+					finish(new NativeError(event.error.code, event.error.message));
+				};
+				combined.addEventListener("abort", () => finish(), { once: true });
 				for (let event of early) deliver(event);
 				early = [];
 			},
-			async cancel() {
-				stop();
-				await call("ai", "cancel", { id });
+			cancel() {
+				open = false;
+				ended.abort();
 			},
 		}),
 	);
