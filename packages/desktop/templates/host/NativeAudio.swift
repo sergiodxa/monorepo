@@ -1,7 +1,7 @@
 /**
  * The `audio` module: microphone recordings to an M4A or WAV file with `AVAudioRecorder`,
- * with optional level readings while they run. The first recording asks for the microphone
- * when the app declared `permissions.microphone`, and fails with `undeclared` otherwise.
+ * with optional level readings while they run. Aborting the record call's signal ends the
+ * recording and deletes its file. Needs `permissions.microphone`, else fails `undeclared`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -21,31 +21,46 @@ final class AudioModule: NativeModule {
 			guard Privacy.declared("microphone") else { return reply(Privacy.undeclared("microphone")) }
 			let format = args.string("format") ?? "m4a"
 			guard format == "m4a" || format == "wav" else { return reply(.invalid("format is m4a or wav.")) }
+			let request = AudioRequest()
+			NativeCancellation.track(args, ongoing: true) { [weak self] in
+				request.aborted = true
+				if let recording = request.recording { self?.recordings.removeValue(forKey: recording.id)?.finish(aborted: true) }
+			}
 			Self.authorize { [weak self] granted in
+				guard !request.aborted else { return reply(.aborted("The recording was aborted before it started.")) }
 				guard granted else {
+					NativeCancellation.end(args)
 					return reply(.error(code: "denied", message: "The app may not use the microphone."))
 				}
-				self?.start(format: format, args: args, reply)
+				guard let self else { return }
+				request.recording = self.start(format: format, args: args, reply)
 			}
-		case "stop", "cancel":
-			guard let id = args.string("id") else { return reply(.invalid("\(method) needs an id.")) }
+		case "stop":
+			guard let id = args.string("id") else { return reply(.invalid("stop needs an id.")) }
 			guard let recording = recordings.removeValue(forKey: id) else {
 				return reply(.error(code: "not-found", message: "There is no recording \(id)."))
 			}
-			let result = recording.finish(cancelled: method == "cancel")
-			reply(method == "cancel" ? .done : .value(result))
+			reply(.value(recording.finish(aborted: false)))
 		case "recordings":
-			reply(.value(recordings.map { id, recording in ["id": id, "path": recording.url.path, "duration": recording.recorder.currentTime] }))
+			reply(.value(recordings.values.map { $0.snapshot() }))
 		default:
 			reply(.unknown(name, method))
 		}
 	}
 
-	private func start(format: String, args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
+	/// Starts a recording and answers it, or replies with the failure and answers `nil`.
+	private func start(format: String, args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) -> AudioRecording? {
 		let id = UUID().uuidString
 		let url: URL
 		if let path = args.string("path") {
 			url = expandedFileURL(path)
+			if FileManager.default.fileExists(atPath: url.path), args.bool("overwrite") != true {
+				NativeCancellation.end(args)
+				reply(.error(code: "exists", message: "There is a file at \(url.path); pass overwrite to replace it."))
+				return nil
+			}
+			try? FileManager.default.createDirectory(
+				at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
 		} else {
 			let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
 				.appendingPathComponent("Recordings", isDirectory: true)
@@ -64,15 +79,22 @@ final class AudioModule: NativeModule {
 			]
 		do {
 			let recorder = try AVAudioRecorder(url: url, settings: settings)
-			let recording = AudioRecording(id: id, url: url, recorder: recorder, levels: args.bool("levels") ?? false) {
+			let recording = AudioRecording(id: id, url: url, recorder: recorder, args: args) {
 				[weak self] in self?.recordings.removeValue(forKey: id)
 			}
 			let started = args.number("maxSeconds").map { recorder.record(forDuration: $0) } ?? recorder.record()
-			guard started else { return reply(.error(code: "failed", message: "The recording did not start.")) }
+			guard started else {
+				NativeCancellation.end(args)
+				reply(.error(code: "failed", message: "The recording did not start."))
+				return nil
+			}
 			recordings[id] = recording
-			reply(.value(["id": id, "path": url.path]))
+			reply(.value(recording.snapshot()))
+			return recording
 		} catch {
+			NativeCancellation.end(args)
 			reply(.error(code: "failed", message: error.localizedDescription))
+			return nil
 		}
 	}
 
@@ -89,8 +111,15 @@ final class AudioModule: NativeModule {
 	}
 }
 
+/// A `record` call while it runs: whether its signal aborted, and the recording once it started.
+@MainActor
+final class AudioRequest {
+	var aborted = false
+	var recording: AudioRecording?
+}
+
 /// One recording: its file, the level timer while `levels` is on, and the `audio` event
-/// sent when it ends, whether `stop`, `maxSeconds` or a failure ended it.
+/// sent when it ends, whether `stop`, its signal, `maxSeconds` or a failure ended it.
 @MainActor
 final class AudioRecording: NSObject, AVAudioRecorderDelegate {
 	let id: String
@@ -99,28 +128,36 @@ final class AudioRecording: NSObject, AVAudioRecorderDelegate {
 	private var timer: Timer?
 	private var finished = false
 	private var duration: TimeInterval = 0
+	private let args: NativeArgs
 	private let onEnd: () -> Void
 
-	init(id: String, url: URL, recorder: AVAudioRecorder, levels: Bool, onEnd: @escaping () -> Void) {
+	init(id: String, url: URL, recorder: AVAudioRecorder, args: NativeArgs, onEnd: @escaping () -> Void) {
 		self.id = id
 		self.url = url
 		self.recorder = recorder
+		self.args = args
 		self.onEnd = onEnd
 		super.init()
 		recorder.delegate = self
-		guard levels else { return }
+		guard args.bool("levels") ?? false else { return }
 		recorder.isMeteringEnabled = true
 		timer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
 			MainActor.assumeIsolated { self?.sendLevel() }
 		}
 	}
 
-	/// Stops the recording and answers its path and length; a cancelled one is deleted.
-	func finish(cancelled: Bool) -> [String: Any] {
+	/// Stops the recording and answers its path and length; an aborted one is deleted.
+	@discardableResult
+	func finish(aborted: Bool) -> [String: Any] {
 		duration = max(duration, recorder.currentTime)
 		recorder.stop()
-		if cancelled { try? FileManager.default.removeItem(at: url) }
-		return end(state: cancelled ? "cancelled" : "finished")
+		if aborted { try? FileManager.default.removeItem(at: url) }
+		return end(state: aborted ? "aborted" : "finished")
+	}
+
+	/// The recording while it runs, in the shape `record` and `recordings` answer.
+	func snapshot() -> [String: Any] {
+		["id": id, "path": url.path, "duration": max(duration, recorder.currentTime), "state": "recording"]
 	}
 
 	private func sendLevel() {
@@ -137,9 +174,10 @@ final class AudioRecording: NSObject, AVAudioRecorderDelegate {
 		var detail: [String: Any] = ["id": id, "state": state, "path": url.path, "duration": duration]
 		guard !finished else { return detail }
 		finished = true
+		NativeCancellation.end(args)
 		timer?.invalidate()
 		timer = nil
-		if let error { detail["error"] = error }
+		if let error { detail["error"] = ["code": "failed", "message": error] }
 		Host.shared.emit("audio", detail)
 		onEnd()
 		return detail
@@ -147,8 +185,9 @@ final class AudioRecording: NSObject, AVAudioRecorderDelegate {
 
 	nonisolated func audioRecorderDidFinishRecording(_ recorder: AVAudioRecorder, successfully flag: Bool) {
 		MainActor.assumeIsolated {
-			if duration == 0 { duration = (try? AVAudioPlayer(contentsOf: url).duration) ?? 0 }
-			end(state: flag ? "finished" : "failed")
+			guard !finished else { return }
+			duration = (try? AVAudioPlayer(contentsOf: url).duration) ?? max(duration, recorder.currentTime)
+			if flag { end(state: "finished") } else { end(state: "failed", error: "The recording stopped before it finished.") }
 		}
 	}
 
