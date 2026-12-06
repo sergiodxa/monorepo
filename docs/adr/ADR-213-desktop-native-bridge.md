@@ -48,7 +48,9 @@ Building it turned up three platform rules:
 - **Widgets read a file, not an App Group.** The host writes each widget's data to
   `~/Library/Application Support/<identifier>/Widgets/`, and the sandboxed extension reads it
   through a home-relative read-only exception, which works for ad-hoc and Developer ID alike.
-  Seeing a widget render needs an Apple-issued signing identity.
+  Seeing a widget render needs an Apple-issued signing identity; an Apple Development
+  certificate is enough. The extension is linked with `NSExtensionMain` as its entry point, as
+  Xcode links one, because an extension that starts at its own `main` crashes on launch.
 
 ## Consequences
 

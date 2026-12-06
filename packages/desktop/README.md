@@ -234,7 +234,7 @@ A storage that lasts as long as the object, for tests and for state that should 
 - macOS only. The window has one origin, so cookie domains are not compared.
 - Responses are buffered and base64-encoded on their way to the window, and the server bundle's outbound `fetch()` is subject to CORS like any page's.
 - Links and forms load whole documents, because WebKit allows client navigation on a custom scheme only for fragment changes.
-- Widgets need the app and its extension signed with an Apple-issued identity; macOS does not load an ad-hoc signed widget extension.
+- Widgets need the app and its extension signed with an Apple-issued identity (an Apple Development certificate works); macOS does not load an ad-hoc signed widget extension.
 
 ## Versioning
 
