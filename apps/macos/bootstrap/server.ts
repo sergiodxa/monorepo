@@ -22,6 +22,11 @@ const ROUTER_ORIGIN = "https://local";
 /** Request headers the URL and the body already account for. */
 const SKIPPED_REQUEST_HEADERS = new Set(["content-length", "host"]);
 
+/** The router surface the bridge calls: anything that answers a `Request`. */
+export interface Fetcher {
+	fetch(request: Request): Promise<Response>;
+}
+
 /** What Swift reads off one call: status, header pairs, and the body as base64. */
 export interface HandleResult {
 	status: number;
@@ -34,7 +39,7 @@ export interface HandleResult {
  * request has none. Header names Swift cares about are restored to their
  * canonical spelling, because `Headers` stores them lowercase.
  */
-export function createHandler(app: ReturnType<typeof createWebRouter>) {
+export function createHandler(app: Fetcher) {
 	return async function handle(
 		method: string,
 		url: string,
@@ -63,14 +68,54 @@ function hasBody(method: string, body: string | null): body is string {
 	return body !== null && method !== "GET" && method !== "HEAD";
 }
 
-/** Status, header pairs and a base64 body, the shape Swift reads. */
+/**
+ * Status, header pairs and a base64 body, the shape Swift reads. A redirect becomes
+ * {@link redirectDocument}, because WebKit ends a custom-scheme load on a `3xx`.
+ */
 async function responseResult(response: Response): Promise<HandleResult> {
+	let location = response.headers.get("location");
+	if (response.status >= 300 && response.status < 400 && location !== null) {
+		return redirectDocument(windowURL(location));
+	}
 	let bytes = new Uint8Array(await response.arrayBuffer());
 	let pairs: [string, string][] = [];
 	response.headers.forEach((value, key) => {
 		pairs.push([canonicalHeader(key), headerValue(key, value)]);
 	});
 	return { status: response.status, headers: pairs, body: bytesToBase64(bytes) };
+}
+
+/**
+ * A page that replaces itself with `location`, so the next request is a GET the
+ * scheme handler answers and the address bar shows the target. The URL is written
+ * as a JSON string literal in the script and HTML-escaped in the fallback link, so
+ * a query string or a quote in it reaches the window unchanged. The page has no
+ * visible text, so nothing paints between the POST and the GET.
+ */
+function redirectDocument(location: string): HandleResult {
+	let literal = JSON.stringify(location).replaceAll("<", "\\u003c");
+	let html = [
+		'<!DOCTYPE html><meta charset="utf-8"><title></title>',
+		`<script>location.replace(${literal})</script>`,
+		`<noscript><a href="${escapeAttribute(location)}">Continue</a></noscript>`,
+	].join("");
+	return {
+		status: 200,
+		headers: [
+			["Content-Type", "text/html; charset=utf-8"],
+			["Cache-Control", "no-store"],
+		],
+		body: bytesToBase64(new TextEncoder().encode(html)),
+	};
+}
+
+/** `value` safe inside a double-quoted HTML attribute. */
+function escapeAttribute(value: string): string {
+	return value
+		.replaceAll("&", "&amp;")
+		.replaceAll('"', "&quot;")
+		.replaceAll("<", "&lt;")
+		.replaceAll(">", "&gt;");
 }
 
 /** A location header pointed back at the window; every other header unchanged. */

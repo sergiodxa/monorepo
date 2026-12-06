@@ -5,7 +5,8 @@
  *
  * WebKit calls the scheme handler with an empty `httpBody` for a form POST and puts
  * the bytes on `httpBodyStream`, so the body is read from the stream. A custom-scheme
- * response cannot hand a stream back, so the body crosses as base64.
+ * response cannot hand a stream back, so the body crosses as base64. The script turns
+ * a redirect into a page that replaces itself, since WebKit drops a custom-scheme 3xx.
  */
 
 import Cocoa
@@ -14,8 +15,19 @@ import WebKit
 /// The origin the visible window browses. The router matches on the path.
 private let origin = "app://local/"
 
-/// Where a launch writes what each request did, including when the app is opened
-/// from Finder and its standard error is nowhere to read.
+/// Schemes the window loads itself. Anything else opens in the default app for it.
+private let windowSchemes: Set<String> = ["app", "about", "blob", "data"]
+
+/// `REMIX_SMOKE=1` drives the window through the form and About, and writes page
+/// text and snapshots to `/tmp`.
+private let smokeMode = ProcessInfo.processInfo.environment["REMIX_SMOKE"] == "1"
+
+/// `REMIX_DEBUG=1` (or smoke mode) writes the request trace to `logURL` and
+/// lets Safari's Develop menu attach to both web views. A plain launch does neither.
+private let debugMode = smokeMode || ProcessInfo.processInfo.environment["REMIX_DEBUG"] == "1"
+
+/// Where a debug launch writes what each request did, including when the app is
+/// opened from Finder and its standard error is nowhere to read.
 private let logURL = URL(fileURLWithPath: "/tmp/remix-macos.log")
 
 /// Retains the delegate for the life of the process. `NSApplication` holds it weakly.
@@ -32,7 +44,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 	private var pageView: WKWebView?
 	private var serverView: WKWebView?
 	private var logHandle: FileHandle?
-	private var stoppedTasks = Set<ObjectIdentifier>()
+	/// Tasks WebKit has started and neither stopped nor been answered. Holding each
+	/// one keeps its address from being reused by a later task while it is listed.
+	private var activeTasks: [ObjectIdentifier: WKURLSchemeTask] = [:]
 	private var pageLoads = 0
 	private var serverReady = false
 	private var smokeOpenedAbout = false
@@ -47,12 +61,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 		let page = WKWebView(frame: .zero, configuration: pageConfiguration)
 		page.navigationDelegate = self
 		page.allowsBackForwardNavigationGestures = true
-		page.isInspectable = true
+		page.isInspectable = debugMode
 		pageView = page
 
 		let server = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
 		server.navigationDelegate = self
-		server.isInspectable = true
+		server.isInspectable = debugMode
 		serverView = server
 
 		let window = NSWindow(
@@ -107,6 +121,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 		pageLoads += 1
 		let load = pageLoads
 		window?.title = webView.title ?? "Remix"
+		guard smokeMode else { return }
 		webView.evaluateJavaScript("document.body ? document.body.innerText : ''") { result, _ in
 			DispatchQueue.main.async {
 				let text = result as? String ?? ""
@@ -120,7 +135,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 	/// Writes the painted page to `/tmp` when `REMIX_SMOKE` is set, so a run can be
 	/// looked at without screen-recording permission.
 	private func snapshot(_ webView: WKWebView, load: Int) {
-		guard ProcessInfo.processInfo.environment["REMIX_SMOKE"] == "1" else { return }
+		guard smokeMode else { return }
 		webView.takeSnapshot(with: nil) { image, error in
 			DispatchQueue.main.async {
 				guard let tiff = image?.tiffRepresentation,
@@ -139,7 +154,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
 	/// Fills the form once, and opens About after the note is on the page.
 	private func smoke(_ webView: WKWebView, load: Int, text: String) {
-		guard ProcessInfo.processInfo.environment["REMIX_SMOKE"] == "1" else { return }
+		guard smokeMode else { return }
 		if load == 1 {
 			webView.evaluateJavaScript(
 				"document.querySelector('#note').value = 'Hello from the shell'; document.querySelector('form').requestSubmit();"
@@ -160,6 +175,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 		}
 	}
 
+	/// Keeps the window on the app: a link or redirect to `https:`, `mailto:` and the
+	/// like opens in the app macOS assigns to it. Subframes load where they point.
+	func webView(
+		_ webView: WKWebView,
+		decidePolicyFor navigationAction: WKNavigationAction,
+		decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void
+	) {
+		guard webView === pageView, let url = navigationAction.request.url else {
+			decisionHandler(.allow)
+			return
+		}
+		let scheme = url.scheme?.lowercased() ?? ""
+		let subframe = navigationAction.targetFrame.map { !$0.isMainFrame } ?? false
+		if windowSchemes.contains(scheme) || subframe {
+			decisionHandler(.allow)
+			return
+		}
+		log("open externally: \(url.absoluteString)")
+		NSWorkspace.shared.open(url)
+		decisionHandler(.cancel)
+	}
+
 	func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
 		log("navigation failed: \(error.localizedDescription)")
 	}
@@ -176,7 +213,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 	}
 
 	func webView(_ webView: WKWebView, start urlSchemeTask: WKURLSchemeTask) {
-		let taskID = ObjectIdentifier(urlSchemeTask as AnyObject)
+		activeTasks[ObjectIdentifier(urlSchemeTask as AnyObject)] = urlSchemeTask
 		guard serverReady, let serverView else {
 			fail(urlSchemeTask, message: "The router is not running yet.")
 			return
@@ -195,7 +232,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 			in: .page
 		) { result in
 			let deliver = {
-				if self.stoppedTasks.contains(taskID) { return }
 				switch result {
 				case .success(let value):
 					self.deliver(urlSchemeTask, value: value, method: method, url: url)
@@ -212,7 +248,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 	}
 
 	func webView(_ webView: WKWebView, stop urlSchemeTask: WKURLSchemeTask) {
-		stoppedTasks.insert(ObjectIdentifier(urlSchemeTask as AnyObject))
+		activeTasks.removeValue(forKey: ObjectIdentifier(urlSchemeTask as AnyObject))
 	}
 
 	/// `httpBody` is empty for a document POST. The bytes are on the stream, and
@@ -244,29 +280,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 		let encoded = result["body"] as? String ?? ""
 		let body = encoded.isEmpty ? Data() : (Data(base64Encoded: encoded) ?? Data())
 		log("\(method) \(url) -> \(status) \(body.count) bytes")
-		// WebKit aborts a 3xx on a custom scheme ("Frame load interrupted") and never
-		// requests the Location. A document that replaces the history entry starts a
-		// fresh GET the scheme handler can answer, and the address bar follows it.
-		if (300..<400).contains(status), let location = fields["Location"] ?? fields["location"] {
-			let html = """
-			<!DOCTYPE html><meta charset="utf-8"><title>Remix</title>
-			<script>location.replace("\(escape(location))")</script>
-			<p><a href="\(escape(location))">Continue</a></p>
-			"""
-			complete(
-				task,
-				status: 200,
-				headers: ["Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store"],
-				body: Data(html.utf8)
-			)
-			return
-		}
 		complete(task, status: status, headers: fields, body: body)
 	}
 
+	/// Answers `task` once. A task WebKit stopped, or one already answered, is left
+	/// alone, because messaging a stopped task raises an exception.
 	private func complete(_ task: WKURLSchemeTask, status: Int, headers: [String: String], body: Data) {
-		if stoppedTasks.contains(ObjectIdentifier(task as AnyObject)) { return }
-		guard let url = task.request.url else { return }
+		let id = ObjectIdentifier(task as AnyObject)
+		guard activeTasks[id] === task else { return }
+		activeTasks.removeValue(forKey: id)
+		guard let url = task.request.url else {
+			task.didFailWithError(failure("The request has no URL."))
+			return
+		}
 		guard
 			let response = HTTPURLResponse(
 				url: url,
@@ -279,8 +305,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 			return
 		}
 		task.didReceive(response)
-		let redirect = (300..<400).contains(status)
-		if !redirect && !body.isEmpty {
+		if !body.isEmpty {
 			task.didReceive(body)
 		}
 		task.didFinish()
@@ -319,10 +344,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 	}
 
 	private func openLog() {
+		guard debugMode else { return }
 		FileManager.default.createFile(atPath: logURL.path, contents: Data())
 		logHandle = try? FileHandle(forWritingTo: logURL)
 	}
 
+	/// Writes `message` to standard error and, in debug mode, to the log file.
 	private func log(_ message: String) {
 		let line = Data("\(message)\n".utf8)
 		FileHandle.standardError.write(line)

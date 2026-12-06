@@ -32,9 +32,10 @@ a redirect's `Location` back to `app://local` before the window sees it. A `Loca
 as `https://local` would leave the scheme handler and hit the network.
 
 WebKit does not follow that redirect. A `3xx` from the scheme handler ends the load
-("Frame load interrupted") and the `Location` is never requested. The host answers the
-POST with a document that runs `location.replace` to the redirect URL, so the next
-request is an ordinary GET and the address bar shows it.
+("Frame load interrupted") and the `Location` is never requested. The bundled script
+answers the POST with a blank document that runs `location.replace` to the redirect URL,
+so the next request is an ordinary GET and the address bar shows it. The script builds
+that document, rather than the Swift host, so the escaping of the URL is under test.
 
 `WKWebView` does not persist cookies on a custom scheme, and `HTTPURLResponse` holds one
 value per header name, so two `Set-Cookie` headers cannot both be delivered. A demo that

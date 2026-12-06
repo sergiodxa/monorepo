@@ -29,7 +29,9 @@ REMIX_SMOKE=1 apps/macos/dist/Remix.app/Contents/MacOS/Remix
 
 The same trace is appended to `/tmp/remix-macos.log`, which is where a launch from Finder still leaves it. The log includes the text of each page.
 
-Safari's Develop menu can attach to either web view. Both are inspectable.
+`REMIX_DEBUG=1` writes the request trace to that log without driving the window, and lets Safari's Develop menu attach to either web view. A plain launch writes no log file and keeps both views closed to the inspector.
+
+A link or redirect to anything other than `app:` (an `https:` page, a `mailto:` address) opens in the app macOS assigns to it, so the window always shows this app.
 
 ## Architecture
 
@@ -40,6 +42,8 @@ The **hidden** view loads `server.html` from the app bundle. That page runs `ser
 The **visible** view loads `app://local/`. A `WKURLSchemeHandler` receives every request for that scheme. It reads the method, the URL, the headers and the body, calls `__sdxcHandle` through `callAsyncJavaScript`, and returns the status, headers and body as the scheme response. `callAsyncJavaScript` only carries JSON, so the body crosses as base64. There is no `localhost` port.
 
 The route matcher only searches `http` and `https` URLs, so an `app://local` request is shown to the router as `https://local` and a redirect's `Location` is written back to `app://local` before the window sees it. `https://local` is never contacted. It is the name the matcher requires.
+
+WebKit ends a custom-scheme load on a `3xx` and never requests the `Location`, so `server.js` answers a redirect with a blank page whose script runs `location.replace` to the target. The next request is an ordinary GET, and the address follows it.
 
 ```
 visible WKWebView  -- app:// -->  WKURLSchemeHandler  -- callAsyncJavaScript -->  hidden WKWebView
