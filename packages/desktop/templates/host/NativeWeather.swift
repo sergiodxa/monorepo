@@ -1,5 +1,5 @@
 /**
- * The `weather` module: current conditions with alerts, and one forecast by day, hour and
+ * The `weather` module: current conditions with alerts, and forecasts by day, hour or
  * minute over a window, from WeatherKit in metric or imperial units, each answer carrying
  * the attribution Apple requires. Compiled when the config declares `capabilities: ["weatherkit"]`.
  *
@@ -31,10 +31,13 @@ final class WeatherModule: NativeModule {
 		if method == "current" {
 			return run(args, reply) { try await Self.current(at: location, units) }
 		}
-		guard let milliseconds = args.number("milliseconds"), (60_000...864_000_000).contains(milliseconds) else {
-			return reply(.invalid("forecast needs a window from one minute to ten days."))
+		guard let by = args.string("by"), let reach = Self.reach[by] else {
+			return reply(.invalid("forecast needs by: day, hour or minute."))
 		}
-		run(args, reply) { try await Self.forecast(at: location, for: milliseconds / 1000, units) }
+		guard let milliseconds = args.number("milliseconds"), (60_000...reach).contains(milliseconds) else {
+			return reply(.invalid("forecast by \(by) needs a window from one minute to \(Int(reach / 60_000)) minutes."))
+		}
+		run(args, reply) { try await Self.forecast(at: location, by: by, for: milliseconds / 1000, units) }
 	}
 
 	/// Runs `work`, answering its value or WeatherKit's failure; the call's signal cancels it.
@@ -50,9 +53,12 @@ final class WeatherModule: NativeModule {
 	}
 
 	/// WeatherKit's errors as the module's codes: `denied` when the App ID lacks WeatherKit,
-	/// `offline` without a network, `aborted` when the call's signal ended it.
+	/// `offline` without a network, `unsupported` with no minute forecast, `aborted` on abort.
 	static func failure(_ error: Error) -> NativeReply {
 		if error is CancellationError { return .aborted("The weather call was aborted.") }
+		if case WeatherModuleError.noMinuteForecast? = error as? WeatherModuleError {
+			return .error(code: "unsupported", message: "WeatherKit has no minute forecast for this coordinate.")
+		}
 		if let error = error as? WeatherError, case .permissionDenied = error {
 			return .error(code: "denied", message: error.localizedDescription)
 		}
@@ -72,31 +78,46 @@ final class WeatherModule: NativeModule {
 		return answer
 	}
 
-	/// Every day and hour the window from now overlaps, and its minutes within the next hour.
-	/// The queries start a day and an hour back so the day and hour now in progress come first.
-	static func forecast(at location: CLLocation, for seconds: Double, _ units: Units) async throws -> [String: Any] {
+	/// The longest window, in milliseconds, WeatherKit forecasts at each resolution.
+	static let reach: [String: Double] = ["day": 864_000_000, "hour": 864_000_000, "minute": 3_600_000]
+
+	/// One entry per day, hour or minute the window from now overlaps. Queries start one
+	/// period back so the period in progress comes first; `unsupported` where WeatherKit has
+	/// no minute forecast for the coordinate.
+	static func forecast(at location: CLLocation, by: String, for seconds: Double, _ units: Units) async throws -> [String: Any] {
 		let now = Date()
 		let end = now.addingTimeInterval(seconds)
+		let service = WeatherService.shared
 		async let zone = timeZone(of: location)
-		let (daily, hourly, minutely) = try await WeatherService.shared.weather(
-			for: location,
-			including: .daily(startDate: now.addingTimeInterval(-86_400), endDate: end),
-			.hourly(startDate: now.addingTimeInterval(-3_600), endDate: end),
-			.minute
-		)
-		let days = daily.forecast.filter { $0.date.addingTimeInterval(86_400) > now && $0.date < end }
-		let hours = hourly.forecast.filter { $0.date.addingTimeInterval(3_600) > now && $0.date < end }
-		let minutes = minutely.map { forecast in
-			forecast.forecast.filter { $0.date.addingTimeInterval(60) > now && $0.date < end }.map { minute($0, units) }
+		/// Whether an entry starting at `date` and lasting `length` seconds overlaps the window.
+		func overlaps(_ date: Date, _ length: TimeInterval) -> Bool {
+			date.addingTimeInterval(length) > now && date < end
+		}
+		let entries: [[String: Any]]
+		switch by {
+		case "day":
+			let daily = try await service.weather(for: location, including: .daily(startDate: now.addingTimeInterval(-86_400), endDate: end))
+			entries = daily.forecast.filter { overlaps($0.date, 86_400) }.map { day($0, units) }
+		case "hour":
+			let hourly = try await service.weather(for: location, including: .hourly(startDate: now.addingTimeInterval(-3_600), endDate: end))
+			entries = hourly.forecast.filter { overlaps($0.date, 3_600) }.map { hour($0, units) }
+		default:
+			guard let minutely = try await service.weather(for: location, including: .minute) else {
+				throw WeatherModuleError.noMinuteForecast
+			}
+			entries = minutely.forecast.filter { overlaps($0.date, 60) }.map { minute($0, units) }
 		}
 		return [
-			"days": days.map { day($0, units) },
-			"hours": hours.map { hour($0, units) },
-			"minutes": minutes ?? NSNull(),
+			"entries": entries,
 			"timeZone": await zone ?? NSNull(),
 			"units": units.name,
 			"attribution": try await attribution(),
 		]
+	}
+
+	/// The failures the module raises itself, mapped to codes in `failure`.
+	enum WeatherModuleError: Error {
+		case noMinuteForecast
 	}
 
 	/// The IANA zone of `location`, or `nil` when the reverse geocoder cannot place it.

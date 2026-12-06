@@ -6,14 +6,24 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Result } from "@sdxc/result";
+
 import { isFailure, isSuccess } from "@sdxc/result";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, expectTypeOf, test } from "vitest";
 
 import type { NativeStub } from "../test.js";
 
 import { stubNative } from "../test.js";
 
-import type { CurrentWeather, Forecast, WeatherAttribution } from "./weather.js";
+import type {
+	CurrentWeather,
+	DayForecast,
+	Forecast,
+	HourForecast,
+	MinuteForecast,
+	WeatherAttribution,
+	WeatherError,
+} from "./weather.js";
 
 import * as weather from "./weather.js";
 
@@ -56,9 +66,7 @@ const NOW: CurrentWeather = {
 
 /** An empty forecast as Swift answers it. */
 const FORECAST: Forecast = {
-	days: [],
-	hours: [],
-	minutes: null,
+	entries: [],
 	timeZone: "Europe/Madrid",
 	units: "metric",
 	attribution: ATTRIBUTION,
@@ -85,31 +93,58 @@ describe("weather", () => {
 		expect(native.calls[0]?.args).toEqual({ ...HERE, units: "imperial" });
 	});
 
-	test("forecast sends its window in milliseconds, ten days by default", async () => {
+	test("forecast sends its resolution and window in milliseconds", async () => {
 		let native = stubNative({ "weather.forecast": { value: FORECAST } });
 		STUB.native = native;
-		await weather.forecast({ ...HERE, in: "12 hours" });
-		await weather.forecast({ ...HERE, in: "5 days", units: "metric" });
-		await weather.forecast(HERE);
+		await weather.forecast({ ...HERE, by: "hour", in: "12 hours" });
+		await weather.forecast({ ...HERE, by: "day", in: "5 days", units: "metric" });
 
 		expect(native.calls.map((message) => message.args)).toEqual([
-			{ ...HERE, units: null, milliseconds: 43_200_000 },
-			{ ...HERE, units: "metric", milliseconds: 432_000_000 },
-			{ ...HERE, units: null, milliseconds: 864_000_000 },
+			{ ...HERE, units: null, by: "hour", milliseconds: 43_200_000 },
+			{ ...HERE, units: "metric", by: "day", milliseconds: 432_000_000 },
 		]);
 	});
 
-	test("a window outside one minute to ten days fails with invalid without reaching Swift", async () => {
+	test("forecast without a window covers all the resolution reaches", async () => {
 		let native = stubNative({ "weather.forecast": { value: FORECAST } });
 		STUB.native = native;
-		let long = await weather.forecast({ ...HERE, in: "11 days" });
-		let short = await weather.forecast({ ...HERE, in: "30 seconds" });
-		let negative = await weather.forecast({ ...HERE, in: "-1 day" });
+		await weather.forecast({ ...HERE, by: "day" });
+		await weather.forecast({ ...HERE, by: "hour" });
+		await weather.forecast({ ...HERE, by: "minute" });
 
-		expect([long, short, negative].map((result) => isFailure(result) && result.error.code)).toEqual(
-			["invalid", "invalid", "invalid"],
+		expect(native.calls.map((message) => message.args.milliseconds)).toEqual([
+			864_000_000, 864_000_000, 3_600_000,
+		]);
+	});
+
+	test("a window past the resolution's reach or under a minute fails with invalid without reaching Swift", async () => {
+		let native = stubNative({ "weather.forecast": { value: FORECAST } });
+		STUB.native = native;
+		let results: Array<Result<Forecast, WeatherError>> = await Promise.all([
+			weather.forecast({ ...HERE, by: "day", in: "11 days" }),
+			weather.forecast({ ...HERE, by: "hour", in: "241 hours" }),
+			weather.forecast({ ...HERE, by: "minute", in: "2 hours" }),
+			weather.forecast({ ...HERE, by: "hour", in: "30 seconds" }),
+			weather.forecast({ ...HERE, by: "day", in: "-1 day" }),
+		]);
+
+		expect(results.map((result) => isFailure(result) && result.error.code)).toEqual(
+			Array(5).fill("invalid"),
 		);
 		expect(native.calls).toEqual([]);
+	});
+
+	test("forecast entries are typed from the resolution", () => {
+		expectTypeOf<Forecast<"day">["entries"]>().toEqualTypeOf<DayForecast[]>();
+		expectTypeOf<Forecast<"hour">["entries"]>().toEqualTypeOf<HourForecast[]>();
+		expectTypeOf<Forecast<"minute">["entries"]>().toEqualTypeOf<MinuteForecast[]>();
+	});
+
+	test("a minute forecast where WeatherKit has none fails with unsupported", async () => {
+		STUB.native = stubNative({ "weather.forecast": { error: { code: "unsupported" } } });
+		let result = await weather.forecast({ ...HERE, by: "minute" });
+
+		expect(isFailure(result) && result.error.code).toBe("unsupported");
 	});
 
 	test("a coordinate off the globe fails with invalid", async () => {

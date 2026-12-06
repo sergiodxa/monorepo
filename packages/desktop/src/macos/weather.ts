@@ -1,6 +1,6 @@
 /**
- * Weather from WeatherKit for a coordinate: current conditions with alerts, and one
- * forecast by day, hour and minute over a window given as a duration. Needs
+ * Weather from WeatherKit for a coordinate: current conditions with alerts, and forecasts
+ * by day, hour or minute over a window given as a duration. Needs
  * `capabilities: ["weatherkit"]`; Apple requires the attribution wherever the data shows.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -21,11 +21,12 @@ export type { Coordinate } from "./maps.js";
 
 /**
  * Why a weather call failed: `offline` without a network, `denied` when the App ID or its
- * profile lacks WeatherKit, `invalid` for a coordinate off the globe or a window outside
- * one minute to ten days, `undeclared` without the `weatherkit` capability.
+ * profile lacks WeatherKit, `invalid` for a coordinate off the globe or a window the
+ * resolution cannot cover, `unsupported` for a minute forecast where WeatherKit has none.
  */
 export type WeatherErrorCode =
 	| "invalid"
+	| "unsupported"
 	| "offline"
 	| "denied"
 	| "undeclared"
@@ -227,15 +228,24 @@ export interface MinuteForecast {
 	precipitationIntensity: number;
 }
 
+/** The entry a forecast lists for each resolution. */
+export interface ForecastEntries {
+	day: DayForecast;
+	hour: HourForecast;
+	minute: MinuteForecast;
+}
+
+/** How finely a forecast splits its window. */
+export type ForecastResolution = keyof ForecastEntries;
+
 /**
- * Every list covers the same window at its own resolution: each day and hour it overlaps,
- * and its minutes within the next hour. `minutes` is `null` where WeatherKit has no minute
- * forecast, and `timeZone` (an IANA name) is `null` when the coordinate's zone is unknown.
+ * One entry per day, hour or minute the window overlaps, the one in progress first.
+ * `timeZone` (an IANA name) is `null` when the coordinate's zone is unknown.
+ *
+ * @template By The resolution the forecast was asked for.
  */
-export interface Forecast {
-	days: DayForecast[];
-	hours: HourForecast[];
-	minutes: MinuteForecast[] | null;
+export interface Forecast<By extends ForecastResolution = ForecastResolution> {
+	entries: Array<ForecastEntries[By]>;
 	timeZone: string | null;
 	units: Units;
 	attribution: WeatherAttribution;
@@ -251,17 +261,27 @@ export interface WeatherOptions extends Coordinate {
 	signal?: AbortSignal;
 }
 
-/** Where to forecast, and how far ahead. */
-export interface ForecastOptions extends WeatherOptions {
+/**
+ * Where to forecast, how finely, and how far ahead.
+ *
+ * @template By The resolution of the entries.
+ */
+export interface ForecastOptions<By extends ForecastResolution> extends WeatherOptions {
+	/** `day` reaches ten days ahead, `hour` 240 hours, `minute` the next hour. */
+	by: By;
 	/**
-	 * The window from now, from one minute to ten days, such as `"12 hours"` or `"5 days"`.
-	 * @default "10 days"
+	 * The window from now, at least one minute, such as `"12 hours"` or `"5 days"`.
+	 * @default the most `by` reaches: `"10 days"`, `"240 hours"` or `"1 hour"`
 	 */
 	in?: DurationInput;
 }
 
-/** The forecast window WeatherKit can answer. */
-const FORECAST_WINDOW_MS = { min: 60_000, max: 10 * 86_400_000 };
+/** The longest window each resolution can forecast, in milliseconds and in words. */
+const FORECAST_REACH: Record<ForecastResolution, { ms: number; words: string }> = {
+	day: { ms: 10 * 86_400_000, words: "ten days" },
+	hour: { ms: 240 * 3_600_000, words: "240 hours" },
+	minute: { ms: 3_600_000, words: "one hour" },
+};
 
 /** The conditions and alerts at a coordinate now. */
 export async function current(
@@ -278,28 +298,33 @@ export async function current(
 }
 
 /**
- * The forecast over the window `in` gives, by day, hour and minute at once.
- * @example await weather.forecast({ ...here, in: "12 hours" });
+ * The forecast over the window `in` gives, one entry per `by`. A window under a minute or
+ * past the resolution's reach fails with `invalid` without reaching WeatherKit.
+ *
+ * @template By The resolution of the entries.
+ * @example await weather.forecast({ ...here, by: "hour", in: "12 hours" });
  */
-export async function forecast(options: ForecastOptions): Promise<Result<Forecast, WeatherError>> {
-	let { signal, units = null, in: window = "10 days", ...coordinate } = options;
-	let milliseconds = toMs(window);
-	if (
-		!Number.isFinite(milliseconds) ||
-		milliseconds < FORECAST_WINDOW_MS.min ||
-		milliseconds > FORECAST_WINDOW_MS.max
-	) {
+export async function forecast<By extends ForecastResolution>(
+	options: ForecastOptions<By>,
+): Promise<Result<Forecast<By>, WeatherError>> {
+	let { signal, units = null, by, in: window, ...coordinate } = options;
+	let reach = FORECAST_REACH[by];
+	let milliseconds = window === undefined ? reach.ms : toMs(window);
+	if (!Number.isFinite(milliseconds) || milliseconds < 60_000 || milliseconds > reach.ms) {
 		return failure(
-			new NativeError("invalid", "weather.forecast needs a window from one minute to ten days."),
-		) as Result<Forecast, WeatherError>;
+			new NativeError(
+				"invalid",
+				`weather.forecast by ${by} needs a window from one minute to ${reach.words}.`,
+			),
+		) as Result<Forecast<By>, WeatherError>;
 	}
-	let result = await call<Forecast>(
+	let result = await call<Forecast<By>>(
 		"weather",
 		"forecast",
-		{ ...coordinate, units, milliseconds },
+		{ ...coordinate, units, by, milliseconds },
 		{ signal },
 	);
-	return result as Result<Forecast, WeatherError>;
+	return result as Result<Forecast<By>, WeatherError>;
 }
 
 /** The attribution alone, for a page that shows weather data it saved earlier. */
