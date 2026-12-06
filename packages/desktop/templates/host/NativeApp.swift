@@ -1,7 +1,7 @@
 /**
  * The `app` module: what the app is and where it keeps files, quitting, relaunching,
- * hiding and focusing it, its light or dark appearance (kept across launches), and
- * whether it opens at login.
+ * hiding and focusing it, its light or dark appearance (kept across launches), whether
+ * it opens at login, and trackpad haptics.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -28,6 +28,7 @@ final class AppModule: NativeModule {
 			reply(.done)
 			DispatchQueue.main.async { NSApp.terminate(nil) }
 		case "relaunch": relaunch(reply)
+		case "haptic": reply(haptic(args.string("pattern") ?? "generic"))
 		case "hide":
 			NSApp.hide(nil)
 			reply(.done)
@@ -71,6 +72,18 @@ final class AppModule: NativeModule {
 			reply(.done)
 		default: reply(.unknown(name, method))
 		}
+	}
+
+	/// Taps the Force Touch trackpad; macOS plays it only while a finger rests on one.
+	private func haptic(_ pattern: String) -> NativeReply {
+		let kinds: [String: NSHapticFeedbackManager.FeedbackPattern] = [
+			"generic": .generic, "alignment": .alignment, "levelChange": .levelChange,
+		]
+		guard let kind = kinds[pattern] else {
+			return .invalid("haptic needs generic, alignment or levelChange.")
+		}
+		NSHapticFeedbackManager.defaultPerformer.perform(kind, performanceTime: .now)
+		return .done
 	}
 
 	private static func apply(_ setting: String) {

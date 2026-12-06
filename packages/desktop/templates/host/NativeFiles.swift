@@ -17,6 +17,7 @@ final class FilesModule: NativeModule {
 	]
 
 	func call(_ method: String, _ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
+		if method == "bookmark" || method == "resolveBookmark" { return Self.bookmarks(method, args, reply) }
 		guard Self.methods.contains(method) else { return reply(.unknown(name, method)) }
 		guard let path = args.string("path") else { return reply(.invalid("\(method) needs a path.")) }
 		let url = expandedFileURL(path)

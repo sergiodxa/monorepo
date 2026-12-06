@@ -1,7 +1,7 @@
 /**
  * The `app` native module: what the app is and where it keeps files, quitting,
  * relaunching, hiding and focusing it, its light or dark appearance, which persists
- * across launches, whether it opens at login, and its recent documents.
+ * across launches, whether it opens at login, its recent documents, and trackpad haptics.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -31,6 +31,12 @@ export interface AppInfo {
 
 /** The appearance the app chose; `system` follows the user's light or dark setting. */
 export type AppearanceSetting = "light" | "dark" | "system";
+
+/**
+ * A Force Touch trackpad tap: `alignment` for snapping into place, `levelChange` for
+ * crossing a step such as a zoom level, `generic` for anything else.
+ */
+export type HapticPattern = "generic" | "alignment" | "levelChange";
 
 /** The appearance the app draws in now, and the setting that produced it. */
 export interface Appearance {
@@ -72,6 +78,18 @@ export async function quit(): Promise<Result<void, NativeError>> {
 /** Quits and opens the app again once this instance has exited. Fails with `failed` when it cannot schedule the relaunch. */
 export async function relaunch(): Promise<Result<void, NativeError>> {
 	return call("app", "relaunch");
+}
+
+/**
+ * Taps the trackpad with `pattern`, felt only while a finger rests on a Force Touch
+ * trackpad, so it confirms an action without replacing a visible change.
+ *
+ * @example await app.haptic("levelChange");
+ */
+export async function haptic(
+	pattern: HapticPattern = "generic",
+): Promise<Result<void, NativeError>> {
+	return call("app", "haptic", { pattern });
 }
 
 /** Hides every window, as Cmd-H does. */

@@ -13,6 +13,9 @@ import UserNotifications
 /// The `userInfo` key holding the string data a notification carries back on a click.
 private let notificationDataKey = "sdxcData"
 
+/// The `userInfo` key listing the actions that run without bringing the app forward.
+private let backgroundActionsKey = "sdxcBackground"
+
 final class NotificationsModule: NativeModule {
 	let name = "notifications"
 
@@ -59,6 +62,10 @@ final class NotificationsModule: NativeModule {
 		case "cancelAll":
 			center.removeAllPendingNotificationRequests()
 			reply(.done)
+		case "pending":
+			center.getPendingNotificationRequests { requests in
+				reply(.value(requests.map(Self.pendingEntry)))
+			}
 		case "delivered":
 			center.getDeliveredNotifications { notifications in
 				reply(
@@ -99,9 +106,11 @@ final class NotificationsModule: NativeModule {
 		if let body = args.string("body") { content.body = body }
 		if args.bool("sound") != false { content.sound = .default }
 		if let thread = args.string("threadId") { content.threadIdentifier = thread }
-		if let data = args["data"] as? [String: String] {
-			content.userInfo = [notificationDataKey: data]
-		}
+		var userInfo: [String: Any] = [:]
+		if let data = args["data"] as? [String: String] { userInfo[notificationDataKey] = data }
+		let background = (args.objects("actions") ?? []).filter { $0.bool("background") == true }
+		if !background.isEmpty { userInfo[backgroundActionsKey] = background.compactMap { $0.string("id") } }
+		content.userInfo = userInfo
 		var trigger: UNNotificationTrigger?
 		if let at = args.string("at") {
 			guard let date = Self.parseDate(at) else {
@@ -128,22 +137,21 @@ final class NotificationsModule: NativeModule {
 				}
 			}
 		}
-		guard let actions = args.objects("actions"), !actions.isEmpty else { return post() }
+		let actions = args.objects("actions") ?? []
+		let reportDismiss = args.bool("reportDismiss") == true
+		guard !actions.isEmpty || reportDismiss else { return post() }
 		var notificationActions: [UNNotificationAction] = []
 		for action in actions {
 			guard let actionId = action.string("id"), let actionTitle = action.string("title") else {
 				return reply(.invalid("Every action needs an id and a title."))
 			}
-			let options: UNNotificationActionOptions =
-				action.bool("destructive") == true ? [.foreground, .destructive] : [.foreground]
-			notificationActions.append(
-				UNNotificationAction(identifier: actionId, title: actionTitle, options: options)
-			)
+			notificationActions.append(Self.action(action, id: actionId, title: actionTitle))
 		}
 		let category = UNNotificationCategory(
-			identifier: Self.categoryIdentifier(actions),
+			identifier: Self.categoryIdentifier(actions, reportDismiss: reportDismiss),
 			actions: notificationActions,
-			intentIdentifiers: []
+			intentIdentifiers: [],
+			options: reportDismiss ? [.customDismissAction] : []
 		)
 		content.categoryIdentifier = category.identifier
 		center.getNotificationCategories { existing in
@@ -154,12 +162,42 @@ final class NotificationsModule: NativeModule {
 		}
 	}
 
+	/// A button, or a text field when the action has `reply`. A `background` action runs
+	/// without bringing the app forward, as a reply usually should.
+	nonisolated private static func action(_ action: [String: Any], id: String, title: String) -> UNNotificationAction {
+		var options: UNNotificationActionOptions = action.bool("background") == true ? [] : [.foreground]
+		if action.bool("destructive") == true { options.insert(.destructive) }
+		guard let field = action.object("reply") else {
+			return UNNotificationAction(identifier: id, title: title, options: options)
+		}
+		return UNTextInputNotificationAction(
+			identifier: id,
+			title: title,
+			options: options,
+			textInputButtonTitle: field.string("button") ?? title,
+			textInputPlaceholder: field.string("placeholder") ?? ""
+		)
+	}
+
+	/// A scheduled request as `{ id, title, at }`, `at` being when it fires next, if known.
+	nonisolated private static func pendingEntry(_ request: UNNotificationRequest) -> [String: Any] {
+		var entry: [String: Any] = ["id": request.identifier, "title": request.content.title]
+		let next: Date? = switch request.trigger {
+		case let trigger as UNCalendarNotificationTrigger: trigger.nextTriggerDate()
+		case let trigger as UNTimeIntervalNotificationTrigger: trigger.nextTriggerDate()
+		default: nil
+		}
+		if let next { entry["at"] = ISO8601DateFormatter().string(from: next) }
+		return entry
+	}
+
 	/// One category per distinct action set, named by a hash that stays the same across
 	/// launches, so notifications delivered by an earlier run keep their buttons.
-	nonisolated private static func categoryIdentifier(_ actions: [[String: Any]]) -> String {
+	nonisolated private static func categoryIdentifier(_ actions: [[String: Any]], reportDismiss: Bool) -> String {
 		let key = actions.map { action in
-			"\(action.string("id") ?? "")\u{1F}\(action.string("title") ?? "")\u{1F}\(action.bool("destructive") == true)"
-		}.joined(separator: "\u{1E}")
+			let reply = action.object("reply").map { "\($0.string("placeholder") ?? "")\u{1F}\($0.string("button") ?? "")" } ?? "-"
+			return "\(action.string("id") ?? "")\u{1F}\(action.string("title") ?? "")\u{1F}\(action.bool("destructive") == true)\u{1F}\(action.bool("background") == true)\u{1F}\(reply)"
+		}.joined(separator: "\u{1E}") + "\u{1D}\(reportDismiss)"
 		var hash: UInt64 = 0xcbf2_9ce4_8422_2325
 		for byte in key.utf8 {
 			hash ^= UInt64(byte)
@@ -197,7 +235,8 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
 		completionHandler([.banner, .sound, .list])
 	}
 
-	/// A click answers `action: null`; a chosen action answers its id.
+	/// A click answers `action: null`, a chosen action its id with the typed `reply` for a
+	/// text field, and a dismissal `"dismiss"` when the notification asked to report it.
 	func userNotificationCenter(
 		_ center: UNUserNotificationCenter,
 		didReceive response: UNNotificationResponse,
@@ -205,14 +244,23 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
 	) {
 		let id = response.notification.request.identifier
 		let actionId = response.actionIdentifier
-		let data = response.notification.request.content.userInfo[notificationDataKey] as? [String: String] ?? [:]
+		let userInfo = response.notification.request.content.userInfo
+		let data = userInfo[notificationDataKey] as? [String: String] ?? [:]
+		let background = userInfo[backgroundActionsKey] as? [String] ?? []
+		let reply = (response as? UNTextInputNotificationResponse)?.userText
 		completionHandler()
-		guard actionId != UNNotificationDismissActionIdentifier else { return }
-		let action: Any = actionId == UNNotificationDefaultActionIdentifier ? NSNull() : actionId
+		let action: Any = switch actionId {
+		case UNNotificationDefaultActionIdentifier: NSNull()
+		case UNNotificationDismissActionIdentifier: "dismiss"
+		default: actionId
+		}
+		let activates = actionId != UNNotificationDismissActionIdentifier && !background.contains(actionId)
 		DispatchQueue.main.async {
 			MainActor.assumeIsolated {
-				NSApp.activate()
-				Host.shared.emit("notification", ["id": id, "action": action, "data": data])
+				if activates { NSApp.activate() }
+				var detail: [String: Any] = ["id": id, "action": action, "data": data]
+				if let reply { detail["reply"] = reply }
+				Host.shared.emit("notification", detail)
 			}
 		}
 	}

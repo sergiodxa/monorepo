@@ -9,7 +9,15 @@
 
 export type { BridgeResult, DesktopHandler, Fetcher } from "./bridge.js";
 export type { ServeOptions } from "./serve.js";
+export type {
+	DesktopSocketEventMap,
+	SocketData,
+	SocketEvent,
+	UpgradeOptions,
+	WebSocketUpgrade,
+} from "./socket.js";
 export type { KeyValueStorage } from "./storage.js";
 
 export { HANDLER_GLOBAL, serve } from "./serve.js";
+export { DesktopSocket, upgradeWebSocket } from "./socket.js";
 export { createMemoryStorage } from "./storage.js";

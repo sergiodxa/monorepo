@@ -2,7 +2,7 @@
 /**
  * The `sdxc-desktop` command-line program: the contract in `cli-contract.ts` with each
  * command mapped onto its handler, which loads only when that command runs. Exit codes:
- * 0 done, 1 a build, packaging or notarization step failed, 2 usage or unreadable input.
+ * 0 done, 1 a build, packaging or upload step failed, 2 usage or unreadable input.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -30,6 +30,10 @@ cli.map(
 cli.map(
 	DESKTOP_COMMANDS.notarize,
 	lazy(() => import("./cli-notarize.js")),
+);
+cli.map(
+	DESKTOP_COMMANDS.upload,
+	lazy(() => import("./cli-upload.js")),
 );
 
 if (import.meta.main) {

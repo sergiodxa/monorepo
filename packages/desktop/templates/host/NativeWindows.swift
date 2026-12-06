@@ -1,5 +1,5 @@
 /**
- * The `windows` module: opens more windows on app paths and lists, focuses, closes,
+ * The `windows` module: opens more windows and tabs on app paths and lists, focuses, closes,
  * titles, moves, sizes, prints and searches them by the stable id each window gets when
  * it opens. A window id that is no longer open answers `not-found`.
  *
@@ -16,7 +16,8 @@ final class WindowsModule: NativeModule {
 	/// Methods that act on one window, named by `id`.
 	private static let perWindow: Set<String> = [
 		"focus", "close", "setTitle", "setSize", "toggleFullScreen", "bounds", "setBounds", "center",
-		"minimize", "restore", "setAlwaysOnTop", "find", "print", "printToPDF",
+		"minimize", "restore", "setAlwaysOnTop", "find", "print", "printToPDF", "tabs",
+		"setDocumentEdited", "setRepresentedFile",
 	]
 
 	func call(_ method: String, _ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
@@ -27,6 +28,8 @@ final class WindowsModule: NativeModule {
 			reply(.value(Host.shared.windows.map(describe)))
 		case "current":
 			reply(.value((Host.shared.caller ?? Host.shared.activeWindow).map { NSNumber(value: $0.id) }))
+		case "mergeAll":
+			reply(mergeAll(args))
 		case _ where Self.perWindow.contains(method):
 			guard let id = args.int("id") else { return reply(.invalid("\(method) needs a window id.")) }
 			guard let page = Host.shared.windows.first(where: { $0.id == id }) else {
@@ -46,7 +49,19 @@ final class WindowsModule: NativeModule {
 		var style = WindowStyle.configured
 		if let titleBar = args.string("titleBar") { style.titleBar = titleBar }
 		if let vibrancy = args.string("vibrancy") { style.vibrancy = vibrancy }
-		let page = Host.shared.openWindow(path: path, style: style)
+		var tabWith: PageWindow?
+		if let id = args.int("tabWith") {
+			guard let host = Host.shared.windows.first(where: { $0.id == id }) else {
+				return .error(code: "not-found", message: "No window has id \(id).")
+			}
+			tabWith = host
+		} else if args.bool("tab") == true {
+			tabWith = Host.shared.caller ?? Host.shared.activeWindow
+		}
+		if tabWith != nil, WindowTabs.disallowed {
+			return .error(code: "disallowed", message: "The config's window.tabbing disallows tabs.")
+		}
+		let page = Host.shared.openWindow(path: path, style: style, tabWith: tabWith)
 		if let width = args.number("width"), let height = args.number("height") {
 			page.setContentSize(width: width, height: height)
 		}
@@ -90,6 +105,15 @@ final class WindowsModule: NativeModule {
 		case "setAlwaysOnTop":
 			guard let on = args.bool("on") else { return reply(.invalid("setAlwaysOnTop needs on: true or false.")) }
 			window.level = on ? .floating : .normal
+		case "tabs":
+			return reply(.value(WindowTabs.group(of: page)))
+		case "setDocumentEdited":
+			guard let edited = args.bool("edited") else {
+				return reply(.invalid("setDocumentEdited needs edited: true or false."))
+			}
+			window.isDocumentEdited = edited
+		case "setRepresentedFile":
+			return reply(setRepresentedFile(window, args))
 		case "find":
 			return find(in: page, args, reply)
 		case "print":
@@ -98,6 +122,37 @@ final class WindowsModule: NativeModule {
 			return printToPDF(page, args, reply)
 		}
 		reply(.done)
+	}
+
+	/// Merges every window into one tab group, gathered around window `id`, else the
+	/// window the user is working in.
+	private func mergeAll(_ args: NativeArgs) -> NativeReply {
+		if WindowTabs.disallowed {
+			return .error(code: "disallowed", message: "The config's window.tabbing disallows tabs.")
+		}
+		var page = Host.shared.activeWindow
+		if let id = args.int("id") {
+			page = Host.shared.windows.first { $0.id == id }
+			if page == nil { return .error(code: "not-found", message: "No window has id \(id).") }
+		}
+		page?.window.makeKeyAndOrderFront(nil)
+		page?.window.mergeAllWindows(nil)
+		return .done
+	}
+
+	/// Puts the file's icon beside the title, which drags the file and Command-clicks to its
+	/// folders; a missing path clears it. The file must exist, as Finder shows it.
+	private func setRepresentedFile(_ window: NSWindow, _ args: NativeArgs) -> NativeReply {
+		guard let path = args.string("path") else {
+			window.representedURL = nil
+			return .done
+		}
+		let file = URL(fileURLWithPath: (path as NSString).expandingTildeInPath)
+		guard FileManager.default.fileExists(atPath: file.path) else {
+			return .error(code: "not-found", message: "No file at \(file.path).")
+		}
+		window.representedURL = file
+		return .done
 	}
 
 	/// AppKit measures from the primary display's bottom-left corner; flipping against its

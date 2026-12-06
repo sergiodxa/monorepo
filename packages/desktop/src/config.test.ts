@@ -113,6 +113,23 @@ describe("defineApp", () => {
 		}>();
 	});
 
+	test("keeps the window's tabbing, its tab roles and the activity types", () => {
+		let app = defineApp(({ menu }) => ({
+			name: "Notes",
+			identifier: "com.example.notes",
+			window: { tabbing: "preferred", newTab: "/notes/new" },
+			activities: ["com.example.notes.note"],
+			menus: [menu("Tabs", (item) => [item.role("mergeAllWindows"), item.role("showAllTabs")])],
+		}));
+
+		expect(app.window).toEqual({ tabbing: "preferred", newTab: "/notes/new" });
+		expect(app.activities).toEqual(["com.example.notes.note"]);
+		expect(app.menus?.[0]?.items).toEqual([
+			{ type: "role", role: "mergeAllWindows" },
+			{ type: "role", role: "showAllTabs" },
+		]);
+	});
+
 	test("answers a plain config with no menus or settings as written, with empty settings", () => {
 		expect(defineApp({ name: "Notes", identifier: "com.example.notes" })).toEqual({
 			name: "Notes",

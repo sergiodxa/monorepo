@@ -14,12 +14,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 	func applicationDidFinishLaunching(_ notification: Notification) {
 		Log.open()
 		Log.write("launch \(appName)")
+		CrashReporter.install()
 		AppModule.restoreAppearance()
 		NotificationsModule.install()
 		NSApp.mainMenu = Menus.main()
 		Menus.installStatusItem()
 		GlobalShortcuts.installDeclared()
-		let main = Host.shared.openWindow(main: true)
+		ServicesProvider.install()
+		CrashReporter.announce()
+		let main = WindowRestore.openWindows()
 		if let container = main.container {
 			Host.shared.startServer(in: container)
 		}
@@ -52,6 +55,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 				Host.shared.emit("open-url", ["url": url.absoluteString])
 			}
 		}
+	}
+
+	func application(_ application: NSApplication, willContinueUserActivityWithType userActivityType: String) -> Bool {
+		Continuation.accepts(userActivityType)
+	}
+
+	/// Handoff, a search result or a Spotlight item: emits `continue` and opens its path.
+	func application(
+		_ application: NSApplication,
+		continue userActivity: NSUserActivity,
+		restorationHandler: @escaping ([any NSUserActivityRestoring]) -> Void
+	) -> Bool {
+		Continuation.handle(userActivity)
 	}
 
 	/// The path a `<scheme>://open?path=/…` link names, such as a widget click, when the

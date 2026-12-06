@@ -103,6 +103,12 @@ struct WindowSpec: Decodable {
 	let titleBar: String?
 	/// `sidebar`, `window`, `under-window` or `hud`.
 	let vibrancy: String?
+	/// `automatic`, `preferred` or `disallowed`.
+	let tabbing: String?
+	/// A path, or a command id, the tab bar's "+" opens.
+	let newTab: String?
+	/// Whether the windows open at quit reopen at launch.
+	let restore: Bool?
 }
 
 /// A JSON object keeps its keys in document order, which `[String: T]` loses; menus
@@ -143,7 +149,10 @@ struct AppConfig: Decodable {
 	let widgets: Ordered<WidgetSpec>?
 	let urlSchemes: [String]?
 	let fileTypes: [FileTypeSpec]?
+	let services: [String: ServiceSpec]?
 	let updateFeed: String?
+	/// The `NSUserActivity` types `activity.set` accepts.
+	let activities: [String]?
 }
 
 /// The bundle's config, or `nil` for an app built without `--config`. A config that

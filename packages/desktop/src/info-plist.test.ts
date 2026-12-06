@@ -30,7 +30,13 @@ describe("infoPlist", () => {
 	});
 
 	test("leaves out every optional key the options do not set", () => {
-		let xml = infoPlist({ ...BASE, urlSchemes: [], fileTypes: [], menuBarOnly: false });
+		let xml = infoPlist({
+			...BASE,
+			urlSchemes: [],
+			fileTypes: [],
+			menuBarOnly: false,
+			activities: [],
+		});
 
 		for (let key of [
 			"CFBundleURLTypes",
@@ -39,6 +45,7 @@ describe("infoPlist", () => {
 			"NSHumanReadableCopyright",
 			"LSApplicationCategoryType",
 			"LSUIElement",
+			"NSUserActivityTypes",
 		]) {
 			expect(xml).not.toContain(`<key>${key}</key>`);
 		}
@@ -81,6 +88,14 @@ describe("infoPlist", () => {
 		expect(xml).toContain("<string>markdown</string>");
 	});
 
+	test("declares the activity types Handoff and search may continue", () => {
+		let xml = infoPlist({ ...BASE, activities: ["com.example.notes.note"] });
+
+		expect(xml).toContain(
+			"<key>NSUserActivityTypes</key>\n\t<array>\n\t\t<string>com.example.notes.note</string>\n\t</array>",
+		);
+	});
+
 	test("adds the icon, copyright, category and menu bar mode when set", () => {
 		let xml = infoPlist({
 			...BASE,
@@ -96,6 +111,35 @@ describe("infoPlist", () => {
 			"<key>LSApplicationCategoryType</key>\n\t<string>public.app-category.productivity</string>",
 		);
 		expect(xml).toContain("<key>LSUIElement</key>\n\t<true/>");
+	});
+});
+
+describe("infoPlist services", () => {
+	test("lists each service for the host's provider, with its send and return types", () => {
+		let xml = infoPlist({
+			...BASE,
+			services: {
+				"save-as-note": { label: "New Note From Selection", sendTypes: ["text", "url"] },
+				shout: { label: "Shout", sendTypes: ["text", "files"], returnTypes: ["text"] },
+			},
+		});
+
+		expect(xml).toContain("<key>NSServices</key>");
+		expect(xml).toContain("<key>default</key>\n\t\t\t\t<string>New Note From Selection</string>");
+		expect(xml).toContain("<key>NSMessage</key>\n\t\t\t<string>sdxcService</string>");
+		expect(xml).toContain("<key>NSPortName</key>\n\t\t\t<string>Notes &amp; More</string>");
+		expect(xml).toContain("<key>NSUserData</key>\n\t\t\t<string>save-as-note</string>");
+		expect(xml).toContain(
+			"<key>NSSendTypes</key>\n\t\t\t<array>\n\t\t\t\t<string>public.utf8-plain-text</string>\n\t\t\t\t<string>public.url</string>",
+		);
+		expect(xml).toContain(
+			"<key>NSSendFileTypes</key>\n\t\t\t<array>\n\t\t\t\t<string>public.item</string>",
+		);
+		expect(xml.match(/<key>NSReturnTypes<\/key>/g)).toHaveLength(1);
+	});
+
+	test("leaves NSServices out without services", () => {
+		expect(infoPlist({ ...BASE, services: {} })).not.toContain("NSServices");
 	});
 });
 
@@ -117,5 +161,23 @@ describe("entitlementsPlist", () => {
 		expect(
 			entitlementsPlist({ "com.apple.security.files.user-selected.read-write": true }),
 		).toContain("<key>com.apple.security.files.user-selected.read-write</key>\n\t<true/>");
+	});
+});
+
+describe("infoPlist permissions", () => {
+	test("writes each declared permission's usage strings", () => {
+		let xml = infoPlist({
+			...BASE,
+			permissions: { camera: "Scan documents.", location: "Tag notes with a place." },
+		});
+
+		expect(xml).toContain(
+			"<key>NSCameraUsageDescription</key>\n\t<string>Scan documents.</string>",
+		);
+		expect(xml).toContain(
+			"<key>NSLocationUsageDescription</key>\n\t<string>Tag notes with a place.</string>",
+		);
+		expect(xml).toContain("<key>NSLocationWhenInUseUsageDescription</key>");
+		expect(xml).not.toContain("NSMicrophoneUsageDescription");
 	});
 });

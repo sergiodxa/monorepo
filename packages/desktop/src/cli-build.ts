@@ -18,15 +18,25 @@ import type { Result } from "@sdxc/result";
 import { createCommand, exit, success } from "@sdxc/cli";
 import { isFailure, wrap } from "@sdxc/result";
 
+import type { IntentSources } from "./build-intents.js";
 import type { AppConfig } from "./config.js";
+import type { ProvisioningProfile } from "./provisioning-profile.js";
 
+import {
+	buildIntentMetadata,
+	INTENTS_MODULE,
+	intentProblem,
+	writeIntentSources,
+} from "./build-intents.js";
 import { appEntitlements, buildWidgets } from "./build-widgets.js";
 import { DESKTOP_COMMANDS } from "./cli-contract.js";
 import { entitlementsPlist } from "./entitlements.js";
 import { buildIcon } from "./icon.js";
 import { infoPlist } from "./info-plist.js";
 import { loadConfig } from "./load-config.js";
-import { keychainIdentity } from "./signing-identity.js";
+import { permissionConditions, permissionEntitlements, sandboxEntitlements } from "./privacy.js";
+import { profileEntitlements, readProfile } from "./provisioning-profile.js";
+import { APP_STORE_KINDS, findIdentity, keychainIdentity } from "./signing-identity.js";
 
 /** The Swift host and the server page, shipped beside `dist/` in `templates/`. */
 const HOST_DIR = fileURLToPath(new URL("../templates/host/", import.meta.url));
@@ -59,6 +69,9 @@ export interface BuildFlags {
 	universal: boolean;
 	sign?: string | undefined;
 	out: string;
+	/** Sandboxes the app, embeds `profile` and signs it for the Mac App Store; `build` only. */
+	appStore?: boolean | undefined;
+	profile?: string | undefined;
 }
 
 /** The paths one build writes. */
@@ -68,6 +81,15 @@ export interface Layout {
 	server: string;
 	assets: string;
 	executable: string;
+}
+
+/** Where the app is headed, which decides its sandbox, profile and signing identity. */
+export interface Distribution {
+	appStore: boolean;
+	/** Runs the app in the App Sandbox: always for the App Store, else when the config asks. */
+	sandbox: boolean;
+	/** The embedded provisioning profile, which an App Store build always has. */
+	profile: ProvisioningProfile | null;
 }
 
 /** Everything a build needs, with every path absolute and every default resolved. */
@@ -85,6 +107,7 @@ export interface BuildPlan {
 	architectures: string[];
 	/** The codesign identity, `"-"` for ad hoc, or `undefined` to pick one from the keychain. */
 	identity: string | undefined;
+	distribution: Distribution;
 	layout: Layout;
 }
 
@@ -127,6 +150,8 @@ export async function planBuild(
 		if (isFailure(loaded)) return exit(2, loaded.error.message);
 		config = loaded.data;
 		configDir = dirname(file);
+		let problem = intentProblem(config);
+		if (problem !== null) return exit(2, problem);
 	}
 
 	let name = flags.name ?? config?.name;
@@ -151,6 +176,8 @@ export async function planBuild(
 	if (publicDir !== undefined && !(await isDirectory(publicDir))) {
 		return exit(2, `Cannot read the folder ${publicDir}`);
 	}
+	let distributed = await planDistribution(ctx, flags, config, identifier);
+	if (isFailure(distributed)) return distributed;
 
 	return success({
 		name,
@@ -163,8 +190,56 @@ export async function planBuild(
 		publicDir,
 		icon,
 		architectures: flags.universal ? ["arm64", "x86_64"] : [architecture()],
-		identity: flags.sign,
+		identity: distributed.data.identity,
+		distribution: distributed.data.distribution,
 		layout: layoutFor(resolve(ctx.cwd, flags.out), name),
+	});
+}
+
+/**
+ * The distribution `--app-store` and the config ask for, and the identity it signs with.
+ * An App Store build needs a category, a profile for this identifier and an Apple-issued
+ * App Store certificate; widgets and `updateFeed` stay out, the App Store installing updates.
+ */
+async function planDistribution(
+	ctx: AnyCommandContext,
+	flags: BuildFlags,
+	config: AppConfig | null,
+	identifier: string,
+): Promise<Result<{ distribution: Distribution; identity: string | undefined }, ExitError>> {
+	let sandbox = config?.sandbox === true;
+	if (flags.appStore !== true) {
+		if (flags.profile !== undefined) return exit(2, "--profile is used only with --app-store");
+		return success({
+			distribution: { appStore: false, sandbox, profile: null },
+			identity: flags.sign,
+		});
+	}
+	if (flags.profile === undefined) return exit(2, "--app-store needs --profile <file>");
+	if (config?.category === undefined) {
+		return exit(2, "--app-store needs a config with a category, which App Store Connect requires");
+	}
+	if (Object.keys(config.widgets ?? {}).length > 0) {
+		return exit(2, "--app-store builds cannot include widgets yet; remove them from the config");
+	}
+	if (config.updateFeed !== undefined) {
+		return exit(2, "--app-store builds update through the App Store; remove updateFeed");
+	}
+	if (flags.sign === "-") return exit(2, "--app-store cannot sign ad hoc");
+	let file = resolve(ctx.cwd, flags.profile);
+	if (!(await isFile(file))) return exit(2, `Cannot read ${file}`);
+	let profile = await readProfile(ctx, file, identifier);
+	if (isFailure(profile)) return exit(2, profile.error.message);
+	let identity = flags.sign ?? (await findIdentity(ctx, APP_STORE_KINDS))?.hash;
+	if (identity === undefined) {
+		return exit(
+			2,
+			"The keychain has no Apple Distribution certificate; pass --sign or add one in Xcode",
+		);
+	}
+	return success({
+		distribution: { appStore: true, sandbox: true, profile: profile.data },
+		identity,
 	});
 }
 
@@ -210,8 +285,24 @@ async function buildInto(
 	if (isFailure(sdk)) return exit(1, `Cannot find the macOS SDK: ${sdk.error.message}`);
 	let sdkPath = sdk.data.stdout.trim();
 	let identity = plan.identity ?? (await keychainIdentity(ctx));
-	let compiled = await compileHost(ctx, plan, sdkPath, scratch);
+	let written = await writeIntentSources(plan.config, scratch);
+	if (isFailure(written)) return written;
+	let intents = written.data;
+	let compiled = await compileHost(ctx, plan, sdkPath, scratch, intents);
 	if (compiled !== null) return compiled;
+	let sources = await hostSources(intents);
+	if (intents !== null && !isFailure(sources)) {
+		let metadata = await buildIntentMetadata(ctx, {
+			resources: plan.layout.resources,
+			sdk: sdkPath,
+			architecture: plan.architectures[0] ?? architecture(),
+			minimumSystemVersion: MINIMUM_SYSTEM_VERSION,
+			sources: sources.data,
+			intents,
+			scratch,
+		});
+		if (metadata !== null) return metadata;
+	}
 
 	if (plan.config !== null) {
 		let widgets = await buildWidgets(ctx, {
@@ -286,6 +377,9 @@ async function writeMetadata(plan: BuildPlan): Promise<StepOutcome> {
 				copyright: config?.copyright,
 				category: config?.category,
 				menuBarOnly: config?.menuBarOnly,
+				permissions: config?.permissions,
+				activities: config?.activities,
+				services: config?.services,
 			}),
 		);
 		if (config !== null) {
@@ -296,28 +390,40 @@ async function writeMetadata(plan: BuildPlan): Promise<StepOutcome> {
 	return null;
 }
 
+/** Every Swift file in the host template, sorted, with the generated intents last. */
+async function hostSources(intents: IntentSources | null): Promise<Result<string[], Error>> {
+	return wrap(async () => {
+		let files = (await readdir(HOST_DIR))
+			.filter((file) => file.endsWith(".swift"))
+			.sort()
+			.map((file) => join(HOST_DIR, file));
+		return intents === null ? files : [...files, intents.source];
+	});
+}
+
 /**
- * Compiles every Swift file in the host template into the app's executable, once per
- * architecture, joining a universal build's slices with `lipo`.
+ * Compiles every Swift file in the host template, and the generated intents, into the
+ * app's executable, once per architecture, joining a universal build's slices with `lipo`.
+ * The first architecture's compile also emits the constant values the intents' metadata needs.
  */
 async function compileHost(
 	ctx: AnyCommandContext,
 	plan: BuildPlan,
 	sdk: string,
 	scratch: string,
+	intents: IntentSources | null,
 ): Promise<StepOutcome> {
-	let sources = await wrap(async () =>
-		(await readdir(HOST_DIR))
-			.filter((file) => file.endsWith(".swift"))
-			.sort()
-			.map((file) => join(HOST_DIR, file)),
-	);
+	let sources = await hostSources(intents);
 	if (isFailure(sources)) return exit(1, `Cannot read the host sources: ${sources.error.message}`);
 
 	let single = plan.architectures.length === 1;
 	let slices: string[] = [];
-	for (let arch of plan.architectures) {
+	for (let [index, arch] of plan.architectures.entries()) {
 		let output = single ? plan.layout.executable : join(scratch, `host-${arch}`);
+		let intentFlags =
+			intents === null
+				? []
+				: ["-module-name", INTENTS_MODULE, ...(index === 0 ? intents.flags : [])];
 		let compiled = await run(ctx, [
 			"swiftc",
 			"-target",
@@ -330,6 +436,8 @@ async function compileHost(
 			"Cocoa",
 			"-framework",
 			"WebKit",
+			...permissionConditions(plan.config?.permissions),
+			...intentFlags,
 			"-o",
 			output,
 			...sources.data,
@@ -353,8 +461,17 @@ async function sign(
 	scratch: string,
 ): Promise<StepOutcome> {
 	let entitlements = join(scratch, "app.entitlements");
-	let granted = plan.config === null ? {} : appEntitlements(plan.config, plan.identifier);
-	let written = await wrap(() => writeFile(entitlements, entitlementsPlist(granted)));
+	let granted = {
+		...(plan.config === null ? {} : appEntitlements(plan.config, plan.identifier)),
+		...distributionEntitlements(plan),
+	};
+	let { profile } = plan.distribution;
+	let written = await wrap(async () => {
+		await writeFile(entitlements, entitlementsPlist(granted));
+		if (profile !== null) {
+			await cp(profile.path, join(plan.layout.app, "Contents", "embedded.provisionprofile"));
+		}
+	});
 	if (isFailure(written)) return exit(1, `Cannot write ${entitlements}: ${written.error.message}`);
 	let adHoc = identity === "-";
 	let signed = await run(ctx, [
@@ -369,6 +486,21 @@ async function sign(
 	]);
 	if (signed !== null) return signed;
 	return run(ctx, ["codesign", "--verify", "--deep", "--strict", plan.layout.app]);
+}
+
+/**
+ * The entitlements the declared permissions, the sandbox and the profile add: a sandboxed
+ * app gets the App Sandbox set, any other app only its permissions' resource access.
+ */
+export function distributionEntitlements(
+	plan: Pick<BuildPlan, "config" | "distribution">,
+): Record<string, unknown> {
+	let { sandbox, profile } = plan.distribution;
+	let permissions = plan.config?.permissions;
+	return {
+		...(sandbox ? sandboxEntitlements({ permissions }) : permissionEntitlements(permissions)),
+		...(profile === null ? {} : profileEntitlements(profile)),
+	};
 }
 
 /** Runs one step with its output on stderr, answering the exit to return when it fails. */

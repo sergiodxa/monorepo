@@ -48,7 +48,13 @@ export type MenuRole =
 	| "find"
 	| "findNext"
 	| "findPrevious"
-	| "recent";
+	| "recent"
+	| "mergeAllWindows"
+	| "selectNextTab"
+	| "selectPreviousTab"
+	| "moveTabToNewWindow"
+	| "toggleTabBar"
+	| "showAllTabs";
 
 /** One entry of a menu. */
 export type MenuItemSpec =
@@ -130,6 +136,52 @@ export interface FileTypeSpec {
 	role?: "editor" | "viewer";
 }
 
+/** What a service exchanges with the app that invokes it. */
+export type ServiceDataType = "text" | "url" | "files";
+
+/**
+ * An entry in the Services menu of every app, run on that app's selection. It arrives as
+ * a `service` event; with `returnTypes`, the server's reply replaces the selection.
+ */
+export interface ServiceSpec {
+	/** The title in the Services menu, such as `"New Note From Selection"`. */
+	label: string;
+	/** What the selection must hold for the service to be offered. */
+	sendTypes: ServiceDataType[];
+	returnTypes?: "text"[];
+}
+
+/** The value an intent parameter takes; `date` reaches the server as an ISO 8601 string. */
+export type IntentParameterType = "string" | "number" | "integer" | "boolean" | "date";
+
+/** An input Shortcuts and Siri ask for before running an intent. */
+export interface IntentParameterSpec {
+	title: string;
+	type: IntentParameterType;
+	description?: string;
+	/** Lets the intent run without it; the server then reads `null`. */
+	optional?: boolean;
+}
+
+/**
+ * An action in Shortcuts, Siri and Spotlight. Running it emits an `intent` event and its
+ * result is the text the server replies with.
+ */
+export interface IntentSpec {
+	title: string;
+	description?: string;
+	parameters?: Record<string, IntentParameterSpec>;
+	/** Brings the app to the front when the intent runs. */
+	opensApp?: boolean;
+	/**
+	 * What to say to Siri or type in Spotlight to run it, each naming the app as `{app}`,
+	 * such as `"Add a note in {app}"`. Intents with phrases become App Shortcuts, ten at most.
+	 */
+	phrases?: string[];
+	/** The SF Symbol on the App Shortcut's tile. */
+	symbol?: string;
+}
+
 /**
  * How a window's title bar looks. `hiddenInset` runs the page under a transparent title
  * bar with the traffic lights kept; `hidden` also drops the title text. Either leaves
@@ -143,6 +195,12 @@ export type TitleBarStyle = "default" | "hiddenInset" | "hidden";
  */
 export type Vibrancy = "sidebar" | "window" | "under-window" | "hud";
 
+/**
+ * Whether windows open as tabs: `preferred` always tabs them, `disallowed` never does,
+ * and `automatic` follows the "Prefer tabs" choice in System Settings.
+ */
+export type WindowTabbing = "automatic" | "preferred" | "disallowed";
+
 /** The main window's first size and limits, and the look of every window. */
 export interface WindowSpec {
 	width?: number;
@@ -153,6 +211,18 @@ export interface WindowSpec {
 	titleBar?: TitleBarStyle;
 	/** Applies to every window; `windows.open` can pick another one. */
 	vibrancy?: Vibrancy;
+	/** Every window shares one tab group, so any two can be merged into tabs. */
+	tabbing?: WindowTabbing;
+	/**
+	 * What the tab bar's "+" opens as a new tab: a path starting with `/`, or a command id.
+	 * @default "/"
+	 */
+	newTab?: string;
+	/**
+	 * Reopens the windows and tabs that were open at quit, each on the page and frame it had.
+	 * @default false
+	 */
+	restore?: boolean;
 }
 
 /** Everything about the app that macOS needs before the server runs. */
@@ -169,7 +239,7 @@ export interface AppConfig {
 	dockMenu?: MenuItemSpec[];
 	/**
 	 * Right-click menus by name. An element with `data-desktop-context-menu="<name>"` (or
-	 * inside one) shows that menu in place of WebKit's, and `menu.popup(name)` opens it.
+	 * inside one) shows that menu in place of WebKit's, and `menu.popup(name, { x, y })` opens it from code.
 	 */
 	contextMenus?: Record<string, MenuItemSpec[]>;
 	statusItem?: StatusItemSpec;
@@ -178,6 +248,15 @@ export interface AppConfig {
 	/** URL schemes the app opens, such as `"notes"` for `notes://…`. */
 	urlSchemes?: string[];
 	fileTypes?: FileTypeSpec[];
+	/** Entries this app adds to every app's Services menu, by name. */
+	services?: Record<string, ServiceSpec>;
+	/** Shortcuts and Siri actions, by name, such as `"add-note"`. */
+	intents?: Record<string, IntentSpec>;
+	/**
+	 * `NSUserActivity` types `activity.set()` may use, such as `"com.example.notes.note"`,
+	 * written to `NSUserActivityTypes` so Handoff and search can continue them.
+	 */
+	activities?: string[];
 	/** A JSON feed `updates.check()` reads, served over HTTPS. */
 	updateFeed?: string;
 	/** The line Finder and the About panel show, such as `"© 2026 Example Inc."`. */
@@ -186,6 +265,31 @@ export interface AppConfig {
 	category?: string;
 	/** Runs the app with no Dock icon and no app menu, as a menu bar utility. */
 	menuBarOnly?: boolean;
+	/**
+	 * The protected resources the app uses, each with the reason macOS shows when it asks.
+	 * A resource left out stays unreachable: pages are refused it and its modules fail.
+	 */
+	permissions?: PermissionsSpec;
+	/**
+	 * Runs the app in the App Sandbox, as `build --app-store` always does, so a direct
+	 * build can be tried with the same restrictions the App Store applies.
+	 */
+	sandbox?: boolean;
+}
+
+/** A reason per protected resource, shown in the system prompt, such as `"Attach photos to notes."`. */
+export interface PermissionsSpec {
+	/** Lets pages call `getUserMedia({ video })`. */
+	camera?: string;
+	/** Lets pages call `getUserMedia({ audio })`. */
+	microphone?: string;
+	location?: string;
+	contacts?: string;
+	calendars?: string;
+	reminders?: string;
+	photos?: string;
+	bluetooth?: string;
+	speechRecognition?: string;
 }
 
 /** The builders a list of menu entries is written with. */

@@ -1,13 +1,19 @@
 /**
- * The browser side of client navigation inside the app. WebKit does not follow a
- * redirect from the app's scheme handler, so the bridge follows it and names the final
- * page in a header; this frame resolver turns that header into the redirect Remix expects.
+ * The browser side of navigation inside the app: a frame resolver that turns the bridge's
+ * final-page header into the redirect Remix expects, and client navigation for links and
+ * forms, which WebKit leaves to document loads on the app's scheme.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
 import type { ResolveFrame, ResolveFrameOptions } from "remix/component";
+
+import { recordRedirect } from "./navigation.js";
+
+export type { DesktopNavigation, NavigateOptions, NavigationRuntime } from "./navigation.js";
+
+export { navigate, startNavigation } from "./navigation.js";
 
 /** The header the bridge sets on a response it reached by following redirects. */
 export const LOCATION_HEADER = "X-Desktop-Location";
@@ -21,7 +27,7 @@ interface EncodedBody {
 /**
  * Fetches frame content the way Remix's own resolver does, and marks a response the
  * bridge reached through redirects as redirected to its final URL, so a client
- * navigation that posts a form lands on the page the action redirected to.
+ * navigation that posts a form lands on, and shows, the page the action redirected to.
  *
  * @example run({ loadModule, resolveFrame });
  */
@@ -43,10 +49,10 @@ export const resolveFrame: ResolveFrame = async (src, options) => {
 	}
 	let location = response.headers.get(LOCATION_HEADER);
 	if (location === null) return response;
+	let url = new URL(location, response.url || new URL(src, document.baseURI)).href;
 	Object.defineProperty(response, "redirected", { value: true });
-	Object.defineProperty(response, "url", {
-		value: new URL(location, response.url || new URL(src, document.baseURI)).href,
-	});
+	Object.defineProperty(response, "url", { value: url });
+	recordRedirect(options?.signal, url);
 	return response;
 };
 

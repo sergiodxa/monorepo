@@ -1,7 +1,7 @@
 /**
  * The `notifications` native module: asks macOS for permission and posts, schedules
- * and withdraws notifications. A click or a chosen action arrives as a `notification`
- * event through `on("notification", …)`, with the id and data given to `show()`.
+ * and withdraws notifications. A click, a chosen action or a typed reply arrives as a
+ * `notification` event through `on("notification", …)`, with the id and data given to `show()`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -22,6 +22,10 @@ export interface NotificationAction {
 	title: string;
 	/** Draws the button in red, for an action that deletes or discards. */
 	destructive?: boolean;
+	/** Runs the action with the app left where it is, as a snooze or a reply usually should. */
+	background?: boolean;
+	/** Turns the button into a text field; what the user types arrives as the event's `reply`. */
+	reply?: { placeholder?: string; button?: string };
 }
 
 /** What `show()` posts. */
@@ -46,6 +50,16 @@ export interface NotificationOptions {
 	delaySeconds?: number;
 	/** Groups notifications sharing it in Notification Center. */
 	threadId?: string;
+	/** Emits a `notification` event with `action: "dismiss"` when the user clears it. */
+	reportDismiss?: boolean;
+}
+
+/** A notification scheduled and not delivered yet. */
+export interface PendingNotification {
+	id: string;
+	title: string;
+	/** When it is delivered, as an ISO 8601 date. */
+	at?: string;
 }
 
 /** A notification still listed in Notification Center. */
@@ -85,6 +99,11 @@ export async function show(options: NotificationOptions): Promise<Result<string,
 /** Withdraws the notification `id`, whether still scheduled or already delivered. */
 export async function cancel(id: string): Promise<Result<void, NativeError>> {
 	return call("notifications", "cancel", { id });
+}
+
+/** The notifications scheduled and not delivered yet. */
+export async function pending(): Promise<Result<PendingNotification[], NativeError>> {
+	return call<PendingNotification[]>("notifications", "pending");
 }
 
 /** Withdraws every scheduled notification that has not been delivered yet. */

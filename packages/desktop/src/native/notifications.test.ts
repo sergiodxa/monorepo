@@ -18,6 +18,7 @@ import {
 	cancel,
 	cancelAll,
 	delivered,
+	pending,
 	permission,
 	removeDelivered,
 	requestPermission,
@@ -108,6 +109,65 @@ describe("notifications", () => {
 		let result = await delivered();
 
 		expect(isSuccess(result) && result.data).toEqual([{ id: "n-1", title: "Reminder" }]);
+	});
+
+	test("show sends reply and background actions and asks to report a dismissal", async () => {
+		let native = stubNative({ "notifications.show": { value: "n-1" } });
+		STUBS.push(native);
+		await show({
+			title: "Saved",
+			delaySeconds: 60,
+			reportDismiss: true,
+			actions: [
+				{ id: "snooze", title: "Snooze", background: true },
+				{
+					id: "reply",
+					title: "Reply",
+					background: true,
+					reply: { placeholder: "Add a line", button: "Add" },
+				},
+			],
+		});
+
+		expect(native.calls[0]?.args).toEqual({
+			title: "Saved",
+			delaySeconds: 60,
+			reportDismiss: true,
+			actions: [
+				{ id: "snooze", title: "Snooze", background: true },
+				{
+					id: "reply",
+					title: "Reply",
+					background: true,
+					reply: { placeholder: "Add a line", button: "Add" },
+				},
+			],
+		});
+	});
+
+	test("pending answers the scheduled notifications", async () => {
+		STUBS.push(
+			stubNative({
+				"notifications.pending": {
+					value: [{ id: "n-1", title: "Later", at: "2026-12-24T10:00:00Z" }],
+				},
+			}),
+		);
+		let result = await pending();
+
+		expect(isSuccess(result) && result.data).toEqual([
+			{ id: "n-1", title: "Later", at: "2026-12-24T10:00:00Z" },
+		]);
+	});
+
+	test("a typed reply reaches the notification listeners", async () => {
+		let seen: unknown[] = [];
+		let stop = on("notification", (detail) => seen.push(detail.reply));
+		sendEvent("notification", { id: "n-1", action: "reply", data: {}, reply: "Buy milk" });
+		await Promise.resolve();
+		stop();
+
+		expect(seen).toEqual(["Buy milk"]);
 	});
 
 	test("a click reaches the notification listeners", async () => {

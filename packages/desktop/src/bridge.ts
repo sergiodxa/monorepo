@@ -1,15 +1,19 @@
 /**
  * The bridge between the Swift host and a fetch router. Swift sends the method, URL,
- * headers and a base64 body, and reads a response back the same way, because
- * `callAsyncJavaScript` only carries JSON. Cookies stay on this side.
+ * headers and a base64 body, and reads the head and the body back as base64, a body
+ * still being written in chunks after it. Cookies stay on this side.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
 import type { CookieJar } from "./cookie-jar.js";
+import type { SocketEvent } from "./socket.js";
 
+import { base64ToBuffer, bytesToBase64 } from "./base64.js";
 import { LOCATION_HEADER } from "./client.js";
+import { createSocketHub, SOCKET_HEADER } from "./socket.js";
+import { createBodyStreams, readAvailable } from "./stream.js";
 
 /**
  * The window's origin. The route matcher only searches `http` and `https` URLs,
@@ -23,9 +27,9 @@ const ROUTER_ORIGIN = "https://local";
 
 /**
  * Request headers the URL, the body and the jar account for. A `Cookie` from the
- * window is never trusted over the jar's.
+ * window is never trusted over the jar's, and only a socket tunnel names a socket.
  */
-const SKIPPED_REQUEST_HEADERS = new Set(["content-length", "host", "cookie"]);
+const SKIPPED_REQUEST_HEADERS = new Set(["content-length", "host", "cookie", SOCKET_HEADER]);
 
 /** How many redirects one `fetch()` follows before the bridge gives up. */
 const MAX_REDIRECTS = 5;
@@ -35,11 +39,15 @@ export interface Fetcher {
 	fetch(request: Request): Promise<Response>;
 }
 
-/** What Swift reads off one call: status, header pairs, and the body as base64. */
+/**
+ * What Swift reads off one call: status, header pairs, and the body as base64. With
+ * `stream`, `body` is what was ready so far and the rest follows as `stream` calls.
+ */
 export interface BridgeResult {
 	status: number;
 	headers: [string, string][];
 	body: string;
+	stream?: number;
 }
 
 /**
@@ -61,8 +69,9 @@ class BridgeRequest extends Request {
 }
 
 /**
- * The function Swift calls for each request the window makes. `body` is base64,
- * or `null` when the request has none.
+ * The function Swift calls for each request the window makes. `body` is base64, or
+ * `null` when the request has none; a body still being written streams under `stream`,
+ * the id Swift gave the request, and is sent whole when Swift passes none.
  */
 export interface DesktopHandler {
 	(
@@ -70,7 +79,12 @@ export interface DesktopHandler {
 		url: string,
 		headers: Record<string, string>,
 		body: string | null,
+		stream?: number,
 	): Promise<BridgeResult>;
+	/** Stops a streaming body, because WebKit stopped its request. */
+	cancel(stream: number): void;
+	/** Delivers what a page did with the socket Swift tunnels as `id`. */
+	socket(id: number, event: SocketEvent): Promise<void>;
 }
 
 /**
@@ -80,23 +94,53 @@ export interface DesktopHandler {
  * {@link redirectDocument} and a `fetch()` gets the redirect followed here.
  */
 export function createBridge(app: Fetcher, jar: CookieJar): DesktopHandler {
+	let streams = createBodyStreams();
+	let sockets = createSocketHub();
+
 	/** One trip to the router, with the jar's cookies in and its `Set-Cookie` headers kept. */
 	async function send(target: URL, method: string, headers: Headers, body: string | null) {
 		let requestHeaders = new Headers(headers);
 		let cookie = jar.header(target);
 		if (cookie !== null) requestHeaders.set("cookie", cookie);
 		let init: RequestInit = { method, headers: requestHeaders };
-		if (hasBody(method, body)) init.body = base64ToBody(body);
+		if (hasBody(method, body)) init.body = base64ToBuffer(body);
 		let response = await app.fetch(new BridgeRequest(target.href, init, requestHeaders));
 		jar.store(target, response.headers.getSetCookie());
 		return response;
 	}
 
-	return async function handle(method, url, headers, body) {
+	/** The router's answer to an upgrade request, which opens or refuses the tunnel `id`. */
+	async function openSocket(id: number, url: string, protocols: string[]) {
+		let target = new URL(routerURL(url));
+		let headers = new Headers({
+			upgrade: "websocket",
+			connection: "Upgrade",
+			"sec-websocket-version": "13",
+			origin: APP_ORIGIN,
+			[SOCKET_HEADER]: String(id),
+		});
+		if (protocols.length > 0) headers.set("sec-websocket-protocol", protocols.join(", "));
+		let response: Response;
+		try {
+			response = await send(target, "GET", headers, null);
+		} catch {
+			response = new Response(null, { status: 500 });
+		}
+		await sockets.settle(id, response);
+	}
+
+	/** One request, with its redirects followed unless it loads a document. */
+	async function answer(
+		method: string,
+		url: string,
+		headers: Record<string, string>,
+		body: string | null,
+		stream: number | undefined,
+	): Promise<BridgeResult> {
 		let target = new URL(routerURL(url));
 		let requestHeaders = requestHeadersFrom(headers);
 		let response = await send(target, method, requestHeaders, body);
-		if (isDocumentRequest(requestHeaders)) return responseResult(response);
+		if (isDocumentRequest(requestHeaders)) return responseResult(response, stream);
 		let nextMethod = method;
 		let nextBody = body;
 		let hops = 0;
@@ -113,10 +157,66 @@ export function createBridge(app: Fetcher, jar: CookieJar): DesktopHandler {
 			response = await send(target, nextMethod, requestHeaders, nextBody);
 			next = redirectTarget(response, target);
 		}
-		let result = await responseResult(response);
+		let result = await responseResult(response, stream);
 		if (hops > 0) result.headers.push([LOCATION_HEADER, target.pathname + target.search]);
 		return result;
-	};
+	}
+
+	/**
+	 * Status, header pairs and a base64 body. A redirect becomes {@link redirectDocument},
+	 * because WebKit ends a custom-scheme load on a `3xx`; a body still being written
+	 * streams when Swift gave the request a stream id.
+	 */
+	async function responseResult(response: Response, stream?: number): Promise<BridgeResult> {
+		let location = response.headers.get("location");
+		if (response.status >= 300 && response.status < 400 && location !== null) {
+			return redirectDocument(windowURL(location));
+		}
+		let pairs: [string, string][] = [];
+		response.headers.forEach((value, key) => {
+			if (key === "set-cookie") return;
+			pairs.push([canonicalHeader(key), headerValue(key, value)]);
+		});
+		if (stream === undefined || response.body === null) {
+			let bytes = new Uint8Array(await response.arrayBuffer());
+			return { status: response.status, headers: pairs, body: bytesToBase64(bytes) };
+		}
+		let head = await readAvailable(response.body);
+		let result: BridgeResult = {
+			status: response.status,
+			headers: pairs,
+			body: bytesToBase64(head.bytes),
+		};
+		if (head.rest === null) return result;
+		streams.start(stream, head.rest);
+		result.stream = stream;
+		return result;
+	}
+
+	/** Answers one request; a cancellation of `stream` that came too early is forgotten after. */
+	async function handle(
+		method: string,
+		url: string,
+		headers: Record<string, string>,
+		body: string | null,
+		stream?: number,
+	): Promise<BridgeResult> {
+		try {
+			return await answer(method, url, headers, body, stream);
+		} finally {
+			if (stream !== undefined) streams.settle(stream);
+		}
+	}
+
+	return Object.assign(handle, {
+		cancel(stream: number) {
+			streams.cancel(stream);
+		},
+		async socket(id: number, event: SocketEvent) {
+			if (event.type === "open") await openSocket(id, event.url, event.protocols);
+			else sockets.receive(id, event);
+		},
+	});
 }
 
 /**
@@ -174,25 +274,6 @@ function requestHeadersFrom(headers: Record<string, string>): Headers {
 /** Whether `body` should be attached. GET and HEAD carry none. */
 function hasBody(method: string, body: string | null): body is string {
 	return body !== null && method !== "GET" && method !== "HEAD";
-}
-
-/**
- * Status, header pairs and a base64 body, the shape Swift reads. A redirect becomes
- * {@link redirectDocument}, because WebKit ends a custom-scheme load on a `3xx`
- * and shows a blank page with the old URL.
- */
-async function responseResult(response: Response): Promise<BridgeResult> {
-	let location = response.headers.get("location");
-	if (response.status >= 300 && response.status < 400 && location !== null) {
-		return redirectDocument(windowURL(location));
-	}
-	let bytes = new Uint8Array(await response.arrayBuffer());
-	let pairs: [string, string][] = [];
-	response.headers.forEach((value, key) => {
-		if (key === "set-cookie") return;
-		pairs.push([canonicalHeader(key), headerValue(key, value)]);
-	});
-	return { status: response.status, headers: pairs, body: bytesToBase64(bytes) };
 }
 
 /**
@@ -260,35 +341,4 @@ function canonicalHeader(key: string): string {
 	if (key === "content-type") return "Content-Type";
 	if (key === "cache-control") return "Cache-Control";
 	return key;
-}
-
-/**
- * Standard base64 of `bytes`. Encoded in slices so `fromCharCode` never receives
- * the whole body as arguments.
- */
-function bytesToBase64(bytes: Uint8Array): string {
-	let parts: string[] = [];
-	let size = 0x8000;
-	for (let index = 0; index < bytes.length; index += size) {
-		let slice = bytes.subarray(index, index + size);
-		let chunk = "";
-		for (let byte of slice) chunk += String.fromCharCode(byte);
-		parts.push(chunk);
-	}
-	return btoa(parts.join(""));
-}
-
-/**
- * The bytes a standard base64 string names, as an `ArrayBuffer` a `Request`
- * body accepts. `Uint8Array.buffer` is typed wider than that.
- */
-function base64ToBody(value: string): ArrayBuffer {
-	let binary = atob(value);
-	let bytes = new Uint8Array(binary.length);
-	for (let index = 0; index < binary.length; index += 1) {
-		bytes[index] = binary.charCodeAt(index);
-	}
-	let copy = new ArrayBuffer(bytes.byteLength);
-	new Uint8Array(copy).set(bytes);
-	return copy;
 }

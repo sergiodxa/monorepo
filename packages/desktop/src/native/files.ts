@@ -87,3 +87,29 @@ export async function makeDirectory(
 ): Promise<Result<void, NativeError>> {
 	return call("files", "makeDirectory", { path, recursive });
 }
+
+/** Where a bookmark points now, and the data to store in place of a stale one. */
+export interface ResolvedBookmark {
+	path: string;
+	/** The same data, or fresh data when the file moved or was renamed. */
+	bookmark: string;
+	stale: boolean;
+}
+
+/**
+ * A base64 bookmark for `path` that survives a quit and the file being moved. In the App
+ * Sandbox it also keeps the access the user granted by picking the file in a panel.
+ */
+export async function bookmark(path: string): Promise<Result<string, NativeError>> {
+	return call<string>("files", "bookmark", { path });
+}
+
+/**
+ * Reopens a bookmark from `bookmark()`: answers the file's current path and, in the App
+ * Sandbox, regains access to it for the rest of the run. Fails with `not-found` once deleted.
+ */
+export async function resolveBookmark(
+	bookmark: string,
+): Promise<Result<ResolvedBookmark, NativeError>> {
+	return call<ResolvedBookmark>("files", "resolveBookmark", { bookmark });
+}

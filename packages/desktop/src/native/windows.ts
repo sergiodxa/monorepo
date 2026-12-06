@@ -1,5 +1,5 @@
 /**
- * The app's windows: open another window on an app path, and list, focus, move, size,
+ * The app's windows: open another window or tab on an app path, and list, focus, move, size,
  * minimize, search, print or close one by the id it got when it opened. Ids count up
  * from 1 and are never reused while the app runs, so a stale id fails with `not-found`.
  *
@@ -39,6 +39,11 @@ export interface OpenOptions {
 	titleBar?: TitleBarStyle;
 	/** The material behind the page, in place of the config's `window.vibrancy`. */
 	vibrancy?: Vibrancy;
+	/**
+	 * Opens as a tab: `true` beside the calling window (from the server, the window the user
+	 * is working in), a window id beside that window.
+	 */
+	tab?: boolean | number;
 }
 
 /** A content size in points. */
@@ -82,15 +87,37 @@ export interface PDFOptions {
 
 /**
  * Opens a window on `path` (which starts with `/`), brings the app forward, and answers
- * the new window's id. Fails with `invalid` for any other path.
+ * the new window's id. Fails with `invalid` for any other path, `not-found` for a `tab`
+ * id that is closed, and `disallowed` for a tab when the config sets `tabbing: "disallowed"`.
  *
  * @example await windows.open("/notes/1", { width: 480, height: 640 });
+ * @example await windows.open("/notes/2", { tab: true });
  */
 export async function open(
 	path: string,
 	options: OpenOptions = {},
 ): Promise<Result<number, NativeError>> {
-	return call<number>("windows", "open", { path, ...options });
+	let { tab, ...rest } = options;
+	if (typeof tab === "number")
+		return call<number>("windows", "open", { path, ...rest, tabWith: tab });
+	if (tab === true) return call<number>("windows", "open", { path, ...rest, tab });
+	return call<number>("windows", "open", { path, ...rest });
+}
+
+/**
+ * Merges every window into one window's tabs, gathered around window `id`, else the window
+ * the user is working in. Fails with `disallowed` when the config disallows tabs.
+ */
+export async function mergeAll(id?: number): Promise<Result<void, NativeError>> {
+	return call("windows", "mergeAll", id === undefined ? {} : { id });
+}
+
+/**
+ * The ids of the windows in window `id`'s tab group, in tab order; a window with no tabs
+ * answers only its own id. Fails with `not-found` for a closed window.
+ */
+export async function tabs(id: number): Promise<Result<number[], NativeError>> {
+	return call<number[]>("windows", "tabs", { id });
 }
 
 /** Every open window, the first one opened first. */
@@ -179,6 +206,29 @@ export async function minimize(id: number): Promise<Result<void, NativeError>> {
 /** Brings window `id` back from the Dock, leaving focus where it is; a window already out stays put. */
 export async function restore(id: number): Promise<Result<void, NativeError>> {
 	return call("windows", "restore", { id });
+}
+
+/**
+ * Marks window `id` as holding unsaved changes, which puts a dot in its close button and
+ * beside its name in the Window menu. Fails with `not-found` for a closed window.
+ */
+export async function setDocumentEdited(
+	id: number,
+	edited: boolean,
+): Promise<Result<void, NativeError>> {
+	return call("windows", "setDocumentEdited", { id, edited });
+}
+
+/**
+ * Shows the file at `path` as window `id`'s proxy icon beside the title, which drags the
+ * file and Command-clicks to its folders; `null` removes it. Fails with `not-found` for a
+ * missing file or a closed window.
+ */
+export async function setRepresentedFile(
+	id: number,
+	path: string | null,
+): Promise<Result<void, NativeError>> {
+	return call("windows", "setRepresentedFile", { id, path });
 }
 
 /** Keeps window `id` above other apps' windows while `on`, as a floating panel does. */

@@ -47,6 +47,8 @@ final class Host: NSObject, WKNavigationDelegate {
 			name: messageHandlerName
 		)
 		configuration.userContentController.addUserScript(ContextMenu.userScript())
+		configuration.userContentController.addUserScript(SocketShim.userScript())
+		configuration.userContentController.addUserScript(CrashReporter.userScript())
 		return configuration
 	}
 
@@ -61,6 +63,7 @@ final class Host: NSObject, WKNavigationDelegate {
 			contentWorld: .page,
 			name: messageHandlerName
 		)
+		configuration.userContentController.addUserScript(CrashReporter.userScript())
 		let server = WKWebView(frame: NSRect(x: 0, y: 0, width: 1, height: 1), configuration: configuration)
 		server.navigationDelegate = self
 		server.isInspectable = debugMode
@@ -76,10 +79,15 @@ final class Host: NSObject, WKNavigationDelegate {
 		if serverReady { action() } else { whenReady.append(action) }
 	}
 
-	/// Opens a window on `path` and keeps it listed until it closes.
+	/// Opens a window on `path`, as a tab of `tabWith` when given, and keeps it listed until it closes.
 	@discardableResult
-	func openWindow(path: String = "/", main: Bool = false, style: WindowStyle = .configured) -> PageWindow {
-		let page = PageWindow(path: path, main: main || windows.isEmpty, style: style)
+	func openWindow(
+		path: String = "/",
+		main: Bool = false,
+		style: WindowStyle = .configured,
+		tabWith: PageWindow? = nil
+	) -> PageWindow {
+		let page = PageWindow(path: path, main: main || windows.isEmpty, style: style, tabWith: tabWith)
 		windows.append(page)
 		return page
 	}
@@ -105,7 +113,7 @@ final class Host: NSObject, WKNavigationDelegate {
 			pendingEvents.append((type, detail))
 			return
 		}
-		Log.write("event \(type)")
+		Log.write(type == "crash" ? "event crash \(detail)" : "event \(type)")
 		serverView.callAsyncJavaScript(
 			"globalThis.\(eventGlobal)?.(type, detail);",
 			arguments: ["type": type, "detail": detail],
@@ -153,6 +161,7 @@ final class Host: NSObject, WKNavigationDelegate {
 	func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
 		Log.write("server process ended; restarting")
 		serverReady = false
+		CrashReporter.reportProcessExit(window: nil)
 		guard let url = URL(string: serverEntry) else { return }
 		webView.load(URLRequest(url: url))
 	}

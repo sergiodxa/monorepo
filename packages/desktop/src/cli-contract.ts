@@ -1,7 +1,7 @@
 /**
  * The `sdxc-desktop` command line as a contract: `build` makes a signed `.app`, `dev`
- * rebuilds it as its sources change, `package` wraps it in a disk image and a zip, and
- * `notarize` submits either to Apple. Help, usage errors and typed flags come from here.
+ * rebuilds it as it changes, `package` wraps it for download or the App Store, `notarize`
+ * and `upload` send a package to Apple. Help, usage errors and typed flags come from here.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -71,7 +71,7 @@ export const DESKTOP_COMMANDS = commands({
 	description: "sdxc-desktop — run a Remix fetch router as a native macOS app inside WebKit",
 	build: command({
 		description:
-			"Build and sign <out>/<name>.app from a server entry that calls serve(). Needs macOS with the Xcode command line tools, and bun on PATH.",
+			"Build and sign <out>/<name>.app from a server entry that calls serve(). Needs macOS with the Xcode command line tools (full Xcode for App Intents), and bun on PATH.",
 		arguments: {
 			server: argument(s.string(), {
 				description: "The server entry, the module that calls serve() from @sdxc/desktop",
@@ -79,6 +79,15 @@ export const DESKTOP_COMMANDS = commands({
 		},
 		flags: {
 			...BUILD_FLAGS,
+			appStore: flag.boolean("app-store", {
+				description:
+					"Build for the Mac App Store: run in the App Sandbox, embed --profile, and sign with the keychain's Apple Distribution certificate unless --sign names one",
+			}),
+			profile: flag.string("profile", {
+				valueName: "file",
+				description:
+					"The Mac App Store provisioning profile (.provisionprofile) embedded in the app. Required with --app-store",
+			}),
 			json: flag.boolean("json", {
 				description: "Print the result as JSON: { app, executable, name, identifier, version }",
 			}),
@@ -87,6 +96,7 @@ export const DESKTOP_COMMANDS = commands({
 			"build bootstrap/server.ts --name Notes",
 			"build bootstrap/server.ts --config config/app.ts --client bootstrap/browser.ts --stylesheet resources/app.css",
 			'build bootstrap/server.ts --config config/app.ts --universal --sign "Developer ID Application: Example Inc. (TEAMID)"',
+			"build bootstrap/server.ts --config config/app.ts --universal --app-store --profile Notes.provisionprofile",
 		],
 	}),
 	dev: command({
@@ -111,21 +121,34 @@ export const DESKTOP_COMMANDS = commands({
 	}),
 	package: command({
 		description:
-			"Wrap a built .app in <name>-<version>.dmg, to install by dragging it to Applications, and <name>-<version>.zip, for notarization and update feeds",
+			"Wrap a built .app in <name>-<version>.dmg, to install by dragging it to Applications, and <name>-<version>.zip, for notarization and update feeds; or, with --pkg, in a signed <name>-<version>.pkg for the Mac App Store",
 		arguments: {
 			app: argument(s.string(), { description: "The .app to package" }),
 		},
 		flags: {
 			out: flag.string("out", {
 				valueName: "dir",
-				description: "Where the disk image and zip are written. Defaults to the .app's folder",
+				description: "Where the packages are written. Defaults to the .app's folder",
+			}),
+			pkg: flag.boolean("pkg", {
+				description:
+					"Write only a signed installer package that installs the app into /Applications, as App Store Connect takes it",
+			}),
+			installerSign: flag.string("installer-sign", {
+				valueName: "identity",
+				description:
+					'The installer identity for --pkg, such as "3rd Party Mac Developer Installer: …". Defaults to the keychain\'s Mac App Store installer certificate, else its Developer ID Installer one',
 			}),
 			json: flag.boolean("json", {
 				description:
-					"Print the result as JSON: { app, name, version, dmg, zip: { path, sha256, size } }",
+					"Print the result as JSON: { app, name, version, dmg, zip: { path, sha256, size } }, or { app, name, version, pkg } with --pkg",
 			}),
 		},
-		examples: ["package dist/Notes.app", "package dist/Notes.app --out release --json"],
+		examples: [
+			"package dist/Notes.app",
+			"package dist/Notes.app --out release --json",
+			"package dist/Notes.app --pkg --out release",
+		],
 	}),
 	notarize: command({
 		description:
@@ -162,6 +185,43 @@ export const DESKTOP_COMMANDS = commands({
 		examples: [
 			"notarize dist/Notes-1.0.0.dmg --keychain-profile notary",
 			"notarize dist/Notes-1.0.0.zip --apple-id me@example.com --team-id ABCDE12345 --password-env NOTARY_PASSWORD --staple dist/Notes.app",
+		],
+	}),
+	upload: command({
+		description:
+			"Upload a signed .pkg to App Store Connect with `xcrun altool`, for TestFlight and App Review",
+		arguments: {
+			file: argument(s.string(), { description: "The .pkg `package --pkg` wrote" }),
+		},
+		flags: {
+			apiKey: flag.string("api-key", {
+				valueName: "id",
+				description:
+					"An App Store Connect API key id, with --api-issuer; altool reads AuthKey_<id>.p8 from ~/.appstoreconnect/private_keys",
+			}),
+			apiIssuer: flag.string("api-issuer", {
+				valueName: "id",
+				description: "The issuer id of the API key's team",
+			}),
+			appleId: flag.string("apple-id", {
+				valueName: "email",
+				description: "The Apple ID to upload as, with --password-env or --keychain-item",
+			}),
+			passwordEnv: flag.string("password-env", {
+				valueName: "name",
+				description: "The environment variable holding the Apple ID's app-specific password",
+			}),
+			keychainItem: flag.string("keychain-item", {
+				valueName: "name",
+				description: "The keychain item holding the Apple ID's app-specific password",
+			}),
+			json: flag.boolean("json", {
+				description: "Print the result as JSON: { file, uploaded }",
+			}),
+		},
+		examples: [
+			"upload release/Notes-1.0.0.pkg --api-key ABC123DEF4 --api-issuer 69a6de7e-…",
+			"upload release/Notes-1.0.0.pkg --apple-id me@example.com --password-env ASC_PASSWORD",
 		],
 	}),
 });

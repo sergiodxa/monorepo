@@ -7,7 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { FileTypeSpec } from "./config.js";
+import type { FileTypeSpec, PermissionsSpec, ServiceDataType, ServiceSpec } from "./config.js";
+
+import { usageDescriptions } from "./privacy.js";
 
 /** A value a property list holds. */
 export type PlistValue = string | number | boolean | PlistValue[] | { [key: string]: PlistValue };
@@ -31,7 +33,19 @@ export interface InfoPlistOptions {
 	category?: string;
 	/** Runs the app with no Dock icon and no menu bar, as a menu bar utility. */
 	menuBarOnly?: boolean;
+	/** The protected resources the app uses, written as their usage-description keys. */
+	permissions?: PermissionsSpec;
+	/** `NSUserActivity` types Handoff and search may continue in the app. */
+	activities?: string[];
+	/** Services menu entries, written as `NSServices` sent to the host's provider. */
+	services?: Record<string, ServiceSpec>;
 }
+
+/** The pasteboard type each service data type is sent and returned as. */
+const SERVICE_TYPES: Record<Exclude<ServiceDataType, "files">, string> = {
+	text: "public.utf8-plain-text",
+	url: "public.url",
+};
 
 /** The property list as XML, with every value escaped and the optional keys only when set. */
 export function infoPlist(options: InfoPlistOptions): string {
@@ -52,11 +66,21 @@ export function infoPlist(options: InfoPlistOptions): string {
 		NSHumanReadableCopyright: options.copyright,
 		LSApplicationCategoryType: options.category,
 		LSUIElement: options.menuBarOnly === true ? true : undefined,
+		...usageDescriptions(options.permissions),
 	};
 	if (options.urlSchemes !== undefined && options.urlSchemes.length > 0) {
 		entries.CFBundleURLTypes = [
 			{ CFBundleURLName: options.identifier, CFBundleURLSchemes: options.urlSchemes },
 		];
+	}
+	if (options.activities !== undefined && options.activities.length > 0) {
+		entries.NSUserActivityTypes = options.activities;
+	}
+	let services = Object.entries(options.services ?? {});
+	if (services.length > 0) {
+		entries.NSServices = services.map(([name, service]) =>
+			serviceEntry(options.name, name, service),
+		);
 	}
 	if (options.fileTypes !== undefined && options.fileTypes.length > 0) {
 		entries.CFBundleDocumentTypes = options.fileTypes.map((type) => ({
@@ -67,6 +91,29 @@ export function infoPlist(options: InfoPlistOptions): string {
 		}));
 	}
 	return plist(entries);
+}
+
+/**
+ * One `NSServices` entry: macOS sends the selection to the host's `sdxcService` method with
+ * `name` as its user data. `NSRequiredContext` enables it in the Services menu by default.
+ */
+function serviceEntry(app: string, name: string, service: ServiceSpec): Record<string, PlistValue> {
+	let entry: Record<string, PlistValue> = {
+		NSMenuItem: { default: service.label },
+		NSMessage: "sdxcService",
+		NSPortName: app,
+		NSUserData: name,
+		NSRequiredContext: {},
+	};
+	let sendTypes = service.sendTypes.flatMap((type) =>
+		type === "files" ? [] : [SERVICE_TYPES[type]],
+	);
+	if (sendTypes.length > 0) entry.NSSendTypes = sendTypes;
+	if (service.sendTypes.includes("files")) entry.NSSendFileTypes = ["public.item"];
+	if (service.returnTypes !== undefined && service.returnTypes.length > 0) {
+		entry.NSReturnTypes = service.returnTypes.map((type) => SERVICE_TYPES[type]);
+	}
+	return entry;
 }
 
 /**

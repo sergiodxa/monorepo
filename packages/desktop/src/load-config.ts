@@ -63,6 +63,12 @@ const MENU_ITEM: s.Schema<unknown, MenuItemSpec> = lazy(() =>
 					"findNext",
 					"findPrevious",
 					"recent",
+					"mergeAllWindows",
+					"selectNextTab",
+					"selectPreviousTab",
+					"moveTabToNewWindow",
+					"toggleTabBar",
+					"showAllTabs",
 				]),
 				label: s.optional(s.string()),
 			},
@@ -121,6 +127,42 @@ const SETTING = s.variant("type", {
 	),
 });
 
+/** A Services menu entry. */
+const SERVICE = s.object(
+	{
+		label: s.string(),
+		sendTypes: s.array(s.enum_(["text", "url", "files"])),
+		returnTypes: s.optional(s.array(s.literal("text"))),
+	},
+	OPEN,
+);
+
+/** A Shortcuts and Siri action and the parameters it asks for. */
+const INTENT = s.object(
+	{
+		title: s.string(),
+		description: s.optional(s.string()),
+		parameters: s.optional(
+			s.record(
+				s.string(),
+				s.object(
+					{
+						title: s.string(),
+						type: s.enum_(["string", "number", "integer", "boolean", "date"]),
+						description: s.optional(s.string()),
+						optional: s.optional(s.boolean()),
+					},
+					OPEN,
+				),
+			),
+		),
+		opensApp: s.optional(s.boolean()),
+		phrases: s.optional(s.array(s.string())),
+		symbol: s.optional(s.string()),
+	},
+	OPEN,
+);
+
 /** The whole `AppConfig` shape, as `defineApp()` types it. */
 export const APP_CONFIG: s.Schema<unknown, AppConfig> = s.object(
 	{
@@ -137,6 +179,9 @@ export const APP_CONFIG: s.Schema<unknown, AppConfig> = s.object(
 					minHeight: s.optional(s.number()),
 					titleBar: s.optional(s.enum_(["default", "hiddenInset", "hidden"])),
 					vibrancy: s.optional(s.enum_(["sidebar", "window", "under-window", "hud"])),
+					tabbing: s.optional(s.enum_(["automatic", "preferred", "disallowed"])),
+					newTab: s.optional(s.string()),
+					restore: s.optional(s.boolean()),
 				},
 				OPEN,
 			),
@@ -195,10 +240,30 @@ export const APP_CONFIG: s.Schema<unknown, AppConfig> = s.object(
 				),
 			),
 		),
+		services: s.optional(s.record(s.string(), SERVICE)),
+		intents: s.optional(s.record(s.string(), INTENT)),
+		activities: s.optional(s.array(s.string())),
 		updateFeed: s.optional(s.string()),
 		copyright: s.optional(s.string()),
 		category: s.optional(s.string()),
 		menuBarOnly: s.optional(s.boolean()),
+		permissions: s.optional(
+			s.object(
+				{
+					camera: s.optional(s.string()),
+					microphone: s.optional(s.string()),
+					location: s.optional(s.string()),
+					contacts: s.optional(s.string()),
+					calendars: s.optional(s.string()),
+					reminders: s.optional(s.string()),
+					photos: s.optional(s.string()),
+					bluetooth: s.optional(s.string()),
+					speechRecognition: s.optional(s.string()),
+				},
+				OPEN,
+			),
+		),
+		sandbox: s.optional(s.boolean()),
 	},
 	OPEN,
 );

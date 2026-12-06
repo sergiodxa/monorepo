@@ -18,6 +18,7 @@ import {
 	appearance,
 	clearRecentDocuments,
 	focus,
+	haptic,
 	hide,
 	info,
 	loginItem,
@@ -132,6 +133,18 @@ describe("app", () => {
 			["addRecentDocument", { path: "~/a.md" }],
 			["recentDocuments", {}],
 			["clearRecentDocuments", {}],
+		]);
+	});
+
+	test("haptic sends the pattern, generic by default", async () => {
+		let native = stubNative({ "app.haptic": {} });
+		STUBS.push(native);
+		await haptic();
+		await haptic("alignment");
+
+		expect(native.calls.map((message) => message.args)).toEqual([
+			{ pattern: "generic" },
+			{ pattern: "alignment" },
 		]);
 	});
 });

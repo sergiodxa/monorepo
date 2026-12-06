@@ -334,7 +334,7 @@ const SWIFT_ESCAPES: Record<string, string> = {
 };
 
 /** `value` as a Swift string literal; other control characters use Swift's `\u{…}` escape. */
-function swiftString(value: string): string {
+export function swiftString(value: string): string {
 	let body = Array.from(value, (char) => {
 		let escape = SWIFT_ESCAPES[char];
 		if (escape !== undefined) return escape;

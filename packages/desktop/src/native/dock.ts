@@ -49,3 +49,13 @@ export async function cancelBounce(id: number): Promise<Result<void, NativeError
 export async function setProgress(fraction: number | null): Promise<Result<void, NativeError>> {
 	return call("dock", "setProgress", { fraction });
 }
+
+/**
+ * Replaces the app's icon in the Dock and the app switcher with a PNG, as base64, until the
+ * app quits; `null` restores the bundle's icon. Fails with `invalid` for data that is not an image.
+ *
+ * @example await dock.setIcon(unreadIconBase64);
+ */
+export async function setIcon(png: string | null): Promise<Result<void, NativeError>> {
+	return call("dock", "setIcon", { png });
+}

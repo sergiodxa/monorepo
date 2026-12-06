@@ -471,3 +471,105 @@ describe("sdxc-desktop build --universal and --sign", () => {
 		expect(stderr).toContain("codesign --verify failed");
 	});
 });
+
+describe("sdxc-desktop build with services and intents", () => {
+	/** A config declaring one service and one intent. */
+	const NATIVE_CONFIG = {
+		name: "Notes",
+		identifier: "com.example.notes",
+		services: { "save-as-note": { label: "New Note From Selection", sendTypes: ["text"] } },
+		intents: {
+			"add-note": {
+				title: "Add Note",
+				parameters: { text: { title: "Text", type: "string" } },
+				phrases: ["Add a note in {app}"],
+			},
+		},
+	};
+
+	test("writes NSServices into Info.plist", async () => {
+		let { code } = await run(["build", "server.ts", "--config", "config/app.ts"], {
+			config: NATIVE_CONFIG,
+		});
+		let plist = await readFile(appPath("Notes", "Contents", "Info.plist"), "utf8");
+
+		expect(code).toBe(0);
+		expect(plist).toContain("<string>New Note From Selection</string>");
+		expect(plist).toContain("<string>sdxcService</string>");
+	});
+
+	test("compiles the generated intents with constant values, then extracts their metadata", async () => {
+		let { code, exec } = await run(
+			["build", "server.ts", "--config", "config/app.ts", "--universal"],
+			{
+				config: NATIVE_CONFIG,
+				answer: (command) => {
+					if (command[1] === "--find") return "/Toolchains/Xcode.xctoolchain/usr/bin/swiftc\n";
+					if (command[0] === "xcodebuild") return "Xcode 27.2\nBuild version 27B52\n";
+					return undefined;
+				},
+			},
+		);
+		let swiftc = exec.filter((call) => call.command[0] === "swiftc");
+		let processor = exec.find((call) => call.command[1] === "appintentsmetadataprocessor");
+		let order = exec.map((call) =>
+			call.command[0] === "xcrun" ? call.command[1] : call.command[0],
+		);
+
+		expect(code).toBe(0);
+		expect(swiftc[0]?.command).toContain("-emit-const-values-path");
+		expect(swiftc[0]?.command).toContain("-const-gather-protocols-file");
+		expect(swiftc[1]?.command).not.toContain("-emit-const-values-path");
+		for (let call of swiftc) {
+			expect(call.command.join(" ")).toContain("-module-name DesktopHost");
+			expect(call.command.at(-1)).toMatch(/Intents\.swift$/);
+		}
+		expect(processor?.command).toEqual(
+			expect.arrayContaining([
+				"--output",
+				appPath("Notes", "Contents", "Resources"),
+				"--toolchain-dir",
+				"/Toolchains/Xcode.xctoolchain",
+				"--module-name",
+				"DesktopHost",
+				"--xcode-version",
+				"27B52",
+				"--target-triple",
+				"arm64-apple-macosx14.0",
+			]),
+		);
+		expect(order.indexOf("appintentsmetadataprocessor")).toBeGreaterThan(order.indexOf("lipo"));
+		expect(order.indexOf("appintentsmetadataprocessor")).toBeLessThan(order.indexOf("codesign"));
+	});
+
+	test("compiles the host without intent flags when the config declares no intents", async () => {
+		let { exec } = await run(["build", "server.ts", "--config", "config/app.ts"]);
+		let swiftc = exec.find((call) => call.command[0] === "swiftc");
+
+		expect(swiftc?.command).not.toContain("-module-name");
+		expect(exec.some((call) => call.command[1] === "appintentsmetadataprocessor")).toBe(false);
+	});
+
+	test("exits 2 before building for an intent phrase that does not name the app", async () => {
+		let { code, exec, stderr } = await run(["build", "server.ts", "--config", "config/app.ts"], {
+			config: {
+				...NATIVE_CONFIG,
+				intents: { "add-note": { title: "Add", phrases: ["Add a note"] } },
+			},
+		});
+
+		expect(code).toBe(2);
+		expect(stderr).toContain("{app}");
+		expect(exec.map((call) => call.command[0])).toEqual(["bun"]);
+	});
+
+	test("exits 1 when the metadata processor fails", async () => {
+		let { code, stderr } = await run(["build", "server.ts", "--config", "config/app.ts"], {
+			config: NATIVE_CONFIG,
+			answer: (command) => (command[1] === "appintentsmetadataprocessor" ? { code: 1 } : undefined),
+		});
+
+		expect(code).toBe(1);
+		expect(stderr).toContain("appintentsmetadataprocessor failed");
+	});
+});

@@ -80,4 +80,26 @@ describe("files", () => {
 
 		expect(isFailure(result) && result.error.code).toBe("not-found");
 	});
+
+	test("bookmark and resolveBookmark carry the path and the base64 data", async () => {
+		let resolved: files.ResolvedBookmark = {
+			path: "/Users/me/Notes.md",
+			bookmark: "Ym9vaw==",
+			stale: false,
+		};
+		let native = stubNative({
+			"files.bookmark": { value: "Ym9vaw==" },
+			"files.resolveBookmark": { value: resolved },
+		});
+		STUB.native = native;
+		let saved = await files.bookmark("~/Notes.md");
+		let reopened = await files.resolveBookmark("Ym9vaw==");
+
+		expect(isSuccess(saved) && saved.data).toBe("Ym9vaw==");
+		expect(isSuccess(reopened) && reopened.data).toEqual(resolved);
+		expect(native.calls.map((message) => message.args)).toEqual([
+			{ path: "~/Notes.md" },
+			{ bookmark: "Ym9vaw==" },
+		]);
+	});
 });

@@ -493,6 +493,8 @@ enum Menus {
 			return RoleSpec(title: "Zoom In", action: #selector(MenuTarget.zoomIn(_:)), target: target, shortcut: "cmd+=")
 		case "zoomOut":
 			return RoleSpec(title: "Zoom Out", action: #selector(MenuTarget.zoomOut(_:)), target: target, shortcut: "cmd+-")
+		case "mergeAllWindows", "selectNextTab", "selectPreviousTab", "moveTabToNewWindow", "toggleTabBar", "showAllTabs":
+			return tabRole(role)
 		case "find", "findNext", "findPrevious":
 			let titles = ["find": "Find…", "findNext": "Find Next", "findPrevious": "Find Previous"]
 			let shortcuts = ["find": "cmd+f", "findNext": "cmd+g", "findPrevious": "cmd+shift+g"]
@@ -501,6 +503,42 @@ enum Menus {
 				action: #selector(NSResponder.performTextFinderAction(_:)),
 				target: nil,
 				shortcut: shortcuts[role]
+			)
+		default:
+			return nil
+		}
+	}
+
+	/// The window-tab roles, sent up the responder chain to the key window, which enables
+	/// each only when it applies and retitles Show Tab Bar to Hide Tab Bar.
+	private static func tabRole(_ role: String) -> RoleSpec? {
+		switch role {
+		case "mergeAllWindows":
+			return RoleSpec(title: "Merge All Windows", action: #selector(NSWindow.mergeAllWindows(_:)), target: nil, shortcut: nil)
+		case "selectNextTab":
+			return RoleSpec(title: "Show Next Tab", action: #selector(NSWindow.selectNextTab(_:)), target: nil, shortcut: "ctrl+tab")
+		case "selectPreviousTab":
+			return RoleSpec(
+				title: "Show Previous Tab",
+				action: #selector(NSWindow.selectPreviousTab(_:)),
+				target: nil,
+				shortcut: "ctrl+shift+tab"
+			)
+		case "moveTabToNewWindow":
+			return RoleSpec(
+				title: "Move Tab to New Window",
+				action: #selector(NSWindow.moveTabToNewWindow(_:)),
+				target: nil,
+				shortcut: nil
+			)
+		case "toggleTabBar":
+			return RoleSpec(title: "Show Tab Bar", action: #selector(NSWindow.toggleTabBar(_:)), target: nil, shortcut: nil)
+		case "showAllTabs":
+			return RoleSpec(
+				title: "Show All Tabs",
+				action: #selector(NSWindow.toggleTabOverview(_:)),
+				target: nil,
+				shortcut: "cmd+shift+\\"
 			)
 		default:
 			return nil

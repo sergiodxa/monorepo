@@ -87,6 +87,45 @@ describe("windows", () => {
 		});
 	});
 
+	test("opens a tab of the calling window or of a given one", async () => {
+		let native = stubNative({ "windows.open": { value: 5 } });
+		STUB.native = native;
+		await windows.open("/notes/2", { tab: true });
+		await windows.open("/notes/3", { tab: 1, title: "Three" });
+		await windows.open("/notes/4", { tab: false });
+
+		expect(native.calls.map((message) => message.args)).toEqual([
+			{ path: "/notes/2", tab: true },
+			{ path: "/notes/3", title: "Three", tabWith: 1 },
+			{ path: "/notes/4" },
+		]);
+	});
+
+	test("merges every window into tabs and lists a window's tab group", async () => {
+		let native = stubNative({
+			"windows.mergeAll": {},
+			"windows.tabs": { value: [1, 3, 2] },
+		});
+		STUB.native = native;
+		await windows.mergeAll();
+		await windows.mergeAll(3);
+		let group = await windows.tabs(3);
+
+		expect(isSuccess(group) && group.data).toEqual([1, 3, 2]);
+		expect(native.calls.map(({ method, args }) => [method, args])).toEqual([
+			["mergeAll", {}],
+			["mergeAll", { id: 3 }],
+			["tabs", { id: 3 }],
+		]);
+	});
+
+	test("maps a tab the config disallows to disallowed", async () => {
+		STUB.native = stubNative({ "windows.open": { error: { code: "disallowed" } } });
+		let result = await windows.open("/", { tab: true });
+
+		expect(isFailure(result) && result.error.code).toBe("disallowed");
+	});
+
 	test("reads the bounds and sends geometry and state changes", async () => {
 		let frame = { x: 10, y: 40, width: 800, height: 600 };
 		let native = stubNative({
@@ -161,6 +200,38 @@ describe("windows", () => {
 		stop();
 
 		expect(seen).toEqual([{ id: 1, state: "resize" }]);
+	});
+
+	test("delivers files dropped on a marked element with their paths and context", async () => {
+		let seen: DesktopEvents["drop"][] = [];
+		let stop = on("drop", (detail) => seen.push(detail));
+		let drop: DesktopEvents["drop"] = {
+			window: 2,
+			paths: ["/Users/me/a.md", "/Users/me/b.txt"],
+			target: "notes",
+			context: null,
+			x: 120,
+			y: 48,
+		};
+		sendEvent("drop", drop);
+		await Promise.resolve();
+		stop();
+
+		expect(seen).toEqual([drop]);
+	});
+
+	test("marks unsaved changes and sets the proxy icon's file", async () => {
+		let native = stubNative({ "windows.setDocumentEdited": {}, "windows.setRepresentedFile": {} });
+		STUB.native = native;
+		await windows.setDocumentEdited(2, true);
+		await windows.setRepresentedFile(2, "/Users/me/Notes/today.md");
+		await windows.setRepresentedFile(2, null);
+
+		expect(native.calls.map(({ method, args }) => [method, args])).toEqual([
+			["setDocumentEdited", { id: 2, edited: true }],
+			["setRepresentedFile", { id: 2, path: "/Users/me/Notes/today.md" }],
+			["setRepresentedFile", { id: 2, path: null }],
+		]);
 	});
 
 	test("answers not-found for a closed window", async () => {

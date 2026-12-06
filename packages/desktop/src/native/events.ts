@@ -7,8 +7,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { CrashEvent } from "./crashes.js";
+import type { IntentRequest } from "./intents.js";
+import type { Position } from "./location.js";
 import type { ThermalState } from "./power.js";
 import type { Display } from "./screen.js";
+import type { ServiceRequest } from "./services.js";
 import type { UpdateProgress } from "./updates.js";
 
 /** The `globalThis` function Swift calls with each event. */
@@ -23,17 +27,69 @@ export interface DesktopEvents {
 	 */
 	command: {
 		command: string;
-		source: "menu" | "dock" | "statusItem" | "shortcut" | "context-menu" | "global-shortcut";
+		source:
+			| "menu"
+			| "dock"
+			| "statusItem"
+			| "shortcut"
+			| "context-menu"
+			| "global-shortcut"
+			| "tab-bar";
 		context?: string;
 	};
 	/** A setting changed in the Settings window or through `settings.set`. */
 	setting: { key: string; value: unknown };
 	/** The app was asked to open a URL with one of its schemes. */
 	"open-url": { url: string };
-	/** The app was asked to open a file from Finder. */
+	/**
+	 * The app was asked to open a file from Finder, Open Recent or a drop on its Dock icon;
+	 * several files arrive as one event each.
+	 */
 	"open-file": { path: string };
-	/** A notification was clicked, or one of its actions chosen. */
-	notification: { id: string; action: string | null; data: Record<string, string> };
+	/**
+	 * Files from Finder were dropped on an element marked `data-desktop-drop` in window
+	 * `window`. `target` is that attribute's value, `context` the nearest
+	 * `data-desktop-context`, and `x`/`y` the drop point in the page's CSS pixels.
+	 */
+	drop: {
+		window: number;
+		paths: string[];
+		target: string;
+		context: string | null;
+		x: number;
+		y: number;
+	};
+	/**
+	 * The app was asked to continue an activity from Handoff or search (`source:
+	 * "activity"`) or a Spotlight item (`"spotlight"`, with its `id`). The active window
+	 * has already opened `path` when it is known.
+	 */
+	continue:
+		| {
+				source: "activity";
+				type: string;
+				path: string | null;
+				title: string | null;
+				url: string | null;
+		  }
+		| { source: "spotlight"; type: string; path: string | null; id: string };
+	/**
+	 * A notification was clicked (`action: null`), one of its actions chosen, or it was
+	 * dismissed (`"dismiss"`, with `reportDismiss`). `reply` is the text typed in a reply action.
+	 */
+	notification: { id: string; action: string | null; data: Record<string, string>; reply?: string };
+	/**
+	 * Another app ran one of `config.services` on its selection. A service with return types
+	 * waits for `services.reply(id, text)`, which replaces the selection.
+	 */
+	service: ServiceRequest;
+	/** Shortcuts, Siri or Spotlight ran one of `config.intents`; `intents.reply(id, text)` answers it. */
+	intent: IntentRequest;
+	/**
+	 * The host crashed in an earlier run (`native`, sent every launch until `crashes.clear`),
+	 * a web content process ended, or a script threw an error nothing caught.
+	 */
+	crash: CrashEvent;
 	/** The system switched between light and dark. */
 	appearance: { dark: boolean };
 	/** The app became active or went to the background. */
@@ -63,6 +119,8 @@ export interface DesktopEvents {
 	 * or `null` when it failed before a file was chosen.
 	 */
 	download: { path: string | null; url: string; state: "finished" | "failed" };
+	/** A new position, sent between `location.watch()` and `location.unwatch()`. */
+	location: Position;
 }
 
 /** The type of an event Swift sends. */

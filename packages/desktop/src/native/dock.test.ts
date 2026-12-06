@@ -57,4 +57,16 @@ describe("dock", () => {
 			{ fraction: null },
 		]);
 	});
+
+	test("sends a replacement icon, and null to restore the bundle's", async () => {
+		let native = stubNative({ "dock.setIcon": {} });
+		STUB.native = native;
+		await dock.setIcon("iVBORw0KGgo=");
+		await dock.setIcon(null);
+
+		expect(native.calls.map((message) => message.args)).toEqual([
+			{ png: "iVBORw0KGgo=" },
+			{ png: null },
+		]);
+	});
 });

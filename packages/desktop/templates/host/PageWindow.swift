@@ -32,12 +32,15 @@ final class PageWindow: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
 	private var downloads: [ObjectIdentifier: (url: String, path: String?)] = [:]
 	/// The `resize` and `move` events waiting for the window to hold still.
 	private var settling: [String: DispatchWorkItem] = [:]
+	/// Follows the page's `<title>`, which a client navigation changes without a page load.
+	private var titleObservation: NSKeyValueObservation?
 
 	/// The key the main window's full-screen state is kept under between launches.
 	private var fullScreenKey: String { "\(appName) Window FullScreen" }
 
-	/// Opens on `path` with `style`'s title bar and background, the config's by default.
-	init(path: String, main: Bool, style: WindowStyle = .configured) {
+	/// Opens on `path` with `style`'s title bar and background, the config's by default,
+	/// as a tab of `tabWith` when one is given.
+	init(path: String, main: Bool, style: WindowStyle = .configured, tabWith: PageWindow? = nil) {
 		self.path = path
 		self.main = main
 		id = PageWindow.nextID
@@ -60,8 +63,10 @@ final class PageWindow: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
 		window.backgroundColor = .windowBackgroundColor
 		window.delegate = self
 		style.apply(to: window)
+		WindowTabs.configure(window)
 		if let minWidth = spec?.minWidth, let minHeight = spec?.minHeight {
 			window.contentMinSize = NSSize(width: minWidth, height: minHeight)
+			window.minFullScreenContentSize = window.contentMinSize
 		}
 		let contentSize = window.contentRect(forFrameRect: window.frame).size
 		let container = PageContainer(frame: NSRect(origin: .zero, size: contentSize), page: webView)
@@ -80,7 +85,16 @@ final class PageWindow: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
 		webView.autoresizingMask = [.width, .height]
 		container.addSubview(webView)
 		DragRegions.install(in: webView, for: window)
-		if main {
+		titleObservation = webView.observe(\.title) { [weak self] _, _ in
+			MainActor.assumeIsolated {
+				guard let self else { return }
+				self.window.title = self.fixedTitle ?? self.pageTitle
+			}
+		}
+		FileDrop.install(in: webView)
+		if let tabWith {
+			tabWith.window.addTabbedWindow(window, ordered: .above)
+		} else if main {
 			window.setFrameAutosaveName("\(appName) Window")
 			if !window.setFrameUsingName("\(appName) Window") { window.center() }
 		} else {
@@ -155,14 +169,23 @@ final class PageWindow: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
 		DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: work)
 	}
 
+	/// The tab bar's "+" button, which AppKit shows because this responder handles it.
+	@objc func newWindowForTab(_ sender: Any?) {
+		WindowTabs.newTab(from: self)
+	}
+
 	func windowWillClose(_ notification: Notification) {
+		window.userActivity?.invalidate()
+		window.userActivity = nil
 		settling.values.forEach { $0.cancel() }
 		settling = [:]
 		emitState("close")
 		Host.shared.windowClosed(self)
 	}
 
+	/// The window's `activity.set` activity becomes current whenever the user returns to it.
 	func windowDidBecomeKey(_ notification: Notification) {
+		window.userActivity?.becomeCurrent()
 		emitState("focus")
 	}
 
@@ -289,6 +312,7 @@ final class PageWindow: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
 	/// A crashed page process takes only the page with it; reloading asks the router again.
 	func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
 		Log.write("page process ended; reloading")
+		CrashReporter.reportProcessExit(window: id)
 		webView.reload()
 	}
 

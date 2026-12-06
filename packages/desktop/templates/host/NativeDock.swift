@@ -1,7 +1,7 @@
 /**
- * The `dock` module: the badge on the Dock icon, attention bounces, and a progress bar
- * drawn over the icon. The progress bar replaces the tile's content with the app icon
- * plus a bar, and clearing it hands the tile back to macOS.
+ * The `dock` module: the badge, attention bounces, a replacement icon, and a progress bar
+ * over the icon. The progress bar replaces the tile's content with the app icon plus a
+ * bar, and clearing it hands the tile back to macOS.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -33,6 +33,8 @@ final class DockModule: NativeModule {
 		case "setProgress":
 			setProgress(args.number("fraction"))
 			reply(.done)
+		case "setIcon":
+			reply(setIcon(args.string("png")))
 		default:
 			reply(.unknown(name, method))
 		}
@@ -46,6 +48,22 @@ final class DockModule: NativeModule {
 		}
 		guard let text = value as? String, !text.isEmpty else { return nil }
 		return text
+	}
+
+	/// Replaces the app's icon in the Dock, the app switcher and alerts until the app quits;
+	/// `nil` hands it back to the bundle's icon. A progress bar redraws over the new icon.
+	private func setIcon(_ png: String?) -> NativeReply {
+		guard let png else {
+			NSApp.applicationIconImage = nil
+			tile.display()
+			return .done
+		}
+		guard let data = Data(base64Encoded: png), let image = NSImage(data: data) else {
+			return .invalid("setIcon needs a base64 PNG.")
+		}
+		NSApp.applicationIconImage = image
+		tile.display()
+		return .done
 	}
 
 	private func setProgress(_ fraction: Double?) {

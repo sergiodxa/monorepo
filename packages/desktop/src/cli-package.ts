@@ -1,7 +1,7 @@
 /**
- * The `sdxc-desktop package` handler: wraps a built `.app` in a compressed disk image
- * that opens on the app beside an Applications shortcut, and in a zip for the notary
- * service and update feeds, whose digest and size the JSON report carries.
+ * The `sdxc-desktop package` handler: wraps a built `.app` in a disk image that opens on
+ * the app beside an Applications shortcut and a zip for the notary service and update
+ * feeds, or, with `--pkg`, in the signed installer package App Store Connect takes.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -18,6 +18,7 @@ import { createCommand, exit, success } from "@sdxc/cli";
 import { isFailure, wrap } from "@sdxc/result";
 
 import { DESKTOP_COMMANDS } from "./cli-contract.js";
+import { findIdentity, INSTALLER_KINDS } from "./signing-identity.js";
 
 /** The zip's digest and size, the fields an update feed lists for a download. */
 interface Archive {
@@ -27,8 +28,9 @@ interface Archive {
 }
 
 /**
- * Writes `<name>-<version>.dmg` and `<name>-<version>.zip`, the version read from the
- * app's `Info.plist`. Exits 2 when the argument is no `.app` folder, 1 when a tool fails.
+ * Writes `<name>-<version>.dmg` and `<name>-<version>.zip`, or `<name>-<version>.pkg`,
+ * the version read from the app's `Info.plist`. Exits 2 when the argument is no `.app`
+ * folder or `--pkg` finds no installer identity, 1 when a tool fails.
  */
 export default createCommand(DESKTOP_COMMANDS.package, async (ctx) => {
 	let app = resolve(ctx.cwd, ctx.arguments.app);
@@ -55,6 +57,16 @@ export default createCommand(DESKTOP_COMMANDS.package, async (ctx) => {
 	let base = join(out, `${name}-${release}`);
 	let made = await wrap(() => mkdir(out, { recursive: true }));
 	if (isFailure(made)) return exit(1, `Cannot write ${out}: ${made.error.message}`);
+	if (ctx.flags.pkg) {
+		let pkg = await installerPackage(ctx, app, `${base}.pkg`, ctx.flags.installerSign);
+		if (pkg !== null) return pkg;
+		if (ctx.flags.json) {
+			ctx.stdout(`${JSON.stringify({ app, name, version: release, pkg: `${base}.pkg` })}\n`);
+		} else {
+			ctx.stderr(`Packaged ${base}.pkg\n`);
+		}
+		return success();
+	}
 
 	let dmg = await diskImage(ctx, app, name, `${base}.dmg`);
 	if (dmg !== null) return dmg;
@@ -74,6 +86,32 @@ export default createCommand(DESKTOP_COMMANDS.package, async (ctx) => {
 	}
 	return success();
 });
+
+/**
+ * Writes a signed installer package that puts the app in `/Applications`, as App Store
+ * Connect takes it. Without `identity`, the keychain's installer certificate signs it;
+ * a keychain with none exits 2, since an unsigned package is refused on upload.
+ */
+async function installerPackage(
+	ctx: AnyCommandContext,
+	app: string,
+	output: string,
+	identity: string | undefined,
+): Promise<ReturnType<typeof exit> | null> {
+	let signer = identity ?? (await findIdentity(ctx, INSTALLER_KINDS, "any"))?.name;
+	if (signer === undefined) {
+		return exit(
+			2,
+			"The keychain has no installer certificate; pass --installer-sign or add a 3rd Party Mac Developer Installer certificate",
+		);
+	}
+	let built = await ctx.exec(
+		["productbuild", "--component", app, "/Applications", "--sign", signer, output],
+		{ stdio: "stderr" },
+	);
+	if (isFailure(built)) return exit(1, `productbuild failed: ${built.error.message}`);
+	return null;
+}
 
 /**
  * Builds the disk image from a staging folder holding a copy of the app and a link to
