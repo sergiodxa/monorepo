@@ -266,7 +266,7 @@ Each module is its own entry point, `@sdxc/desktop/macos/<module>`, imported as 
 | Module          | Functions                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `activity`      | `set`, `clear`: the Handoff and search activity of a window                                                                                                                                                                                                                                                                                                                                                                                 |
-| `ai`            | `availability`, `generate`, `generateObject` (JSON Schema output), `stream` (a `ReadableStream`), `readAll`, `createSession`, `closeSession`: Apple's on-device model, macOS 26                                                                                                                                                                                                                                                             |
+| `ai`            | `available`, `generate`, `generateObject` (JSON Schema output), `stream` (a `ReadableStream`), each taking `{ signal }`, and `createSession` (a session with `generate`, `generateObject`, `stream` and `prewarm` that lasts until its `signal` aborts): Apple's on-device model, macOS 26                                                                                                                                                  |
 | `app`           | `info`, `paths` (home, data, caches, documents, downloads, desktop, temporary, resources), `quit`, `relaunch`, `hide`, `focus`, `haptic`, `appearance`, `setAppearance`, `loginItem`, `setLoginItem`, `addRecentDocument`, `recentDocuments`, `clearRecentDocuments`                                                                                                                                                                        |
 | `audio`         | `record`, `stop`, `cancel`, `recordings`: microphone recordings to M4A or WAV, needing `permissions.microphone`                                                                                                                                                                                                                                                                                                                             |
 | `auth`          | `sensor`, `verify` (with `password`, `maxAge`, `scope` and `signal`), `verifiedAt`, `forget`, `hasChanged`, and the `guard()` middleware: Touch ID or the account password                                                                                                                                                                                                                                                                  |
@@ -806,7 +806,9 @@ let map = await maps.snapshot({
 	markers: [{ ...note.place, title: note.title }],
 });
 
-let summary = await ai.stream(`Summarize this note in one sentence:\n${note.body}`);
+let summary = await ai.stream(`Summarize this note in one sentence:\n${note.body}`, {
+	signal: request.signal,
+});
 if (isSuccess(summary)) return new Response(summary.data.pipeThrough(new TextEncoderStream()));
 
 let lines = await vision.recognizeText({ path: droppedImage });
@@ -815,7 +817,7 @@ let english = await language.translate(note.body, { to: "en" });
 let memo = await speech.transcribe(recording.path);
 ```
 
-`maps`, `vision`, `language`, `pdf` and `ml` need nothing declared. `ai` and `language.translate` answer `unsupported` below macOS 26; check `ai.availability()` before offering an AI feature, and `language.translationStatus()` before offering a translation, since its languages must be downloaded in System Settings first. `audio.record` needs `permissions.microphone`, `speech.transcribe` needs `permissions.speechRecognition`, and `speech.listen` needs both.
+`maps`, `vision`, `language`, `pdf` and `ml` need nothing declared. `ai` and `language.translate` answer `unsupported` below macOS 26; check `ai.available()` before offering an AI feature (it fails with `unavailable` while Apple Intelligence is off and `not-ready` while the model downloads), and `language.translationStatus()` before offering a translation, since its languages must be downloaded in System Settings first. `audio.record` needs `permissions.microphone`, `speech.transcribe` needs `permissions.speechRecognition`, and `speech.listen` needs both.
 
 ## Pattern: Your Own Swift Module
 
