@@ -220,6 +220,7 @@ final class PageView: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDe
 		webView.stopLoading()
 		webView.navigationDelegate = nil
 		webView.uiDelegate = nil
+		(nativeModules["maps"] as? MapsModule)?.detachAll(from: webView)
 		container.removeFromSuperview()
 	}
 
@@ -239,6 +240,11 @@ final class PageView: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDe
 		guard current != reportedPath, !current.hasPrefix("/__desktop/") else { return }
 		reportedPath = current
 		owner?.viewVisited(self)
+	}
+
+	/// A new document takes the old one's live maps with it, since no script is left to abort them.
+	func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+		(nativeModules["maps"] as? MapsModule)?.detachAll(from: webView)
 	}
 
 	func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {

@@ -315,7 +315,7 @@ Each module is its own entry point, `@sdxc/desktop/macos/<module>`, imported as 
 | `keychain`      | `createStorage({ service?, label?, schema?, auth?, sync?, group? })`: an async `localStorage` of generic passwords with `get`, `set`, `has`, `delete`, `keys` and `clear`; a Standard Schema per key makes values typed JSON, `auth: { reason, maxAge? }` puts Touch ID or the password in front of every `get`, and `sync` / `group` (a `keychainGroups` short name; provisioned signature only) keep items in iCloud Keychain or a shared access group     |
 | `language`      | `detect`, `tokenize`, `entities`, `sentiment`, `embedding`, `similarity`, `translate` (macOS 26, installed languages), `translationStatus`, `availableLanguages`                                                                                                                                                                                                                                                                                             |
 | `location`      | `current({ accuracy, timeout, maximumAge, signal })`, where `timeout: 0` answers only a held fix within `maximumAge`; `watch({ accuracy, distance, signal })`                                                                                                                                                                                                                                                                                                |
-| `maps`          | `search`, `complete`, `geocode`, `reverseGeocode`, `directions`, `eta`, `snapshot` (base64 PNG with markers), `open`                                                                                                                                                                                                                                                                                                                                         |
+| `maps`          | `search`, `complete`, `resolve`, `geocode`, `reverseGeocode`, `directions`, `eta`, `snapshot` (base64 PNG with markers), `attach` (a live map over a page element, with `map:select` and `map:region` events), `open`                                                                                                                                                                                                                                        |
 | `menu`          | `setCommandEnabled`, `setCommandChecked`, `setCommandLabel`, `setStatusTitle`, `setStatusSymbol`, `setStatusVisible`, `popup`                                                                                                                                                                                                                                                                                                                                |
 | `ml`            | `load` answers a model with `inputs`, `outputs`, `metadata`, `classifier`, `predict` and `close` (multi-array outputs as `{ shape, data: Float32Array }`): a Core ML model compiled once per launch, relative paths inside the `--public` folder                                                                                                                                                                                                             |
 | `music`         | `search`, `library`, `get`, `tracks`, `subscription`: the Apple Music catalog and the user's library, every item a `{ kind, id, source }` ref; `player` (`play` replaces the queue with songs, albums or playlists, `resume`, `pause`, `stop`, `seek`, `next`, `previous`, `set`, `state`, `watch`, and `queue` with `entries`, `add`, `remove`, `skipTo`, `clear`): the app's own player. The first call asks for `appleMusic`; failures are `MusicError`s  |
@@ -993,6 +993,22 @@ let detected = await language.detect(note.body);
 let english = await language.translate(note.body, { to: "en" });
 let memo = await speech.transcribe(recording.path);
 ```
+
+`maps.attach()` lays a live, interactive Apple map over an element from a page island, with no token or quota. The map follows the element as it moves, resizes and scrolls inside its containers, and goes away when the signal aborts or the page loads another document. `set()` changes what it shows, and pin taps and region changes reach the element as bubbling `map:select` and `map:region` events:
+
+```tsx
+let attach = ref((node, signal) => {
+	void maps.attach(node, {
+		markers: places.map((place, index) => ({ ...place, id: String(index) })),
+		routes: route ? [route] : [],
+		signal,
+	});
+});
+
+<div mix={[attach, css({ height: "280px" }), on("map:select", (event) => select(event.id))]} />;
+```
+
+The map draws above the page, so it hides while an open dialog or popover outside it overlaps the element, and while a modal dialog is open. It trails the page by a frame while scrolling, which reads best in a fixed pane. `interactive: false` keeps pin taps and leaves the scroll wheel to the page.
 
 `maps`, `vision`, `language`, `pdf` and `ml` need nothing declared. `ai` and `language.translate` answer `unsupported` below macOS 26; check `ai.available()` before offering an AI feature (it fails with `unavailable` while Apple Intelligence is off and `not-ready` while the model downloads), and `language.translationStatus()` before offering a translation, since its languages must be downloaded in System Settings first. `audio.record` needs `permissions.microphone`, `speech.transcribe` needs `permissions.speechRecognition`, and `speech.listen` needs both.
 

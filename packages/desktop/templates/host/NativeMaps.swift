@@ -1,7 +1,7 @@
 /**
  * The `maps` module: Apple Maps search, completions, geocoding, directions and travel times
- * from MapKit, map pictures drawn with `MKMapSnapshotter`, and places opened in the Maps
- * app. Everything answers plain JSON, and none of it reads the Mac's own position.
+ * from MapKit, map pictures drawn with `MKMapSnapshotter`, live `MKMapView`s laid over page
+ * elements, and places opened in the Maps app. None of it reads the Mac's own position.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -10,6 +10,7 @@
 import AppKit
 import CoreLocation
 import MapKit
+import WebKit
 
 final class MapsModule: NativeModule {
 	let name = "maps"
@@ -20,6 +21,9 @@ final class MapsModule: NativeModule {
 	/// The completions `complete` answered lately, by title and subtitle, so `resolve`
 	/// finds the exact place Maps meant; trimmed once it holds too many.
 	private var recent: [String: MKLocalSearchCompletion] = [:]
+
+	/// Live maps laid over page elements, by the id `attach` answered.
+	private var overlays: [String: MapsOverlay] = [:]
 
 	func call(_ method: String, _ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
 		switch method {
@@ -32,6 +36,9 @@ final class MapsModule: NativeModule {
 		case "eta": eta(args, reply)
 		case "snapshot": snapshot(args, reply)
 		case "open": open(args, reply)
+		case "attach": attach(args, reply)
+		case "update": update(args, reply)
+		case "place": place(args, reply)
 		default: reply(.unknown(name, method))
 		}
 	}
@@ -285,6 +292,50 @@ final class MapsModule: NativeModule {
 		return MKMapRect(x: point.x - side / 2, y: point.y - side / 2, width: side, height: side)
 	}
 
+	/// Lays a live map over the calling page, kept until the call's signal aborts or the page
+	/// loads another document; answers the id `update` and `place` take.
+	private func attach(_ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
+		guard let webView = Host.shared.callerView?.webView else {
+			return reply(.error(code: "unavailable", message: "maps.attach runs in a page."))
+		}
+		if let problem = MapsOverlay.problem(args) { return reply(.invalid(problem)) }
+		let id = UUID().uuidString.lowercased()
+		let overlay = MapsOverlay(id: id, webView: webView)
+		overlays[id] = overlay
+		overlay.apply(args)
+		overlay.place(args)
+		NativeCancellation.track(args, ongoing: true) { [weak self] in self?.detach(id) }
+		reply(.value(id))
+	}
+
+	private func update(_ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
+		guard let overlay = args.string("id").flatMap({ overlays[$0] }) else {
+			return reply(Self.notFound("That map was removed."))
+		}
+		if let problem = MapsOverlay.problem(args) { return reply(.invalid(problem)) }
+		overlay.apply(args)
+		reply(.done)
+	}
+
+	/// Moves a map to its element's latest rectangle; a removed map is ignored, since the page
+	/// may still send the frame it measured before its signal aborted.
+	private func place(_ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
+		args.string("id").flatMap { overlays[$0] }?.place(args)
+		reply(.done)
+	}
+
+	private func detach(_ id: String) {
+		overlays.removeValue(forKey: id)?.remove()
+	}
+
+	/// Removes the maps laid over `webView`, whose page they belonged to, once it loads another
+	/// document or closes.
+	func detachAll(from webView: WKWebView) {
+		for (id, overlay) in overlays where overlay.webView === webView || overlay.webView == nil {
+			detach(id)
+		}
+	}
+
 	private func open(_ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
 		let mode = args.string("directions")
 		guard mode.map({ Self.transport($0) != nil }) ?? true else {
@@ -386,7 +437,7 @@ final class MapsModule: NativeModule {
 	}
 
 	/// `#rgb`, `#rrggbb`, or one of the system color names such as `blue`.
-	nonisolated private static func color(_ name: String?) -> NSColor? {
+	nonisolated static func color(_ name: String?) -> NSColor? {
 		guard let name else { return nil }
 		let named: [String: NSColor] = [
 			"red": .systemRed, "orange": .systemOrange, "yellow": .systemYellow, "green": .systemGreen,
@@ -518,5 +569,249 @@ final class MapsCompleter: NSObject, MKLocalSearchCompleterDelegate {
 
 	nonisolated func completer(_ completer: MKLocalSearchCompleter, didFailWithError error: Error) {
 		MainActor.assumeIsolated { finish(.failure(error)) }
+	}
+}
+
+/// An `MKMapView` inside a clipping frame laid over a page element. The page sends the
+/// element's rectangle and its visible part in CSS pixels; the frame shows only the visible
+/// part, so a map scrolled half out of its pane keeps its size and stays still.
+@MainActor
+final class MapsOverlay: NSObject, MKMapViewDelegate {
+	let id: String
+	private(set) weak var webView: WKWebView?
+	private let frame = MapsFrame()
+	private let map = MapsView()
+	/// The center the page gave, kept so a later update of only the markers keeps framing it.
+	private var center: CLLocationCoordinate2D?
+	private var radius: Double = 1000
+	private var markers: [MapsAnnotation] = []
+	private var routes: [MapsRoute] = []
+
+	init(id: String, webView: WKWebView) {
+		self.id = id
+		self.webView = webView
+		super.init()
+		map.delegate = self
+		map.showsZoomControls = true
+		frame.addSubview(map)
+		frame.isHidden = true
+		webView.addSubview(frame)
+	}
+
+	/// Why the map options are wrong, or `nil` when MapKit can draw them.
+	static func problem(_ args: NativeArgs) -> String? {
+		if args["center"] != nil, MapsModule.coordinate(args.object("center")) == nil {
+			return "center needs a latitude and a longitude."
+		}
+		if let radius = args.number("radius"), radius <= 0 { return "radius is a positive number of meters." }
+		for marker in args.objects("markers") ?? [] where MapsModule.coordinate(marker) == nil {
+			return "Every marker needs a latitude and a longitude."
+		}
+		if let appearance = args.string("appearance"), appearance != "light", appearance != "dark" {
+			return "appearance is light or dark."
+		}
+		return nil
+	}
+
+	/// Applies the options `args` names and leaves the rest as they were; new markers, routes,
+	/// a center or a radius frame the map again.
+	func apply(_ args: NativeArgs) {
+		if args["center"] != nil { center = MapsModule.coordinate(args.object("center")) }
+		if let radius = args.number("radius") { self.radius = radius }
+		if let list = args.objects("markers") {
+			map.removeAnnotations(markers)
+			markers = list.compactMap(MapsAnnotation.init)
+			map.addAnnotations(markers)
+		}
+		if let list = args.objects("routes") {
+			map.removeOverlays(routes)
+			routes = list.compactMap(MapsRoute.make)
+			map.addOverlays(routes, level: .aboveRoads)
+		}
+		if let appearance = args.string("appearance") {
+			map.appearance = NSAppearance(named: appearance == "dark" ? .darkAqua : .aqua)
+		} else if args.keys.contains("appearance") {
+			map.appearance = nil
+		}
+		if let interactive = args.bool("interactive") { map.interactive = interactive }
+		if ["center", "radius", "markers", "routes"].contains(where: args.keys.contains) { frameMap() }
+	}
+
+	/// Puts the frame over the visible part of the element, from the page's `rect` and `clip`
+	/// in CSS pixels, with the element's corner `radius` while all of it shows, and hides it
+	/// while `hidden` or when nothing of the element shows.
+	func place(_ args: NativeArgs) {
+		guard let webView, let rect = Self.rect(args.object("rect")) else { return }
+		let clip = Self.rect(args.object("clip")) ?? rect
+		let scale = webView.pageZoom * webView.magnification
+		let visible = clip.intersection(rect)
+		frame.isHidden = args.bool("hidden") == true || visible.isEmpty
+		guard !frame.isHidden else { return }
+		let top = visible.minY * scale
+		let height = visible.height * scale
+		let previous = map.bounds.size
+		frame.frame = NSRect(
+			x: visible.minX * scale, y: webView.isFlipped ? top : webView.bounds.height - top - height,
+			width: visible.width * scale, height: height)
+		map.frame = NSRect(
+			x: (rect.minX - visible.minX) * scale, y: (rect.minY - visible.minY) * scale,
+			width: rect.width * scale, height: rect.height * scale)
+		let whole = visible.size == rect.size
+		frame.layer?.cornerRadius = whole ? (args.number("radius") ?? 0) * scale : 0
+		if previous == .zero { frameMap() }
+	}
+
+	func remove() {
+		map.delegate = nil
+		frame.removeFromSuperview()
+	}
+
+	/// Shows `radius` meters around the center, or every marker and route when there is no
+	/// center; waits for the first `place`, since MapKit fits a region to the view's size.
+	private func frameMap() {
+		let size = map.bounds.size
+		guard size.width > 0, size.height > 0 else { return }
+		let points = markers.map(\.coordinate) + routes.flatMap(\.coordinates)
+		guard
+			let rect = MapsModule.snapshotRect(
+				center: center, markers: points, radius: radius, aspect: size.width / size.height)
+		else { return }
+		map.setVisibleMapRect(rect, animated: false)
+	}
+
+	/// The CSS rectangle in `object`, with `x`, `y`, `width` and `height`.
+	private static func rect(_ object: [String: Any]?) -> NSRect? {
+		guard let object, let x = object.number("x"), let y = object.number("y"),
+			let width = object.number("width"), let height = object.number("height")
+		else { return nil }
+		return NSRect(x: x, y: y, width: max(0, width), height: max(0, height))
+	}
+
+	/// Tells the page's element, through the global `maps.attach` installs.
+	private func dispatch(_ type: String, _ detail: [String: Any]) {
+		webView?.callAsyncJavaScript(
+			"globalThis.__sdxcMapEvent?.(id, type, detail);",
+			arguments: ["id": id, "type": type, "detail": detail],
+			in: nil,
+			in: .page
+		) { _ in }
+	}
+
+	nonisolated func mapView(_ mapView: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
+		MainActor.assumeIsolated {
+			guard let annotation = annotation as? MapsAnnotation else { return nil }
+			let view =
+				mapView.dequeueReusableAnnotationView(withIdentifier: "marker") as? MKMarkerAnnotationView
+				?? MKMarkerAnnotationView(annotation: annotation, reuseIdentifier: "marker")
+			view.annotation = annotation
+			view.markerTintColor = annotation.color
+			view.titleVisibility = .adaptive
+			return view
+		}
+	}
+
+	nonisolated func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
+		MainActor.assumeIsolated {
+			guard let route = overlay as? MapsRoute else { return MKOverlayRenderer(overlay: overlay) }
+			let renderer = MKPolylineRenderer(polyline: route)
+			renderer.strokeColor = route.color
+			renderer.lineWidth = route.width
+			return renderer
+		}
+	}
+
+	/// A selected marker with an `id` reaches the page as `map:select`; the selection is
+	/// cleared, so tapping the same marker again reports it again.
+	nonisolated func mapView(_ mapView: MKMapView, didSelect view: MKAnnotationView) {
+		MainActor.assumeIsolated {
+			guard let marker = view.annotation as? MapsAnnotation, let markerId = marker.id else { return }
+			dispatch("map:select", ["id": markerId])
+			mapView.deselectAnnotation(marker, animated: false)
+		}
+	}
+
+	nonisolated func mapView(_ mapView: MKMapView, regionDidChangeAnimated animated: Bool) {
+		MainActor.assumeIsolated {
+			let rect = mapView.visibleMapRect
+			let middle = MKMapPoint(x: rect.midX, y: rect.midY)
+			let radius = min(
+				middle.distance(to: MKMapPoint(x: rect.minX, y: rect.midY)),
+				middle.distance(to: MKMapPoint(x: rect.midX, y: rect.minY)))
+			dispatch(
+				"map:region",
+				[
+					"center": ["latitude": middle.coordinate.latitude, "longitude": middle.coordinate.longitude],
+					"radius": radius,
+				])
+		}
+	}
+}
+
+/// The clipping view a map sits in, flipped so the map's offset reads as the page's.
+final class MapsFrame: NSView {
+	override var isFlipped: Bool { true }
+
+	override init(frame: NSRect) {
+		super.init(frame: frame)
+		wantsLayer = true
+		layer?.masksToBounds = true
+	}
+
+	required init?(coder: NSCoder) { nil }
+}
+
+/// A map whose scroll wheel scrolls the page while it is not interactive.
+final class MapsView: MKMapView {
+	var interactive = true {
+		didSet {
+			isZoomEnabled = interactive
+			isScrollEnabled = interactive
+			isRotateEnabled = interactive
+			isPitchEnabled = interactive
+			showsZoomControls = interactive
+		}
+	}
+
+	override func scrollWheel(with event: NSEvent) {
+		if interactive { super.scrollWheel(with: event) } else { superview?.superview?.scrollWheel(with: event) }
+	}
+}
+
+/// A marker from the page: a tinted pin with its title, and the `id` a tap reports.
+final class MapsAnnotation: NSObject, MKAnnotation {
+	let coordinate: CLLocationCoordinate2D
+	let title: String?
+	let id: String?
+	let color: NSColor
+
+	init?(_ marker: [String: Any]) {
+		guard let coordinate = MapsModule.coordinate(marker) else { return nil }
+		self.coordinate = coordinate
+		title = marker.string("title")
+		id = marker.string("id")
+		color = MapsModule.color(marker.string("color")) ?? .systemRed
+	}
+}
+
+/// A route line from the page's `polyline` of `[latitude, longitude]` pairs.
+final class MapsRoute: MKPolyline {
+	private(set) var color: NSColor = .systemBlue
+	private(set) var width: CGFloat = 5
+	private(set) var coordinates: [CLLocationCoordinate2D] = []
+
+	/// The route in `object`, or `nil` when its polyline has fewer than two points.
+	static func make(_ object: [String: Any]) -> MapsRoute? {
+		let pairs = (object["polyline"] as? [[NSNumber]]) ?? []
+		let points = pairs.compactMap { pair -> CLLocationCoordinate2D? in
+			guard pair.count == 2 else { return nil }
+			let point = CLLocationCoordinate2D(latitude: pair[0].doubleValue, longitude: pair[1].doubleValue)
+			return CLLocationCoordinate2DIsValid(point) ? point : nil
+		}
+		guard points.count >= 2 else { return nil }
+		let route = MapsRoute(coordinates: points, count: points.count)
+		route.coordinates = points
+		route.color = MapsModule.color(object.string("color")) ?? .systemBlue
+		route.width = CGFloat(object.number("width") ?? 5)
+		return route
 	}
 }
