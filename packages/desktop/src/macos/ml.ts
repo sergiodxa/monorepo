@@ -1,13 +1,15 @@
 /**
  * Predictions from a Core ML model the app ships or downloads, with inputs and outputs as
- * JSON. A source model (`.mlmodel`, `.mlpackage`) compiles on first use and stays loaded
- * until `unload` or quit; a compiled `.mlmodelc` loads directly.
+ * JSON. `load` compiles a source model once per launch and answers a handle whose `predict`
+ * reuses the loaded model until `close`, `await using` scope exit, or quit.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
 import type { Result } from "@sdxc/result";
+
+import { isFailure, success } from "@sdxc/result";
 
 import type { NativeError } from "./call.js";
 
@@ -52,36 +54,111 @@ export interface FeatureDescription {
 		| "sequence"
 		| "unknown";
 	optional: boolean;
+	/** A multi-array's shape; inputs given as a flat or nested array take this shape. */
 	shape?: number[];
+	/** A multi-array's element type; numbers convert to it on the way in. */
+	dataType?: "float16" | "float32" | "double" | "int32";
 	width?: number;
 	height?: number;
 }
 
-/** A model's inputs, outputs and metadata. */
-export interface ModelDescription {
-	inputs: FeatureDescription[];
-	outputs: FeatureDescription[];
+/** What the model's author wrote about it, `null` where they left a field out. */
+export interface ModelMetadata {
 	description: string | null;
 	author: string | null;
+	version: string | null;
+	license: string | null;
+}
+
+/** How a classifier answers: its labels and which outputs carry the pick and the scores. */
+export interface ClassifierDescription {
+	labels: (string | number)[];
+	/** The output holding the predicted label. */
+	predictedFeature: string | null;
+	/** The output holding every label's probability. */
+	probabilitiesFeature: string | null;
+}
+
+/** Hardware Core ML may run the model on; `"all"` lets it choose. */
+export type ComputeUnits = "all" | "cpuOnly" | "cpuAndGPU" | "cpuAndNeuralEngine";
+
+/** How to load a model. */
+export interface LoadOptions {
+	/** @default "all" */
+	computeUnits?: ComputeUnits;
+	/** Lets the GPU compute in 16-bit floats, faster with results that may differ slightly. */
+	allowLowPrecisionGpu?: boolean;
+	/** Gives up compiling and loading; the call fails with `aborted`. */
+	signal?: AbortSignal;
+}
+
+/** How to run one prediction. */
+export interface PredictOptions {
+	/** Gives up the prediction; the call fails with `aborted`. */
+	signal?: AbortSignal;
+}
+
+/** A loaded model: its features to build inputs from, and predictions against it. */
+export interface Model extends AsyncDisposable {
+	/** The path it was loaded from. */
+	readonly path: string;
+	readonly inputs: FeatureDescription[];
+	readonly outputs: FeatureDescription[];
+	readonly metadata: ModelMetadata;
+	/** How the model classifies, or `null` for a model that is not a classifier. */
+	readonly classifier: ClassifierDescription | null;
+	/**
+	 * Runs the model on `inputs`, keyed by feature name. Fails with `invalid` for an input the
+	 * model cannot take, and `not-found` once the model is closed.
+	 *
+	 * @template Outputs The outputs' shape, to read them without narrowing each one.
+	 * @example let result = await model.predict<{ label: string }>({ text: "WIN NOW" });
+	 */
+	predict<Outputs extends Record<string, FeatureOutput> = Record<string, FeatureOutput>>(
+		inputs: Record<string, FeatureInput>,
+		options?: PredictOptions,
+	): Promise<Result<Outputs, NativeError>>;
+	/** Frees the model; later predictions fail with `not-found`. */
+	close(): Promise<Result<void, NativeError>>;
+}
+
+/** A loaded model as Swift answers it. */
+interface WireModel {
+	id: string;
+	inputs: FeatureDescription[];
+	outputs: FeatureDescription[];
+	metadata: ModelMetadata;
+	classifier: ClassifierDescription | null;
 }
 
 /**
- * Runs the model at `model` on `inputs`, keyed by feature name. Fails with `invalid` for an
- * input the model cannot take and `not-found` for a missing model.
+ * Loads the model at `path`: a `.mlmodelc`, or an `.mlmodel` or `.mlpackage` compiled once
+ * per launch. A relative path names a file in the app's `--public` folder. Fails with
+ * `not-found` for a missing model and `failed` for one that will not compile.
+ *
+ * @example let loaded = await ml.load("models/Spam.mlmodelc"); if (isSuccess(loaded)) { await using model = loaded.data; }
  */
-export async function predict(
-	model: string,
-	inputs: Record<string, FeatureInput>,
-): Promise<Result<Record<string, FeatureOutput>, NativeError>> {
-	return call<Record<string, FeatureOutput>>("ml", "predict", { model, inputs });
-}
-
-/** The features the model takes and gives, to build its inputs. */
-export async function describe(model: string): Promise<Result<ModelDescription, NativeError>> {
-	return call<ModelDescription>("ml", "describe", { model });
-}
-
-/** Frees a loaded model; the next prediction loads it again. */
-export async function unload(model: string): Promise<Result<void, NativeError>> {
-	return call("ml", "unload", { model });
+export async function load(
+	path: string,
+	options: LoadOptions = {},
+): Promise<Result<Model, NativeError>> {
+	let { signal, ...configuration } = options;
+	let loaded = await call<WireModel>("ml", "load", { path, ...configuration }, { signal });
+	if (isFailure(loaded)) return loaded;
+	let { id, ...description } = loaded.data;
+	let close = () => call("ml", "close", { id });
+	return success({
+		path,
+		...description,
+		predict<Outputs extends Record<string, FeatureOutput>>(
+			inputs: Record<string, FeatureInput>,
+			predictOptions: PredictOptions = {},
+		) {
+			return call<Outputs>("ml", "predict", { id, inputs }, { signal: predictOptions.signal });
+		},
+		close,
+		async [Symbol.asyncDispose]() {
+			await close();
+		},
+	});
 }

@@ -1,7 +1,7 @@
 /**
- * The `ml` module: predictions from a Core ML model on disk, its inputs and outputs as
- * JSON. An `.mlmodel` or `.mlpackage` compiles once per launch and stays loaded, so the
- * next prediction with the same model costs only the prediction.
+ * The `ml` module: Core ML models loaded by id, their inputs and outputs as JSON. A source
+ * model compiles once per launch and file version, shared by every load of it, and each
+ * load keeps its own configured model until `close`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -14,34 +14,101 @@ final class MLModule: NativeModule {
 	let name = "ml"
 
 	func call(_ method: String, _ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
-		guard method == "predict" || method == "describe" || method == "unload" else {
-			return reply(.unknown(name, method))
+		switch method {
+		case "load": load(args, reply)
+		case "predict": predict(args, reply)
+		case "close":
+			guard let id = args.string("id") else { return reply(.invalid("close needs a model id.")) }
+			Task {
+				await MLModels.shared.close(id)
+				reply(.done)
+			}
+		default: reply(.unknown(name, method))
 		}
-		guard let path = args.string("model") else { return reply(.invalid("\(method) needs a model path.")) }
-		let url = expandedFileURL(path)
-		if method == "unload" {
-			MLModels.shared.unload(url)
-			return reply(.done)
+	}
+
+	/// Compiles and loads the model at `path` with its configuration, answering its id with
+	/// the features, metadata and classifier labels a caller builds inputs from.
+	private func load(_ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
+		guard let path = args.string("path") else { return reply(.invalid("load needs a model path.")) }
+		guard let url = Self.modelURL(path) else {
+			return reply(.invalid("\(path) resolves outside the app's public folder."))
 		}
-		DispatchQueue.global(qos: .userInitiated).async {
+		let configuration = MLModelConfiguration()
+		if let name = args.string("computeUnits") {
+			guard let units = Self.computeUnits(name) else {
+				return reply(.invalid("computeUnits is all, cpuOnly, cpuAndGPU or cpuAndNeuralEngine."))
+			}
+			configuration.computeUnits = units
+		}
+		if let low = args.bool("allowLowPrecisionGpu") { configuration.allowLowPrecisionAccumulationOnGPU = low }
+		let task = Task {
+			guard FileManager.default.fileExists(atPath: url.path) else {
+				return reply(.error(code: "not-found", message: "There is no model at \(url.path)."))
+			}
 			do {
-				let model = try MLModels.shared.load(url)
-				if method == "describe" { return reply(.value(Self.describe(model.modelDescription))) }
-				guard let inputs = args.object("inputs") else { return reply(.invalid("predict needs inputs.")) }
+				let compiled = try await MLModels.shared.compiled(url)
+				let model = try await MLModel.load(contentsOf: compiled, configuration: configuration)
+				try Task.checkCancellation()
+				var value = Self.describe(model.modelDescription)
+				value["id"] = await MLModels.shared.add(model)
+				reply(.value(value))
+			} catch {
+				reply(Self.failure(error))
+			}
+		}
+		NativeCancellation.track(args) { task.cancel() }
+	}
+
+	/// Runs the model `id` on `inputs`, converted to the types its description expects.
+	private func predict(_ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
+		guard let id = args.string("id") else { return reply(.invalid("predict needs a model id.")) }
+		guard let inputs = args.object("inputs") else { return reply(.invalid("predict needs inputs.")) }
+		let task = Task {
+			guard let model = await MLModels.shared.model(id) else {
+				return reply(.error(code: "not-found", message: "The model is closed."))
+			}
+			do {
 				let features = try Self.features(inputs, model.modelDescription)
-				let output = try model.prediction(from: features)
+				let output = try await model.prediction(from: features)
 				var values: [String: Any] = [:]
 				for name in output.featureNames {
 					if let value = output.featureValue(for: name) { values[name] = Self.json(value) }
 				}
 				reply(.value(values))
-			} catch let error as MLInputError {
-				reply(.invalid(error.message))
 			} catch {
-				let notFound = (error as NSError).code == NSFileReadNoSuchFileError || !FileManager.default.fileExists(atPath: url.path)
-				reply(.error(code: notFound ? "not-found" : "failed", message: error.localizedDescription))
+				reply(Self.failure(error))
 			}
 		}
+		NativeCancellation.track(args) { task.cancel() }
+	}
+
+	/// An absolute or `~` path as given; a relative one inside `Resources/assets`, where the
+	/// build copies the app's public folder, or `nil` when it climbs out of it.
+	nonisolated private static func modelURL(_ path: String) -> URL? {
+		if path.hasPrefix("/") || path.hasPrefix("~") { return expandedFileURL(path) }
+		guard let resources = Bundle.main.resourceURL else { return nil }
+		let base = resources.appendingPathComponent("assets", isDirectory: true).standardizedFileURL
+		let file = base.appendingPathComponent(path).standardizedFileURL
+		return file.path.hasPrefix(base.path + "/") ? file : nil
+	}
+
+	nonisolated private static func computeUnits(_ name: String) -> MLComputeUnits? {
+		switch name {
+		case "all": return .all
+		case "cpuOnly": return .cpuOnly
+		case "cpuAndGPU": return .cpuAndGPU
+		case "cpuAndNeuralEngine": return .cpuAndNeuralEngine
+		default: return nil
+		}
+	}
+
+	/// An input Core ML cannot take as `invalid`, a cancelled call as `aborted`, and any
+	/// other error, such as a model that fails to compile, as `failed`.
+	nonisolated private static func failure(_ error: Error) -> NativeReply {
+		if let input = error as? MLInputError { return .invalid(input.message) }
+		if error is CancellationError { return .error(code: "aborted", message: "The call was aborted.") }
+		return .error(code: "failed", message: error.localizedDescription)
 	}
 
 	/// Each input as a feature of the type the model expects: numbers, strings, multi-arrays
@@ -139,7 +206,10 @@ final class MLModule: NativeModule {
 		func features(_ list: [String: MLFeatureDescription]) -> [[String: Any]] {
 			list.values.sorted { $0.name < $1.name }.map { feature in
 				var entry: [String: Any] = ["name": feature.name, "type": typeName(feature.type), "optional": feature.isOptional]
-				if let shape = feature.multiArrayConstraint?.shape { entry["shape"] = shape.map(\.intValue) }
+				if let array = feature.multiArrayConstraint {
+					entry["shape"] = array.shape.map(\.intValue)
+					if let dataType = dataTypeName(array.dataType) { entry["dataType"] = dataType }
+				}
 				if let image = feature.imageConstraint {
 					entry["width"] = image.pixelsWide
 					entry["height"] = image.pixelsHigh
@@ -148,12 +218,36 @@ final class MLModule: NativeModule {
 			}
 		}
 		let metadata = description.metadata
+		func text(_ key: MLModelMetadataKey) -> Any { metadata[key] as? String ?? NSNull() }
+		var classifier: Any = NSNull()
+		if let labels = description.classLabels, !labels.isEmpty {
+			classifier = [
+				"labels": labels.map { label -> Any in (label as? NSNumber)?.intValue ?? "\(label)" },
+				"predictedFeature": description.predictedFeatureName ?? NSNull(),
+				"probabilitiesFeature": description.predictedProbabilitiesName ?? NSNull(),
+			] as [String: Any]
+		}
 		return [
 			"inputs": features(description.inputDescriptionsByName),
 			"outputs": features(description.outputDescriptionsByName),
-			"description": metadata[.description] as? String ?? NSNull(),
-			"author": metadata[.author] as? String ?? NSNull(),
+			"metadata": [
+				"description": text(.description),
+				"author": text(.author),
+				"version": text(.versionString),
+				"license": text(.license),
+			],
+			"classifier": classifier,
 		]
+	}
+
+	nonisolated private static func dataTypeName(_ type: MLMultiArrayDataType) -> String? {
+		switch type {
+		case .float16: return "float16"
+		case .float32: return "float32"
+		case .double: return "double"
+		case .int32: return "int32"
+		default: return nil
+		}
 	}
 
 	nonisolated private static func typeName(_ type: MLFeatureType) -> String {
@@ -175,26 +269,40 @@ struct MLInputError: Error {
 	let message: String
 }
 
-/// Loaded models by source path, compiled into a temporary folder once per launch.
-final class MLModels: @unchecked Sendable {
+/// Compiled models by source file version, and loaded models by id. Each compile runs once
+/// while every load of the same file waits on it, and other models load meanwhile.
+actor MLModels {
 	static let shared = MLModels()
 
-	private let lock = NSLock()
+	private var compiling: [String: Task<URL, Error>] = [:]
 	private var models: [String: MLModel] = [:]
+	private var counter = 0
 
-	func load(_ url: URL) throws -> MLModel {
-		lock.lock()
-		defer { lock.unlock() }
-		if let model = models[url.path] { return model }
-		let compiled = url.pathExtension == "mlmodelc" ? url : try MLModel.compileModel(at: url)
-		let model = try MLModel(contentsOf: compiled)
-		models[url.path] = model
-		return model
+	/// The compiled model for `url`; a `.mlmodelc` is already compiled. Editing the source
+	/// file changes its modification date, so the next load compiles the new version.
+	func compiled(_ url: URL) async throws -> URL {
+		if url.pathExtension == "mlmodelc" { return url }
+		let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+		let key = "\(url.path)@\(modified?.timeIntervalSince1970 ?? 0)"
+		if let task = compiling[key] { return try await task.value }
+		let task = Task { try await MLModel.compileModel(at: url) }
+		compiling[key] = task
+		do {
+			return try await task.value
+		} catch {
+			compiling[key] = nil
+			throw error
+		}
 	}
 
-	func unload(_ url: URL) {
-		lock.lock()
-		defer { lock.unlock() }
-		models.removeValue(forKey: url.path)
+	func add(_ model: MLModel) -> String {
+		counter += 1
+		let id = "ml\(counter)"
+		models[id] = model
+		return id
 	}
+
+	func model(_ id: String) -> MLModel? { models[id] }
+
+	func close(_ id: String) { models.removeValue(forKey: id) }
 }
