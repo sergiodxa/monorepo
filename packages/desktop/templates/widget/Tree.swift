@@ -99,7 +99,17 @@ struct WidgetNodeView: View {
 		if node["style"] as? String == "ring" {
 			Gauge(value: value) { Text(label ?? "") }.gaugeStyle(.accessoryCircularCapacity)
 		} else {
-			Gauge(value: value) { if let label { Text(label) } }.gaugeStyle(.accessoryLinearCapacity)
+			VStack(alignment: .leading, spacing: 3) {
+				if let label { Text(label).font(.caption) }
+				Capsule()
+					.fill(.quaternary)
+					.overlay(alignment: .leading) {
+						GeometryReader { bounds in
+							Capsule().fill(.tint).frame(width: bounds.size.width * value)
+						}
+					}
+					.frame(height: 6)
+			}
 		}
 	}
 
@@ -132,11 +142,20 @@ struct WidgetNodeView: View {
 				maxHeight: dimension(frame["maxHeight"]),
 				alignment: alignment(frame["align"])
 			)
-			.foregroundStyle(color.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.primary))
-			.tint(color)
+			.modifier(NodeColor(color: color))
 			.background(widgetColor(node["background"]) ?? .clear)
 			.opacity(number(node["opacity"]) ?? 1)
 			.modifier(NodeLink(url: family == .systemSmall ? nil : widgetLink(node["href"] as? String)))
+	}
+}
+
+/// Paints a node and its children with its `color`, which also tints its gauges; a node
+/// without one keeps the color and tint it inherits.
+private struct NodeColor: ViewModifier {
+	let color: Color?
+
+	func body(content: Content) -> some View {
+		if let color { content.foregroundStyle(color).tint(color) } else { content }
 	}
 }
 
