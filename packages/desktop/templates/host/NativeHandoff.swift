@@ -1,5 +1,5 @@
 /**
- * The `activity` module and continuing activities: a window advertises what it shows as
+ * The `handoff` module and continuing activities: a window advertises what it shows as
  * an `NSUserActivity`, so Handoff and search can bring it back, and an activity or a
  * Spotlight item the app is asked to continue emits `continue` and opens its path.
  *
@@ -10,21 +10,32 @@
 import Cocoa
 import CoreSpotlight
 
-final class ActivityModule: NativeModule {
-	let name = "activity"
+final class HandoffModule: NativeModule {
+	let name = "handoff"
+	/// The token of each window's current activity, so a signal that outlived its `set`
+	/// clears nothing a later `set` made.
+	private var tokens: [String: Int] = [:]
+	private var lastToken = 0
 
 	func call(_ method: String, _ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
 		guard method == "set" || method == "clear" else { return reply(.unknown(name, method)) }
-		guard let id = args.string("id") else { return reply(.invalid("\(method) needs a window id.")) }
-		guard let page = Host.shared.windows.first(where: { $0.id == id }) else {
-			return reply(.error(code: "not-found", message: "No window has id \(id)."))
+		guard let page = target(args) else {
+			let message = args.string("window").map { "No window has id \($0)." }
+			return reply(.error(code: "not-found", message: message ?? "\(method) needs a window outside a page."))
 		}
-		if method == "clear" {
-			page.window.userActivity?.invalidate()
-			page.window.userActivity = nil
-			return reply(.done)
-		}
-		reply(set(on: page, args))
+		if method == "set" { return reply(set(on: page, args)) }
+		if let token = args.int("token"), tokens[page.id] != token { return reply(.done) }
+		page.window.userActivity?.invalidate()
+		page.window.userActivity = nil
+		tokens[page.id] = nil
+		reply(.done)
+	}
+
+	/// The window `args` names, or else the page that made the call or whose request the
+	/// server is handling.
+	private func target(_ args: NativeArgs) -> PageWindow? {
+		guard let id = args.string("window") else { return Host.shared.caller }
+		return Host.shared.windows.first(where: { $0.id == id })
 	}
 
 	/// Replaces the window's activity with one built from `args`, made current right away
@@ -35,11 +46,12 @@ final class ActivityModule: NativeModule {
 		guard appConfig?.activities?.contains(type) == true else {
 			return .error(code: "undeclared", message: "\(type) is not in the config's activities.")
 		}
-		guard let path = args.string("path"), SpotlightModule.isAppPath(path) else {
-			return .invalid("set needs a path starting with a single /.")
+		guard let title = args.string("title"), !title.isEmpty else { return .invalid("set needs a title.") }
+		guard let path = args.string("path"), path.hasPrefix("/") else {
+			return .invalid("set needs a path starting with /.")
 		}
 		let activity = NSUserActivity(activityType: type)
-		activity.title = args.string("title")
+		activity.title = title
 		activity.userInfo = ["path": path]
 		activity.requiredUserInfoKeys = ["path"]
 		activity.targetContentIdentifier = path
@@ -55,7 +67,9 @@ final class ActivityModule: NativeModule {
 		page.window.userActivity?.invalidate()
 		page.window.userActivity = activity
 		if page.window.isKeyWindow { activity.becomeCurrent() }
-		return .done
+		lastToken += 1
+		tokens[page.id] = lastToken
+		return .value(["window": page.id, "token": lastToken])
 	}
 }
 
