@@ -101,12 +101,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 		workspace.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in
 			MainActor.assumeIsolated { Host.shared.emit("power", ["state": "wake"]) }
 		}
-		DistributedNotificationCenter.default().addObserver(
-			forName: Notification.Name("AppleInterfaceThemeChangedNotification"),
-			object: nil,
-			queue: .main
-		) { _ in
-			MainActor.assumeIsolated { Host.shared.emit("appearance", ["dark": isDark()]) }
+		observeAppearance()
+	}
+
+	/// The app's drawn appearance, so `appearance` fires only when it flips light and dark.
+	private var appearanceObservation: NSKeyValueObservation?
+
+	/// Watches the appearance the app draws in, which changes with the system setting only
+	/// while the app follows it, and with `app.appearance.set()`.
+	private func observeAppearance() {
+		var wasDark = isDark()
+		appearanceObservation = NSApp.observe(\.effectiveAppearance) { _, _ in
+			MainActor.assumeIsolated {
+				let dark = isDark()
+				guard dark != wasDark else { return }
+				wasDark = dark
+				Host.shared.emit("appearance", ["dark": dark])
+			}
 		}
 	}
 }

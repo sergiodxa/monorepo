@@ -1,7 +1,7 @@
 /**
- * The `app` module: what the app is and where it keeps files, quitting, relaunching,
+ * The `app` module: what the app bundle is and where it keeps files, quitting, relaunching,
  * hiding and focusing it, its light or dark appearance (kept across launches), whether
- * it opens at login, and trackpad haptics.
+ * it opens at login, its recent documents, and trackpad haptics.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -39,25 +39,26 @@ final class AppModule: NativeModule {
 			reply(.done)
 		case "appearance": reply(.value(appearance()))
 		case "setAppearance":
-			guard let setting = args.string("setting"), ["light", "dark", "system"].contains(setting) else {
-				return reply(.invalid("setAppearance needs light, dark or system."))
+			guard let preference = args.string("preference"), ["light", "dark", "system"].contains(preference)
+			else {
+				return reply(.invalid("appearance.set needs light, dark or system."))
 			}
-			let wasDark = isDark()
-			Self.apply(setting)
-			if setting == "system" {
+			Self.apply(preference)
+			if preference == "system" {
 				UserDefaults.standard.removeObject(forKey: appearanceKey)
 			} else {
-				UserDefaults.standard.set(setting, forKey: appearanceKey)
+				UserDefaults.standard.set(preference, forKey: appearanceKey)
 			}
-			let dark = isDark()
-			if dark != wasDark { Host.shared.emit("appearance", ["dark": dark]) }
 			reply(.value(appearance()))
-		case "loginItem": reply(.value(loginItem()))
-		case "setLoginItem": setLoginItem(args, reply)
+		case "openAtLogin": reply(.value(openAtLogin()))
+		case "setOpenAtLogin": setOpenAtLogin(args, reply)
+		case "openLoginItemsSettings":
+			SMAppService.openSystemSettingsLoginItems()
+			reply(.done)
 		case "paths": paths(reply)
 		case "addRecentDocument":
 			guard let path = args.string("path") else {
-				return reply(.invalid("addRecentDocument needs a path."))
+				return reply(.invalid("recentDocuments.add needs a path."))
 			}
 			let url = expandedFileURL(path)
 			guard FileManager.default.fileExists(atPath: url.path) else {
@@ -86,8 +87,9 @@ final class AppModule: NativeModule {
 		return .done
 	}
 
-	private static func apply(_ setting: String) {
-		switch setting {
+	/// Sets the app's appearance; `AppDelegate` emits `appearance` when that flips light and dark.
+	private static func apply(_ preference: String) {
+		switch preference {
 		case "light": NSApp.appearance = NSAppearance(named: .aqua)
 		case "dark": NSApp.appearance = NSAppearance(named: .darkAqua)
 		default: NSApp.appearance = nil
@@ -96,12 +98,6 @@ final class AppModule: NativeModule {
 
 	private func info() -> [String: Any] {
 		let bundle = Bundle.main
-		let os = ProcessInfo.processInfo.operatingSystemVersion
-		#if arch(arm64)
-			let architecture = "arm64"
-		#else
-			let architecture = "x86_64"
-		#endif
 		return [
 			"name": appName,
 			"identifier": bundle.bundleIdentifier ?? "",
@@ -109,8 +105,6 @@ final class AppModule: NativeModule {
 			"build": bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "",
 			"path": bundle.bundlePath,
 			"executable": bundle.executablePath ?? "",
-			"architecture": architecture,
-			"systemVersion": "\(os.majorVersion).\(os.minorVersion).\(os.patchVersion)",
 		]
 	}
 
@@ -136,31 +130,31 @@ final class AppModule: NativeModule {
 	}
 
 	private func appearance() -> [String: Any] {
-		let setting: String
+		let preference: String
 		switch NSApp.appearance?.name {
-		case .some(.darkAqua): setting = "dark"
-		case .some(.aqua): setting = "light"
-		default: setting = "system"
+		case .some(.darkAqua): preference = "dark"
+		case .some(.aqua): preference = "light"
+		default: preference = "system"
 		}
-		return ["dark": isDark(), "setting": setting]
+		return ["dark": isDark(), "preference": preference]
 	}
 
-	private func loginItem() -> [String: Any] {
+	private func openAtLogin() -> [String: Any] {
 		let status: String
-		let service = SMAppService.mainApp
-		switch service.status {
+		switch SMAppService.mainApp.status {
 		case .enabled: status = "enabled"
 		case .notRegistered: status = "not-registered"
 		case .requiresApproval: status = "requires-approval"
 		case .notFound: status = "not-found"
 		@unknown default: status = "not-found"
 		}
-		return ["enabled": service.status == .enabled, "status": status]
+		return ["status": status]
 	}
 
-	private func setLoginItem(_ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
+	/// Waiting on the user's approval is a state the reply carries, so only a refusal fails.
+	private func setOpenAtLogin(_ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
 		guard let enabled = args.bool("enabled") else {
-			return reply(.invalid("setLoginItem needs enabled."))
+			return reply(.invalid("openAtLogin.set needs enabled."))
 		}
 		let service = SMAppService.mainApp
 		do {
@@ -170,10 +164,11 @@ final class AppModule: NativeModule {
 				try service.unregister()
 			}
 		} catch {
-			let code = service.status == .requiresApproval ? "requires-approval" : "failed"
-			return reply(.error(code: code, message: error.localizedDescription))
+			if service.status != .requiresApproval {
+				return reply(.error(code: "failed", message: error.localizedDescription))
+			}
 		}
-		reply(.value(loginItem()))
+		reply(.value(openAtLogin()))
 	}
 
 	/// The app's own folders under Application Support and Caches are created on demand.
@@ -196,13 +191,11 @@ final class AppModule: NativeModule {
 		}
 		reply(
 			.value([
-				"home": NSHomeDirectory(),
 				"data": support.path,
 				"caches": caches.path,
 				"documents": folder(.documentDirectory)?.path ?? "",
 				"downloads": folder(.downloadsDirectory)?.path ?? "",
 				"desktop": folder(.desktopDirectory)?.path ?? "",
-				"temporary": files.temporaryDirectory.path,
 				"resources": Bundle.main.resourcePath ?? "",
 			])
 		)

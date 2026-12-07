@@ -1,5 +1,5 @@
 /**
- * The `app` native module: what the app is and where it keeps files, quitting,
+ * The `app` native module: what the app bundle is and where it keeps files, quitting,
  * relaunching, hiding and focusing it, its light or dark appearance, which persists
  * across launches, whether it opens at login, its recent documents, and trackpad haptics.
  *
@@ -13,7 +13,7 @@ import type { NativeError } from "./call.js";
 
 import { call } from "./call.js";
 
-/** The running app and the system it runs on, read from its bundle. */
+/** The running app, read from its bundle; the Mac it runs on is `os.info()`. */
 export interface AppInfo {
 	name: string;
 	identifier: string;
@@ -24,13 +24,10 @@ export interface AppInfo {
 	/** The `.app` bundle's path. */
 	path: string;
 	executable: string;
-	architecture: "arm64" | "x86_64";
-	/** The macOS version, as `major.minor.patch`. */
-	systemVersion: string;
 }
 
 /** The appearance the app chose; `system` follows the user's light or dark setting. */
-export type AppearanceSetting = "light" | "dark" | "system";
+export type AppearancePreference = "light" | "dark" | "system";
 
 /**
  * A Force Touch trackpad tap: `alignment` for snapping into place, `levelChange` for
@@ -38,23 +35,26 @@ export type AppearanceSetting = "light" | "dark" | "system";
  */
 export type HapticPattern = "generic" | "alignment" | "levelChange";
 
-/** The appearance the app draws in now, and the setting that produced it. */
+/** The appearance the app draws in now, and the preference that produced it. */
 export interface Appearance {
 	dark: boolean;
-	setting: AppearanceSetting;
+	preference: AppearancePreference;
 }
 
-/** Whether the app opens at login, as System Settings > General > Login Items shows it. */
-export interface LoginItem {
-	enabled: boolean;
-	/** `requires-approval` waits on the user in System Settings; `not-found` means macOS cannot see the bundle. */
-	status: "enabled" | "not-registered" | "requires-approval" | "not-found";
+/**
+ * Whether the app opens at login, as System Settings > General > Login Items shows it.
+ * `requires-approval` waits on the user in System Settings, which `openAtLogin.openSettings()`
+ * shows; `not-found` means macOS cannot see the bundle.
+ */
+export type OpenAtLoginStatus = "enabled" | "not-registered" | "requires-approval" | "not-found";
+
+/** The state of opening at login. */
+export interface OpenAtLogin {
+	status: OpenAtLoginStatus;
 }
 
-/** Folders the app reads and writes. */
+/** Folders that belong to the app; the user's home and temporary folders are on `os`. */
 export interface AppPaths {
-	/** The home folder the app sees: its container's when sandboxed. */
-	home: string;
 	/** `~/Library/Application Support/<identifier>`, created when missing. */
 	data: string;
 	/** `~/Library/Caches/<identifier>`, created when missing; macOS may empty it. */
@@ -62,12 +62,50 @@ export interface AppPaths {
 	documents: string;
 	downloads: string;
 	desktop: string;
-	temporary: string;
 	/** The bundle's `Contents/Resources`, read-only. */
 	resources: string;
 }
 
-/** The app's name, identifier, version and location, and the system's version. */
+/** The app's light or dark appearance. */
+export interface AppearanceControl {
+	/** The appearance the app draws in now. */
+	get(): Promise<Result<Appearance, NativeError>>;
+	/**
+	 * Draws the app light, dark or following the system, remembers the choice for later
+	 * launches, and answers the resulting appearance. A change between light and dark
+	 * also emits an `appearance` event.
+	 */
+	set(preference: AppearancePreference): Promise<Result<Appearance, NativeError>>;
+}
+
+/** Whether the app opens when the user logs in. */
+export interface OpenAtLoginControl {
+	/** Whether the app opens at login now. */
+	get(): Promise<Result<OpenAtLogin, NativeError>>;
+	/**
+	 * Turns opening at login on or off and answers the new state, `requires-approval` when
+	 * the user must still allow it in System Settings. Fails with `failed` when macOS refuses.
+	 */
+	set(enabled: boolean): Promise<Result<OpenAtLogin, NativeError>>;
+	/** Opens System Settings at Login Items, where the user approves or turns it off. */
+	openSettings(): Promise<Result<void, NativeError>>;
+}
+
+/** The app's recent documents, shown by the `recent` menu role and the Dock menu. */
+export interface RecentDocuments {
+	/**
+	 * Adds the file at `path`, most recent first. Fails with `not-found` when nothing exists there.
+	 *
+	 * @example await app.recentDocuments.add("~/Documents/plan.md");
+	 */
+	add(path: string): Promise<Result<void, NativeError>>;
+	/** The paths, the most recent first. */
+	list(): Promise<Result<string[], NativeError>>;
+	/** Empties them, as the Open Recent menu's "Clear Menu" does. */
+	clear(): Promise<Result<void, NativeError>>;
+}
+
+/** The bundle's name, identifier, version and location. */
 export async function info(): Promise<Result<AppInfo, NativeError>> {
 	return call<AppInfo>("app", "info");
 }
@@ -104,54 +142,51 @@ export async function focus(): Promise<Result<void, NativeError>> {
 	return call("app", "focus");
 }
 
-/** The appearance the app draws in now. */
-export async function appearance(): Promise<Result<Appearance, NativeError>> {
-	return call<Appearance>("app", "appearance");
-}
-
-/**
- * Draws the app light, dark or following the system, remembers the choice for later
- * launches, and answers the resulting appearance. A change between light and dark
- * also emits an `appearance` event.
- */
-export async function setAppearance(
-	setting: AppearanceSetting,
-): Promise<Result<Appearance, NativeError>> {
-	return call<Appearance>("app", "setAppearance", { setting });
-}
-
-/** Whether the app opens at login. */
-export async function loginItem(): Promise<Result<LoginItem, NativeError>> {
-	return call<LoginItem>("app", "loginItem");
-}
-
-/**
- * Turns opening at login on or off and answers the new state. Fails with
- * `requires-approval` when the user must allow it in System Settings, else `failed`.
- */
-export async function setLoginItem(enabled: boolean): Promise<Result<LoginItem, NativeError>> {
-	return call<LoginItem>("app", "setLoginItem", { enabled });
-}
-
-/** The folders the app reads and writes, its own data and caches folders created. */
+/** The app's folders, its own data and caches folders created. */
 export async function paths(): Promise<Result<AppPaths, NativeError>> {
 	return call<AppPaths>("app", "paths");
 }
 
 /**
- * Adds the file at `path` to the app's recent documents, shown by the `recent` menu role
- * and the Dock menu. Fails with `not-found` when nothing exists there.
+ * The app's light or dark appearance.
+ *
+ * @example let result = await app.appearance.set("dark");
  */
-export async function addRecentDocument(path: string): Promise<Result<void, NativeError>> {
-	return call("app", "addRecentDocument", { path });
-}
+export const appearance: AppearanceControl = {
+	async get() {
+		return call<Appearance>("app", "appearance");
+	},
+	async set(preference) {
+		return call<Appearance>("app", "setAppearance", { preference });
+	},
+};
 
-/** The recent documents' paths, the most recent first. */
-export async function recentDocuments(): Promise<Result<string[], NativeError>> {
-	return call<string[]>("app", "recentDocuments");
-}
+/**
+ * Whether the app opens at login.
+ *
+ * @example let result = await app.openAtLogin.set(true);
+ */
+export const openAtLogin: OpenAtLoginControl = {
+	async get() {
+		return call<OpenAtLogin>("app", "openAtLogin");
+	},
+	async set(enabled) {
+		return call<OpenAtLogin>("app", "setOpenAtLogin", { enabled });
+	},
+	async openSettings() {
+		return call("app", "openLoginItemsSettings");
+	},
+};
 
-/** Empties the recent documents, as the Open Recent menu's "Clear Menu" does. */
-export async function clearRecentDocuments(): Promise<Result<void, NativeError>> {
-	return call("app", "clearRecentDocuments");
-}
+/** The app's recent documents. */
+export const recentDocuments: RecentDocuments = {
+	async add(path) {
+		return call("app", "addRecentDocument", { path });
+	},
+	async list() {
+		return call<string[]>("app", "recentDocuments");
+	},
+	async clear() {
+		return call("app", "clearRecentDocuments");
+	},
+};

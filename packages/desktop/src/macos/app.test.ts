@@ -14,20 +14,16 @@ import type { NativeStub } from "../test.js";
 import { stubNative } from "../test.js";
 
 import {
-	addRecentDocument,
 	appearance,
-	clearRecentDocuments,
 	focus,
 	haptic,
 	hide,
 	info,
-	loginItem,
+	openAtLogin,
 	paths,
 	quit,
 	recentDocuments,
 	relaunch,
-	setAppearance,
-	setLoginItem,
 } from "./app.js";
 
 /** The stubs each test installs, removed after it. */
@@ -46,8 +42,6 @@ describe("app", () => {
 			build: "1",
 			path: "/Applications/Notes.app",
 			executable: "/Applications/Notes.app/Contents/MacOS/Notes",
-			architecture: "arm64",
-			systemVersion: "27.0.0",
 		};
 		STUBS.push(stubNative({ "app.info": { value: details } }));
 		let result = await info();
@@ -76,34 +70,48 @@ describe("app", () => {
 		]);
 	});
 
-	test("setAppearance sends the setting and answers the new appearance", async () => {
+	test("appearance.set sends the preference and answers the new appearance", async () => {
 		let native = stubNative({
-			"app.appearance": { value: { dark: false, setting: "system" } },
+			"app.appearance": { value: { dark: false, preference: "system" } },
 			"app.setAppearance": (args) => ({
-				value: { dark: args.setting === "dark", setting: args.setting },
+				value: { dark: args.preference === "dark", preference: args.preference },
 			}),
 		});
 		STUBS.push(native);
-		let before = await appearance();
-		let after = await setAppearance("dark");
+		let before = await appearance.get();
+		let after = await appearance.set("dark");
 
-		expect(isSuccess(before) && before.data).toEqual({ dark: false, setting: "system" });
-		expect(isSuccess(after) && after.data).toEqual({ dark: true, setting: "dark" });
-		expect(native.calls[1]?.args).toEqual({ setting: "dark" });
+		expect(isSuccess(before) && before.data).toEqual({ dark: false, preference: "system" });
+		expect(isSuccess(after) && after.data).toEqual({ dark: true, preference: "dark" });
+		expect(native.calls[1]?.args).toEqual({ preference: "dark" });
 	});
 
-	test("setLoginItem sends enabled and answers requires-approval as a failure", async () => {
+	test("openAtLogin.set answers requires-approval as a status, not a failure", async () => {
 		let native = stubNative({
-			"app.loginItem": { value: { enabled: false, status: "not-registered" } },
-			"app.setLoginItem": { error: { code: "requires-approval" } },
+			"app.openAtLogin": { value: { status: "not-registered" } },
+			"app.setOpenAtLogin": { value: { status: "requires-approval" } },
+			"app.openLoginItemsSettings": {},
 		});
 		STUBS.push(native);
-		let current = await loginItem();
-		let result = await setLoginItem(true);
+		let current = await openAtLogin.get();
+		let result = await openAtLogin.set(true);
+		let opened = await openAtLogin.openSettings();
 
-		expect(isSuccess(current) && current.data.status).toBe("not-registered");
-		expect(isFailure(result) && result.error.code).toBe("requires-approval");
-		expect(native.calls[1]?.args).toEqual({ enabled: true });
+		expect(isSuccess(current) && current.data).toEqual({ status: "not-registered" });
+		expect(isSuccess(result) && result.data).toEqual({ status: "requires-approval" });
+		expect(isSuccess(opened)).toBe(true);
+		expect(native.calls.map((message) => [message.method, message.args])).toEqual([
+			["openAtLogin", {}],
+			["setOpenAtLogin", { enabled: true }],
+			["openLoginItemsSettings", {}],
+		]);
+	});
+
+	test("openAtLogin.set fails when macOS refuses", async () => {
+		STUBS.push(stubNative({ "app.setOpenAtLogin": { error: { code: "failed" } } }));
+		let result = await openAtLogin.set(false);
+
+		expect(isFailure(result) && result.error.code).toBe("failed");
 	});
 
 	test("paths answers the app's folders", async () => {
@@ -124,9 +132,9 @@ describe("app", () => {
 			"app.clearRecentDocuments": {},
 		});
 		STUBS.push(native);
-		await addRecentDocument("~/a.md");
-		let listed = await recentDocuments();
-		await clearRecentDocuments();
+		await recentDocuments.add("~/a.md");
+		let listed = await recentDocuments.list();
+		await recentDocuments.clear();
 
 		expect(isSuccess(listed) && listed.data).toEqual(["/Users/me/a.md"]);
 		expect(native.calls.map((message) => [message.method, message.args])).toEqual([
