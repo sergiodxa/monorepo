@@ -234,7 +234,7 @@ struct AppConfig: Decodable {
 	let fileTypes: [FileTypeSpec]?
 	let services: [String: ServiceSpec]?
 	let updateFeed: String?
-	/// The `NSUserActivity` types `activity.set` accepts.
+	/// The `NSUserActivity` types `handoff.createActivity` accepts.
 	let activities: [String]?
 }
 

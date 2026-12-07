@@ -314,7 +314,7 @@ final class PageWindow: NSObject, NSWindowDelegate {
 		Host.shared.windowClosed(self)
 	}
 
-	/// The window's `activity.set` activity becomes current whenever the user returns to it.
+	/// The activity a handoff `set` gave the window becomes current whenever the user returns to it.
 	func windowDidBecomeKey(_ notification: Notification) {
 		window.userActivity?.becomeCurrent()
 		emitState("focus")

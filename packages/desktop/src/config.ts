@@ -446,7 +446,7 @@ export interface AppConfig {
 	/** Shortcuts and Siri actions, by name, such as `"add-note"`. */
 	intents?: Record<string, IntentSpec>;
 	/**
-	 * `NSUserActivity` types `activity.set()` may use, such as `"com.example.notes.note"`,
+	 * `NSUserActivity` types `handoff.createActivity()` may use, such as `"com.example.notes.note"`,
 	 * written to `NSUserActivityTypes` so Handoff and search can continue them.
 	 */
 	activities?: string[];
