@@ -143,12 +143,12 @@ A background may also be `{ gradient: [top, bottom] }` or `{ image: "logo" }`, n
 
 ## Lay it out yourself
 
-Instead of the fields, `set` takes a view tree built with `ui`: stacks, text, symbols and
+Instead of the fields, `set` takes a view tree built with `@sdxc/desktop/macos/ui`: stacks, text, symbols and
 bundled images, spacers, dividers, gauges and dates that keep counting on their own. Send one
 tree, or one per size; a size without its own draws the nearest smaller one:
 
 ```typescript {% title="app/services/widgets.ts" %}
-import { ui } from "@sdxc/desktop/macos/widgets";
+import * as ui from "@sdxc/desktop/macos/ui";
 
 await widgets.set(widgetset.recent, {
 	small: ui.vstack(
@@ -163,14 +163,12 @@ await widgets.set(widgetset.recent, {
 		[
 			ui.gauge(progress, { style: "ring", label: "Goal" }),
 			ui.vstack(
-				notes
-					.slice(0, 4)
-					.map((note) =>
-						ui.text(note.body, {
-							lineLimit: 1,
-							href: `/notes/${note.id}`,
-						}),
-					),
+				notes.slice(0, 4).map((note) =>
+					ui.text(note.body, {
+						lineLimit: 1,
+						href: `/notes/${note.id}`,
+					}),
+				),
 				{ align: "leading" },
 			),
 			ui.image({ image: "logo" }, { size: 20 }),
