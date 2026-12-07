@@ -143,7 +143,7 @@ run({
 
 Installs `app` as the pages' server and returns the handler the Swift host calls, which a test calls directly with a method, URL, headers and base64 body. The router sees each request with the page's own URL (`http://127.0.0.1:<port>/…`), headers and cookies, and its response goes back untouched, so WebKit follows redirects and stores cookies, those with an expiry across launches. It also replaces the realm's `Response` with a subclass whose headers keep `Set-Cookie`.
 
-Bodies cross to the host as base64. It also replaces `fetch()` so requests to other origins go through URLSession, free of CORS (see [Pattern: Calling Outside APIs From Routes](#pattern-calling-outside-apis-from-routes)). See [Pattern: The Loopback Server](#pattern-the-loopback-server) for the port and who may reach it.
+Bodies cross to the host as base64. It also replaces `fetch()` so requests to other origins go through URLSession, free of CORS (see [Pattern: Calling Outside APIs From Routes](#pattern-calling-outside-apis-from-routes)). See [The Loopback Server](#the-loopback-server) for the port and who may reach it.
 
 #### `upgradeWebSocket(request: Request, options?: UpgradeOptions): Result<WebSocketUpgrade, Error>`
 
@@ -249,116 +249,124 @@ Typed functions for the app's own Swift module `name` (see [Pattern: Your Own Sw
 
 Why Swift refused a call. `code` is stable and typed as `NativeErrorCode`, and `message` is for people. Every module answers from one shared set, plus a code of its own only where none fits:
 
-| Code                               | Means                                                                     |
-| ---------------------------------- | ------------------------------------------------------------------------- |
-| `unavailable`                      | Outside the app, or the feature is switched off on this Mac               |
-| `unsupported`                      | This macOS or Mac cannot do it                                            |
-| `undeclared`                       | The config does not declare the permission or capability it needs         |
-| `denied`                           | The user or the system refused it                                         |
-| `invalid`                          | An argument is malformed or out of range                                  |
-| `not-found`                        | What it names does not exist, or no longer does                           |
-| `busy`                             | Something else holds what it needs; try again later                       |
-| `timeout`                          | It ran out of time                                                        |
-| `aborted`                          | The caller's `AbortSignal` stopped it                                     |
-| `cancelled`                        | The person dismissed a prompt, sheet or panel                             |
-| `failed`                           | Anything else went wrong                                                  |
-| `unknown-module`, `unknown-method` | The host has no such module or method, such as an app module not built in |
-| `bridge`                           | The call never reached Swift or its answer was unreadable                 |
+| Code                                   | Means                                                                                                                        |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `unavailable`                          | Outside the app, or the feature is switched off on this Mac                                                                  |
+| `unsupported`                          | This macOS or Mac cannot do it                                                                                               |
+| `undeclared`                           | The config does not declare the permission or capability it needs                                                            |
+| `denied`                               | The user or the system refused it                                                                                            |
+| `invalid`                              | An argument is malformed or out of range                                                                                     |
+| `not-found`                            | What it names does not exist, or no longer does                                                                              |
+| `busy`                                 | Something else holds what it needs; try again later                                                                          |
+| `timeout`                              | It ran out of time                                                                                                           |
+| `aborted`                              | The caller's `AbortSignal` stopped it                                                                                        |
+| `cancelled`                            | The person dismissed a prompt, sheet or panel                                                                                |
+| `failed`                               | Anything else went wrong                                                                                                     |
+| `unknown-module`, `unknown-method`     | The host has no such module or method, such as an app module not built in                                                    |
+| `bridge`                               | The call never reached Swift or its answer was unreadable                                                                    |
+| `prompt`, `off`, `resetting`, `closed` | Bluetooth's own: the user has not decided yet, the radio is off or restarting, or the device disconnected                    |
+| `refused`, `too-long`, `not-ready`     | The on-device model's own: the guardrails declined, the prompt is past the context window, or the model is still downloading |
+| `taken`                                | A hotkey's combination is held by another app or hotkey                                                                      |
+| `no-feed`                              | `updates` was called in an app that declares no `updateFeed`                                                                 |
 
 #### `on(type, listener, options?): () => void`
 
 Calls `listener` with each event of `type` and returns a function that stops it. `options.signal` stops it when aborted, and `options.once` after the first event. `DesktopEvents` types every detail:
 
-| Event             | When                                                                                                                                  |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `command`         | A command ran; `source` is `menu`, `dock`, `status-item`, `shortcut`, `context-menu`, `tab-bar` or `settings`                         |
-| `hotkey`          | A hotkey the `hotkeys` runner bound was pressed, in any app                                                                           |
-| `setting`         | A setting changed, with its `key` and `value`, typed by key from `SettingsTypes`                                                      |
-| `open-url`        | The app was asked to open one of its URL schemes                                                                                      |
-| `open-file`       | A file was opened from Finder, Open Recent or the Dock icon, one event per file                                                       |
-| `drop`            | Files were dropped on an element marked `data-mac-drop`                                                                               |
-| `continue`        | Handoff, search or Spotlight continued an activity or item                                                                            |
-| `notification`    | A notification was clicked, one of its actions chosen, or it was dismissed; a `notifications` runner answers it                       |
-| `service`         | Another app ran one of the declared services; a `services` runner answers it                                                          |
-| `intent`          | Shortcuts, Siri or Spotlight ran one of the declared intents; an `intents` runner answers it                                          |
-| `crash`           | A saved crash report, a page or server process that ended, or an uncaught script error                                                |
-| `appearance`      | The system switched between light and dark                                                                                            |
-| `activity`        | The app became active or went to the background                                                                                       |
-| `power`           | Sleep, wake, lock, unlock, battery, AC, UPS, a thermal state change, or Low Power Mode turning on or off                              |
-| `window`          | A window focused, blurred, closed, resized, moved, minimized, restored or went full screen                                            |
-| `navigation`      | A tab was selected, a tab or sheet visited a path, or a background tab was unloaded                                                   |
-| `screen`          | A display was connected, removed or changed                                                                                           |
-| `download`        | A download a page started finished or failed                                                                                          |
-| `update`          | `updates.install()` progress                                                                                                          |
-| `contacts:change` | The user's contacts changed; read them again                                                                                          |
-| `media-command`   | A Now Playing control or media key enabled with `nowPlaying.enableCommands`; `seek` carries `position`                                |
-| `speech`          | A reading's start, each word, a pause or resume, and its end or abort                                                                 |
-| `audio`           | A recording's level while `levels` is on, when it pauses or resumes, and its end (`finished`, `aborted` or `failed` with its `error`) |
-| `files`           | A batch of changes for a running `watch()`, which yields them for you                                                                 |
-| `location`        | A position or failure for a `location.watch()` iterable, which reads these for you                                                    |
-| `shazam`          | A song for a `shazam.listen()` iterable, which reads these for you                                                                    |
-| `ai`              | A piece of a streamed answer, then its end; `ai.stream()` reads these for you                                                         |
-| `process-output`  | A chunk of a subprocess's output, then its exit; the subprocess yields them for you                                                   |
-| `speech-heard`    | What a `speech.listen()` iterable heard so far, which it reads for you                                                                |
-| `net-connection`  | A client of a `net.listen()` server, which yields it as a socket for you                                                              |
-| `net-data`        | Bytes for a `net` socket, which yields them for you                                                                                   |
-| `net-message`     | A datagram for a `net.bind()` port, which yields it for you                                                                           |
-| `net-close`       | A `net` socket, server or port closed, with the failure's code when it failed; the `net` objects read it for you                      |
+| Event                  | When                                                                                                                                  |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `command`              | A command ran; `source` is `menu`, `dock`, `status-item`, `shortcut`, `context-menu`, `tab-bar` or `settings`                         |
+| `hotkey`               | A hotkey the `hotkeys` runner bound was pressed, in any app                                                                           |
+| `setting`              | A setting changed, with its `key` and `value`, typed by key from `SettingsTypes`                                                      |
+| `open-url`             | The app was asked to open one of its URL schemes                                                                                      |
+| `open-file`            | A file was opened from Finder, Open Recent or the Dock icon, one event per file                                                       |
+| `drop`                 | Files were dropped on an element marked `data-mac-drop`                                                                               |
+| `continue`             | Handoff, search or Spotlight continued an activity or item                                                                            |
+| `notification`         | A notification was clicked, one of its actions chosen, or it was dismissed; a `notifications` runner answers it                       |
+| `service`              | Another app ran one of the declared services; a `services` runner answers it                                                          |
+| `intent`               | Shortcuts, Siri or Spotlight ran one of the declared intents; an `intents` runner answers it                                          |
+| `crash`                | A saved crash report, a page or server process that ended, or an uncaught script error                                                |
+| `appearance`           | The system switched between light and dark                                                                                            |
+| `activity`             | The app became active or went to the background                                                                                       |
+| `power`                | Sleep, wake, lock, unlock, battery, AC, UPS, a thermal state change, or Low Power Mode turning on or off                              |
+| `window`               | A window focused, blurred, closed, resized, moved, minimized, restored or went full screen                                            |
+| `navigation`           | A tab was selected, a tab or sheet visited a path, or a background tab was unloaded                                                   |
+| `screen`               | A display was connected, removed or changed                                                                                           |
+| `download`             | A download a page started finished or failed                                                                                          |
+| `update`               | `updates.install()` progress                                                                                                          |
+| `contacts:change`      | The user's contacts changed; read them again                                                                                          |
+| `media-command`        | A Now Playing control or media key the app handles; `nowPlaying.setActionHandler` reads these for you                                 |
+| `language`             | The user changed their preferred languages in System Settings                                                                         |
+| `music`                | The app's music player changed; `music.player.watch()` reads these for you                                                            |
+| `speech`               | A reading's start, each word, a pause or resume, and its end or abort                                                                 |
+| `audio`                | A recording's level while `levels` is on, when it pauses or resumes, and its end (`finished`, `aborted` or `failed` with its `error`) |
+| `files`                | A batch of changes for a running `watch()`, which yields them for you                                                                 |
+| `location`             | A position or failure for a `location.watch()` iterable, which reads these for you                                                    |
+| `shazam`               | A song for a `shazam.listen()` iterable, which reads these for you                                                                    |
+| `ai`                   | A piece of a streamed answer, then its end; `ai.stream()` reads these for you                                                         |
+| `process-output`       | A chunk of a subprocess's output, then its exit; the subprocess yields them for you                                                   |
+| `speech-heard`         | What a `speech.listen()` iterable heard so far, which it reads for you                                                                |
+| `bluetooth-value`      | A value for a `bluetooth` subscription, which yields it for you                                                                       |
+| `bluetooth-disconnect` | A connected `bluetooth` device dropped; its `Peripheral` reads this for you                                                           |
+| `net-connection`       | A client of a `net.listen()` server, which yields it as a socket for you                                                              |
+| `net-data`             | Bytes for a `net` socket, which yields them for you                                                                                   |
+| `net-message`          | A datagram for a `net.bind()` port, which yields it for you                                                                           |
+| `net-close`            | A `net` socket, server or port closed, with the failure's code when it failed; the `net` objects read it for you                      |
 
 #### Modules
 
-Each module is its own entry point, `@sdxc/desktop/macos/<module>`, imported as a namespace (`import * as keychain from "@sdxc/desktop/macos/keychain"`). Two-word modules are kebab-case paths: `now-playing` and `quick-look`. Their JSDoc carries the options and the failure codes of every function.
+Each module is its own entry point, `@sdxc/desktop/macos/<module>`, imported as a namespace (`import * as keychain from "@sdxc/desktop/macos/keychain"`). Two-word modules are kebab-case paths: `now-playing` and `quick-look`. Their JSDoc carries the options and the failure codes of every function. Each module has a guide on sdxc.dev that walks through every function, and a pattern below.
 
-| Module          | Functions                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `ai`            | `available`, `generate`, `generateObject` (JSON Schema output), `stream` (a `ReadableStream`), each taking `{ signal }`, and `createSession` (a session with `generate`, `generateObject`, `stream` and `prewarm` that lasts until its `signal` aborts): Apple's on-device model, macOS 26                                                                                                                                                                   |
-| `app`           | `info`, `paths` (home, data, caches, documents, downloads, desktop, temporary, resources), `quit`, `relaunch`, `hide`, `focus`, `haptic`, `appearance`, `setAppearance`, `loginItem`, `setLoginItem`, `addRecentDocument`, `recentDocuments`, `clearRecentDocuments`                                                                                                                                                                                         |
-| `audio`         | `record` (with `maxDuration`, `overwrite` and `signal`; answers a recording whose `pause()`, `resume()` and `stop()` control it), `recordings`: microphone recordings to M4A or WAV, needing `permissions.microphone`                                                                                                                                                                                                                                        |
-| `auth`          | `sensor`, `verify` (with `password`, `maxAge`, `scope` and `signal`), `verifiedAt`, `forget`, `hasChanged`, and the `guard()` middleware: Touch ID or the account password                                                                                                                                                                                                                                                                                   |
-| `bluetooth`     | `state`, `scan`: the radio's state and a timed scan for Bluetooth LE devices                                                                                                                                                                                                                                                                                                                                                                                 |
-| `calendar`      | `list` calendars and reminders lists, then open one: `events(id)` to `list`, `add`, `update` and `remove` events, `reminders(id)` to `list`, `add`, `update`, `complete` and `remove` reminders; no id opens the default, dates come back as `Date`s, and a wrong id fails with `not-found`                                                                                                                                                                  |
-| `clipboard`     | `readText`, `readHTML`, `readImage` (base64 PNG), `readFiles`, `formats`, `write({ text, html, image, files })`, `writeText`, `clear`, `changeCount`                                                                                                                                                                                                                                                                                                         |
-| `contacts`      | `list` a page at a time or by `ids`, `search` by name, email or phone, `get` by id, `select` from the system picker; `fields` reads only what you name; the `contacts:change` event                                                                                                                                                                                                                                                                          |
-| `crashes`       | `setMetadata` (a JSON merge patch every later report and `crash` event carries), the `trackRoute()` middleware, `reports`, `clear`: crash reports saved from earlier runs, with frames and images to symbolicate against a dSYM                                                                                                                                                                                                                              |
-| `dialogs`       | `open` (files, folders or either, one or `multiple`), `save`, `alert` (any buttons, answering the label pressed), `confirm` (`true` for the confirm button), each closed by its `signal`                                                                                                                                                                                                                                                                     |
-| `dock`          | `setBadge`, `badge`, `bounce`, `cancelBounce`, `setProgress`, `setIcon`                                                                                                                                                                                                                                                                                                                                                                                      |
-| `env`           | `get`, `all`: the environment variables the app was launched with, read-only                                                                                                                                                                                                                                                                                                                                                                                 |
-| `files`         | `file(path)` (a Bun-style handle: `name`, `type`, `text`, `json`, `bytes`, `stream`, `slice`, `exists`, `stat`, `write`, `writer`, `delete`, `watch`), `dir(path)` (`exists`, `create`, `delete`, `list`, `glob`, `file`, `dir`, `watch`), `write(destination, data)` (text, bytes, a `Blob`, a `Response` or another file; creates parent folders), `cp`, `rename`, `bookmark`, `resolveBookmark` (bookmark data as `Uint8Array`); paths may start with `~` |
-| `handoff`       | `createActivity` (`set`, `clear`): the Handoff and Spotlight activity of a window, ended by `clear` or the `signal` given to `set`                                                                                                                                                                                                                                                                                                                           |
-| `hotkeys`       | `define`, `createHotkey`, `createHotkeys` (map, listen, invoke), `bind`, `unbind`, `binding`, `parse`: system-wide hotkeys as a catalog with handlers and middleware; `bind` fails with `taken` when another app or hotkey holds the combination                                                                                                                                                                                                             |
-| `intents`       | `define`, `createIntent`, `createIntents` (`map`, `listen`, `invoke`): Shortcuts and Siri actions as a catalog with handlers and middleware                                                                                                                                                                                                                                                                                                                  |
-| `keychain`      | `createStorage({ service?, label?, schema?, auth?, sync?, group? })`: an async `localStorage` of generic passwords with `get`, `set`, `has`, `delete`, `keys` and `clear`; a Standard Schema per key makes values typed JSON, `auth: { reason, maxAge? }` puts Touch ID or the password in front of every `get`, and `sync` / `group` (a `keychainGroups` short name; provisioned signature only) keep items in iCloud Keychain or a shared access group     |
-| `language`      | `detect`, `tokenize`, `entities`, `sentiment`, `embedding`, `similarity`, `translate` (macOS 26, installed languages), `translationStatus`, `availableLanguages`                                                                                                                                                                                                                                                                                             |
-| `location`      | `current({ accuracy, timeout, maximumAge, signal })`, where `timeout: 0` answers only a held fix within `maximumAge`; `watch({ accuracy, distance, signal })`                                                                                                                                                                                                                                                                                                |
-| `maps`          | `search`, `complete`, `resolve`, `geocode`, `reverseGeocode`, `directions`, `eta`, `snapshot` (base64 PNG with markers), `attach` (a live map over a page element, with `map:select` and `map:region` events), `open`                                                                                                                                                                                                                                        |
-| `menu`          | `setCommandEnabled`, `setCommandChecked`, `setCommandLabel`, `setStatusTitle`, `setStatusSymbol`, `setStatusVisible`, `popup`                                                                                                                                                                                                                                                                                                                                |
-| `ml`            | `load` answers a model with `inputs`, `outputs`, `metadata`, `classifier`, `predict` and `close` (multi-array outputs as `{ shape, data: Float32Array }`): a Core ML model compiled once per launch, relative paths inside the `--public` folder                                                                                                                                                                                                             |
-| `music`         | `search`, `library`, `get`, `tracks`, `subscription`: the Apple Music catalog and the user's library, every item a `{ kind, id, source }` ref; `player` (`play` replaces the queue with songs, albums or playlists, `resume`, `pause`, `stop`, `seek`, `next`, `previous`, `set`, `state`, `watch`, and `queue` with `entries`, `add`, `remove`, `skipTo`, `clear`): the app's own player. The first call asks for `appleMusic`; failures are `MusicError`s  |
-| `navigation`    | `tab`, `tabs`, `select`, `visit`, `back`, `forward`, `sheet` (answers the value its page passes to `dismiss`), `dismiss`, `setBadge`, `on`: the window's native sections and sheets from `window.navigation`                                                                                                                                                                                                                                                 |
-| `net`           | `connect` (TCP, optional TLS) answers a socket read with `for await`, with `write`, `end` and `close`; `listen` a server that yields each client as a socket; `bind` a UDP port that yields each datagram and replies with its own `send`; `send` one datagram. `encoding: "bytes"` yields `Uint8Array`, and a `signal` aborts a pending call with `aborted` and closes what it opened; servers accept on `127.0.0.1` unless given a `host`                  |
-| `notifications` | `define`, `createNotification`, `createNotifications` (`map`, `listen`, `show`, `invoke`): kinds of notification with buttons, replies and handlers; `show`, `get` (a handle that can `update` or `dismiss`), `dismiss`, `list`                                                                                                                                                                                                                              |
-| `now-playing`   | `set`, `clear`, `enableCommands`: the app in Control Center's Now Playing and on the media keys                                                                                                                                                                                                                                                                                                                                                              |
-| `os`            | `info`: macOS version, architecture, host name, processors, memory, uptime, locale, time zone, home and temporary folders, user, and whether the app is sandboxed                                                                                                                                                                                                                                                                                            |
-| `pdf`           | `info`, `text`, `render` (base64 PNG), `merge`                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `permissions`   | `query`, `request`, `watch`, `openSettings`, `define` (a feature's required and optional kinds, read and asked for together), for the declared kinds plus `notifications`, `screenRecording`, `accessibility` and `fullDiskAccess`                                                                                                                                                                                                                           |
-| `power`         | `keepAwake` (while a callback runs or until a `signal` aborts), `state` (power source, battery, thermal state, Low Power Mode, idle time, screen lock)                                                                                                                                                                                                                                                                                                       |
-| `process`       | `run`, `spawn`, `which`: executables with arguments as an array, never through a shell; `spawn` answers a subprocess streaming `stdout` and `stderr`; `{ signal }` stops either; a sandboxed app runs only executables inside its bundle                                                                                                                                                                                                                     |
-| `quick-look`    | `preview`, `close`: files in the Quick Look panel                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `screen`        | `displays`, `cursor`, `displayAt`, `capture` (PNG bytes of a display or part of it; needs Screen Recording)                                                                                                                                                                                                                                                                                                                                                  |
-| `services`      | `define`, `createService`, `createServices` (`map`, `listen`, `invoke`): Services menu entries as a catalog with handlers and middleware                                                                                                                                                                                                                                                                                                                     |
-| `settings`      | `define` with `toggle`, `text`, `select`, `number`, `section`, `tab` and `page`; `get`, `set`, `all`, `reset`, `open(tab?)`; `middleware()` for `ctx.settings`; `view()` for a page drawn natively                                                                                                                                                                                                                                                           |
-| `shazam`        | `recognize` (the microphone, a `file` or `audio` bytes), `listen` (an async iterable of songs until its signal aborts), `addToLibrary`: songs from the Shazam catalog; both recognizers take a `signal`                                                                                                                                                                                                                                                      |
-| `shell`         | `openExternal` and `openPath` (with `app` and `background`; apps and scripts only with `allowApps`), `appFor`, `showInFinder`, `trash`, `share`                                                                                                                                                                                                                                                                                                              |
-| `sound`         | `play` (with `volume` and `signal`), `beep`, `names`: the alert sound, and system and bundled sounds by name                                                                                                                                                                                                                                                                                                                                                 |
-| `speech`        | `say` and `transcribe` (each with `signal`), `pause`, `resume`, `speaking`, `voices` (with the `default` one), `listen` for dictation from the microphone, and `speech` events with each word read (`transcribe` and `listen` need `permissions.speechRecognition`, `listen` also `permissions.microphone`)                                                                                                                                                  |
-| `spotlight`     | `createIndex` (`set`, `delete`, `replace`, `clear` per domain, with `expiresIn`) and `clear`: the app's records in Spotlight search                                                                                                                                                                                                                                                                                                                          |
-| `sqlite`        | `open(name)` binds `query`, `exec`, `batch` (one transaction), `begin`, `transaction`, `path`, `close` and `remove` to one database; `transaction(callback, { timeout, signal })` hands the callback `(tx, signal)`, commits a success and rolls back a failure, a throw or an abort; one-off `query`, `exec`, `batch`, `path`, `close`, `remove` and `list`; integers past 2^53 as `bigint`                                                                 |
-| `ui`            | `vstack`, `hstack`, `zstack`, `text`, `image`, `spacer`, `divider`, `gauge`, `date` for the view trees a widget or a native Settings page shows, and `form`, `field`, `toggle`, `picker`, `button`, `setting` for a Settings page's inputs, as plain JSON nodes                                                                                                                                                                                              |
-| `updates`       | `check`, `install`: a signed update from `updateFeed`                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `vision`        | `detectText`, `detectBarcodes`, `detectFaces`, `classify`, `analyze` (several of them on one read of the image), `liftSubject` (the subject's PNG bytes and where it sits, or `null`): images as a `Uint8Array` or a file path, every call with a `signal`                                                                                                                                                                                                   |
-| `weather`       | `current` (with alerts), `forecast` (`by` day, hour or minute over an `in` duration), `attribution`: WeatherKit in metric or imperial units (the Mac's by default), each with a `signal` and the attribution Apple requires                                                                                                                                                                                                                                  |
-| `widgets`       | `define`, `view`, `set`, `get`, `delete`, `placed`: a catalog of widgets, what each shows, and the sizes placed                                                                                                                                                                                                                                                                                                                                              |
-| `windows`       | `open`, `get` and `current` answer an `AppWindow` (string `id`; `list` answers every one) with `info`, `navigate`, `reload`, `focus`, `close`, `setTitle`, `bounds`, `setBounds`, `center`, `setMinimized`, `setFullScreen`, `setAlwaysOnTop`, `setEdited`, `setFile`, `tabs`, `mergeAllWindows`, `find`, `print`, `printToPDF` and `on`                                                                                                                     |
+| Module          | Functions                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Docs                                                                                                                      |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| `ai`            | `available`, `generate`, `generateObject` (JSON Schema output), `stream` (a `ReadableStream`), each taking `{ signal }`, and `createSession` (a session with `generate`, `generateObject`, `stream` and `prewarm` that lasts until its `signal` aborts): Apple's on-device model, macOS 26; fails with `refused` when the guardrails decline, and `not-found` once a session ended                                                                           | [guide](https://sdxc.dev/docs/macos-apis/ai), [pattern](#pattern-stream-an-on-device-summary-to-the-page)                 |
+| `app`           | `info` (with `sandboxed`), `paths` (data, caches, documents, downloads, desktop, resources), `quit`, `relaunch`, `hide`, `focus`, `haptic`, `appearance` (`get`, `set`), `openAtLogin` (`get`, `set`, `openSettings`), `recentDocuments` (`add`, `list`, `clear`)                                                                                                                                                                                            | [guide](https://sdxc.dev/docs/macos-apis/app), [pattern](#pattern-open-at-login-with-an-approval-fallback)                |
+| `audio`         | `record` (with `maxDuration`, `overwrite` and `signal`; answers a recording whose `pause()`, `resume()` and `stop()` control it), `recordings`: microphone recordings to M4A or WAV, needing `permissions.microphone`                                                                                                                                                                                                                                        | [guide](https://sdxc.dev/docs/macos-apis/audio), [pattern](#pattern-a-voice-memo-that-becomes-a-note)                     |
+| `auth`          | `sensor`, `verify` (with `password`, `maxAge`, `scope` and `signal`), `verifiedAt`, `forget`, `hasChanged`, and the `guard()` middleware: Touch ID or the account password                                                                                                                                                                                                                                                                                   | [guide](https://sdxc.dev/docs/macos-apis/auth), [pattern](#pattern-locking-private-data-when-touch-id-enrollment-changes) |
+| `bluetooth`     | `state`, `scan` (for a `duration`), `connect` (a `Peripheral` with `services`, `read`, `write`, `subscribe`, `rssi`, `disconnect` and `closed`): Bluetooth LE devices; every call fails with `prompt` until `permissions.request("bluetooth")` is answered, and with `off`, `resetting` or `closed` when the radio or device cannot answer                                                                                                                   | [guide](https://sdxc.dev/docs/macos-apis/bluetooth), [pattern](#pattern-reading-a-heart-rate-monitor)                     |
+| `calendar`      | `list` calendars and reminders lists, then open one: `events(id)` to `list`, `add`, `update` and `remove` events, `reminders(id)` to `list`, `add`, `update`, `complete` and `remove` reminders; no id opens the default, dates come back as `Date`s, and a wrong id fails with `not-found`                                                                                                                                                                  | [guide](https://sdxc.dev/docs/macos-apis/calendar), [pattern](#pattern-todays-agenda-across-every-calendar)               |
+| `clipboard`     | `readText`, `readHTML`, `readImage` (base64 PNG), `readFiles`, `formats`, `write({ text, html, image, files })`, `writeText`, `clear`, `changeCount`                                                                                                                                                                                                                                                                                                         | [guide](https://sdxc.dev/docs/macos-apis/clipboard), [pattern](#pattern-copying-in-every-format-at-once)                  |
+| `contacts`      | `list` a page at a time or by `ids`, `search` by name, email or phone, `get` by id, `select` from the system picker; `fields` reads only what you name; the `contacts:change` event                                                                                                                                                                                                                                                                          | [guide](https://sdxc.dev/docs/macos-apis/contacts), [pattern](#pattern-mentioning-a-contact-in-a-note)                    |
+| `crashes`       | `setMetadata` (a JSON merge patch every later report and `crash` event carries), the `trackRoute()` middleware, `reports`, `clear`: crash reports saved from earlier runs, with frames and images to symbolicate against a dSYM                                                                                                                                                                                                                              | [guide](https://sdxc.dev/docs/macos-apis/crashes), [pattern](#pattern-sending-crash-reports-to-your-own-service)          |
+| `dialogs`       | `open` (files, folders or either, one or `multiple`), `save`, `alert` (any buttons, answering the label pressed), `confirm` (`true` for the confirm button), each closed by its `signal`                                                                                                                                                                                                                                                                     | [guide](https://sdxc.dev/docs/macos-apis/dialogs), [pattern](#pattern-save-or-discard-before-closing)                     |
+| `dock`          | `setBadge`, `bounce`, `setProgress`, `setIcon` (bytes, a `Blob`, a `Response` or a `files` handle), `setMenu`                                                                                                                                                                                                                                                                                                                                                | [guide](https://sdxc.dev/docs/macos-apis/dock), [pattern](#pattern-progress-and-a-badge-on-the-dock)                      |
+| `env`           | `get`, `has`, `keys`, `values`, `entries`, `size`, `parse` (a Standard Schema, answering a typed `Env`): the environment variables the app was launched with, read-only                                                                                                                                                                                                                                                                                      | [guide](https://sdxc.dev/docs/macos-apis/env), [pattern](#pattern-a-typed-config-from-the-launch-environment)             |
+| `files`         | `file(path)` (a Bun-style handle: `name`, `type`, `text`, `json`, `bytes`, `stream`, `slice`, `exists`, `stat`, `write`, `writer`, `delete`, `watch`), `dir(path)` (`exists`, `create`, `delete`, `list`, `glob`, `file`, `dir`, `watch`), `write(destination, data)` (text, bytes, a `Blob`, a `Response` or another file; creates parent folders), `cp`, `rename`, `bookmark`, `resolveBookmark` (bookmark data as `Uint8Array`); paths may start with `~` | [guide](https://sdxc.dev/docs/macos-apis/files), [pattern](#pattern-keep-a-search-index-in-step-with-a-folder)            |
+| `handoff`       | `createActivity` (`set`, `clear`): the Handoff and Spotlight activity of a window, ended by `clear` or the `signal` given to `set`                                                                                                                                                                                                                                                                                                                           | [guide](https://sdxc.dev/docs/macos-apis/handoff), [pattern](#pattern-hand-off-the-page-a-window-shows)                   |
+| `hotkeys`       | `define`, `createHotkey`, `createHotkeys` (map, listen, invoke), `bind`, `unbind`, `binding`, `parse`: system-wide hotkeys as a catalog with handlers and middleware; `bind` fails with `taken` when another app or hotkey holds the combination                                                                                                                                                                                                             | [guide](https://sdxc.dev/docs/macos-apis/hotkeys), [pattern](#pattern-rebind-a-hotkey-from-a-setting)                     |
+| `intents`       | `define`, `createIntent`, `createIntents` (`map`, `listen`, `invoke`): Shortcuts and Siri actions as a catalog with handlers and middleware                                                                                                                                                                                                                                                                                                                  | [guide](https://sdxc.dev/docs/macos-apis/intents), [pattern](#pattern-an-intent-siri-answers)                             |
+| `keychain`      | `createStorage({ service?, label?, schema?, auth?, sync?, group? })`: an async `localStorage` of generic passwords with `get`, `set`, `has`, `delete`, `keys` and `clear`; a Standard Schema per key makes values typed JSON, `auth: { reason, maxAge? }` puts Touch ID or the password in front of every `get`, and `sync` / `group` (a `keychainGroups` short name; provisioned signature only) keep items in iCloud Keychain or a shared access group     | [guide](https://sdxc.dev/docs/macos-apis/keychain), [pattern](#pattern-a-typed-session-in-the-keychain)                   |
+| `language`      | `detect` (an array of guesses), `preferredLanguages`, `words`, `paragraphs`, `entities`, `sentiment`, `embedding`, `similarity`, `createTranslator` (`availability`, `translate`; macOS 26, installed languages), `translationLanguages`                                                                                                                                                                                                                     | [guide](https://sdxc.dev/docs/macos-apis/language), [pattern](#pattern-translate-a-note-into-the-users-language)          |
+| `location`      | `current({ accuracy, timeout, maximumAge, signal })`, where `timeout: 0` answers only a held fix within `maximumAge`; `watch({ accuracy, distance, signal })`                                                                                                                                                                                                                                                                                                | [guide](https://sdxc.dev/docs/macos-apis/location), [pattern](#pattern-streaming-the-macs-position-to-a-page)             |
+| `maps`          | `search`, `complete`, `resolve`, `geocode`, `reverseGeocode`, `directions`, `eta`, `snapshot` (base64 PNG with markers), `attach` (a live map over a page element, with `map:select` and `map:region` events), `open`                                                                                                                                                                                                                                        | [guide](https://sdxc.dev/docs/macos-apis/maps), [pattern](#pattern-pin-addresses-on-a-live-map)                           |
+| `menu`          | `define`, `createCommand`, `createCommands` (`map`, `listen`, `invoke`, `popup`): the app's commands as a catalog with handlers, middleware and typed context; `update` changes a command's items and `updateStatusItem` the menu bar item                                                                                                                                                                                                                   | [guide](https://sdxc.dev/docs/macos-apis/menu), [pattern](#pattern-commands-with-typed-context)                           |
+| `ml`            | `load` answers a model with `inputs`, `outputs`, `metadata`, `classifier`, `predict` and `close` (multi-array outputs as `{ shape, data: Float32Array }`): a Core ML model compiled once per launch, relative paths inside the `--public` folder                                                                                                                                                                                                             | [guide](https://sdxc.dev/docs/macos-apis/ml), [pattern](#pattern-suggest-a-folder-with-a-core-ml-classifier)              |
+| `music`         | `search`, `library`, `get`, `tracks`, `subscription`: the Apple Music catalog and the user's library, every item a `{ kind, id, source }` ref; `player` (`play` replaces the queue with songs, albums or playlists, `resume`, `pause`, `stop`, `seek`, `next`, `previous`, `set`, `state`, `watch`, and `queue` with `entries`, `add`, `remove`, `skipTo`, `clear`): the app's own player. The first call asks for `appleMusic`; failures are `MusicError`s  | [guide](https://sdxc.dev/docs/macos-apis/music), [pattern](#pattern-play-a-playlist-and-follow-the-player)                |
+| `navigation`    | `tab`, `tabs`, `select`, `visit`, `back`, `forward`, `sheet` (answers the value its page passes to `dismiss`), `dismiss`, `setBadge`, `on`: the window's native sections and sheets from `window.navigation`                                                                                                                                                                                                                                                 | [guide](https://sdxc.dev/docs/macos-apis/navigation), [pattern](#pattern-a-sheet-that-answers-a-value)                    |
+| `net`           | `connect` (TCP, optional TLS) answers a socket read with `for await`, with `write`, `end` and `close`; `listen` a server that yields each client as a socket; `bind` a UDP port that yields each datagram and replies with its own `send`; `send` one datagram. `encoding: "bytes"` yields `Uint8Array`, and a `signal` aborts a pending call with `aborted` and closes what it opened; servers accept on `127.0.0.1` unless given a `host`                  | [guide](https://sdxc.dev/docs/macos-apis/net), [pattern](#pattern-talking-to-a-tcp-service-from-a-route)                  |
+| `notifications` | `define`, `createNotification`, `createNotifications` (`map`, `listen`, `show`, `invoke`): kinds of notification with buttons, replies and handlers; `show`, `get` (a handle that can `update` or `dismiss`), `dismiss`, `list`                                                                                                                                                                                                                              | [guide](https://sdxc.dev/docs/macos-apis/notifications), [pattern](#pattern-snooze-a-notification)                        |
+| `now-playing`   | `setMetadata`, `setPlaybackState`, `setPositionState`, `setActionHandler`, `clear`: the app in Control Center's Now Playing and on the media keys, shaped like `navigator.mediaSession`                                                                                                                                                                                                                                                                      | [guide](https://sdxc.dev/docs/macos-apis/now-playing), [pattern](#pattern-read-a-note-aloud-with-the-media-keys)          |
+| `os`            | `node:os`-style functions: `platform`, `type`, `release`, `version`, `macosVersion`, `arch`, `machine`, `model`, `availableParallelism`, `totalmem`, `freemem`, `homedir`, `tmpdir`, `userInfo`, `hostname`, `computerName`, `cpus`, `uptime`, `loadavg`                                                                                                                                                                                                     | [guide](https://sdxc.dev/docs/macos-apis/os), [pattern](#pattern-system-info-for-a-bug-report)                            |
+| `pdf`           | `open` answers a document with `outline`, `text`, `render` (PNG bytes), `search`, `extract` and `dataURL`; `merge` joins documents                                                                                                                                                                                                                                                                                                                           | [guide](https://sdxc.dev/docs/macos-apis/pdf), [pattern](#pattern-thumbnails-and-search-for-pdf-attachments)              |
+| `permissions`   | `query`, `request`, `watch`, `openSettings`, `define` (a feature's required and optional kinds, read and asked for together), for the declared kinds plus `notifications`, `screenRecording`, `accessibility` and `fullDiskAccess`                                                                                                                                                                                                                           | [guide](https://sdxc.dev/docs/macos-apis/permissions), [pattern](#pattern-an-onboarding-checklist-that-updates-itself)    |
+| `power`         | `keepAwake` (while a callback runs or until a `signal` aborts), `state` (power source, battery, thermal state, Low Power Mode, idle time, screen lock)                                                                                                                                                                                                                                                                                                       | [guide](https://sdxc.dev/docs/macos-apis/power), [pattern](#pattern-heavy-work-only-on-power-and-when-cool)               |
+| `process`       | `run`, `spawn`, `which`: executables with arguments as an array, never through a shell; `spawn` answers a subprocess streaming `stdout` and `stderr`; `{ signal }` stops either; a sandboxed app runs only executables inside its bundle                                                                                                                                                                                                                     | [guide](https://sdxc.dev/docs/macos-apis/process), [pattern](#pattern-a-homebrew-tool-when-it-is-installed)               |
+| `quick-look`    | `preview` (one path, or a list and the `index` to open on), `close`: files in the Quick Look panel                                                                                                                                                                                                                                                                                                                                                           | [guide](https://sdxc.dev/docs/macos-apis/quick-look), [pattern](#pattern-previewing-a-gallery-from-the-clicked-file)      |
+| `screen`        | `displays`, `cursor`, `displayAt`, `capture` (PNG bytes of a display or part of it; needs Screen Recording)                                                                                                                                                                                                                                                                                                                                                  | [guide](https://sdxc.dev/docs/macos-apis/screen), [pattern](#pattern-open-a-window-on-the-display-under-the-pointer)      |
+| `services`      | `define`, `createService`, `createServices` (`map`, `listen`, `invoke`): Services menu entries as a catalog with handlers and middleware                                                                                                                                                                                                                                                                                                                     | [guide](https://sdxc.dev/docs/macos-apis/services), [pattern](#pattern-a-services-menu-entry-that-rewrites-the-selection) |
+| `settings`      | `define` with `toggle`, `text`, `select`, `number`, `section`, `tab` and `page`; `get`, `set`, `all`, `reset`, `open(tab?)`; `defaults()` for the catalog's values; `middleware()` for `ctx.settings`; `view()` for a page drawn natively                                                                                                                                                                                                                    | [guide](https://sdxc.dev/docs/macos-apis/settings), [pattern](#pattern-apply-a-setting-at-launch-and-on-change)           |
+| `shazam`        | `recognize` (the microphone, a `file` or `audio` bytes), `listen` (an async iterable of songs until its signal aborts), `addToLibrary`: songs from the Shazam catalog; both recognizers take a `signal`                                                                                                                                                                                                                                                      | [guide](https://sdxc.dev/docs/macos-apis/shazam), [pattern](#pattern-stamp-a-note-with-the-song-playing)                  |
+| `shell`         | `openExternal` and `openPath` (with `app` and `background`; apps and scripts only with `allowApps`), `appFor`, `showInFinder`, `trash`, `share`                                                                                                                                                                                                                                                                                                              | [guide](https://sdxc.dev/docs/macos-apis/shell), [pattern](#pattern-an-open-in-button-for-a-file)                         |
+| `sound`         | `play` (with `volume` and `signal`), `beep`, `names`: the alert sound, and system and bundled sounds by name                                                                                                                                                                                                                                                                                                                                                 | [guide](https://sdxc.dev/docs/macos-apis/sound), [pattern](#pattern-confirm-and-refuse-actions-with-sound)                |
+| `speech`        | `say` and `transcribe` (each with `signal`), `pause`, `resume`, `speaking`, `voices` (with the `default` one), `listen` for dictation from the microphone, and `speech` events with each word read (`transcribe` and `listen` need `permissions.speechRecognition`, `listen` also `permissions.microphone`)                                                                                                                                                  | [guide](https://sdxc.dev/docs/macos-apis/speech), [pattern](#pattern-dictate-into-a-note)                                 |
+| `spotlight`     | `createIndex` (`set`, `delete`, `replace`, `clear` per domain, with `expiresIn`) and `clear`: the app's records in Spotlight search                                                                                                                                                                                                                                                                                                                          | [guide](https://sdxc.dev/docs/macos-apis/spotlight), [pattern](#pattern-keep-spotlight-in-step-with-the-database)         |
+| `sqlite`        | `open(name)` binds `query`, `exec`, `batch` (one transaction), `begin`, `transaction`, `path`, `close` and `remove` to one database; `transaction(callback, { timeout, signal })` hands the callback `(tx, signal)`, commits a success and rolls back a failure, a throw or an abort; one-off `query`, `exec`, `batch`, `path`, `close`, `remove` and `list`; integers past 2^53 as `bigint`                                                                 | [guide](https://sdxc.dev/docs/macos-apis/sqlite), [pattern](#pattern-sql-transactions-that-roll-back-on-failure)          |
+| `ui`            | `vstack`, `hstack`, `zstack`, `text`, `image`, `spacer`, `divider`, `gauge`, `date` for the view trees a widget or a native Settings page shows, and `form`, `field`, `toggle`, `picker`, `button`, `setting` for a Settings page's inputs, as plain JSON nodes                                                                                                                                                                                              | [guide](https://sdxc.dev/docs/macos-apis/ui), [pattern](#pattern-a-native-settings-page-with-a-form)                      |
+| `updates`       | `check`, `install`: a signed update from `updateFeed`                                                                                                                                                                                                                                                                                                                                                                                                        | [guide](https://sdxc.dev/docs/macos-apis/updates), [pattern](#pattern-check-for-updates-and-install-from-a-button)        |
+| `vision`        | `detectText`, `detectBarcodes`, `detectFaces`, `classify`, `analyze` (several of them on one read of the image), `liftSubject` (the subject's PNG bytes and where it sits, or `null`): images as a `Uint8Array` or a file path, every call with a `signal`                                                                                                                                                                                                   | [guide](https://sdxc.dev/docs/macos-apis/vision), [pattern](#pattern-turn-a-photo-into-a-note)                            |
+| `weather`       | `current` (with alerts), `forecast` (`by` day, hour or minute over an `in` duration), `attribution`: WeatherKit in metric or imperial units (the Mac's by default), each with a `signal` and the attribution Apple requires                                                                                                                                                                                                                                  | [guide](https://sdxc.dev/docs/macos-apis/weather), [pattern](#pattern-stamp-a-note-with-the-weather)                      |
+| `widgets`       | `define`, `view`, `set`, `get`, `delete`, `placed`: a catalog of widgets, what each shows, and the sizes placed                                                                                                                                                                                                                                                                                                                                              | [guide](https://sdxc.dev/docs/macos-apis/widgets), [pattern](#pattern-fill-a-widget-only-when-it-is-placed)               |
+| `windows`       | `open`, `get` and `current` answer an `AppWindow` (string `id`; `list` answers every one) with `info`, `navigate`, `reload`, `focus`, `close`, `setTitle`, `bounds`, `setBounds`, `center`, `setMinimized`, `setFullScreen`, `setAlwaysOnTop`, `setEdited`, `setFile`, `tabs`, `mergeAllWindows`, `find`, `print`, `printToPDF` and `on`                                                                                                                     | [guide](https://sdxc.dev/docs/macos-apis/windows), [pattern](#pattern-one-window-per-record)                              |
 
 #### Cancelling A Call
 
@@ -414,6 +422,15 @@ Stubs for the `sqlite` module over fresh in-memory `node:sqlite` databases, one 
 ### `node:async_hooks` in the server bundle
 
 What `node:async_hooks` and `async_hooks` resolve to in the server bundle: `AsyncLocalStorage` with `run(store, fn, ...args)`, `getStore()`, `enterWith(store)`, `exit(fn, ...args)`, `disable()`, the `defaultValue` and `name` options, and the static `bind(fn)` and `snapshot()`; `AsyncResource` with `runInAsyncScope()`, `bind()`, static `bind()`, `asyncId()` and `emitDestroy()`; and `executionAsyncId()`, `triggerAsyncId()`, `executionAsyncResource()` and a `createHook()` whose callbacks never run. See [Pattern: Request Context With AsyncLocalStorage](#pattern-request-context-with-asynclocalstorage).
+
+## The Loopback Server
+
+Every page loads from `http://127.0.0.1:<port>/`, a server the Swift host runs, so WebKit treats the app as a real origin: it follows redirects, stores cookies (those with an expiry across launches), and fires the Navigation API events Remix's client navigation needs. Nothing about it is a route or a setting the app writes; this is what an app can count on:
+
+- **The port is stable.** It is derived from the bundle identifier, in the range 49152–65535, so cookies and page storage, both keyed by origin, survive a relaunch. `server: { port }` in the config names one to try first. When the port is taken, the app falls back to another one for that launch, and the pages start on a fresh origin without the earlier cookies and storage.
+- **Only the app's windows can use it.** The host opens each window through `/__desktop/session`, which trades a one-time token for an `HttpOnly`, `SameSite=Strict` cookie holding a secret made at launch. A request without that cookie, with a `Host` other than `127.0.0.1:<port>`, or changing state from another site's `Origin` gets `403`, so other processes and websites in the user's browser reach nothing. The router never sees that cookie.
+- **The server shares the pages' origin.** The hidden view runs on the same `http://127.0.0.1:<port>`, loading its bundle from `/__desktop/server/`, a path the host answers from the app bundle and never hands to the router. Its `localStorage` and IndexedDB are the pages' own, so a value a page writes is there when the router renders the next request, and `storage` events reach both sides. The bundle's `fetch("/path")` reaches its own router through the loopback server; a request to another origin goes through URLSession instead.
+- **Links leave the app by origin.** A link to the app's origin stays in the window; any other `http:`, `https:`, `mailto:` or custom-scheme link opens in the app macOS assigns to it.
 
 ## Command line
 
@@ -558,7 +575,7 @@ router.get(routes.settingsAccount, () =>
 
 ## Pattern: Context Menus On Records
 
-Mark an element with the menu's name and the record it stands for; a command chosen from that menu reaches the server with the nearest `data-mac-context` value.
+Mark an element with the menu's name and the record it stands for, as JSON; a command chosen from that menu reaches the server with the nearest `data-mac-context` value as JSON text.
 
 ```typescript
 import { defineApp } from "@sdxc/desktop/config";
@@ -574,7 +591,7 @@ export default defineApp({
 ```
 
 ```tsx
-<li data-mac-context-menu="note" data-mac-context={String(note.id)}>
+<li data-mac-context-menu="note" data-mac-context={JSON.stringify(note.id)}>
 	{note.body}
 </li>
 ```
@@ -582,15 +599,18 @@ export default defineApp({
 ```typescript
 import { on } from "@sdxc/desktop/macos";
 import * as clipboard from "@sdxc/desktop/macos/clipboard";
+import { isFailure, wrap } from "@sdxc/result";
 
 on("command", async ({ command, source, context }) => {
 	if (source !== "context-menu" || context === undefined) return;
-	if (command === "copy-note") await clipboard.writeText(await noteBody(context));
-	if (command === "delete-note") await deleteNote(context);
+	let id = wrap(() => JSON.parse(context));
+	if (isFailure(id) || typeof id.data !== "number") return;
+	if (command === "copy-note") await clipboard.writeText(await noteBody(id.data));
+	if (command === "delete-note") await deleteNote(id.data);
 });
 ```
 
-`menu.popup("note", { x, y })` opens the same menu from code and answers the chosen command instead of sending an event.
+A runner from `menu.createCommands()` checks the context with a schema per command instead (see [Pattern: Commands With Typed Context](#pattern-commands-with-typed-context)), and its `popup({ name: "note", x, y, context })` opens the same menu from code and runs the chosen command with that context.
 
 ## Pattern: A Window With A Hidden Title Bar
 
@@ -694,15 +714,6 @@ let cookies = response.headers.getSetCookie();
 - Failures reject with a `TypeError`, as `fetch()` does, whose `cause` is a `NativeError` with code `redirect`, `timeout`, `offline`, `tls` or `failed`, before or after the head.
 
 Page code keeps the browser's CORS; it reaches a server without CORS headers through one of the app's routes. `defineApp({ server: { nativeFetch: false } })` leaves the server view's `fetch()` as WebKit's. Requests use the system proxy and TLS settings, and App Transport Security still refuses plain `http://` except to local hosts. URLSession holds back a `text/plain` body sent without `X-Content-Type-Options: nosniff` until 512 bytes arrive, to sniff its type; other types stream from the first byte.
-
-## Pattern: The Loopback Server
-
-Every page loads from `http://127.0.0.1:<port>/`, a server the Swift host runs, so WebKit treats the app as a real origin: it follows redirects, stores cookies (those with an expiry across launches), and fires the Navigation API events Remix's client navigation needs. Nothing about it is a route or a setting the app writes; this is what an app can count on:
-
-- **The port is stable.** It is derived from the bundle identifier, in the range 49152–65535, so cookies and page storage, both keyed by origin, survive a relaunch. `server: { port }` in the config names one to try first. When the port is taken, the app falls back to another one for that launch, and the pages start on a fresh origin without the earlier cookies and storage.
-- **Only the app's windows can use it.** The host opens each window through `/__desktop/session`, which trades a one-time token for an `HttpOnly`, `SameSite=Strict` cookie holding a secret made at launch. A request without that cookie, with a `Host` other than `127.0.0.1:<port>`, or changing state from another site's `Origin` gets `403`, so other processes and websites in the user's browser reach nothing. The router never sees that cookie.
-- **The server shares the pages' origin.** The hidden view runs on the same `http://127.0.0.1:<port>`, loading its bundle from `/__desktop/server/`, a path the host answers from the app bundle and never hands to the router. Its `localStorage` and IndexedDB are the pages' own, so a value a page writes is there when the router renders the next request, and `storage` events reach both sides. The bundle's `fetch("/path")` reaches its own router through the loopback server; a request to another origin goes through URLSession instead.
-- **Links leave the app by origin.** A link to the app's origin stays in the window; any other `http:`, `https:`, `mailto:` or custom-scheme link opens in the app macOS assigns to it.
 
 ## Pattern: Notifications With Actions And Replies
 
@@ -831,37 +842,6 @@ await intents.createIntents(intentset).map(intentset.addNote, addNote).listen({ 
 
 A handler's answer replaces the selection or becomes Siri's reply; a failed `Result` reports the failure instead. Its `signal` aborts at the host's deadline or when the runner stops listening, and `middleware` on the handler or the runner publishes context the handler reads with `get`. A service's `selection` holds the `text`, `urls` or `files` its `sendTypes` asked for. Parameter types are `string`, `number`, `integer`, `boolean` and `date` (an ISO 8601 string), and an `optional` one is `null` when left empty. A runner's `invoke()` runs one entry in a test. macOS lists services and actions once a signed build has run from `/Applications`.
 
-## Pattern: Handoff And Spotlight
-
-```typescript
-import { defineApp } from "@sdxc/desktop/config";
-
-export default defineApp({
-	name: "Notes",
-	identifier: "com.example.notes",
-	activities: ["com.example.notes.note"],
-});
-```
-
-```typescript
-import { on } from "@sdxc/desktop/macos";
-import * as handoff from "@sdxc/desktop/macos/handoff";
-import * as spotlight from "@sdxc/desktop/macos/spotlight";
-
-const NOTES = handoff.createActivity({ type: "com.example.notes.note", search: true });
-const SEARCH = spotlight.createIndex({ domain: "notes" });
-
-await NOTES.set({ title: note.title, path: `/notes/${note.id}` }, { signal });
-
-await SEARCH.set([{ id: String(note.id), title: note.title, path: `/notes/${note.id}` }]);
-
-on("continue", (detail) => {
-	if (detail.source === "spotlight") markOpened(detail.id);
-});
-```
-
-`set` advertises what the calling page's window shows (pass `window` to name another) until its `signal` aborts, a later `set` replaces it, or `NOTES.clear()` ends it. A Spotlight index answers one domain: `set` adds records, replacing those with the same ids, `replace` swaps the whole domain in one batch, and `delete(ids)` and `clear()` remove them; records stay across launches unless the index has an `expiresIn`. Continuing either opens its `path` in the active window before `continue` arrives.
-
 ## Pattern: Store Data In SQLite
 
 The server reads no files, so migrations ship in the bundle as plain SQL. `db.transaction()` applies a multi-step change whole or not at all; inside it, query through the scope's `tx`, since a call through `db` waits for the scope to end.
@@ -903,7 +883,7 @@ let tail = await process.spawn("/usr/bin/tail", ["-f", "/tmp/build.log"], { sign
 if (isSuccess(tail)) for await (let chunk of tail.data.stdout) append(chunk);
 ```
 
-`async_hooks` resolves to a working `AsyncLocalStorage` and `AsyncResource` (see [Pattern: Request Context With AsyncLocalStorage](#pattern-request-context-with-asynclocalstorage)). `process.env` holds only what the build defined; read the launch environment with `env.get()`. A sandboxed build runs only executables it ships inside its bundle (sign each with the `com.apple.security.inherit` entitlement); `process.run` answers `unsupported` for anything else, and `os.info().sandboxed` tells which build is running. Pass `{ signal }`, such as `ctx.request.signal`, to `run` or `spawn`: aborting stops the process (`SIGTERM`, then `SIGKILL` two seconds later), and a call still waiting fails with `aborted`. The signal works on every macOS the app runs on, 14.0 included.
+`async_hooks` resolves to a working `AsyncLocalStorage` and `AsyncResource` (see [Pattern: Request Context With AsyncLocalStorage](#pattern-request-context-with-asynclocalstorage)). `process.env` holds only what the build defined; read the launch environment with `env.get()`. A sandboxed build runs only executables it ships inside its bundle (sign each with the `com.apple.security.inherit` entitlement); `process.run` answers `unsupported` for anything else, and `app.info()` answers `sandboxed` to tell which build is running. Pass `{ signal }`, such as `ctx.request.signal`, to `run` or `spawn`: aborting stops the process (`SIGTERM`, then `SIGKILL` two seconds later), and a call still waiting fails with `aborted`. The signal works on every macOS the app runs on, 14.0 included.
 
 ## Pattern: Running The Server In Bun
 
@@ -939,12 +919,13 @@ What changes:
 `node:async_hooks` in the server bundle is a runtime `build` ships, so middleware that keeps per-request state in `AsyncLocalStorage` (`remix/async-context-middleware`, a request logger, a tracing span) works as on Node: the store follows every `await`, `.then()`, timer, event listener and `for await` loop the request starts, and concurrent requests never see each other's.
 
 ```typescript
+import { generateUUID } from "@sdxc/uuid/v4";
 import { AsyncLocalStorage } from "node:async_hooks";
 
 let requests = new AsyncLocalStorage<{ id: string }>();
 
 let router = createRouter({
-	middleware: [(ctx, next) => requests.run({ id: crypto.randomUUID() }, next)],
+	middleware: [(ctx, next) => requests.run({ id: generateUUID() }, next)],
 });
 
 export function requestId(): string | undefined {
@@ -954,82 +935,1325 @@ export function requestId(): string | undefined {
 
 WebKit resumes an `await` without running any code of the app's, so `build` rewrites each `await`, each `yield` of an async generator and each `for await` in the bundle, its npm dependencies included, to restore the store as the function resumes. That costs about 0.1 µs per `await` (an `await` in a tight loop takes about 4× as long) and one extra microtask per `await`. `defineApp({ server: { asyncContext: false } })` skips the rewrite; a store then holds only during synchronous code. The Bun runtime uses Bun's own `AsyncLocalStorage`.
 
-## Pattern: Music, Recognition, Now Playing And Weather
+## Pattern: Stream An On-Device Summary To The Page
 
-```typescript
-import { on } from "@sdxc/desktop/macos";
-import * as music from "@sdxc/desktop/macos/music";
-import * as nowPlaying from "@sdxc/desktop/macos/now-playing";
-import * as shazam from "@sdxc/desktop/macos/shazam";
-import * as weather from "@sdxc/desktop/macos/weather";
-import { isSuccess } from "@sdxc/result";
-
-let heard = await shazam.recognize({ seconds: 10, signal: request.signal });
-if (isSuccess(heard) && heard.data?.appleMusicID) {
-	await music.player.play([{ kind: "song", id: heard.data.appleMusicID }]);
-}
-
-await nowPlaying.set({ title: "Reading: Groceries", artist: "Notes", rate: 1 });
-await nowPlaying.enableCommands(["toggle", "seek"]);
-on("media-command", ({ command }) => {
-	if (command === "toggle") toggleReading();
-});
-
-let today = await weather.current({ latitude: 41.39, longitude: 2.17 });
-let hours = await weather.forecast({
-	latitude: 41.39,
-	longitude: 2.17,
-	by: "hour",
-	in: "12 hours",
-});
-```
-
-`nowPlaying` needs nothing declared. The others need `capabilities` and `build --profile`. Show `attribution.combinedMarkLightURL` (or the dark mark) linked to `attribution.legalPageURL` wherever WeatherKit data appears, as Apple's terms require; a weather alert links to its `detailsURL`.
-
-## Pattern: Maps, On-Device AI And Vision
+Check that Apple's model can answer, then stream its summary as the response body; a closed page aborts the request's signal and stops the model.
 
 ```typescript
 import * as ai from "@sdxc/desktop/macos/ai";
-import * as language from "@sdxc/desktop/macos/language";
-import * as maps from "@sdxc/desktop/macos/maps";
-import * as speech from "@sdxc/desktop/macos/speech";
-import * as vision from "@sdxc/desktop/macos/vision";
-import { isSuccess } from "@sdxc/result";
+import { isFailure } from "@sdxc/result";
+import { createAction } from "remix/router";
 
-let map = await maps.snapshot({
-	center: note.place,
-	radius: 500,
-	markers: [{ ...note.place, title: note.title }],
+import routes from "~/routes/web";
+
+export default createAction(routes.notes.summary, async (ctx) => {
+	let ready = await ai.available();
+	if (isFailure(ready)) return new Response(ready.error.code, { status: 503 });
+	let body = String((await ctx.request.formData()).get("body") ?? "");
+	let summary = await ai.stream(`Summarize this note in two sentences:\n${body}`, {
+		instructions: "You summarize notes plainly.",
+		signal: ctx.request.signal,
+	});
+	if (isFailure(summary)) return new Response(summary.error.code, { status: 503 });
+	return new Response(summary.data.pipeThrough(new TextEncoderStream()), {
+		headers: { "content-type": "text/plain; charset=utf-8" },
+	});
 });
-
-let summary = await ai.stream(`Summarize this note in one sentence:\n${note.body}`, {
-	signal: request.signal,
-});
-if (isSuccess(summary)) return new Response(summary.data.pipeThrough(new TextEncoderStream()));
-
-let text = await vision.detectText(droppedImage, { signal: request.signal });
-let detected = await language.detect(note.body);
-let english = await language.translate(note.body, { to: "en" });
-let memo = await speech.transcribe(recording.path);
 ```
 
-`maps.attach()` lays a live, interactive Apple map over an element from a page island, with no token or quota. The map follows the element as it moves, resizes and scrolls inside its containers, and goes away when the signal aborts or the page loads another document. `set()` changes what it shows, and pin taps and region changes reach the element as bubbling `map:select` and `map:region` events:
+## Pattern: Open At Login With An Approval Fallback
 
-```tsx
-let attach = ref((node, signal) => {
-	void maps.attach(node, {
-		markers: places.map((place, index) => ({ ...place, id: String(index) })),
-		routes: route ? [route] : [],
+macOS may hold a new login item until the user allows it, so open System Settings only when the answer says approval is pending.
+
+```typescript
+import * as app from "@sdxc/desktop/macos/app";
+import { isFailure } from "@sdxc/result";
+import { createAction } from "remix/router";
+
+import routes from "./routes.js";
+
+export default createAction(routes.loginItem, async (ctx) => {
+	let enabled = (await ctx.request.formData()).get("enabled") === "on";
+	let set = await app.openAtLogin.set(enabled);
+	if (isFailure(set)) return new Response(set.error.message, { status: 500 });
+	if (set.data.status === "requires-approval") {
+		let opened = await app.openAtLogin.openSettings();
+		if (isFailure(opened)) return new Response(opened.error.message, { status: 500 });
+	}
+	return Response.json({
+		checked: set.data.status === "enabled",
+		pending: set.data.status === "requires-approval",
+	});
+});
+```
+
+## Pattern: A Voice Memo That Becomes A Note
+
+Record with a time limit, stop when the user is done, and turn the file into text with `speech.transcribe`. Recording needs `permissions.microphone` in the config.
+
+```typescript
+import type { ActiveRecording } from "@sdxc/desktop/macos/audio";
+
+import * as audio from "@sdxc/desktop/macos/audio";
+import * as files from "@sdxc/desktop/macos/files";
+import * as speech from "@sdxc/desktop/macos/speech";
+import { isFailure } from "@sdxc/result";
+
+async function startMemo() {
+	return audio.record({ maxDuration: "2 minutes", levels: true });
+}
+
+async function finishMemo(memo: ActiveRecording, signal: AbortSignal): Promise<string | null> {
+	let ended = await memo.stop();
+	if (isFailure(ended)) return null;
+	let transcript = await speech.transcribe(ended.data.path, { signal });
+	await files.file(ended.data.path).delete();
+	return isFailure(transcript) ? null : transcript.data.text;
+}
+```
+
+## Pattern: Locking Private Data When Touch ID Enrollment Changes
+
+`auth.hasChanged()` answers whether the enrolled fingers or face changed since the last passed check, so at launch the app can forget every pass and drop what the old check unlocked.
+
+```typescript
+import * as auth from "@sdxc/desktop/macos/auth";
+import * as keychain from "@sdxc/desktop/macos/keychain";
+import { isFailure } from "@sdxc/result";
+
+const VAULT = keychain.createStorage({ service: "com.example.notes.vault" });
+
+export async function checkEnrollment(): Promise<"unchanged" | "reset"> {
+	let changed = await auth.hasChanged();
+	if (isFailure(changed) || !changed.data) return "unchanged";
+	await auth.forget();
+	await VAULT.clear();
+	return "reset";
+}
+
+export async function exportVault(request: Request): Promise<Response> {
+	let verified = await auth.verify("export your private notes", {
+		password: true,
+		scope: "vault",
+		maxAge: 5 * 60_000,
+		signal: request.signal,
+	});
+	if (isFailure(verified)) return new Response(verified.error.code, { status: 401 });
+	return Response.json(await VAULT.keys());
+}
+```
+
+## Pattern: Reading A Heart Rate Monitor
+
+Ask for Bluetooth first, since every call fails with `prompt` until the user decides, then scan for the Heart Rate service, connect, and subscribe to its measurement characteristic until the signal aborts.
+
+```typescript
+import * as bluetooth from "@sdxc/desktop/macos/bluetooth";
+import * as permissions from "@sdxc/desktop/macos/permissions";
+import { isFailure } from "@sdxc/result";
+
+export async function followHeartRate(signal: AbortSignal, onBeat: (bpm: number) => void) {
+	let asked = await permissions.request("bluetooth");
+	if (isFailure(asked) || asked.data !== "granted") return "denied";
+	let nearby = await bluetooth.scan({ services: ["180D"], duration: "3 seconds", signal });
+	if (isFailure(nearby)) return nearby.error.code;
+	let [monitor] = nearby.data.filter((device) => device.connectable);
+	if (monitor === undefined) return "not-found";
+	let device = await bluetooth.connect(monitor.id, { signal });
+	if (isFailure(device)) return device.error.code;
+	let values = await device.data.subscribe("180D", "2A37", { signal });
+	if (isFailure(values)) return values.error.code;
+	for await (let value of values.data) {
+		let wide = ((value[0] ?? 0) & 0x01) === 1;
+		onBeat(wide ? (value[1] ?? 0) | ((value[2] ?? 0) << 8) : (value[1] ?? 0));
+	}
+	return null;
+}
+```
+
+## Pattern: Today's Agenda Across Every Calendar
+
+`events(id).list()` reads one calendar's events in a range, with `start` and `end` as `Date`s; read every event calendar in parallel and merge them, earliest first.
+
+```typescript
+import type { CalendarEvent } from "@sdxc/desktop/macos/calendar";
+
+import * as calendar from "@sdxc/desktop/macos/calendar";
+import { isFailure, isSuccess } from "@sdxc/result";
+
+export async function agenda(day: Date, signal: AbortSignal): Promise<CalendarEvent[]> {
+	let from = new Date(day);
+	from.setHours(0, 0, 0, 0);
+	let to = new Date(from);
+	to.setDate(to.getDate() + 1);
+	let calendars = await calendar.list({ type: "events" });
+	if (isFailure(calendars)) return [];
+	let lists = await Promise.all(
+		calendars.data.map((info) => calendar.events(info.id).list({ from, to, signal })),
+	);
+	return lists
+		.flatMap((list) => (isSuccess(list) ? list.data : []))
+		.sort((a, b) => a.start.getTime() - b.start.getTime());
+}
+
+export async function remindTomorrow(title: string) {
+	let due = new Date();
+	due.setDate(due.getDate() + 1);
+	due.setHours(9, 0, 0, 0);
+	return calendar.reminders().add({ title, due, alert: 0 });
+}
+```
+
+## Pattern: Copying In Every Format At Once
+
+Put rich HTML and plain text on the clipboard as one copy, so each app pastes the richest format it understands, and check what a paste would bring without reading it.
+
+```typescript
+import * as clipboard from "@sdxc/desktop/macos/clipboard";
+import { isFailure } from "@sdxc/result";
+
+async function copyNote(title: string, html: string, text: string) {
+	return clipboard.write({ text: `${title}\n\n${text}`, html: `<h1>${title}</h1>${html}` });
+}
+
+async function pasteNote(): Promise<string | null> {
+	let formats = await clipboard.formats();
+	if (isFailure(formats) || !formats.data.includes("text")) return null;
+	let text = await clipboard.readText();
+	return isFailure(text) ? null : text.data;
+}
+```
+
+## Pattern: Mentioning A Contact In A Note
+
+`contacts.select()` shows the system picker on the user's window and answers the contact they pick, or `null` when they close it; `list({ ids })` reads the mentioned people back later, in order, skipping deleted ones.
+
+```typescript
+import * as contacts from "@sdxc/desktop/macos/contacts";
+import { isFailure } from "@sdxc/result";
+
+router.post(routes.noteMention, async ({ params, request }) => {
+	let picked = await contacts.select({ fields: ["name"], signal: request.signal });
+	if (isFailure(picked)) return new Response(picked.error.code, { status: 409 });
+	if (picked.data === null) return new Response(null, { status: 204 });
+	await notes.addMention(params.id, picked.data.id);
+	return new Response(null, { status: 204 });
+});
+
+router.get(routes.noteMentions, async ({ params }) => {
+	let ids = await notes.mentions(params.id);
+	let people = await contacts.list({ ids, fields: ["name", "image"] });
+	if (isFailure(people)) return Response.json([]);
+	return Response.json(people.data);
+});
+```
+
+## Pattern: Sending Crash Reports To Your Own Service
+
+Every saved report arrives as a `crash` event on each launch until `clear()` removes it, so clear a report only once the service accepted it and a failed send retries next launch; `trackRoute()` and `setMetadata()` make each report name the page and the user.
+
+```typescript
+import type { CrashReport } from "@sdxc/desktop/macos/crashes";
+
+import { on } from "@sdxc/desktop/macos";
+import * as crashes from "@sdxc/desktop/macos/crashes";
+import { isSuccess, wrap } from "@sdxc/result";
+import { createRouter } from "remix/router";
+
+async function send(report: CrashReport): Promise<boolean> {
+	let sent = await wrap(() =>
+		fetch("https://crashes.example.com/api/reports", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(report),
+		}),
+	);
+	return isSuccess(sent) && sent.data.ok;
+}
+
+on("crash", async (event) => {
+	if (event.kind !== "report") return;
+	if (await send(event.report)) await crashes.clear([event.report.id]);
+});
+
+let router = createRouter({ middleware: [crashes.trackRoute()] });
+await crashes.setMetadata({ user: { id: "42" } });
+```
+
+## Pattern: Save Or Discard Before Closing
+
+Ask before throwing away unsaved work: Return saves, Escape keeps the document open, and a third button discards. A cancelled save panel answers `null`, so it needs no error branch.
+
+```typescript
+import * as dialogs from "@sdxc/desktop/macos/dialogs";
+import * as files from "@sdxc/desktop/macos/files";
+import { isFailure, isSuccess } from "@sdxc/result";
+
+async function closeDraft(draft: { title: string; body: string }, signal: AbortSignal) {
+	let answer = await dialogs.alert({
+		message: `Do you want to save the changes you made to "${draft.title}"?`,
+		buttons: ["Save", "Cancel", "Don't Save"],
+		cancel: "Cancel",
 		signal,
 	});
+	if (isFailure(answer) || answer.data.button === "Cancel") return false;
+	if (answer.data.button === "Don't Save") return true;
+	let path = await dialogs.save({ suggestedName: `${draft.title}.md`, types: ["md"], signal });
+	if (isFailure(path) || path.data === null) return false;
+	return isSuccess(await files.write(path.data, draft.body));
+}
+```
+
+## Pattern: Progress And A Badge On The Dock
+
+Draw an import's progress over the Dock icon, show the new count when it ends, and bounce once if the person is in another app; the request's signal stops the bounce.
+
+```typescript
+import * as dock from "@sdxc/desktop/macos/dock";
+import { createAction } from "remix/router";
+
+import routes from "~/routes/web";
+
+export default createAction(routes.import, async (ctx) => {
+	let lines = String((await ctx.request.formData()).get("text")).split("\n");
+	for (let [index, line] of lines.entries()) {
+		if (ctx.request.signal.aborted) break;
+		await ctx.notes.create(line);
+		await dock.setProgress((index + 1) / lines.length);
+	}
+	await dock.setProgress(null);
+	await dock.setBadge(await ctx.notes.countUnread());
+	await dock.bounce({ signal: ctx.request.signal });
+	return Response.redirect(new URL("/", ctx.request.url), 303);
+});
+```
+
+## Pattern: A Typed Config From The Launch Environment
+
+Check the launch environment against a schema once, then read every value synchronously and typed; a rejected environment fails with `invalid`.
+
+```typescript
+import type { NativeError } from "@sdxc/desktop/macos";
+import type { Env } from "@sdxc/desktop/macos/env";
+import type { Result } from "@sdxc/result";
+import type { InferOutput } from "remix/data-schema";
+
+import * as env from "@sdxc/desktop/macos/env";
+import * as s from "remix/data-schema";
+import * as coerce from "remix/data-schema/coerce";
+
+const ConfigSchema = s.object({
+	NOTES_API_URL: s.defaulted(s.string(), "https://api.example.com"),
+	NOTES_SYNC_SECONDS: s.defaulted(coerce.number(), 300),
+});
+
+export type Config = Env<InferOutput<typeof ConfigSchema>>;
+
+export async function loadConfig(): Promise<Result<Config, NativeError>> {
+	return env.parse(ConfigSchema);
+}
+
+export function syncInterval(config: Config): number {
+	return config.get("NOTES_SYNC_SECONDS") * 1000;
+}
+```
+
+## Pattern: Keep A Search Index In Step With A Folder
+
+Index every note once, then follow the folder until the signal aborts. A file that is gone by the time it is read leaves the index.
+
+```typescript
+import * as files from "@sdxc/desktop/macos/files";
+import { isFailure, isSuccess } from "@sdxc/result";
+
+async function indexVault(index: Map<string, string>, signal: AbortSignal) {
+	let vault = files.dir("~/Documents/Vault");
+	let notes = await vault.glob("**/*.md");
+	if (isFailure(notes)) return;
+	for await (let path of notes.data) await indexFile(index, path);
+	let changes = await vault.watch({ recursive: true, signal });
+	if (isFailure(changes)) return;
+	for await (let change of changes.data) {
+		if (change.kind === "file" && change.path.endsWith(".md")) await indexFile(index, change.path);
+	}
+}
+
+async function indexFile(index: Map<string, string>, path: string) {
+	let text = await files.file(path).text();
+	if (isSuccess(text)) index.set(path, text.data);
+	else if (text.error.code === "not-found") index.delete(path);
+}
+```
+
+## Pattern: Hand Off The Page A Window Shows
+
+An island advertises its note while the window is key; its `handle.signal` ends the offer once the page moves on. The type must be listed in the config's `activities`.
+
+```tsx
+import type { EntryComponent } from "remix/component";
+
+import * as handoff from "@sdxc/desktop/macos/handoff";
+import { clientEntry } from "remix/component";
+
+const NOTES = handoff.createActivity({ type: "com.example.notes.note", search: true });
+
+export const NoteActivity: EntryComponent<{ title: string; path: string; shareURL: string }> =
+	clientEntry("~/resources/components/note-activity#NoteActivity", function NoteActivity(handle) {
+		handle.queueTask(async () => {
+			let { title, path, shareURL } = handle.props;
+			await NOTES.set({ title, path, url: shareURL }, { signal: handle.signal });
+		});
+		return () => <span hidden />;
+	});
+```
+
+## Pattern: Rebind A Hotkey From A Setting
+
+Keep the person's combination in a text setting, bind it at launch, and rebind it whenever the setting changes; a taken combination leaves the old one bound.
+
+```typescript
+import { on } from "@sdxc/desktop/macos";
+import * as hotkeys from "@sdxc/desktop/macos/hotkeys";
+import * as settings from "@sdxc/desktop/macos/settings";
+import { isFailure, isSuccess } from "@sdxc/result";
+
+function shortcutOf(text: string) {
+	let parsed = hotkeys.parse(text);
+	return isSuccess(parsed) ? parsed.data : undefined;
+}
+
+let stored = await settings.get("general.quickNote");
+let picked = isSuccess(stored) ? shortcutOf(String(stored.data)) : undefined;
+await hotkeyRunner.listen({ signal, bindings: { quickNote: picked } });
+
+on(
+	"setting",
+	async (event) => {
+		if (event.key !== "general.quickNote") return;
+		let shortcut = shortcutOf(String(event.value));
+		let bound = shortcut
+			? await hotkeys.bind(hotkeyset.quickNote, shortcut)
+			: await hotkeys.unbind(hotkeyset.quickNote);
+		if (isFailure(bound)) reportError(bound.error);
+	},
+	{ signal },
+);
+```
+
+## Pattern: An Intent Siri Answers
+
+An intent with `phrases` becomes an App Shortcut; its handler's text is what Siri says, and a failed `Result` is the error it reads.
+
+```typescript
+import * as intents from "@sdxc/desktop/macos/intents";
+import { failure } from "@sdxc/result";
+
+export const intentset = intents.define({
+	addNote: {
+		title: "Add Note",
+		parameters: { text: { title: "Text", type: "string" } },
+		phrases: ["Add a note in {app}"],
+		symbol: "note.text.badge.plus",
+	},
+});
+
+let addNote = intents.createIntent(intentset.addNote, async ({ params, signal }) => {
+	let text = params.text.trim();
+	if (text === "") return failure(new Error("The note is empty."));
+	await saveNote(text, { signal });
+	return "Added the note.";
+});
+
+export const intentRunner = intents.createIntents(intentset).map(intentset.addNote, addNote);
+
+intentRunner.listen({ signal });
+
+let outcome = await intentRunner.invoke(intentset.addNote, { text: "Milk" });
+```
+
+## Pattern: A Typed Session In The Keychain
+
+A `schema` per key stores each value as JSON and checks it on every write and read, so a session token survives relaunches and a malformed value answers `invalid` instead of reaching the app.
+
+```typescript
+import * as keychain from "@sdxc/desktop/macos/keychain";
+import { isFailure } from "@sdxc/result";
+import * as s from "remix/data-schema";
+
+const SESSIONS = keychain.createStorage({
+	label: "Notes session",
+	schema: { session: s.object({ token: s.string(), expires: s.number() }) },
+});
+
+export async function currentSession() {
+	let session = await SESSIONS.get("session");
+	if (isFailure(session) || session.data === null) return null;
+	if (session.data.expires < Date.now()) {
+		await SESSIONS.delete("session");
+		return null;
+	}
+	return session.data;
+}
+
+export async function saveSession(token: string) {
+	return SESSIONS.set("session", { token, expires: Date.now() + 3_600_000 });
+}
+```
+
+## Pattern: Translate A Note Into The User's Language
+
+Detect the note's language, and translate it into the user's first preferred language only when they differ and the pair is downloaded.
+
+```typescript
+import * as language from "@sdxc/desktop/macos/language";
+import { isFailure } from "@sdxc/result";
+
+export async function readInMyLanguage(body: string, signal: AbortSignal): Promise<string> {
+	let preferred = await language.preferredLanguages();
+	let mine = isFailure(preferred) ? "en" : (preferred.data[0]?.split("-")[0] ?? "en");
+	let guesses = await language.detect(body, { limit: 1 });
+	let source = isFailure(guesses) ? undefined : guesses.data[0]?.language;
+	if (source === undefined || source.startsWith(mine)) return body;
+	let translator = language.createTranslator({ from: source, to: mine });
+	let availability = await translator.availability();
+	if (isFailure(availability) || availability.data !== "available") return body;
+	let translated = await translator.translate(body, { signal });
+	return isFailure(translated) ? body : translated.data.text;
+}
+```
+
+## Pattern: Streaming The Mac's Position To A Page
+
+`location.watch()` answers an async iterable of positions; pass the request's signal so the watch ends when the page goes away, and wrap the loop, which throws `denied` when the user turns location off mid-watch.
+
+```typescript
+import * as location from "@sdxc/desktop/macos/location";
+import { isFailure, wrap } from "@sdxc/result";
+
+router.get(routes.locationEvents, async ({ request }) => {
+	let positions = await location.watch({
+		accuracy: "medium",
+		distance: 500,
+		signal: request.signal,
+	});
+	if (isFailure(positions)) return new Response(positions.error.code, { status: 409 });
+	let stream = positions.data;
+	let encoder = new TextEncoder();
+	let body = new ReadableStream<Uint8Array>({
+		async start(controller) {
+			await wrap(async () => {
+				for await (let { latitude, longitude } of stream) {
+					let data = JSON.stringify({ latitude, longitude });
+					controller.enqueue(encoder.encode(`data: ${data}\n\n`));
+				}
+			});
+			controller.close();
+		},
+	});
+	return new Response(body, { headers: { "Content-Type": "text/event-stream" } });
+});
+```
+
+## Pattern: Pin Addresses On A Live Map
+
+The server geocodes each address; a page island lays a live Apple map over an element and pins them, and the map goes away when the island's signal aborts.
+
+```tsx
+import * as maps from "@sdxc/desktop/macos/maps";
+import { isSuccess } from "@sdxc/result";
+import { css, on, ref } from "remix/component";
+
+export async function placesFor(addresses: string[], signal: AbortSignal) {
+	let found = await Promise.all(addresses.map((address) => maps.geocode(address, { signal })));
+	return found.flatMap((places, index) => {
+		let place = isSuccess(places) ? places.data[0] : undefined;
+		return place === undefined ? [] : [{ ...place, id: String(index), title: addresses[index] }];
+	});
+}
+
+let attach = ref((node, signal) => {
+	void maps.attach(node, { markers: handle.props.places, signal });
 });
 
 <div mix={[attach, css({ height: "280px" }), on("map:select", (event) => select(event.id))]} />;
 ```
 
-The map draws above the page, so it hides while an open dialog or popover outside it overlaps the element, and while a modal dialog is open. It trails the page by a frame while scrolling, which reads best in a fixed pane. `interactive: false` keeps pin taps and leaves the scroll wheel to the page.
+## Pattern: Commands With Typed Context
 
-`maps`, `vision`, `language`, `pdf` and `ml` need nothing declared. `ai` and `language.translate` answer `unsupported` below macOS 26; check `ai.available()` before offering an AI feature (it fails with `unavailable` while Apple Intelligence is off and `not-ready` while the model downloads), and `language.translationStatus()` before offering a translation, since its languages must be downloaded in System Settings first. `audio.record` needs `permissions.microphone`, `speech.transcribe` needs `permissions.speechRecognition`, and `speech.listen` needs both.
+Declare each command once with a schema for the record it acts on, bind a handler, and listen. A right-click inside `data-mac-context-menu="note"` runs the command with the nearest `data-mac-context` JSON, checked by the schema.
+
+```typescript
+import * as menu from "@sdxc/desktop/macos/menu";
+import { failure, success } from "@sdxc/result";
+import * as s from "remix/data-schema";
+
+export const commandset = menu.define({
+	pinNote: { label: "Pin Note", shortcut: "shift+cmd+p", context: s.string() },
+	deleteNote: { label: "Delete Note", context: s.string() },
+});
+
+let pinNote = menu.createCommand(commandset.pinNote, async ({ context }) => {
+	let pinned = await togglePin(context);
+	return menu.update(commandset.pinNote, { checked: pinned, label: pinned ? "Unpin Note" : null });
+});
+
+let deleteNote = menu.createCommand(commandset.deleteNote, async ({ context }) => {
+	return (await removeNote(context)) ? success(undefined) : failure(new Error("No such note."));
+});
+
+export const commandRunner = menu
+	.createCommands(commandset)
+	.map(commandset.pinNote, pinNote)
+	.map(commandset.deleteNote, deleteNote);
+
+await commandRunner.listen({ signal });
+```
+
+## Pattern: Suggest A Folder With A Core ML Classifier
+
+Load the classifier the app ships in its `--public` folder once, and answer its label only when the model is confident.
+
+```typescript
+import type { Model } from "@sdxc/desktop/macos/ml";
+
+import * as ml from "@sdxc/desktop/macos/ml";
+import { isFailure } from "@sdxc/result";
+
+const CLASSIFIER: { loading?: Promise<Model | null> } = {};
+
+function classifier(): Promise<Model | null> {
+	CLASSIFIER.loading ??= ml
+		.load("models/NoteFolder.mlmodelc")
+		.then((loaded) => (isFailure(loaded) ? null : loaded.data));
+	return CLASSIFIER.loading;
+}
+
+export async function suggestFolder(text: string, signal: AbortSignal): Promise<string | null> {
+	let model = await classifier();
+	if (model === null) return null;
+	let predicted = await model.predict<{ label: string; labelProbability: Record<string, number> }>(
+		{ text },
+		{ signal },
+	);
+	if (isFailure(predicted)) return null;
+	let { label, labelProbability } = predicted.data;
+	return (labelProbability[label] ?? 0) > 0.7 ? label : null;
+}
+```
+
+## Pattern: Play A Playlist And Follow The Player
+
+Search the catalog for a playlist, play it, and report each change of the app's player until the signal aborts. Declare `capabilities: ["musickit"]` and `permissions.appleMusic`.
+
+```typescript
+import * as music from "@sdxc/desktop/macos/music";
+import { isFailure } from "@sdxc/result";
+
+export async function playFocus(onChange: (label: string) => void, signal: AbortSignal) {
+	let found = await music.search("deep focus", { kinds: ["playlist"], limit: 1, signal });
+	if (isFailure(found)) return found.error.code;
+	let playlist = found.data.playlists[0];
+	if (playlist === undefined) return "not-found";
+	let played = await music.player.play([playlist]);
+	if (isFailure(played)) return played.error.code;
+	await music.player.set({ shuffle: true, repeat: "all" });
+	let watched = await music.player.watch({ signal });
+	if (isFailure(watched)) return watched.error.code;
+	for await (let state of watched.data) {
+		onChange(state.current === null ? state.status : `${state.current.title} · ${state.status}`);
+	}
+	return "stopped";
+}
+```
+
+## Pattern: A Sheet That Answers A Value
+
+The action that opens the sheet waits for the value the sheet's own action passes to `dismiss`; Esc fails it with `cancelled`.
+
+```typescript
+import * as navigation from "@sdxc/desktop/macos/navigation";
+import { isFailure } from "@sdxc/result";
+import { createAction } from "remix/router";
+
+import routes from "~/routes/web";
+
+export const deleteMessage = createAction(routes.deleteMessage, async (ctx) => {
+	let id = String((await ctx.request.formData()).get("message"));
+	let answer = await navigation.sheet<{ confirmed: boolean }>(`/messages/${id}/confirm`, {
+		width: 420,
+		height: 180,
+		signal: ctx.request.signal,
+	});
+	if (isFailure(answer) || !answer.data.confirmed) return new Response(null, { status: 204 });
+	await ctx.messages.delete(id);
+	await navigation.visit("/inbox", { tab: "inbox", replace: true });
+	return new Response(null, { status: 204 });
+});
+
+export const confirmDelete = createAction(routes.confirmDelete, async (ctx) => {
+	let form = await ctx.request.formData();
+	await navigation.dismiss({ confirmed: form.get("intent") === "delete" });
+	return new Response(null, { status: 204 });
+});
+```
+
+## Pattern: Talking To A TCP Service From A Route
+
+`net.connect()` answers a socket read with `for await`; leaving the loop keeps it open for the next command, and the request's signal closes it if the page goes away.
+
+```typescript
+import * as net from "@sdxc/desktop/macos/net";
+import { isFailure } from "@sdxc/result";
+
+async function redisGet(key: string, signal: AbortSignal): Promise<string | null> {
+	let connected = await net.connect({ host: "127.0.0.1", port: 6379, timeout: 2000, signal });
+	if (isFailure(connected)) return null;
+	let redis = connected.data;
+	await redis.write(`GET ${key}\r\n`);
+	let reply = "";
+	for await (let chunk of redis) {
+		reply += chunk;
+		let [header = "", body = ""] = reply.split("\r\n");
+		if (header === "$-1") break;
+		if (header.startsWith("$") && body.length >= Number(header.slice(1))) break;
+	}
+	await redis.close();
+	let [header = "", body = ""] = reply.split("\r\n");
+	return header === "$-1" ? null : body;
+}
+```
+
+## Pattern: Snooze A Notification
+
+Post the reminder again under the same id from its own handler, so the snoozed notification replaces the shown one at the new time.
+
+```typescript
+import * as notifications from "@sdxc/desktop/macos/notifications";
+import * as s from "remix/data-schema";
+
+export const notificationset = notifications.define({
+	reminder: {
+		data: s.object({ note: s.string() }),
+		actions: { snooze: { title: "Snooze 10 Minutes", background: true } },
+	},
+});
+
+let reminder = notifications.createNotification(
+	notificationset.reminder,
+	async ({ type, action, id, data }) => {
+		if (type === "click") await openNote(data.note);
+		if (action !== "snooze") return;
+		await notificationRunner.show(notificationset.reminder, {
+			id,
+			title: "Your note, again",
+			at: new Date(Date.now() + 10 * 60_000),
+			data,
+		});
+	},
+);
+
+export const notificationRunner = notifications
+	.createNotifications(notificationset)
+	.map(notificationset.reminder, reminder);
+```
+
+## Pattern: Read A Note Aloud With The Media Keys
+
+Show the note in Control Center's Now Playing while it is read, let the play/pause key pause and resume the reading, and leave Now Playing when it ends.
+
+```typescript
+import * as nowPlaying from "@sdxc/desktop/macos/now-playing";
+import * as speech from "@sdxc/desktop/macos/speech";
+
+export async function readAloud(note: { title: string; body: string }, signal: AbortSignal) {
+	await nowPlaying.setMetadata({ title: note.title, artist: "Notes" });
+	await nowPlaying.setPlaybackState("playing");
+	await nowPlaying.setActionHandler("pause", () => {
+		void speech.pause();
+		void nowPlaying.setPlaybackState("paused");
+	});
+	await nowPlaying.setActionHandler("play", () => {
+		void speech.resume();
+		void nowPlaying.setPlaybackState("playing");
+	});
+	await speech.say(note.body, { signal });
+	await nowPlaying.clear();
+}
+```
+
+## Pattern: System Info For A Bug Report
+
+Gather what a support ticket needs from `app` and `os` in one pass and copy it for the user to paste.
+
+```typescript
+import type { NativeError } from "@sdxc/desktop/macos";
+import type { Result } from "@sdxc/result";
+
+import * as app from "@sdxc/desktop/macos/app";
+import * as os from "@sdxc/desktop/macos/os";
+import { isFailure, success } from "@sdxc/result";
+
+export async function systemReport(): Promise<Result<string, NativeError>> {
+	let [info, version, arch, model, memory] = await Promise.all([
+		app.info(),
+		os.macosVersion(),
+		os.arch(),
+		os.model(),
+		os.totalmem(),
+	]);
+	if (isFailure(info)) return info;
+	if (isFailure(version)) return version;
+	if (isFailure(arch)) return arch;
+	if (isFailure(model)) return model;
+	if (isFailure(memory)) return memory;
+	return success(
+		[
+			`${info.data.name} ${info.data.version} (${info.data.build})`,
+			`macOS ${version.data} on ${model.data} (${arch.data})`,
+			`${Math.round(memory.data / 1024 ** 3)} GB memory`,
+		].join("\n"),
+	);
+}
+```
+
+## Pattern: Thumbnails And Search For PDF Attachments
+
+`pdf.open()` reads the pages and metadata once; the document then draws a page as PNG bytes and searches the text, failing with `locked` when it needs a password.
+
+```typescript
+import * as pdf from "@sdxc/desktop/macos/pdf";
+import { isFailure } from "@sdxc/result";
+
+async function thumbnail(path: string) {
+	let doc = await pdf.open(path);
+	if (isFailure(doc)) return new Response(doc.error.code, { status: 404 });
+	let png = await doc.data.render(1, { width: 240 });
+	if (isFailure(png)) return new Response(null, { status: 500 });
+	return new Response(png.data, { headers: { "Content-Type": "image/png" } });
+}
+
+async function find(path: string, query: string, signal: AbortSignal) {
+	let doc = await pdf.open(path);
+	if (isFailure(doc)) return [];
+	let matches = await doc.data.search(query, { limit: 20, signal });
+	if (isFailure(matches)) return [];
+	return matches.data.map((match) => ({ page: match.page, context: match.context }));
+}
+```
+
+## Pattern: An Onboarding Checklist That Updates Itself
+
+`permissions.define()` names a feature's required and optional kinds, and its `watch()` yields a report each time one changes, read again when the user comes back from System Settings. Stream it to the page as server-sent events:
+
+```typescript
+import * as permissions from "@sdxc/desktop/macos/permissions";
+import { isFailure } from "@sdxc/result";
+
+const RECORDER = permissions.define({ microphone: "required", screenRecording: "optional" });
+
+router.get(routes.onboardingEvents, async ({ request }) => {
+	let watched = await RECORDER.watch({ signal: request.signal });
+	if (isFailure(watched)) return new Response(watched.error.message, { status: 500 });
+	let reports = watched.data;
+	let encoder = new TextEncoder();
+	let body = new ReadableStream<Uint8Array>({
+		async start(controller) {
+			for await (let report of reports) {
+				let data = JSON.stringify({ ready: report.ready, missing: report.missing });
+				controller.enqueue(encoder.encode(`data: ${data}\n\n`));
+			}
+			controller.close();
+		},
+	});
+	return new Response(body, { headers: { "Content-Type": "text/event-stream" } });
+});
+
+router.post(routes.allow, async () => {
+	let report = await RECORDER.request();
+	if (isFailure(report)) return new Response(report.error.message, { status: 500 });
+	let [first] = report.data.missing;
+	if (first !== undefined) await permissions.openSettings(first);
+	return Response.json(report.data);
+});
+```
+
+## Pattern: Heavy Work Only On Power And When Cool
+
+Read the power state before a long job, defer it on battery, in Low Power Mode or under thermal pressure, and hold the Mac awake while it runs.
+
+```typescript
+import type { PowerState } from "@sdxc/desktop/macos/power";
+
+import * as power from "@sdxc/desktop/macos/power";
+import { isFailure } from "@sdxc/result";
+
+function mayRunHeavyWork(state: PowerState): boolean {
+	if (state.lowPowerMode) return false;
+	if (state.thermal === "serious" || state.thermal === "critical") return false;
+	return state.source !== "battery" || (state.battery?.level ?? 0) > 0.5;
+}
+
+export async function fullSync(
+	sync: (signal: AbortSignal) => Promise<void>,
+	signal: AbortSignal,
+): Promise<"done" | "deferred" | "failed"> {
+	let state = await power.state();
+	if (isFailure(state) || !mayRunHeavyWork(state.data)) return "deferred";
+	let synced = await power.keepAwake("system", sync, { reason: "Syncing notes", signal });
+	return isFailure(synced) ? "failed" : "done";
+}
+```
+
+## Pattern: A Homebrew Tool When It Is Installed
+
+Run a tool with input on stdin, a `PATH` that includes Homebrew's folders and the request's signal, and treat a missing tool as a feature to hide.
+
+```typescript
+import type { NativeError } from "@sdxc/desktop/macos";
+import type { Result } from "@sdxc/result";
+
+import * as process from "@sdxc/desktop/macos/process";
+import { isFailure, success } from "@sdxc/result";
+
+export async function toHTML(
+	markdown: string,
+	signal: AbortSignal,
+): Promise<Result<string | null, NativeError>> {
+	let result = await process.run("pandoc", ["--from=markdown", "--to=html"], {
+		env: { PATH: "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin" },
+		input: markdown,
+		timeout: 15_000,
+		signal,
+	});
+	if (isFailure(result)) {
+		return result.error.code === "not-found" ? success(null) : result;
+	}
+	return success(result.data.code === 0 ? result.data.stdout : null);
+}
+```
+
+## Pattern: Previewing A Gallery From The Clicked File
+
+Pass every file of the gallery and the clicked one's `index`, so the arrow keys page through the rest.
+
+```typescript
+import * as files from "@sdxc/desktop/macos/files";
+import * as quickLook from "@sdxc/desktop/macos/quick-look";
+import { isFailure } from "@sdxc/result";
+
+async function previewGallery(folder: string, selected: string) {
+	let images = await files.dir(folder).glob("*.{png,jpg,jpeg,heic}");
+	if (isFailure(images)) return images;
+	let paths = (await Array.fromAsync(images.data)).sort();
+	let index = Math.max(paths.indexOf(selected), 0);
+	return quickLook.preview(paths, { index });
+}
+```
+
+## Pattern: Open A Window On The Display Under The Pointer
+
+Find the display the user is working on and center the new window in its visible frame, clear of the menu bar and the Dock.
+
+```typescript
+import type { NativeError } from "@sdxc/desktop/macos";
+import type { Result } from "@sdxc/result";
+
+import * as screen from "@sdxc/desktop/macos/screen";
+import * as windows from "@sdxc/desktop/macos/windows";
+import { isFailure, success } from "@sdxc/result";
+
+export async function openCentered(path: string): Promise<Result<void, NativeError>> {
+	let pointer = await screen.cursor();
+	if (isFailure(pointer)) return pointer;
+	let display = await screen.displayAt(pointer.data);
+	if (isFailure(display)) return display;
+	let win = await windows.open(path);
+	if (isFailure(win)) return win;
+	if (display.data === null) return success(undefined);
+	let area = display.data.visibleFrame;
+	return win.data.setBounds({
+		x: area.x + Math.round((area.width - 720) / 2),
+		y: area.y + Math.round((area.height - 560) / 2),
+		width: 720,
+		height: 560,
+	});
+}
+```
+
+## Pattern: A Services Menu Entry That Rewrites The Selection
+
+With `returnTypes`, the handler's answer replaces the selection in whichever app ran the service.
+
+```typescript
+import * as services from "@sdxc/desktop/macos/services";
+import { failure } from "@sdxc/result";
+
+export const serviceset = services.define({
+	shortenLink: { label: "Shorten Link", sendTypes: ["text", "url"], returnTypes: ["text"] },
+});
+
+let shortenLink = services.createService(serviceset.shortenLink, async ({ selection, signal }) => {
+	let target = selection.urls?.[0] ?? selection.text?.trim();
+	if (target === undefined || !URL.canParse(target)) {
+		return failure(new Error("Select a link to shorten."));
+	}
+	let link = await shorten(new URL(target), { signal });
+	return link.href;
+});
+
+export const serviceRunner = services
+	.createServices(serviceset)
+	.map(serviceset.shortenLink, shortenLink);
+
+serviceRunner.listen({ signal });
+```
+
+## Pattern: Apply A Setting At Launch And On Change
+
+Read the stored value once, with the catalog's default as the fallback outside the app, then follow the `setting` event, typed by key.
+
+```typescript
+import { on } from "@sdxc/desktop/macos";
+import * as dock from "@sdxc/desktop/macos/dock";
+import * as settings from "@sdxc/desktop/macos/settings";
+import { isSuccess } from "@sdxc/result";
+
+import settingset from "~/config/settings";
+
+async function applyBadge(show: boolean) {
+	return dock.setBadge(show ? await countNotes() : null);
+}
+
+export async function keepBadge(signal: AbortSignal) {
+	let stored = await settings.get("general.badge");
+	await applyBadge(isSuccess(stored) ? stored.data : settings.defaults(settingset).general.badge);
+	on(
+		"setting",
+		(event) => {
+			if (event.key === "general.badge") void applyBadge(event.value);
+		},
+		{ signal },
+	);
+}
+```
+
+## Pattern: Stamp A Note With The Song Playing
+
+Listen for up to ten seconds and answer the song, or `null`; the request's signal closes the microphone when the page goes away. Declare `capabilities: ["shazamkit"]` and `permissions.microphone`.
+
+```typescript
+import * as shazam from "@sdxc/desktop/macos/shazam";
+import { isFailure } from "@sdxc/result";
+import { createAction } from "remix/router";
+
+import routes from "~/routes/web";
+
+export default createAction(routes.notes.song, async (ctx) => {
+	let heard = await shazam.recognize({ seconds: 10, signal: ctx.request.signal });
+	if (isFailure(heard)) return new Response(heard.error.code, { status: 503 });
+	if (heard.data === null) return Response.json({ song: null });
+	if (heard.data.shazamID !== null) await shazam.addToLibrary(heard.data);
+	let { title, artist, artworkURL, appleMusicURL } = heard.data;
+	return Response.json({ song: { title, artist, artworkURL, appleMusicURL } });
+});
+```
+
+## Pattern: An "Open In" Button For A File
+
+Label the button with the app macOS assigns to the file, and open it with that app or the one the user picked by bundle identifier. A path that would run code fails with `denied` unless you pass `allowApps: true`.
+
+```typescript
+import type { NativeError } from "@sdxc/desktop/macos";
+import type { Result } from "@sdxc/result";
+
+import * as shell from "@sdxc/desktop/macos/shell";
+import { isSuccess } from "@sdxc/result";
+
+export async function openLabel(path: string): Promise<string> {
+	let app = await shell.appFor(path);
+	if (isSuccess(app) && app.data !== null) return `Open in ${app.data.name}`;
+	return "Open";
+}
+
+export async function openWith(path: string, app?: string): Promise<Result<void, NativeError>> {
+	return shell.openPath(path, app === undefined ? {} : { app });
+}
+```
+
+## Pattern: Confirm And Refuse Actions With Sound
+
+Play the sound the person picked for a saved note, fall back to Glass when that sound is gone, and play their alert sound when the save fails.
+
+```typescript
+import * as settings from "@sdxc/desktop/macos/settings";
+import * as sound from "@sdxc/desktop/macos/sound";
+import { isFailure, isSuccess } from "@sdxc/result";
+
+export async function confirmSave(saved: boolean) {
+	if (!saved) return sound.beep();
+	let picked = await settings.get("general.saveSound");
+	let name = isSuccess(picked) ? String(picked.data) : "Glass";
+	let played = await sound.play(name, { volume: 0.5 });
+	if (isFailure(played) && played.error.code === "not-found") {
+		return sound.play("Glass", { volume: 0.5 });
+	}
+	return played;
+}
+```
+
+## Pattern: Dictate Into A Note
+
+Take dictation from the microphone until the user stops, keeping the latest revision of the transcript. Declare `permissions.microphone` and `permissions.speechRecognition`.
+
+```typescript
+import * as speech from "@sdxc/desktop/macos/speech";
+import { isFailure } from "@sdxc/result";
+
+const DICTATION: { stop?: AbortController; text: string } = { text: "" };
+
+export async function startDictation(): Promise<string | null> {
+	DICTATION.stop?.abort();
+	let stop = new AbortController();
+	DICTATION.stop = stop;
+	DICTATION.text = "";
+	let heard = await speech.listen({ language: "en-US", signal: stop.signal });
+	if (isFailure(heard)) return heard.error.code;
+	void (async () => {
+		for await (let dictation of heard.data) DICTATION.text = dictation.text;
+	})();
+	return null;
+}
+
+export function stopDictation(): string {
+	DICTATION.stop?.abort();
+	return DICTATION.text;
+}
+```
+
+## Pattern: Keep Spotlight In Step With The Database
+
+Replace the whole domain at launch, so records deleted while the app was closed disappear, then update single records as they change.
+
+```typescript
+import type { SpotlightItem } from "@sdxc/desktop/macos/spotlight";
+
+import * as spotlight from "@sdxc/desktop/macos/spotlight";
+import { isFailure } from "@sdxc/result";
+
+const NOTES = spotlight.createIndex({ domain: "notes" });
+
+function toItem(note: Note): SpotlightItem {
+	return {
+		id: `note-${note.id}`,
+		title: note.title,
+		description: note.body.slice(0, 160),
+		path: `/notes/${note.id}`,
+		modifiedAt: note.updatedAt,
+	};
+}
+
+let reindexed = await NOTES.replace(allNotes.map(toItem));
+if (isFailure(reindexed)) log.warn("spotlight", { code: reindexed.error.code });
+
+await NOTES.set([toItem(savedNote)]);
+await NOTES.delete([`note-${deletedId}`]);
+```
+
+## Pattern: SQL Transactions That Roll Back On Failure
+
+`db.transaction()` commits when the callback succeeds and rolls back on a failure, a throw or an abort; query through its `tx`, since a call through `db` waits for the transaction to end.
+
+```typescript
+import * as sqlite from "@sdxc/desktop/macos/sqlite";
+import { failure, isFailure, success } from "@sdxc/result";
+
+let db = sqlite.open("notes");
+
+await db.exec(`
+	create table if not exists notebooks (id integer primary key, name text not null unique);
+	create table if not exists notes (id integer primary key, body text not null, notebook_id integer);
+`);
+
+async function moveNote(noteId: number, notebook: string, signal: AbortSignal) {
+	return db.transaction(
+		async (tx) => {
+			let created = await tx.query("insert or ignore into notebooks (name) values (?)", [notebook]);
+			if (isFailure(created)) return created;
+			let moved = await tx.query(
+				"update notes set notebook_id = (select id from notebooks where name = ?) where id = ?",
+				[notebook, noteId],
+			);
+			if (isFailure(moved)) return moved;
+			if (moved.data.changes === 0) return failure(new Error(`No note ${noteId}.`));
+			return success(undefined);
+		},
+		{ signal },
+	);
+}
+```
+
+## Pattern: A Native Settings Page With A Form
+
+A route answering `settings.view(tree)` draws as native controls in the Settings window; the form posts to your router, and its answer draws next.
+
+```typescript
+import * as settings from "@sdxc/desktop/macos/settings";
+import * as ui from "@sdxc/desktop/macos/ui";
+
+export function accountPane(user: { name: string; digest: boolean }): Response {
+	return settings.view(
+		ui.form("/settings/account", [
+			ui.text("Account", { font: "headline" }),
+			ui.field("name", { label: "Name", value: user.name }),
+			ui.toggle("digest", { label: "Email me a weekly digest", value: user.digest }),
+			ui.setting("general.badge"),
+			ui.hstack([
+				ui.button("Sign out", { command: "sign-out", role: "destructive" }),
+				ui.spacer(),
+				ui.button("Save", { prominent: true }),
+			]),
+		]),
+	);
+}
+```
+
+## Pattern: Check For Updates And Install From A Button
+
+Check the `updateFeed` once at launch, keep the version it found, and install it when the user asks; progress arrives as `update` events and the app relaunches into the new build.
+
+```typescript
+import type { NativeError } from "@sdxc/desktop/macos";
+import type { UpdateProgress } from "@sdxc/desktop/macos/updates";
+import type { Result } from "@sdxc/result";
+
+import { on } from "@sdxc/desktop/macos";
+import * as updates from "@sdxc/desktop/macos/updates";
+import { isFailure, success } from "@sdxc/result";
+
+const FOUND: { version: string | null; progress: UpdateProgress | null } = {
+	version: null,
+	progress: null,
+};
+
+export async function checkForUpdate(): Promise<Result<string | null, NativeError>> {
+	let checked = await updates.check();
+	if (isFailure(checked)) return checked;
+	FOUND.version = checked.data.available ? checked.data.version : null;
+	return success(FOUND.version);
+}
+
+export async function installUpdate(): Promise<Result<void, NativeError>> {
+	if (FOUND.version === null) return success(undefined);
+	return updates.install();
+}
+
+export function followProgress(signal: AbortSignal): void {
+	on("update", (progress) => (FOUND.progress = progress), { signal });
+}
+```
+
+## Pattern: Turn A Photo Into A Note
+
+Read the text and the QR codes of a dropped photo in one pass, and keep the links beside the text.
+
+```typescript
+import * as vision from "@sdxc/desktop/macos/vision";
+import { isFailure } from "@sdxc/result";
+
+export async function noteFromPhoto(path: string, signal: AbortSignal) {
+	let found = await vision.analyze(path, {
+		text: { languages: ["en-US"], customWords: ["Remix"] },
+		barcodes: true,
+		signal,
+	});
+	if (isFailure(found)) return null;
+	let body = found.data.text.map((line) => line.text).join("\n");
+	let links = found.data.barcodes
+		.filter((code) => code.format === "qr" && code.value?.startsWith("https://"))
+		.map((code) => code.value ?? "");
+	return { title: found.data.text[0]?.text ?? "Scanned note", body, links };
+}
+```
+
+## Pattern: Stamp A Note With The Weather
+
+Read the Mac's position, then WeatherKit there, and keep the attribution link Apple requires beside the data. It needs `capabilities: ["weatherkit"]` and a provisioning profile.
+
+```typescript
+import * as location from "@sdxc/desktop/macos/location";
+import * as weather from "@sdxc/desktop/macos/weather";
+import { isFailure } from "@sdxc/result";
+
+export async function weatherStamp(signal: AbortSignal) {
+	let here = await location.current({ signal });
+	if (isFailure(here)) return null;
+	let { latitude, longitude } = here.data;
+	let now = await weather.current({ latitude, longitude, signal });
+	if (isFailure(now)) return null;
+	let unit = now.data.units === "metric" ? "C" : "F";
+	return {
+		line: `${Math.round(now.data.temperature)}°${unit}, ${now.data.description}`,
+		legalPageURL: now.data.attribution.legalPageURL,
+		mark: now.data.attribution.combinedMarkLightURL,
+	};
+}
+```
+
+## Pattern: Fill A Widget Only When It Is Placed
+
+`placed()` answers the sizes on screen, smallest first, so the server skips the work for a widget nobody placed and fits the rows to the largest one.
+
+```typescript
+import * as widgets from "@sdxc/desktop/macos/widgets";
+import { isFailure } from "@sdxc/result";
+
+export const widgetset = widgets.define({
+	recent: {
+		title: "Recent notes",
+		description: "Your latest notes.",
+		families: ["small", "medium"],
+		view: { symbol: "note.text", tint: "orange" },
+	},
+});
+
+const ROWS = { small: 2, medium: 5 } as const;
+
+let sizes = await widgets.placed(widgetset.recent);
+if (!isFailure(sizes) && sizes.data.length > 0) {
+	let largest = sizes.data[sizes.data.length - 1] ?? "small";
+	let notes = await latestNotes(ROWS[largest]);
+	await widgets.set(widgetset.recent, {
+		value: notes.length,
+		rows: notes.map((note) => ({ title: note.body })),
+		href: "/",
+	});
+}
+```
+
+## Pattern: One Window Per Record
+
+Focus a record's window when it is already open, open it otherwise, and forget its id once it closes.
+
+```typescript
+import * as windows from "@sdxc/desktop/macos/windows";
+import { isFailure, isSuccess, success } from "@sdxc/result";
+
+const NOTE_WINDOWS = new Map<string, string>();
+
+export async function showNote(id: string, title: string) {
+	let known = NOTE_WINDOWS.get(id);
+	if (known !== undefined) {
+		let win = windows.get(known);
+		if (isSuccess(await win.focus())) return success(win);
+		NOTE_WINDOWS.delete(id);
+	}
+	let opened = await windows.open(`/notes/${id}`, { title, width: 480, height: 640 });
+	if (isFailure(opened)) return opened;
+	NOTE_WINDOWS.set(id, opened.data.id);
+	opened.data.on("close", () => NOTE_WINDOWS.delete(id), { once: true });
+	return opened;
+}
+```
 
 ## Pattern: Your Own Swift Module
 

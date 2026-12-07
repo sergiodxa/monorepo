@@ -155,7 +155,7 @@ export interface DesktopEvents {
 	ai: AIStreamEvent;
 	/** A recording's level while `levels` is on, when it pauses or resumes, and its end. */
 	audio: AudioEvent;
-	/** A Now Playing control or media key the app enabled with `nowPlaying.enableCommands`. */
+	/** A Now Playing control or media key pressed; `nowPlaying.setActionHandler` reads these for you. */
 	"media-command": MediaCommandEvent;
 	/** A song recognized by a `shazam.listen()` iterable; the iterable reads these for you. */
 	shazam: ShazamEvent;
