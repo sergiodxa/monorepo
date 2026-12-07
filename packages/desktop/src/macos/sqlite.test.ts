@@ -7,7 +7,7 @@
  */
 
 import { isFailure, isSuccess, success } from "@sdxc/result";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import type { NativeStub } from "../test.js";
 
@@ -238,6 +238,25 @@ describe("sqlite", () => {
 		expect(seen[0]?.aborted).toBe(true);
 		expect(isFailure(result) && result.error.code).toBe("aborted");
 		expect(isSuccess(rows) && rows.data.rows).toEqual([]);
+	});
+
+	test("a transaction's signals combine where AbortSignal.any is missing, as on macOS 14.0 to 14.3", async () => {
+		vi.spyOn(AbortSignal, "any").mockImplementation(() => {
+			throw new TypeError("AbortSignal.any is not a function");
+		});
+		STUB.native = stubNative(sqliteStubs());
+		let db = sqlite.open("app");
+		await db.exec("create table t (n integer)");
+		let controller = new AbortController();
+		let tx = await db.begin({ signal: controller.signal });
+		if (!isSuccess(tx)) return expect.unreachable(tx.error.message);
+		let call = new AbortController();
+		let inserted = await tx.data.query("insert into t values (1)", [], { signal: call.signal });
+		controller.abort();
+		vi.restoreAllMocks();
+
+		expect(isSuccess(inserted)).toBe(true);
+		expect(tx.data.signal.aborted).toBe(true);
 	});
 
 	test("a transaction's signal aborts once it commits", async () => {

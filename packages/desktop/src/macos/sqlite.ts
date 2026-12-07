@@ -194,7 +194,26 @@ function either(
 	scope: AbortSignal | undefined,
 ): AbortSignal | undefined {
 	if (own === undefined || scope === undefined) return own ?? scope;
-	return AbortSignal.any([own, scope]);
+	return firstOf(own, scope);
+}
+
+/**
+ * A signal that aborts with the reason of whichever of `a` or `b` aborts first, built from a
+ * controller so it runs on the WebKit of every supported macOS, 14.0 included.
+ */
+function firstOf(a: AbortSignal, b: AbortSignal): AbortSignal {
+	let combined = new AbortController();
+	for (let source of [a, b]) {
+		if (source.aborted) {
+			combined.abort(source.reason);
+			break;
+		}
+		source.addEventListener("abort", () => combined.abort(source.reason), {
+			once: true,
+			signal: combined.signal,
+		});
+	}
+	return combined.signal;
 }
 
 /** The statements, bound to `target`, each stopping on `scope` as well as its own signal. */
@@ -264,7 +283,7 @@ function transaction(database: string, id: string, signal?: AbortSignal): Sqlite
 
 	return {
 		id,
-		signal: signal === undefined ? ended.signal : AbortSignal.any([signal, ended.signal]),
+		signal: signal === undefined ? ended.signal : firstOf(signal, ended.signal),
 		...queries(args, signal),
 		commit: () => end("commit"),
 		rollback: () => end("rollback"),
