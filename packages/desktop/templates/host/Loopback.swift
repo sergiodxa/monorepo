@@ -111,7 +111,7 @@ final class Loopback {
 	private func listenOnNextPort() {
 		guard !candidates.isEmpty else {
 			Log.write("loopback: no port to listen on")
-			Host.shared.mainWindow?.show("The app could not start its local server.")
+			Host.shared.mainWindow?.show(hostText("The app could not start its local server."))
 			return
 		}
 		let candidate = candidates.removeFirst()

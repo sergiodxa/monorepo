@@ -419,7 +419,7 @@ final class PageView: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDe
 	) {
 		guard let window = hostWindow else { return completionHandler() }
 		let alert = pageAlert(message)
-		alert.addButton(withTitle: "OK")
+		alert.addButton(withTitle: hostText("OK"))
 		alert.beginSheetModal(for: window) { _ in
 			MainActor.assumeIsolated { completionHandler() }
 		}
@@ -433,8 +433,8 @@ final class PageView: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDe
 	) {
 		guard let window = hostWindow else { return completionHandler(false) }
 		let alert = pageAlert(message)
-		alert.addButton(withTitle: "OK")
-		alert.addButton(withTitle: "Cancel")
+		alert.addButton(withTitle: hostText("OK"))
+		alert.addButton(withTitle: hostText("Cancel"))
 		alert.beginSheetModal(for: window) { response in
 			MainActor.assumeIsolated { completionHandler(response == .alertFirstButtonReturn) }
 		}
@@ -449,8 +449,8 @@ final class PageView: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDe
 	) {
 		guard let window = hostWindow else { return completionHandler(nil) }
 		let alert = pageAlert(prompt)
-		alert.addButton(withTitle: "OK")
-		alert.addButton(withTitle: "Cancel")
+		alert.addButton(withTitle: hostText("OK"))
+		alert.addButton(withTitle: hostText("Cancel"))
 		let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
 		field.stringValue = defaultText ?? ""
 		alert.accessoryView = field

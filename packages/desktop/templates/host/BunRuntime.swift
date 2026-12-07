@@ -48,7 +48,7 @@ final class BunHelper {
 		nativeSocket = folder.appendingPathComponent("native.sock").path
 		guard nativeSocket.utf8.count < 104 else {
 			Log.write("bun: the socket path \(nativeSocket) is too long for a Unix socket")
-			Host.shared.mainWindow?.show("The app could not start its server.")
+			Host.shared.mainWindow?.show(hostText("The app could not start its server."))
 			return
 		}
 		NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { _ in

@@ -15,8 +15,8 @@ final class RecentMenu: NSObject, NSMenuDelegate {
 
 	/// An "Open Recent" item whose submenu fills itself from the recent documents on open.
 	static func item() -> NSMenuItem {
-		let item = NSMenuItem(title: "Open Recent", action: nil, keyEquivalent: "")
-		let submenu = NSMenu(title: "Open Recent")
+		let item = NSMenuItem(title: hostText("Open Recent"), action: nil, keyEquivalent: "")
+		let submenu = NSMenu(title: hostText("Open Recent"))
 		submenu.delegate = shared
 		item.submenu = submenu
 		return item
@@ -39,7 +39,7 @@ final class RecentMenu: NSObject, NSMenuDelegate {
 			menu.addItem(item)
 		}
 		if !urls.isEmpty { menu.addItem(.separator()) }
-		let clear = NSMenuItem(title: "Clear Menu", action: #selector(clear(_:)), keyEquivalent: "")
+		let clear = NSMenuItem(title: hostText("Clear Menu"), action: #selector(clear(_:)), keyEquivalent: "")
 		clear.target = self
 		clear.isEnabled = !urls.isEmpty
 		menu.autoenablesItems = false

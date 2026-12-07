@@ -211,14 +211,29 @@ Answers the plain config the build writes for Swift. The callback form receives 
 | `capabilities`   | App ID services: `musickit` (`music`), `shazamkit` (`shazam`), `weatherkit` (`weather`); each needs `build --profile`                                                                                                                                                                           |
 | `keychainGroups` | Keychain access groups the app shares items through, signed as `<team>.<name>`; needs a provisioning profile granting them                                                                                                                                                                      |
 | `native`         | `{ sources }`: the app's own Swift files, relative to the config file, compiled into the host                                                                                                                                                                                                   |
+| `localization`   | The languages the app ships, from `localize()`; every label above is then a message key                                                                                                                                                                                                         |
 
 A resource left out of `permissions` stays unreachable: pages are refused it and its module fails with `undeclared`. The build links Core Location, Contacts, EventKit, Photos, Core Bluetooth and Speech only for the declared kinds (EventKit for `calendars` or `reminders`), and `permissions.query()` answers `denied` for an undeclared one; AVFoundation, for the camera and microphone, is always linked. A declared `camera` or `microphone` lets pages call `navigator.mediaDevices.getUserMedia()`.
 
 A capability compiles its module only when declared. Without `--profile`, the build looks for an installed macOS profile (in Xcode's and `~/Library/MobileDevice`'s profile folders) that covers the identifier, lists the signing certificate, matches its kind (Developer ID, development listing this Mac, or Mac App Store for `--app-store`) and grants the capabilities, and prints the profile's name; finding none, a direct build warns and leaves the capabilities out, so their modules answer `undeclared`. An explicit `--profile` that names another App ID or lacks the WeatherKit entitlement, or an `--app-store` build with no fitting profile, fails before compiling. MusicKit and ShazamKit have no entitlement: enable them as App Services on the App ID, and Apple checks the App ID the embedded profile names. `musickit` also needs `permissions.appleMusic`, which the first `music` call asks for and `permissions.request("appleMusic")` asks for ahead of time, and `shazam.recognize` (from the microphone) and `shazam.listen` need `permissions.microphone`.
 
+#### `localize(source, messages, options?): Localization`
+
+Declares the languages the app ships, `source` first, for `defineApp({ localization })`. Write each label as `labels.t("commands.new-note")`, typed by the source messages; a message may read the app's name as `{$app}`. The build resolves every label in every language, writes `<lang>.lproj/app.json` with the `InfoPlist.strings`, `ServicesMenu.strings`, `Localizable.strings` and `AppShortcuts.strings` tables macOS reads, and fails on a label that is no key, a key a language lacks, or a message needing other values. The host's own menus and alerts come translated for `en` and `es`; pass `options.host` for any other language.
+
+```ts
+const labels = localize("en", { en, es });
+export default defineApp({
+	name: "Notes",
+	identifier: "com.example.notes",
+	localization: labels,
+	commands: { "new-note": { label: labels.t("commands.new-note") } },
+});
+```
+
 #### Types
 
-`AppConfig`, `AppDefinition`, `AppHelpers`, `Capability`, `NativeSpec`, `CommandSpec`, `MenuSpec`, `MenuItemSpec`, `MenuRole`, `MenuItems`, `MenuItemBuilders`, `StatusItemSpec`, `StatusItemDefinition`, `SettingSpec`, `SettingsSpec`, `SettingsTabSpec`, `SettingsSectionSpec`, `SettingsPageSpec`, `WidgetSpec`, `WidgetFamily`, `WidgetData`, `FileTypeSpec`, `ServiceSpec`, `ServiceDataType`, `IntentSpec`, `IntentParameterSpec`, `IntentParameterType`, `WindowSpec`, `TitleBarStyle`, `Vibrancy`, `WindowTabbing`, `PermissionsSpec` and `Shortcut` (modifiers in ⌃⌥⇧⌘ order, then the key, such as `"shift+cmd+s"`; `parseShortcut` reads other orders and aliases) describe each field above.
+`AppConfig`, `AppDefinition`, `AppHelpers`, `Capability`, `NativeSpec`, `CommandSpec`, `MenuSpec`, `MenuItemSpec`, `MenuRole`, `MenuItems`, `MenuItemBuilders`, `StatusItemSpec`, `StatusItemDefinition`, `SettingSpec`, `SettingsSpec`, `SettingsTabSpec`, `SettingsSectionSpec`, `SettingsPageSpec`, `WidgetSpec`, `WidgetFamily`, `WidgetData`, `FileTypeSpec`, `ServiceSpec`, `ServiceDataType`, `IntentSpec`, `IntentParameterSpec`, `IntentParameterType`, `WindowSpec`, `TitleBarStyle`, `Vibrancy`, `WindowTabbing`, `PermissionsSpec`, `Localization`, `LocalizationSpec`, `MessageTree`, `MessageKey`, `HostStrings`, `HostText` and `Shortcut` (modifiers in ⌃⌥⇧⌘ order, then the key, such as `"shift+cmd+s"`; `parseShortcut` reads other orders and aliases) describe each field above.
 
 ### `@sdxc/desktop/macos`
 
@@ -382,9 +397,13 @@ Answers native calls in a test from `stubs`, keyed `"<module>.<method>"`, each a
 
 Delivers an event to `on()` listeners the way the host does.
 
+#### `localizeConfig(config: AppConfig): Result<LocalizedBuild | null, Error>`
+
+Resolves a localized config's labels in every language the way the build does, so a test fails on a missing translation.
+
 #### Types
 
-`NativeStubs`, `NativeStub` and `StubAnswer`.
+`NativeStubs`, `NativeStub`, `StubAnswer`, `LocalizedBuild` and `LocaleBuild`.
 
 ### `@sdxc/desktop/test/sqlite`
 

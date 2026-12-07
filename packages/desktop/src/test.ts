@@ -1,7 +1,7 @@
 /**
- * Test helpers for code that calls native modules: `stubNative()` answers `call()` from
- * the test instead of Swift, and `sendEvent()` delivers an event the way the host does,
- * so a server handler that copies to the clipboard or reacts to a menu runs in Vitest.
+ * Test helpers: `stubNative()` answers `call()` from the test instead of Swift, `sendEvent()`
+ * delivers an event the way the host does, and `localizeConfig()` resolves a config's labels
+ * in every language the way the build does, so a missing translation fails a test.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -11,6 +11,9 @@ import type { NativeErrorCode, NativeMessage } from "./macos/call.js";
 import type { DesktopEventType } from "./macos/events.js";
 
 import { MESSAGE_HANDLER } from "./macos/call.js";
+
+export type { LocaleBuild, LocalizedBuild } from "./build-localization.js";
+export { localizeConfig } from "./build-localization.js";
 import { dispatch } from "./macos/events.js";
 
 /** What a stubbed method answers: a value, or an error with a code. */

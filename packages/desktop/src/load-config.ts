@@ -20,7 +20,9 @@ import { lazy } from "remix/data-schema/lazy";
 
 import type {
 	AppConfig,
+	HostStrings,
 	MenuItemSpec,
+	MessageTree,
 	NavigationSpec,
 	Shortcut,
 	WidgetStyle,
@@ -290,6 +292,23 @@ const NAVIGATION = s.object(
 	OPEN,
 ) as s.Schema<unknown, NavigationSpec>;
 
+/** A language's messages, nested by key; the build formats each one it needs. */
+const MESSAGE_TREE: s.Schema<unknown, MessageTree> = lazy(() =>
+	s.record(s.string(), s.union([s.string(), MESSAGE_TREE])),
+);
+
+/** The languages `localize()` declares; the build checks every key a label names. */
+const LOCALIZATION = s.object(
+	{
+		source: s.string(),
+		messages: s.record(s.string(), MESSAGE_TREE),
+		host: s.optional(
+			s.record(s.string(), s.record(s.string(), s.string()) as s.Schema<unknown, HostStrings>),
+		),
+	},
+	OPEN,
+);
+
 /** The whole `AppConfig` shape, as `defineApp()` types it. */
 export const APP_CONFIG: s.Schema<unknown, AppConfig> = s.object(
 	{
@@ -414,6 +433,7 @@ export const APP_CONFIG: s.Schema<unknown, AppConfig> = s.object(
 		capabilities: s.optional(s.array(s.enum_(["musickit", "shazamkit", "weatherkit"]))),
 		keychainGroups: s.optional(s.array(s.string())),
 		native: s.optional(s.object({ sources: s.array(SWIFT_SOURCE) }, OPEN)),
+		localization: s.optional(LOCALIZATION),
 	},
 	OPEN,
 );

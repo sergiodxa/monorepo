@@ -58,7 +58,7 @@ enum SettingsWindow {
 			controller = tabs
 		}
 		let window = NSWindow(contentViewController: controller)
-		window.title = "\(appConfig?.name ?? appName) Settings"
+		window.title = hostText("%@ Settings", appConfig?.name ?? appName)
 		window.styleMask = [.titled, .closable]
 		window.isReleasedWhenClosed = false
 		window.center()

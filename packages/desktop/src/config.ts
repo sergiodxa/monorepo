@@ -9,9 +9,11 @@
 
 import type { DurationInput } from "@sdxc/duration";
 
+import type { HostStrings } from "./host-text.js";
 import type { SFSymbol } from "./macos/sf-symbols.data.js";
 import type { Shortcut } from "./shortcut.js";
 
+export type { HostStrings, HostText } from "./host-text.js";
 export type { Shortcut, ShortcutKey, ShortcutModifiers } from "./shortcut.js";
 export { parseShortcut } from "./shortcut.js";
 
@@ -481,6 +483,70 @@ export interface AppConfig {
 	keychainGroups?: string[];
 	/** The app's own Swift, compiled into the host beside its modules. */
 	native?: NativeSpec;
+	/**
+	 * The languages the app ships, from `localize()`. With it, every text above macOS shows
+	 * is a message key, and the build writes each language's labels into the bundle.
+	 */
+	localization?: LocalizationSpec;
+}
+
+/** MessageFormat 2 messages by key, nested the way an app's locale files hold them. */
+export interface MessageTree {
+	readonly [key: string]: string | MessageTree;
+}
+
+/** The dotted path to every message in `Messages`, such as `"commands.new-note"`. */
+export type MessageKey<Messages> = string extends keyof Messages
+	? string
+	: {
+			[Key in keyof Messages & string]: Messages[Key] extends string
+				? Key
+				: `${Key}.${MessageKey<Messages[Key]>}`;
+		}[keyof Messages & string];
+
+/** The languages an app ships and their messages, as the build reads them. */
+export interface LocalizationSpec {
+	/** The language every other one translates, which macOS falls back to. */
+	source: string;
+	/** Each language's messages, by its language tag. */
+	messages: Record<string, MessageTree>;
+	/** The host's own text for languages this package does not translate, by language tag. */
+	host?: Record<string, HostStrings>;
+}
+
+/** {@link LocalizationSpec} with `t`, which names a message as a label in the config. */
+export interface Localization<Messages> extends LocalizationSpec {
+	/**
+	 * The label `key` names, typed by the source language's messages. The build resolves it in
+	 * every language and fails when one lacks it or needs a value other than `$app`.
+	 */
+	t: (key: MessageKey<Messages>) => string;
+}
+
+/** What {@link localize} takes besides the messages. */
+export interface LocalizeOptions {
+	/** The host's own text for languages this package does not translate, by language tag. */
+	host?: Record<string, HostStrings>;
+}
+
+/**
+ * The app's languages for `defineApp({ localization })`, `source` first. Write each label
+ * as `t(key)`: macOS then shows menus, Settings, widgets, intents, Services and permission
+ * prompts in the system language. A message may read the app's name as `{$app}`.
+ *
+ * @example const labels = localize("en", { en, es }); labels.t("commands.new-note");
+ */
+export function localize<const Source extends string, Messages extends Record<Source, MessageTree>>(
+	source: Source,
+	messages: Messages,
+	options: LocalizeOptions = {},
+): Localization<Messages[Source]> {
+	return {
+		source,
+		messages,
+		...(options.host === undefined ? {} : { host: options.host }),
+		t: (key) => key,
+	};
 }
 
 /** An App ID service: `musickit` for `music`, `shazamkit` for `shazam`, `weatherkit` for `weather`. */

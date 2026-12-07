@@ -18,6 +18,7 @@ import { isFailure, success, wrap } from "@sdxc/result";
 
 import type { AppConfig, IntentParameterType, IntentSpec } from "./config.js";
 
+import { APP_PLACEHOLDER } from "./build-localization.js";
 import { swiftString } from "./build-widgets.js";
 
 /** The module the host compiles as when it carries intents; the metadata names its types by it. */
@@ -28,9 +29,6 @@ const INTENT_NAME = /^[A-Za-z][A-Za-z0-9-]*$/;
 
 /** A parameter name becomes a Swift property. */
 const PARAMETER_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
-
-/** The placeholder a phrase uses for the app's name, which Siri requires in every phrase. */
-const APP_PLACEHOLDER = "{app}";
 
 /** App Shortcuts one app may offer. */
 const MAX_APP_SHORTCUTS = 10;

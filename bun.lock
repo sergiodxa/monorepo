@@ -1097,6 +1097,7 @@
       "dependencies": {
         "@sdxc/cli": "workspace:*",
         "@sdxc/duration": "workspace:*",
+        "@sdxc/messageformat": "workspace:*",
         "@sdxc/result": "workspace:*",
         "@sdxc/uuid": "workspace:*",
         "oxc-parser": "^0.154.0",

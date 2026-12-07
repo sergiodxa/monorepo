@@ -39,6 +39,13 @@ export interface InfoPlistOptions {
 	activities?: string[];
 	/** Services menu entries, written as `NSServices` sent to the host's provider. */
 	services?: Record<string, ServiceSpec>;
+	/**
+	 * The language the bundle's own text is in, which macOS falls back to.
+	 * @default "en"
+	 */
+	developmentRegion?: string | undefined;
+	/** The languages the bundle ships `.lproj` folders for. */
+	localizations?: string[] | undefined;
 }
 
 /** The pasteboard type each service data type is sent and returned as. */
@@ -50,7 +57,8 @@ const SERVICE_TYPES: Record<Exclude<ServiceDataType, "files">, string> = {
 /** The property list as XML, with every value escaped and the optional keys only when set. */
 export function infoPlist(options: InfoPlistOptions): string {
 	let entries: Record<string, PlistValue | undefined> = {
-		CFBundleDevelopmentRegion: "en",
+		CFBundleDevelopmentRegion: options.developmentRegion ?? "en",
+		CFBundleLocalizations: options.localizations,
 		CFBundleExecutable: options.executable,
 		CFBundleIdentifier: options.identifier,
 		CFBundleInfoDictionaryVersion: "6.0",

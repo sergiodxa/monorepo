@@ -19,6 +19,7 @@ import { createCommand, exit, success } from "@sdxc/cli";
 import { isFailure, wrap } from "@sdxc/result";
 
 import type { IntentSources } from "./build-intents.js";
+import type { LocalizedBuild } from "./build-localization.js";
 import type { NativeSources } from "./build-native-modules.js";
 import type { AppConfig, Capability, Runtime } from "./config.js";
 import type { ProvisioningProfile } from "./provisioning-profile.js";
@@ -36,6 +37,7 @@ import {
 	intentProblem,
 	writeIntentSources,
 } from "./build-intents.js";
+import { localeResources, localizeConfig, widgetResources } from "./build-localization.js";
 import { readNativeSources, writeAppModules } from "./build-native-modules.js";
 import { appEntitlements, buildWidgets, swiftFiles } from "./build-widgets.js";
 import {
@@ -126,13 +128,30 @@ export interface Distribution {
 	profile: ProvisioningProfile | null;
 }
 
+/** The languages a localized build ships and the files each adds to the bundle. */
+export interface PlannedLocalization {
+	/** The development region, whose labels `Info.plist` and the generated Swift carry. */
+	source: string;
+	/** Every shipped language, the source first. */
+	locales: string[];
+	/** Files for the app's `Contents/Resources`, by path from it. */
+	resources: Record<string, string>;
+	/** Files for the widget extension's `Contents/Resources`, by path from it. */
+	widgets: Record<string, string>;
+}
+
 /** Everything a build needs, with every path absolute and every default resolved. */
 export interface BuildPlan {
 	name: string;
 	identifier: string;
 	version: string;
-	/** The validated config with the flags' name, identifier and version applied, or `null`. */
+	/**
+	 * The validated config with the flags' name, identifier and version applied, or `null`; a
+	 * localized config carries its source language's labels.
+	 */
 	config: AppConfig | null;
+	/** The languages the config ships, or `null` for a config without `localization`. */
+	localization: PlannedLocalization | null;
 	/** The folder paths in the config resolve from: the config's own, else the working directory. */
 	configDir: string;
 	server: string;
@@ -182,13 +201,17 @@ export async function planBuild(
 	flags: BuildFlags,
 ): Promise<Result<BuildPlan, ExitError>> {
 	let config: AppConfig | null = null;
+	let languages: LocalizedBuild | null = null;
 	let configDir = ctx.cwd;
 	if (flags.config !== undefined) {
 		let file = resolve(ctx.cwd, flags.config);
 		if (!(await isFile(file))) return exit(2, `Cannot read ${file}`);
 		let loaded = await loadConfig(ctx, file);
 		if (isFailure(loaded)) return exit(2, loaded.error.message);
-		config = loaded.data;
+		let localized = localizeConfig(loaded.data);
+		if (isFailure(localized)) return exit(2, localized.error.message);
+		languages = localized.data;
+		config = languages?.locales[0]?.config ?? loaded.data;
 		configDir = dirname(file);
 		let problem =
 			intentProblem(config) ??
@@ -229,15 +252,19 @@ export async function planBuild(
 	}
 	let distributed = await planDistribution(ctx, flags, config, identifier);
 	if (isFailure(distributed)) return distributed;
+	let { capabilities } = distributed.data;
+	/** A language's config with the flags and the kept capabilities applied, as the bundle carries it. */
+	let finish = (resolved: AppConfig): AppConfig =>
+		withCapabilities({ ...resolved, name, identifier, version }, capabilities);
+	let localization = planLocalization(languages, finish);
+	if (isFailure(localization)) return exit(2, localization.error.message);
 
 	return success({
 		name,
 		identifier,
 		version,
-		config:
-			config === null
-				? null
-				: withCapabilities({ ...config, name, identifier, version }, distributed.data.capabilities),
+		config: config === null ? null : finish(config),
+		localization: localization.data,
 		configDir,
 		server,
 		clients,
@@ -250,6 +277,28 @@ export async function planBuild(
 		identity: distributed.data.identity,
 		distribution: distributed.data.distribution,
 		layout: layoutFor(resolve(ctx.cwd, flags.out), name),
+	});
+}
+
+/** The files each shipped language adds, from its config finished by `finish`, or `null` unlocalized. */
+function planLocalization(
+	languages: LocalizedBuild | null,
+	finish: (config: AppConfig) => AppConfig,
+): Result<PlannedLocalization | null, Error> {
+	if (languages === null) return success(null);
+	let finished: LocalizedBuild = {
+		source: languages.source,
+		locales: languages.locales.map((locale) => ({ ...locale, config: finish(locale.config) })),
+	};
+	let resources = localeResources(finished);
+	if (isFailure(resources)) return resources;
+	let widgets = widgetResources(finished);
+	if (isFailure(widgets)) return widgets;
+	return success({
+		source: languages.source,
+		locales: languages.locales.map(({ locale }) => locale),
+		resources: resources.data,
+		widgets: widgets.data,
 	});
 }
 
@@ -499,6 +548,7 @@ async function buildInto(
 			minimumSystemVersion: MINIMUM_SYSTEM_VERSION,
 			identity,
 			version: plan.version,
+			localization: plan.localization,
 		});
 		if (widgets !== null) return widgets;
 	}
@@ -589,9 +639,13 @@ async function signHelper(
 	return run(ctx, helperSignStep(identity, entitlements, plan.layout.helper));
 }
 
-/** Writes `Info.plist`, and `Resources/app.json` when the build has a config. */
+/**
+ * Writes `Info.plist`, and `Resources/app.json` when the build has a config; a localized
+ * build writes one `app.json` per language beside its `.strings` tables instead, so macOS
+ * picks the system language's copy.
+ */
 async function writeMetadata(plan: BuildPlan): Promise<StepOutcome> {
-	let { layout, config } = plan;
+	let { layout, config, localization } = plan;
 	let written = await wrap(async () => {
 		await writeFile(
 			join(layout.app, "Contents", "Info.plist"),
@@ -610,9 +664,13 @@ async function writeMetadata(plan: BuildPlan): Promise<StepOutcome> {
 				permissions: config?.permissions,
 				activities: config?.activities,
 				services: config?.services,
+				developmentRegion: localization?.source,
+				localizations: localization?.locales,
 			}),
 		);
-		if (config !== null) {
+		if (localization !== null) {
+			await writeFiles(layout.resources, localization.resources);
+		} else if (config !== null) {
 			await writeFile(
 				join(layout.resources, "app.json"),
 				`${JSON.stringify(appJson(config), null, 2)}\n`,
@@ -621,6 +679,15 @@ async function writeMetadata(plan: BuildPlan): Promise<StepOutcome> {
 	});
 	if (isFailure(written)) return exit(1, `Cannot write ${layout.app}: ${written.error.message}`);
 	return null;
+}
+
+/** Writes each of `files`, by path from `folder`, making the folders it needs. */
+export async function writeFiles(folder: string, files: Record<string, string>): Promise<void> {
+	for (let [path, content] of Object.entries(files)) {
+		let target = join(folder, path);
+		await mkdir(dirname(target), { recursive: true });
+		await writeFile(target, content);
+	}
 }
 
 /**

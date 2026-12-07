@@ -20,6 +20,17 @@ struct WidgetKindSpec {
 	let style: String
 }
 
+extension WidgetKindSpec {
+	/// The title in the reader's language, from the extension's `Localizable.strings`, which a
+	/// localized app writes for every language it ships; otherwise the title as declared.
+	var localizedTitle: String { Bundle.main.localizedString(forKey: title, value: title, table: nil) }
+
+	/// The description in the reader's language, looked up the same way as the title.
+	var localizedDescription: String {
+		Bundle.main.localizedString(forKey: description, value: description, table: nil)
+	}
+}
+
 struct WidgetRow: Decodable, Hashable {
 	let title: String
 	let detail: String?
@@ -92,7 +103,7 @@ struct WidgetContentView: View {
 					link: { family == .systemSmall ? nil : widgetLink($0) }
 				))
 			} else {
-				fields(stored.flatMap { decodeContent($0) } ?? WidgetContent(title: spec.title, caption: spec.description), style: style)
+				fields(stored.flatMap { decodeContent($0) } ?? WidgetContent(title: spec.localizedTitle, caption: spec.localizedDescription), style: style)
 			}
 		}
 		.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -202,7 +213,7 @@ func widgetConfiguration(_ spec: WidgetKindSpec) -> some WidgetConfiguration {
 	StaticConfiguration(kind: spec.kind, provider: WidgetProvider(spec: spec)) { entry in
 		WidgetContentView(spec: spec, entry: entry)
 	}
-	.configurationDisplayName(spec.title)
-	.description(spec.description)
+	.configurationDisplayName(spec.localizedTitle)
+	.description(spec.localizedDescription)
 	.supportedFamilies(spec.families)
 }

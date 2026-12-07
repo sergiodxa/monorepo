@@ -23,7 +23,7 @@ func customWidgetConfiguration<V: DesktopWidgetView>(_ spec: WidgetKindSpec, _ v
 	StaticConfiguration(kind: spec.kind, provider: WidgetProvider(spec: spec)) { entry in
 		V(content: entry.data.flatMap { try? JSONDecoder().decode(V.Content.self, from: $0) })
 	}
-	.configurationDisplayName(spec.title)
-	.description(spec.description)
+	.configurationDisplayName(spec.localizedTitle)
+	.description(spec.localizedDescription)
 	.supportedFamilies(spec.families)
 }

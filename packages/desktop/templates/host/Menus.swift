@@ -203,7 +203,7 @@ enum Menus {
 		let window = windowMenu()
 		main.addItem(top(window))
 		NSApp.windowsMenu = window
-		let help = NSMenu(title: "Help")
+		let help = NSMenu(title: hostText("Help"))
 		main.addItem(top(help))
 		NSApp.helpMenu = help
 		return main
@@ -272,8 +272,8 @@ enum Menus {
 			menu.addItem(role("settings", in: name))
 		}
 		menu.addItem(.separator())
-		let services = NSMenu(title: "Services")
-		let servicesItem = NSMenuItem(title: "Services", action: nil, keyEquivalent: "")
+		let services = NSMenu(title: hostText("Services"))
+		let servicesItem = NSMenuItem(title: hostText("Services"), action: nil, keyEquivalent: "")
 		servicesItem.submenu = services
 		menu.addItem(servicesItem)
 		NSApp.servicesMenu = services
@@ -288,13 +288,13 @@ enum Menus {
 
 	/// New Window steps aside when one of the config's commands claims cmd+n.
 	private static func fileMenu() -> NSMenu {
-		let menu = NSMenu(title: "File")
+		let menu = NSMenu(title: hostText("File"))
 		let newWindow = KeyShortcut("cmd+n")
 		let claimed = appConfig?.commands?.entries.contains { entry in
 			entry.value.shortcut.flatMap(KeyShortcut.init) == newWindow
 		} ?? false
 		if !claimed {
-			let item = NSMenuItem(title: "New Window", action: #selector(MenuTarget.newWindow(_:)), keyEquivalent: "")
+			let item = NSMenuItem(title: hostText("New Window"), action: #selector(MenuTarget.newWindow(_:)), keyEquivalent: "")
 			item.target = MenuTarget.shared
 			apply("cmd+n", to: item)
 			menu.addItem(item)
@@ -305,7 +305,7 @@ enum Menus {
 	}
 
 	private static func editMenu() -> NSMenu {
-		let menu = NSMenu(title: "Edit")
+		let menu = NSMenu(title: hostText("Edit"))
 		menu.addItem(role("undo", in: "Edit"))
 		menu.addItem(role("redo", in: "Edit"))
 		menu.addItem(.separator())
@@ -317,7 +317,7 @@ enum Menus {
 	}
 
 	private static func viewMenu() -> NSMenu {
-		let menu = NSMenu(title: "View")
+		let menu = NSMenu(title: hostText("View"))
 		menu.addItem(role("reload", in: "View"))
 		menu.addItem(role("back", in: "View"))
 		menu.addItem(role("forward", in: "View"))
@@ -331,7 +331,7 @@ enum Menus {
 	}
 
 	private static func windowMenu() -> NSMenu {
-		let menu = NSMenu(title: "Window")
+		let menu = NSMenu(title: hostText("Window"))
 		menu.addItem(role("minimize", in: "Window"))
 		menu.addItem(role("zoom", in: "Window"))
 		menu.addItem(.separator())
@@ -423,79 +423,79 @@ enum Menus {
 		switch role {
 		case "about":
 			return RoleSpec(
-				title: "About \(name)",
+				title: hostText("About %@", name),
 				action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)),
 				target: nil,
 				shortcut: nil
 			)
 		case "settings":
-			return RoleSpec(title: "Settings…", action: #selector(MenuTarget.openSettings(_:)), target: target, shortcut: "cmd+,")
+			return RoleSpec(title: hostText("Settings…"), action: #selector(MenuTarget.openSettings(_:)), target: target, shortcut: "cmd+,")
 		case "hide":
-			return RoleSpec(title: "Hide \(name)", action: #selector(NSApplication.hide(_:)), target: nil, shortcut: "cmd+h")
+			return RoleSpec(title: hostText("Hide %@", name), action: #selector(NSApplication.hide(_:)), target: nil, shortcut: "cmd+h")
 		case "hideOthers":
 			return RoleSpec(
-				title: "Hide Others",
+				title: hostText("Hide Others"),
 				action: #selector(NSApplication.hideOtherApplications(_:)),
 				target: nil,
 				shortcut: "cmd+alt+h"
 			)
 		case "showAll":
 			return RoleSpec(
-				title: "Show All",
+				title: hostText("Show All"),
 				action: #selector(NSApplication.unhideAllApplications(_:)),
 				target: nil,
 				shortcut: nil
 			)
 		case "quit":
-			return RoleSpec(title: "Quit \(name)", action: #selector(NSApplication.terminate(_:)), target: nil, shortcut: "cmd+q")
+			return RoleSpec(title: hostText("Quit %@", name), action: #selector(NSApplication.terminate(_:)), target: nil, shortcut: "cmd+q")
 		case "undo":
-			return RoleSpec(title: "Undo", action: Selector(("undo:")), target: nil, shortcut: "cmd+z")
+			return RoleSpec(title: hostText("Undo"), action: Selector(("undo:")), target: nil, shortcut: "cmd+z")
 		case "redo":
-			return RoleSpec(title: "Redo", action: Selector(("redo:")), target: nil, shortcut: "cmd+shift+z")
+			return RoleSpec(title: hostText("Redo"), action: Selector(("redo:")), target: nil, shortcut: "cmd+shift+z")
 		case "cut":
-			return RoleSpec(title: "Cut", action: #selector(NSText.cut(_:)), target: nil, shortcut: "cmd+x")
+			return RoleSpec(title: hostText("Cut"), action: #selector(NSText.cut(_:)), target: nil, shortcut: "cmd+x")
 		case "copy":
-			return RoleSpec(title: "Copy", action: #selector(NSText.copy(_:)), target: nil, shortcut: "cmd+c")
+			return RoleSpec(title: hostText("Copy"), action: #selector(NSText.copy(_:)), target: nil, shortcut: "cmd+c")
 		case "paste":
-			return RoleSpec(title: "Paste", action: #selector(NSText.paste(_:)), target: nil, shortcut: "cmd+v")
+			return RoleSpec(title: hostText("Paste"), action: #selector(NSText.paste(_:)), target: nil, shortcut: "cmd+v")
 		case "selectAll":
-			return RoleSpec(title: "Select All", action: #selector(NSText.selectAll(_:)), target: nil, shortcut: "cmd+a")
+			return RoleSpec(title: hostText("Select All"), action: #selector(NSText.selectAll(_:)), target: nil, shortcut: "cmd+a")
 		case "minimize":
-			return RoleSpec(title: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), target: nil, shortcut: "cmd+m")
+			return RoleSpec(title: hostText("Minimize"), action: #selector(NSWindow.performMiniaturize(_:)), target: nil, shortcut: "cmd+m")
 		case "zoom":
-			return RoleSpec(title: "Zoom", action: #selector(NSWindow.performZoom(_:)), target: nil, shortcut: nil)
+			return RoleSpec(title: hostText("Zoom"), action: #selector(NSWindow.performZoom(_:)), target: nil, shortcut: nil)
 		case "close":
-			return RoleSpec(title: "Close", action: #selector(NSWindow.performClose(_:)), target: nil, shortcut: "cmd+w")
+			return RoleSpec(title: hostText("Close"), action: #selector(NSWindow.performClose(_:)), target: nil, shortcut: "cmd+w")
 		case "toggleFullScreen":
 			return RoleSpec(
-				title: "Toggle Full Screen",
+				title: hostText("Toggle Full Screen"),
 				action: #selector(NSWindow.toggleFullScreen(_:)),
 				target: nil,
 				shortcut: "ctrl+cmd+f"
 			)
 		case "bringAllToFront":
 			return RoleSpec(
-				title: "Bring All to Front",
+				title: hostText("Bring All to Front"),
 				action: #selector(NSApplication.arrangeInFront(_:)),
 				target: nil,
 				shortcut: nil
 			)
 		case "reload":
-			return RoleSpec(title: "Reload", action: #selector(MenuTarget.reload(_:)), target: target, shortcut: "cmd+r")
+			return RoleSpec(title: hostText("Reload"), action: #selector(MenuTarget.reload(_:)), target: target, shortcut: "cmd+r")
 		case "back":
-			return RoleSpec(title: "Back", action: #selector(MenuTarget.back(_:)), target: target, shortcut: "cmd+[")
+			return RoleSpec(title: hostText("Back"), action: #selector(MenuTarget.back(_:)), target: target, shortcut: "cmd+[")
 		case "forward":
-			return RoleSpec(title: "Forward", action: #selector(MenuTarget.forward(_:)), target: target, shortcut: "cmd+]")
+			return RoleSpec(title: hostText("Forward"), action: #selector(MenuTarget.forward(_:)), target: target, shortcut: "cmd+]")
 		case "actualSize":
-			return RoleSpec(title: "Actual Size", action: #selector(MenuTarget.actualSize(_:)), target: target, shortcut: "cmd+0")
+			return RoleSpec(title: hostText("Actual Size"), action: #selector(MenuTarget.actualSize(_:)), target: target, shortcut: "cmd+0")
 		case "zoomIn":
-			return RoleSpec(title: "Zoom In", action: #selector(MenuTarget.zoomIn(_:)), target: target, shortcut: "cmd+=")
+			return RoleSpec(title: hostText("Zoom In"), action: #selector(MenuTarget.zoomIn(_:)), target: target, shortcut: "cmd+=")
 		case "zoomOut":
-			return RoleSpec(title: "Zoom Out", action: #selector(MenuTarget.zoomOut(_:)), target: target, shortcut: "cmd+-")
+			return RoleSpec(title: hostText("Zoom Out"), action: #selector(MenuTarget.zoomOut(_:)), target: target, shortcut: "cmd+-")
 		case "mergeAllWindows", "selectNextTab", "selectPreviousTab", "moveTabToNewWindow", "toggleTabBar", "showAllTabs":
 			return tabRole(role)
 		case "find", "findNext", "findPrevious":
-			let titles = ["find": "Find…", "findNext": "Find Next", "findPrevious": "Find Previous"]
+			let titles = ["find": hostText("Find…"), "findNext": hostText("Find Next"), "findPrevious": hostText("Find Previous")]
 			let shortcuts = ["find": "cmd+f", "findNext": "cmd+g", "findPrevious": "cmd+shift+g"]
 			return RoleSpec(
 				title: titles[role] ?? role,
@@ -513,28 +513,28 @@ enum Menus {
 	private static func tabRole(_ role: String) -> RoleSpec? {
 		switch role {
 		case "mergeAllWindows":
-			return RoleSpec(title: "Merge All Windows", action: #selector(NSWindow.mergeAllWindows(_:)), target: nil, shortcut: nil)
+			return RoleSpec(title: hostText("Merge All Windows"), action: #selector(NSWindow.mergeAllWindows(_:)), target: nil, shortcut: nil)
 		case "selectNextTab":
-			return RoleSpec(title: "Show Next Tab", action: #selector(NSWindow.selectNextTab(_:)), target: nil, shortcut: "ctrl+tab")
+			return RoleSpec(title: hostText("Show Next Tab"), action: #selector(NSWindow.selectNextTab(_:)), target: nil, shortcut: "ctrl+tab")
 		case "selectPreviousTab":
 			return RoleSpec(
-				title: "Show Previous Tab",
+				title: hostText("Show Previous Tab"),
 				action: #selector(NSWindow.selectPreviousTab(_:)),
 				target: nil,
 				shortcut: "ctrl+shift+tab"
 			)
 		case "moveTabToNewWindow":
 			return RoleSpec(
-				title: "Move Tab to New Window",
+				title: hostText("Move Tab to New Window"),
 				action: #selector(NSWindow.moveTabToNewWindow(_:)),
 				target: nil,
 				shortcut: nil
 			)
 		case "toggleTabBar":
-			return RoleSpec(title: "Show Tab Bar", action: #selector(NSWindow.toggleTabBar(_:)), target: nil, shortcut: nil)
+			return RoleSpec(title: hostText("Show Tab Bar"), action: #selector(NSWindow.toggleTabBar(_:)), target: nil, shortcut: nil)
 		case "showAllTabs":
 			return RoleSpec(
-				title: "Show All Tabs",
+				title: hostText("Show All Tabs"),
 				action: #selector(NSWindow.toggleTabOverview(_:)),
 				target: nil,
 				shortcut: "cmd+shift+\\"

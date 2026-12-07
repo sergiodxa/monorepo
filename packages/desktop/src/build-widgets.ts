@@ -52,6 +52,17 @@ export interface WidgetBuild {
 	identity: string;
 	/** The version Finder shows, matching the app's. @default config.version, else "0.0.1" */
 	version?: string;
+	/** The app's languages, whose widget titles and descriptions the extension carries. */
+	localization?: WidgetLocalization | null;
+}
+
+/** What a localized app hands its widget extension. */
+export interface WidgetLocalization {
+	/** The development region, the language of the titles the generated Swift carries. */
+	source: string;
+	locales: string[];
+	/** `<lang>.lproj/Localizable.strings` tables, by path from the extension's `Contents/Resources`. */
+	widgets: Record<string, string>;
 }
 
 /**
@@ -129,6 +140,11 @@ async function compileAndSign(
 			await mkdir(dirname(target), { recursive: true });
 			await copyFile(image.source, target);
 		}
+		for (let [path, content] of Object.entries(options.localization?.widgets ?? {})) {
+			let target = join(layout.appex, "Contents", "Resources", path);
+			await mkdir(dirname(target), { recursive: true });
+			await writeFile(target, content);
+		}
 		await writeFile(entitlementsFile, plist(extensionEntitlements(options.identifier)));
 		await writeFile(
 			join(layout.appex, "Contents", "Info.plist"),
@@ -139,6 +155,8 @@ async function compileAndSign(
 					identifier: `${options.identifier}.widgets`,
 					version: options.version ?? options.config.version ?? "0.0.1",
 					minimumSystemVersion: options.minimumSystemVersion,
+					developmentRegion: options.localization?.source ?? "en",
+					localizations: options.localization?.locales,
 				}),
 			),
 		);
@@ -425,12 +443,16 @@ interface ExtensionInfo {
 	identifier: string;
 	version: string;
 	minimumSystemVersion: string;
+	developmentRegion: string;
+	/** The languages the extension ships `.lproj` folders for. */
+	localizations?: string[] | undefined;
 }
 
 /** An extension bundle (`XPC!`) at WidgetKit's extension point, with no principal class. */
 function extensionInfo(info: ExtensionInfo): Record<string, unknown> {
 	return {
-		CFBundleDevelopmentRegion: "en",
+		CFBundleDevelopmentRegion: info.developmentRegion,
+		...(info.localizations === undefined ? {} : { CFBundleLocalizations: info.localizations }),
 		CFBundleDisplayName: info.name,
 		CFBundleExecutable: info.executable,
 		CFBundleIdentifier: info.identifier,

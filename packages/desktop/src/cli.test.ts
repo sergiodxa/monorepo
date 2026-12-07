@@ -258,6 +258,46 @@ describe("sdxc-desktop build --config", () => {
 		expect(written).toEqual({ ...CONFIG, identifier: "com.example.beta" });
 	});
 
+	test("writes each language's app.json and tables for a localized config", async () => {
+		let localization = {
+			source: "en",
+			messages: { en: { file: "File", new: "New" }, es: { file: "Archivo", new: "Nuevo" } },
+		};
+		let menus = [
+			{ label: "file", items: [{ type: "submenu", label: "new", items: [{ type: "separator" }] }] },
+		];
+		await run(["build", "server.ts", "--config", "config/app.ts"], {
+			config: { ...CONFIG, fileTypes: [], localization, menus },
+		});
+		let resources = appPath("Notes", "Contents", "Resources");
+		let spanish: unknown = JSON.parse(
+			await readFile(join(resources, "es.lproj", "app.json"), "utf8"),
+		);
+		let plist = await readFile(appPath("Notes", "Contents", "Info.plist"), "utf8");
+
+		expect(spanish).toMatchObject({
+			menus: [{ label: "Archivo", items: [{ label: "Nuevo" }] }],
+		});
+		expect(spanish).not.toHaveProperty("localization");
+		expect(await readFile(join(resources, "es.lproj", "DesktopHost.strings"), "utf8")).toContain(
+			'"Edit" = "Edición";',
+		);
+		expect(plist).toContain(
+			"<key>CFBundleLocalizations</key>\n\t<array>\n\t\t<string>en</string>\n\t\t<string>es</string>",
+		);
+		await expect(readFile(join(resources, "app.json"), "utf8")).rejects.toThrow();
+	});
+
+	test("refuses a localized config whose language lacks a key, before building", async () => {
+		let localization = { source: "en", messages: { en: { file: "File" }, es: {} } };
+		let result = await run(["build", "server.ts", "--config", "config/app.ts"], {
+			config: { ...CONFIG, localization, menus: [{ label: "file", items: [] }] },
+		});
+
+		expect(result.code).toBe(2);
+		expect(result.stderr).toContain("menus.0.label: es has no message file");
+	});
+
 	test("keeps keys the schema does not know, so newer config fields reach the host", async () => {
 		await run(["build", "server.ts", "--config", "config/app.ts"], {
 			config: { name: "Notes", identifier: "com.example.notes", future: { on: true } },
