@@ -36,7 +36,9 @@ export async function preview(
 	let list = typeof paths === "string" ? [paths] : paths;
 	let { index } = options;
 	if (index !== undefined && (!Number.isInteger(index) || index < 0 || index >= list.length)) {
-		return failure(new NativeError("invalid", `index ${index} is outside the ${list.length} files.`));
+		return failure(
+			new NativeError("invalid", `index ${index} is outside the ${list.length} files.`),
+		);
 	}
 	return call("quickLook", "preview", { paths: list, ...options });
 }
