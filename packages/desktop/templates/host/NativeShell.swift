@@ -1,6 +1,6 @@
 /**
  * The `shell` module: hands URLs and files to the apps macOS assigns them or the caller
- * picks, names those apps, reveals files in Finder, moves them to the Trash, shows the share picker and plays the alert sound.
+ * picks, names those apps, reveals files in Finder, moves them to the Trash and shows the share picker.
  * `file:` URLs go through `openPath`, and `openPath` launches apps and scripts only when
  * the caller allows it, so a path or URL from page content never runs local code.
  *
@@ -52,9 +52,6 @@ final class ShellModule: NativeModule {
 		case "trash":
 			guard let path = args.string("path") else { return reply(.invalid("trash needs a path.")) }
 			reply(trash(expandedFileURL(path)))
-		case "beep":
-			NSSound.beep()
-			reply(.done)
 		case "share":
 			share(args, reply)
 		default:

@@ -33,21 +33,18 @@ describe("shell", () => {
 			"shell.openPath": {},
 			"shell.showInFinder": {},
 			"shell.trash": { value: "/Users/me/.Trash/a.txt" },
-			"shell.beep": {},
 		});
 		STUB.native = native;
 		await shell.openPath("~/a.txt");
 		await shell.showInFinder(["~/a.txt", "~/b.txt"]);
 		await shell.showInFinder("~/a.txt");
 		let trashed = await shell.trash("~/a.txt");
-		await shell.beep();
 
 		expect(native.calls.map((message) => [message.method, message.args])).toEqual([
 			["openPath", { path: "~/a.txt" }],
 			["showInFinder", { paths: ["~/a.txt", "~/b.txt"] }],
 			["showInFinder", { paths: ["~/a.txt"] }],
 			["trash", { path: "~/a.txt" }],
-			["beep", {}],
 		]);
 		expect(isSuccess(trashed) && trashed.data).toBe("/Users/me/.Trash/a.txt");
 	});

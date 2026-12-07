@@ -1,9 +1,8 @@
 /**
  * Hands URLs and files to the apps macOS assigns them or the caller picks, names those
- * apps, reveals files in Finder, moves them
- * to the Trash, shares through the share picker and plays the alert sound. Paths may start
- * with `~`. Failures: `not-found` for a missing file or no app for a URL, `denied`, `invalid`
- * for a malformed argument, `failed` otherwise.
+ * apps, reveals files in Finder, moves them to the Trash and shares through the share
+ * picker. Paths may start with `~`. Failures: `not-found` for a missing file or no app for
+ * a URL, `denied`, `invalid` for a malformed argument, `failed` otherwise.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -103,11 +102,6 @@ export async function showInFinder(paths: string | string[]): Promise<Result<voi
 /** Moves `path` to the Trash and answers where it now is, so it can be put back. */
 export async function trash(path: string): Promise<Result<string, NativeError>> {
 	return call<string>("shell", "trash", { path });
-}
-
-/** Plays the system alert sound. */
-export async function beep(): Promise<Result<void, NativeError>> {
-	return call("shell", "beep");
 }
 
 /** What `share()` offers to the sharing services; at least one field is required. */
