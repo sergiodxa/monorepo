@@ -16,8 +16,8 @@ extension FilesModule {
 	/// Files reopened through a security-scoped bookmark, kept open for the whole run.
 	private static var opened: Set<URL> = []
 
-	/// `bookmark` answers base64 bookmark data for `path`; `resolveBookmark` answers the
-	/// path it points to now and, when the file moved, fresh data to store in its place.
+	/// `bookmark` answers bookmark data for `path`; `resolveBookmark` answers the path it
+	/// points to now and, when the file moved, fresh data to store in its place.
 	static func bookmarks(_ method: String, _ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
 		do {
 			if method == "bookmark" {
@@ -27,10 +27,10 @@ extension FilesModule {
 					includingResourceValuesForKeys: nil,
 					relativeTo: nil
 				)
-				return reply(.value(data.base64EncodedString()))
+				return reply(.bytes(data))
 			}
-			guard let encoded = args.string("bookmark"), let data = Data(base64Encoded: encoded) else {
-				return reply(.invalid("resolveBookmark needs base64 bookmark data."))
+			guard let data = args.data("bookmark") else {
+				return reply(.invalid("resolveBookmark needs bookmark data."))
 			}
 			var stale = false
 			let url = try URL(
@@ -50,13 +50,11 @@ extension FilesModule {
 					options: isSandboxed ? .withSecurityScope : [],
 					includingResourceValuesForKeys: nil,
 					relativeTo: nil
-				).base64EncodedString()
-				: encoded
-			reply(.value(["path": url.path, "bookmark": renewed, "stale": stale]))
-		} catch let error as CocoaError where error.code == .fileNoSuchFile || error.code == .fileReadNoSuchFile {
-			reply(.error(code: "not-found", message: error.localizedDescription))
+				)
+				: data
+			reply(.value(["path": url.path, "bookmark": renewed.base64EncodedString(), "stale": stale]))
 		} catch {
-			reply(.error(code: "failed", message: error.localizedDescription))
+			reply(failure(error))
 		}
 	}
 }
