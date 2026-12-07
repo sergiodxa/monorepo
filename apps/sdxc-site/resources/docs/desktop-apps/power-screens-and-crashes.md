@@ -5,11 +5,11 @@ section:
     title: Desktop apps
     order: 4.8
 order: 13
-lastUpdated: 2026-12-06
+lastUpdated: 2026-12-07
 outcomes:
     - "How to keep the Mac from sleeping while work runs, and release it after"
     - "How to react to sleep, wake, lock, battery and display changes"
-    - "Where crash reports come from, and when to clear them"
+    - "How to send crash reports on with your own metadata, and when to clear them"
 ---
 
 An app that runs for hours meets the rest of the Mac's life: the lid closes, the battery runs
@@ -103,28 +103,65 @@ of it, and needs the Screen Recording permission: ask with
 
 ## Collect crash reports
 
-When the app dies of an uncaught exception or a fatal signal, it writes a report to its data
-folder. On every later launch each saved report arrives as a `crash` event with `kind: "native"`,
-until `crashes.clear(ids)` removes it, so send it on and then clear it:
+When the app dies of an uncaught Objective-C exception or a fatal signal, it writes a report to
+its data folder. On every later launch each saved report arrives as a `crash` event with
+`kind: "report"`, until `crashes.clear(ids)` removes it, so send it to Sentry or any other
+service and clear it once the send succeeds. A report that fails to send arrives again on the
+next launch:
 
 ```typescript {% title="app/initializers/crashes.ts" %}
+import type { CrashReport } from "@sdxc/desktop/macos/crashes";
+
 import { on } from "@sdxc/desktop/macos";
 import * as crashes from "@sdxc/desktop/macos/crashes";
 
 export function listenToCrashes(
-	send: (report: unknown) => Promise<boolean>,
+	send: (report: CrashReport) => Promise<boolean>,
 ): () => void {
 	return on("crash", async (event) => {
-		if (event.kind !== "native") return;
+		if (event.kind !== "report") return;
 		if (await send(event.report)) await crashes.clear([event.report.id]);
 	});
 }
 ```
 
-A report holds the reason, the symbolicated stack, the time and the app version. The same event
-also reports, as they happen, a web content process that ended (`page-process` with the window's
-id, or `server-process`) and an uncaught error or unhandled rejection in a page or the server
-(`script`, with the message, source, line and stack). `crashes.reports()` lists the saved reports.
+A report names the exception or signal and its reason, the time, the app's version and build,
+the macOS version and the Mac's model and architecture. Its `frames` list the return addresses,
+innermost first, each with the image it falls in and the symbol the process could resolve. Its
+`images` carry each of those binaries' Mach-O UUID, load address and size, which is what a
+service needs to match the frames to your dSYM and symbolicate them. `crashes.reports()` lists
+the saved reports.
+
+### Attach your own metadata
+
+`crashes.setMetadata(values)` merges values into the metadata every later report and `crash`
+event carries, such as the signed-in user or the open document. Set a key to `null` to remove
+it; the whole metadata stays under 16 KB of JSON:
+
+```typescript
+await crashes.setMetadata({ user: { id: user.id }, document: document.id });
+await crashes.setMetadata({ user: null });
+```
+
+`crashes.trackRoute()` is router middleware that records each request's method and path under
+`route` before the handler runs, so a crash while loading a page names it. In the router's
+global middleware it runs before routing; on a route's own middleware it adds the route's
+params:
+
+```typescript {% title="app/initializers/router.ts" %}
+let router = createRouter({ middleware: [crashes.trackRoute()] });
+```
+
+### Crashes the app survives
+
+The `crash` event also reports, as they happen, failures the app recovers from:
+
+- `process`: a page's web content process (`process: "page"`, with the window's id) or the
+  server process (`process: "server"`, with its `exitCode`) ended and was restarted.
+- `script`: an uncaught error or unhandled rejection in a page or the server, with the message,
+  source, line, column and stack.
+
+Both carry the metadata as it was when they happened, so the same listener can send them on.
 
 ## Test a power change
 
