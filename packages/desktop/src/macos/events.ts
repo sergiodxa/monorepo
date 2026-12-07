@@ -10,6 +10,7 @@
 import type { AIStreamEvent } from "./ai.js";
 import type { AudioEvent } from "./audio.js";
 import type { CrashEvent } from "./crashes.js";
+import type { FilesEvent } from "./files.js";
 import type { IntentRequest } from "./intents.js";
 import type { LocationEvent } from "./location.js";
 import type { RemoteAddress } from "./net.js";
@@ -132,6 +133,8 @@ export interface DesktopEvents {
 	download: { path: string | null; url: string; state: "finished" | "failed" };
 	/** A position or failure for a `location.watch()` iterable; the iterable reads these for you. */
 	location: LocationEvent;
+	/** A batch of changes from a running `files` watch; `ended` when the watched path went away. */
+	files: FilesEvent;
 	/** A piece of a streamed `ai` answer, then its end; `ai.stream()` reads these for you. */
 	ai: AIStreamEvent;
 	/** A recording's level while `levels` is on, and the end of every recording. */
