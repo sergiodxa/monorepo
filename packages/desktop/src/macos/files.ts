@@ -638,8 +638,11 @@ async function bytesOf(
 
 /** `name` inside the folder at `base`, with exactly one slash between them. */
 function joinPath(base: string, name: string): string {
-	let trimmed = base.replace(/\/+$/, "");
-	return `${trimmed}/${name.replace(/^\/+/, "")}`;
+	let end = base.length;
+	while (end > 0 && base[end - 1] === "/") end--;
+	let start = 0;
+	while (start < name.length && name[start] === "/") start++;
+	return `${base.slice(0, end)}/${name.slice(start)}`;
 }
 
 /** One page of a listing as Swift sends it; `cursor` names the next page while there is one. */

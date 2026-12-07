@@ -7,7 +7,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { createHash } from "node:crypto";
 import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
@@ -93,11 +92,15 @@ export async function findProfile(
 	if (files.length === 0) return null;
 	let scratch = await wrap(() => mkdtemp(join(tmpdir(), "sdxc-desktop-profiles-")));
 	if (isFailure(scratch)) return null;
+	let certificate = await identityCertificate(ctx, search.identity);
 	let device = search.kind === "development" ? await provisioningUDID(ctx) : null;
 	let found: InstalledProfile | null = null;
 	for (let [index, file] of files.entries()) {
 		let decoded = join(scratch.data, `${index}-${basename(file)}.plist`);
-		let candidate = await readInstalled(ctx, file, decoded, search, device);
+		let candidate =
+			certificate === null
+				? null
+				: await readInstalled(ctx, file, decoded, { search, certificate, device });
 		if (candidate !== null) {
 			found = candidate;
 			break;
@@ -107,13 +110,21 @@ export async function findProfile(
 	return found;
 }
 
-/** The installed profile at `file` when it meets every condition of `search`, else `null`. */
+/** What every candidate profile is checked against. */
+interface ProfileCheck {
+	search: ProfileSearch;
+	/** The signing certificate's DER bytes, base64-encoded without whitespace. */
+	certificate: string;
+	/** This Mac's provisioning UDID, which a development profile must list. */
+	device: string | null;
+}
+
+/** The installed profile at `file` when it meets every condition of `check`, else `null`. */
 async function readInstalled(
 	ctx: AnyCommandContext,
 	file: string,
 	decoded: string,
-	search: ProfileSearch,
-	device: string | null,
+	{ search, certificate, device }: ProfileCheck,
 ): Promise<InstalledProfile | null> {
 	let unwrapped = await ctx.exec(["security", "cms", "-D", "-i", file, "-o", decoded], {
 		stdio: "collect",
@@ -132,8 +143,7 @@ async function readInstalled(
 	let expires = Date.parse((await extract(ctx, decoded, "ExpirationDate", "raw"))?.trim() ?? "");
 	if (!Number.isFinite(expires) || expires < Date.now()) return null;
 	let certificates = await extract(ctx, decoded, "DeveloperCertificates", "xml1");
-	if (!certificateHashes(certificates ?? "").includes(search.identity.hash.toUpperCase()))
-		return null;
+	if (!listedCertificates(certificates ?? "").includes(certificate)) return null;
 	let allDevices = (await extract(ctx, decoded, "ProvisionsAllDevices", "raw"))?.trim() === "true";
 	let devices = jsonArray(await extract(ctx, decoded, "ProvisionedDevices", "json"));
 	let kind = profileKind(allDevices, devices);
@@ -171,14 +181,35 @@ async function extract(
 	return isFailure(read) ? null : read.data.stdout;
 }
 
-/** The SHA-1 of each certificate in a `DeveloperCertificates` array, as `security` prints it. */
-function certificateHashes(xml: string): string[] {
-	return [...xml.matchAll(/<data>([\s\S]*?)<\/data>/g)].map(([, encoded = ""]) =>
-		createHash("sha1")
-			.update(Buffer.from(encoded.replaceAll(/\s/g, ""), "base64"))
-			.digest("hex")
-			.toUpperCase(),
+/** Each certificate in a `DeveloperCertificates` array, as base64 DER without whitespace. */
+function listedCertificates(xml: string): string[] {
+	return [...xml.matchAll(/<data>([^<]*)<\/data>/g)].map(([, encoded = ""]) =>
+		encoded.replaceAll(/\s/g, ""),
 	);
+}
+
+/**
+ * The signing identity's certificate as base64 DER without whitespace, picked by the
+ * fingerprint `security` prints so a renewed certificate with the same name stays apart;
+ * `null` when the keychain has no certificate with that fingerprint.
+ */
+async function identityCertificate(
+	ctx: AnyCommandContext,
+	identity: SigningIdentity,
+): Promise<string | null> {
+	let read = await ctx.exec(
+		["security", "find-certificate", "-a", "-Z", "-p", "-c", identity.name],
+		{ stdio: "collect" },
+	);
+	if (isFailure(read)) return null;
+	let wanted = identity.hash.toUpperCase();
+	for (let block of read.data.stdout.split("-----END CERTIFICATE-----")) {
+		let fingerprint = /SHA-1 hash:\s*([0-9A-Fa-f]{40})/.exec(block)?.[1]?.toUpperCase();
+		let begin = block.indexOf("-----BEGIN CERTIFICATE-----");
+		if (fingerprint !== wanted || begin === -1) continue;
+		return block.slice(begin + "-----BEGIN CERTIFICATE-----".length).replaceAll(/\s/g, "");
+	}
+	return null;
 }
 
 /** This Mac's provisioning UDID, which development profiles list, or `null`. */

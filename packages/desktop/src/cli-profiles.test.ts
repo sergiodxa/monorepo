@@ -37,6 +37,27 @@ function hash(bytes: string): string {
 	return createHash("sha1").update(bytes).digest("hex").toUpperCase();
 }
 
+/** Each identity's name and the certificate bytes the keychain holds under it. */
+const IDENTITIES = [
+	{ name: "Apple Development: Jane Doe (ZYXWV98765)", bytes: CERTIFICATES.development },
+	{ name: "Developer ID Application: Example Inc. (ABCDE12345)", bytes: CERTIFICATES.developerId },
+	{ name: "Apple Distribution: Example Inc. (ABCDE12345)", bytes: CERTIFICATES.distribution },
+];
+
+/** Certificates the keychain holds beside the identities, such as an expired one renewed under the same name. */
+const EXTRA_CERTIFICATES: { name: string; bytes: string }[] = [];
+
+/** `security find-certificate -a -Z -p -c <name>` output: every certificate with that name. */
+function findCertificate(name: string): string {
+	return [...EXTRA_CERTIFICATES, ...IDENTITIES]
+		.filter((entry) => entry.name === name)
+		.map(
+			(entry) =>
+				`SHA-256 hash: ${"0".repeat(64)}\nSHA-1 hash: ${hash(entry.bytes)}\n-----BEGIN CERTIFICATE-----\n${Buffer.from(entry.bytes).toString("base64")}\n-----END CERTIFICATE-----\n`,
+		)
+		.join("");
+}
+
 /** `security find-identity -v` output listing all three certificates. */
 const KEYCHAIN = [
 	`  1) ${hash(CERTIFICATES.development)} "Apple Development: Jane Doe (ZYXWV98765)"`,
@@ -104,6 +125,7 @@ beforeEach(async () => {
 	FIXTURE.home = join(FIXTURE.dir, "home");
 	FIXTURE.decoded.clear();
 	INSTALLED.clear();
+	EXTRA_CERTIFICATES.length = 0;
 	await writeFile(join(FIXTURE.dir, "server.ts"), "export {};\n");
 	await writeFile(join(FIXTURE.dir, "app.ts"), "export default {};\n");
 });
@@ -133,6 +155,8 @@ function answer(command: readonly string[], config: unknown): Answer {
 	if (tool === "xcrun") return "/SDKs/MacOSX.sdk\n";
 	if (tool === "bun" && first === "-e") return JSON.stringify(config);
 	if (tool === "security" && first === "find-identity") return KEYCHAIN;
+	if (tool === "security" && first === "find-certificate")
+		return findCertificate(command.at(-1) ?? "");
 	if (tool === "system_profiler") return `Hardware:\n      Provisioning UDID: ${THIS_MAC}\n`;
 	if (tool === "security" && first === "cms") {
 		FIXTURE.decoded.set(command[6] ?? "", basename(command[4] ?? ""));
@@ -230,6 +254,22 @@ describe("sdxc-desktop build finding an installed profile", () => {
 		expect(swiftcFlags(exec)).toContain(
 			"-D DESKTOP_MUSICKIT -D DESKTOP_SHAZAMKIT -D DESKTOP_WEATHERKIT",
 		);
+	});
+
+	test("passes over a profile made for a renewed certificate with the same name", async () => {
+		EXTRA_CERTIFICATES.push({
+			name: "Developer ID Application: Example Inc. (ABCDE12345)",
+			bytes: "expired-developer-id-cert",
+		});
+		await install(
+			"a-expired-cert.provisionprofile",
+			profile("Expired Certificate", { DeveloperCertificates: ["expired-developer-id-cert"] }),
+		);
+		await install("b-notes.provisionprofile", profile("Notes Developer ID"));
+		let { code, stderr } = await run(DEVELOPER_ID_BUILD);
+
+		expect(code).toBe(0);
+		expect(stderr).toContain("Using the provisioning profile Notes Developer ID\n");
 	});
 
 	test("accepts a wildcard profile for the team", async () => {
