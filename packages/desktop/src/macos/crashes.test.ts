@@ -7,6 +7,7 @@
  */
 
 import { isSuccess } from "@sdxc/result";
+import { createRouter } from "remix/router";
 import { afterEach, describe, expect, test } from "vitest";
 
 import type { NativeStub } from "../test.js";
@@ -15,7 +16,7 @@ import { sendEvent, stubNative } from "../test.js";
 
 import type { CrashEvent, CrashReport } from "./crashes.js";
 
-import { clear, reports, setMetadata } from "./crashes.js";
+import { clear, reports, setMetadata, trackRoute } from "./crashes.js";
 import { on } from "./events.js";
 
 /** The stubs each test installs, removed after it. */
@@ -119,5 +120,42 @@ describe("crashes", () => {
 		expect(seen[0]?.kind === "report" && seen[0].report.images[0]?.uuid).toBe(
 			REPORT.images[0]?.uuid,
 		);
+	});
+});
+
+describe("trackRoute()", () => {
+	test("records the method, path and params before the handler runs", async () => {
+		let native = stubNative({ "crashes.setMetadata": {} });
+		STUBS.push(native);
+		let router = createRouter();
+		let calledFirst = false;
+		router.get("/notes/:id", {
+			middleware: [trackRoute()],
+			handler() {
+				calledFirst = native.calls.length === 1;
+				return new Response("note");
+			},
+		});
+		let response = await router.fetch("http://app.localhost/notes/7?q=secret");
+
+		expect([response.status, calledFirst]).toEqual([200, true]);
+		expect(native.calls[0]?.args).toEqual({
+			values: { route: { method: "GET", path: "/notes/7", params: { id: "7" } } },
+		});
+	});
+
+	test("goes under the key it is given, and serves the request outside the app", async () => {
+		let native = stubNative({
+			"crashes.setMetadata": { error: { code: "unavailable", message: "No host." } },
+		});
+		STUBS.push(native);
+		let router = createRouter({ middleware: [trackRoute({ key: "page" })] });
+		router.get("/", () => new Response("home"));
+		let response = await router.fetch("http://app.localhost/");
+
+		expect(await response.text()).toBe("home");
+		expect(native.calls[0]?.args).toEqual({
+			values: { page: { method: "GET", path: "/", params: {} } },
+		});
 	});
 });

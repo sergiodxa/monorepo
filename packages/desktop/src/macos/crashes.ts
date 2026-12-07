@@ -8,6 +8,7 @@
  */
 
 import type { Result } from "@sdxc/result";
+import type { Middleware } from "remix/router";
 
 import type { NativeError } from "./call.js";
 
@@ -124,4 +125,32 @@ export async function reports(): Promise<Result<CrashReport[], NativeError>> {
  */
 export async function clear(ids?: string[]): Promise<Result<void, NativeError>> {
 	return call("crashes", "clear", ids === undefined ? {} : { ids });
+}
+
+/** Where `trackRoute()` records the request. */
+export interface TrackRouteOptions {
+	/**
+	 * The metadata key the request goes under.
+	 *
+	 * @default "route"
+	 */
+	key?: string;
+}
+
+/**
+ * Middleware that records each request as metadata, `{ method, path, params }` under `key`,
+ * before the handler runs, so a crash while loading a page names it. `params` fill in on a
+ * route's own middleware; the query string stays out; the request never waits on the host.
+ *
+ * @example createRouter({ middleware: [crashes.trackRoute()] });
+ * @example router.map(routes.notes, lazy(load, [crashes.trackRoute()]));
+ */
+export function trackRoute(options: TrackRouteOptions = {}): Middleware {
+	let { key = "route" } = options;
+	return (context, next) => {
+		void setMetadata({
+			[key]: { method: context.method, path: context.url.pathname, params: { ...context.params } },
+		});
+		return next();
+	};
 }
