@@ -10,10 +10,12 @@
 import type { Result } from "@sdxc/result";
 
 import { failure, isFailure, success, wrap } from "@sdxc/result";
+import { generateUUID } from "@sdxc/uuid/v4";
 
 import { base64ToBuffer, bytesToBase64 } from "../base64.js";
 
 import { call, NativeError } from "./call.js";
+import { on } from "./events.js";
 
 /** How `write` lands on disk. */
 export interface WriteOptions {
@@ -87,8 +89,16 @@ export interface NativeFile extends FileSlice {
 	 * @example let log = files.file("~/app.log").writer({ append: true }); log.write("ready\n"); await log.end();
 	 */
 	writer(options?: WriterOptions): FileWriter;
-	/** Deletes the file. A folder fails with `invalid`; remove one with `rm`. */
+	/** Deletes the file. A folder fails with `invalid`; remove one with `dir(path).delete()`. */
 	delete(): Promise<Result<void, NativeError>>;
+	/**
+	 * Every change to this file until `signal` aborts or the loop breaks. A file is watched
+	 * through its folder, so one in a folder `dir().watch()` refuses, like `~/.zshrc`, fails
+	 * with `invalid`; an atomic save arrives as a `rename` into place.
+	 */
+	watch(
+		options?: Omit<WatchOptions, "recursive">,
+	): Promise<Result<AsyncIterable<FileChange>, NativeError>>;
 }
 
 /** How a `writer` treats the file and when it sends what it buffered. */
@@ -148,7 +158,8 @@ export function file(path: string): NativeFile {
 		stat: () => stat(path),
 		write: (data, options) => write(path, data, options),
 		writer: (options) => createWriter(path, options),
-		delete: () => call("files", "rm", { path, recursive: false, force: false }),
+		delete: () => call("files", "rm", { path, recursive: false }),
+		watch: (options) => watch(path, { ...options, recursive: false }),
 	};
 }
 
@@ -217,42 +228,124 @@ export async function cp(
 	return success(undefined);
 }
 
-/** Creates the folder at `path`; with `recursive`, any missing parents too and an existing folder succeeds. */
-export async function mkdir(
-	path: string,
-	options: { recursive?: boolean } = {},
-): Promise<Result<void, NativeError>> {
-	return call("files", "mkdir", { path, recursive: options.recursive ?? false });
+/** One entry of a folder listing. */
+export interface DirectoryEntry {
+	name: string;
+	/** The folder's path joined with the entry's path inside it, ready for `file()` or `dir()`. */
+	path: string;
+	type: FileStat["type"];
 }
 
-/** The names in the folder at `path`, sorted, hidden files included. */
-export async function readdir(path: string): Promise<Result<string[], NativeError>> {
-	return call<string[]>("files", "readdir", { path });
-}
-
-/** How `rm` treats folders and missing paths. */
-export interface RemoveOptions {
+/** What `list` includes. */
+export interface ListOptions {
 	/**
-	 * Removes a folder with everything in it; a folder fails with `invalid` without it.
+	 * Descends into every subfolder, depth first in the order the disk keeps; without it the
+	 * folder's own entries arrive sorted by name.
 	 *
 	 * @default false
 	 */
 	recursive?: boolean;
 	/**
-	 * Succeeds when nothing is at the path.
+	 * Includes entries whose name starts with a dot; without it hidden folders are skipped whole.
+	 *
+	 * @default true
+	 */
+	hidden?: boolean;
+}
+
+/** How `glob` matches. */
+export interface GlobOptions {
+	/**
+	 * Matches names that start with a dot.
 	 *
 	 * @default false
 	 */
-	force?: boolean;
+	dot?: boolean;
 }
 
-/** Deletes the file, or with `recursive` the folder, at `path`. */
-export async function rm(
-	path: string,
-	options: RemoveOptions = {},
-): Promise<Result<void, NativeError>> {
-	let { recursive = false, force = false } = options;
-	return call("files", "rm", { path, recursive, force });
+/** How a watch runs. */
+export interface WatchOptions {
+	/**
+	 * Includes changes in every subfolder; without it only the folder's own entries.
+	 *
+	 * @default false
+	 */
+	recursive?: boolean;
+	/**
+	 * Milliseconds macOS waits to group a burst of changes into one batch.
+	 *
+	 * @default 100
+	 */
+	latency?: number;
+	/** Ends the watch, and with it the loop reading it. */
+	signal?: AbortSignal;
+}
+
+/** One change a watch reports. */
+export interface FileChange {
+	/** A `rename` arrives for both the old path and the new one; check which exists. */
+	type: "create" | "modify" | "delete" | "rename";
+	/** Absolute, with symbolic links resolved. */
+	path: string;
+	kind: "file" | "directory";
+}
+
+/**
+ * A reference to the folder at a path. Creating one reads nothing; every method reads the
+ * disk when called, and `file`/`dir` build handles for paths inside it.
+ */
+export interface NativeDirectory {
+	/** The path the handle was created with, `~` kept as given. */
+	readonly name: string;
+	/** Whether a folder is at the path; a file answers `false`. */
+	exists(): Promise<Result<boolean, NativeError>>;
+	/** Creates the folder and any missing parents; an existing folder succeeds. */
+	create(): Promise<Result<void, NativeError>>;
+	/** Deletes the folder with everything in it. A file fails with `invalid`, nothing with `not-found`. */
+	delete(): Promise<Result<void, NativeError>>;
+	/**
+	 * The folder's entries, read from disk a page at a time as the loop asks, so a large tree
+	 * never crosses whole. A missing folder fails to start; a later page's failure is thrown.
+	 *
+	 * @example for await (let entry of entries.data) if (entry.type === "file") paths.push(entry.path);
+	 */
+	list(options?: ListOptions): Promise<Result<AsyncIterable<DirectoryEntry>, NativeError>>;
+	/**
+	 * The paths of the files whose path inside the folder matches `pattern`: `*` and `?` within
+	 * a name, `**` across folders, `{a,b}` alternatives and `[abc]` sets.
+	 *
+	 * @example let notes = await vault.glob("**\/*.{md,txt}");
+	 */
+	glob(pattern: string, options?: GlobOptions): Promise<Result<AsyncIterable<string>, NativeError>>;
+	file(name: string): NativeFile;
+	dir(name: string): NativeDirectory;
+	/**
+	 * Every change in the folder until `signal` aborts or the loop breaks; either ends the
+	 * watch. A folder that covers too much of the Mac, like `/`, a volume, the home folder or
+	 * its `Library`, fails with `invalid`. The folder itself being deleted ends the loop.
+	 *
+	 * @example for await (let change of changes.data) reindex(change.path);
+	 */
+	watch(options?: WatchOptions): Promise<Result<AsyncIterable<FileChange>, NativeError>>;
+}
+
+/**
+ * A handle on the folder at `path`.
+ *
+ * @example let vault = files.dir("~/Documents/Vault"); let plan = vault.file("plan.md");
+ */
+export function dir(path: string): NativeDirectory {
+	return {
+		name: path,
+		exists: () => call<boolean>("files", "exists", { path, directory: true }),
+		create: () => call("files", "mkdir", { path, recursive: true }),
+		delete: () => call("files", "rm", { path, recursive: true, directory: true }),
+		list: (options) => list(path, options),
+		glob: (pattern, options) => glob(path, pattern, options),
+		file: (name) => file(joinPath(path, name)),
+		dir: (name) => dir(joinPath(path, name)),
+		watch: (options) => watch(path, options),
+	};
 }
 
 /** Moves or renames `from` to `to`, replacing what is at `to`. The folder of `to` must exist. */
@@ -541,4 +634,208 @@ async function bytesOf(
 	let body = await wrap(() => data.arrayBuffer());
 	if (isFailure(body)) return failure(new NativeError("invalid", body.error.message));
 	return success(new Uint8Array(body.data));
+}
+
+/** `name` inside the folder at `base`, with exactly one slash between them. */
+function joinPath(base: string, name: string): string {
+	let trimmed = base.replace(/\/+$/, "");
+	return `${trimmed}/${name.replace(/^\/+/, "")}`;
+}
+
+/** One page of a listing as Swift sends it; `cursor` names the next page while there is one. */
+interface ListPage {
+	entries: { path: string; type: FileStat["type"] }[];
+	cursor?: string;
+}
+
+/** Starts listing the folder at `path`, reading its first page so a missing folder fails here. */
+async function list(
+	path: string,
+	options: ListOptions = {},
+): Promise<Result<AsyncIterable<DirectoryEntry>, NativeError>> {
+	let { recursive = false, hidden = true } = options;
+	let first = await call<ListPage>("files", "list", { path, recursive, hidden });
+	if (isFailure(first)) return first;
+	return success(pages(path, first.data));
+}
+
+/**
+ * Yields every entry of `first` and the pages after it. Leaving the loop early closes the
+ * listing, so Swift lets go of it.
+ *
+ * @yields The next entry.
+ */
+async function* pages(base: string, first: ListPage): AsyncGenerator<DirectoryEntry, void> {
+	let page = first;
+	try {
+		for (;;) {
+			for (let entry of page.entries) {
+				yield {
+					name: entry.path.slice(entry.path.lastIndexOf("/") + 1),
+					path: joinPath(base, entry.path),
+					type: entry.type,
+				};
+			}
+			if (page.cursor === undefined) return;
+			let next = await call<ListPage>("files", "listNext", { path: base, cursor: page.cursor });
+			if (isFailure(next)) throw next.error;
+			page = next.data;
+		}
+	} finally {
+		if (page.cursor !== undefined)
+			void call("files", "listClose", { path: base, cursor: page.cursor });
+	}
+}
+
+/** Lists the folder at `path`, recursively only when `pattern` reaches into subfolders. */
+async function glob(
+	path: string,
+	pattern: string,
+	options: GlobOptions = {},
+): Promise<Result<AsyncIterable<string>, NativeError>> {
+	let { dot = false } = options;
+	let recursive = pattern.includes("/") || pattern.includes("**");
+	let listing = await list(path, { recursive, hidden: dot });
+	if (isFailure(listing)) return listing;
+	return success(matching(listing.data, joinPath(path, "").length, globPattern(pattern)));
+}
+
+/**
+ * The paths of the files in `entries` whose path inside the folder, past `prefix` characters,
+ * matches `pattern`.
+ *
+ * @yields The next matching path.
+ */
+async function* matching(
+	entries: AsyncIterable<DirectoryEntry>,
+	prefix: number,
+	pattern: RegExp,
+): AsyncGenerator<string, void> {
+	for await (let entry of entries) {
+		if (entry.type === "file" && pattern.test(entry.path.slice(prefix))) yield entry.path;
+	}
+}
+
+/** The pieces of glob syntax and the expression each becomes; anything else matches itself. */
+const GLOB_TOKENS: [RegExp, (token: string) => string][] = [
+	[/^\*\*\//, () => "(?:.*/)?"],
+	[/^\*\*/, () => ".*"],
+	[/^\*/, () => "[^/]*"],
+	[/^\?/, () => "[^/]"],
+	[/^\{[^}]*\}/, (token) => `(?:${token.slice(1, -1).split(",").map(escapeRegExp).join("|")})`],
+	[
+		/^\[!?[^\]]+\]/,
+		(token) => `[${token[1] === "!" ? `^${token.slice(2, -1)}` : token.slice(1, -1)}]`,
+	],
+];
+
+/** A glob `pattern` as an expression matched against a whole path. */
+function globPattern(pattern: string): RegExp {
+	let source = "";
+	let rest = pattern;
+	while (rest.length > 0) {
+		let [text, expression] = globToken(rest);
+		source += expression;
+		rest = rest.slice(text.length);
+	}
+	return new RegExp(`^${source}$`);
+}
+
+/** The glob token `rest` starts with and its expression; a plain character matches itself. */
+function globToken(rest: string): [string, string] {
+	for (let [token, replace] of GLOB_TOKENS) {
+		let found = token.exec(rest);
+		if (found !== null) return [found[0], replace(found[0])];
+	}
+	let character = rest.slice(0, 1);
+	return [character, escapeRegExp(character)];
+}
+
+/** `text` with every character a regular expression treats specially escaped. */
+function escapeRegExp(text: string): string {
+	return text.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+}
+
+/** A batch of changes Swift sends for the watch `id`; `ended` once the watched path is gone. */
+export interface FilesEvent {
+	id: string;
+	changes: FileChange[];
+	ended?: boolean;
+}
+
+/** Changes received and not yet read, how a waiting reader is woken, and whether the watch ended. */
+interface Inbox {
+	changes: FileChange[];
+	ended: boolean;
+	wake: (() => void) | null;
+}
+
+/** Starts watching `path`, a folder or a file, and answers its changes as they come. */
+async function watch(
+	path: string,
+	options: WatchOptions = {},
+): Promise<Result<AsyncIterable<FileChange>, NativeError>> {
+	let { signal, recursive = false, latency = 100 } = options;
+	let finished = new AbortController();
+	let stop = followSignal(finished, signal);
+	let id = generateUUID();
+	let inbox: Inbox = { changes: [], ended: false, wake: null };
+	let close = () => {
+		inbox.ended = true;
+		inbox.wake?.();
+	};
+	stop.addEventListener("abort", close, { once: true });
+	on(
+		"files",
+		(event) => {
+			if (event.id !== id) return;
+			inbox.changes.push(...event.changes);
+			if (event.ended === true) inbox.ended = true;
+			inbox.wake?.();
+		},
+		{ signal: stop },
+	);
+	let started = await call(
+		"files",
+		"watch",
+		{ path, id, recursive, latency },
+		{ signal: stop, ongoing: true },
+	);
+	if (isFailure(started)) {
+		finished.abort();
+		return started;
+	}
+	return success(drain(inbox, () => finished.abort()));
+}
+
+/**
+ * Aborts `controller` when `signal` does, at once when it already has, and answers the
+ * controller's signal, which also ends when the loop reading the watch stops.
+ */
+function followSignal(controller: AbortController, signal: AbortSignal | undefined): AbortSignal {
+	if (signal?.aborted) controller.abort(signal.reason);
+	signal?.addEventListener("abort", () => controller.abort(signal.reason), {
+		once: true,
+		signal: controller.signal,
+	});
+	return controller.signal;
+}
+
+/**
+ * Yields each change in `inbox` as it arrives and ends once the watch does; leaving the loop
+ * early runs `stop`, which ends the watch in Swift too.
+ *
+ * @yields The next change.
+ */
+async function* drain(inbox: Inbox, stop: () => void): AsyncGenerator<FileChange, void> {
+	try {
+		for (;;) {
+			let change = inbox.changes.shift();
+			if (change !== undefined) yield change;
+			else if (inbox.ended) return;
+			else await new Promise<void>((resolve) => (inbox.wake = resolve));
+		}
+	} finally {
+		stop();
+	}
 }

@@ -10,7 +10,7 @@ import { afterEach, describe, expect, test } from "vitest";
 
 import type { NativeStub } from "../test.js";
 
-import { stubNative } from "../test.js";
+import { sendEvent, stubNative } from "../test.js";
 
 import * as files from "./files.js";
 
@@ -261,30 +261,163 @@ describe("files", () => {
 		});
 	});
 
-	test("sends folder operations with Node's defaults", async () => {
+	test("folder handles check, create and delete only folders", async () => {
 		let native = stubNative({
+			"files.exists": { value: true },
 			"files.mkdir": {},
-			"files.readdir": { value: ["a.txt"] },
 			"files.rm": {},
 			"files.rename": {},
 		});
 		STUB.native = native;
-		await files.mkdir("~/dir");
-		await files.mkdir("~/dir/a/b", { recursive: true });
-		let names = await files.readdir("~/dir");
-		await files.rm("~/dir", { recursive: true, force: true });
-		await files.file("~/a.txt").delete();
+		let vault = files.dir("~/Vault/");
+		await vault.exists();
+		await vault.create();
+		await vault.delete();
+		await vault.file("/plan.md").delete();
 		await files.rename("~/a.txt", "~/b.txt");
 
-		expect(isSuccess(names) && names.data).toEqual(["a.txt"]);
+		expect([vault.dir("assets").name, vault.file("plan.md").name]).toEqual([
+			"~/Vault/assets",
+			"~/Vault/plan.md",
+		]);
 		expect(native.calls.map((message) => [message.method, message.args])).toEqual([
-			["mkdir", { path: "~/dir", recursive: false }],
-			["mkdir", { path: "~/dir/a/b", recursive: true }],
-			["readdir", { path: "~/dir" }],
-			["rm", { path: "~/dir", recursive: true, force: true }],
-			["rm", { path: "~/a.txt", recursive: false, force: false }],
+			["exists", { path: "~/Vault/", directory: true }],
+			["mkdir", { path: "~/Vault/", recursive: true }],
+			["rm", { path: "~/Vault/", recursive: true, directory: true }],
+			["rm", { path: "~/Vault/plan.md", recursive: false }],
 			["rename", { from: "~/a.txt", path: "~/b.txt" }],
 		]);
+	});
+
+	test("lists a folder page by page with joined paths", async () => {
+		let native = stubNative({
+			"files.list": {
+				value: { entries: [{ path: "a.md", type: "file" }], cursor: "c1" },
+			},
+			"files.listNext": {
+				value: {
+					entries: [
+						{ path: "sub/b.md", type: "file" },
+						{ path: "sub", type: "directory" },
+					],
+				},
+			},
+		});
+		STUB.native = native;
+		let entries = await files.dir("~/Vault").list({ recursive: true });
+		let read: files.DirectoryEntry[] = [];
+		if (isSuccess(entries)) for await (let entry of entries.data) read.push(entry);
+
+		expect(read).toEqual([
+			{ name: "a.md", path: "~/Vault/a.md", type: "file" },
+			{ name: "b.md", path: "~/Vault/sub/b.md", type: "file" },
+			{ name: "sub", path: "~/Vault/sub", type: "directory" },
+		]);
+		expect(native.calls.map((message) => [message.method, message.args])).toEqual([
+			["list", { path: "~/Vault", recursive: true, hidden: true }],
+			["listNext", { path: "~/Vault", cursor: "c1" }],
+		]);
+	});
+
+	test("closes a listing the loop leaves early", async () => {
+		let native = stubNative({
+			"files.list": { value: { entries: [{ path: "a", type: "file" }], cursor: "c1" } },
+			"files.listClose": {},
+		});
+		STUB.native = native;
+		let entries = await files.dir("~/Vault").list();
+		if (isSuccess(entries)) for await (let _entry of entries.data) break;
+
+		expect(native.calls.map((message) => [message.method, message.args])).toEqual([
+			["list", { path: "~/Vault", recursive: false, hidden: true }],
+			["listClose", { path: "~/Vault", cursor: "c1" }],
+		]);
+	});
+
+	test("fails to list a missing folder", async () => {
+		STUB.native = stubNative({ "files.list": { error: { code: "not-found" } } });
+		let entries = await files.dir("~/missing").list();
+
+		expect(isFailure(entries) && entries.error.code).toBe("not-found");
+	});
+
+	test("globs files by path inside the folder", async () => {
+		let native = stubNative({
+			"files.list": {
+				value: {
+					entries: [
+						{ path: "a.md", type: "file" },
+						{ path: "b.txt", type: "file" },
+						{ path: "c.png", type: "file" },
+						{ path: "notes", type: "directory" },
+						{ path: "notes/d.md", type: "file" },
+						{ path: "notes/deep/e.md", type: "file" },
+						{ path: "notes/f[1].md", type: "file" },
+					],
+				},
+			},
+		});
+		STUB.native = native;
+		let vault = files.dir("~/Vault");
+		let collect = async (pattern: string) => {
+			let found: string[] = [];
+			let paths = await vault.glob(pattern);
+			if (isSuccess(paths)) for await (let path of paths.data) found.push(path);
+			return found;
+		};
+
+		expect(await collect("**/*.{md,txt}")).toEqual([
+			"~/Vault/a.md",
+			"~/Vault/b.txt",
+			"~/Vault/notes/d.md",
+			"~/Vault/notes/deep/e.md",
+			"~/Vault/notes/f[1].md",
+		]);
+		expect(await collect("notes/?.md")).toEqual(["~/Vault/notes/d.md"]);
+		expect(await collect("*.[!m]*")).toEqual(["~/Vault/b.txt", "~/Vault/c.png"]);
+		expect(native.calls.map((message) => message.args)).toEqual([
+			{ path: "~/Vault", recursive: true, hidden: false },
+			{ path: "~/Vault", recursive: true, hidden: false },
+			{ path: "~/Vault", recursive: false, hidden: false },
+		]);
+	});
+
+	test("yields watch changes until the folder is gone", async () => {
+		let native = stubNative({ "files.watch": {} });
+		STUB.native = native;
+		let changes = await files.dir("~/Vault").watch({ recursive: true, latency: 50 });
+		let id = String(native.calls[0]?.args.id);
+		let created = { type: "create", path: "/Users/me/Vault/a.md", kind: "file" };
+		let removed = { type: "delete", path: "/Users/me/Vault", kind: "directory" };
+		sendEvent("files", { id: "other", changes: [removed] });
+		sendEvent("files", { id, changes: [created] });
+		sendEvent("files", { id, changes: [removed], ended: true });
+		let read: files.FileChange[] = [];
+		if (isSuccess(changes)) for await (let change of changes.data) read.push(change);
+
+		expect(read).toEqual([created, removed]);
+		expect(native.calls[0]?.args).toMatchObject({ path: "~/Vault", recursive: true, latency: 50 });
+	});
+
+	test("ends a watch when its signal aborts and cancels it in Swift", async () => {
+		let native = stubNative({ "files.watch": {}, "files.cancel": {} });
+		STUB.native = native;
+		let controller = new AbortController();
+		let changes = await files.file("~/Vault/plan.md").watch({ signal: controller.signal });
+		controller.abort();
+		let read: files.FileChange[] = [];
+		if (isSuccess(changes)) for await (let change of changes.data) read.push(change);
+
+		expect(read).toEqual([]);
+		expect(native.calls.map((message) => message.method)).toEqual(["watch", "cancel"]);
+		expect(native.calls[0]?.args).toMatchObject({ path: "~/Vault/plan.md", recursive: false });
+	});
+
+	test("fails to watch a folder that covers too much", async () => {
+		STUB.native = stubNative({ "files.watch": { error: { code: "invalid" } } });
+		let changes = await files.dir("~").watch({ recursive: true });
+
+		expect(isFailure(changes) && changes.error.code).toBe("invalid");
 	});
 
 	test("answers a missing file as not-found", async () => {
