@@ -26,6 +26,7 @@ import type {
 	WidgetStyle,
 	WidgetView,
 } from "./config.js";
+import type { SFSymbol } from "./macos/sf-symbols.data.js";
 
 import { parseShortcut } from "./shortcut.js";
 
@@ -206,6 +207,12 @@ const SERVICE = s.object(
 	OPEN,
 );
 
+/**
+ * An SF Symbol name. The config's types hold it to the catalog macOS 14 ships, so the JSON
+ * check takes any string.
+ */
+const SF_SYMBOL = s.string() as s.Schema<unknown, SFSymbol>;
+
 /** A Shortcuts and Siri action and the parameters it asks for. */
 const INTENT = s.object(
 	{
@@ -227,7 +234,7 @@ const INTENT = s.object(
 		),
 		opensApp: s.optional(s.boolean()),
 		phrases: s.optional(s.array(s.string())),
-		symbol: s.optional(s.string()),
+		symbol: s.optional(SF_SYMBOL),
 	},
 	OPEN,
 );
@@ -345,7 +352,7 @@ export const APP_CONFIG: s.Schema<unknown, AppConfig> = s.object(
 			s.object(
 				{
 					title: s.optional(s.string()),
-					symbol: s.optional(s.string()),
+					symbol: s.optional(SF_SYMBOL),
 					items: s.array(MENU_ITEM),
 				},
 				OPEN,
