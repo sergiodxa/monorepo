@@ -9,6 +9,7 @@
 
 import type { AIStreamEvent } from "./ai.js";
 import type { AudioEvent } from "./audio.js";
+import type { BluetoothDisconnectEvent, BluetoothValueEvent } from "./bluetooth.js";
 import type { CrashEvent } from "./crashes.js";
 import type { FilesEvent } from "./files.js";
 import type { IntentRequest } from "./intents.js";
@@ -159,6 +160,10 @@ export interface DesktopEvents {
 	shazam: ShazamEvent;
 	/** A chunk of a spawned process's stdout or stderr, then its exit, always last. */
 	"process-output": ProcessOutput;
+	/** A value for a `bluetooth` subscription; the `subscribe()` iterable yields it for you. */
+	"bluetooth-value": BluetoothValueEvent;
+	/** A connected `bluetooth` device dropped; its `Peripheral` reads this for you. */
+	"bluetooth-disconnect": BluetoothDisconnectEvent;
 	/** Bytes for `net` socket `id`, as text or, for `encoding: "bytes"`, base64; the socket yields them for you. */
 	"net-data": { id: string; data: string };
 	/** `net` socket, server or UDP port `id` closed, with the failure's code as `error`; the `net` objects read it for you. */
