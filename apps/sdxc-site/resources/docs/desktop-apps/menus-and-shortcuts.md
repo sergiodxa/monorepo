@@ -1,6 +1,6 @@
 ---
 title: Menus, commands and shortcuts
-description: Declare commands once and run them from the menu bar, the Dock, a menu bar item, a right-click menu and a system-wide shortcut, then enable, check and retitle them at run time.
+description: Declare commands once and run them from the menu bar, the Dock, a menu bar item and a right-click menu, enable, check and retitle them at run time, and add hotkeys that work in any app.
 section:
     title: Desktop apps
     order: 4.8
@@ -9,7 +9,7 @@ lastUpdated: 2026-12-06
 outcomes:
     - "How to declare a command and place it in menus, the Dock menu and the menu bar item"
     - "How to show a native right-click menu on an element and know which record it was opened on"
-    - "When to use a global shortcut, and how to register one at run time"
+    - "How to add a hotkey that works in any app, and let the person change it"
 ---
 
 A Mac app's actions live in its menus, with their shortcuts beside them. With `@sdxc/desktop` you
@@ -34,8 +34,8 @@ export default defineApp(({ menu }) => ({
 	identifier: "com.example.notes",
 	commands: {
 		"new-note": { label: "New Note", shortcut: "cmd+n", href: "/" },
-		"copy-latest": { label: "Copy Latest Note", shortcut: "cmd+shift+c" },
-		"new-window": { label: "New Window", shortcut: "cmd+shift+n" },
+		"copy-latest": { label: "Copy Latest Note", shortcut: "shift+cmd+c" },
+		"new-window": { label: "New Window", shortcut: "shift+cmd+n" },
 		"copy-note": { label: "Copy Note" },
 	},
 	menus: [
@@ -63,8 +63,9 @@ export default defineApp(({ menu }) => ({
 }));
 ```
 
-A shortcut names its modifiers, then the key: `"cmd+shift+s"`, `"cmd+,"`, `"ctrl+option+space"`,
-`"cmd+backspace"`, `"cmd+up"` or `"f5"`. Taking `cmd+n` for a command moves the File menu's New
+A shortcut names its modifiers in the order macOS shows them, ⌃⌥⇧⌘, then the key: `"shift+cmd+s"`,
+`"cmd+,"`, `"ctrl+option+space"`, `"cmd+backspace"`, `"cmd+up"` or `"f5"`. Any other order, or a
+key macOS has no name for, fails to typecheck. Taking `cmd+n` for a command moves the File menu's New
 Window aside.
 
 Every list of entries is a callback handed the builders: `command(id)`, `link(label, href,
@@ -77,7 +78,7 @@ menu bar utility.
 ## Handle commands
 
 Every command without `href` arrives through `on("command", …)` with its id and where it came
-from: `menu`, `shortcut`, `dock`, `statusItem`, `context-menu`, `global-shortcut` or `tab-bar`:
+from: `menu`, `shortcut`, `dock`, `statusItem`, `context-menu` or `tab-bar`:
 
 ```typescript {% title="app/initializers/desktop.ts" %}
 import { on } from "@sdxc/desktop/macos";
@@ -115,8 +116,8 @@ item. An undeclared command fails with `not-found`.
 ## Add a right-click menu
 
 Declare the menu by name, then mark the element it belongs to. A right-click inside an element with
-`data-desktop-context-menu` shows that menu instead of WebKit's, and the command arrives with the
-nearest `data-desktop-context` value, so the server knows which note was clicked:
+`data-mac-context-menu` shows that menu instead of WebKit's, and the command arrives with the
+nearest `data-mac-context` value, so the server knows which note was clicked:
 
 ```typescript {% title="config/app.ts" %}
 contextMenus: {
@@ -125,7 +126,7 @@ contextMenus: {
 ```
 
 ```tsx {% title="resources/views/notes.tsx" %}
-<li data-desktop-context-menu="note" data-desktop-context={String(note.id)}>
+<li data-mac-context-menu="note" data-mac-context={String(note.id)}>
 	{note.body}
 </li>
 ```
@@ -142,37 +143,70 @@ An island opens a menu from code with `menu.popup(name, { x, y })`, or with a li
 place of a name. It resolves with `{ command }` once the menu closes, `command` being `null` when
 the menu was dismissed, and the chosen command is the caller's to run.
 
-## Run a command from any app
+## Run an action from any app
 
-`global: true` keeps a command's shortcut working while another app is in front. With `href`, the
-press opens that path and brings the app forward; without, it reaches the server with `source:
-"global-shortcut"`:
+A menu shortcut works only while the app is in front. A hotkey works in every app: declare the
+catalog with the combination each one starts with, or none to leave it for the person to pick:
 
-```typescript {% title="config/app.ts" %}
-commands: {
-	"quick-note": { label: "Quick Note", shortcut: "ctrl+option+cmd+n", global: true, href: "/" },
-},
+```typescript {% title="config/hotkeys.ts" %}
+import * as hotkeys from "@sdxc/desktop/macos/hotkeys";
+
+export default hotkeys.define({
+	quickNote: { shortcut: "ctrl+option+cmd+n" },
+	pasteLatest: {},
+});
 ```
 
-To let the user pick the combination, register it at run time instead. `register` fails with
-`taken` when another app holds the combination and `invalid` when it does not parse:
+Give each hotkey a handler, and listen. `listen` binds every mapped hotkey, to the combination you
+pass in `bindings` or else its catalog `shortcut`, and unbinds them all when the signal aborts:
 
-```typescript {% title="app/services/shortcuts.ts" %}
-import * as shortcuts from "@sdxc/desktop/macos/shortcuts";
-import { isFailure } from "@sdxc/result";
+```typescript {% title="app/initializers/hotkeys.ts" %}
+import * as app from "@sdxc/desktop/macos/app";
+import * as hotkeys from "@sdxc/desktop/macos/hotkeys";
+import * as windows from "@sdxc/desktop/macos/windows";
 
-export async function useQuickNoteShortcut(shortcut: string): Promise<string | null> {
-	let registered = await shortcuts.register(shortcut, "quick-note");
-	return isFailure(registered) ? registered.error.code : null;
+import hotkeyset from "~/config/hotkeys";
+
+let quickNote = hotkeys.createHotkey(hotkeyset.quickNote, async () => {
+	await windows.open("/");
+	await app.focus();
+});
+
+export const hotkeyRunner = hotkeys
+	.createHotkeys(hotkeyset)
+	.map(hotkeyset.quickNote, quickNote);
+
+export async function listenToHotkeys(signal: AbortSignal): Promise<void> {
+	await hotkeyRunner.listen({ signal });
 }
 ```
 
-`shortcuts.unregister(shortcut)` frees one, and `unregisterAll()` frees every global shortcut the
-app holds.
+A handler takes `middleware`, and the runner middleware for every hotkey, the same way intents
+do. To let the person pick the combination, read what they typed with `parse` and `bind` it:
+
+```typescript {% title="app/services/hotkeys.ts" %}
+import * as hotkeys from "@sdxc/desktop/macos/hotkeys";
+import { isFailure } from "@sdxc/result";
+
+import hotkeyset from "~/config/hotkeys";
+
+export async function changeQuickNote(text: string): Promise<string | null> {
+	let shortcut = hotkeys.parse(text);
+	if (isFailure(shortcut)) return shortcut.error.code;
+	let bound = await hotkeys.bind(hotkeyset.quickNote, shortcut.data);
+	return isFailure(bound) ? bound.error.code : null;
+}
+```
+
+`parse` reads any modifier order and the usual aliases, such as `"Cmd+Alt+N"`, and fails with
+`invalid` for a key it does not know. `bind` fails with `taken` when another app, or another of
+your hotkeys, holds the combination, and keeps the old one bound. `unbind(hotkeyset.quickNote)`
+frees it, and `binding(hotkeyset.quickNote)` answers what it holds now, so pass that back in
+`bindings` at the next launch.
 
 > [!NOTE]
-> A global shortcut fires in every app, so pick a combination with three modifiers, or let the user
-> choose it; macOS gives a combination to whichever app registers it first.
+> A hotkey fires in every app, so pick a combination with three modifiers, or let the person
+> choose it; macOS gives a combination to whichever app binds it first.
 
 ## Test a command
 

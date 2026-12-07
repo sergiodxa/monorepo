@@ -70,13 +70,13 @@ export async function confirmReplace(): Promise<boolean> {
 
 ## Accept dropped files
 
-Mark an element with `data-desktop-drop` and files dropped on it from Finder reach the server as a
+Mark an element with `data-mac-drop` and files dropped on it from Finder reach the server as a
 `drop` event with their paths, the window's string id, the attribute's value, the nearest
-`data-desktop-context` and the drop point. The element carries `data-desktop-drop-over` while
+`data-mac-context` and the drop point. The element carries `data-mac-drop-over` while
 files hover it, for styling:
 
 ```tsx {% title="resources/views/notes.tsx" %}
-<ul data-desktop-drop="notes" class="notes">
+<ul data-mac-drop="notes" class="notes">
 	{notes.map((note) => (
 		<li>{note.body}</li>
 	))}
@@ -84,7 +84,7 @@ files hover it, for styling:
 ```
 
 ```css {% title="resources/app.css" %}
-.notes[data-desktop-drop-over] {
+.notes[data-mac-drop-over] {
 	outline: 2px dashed AccentColor;
 }
 ```

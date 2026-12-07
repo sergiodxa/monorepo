@@ -109,19 +109,19 @@ transparent. Both apply to every window from `window` in the config, and `window
 either per window.
 
 With the title bar hidden, the page says what moves the window. Mark an element with
-`data-desktop-drag`, or give it the inherited CSS property `--desktop-app-region: drag`:
+`data-mac-drag`, or give it the inherited CSS property `--desktop-app-region: drag`:
 
 ```tsx {% title="resources/views/toolbar.tsx" %}
-<header data-desktop-drag>
+<header data-mac-drag>
 	<h1>Notes</h1>
 	<button type="submit" form="new-note">
 		New Note
 	</button>
-	<span data-desktop-no-drag>{count} notes</span>
+	<span data-mac-no-drag>{count} notes</span>
 </header>
 ```
 
-Links, buttons, fields and anything marked `data-desktop-no-drag` stay clickable inside a drag
+Links, buttons, fields and anything marked `data-mac-no-drag` stay clickable inside a drag
 region, and a double-click on one zooms or minimizes the window as the user's system setting says.
 
 > [!NOTE]
