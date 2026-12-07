@@ -1,7 +1,7 @@
 /**
  * The `permissions` module: reads and requests the app's access to protected resources,
- * from the camera to Full Disk Access, as `granted`, `denied`, `restricted` or
- * `not-determined`, and opens the System Settings pane where the user changes it.
+ * from the camera to Full Disk Access, as the web's `granted`, `denied` or `prompt`, or
+ * `restricted`, and opens the System Settings pane where the user changes it.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -49,7 +49,8 @@ final class PermissionsModule: NativeModule {
 			kind == "notifications" || Self.settingsAnchors[kind] != nil
 		else { return reply(.invalid("\(method) needs a known permission kind.")) }
 		switch method {
-		case "status":
+		case "query":
+			guard Privacy.declared(kind) else { return reply(.value("denied")) }
 			Self.status(kind) { reply(.value($0)) }
 		case "request":
 			guard Privacy.declared(kind) else { return reply(Privacy.undeclared(kind)) }
@@ -69,13 +70,14 @@ final class PermissionsModule: NativeModule {
 	}
 
 	/// The app's access to `kind` right now, without asking. Screen recording, accessibility
-	/// and Full Disk Access report only `granted` or `denied`, as macOS tells no more.
+	/// and Full Disk Access report only `granted` or `denied`, as macOS tells no more; a kind
+	/// whose framework the build left out answers `denied`.
 	static func status(_ kind: String, _ done: @escaping (String) -> Void) {
 		switch kind {
 		case "camera": done(capture(AVCaptureDevice.authorizationStatus(for: .video)))
 		case "microphone": done(capture(AVCaptureDevice.authorizationStatus(for: .audio)))
 		#if DESKTOP_LOCATION
-		case "location": LocationService.shared.status(done)
+		case "location": LocationService.shared.status { done(prompt($0)) }
 		#endif
 		#if DESKTOP_CONTACTS
 		case "contacts": done(contacts(CNContactStore.authorizationStatus(for: .contacts)))
@@ -88,7 +90,7 @@ final class PermissionsModule: NativeModule {
 		case "photos": done(photos(PHPhotoLibrary.authorizationStatus(for: .readWrite)))
 		#endif
 		#if DESKTOP_BLUETOOTH
-		case "bluetooth": done(BluetoothService.status())
+		case "bluetooth": done(prompt(BluetoothService.status()))
 		#endif
 		#if DESKTOP_SPEECH_RECOGNITION
 		case "speechRecognition": done(speech(SFSpeechRecognizer.authorizationStatus()))
@@ -100,8 +102,13 @@ final class PermissionsModule: NativeModule {
 			UNUserNotificationCenter.current().getNotificationSettings { settings in
 				done(notifications(settings.authorizationStatus))
 			}
-		default: done("not-determined")
+		default: done("denied")
 		}
+	}
+
+	/// The web's `prompt` for the `not-determined` that the location and Bluetooth services answer.
+	nonisolated static func prompt(_ status: String) -> String {
+		status == "not-determined" ? "prompt" : status
 	}
 
 	/// Asks for `kind` and answers the status the user left it in. A kind already decided
@@ -114,7 +121,7 @@ final class PermissionsModule: NativeModule {
 		case "camera": AVCaptureDevice.requestAccess(for: .video, completionHandler: answer)
 		case "microphone": AVCaptureDevice.requestAccess(for: .audio, completionHandler: answer)
 		#if DESKTOP_LOCATION
-		case "location": LocationService.shared.authorize { reply(.value($0)) }
+		case "location": LocationService.shared.authorize { reply(.value(prompt($0))) }
 		#endif
 		#if DESKTOP_CONTACTS
 		case "contacts": CNContactStore().requestAccess(for: .contacts) { granted, _ in answer(granted) }
@@ -127,7 +134,7 @@ final class PermissionsModule: NativeModule {
 		case "photos": PHPhotoLibrary.requestAuthorization(for: .readWrite) { _ in answer(true) }
 		#endif
 		#if DESKTOP_BLUETOOTH
-		case "bluetooth": BluetoothService.shared.authorize { reply(.value($0)) }
+		case "bluetooth": BluetoothService.shared.authorize { reply(.value(prompt($0))) }
 		#endif
 		#if DESKTOP_SPEECH_RECOGNITION
 		case "speechRecognition": SFSpeechRecognizer.requestAuthorization { _ in answer(true) }
@@ -152,7 +159,7 @@ final class PermissionsModule: NativeModule {
 	nonisolated static func notifications(_ status: UNAuthorizationStatus) -> String {
 		switch status {
 		case .denied: return "denied"
-		case .notDetermined: return "not-determined"
+		case .notDetermined: return "prompt"
 		default: return "granted"
 		}
 	}
@@ -162,7 +169,7 @@ final class PermissionsModule: NativeModule {
 		case .authorized: return "granted"
 		case .denied: return "denied"
 		case .restricted: return "restricted"
-		case .notDetermined: return "not-determined"
+		case .notDetermined: return "prompt"
 		@unknown default: return "denied"
 		}
 	}
@@ -172,7 +179,7 @@ final class PermissionsModule: NativeModule {
 		switch status {
 		case .denied: return "denied"
 		case .restricted: return "restricted"
-		case .notDetermined: return "not-determined"
+		case .notDetermined: return "prompt"
 		default: return "granted"
 		}
 	}
@@ -184,7 +191,7 @@ final class PermissionsModule: NativeModule {
 		switch status {
 		case .fullAccess: return "granted"
 		case .restricted: return "restricted"
-		case .notDetermined: return "not-determined"
+		case .notDetermined: return "prompt"
 		default: return "denied"
 		}
 	}
@@ -195,7 +202,7 @@ final class PermissionsModule: NativeModule {
 		switch status {
 		case .denied: return "denied"
 		case .restricted: return "restricted"
-		case .notDetermined: return "not-determined"
+		case .notDetermined: return "prompt"
 		default: return "granted"
 		}
 	}
@@ -206,7 +213,7 @@ final class PermissionsModule: NativeModule {
 		switch status {
 		case .authorized: return "granted"
 		case .restricted: return "restricted"
-		case .notDetermined: return "not-determined"
+		case .notDetermined: return "prompt"
 		default: return "denied"
 		}
 	}
