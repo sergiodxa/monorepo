@@ -5,7 +5,7 @@ section:
     title: Desktop apps
     order: 4.8
 order: 12
-lastUpdated: 2026-12-06
+lastUpdated: 2026-12-07
 outcomes:
     - "How to declare a permission and the reason macOS shows when it asks"
     - "How to check, request and send the user to System Settings for each permission, alone or as a feature's set"
@@ -42,7 +42,8 @@ export default defineApp({
 });
 ```
 
-The other keys are `calendars`, `photos`, `bluetooth` and `speechRecognition`. A resource left out
+The other keys are `calendars`, `photos`, `bluetooth`, `speechRecognition` and `appleMusic`, which
+also needs the `musickit` capability. A resource left out
 stays unreachable: pages are refused it and the modules fail with `undeclared`, which keeps macOS
 from ending an app that asks without a reason.
 
@@ -120,7 +121,8 @@ single kind the same way.
 
 ## Read personal data
 
-Each module asks on its first call and fails with `denied` once refused:
+Each module asks on its first call and fails with `denied` once refused. Bluetooth asks only
+through `permissions.request("bluetooth")`, and its calls fail with `prompt` until the user decides:
 
 ```typescript {% title="app/services/note-context.ts" %}
 import * as calendar from "@sdxc/desktop/macos/calendar";
@@ -155,7 +157,7 @@ export async function remindTomorrow(title: string) {
 | `contacts`  | `list()`, `search(query, { by })` by name, email or phone, `get(id)`, and `select()` from the system picker |
 | `calendar`  | `list()` calendars, then `events(id)` or `reminders(id)` to read, add, change and remove one's items        |
 | `speech`    | `say(text, { signal })`, settling when spoken through; `pause()`, `resume()`, `voices()`                    |
-| `bluetooth` | The radio's `state()`, and `scan({ seconds })` for nearby Bluetooth LE devices                              |
+| `bluetooth` | The radio's `state()`, `scan({ duration })` for nearby Bluetooth LE devices, and `connect(id)` to one       |
 
 Dates go to `calendar` as a `Date` or an ISO 8601 string and come back as `Date`s; a `YYYY-MM-DD` due
 saves a reminder for the whole day. A contact arrives as plain JSON a page can render. A contacts call with `fields` reads only

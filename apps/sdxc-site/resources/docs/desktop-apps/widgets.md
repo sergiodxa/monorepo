@@ -5,7 +5,7 @@ section:
     title: Desktop apps
     order: 4.8
 order: 10
-lastUpdated: 2026-12-06
+lastUpdated: 2026-12-07
 outcomes:
     - "How to declare a widget, its sizes and its look: styles, a view tree or your own SwiftUI"
     - "What a widget can show, and how to keep it current, clear it and fit it to where it was placed"
@@ -145,7 +145,8 @@ A background may also be `{ gradient: [top, bottom] }` or `{ image: "logo" }`, n
 
 Instead of the fields, `set` takes a view tree built with `@sdxc/desktop/macos/ui`: stacks, text, symbols and
 bundled images, spacers, dividers, gauges and dates that keep counting on their own. Send one
-tree, or one per size; a size without its own draws the nearest smaller one:
+tree, or one per size; a size without its own draws the nearest smaller one, else the nearest
+larger one:
 
 ```typescript {% title="app/services/widgets.ts" %}
 import * as ui from "@sdxc/desktop/macos/ui";
@@ -229,7 +230,7 @@ struct Stats: DesktopWidgetView {
 > [!WARNING]
 > macOS loads a widget extension only from an app signed with an Apple-issued identity. An Apple
 > Development certificate works, and the build picks one from the keychain by default; an ad-hoc
-> signed build shows no widget. App Store builds leave widgets out for now.
+> signed build shows no widget. An App Store build declares no widgets.
 
 ## Test the widget's data
 

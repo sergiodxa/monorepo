@@ -5,7 +5,7 @@ section:
     title: Desktop apps
     order: 4.8
 order: 17
-lastUpdated: 2026-12-06
+lastUpdated: 2026-12-07
 outcomes:
     - "How to search places, geocode addresses and draw a map with markers as a PNG"
     - "How to generate and stream text with the on-device model, and check that the Mac can run it"
@@ -25,7 +25,7 @@ npm add @sdxc/desktop @sdxc/result
 
 `maps.search()` answers places matching a name, an address or a kind of place, near a point when
 you pass one. `geocode()` and `reverseGeocode()` turn an address into coordinates and back, and
-`directions()` answers the route with its distance, duration, steps and path:
+`directions()` answers the routes, best first, each with its distance, duration, steps and path:
 
 ```typescript {% title="app/services/places.ts" %}
 import * as maps from "@sdxc/desktop/macos/maps";
@@ -181,8 +181,8 @@ export async function summaryResponse(
 
 `createSession({ instructions, signal })` answers a session whose `generate()`, `generateObject()`
 and `stream()` see the earlier turns. It lasts until `signal` aborts, which also stops whatever it
-is answering. Call `prewarm()` when the person is about to ask, such as when they focus the prompt
-field, so the first answer starts sooner:
+is answering. Call the session's `prewarm()` when the person is about to ask, such as when they focus
+the prompt field, so the first answer starts sooner:
 
 ```typescript {% title="app/services/chat.ts" %}
 import * as ai from "@sdxc/desktop/macos/ai";
@@ -200,7 +200,8 @@ export async function shorten(
 ```
 
 A refused prompt fails with `refused`, one past the context window with `too-long`, one sent while
-the model answers too many prompts with `busy`, and one whose `signal` aborted with `aborted`.
+the model answers too many prompts with `busy`, and one whose `signal` aborted with `aborted`. A
+session prompt fails with `not-found` once the session has ended.
 
 ## Read images, PDFs and recordings
 
@@ -208,31 +209,37 @@ the model answers too many prompts with `busy`, and one whose `signal` aborted w
 path, with boxes as fractions of the image beside its `width` and `height` in pixels.
 `detectBarcodes()`, `detectFaces()`, `classify()` and `liftSubject()` (the subject's PNG bytes and
 where it sits, or `null`) take the same input, and `analyze(image, { text: true, barcodes: true })`
-runs several of them on one read of the image. Every call takes a `signal`. `pdf.text()` reads a
-PDF's text page by page, and `pdf.render()` draws a page as a PNG:
+runs several of them on one read of the image. Every call takes a `signal`. `pdf.open()` answers a
+document whose `text()` reads it page by page and whose `render()` draws a page as PNG bytes:
 
 ```typescript {% title="app/services/import-image.ts" %}
 import * as language from "@sdxc/desktop/macos/language";
 import * as vision from "@sdxc/desktop/macos/vision";
 import { isFailure, isSuccess } from "@sdxc/result";
 
+const TO_ENGLISH = language.createTranslator({ to: "en" });
+
 export async function noteFromImage(path: string): Promise<string | null> {
 	let found = await vision.detectText(path);
 	if (isFailure(found) || found.data.lines.length === 0) return null;
 	let text = found.data.lines.map((line) => line.text).join("\n");
 	let detected = await language.detect(text);
-	if (isSuccess(detected) && detected.data.language !== "en") {
-		let english = await language.translate(text, { to: "en" });
+	let [best] = isSuccess(detected) ? detected.data : [];
+	if (best !== undefined && best.language !== "en") {
+		let english = await TO_ENGLISH.translate(text);
 		if (isSuccess(english)) return english.data.text;
 	}
 	return text;
 }
 ```
 
-`language.translate()` works without a window, for languages the user has downloaded. A pair still
-to download fails with `not-installed`; check `language.translationStatus(from, to)` first and point
-the user to System Settings › General › Language & Region › Translation Languages. `entities()`,
-`sentiment()`, `tokenize()` and `similarity()` cover the rest of what NaturalLanguage offers.
+`language.detect()` answers the likely languages, most likely first. A translator from
+`language.createTranslator({ from, to })` translates without a window, for languages the user has
+downloaded; without `from`, it detects the source from each text. A pair still to download fails
+with `not-installed`, so check its `availability()` first, which answers `downloadable` for one,
+and point the user to System Settings › General › Language & Region › Translation Languages.
+`words()`, `entities()`, `sentiment()`, `embedding()` and `similarity()` cover the rest of what
+NaturalLanguage offers, and the [Language guide](/docs/macos-apis/language) walks through each.
 
 To record a voice memo and turn it into text, declare both reasons in the config:
 
@@ -319,10 +326,10 @@ test("text in another language is translated", async () => {
 				],
 			},
 		},
-		"language.detect": {
-			value: { language: "es", confidence: 0.98, alternatives: [] },
+		"language.detect": { value: [{ language: "es", confidence: 0.98 }] },
+		"language.translate": {
+			value: [{ text: "Buy milk", from: "es", to: "en" }],
 		},
-		"language.translate": { value: { text: "Buy milk", from: "es", to: "en" } },
 	});
 
 	expect(await noteFromImage("/tmp/whiteboard.png")).toBe("Buy milk");

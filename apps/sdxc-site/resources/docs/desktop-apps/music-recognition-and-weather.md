@@ -5,7 +5,7 @@ section:
     title: Desktop apps
     order: 4.8
 order: 16
-lastUpdated: 2026-12-06
+lastUpdated: 2026-12-07
 outcomes:
     - "How to put the app in Now Playing and answer the media keys"
     - "How to declare MusicKit, ShazamKit and WeatherKit and build with a provisioning profile"
@@ -24,41 +24,34 @@ npm add @sdxc/desktop @sdxc/result
 
 ## Show the app in Now Playing
 
-`nowPlaying.set()` puts an item in Control Center's Now Playing and makes the app the target of the
-media keys. `enableCommands()` picks the controls macOS offers, and each one the user chooses arrives
-as a `media-command` event. Here the play/pause key pauses and resumes a note read aloud, and the
-caller's `signal` cuts the reading off:
+`nowPlaying.setMetadata()` puts an item in Control Center's Now Playing and makes the app the target
+of the media keys. `setPlaybackState()` shows it as `playing` or `paused`, and `setActionHandler()`
+offers an action and runs its handler when the user chooses it. Here the play/pause key pauses and
+resumes a note read aloud, and the caller's `signal` cuts the reading off:
 
 ```typescript {% title="app/services/read-aloud.ts" %}
-import { on } from "@sdxc/desktop/macos";
 import * as nowPlaying from "@sdxc/desktop/macos/now-playing";
 import * as speech from "@sdxc/desktop/macos/speech";
 
 export async function readAloud(title: string, body: string, signal: AbortSignal) {
-	let done = new AbortController();
-	let paused = false;
-	await nowPlaying.set({ title, artist: "Notes", rate: 1 });
-	await nowPlaying.enableCommands(["play", "pause", "toggle"]);
-	on(
-		"media-command",
-		(event) => {
-			if (event.command === "toggle") paused = !paused;
-			else if (event.command === "play" || event.command === "pause")
-				paused = event.command === "pause";
-			else return;
-			void (paused ? speech.pause() : speech.resume());
-			void nowPlaying.set({ title, artist: "Notes", rate: paused ? 0 : 1 });
-		},
-		{ signal: done.signal },
-	);
+	await nowPlaying.setMetadata({ title, artist: "Notes" });
+	await nowPlaying.setPlaybackState("playing");
+	await nowPlaying.setActionHandler("pause", () => {
+		void speech.pause();
+		void nowPlaying.setPlaybackState("paused");
+	});
+	await nowPlaying.setActionHandler("play", () => {
+		void speech.resume();
+		void nowPlaying.setPlaybackState("playing");
+	});
 	await speech.say(body, { signal });
-	done.abort();
 	await nowPlaying.clear();
 }
 ```
 
-Pass `duration` and `elapsed` in seconds for a progress bar, `rate: 0` while paused, and `artwork` as
-a base64 PNG. A `seek` command carries the `position` the user dragged to.
+`setPositionState({ duration, position })` shows a progress bar in seconds, `artwork` takes a list of
+images like the web's `MediaMetadata`, and `clear()` leaves Now Playing and drops every handler. The
+[Now Playing guide](/docs/macos-apis/now-playing) covers every action, from skipping to seeking.
 
 ## Turn on the Apple services
 

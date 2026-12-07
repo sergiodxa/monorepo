@@ -5,7 +5,7 @@ section:
     title: Desktop apps
     order: 4.8
 order: 7
-lastUpdated: 2026-12-06
+lastUpdated: 2026-12-07
 outcomes:
     - "How to pick, read and write files from a route, with cancelling as a plain value"
     - "How to accept files dropped on an element or the Dock icon, and opened from Finder"
@@ -55,7 +55,7 @@ A route serves a file as it reads it, `new Response(file.stream(), { headers: { 
 file.type } })`, and `file.writer({ append: true })` adds to the end of one, such as a log.
 
 `dialogs.confirm()` asks a yes-or-no question and answers `true` for the confirm button, and
-`dialogs.alert()` takes any buttons and answers the label pressed:
+`dialogs.alert()` takes any buttons and answers the label pressed as `button`:
 
 ```typescript {% title="app/services/transfer.ts" %}
 import * as dialogs from "@sdxc/desktop/macos/dialogs";
@@ -164,14 +164,15 @@ back, `viewer` for one that only reads it.
 
 ## Remember recent documents
 
-`app.addRecentDocument(path)` adds a file to the app's recent documents. The `recent` menu role
+`app.recentDocuments.add(path)` adds a file to the app's recent documents. The `recent` menu role
 shows them as Open Recent, which the Dock menu lists too, and choosing one sends `open-file`:
 
 ```typescript {% title="config/app.ts" %}
 menus: [menu("Notes", (item) => [item.role("recent", "Open Recent Export")])],
 ```
 
-`app.recentDocuments()` answers the paths, newest first, and `clearRecentDocuments()` empties them.
+`app.recentDocuments.list()` answers the paths, newest first, and `app.recentDocuments.clear()`
+empties them.
 
 ## Preview, reveal and share
 
@@ -192,7 +193,7 @@ export async function shareExport(path: string, x: number, y: number) {
 
 `quickLook.preview(path)` opens the space-bar preview panel; given a list of paths, the arrow keys
 page between files. `shell.share()` shows the share picker pointing at the given point of the page and answers
-the service the user picked, such as `"Messages"`, or `null`. `shell.showInFinder(path)` (or an
+`{ service }`, the service the user picked, such as `"Messages"`, or `null`. `shell.showInFinder(path)` (or an
 array of paths) reveals files, `openPath` opens one in its default app, `trash` moves it to the
 Trash and answers where it went, and `openExternal(url)` opens a web or mail link in its app,
 refusing `file:` URLs so page content opens only what the app chose. `openPath` refuses apps and

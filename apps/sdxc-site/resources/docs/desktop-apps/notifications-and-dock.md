@@ -5,7 +5,7 @@ section:
     title: Desktop apps
     order: 4.8
 order: 8
-lastUpdated: 2026-12-06
+lastUpdated: 2026-12-07
 outcomes:
     - "How to ask for notification permission once and post, schedule or update a notification"
     - "How to declare a kind with buttons and a reply field, and handle the user's choice"
@@ -216,7 +216,9 @@ export async function importWithProgress(
 `setBadge` shows a number or a short label, and `0`, `""` or `null` clears it. `setProgress` draws
 a bar filled from 0 to 1 over the icon until `null` restores it. `bounce()` asks for attention once
 while the app is in the background, or until it becomes active with `{ critical: true }`.
-`setIcon(png)` replaces the Dock icon with a base64 PNG until the app quits.
+`setIcon(image)` replaces the Dock icon until the app quits, taking bytes, a `Blob`, a
+`Response` or a `files.file()` handle, and `null` restores the bundle's icon. `setMenu(items)`
+replaces the Dock menu; [The Dock tile](/docs/macos-apis/dock) covers both.
 
 To confirm an action without a notification, `sound.play("Glass")` plays a system sound and
 `app.haptic()` taps a Force Touch trackpad. `sound.beep()` plays the user's alert sound for an

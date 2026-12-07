@@ -5,7 +5,7 @@ section:
     title: Desktop apps
     order: 4.8
 order: 2
-lastUpdated: 2026-12-06
+lastUpdated: 2026-12-07
 outcomes:
     - "How a native call answers a `Result`, and which error codes to branch on"
     - "How to hear menus, files, notifications and system changes with `on()`"
@@ -151,9 +151,8 @@ listenToDesktop();
 
 Each event's detail is typed by its name: `command`, `setting`, `open-url`, `open-file`, `drop`,
 `continue`, `notification`, `service`, `intent`, `hotkey`, `crash`, `appearance`, `activity`,
-`power`, `window`, `navigation`, `screen`, `update`, `download`, `contacts:change` and
-`media-command`, among others. Events that arrive before the server
-bundle is ready wait for it, and every listener runs in its own microtask, so one that throws
+`power`, `window`, `navigation`, `screen`, `update`, `download` and `contacts:change`, among
+others. Events that arrive before the server bundle is ready wait for it, and every listener runs in its own microtask, so one that throws
 leaves the others called.
 
 Pages receive the same events as `desktop:<type>` DOM events, so an island can follow the

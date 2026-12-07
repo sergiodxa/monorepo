@@ -141,20 +141,22 @@ alike, with its shortcut following:
 import * as menu from "@sdxc/desktop/macos/menu";
 
 export async function syncMenus(count: number): Promise<void> {
-	await menu.setCommandEnabled("copy-latest", count > 0);
-	await menu.setStatusTitle(count === 0 ? null : String(count));
+	await menu.update({ name: "copy-latest" }, { enabled: count > 0 });
+	await menu.updateStatusItem({ title: count === 0 ? null : String(count) });
 }
 ```
 
-`setCommandChecked(command, checked)` shows a checkmark, `setCommandLabel(command, label)`
-retitles it until the app quits, and `setStatusSymbol` and `setStatusVisible` change the menu bar
-item. An undeclared command fails with `not-found`.
+`update(command, changes)` also takes `checked` to show a checkmark, `label` to retitle it until
+the app quits (`null` restores the declared one) and `shortcut` to rebind it, and
+`updateStatusItem` changes the menu bar item's `title`, `symbol` and `visible`. An undeclared
+command fails with `not-found`. [Menus and commands](/docs/macos-apis/menu) covers typed command
+catalogs and a runner with a handler per command.
 
 ## Add a right-click menu
 
 Declare the menu by name, then mark the element it belongs to. A right-click inside an element with
 `data-mac-context-menu` shows that menu instead of WebKit's, and the command arrives with the
-nearest `data-mac-context` value, so the server knows which note was clicked:
+nearest `data-mac-context` value, as JSON text, so the server knows which note was clicked:
 
 ```typescript {% title="config/app.ts" %}
 contextMenus: {
@@ -163,7 +165,7 @@ contextMenus: {
 ```
 
 ```tsx {% title="resources/views/notes.tsx" %}
-<li data-mac-context-menu="note" data-mac-context={String(note.id)}>
+<li data-mac-context-menu="note" data-mac-context={JSON.stringify(note.id)}>
 	{note.body}
 </li>
 ```
@@ -176,9 +178,9 @@ on("command", async ({ command, context }) => {
 });
 ```
 
-An island opens a menu from code with `menu.popup(name, { x, y })`, or with a list of entries in
-place of a name. It resolves with `{ command }` once the menu closes, `command` being `null` when
-the menu was dismissed, and the chosen command is the caller's to run.
+To open a menu from code, a runner from `menu.createCommands()` calls `runner.popup({ name, x, y,
+context })` and runs the chosen command once the menu closes; [Menus and
+commands](/docs/macos-apis/menu#open-a-menu-from-code) shows it.
 
 ## Run an action from any app
 

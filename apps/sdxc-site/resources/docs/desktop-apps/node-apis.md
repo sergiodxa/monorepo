@@ -5,7 +5,7 @@ section:
     title: Desktop apps
     order: 4.8
 order: 18
-lastUpdated: 2026-12-06
+lastUpdated: 2026-12-07
 outcomes:
     - "Which Node built-ins work in the server bundle, and which native module replaces the rest"
     - "How to run a command-line tool, stream its output, and what the App Sandbox allows"
@@ -17,7 +17,7 @@ The server bundle runs in a hidden WebKit view: it has `fetch`, streams, Web Cry
 modules fill in what Node would: processes, sockets, the environment and transactions.
 
 ```bash
-npm add @sdxc/desktop @sdxc/result remix
+npm add @sdxc/desktop @sdxc/result @sdxc/uuid remix
 ```
 
 ## What runs in the server bundle
@@ -50,12 +50,13 @@ in middleware is there in every function the request calls, after any `await`, t
 call, and two requests in flight never read each other's:
 
 ```ts
+import { generateUUID } from "@sdxc/uuid/v4";
 import { AsyncLocalStorage } from "node:async_hooks";
 
 let requests = new AsyncLocalStorage<{ id: string }>();
 
 let router = createRouter({
-	middleware: [(ctx, next) => requests.run({ id: crypto.randomUUID() }, next)],
+	middleware: [(ctx, next) => requests.run({ id: generateUUID() }, next)],
 });
 
 export async function audit(action: string) {
@@ -130,7 +131,7 @@ works on every macOS the app runs on, 14.0 included.
 > In the App Sandbox (`sandbox: true` or `build --app-store`), `run` and `spawn` answer
 > `unsupported` for anything outside the app's bundle, as the Mac App Store requires. Ship the
 > tool inside the `.app`, signed with the `com.apple.security.inherit` entitlement, and pass its
-> path. `os.info()` answers `sandboxed`, so a route can hide the feature in that build.
+> path. `app.info()` answers `sandboxed`, so a route can hide the feature in that build.
 
 ## Open a socket
 
@@ -170,20 +171,22 @@ already holds the network entitlements, so `net` needs no config.
 
 ## Read the environment and the Mac
 
-`env.get(name)` and `env.all()` read the environment the app was launched with. `os.info()`
-answers what `node:os` would: the macOS version, architecture, host name, processor count and
-model, memory (`available` is the figure to compare against), uptime, locale, time zone, home and
-temporary folders and the user name. `app.paths()` answers the folders the app writes to, home
-included:
+`env` reads the environment the app was launched with like a `Map`: `get(name)`, `has`, `keys`,
+`values`, `entries` and `size`, and `parse(schema)` checks it against a schema and answers a typed
+copy. `os` answers what `node:os` would, with the same names: `macosVersion()`, `arch()`,
+`hostname()`, `cpus()`, `totalmem()`, `freemem()` (the figure to compare against), `uptime()`,
+`homedir()`, `tmpdir()`, `userInfo()` and more. `app.paths()` answers the folders the app writes
+to:
 
 ```typescript {% title="app/services/machine.ts" %}
 import * as os from "@sdxc/desktop/macos/os";
-import { isSuccess } from "@sdxc/result";
+import { isFailure } from "@sdxc/result";
 
 export async function describeMac(): Promise<string> {
-	let machine = await os.info();
-	if (!isSuccess(machine)) return "Unknown Mac";
-	return `macOS ${machine.data.version} on ${machine.data.cpuModel}`;
+	let version = await os.macosVersion();
+	let model = await os.model();
+	if (isFailure(version) || isFailure(model)) return "Unknown Mac";
+	return `macOS ${version.data} on ${model.data}`;
 }
 ```
 
