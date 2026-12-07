@@ -430,7 +430,20 @@ describe("tabs, reminders and speech", () => {
 
 	test("Remind Me Tomorrow adds the note to Reminders and says so on its page", async () => {
 		let calls = native({
-			"calendar.addReminder": { value: { id: "r1", title: "Call mom", notes: "Call mom" } },
+			"calendar.addReminder": {
+				value: {
+					id: "r1",
+					title: "Call mom",
+					notes: "Call mom",
+					due: null,
+					allDay: false,
+					completed: false,
+					completedAt: null,
+					priority: "none",
+					alert: null,
+					listId: "L1",
+				},
+			},
 		});
 		let app = await browser();
 		await app.post("/", { body: "Call mom" });

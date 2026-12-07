@@ -50,7 +50,20 @@ async function start(...bodies: string[]) {
 		"notifications.show": { value: "id-1" },
 		"services.reply": { value: null },
 		"intents.reply": { value: null },
-		"calendar.addReminder": { value: { id: "r1", title: "t", notes: null } },
+		"calendar.addReminder": {
+			value: {
+				id: "r1",
+				title: "t",
+				notes: null,
+				due: null,
+				allDay: false,
+				completed: false,
+				completedAt: null,
+				priority: "none",
+				alert: null,
+				listId: "L1",
+			},
+		},
 		"speech.say": {},
 		"speech.cancel": {},
 	});

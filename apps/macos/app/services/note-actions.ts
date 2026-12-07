@@ -36,7 +36,7 @@ export function tomorrowMorning(now: Date = new Date()): Date {
  * the whole text. macOS asks for Reminders access the first time.
  */
 export async function remindTomorrow(note: Note, { t }: I18n, now?: Date): Promise<Notice> {
-	let added = await calendar.addReminder({
+	let added = await calendar.reminders().add({
 		title: noteTitle(note.body),
 		notes: note.body,
 		due: tomorrowMorning(now),
