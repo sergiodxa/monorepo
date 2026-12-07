@@ -106,8 +106,9 @@ export interface DesktopEvents {
 	 */
 	intent: IntentRequest;
 	/**
-	 * The host crashed in an earlier run (`native`, sent every launch until `crashes.clear`),
-	 * a web content process ended, or a script threw an error nothing caught.
+	 * The host crashed in an earlier run (`report`, sent every launch until `crashes.clear`),
+	 * a page's web content process or the server process ended (`process`), or a script threw
+	 * an error nothing caught (`script`).
 	 */
 	crash: CrashEvent;
 	/** The system switched between light and dark. */
