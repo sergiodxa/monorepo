@@ -75,9 +75,17 @@ final class BluetoothService: NSObject, CBCentralManagerDelegate {
 		whenReady { _ in done(Self.status()) }
 	}
 
-	/// Answers the radio's state, or `denied` once the user refused Bluetooth.
+	/// Answers the radio's state without asking: `prompt` while the user has not decided, since
+	/// starting the manager is what asks, and `denied` once refused.
 	func radio(_ reply: @escaping (NativeReply) -> Void) {
-		whenReady { state in reply(state == "unauthorized" ? Self.refused() : .value(state)) }
+		switch CBManager.authorization {
+		case .allowedAlways:
+			whenReady { state in reply(state == "unauthorized" ? Self.refused() : .value(state)) }
+		case .notDetermined:
+			reply(.error(code: "prompt", message: "Ask for Bluetooth with permissions.request(\"bluetooth\") first."))
+		default:
+			reply(Self.refused())
+		}
 	}
 
 	/// The failure for a refused or restricted permission.

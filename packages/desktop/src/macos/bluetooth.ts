@@ -1,7 +1,7 @@
 /**
  * Bluetooth Low Energy through Core Bluetooth: the radio's state, a timed scan for nearby
  * devices, and a connection that reads, writes and subscribes to a device's characteristics.
- * Needs `permissions.bluetooth`; the first call asks, and `permissions` reads or asks up front.
+ * Needs `permissions.bluetooth`; a scan or connect asks on first use, and `state` never does.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -157,8 +157,10 @@ const BLUETOOTH_UUID =
 	/^(?:[0-9a-f]{4}|[0-9a-f]{8}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 
 /**
- * The radio's state. Fails with `denied` once the user refused Bluetooth; read or ask for
- * the permission itself with `permissions.query("bluetooth")` and `request`.
+ * The radio's state, read without asking. Fails with `prompt` until the user decided, so ask
+ * with `permissions.request("bluetooth")` first, and with `denied` once they refused.
+ *
+ * @example if (isFailure(radio) && radio.error.code === "prompt") await permissions.request("bluetooth");
  */
 export async function state(): Promise<Result<BluetoothState, NativeError>> {
 	return call<BluetoothState>("bluetooth", "state");

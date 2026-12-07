@@ -52,6 +52,13 @@ describe("state", () => {
 		expect(isSuccess(result) && result.data).toBe("off");
 	});
 
+	test("an undecided permission fails with prompt, so the app asks through permissions", async () => {
+		STUB.native = stubNative({ "bluetooth.state": { error: { code: "prompt" } } });
+		let result = await bluetooth.state();
+
+		expect(isFailure(result) && result.error.code).toBe("prompt");
+	});
+
 	test("a refused permission fails with denied, the code every call uses", async () => {
 		STUB.native = stubNative({ "bluetooth.state": { error: { code: "denied" } } });
 		let result = await bluetooth.state();
