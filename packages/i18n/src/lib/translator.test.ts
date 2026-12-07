@@ -70,6 +70,14 @@ describe("createTranslator", () => {
 		expect(translate("pt-br-x-test").t("hello")).toBe("Olá");
 	});
 
+	test("binds the first supported language of a preference list", () => {
+		let translate = makeTranslator();
+
+		expect(translate(["de-DE", "es-419", "en-US"]).locale).toBe("es");
+		expect(translate(["de-DE"]).locale).toBe("en");
+		expect(translate([]).locale).toBe("en");
+	});
+
 	test("falls back per key for a language missing one", () => {
 		let { locale, t } = makeTranslator()("fr");
 

@@ -153,6 +153,7 @@ let translate = createTranslator({
 });
 
 let { locale, t } = translate(user.language); // locale is "en" when user.language is unsupported
+translate(navigator.languages); // a preference list binds its first supported language
 ```
 
 ## API
@@ -170,7 +171,7 @@ A placeholder that fails to format renders its fallback, such as `{$name}`, and 
 
 ### `createTranslator(options: TranslatorOptions): Translator`
 
-From `@sdxc/i18n`. A factory for code with no request behind it. Calling it with a language returns a cached `Translation` (`{ locale, t, intl }`); a regional language binds to its supported truncation (`es-UY` to `es`), and an unsupported or missing one to `fallbackLanguage`, so record `translation.locale`.
+From `@sdxc/i18n`. A factory for code with no request behind it. Calling it with a language, or a list of them most preferred first, returns a cached `Translation` (`{ locale, t, intl }`); a regional language binds to its supported truncation (`es-UY` to `es`), and an unsupported or missing one to `fallbackLanguage`, so record `translation.locale`.
 
 - `options.resources`, `options.fallbackLanguage`, `options.onError`: As in `createI18n`
 - `options.supportedLanguages`: The languages a translation may bind to

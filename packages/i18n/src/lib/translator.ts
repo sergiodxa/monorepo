@@ -44,13 +44,15 @@ export interface Translation {
 }
 
 /**
- * Resolves the translation for one language synchronously, caching per resolved language.
+ * Resolves the translation for one language synchronously, caching per resolved language. A list
+ * is the user's preference order, such as the system's preferred languages or `navigator.languages`,
+ * and binds the first entry the Lookup reaches.
  *
- * @param language - The language to translate into; defaults to the fallback.
+ * @param language - The language, or languages most preferred first, to translate into; defaults to the fallback.
  * @returns The translator and the language it is actually bound to.
  */
 export interface Translator {
-	(language?: string): Translation;
+	(language?: string | readonly string[]): Translation;
 }
 
 /**
@@ -66,7 +68,8 @@ export function createTranslator(options: TranslatorOptions): Translator {
 	let translations = new Map<string, Translation>();
 
 	return function translate(language = options.fallbackLanguage) {
-		let locale = pick(options.supportedLanguages, language) ?? options.fallbackLanguage;
+		let requested = typeof language === "string" ? language : language.join(",");
+		let locale = pick(options.supportedLanguages, requested) ?? options.fallbackLanguage;
 
 		let translation = translations.get(locale);
 
