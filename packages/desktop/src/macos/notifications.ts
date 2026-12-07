@@ -395,8 +395,7 @@ export function createNotifications<
 			let running = signal ?? new AbortController().signal;
 			on(
 				"notification",
-				(detail) => {
-					let request = detail as unknown as NotificationRequest;
+				(request) => {
 					if (request.kind === null) return;
 					let response = responseOf(request);
 					void run(request.kind, response, running).then((outcome) => {

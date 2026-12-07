@@ -15,6 +15,7 @@ import type { IntentRequest } from "./intents.js";
 import type { LocationEvent } from "./location.js";
 import type { NavigationEvent } from "./navigation.js";
 import type { RemoteAddress } from "./net.js";
+import type { NotificationRequest } from "./notifications.js";
 import type { MediaCommandEvent } from "./now-playing.js";
 import type { ThermalState } from "./power.js";
 import type { ProcessOutput } from "./process.js";
@@ -46,6 +47,8 @@ export interface DesktopEvents {
 	 * `settings.set` or `reset`; typed by key once the app declares `SettingsTypes`.
 	 */
 	setting: SettingEvent;
+	/** The user's contacts changed, in the Contacts app or by sync; read them again. */
+	"contacts:change": Record<string, never>;
 	/** The app was asked to open a URL with one of its schemes. */
 	"open-url": { url: string };
 	/**
@@ -87,16 +90,19 @@ export interface DesktopEvents {
 				domain: string | null;
 		  };
 	/**
-	 * A notification was clicked (`action: null`), one of its actions chosen, or it was
-	 * dismissed (`"dismiss"`, with `reportDismiss`). `reply` is the text typed in a reply action.
+	 * A notification was clicked, one of its actions chosen, or it was dismissed; a runner
+	 * from `notifications.createNotifications` answers it through the kind's handler.
 	 */
-	notification: { id: string; action: string | null; data: Record<string, string>; reply?: string };
+	notification: NotificationRequest;
 	/**
 	 * Another app ran one of `config.services` on its selection. The runner from
 	 * `services.createServices()` answers it; other listeners only observe the run.
 	 */
 	service: ServiceRequest;
-	/** Shortcuts, Siri or Spotlight ran one of `config.intents`; `intents.reply(id, text)` answers it. */
+	/**
+	 * Shortcuts, Siri or Spotlight ran one of `config.intents`. The runner from
+	 * `intents.createIntents()` answers it; other listeners only observe the run.
+	 */
 	intent: IntentRequest;
 	/**
 	 * The host crashed in an earlier run (`native`, sent every launch until `crashes.clear`),
@@ -109,11 +115,13 @@ export interface DesktopEvents {
 	activity: { active: boolean };
 	/**
 	 * The Mac is about to sleep or woke, its screen locked or unlocked, it switched to
-	 * battery or a power adapter, or its thermal pressure changed to `thermal`.
+	 * battery, a power adapter or a UPS, its thermal pressure changed to `thermal`, or
+	 * Low Power Mode turned on or off.
 	 */
 	power:
-		| { state: "sleep" | "wake" | "lock" | "unlock" | "battery" | "ac" }
-		| { state: "thermal"; thermal: ThermalState };
+		| { state: "sleep" | "wake" | "lock" | "unlock" | "battery" | "ac" | "ups" }
+		| { state: "thermal"; thermal: ThermalState }
+		| { state: "low-power"; lowPowerMode: boolean };
 	/**
 	 * Window `id` gained or lost focus, closed, was minimized, entered full screen, or came
 	 * back from the Dock or full screen (`restore`). `resize` and `move` arrive once the
@@ -143,7 +151,7 @@ export interface DesktopEvents {
 	files: FilesEvent;
 	/** A piece of a streamed `ai` answer, then its end; `ai.stream()` reads these for you. */
 	ai: AIStreamEvent;
-	/** A recording's level while `levels` is on, and the end of every recording. */
+	/** A recording's level while `levels` is on, when it pauses or resumes, and its end. */
 	audio: AudioEvent;
 	/** A Now Playing control or media key the app enabled with `nowPlaying.enableCommands`. */
 	"media-command": MediaCommandEvent;

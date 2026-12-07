@@ -13,6 +13,8 @@ import type { NativeStub } from "../test.js";
 
 import { stubNative } from "../test.js";
 
+import type { DesktopEvents } from "./events.js";
+
 import * as contacts from "./contacts.js";
 
 /** The stub each test installs, removed after it. */
@@ -109,5 +111,9 @@ describe("contacts", () => {
 
 		expect(isFailure(result) && result.error.code).toBe("aborted");
 		expect(native.calls).toEqual([]);
+	});
+
+	test("the contacts:change event is typed for on()", () => {
+		expectTypeOf<DesktopEvents["contacts:change"]>().toEqualTypeOf<Record<string, never>>();
 	});
 });

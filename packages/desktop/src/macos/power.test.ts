@@ -7,7 +7,7 @@
  */
 
 import { isFailure, isSuccess } from "@sdxc/result";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, expectTypeOf, test } from "vitest";
 
 import type { NativeStub } from "../test.js";
 
@@ -157,5 +157,13 @@ describe("power", () => {
 			{ state: "thermal", thermal: "serious" },
 			{ state: "low-power", lowPowerMode: true },
 		]);
+	});
+
+	test("the power event types the UPS and Low Power Mode changes the host sends", () => {
+		expectTypeOf<Extract<DesktopEvents["power"], { state: "low-power" }>>().toEqualTypeOf<{
+			state: "low-power";
+			lowPowerMode: boolean;
+		}>();
+		expectTypeOf<"ups">().toExtend<DesktopEvents["power"]["state"]>();
 	});
 });

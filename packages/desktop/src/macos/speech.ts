@@ -151,7 +151,7 @@ interface RecognitionOptions extends Cancellable {
 export interface TranscribeOptions extends RecognitionOptions {}
 
 /**
- * The words in the audio file at `path`, such as one `audio.stop()` answered. Needs
+ * The words in the audio file at `path`, such as one a recording's `stop()` answered. Needs
  * `permissions.speechRecognition` (`undeclared` without it) and asks the user the first time.
  *
  * @example let memo = await speech.transcribe(recording.path, { signal: ctx.request.signal });

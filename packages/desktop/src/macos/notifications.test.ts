@@ -15,7 +15,8 @@ import type { NativeStub } from "../test.js";
 
 import { sendEvent, stubNative } from "../test.js";
 
-import type { NotificationMiddleware } from "./notifications.js";
+import type { DesktopEvents } from "./events.js";
+import type { NotificationMiddleware, NotificationRequest } from "./notifications.js";
 
 import {
 	createNotification,
@@ -381,5 +382,9 @@ describe("notifications", () => {
 
 		expect(isSuccess(outcome)).toBe(true);
 		expect(SEEN).toEqual([]);
+	});
+
+	test("the notification event carries the request the runner answers", () => {
+		expectTypeOf<DesktopEvents["notification"]>().toEqualTypeOf<NotificationRequest>();
 	});
 });
