@@ -1,6 +1,6 @@
 /**
  * One note on its own, the page a note's window or tab shows, with the notice its last
- * button flashed. An index past the end of the list, such as a window left open after
+ * button flashed and the places it names. An index past the end of the list, such as a window left open after
  * Delete all, is the not-found page.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -10,6 +10,7 @@
 import { createAction } from "remix/router";
 
 import { numberParam } from "~/app/http/validators/params";
+import { notePlaces } from "~/app/services/note-places";
 import { takeNotice } from "~/app/services/notice";
 import NotFoundView from "~/resources/views/not-found";
 import NoteView from "~/resources/views/note";
@@ -32,6 +33,10 @@ export default createAction(routes.note, async (ctx) => {
 	return page(
 		ctx.intl,
 		ctx.intl.t("titles.note", { number: index + 1 }),
-		<NoteView note={{ ...note, index }} notice={takeNotice(ctx.session)} />,
+		<NoteView
+			note={{ ...note, index }}
+			notice={takeNotice(ctx.session)}
+			places={await notePlaces(note.body, ctx.request.signal)}
+		/>,
 	);
 });

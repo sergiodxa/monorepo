@@ -1,6 +1,7 @@
 /**
- * One note on its own: the page a note's window shows, with Copy, Share, Remind Me Tomorrow
- * and Read Aloud, a link to the rest of the notes, and the note offered to Handoff.
+ * One note on its own: the page a note's window shows, with a live map of the places it
+ * names, Copy, Share, Remind Me Tomorrow and Read Aloud, a link to the rest of the notes, and
+ * the note offered to Handoff.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -16,11 +17,13 @@ import { Button } from "@sdxc/ui/button";
 import { Heading } from "@sdxc/ui/heading";
 import { Link } from "@sdxc/ui/link";
 
+import type { NotePlace } from "~/app/services/note-places";
 import type { Notice } from "~/app/services/notice";
 import type { ListedNote } from "~/resources/views/home";
 
 import { noteTitle } from "~/app/services/desktop";
 import { NoteActivity } from "~/resources/components/note-activity";
+import { NoteMap } from "~/resources/components/note-map";
 import NoticeCallout from "~/resources/views/notice";
 import routes from "~/routes/web";
 
@@ -29,13 +32,15 @@ namespace NoteView {
 		note: ListedNote;
 		/** What the last button on this page did. */
 		notice?: Notice | undefined;
+		/** The places the note names, pinned on a live map when there are any. */
+		places?: NotePlace[];
 	}
 }
 
 /** Renders the note large enough to read across the room, with its actions under it. */
 export default function NoteView(handle: Handle<NoteView.Props>) {
 	return () => {
-		let { note, notice } = handle.props;
+		let { note, notice, places = [] } = handle.props;
 		let index = String(note.index);
 		let { t } = intl(handle);
 		return (
@@ -50,6 +55,7 @@ export default function NoteView(handle: Handle<NoteView.Props>) {
 				<p mix={[m(0), text("lg"), overflowWrap("anywhere"), whiteSpace("pre-line")]}>
 					{note.body}
 				</p>
+				{places.length > 0 ? <NoteMap places={places} /> : null}
 				<div mix={[hstack({ gap: 3, align: "center" }), flexWrap("wrap")]}>
 					<form method="post" action={routes.copy.href()}>
 						<input type="hidden" name="index" value={String(note.index)} />

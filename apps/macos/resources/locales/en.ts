@@ -57,6 +57,8 @@ export default {
 		read: "Read Aloud",
 		stop: "Stop",
 		all: "All notes",
+		places: "Places in this note: {$count}. Tap a pin to name it.",
+		selected: "Selected: {$place}",
 	},
 	vault: {
 		heading: "Private note",

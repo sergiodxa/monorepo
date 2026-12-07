@@ -24,6 +24,7 @@ const CLIENT_MODULES: Record<string, () => Promise<unknown>> = {
 	"~/resources/components/live-location": () => import("~/resources/components/live-location"),
 	"~/resources/components/note-activity": () => import("~/resources/components/note-activity"),
 	"~/resources/components/note-count": () => import("~/resources/components/note-count"),
+	"~/resources/components/note-map": () => import("~/resources/components/note-map"),
 };
 
 setIntl(translate(document.documentElement.lang).intl);

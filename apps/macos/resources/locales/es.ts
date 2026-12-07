@@ -60,6 +60,8 @@ export default {
 		read: "Leer en voz alta",
 		stop: "Detener",
 		all: "Todas las notas",
+		places: "Lugares en esta nota: {$count}. Toca un pin para ver su nombre.",
+		selected: "Seleccionado: {$place}",
 	},
 	vault: {
 		heading: "Nota privada",
