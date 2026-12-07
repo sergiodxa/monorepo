@@ -37,13 +37,13 @@ export const VAULT_CHECK: Omit<GuardOptions, "onFailure" | "reason"> = {
 
 /** Shows the open lock in the menu bar while the note is on screen. */
 export async function showUnlocked(): Promise<void> {
-	await menu.setStatusSymbol("lock.open");
+	await menu.updateStatusItem({ symbol: "lock.open" });
 }
 
 /** Forgets the passed check, so the next visit asks again, and puts the menu bar icon back. */
 export async function lock(): Promise<void> {
 	await auth.forget();
-	await menu.setStatusSymbol("note.text");
+	await menu.updateStatusItem({ symbol: "note.text" });
 }
 
 /** The private note, empty when none is saved yet or the keychain cannot be read. */

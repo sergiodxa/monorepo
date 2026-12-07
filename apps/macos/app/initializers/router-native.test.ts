@@ -49,7 +49,7 @@ afterEach(async () => {
 /** Installs `stubs` for this test, plus the menu and auth calls locking and unlocking make. */
 function native(stubs: NativeStubs): NativeStub {
 	return installNative({
-		"menu.setStatusSymbol": { value: null },
+		"menu.updateStatusItem": { value: null },
 		"auth.forget": { value: null },
 		...stubs,
 	});
@@ -100,7 +100,7 @@ describe("the private note", () => {
 		);
 		expect(calls.calls).toContainEqual({
 			module: "menu",
-			method: "setStatusSymbol",
+			method: "updateStatusItem",
 			args: { symbol: "lock.open" },
 		});
 		expect(calls.calls).toContainEqual(
@@ -147,7 +147,7 @@ describe("the private note", () => {
 		expect(calls.calls).toContainEqual({ module: "auth", method: "forget", args: {} });
 		expect(calls.calls).toContainEqual({
 			module: "menu",
-			method: "setStatusSymbol",
+			method: "updateStatusItem",
 			args: { symbol: "note.text" },
 		});
 	});
@@ -326,14 +326,13 @@ describe("about", () => {
 					name: "Notes",
 					version: "0.1.0",
 					build: "0.1.0",
-					systemVersion: "27.0",
-					architecture: "arm64",
 				},
 			},
-			"app.appearance": { value: { dark: false, setting: "system" } },
-			"app.loginItem": { value: { enabled: false, status: "not-registered" } },
+			"os.info": { value: { macosVersion: "27.0", machine: "arm64" } },
+			"app.appearance": { value: { dark: false, preference: "system" } },
+			"app.openAtLogin": { value: { status: "not-registered" } },
 			"app.paths": { value: { data: "/Users/me/Library/Application Support/com.sdxc.macos" } },
-			"app.setAppearance": { value: { dark: true, setting: "dark" } },
+			"app.setAppearance": { value: { dark: true, preference: "dark" } },
 		});
 		let app = await browser();
 		let html = await app.get("/about");
@@ -344,7 +343,7 @@ describe("about", () => {
 		expect(calls.calls).toContainEqual({
 			module: "app",
 			method: "setAppearance",
-			args: { setting: "dark" },
+			args: { preference: "dark" },
 		});
 		expect(await app.get("/about")).toContain("Appearance: dark");
 	});

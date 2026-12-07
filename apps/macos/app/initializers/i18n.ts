@@ -9,7 +9,7 @@
 
 import type { Translation } from "@sdxc/i18n";
 
-import * as os from "@sdxc/desktop/macos/os";
+import * as language from "@sdxc/desktop/macos/language";
 import { createTranslator } from "@sdxc/i18n";
 import { isSuccess } from "@sdxc/result";
 
@@ -43,11 +43,11 @@ export const translate = createTranslator({
 });
 
 /**
- * The translation for the Mac's language as `os.info()` reports it, for text macOS shows
+ * The translation for the Mac's preferred languages, for text macOS shows
  * outside a request: notifications, the widget, menu labels and Shortcuts replies. English
  * when macOS does not answer, such as in a test.
  */
 export async function systemTranslation(): Promise<Translation> {
-	let info = await os.info();
-	return translate(isSuccess(info) ? info.data.locale : FALLBACK_LANGUAGE);
+	let languages = await language.preferredLanguages();
+	return translate(isSuccess(languages) ? languages.data : FALLBACK_LANGUAGE);
 }

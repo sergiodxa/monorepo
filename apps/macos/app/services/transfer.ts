@@ -65,7 +65,7 @@ export async function exportNotes(
 		return { kind: "warning", title: t("notices.exportFailed"), body: written.error.message };
 	}
 	session.set(LAST_EXPORT_KEY, path.data);
-	await Promise.all([app.addRecentDocument(path.data), representFile(path.data)]);
+	await Promise.all([app.recentDocuments.add(path.data), representFile(path.data)]);
 	return {
 		kind: "tip",
 		title: t("notices.exported", { count: notes.length }),
@@ -219,7 +219,7 @@ export async function savePDF(win: windows.AppWindow, { t }: I18n): Promise<Noti
 	if (isFailure(written)) {
 		return { kind: "warning", title: t("notices.pdfFailed"), body: written.error.message };
 	}
-	await app.addRecentDocument(path.data);
+	await app.recentDocuments.add(path.data);
 	return {
 		kind: "tip",
 		title: t("notices.pdfSaved"),

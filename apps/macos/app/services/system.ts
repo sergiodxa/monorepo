@@ -14,6 +14,7 @@ import type { Session } from "remix/session";
 import * as app from "@sdxc/desktop/macos/app";
 import * as dialogs from "@sdxc/desktop/macos/dialogs";
 import * as files from "@sdxc/desktop/macos/files";
+import * as os from "@sdxc/desktop/macos/os";
 import * as permissions from "@sdxc/desktop/macos/permissions";
 import * as power from "@sdxc/desktop/macos/power";
 import * as screen from "@sdxc/desktop/macos/screen";
@@ -37,12 +38,14 @@ const AWAKE: { hold: AbortController | undefined } = { hold: undefined };
 /** What the About page shows; a part macOS did not answer is `null`. */
 export interface SystemStatus {
 	info: app.AppInfo | null;
+	/** The macOS version and processor, as `15.2` and `arm64`. */
+	mac: { version: string; arch: string } | null;
 	power: power.PowerState | null;
 	displays: screen.Display[] | null;
 	/** Whether the app is keeping the Mac awake. */
 	awake: boolean;
-	appearance: app.AppearanceSetting | null;
-	loginItem: app.LoginItem | null;
+	appearance: app.AppearancePreference | null;
+	openAtLogin: app.OpenAtLoginStatus | null;
 	dataFolder: string | null;
 	/** The version a check found this session, which can be installed. */
 	update: string | undefined;
@@ -50,22 +53,29 @@ export interface SystemStatus {
 
 /** Asks macOS for everything the About page shows, at once. */
 export async function systemStatus(session: Session): Promise<SystemStatus> {
-	let [info, appearance, loginItem, paths, powerState, displays] = await Promise.all([
-		app.info(),
-		app.appearance(),
-		app.loginItem(),
-		app.paths(),
-		power.state(),
-		screen.displays(),
-	]);
+	let [info, macosVersion, arch, appearance, openAtLogin, paths, powerState, displays] =
+		await Promise.all([
+			app.info(),
+			os.macosVersion(),
+			os.arch(),
+			app.appearance.get(),
+			app.openAtLogin.get(),
+			app.paths(),
+			power.state(),
+			screen.displays(),
+		]);
 	let update = session.get(UPDATE_KEY);
 	return {
 		info: isSuccess(info) ? info.data : null,
+		mac:
+			isSuccess(macosVersion) && isSuccess(arch)
+				? { version: macosVersion.data, arch: arch.data }
+				: null,
 		power: isSuccess(powerState) ? powerState.data : null,
 		displays: isSuccess(displays) ? displays.data : null,
 		awake: AWAKE.hold !== undefined,
-		appearance: isSuccess(appearance) ? appearance.data.setting : null,
-		loginItem: isSuccess(loginItem) ? loginItem.data : null,
+		appearance: isSuccess(appearance) ? appearance.data.preference : null,
+		openAtLogin: isSuccess(openAtLogin) ? openAtLogin.data.status : null,
 		dataFolder: isSuccess(paths) ? paths.data.data : null,
 		update: typeof update === "string" ? update : undefined,
 	};
@@ -81,7 +91,7 @@ async function setAppearance(value: string, { t }: I18n): Promise<Notice> {
 	if (value !== "light" && value !== "dark" && value !== "system") {
 		return { kind: "warning", title: t("notices.pickAppearance") };
 	}
-	let set = await app.setAppearance(value);
+	let set = await app.appearance.set(value);
 	if (isFailure(set)) return refused(t("notices.appearanceRefused"), set.error);
 	let name = t(`about.appearance.values.${value}`);
 	return { kind: "tip", title: t("notices.appearanceSet", { value: name }) };
@@ -89,14 +99,14 @@ async function setAppearance(value: string, { t }: I18n): Promise<Notice> {
 
 /** Turns launch at login on or off; macOS may ask for approval in System Settings. */
 async function setLoginItem(enabled: boolean, { t }: I18n): Promise<Notice> {
-	let set = await app.setLoginItem(enabled);
+	let set = await app.openAtLogin.set(enabled);
 	if (isFailure(set)) return refused(t("notices.loginRefused"), set.error);
 	if (set.data.status === "requires-approval") {
 		return { kind: "warning", title: t("notices.loginApproval") };
 	}
 	return {
 		kind: "tip",
-		title: set.data.enabled ? t("notices.loginOn") : t("notices.loginOff"),
+		title: set.data.status === "enabled" ? t("notices.loginOn") : t("notices.loginOff"),
 	};
 }
 

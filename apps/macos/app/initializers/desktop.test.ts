@@ -33,14 +33,12 @@ async function start(...bodies: string[]) {
 	let native = installNative({
 		"settings.all": { value: { badge: true } },
 		"dock.setBadge": { value: null },
-		"menu.setStatusTitle": { value: null },
-		"menu.setCommandEnabled": { value: null },
-		"menu.setCommandLabel": { value: null },
+		"menu.updateStatusItem": { value: null },
+		"menu.update": { value: null },
 		"widgets.set": { value: null },
 		"clipboard.write": { value: null },
 		"windows.open": { value: "w2" },
 		"auth.forget": { value: null },
-		"menu.setStatusSymbol": { value: null },
 		"shell.showInFinder": { value: null },
 		"files.readText": ({ path }) => ({ value: `# ${String(path)}\n- first\n- second` }),
 		"dock.bounce": { value: 1 },
@@ -95,11 +93,11 @@ test("relabels the menu commands in the Mac's language at launch", async () => {
 	RUN.stop = listenToDesktop(native.store, translate("es").intl);
 
 	await vi.waitFor(() =>
-		expect(callsTo(native, "menu.setCommandLabel").map((call) => call.args)).toEqual(
+		expect(callsTo(native, "menu.update").map((call) => call.args)).toEqual(
 			expect.arrayContaining([
-				{ command: "new-note", label: "New Note" },
-				{ command: "new-note", label: "Nueva nota" },
-				{ command: "read-note", label: "Leer en voz alta" },
+				{ commands: { "new-note": { label: "New Note" } } },
+				{ commands: { "new-note": { label: "Nueva nota" } } },
+				{ commands: { "read-note": { label: "Leer en voz alta" } } },
 			]),
 		),
 	);

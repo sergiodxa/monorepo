@@ -38,8 +38,8 @@ function install(settings: Record<string, unknown>, extra: NativeStubs = {}): Na
 	STUB.native = stubNative({
 		"settings.all": { value: settings },
 		"dock.setBadge": done,
-		"menu.setStatusTitle": done,
-		"menu.setCommandEnabled": done,
+		"menu.updateStatusItem": done,
+		"menu.update": done,
 		"widgets.set": done,
 		...extra,
 	});
@@ -65,9 +65,9 @@ describe("syncDesktop", () => {
 		await syncDesktop(NOTES, EN);
 
 		expect(argsOf(native, "dock.setBadge")).toEqual([{ label: 3 }]);
-		expect(argsOf(native, "menu.setStatusTitle")).toEqual([{ title: "3" }]);
-		expect(argsOf(native, "menu.setCommandEnabled")).toEqual([
-			{ command: "copy-latest", enabled: true },
+		expect(argsOf(native, "menu.updateStatusItem")).toEqual([{ title: "3" }]);
+		expect(argsOf(native, "menu.update")).toEqual([
+			{ commands: { "copy-latest": { enabled: true } } },
 		]);
 		expect(argsOf(native, "widgets.set")).toEqual([
 			{
@@ -88,9 +88,9 @@ describe("syncDesktop", () => {
 		await syncDesktop([], EN);
 
 		expect(argsOf(native, "dock.setBadge")).toEqual([{ label: null }]);
-		expect(argsOf(native, "menu.setStatusTitle")).toEqual([{ title: null }]);
-		expect(argsOf(native, "menu.setCommandEnabled")).toEqual([
-			{ command: "copy-latest", enabled: false },
+		expect(argsOf(native, "menu.updateStatusItem")).toEqual([{ title: null }]);
+		expect(argsOf(native, "menu.update")).toEqual([
+			{ commands: { "copy-latest": { enabled: false } } },
 		]);
 	});
 });

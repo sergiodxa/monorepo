@@ -78,14 +78,14 @@ function Control(handle: Handle<Control.Props>) {
 
 /** The app and Mac details, or a sentence when macOS did not answer. */
 function describe(status: SystemStatus, { t }: I18n): string {
-	let { info } = status;
-	if (info === null) return t("about.noDetails");
+	let { info, mac } = status;
+	if (info === null || mac === null) return t("about.noDetails");
 	return t("about.details", {
 		name: info.name,
 		version: info.version,
 		build: info.build,
-		system: info.systemVersion,
-		arch: info.architecture,
+		system: mac.version,
+		arch: mac.arch,
 	});
 }
 
@@ -220,7 +220,7 @@ function CrashReports(handle: Handle<CrashReports.Props>) {
 export default function AboutView(handle: Handle<AboutView.Props>) {
 	return () => {
 		let { capabilities, notes, notice, status } = handle.props;
-		let login = status.loginItem?.enabled === true;
+		let login = status.openAtLogin === "enabled";
 		let translator = intl(handle);
 		let { t } = translator;
 

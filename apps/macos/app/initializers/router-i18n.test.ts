@@ -15,7 +15,7 @@ import { installNative, restoreNative, testRouter } from "~/app/test/native";
 const ORIGIN = "https://desktop.test";
 
 beforeEach(() => {
-	installNative({ "auth.forget": { value: null }, "menu.setStatusSymbol": { value: null } });
+	installNative({ "auth.forget": { value: null }, "menu.updateStatusItem": { value: null } });
 });
 
 afterEach(restoreNative);

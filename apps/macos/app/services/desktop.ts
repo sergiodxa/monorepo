@@ -54,8 +54,8 @@ export async function syncDesktop(notes: Note[], { t }: I18n): Promise<void> {
 	let count = notes.length;
 	await Promise.all([
 		dock.setBadge(badge ? count : null),
-		menu.setStatusTitle(count === 0 ? null : String(count)),
-		menu.setCommandEnabled("copy-latest", count > 0),
+		menu.updateStatusItem({ title: count === 0 ? null : String(count) }),
+		menu.update({ name: "copy-latest" }, { enabled: count > 0 }),
 		widgets.set(widgetset.recent, {
 			title: t("desktop.widgetTitle"),
 			value: count,
@@ -176,5 +176,7 @@ const COMMAND_IDS: LabelledCommand[] = Object.keys(app.commands ?? {}).filter(is
  * are what the menus show until this runs; a command the bundle lacks keeps its label.
  */
 export async function relabelCommands({ t }: I18n): Promise<void> {
-	await Promise.all(COMMAND_IDS.map((id) => menu.setCommandLabel(id, t(`commands.${id}`))));
+	await Promise.all(
+		COMMAND_IDS.map((id) => menu.update({ name: id }, { label: t(`commands.${id}`) })),
+	);
 }
