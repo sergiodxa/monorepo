@@ -154,6 +154,8 @@ const SECTION_DESCRIPTIONS: Readonly<Record<string, string>> = {
 		"Write, test and play a visual novel: scenes, saves, interactions, extensions and the player.",
 	"Desktop apps":
 		"Build, sign and ship a Mac app from a Remix router: menus, windows, storage and macOS services.",
+	"macOS APIs":
+		"One guide per native module: what each macOS API does, how to call it, and its patterns.",
 	"HTTP APIs": "JSON APIs with problem details, OpenAPI, typed clients and safe writes.",
 	"Sign-in & access": "OpenID Connect, passkeys, two-factor, tokens, SSO and permissions.",
 	Security: "Webhooks, headers, signatures and keeping bots and abuse out.",
