@@ -119,6 +119,13 @@ describe("scan", () => {
 		expect(native.calls).toHaveLength(0);
 	});
 
+	test("an undecided permission fails with prompt instead of asking", async () => {
+		STUB.native = stubNative({ "bluetooth.scan": { error: { code: "prompt" } } });
+		let result = await bluetooth.scan();
+
+		expect(isFailure(result) && result.error.code).toBe("prompt");
+	});
+
 	test("a config without permissions.bluetooth fails with undeclared", async () => {
 		STUB.native = stubNative({ "bluetooth.scan": { error: { code: "undeclared" } } });
 		let result = await bluetooth.scan();
@@ -133,6 +140,13 @@ describe("connect", () => {
 
 		expect(peripheral.name).toBe("Strap");
 		expect(STUB.native?.calls[0]?.args).toEqual({ peripheral: DEVICE_ID, timeout: 15000 });
+	});
+
+	test("an undecided permission fails with prompt instead of asking", async () => {
+		STUB.native = stubNative({ "bluetooth.connect": { error: { code: "prompt" } } });
+		let result = await bluetooth.connect(DEVICE_ID);
+
+		expect(isFailure(result) && result.error.code).toBe("prompt");
 	});
 
 	test("keeps a not-found failure", async () => {

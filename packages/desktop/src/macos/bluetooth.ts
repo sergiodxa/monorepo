@@ -1,7 +1,8 @@
 /**
  * Bluetooth Low Energy through Core Bluetooth: the radio's state, a timed scan for nearby
  * devices, and a connection that reads, writes and subscribes to a device's characteristics.
- * Needs `permissions.bluetooth`; a scan or connect asks on first use, and `state` never does.
+ * Needs `permissions.bluetooth`: ask with `permissions.request("bluetooth")` first, since every
+ * call fails with `prompt` until the user decided.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -173,8 +174,8 @@ interface WireDevice extends Omit<BluetoothDevice, "manufacturerData"> {
 
 /**
  * Listens for `duration` and answers every device heard, strongest signal first. Fails with
- * `denied`, `off`, `unsupported` or `resetting` when the radio cannot scan, `busy` while
- * another scan runs, `invalid` for a malformed service UUID, and `aborted`.
+ * `prompt` or `denied` like `state`, `off`, `unsupported` or `resetting` when the radio cannot
+ * scan, `busy` while another scan runs, `invalid` for a malformed service UUID, and `aborted`.
  *
  * @example let nearby = await bluetooth.scan({ duration: "3 seconds", signal: ctx.request.signal });
  */

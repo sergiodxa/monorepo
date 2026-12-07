@@ -1,7 +1,7 @@
 /**
  * The `bluetooth` module: the radio's state, a timed scan for nearby Low Energy devices, and
  * connections that read, write and subscribe to GATT characteristics through Core Bluetooth.
- * The first use asks for permission when the app declared `permissions.bluetooth`.
+ * Every call needs a permission the app asked for with `permissions.request("bluetooth")`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -75,12 +75,20 @@ final class BluetoothService: NSObject, CBCentralManagerDelegate {
 		whenReady { _ in done(Self.status()) }
 	}
 
-	/// Answers the radio's state without asking: `prompt` while the user has not decided, since
-	/// starting the manager is what asks, and `denied` once refused.
+	/// Answers the radio's state without asking.
 	func radio(_ reply: @escaping (NativeReply) -> Void) {
+		granted(reply) { [self] in
+			whenReady { state in reply(state == "unauthorized" ? Self.refused() : .value(state)) }
+		}
+	}
+
+	/// Runs `work` once the user allowed Bluetooth. Every call but `authorize` goes through it,
+	/// since starting the manager is what asks: `prompt` while the user has not decided, so the
+	/// app asks through `permissions.request`, and `denied` once refused.
+	private func granted(_ reply: @escaping (NativeReply) -> Void, _ work: () -> Void) {
 		switch CBManager.authorization {
 		case .allowedAlways:
-			whenReady { state in reply(state == "unauthorized" ? Self.refused() : .value(state)) }
+			work()
 		case .notDetermined:
 			reply(.error(code: "prompt", message: "Ask for Bluetooth with permissions.request(\"bluetooth\") first."))
 		default:
@@ -103,13 +111,16 @@ final class BluetoothService: NSObject, CBCentralManagerDelegate {
 		if central == nil { central = CBCentralManager(delegate: self, queue: .main) }
 	}
 
-	/// Runs `work` once the radio is on, else replies `denied`, `off`, `unsupported` or `resetting`.
+	/// Runs `work` once the user allowed Bluetooth and the radio is on, else replies `prompt`,
+	/// `denied`, `off`, `unsupported` or `resetting`.
 	private func poweredOn(_ reply: @escaping (NativeReply) -> Void, _ work: @escaping (CBCentralManager) -> Void) {
-		whenReady { [self] state in
-			guard state == "on", let central else {
-				return reply(state == "unauthorized" ? Self.refused() : .error(code: state, message: "Bluetooth is \(state)."))
+		granted(reply) { [self] in
+			whenReady { [self] state in
+				guard state == "on", let central else {
+					return reply(state == "unauthorized" ? Self.refused() : .error(code: state, message: "Bluetooth is \(state)."))
+				}
+				work(central)
 			}
-			work(central)
 		}
 	}
 
