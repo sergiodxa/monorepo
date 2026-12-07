@@ -5,7 +5,7 @@ section:
     title: Desktop apps
     order: 4.8
 order: 3
-lastUpdated: 2026-12-06
+lastUpdated: 2026-12-07
 outcomes:
     - "How to declare a command and place it in menus, the Dock menu and the menu bar item"
     - "How to show a native right-click menu on an element and know which record it was opened on"
@@ -74,6 +74,43 @@ shortcut?)`, `role(role, label?)` for an item macOS runs itself (`quit`, `undo`,
 fills the Dock icon's menu, and `statusItem` puts an icon in the menu bar with an SF Symbol, a
 `title`, or both. Set `menuBarOnly: true` to run the app with no Dock icon and no app menu, as a
 menu bar utility.
+
+## Translate native labels
+
+Give the config your app's messages and write each label as a key. `localize()` takes the
+source language first; `t()` is typed by its keys, and a message may read the app's name as
+`{$app}`:
+
+```typescript {% title="config/labels.ts" %}
+import { localize } from "@sdxc/desktop/config";
+
+import en from "../resources/locales/en";
+import es from "../resources/locales/es";
+
+export default localize("en", { en, es });
+```
+
+```typescript {% title="config/app.ts" %}
+import labels from "./labels";
+
+export default defineApp(({ menu }) => ({
+	name: "Notes",
+	identifier: "com.example.notes",
+	localization: labels,
+	commands: {
+		"new-note": { label: labels.t("commands.new-note"), shortcut: "cmd+n" },
+	},
+	menus: [menu(labels.t("menus.notes"), (item) => [item.command("new-note")])],
+	permissions: { camera: labels.t("permissions.camera") },
+}));
+```
+
+Every label in the config takes a key the same way: menus, Settings, widgets, the Services entry,
+Shortcuts actions and their phrases, file types and permission prompts. The build writes each
+language into the bundle and macOS shows the system language's copy, the standard menus included.
+A label written as text, a key one language lacks, or a message that needs a value besides
+`$app` fails the build. To catch it in a test first, run the config through `localizeConfig()`
+from `@sdxc/desktop/test`.
 
 ## Handle commands
 
