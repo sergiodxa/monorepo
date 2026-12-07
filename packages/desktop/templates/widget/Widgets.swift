@@ -87,7 +87,10 @@ struct WidgetContentView: View {
 		let stored = entry.data.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]
 		Group {
 			if let stored, let tree = treeFor(family, in: stored) {
-				WidgetNodeView(node: tree, images: style.images)
+				ViewNodeView(node: tree, context: ViewTreeContext(
+					image: { widgetImage($0, in: style.images) },
+					link: { family == .systemSmall ? nil : widgetLink($0) }
+				))
 			} else {
 				fields(stored.flatMap { decodeContent($0) } ?? WidgetContent(title: spec.title, caption: spec.description), style: style)
 			}

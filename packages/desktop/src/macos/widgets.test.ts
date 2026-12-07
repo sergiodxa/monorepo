@@ -1,6 +1,6 @@
 /**
  * Tests for the `widgets` module: the catalog `define()` answers, the message each call
- * sends to Swift, how each maps the reply, and the view tree builders, with the host stubbed.
+ * sends to Swift and how each maps the reply, with the host stubbed.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -13,9 +13,8 @@ import type { WidgetFamily } from "../config.js";
 
 import { stubNative } from "../test.js";
 
+import * as ui from "./ui.js";
 import * as widgets from "./widgets.js";
-
-const { ui } = widgets;
 
 /** The stub each test installs, removed after it. */
 const STUB: { restore?: () => void } = {};
@@ -217,30 +216,5 @@ describe("placed", () => {
 
 		expect(isSuccess(result) && result.data).toEqual([]);
 		if (isSuccess(result)) expectTypeOf(result.data).toEqualTypeOf<WidgetFamily[]>();
-	});
-});
-
-describe("ui", () => {
-	test("date answers milliseconds since the epoch", () => {
-		expect(ui.date(new Date(1000), { style: "timer" })).toEqual({
-			type: "date",
-			date: 1000,
-			style: "timer",
-		});
-	});
-
-	test("every builder answers a plain node", () => {
-		expect(ui.zstack([ui.divider()], { align: "top-leading", padding: 4 })).toEqual({
-			type: "zstack",
-			align: "top-leading",
-			padding: 4,
-			children: [{ type: "divider" }],
-		});
-		expect(ui.image({ symbol: "flame.fill" }, { size: 20, href: "/streak" })).toEqual({
-			type: "image",
-			symbol: "flame.fill",
-			size: 20,
-			href: "/streak",
-		});
 	});
 });

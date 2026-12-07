@@ -21,6 +21,8 @@ import type { AppConfig, WidgetFamily, WidgetSpec } from "./config.js";
 
 /** The extension's SwiftUI sources, compiled with the generated `Kinds.swift`. */
 const TEMPLATE_DIR = fileURLToPath(new URL("../templates/widget/", import.meta.url));
+/** The view tree renderer the host compiles too. */
+const SHARED_DIR = fileURLToPath(new URL("../templates/shared/", import.meta.url));
 
 /** A kind names a JSON file on disk, so it stays a plain file name. */
 const KIND_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
@@ -143,12 +145,10 @@ async function compileAndSign(
 	});
 	if (isFailure(written)) return exit(1, `Cannot write ${layout.appex}: ${written.error.message}`);
 
-	let templates = await wrap(async () =>
-		(await readdir(TEMPLATE_DIR))
-			.filter((file) => file.endsWith(".swift"))
-			.sort()
-			.map((file) => join(TEMPLATE_DIR, file)),
-	);
+	let templates = await wrap(async () => [
+		...(await swiftFiles(TEMPLATE_DIR)),
+		...(await swiftFiles(SHARED_DIR)),
+	]);
 	if (isFailure(templates)) {
 		return exit(1, `Cannot read the widget sources: ${templates.error.message}`);
 	}
@@ -504,4 +504,12 @@ export function swiftString(value: string): string {
 		return code < 0x20 || code === 0x7f ? `\\u{${code.toString(16)}}` : char;
 	}).join("");
 	return `"${body}"`;
+}
+
+/** The `.swift` files directly in `directory`, sorted, as absolute paths. */
+export async function swiftFiles(directory: string): Promise<string[]> {
+	return (await readdir(directory))
+		.filter((file) => file.endsWith(".swift"))
+		.sort()
+		.map((file) => join(directory, file));
 }

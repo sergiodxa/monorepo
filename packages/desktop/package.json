@@ -53,6 +53,7 @@
 		"./macos/speech": "./src/macos/speech.ts",
 		"./macos/spotlight": "./src/macos/spotlight.ts",
 		"./macos/sqlite": "./src/macos/sqlite.ts",
+		"./macos/ui": "./src/macos/ui.ts",
 		"./macos/updates": "./src/macos/updates.ts",
 		"./macos/vision": "./src/macos/vision.ts",
 		"./macos/weather": "./src/macos/weather.ts",

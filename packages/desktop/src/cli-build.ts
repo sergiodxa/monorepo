@@ -37,7 +37,7 @@ import {
 	writeIntentSources,
 } from "./build-intents.js";
 import { readNativeSources, writeAppModules } from "./build-native-modules.js";
-import { appEntitlements, buildWidgets } from "./build-widgets.js";
+import { appEntitlements, buildWidgets, swiftFiles } from "./build-widgets.js";
 import {
 	capabilityConditions,
 	capabilityEntitlements,
@@ -68,6 +68,8 @@ import {
 
 /** The Swift host and the server page, shipped beside `dist/` in `templates/`. */
 const HOST_DIR = fileURLToPath(new URL("../templates/host/", import.meta.url));
+/** Swift the host and the widget extension both compile: the view tree renderer. */
+const SHARED_DIR = fileURLToPath(new URL("../templates/shared/", import.meta.url));
 
 /** The oldest macOS the host's AppKit and WebKit calls run on. */
 export const MINIMUM_SYSTEM_VERSION = "14.0";
@@ -614,18 +616,15 @@ async function writeMetadata(plan: BuildPlan): Promise<StepOutcome> {
 }
 
 /**
- * Every Swift file in the host template, sorted, then the app's own Swift and its
- * generated registration, with the generated intents last.
+ * Every Swift file in the host template and the shared one, each sorted, then the app's
+ * own Swift and its generated registration, with the generated intents last.
  */
 async function hostSources(
 	intents: IntentSources | null,
 	app: readonly string[],
 ): Promise<Result<string[], Error>> {
 	return wrap(async () => {
-		let files = (await readdir(HOST_DIR))
-			.filter((file) => file.endsWith(".swift"))
-			.sort()
-			.map((file) => join(HOST_DIR, file));
+		let files = [...(await swiftFiles(HOST_DIR)), ...(await swiftFiles(SHARED_DIR))];
 		return intents === null ? [...files, ...app] : [...files, ...app, intents.source];
 	});
 }
