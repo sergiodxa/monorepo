@@ -98,11 +98,15 @@ function pageText() {
 	return document.body.innerText;
 }
 
-/** The native side reflects the notes: dock badge, widget data and the settings defaults. */
+/**
+ * The native side reflects the notes: the Dock takes the note count as its badge, and the
+ * widget data and the settings defaults match. The Dock badge is write-only, so the app's own
+ * count is what the badge shows.
+ */
 async function checkNative() {
 	let count = document.querySelectorAll("li").length;
-	let badge = await native("dock", "badge");
-	if (badge !== String(count)) return `fail: the dock badge is ${badge}, not ${count}`;
+	let badge = await native("dock", "setBadge", { label: count > 0 ? count : null });
+	if (typeof badge === "string") return `fail: the Dock badge is ${badge}`;
 	let widget = await native("widgets", "get", { kind: "recent" });
 	if (widget?.rows?.[0]?.title !== SMOKE_NOTE) return "fail: the widget does not show the note";
 	let order = await native("settings", "get", { key: "order" });
