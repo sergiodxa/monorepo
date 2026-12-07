@@ -1,6 +1,6 @@
 ---
 title: Maps, on-device AI and machine vision
-description: Search places and draw map pictures with MapKit, summarize and structure text with Apple's on-device model, read text and codes from images, detect and translate languages, read PDFs, transcribe voice memos and run Core ML models.
+description: Search places, draw map pictures and show live maps with MapKit, summarize and structure text with Apple's on-device model, read text and codes from images, detect and translate languages, read PDFs, transcribe voice memos and run Core ML models.
 section:
     title: Desktop apps
     order: 4.8
@@ -67,6 +67,59 @@ export async function noteMap(note: {
 	return isSuccess(png) ? `data:image/png;base64,${png.data}` : null;
 }
 ```
+
+For a map people can pan, zoom and tap, `maps.attach()` lays a live Apple map over an element
+from a page island. It needs no token, follows the element as the page scrolls and resizes, and goes
+away when the signal aborts, so pass the one `ref()` hands you:
+
+```tsx {% title="resources/components/places-map.tsx" %}
+import type { EntryComponent } from "remix/component";
+
+import * as maps from "@sdxc/desktop/macos/maps";
+import { clientEntry, css, on, ref } from "remix/component";
+
+export type PlacesMapProps = {
+	places: { name: string; latitude: number; longitude: number }[];
+};
+
+export const PlacesMap: EntryComponent<PlacesMapProps> = clientEntry(
+	"~/resources/components/places-map#PlacesMap",
+	function PlacesMap(handle) {
+		let selected = "";
+
+		let attach = ref((node, signal) => {
+			let markers = handle.props.places.map((place, index) => ({
+				...place,
+				id: String(index),
+				title: place.name,
+			}));
+			void maps.attach(node, { markers, signal });
+		});
+
+		return () => (
+			<div>
+				<div
+					mix={[
+						attach,
+						css({ height: "280px" }),
+						on("map:select", (event) => {
+							selected =
+								handle.props.places[Number(event.id)]?.name ?? "";
+							void handle.update();
+						}),
+					]}
+				/>
+				<p>{selected}</p>
+			</div>
+		);
+	},
+);
+```
+
+Without a `center`, the map frames every marker and route; a `Route` from `directions()` goes in
+`routes` as it is. The `map:region` event reports the area shown after the person pans or zooms.
+The map draws above the page, so it hides while a dialog or popover covers its element; keep it in a
+pane that stays in place rather than under content that slides over it.
 
 `maps.open({ latitude, longitude, name })` or `maps.open({ query })` shows a place in the Maps app.
 Search fails with `offline` without a network and `throttled` when Apple limits the app's requests.
