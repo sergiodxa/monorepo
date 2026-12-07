@@ -167,7 +167,7 @@ final class BunHelper {
 		if Date().timeIntervalSince(startedAt) > 30 { failures = 0 }
 		let delay = whenRestarted.isEmpty ? min(10, 0.25 * pow(2, Double(failures))) : 0
 		failures += 1
-		if status != 0, whenRestarted.isEmpty { CrashReporter.reportProcessExit(window: nil) }
+		if status != 0, whenRestarted.isEmpty { CrashReporter.reportProcessExit(window: nil, status: status) }
 		DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
 			MainActor.assumeIsolated { self?.launch() }
 		}
