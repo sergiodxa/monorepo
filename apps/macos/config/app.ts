@@ -1,7 +1,8 @@
 /**
  * The Notes app as macOS sees it: its tabbed windows, the commands its menus, a note's
  * right-click menu, the dock and the menu bar item run, its settings, widget, Services entry,
- * Shortcut, Handoff activity, file types and permissions. `sdxc-desktop build --config` reads it.
+ * Shortcut, Handoff activity, file types and permissions, each label a key of the app's
+ * messages that the build writes in every language. `sdxc-desktop build --config` reads it.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -10,6 +11,7 @@
 import { defineApp } from "@sdxc/desktop/config";
 
 import intentset from "./intents";
+import labels from "./labels";
 import { NOTE_ACTIVITY } from "./notes";
 import serviceset from "./services";
 import settingset from "./settings";
@@ -31,28 +33,28 @@ export default defineApp(({ menu }) => ({
 		restore: true,
 	},
 	commands: {
-		"new-note": { label: "New Note", shortcut: "cmd+n", href: "/" },
-		"copy-latest": { label: "Copy Latest Note", shortcut: "shift+cmd+c" },
-		"new-window": { label: "New Window", shortcut: "shift+cmd+n" },
-		"lock-vault": { label: "Lock Private Note", shortcut: "cmd+l" },
-		"copy-note": { label: "Copy Note" },
-		"open-note-window": { label: "Open in New Window" },
-		"open-note-tab": { label: "Open in New Tab" },
-		"remind-note": { label: "Remind Me Tomorrow" },
-		"read-note": { label: "Read Aloud" },
+		"new-note": { label: labels.t("commands.new-note"), shortcut: "cmd+n", href: "/" },
+		"copy-latest": { label: labels.t("commands.copy-latest"), shortcut: "shift+cmd+c" },
+		"new-window": { label: labels.t("commands.new-window"), shortcut: "shift+cmd+n" },
+		"lock-vault": { label: labels.t("commands.lock-vault"), shortcut: "cmd+l" },
+		"copy-note": { label: labels.t("commands.copy-note") },
+		"open-note-window": { label: labels.t("commands.open-note-window") },
+		"open-note-tab": { label: labels.t("commands.open-note-tab") },
+		"remind-note": { label: labels.t("commands.remind-note") },
+		"read-note": { label: labels.t("commands.read-note") },
 	},
 	menus: [
-		menu("Notes", (item) => [
+		menu(labels.t("native.menus.notes"), (item) => [
 			item.command("new-note"),
 			item.command("copy-latest"),
 			item.command("new-window"),
 			item.separator(),
-			item.link("Private Note", "/vault", "shift+cmd+p"),
+			item.link(labels.t("native.menus.privateNote"), "/vault", "shift+cmd+p"),
 			item.command("lock-vault"),
-			item.link("Windows", "/windows"),
-			item.role("recent", "Open Recent Export"),
+			item.link(labels.t("native.menus.windows"), "/windows"),
+			item.role("recent", labels.t("native.menus.recent")),
 			item.separator(),
-			item.submenu("Tabs", (tabs) => [
+			item.submenu(labels.t("native.menus.tabs"), (tabs) => [
 				tabs.role("selectNextTab"),
 				tabs.role("selectPreviousTab"),
 				tabs.role("moveTabToNewWindow"),
@@ -61,13 +63,13 @@ export default defineApp(({ menu }) => ({
 				tabs.role("toggleTabBar"),
 				tabs.role("showAllTabs"),
 			]),
-			item.submenu("Find", (find) => [
+			item.submenu(labels.t("native.menus.find"), (find) => [
 				find.role("find"),
 				find.role("findNext"),
 				find.role("findPrevious"),
 			]),
 			item.separator(),
-			item.link("About Notes", "/about"),
+			item.link(labels.t("native.menus.about"), "/about"),
 		]),
 	],
 	contextMenus: {
@@ -97,16 +99,19 @@ export default defineApp(({ menu }) => ({
 	settings: settingset,
 	widgets: widgetset,
 	urlSchemes: ["sdxc-notes"],
-	fileTypes: [{ name: "Notes text", extensions: ["md", "txt"], role: "viewer" }],
+	fileTypes: [
+		{ name: labels.t("native.fileTypes.notesText"), extensions: ["md", "txt"], role: "viewer" },
+	],
 	services: serviceset,
 	intents: intentset,
 	activities: [NOTE_ACTIVITY],
 	permissions: {
-		camera: "Attach a photo to a note.",
-		location: "Tag notes with where you wrote them.",
-		reminders: "Turn a note into a reminder.",
-		microphone: "Recognize the song playing and record voice memos.",
-		appleMusic: "Play the songs you recognize.",
+		camera: labels.t("about.permissions.reasons.camera"),
+		location: labels.t("about.permissions.reasons.location"),
+		reminders: labels.t("about.permissions.reasons.reminders"),
+		microphone: labels.t("about.permissions.reasons.microphone"),
+		appleMusic: labels.t("about.permissions.reasons.appleMusic"),
 	},
 	capabilities: ["musickit", "shazamkit", "weatherkit"],
+	localization: labels,
 }));

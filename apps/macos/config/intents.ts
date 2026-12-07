@@ -8,12 +8,14 @@
 
 import * as intents from "@sdxc/desktop/macos/intents";
 
+import labels from "./labels";
+
 export default intents.define({
 	"add-note": {
-		title: "Add Note",
-		description: "Saves the text as the newest note.",
-		parameters: { text: { title: "Text", type: "string" } },
-		phrases: ["Add a note in {app}"],
+		title: labels.t("native.intents.addNote"),
+		description: labels.t("native.intents.addNoteDescription"),
+		parameters: { text: { title: labels.t("native.intents.text"), type: "string" } },
+		phrases: [labels.t("native.intents.addNotePhrase")],
 		symbol: "note.text.badge.plus",
 	},
 });

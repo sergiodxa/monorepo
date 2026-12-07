@@ -27,7 +27,6 @@ import {
 	copyNote,
 	noteTitle,
 	openNoteWindow,
-	relabelCommands,
 	remindLater,
 	syncDesktop,
 } from "~/app/services/desktop";
@@ -41,8 +40,8 @@ import { notificationKinds } from "~/config/notifications";
 import serviceset from "~/config/services";
 
 /**
- * Starts listening, relabels the menu commands and syncs once, so the menus, dock and widget
- * are right from launch. Everything it shows macOS is in `intl`'s language, the Mac's own.
+ * Starts listening and syncs once, so the dock, menu bar item and widget are right from
+ * launch. Everything it shows macOS is in `intl`'s language, the Mac's own.
  *
  * @returns A function that stops listening.
  */
@@ -59,7 +58,6 @@ export function listenToDesktop(store: NoteStore, intl: I18n): () => void {
 	let automation = new AbortController();
 	stops.push(() => automation.abort());
 	answerAutomation(store, intl, automation.signal);
-	void relabelCommands(intl);
 	void store.list().then((notes) => syncDesktop(notes, intl));
 	return () => {
 		for (let stop of stops) stop();

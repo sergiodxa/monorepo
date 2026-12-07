@@ -26,11 +26,9 @@ import { isSuccess } from "@sdxc/result";
 
 import type { Note } from "~/app/models/notes";
 
-import app from "~/config/app";
 import { notificationKinds } from "~/config/notifications";
 import settingset from "~/config/settings";
 import widgetset from "~/config/widgets";
-import en from "~/resources/locales/en";
 import routes from "~/routes/web";
 
 /** The current settings, or the declared defaults outside the app. */
@@ -158,25 +156,4 @@ export async function openNoteWindow(
 	let title = noteTitle(note.body);
 	if (tab) return windows.open(path, { title, tab: true });
 	return windows.open(path, { title, width: 440, height: 320 });
-}
-
-/** A declared command the bundles label. */
-type LabelledCommand = keyof typeof en.commands;
-
-/** Whether the bundles carry a label for the declared command `id`. */
-function isLabelled(id: string): id is LabelledCommand {
-	return Object.hasOwn(en.commands, id);
-}
-
-/** The commands the app declares that the bundles label, whose menu labels follow the language. */
-const COMMAND_IDS: LabelledCommand[] = Object.keys(app.commands ?? {}).filter(isLabelled);
-
-/**
- * Relabels every declared menu command in `intl`'s language. The declaration's English labels
- * are what the menus show until this runs; a command the bundle lacks keeps its label.
- */
-export async function relabelCommands({ t }: I18n): Promise<void> {
-	await Promise.all(
-		COMMAND_IDS.map((id) => menu.update({ name: id }, { label: t(`commands.${id}`) })),
-	);
 }

@@ -87,22 +87,6 @@ test("syncs the dock at launch", async () => {
 	await vi.waitFor(() => expect(callsTo(native, "dock.setBadge")).toHaveLength(1));
 });
 
-test("relabels the menu commands in the Mac's language at launch", async () => {
-	let native = await start();
-	RUN.stop?.();
-	RUN.stop = listenToDesktop(native.store, translate("es").intl);
-
-	await vi.waitFor(() =>
-		expect(callsTo(native, "menu.update").map((call) => call.args)).toEqual(
-			expect.arrayContaining([
-				{ commands: { "new-note": { label: "New Note" } } },
-				{ commands: { "new-note": { label: "Nueva nota" } } },
-				{ commands: { "read-note": { label: "Leer en voz alta" } } },
-			]),
-		),
-	);
-});
-
 test("Copy Latest Note copies the newest note", async () => {
 	let native = await start("Newest", "Older");
 	sendEvent("command", { command: "copy-latest", source: "menu" });

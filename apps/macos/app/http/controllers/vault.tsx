@@ -21,7 +21,7 @@ export default createController(routes.vault, {
 		/** Shows the note from the keychain and the open lock in the menu bar. */
 		async index(ctx) {
 			await showUnlocked();
-			let note = await readPrivateNote();
+			let note = await readPrivateNote(ctx.intl);
 			return page(
 				ctx.intl,
 				ctx.intl.t("titles.vault"),
@@ -32,7 +32,7 @@ export default createController(routes.vault, {
 		async action(ctx) {
 			let form = await ctx.request.formData();
 			let secret = form.get("secret");
-			let saved = await savePrivateNote(typeof secret === "string" ? secret : "");
+			let saved = await savePrivateNote(ctx.intl, typeof secret === "string" ? secret : "");
 			flashNotice(
 				ctx.session,
 				isFailure(saved)

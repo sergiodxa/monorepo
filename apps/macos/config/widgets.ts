@@ -8,10 +8,12 @@
 
 import * as widgets from "@sdxc/desktop/macos/widgets";
 
+import labels from "./labels";
+
 export default widgets.define({
 	recent: {
-		title: "Recent notes",
-		description: "Your latest notes.",
+		title: labels.t("native.widgets.recent"),
+		description: labels.t("native.widgets.recentDescription"),
 		families: ["small", "medium"],
 	},
 });

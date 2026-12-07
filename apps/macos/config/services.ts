@@ -8,6 +8,8 @@
 
 import * as services from "@sdxc/desktop/macos/services";
 
+import labels from "./labels";
+
 export default services.define({
-	"save-as-note": { label: "New Note From Selection", sendTypes: ["text"] },
+	"save-as-note": { label: labels.t("native.services.saveAsNote"), sendTypes: ["text"] },
 });

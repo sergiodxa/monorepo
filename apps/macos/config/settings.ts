@@ -8,23 +8,25 @@
 
 import * as settings from "@sdxc/desktop/macos/settings";
 
+import labels from "./labels";
+
 const SETTINGSET = settings.define({
 	order: settings.select({
-		label: "Show notes",
+		label: labels.t("native.settings.order"),
 		default: "newest",
 		options: [
-			{ value: "newest", label: "Newest first" },
-			{ value: "oldest", label: "Oldest first" },
+			{ value: "newest", label: labels.t("native.settings.newest") },
+			{ value: "oldest", label: labels.t("native.settings.oldest") },
 		],
 	}),
-	badge: settings.toggle({ label: "Show the note count on the dock icon", default: true }),
+	badge: settings.toggle({ label: labels.t("native.settings.badge"), default: true }),
 	notify: settings.toggle({
-		label: "Notify when a note is saved",
+		label: labels.t("native.settings.notify"),
 		default: false,
-		description: "macOS asks for permission the first time.",
+		description: labels.t("native.settings.notifyDescription"),
 	}),
 	widgetRows: settings.number({
-		label: "Notes in the widget",
+		label: labels.t("native.settings.widgetRows"),
 		default: 3,
 		min: 1,
 		max: 5,

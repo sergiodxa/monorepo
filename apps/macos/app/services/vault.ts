@@ -8,6 +8,7 @@
  */
 
 import type { GuardOptions } from "@sdxc/desktop/macos/auth";
+import type { I18n } from "@sdxc/i18n";
 import type { Result } from "@sdxc/result";
 
 import * as auth from "@sdxc/desktop/macos/auth";
@@ -18,8 +19,10 @@ import { failure, isFailure, isSuccess, success } from "@sdxc/result";
 /** The keychain key the private note is stored under. */
 const VAULT_KEY = "private-note";
 
-/** The app's own keychain items, named so Keychain Access shows whose they are. */
-const VAULT_ITEMS = keychain.createStorage({ label: "Notes private note" });
+/** The app's own keychain items, named in `intl`'s language so Keychain Access shows whose they are. */
+function vaultItems({ t }: I18n) {
+	return keychain.createStorage({ label: t("keychain.privateNote") });
+}
 
 /** How long a passed check lasts before Touch ID is asked again. */
 export const VAULT_UNLOCK_MS = 5 * 60 * 1000;
@@ -47,16 +50,14 @@ export async function lock(): Promise<void> {
 }
 
 /** The private note, empty when none is saved yet or the keychain cannot be read. */
-export async function readPrivateNote(): Promise<string> {
-	let secret = await VAULT_ITEMS.get(VAULT_KEY);
+export async function readPrivateNote(intl: I18n): Promise<string> {
+	let secret = await vaultItems(intl).get(VAULT_KEY);
 	return isSuccess(secret) ? (secret.data ?? "") : "";
 }
 
-/** Saves `text` as the private note, or deletes it when `text` is blank. */
-export async function savePrivateNote(text: string): Promise<Result<void, Error>> {
-	let saved =
-		text.trim() === ""
-			? await VAULT_ITEMS.delete(VAULT_KEY)
-			: await VAULT_ITEMS.set(VAULT_KEY, text);
+/** Saves `text` as the private note named in `intl`'s language, or deletes it when `text` is blank. */
+export async function savePrivateNote(intl: I18n, text: string): Promise<Result<void, Error>> {
+	let items = vaultItems(intl);
+	let saved = text.trim() === "" ? await items.delete(VAULT_KEY) : await items.set(VAULT_KEY, text);
 	return isFailure(saved) ? failure(saved.error) : success(undefined);
 }

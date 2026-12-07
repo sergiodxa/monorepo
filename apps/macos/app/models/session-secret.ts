@@ -8,6 +8,7 @@
  */
 
 import type { KeyValueStorage } from "@sdxc/desktop";
+import type { I18n } from "@sdxc/i18n";
 
 import { Base64Url } from "@sdxc/crypto/encoding";
 import * as keychain from "@sdxc/desktop/macos/keychain";
@@ -19,8 +20,10 @@ const SECRET_BYTES = 32;
 /** The keychain key, and the storage key earlier builds wrote the secret under. */
 const SECRET_KEY = "session-secret";
 
-/** The app's own keychain items, named so Keychain Access shows whose they are. */
-const SECRETS = keychain.createStorage({ label: "Notes session secret" });
+/** The app's own keychain items, named in `intl`'s language so Keychain Access shows whose they are. */
+function secrets({ t }: I18n) {
+	return keychain.createStorage({ label: t("keychain.sessionSecret") });
+}
 
 /** A new random secret. */
 export function createSessionSecret(): string {
@@ -32,15 +35,16 @@ export function createSessionSecret(): string {
  * in `legacy` moves into the keychain and leaves `legacy`, so sessions survive the move.
  * Without a keychain (tests, a browser) the answer is a fresh secret for this launch.
  */
-export async function loadSessionSecret(legacy?: KeyValueStorage): Promise<string> {
-	let stored = await SECRETS.get(SECRET_KEY);
+export async function loadSessionSecret(intl: I18n, legacy?: KeyValueStorage): Promise<string> {
+	let storage = secrets(intl);
+	let stored = await storage.get(SECRET_KEY);
 	if (isFailure(stored)) return legacy?.getItem(SECRET_KEY) || createSessionSecret();
 	if (stored.data) {
 		legacy?.removeItem(SECRET_KEY);
 		return stored.data;
 	}
 	let secret = legacy?.getItem(SECRET_KEY) || createSessionSecret();
-	let saved = await SECRETS.set(SECRET_KEY, secret);
+	let saved = await storage.set(SECRET_KEY, secret);
 	if (!isFailure(saved)) legacy?.removeItem(SECRET_KEY);
 	return secret;
 }
