@@ -1,7 +1,7 @@
 /**
- * Handoff and search for what a window shows: `set()` makes the window's activity current,
- * so another device can continue it and Spotlight can suggest it, until `clear()` or its
- * `signal` ends it. Continuing one opens its path, then emits `continue`.
+ * Handoff and search for what a window shows: `createActivity()` describes one activity type
+ * once, and its `set()` makes a window's activity current, so another device can continue it
+ * and Spotlight can suggest it. Continuing one opens its path, then emits `continue`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -15,45 +15,60 @@ import type { AppWindow } from "./windows.js";
 
 import { call, NativeError } from "./call.js";
 
-/** What a window is doing, as Handoff and search describe it. */
-export interface HandoffActivity {
+/** An activity type and where its activities are offered. */
+export interface ActivityOptions {
 	/** One of the config's `activities`, such as `"com.example.notes.note"`. */
 	type: string;
+	/**
+	 * Lists the activity in Spotlight while it is current.
+	 * @default false
+	 */
+	search?: boolean;
+	/**
+	 * Offers the activity to the user's other devices through Handoff.
+	 * @default true
+	 */
+	devices?: boolean;
+}
+
+/** What one page shows, as Handoff and search describe it. */
+export interface ActivityContent {
 	/** The name Handoff and search results show. */
 	title: string;
 	/** The app path continuing the activity opens, starting with `/`. */
 	path: string;
 	/** Words search matches the activity by, beside its title. */
 	keywords?: string[];
-	/**
-	 * Lists the activity in Spotlight while it is current.
-	 * @default false
-	 */
-	searchable?: boolean;
-	/**
-	 * Offers the activity to the user's other devices.
-	 * @default true
-	 */
-	handoff?: boolean;
 	/** An `http:` or `https:` page a device without the app opens in its browser. */
 	url?: string;
 }
 
-/** Which window advertises the activity, and for how long. */
-export interface SetOptions extends HandoffActivity {
+/** Which window an activity belongs to. */
+export interface WindowOptions {
 	/**
-	 * The window to advertise from; a page's own window, or the window whose request the
-	 * server is handling, when left out.
+	 * The window to act on; a page's own window, or the window whose request the server is
+	 * handling, when left out.
 	 */
 	window?: AppWindow;
+}
+
+/** Which window advertises the activity, and for how long. */
+export interface SetOptions extends WindowOptions {
 	/** Ends the activity when it aborts, unless a later `set` on the window replaced it. */
 	signal?: AbortSignal;
 }
 
-/** The window whose activity to end. */
-export interface ClearOptions {
-	/** The window to clear; the calling page's window when left out. */
-	window?: AppWindow;
+/** One activity type, ready to advertise from any window. */
+export interface Activity {
+	readonly type: string;
+	/**
+	 * Makes `content` the window's current activity, replacing any it had; it is current
+	 * whenever the window is key. Fails with `undeclared` for a type missing from the config's
+	 * `activities`, `invalid` for a bad title, path or url, `not-found` for an unknown window.
+	 */
+	set(content: ActivityContent, options?: SetOptions): Promise<Result<void, NativeError>>;
+	/** Ends the window's activity when it is of this type, so Handoff and search stop offering it. */
+	clear(options?: WindowOptions): Promise<Result<void, NativeError>>;
 }
 
 /** What Swift answers to `set`: the window it used and the activity's token in it. */
@@ -63,18 +78,32 @@ interface SetReply {
 }
 
 /**
- * Makes the activity the window's current one, replacing any it had; it is current whenever
- * the window is key. Fails with `undeclared` for a type missing from the config's
- * `activities`, `invalid` for a bad title, path or url, `not-found` for a closed or unknown
- * window, and `aborted` when `signal` aborted before the activity was set.
+ * Describes an activity type once, so each page passes only what it shows.
  *
- * @example await handoff.set({ type: "com.example.notes.note", title: note.title, path: `/notes/${note.id}`, signal });
+ * @example const NOTES = handoff.createActivity({ type: "com.example.notes.note", search: true });
+ * @example await NOTES.set({ title: note.title, path: `/notes/${note.id}` }, { signal });
  */
-export async function set({
-	signal,
-	window,
-	...activity
-}: SetOptions): Promise<Result<void, NativeError>> {
+export function createActivity({ type, search, devices }: ActivityOptions): Activity {
+	let offered = {
+		type,
+		...(search === undefined ? {} : { search }),
+		...(devices === undefined ? {} : { devices }),
+	};
+	return {
+		type,
+		set: (content, options) => set({ ...offered, ...content }, options),
+		clear: ({ window } = {}) => call("handoff", "clear", { type, ...scope(window) }),
+	};
+}
+
+/**
+ * Sets the activity and ties its end to `signal`, by the token Swift gave it; an already
+ * aborted signal fails with `aborted` before reaching Swift.
+ */
+async function set(
+	activity: ActivityOptions & ActivityContent,
+	{ signal, window }: SetOptions = {},
+): Promise<Result<void, NativeError>> {
 	if (signal?.aborted) return failure(abortedError());
 	let reply = await call<SetReply>("handoff", "set", { ...activity, ...scope(window) });
 	if (isFailure(reply)) return reply;
@@ -87,11 +116,6 @@ export async function set({
 	}
 	signal.addEventListener("abort", end, { once: true });
 	return success(undefined);
-}
-
-/** Ends the window's activity, so Handoff and search stop offering it. */
-export async function clear({ window }: ClearOptions = {}): Promise<Result<void, NativeError>> {
-	return call("handoff", "clear", scope(window));
 }
 
 /** The window argument a call sends, empty for the calling page's window. */

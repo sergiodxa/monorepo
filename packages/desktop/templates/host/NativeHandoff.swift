@@ -25,6 +25,7 @@ final class HandoffModule: NativeModule {
 		}
 		if method == "set" { return reply(set(on: page, args)) }
 		if let token = args.int("token"), tokens[page.id] != token { return reply(.done) }
+		if let type = args.string("type"), page.window.userActivity?.activityType != type { return reply(.done) }
 		page.window.userActivity?.invalidate()
 		page.window.userActivity = nil
 		tokens[page.id] = nil
@@ -56,8 +57,8 @@ final class HandoffModule: NativeModule {
 		activity.requiredUserInfoKeys = ["path"]
 		activity.targetContentIdentifier = path
 		activity.keywords = Set(args.strings("keywords") ?? [])
-		activity.isEligibleForHandoff = args.bool("handoff") ?? true
-		activity.isEligibleForSearch = args.bool("searchable") ?? false
+		activity.isEligibleForHandoff = args.bool("devices") ?? true
+		activity.isEligibleForSearch = args.bool("search") ?? false
 		if let link = args.string("url") {
 			guard let url = URL(string: link), ["http", "https"].contains(url.scheme?.lowercased() ?? "") else {
 				return .invalid("set needs an http or https url.")

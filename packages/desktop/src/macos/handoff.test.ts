@@ -22,8 +22,11 @@ import * as windows from "./windows.js";
 /** The stub each test installs, removed after it. */
 const STUB: { native?: NativeStub } = {};
 
-/** The activity most tests set. */
-const NOTE = { type: "com.example.notes.note", title: "Groceries", path: "/notes/7" };
+/** The activity type most tests advertise. */
+const TYPE = "com.example.notes.note";
+
+/** What most tests show. */
+const NOTE = { title: "Groceries", path: "/notes/7" };
 
 afterEach(() => STUB.native?.restore());
 
@@ -33,39 +36,39 @@ function sent(native: NativeStub) {
 }
 
 describe("handoff", () => {
-	test("set sends the activity and an explicit window, clear only the window", async () => {
-		let native = stubNative({
-			"handoff.set": { value: { window: "w2", token: 1 } },
-			"handoff.clear": {},
-		});
+	test("set sends the type's settings with the content and an explicit window", async () => {
+		let native = stubNative({ "handoff.set": { value: { window: "w2", token: 1 } } });
 		STUB.native = native;
-		let set = await handoff.set({
-			...NOTE,
-			keywords: ["shopping"],
-			searchable: true,
-			window: windows.get("w2"),
-		});
-		await handoff.clear({ window: windows.get("w2") });
+		let notes = handoff.createActivity({ type: TYPE, search: true, devices: false });
+		let set = await notes.set({ ...NOTE, keywords: ["shopping"] }, { window: windows.get("w2") });
 
 		expect(isSuccess(set)).toBe(true);
 		expect(sent(native)).toEqual([
-			["set", { ...NOTE, keywords: ["shopping"], searchable: true, window: "w2" }],
-			["clear", { window: "w2" }],
+			[
+				"set",
+				{ type: TYPE, search: true, devices: false, ...NOTE, keywords: ["shopping"], window: "w2" },
+			],
 		]);
 	});
 
-	test("set and clear leave the window to the host when it is left out", async () => {
-		let native = stubNative({
-			"handoff.set": { value: { window: "w4", token: 1 } },
-			"handoff.clear": {},
-		});
+	test("set leaves the window and unset settings to the host", async () => {
+		let native = stubNative({ "handoff.set": { value: { window: "w4", token: 1 } } });
 		STUB.native = native;
-		await handoff.set(NOTE);
-		await handoff.clear();
+		await handoff.createActivity({ type: TYPE }).set(NOTE);
+
+		expect(sent(native)).toEqual([["set", { type: TYPE, ...NOTE }]]);
+	});
+
+	test("clear names its type, so it ends only an activity of that type", async () => {
+		let native = stubNative({ "handoff.clear": {} });
+		STUB.native = native;
+		let notes = handoff.createActivity({ type: TYPE });
+		await notes.clear();
+		await notes.clear({ window: windows.get("w2") });
 
 		expect(sent(native)).toEqual([
-			["set", NOTE],
-			["clear", {}],
+			["clear", { type: TYPE }],
+			["clear", { type: TYPE, window: "w2" }],
 		]);
 	});
 
@@ -76,13 +79,13 @@ describe("handoff", () => {
 		});
 		STUB.native = native;
 		let controller = new AbortController();
-		let set = await handoff.set({ ...NOTE, signal: controller.signal });
+		let set = await handoff.createActivity({ type: TYPE }).set(NOTE, { signal: controller.signal });
 		controller.abort();
 		await Promise.resolve();
 
 		expect(isSuccess(set)).toBe(true);
 		expect(sent(native)).toEqual([
-			["set", NOTE],
+			["set", { type: TYPE, ...NOTE }],
 			["clear", { window: "w4", token: 9 }],
 		]);
 	});
@@ -90,7 +93,9 @@ describe("handoff", () => {
 	test("an already aborted signal fails with aborted before reaching the host", async () => {
 		let native = stubNative({ "handoff.set": { value: { window: "w1", token: 1 } } });
 		STUB.native = native;
-		let result = await handoff.set({ ...NOTE, signal: AbortSignal.abort() });
+		let result = await handoff
+			.createActivity({ type: TYPE })
+			.set(NOTE, { signal: AbortSignal.abort() });
 
 		expect(isFailure(result) && result.error.code).toBe("aborted");
 		expect(native.calls).toEqual([]);
@@ -106,18 +111,20 @@ describe("handoff", () => {
 			"handoff.clear": {},
 		});
 		STUB.native = native;
-		let result = await handoff.set({ ...NOTE, signal: controller.signal });
+		let result = await handoff
+			.createActivity({ type: TYPE })
+			.set(NOTE, { signal: controller.signal });
 
 		expect(isFailure(result) && result.error.code).toBe("aborted");
 		expect(sent(native)).toEqual([
-			["set", NOTE],
+			["set", { type: TYPE, ...NOTE }],
 			["clear", { window: "w3", token: 5 }],
 		]);
 	});
 
 	test("set maps a type missing from the config to undeclared", async () => {
 		STUB.native = stubNative({ "handoff.set": { error: { code: "undeclared" } } });
-		let result = await handoff.set({ ...NOTE, type: "com.example.other" });
+		let result = await handoff.createActivity({ type: "com.example.other" }).set(NOTE);
 
 		expect(isFailure(result) && result.error.code).toBe("undeclared");
 	});
@@ -127,7 +134,7 @@ describe("handoff", () => {
 		let stop = on("continue", (detail) => seen.push(detail));
 		let continued: DesktopEvents["continue"] = {
 			source: "activity",
-			type: "com.example.notes.note",
+			type: TYPE,
 			path: "/notes/7",
 			title: "Groceries",
 			url: null,
