@@ -24,6 +24,9 @@ import UserNotifications
 #if DESKTOP_SPEECH_RECOGNITION
 	import Speech
 #endif
+#if DESKTOP_MUSICKIT
+	import MusicKit
+#endif
 
 final class PermissionsModule: NativeModule {
 	let name = "permissions"
@@ -42,12 +45,16 @@ final class PermissionsModule: NativeModule {
 		"screenRecording": "Privacy_ScreenCapture",
 		"accessibility": "Privacy_Accessibility",
 		"fullDiskAccess": "Privacy_AllFiles",
+		"appleMusic": "Privacy_Media",
 	]
 
 	func call(_ method: String, _ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
 		guard let kind = args.string("kind"),
 			kind == "notifications" || Self.settingsAnchors[kind] != nil
 		else { return reply(.invalid("\(method) needs a known permission kind.")) }
+		#if !DESKTOP_MUSICKIT
+		if kind == "appleMusic", method != "openSettings" { return reply(Capabilities.undeclared("musickit")) }
+		#endif
 		switch method {
 		case "query":
 			guard Privacy.declared(kind) else { return reply(.value("denied")) }
@@ -95,6 +102,9 @@ final class PermissionsModule: NativeModule {
 		#if DESKTOP_SPEECH_RECOGNITION
 		case "speechRecognition": done(speech(SFSpeechRecognizer.authorizationStatus()))
 		#endif
+		#if DESKTOP_MUSICKIT
+		case "appleMusic": done(music(MusicAuthorization.currentStatus))
+		#endif
 		case "screenRecording": done(CGPreflightScreenCaptureAccess() ? "granted" : "denied")
 		case "accessibility": done(AXIsProcessTrusted() ? "granted" : "denied")
 		case "fullDiskAccess": done(fullDiskAccess())
@@ -138,6 +148,9 @@ final class PermissionsModule: NativeModule {
 		#endif
 		#if DESKTOP_SPEECH_RECOGNITION
 		case "speechRecognition": SFSpeechRecognizer.requestAuthorization { _ in answer(true) }
+		#endif
+		#if DESKTOP_MUSICKIT
+		case "appleMusic": Task { @MainActor in reply(.value(music(await MusicAuthorization.request()))) }
 		#endif
 		case "screenRecording": answer(CGRequestScreenCaptureAccess())
 		case "accessibility":
@@ -210,6 +223,17 @@ final class PermissionsModule: NativeModule {
 
 	#if DESKTOP_SPEECH_RECOGNITION
 	nonisolated static func speech(_ status: SFSpeechRecognizerAuthorizationStatus) -> String {
+		switch status {
+		case .authorized: return "granted"
+		case .restricted: return "restricted"
+		case .notDetermined: return "prompt"
+		default: return "denied"
+		}
+	}
+	#endif
+
+	#if DESKTOP_MUSICKIT
+	nonisolated static func music(_ status: MusicAuthorization.Status) -> String {
 		switch status {
 		case .authorized: return "granted"
 		case .restricted: return "restricted"

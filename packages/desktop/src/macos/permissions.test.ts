@@ -77,6 +77,17 @@ describe("permissions", () => {
 		expect(native.calls[0]?.args).toEqual({ kind: "fullDiskAccess" });
 	});
 
+	test("appleMusic is a kind, failing with undeclared without the musickit capability", async () => {
+		let native = stubNative({
+			"permissions.query": { error: { code: "undeclared", message: "musickit" } },
+		});
+		STUB.native = native;
+		let result = await permissions.define({ appleMusic: "required" }).query();
+
+		expect(native.calls[0]?.args).toEqual({ kind: "appleMusic" });
+		expect(isFailure(result) && result.error.code).toBe("undeclared");
+	});
+
 	test("every call fails with unavailable outside the app", async () => {
 		let result = await permissions.query("location");
 

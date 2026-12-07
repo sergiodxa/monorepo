@@ -19,11 +19,11 @@ import { call } from "./call.js";
 import { on } from "./events.js";
 
 /**
- * A protected resource. The kinds of the config's `permissions` need a reason there; the
- * other four are granted by the user alone.
+ * A protected resource. The kinds of the config's `permissions` need a reason there, and
+ * `appleMusic` also the `musickit` capability; the other four are granted by the user alone.
  */
 export type PermissionKind =
-	| Exclude<keyof PermissionsSpec, "appleMusic">
+	| keyof PermissionsSpec
 	| "notifications"
 	| "screenRecording"
 	| "accessibility"
@@ -76,6 +76,8 @@ export interface WatchOptions {
 /**
  * The app's access to `kind` right now, without asking. A kind the config's `permissions`
  * leaves out answers `denied`, as the web answers for a feature its policy blocks.
+ *
+ * @returns Fails with `undeclared` for `appleMusic` when the config lacks the `musickit` capability.
  */
 export async function query(kind: PermissionKind): Promise<Result<PermissionState, NativeError>> {
 	return call<PermissionState>("permissions", "query", { kind });
