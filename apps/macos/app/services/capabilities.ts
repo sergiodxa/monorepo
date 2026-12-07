@@ -18,6 +18,7 @@ import { isFailure, isSuccess } from "@sdxc/result";
 
 import type { Notice } from "~/app/services/notice";
 
+import { errorText } from "~/app/services/notice";
 import app from "~/config/app";
 import { placeOf } from "~/resources/components/live-location";
 
@@ -110,11 +111,11 @@ export async function changePermission(kind: string, { t }: I18n): Promise<Notic
 	if (isSuccess(state) && state.data === "prompt") {
 		let asked = await permissions.request(declared.kind);
 		return isFailure(asked)
-			? { kind: "warning", title: t("notices.permissionRefused"), body: asked.error.message }
+			? { kind: "warning", title: t("notices.permissionRefused"), body: errorText(t, asked.error) }
 			: undefined;
 	}
 	let opened = await permissions.openSettings(declared.kind);
 	return isFailure(opened)
-		? { kind: "warning", title: t("notices.settingsRefused"), body: opened.error.message }
+		? { kind: "warning", title: t("notices.settingsRefused"), body: errorText(t, opened.error) }
 		: undefined;
 }

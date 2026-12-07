@@ -13,7 +13,7 @@ import * as auth from "@sdxc/desktop/macos/auth";
 import { Session } from "remix/session";
 
 import { redirectTo } from "~/app/http/controllers/page";
-import { flashNotice } from "~/app/services/notice";
+import { errorText, flashNotice } from "~/app/services/notice";
 import { VAULT_CHECK } from "~/app/services/vault";
 import routes from "~/routes/web";
 
@@ -33,7 +33,7 @@ export default function vaultCheck(): Middleware {
 					flashNotice(session, {
 						kind: "warning",
 						title: t("notices.vaultStayedLocked"),
-						body: error.message,
+						body: errorText(t, error),
 					});
 				}
 				return redirectTo(failed.request, routes.home.index.href());

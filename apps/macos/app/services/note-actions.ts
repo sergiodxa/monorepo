@@ -19,6 +19,7 @@ import type { Notice } from "~/app/services/notice";
 
 import { appendLine } from "~/app/services/capture";
 import { noteTitle } from "~/app/services/desktop";
+import { errorText } from "~/app/services/notice";
 
 /** The hour of tomorrow a reminder is due at, in the Mac's time zone. */
 const REMINDER_HOUR = 9;
@@ -42,7 +43,11 @@ export async function remindTomorrow(note: Note, { t }: I18n, now?: Date): Promi
 		due: tomorrowMorning(now),
 	});
 	if (isFailure(added)) {
-		return { kind: "warning", title: t("notices.remindersRefused"), body: added.error.message };
+		return {
+			kind: "warning",
+			title: t("notices.remindersRefused"),
+			body: errorText(t, added.error),
+		};
 	}
 	return { kind: "tip", title: t("notices.remindersAdded"), body: t("notices.remindersDue") };
 }
@@ -72,13 +77,13 @@ export async function mentionContact(
 	let fields: ContactField[] = ["name", "organization", "emails", "phones"];
 	let picked = await contacts.select({ fields, signal });
 	if (isFailure(picked)) {
-		return { kind: "warning", title: t("notices.contactFailed"), body: picked.error.message };
+		return { kind: "warning", title: t("notices.contactFailed"), body: errorText(t, picked.error) };
 	}
 	if (picked.data === null) return undefined;
 	let line = contactLine(picked.data);
 	let added = await appendLine(store, note.id, line, intl);
 	if (isFailure(added)) {
-		return { kind: "warning", title: t("notices.contactFailed"), body: added.error.message };
+		return { kind: "warning", title: t("notices.contactFailed"), body: errorText(t, added.error) };
 	}
 	return { kind: "tip", title: t("notices.contactAdded", { name: line }) };
 }

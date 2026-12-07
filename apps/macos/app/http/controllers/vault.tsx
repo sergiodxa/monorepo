@@ -9,7 +9,7 @@
 import { isFailure } from "@sdxc/result";
 import { createController } from "remix/router";
 
-import { flashNotice, takeNotice } from "~/app/services/notice";
+import { errorText, flashNotice, takeNotice } from "~/app/services/notice";
 import { readPrivateNote, savePrivateNote, showUnlocked } from "~/app/services/vault";
 import VaultView from "~/resources/views/vault";
 import routes from "~/routes/web";
@@ -39,7 +39,7 @@ export default createController(routes.vault, {
 					? {
 							kind: "warning",
 							title: ctx.intl.t("notices.vaultRefused"),
-							body: saved.error.message,
+							body: errorText(ctx.intl.t, saved.error),
 						}
 					: { kind: "tip", title: ctx.intl.t("notices.vaultSaved") },
 			);

@@ -18,7 +18,7 @@ import { createAction } from "remix/router";
 
 import type { Notice } from "~/app/services/notice";
 
-import { flashNotice } from "~/app/services/notice";
+import { errorText, flashNotice } from "~/app/services/notice";
 import { savePDF } from "~/app/services/transfer";
 import routes from "~/routes/web";
 
@@ -53,7 +53,11 @@ async function refusal(
 ): Promise<Notice | undefined> {
 	let done = await call;
 	return isFailure(done)
-		? { kind: "warning", title: intl.t("notices.windowRefused"), body: done.error.message }
+		? {
+				kind: "warning",
+				title: intl.t("notices.windowRefused"),
+				body: errorText(intl.t, done.error),
+			}
 		: undefined;
 }
 

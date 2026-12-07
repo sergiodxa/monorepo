@@ -124,7 +124,8 @@ describe("the private note", () => {
 
 		expect([response.status, response.headers.get("location")]).toEqual([303, `${ORIGIN}/`]);
 		expect(home).toContain("The private note stayed locked");
-		expect(home).toContain("You cancelled.");
+		expect(home).toContain("You cancelled it.");
+		expect(home).not.toContain("You cancelled.");
 		expect(calls.calls.some((call) => call.module === "keychain")).toBe(false);
 	});
 
@@ -232,7 +233,9 @@ describe("windows", () => {
 		});
 
 		await app.post("/windows/w4", { intent: "center" });
-		expect(await app.get("/windows")).toContain("No window w4.");
+		let windowsPage = await app.get("/windows");
+		expect(windowsPage).toContain("there anymore.");
+		expect(windowsPage).not.toContain("No window w4.");
 	});
 
 	test("the Windows page lists each window and its buttons post the intent", async () => {
@@ -403,7 +406,9 @@ describe("about", () => {
 		let app = await browser();
 		await app.post("/system", { intent: "check-updates" });
 
-		expect(await app.get("/about")).toContain("The app declares no update feed.");
+		let aboutPage = await app.get("/about");
+		expect(aboutPage).toContain("Something went wrong.");
+		expect(aboutPage).not.toContain("The app declares no update feed.");
 	});
 });
 
@@ -505,7 +510,9 @@ describe("tabs, reminders and speech", () => {
 		await app.post("/", { body: "Call mom" });
 		await app.post("/notes/0/remind");
 
-		expect(await app.get("/notes/0")).toContain("Reminders access is off.");
+		let notePage = await app.get("/notes/0");
+		expect(notePage).toContain("You can change that in System Settings.");
+		expect(notePage).not.toContain("Reminders access is off.");
 	});
 
 	test("Read Aloud speaks the note and Stop stops it", async () => {

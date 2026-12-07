@@ -6,6 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { I18n } from "@sdxc/i18n";
 import type { Session } from "remix/session";
 
 import { isSuccess, wrap } from "@sdxc/result";
@@ -20,6 +21,34 @@ const STORED_NOTICE = s.object({
 	body: s.optional(s.string()),
 	kind: s.enum_(["tip", "warning"]),
 });
+
+/** The message key for each native error code a notice can explain; any other code reads as `failed`. */
+const ERROR_KEYS = {
+	unavailable: "errors.unavailable",
+	unsupported: "errors.unsupported",
+	undeclared: "errors.undeclared",
+	denied: "errors.denied",
+	invalid: "errors.invalid",
+	"not-found": "errors.notFound",
+	busy: "errors.busy",
+	timeout: "errors.timeout",
+	aborted: "errors.aborted",
+	cancelled: "errors.cancelled",
+} as const;
+
+/**
+ * Why a call failed, in the reader's language: the error's `code` picks the message, so the
+ * English text macOS or the bridge wrote never reaches the page.
+ */
+export function errorText(t: I18n["t"], error: Error): string {
+	let code = "code" in error && typeof error.code === "string" ? error.code : "failed";
+	return t(code in ERROR_KEYS ? ERROR_KEYS[code as keyof typeof ERROR_KEYS] : "errors.failed");
+}
+
+/** A refusal or failure as a notice: `title` says what didn't happen, the body says why. */
+export function failureNotice(t: I18n["t"], title: string, error: Error): Notice {
+	return { kind: "warning", title, body: errorText(t, error) };
+}
 
 /** What happened, said above the page; `warning` marks a refusal or a failure. */
 export interface Notice {

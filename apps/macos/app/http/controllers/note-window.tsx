@@ -11,7 +11,7 @@ import { createAction } from "remix/router";
 
 import { numberParam } from "~/app/http/validators/params";
 import { openNoteWindow } from "~/app/services/desktop";
-import { flashNotice } from "~/app/services/notice";
+import { errorText, flashNotice } from "~/app/services/notice";
 import routes from "~/routes/web";
 
 import { redirectTo } from "./page";
@@ -26,7 +26,7 @@ export default createAction(routes.noteWindow, async (ctx) => {
 			flashNotice(ctx.session, {
 				kind: "warning",
 				title: ctx.intl.t("notices.windowNotOpened"),
-				body: opened.error.message,
+				body: errorText(ctx.intl.t, opened.error),
 			});
 		}
 	}

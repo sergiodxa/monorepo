@@ -11,7 +11,7 @@ import { isFailure } from "@sdxc/result";
 import { createAction } from "remix/router";
 
 import { numberParam } from "~/app/http/validators/params";
-import { flashNotice } from "~/app/services/notice";
+import { errorText, flashNotice } from "~/app/services/notice";
 import routes from "~/routes/web";
 
 import { redirectTo } from "./page";
@@ -28,7 +28,7 @@ export default createAction(routes.noteShare, async (ctx) => {
 		flashNotice(ctx.session, {
 			kind: "warning",
 			title: ctx.intl.t("notices.shareFailed"),
-			body: shared.error.message,
+			body: errorText(ctx.intl.t, shared.error),
 		});
 	}
 	return redirectTo(ctx.request, routes.note.href({ index: String(index) }));

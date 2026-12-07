@@ -25,6 +25,7 @@ import { isFailure, isSuccess } from "@sdxc/result";
 import type { Notice } from "~/app/services/notice";
 
 import { changePermission } from "~/app/services/capabilities";
+import { failureNotice } from "~/app/services/notice";
 
 /** The site the About page links to, opened in the default browser. */
 const REMIX_URL = "https://remix.run";
@@ -81,18 +82,13 @@ export async function systemStatus(session: Session): Promise<SystemStatus> {
 	};
 }
 
-/** A refusal from macOS, as a notice. */
-function refused(title: string, error: Error): Notice {
-	return { kind: "warning", title, body: error.message };
-}
-
 /** Sets light, dark or the system's appearance for every window. */
 async function setAppearance(value: string, { t }: I18n): Promise<Notice> {
 	if (value !== "light" && value !== "dark" && value !== "system") {
 		return { kind: "warning", title: t("notices.pickAppearance") };
 	}
 	let set = await app.appearance.set(value);
-	if (isFailure(set)) return refused(t("notices.appearanceRefused"), set.error);
+	if (isFailure(set)) return failureNotice(t, t("notices.appearanceRefused"), set.error);
 	let name = t(`about.appearance.values.${value}`);
 	return { kind: "tip", title: t("notices.appearanceSet", { value: name }) };
 }
@@ -100,7 +96,7 @@ async function setAppearance(value: string, { t }: I18n): Promise<Notice> {
 /** Turns launch at login on or off; macOS may ask for approval in System Settings. */
 async function setLoginItem(enabled: boolean, { t }: I18n): Promise<Notice> {
 	let set = await app.openAtLogin.set(enabled);
-	if (isFailure(set)) return refused(t("notices.loginRefused"), set.error);
+	if (isFailure(set)) return failureNotice(t, t("notices.loginRefused"), set.error);
 	if (set.data.status === "requires-approval") {
 		return { kind: "warning", title: t("notices.loginApproval") };
 	}
@@ -113,7 +109,7 @@ async function setLoginItem(enabled: boolean, { t }: I18n): Promise<Notice> {
 /** Checks the update feed, keeping a found version for the Install button. */
 async function checkForUpdates(session: Session, { t }: I18n): Promise<Notice> {
 	let checked = await updates.check();
-	if (isFailure(checked)) return refused(t("notices.updatesRefused"), checked.error);
+	if (isFailure(checked)) return failureNotice(t, t("notices.updatesRefused"), checked.error);
 	if (!checked.data.available) return { kind: "tip", title: t("notices.upToDate") };
 	session.set(UPDATE_KEY, checked.data.version);
 	return { kind: "tip", title: t("notices.updateAvailable", { version: checked.data.version }) };
@@ -124,7 +120,7 @@ async function installUpdate(session: Session, { t }: I18n): Promise<Notice> {
 	let installed = await updates.install();
 	session.unset(UPDATE_KEY);
 	return isFailure(installed)
-		? refused(t("notices.installRefused"), installed.error)
+		? failureNotice(t, t("notices.installRefused"), installed.error)
 		: { kind: "tip", title: t("notices.installing") };
 }
 
@@ -141,7 +137,7 @@ async function setAwake(on: boolean, { t }: I18n): Promise<Notice> {
 		reason: t("desktop.awakeReason"),
 		signal: hold.signal,
 	});
-	if (isFailure(held)) return refused(t("notices.awakeRefused"), held.error);
+	if (isFailure(held)) return failureNotice(t, t("notices.awakeRefused"), held.error);
 	AWAKE.hold = hold;
 	return { kind: "tip", title: t("notices.awake") };
 }
@@ -149,22 +145,24 @@ async function setAwake(on: boolean, { t }: I18n): Promise<Notice> {
 /** Opens the folder the app keeps its data in, in Finder. */
 async function openDataFolder({ t }: I18n): Promise<Notice | undefined> {
 	let paths = await app.paths();
-	if (isFailure(paths)) return refused(t("notices.folderMissing"), paths.error);
+	if (isFailure(paths)) return failureNotice(t, t("notices.folderMissing"), paths.error);
 	let opened = await shell.openPath(paths.data.data);
-	return isFailure(opened) ? refused(t("notices.finderRefused"), opened.error) : undefined;
+	return isFailure(opened) ? failureNotice(t, t("notices.finderRefused"), opened.error) : undefined;
 }
 
 /** Opens remix.run in the default browser. */
 async function openWebsite({ t }: I18n): Promise<Notice | undefined> {
 	let opened = await shell.openExternal(REMIX_URL);
-	return isFailure(opened) ? refused(t("notices.browserRefused"), opened.error) : undefined;
+	return isFailure(opened)
+		? failureNotice(t, t("notices.browserRefused"), opened.error)
+		: undefined;
 }
 
 /** Quits and opens the app again; a success ends this process before anything is shown. */
 async function relaunch({ t }: I18n): Promise<Notice | undefined> {
 	let relaunched = await app.relaunch();
 	return isFailure(relaunched)
-		? refused(t("notices.relaunchRefused"), relaunched.error)
+		? failureNotice(t, t("notices.relaunchRefused"), relaunched.error)
 		: undefined;
 }
 
@@ -190,16 +188,16 @@ async function saveScreenshot({ t }: I18n): Promise<Notice | undefined> {
 		return { kind: "warning", title: t("notices.screenshotDenied") };
 	}
 	let png = await screen.capture();
-	if (isFailure(png)) return refused(t("notices.screenshotFailed"), png.error);
+	if (isFailure(png)) return failureNotice(t, t("notices.screenshotFailed"), png.error);
 	let path = await dialogs.save({
 		message: t("dialogs.screenshotTitle"),
 		suggestedName: t("dialogs.screenshotName"),
 		types: ["png"],
 	});
-	if (isFailure(path)) return refused(t("notices.screenshotFailed"), path.error);
+	if (isFailure(path)) return failureNotice(t, t("notices.screenshotFailed"), path.error);
 	if (path.data === null) return undefined;
 	let written = await files.write(path.data, png.data);
-	if (isFailure(written)) return refused(t("notices.screenshotFailed"), written.error);
+	if (isFailure(written)) return failureNotice(t, t("notices.screenshotFailed"), written.error);
 	return {
 		kind: "tip",
 		title: t("notices.screenshotSaved"),

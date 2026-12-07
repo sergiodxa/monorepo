@@ -10,7 +10,7 @@ import * as crashes from "@sdxc/desktop/macos/crashes";
 import { isFailure } from "@sdxc/result";
 import { createAction } from "remix/router";
 
-import { flashNotice } from "~/app/services/notice";
+import { errorText, flashNotice } from "~/app/services/notice";
 import routes from "~/routes/web";
 
 import { redirectTo } from "./page";
@@ -21,7 +21,11 @@ export default createAction(routes.crashes, async (ctx) => {
 	flashNotice(
 		ctx.session,
 		isFailure(cleared)
-			? { kind: "warning", title: ctx.intl.t("notices.crashesKept"), body: cleared.error.message }
+			? {
+					kind: "warning",
+					title: ctx.intl.t("notices.crashesKept"),
+					body: errorText(ctx.intl.t, cleared.error),
+				}
 			: { kind: "tip", title: ctx.intl.t("notices.crashesCleared") },
 	);
 	return redirectTo(ctx.request, routes.about.href());

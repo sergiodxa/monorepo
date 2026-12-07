@@ -25,6 +25,7 @@ import type { Notice } from "~/app/services/notice";
 
 import { notesFromText, notesToMarkdown } from "~/app/models/notes";
 import { syncDesktop } from "~/app/services/desktop";
+import { errorText } from "~/app/services/notice";
 import { NOTE_MAX_LENGTH } from "~/config/notes";
 
 /** The session key the last export's path is kept under, for the Show in Finder button. */
@@ -56,13 +57,13 @@ export async function exportNotes(
 		types: ["md"],
 	});
 	if (isFailure(path)) {
-		return { kind: "warning", title: t("notices.exportFailed"), body: path.error.message };
+		return { kind: "warning", title: t("notices.exportFailed"), body: errorText(t, path.error) };
 	}
 	if (path.data === null) return undefined;
 	let notes = await store.list();
 	let written = await files.write(path.data, notesToMarkdown(notes));
 	if (isFailure(written)) {
-		return { kind: "warning", title: t("notices.exportFailed"), body: written.error.message };
+		return { kind: "warning", title: t("notices.exportFailed"), body: errorText(t, written.error) };
 	}
 	session.set(LAST_EXPORT_KEY, path.data);
 	await Promise.all([app.recentDocuments.add(path.data), representFile(path.data)]);
@@ -104,7 +105,7 @@ export async function importFiles(
 	for (let path of readable) {
 		let text = await files.file(path).text();
 		if (isFailure(text)) {
-			return { kind: "warning", title: t("notices.importFailed"), body: text.error.message };
+			return { kind: "warning", title: t("notices.importFailed"), body: errorText(t, text.error) };
 		}
 		let imported = notesFromText(text.data, NOTE_MAX_LENGTH);
 		for (let note of [...imported].reverse()) await store.add(note.body);
@@ -130,7 +131,11 @@ export async function importNotes(store: NoteStore, intl: I18n): Promise<Notice 
 		types: IMPORT_EXTENSIONS,
 	});
 	if (isFailure(picked)) {
-		return { kind: "warning", title: intl.t("notices.importFailed"), body: picked.error.message };
+		return {
+			kind: "warning",
+			title: intl.t("notices.importFailed"),
+			body: errorText(intl.t, picked.error),
+		};
 	}
 	if (picked.data === null) return undefined;
 	return importFiles(store, [picked.data], intl);
@@ -181,7 +186,7 @@ export async function openExport(session: Session, { t }: I18n): Promise<Notice 
 	}
 	let opened = await shell.openPath(path);
 	return isFailure(opened)
-		? { kind: "warning", title: t("notices.openRefused"), body: opened.error.message }
+		? { kind: "warning", title: t("notices.openRefused"), body: errorText(t, opened.error) }
 		: undefined;
 }
 
@@ -194,7 +199,7 @@ export async function quickLookExport(session: Session, { t }: I18n): Promise<No
 	}
 	let shown = await quickLook.preview(path);
 	return isFailure(shown)
-		? { kind: "warning", title: t("notices.quickLookFailed"), body: shown.error.message }
+		? { kind: "warning", title: t("notices.quickLookFailed"), body: errorText(t, shown.error) }
 		: undefined;
 }
 
@@ -209,15 +214,15 @@ export async function savePDF(win: windows.AppWindow, { t }: I18n): Promise<Noti
 		types: ["pdf"],
 	});
 	if (isFailure(path)) {
-		return { kind: "warning", title: t("notices.pdfFailed"), body: path.error.message };
+		return { kind: "warning", title: t("notices.pdfFailed"), body: errorText(t, path.error) };
 	}
 	if (path.data === null) return undefined;
 	let pdf = await win.printToPDF();
 	if (isFailure(pdf))
-		return { kind: "warning", title: t("notices.pdfFailed"), body: pdf.error.message };
+		return { kind: "warning", title: t("notices.pdfFailed"), body: errorText(t, pdf.error) };
 	let written = await files.write(path.data, pdf.data);
 	if (isFailure(written)) {
-		return { kind: "warning", title: t("notices.pdfFailed"), body: written.error.message };
+		return { kind: "warning", title: t("notices.pdfFailed"), body: errorText(t, written.error) };
 	}
 	await app.recentDocuments.add(path.data);
 	return {
