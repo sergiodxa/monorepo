@@ -9,7 +9,11 @@
 
 import { defineApp } from "@sdxc/desktop/config";
 
+import intentset from "./intents";
 import { NOTE_ACTIVITY } from "./notes";
+import serviceset from "./services";
+import settingset from "./settings";
+import widgetset from "./widgets";
 
 export default defineApp(({ menu }) => ({
 	name: "Notes",
@@ -28,10 +32,9 @@ export default defineApp(({ menu }) => ({
 	},
 	commands: {
 		"new-note": { label: "New Note", shortcut: "cmd+n", href: "/" },
-		"copy-latest": { label: "Copy Latest Note", shortcut: "cmd+shift+c" },
-		"new-window": { label: "New Window", shortcut: "cmd+shift+n" },
+		"copy-latest": { label: "Copy Latest Note", shortcut: "shift+cmd+c" },
+		"new-window": { label: "New Window", shortcut: "shift+cmd+n" },
 		"lock-vault": { label: "Lock Private Note", shortcut: "cmd+l" },
-		"quick-note": { label: "Quick Note", shortcut: "ctrl+option+cmd+n", global: true, href: "/" },
 		"copy-note": { label: "Copy Note" },
 		"open-note-window": { label: "Open in New Window" },
 		"open-note-tab": { label: "Open in New Tab" },
@@ -44,7 +47,7 @@ export default defineApp(({ menu }) => ({
 			item.command("copy-latest"),
 			item.command("new-window"),
 			item.separator(),
-			item.link("Private Note", "/vault", "cmd+shift+p"),
+			item.link("Private Note", "/vault", "shift+cmd+p"),
 			item.command("lock-vault"),
 			item.link("Windows", "/windows"),
 			item.role("recent", "Open Recent Export"),
@@ -91,57 +94,19 @@ export default defineApp(({ menu }) => ({
 			item.role("quit"),
 		],
 	},
-	settings: (setting) => ({
-		order: setting.select({
-			label: "Show notes",
-			default: "newest",
-			options: [
-				{ value: "newest", label: "Newest first" },
-				{ value: "oldest", label: "Oldest first" },
-			],
-		}),
-		badge: setting.toggle({
-			label: "Show the note count on the dock icon",
-			default: true,
-		}),
-		notify: setting.toggle({
-			label: "Notify when a note is saved",
-			default: false,
-			description: "macOS asks for permission the first time.",
-		}),
-		widgetRows: setting.number({
-			label: "Notes in the widget",
-			default: 3,
-			min: 1,
-			max: 5,
-			step: 1,
-		}),
-	}),
-	widgets: {
-		recent: {
-			name: "Recent notes",
-			description: "Your latest notes.",
-			families: ["small", "medium"],
-		},
-	},
+	settings: settingset,
+	widgets: widgetset,
 	urlSchemes: ["sdxc-notes"],
 	fileTypes: [{ name: "Notes text", extensions: ["md", "txt"], role: "viewer" }],
-	services: {
-		"save-as-note": { label: "New Note From Selection", sendTypes: ["text"] },
-	},
-	intents: {
-		"add-note": {
-			title: "Add Note",
-			description: "Saves the text as the newest note.",
-			parameters: { text: { title: "Text", type: "string" } },
-			phrases: ["Add a note in {app}"],
-			symbol: "note.text.badge.plus",
-		},
-	},
+	services: serviceset,
+	intents: intentset,
 	activities: [NOTE_ACTIVITY],
 	permissions: {
 		camera: "Attach a photo to a note.",
 		location: "Tag notes with where you wrote them.",
 		reminders: "Turn a note into a reminder.",
+		microphone: "Recognize the song playing and record voice memos.",
+		appleMusic: "Play the songs you recognize.",
 	},
+	capabilities: ["musickit", "shazamkit", "weatherkit"],
 }));

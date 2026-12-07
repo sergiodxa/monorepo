@@ -128,29 +128,60 @@ describe("notifySaved", () => {
 		let native = install(
 			{ notify: true },
 			{
-				"notifications.permission": { value: "not-determined" },
-				"notifications.requestPermission": { value: "granted" },
-				"notifications.show": { value: "id-1" },
+				"permissions.query": { value: "prompt" },
+				"permissions.request": { value: "granted" },
+				"notifications.register": { value: null },
+				"notifications.show": { value: "note-7" },
 			},
 		);
 		await notifySaved({ id: 7, body: "Hello" }, EN);
 
-		expect(argsOf(native, "notifications.requestPermission")).toHaveLength(1);
+		expect(argsOf(native, "permissions.request")).toEqual([{ kind: "notifications" }]);
+		expect(argsOf(native, "notifications.register")).toEqual([
+			{
+				kinds: [
+					{
+						name: "saved",
+						dismiss: false,
+						actions: [
+							expect.objectContaining({ id: "snooze", title: "Remind Me in 10 Minutes" }),
+							expect.objectContaining({ id: "addLine", reply: expect.any(Object) }),
+						],
+					},
+				],
+			},
+		]);
 		expect(argsOf(native, "notifications.show")).toEqual([
-			expect.objectContaining({
+			{
+				id: "note-7",
+				kind: "saved",
 				title: "Note saved",
 				body: "Hello",
-				data: { path: "/", note: "7", body: "Hello" },
-				actions: [
-					expect.objectContaining({ id: "snooze", background: true }),
-					expect.objectContaining({ id: "add-line", reply: expect.any(Object) }),
-				],
-			}),
+				data: JSON.stringify({ note: 7, body: "Hello" }),
+			},
+		]);
+	});
+
+	test("titles the buttons in the language it is given", async () => {
+		let native = install(
+			{ notify: true },
+			{
+				"permissions.query": { value: "granted" },
+				"notifications.register": { value: null },
+				"notifications.show": { value: "note-7" },
+			},
+		);
+		await notifySaved({ id: 7, body: "Hola" }, translate("es").intl);
+
+		let [registered] = argsOf(native, "notifications.register");
+		expect(JSON.stringify(registered)).not.toContain("Remind Me");
+		expect(argsOf(native, "notifications.show")).toEqual([
+			expect.objectContaining({ title: "Nota guardada" }),
 		]);
 	});
 
 	test("leaves notifications off when the user refused", async () => {
-		let native = install({ notify: true }, { "notifications.permission": { value: "denied" } });
+		let native = install({ notify: true }, { "permissions.query": { value: "denied" } });
 		await notifySaved({ id: 7, body: "Hello" }, EN);
 
 		expect(argsOf(native, "notifications.show")).toEqual([]);
@@ -158,54 +189,51 @@ describe("notifySaved", () => {
 });
 
 describe("remindLater", () => {
-	test("shows the note again in ten minutes, and ignores data it cannot read", async () => {
-		let native = install({}, { "notifications.show": { value: "id-2" } });
-		await remindLater({ path: "/", note: "7", body: "Hello" }, EN);
-		await remindLater({ path: "/" }, EN);
+	test("shows the note again in ten minutes", async () => {
+		let native = install(
+			{},
+			{ "notifications.register": { value: null }, "notifications.show": { value: "note-7" } },
+		);
+		let before = Date.now();
+		await remindLater({ id: 7, body: "Hello" }, EN);
 
-		expect(argsOf(native, "notifications.show")).toEqual([
+		let [shown] = argsOf(native, "notifications.show");
+		expect(shown).toEqual(
 			expect.objectContaining({
 				id: "note-7",
+				kind: "saved",
 				title: "Reminder",
 				body: "Hello",
-				delaySeconds: 600,
-				data: { path: "/", note: "7", body: "Hello" },
+				data: JSON.stringify({ note: 7, body: "Hello" }),
 			}),
-		]);
+		);
+		let at = Date.parse(String(shown?.at));
+		expect(at - before).toBeGreaterThanOrEqual(600_000);
+		expect(at - Date.now()).toBeLessThanOrEqual(600_000);
 	});
 });
 
 describe("indexNotes", () => {
 	test("replaces the notes in Spotlight, each opening its page", async () => {
-		let native = install(
-			{},
-			{ "spotlight.removeAll": { value: null }, "spotlight.index": { value: null } },
-		);
+		let native = install({}, { "spotlight.replace": { value: null } });
 		await indexNotes(NOTES.slice(0, 2));
 
-		expect(argsOf(native, "spotlight.removeAll")).toEqual([{ domain: "notes" }]);
-		expect(argsOf(native, "spotlight.index")).toEqual([
+		expect(argsOf(native, "spotlight.replace")).toEqual([
 			{
+				domain: "notes",
 				items: [
-					{ id: "note-3", title: "Third", description: "Third", path: "/notes/0", domain: "notes" },
-					{
-						id: "note-2",
-						title: "Second",
-						description: "Second",
-						path: "/notes/1",
-						domain: "notes",
-					},
+					{ id: "note-3", title: "Third", description: "Third", path: "/notes/0" },
+					{ id: "note-2", title: "Second", description: "Second", path: "/notes/1" },
 				],
 			},
 		]);
 	});
 
-	test("only clears Spotlight once every note is gone", async () => {
-		let native = install({}, { "spotlight.removeAll": { value: null } });
+	test("an empty list clears the notes from Spotlight", async () => {
+		let native = install({}, { "spotlight.replace": { value: null } });
 		await indexNotes([]);
 
-		expect(argsOf(native, "spotlight.removeAll")).toHaveLength(1);
-		expect(argsOf(native, "spotlight.index")).toEqual([]);
+		expect(argsOf(native, "spotlight.replace")).toEqual([{ domain: "notes", items: [] }]);
 	});
 });
 

@@ -25,7 +25,7 @@ export default createAction(routes.noteWindow, async (ctx) => {
 		if (isFailure(opened)) {
 			flashNotice(ctx.session, {
 				kind: "warning",
-				title: "The window did not open",
+				title: ctx.intl.t("notices.windowNotOpened"),
 				body: opened.error.message,
 			});
 		}

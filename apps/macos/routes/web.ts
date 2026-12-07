@@ -23,8 +23,6 @@ export default route({
 	settings: post("/settings"),
 	/** GET shows the private note once Touch ID unlocked it; POST saves it to the keychain. */
 	vault: form("/vault"),
-	/** POST asks for Touch ID and unlocks the vault for a few minutes. */
-	vaultUnlock: post("/vault/unlock"),
 	/** POST locks the vault again. */
 	vaultLock: post("/vault/lock"),
 	/** One note on its own, the page a note's window shows. */
@@ -35,6 +33,8 @@ export default route({
 	noteShare: post("/notes/:index/share"),
 	/** POST adds the note at `:index` to Reminders, due tomorrow morning. */
 	noteRemind: post("/notes/:index/remind"),
+	/** POST adds a contact picked from the system picker to the end of the note at `:index`. */
+	noteContact: post("/notes/:index/contact"),
 	/** POST reads the note at `:index` aloud, or stops reading, by its `intent`. */
 	noteSpeech: post("/notes/:index/speech"),
 	/** Every open window, with buttons to focus, close or fill the screen with each. */
@@ -47,7 +47,7 @@ export default route({
 	import: post("/import"),
 	/** POST asks for confirmation in a native alert, then deletes every note. */
 	clear: post("/clear"),
-	/** POST shows the last exported file in Finder. */
+	/** POST shows the last exported file in Finder, or opens it in its app when `intent` is `open`. */
 	reveal: post("/reveal"),
 	/** POST opens the last exported file in Quick Look. */
 	quickLook: post("/quick-look"),

@@ -1,7 +1,7 @@
 /**
  * Moving notes between the app and files: a Markdown export or a window as PDF through a
  * save panel, an import through an open panel, a drop or the Dock, a native alert before
- * deleting everything, and Finder or Quick Look on the last export. Saved files join Open Recent.
+ * deleting everything, and Finder, its app or Quick Look on the last export. Saved files join Open Recent.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -16,6 +16,7 @@ import * as dock from "@sdxc/desktop/macos/dock";
 import * as files from "@sdxc/desktop/macos/files";
 import * as quickLook from "@sdxc/desktop/macos/quick-look";
 import * as shell from "@sdxc/desktop/macos/shell";
+import * as sound from "@sdxc/desktop/macos/sound";
 import * as windows from "@sdxc/desktop/macos/windows";
 import { isFailure, isSuccess } from "@sdxc/result";
 
@@ -59,7 +60,7 @@ export async function exportNotes(
 	}
 	if (path.data === null) return undefined;
 	let notes = await store.list();
-	let written = await files.writeText(path.data, notesToMarkdown(notes), { atomic: true });
+	let written = await files.write(path.data, notesToMarkdown(notes));
 	if (isFailure(written)) {
 		return { kind: "warning", title: t("notices.exportFailed"), body: written.error.message };
 	}
@@ -76,15 +77,6 @@ export async function exportNotes(
 async function representFile(path: string): Promise<void> {
 	let win = await windows.current();
 	if (isSuccess(win) && win.data !== null) await win.data.setFile(path);
-}
-
-/** `bytes` as the base64 `files.write` takes, encoded in slices so no call gets every byte as arguments. */
-function base64(bytes: Uint8Array): string {
-	let binary = "";
-	for (let index = 0; index < bytes.length; index += 0x8000) {
-		binary += String.fromCharCode(...bytes.subarray(index, index + 0x8000));
-	}
-	return btoa(binary);
 }
 
 /** The extensions an import reads, from the open panel, a drop or the Dock. */
@@ -110,7 +102,7 @@ export async function importFiles(
 	if (readable.length === 0) return undefined;
 	let count = 0;
 	for (let path of readable) {
-		let text = await files.readText(path);
+		let text = await files.file(path).text();
 		if (isFailure(text)) {
 			return { kind: "warning", title: t("notices.importFailed"), body: text.error.message };
 		}
@@ -166,17 +158,38 @@ export async function clearNotes(store: NoteStore, intl: I18n): Promise<Notice |
 export async function revealExport(session: Session): Promise<void> {
 	let path = lastExport(session);
 	if (path === undefined) {
-		await shell.beep();
+		await sound.beep();
 		return;
 	}
-	await shell.showInFinder([path]);
+	await shell.showInFinder(path);
+}
+
+/** The name of the app macOS opens the last export with, or `undefined` without either. */
+export async function exportOpener(session: Session): Promise<string | undefined> {
+	let path = lastExport(session);
+	if (path === undefined) return undefined;
+	let opener = await shell.appFor(path);
+	return isSuccess(opener) ? opener.data?.name : undefined;
+}
+
+/** Opens the last export in the app macOS picks for it, or beeps when this session has not exported yet. */
+export async function openExport(session: Session, { t }: I18n): Promise<Notice | undefined> {
+	let path = lastExport(session);
+	if (path === undefined) {
+		await sound.beep();
+		return undefined;
+	}
+	let opened = await shell.openPath(path);
+	return isFailure(opened)
+		? { kind: "warning", title: t("notices.openRefused"), body: opened.error.message }
+		: undefined;
 }
 
 /** Opens the last export in Quick Look, or beeps when this session has not exported yet. */
 export async function quickLookExport(session: Session, { t }: I18n): Promise<Notice | undefined> {
 	let path = lastExport(session);
 	if (path === undefined) {
-		await shell.beep();
+		await sound.beep();
 		return undefined;
 	}
 	let shown = await quickLook.preview([path]);
@@ -202,7 +215,7 @@ export async function savePDF(win: windows.AppWindow, { t }: I18n): Promise<Noti
 	let pdf = await win.printToPDF();
 	if (isFailure(pdf))
 		return { kind: "warning", title: t("notices.pdfFailed"), body: pdf.error.message };
-	let written = await files.write(path.data, base64(pdf.data), { atomic: true });
+	let written = await files.write(path.data, pdf.data);
 	if (isFailure(written)) {
 		return { kind: "warning", title: t("notices.pdfFailed"), body: written.error.message };
 	}

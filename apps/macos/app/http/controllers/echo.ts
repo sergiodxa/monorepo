@@ -18,8 +18,8 @@ import routes from "~/routes/web";
 export default createAction(routes.echo, (ctx) => {
 	let upgrade = upgradeWebSocket(ctx.request);
 	if (isFailure(upgrade)) {
-		return new Response("Open this path with a WebSocket.", { status: 426 });
+		return new Response(ctx.intl.t("echo.upgrade"), { status: 426 });
 	}
-	echo(upgrade.data.socket);
+	echo(upgrade.data.socket, ctx.intl.t("echo.welcome"));
 	return upgrade.data.response;
 });

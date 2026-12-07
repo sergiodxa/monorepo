@@ -7,24 +7,25 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { KeyValueStorage } from "@sdxc/desktop";
 import type { Database } from "remix/data-table";
 import type { RouterContext } from "remix/router";
 
-import { createMemoryStorage } from "@sdxc/desktop";
 import { lazy } from "@sdxc/lazy-route";
 import { createRouter } from "remix/router";
 
 import defaultHandler from "~/app/http/controllers/default-handler";
+import i18n from "~/app/http/middleware/i18n";
 import notes from "~/app/http/middleware/notes";
+import vaultCheck from "~/app/http/middleware/vault-check";
 import { createSessionMiddleware } from "~/app/initializers/session";
 import { createNoteStore } from "~/app/models/notes";
+import { createSessionSecret } from "~/app/models/session-secret";
 import routes from "~/routes/web";
 
 /** What the router keeps between requests. */
 export interface WebRouterOptions {
-	/** Where the session secret lives. Defaults to a fresh in-memory storage. */
-	storage?: KeyValueStorage;
+	/** The key session cookies are signed with. Defaults to a fresh one, as tests want. */
+	secret?: string;
 	/** The migrated SQLite database the notes live in. */
 	database: Database;
 }
@@ -40,12 +41,12 @@ declare module "remix/router" {
 }
 
 /**
- * A router over `database` and `storage`. The window passes the app's SQLite database and
- * the hidden view's `localStorage`, so notes and sessions survive a quit.
+ * A router over `database`, signing sessions with `secret`. The app passes its SQLite
+ * database and the secret the keychain keeps, so notes and sessions survive a quit.
  */
-export function createWebRouter({ storage = createMemoryStorage(), database }: WebRouterOptions) {
+export function createWebRouter({ secret = createSessionSecret(), database }: WebRouterOptions) {
 	let router = createRouter({
-		middleware: [createSessionMiddleware(storage), notes(createNoteStore(database))],
+		middleware: [createSessionMiddleware(secret), i18n(), notes(createNoteStore(database))],
 		defaultHandler,
 	});
 	router.map(
@@ -70,11 +71,7 @@ export function createWebRouter({ storage = createMemoryStorage(), database }: W
 	);
 	router.map(
 		routes.vault,
-		lazy(() => import("~/app/http/controllers/vault")),
-	);
-	router.map(
-		routes.vaultUnlock,
-		lazy(() => import("~/app/http/controllers/vault-unlock")),
+		lazy(() => import("~/app/http/controllers/vault"), [vaultCheck()]),
 	);
 	router.map(
 		routes.vaultLock,
@@ -95,6 +92,10 @@ export function createWebRouter({ storage = createMemoryStorage(), database }: W
 	router.map(
 		routes.noteRemind,
 		lazy(() => import("~/app/http/controllers/note-remind")),
+	);
+	router.map(
+		routes.noteContact,
+		lazy(() => import("~/app/http/controllers/note-contact")),
 	);
 	router.map(
 		routes.noteSpeech,

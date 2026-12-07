@@ -1,16 +1,24 @@
 /**
  * The app's own place in macOS, for the About page: its version, the Mac's power and
- * displays, appearance, launch at login, keeping the Mac awake, its data folder, updates and
- * the privacy pane of each permission.
+ * displays, appearance, launch at login, keeping the Mac awake, its data folder, updates, a
+ * screenshot of the display and the privacy pane of each permission.
  * Each control answers a notice saying what changed or why macOS refused.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { I18n } from "@sdxc/i18n";
 import type { Session } from "remix/session";
 
-import { app, power, screen, shell, updates } from "@sdxc/desktop/native";
+import * as app from "@sdxc/desktop/macos/app";
+import * as dialogs from "@sdxc/desktop/macos/dialogs";
+import * as files from "@sdxc/desktop/macos/files";
+import * as permissions from "@sdxc/desktop/macos/permissions";
+import * as power from "@sdxc/desktop/macos/power";
+import * as screen from "@sdxc/desktop/macos/screen";
+import * as shell from "@sdxc/desktop/macos/shell";
+import * as updates from "@sdxc/desktop/macos/updates";
 import { isFailure, isSuccess } from "@sdxc/result";
 
 import type { Notice } from "~/app/services/notice";
@@ -23,8 +31,8 @@ const REMIX_URL = "https://remix.run";
 /** The session key holding the version an update check found, which shows the Install button. */
 const UPDATE_KEY = "update-version";
 
-/** The power assertion keeping the Mac awake, held by the server so every window sees it. */
-const AWAKE: { id: number | undefined } = { id: undefined };
+/** Aborting it lets the Mac sleep again; held by the server so every window sees it. */
+const AWAKE: { hold: AbortController | undefined } = { hold: undefined };
 
 /** What the About page shows; a part macOS did not answer is `null`. */
 export interface SystemStatus {
@@ -55,7 +63,7 @@ export async function systemStatus(session: Session): Promise<SystemStatus> {
 		info: isSuccess(info) ? info.data : null,
 		power: isSuccess(powerState) ? powerState.data : null,
 		displays: isSuccess(displays) ? displays.data : null,
-		awake: AWAKE.id !== undefined,
+		awake: AWAKE.hold !== undefined,
 		appearance: isSuccess(appearance) ? appearance.data.setting : null,
 		loginItem: isSuccess(loginItem) ? loginItem.data : null,
 		dataFolder: isSuccess(paths) ? paths.data.data : null,
@@ -69,92 +77,141 @@ function refused(title: string, error: Error): Notice {
 }
 
 /** Sets light, dark or the system's appearance for every window. */
-async function setAppearance(value: string): Promise<Notice> {
+async function setAppearance(value: string, { t }: I18n): Promise<Notice> {
 	if (value !== "light" && value !== "dark" && value !== "system") {
-		return { kind: "warning", title: "Pick light, dark or system" };
+		return { kind: "warning", title: t("notices.pickAppearance") };
 	}
 	let set = await app.setAppearance(value);
-	return isFailure(set)
-		? refused("The appearance did not change", set.error)
-		: { kind: "tip", title: `Appearance: ${value}` };
+	if (isFailure(set)) return refused(t("notices.appearanceRefused"), set.error);
+	let name = t(`about.appearance.values.${value}`);
+	return { kind: "tip", title: t("notices.appearanceSet", { value: name }) };
 }
 
 /** Turns launch at login on or off; macOS may ask for approval in System Settings. */
-async function setLoginItem(enabled: boolean): Promise<Notice> {
+async function setLoginItem(enabled: boolean, { t }: I18n): Promise<Notice> {
 	let set = await app.setLoginItem(enabled);
-	if (isFailure(set)) return refused("Launch at login did not change", set.error);
+	if (isFailure(set)) return refused(t("notices.loginRefused"), set.error);
 	if (set.data.status === "requires-approval") {
-		return { kind: "warning", title: "Approve Notes in System Settings › General › Login Items" };
+		return { kind: "warning", title: t("notices.loginApproval") };
 	}
 	return {
 		kind: "tip",
-		title: set.data.enabled ? "Notes opens at login" : "Notes no longer opens at login",
+		title: set.data.enabled ? t("notices.loginOn") : t("notices.loginOff"),
 	};
 }
 
 /** Checks the update feed, keeping a found version for the Install button. */
-async function checkForUpdates(session: Session): Promise<Notice> {
+async function checkForUpdates(session: Session, { t }: I18n): Promise<Notice> {
 	let checked = await updates.check();
-	if (isFailure(checked)) return refused("Could not check for updates", checked.error);
-	if (!checked.data.available) return { kind: "tip", title: "Notes is up to date" };
+	if (isFailure(checked)) return refused(t("notices.updatesRefused"), checked.error);
+	if (!checked.data.available) return { kind: "tip", title: t("notices.upToDate") };
 	session.set(UPDATE_KEY, checked.data.version);
-	return { kind: "tip", title: `Version ${checked.data.version} is available` };
+	return { kind: "tip", title: t("notices.updateAvailable", { version: checked.data.version }) };
 }
 
 /** Downloads and installs the update the last check found; the app relaunches on success. */
-async function installUpdate(session: Session): Promise<Notice> {
+async function installUpdate(session: Session, { t }: I18n): Promise<Notice> {
 	let installed = await updates.install();
 	session.unset(UPDATE_KEY);
 	return isFailure(installed)
-		? refused("The update did not install", installed.error)
-		: { kind: "tip", title: "Installing the update" };
+		? refused(t("notices.installRefused"), installed.error)
+		: { kind: "tip", title: t("notices.installing") };
 }
 
 /** Keeps the display awake until turned off again, or lets the Mac sleep as usual. */
-async function setAwake(on: boolean): Promise<Notice> {
+async function setAwake(on: boolean, { t }: I18n): Promise<Notice> {
 	if (!on) {
-		if (AWAKE.id !== undefined) await power.allowSleep(AWAKE.id);
-		AWAKE.id = undefined;
-		return { kind: "tip", title: "The Mac sleeps as usual" };
+		AWAKE.hold?.abort();
+		AWAKE.hold = undefined;
+		return { kind: "tip", title: t("notices.sleeps") };
 	}
-	if (AWAKE.id !== undefined) return { kind: "tip", title: "Notes is keeping the Mac awake" };
-	let held = await power.preventSleep("display", "Notes is keeping the Mac awake");
-	if (isFailure(held)) return refused("The Mac may still sleep", held.error);
-	AWAKE.id = held.data;
-	return { kind: "tip", title: "Notes is keeping the Mac awake" };
+	if (AWAKE.hold !== undefined) return { kind: "tip", title: t("notices.awake") };
+	let hold = new AbortController();
+	let held = await power.keepAwake("display", {
+		reason: t("desktop.awakeReason"),
+		signal: hold.signal,
+	});
+	if (isFailure(held)) return refused(t("notices.awakeRefused"), held.error);
+	AWAKE.hold = hold;
+	return { kind: "tip", title: t("notices.awake") };
 }
 
 /** Opens the folder the app keeps its data in, in Finder. */
-async function openDataFolder(): Promise<Notice | undefined> {
+async function openDataFolder({ t }: I18n): Promise<Notice | undefined> {
 	let paths = await app.paths();
-	if (isFailure(paths)) return refused("Could not find the data folder", paths.error);
+	if (isFailure(paths)) return refused(t("notices.folderMissing"), paths.error);
 	let opened = await shell.openPath(paths.data.data);
-	return isFailure(opened) ? refused("Finder did not open", opened.error) : undefined;
+	return isFailure(opened) ? refused(t("notices.finderRefused"), opened.error) : undefined;
 }
 
 /** Opens remix.run in the default browser. */
-async function openWebsite(): Promise<Notice | undefined> {
+async function openWebsite({ t }: I18n): Promise<Notice | undefined> {
 	let opened = await shell.openExternal(REMIX_URL);
-	return isFailure(opened) ? refused("The browser did not open", opened.error) : undefined;
+	return isFailure(opened) ? refused(t("notices.browserRefused"), opened.error) : undefined;
 }
 
 /** Quits and opens the app again; a success ends this process before anything is shown. */
-async function relaunch(): Promise<Notice | undefined> {
+async function relaunch({ t }: I18n): Promise<Notice | undefined> {
 	let relaunched = await app.relaunch();
-	return isFailure(relaunched) ? refused("Notes did not relaunch", relaunched.error) : undefined;
+	return isFailure(relaunched)
+		? refused(t("notices.relaunchRefused"), relaunched.error)
+		: undefined;
 }
 
-/** Each About page control by its posted `intent`, given the posted `value` and the session. */
-const INTENTS: Record<string, (value: string, session: Session) => Promise<Notice | undefined>> = {
-	appearance: (value) => setAppearance(value),
-	"login-item": (value) => setLoginItem(value === "on"),
-	awake: (value) => setAwake(value === "on"),
-	"check-updates": (_value, session) => checkForUpdates(session),
-	"install-update": (_value, session) => installUpdate(session),
-	"data-folder": () => openDataFolder(),
-	website: () => openWebsite(),
-	relaunch: () => relaunch(),
-	permission: (value) => changePermission(value),
+/**
+ * Whether the app may capture the screen, asking macOS once when it never has. Screen
+ * Recording answers only granted or denied, and a denial takes System Settings to undo.
+ */
+async function mayCapture(): Promise<boolean> {
+	let state = await permissions.query("screenRecording");
+	if (isSuccess(state) && state.data === "granted") return true;
+	let asked = await permissions.request("screenRecording");
+	return isSuccess(asked) && asked.data === "granted";
+}
+
+/**
+ * Captures the display holding this window as a PNG and saves it where the save panel says.
+ * Without Screen Recording it opens that privacy pane and says what to allow; a cancelled
+ * panel answers `undefined`.
+ */
+async function saveScreenshot({ t }: I18n): Promise<Notice | undefined> {
+	if (!(await mayCapture())) {
+		await permissions.openSettings("screenRecording");
+		return { kind: "warning", title: t("notices.screenshotDenied") };
+	}
+	let png = await screen.capture();
+	if (isFailure(png)) return refused(t("notices.screenshotFailed"), png.error);
+	let path = await dialogs.save({
+		message: t("dialogs.screenshotTitle"),
+		suggestedName: t("dialogs.screenshotName"),
+		types: ["png"],
+	});
+	if (isFailure(path)) return refused(t("notices.screenshotFailed"), path.error);
+	if (path.data === null) return undefined;
+	let written = await files.write(path.data, png.data);
+	if (isFailure(written)) return refused(t("notices.screenshotFailed"), written.error);
+	return {
+		kind: "tip",
+		title: t("notices.screenshotSaved"),
+		body: t("notices.savedAs", { file: path.data.split("/").pop() ?? path.data }),
+	};
+}
+
+/** Each About page control by its posted `intent`, given its `value`, the session and translator. */
+const INTENTS: Record<
+	string,
+	(value: string, session: Session, intl: I18n) => Promise<Notice | undefined>
+> = {
+	appearance: (value, _session, intl) => setAppearance(value, intl),
+	"login-item": (value, _session, intl) => setLoginItem(value === "on", intl),
+	awake: (value, _session, intl) => setAwake(value === "on", intl),
+	"check-updates": (_value, session, intl) => checkForUpdates(session, intl),
+	"install-update": (_value, session, intl) => installUpdate(session, intl),
+	"data-folder": (_value, _session, intl) => openDataFolder(intl),
+	website: (_value, _session, intl) => openWebsite(intl),
+	relaunch: (_value, _session, intl) => relaunch(intl),
+	permission: (value, _session, intl) => changePermission(value, intl),
+	screenshot: (_value, _session, intl) => saveScreenshot(intl),
 };
 
 /**
@@ -165,7 +222,10 @@ export async function runSystemIntent(
 	intent: string,
 	value: string,
 	session: Session,
+	intl: I18n,
 ): Promise<Notice | undefined> {
 	let run = Object.hasOwn(INTENTS, intent) ? INTENTS[intent] : undefined;
-	return run === undefined ? { kind: "warning", title: "Unknown control" } : run(value, session);
+	return run === undefined
+		? { kind: "warning", title: intl.t("notices.unknownControl") }
+		: run(value, session, intl);
 }

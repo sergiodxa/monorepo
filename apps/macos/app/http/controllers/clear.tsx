@@ -16,7 +16,7 @@ import { redirectTo } from "./page";
 
 /** Deletes every note once confirmed and comes back home. */
 export default createAction(routes.clear, async (ctx) => {
-	let notice = await clearNotes(ctx.notes);
+	let notice = await clearNotes(ctx.notes, ctx.intl);
 	if (notice !== undefined) flashNotice(ctx.session, notice);
 	return redirectTo(ctx.request, routes.home.index.href());
 });

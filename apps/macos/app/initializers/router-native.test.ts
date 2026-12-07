@@ -1,8 +1,8 @@
 /**
  * The routes that reach macOS beyond the notes list: the Touch ID vault, notes in their own
- * windows and the share picker, reminders and speech, the Windows page with tabs, print and
- * PDF, export, Quick Look, import, Delete all, the About controls, the live note stream and
- * the echo socket. Every native call is stubbed, so each test states the answers.
+ * windows and the share picker, reminders, contacts and speech, the Windows page with tabs,
+ * print and PDF, export, Open in, Quick Look, import, Delete all, the About controls and
+ * screenshot, the live note stream and the echo socket. Every native call is stubbed, so each test states the answers.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -257,7 +257,7 @@ describe("files", () => {
 	test("Export writes the notes as Markdown where the save panel says", async () => {
 		let calls = native({
 			"dialogs.save": { value: "/Users/me/Desktop/Notes.md" },
-			"files.writeText": { value: null },
+			"files.write": { value: 20 },
 		});
 		let app = await browser();
 		await app.post("/", { body: "Exported" });
@@ -266,7 +266,7 @@ describe("files", () => {
 		expect(calls.calls).toContainEqual(
 			expect.objectContaining({
 				module: "files",
-				method: "writeText",
+				method: "write",
 				args: expect.objectContaining({
 					path: "/Users/me/Desktop/Notes.md",
 					text: "# Notes\n\n- Exported\n",
@@ -364,12 +364,14 @@ describe("about", () => {
 			"screen.displays": {
 				value: [
 					{
-						id: 1,
+						id: "37D8832A-2D66-02CA-B9F7-8F30A301B230",
 						name: "Built-in Retina Display",
 						frame: { x: 0, y: 0, width: 1512, height: 982 },
 						visibleFrame: { x: 0, y: 32, width: 1512, height: 950 },
 						scale: 2,
+						primary: true,
 						main: true,
+						internal: true,
 						refreshRate: 120,
 					},
 				],
@@ -445,6 +447,44 @@ describe("tabs, reminders and speech", () => {
 		expect(await app.get("/notes/0")).toContain("Added to Reminders");
 	});
 
+	test("Add a Contact adds the picked contact as the note's last line", async () => {
+		let calls = native({
+			"contacts.select": {
+				value: {
+					id: "c1",
+					name: "Ada Lovelace",
+					organization: "",
+					emails: [{ kind: "work", label: "work", value: "ada@example.com" }],
+					phones: [],
+				},
+			},
+		});
+		let app = await browser();
+		await app.post("/", { body: "Call" });
+		let posted = await app.post("/notes/0/contact");
+		let html = await app.get("/notes/0");
+
+		expect(posted.headers.get("location")).toBe(`${ORIGIN}/notes/0`);
+		expect(calls.calls).toContainEqual(
+			expect.objectContaining({
+				module: "contacts",
+				method: "select",
+				args: expect.objectContaining({ fields: ["name", "organization", "emails", "phones"] }),
+			}),
+		);
+		expect(html).toContain("Ada Lovelace (ada@example.com)");
+		expect(html).toContain("Added Ada Lovelace (ada@example.com) to the note");
+	});
+
+	test("closing the contact picker leaves the note as it was", async () => {
+		native({ "contacts.select": { value: null } });
+		let app = await browser();
+		await app.post("/", { body: "Call" });
+		await app.post("/notes/0/contact");
+
+		expect(await app.get("/notes/0")).not.toContain("to the note");
+	});
+
 	test("Remind Me Tomorrow says why when Reminders access is off", async () => {
 		native({
 			"calendar.addReminder": { error: { code: "denied", message: "Reminders access is off." } },
@@ -493,7 +533,7 @@ describe("export extras", () => {
 	test("Export shows the file as the window's proxy icon, and Quick Look previews it", async () => {
 		let calls = native({
 			"dialogs.save": { value: "/Users/me/Desktop/Notes.md" },
-			"files.writeText": { value: null },
+			"files.write": { value: 20 },
 			"windows.current": { value: "w3" },
 			"windows.setFile": { value: null },
 			"quickLook.preview": { value: null },
@@ -515,18 +555,52 @@ describe("export extras", () => {
 		expect(await app.get("/")).toContain("Quick Look");
 	});
 
+	test("Open in names the app macOS picks for the export and opens the file with it", async () => {
+		let calls = native({
+			"dialogs.save": { value: "/Users/me/Desktop/Notes.md" },
+			"files.write": { value: 20 },
+			"windows.current": { value: null },
+			"shell.appFor": {
+				value: {
+					name: "TextEdit",
+					identifier: "com.apple.TextEdit",
+					path: "/System/Applications/TextEdit.app",
+				},
+			},
+			"shell.openPath": { value: null },
+		});
+		let app = await browser();
+		let before = await app.get("/");
+		await app.post("/export");
+		let after = await app.get("/");
+		await app.post("/reveal", { intent: "open" });
+
+		expect(before).not.toContain("Open in TextEdit");
+		expect(after).toContain("Open in TextEdit");
+		expect(calls.calls).toContainEqual({
+			module: "shell",
+			method: "appFor",
+			args: { path: "/Users/me/Desktop/Notes.md" },
+		});
+		expect(calls.calls).toContainEqual({
+			module: "shell",
+			method: "openPath",
+			args: { path: "/Users/me/Desktop/Notes.md" },
+		});
+	});
+
 	test("Quick Look before any export beeps", async () => {
-		let calls = native({ "shell.beep": { value: null } });
+		let calls = native({ "sound.beep": { value: null } });
 		await (await browser()).post("/quick-look");
 
-		expect(calls.calls).toContainEqual({ module: "shell", method: "beep", args: {} });
+		expect(calls.calls).toContainEqual({ module: "sound", method: "beep", args: {} });
 	});
 });
 
 describe("about extras", () => {
 	test("lists each permission's status without asking, and opens its privacy pane", async () => {
 		let calls = native({
-			"permissions.status": ({ kind }) => ({ value: kind === "reminders" ? "granted" : "denied" }),
+			"permissions.query": ({ kind }) => ({ value: kind === "reminders" ? "granted" : "denied" }),
 			"permissions.openSettings": { value: null },
 			"speech.voices": { value: [{ id: "v", name: "Samantha", language: "en-US" }] },
 		});
@@ -541,15 +615,80 @@ describe("about extras", () => {
 		expect(html).toContain("1 voice can read notes aloud.");
 		expect(calls.calls.some((call) => call.module === "location")).toBe(false);
 		expect(calls.calls.some((call) => call.method === "request")).toBe(false);
+		let queried = calls.calls
+			.filter((call) => call.module === "permissions" && call.method === "query")
+			.map((call) => call.args.kind);
+		expect(new Set(queried)).toEqual(new Set(["camera", "location", "reminders", "microphone"]));
 		expect(calls.calls.filter((call) => call.method === "openSettings")).toEqual([
 			{ module: "permissions", method: "openSettings", args: { kind: "location" } },
 		]);
 		expect(await app.get("/about")).toContain("Notes does not use that");
 	});
 
+	test("asks for a permission macOS never asked about instead of opening its pane", async () => {
+		let calls = native({
+			"permissions.query": { value: "prompt" },
+			"permissions.request": { value: "granted" },
+			"permissions.openSettings": { value: null },
+		});
+		let app = await browser();
+		let html = await app.get("/about");
+		await app.post("/system", { intent: "permission", value: "reminders" });
+
+		expect(html).toContain("Turn a note into a reminder. Not asked yet.");
+		expect(html).toContain("Ask…");
+		expect(calls.calls).toContainEqual({
+			module: "permissions",
+			method: "request",
+			args: { kind: "reminders" },
+		});
+		expect(calls.calls.some((call) => call.method === "openSettings")).toBe(false);
+	});
+
+	test("saves a screenshot of the display where the save panel says", async () => {
+		let calls = native({
+			"permissions.query": { value: "granted" },
+			"screen.capture": { value: btoa("png") },
+			"dialogs.save": { value: "/Users/me/Desktop/Screenshot.png" },
+			"files.write": { value: 3 },
+		});
+		let app = await browser();
+		await app.post("/system", { intent: "screenshot" });
+
+		expect(calls.calls).toContainEqual(
+			expect.objectContaining({
+				module: "files",
+				method: "write",
+				args: expect.objectContaining({
+					path: "/Users/me/Desktop/Screenshot.png",
+					data: btoa("png"),
+				}),
+			}),
+		);
+		expect(await app.get("/about")).toContain("Saved the screenshot");
+	});
+
+	test("without Screen Recording the screenshot opens its privacy pane and says what to allow", async () => {
+		let calls = native({
+			"permissions.query": { value: "denied" },
+			"permissions.request": { value: "denied" },
+			"permissions.openSettings": { value: null },
+		});
+		let app = await browser();
+		await app.post("/system", { intent: "screenshot" });
+
+		expect(calls.calls).toContainEqual({
+			module: "permissions",
+			method: "openSettings",
+			args: { kind: "screenRecording" },
+		});
+		expect(calls.calls.some((call) => call.module === "screen")).toBe(false);
+		expect(await app.get("/about")).toContain("System Audio Recording");
+	});
+
 	test("says where the notes are written once location is allowed", async () => {
 		native({
-			"permissions.status": { value: "granted" },
+			"permissions.query": { value: "granted" },
 			"location.current": { value: { latitude: 41.3874, longitude: 2.1686, accuracy: 100 } },
 		});
 

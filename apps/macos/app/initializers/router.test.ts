@@ -6,21 +6,35 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { createMemoryStorage, serve } from "@sdxc/desktop";
+import type { BridgeResult } from "@sdxc/desktop";
+
+import { serve } from "@sdxc/desktop";
 import { afterEach, beforeEach, expect, test } from "vitest";
 
 import { openDatabase } from "~/app/initializers/database";
 import { createWebRouter } from "~/app/initializers/router";
+import { createSessionSecret } from "~/app/models/session-secret";
 import { installNative, restoreNative, testRouter } from "~/app/test/native";
 
-/** The origin the tests address the router with. The window uses `app://local` instead. */
+/** The origin the tests address the router with. */
 const ORIGIN = "https://desktop.test";
+
+/** The loopback origin the app's pages have, which the bridge passes to the router. */
+const PAGE_ORIGIN = "http://127.0.0.1:52001";
 
 beforeEach(() => {
 	installNative();
 });
 
 afterEach(restoreNative);
+
+/** The `Cookie` header WebKit sends after `result`, from each cookie it sets. */
+function cookies(result: BridgeResult): string {
+	return result.headers
+		.filter(([name]) => name === "set-cookie")
+		.map(([, value]) => value.split(";")[0])
+		.join("; ");
+}
 
 /** A GET of `path`. */
 function get(path: string): Request {
@@ -94,57 +108,39 @@ test("a refused note is put back in the field", async () => {
 	expect(await posted.text()).toContain(`${"x".repeat(281)}</textarea>`);
 });
 
-test("through the desktop bridge, a document POST confirms the note on the next page once", async () => {
+test("through the desktop bridge, a POST redirects with the session, which confirms the note once", async () => {
 	let handle = serve(await testRouter());
 	let body = btoa(new URLSearchParams({ body: "Confirmed" }).toString());
-	await handle(
+	let posted = await handle(
 		"POST",
-		"app://local/",
-		{
-			"content-type": "application/x-www-form-urlencoded",
-			accept: "text/html,application/xhtml+xml",
-			"upgrade-insecure-requests": "1",
-		},
+		`${PAGE_ORIGIN}/`,
+		{ "content-type": "application/x-www-form-urlencoded" },
 		body,
 	);
+	let confirmed = await handle("GET", `${PAGE_ORIGIN}/`, { cookie: cookies(posted) }, null);
+	let again = await handle("GET", `${PAGE_ORIGIN}/`, { cookie: cookies(confirmed) }, null);
 
-	let confirmed = atob((await handle("GET", "app://local/", {}, null)).body);
-	let again = atob((await handle("GET", "app://local/", {}, null)).body);
-
-	expect(confirmed).toContain("Note added");
-	expect(again).not.toContain("Note added");
-	expect(again).toContain("Confirmed");
+	expect(posted.status).toBe(303);
+	expect(atob(confirmed.body)).toContain("Note added");
+	expect(atob(again.body)).not.toContain("Note added");
+	expect(atob(again.body)).toContain("Confirmed");
 });
 
-test("through the desktop bridge, a client navigation POST lands on the confirmed page", async () => {
-	let handle = serve(await testRouter());
-	let body = btoa(new URLSearchParams({ body: "In place" }).toString());
-	let result = await handle(
-		"POST",
-		"app://local/",
-		{
-			"content-type": "application/x-www-form-urlencoded",
-			accept: "text/html",
-			"x-remix-frame": "true",
-		},
-		body,
-	);
-	let again = atob((await handle("GET", "app://local/", {}, null)).body);
-
-	expect(result.status).toBe(200);
-	expect(Object.fromEntries(result.headers)["X-Desktop-Location"]).toBe("/");
-	expect(atob(result.body)).toContain("Note added");
-	expect(again).not.toContain("Note added");
-});
-
-test("notes and the session secret survive a new router over the same database and storage", async () => {
-	let storage = createMemoryStorage();
+test("notes and sessions survive a new router over the same database and secret", async () => {
+	let secret = createSessionSecret();
 	let database = await openDatabase();
-	await createWebRouter({ storage, database }).fetch(post("kept"));
+	let posted = await createWebRouter({ secret, database }).fetch(post("kept"));
+	let cookie = posted.headers
+		.getSetCookie()
+		.map((line) => line.split(";")[0])
+		.join("; ");
 
-	let page = await createWebRouter({ storage, database }).fetch(get("/"));
-	expect(await page.text()).toContain("kept");
-	expect(storage.getItem("session-secret")).toMatch(/^[\w-]{43}$/);
+	let page = await createWebRouter({ secret, database }).fetch(
+		new Request(`${ORIGIN}/`, { headers: { cookie } }),
+	);
+	let text = await page.text();
+	expect(text).toContain("kept");
+	expect(text).toContain("Note added");
 });
 
 test("a note stays in the database that recorded it", async () => {

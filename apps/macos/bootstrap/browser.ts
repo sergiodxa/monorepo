@@ -1,14 +1,17 @@
 /**
- * The browser entry. Islands hydrate from the modules below, and the desktop navigation
- * takes over same-app links, forms and Back, reloading the top frame through the desktop
- * resolver so the page updates in place and a redirect the host followed shows its URL.
+ * The browser entry. Islands hydrate from the modules below, and Remix's runtime takes
+ * same-app links, forms and Back through the Navigation API, which WebKit fires for the
+ * app's loopback origin, so each page updates in place instead of loading a new document.
+ * Islands translate in the language the server wrote into `<html lang>`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import { resolveFrame, startNavigation } from "@sdxc/desktop/client";
+import { setIntl } from "@sdxc/i18n/ui";
 import { run } from "remix/component";
+
+import { translate } from "~/app/initializers/i18n";
 
 /**
  * The island modules a hydration record can name, keyed by the module id the island
@@ -18,12 +21,14 @@ const CLIENT_MODULES: Record<string, () => Promise<unknown>> = {
 	"@sdxc/ui/character-count": () => import("@sdxc/ui/character-count"),
 	"~/resources/components/echo-console": () => import("~/resources/components/echo-console"),
 	"~/resources/components/edited-marker": () => import("~/resources/components/edited-marker"),
+	"~/resources/components/live-location": () => import("~/resources/components/live-location"),
 	"~/resources/components/note-activity": () => import("~/resources/components/note-activity"),
 	"~/resources/components/note-count": () => import("~/resources/components/note-count"),
 };
 
-let runtime = run({
-	resolveFrame,
+setIntl(translate(document.documentElement.lang).intl);
+
+run({
 	/** Resolves a hydrated island's module and named export from the id the server wrote. */
 	async loadModule(moduleId, exportName) {
 		let load = CLIENT_MODULES[moduleId];
@@ -42,5 +47,3 @@ let runtime = run({
 		return entry;
 	},
 });
-
-startNavigation(runtime);

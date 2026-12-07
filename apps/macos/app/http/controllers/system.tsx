@@ -24,6 +24,7 @@ export default createAction(routes.system, async (ctx) => {
 		typeof intent === "string" ? intent : "",
 		typeof value === "string" ? value : "",
 		ctx.session,
+		ctx.intl,
 	);
 	if (notice !== undefined) flashNotice(ctx.session, notice);
 	return redirectTo(ctx.request, routes.about.href());

@@ -16,6 +16,7 @@ import * as clipboard from "@sdxc/desktop/macos/clipboard";
 import * as dock from "@sdxc/desktop/macos/dock";
 import * as menu from "@sdxc/desktop/macos/menu";
 import * as notifications from "@sdxc/desktop/macos/notifications";
+import * as permissions from "@sdxc/desktop/macos/permissions";
 import * as settings from "@sdxc/desktop/macos/settings";
 import * as sound from "@sdxc/desktop/macos/sound";
 import * as spotlight from "@sdxc/desktop/macos/spotlight";
@@ -26,28 +27,16 @@ import { isSuccess } from "@sdxc/result";
 import type { Note } from "~/app/models/notes";
 
 import app from "~/config/app";
+import { notificationKinds } from "~/config/notifications";
+import settingset from "~/config/settings";
 import widgetset from "~/config/widgets";
 import en from "~/resources/locales/en";
 import routes from "~/routes/web";
 
-/** Every setting's value, typed from the app's declaration. */
-type Settings = settings.SettingValues<settings.SettingsOf<typeof app>>;
-
-/** The app's settings, typed from its declaration. */
-export const SETTINGS = settings.typedSettings<typeof app>();
-
-/** The declared defaults, which stand in when the settings cannot be read, such as in a test. */
-const DEFAULT_SETTINGS = {
-	order: app.settings.order.default,
-	badge: app.settings.badge.default,
-	notify: app.settings.notify.default,
-	widgetRows: app.settings.widgetRows.default,
-} satisfies Settings;
-
 /** The current settings, or the declared defaults outside the app. */
-async function currentSettings(): Promise<Settings> {
-	let all = await SETTINGS.all();
-	return isSuccess(all) ? { ...DEFAULT_SETTINGS, ...all.data } : DEFAULT_SETTINGS;
+async function currentSettings(): Promise<settings.AllSettings> {
+	let all = await settings.all();
+	return isSuccess(all) ? all.data : settings.defaults(settingset);
 }
 
 /** Notes in the order the "Show notes" setting picks, newest first by default. */
@@ -69,7 +58,7 @@ export async function syncDesktop(notes: Note[], { t }: I18n): Promise<void> {
 		menu.setCommandEnabled("copy-latest", count > 0),
 		widgets.set(widgetset.recent, {
 			title: t("desktop.widgetTitle"),
-			value: String(count),
+			value: count,
 			caption: t("desktop.widgetCaption", { count }),
 			rows: notes.slice(0, widgetRows).map((note) => ({ title: note.body })),
 			href: "/",
@@ -78,23 +67,20 @@ export async function syncDesktop(notes: Note[], { t }: I18n): Promise<void> {
 	]);
 }
 
-/** The Spotlight domain every note is indexed under, so one call clears them all. */
-const SPOTLIGHT_DOMAIN = "notes";
+/** The notes' own Spotlight domain, which every indexing replaces as a whole. */
+const SPOTLIGHT = spotlight.createIndex({ domain: "notes" });
 
 /**
- * Lists `notes` in Spotlight, replacing what was indexed before. Each result opens the
- * note's page at its current place in the list, so the whole list is indexed again.
+ * Lists `notes` in Spotlight in one batch, replacing what was indexed before; an empty list
+ * clears the domain. Each result opens the note's page at its current place in the list.
  */
 export async function indexNotes(notes: Note[]): Promise<void> {
-	await spotlight.removeAll(SPOTLIGHT_DOMAIN);
-	if (notes.length === 0) return;
-	await spotlight.index(
+	await SPOTLIGHT.replace(
 		notes.map((note, index) => ({
 			id: `note-${note.id}`,
 			title: noteTitle(note.body),
 			description: note.body,
 			path: routes.note.href({ index: String(index) }),
-			domain: SPOTLIGHT_DOMAIN,
 		})),
 	);
 }
@@ -106,41 +92,28 @@ export async function copyNote(body: string): Promise<boolean> {
 
 /** Whether notifications may show, asking macOS the first time it has no answer yet. */
 async function mayNotify(): Promise<boolean> {
-	let permission = await notifications.permission();
-	if (isSuccess(permission) && permission.data === "not-determined") {
-		permission = await notifications.requestPermission();
-	}
-	return isSuccess(permission) && permission.data !== "denied";
-}
-
-/** The ids of the saved-note notification's buttons, which the `notification` event names. */
-export const NOTE_ACTION_IDS = { snooze: "snooze", addLine: "add-line" } as const;
-
-/** The saved-note notification's buttons, titled in `t`'s language. */
-function noteActions({ t }: I18n): notifications.NotificationAction[] {
-	return [
-		{ id: NOTE_ACTION_IDS.snooze, title: t("desktop.snooze"), background: true },
-		{
-			id: NOTE_ACTION_IDS.addLine,
-			title: t("desktop.addLine"),
-			background: true,
-			reply: { placeholder: t("desktop.replyPlaceholder"), button: t("desktop.replyButton") },
-		},
-	];
+	let state = await permissions.query("notifications");
+	if (isSuccess(state) && state.data === "prompt")
+		state = await permissions.request("notifications");
+	return isSuccess(state) && state.data === "granted";
 }
 
 /** How long Remind Me waits before showing the note again. */
-const SNOOZE_SECONDS = 600;
+const SNOOZE_MS = 10 * 60 * 1000;
 
-/** The saved-note notification for `note`; its data carries the note's id and text back. */
-function savedNotification(note: Note, intl: I18n): notifications.NotificationOptions {
-	return {
+/**
+ * Posts the saved-note notification for `note`, titled `title`, with its buttons in `intl`'s
+ * language; reusing the note's id replaces an earlier one for the same note.
+ */
+async function postSaved(note: Note, title: string, intl: I18n, at?: Date): Promise<void> {
+	let kinds = notificationKinds(intl);
+	await notifications.createNotifications(kinds).show(kinds.saved, {
 		id: `note-${note.id}`,
-		title: intl.t("desktop.saved"),
+		title,
 		body: note.body,
-		data: { path: "/", note: String(note.id), body: note.body },
-		actions: noteActions(intl),
-	};
+		data: { note: note.id, body: note.body },
+		at,
+	});
 }
 
 /**
@@ -150,18 +123,12 @@ function savedNotification(note: Note, intl: I18n): notifications.NotificationOp
 export async function notifySaved(note: Note, intl: I18n): Promise<void> {
 	let { notify } = await currentSettings();
 	if (!notify || !(await mayNotify())) return;
-	await notifications.show(savedNotification(note, intl));
+	await postSaved(note, intl.t("desktop.saved"), intl);
 }
 
-/** Shows the saved-note notification again in ten minutes, from the data the snoozed one carried. */
-export async function remindLater(data: Record<string, string>, intl: I18n): Promise<void> {
-	let id = Number(data.note);
-	if (!Number.isInteger(id) || data.body === undefined) return;
-	await notifications.show({
-		...savedNotification({ id, body: data.body }, intl),
-		title: intl.t("desktop.reminder"),
-		delaySeconds: SNOOZE_SECONDS,
-	});
+/** Shows the saved-note notification for `note` again in ten minutes, as a reminder. */
+export async function remindLater(note: Note, intl: I18n): Promise<void> {
+	await postSaved(note, intl.t("desktop.reminder"), intl, new Date(Date.now() + SNOOZE_MS));
 }
 
 /** A light tap on the trackpad and a quiet chime once a note is saved. */

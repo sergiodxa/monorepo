@@ -24,7 +24,8 @@ export default createAction(routes.about, async (ctx) => {
 		ctx.notes.list(),
 	]);
 	return page(
-		"About",
+		ctx.intl,
+		ctx.intl.t("titles.about"),
 		<AboutView
 			status={status}
 			capabilities={found}

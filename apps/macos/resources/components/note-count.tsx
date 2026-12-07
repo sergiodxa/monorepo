@@ -9,10 +9,10 @@
 
 import type { EntryComponent } from "remix/component";
 
-import { navigate } from "@sdxc/desktop/client";
+import { intl } from "@sdxc/i18n/ui";
 import { isFailure, wrap } from "@sdxc/result";
 import { Text } from "@sdxc/ui/text";
-import { clientEntry } from "remix/component";
+import { clientEntry, navigate } from "remix/component";
 
 /** How long a change may wait for the page's own navigation before the page reloads itself. */
 const FOLLOW_DELAY_MS = 1000;
@@ -96,7 +96,10 @@ export async function readEvents(
 	}
 }
 
-/** Renders "N notes", marked `data-live` once the stream answers. */
+/**
+ * Renders "N notes", pluralized in the page's language and marked `data-live` once the stream
+ * answers. In the browser the translator is the one the entry registers from `<html lang>`.
+ */
 export const NoteCount: EntryComponent<NoteCountProps> = clientEntry(
 	"~/resources/components/note-count#NoteCount",
 	function NoteCount(handle) {
@@ -123,6 +126,7 @@ export const NoteCount: EntryComponent<NoteCountProps> = clientEntry(
 
 		return () => {
 			let count = live?.count ?? handle.props.count;
+			let { t } = intl(handle);
 			return (
 				<Text>
 					<span
@@ -130,8 +134,8 @@ export const NoteCount: EntryComponent<NoteCountProps> = clientEntry(
 						data-slot="note-count"
 						data-live={live === undefined ? undefined : ""}
 					>
-						{count === 1 ? "1 note" : `${count} notes`}
-						{live === undefined ? "" : " · live"}
+						{t("noteCount.count", { count })}
+						{live === undefined ? "" : t("noteCount.live")}
 					</span>
 				</Text>
 			);

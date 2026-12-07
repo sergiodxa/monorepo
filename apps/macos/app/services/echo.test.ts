@@ -9,14 +9,14 @@
 import { DesktopSocket } from "@sdxc/desktop";
 import { expect, test, vi } from "vitest";
 
-import { ECHO_WELCOME, echo } from "~/app/services/echo";
+import { echo } from "~/app/services/echo";
 
 test("welcomes the page, then echoes text in capitals and ignores bytes", () => {
-	let socket = new DesktopSocket("app://local/socket/echo");
+	let socket = new DesktopSocket("http://127.0.0.1:52001/socket/echo");
 	let send = vi.spyOn(socket, "send");
-	echo(socket);
+	echo(socket, "Welcome");
 	socket.dispatchEvent(new MessageEvent("message", { data: "hello" }));
 	socket.dispatchEvent(new MessageEvent("message", { data: new ArrayBuffer(2) }));
 
-	expect(send.mock.calls).toEqual([[ECHO_WELCOME], ["HELLO"]]);
+	expect(send.mock.calls).toEqual([["Welcome"], ["HELLO"]]);
 });

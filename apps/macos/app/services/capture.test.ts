@@ -10,9 +10,13 @@ import { isFailure, isSuccess } from "@sdxc/result";
 import { afterEach, describe, expect, test } from "vitest";
 
 import { openDatabase } from "~/app/initializers/database";
+import { translate } from "~/app/initializers/i18n";
 import { createNoteStore } from "~/app/models/notes";
-import { appendLine, CAPTURE_REFUSALS, captureNote } from "~/app/services/capture";
+import { appendLine, captureNote } from "~/app/services/capture";
 import { installNative, restoreNative } from "~/app/test/native";
+
+/** The English translator the refusals are written in. */
+const EN = translate("en").intl;
 
 afterEach(() => restoreNative());
 
@@ -25,7 +29,7 @@ async function store() {
 describe("captureNote", () => {
 	test("saves the trimmed text as the newest note and answers it", async () => {
 		let notes = await store();
-		let saved = await captureNote(notes, "  From another app \n");
+		let saved = await captureNote(notes, "  From another app \n", EN);
 
 		expect(isSuccess(saved) && saved.data.body).toBe("From another app");
 		expect((await notes.list()).map((note) => note.body)).toEqual(["From another app"]);
@@ -33,11 +37,11 @@ describe("captureNote", () => {
 
 	test("refuses empty or overlong text and leaves the notes alone", async () => {
 		let notes = await store();
-		let empty = await captureNote(notes, "   ");
-		let long = await captureNote(notes, "x".repeat(281));
+		let empty = await captureNote(notes, "   ", EN);
+		let long = await captureNote(notes, "x".repeat(281), EN);
 
-		expect(isFailure(empty) && empty.error.message).toBe(CAPTURE_REFUSALS.empty);
-		expect(isFailure(long) && long.error.message).toBe(CAPTURE_REFUSALS.tooLong);
+		expect(isFailure(empty) && empty.error.message).toBe("There was no text to save as a note.");
+		expect(isFailure(long) && long.error.message).toBe("A note holds up to 280 characters.");
 		expect(await notes.list()).toEqual([]);
 	});
 });
@@ -47,7 +51,7 @@ describe("appendLine", () => {
 		let notes = await store();
 		await notes.add("Groceries");
 		let [note] = await notes.list();
-		let added = await appendLine(notes, note?.id ?? 0, " milk ");
+		let added = await appendLine(notes, note?.id ?? 0, " milk ", EN);
 
 		expect(isSuccess(added)).toBe(true);
 		expect((await notes.list())[0]?.body).toBe("Groceries\nmilk");
@@ -58,8 +62,8 @@ describe("appendLine", () => {
 		await notes.add("x".repeat(278));
 		let [note] = await notes.list();
 
-		expect(isFailure(await appendLine(notes, note?.id ?? 0, "too long"))).toBe(true);
-		expect(isFailure(await appendLine(notes, 999, "line"))).toBe(true);
+		expect(isFailure(await appendLine(notes, note?.id ?? 0, "too long", EN))).toBe(true);
+		expect(isFailure(await appendLine(notes, 999, "line", EN))).toBe(true);
 		expect((await notes.list())[0]?.body).toBe("x".repeat(278));
 	});
 });

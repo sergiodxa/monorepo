@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { crashes } from "@sdxc/desktop/native";
+import * as crashes from "@sdxc/desktop/macos/crashes";
 import { isFailure } from "@sdxc/result";
 import { createAction } from "remix/router";
 
@@ -21,8 +21,8 @@ export default createAction(routes.crashes, async (ctx) => {
 	flashNotice(
 		ctx.session,
 		isFailure(cleared)
-			? { kind: "warning", title: "The reports stayed", body: cleared.error.message }
-			: { kind: "tip", title: "Cleared the crash reports" },
+			? { kind: "warning", title: ctx.intl.t("notices.crashesKept"), body: cleared.error.message }
+			: { kind: "tip", title: ctx.intl.t("notices.crashesCleared") },
 	);
 	return redirectTo(ctx.request, routes.about.href());
 });

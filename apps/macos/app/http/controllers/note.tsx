@@ -22,10 +22,16 @@ export default createAction(routes.note, async (ctx) => {
 	let index = numberParam(ctx.params, "index");
 	let note = index === undefined ? undefined : (await ctx.notes.list())[index];
 	if (index === undefined || note === undefined) {
-		return page("Not found", <NotFoundView path={ctx.url.pathname} />, 404);
+		return page(
+			ctx.intl,
+			ctx.intl.t("titles.notFound"),
+			<NotFoundView path={ctx.url.pathname} />,
+			404,
+		);
 	}
 	return page(
-		`Note ${index + 1}`,
+		ctx.intl,
+		ctx.intl.t("titles.note", { number: index + 1 }),
 		<NoteView note={{ ...note, index }} notice={takeNotice(ctx.session)} />,
 	);
 });

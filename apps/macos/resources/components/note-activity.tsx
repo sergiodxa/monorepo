@@ -9,9 +9,7 @@
 
 import type { EntryComponent } from "remix/component";
 
-import * as activity from "@sdxc/desktop/macos/activity";
-import * as windows from "@sdxc/desktop/macos/windows";
-import { isSuccess } from "@sdxc/result";
+import * as handoff from "@sdxc/desktop/macos/handoff";
 import { clientEntry } from "remix/component";
 
 import { NOTE_ACTIVITY } from "~/config/notes";
@@ -29,41 +27,32 @@ export type NoteActivityProps = {
 	body: string;
 };
 
-/** Makes the note window `id`'s current activity, searchable and offered to other devices. */
-async function offer(id: string, { body, path, title }: NoteActivityProps): Promise<void> {
-	await activity.set(id, {
-		type: NOTE_ACTIVITY,
-		title,
-		path,
-		keywords: body.split(/\s+/).filter((word) => word.length > 3),
-		searchable: true,
-	});
-}
+/** Notes' Handoff activity, also listed in Spotlight while its window is key. */
+const NOTES = handoff.createActivity({ type: NOTE_ACTIVITY, search: true });
 
-/** Keeps the window's activity on the note it shows, the note it shows now after a reload in place. */
+/**
+ * Keeps the window's activity on the note it shows, the note it shows now after a reload in
+ * place. The island's signal ends the activity once the page moves on; a later `set` with new
+ * props replaces it.
+ */
 export const NoteActivity: EntryComponent<NoteActivityProps> = clientEntry(
 	"~/resources/components/note-activity#NoteActivity",
 	function NoteActivity(handle) {
 		let offered: string | undefined;
-		let window: Promise<string | null> | undefined;
-
-		/** The window this page is in, asked once. */
-		function windowId() {
-			window ??= windows.current().then((win) => (isSuccess(win) ? (win.data?.id ?? null) : null));
-			return window;
-		}
-
-		handle.signal.addEventListener("abort", () => {
-			void windowId().then((id) => (id === null ? undefined : activity.clear(id)));
-		});
 
 		return () => {
 			let props = handle.props;
 			handle.queueTask(async () => {
 				if (handle.signal.aborted || offered === props.path) return;
 				offered = props.path;
-				let id = await windowId();
-				if (id !== null) await offer(id, props);
+				await NOTES.set(
+					{
+						title: props.title,
+						path: props.path,
+						keywords: props.body.split(/\s+/).filter((word) => word.length > 3),
+					},
+					{ signal: handle.signal },
+				);
 			});
 			return <span hidden data-slot="note-activity" />;
 		};

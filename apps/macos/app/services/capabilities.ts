@@ -1,18 +1,25 @@
 /**
  * What the About page reports beyond the app itself: the access each declared permission
  * has, where this Mac is once location is granted, the installed voices, the reminders
- * waiting to be shown, and the crash reports the host saved. Only status calls run here.
+ * waiting to be shown, and the crash reports the host saved. Only a posted Ask shows a prompt.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import { crashes, location, notifications, permissions, speech } from "@sdxc/desktop/native";
+import type { I18n } from "@sdxc/i18n";
+
+import * as crashes from "@sdxc/desktop/macos/crashes";
+import * as location from "@sdxc/desktop/macos/location";
+import * as notifications from "@sdxc/desktop/macos/notifications";
+import * as permissions from "@sdxc/desktop/macos/permissions";
+import * as speech from "@sdxc/desktop/macos/speech";
 import { isFailure, isSuccess } from "@sdxc/result";
 
 import type { Notice } from "~/app/services/notice";
 
 import app from "~/config/app";
+import { placeOf } from "~/resources/components/live-location";
 
 /** A declared permission with its reason and the access macOS reports for it. */
 export interface PermissionRow {
@@ -20,7 +27,7 @@ export interface PermissionRow {
 	/** The reason the config gives, which macOS shows when it asks. */
 	reason: string;
 	/** `null` when macOS did not answer, such as outside the app. */
-	status: permissions.PermissionStatus | null;
+	status: permissions.PermissionState | null;
 }
 
 /** What the About page lists below the app's details; a part macOS did not answer is `null`. */
@@ -34,10 +41,18 @@ export interface Capabilities {
 	crashes: crashes.CrashReport[] | null;
 }
 
-/** The permissions the app declares, each with its reason, in the config's order. */
+/**
+ * Whether macOS answers a permission query for the declared `kind`. Apple Music access is
+ * asked for by the music module itself, so it has no row.
+ */
+function isQueryable(kind: string): kind is permissions.PermissionKind {
+	return kind !== "appleMusic";
+}
+
+/** The permissions the app declares that macOS reports on, each with its reason, in the config's order. */
 function declaredPermissions(): { kind: permissions.PermissionKind; reason: string }[] {
 	return Object.entries(app.permissions ?? {}).flatMap(([kind, reason]) =>
-		typeof reason === "string" ? [{ kind: kind as permissions.PermissionKind, reason }] : [],
+		typeof reason === "string" && isQueryable(kind) ? [{ kind, reason }] : [],
 	);
 }
 
@@ -45,7 +60,7 @@ function declaredPermissions(): { kind: permissions.PermissionKind; reason: stri
 async function permissionRows(): Promise<PermissionRow[]> {
 	return Promise.all(
 		declaredPermissions().map(async ({ kind, reason }) => {
-			let status = await permissions.status(kind);
+			let status = await permissions.query(kind);
 			return { kind, reason, status: isSuccess(status) ? status.data : null };
 		}),
 	);
@@ -60,7 +75,7 @@ async function nearHere(rows: PermissionRow[]): Promise<string | null> {
 	if (row?.status !== "granted") return null;
 	let position = await location.current({ accuracy: "medium", timeout: 5000 });
 	if (isFailure(position)) return null;
-	return `${position.data.latitude.toFixed(2)}, ${position.data.longitude.toFixed(2)}`;
+	return placeOf(position.data);
 }
 
 /** Asks macOS for everything the About page lists below the app, at once. */
@@ -69,27 +84,37 @@ export async function capabilities(): Promise<Capabilities> {
 	let [near, voices, pending, reports] = await Promise.all([
 		nearHere(rows),
 		speech.voices(),
-		notifications.pending(),
+		notifications.list(),
 		crashes.reports(),
 	]);
 	return {
 		permissions: rows,
 		location: near,
 		voices: isSuccess(voices) ? voices.data.length : null,
-		pendingReminders: isSuccess(pending) ? pending.data.length : null,
+		pendingReminders: isSuccess(pending)
+			? pending.data.filter((entry) => !entry.delivered).length
+			: null,
 		crashes: isSuccess(reports) ? reports.data : null,
 	};
 }
 
 /**
- * Opens System Settings on the privacy pane of the declared permission `kind`, where the
- * user changes it; an undeclared kind is refused.
+ * Asks for the declared permission `kind` with the system prompt while macOS has never asked,
+ * and otherwise opens its privacy pane in System Settings, where the user changes it. An
+ * undeclared kind is refused.
  */
-export async function changePermission(kind: string): Promise<Notice | undefined> {
+export async function changePermission(kind: string, { t }: I18n): Promise<Notice | undefined> {
 	let declared = declaredPermissions().find((entry) => entry.kind === kind);
-	if (declared === undefined) return { kind: "warning", title: "Notes does not use that" };
+	if (declared === undefined) return { kind: "warning", title: t("notices.unknownPermission") };
+	let state = await permissions.query(declared.kind);
+	if (isSuccess(state) && state.data === "prompt") {
+		let asked = await permissions.request(declared.kind);
+		return isFailure(asked)
+			? { kind: "warning", title: t("notices.permissionRefused"), body: asked.error.message }
+			: undefined;
+	}
 	let opened = await permissions.openSettings(declared.kind);
 	return isFailure(opened)
-		? { kind: "warning", title: "System Settings did not open", body: opened.error.message }
+		? { kind: "warning", title: t("notices.settingsRefused"), body: opened.error.message }
 		: undefined;
 }

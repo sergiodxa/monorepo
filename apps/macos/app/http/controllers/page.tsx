@@ -7,8 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { I18n } from "@sdxc/i18n";
 import type { RemixNode } from "remix/component";
 
+import { IntlProvider } from "@sdxc/i18n/ui";
 import { renderToString } from "remix/component/server";
 import { createHtmlResponse } from "remix/response/html";
 import { createRedirectResponse } from "remix/response/redirect";
@@ -16,14 +18,25 @@ import { createRedirectResponse } from "remix/response/redirect";
 import Document from "~/resources/views/document";
 
 /**
- * Renders `children` inside the shared document and answers with that HTML.
+ * Renders `children` inside the shared document and answers with that HTML, every
+ * component reading the request's translator and the document taking its language.
  *
+ * @param intl The request's translator, `ctx.intl`.
  * @param title The document title.
  * @param children The page content.
  * @param status The HTTP status. Defaults to 200.
  */
-export async function page(title: string, children: RemixNode, status = 200): Promise<Response> {
-	let html = await renderToString(<Document title={title}>{children}</Document>);
+export async function page(
+	intl: I18n,
+	title: string,
+	children: RemixNode,
+	status = 200,
+): Promise<Response> {
+	let html = await renderToString(
+		<IntlProvider intl={intl}>
+			<Document title={title}>{children}</Document>
+		</IntlProvider>,
+	);
 	return createHtmlResponse(html, {
 		status,
 		headers: { "cache-control": "no-store" },

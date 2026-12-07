@@ -9,6 +9,7 @@
 
 import type { EntryComponent } from "remix/component";
 
+import { intl } from "@sdxc/i18n/ui";
 import { hstack, vstack } from "@sdxc/u/layout";
 import { m, pis } from "@sdxc/u/size";
 import { Button } from "@sdxc/ui/button";
@@ -27,13 +28,6 @@ export type EchoConsoleProps = {
 
 /** Where the socket stands, which the line above the log says. */
 type EchoState = "connecting" | "open" | "closed";
-
-/** What the line above the log says for each state. */
-const STATE_LABELS: Record<EchoState, string> = {
-	connecting: "Connecting…",
-	open: "Connected",
-	closed: "Not connected",
-};
 
 /** Renders the state, the messages so far and the field that sends one. */
 export const EchoConsole: EntryComponent<EchoConsoleProps> = clientEntry(
@@ -62,43 +56,46 @@ export const EchoConsole: EntryComponent<EchoConsoleProps> = clientEntry(
 			handle.signal.addEventListener("abort", () => opened.close());
 		});
 
-		return () => (
-			<div mix={vstack({ gap: 2, align: "stretch" })}>
-				<Text>
-					<span data-slot="echo-state" data-state={state}>
-						{STATE_LABELS[state]}
-					</span>
-				</Text>
-				<ul data-slot="echo-log" mix={[vstack({ gap: 1, align: "stretch" }), m(0), pis(5)]}>
-					{log.map((line) => (
-						<li>{line}</li>
-					))}
-				</ul>
-				<form
-					mix={[
-						hstack({ gap: 2, align: "center" }),
-						on("submit", (event) => {
-							event.preventDefault();
-							let field = event.currentTarget.elements.namedItem("message");
-							if (!(field instanceof HTMLInputElement) || field.value === "") return;
-							socket?.send(field.value);
-							log = [...log, `→ ${field.value}`];
-							field.value = "";
-							void handle.update();
-						}),
-					]}
-				>
-					<Input
-						name="message"
-						aria-label="Message"
-						autoComplete="off"
-						disabled={state !== "open"}
-					/>
-					<Button type="submit" size="sm" disabled={state !== "open"}>
-						Send
-					</Button>
-				</form>
-			</div>
-		);
+		return () => {
+			let { t } = intl(handle);
+			return (
+				<div mix={vstack({ gap: 2, align: "stretch" })}>
+					<Text>
+						<span data-slot="echo-state" data-state={state}>
+							{t(`echo.${state}`)}
+						</span>
+					</Text>
+					<ul data-slot="echo-log" mix={[vstack({ gap: 1, align: "stretch" }), m(0), pis(5)]}>
+						{log.map((line) => (
+							<li>{line}</li>
+						))}
+					</ul>
+					<form
+						mix={[
+							hstack({ gap: 2, align: "center" }),
+							on("submit", (event) => {
+								event.preventDefault();
+								let field = event.currentTarget.elements.namedItem("message");
+								if (!(field instanceof HTMLInputElement) || field.value === "") return;
+								socket?.send(field.value);
+								log = [...log, `→ ${field.value}`];
+								field.value = "";
+								void handle.update();
+							}),
+						]}
+					>
+						<Input
+							name="message"
+							aria-label={t("echo.message")}
+							autoComplete="off"
+							disabled={state !== "open"}
+						/>
+						<Button type="submit" size="sm" disabled={state !== "open"}>
+							{t("echo.send")}
+						</Button>
+					</form>
+				</div>
+			);
+		};
 	},
 );

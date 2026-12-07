@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { I18n } from "@sdxc/i18n";
 import type { Result } from "@sdxc/result";
 
 import { failure, isFailure, success } from "@sdxc/result";
@@ -17,35 +18,35 @@ import type { Note, NoteStore } from "~/app/models/notes";
 import { syncDesktop } from "~/app/services/desktop";
 import { NOTE_MAX_LENGTH } from "~/config/notes";
 
-/** Why a captured text was refused, as Shortcuts or the Services menu shows it. */
-export const CAPTURE_REFUSALS = {
-	empty: "There was no text to save as a note.",
-	tooLong: `A note holds up to ${NOTE_MAX_LENGTH} characters.`,
-} as const;
+/** The refusal for a note over the limit, as Shortcuts or the Services menu shows it. */
+function tooLong({ t }: I18n): Error {
+	return new Error(t("capture.tooLong", { max: NOTE_MAX_LENGTH }));
+}
 
-/** `text` trimmed, or why it cannot be a note. */
-function noteText(text: string | null | undefined): Result<string, Error> {
+/** `text` trimmed, or why it cannot be a note, in `intl`'s language. */
+function noteText(text: string | null | undefined, intl: I18n): Result<string, Error> {
 	let body = (text ?? "").trim();
-	if (body === "") return failure(new Error(CAPTURE_REFUSALS.empty));
-	if (countCharacters(body) > NOTE_MAX_LENGTH) return failure(new Error(CAPTURE_REFUSALS.tooLong));
+	if (body === "") return failure(new Error(intl.t("capture.empty")));
+	if (countCharacters(body) > NOTE_MAX_LENGTH) return failure(tooLong(intl));
 	return success(body);
 }
 
 /**
- * Saves `text` as the newest note and answers it, or fails with the reason when it is
- * empty or over the limit, leaving the notes as they were.
+ * Saves `text` as the newest note and answers it, or fails with the reason, in `intl`'s
+ * language, when it is empty or over the limit, leaving the notes as they were.
  */
 export async function captureNote(
 	store: NoteStore,
 	text: string | null | undefined,
+	intl: I18n,
 ): Promise<Result<Note, Error>> {
-	let body = noteText(text);
+	let body = noteText(text, intl);
 	if (isFailure(body)) return body;
 	await store.add(body.data);
 	let notes = await store.list();
-	await syncDesktop(notes);
+	await syncDesktop(notes, intl);
 	let [saved] = notes;
-	return saved === undefined ? failure(new Error(CAPTURE_REFUSALS.empty)) : success(saved);
+	return saved === undefined ? failure(new Error(intl.t("capture.empty"))) : success(saved);
 }
 
 /**
@@ -56,15 +57,16 @@ export async function appendLine(
 	store: NoteStore,
 	id: number,
 	line: string | undefined,
+	intl: I18n,
 ): Promise<Result<void, Error>> {
-	let text = noteText(line);
+	let text = noteText(line, intl);
 	if (isFailure(text)) return text;
 	let note = (await store.list()).find((entry) => entry.id === id);
-	if (note === undefined) return failure(new Error("The note is gone."));
+	if (note === undefined) return failure(new Error(intl.t("capture.gone")));
 	if (countCharacters(`${note.body}\n${text.data}`) > NOTE_MAX_LENGTH) {
-		return failure(new Error(CAPTURE_REFUSALS.tooLong));
+		return failure(tooLong(intl));
 	}
 	await store.append(id, text.data);
-	await syncDesktop(await store.list());
+	await syncDesktop(await store.list(), intl);
 	return success(undefined);
 }

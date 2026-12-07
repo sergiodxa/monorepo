@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { settings } from "@sdxc/desktop/native";
+import * as settings from "@sdxc/desktop/macos/settings";
 import { createRedirectResponse } from "remix/response/redirect";
 import { createAction } from "remix/router";
 

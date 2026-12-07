@@ -22,6 +22,6 @@ export default createAction(routes.noteRemind, async (ctx) => {
 	if (index === undefined || note === undefined) {
 		return redirectTo(ctx.request, routes.home.index.href());
 	}
-	flashNotice(ctx.session, await remindTomorrow(note));
+	flashNotice(ctx.session, await remindTomorrow(note, ctx.intl));
 	return redirectTo(ctx.request, routes.note.href({ index: String(index) }));
 });

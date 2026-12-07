@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { shell } from "@sdxc/desktop/native";
+import * as shell from "@sdxc/desktop/macos/shell";
 import { isFailure } from "@sdxc/result";
 import { createAction } from "remix/router";
 
@@ -27,7 +27,7 @@ export default createAction(routes.noteShare, async (ctx) => {
 	if (isFailure(shared)) {
 		flashNotice(ctx.session, {
 			kind: "warning",
-			title: "Sharing failed",
+			title: ctx.intl.t("notices.shareFailed"),
 			body: shared.error.message,
 		});
 	}

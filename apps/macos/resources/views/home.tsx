@@ -9,6 +9,7 @@
 
 import type { Handle } from "remix/component";
 
+import { intl } from "@sdxc/i18n/ui";
 import { hstack, vstack } from "@sdxc/u/layout";
 import { m, pis } from "@sdxc/u/size";
 import { overflowWrap } from "@sdxc/u/typography";
@@ -57,6 +58,8 @@ namespace HomeView {
 		notice?: Notice | undefined;
 		/** Whether this session exported, which shows the Show in Finder button. */
 		exported?: boolean;
+		/** The app that opens the last export, which names the Open in button. */
+		openWith?: string;
 	}
 }
 
@@ -75,6 +78,7 @@ namespace NoteList {
 function NoteList(handle: Handle<NoteList.Props>) {
 	return () => {
 		let { notes } = handle.props;
+		let { t } = intl(handle);
 		return (
 			<div
 				data-mac-drop={NOTES_DROP}
@@ -84,11 +88,7 @@ function NoteList(handle: Handle<NoteList.Props>) {
 					"&[data-mac-drop-over]": { outline: "2px dashed var(--ui-brand-fg)" },
 				})}
 			>
-				{notes.length === 0 ? (
-					<Text>No notes yet. Drop a Markdown or text file here to import it.</Text>
-				) : (
-					<NoteItems notes={notes} />
-				)}
+				{notes.length === 0 ? <Text>{t("home.empty")}</Text> : <NoteItems notes={notes} />}
 			</div>
 		);
 	};
@@ -98,6 +98,7 @@ function NoteList(handle: Handle<NoteList.Props>) {
 function NoteItems(handle: Handle<NoteList.Props>) {
 	return () => {
 		let { notes } = handle.props;
+		let { t } = intl(handle);
 		return (
 			<ul mix={[vstack({ gap: 2, align: "stretch" }), m(0), pis(5), overflowWrap("anywhere")]}>
 				{notes.map((note) => (
@@ -107,13 +108,21 @@ function NoteItems(handle: Handle<NoteList.Props>) {
 							<div mix={hstack({ gap: 2 })}>
 								<form method="post" action={routes.copy.href()}>
 									<input type="hidden" name="index" value={String(note.index)} />
-									<Button type="submit" size="sm" aria-label={`Copy “${note.body}”`}>
-										Copy
+									<Button
+										type="submit"
+										size="sm"
+										aria-label={t("home.copyLabel", { note: note.body })}
+									>
+										{t("home.copy")}
 									</Button>
 								</form>
 								<form method="post" action={routes.noteWindow.href({ index: String(note.index) })}>
-									<Button type="submit" size="sm" aria-label={`Open “${note.body}” in a window`}>
-										Open in window
+									<Button
+										type="submit"
+										size="sm"
+										aria-label={t("home.openLabel", { note: note.body })}
+									>
+										{t("home.open")}
 									</Button>
 								</form>
 							</div>
@@ -136,25 +145,27 @@ export default function HomeView(handle: Handle<HomeView.Props>) {
 			copied,
 			error,
 			exported = false,
+			openWith,
 			notice,
 			notes,
 			revision,
 			value = "",
 		} = handle.props;
 		let invalid = error !== undefined;
+		let { t } = intl(handle);
 
 		return (
 			<div mix={vstack({ gap: 5, align: "stretch" })}>
 				<div mix={vstack({ gap: 2, align: "stretch" })}>
 					<div mix={hstack({ gap: 3, justify: "between", align: "center" })}>
-						<Heading size="display">Notes</Heading>
+						<Heading size="display">{t("home.heading")}</Heading>
 						<form method="post" action={routes.settings.href()}>
 							<Button type="submit" size="sm">
-								Settings…
+								{t("home.settings")}
 							</Button>
 						</form>
 					</div>
-					<Text>Notes are kept on this Mac, so they are here after you quit.</Text>
+					<Text>{t("home.intro")}</Text>
 					<NoteCount
 						src={routes.noteEvents.href()}
 						count={notes.length}
@@ -165,13 +176,13 @@ export default function HomeView(handle: Handle<HomeView.Props>) {
 				<NoticeCallout notice={notice} />
 				{copied === undefined ? null : (
 					<Callout kind="tip">
-						<Callout.Title>Copied to the clipboard</Callout.Title>
+						<Callout.Title>{t("home.copied")}</Callout.Title>
 						<p>{copied}</p>
 					</Callout>
 				)}
 				{added === undefined ? null : (
 					<Callout kind="tip">
-						<Callout.Title>Note added</Callout.Title>
+						<Callout.Title>{t("home.added")}</Callout.Title>
 						<p>{added}</p>
 					</Callout>
 				)}
@@ -180,7 +191,7 @@ export default function HomeView(handle: Handle<HomeView.Props>) {
 					action={routes.home.action.href()}
 					mix={vstack({ gap: 2, align: "stretch" })}
 				>
-					<Label htmlFor="note">Note</Label>
+					<Label htmlFor="note">{t("home.label")}</Label>
 					<TextArea
 						id="note"
 						name="body"
@@ -195,15 +206,15 @@ export default function HomeView(handle: Handle<HomeView.Props>) {
 					<EditedMarker for="note" />
 					<div mix={hstack({ gap: 3, justify: "between", align: "center" })}>
 						<Button type="submit" color="brand">
-							Add note
+							{t("home.submit")}
 						</Button>
 						<CharacterCount
 							for="note"
 							max={NOTE_MAX_LENGTH}
 							value={value}
 							labels={{
-								remaining: "{count} characters left",
-								over: "{count} characters over the limit",
+								remaining: t("home.remaining"),
+								over: t("home.over"),
 							}}
 						/>
 					</div>
@@ -212,31 +223,39 @@ export default function HomeView(handle: Handle<HomeView.Props>) {
 				<div mix={hstack({ gap: 2 })}>
 					<form method="post" action={routes.export.href()}>
 						<Button type="submit" size="sm">
-							Export…
+							{t("home.export")}
 						</Button>
 					</form>
 					<form method="post" action={routes.import.href()}>
 						<Button type="submit" size="sm">
-							Import…
+							{t("home.import")}
 						</Button>
 					</form>
 					{exported ? (
 						<form method="post" action={routes.reveal.href()}>
 							<Button type="submit" size="sm">
-								Show in Finder
+								{t("home.reveal")}
+							</Button>
+						</form>
+					) : null}
+					{exported && openWith !== undefined ? (
+						<form method="post" action={routes.reveal.href()}>
+							<input type="hidden" name="intent" value="open" />
+							<Button type="submit" size="sm">
+								{t("home.openWith", { app: openWith })}
 							</Button>
 						</form>
 					) : null}
 					{exported ? (
 						<form method="post" action={routes.quickLook.href()}>
 							<Button type="submit" size="sm">
-								Quick Look
+								{t("home.quickLook")}
 							</Button>
 						</form>
 					) : null}
 					<form method="post" action={routes.clear.href()}>
 						<Button type="submit" size="sm" color="danger">
-							Delete all…
+							{t("home.clear")}
 						</Button>
 					</form>
 				</div>

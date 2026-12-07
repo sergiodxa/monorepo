@@ -1,7 +1,7 @@
 /**
  * The script `bun run smoke` hands the window, which drives the whole run from the first
- * page load through client navigation: a note, the dock, widget, live count and clipboard,
- * then About's keychain, windows, tabs, system and status modules, stream, socket and Back.
+ * page load through Remix's client navigation: the loopback origin and its session, a note,
+ * the dock, widget, live count and clipboard, then About's modules, stream, socket and Back.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -25,7 +25,7 @@ async function until(check) {
 }
 
 /**
- * Calls a native module the way `@sdxc/desktop/native` does. A refused call answers the
+ * Calls a native module the way `@sdxc/desktop/macos` does. A refused call answers the
  * error code as `"refused: <code>"`, which no check accepts as a value.
  */
 async function native(module, method, args = {}) {
@@ -52,17 +52,45 @@ async function counterReacts() {
 	return reacted;
 }
 
-/** The first step: the counter hydrated; fill the form with this run's note and submit it in place. */
+/**
+ * The first step: the counter hydrated; fill the form with this run's note, keep a copy in
+ * `localStorage` for the server view to read, and submit it in place.
+ */
 async function addNote() {
 	if (!(await counterReacts())) return "fail: the character count did not hydrate";
 	let field = document.querySelector("#note");
 	if (!(field instanceof HTMLTextAreaElement)) return "fail: no note field";
 	type(field, SMOKE_NOTE);
+	localStorage.setItem("smoke:shared", SMOKE_NOTE);
 	field.form?.requestSubmit();
 	let landed = await until(
 		() => document.body.innerText.includes("Note added") && pageText().includes(SMOKE_NOTE),
 	);
 	return landed ? null : "fail: no confirmation after adding";
+}
+
+/**
+ * The page is on the app's loopback origin, the server refuses a request without the
+ * session cookie, and the note stream reads as server-sent events with `EventSource`.
+ */
+async function checkOrigin() {
+	if (location.protocol !== "http:" || location.hostname !== "127.0.0.1")
+		return `fail: the page is on ${location.origin}, not the loopback server`;
+	if (location.pathname !== "/")
+		return `fail: the session exchange left the page on ${location.pathname}`;
+	let anonymous = await fetch("/", { credentials: "omit", cache: "no-store" });
+	if (anonymous.status !== 403)
+		return `fail: a request without the session cookie answered ${anonymous.status}`;
+	let source = new EventSource("/events/notes");
+	let event = await new Promise((resolve) => {
+		source.addEventListener("message", (message) => resolve(message.data), { once: true });
+		source.addEventListener("error", () => resolve(null), { once: true });
+		setTimeout(() => resolve(null), 5000);
+	});
+	source.close();
+	if (typeof event !== "string" || !event.includes('"count"'))
+		return "fail: EventSource did not read the note stream";
+	return null;
 }
 
 /** The page's visible text. */
@@ -75,7 +103,7 @@ async function checkNative() {
 	let count = document.querySelectorAll("li").length;
 	let badge = await native("dock", "badge");
 	if (badge !== String(count)) return `fail: the dock badge is ${badge}, not ${count}`;
-	let widget = await native("widgets", "current", { kind: "recent" });
+	let widget = await native("widgets", "get", { kind: "recent" });
 	if (widget?.rows?.[0]?.title !== SMOKE_NOTE) return "fail: the widget does not show the note";
 	let order = await native("settings", "get", { key: "order" });
 	if (order !== "newest") return `fail: the order setting is ${order}`;
@@ -122,30 +150,50 @@ async function checkKeychain() {
 	let stored = await native("keychain", "set", { account, secret: SMOKE_NOTE });
 	if (typeof stored === "string") return `fail: the keychain refused to store (${stored})`;
 	let read = await native("keychain", "get", { account });
-	await native("keychain", "remove", { account });
+	await native("keychain", "delete", { account });
 	if (read !== SMOKE_NOTE) return `fail: the keychain gave back ${read}`;
 	let gone = await native("keychain", "get", { account });
 	return gone === null || gone === undefined ? null : "fail: the keychain item survived removal";
 }
 
-/** A second window opens, shows up in the list with its path, and closes again. */
+/** Whether the window `id` is still listed. */
+async function isListed(id) {
+	let open = await native("windows", "list");
+	return Array.isArray(open) && open.includes(id);
+}
+
+/** The id of the main window, the one the run drives. */
+async function mainWindow() {
+	let open = await native("windows", "list");
+	if (!Array.isArray(open)) return undefined;
+	for (let id of open) {
+		let info = await native("windows", "info", { id });
+		if (info?.main === true) return id;
+	}
+	return undefined;
+}
+
+/** A second window opens signed in, shows the note and its path, and closes again. */
 async function checkWindows() {
 	let id = await native("windows", "open", { path: "/notes/0", title: "Smoke" });
-	if (typeof id !== "number") return `fail: no second window (${id})`;
+	if (typeof id !== "string" || id.startsWith("refused")) return `fail: no second window (${id})`;
 	let listed = await until(async () => {
-		let open = await native("windows", "list");
-		return (
-			Array.isArray(open) && open.some((window) => window.id === id && window.path === "/notes/0")
-		);
+		let info = await native("windows", "info", { id });
+		return (await isListed(id)) && info?.path === "/notes/0";
 	});
+	let shown = await until(async () => {
+		let found = await native("windows", "find", { id, text: SMOKE_NOTE });
+		return found === true;
+	});
+	if (!shown) {
+		await native("windows", "close", { id });
+		return "fail: the second window did not show the note";
+	}
 	let placed = await placeWindow(id);
 	await native("windows", "close", { id });
 	if (!listed) return "fail: the second window is not listed";
 	if (placed !== null) return placed;
-	let closed = await until(async () => {
-		let open = await native("windows", "list");
-		return Array.isArray(open) && !open.some((window) => window.id === id);
-	});
+	let closed = await until(async () => !(await isListed(id)));
 	return closed ? null : "fail: the second window did not close";
 }
 
@@ -163,27 +211,28 @@ async function placeWindow(id) {
 
 /** Find in page matches the About text and misses a word the page lacks; power and displays answer. */
 async function checkSystem() {
-	let [main] = (await native("windows", "list")).filter((window) => window.main);
-	let found = await native("windows", "find", { id: main.id, text: "WebKit" });
-	if (found?.matchFound !== true)
-		return `fail: find missed the page text (${JSON.stringify(found)})`;
-	let missing = await native("windows", "find", { id: main.id, text: "zebra-not-here" });
-	if (missing?.matchFound !== false) return "fail: find matched a missing word";
+	let main = await mainWindow();
+	if (main === undefined) return "fail: no main window";
+	let found = await native("windows", "find", { id: main, text: "WebKit" });
+	if (found !== true) return `fail: find missed the page text (${JSON.stringify(found)})`;
+	let missing = await native("windows", "find", { id: main, text: "zebra-not-here" });
+	if (missing !== false) return "fail: find matched a missing word";
 	let power = await native("power", "state");
 	if (typeof power?.thermal !== "string") return `fail: no power state (${power})`;
 	let displays = await native("screen", "displays");
-	if (!Array.isArray(displays) || !displays.some((display) => display.main))
-		return `fail: no main display (${JSON.stringify(displays)})`;
+	if (!Array.isArray(displays) || !displays.some((display) => display.primary))
+		return `fail: no primary display (${JSON.stringify(displays)})`;
 	return null;
 }
 
 /** A note opened as a tab joins the main window's tab group, and leaves it once closed. */
 async function checkTabs() {
-	let [main] = (await native("windows", "list")).filter((window) => window.main);
+	let main = await mainWindow();
+	if (main === undefined) return "fail: no main window";
 	let id = await native("windows", "open", { path: "/notes/0", tab: true });
-	if (typeof id !== "number") return `fail: no tab (${id})`;
+	if (typeof id !== "string" || id.startsWith("refused")) return `fail: no tab (${id})`;
 	let grouped = await until(async () => {
-		let tabs = await native("windows", "tabs", { id: main.id });
+		let tabs = await native("windows", "tabs", { id: main });
 		return Array.isArray(tabs) && tabs.includes(id);
 	});
 	await native("windows", "close", { id });
@@ -195,18 +244,18 @@ async function checkTabs() {
  * prompt: each declared permission, the crash reports and the scheduled notifications.
  */
 async function checkStatus() {
-	let item = { id: "smoke", title: "Smoke", path: "/", domain: "smoke" };
-	let indexed = await native("spotlight", "index", { items: [item] });
-	await native("spotlight", "removeAll", { domain: "smoke" });
+	let item = { id: "smoke", title: "Smoke", path: "/" };
+	let indexed = await native("spotlight", "set", { domain: "smoke", items: [item] });
+	await native("spotlight", "clear", { domain: "smoke" });
 	if (typeof indexed === "string" && indexed !== "refused: unsupported")
 		return `fail: Spotlight refused the item (${indexed})`;
 	for (let kind of ["camera", "location", "reminders"]) {
-		let status = await native("permissions", "status", { kind });
+		let status = await native("permissions", "query", { kind });
 		if (typeof status !== "string" || status.startsWith("refused"))
 			return `fail: no ${kind} status (${status})`;
 	}
 	if (!Array.isArray(await native("crashes", "reports"))) return "fail: no crash reports list";
-	if (!Array.isArray(await native("notifications", "pending")))
+	if (!Array.isArray(await native("notifications", "list")))
 		return "fail: no pending notifications list";
 	return null;
 }
@@ -242,7 +291,7 @@ async function checkAbout() {
 	);
 }
 
-/** A link off the app leaves the window where it is, and Back returns to the notes in place. */
+/** A link off the app leaves the window where it is, and Back and Forward move between pages in place. */
 async function checkLeaving() {
 	let outside = document.createElement("a");
 	outside.href = "x-sdxc-desktop-smoke:outside";
@@ -252,19 +301,31 @@ async function checkLeaving() {
 	if (location.pathname !== "/about") return "fail: an outside link left the app";
 	history.back();
 	let back = await until(() => location.pathname === "/" && pageText().includes(SMOKE_NOTE));
-	return back ? null : "fail: Back did not return to the notes";
+	if (!back) return "fail: Back did not return to the notes";
+	history.forward();
+	let forward = await until(
+		() => location.pathname === "/about" && pageText().includes("another WebKit view"),
+	);
+	if (!forward) return "fail: Forward did not return to About";
+	history.back();
+	let again = await until(() => location.pathname === "/" && pageText().includes(SMOKE_NOTE));
+	return again ? null : "fail: Back after Forward did not return to the notes";
 }
 
 /**
  * The whole run, from the first page load: every later page arrives through client
- * navigation, so a second document load means navigation fell back and fails the run.
+ * navigation, so a second document load means navigation fell back and fails the run, and
+ * the document the run started in must still be the one showing at its end.
  *
  * @param {number} load Which page load this is, counting from 1.
  * @returns {Promise<string>} What to log; `"done"` or `"fail …"` ends the run.
  */
 globalThis.__desktopSmoke = async (load) => {
 	if (load > 1) return `fail: page load ${load} at ${location.pathname}; navigation fell back`;
+	let started = Symbol("smoke document");
+	globalThis.__smokeDocument = started;
 	let failure =
+		(await checkOrigin()) ??
 		(await addNote()) ??
 		(await checkNative()) ??
 		(await checkLiveCount()) ??
@@ -272,5 +333,7 @@ globalThis.__desktopSmoke = async (load) => {
 		(await openAbout()) ??
 		(await checkAbout()) ??
 		(await checkLeaving());
+	if (failure === null && globalThis.__smokeDocument !== started)
+		return "fail: the document was replaced during the run";
 	return failure ?? "done";
 };

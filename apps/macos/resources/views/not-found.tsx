@@ -7,6 +7,7 @@
 
 import type { Handle } from "remix/component";
 
+import { intl } from "@sdxc/i18n/ui";
 import { vstack } from "@sdxc/u/layout";
 import { m } from "@sdxc/u/size";
 import { font } from "@sdxc/u/typography";
@@ -27,13 +28,14 @@ namespace NotFoundView {
 export default function NotFoundView(handle: Handle<NotFoundView.Props>) {
 	return () => {
 		let { path } = handle.props;
+		let { t } = intl(handle);
 		return (
 			<div mix={vstack({ gap: 3, align: "stretch" })}>
-				<Heading size="display">Not found</Heading>
-				<p mix={m(0)}>That address is not part of this app.</p>
+				<Heading size="display">{t("notFound.heading")}</Heading>
+				<p mix={m(0)}>{t("notFound.body")}</p>
 				<Text mix={font("mono")}>{path}</Text>
 				<p mix={m(0)}>
-					<Link href={routes.home.index.href()}>Back to notes</Link>
+					<Link href={routes.home.index.href()}>{t("notFound.back")}</Link>
 				</p>
 			</div>
 		);

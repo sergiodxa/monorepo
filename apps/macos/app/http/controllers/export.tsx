@@ -16,7 +16,7 @@ import { redirectTo } from "./page";
 
 /** Exports the notes and comes back home, saying where they went. */
 export default createAction(routes.export, async (ctx) => {
-	let notice = await exportNotes(ctx.notes, ctx.session);
+	let notice = await exportNotes(ctx.notes, ctx.session, ctx.intl);
 	if (notice !== undefined) flashNotice(ctx.session, notice);
 	return redirectTo(ctx.request, routes.home.index.href());
 });

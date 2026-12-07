@@ -6,11 +6,18 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { I18n } from "@sdxc/i18n";
+
 import NotFoundView from "~/resources/views/not-found";
 
 import { page } from "./page";
 
 /** Renders the not-found page, naming the path that missed so a bad URL is visible. */
-export default function defaultHandler(ctx: { url: URL }) {
-	return page("Not found", <NotFoundView path={ctx.url.pathname} />, 404);
+export default function defaultHandler(ctx: { url: URL; intl: I18n }) {
+	return page(
+		ctx.intl,
+		ctx.intl.t("titles.notFound"),
+		<NotFoundView path={ctx.url.pathname} />,
+		404,
+	);
 }

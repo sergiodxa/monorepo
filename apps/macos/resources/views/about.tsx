@@ -7,8 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { I18n } from "@sdxc/i18n";
 import type { Handle, RemixNode } from "remix/component";
 
+import { intl } from "@sdxc/i18n/ui";
 import { flexWrap, hstack, vstack } from "@sdxc/u/layout";
 import { m, pis } from "@sdxc/u/size";
 import { Button } from "@sdxc/ui/button";
@@ -16,12 +18,14 @@ import { Heading } from "@sdxc/ui/heading";
 import { Link } from "@sdxc/ui/link";
 import { Text } from "@sdxc/ui/text";
 
-import type { Capabilities } from "~/app/services/capabilities";
+import type { Capabilities, PermissionRow } from "~/app/services/capabilities";
 import type { Notice } from "~/app/services/notice";
 import type { SystemStatus } from "~/app/services/system";
 
 import { EchoConsole } from "~/resources/components/echo-console";
+import { LiveLocation } from "~/resources/components/live-location";
 import { NoteCount } from "~/resources/components/note-count";
+import en from "~/resources/locales/en";
 import NoticeCallout from "~/resources/views/notice";
 import routes from "~/routes/web";
 
@@ -73,63 +77,110 @@ function Control(handle: Handle<Control.Props>) {
 }
 
 /** The app and Mac details, or a sentence when macOS did not answer. */
-function describe(status: SystemStatus): string {
+function describe(status: SystemStatus, { t }: I18n): string {
 	let { info } = status;
-	if (info === null) return "macOS did not report the app's details.";
-	return `${info.name} ${info.version} (${info.build}) on macOS ${info.systemVersion}, ${info.architecture}.`;
+	if (info === null) return t("about.noDetails");
+	return t("about.details", {
+		name: info.name,
+		version: info.version,
+		build: info.build,
+		system: info.systemVersion,
+		arch: info.architecture,
+	});
+}
+
+/** Where the Mac's power comes from, with the battery's charge when macOS reports it. */
+function powerSource(power: NonNullable<SystemStatus["power"]>, { t }: I18n): string {
+	if (power.source !== "battery") return t("about.onAdapter");
+	if (power.battery === null) return t("about.onBattery");
+	return t("about.onBatteryLevel", { level: Math.round(power.battery.level * 100) });
 }
 
 /** The Mac's power source, thermal state and displays, or a sentence when macOS did not answer. */
-function describeMac(status: SystemStatus): string {
+function describeMac(status: SystemStatus, intl: I18n): string {
+	let { t } = intl;
 	let { displays, power } = status;
-	if (power === null || displays === null) return "macOS did not report the power or displays.";
-	let source = power.onBattery
-		? `On battery${power.batteryLevel === null ? "" : ` at ${Math.round(power.batteryLevel * 100)}%`}`
-		: "On power adapter";
-	let screens = displays.map(
-		(display) => `${display.name} ${display.frame.width}×${display.frame.height}`,
+	if (power === null || displays === null) return t("about.noMac");
+	let screens = displays.map((display) =>
+		t("about.display", {
+			name: display.name,
+			width: String(display.frame.width),
+			height: String(display.frame.height),
+		}),
 	);
-	return `${source}, thermal state ${power.thermal}, idle ${Math.round(power.idleSeconds)}s. ${screens.join(", ")}.`;
+	return t("about.mac", {
+		source: powerSource(power, intl),
+		thermal: t(`about.thermal.${power.thermal}`),
+		idle: Math.round(power.idleSeconds),
+		displays: screens.join(", "),
+	});
 }
 
-/** What a permission's status reads as beside its reason. */
-const PERMISSION_STATUS: Record<string, string> = {
-	granted: "Allowed",
-	denied: "Not allowed",
-	restricted: "Restricted on this Mac",
-	"not-determined": "Not asked yet",
-};
+/** What a permission's status reads as beside its reason, including when macOS did not answer. */
+function permissionStatus(status: PermissionRow["status"], { t }: I18n): string {
+	if (status === "granted") return t("about.permissions.status.granted");
+	if (status === "denied") return t("about.permissions.status.denied");
+	if (status === "restricted") return t("about.permissions.status.restricted");
+	if (status === "prompt") return t("about.permissions.status.prompt");
+	return t("about.permissions.status.unknown");
+}
+
+/** How a control's on or off state reads beside its name. */
+function onOff(on: boolean, { t }: I18n): string {
+	return on ? t("about.state.on") : t("about.state.off");
+}
+
+/** The permissions whose reason the bundles translate. */
+type TranslatedReason = keyof typeof en.about.permissions.reasons;
+
+/** Whether the bundles translate the reason for permission `kind`. */
+function hasTranslatedReason(kind: string): kind is TranslatedReason {
+	return Object.hasOwn(en.about.permissions.reasons, kind);
+}
+
+/** The reason a declared permission is asked for, translated, or as the config gives it. */
+function permissionReason(row: PermissionRow, { t }: I18n): string {
+	return hasTranslatedReason(row.kind) ? t(`about.permissions.reasons.${row.kind}`) : row.reason;
+}
 
 /**
- * Each permission the app declares, with its reason, what macOS reports, and a button that
- * opens its privacy pane in System Settings; then where this Mac is, once location is allowed.
+ * Each permission the app declares, with its reason, what macOS reports, and a button that asks
+ * for it while macOS never has, or else opens its privacy pane in System Settings; then where
+ * this Mac is, once location is allowed.
  */
 function Permissions(handle: Handle<Permissions.Props>) {
 	return () => {
 		let { capabilities } = handle.props;
+		let translator = intl(handle);
+		let { t } = translator;
 		return (
 			<form method="post" action={routes.system.href()} mix={vstack({ gap: 2, align: "stretch" })}>
 				<input type="hidden" name="intent" value="permission" />
-				<Heading level={2}>Permissions</Heading>
+				<Heading level={2}>{t("about.permissions.heading")}</Heading>
 				<ul data-slot="permissions" mix={[vstack({ gap: 2, align: "stretch" }), m(0), pis(5)]}>
 					{capabilities.permissions.map((row) => (
 						<li data-permission={row.kind} data-status={row.status ?? "unknown"}>
 							<div mix={hstack({ gap: 3, justify: "between", align: "center" })}>
 								<span>
-									{row.reason} {PERMISSION_STATUS[row.status ?? ""] ?? "Unknown"}.
+									{t("about.permissions.row", {
+										reason: permissionReason(row, translator),
+										status: permissionStatus(row.status, translator),
+									})}
 								</span>
 								<Button type="submit" name="value" value={row.kind} size="sm">
-									Change…
+									{row.status === "prompt"
+										? t("about.permissions.ask")
+										: t("about.permissions.change")}
 								</Button>
 							</div>
 						</li>
 					))}
 				</ul>
-				<Text>
-					{capabilities.location === null
-						? "Allow location to see where these notes are written."
-						: `Written near ${capabilities.location}.`}
-				</Text>
+				{capabilities.location === null ? (
+					<Text>{t("about.permissions.locationOff")}</Text>
+				) : (
+					<LiveLocation place={capabilities.location} />
+				)}
 			</form>
 		);
 	};
@@ -139,20 +190,25 @@ function Permissions(handle: Handle<Permissions.Props>) {
 function CrashReports(handle: Handle<CrashReports.Props>) {
 	return () => {
 		let { reports } = handle.props;
-		if (reports === null) return <Text>macOS did not list crash reports.</Text>;
-		if (reports.length === 0) return <Text>No crash reports.</Text>;
+		let { t } = intl(handle);
+		if (reports === null) return <Text>{t("about.crashes.unavailable")}</Text>;
+		if (reports.length === 0) return <Text>{t("about.crashes.none")}</Text>;
 		return (
 			<form method="post" action={routes.crashes.href()} mix={vstack({ gap: 2, align: "stretch" })}>
 				<ul mix={[vstack({ gap: 1, align: "stretch" }), m(0), pis(5)]}>
 					{reports.map((report) => (
 						<li>
-							{report.time}: {report.reason} (version {report.version})
+							{t("about.crashes.report", {
+								time: report.time,
+								reason: report.reason,
+								version: report.version,
+							})}
 						</li>
 					))}
 				</ul>
 				<div>
 					<Button type="submit" size="sm" color="danger">
-						Clear crash reports
+						{t("about.crashes.clear")}
 					</Button>
 				</div>
 			</form>
@@ -165,84 +221,95 @@ export default function AboutView(handle: Handle<AboutView.Props>) {
 	return () => {
 		let { capabilities, notes, notice, status } = handle.props;
 		let login = status.loginItem?.enabled === true;
+		let translator = intl(handle);
+		let { t } = translator;
+
 		return (
 			<div mix={vstack({ gap: 5, align: "stretch" })}>
 				<div mix={vstack({ gap: 3, align: "stretch" })}>
-					<Heading size="display">About</Heading>
-					<p mix={m(0)}>
-						This window is AppKit. The page was rendered by a Remix router running in another WebKit
-						view, and the request never left the process.
-					</p>
-					<Text>{describe(status)}</Text>
-					<Text>{describeMac(status)}</Text>
+					<Heading size="display">{t("about.heading")}</Heading>
+					<p mix={m(0)}>{t("about.intro")}</p>
+					<Text>{describe(status, translator)}</Text>
+					<Text>{describeMac(status, translator)}</Text>
 					<Text>
-						{capabilities.voices === null
-							? ""
-							: `${capabilities.voices} voices can read notes aloud. `}
+						{capabilities.voices === null ? "" : t("about.voices", { count: capabilities.voices })}
 						{capabilities.pendingReminders === null
 							? ""
-							: `${capabilities.pendingReminders} saved-note reminders are waiting.`}
+							: t("about.reminders", { count: capabilities.pendingReminders })}
 					</Text>
 				</div>
 				<NoticeCallout notice={notice} />
-				<Control label={`Appearance: ${status.appearance ?? "unknown"}`} intent="appearance">
+				<Control
+					label={t("about.appearance.label", {
+						value: t(`about.appearance.values.${status.appearance ?? "unknown"}`),
+					})}
+					intent="appearance"
+				>
 					<Button type="submit" name="value" value="light" size="sm">
-						Light
+						{t("about.appearance.light")}
 					</Button>
 					<Button type="submit" name="value" value="dark" size="sm">
-						Dark
+						{t("about.appearance.dark")}
 					</Button>
 					<Button type="submit" name="value" value="system" size="sm">
-						Match the system
+						{t("about.appearance.system")}
 					</Button>
 				</Control>
-				<Control label={`Open at login: ${login ? "on" : "off"}`} intent="login-item">
+				<Control
+					label={t("about.login.label", { state: onOff(login, translator) })}
+					intent="login-item"
+				>
 					<Button type="submit" name="value" value={login ? "off" : "on"} size="sm">
-						{login ? "Don’t open at login" : "Open at login"}
+						{login ? t("about.login.disable") : t("about.login.enable")}
 					</Button>
 				</Control>
-				<Control label={`Keep the Mac awake: ${status.awake ? "on" : "off"}`} intent="awake">
+				<Control
+					label={t("about.awake.label", { state: onOff(status.awake, translator) })}
+					intent="awake"
+				>
 					<Button type="submit" name="value" value={status.awake ? "off" : "on"} size="sm">
-						{status.awake ? "Let the Mac sleep" : "Keep the Mac awake"}
+						{status.awake ? t("about.awake.disable") : t("about.awake.enable")}
 					</Button>
 				</Control>
-				<Control label="Updates" intent="check-updates">
+				<Control label={t("about.updates.label")} intent="check-updates">
 					<Button type="submit" size="sm">
-						Check for updates
+						{t("about.updates.check")}
 					</Button>
 					{status.update === undefined ? null : (
 						<Button type="submit" name="intent" value="install-update" size="sm" color="brand">
-							Install {status.update}
+							{t("about.updates.install", { version: status.update })}
 						</Button>
 					)}
 				</Control>
-				<Control label={status.dataFolder ?? "The data folder"} intent="data-folder">
+				<Control label={status.dataFolder ?? t("about.dataFolder.label")} intent="data-folder">
 					<Button type="submit" size="sm">
-						Show the data folder
+						{t("about.dataFolder.show")}
 					</Button>
 					<Button type="submit" name="intent" value="website" size="sm">
-						Open remix.run
+						{t("about.dataFolder.website")}
 					</Button>
 					<Button type="submit" name="intent" value="relaunch" size="sm">
-						Relaunch
+						{t("about.dataFolder.relaunch")}
+					</Button>
+				</Control>
+				<Control label={t("about.screenshot.label")} intent="screenshot">
+					<Button type="submit" size="sm">
+						{t("about.screenshot.save")}
 					</Button>
 				</Control>
 				<Permissions capabilities={capabilities} />
 				<div mix={vstack({ gap: 2, align: "stretch" })}>
-					<Heading level={2}>Live from the router</Heading>
-					<Text>
-						The count streams from the router as notes change; the console talks to it over a
-						WebSocket.
-					</Text>
+					<Heading level={2}>{t("about.live.heading")}</Heading>
+					<Text>{t("about.live.body")}</Text>
 					<NoteCount src={routes.noteEvents.href()} count={notes.count} revision={notes.revision} />
 					<EchoConsole src={routes.echo.href()} />
 				</div>
 				<div mix={vstack({ gap: 2, align: "stretch" })}>
-					<Heading level={2}>Crash reports</Heading>
+					<Heading level={2}>{t("about.crashes.heading")}</Heading>
 					<CrashReports reports={capabilities.crashes} />
 				</div>
 				<p mix={m(0)}>
-					<Link href={routes.home.index.href()}>Back to notes</Link>
+					<Link href={routes.home.index.href()}>{t("about.back")}</Link>
 				</p>
 			</div>
 		);

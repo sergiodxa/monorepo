@@ -44,9 +44,9 @@ async function start(...bodies: string[]) {
 		"shell.showInFinder": { value: null },
 		"files.readText": ({ path }) => ({ value: `# ${String(path)}\n- first\n- second` }),
 		"dock.bounce": { value: 1 },
-		"spotlight.removeAll": { value: null },
-		"spotlight.index": { value: null },
+		"spotlight.replace": { value: null },
 		"app.focus": { value: null },
+		"notifications.register": { value: null },
 		"notifications.show": { value: "id-1" },
 		"services.reply": { value: null },
 		"intents.reply": { value: null },
@@ -195,15 +195,18 @@ test("a continued note brings the app forward, and one with no path opens the no
 test("Remind Me in 10 Minutes shows the note again later", async () => {
 	let native = await start("Call mom");
 	let [note] = await native.store.list();
+	await vi.waitFor(() => expect(callsTo(native, "notifications.register")).toHaveLength(1));
 	sendEvent("notification", {
 		id: "n1",
+		kind: "saved",
+		type: "action",
 		action: "snooze",
-		data: { path: "/", note: String(note?.id), body: "Call mom" },
+		data: JSON.stringify({ note: note?.id, body: "Call mom" }),
 	});
 
 	await vi.waitFor(() =>
 		expect(callsTo(native, "notifications.show").map((call) => call.args)).toEqual([
-			expect.objectContaining({ body: "Call mom", delaySeconds: 600 }),
+			expect.objectContaining({ kind: "saved", body: "Call mom", at: expect.any(String) }),
 		]),
 	);
 });
@@ -211,10 +214,13 @@ test("Remind Me in 10 Minutes shows the note again later", async () => {
 test("Add a Line appends the typed reply to the note the notification named", async () => {
 	let native = await start("Groceries", "Older");
 	let [note] = await native.store.list();
+	await vi.waitFor(() => expect(callsTo(native, "notifications.register")).toHaveLength(1));
 	sendEvent("notification", {
 		id: "n1",
-		action: "add-line",
-		data: { path: "/", note: String(note?.id), body: "Groceries" },
+		kind: "saved",
+		type: "action",
+		action: "addLine",
+		data: JSON.stringify({ note: note?.id, body: "Groceries" }),
 		reply: "milk",
 	});
 
@@ -239,7 +245,7 @@ test("the Add Note shortcut saves its text and answers what it added", async () 
 		expect(callsTo(native, "intents.reply").map((call) => call.args)).toEqual(
 			expect.arrayContaining([
 				{ id: "i1", text: "Added “From Siri”." },
-				{ id: "i2", text: "There was no text to save as a note." },
+				{ id: "i2", error: "There was no text to save as a note." },
 			]),
 		),
 	);

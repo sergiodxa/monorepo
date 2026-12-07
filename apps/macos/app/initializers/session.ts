@@ -1,24 +1,19 @@
 /**
- * The session the router keeps in a signed cookie. The bridge's cookie jar is what
- * carries that cookie between requests, since WebKit stores none for the window's
- * custom scheme.
+ * The session the router keeps in a signed cookie, which WebKit stores for the app's
+ * loopback origin and sends back with every page request, across windows and relaunches.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { KeyValueStorage } from "@sdxc/desktop";
-
 import { createCookie } from "remix/cookie";
 import { session } from "remix/middleware/session";
 import { createCookieSessionStorage } from "remix/session-storage/cookie";
 
-import { sessionSecret } from "~/app/models/session-secret";
-
-/** The session middleware, signing with the secret `storage` holds for this install. */
-export function createSessionMiddleware(storage: KeyValueStorage) {
+/** The session middleware, signing cookies with `secret`. */
+export function createSessionMiddleware(secret: string) {
 	let cookie = createCookie("__session", {
-		secrets: [sessionSecret(storage)],
+		secrets: [secret],
 		sameSite: "lax",
 		httpOnly: true,
 		path: "/",

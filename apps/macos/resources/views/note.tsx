@@ -8,6 +8,7 @@
 
 import type { Handle } from "remix/component";
 
+import { intl } from "@sdxc/i18n/ui";
 import { flexWrap, hstack, vstack } from "@sdxc/u/layout";
 import { m } from "@sdxc/u/size";
 import { overflowWrap, text, whiteSpace } from "@sdxc/u/typography";
@@ -36,6 +37,7 @@ export default function NoteView(handle: Handle<NoteView.Props>) {
 	return () => {
 		let { note, notice } = handle.props;
 		let index = String(note.index);
+		let { t } = intl(handle);
 		return (
 			<div mix={vstack({ gap: 4, align: "stretch" })}>
 				<NoteActivity
@@ -43,7 +45,7 @@ export default function NoteView(handle: Handle<NoteView.Props>) {
 					path={routes.note.href({ index })}
 					body={note.body}
 				/>
-				<Heading size="display">Note {note.index + 1}</Heading>
+				<Heading size="display">{t("note.heading", { number: note.index + 1 })}</Heading>
 				<NoticeCallout notice={notice} />
 				<p mix={[m(0), text("lg"), overflowWrap("anywhere"), whiteSpace("pre-line")]}>
 					{note.body}
@@ -52,28 +54,33 @@ export default function NoteView(handle: Handle<NoteView.Props>) {
 					<form method="post" action={routes.copy.href()}>
 						<input type="hidden" name="index" value={String(note.index)} />
 						<Button type="submit" size="sm">
-							Copy
+							{t("note.copy")}
 						</Button>
 					</form>
 					<form method="post" action={routes.noteShare.href({ index })}>
 						<Button type="submit" size="sm">
-							Share…
+							{t("note.share")}
 						</Button>
 					</form>
 					<form method="post" action={routes.noteRemind.href({ index })}>
 						<Button type="submit" size="sm">
-							Remind Me Tomorrow
+							{t("note.remind")}
+						</Button>
+					</form>
+					<form method="post" action={routes.noteContact.href({ index })}>
+						<Button type="submit" size="sm">
+							{t("note.contact")}
 						</Button>
 					</form>
 					<form method="post" action={routes.noteSpeech.href({ index })} mix={hstack({ gap: 2 })}>
 						<Button type="submit" name="intent" value="read" size="sm">
-							Read Aloud
+							{t("note.read")}
 						</Button>
 						<Button type="submit" name="intent" value="stop" size="sm">
-							Stop
+							{t("note.stop")}
 						</Button>
 					</form>
-					<Link href={routes.home.index.href()}>All notes</Link>
+					<Link href={routes.home.index.href()}>{t("note.all")}</Link>
 				</div>
 			</div>
 		);
