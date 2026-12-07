@@ -220,5 +220,8 @@ test("Settings opens the native Settings window and redirects home", async () =>
 		native.calls
 			.filter((call) => call.module !== "sqlite")
 			.map((call) => `${call.module}.${call.method}`),
-	).toEqual(["settings.open"]);
+	).toEqual(["crashes.setMetadata", "settings.open"]);
+	expect(native.calls.find((call) => call.module === "crashes")?.args).toEqual({
+		values: { route: { method: "POST", path: "/settings", params: {} } },
+	});
 });

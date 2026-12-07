@@ -10,6 +10,7 @@
 import type { Database } from "remix/data-table";
 import type { RouterContext } from "remix/router";
 
+import * as crashes from "@sdxc/desktop/macos/crashes";
 import { lazy } from "@sdxc/lazy-route";
 import { createRouter } from "remix/router";
 
@@ -46,7 +47,12 @@ declare module "remix/router" {
  */
 export function createWebRouter({ secret = createSessionSecret(), database }: WebRouterOptions) {
 	let router = createRouter({
-		middleware: [createSessionMiddleware(secret), i18n(), notes(createNoteStore(database))],
+		middleware: [
+			crashes.trackRoute(),
+			createSessionMiddleware(secret),
+			i18n(),
+			notes(createNoteStore(database)),
+		],
 		defaultHandler,
 	});
 	router.map(
