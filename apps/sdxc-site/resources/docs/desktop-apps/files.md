@@ -182,7 +182,7 @@ import * as quickLook from "@sdxc/desktop/macos/quick-look";
 import * as shell from "@sdxc/desktop/macos/shell";
 
 export async function showExport(path: string): Promise<void> {
-	await quickLook.preview([path]);
+	await quickLook.preview(path);
 }
 
 export async function shareExport(path: string, x: number, y: number) {
@@ -190,8 +190,8 @@ export async function shareExport(path: string, x: number, y: number) {
 }
 ```
 
-`quickLook.preview(paths)` opens the space-bar preview panel, with the arrow keys paging between
-files. `shell.share()` shows the share picker pointing at the given point of the page and answers
+`quickLook.preview(path)` opens the space-bar preview panel; given a list of paths, the arrow keys
+page between files. `shell.share()` shows the share picker pointing at the given point of the page and answers
 the service the user picked, such as `"Messages"`, or `null`. `shell.showInFinder(path)` (or an
 array of paths) reveals files, `openPath` opens one in its default app, `trash` moves it to the
 Trash and answers where it went, and `openExternal(url)` opens a web or mail link in its app,
