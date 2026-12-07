@@ -121,8 +121,8 @@ final class PageContainer: NSView, @preconcurrency NSTextFinderBarContainer, NSM
 }
 
 /// Moves windows from drag regions the page marks. A region is an element with
-/// `data-mac-drag` or the inherited CSS property `--desktop-app-region: drag`;
-/// controls, links, `data-mac-no-drag` and `--desktop-app-region: no-drag` stay clickable.
+/// `data-mac-drag` or the inherited CSS property `--mac-app-region: drag`;
+/// controls, links, `data-mac-no-drag` and `--mac-app-region: no-drag` stay clickable.
 @MainActor
 enum DragRegions {
 	/// The message handler the drag script posts to.
@@ -142,7 +142,7 @@ enum DragRegions {
 			let element = target instanceof Element ? target : target && target.parentElement;
 			if (!element || element.closest(CONTROLS)) return false;
 			if (element.closest('[data-mac-drag]')) return true;
-			return getComputedStyle(element).getPropertyValue('--desktop-app-region').trim() === 'drag';
+			return getComputedStyle(element).getPropertyValue('--mac-app-region').trim() === 'drag';
 		}
 		addEventListener('mousedown', (event) => {
 			if (event.button !== 0 || !region(event.target)) return;

@@ -534,7 +534,7 @@ on("command", async ({ command, source, context }) => {
 
 ## Pattern: A Window With A Hidden Title Bar
 
-`hiddenInset` keeps the traffic lights over the page, and `vibrancy` shows through wherever the page's background is transparent. Mark what moves the window with `data-mac-drag` (or the inherited `--desktop-app-region: drag`); links, buttons, fields and `data-mac-no-drag` stay clickable.
+`hiddenInset` keeps the traffic lights over the page, and `vibrancy` shows through wherever the page's background is transparent. Mark what moves the window with `data-mac-drag` (or the inherited `--mac-app-region: drag`); links, buttons, fields and `data-mac-no-drag` stay clickable.
 
 ```tsx
 <header data-mac-drag>
