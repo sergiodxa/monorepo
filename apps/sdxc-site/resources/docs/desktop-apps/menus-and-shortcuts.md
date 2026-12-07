@@ -78,7 +78,7 @@ menu bar utility.
 ## Handle commands
 
 Every command without `href` arrives through `on("command", …)` with its id and where it came
-from: `menu`, `shortcut`, `dock`, `statusItem`, `context-menu` or `tab-bar`:
+from: `menu`, `shortcut`, `dock`, `status-item`, `context-menu`, `tab-bar` or `settings`:
 
 ```typescript {% title="app/initializers/desktop.ts" %}
 import { on } from "@sdxc/desktop/macos";

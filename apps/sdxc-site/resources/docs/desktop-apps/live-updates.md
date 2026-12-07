@@ -15,7 +15,7 @@ outcomes:
 When a note is added from the menu bar, a Shortcut or another window, every open page should show
 it. The window's server streams like any other: a response body still being written reaches the
 page as it is written, and a page's WebSocket reaches the route matching its URL. Both run through
-the Swift host, with no port open on the Mac.
+the app's loopback server, so `EventSource` and `WebSocket` work in the page as they do on the web.
 
 ```bash
 npm add @sdxc/desktop @sdxc/result remix
@@ -35,7 +35,7 @@ export default route({
 });
 ```
 
-Return a `ReadableStream` body and the bridge sends the head and the bytes ready so far, then each
+Return a `ReadableStream` body and the page receives the head and the bytes ready so far, then each
 later chunk as it is written:
 
 ```typescript {% title="app/services/note-events.ts" %}
@@ -129,8 +129,8 @@ of the subprotocols the page asked for.
 
 > [!NOTE]
 > Return `response` from the route to accept the socket. Any other response, or one with a status
-> of 300 or above, refuses it, and the page sees `error` and a `close` with code 1006. A page's
-> sockets close when the page is left.
+> of 300 or above, refuses the upgrade, and the page sees `error` and a `close` with code 1006. A
+> page's sockets close when the page is left.
 
 ## Choose between them
 

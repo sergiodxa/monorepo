@@ -53,35 +53,41 @@ people:
 | `undeclared`  | The config leaves out the permission or activity type the call needs |
 | `not-found`   | No such window, file, command, setting or record                     |
 | `invalid`     | An argument the module cannot use                                    |
+| `busy`        | The resource is in use, such as a sheet already open on the window   |
+| `aborted`     | The `signal` the caller passed aborted                               |
+| `cancelled`   | The user dismissed a prompt, sheet or panel                          |
 | `failed`      | macOS reported an error of its own                                   |
 
-A module adds its own codes where they help, such as `taken` for a global shortcut another app
-holds or `cancelled` for a dismissed Touch ID prompt; each function's reference names them.
+A module adds its own codes where they help, such as `taken` for a hotkey another app holds; each
+function's reference names them.
+
+Every call that can take a while, such as a panel, a prompt, a recording or a transcription, takes
+`{ signal }`. Pass the request's, `ctx.request.signal`, and leaving the page stops the work, which
+fails with `aborted`.
 
 The same calls work from an island in the window's page, so a button can copy or open a window
 without a round trip through a route.
 
 ## Know what each module reaches
 
-| Module                                          | What it reaches                                                                    |
-| ----------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `app`                                           | Info, folders, quit and relaunch, appearance, login item, recent files, haptics    |
-| `windows`                                       | Opening, tabbing, placing and closing windows; find, print and PDF                 |
-| `menu`, `shortcuts`                             | Enabling and retitling commands, the menu bar item, pop-up menus, global shortcuts |
-| `settings`                                      | The values of the declared settings                                                |
-| `dialogs`, `files`, `shell`                     | Panels and alerts, reading and writing files, Finder, the Trash, sharing           |
-| `quickLook`, `clipboard`                        | Previews, and text, HTML, images and files on the clipboard                        |
-| `notifications`, `dock`                         | Notifications with actions and replies; the badge, bounce and progress             |
-| `sound`, `speech`                               | System sounds; reading text aloud, transcription and dictation                     |
-| `sqlite`, `keychain`, `auth`                    | Databases, secrets, and Touch ID                                                   |
-| `widgets`                                       | The data each declared widget shows                                                |
-| `services`, `intents`                           | The Services menu, Shortcuts and Siri                                              |
-| `activity`, `spotlight`                         | Handoff, and the app's records in Spotlight                                        |
-| `permissions`                                   | Status, prompts and System Settings for protected resources                        |
-| `location`, `contacts`, `calendar`, `bluetooth` | Personal data and nearby devices                                                   |
-| `power`, `screen`, `crashes`                    | Sleep, battery, displays and crash reports                                         |
-| `updates`                                       | Checking for and installing a newer build                                          |
-| `http`                                          | Outbound HTTP with no CORS, a cookie jar of the app's own, and a streaming body    |
+| Module                                          | What it reaches                                                                  |
+| ----------------------------------------------- | -------------------------------------------------------------------------------- |
+| `app`                                           | Info, folders, quit and relaunch, appearance, login item, recent files, haptics  |
+| `windows`                                       | Opening, tabbing, placing and closing windows; find, print and PDF               |
+| `menu`, `hotkeys`                               | Enabling and retitling commands, the menu bar item, pop-up menus, global hotkeys |
+| `settings`                                      | The values of the declared settings                                              |
+| `dialogs`, `files`, `shell`                     | Panels and alerts, reading and writing files, Finder, the Trash, sharing         |
+| `quick-look`, `clipboard`                       | Previews, and text, HTML, images and files on the clipboard                      |
+| `notifications`, `dock`                         | Notifications with actions and replies; the badge, bounce and progress           |
+| `sound`, `speech`                               | System sounds; reading text aloud, transcription and dictation                   |
+| `sqlite`, `keychain`, `auth`                    | Databases, secrets, and Touch ID                                                 |
+| `widgets`                                       | The data each declared widget shows                                              |
+| `services`, `intents`                           | The Services menu, Shortcuts and Siri                                            |
+| `handoff`, `spotlight`                          | Handoff, and the app's records in Spotlight                                      |
+| `permissions`                                   | State, prompts and System Settings for protected resources                       |
+| `location`, `contacts`, `calendar`, `bluetooth` | Personal data and nearby devices                                                 |
+| `power`, `screen`, `crashes`                    | Sleep, battery, displays and crash reports                                       |
+| `updates`                                       | Checking for and installing a newer build                                        |
 
 ## Call outside APIs
 
@@ -99,17 +105,20 @@ let profile = await response.json();
 
 Headers go out as you set them, `Cookie` and `Origin` included, and cookies the API sets stay in a
 jar of the app's own, apart from the pages' cookies, across launches. The body streams at the pace
-your code reads it, an aborted signal cancels the request, and failures reject with a `TypeError`.
-Relative URLs and the app's own origin still reach your router.
+your code reads it, an aborted signal cancels the request, and `AbortSignal.timeout()` sets a
+limit. Failures reject with a `TypeError` whose `cause` is a `NativeError` with code `redirect`,
+`timeout`, `offline`, `tls` or `failed`. Relative URLs and the app's own origin still reach your
+router.
 
-A page keeps the browser's CORS; an island calls `fetch()` from `@sdxc/desktop/macos/http` for the
-same path. To keep WebKit's `fetch()` in the router as well, set `server: { nativeFetch: false }` in
+A page keeps the browser's CORS; it reaches a server without CORS headers through one of the app's
+routes. To keep WebKit's `fetch()` in the router as well, set `server: { nativeFetch: false }` in
 `defineApp`.
 
 ## Listen for events
 
-`on(type, listener)` calls `listener` with every event of that type and returns a function that
-stops it. Start the listeners in the server entry, after `serve()`:
+`on(type, listener, { signal, once })` calls `listener` with every event of that type and returns
+a function that stops it; aborting `signal` stops it too, and `once` stops it after the first
+event. Start the listeners in the server entry, after `serve()`:
 
 ```typescript {% title="app/initializers/desktop.ts" %}
 import { on } from "@sdxc/desktop/macos";
@@ -141,8 +150,9 @@ listenToDesktop();
 ```
 
 Each event's detail is typed by its name: `command`, `setting`, `open-url`, `open-file`, `drop`,
-`continue`, `notification`, `service`, `intent`, `crash`, `appearance`, `activity`, `power`,
-`window`, `screen`, `update`, `download` and `location`. Events that arrive before the server
+`continue`, `notification`, `service`, `intent`, `hotkey`, `crash`, `appearance`, `activity`,
+`power`, `window`, `navigation`, `screen`, `update`, `download`, `contacts:change` and
+`media-command`, among others. Events that arrive before the server
 bundle is ready wait for it, and every listener runs in its own microtask, so one that throws
 leaves the others called.
 
@@ -197,6 +207,6 @@ call fails with `unavailable`, which is how a router test runs code that reaches
 ## Where to go next
 
 - [Menus, commands and shortcuts](/docs/desktop-apps/menus-and-shortcuts) — send `command` events
-  from the menu bar, the Dock, a right-click and a global shortcut.
+  from the menu bar, the Dock, a right-click and a hotkey from any app.
 - [Store data](/docs/desktop-apps/store-data) — keep notes in SQLite and test the real SQL.
 - [`@sdxc/desktop`](/api/desktop) — every module, function and event.

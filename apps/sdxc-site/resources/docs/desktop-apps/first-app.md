@@ -7,15 +7,16 @@ section:
 order: 1
 lastUpdated: 2026-12-06
 outcomes:
-    - "How a router answers a native window's requests through `serve()`, with no TCP port"
+    - "How a router answers a native window's requests through `serve()`"
     - "How to declare the app's name, window and menu with `defineApp`"
     - "How to build, sign, open and live-reload the `.app` with `sdxc-desktop`"
 ---
 
 This guide builds Notes, a Mac app whose window is a Remix router. With
 [`@sdxc/desktop`](/api/desktop), a hidden web view runs your server bundle and the visible window
-loads `app://local/`; a small Swift host hands each request to `router.fetch()`. Cookies, redirects
-and form posts work as they do on a server, and files under `/assets/` come from the app bundle.
+loads pages from a small HTTP server the Swift host runs on `127.0.0.1`, which hands each request
+to `router.fetch()`. Cookies, redirects, form posts and Remix's client navigation work as they do on
+the web, and files under `/assets/` come from the app bundle.
 The rest of this section adds menus, windows, storage and the rest of macOS to the same app.
 
 Building needs macOS 14 or later with the Xcode command line tools (`xcode-select --install`) and
@@ -155,12 +156,14 @@ import { serve } from "@sdxc/desktop";
 
 import { createWebRouter } from "~/app/initializers/router";
 
-serve(createWebRouter(), { storage: localStorage });
+serve(createWebRouter());
 ```
 
-`storage` is where cookies with an expiry are kept. The hidden view's `localStorage` survives a
-quit, so a session cookie does too; without it, every cookie ends with the process. The router
-sees each request as `https://local/…`, and a redirect comes back onto `app://local`.
+The router sees each request with the page's own URL, `http://127.0.0.1:<port>/…`, and its
+cookies. WebKit follows the redirects it answers and keeps the cookies it sets, so a session cookie
+with an expiry survives a quit. The port comes from the bundle identifier, so the origin, and
+everything WebKit keeps for it, stays the same from one launch to the next. Only the app's own
+windows can use the server: every other request, from another app or a website, gets `403`.
 
 > [!WARNING]
 > The server bundle runs in WebKit, so it imports anything that runs in a browser and nothing that
@@ -200,7 +203,7 @@ entry looks it up by:
 ```tsx {% title="resources/components/copy-button.tsx" %}
 import type { EntryComponent } from "remix/component";
 
-import { clipboard } from "@sdxc/desktop/native";
+import * as clipboard from "@sdxc/desktop/macos/clipboard";
 import { isSuccess } from "@sdxc/result";
 import { clientEntry, on } from "remix/component";
 
@@ -225,13 +228,11 @@ export const CopyButton: EntryComponent<CopyButtonProps> = clientEntry(
 );
 ```
 
-WebKit gives a page on a custom scheme no `navigate` event, so Remix's own client navigation never
-starts there. `startNavigation` takes its place: same-app links and forms reload the top frame,
-which updates the document in place and keeps islands hydrated, and Back and Forward restore the
-scroll position. `resolveFrame` makes a form that redirects show the page it landed on:
+The browser entry is a plain Remix one. `run()` hydrates the islands and takes same-app links and
+forms through the Navigation API, so a click or a form post that redirects updates the document in
+place, keeps islands hydrated, and moves Back and Forward without loading a new page:
 
 ```typescript {% title="bootstrap/browser.ts" %}
-import { resolveFrame, startNavigation } from "@sdxc/desktop/client";
 import { run } from "remix/component";
 
 const ISLANDS: Record<string, () => Promise<Record<string, unknown>>> = {
@@ -239,8 +240,7 @@ const ISLANDS: Record<string, () => Promise<Record<string, unknown>>> = {
 		import("~/resources/components/copy-button"),
 };
 
-let runtime = run({
-	resolveFrame,
+run({
 	async loadModule(moduleId, exportName) {
 		let load = ISLANDS[moduleId];
 		if (load === undefined) throw new Error(`Unknown island module: ${moduleId}`);
@@ -250,11 +250,9 @@ let runtime = run({
 		return entry;
 	},
 });
-
-startNavigation(runtime);
 ```
 
-`navigate(href)` from `@sdxc/desktop/client` navigates the same way from code.
+`navigate(href)` from `remix/component` navigates the same way from code.
 
 ## Build and open the app
 

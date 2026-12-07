@@ -8,7 +8,7 @@ order: 12
 lastUpdated: 2026-12-06
 outcomes:
     - "How to declare a permission and the reason macOS shows when it asks"
-    - "How to check, request and send the user to System Settings for each permission"
+    - "How to check, request and send the user to System Settings for each permission, alone or as a feature's set"
     - "What the location, contacts, calendar, speech and Bluetooth modules answer"
 ---
 
@@ -59,12 +59,12 @@ if (video) video.srcObject = stream;
 
 ## Check and request a permission
 
-`permissions.status(kind)` reads where the app stands without asking, and `request(kind)` asks when
-the user has not decided yet. Both answer `granted`, `denied`, `restricted` or `not-determined`.
-After a refusal macOS never asks again, so send the user to the right pane instead:
+`permissions.query(kind)` reads where the app stands without asking, and `request(kind)` asks when
+it is at `prompt`. Both answer `granted`, `denied`, `restricted` or `prompt`. After a refusal macOS
+never asks again, so send the user to the right pane instead:
 
 ```typescript {% title="app/services/permissions.ts" %}
-import { permissions } from "@sdxc/desktop/native";
+import * as permissions from "@sdxc/desktop/macos/permissions";
 import { isSuccess } from "@sdxc/result";
 
 export async function ensure(kind: permissions.PermissionKind): Promise<boolean> {
@@ -78,23 +78,67 @@ export async function ensure(kind: permissions.PermissionKind): Promise<boolean>
 
 The same calls cover `notifications`, `screenRecording`, `accessibility` and `fullDiskAccess`,
 which need no declaration. Full Disk Access is granted only in System Settings, so `request` fails
-with `unsupported` for it and `openSettings` is the way there.
+with `unsupported` for it and `openSettings` is the way there. A kind the config leaves out
+answers `denied` from `query` and fails with `undeclared` from `request`.
+
+## Ask for what a feature needs
+
+A feature often needs several kinds at once. `permissions.define()` declares each as `required` or
+`optional`, and its `query()`, `request()` and `watch()` answer a report with every kind's state,
+whether the feature is `ready` (every required kind granted) and the required kinds still
+`missing`:
+
+```typescript {% title="app/services/recorder.ts" %}
+import * as permissions from "@sdxc/desktop/macos/permissions";
+import { isFailure, isSuccess } from "@sdxc/result";
+
+const RECORDER = permissions.define({
+	microphone: "required",
+	screenRecording: "optional",
+});
+
+export async function canRecord(): Promise<boolean> {
+	let report = await RECORDER.request();
+	return isSuccess(report) && report.data.ready;
+}
+
+export async function followOnboarding(
+	signal: AbortSignal,
+	render: (missing: string[]) => void,
+) {
+	let watched = await RECORDER.watch({ signal });
+	if (isFailure(watched)) return;
+	for await (let report of watched.data) render(report.missing);
+}
+```
+
+`request()` asks for each kind still at `prompt`, one prompt at a time. Screen recording and
+accessibility answer before the user decides in System Settings, so `watch()` reports the grant: it
+reads the states again whenever the app becomes active, which is when the user comes back from
+System Settings, and ends when its `signal` aborts. `permissions.watch(kind, { signal })` follows a
+single kind the same way.
 
 ## Read personal data
 
 Each module asks on its first call and fails with `denied` once refused:
 
 ```typescript {% title="app/services/note-context.ts" %}
-import { calendar, contacts, location } from "@sdxc/desktop/native";
+import * as calendar from "@sdxc/desktop/macos/calendar";
+import * as contacts from "@sdxc/desktop/macos/contacts";
+import * as location from "@sdxc/desktop/macos/location";
 import { isSuccess } from "@sdxc/result";
 
-export async function whereAmI(): Promise<string | null> {
-	let here = await location.current({ accuracy: "medium", timeout: 10_000 });
+export async function whereAmI(signal: AbortSignal): Promise<string | null> {
+	let here = await location.current({
+		accuracy: "medium",
+		timeout: 10_000,
+		signal,
+	});
 	return isSuccess(here) ? `${here.data.latitude},${here.data.longitude}` : null;
 }
 
 export async function mention(query: string) {
-	let found = await contacts.search(query, { limit: 5 });
+	let found = await contacts.search(query, { limit: 5, fields: ["name"] });
 	return isSuccess(found) ? found.data.map((contact) => contact.name) : [];
 }
 
@@ -103,16 +147,18 @@ export async function remindTomorrow(title: string) {
 }
 ```
 
-| Module      | Answers                                                                                  |
-| ----------- | ---------------------------------------------------------------------------------------- |
-| `location`  | `current()` once, or `watch({ signal })` as an async iterable of positions               |
-| `contacts`  | `search(query)` by name, or by email when it holds an `@`, and `get(id)`                 |
-| `calendar`  | `calendars()`, `events({ from, to })`, `addEvent()`, `reminders()`, `addReminder()`      |
-| `speech`    | `say(text, { signal })`, settling when spoken through; `pause()`, `resume()`, `voices()` |
-| `bluetooth` | The radio's `state()`, and `scan({ seconds })` for nearby Bluetooth LE devices           |
+| Module      | Answers                                                                                                     |
+| ----------- | ----------------------------------------------------------------------------------------------------------- |
+| `location`  | `current()` once, or `watch({ signal })` as an async iterable of positions                                  |
+| `contacts`  | `list()`, `search(query, { by })` by name, email or phone, `get(id)`, and `select()` from the system picker |
+| `calendar`  | `calendars()`, `events({ from, to })`, `addEvent()`, `reminders()`, `addReminder()`                         |
+| `speech`    | `say(text, { signal })`, settling when spoken through; `pause()`, `resume()`, `voices()`                    |
+| `bluetooth` | The radio's `state()`, and `scan({ seconds })` for nearby Bluetooth LE devices                              |
 
 Dates go to `calendar` as a `Date` or an ISO 8601 string and come back as ISO 8601 strings, and a
-contact or event arrives as plain JSON a page can render. `speech.say()` reads aloud with the
+contact or event arrives as plain JSON a page can render. A contacts call with `fields` reads only
+the fields it names, and `on("contacts:change", …)` tells the server when the user's contacts
+changed, so a cached list can be read again. `speech.say()` reads aloud with the
 system voices and needs no permission; aborting its `signal` cuts the reading off, and a `speech`
 event names each word as it is read, so a page can highlight along.
 
@@ -121,8 +167,8 @@ a fix macOS already holds that is at most that many milliseconds old, and with `
 held fix is the only answer it gives, failing with `timeout` at once when there is none.
 
 > [!NOTE]
-> Location fails with `disabled` while Location Services is off for the whole Mac, and with
-> `timeout` when no fix arrives in time. Tell the user which one happened on the page, since only
+> Location fails with `disabled` while Location Services is off for the whole Mac, with
+> `timeout` when no fix arrives in time, and with `aborted` when its `signal` aborts. Tell the user which one happened on the page, since only
 > they can turn Location Services on or move somewhere with a signal.
 
 ## Dictate a note

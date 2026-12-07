@@ -109,8 +109,8 @@ import * as music from "@sdxc/desktop/macos/music";
 import * as shazam from "@sdxc/desktop/macos/shazam";
 import { isFailure, isSuccess } from "@sdxc/result";
 
-export async function songNote(): Promise<string | null> {
-	let heard = await shazam.recognize({ seconds: 10 });
+export async function songNote(signal: AbortSignal): Promise<string | null> {
+	let heard = await shazam.recognize({ seconds: 10, signal });
 	if (isFailure(heard) || heard.data === null) return null;
 	let { title, artist, appleMusicID } = heard.data;
 	let access = await music.authorize();
@@ -128,26 +128,31 @@ which `music.subscription()` reports.
 
 ## Show the weather with its attribution
 
-`weather.current()` answers the conditions at a coordinate in metric units, and `weather.forecast()`
-answers up to ten days, or hours with `hours`:
+`weather.current()` answers the conditions and alerts at a coordinate, and
+`weather.forecast({ by: "day", in: "5 days" })` answers one entry per day, hour or minute of a
+window (up to ten days by day, 240 hours by hour, one hour by minute). Both measure in the Mac's
+units unless you pass `units: "metric"` or `"imperial"`, and take a `signal`:
 
 ```typescript {% title="app/services/weather-tag.ts" %}
 import * as location from "@sdxc/desktop/macos/location";
 import * as weather from "@sdxc/desktop/macos/weather";
 import { isFailure } from "@sdxc/result";
 
-export async function weatherTag(): Promise<string | null> {
-	let here = await location.current();
+export async function weatherTag(signal: AbortSignal): Promise<string | null> {
+	let here = await location.current({ signal });
 	if (isFailure(here)) return null;
-	let now = await weather.current(here.data);
+	let { latitude, longitude } = here.data;
+	let now = await weather.current({ latitude, longitude, signal });
 	if (isFailure(now)) return null;
-	return `${Math.round(now.data.temperature)}°C, ${now.data.description}`;
+	let unit = now.data.units === "metric" ? "C" : "F";
+	return `${Math.round(now.data.temperature)}°${unit}, ${now.data.description}`;
 }
 ```
 
 Apple requires an app showing WeatherKit data to show the Apple Weather mark linked to its legal
 page. Every answer carries `attribution`: render `combinedMarkLightURL` (or `combinedMarkDarkURL` on a
-dark background) as a link to `legalPageURL` wherever the data appears.
+dark background) as a link to `legalPageURL` wherever the data appears; `weather.attribution()`
+answers the same object on its own.
 
 ## Add your own Swift module
 
@@ -220,7 +225,9 @@ test("a recognized song becomes a note", async () => {
 		"music.authorize": { value: "denied" },
 	});
 
-	expect(await songNote()).toBe("Clair de Lune by Debussy");
+	expect(await songNote(new AbortController().signal)).toBe(
+		"Clair de Lune by Debussy",
+	);
 	native.restore();
 });
 ```

@@ -87,7 +87,7 @@ downloads the zip, verifies its SHA-256 and its code signature, swaps the app in
 relaunches into it:
 
 ```typescript {% title="app/services/updates.ts" %}
-import { updates } from "@sdxc/desktop/native";
+import * as updates from "@sdxc/desktop/macos/updates";
 import { isFailure } from "@sdxc/result";
 
 export async function newerVersion(): Promise<string | null> {
@@ -125,17 +125,24 @@ it for TestFlight and App Review, reading the API key from
 `~/.appstoreconnect/private_keys/AuthKey_<id>.p8`; `--apple-id` with `--password-env` or
 `--keychain-item` works too.
 
+The profile must grant everything the config asks for: the App ID services behind `capabilities`,
+and Keychain Sharing for each of `keychainGroups`, the access groups the app shares keychain items
+through, which `build` signs as `<team>.<name>`.
+
 > [!NOTE]
 > In the sandbox the app reaches the network, the files the user picks or drops, `~/Downloads`
-> and the permissions it declares. Its data folder, and with it the SQLite databases and `~` in
-> `files` paths, moves to `~/Library/Containers/<identifier>/Data`. Set `sandbox: true` in the
-> config to try a direct build under the same rules.
+> and the permissions it declares, and it may listen on the loopback port its pages load from. Its
+> data folder, and with it the SQLite databases, the pages' cookies and `~` in `files` paths, moves
+> to `~/Library/Containers/<identifier>/Data`. Set `sandbox: true` in the config to try a direct
+> build under the same rules.
 
 ## Smoke-test the build
 
-`DESKTOP_SMOKE` runs a script in the window after every page load and saves a PNG of each page, so
-CI can check the real app end to end. The script defines `globalThis.__desktopSmoke`, called with
-the load's number; `"done"` quits with status 0, and a string starting with `"fail"` quits with 1:
+`DESKTOP_SMOKE` runs a script in the window after every document load and saves a PNG of each page,
+so CI can check the real app end to end. Remix's client navigation loads no document, so a script
+that clicks through the app runs once. It defines `globalThis.__desktopSmoke`, called with the
+load's number; a string starting with `"fail"` quits with status 1, and `"done"` quits with 0 once
+the host has also checked that the loopback server refuses requests from outside the app's windows:
 
 ```javascript {% title="app/test/smoke.js" %}
 globalThis.__desktopSmoke = async (load) => {

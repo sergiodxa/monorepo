@@ -7,10 +7,9 @@ section:
 order: 5
 lastUpdated: 2026-12-06
 outcomes:
-    - "How to open, list and arrange windows and tabs through the handle each one answers"
-    - "How to hide the title bar and mark the parts of a page that move the window"
+    - "How to open, arrange and restore windows and tabs, and hide a title bar with drag regions"
     - "How to give a window sidebar or toolbar sections, path rules and sheets that answer a value"
-    - "How to restore windows after a quit, and find, print or export a page as PDF"
+    - "How to find, print or export a page as PDF through a window's handle"
 ---
 
 Every window shows a path of your router, so a note in its own window is a route like any other.
@@ -43,7 +42,8 @@ export function openNote(id: number, options: { tab?: boolean } = {}) {
 window the user is working in. `list()` answers every open window, and `win.info()` reads one's
 title, path and state. `focus`, `close`, `center`, `navigate`, `reload`, `setTitle`,
 `setMinimized`, `setFullScreen` and `setAlwaysOnTop` do what their names say, and `bounds()` and
-`setBounds()` read and change the frame in the same top-left screen space as the `screen` module.
+`setBounds()` read and change the frame as a `Rect` in the same top-left screen space as the
+`screen` module, so a display's `visibleFrame` passes straight to `setBounds()`.
 
 A handle's `id` is an opaque string, so a route or a session can carry it, and `windows.get(id)`
 turns it back into a handle. Once the window closes, every call on its handle fails with
@@ -192,7 +192,7 @@ code, `win.find(text)` selects the next match and scrolls to it, answering wheth
 calling again with the same text moves to the following match.
 
 `win.print()` shows the print panel as a sheet and answers whether the page printed.
-`win.printToPDF()` answers the page's PDF bytes, which `files.write` saves as base64:
+`win.printToPDF()` answers the page's PDF bytes, which `files.write` saves:
 
 ```typescript {% title="app/services/export.ts" %}
 import * as dialogs from "@sdxc/desktop/macos/dialogs";
@@ -203,14 +203,9 @@ import { isFailure } from "@sdxc/result";
 export async function exportPDF(win: windows.AppWindow): Promise<string | null> {
 	let pdf = await win.printToPDF({ landscape: false });
 	if (isFailure(pdf)) return null;
-	let path = await dialogs.saveFile({
-		defaultName: "Notes.pdf",
-		extensions: ["pdf"],
-	});
+	let path = await dialogs.save({ suggestedName: "Notes.pdf", types: ["pdf"] });
 	if (isFailure(path) || path.data === null) return null;
-	let binary = "";
-	for (let byte of pdf.data) binary += String.fromCharCode(byte);
-	let written = await files.write(path.data, btoa(binary));
+	let written = await files.write(path.data, pdf.data);
 	return isFailure(written) ? null : path.data;
 }
 ```

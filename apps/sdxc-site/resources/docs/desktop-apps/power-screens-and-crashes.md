@@ -22,29 +22,35 @@ npm add @sdxc/desktop @sdxc/result
 
 ## Keep the Mac awake
 
-`power.preventSleep(kind, reason)` holds the Mac awake until `allowSleep(id)` or the app quits.
+`power.keepAwake(kind, work, { reason })` holds the Mac awake while `work` runs and answers what
+it resolves to; pass `{ reason, signal }` without a callback to hold it until the signal aborts.
 `display` keeps the screen on, and `system` lets it dim while the Mac keeps working:
 
 ```typescript {% title="app/services/export.ts" %}
-import * as power from "@sdxc/desktop/macos/power";
-import { isSuccess } from "@sdxc/result";
+import type { NativeError } from "@sdxc/desktop/macos";
+import type { Result } from "@sdxc/result";
 
-export async function whileAwake<Value>(work: () => Promise<Value>): Promise<Value> {
-	let held = await power.preventSleep("system", "Exporting notes");
-	let value = await work();
-	if (isSuccess(held)) await power.allowSleep(held.data);
-	return value;
+import * as power from "@sdxc/desktop/macos/power";
+
+export async function whileAwake<Value>(
+	work: (signal: AbortSignal) => Promise<Value>,
+	signal: AbortSignal,
+): Promise<Result<Value, NativeError>> {
+	return power.keepAwake("system", work, { reason: "Exporting notes", signal });
 }
 ```
 
-The reason shows in Activity Monitor and `pmset -g assertions`, so name the work. `power.state()`
-answers whether the Mac runs on battery, the charge level, the thermal state, Low Power Mode, the
+`work` receives a signal that aborts with the one you pass, which also ends the hold early. The
+reason shows in Activity Monitor and `pmset -g assertions`, so name the work. `power.state()`
+answers the power `source` (`ac`, `battery` or `ups`), the `battery` with its `level`, `charging`
+and `minutesRemaining` (or `null` on a Mac without one), the thermal state, Low Power Mode, the
 seconds since the last input and whether the screen is locked.
 
 ## React to sleep, lock and battery
 
 A `power` event arrives as the Mac sleeps or wakes, locks or unlocks its screen, switches between
-battery and a power adapter, or changes thermal pressure:
+battery, a power adapter and a UPS, changes thermal pressure, or turns Low Power Mode on or off
+(`low-power`, with `lowPowerMode`):
 
 ```typescript {% title="app/initializers/desktop.ts" %}
 import { on } from "@sdxc/desktop/macos";
@@ -56,6 +62,7 @@ export function listenToDesktop(): () => void {
 		if (event.state === "sleep" || event.state === "lock") pauseSync();
 		if (event.state === "wake" || event.state === "unlock") resumeSync();
 		if (event.state === "thermal" && event.thermal === "critical") pauseSync();
+		if (event.state === "low-power" && event.lowPowerMode) pauseSync();
 	});
 }
 ```
@@ -65,10 +72,11 @@ becoming active or going to the background.
 
 ## Place windows on a display
 
-`screen.displays()` answers every connected display, the primary one first, with its frame, the
-visible frame without the menu bar and Dock, its scale and refresh rate. Coordinates are points from
-the primary display's top-left corner, y growing downward, the same space a window's `setBounds`
-takes:
+`screen.displays()` answers every connected display with its frame, the visible frame without the
+menu bar and Dock, its scale and refresh rate, and whether it is `primary` (holds the menu bar),
+`main` (holds the key window) or `internal` (built in). `id` is the display's UUID, safe to store.
+Coordinates are points from the primary display's top-left corner, y growing downward, the same
+`Rect` a window's `setBounds` takes:
 
 ```typescript {% title="app/services/placement.ts" %}
 import type * as windows from "@sdxc/desktop/macos/windows";
@@ -79,13 +87,19 @@ import { isFailure } from "@sdxc/result";
 export async function fillSecondDisplay(win: windows.AppWindow): Promise<void> {
 	let displays = await screen.displays();
 	if (isFailure(displays)) return;
-	let target = displays.data.at(1) ?? displays.data.at(0);
+	let target =
+		displays.data.find((display) => !display.primary) ?? displays.data.at(0);
 	if (target !== undefined) await win.setBounds(target.visibleFrame);
 }
 ```
 
 A `screen` event carries the new list whenever a display is connected, removed, rearranged or
 changes resolution, and `screen.cursor()` answers where the pointer is.
+
+`screen.displayAt(point)` answers the display under a point, such as `screen.cursor()`'s, or
+`null`. `screen.capture({ display, rect, signal })` answers a PNG `Uint8Array` of a display or part
+of it, and needs the Screen Recording permission: ask with
+`permissions.request("screenRecording")` first, or it fails with `denied`.
 
 ## Collect crash reports
 

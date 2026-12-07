@@ -218,9 +218,27 @@ export async function finishMemo(
 }
 ```
 
-Pass `levels: true` to `record()` for an `audio` event with the input level four times a second,
-enough for a meter. For a model of your own, `ml.predict(modelPath, inputs)` runs a Core ML model,
-compiling an `.mlmodel` or `.mlpackage` the first time.
+`pause()` and `resume()` hold and continue the same file, `maxDuration: "2 minutes"` ends it on
+its own, and aborting the `signal` passed to `record()` discards it. Pass `levels: true` to
+`record()` for an `audio` event with the input level four times a second, enough for a meter.
+
+For a model of your own, `ml.load(path)` loads a Core ML model, compiling an `.mlmodel` or
+`.mlpackage` once per launch, and its `predict(inputs)` runs it; a relative path names a file in
+the app's `--public` folder. A multi-array output arrives as `{ shape, data: Float32Array }`, and
+`await using` closes the model when the scope ends:
+
+```typescript {% title="app/services/classify-note.ts" %}
+import * as ml from "@sdxc/desktop/macos/ml";
+import { isFailure } from "@sdxc/result";
+
+export async function classifyNote(text: string): Promise<string | null> {
+	let loaded = await ml.load("models/NoteClassifier.mlmodelc");
+	if (isFailure(loaded)) return null;
+	await using model = loaded.data;
+	let prediction = await model.predict<{ label: string }>({ text });
+	return isFailure(prediction) ? null : prediction.data.label;
+}
+```
 
 ## Test the calls
 

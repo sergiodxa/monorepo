@@ -53,78 +53,135 @@ export function listenToDesktop(): () => void {
 
 ## Add a Services menu entry
 
-`services` adds entries to the Services menu of every app, run on that app's selection. With
-`returnTypes`, the server's reply replaces the selection:
+Services add entries to the Services menu of every app, run on that app's selection. Declare them
+as a catalog with `services.define()` and pass it to the config. With `returnTypes`, the handler's
+answer replaces the selection:
 
-```typescript {% title="config/app.ts" %}
-services: {
-	"save-as-note": { label: "New Note From Selection", sendTypes: ["text"] },
-	"title-case": { label: "Title Case", sendTypes: ["text"], returnTypes: ["text"] },
-},
+```typescript {% title="app/service-menu/index.ts" %}
+import * as services from "@sdxc/desktop/macos/services";
+
+export default services.define({
+	saveAsNote: { label: "New Note From Selection", sendTypes: ["text"] },
+	titleCase: { label: "Title Case", sendTypes: ["text"], returnTypes: ["text"] },
+});
 ```
 
-`services.handle(name, handler)` runs the handler for each run and replies with what it returns;
-a thrown error becomes the error the other app shows:
+```typescript {% title="config/app.ts" %}
+import serviceset from "~/app/service-menu";
+
+services: serviceset,
+```
+
+`services.createService()` binds a handler to one entry. It receives the `selection`, holding only
+the fields `sendTypes` asked for (`text`, `urls` or `files`), and a `signal` that aborts when macOS
+stops waiting. A handler answers the replacement text, or a failed `Result` that becomes the error
+the other app shows:
+
+```typescript {% title="app/service-menu/title-case.ts" %}
+import * as services from "@sdxc/desktop/macos/services";
+
+import serviceset from "~/app/service-menu";
+
+export default services.createService(serviceset.titleCase, ({ selection }) =>
+	selection.text.replace(/\b\w/g, (letter) => letter.toUpperCase()),
+);
+```
+
+```typescript {% title="app/service-menu/save-as-note.ts" %}
+import * as services from "@sdxc/desktop/macos/services";
+
+import { addNote } from "~/app/models/notes";
+import serviceset from "~/app/service-menu";
+
+export default services.createService(
+	serviceset.saveAsNote,
+	async ({ selection }) => {
+		await addNote(selection.text);
+	},
+);
+```
+
+The runner maps every entry to its handler, and `listen({ signal })` answers runs until the signal
+aborts:
 
 ```typescript {% title="app/initializers/services.ts" %}
 import * as services from "@sdxc/desktop/macos/services";
 
-import { addNote } from "~/app/models/notes";
+import serviceset from "~/app/service-menu";
+import saveAsNote from "~/app/service-menu/save-as-note";
+import titleCase from "~/app/service-menu/title-case";
 
-export function listenToServices(): () => void {
-	let stops = [
-		services.handle("save-as-note", async ({ text }) => {
-			await addNote(text ?? "");
-		}),
-		services.handle("title-case", ({ text }) =>
-			(text ?? "").replace(/\b\w/g, (letter) => letter.toUpperCase()),
-		),
-	];
-	return () => {
-		for (let stop of stops) stop();
-	};
-}
+export const serviceRunner = services
+	.createServices(serviceset)
+	.map(serviceset.saveAsNote, saveAsNote)
+	.map(serviceset.titleCase, titleCase);
 ```
 
-A run carries `text`, `url` or `files`, by what `sendTypes` asked for, and waits up to 25 seconds
-for the reply. macOS reads services from installed apps, so an entry shows once the app is in
-`/Applications` or has run, and the user may need to turn it on in **System Settings › Keyboard ›
-Keyboard Shortcuts › Services**.
+```typescript {% title="app/initializers/desktop.ts" %}
+serviceRunner.listen({ signal });
+```
+
+A run waits up to 25 seconds for its answer. `createServices(catalog, { middleware })` runs
+middleware before every handler, so a handler reads what it publishes with `get`. macOS reads
+services from installed apps, so an entry shows once the app is in `/Applications` or has run, and
+the user may need to turn it on in **System Settings › Keyboard › Keyboard Shortcuts › Services**.
 
 ## Offer actions to Shortcuts and Siri
 
-`intents` declares App Intents. Each becomes an action in Shortcuts, with the parameters it asks
-for, and an intent with `phrases` also becomes an App Shortcut in Spotlight and Siri:
+Intents become actions in Shortcuts, with the parameters each asks for, and an intent with
+`phrases` also becomes an App Shortcut in Spotlight and Siri. They are a catalog too:
 
-```typescript {% title="config/app.ts" %}
-intents: {
-	"add-note": {
+```typescript {% title="app/intents/index.ts" %}
+import * as intents from "@sdxc/desktop/macos/intents";
+
+export default intents.define({
+	addNote: {
 		title: "Add Note",
 		description: "Saves the text as the newest note.",
 		parameters: { text: { title: "Text", type: "string" } },
 		phrases: ["Add a note in {app}"],
 		symbol: "note.text.badge.plus",
 	},
-},
+});
+```
+
+```typescript {% title="config/app.ts" %}
+import intentset from "~/app/intents";
+
+intents: intentset,
+```
+
+```typescript {% title="app/intents/add-note.ts" %}
+import * as intents from "@sdxc/desktop/macos/intents";
+import { failure } from "@sdxc/result";
+
+import intentset from "~/app/intents";
+import { addNote } from "~/app/models/notes";
+
+export default intents.createIntent(intentset.addNote, async ({ params }) => {
+	if (params.text.trim() === "") return failure(new Error("The note is empty."));
+	await addNote(params.text);
+	return "Added the note.";
+});
 ```
 
 ```typescript {% title="app/initializers/intents.ts" %}
 import * as intents from "@sdxc/desktop/macos/intents";
 
-import { addNote } from "~/app/models/notes";
+import intentset from "~/app/intents";
+import addNote from "~/app/intents/add-note";
 
-export function listenToIntents(): () => void {
-	return intents.handle("add-note", async ({ text }) => {
-		await addNote(String(text ?? ""));
-		return "Added the note.";
-	});
-}
+export const intentRunner = intents
+	.createIntents(intentset)
+	.map(intentset.addNote, addNote);
 ```
 
-The returned text is what Siri says and Shortcuts passes to the next action. Parameter types are
-`string`, `number`, `integer`, `boolean` and `date`, which arrives as an ISO 8601 string; an
-`optional` parameter is `null` when left empty. Each phrase names the app as `{app}`, an app has
-ten App Shortcuts at most, and `opensApp: true` brings the app forward when the intent runs.
+Call `intentRunner.listen({ signal })` beside the services runner. The returned text is what Siri
+says and Shortcuts passes to the next action, and a failed `Result` is the error Shortcuts shows.
+Parameter types are `string`, `number`, `integer`, `boolean` and `date`, which arrives as an ISO
+8601 string; an `optional` parameter is `null` when left empty. Each phrase names the app as
+`{app}`, an app has ten App Shortcuts at most, and `opensApp: true` brings the app forward when the
+intent runs. Aborting `listen`'s signal also aborts the runs in flight through their `signal`.
 
 > [!NOTE]
 > The build extracts the metadata Shortcuts reads with Xcode's own tools, so an app with `intents`
@@ -133,84 +190,79 @@ ten App Shortcuts at most, and `opensApp: true` brings the app forward when the 
 
 ## Continue a page with Handoff and Spotlight
 
-`activity.set(win.id, activity)` advertises what a window shows: Handoff offers it to the user's
-other devices, and with `searchable: true` Spotlight suggests it. Its `type` must be one of the
-config's `activities`:
+`handoff.createActivity({ type, search })` describes an activity type once; its `type` must be one
+of the config's `activities`. Its `set({ title, path }, { signal })` advertises what the calling
+page's window shows: Handoff offers it to the user's other devices, and with `search: true`
+Spotlight suggests it. Pass `window` to name another window:
 
 ```typescript {% title="config/app.ts" %}
 activities: ["com.example.notes.note"],
 ```
 
 ```typescript {% title="app/services/handoff.ts" %}
-import type { AppWindow } from "@sdxc/desktop/macos/windows";
-
-import * as activity from "@sdxc/desktop/macos/activity";
+import * as handoff from "@sdxc/desktop/macos/handoff";
 import * as spotlight from "@sdxc/desktop/macos/spotlight";
 
+const NOTES = handoff.createActivity({
+	type: "com.example.notes.note",
+	search: true,
+});
+
+const SEARCH = spotlight.createIndex({ domain: "notes" });
+
 export async function advertiseNote(
-	win: AppWindow,
 	note: { id: number; title: string },
+	signal: AbortSignal,
 ) {
-	await activity.set(win.id, {
-		type: "com.example.notes.note",
-		title: note.title,
-		path: `/notes/${note.id}`,
-		searchable: true,
-	});
+	await NOTES.set({ title: note.title, path: `/notes/${note.id}` }, { signal });
 }
 
 export async function indexNotes(
 	notes: { id: number; title: string; body: string }[],
 ) {
-	await spotlight.removeAll("notes");
-	await spotlight.index(
+	await SEARCH.replace(
 		notes.map((note) => ({
 			id: `note-${note.id}`,
 			title: note.title,
 			description: note.body,
 			path: `/notes/${note.id}`,
-			domain: "notes",
 		})),
 	);
 }
 ```
 
-`spotlight.index()` adds records to system search, replacing those with the same ids, and they
-stay indexed across launches until `remove(ids)` or `removeAll(domain)`. Continuing an activity or
-opening a Spotlight result opens its `path` in the active window, then sends a `continue` event
-with `source: "activity"` or `"spotlight"`. `activity.clear(win.id)` stops advertising a window.
+The activity ends when its `signal` aborts, such as the request's or an island's, or with
+`NOTES.clear()`. `spotlight.createIndex({ domain })` answers one domain's index: `set()` adds
+records, replacing those with the same ids, `replace()` swaps the whole domain in one batch, and
+`delete(ids)` and `clear()` remove them. Items stay indexed across launches until removed, or for
+`expiresIn` when given. Continuing an activity or opening a Spotlight result opens its `path` in
+the active window, then sends a `continue` event with `source: "activity"` or `"spotlight"`.
 
-## Test a service
+## Test a service and an intent
 
-`sendEvent` runs a service as another app would, and the reply is a call to read back. An intent
-tests the same way, with an `intent` event and an `intents.reply` call:
+`invoke()` runs a handler the way the Services menu or Shortcuts would, and answers its outcome:
 
 ```typescript {% title="app/initializers/services.test.ts" %}
-import { sendEvent, stubNative } from "@sdxc/desktop/test";
-import { expect, test, vi } from "vitest";
+import { isSuccess } from "@sdxc/result";
+import { expect, test } from "vitest";
 
-import { listenToServices } from "~/app/initializers/services";
+import { intentRunner } from "~/app/initializers/intents";
+import { serviceRunner } from "~/app/initializers/services";
+import intentset from "~/app/intents";
+import serviceset from "~/app/service-menu";
 
 test("Title Case replaces the selection", async () => {
-	let native = stubNative({ "services.reply": {} });
-	let stop = listenToServices();
-
-	sendEvent("service", {
-		id: "run-1",
-		service: "title-case",
-		returns: true,
+	let outcome = await serviceRunner.invoke(serviceset.titleCase, {
 		text: "buy milk",
 	});
 
-	await vi.waitFor(() =>
-		expect(native.calls.at(-1)).toEqual({
-			module: "services",
-			method: "reply",
-			args: { id: "run-1", text: "Buy Milk" },
-		}),
-	);
-	stop();
-	native.restore();
+	expect(isSuccess(outcome) && outcome.data).toBe("Buy Milk");
+});
+
+test("Add Note refuses an empty note", async () => {
+	let outcome = await intentRunner.invoke(intentset.addNote, { text: " " });
+
+	expect(isSuccess(outcome)).toBe(false);
 });
 ```
 
