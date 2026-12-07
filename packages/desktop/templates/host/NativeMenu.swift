@@ -1,7 +1,7 @@
 /**
- * The `menu` module: enables, checks and retitles a declared command's items in every
- * menu that shows it, changes the menu bar item, and pops up context menus over a page.
- * A command, context menu or window that does not exist is `not-found`.
+ * The `menu` module: changes a declared command's items in every menu that shows it
+ * (enabled, checked, title, menu bar shortcut), changes the menu bar item, and pops up
+ * context menus over a page. A command, context menu or window that does not exist is `not-found`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -14,44 +14,33 @@ final class MenuModule: NativeModule {
 
 	func call(_ method: String, _ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
 		switch method {
-		case "setCommandEnabled":
-			guard let enabled = args.bool("enabled") else { return reply(.invalid("enabled must be a boolean.")) }
-			reply(withCommand(args) { id, _ in
-				if enabled { Menus.disabledCommands.remove(id) } else { Menus.disabledCommands.insert(id) }
-			})
-		case "setCommandChecked":
-			guard let checked = args.bool("checked") else { return reply(.invalid("checked must be a boolean.")) }
-			reply(withCommand(args) { _, items in
-				items.forEach { $0.state = checked ? .on : .off }
-			})
-		case "setCommandLabel":
-			guard let label = args.string("label"), !label.isEmpty else {
-				return reply(.invalid("label must be a non-empty string."))
+		case "update":
+			guard let commands = args["commands"] as? [String: Any] else {
+				return reply(.invalid("commands must map command ids to changes."))
 			}
-			reply(withCommand(args) { _, items in
-				items.forEach { $0.title = label }
-			})
-		case "setStatusTitle":
-			guard let button = Menus.statusItem?.button else { return reply(missingStatusItem()) }
-			guard args["title"] is String || args["title"] is NSNull || args["title"] == nil else {
-				return reply(.invalid("title must be a string or null."))
+			var changes: [(String, CommandChange)] = []
+			for (id, raw) in commands {
+				switch CommandChange.read(id, raw) {
+				case .success(let change): changes.append((id, change))
+				case .failure(let error): return reply(error.reply)
+				}
 			}
-			button.title = args.string("title") ?? ""
+			for (id, change) in changes { change.apply(to: id) }
 			reply(.done)
-		case "setStatusSymbol":
-			guard Menus.statusItem != nil else { return reply(missingStatusItem()) }
-			guard args["symbol"] is String || args["symbol"] is NSNull || args["symbol"] == nil else {
-				return reply(.invalid("symbol must be a string or null."))
-			}
-			let symbol = args.string("symbol")
-			guard Menus.setStatusSymbol(symbol) else {
-				return reply(.invalid("SF Symbols has no symbol named \(symbol ?? "")."))
-			}
-			reply(.done)
-		case "setStatusVisible":
+		case "updateStatusItem":
 			guard let item = Menus.statusItem else { return reply(missingStatusItem()) }
-			guard let visible = args.bool("visible") else { return reply(.invalid("visible must be a boolean.")) }
-			item.isVisible = visible
+			for key in ["title", "symbol"] where !(args[key] == nil || args[key] is String || args[key] is NSNull) {
+				return reply(.invalid("\(key) must be a string or null."))
+			}
+			if args["visible"] != nil, args.bool("visible") == nil {
+				return reply(.invalid("visible must be a boolean."))
+			}
+			if let symbol = args.string("symbol"), NSImage(systemSymbolName: symbol, accessibilityDescription: nil) == nil {
+				return reply(.invalid("SF Symbols has no symbol named \(symbol)."))
+			}
+			if args["title"] != nil { item.button?.title = args.string("title") ?? "" }
+			if args["symbol"] != nil { Menus.setStatusSymbol(args.string("symbol")) }
+			if let visible = args.bool("visible") { item.isVisible = visible }
 			reply(.done)
 		case "showContext":
 			guard let menuName = args.string("name") else { return reply(.invalid("name must be a string.")) }
@@ -98,6 +87,9 @@ final class MenuModule: NativeModule {
 		let webView = (caller?.owner === page ? caller?.webView : nil) ?? page.webView
 		let menu = Menus.transient(items, source: source, context: context, path: path)
 		ContextMenu.popUp(menu, x: x, y: y, in: webView) { chosen in
+			if source == .popup, let chosen, let href = appConfig?.commands?[chosen]?.href {
+				Host.shared.navigate(href)
+			}
 			reply(.value(["command": chosen.map { $0 as Any } ?? NSNull()]))
 		}
 	}
@@ -106,18 +98,70 @@ final class MenuModule: NativeModule {
 		.error(code: "not-found", message: "The app declares no context menu \(name).")
 	}
 
-	/// Runs `change` on the items of the command `args` names, after checking the
-	/// config declares it. A declared command shown in no menu still answers done.
-	private func withCommand(_ args: NativeArgs, _ change: (String, [NSMenuItem]) -> Void) -> NativeReply {
-		guard let id = args.string("command") else { return .invalid("command must be a string.") }
-		guard appConfig?.commands?[id] != nil else {
-			return .error(code: "not-found", message: "The app declares no command \(id).")
-		}
-		change(id, Menus.commandItems[id] ?? [])
-		return .done
-	}
-
 	private func missingStatusItem() -> NativeReply {
 		.error(code: "not-found", message: "The app declares no menu bar item.")
+	}
+}
+
+/// One command's changes from `menu.update`, read in full before any is applied so a call
+/// changes every command it names or none.
+@MainActor
+private struct CommandChange {
+	struct Failure: Error {
+		let reply: NativeReply
+	}
+
+	var enabled: Bool?
+	var checked: Bool?
+	/// `.some(nil)` restores the declared label.
+	var label: String??
+	/// `.some(nil)` removes the shortcut.
+	var shortcut: KeyShortcut??
+
+	static func read(_ id: String, _ raw: Any) -> Result<CommandChange, Failure> {
+		guard let declared = appConfig?.commands?[id] else {
+			return .failure(Failure(reply: .error(code: "not-found", message: "The app declares no command \(id).")))
+		}
+		guard let args = raw as? NativeArgs else {
+			return .failure(Failure(reply: .invalid("The changes to \(id) must be an object.")))
+		}
+		var change = CommandChange()
+		for key in ["enabled", "checked"] where args[key] != nil && args.bool(key) == nil {
+			return .failure(Failure(reply: .invalid("\(key) must be a boolean.")))
+		}
+		change.enabled = args.bool("enabled")
+		change.checked = args.bool("checked")
+		if args["label"] is NSNull {
+			change.label = .some(declared.label)
+		} else if args["label"] != nil {
+			guard let label = args.string("label"), !label.isEmpty else {
+				return .failure(Failure(reply: .invalid("label must be a non-empty string or null.")))
+			}
+			change.label = .some(label)
+		}
+		if args["shortcut"] is NSNull {
+			change.shortcut = .some(nil)
+		} else if args["shortcut"] != nil {
+			guard let text = args.string("shortcut"), let parsed = KeyShortcut(text) else {
+				return .failure(Failure(reply: .invalid("The menu bar cannot show the shortcut for \(id).")))
+			}
+			change.shortcut = .some(parsed)
+		}
+		return .success(change)
+	}
+
+	/// Applies the changes to every item showing `id`; only menu bar items take a shortcut.
+	func apply(to id: String) {
+		if let enabled {
+			if enabled { Menus.disabledCommands.remove(id) } else { Menus.disabledCommands.insert(id) }
+		}
+		for item in Menus.commandItems[id] ?? [] {
+			if let checked { item.state = checked ? .on : .off }
+			if let label { item.title = label ?? "" }
+			if let shortcut, (item.representedObject as? MenuTarget.Command)?.source == .menu {
+				item.keyEquivalent = shortcut?.key ?? ""
+				item.keyEquivalentModifierMask = shortcut?.modifiers ?? []
+			}
+		}
 	}
 }

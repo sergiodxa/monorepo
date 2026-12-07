@@ -1,81 +1,202 @@
 /**
- * Tests for the `menu` module wrappers: the message each function sends Swift and how a
- * `not-found` reply for an undeclared command or menu bar item comes back.
+ * Tests for the `menu` module: a command catalog with typed context, the runner answering
+ * `command` events and popups through middleware, shortcut bindings, and the runtime
+ * updates to commands and the menu bar item.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import { isFailure, isSuccess } from "@sdxc/result";
-import { afterEach, describe, expect, test } from "vitest";
+import { failure, isFailure, isSuccess } from "@sdxc/result";
+import * as s from "remix/data-schema";
+import { createContextKey } from "remix/router";
+import { afterEach, describe, expect, expectTypeOf, test } from "vitest";
 
-import { stubNative } from "../test.js";
+import type { NativeStub } from "../test.js";
 
+import { sendEvent, stubNative } from "../test.js";
+
+import type { CommandMiddleware } from "./menu.js";
+
+import * as hotkeys from "./hotkeys.js";
 import * as menu from "./menu.js";
 
-/** The stub each test installs, removed after it. */
-const STUB: { restore?: () => void } = {};
+/** The stubs and runners each test installs, removed after it. */
+const CLEANUP: (NativeStub | { restore(): void })[] = [];
 
-afterEach(() => STUB.restore?.());
+afterEach(() => {
+	for (let item of CLEANUP.splice(0)) item.restore();
+});
 
-describe("menu", () => {
-	test("sends each change with its arguments", async () => {
-		let done = { value: undefined };
-		let native = stubNative({
-			"menu.setCommandEnabled": done,
-			"menu.setCommandChecked": done,
-			"menu.setCommandLabel": done,
-			"menu.setStatusTitle": done,
-			"menu.setStatusSymbol": done,
-			"menu.setStatusVisible": done,
+/** A catalog with a shortcut, a context schema and a page link. */
+const COMMANDSET = menu.define({
+	newNote: { label: "New Note", shortcut: "cmd+n" },
+	deleteNote: { label: "Delete", context: s.number() },
+	openHelp: { label: "Help", href: "/help" },
+});
+
+/** A key middleware publishes the note count under. */
+const COUNT = createContextKey<number>();
+
+/** Publishes {@link COUNT} for every run. */
+function counted(count: number): CommandMiddleware<{ key: typeof COUNT; value: number }> {
+	return async (context, next) => {
+		context.set(COUNT, count);
+		return next();
+	};
+}
+
+/** Stubs `native`'s answers and removes them after the test. */
+function stub(answers: Parameters<typeof stubNative>[0] = {}): NativeStub {
+	let native = stubNative({ "menu.update": { value: undefined }, ...answers });
+	CLEANUP.push(native);
+	return native;
+}
+
+/** An abort controller aborted after the test, so listening runners stop. */
+function stopAfterTest(): AbortController {
+	let controller = new AbortController();
+	CLEANUP.push({ restore: () => controller.abort() });
+	return controller;
+}
+
+/** Resolves after queued microtasks and the handlers they start have run. */
+async function settled(): Promise<void> {
+	await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+describe("define", () => {
+	test("names every command after its key and keeps schemas out of the written config", () => {
+		expect(COMMANDSET.newNote).toEqual({ label: "New Note", shortcut: "cmd+n", name: "newNote" });
+		expect(JSON.parse(JSON.stringify(COMMANDSET.deleteNote))).toEqual({
+			label: "Delete",
+			name: "deleteNote",
 		});
-		STUB.restore = () => native.restore();
+		expect(COMMANDSET.deleteNote.context).toBeDefined();
+	});
+
+	test("accepts only shortcuts in ⌃⌥⇧⌘ order with a known key", () => {
+		menu.define({ ok: { label: "OK", shortcut: "shift+cmd+s" } });
+		// @ts-expect-error modifiers out of order
+		menu.define({ wrong: { label: "Wrong", shortcut: "cmd+shift+s" } });
+	});
+});
+
+describe("createCommands", () => {
+	test("rejects a hotkeys catalog sharing a combination with a command", () => {
+		let clashing = hotkeys.define({ capture: { shortcut: "cmd+n" } });
+		let distinct = hotkeys.define({ capture: { shortcut: "ctrl+option+cmd+n" } });
+		menu.createCommands(COMMANDSET, { hotkeys: distinct });
+		// @ts-expect-error cmd+n is both a command's and a hotkey's shortcut
+		menu.createCommands(COMMANDSET, { hotkeys: clashing });
+	});
+
+	test("answers a command event through middleware with its context validated", async () => {
+		stub();
+		let seen: unknown[] = [];
+		let runner = menu.createCommands(COMMANDSET, { middleware: [counted(3)] }).map(
+			COMMANDSET.deleteNote,
+			menu.createCommand(COMMANDSET.deleteNote, ({ context, source, get }) => {
+				expectTypeOf(context).toEqualTypeOf<number>();
+				seen.push({ context, source, count: get(COUNT) });
+			}),
+		);
+		await runner.listen({ signal: stopAfterTest().signal });
+		sendEvent("command", { command: "deleteNote", source: "context-menu", context: "42" });
+		sendEvent("command", { command: "deleteNote", source: "context-menu", context: '"x"' });
+		await settled();
+
+		expect(seen).toEqual([{ context: 42, source: "context-menu", count: 3 }]);
+	});
+
+	test("fails an invoked run whose context the schema rejects", async () => {
+		let runner = menu.createCommands(COMMANDSET).map(
+			COMMANDSET.deleteNote,
+			menu.createCommand(COMMANDSET.deleteNote, () => {}),
+		);
+		// @ts-expect-error deleteNote takes a number
+		let result = await runner.invoke(COMMANDSET.deleteNote, { context: "42" });
+
+		expect(isFailure(result) && result.error.message).toMatch(/context is invalid/);
+	});
+
+	test("answers a handler's failed Result and an unmapped command as failures", async () => {
+		let runner = menu.createCommands(COMMANDSET).map(
+			COMMANDSET.newNote,
+			menu.createCommand(COMMANDSET.newNote, () => failure(new Error("locked"))),
+		);
+
+		let failed = await runner.invoke(COMMANDSET.newNote);
+		let unmapped = await runner.invoke(COMMANDSET.openHelp);
+
+		expect(isFailure(failed) && failed.error.message).toBe("locked");
+		expect(isFailure(unmapped) && unmapped.error.message).toMatch(/No handler/);
+	});
+
+	test("applies bindings in one call and restores the declared shortcuts when stopped", async () => {
+		let native = stub();
+		let controller = new AbortController();
+		let runner = menu.createCommands(COMMANDSET);
+		let result = await runner.listen({
+			signal: controller.signal,
+			bindings: { newNote: "shift+cmd+n", deleteNote: null },
+		});
+		controller.abort();
+		await settled();
+
+		expect(isSuccess(result)).toBe(true);
+		expect(native.calls.map(({ args }) => args)).toEqual([
+			{ commands: { newNote: { shortcut: "shift+cmd+n" }, deleteNote: { shortcut: null } } },
+			{ commands: { newNote: { shortcut: "cmd+n" }, deleteNote: { shortcut: null } } },
+		]);
+	});
+
+	test("runs the command chosen from a popup with the popup's context", async () => {
+		let native = stub({ "menu.popup": { value: { command: "deleteNote" } } });
+		let deleted: number[] = [];
+		let runner = menu.createCommands(COMMANDSET).map(
+			COMMANDSET.deleteNote,
+			menu.createCommand(COMMANDSET.deleteNote, ({ context }) => void deleted.push(context)),
+		);
+		let result = await runner.popup({ name: "note", context: 7, x: 12, y: 40, window: "w1" });
+
+		expect(isSuccess(result) && result.data).toEqual({ command: "deleteNote" });
+		expect(deleted).toEqual([7]);
+		expect(native.calls[0]?.args).toEqual({ name: "note", x: 12, y: 40, window: "w1" });
+	});
+
+	test("answers null for a dismissed popup of inline items", async () => {
+		let native = stub({ "menu.popup": { value: { command: null } } });
+		let items = [
+			{ type: "command" as const, command: "newNote" as const },
+			{ type: "separator" as const },
+		];
+		let result = await menu.createCommands(COMMANDSET).popup({ items, x: 1, y: 2 });
+
+		expect(isSuccess(result) && result.data).toEqual({ command: null });
+		expect(native.calls[0]?.args).toEqual({ items, x: 1, y: 2 });
+	});
+});
+
+describe("update", () => {
+	test("sends a command's changes and the menu bar item's in one call each", async () => {
+		let native = stub({ "menu.updateStatusItem": { value: undefined } });
 		let results = await Promise.all([
-			menu.setCommandEnabled("save", false),
-			menu.setCommandChecked("pin", true),
-			menu.setCommandLabel("pin", "Unpin"),
-			menu.setStatusTitle(null),
-			menu.setStatusSymbol("note.text"),
-			menu.setStatusVisible(false),
+			menu.update(COMMANDSET.newNote, { enabled: false, checked: true, label: null }),
+			menu.updateStatusItem({ title: null, symbol: "tray.full", visible: true }),
 		]);
 
 		expect(results.every(isSuccess)).toBe(true);
 		expect(native.calls.map(({ method, args }) => [method, args])).toEqual([
-			["setCommandEnabled", { command: "save", enabled: false }],
-			["setCommandChecked", { command: "pin", checked: true }],
-			["setCommandLabel", { command: "pin", label: "Unpin" }],
-			["setStatusTitle", { title: null }],
-			["setStatusSymbol", { symbol: "note.text" }],
-			["setStatusVisible", { visible: false }],
+			["update", { commands: { newNote: { enabled: false, checked: true, label: null } } }],
+			["updateStatusItem", { title: null, symbol: "tray.full", visible: true }],
 		]);
 	});
 
 	test("answers not-found for a command the config does not declare", async () => {
-		let native = stubNative({
-			"menu.setCommandEnabled": { error: { code: "not-found", message: "No command" } },
-		});
-		STUB.restore = () => native.restore();
-		let result = await menu.setCommandEnabled("missing", true);
+		stub({ "menu.update": { error: { code: "not-found", message: "No command" } } });
+		let result = await menu.update({ name: "missing" }, { enabled: true });
 
 		expect(isFailure(result) && result.error.code).toBe("not-found");
-	});
-
-	test("pops up a declared context menu by name and answers the chosen command", async () => {
-		let native = stubNative({ "menu.popup": { value: { command: "pin" } } });
-		STUB.restore = () => native.restore();
-		let result = await menu.popup("note", { x: 12, y: 40 });
-
-		expect(isSuccess(result) && result.data).toEqual({ command: "pin" });
-		expect(native.calls[0]?.args).toEqual({ name: "note", x: 12, y: 40 });
-	});
-
-	test("pops up inline items over a given window, answering null when dismissed", async () => {
-		let native = stubNative({ "menu.popup": { value: { command: null } } });
-		STUB.restore = () => native.restore();
-		let items = [{ type: "command" as const, command: "pin" }, { type: "separator" as const }];
-		let result = await menu.popup(items, { x: 1, y: 2, window: "w3" });
-
-		expect(isSuccess(result) && result.data).toEqual({ command: null });
-		expect(native.calls[0]?.args).toEqual({ items, x: 1, y: 2, window: "w3" });
 	});
 });
