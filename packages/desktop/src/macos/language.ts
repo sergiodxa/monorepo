@@ -1,7 +1,7 @@
 /**
- * Language tools that run on the Mac: which language a text is in, its words with their lemma
- * and part of speech, its paragraphs, the names it mentions, its sentiment, sentence embeddings,
- * and translation between languages the user installed.
+ * Language tools that run on the Mac: the languages the user prefers, which language a text is
+ * in, its words with their lemma and part of speech, its paragraphs, the names it mentions, its
+ * sentiment, sentence embeddings, and translation between languages the user installed.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -16,6 +16,13 @@ import { base64ToBuffer } from "../base64.js";
 import type { NativeError } from "./call.js";
 
 import { call } from "./call.js";
+
+declare module "./events.js" {
+	interface DesktopEvents {
+		/** The user changed their preferred languages in System Settings. */
+		language: { languages: string[] };
+	}
+}
 
 /** A language guess. */
 export interface LanguageGuess {
@@ -126,6 +133,17 @@ export interface Translator {
 		texts: string[],
 		options?: TranslateOptions,
 	): Promise<Result<Translation[], NativeError>>;
+}
+
+/**
+ * The languages the user prefers, most preferred first, as BCP 47 tags such as `"es-419"`; the
+ * app's own language from System Settings › Language & Region › Applications leads the list.
+ * Pass it to an `@sdxc/i18n` translator, which binds the first language the app supports.
+ *
+ * @example let languages = await language.preferredLanguages(); let { t } = translate(isSuccess(languages) ? languages.data : []);
+ */
+export async function preferredLanguages(): Promise<Result<string[], NativeError>> {
+	return call<string[]>("language", "preferredLanguages");
 }
 
 /**

@@ -12,8 +12,9 @@ import { afterEach, describe, expect, test } from "vitest";
 import type { NativeStub } from "../test.js";
 
 import { bytesToBase64 } from "../base64.js";
-import { stubNative } from "../test.js";
+import { sendEvent, stubNative } from "../test.js";
 
+import { on } from "./events.js";
 import * as language from "./language.js";
 
 /** The stub each test installs, removed after it. */
@@ -27,6 +28,19 @@ function wireVector(values: number[]): string {
 }
 
 describe("language", () => {
+	test("preferredLanguages answers the Mac's list and the language event delivers a new one", async () => {
+		STUB.native = stubNative({ "language.preferredLanguages": { value: ["es-419", "en-US"] } });
+		let languages = await language.preferredLanguages();
+		let seen: string[][] = [];
+		let stop = on("language", ({ languages: next }) => seen.push(next));
+		sendEvent("language", { languages: ["en-US"] });
+		await Promise.resolve();
+		stop();
+
+		expect(isSuccess(languages) && languages.data).toEqual(["es-419", "en-US"]);
+		expect(seen).toEqual([["en-US"]]);
+	});
+
 	test("detect answers a ranked list and sends what it may assume", async () => {
 		let guesses: language.LanguageGuess[] = [
 			{ language: "es", confidence: 0.92 },

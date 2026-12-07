@@ -1,5 +1,5 @@
 /**
- * The `language` module: language detection, words with lemmas and parts of speech, paragraphs,
+ * The `language` module: the user's preferred languages, language detection, words with lemmas and parts of speech, paragraphs,
  * named entities, sentiment and sentence embeddings from NaturalLanguage, and translation between
  * installed languages with the Translation framework. Offsets count UTF-16 code units.
  *
@@ -16,8 +16,18 @@ import Translation
 final class LanguageModule: NativeModule {
 	let name = "language"
 
+	/// Sends `language` with the new list whenever the user reorders their preferred languages,
+	/// so text the app shows outside a page can follow without a relaunch.
+	init() {
+		NotificationCenter.default.addObserver(forName: NSLocale.currentLocaleDidChangeNotification, object: nil, queue: .main) {
+			_ in
+			MainActor.assumeIsolated { Host.shared.emit("language", ["languages": Locale.preferredLanguages]) }
+		}
+	}
+
 	func call(_ method: String, _ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
 		switch method {
+		case "preferredLanguages": return reply(.value(Locale.preferredLanguages))
 		case "translate": return translate(args, reply)
 		case "translationAvailability": return translationAvailability(args, reply)
 		case "translationLanguages": return translationLanguages(reply)
