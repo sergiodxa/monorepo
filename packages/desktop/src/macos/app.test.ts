@@ -42,6 +42,7 @@ describe("app", () => {
 			build: "1",
 			path: "/Applications/Notes.app",
 			executable: "/Applications/Notes.app/Contents/MacOS/Notes",
+			sandboxed: false,
 		};
 		STUBS.push(stubNative({ "app.info": { value: details } }));
 		let result = await info();

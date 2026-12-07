@@ -13,7 +13,7 @@ import type { NativeError } from "./call.js";
 
 import { call } from "./call.js";
 
-/** The running app, read from its bundle; the Mac it runs on is `os.info()`. */
+/** The running app, read from its bundle; the Mac it runs on is the `os` module. */
 export interface AppInfo {
 	name: string;
 	identifier: string;
@@ -24,6 +24,8 @@ export interface AppInfo {
 	/** The `.app` bundle's path. */
 	path: string;
 	executable: string;
+	/** Whether the app runs in the App Sandbox, which limits `process` to bundled executables. */
+	sandboxed: boolean;
 }
 
 /** The appearance the app chose; `system` follows the user's light or dark setting. */

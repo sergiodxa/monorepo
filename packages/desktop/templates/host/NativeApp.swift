@@ -105,6 +105,7 @@ final class AppModule: NativeModule {
 			"build": bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "",
 			"path": bundle.bundlePath,
 			"executable": bundle.executablePath ?? "",
+			"sandboxed": ProcessModule.sandboxed,
 		]
 	}
 
