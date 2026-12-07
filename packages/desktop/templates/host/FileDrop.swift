@@ -1,5 +1,5 @@
 /**
- * Native file drops onto pages: an element marked `data-desktop-drop` accepts files from
+ * Native file drops onto pages: an element marked `data-mac-drop` accepts files from
  * Finder, and the drop reaches the server as a `drop` event carrying the files' real
  * paths, which the DOM's `File` objects never expose. Unmarked elements keep WebKit's drop.
  *
@@ -16,23 +16,23 @@ enum FileDrop {
 	static let handlerName = "desktopDrop"
 
 	/// Listens in the bubbling phase and skips events the page already prevented, so a
-	/// page's own drop handler wins. `data-desktop-drop-over` marks the element under a
+	/// page's own drop handler wins. `data-mac-drop-over` marks the element under a
 	/// drag, for styling, and is removed when the drag leaves or drops.
 	private static let source = """
 	(() => {
 		let over = null;
 		function owner(event) {
 			let target = event.target instanceof Element ? event.target : event.target && event.target.parentElement;
-			return target ? target.closest("[data-desktop-drop]") : null;
+			return target ? target.closest("[data-mac-drop]") : null;
 		}
 		function hasFiles(event) {
 			return !!event.dataTransfer && Array.from(event.dataTransfer.types).includes("Files");
 		}
 		function mark(element) {
 			if (over === element) return;
-			if (over) over.removeAttribute("data-desktop-drop-over");
+			if (over) over.removeAttribute("data-mac-drop-over");
 			over = element;
-			if (over) over.setAttribute("data-desktop-drop-over", "");
+			if (over) over.setAttribute("data-mac-drop-over", "");
 		}
 		function accept(event) {
 			if (event.defaultPrevented || !hasFiles(event)) return;
@@ -53,10 +53,10 @@ enum FileDrop {
 			let element = owner(event);
 			if (!element) return;
 			event.preventDefault();
-			let holder = event.target instanceof Element ? event.target.closest("[data-desktop-context]") : null;
+			let holder = event.target instanceof Element ? event.target.closest("[data-mac-context]") : null;
 			window.webkit.messageHandlers.\(handlerName).postMessage({
-				target: element.getAttribute("data-desktop-drop"),
-				context: holder ? holder.getAttribute("data-desktop-context") : null,
+				target: element.getAttribute("data-mac-drop"),
+				context: holder ? holder.getAttribute("data-mac-context") : null,
 				x: event.clientX,
 				y: event.clientY,
 			});

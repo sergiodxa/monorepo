@@ -29,7 +29,7 @@ export const EVENT_GLOBAL = "__sdxcDesktopEvent";
 export interface DesktopEvents {
 	/**
 	 * A command ran, from a menu, the dock menu, the menu bar item, a page's context menu,
-	 * the tab bar or the Settings window. `context` is the clicked element's `data-desktop-context`, so the
+	 * the tab bar or the Settings window. `context` is the clicked element's `data-mac-context`, so the
 	 * server knows which record a context menu was opened on.
 	 */
 	command: {
@@ -52,9 +52,9 @@ export interface DesktopEvents {
 	 */
 	"open-file": { path: string };
 	/**
-	 * Files from Finder were dropped on an element marked `data-desktop-drop` in window
+	 * Files from Finder were dropped on an element marked `data-mac-drop` in window
 	 * `window`. `target` is that attribute's value, `context` the nearest
-	 * `data-desktop-context`, and `x`/`y` the drop point in the page's CSS pixels.
+	 * `data-mac-context`, and `x`/`y` the drop point in the page's CSS pixels.
 	 */
 	drop: {
 		window: string;

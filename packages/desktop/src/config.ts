@@ -285,7 +285,7 @@ export interface IntentSpec {
 /**
  * How a window's title bar looks. `hiddenInset` runs the page under a transparent title
  * bar with the traffic lights kept; `hidden` also drops the title text. Either leaves
- * moving the window to the page's drag regions (`data-desktop-drag`).
+ * moving the window to the page's drag regions (`data-mac-drag`).
  */
 export type TitleBarStyle = "default" | "hiddenInset" | "hidden";
 
@@ -369,7 +369,7 @@ export interface AppConfig {
 	menus?: MenuSpec[];
 	dockMenu?: MenuItemSpec[];
 	/**
-	 * Right-click menus by name. An element with `data-desktop-context-menu="<name>"` (or
+	 * Right-click menus by name. An element with `data-mac-context-menu="<name>"` (or
 	 * inside one) shows that menu in place of WebKit's, and `menu.popup(name, { x, y })` opens it from code.
 	 */
 	contextMenus?: Record<string, MenuItemSpec[]>;

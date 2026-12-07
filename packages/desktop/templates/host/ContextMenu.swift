@@ -1,6 +1,6 @@
 /**
  * Native context menus for pages: a script in every window turns a right-click inside an
- * element marked `data-desktop-context-menu` into a `menu.showContext` call, and `popUp`
+ * element marked `data-mac-context-menu` into a `menu.showContext` call, and `popUp`
  * shows a menu at a page point and reports the command chosen from it.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -18,13 +18,13 @@ enum ContextMenu {
 	addEventListener("contextmenu", (event) => {
 		if (event.defaultPrevented) return;
 		let target = event.target instanceof Element ? event.target : event.target && event.target.parentElement;
-		let owner = target && target.closest("[data-desktop-context-menu]");
+		let owner = target && target.closest("[data-mac-context-menu]");
 		if (!owner) return;
 		event.preventDefault();
-		let holder = target.closest("[data-desktop-context]");
+		let holder = target.closest("[data-mac-context]");
 		let args = {
-			name: owner.getAttribute("data-desktop-context-menu"),
-			context: holder ? holder.getAttribute("data-desktop-context") : null,
+			name: owner.getAttribute("data-mac-context-menu"),
+			context: holder ? holder.getAttribute("data-mac-context") : null,
 			x: event.clientX,
 			y: event.clientY,
 		};

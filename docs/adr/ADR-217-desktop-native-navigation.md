@@ -147,9 +147,9 @@ form's method and body for a submit. A click with a modifier key, a non-primary 
 The host applies the same rules in `decidePolicyFor` to full document loads and server
 redirects, and `navigation.visit()` and `AppWindow.navigate()` apply them too.
 
-`data-mac-` is the prefix for the package's page attributes. The existing `data-desktop-context`,
-`data-desktop-context-menu`, `data-desktop-drag`, `data-desktop-no-drag` and `data-desktop-drop`
-move to it in a separate breaking change; a host for another platform can revisit the name.
+`data-mac-` is the prefix every page attribute of the package uses (`data-mac-context`,
+`data-mac-context-menu`, `data-mac-drag`, `data-mac-no-drag`, `data-mac-drop`), renamed from
+`data-desktop-*` ahead of this design; a host for another platform can revisit the name.
 
 ### `@sdxc/desktop/macos/navigation`
 
@@ -314,8 +314,6 @@ the request.
   view; sending it elsewhere takes a `navigation.visit()` from the action.
 - **`User-Agent` carries a view id** - the router never sees it, but a page reading
   `navigator.userAgent` does.
-- **Attribute rename** - moving `data-desktop-*` to `data-mac-*` breaks apps using the existing
-  attributes.
 
 ### Neutral
 
@@ -340,8 +338,7 @@ the request.
 **Priority:** High
 
 1. Add `WindowSpec.navigation` to `src/config.ts`, validation, and the compiled `app.json` shape.
-2. Rename the page attributes to `data-mac-*`, and inject the click/submit hook that applies the
-   rules.
+2. Inject the click/submit hook that applies the rules and reads `data-mac-open`.
 3. Apply the rules in `decidePolicyFor`.
 
 ### Phase 3: Shell, sheets and the module

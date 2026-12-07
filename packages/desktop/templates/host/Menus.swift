@@ -102,7 +102,7 @@ final class MenuTarget: NSObject, NSMenuItemValidation {
 	struct Command {
 		let id: String
 		let source: MenuSource
-		/// The `data-desktop-context` of the element a context menu was opened on.
+		/// The `data-mac-context` of the element a context menu was opened on.
 		var context: String? = nil
 	}
 

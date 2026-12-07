@@ -192,7 +192,7 @@ Answers the plain config the build writes for Swift. The callback form receives 
 | `commands`     | `{ label, shortcut?, href? }` by id                                                                                                                                                                                                                                    |
 | `menus`        | Menus between the app menu and the Window menu, in order                                                                                                                                                                                                               |
 | `dockMenu`     | The Dock icon's menu                                                                                                                                                                                                                                                   |
-| `contextMenus` | Right-click menus by name, shown on elements marked `data-desktop-context-menu="<name>"`                                                                                                                                                                               |
+| `contextMenus` | Right-click menus by name, shown on elements marked `data-mac-context-menu="<name>"`                                                                                                                                                                                   |
 | `statusItem`   | A menu bar item with a `title`, an SF Symbol `symbol`, or both, and its `items`                                                                                                                                                                                        |
 | `settings`     | A `settings.define()` catalog: settings and sections in one pane, or tabs and page tabs                                                                                                                                                                                |
 | `widgets`      | A `widgets.define()` catalog of `{ title, description, families, view? }`; `families` from `small`, `medium`, `large`; `view` styles the built-in layout or names a SwiftUI view from `widgets.view()`                                                                 |
@@ -242,7 +242,7 @@ Calls `listener` with each event of `type` and returns a function that stops it.
 | `setting`        | A setting changed, with its `key` and `value`, typed by key from `SettingsTypes`                                     |
 | `open-url`       | The app was asked to open one of its URL schemes                                                                     |
 | `open-file`      | A file was opened from Finder, Open Recent or the Dock icon, one event per file                                      |
-| `drop`           | Files were dropped on an element marked `data-desktop-drop`                                                          |
+| `drop`           | Files were dropped on an element marked `data-mac-drop`                                                              |
 | `continue`       | Handoff, search or Spotlight continued an activity or item                                                           |
 | `notification`   | A notification was clicked, one of its actions chosen, or it was dismissed                                           |
 | `service`        | Another app ran one of the declared services                                                                         |
@@ -498,7 +498,7 @@ router.get(routes.settingsAccount, () =>
 
 ## Pattern: Context Menus On Records
 
-Mark an element with the menu's name and the record it stands for; a command chosen from that menu reaches the server with the nearest `data-desktop-context` value.
+Mark an element with the menu's name and the record it stands for; a command chosen from that menu reaches the server with the nearest `data-mac-context` value.
 
 ```typescript
 import { defineApp } from "@sdxc/desktop/config";
@@ -514,7 +514,7 @@ export default defineApp({
 ```
 
 ```tsx
-<li data-desktop-context-menu="note" data-desktop-context={String(note.id)}>
+<li data-mac-context-menu="note" data-mac-context={String(note.id)}>
 	{note.body}
 </li>
 ```
@@ -534,12 +534,12 @@ on("command", async ({ command, source, context }) => {
 
 ## Pattern: A Window With A Hidden Title Bar
 
-`hiddenInset` keeps the traffic lights over the page, and `vibrancy` shows through wherever the page's background is transparent. Mark what moves the window with `data-desktop-drag` (or the inherited `--desktop-app-region: drag`); links, buttons, fields and `data-desktop-no-drag` stay clickable.
+`hiddenInset` keeps the traffic lights over the page, and `vibrancy` shows through wherever the page's background is transparent. Mark what moves the window with `data-mac-drag` (or the inherited `--desktop-app-region: drag`); links, buttons, fields and `data-mac-no-drag` stay clickable.
 
 ```tsx
-<header data-desktop-drag>
+<header data-mac-drag>
 	<h1>Notes</h1>
-	<button type="button" data-desktop-no-drag>
+	<button type="button" data-mac-no-drag>
 		New
 	</button>
 </header>
@@ -566,10 +566,10 @@ if (isSuccess(opened)) {
 
 ## Pattern: Dropping Files On A List
 
-Files dropped from Finder on an element marked `data-desktop-drop` reach the server with their real paths. The element carries `data-desktop-drop-over` while files hover it, and unmarked elements keep WebKit's own drop.
+Files dropped from Finder on an element marked `data-mac-drop` reach the server with their real paths. The element carries `data-mac-drop-over` while files hover it, and unmarked elements keep WebKit's own drop.
 
 ```tsx
-<ul data-desktop-drop="notes">…</ul>
+<ul data-mac-drop="notes">…</ul>
 ```
 
 ```typescript
