@@ -14,6 +14,17 @@ import { stubNative } from "../test.js";
 
 import * as files from "./files.js";
 
+/** One `stream` read, matching the module's chunk size. */
+const CHUNK = 1024 * 1024;
+
+/** The base64 of the bytes of `content` a `read` call's `start` and `end` name. */
+function base64Range(content: Uint8Array, args: Record<string, unknown>): string {
+	let slice = content.subarray(Number(args.start ?? 0), Number(args.end ?? content.length));
+	let binary = "";
+	for (let byte of slice) binary += String.fromCharCode(byte);
+	return btoa(binary);
+}
+
 /** The stub each test installs, removed after it. */
 const STUB: { native?: NativeStub } = {};
 
@@ -32,8 +43,173 @@ describe("files", () => {
 		expect(native.calls.map((message) => [message.method, message.args])).toEqual([
 			["write", { path: "~/a.txt", text: "hi", atomic: true, createPath: true }],
 			["write", { path: "~/a.bin", data: "AAEC", atomic: false, createPath: false }],
-			["copy", { from: "~/a.txt", path: "~/b.txt", createPath: true }],
+			["copy", { from: "~/a.txt", path: "~/b.txt", recursive: false }],
 		]);
+	});
+
+	test("writes ArrayBuffers, views, Blobs and Response bodies as bytes", async () => {
+		let native = stubNative({ "files.write": (args) => ({ value: String(args.data).length }) });
+		STUB.native = native;
+		await files.write("~/a", new Uint8Array([0, 1, 2]).buffer);
+		await files.write("~/a", new DataView(new Uint8Array([9, 0, 1, 2, 9]).buffer, 1, 3));
+		await files.write("~/a", new Blob([new Uint8Array([0, 1, 2])]));
+		await files.write("~/a", new Response(new Uint8Array([0, 1, 2])));
+
+		expect(native.calls.map((message) => message.args.data)).toEqual([
+			"AAEC",
+			"AAEC",
+			"AAEC",
+			"AAEC",
+		]);
+	});
+
+	test("fails a Response body that was already read with invalid", async () => {
+		STUB.native = stubNative({ "files.write": { value: 0 } });
+		let response = new Response("used");
+		await response.text();
+		let written = await files.write("~/a", response);
+
+		expect(isFailure(written) && written.error.code).toBe("invalid");
+	});
+
+	test("copies a folder only through cp with recursive", async () => {
+		let native = stubNative({ "files.copy": {} });
+		STUB.native = native;
+		let copied = await files.cp("~/Notes", "~/Backup", { recursive: true });
+		await files.cp("~/a.txt", "~/b.txt");
+
+		expect(isSuccess(copied)).toBe(true);
+		expect(native.calls.map((message) => message.args)).toEqual([
+			{ from: "~/Notes", path: "~/Backup", recursive: true },
+			{ from: "~/a.txt", path: "~/b.txt", recursive: false },
+		]);
+	});
+
+	test("names a file's MIME type from its extension", () => {
+		expect([
+			files.file("~/notes.md").type,
+			files.file("~/a/Photo.JPG").type,
+			files.file("~/data.json").type,
+			files.file("~/archive").type,
+			files.file("~/.hidden").type,
+			files.file("~/a.png").slice(0, 8).type,
+		]).toEqual([
+			"text/markdown;charset=utf-8",
+			"image/jpeg",
+			"application/json;charset=utf-8",
+			"application/octet-stream",
+			"application/octet-stream",
+			"image/png",
+		]);
+	});
+
+	test("reads a slice as a byte range and decodes its text here", async () => {
+		let native = stubNative({ "files.read": { value: "aGk=" } });
+		STUB.native = native;
+		let handle = files.file("~/a.txt");
+		let bytes = await handle.slice(2, 4).bytes();
+		let text = await handle.slice(-2).text();
+
+		expect(isSuccess(bytes) && [...bytes.data]).toEqual([104, 105]);
+		expect(isSuccess(text) && text.data).toBe("hi");
+		expect(native.calls.map((message) => message.args)).toEqual([
+			{ path: "~/a.txt", start: 2, end: 4 },
+			{ path: "~/a.txt", start: -2 },
+		]);
+	});
+
+	test("fails a slice that cuts through a character with invalid", async () => {
+		STUB.native = stubNative({ "files.read": { value: btoa("\xc3") } });
+		let text = await files.file("~/a.txt").slice(0, 1).text();
+
+		expect(isFailure(text) && text.error.code).toBe("invalid");
+	});
+
+	test("streams a file in 1 MiB reads until a short read", async () => {
+		let content = new Uint8Array(CHUNK * 2 + 10).map((_, index) => index % 251);
+		let native = stubNative({ "files.read": (args) => ({ value: base64Range(content, args) }) });
+		STUB.native = native;
+		let streamed = new Uint8Array(
+			await new Response(files.file("~/big.bin").stream()).arrayBuffer(),
+		);
+
+		expect(streamed).toEqual(content);
+		expect(native.calls.map((message) => message.args)).toEqual([
+			{ path: "~/big.bin", start: 0, end: CHUNK },
+			{ path: "~/big.bin", start: CHUNK, end: CHUNK * 2 },
+			{ path: "~/big.bin", start: CHUNK * 2, end: CHUNK * 3 },
+		]);
+	});
+
+	test("resolves a stream counted from the end with one stat", async () => {
+		let content = new Uint8Array([1, 2, 3, 4, 5]);
+		let native = stubNative({
+			"files.stat": {
+				value: {
+					size: 5,
+					created: "2026-12-01T00:00:00Z",
+					modified: "2026-12-01T00:00:00Z",
+					type: "file",
+				},
+			},
+			"files.read": (args) => ({ value: base64Range(content, args) }),
+		});
+		STUB.native = native;
+		let stream = files.file("~/a.bin").slice(-3, -1).stream();
+		let streamed = new Uint8Array(await new Response(stream).arrayBuffer());
+
+		expect([...streamed]).toEqual([3, 4]);
+		expect(native.calls.map((message) => [message.method, message.args])).toEqual([
+			["stat", { path: "~/a.bin" }],
+			["read", { path: "~/a.bin", start: 2, end: 4 }],
+		]);
+	});
+
+	test("errors a stream with the read's failure", async () => {
+		STUB.native = stubNative({ "files.read": { error: { code: "not-found" } } });
+		let reading = new Response(files.file("~/missing").stream()).arrayBuffer();
+
+		await expect(reading).rejects.toMatchObject({ code: "not-found" });
+	});
+
+	test("a writer replaces the file on its first flush and appends after", async () => {
+		let native = stubNative({ "files.write": { value: 1 } });
+		STUB.native = native;
+		let writer = files.file("~/out.txt").writer();
+		expect(writer.write("a")).toBe(1);
+		await writer.flush();
+		writer.write(new Uint8Array([98]));
+		await writer.end();
+		expect(writer.write("ignored")).toBe(0);
+
+		expect(native.calls.map((message) => message.args)).toEqual([
+			{ path: "~/out.txt", data: "YQ==", append: false, atomic: false, createPath: true },
+			{ path: "~/out.txt", data: "Yg==", append: true, atomic: false, createPath: true },
+		]);
+	});
+
+	test("an appending writer flushes on its own at the high-water mark", async () => {
+		let native = stubNative({ "files.write": { value: 2 } });
+		STUB.native = native;
+		let writer = files.file("~/app.log").writer({ append: true, highWaterMark: 2 });
+		writer.write("a");
+		writer.write("b");
+		let ended = await writer.end();
+
+		expect(isSuccess(ended) && ended.data).toBe(0);
+		expect(native.calls.map((message) => [message.args.data, message.args.append])).toEqual([
+			["YWI=", true],
+		]);
+	});
+
+	test("a writer reports an earlier flush's failure at end", async () => {
+		STUB.native = stubNative({ "files.write": { error: { code: "denied" } } });
+		let writer = files.file("/System/x").writer({ highWaterMark: 1 });
+		writer.write("a");
+		writer.write("b");
+		let ended = await writer.end();
+
+		expect(isFailure(ended) && ended.error.code).toBe("denied");
 	});
 
 	test("reads text, JSON, bytes and existence through a handle", async () => {

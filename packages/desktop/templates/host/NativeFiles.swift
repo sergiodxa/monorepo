@@ -26,7 +26,10 @@ final class FilesModule: NativeModule {
 			from: args.string("from").map(expandedFileURL),
 			text: args.string("text"),
 			data: args.string("data"),
+			start: args.int("start"),
+			end: args.int("end"),
 			atomic: args.bool("atomic") ?? true,
+			append: args.bool("append") ?? false,
 			createPath: args.bool("createPath") ?? true,
 			recursive: args.bool("recursive") ?? false,
 			force: args.bool("force") ?? false,
@@ -48,7 +51,10 @@ final class FilesModule: NativeModule {
 		let from: URL?
 		let text: String?
 		let data: String?
+		let start: Int?
+		let end: Int?
 		let atomic: Bool
+		let append: Bool
 		let createPath: Bool
 		let recursive: Bool
 		let force: Bool
@@ -66,7 +72,10 @@ final class FilesModule: NativeModule {
 			}
 			return .value(text)
 		case "read":
-			return .bytes(try Data(contentsOf: url))
+			if request.start == nil && request.end == nil {
+				return .bytes(try Data(contentsOf: url, options: .mappedIfSafe))
+			}
+			return .bytes(try readRange(url, start: request.start, end: request.end))
 		case "write":
 			let bytes: Data
 			if let text = request.text {
@@ -77,12 +86,28 @@ final class FilesModule: NativeModule {
 				return .invalid("write needs text or base64 data.")
 			}
 			if request.createPath { try createParent(of: url) }
-			try bytes.write(to: url, options: request.atomic ? .atomic : [])
+			if request.append && files.fileExists(atPath: url.path) {
+				let handle = try FileHandle(forWritingTo: url)
+				defer { try? handle.close() }
+				try handle.seekToEnd()
+				try handle.write(contentsOf: bytes)
+			} else {
+				try bytes.write(to: url, options: request.atomic ? .atomic : [])
+			}
 			return .value(bytes.count)
 		case "copy":
 			guard let from = request.from else { return .invalid("copy needs a from path.") }
-			if request.createPath { try createParent(of: url) }
-			return .value(try copy(from, to: url))
+			var isDirectory: ObjCBool = false
+			guard files.fileExists(atPath: from.path, isDirectory: &isDirectory) else {
+				return .error(code: "not-found", message: "Nothing is at \(from.path).")
+			}
+			if isDirectory.boolValue && !request.recursive {
+				return .invalid("\(from.path) is a folder; copy it with cp and recursive.")
+			}
+			try createParent(of: url)
+			try copy(from, to: url)
+			if isDirectory.boolValue { return .done }
+			return .value((try files.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.intValue ?? 0)
 		case "exists":
 			var isDirectory: ObjCBool = false
 			return .value(files.fileExists(atPath: url.path, isDirectory: &isDirectory) && !isDirectory.boolValue)
@@ -114,9 +139,26 @@ final class FilesModule: NativeModule {
 			at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
 	}
 
-	/// Copies `from` beside `to` and swaps it into place, so `to` is either the old file or the
-	/// whole copy. Answers the bytes copied.
-	nonisolated private static func copy(_ from: URL, to url: URL) throws -> Int {
+	/// The bytes from `start` up to `end`, exclusive, negatives counted from the end of the file,
+	/// read through a handle so only the range is loaded.
+	nonisolated private static func readRange(_ url: URL, start: Int?, end: Int?) throws -> Data {
+		let handle = try FileHandle(forReadingFrom: url)
+		defer { try? handle.close() }
+		let size = Int(try handle.seekToEnd())
+		func offset(_ value: Int?, _ fallback: Int) -> Int {
+			guard let value else { return fallback }
+			return value < 0 ? max(size + value, 0) : min(value, size)
+		}
+		let from = offset(start, 0)
+		let to = offset(end, size)
+		guard to > from else { return Data() }
+		try handle.seek(toOffset: UInt64(from))
+		return try handle.read(upToCount: to - from) ?? Data()
+	}
+
+	/// Copies `from` beside `to` and swaps it into place, so `to` is either what was there or
+	/// the whole copy, file or folder.
+	nonisolated private static func copy(_ from: URL, to url: URL) throws {
 		let files = FileManager.default
 		let temporary = url.deletingLastPathComponent()
 			.appendingPathComponent(".\(url.lastPathComponent).\(UUID().uuidString).tmp")
@@ -131,8 +173,6 @@ final class FilesModule: NativeModule {
 			try? files.removeItem(at: temporary)
 			throw error
 		}
-		let size = try files.attributesOfItem(atPath: url.path)[.size] as? NSNumber
-		return size?.intValue ?? 0
 	}
 
 	/// Size, dates and kind of what is at `url`, a symbolic link reported as itself.
