@@ -107,24 +107,47 @@ aborts, and `addToLibrary(song)` saves one to the user's Shazam library:
 ```typescript {% title="app/services/now-listening.ts" %}
 import * as music from "@sdxc/desktop/macos/music";
 import * as shazam from "@sdxc/desktop/macos/shazam";
-import { isFailure, isSuccess } from "@sdxc/result";
+import { isFailure } from "@sdxc/result";
 
 export async function songNote(signal: AbortSignal): Promise<string | null> {
 	let heard = await shazam.recognize({ seconds: 10, signal });
 	if (isFailure(heard) || heard.data === null) return null;
 	let { title, artist, appleMusicID } = heard.data;
-	let access = await music.authorize();
-	if (appleMusicID !== null && isSuccess(access) && access.data === "authorized") {
-		await music.play([appleMusicID]);
-	}
+	if (appleMusicID !== null)
+		await music.player.play([{ kind: "song", id: appleMusicID }]);
 	return `${title ?? "Unknown song"} by ${artist ?? "unknown artist"}`;
 }
 ```
 
-`music.search(query, { types, limit })` searches the catalog, `librarySongs()` and
-`libraryPlaylists()` read the user's library, and `play`, `pause`, `next`, `previous` and
-`nowPlaying` drive the app's own player. Playing catalog songs needs an Apple Music subscription,
-which `music.subscription()` reports.
+The first `music` call asks the user for Apple Music, and fails with `denied` once they refuse; ask
+ahead of time with `permissions.request("appleMusic")`. `music.search(term, { kinds, limit })`
+searches the catalog and `music.library(kind)` reads the user's library, a page at a time. Every
+item is a `{ kind, id, source }` ref that `music.player.play()` takes, whether it is a song, an
+album or a playlist, from the catalog or the library:
+
+```typescript {% title="app/services/focus-mix.ts" %}
+import * as music from "@sdxc/desktop/macos/music";
+import { isFailure } from "@sdxc/result";
+
+export async function playFocusMix(signal: AbortSignal) {
+	let found = await music.search("lofi focus", {
+		kinds: ["playlist"],
+		limit: 1,
+		signal,
+	});
+	if (isFailure(found)) return found.error.code;
+	let playlist = found.data.playlists[0];
+	if (playlist === undefined) return "not-found";
+	let played = await music.player.play([playlist]);
+	return isFailure(played) ? played.error.code : "playing";
+}
+```
+
+`player.play()` replaces the queue, and `player.queue.add(items, { position: "next" })` adds to it
+without stopping. `resume`, `pause`, `seek`, `next` and `set({ shuffle, repeat })` drive the player
+like an `<audio>` element, and `player.watch({ signal })` yields its state each time it changes.
+Playing the catalog needs an Apple Music subscription, and fails with `subscription-required`
+without one.
 
 ## Show the weather with its attribution
 
@@ -222,7 +245,7 @@ test("a recognized song becomes a note", async () => {
 		"shazam.recognize": {
 			value: { title: "Clair de Lune", artist: "Debussy", appleMusicID: null },
 		},
-		"music.authorize": { value: "denied" },
+		"music.play": { error: { code: "denied" } },
 	});
 
 	expect(await songNote(new AbortController().signal)).toBe(
