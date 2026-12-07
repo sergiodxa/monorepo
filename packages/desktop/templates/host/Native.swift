@@ -155,7 +155,7 @@ let nativeModules: [String: NativeModule] = {
 		SettingsModule(),
 		ShazamModule(),
 		ShellModule(),
-		ShortcutsModule(),
+		HotkeysModule(),
 		SocketModule(),
 		SoundModule(),
 		SpeechModule(),

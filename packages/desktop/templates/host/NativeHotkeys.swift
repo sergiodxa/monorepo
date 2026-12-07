@@ -1,7 +1,7 @@
 /**
- * The `shortcuts` module and the config's `global` commands: system-wide hot keys
- * registered through Carbon's `RegisterEventHotKey`, which needs no accessibility
- * permission and delivers a press while another app is in front.
+ * The `hotkeys` module: system-wide hot keys registered through Carbon's
+ * `RegisterEventHotKey`, which needs no accessibility permission and delivers a press while
+ * another app is in front. Each hotkey is bound by its catalog name and sends a `hotkey` event.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -10,23 +10,22 @@
 import Carbon.HIToolbox
 import Cocoa
 
-final class ShortcutsModule: NativeModule {
-	let name = "shortcuts"
+final class HotkeysModule: NativeModule {
+	let name = "hotkeys"
 
 	func call(_ method: String, _ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
+		guard let hotkey = args.string("hotkey"), !hotkey.isEmpty else {
+			return reply(.invalid("hotkey must be a non-empty string."))
+		}
 		switch method {
-		case "register":
+		case "bind":
 			guard let shortcut = args.string("shortcut") else { return reply(.invalid("shortcut must be a string.")) }
-			guard let command = args.string("command"), !command.isEmpty else {
-				return reply(.invalid("command must be a non-empty string."))
-			}
-			reply(GlobalShortcuts.register(shortcut, command: command))
-		case "unregister":
-			guard let shortcut = args.string("shortcut") else { return reply(.invalid("shortcut must be a string.")) }
-			reply(GlobalShortcuts.unregister(shortcut))
-		case "unregisterAll":
-			GlobalShortcuts.unregisterAll()
+			reply(Hotkeys.bind(hotkey, shortcut))
+		case "unbind":
+			Hotkeys.unbind(hotkey)
 			reply(.done)
+		case "binding":
+			reply(.value(Hotkeys.binding(hotkey)))
 		default:
 			reply(.unknown(name, method))
 		}
@@ -94,41 +93,29 @@ struct HotKeyCombo: Hashable {
 /// `sdxc`, which tells this app's hot keys apart in a Carbon event.
 private let hotKeySignature: OSType = 0x7364_7863
 
-/// Every hot key the app holds, with the command each press runs.
+/// Every hot key the app holds, by the hotkey name it was bound under.
 @MainActor
-enum GlobalShortcuts {
+enum Hotkeys {
 	private struct Registration {
 		let ref: EventHotKeyRef
-		var command: String
+		let combo: HotKeyCombo
+		let shortcut: String
 		let id: UInt32
 	}
 
-	private static var registrations: [HotKeyCombo: Registration] = [:]
+	private static var registrations: [String: Registration] = [:]
 	private static var nextID: UInt32 = 1
 	private static var handlerInstalled = false
 
-	/// Registers each declared command with `global: true` and a shortcut; one that is taken
-	/// or unreadable is logged and skipped, so the app still launches.
-	static func installDeclared() {
-		for (id, command) in appConfig?.commands?.entries ?? [] where command.global == true {
-			guard let shortcut = command.shortcut else {
-				Log.write("shortcuts: \(id) is global but has no shortcut")
-				continue
-			}
-			if case .error(_, let message) = register(shortcut, command: id) {
-				Log.write("shortcuts: \(id): \(message)")
-			}
-		}
-	}
-
-	/// Holds `shortcut` for `command`; a combination the app already holds moves to `command`.
-	static func register(_ shortcut: String, command: String) -> NativeReply {
+	/// Holds `shortcut` for `hotkey`, then frees the combination `hotkey` held before, so a
+	/// failed bind leaves the old one working. A combination another hotkey holds is `taken`.
+	static func bind(_ hotkey: String, _ shortcut: String) -> NativeReply {
 		guard let combo = HotKeyCombo(shortcut) else {
 			return .invalid("Cannot read the shortcut \(shortcut).")
 		}
-		if registrations[combo] != nil {
-			registrations[combo]?.command = command
-			return .done
+		if let current = registrations[hotkey], current.combo == combo { return .done }
+		if let holder = registrations.first(where: { $0.value.combo == combo })?.key {
+			return .error(code: "taken", message: "The hotkey \(holder) holds the shortcut \(shortcut).")
 		}
 		installHandler()
 		let id = nextID
@@ -148,40 +135,29 @@ enum GlobalShortcuts {
 			return .error(code: "failed", message: "macOS refused the shortcut \(shortcut) (\(status)).")
 		}
 		nextID += 1
-		registrations[combo] = Registration(ref: ref, command: command, id: id)
+		unbind(hotkey)
+		registrations[hotkey] = Registration(ref: ref, combo: combo, shortcut: shortcut, id: id)
 		return .done
 	}
 
-	static func unregister(_ shortcut: String) -> NativeReply {
-		guard let combo = HotKeyCombo(shortcut) else {
-			return .invalid("Cannot read the shortcut \(shortcut).")
-		}
-		guard let registration = registrations.removeValue(forKey: combo) else {
-			return .error(code: "not-found", message: "The app holds no global shortcut \(shortcut).")
-		}
+	/// Frees the combination `hotkey` holds, if any.
+	static func unbind(_ hotkey: String) {
+		guard let registration = registrations.removeValue(forKey: hotkey) else { return }
 		UnregisterEventHotKey(registration.ref)
-		return .done
 	}
 
-	static func unregisterAll() {
-		for registration in registrations.values { UnregisterEventHotKey(registration.ref) }
-		registrations = [:]
+	/// The shortcut `hotkey` was bound with, as the server spelled it; `nil` while unbound.
+	static func binding(_ hotkey: String) -> String? {
+		registrations[hotkey]?.shortcut
 	}
 
-	/// Runs the command registered under hot key `id`: its `href` opens and brings the app
-	/// forward, otherwise the server gets the `command` event. A disabled command does nothing.
+	/// Sends the server the `hotkey` event for the hot key registered under `id`.
 	static func fire(_ id: UInt32) {
-		guard let registration = registrations.values.first(where: { $0.id == id }) else { return }
-		let command = registration.command
-		guard !Menus.disabledCommands.contains(command) else { return }
-		if let href = appConfig?.commands?[command]?.href {
-			Host.shared.navigate(href)
-		} else {
-			Host.shared.emit("command", ["command": command, "source": "global-shortcut"])
-		}
+		guard let hotkey = registrations.first(where: { $0.value.id == id })?.key else { return }
+		Host.shared.emit("hotkey", ["hotkey": hotkey])
 	}
 
-	/// Installs the one Carbon handler every hot key press reaches, the first time one is registered.
+	/// Installs the one Carbon handler every hot key press reaches, the first time one is bound.
 	private static func installHandler() {
 		guard !handlerInstalled else { return }
 		handlerInstalled = true
@@ -200,7 +176,7 @@ enum GlobalShortcuts {
 			guard status == noErr, hotKey.signature == hotKeySignature else { return OSStatus(eventNotHandledErr) }
 			let id = hotKey.id
 			DispatchQueue.main.async {
-				MainActor.assumeIsolated { GlobalShortcuts.fire(id) }
+				MainActor.assumeIsolated { Hotkeys.fire(id) }
 			}
 			return noErr
 		}, 1, &spec, nil, nil)

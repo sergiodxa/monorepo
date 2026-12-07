@@ -19,7 +19,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 		NotificationsModule.install()
 		NSApp.mainMenu = Menus.main()
 		Menus.installStatusItem()
-		GlobalShortcuts.installDeclared()
 		ServicesProvider.install()
 		CrashReporter.announce()
 		let main = WindowRestore.openWindows()
