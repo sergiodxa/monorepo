@@ -485,7 +485,7 @@ describe("tabs, reminders and speech", () => {
 		expect(await app.get("/notes/0")).toContain(
 			'"moduleUrl":"~/resources/components/note-activity"',
 		);
-		expect(await app.get("/")).toContain('data-desktop-drop="notes"');
+		expect(await app.get("/")).toContain('data-mac-drop="notes"');
 	});
 });
 

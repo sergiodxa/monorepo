@@ -84,7 +84,7 @@ async function answerNotification(
 	else if (action === NOTE_ACTIONS.addLine.id) await appendLine(store, Number(data.note), reply);
 }
 
-/** The note a right-click menu was opened on, from its `data-desktop-context` index. */
+/** The note a right-click menu was opened on, from its `data-mac-context` index. */
 async function contextNote(store: NoteStore, context: string | undefined) {
 	let index = Number(context);
 	let note = Number.isInteger(index) ? (await store.list())[index] : undefined;

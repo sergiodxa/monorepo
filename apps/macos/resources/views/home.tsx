@@ -77,11 +77,11 @@ function NoteList(handle: Handle<NoteList.Props>) {
 		let { notes } = handle.props;
 		return (
 			<div
-				data-desktop-drop={NOTES_DROP}
+				data-mac-drop={NOTES_DROP}
 				mix={css({
 					borderRadius: "8px",
 					outlineOffset: "6px",
-					"&[data-desktop-drop-over]": { outline: "2px dashed var(--ui-brand-fg)" },
+					"&[data-mac-drop-over]": { outline: "2px dashed var(--ui-brand-fg)" },
 				})}
 			>
 				{notes.length === 0 ? (
@@ -101,7 +101,7 @@ function NoteItems(handle: Handle<NoteList.Props>) {
 		return (
 			<ul mix={[vstack({ gap: 2, align: "stretch" }), m(0), pis(5), overflowWrap("anywhere")]}>
 				{notes.map((note) => (
-					<li data-desktop-context-menu="note" data-desktop-context={String(note.index)}>
+					<li data-mac-context-menu="note" data-mac-context={String(note.index)}>
 						<div mix={hstack({ gap: 3, justify: "between", align: "center" })}>
 							<span>{note.body}</span>
 							<div mix={hstack({ gap: 2 })}>

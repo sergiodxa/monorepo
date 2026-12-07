@@ -13,5 +13,5 @@ export const NOTE_MAX_LENGTH = 280;
 /** The Handoff and search activity a note's page offers, declared in the app's `activities`. */
 export const NOTE_ACTIVITY = "com.sdxc.macos.note";
 
-/** The `data-desktop-drop` name of the notes list, where dropped files are imported. */
+/** The `data-mac-drop` name of the notes list, where dropped files are imported. */
 export const NOTES_DROP = "notes";
