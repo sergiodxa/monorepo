@@ -8,6 +8,8 @@
 
 import { describe, expect, test } from "vitest";
 
+import type { IntentSpec, StatusItemSpec } from "./config.js";
+
 import { defineApp } from "./config.js";
 import * as settings from "./macos/settings.js";
 
@@ -118,5 +120,18 @@ describe("defineApp", () => {
 			name: "Notes",
 			identifier: "com.example.notes",
 		});
+	});
+
+	test("types the menu bar item's and an intent's symbol as SF Symbol names", () => {
+		let item: StatusItemSpec = { symbol: "note.text", items: [] };
+		let intent: IntentSpec = { title: "Add Note", symbol: "note.text.badge.plus" };
+		// @ts-expect-error -- a name outside the SF Symbols catalog is refused
+		let unknown: StatusItemSpec = { symbol: "note.txet", items: [] };
+
+		expect([item.symbol, intent.symbol, unknown.symbol]).toEqual([
+			"note.text",
+			"note.text.badge.plus",
+			"note.txet",
+		]);
 	});
 });

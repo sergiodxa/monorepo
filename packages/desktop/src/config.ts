@@ -74,7 +74,7 @@ export interface MenuSpec {
 export interface StatusItemSpec {
 	title?: string;
 	/** An SF Symbol name, such as `"note.text"`. */
-	symbol?: string;
+	symbol?: SFSymbol;
 	items: MenuItemSpec[];
 }
 
@@ -282,7 +282,7 @@ export interface IntentSpec {
 	 */
 	phrases?: string[];
 	/** The SF Symbol on the App Shortcut's tile. */
-	symbol?: string;
+	symbol?: SFSymbol;
 }
 
 /**

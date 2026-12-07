@@ -9,6 +9,7 @@
 
 export type { CallOptions, NativeErrorCode, NativeMessage } from "./call.js";
 export type { NativeFunctions } from "./define.js";
+export type { SFSymbol } from "./sf-symbols.data.js";
 export type {
 	DesktopEvents,
 	DesktopEventType,
