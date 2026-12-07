@@ -109,7 +109,7 @@ transparent. Both apply to every window from `window` in the config, and `window
 either per window.
 
 With the title bar hidden, the page says what moves the window. Mark an element with
-`data-mac-drag`, or give it the inherited CSS property `--desktop-app-region: drag`:
+`data-mac-drag`, or give it the inherited CSS property `--mac-app-region: drag`:
 
 ```tsx {% title="resources/views/toolbar.tsx" %}
 <header data-mac-drag>
@@ -126,7 +126,7 @@ region, and a double-click on one zooms or minimizes the window as the user's sy
 
 > [!NOTE]
 > WebKit on macOS drops `-webkit-app-region` while parsing CSS, so a stylesheet marks a region with
-> `--desktop-app-region: drag` and `no-drag` instead.
+> `--mac-app-region: drag` and `no-drag` instead.
 
 ## Restore windows after a quit
 
