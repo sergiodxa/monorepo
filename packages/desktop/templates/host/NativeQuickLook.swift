@@ -23,7 +23,8 @@ final class QuickLookModule: NativeModule {
 		}
 	}
 
-	/// Opens the panel on the files, starting at `index`; every file must exist.
+	/// Opens the panel on the files, starting at `index`; every file must exist and `index`
+	/// must point at one of them.
 	private func preview(_ args: NativeArgs) -> NativeReply {
 		guard let paths = args.strings("paths"), !paths.isEmpty else {
 			return .invalid("preview needs at least one path.")
@@ -32,7 +33,10 @@ final class QuickLookModule: NativeModule {
 		if let missing = files.first(where: { !FileManager.default.fileExists(atPath: $0.path) }) {
 			return .error(code: "not-found", message: "No file at \(missing.path).")
 		}
-		let index = min(max(args.int("index") ?? 0, 0), files.count - 1)
+		let index = args.int("index") ?? 0
+		guard files.indices.contains(index) else {
+			return .invalid("index \(index) is outside the \(files.count) files.")
+		}
 		QuickLookItems.shared.show(files, at: index)
 		return .done
 	}
