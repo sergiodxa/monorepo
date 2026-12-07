@@ -17,13 +17,19 @@ final class MapsModule: NativeModule {
 	/// Completers waiting on their first answer, kept alive until it arrives.
 	private var completers: [ObjectIdentifier: MapsCompleter] = [:]
 
+	/// The completions `complete` answered lately, by title and subtitle, so `resolve`
+	/// finds the exact place Maps meant; trimmed once it holds too many.
+	private var recent: [String: MKLocalSearchCompletion] = [:]
+
 	func call(_ method: String, _ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
 		switch method {
 		case "search": search(args, reply)
 		case "complete": complete(args, reply)
+		case "resolve": resolve(args, reply)
 		case "geocode": geocode(args, reply)
 		case "reverseGeocode": reverseGeocode(args, reply)
-		case "directions", "eta": directions(method, args, reply)
+		case "directions": directions(args, reply)
+		case "eta": eta(args, reply)
 		case "snapshot": snapshot(args, reply)
 		case "open": open(args, reply)
 		default: reply(.unknown(name, method))
@@ -41,10 +47,11 @@ final class MapsModule: NativeModule {
 			request.region = MKCoordinateRegion(center: near, latitudinalMeters: radius * 2, longitudinalMeters: radius * 2)
 		}
 		let limit = max(1, args.int("limit") ?? 10)
-		MKLocalSearch(request: request).start { response, error in
-			if let error { return reply(Self.failure(error)) }
-			let items = response?.mapItems ?? []
-			reply(.value(items.prefix(limit).map(Self.place)))
+		let search = MKLocalSearch(request: request)
+		NativeCancellation.track(args) { search.cancel() }
+		search.start { response, error in
+			if let error { return reply(Self.listFailure(error)) }
+			reply(.value((response?.mapItems ?? []).prefix(limit).map(Self.place)))
 		}
 	}
 
@@ -55,9 +62,46 @@ final class MapsModule: NativeModule {
 		let completer = MapsCompleter()
 		let key = ObjectIdentifier(completer)
 		completers[key] = completer
+		NativeCancellation.track(args) { completer.cancel() }
 		completer.start(fragment: fragment, near: Self.coordinate(args.object("near"))) { [weak self] result in
 			self?.completers.removeValue(forKey: key)
-			reply(result)
+			switch result {
+			case .success(let completions):
+				self?.remember(completions)
+				reply(
+					.value(
+						completions.map { completion -> [String: Any] in
+							["title": completion.title, "subtitle": completion.subtitle]
+						}))
+			case .failure(let error):
+				reply(error is CancellationError ? .aborted("maps.complete was aborted.") : Self.listFailure(error))
+			}
+		}
+	}
+
+	private func remember(_ completions: [MKLocalSearchCompletion]) {
+		if recent.count > 500 { recent.removeAll() }
+		for completion in completions { recent[Self.completionKey(completion.title, completion.subtitle)] = completion }
+	}
+
+	private func resolve(_ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
+		guard let title = args.string("title"), !title.isEmpty else {
+			return reply(.invalid("resolve needs a completion with a title."))
+		}
+		let subtitle = args.string("subtitle") ?? ""
+		let request: MKLocalSearch.Request
+		if let completion = recent[Self.completionKey(title, subtitle)] {
+			request = MKLocalSearch.Request(completion: completion)
+		} else {
+			request = MKLocalSearch.Request()
+			request.naturalLanguageQuery = subtitle.isEmpty ? title : "\(title), \(subtitle)"
+		}
+		let search = MKLocalSearch(request: request)
+		NativeCancellation.track(args) { search.cancel() }
+		search.start { response, error in
+			if let error { return reply(Self.failure(error)) }
+			guard let item = response?.mapItems.first else { return reply(Self.notFound("Maps found no place for it.")) }
+			reply(.value(Self.place(item)))
 		}
 	}
 
@@ -65,8 +109,19 @@ final class MapsModule: NativeModule {
 		guard let address = args.string("address"), !address.isEmpty else {
 			return reply(.invalid("geocode needs an address."))
 		}
-		CLGeocoder().geocodeAddressString(address) { placemarks, error in
-			if let error { return reply(Self.geocodeFailure(error)) }
+		if #available(macOS 26, *) {
+			guard let request = MKGeocodingRequest(addressString: address) else { return reply(.value([])) }
+			NativeCancellation.track(args) { request.cancel() }
+			request.getMapItems { items, error in
+				if let error { return reply(Self.listFailure(error)) }
+				reply(.value((items ?? []).map(Self.place)))
+			}
+			return
+		}
+		let geocoder = CLGeocoder()
+		NativeCancellation.track(args) { geocoder.cancelGeocode() }
+		geocoder.geocodeAddressString(address) { placemarks, error in
+			if let error { return reply(Self.listFailure(error)) }
 			reply(.value((placemarks ?? []).map { Self.place(MKMapItem(placemark: MKPlacemark(placemark: $0))) }))
 		}
 	}
@@ -76,56 +131,74 @@ final class MapsModule: NativeModule {
 			return reply(.invalid("reverseGeocode needs a latitude and a longitude."))
 		}
 		let location = CLLocation(latitude: point.latitude, longitude: point.longitude)
-		CLGeocoder().reverseGeocodeLocation(location) { placemarks, error in
-			if let error { return reply(Self.geocodeFailure(error)) }
-			reply(.value((placemarks ?? []).map { Self.place(MKMapItem(placemark: MKPlacemark(placemark: $0))) }))
+		let missing = Self.notFound("No address covers that point.")
+		if #available(macOS 26, *) {
+			guard let request = MKReverseGeocodingRequest(location: location) else { return reply(missing) }
+			NativeCancellation.track(args) { request.cancel() }
+			request.getMapItems { items, error in
+				if let error { return reply(Self.failure(error)) }
+				reply(items?.first.map { .value(Self.place($0)) } ?? missing)
+			}
+			return
+		}
+		let geocoder = CLGeocoder()
+		NativeCancellation.track(args) { geocoder.cancelGeocode() }
+		geocoder.reverseGeocodeLocation(location) { placemarks, error in
+			if let error { return reply(Self.failure(error)) }
+			reply(placemarks?.first.map { .value(Self.place(MKMapItem(placemark: MKPlacemark(placemark: $0)))) } ?? missing)
 		}
 	}
 
-	private func directions(_ method: String, _ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
+	/// The request between `from` and `to` by `transport`, or why the arguments are wrong.
+	private func routeRequest(_ method: String, _ args: NativeArgs) -> Swift.Result<MKDirections.Request, MapsInvalidArguments> {
 		guard let from = Self.coordinate(args.object("from")), let to = Self.coordinate(args.object("to")) else {
-			return reply(.invalid("\(method) needs from and to, each with a latitude and a longitude."))
+			return .failure(MapsInvalidArguments(message: "\(method) needs from and to, each with a latitude and a longitude."))
+		}
+		guard let transport = Self.transport(args.string("transport") ?? "automobile") else {
+			return .failure(MapsInvalidArguments(message: "transport is automobile, walking or transit."))
 		}
 		let request = MKDirections.Request()
 		request.source = MKMapItem(placemark: MKPlacemark(coordinate: from))
 		request.destination = MKMapItem(placemark: MKPlacemark(coordinate: to))
-		switch args.string("transport") ?? "automobile" {
-		case "automobile": request.transportType = .automobile
-		case "walking": request.transportType = .walking
-		case "transit": request.transportType = .transit
-		default: return reply(.invalid("transport is automobile, walking or transit."))
+		request.transportType = transport
+		return .success(request)
+	}
+
+	private func directions(_ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
+		let request: MKDirections.Request
+		switch routeRequest("directions", args) {
+		case .success(let built): request = built
+		case .failure(let error): return reply(.invalid(error.message))
+		}
+		let alternatives = args.bool("alternatives") ?? false
+		request.requestsAlternateRoutes = alternatives
+		let directions = MKDirections(request: request)
+		NativeCancellation.track(args) { directions.cancel() }
+		directions.calculate { response, error in
+			if let error { return reply(Self.listFailure(error)) }
+			let routes = response?.routes ?? []
+			reply(.value((alternatives ? routes : Array(routes.prefix(1))).map(Self.route)))
+		}
+	}
+
+	private func eta(_ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
+		let request: MKDirections.Request
+		switch routeRequest("eta", args) {
+		case .success(let built): request = built
+		case .failure(let error): return reply(.invalid(error.message))
 		}
 		let directions = MKDirections(request: request)
-		if method == "eta" {
-			directions.calculateETA { response, error in
-				if let error { return reply(Self.failure(error)) }
-				guard let response else { return reply(.error(code: "not-found", message: "No route was found.")) }
-				reply(
-					.value([
-						"distance": response.distance,
-						"duration": response.expectedTravelTime,
-						"departure": ISO8601DateFormatter().string(from: response.expectedDepartureDate),
-						"arrival": ISO8601DateFormatter().string(from: response.expectedArrivalDate),
-					]))
-			}
-			return
-		}
-		directions.calculate { response, error in
+		NativeCancellation.track(args) { directions.cancel() }
+		directions.calculateETA { response, error in
 			if let error { return reply(Self.failure(error)) }
-			guard let route = response?.routes.first else {
-				return reply(.error(code: "not-found", message: "No route was found."))
-			}
-			var coordinates = [CLLocationCoordinate2D](repeating: kCLLocationCoordinate2DInvalid, count: route.polyline.pointCount)
-			route.polyline.getCoordinates(&coordinates, range: NSRange(location: 0, length: route.polyline.pointCount))
+			guard let response else { return reply(Self.notFound("No route was found.")) }
+			let format = ISO8601DateFormatter()
 			reply(
 				.value([
-					"name": route.name,
-					"distance": route.distance,
-					"duration": route.expectedTravelTime,
-					"steps": route.steps.filter { !$0.instructions.isEmpty }.map { step -> [String: Any] in
-						["instructions": step.instructions, "distance": step.distance]
-					},
-					"polyline": coordinates.map { [$0.latitude, $0.longitude] },
+					"distance": response.distance,
+					"duration": response.expectedTravelTime,
+					"departure": format.string(from: response.expectedDepartureDate),
+					"arrival": format.string(from: response.expectedArrivalDate),
 				]))
 		}
 	}
@@ -134,22 +207,22 @@ final class MapsModule: NativeModule {
 		let markers = (args.objects("markers") ?? []).compactMap { marker -> (CLLocationCoordinate2D, [String: Any])? in
 			Self.coordinate(marker).map { ($0, marker) }
 		}
-		guard let center = Self.coordinate(args.object("center")) ?? markers.first?.0 else {
-			return reply(.invalid("snapshot needs a center or at least one marker."))
-		}
 		let width = args.number("width") ?? 600
 		let height = args.number("height") ?? 400
 		guard width >= 1, height >= 1, width <= 4096, height <= 4096 else {
 			return reply(.invalid("width and height are from 1 to 4096 points."))
 		}
-		let scale = min(4, max(1, args.number("scale") ?? 2))
+		let scale = args.number("scale") ?? 2
+		guard scale >= 1, scale <= 4 else { return reply(.invalid("scale is from 1 to 4 pixels per point.")) }
+		let radius = args.number("radius") ?? 1000
+		guard radius > 0 else { return reply(.invalid("radius is a positive number of meters.")) }
+		guard
+			let rect = Self.snapshotRect(
+				center: Self.coordinate(args.object("center")), markers: markers.map(\.0), radius: radius,
+				aspect: width / height)
+		else { return reply(.invalid("snapshot needs a center or at least one marker.")) }
 		let options = MKMapSnapshotter.Options()
-		if let span = args.object("span"), let lat = span.number("latitudeDelta"), let lng = span.number("longitudeDelta") {
-			options.region = MKCoordinateRegion(center: center, span: MKCoordinateSpan(latitudeDelta: lat, longitudeDelta: lng))
-		} else {
-			let radius = args.number("radius") ?? 1000
-			options.region = MKCoordinateRegion(center: center, latitudinalMeters: radius * 2, longitudinalMeters: radius * 2)
-		}
+		options.mapRect = rect
 		options.size = NSSize(width: width, height: height)
 		switch args.string("appearance") {
 		case "dark": options.appearance = NSAppearance(named: .darkAqua)
@@ -157,7 +230,9 @@ final class MapsModule: NativeModule {
 		default: break
 		}
 		let dark = (options.appearance ?? NSApp.effectiveAppearance).bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-		MKMapSnapshotter(options: options).start(with: .global(qos: .userInitiated)) { snapshot, error in
+		let snapshotter = MKMapSnapshotter(options: options)
+		NativeCancellation.track(args) { snapshotter.cancel() }
+		snapshotter.start(with: .global(qos: .userInitiated)) { snapshot, error in
 			if let error { return reply(Self.failure(error)) }
 			guard let snapshot, let image = snapshot.image.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
 				return reply(.error(code: "failed", message: "MapKit drew no map."))
@@ -174,18 +249,112 @@ final class MapsModule: NativeModule {
 		}
 	}
 
+	/// The area a snapshot shows, at the picture's `aspect`: `radius` meters around `center`,
+	/// or around the middle of the markers and widened until every marker fits with a margin.
+	nonisolated static func snapshotRect(
+		center: CLLocationCoordinate2D?, markers: [CLLocationCoordinate2D], radius: Double, aspect: Double
+	) -> MKMapRect? {
+		let points = markers.map(MKMapPoint.init)
+		var rect: MKMapRect
+		if let center {
+			rect = square(around: MKMapPoint(center), radius: radius)
+		} else {
+			guard let first = points.first else { return nil }
+			let bounds = points.dropFirst().reduce(MKMapRect(origin: first, size: MKMapSize(width: 0, height: 0))) {
+				$0.union(MKMapRect(origin: $1, size: MKMapSize(width: 0, height: 0)))
+			}
+			let middle = MKMapPoint(x: bounds.midX, y: bounds.midY)
+			let margin = max(bounds.width, bounds.height) * 0.15
+			rect = square(around: middle, radius: radius).union(bounds.insetBy(dx: -margin, dy: -margin))
+			let half = MKMapSize(width: max(middle.x - rect.minX, rect.maxX - middle.x), height: max(middle.y - rect.minY, rect.maxY - middle.y))
+			rect = MKMapRect(x: middle.x - half.width, y: middle.y - half.height, width: half.width * 2, height: half.height * 2)
+		}
+		if rect.width / rect.height < aspect {
+			let width = rect.height * aspect
+			rect = MKMapRect(x: rect.midX - width / 2, y: rect.minY, width: width, height: rect.height)
+		} else {
+			let height = rect.width / aspect
+			rect = MKMapRect(x: rect.minX, y: rect.midY - height / 2, width: rect.width, height: height)
+		}
+		return rect
+	}
+
+	/// A square `radius` meters from `point` to each edge.
+	nonisolated private static func square(around point: MKMapPoint, radius: Double) -> MKMapRect {
+		let side = radius * 2 * MKMapPointsPerMeterAtLatitude(point.coordinate.latitude)
+		return MKMapRect(x: point.x - side / 2, y: point.y - side / 2, width: side, height: side)
+	}
+
 	private func open(_ args: NativeArgs, _ reply: @escaping (NativeReply) -> Void) {
+		let mode = args.string("directions")
+		guard mode.map({ Self.transport($0) != nil }) ?? true else {
+			return reply(.invalid("directions is automobile, walking or transit."))
+		}
 		if let point = Self.coordinate(args) {
 			let item = MKMapItem(placemark: MKPlacemark(coordinate: point))
 			item.name = args.string("name")
-			return reply(item.openInMaps(launchOptions: nil) ? .done : .error(code: "failed", message: "Maps did not open."))
+			let launch = mode.map { [MKLaunchOptionsDirectionsModeKey: Self.launchMode($0)] }
+			return reply(item.openInMaps(launchOptions: launch) ? .done : .error(code: "failed", message: "Maps did not open."))
 		}
 		guard let query = args.string("query"), !query.isEmpty,
 			var components = URLComponents(string: "maps://")
 		else { return reply(.invalid("open needs a latitude and a longitude, or a query.")) }
-		components.queryItems = [URLQueryItem(name: "q", value: query)]
+		if let mode {
+			components.queryItems = [URLQueryItem(name: "daddr", value: query), URLQueryItem(name: "dirflg", value: Self.directionsFlag(mode))]
+		} else {
+			components.queryItems = [URLQueryItem(name: "q", value: query)]
+		}
 		guard let url = components.url else { return reply(.invalid("The query is not a valid URL part.")) }
 		reply(NSWorkspace.shared.open(url) ? .done : .error(code: "failed", message: "Maps did not open."))
+	}
+
+	nonisolated private static func transport(_ name: String) -> MKDirectionsTransportType? {
+		switch name {
+		case "automobile": .automobile
+		case "walking": .walking
+		case "transit": .transit
+		default: nil
+		}
+	}
+
+	nonisolated private static func launchMode(_ name: String) -> String {
+		switch name {
+		case "walking": MKLaunchOptionsDirectionsModeWalking
+		case "transit": MKLaunchOptionsDirectionsModeTransit
+		default: MKLaunchOptionsDirectionsModeDriving
+		}
+	}
+
+	/// The `dirflg` of a `maps://` link: `d` driving, `w` walking, `r` transit.
+	nonisolated private static func directionsFlag(_ name: String) -> String {
+		switch name {
+		case "walking": "w"
+		case "transit": "r"
+		default: "d"
+		}
+	}
+
+	nonisolated private static func completionKey(_ title: String, _ subtitle: String) -> String {
+		"\(title)\u{1F}\(subtitle)"
+	}
+
+	/// A route as plain JSON, its steps without the empty first one MapKit adds.
+	nonisolated private static func route(_ route: MKRoute) -> [String: Any] {
+		var coordinates = [CLLocationCoordinate2D](repeating: kCLLocationCoordinate2DInvalid, count: route.polyline.pointCount)
+		route.polyline.getCoordinates(&coordinates, range: NSRange(location: 0, length: route.polyline.pointCount))
+		return [
+			"name": route.name,
+			"distance": route.distance,
+			"duration": route.expectedTravelTime,
+			"steps": route.steps.filter { !$0.instructions.isEmpty }.map { step -> [String: Any] in
+				["instructions": step.instructions, "distance": step.distance]
+			},
+			"polyline": coordinates.map { [$0.latitude, $0.longitude] },
+		]
+	}
+
+	nonisolated private static func notFound(_ message: String) -> NativeReply {
+		.error(code: "not-found", message: message)
 	}
 
 	/// A marker: a filled circle in `color` (hex or a system color name) with a white ring,
@@ -268,74 +437,86 @@ final class MapsModule: NativeModule {
 			.joined(separator: ", ")
 	}
 
-	/// MapKit's errors as the module's codes: `not-found` for no result, `offline` without a
-	/// network, `throttled` when Apple limits the app's requests.
+	/// MapKit's and Core Location's errors as the module's codes: `not-found` for no result,
+	/// `offline` without a network, `throttled` when Apple limits the app's requests.
 	nonisolated static func failure(_ error: Error) -> NativeReply {
 		let nsError = error as NSError
+		let message = nsError.localizedDescription
 		if nsError.domain == MKErrorDomain {
 			switch MKError.Code(rawValue: UInt(nsError.code)) {
 			case .placemarkNotFound, .directionsNotFound:
-				return .error(code: "not-found", message: nsError.localizedDescription)
-			case .serverFailure where nsError.localizedDescription.lowercased().contains("throttl"):
-				return .error(code: "throttled", message: nsError.localizedDescription)
+				return .error(code: "not-found", message: message)
+			case .serverFailure where message.lowercased().contains("throttl"):
+				return .error(code: "throttled", message: message)
 			case .loadingThrottled:
-				return .error(code: "throttled", message: nsError.localizedDescription)
+				return .error(code: "throttled", message: message)
 			default: break
 			}
 		}
-		if nsError.domain == NSURLErrorDomain {
-			return .error(code: "offline", message: nsError.localizedDescription)
-		}
-		return .error(code: "failed", message: nsError.localizedDescription)
-	}
-
-	nonisolated private static func geocodeFailure(_ error: Error) -> NativeReply {
 		switch (error as? CLError)?.code {
 		case .geocodeFoundNoResult, .geocodeFoundPartialResult:
-			return .error(code: "not-found", message: error.localizedDescription)
+			return .error(code: "not-found", message: message)
 		case .network:
-			return .error(code: "offline", message: error.localizedDescription)
-		default:
-			return failure(error)
+			return .error(code: "offline", message: message)
+		case .geocodeCanceled:
+			return .aborted(message)
+		default: break
 		}
+		if nsError.domain == NSURLErrorDomain {
+			return .error(code: "offline", message: message)
+		}
+		return .error(code: "failed", message: message)
+	}
+
+	/// `failure` for a call that answers a list, where finding nothing is an empty list.
+	nonisolated static func listFailure(_ error: Error) -> NativeReply {
+		let reply = failure(error)
+		if case .error(code: "not-found", _) = reply { return .value([Any]()) }
+		return reply
 	}
 }
 
-/// One `MKLocalSearchCompleter` answering its first batch of completions, or `[]` when
-/// none arrive within five seconds.
+/// Why a call's arguments cannot make a request, as the `invalid` reply's message.
+struct MapsInvalidArguments: Error {
+	let message: String
+}
+
+/// One `MKLocalSearchCompleter` answering its first batch of completions, `[]` when none
+/// arrive within five seconds, or `CancellationError` once cancelled.
 @MainActor
 final class MapsCompleter: NSObject, MKLocalSearchCompleterDelegate {
 	private let completer = MKLocalSearchCompleter()
-	private var done: ((NativeReply) -> Void)?
+	private var done: ((Swift.Result<[MKLocalSearchCompletion], Error>) -> Void)?
 
-	func start(fragment: String, near: CLLocationCoordinate2D?, _ done: @escaping (NativeReply) -> Void) {
+	func start(
+		fragment: String, near: CLLocationCoordinate2D?,
+		_ done: @escaping (Swift.Result<[MKLocalSearchCompletion], Error>) -> Void
+	) {
 		self.done = done
 		completer.delegate = self
 		if let near {
 			completer.region = MKCoordinateRegion(center: near, latitudinalMeters: 20_000, longitudinalMeters: 20_000)
 		}
 		completer.queryFragment = fragment
-		DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in self?.finish(.value([])) }
+		DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in self?.finish(.success([])) }
 	}
 
-	private func finish(_ reply: NativeReply) {
+	func cancel() {
+		finish(.failure(CancellationError()))
+	}
+
+	private func finish(_ result: Swift.Result<[MKLocalSearchCompletion], Error>) {
 		guard let done else { return }
 		self.done = nil
 		completer.cancel()
-		done(reply)
+		done(result)
 	}
 
 	nonisolated func completerDidUpdateResults(_ completer: MKLocalSearchCompleter) {
-		MainActor.assumeIsolated {
-			finish(
-				.value(
-					completer.results.map { result -> [String: Any] in
-						["title": result.title, "subtitle": result.subtitle]
-					}))
-		}
+		MainActor.assumeIsolated { finish(.success(completer.results)) }
 	}
 
 	nonisolated func completer(_ completer: MKLocalSearchCompleter, didFailWithError error: Error) {
-		MainActor.assumeIsolated { finish(MapsModule.failure(error)) }
+		MainActor.assumeIsolated { finish(.failure(error)) }
 	}
 }
