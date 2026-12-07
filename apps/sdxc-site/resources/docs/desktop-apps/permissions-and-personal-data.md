@@ -143,7 +143,9 @@ export async function mention(query: string) {
 }
 
 export async function remindTomorrow(title: string) {
-	return calendar.addReminder({ title, due: new Date(Date.now() + 86_400_000) });
+	return calendar
+		.reminders()
+		.add({ title, due: new Date(Date.now() + 86_400_000) });
 }
 ```
 
@@ -151,12 +153,12 @@ export async function remindTomorrow(title: string) {
 | ----------- | ----------------------------------------------------------------------------------------------------------- |
 | `location`  | `current()` once, or `watch({ signal })` as an async iterable of positions                                  |
 | `contacts`  | `list()`, `search(query, { by })` by name, email or phone, `get(id)`, and `select()` from the system picker |
-| `calendar`  | `calendars()`, `events({ from, to })`, `addEvent()`, `reminders()`, `addReminder()`                         |
+| `calendar`  | `list()` calendars, then `events(id)` or `reminders(id)` to read, add, change and remove one's items        |
 | `speech`    | `say(text, { signal })`, settling when spoken through; `pause()`, `resume()`, `voices()`                    |
 | `bluetooth` | The radio's `state()`, and `scan({ seconds })` for nearby Bluetooth LE devices                              |
 
-Dates go to `calendar` as a `Date` or an ISO 8601 string and come back as ISO 8601 strings, and a
-contact or event arrives as plain JSON a page can render. A contacts call with `fields` reads only
+Dates go to `calendar` as a `Date` or an ISO 8601 string and come back as `Date`s; a `YYYY-MM-DD` due
+saves a reminder for the whole day. A contact arrives as plain JSON a page can render. A contacts call with `fields` reads only
 the fields it names, and `on("contacts:change", …)` tells the server when the user's contacts
 changed, so a cached list can be read again. `speech.say()` reads aloud with the
 system voices and needs no permission; aborting its `signal` cuts the reading off, and a `speech`
