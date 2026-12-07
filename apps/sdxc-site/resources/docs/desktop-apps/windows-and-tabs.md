@@ -1,6 +1,6 @@
 ---
 title: Windows and tabs
-description: Open more windows and tabs on app paths, give them a hidden title bar with drag regions and vibrancy, restore them after a quit, and find, print and export what they show.
+description: Open more windows and tabs on app paths, give a window native sections and sheets, give them a hidden title bar with drag regions and vibrancy, restore them after a quit, and find, print and export what they show.
 section:
     title: Desktop apps
     order: 4.8
@@ -9,6 +9,7 @@ lastUpdated: 2026-12-06
 outcomes:
     - "How to open, list and arrange windows and tabs through the handle each one answers"
     - "How to hide the title bar and mark the parts of a page that move the window"
+    - "How to give a window sidebar or toolbar sections, path rules and sheets that answer a value"
     - "How to restore windows after a quit, and find, print or export a page as PDF"
 ---
 
@@ -128,10 +129,56 @@ region, and a double-click on one zooms or minimizes the window as the user's sy
 > WebKit on macOS drops `-webkit-app-region` while parsing CSS, so a stylesheet marks a region with
 > `--mac-app-region: drag` and `no-drag` instead.
 
+## Give a window sections and sheets
+
+`window.navigation` turns a window into native sections: a source list (`style: "sidebar"`) or
+toolbar tabs (`style: "tabs"`), each tab its own page with its own Back and Forward history. A tab
+loads the first time it is shown, and a background tab idle for `unloadAfter` frees its page and
+reloads it with its history when it comes back. Path rules decide where a link or form opens:
+
+```typescript {% title="config/app.ts" %}
+import { defineApp } from "@sdxc/desktop/config";
+
+export default defineApp({
+	name: "Mail",
+	identifier: "com.example.mail",
+	window: {
+		navigation: {
+			style: "sidebar",
+			unloadAfter: "10 minutes",
+			tabs: {
+				inbox: { label: "Inbox", symbol: "tray", href: "/inbox" },
+				archive: { label: "Archive", symbol: "archivebox", href: "/archive" },
+			},
+			paths: [
+				{ match: "/archive/*", open: "tab:archive" },
+				{ match: "/compose", open: "sheet", width: 560, height: 420 },
+			],
+		},
+	},
+});
+```
+
+A rule's `open` is `push` (the default), `replace`, `sheet`, `settings`, `window` or
+`tab:<key>`, and `data-mac-open` on a link or form overrides it for that element. The
+`navigation` module drives the same from code; during a request, a call acts on the view that
+sent it, so an action can close the sheet that posted to it:
+
+```typescript {% title="app/http/controllers/compose.ts" %}
+import { dismiss } from "@sdxc/desktop/macos/navigation";
+
+await dismiss({ sent: true });
+```
+
+The page that opened the sheet with `navigation.sheet("/compose")` receives `{ sent: true }`, or
+fails with `cancelled` when the person presses Esc. `select()`, `visit()`, `back()`, `setBadge()`
+and `on("visit", …)` cover the rest.
+
 ## Restore windows after a quit
 
 `window.restore: true` reopens the windows and tabs that were open at quit, each on the page it
-showed. Every window shares the app's cookies, so a restored window is signed in as the others are.
+showed, and with `window.navigation` each section comes back with its Back and Forward history.
+Every window shares the app's cookies, so a restored window is signed in as the others are.
 The main window's frame and full-screen state come back in every app.
 
 For a window holding a document, `win.setEdited(true)` puts the unsaved-changes dot in its close
