@@ -192,7 +192,7 @@ export async function quickLookExport(session: Session, { t }: I18n): Promise<No
 		await sound.beep();
 		return undefined;
 	}
-	let shown = await quickLook.preview([path]);
+	let shown = await quickLook.preview(path);
 	return isFailure(shown)
 		? { kind: "warning", title: t("notices.quickLookFailed"), body: shown.error.message }
 		: undefined;
