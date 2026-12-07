@@ -1,13 +1,17 @@
 /**
- * Language tools that run on the Mac: which language a text is in, its words and sentences,
- * the people, places and organizations it names, its sentiment, sentence embeddings, and
- * translation between languages the user installed.
+ * Language tools that run on the Mac: which language a text is in, its words with their lemma
+ * and part of speech, its paragraphs, the names it mentions, its sentiment, sentence embeddings,
+ * and translation between languages the user installed.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
 import type { Result } from "@sdxc/result";
+
+import { isFailure, success } from "@sdxc/result";
+
+import { base64ToBuffer } from "../base64.js";
 
 import type { NativeError } from "./call.js";
 
@@ -21,11 +25,14 @@ export interface LanguageGuess {
 	confidence: number;
 }
 
-/** The most likely language and the next guesses; `language` is `null` for text with none. */
-export interface Detection {
-	language: string | null;
-	confidence: number;
-	alternatives: LanguageGuess[];
+/** What `detect` may assume about the text. */
+export interface DetectOptions {
+	/** @default 5 */
+	limit?: number;
+	/** The only languages to answer, as BCP 47 tags. */
+	languages?: string[];
+	/** How likely each language is before reading the text, from 0 to 1, for short texts. */
+	hints?: Record<string, number>;
 }
 
 /** A piece of the text with its UTF-16 offsets, so `text.slice(start, end)` returns it. */
@@ -35,45 +42,116 @@ export interface Span {
 	end: number;
 }
 
+/** A word's grammatical class; `other` covers words NaturalLanguage tags with none of these. */
+export type PartOfSpeech =
+	| "noun"
+	| "verb"
+	| "adjective"
+	| "adverb"
+	| "pronoun"
+	| "determiner"
+	| "particle"
+	| "preposition"
+	| "number"
+	| "conjunction"
+	| "interjection"
+	| "classifier"
+	| "idiom"
+	| "other";
+
+/** A word with its dictionary form, which groups `ran` and `running` under `run` for search. */
+export interface Word extends Span {
+	/** `null` for a word the language's lexicon lacks, such as a name. */
+	lemma: string | null;
+	partOfSpeech: PartOfSpeech;
+}
+
 /** A name found in the text. */
 export interface Entity extends Span {
 	type: "person" | "place" | "organization";
 }
 
+/** The language a call reads the text in, detected from the text when left out. */
+export interface LanguageOptions {
+	language?: string;
+}
+
+/** The language of an embedding and how to stop it. */
+export interface EmbeddingOptions extends LanguageOptions {
+	signal?: AbortSignal;
+}
+
 /** A finished translation. */
 export interface Translation {
 	text: string;
-	/** The source language, detected when `from` was left out. */
+	/** The source language, detected when the translator has no `from`. */
 	from: string;
 	to: string;
 }
 
 /**
- * Whether a language pair translates: `installed` works now, `supported` needs its languages
- * downloaded in System Settings first, `unsupported` never does.
+ * Whether a language pair translates: `available` works now, `downloadable` needs its languages
+ * downloaded in System Settings first, `unavailable` never does on this Mac.
  */
-export type TranslationStatus = "installed" | "supported" | "unsupported";
+export type TranslationAvailability = "available" | "downloadable" | "unavailable";
 
-/** The language `text` is written in, with up to `limit - 1` alternatives. */
-export async function detect(
-	text: string,
-	options: {
-		/** @default 5 */
-		limit?: number;
-	} = {},
-): Promise<Result<Detection, NativeError>> {
-	return call<Detection>("language", "detect", { text, ...options });
+/** The languages a translator reads and writes. */
+export interface TranslatorOptions {
+	/** Detected from each call's text when left out. */
+	from?: string;
+	to: string;
 }
 
-/** The text split into words (without spaces and punctuation), sentences or paragraphs. */
-export async function tokenize(
+/** How to stop a translation. */
+export interface TranslateOptions {
+	signal?: AbortSignal;
+}
+
+/** One language pair, reused for every text it translates. */
+export interface Translator {
+	readonly from: string | undefined;
+	readonly to: string;
+	/**
+	 * Whether the pair translates now; without `from`, the language of `sample` is the source,
+	 * and the call fails with `invalid` when there is neither.
+	 */
+	availability(sample?: string): Promise<Result<TranslationAvailability, NativeError>>;
+	/**
+	 * `text` translated with no window or sheet. Needs macOS 26 (`unsupported` below) and both
+	 * languages downloaded (`not-installed` until the user adds them in System Settings).
+	 */
+	translate(text: string, options?: TranslateOptions): Promise<Result<Translation, NativeError>>;
+	/** Every text translated in one session, in order; without `from`, all share one language. */
+	translate(
+		texts: string[],
+		options?: TranslateOptions,
+	): Promise<Result<Translation[], NativeError>>;
+}
+
+/**
+ * The languages `text` may be in, most likely first, at most `limit` of them; `[]` for a text
+ * with no language, such as digits or an empty string.
+ *
+ * @example let [best] = isSuccess(guesses) ? guesses.data : [];
+ */
+export async function detect(
 	text: string,
-	options: {
-		/** @default "word" */
-		unit?: "word" | "sentence" | "paragraph";
-	} = {},
-): Promise<Result<Span[], NativeError>> {
-	return call<Span[]>("language", "tokenize", { text, ...options });
+	options: DetectOptions = {},
+): Promise<Result<LanguageGuess[], NativeError>> {
+	return call<LanguageGuess[]>("language", "detect", { text, ...options });
+}
+
+/** Every word without spaces and punctuation, each with its lemma and part of speech. */
+export async function words(
+	text: string,
+	options: LanguageOptions = {},
+): Promise<Result<Word[], NativeError>> {
+	return call<Word[]>("language", "words", { text, ...options });
+}
+
+/** The text's paragraphs, split at any line or paragraph separator and without them. */
+export async function paragraphs(text: string): Promise<Result<Span[], NativeError>> {
+	return call<Span[]>("language", "paragraphs", { text });
 }
 
 /** The people, places and organizations the text names, a full name joined into one entity. */
@@ -87,45 +165,107 @@ export async function sentiment(text: string): Promise<Result<number, NativeErro
 }
 
 /**
- * A sentence embedding for `text`, for search or clustering of the app's own records.
- * Fails with `unsupported` for a language macOS has no embedding for.
+ * A sentence embedding, for search or clustering of the app's own records; an array of texts
+ * answers one vector each from one model. Fails with `invalid` when the language cannot be
+ * detected and `language` is unset, and `unsupported` when macOS has no embedding for it.
+ *
+ * @example let vectors = await language.embedding(notes.map((note) => note.body), { language: "en" });
  */
 export async function embedding(
 	text: string,
-	options: { language?: string } = {},
-): Promise<Result<number[], NativeError>> {
-	return call<number[]>("language", "embedding", { text, ...options });
-}
-
-/** The cosine similarity of two texts' sentence embeddings, from -1 to 1. */
-export async function similarity(
-	text: string,
-	other: string,
-	options: { language?: string } = {},
-): Promise<Result<number, NativeError>> {
-	return call<number>("language", "similarity", { text, other, ...options });
+	options?: EmbeddingOptions,
+): Promise<Result<Float32Array, NativeError>>;
+export async function embedding(
+	texts: string[],
+	options?: EmbeddingOptions,
+): Promise<Result<Float32Array[], NativeError>>;
+export async function embedding(
+	input: string | string[],
+	options: EmbeddingOptions = {},
+): Promise<Result<Float32Array | Float32Array[], NativeError>> {
+	let { signal, ...rest } = options;
+	let texts = typeof input === "string" ? [input] : input;
+	let vectors = await call<string[]>("language", "embedding", { texts, ...rest }, { signal });
+	if (isFailure(vectors)) return vectors;
+	let decoded = vectors.data.map((vector) => new Float32Array(base64ToBuffer(vector)));
+	return success(typeof input === "string" ? (decoded[0] ?? new Float32Array()) : decoded);
 }
 
 /**
- * `text` translated to `to`, with no window or sheet. Needs macOS 26 (`unsupported` below)
- * and both languages downloaded (`not-installed` until the user adds them in System Settings).
+ * The cosine similarity of `text` to `other`, from -1 to 1, or to each of `others` in order,
+ * by sentence embeddings in one language. Fails like {@link embedding}.
+ *
+ * @example let scores = await language.similarity(query, notes.map((note) => note.title));
  */
-export async function translate(
+export async function similarity(
 	text: string,
-	options: { from?: string; to: string },
-): Promise<Result<Translation, NativeError>> {
-	return call<Translation>("language", "translate", { text, ...options });
+	other: string,
+	options?: EmbeddingOptions,
+): Promise<Result<number, NativeError>>;
+export async function similarity(
+	text: string,
+	others: string[],
+	options?: EmbeddingOptions,
+): Promise<Result<number[], NativeError>>;
+export async function similarity(
+	text: string,
+	other: string | string[],
+	options: EmbeddingOptions = {},
+): Promise<Result<number | number[], NativeError>> {
+	let { signal, ...rest } = options;
+	let others = typeof other === "string" ? [other] : other;
+	let scores = await call<number[]>(
+		"language",
+		"similarity",
+		{ text, others, ...rest },
+		{ signal },
+	);
+	if (isFailure(scores)) return scores;
+	return success(typeof other === "string" ? (scores.data[0] ?? 0) : scores.data);
 }
 
-/** Whether `from` translates to `to` now, after a download, or never. */
-export async function translationStatus(
-	from: string,
-	to: string,
-): Promise<Result<TranslationStatus, NativeError>> {
-	return call<TranslationStatus>("language", "translationStatus", { from, to });
+/**
+ * Describes a language pair once, so each call passes only its text; creating one reaches
+ * no native code, so it fits at module scope.
+ *
+ * @example const TO_ENGLISH = language.createTranslator({ to: "en" });
+ * @example let english = await TO_ENGLISH.translate(note.body, { signal: request.signal });
+ */
+export function createTranslator({ from, to }: TranslatorOptions): Translator {
+	let pair = from === undefined ? { to } : { from, to };
+
+	function translate(
+		text: string,
+		options?: TranslateOptions,
+	): Promise<Result<Translation, NativeError>>;
+	function translate(
+		texts: string[],
+		options?: TranslateOptions,
+	): Promise<Result<Translation[], NativeError>>;
+	async function translate(
+		input: string | string[],
+		{ signal }: TranslateOptions = {},
+	): Promise<Result<Translation | Translation[], NativeError>> {
+		let texts = typeof input === "string" ? [input] : input;
+		let done = await call<Translation[]>("language", "translate", { texts, ...pair }, { signal });
+		if (isFailure(done) || typeof input !== "string") return done;
+		let [first] = done.data;
+		return first === undefined ? done : success(first);
+	}
+
+	return {
+		from,
+		to,
+		availability: (sample) =>
+			call<TranslationAvailability>("language", "translationAvailability", {
+				...pair,
+				...(sample === undefined ? {} : { sample }),
+			}),
+		translate,
+	};
 }
 
 /** Every language translation supports, as BCP 47 tags; `[]` below macOS 15. */
-export async function availableLanguages(): Promise<Result<string[], NativeError>> {
-	return call<string[]>("language", "availableLanguages");
+export async function translationLanguages(): Promise<Result<string[], NativeError>> {
+	return call<string[]>("language", "translationLanguages");
 }
