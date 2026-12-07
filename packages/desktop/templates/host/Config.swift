@@ -82,6 +82,46 @@ struct SettingSpec: Decodable {
 	let step: Double?
 }
 
+/// One of the app's paths in the Settings window: a tab at the top level, else a row.
+struct SettingsPageSpec: Decodable {
+	let href: String
+	let label: String?
+	let symbol: String?
+	let height: Double?
+}
+
+/// An entry of the config's `settings`, by its `type`: a control, a section or tab of more
+/// entries in declared order, or a page.
+indirect enum SettingEntry: Decodable {
+	case setting(SettingSpec)
+	case section(label: String, entries: Ordered<SettingEntry>)
+	case tab(label: String, symbol: String?, entries: Ordered<SettingEntry>)
+	case page(SettingsPageSpec)
+
+	private enum Keys: String, CodingKey { case type, label, symbol, settings }
+
+	init(from decoder: Decoder) throws {
+		let container = try decoder.container(keyedBy: Keys.self)
+		switch try container.decode(String.self, forKey: .type) {
+		case "section":
+			self = .section(
+				label: try container.decode(String.self, forKey: .label),
+				entries: try container.decode(Ordered<SettingEntry>.self, forKey: .settings)
+			)
+		case "tab":
+			self = .tab(
+				label: try container.decode(String.self, forKey: .label),
+				symbol: try container.decodeIfPresent(String.self, forKey: .symbol),
+				entries: try container.decode(Ordered<SettingEntry>.self, forKey: .settings)
+			)
+		case "page":
+			self = .page(try SettingsPageSpec(from: decoder))
+		default:
+			self = .setting(try SettingSpec(from: decoder))
+		}
+	}
+}
+
 struct WidgetSpec: Decodable {
 	let title: String
 	let description: String
@@ -163,7 +203,7 @@ struct AppConfig: Decodable {
 	let dockMenu: [MenuItemSpec]?
 	let contextMenus: [String: [MenuItemSpec]]?
 	let statusItem: StatusItemSpec?
-	let settings: Ordered<SettingSpec>?
+	let settings: Ordered<SettingEntry>?
 	let widgets: Ordered<WidgetSpec>?
 	let urlSchemes: [String]?
 	let fileTypes: [FileTypeSpec]?

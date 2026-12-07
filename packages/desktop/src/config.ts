@@ -99,12 +99,45 @@ export type SettingSpec =
 			description?: string;
 	  };
 
-/** The value a setting holds, by its declaration. */
-export type SettingValue<Spec extends SettingSpec> = Spec extends { type: "toggle" }
-	? boolean
-	: Spec extends { type: "number" }
-		? number
-		: string;
+/**
+ * One of the app's paths shown in the Settings window: a whole tab at the top of the
+ * settings, else a row inside a tab or section, as tall as its content unless `height` is set.
+ */
+export interface SettingsPageSpec {
+	type: "page";
+	/** The app path the page shows, starting with `/`. */
+	href: string;
+	/** The tab's title; a row shows no label. */
+	label?: string;
+	/** The tab's SF Symbol. */
+	symbol?: string;
+	/** Points of height; a tab is 400 and a row fits its content when left out. */
+	height?: number;
+}
+
+/** A titled group of settings inside a pane; its keys belong to the pane, not to the section. */
+export interface SettingsSectionSpec {
+	type: "section";
+	label: string;
+	settings: Record<string, SettingSpec | SettingsPageSpec>;
+}
+
+/** A tab of the Settings window, with a toolbar title and SF Symbol, and its own settings. */
+export interface SettingsTabSpec {
+	type: "tab";
+	label: string;
+	symbol?: string;
+	settings: Record<string, SettingSpec | SettingsSectionSpec | SettingsPageSpec>;
+}
+
+/**
+ * The Settings window: settings and sections in one pane, or tabs and page tabs, never
+ * both. Keys are `key` in one pane and `tab.key` with tabs, so no key may contain a dot.
+ */
+export type SettingsSpec = Record<
+	string,
+	SettingSpec | SettingsSectionSpec | SettingsTabSpec | SettingsPageSpec
+>;
 
 /** The sizes a widget offers in the widget gallery. */
 export type WidgetFamily = "small" | "medium" | "large";
@@ -344,7 +377,7 @@ export interface AppConfig {
 	 */
 	contextMenus?: Record<string, MenuItemSpec[]>;
 	statusItem?: StatusItemSpec;
-	settings?: Record<string, SettingSpec>;
+	settings?: SettingsSpec;
 	widgets?: Record<string, WidgetSpec>;
 	/** URL schemes the app opens, such as `"notes"` for `notes://…`. */
 	urlSchemes?: string[];
@@ -426,23 +459,16 @@ export type MenuItemBuilders = typeof itemBuilders;
 /** A menu's entries, written with the builders the callback is handed. */
 export type MenuItems = (item: MenuItemBuilders) => MenuItemSpec[];
 
-/** The builders the settings are written with, typed by kind so each default matches its control. */
-export type SettingBuilders = typeof settingBuilders;
-
 /** The menu bar item as {@link defineApp} takes it, its entries written with builders. */
 export interface StatusItemDefinition extends Omit<StatusItemSpec, "items"> {
 	items: MenuItems;
 }
 
-/** What {@link defineApp} takes: the config, with every menu list and the settings written through builders. */
-export interface AppDefinition<Settings extends Record<string, SettingSpec>> extends Omit<
-	AppConfig,
-	"dockMenu" | "contextMenus" | "statusItem" | "settings"
-> {
+/** What {@link defineApp} takes: the config, with every menu list written through builders. */
+export interface AppDefinition extends Omit<AppConfig, "dockMenu" | "contextMenus" | "statusItem"> {
 	dockMenu?: MenuItems;
 	contextMenus?: Record<string, MenuItems>;
 	statusItem?: StatusItemDefinition;
-	settings?: (setting: SettingBuilders) => Settings;
 }
 
 /** What {@link defineApp} hands its callback. */
@@ -451,33 +477,19 @@ export interface AppHelpers {
 	menu: (label: string, items: MenuItems) => MenuSpec;
 }
 
-/** The config {@link defineApp} answers: plain data for the build, with the settings' literal types. */
-export type DefinedApp<Settings extends Record<string, SettingSpec>> = Omit<
-	AppConfig,
-	"settings"
-> & {
-	settings: Settings;
-};
-
 /**
  * The app's declaration, as an object or a callback handed `menu`, answered as plain
- * config the build writes for Swift. The settings keep their literal types, so the server's
- * `typedSettings<typeof app>()` checks keys and values against them.
+ * config the build writes for Swift. `settings` takes the catalog `settings.define()` answers.
  *
  * @example export default defineApp(({ menu }) => ({ name: "Notes", identifier: "com.example.notes", menus: [menu("Notes", (item) => [item.command("new-note")])] }));
- * @example settings: (setting) => ({ badge: setting.toggle({ label: "Show the count", default: true }) })
+ * @example export default defineApp({ name: "Notes", identifier: "com.example.notes", settings: settingset });
  */
-export function defineApp<
-	Settings extends Record<string, SettingSpec> = Record<never, SettingSpec>,
->(
-	definition: AppDefinition<Settings> | ((helpers: AppHelpers) => AppDefinition<Settings>),
-): DefinedApp<Settings> {
-	let { dockMenu, contextMenus, statusItem, settings, ...config } =
+export function defineApp(
+	definition: AppDefinition | ((helpers: AppHelpers) => AppDefinition),
+): AppConfig {
+	let { dockMenu, contextMenus, statusItem, ...config } =
 		typeof definition === "function" ? definition({ menu }) : definition;
-	let app: DefinedApp<Settings> = {
-		...config,
-		settings: settings?.(settingBuilders) ?? ({} as Settings),
-	};
+	let app: AppConfig = { ...config };
 	if (dockMenu !== undefined) app.dockMenu = dockMenu(itemBuilders);
 	if (contextMenus !== undefined) {
 		app.contextMenus = Object.fromEntries(
@@ -516,21 +528,5 @@ const itemBuilders = {
 	/** A nested menu titled `label`, its entries written with the same builders. */
 	submenu(label: string, items: MenuItems): MenuItemSpec {
 		return { type: "submenu", label, items: items(itemBuilders) };
-	},
-};
-
-/** Builders for settings, each returning its declaration with the kind's literal type. */
-const settingBuilders = {
-	toggle(options: Omit<Extract<SettingSpec, { type: "toggle" }>, "type">) {
-		return { type: "toggle", ...options } as const;
-	},
-	text(options: Omit<Extract<SettingSpec, { type: "text" }>, "type">) {
-		return { type: "text", ...options } as const;
-	},
-	select(options: Omit<Extract<SettingSpec, { type: "select" }>, "type">) {
-		return { type: "select", ...options } as const;
-	},
-	number(options: Omit<Extract<SettingSpec, { type: "number" }>, "type">) {
-		return { type: "number", ...options } as const;
 	},
 };

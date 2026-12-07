@@ -18,6 +18,7 @@ import type { ThermalState } from "./power.js";
 import type { ProcessOutput } from "./process.js";
 import type { Display } from "./screen.js";
 import type { ServiceRequest } from "./services.js";
+import type { SettingEvent } from "./settings.js";
 import type { ShazamEvent } from "./shazam.js";
 import type { UpdateProgress } from "./updates.js";
 
@@ -40,11 +41,15 @@ export interface DesktopEvents {
 			| "shortcut"
 			| "context-menu"
 			| "global-shortcut"
-			| "tab-bar";
+			| "tab-bar"
+			| "settings";
 		context?: string;
 	};
-	/** A setting changed in the Settings window or through `settings.set`. */
-	setting: { key: string; value: unknown };
+	/**
+	 * A setting changed in the Settings window, a page's setting control, or through
+	 * `settings.set` or `reset`; typed by key once the app declares `SettingsTypes`.
+	 */
+	setting: SettingEvent;
 	/** The app was asked to open a URL with one of its schemes. */
 	"open-url": { url: string };
 	/**

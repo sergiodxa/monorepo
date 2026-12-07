@@ -185,9 +185,8 @@ enum Menus {
 	private static var name: String { appConfig?.name ?? appName }
 
 	/// The main menu: the app, File, Edit and View menus, the config's menus, then Window
-	/// and Help. The config's settings get their defaults registered here, at launch.
+	/// and Help.
 	static func main() -> NSMenu {
-		SettingsStore.registerDefaults()
 		let main = NSMenu()
 		main.addItem(top(appMenu()))
 		main.addItem(top(fileMenu()))

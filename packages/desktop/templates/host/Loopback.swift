@@ -58,6 +58,9 @@ final class Loopback {
 		return components?.url
 	}
 
+	/// The `Cookie` pair that signs a request the host itself sends, such as a Settings page's.
+	var sessionCookie: String { "\(Self.cookieName)=\(secret)" }
+
 	/// Whether `url` is on the app's origin, so a window shows it instead of handing it to another app.
 	func isAppURL(_ url: URL) -> Bool {
 		guard let port, url.scheme?.lowercased() == "http" else { return false }

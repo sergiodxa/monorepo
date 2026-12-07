@@ -65,6 +65,11 @@ A config module declares what macOS needs before the server runs. Pass it to `bu
 
 ```typescript
 import { defineApp } from "@sdxc/desktop/config";
+import * as settings from "@sdxc/desktop/macos/settings";
+
+export const settingset = settings.define({
+	notify: settings.toggle({ label: "Notify when a note is saved", default: false }),
+});
 
 export default defineApp(({ menu }) => ({
 	name: "Notes",
@@ -79,9 +84,7 @@ export default defineApp(({ menu }) => ({
 		symbol: "note.text",
 		items: (item) => [item.command("new-note"), item.separator(), item.role("quit")],
 	},
-	settings: (setting) => ({
-		notify: setting.toggle({ label: "Notify when a note is saved", default: false }),
-	}),
+	settings: settingset,
 	urlSchemes: ["notes"],
 }));
 ```
@@ -97,12 +100,16 @@ import { on } from "@sdxc/desktop/macos";
 import * as clipboard from "@sdxc/desktop/macos/clipboard";
 import * as dock from "@sdxc/desktop/macos/dock";
 import * as notifications from "@sdxc/desktop/macos/notifications";
-import { typedSettings } from "@sdxc/desktop/macos/settings";
+import * as settings from "@sdxc/desktop/macos/settings";
 import { isSuccess } from "@sdxc/result";
 
-import type app from "./app.config.js";
+import type { settingset } from "./app.config.js";
 
-let settings = typedSettings<typeof app>();
+declare module "@sdxc/desktop/macos/settings" {
+	interface SettingsTypes {
+		catalog: typeof settingset;
+	}
+}
 
 on("command", async ({ command }) => {
 	if (command !== "copy-latest") return;
@@ -166,12 +173,11 @@ The `globalThis` property, `"__sdxcDesktop"`, where `serve()` installs the handl
 
 ### `@sdxc/desktop/config`
 
-#### `defineApp(definition: AppDefinition | ((helpers: AppHelpers) => AppDefinition)): DefinedApp`
+#### `defineApp(definition: AppDefinition | ((helpers: AppHelpers) => AppDefinition)): AppConfig`
 
-Answers the plain config the build writes for Swift. The callback form receives `menu(label, items)`; every list of menu entries (`menus`, `dockMenu`, `contextMenus`, `statusItem.items`) is a callback handed the item builders, and `settings` is one handed the setting builders. The settings keep their literal types for `typedSettings<typeof app>()`.
+Answers the plain config the build writes for Swift. The callback form receives `menu(label, items)`; every list of menu entries (`menus`, `dockMenu`, `contextMenus`, `statusItem.items`) is a callback handed the item builders, and `settings` takes the catalog `settings.define()` answers.
 
 - Item builders: `item.command(id)`, `item.link(label, href, shortcut?)`, `item.role(role, label?)`, `item.separator()` and `item.submenu(label, items)`.
-- Setting builders: `setting.toggle`, `setting.text`, `setting.select` (with `options`) and `setting.number` (with `min`, `max`, `step`), each taking `label`, `default` and an optional `description`.
 - Roles: `about`, `settings`, `hide`, `hideOthers`, `showAll`, `quit`, `undo`, `redo`, `cut`, `copy`, `paste`, `selectAll`, `minimize`, `zoom`, `close`, `toggleFullScreen`, `reload`, `back`, `forward`, `find`, `findNext`, `findPrevious`, `recent` (Open Recent), `mergeAllWindows`, `selectNextTab`, `selectPreviousTab`, `moveTabToNewWindow`, `toggleTabBar` and `showAllTabs`.
 
 | Field          | What it declares                                                                                                                                                                                                                                                       |
@@ -188,7 +194,7 @@ Answers the plain config the build writes for Swift. The callback form receives 
 | `dockMenu`     | The Dock icon's menu                                                                                                                                                                                                                                                   |
 | `contextMenus` | Right-click menus by name, shown on elements marked `data-desktop-context-menu="<name>"`                                                                                                                                                                               |
 | `statusItem`   | A menu bar item with a `title`, an SF Symbol `symbol`, or both, and its `items`                                                                                                                                                                                        |
-| `settings`     | The Settings window's controls, by key                                                                                                                                                                                                                                 |
+| `settings`     | A `settings.define()` catalog: settings and sections in one pane, or tabs and page tabs                                                                                                                                                                                |
 | `widgets`      | A `widgets.define()` catalog of `{ title, description, families, view? }`; `families` from `small`, `medium`, `large`; `view` styles the built-in layout or names a SwiftUI view from `widgets.view()`                                                                 |
 | `urlSchemes`   | Schemes the app opens, such as `"notes"` for `notes://…`                                                                                                                                                                                                               |
 | `fileTypes`    | `{ name, extensions, role? }` the app opens from Finder and the Dock                                                                                                                                                                                                   |
@@ -210,7 +216,7 @@ A capability compiles its module only when declared. Without `--profile`, the bu
 
 #### Types
 
-`AppConfig`, `AppDefinition`, `DefinedApp`, `AppHelpers`, `Capability`, `NativeSpec`, `CommandSpec`, `MenuSpec`, `MenuItemSpec`, `MenuRole`, `MenuItems`, `MenuItemBuilders`, `StatusItemSpec`, `StatusItemDefinition`, `SettingSpec`, `SettingValue`, `SettingBuilders`, `WidgetSpec`, `WidgetFamily`, `WidgetData`, `FileTypeSpec`, `ServiceSpec`, `ServiceDataType`, `IntentSpec`, `IntentParameterSpec`, `IntentParameterType`, `WindowSpec`, `TitleBarStyle`, `Vibrancy`, `WindowTabbing`, `PermissionsSpec` and `Shortcut` (a string such as `"cmd+shift+s"`) describe each field above.
+`AppConfig`, `AppDefinition`, `AppHelpers`, `Capability`, `NativeSpec`, `CommandSpec`, `MenuSpec`, `MenuItemSpec`, `MenuRole`, `MenuItems`, `MenuItemBuilders`, `StatusItemSpec`, `StatusItemDefinition`, `SettingSpec`, `SettingsSpec`, `SettingsTabSpec`, `SettingsSectionSpec`, `SettingsPageSpec`, `WidgetSpec`, `WidgetFamily`, `WidgetData`, `FileTypeSpec`, `ServiceSpec`, `ServiceDataType`, `IntentSpec`, `IntentParameterSpec`, `IntentParameterType`, `WindowSpec`, `TitleBarStyle`, `Vibrancy`, `WindowTabbing`, `PermissionsSpec` and `Shortcut` (a string such as `"cmd+shift+s"`) describe each field above.
 
 ### `@sdxc/desktop/macos`
 
@@ -230,34 +236,34 @@ Why Swift refused a call. `code` is stable — `unavailable` outside the app, `d
 
 Calls `listener` with each event of `type` and returns a function that stops it. `DesktopEvents` types every detail:
 
-| Event            | When                                                                                                             |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `command`        | A command ran; `source` names the menu, dock, status item, shortcut, context menu, global shortcut or tab bar    |
-| `setting`        | A setting changed, with its `key` and `value`                                                                    |
-| `open-url`       | The app was asked to open one of its URL schemes                                                                 |
-| `open-file`      | A file was opened from Finder, Open Recent or the Dock icon, one event per file                                  |
-| `drop`           | Files were dropped on an element marked `data-desktop-drop`                                                      |
-| `continue`       | Handoff, search or Spotlight continued an activity or item                                                       |
-| `notification`   | A notification was clicked, one of its actions chosen, or it was dismissed                                       |
-| `service`        | Another app ran one of the declared services                                                                     |
-| `intent`         | Shortcuts, Siri or Spotlight ran one of the declared intents                                                     |
-| `crash`          | A saved crash report, a web content process that ended, or an uncaught script error                              |
-| `appearance`     | The system switched between light and dark                                                                       |
-| `activity`       | The app became active or went to the background                                                                  |
-| `power`          | Sleep, wake, lock, unlock, battery, AC, or a thermal state change                                                |
-| `window`         | A window focused, blurred, closed, resized, moved, minimized, restored or went full screen                       |
-| `screen`         | A display was connected, removed or changed                                                                      |
-| `download`       | A download a page started finished or failed                                                                     |
-| `update`         | `updates.install()` progress                                                                                     |
-| `location`       | A position or failure for a `location.watch()` iterable, which reads these for you                               |
-| `media-command`  | A Now Playing control or media key enabled with `nowPlaying.enableCommands`; `seek` carries `position`           |
-| `shazam`         | A song for a `shazam.listen()` iterable, which reads these for you                                               |
-| `ai`             | A piece of a streamed answer, then its end, by request id                                                        |
-| `audio`          | A recording's level while `levels` is on, and the end of every recording                                         |
-| `net-connection` | A client of a `net.listen()` server, which yields it as a socket for you                                         |
-| `net-data`       | Bytes for a `net` socket, which yields them for you                                                              |
-| `net-message`    | A datagram for a `net.bind()` port, which yields it for you                                                      |
-| `net-close`      | A `net` socket, server or port closed, with the failure's code when it failed; the `net` objects read it for you |
+| Event            | When                                                                                                                                  |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `command`        | A command ran; `source` names the menu, dock, status item, shortcut, context menu, global shortcut, tab bar or a Settings page button |
+| `setting`        | A setting changed, with its `key` and `value`, typed by key from `SettingsTypes`                                                      |
+| `open-url`       | The app was asked to open one of its URL schemes                                                                                      |
+| `open-file`      | A file was opened from Finder, Open Recent or the Dock icon, one event per file                                                       |
+| `drop`           | Files were dropped on an element marked `data-desktop-drop`                                                                           |
+| `continue`       | Handoff, search or Spotlight continued an activity or item                                                                            |
+| `notification`   | A notification was clicked, one of its actions chosen, or it was dismissed                                                            |
+| `service`        | Another app ran one of the declared services                                                                                          |
+| `intent`         | Shortcuts, Siri or Spotlight ran one of the declared intents                                                                          |
+| `crash`          | A saved crash report, a web content process that ended, or an uncaught script error                                                   |
+| `appearance`     | The system switched between light and dark                                                                                            |
+| `activity`       | The app became active or went to the background                                                                                       |
+| `power`          | Sleep, wake, lock, unlock, battery, AC, or a thermal state change                                                                     |
+| `window`         | A window focused, blurred, closed, resized, moved, minimized, restored or went full screen                                            |
+| `screen`         | A display was connected, removed or changed                                                                                           |
+| `download`       | A download a page started finished or failed                                                                                          |
+| `update`         | `updates.install()` progress                                                                                                          |
+| `location`       | A position or failure for a `location.watch()` iterable, which reads these for you                                                    |
+| `media-command`  | A Now Playing control or media key enabled with `nowPlaying.enableCommands`; `seek` carries `position`                                |
+| `shazam`         | A song for a `shazam.listen()` iterable, which reads these for you                                                                    |
+| `ai`             | A piece of a streamed answer, then its end, by request id                                                                             |
+| `audio`          | A recording's level while `levels` is on, and the end of every recording                                                              |
+| `net-connection` | A client of a `net.listen()` server, which yields it as a socket for you                                                              |
+| `net-data`       | Bytes for a `net` socket, which yields them for you                                                                                   |
+| `net-message`    | A datagram for a `net.bind()` port, which yields it for you                                                                           |
+| `net-close`      | A `net` socket, server or port closed, with the failure's code when it failed; the `net` objects read it for you                      |
 
 #### Modules
 
@@ -299,7 +305,7 @@ Each module is its own entry point, `@sdxc/desktop/macos/<module>`, imported as 
 | `quick-look`    | `preview`, `close`: files in the Quick Look panel                                                                                                                                                                                                                                                                                                                                                                                           |
 | `screen`        | `displays`, `cursor`                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `services`      | `handle`, `reply`, `fail`: answering the declared services                                                                                                                                                                                                                                                                                                                                                                                  |
-| `settings`      | `get`, `set`, `all`, `reset`, `open`, and `typedSettings<typeof app>()`, which checks keys and values against the config                                                                                                                                                                                                                                                                                                                    |
+| `settings`      | `define` with `toggle`, `text`, `select`, `number`, `section`, `tab` and `page`; `get`, `set`, `all`, `reset`, `open(tab?)`; `middleware()` for `ctx.settings`; `view()` for a page drawn natively                                                                                                                                                                                                                                          |
 | `shazam`        | `recognize` (the microphone, a `file` or `audio` bytes), `listen` (an async iterable of songs until its signal aborts), `addToLibrary`: songs from the Shazam catalog; both recognizers take a `signal`                                                                                                                                                                                                                                     |
 | `shell`         | `openExternal`, `openPath`, `showInFinder`, `trash`, `beep`, `share`                                                                                                                                                                                                                                                                                                                                                                        |
 | `shortcuts`     | `register`, `unregister`, `unregisterAll`: shortcuts that work while another app is in front; `register` fails with `taken` when another app holds one                                                                                                                                                                                                                                                                                      |
@@ -437,6 +443,57 @@ router.map(
 The host keeps each pass under its `scope` (the reason when none is given) for the whole app, so every window and the server share it, and only a check with the same scope reuses it. A pass that allowed the password satisfies only checks that allow it too. A failed check answers 401 unless `onFailure(context, error)` returns another response, such as a redirect home with a notice; the error's code is `cancelled` (the user dismissed the prompt), `locked` (the sensor is locked and the password is not allowed), `unavailable` or `failed`. A request that goes away mid-check skips `onFailure`, and `verify` itself fails with `aborted` when its `signal` fires.
 
 `verifiedAt(scope)` answers when a scope last passed as a `Date`, and `forget()` drops every pass, for a Lock menu item, or one scope's with `forget(scope)`. `hasChanged()` answers whether the enrolled fingers or face changed since the last pass; a change also makes every check prompt again. `sensor()` answers `"touchID"`, `"opticID"` or `null`, for a button's label.
+
+## Pattern: A Settings Window With Tabs
+
+Put the catalog in its own module, pass it to `defineApp({ settings })`, and declare it once for the types. With tabs, keys are `tab.key`; a section only adds a header. A page shows one of the app's routes, as a tab or as a row:
+
+```typescript
+import * as settings from "@sdxc/desktop/macos/settings";
+
+export default settings.define({
+	general: settings.tab(
+		{ label: "General", symbol: "gearshape" },
+		{
+			badge: settings.toggle({ label: "Show the count", default: true }),
+			appearance: settings.section("Appearance", {
+				theme: settings.select({
+					label: "Theme",
+					default: "system",
+					options: [
+						{ value: "system", label: "System" },
+						{ value: "dark", label: "Dark" },
+					],
+				}),
+			}),
+		},
+	),
+	account: settings.page({
+		label: "Account",
+		symbol: "person.crop.circle",
+		href: "/settings/account",
+	}),
+});
+```
+
+`settings.middleware(settingset)` publishes the values as `ctx.settings` (`ctx.settings.general.theme`), with the defaults outside the app. A page route answering HTML shows in a web view; one answering `settings.view(tree)` draws natively, and its `ui.form` posts back to the router:
+
+```typescript
+import * as ui from "@sdxc/desktop/macos/ui";
+
+router.get(routes.settingsAccount, () =>
+	settings.view(
+		ui.form("/settings/account", [
+			ui.field("name", { label: "Name", value: user.name }),
+			ui.setting("general.badge"),
+			ui.button("Save", { prominent: true }),
+			ui.button("Sign out", { command: "sign-out", role: "destructive" }),
+		]),
+	),
+);
+```
+
+`ui.setting(key)` draws a declared setting's own control; a button with `command` sends a `command` event with `source: "settings"`.
 
 ## Pattern: Context Menus On Records
 

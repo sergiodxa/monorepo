@@ -1,7 +1,7 @@
 /**
  * Tests for the `AppConfig` schema `sdxc-desktop build --config` checks a config against:
  * the window's title bar, vibrancy, tabbing and restoration, the loopback port, activity
- * types, and the find and tab roles.
+ * types, the find and tab roles, and how the settings lay out.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -10,7 +10,7 @@
 import * as s from "remix/data-schema";
 import { describe, expect, test } from "vitest";
 
-import { APP_CONFIG } from "./load-config.js";
+import { APP_CONFIG, settingsProblem } from "./load-config.js";
 
 /** The fields every config needs, around the part a test checks. */
 const BASE = { name: "Notes", identifier: "com.example.notes" };
@@ -193,5 +193,61 @@ describe("APP_CONFIG capabilities and native sources", () => {
 		let checked = s.parseSafe(APP_CONFIG, { ...BASE, native: { sources: ["native/Tempo.m"] } });
 
 		expect(checked.success).toBe(false);
+	});
+});
+
+describe("settings layout", () => {
+	/** A toggle, the simplest setting. */
+	let toggle = { type: "toggle", label: "On", default: true } as const;
+
+	test("accepts tabs with sections and page rows, and page tabs", () => {
+		let settings = {
+			general: {
+				type: "tab",
+				label: "General",
+				settings: {
+					badge: toggle,
+					more: { type: "section", label: "More", settings: { sync: toggle } },
+					accounts: { type: "page", href: "/accounts" },
+				},
+			},
+			account: { type: "page", label: "Account", href: "/account" },
+		};
+
+		expect(s.parseSafe(APP_CONFIG, { ...BASE, settings }).success).toBe(true);
+		expect(settingsProblem({ ...BASE, settings } as never)).toBeNull();
+	});
+
+	test("refuses a page path outside the app and a tab inside a tab", () => {
+		let outside = { account: { type: "page", href: "https://example.com" } };
+		let nested = {
+			general: {
+				type: "tab",
+				label: "G",
+				settings: { inner: { type: "tab", label: "I", settings: {} } },
+			},
+		};
+
+		expect(s.parseSafe(APP_CONFIG, { ...BASE, settings: outside }).success).toBe(false);
+		expect(s.parseSafe(APP_CONFIG, { ...BASE, settings: nested }).success).toBe(false);
+	});
+
+	test("names a mix of tabs and settings, a dotted key, and a key a section repeats", () => {
+		let mixed = { badge: toggle, general: { type: "tab", label: "G", settings: {} } };
+		let dotted = { "a.b": toggle };
+		let repeated = {
+			badge: toggle,
+			more: { type: "section", label: "More", settings: { badge: toggle } },
+		};
+
+		expect(settingsProblem({ ...BASE, settings: mixed } as never)).toBe(
+			"settings holds tabs and pages, or settings and sections, never both",
+		);
+		expect(settingsProblem({ ...BASE, settings: dotted } as never)).toBe(
+			"settings.a.b has a dot, which keys may not hold",
+		);
+		expect(settingsProblem({ ...BASE, settings: repeated } as never)).toBe(
+			"settings declares badge twice",
+		);
 	});
 });

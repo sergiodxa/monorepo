@@ -1,16 +1,15 @@
 /**
  * `defineApp` turns a declaration with builder callbacks into the plain config the build
- * writes for Swift, keeping the settings' literal types for the server.
+ * writes for Swift, with the settings catalog passed through.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import { describe, expect, expectTypeOf, test } from "vitest";
-
-import type { SettingsOf, SettingValues } from "./macos/settings.js";
+import { describe, expect, test } from "vitest";
 
 import { defineApp } from "./config.js";
+import * as settings from "./macos/settings.js";
 
 describe("defineApp", () => {
 	test("builds menus, the dock menu and the menu bar item from their callbacks", () => {
@@ -52,7 +51,6 @@ describe("defineApp", () => {
 				symbol: "note.text",
 				items: [{ type: "role", role: "quit", label: "Quit Notes" }],
 			},
-			settings: {},
 		});
 	});
 
@@ -81,36 +79,22 @@ describe("defineApp", () => {
 		expect(app.commands?.capture?.global).toBe(true);
 	});
 
-	test("builds the settings from their callback and keeps each kind's value type", () => {
-		let app = defineApp({
-			name: "Notes",
-			identifier: "com.example.notes",
-			settings: (setting) => ({
-				badge: setting.toggle({ label: "Badge", default: true }),
-				rows: setting.number({ label: "Rows", default: 3, min: 1 }),
-				order: setting.select({
-					label: "Order",
-					default: "newest",
-					options: [{ value: "newest", label: "Newest first" }],
-				}),
-			}),
+	test("passes a settings catalog through as written", () => {
+		let catalog = settings.define({
+			general: settings.tab(
+				{ label: "General" },
+				{ badge: settings.toggle({ label: "Badge", default: true }) },
+			),
 		});
+		let app = defineApp({ name: "Notes", identifier: "com.example.notes", settings: catalog });
 
 		expect(app.settings).toEqual({
-			badge: { type: "toggle", label: "Badge", default: true },
-			rows: { type: "number", label: "Rows", default: 3, min: 1 },
-			order: {
-				type: "select",
-				label: "Order",
-				default: "newest",
-				options: [{ value: "newest", label: "Newest first" }],
+			general: {
+				type: "tab",
+				label: "General",
+				settings: { badge: { type: "toggle", label: "Badge", default: true } },
 			},
 		});
-		expectTypeOf<SettingValues<SettingsOf<typeof app>>>().toEqualTypeOf<{
-			badge: boolean;
-			rows: number;
-			order: string;
-		}>();
 	});
 
 	test("keeps the window's tabbing, its tab roles and the activity types", () => {
@@ -130,11 +114,10 @@ describe("defineApp", () => {
 		]);
 	});
 
-	test("answers a plain config with no menus or settings as written, with empty settings", () => {
+	test("answers a plain config with no menus or settings as written", () => {
 		expect(defineApp({ name: "Notes", identifier: "com.example.notes" })).toEqual({
 			name: "Notes",
 			identifier: "com.example.notes",
-			settings: {},
 		});
 	});
 });

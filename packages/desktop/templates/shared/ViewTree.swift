@@ -118,7 +118,7 @@ struct ViewNodeView: View {
 	}
 
 	/// Padding, frame, color, background, opacity and link, in that order, so a background
-	/// fills the padded frame and a link covers all of it.
+	/// fills the padded frame and a link covers all of it; a button handles its own `href`.
 	private func modified(_ view: AnyView) -> some View {
 		let frame = node["frame"] as? [String: Any] ?? [:]
 		let color = viewColor(node["color"])
@@ -133,7 +133,7 @@ struct ViewNodeView: View {
 			.modifier(NodeColor(color: color))
 			.background(viewColor(node["background"]) ?? .clear)
 			.opacity(number(node["opacity"]) ?? 1)
-			.modifier(NodeLink(url: (node["href"] as? String).flatMap(context.link)))
+			.modifier(NodeLink(url: node["type"] as? String == "button" ? nil : (node["href"] as? String).flatMap(context.link)))
 	}
 }
 

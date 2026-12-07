@@ -20,6 +20,8 @@ struct ViewTreeProblem: Error {
 /// it parses and images the build bundled get through.
 struct ViewTreeCheck {
 	let images: Set<String>
+	/// Whether the tree may hold the input nodes a Settings page draws; a widget's may not.
+	var inputs = false
 
 	/// The deepest a tree nests, which keeps a runaway tree from exhausting the extension's memory.
 	private static let maxDepth = 32
@@ -57,6 +59,23 @@ struct ViewTreeCheck {
 			return node["value"] is NSNumber ? nil : ViewTreeProblem("\(path).value must be a number from 0 to 1.")
 		case "spacer", "divider":
 			return nil
+		case "form" where inputs:
+			guard (node["action"] as? String)?.hasPrefix("/") == true else { return ViewTreeProblem("\(path).action must be an app path starting with /.") }
+			guard let children = node["children"] as? [Any] else { return ViewTreeProblem("\(path).children must be a list of nodes.") }
+			for (index, child) in children.enumerated() {
+				if let problem = problem(child, at: "\(path).children.\(index)", depth: depth + 1) { return problem }
+			}
+			return nil
+		case "field" where inputs, "toggle" where inputs, "picker" where inputs:
+			guard node["name"] is String else { return ViewTreeProblem("\(path).name must be a string.") }
+			if type != "field", !(node["label"] is String) { return ViewTreeProblem("\(path).label must be a string.") }
+			if type == "picker", !(node["options"] is [[String: Any]]) { return ViewTreeProblem("\(path).options must be a list of { value, label }.") }
+			return nil
+		case "button" where inputs:
+			return node["label"] is String ? nil : ViewTreeProblem("\(path).label must be a string.")
+		case "setting" where inputs:
+			guard let key = node["key"] as? String else { return ViewTreeProblem("\(path).key must be a string.") }
+			return MainActor.assumeIsolated { SettingsStore.spec(key) } == nil ? ViewTreeProblem("\(path).key names no declared setting: \(key).") : nil
 		default:
 			return ViewTreeProblem("\(path).type \(type) is not a view tree node.")
 		}

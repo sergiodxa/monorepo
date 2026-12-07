@@ -82,8 +82,8 @@ const MENU_ITEM: s.Schema<unknown, MenuItemSpec> = lazy(() =>
 	}),
 );
 
-/** A setting, by the control it shows; each default matches its control's value. */
-const SETTING = s.variant("type", {
+/** The settings' controls, by kind; each default matches its control's value. */
+const SETTING_KINDS = {
 	toggle: s.object(
 		{
 			type: s.literal("toggle"),
@@ -125,7 +125,54 @@ const SETTING = s.variant("type", {
 		},
 		OPEN,
 	),
-});
+};
+
+/** One of the app's paths shown as a Settings tab or row. */
+const SETTINGS_PAGE = s.object(
+	{
+		type: s.literal("page"),
+		href: s.string().refine((href) => href.startsWith("/"), "Expected an app path starting with /"),
+		label: s.optional(s.string()),
+		symbol: s.optional(s.string()),
+		height: s.optional(s.number()),
+	},
+	OPEN,
+);
+
+/** A titled group of settings and page rows inside a pane. */
+const SETTINGS_SECTION = s.object(
+	{
+		type: s.literal("section"),
+		label: s.string(),
+		settings: s.record(s.string(), s.variant("type", { ...SETTING_KINDS, page: SETTINGS_PAGE })),
+	},
+	OPEN,
+);
+
+/** A tab of the Settings window: settings, sections and page rows. */
+const SETTINGS_TAB = s.object(
+	{
+		type: s.literal("tab"),
+		label: s.string(),
+		symbol: s.optional(s.string()),
+		settings: s.record(
+			s.string(),
+			s.variant("type", { ...SETTING_KINDS, section: SETTINGS_SECTION, page: SETTINGS_PAGE }),
+		),
+	},
+	OPEN,
+);
+
+/** The Settings window's entries; {@link settingsProblem} checks how they combine. */
+const SETTINGS = s.record(
+	s.string(),
+	s.variant("type", {
+		...SETTING_KINDS,
+		section: SETTINGS_SECTION,
+		tab: SETTINGS_TAB,
+		page: SETTINGS_PAGE,
+	}),
+);
 
 /** A Services menu entry. */
 const SERVICE = s.object(
@@ -253,7 +300,7 @@ export const APP_CONFIG: s.Schema<unknown, AppConfig> = s.object(
 				OPEN,
 			),
 		),
-		settings: s.optional(s.record(s.string(), SETTING)),
+		settings: s.optional(SETTINGS),
 		widgets: s.optional(
 			s.record(
 				s.string(),
@@ -370,4 +417,45 @@ function pathOf(path: ReadonlyArray<PropertyKey | { key: PropertyKey }> | undefi
 	return path
 		.map((segment) => String(typeof segment === "object" ? segment.key : segment))
 		.join(".");
+}
+
+/** A settings entry as `settingsProblem` reads it: its kind, and a tab's or section's entries. */
+interface LayoutEntry {
+	type: string;
+	settings?: Record<string, LayoutEntry>;
+}
+
+/**
+ * Why the config's settings cannot be laid out, or `null`: one pane holds settings and
+ * sections, tabs hold the rest, no key has a dot, and keys are unique within a pane.
+ */
+export function settingsProblem(config: AppConfig): string | null {
+	let entries: [string, LayoutEntry][] = Object.entries(config.settings ?? {});
+	let tabbed = entries.filter(([, entry]) => entry.type === "tab" || entry.type === "page");
+	if (tabbed.length > 0 && tabbed.length < entries.length) {
+		return "settings holds tabs and pages, or settings and sections, never both";
+	}
+	if (tabbed.length === 0) return paneProblem("settings", entries);
+	for (let [name, entry] of tabbed) {
+		if (name.includes(".")) return `settings.${name} names a tab with a dot`;
+		let problem = paneProblem(`settings.${name}`, Object.entries(entry.settings ?? {}));
+		if (problem !== null) return problem;
+	}
+	return null;
+}
+
+/** Why one pane's keys clash or hold a dot, counting its sections' keys as its own. */
+function paneProblem(path: string, entries: [string, LayoutEntry][]): string | null {
+	let seen = new Set<string>();
+	for (let [key, entry] of entries) {
+		let nested: [string, LayoutEntry][] =
+			entry.type === "section" ? Object.entries(entry.settings ?? {}) : [[key, entry]];
+		for (let [name, item] of nested) {
+			if (name.includes(".")) return `${path}.${name} has a dot, which keys may not hold`;
+			if (item.type === "page") continue;
+			if (seen.has(name)) return `${path} declares ${name} twice`;
+			seen.add(name);
+		}
+	}
+	return null;
 }
