@@ -134,16 +134,16 @@ final class MenuTarget: NSObject, NSMenuItemValidation {
 		NSApp.activate()
 	}
 
-	@objc func reload(_ sender: Any?) { Host.shared.activeWindow?.webView.reload() }
-	@objc func back(_ sender: Any?) { Host.shared.activeWindow?.webView.goBack() }
-	@objc func forward(_ sender: Any?) { Host.shared.activeWindow?.webView.goForward() }
-	@objc func actualSize(_ sender: Any?) { Host.shared.activeWindow?.webView.pageZoom = 1 }
+	@objc func reload(_ sender: Any?) { Host.shared.keyView?.webView.reload() }
+	@objc func back(_ sender: Any?) { Host.shared.keyView?.webView.goBack() }
+	@objc func forward(_ sender: Any?) { Host.shared.keyView?.webView.goForward() }
+	@objc func actualSize(_ sender: Any?) { Host.shared.keyView?.webView.pageZoom = 1 }
 	@objc func zoomIn(_ sender: Any?) { zoom(by: 0.1) }
 	@objc func zoomOut(_ sender: Any?) { zoom(by: -0.1) }
 
 	/// Keeps the page zoom between 50% and 300%, the range Safari offers.
 	private func zoom(by step: CGFloat) {
-		guard let webView = Host.shared.activeWindow?.webView else { return }
+		guard let webView = Host.shared.keyView?.webView else { return }
 		webView.pageZoom = min(3, max(0.5, ((webView.pageZoom + step) * 10).rounded() / 10))
 	}
 
@@ -153,9 +153,9 @@ final class MenuTarget: NSObject, NSMenuItemValidation {
 			guard let command = item.representedObject as? Command else { return false }
 			return !Menus.disabledCommands.contains(command.id)
 		case #selector(back(_:)):
-			return Host.shared.activeWindow?.webView.canGoBack ?? false
+			return Host.shared.keyView?.webView.canGoBack ?? false
 		case #selector(forward(_:)):
-			return Host.shared.activeWindow?.webView.canGoForward ?? false
+			return Host.shared.keyView?.webView.canGoForward ?? false
 		case #selector(reload(_:)), #selector(actualSize(_:)), #selector(zoomIn(_:)), #selector(zoomOut(_:)):
 			return Host.shared.activeWindow != nil
 		default:

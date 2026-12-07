@@ -10,6 +10,7 @@
 import CryptoKit
 import Foundation
 import Network
+import WebKit
 
 @MainActor
 final class Loopback {
@@ -243,6 +244,8 @@ final class Loopback {
 	}
 
 	/// The headers the router sees: every one sent, repeats joined, without the session cookie.
+	/// The page view's tag leaves the `User-Agent` and becomes `x-sdxc-view`, which the server
+	/// reads to act on the view that sent the request; a page cannot send that header itself.
 	private func routerHeaders(_ request: HTTPRequest) -> [String: String] {
 		var headers: [String: String] = [:]
 		for (name, _) in request.headers where headers[name.lowercased()] == nil {
@@ -250,11 +253,46 @@ final class Loopback {
 			if lower == "cookie" {
 				let kept = cookies(request).filter { $0.name != Self.cookieName }
 				if !kept.isEmpty { headers[lower] = kept.map { "\($0.name)=\($0.value)" }.joined(separator: "; ") }
+			} else if lower == Self.viewHeader {
+				continue
+			} else if lower == "user-agent", let value = request.header(lower) {
+				let (agent, view) = Self.splitViewTag(value)
+				headers[lower] = agent
+				if let view { headers[Self.viewHeader] = view }
 			} else if let value = request.header(lower) {
 				headers[lower] = value
 			}
 		}
 		return headers
+	}
+
+	/// The header that names the page view a request came from.
+	static let viewHeader = "x-sdxc-view"
+
+	/// `agent` without its ` SdxcView/<id>` tag, and the id it carried.
+	static func splitViewTag(_ agent: String) -> (agent: String, view: String?) {
+		guard let range = agent.range(of: " " + PageView.userAgentToken) else { return (agent, nil) }
+		let rest = agent[range.upperBound...]
+		let id = rest.prefix { $0.isLetter || $0.isNumber || $0 == "-" }
+		let after = rest.dropFirst(id.count)
+		return (String(agent[..<range.lowerBound] + after), id.isEmpty ? nil : String(id))
+	}
+
+	/// Puts this launch's session cookie in the shared data store, for a view that loads a
+	/// request or saved history directly instead of through the session exchange.
+	func installSessionCookie(_ done: @escaping @MainActor () -> Void) {
+		let properties: [HTTPCookiePropertyKey: Any] = [
+			.name: Self.cookieName,
+			.value: secret,
+			.domain: "127.0.0.1",
+			.path: "/",
+			HTTPCookiePropertyKey("HttpOnly"): "TRUE",
+			.sameSitePolicy: HTTPCookieStringPolicy.sameSiteStrict.rawValue,
+		]
+		guard let cookie = HTTPCookie(properties: properties) else { return done() }
+		WKWebsiteDataStore.default().httpCookieStore.setCookie(cookie) {
+			MainActor.assumeIsolated { done() }
+		}
 	}
 
 	private func cookies(_ request: HTTPRequest) -> [(name: String, value: String)] {

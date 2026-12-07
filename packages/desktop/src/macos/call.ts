@@ -63,6 +63,8 @@ export interface NativeMessage {
 	module: string;
 	method: string;
 	args: Record<string, unknown>;
+	/** The page view whose request the server is handling, so the call acts on that view. */
+	view?: string;
 }
 
 /** The reply Swift sends back for every call. */
@@ -141,9 +143,12 @@ async function send<Value>(
 			new NativeError("unavailable", "This code is not running inside a desktop app."),
 		);
 	}
+	let message: NativeMessage = { module, method, args };
+	let view = requestView();
+	if (view !== undefined) message.view = view;
 	let reply: unknown;
 	try {
-		reply = await handler.postMessage({ module, method, args });
+		reply = await handler.postMessage(message);
 	} catch (error) {
 		return failure(
 			new NativeError("bridge", error instanceof Error ? error.message : String(error)),
@@ -182,6 +187,20 @@ function replyHandler(): ReplyHandler | null {
 	let post: unknown = Reflect.get(handler, "postMessage");
 	if (typeof post !== "function") return null;
 	return { postMessage: (message) => Reflect.apply(post, handler, [message]) };
+}
+
+/**
+ * The `globalThis` function the server's bridge installs, answering the id of the page view
+ * whose request is being handled; a page's own calls and calls outside a request have none.
+ */
+export const VIEW_GLOBAL = "__sdxcDesktopView";
+
+/** The view whose request the current async scope is handling, if any. */
+function requestView(): string | undefined {
+	let current: unknown = Reflect.get(globalThis, VIEW_GLOBAL);
+	if (typeof current !== "function") return undefined;
+	let view: unknown = Reflect.apply(current, undefined, []);
+	return typeof view === "string" ? view : undefined;
 }
 
 /** Whether `value` has the shape every Swift reply has. */

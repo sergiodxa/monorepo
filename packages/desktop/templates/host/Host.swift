@@ -28,15 +28,41 @@ final class Host: NSObject, WKNavigationDelegate {
 	/// Runs once the server bundle has installed its handler.
 	private var whenReady: [() -> Void] = []
 
-	/// The window whose page made the native call being dispatched, `nil` for the server
-	/// view. Set only while a module's `call` runs synchronously; read it before any await.
-	var caller: PageWindow?
+	/// The page view that made the native call being dispatched, or whose request the server
+	/// was handling when it made it; `nil` otherwise. Set only while a module's `call` runs
+	/// synchronously; read it before any await.
+	var callerView: PageView?
+
+	/// The window of {@link callerView}.
+	var caller: PageWindow? { callerView?.owner }
+
+	/// The page view showing in `webView`, in any window.
+	func view(for webView: WKWebView?) -> PageView? {
+		guard let webView else { return nil }
+		for page in windows {
+			if let view = page.views.first(where: { $0.webView === webView }) { return view }
+		}
+		return nil
+	}
+
+	/// The page view whose id is `id`, in any window.
+	func view(id: String) -> PageView? {
+		for page in windows {
+			if let view = page.views.first(where: { $0.id == id }) { return view }
+		}
+		return nil
+	}
 
 	var mainWindow: PageWindow? { windows.first }
 
 	/// The window the user is working in, else the first one.
 	var activeWindow: PageWindow? {
 		windows.first { $0.window.isKeyWindow } ?? windows.first
+	}
+
+	/// The view the user is working in: the key sheet's or tab's, else the active window's selected one.
+	var keyView: PageView? {
+		windows.flatMap(\.views).first { $0.hostWindow?.isKeyWindow == true } ?? activeWindow?.selectedView
 	}
 
 	/// Whether page windows can load: the router is running and the loopback server listens.
@@ -54,6 +80,9 @@ final class Host: NSObject, WKNavigationDelegate {
 		)
 		configuration.userContentController.addUserScript(ContextMenu.userScript())
 		configuration.userContentController.addUserScript(CrashReporter.userScript())
+		if let rules = NavigationRules.shared {
+			configuration.userContentController.addUserScript(rules.userScript())
+		}
 		return configuration
 	}
 
@@ -102,15 +131,23 @@ final class Host: NSObject, WKNavigationDelegate {
 		if serverReady { action() } else { whenReady.append(action) }
 	}
 
-	/// Opens a window on `path`, as a tab of `tabWith` when given, and keeps it listed until it closes.
+	/// Opens a window on `path`, as a tab of `tabWith` when given, and keeps it listed until it
+	/// closes; `restoring` holds the navigation tabs a previous launch saved for it.
 	@discardableResult
 	func openWindow(
 		path: String = "/",
 		main: Bool = false,
 		style: WindowStyle = .configured,
-		tabWith: PageWindow? = nil
+		tabWith: PageWindow? = nil,
+		restoring: [String: Any]? = nil
 	) -> PageWindow {
-		let page = PageWindow(path: path, main: main || windows.isEmpty, style: style, tabWith: tabWith)
+		let page = PageWindow(
+			path: path,
+			main: main || windows.isEmpty,
+			style: style,
+			tabWith: tabWith,
+			restoring: restoring
+		)
 		windows.append(page)
 		return page
 	}
@@ -119,10 +156,10 @@ final class Host: NSObject, WKNavigationDelegate {
 		windows.removeAll { $0 === page }
 	}
 
-	/// Shows `path` in the active window, opening one when none is open.
+	/// Shows `path` in the active window where the path rules send it, opening one when none is open.
 	func navigate(_ path: String) {
 		if let window = activeWindow {
-			window.load(path: path)
+			window.visit(path)
 			window.window.makeKeyAndOrderFront(nil)
 		} else {
 			openWindow(path: path)
@@ -144,8 +181,8 @@ final class Host: NSObject, WKNavigationDelegate {
 			in: nil,
 			in: .page
 		) { _ in }
-		for page in windows {
-			page.webView.callAsyncJavaScript(
+		for view in windows.flatMap(\.views) {
+			view.webView.callAsyncJavaScript(
 				"dispatchEvent(new CustomEvent('desktop:' + type, { detail }));",
 				arguments: ["type": type, "detail": detail],
 				in: nil,

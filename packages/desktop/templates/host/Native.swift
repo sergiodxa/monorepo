@@ -118,7 +118,7 @@ enum NativeCancellation {
 @MainActor
 let nativeModules: [String: NativeModule] = {
 	let modules: [NativeModule] = [
-		ActivityModule(),
+		HandoffModule(),
 		AIModule(),
 		AppModule(),
 		AudioModule(),
@@ -154,6 +154,7 @@ let nativeModules: [String: NativeModule] = {
 		ServicesModule(),
 		SettingsModule(),
 		ShazamModule(),
+		NavigationModule(),
 		ShellModule(),
 		HotkeysModule(),
 		SocketModule(),
@@ -218,8 +219,9 @@ func runNative(
 	}
 }
 
-/// Receives `call()` messages from both web views and runs each with `runNative`, with the
-/// sending window as `Host.shared.caller` while the module starts.
+/// Receives `call()` messages from every web view and runs each with `runNative`, with the
+/// sending page view as `Host.shared.callerView` while the module starts. A call from the
+/// server view names the view whose request it was handling, if any, as `view`.
 final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply {
 	func userContentController(
 		_ userContentController: WKUserContentController,
@@ -233,8 +235,10 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply {
 			replyHandler(NativeReply.invalid("A call needs a module and a method.").message, nil)
 			return
 		}
-		Host.shared.caller = Host.shared.windows.first { $0.webView === message.webView }
-		defer { Host.shared.caller = nil }
+		let host = Host.shared
+		host.callerView = host.view(for: message.webView)
+			?? (body["view"] as? String).flatMap { host.view(id: $0) }
+		defer { host.callerView = nil }
 		runNative(moduleName, method, body["args"] as? [String: Any] ?? [:]) { reply in
 			replyHandler(reply.message, nil)
 		}

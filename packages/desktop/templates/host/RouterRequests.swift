@@ -44,7 +44,8 @@ final class RouterRequests {
 					self.deliver(id, value: value, label: label)
 				case .failure(let error):
 					self.streams.removeValue(forKey: id)
-					self.fail(connection, status: 500, message: error.localizedDescription)
+					let thrown = (error as NSError).userInfo["WKJavaScriptExceptionMessage"] as? String
+					self.fail(connection, status: 500, message: thrown ?? error.localizedDescription)
 				}
 			}
 			if Thread.isMainThread {

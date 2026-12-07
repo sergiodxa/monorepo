@@ -39,13 +39,12 @@ enum ContextMenu {
 		WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .page)
 	}
 
-	/// Pops `menu` up at the CSS point (`x`, `y`) of `page`'s web view once the current message
+	/// Pops `menu` up at the CSS point (`x`, `y`) of `webView` once the current message
 	/// returns, and calls `done` with the chosen command a turn after it closes, since the
 	/// chosen item's action can arrive after `popUp` returns.
-	static func popUp(_ menu: NSMenu, x: Double, y: Double, in page: PageWindow, done: @escaping (String?) -> Void) {
+	static func popUp(_ menu: NSMenu, x: Double, y: Double, in webView: WKWebView, done: @escaping (String?) -> Void) {
 		DispatchQueue.main.async {
 			MainActor.assumeIsolated {
-				let webView = page.webView
 				let scale = webView.pageZoom * webView.magnification
 				let top = y * scale
 				let point = NSPoint(x: x * scale, y: webView.isFlipped ? top : webView.bounds.height - top)

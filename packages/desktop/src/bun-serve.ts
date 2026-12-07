@@ -12,6 +12,7 @@ import type { SocketControl, SocketData } from "./socket.js";
 
 import { CHANNEL_GLOBAL } from "./macos/call.js";
 import { claimSocket, SOCKET_HEADER } from "./socket.js";
+import { runInView, takeView } from "./view-context.js";
 
 /** The environment variable naming the Unix socket the host forwards HTTP to. */
 export const HTTP_SOCKET_ENV = "DESKTOP_HTTP_SOCKET";
@@ -98,10 +99,16 @@ export function serveWithBun(app: Fetcher, host: BunHost): void {
 export function bunServeOptions(app: Fetcher, socket: string): BunServeOptions {
 	let nextSocket = 0;
 
-	/** The router's answer, or a `500` for a router that threw. */
+	/**
+	 * The router's answer, in the async scope of the view that sent the request, or a `500`
+	 * for a router that threw.
+	 */
 	async function answer(request: Request): Promise<Response> {
+		let headers = new Headers(request.headers);
+		let view = takeView(headers);
+		let tagged = view === null ? request : new Request(request, { headers });
 		try {
-			return await app.fetch(request);
+			return await runInView(view, () => app.fetch(tagged));
 		} catch {
 			return new Response("Internal Server Error", { status: 500 });
 		}

@@ -18,7 +18,14 @@ import { failure, isFailure, success, wrap } from "@sdxc/result";
 import * as s from "remix/data-schema";
 import { lazy } from "remix/data-schema/lazy";
 
-import type { AppConfig, MenuItemSpec, Shortcut, WidgetStyle, WidgetView } from "./config.js";
+import type {
+	AppConfig,
+	MenuItemSpec,
+	NavigationSpec,
+	Shortcut,
+	WidgetStyle,
+	WidgetView,
+} from "./config.js";
 
 import { parseShortcut } from "./shortcut.js";
 
@@ -247,6 +254,35 @@ const WIDGET_VIEW = s.union([
 	),
 ]) as s.Schema<unknown, WidgetStyle.Options | WidgetView>;
 
+/**
+ * The window's native sections and path rules; {@link navigationProblem} checks that each
+ * rule's pattern compiles and names a tab or settings page that exists.
+ */
+const NAVIGATION = s.object(
+	{
+		style: s.optional(s.enum_(["sidebar", "tabs"])),
+		unloadAfter: s.optional(s.union([s.literal(false), s.number(), s.string()])),
+		tabs: s.record(
+			s.string(),
+			s.object({ label: s.string(), symbol: s.string(), href: s.string() }, OPEN),
+		),
+		paths: s.optional(
+			s.array(
+				s.object(
+					{
+						match: s.string(),
+						open: s.string(),
+						width: s.optional(s.number()),
+						height: s.optional(s.number()),
+					},
+					OPEN,
+				),
+			),
+		),
+	},
+	OPEN,
+) as s.Schema<unknown, NavigationSpec>;
+
 /** The whole `AppConfig` shape, as `defineApp()` types it. */
 export const APP_CONFIG: s.Schema<unknown, AppConfig> = s.object(
 	{
@@ -266,6 +302,7 @@ export const APP_CONFIG: s.Schema<unknown, AppConfig> = s.object(
 					tabbing: s.optional(s.enum_(["automatic", "preferred", "disallowed"])),
 					newTab: s.optional(s.string()),
 					restore: s.optional(s.boolean()),
+					navigation: s.optional(NAVIGATION),
 				},
 				OPEN,
 			),

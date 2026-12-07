@@ -13,6 +13,7 @@ import type { CrashEvent } from "./crashes.js";
 import type { FilesEvent } from "./files.js";
 import type { IntentRequest } from "./intents.js";
 import type { LocationEvent } from "./location.js";
+import type { NavigationEvent } from "./navigation.js";
 import type { RemoteAddress } from "./net.js";
 import type { MediaCommandEvent } from "./now-playing.js";
 import type { ThermalState } from "./power.js";
@@ -122,6 +123,11 @@ export interface DesktopEvents {
 		id: string;
 		state: "focus" | "blur" | "close" | "resize" | "move" | "minimize" | "restore" | "fullscreen";
 	};
+	/**
+	 * A tab was shown (`select`), a tab or sheet landed on a path (`visit`), or a background
+	 * tab's web view was freed (`unload`); `navigation.on` filters these by state.
+	 */
+	navigation: NavigationEvent;
 	/** A display was connected, removed, rearranged or changed resolution. */
 	screen: { displays: Display[] };
 	/** How `updates.install()` is progressing. */

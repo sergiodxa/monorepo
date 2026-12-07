@@ -11,7 +11,9 @@ import { createRedirectResponse } from "remix/response/redirect";
 import { createRouter } from "remix/router";
 import { afterEach, expect, test } from "vitest";
 
+import { call } from "./macos/call.js";
 import { HANDLER_GLOBAL, serve } from "./serve.js";
+import { stubNative } from "./test.js";
 
 /** The origin the loopback server gives every page. */
 const ORIGIN = "http://127.0.0.1:52001";
@@ -111,4 +113,22 @@ test("a page cannot name a socket on an ordinary request", async () => {
 	let result = await handle("GET", `${ORIGIN}/echo`, { "X-Desktop-Socket": "1" }, null);
 
 	expect(JSON.parse(decode(result.body))).toMatchObject({ socket: null });
+});
+
+test("a native call made while handling a request names the page view that sent it", async () => {
+	let native = stubNative({ "navigation.dismiss": {} });
+	let router = createRouter();
+	router.post("/save", async ({ request }) => {
+		await request.text();
+		await call("navigation", "dismiss", { value: true });
+		return Response.json({ view: request.headers.get("x-sdxc-view") });
+	});
+	let handle = serve(router);
+	let result = await handle("POST", `${ORIGIN}/save`, { "x-sdxc-view": "v7" }, encode("a=1"));
+	native.restore();
+
+	expect(JSON.parse(decode(result.body))).toEqual({ view: null });
+	expect(native.calls).toEqual([
+		{ module: "navigation", method: "dismiss", args: { value: true }, view: "v7" },
+	]);
 });

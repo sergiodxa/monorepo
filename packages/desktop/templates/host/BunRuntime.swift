@@ -316,7 +316,8 @@ final class HelperChannel {
 		}
 	}
 
-	/// Runs one native call through `runNative`, as the WebKit bridge does, with no calling window.
+	/// Runs one native call through `runNative`, as the WebKit bridge does, with the page view
+	/// whose request the server was handling, when the frame names one, as the caller.
 	private func call(_ frame: [String: Any]) {
 		guard let id = frame["id"] as? NSNumber else { return }
 		let respond: (NativeReply) -> Void = { [weak self] reply in
@@ -326,7 +327,8 @@ final class HelperChannel {
 			respond(.invalid("A call needs a module and a method."))
 			return
 		}
-		Host.shared.caller = nil
+		Host.shared.callerView = (frame["view"] as? String).flatMap { Host.shared.view(id: $0) }
+		defer { Host.shared.callerView = nil }
 		runNative(moduleName, method, frame["args"] as? [String: Any] ?? [:], respond)
 	}
 }

@@ -155,6 +155,33 @@ struct WindowSpec: Decodable {
 	let newTab: String?
 	/// Whether the windows open at quit reopen at launch.
 	let restore: Bool?
+	/// The window's native sections and path rules, compiled by the build.
+	let navigation: NavigationSpec?
+}
+
+/// A section of the window, in the config's order.
+struct NavigationTabSpec: Decodable {
+	let key: String
+	let label: String
+	let symbol: String
+	let href: String
+}
+
+/// A path rule: `pattern` is a regular expression over the pathname, `open` a target name.
+struct NavigationRuleSpec: Decodable {
+	let pattern: String
+	let open: String
+	let width: Double?
+	let height: Double?
+}
+
+/// `window.navigation` as the build writes it; `unloadAfter` is milliseconds, `0` for never.
+struct NavigationSpec: Decodable {
+	/// `sidebar` or `tabs`.
+	let style: String
+	let unloadAfter: Double
+	let tabs: [NavigationTabSpec]
+	let paths: [NavigationRuleSpec]
 }
 
 struct ServerSpec: Decodable {

@@ -40,7 +40,12 @@ enum WindowRestore {
 		for entry in saved {
 			guard let path = entry["path"] as? String, path.hasPrefix("/") else { continue }
 			let tabWith = (entry["tabWith"] as? Int).flatMap { pages.indices.contains($0) ? pages[$0] : nil }
-			let page = Host.shared.openWindow(path: path, main: pages.isEmpty, tabWith: tabWith)
+			let page = Host.shared.openWindow(
+				path: path,
+				main: pages.isEmpty,
+				tabWith: tabWith,
+				restoring: entry["navigation"] as? [String: Any]
+			)
 			if tabWith == nil, let frame = (entry["frame"] as? String).map(NSRectFromString), frame.width > 0 {
 				page.window.setFrame(frame, display: false)
 			}
@@ -51,7 +56,8 @@ enum WindowRestore {
 		return pages.first
 	}
 
-	/// Records every open window's path and frame, and the earlier window it is a tab of.
+	/// Records every open window's path and frame, the earlier window it is a tab of, and its
+	/// navigation tabs' paths and history.
 	private static func save() {
 		guard enabled else { return }
 		let windows = Host.shared.windows
@@ -62,6 +68,7 @@ enum WindowRestore {
 				entry["tabWith"] = leader
 			}
 			if page.window.isKeyWindow { entry["key"] = true }
+			if let shell = page.shell { entry["navigation"] = shell.savedState() }
 			return entry
 		}
 		UserDefaults.standard.set(entries, forKey: key)

@@ -94,7 +94,7 @@ final class WindowsModule: NativeModule {
 			guard let path = args.string("path"), path.hasPrefix("/") else {
 				return reply(.invalid("navigate needs a path starting with /."))
 			}
-			page.load(path: path)
+			page.visit(path)
 		case "reload":
 			page.webView.reload()
 		case "focus":

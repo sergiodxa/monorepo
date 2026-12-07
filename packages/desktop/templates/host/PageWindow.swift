@@ -1,7 +1,7 @@
 /**
- * One window browsing the app's loopback origin, behaving like a browser window: file pickers,
- * alert/confirm/prompt sheets, `window.open` as another window, downloads saved to
- * ~/Downloads, and links to other schemes handed to the app macOS assigns to them.
+ * One window on the app's loopback origin: a single page, or with `window.navigation` a shell
+ * of tabs each with its own web view, plus the sheets its pages open. It routes every path to
+ * where the rules send it and reports window and navigation events to the server and pages.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -11,48 +11,52 @@ import Cocoa
 import WebKit
 
 @MainActor
-final class PageWindow: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate, NSWindowDelegate {
+final class PageWindow: NSObject, NSWindowDelegate {
 	/// Opaque and unique, so TypeScript can store it and name the window in later calls.
 	let id = UUID().uuidString.lowercased()
 	let window: NSWindow
-	let webView: WKWebView
 	let main: Bool
-	private let path: String
+	private let style: WindowStyle
 	/// Whether the first page was requested; it waits for the server to be ready.
 	private(set) var loaded = false
-	private var pageLoads = 0
 	/// A title set through `windows.setTitle`, kept over the page's `<title>`.
 	var fixedTitle: String? {
-		didSet { window.title = fixedTitle ?? pageTitle }
+		didSet { updateTitle() }
 	}
-	/// Where each running download is being written, and the URL it came from.
-	private var downloads: [ObjectIdentifier: (url: String, path: String?)] = [:]
 	/// The `resize` and `move` events waiting for the window to hold still.
 	private var settling: [String: DispatchWorkItem] = [:]
-	/// Follows the page's `<title>`, which a client navigation changes without a page load.
-	private var titleObservation: NSKeyValueObservation?
+	/// The tabs, when the config declares `window.navigation`.
+	private(set) var shell: NavigationShell?
+	/// The window's only page, without `window.navigation`.
+	private var single: PageView?
+	/// The open sheets, the first one opened first.
+	private var sheets: [SheetSession] = []
+	/// The view whose loads a smoke run follows: the first one the main window opened.
+	private(set) weak var smokeView: PageView?
 
 	/// The key the main window's full-screen state is kept under between launches.
 	private var fullScreenKey: String { "\(appName) Window FullScreen" }
 
-	/// Opens on `path` with `style`'s title bar and background, the config's by default,
-	/// as a tab of `tabWith` when one is given.
-	init(path: String, main: Bool, style: WindowStyle = .configured, tabWith: PageWindow? = nil) {
-		self.path = path
+	/// Opens on `path` with `style`'s title bar and background, the config's by default, as a
+	/// tab of `tabWith` when one is given; `restoring` holds the tabs a previous launch saved.
+	init(
+		path: String,
+		main: Bool,
+		style: WindowStyle = .configured,
+		tabWith: PageWindow? = nil,
+		restoring: [String: Any]? = nil
+	) {
 		self.main = main
+		self.style = style
 		let spec = appConfig?.window
-		webView = WKWebView(frame: .zero, configuration: Host.shared.pageConfiguration())
+		let size = NSSize(width: spec?.width ?? 880, height: spec?.height ?? 640)
 		window = NSWindow(
-			contentRect: NSRect(x: 0, y: 0, width: spec?.width ?? 880, height: spec?.height ?? 640),
+			contentRect: NSRect(origin: .zero, size: size),
 			styleMask: style.styleMask,
 			backing: .buffered,
 			defer: false
 		)
 		super.init()
-		webView.navigationDelegate = self
-		webView.uiDelegate = self
-		webView.allowsBackForwardNavigationGestures = true
-		webView.isInspectable = debugMode
 		window.title = appName
 		window.isReleasedWhenClosed = false
 		window.backgroundColor = .windowBackgroundColor
@@ -63,30 +67,20 @@ final class PageWindow: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
 			window.contentMinSize = NSSize(width: minWidth, height: minHeight)
 			window.minFullScreenContentSize = window.contentMinSize
 		}
-		let contentSize = window.contentRect(forFrameRect: window.frame).size
-		let container = PageContainer(frame: NSRect(origin: .zero, size: contentSize), page: webView)
-		window.contentView = container
-		if let material = style.material {
-			let effect = NSVisualEffectView(frame: container.bounds)
-			effect.material = material
-			effect.blendingMode = .behindWindow
-			effect.state = .followsWindowActiveState
-			effect.autoresizingMask = [.width, .height]
-			container.addSubview(effect)
-			webView.setValue(false, forKey: "drawsBackground")
-			webView.underPageBackgroundColor = .clear
+		if let navigation = NavigationRules.shared?.spec {
+			let shell = NavigationShell(page: self, spec: navigation, size: size, material: style.material)
+			self.shell = shell
+			shell.open(path: path, restoring: restoring)
+			smokeView = shell.selectedView
+		} else {
+			let view = PageView(role: .page, owner: self, window: window, path: path, material: style.material)
+			view.container.frame = NSRect(origin: .zero, size: size)
+			window.contentView = view.container
+			single = view
+			smokeView = view
+			view.load(path: path)
 		}
-		webView.frame = container.bounds
-		webView.autoresizingMask = [.width, .height]
-		container.addSubview(webView)
-		DragRegions.install(in: webView, for: window)
-		titleObservation = webView.observe(\.title) { [weak self] _, _ in
-			MainActor.assumeIsolated {
-				guard let self else { return }
-				self.window.title = self.fixedTitle ?? self.pageTitle
-			}
-		}
-		FileDrop.install(in: webView)
+		window.setContentSize(size)
 		if let tabWith {
 			tabWith.window.addTabbedWindow(window, ordered: .above)
 		} else if main {
@@ -102,32 +96,138 @@ final class PageWindow: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
 		if Host.shared.pagesReady { loadInitial() }
 	}
 
+	/// The view the window shows: the selected tab's, or the only page.
+	var selectedView: PageView {
+		if let shell { return shell.selectedView }
+		return single!
+	}
+
+	/// The selected view's web view, which menus, find, print and zoom act on.
+	var webView: WKWebView { selectedView.webView }
+
+	/// Every live view of the window: its loaded tabs or only page, then its sheets.
+	var views: [PageView] {
+		let pages = shell?.loadedViews ?? [single].compactMap { $0 }
+		return pages + sheets.map(\.view)
+	}
+
 	/// The view the hidden server view lives in, which only the main window hosts.
-	var container: NSView? { window.contentView }
+	var container: NSView? { shell?.contentHost ?? window.contentView }
 
-	/// The page's path and query on the app's origin, or the path the window opened on.
-	var currentPath: String {
-		guard let url = webView.url, Host.shared.loopback.isAppURL(url) else { return path }
-		var components = URLComponents(string: Host.shared.loopback.appPath(url))
-		components?.fragment = nil
-		return components?.string ?? path
-	}
+	/// The selected view's path and query on the app's origin.
+	var currentPath: String { selectedView.currentPath }
 
-	private var pageTitle: String {
-		webView.title.flatMap { $0.isEmpty ? nil : $0 } ?? appName
-	}
-
+	/// Requests every view's first page, which waited for the router and the loopback server.
 	func loadInitial() {
 		loaded = true
-		load(path: path)
+		views.forEach { $0.loadPending() }
 	}
 
-	/// Loads `path` through the loopback server's session exchange, which signs this window
-	/// in with the launch's cookie before it lands on the page.
-	func load(path: String) {
-		guard let url = Host.shared.loopback.entryURL(path.hasPrefix("/") ? path : "/" + path) else { return }
-		loaded = true
-		webView.load(URLRequest(url: url))
+	/// Shows `path` where the path rules send it, from the selected view.
+	func visit(_ path: String) {
+		route(path, to: NavigationRules.shared?.target(for: path) ?? .push, from: nil)
+	}
+
+	/// Opens `path` as `target` from `view` (the selected view by default). A sheet target from a
+	/// sheet stays in that sheet; a sheet sending a path to a tab, Settings or another window
+	/// closes as cancelled first. `navigation.sheet()` is how one sheet stacks on another.
+	func route(_ path: String, to target: NavigationTarget, from view: PageView?, form: FormSubmission? = nil) {
+		let origin = view ?? selectedView
+		var target = target
+		if origin.isSheet, case .sheet = target { target = .push }
+		switch target {
+		case .push:
+			origin.navigate(path, form: form)
+		case .replace:
+			origin.navigate(path, replace: true, form: form)
+		case .sheet(let width, let height):
+			_ = openSheet(path, width: width, height: height, opener: origin, form: form, reply: nil)
+		case .settings, .window, .tab:
+			if origin.isSheet {
+				closeSheet(of: origin, with: .cancelled("The sheet sent \(path) elsewhere."))
+			}
+			switch target {
+			case .settings:
+				SettingsWindow.show(href: path)
+			case .window:
+				Host.shared.openWindow(path: path)
+				NSApp.activate()
+			case .tab(let key):
+				if let shell, shell.open(key, path: path, form: form) { return }
+				selectedView.navigate(path, form: form)
+			default:
+				break
+			}
+		}
+	}
+
+	/// Opens `path` in a sheet on `opener`'s window (on its sheet when `opener` is one), and
+	/// answers `reply` with what the sheet dismisses with. Answers `busy` without opening when
+	/// `opener` already has a sheet open.
+	func openSheet(
+		_ path: String,
+		width: Double?,
+		height: Double?,
+		opener: PageView,
+		form: FormSubmission? = nil,
+		reply: ((NativeReply) -> Void)?
+	) -> NativeReply? {
+		if sheets.contains(where: { $0.opener === opener }) {
+			return .error(code: "busy", message: "This view already has a sheet open.")
+		}
+		let parent = sheets.first { $0.view === opener }?.window ?? window
+		let size = NSSize(width: width ?? 480, height: height ?? 360)
+		let sheetWindow = SheetWindow(
+			contentRect: NSRect(origin: .zero, size: size),
+			styleMask: [.titled, .resizable],
+			backing: .buffered,
+			defer: false
+		)
+		sheetWindow.isReleasedWhenClosed = false
+		let view = PageView(role: .sheet, owner: self, window: sheetWindow, path: path, material: nil)
+		view.container.frame = NSRect(origin: .zero, size: size)
+		sheetWindow.contentView = view.container
+		let session = SheetSession(view: view, window: sheetWindow, opener: opener, reply: reply)
+		sheetWindow.onCancel = { [weak self, weak view] in
+			guard let self, let view else { return }
+			self.closeSheet(of: view, with: .cancelled("The sheet was closed."))
+		}
+		sheets.append(session)
+		if let form, form.method != "GET" {
+			view.navigate(path, form: form)
+		} else {
+			view.load(path: path)
+		}
+		parent.beginSheet(sheetWindow)
+		sheetWindow.makeFirstResponder(view.webView)
+		return nil
+	}
+
+	/// The open sheet `opener` opened, if any.
+	func sheet(openedBy opener: PageView) -> SheetSession? {
+		sheets.first { $0.opener === opener }
+	}
+
+	/// The sheet `view` shows, if it is one of this window's.
+	func sheet(of view: PageView) -> SheetSession? {
+		sheets.first { $0.view === view }
+	}
+
+	/// Closes the sheet `view` shows, and every sheet stacked on it, answering each opener:
+	/// `reply` for this one, `cancelled` for those above it.
+	func closeSheet(of view: PageView, with reply: NativeReply) {
+		guard let session = sheets.first(where: { $0.view === view }) else { return }
+		for stacked in sheets where stacked.opener === view {
+			closeSheet(of: stacked.view, with: .cancelled("The sheet under it closed."))
+		}
+		sheets.removeAll { $0 === session }
+		let parent = session.window.sheetParent ?? window
+		parent.endSheet(session.window)
+		session.window.orderOut(nil)
+		session.view.close()
+		let answer = session.reply
+		session.reply = nil
+		answer?(reply)
 	}
 
 	/// Resizes the window's content area, keeping its top-left corner where it is.
@@ -137,7 +237,7 @@ final class PageWindow: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
 		window.setFrame(frame, display: true, animate: false)
 	}
 
-	/// Replaces the page with `message`, for failures the router cannot render.
+	/// Replaces the selected page with `message`, for failures the router cannot render.
 	func show(_ message: String) {
 		Log.write("show: \(message)")
 		let html = """
@@ -145,6 +245,35 @@ final class PageWindow: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
 		<body style="font: 16px ui-sans-serif; padding: 2rem"><pre>\(escapeHTML(message))</pre>
 		"""
 		webView.loadHTMLString(html, baseURL: nil)
+	}
+
+	/// The window follows the selected view's `<title>` unless `windows.setTitle` fixed one.
+	func viewTitleChanged(_ view: PageView) {
+		if view === selectedView { updateTitle() }
+	}
+
+	/// The selected view changed: the window shows its title.
+	func updateTitle() {
+		window.title = fixedTitle ?? selectedView.title
+	}
+
+	/// A view landed on a new path: the tab remembers it, and pages and the server hear `visit`.
+	func viewVisited(_ view: PageView) {
+		shell?.viewVisited(view)
+		emitNavigation("visit", view: view)
+	}
+
+	/// A view's Back or Forward availability changed; the toolbar follows the selected one.
+	func viewHistoryChanged(_ view: PageView) {
+		if view === selectedView { shell?.updateHistoryButtons() }
+	}
+
+	/// Sends a `navigation` event about `view`.
+	func emitNavigation(_ state: String, view: PageView) {
+		Host.shared.emit(
+			"navigation",
+			["state": state, "window": id, "tab": view.tabKey ?? NSNull(), "path": view.currentPath]
+		)
 	}
 
 	/// Sends the `window` event for this window in `state`.
@@ -173,6 +302,10 @@ final class PageWindow: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
 	}
 
 	func windowWillClose(_ notification: Notification) {
+		for session in sheets.reversed() {
+			closeSheet(of: session.view, with: .cancelled("The window closed."))
+		}
+		shell?.close()
 		window.userActivity?.invalidate()
 		window.userActivity = nil
 		settling.values.forEach { $0.cancel() }
@@ -224,265 +357,35 @@ final class PageWindow: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
 		if main { UserDefaults.standard.set(false, forKey: fullScreenKey) }
 		emitState("restore")
 	}
+}
 
-	func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-		pageLoads += 1
-		let load = pageLoads
-		window.title = fixedTitle ?? pageTitle
-		guard debugMode, main else { return }
-		webView.evaluateJavaScript("document.body ? document.body.innerText : ''") { result, _ in
-			DispatchQueue.main.async {
-				let text = result as? String ?? ""
-				Log.write("page \(load) \(webView.url?.absoluteString ?? ""):\n\(text)")
-				Smoke.snapshot(webView, load: load) {
-					Smoke.run(webView, load: load)
-				}
-			}
-		}
-	}
+/// An open sheet: its view, its window, the view that opened it and who waits for its value.
+@MainActor
+final class SheetSession {
+	let view: PageView
+	let window: SheetWindow
+	weak var opener: PageView?
+	var reply: ((NativeReply) -> Void)?
 
-	/// Keeps the window on the app: a link or redirect to `https:`, `mailto:` and the
-	/// like opens in the app macOS assigns to it. Subframes load where they point, and
-	/// an `<a download>` becomes a download.
-	func webView(
-		_ webView: WKWebView,
-		decidePolicyFor navigationAction: WKNavigationAction,
-		decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void
-	) {
-		if navigationAction.shouldPerformDownload {
-			decisionHandler(.download)
-			return
-		}
-		guard let url = navigationAction.request.url else {
-			decisionHandler(.allow)
-			return
-		}
-		let scheme = url.scheme?.lowercased() ?? ""
-		let subframe = navigationAction.targetFrame.map { !$0.isMainFrame } ?? false
-		if Host.shared.loopback.isAppURL(url) || windowSchemes.contains(scheme) || subframe {
-			decisionHandler(.allow)
-			return
-		}
-		openExternally(url)
-		decisionHandler(.cancel)
-	}
-
-	/// A response the window cannot show, or one sent as an attachment, is downloaded.
-	func webView(
-		_ webView: WKWebView,
-		decidePolicyFor navigationResponse: WKNavigationResponse,
-		decisionHandler: @escaping @MainActor (WKNavigationResponsePolicy) -> Void
-	) {
-		let disposition = (navigationResponse.response as? HTTPURLResponse)?
-			.value(forHTTPHeaderField: "Content-Disposition")?.lowercased() ?? ""
-		let attachment = disposition.hasPrefix("attachment")
-		if navigationResponse.isForMainFrame, attachment || !navigationResponse.canShowMIMEType {
-			decisionHandler(.download)
-		} else {
-			decisionHandler(.allow)
-		}
-	}
-
-	func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) {
-		track(download, from: navigationAction.request.url)
-	}
-
-	func webView(
-		_ webView: WKWebView,
-		navigationResponse: WKNavigationResponse,
-		didBecome download: WKDownload
-	) {
-		track(download, from: navigationResponse.response.url)
-	}
-
-	func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
-		Log.write("navigation failed: \(error.localizedDescription)")
-	}
-
-	func webView(
-		_ webView: WKWebView,
-		didFailProvisionalNavigation navigation: WKNavigation!,
-		withError error: Error
-	) {
-		Log.write("provisional navigation failed: \(error.localizedDescription)")
-	}
-
-	/// A crashed page process takes only the page with it; reloading asks the router again.
-	func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-		Log.write("page process ended; reloading")
-		CrashReporter.reportProcessExit(window: id)
-		webView.reload()
-	}
-
-	/// `window.open`, `target="_blank"` and "Open Link in New Window" open an app path in
-	/// a new window and anything else in its own app. The page receives `null`, and a
-	/// request with no URL opens nothing, so no blank window appears.
-	func webView(
-		_ webView: WKWebView,
-		createWebViewWith configuration: WKWebViewConfiguration,
-		for navigationAction: WKNavigationAction,
-		windowFeatures: WKWindowFeatures
-	) -> WKWebView? {
-		guard let url = navigationAction.request.url, url.absoluteString != "about:blank" else {
-			return nil
-		}
-		guard Host.shared.loopback.isAppURL(url) else {
-			if windowSchemes.contains(url.scheme?.lowercased() ?? "") { return nil }
-			openExternally(url)
-			return nil
-		}
-		let page = Host.shared.openWindow(path: Host.shared.loopback.appPath(url))
-		if let width = windowFeatures.width?.doubleValue, let height = windowFeatures.height?.doubleValue {
-			page.setContentSize(width: width, height: height)
-		}
-		return nil
-	}
-
-	/// `window.close()` closes the window.
-	func webViewDidClose(_ webView: WKWebView) {
-		window.close()
-	}
-
-	/// `<input type="file">` opens a picker as a sheet on this window.
-	func webView(
-		_ webView: WKWebView,
-		runOpenPanelWith parameters: WKOpenPanelParameters,
-		initiatedByFrame frame: WKFrameInfo,
-		completionHandler: @escaping @MainActor ([URL]?) -> Void
-	) {
-		let panel = NSOpenPanel()
-		panel.canChooseFiles = true
-		panel.canChooseDirectories = parameters.allowsDirectories
-		panel.allowsMultipleSelection = parameters.allowsMultipleSelection
-		panel.beginSheetModal(for: window) { response in
-			MainActor.assumeIsolated {
-				completionHandler(response == .OK ? panel.urls : nil)
-			}
-		}
-	}
-
-	func webView(
-		_ webView: WKWebView,
-		runJavaScriptAlertPanelWithMessage message: String,
-		initiatedByFrame frame: WKFrameInfo,
-		completionHandler: @escaping @MainActor () -> Void
-	) {
-		let alert = pageAlert(message)
-		alert.addButton(withTitle: "OK")
-		alert.beginSheetModal(for: window) { _ in
-			MainActor.assumeIsolated { completionHandler() }
-		}
-	}
-
-	func webView(
-		_ webView: WKWebView,
-		runJavaScriptConfirmPanelWithMessage message: String,
-		initiatedByFrame frame: WKFrameInfo,
-		completionHandler: @escaping @MainActor (Bool) -> Void
-	) {
-		let alert = pageAlert(message)
-		alert.addButton(withTitle: "OK")
-		alert.addButton(withTitle: "Cancel")
-		alert.beginSheetModal(for: window) { response in
-			MainActor.assumeIsolated { completionHandler(response == .alertFirstButtonReturn) }
-		}
-	}
-
-	func webView(
-		_ webView: WKWebView,
-		runJavaScriptTextInputPanelWithPrompt prompt: String,
-		defaultText: String?,
-		initiatedByFrame frame: WKFrameInfo,
-		completionHandler: @escaping @MainActor (String?) -> Void
-	) {
-		let alert = pageAlert(prompt)
-		alert.addButton(withTitle: "OK")
-		alert.addButton(withTitle: "Cancel")
-		let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
-		field.stringValue = defaultText ?? ""
-		alert.accessoryView = field
-		alert.window.initialFirstResponder = field
-		alert.beginSheetModal(for: window) { response in
-			MainActor.assumeIsolated {
-				completionHandler(response == .alertFirstButtonReturn ? field.stringValue : nil)
-			}
-		}
-	}
-
-	/// An alert titled with the page's message, as the window's sheet.
-	private func pageAlert(_ message: String) -> NSAlert {
-		let alert = NSAlert()
-		alert.messageText = message
-		alert.alertStyle = .informational
-		return alert
-	}
-
-	private func track(_ download: WKDownload, from url: URL?) {
-		download.delegate = self
-		downloads[ObjectIdentifier(download)] = (url?.absoluteString ?? "", nil)
-	}
-
-	/// Saves into ~/Downloads under the suggested name, numbered when that name is taken.
-	func download(
-		_ download: WKDownload,
-		decideDestinationUsing response: URLResponse,
-		suggestedFilename: String,
-		completionHandler: @escaping @MainActor (URL?) -> Void
-	) {
-		let folder = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
-			?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Downloads")
-		let destination = uniqueFile(in: folder, named: suggestedFilename)
-		let id = ObjectIdentifier(download)
-		downloads[id] = (downloads[id]?.url ?? response.url?.absoluteString ?? "", destination.path)
-		Log.write("download to \(destination.path)")
-		completionHandler(destination)
-	}
-
-	func downloadDidFinish(_ download: WKDownload) {
-		guard let entry = downloads.removeValue(forKey: ObjectIdentifier(download)) else { return }
-		if let path = entry.path {
-			DistributedNotificationCenter.default().post(
-				name: Notification.Name("com.apple.DownloadFileFinished"),
-				object: path
-			)
-		}
-		Host.shared.emit("download", ["path": entry.path ?? NSNull(), "url": entry.url, "state": "finished"])
-	}
-
-	func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
-		let entry = downloads.removeValue(forKey: ObjectIdentifier(download))
-		Log.write("download failed: \(error.localizedDescription)")
-		Host.shared.emit(
-			"download",
-			["path": entry?.path ?? NSNull(), "url": entry?.url ?? "", "state": "failed"]
-		)
-	}
-
-	/// A file in `folder` named after `suggested` that does not exist yet: `name.ext`,
-	/// then `name 2.ext`, `name 3.ext`…, with path separators in the name made dashes.
-	private func uniqueFile(in folder: URL, named suggested: String) -> URL {
-		let cleaned = suggested
-			.replacingOccurrences(of: "/", with: "-")
-			.replacingOccurrences(of: ":", with: "-")
-			.trimmingCharacters(in: .whitespacesAndNewlines)
-		let name = cleaned.isEmpty || cleaned.hasPrefix(".") ? "download\(cleaned)" : cleaned
-		let base = (name as NSString).deletingPathExtension
-		let ext = (name as NSString).pathExtension
-		var candidate = folder.appendingPathComponent(name)
-		var number = 2
-		while FileManager.default.fileExists(atPath: candidate.path) {
-			let numbered = ext.isEmpty ? "\(base) \(number)" : "\(base) \(number).\(ext)"
-			candidate = folder.appendingPathComponent(numbered)
-			number += 1
-		}
-		return candidate
+	init(view: PageView, window: SheetWindow, opener: PageView, reply: ((NativeReply) -> Void)?) {
+		self.view = view
+		self.window = window
+		self.opener = opener
+		self.reply = reply
 	}
 }
 
-/// Hands a link the window does not show to its default app. A smoke run only logs it, so
-/// checking an outside link leaves no dialog behind for a scheme no app opens.
-@MainActor
-func openExternally(_ url: URL) {
-	Log.write("open externally: \(url.absoluteString)")
-	if smokeScript == nil { NSWorkspace.shared.open(url) }
+/// A sheet's window: Esc, which the page left unhandled, closes it as cancelled.
+final class SheetWindow: NSWindow {
+	var onCancel: (@MainActor () -> Void)?
+
+	override var canBecomeKey: Bool { true }
+
+	override func cancelOperation(_ sender: Any?) {
+		onCancel?()
+	}
+
+	override func keyDown(with event: NSEvent) {
+		if event.keyCode == 53 { onCancel?() } else { super.keyDown(with: event) }
+	}
 }

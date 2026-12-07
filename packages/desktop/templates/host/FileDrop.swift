@@ -90,7 +90,7 @@ private final class FileDropMessages: NSObject, WKScriptMessageHandler {
 	func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
 		MainActor.assumeIsolated {
 			guard let body = message.body as? [String: Any],
-				let page = Host.shared.windows.first(where: { $0.webView === message.webView })
+				let page = Host.shared.view(for: message.webView)?.owner
 			else { return }
 			let paths = FileDrop.droppedPaths()
 			guard !paths.isEmpty else { return }

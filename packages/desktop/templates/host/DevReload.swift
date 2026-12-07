@@ -44,7 +44,7 @@ enum DevReload {
 			Log.write("dev: restarting the Bun server")
 			Host.shared.bunHelper.restart {
 				Log.write("dev: reloading \(Host.shared.windows.count) window(s)")
-				Host.shared.windows.forEach { $0.webView.reloadFromOrigin() }
+				Host.shared.windows.flatMap(\.views).forEach { $0.webView.reloadFromOrigin() }
 				reloading = false
 			}
 			return
@@ -67,7 +67,7 @@ enum DevReload {
 			DispatchQueue.main.async {
 				if (result as? Bool) == true {
 					Log.write("dev: reloading \(Host.shared.windows.count) window(s)")
-					Host.shared.windows.forEach { $0.webView.reloadFromOrigin() }
+					Host.shared.windows.flatMap(\.views).forEach { $0.webView.reloadFromOrigin() }
 					reloading = false
 				} else if attempts <= 1 {
 					Log.write("dev: the reloaded server did not install a handler")

@@ -51,6 +51,7 @@ import { entitlementsPlist } from "./entitlements.js";
 import { buildIcon } from "./icon.js";
 import { infoPlist } from "./info-plist.js";
 import { loadConfig, settingsProblem } from "./load-config.js";
+import { appJson, navigationProblem } from "./navigation-config.js";
 import { permissionConditions, permissionEntitlements, sandboxEntitlements } from "./privacy.js";
 import {
 	findProfile,
@@ -189,7 +190,11 @@ export async function planBuild(
 		if (isFailure(loaded)) return exit(2, loaded.error.message);
 		config = loaded.data;
 		configDir = dirname(file);
-		let problem = intentProblem(config) ?? capabilityProblem(config) ?? settingsProblem(config);
+		let problem =
+			intentProblem(config) ??
+			capabilityProblem(config) ??
+			settingsProblem(config) ??
+			navigationProblem(config);
 		if (problem !== null) return exit(2, problem);
 	}
 	let hostFiles = await wrap(() => readdir(HOST_DIR));
@@ -608,7 +613,10 @@ async function writeMetadata(plan: BuildPlan): Promise<StepOutcome> {
 			}),
 		);
 		if (config !== null) {
-			await writeFile(join(layout.resources, "app.json"), `${JSON.stringify(config, null, 2)}\n`);
+			await writeFile(
+				join(layout.resources, "app.json"),
+				`${JSON.stringify(appJson(config), null, 2)}\n`,
+			);
 		}
 	});
 	if (isFailure(written)) return exit(1, `Cannot write ${layout.app}: ${written.error.message}`);

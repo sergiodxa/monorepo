@@ -2,7 +2,7 @@
 
 ## Status
 
-**Proposed** - 2026-12-06
+**Accepted** - 2026-12-06
 
 ## Background
 
@@ -40,9 +40,9 @@ while handling a request a page sent, falls back to the key window.
 same-origin navigations. Its listener (`runtime/navigation.ts` in `@remix-run/component` 1.2.0)
 checks `canIntercept`, `hashChange`, `downloadRequest` and the origin, and never
 `defaultPrevented`. A `navigate` listener of ours that cancels the event would race Remix's
-`intercept()` call. A capture-phase `click` or `submit` listener on `document` runs before the
-browser creates any `navigate` event, so calling `preventDefault()` there means Remix never sees
-the navigation at all.
+`intercept()` call. A `click` or `submit` listener on `window` runs at the end of the event's
+dispatch, after the page's own handlers and before the browser creates any `navigate` event, so
+calling `preventDefault()` there means Remix never sees the navigation at all.
 
 A form submitted through Remix's navigation follows its redirect inside `fetch()`, so the page
 never sees the redirect's destination as a navigation of its own.
@@ -137,15 +137,20 @@ rules for one element and takes any target, `push` included to keep a link in it
 ```
 
 The host injects a script into page views, as it does for drag regions and context menus. The
-script listens for `click` and `submit` on `document` in the capture phase. A link or form whose
-target is anything other than `push` is prevented there and handed to the host, carrying the
-form's method and body for a submit. A click with a modifier key, a non-primary button, a
-`target`, a `download` attribute or a URL off the app's origin is left alone. `push` and
+script listens for `click` and `submit` on `window` in the bubble phase, so a page handler that
+already called `preventDefault()` keeps the event. A link or form whose target is anything other
+than `push` is prevented there and handed to the host, carrying the form's method and body for a
+submit. The host sends a handed-over form from a document on the app's origin (the destination's
+page, or a one-off document that submits while it loads), so the loopback server's same-origin
+check sees it as the page's own submission. A click with a modifier key, a non-primary button, a `target`, a `download` attribute or
+a URL off the app's origin is left alone, and so is a form with a file input, which stays in its
+view. `push` and
 `replace` stay in the page, so Remix's navigation handles them; `replace` adds `history:
 "replace"` to the navigation Remix runs.
 
-The host applies the same rules in `decidePolicyFor` to full document loads and server
-redirects, and `navigation.visit()` and `AppWindow.navigate()` apply them too.
+The host applies the same rules in `decidePolicyFor` to link and `GET` form loads the script did
+not see, and `navigation.visit()`, `AppWindow.navigate()` and a URL the app opens apply them too.
+A redirect lands in the view that followed it.
 
 `data-mac-` is the prefix every page attribute of the package uses (`data-mac-context`,
 `data-mac-context-menu`, `data-mac-drag`, `data-mac-no-drag`, `data-mac-drop`), renamed from
@@ -223,12 +228,15 @@ export function on<Type extends NavigationEventType>(
   `data-mac-open` would.
 - `sheet()` succeeds with the value the sheet passed to `dismiss()`. Esc, the sheet's close
   button or the window closing fail it with `cancelled`; its `signal` closes the sheet and fails
-  it with `aborted` (ADR-216). A sheet opened from a sheet stacks on it; a second sheet from a
-  view that already has one open fails with `busy`.
-- `dismiss()` fails with `not-found` outside a sheet and `invalid` for a value JSON cannot encode.
+  it with `aborted` (ADR-216). A sheet opened from a sheet with `sheet()` stacks on it; a second
+  sheet from a view that already has one open fails with `busy`. A link or form a sheet's page
+  shows that the rules send to `sheet` stays in that sheet, so a form posting back to its own
+  sheet path lands there.
+- `dismiss()` fails with `not-found` outside a sheet.
 - `setBadge()` is app-wide: every window's shell shows the badge on that tab.
-- An unknown tab or a closed window fails with `not-found`, a path without a leading `/` with
-  `invalid`, and every call with `unavailable` when the config has no `window.navigation`.
+- An unknown tab or a closed window fails with `not-found` and a path without a leading `/` with
+  `invalid`. Without `window.navigation`, `tab()`, `tabs()`, `select()` and `setBadge()` fail with
+  `unavailable`; `visit()`, `back()`, `forward()`, `sheet()` and `dismiss()` work in any window.
 
 Events arrive as a new `navigation` entry in `DesktopEvents`, and pages receive them as
 `desktop:navigation` DOM events:
@@ -288,7 +296,8 @@ the request.
 - `AppWindow.navigate(path)` applies the path rules in the window's selected tab.
 - `AppWindow.info().path` is the selected tab's path.
 - `windows.open(path)` opens a shell whose tab is the one the rules pick for `path`, else the
-  first tab navigated to `path`.
+  first tab navigated to `path`. The app's root `/`, which a launch opens, shows the first tab on
+  its own `href` unless a tab or rule claims `/`.
 
 ## Consequences
 
@@ -403,7 +412,7 @@ the same view tag, and with the tag a direct `dismiss()` call is simpler.
 
 ## Current Progress
 
-- [ ] Phase 1: `PageView`
-- [ ] Phase 2: Config and rules
-- [ ] Phase 3: Shell, sheets and the module
-- [ ] Phase 4: Memory and restoration
+- [x] Phase 1: `PageView`
+- [x] Phase 2: Config and rules
+- [x] Phase 3: Shell, sheets and the module
+- [x] Phase 4: Memory and restoration

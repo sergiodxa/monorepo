@@ -94,8 +94,10 @@ final class MenuModule: NativeModule {
 			page = Host.shared.caller ?? Host.shared.activeWindow
 		}
 		guard let page else { return reply(.error(code: "not-found", message: "No window is open.")) }
+		let caller = Host.shared.callerView
+		let webView = (caller?.owner === page ? caller?.webView : nil) ?? page.webView
 		let menu = Menus.transient(items, source: source, context: context, path: path)
-		ContextMenu.popUp(menu, x: x, y: y, in: page) { chosen in
+		ContextMenu.popUp(menu, x: x, y: y, in: webView) { chosen in
 			reply(.value(["command": chosen.map { $0 as Any } ?? NSNull()]))
 		}
 	}

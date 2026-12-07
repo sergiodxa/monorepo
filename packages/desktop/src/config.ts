@@ -7,6 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { DurationInput } from "@sdxc/duration";
+
+import type { SFSymbol } from "./macos/sf-symbols.data.js";
 import type { Shortcut } from "./shortcut.js";
 
 export type { Shortcut, ShortcutKey, ShortcutModifiers } from "./shortcut.js";
@@ -323,6 +326,65 @@ export interface WindowSpec {
 	 * @default false
 	 */
 	restore?: boolean;
+	/**
+	 * Native sections around the pages: a sidebar or toolbar tabs, one web view per tab with
+	 * its own history, and path rules that send links to a sheet, a tab or the Settings window.
+	 */
+	navigation?: NavigationSpec;
+}
+
+/**
+ * Where a path opens: `push` and `replace` navigate the current tab (or sheet), `sheet` opens
+ * it in a sheet on the window, `tab:<key>` selects that tab and navigates it, `settings` opens
+ * the Settings window on the page with that `href`, and `window` opens a new window.
+ */
+export type NavigationTarget =
+	| "push"
+	| "replace"
+	| "sheet"
+	| "settings"
+	| "window"
+	| `tab:${string}`;
+
+/** One section of the window, shown in the sidebar or as a toolbar tab. */
+export interface NavigationTabSpec {
+	label: string;
+	symbol: SFSymbol;
+	/** The page the tab opens on the first time it is selected. */
+	href: string;
+}
+
+/**
+ * A rule for the paths `match` names, in the pathname syntax of `remix/route-pattern`:
+ * `:name` is one segment, `*` any rest, and `(…)` an optional part.
+ */
+export interface NavigationRule {
+	match: string;
+	open: NavigationTarget;
+	/** A sheet's content width in points; give it with `height`. */
+	width?: number;
+	/** A sheet's content height in points; give it with `width`. */
+	height?: number;
+}
+
+/** The window's native sections and where each path opens. */
+export interface NavigationSpec {
+	/**
+	 * `sidebar` lists the tabs in a source list; `tabs` shows them in the toolbar and turns
+	 * window tabbing off, so a window never shows two rows of tabs.
+	 * @default "sidebar"
+	 */
+	style?: "sidebar" | "tabs";
+	/**
+	 * How long a background tab sits idle before its web view is freed; it reloads with its
+	 * history the next time it is selected. `false` keeps every loaded tab.
+	 * @default "10 minutes"
+	 */
+	unloadAfter?: DurationInput | false;
+	/** The sections in order, by the key `tab:<key>` and the navigation module name them with. */
+	tabs: Record<string, NavigationTabSpec>;
+	/** Checked in order, the first match wins; a path none matches is `push`. */
+	paths?: NavigationRule[];
 }
 
 /** The loopback HTTP server every page window browses. */

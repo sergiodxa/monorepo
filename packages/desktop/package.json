@@ -35,6 +35,7 @@
 		"./macos/menu": "./src/macos/menu.ts",
 		"./macos/ml": "./src/macos/ml.ts",
 		"./macos/music": "./src/macos/music.ts",
+		"./macos/navigation": "./src/macos/navigation.ts",
 		"./macos/net": "./src/macos/net.ts",
 		"./macos/notifications": "./src/macos/notifications.ts",
 		"./macos/now-playing": "./src/macos/now-playing.ts",

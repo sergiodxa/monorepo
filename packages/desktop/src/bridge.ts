@@ -12,6 +12,7 @@ import type { SocketEvent } from "./socket.js";
 import { base64ToBuffer, bytesToBase64 } from "./base64.js";
 import { createSocketHub, SOCKET_HEADER } from "./socket.js";
 import { createBodyStreams, readAvailable } from "./stream.js";
+import { runInView, takeView } from "./view-context.js";
 
 /**
  * Request headers the URL and the body account for. Only a socket tunnel names a socket,
@@ -86,11 +87,13 @@ export function createBridge(app: Fetcher): DesktopHandler {
 	let streams = createBodyStreams();
 	let sockets = createSocketHub();
 
-	/** One trip to the router. */
+	/** One trip to the router, in the async scope of the view that sent the request. */
 	function send(url: string, method: string, headers: Headers, body: string | null) {
+		let view = takeView(headers);
 		let init: RequestInit = { method, headers };
 		if (hasBody(method, body)) init.body = base64ToBuffer(body);
-		return app.fetch(new BridgeRequest(url, init, headers));
+		let request = new BridgeRequest(url, init, headers);
+		return runInView(view, () => app.fetch(request));
 	}
 
 	/** The router's answer to an upgrade request, which opens or refuses the socket `id`. */

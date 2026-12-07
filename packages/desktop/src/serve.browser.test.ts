@@ -13,6 +13,8 @@ import { expect, test, vi } from "vitest";
 import { serve } from "./serve.js";
 import { stubNative } from "./test.js";
 
+vi.mock("node:async_hooks", () => import("./async-hooks.js"));
+
 /** The origin the loopback server gives every page. */
 const ORIGIN = "http://127.0.0.1:52001";
 

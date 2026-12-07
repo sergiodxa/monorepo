@@ -31,6 +31,18 @@ enum SettingsWindow {
 		NSApp.activate()
 	}
 
+	/// Brings the Settings window forward on the page tab whose `href` is `href`'s pathname, else
+	/// on the tab last shown; a path rule sends a link here with `open: "settings"`.
+	static func show(href: String) {
+		let pathname = URLComponents(string: href)?.path ?? href
+		guard case .tabs(let items) = SettingsLayout.current else { return show() }
+		let match = items.first { item in
+			if case .page(let page) = item.content { return page.href == pathname || page.href == href }
+			return false
+		}
+		show(tab: match?.name)
+	}
+
 	private static func make() -> NSWindow {
 		let controller: NSViewController
 		switch SettingsLayout.current {
