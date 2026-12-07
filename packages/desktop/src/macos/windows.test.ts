@@ -6,13 +6,14 @@
  */
 
 import { isFailure, isSuccess } from "@sdxc/result";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, expectTypeOf, test } from "vitest";
 
 import type { NativeStub } from "../test.js";
 
 import { sendEvent, stubNative } from "../test.js";
 
 import type { DesktopEvents } from "./events.js";
+import type { Rect } from "./screen.js";
 
 import { on } from "./events.js";
 import * as windows from "./windows.js";
@@ -172,6 +173,7 @@ describe("windows", () => {
 
 		expect(isSuccess(read) && read.data).toEqual(frame);
 		expect(native.calls[1]?.args).toEqual({ id: "a2", x: 0, y: 25, width: 900 });
+		expectTypeOf<Parameters<typeof win.setBounds>[0]>().toEqualTypeOf<Partial<Rect>>();
 	});
 
 	test("lists a window's tab group as handles", async () => {

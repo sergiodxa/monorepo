@@ -17,6 +17,7 @@ import { base64ToBuffer } from "../base64.js";
 
 import type { NativeError } from "./call.js";
 import type { DesktopEvents, DesktopListenerOptions } from "./events.js";
+import type { Rect } from "./screen.js";
 
 import { call } from "./call.js";
 import { on as onEvent } from "./events.js";
@@ -61,14 +62,6 @@ export interface OpenOptions {
 	 * @default true
 	 */
 	activate?: boolean;
-}
-
-/** A window's frame, title bar included, in points from the primary display's top-left corner, y growing down. */
-export interface WindowBounds {
-	x: number;
-	y: number;
-	width: number;
-	height: number;
 }
 
 /** How `find()` searches the page. */
@@ -135,9 +128,9 @@ export class AppWindow {
 		return this.#call("setTitle", { title });
 	}
 
-	/** The window's frame, title bar included. */
-	async bounds(): Promise<Result<WindowBounds, NativeError>> {
-		return this.#call<WindowBounds>("bounds");
+	/** The window's frame, title bar included, in the screen space `screen.displays()` reports. */
+	async bounds(): Promise<Result<Rect, NativeError>> {
+		return this.#call<Rect>("bounds");
 	}
 
 	/**
@@ -146,7 +139,7 @@ export class AppWindow {
 	 *
 	 * @example await win.setBounds({ x: 0, y: 25, width: 800 });
 	 */
-	async setBounds(change: Partial<WindowBounds>): Promise<Result<void, NativeError>> {
+	async setBounds(change: Partial<Rect>): Promise<Result<void, NativeError>> {
 		return this.#call("setBounds", change);
 	}
 
