@@ -28,23 +28,17 @@ export const EVENT_GLOBAL = "__sdxcDesktopEvent";
 /** Every event Swift sends, by type, with what it carries. */
 export interface DesktopEvents {
 	/**
-	 * A command ran, from a menu, the dock menu, the menu bar item, a page's context menu or
-	 * a global shortcut. `context` is the clicked element's `data-desktop-context`, so the
+	 * A command ran, from a menu, the dock menu, the menu bar item, a page's context menu,
+	 * the tab bar or the Settings window. `context` is the clicked element's `data-desktop-context`, so the
 	 * server knows which record a context menu was opened on.
 	 */
 	command: {
 		command: string;
-		source:
-			| "menu"
-			| "dock"
-			| "status-item"
-			| "shortcut"
-			| "context-menu"
-			| "global-shortcut"
-			| "tab-bar"
-			| "settings";
+		source: "menu" | "dock" | "status-item" | "shortcut" | "context-menu" | "tab-bar" | "settings";
 		context?: string;
 	};
+	/** A hotkey the runner bound was pressed, in any app; `hotkey` is its catalog key. */
+	hotkey: { hotkey: string };
 	/**
 	 * A setting changed in the Settings window, a page's setting control, or through
 	 * `settings.set` or `reset`; typed by key once the app declares `SettingsTypes`.

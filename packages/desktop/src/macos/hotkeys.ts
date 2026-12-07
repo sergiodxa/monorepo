@@ -19,13 +19,6 @@ import { parseShortcut } from "../shortcut.js";
 import { call, NativeError } from "./call.js";
 import { on } from "./events.js";
 
-declare module "./events.js" {
-	interface DesktopEvents {
-		/** A hotkey the runner bound was pressed, in any app; `hotkey` is its catalog key. */
-		hotkey: { hotkey: string };
-	}
-}
-
 /** One hotkey of a catalog. */
 export interface HotkeyDefinition {
 	/** The combination `listen()` binds when the app gives none; without it the hotkey starts unbound. */

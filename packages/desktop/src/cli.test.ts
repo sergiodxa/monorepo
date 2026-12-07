@@ -337,18 +337,18 @@ describe("sdxc-desktop build --config", () => {
 		expect(exec).toHaveLength(1);
 	});
 
-	test("exits 2 for a context menu entry or a global flag of the wrong shape", async () => {
+	test("exits 2 for a context menu entry or a shortcut of the wrong shape", async () => {
 		let { code, stderr } = await run(["build", "server.ts", "--config", "config/app.ts"], {
 			config: {
 				name: "Notes",
 				identifier: "com.example.notes",
-				commands: { capture: { label: "Capture", global: "yes" } },
+				commands: { capture: { label: "Capture", shortcut: "hyper+x" } },
 				contextMenus: { note: [{ type: "nope" }] },
 			},
 		});
 
 		expect(code).toBe(2);
-		expect(stderr).toContain("commands.capture.global:");
+		expect(stderr).toContain("commands.capture.shortcut:");
 		expect(stderr).toContain("contextMenus.note.0");
 	});
 

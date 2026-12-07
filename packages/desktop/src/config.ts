@@ -7,8 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-/** A keyboard shortcut such as `"cmd+n"`, `"cmd+shift+s"` or `"cmd+,"`. */
-export type Shortcut = string;
+import type { Shortcut } from "./shortcut.js";
+
+export type { Shortcut, ShortcutKey, ShortcutModifiers } from "./shortcut.js";
+export { parseShortcut } from "./shortcut.js";
 
 /** Something the app does, triggered from a menu, the dock or the menu bar item. */
 export interface CommandSpec {
@@ -17,11 +19,6 @@ export interface CommandSpec {
 	shortcut?: Shortcut;
 	/** A path the window opens instead of sending the command to the server. */
 	href?: string;
-	/**
-	 * Registers `shortcut` system-wide at launch, so it runs the command while another app
-	 * is in front; the event's `source` is `"global-shortcut"`.
-	 */
-	global?: boolean;
 }
 
 /** The standard items macOS already knows how to run. */

@@ -13,8 +13,6 @@ struct CommandSpec: Decodable {
 	let label: String
 	let shortcut: String?
 	let href: String?
-	/// Registers `shortcut` system-wide at launch.
-	let global: Bool?
 }
 
 /// One menu entry. `type` picks which other fields are set.

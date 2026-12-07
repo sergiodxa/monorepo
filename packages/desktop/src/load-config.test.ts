@@ -32,6 +32,24 @@ describe("APP_CONFIG", () => {
 		expect(s.parseSafe(APP_CONFIG, { ...BASE, widgets: untitled }).success).toBe(false);
 	});
 
+	test("writes command and menu shortcuts in their ⌃⌥⇧⌘ spelling and rejects an unknown key", () => {
+		let commands = { save: { label: "Save", shortcut: "Cmd+Alt+S" } };
+		let menus = [
+			{ label: "File", items: [{ type: "link", label: "A", href: "/", shortcut: "cmd+shift+a" }] },
+		];
+		let checked = s.parseSafe(APP_CONFIG, { ...BASE, commands, menus });
+		let rejected = s.parseSafe(APP_CONFIG, {
+			...BASE,
+			commands: { save: { label: "Save", shortcut: "hyper+s" } },
+		});
+
+		expect(checked.success && checked.value.commands?.save?.shortcut).toBe("option+cmd+s");
+		expect(checked.success && checked.value.menus?.[0]?.items[0]).toMatchObject({
+			shortcut: "shift+cmd+a",
+		});
+		expect(rejected.success).toBe(false);
+	});
+
 	test("accepts a window's title bar style and vibrancy", () => {
 		let window = { width: 800, height: 600, titleBar: "hiddenInset", vibrancy: "sidebar" };
 		let checked = s.parseSafe(APP_CONFIG, { ...BASE, window });

@@ -60,7 +60,7 @@ describe("defineApp", () => {
 			identifier: "com.example.notes",
 			commands: {
 				pin: { label: "Pin" },
-				capture: { label: "Quick Capture", shortcut: "cmd+shift+space", global: true },
+				capture: { label: "Quick Capture", shortcut: "shift+cmd+space" },
 			},
 			contextMenus: {
 				note: (item) => [item.command("pin"), item.separator(), item.role("copy")],
@@ -76,7 +76,6 @@ describe("defineApp", () => {
 			],
 			folder: [{ type: "link", label: "Open", href: "/folders" }],
 		});
-		expect(app.commands?.capture?.global).toBe(true);
 	});
 
 	test("passes a settings catalog through as written", () => {

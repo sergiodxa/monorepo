@@ -18,10 +18,25 @@ import { failure, isFailure, success, wrap } from "@sdxc/result";
 import * as s from "remix/data-schema";
 import { lazy } from "remix/data-schema/lazy";
 
-import type { AppConfig, MenuItemSpec, WidgetStyle, WidgetView } from "./config.js";
+import type { AppConfig, MenuItemSpec, Shortcut, WidgetStyle, WidgetView } from "./config.js";
+
+import { parseShortcut } from "./shortcut.js";
 
 /** Options every object schema shares: keys a newer `AppConfig` adds reach `app.json` intact. */
 const OPEN = { unknownKeys: "passthrough" } as const;
+
+/**
+ * A command or menu shortcut, in any modifier order or alias a config written in JavaScript
+ * may use, written to `app.json` in its one ⌃⌥⇧⌘ spelling.
+ */
+const SHORTCUT: s.Schema<unknown, Shortcut> = s.createSchema(function validate(value, context) {
+	let shortcut = typeof value === "string" ? parseShortcut(value) : null;
+	if (shortcut) return { value: shortcut };
+	return s.fail(
+		`Expected a shortcut such as "shift+cmd+s" with a known key; got ${JSON.stringify(value)}`,
+		context.path,
+	);
+});
 
 /** A menu entry, recursive through submenus. */
 const MENU_ITEM: s.Schema<unknown, MenuItemSpec> = lazy(() =>
@@ -32,7 +47,7 @@ const MENU_ITEM: s.Schema<unknown, MenuItemSpec> = lazy(() =>
 				type: s.literal("link"),
 				label: s.string(),
 				href: s.string(),
-				shortcut: s.optional(s.string()),
+				shortcut: s.optional(SHORTCUT),
 			},
 			OPEN,
 		),
@@ -279,9 +294,8 @@ export const APP_CONFIG: s.Schema<unknown, AppConfig> = s.object(
 				s.object(
 					{
 						label: s.string(),
-						shortcut: s.optional(s.string()),
+						shortcut: s.optional(SHORTCUT),
 						href: s.optional(s.string()),
-						global: s.optional(s.boolean()),
 					},
 					OPEN,
 				),

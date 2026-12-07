@@ -77,7 +77,7 @@ export default defineApp(({ menu }) => ({
 	window: { width: 960, height: 640, titleBar: "hiddenInset", restore: true },
 	commands: {
 		"new-note": { label: "New Note", shortcut: "cmd+n", href: "/notes/new" },
-		"copy-latest": { label: "Copy Latest Note", shortcut: "cmd+shift+c" },
+		"copy-latest": { label: "Copy Latest Note", shortcut: "shift+cmd+c" },
 	},
 	menus: [menu("Notes", (item) => [item.command("new-note"), item.command("copy-latest")])],
 	statusItem: {
@@ -189,7 +189,7 @@ Answers the plain config the build writes for Swift. The callback form receives 
 | `window`       | `width`, `height`, `minWidth`, `minHeight`, `titleBar` (`default`, `hiddenInset`, `hidden`), `vibrancy` (`sidebar`, `window`, `under-window`, `hud`), `tabbing`, `newTab`, `restore`                                                                                   |
 | `server`       | `{ port?, nativeFetch?, asyncContext? }`: the loopback port to try first (1024 to 65535), `nativeFetch: false` to keep WebKit's CORS-bound `fetch()` in the server view, and `asyncContext: false` to skip the `await` rewrite that carries `AsyncLocalStorage` stores |
 | `runtime`      | `"webkit"` (default) runs the router in the hidden WebKit view; `"bun"` runs it in a Bun executable inside the bundle, with Node and Bun APIs (see [Pattern: Running The Server In Bun](#pattern-running-the-server-in-bun))                                           |
-| `commands`     | `{ label, shortcut?, href?, global? }` by id; `global: true` keeps the shortcut while another app is in front                                                                                                                                                          |
+| `commands`     | `{ label, shortcut?, href? }` by id                                                                                                                                                                                                                                    |
 | `menus`        | Menus between the app menu and the Window menu, in order                                                                                                                                                                                                               |
 | `dockMenu`     | The Dock icon's menu                                                                                                                                                                                                                                                   |
 | `contextMenus` | Right-click menus by name, shown on elements marked `data-desktop-context-menu="<name>"`                                                                                                                                                                               |
@@ -216,7 +216,7 @@ A capability compiles its module only when declared. Without `--profile`, the bu
 
 #### Types
 
-`AppConfig`, `AppDefinition`, `AppHelpers`, `Capability`, `NativeSpec`, `CommandSpec`, `MenuSpec`, `MenuItemSpec`, `MenuRole`, `MenuItems`, `MenuItemBuilders`, `StatusItemSpec`, `StatusItemDefinition`, `SettingSpec`, `SettingsSpec`, `SettingsTabSpec`, `SettingsSectionSpec`, `SettingsPageSpec`, `WidgetSpec`, `WidgetFamily`, `WidgetData`, `FileTypeSpec`, `ServiceSpec`, `ServiceDataType`, `IntentSpec`, `IntentParameterSpec`, `IntentParameterType`, `WindowSpec`, `TitleBarStyle`, `Vibrancy`, `WindowTabbing`, `PermissionsSpec` and `Shortcut` (a string such as `"cmd+shift+s"`) describe each field above.
+`AppConfig`, `AppDefinition`, `AppHelpers`, `Capability`, `NativeSpec`, `CommandSpec`, `MenuSpec`, `MenuItemSpec`, `MenuRole`, `MenuItems`, `MenuItemBuilders`, `StatusItemSpec`, `StatusItemDefinition`, `SettingSpec`, `SettingsSpec`, `SettingsTabSpec`, `SettingsSectionSpec`, `SettingsPageSpec`, `WidgetSpec`, `WidgetFamily`, `WidgetData`, `FileTypeSpec`, `ServiceSpec`, `ServiceDataType`, `IntentSpec`, `IntentParameterSpec`, `IntentParameterType`, `WindowSpec`, `TitleBarStyle`, `Vibrancy`, `WindowTabbing`, `PermissionsSpec` and `Shortcut` (modifiers in ⌃⌥⇧⌘ order, then the key, such as `"shift+cmd+s"`; `parseShortcut` reads other orders and aliases) describe each field above.
 
 ### `@sdxc/desktop/macos`
 
@@ -236,34 +236,35 @@ Why Swift refused a call. `code` is stable — `unavailable` outside the app, `d
 
 Calls `listener` with each event of `type` and returns a function that stops it. `DesktopEvents` types every detail:
 
-| Event            | When                                                                                                                                  |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `command`        | A command ran; `source` names the menu, dock, status item, shortcut, context menu, global shortcut, tab bar or a Settings page button |
-| `setting`        | A setting changed, with its `key` and `value`, typed by key from `SettingsTypes`                                                      |
-| `open-url`       | The app was asked to open one of its URL schemes                                                                                      |
-| `open-file`      | A file was opened from Finder, Open Recent or the Dock icon, one event per file                                                       |
-| `drop`           | Files were dropped on an element marked `data-desktop-drop`                                                                           |
-| `continue`       | Handoff, search or Spotlight continued an activity or item                                                                            |
-| `notification`   | A notification was clicked, one of its actions chosen, or it was dismissed                                                            |
-| `service`        | Another app ran one of the declared services                                                                                          |
-| `intent`         | Shortcuts, Siri or Spotlight ran one of the declared intents                                                                          |
-| `crash`          | A saved crash report, a web content process that ended, or an uncaught script error                                                   |
-| `appearance`     | The system switched between light and dark                                                                                            |
-| `activity`       | The app became active or went to the background                                                                                       |
-| `power`          | Sleep, wake, lock, unlock, battery, AC, or a thermal state change                                                                     |
-| `window`         | A window focused, blurred, closed, resized, moved, minimized, restored or went full screen                                            |
-| `screen`         | A display was connected, removed or changed                                                                                           |
-| `download`       | A download a page started finished or failed                                                                                          |
-| `update`         | `updates.install()` progress                                                                                                          |
-| `location`       | A position or failure for a `location.watch()` iterable, which reads these for you                                                    |
-| `media-command`  | A Now Playing control or media key enabled with `nowPlaying.enableCommands`; `seek` carries `position`                                |
-| `shazam`         | A song for a `shazam.listen()` iterable, which reads these for you                                                                    |
-| `ai`             | A piece of a streamed answer, then its end, by request id                                                                             |
-| `audio`          | A recording's level while `levels` is on, and the end of every recording                                                              |
-| `net-connection` | A client of a `net.listen()` server, which yields it as a socket for you                                                              |
-| `net-data`       | Bytes for a `net` socket, which yields them for you                                                                                   |
-| `net-message`    | A datagram for a `net.bind()` port, which yields it for you                                                                           |
-| `net-close`      | A `net` socket, server or port closed, with the failure's code when it failed; the `net` objects read it for you                      |
+| Event            | When                                                                                                                 |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `command`        | A command ran; `source` names the menu, dock, status item, shortcut, context menu, tab bar or a Settings page button |
+| `setting`        | A setting changed, with its `key` and `value`, typed by key from `SettingsTypes`                                     |
+| `open-url`       | The app was asked to open one of its URL schemes                                                                     |
+| `open-file`      | A file was opened from Finder, Open Recent or the Dock icon, one event per file                                      |
+| `drop`           | Files were dropped on an element marked `data-desktop-drop`                                                          |
+| `continue`       | Handoff, search or Spotlight continued an activity or item                                                           |
+| `notification`   | A notification was clicked, one of its actions chosen, or it was dismissed                                           |
+| `service`        | Another app ran one of the declared services                                                                         |
+| `intent`         | Shortcuts, Siri or Spotlight ran one of the declared intents                                                         |
+| `hotkey`         | A hotkey the `hotkeys` runner bound was pressed, in any app                                                          |
+| `crash`          | A saved crash report, a web content process that ended, or an uncaught script error                                  |
+| `appearance`     | The system switched between light and dark                                                                           |
+| `activity`       | The app became active or went to the background                                                                      |
+| `power`          | Sleep, wake, lock, unlock, battery, AC, or a thermal state change                                                    |
+| `window`         | A window focused, blurred, closed, resized, moved, minimized, restored or went full screen                           |
+| `screen`         | A display was connected, removed or changed                                                                          |
+| `download`       | A download a page started finished or failed                                                                         |
+| `update`         | `updates.install()` progress                                                                                         |
+| `location`       | A position or failure for a `location.watch()` iterable, which reads these for you                                   |
+| `media-command`  | A Now Playing control or media key enabled with `nowPlaying.enableCommands`; `seek` carries `position`               |
+| `shazam`         | A song for a `shazam.listen()` iterable, which reads these for you                                                   |
+| `ai`             | A piece of a streamed answer, then its end, by request id                                                            |
+| `audio`          | A recording's level while `levels` is on, and the end of every recording                                             |
+| `net-connection` | A client of a `net.listen()` server, which yields it as a socket for you                                             |
+| `net-data`       | Bytes for a `net` socket, which yields them for you                                                                  |
+| `net-message`    | A datagram for a `net.bind()` port, which yields it for you                                                          |
+| `net-close`      | A `net` socket, server or port closed, with the failure's code when it failed; the `net` objects read it for you     |
 
 #### Modules
 
@@ -285,6 +286,7 @@ Each module is its own entry point, `@sdxc/desktop/macos/<module>`, imported as 
 | `dock`          | `setBadge`, `badge`, `bounce`, `cancelBounce`, `setProgress`, `setIcon`                                                                                                                                                                                                                                                                                                                                                                     |
 | `env`           | `get`, `all`: the environment variables the app was launched with, read-only                                                                                                                                                                                                                                                                                                                                                                |
 | `http`          | `fetch`, `request` (a `Result`): outbound HTTP through URLSession with no CORS, the headers given (`Cookie`, `Origin`, `User-Agent`), the app's own cookie jar, `redirect` modes, `timeout` (idle ms) and a streaming body; `serve()` routes cross-origin `fetch()` here                                                                                                                                                                    |
+| `hotkeys`       | `define`, `createHotkey`, `createHotkeys` (map, listen, invoke), `bind`, `unbind`, `binding`, `parse`: system-wide hotkeys as a catalog with handlers and middleware; `bind` fails with `taken` when another app or hotkey holds the combination                                                                                                                                                                                            |
 | `files`         | `readText`, `writeText`, `read`, `write` (base64), `exists`, `stat`, `list`, `remove`, `makeDirectory`, `bookmark`, `resolveBookmark`; paths may start with `~`                                                                                                                                                                                                                                                                             |
 | `intents`       | `handle`, `reply`, `fail`: answering the declared intents                                                                                                                                                                                                                                                                                                                                                                                   |
 | `keychain`      | `createStorage({ service?, label?, schema? })`: an async `localStorage` of generic passwords with `get`, `set`, `has`, `delete`, `keys` and `clear`; a Standard Schema per key makes values typed JSON                                                                                                                                                                                                                                      |
@@ -308,7 +310,6 @@ Each module is its own entry point, `@sdxc/desktop/macos/<module>`, imported as 
 | `settings`      | `define` with `toggle`, `text`, `select`, `number`, `section`, `tab` and `page`; `get`, `set`, `all`, `reset`, `open(tab?)`; `middleware()` for `ctx.settings`; `view()` for a page drawn natively                                                                                                                                                                                                                                          |
 | `shazam`        | `recognize` (the microphone, a `file` or `audio` bytes), `listen` (an async iterable of songs until its signal aborts), `addToLibrary`: songs from the Shazam catalog; both recognizers take a `signal`                                                                                                                                                                                                                                     |
 | `shell`         | `openExternal`, `openPath`, `showInFinder`, `trash`, `beep`, `share`                                                                                                                                                                                                                                                                                                                                                                        |
-| `shortcuts`     | `register`, `unregister`, `unregisterAll`: shortcuts that work while another app is in front; `register` fails with `taken` when another app holds one                                                                                                                                                                                                                                                                                      |
 | `sound`         | `play`, `names`: system and bundled sounds by name                                                                                                                                                                                                                                                                                                                                                                                          |
 | `speech`        | `say` and `transcribe` (each with `signal`), `pause`, `resume`, `speaking`, `voices` (with the `default` one), `listen` for dictation from the microphone, and `speech` events with each word read (`transcribe` and `listen` need `permissions.speechRecognition`, `listen` also `permissions.microphone`)                                                                                                                                 |
 | `spotlight`     | `index`, `remove`, `removeAll`: the app's records in Spotlight search                                                                                                                                                                                                                                                                                                                                                                       |
@@ -667,6 +668,35 @@ on("notification", async ({ action, data, reply }) => {
 ```
 
 A click on the notification itself is `action: null`, and a cleared one is `"dismiss"` with `reportDismiss`. `at` or `delaySeconds` schedules a notification, and `pending()` lists what is scheduled.
+
+## Pattern: A Hotkey From Any App
+
+A hotkey works while another app is in front. Declare the catalog, give each hotkey a handler, and listen with the combination the person picked, falling back to the catalog's `shortcut`:
+
+```typescript
+import { isSuccess } from "@sdxc/result";
+import * as hotkeys from "@sdxc/desktop/macos/hotkeys";
+import * as windows from "@sdxc/desktop/macos/windows";
+
+export const hotkeyset = hotkeys.define({
+	quickCapture: { shortcut: "ctrl+option+cmd+n" },
+});
+
+let quickCapture = hotkeys.createHotkey(hotkeyset.quickCapture, async () => {
+	await windows.open("/capture");
+});
+
+export const hotkeyRunner = hotkeys
+	.createHotkeys(hotkeyset)
+	.map(hotkeyset.quickCapture, quickCapture);
+
+await hotkeyRunner.listen({ signal, bindings: { quickCapture: savedShortcut } });
+
+let picked = hotkeys.parse(value);
+if (isSuccess(picked)) await hotkeys.bind(hotkeyset.quickCapture, picked.data);
+```
+
+`listen` answers the first hotkey that failed to bind (`invalid`, `taken` or `failed`) and unbinds them all when `signal` aborts. `bind` replaces the hotkey's combination and keeps the old one when the new one is taken.
 
 ## Pattern: Services, Shortcuts And Siri
 
