@@ -11,6 +11,7 @@ import { afterEach, describe, expect, test } from "vitest";
 
 import type { NativeStub } from "../test.js";
 
+import { bytesToBase64 } from "../base64.js";
 import { stubNative } from "../test.js";
 
 import * as ml from "./ml.js";
@@ -103,6 +104,26 @@ describe("ml", () => {
 				],
 			},
 		});
+	});
+
+	test("predict reads multi-array outputs into a Float32Array", async () => {
+		let floats = new Float32Array([0.5, -1.25, 3, 8]);
+		let float32 = bytesToBase64(new Uint8Array(floats.buffer));
+		let { native, model } = await loadSpam();
+		native.restore();
+		STUB.native = stubNative({
+			"ml.predict": {
+				value: { embedding: { shape: [2, 2], float32 }, scores: { shape: 1, ham: 2 } },
+			},
+		});
+		let result = await model.predict<{ embedding: ml.MultiArray; scores: Record<string, number> }>({
+			text: "hi",
+		});
+
+		expect(isSuccess(result) && result.data.embedding.shape).toEqual([2, 2]);
+		expect(isSuccess(result) && result.data.embedding.data).toEqual(floats);
+		expect(isSuccess(result) && result.data.embedding.data).toBeInstanceOf(Float32Array);
+		expect(isSuccess(result) && result.data.scores).toEqual({ shape: 1, ham: 2 });
 	});
 
 	test("predict keeps invalid for an input the model cannot take", async () => {

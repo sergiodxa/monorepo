@@ -11,6 +11,8 @@ import type { Result } from "@sdxc/result";
 
 import { isFailure, success } from "@sdxc/result";
 
+import { base64ToBuffer } from "../base64.js";
+
 import type { NativeError } from "./call.js";
 
 import { call } from "./call.js";
@@ -30,16 +32,17 @@ export type FeatureInput =
 /** Numbers nested to any depth, read in row-major order. */
 export type NestedNumbers = (number | NestedNumbers)[];
 
+/** A multi-array output: its elements in row-major order, as 32-bit floats. */
+export interface MultiArray {
+	shape: number[];
+	data: Float32Array;
+}
+
 /**
- * One output: a number, a string, a multi-array as `{ shape, data }`, an image as base64
- * PNG, or an object of class probabilities.
+ * One output: a number, a string, a multi-array, an image as base64 PNG, or an object of
+ * class probabilities.
  */
-export type FeatureOutput =
-	| number
-	| string
-	| { shape: number[]; data: number[] }
-	| Record<string, number>
-	| null;
+export type FeatureOutput = number | string | MultiArray | Record<string, number> | null;
 
 /** A feature the model takes or gives. */
 export interface FeatureDescription {
@@ -131,6 +134,33 @@ interface WireModel {
 	classifier: ClassifierDescription | null;
 }
 
+/** A multi-array as Swift sends it: its floats as little-endian bytes in base64. */
+interface WireMultiArray {
+	shape: number[];
+	float32: string;
+}
+
+/** Whether `value` is a multi-array in its wire form. */
+function isWireMultiArray(value: unknown): value is WireMultiArray {
+	return (
+		typeof value === "object" &&
+		value !== null &&
+		Array.isArray(Reflect.get(value, "shape")) &&
+		typeof Reflect.get(value, "float32") === "string"
+	);
+}
+
+/** Outputs with every multi-array read into a `Float32Array`; other values pass through. */
+function decodeOutputs(outputs: Record<string, unknown>): Record<string, FeatureOutput> {
+	let decoded: Record<string, FeatureOutput> = {};
+	for (let [name, value] of Object.entries(outputs)) {
+		decoded[name] = isWireMultiArray(value)
+			? { shape: value.shape, data: new Float32Array(base64ToBuffer(value.float32)) }
+			: (value as FeatureOutput);
+	}
+	return decoded;
+}
+
 /**
  * Loads the model at `path`: a `.mlmodelc`, or an `.mlmodel` or `.mlpackage` compiled once
  * per launch. A relative path names a file in the app's `--public` folder. Fails with
@@ -150,11 +180,18 @@ export async function load(
 	return success({
 		path,
 		...description,
-		predict<Outputs extends Record<string, FeatureOutput>>(
+		async predict<Outputs extends Record<string, FeatureOutput>>(
 			inputs: Record<string, FeatureInput>,
 			predictOptions: PredictOptions = {},
 		) {
-			return call<Outputs>("ml", "predict", { id, inputs }, { signal: predictOptions.signal });
+			let outputs = await call<Record<string, unknown>>(
+				"ml",
+				"predict",
+				{ id, inputs },
+				{ signal: predictOptions.signal },
+			);
+			if (isFailure(outputs)) return outputs;
+			return success(decodeOutputs(outputs.data) as Outputs);
 		},
 		close,
 		async [Symbol.asyncDispose]() {

@@ -175,7 +175,14 @@ final class MLModule: NativeModule {
 		return []
 	}
 
-	/// A feature as JSON: multi-arrays as `{ shape, data }`, images as base64 PNG,
+	/// A multi-array's elements in row-major order as little-endian 32-bit floats, base64
+	/// encoded, which the page reads straight into a `Float32Array`.
+	nonisolated private static func float32Base64(_ array: MLMultiArray) -> String {
+		var floats = (0..<array.count).map { array[$0].floatValue.bitPattern.littleEndian }
+		return Data(bytes: &floats, count: floats.count * MemoryLayout<UInt32>.size).base64EncodedString()
+	}
+
+	/// A feature as JSON: multi-arrays as `{ shape, float32 }`, images as base64 PNG,
 	/// dictionaries as objects with string keys.
 	nonisolated private static func json(_ value: MLFeatureValue) -> Any {
 		switch value.type {
@@ -184,10 +191,7 @@ final class MLModule: NativeModule {
 		case .string: return value.stringValue
 		case .multiArray:
 			guard let array = value.multiArrayValue else { return NSNull() }
-			return [
-				"shape": array.shape.map(\.intValue),
-				"data": (0..<array.count).map { array[$0].doubleValue },
-			]
+			return ["shape": array.shape.map(\.intValue), "float32": float32Base64(array)]
 		case .dictionary:
 			var object: [String: Any] = [:]
 			for (key, number) in value.dictionaryValue { object["\(key)"] = number.doubleValue }
