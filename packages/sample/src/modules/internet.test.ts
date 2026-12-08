@@ -1,3 +1,4 @@
+import * as Algorithm from "@sdxc/jwt/algorithm";
 import { createRandom } from "@sdxc/random";
 /**
  * Tests for addresses, handles, and links: that every generated address is
@@ -166,7 +167,7 @@ describe("tokens and agents", () => {
 		let internet = module("algorithms");
 
 		for (let count = 0; count < 30; count++) {
-			expect(["ES256", "RS256", "Ed25519"]).toContain(internet.jwtAlgorithm());
+			expect(Object.values(Algorithm)).toContain(internet.jwtAlgorithm());
 		}
 	});
 
