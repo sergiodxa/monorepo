@@ -1,42 +1,34 @@
 /**
- * Tests for every package's site through the real router: each page the sitemap lists answers,
- * each page answers as Markdown by its `.md` address or by `Accept`, and each former address
- * reaches its new page in one permanent redirect.
+ * Tests for every package's site through the real router: the sitemap lists the package pages
+ * that `pages/` crawls, each page answers as Markdown by its `.md` address or by `Accept`, and
+ * each former address reaches its new page in one permanent redirect.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
+import { readdir } from "node:fs/promises";
+
 import { describe, expect, test } from "vitest";
 
+import { listedPackagePaths, PACKAGE_PAGE_SLICES } from "~/app/test/package-pages";
 import { fetchApp } from "~/app/test/router";
 
-/** The paths `/sitemap.xml` lists under `/pkg`, read from the sitemap the site serves. */
-async function listedPackagePaths(): Promise<string[]> {
-	let body = await (await fetchApp("/sitemap.xml")).text();
-	return [...body.matchAll(/<loc>https:\/\/sdxc\.dev(\/pkg[^<]*)<\/loc>/g)].map(
-		(match) => match[1] ?? "",
-	);
-}
-
 describe("the sitemap's package pages", () => {
-	test("each answers 200, and its Markdown twin too", async () => {
+	test("list the entry page, a guide and the icon gallery", async () => {
 		let paths = await listedPackagePaths();
-		let failed: string[] = [];
 
 		expect(paths).toContain("/pkg");
 		expect(paths).toContain("/pkg/desktop/guides/macos/clipboard");
 		expect(paths).toContain("/pkg/icons/gallery");
+	});
 
-		for (let path of paths) {
-			let page = await fetchApp(path);
-			let twin = await fetchApp(path === "/pkg" ? "/pkg.md" : `${path}.md`);
-			if (page.status !== 200) failed.push(`${path} ${page.status}`);
-			if (twin.status !== 200) failed.push(`${path}.md ${twin.status}`);
-		}
+	test("are crawled by one pages/<n>.test.ts per slice", async () => {
+		let files = await readdir(new URL("./pages/", import.meta.url));
+		let slices = Array.from({ length: PACKAGE_PAGE_SLICES }, (_, index) => `${index + 1}.test.ts`);
 
-		expect(failed).toEqual([]);
-	}, 300_000);
+		expect(files.filter((file) => file.endsWith(".test.ts")).sort()).toEqual(slices.sort());
+	});
 });
 
 describe("content negotiation", () => {
