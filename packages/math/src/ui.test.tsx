@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-/* @jsxImportSource remix/component */
+/* @jsxImportSource @remix-run/component */
 
 import type { MarkdownComponent } from "@sdxc/markdown/remix";
 
