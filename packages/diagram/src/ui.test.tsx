@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-/* @jsxImportSource remix/component */
+/* @jsxImportSource @remix-run/component */
 
 import { renderToString } from "@remix-run/component/server";
 import { Markdown } from "@sdxc/markdown";
