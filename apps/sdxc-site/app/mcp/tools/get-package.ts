@@ -39,7 +39,7 @@ export default createTool(toolset.getPackage, async (ctx) => {
 		dependsOn: entry.externalDependencies,
 		usedBy: listApplicationsUsing(entry.name),
 		url: absoluteUrl(pkgHref.site(entry.directory)),
-		markdownUrl: absoluteUrl(routes.markdown.package.href({ name: entry.directory })),
+		markdownUrl: absoluteUrl(routes.pkg.show.href({ name: entry.directory, format: "md" })),
 		readme: (await readPackageReadme(entry.directory)) ?? null,
 	};
 });

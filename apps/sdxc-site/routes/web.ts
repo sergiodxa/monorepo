@@ -63,8 +63,11 @@ export default route({
 		 * that emails it. `?page=` names the page they came from, and `?sent=1` thanks them.
 		 */
 		contact: form("/docs/contact"),
-		/** Captures every remaining segment as one slug, e.g. `conventions/naming`. */
-		show: get("/docs/*slug"),
+		/**
+		 * Captures every remaining segment as one slug, e.g. `conventions/naming`; `.md` asks
+		 * for the guide's own source.
+		 */
+		show: get("/docs/*slug(.:format)"),
 	},
 	/**
 	 * Where a docs page's "Was this helpful?" form posts. It answers with a redirect back to
@@ -77,29 +80,17 @@ export default route({
 	 * content it has, one page per item of that kind, and the README's API section. A kind
 	 * segment names what its entries are (`guides`, `utilities`, `components`, `mixins`…), so
 	 * no two kinds' slugs can collide; which kinds a package has is the `PackageSite` registry's.
+	 * Each page answers as Markdown at its own address plus `.md`, or there for a request that
+	 * prefers `text/markdown`.
 	 */
 	pkg: {
 		/** Every package, grouped by the taxonomy. */
-		index: get("/pkg"),
-		show: get("/pkg/:name"),
-		api: get("/pkg/:name/api"),
-		list: get("/pkg/:name/:kind"),
+		index: get("/pkg(.:format)"),
+		show: get("/pkg/:name(.:format)"),
+		api: get("/pkg/:name/api(.:format)"),
+		list: get("/pkg/:name/:kind(.:format)"),
 		/** Captures the rest as one slug, so a guide keeps a folder segment: `guides/macos/ai`. */
-		item: get("/pkg/:name/:kind/*slug"),
-	},
-
-	/**
-	 * The same pages as markdown. A guide or a README is served as the file it already is,
-	 * and a generated page is written from the records its HTML page draws. Every `/pkg` page
-	 * also answers a request sent with `Accept: text/markdown` at its own address.
-	 */
-	markdown: {
-		docs: get("/docs/*slug.md"),
-		packages: get("/pkg.md"),
-		package: get("/pkg/:name.md"),
-		api: get("/pkg/:name/api.md"),
-		list: get("/pkg/:name/:kind.md"),
-		item: get("/pkg/:name/:kind/*slug.md"),
+		item: get("/pkg/:name/:kind/*slug(.:format)"),
 	},
 
 	/**

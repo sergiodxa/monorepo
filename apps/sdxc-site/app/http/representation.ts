@@ -68,3 +68,47 @@ export async function negotiate(
 	if (prefersMarkdown(request)) return await markdownAnswer(request, await page.markdown(), true);
 	return varyOnAccept(await page.html());
 }
+
+/**
+ * Answers a page in the representation its address names: `.md` serves the Markdown alone, a
+ * bare address negotiates on `Accept`, and any other extension names nothing.
+ *
+ * @param request - The request being answered.
+ * @param format - The extension the route captured, if any.
+ * @param page - The two representations, each rendered only when chosen.
+ */
+export async function represent(
+	request: Request,
+	format: string | undefined,
+	page: { html: () => Promise<Response>; markdown: () => Promise<string | null> },
+): Promise<Response> {
+	if (format === undefined) return await negotiate(request, page);
+	return await markdownAnswer(request, format === "md" ? await page.markdown() : null);
+}
+
+/**
+ * A `404` in the representation the address names: the site's not-found page for a bare
+ * address, and a plain-text one for an address with an extension.
+ */
+export async function representNotFound(
+	request: Request,
+	format: string | undefined,
+	html: () => Promise<Response>,
+): Promise<Response> {
+	if (format === undefined) return await html();
+	return await markdownAnswer(request, null);
+}
+
+/**
+ * Splits a wildcard slug from the extension its route captured. Only `md` is a format; any
+ * other extension belongs to the slug, so `v1.2-notes` stays one slug.
+ */
+export function slugFormat(params: { slug: string; format?: string }): {
+	slug: string;
+	format: "md" | undefined;
+} {
+	if (params.format === undefined || params.format === "md") {
+		return { slug: params.slug, format: params.format };
+	}
+	return { slug: `${params.slug}.${params.format}`, format: undefined };
+}

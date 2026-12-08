@@ -24,7 +24,7 @@ import type { PackageKind, PackageSite } from "~/app/services/package-sites";
 
 import { withBundleCache } from "~/app/http/caching";
 import notFound from "~/app/http/controllers/docs-not-found";
-import { negotiate } from "~/app/http/representation";
+import { represent, representNotFound } from "~/app/http/representation";
 import { pageSchema, seo, trailSchema } from "~/app/initializers/seo";
 import { adsDayTag } from "~/app/services/ads";
 import { guideHref, listGuides, listGuidesUsing, sectionGuides } from "~/app/services/docs";
@@ -63,14 +63,19 @@ const SOURCE_BASE = "https://github.com/sergiodxa/monorepo/tree/main/packages/";
  * to, or a kind its site does not list, is the not-found page.
  */
 export default createAction(routes.pkg.list, async (ctx) => {
-	let params = s.parse(s.object({ name: s.string(), kind: s.string() }), ctx.params);
+	let params = s.parse(
+		s.object({ name: s.string(), kind: s.string(), format: s.optional(s.string()) }),
+		ctx.params,
+	);
 	let site = findPackageSite(params.name);
-	if (site === null) return notFound(ctx, await buildPackagesNav());
+	let kind = site === null ? null : siteKind(site, params.kind);
+	if (site === null || kind === null) {
+		return await representNotFound(ctx.request, params.format, async () =>
+			notFound(ctx, site === null ? await buildPackagesNav() : await buildPackageSiteNav(site)),
+		);
+	}
 
-	let kind = siteKind(site, params.kind);
-	if (kind === null) return notFound(ctx, await buildPackageSiteNav(site));
-
-	return await negotiate(ctx.request, {
+	return await represent(ctx.request, params.format, {
 		html: () => renderList(ctx, site, kind),
 		markdown: () => listMarkdown(site, kind, ctx.url.searchParams),
 	});

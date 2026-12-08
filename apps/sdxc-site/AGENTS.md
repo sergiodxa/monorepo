@@ -112,8 +112,9 @@ workspace manifests. Nothing here is behind a login and nothing here writes.
   as `...`, so the code reads as the utility it teaches. `app/services/utility-examples.test.ts`
   fails while a published utility has no example.
 - **Every page keeps its markdown twin.** A page answers as Markdown at its address plus
-  `.md`, and every `/pkg` page also to `Accept: text/markdown`, with `Vary: Accept`, through
-  `negotiate` in `app/http/representation.ts`. A guide's twin is its source file; a package's
+  `.md`, and every `/pkg` page also to `Accept: text/markdown`, with `Vary: Accept`. The twin
+  is the page's own route with an optional `(.:format)`, built with `href({ …, format: "md" })`
+  and answered by `represent` in `app/http/representation.ts`. A guide's twin is its source file; a package's
   entry, API and list twins are written by `app/services/package-site-markdown.ts`, and a
   catalogue page's by `app/services/catalogue-markdown.ts`, from the same record its HTML page
   draws. The `Open` menu, `/llms.txt`, the search index and the MCP resources all address a

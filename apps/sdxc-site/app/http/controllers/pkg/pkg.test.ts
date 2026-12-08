@@ -51,6 +51,28 @@ describe("content negotiation", () => {
 		}
 	});
 
+	test("answers the `.md` address with Markdown alone, whatever the reader accepts", async () => {
+		let response = await fetchApp("/pkg/result.md", { headers: { Accept: "text/html" } });
+
+		expect(response.headers.get("content-type")).toContain("text/markdown");
+		expect(response.headers.get("vary")?.toLowerCase() ?? "").not.toContain("accept");
+	});
+
+	test("answers a plain 404 to a `.md` address that names nothing", async () => {
+		for (let path of ["/pkg/no-such-package.md", "/pkg/result/no-such-kind.md"]) {
+			let response = await fetchApp(path);
+
+			expect(response.status, path).toBe(404);
+			expect(response.headers.get("content-type"), path).toContain("text/plain");
+		}
+	});
+
+	test("answers 404 to any extension other than `.md`", async () => {
+		for (let path of ["/pkg.json", "/pkg/result.json", "/pkg/result/api.txt"]) {
+			expect((await fetchApp(path)).status, path).toBe(404);
+		}
+	});
+
 	test("answers HTML to a browser, varying on Accept so a cache keeps both", async () => {
 		let response = await fetchApp("/pkg/result", { headers: { Accept: "text/html" } });
 

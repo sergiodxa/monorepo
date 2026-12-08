@@ -14,7 +14,7 @@ import type { AppContext } from "~/app/initializers/router";
 import type { PackageKind, PackageSite } from "~/app/services/package-sites";
 
 import notFound from "~/app/http/controllers/docs-not-found";
-import { negotiate } from "~/app/http/representation";
+import { represent, representNotFound, slugFormat } from "~/app/http/representation";
 import { buildPackagesNav, buildPackageSiteNav } from "~/app/services/navigation";
 import { itemMarkdown } from "~/app/services/package-site-markdown";
 import { findPackageSite, siteKind } from "~/app/services/package-sites";
@@ -29,18 +29,26 @@ import routes from "~/routes/web";
  */
 export default createAction(routes.pkg.item, async (ctx) => {
 	let params = s.parse(
-		s.object({ name: s.string(), kind: s.string(), slug: s.string() }),
+		s.object({
+			name: s.string(),
+			kind: s.string(),
+			slug: s.string(),
+			format: s.optional(s.string()),
+		}),
 		ctx.params,
 	);
+	let { slug, format } = slugFormat(params);
 	let site = findPackageSite(params.name);
-	if (site === null) return notFound(ctx, await buildPackagesNav());
+	let kind = site === null ? null : siteKind(site, params.kind);
+	if (site === null || kind === null) {
+		return await representNotFound(ctx.request, format, async () =>
+			notFound(ctx, site === null ? await buildPackagesNav() : await buildPackageSiteNav(site)),
+		);
+	}
 
-	let kind = siteKind(site, params.kind);
-	if (kind === null) return notFound(ctx, await buildPackageSiteNav(site));
-
-	return await negotiate(ctx.request, {
-		html: () => renderItem(ctx, site, kind, params.slug),
-		markdown: () => itemMarkdown(site, kind, params.slug),
+	return await represent(ctx.request, format, {
+		html: () => renderItem(ctx, site, kind, slug),
+		markdown: () => itemMarkdown(site, kind, slug),
 	});
 });
 

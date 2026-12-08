@@ -100,7 +100,6 @@ export default createAction(routes.sitemap, async (ctx) => {
 			],
 		},
 		legacyApi: false,
-		markdown: false,
 		frames: false,
 		examples: false,
 		llms: false,

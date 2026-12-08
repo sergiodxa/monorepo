@@ -28,6 +28,7 @@ import type { NavTree } from "~/app/services/navigation";
 
 import { withBundleCache } from "~/app/http/caching";
 import notFound from "~/app/http/controllers/docs-not-found";
+import { markdownAnswer, slugFormat } from "~/app/http/representation";
 import { articleSchema, seo, trailSchema } from "~/app/initializers/seo";
 import { adsDayTag } from "~/app/services/ads";
 import { prepareArticle, tableOfContents } from "~/app/services/article";
@@ -51,12 +52,17 @@ import DocsLayout from "~/resources/layouts/docs";
 import DocumentLayout from "~/resources/layouts/document";
 import routes from "~/routes/web";
 
+/** Serves a guide's page, or its own source at `.md`; a moved guide redirects to the same form. */
 export default createAction(routes.docs.show, async (ctx) => {
-	let { slug } = s.parse(s.object({ slug: s.string() }), ctx.params);
+	let { slug, format } = slugFormat(
+		s.parse(s.object({ slug: s.string(), format: s.optional(s.string()) }), ctx.params),
+	);
 	let moved = movedGuide(slug);
 	if (moved !== null) {
-		return redirect(`${guideHref(moved)}${ctx.url.search}`, { status: redirect.Status.Permanent });
+		let href = format === "md" ? guideMarkdownHref(moved) : guideHref(moved);
+		return redirect(`${href}${ctx.url.search}`, { status: redirect.Status.Permanent });
 	}
+	if (format === "md") return await markdownAnswer(ctx.request, await readGuide(null, slug));
 	return await guidePage(ctx, null, slug, await buildGuidesNav());
 });
 

@@ -215,33 +215,6 @@ export function createWebRouter() {
 		lazy(() => import("~/app/http/controllers/sponsors-webhook")),
 	);
 
-	/** The same pages as markdown, plus the surfaces derived from what is in the bundle. */
-	router.map(
-		routes.markdown.docs,
-		lazy(() => import("~/app/http/controllers/markdown-twin")),
-	);
-	router.map(
-		routes.markdown.packages,
-		lazy(() =>
-			import("~/app/http/controllers/markdown-twin").then((it) => it.packagesMarkdownTwin),
-		),
-	);
-	router.map(
-		routes.markdown.package,
-		lazy(() => import("~/app/http/controllers/markdown-twin").then((it) => it.packageMarkdownTwin)),
-	);
-	router.map(
-		routes.markdown.api,
-		lazy(() => import("~/app/http/controllers/markdown-twin").then((it) => it.apiMarkdownTwin)),
-	);
-	router.map(
-		routes.markdown.list,
-		lazy(() => import("~/app/http/controllers/markdown-twin").then((it) => it.listMarkdownTwin)),
-	);
-	router.map(
-		routes.markdown.item,
-		lazy(() => import("~/app/http/controllers/markdown-twin").then((it) => it.itemMarkdownTwin)),
-	);
 	router.map(
 		routes.frames.preview,
 		lazy(() => import("~/app/http/controllers/frame-preview")),

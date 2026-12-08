@@ -15,12 +15,13 @@ import { m } from "@sdxc/u/size";
 import { font, text, textTransform, tracking } from "@sdxc/u/typography";
 import { Button, Keyboard } from "@sdxc/ui";
 import { DocsPageHeader } from "@sdxc/ui/docs";
+import * as s from "remix/data-schema";
 import { createAction } from "remix/router";
 
 import type { AppContext } from "~/app/initializers/router";
 
 import { withBundleCache } from "~/app/http/caching";
-import { negotiate } from "~/app/http/representation";
+import { represent } from "~/app/http/representation";
 import { pageSchema, seo } from "~/app/initializers/seo";
 import { buildPackagesNav } from "~/app/services/navigation";
 import { packagesMarkdown } from "~/app/services/package-site-markdown";
@@ -37,7 +38,7 @@ const DESCRIPTION =
 
 /** Renders the index, or its Markdown for a request that prefers it. */
 export default createAction(routes.pkg.index, async (ctx) =>
-	negotiate(ctx.request, {
+	represent(ctx.request, s.parse(s.object({ format: s.optional(s.string()) }), ctx.params).format, {
 		html: () => renderIndex(ctx),
 		markdown: async () => packagesMarkdown(),
 	}),

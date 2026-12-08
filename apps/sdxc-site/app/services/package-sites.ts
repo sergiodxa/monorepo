@@ -90,10 +90,10 @@ export const pkgHref = {
 
 /** The `.md` twin of every address {@link pkgHref} builds. */
 export const pkgMarkdownHref = {
-	index: () => routes.markdown.packages.href(),
-	site: (name: string) => routes.markdown.package.href({ name }),
-	api: (name: string) => routes.markdown.api.href({ name }),
-	list: (name: string, kind: PackageKind) => routes.markdown.list.href({ name, kind }),
+	index: () => routes.pkg.index.href({ format: "md" }),
+	site: (name: string) => routes.pkg.show.href({ name, format: "md" }),
+	api: (name: string) => routes.pkg.api.href({ name, format: "md" }),
+	list: (name: string, kind: PackageKind) => routes.pkg.list.href({ name, kind, format: "md" }),
 	item: (name: string, kind: PackageKind, slug: string) =>
-		routes.markdown.item.href({ name, kind, slug }),
+		routes.pkg.item.href({ name, kind, slug, format: "md" }),
 };

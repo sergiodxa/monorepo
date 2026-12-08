@@ -20,7 +20,7 @@ import type { PackageSite } from "~/app/services/package-sites";
 
 import { withBundleCache } from "~/app/http/caching";
 import notFound from "~/app/http/controllers/docs-not-found";
-import { negotiate } from "~/app/http/representation";
+import { represent, representNotFound } from "~/app/http/representation";
 import { packageSchema, seo, trailSchema } from "~/app/initializers/seo";
 import { adsDayTag } from "~/app/services/ads";
 import { buildPackagesNav, buildPackageSiteNav } from "~/app/services/navigation";
@@ -40,11 +40,18 @@ const README_BASE = "https://github.com/sergiodxa/monorepo/blob/main/packages/";
 
 /** Renders the API page, or its Markdown for a request that prefers it. */
 export default createAction(routes.pkg.api, async (ctx) => {
-	let { name } = s.parse(s.object({ name: s.string() }), ctx.params);
+	let { name, format } = s.parse(
+		s.object({ name: s.string(), format: s.optional(s.string()) }),
+		ctx.params,
+	);
 	let site = findPackageSite(name);
-	if (site === null) return notFound(ctx, await buildPackagesNav());
+	if (site === null) {
+		return await representNotFound(ctx.request, format, async () =>
+			notFound(ctx, await buildPackagesNav()),
+		);
+	}
 
-	return await negotiate(ctx.request, {
+	return await represent(ctx.request, format, {
 		html: () => renderApi(ctx, site),
 		markdown: () => apiMarkdown(site),
 	});

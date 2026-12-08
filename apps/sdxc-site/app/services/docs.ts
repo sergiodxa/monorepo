@@ -210,8 +210,8 @@ export function guideHref(guide: Pick<GuideEntry, "site" | "slug">): string {
 
 /** The `.md` twin of {@link guideHref}. */
 export function guideMarkdownHref(guide: Pick<GuideEntry, "site" | "slug">): string {
-	if (guide.site === null) return routes.markdown.docs.href({ slug: guide.slug });
-	return routes.markdown.item.href({ name: guide.site, kind: "guides", slug: guide.slug });
+	if (guide.site === null) return routes.docs.show.href({ slug: guide.slug, format: "md" });
+	return routes.pkg.item.href({ name: guide.site, kind: "guides", slug: guide.slug, format: "md" });
 }
 
 /** Where a guide's file is read on GitHub, which is what its `Open` menu points at. */
