@@ -81,20 +81,20 @@ try {
 
 ## Command line
 
-`sdxc-uuid` generates and checks UUIDs from a terminal or a script, with no install step:
+`sdxc-uuid` runs from a terminal or a script through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one:
 
 ```sh
-bunx @sdxc/uuid --help
+sdxc pkg uuid --help
 ```
 
-With [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) installed, `sdxc pkg uuid …` runs the same command line, using the version your project installs.
+The command line runs on `@sdxc/cli` and `remix`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/uuid -p @sdxc/cli -p remix sdxc-uuid --help`.
 
 `validate` reads the UUID from its argument, or stdin when it is `-` or absent, prints its version and, for v7, its creation time, and exits 1 when the value is invalid. `--json` prints the result as data.
 
 ```sh
-bunx @sdxc/uuid v4 -n 5
-bunx @sdxc/uuid v7 -n 1000 > ids.txt
-bunx @sdxc/uuid validate 019a6f3e-5c21-7a4b-9d3e-8f1a2b3c4d5e --json
+sdxc pkg uuid v4 -n 5
+sdxc pkg uuid v7 -n 1000 > ids.txt
+sdxc pkg uuid validate 019a6f3e-5c21-7a4b-9d3e-8f1a2b3c4d5e --json
 ```
 
 ## API
