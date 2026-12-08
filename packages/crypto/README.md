@@ -66,23 +66,23 @@ let plaintext = unwrap(await open(key, sealed));
 
 ## Command line
 
-`sdxc-crypto` runs the same operations from a terminal or a script, with no install step:
+`sdxc-crypto` runs from a terminal or a script through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one:
 
 ```sh
-bunx @sdxc/crypto --help
+sdxc pkg crypto --help
 ```
 
-With [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) installed, `sdxc pkg crypto …` runs the same command line, using the version your project installs.
+The command line runs on `@sdxc/cli` and `remix`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/crypto -p @sdxc/cli -p remix sdxc-crypto --help`.
 
 Input is a file path, or stdin when the path is `-` or absent. Keys, TOTP secrets and passwords come from a file, stdin or a named environment variable, never the command line. `--json` prints a machine-readable result; a failed `--verify` or `scrypt verify` exits 1, and bad usage or unreadable input exits 2.
 
 ```sh
-bunx @sdxc/crypto token --no-newline | cf workers secrets update API_KEY
-bunx @sdxc/crypto hash release.tar.gz --alg sha512
-bunx @sdxc/crypto hmac body.json --key-env WEBHOOK_SECRET --verify "$SIGNATURE"
-bunx @sdxc/crypto totp --secret-file totp.txt
-bunx @sdxc/crypto scrypt hash < password.txt
-bunx @sdxc/crypto scrypt verify '$scrypt$ln=15,r=8,p=3$…$…' < password.txt
+sdxc pkg crypto token --no-newline | cf workers secrets update API_KEY
+sdxc pkg crypto hash release.tar.gz --alg sha512
+sdxc pkg crypto hmac body.json --key-env WEBHOOK_SECRET --verify "$SIGNATURE"
+sdxc pkg crypto totp --secret-file totp.txt
+sdxc pkg crypto scrypt hash < password.txt
+sdxc pkg crypto scrypt verify '$scrypt$ln=15,r=8,p=3$…$…' < password.txt
 ```
 
 ## API
