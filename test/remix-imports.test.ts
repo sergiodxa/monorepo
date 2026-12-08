@@ -110,13 +110,14 @@ function manifest(name: string): Manifest {
 
 describe("Remix imports stay on their side of the package/app line", () => {
 	describe("the scanner itself", () => {
-		test("finds imports, re-exports, mocks, import types and augmentations", () => {
+		test("finds imports, re-exports, mocks, import types, augmentations and JSX pragmas", () => {
 			let source = [
 				'import { s } from "remix/data-schema";',
 				'export * from "remix/component";',
 				'vi.mock("remix/router", () => ({}));',
 				'type T = typeof import("remix/headers");',
 				'declare module "remix/router" {}',
+				"/* @jsxImportSource remix/component */",
 			].join("\n");
 
 			expect(
@@ -129,6 +130,7 @@ describe("Remix imports stay on their side of the package/app line", () => {
 				"remix/router",
 				"remix/headers",
 				"remix/router",
+				"remix/component",
 			]);
 		});
 

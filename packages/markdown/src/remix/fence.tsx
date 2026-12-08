@@ -8,7 +8,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-/* @jsxImportSource remix/component */
+/* @jsxImportSource @remix-run/component */
 
 import type { Handle } from "@remix-run/component";
 

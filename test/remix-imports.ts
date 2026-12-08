@@ -40,9 +40,12 @@ const VITEST_CALLS = [...VITEST_MOCKS, "vi.importActual", "vi.importMock"];
 /** `declare module "…"` blocks, which augment a module by the same specifier an import uses. */
 const AUGMENTATION = /declare\s+module\s+(["'])([^"']+)\1/g;
 
+/** `@jsxImportSource` pragmas, whose module the file's JSX imports its runtime from. */
+const JSX_PRAGMA = /@jsxImportSource\s+(\S+?)(?:\s|\*\/|$)/gm;
+
 /**
- * Every specifier `source` imports, re-exports, mocks or augments, in source order with its
- * line: a module augmentation names the module it merges into the same way an import does.
+ * Every specifier `source` imports, re-exports, mocks, augments or takes its JSX runtime from, in
+ * source order with its line: each names a module the same way an import does.
  */
 export function findSpecifiers(
 	filename: string,
@@ -58,6 +61,10 @@ export function findSpecifiers(
 		specifier: reference.specifier,
 		kind: VITEST_MOCKS.includes(reference.callee ?? "") ? "mock" : "import",
 	}));
+	for (let match of source.matchAll(JSX_PRAGMA)) {
+		let line = source.slice(0, match.index).split("\n").length;
+		found.push({ line, specifier: match[1] ?? "", kind: "import" });
+	}
 	for (let match of source.matchAll(AUGMENTATION)) {
 		let line = source.slice(0, match.index).split("\n").length;
 		found.push({ line, specifier: match[2] ?? "", kind: "augmentation" });

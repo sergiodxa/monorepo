@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-/* @jsxImportSource remix/component */
+/* @jsxImportSource @remix-run/component */
 
 import { renderToStream } from "@remix-run/component/server";
 import { describe, expect, test } from "vitest";

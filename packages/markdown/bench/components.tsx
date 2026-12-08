@@ -1,4 +1,4 @@
-/* @jsxImportSource remix/component */
+/* @jsxImportSource @remix-run/component */
 /**
  * The two components the MDX comparison renders, written as Remix components for the
  * registered-tag side. They draw the same markup the React versions do, so both sides
