@@ -1,6 +1,7 @@
 /**
- * The repository CI script's helpers: local test entries cap their Vitest workers and hold as
- * many concurrency slots, and example secrets fill only the apps without a `.dev.vars`.
+ * The repository CI script's helpers: local test entries cap their Vitest workers, hold as many
+ * concurrency slots and key on the root files tests load, and example secrets fill only the apps
+ * without a `.dev.vars`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -12,7 +13,13 @@ import { join } from "node:path";
 
 import { describe, expect, test } from "vitest";
 
-import { appDoctorCommand, LOCAL_TEST_WORKERS, missingDevVars, testStep } from "./ci.js";
+import {
+	appDoctorCommand,
+	LOCAL_TEST_WORKERS,
+	missingDevVars,
+	testInputs,
+	testStep,
+} from "./ci.js";
 
 describe("testStep", () => {
 	test("caps a local entry's workers and holds as many slots", () => {
@@ -27,6 +34,16 @@ describe("testStep", () => {
 			command: "bun run test --project root",
 			weight: 1,
 		});
+	});
+});
+
+describe("testInputs", () => {
+	test("keeps the workspace and its dependencies, and narrows the root to what tests load", () => {
+		let inputs = testInputs(["packages/jwt/**", "packages/result/**", "*"]);
+
+		expect(inputs).toEqual(expect.arrayContaining(["packages/jwt/**", "packages/result/**"]));
+		expect(inputs).toEqual(expect.arrayContaining(["bun.lock", "vite.config.ts", "test/**"]));
+		expect(inputs).not.toContain("*");
 	});
 });
 

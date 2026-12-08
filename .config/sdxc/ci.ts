@@ -69,6 +69,29 @@ export function testStep(target: string, runner: Runner): TestStep {
 }
 
 /**
+ * The root files a workspace's tests load: the manifests and lockfile that decide what is
+ * installed, the Bun, TypeScript and Vitest configuration, the dependency patches, and the
+ * shared helpers in `test/`. The root's documents stay out, so editing one replays every entry.
+ */
+const ROOT_TEST_INPUTS = [
+	"package.json",
+	"bun.lock",
+	"bunfig.toml",
+	"tsconfig.json",
+	"vite.config.ts",
+	"patches/**",
+	"test/**",
+];
+
+/**
+ * The cache inputs of a test entry over a workspace whose own `inputs` end in the root's files
+ * (`*`): its files and its dependencies', with the root narrowed to {@link ROOT_TEST_INPUTS}.
+ */
+export function testInputs(inputs: readonly string[]): string[] {
+	return [...inputs.filter((input) => input !== "*"), ...ROOT_TEST_INPUTS];
+}
+
+/**
  * The git-ignored files `typegen` writes, per app: `wrangler types` writes beside a
  * `wrangler.jsonc`, `cf workers types` under `.cloudflare/types`. A cached pass counts only while
  * they still hold what it left, since the checks and tests after it compile against them.
@@ -221,7 +244,7 @@ export default defineCI(async (ci) => {
 				(suite.has("**/*.browser.test.ts") || suite.has("**/*.browser.test.tsx"));
 			let { command, weight } = testStep(target, ci.runner);
 			await ci.step(`Tests for ${suite.path}`, command, {
-				cache: { inputs: [...suite.inputs, "test/**"] },
+				cache: { inputs: suite === ROOT_SUITE ? suite.inputs : testInputs(suite.inputs) },
 				memory: browser ? BROWSER_TEST_MEMORY : undefined,
 				weight,
 			});
