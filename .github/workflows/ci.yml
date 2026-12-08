@@ -126,11 +126,10 @@ jobs:
           SDXC_COMMIT_RANGE="$BASE..$HEAD" bun packages/kit/src/bin.ts ci --runner remote --skip Tests
 
   # The script's Tests matrix holds one entry per workspace with a test file, plus `root` for the
-  # repo-level suites, so a new workspace gets its own job without editing this file.
+  # repo-level suites, so a new workspace gets its own job without editing this file. It runs
+  # while the gate waits for a signoff, so the test jobs start as soon as the gate clears.
   entries:
     name: List test entries
-    needs: gate
-    if: needs.gate.outputs.signed != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -148,7 +147,8 @@ jobs:
 
   test:
     name: Test (${{ matrix.entry }})
-    needs: entries
+    needs: [gate, entries]
+    if: needs.gate.outputs.signed != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
