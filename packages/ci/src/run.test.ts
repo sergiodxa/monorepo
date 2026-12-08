@@ -530,6 +530,41 @@ describe("cache", () => {
 		expect(again.steps[0]).toMatchObject({ status: "failed", cached: false });
 	});
 
+	test("a workspace entry keys on its share of bun.lock, so another workspace's bump keeps it", async () => {
+		/** A lockfile where blog uses `left-pad` and tokens uses `chalk`. */
+		let lockfile = (leftPad: string) =>
+			JSON.stringify({
+				lockfileVersion: 1,
+				workspaces: {
+					"": { name: "root" },
+					"apps/blog": { name: "blog", dependencies: { "left-pad": "^1.0.0" } },
+					"packages/tokens": { name: "@acme/tokens", dependencies: { chalk: "^5.0.0" } },
+				},
+				packages: {
+					"left-pad": [`left-pad@${leftPad}`, "", {}, "sha512-l"],
+					chalk: ["chalk@5.0.0", "", {}, "sha512-c"],
+				},
+			});
+		let root = await createRepo({
+			"package.json": JSON.stringify({ workspaces: ["apps/*", "packages/*"] }),
+			"bun.lock": lockfile("1.0.0"),
+			"apps/blog/package.json": JSON.stringify({ name: "blog" }),
+			"packages/tokens/package.json": JSON.stringify({ name: "@acme/tokens" }),
+		});
+		let script = async (ci: CI) => {
+			await ci.matrix("Tests", await ci.workspaces(), () =>
+				ci.step("Test", "true", { cache: true }),
+			);
+		};
+		await runScript(script, { root, env: ENV });
+		await writeFile(join(root, "bun.lock"), lockfile("1.1.0"));
+		let again = await runScript(script, { root, env: ENV });
+		expect(Object.fromEntries(again.steps.map((step) => [step.label, step.cached]))).toEqual({
+			"Tests/blog › Test": false,
+			"Tests/@acme/tokens › Test": true,
+		});
+	});
+
 	test("a declared output that changed invalidates the pass", async () => {
 		let root = await createRepo({ "package.json": "{}", ".gitignore": "dist\n" });
 		let script = async (ci: CI) => {

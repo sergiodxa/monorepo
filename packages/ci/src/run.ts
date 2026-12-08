@@ -210,6 +210,12 @@ function statusOf(steps: readonly StepRecord[], halted: boolean, failed: boolean
 	return "pending";
 }
 
+/** The lockfile share a workspace entry's default cache key hashes: that workspace's. */
+function defaultLockfile(scope: Scope): string[] | undefined {
+	let item = scope.entry?.item;
+	return isWorkspace(item) ? [item.path] : undefined;
+}
+
 /** The key a matrix entry is addressed by when the matrix names no `key` function. */
 function defaultKey(item: unknown): string {
 	if (typeof item === "object" && item !== null && "name" in item) return String(item.name);
@@ -616,9 +622,11 @@ class Run {
 			options.cwd ?? null,
 			options.env ?? null,
 		]);
+		let lockfile =
+			cache.lockfile ?? (cache.inputs === undefined ? defaultLockfile(scope) : undefined);
 		let key = await cacheKey(
 			this.options.root,
-			{ identity, inputs, env: cache.env ?? [] },
+			{ identity, inputs, env: cache.env ?? [], lockfile },
 			{ ...this.options.env, ...options.env },
 		);
 		return isSuccess(key) ? key.data : null;

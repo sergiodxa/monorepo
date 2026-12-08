@@ -18,6 +18,7 @@ import type { Result } from "@sdxc/result";
 import { failure, isFailure, success, wrap } from "@sdxc/result";
 
 import { inputFiles } from "./git.js";
+import { BUN_LOCKFILE, lockfileSlice, parseBunLockfile } from "./lockfile.js";
 
 /** How long a pass is kept without a run reusing it: 30 days. */
 export const CACHE_MAX_AGE = 30 * 24 * 60 * 60 * 1000;
@@ -30,6 +31,11 @@ export interface CacheKeyInput {
 	inputs: readonly string[];
 	/** Environment variable names whose values form the key. */
 	env: readonly string[];
+	/**
+	 * Workspace paths whose share of `bun.lock` stands for the whole lockfile in the key, so a
+	 * dependency change in another workspace keeps the key; the whole file counts when it is unset.
+	 */
+	lockfile?: readonly string[];
 }
 
 /** A stored pass. */
@@ -52,8 +58,21 @@ async function hashFile(path: string): Promise<string> {
 }
 
 /**
- * The key a step's pass is stored under; it changes whenever a byte of an input, a listed
- * variable, the OS, the CPU architecture, or the Node or Bun version changes.
+ * The hash of the share of the `bun.lock` at `path` that `workspaces` install, or of the whole
+ * file when it cannot be parsed, so an unreadable lockfile still changes the key on any edit.
+ */
+async function hashLockfileSlice(path: string, workspaces: readonly string[]): Promise<string> {
+	let text = await wrap(() => readFile(path, "utf8"));
+	if (isFailure(text)) return "deleted";
+	let parsed = parseBunLockfile(text.data);
+	if (isFailure(parsed)) return sha256(text.data);
+	return sha256(`slice:${lockfileSlice(parsed.data, workspaces)}`);
+}
+
+/**
+ * The key a step's pass is stored under; it changes whenever a byte of an input (of `bun.lock`,
+ * the `lockfile` workspaces' share), a listed variable, the OS, the CPU architecture, or the
+ * Node or Bun version changes.
  *
  * @param root - The repository root the inputs are relative to
  * @param env - The environment the step runs with
@@ -77,7 +96,10 @@ export async function cacheKey(
 	);
 	for (let name of [...input.env].sort()) hash.update(`\0env:${name}=${env[name] ?? ""}`);
 	for (let path of [...files.data.keys()].sort()) {
-		let object = files.data.get(path) ?? (await hashFile(join(root, path)));
+		let sliced = path === BUN_LOCKFILE && input.lockfile !== undefined;
+		let object = sliced
+			? await hashLockfileSlice(join(root, path), input.lockfile ?? [])
+			: (files.data.get(path) ?? (await hashFile(join(root, path))));
 		hash.update(`\0file:${path}=${object}`);
 	}
 	return success(hash.digest("hex"));

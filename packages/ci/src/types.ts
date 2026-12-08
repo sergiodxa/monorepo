@@ -72,6 +72,13 @@ export interface CacheOptions {
 	env?: readonly string[];
 	/** Paths the step writes; a hit counts only while they still hold what the step left. */
 	outputs?: readonly string[];
+	/**
+	 * Workspace paths whose share of `bun.lock` (their packages, the root's tooling and the
+	 * lockfile's settings) stands for the whole lockfile among the inputs. Inside a matrix entry
+	 * over `ci.workspaces()` with default inputs it is the entry's workspace; elsewhere every
+	 * byte of the lockfile counts.
+	 */
+	lockfile?: readonly string[];
 }
 
 /** How one step runs. */

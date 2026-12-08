@@ -112,10 +112,12 @@ every step, started and ended on a clean tree, and kept the same HEAD.
 
 ### `cache`
 
-`cache: true`, or `{ inputs, env, outputs }`, reuses an earlier pass while the key is
+`cache: true`, or `{ inputs, env, outputs, lockfile }`, reuses an earlier pass while the key is
 unchanged: the command, the contents of the input globs, the listed variables, the platform and
 the Node and Bun versions. Inside a matrix entry over `ci.workspaces()` the default inputs are
-the workspace, the workspaces it depends on and the files at the root.
+the workspace, the workspaces it depends on and the files at the root. `lockfile` lists
+workspace paths whose share of `bun.lock` stands for the whole file, so a dependency bump in
+another workspace keeps the pass; a workspace entry with default inputs uses its own.
 
 ## Command line
 
