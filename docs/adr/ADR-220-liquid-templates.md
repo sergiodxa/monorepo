@@ -202,6 +202,39 @@ Shopify's `liquid-spec` suite is the conformance test. Values follow JavaScript,
 few cases where the two disagree (number formatting, `date` formats) are listed as known
 differences and every other failing case is a bug.
 
+### Markdown content
+
+Templates render `@sdxc/markdown` documents, such as a post body in a CMS, without anything in
+this package knowing about Markdown. Under `toRemix`, the theme passes the parsed document to a
+component, which renders it with Markdown's own `toRemix` and the components a post may use:
+
+```liquid
+<article><post-content document={{ post.content }}></post-content></article>
+```
+
+```tsx
+function PostContent(handle: Handle<{ document: Markdown.Document }>) {
+	return () => markdownToRemix(handle.props.document, { components: { callout: Callout } });
+}
+```
+
+Under `toHTML`, an attribute holds text, so the document is rendered to HTML first with
+Markdown's `toHTML` and printed with `raw`. `toHTML` escapes nothing, so `raw` changes nothing
+there, and it keeps the post as markup if the same template is later rendered with `toRemix`:
+
+```ts
+let html = markdownToHTML(document);
+let segments = Liquid.evaluate(postTemplate, { variables: { post: { title, html } } });
+```
+
+```liquid
+<article>{{ post.html | raw }}</article>
+```
+
+**Known limitation:** under `toHTML`, a post's components are whatever Markdown's `toHTML` writes
+for them, and Liquid filters do not apply to a document's content, so an excerpt is its own field
+computed when the post is saved. The package README documents both forms as a pattern.
+
 ## Consequences
 
 ### Positive
@@ -222,6 +255,8 @@ differences and every other failing case is a bug.
 - Filter and tag functions are passed to `evaluate` and, for checking, to `check`; giving the two
   different sets makes the check miss what evaluation then reports.
 - Under `toHTML`, escaping is the author's job, as it is in Liquid.
+- Under `toHTML`, Markdown content arrives pre-rendered through `raw`, so its components are
+  limited to what Markdown's `toHTML` writes (see Markdown content).
 
 ### Neutral
 
