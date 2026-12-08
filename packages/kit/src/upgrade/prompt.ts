@@ -33,7 +33,7 @@ import { PACKAGE_FILES, RELEASE_PACKAGE } from "./registry.js";
 const RELEASES = "https://github.com/sergiodxa/monorepo/releases";
 
 /** Each package's reference page, as Markdown an agent reads directly. */
-const DOCUMENTATION = "https://sdxc.dev/api";
+const DOCUMENTATION = "https://sdxc.dev/pkg";
 
 /** Remix's release notes, `<REMIX_RELEASES>/tag/remix@<version>`. */
 const REMIX_RELEASES = "https://github.com/remix-run/remix/releases";

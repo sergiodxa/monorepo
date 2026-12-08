@@ -5,7 +5,7 @@
 ## sdxc conventions
 
 A Remix v3 app on Cloudflare Workers, built on the `@sdxc/*` packages. Every package is
-documented at `https://sdxc.dev/api/<name>.md` (`https://sdxc.dev/api/result.md` for
+documented at `https://sdxc.dev/pkg/<name>.md` (`https://sdxc.dev/pkg/result.md` for
 `@sdxc/result`), and the guides at https://sdxc.dev/docs.
 
 ### Commands

@@ -138,8 +138,8 @@ Run these after editing and fix what they report:
 
 ## Documentation
 
-- \`@sdxc/auth\`: https://sdxc.dev/api/auth.md
-- \`@sdxc/jwt\`: https://sdxc.dev/api/jwt.md
+- \`@sdxc/auth\`: https://sdxc.dev/pkg/auth.md
+- \`@sdxc/jwt\`: https://sdxc.dev/pkg/jwt.md
 `;
 
 describe("sdxc upgrade --prompt", () => {
