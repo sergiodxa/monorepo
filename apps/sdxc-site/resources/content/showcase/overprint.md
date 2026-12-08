@@ -38,7 +38,7 @@ shots:
     alt: A strip of blue tape at a tilt, listing the date, the city, 12 talks, 2 stages, 780 seats and more between pink stars.
 ---
 
-Overprint 2027 is an invented one-day conference on what browsers ship, held in two rooms of an old ship-propeller foundry in Rotterdam on Thursday 15 April 2027. The event does not exist. The page is an event landing built from [@sdxc/ui](/api/ui) landing patterns and [@sdxc/u](/api/u), and printed, in effect, as a two-ink risograph poster: fluorescent pink over riso blue on newsprint, a condensed black display face and grain over the whole page.
+Overprint 2027 is an invented one-day conference on what browsers ship, held in two rooms of an old ship-propeller foundry in Rotterdam on Thursday 15 April 2027. The event does not exist. The page is an event landing built from [@sdxc/ui](/pkg/ui) landing patterns and [@sdxc/u](/pkg/u), and printed, in effect, as a two-ink risograph poster: fluorescent pink over riso blue on newsprint, a condensed black display face and grain over the whole page.
 
 It is the demo to read for a loud art direction carried through every section without breaking the components underneath. The countdown, the schedule, the speaker wall, the venue map, the ticket stubs and the sponsor wall are all ordinary, accessible markup; the inks, the halftones and the grain are a layer of tokens and CSS on top. The schedule filters by room on a phone with radios and CSS alone, and both forms on the page land the reader on a confirmation with JavaScript off.
 
@@ -50,7 +50,7 @@ Overprint takes all three on. The poster identity runs through every band, set o
 
 ## The date, the city and the time left
 
-The hero sets the conference name across the width, then a facts row of three: when, where, and how long until the doors open. The last is a [Countdown](/api/ui/countdown) of days, hours, minutes and seconds in the pink ink.
+The hero sets the conference name across the width, then a facts row of three: when, where, and how long until the doors open. The last is a [Countdown](/pkg/ui/components/countdown) of days, hours, minutes and seconds in the pink ink.
 
 ![The hero's facts row, the date Thursday 15 April 2027, Rotterdam with the venue, and a pink countdown of days, hours, minutes and seconds to the doors](/showcase/overprint/countdown.webp "The countdown is a server-rendered time element; its island keeps it ticking from the viewer's clock.")
 
@@ -96,11 +96,11 @@ The numbers are data, not copy. The three releases hold 740 seats and the schola
 
 ## Sponsors, the tape and the rest of the sheet
 
-Sponsors are a tiered [SponsorWall](/api/ui/sponsor-wall): two headline sponsors, four partners and six community groups, each mark drawn in SVG with its name as its label, in a ruled grid that ends on a link to the sponsor pack.
+Sponsors are a tiered [SponsorWall](/pkg/ui/components/sponsor-wall): two headline sponsors, four partners and six community groups, each mark drawn in SVG with its name as its label, in a ruled grid that ends on a link to the sponsor pack.
 
 ![A ruled sponsor wall in three tiers, two headline sponsors, four partners and six community groups, with a button for the sponsor pack](/showcase/overprint/sponsors.webp "A three-tier sponsor wall, every mark an SVG with its name as its accessible label.")
 
-The page's one moving flourish is a strip of blue tape pasted across the poster at a tilt, the day's numbers scrolling along it in a [Marquee](/api/ui/marquee) with a pause button. For a reader who asks for reduced motion it sits still as a wrapped row.
+The page's one moving flourish is a strip of blue tape pasted across the poster at a tilt, the day's numbers scrolling along it in a [Marquee](/pkg/ui/components/marquee) with a pause button. For a reader who asks for reduced motion it sits still as a wrapped row.
 
 ![A strip of blue tape at a tilt, listing the date, the city, 12 talks, 2 stages, 780 seats and more between pink stars](/showcase/overprint/tape.webp "The tape is the page's only motion, and it stops for reduced motion.")
 

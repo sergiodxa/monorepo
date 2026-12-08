@@ -15,7 +15,7 @@ outcomes:
 Products that let a workspace upload stickers still store what a `<textarea>` can
 hold: the shortcode `:shipit:`, not an image chip. Display turns that name into an
 `<img>` whose `src` is an `https:` URL. This guide overlays those customs on
-[`@sdxc/emoji`](/api/emoji)’s built-in Unicode catalog and renders them in markdown
+[`@sdxc/emoji`](/pkg/emoji)’s built-in Unicode catalog and renders them in markdown
 and in plain HTML.
 
 ```bash
@@ -144,5 +144,5 @@ caches: the built-in table is large, and a tenant overlay is usually a short lis
   Unicode expansion in the content walk.
 - [Add an emoji picker to a composer](/docs/building-remix-apps/emoji-picker) —
   suggest, browse and plain-text display.
-- [`@sdxc/emoji`](/api/emoji) — `merge`, `tokenize`, `segmentsToHTML` and entry
+- [`@sdxc/emoji`](/pkg/emoji) — `merge`, `tokenize`, `segmentsToHTML` and entry
   types.

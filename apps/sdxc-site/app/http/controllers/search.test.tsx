@@ -27,7 +27,7 @@ describe("GET /search", () => {
 		expect(response.status).toBe(200);
 		expect(response.headers.get("X-Robots-Tag")).toBe("noindex, follow");
 		expect(body).toContain('aria-label="Search results"');
-		expect(body.indexOf('href="/api/result"')).toBeGreaterThan(-1);
+		expect(body.indexOf('href="/pkg/result"')).toBeGreaterThan(-1);
 	});
 
 	test("narrows to a kind with kind:", async () => {
@@ -37,7 +37,7 @@ describe("GET /search", () => {
 
 		let results = body.match(/<section aria-label="Search results"[^]*?<\/section>/)?.[0] ?? "";
 
-		expect(results).toContain('href="/api/ui/button"');
+		expect(results).toContain('href="/pkg/ui/components/button"');
 		expect(results).not.toMatch(/href="\/docs\//);
 	});
 

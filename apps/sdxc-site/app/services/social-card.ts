@@ -121,7 +121,7 @@ export function socialCardContent(page: SocialCard.Page): SocialCard.Content {
 	let name = separator === -1 ? page.title : page.title.slice(0, separator);
 	let section = separator === -1 ? SITE_NAME : page.title.slice(separator + TITLE_SEPARATOR.length);
 	let host = new URL(SITE_URL).host;
-	let packageName = /^\/api\/([^/]+)$/.exec(page.path)?.[1];
+	let packageName = /^\/pkg\/([^/]+)$/.exec(page.path)?.[1];
 	let eyebrow = section === SITE_NAME ? eyebrowFor(page.path) : section;
 	return {
 		kind: "page",
@@ -280,8 +280,8 @@ function showcaseContent(path: string): SocialCard.ShowcaseContent | null {
 
 /** The eyebrow for a page whose title names only the site, by the part of the site it is in. */
 function eyebrowFor(path: string): string {
-	if (/^\/api\/[^/]+$/.test(path)) return "Package";
-	if (path.startsWith("/api")) return "API reference";
+	if (/^\/pkg\/[^/]+$/.test(path)) return "Package";
+	if (path.startsWith("/pkg")) return "API reference";
 	if (path.startsWith("/docs")) return "Guide";
 	return SITE_NAME;
 }

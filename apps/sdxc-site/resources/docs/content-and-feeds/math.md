@@ -15,7 +15,7 @@ outcomes:
 Browsers draw MathML Core on their own, with no stylesheet, web font or script, but authors
 write TeX. This guide converts one into the other on the server wherever a formula appears: in a
 markdown post, in a string you render for a feed, and in a `remix/component` view, using
-[`@sdxc/math`](/api/math) with [`@sdxc/markdown`](/api/markdown).
+[`@sdxc/math`](/pkg/math) with [`@sdxc/markdown`](/pkg/markdown).
 
 ```bash
 npm add @sdxc/highlight @sdxc/markdown @sdxc/math @sdxc/result remix
@@ -57,7 +57,7 @@ export function sumFormula(): string {
 ```
 
 The string is safe to place in HTML as it is. TeX outside the supported subset, which
-[`@sdxc/math`](/api/math) lists, fails with a `MathError` carrying the `line` and `column`.
+[`@sdxc/math`](/pkg/math) lists, fails with a `MathError` carrying the `line` and `column`.
 
 ## Find the math in markdown
 
@@ -207,8 +207,8 @@ test("names the line of a formula that does not convert", () => {
 
 ## Where to go next
 
-- [A markdown content pipeline](/docs/content-and-feeds/markdown-pipeline) — the parse, walk
+- [A markdown content pipeline](/pkg/markdown/guides/pipeline) — the parse, walk
   and render this guide plugs math into.
 - [Publish RSS, Atom and JSON feeds](/docs/content-and-feeds/publish-feeds) — serve the HTML
   `renderMath` produces as each item's body.
-- [`@sdxc/math`](/api/math) — the full TeX subset and the MathML tree it produces.
+- [`@sdxc/math`](/pkg/math) — the full TeX subset and the MathML tree it produces.

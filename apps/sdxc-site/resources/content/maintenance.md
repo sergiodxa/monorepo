@@ -154,5 +154,5 @@ Which releases get fixes, and how to report something privately.
 
 Every release ships with its notes, so moving a pin starts with reading them.
 
-<actions cta-href="/docs/releases/changelog" cta-label="Read the changelog" alt-href="/api" alt-label="Browse the packages" />
+<actions cta-href="/docs/releases/changelog" cta-label="Read the changelog" alt-href="/pkg" alt-label="Browse the packages" />
 </section-block>

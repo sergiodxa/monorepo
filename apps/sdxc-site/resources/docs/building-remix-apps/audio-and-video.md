@@ -14,8 +14,8 @@ outcomes:
 
 An episode or a lesson is more than its file: readers skim the chapters, search the transcript
 and share a link to the moment that matters. `@sdxc/ui` has two players that take all of that
-as data. [`EpisodePlayer`](/api/ui/episode-player) is for audio, built on the browser's own
-`<audio>` controls. [`VideoPlayer`](/api/ui/video-player) is for video, with a control bar and
+as data. [`EpisodePlayer`](/pkg/ui/components/episode-player) is for audio, built on the browser's own
+`<audio>` controls. [`VideoPlayer`](/pkg/ui/components/video-player) is for video, with a control bar and
 settings menu of its own. In both, every time is a link into the file with a `#t=` media
 fragment, so a reader running no script still plays from the moment they press.
 
@@ -191,7 +191,7 @@ test("every chapter links into the audio at its start", async () => {
 
 ## Where to go next
 
-- [`EpisodePlayer`](/api/ui/episode-player) and [`VideoPlayer`](/api/ui/video-player) — every
+- [`EpisodePlayer`](/pkg/ui/components/episode-player) and [`VideoPlayer`](/pkg/ui/components/video-player) — every
   part and prop, with live demos.
 - [Build a landing page](/docs/building-remix-apps/landing-pages) — the bands an episode page
   or a course landing sits among.

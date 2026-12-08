@@ -43,7 +43,7 @@ shots:
     alt: The Understory front page on a phone, the greeting and author line above the Start here strip in one column.
 ---
 
-Understory is an invented personal blog by Wren Halloran, a software developer in Bristol who builds sync engines, about local-first software, sync and tools for thought. The blog does not exist and neither does Wren. It is a blog demo built from [@sdxc/ui](/api/ui), its landing and docs kits, and [@sdxc/u](/api/u), drawn as a garden: warm paper, moss greens, a humanist book serif, and soft rounded cards whose size follows what each post weighs.
+Understory is an invented personal blog by Wren Halloran, a software developer in Bristol who builds sync engines, about local-first software, sync and tools for thought. The blog does not exist and neither does Wren. It is a blog demo built from [@sdxc/ui](/pkg/ui), its landing and docs kits, and [@sdxc/u](/pkg/u), drawn as a garden: warm paper, moss greens, a humanist book serif, and soft rounded cards whose size follows what each post weighs.
 
 It is the demo to read for a blog that wants to be a resource rather than a stream. The front page still lists every post in one feed in date order, but it opens with curated ways in, gives every kind of post its own card shape and muted hue, marks posts that were updated since they went out, and ends every post with the posts that link to it.
 
@@ -67,7 +67,7 @@ Then comes the feed itself, titled "Everything in the garden", as a grid of card
 
 ![The garden grid, a two-column essay card beside an ochre note shown in full and a small plum term card, then slate tutorial cards below](/showcase/understory/garden.webp "Essays and tutorials take two columns, notes print in full, and terms stay small.")
 
-Each kind owns one muted hue: moss for essays, slate for tutorials, ochre for notes, terracotta for links and plum for terms. The hue is never the only signal. Every card starts with a [LabelChip](/api/ui/label-chip) naming its kind, which derives its tint and text at fixed lightness so it clears contrast in both schemes, and each kind has its own silhouette. The card tint itself is written with `light-dark()` at fixed OKLCH lightness, so a card is near-white paper in light mode and a deep shade in dark mode whatever its hue.
+Each kind owns one muted hue: moss for essays, slate for tutorials, ochre for notes, terracotta for links and plum for terms. The hue is never the only signal. Every card starts with a [LabelChip](/pkg/ui/components/label-chip) naming its kind, which derives its tint and text at fixed lightness so it clears contrast in both schemes, and each kind has its own silhouette. The card tint itself is written with `light-dark()` at fixed OKLCH lightness, so a card is near-white paper in light mode and a deep shade in dark mode whatever its hue.
 
 The canopy band on a large card is decoration with a little craft: four radial gradients in the kind's hue, placed from a number derived from the slug. Each essay keeps the same leaves on every request, and no image files are involved. The grid packs densely so a small card fills the hole a two-column card leaves, while the markup keeps strict date order for anyone reading it without the layout.
 
@@ -83,7 +83,7 @@ Because every choice is a link, there is no client state to restore, the back bu
 
 ## A post that knows its neighbours
 
-A post's page sets the prose at a 42rem measure in Palatino, with the title block shaped by the kind: an italic lead for an essay, a definition card for a glossary term, a Visit button naming the host for a link. On wide screens a sticky rail holds the outline as a [TableOfContents](/api/ui/table-of-contents) and, below it, every glossary term the post uses, each with its definition.
+A post's page sets the prose at a 42rem measure in Palatino, with the title block shaped by the kind: an italic lead for an essay, a definition card for a glossary term, a Visit button naming the host for a link. On wide screens a sticky rail holds the outline as a [TableOfContents](/pkg/ui/components/table-of-contents) and, below it, every glossary term the post uses, each with its definition.
 
 ![The rail beside an essay listing the glossary terms it uses, each in small capitals with its one-sentence definition](/showcase/understory/rail.webp "The rail lists the vocabulary the essay leans on, so a reader can check a term without leaving the page.")
 
@@ -91,7 +91,7 @@ The terms are not tagged by hand. A small module in the blog's folder reads each
 
 ![The Linked from section on the CRDT glossary page, three cards for the essays and tutorial whose text links to the term](/showcase/understory/backlinks.webp "Every post ends with the posts that link to it, which is what turns a glossary into a hub.")
 
-Every post ends in its connections: the terms it uses, as cards on screens too narrow for the rail, "Linked from", and "Growing nearby", the related posts by shared topics with anything already shown left out. A short author note carries the only subscribe invitation on the page, and a [DocsPager](/api/ui/docs-pager) links the older and newer posts by date. A term's page adds the whole glossary from A to Z as chips, the current term outlined.
+Every post ends in its connections: the terms it uses, as cards on screens too narrow for the rail, "Linked from", and "Growing nearby", the related posts by shared topics with anything already shown left out. A short author note carries the only subscribe invitation on the page, and a [DocsPager](/pkg/ui/components/docs-pager) links the older and newer posts by date. A term's page adds the whole glossary from A to Z as chips, the current term outlined.
 
 ## Series and topics
 

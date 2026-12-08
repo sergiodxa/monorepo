@@ -39,7 +39,7 @@ shots:
     alt: The plumb hero on a phone, the headline over the install line and the terminal, lime on near-black.
 ---
 
-plumb is an invented TypeScript schema library whose schemas compile once to straight-line JavaScript, so parsing runs the checks a developer would have written by hand. The library does not exist; it installs as `plumb-schema` on this page because the bare `plumb` belongs to an unrelated package on npm. The page is an open-source library landing built from [@sdxc/ui](/api/ui) landing patterns, [@sdxc/u](/api/u) and [@sdxc/icons](/api/icons).
+plumb is an invented TypeScript schema library whose schemas compile once to straight-line JavaScript, so parsing runs the checks a developer would have written by hand. The library does not exist; it installs as `plumb-schema` on this page because the bare `plumb` belongs to an unrelated package on npm. The page is an open-source library landing built from [@sdxc/ui](/pkg/ui) landing patterns, [@sdxc/u](/pkg/u) and [@sdxc/icons](/pkg/icons/gallery).
 
 It is the demo to read for a developer-tool page that leads with code. The first screen is an install line and the tool running; the central claim is shown as the code it produces; the speed claim comes with the machine, runtime and commit it was measured on, and with the case where the library is slow. The art direction is near-black in both colour schemes, mono everything and one acid-lime accent, with a faint neon glow on the hero as the page's one flourish.
 
@@ -51,7 +51,7 @@ plumb answers all four in order. Install lines and a typing terminal come first,
 
 ## Installing in one copy
 
-The hero's install line is [InstallTabs](/api/ui/install-tabs): npm, pnpm, Bun and Deno, each with its own command, and a [CopyButton](/api/ui/copy-button) that copies exactly the command it sits beside. A quiet "Read the quickstart" link sits under the strip.
+The hero's install line is [InstallTabs](/pkg/ui/components/install-tabs): npm, pnpm, Bun and Deno, each with its own command, and a [CopyButton](/pkg/ui/components/copy-button) that copies exactly the command it sits beside. A quiet "Read the quickstart" link sits under the strip.
 
 ![The install line, npm, pnpm, bun and deno tabs over npm install plumb-schema with a copy button, and a quickstart link under it](/showcase/plumb/install.webp "The tabs switch with CSS, and the copy button copies only the command beside it.")
 
@@ -59,7 +59,7 @@ The commands are data in `data.ts`, generated from one package-name constant, so
 
 ## The tool doing what the headline says
 
-Beside the install line, a [TypedTerminal](/api/ui/typed-terminal) plays a short session: add the package, check two schemas with field counts and timings, benchmark one, and print a failure with the path to the bad value.
+Beside the install line, a [TypedTerminal](/pkg/ui/components/typed-terminal) plays a short session: add the package, check two schemas with field counts and timings, benchmark one, and print a failure with the path to the bad value.
 
 ![A terminal installing plumb-schema, checking the User and Address schemas, benchmarking User.parse at 39.6M ops/s and printing one failed email with its path](/showcase/plumb/terminal.webp "The terminal installs, checks and benchmarks, and ends on an error that names its path.")
 
@@ -67,7 +67,7 @@ The session types itself out, holds and loops, with a pause control; its static 
 
 ## Showing the compiled code
 
-The compile band makes the page's central claim concrete. A [CodeStage](/api/ui/code-stage) holds two file tabs: `user.ts`, the schema a reader writes, and `user.compiled.js`, the function plumb generates from it.
+The compile band makes the page's central claim concrete. A [CodeStage](/pkg/ui/components/code-stage) holds two file tabs: `user.ts`, the schema a reader writes, and `user.compiled.js`, the function plumb generates from it.
 
 ![The compile band on its user.compiled.js tab, a parseUser function of plain typeof checks and early returns, one per schema field](/showcase/plumb/compile.webp "The compiled tab shows the function the schema becomes: one plain check per field, no interpreter.")
 
@@ -83,7 +83,7 @@ The copy beside it names the one place compiling at runtime does not fit and how
 
 ## The same call in four runtimes
 
-The runtimes chapter is a [Split](/api/ui/split) whose media bleeds to the page edge: a `CodeStage` with `remix.ts`, `hono.ts`, `next.ts` and `worker.js` tabs, each parsing a request body with `User.safeParse` and answering 422 with the issues or 201 with the record. Beside it, a [CheckList](/api/ui/check-row) states what the library implements: Standard Schema v1, ESM and CommonJS with types included, and issues that serialize to JSON as they are.
+The runtimes chapter is a [Split](/pkg/ui/components/split) whose media bleeds to the page edge: a `CodeStage` with `remix.ts`, `hono.ts`, `next.ts` and `worker.js` tabs, each parsing a request body with `User.safeParse` and answering 422 with the issues or 201 with the record. Beside it, a [CheckList](/pkg/ui/components/check-row) states what the library implements: Standard Schema v1, ESM and CommonJS with types included, and issues that serialize to JSON as they are.
 
 ![A code card with remix.ts, hono.ts, next.ts and worker.js tabs, showing a Remix route that parses a request body with User.safeParse](/showcase/plumb/runtimes.webp "The first tab is a Remix route; the strip stays four files wide.")
 
@@ -91,19 +91,19 @@ The Remix tab uses `createRouter` from `remix/router` and a typed route, so a re
 
 ## A benchmark with its setup
 
-The benchmark band leads with one figure, User.parse on valid input, then a [DrawnChart](/api/ui/drawn-chart) of four bars: a hand-written guard, plumb 4.2 compiled, plumb 3.9 interpreted, and plumb 4.2 on invalid input. The headline beside it claims parity within 4% and then explains the slow bar: collecting every issue with its path allocates, so invalid input is slower, and the chart shows it.
+The benchmark band leads with one figure, User.parse on valid input, then a [DrawnChart](/pkg/ui/components/drawn-chart) of four bars: a hand-written guard, plumb 4.2 compiled, plumb 3.9 interpreted, and plumb 4.2 on invalid input. The headline beside it claims parity within 4% and then explains the slow bar: collecting every issue with its path allocates, so invalid input is slower, and the chart shows it.
 
 ![The benchmark band, bars for a hand-written guard, plumb 4.2 compiled, plumb 3.9 interpreted and invalid input, beside the machine, runtime, input, harness, commit and how to reproduce](/showcase/plumb/benchmark.webp "The chart keeps its slow case, and the setup it ran on sits beside it.")
 
-Under the copy, a [PropertyList](/api/ui/property-list) records the machine, the runtime, the input, the harness, the commit and the command that reproduces the run. The chart's footnote says what the numbers mean: operations per second, higher is better, same machine, same input, same run.
+Under the copy, a [PropertyList](/pkg/ui/components/property-list) records the machine, the runtime, the input, the harness, the commit and the command that reproduces the run. The chart's footnote says what the numbers mean: operations per second, higher is better, same machine, same input, same run.
 
 ## Names behind the numbers
 
-The community band sets the repository's four counts in a [StatStrip](/api/ui/stat-strip), then a [ContributorWall](/api/ui/contributor-wall) of the people who committed to the project, ending on a tile for everyone else.
+The community band sets the repository's four counts in a [StatStrip](/pkg/ui/components/stat-strip), then a [ContributorWall](/pkg/ui/components/contributor-wall) of the people who committed to the project, ending on a tile for everyone else.
 
 ![A mosaic of contributor initials in two rows, ending on a tile reading +179](/showcase/plumb/community.webp "The contributor mosaic puts names behind the star count, ending on everyone else.")
 
-A [ChangelogStrip](/api/ui/changelog-strip) lists recent releases, a docs hub of [Feature](/api/ui/feature) cards points at the guides with their reading times, and the licence band explains why plumb stays MIT with no paid tier: the month's income and what it pays for as a public ledger, above a tiered [SponsorWall](/api/ui/sponsor-wall) of companies and people. An FAQ and the closing call follow.
+A [ChangelogStrip](/pkg/ui/components/changelog-strip) lists recent releases, a docs hub of [Feature](/pkg/ui/components/feature) cards points at the guides with their reading times, and the licence band explains why plumb stays MIT with no paid tier: the month's income and what it pays for as a public ledger, above a tiered [SponsorWall](/pkg/ui/components/sponsor-wall) of companies and people. An FAQ and the closing call follow.
 
 On a phone the hero stacks the headline, the install line and the terminal, each at full width.
 

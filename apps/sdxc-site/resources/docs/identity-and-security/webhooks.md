@@ -17,10 +17,10 @@ its whole authentication: get it wrong and anyone can post an event. This guide 
 receiver that verifies each delivery, rejects replays and answers fast by handing the work to a
 background job, then turns around and signs deliveries of its own.
 
-[`@sdxc/webhooks`](/api/webhooks) implements [Standard Webhooks](https://www.standardwebhooks.com/)
-on WebCrypto and [`@sdxc/jobs`](/api/jobs) runs the work off the request. Sending your own,
-[`@sdxc/outbound`](/api/outbound) keeps each delivery on the public internet and
-[`@sdxc/backoff`](/api/backoff) spaces out the retries.
+[`@sdxc/webhooks`](/pkg/webhooks) implements [Standard Webhooks](https://www.standardwebhooks.com/)
+on WebCrypto and [`@sdxc/jobs`](/pkg/jobs) runs the work off the request. Sending your own,
+[`@sdxc/outbound`](/pkg/outbound) keeps each delivery on the public internet and
+[`@sdxc/backoff`](/pkg/backoff) spaces out the retries.
 
 ```bash
 npm add @sdxc/backoff @sdxc/http @sdxc/jobs @sdxc/logger @sdxc/outbound \
@@ -233,7 +233,7 @@ on every attempt, so the receiver can recognize a retry, and sign each attempt w
 `timestamp`, so a slow retry still lands inside its tolerance.
 
 Each subscriber gets its own secret: `whsec_` followed by base64, minted with
-[`@sdxc/crypto`](/api/crypto) as `` `whsec_${Base64.encode(randomBytes(32))}` ``, shown once
+[`@sdxc/crypto`](/pkg/crypto) as `` `whsec_${Base64.encode(randomBytes(32))}` ``, shown once
 and stored sealed.
 
 ## Test the receiver

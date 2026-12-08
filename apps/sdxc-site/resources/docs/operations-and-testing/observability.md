@@ -15,9 +15,9 @@ outcomes:
 When a request misbehaves in production you want to answer three questions quickly: what
 happened on this request, which other work did it cause, and which part of it was slow. This
 guide wires one answer to each into a Remix v3 app on Workers.
-[`@sdxc/logger`](/api/logger) writes one wide event per invocation,
-[`@sdxc/trace-context`](/api/trace-context) gives every invocation a W3C trace that travels
-into jobs and outbound requests, and [`@sdxc/server-timing`](/api/server-timing) reports
+[`@sdxc/logger`](/pkg/logger) writes one wide event per invocation,
+[`@sdxc/trace-context`](/pkg/trace-context) gives every invocation a W3C trace that travels
+into jobs and outbound requests, and [`@sdxc/server-timing`](/pkg/server-timing) reports
 per-request timings in a header every browser's network panel reads.
 
 ```bash
@@ -151,7 +151,7 @@ export async function readFlags() {
 ## Hand the same logger to the job dispatcher
 
 Jobs are their own invocations, so they get their own records. Pass the same `logger` to
-[`@sdxc/jobs`](/api/jobs) and each cron tick, queue batch and job run emits one, with
+[`@sdxc/jobs`](/pkg/jobs) and each cron tick, queue batch and job run emits one, with
 `ctx.log` in the handler working exactly like the request's. Build the queue once, in a
 module the router and the dispatcher both import, so `jobEnqueuer` writes to the backend the
 dispatcher delivers from:
@@ -202,7 +202,7 @@ export async function listInvoices(): Promise<Response> {
 }
 ```
 
-A client built on [`@sdxc/api-client`](/api/api-client) injects the trace on every request
+A client built on [`@sdxc/api-client`](/pkg/api-client) injects the trace on every request
 without this step.
 
 ## Report timings to the browser
@@ -310,5 +310,5 @@ handler inside `log.run(...)`.
   these job logs come from.
 - [Send alerts to chat and paging services](/docs/data-and-background-work/messaging) — tell
   Slack, Discord or PagerDuty when something fails, with every send noted on the run's log.
-- [`@sdxc/logger`](/api/logger) and [`@sdxc/trace-context`](/api/trace-context) — every field
+- [`@sdxc/logger`](/pkg/logger) and [`@sdxc/trace-context`](/pkg/trace-context) — every field
   and option.

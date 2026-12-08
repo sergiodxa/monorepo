@@ -17,9 +17,9 @@ gigabyte of pixels, or may carry metadata the uploader never meant to publish. T
 each of those, stores a square copy holding only pixels, and draws a placeholder for every
 account without an upload.
 
-[`@sdxc/png`](/api/png) decodes and encodes PNG in plain TypeScript, with no WebAssembly.
-[`@sdxc/file-storage-r2`](/api/file-storage-r2) keeps the stored copies in an R2 bucket, and
-[`@sdxc/crypto`](/api/crypto) hashes an account id into the placeholder's pattern.
+[`@sdxc/png`](/pkg/png) decodes and encodes PNG in plain TypeScript, with no WebAssembly.
+[`@sdxc/file-storage-r2`](/pkg/file-storage-r2) keeps the stored copies in an R2 bucket, and
+[`@sdxc/crypto`](/pkg/crypto) hashes an account id into the placeholder's pattern.
 
 ```bash
 npm add @sdxc/crypto @sdxc/file-storage-r2 @sdxc/http @sdxc/png @sdxc/result remix
@@ -324,4 +324,4 @@ test("refuses an oversized image before decoding it", async () => {
   text onto a canvas that encodes to PNG.
 - [Validate forms and route params](/docs/building-remix-apps/forms-and-params) — the form an upload
   posts from.
-- [`@sdxc/png`](/api/png) — every encode option and decode error code.
+- [`@sdxc/png`](/pkg/png) — every encode option and decode error code.

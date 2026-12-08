@@ -13,7 +13,7 @@ outcomes:
 ---
 
 A landing page is a stack of full-width bands: a hero, a strip of proof, a few feature bands,
-the questions people ask, and a closing call to action. [`@sdxc/ui`](/api/ui) ships each of
+the questions people ask, and a closing call to action. [`@sdxc/ui`](/pkg/ui) ships each of
 those as a pattern, plus the primitives they are built from, so a page is mostly choosing
 bands and passing them copy. The library ships no copy of its own: every string on the page
 is a prop or a child you pass.
@@ -618,7 +618,7 @@ That gives a wider column, pill-shaped calls to action, a larger top step for th
 headline, heavier leads, and a display face for headlines. Sizes and band spacing are fluid in
 the width of the band, so a phone gets the tight end of each without a breakpoint of yours.
 Colors stay on your palette's `brand` and `neutral` scales, so the landing and the app share
-them. [Landing foundations](/api/ui/landing-foundations) lists every token.
+them. [Landing foundations](/pkg/ui/guides/landing-foundations) lists every token.
 
 ## A band of your own
 
@@ -714,7 +714,7 @@ test("opens with one h1 and never skips a heading level", async () => {
 
 - The [showcase](/showcase?kind=demo) — a SaaS, an app and a book landing built only from these bands,
   each with its own palette and type.
-- The Landing group in the [`@sdxc/ui`](/api/ui) catalogue — a live demo and the full props
+- The Landing group in the [`@sdxc/ui`](/pkg/ui) catalogue — a live demo and the full props
   of each band and primitive.
 - [Translate your app](/docs/building-remix-apps/translate-your-app) — replace the literal
   copy above with messages, since every string is already a prop.

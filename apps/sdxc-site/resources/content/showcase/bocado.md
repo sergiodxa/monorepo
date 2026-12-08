@@ -82,22 +82,22 @@ What the visitor chooses lives in their own cookies under the demo's path: the a
 cart with its restaurant and lines, and the placed orders. The server reads them to draw every
 screen, so the cart survives a reload and appears in three places at once: a popover in the top
 bar, a floating View cart bar on phones, and the cart page itself, where each
-[QuantityStepper](/api/ui/quantity-stepper) button is a post and each line is a
-[CartLine](/api/ui/cart-line). A line read back from the cookie is checked with `validLine`,
+[QuantityStepper](/pkg/ui/components/quantity-stepper) button is a post and each line is a
+[CartLine](/pkg/ui/components/cart-line). A line read back from the cookie is checked with `validLine`,
 which accepts only a dish the restaurant serves with exactly one pick per required group, so a
 hand-edited cookie cannot order something the menu does not offer.
 
 ## Dishes that ask for their picks
 
 A restaurant page opens with its hero and facts, then pins its categories in a
-[SectionBar](/api/ui/section-bar). The bar marks the section in view as the menu scrolls and
+[SectionBar](/pkg/ui/components/section-bar). The bar marks the section in view as the menu scrolls and
 jumps to any other; each chip carries its dish count. A dish found in search links to its
 restaurant at `#dish-<id>`, so it opens scrolled to that dish.
 
 ![The sticky bar of menu categories on the Tres Empanadas restaurant page](/showcase/bocado/section-bar.webp "The category bar sticks under the hero and marks the section being read.")
 
-Each [MenuItemCard](/api/ui/menu-item-card) opens a native dialog built from
-[ItemOptionsDialog](/api/ui/item-options-dialog). Its [OptionGroup](/api/ui/option-group)
+Each [MenuItemCard](/pkg/ui/components/menu-item-card) opens a native dialog built from
+[ItemOptionsDialog](/pkg/ui/components/item-options-dialog). Its [OptionGroup](/pkg/ui/components/option-group)
 rows are radios for a required choice and checkboxes for an optional one, each with its price,
 and an optional group stops at its limit. The add button shows the running total and reprices
 as picks change. The whole dialog is one form posting to `cart/add`, each group as a `g.<group>`
@@ -145,7 +145,7 @@ payment methods and a tip, each a set of radios. A small island, `checkout-live.
 the summary rows and the Place order button as the visitor changes the tip or the speed.
 Without script the summary shows the defaults, and the server prices exactly what the form
 posts. Subtotals, the service fee and tips are computed with
-[@sdxc/money](/api/money)'s `percentOf` and written with `formatAmount`, on both sides, so the
+[@sdxc/money](/pkg/money)'s `percentOf` and written with `formatAmount`, on both sides, so the
 island and the server never disagree by a cent.
 
 Placing the order writes it into the orders cookie and redirects to its tracking page, with a
@@ -153,7 +153,7 @@ toast saying the restaurant has it.
 
 ## Live tracking on real streets
 
-The tracking page draws a [GeoMap](/api/ui/map) on the server with the route, the restaurant
+The tracking page draws a [GeoMap](/pkg/ui/components/map) on the server with the route, the restaurant
 and home pins, and the courier, so the first paint already shows where the food is. Once its
 island loads, the map pans and zooms over OpenFreeMap tiles, which the app's content security
 policy allows. Each courier rides a route traced once along streets a car may take, so the
@@ -173,7 +173,7 @@ Progress comes from one clock in `tracking.ts`. Every step from "Order placed" t
 falls at a fixed time after the order, compressed so the visitor watches the whole delivery in
 three minutes while the minutes left read like a real delivery. The page renders from that
 clock, and the demo's stream route answers one line a second from the same clock until the
-order is delivered, moving the courier and the [OrderSteps](/api/ui/order-tracker) timeline.
+order is delivered, moving the courier and the [OrderSteps](/pkg/ui/components/order-tracker) timeline.
 Without script, the page shows the status at render time and a Refresh
 status link.
 
@@ -185,7 +185,7 @@ footer's Reset the demo puts cart, address and orders back to how they started.
 ## A phone layout of its own
 
 On a phone, the header keeps only the mark and the address, the destinations move into a
-[TabBar](/api/ui/tab-bar), and the floating View cart bar rides above it while the cart holds
+[TabBar](/pkg/ui/components/tab-bar), and the floating View cart bar rides above it while the cart holds
 anything. A restaurant's hero card overlaps its art, and the category bar scrolls sideways under it.
 
 ![A restaurant page on a phone, with the category bar under the hero and a bottom tab bar](/showcase/bocado/phone-restaurant.webp "On a phone, Home, Search, Orders and Cart move into a bottom tab bar.")

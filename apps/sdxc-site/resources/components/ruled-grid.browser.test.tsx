@@ -38,7 +38,7 @@ function mount(width: number): HTMLElement {
 	let { cleanup } = render(
 		<RuledGrid min="11rem">
 			{NAMES.map((name) => (
-				<RuledCell key={name} href={`/api/ui/${name}`} name={name} />
+				<RuledCell key={name} href={`/pkg/ui/components/${name}`} name={name} />
 			))}
 		</RuledGrid>,
 		{ container: host },

@@ -1,7 +1,7 @@
 /**
- * Tests for the documentation's sidebars. Each part of the site draws its own tree and
- * the pager reads that same tree, so these assertions are what keep a reader stepping
- * forward inside the part they are reading rather than being carried into another.
+ * Tests for the documentation's sidebars. `/docs`, the package index and each package's site
+ * draw their own tree and the pager reads that same tree, so these assertions keep a reader
+ * stepping forward inside the site they are reading.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -11,14 +11,20 @@ import { findNeighbours } from "@sdxc/ui/docs";
 import { describe, expect, test } from "vitest";
 
 import {
-	buildComponentsNav,
 	buildGuidesNav,
-	buildPackageNav,
+	buildPackageSiteNav,
 	buildPackagesNav,
-	buildUtilitiesNav,
 	flattenNav,
 	toDocsTree,
 } from "~/app/services/navigation";
+import { findPackageSite } from "~/app/services/package-sites";
+
+/** The sidebar of one package's site, for a package the registry is known to hold. */
+async function siteNav(name: string) {
+	let site = findPackageSite(name);
+	if (site === null) throw new Error(`No site for ${name}`);
+	return await buildPackageSiteNav(site);
+}
 
 describe("buildGuidesNav", () => {
 	test("holds the guides and nothing from the package reference", async () => {
@@ -30,71 +36,72 @@ describe("buildGuidesNav", () => {
 });
 
 describe("buildPackagesNav", () => {
-	test("lists every package but the two catalogues, titled as they are installed", async () => {
+	test("lists every package, catalogues included, titled as they are installed", async () => {
 		let tree = await buildPackagesNav();
 		let [index, ...groups] = tree.sections;
 		let entries = groups.flatMap((section) => section.entries);
 
-		expect(index?.entries).toEqual([{ title: "Every package", href: "/api" }]);
+		expect(index?.entries).toEqual([{ title: "Every package", href: "/pkg" }]);
 		expect(entries.length).toBeGreaterThan(0);
 
 		for (let entry of entries) {
 			expect(entry.title).toMatch(/^@sdxc\/[a-z0-9-]+$/);
-			expect(entry.href).toBe(`/api/${entry.title.replace(/^@sdxc\//, "")}`);
+			expect(entry.href).toBe(`/pkg/${entry.title.replace(/^@sdxc\//, "")}`);
 		}
-		expect(entries).not.toContainEqual({ title: "sdxc", href: "/api/sdxc" });
+		expect(entries).not.toContainEqual({ title: "sdxc", href: "/pkg/sdxc" });
 
 		let titles = entries.map((entry) => entry.title);
-		expect(titles).not.toContain("@sdxc/u");
-		expect(titles).not.toContain("@sdxc/ui");
+		expect(titles).toContain("@sdxc/u");
+		expect(titles).toContain("@sdxc/ui");
 	});
 });
 
-describe("buildUtilitiesNav", () => {
-	test("holds only @sdxc/u, its utilities under their thirteen families", async () => {
-		let tree = await buildUtilitiesNav();
-		let flat = flattenNav(tree);
-
-		expect(tree.sections.flatMap((section) => section.groups)).toHaveLength(13);
-		expect(flat.at(0)).toEqual({ title: "Overview", href: "/api/u" });
-		for (let entry of flat.slice(1)) expect(entry.href).toMatch(/^\/api\/u\//);
-	});
-});
-
-describe("buildComponentsNav", () => {
-	test("holds only @sdxc/ui, opening on the overview and theming alone", async () => {
-		let tree = await buildComponentsNav();
-		let flat = flattenNav(tree);
-
-		expect(tree.sections.at(0)?.entries).toEqual([
-			{ title: "Overview", href: "/api/ui" },
-			{ title: "Theming", href: "/api/ui/theming" },
-		]);
-		expect(flat.length).toBeGreaterThan(8);
-		for (let entry of flat.slice(1)) expect(entry.href).toMatch(/^\/api\/ui\//);
+describe("buildPackageSiteNav", () => {
+	test("opens every site on its overview and its guides, and ends on its API", async () => {
+		for (let name of ["u", "ui", "desktop", "icons", "result"]) {
+			let tree = await siteNav(name);
+			expect(tree.sections.at(0)?.entries).toEqual([
+				{ title: "Overview", href: `/pkg/${name}` },
+				{ title: "Guides", href: `/pkg/${name}/guides` },
+			]);
+			expect(tree.sections.at(-1)?.entries).toEqual([{ title: "API", href: `/pkg/${name}/api` }]);
+			for (let entry of flattenNav(tree))
+				expect(entry.href).toMatch(new RegExp(`^/pkg/${name}(/|$)`));
+		}
 	});
 
-	test.each([
-		["Components", "/api/ui/foundations"],
-		["Landing", "/api/ui/landing-foundations"],
-		["Docs", "/api/ui/docs-foundations"],
-		["Chat", "/api/ui/chat-foundations"],
-		["Color", "/api/ui/color-foundations"],
-		["App", "/api/ui/app-foundations"],
-		["Blog", "/api/ui/blog-foundations"],
-	])("opens the %s group on its Foundations page", async (group, href) => {
-		let tree = await buildComponentsNav();
-		let section = tree.sections.find((entry) => entry.title === group);
+	test("files @sdxc/u's utilities under their thirteen families", async () => {
+		let tree = await siteNav("u");
+		let utilities = tree.sections.find((section) => section.title === "Utilities");
 
-		expect(section?.entries.at(0)).toEqual({ title: "Foundations", href });
-		expect(section?.entries.filter((entry) => entry.title === "Foundations")).toHaveLength(1);
+		expect(utilities?.entries).toEqual([{ title: "All utilities", href: "/pkg/u/utilities" }]);
+		expect(utilities?.groups).toHaveLength(13);
+		for (let group of utilities?.groups ?? []) {
+			for (let entry of group.entries) expect(entry.href).toMatch(/^\/pkg\/u\/utilities\//);
+		}
 	});
 
-	test("follows the components with each subpath they are built from", async () => {
-		let tree = await buildComponentsNav();
+	test("lists @sdxc/ui's theming and every Foundations page among its guides", async () => {
+		let tree = await siteNav("ui");
+		let guides = tree.sections.find((section) => section.title === "Guides")?.entries ?? [];
+
+		expect(guides.at(0)).toEqual({ title: "Theming", href: "/pkg/ui/guides/theming" });
+		for (let slug of [
+			"foundations",
+			"landing-foundations",
+			"docs-foundations",
+			"blog-foundations",
+		]) {
+			expect(guides.map((entry) => entry.href)).toContain(`/pkg/ui/guides/${slug}`);
+		}
+	});
+
+	test("follows @sdxc/ui's components with each subpath they are built from", async () => {
+		let tree = await siteNav("ui");
 
 		expect(tree.sections.map((section) => section.title)).toEqual([
 			"@sdxc/ui",
+			"Guides",
 			"Components",
 			"Landing",
 			"Docs",
@@ -115,23 +122,38 @@ describe("buildComponentsNav", () => {
 			"Behaviors",
 			"Animations",
 			"Styles",
+			"Reference",
 		]);
-		expect(tree.sections.at(17)?.entries).toContainEqual({
+		expect(tree.sections.find((section) => section.title === "Mixins")?.entries).toContainEqual({
 			title: "hotkey",
-			href: "/api/ui/mixins/hotkey",
+			href: "/pkg/ui/mixins/hotkey",
 		});
+	});
+
+	test("folds the macOS guides into their six families", async () => {
+		let tree = await siteNav("desktop");
+		let macos = tree.sections.find((section) => section.title === "macOS APIs");
+
+		expect(macos?.groups.map((group) => group.title)).toEqual([
+			"App and windows",
+			"Files and storage",
+			"System and devices",
+			"Notifications and Siri",
+			"Personal data and places",
+			"Media and intelligence",
+		]);
+		expect(macos?.groups.flatMap((group) => group.entries)).toHaveLength(48);
 	});
 });
 
 describe("namespace groups", () => {
 	test("lists each namespace's components apart from the general ones", async () => {
-		let tree = await buildComponentsNav();
+		let tree = await siteNav("ui");
 		let titles = (section: string) =>
 			tree.sections.find((entry) => entry.title === section)?.entries.map((entry) => entry.title) ??
 			[];
 
 		expect(titles("Schedule")).toEqual([
-			"Foundations",
 			"Agenda",
 			"DayStrip",
 			"FreeBusy",
@@ -140,7 +162,6 @@ describe("namespace groups", () => {
 			"YearView",
 		]);
 		expect(titles("Blog")).toEqual([
-			"Foundations",
 			"ArchiveList",
 			"ArticleLayout",
 			"AuthorCard",
@@ -160,7 +181,6 @@ describe("namespace groups", () => {
 			"Widget",
 		]);
 		expect(titles("Reading")).toEqual([
-			"Foundations",
 			"BookCover",
 			"BookProse",
 			"Bookshelf",
@@ -171,7 +191,6 @@ describe("namespace groups", () => {
 			"SerialContents",
 		]);
 		expect(titles("Personal")).toEqual([
-			"Foundations",
 			"CatalogueCard",
 			"ChangeLog",
 			"ContactSheet",
@@ -208,7 +227,6 @@ describe("namespace groups", () => {
 		expect(titles("Color")).toEqual(expect.arrayContaining(["ColorPicker", "ColorWheel"]));
 		expect(titles("App")).toEqual(expect.arrayContaining(["Chart", "Table", "Toast"]));
 		expect(titles("Video")).toEqual([
-			"Foundations",
 			"EpisodeList",
 			"ReelFeed",
 			"StoryRing",
@@ -220,7 +238,6 @@ describe("namespace groups", () => {
 			"VideoShelf",
 		]);
 		expect(titles("Audio")).toEqual([
-			"Foundations",
 			"Equalizer",
 			"MediaTile",
 			"PlayerBar",
@@ -230,9 +247,7 @@ describe("namespace groups", () => {
 			"TrackList",
 		]);
 		expect(
-			["Landing", "Docs", "Chat", "Color", "App"].map(
-				(section) => titles(section).filter((title) => title !== "Foundations").length,
-			),
+			["Landing", "Docs", "Chat", "Color", "App"].map((section) => titles(section).length),
 		).toEqual([51, 19, 13, 7, 51]);
 		expect(titles("Components")).toEqual(
 			expect.arrayContaining(["Accordion", "CtaGroup", "DialogDismiss", "Sidebar"]),
@@ -242,17 +257,9 @@ describe("namespace groups", () => {
 	});
 });
 
-describe("buildPackageNav", () => {
-	test("gives each catalogue its own tree, and every other package the package tree", async () => {
-		expect((await buildPackageNav("u")).label).toBe("@sdxc/u");
-		expect((await buildPackageNav("ui")).label).toBe("@sdxc/ui");
-		expect((await buildPackageNav("result")).label).toBe("API");
-	});
-});
-
 describe("toDocsTree", () => {
 	test("keeps every entry in the order the sidebar draws it", async () => {
-		let tree = await buildComponentsNav();
+		let tree = await siteNav("ui");
 		let pages = findOrder(toDocsTree(tree));
 
 		expect(pages).toEqual(flattenNav(tree).map((entry) => entry.href));

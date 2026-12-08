@@ -18,7 +18,7 @@ const TYPESET_CODE = `<Typeset preset="reading">
 	<p>
 		A function that can fail returns a <code>Result</code> instead of throwing, so the
 		failure is part of the signature and the caller decides what to do with it. See the
-		<a href="/api/result">result package</a> for the full surface.
+		<a href="/pkg/result">result package</a> for the full surface.
 	</p>
 
 	<ul>
@@ -66,7 +66,7 @@ export const TypesetPreview = clientEntry(import.meta.url, function TypesetPrevi
 			<p>
 				A function that can fail returns a <code>Result</code> instead of throwing, so the failure
 				is part of the signature and the caller decides what to do with it. See the{" "}
-				<a href="/api/result">result package</a> for the full surface.
+				<a href="/pkg/result">result package</a> for the full surface.
 			</p>
 
 			<ul>

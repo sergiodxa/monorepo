@@ -17,8 +17,8 @@ week to 11:00 and reminds everyone five minutes before. [JSCalendar](https://www
 is that whole event as one JSON object: the iCalendar model as data you store in a column and
 accept in an API body. This guide keeps a team agenda as JSCalendar events and tasks, serves it
 as JSON, expands its recurrences, lets a client edit an entry with a PatchObject, and converts
-it to and from iCalendar with [`@sdxc/jscalendar`](/api/jscalendar) and
-[`@sdxc/icalendar`](/api/icalendar).
+it to and from iCalendar with [`@sdxc/jscalendar`](/pkg/jscalendar) and
+[`@sdxc/icalendar`](/pkg/icalendar).
 
 ```bash
 npm add @sdxc/http @sdxc/icalendar @sdxc/jscalendar @sdxc/result @sdxc/validate remix
@@ -350,5 +350,5 @@ conventions every package command line shares.
   depth, with subscriptions and time zone blocks.
 - [JMAP](/docs/data-and-background-work/jmap): the protocol that carries these objects
   between a calendar server and its clients.
-- [`@sdxc/jscalendar`](/api/jscalendar): every value format, the conversion options and the
+- [`@sdxc/jscalendar`](/pkg/jscalendar): every value format, the conversion options and the
   standards it follows.

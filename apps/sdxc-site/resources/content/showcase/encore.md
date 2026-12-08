@@ -56,19 +56,19 @@ The second band, "Pick a card, any card", deals three real cards from the deck o
 
 ![The playable card band](/showcase/encore/play.webp "The playable card deals three real challenges, with Draw another and a shuffle button in the stage's corner.")
 
-That band is `resources/components/encore-draw.tsx`, a `clientEntry` island. It renders the first card face down on the server, so a visitor sees a real card before any script runs, and every control is a `<button>` that works with mouse, touch and keyboard. The face-down card carries the app's own hint, "Tap to reveal", as its accessible name, and once it flips a visually hidden line reads the title and prompt through a polite live region. Under reduced motion a card changes in place without travelling. The draw button is `@sdxc/ui`'s [Button](/api/ui/button) with the landing kit's [landingCtaChrome](/api/ui/styles/landing-cta-chrome), so it matches the hero's calls.
+That band is `resources/components/encore-draw.tsx`, a `clientEntry` island. It renders the first card face down on the server, so a visitor sees a real card before any script runs, and every control is a `<button>` that works with mouse, touch and keyboard. The face-down card carries the app's own hint, "Tap to reveal", as its accessible name, and once it flips a visually hidden line reads the title and prompt through a polite live region. Under reduced motion a card changes in place without travelling. The draw button is `@sdxc/ui`'s [Button](/pkg/ui/components/button) with the landing kit's [landingCtaChrome](/pkg/ui/styles/landing-cta-chrome), so it matches the hero's calls.
 
 The card itself is `resources/views/encore/card.tsx`, a 320 by 460 point card drawn as SVG and CSS from the app's code: the ornate back with mirrored ribbons around an applause burst, and the face with ribbon flourishes cropped into its corners, sparkles along the edges and a thin gold inner frame. The same component draws every card on the page.
 
 ## A round, told in four moves
 
-"Flip. Sing. Swipe. Repeat until hoarse." is a guided tour: four steps on a rail, Tap to reveal, Sing it, Swipe for the next one and Shake things up, each beside the phone screen it produces. The screens are real captures from the app, framed in `@sdxc/ui`'s [PhoneFrame](/api/ui/phone-frame) through the page's `Phone` part, and each one is a `<picture>` with a light and a dark capture, so the phone follows the visitor's scheme and language.
+"Flip. Sing. Swipe. Repeat until hoarse." is a guided tour: four steps on a rail, Tap to reveal, Sing it, Swipe for the next one and Shake things up, each beside the phone screen it produces. The screens are real captures from the app, framed in `@sdxc/ui`'s [PhoneFrame](/pkg/ui/components/phone-frame) through the page's `Phone` part, and each one is a `<picture>` with a light and a dark capture, so the phone follows the visitor's scheme and language.
 
 ![The guided tour of a round](/showcase/encore/round.webp "Each step of a round sits on a rail beside the screen it produces, here the face-down card waiting for a tap.")
 
 The rail is a set of native radios. The screens share one grid cell and the checked radio picks which one shows through `:has()`, so switching steps needs no script and the band keeps one height. A small island, `PathAutoplay`, advances the tour while it is on screen: when the active step's progress line finishes growing, it checks the next radio. Because the line's CSS sets the pace, reduced motion stops the tour with it. On a narrow screen the same steps become cards in a row that scrolls sideways, each with its own screen.
 
-The first viewport uses the same frames. [LandingHero](/api/ui/landing-hero) centres the headline "Your next night starts with a song.", the price note and two calls, the App Store badge and a [LinkButton](/api/ui/link-button) down to the tour. Below them, a stage holds the revealed challenge in front and two screens fanned behind it once the stage is wide enough, with a drawn card standing on each side on the widest stages. Those placements are container queries on the stage.
+The first viewport uses the same frames. [LandingHero](/pkg/ui/components/landing-hero) centres the headline "Your next night starts with a song.", the price note and two calls, the App Store badge and a [LinkButton](/pkg/ui/components/link-button) down to the tour. Below them, a stage holds the revealed challenge in front and two screens fanned behind it once the stage is wide enough, with a drawn card standing on each side on the widest stages. Those placements are container queries on the stage.
 
 ## The deck, flipped without script
 
@@ -80,7 +80,7 @@ Each card is a `FlipCard` from `resources/views/encore/parts.tsx`: a `<label>` a
 
 ## The Watch, the nights and the facts
 
-The Watch band is a [FeatureBand](/api/ui/feature-band) in its split layout: what the Watch can do as a list on one side, and on the other two Watch captures in a drawn rounded bezel, the card ready and the challenge revealed, the second set lower so the pair reads as a sequence.
+The Watch band is a [FeatureBand](/pkg/ui/components/feature-band) in its split layout: what the Watch can do as a list on one side, and on the other two Watch captures in a drawn rounded bezel, the card ready and the challenge revealed, the second set lower so the pair reads as a sequence.
 
 ![Two Apple Watch screens](/showcase/encore/watch.webp "The Watch band pairs the card waiting on the wrist with the challenge revealed.")
 
@@ -88,7 +88,7 @@ After it comes a bento of six nights, from a karaoke bar to New Year's Eve, each
 
 ![The privacy band](/showcase/encore/privacy.webp "Privacy reads as five checked facts under the band's promise, with the policy one link away.")
 
-The questions sit in a two-column [FaqBand](/api/ui/faq-band), each column an [Accordion](/api/ui/accordion) of disclosures on cards, so a reader can keep several answers open at once. The page closes on a [ClosingCta](/api/ui/closing-cta) with the app's burst, the campaign's last line, the same badge as the hero and the way to support.
+The questions sit in a two-column [FaqBand](/pkg/ui/components/faq-band), each column an [Accordion](/pkg/ui/components/accordion) of disclosures on cards, so a reader can keep several answers open at once. The page closes on a [ClosingCta](/pkg/ui/components/closing-cta) with the app's burst, the campaign's last line, the same badge as the hero and the way to support.
 
 ## Three languages from one request
 
@@ -108,13 +108,13 @@ Motion follows one rule: sparkles twinkling down the gutters, notes drifting off
 
 ## Support and privacy as real pages
 
-The support page is the app's Support URL. It frames the form in `EncorePage`, the title in the display serif beside a drawn card back, and asks for a name, an email, a topic, the device, OS and app versions and a message, built from `@sdxc/ui`'s [TextField](/api/ui/text-field), [Select](/api/ui/select), [TextArea](/api/ui/textarea), [Label](/api/ui/label), [FieldError](/api/ui/field-error) and [Alert](/api/ui/alert). The fields carry the validator's limits as `maxlength`, so the browser stops a visitor before the server has to.
+The support page is the app's Support URL. It frames the form in `EncorePage`, the title in the display serif beside a drawn card back, and asks for a name, an email, a topic, the device, OS and app versions and a message, built from `@sdxc/ui`'s [TextField](/pkg/ui/components/text-field), [Select](/pkg/ui/components/select), [TextArea](/pkg/ui/components/textarea), [Label](/pkg/ui/components/label), [FieldError](/pkg/ui/components/field-error) and [Alert](/pkg/ui/components/alert). The fields carry the validator's limits as `maxlength`, so the browser stops a visitor before the server has to.
 
 ![The support form](/showcase/encore/support.webp "The support form asks for the device and versions a bug report needs, and keeps every value when a send fails.")
 
-`app/http/controllers/encore-support.tsx` checks the [@sdxc/honeypot](/api/honeypot) trap fields, admits the sender against a per-address rate limit, validates the form in the page's language, scores it through a spam filter and mails it from a verified sending address, with the visitor's address as Reply-To. A delivery redirects to a confirmation carried by a flash, so a reload never sends twice. A filled trap or a request scored as spam gets the same confirmation without a send, so a bot learns nothing; an invalid form, a rate limit or a failed delivery re-renders the form with the visitor's values intact and an alert naming the problem, with a fresh honeypot token each time.
+`app/http/controllers/encore-support.tsx` checks the [@sdxc/honeypot](/pkg/honeypot) trap fields, admits the sender against a per-address rate limit, validates the form in the page's language, scores it through a spam filter and mails it from a verified sending address, with the visitor's address as Reply-To. A delivery redirects to a confirmation carried by a flash, so a reload never sends twice. A filled trap or a request scored as spam gets the same confirmation without a send, so a bot learns nothing; an invalid form, a rate limit or a failed delivery re-renders the form with the visitor's values intact and an alert naming the problem, with a fresh honeypot token each time.
 
-The privacy policy is one Markdown file per language in `resources/content/encore/`, parsed through [@sdxc/markdown](/api/markdown) and rendered into a [Typeset](/api/ui/typeset) reading column. `/apps/encore/privacy.md`, and a request for the page that prefers `text/markdown`, answer with the same source, so the HTML page and its Markdown twin always agree.
+The privacy policy is one Markdown file per language in `resources/content/encore/`, parsed through [@sdxc/markdown](/pkg/markdown) and rendered into a [Typeset](/pkg/ui/components/typeset) reading column. `/apps/encore/privacy.md`, and a request for the page that prefers `text/markdown`, answer with the same source, so the HTML page and its Markdown twin always agree.
 
 ![The privacy policy on a phone](/showcase/encore/phone-privacy.webp "On a phone the policy keeps the header's links and the card back beside the title, with lines at a readable measure.")
 

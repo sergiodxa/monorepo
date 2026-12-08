@@ -20,16 +20,16 @@ describe("Docs contact email", () => {
 					name: "Ada",
 					email: "ada@example.com",
 					message: "How do I run a migration first?",
-					page: "https://sdxc.dev/docs/sdxc/deploy",
+					page: "https://sdxc.dev/pkg/kit/guides/deploy",
 				},
 			}),
 		);
 
 		expect(rendered.subject).toBe("[sdxc docs] Question from Ada");
 		expect(rendered.text).toContain("ada@example.com");
-		expect(rendered.text).toContain("https://sdxc.dev/docs/sdxc/deploy");
+		expect(rendered.text).toContain("https://sdxc.dev/pkg/kit/guides/deploy");
 		expect(rendered.text).toContain("How do I run a migration first?");
-		expect(rendered.html).toContain('href="https://sdxc.dev/docs/sdxc/deploy"');
+		expect(rendered.html).toContain('href="https://sdxc.dev/pkg/kit/guides/deploy"');
 	});
 
 	test("names the reader by address when they left their name out", async () => {

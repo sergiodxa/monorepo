@@ -75,7 +75,7 @@ async #withCost<T>(fn: () => Promise<T>): Promise<WithCost<T>> {
 }
 ```
 
-Beside the object, one store per table holds the tenant's data access: account linking, API keys, audit events, clients, connections, consent, credentials, device authorization, DPoP proofs, organizations, passkeys, SAML connections, SCIM, sessions, signing keys, subjects, TOTP, webhooks and more. Each reads and writes through [@sdxc/data-table-sqlstorage](/api/data-table-sqlstorage), while the control plane uses [@sdxc/data-table-d1](/api/data-table-d1).
+Beside the object, one store per table holds the tenant's data access: account linking, API keys, audit events, clients, connections, consent, credentials, device authorization, DPoP proofs, organizations, passkeys, SAML connections, SCIM, sessions, signing keys, subjects, TOTP, webhooks and more. Each reads and writes through [@sdxc/data-table-sqlstorage](/pkg/data-table-sqlstorage), while the control plane uses [@sdxc/data-table-d1](/pkg/data-table-d1).
 
 ![The app/models/tenant folder](/showcase/auth-saas/models.webp "A tenant's data lives in one store per table, all inside the tenant's object.")
 
@@ -89,11 +89,11 @@ A new tenant is provisioned on an empty database, so every tenant schema change 
 
 `bootstrap/worker.ts` sends every request to one of four places: static assets, the platform router on the platform host, the management API router on its own `api.` host, or a tenant's object. It resolves a tenant from Cloudflare for SaaS host metadata where it can, and from a KV-cached control-plane lookup otherwise. A suspended tenant still resolves, and is answered inside its own object, which is where authorization and entitlements are enforced, since that is the runtime that receives the traffic.
 
-The tenant router, `app/initializers/tenant-router.ts`, maps the protocol endpoints a tenant answers: discovery, JWKS, `/userinfo`, token, registration, `/authorize`, the hosted `/u/*` pages, `/device` and SCIM, each imported on first use behind its rate limits through [@sdxc/rate-limit](/api/rate-limit).
+The tenant router, `app/initializers/tenant-router.ts`, maps the protocol endpoints a tenant answers: discovery, JWKS, `/userinfo`, token, registration, `/authorize`, the hosted `/u/*` pages, `/device` and SCIM, each imported on first use behind its rate limits through [@sdxc/rate-limit](/pkg/rate-limit).
 
 ## The protocol surface, held to OAuth 2.1
 
-Tokens are minted and verified with [@sdxc/jwt](/api/jwt). Beyond the authorization code flow, refresh rotation and discovery, a tenant answers the device authorization grant, pushed authorization requests and signed request objects, DPoP-bound tokens (RFC 9449), token exchange for narrower tokens (RFC 8693), introspection and revocation, and identifies its issuer on every authorization response (RFC 9207).
+Tokens are minted and verified with [@sdxc/jwt](/pkg/jwt). Beyond the authorization code flow, refresh rotation and discovery, a tenant answers the device authorization grant, pushed authorization requests and signed request objects, DPoP-bound tokens (RFC 9449), token exchange for narrower tokens (RFC 8693), introspection and revocation, and identifies its issuer on every authorization response (RFC 9207).
 
 ADR-047, accepted, lists each OAuth 2.1 and Security BCP requirement beside where it holds in the code: only `response_type=code`, PKCE with `S256` on every request and `plain` refused, exact redirect matching, 60-second single-use codes where a replay revokes the token family, refresh tokens that rotate on every use with reuse ending the session, and the `iss` parameter against mix-up attacks.
 
@@ -101,11 +101,11 @@ ADR-047, accepted, lists each OAuth 2.1 and Security BCP requirement beside wher
 
 ## Sign-in pages, connections and a management API
 
-The hosted pages under `/u/*` cover sign-in, sign-up, magic links, consent, device codes, password reset, second factor and step-up. They are server-rendered from [Form](/api/ui/form), [TextField](/api/ui/text-field), [Card](/api/ui/card) and [Alert](/api/ui/alert), with passkeys through [@sdxc/passkey](/api/passkey), password rules through [@sdxc/password-policy](/api/password-policy), TOTP enrolment QR codes through [@sdxc/qr](/api/qr) and a Turnstile guard through [@sdxc/captcha](/api/captcha). Exporting password hashes demands a fresh second factor.
+The hosted pages under `/u/*` cover sign-in, sign-up, magic links, consent, device codes, password reset, second factor and step-up. They are server-rendered from [Form](/pkg/ui/components/form), [TextField](/pkg/ui/components/text-field), [Card](/pkg/ui/components/card) and [Alert](/pkg/ui/components/alert), with passkeys through [@sdxc/passkey](/pkg/passkey), password rules through [@sdxc/password-policy](/pkg/password-policy), TOTP enrolment QR codes through [@sdxc/qr](/pkg/qr) and a Turnstile guard through [@sdxc/captcha](/pkg/captcha). Exporting password hashes demands a fresh second factor.
 
-Enterprise customers connect SAML identity providers through [@sdxc/saml](/api/saml) and provision users and groups over SCIM through [@sdxc/scim](/api/scim), paged by cursor. Outbound events are signed through [@sdxc/webhooks](/api/webhooks).
+Enterprise customers connect SAML identity providers through [@sdxc/saml](/pkg/saml) and provision users and groups over SCIM through [@sdxc/scim](/pkg/scim), paged by cursor. Outbound events are signed through [@sdxc/webhooks](/pkg/webhooks).
 
-The management API runs on its own `api.` host, described with [@sdxc/openapi](/api/openapi), and verifies every credential, machine or human, against the platform tenant's own object and issuer, so the platform is a tenant of itself. An MCP server exposes the same operations as tools, rebuilding each call as a management request and forwarding the caller's verified token. Plans resolve to entitlements through [@sdxc/flags](/api/flags), and a daily cron reports monthly-active usage from Analytics Engine through [@sdxc/billing](/api/billing).
+The management API runs on its own `api.` host, described with [@sdxc/openapi](/pkg/openapi), and verifies every credential, machine or human, against the platform tenant's own object and issuer, so the platform is a tenant of itself. An MCP server exposes the same operations as tools, rebuilding each call as a management request and forwarding the caller's verified token. Plans resolve to entitlements through [@sdxc/flags](/pkg/flags), and a daily cron reports monthly-active usage from Analytics Engine through [@sdxc/billing](/pkg/billing).
 
 The README and the design records read as well on a phone as on a desktop, which is how most people will meet an app with no public deployment.
 

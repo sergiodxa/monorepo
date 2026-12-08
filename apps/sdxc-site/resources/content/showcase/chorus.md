@@ -72,7 +72,7 @@ the demo remembers them across reloads, and "Reset the demo" in the account menu
 ## Toggles that answer before the server does
 
 Every post carries a row of reply, repost, like, views, save and share. Like, repost and save
-are [OptimisticToggle](/api/ui/optimistic-toggle) forms: pressing one flips its icon and count
+are [OptimisticToggle](/pkg/ui/components/optimistic-toggle) forms: pressing one flips its icon and count
 at once and posts in the background, keeping the scroll position and focus where they were. Without script, each
 toggle is still a form that posts and returns to the same page.
 
@@ -123,16 +123,16 @@ With script, the pill's link loads into the column's frame, so only the timeline
 the nav and rail stay as they are.
 
 On every feed, `j` and `k` move a ring between posts through the
-[rowNavigation](/api/ui/mixins/row-navigation) mixin, Enter or `o` opens the focused post, and
-`?` lists the keys in [KeyboardHelp](/api/ui/keyboard-help). Without script every post's link
+[rowNavigation](/pkg/ui/mixins/row-navigation) mixin, Enter or `o` opens the focused post, and
+`?` lists the keys in [KeyboardHelp](/pkg/ui/components/keyboard-help). Without script every post's link
 stays reachable by Tab.
 
 ## Writing without leaving the page
 
 The timeline's composer shows the writer's avatar, a field that grows with its text, and a
-footer with the Post button beside a [CharacterCount](/api/ui/character-count) ring. The ring
+footer with the Post button beside a [CharacterCount](/pkg/ui/components/character-count) ring. The ring
 counts as you type, and Post waits until there is something within the limit to send. Typing a
-colon and two letters suggests emoji from [@sdxc/emoji](/api/emoji), and shortcodes expand when
+colon and two letters suggests emoji from [@sdxc/emoji](/pkg/emoji), and shortcodes expand when
 a post renders.
 
 ![The timeline's composer with a text field, a character ring and the Post button](/showcase/chorus/composer.webp "The ring counts as you type, and Post stays disabled until the text fits.")
@@ -159,13 +159,13 @@ message it becomes a card under the bubble that opens the post.
 ## A shell that stays mounted
 
 Every screen's column loads into the shared `main` frame, so the left nav, the right rail and
-the phone's [TabBar](/api/ui/tab-bar) stay mounted as the visitor moves between Home, Explore,
+the phone's [TabBar](/pkg/ui/components/tab-bar) stay mounted as the visitor moves between Home, Explore,
 Notifications, Messages, Bookmarks, Profile and a post. The page title, the current nav item,
 focus on the screen's heading and a screen-reader announcement follow each swap, and Back and
 Forward restore the column and the timeline's scroll.
 
 The rail's trends and people cards stream in as frames. Each draws its own
-[Skeleton](/api/ui/skeleton) from the same markup with the text hidden under bars, so a card
+[Skeleton](/pkg/ui/components/skeleton) from the same markup with the text hidden under bars, so a card
 lands at exactly the height it reserved and nothing below it moves. A browser test holds the
 cards to their placeholders' height.
 

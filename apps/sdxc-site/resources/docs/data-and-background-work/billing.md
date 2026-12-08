@@ -14,12 +14,12 @@ outcomes:
 
 Charging for an app is mostly bookkeeping around a payment platform: linking your accounts to its
 customers, sending buyers to its checkout, learning when a subscription starts or lapses, and
-deciding on every request what the account may use. [`@sdxc/billing`](/api/billing) puts one
+deciding on every request what the account may use. [`@sdxc/billing`](/pkg/billing) puts one
 contract in front of the platform, so the rest of your code reads `Customer`, `Subscription` and
 `EntitlementState` and the vendor's name appears in a single module.
 
 This guide sells a `pro` plan through a hosted checkout, keeps a local projection of what each
-customer holds in sync from webhooks and a nightly [`@sdxc/jobs`](/api/jobs) job, and gates a
+customer holds in sync from webhooks and a nightly [`@sdxc/jobs`](/pkg/jobs) job, and gates a
 feature on that projection.
 
 ```bash
@@ -406,5 +406,5 @@ test("a platform outage answers a failure the caller can retry", async () => {
   replay stores and fail-closed receivers in general.
 - [Background jobs and cron](/docs/data-and-background-work/jobs-and-cron) — declaring the
   nightly job and its trigger.
-- [`@sdxc/billing`](/api/billing) — every resource group, the error codes, and the conformance
+- [`@sdxc/billing`](/pkg/billing) — every resource group, the error codes, and the conformance
   suite for writing a provider of your own.

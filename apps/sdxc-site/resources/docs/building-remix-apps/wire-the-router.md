@@ -14,11 +14,11 @@ outcomes:
 
 Every request your Worker serves passes through one router, and the router's global middleware
 decides what a handler can count on before it runs: a log, a trace, the user agent, and your
-own services. This guide adds [`@sdxc/http`](/api/http), [`@sdxc/logger`](/api/logger),
-[`@sdxc/trace-context`](/api/trace-context) and [`@sdxc/user-agent`](/api/user-agent) to that
+own services. This guide adds [`@sdxc/http`](/pkg/http), [`@sdxc/logger`](/pkg/logger),
+[`@sdxc/trace-context`](/pkg/trace-context) and [`@sdxc/user-agent`](/pkg/user-agent) to that
 chain in a single composition root, then publishes a database opened through
-[`@sdxc/data-table-d1`](/api/data-table-d1) as `ctx.db` with
-[`@sdxc/database-middleware`](/api/database-middleware), so handlers read it and a test
+[`@sdxc/data-table-d1`](/pkg/data-table-d1) as `ctx.db` with
+[`@sdxc/database-middleware`](/pkg/database-middleware), so handlers read it and a test
 replaces it without touching a handler.
 
 ```bash

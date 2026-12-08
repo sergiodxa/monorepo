@@ -17,11 +17,11 @@ seconds, and too fast for a host that is down all afternoon, which meets every w
 once when it recovers. A delay that grows with each failure answers both, and a little jitter
 keeps the retries that failed together from returning together.
 
-[`@sdxc/backoff`](/api/backoff) is one schedule that answers "how long after the Nth failure".
-It plugs into [`@sdxc/jobs`](/api/jobs) through `ctx.retry`, into `retry` from
-[`@sdxc/result`](/api/result), and into any row that stores when to try again. Jitter draws from
-a [`@sdxc/random`](/api/random) stream, so a test can make it exact, and
-[`@sdxc/outbound`](/api/outbound) does the fetching in the examples.
+[`@sdxc/backoff`](/pkg/backoff) is one schedule that answers "how long after the Nth failure".
+It plugs into [`@sdxc/jobs`](/pkg/jobs) through `ctx.retry`, into `retry` from
+[`@sdxc/result`](/pkg/result), and into any row that stores when to try again. Jitter draws from
+a [`@sdxc/random`](/pkg/random) stream, so a test can make it exact, and
+[`@sdxc/outbound`](/pkg/outbound) does the fetching in the examples.
 
 ```bash
 npm add @sdxc/backoff @sdxc/http @sdxc/jobs @sdxc/outbound @sdxc/random @sdxc/result
@@ -72,7 +72,7 @@ export function waitAfter(response: Response, attempt: number): number {
 }
 ```
 
-`parseRetryAfter` from [`@sdxc/http`](/api/http) reads either the seconds or the HTTP-date form
+`parseRetryAfter` from [`@sdxc/http`](/pkg/http) reads either the seconds or the HTTP-date form
 as milliseconds, and answers `null` for a missing or unreadable header, which leaves the schedule
 to decide.
 

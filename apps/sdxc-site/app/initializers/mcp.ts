@@ -60,20 +60,16 @@ mcp.resources.map(
 	lazy(() => import("~/app/mcp/resources/package")),
 );
 mcp.resources.map(
+	resourceset.api,
+	lazy(() => import("~/app/mcp/resources/api")),
+);
+mcp.resources.map(
 	resourceset.guide,
 	lazy(() => import("~/app/mcp/resources/guide")),
 );
 mcp.resources.map(
-	resourceset.utility,
-	lazy(() => import("~/app/mcp/resources/utility")),
-);
-mcp.resources.map(
-	resourceset.component,
-	lazy(() => import("~/app/mcp/resources/component")),
-);
-mcp.resources.map(
-	resourceset.uiExport,
-	lazy(() => import("~/app/mcp/resources/ui-export")),
+	resourceset.item,
+	lazy(() => import("~/app/mcp/resources/item")),
 );
 
 export default mcp;

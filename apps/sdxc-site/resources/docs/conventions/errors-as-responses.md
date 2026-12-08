@@ -12,9 +12,9 @@ outcomes:
     - "What belongs in `detail` and extensions, and what stays in your logs"
 ---
 
-Code below the HTTP boundary answers with a [`Result`](/api/result), so a failure arrives as a
+Code below the HTTP boundary answers with a [`Result`](/pkg/result), so a failure arrives as a
 value carrying its reason. The controller is the one place that value becomes a response: an
-RFC 9457 problem document from [`@sdxc/problem`](/api/problem), with a `type` a client
+RFC 9457 problem document from [`@sdxc/problem`](/pkg/problem), with a `type` a client
 branches on, the status that names the failure, and the members a caller can act on.
 
 ```bash

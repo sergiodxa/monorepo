@@ -15,7 +15,7 @@ outcomes:
 A README badge is an SVG image, and an image loads no web fonts, so its `<text>` is drawn in
 whatever font the viewer's machine picks and clips or gaps in another. Measuring the text with
 the font's own metrics and drawing each glyph as a path gives a badge that looks the same on
-every screen. This guide uses [`@sdxc/font`](/api/font) to size a two-part badge, shorten a long
+every screen. This guide uses [`@sdxc/font`](/pkg/font) to size a two-part badge, shorten a long
 value to fit, and write the text as SVG path data, served from a route.
 
 ```bash
@@ -340,7 +340,7 @@ The subset is a `Result` holding `bytes`, a complete font file, and `glyphId(ori
 a glyph has in it. TrueType outlines come back as a `.ttf` and CFF outlines as an `.otf`; a
 variable font's instance comes back with fixed outlines at its weight. Its character map is empty, so the file you write addresses glyphs by those ids,
 as PDF does. A font whose license forbids subsetting answers a `not-permitted` `FontError`, and
-embeds whole or not at all. [`@sdxc/pdf`](/api/pdf) does all of this for you, as
+embeds whole or not at all. [`@sdxc/pdf`](/pkg/pdf) does all of this for you, as
 [Generate PDF documents](/docs/content-and-feeds/pdf-documents) shows.
 
 ## Test the layout
@@ -407,4 +407,4 @@ covers the conventions every package command line shares.
   drawn onto a canvas, with wrapping and shrinking done for you.
 - [Draw charts as PNG images](/docs/content-and-feeds/png-charts) — labels set in a font on
   a raster image.
-- [`@sdxc/font`](/api/font) — kerning, advances and every metric a font exposes.
+- [`@sdxc/font`](/pkg/font) — kerning, advances and every metric a font exposes.

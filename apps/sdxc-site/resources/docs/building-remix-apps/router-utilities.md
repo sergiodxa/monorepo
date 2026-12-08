@@ -18,11 +18,11 @@ evaluates before it answers, and how you read a header that has more structure t
 word. Each has a package, and each takes a line or two in the composition root from
 [Wire the router](/docs/building-remix-apps/wire-the-router).
 
-[`@sdxc/no-www-middleware`](/api/no-www-middleware) keeps the site on one host,
-[`@sdxc/trailing-slash-middleware`](/api/trailing-slash-middleware) picks one form of every
-path, [`@sdxc/catch-response-middleware`](/api/catch-response-middleware) turns a thrown
-`Response` into the answer, [`@sdxc/lazy-route`](/api/lazy-route) imports a route's module on
-the first request that reaches it, and [`@sdxc/structured-fields`](/api/structured-fields)
+[`@sdxc/no-www-middleware`](/pkg/no-www-middleware) keeps the site on one host,
+[`@sdxc/trailing-slash-middleware`](/pkg/trailing-slash-middleware) picks one form of every
+path, [`@sdxc/catch-response-middleware`](/pkg/catch-response-middleware) turns a thrown
+`Response` into the answer, [`@sdxc/lazy-route`](/pkg/lazy-route) imports a route's module on
+the first request that reaches it, and [`@sdxc/structured-fields`](/pkg/structured-fields)
 parses the RFC 9651 header values that newer HTTP fields use.
 
 ```bash
@@ -247,7 +247,7 @@ export function servedFromCache(response: Response): boolean {
 
 `getField` answers `null` for an absent field and a failure for text that breaks the grammar or
 a value your schema refuses; the RFC has a recipient ignore an invalid field, which is what
-answering `false` does. [`@sdxc/rate-limit`](/api/rate-limit) writes the `RateLimit` field for
+answering `false` does. [`@sdxc/rate-limit`](/pkg/rate-limit) writes the `RateLimit` field for
 you, and `setField` writes any other.
 
 Its test builds a response with the header a CDN writes:

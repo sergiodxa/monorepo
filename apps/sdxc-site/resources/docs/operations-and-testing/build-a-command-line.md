@@ -17,9 +17,9 @@ entry, middleware that publishes what handlers share, and a way to call it from 
 guide builds a small tool for a static site, `site`, that creates posts and publishes them, and
 shows each of those parts.
 
-[`@sdxc/cli`](/api/cli) parses arguments and flags, generates the help, asks on a terminal for
+[`@sdxc/cli`](/pkg/cli) parses arguments and flags, generates the help, asks on a terminal for
 what the command line left out, draws progress for long work, and maps exit codes. Handlers
-answer a `Result` from [`@sdxc/result`](/api/result), and arguments are checked by any Standard
+answer a `Result` from [`@sdxc/result`](/pkg/result), and arguments are checked by any Standard
 Schema; the examples use `remix/data-schema`. It runs on Node and Bun.
 
 ```bash
@@ -271,4 +271,4 @@ question.
   inside your Remix app, with its database, models, jobs and mailer.
 - [Read configuration files](/docs/operations-and-testing/configuration-files) — a config file
   with comments and errors that point at the line.
-- [`@sdxc/cli`](/api/cli) — every flag option, prompt kind and context member.
+- [`@sdxc/cli`](/pkg/cli) — every flag option, prompt kind and context member.

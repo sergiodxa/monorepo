@@ -79,7 +79,7 @@ describe("the sponsors block", () => {
 
 describe("the author's credit under a documentation page", () => {
 	test("links the author, their X account and the sponsors page", async () => {
-		for (let path of ["/docs", "/api", "/api/result"]) {
+		for (let path of ["/docs", "/pkg", "/pkg/result"]) {
 			let body = await (await fetchApp(path)).text();
 			let start = body.indexOf("Written by");
 			let note = body.slice(start, body.indexOf("</footer>", start));
@@ -105,14 +105,13 @@ describe("the footer's author column", () => {
 
 describe("a package's used-by line", () => {
 	test("names applications the showcase also lists", async () => {
-		let body = await (await fetchApp("/api/result")).text();
+		let body = await (await fetchApp("/pkg/result")).text();
 		let titles = listShowcase().map((entry) => entry.title);
 
-		expect(body).toContain("Used by");
+		expect(body).toContain("used by ");
 
-		let tail = body.slice(body.indexOf("Used by"));
-		let listed = tail.slice(0, tail.indexOf("</dd>"));
-		let named = (listed.match(/>([^<>]+)<\/span>/) ?? ["", ""])[1] ?? "";
+		let tail = body.slice(body.indexOf("used by ") + "used by ".length);
+		let named = tail.slice(0, tail.search(/<| · /));
 
 		expect(named).not.toBe("");
 		for (let name of named.split(", ")) expect(titles).toContain(name);

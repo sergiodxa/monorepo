@@ -15,8 +15,8 @@ outcomes:
 This guide adds "sign in with your provider" to a Remix v3 app on Workers: a login route that
 sends the browser to the provider, a callback that verifies the ID token before believing a
 single claim, and a logout that ends the session on both sides.
-[`@sdxc/auth`](/api/auth) runs the protocol and
-[`@sdxc/session-storage-kv`](/api/session-storage-kv) keeps the session in Workers KV.
+[`@sdxc/auth`](/pkg/auth) runs the protocol and
+[`@sdxc/session-storage-kv`](/pkg/session-storage-kv) keeps the session in Workers KV.
 
 ```bash
 npm add @sdxc/auth @sdxc/cache @sdxc/http @sdxc/jwt @sdxc/location @sdxc/result \
@@ -334,4 +334,4 @@ The router reads `SESSIONS` and `CACHE`, so declare both as `createKVNamespace()
 - [Add passkeys](/docs/identity-and-security/passkeys) — a second way in that needs no provider.
 - [Security headers and CSP](/docs/identity-and-security/security-headers) — allow the
   provider in `form-action` before you enforce a policy.
-- [`@sdxc/auth`](/api/auth) — step-up authentication, service clients and bearer tokens.
+- [`@sdxc/auth`](/pkg/auth) — step-up authentication, service clients and bearer tokens.

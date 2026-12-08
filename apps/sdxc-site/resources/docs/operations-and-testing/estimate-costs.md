@@ -18,11 +18,11 @@ the usage they apply to is something your app can count. This guide turns usage 
 an estimated bill, prices a single request so you can see which binding dominates, counts D1
 rows as they are read, and runs a daily job that warns when the month is heading past a budget.
 
-[`@sdxc/cloudflare-pricing`](/api/cloudflare-pricing) holds the Developer Platform list prices,
+[`@sdxc/cloudflare-pricing`](/pkg/cloudflare-pricing) holds the Developer Platform list prices,
 one module per service, with the arithmetic and the rate cards that turn them into cents. It
 has no dependencies and does no work at import time, so it is safe anywhere in a Worker.
-[`@sdxc/data-table-d1`](/api/data-table-d1) reports what each D1 statement read and wrote, and
-[`@sdxc/jobs`](/api/jobs) runs the forecast on a schedule.
+[`@sdxc/data-table-d1`](/pkg/data-table-d1) reports what each D1 statement read and wrote, and
+[`@sdxc/jobs`](/pkg/jobs) runs the forecast on a schedule.
 
 ```bash
 npm add @sdxc/cloudflare-pricing @sdxc/data-table-d1 @sdxc/jobs @sdxc/logger remix

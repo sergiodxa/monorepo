@@ -33,6 +33,7 @@ import {
 
 import type { DemoDocsPage, DemoDocsSite } from "~/resources/views/demo-docs";
 
+import { pkgHref } from "~/app/services/package-sites";
 import DemoTheme from "~/resources/components/demo-theme";
 import { demoDocsHref } from "~/resources/views/demo-docs";
 import { DemoDocsFeedbackFrame } from "~/resources/views/demo-docs/feedback";
@@ -45,7 +46,7 @@ const HEADER_HEIGHT = "calc(3.5rem + 1px)";
 export const SEARCH_PAGE = "search";
 
 /** Where the demo credits the kit it is built with. */
-const KIT_HREF = routes.api.component.href({ component: "docs-layout" });
+const KIT_HREF = pkgHref.item("ui", "components", "docs-layout");
 
 namespace DemoDocsShell {
 	export interface Props {

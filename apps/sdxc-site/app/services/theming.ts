@@ -11,6 +11,9 @@ const documents = import.meta.glob<ThemeReference>("../../resources/generated/th
 	import: "default",
 });
 
+/** The slug the theme contract answers on among `@sdxc/ui`'s guides. */
+export const THEMING_SLUG = "theming";
+
 /** One token, as the contract table lists it. */
 export interface ThemeToken {
 	/** The custom property, written as it is declared and overridden. */

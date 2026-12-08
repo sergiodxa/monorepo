@@ -9,10 +9,10 @@
 import { createTool, ToolError } from "@sdxc/mcp/server";
 
 import toolset from "~/app/mcp/tools";
+import { pkgHref } from "~/app/services/package-sites";
 import { listPackageGroups } from "~/app/services/packages";
 import { recordSiteEvent } from "~/app/services/site-events";
 import { absoluteUrl } from "~/config/constants";
-import routes from "~/routes/web";
 
 /** Lists the groups, or refuses an unknown group by naming the ones that exist. */
 export default createTool(toolset.listPackages, (ctx) => {
@@ -37,7 +37,7 @@ export default createTool(toolset.listPackages, (ctx) => {
 		packages: group.packages.map((entry) => ({
 			name: entry.name,
 			description: entry.description,
-			url: absoluteUrl(routes.api.show.href({ name: entry.directory })),
+			url: absoluteUrl(pkgHref.site(entry.directory)),
 		})),
 	}));
 });

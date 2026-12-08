@@ -17,8 +17,8 @@ confirmation, in the language they posted in, delivered through Cloudflare's ema
 is queued, so a slow provider never delays the page the poster lands on and a failed delivery
 is retried.
 
-[`@sdxc/mail`](/api/mail) provides the registry, the mailers, the layout components and the
-transports, [`@sdxc/i18n`](/api/i18n) the translated copy, and [`@sdxc/jobs`](/api/jobs) the job
+[`@sdxc/mail`](/pkg/mail) provides the registry, the mailers, the layout components and the
+transports, [`@sdxc/i18n`](/pkg/i18n) the translated copy, and [`@sdxc/jobs`](/pkg/jobs) the job
 that delivers queued email.
 
 Each message here goes to one person because of something they did; mail to a list of
@@ -30,7 +30,7 @@ npm add @sdxc/database-middleware @sdxc/http @sdxc/i18n @sdxc/jobs @sdxc/logger 
 	@sdxc/result remix
 ```
 
-[`sdxc make email`](/docs/sdxc/make-email) writes the declaration, the template, its mapping
+[`sdxc make email`](/pkg/kit/guides/make-email) writes the declaration, the template, its mapping
 and a test in one step; this guide writes each piece by hand.
 
 ## Declare the email
@@ -299,7 +299,7 @@ export default createAction(routes.postings.create, async (ctx) => {
 ```
 
 `publishPosting` is your own model function, `SITE_URL` your site's origin, and `ctx.locale`
-the language the [`@sdxc/i18n`](/api/i18n) middleware detected.
+the language the [`@sdxc/i18n`](/pkg/i18n) middleware detected.
 
 A mailer sends a declared email three ways:
 
@@ -413,7 +413,7 @@ test("delivers the queued confirmation to the contact", async () => {
 
 ## Where to go next
 
-- [Make an email](/docs/sdxc/make-email) — declare, write, map and test an email in one
+- [Make an email](/pkg/kit/guides/make-email) — declare, write, map and test an email in one
   command.
 - [Background jobs and cron](/docs/data-and-background-work/jobs-and-cron) — the dispatcher the
   delivery job runs in.

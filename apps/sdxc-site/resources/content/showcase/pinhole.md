@@ -44,15 +44,15 @@ What makes it worth reading is how little of it depends on JavaScript. A story's
 
 A photo network asks a lot of the browser. Stories need timed progress, tap zones and swipes, and they have to feel instant. A reels feed has to play the right video, pause the rest and load the next one before it is needed, without downloading the whole catalogue. Likes and follows have to respond the moment they are tapped. And the feed has to feel like one continuous app as you move between screens.
 
-Pinhole takes all of that on, with one constraint: every screen has its own address, renders on the server, and keeps working when script has not loaded. The media components it needs, [ReelFeed](/api/ui/reel-feed), [StoryViewer](/api/ui/story-viewer) and [StoryRing](/api/ui/story-ring), live in `@sdxc/ui/video`. Pinhole is the app they are proven in.
+Pinhole takes all of that on, with one constraint: every screen has its own address, renders on the server, and keeps working when script has not loaded. The media components it needs, [ReelFeed](/pkg/ui/components/reel-feed), [StoryViewer](/pkg/ui/components/story-viewer) and [StoryRing](/pkg/ui/components/story-ring), live in `@sdxc/ui/video`. Pinhole is the app they are proven in.
 
 ## Stories that step through with links
 
-The home feed opens with the story tray: one avatar per person who posted today, each wrapped in a [StoryRing](/api/ui/story-ring). The ring is a gradient while a person's stories are unseen and a quiet grey once they are seen, and the server draws either state.
+The home feed opens with the story tray: one avatar per person who posted today, each wrapped in a [StoryRing](/pkg/ui/components/story-ring). The ring is a gradient while a person's stories are unseen and a quiet grey once they are seen, and the server draws either state.
 
 ![The story tray, a row of avatars in rings, the unseen ones in a safelight-red gradient and the seen ones grey](/showcase/pinhole/story-tray.webp "Unseen stories get the gradient ring, seen ones the grey, both drawn on the server.")
 
-Tapping an avatar opens the [StoryViewer](/api/ui/story-viewer) at `stories/<handle>/1`. Each person is a group of timed segments, and each segment is a drawn photograph that drifts slowly while it plays, sometimes with a short clip and a sticker over it. Segmented progress bars run along the top on CSS timing. The left and right tap zones are plain links to the previous and next segment's address, so stepping through a story works with script off and every segment can be shared or reloaded.
+Tapping an avatar opens the [StoryViewer](/pkg/ui/components/story-viewer) at `stories/<handle>/1`. Each person is a group of timed segments, and each segment is a drawn photograph that drifts slowly while it plays, sometimes with a short clip and a sticker over it. Segmented progress bars run along the top on CSS timing. The left and right tap zones are plain links to the previous and next segment's address, so stepping through a story works with script off and every segment can be shared or reloaded.
 
 With script, the viewer adds what a phone expects: hold to pause, swipe down to close, and a sideways swipe to the next person. People sit side by side in a horizontal scroll-snap track, so that swipe is native scrolling. The arrow keys step, Escape closes, and Space pauses. Highlights use the same viewer, grouped by highlight.
 
@@ -60,7 +60,7 @@ With script, the viewer adds what a phone expects: hold to pause, swipe down to 
 
 ## A reels feed that loads only what is next
 
-The reels screen is a [ReelFeed](/api/ui/reel-feed): a full-height vertical scroll-snap feed with one reel per screen. The feed sets each video's `preload` from its distance to the reel on screen. The next reel's video preloads in full, the one after loads only its metadata, and the rest load nothing. Reels off screen pause. The address follows the active reel through `replaceState`, and the next reel's page is prefetched into the `main` frame, so a link to it renders without waiting.
+The reels screen is a [ReelFeed](/pkg/ui/components/reel-feed): a full-height vertical scroll-snap feed with one reel per screen. The feed sets each video's `preload` from its distance to the reel on screen. The next reel's video preloads in full, the one after loads only its metadata, and the rest load nothing. Reels off screen pause. The address follows the active reel through `replaceState`, and the next reel's page is prefetched into the `main` frame, so a link to it renders without waiting.
 
 ![One reel at full height, a drawn moving scene with the author and caption at its foot and like, comment and share buttons in a column](/showcase/pinhole/reel.webp "Each reel is its own address, with the actions in one column at the edge.")
 
@@ -80,11 +80,11 @@ Each `ReelFeed.Item` gets its own `href`, an `offset` from the current reel, the
 
 ## Carousels, grids and a double tap
 
-A post's photos are a [Carousel](/api/ui/carousel) on a native snap track, with previous and next arrows, `Carousel.Dots` and a `Carousel.Count` that reads `1 / 3`. `CarouselSync` keeps the dots and count in step with the scroll. On a wide post page the photos fit the card, so the count stays visible for tall 4:5 posts.
+A post's photos are a [Carousel](/pkg/ui/components/carousel) on a native snap track, with previous and next arrows, `Carousel.Dots` and a `Carousel.Count` that reads `1 / 3`. `CarouselSync` keeps the dots and count in step with the scroll. On a wide post page the photos fit the card, so the count stays visible for tall 4:5 posts.
 
 ![A post's photo carousel of glazed bowls, with previous and next arrows, dots and a one-of-three count](/showcase/pinhole/carousel.webp "The carousel is a native snap track, with arrows, dots and a count kept in step by CarouselSync.")
 
-Profiles, Explore and Saved lay their tiles out in a [MediaGrid](/api/ui/media-grid), where every tile is a link named after its post. A profile adds a highlights row, each cover a [StoryRing](/api/ui/story-ring) that opens the story viewer at that highlight, and tabs for posts, reels, saved and tagged that are links with `?tab=`.
+Profiles, Explore and Saved lay their tiles out in a [MediaGrid](/pkg/ui/components/media-grid), where every tile is a link named after its post. A profile adds a highlights row, each cover a [StoryRing](/pkg/ui/components/story-ring) that opens the story viewer at that highlight, and tabs for posts, reels, saved and tagged that are links with `?tab=`.
 
 ![A profile's highlights row, round covers each labelled with a highlight's name](/showcase/pinhole/highlights.webp "Each highlight opens the same story viewer, at its own address.")
 
@@ -92,7 +92,7 @@ The one interaction Pinhole writes itself is double tap to like. It is a small i
 
 ## Likes that answer at once and stay yours
 
-Like, save, follow and liking a comment are each an [OptimisticToggle](/api/ui/optimistic-toggle) around a real form. The button flips the moment it is pressed, and the form posts in the background. Every toggle is written to a cookie of its own, keyed by the post, reel, person or comment. Two quick taps on different posts therefore never overwrite each other. Comments a visitor writes, up to 300 characters, go into one more cookie.
+Like, save, follow and liking a comment are each an [OptimisticToggle](/pkg/ui/components/optimistic-toggle) around a real form. The button flips the moment it is pressed, and the form posts in the background. Every toggle is written to a cookie of its own, keyed by the post, reel, person or comment. Two quick taps on different posts therefore never overwrite each other. Comments a visitor writes, up to 300 characters, go into one more cookie.
 
 The server reads those cookies to draw every count and button. A request that carries any of them is marked personal, so it renders fresh and never comes from, or goes into, the edge cache that serves everyone else. The More menu resets everything with one post and a toast.
 
@@ -100,7 +100,7 @@ The server reads those cookies to draw every count and button. A request that ca
 
 The shell mounts the content area once as the `main` frame. Moving between screens and posting a form replace only that region, so the rail, the tab bar and any playing media around them stay put, and each screen still answers its own address in full. A thin loading bar shows while a screen swaps.
 
-Desktops get a left rail whose labels appear at 80rem and wider, and icons alone below that. Phones get a top bar and a [TabBar](/api/ui/tab-bar). Explore reads `?q=` and `?topic=`, so a search for bread, a person's name, a topic chip and an empty result are each a screen with its own address.
+Desktops get a left rail whose labels appear at 80rem and wider, and icons alone below that. Phones get a top bar and a [TabBar](/pkg/ui/components/tab-bar). Explore reads `?q=` and `?topic=`, so a search for bread, a person's name, a topic chip and an empty result are each a screen with its own address.
 
 ![Explore's topic chips with Ceramics selected](/showcase/pinhole/topics.webp "Topics are links that set ?topic=, so every filtered grid is an address.")
 

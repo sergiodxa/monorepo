@@ -14,7 +14,7 @@ outcomes:
 
 Everything a request carries is a string until something says otherwise: form fields, the
 query string, the segments the router matched. This guide validates each of them with
-`remix/data-schema` schemas, runs them through [`@sdxc/validate`](/api/validate) so a refusal
+`remix/data-schema` schemas, runs them through [`@sdxc/validate`](/pkg/validate) so a refusal
 comes back as a `Result` value, and answers every failure with the response that fits the
 caller: the same page with its errors for a browser form, a 404 for a URL that names nothing,
 and a problem document for an API client.
@@ -111,7 +111,7 @@ shows the new team instead of submitting the form again.
 
 ## Render the issues
 
-`ValidationError.issues` already has the shape [`@sdxc/ui`](/api/ui)'s `Form` takes: each
+`ValidationError.issues` already has the shape [`@sdxc/ui`](/pkg/ui)'s `Form` takes: each
 field finds its messages by `name` and marks itself `aria-invalid`, with no client JavaScript.
 
 ```tsx {% title="resources/views/new-team.tsx" %}
@@ -204,7 +204,7 @@ with `s.defaulted` filling a value the link left out;
 ## Answer an API client
 
 A JSON endpoint validates the `Request` itself, and `validate` reads the body by its
-`Content-Type`. [`@sdxc/problem`](/api/problem) writes the failure as an RFC 9457 problem
+`Content-Type`. [`@sdxc/problem`](/pkg/problem) writes the failure as an RFC 9457 problem
 document with one entry per invalid field.
 
 ```typescript {% title="app/http/controllers/api/teams.ts" %}

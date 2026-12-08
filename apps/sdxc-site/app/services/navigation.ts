@@ -1,78 +1,87 @@
 /**
- * The sidebars the documentation reads in: the guides under `/docs`, the package
- * reference under `/api`, and one each for the two catalogues.
+ * The sidebars the documentation reads in: the cross-package guides under `/docs`, every
+ * package under `/pkg`, and each package's own site under `/pkg/<name>`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
 import type { CatalogueEntry, ComponentModule } from "~/app/services/components";
+import type { GuideEntry, GuideSection } from "~/app/services/docs";
 import type { NavEntry, NavGroup, NavSection, NavTree } from "~/app/services/navigation-tree";
+import type { PackageKind, PackageSite } from "~/app/services/package-sites";
+import type { UiSubpath } from "~/app/services/ui-subpaths";
 
 import { listComponentListings, listComponents } from "~/app/services/components";
-import { listGuides } from "~/app/services/docs";
+import { guideHref, listGuides } from "~/app/services/docs";
+import { listGeneratedGuides } from "~/app/services/generated-guides";
 import { toHeadline } from "~/app/services/headline";
+import { catalogueKinds, KIND_TITLES, pkgHref } from "~/app/services/package-sites";
 import { listPackageGroups } from "~/app/services/packages";
 import { listUiExports } from "~/app/services/ui-exports";
-import { UI_SUBPATH_TITLES, UI_SUBPATHS } from "~/app/services/ui-subpaths";
+import { isUiSubpath, UI_SUBPATH_TITLES, UI_SUBPATHS } from "~/app/services/ui-subpaths";
 import { listUtilityFamilies } from "~/app/services/utilities";
-import { foundationsFor } from "~/resources/content/foundations";
 import routes from "~/routes/web";
 
 /** The section the changelog is read under, which the guides beside it already declare. */
 const RELEASES_SECTION = "Releases";
 
 /**
- * The packages whose reference is a catalogue of hundreds of pages. Each draws its own
- * sidebar under `/api/<name>`, so the package sidebar leaves them out.
- */
-export const CATALOGUE_PACKAGES = new Set(["u", "ui"]);
-
-/**
- * The guides, under the sections their frontmatter files them in. Every builder here
- * reads per call, because work in the worker's global scope fails upload validation.
+ * The cross-package guides under `/docs`, under the sections their frontmatter files them in.
+ * Every builder here reads per call, because work in the worker's global scope fails upload
+ * validation.
  */
 export async function buildGuidesNav(): Promise<NavTree> {
-	let sections = await listGuides();
+	let sections = await listGuides(null);
 
 	return {
 		label: "Documentation",
 		href: routes.docs.index.href(),
 		sections: sections.map((section) => {
-			let entries = section.guides.map((guide) => ({
-				title: guide.frontmatter.title,
-				href: routes.docs.show.href({ slug: guide.slug }),
-			}));
-
+			let navSection = guideNavSection(section);
 			if (section.title === RELEASES_SECTION) {
-				entries.push({ title: "Changelog", href: routes.docs.changelog.href() });
+				navSection.entries.push({ title: "Changelog", href: routes.docs.changelog.href() });
 			}
-
-			return { title: section.title, entries, groups: [] };
+			return navSection;
 		}),
 	};
 }
 
-/** Every package but the two catalogues, under the group the taxonomy files it in. */
+/** One guide section as the sidebar draws it: its own guides, then each group to fold. */
+function guideNavSection(section: GuideSection): NavSection {
+	let toEntry = (guide: GuideEntry): NavEntry => ({
+		title: guide.frontmatter.title,
+		href: guideHref(guide),
+	});
+
+	return {
+		title: section.title,
+		entries: section.guides.map(toEntry),
+		groups: section.groups.map((group) => ({
+			title: group.title,
+			entries: group.guides.map(toEntry),
+		})),
+	};
+}
+
+/** Every package under the group the taxonomy files it in, each linking to its own site. */
 export async function buildPackagesNav(): Promise<NavTree> {
 	let groups = listPackageGroups().map((group) => ({
 		title: group.title,
-		entries: group.packages
-			.filter((entry) => !CATALOGUE_PACKAGES.has(entry.directory))
-			.map((entry) => ({
-				title: entry.name,
-				href: routes.api.show.href({ name: entry.directory }),
-			})),
+		entries: group.packages.map((entry) => ({
+			title: entry.name,
+			href: pkgHref.site(entry.directory),
+		})),
 		groups: [],
 	}));
 
 	return {
-		label: "API",
-		href: routes.api.index.href(),
+		label: "Packages",
+		href: pkgHref.index(),
 		sections: [
 			{
 				title: "Packages",
-				entries: [{ title: "Every package", href: routes.api.index.href() }],
+				entries: [{ title: "Every package", href: pkgHref.index() }],
 				groups: [],
 			},
 			...groups.filter((group) => group.entries.length > 0),
@@ -80,53 +89,75 @@ export async function buildPackagesNav(): Promise<NavTree> {
 	};
 }
 
-/** The `@sdxc/u` catalogue, each utility under the subpath it is imported from. */
-export async function buildUtilitiesNav(): Promise<NavTree> {
-	return {
-		label: "@sdxc/u",
-		href: routes.api.show.href({ name: "u" }),
-		sections: [
-			{
-				title: "@sdxc/u",
-				entries: [{ title: "Overview", href: routes.api.show.href({ name: "u" }) }],
-				groups: [],
-			},
-			{ title: "Utilities", entries: [], groups: await listUtilityGroups() },
-		],
-	};
-}
-
 /**
- * The `@sdxc/ui` catalogue: the theme contract ahead of the components that read it,
- * then each subpath the components are built from, under the name it is imported by.
+ * One package's site, in the order a reader takes it: the entry page and the guides list,
+ * the package's own guides by section and group, each catalogue kind, then the API.
  */
-export async function buildComponentsNav(): Promise<NavTree> {
+export async function buildPackageSiteNav(site: PackageSite): Promise<NavTree> {
+	let { name } = site;
+	let guideSections = (await listGuides(name)).map(guideNavSection);
+	let generated = listGeneratedGuides(name);
+
+	if (generated.length > 0) {
+		guideSections.unshift({
+			title: KIND_TITLES.guides,
+			entries: generated.map((guide) => ({
+				title: guide.title,
+				href: pkgHref.item(name, "guides", guide.slug),
+			})),
+			groups: [],
+		});
+	}
+
+	let catalogue: NavSection[] = [];
+	for (let kind of catalogueKinds(site)) catalogue.push(...(await kindNavSections(name, kind)));
+
 	return {
-		label: "@sdxc/ui",
-		href: routes.api.show.href({ name: "ui" }),
+		label: site.entry.name,
+		href: pkgHref.site(name),
 		sections: [
 			{
-				title: "@sdxc/ui",
+				title: site.entry.name,
 				entries: [
-					{ title: "Overview", href: routes.api.show.href({ name: "ui" }) },
-					{ title: "Theming", href: routes.api.component.href({ component: "theming" }) },
+					{ title: "Overview", href: pkgHref.site(name) },
+					{ title: KIND_TITLES.guides, href: pkgHref.list(name, "guides") },
 				],
 				groups: [],
 			},
-			...(await listComponentGroups()),
-			...(await listUiExportGroups()).map((group) => ({ ...group, groups: [] })),
+			...guideSections,
+			...catalogue,
+			{ title: "Reference", entries: [{ title: "API", href: pkgHref.api(name) }], groups: [] },
 		],
 	};
 }
 
 /**
- * The sidebar a package's page draws: a catalogue's own, or the package sidebar for
- * every other package, including a name that matches none.
+ * The sidebar sections of one catalogue kind, each opening on the kind's list page: the
+ * utilities by family, the components by namespace, each `@sdxc/ui` subpath's exports, and
+ * the icon gallery.
  */
-export async function buildPackageNav(name: string): Promise<NavTree> {
-	if (name === "u") return await buildUtilitiesNav();
-	if (name === "ui") return await buildComponentsNav();
-	return await buildPackagesNav();
+async function kindNavSections(name: string, kind: PackageKind): Promise<NavSection[]> {
+	let list = { title: `All ${KIND_TITLES[kind].toLowerCase()}`, href: pkgHref.list(name, kind) };
+
+	if (kind === "utilities") {
+		return [{ title: KIND_TITLES.utilities, entries: [list], groups: await listUtilityGroups() }];
+	}
+	if (kind === "components") {
+		let [first, ...rest] = await listComponentGroups();
+		if (!first) return [];
+		return [{ ...first, entries: [list, ...first.entries] }, ...rest];
+	}
+	if (kind === "gallery") {
+		return [{ title: "Icons", entries: [{ title: "Gallery", href: list.href }], groups: [] }];
+	}
+	if (isUiSubpath(kind)) {
+		let entries = (await listUiExports(kind)).map((entry) => ({
+			title: entry.name,
+			href: pkgHref.item(name, kind, entry.slug),
+		}));
+		return [{ title: UI_SUBPATH_TITLES[kind], entries: [list, ...entries], groups: [] }];
+	}
+	return [];
 }
 
 /** Each utility family as one collapsible group, named after the subpath it is imported from. */
@@ -137,7 +168,7 @@ export async function listUtilityGroups(): Promise<NavGroup[]> {
 		title: family.name,
 		entries: family.utilities.map((utility) => ({
 			title: utility.name,
-			href: routes.api.utility.href({ utility: utility.name }),
+			href: pkgHref.item("u", "utilities", utility.name),
 		})),
 	}));
 }
@@ -164,25 +195,15 @@ const COMPONENT_GROUPS: Array<{ module: ComponentModule; title: string }> = [
 
 /**
  * One section per `@sdxc/ui` namespace, the general components first, so a reader
- * assembling a landing, a docs site or a dashboard finds that kit in one list. Each opens
- * on its Foundations page, the intro a reader meets before any one component.
+ * assembling a landing, a docs site or a dashboard finds that kit in one list.
  */
 export async function listComponentGroups(): Promise<NavSection[]> {
 	let components = await listComponents();
-	return COMPONENT_GROUPS.map(({ module, title }) => {
-		let foundations = foundationsFor(module);
-		return {
-			title,
-			entries: [
-				{
-					title: "Foundations",
-					href: routes.api.component.href({ component: foundations.slug }),
-				},
-				...components.filter((entry) => entry.module === module).map(componentNavEntry),
-			],
-			groups: [],
-		};
-	});
+	return COMPONENT_GROUPS.map(({ module, title }) => ({
+		title,
+		entries: components.filter((entry) => entry.module === module).map(componentNavEntry),
+		groups: [],
+	}));
 }
 
 /** The title the tree gives a folder of components, which its pages are filed under. */
@@ -192,7 +213,7 @@ export function componentGroupTitle(module: ComponentModule): string {
 
 /** A component's link in the tree, titled with the name it is imported by. */
 function componentNavEntry(entry: CatalogueEntry): NavEntry {
-	return { title: entry.name, href: routes.api.component.href({ component: entry.slug }) };
+	return { title: entry.name, href: pkgHref.item("ui", "components", entry.slug) };
 }
 
 /**
@@ -204,19 +225,21 @@ export async function listComponentEntries(): Promise<NavEntry[]> {
 
 	return components.map((entry) => ({
 		title: entry.name,
-		href: routes.api.component.href({ component: entry.slug }),
+		href: pkgHref.item("ui", "components", entry.slug),
 		description: entry.summary ? toHeadline(entry.summary) : undefined,
 	}));
 }
 
 /** Each `@sdxc/ui` subpath beside the components as one group, in the order they are taught. */
-export async function listUiExportGroups(): Promise<NavGroup[]> {
+export async function listUiExportGroups(
+	subpaths: readonly UiSubpath[] = UI_SUBPATHS,
+): Promise<NavGroup[]> {
 	return await Promise.all(
-		UI_SUBPATHS.map(async (subpath) => ({
+		subpaths.map(async (subpath) => ({
 			title: UI_SUBPATH_TITLES[subpath],
 			entries: (await listUiExports(subpath)).map((entry) => ({
 				title: entry.name,
-				href: routes.api.uiExport.href({ subpath, slug: entry.slug }),
+				href: pkgHref.item("ui", subpath, entry.slug),
 			})),
 		})),
 	);

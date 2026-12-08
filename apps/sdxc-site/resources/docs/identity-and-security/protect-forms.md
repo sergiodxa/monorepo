@@ -17,10 +17,10 @@ and every check costs something — a network call, a moment of a person's atten
 guide stacks cheap checks in front of expensive ones on a sign-up form. Each layer refuses what
 it can, and what reaches your handler has already survived the rest.
 
-[`@sdxc/honeypot`](/api/honeypot) traps form-filling bots, [`@sdxc/rate-limit`](/api/rate-limit)
-keyed by [`@sdxc/get-client-ip`](/api/get-client-ip) caps each address, [`@sdxc/captcha`](/api/captcha)
-asks for a challenge, [`@sdxc/spam`](/api/spam) scores what was written, and inside the handler
-[`@sdxc/email-address`](/api/email-address) and [`@sdxc/password-policy`](/api/password-policy)
+[`@sdxc/honeypot`](/pkg/honeypot) traps form-filling bots, [`@sdxc/rate-limit`](/pkg/rate-limit)
+keyed by [`@sdxc/get-client-ip`](/pkg/get-client-ip) caps each address, [`@sdxc/captcha`](/pkg/captcha)
+asks for a challenge, [`@sdxc/spam`](/pkg/spam) scores what was written, and inside the handler
+[`@sdxc/email-address`](/pkg/email-address) and [`@sdxc/password-policy`](/pkg/password-policy)
 judge the address and password.
 
 ```bash
@@ -285,7 +285,7 @@ existing account.
 
 With the address known, the handler checks the password against NIST's rules: at least 15
 characters, not a common password, not built from the email, not in a breach.
-[`@sdxc/validate`](/api/validate) reads the parsed form into `SIGN_UP` first.
+[`@sdxc/validate`](/pkg/validate) reads the parsed form into `SIGN_UP` first.
 
 ```typescript {% title="app/http/controllers/sign-up/action.ts" %}
 import { checkPassword } from "@sdxc/password-policy";
@@ -335,7 +335,7 @@ The breach lookup sends Have I Been Pwned only the first five characters of the 
 SHA-1, and it runs after every local rule has passed, so `breach-check-unavailable` fails open
 on an otherwise acceptable password. `passwordMessage` and `createAccount` are your own: the
 first turns an issue into copy, and the second hashes the password with `password.hash` from
-[`@sdxc/crypto`](/api/crypto) and holds the account for review on an unsure spam verdict.
+[`@sdxc/crypto`](/pkg/crypto) and holds the account for review on an unsure spam verdict.
 
 > [!NOTE]
 > The root import of `@sdxc/password-policy` bundles the common-password list, about 220 KB
@@ -415,5 +415,5 @@ line shares.
   challenge's script and frame before enforcing a policy.
 - [Accept Privacy Pass tokens instead of a CAPTCHA](/docs/identity-and-security/privacy-pass) —
   a challenge with no widget for clients that hold tokens.
-- [`@sdxc/spam`](/api/spam) — reputation providers, a trainable classifier and a Workers AI
+- [`@sdxc/spam`](/pkg/spam) — reputation providers, a trainable classifier and a Workers AI
   second opinion.

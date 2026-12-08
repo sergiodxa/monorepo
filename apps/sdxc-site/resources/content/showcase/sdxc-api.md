@@ -39,7 +39,7 @@ shots:
 
 sdxc-api runs `@sdxc/*` package capabilities as micro-APIs at [api.sdxc.dev](https://api.sdxc.dev). Each `POST /v1/<id>` runs one operation, such as encoding a QR code, highlighting source, parsing a zone file, diffing JSON or building a PDF or EPUB, and the same operations are tools on an MCP server at `/mcp`. A priced call is paid per request in USDC through the x402 protocol, with a wallet as the only credential.
 
-It is the collection as a paid HTTP and MCP surface. People keep installing the packages from npm and reading their docs on sdxc.dev for free; an agent that wants hosted execution pays a fraction of a cent per call. The landing page, the JSON catalog at `/v1` and the health report stay free. Read it for x402 with [@sdxc/x402](/api/x402), for one catalog driving both HTTP and MCP, and for a Worker small enough to read in one sitting, with all of its state in the request.
+It is the collection as a paid HTTP and MCP surface. People keep installing the packages from npm and reading their docs on sdxc.dev for free; an agent that wants hosted execution pays a fraction of a cent per call. The landing page, the JSON catalog at `/v1` and the health report stay free. Read it for x402 with [@sdxc/x402](/pkg/x402), for one catalog driving both HTTP and MCP, and for a Worker small enough to read in one sitting, with all of its state in the request.
 
 ## The brief
 
@@ -53,7 +53,7 @@ sdxc-api takes all of that on in a Worker with no database. The catalog is a con
 
 ![The operations table](/showcase/sdxc-api/catalog.webp "Each operation names the package behind it and its price, from one config file.")
 
-Ten operations sell today, from `semver.satisfies` at $0.0005 to `pdf.build` and `epub.build` at $0.005. They run [@sdxc/qr](/api/qr), [@sdxc/highlight](/api/highlight), [@sdxc/markdown](/api/markdown), [@sdxc/semver](/api/semver), [@sdxc/zone-file](/api/zone-file), [@sdxc/json-patch](/api/json-patch), [@sdxc/pdf](/api/pdf), [@sdxc/epub](/api/epub) and [@sdxc/feed](/api/feed). `pdf.build` takes a client-supplied TrueType font up to 500 KiB, and `feed.normalize` reads source text or a URL with a 1 MiB cap on the outbound body.
+Ten operations sell today, from `semver.satisfies` at $0.0005 to `pdf.build` and `epub.build` at $0.005. They run [@sdxc/qr](/pkg/qr), [@sdxc/highlight](/pkg/highlight), [@sdxc/markdown](/pkg/markdown), [@sdxc/semver](/pkg/semver), [@sdxc/zone-file](/pkg/zone-file), [@sdxc/json-patch](/pkg/json-patch), [@sdxc/pdf](/pkg/pdf), [@sdxc/epub](/pkg/epub) and [@sdxc/feed](/pkg/feed). `pdf.build` takes a client-supplied TrueType font up to 500 KiB, and `feed.normalize` reads source text or a URL with a 1 MiB cap on the outbound body.
 
 `app/services/run.ts` dispatches an id to its package with one `switch`, and both the HTTP controller and the MCP tools call it, so the two surfaces cannot drift. A new operation is one catalog row and one runner.
 
@@ -85,11 +85,11 @@ The landing shows that exchange as plain HTTP: a curl call against `semver.satis
 
 Each operation also carries a Bazaar discovery extension built by `app/services/bazaar.ts` from the catalog's example input and output, so facilitators that index Bazaar can list the resource once a payment settles.
 
-Priced routes are rate-limited to 60 requests a minute through [@sdxc/rate-limit](/api/rate-limit), keyed by payer when a payment signature is present and by connecting address otherwise.
+Priced routes are rate-limited to 60 requests a minute through [@sdxc/rate-limit](/pkg/rate-limit), keyed by payer when a payment signature is present and by connecting address otherwise.
 
 ## Agents over MCP
 
-`/mcp` is a Streamable HTTP endpoint through [@sdxc/mcp](/api/mcp), with every catalog operation as a tool of the same name. Only `tools/call` is priced, so an agent can list tools and read their schemas for free. Agents that speak an older MCP revision connect through `mcp-bridge` from `@sdxc/mcp`, and the landing gives the shell command and the client configuration for npx and bunx.
+`/mcp` is a Streamable HTTP endpoint through [@sdxc/mcp](/pkg/mcp), with every catalog operation as a tool of the same name. Only `tools/call` is priced, so an agent can list tools and read their schemas for free. Agents that speak an older MCP revision connect through `mcp-bridge` from `@sdxc/mcp`, and the landing gives the shell command and the client configuration for npx and bunx.
 
 ![The Connect over MCP section](/showcase/sdxc-api/mcp.webp "The endpoint, the bridge command and ready-to-paste client configuration.")
 
@@ -99,9 +99,9 @@ Priced routes are rate-limited to 60 requests a minute through [@sdxc/rate-limit
 
 ## A landing for people and agents
 
-The landing is server-rendered with SEO tags through [@sdxc/seo](/api/seo): a canonical URL, Open Graph and Twitter cards and schema.org JSON-LD for the publisher, the site, the page and the API. Its markup is an `h-entry` with the publisher's `h-card` and one `h-cite` per operation through [@sdxc/microformats](/api/microformats), and a request with `Accept: text/markdown` gets the page as Markdown.
+The landing is server-rendered with SEO tags through [@sdxc/seo](/pkg/seo): a canonical URL, Open Graph and Twitter cards and schema.org JSON-LD for the publisher, the site, the page and the API. Its markup is an `h-entry` with the publisher's `h-card` and one `h-cite` per operation through [@sdxc/microformats](/pkg/microformats), and a request with `Accept: text/markdown` gets the page as Markdown.
 
-The Open Graph card is drawn on the Worker with [@sdxc/raster](/api/raster) in the page's own paper, teal and code-chip colours. `app/http/caching.ts` stores the PNG in the colo's Workers Cache after the first draw, so later shares of the same revision are served from that copy, and bumping `?v=` draws a new one.
+The Open Graph card is drawn on the Worker with [@sdxc/raster](/pkg/raster) in the page's own paper, teal and code-chip colours. `app/http/caching.ts` stores the PNG in the colo's Workers Cache after the first draw, so later shares of the same revision are served from that copy, and bumping `?v=` draws a new one.
 
 ![The Open Graph card](/showcase/sdxc-api/og.webp "The share card, drawn on the Worker and kept in the edge cache after the first request.")
 

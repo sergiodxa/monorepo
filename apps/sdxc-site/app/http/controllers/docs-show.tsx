@@ -1,5 +1,6 @@
 /**
- * `GET /docs/*slug` — one guide. The frontmatter supplies the heading, the summary
+ * `GET /docs/*slug` — one cross-package guide, and the page every package site's own guides
+ * render through too. The frontmatter supplies the heading, the summary
  * and the page's own meta description, so a guide carries its own chrome and the
  * sentence a search result shows is the sentence its author wrote.
  *
@@ -21,13 +22,25 @@ import { DocsPageHeader } from "@sdxc/ui/docs";
 import * as s from "remix/data-schema";
 import { createAction } from "remix/router";
 
+import type { AppContext } from "~/app/initializers/router";
+import type { GuideSite } from "~/app/services/docs";
+import type { NavTree } from "~/app/services/navigation";
+
 import { withBundleCache } from "~/app/http/caching";
 import notFound from "~/app/http/controllers/docs-not-found";
 import { articleSchema, seo, trailSchema } from "~/app/initializers/seo";
 import { adsDayTag } from "~/app/services/ads";
 import { prepareArticle, tableOfContents } from "~/app/services/article";
-import { MARKDOWN_OPTIONS, movedGuide, readGuide } from "~/app/services/docs";
+import {
+	guideHref,
+	guideMarkdownHref,
+	guideSourceUrl,
+	MARKDOWN_OPTIONS,
+	readGuide,
+} from "~/app/services/docs";
+import { movedGuide } from "~/app/services/legacy-urls";
 import { buildGuidesNav } from "~/app/services/navigation";
+import { pkgHref } from "~/app/services/package-sites";
 import { AUTHOR_NAME, AUTHOR_URL, absoluteUrl } from "~/config/constants";
 import { isFeedbackSent } from "~/resources/components/docs-feedback-block";
 import { EntrySummary, EntryTitle } from "~/resources/components/entry";
@@ -38,21 +51,32 @@ import DocsLayout from "~/resources/layouts/docs";
 import DocumentLayout from "~/resources/layouts/document";
 import routes from "~/routes/web";
 
-/** Where a guide's own file is read on GitHub, which is what its `Open` menu points at. */
-const GUIDE_SOURCE_BASE =
-	"https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/docs/";
-
 export default createAction(routes.docs.show, async (ctx) => {
 	let { slug } = s.parse(s.object({ slug: s.string() }), ctx.params);
 	let moved = movedGuide(slug);
 	if (moved !== null) {
-		return redirect(routes.docs.show.href({ slug: moved }), {
-			status: redirect.Status.Permanent,
-		});
+		return redirect(`${guideHref(moved)}${ctx.url.search}`, { status: redirect.Status.Permanent });
 	}
-	let tree = await buildGuidesNav();
+	return await guidePage(ctx, null, slug, await buildGuidesNav());
+});
 
-	let source = await readGuide(slug);
+/** One step of a guide page's trail; only a step with an `href` is somewhere to go. */
+interface Crumb {
+	label: string;
+	href?: string;
+}
+
+/**
+ * Renders one guide inside its site: a cross-package guide under `/docs`, or a package's own
+ * guide under `/pkg/<name>/guides`, framed by that site's sidebar and trail.
+ *
+ * @param site - `null` for a guide under `/docs`, or the package directory whose site holds it.
+ * @param slug - The guide's path under its site.
+ * @param tree - The sidebar of the site the guide is read in.
+ * @returns The page, or the not-found page when no guide answers to the slug.
+ */
+export async function guidePage(ctx: AppContext, site: GuideSite, slug: string, tree: NavTree) {
+	let source = await readGuide(site, slug);
 	if (source === null) return notFound(ctx, tree);
 
 	let parsed = Markdown.parse(source, MARKDOWN_OPTIONS);
@@ -70,15 +94,27 @@ export default createAction(routes.docs.show, async (ctx) => {
 	let { frontmatter } = parsed.data;
 	let document = prepared.data;
 	let anchors = tableOfContents(document);
-	let markdownHref = routes.markdown.docs.href({ slug });
-	let activePath = routes.docs.show.href({ slug });
+	let guide = { site, slug };
+	let markdownHref = guideMarkdownHref(guide);
+	let activePath = guideHref(guide);
 	let canonical = seo.canonical(ctx.url);
 	let updatedAt = new Date(frontmatter.lastUpdated);
 	let dated = !Number.isNaN(updatedAt.getTime());
 
-	/** `docs / <section> / <title>`: only the root is somewhere a reader can go. */
-	let breadcrumbs = [
-		{ label: "Documentation", href: routes.docs.index.href() },
+	/**
+	 * `Documentation / <section> / <title>`, or `Packages / <package> / Guides / <section> /
+	 * <title>` inside a package site.
+	 */
+	let trail: Crumb[] =
+		site === null
+			? [{ label: "Documentation", href: routes.docs.index.href() }]
+			: [
+					{ label: "Packages", href: pkgHref.index() },
+					{ label: `@sdxc/${site}`, href: pkgHref.site(site) },
+					{ label: "Guides", href: pkgHref.list(site, "guides") },
+				];
+	let breadcrumbs: Crumb[] = [
+		...trail,
 		{ label: frontmatter.section.title },
 		{ label: frontmatter.title },
 	];
@@ -99,10 +135,10 @@ export default createAction(routes.docs.show, async (ctx) => {
 					updated: frontmatter.lastUpdated,
 					section: frontmatter.section.title,
 				}),
-				trailSchema([{ name: "Documentation", url: routes.docs.index.href() }], {
-					name: frontmatter.title,
-					url: canonical,
-				}),
+				trailSchema(
+					trail.flatMap((crumb) => (crumb.href ? [{ name: crumb.label, url: crumb.href }] : [])),
+					{ name: frontmatter.title, url: canonical },
+				),
 			]}
 			siteFooter={false}
 		>
@@ -156,7 +192,7 @@ export default createAction(routes.docs.show, async (ctx) => {
 								<PageActions
 									markdownHref={markdownHref}
 									markdownUrl={absoluteUrl(markdownHref)}
-									sourceUrl={`${GUIDE_SOURCE_BASE}${slug}.md`}
+									sourceUrl={guideSourceUrl(guide)}
 								/>
 							</DocsPageHeader.Meta>
 						</DocsPageHeader>
@@ -175,7 +211,7 @@ export default createAction(routes.docs.show, async (ctx) => {
 	);
 
 	return await withBundleCache(ctx.request, response, adsDayTag());
-});
+}
 
 /**
  * A guide's `lastUpdated` as a reader says it ("Oct 12, 2026"), read in UTC so the day

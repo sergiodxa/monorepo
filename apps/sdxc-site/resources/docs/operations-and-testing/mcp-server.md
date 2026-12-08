@@ -17,10 +17,10 @@ and cite it, without scraping HTML. This guide adds an MCP endpoint to a Remix v
 Workers: a tool that searches open job postings, a resource that reads one in full, a cache
 in front of the search, and a route that serves it all.
 
-[`@sdxc/mcp`](/api/mcp) implements the stateless Streamable HTTP revision of MCP, where a call
+[`@sdxc/mcp`](/pkg/mcp) implements the stateless Streamable HTTP revision of MCP, where a call
 is one `POST` answered by one response. That makes the server an ordinary route: tools and
 resources are declared like routes, answered like actions, and run behind the same middleware
-as every page. [`@sdxc/cache`](/api/cache) keeps repeated searches off the database.
+as every page. [`@sdxc/cache`](/pkg/cache) keeps repeated searches off the database.
 
 ```bash
 npm add @sdxc/cache @sdxc/json-schema @sdxc/mcp @sdxc/result remix
@@ -30,7 +30,7 @@ npm add -D @sdxc/cloudflare-mocks
 ## Declare the tools
 
 A tool declaration is a route table for a model: the name a client calls, the description
-the model chooses it by, and the [`@sdxc/json-schema`](/api/json-schema) schema its arguments
+the model chooses it by, and the [`@sdxc/json-schema`](/pkg/json-schema) schema its arguments
 satisfy, which `tools/list` publishes as JSON Schema. Keep declarations in the folder's
 `index.ts`, apart from the files that answer them.
 

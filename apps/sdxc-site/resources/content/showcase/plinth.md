@@ -39,7 +39,7 @@ shots:
     alt: The Plinth home on a phone, the headline and featured block stacked above the type filter and two-line index rows.
 ---
 
-Plinth is an invented personal blog by Teodora Vass, a design-systems engineer in Rotterdam who writes about CSS, typography and design tokens. Neither she nor the blog exists. The demo is a complete public blog built from [@sdxc/ui](/api/ui) and [@sdxc/u](/api/u): one mixed feed of articles, tutorials, notes, links and glossary terms, a year-grouped archive, topics, search, an about page, a newsletter sign-up, an RSS feed and a 404, all drawn as an editorial index in ink black, one signal vermilion and a heavy grotesk.
+Plinth is an invented personal blog by Teodora Vass, a design-systems engineer in Rotterdam who writes about CSS, typography and design tokens. Neither she nor the blog exists. The demo is a complete public blog built from [@sdxc/ui](/pkg/ui) and [@sdxc/u](/pkg/u): one mixed feed of articles, tutorials, notes, links and glossary terms, a year-grouped archive, topics, search, an about page, a newsletter sign-up, an RSS feed and a 404, all drawn as an editorial index in ink black, one signal vermilion and a heavy grotesk.
 
 It is the demo to read for a blog that has to hold a lot of different, mostly short things without turning into a wall of cards. Every post, whatever its kind, is listed as the same row: a date, a short type code in a fixed column, a title and a meta column. The kinds differ in weight and in what that meta column says, not in silhouette, so a page of thirty entries still scans like a table of contents.
 

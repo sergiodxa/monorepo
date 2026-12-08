@@ -17,7 +17,7 @@ outcomes:
 computed from that text differs too. The
 [JSON Canonicalization Scheme](https://www.rfc-editor.org/rfc/rfc8785) (JCS) fixes every
 choice the serializer makes, so equal values always produce the same bytes. This guide
-writes that form with [`@sdxc/json-canonical`](/api/json-canonical) and uses it to
+writes that form with [`@sdxc/json-canonical`](/pkg/json-canonical) and uses it to
 deduplicate documents and sign values that travel as data.
 
 ```bash
@@ -182,5 +182,5 @@ input is not JSON. [Use a package from the terminal](/docs/operations-and-testin
   fingerprint compares JSON bodies in this canonical form.
 - [Sign and verify HTTP requests](/docs/identity-and-security/http-message-signatures) — sign the
   request itself when the JSON travels as a body.
-- [`@sdxc/json-canonical`](/api/json-canonical) — every refused value and the number
+- [`@sdxc/json-canonical`](/pkg/json-canonical) — every refused value and the number
   format.

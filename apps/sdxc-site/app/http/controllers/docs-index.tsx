@@ -25,8 +25,9 @@ import { createAction } from "remix/router";
 
 import { withBundleCache } from "~/app/http/caching";
 import { pageSchema, seo } from "~/app/initializers/seo";
-import { describeSection, listGuides } from "~/app/services/docs";
+import { describeSection, listGuides, sectionGuides } from "~/app/services/docs";
 import { buildGuidesNav } from "~/app/services/navigation";
+import { pkgHref } from "~/app/services/package-sites";
 import { readPackageFacts } from "~/app/services/packages";
 import { SEARCH_TRIGGER_ATTRIBUTE } from "~/resources/components/search-trigger";
 import DocsLayout from "~/resources/layouts/docs";
@@ -88,7 +89,7 @@ function HubSearch(handle: Handle<{ appleKeyboard: boolean }>) {
  * the changelog as sections of their own.
  */
 export default createAction(routes.docs.index, async (ctx) => {
-	let [first, ...rest] = await listGuides();
+	let [first, ...rest] = await listGuides(null);
 	let tree = await buildGuidesNav();
 	let facts = readPackageFacts();
 
@@ -101,22 +102,24 @@ export default createAction(routes.docs.index, async (ctx) => {
 
 	let sections = rest
 		.flatMap((section): HubCard[] => {
-			let entry = section.guides.at(0);
+			let guides = sectionGuides(section);
+			let entry = guides.at(0);
 			if (!entry) return [];
 			return [
 				{
 					title: section.title,
 					href: routes.docs.show.href({ slug: entry.slug }),
 					description: describeSection(section),
-					count: formatGuideCount(section.guides.length),
+					count: formatGuideCount(guides.length),
 				},
 			];
 		})
 		.concat([
 			{
 				title: "Package reference",
-				href: routes.api.index.href(),
-				description: "Every package, grouped by the problem it solves, each with its own page.",
+				href: pkgHref.index(),
+				description:
+					"Every package, grouped by the problem it solves, each with a site of its own.",
 				count: `${facts.published} packages`,
 			},
 			{

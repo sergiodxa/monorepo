@@ -40,7 +40,7 @@ shots:
 
 books sells the _React Router OAuth2 Handbook_ at [books.sergiodxa.com](https://books.sergiodxa.com): a newsletter sign-up on the home page, a landing page for the book with live prices and packages, a free first chapter behind an email address, an upgrade path from the book alone to the Complete Package, and tagging of each buyer in the newsletter by what they bought.
 
-The Worker binds no storage at all. Its only state lives in Buttondown, in Polar and in a signed cookie in the visitor's browser, and every page is server-rendered HTML with native form validation and full-document posts. That restraint is the reason to read it. Billing through [@sdxc/billing](/api/billing), a newsletter list through [@sdxc/newsletter](/api/newsletter) and campaign attribution through [@sdxc/attribution](/api/attribution) are each wired once in an initializer, and the rest of the app is a handful of controllers that read them.
+The Worker binds no storage at all. Its only state lives in Buttondown, in Polar and in a signed cookie in the visitor's browser, and every page is server-rendered HTML with native form validation and full-document posts. That restraint is the reason to read it. Billing through [@sdxc/billing](/pkg/billing), a newsletter list through [@sdxc/newsletter](/pkg/newsletter) and campaign attribution through [@sdxc/attribution](/pkg/attribution) are each wired once in an initializer, and the rest of the app is a handful of controllers that read them.
 
 ## The brief
 
@@ -50,7 +50,7 @@ books takes all of that on with configuration in `config/books.ts`, copy in `res
 
 ## A page per book from a record
 
-`config/books.ts` keys every book by the slug its pages live under, and the landing, sample and upgrade routes serve any slug listed there; an unknown slug answers 404. A second book is a second record and its copy. The landing in `app/http/controllers/book.tsx` is built from the `@sdxc/ui` landing kit: [LandingHero](/api/ui/landing-hero) with the book's cover, a feature band of what is inside, a [SequenceDiagram](/api/ui/sequence-diagram) of the sign-in the book teaches, a [Curriculum](/api/ui/curriculum) of chapters, a [PricingBand](/api/ui/pricing-band), an [AuthorBand](/api/ui/author-band) and a [FaqBand](/api/ui/faq-band).
+`config/books.ts` keys every book by the slug its pages live under, and the landing, sample and upgrade routes serve any slug listed there; an unknown slug answers 404. A second book is a second record and its copy. The landing in `app/http/controllers/book.tsx` is built from the `@sdxc/ui` landing kit: [LandingHero](/pkg/ui/components/landing-hero) with the book's cover, a feature band of what is inside, a [SequenceDiagram](/pkg/ui/components/sequence-diagram) of the sign-in the book teaches, a [Curriculum](/pkg/ui/components/curriculum) of chapters, a [PricingBand](/pkg/ui/components/pricing-band), an [AuthorBand](/pkg/ui/components/author-band) and a [FaqBand](/pkg/ui/components/faq-band).
 
 The diagram is the book's argument in one picture: one sign-in with the Authorization Code flow and PKCE, stepping between the browser, the app and the authorization server, with the code from the chapter beside it. It plays as an animation with a pause control.
 
@@ -76,13 +76,13 @@ A verified `order.paid` webhook from Polar tags the customer in Buttondown with 
 
 `app/initializers/cookies.ts` defines a signed `attribution` cookie that keeps the first and the latest campaign a visitor arrived from, for 90 days. Because it is signed with `COOKIE_SECRET`, the campaign a sale is credited to comes from this app. Subscriptions record the campaign on the newsletter subscriber, and Polar checkouts carry both touches as `first_*` and `last_*` metadata. A visitor whose browser sends Global Privacy Control is left untracked.
 
-The home page's sign-up and the sample form both screen the address. `app/http/validators/subscribe.ts` parses it through [@sdxc/email-address](/api/email-address), refuses throwaway-inbox domains outright, and answers a mistyped provider, such as `gnail.com`, with a "did you mean" prompt that submitting the same address again dismisses.
+The home page's sign-up and the sample form both screen the address. `app/http/validators/subscribe.ts` parses it through [@sdxc/email-address](/pkg/email-address), refuses throwaway-inbox domains outright, and answers a mistyped provider, such as `gnail.com`, with a "did you mean" prompt that submitting the same address again dismisses.
 
 ![The newsletter sign-up](/showcase/books/subscribe.webp "The home page is one sign-up, credited to the campaign the visitor came from.")
 
 ## A free chapter behind one field
 
-The sample section on the landing asks for an email address and nothing else. Submitting subscribes the reader and renders the chapter right there. The chapter is bundled Markdown, read once per isolate by `app/services/sample-chapter.ts` and turned into two forms: the page the unlocked view renders, through [@sdxc/markdown](/api/markdown) with code highlighted by [@sdxc/highlight](/api/highlight), and an EPUB through [@sdxc/epub](/api/epub) for Kindle, Kobo, Apple Books and other readers. The unlocked page is deliberately not kept across reloads.
+The sample section on the landing asks for an email address and nothing else. Submitting subscribes the reader and renders the chapter right there. The chapter is bundled Markdown, read once per isolate by `app/services/sample-chapter.ts` and turned into two forms: the page the unlocked view renders, through [@sdxc/markdown](/pkg/markdown) with code highlighted by [@sdxc/highlight](/pkg/highlight), and an EPUB through [@sdxc/epub](/pkg/epub) for Kindle, Kobo, Apple Books and other readers. The unlocked page is deliberately not kept across reloads.
 
 ![The free chapter section](/showcase/books/sample.webp "One email field unlocks the chapter on the same page, with an EPUB to take away.")
 

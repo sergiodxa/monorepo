@@ -66,13 +66,13 @@ tabs with honest counts, facets and search, bulk actions, and a way to fix a tit
 opening the editor. Media needs an upload that works as a plain form. Settings need to save the
 right amount at a time: one section, or one long form with an explicit save.
 
-Inkwell takes on each of these, built from [@sdxc/ui](/api/ui)'s app components, and renders
+Inkwell takes on each of these, built from [@sdxc/ui](/pkg/ui)'s app components, and renders
 every screen on the server so links and forms work with script turned off.
 
 ## A quiet status beside one loud button
 
 The editor puts a serif writing column under a sticky bar. The bar holds the back link, the
-post's title, a [SaveStatus](/api/ui/save-status) and Preview, then one ink-blue button. The
+post's title, a [SaveStatus](/pkg/ui/components/save-status) and Preview, then one ink-blue button. The
 status says "Saving…", then "Saved", then decays to "Edited 39m ago": present, readable, and
 quiet. The button carries the publishing state:
 
@@ -93,20 +93,20 @@ so on a disabled button.
 
 ![The editor's sticky bar with a quiet Edited 39m ago status, Preview and an ink-blue Update button](/showcase/inkwell/editor-bar.webp "The status reports quietly that the draft is safe, while the one primary button names what publishing will do.")
 
-The post's properties sit beside the column in an [EditorLayout](/api/ui/editor-layout)
+The post's properties sit beside the column in an [EditorLayout](/pkg/ui/components/editor-layout)
 sidebar, as rows that open small popovers. Each choice in a popover carries a line saying what
 it means — "Only the masthead can read it", "Live on lanternreview.example" — and a live
 post whose draft is newer than its published copy shows a Changed badge beside its status.
 
 ![A property popover listing Draft, Published and Scheduled, each with a line describing it](/showcase/inkwell/property.webp "Each status explains itself inside its popover, so a choice never needs a help page.")
 
-The post's history streams into the sidebar as a [Timeline](/api/ui/timeline) in a frame of
+The post's history streams into the sidebar as a [Timeline](/pkg/ui/components/timeline) in a frame of
 its own. A failed save keeps every character typed, and the post preview opens as a page that
 draws the article in the publication's serif at a reading measure, with a thin bar leading back.
 
 ## A posts list that is a query
 
-The posts list is a [Table](/api/ui/table) under a [FilterBar](/api/ui/filter-bar). The status
+The posts list is a [Table](/pkg/ui/components/table) under a [FilterBar](/pkg/ui/components/filter-bar). The status
 tabs count what each would show under the current facets, so "Drafts 3" is the number you get
 when you click it. An author facet, a tag facet, search and the sort all live in the address,
 read with `remix/data-schema` in `posts-query.ts` and applied to the fixtures, so
@@ -116,10 +116,10 @@ read with `remix/data-schema` in `posts-query.ts` and applied to the fixtures, s
 
 A live post whose draft is newer than its published copy wears a Changed badge in the list, the
 same word the editor uses. Selecting rows turns the footer into a
-[SelectionBar](/api/ui/selection-bar) for Publish, Unpublish and Delete, which post with their
+[SelectionBar](/pkg/ui/components/selection-bar) for Publish, Unpublish and Delete, which post with their
 toast and redraw the list in place.
 
-`?quick=<id>` opens a post's quick edit in a [DetailSheet](/api/ui/detail-sheet) over the list:
+`?quick=<id>` opens a post's quick edit in a [DetailSheet](/pkg/ui/components/detail-sheet) over the list:
 title, slug with its live address, status and author, with Previous and Next through the list
 and Open editor for everything else. The sheet streams in as its own frame over a placeholder,
 and a failed quick edit comes back in the sheet with everything typed.
@@ -128,7 +128,7 @@ and a failed quick edit comes back in the sheet with everything typed.
 
 ## A home page that streams in without shifting
 
-Home is a light overview of the publication's week. Four [StatCard](/api/ui/stat-card) counts
+Home is a light overview of the publication's week. Four [StatCard](/pkg/ui/components/stat-card) counts
 open their lists: drafts, scheduled posts, published this month with its change, and posts
 changed since publishing. Below them sit the drafts in progress, what is queued to go out, the
 masthead's recent activity and the reader comments.
@@ -145,19 +145,19 @@ link reloads only that panel.
 
 ## Media and settings
 
-The media library opens with a [DropZone](/api/ui/drop-zone) that uploads through a plain form,
-then the files as a [GridList](/api/ui/grid-list) or a list, chosen in the address with
+The media library opens with a [DropZone](/pkg/ui/components/drop-zone) that uploads through a plain form,
+then the files as a [GridList](/pkg/ui/components/grid-list) or a list, chosen in the address with
 `media?view=list`. `?item=<id>` opens an attachment sheet with the file's facts, its alt text
 and its caption.
 
 ![The media library's drop zone, asking for PNG, JPEG or WebP images](/showcase/inkwell/drop-zone.webp "The drop zone is a real file input inside a form, so an upload works before script loads.")
 
 Settings has a section nav that is the parent page on phones. General is a set of
-[SettingsSection](/api/ui/settings-section) blocks that each save on their own; Publishing is
-one long form with a sticky [SaveBar](/api/ui/save-bar) that appears with unsaved changes; Team
+[SettingsSection](/pkg/ui/components/settings-section) blocks that each save on their own; Publishing is
+one long form with a sticky [SaveBar](/pkg/ui/components/save-bar) that appears with unsaved changes; Team
 is the masthead with an invite form.
 
-The [AppShell](/api/ui/app-shell) sidebar groups the nav by task, with the drafts and scheduled
+The [AppShell](/pkg/ui/components/app-shell) sidebar groups the nav by task, with the drafts and scheduled
 queues as saved views carrying their counts. It mounts once while `main` swaps between Home,
 Posts, Pages, Media, Settings and the editor. Tabs, sort, search and saved views push one history
 entry each; bulk actions, quick edit, editor saves, media details and settings forms post into

@@ -15,7 +15,7 @@ outcomes:
 
 This guide themes a workspace from the accent color its owner picked: a button in the accent,
 a darker hover, text on the button that stays readable, links that pass AA on the page, and a
-chart palette that runs from the accent to a neutral. [`@sdxc/color`](/api/color) does every
+chart palette that runs from the accent to a neutral. [`@sdxc/color`](/pkg/color) does every
 step as pure math, so the same code runs in a Worker, the browser or a test.
 
 ```bash

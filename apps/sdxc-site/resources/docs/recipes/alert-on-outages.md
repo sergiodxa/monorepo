@@ -107,4 +107,4 @@ the alerts on a `MemoryDestination`.
   warnings in chat and page only for critical failures.
 - [Logs, traces and timings](/docs/operations-and-testing/observability) — the record each
   check run and each failed send writes.
-- [`@sdxc/health`](/api/health) — probe options, timeouts and the report format.
+- [`@sdxc/health`](/pkg/health) — probe options, timeouts and the report format.

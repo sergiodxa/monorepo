@@ -14,9 +14,9 @@ outcomes:
 
 This guide builds a books API in a Remix v3 app: list the books, create one, and read one
 back. Every failure answers as an RFC 9457 problem document from
-[`@sdxc/problem`](/api/problem), bodies are checked by [`@sdxc/validate`](/api/validate),
-lists page by cursor with [`@sdxc/pagination`](/api/pagination), and
-[`@sdxc/rate-limit`](/api/rate-limit) counts every call.
+[`@sdxc/problem`](/pkg/problem), bodies are checked by [`@sdxc/validate`](/pkg/validate),
+lists page by cursor with [`@sdxc/pagination`](/pkg/pagination), and
+[`@sdxc/rate-limit`](/pkg/rate-limit) counts every call.
 
 ```bash
 npm add @sdxc/get-client-ip @sdxc/http @sdxc/lazy-route @sdxc/pagination @sdxc/problem \
@@ -41,7 +41,7 @@ export default route({
 });
 ```
 
-[`sdxc scaffold`](/docs/sdxc/scaffold-a-resource) can write a whole resource like this one;
+[`sdxc scaffold`](/pkg/kit/guides/scaffold-a-resource) can write a whole resource like this one;
 this guide writes each piece by hand, so you can see what it does.
 
 ## Declare the problem catalog

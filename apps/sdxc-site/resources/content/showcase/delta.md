@@ -94,11 +94,11 @@ its open folders, its filter and its scroll position survive every file you open
 
 ![The file tree beside the code, with the open folder's files and the current file marked](/showcase/delta/tree.webp "The tree sits outside the swapped main frame, so its open folders and scroll survive every file.")
 
-[CodeView](/api/ui/code-view) switches between Code and Blame. Click a line number, shift-click
+[CodeView](/pkg/ui/components/code-view) switches between Code and Blame. Click a line number, shift-click
 another, and the address carries `?L=12-18`, which the server paints, so a cited range arrives
 highlighted before any script runs. `y` pins the address to the commit the build read, a
-[FilterMenu](/api/ui/filter-menu) picks the branch, and `t` opens Go to file in the
-[CommandPalette](/api/ui/command-palette), ranked by fuzzy match and also available as a
+[FilterMenu](/pkg/ui/components/filter-menu) picks the branch, and `t` opens Go to file in the
+[CommandPalette](/pkg/ui/components/command-palette), ranked by fuzzy match and also available as a
 no-script `/find?q=` page. The commits list groups real commits by day, with co-authors from
 `Co-Authored-By` trailers and a short sha that copies the full one.
 
@@ -106,14 +106,14 @@ no-script `/find?q=` page. The commits list groups real commits by day, with co-
 
 The issues list reads one query in GitHub's grammar, starting at `is:open`: `is:closed`,
 `label:bug`, `author:kenji`, `assignee:@me`, `no:assignee`, `milestone:"Delta 1.0"` or free
-words. A [FilterBar](/api/ui/filter-bar) holds the query, Open and Closed tabs that count their
+words. A [FilterBar](/pkg/ui/components/filter-bar) holds the query, Open and Closed tabs that count their
 state, and Author, Labels and Assignees facets with counts. Every filter lives in the address, so
 a filtered list is a link.
 
 ![The issues filter bar holding the query is:open label:bug, with Open and Closed counts and facets](/showcase/delta/issues-query.webp "Facets and the typed query are two editors of the same address, so either one reproduces the view.")
 
 `j` and `k` walk the rows, Enter opens one, `x` selects it and `/` focuses the query. Selecting
-rows turns the footer into a [SelectionBar](/api/ui/selection-bar): Close or Reopen and Assign
+rows turns the footer into a [SelectionBar](/pkg/ui/components/selection-bar): Close or Reopen and Assign
 to me post once for every checked issue and redraw the list in place with one toast.
 
 ## Pull requests you can review and merge
@@ -123,28 +123,28 @@ last commit when the site builds, so its commits, checks and threads point at re
 working as the history grows. The header sticks and compacts as the conversation scrolls. The
 timeline mixes comments, pushes with each commit's check icon, reviews and merges. Each review
 shows the threads it left above the code they are about, as a
-[ReviewThread](/api/ui/review-thread): open, resolved and folded to one line, outdated and
+[ReviewThread](/pkg/ui/components/review-thread): open, resolved and folded to one line, outdated and
 showing the code as it was, or carrying a suggested change. Reply and Resolve post and redraw the
 page in place.
 
 ![A review thread with the diff it is about, a comment, a suggested change, Reply and Resolve](/showcase/delta/review-thread.webp "A thread shows the code it is about and a suggested change, and Reply and Resolve post in place.")
 
-The [MergeBox](/api/ui/merge-box) answers "can I merge?" from reviews, every
-[CheckRuns](/api/ui/check-runs) result (failures first, open when one failed) and conflicts,
+The [MergeBox](/pkg/ui/components/merge-box) answers "can I merge?" from reviews, every
+[CheckRuns](/pkg/ui/components/check-runs) result (failures first, open when one failed) and conflicts,
 then offers a split button with merge, squash and rebase. Merging redraws the page in place: the
 pill turns Merged, a merged event appears and a toast confirms it. A failing check or a missing
 approval blocks the button and says why.
 
 ![The merge box summing up reviews, checks and conflicts above the merge button](/showcase/delta/merge-box.webp "Each row answers one part of can I merge, and the button stays blocked until all three agree.")
 
-Files changed renders the real diff of the commit range with [Diff](/api/ui/diff) and
-[@sdxc/diff](/api/diff), beside a tree of the changed files with each one's status letter and
+Files changed renders the real diff of the commit range with [Diff](/pkg/ui/components/diff) and
+[@sdxc/diff](/pkg/diff), beside a tree of the changed files with each one's status letter and
 counts. Unified or split stays in the address as `?diff=split`, and split lays out as unified on
 a phone. Each file has a Viewed mark that posts and collapses the file while the toolbar counts
 "n / N files viewed". A line's `+`, or a drag across line numbers, opens a comment form under
 those lines; a comment posts on its own or joins a pending review that "Finish your review"
 submits. Large files wait behind a "Load diff" served by
-[@sdxc/lazy-frame](/api/lazy-frame).
+[@sdxc/lazy-frame](/pkg/lazy-frame).
 
 ![Files changed in split view, with a tree of changed files and a viewed counter](/showcase/delta/files-changed.webp "The changed-files tree shows each file's status and counts, and Viewed burns the review down.")
 
@@ -152,12 +152,12 @@ submits. Large files wait behind a "Load diff" served by
 
 The Actions tab lists every workflow run as a two-line row with its state, the commit it built,
 the workflow, the branch and how long it took, with workflow, status, branch and actor filters in
-the address. The list refreshes itself on an [AutoRefresh](/api/ui/auto-refresh) interval. Runs
+the address. The list refreshes itself on an [AutoRefresh](/pkg/ui/components/auto-refresh) interval. Runs
 are invented, but each builds a real commit from the history, and the newest run is always still
 going. A run's page shows the job graph and the findings it raised, each linking to the exact
 lines it cites in Delta's own files.
 
-A job's page lists the run's jobs beside its log in a [LogViewer](/api/ui/log-viewer): one fold
+A job's page lists the run's jobs beside its log in a [LogViewer](/pkg/ui/components/log-viewer): one fold
 per step with the failed or running step open, `##[group]` folds, ANSI colours drawn as a
 terminal would, a log search and a Show timestamps toggle. The running job's log streams one
 line at a time from `ci.tsx` and follows the tail; without script, it shows the lines so far and
@@ -169,9 +169,9 @@ a Refresh link.
 
 Notifications are a keyboard inbox: `j` and `k` walk them with an inset ring, `x` selects, and
 `e` marks the focused one done and moves to the next. Profiles show a
-[ContributionGraph](/api/ui/contribution-graph) by year. Settings save each switch as it flips,
+[ContributionGraph](/pkg/ui/components/contribution-graph) by year. Settings save each switch as it flips,
 hold the branch protection rule on `main`, and put archive and delete in a
-[DangerZone](/api/ui/danger-zone); deleting asks for the repository's full name and offers Undo
+[DangerZone](/pkg/ui/components/danger-zone); deleting asks for the repository's full name and offers Undo
 in its toast.
 
 On a phone, the sidebar becomes a sheet, the repository tabs fold behind More, and file rows keep

@@ -15,8 +15,8 @@ outcomes:
 An API reference written by hand drifts from the code. This guide takes the books API from
 [Build a JSON API with problem details](/docs/http-apis/json-apis) and builds its OpenAPI 3.1
 document from the same schemas the handlers validate with.
-[`@sdxc/json-schema`](/api/json-schema) validates like `remix/data-schema` and also describes
-itself as JSON Schema, and [`@sdxc/openapi`](/api/openapi) builds, serves and tests the
+[`@sdxc/json-schema`](/pkg/json-schema) validates like `remix/data-schema` and also describes
+itself as JSON Schema, and [`@sdxc/openapi`](/pkg/openapi) builds, serves and tests the
 document.
 
 ```bash

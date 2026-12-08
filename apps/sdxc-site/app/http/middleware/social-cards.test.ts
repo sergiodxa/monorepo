@@ -59,8 +59,8 @@ async function advertisedCard(path: string): Promise<string> {
 
 describe("GET <page>.png", () => {
 	test("a package page's advertised card renders, is stored, and is cached for good", async () => {
-		let card = await advertisedCard("/api/jwt");
-		expect(card).toMatch(/^\/api\/jwt\.png\?v=[0-9a-z]+$/);
+		let card = await advertisedCard("/pkg/jwt");
+		expect(card).toMatch(/^\/pkg\/jwt\.png\?v=[0-9a-z]+$/);
 
 		let response = await fetchApp(card);
 		expect(response.status).toBe(200);
@@ -75,7 +75,7 @@ describe("GET <page>.png", () => {
 	});
 
 	test("a page states its card's size", async () => {
-		let html = await (await fetchApp("/api/jwt")).text();
+		let html = await (await fetchApp("/pkg/jwt")).text();
 		expect(html).toContain('<meta property="og:image:width" content="1200" />');
 		expect(html).toContain('<meta property="og:image:height" content="630" />');
 	});
@@ -95,7 +95,7 @@ describe("GET <page>.png", () => {
 	});
 
 	test("a page's markdown twin still answers as markdown", async () => {
-		let response = await fetchApp("/api/jwt.md");
+		let response = await fetchApp("/pkg/jwt.md");
 		expect(response.status).toBe(200);
 		expect(response.headers.get("content-type")).toContain("markdown");
 	});
@@ -111,7 +111,7 @@ describe("GET <page>.png", () => {
 			socialCardKey("storedonly"),
 			new File([new Uint8Array([137, 80, 78, 71])], "stored.png", { type: "image/png" }),
 		);
-		let response = await fetchApp("/api/not-a-package.png?v=storedonly");
+		let response = await fetchApp("/pkg/not-a-package.png?v=storedonly");
 		expect(response.status).toBe(200);
 		expect(response.headers.get("cache-control")).toContain("immutable");
 		expect(Array.from(new Uint8Array(await response.arrayBuffer()))).toEqual([137, 80, 78, 71]);
@@ -141,7 +141,7 @@ describe("GET <page>.png", () => {
 	});
 
 	test("a path that is not a page has no card", async () => {
-		expect((await fetchApp("/api/not-a-package.png")).status).toBe(404);
+		expect((await fetchApp("/pkg/not-a-package.png")).status).toBe(404);
 		expect((await fetchApp("/index.png.png")).status).toBe(404);
 	});
 });

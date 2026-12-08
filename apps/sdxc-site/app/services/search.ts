@@ -1,6 +1,6 @@
 /**
  * The search corpus: one entry per page, plus one per heading a reader can jump to,
- * across the guides, every package reference and every page of the two catalogues.
+ * across the guides, every package's entry and API pages and every catalogue page.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -10,11 +10,20 @@ import { Markdown } from "@sdxc/markdown";
 import { isFailure } from "@sdxc/result";
 
 import type { Anchor } from "~/app/services/article";
+import type { GuideSite } from "~/app/services/docs";
 import type { SearchDocument, SearchKind } from "~/app/services/search-query";
 
-import { anchorArticle, anchorPackageReadme, tableOfContents } from "~/app/services/article";
+import { anchorArticle, anchorPackageReadmeParts, tableOfContents } from "~/app/services/article";
 import { listCataloguePages } from "~/app/services/catalogue-pages";
-import { listGuides, MARKDOWN_OPTIONS, readGuide } from "~/app/services/docs";
+import {
+	guideHref,
+	listGuides,
+	listGuideSites,
+	MARKDOWN_OPTIONS,
+	readGuide,
+	sectionGuides,
+} from "~/app/services/docs";
+import { pkgHref, pkgMarkdownHref } from "~/app/services/package-sites";
 import { listPackageGroups, readPackageReadme } from "~/app/services/packages";
 import { includesWord, rankDocuments, tokenize } from "~/app/services/search-query";
 import routes from "~/routes/web";
@@ -60,15 +69,19 @@ function guideHeadings(source: string): Anchor[] {
 }
 
 /**
- * The headings a package reference offers, after the same trims its page makes: the
- * opening `# @sdxc/name` the page names above the body, and the npm tail.
+ * The headings a package's two pages offer, after the same trims and split they make: the
+ * entry page's README sections, and the API page's, or `null` for a README without one.
  */
-function readmeHeadings(source: string): Anchor[] {
+function readmeParts(source: string): { overview: Anchor[]; api: Anchor[] | null } {
 	let parsed = Markdown.parse(source);
-	if (isFailure(parsed)) return [];
+	if (isFailure(parsed)) return { overview: [], api: null };
 
-	let anchored = anchorPackageReadme(parsed.data.document);
-	return isFailure(anchored) ? [] : tableOfContents(anchored.data);
+	let parts = anchorPackageReadmeParts(parsed.data.document);
+	if (isFailure(parts)) return { overview: [], api: null };
+	return {
+		overview: tableOfContents(parts.data.overview),
+		api: parts.data.api === null ? null : tableOfContents(parts.data.api),
+	};
 }
 
 /** The corpus, built once per isolate and reused by every later request. */
@@ -76,12 +89,6 @@ let corpus: SearchDocument[] | null = null;
 
 /** The package half of the corpus, lowercased for matching and held under the same rule. */
 let packageCorpus: Array<PackageMatch & { haystack: string }> | null = null;
-
-/**
- * The two packages whose page draws a catalogue index in place of its README, so none of
- * the README's headings exists on the page to link to.
- */
-const CATALOGUE_DIRECTORIES = new Set(["u", "ui"]);
 
 /**
  * The showcase, listed with the components it is built from. Its summary names the words a
@@ -97,31 +104,26 @@ const SHOWCASE_DOCUMENT: SearchDocument = {
 		"Applications running in production and example demos built from @sdxc/ui — landing pages, docs sites and apps, each with a case study of what it demonstrates.",
 };
 
-/**
- * The whole corpus, guides first, packages after, then the catalogue pages and the demo
- * gallery, each page followed by its own headings so a result for a page sits above the
- * sections inside it.
- */
-export async function buildSearchIndex(): Promise<SearchDocument[]> {
-	if (corpus !== null) return corpus;
-
+/** One site's guides, `/docs` for `null`, each followed by its headings, in sidebar order. */
+async function guideDocuments(site: GuideSite): Promise<SearchDocument[]> {
 	let documents: SearchDocument[] = [];
+	for (let section of await listGuides(site)) {
+		let sectionName = site === null ? section.title : `@sdxc/${site} › ${section.title}`;
 
-	for (let section of await listGuides()) {
-		for (let guide of section.guides) {
-			let href = routes.docs.show.href({ slug: guide.slug });
+		for (let guide of sectionGuides(section)) {
+			let href = guideHref(guide);
 			let { description, title } = guide.frontmatter;
 
 			documents.push({
 				href,
 				title,
 				page: title,
-				section: section.title,
+				section: sectionName,
 				kind: "guide",
 				summary: description,
 			});
 
-			let source = await readGuide(guide.slug);
+			let source = await readGuide(site, guide.slug);
 			if (source === null) continue;
 
 			for (let heading of guideHeadings(source)) {
@@ -129,18 +131,34 @@ export async function buildSearchIndex(): Promise<SearchDocument[]> {
 					href: `${href}#${heading.id}`,
 					title: heading.text,
 					page: title,
-					section: section.title,
+					section: sectionName,
 					kind: "guide",
 				});
 			}
 		}
 	}
+	return documents;
+}
+
+/**
+ * The whole corpus: the cross-package guides, the showcase, each package site's guides, the
+ * packages and the catalogue pages, each page followed by its own headings. Order breaks ties,
+ * so the site-wide pages outrank a package's page that matches as well.
+ */
+export async function buildSearchIndex(): Promise<SearchDocument[]> {
+	if (corpus !== null) return corpus;
+
+	let documents: SearchDocument[] = [];
+
+	documents.push(...(await guideDocuments(null)), SHOWCASE_DOCUMENT);
+	for (let site of listGuideSites()) documents.push(...(await guideDocuments(site)));
 
 	for (let group of listPackageGroups()) {
 		let section = `${PACKAGE_SECTION_PREFIX} · ${group.title}`;
 
 		for (let entry of group.packages) {
-			let href = routes.api.show.href({ name: entry.directory });
+			let href = pkgHref.site(entry.directory);
+			let apiHref = pkgHref.api(entry.directory);
 			let kind = packageKind(entry.directory);
 
 			documents.push({
@@ -152,16 +170,34 @@ export async function buildSearchIndex(): Promise<SearchDocument[]> {
 				summary: entry.description,
 			});
 
-			if (CATALOGUE_DIRECTORIES.has(entry.directory)) continue;
-
 			let source = await readPackageReadme(entry.directory);
 			if (source === null) continue;
+			let parts = readmeParts(source);
 
-			for (let heading of readmeHeadings(source)) {
+			for (let heading of parts.overview) {
 				documents.push({
 					href: `${href}#${heading.id}`,
 					title: heading.text,
 					page: entry.name,
+					section,
+					kind,
+				});
+			}
+
+			if (parts.api === null) continue;
+			documents.push({
+				href: apiHref,
+				title: `${entry.name} API`,
+				page: `${entry.name} API`,
+				section,
+				kind,
+				summary: `Every export of ${entry.name}, by the entry point it is imported from.`,
+			});
+			for (let heading of parts.api) {
+				documents.push({
+					href: `${apiHref}#${heading.id}`,
+					title: heading.text,
+					page: `${entry.name} API`,
 					section,
 					kind,
 				});
@@ -179,8 +215,6 @@ export async function buildSearchIndex(): Promise<SearchDocument[]> {
 			summary: page.summary,
 		});
 	}
-
-	documents.push(SHOWCASE_DOCUMENT);
 
 	corpus = documents;
 	return documents;
@@ -258,8 +292,8 @@ async function buildPackageCorpus(): Promise<Array<PackageMatch & { haystack: st
 				name: entry.name,
 				directory: entry.directory,
 				description: entry.description,
-				href: routes.api.show.href({ name: entry.directory }),
-				markdownHref: routes.markdown.package.href({ name: entry.directory }),
+				href: pkgHref.site(entry.directory),
+				markdownHref: pkgMarkdownHref.site(entry.directory),
 				haystack: `${entry.name} ${entry.description} ${group.title} ${readme}`.toLowerCase(),
 			});
 		}

@@ -14,7 +14,7 @@ outcomes:
 
 Once an app has more than a few tables, every table grows a module of `findBy…` functions that
 take the database first, plus some place where a write enqueues a job.
-[`@sdxc/data-model`](/api/data-model) is that layer, written once: a model is a
+[`@sdxc/data-model`](/pkg/data-model) is that layer, written once: a model is a
 `remix/data-table` table plus scopes, methods and callbacks, bound to a database once per
 request, job or test.
 
@@ -82,7 +82,7 @@ await users.inTeam(teamId).orderBy("name", "asc").all(); // deleted users left o
 ```
 
 Reads answer `null` for a missing row. Writes answer a `Result`: a `ValidationError` from
-[`@sdxc/validate`](/api/validate) when a callback or a database constraint refuses the write,
+[`@sdxc/validate`](/pkg/validate) when a callback or a database constraint refuses the write,
 with a duplicate's issue at the indexed column, and `NotFound` when an update or delete names a
 missing key.
 
@@ -268,7 +268,7 @@ seek on it.
 ## Build test data with factories
 
 `@sdxc/data-model/testing` defines factories whose attributes draw from
-[`@sdxc/sample`](/api/sample) and write through the model, so callbacks, constraints and meta
+[`@sdxc/sample`](/pkg/sample) and write through the model, so callbacks, constraints and meta
 run in a fixture exactly as in production:
 
 ```typescript {% title="database/factories/index.ts" %}
@@ -348,4 +348,4 @@ that threw. An app from `sdxc create` runs it with `sdxc run db seed`, and
   database the models bind to.
 - [Background jobs and cron](/docs/data-and-background-work/jobs-and-cron) — define the jobs an
   `afterCommit` callback enqueues.
-- [`@sdxc/data-model`](/api/data-model) — every option, member and type.
+- [`@sdxc/data-model`](/pkg/data-model) — every option, member and type.

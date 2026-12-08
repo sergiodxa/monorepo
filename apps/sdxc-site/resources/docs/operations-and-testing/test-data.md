@@ -15,7 +15,7 @@ outcomes:
 Tests written against `"Test User"` and `test@test.com` pass while the real thing breaks: the
 name with an accent, the company name too long for its column, the invoice list with forty
 rows instead of one. Random data finds those cases, and then fails once on a value nobody can
-get back. [`@sdxc/sample`](/api/sample) gives you the first without the second. Every generator opens on
+get back. [`@sdxc/sample`](/pkg/sample) gives you the first without the second. Every generator opens on
 a seed, and the same seed with the same calls produces the same people, companies, amounts and
 dates on any machine, on any day.
 
@@ -248,6 +248,6 @@ a failing snapshot is a change you made.
 
 - [Test Workers apps](/docs/operations-and-testing/testing) — the test database, the router
   and the Vitest projects these tests run in.
-- [Make a factory](/docs/sdxc/make-factory) — what `sdxc make factory` writes.
+- [Make a factory](/pkg/kit/guides/make-factory) — what `sdxc make factory` writes.
 - [Write executable specs](/docs/operations-and-testing/executable-specs) — the same seeded
   generation, drawn inside a `.spec` suite.

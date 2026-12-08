@@ -18,9 +18,9 @@ under your post. Micropub lets a client you did not write publish to your site. 
 same vocabulary, microformats2: class names on ordinary HTML that say which part of a page is
 the entry, its author and its date.
 
-This guide adds all three to a Remix v3 app with [`@sdxc/microformats`](/api/microformats),
-[`@sdxc/webmention`](/api/webmention) and [`@sdxc/micropub`](/api/micropub), with
-[`@sdxc/jobs`](/api/jobs) running every outbound fetch off the request.
+This guide adds all three to a Remix v3 app with [`@sdxc/microformats`](/pkg/microformats),
+[`@sdxc/webmention`](/pkg/webmention) and [`@sdxc/micropub`](/pkg/micropub), with
+[`@sdxc/jobs`](/pkg/jobs) running every outbound fetch off the request.
 
 ```bash
 npm add @sdxc/backoff @sdxc/jobs @sdxc/markdown @sdxc/microformats @sdxc/micropub \
@@ -506,5 +506,5 @@ conventions every package command line shares.
   replies and likes from Mastodon and the rest of the fediverse.
 - [Background jobs and cron](/docs/data-and-background-work/jobs-and-cron) — the dispatcher,
   retries and the queue behind every job here.
-- [`@sdxc/microformats`](/api/microformats) — the authorship algorithm, representative
+- [`@sdxc/microformats`](/pkg/microformats) — the authorship algorithm, representative
   `h-card` and the rest of the vocabulary.

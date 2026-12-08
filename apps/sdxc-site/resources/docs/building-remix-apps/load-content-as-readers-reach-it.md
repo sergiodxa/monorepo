@@ -18,7 +18,7 @@ Each posting's "Read more" opens a dialog whose content is fetched the first tim
 Every one of those pieces starts as a plain link, and a browser running no script follows the
 links instead.
 
-[`@sdxc/lazy-frame`](/api/lazy-frame) ships one `remix/component` client entry,
+[`@sdxc/lazy-frame`](/pkg/lazy-frame) ships one `remix/component` client entry,
 `LazyFrame`. On the server it renders its `children`. In the browser it keeps them until the
 reader reaches it, by scrolling near it or by opening the dialog around it, and then mounts a
 Remix `Frame` for its `src`.
@@ -306,4 +306,4 @@ when the browser cannot load the island, because the server writes the same HTML
   — dialogs, invoker commands and the islands this one sits beside.
 - [Paginate lists](/docs/http-apis/paginate-lists) — the page parameters and the older and
   newer addresses each frame is given.
-- [`@sdxc/lazy-frame`](/api/lazy-frame) — every prop and its default.
+- [`@sdxc/lazy-frame`](/pkg/lazy-frame) — every prop and its default.

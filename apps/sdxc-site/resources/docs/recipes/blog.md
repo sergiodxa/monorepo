@@ -29,9 +29,9 @@ their fetches run on. Follow [Create the project](/docs/getting-started/build-an
 ## Publish posts from markdown
 
 Posts are what every later step reads. Follow
-[A markdown content pipeline](/docs/content-and-feeds/markdown-pipeline), including the
+[A markdown content pipeline](/pkg/markdown/guides/pipeline), including the
 `listPosts` function in
-[Load and parse inside the request](/docs/content-and-feeds/markdown-pipeline#load-and-parse-inside-the-request):
+[Load and parse inside the request](/pkg/markdown/guides/pipeline#load-and-parse-inside-the-request):
 every later step reads its list of published posts. The SEO and card guides call the post
 route `post` and the card route `postCard`; in this blog they are `posts.show` and a
 `posts.card: get("/posts/:slug.png")` declared beside it.
@@ -98,7 +98,7 @@ test("lists every post the feed announces in the sitemap", async () => {
 
 ## Where to go next
 
-- [Anchor, polish and lint markdown](/docs/content-and-feeds/markdown-plugins) — typographic
+- [Anchor, polish and lint markdown](/pkg/markdown/guides/plugins) — typographic
   punctuation, embeds and a content check in CI for every post.
 - [Cache on Cloudflare Workers](/docs/data-and-background-work/cache-on-workers) — keep posts
   and feeds cheap to serve as readers arrive.

@@ -55,9 +55,9 @@ The site record in `driftwood/index.tsx` adds the product's name, mark, palettes
 
 ## A hub and a tutorial that start a reader moving
 
-The root is a [DocsHub](/api/ui/docs-hub) titled "Ship a static site in one command". Three start cards are labelled by the kind of page they open (a five-minute tutorial, a how-to, a concept), a topic row links straight to custom domains, previews, environment variables and the cache headers anchor, and each section lists its page count. A newcomer takes the first card; a returning reader takes a topic.
+The root is a [DocsHub](/pkg/ui/components/docs-hub) titled "Ship a static site in one command". Three start cards are labelled by the kind of page they open (a five-minute tutorial, a how-to, a concept), a topic row links straight to custom domains, previews, environment variables and the cache headers anchor, and each section lists its page count. A newcomer takes the first card; a returning reader takes a topic.
 
-The tutorial, "Deploy your first site", is a [Steps](/api/ui/steps) list of four: install the CLI, log in, create a project, deploy it. Install is an [InstallCommand](/api/ui/install-command), the same line in each package manager, and the create step shows the folder after `driftwood init` as a [FileTree](/api/ui/file-tree): two HTML pages, an `assets/` folder and the new `driftwood.toml`, marked with the comment "written by init" so the reader sees exactly what the command added. The "Project layout" page picks up from there, with one section each for `driftwood.toml`, `public/` and `functions/`.
+The tutorial, "Deploy your first site", is a [Steps](/pkg/ui/components/steps) list of four: install the CLI, log in, create a project, deploy it. Install is an [InstallCommand](/pkg/ui/components/install-command), the same line in each package manager, and the create step shows the folder after `driftwood init` as a [FileTree](/pkg/ui/components/file-tree): two HTML pages, an `assets/` folder and the new `driftwood.toml`, marked with the comment "written by init" so the reader sees exactly what the command added. The "Project layout" page picks up from there, with one section each for `driftwood.toml`, `public/` and `functions/`.
 
 ![A file tree of the project the tutorial creates](/showcase/driftwood/file-tree.webp "The tutorial shows the folder after init as a tree, the one new file marked with a comment.")
 
@@ -80,21 +80,21 @@ export function Install(handle: Handle<Install.Props>) {
 
 ## Guides with code that fits the reader's setup
 
-"Add a custom domain" is a guide in three steps, then a troubleshooting section with two named failures: the domain does not resolve, and the certificate stays pending. Its DNS records sit in [CodeTabs](/api/ui/code-tabs) with one tab each for Cloudflare, Route 53 and a zone file. The tabs share the sync key `driftwood-dns` with `persist="local"`: once the page's script has loaded, choosing Route 53 switches every DNS example on the page and the browser remembers it for the demo's other pages. Before that, the tabs are radio inputs and switch with CSS alone.
+"Add a custom domain" is a guide in three steps, then a troubleshooting section with two named failures: the domain does not resolve, and the certificate stays pending. Its DNS records sit in [CodeTabs](/pkg/ui/components/code-tabs) with one tab each for Cloudflare, Route 53 and a zone file. The tabs share the sync key `driftwood-dns` with `persist="local"`: once the page's script has loaded, choosing Route 53 switches every DNS example on the page and the browser remembers it for the demo's other pages. Before that, the tabs are radio inputs and switch with CSS alone.
 
 ![DNS records in tabs for Cloudflare, Route 53 and a zone file](/showcase/driftwood/dns-tabs.webp "One sync key ties every DNS example together, so a reader picks their provider once.")
 
-"Preview every pull request" does the same with CI, showing the workflow for GitHub Actions and GitLab CI under `driftwood-ci`, and carries a New badge in the sidebar. "Use environment variables" ends with a [PropsTable](/api/ui/props-table) of the built-in variables a function can read. Notes and warnings are [Callout](/api/ui/callout) blocks through a small `Aside` wrapper that sets its content as one paragraph, so inline code such as a flag name stays inside its sentence.
+"Preview every pull request" does the same with CI, showing the workflow for GitHub Actions and GitLab CI under `driftwood-ci`, and carries a New badge in the sidebar. "Use environment variables" ends with a [PropsTable](/pkg/ui/components/props-table) of the built-in variables a function can read. Notes and warnings are [Callout](/pkg/ui/components/callout) blocks through a small `Aside` wrapper that sets its content as one paragraph, so inline code such as a flag name stays inside its sentence.
 
 ## A frame that knows where the reader is
 
-Every page sits in a [DocsLayout](/api/ui/docs-layout). On the left is a [DocsNav](/api/ui/docs-nav) with a page filter and a "Search the docs" link in its foot; under the md breakpoint the sidebar folds into a drawer opened by a native `<dialog>`. The article opens with a [DocsPageHeader](/api/ui/docs-page-header): a breadcrumb to the section, the title, the lead, the last-updated date and [PageActions](/api/ui/page-actions).
+Every page sits in a [DocsLayout](/pkg/ui/components/docs-layout). On the left is a [DocsNav](/pkg/ui/components/docs-nav) with a page filter and a "Search the docs" link in its foot; under the md breakpoint the sidebar folds into a drawer opened by a native `<dialog>`. The article opens with a [DocsPageHeader](/pkg/ui/components/docs-page-header): a breadcrumb to the section, the title, the lead, the last-updated date and [PageActions](/pkg/ui/components/page-actions).
 
 On the right, the "On this page" rail lists the page's headings from the same `toc` array search reads, and its marker follows the heading being read. The concept pages, "How a deploy works" and "Caching and invalidation", are where it earns its place: each section (build, upload what changed, switch traffic, roll back) is one step of the explanation.
 
 ![The On this page rail beside a concept page](/showcase/driftwood/rail.webp "The rail lists the same headings search reads, and its marker follows the section in view.")
 
-Under the body come [NextSteps](/api/ui/next-steps), written per page, and a [DocsPager](/api/ui/docs-pager) that stays inside the page's section. The pager reads its neighbours with `findNeighbours(tree, path, { boundary: "section" })`, so the last guide hands the reader to the concepts through its next steps and the pager stops at the section's edge.
+Under the body come [NextSteps](/pkg/ui/components/next-steps), written per page, and a [DocsPager](/pkg/ui/components/docs-pager) that stays inside the page's section. The pager reads its neighbours with `findNeighbours(tree, path, { boundary: "section" })`, so the last guide hands the reader to the concepts through its next steps and the pager stops at the section's edge.
 
 On a phone the header keeps one row: the search box folds into a search link under 40rem, and the product name drops its "Docs" label under 24rem. The sidebar and the rail move into a bar under the header: a Menu button that opens the drawer, and an "On this page" disclosure that names the section being read beside a ring that fills as the reader scrolls.
 
@@ -104,17 +104,17 @@ PageActions copies the page as Markdown or opens it at `<page>.md`. Every page h
 
 ## Feedback in its own frame
 
-"Was this page helpful?" is a [DocsFeedback](/api/ui/docs-feedback) form, served from its own frame under the demo's `frames` path and placed in the [DocsFooter](/api/ui/docs-footer). The page inlines the frame on the server, so the form reads and posts with scripts off. With the runtime, a vote reloads only the frame and swaps the form for the thanks, and the reader keeps their scroll position. The page and the vote cache apart, so the article stays cached for everyone while one reader's vote changes only their frame.
+"Was this page helpful?" is a [DocsFeedback](/pkg/ui/components/docs-feedback) form, served from its own frame under the demo's `frames` path and placed in the [DocsFooter](/pkg/ui/components/docs-footer). The page inlines the frame on the server, so the form reads and posts with scripts off. With the runtime, a vote reloads only the frame and swaps the form for the thanks, and the reader keeps their scroll position. The page and the vote cache apart, so the article stays cached for everyone while one reader's vote changes only their frame.
 
 ![The Was this page helpful block](/showcase/driftwood/feedback.webp "The feedback form is its own frame, inlined on the server and reloaded alone after a vote.")
 
 ## Search and a not-found page that both answer
 
-The header's search box is a plain GET form to `search?q=`. `searchDemoDocs` in `app/services/demo-docs-search.ts` matches every word of the query against each page's title, lead and headings, ranks title matches first, links straight to a matching section when the hit is only in a heading, and splits the matched text into segments that [Highlight](/api/ui/highlight) marks. A query under two characters lists nothing.
+The header's search box is a plain GET form to `search?q=`. `searchDemoDocs` in `app/services/demo-docs-search.ts` matches every word of the query against each page's title, lead and headings, ranks title matches first, links straight to a matching section when the hit is only in a heading, and splits the matched text into segments that [Highlight](/pkg/ui/components/highlight) marks. A query under two characters lists nothing.
 
 ![The search page for the word deploy](/showcase/driftwood/search.webp "Search matches titles, leads and headings, ranks titles first and marks every hit.")
 
-An address no page answers renders [DocsNotFound](/api/ui/docs-not-found) with a 404 status. It prints the address that missed, turns its last segment into words with `searchQueryFromPath` and fills the search box with them, then offers three pages to start from, so `guides/custom-domain` arrives with "custom domain" already typed and "Add a custom domain" one click away.
+An address no page answers renders [DocsNotFound](/pkg/ui/components/docs-not-found) with a 404 status. It prints the address that missed, turns its last segment into words with `searchQueryFromPath` and fills the search box with them, then offers three pages to start from, so `guides/custom-domain` arrives with "custom domain" already typed and "Add a custom domain" one click away.
 
 ![A not-found page for a mistyped guide address](/showcase/driftwood/not-found.webp "A mistyped address becomes a search, filled in from the path.")
 

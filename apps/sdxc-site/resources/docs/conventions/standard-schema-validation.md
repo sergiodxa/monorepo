@@ -16,7 +16,7 @@ Where a package in this collection validates something — a document's frontmat
 input, an email's props, a request body — it accepts any schema implementing
 [Standard Schema](https://standardschema.dev) and infers the result type from the schema you
 hand it, so one schema library covers your whole app. This page shows the packages that take a
-schema, how to validate on your own with [`@sdxc/validate`](/api/validate), and the failure
+schema, how to validate on your own with [`@sdxc/validate`](/pkg/validate), and the failure
 shape you get back.
 
 ```bash
@@ -25,7 +25,7 @@ npm add @sdxc/jobs @sdxc/markdown @sdxc/result @sdxc/validate remix
 
 ## Pass a schema to a package
 
-[`@sdxc/markdown`](/api/markdown) checks a document's frontmatter against the schema you pass,
+[`@sdxc/markdown`](/pkg/markdown) checks a document's frontmatter against the schema you pass,
 and the parsed frontmatter is typed from it:
 
 ```typescript {% title="app/services/articles/parse.ts" %}
@@ -41,7 +41,7 @@ export function parseArticle(source: string) {
 
 On success, `parsed.data.frontmatter` is `{ title: string; draft?: boolean }`. The same option
 appears wherever a package receives data from outside your code, such as an email's props in
-[`@sdxc/mail`](/api/mail). [`@sdxc/jobs`](/api/jobs) parses a job's input before its handler
+[`@sdxc/mail`](/pkg/mail). [`@sdxc/jobs`](/pkg/jobs) parses a job's input before its handler
 runs:
 
 ```typescript {% title="app/jobs/index.ts" %}
@@ -63,7 +63,7 @@ implementing the interface, such as Valibot or ArkType, works in exactly the sam
 
 ## Validate a request yourself
 
-[`@sdxc/validate`](/api/validate) is the general case: it takes a schema and a plain object, a
+[`@sdxc/validate`](/pkg/validate) is the general case: it takes a schema and a plain object, a
 `FormData`, a `URLSearchParams` or a whole `Request`, and answers with a `Result`. Keep the
 schema in a validator so the controller and its test share it:
 

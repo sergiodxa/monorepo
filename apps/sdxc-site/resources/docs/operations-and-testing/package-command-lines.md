@@ -82,45 +82,45 @@ The step fails when a policy is missing, and the JSON report is there to read.
 
 | Package                                           | Command                     | What it does                                                            |
 | ------------------------------------------------- | --------------------------- | ----------------------------------------------------------------------- |
-| [`@sdxc/bench`](/api/bench)                       | `sdxc pkg bench`            | Weigh a package entry, or sample HTTP latency against a running URL     |
-| [`@sdxc/ci`](/api/ci)                             | `sdxc pkg ci`               | Run a CI script, sign a green commit off on GitHub, verify a signoff    |
-| [`@sdxc/cron`](/api/cron)                         | `sdxc pkg cron`             | Next occurrences of a schedule, a plain-English description, validation |
-| [`@sdxc/crypto`](/api/crypto)                     | `sdxc pkg crypto`           | Random tokens, hashes, HMACs, TOTP codes, scrypt password hashes        |
-| [`@sdxc/diagram`](/api/diagram)                   | `sdxc pkg diagram`          | Render a Mermaid file to SVG, or check it                               |
-| [`@sdxc/distill`](/api/distill)                   | `sdxc pkg distill`          | Extract the article from a web page                                     |
-| [`@sdxc/doh`](/api/doh)                           | `sdxc pkg doh`              | DNS lookups over HTTPS                                                  |
-| [`@sdxc/email-address`](/api/email-address)       | `sdxc pkg email-address`    | Check addresses for syntax, disposable domains and mail servers         |
-| [`@sdxc/email-auth`](/api/email-auth)             | `sdxc pkg email-auth`       | Check a domain's DMARC, SPF, MTA-STS, TLS-RPT, BIMI and DKIM            |
-| [`@sdxc/epub`](/api/epub)                         | `sdxc pkg epub`             | Build an EPUB from a Markdown file or a folder of chapters, or check it |
-| [`@sdxc/font`](/api/font)                         | `sdxc pkg font`             | Inspect a font, or subset it to the characters a page uses              |
-| [`@sdxc/html`](/api/html)                         | `sdxc pkg html`             | Query a page by role and accessible name, or print its outline          |
-| [`@sdxc/http-signatures`](/api/http-signatures)   | `sdxc pkg http-signatures`  | Sign a request, or verify a signed one                                  |
-| [`@sdxc/icalendar`](/api/icalendar)               | `sdxc pkg icalendar`        | Validate a calendar, expand its recurrences, try out an RRULE           |
-| [`@sdxc/ip`](/api/ip)                             | `sdxc pkg ip`               | Classify an address, check whether a range contains it                  |
-| [`@sdxc/jscalendar`](/api/jscalendar)             | `sdxc pkg jscalendar`       | Convert to and from iCalendar, expand recurrences, validate             |
-| [`@sdxc/jscontact`](/api/jscontact)               | `sdxc pkg jscontact`        | Convert between vCard, jCard and JSContact, validate                    |
-| [`@sdxc/jsdoc`](/api/jsdoc)                       | `sdxc pkg jsdoc`            | Extract JSDoc from source files into a documentation model              |
-| [`@sdxc/json-canonical`](/api/json-canonical)     | `sdxc pkg json-canonical`   | Canonicalize JSON, hash the canonical form                              |
-| [`@sdxc/json-patch`](/api/json-patch)             | `sdxc pkg json-patch`       | Apply, diff and validate JSON Patch documents                           |
-| [`@sdxc/jsonc`](/api/jsonc)                       | `sdxc pkg jsonc`            | Check JSON with comments, strip it to plain JSON                        |
-| [`@sdxc/jsonpath`](/api/jsonpath)                 | `sdxc pkg jsonpath`         | Query JSON with JSONPath                                                |
-| [`@sdxc/jwt`](/api/jwt)                           | `sdxc pkg jwt`              | Decode, verify and sign tokens, generate signing keys                   |
-| [`@sdxc/merge-patch`](/api/merge-patch)           | `sdxc pkg merge-patch`      | Apply and diff JSON Merge Patch documents                               |
-| [`@sdxc/openapi`](/api/openapi)                   | `sdxc pkg openapi`          | Check an OpenAPI document                                               |
-| [`@sdxc/openpgp`](/api/openpgp)                   | `sdxc pkg openpgp`          | Generate keys, sign, verify, inspect a key                              |
-| [`@sdxc/qr`](/api/qr)                             | `sdxc pkg qr`               | Encode text as a QR code, to SVG or PNG                                 |
-| [`@sdxc/rdap`](/api/rdap)                         | `sdxc pkg rdap`             | Look up a domain's registration, fail when it expires soon              |
-| [`@sdxc/robots`](/api/robots)                     | `sdxc pkg robots`           | Check a URL against robots.txt, parse a robots.txt                      |
-| [`@sdxc/security-headers`](/api/security-headers) | `sdxc pkg security-headers` | Audit a page's security headers, parse a CSP                            |
-| [`@sdxc/semver`](/api/semver)                     | `sdxc pkg semver`           | Validate, compare and sort versions                                     |
-| [`@sdxc/sitemap`](/api/sitemap)                   | `sdxc pkg sitemap`          | List and validate a sitemap's URLs                                      |
-| [`@sdxc/typeid`](/api/typeid)                     | `sdxc pkg typeid`           | Generate, parse and encode TypeIDs                                      |
-| [`@sdxc/user-agent`](/api/user-agent)             | `sdxc pkg user-agent`       | Parse User-Agent strings, one per line from a log                       |
-| [`@sdxc/uuid`](/api/uuid)                         | `sdxc pkg uuid`             | Generate v4 and v7 UUIDs, validate one                                  |
-| [`@sdxc/web-push`](/api/web-push)                 | `sdxc pkg web-push`         | Generate VAPID keys, send a test notification                           |
-| [`@sdxc/webmention`](/api/webmention)             | `sdxc pkg webmention`       | Discover an endpoint, send and verify Webmentions                       |
-| [`@sdxc/well-known`](/api/well-known)             | `sdxc pkg well-known`       | Check a security.txt, fetch and validate well-known documents           |
-| [`@sdxc/zone-file`](/api/zone-file)               | `sdxc pkg zone-file`        | Validate, parse and format DNS zone files                               |
+| [`@sdxc/bench`](/pkg/bench)                       | `sdxc pkg bench`            | Weigh a package entry, or sample HTTP latency against a running URL     |
+| [`@sdxc/ci`](/pkg/ci)                             | `sdxc pkg ci`               | Run a CI script, sign a green commit off on GitHub, verify a signoff    |
+| [`@sdxc/cron`](/pkg/cron)                         | `sdxc pkg cron`             | Next occurrences of a schedule, a plain-English description, validation |
+| [`@sdxc/crypto`](/pkg/crypto)                     | `sdxc pkg crypto`           | Random tokens, hashes, HMACs, TOTP codes, scrypt password hashes        |
+| [`@sdxc/diagram`](/pkg/diagram)                   | `sdxc pkg diagram`          | Render a Mermaid file to SVG, or check it                               |
+| [`@sdxc/distill`](/pkg/distill)                   | `sdxc pkg distill`          | Extract the article from a web page                                     |
+| [`@sdxc/doh`](/pkg/doh)                           | `sdxc pkg doh`              | DNS lookups over HTTPS                                                  |
+| [`@sdxc/email-address`](/pkg/email-address)       | `sdxc pkg email-address`    | Check addresses for syntax, disposable domains and mail servers         |
+| [`@sdxc/email-auth`](/pkg/email-auth)             | `sdxc pkg email-auth`       | Check a domain's DMARC, SPF, MTA-STS, TLS-RPT, BIMI and DKIM            |
+| [`@sdxc/epub`](/pkg/epub)                         | `sdxc pkg epub`             | Build an EPUB from a Markdown file or a folder of chapters, or check it |
+| [`@sdxc/font`](/pkg/font)                         | `sdxc pkg font`             | Inspect a font, or subset it to the characters a page uses              |
+| [`@sdxc/html`](/pkg/html)                         | `sdxc pkg html`             | Query a page by role and accessible name, or print its outline          |
+| [`@sdxc/http-signatures`](/pkg/http-signatures)   | `sdxc pkg http-signatures`  | Sign a request, or verify a signed one                                  |
+| [`@sdxc/icalendar`](/pkg/icalendar)               | `sdxc pkg icalendar`        | Validate a calendar, expand its recurrences, try out an RRULE           |
+| [`@sdxc/ip`](/pkg/ip)                             | `sdxc pkg ip`               | Classify an address, check whether a range contains it                  |
+| [`@sdxc/jscalendar`](/pkg/jscalendar)             | `sdxc pkg jscalendar`       | Convert to and from iCalendar, expand recurrences, validate             |
+| [`@sdxc/jscontact`](/pkg/jscontact)               | `sdxc pkg jscontact`        | Convert between vCard, jCard and JSContact, validate                    |
+| [`@sdxc/jsdoc`](/pkg/jsdoc)                       | `sdxc pkg jsdoc`            | Extract JSDoc from source files into a documentation model              |
+| [`@sdxc/json-canonical`](/pkg/json-canonical)     | `sdxc pkg json-canonical`   | Canonicalize JSON, hash the canonical form                              |
+| [`@sdxc/json-patch`](/pkg/json-patch)             | `sdxc pkg json-patch`       | Apply, diff and validate JSON Patch documents                           |
+| [`@sdxc/jsonc`](/pkg/jsonc)                       | `sdxc pkg jsonc`            | Check JSON with comments, strip it to plain JSON                        |
+| [`@sdxc/jsonpath`](/pkg/jsonpath)                 | `sdxc pkg jsonpath`         | Query JSON with JSONPath                                                |
+| [`@sdxc/jwt`](/pkg/jwt)                           | `sdxc pkg jwt`              | Decode, verify and sign tokens, generate signing keys                   |
+| [`@sdxc/merge-patch`](/pkg/merge-patch)           | `sdxc pkg merge-patch`      | Apply and diff JSON Merge Patch documents                               |
+| [`@sdxc/openapi`](/pkg/openapi)                   | `sdxc pkg openapi`          | Check an OpenAPI document                                               |
+| [`@sdxc/openpgp`](/pkg/openpgp)                   | `sdxc pkg openpgp`          | Generate keys, sign, verify, inspect a key                              |
+| [`@sdxc/qr`](/pkg/qr)                             | `sdxc pkg qr`               | Encode text as a QR code, to SVG or PNG                                 |
+| [`@sdxc/rdap`](/pkg/rdap)                         | `sdxc pkg rdap`             | Look up a domain's registration, fail when it expires soon              |
+| [`@sdxc/robots`](/pkg/robots)                     | `sdxc pkg robots`           | Check a URL against robots.txt, parse a robots.txt                      |
+| [`@sdxc/security-headers`](/pkg/security-headers) | `sdxc pkg security-headers` | Audit a page's security headers, parse a CSP                            |
+| [`@sdxc/semver`](/pkg/semver)                     | `sdxc pkg semver`           | Validate, compare and sort versions                                     |
+| [`@sdxc/sitemap`](/pkg/sitemap)                   | `sdxc pkg sitemap`          | List and validate a sitemap's URLs                                      |
+| [`@sdxc/typeid`](/pkg/typeid)                     | `sdxc pkg typeid`           | Generate, parse and encode TypeIDs                                      |
+| [`@sdxc/user-agent`](/pkg/user-agent)             | `sdxc pkg user-agent`       | Parse User-Agent strings, one per line from a log                       |
+| [`@sdxc/uuid`](/pkg/uuid)                         | `sdxc pkg uuid`             | Generate v4 and v7 UUIDs, validate one                                  |
+| [`@sdxc/web-push`](/pkg/web-push)                 | `sdxc pkg web-push`         | Generate VAPID keys, send a test notification                           |
+| [`@sdxc/webmention`](/pkg/webmention)             | `sdxc pkg webmention`       | Discover an endpoint, send and verify Webmentions                       |
+| [`@sdxc/well-known`](/pkg/well-known)             | `sdxc pkg well-known`       | Check a security.txt, fetch and validate well-known documents           |
+| [`@sdxc/zone-file`](/pkg/zone-file)               | `sdxc pkg zone-file`        | Validate, parse and format DNS zone files                               |
 
 The guide for each package shows its command line where it helps, and `--help` lists the rest.
 
@@ -130,5 +130,5 @@ The guide for each package shows its command line where it helps, and `--help` l
   `@sdxc/cli` package every one of these is built on, for a tool of your own.
 - [Your app's command line](/docs/operations-and-testing/your-apps-command-line) — commands
   that need your app's database and services.
-- [Check a project](/docs/sdxc/check-a-project) — `sdxc doctor`, for checks that read your
+- [Check a project](/pkg/kit/guides/check-a-project) — `sdxc doctor`, for checks that read your
   project.

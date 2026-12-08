@@ -41,7 +41,7 @@ function mount(): HTMLElement {
 	let { cleanup } = render(
 		<div>
 			<IconControls
-				action="/api/icons"
+				action="/pkg/icons/gallery"
 				gridId="icon-grid"
 				query=""
 				{...DEFAULT_ICON_STYLE}
@@ -80,7 +80,7 @@ function slide(host: HTMLElement, name: string, value: string): void {
 
 beforeEach(async () => {
 	await page.viewport(1280, 900);
-	history.replaceState(null, "", "/api/icons");
+	history.replaceState(null, "", "/pkg/icons/gallery");
 	requested = [];
 });
 
@@ -170,7 +170,7 @@ describe("IconDialog", () => {
 		await expect.poll(() => dialog.open).toBe(true);
 		await expect.poll(() => requested).toEqual(["/frames/icons/heart?size=32"]);
 		expect(dialog.textContent).toContain("heart");
-		expect(location.pathname).toBe("/api/icons");
+		expect(location.pathname).toBe("/pkg/icons/gallery");
 	});
 
 	test("closes on a press outside its panel", async () => {

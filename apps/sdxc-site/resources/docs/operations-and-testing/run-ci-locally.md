@@ -26,7 +26,7 @@ It prints one line per step, with a failed step's output under it, and exits 1 w
 failed. While you work, narrow it with `--since origin/main` or `--only`, re-run on save with
 `--watch`, or run just what failed with `--rerun-failed`. When other sessions leave the tree
 dirty, `sdxc ci --worktree --push` signs off from a clean worktree of HEAD.
-[Run CI](/docs/sdxc/run-ci) covers every flag and where the logs go.
+[Run CI](/pkg/kit/guides/run-ci) covers every flag and where the logs go.
 
 ## Write steps
 
@@ -96,7 +96,7 @@ sdxc ci --push
 
 When every step passes on a clean tree, it pushes exactly the tested commit and posts an
 `sdxc/ci` commit status on GitHub. A narrowed run never signs off;
-[Run CI](/docs/sdxc/run-ci#sign-off) lists every condition.
+[Run CI](/pkg/kit/guides/run-ci#sign-off) lists every condition.
 
 ## Skip the hosted run
 
@@ -114,5 +114,5 @@ workflow then skips its CI job. Every other commit runs the full script on GitHu
 
 - [Test your app](/docs/operations-and-testing/test-your-app) — the tests `bun run test` runs in
   the script's Test step.
-- [Check a project](/docs/sdxc/check-a-project) — what the Doctor step checks.
-- [Deploy](/docs/sdxc/deploy) — ship the commit you just signed off.
+- [Check a project](/pkg/kit/guides/check-a-project) — what the Doctor step checks.
+- [Deploy](/pkg/kit/guides/deploy) — ship the commit you just signed off.

@@ -1,7 +1,7 @@
 /**
  * `GET /sitemap.xml` — every page a crawler should know about, listed by
- * `@sdxc/sitemap`. The list is derived from the guides, the manifests and the two
- * catalogues, so a package published, a guide written or a utility, component or mixin
+ * `@sdxc/sitemap`. The list is derived from the guides, the manifests and each package
+ * site's kinds, so a package published, a guide written or a utility, component or mixin
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -11,12 +11,14 @@ import { xml } from "@sdxc/http/response";
 import { fromRoutes } from "@sdxc/sitemap/remix";
 import { createAction } from "remix/router";
 
+import type { GuideEntry } from "~/app/services/docs";
+
 import { withBundleCache } from "~/app/http/caching";
 import { listCaseStudySlugs } from "~/app/services/case-studies";
 import { listCataloguePages } from "~/app/services/catalogue-pages";
-import { listGuides } from "~/app/services/docs";
-import { listIcons } from "~/app/services/icons";
-import { listPackageGroups } from "~/app/services/packages";
+import { listEveryGuide } from "~/app/services/docs";
+import { findPackageSite } from "~/app/services/package-sites";
+import { listPackages } from "~/app/services/packages";
 import { SITE_URL } from "~/config/constants";
 import routes from "~/routes/web";
 
@@ -31,7 +33,11 @@ const PRIORITY = {
 } as const;
 
 export default createAction(routes.sitemap, async (ctx) => {
-	let [sections, catalogue] = await Promise.all([listGuides(), listCataloguePages()]);
+	let [guides, catalogue] = await Promise.all([listEveryGuide(), listCataloguePages()]);
+	let sites = listPackages().flatMap((entry) => {
+		let site = findPackageSite(entry.directory);
+		return site === null ? [] : [site];
+	});
 	let caseStudies = listCaseStudySlugs();
 
 	let reference = { priority: PRIORITY.reference, frequency: "weekly" as const };
@@ -59,42 +65,41 @@ export default createAction(routes.sitemap, async (ctx) => {
 			index: { priority: PRIORITY.hub, frequency: "weekly" },
 			changelog: false,
 			contact: false,
-			show: sections.flatMap((section) =>
-				section.guides.map((guide) => {
-					let updated = guide.frontmatter.lastUpdated;
-					return {
-						params: { slug: guide.slug },
-						priority: PRIORITY.guide,
-						frequency: "monthly" as const,
-						...(updated ? { updatedAt: new Date(updated) } : {}),
-					};
-				}),
-			),
+			show: guides.flatMap((guide) => (guide.site === null ? [guideEntry(guide)] : [])),
 		},
-		api: {
+		pkg: {
 			index: { priority: PRIORITY.packageIndex, frequency: "weekly" },
-			utility: catalogue.flatMap((page) =>
-				page.kind === "utility" ? [{ params: page.params, ...reference }] : [],
+			show: sites.map((site) => ({
+				params: { name: site.name },
+				priority: PRIORITY.package,
+				frequency: "weekly" as const,
+			})),
+			api: sites.map((site) => ({ params: { name: site.name }, ...reference })),
+			list: sites.flatMap((site) =>
+				site.kinds.map((kind) => ({
+					params: { name: site.name, kind },
+					priority: PRIORITY.package,
+					frequency: "weekly" as const,
+				})),
 			),
-			component: catalogue.flatMap((page) =>
-				page.kind === "component" ? [{ params: page.params, ...reference }] : [],
-			),
-			uiExport: catalogue.flatMap((page) =>
-				page.kind === "export" ? [{ params: page.params, ...reference }] : [],
-			),
-			icons: { priority: PRIORITY.package, frequency: "weekly" },
-			icon: listIcons().map((icon) => ({ params: { icon: icon.name }, ...reference })),
-			show: listPackageGroups().flatMap((group) =>
-				group.packages
-					.filter((entry) => entry.directory !== "icons")
-					.map((entry) => ({
-						params: { name: entry.directory },
-						priority: PRIORITY.package,
-						frequency: "weekly" as const,
-					})),
-			),
+			item: [
+				...guides.flatMap((guide) =>
+					guide.site === null
+						? []
+						: [
+								{
+									...guideEntry(guide),
+									params: { name: guide.site, kind: "guides", slug: guide.slug },
+								},
+							],
+				),
+				...catalogue.map((page) => {
+					let [name = "", kind = "", ...slug] = page.href.slice("/pkg/".length).split("/");
+					return { params: { name, kind, slug: slug.join("/") }, ...reference };
+				}),
+			],
 		},
-		moved: false,
+		legacyApi: false,
 		markdown: false,
 		frames: false,
 		examples: false,
@@ -114,3 +119,14 @@ export default createAction(routes.sitemap, async (ctx) => {
 
 	return await withBundleCache(ctx.request, xml(sitemap.toString()));
 });
+
+/** A guide's sitemap entry, dated by its `lastUpdated`. */
+function guideEntry(guide: GuideEntry) {
+	let updated = guide.frontmatter.lastUpdated;
+	return {
+		params: { slug: guide.slug },
+		priority: PRIORITY.guide,
+		frequency: "monthly" as const,
+		...(updated ? { updatedAt: new Date(updated) } : {}),
+	};
+}

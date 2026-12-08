@@ -36,6 +36,6 @@ export default createEmail(emails.docsContact, {
 		name: "Ada Lovelace",
 		email: "ada@example.com",
 		message: "How do I run a migration before the deploy step?",
-		page: "https://sdxc.dev/docs/sdxc/deploy",
+		page: "https://sdxc.dev/pkg/kit/guides/deploy",
 	}),
 });

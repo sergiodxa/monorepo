@@ -52,7 +52,7 @@ uptime takes all of that on, on a platform with no long-running process. Cron tr
 
 ## A schedule that cannot double-book
 
-Every monitor type carries a `next_due_at` column. A cron trigger delivers a sweep job through [@sdxc/jobs](/api/jobs), and the sweep claims the monitors whose check is owed with one atomic statement that advances each row by whole intervals, so two overlapping deliveries can never claim the same monitor, and a late one catches up without stacking checks.
+Every monitor type carries a `next_due_at` column. A cron trigger delivers a sweep job through [@sdxc/jobs](/pkg/jobs), and the sweep claims the monitors whose check is owed with one atomic statement that advances each row by whole intervals, so two overlapping deliveries can never claim the same monitor, and a late one catches up without stacking checks.
 
 ```ts
 let claimed = await db.exec(
@@ -70,19 +70,19 @@ let claimed = await db.exec(
 
 Claimed monitors fan out as messages on the `ping` queue, and a failed message goes to `ping-dlq`, which the same Worker consumes. The dispatcher maps every job handler as a loader, so an isolate serving web pages imports none of them; a handler module loads only once a message has matched its job.
 
-HTTP checks run through `GeoFetchDO`, a Durable Object pinned to a region. It proxies the outbound `fetch`, reports what happened in an RFC 9209 `Proxy-Status` field and its timings in `Server-Timing`. Each probe is signed with Web Bot Auth through [@sdxc/http-signatures](/api/http-signatures), using an Ed25519 key, and `/.well-known/http-message-signatures-directory` publishes the public half, so a monitored site can verify a request really came from uptime and allowlist it.
+HTTP checks run through `GeoFetchDO`, a Durable Object pinned to a region. It proxies the outbound `fetch`, reports what happened in an RFC 9209 `Proxy-Status` field and its timings in `Server-Timing`. Each probe is signed with Web Bot Auth through [@sdxc/http-signatures](/pkg/http-signatures), using an Ed25519 key, and `/.well-known/http-message-signatures-directory` publishes the public half, so a monitored site can verify a request really came from uptime and allowlist it.
 
-Each monitor's own screen shows what those probes found: its uptime, its p99 response time over a window, a 90-day uptime bar, and a day of response times from each region it runs in. The marketing pages draw these screens with [ProductFrame](/api/ui/product-frame), as illustrations of the signed-in app.
+Each monitor's own screen shows what those probes found: its uptime, its p99 response time over a window, a 90-day uptime bar, and a day of response times from each region it runs in. The marketing pages draw these screens with [ProductFrame](/pkg/ui/components/product-frame), as illustrations of the signed-in app.
 
 ![A drawn HTTP monitor screen](/showcase/uptime/monitor.webp "A monitor's screen: uptime, p99, a 90-day bar and response times per region.")
 
-Across monitors, the team sees a dashboard: an uptime figure, counts per monitor type and a list with latency, a trend [Sparkline](/api/ui/sparkline) and a status [Badge](/api/ui/badge).
+Across monitors, the team sees a dashboard: an uptime figure, counts per monitor type and a list with latency, a trend [Sparkline](/pkg/ui/components/sparkline) and a status [Badge](/pkg/ui/components/badge).
 
 ![A drawn dashboard in a window frame](/showcase/uptime/dashboard.webp "The dashboard a team signs in to: team uptime over a table of monitors with their trends.")
 
 ## Monitors for what breaks past the status code
 
-Some failures only show once a page has run its JavaScript. A browser-flow monitor is a customer's executable spec in the [@sdxc/spec](/api/spec) language: open the login page, fill the email and password, click Sign in, and expect the dashboard within five seconds. `app/services/flow-check.ts` decides which capabilities a spec may use (among them `http`, `url`, `jwt`, `html` and, when Browser Run is bound, `browser`) and which hosts it may reach, limited to domains the team has verified. A run's browser trace is stored in R2 so a failure can be replayed.
+Some failures only show once a page has run its JavaScript. A browser-flow monitor is a customer's executable spec in the [@sdxc/spec](/pkg/spec) language: open the login page, fill the email and password, click Sign in, and expect the dashboard within five seconds. `app/services/flow-check.ts` decides which capabilities a spec may use (among them `http`, `url`, `jwt`, `html` and, when Browser Run is bound, `browser`) and which hosts it may reach, limited to domains the team has verified. A run's browser trace is stored in R2 so a failure can be replayed.
 
 ![A browser-flow spec](/showcase/uptime/flow-spec.webp "A flow monitor is a short spec: the steps a person takes, then what must be true.")
 
@@ -90,29 +90,29 @@ Flow runs bill on their own meter, $2.50 per 1,000 runs, with the fastest schedu
 
 ![A drawn flow monitor screen](/showcase/uptime/flow-monitor.webp "Each flow reports a pass rate and duration, broken down by step.")
 
-DNS monitors go further than resolution. A team imports its records from a zone file through [@sdxc/zone-file](/api/zone-file), and the monitor watches each record for drift. Domain registration expiry is read over RDAP through [@sdxc/rdap](/api/rdap), and certificates are found through Certificate Transparency logs, since a Worker's `fetch()` exposes no TLS details. Cron job monitors work the other way round: the job pings uptime, and a missed heartbeat is the alert.
+DNS monitors go further than resolution. A team imports its records from a zone file through [@sdxc/zone-file](/pkg/zone-file), and the monitor watches each record for drift. Domain registration expiry is read over RDAP through [@sdxc/rdap](/pkg/rdap), and certificates are found through Certificate Transparency logs, since a Worker's `fetch()` exposes no TLS details. Cron job monitors work the other way round: the job pings uptime, and a missed heartbeat is the alert.
 
 ## Alerts that arrive once, and a team that can find them
 
-Alerts go to email, Slack, Discord, PagerDuty or a webhook, scoped by monitor type, and a repeat policy bounds how often an open incident re-notifies. Maintenance windows silence alerts for the monitors they cover. Every transition is kept in an alert history, and teams also get daily and weekly digests by mail through [@sdxc/mail](/api/mail).
+Alerts go to email, Slack, Discord, PagerDuty or a webhook, scoped by monitor type, and a repeat policy bounds how often an open incident re-notifies. Maintenance windows silence alerts for the monitors they cover. Every transition is kept in an alert history, and teams also get daily and weekly digests by mail through [@sdxc/mail](/pkg/mail).
 
 ![A drawn alerts screen](/showcase/uptime/alerts.webp "One outage, its alerts across channels, and the recovery, as the alerts screen shows them.")
 
-The signed-in app is built on the `@sdxc/ui` app kit: an [AppShell](/api/ui/app-shell) whose sidebar shows a red count beside each monitor type that needs attention, a [CommandPalette](/api/ui/command-palette) on ⌘K that jumps to any section or creates any kind of monitor, `g`-then-letter shortcuts listed by [KeyboardHelp](/api/ui/keyboard-help), [FilterBar](/api/ui/filter-bar) lists, and a 90-day [StatusStrip](/api/ui/status-strip) that moves day by day with the arrow keys. A refused form answers 422 with the page again and everything the user typed.
+The signed-in app is built on the `@sdxc/ui` app kit: an [AppShell](/pkg/ui/components/app-shell) whose sidebar shows a red count beside each monitor type that needs attention, a [CommandPalette](/pkg/ui/components/command-palette) on ⌘K that jumps to any section or creates any kind of monitor, `g`-then-letter shortcuts listed by [KeyboardHelp](/pkg/ui/components/keyboard-help), [FilterBar](/pkg/ui/components/filter-bar) lists, and a 90-day [StatusStrip](/pkg/ui/components/status-strip) that moves day by day with the arrow keys. A refused form answers 422 with the page again and everything the user typed.
 
 ## A price the server prints, and a cost per team
 
-The home page's pricing is a form beside a bill the server prints from `config/pricing.ts`, the same pricing the subscription uses. A visitor lists their monitors and how often each checks; the [UsageEstimate](/api/ui/usage-estimate) shows the $5 subscription with its 100,000 included pings, the extra pings in whole blocks of 10,000 at $1, and the month's total, counting a month as 28 days so the estimate is the least anyone would pay. Add and Remove are form buttons, so it works without JavaScript; with it, the bill re-prices as the visitor types. Either way the address carries the estimate, so `?m=1&m=1&m=1` reproduces the same bill for anyone it is sent to.
+The home page's pricing is a form beside a bill the server prints from `config/pricing.ts`, the same pricing the subscription uses. A visitor lists their monitors and how often each checks; the [UsageEstimate](/pkg/ui/components/usage-estimate) shows the $5 subscription with its 100,000 included pings, the extra pings in whole blocks of 10,000 at $1, and the month's total, counting a month as 28 days so the estimate is the least anyone would pay. Add and Remove are form buttons, so it works without JavaScript; with it, the bill re-prices as the visitor types. Either way the address carries the estimate, so `?m=1&m=1&m=1` reproduces the same bill for anyone it is sent to.
 
-Behind the price is a cost ledger. `app/services/cost.ts` counts the platform operations each request, job or cron delivery causes (D1 rows, KV reads, queue writes, Durable Object time), splits them across the teams that caused them, prices them against a rate card and writes them to the `uptime_costs` Analytics Engine dataset. `bootstrap/worker.ts` wraps the fetch and scheduled handlers in that ledger, and a daily job reports each team's cost through [@sdxc/billing](/api/billing).
+Behind the price is a cost ledger. `app/services/cost.ts` counts the platform operations each request, job or cron delivery causes (D1 rows, KV reads, queue writes, Durable Object time), splits them across the teams that caused them, prices them against a rate card and writes them to the `uptime_costs` Analytics Engine dataset. `bootstrap/worker.ts` wraps the fetch and scheduled handlers in that ledger, and a daily job reports each team's cost through [@sdxc/billing](/pkg/billing).
 
 ## Built to be driven by other programs
 
-The REST API under `/api/v1` is described with [@sdxc/openapi](/api/openapi), pages with cursors through [@sdxc/pagination](/api/pagination) and answers errors as problem details through [@sdxc/problem](/api/problem). The same operations are MCP tools through [@sdxc/mcp](/api/mcp), mounted behind API-key auth and an `mcp` scope. The API page shows both side by side: a curl call that creates a monitor, and the `mcp.json` an agent needs.
+The REST API under `/api/v1` is described with [@sdxc/openapi](/pkg/openapi), pages with cursors through [@sdxc/pagination](/pkg/pagination) and answers errors as problem details through [@sdxc/problem](/pkg/problem). The same operations are MCP tools through [@sdxc/mcp](/pkg/mcp), mounted behind API-key auth and an `mcp` scope. The API page shows both side by side: a curl call that creates a monitor, and the `mcp.json` an agent needs.
 
 ![A code panel with the API and MCP setup](/showcase/uptime/api.webp "The same monitor, created by curl or by an agent over MCP.")
 
-The public try-it form lets an anonymous visitor check one URL. It checks a signed [@sdxc/honeypot](/api/honeypot) first, then a per-address rate limit, an [@sdxc/outbound](/api/outbound) check that the target is public and on port 80 or 443, a Turnstile challenge through [@sdxc/captcha](/api/captcha) and a daily budget. A paid accountless lane, `POST /api/v1/guest/probe`, settles through [@sdxc/x402](/api/x402). The customer docs are built on the same docs kit as sdxc.dev, with a hub, search and per-page feedback, and read cleanly on a phone.
+The public try-it form lets an anonymous visitor check one URL. It checks a signed [@sdxc/honeypot](/pkg/honeypot) first, then a per-address rate limit, an [@sdxc/outbound](/pkg/outbound) check that the target is public and on port 80 or 443, a Turnstile challenge through [@sdxc/captcha](/pkg/captcha) and a daily budget. A paid accountless lane, `POST /api/v1/guest/probe`, settles through [@sdxc/x402](/pkg/x402). The customer docs are built on the same docs kit as sdxc.dev, with a hub, search and per-page feedback, and read cleanly on a phone.
 
 ![The help docs hub on a phone](/showcase/uptime/phone.webp "The customer docs open on search and the places to start, on a phone as on a desktop.")
 

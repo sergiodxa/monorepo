@@ -34,7 +34,7 @@ export const REPOS: readonly PinnedRepo[] = [
 		language: "TypeScript",
 		stars: 2140,
 		forks: 87,
-		docs: "/api/ui",
+		docs: "/pkg/ui",
 	},
 	{
 		name: "highlight",
@@ -42,7 +42,7 @@ export const REPOS: readonly PinnedRepo[] = [
 		language: "TypeScript",
 		stars: 412,
 		forks: 21,
-		docs: "/api/highlight",
+		docs: "/pkg/highlight",
 	},
 	{
 		name: "diff",
@@ -50,7 +50,7 @@ export const REPOS: readonly PinnedRepo[] = [
 		language: "TypeScript",
 		stars: 233,
 		forks: 12,
-		docs: "/api/diff",
+		docs: "/pkg/diff",
 	},
 	{
 		name: "kit",
@@ -58,7 +58,7 @@ export const REPOS: readonly PinnedRepo[] = [
 		language: "TypeScript",
 		stars: 318,
 		forks: 15,
-		docs: "/api/kit",
+		docs: "/pkg/kit",
 	},
 	{
 		name: "u",
@@ -66,7 +66,7 @@ export const REPOS: readonly PinnedRepo[] = [
 		language: "TypeScript",
 		stars: 186,
 		forks: 6,
-		docs: "/api/u",
+		docs: "/pkg/u",
 	},
 ];
 

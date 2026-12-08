@@ -145,6 +145,6 @@ let old = await factories().create(BookmarkFactory, { title: "Old link" });
 
 - [Test Workers apps](/docs/operations-and-testing/testing) — real bindings in the Workers pool,
   MSW for outbound HTTP, and mail and jobs recorded in memory.
-- [Generate files](/docs/sdxc/generate-files) — the flags that write a test, or skip one.
+- [Generate files](/pkg/kit/guides/generate-files) — the flags that write a test, or skip one.
 - [Generate believable test data](/docs/operations-and-testing/test-data) — factories, traits
   and seeds for the rows a case creates.

@@ -17,16 +17,16 @@ in a phone's reading app, or sent to a Kindle with their own highlights. EPUB is
 of them open, and an `.epub` beside each post costs a reader one click.
 
 Reading systems are strict: a chapter that is not well-formed XML or an image the package does
-not carry makes a book some apps refuse. [`@sdxc/epub`](/api/epub) writes the whole container
+not carry makes a book some apps refuse. [`@sdxc/epub`](/pkg/epub) writes the whole container
 and refuses at build time what epubcheck reports as an error, so a successful `Result` is a file
-that opens. [`@sdxc/markdown`](/api/markdown) renders the chapters as XHTML.
+that opens. [`@sdxc/markdown`](/pkg/markdown) renders the chapters as XHTML.
 
 ```bash
 npm add @sdxc/epub @sdxc/http @sdxc/markdown @sdxc/result remix
 ```
 
 The posts come from the `readPost(slug)` in
-[A markdown content pipeline](/docs/content-and-feeds/markdown-pipeline).
+[A markdown content pipeline](/pkg/markdown/guides/pipeline).
 
 ## Render a chapter body
 
@@ -241,7 +241,7 @@ concerns, which is what to log to find the input:
 
 For `invalid-content`, `cause` carries the XML parser's error with the position it stopped at.
 A book with several chapters, a cover and carried images takes the same `EPUB.build` input; see
-[`@sdxc/epub`](/api/epub).
+[`@sdxc/epub`](/pkg/epub).
 
 ## Test the book
 
@@ -304,8 +304,8 @@ fonts, images and checking the book in CI.
 
 ## Where to go next
 
-- [A markdown content pipeline](/docs/content-and-feeds/markdown-pipeline) — the `readPost`
+- [A markdown content pipeline](/pkg/markdown/guides/pipeline) — the `readPost`
   the download reads, with highlighted code and custom tags.
 - [Publish RSS, Atom and JSON feeds](/docs/content-and-feeds/publish-feeds) — the same posts for
   feed readers.
-- [`@sdxc/epub`](/api/epub) — every field of the input and every error subclass.
+- [`@sdxc/epub`](/pkg/epub) — every field of the input and every error subclass.

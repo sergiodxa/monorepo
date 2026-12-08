@@ -19,8 +19,8 @@ turns that into a checklist the customer can fix.
 
 This guide builds that check as a background job over DMARC, SPF and DKIM, then serves an
 MTA-STS policy for your own domain and reads the DMARC aggregate reports receivers send back.
-[`@sdxc/email-auth`](/api/email-auth) parses and evaluates every record over DNS over HTTPS, so
-it runs in a Worker, and [`@sdxc/jobs`](/api/jobs) runs the checks off the request.
+[`@sdxc/email-auth`](/pkg/email-auth) parses and evaluates every record over DNS over HTTPS, so
+it runs in a Worker, and [`@sdxc/jobs`](/pkg/jobs) runs the checks off the request.
 
 ```bash
 npm add @sdxc/doh @sdxc/email-auth @sdxc/jobs @sdxc/result remix
@@ -385,5 +385,5 @@ every package command line shares.
   records authenticate.
 - [Custom domains for your customers](/docs/identity-and-security/verify-domains) — proving a
   customer owns the domain before you check what it publishes.
-- [`@sdxc/email-auth`](/api/email-auth) — BIMI, the DMARC Tree Walk on its own, and every
+- [`@sdxc/email-auth`](/pkg/email-auth) — BIMI, the DMARC Tree Walk on its own, and every
   record field.

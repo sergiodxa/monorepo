@@ -17,11 +17,11 @@ sends them a confirmation email, and your app learns when they confirm or leave.
 on a newsletter platform, and your code talks to one contract, so moving from Buttondown to Kit
 changes one file.
 
-[`@sdxc/newsletter`](/api/newsletter) provides the contract, the Buttondown and Kit providers, the
+[`@sdxc/newsletter`](/pkg/newsletter) provides the contract, the Buttondown and Kit providers, the
 middleware, the webhook endpoint and an in-memory list for tests.
-[`@sdxc/email-address`](/api/email-address) parses the address,
-[`@sdxc/get-client-ip`](/api/get-client-ip) reads the visitor's IP, and
-[`@sdxc/attribution`](/api/attribution) remembers the campaign that brought them.
+[`@sdxc/email-address`](/pkg/email-address) parses the address,
+[`@sdxc/get-client-ip`](/pkg/get-client-ip) reads the visitor's IP, and
+[`@sdxc/attribution`](/pkg/attribution) remembers the campaign that brought them.
 
 ```bash
 npm add @sdxc/attribution @sdxc/database-middleware @sdxc/email-address \
@@ -51,7 +51,7 @@ export const buttondown: Newsletter = new ButtondownNewsletter({
 Declare both values as secrets in your Worker's configuration. `confirmation: "double"`, the
 default, creates each new reader `pending` and has Buttondown send the confirmation email. On Kit,
 `KitNewsletter` from `@sdxc/newsletter/kit` takes the same shape plus the `form` readers are added
-through, whose `confirmation` must match the form's own setting in Kit; see [`@sdxc/newsletter`](/api/newsletter) for its options.
+through, whose `confirmation` must match the form's own setting in Kit; see [`@sdxc/newsletter`](/pkg/newsletter) for its options.
 
 Every call answers a `Result<T, NewsletterError>`. The error's `code` is the normalized reason,
 and only `rate_limited` is `retryable`, with the platform's delay in `retryAfter`. Every write in

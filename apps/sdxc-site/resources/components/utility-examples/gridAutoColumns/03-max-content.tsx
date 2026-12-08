@@ -25,7 +25,7 @@ export default {
 			<a href="/docs" mix={[demo.block()]}>
 				Documentation
 			</a>
-			<a href="/api" mix={[demo.block()]}>
+			<a href="/pkg" mix={[demo.block()]}>
 				API
 			</a>
 		</nav>

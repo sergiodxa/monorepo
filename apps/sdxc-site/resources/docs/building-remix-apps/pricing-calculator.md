@@ -13,7 +13,7 @@ outcomes:
 ---
 
 A usage price is easier to trust when the reader types their own numbers and sees the bill.
-`UsageEstimate` from [`@sdxc/ui/landing`](/api/ui/usage-estimate) is that calculator built as a
+`UsageEstimate` from [`@sdxc/ui/landing`](/pkg/ui/components/usage-estimate) is that calculator built as a
 GET form: the numbers travel in the address, the server prices them, and the page comes back
 with the bill printed. Live mode adds one island that re-requests only the bill as the reader
 types. The prices stay on the server either way, so the page never ships your rates as code.
@@ -235,7 +235,7 @@ test("bills the hours past the free ten and clamps what the reader typed", () =>
 
 ## Where to go next
 
-- [`UsageEstimate`](/api/ui/usage-estimate) — every part of the calculator and its bill, with a
+- [`UsageEstimate`](/pkg/ui/components/usage-estimate) — every part of the calculator and its bill, with a
   live demo.
 - [Build a landing page](/docs/building-remix-apps/landing-pages) — the bands around it.
 - [Test your app](/docs/operations-and-testing/test-your-app) — hold `estimate` to the prices

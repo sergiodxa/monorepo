@@ -49,7 +49,7 @@ describe("GET /frames/search", () => {
 		);
 
 		expect(rows.length).toBeGreaterThan(0);
-		expect(rows.every((href) => href?.startsWith("/docs/"))).toBe(true);
+		expect(rows.every((href) => /^\/(docs|pkg\/[^/]+\/guides)\//.test(href ?? ""))).toBe(true);
 	});
 
 	test("shows why a query cannot run, still answering 200", async () => {

@@ -16,8 +16,8 @@ outcomes:
 search itself. This guide puts it in front of readers: a Search button in every page's header
 opens a dialog that shows the top matches as the reader types, and Enter or "See all" leads to
 a paged `/search` page. The form submits to `/search` with no script, and the live results are
-an upgrade on top of it. [`@sdxc/ui`](/api/ui) supplies the dialog, field, live frame,
-highlighting and pager, and [`@sdxc/u`](/api/u) styles what sits between them.
+an upgrade on top of it. [`@sdxc/ui`](/pkg/ui) supplies the dialog, field, live frame,
+highlighting and pager, and [`@sdxc/u`](/pkg/u) styles what sits between them.
 
 ```bash
 npm add @sdxc/pagination @sdxc/result @sdxc/u @sdxc/ui remix
@@ -520,5 +520,5 @@ test("says so when nothing matches", async () => {
   the query syntax, ranking and highlighting behind both routes.
 - [Keyboard shortcuts](/docs/building-remix-apps/keyboard-shortcuts) — printing the hint in the
   reader's key caps, and the rules a keymap stands down by.
-- [`@sdxc/ui`](/api/ui) — `Modal`, `SearchField`, `liveFrame`, `Highlight`, `FieldError` and
+- [`@sdxc/ui`](/pkg/ui) — `Modal`, `SearchField`, `liveFrame`, `Highlight`, `FieldError` and
   `Pagination`.

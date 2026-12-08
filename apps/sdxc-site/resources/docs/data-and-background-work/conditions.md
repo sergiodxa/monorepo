@@ -18,8 +18,8 @@ shipping each branch, let them write the condition themselves, store it as data,
 app answer whether it holds for a given event.
 
 This guide builds alert rules for a monitoring product with
-[`@sdxc/expression`](/api/expression), which supplies the schema, compile step, evaluator and
-text form such a rule needs, and accepts the rules through [`@sdxc/validate`](/api/validate).
+[`@sdxc/expression`](/pkg/expression), which supplies the schema, compile step, evaluator and
+text form such a rule needs, and accepts the rules through [`@sdxc/validate`](/pkg/validate).
 
 ```bash
 npm add @sdxc/expression @sdxc/http @sdxc/jobs @sdxc/result @sdxc/validate remix
@@ -339,5 +339,5 @@ The last assertion of the first test is the missing-field rule at work: a result
 
 - [Feature flags](/docs/data-and-background-work/feature-flags) — targeting rules written in
   the same conditions.
-- [`@sdxc/expression`](/api/expression) — strict languages, `paths`, and every built-in
+- [`@sdxc/expression`](/pkg/expression) — strict languages, `paths`, and every built-in
   operator.

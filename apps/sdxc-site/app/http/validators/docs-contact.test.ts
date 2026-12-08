@@ -30,7 +30,7 @@ describe("DocsContactSchema", () => {
 				name: " Ada ",
 				email: " ada@example.com ",
 				message: "  How do I deploy?  ",
-				page: "/docs/sdxc/deploy",
+				page: "/pkg/kit/guides/deploy",
 			}),
 			DocsContactSchema,
 		);
@@ -39,7 +39,7 @@ describe("DocsContactSchema", () => {
 			name: "Ada",
 			email: "ada@example.com",
 			message: "How do I deploy?",
-			page: "/docs/sdxc/deploy",
+			page: "/pkg/kit/guides/deploy",
 		});
 	});
 
@@ -66,7 +66,7 @@ describe("DocsContactSchema", () => {
 
 describe("sameSitePath", () => {
 	test("keeps a path on this site", () => {
-		expect(sameSitePath("/docs/sdxc/deploy?x=1")).toBe("/docs/sdxc/deploy?x=1");
+		expect(sameSitePath("/pkg/kit/guides/deploy?x=1")).toBe("/pkg/kit/guides/deploy?x=1");
 	});
 
 	test.each(["https://evil.com/phish", "//evil.com/phish", "/\\evil.com", "docs", ""])(

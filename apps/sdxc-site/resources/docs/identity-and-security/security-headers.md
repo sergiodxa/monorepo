@@ -16,10 +16,10 @@ A browser enforces what your response headers tell it: where scripts may load fr
 page may be framed, which device APIs it may ask for, whether the site is HTTPS-only. This guide
 splits that work the way Remix 3.2 does: [`csp()`](https://www.npmjs.com/package/remix) owns
 Content-Security-Policy and the per-request nonce, and
-[`@sdxc/security-headers`](/api/security-headers) owns HSTS, Referrer-Policy, Permissions-Policy
+[`@sdxc/security-headers`](/pkg/security-headers) owns HSTS, Referrer-Policy, Permissions-Policy
 and the rest as one typed object.
-[`@sdxc/crypto`](/api/crypto) hashes a fixed inline script, and
-[`@sdxc/well-known`](/api/well-known) publishes the `security.txt` that tells a researcher where
+[`@sdxc/crypto`](/pkg/crypto) hashes a fixed inline script, and
+[`@sdxc/well-known`](/pkg/well-known) publishes the `security.txt` that tells a researcher where
 to report what the headers missed.
 
 ```bash
@@ -323,5 +323,5 @@ line shares.
   challenge whose origin this policy allows.
 - [Logs, traces and timings](/docs/operations-and-testing/observability) — querying the
   `csp.violation` events.
-- [`@sdxc/security-headers`](/api/security-headers) — every non-CSP header, `override`, and
+- [`@sdxc/security-headers`](/pkg/security-headers) — every non-CSP header, `override`, and
   reading a CSP back with `parse`.

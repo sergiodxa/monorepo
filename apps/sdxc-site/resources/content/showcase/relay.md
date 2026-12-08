@@ -53,7 +53,7 @@ Relay keeps the selection in the URL, as `inbox/2048` or `billing/2047`, and tre
 
 ## Three panes from one SplitView
 
-The inbox is a [SplitView](/api/ui/split-view) with the conversation list on one side and the open conversation on the other. The [AppShell](/api/ui/app-shell) sidebar beside it holds the mailboxes (Inbox, Assigned to me, Unassigned, Starred, Snoozed, Archived) and the saved views Billing, Bug reports and Enterprise, each with its unread count.
+The inbox is a [SplitView](/pkg/ui/components/split-view) with the conversation list on one side and the open conversation on the other. The [AppShell](/pkg/ui/components/app-shell) sidebar beside it holds the mailboxes (Inbox, Assigned to me, Unassigned, Starred, Snoozed, Archived) and the saved views Billing, Bug reports and Enterprise, each with its unread count.
 
 ```tsx
 <SplitView
@@ -84,11 +84,11 @@ The list rows are two lines each: the sender and time, then the subject and a sn
 
 ## Triage in place
 
-The conversation pane is its own frame. Opening a conversation is an ordinary navigation, so the selected row, the unread counts and the phone layout follow it. Acting on a conversation reloads only what changed. A reply or an assignment redraws the pane alone. Snooze and mark unread update the list. Star and read are [OptimisticToggle](/api/ui/optimistic-toggle)s that flip as soon as they are pressed and post in the background.
+The conversation pane is its own frame. Opening a conversation is an ordinary navigation, so the selected row, the unread counts and the phone layout follow it. Acting on a conversation reloads only what changed. A reply or an assignment redraws the pane alone. Snooze and mark unread update the list. Star and read are [OptimisticToggle](/pkg/ui/components/optimistic-toggle)s that flip as soon as they are pressed and post in the background.
 
-Archiving moves to the next conversation and raises a [Toasts](/api/ui/toasts) message with Undo. The redirect names the archived conversation in its own `archived` parameter, so the list hides it however the page is loaded. Undo posts the restore and lands on the conversation it brought back.
+Archiving moves to the next conversation and raises a [Toasts](/pkg/ui/components/toasts) message with Undo. The redirect names the archived conversation in its own `archived` parameter, so the list hides it however the page is loaded. Undo posts the restore and lands on the conversation it brought back.
 
-Assigning uses a [Menu](/api/ui/menu) opened through the Command Invoker API: a button with `commandfor="relay-assign-menu"`. Each teammate is a menu item that posts, and the current assignee is marked with `aria-current`.
+Assigning uses a [Menu](/pkg/ui/components/menu) opened through the Command Invoker API: a button with `commandfor="relay-assign-menu"`. Each teammate is a menu item that posts, and the current assignee is marked with `aria-current`.
 
 ![The Assign to menu open over the conversation, listing teammates with the current assignee marked](/showcase/relay/assign.webp "Assigning is a native popover menu whose items post, with the current assignee marked.")
 
@@ -100,23 +100,23 @@ Triage is fastest from the keyboard. `j` and `k` (or the arrow keys) move to the
 
 Most of these keys are declared in the server's HTML, as a `data-shortcut` attribute on the very button or link they press: `data-shortcut="e"` sits on the Archive button. The shortcuts behavior in `@sdxc/ui` reads those attributes, resolves a key by layer so an open dialog answers before the page, and skips single keys while the visitor is typing in a field. The key and the control can never drift apart, because they are the same element.
 
-⌘K opens a [CommandPalette](/api/ui/command-palette) in a native `<dialog>`, with a Recent group, then groups for navigation, conversations and contacts. It jumps to any screen, any conversation or any contact, and each navigation row shows its `g` sequence, so the palette also teaches the keys.
+⌘K opens a [CommandPalette](/pkg/ui/components/command-palette) in a native `<dialog>`, with a Recent group, then groups for navigation, conversations and contacts. It jumps to any screen, any conversation or any contact, and each navigation row shows its `g` sequence, so the palette also teaches the keys.
 
 ![The command menu open, a search field above Recent and Navigation groups, each row showing its g-key sequence](/showcase/relay/palette.webp "⌘K finds any screen, conversation or contact from one field.")
 
-`?` opens a [KeyboardHelp](/api/ui/keyboard-help) sheet that lists every shortcut by group. The server renders it like any other island, titled at `h2`, so it is in the page before script loads, and the user menu's Keyboard shortcuts item opens the same sheet.
+`?` opens a [KeyboardHelp](/pkg/ui/components/keyboard-help) sheet that lists every shortcut by group. The server renders it like any other island, titled at `h2`, so it is in the page before script loads, and the user menu's Keyboard shortcuts item opens the same sheet.
 
 ![The keyboard shortcuts sheet, listing j and k, r, a, s and e for triage, and Command K, slash and question mark](/showcase/relay/keys.webp "Every key the inbox answers to is listed in one sheet, rendered on the server.")
 
 ## Contacts with their whole view in the URL
 
-Contacts is a [Table](/api/ui/table) of everyone who has written in. Search, plan and company filters, sort, density and the visible columns all live in the query, so `contacts?plan=Enterprise&sort=-ltv` or `contacts?density=comfortable&props=email&props=conversations` is a view a teammate can open. A [FilterBar](/api/ui/filter-bar) holds the controls, and [ViewOptions](/api/ui/view-options) picks density and columns. Lifetime value renders as currency, and last seen as a [RelativeTime](/api/ui/relative-time). The filter and sort links are built from the address without its one-time toast, so following one never shows a toast again.
+Contacts is a [Table](/pkg/ui/components/table) of everyone who has written in. Search, plan and company filters, sort, density and the visible columns all live in the query, so `contacts?plan=Enterprise&sort=-ltv` or `contacts?density=comfortable&props=email&props=conversations` is a view a teammate can open. A [FilterBar](/pkg/ui/components/filter-bar) holds the controls, and [ViewOptions](/pkg/ui/components/view-options) picks density and columns. Lifetime value renders as currency, and last seen as a [RelativeTime](/pkg/ui/components/relative-time). The filter and sort links are built from the address without its one-time toast, so following one never shows a toast again.
 
-A `?contact=` parameter opens a [DetailSheet](/api/ui/detail-sheet) beside the table, with the contact's properties in a [PropertyList](/api/ui/property-list) and their activity in a [Timeline](/api/ui/timeline). The table keeps its place behind the sheet. The sheet's body, the contact's activity and their conversations each stream in as cached frames over [Skeleton](/api/ui/skeleton) placeholders of the same size.
+A `?contact=` parameter opens a [DetailSheet](/pkg/ui/components/detail-sheet) beside the table, with the contact's properties in a [PropertyList](/pkg/ui/components/property-list) and their activity in a [Timeline](/pkg/ui/components/timeline). The table keeps its place behind the sheet. The sheet's body, the contact's activity and their conversations each stream in as cached frames over [Skeleton](/pkg/ui/components/skeleton) placeholders of the same size.
 
 ![A contact's detail sheet beside the contacts table, with properties and an activity timeline](/showcase/relay/contact.webp "A contact opens in a sheet from ?contact=, and the table stays put behind it.")
 
-Reports reuse the same pieces in a second context: [StatCard](/api/ui/stat-card)s for the last two weeks of volume and response times, each with its change from the two weeks before, and a [Chart](/api/ui/chart) of daily volume against the same days one period earlier. Loading, first-run and error states are each one link away, at `contacts?state=loading`, `contacts?state=first-run` and `reports?state=error`.
+Reports reuse the same pieces in a second context: [StatCard](/pkg/ui/components/stat-card)s for the last two weeks of volume and response times, each with its change from the two weeks before, and a [Chart](/pkg/ui/components/chart) of daily volume against the same days one period earlier. Loading, first-run and error states are each one link away, at `contacts?state=loading`, `contacts?state=first-run` and `reports?state=error`.
 
 ## One pane per route on a phone
 

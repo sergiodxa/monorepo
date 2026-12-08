@@ -61,7 +61,7 @@ The masthead sets the site title large in the interface sans, the tagline in ita
 
 Under it sits the header band, the place a 2010s theme put a 1000-pixel photograph. Here it is a row of three saltbox houses drawn entirely in CSS: each house is a `clip-path` polygon with the long, lopsided roof the style is named for, its clapboard siding a repeating gradient, its two windows two more gradient layers positioned on top, and a low sun a radial gradient in the sky. Every colour reads from the brand palette, so the band themes with the blog and costs no image request. In dark mode the sky turns to night, the sun becomes a moon, and the windows stay lit.
 
-The nav bar below is the landing kit's [SiteHeader](/api/ui/site-header), with "Home" in its `SiteHeader.Brand`, each kind's feed and the archives and about pages as `SiteHeader.Link` parts, search and RSS as icons in `SiteHeader.Tools` and Subscribe as its primary `SiteHeader.Action`. It sticks to the top as the masthead scrolls away, and on a phone it folds into a menu button that opens a sheet.
+The nav bar below is the landing kit's [SiteHeader](/pkg/ui/components/site-header), with "Home" in its `SiteHeader.Brand`, each kind's feed and the archives and about pages as `SiteHeader.Link` parts, search and RSS as icons in `SiteHeader.Tools` and Subscribe as its primary `SiteHeader.Action`. It sticks to the top as the masthead scrolls away, and on a phone it folds into a menu button that opens a sheet.
 
 ## The loop: one shape per post, the same frame for all
 
@@ -69,15 +69,15 @@ Every post in the feed has the classic shape: a kind label, a title, a meta line
 
 An article or tutorial shows its lead as an excerpt in the reading serif and a "Continue reading →" link that names the post to a screen reader, so a page of them never reads as six identical links. A note shows in full, through the shared `PostBody`, because a note is short enough to read on the front page. A link points its title straight at the page it saves, with an arrow and a "Visit postgresql.org ↗" line beside "Why I saved it". A glossary term reads as a definition, its one-sentence description set in italic against a rule.
 
-On the first unfiltered page, the newest featured post leads the loop as a sticky post: tinted, ruled down its leading edge and pinned with a "Featured" [Badge](/api/ui/badge). The loop below skips it, so it is never listed twice.
+On the first unfiltered page, the newest featured post leads the loop as a sticky post: tinted, ruled down its leading edge and pinned with a "Featured" [Badge](/pkg/ui/components/badge). The loop below skips it, so it is never listed twice.
 
 ![The featured post at the top of the home](/showcase/saltbox/featured.webp "The featured post leads the first page, tinted and pinned, and the loop below skips it.")
 
-A row of filters with counts sits above the loop, from "Everything (19)" to "Glossary (4)". Choosing one turns the home into a category page with its own header and description, the way a classic theme titled a category archive. Paging is two words rather than numbers: "← Older posts" on the left, "Newer posts →" on the right and "Page 1 of 4" between them, built from [Pagination](/api/ui/pagination).
+A row of filters with counts sits above the loop, from "Everything (19)" to "Glossary (4)". Choosing one turns the home into a category page with its own header and description, the way a classic theme titled a category archive. Paging is two words rather than numbers: "← Older posts" on the left, "Newer posts →" on the right and "Page 1 of 4" between them, built from [Pagination](/pkg/ui/components/pagination).
 
 ## A sidebar of widgets that knows its place
 
-The sidebar is where classic blogs got cluttered, so Saltbox keeps the widgets readers actually use and stops there. Search is a GET form, so a result page is an address to share. About the author pairs an [Avatar](/api/ui/avatar) with a short bio. Most read ranks the five posts read most with a [RankedList](/api/ui/ranked-list), its counts aligned in tabular numerals. Recent comments lists the newest five as "Name on Post", each linking to the comment itself, so a conversation can be followed from any page. Categories lists each kind with its count and links to the feed narrowed by `?type=`. The tag cloud sizes each tag between two bounds by how many posts carry it, and spells the count out for screen readers. Archives lists every month with posts, each linking to that month's heading on the archive page. A blogroll lists the blogs the author reads, each with a few words on what it covers. Subscribe offers the newsletter and the feed as two buttons.
+The sidebar is where classic blogs got cluttered, so Saltbox keeps the widgets readers actually use and stops there. Search is a GET form, so a result page is an address to share. About the author pairs an [Avatar](/pkg/ui/components/avatar) with a short bio. Most read ranks the five posts read most with a [RankedList](/pkg/ui/components/ranked-list), its counts aligned in tabular numerals. Recent comments lists the newest five as "Name on Post", each linking to the comment itself, so a conversation can be followed from any page. Categories lists each kind with its count and links to the feed narrowed by `?type=`. The tag cloud sizes each tag between two bounds by how many posts carry it, and spells the count out for screen readers. Archives lists every month with posts, each linking to that month's heading on the archive page. A blogroll lists the blogs the author reads, each with a few words on what it covers. Subscribe offers the newsletter and the feed as two buttons.
 
 ![The sidebar beside the Notes category](/showcase/saltbox/sidebar.webp "Each widget is a titled section, so a reader can skip between them as landmarks.")
 
@@ -87,21 +87,21 @@ Each widget is a section labelled by its own heading, under a short brick-red ru
 
 ## A post page with everything around it
 
-A post opens with a [Breadcrumbs](/api/ui/breadcrumbs) trail from Home through its kind to itself, then its kind, title and meta line, with the reading time for an article. What comes before the body depends on the kind: an article gets a standfirst, a link gets a card naming its destination with a button out, and a term gets its definition set large.
+A post opens with a [Breadcrumbs](/pkg/ui/components/breadcrumbs) trail from Home through its kind to itself, then its kind, title and meta line, with the reading time for an article. What comes before the body depends on the kind: an article gets a standfirst, a link gets a card naming its destination with a button out, and a term gets its definition set large.
 
 A tutorial in a series shows where it sits before anything else: "This post is part 2 of 3 in Self-hosting a Go service", every part listed in order with the current one in bold, and a link to the next part. Each part's title drops the series name it opens with, since the box already names it.
 
 ![A tutorial's series box](/showcase/saltbox/series.webp "The series box lists every part and links on to the next, before the body starts.")
 
-A long article puts its outline in the sidebar as a [TableOfContents](/api/ui/table-of-contents) that sticks while the reader scrolls and marks the section in view. On a phone, where the sidebar sits under the post, the same outline becomes a bar above the body.
+A long article puts its outline in the sidebar as a [TableOfContents](/pkg/ui/components/table-of-contents) that sticks while the reader scrolls and marks the section in view. On a phone, where the sidebar sits under the post, the same outline becomes a bar above the body.
 
-Under the body comes the entry footer, with the tags and a permalink, then the author box, then [DocsPager](/api/ui/docs-pager) labelled "Previous post" and "Next post", then up to three related posts chosen by shared tags, and the comments last.
+Under the body comes the entry footer, with the tags and a permalink, then the author box, then [DocsPager](/pkg/ui/components/docs-pager) labelled "Previous post" and "Next post", then up to three related posts chosen by shared tags, and the comments last.
 
 ![The foot of an article](/showcase/saltbox/author-box.webp "Tags, the author box, the neighbouring post and related posts, with the comments below.")
 
 ## Comments, a column and a random post
 
-The comments are what make a long-running blog feel inhabited, so Saltbox draws them the way readers of those blogs expect: a heading reading "7 responses to" the post's title, then every comment threaded under the one it answers. The thread is the blog kit's [CommentThread](/api/ui/comment-thread), assembled from its parts: each comment's header holds an [Avatar](/api/ui/avatar), the commenter's name linking to their site, and a permalink on the date, then the body in the reading serif and a Reply link. Replies nest in an indented list with a rule down its edge, and the author's own replies are tinted and carry an "Author" [Badge](/api/ui/badge).
+The comments are what make a long-running blog feel inhabited, so Saltbox draws them the way readers of those blogs expect: a heading reading "7 responses to" the post's title, then every comment threaded under the one it answers. The thread is the blog kit's [CommentThread](/pkg/ui/components/comment-thread), assembled from its parts: each comment's header holds an [Avatar](/pkg/ui/components/avatar), the commenter's name linking to their site, and a permalink on the date, then the body in the reading serif and a Reply link. Replies nest in an indented list with a rule down its edge, and the author's own replies are tinted and carry an "Author" [Badge](/pkg/ui/components/badge).
 
 ![A thread of comments under an article](/showcase/saltbox/comments.webp "Seven responses, threaded, the author's replies marked, and the reply form under them.")
 

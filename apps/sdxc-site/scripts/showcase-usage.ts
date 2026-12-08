@@ -16,7 +16,7 @@ export interface ImportRecord {
 /** A catalogue entry an imported name can resolve to. */
 export interface CatalogueEntry {
 	name: string;
-	/** The page's path under `/api/ui`, such as `app-shell` or `mixins/carousel-controls`. */
+	/** The page's path under `@sdxc/ui`'s site, such as `app-shell` or `mixins/carousel-controls`. */
 	path: string;
 	/** The namespace it is published under: `components` for the root, else `landing`, `app`… */
 	module: string;

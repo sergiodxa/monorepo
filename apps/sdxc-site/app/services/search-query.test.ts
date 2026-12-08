@@ -15,7 +15,7 @@ import { kindNamed, rankDocuments, withoutKindFilters } from "~/app/services/sea
 
 const DOCUMENTS: SearchDocument[] = [
 	{
-		href: "/api/markdown",
+		href: "/pkg/markdown",
 		title: "@sdxc/markdown",
 		page: "@sdxc/markdown",
 		section: "Packages · Content & formats",
@@ -23,14 +23,14 @@ const DOCUMENTS: SearchDocument[] = [
 		summary: "GFM to a typed AST you can walk, transform and write back.",
 	},
 	{
-		href: "/api/markdown#parsing",
+		href: "/pkg/markdown#parsing",
 		title: "Parsing",
 		page: "@sdxc/markdown",
 		section: "Packages · Content & formats",
 		kind: "api",
 	},
 	{
-		href: "/api/yaml#parsing",
+		href: "/pkg/yaml#parsing",
 		title: "Parsing",
 		page: "@sdxc/yaml",
 		section: "Packages · Content & formats",
@@ -58,13 +58,13 @@ describe("rankDocuments", () => {
 		let narrow = rankDocuments(DOCUMENTS, "parsing yaml", 10);
 
 		expect(wide.length).toBe(2);
-		expect(narrow.map((document) => document.href)).toEqual(["/api/yaml#parsing"]);
+		expect(narrow.map((document) => document.href)).toEqual(["/pkg/yaml#parsing"]);
 	});
 
 	test("finds a page by what its summary says rather than by its name", () => {
 		let results = rankDocuments(DOCUMENTS, "typed ast", 10);
 
-		expect(results.map((document) => document.href)).toEqual(["/api/markdown"]);
+		expect(results.map((document) => document.href)).toEqual(["/pkg/markdown"]);
 	});
 
 	test("finds a singular title from its plural", () => {
@@ -148,24 +148,24 @@ describe("search syntax", () => {
 		let results = rankDocuments(DOCUMENTS, "kind:packages", 10);
 
 		expect(results.map((document) => document.href)).toEqual([
-			"/api/markdown",
-			"/api/markdown#parsing",
-			"/api/yaml#parsing",
+			"/pkg/markdown",
+			"/pkg/markdown#parsing",
+			"/pkg/yaml#parsing",
 		]);
 	});
 
 	test("leaves out an entry holding an excluded word", () => {
 		let results = rankDocuments(DOCUMENTS, "parsing -yaml", 10);
 
-		expect(results.map((document) => document.href)).toEqual(["/api/markdown#parsing"]);
+		expect(results.map((document) => document.href)).toEqual(["/pkg/markdown#parsing"]);
 	});
 
 	test("accepts either word joined by OR", () => {
 		let results = rankDocuments(DOCUMENTS, "naming OR yaml", 10);
 
 		expect(results.map((document) => document.href).sort()).toEqual([
-			"/api/yaml#parsing",
 			"/docs/conventions/naming",
+			"/pkg/yaml#parsing",
 		]);
 	});
 

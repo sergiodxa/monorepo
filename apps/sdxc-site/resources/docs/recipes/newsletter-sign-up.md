@@ -54,4 +54,4 @@ honeypot token through the router.
   replay store behind the confirmation webhook.
 - [Charge for your app](/docs/data-and-background-work/billing) — the same touches credited on
   a checkout.
-- [`@sdxc/newsletter`](/api/newsletter) — the Kit provider's options and every error code.
+- [`@sdxc/newsletter`](/pkg/newsletter) — the Kit provider's options and every error code.

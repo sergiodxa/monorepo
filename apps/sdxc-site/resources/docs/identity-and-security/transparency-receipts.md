@@ -21,10 +21,10 @@ without asking the service again.
 
 This guide signs a statement about each release your app publishes, registers it, ships the
 resulting Transparent Statement beside the release, and verifies one on the consuming side.
-[`@sdxc/scitt`](/api/scitt) implements SCITT (RFC 9943) and COSE Receipts (RFC 9942) with a
-client for the SCITT Reference API, over the COSE support in [`@sdxc/cbor`](/api/cbor).
-[`@sdxc/jwt`](/api/jwt) makes the issuer's key pair, and every call answers a `Result` from
-[`@sdxc/result`](/api/result).
+[`@sdxc/scitt`](/pkg/scitt) implements SCITT (RFC 9943) and COSE Receipts (RFC 9942) with a
+client for the SCITT Reference API, over the COSE support in [`@sdxc/cbor`](/pkg/cbor).
+[`@sdxc/jwt`](/pkg/jwt) makes the issuer's key pair, and every call answers a `Result` from
+[`@sdxc/result`](/pkg/result).
 
 ```bash
 npm add @sdxc/cbor @sdxc/cli @sdxc/jwt @sdxc/result @sdxc/scitt
@@ -343,5 +343,5 @@ A log of one entry has a root equal to the entry's leaf hash, which is why the m
   — detached signatures `gpg` can check, for consumers who verify with a key alone.
 - [Issue and verify JWTs](/docs/identity-and-security/json-web-tokens) — the `@sdxc/jwt` key
   pairs the issuer key is, and how to rotate and publish them.
-- [`@sdxc/scitt`](/api/scitt) — `readStatement`, `readReceipt`, `verifyReceipt` and every
+- [`@sdxc/scitt`](/pkg/scitt) — `readStatement`, `readReceipt`, `verifyReceipt` and every
   `TransparencyService` method.

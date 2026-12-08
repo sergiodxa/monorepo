@@ -18,6 +18,7 @@ import { when } from "@sdxc/u/state";
 import { leading, text, tracking, weight } from "@sdxc/u/typography";
 import { SiteFooter as UiSiteFooter } from "@sdxc/ui/landing";
 
+import { pkgHref } from "~/app/services/package-sites";
 import { AUTHOR_URL, AUTHOR_X_URL, NPM_ORG_URL, REPOSITORY_URL } from "~/config/constants";
 import OwnerCard from "~/resources/components/owner-card";
 import routes from "~/routes/web";
@@ -116,11 +117,11 @@ function footerColumns() {
 			],
 		},
 		{
-			title: "API",
+			title: "Packages",
 			links: [
-				{ label: "Every package", href: routes.api.index.href() },
-				{ label: "Utilities", href: routes.api.show.href({ name: "u" }) },
-				{ label: "Components", href: routes.api.show.href({ name: "ui" }) },
+				{ label: "Every package", href: pkgHref.index() },
+				{ label: "Utilities", href: pkgHref.site("u") },
+				{ label: "Components", href: pkgHref.site("ui") },
 				{ label: "MCP server", href: routes.mcp.href() },
 			],
 		},

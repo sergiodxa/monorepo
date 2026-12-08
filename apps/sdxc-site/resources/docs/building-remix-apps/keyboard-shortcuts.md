@@ -14,7 +14,7 @@ outcomes:
 
 An inbox someone works through all day earns keys: `j` and `k` to move between messages,
 `e` to archive, `⌘K` to jump to search, and `?` to show what the keys are. This guide adds
-those to a Remix v3 page with [`@sdxc/ui`](/api/ui): `keymap()` binds them, `keyComboGlyphs`
+those to a Remix v3 page with [`@sdxc/ui`](/pkg/ui): `keymap()` binds them, `keyComboGlyphs`
 prints each hint in the reader's key caps, `ShortcutList` lays out the help panel, and an
 `Announcer` tells a screen reader what each keystroke did.
 
@@ -276,6 +276,6 @@ test("prints the search hint in the reader's key caps", async () => {
 
 - [Build the interface with remix/component](/docs/building-remix-apps/interface-with-remix-ui)
   — the components, layout mixins and islands this page builds on.
-- [`@sdxc/ui`](/api/ui) — `Keyboard`, `ShortcutList`, the mixins and the behaviors.
-- [`@sdxc/user-agent`](/api/user-agent) — the platform and form-factor questions a request
+- [`@sdxc/ui`](/pkg/ui) — `Keyboard`, `ShortcutList`, the mixins and the behaviors.
+- [`@sdxc/user-agent`](/pkg/user-agent) — the platform and form-factor questions a request
   answers.

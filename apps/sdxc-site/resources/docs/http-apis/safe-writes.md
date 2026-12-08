@@ -16,8 +16,8 @@ Writes fail in two quiet ways. A `POST` times out, the client retries, and a sec
 created. Two clients edit the same book, and the second write erases the first. This guide
 closes both gaps in the books API from
 [Build a JSON API with problem details](/docs/http-apis/json-apis):
-[`@sdxc/idempotency`](/api/idempotency) replays the first outcome of a retried request,
-[`@sdxc/merge-patch`](/api/merge-patch) applies partial updates, and `@sdxc/http/cache` checks
+[`@sdxc/idempotency`](/pkg/idempotency) replays the first outcome of a retried request,
+[`@sdxc/merge-patch`](/pkg/merge-patch) applies partial updates, and `@sdxc/http/cache` checks
 an `ETag` on the write.
 
 ```bash

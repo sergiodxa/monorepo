@@ -135,40 +135,32 @@ export function createWebRouter() {
 		lazy(() => import("~/app/http/controllers/docs-feedback")),
 	);
 	router.map(
-		routes.api.index,
-		lazy(() => import("~/app/http/controllers/packages-index")),
+		routes.pkg.index,
+		lazy(() => import("~/app/http/controllers/pkg/index")),
 	);
 	router.map(
-		routes.api.utility,
-		lazy(() => import("~/app/http/controllers/utility-show")),
+		routes.pkg.show,
+		lazy(() => import("~/app/http/controllers/pkg/show")),
 	);
 	router.map(
-		routes.api.component,
-		lazy(() => import("~/app/http/controllers/component-show")),
+		routes.pkg.api,
+		lazy(() => import("~/app/http/controllers/pkg/api")),
 	);
 	router.map(
-		routes.api.uiExport,
-		lazy(() => import("~/app/http/controllers/ui-export-show")),
+		routes.pkg.list,
+		lazy(() => import("~/app/http/controllers/pkg/list")),
 	);
 	router.map(
-		routes.api.icons,
-		lazy(() => import("~/app/http/controllers/icons-gallery")),
+		routes.pkg.item,
+		lazy(() => import("~/app/http/controllers/pkg/item")),
 	);
 	router.map(
-		routes.api.icon,
-		lazy(() => import("~/app/http/controllers/icon-show")),
+		routes.legacyApi.api,
+		lazy(() => import("~/app/http/controllers/legacy-api").then((it) => it.legacyApi)),
 	);
 	router.map(
-		routes.api.show,
-		lazy(() => import("~/app/http/controllers/packages-show")),
-	);
-	router.map(
-		routes.moved.packages,
-		lazy(() => import("~/app/http/controllers/moved").then((it) => it.movedPackages)),
-	);
-	router.map(
-		routes.moved.package,
-		lazy(() => import("~/app/http/controllers/moved").then((it) => it.movedPackage)),
+		routes.legacyApi.packages,
+		lazy(() => import("~/app/http/controllers/legacy-api").then((it) => it.legacyPackages)),
 	);
 	router.map(
 		routes.philosophy,
@@ -229,28 +221,26 @@ export function createWebRouter() {
 		lazy(() => import("~/app/http/controllers/markdown-twin")),
 	);
 	router.map(
+		routes.markdown.packages,
+		lazy(() =>
+			import("~/app/http/controllers/markdown-twin").then((it) => it.packagesMarkdownTwin),
+		),
+	);
+	router.map(
 		routes.markdown.package,
-		lazy(() => import("~/app/http/controllers/markdown-twin").then((it) => it.packageMarkdown)),
+		lazy(() => import("~/app/http/controllers/markdown-twin").then((it) => it.packageMarkdownTwin)),
 	);
 	router.map(
-		routes.markdown.utility,
-		lazy(() => import("~/app/http/controllers/markdown-twin").then((it) => it.utilityMarkdownTwin)),
+		routes.markdown.api,
+		lazy(() => import("~/app/http/controllers/markdown-twin").then((it) => it.apiMarkdownTwin)),
 	);
 	router.map(
-		routes.markdown.component,
-		lazy(() =>
-			import("~/app/http/controllers/markdown-twin").then((it) => it.componentMarkdownTwin),
-		),
+		routes.markdown.list,
+		lazy(() => import("~/app/http/controllers/markdown-twin").then((it) => it.listMarkdownTwin)),
 	);
 	router.map(
-		routes.markdown.uiExport,
-		lazy(() =>
-			import("~/app/http/controllers/markdown-twin").then((it) => it.uiExportMarkdownTwin),
-		),
-	);
-	router.map(
-		routes.markdown.icon,
-		lazy(() => import("~/app/http/controllers/markdown-twin").then((it) => it.iconMarkdownTwin)),
+		routes.markdown.item,
+		lazy(() => import("~/app/http/controllers/markdown-twin").then((it) => it.itemMarkdownTwin)),
 	);
 	router.map(
 		routes.frames.preview,
@@ -270,7 +260,7 @@ export function createWebRouter() {
 	);
 	router.map(
 		routes.frames.icon,
-		lazy(() => import("~/app/http/controllers/icon-show").then((it) => it.iconFrame)),
+		lazy(() => import("~/app/http/controllers/frame-icon")),
 	);
 	router.map(
 		routes.frames.face,

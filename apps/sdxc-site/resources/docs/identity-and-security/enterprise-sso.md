@@ -17,9 +17,9 @@ provider, and will your app know when someone leaves? The first is SAML, where t
 posts a signed assertion to your app. The second is SCIM, where their directory calls your API
 to create, update and deactivate the people it manages.
 
-[`@sdxc/saml`](/api/saml) is the service provider half of SAML 2.0: it builds the
+[`@sdxc/saml`](/pkg/saml) is the service provider half of SAML 2.0: it builds the
 authentication request, verifies the signed response, and reads and writes the metadata the
-two sides exchange. [`@sdxc/scim`](/api/scim) is the standard's half of a SCIM 2.0 endpoint:
+two sides exchange. [`@sdxc/scim`](/pkg/scim) is the standard's half of a SCIM 2.0 endpoint:
 resources, filters and PATCH. Routing, storage and authentication
 stay in your app.
 
@@ -624,5 +624,5 @@ applies your migrations to the in-memory database the test environment binds.
   protocol enterprise directories speak, and the session a sign-in lands in.
 - [Query D1 and Durable Object SQL](/docs/data-and-background-work/databases) — the
   database behind the replay store and the `Users` model.
-- [`@sdxc/scim`](/api/scim) — groups, discovery documents, every error class, and the filter
+- [`@sdxc/scim`](/pkg/scim) — groups, discovery documents, every error class, and the filter
   and PATCH reference.

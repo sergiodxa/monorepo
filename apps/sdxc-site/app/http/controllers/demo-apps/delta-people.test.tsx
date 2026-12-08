@@ -39,7 +39,7 @@ describe("Delta's org page", () => {
 
 		expect(status).toBe(200);
 		expect(body).toContain(`href="${href("delta")}"`);
-		expect(body).toContain('href="/api/ui"');
+		expect(body).toContain('href="/pkg/ui"');
 		expect(body).toContain("sdxc/highlight");
 		expect([...body.matchAll(/<h1[\s>]/g)]).toHaveLength(1);
 	});

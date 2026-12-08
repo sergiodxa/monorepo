@@ -18,7 +18,7 @@ comments do, and a test can keep those comments from going missing. This guide b
 build script reads your package's source into a JSON documentation model, trims it to the
 records a page needs, and a route renders one page per public symbol.
 
-[`@sdxc/jsdoc`](/api/jsdoc) reads JSDoc out of JavaScript and TypeScript source text.
+[`@sdxc/jsdoc`](/pkg/jsdoc) reads JSDoc out of JavaScript and TypeScript source text.
 
 > [!WARNING]
 > `@sdxc/jsdoc` parses with the TypeScript compiler, which is larger than a whole Worker and
@@ -263,7 +263,7 @@ export default createAction(routes.reference.show, async (ctx) => {
 ```
 
 Descriptions and tag text are markdown as the author wrote it; put them through
-[A markdown content pipeline](/docs/content-and-feeds/markdown-pipeline) to render the
+[A markdown content pipeline](/pkg/markdown/guides/pipeline) to render the
 formatting.
 
 ## Keep every public symbol documented
@@ -310,9 +310,9 @@ shares.
 - The demo docs sites in the [showcase](/showcase?kind=demo) — content docs, component docs, utilities
   and an API reference, each built from `@sdxc/ui/docs` — to see what a reference page can
   look like once it is rendered.
-- [Docs foundations](/api/ui/docs-foundations) — the shell, reading type and variables the
+- [Docs foundations](/pkg/ui/guides/docs-foundations) — the shell, reading type and variables the
   `@sdxc/ui/docs` components share.
-- [A markdown content pipeline](/docs/content-and-feeds/markdown-pipeline) — render the
+- [A markdown content pipeline](/pkg/markdown/guides/pipeline) — render the
   descriptions and highlight the examples.
 - [SEO, sitemaps and robots.txt](/docs/building-remix-apps/seo-sitemaps-and-robots) — list
   every reference page in the sitemap.

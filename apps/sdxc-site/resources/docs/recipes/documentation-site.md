@@ -23,7 +23,7 @@ npm add @sdxc/markdown @sdxc/result remix
 ## Publish pages from markdown
 
 Pages come first, since the index reads them. Follow
-[A markdown content pipeline](/docs/content-and-feeds/markdown-pipeline), with the glob in
+[A markdown content pipeline](/pkg/markdown/guides/pipeline), with the glob in
 `posts.ts` pointing at the folder your pages live in.
 
 ## Index the pages for search
@@ -85,10 +85,10 @@ for the dialog's results.
 
 ## Where to go next
 
-- [Docs foundations](/api/ui/docs-foundations) — lay the pages out with `@sdxc/ui/docs`: the
+- [Docs foundations](/pkg/ui/guides/docs-foundations) — lay the pages out with `@sdxc/ui/docs`: the
   shell's measures, the reading type and every variable the docs components read, and the
   [showcase](/showcase?kind=demo) for whole docs sites built from them.
-- [Anchor, polish and lint markdown](/docs/content-and-feeds/markdown-plugins) — check every
+- [Anchor, polish and lint markdown](/pkg/markdown/guides/plugins) — check every
   page's links and headings in CI.
 - [SEO, sitemaps and robots.txt](/docs/building-remix-apps/seo-sitemaps-and-robots) — list every
   page for search engines.

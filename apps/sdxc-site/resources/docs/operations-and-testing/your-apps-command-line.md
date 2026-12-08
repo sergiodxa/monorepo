@@ -18,9 +18,9 @@ that work with the app's own models, jobs and templates, so a backfill runs the 
 route would.
 
 This guide builds that command line for a job board. A command reaches the app's services the
-way a controller does, through middleware: [`@sdxc/cli`](/api/cli) runs the commands, and
-[`@sdxc/logger`](/api/logger), [`@sdxc/database-middleware`](/api/database-middleware),
-[`@sdxc/data-model`](/api/data-model), [`@sdxc/i18n`](/api/i18n) and [`@sdxc/mail`](/api/mail)
+way a controller does, through middleware: [`@sdxc/cli`](/pkg/cli) runs the commands, and
+[`@sdxc/logger`](/pkg/logger), [`@sdxc/database-middleware`](/pkg/database-middleware),
+[`@sdxc/data-model`](/pkg/data-model), [`@sdxc/i18n`](/pkg/i18n) and [`@sdxc/mail`](/pkg/mail)
 each ship a `cli` entry that publishes their service to a command under the same name and key
 their router entry uses.
 
@@ -32,7 +32,7 @@ npm add -D @sdxc/cloudflare-mocks
 
 > [!NOTE]
 > This guide builds the command line and its commands. To run the commands an app already has,
-> such as `db migrate`, see [Run your app's commands](/docs/sdxc/run-app-commands).
+> such as `db migrate`, see [Run your app's commands](/pkg/kit/guides/run-app-commands).
 
 ## Find where it lives
 
@@ -269,7 +269,7 @@ options answers the prompt instead of the flag.
 
 - [Build a command line](/docs/operations-and-testing/build-a-command-line) — contracts,
   prompts, tasks and middleware in full.
-- [Make a command](/docs/sdxc/make-command) — `sdxc make command` declares and maps a
+- [Make a command](/pkg/kit/guides/make-command) — `sdxc make command` declares and maps a
   command.
 - [Logs, traces and timings](/docs/operations-and-testing/observability) — reading the record
   each command run writes.

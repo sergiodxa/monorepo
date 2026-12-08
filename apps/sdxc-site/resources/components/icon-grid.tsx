@@ -28,6 +28,7 @@ import {
 	iconStyleParams,
 	iconStyleVars,
 } from "~/app/services/icon-style";
+import { pkgHref } from "~/app/services/package-sites";
 import { iconSymbolHref } from "~/resources/components/icon-sprite";
 import routes from "~/routes/web";
 
@@ -84,11 +85,12 @@ export default function IconGrid(handle: Handle<IconGrid.Props>) {
 			>
 				{icons.map((icon) => {
 					let searchText = iconSearchText(icon.name, icon.tags);
-					let page = routes.api.icon.href({ icon: icon.name });
+					let page = new URLSearchParams(search);
+					page.set("q", icon.name);
 					return (
 						<li key={icon.name} data-search={searchText} hidden={!matchesWords(searchText, words)}>
 							<a
-								href={search === "" ? page : `${page}?${search}`}
+								href={`${pkgHref.list("icons", "gallery")}?${page}`}
 								{...{ [ICON_FRAME_ATTRIBUTE]: routes.frames.icon.href({ icon: icon.name }) }}
 								data-icon-name={icon.name}
 								title={icon.name}

@@ -1,5 +1,5 @@
 /**
- * `GET /api/icons` — the `@sdxc/icons` reference as a gallery: how to render an icon, the
+ * `GET /pkg/icons/gallery` — every `@sdxc/icons` icon as a gallery: how to render an icon, the
  * credit to Lucide, who draws every one of them, and every icon in one grid narrowed by
  * `?q=`. The filter is a plain form, so a narrowed grid has an address and needs no script.
  *
@@ -16,18 +16,18 @@ import { m } from "@sdxc/u/size";
 import { text } from "@sdxc/u/typography";
 import { Callout, CodeBlock } from "@sdxc/ui";
 import { DocsPageHeader, InstallCommand } from "@sdxc/ui/docs";
-import { createAction } from "remix/router";
 
+import type { AppContext } from "~/app/initializers/router";
 import type { Anchor } from "~/app/services/article";
+import type { PackageSite } from "~/app/services/package-sites";
 
 import { withBundleCache } from "~/app/http/caching";
-import notFound from "~/app/http/controllers/docs-not-found";
 import { readIconStyle } from "~/app/http/validators/icon-style";
 import { packageSchema, seo, trailSchema } from "~/app/initializers/seo";
 import { adsDayTag } from "~/app/services/ads";
 import { filterIcons, listIcons, LUCIDE_LINKS } from "~/app/services/icons";
-import { buildPackageNav } from "~/app/services/navigation";
-import { findPackage, listPackageGroups } from "~/app/services/packages";
+import { buildPackageSiteNav } from "~/app/services/navigation";
+import { pkgHref, pkgMarkdownHref } from "~/app/services/package-sites";
 import {
 	PACKAGE_MANAGER_KEY,
 	REMEMBERED_TABS,
@@ -45,7 +45,6 @@ import PageActions from "~/resources/components/page-actions";
 import ReferenceSection from "~/resources/components/reference-section";
 import DocsLayout from "~/resources/layouts/docs";
 import DocumentLayout from "~/resources/layouts/document";
-import routes from "~/routes/web";
 
 /** The package directory this page is the reference for. */
 const PACKAGE = "icons";
@@ -76,27 +75,23 @@ const ANCHORS: Anchor[] = [
  * customization parameters restyle every tile; the query string is part of the page's
  * validator, so one narrowed or restyled grid never answers for another.
  */
-export default createAction(routes.api.icons, async (ctx) => {
-	let tree = await buildPackageNav(PACKAGE);
-	let entry = findPackage(PACKAGE);
-	if (entry === null) return notFound(ctx, tree);
+export default async function galleryPage(ctx: AppContext, site: PackageSite) {
+	let tree = await buildPackageSiteNav(site);
+	let { entry } = site;
 
 	let query = ctx.url.searchParams.get("q")?.trim() ?? "";
 	let style = readIconStyle(ctx.url.searchParams);
 	let all = listIcons();
 	let matching = filterIcons(all, query).length;
 	let manager = rememberedTab(ctx.request.headers.get("Cookie"), PACKAGE_MANAGER_KEY);
-	let group = listPackageGroups().find((candidate) =>
-		candidate.packages.some((member) => member.directory === PACKAGE),
-	)?.title;
-	let markdownHref = routes.markdown.package.href({ name: PACKAGE });
-	let activePath = routes.api.icons.href();
+	let markdownHref = pkgMarkdownHref.list(PACKAGE, "gallery");
+	let activePath = pkgHref.list("icons", "gallery");
 	let canonical = seo.canonical(activePath);
 
 	let response = ctx.render(
 		<DocumentLayout
 			assets={ctx.assets}
-			title={`${entry.name} — sdxc`}
+			title={`Gallery — ${entry.name}`}
 			description={entry.description}
 			canonical={absoluteUrl(activePath)}
 			og={{ type: "article" }}
@@ -107,16 +102,19 @@ export default createAction(routes.api.icons, async (ctx) => {
 					url: canonical,
 					license: entry.license,
 				}),
-				trailSchema([{ name: "API", url: routes.api.index.href() }], {
-					name: entry.name,
-					url: canonical,
-				}),
+				trailSchema(
+					[
+						{ name: "Packages", url: pkgHref.index() },
+						{ name: entry.name, url: pkgHref.site(PACKAGE) },
+					],
+					{ name: "Gallery", url: canonical },
+				),
 			]}
 			siteFooter={false}
 		>
 			<DocsLayout
 				tree={tree}
-				activePath={routes.api.icons.href()}
+				activePath={pkgHref.list("icons", "gallery")}
 				anchors={ANCHORS}
 				feedback={{ sent: isFeedbackSent(ctx.url) }}
 			>
@@ -124,9 +122,11 @@ export default createAction(routes.api.icons, async (ctx) => {
 					<header mix={[vstack({ gap: 4, align: "stretch" })]}>
 						<DocsPageHeader>
 							<DocsPageHeader.Crumbs>
-								<DocsPageHeader.Crumb href={routes.api.index.href()}>API</DocsPageHeader.Crumb>
-								{group ? <DocsPageHeader.Crumb>{group}</DocsPageHeader.Crumb> : null}
-								<DocsPageHeader.Crumb current>{entry.name}</DocsPageHeader.Crumb>
+								<DocsPageHeader.Crumb href={pkgHref.index()}>Packages</DocsPageHeader.Crumb>
+								<DocsPageHeader.Crumb href={pkgHref.site(PACKAGE)}>
+									{entry.name}
+								</DocsPageHeader.Crumb>
+								<DocsPageHeader.Crumb current>Gallery</DocsPageHeader.Crumb>
 							</DocsPageHeader.Crumbs>
 							<DocsPageHeader.Title mono>
 								<EntryTitle href={activePath}>{entry.name}</EntryTitle>
@@ -207,7 +207,7 @@ export default createAction(routes.api.icons, async (ctx) => {
 						>
 							<div mix={[vstack({ gap: 6, align: "stretch" })]}>
 								<IconControls
-									action={routes.api.icons.href()}
+									action={pkgHref.list("icons", "gallery")}
 									gridId={GRID_ID}
 									query={query}
 									size={style.size}
@@ -230,4 +230,4 @@ export default createAction(routes.api.icons, async (ctx) => {
 	);
 
 	return await withBundleCache(ctx.request, response, `${adsDayTag()}:${ctx.url.search}`);
-});
+}

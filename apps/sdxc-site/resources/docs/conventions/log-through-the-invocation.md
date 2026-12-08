@@ -13,7 +13,7 @@ outcomes:
 ---
 
 Every invocation of your Worker — a request, a cron tick, a queue batch, a job run — writes
-exactly one record with [`@sdxc/logger`](/api/logger): a wide event that the code it runs adds
+exactly one record with [`@sdxc/logger`](/pkg/logger): a wide event that the code it runs adds
 fields to while it works, and that is written once when it settles. One record per invocation
 lets a single query answer what happened, so handlers, services and models all write into the
 invocation's own log. This page shows how each reaches that log, how to open one where nothing
@@ -174,4 +174,4 @@ whose record then holds what the controller and every service set.
   the trace to outbound requests and `Server-Timing` on top of these records.
 - [Background jobs and cron](/docs/data-and-background-work/jobs-and-cron) — the dispatcher
   that opens the cron, queue and job logs.
-- [`@sdxc/logger`](/api/logger) — every method on a log and every option of `createLogger`.
+- [`@sdxc/logger`](/pkg/logger) — every method on a log and every option of `createLogger`.

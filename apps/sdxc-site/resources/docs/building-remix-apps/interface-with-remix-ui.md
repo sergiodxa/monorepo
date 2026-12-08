@@ -13,9 +13,9 @@ outcomes:
 ---
 
 A page in a Remix v3 app is `remix/component` JSX rendered on the server. This guide builds a
-projects page from [`@sdxc/ui`](/api/ui) components: a header, a grid of cards, and a dialog
-holding a form. It lays them out with [`@sdxc/u`](/api/u) mixins, adds glyphs from
-[`@sdxc/icons`](/api/icons), and hydrates exactly one small island, a copy-link button. The
+projects page from [`@sdxc/ui`](/pkg/ui) components: a header, a grid of cards, and a dialog
+holding a form. It lays them out with [`@sdxc/u`](/pkg/u) mixins, adds glyphs from
+[`@sdxc/icons`](/pkg/icons/gallery), and hydrates exactly one small island, a copy-link button. The
 rest of the page works with no client JavaScript at all.
 
 ```bash
@@ -75,7 +75,7 @@ The `system` class follows the reader's light or dark setting and sets `color-sc
 use `dark` to force dark, or no class for light.
 
 A page that shows highlighted code also imports the highlighter's stylesheet, after the theme, so
-code from Markdown and [`CodeBlock`](/api/ui) share one palette that follows the same scheme:
+code from Markdown and [`CodeBlock`](/pkg/ui) share one palette that follows the same scheme:
 
 ```tsx {% title="resources/layouts/document.tsx" %}
 import "@sdxc/ui/theme.css";
@@ -92,7 +92,7 @@ import manifest from "@pitlane/assets/manifest";
 export const assetResolver = createAssetResolver(manifest);
 ```
 
-`assets()` from [`@sdxc/assets-middleware`](/api/assets-middleware) resolves them per request
+`assets()` from [`@sdxc/assets-middleware`](/pkg/assets-middleware) resolves them per request
 and publishes them as `ctx.assets`. List it in the middleware every page runs, ahead of
 `render()`:
 
@@ -357,4 +357,4 @@ test("opens itself when the action returned issues", async () => {
   and a browse picker on a field.
 - [Translate your app](/docs/building-remix-apps/translate-your-app) — replacing the literal
   copy above with messages.
-- [`@sdxc/ui`](/api/ui) — the full component catalog and its mixins.
+- [`@sdxc/ui`](/pkg/ui) — the full component catalog and its mixins.

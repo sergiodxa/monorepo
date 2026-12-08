@@ -1,8 +1,7 @@
 /**
- * The body of the `@sdxc/ui` overview under the hero: the component gallery as a
- * grid of tiles, then each subpath as a visual catalogue — live animations,
- * style wireframes, mixin schematics and behavior diagrams — so the landing
- * never collapses into a dense sheet of names.
+ * The `@sdxc/ui` catalogue lists: the component gallery as a grid of tiles, and each
+ * subpath as a visual catalogue — live animations, style wireframes, mixin schematics and
+ * behavior diagrams — so a list never collapses into a dense sheet of names.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -52,27 +51,29 @@ export default function UiCatalogue(handle: Handle<UiCatalogue.Props>) {
 
 		return (
 			<div mix={[vstack({ gap: 12, align: "stretch" })]}>
-				<section id="components" mix={[vstack({ gap: 5, align: "stretch" })]}>
-					<div mix={[vstack({ gap: 2, align: "start" })]}>
-						<h2
-							mix={[
-								m(0),
-								font("mono"),
-								text("xs"),
-								textTransform("uppercase"),
-								tracking("widest"),
-								fg("neutral"),
-							]}
-						>
-							Components
-						</h2>
-						<p mix={[m(0), text("sm"), fg("neutral")]}>
-							Every pattern in the catalogue — open one for its reference and live preview.
-						</p>
-					</div>
+				{components.length > 0 ? (
+					<section id="components" mix={[vstack({ gap: 5, align: "stretch" })]}>
+						<div mix={[vstack({ gap: 2, align: "start" })]}>
+							<h2
+								mix={[
+									m(0),
+									font("mono"),
+									text("xs"),
+									textTransform("uppercase"),
+									tracking("widest"),
+									fg("neutral"),
+								]}
+							>
+								Components
+							</h2>
+							<p mix={[m(0), text("sm"), fg("neutral")]}>
+								Every pattern in the catalogue — open one for its reference and live preview.
+							</p>
+						</div>
 
-					<UiComponentGrid entries={components} />
-				</section>
+						<UiComponentGrid entries={components} />
+					</section>
+				) : null}
 
 				{exportGroups.map((group) => {
 					let subpath = subpathForTitle(group.title);

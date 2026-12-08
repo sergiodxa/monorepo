@@ -1,5 +1,5 @@
 /**
- * `GET /api/ui/:subpath/:slug` — one mixin, behavior class, animation or style recipe
+ * `GET /pkg/ui/:subpath/:slug` — one mixin, behavior class, animation or style recipe
  * of `@sdxc/ui`. Every block is read from the module that declares it: the signature
  * from its types, the tables from its parameters and members, and below them the eve
  *
@@ -17,12 +17,13 @@ import { font, text, textTransform, tracking, weight } from "@sdxc/u/typography"
 import { CodeBlock } from "@sdxc/ui";
 import { DocsPageHeader } from "@sdxc/ui/docs";
 import { Frame } from "remix/component";
-import * as s from "remix/data-schema";
-import { createAction } from "remix/router";
 
+import type { AppContext } from "~/app/initializers/router";
 import type { Anchor } from "~/app/services/article";
 import type { PropRow } from "~/app/services/components";
+import type { PackageSite } from "~/app/services/package-sites";
 import type { UiSymbol } from "~/app/services/ui-exports";
+import type { UiSubpath } from "~/app/services/ui-subpaths";
 
 import { withBundleCache } from "~/app/http/caching";
 import notFound from "~/app/http/controllers/docs-not-found";
@@ -30,9 +31,10 @@ import { pageSchema, seo, trailSchema } from "~/app/initializers/seo";
 import { adsDayTag } from "~/app/services/ads";
 import { CATALOGUE_SOURCE_BASE } from "~/app/services/catalogue-pages";
 import { toHeadline } from "~/app/services/headline";
-import { buildComponentsNav } from "~/app/services/navigation";
+import { buildPackageSiteNav } from "~/app/services/navigation";
+import { pkgHref, pkgMarkdownHref } from "~/app/services/package-sites";
 import { readUiExport, uiExportImportPath } from "~/app/services/ui-exports";
-import { isUiSubpath } from "~/app/services/ui-subpaths";
+import { UI_SUBPATH_TITLES } from "~/app/services/ui-subpaths";
 import { absoluteUrl } from "~/config/constants";
 import { isFeedbackSent } from "~/resources/components/docs-feedback-block";
 import { CODE_LABELS } from "~/resources/components/docs-labels";
@@ -58,16 +60,27 @@ const KIND_LABELS: Record<UiSymbol["kind"], string> = {
 	type: "Type",
 };
 
-export default createAction(routes.api.uiExport, async (ctx) => {
-	let { subpath, slug } = s.parse(s.object({ subpath: s.string(), slug: s.string() }), ctx.params);
-	let tree = await buildComponentsNav();
+/**
+ * Renders one export's page inside the `@sdxc/ui` site.
+ *
+ * @param site - The `@sdxc/ui` site, whose sidebar the page draws.
+ * @param subpath - The subpath the export is imported from, which is its kind segment.
+ * @param slug - The export's name in kebab case, as the URL carries it.
+ */
+export default async function uiExportPage(
+	ctx: AppContext,
+	site: PackageSite,
+	subpath: UiSubpath,
+	slug: string,
+) {
+	let tree = await buildPackageSiteNav(site);
 
-	let reference = isUiSubpath(subpath) ? await readUiExport(subpath, slug) : null;
+	let reference = await readUiExport(subpath, slug);
 	if (reference === null) return notFound(ctx, tree);
 
 	let { symbol, companions } = reference;
 	let module = uiExportImportPath(reference);
-	let markdownHref = routes.markdown.uiExport.href({ subpath: reference.subpath, slug });
+	let markdownHref = pkgMarkdownHref.item("ui", subpath, slug);
 	/** A description of one sentence is already the headline, so it is not printed twice. */
 	let usage =
 		symbol.description.replace(/\s+/g, " ") === reference.summary ? "" : symbol.description;
@@ -87,7 +100,7 @@ export default createAction(routes.api.uiExport, async (ctx) => {
 		})),
 	].filter((anchor): anchor is Anchor => anchor !== null);
 
-	let activePath = routes.api.uiExport.href({ subpath: reference.subpath, slug });
+	let activePath = pkgHref.item("ui", subpath, slug);
 	let previewSlug = uiExportPreviewSlug(reference.subpath, slug);
 	let preview = findPreview(previewSlug);
 	let canonical = seo.canonical(ctx.url);
@@ -108,8 +121,8 @@ export default createAction(routes.api.uiExport, async (ctx) => {
 				}),
 				trailSchema(
 					[
-						{ name: "API", url: routes.api.index.href() },
-						{ name: "@sdxc/ui", url: routes.api.show.href({ name: "ui" }) },
+						{ name: "Packages", url: pkgHref.index() },
+						{ name: "@sdxc/ui", url: pkgHref.site("ui") },
 					],
 					{ name: reference.name, url: canonical },
 				),
@@ -127,9 +140,10 @@ export default createAction(routes.api.uiExport, async (ctx) => {
 					<header mix={[vstack({ gap: 4, align: "stretch" })]}>
 						<DocsPageHeader>
 							<DocsPageHeader.Crumbs>
-								<DocsPageHeader.Crumb href={routes.api.index.href()}>API</DocsPageHeader.Crumb>
-								<DocsPageHeader.Crumb href={routes.api.show.href({ name: "ui" })}>
-									@sdxc/ui
+								<DocsPageHeader.Crumb href={pkgHref.index()}>Packages</DocsPageHeader.Crumb>
+								<DocsPageHeader.Crumb href={pkgHref.site("ui")}>@sdxc/ui</DocsPageHeader.Crumb>
+								<DocsPageHeader.Crumb href={pkgHref.list("ui", subpath)}>
+									{UI_SUBPATH_TITLES[subpath]}
 								</DocsPageHeader.Crumb>
 								<DocsPageHeader.Crumb current>{reference.name}</DocsPageHeader.Crumb>
 							</DocsPageHeader.Crumbs>
@@ -238,7 +252,7 @@ export default createAction(routes.api.uiExport, async (ctx) => {
 	);
 
 	return await withBundleCache(ctx.request, response, adsDayTag());
-});
+}
 
 /** The fragment a companion is linked by. */
 function anchorFor(name: string): string {

@@ -20,8 +20,8 @@ also point it at a server that drips one byte a second, or answers with a body t
 
 This guide builds a calendar subscription that answers all of it: the endpoint refuses a URL
 that can never be fetched, and a background job follows it under one deadline and a byte cap
-with every redirect re-checked. [`@sdxc/outbound`](/api/outbound) checks, follows and reads the
-URL, and [`@sdxc/jobs`](/api/jobs) keeps the fetch off the request.
+with every redirect re-checked. [`@sdxc/outbound`](/pkg/outbound) checks, follows and reads the
+URL, and [`@sdxc/jobs`](/pkg/jobs) keeps the fetch off the request.
 
 ```bash
 npm add @sdxc/crypto @sdxc/http @sdxc/jobs @sdxc/outbound @sdxc/result @sdxc/validate \
@@ -249,8 +249,8 @@ A `Content-Length` over the cap is answered `413` before any of the body is read
 that follows [Standard Webhooks](/docs/identity-and-security/webhooks), `@sdxc/webhooks` reads
 and verifies the body itself.
 
-Packages that fetch URLs a stranger chose, such as [`@sdxc/feed`](/api/feed),
-[`@sdxc/distill`](/api/distill) and [`@sdxc/activitypub`](/api/activitypub), do it through
+Packages that fetch URLs a stranger chose, such as [`@sdxc/feed`](/pkg/feed),
+[`@sdxc/distill`](/pkg/distill) and [`@sdxc/activitypub`](/pkg/activitypub), do it through
 `@sdxc/outbound`, so the same hop checks, deadline and caps apply without your code calling it.
 
 ## Test it with MSW

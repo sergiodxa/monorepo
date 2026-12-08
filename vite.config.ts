@@ -721,7 +721,7 @@ export default defineConfig({
 				 * drawn four columns wide. Formatting their samples to that width keeps every
 				 * line of every guide visible without scrolling sideways.
 				 */
-				files: ["apps/sdxc-site/resources/docs/**/*.md"],
+				files: ["apps/sdxc-site/resources/docs/**/*.md", "apps/sdxc-site/resources/pkg/**/*.md"],
 				options: { printWidth: 86, tabWidth: 4 },
 			},
 		],

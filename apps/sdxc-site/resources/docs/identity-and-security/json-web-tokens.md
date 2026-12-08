@@ -17,11 +17,11 @@ This guide has your app sign short-lived tokens for requests it makes to a secon
 reports API, then publish its public keys so that service verifies each token on its own. It
 ends with rotating the signing key without breaking a single token in flight.
 
-[`@sdxc/jwt`](/api/jwt) models tokens as classes and manages the ES256, RS256 and Ed25519 keys
-that sign them. [`@sdxc/well-known`](/api/well-known) serves the key set at
-`/.well-known/jwks.json`, [`@sdxc/http`](/api/http) answers the refusals, and
-[`@sdxc/result`](/api/result) turns a failed verification into a value.
-[`@sdxc/uuid`](/api/uuid) gives each token its `jti`.
+[`@sdxc/jwt`](/pkg/jwt) models tokens as classes and manages the ES256, RS256 and Ed25519 keys
+that sign them. [`@sdxc/well-known`](/pkg/well-known) serves the key set at
+`/.well-known/jwks.json`, [`@sdxc/http`](/pkg/http) answers the refusals, and
+[`@sdxc/result`](/pkg/result) turns a failed verification into a value.
+[`@sdxc/uuid`](/pkg/uuid) gives each token its `jti`.
 
 ```bash
 npm add @sdxc/http @sdxc/jwt @sdxc/result @sdxc/uuid @sdxc/well-known remix
@@ -361,5 +361,5 @@ package command line shares.
   ID tokens and sessions from an identity provider.
 - [Hash, sign and encrypt with Web Crypto](/docs/identity-and-security/web-crypto) — opaque
   tokens and HMAC signatures, for when the receiver shares a secret with you.
-- [`@sdxc/jwt`](/api/jwt) — every accessor, the `KeyStorage` contract and keys kept in a
+- [`@sdxc/jwt`](/pkg/jwt) — every accessor, the `KeyStorage` contract and keys kept in a
   database.

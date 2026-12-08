@@ -16,7 +16,7 @@ Many APIs describe their URLs instead of listing them: a root document holds
 `https://api.example.com/books/{id}`. That is an
 [RFC 6570](https://www.rfc-editor.org/rfc/rfc6570) URI Template, and string replacement gets
 it wrong as soon as a value holds a space, a `/` or a list. This guide expands templates with
-[`@sdxc/uri-template`](/api/uri-template), publishes them from your own API, follows them as a
+[`@sdxc/uri-template`](/pkg/uri-template), publishes them from your own API, follows them as a
 client, and reads a URI back into its values.
 
 ```bash
@@ -225,5 +225,5 @@ test("the client expands the search template it discovered", async () => {
   one client that validates every response.
 - [Parse and write Link headers](/docs/http-apis/link-header) — the other way an API hands
   a client its next URL.
-- [`@sdxc/uri-template`](/api/uri-template) — the parsed `parts`, every operator and the
+- [`@sdxc/uri-template`](/pkg/uri-template) — the parsed `parts`, every operator and the
   match rules.

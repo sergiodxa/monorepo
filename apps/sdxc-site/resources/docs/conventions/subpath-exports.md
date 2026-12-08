@@ -32,7 +32,7 @@ Every package page lists the subpaths it publishes, under **Imports**.
 ## Import the contract from the root and the adapter by name
 
 A package built around one contract with swappable implementations keeps the contract at its
-root and each implementation under the name of what it binds to. [`@sdxc/cache`](/api/cache)
+root and each implementation under the name of what it binds to. [`@sdxc/cache`](/pkg/cache)
 publishes `Cache` at the root, `MemoryCache` at `@sdxc/cache/memory` and `WorkerKVCache` at
 `@sdxc/cache/worker-kv`. Write your own code against the contract:
 
@@ -67,7 +67,7 @@ test("stores the post under its key", async () => {
 
 The import you write decides what you deploy against: a Worker that imports only
 `@sdxc/cache/worker-kv` carries no in-memory adapter. The same shape holds for `/memory` in
-[`@sdxc/jobs`](/api/jobs), [`@sdxc/mail`](/api/mail) and [`@sdxc/messaging`](/api/messaging),
+[`@sdxc/jobs`](/pkg/jobs), [`@sdxc/mail`](/pkg/mail) and [`@sdxc/messaging`](/pkg/messaging),
 and for vendor names such as `@sdxc/messaging/slack` and `@sdxc/billing/providers/stripe`.
 
 ## Hold your own adapter to the conformance suite
@@ -85,8 +85,8 @@ conformance({ name: "D1Cache", create: () => new D1Cache(openDatabase()) });
 ```
 
 `conformance` registers Vitest tests, so it runs inside your own test file.
-[`@sdxc/jobs`](/api/jobs), [`@sdxc/messaging`](/api/messaging),
-[`@sdxc/newsletter`](/api/newsletter) and [`@sdxc/flags`](/api/flags) publish the same subpath
+[`@sdxc/jobs`](/pkg/jobs), [`@sdxc/messaging`](/pkg/messaging),
+[`@sdxc/newsletter`](/pkg/newsletter) and [`@sdxc/flags`](/pkg/flags) publish the same subpath
 for their contracts.
 
 ## Add the middleware from its own subpath
@@ -109,7 +109,7 @@ package's `remix/component` components, such as `@sdxc/honeypot/ui`.
 
 ## Import from a package with no root
 
-Some packages publish no root entry point at all, and [`@sdxc/http`](/api/http) is the clearest
+Some packages publish no root entry point at all, and [`@sdxc/http`](/pkg/http) is the clearest
 case:
 
 ```typescript

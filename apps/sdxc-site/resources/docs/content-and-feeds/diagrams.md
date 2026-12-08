@@ -14,8 +14,8 @@ outcomes:
 
 A diagram written as text lives beside the prose it explains: it diffs, it reviews, and it
 changes in the same commit as the code it describes. This guide draws those diagrams in your
-markdown as SVG on the server with [`@sdxc/diagram`](/api/diagram) and
-[`@sdxc/markdown`](/api/markdown).
+markdown as SVG on the server with [`@sdxc/diagram`](/pkg/diagram) and
+[`@sdxc/markdown`](/pkg/markdown).
 
 ```bash
 npm add @sdxc/diagram @sdxc/highlight @sdxc/markdown @sdxc/result remix
@@ -46,7 +46,7 @@ sequenceDiagram
 ```
 
 An `alt` annotation on the fence, `{% alt="Posts move from draft to review to live" %}` after
-`mermaid`, names the drawing for screen readers. The [package reference](/api/diagram) lists
+`mermaid`, names the drawing for screen readers. The [package reference](/pkg/diagram) lists
 every statement each kind reads.
 
 ## Find the diagrams in markdown
@@ -179,8 +179,8 @@ package command line shares.
 
 ## Where to go next
 
-- [A markdown content pipeline](/docs/content-and-feeds/markdown-pipeline) — the parse, walk
+- [A markdown content pipeline](/pkg/markdown/guides/pipeline) — the parse, walk
   and render this guide plugs diagrams into.
 - [Render TeX math](/docs/content-and-feeds/math) — the same tag-and-renderer approach for
   formulas.
-- [`@sdxc/diagram`](/api/diagram) — every statement each diagram kind reads.
+- [`@sdxc/diagram`](/pkg/diagram) — every statement each diagram kind reads.

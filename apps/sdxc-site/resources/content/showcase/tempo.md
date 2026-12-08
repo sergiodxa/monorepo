@@ -102,7 +102,7 @@ On a phone a long signature wraps inside its box, the rail folds into a bar nami
 
 ## Scales a team can change
 
-"Scales and tokens" explains that every scale is a token: change a step, bring your own palette, and dark mode follows. The installation page uses an [InstallCommand](/api/ui/install-command) remembered across pages in a cookie, loads the stylesheet, and builds a first card from the utilities. Around all of it is the frame every docs demo shares: [DocsLayout](/api/ui/docs-layout), [DocsNav](/api/ui/docs-nav) with a filter, [DocsPageHeader](/api/ui/docs-page-header), [AnchorHeading](/api/ui/anchor-heading) for every section, [PageActions](/api/ui/page-actions) with a Markdown twin per page, [DocsPager](/api/ui/docs-pager), search at `search?q=` and [DocsFeedback](/api/ui/docs-feedback) in its own frame.
+"Scales and tokens" explains that every scale is a token: change a step, bring your own palette, and dark mode follows. The installation page uses an [InstallCommand](/pkg/ui/components/install-command) remembered across pages in a cookie, loads the stylesheet, and builds a first card from the utilities. Around all of it is the frame every docs demo shares: [DocsLayout](/pkg/ui/components/docs-layout), [DocsNav](/pkg/ui/components/docs-nav) with a filter, [DocsPageHeader](/pkg/ui/components/docs-page-header), [AnchorHeading](/pkg/ui/components/anchor-heading) for every section, [PageActions](/pkg/ui/components/page-actions) with a Markdown twin per page, [DocsPager](/pkg/ui/components/docs-pager), search at `search?q=` and [DocsFeedback](/pkg/ui/components/docs-feedback) in its own frame.
 
 ## Takes after
 

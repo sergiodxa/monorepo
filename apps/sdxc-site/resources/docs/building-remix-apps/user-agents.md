@@ -15,7 +15,7 @@ outcomes:
 A download page that offers the Mac build to a Mac, a hint that prints `⌘K` or `Ctrl K`, a
 session list that says "Pixel 8" instead of a 150-character string, a page-view counter that
 skips crawlers: each needs the same few answers from the `User-Agent` header. This guide reads
-them with [`@sdxc/user-agent`](/api/user-agent): `parse` turns the header into a browser,
+them with [`@sdxc/user-agent`](/pkg/user-agent): `parse` turns the header into a browser,
 engine, operating system and device, the middleware does it once per request, and the helpers
 answer yes-or-no questions from anywhere in the render.
 
@@ -236,4 +236,4 @@ conventions every package command line shares.
   in the reader's own key caps.
 - [Wire the router: middleware, context and services](/docs/building-remix-apps/wire-the-router)
   — where `asyncContext()` and `userAgent()` sit in the global chain.
-- [`@sdxc/user-agent`](/api/user-agent) — every name, type and helper the package exports.
+- [`@sdxc/user-agent`](/pkg/user-agent) — every name, type and helper the package exports.

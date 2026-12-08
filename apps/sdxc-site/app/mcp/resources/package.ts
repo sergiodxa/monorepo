@@ -1,6 +1,6 @@
 /**
- * Serves every published package's README as a resource a person can attach, listing each
- * by its scoped name and reading only a package that exists.
+ * Serves every published package's entry page as a resource, in the order the taxonomy lists
+ * them: what the package is, how to install it, and its README's sections other than the API.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,9 +9,11 @@
 import { createResource } from "@sdxc/mcp/server";
 
 import resourceset from "~/app/mcp/resources";
-import { findPackage, listPackageGroups, readPackageReadme } from "~/app/services/packages";
+import { siteMarkdown } from "~/app/services/package-site-markdown";
+import { findPackageSite } from "~/app/services/package-sites";
+import { listPackageGroups } from "~/app/services/packages";
 
-/** Lists every package across the groups; reads one, or answers `null` for an unknown name. */
+/** Lists every package under its group; reads one by its directory. */
 export default createResource(resourceset.package, {
 	list: () =>
 		listPackageGroups().flatMap((group) =>
@@ -24,7 +26,7 @@ export default createResource(resourceset.package, {
 		),
 
 	read: async (ctx) => {
-		if (findPackage(ctx.variables.name) === null) return null;
-		return await readPackageReadme(ctx.variables.name);
+		let site = findPackageSite(ctx.variables.name);
+		return site === null ? null : await siteMarkdown(site);
 	},
 });

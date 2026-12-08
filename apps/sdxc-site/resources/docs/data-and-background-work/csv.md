@@ -15,8 +15,8 @@ outcomes:
 CSV is how most people move data in and out of an app, and both directions have traps: an upload
 is untyped text that may be malformed halfway through, and an export can carry a cell a
 spreadsheet runs as a formula. This guide imports a contact list and exports it back.
-[`@sdxc/csv`](/api/csv) reads and writes RFC 4180 and returns a `Result` instead of throwing,
-[`@sdxc/validate`](/api/validate) types each row with a schema, and [`@sdxc/http`](/api/http)
+[`@sdxc/csv`](/pkg/csv) reads and writes RFC 4180 and returns a `Result` instead of throwing,
+[`@sdxc/validate`](/pkg/validate) types each row with a schema, and [`@sdxc/http`](/pkg/http)
 sends the export as a download.
 
 ```bash
@@ -184,7 +184,7 @@ a fix cannot duplicate the rows that were fine.
 ## Stream an export
 
 `streamify` writes rows as a UTF-8 byte stream while they are read. An async generator that pages
-through the table with [`Pagination.byKeyset`](/api/pagination) keeps the export's memory flat
+through the table with [`Pagination.byKeyset`](/pkg/pagination) keeps the export's memory flat
 however many contacts an account holds:
 
 ```typescript {% title="app/http/controllers/contacts/export.ts" %}

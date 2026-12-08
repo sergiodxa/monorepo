@@ -15,8 +15,8 @@ outcomes:
 JMAP is the JSON protocol that replaces IMAP and SMTP submission with method calls sent in
 batches over HTTPS, which makes a mailbox something a Worker can read and write with `fetch`.
 This guide connects to [Fastmail](https://www.fastmail.com/dev/) with
-[`@sdxc/jmap`](/api/jmap), reads the inbox, sends a message, and tests both against MSW. Every
-failure is a [`@sdxc/result`](/api/result) value, and `remix` is the client's peer dependency.
+[`@sdxc/jmap`](/pkg/jmap), reads the inbox, sends a message, and tests both against MSW. Every
+failure is a [`@sdxc/result`](/pkg/result) value, and `remix` is the client's peer dependency.
 
 ```bash
 npm add @sdxc/jmap @sdxc/result remix
@@ -350,4 +350,4 @@ same service returns a failure whose `error.retryable` is `true`.
   so the request answers first.
 - [Send email](/docs/data-and-background-work/send-email) — transactional mail your app sends
   on its own behalf.
-- [`@sdxc/jmap`](/api/jmap) — contacts, change sync, uploads, push, and every error type.
+- [`@sdxc/jmap`](/pkg/jmap) — contacts, change sync, uploads, push, and every error type.

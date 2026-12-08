@@ -15,7 +15,7 @@ outcomes:
 Most security code in an app is a handful of primitives used in the right place: a random
 token, a digest of it, a signature, a password hash, an encrypted column. This guide builds the
 account features that need them: a password-reset link, password storage, a signed unsubscribe
-link and secrets encrypted at rest. [`@sdxc/crypto`](/api/crypto) wraps the Web Crypto API with
+link and secrets encrypted at rest. [`@sdxc/crypto`](/pkg/crypto) wraps the Web Crypto API with
 the encodings, constant-time comparison and parameters decided once, and returns a `Result` from
 every call that can fail.
 
@@ -303,4 +303,4 @@ package command line shares.
   both directions, with secrets minted by `randomToken` and stored sealed.
 - [Add two-factor sign-in with TOTP](/docs/identity-and-security/two-factor) — the
   authenticator-app factor, with its secret sealed as above and hashed recovery codes.
-- [`@sdxc/crypto`](/api/crypto) — encodings, digests, `timingSafeEqual` and every error class.
+- [`@sdxc/crypto`](/pkg/crypto) — encodings, digests, `timingSafeEqual` and every error class.

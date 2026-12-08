@@ -100,4 +100,4 @@ MSW.
   Remix installed and which run on their own.
 - [Import and export CSV](/docs/data-and-background-work/csv) — a command that reads or writes a
   file the user hands it.
-- [`@sdxc/cli`](/api/cli) — every flag option, prompt kind and context member.
+- [`@sdxc/cli`](/pkg/cli) — every flag option, prompt kind and context member.

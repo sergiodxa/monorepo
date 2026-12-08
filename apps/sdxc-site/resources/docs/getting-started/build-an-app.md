@@ -68,7 +68,7 @@ code imports:
 bun install
 ```
 
-[Scaffold a resource](/docs/sdxc/scaffold-a-resource) lists what each file does.
+[Scaffold a resource](/pkg/kit/guides/scaffold-a-resource) lists what each file does.
 
 ## Create the table
 
@@ -248,7 +248,7 @@ bun run test
 
 > [!NOTE]
 > If a file fails before any of its cases run, with `Cannot find package '@sdxc/sample'` or
-> `reading 'DEV'`, [Errors and FAQ](/docs/sdxc/errors-and-faq#a-new-app-s-tests) has the one-line
+> `reading 'DEV'`, [Errors and FAQ](/pkg/kit/guides/errors-and-faq#a-new-app-s-tests) has the one-line
 > fix for each.
 
 One case fails: `app/http/controllers/bookmarks/new.test.tsx` still expects a guest to get a
@@ -290,7 +290,7 @@ sdxc doctor
 
 `bun check` formats, lints and type checks. `sdxc doctor` checks the project itself, such as
 every `@sdxc` package on one release and the migrations replaying on an empty database;
-[Check a project](/docs/sdxc/check-a-project) lists each check and its fix.
+[Check a project](/pkg/kit/guides/check-a-project) lists each check and its fix.
 
 ## Run CI before you push
 
@@ -328,12 +328,12 @@ sdxc deploy
 
 `sdxc deploy` builds, applies the pending migrations to production, and then deploys, after you
 answer yes, so the new code never runs against the old schema.
-[Deploy](/docs/sdxc/deploy) covers what happens when a step fails.
+[Deploy](/pkg/kit/guides/deploy) covers what happens when a step fails.
 
 ## Where to go next
 
 - [How it fits together](/docs/getting-started/how-it-fits-together) — what happens between a
   request reaching the Worker and your controller answering it.
-- [Generate files](/docs/sdxc/generate-files) — every kind `sdxc make` writes.
+- [Generate files](/pkg/kit/guides/generate-files) — every kind `sdxc make` writes.
 - [Sign in with OpenID Connect](/docs/identity-and-security/sign-in-with-oidc) — sign members in,
   so the edit and delete pages open for them.

@@ -14,7 +14,7 @@ outcomes:
 
 A Vitest suite checks your code from the inside. An executable spec checks the running app from
 the outside, the way a visitor or an API client meets it: a URL, a request, a response.
-[`@sdxc/spec`](/api/spec) reads `.spec` files written in a small language of setup, action and
+[`@sdxc/spec`](/pkg/spec) reads `.spec` files written in a small language of setup, action and
 expectation, with no branches, loops or operators, so a spec reads the same to the person who
 owns the behavior as to the one who wrote the code. Each test runs in a fresh temporary
 workspace, and every privileged act, from reaching the network to reading an environment
@@ -249,4 +249,4 @@ the last step keeps it.
   from a request through the real router to in-memory bindings.
 - [Generate believable test data](/docs/operations-and-testing/test-data) — the seeded
   generation `sample` draws from, used in TypeScript tests.
-- [`@sdxc/spec`](/api/spec) — every capability and permission flag.
+- [`@sdxc/spec`](/pkg/spec) — every capability and permission flag.

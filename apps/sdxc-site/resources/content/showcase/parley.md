@@ -66,7 +66,7 @@ screens.
 
 ## A sidebar that knows what is new
 
-The [AppShell](/api/ui/app-shell) sidebar holds Home, Search, the channels and the direct
+The [AppShell](/pkg/ui/components/app-shell) sidebar holds Home, Search, the channels and the direct
 messages. A channel with unread lines turns bold and carries its count; a solid badge marks a
 conversation where someone mentioned the visitor; a teammate's tile wears a presence dot. Home
 is the catch-up: every conversation with unread lines, those lines and a way to mark them read.
@@ -80,18 +80,18 @@ by day and author, with what is unread and where the "New" divider sits. The coo
 
 ## A log that reads like chat
 
-A conversation opens on its newest line inside a [MessageScroller](/api/ui/message-scroller).
-Days sit under sticky separators, a [Marker](/api/ui/marker) draws the "New" divider at the
-last read, and each run of one person's lines is a [MessageGroup](/api/ui/message-group) with
+A conversation opens on its newest line inside a [MessageScroller](/pkg/ui/components/message-scroller).
+Days sit under sticky separators, a [Marker](/pkg/ui/components/marker) draws the "New" divider at the
+last read, and each run of one person's lines is a [MessageGroup](/pkg/ui/components/message-group) with
 its avatar, time, reactions, thread summary and an action bar. Message text is Markdown rendered
-with [@sdxc/markdown](/api/markdown), so code, links, lists, mentions and channel links render
+with [@sdxc/markdown](/pkg/markdown), so code, links, lists, mentions and channel links render
 as they would in a real workspace, and attached files show as
-[Attachment](/api/ui/attachment) previews.
+[Attachment](/pkg/ui/components/attachment) previews.
 
 ![A message with a numbered list and its thread summary showing two replies](/showcase/parley/message-group.webp "A thread summary under a message shows who replied and when, and opens the thread beside the channel.")
 
 A thread opens at `?thread=<id>` in a panel beside the conversation, inside a
-[SplitView](/api/ui/split-view), with the message, its replies and a reply box. The same panel
+[SplitView](/pkg/ui/components/split-view), with the message, its replies and a reply box. The same panel
 shows `?details=about`, `members` with their presence, or `pins`, each with a close link back
 to the conversation alone. Because each of these is an address, the panel works without script
 and a link to a thread opens it.
@@ -99,15 +99,15 @@ and a link to a thread opens it.
 ## Reactions that answer on the tap
 
 Every message has quick reactions and an Add reaction button. A
-[ReactionBar](/api/ui/reaction-bar) pill highlights the visitor's own, lists who reacted on
-hover, and toggles on a tap. The [reactionSync](/api/ui/mixins/reaction-sync) mixin updates the
+[ReactionBar](/pkg/ui/components/reaction-bar) pill highlights the visitor's own, lists who reacted on
+hover, and toggles on a tap. The [reactionSync](/pkg/ui/mixins/reaction-sync) mixin updates the
 pill at once while its form posts in the background. One emoji picker, an island in
 `emoji-panel.tsx`, serves the composer and every message: it opens beside whichever button
 asked, inserts a pick at the composer's caret or adds it as a reaction in place.
 
 ![A message with two image attachments and its reaction pills, one of them the visitor's own](/showcase/parley/reactions.webp "The outlined pill is the visitor's own reaction; a tap toggles it before the post returns.")
 
-Emoji come from [@sdxc/emoji](/api/emoji), with four Fernhill custom emoji overlaid on the
+Emoji come from [@sdxc/emoji](/pkg/emoji), with four Fernhill custom emoji overlaid on the
 built-in catalog, so the composer's `:name:` suggestions, rendered messages and reactions all
 agree on what a shortcode means and draw custom ones as images. Without script every pill is
 still a form, and Add reaction opens a page where each emoji is a submit button.
@@ -136,7 +136,7 @@ emit({
 });
 ```
 
-Each event is a JSON line. The island shows a [TypingIndicator](/api/ui/typing-indicator) for
+Each event is a JSON line. The island shows a [TypingIndicator](/pkg/ui/components/typing-indicator) for
 `typing`, inserts the server-rendered HTML of each `message` into the log, and flips presence
 dots for `presence`. It posts each event's `seen` field back, so the visitor's cookies record
 how many live lines they have watched and a reload shows them as history. Bots post without a
@@ -144,9 +144,9 @@ typing pause.
 
 ## Composing, searching and jumping
 
-The [Composer](/api/ui/composer) carries [ComposerFormat](/api/ui/composer-format) buttons for
-bold, italic, strikethrough, code, links and lists, a [MentionMenu](/api/ui/mention-menu) for
-`@` names, an emoji button and a [FileTrigger](/api/ui/file-trigger) for attachments. Enter
+The [Composer](/pkg/ui/components/composer) carries [ComposerFormat](/pkg/ui/components/composer-format) buttons for
+bold, italic, strikethrough, code, links and lists, a [MentionMenu](/pkg/ui/components/mention-menu) for
+`@` names, an emoji button and a [FileTrigger](/pkg/ui/components/file-trigger) for attachments. Enter
 sends and Shift+Enter adds a line. Posting works without script as a plain form that redirects
 to the new message's anchor. An edit opens inline at `?edit=<id>`, and a delete's toast offers
 Undo, which restores the message and returns to it.
@@ -158,8 +158,8 @@ channel, and highlights the matching words in each result.
 
 ![Message search results for launch, with a channel facet](/showcase/parley/search.webp "The channel facet lives in the address, so a narrowed search is a link.")
 
-⌘K opens a [CommandPalette](/api/ui/command-palette) of recent places, channels with their
-topics, and people, and `?` lists every key in [KeyboardHelp](/api/ui/keyboard-help).
+⌘K opens a [CommandPalette](/pkg/ui/components/command-palette) of recent places, channels with their
+topics, and people, and `?` lists every key in [KeyboardHelp](/pkg/ui/components/keyboard-help).
 
 ![The quick switcher open, listing recent places, channels and people](/showcase/parley/palette.webp "The quick switcher reaches any channel, person or command from the keyboard.")
 

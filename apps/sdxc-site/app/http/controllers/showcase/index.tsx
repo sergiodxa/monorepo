@@ -24,6 +24,7 @@ import {
 	readFilter,
 	readUsage,
 } from "~/app/services/case-studies";
+import { pkgHref } from "~/app/services/package-sites";
 import { listShowcase } from "~/app/services/showcase";
 import Actions from "~/resources/components/actions";
 import Hero from "~/resources/components/hero";
@@ -167,8 +168,8 @@ export default createAction(routes.showcase.index, async (ctx) => {
 					<Actions
 						cta-href="/docs/getting-started/install-and-pin"
 						cta-label="Install your first package"
-						alt-href={routes.api.index.href()}
-						alt-label="Browse the API"
+						alt-href={pkgHref.index()}
+						alt-label="Browse the packages"
 					>
 						{null}
 					</Actions>

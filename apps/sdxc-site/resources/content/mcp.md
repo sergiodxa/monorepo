@@ -61,14 +61,14 @@ curl https://sdxc.dev/mcp \
 	{
 		"name": "@sdxc/webhooks",
 		"description": "Sign and verify Standard Webhooks deliveries and deliver Security Event Tokens by push or poll, reporting every failure as a typed value",
-		"url": "https://sdxc.dev/api/webhooks",
-		"markdownUrl": "https://sdxc.dev/api/webhooks.md"
+		"url": "https://sdxc.dev/pkg/webhooks",
+		"markdownUrl": "https://sdxc.dev/pkg/webhooks.md"
 	},
 	{
 		"name": "@sdxc/outbound",
 		"description": "Check, follow and read URLs a stranger chose: public hosts on every redirect, one deadline, bounded bodies",
-		"url": "https://sdxc.dev/api/outbound",
-		"markdownUrl": "https://sdxc.dev/api/outbound.md"
+		"url": "https://sdxc.dev/pkg/outbound",
+		"markdownUrl": "https://sdxc.dev/pkg/outbound.md"
 	}
 ]
 ```
@@ -122,7 +122,7 @@ Where something is explained, answered with the heading's own URL.
 
 The endpoint speaks the current MCP revision only. Clients that still open with the older
 handshake connect through [`mcp-bridge`](/docs/operations-and-testing/mcp-bridge), a small stdio
-process from [`@sdxc/mcp`](/api/mcp) that the client starts and that talks to the endpoint for it.
+process from [`@sdxc/mcp`](/pkg/mcp) that the client starts and that talks to the endpoint for it.
 
 - No credential to issue, rotate or paste
 - No session to keep alive between calls
@@ -181,7 +181,7 @@ the page's own markdown address, which means attaching it and fetching it give t
 {
 	"resources": [
 		{
-			"uri": "https://sdxc.dev/api/result.md",
+			"uri": "https://sdxc.dev/pkg/result.md",
 			"name": "@sdxc/result",
 			"title": "@sdxc/result",
 			"description": "Result type for error handling"
@@ -208,5 +208,5 @@ the page's own markdown address, which means attaching it and fetching it give t
 The same content is published as [a markdown map of the site](/llms.txt), as
 [a search index](/search.json), and as [a feed](/rss.xml).
 
-<actions cta-href="/docs" cta-label="Read the docs" alt-href="/api" alt-label="Browse the API" />
+<actions cta-href="/docs" cta-label="Read the docs" alt-href="/pkg" alt-label="Browse the API" />
 </section-block>

@@ -14,8 +14,8 @@ outcomes:
 
 A feature flag lets you ship code that is switched off, turn it on for one team, then for ten
 percent of everyone, and switch it off again without a deploy if it misbehaves.
-[`@sdxc/flags`](/api/flags) is the evaluation API, following the OpenFeature model, and nothing
-on its path throws. [`@sdxc/flags-engine`](/api/flags-engine) is a provider you run yourself,
+[`@sdxc/flags`](/pkg/flags) is the evaluation API, following the OpenFeature model, and nothing
+on its path throws. [`@sdxc/flags-engine`](/pkg/flags-engine) is a provider you run yourself,
 with targeting rules, percentage splits and a store to read definitions from.
 
 ```bash
@@ -183,7 +183,7 @@ export const RULED_SET: FlagSet = {
 
 Typing the set as `FlagSet` checks every rule as you write it, and it goes into
 `InMemoryFlagStore` the same way. Conditions are the JSON form of
-[`@sdxc/expression`](/api/expression); `field` is a dotted path into the context, and segments
+[`@sdxc/expression`](/pkg/expression); `field` is a dotted path into the context, and segments
 like `staff` are conditions declared once and shared by name. A split hashes the subject with the
 flag key, so widening `on: 10` to `on: 25` keeps the first ten percent where they were.
 

@@ -15,7 +15,7 @@ outcomes:
 Code that reads a JSON document it did not shape ends up walking it by hand: loops, optional
 chaining and type checks at every level. A JSONPath query says what to select in one
 expression, `$.releases[?@.draft == false].tag_name`, and returns every match with its
-location. This guide uses [`@sdxc/jsonpath`](/api/jsonpath), a full RFC 9535 implementation,
+location. This guide uses [`@sdxc/jsonpath`](/pkg/jsonpath), a full RFC 9535 implementation,
 to read a fetched document, let API clients narrow a response with a query parameter, and
 redact every node a query finds.
 
@@ -262,5 +262,5 @@ line shares.
   produces, and answer each patch failure with its status.
 - [Address JSON with JSON Pointer](/docs/http-apis/json-pointer) — the pointer a node's
   `location` becomes, and reading or writing one value.
-- [`@sdxc/jsonpath`](/api/jsonpath) — every selector, function and the I-Regexp rules `match`
+- [`@sdxc/jsonpath`](/pkg/jsonpath) — every selector, function and the I-Regexp rules `match`
   and `search` follow.

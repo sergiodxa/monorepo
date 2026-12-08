@@ -16,7 +16,7 @@ A tool that changes code for people, such as a migration script, a generator or 
 step, has to leave everything it did not mean to change exactly as it was: the formatting, the
 comments, the quote style. A diff of its work should show the edit and nothing else.
 
-[`@sdxc/codemod`](/api/codemod) makes source-to-source edits to the imports and declarations of
+[`@sdxc/codemod`](/pkg/codemod) makes source-to-source edits to the imports and declarations of
 JavaScript and TypeScript files. It scans the text rather than rebuilding it from a syntax
 tree, so each edit replaces only the ranges it changes. Every function answers a `Result`, and
 it has no runtime dependency, so it runs in a script on Node or Bun as well as in a Worker.
@@ -246,8 +246,8 @@ test("refuses to declare a job twice", () => {
 
 ## Where to go next
 
-- [Generate files](/docs/sdxc/generate-files) — `sdxc make`, which makes these edits for you
+- [Generate files](/pkg/kit/guides/generate-files) — `sdxc make`, which makes these edits for you
   and undoes them with `sdxc destroy`.
 - [Build a command line](/docs/operations-and-testing/build-a-command-line) — turn a script like
   these into a command with flags and a `--dry-run`.
-- [`@sdxc/codemod`](/api/codemod) — every option, reference field and error code.
+- [`@sdxc/codemod`](/pkg/codemod) — every option, reference field and error code.

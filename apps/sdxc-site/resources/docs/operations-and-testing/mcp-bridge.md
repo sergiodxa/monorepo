@@ -12,7 +12,7 @@ outcomes:
     - "How to pass Authorization headers, bearer tokens, and allow local http"
 ---
 
-First-party MCP endpoints built with [`@sdxc/mcp/server`](/api/mcp) speak only revision
+First-party MCP endpoints built with [`@sdxc/mcp/server`](/pkg/mcp) speak only revision
 `2026-07-28`: one `POST`, mirrored protocol headers, and `_meta` on every body. Every
 request carries its own version and identity, so the Worker stays a plain route.
 
@@ -28,7 +28,7 @@ HTTP upstream. For first-party servers it is the recommended replacement for
 `@abluva/mcp-remote` (and other third-party mcp-remote forks). Auth for v1 is a header or
 bearer token.
 
-The binary ships on [`@sdxc/mcp`](/api/mcp) and talks upstream through `@sdxc/mcp/client`.
+The binary ships on [`@sdxc/mcp`](/pkg/mcp) and talks upstream through `@sdxc/mcp/client`.
 
 ## The command every agent runs
 

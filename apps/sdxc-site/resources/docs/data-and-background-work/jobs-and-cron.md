@@ -13,12 +13,12 @@ outcomes:
 ---
 
 Some work should not happen while a visitor waits: sending an email, calling a slow API, sweeping
-stale rows at three in the morning. [`@sdxc/jobs`](/api/jobs) moves that work onto a queue. You
+stale rows at three in the morning. [`@sdxc/jobs`](/pkg/jobs) moves that work onto a queue. You
 declare every job in one map, write each handler in its own module, and a dispatcher runs them
 with the same middleware, logging, timeouts and retries whether a request enqueued them or a cron
 trigger did.
 
-At the end, [`@sdxc/cron`](/api/cron) checks a schedule a person typed into a form.
+At the end, [`@sdxc/cron`](/pkg/cron) checks a schedule a person typed into a form.
 
 ```bash
 npm add @sdxc/cron @sdxc/database-middleware @sdxc/http @sdxc/jobs @sdxc/logger \
@@ -249,7 +249,7 @@ export default defineConfig({
 });
 ```
 
-[`sdxc make job`](/docs/sdxc/make-job) declares, maps and tests a scheduled job and adds its
+[`sdxc make job`](/pkg/kit/guides/make-job) declares, maps and tests a scheduled job and adds its
 trigger in one step:
 
 ```bash

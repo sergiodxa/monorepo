@@ -15,7 +15,7 @@ outcomes:
 A chat composer, an issue title and a CMS body all want the same thing: people type
 `:bug:` or pick from a grid, the field stores text a plain `<textarea>` can hold, and
 the page shows the glyph (or a custom image) when that text renders.
-[`@sdxc/emoji`](/api/emoji) supplies the catalog, the field mixin, the picker markup
+[`@sdxc/emoji`](/pkg/emoji) supplies the catalog, the field mixin, the picker markup
 and the string helpers; this guide wires them into a Remix v3 composer.
 
 ```bash
@@ -249,4 +249,4 @@ this string path.
   shortcodes and render them as images.
 - [Build the interface with remix/component](/docs/building-remix-apps/interface-with-remix-ui)
   — dialogs, mixins and `clientEntry` islands.
-- [`@sdxc/emoji`](/api/emoji) — picker parts, events and catalog shape.
+- [`@sdxc/emoji`](/pkg/emoji) — picker parts, events and catalog shape.

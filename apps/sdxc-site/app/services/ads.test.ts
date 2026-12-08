@@ -49,7 +49,7 @@ describe("pickSidebarAd", () => {
 		let now = new Date("2026-10-21T12:00:00Z");
 		let a = pickSidebarAd("/docs/a", now);
 		let b = pickSidebarAd("/docs/b", now);
-		let c = pickSidebarAd("/api/result", now);
+		let c = pickSidebarAd("/pkg/result", now);
 
 		let keys = new Set([a.ad.id, b.ad.id, c.ad.id]);
 		expect(keys.size).toBeGreaterThan(1);

@@ -15,9 +15,9 @@ package once two sites need it, not in one app.
 1. Source and JSDoc: `packages/ui/src/docs/<name>.tsx` (general pieces in `src/components/`); props on
    the namespace.
 2. Guarantees: `<name>.browser.test.tsx` beside it.
-3. Live catalogue: `https://sdxc.dev/api/ui/<name>` (listed under **Docs** in the catalogue sidebar).
+3. Live catalogue: `https://sdxc.dev/pkg/ui/components/<name>` (listed under **Docs** in the catalogue sidebar).
 4. Real use: `rg "<Name" apps/sdxc-site apps/uptime apps/reader`.
-5. Overviews: sdxc.dev `/api/ui/docs-foundations` (what the namespace is for, its shared ideas
+5. Overviews: sdxc.dev `/pkg/ui/guides/docs-foundations` (what the namespace is for, its shared ideas
    and every variable it reads) and the demo gallery at `/demo`, which links each docs demo
    under `/demo/docs/{driftwood,lattice,tempo,parcelo}`.
 

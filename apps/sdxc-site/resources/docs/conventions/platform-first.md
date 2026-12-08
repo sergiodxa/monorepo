@@ -13,7 +13,7 @@ outcomes:
 ---
 
 Packages in this collection reach for a web platform feature before they write JavaScript.
-[`@sdxc/ui`](/api/ui) opens a modal with `<dialog>` and a menu with the Popover API, and wires
+[`@sdxc/ui`](/pkg/ui) opens a modal with `<dialog>` and a menu with the Popover API, and wires
 each trigger with an HTML attribute, so the interface works from the server's HTML before any
 script loads. The packages that make requests call the global `fetch`, so one MSW handler
 covers them in a test.
@@ -68,7 +68,7 @@ covers the family in full.
 
 Every package that makes a request sends it with the global `fetch`, so whatever answers
 `fetch` in a runtime or a test answers the packages too. A service that reads a URL someone
-pasted calls `follow` from [`@sdxc/outbound`](/api/outbound) and reads the body within a cap:
+pasted calls `follow` from [`@sdxc/outbound`](/pkg/outbound) and reads the body within a cap:
 
 ```typescript {% title="app/services/feeds/fetch-feed.ts" %}
 import { follow, readText, release } from "@sdxc/outbound";
@@ -161,4 +161,4 @@ test("the delete button opens the dialog and its close button closes it", () => 
   stylesheets and components these examples sit in.
 - [Fetch URLs a stranger chose](/docs/identity-and-security/fetch-untrusted-urls) — every check
   `follow` runs on a URL someone else chose.
-- [`@sdxc/ui`](/api/ui) — the components, and which platform feature each one renders.
+- [`@sdxc/ui`](/pkg/ui) — the components, and which platform feature each one renders.

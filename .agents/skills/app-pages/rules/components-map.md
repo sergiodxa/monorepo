@@ -14,8 +14,8 @@ missing here belongs in the package, not in one app.
 1. Source and JSDoc: `packages/ui/src/app/<name>.tsx` (general pieces in `src/components/`); props on
    the namespace.
 2. Guarantees: `<name>.browser.test.tsx` beside it.
-3. Live catalogue: `https://sdxc.dev/api/ui/<name>`, listed under **App**; the overview with every
-   CSS variable is `/api/ui/app-foundations`.
+3. Live catalogue: `https://sdxc.dev/pkg/ui/components/<name>`, listed under **App**; the overview with every
+   CSS variable is `/pkg/ui/guides/app-foundations`.
 4. Real use: `rg "<Name" apps/uptime apps/reader apps/sdxc-site`.
 
 ## Wiring an app

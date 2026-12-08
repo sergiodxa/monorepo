@@ -7,7 +7,7 @@
 Take one, or take the set. There are {% $packageCount %} of them, built on `fetch`, `Request`,
 `Response` and Web Crypto, so most run unchanged on Cloudflare Workers, Bun, Deno and Node.
 
-<actions cta-href="/docs" cta-label="Read the docs" alt-href="/api" alt-label="Browse the API" />
+<actions cta-href="/docs" cta-label="Read the docs" alt-href="/pkg" alt-label="Browse the API" />
 
 <install-command command="npm add @sdxc/markdown @sdxc/response @sdxc/result" />
 
@@ -303,7 +303,7 @@ is rendered through.
 - `@sdxc/ui` builds on `<dialog>`, the Popover API and Invoker Commands
 - `@sdxc/markdown` gives you a typed tree to walk, transform and write back
 
-<actions cta-href="/api/ui" cta-label="Browse the components" size="sm" />
+<actions cta-href="/pkg/ui" cta-label="Browse the components" size="sm" />
 
 </split-copy>
 <split-media>

@@ -1151,8 +1151,8 @@ export const COMPONENT_PREVIEWS: Record<string, ComponentPreview> = {
 	},
 
 	"link-button": {
-		code: `<LinkButton href="/api">Browse the packages</LinkButton>`,
-		render: () => <LinkButton href="/api">Browse the packages</LinkButton>,
+		code: `<LinkButton href="/pkg">Browse the packages</LinkButton>`,
+		render: () => <LinkButton href="/pkg">Browse the packages</LinkButton>,
 	},
 
 	listbox: {

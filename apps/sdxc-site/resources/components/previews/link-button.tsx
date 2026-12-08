@@ -24,7 +24,7 @@ const CODE = `<div mix={[vstack({ gap: 5, align: "center" })]}>
 			<PlusIcon />
 			Create project
 		</LinkButton>
-		<LinkButton href="/api/ui" color="neutral" variant="outline">
+		<LinkButton href="/pkg/ui/components" color="neutral" variant="outline">
 			Read the docs
 		</LinkButton>
 		<LinkButton href="/examples/projects" color="neutral" variant="ghost">
@@ -57,7 +57,7 @@ export const LinkButtonPreview = clientEntry(import.meta.url, function LinkButto
 					<PlusIcon />
 					Create project
 				</LinkButton>
-				<LinkButton href="/api/ui" color="neutral" variant="outline">
+				<LinkButton href="/pkg/ui/components" color="neutral" variant="outline">
 					Read the docs
 				</LinkButton>
 				<LinkButton href="/examples/projects" color="neutral" variant="ghost">

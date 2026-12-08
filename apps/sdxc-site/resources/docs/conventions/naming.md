@@ -118,4 +118,4 @@ at a call site reads as a duration rather than arithmetic.
 - [Subpath exports](/docs/conventions/subpath-exports) — where an adapter, a middleware or a
   test suite sits inside a package.
 - [`Result` everywhere](/docs/conventions/result-everywhere) — what every `parse` answers with.
-- [Every package](/api) — the names, side by side.
+- [Every package](/pkg) — the names, side by side.

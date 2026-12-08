@@ -47,7 +47,7 @@ shots:
     alt: The front page on a phone, the greeting above the whole house drawn small with every room labelled, then the schedule of rooms as a single column.
 ---
 
-No. 9 Fennel Lane is the invented personal website of Odile Brannock, who writes essays, builds small pieces of software for her street, is learning bookbinding and Portuguese, and bakes the same loaf every Tuesday. Neither she nor the lane exists. The site is a personal-site demo built from [@sdxc/ui](/api/ui) and [@sdxc/u](/api/u), and it takes the oldest metaphor for a personal website literally: it is a house. The front page is an architectural cutaway drawn in SVG, every room in it is a real link, and each room keeps its things the way that kind of thing wants to be kept.
+No. 9 Fennel Lane is the invented personal website of Odile Brannock, who writes essays, builds small pieces of software for her street, is learning bookbinding and Portuguese, and bakes the same loaf every Tuesday. Neither she nor the lane exists. The site is a personal-site demo built from [@sdxc/ui](/pkg/ui) and [@sdxc/u](/pkg/u), and it takes the oldest metaphor for a personal website literally: it is a house. The front page is an architectural cutaway drawn in SVG, every room in it is a real link, and each room keeps its things the way that kind of thing wants to be kept.
 
 It is the demo to read for a personal website that holds more than one kind of thing. Essays, projects, half-formed notes, recipes, photographs and archives all live here, and none of them is forced into a post. A blog is one shelf in the study; the rest of the house has its own furniture.
 
@@ -85,7 +85,7 @@ The workshop sorts projects by how finished they are, not when they started: on 
 
 ![The In daily use row of the workshop, three manila shipping tags tied to a pegboard, each with a project name, its start date and a handwritten line saying what it is](/showcase/fennel-lane/workshop.webp "Projects hang by status, each as a tag that leans a little on its hook.")
 
-A project page is a bench card: what it is for, what it is made of, a pull quote of what building it taught, and a build log on the [Timeline](/api/ui/timeline) from @sdxc/ui, the newest entry marked with a hammer and the first with a parcel.
+A project page is a bench card: what it is for, what it is made of, a pull quote of what building it taught, and a build log on the [Timeline](/pkg/ui/components/timeline) from @sdxc/ui, the newest entry marked with a hammer and the first with a parcel.
 
 ![The Proofing Box build log, four dated entries on a timeline rail, the latest marked with a hammer and the first with a parcel](/showcase/fennel-lane/build-log.webp "The build log reads newest first, like a bench diary.")
 
@@ -105,7 +105,7 @@ Search reads every room at once, essays, notes, projects, recipes with their ing
 
 ## Signing the guestbook
 
-The porch holds the welcome, the house rules, the note pinned to the door about what Odile is doing now, rewritten in place rather than posted, and the guestbook. The guestbook is an open book: the left page is a form built from @sdxc/ui's [TextField](/api/ui/text-field), TextArea and Button, the right page the signatures so far, each name in handwriting. The form posts to the porch, and the answer is a `303` back to the book with a thank-you, so a reload never signs twice. A blank name or line comes back with a request for it, and a honeypot field is thanked and ignored.
+The porch holds the welcome, the house rules, the note pinned to the door about what Odile is doing now, rewritten in place rather than posted, and the guestbook. The guestbook is an open book: the left page is a form built from @sdxc/ui's [TextField](/pkg/ui/components/text-field), TextArea and Button, the right page the signatures so far, each name in handwriting. The form posts to the porch, and the answer is a `303` back to the book with a thank-you, so a reload never signs twice. A blank name or line comes back with a request for it, and a honeypot field is thanked and ignored.
 
 ![The guestbook as an open book, a thank-you note above the signing form on the left page and earlier signatures with handwritten names on the right](/showcase/fennel-lane/guestbook.webp "Signing works without script and lands back on the book.")
 

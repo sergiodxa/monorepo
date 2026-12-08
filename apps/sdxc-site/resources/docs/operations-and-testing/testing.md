@@ -20,7 +20,7 @@ A Remix v3 app on Workers has three kinds of behavior worth testing: what the ro
 what it does to its bindings, and what it sends to the outside world. This guide covers the
 suite an app from `sdxc create` starts with, which tests all three without a hand-written fake
 in sight. Vitest runs through Vite+ (`vp test`),
-[`@sdxc/cloudflare-mocks`](/api/cloudflare-mocks) supplies in-memory bindings that really
+[`@sdxc/cloudflare-mocks`](/pkg/cloudflare-mocks) supplies in-memory bindings that really
 store and really run SQL, MSW answers outbound HTTP, and tests that need Cloudflare's own
 implementation of a binding run inside workerd.
 

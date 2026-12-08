@@ -55,11 +55,11 @@ The build shows how much of a streaming app fits into links, forms and cookies. 
 
 A streaming home is a wall of pictures, and it has to stay fast. It needs a billboard that sells one title, then shelf after shelf that scroll sideways, each card showing enough to choose from and more on focus. Title pages need the right primary action: Play from the start, or Resume where you stopped. The player has to seek properly, show chapters and captions, and keep its controls out of the way. And profiles have to really separate people. A child's profile must never reach an adult title, even through a typed address.
 
-Vesper takes on each of those. Its video components come from `@sdxc/ui/video`: [TitleHero](/api/ui/title-hero), [VideoShelf](/api/ui/video-shelf), [VideoCard](/api/ui/video-card), [EpisodeList](/api/ui/episode-list), [ProfilePicker](/api/ui/profile-picker) and [VideoPlayer](/api/ui/video-player). The rest is the app's own routing and cookies.
+Vesper takes on each of those. Its video components come from `@sdxc/ui/video`: [TitleHero](/pkg/ui/components/title-hero), [VideoShelf](/pkg/ui/components/video-shelf), [VideoCard](/pkg/ui/components/video-card), [EpisodeList](/pkg/ui/components/episode-list), [ProfilePicker](/pkg/ui/components/profile-picker) and [VideoPlayer](/pkg/ui/components/video-player). The rest is the app's own routing and cookies.
 
 ## Profiles that really separate people
 
-The profile screen is a [ProfilePicker](/api/ui/profile-picker) over a dimmed backdrop of the featured title. Choosing a profile is a form post that sets the `vesper.profile` cookie, and the server reads it on every screen to decide what to show.
+The profile screen is a [ProfilePicker](/pkg/ui/components/profile-picker) over a dimmed backdrop of the featured title. Choosing a profile is a form post that sets the `vesper.profile` cookie, and the server reads it on every screen to decide what to show.
 
 ![The Who's watching screen, four square smiling avatars for Noa, Theo, Ines and Kids over a dimmed backdrop](/showcase/vesper/profiles.webp "Choosing a profile is a form post, and the cookie it sets shapes every screen after it.")
 
@@ -69,9 +69,9 @@ The profile menu in the top bar lists every profile with its avatar, so switchin
 
 ## Shelves built for scrolling sideways
 
-Home opens on a [TitleHero](/api/ui/title-hero): a rounded card set in from the page edges, framing the featured title's scene on its horizon, with a dotted fact line, this week's rank and a white Play button. The shelves below are each a [VideoShelf](/api/ui/video-shelf): Continue watching, Trending with ranks, My List, Vesper Originals as posters, "Because you watched", and one shelf per genre.
+Home opens on a [TitleHero](/pkg/ui/components/title-hero): a rounded card set in from the page edges, framing the featured title's scene on its horizon, with a dotted fact line, this week's rank and a white Play button. The shelves below are each a [VideoShelf](/pkg/ui/components/video-shelf): Continue watching, Trending with ranks, My List, Vesper Originals as posters, "Because you watched", and one shelf per genre.
 
-Each item is a [VideoCard](/api/ui/video-card). On desktop, a card shows its title's line and facts over the art under the pointer or keyboard focus. Continue watching cards carry a progress bar and say how much is left.
+Each item is a [VideoCard](/pkg/ui/components/video-card). On desktop, a card shows its title's line and facts over the art under the pointer or keyboard focus. Continue watching cards carry a progress bar and say how much is left.
 
 ![The Continue watching shelf, landscape cards with progress bars and how much is left of each episode](/showcase/vesper/continue.webp "Continue watching shows each title's progress and the time left, read from the profile's history.")
 
@@ -81,7 +81,7 @@ The art is a real performance concern on a page like this. Key art and every epi
 
 A title's art lies behind its whole page. Over it sit rating and format badges, the facts, this week's rank, the synopsis, a white Play or Resume pill, and a round My List button. The primary action reads the profile's history: Play S1:E1 for a title not yet started, Resume where the profile left off otherwise.
 
-Below that, Episodes, More like this and Details are tabs kept in the address with `?tab=`, so `title/tidewater?tab=details` is a page you can link. Episodes has a season dropdown. Each season is also an address, `?season=2`, and its episodes are an [EpisodeList](/api/ui/episode-list) with a drawn still, the number and title, the running time and a synopsis for each.
+Below that, Episodes, More like this and Details are tabs kept in the address with `?tab=`, so `title/tidewater?tab=details` is a page you can link. Episodes has a season dropdown. Each season is also an address, `?season=2`, and its episodes are an [EpisodeList](/pkg/ui/components/episode-list) with a drawn still, the number and title, the running time and a synopsis for each.
 
 ![Season two of Tidewater as an episode list, each row with a drawn still, its number and title, its running time and a synopsis](/showcase/vesper/episodes.webp "Each season is its own address, and every episode row links straight to the player.")
 
@@ -93,7 +93,7 @@ Details lays the title out in three columns: what it is, its facts, and who made
 
 ## A theater player that seeks
 
-The watch page is a [VideoPlayer](/api/ui/video-player) on its stage layout, so the episode fills the window. The way back, the series and episode, Next episode and an Episodes panel sit over the picture. Along the foot are the time, a centred skip-back, play and skip-forward cluster, and buttons for sound, subtitles, settings and full screen. Everything but the picture fades while it plays.
+The watch page is a [VideoPlayer](/pkg/ui/components/video-player) on its stage layout, so the episode fills the window. The way back, the series and episode, Next episode and an Episodes panel sit over the picture. Along the foot are the time, a centred skip-back, play and skip-forward cluster, and buttons for sound, subtitles, settings and full screen. Everything but the picture fades while it plays.
 
 ![The theater player's controls along the foot of the picture, with elapsed time, a progress bar, skip-back, play and skip-forward, and buttons for sound, subtitles, settings and full screen](/showcase/vesper/player.webp "The player keeps its controls over the picture, and they fade while it plays.")
 
@@ -101,13 +101,13 @@ Each episode and film has chapters placed by its running time, and captions time
 
 ## My List and search, each in its own frame
 
-My List is kept in a cookie per profile. The list button on a title lives in its own named frame, so adding or removing a title redraws only that button and raises a [Toasts](/api/ui/toasts) message, while the page, its scroll and its shelves stay put. Undo puts the title back. A My List post keeps the scroll where it was.
+My List is kept in a cookie per profile. The list button on a title lives in its own named frame, so adding or removing a title redraws only that button and raises a [Toasts](/pkg/ui/components/toasts) message, while the page, its scroll and its shelves stay put. Undo puts the title back. A My List post keeps the scroll where it was.
 
 Search results are a named frame too. As the visitor types, the frame reloads for the query about 180 ms after the last keystroke. The address follows in place, without a history entry per letter, and a polite status announces the count. Without script, the form submits on Enter and loads the page. Matches on a title's name rank first, and an empty result explains itself.
 
 ![The search results for tide, one card for Tidewater with a New Season badge under a count of one result](/showcase/vesper/search.webp "Results reload in their own frame as you type, under a count that a screen reader also hears.")
 
-A thin ember bar shows at the top while a screen or post is loading, and only after a short delay, so a fast swap never flashes it. On phones, the top bar's destinations move into a [TabBar](/api/ui/tab-bar) at the bottom, with Search taking the place of the search field.
+A thin ember bar shows at the top while a screen or post is loading, and only after a short delay, so a fast swap never flashes it. On phones, the top bar's destinations move into a [TabBar](/pkg/ui/components/tab-bar) at the bottom, with Search taking the place of the search field.
 
 ![Vesper's home on a phone, the Tidewater billboard with Play and More info above the Continue watching shelf and a bottom tab bar for Home, Series, Search and My List](/showcase/vesper/phone.webp "On a phone the destinations move into a bottom tab bar, and the shelves still scroll sideways.")
 

@@ -1,6 +1,7 @@
 /**
- * The handwritten guides: every file under `resources/docs`, its frontmatter held to
- * one schema, and the ordered sections the shell's sidebar is drawn from.
+ * The handwritten guides: the cross-package ones under `resources/docs` and each package
+ * site's own under `resources/pkg/<name>`, their frontmatter held to one schema, the ordered
+ * sections and groups every sidebar is drawn from, and the one address each guide answers on.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -11,6 +12,7 @@ import { isSuccess } from "@sdxc/result";
 import * as s from "remix/data-schema";
 
 import { TAGS } from "~/app/services/content";
+import routes from "~/routes/web";
 
 /**
  * What every guide states about itself. `section` is written per file rather than
@@ -22,6 +24,11 @@ const frontmatterSchema = s.object({
 	description: s.string(),
 	section: s.object({ title: s.string(), order: s.number() }),
 	order: s.number(),
+	/**
+	 * A collapsible group inside the section, for a section long enough to fold, such as the
+	 * macOS API guides by family; a guide without one is listed ahead of the section's groups.
+	 */
+	group: s.optional(s.object({ title: s.string(), order: s.number() })),
 	lastUpdated: s.string(),
 	/**
 	 * What a reader knows after the guide, each finishing "you will know…", shown under the
@@ -42,93 +49,218 @@ export const MARKDOWN_OPTIONS = {
 	tags: TAGS,
 } satisfies Markdown.Options;
 
-/** Where the glob's keys start, and the prefix a slug is the remainder of. */
+/** Where the cross-package guides' glob keys start, and the prefix their slug is the rest of. */
 const DOCS_PREFIX = "../../resources/docs/";
 
-const guideLoaders = import.meta.glob<string>("../../resources/docs/**/*.md", {
+/** Where the package sites' glob keys start: the package directory, then the guide's slug. */
+const PKG_PREFIX = "../../resources/pkg/";
+
+/** The one file in a package's folder that is its entry page's copy rather than a guide. */
+const ENTRY_FILE = "index.md";
+
+const docsLoaders = import.meta.glob<string>("../../resources/docs/**/*.md", {
 	query: "?raw",
 	import: "default",
 });
 
+const pkgLoaders = import.meta.glob<string>("../../resources/pkg/*/**/*.md", {
+	query: "?raw",
+	import: "default",
+});
+
+/**
+ * Where a guide lives: `null` for a guide that spans packages, under `/docs`, or the package
+ * directory whose site holds it, under `/pkg/<name>/guides`.
+ */
+export type GuideSite = string | null;
+
 /** One guide, as the sidebar and the hub list it. */
 export interface GuideEntry {
-	/** The path under `/docs`, e.g. `conventions/naming`. */
+	site: GuideSite;
+	/** The path under its site, e.g. `conventions/naming` or `macos/ai`. */
 	slug: string;
 	frontmatter: GuideFrontmatter;
 }
 
-/** A titled run of guides, in the order they are meant to be read. */
-export interface GuideSection {
+/** A collapsible run of guides inside a section, such as one family of macOS APIs. */
+export interface GuideGroup {
 	title: string;
 	order: number;
 	guides: GuideEntry[];
 }
 
+/** A titled run of guides, in the order they are meant to be read, then its groups. */
+export interface GuideSection {
+	title: string;
+	order: number;
+	guides: GuideEntry[];
+	groups: GuideGroup[];
+}
+
+/** One guide file: the site and slug it answers on, and how to read it. */
+interface GuideFile {
+	site: GuideSite;
+	slug: string;
+	load: () => Promise<string>;
+}
+
 /**
- * Every guide, grouped into sections ordered by `section.order` and each section's
- * guides by their own `order`.
+ * Every guide file, the cross-package guides first. Read per call, because work in the
+ * worker's global scope fails upload validation.
  */
-export async function listGuides(): Promise<GuideSection[]> {
+function guideFiles(): GuideFile[] {
+	let files: GuideFile[] = Object.entries(docsLoaders).map(([path, load]) => ({
+		site: null,
+		slug: path.slice(DOCS_PREFIX.length).replace(/\.md$/, ""),
+		load,
+	}));
+
+	for (let [path, load] of Object.entries(pkgLoaders)) {
+		let [site = "", ...rest] = path.slice(PKG_PREFIX.length).split("/");
+		let file = rest.join("/");
+		if (file === ENTRY_FILE) continue;
+		files.push({ site, slug: file.replace(/\.md$/, ""), load });
+	}
+
+	return files;
+}
+
+/**
+ * Every guide of one site, grouped into sections ordered by `section.order`, each section's
+ * own guides by their `order`, then its groups by `group.order` with their guides by `order`.
+ *
+ * @param site - `null` for the cross-package guides under `/docs`, or a package directory.
+ */
+export async function listGuides(site: GuideSite): Promise<GuideSection[]> {
 	let sections = new Map<string, GuideSection>();
 
-	for (let [path, load] of Object.entries(guideLoaders)) {
-		let parsed = Markdown.frontmatter(await load(), MARKDOWN_OPTIONS);
+	for (let file of guideFiles()) {
+		if (file.site !== site) continue;
+
+		let parsed = Markdown.frontmatter(await file.load(), MARKDOWN_OPTIONS);
 		if (!isSuccess(parsed)) continue;
 
 		let { frontmatter } = parsed.data;
-		let slug = path.slice(DOCS_PREFIX.length).replace(/\.md$/, "");
+		let entry: GuideEntry = { site, slug: file.slug, frontmatter };
 
 		let section = sections.get(frontmatter.section.title);
 		if (!section) {
-			section = { title: frontmatter.section.title, order: frontmatter.section.order, guides: [] };
+			section = {
+				title: frontmatter.section.title,
+				order: frontmatter.section.order,
+				guides: [],
+				groups: [],
+			};
 			sections.set(frontmatter.section.title, section);
 		}
 
-		section.guides.push({ slug, frontmatter });
+		let groupOf = frontmatter.group;
+		if (!groupOf) {
+			section.guides.push(entry);
+			continue;
+		}
+
+		let group = section.groups.find((candidate) => candidate.title === groupOf.title);
+		if (!group) {
+			group = { title: groupOf.title, order: groupOf.order, guides: [] };
+			section.groups.push(group);
+		}
+		group.guides.push(entry);
 	}
 
+	let byOrder = (a: GuideEntry, b: GuideEntry) => a.frontmatter.order - b.frontmatter.order;
 	for (let section of sections.values()) {
-		section.guides.sort((a, b) => a.frontmatter.order - b.frontmatter.order);
+		section.guides.sort(byOrder);
+		section.groups.sort((a, b) => a.order - b.order);
+		for (let group of section.groups) group.guides.sort(byOrder);
 	}
 
 	return Array.from(sections.values()).sort((a, b) => a.order - b.order);
 }
 
-/**
- * Guides that moved, by their old slug, answered with a permanent redirect to the new one so a
- * bookmark, a search result or a link from another site still reaches the guide.
- */
-const MOVED_GUIDES: Readonly<Record<string, string>> = {
-	"building-remix-apps/visual-novels": "visual-novels/first-novel",
-};
-
-/** The slug a moved guide answers at now, or `null` for a slug that never moved. */
-export function movedGuide(slug: string): string | null {
-	return Object.hasOwn(MOVED_GUIDES, slug) ? (MOVED_GUIDES[slug] ?? null) : null;
+/** A section's guides in reading order: its own first, then each group's. */
+export function sectionGuides(section: GuideSection): GuideEntry[] {
+	return [...section.guides, ...section.groups.flatMap((group) => group.guides)];
 }
 
-/** The source of one guide, or `null` when no file answers to that slug. */
-export async function readGuide(slug: string): Promise<string | null> {
-	let load = guideLoaders[`${DOCS_PREFIX}${slug}.md`];
-	if (!load) return null;
+/** The package directories whose site holds guides of its own, in alphabetical order. */
+export function listGuideSites(): string[] {
+	let sites = new Set<string>();
+	for (let file of guideFiles()) if (file.site !== null) sites.add(file.site);
+	return Array.from(sites).sort();
+}
+
+/**
+ * Every guide on the site in reading order: the cross-package guides under `/docs`, then each
+ * package site's own. Search, the sitemap, the feed, `llms.txt` and MCP enumerate this list.
+ */
+export async function listEveryGuide(): Promise<GuideEntry[]> {
+	let guides: GuideEntry[] = [];
+	for (let site of [null, ...listGuideSites()]) {
+		for (let section of await listGuides(site)) guides.push(...sectionGuides(section));
+	}
+	return guides;
+}
+
+/** The address a guide answers on: `/docs/<slug>`, or `/pkg/<name>/guides/<slug>`. */
+export function guideHref(guide: Pick<GuideEntry, "site" | "slug">): string {
+	if (guide.site === null) return routes.docs.show.href({ slug: guide.slug });
+	return routes.pkg.item.href({ name: guide.site, kind: "guides", slug: guide.slug });
+}
+
+/** The `.md` twin of {@link guideHref}. */
+export function guideMarkdownHref(guide: Pick<GuideEntry, "site" | "slug">): string {
+	if (guide.site === null) return routes.markdown.docs.href({ slug: guide.slug });
+	return routes.markdown.item.href({ name: guide.site, kind: "guides", slug: guide.slug });
+}
+
+/** Where a guide's file is read on GitHub, which is what its `Open` menu points at. */
+export function guideSourceUrl(guide: Pick<GuideEntry, "site" | "slug">): string {
+	let base = "https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/";
+	if (guide.site === null) return `${base}docs/${guide.slug}.md`;
+	return `${base}pkg/${guide.site}/${guide.slug}.md`;
+}
+
+/** The source of one guide, or `null` when no file answers to that site and slug. */
+export async function readGuide(site: GuideSite, slug: string): Promise<string | null> {
+	let load =
+		site === null
+			? docsLoaders[`${DOCS_PREFIX}${slug}.md`]
+			: pkgLoaders[`${PKG_PREFIX}${site}/${slug}.md`];
+	if (!load || (site !== null && slug === "index")) return null;
 	return await load();
 }
 
+const entryLoaders = import.meta.glob<string>("../../resources/pkg/*/index.md", {
+	query: "?raw",
+	import: "default",
+});
+
 /**
- * The guides that link to a package's reference page, in reading order. A link in a
- * guide's prose is the author pointing a reader at the package, so the list holds the
- * guides written about it.
- *
- * @param name - The package's directory, the segment its page answers under `/api`.
+ * The hand-written copy a package's entry page opens with, from `resources/pkg/<name>/index.md`,
+ * or `null` for a package whose entry page is drawn from its manifest and guides alone.
  */
-export async function listGuidesAbout(name: string): Promise<GuideEntry[]> {
-	let links = [`](/api/${name})`, `](/api/${name}#`];
+export async function readEntryCopy(name: string): Promise<string | null> {
+	let load = entryLoaders[`${PKG_PREFIX}${name}/${ENTRY_FILE}`];
+	return load ? await load() : null;
+}
+
+/**
+ * The cross-package guides that use a package: each imports `@sdxc/<name>` or one of its
+ * entry points in a code sample, or links to its site. A package site lists them after its
+ * own guides, linking to their `/docs` address.
+ *
+ * @param name - The package's directory, the segment its site answers under `/pkg`.
+ */
+export async function listGuidesUsing(name: string): Promise<GuideEntry[]> {
+	let imports = [`"@sdxc/${name}"`, `"@sdxc/${name}/`, `'@sdxc/${name}'`, `'@sdxc/${name}/`];
+	let links = [`](/pkg/${name})`, `](/pkg/${name}/`, `](/pkg/${name}#`];
 	let guides: GuideEntry[] = [];
 
-	for (let section of await listGuides()) {
-		for (let guide of section.guides) {
-			let source = (await readGuide(guide.slug)) ?? "";
-			if (links.some((link) => source.includes(link))) guides.push(guide);
+	for (let section of await listGuides(null)) {
+		for (let guide of sectionGuides(section)) {
+			let source = (await readGuide(null, guide.slug)) ?? "";
+			if ([...imports, ...links].some((needle) => source.includes(needle))) guides.push(guide);
 		}
 	}
 
@@ -189,7 +321,8 @@ export function describeSection(section: GuideSection): string {
  * draws them as its "Start here" cards and the 404 offers them as places to begin.
  */
 export async function listStartGuides(): Promise<GuideEntry[]> {
-	return (await listGuides()).at(0)?.guides ?? [];
+	let first = (await listGuides(null)).at(0);
+	return first ? sectionGuides(first) : [];
 }
 
 /**

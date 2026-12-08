@@ -23,8 +23,8 @@ npm add @sdxc/jobs @sdxc/result
 ## Publish posts from markdown
 
 The digest reads the same posts your site renders. Follow
-[A markdown content pipeline](/docs/content-and-feeds/markdown-pipeline), including
-[HTML and plain text for everything else](/docs/content-and-feeds/markdown-pipeline#html-and-plain-text-for-everything-else),
+[A markdown content pipeline](/pkg/markdown/guides/pipeline), including
+[HTML and plain text for everything else](/pkg/markdown/guides/pipeline#html-and-plain-text-for-everything-else),
 whose `summarize` gives each post the plain-text summary an email shows and whose `listPosts`
 names the published posts newest first.
 

@@ -123,7 +123,7 @@ describe("public page markup", () => {
 	});
 
 	test("marks a package as a free application and an entry", async () => {
-		let html = await page("/api/result");
+		let html = await page("/pkg/result");
 		let application = nodes(html).find((node) => node["@type"] === "SoftwareApplication");
 
 		expect(application).toMatchObject({
@@ -132,22 +132,22 @@ describe("public page markup", () => {
 			offers: {
 				price: "0",
 				priceCurrency: "USD",
-				url: `${SITE_URL}/api/result`,
+				url: `${SITE_URL}/pkg/result`,
 			},
 		});
 
-		let entry = unwrap(readEntry(findItem(parsed(html, "/api/result"), "h-entry")!));
+		let entry = unwrap(readEntry(findItem(parsed(html, "/pkg/result"), "h-entry")!));
 		expect(entry.name).toBe("@sdxc/result");
-		expect(entry.url).toBe(`${ORIGIN}/api/result`);
+		expect(entry.url).toBe(`${ORIGIN}/pkg/result`);
 	});
 
 	test("lists the packages as a feed of entries", async () => {
-		let html = await page("/api");
-		let feed = unwrap(readFeed(findItem(parsed(html, "/api"), "h-feed")!));
+		let html = await page("/pkg");
+		let feed = unwrap(readFeed(findItem(parsed(html, "/pkg"), "h-feed")!));
 		let result = feed.entries.find((entry) => entry.name === "@sdxc/result");
 
 		expect(feed.name).toBe("Every package");
-		expect(result?.url).toBe(`${ORIGIN}/api/result`);
+		expect(result?.url).toBe(`${ORIGIN}/pkg/result`);
 	});
 
 	test("indexes the blank search page and leaves a query out", async () => {

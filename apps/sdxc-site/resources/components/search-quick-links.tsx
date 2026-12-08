@@ -20,6 +20,7 @@ import { text, textDecoration, truncate, weight } from "@sdxc/u/typography";
 
 import type { SearchKind } from "~/app/services/search-query";
 
+import { pkgHref } from "~/app/services/package-sites";
 import { SEARCH_QUICK_LINKS_ID, searchQuickLinkId } from "~/resources/components/search-box";
 import { SearchKindIcon } from "~/resources/components/search-result";
 import { searchSurface, searchSurfaceMotion } from "~/resources/components/search-surface";
@@ -45,19 +46,19 @@ const QUICK_LINKS: ReadonlyArray<QuickLink> = [
 		kind: "guide",
 	},
 	{
-		href: routes.api.index.href(),
+		href: pkgHref.index(),
 		label: "Packages",
 		description: "Every package's API reference",
 		kind: "api",
 	},
 	{
-		href: routes.api.show.href({ name: "u" }),
+		href: pkgHref.site("u"),
 		label: "Utilities",
 		description: "Styling mixins in @sdxc/u",
 		kind: "u",
 	},
 	{
-		href: routes.api.show.href({ name: "ui" }),
+		href: pkgHref.site("ui"),
 		label: "Components",
 		description: "The component library in @sdxc/ui",
 		kind: "ui",

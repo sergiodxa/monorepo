@@ -18,7 +18,7 @@ that every other module shares. A giveaway winner it picked cannot be shown to b
 because nobody can draw the same winner again. A bug that only shows up on one roll of the
 dice shows up once.
 
-[`@sdxc/random`](/api/random) makes the source of randomness a value you pass around. A
+[`@sdxc/random`](/pkg/random) makes the source of randomness a value you pass around. A
 `Random` offers the draws you actually want: `int`, `float`, `bool`, `pick` and `shuffle`.
 `systemRandom()` backs one with Web Crypto for production, and `createRandom(seed)` opens one
 that produces the same values in the same order from the same seed, on any machine. A seeded

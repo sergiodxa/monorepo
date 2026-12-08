@@ -42,7 +42,7 @@ shots:
     alt: Chapter Four, Candlemas, on a phone, the position track above the title and the first line opening on a cinnabar drop cap and small capitals.
 ---
 
-Hesper Vane is the home on the web of an invented author who writes novels in instalments, short fiction and essays, reads a great deal, and makes things in a shed: a typesetting program, a hand-bound almanac, a frost probe, cards for bell-ringers. Neither she nor her books exist. The site is a personal-site demo built from [@sdxc/ui](/api/ui) and [@sdxc/u](/api/u), drawn like a small press's list: laid paper, iron-gall ink, one cinnabar rule and an old-style serif, with every cover drawn in code.
+Hesper Vane is the home on the web of an invented author who writes novels in instalments, short fiction and essays, reads a great deal, and makes things in a shed: a typesetting program, a hand-bound almanac, a frost probe, cards for bell-ringers. Neither she nor her books exist. The site is a personal-site demo built from [@sdxc/ui](/pkg/ui) and [@sdxc/u](/pkg/u), drawn like a small press's list: laid paper, iron-gall ink, one cinnabar rule and an old-style serif, with every cover drawn in code.
 
 It is the demo to read for a site whose centre is fiction. The library holds three serials, each with its own jacket, synopsis, status and contents grouped into parts, and a chapter reader that follows the story's own order whatever the calendar says, keeps your place, and sets the page the way you read, all without a script.
 

@@ -15,9 +15,9 @@ outcomes:
 Every app handles the same values: record ids, slugs and summaries derived from what people
 type, dates, and the versions clients send. Almost right ends up as a URL that moves, a date off
 by a day, or an id from the wrong table that finds nothing. This guide follows one record, a blog post, through a Remix v3 app.
-[`@sdxc/uuid`](/api/uuid) and [`@sdxc/typeid`](/api/typeid) mint and check its id,
-[`@sdxc/strings`](/api/strings) derives its title, slug and summary,
-[`@sdxc/dates`](/api/dates) shows when it was published, and [`@sdxc/semver`](/api/semver)
+[`@sdxc/uuid`](/pkg/uuid) and [`@sdxc/typeid`](/pkg/typeid) mint and check its id,
+[`@sdxc/strings`](/pkg/strings) derives its title, slug and summary,
+[`@sdxc/dates`](/pkg/dates) shows when it was published, and [`@sdxc/semver`](/pkg/semver)
 decides which API clients may still read it.
 
 ```bash
@@ -340,4 +340,4 @@ covers what every package command line shares.
   for the create form and for route params.
 - [Calendars, date ranges and time zones](/docs/building-remix-apps/calendars-and-date-ranges)
   — a month grid, a report's day range, and a time-zone picker.
-- [`@sdxc/dates`](/api/dates) — day grids, week boundaries and the zone math underneath.
+- [`@sdxc/dates`](/pkg/dates) — day grids, week boundaries and the zone math underneath.

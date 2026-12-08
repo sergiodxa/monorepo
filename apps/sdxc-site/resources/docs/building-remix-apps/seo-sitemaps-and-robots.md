@@ -14,8 +14,8 @@ outcomes:
 
 A crawler learns about your site from the head of each page, the sitemap, the robots file and
 the documents under `/.well-known/`. This guide sets up all four from one source of truth:
-[`@sdxc/seo`](/api/seo) for head tags and structured data, [`@sdxc/sitemap`](/api/sitemap) and
-[`@sdxc/robots`](/api/robots) for the crawl files, and [`@sdxc/well-known`](/api/well-known)
+[`@sdxc/seo`](/pkg/seo) for head tags and structured data, [`@sdxc/sitemap`](/pkg/sitemap) and
+[`@sdxc/robots`](/pkg/robots) for the crawl files, and [`@sdxc/well-known`](/pkg/well-known)
 for `security.txt`.
 
 ```bash

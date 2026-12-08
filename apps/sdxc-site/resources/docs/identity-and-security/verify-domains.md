@@ -17,9 +17,9 @@ app serves their site on that name, or asks Cloudflare for a certificate for it,
 be proven, and the proof that works for any domain is DNS: you show them a TXT record, they
 publish it, and you look it up.
 
-This guide builds that flow end to end. [`@sdxc/doh`](/api/doh) does the lookup over DNS over
-HTTPS, [`@sdxc/hostname`](/api/hostname) registers the proven domain as a Cloudflare for SaaS
-custom hostname, and [`@sdxc/jobs`](/api/jobs) retries both checks in the background until DNS
+This guide builds that flow end to end. [`@sdxc/doh`](/pkg/doh) does the lookup over DNS over
+HTTPS, [`@sdxc/hostname`](/pkg/hostname) registers the proven domain as a Cloudflare for SaaS
+custom hostname, and [`@sdxc/jobs`](/pkg/jobs) retries both checks in the background until DNS
 catches up.
 
 ```bash
@@ -362,7 +362,7 @@ receives that message.
 
 - [Background jobs and cron](/docs/data-and-background-work/jobs-and-cron) — the dispatcher,
   retries, and the queue configuration `max_retries` lives in.
-- [`@sdxc/doh`](/api/doh) — `resolve` for any record type, and the error classes that tell a
+- [`@sdxc/doh`](/pkg/doh) — `resolve` for any record type, and the error classes that tell a
   missing name from a failing resolver.
 - [Check a domain's email authentication](/docs/data-and-background-work/email-authentication)
   — the DMARC, SPF and DKIM records to check once you send mail from a proven domain.

@@ -48,29 +48,29 @@ describe("POST /docs/feedback", () => {
 	test("logs the vote and redirects back to the page with its thank-you", async () => {
 		let { response, feedback } = await post({
 			helpful: "no",
-			page: "/docs/sdxc/deploy",
+			page: "/pkg/kit/guides/deploy",
 			note: "  Show the CI setup.  ",
 		});
 
 		expect(response.status).toBe(303);
-		expect(response.headers.get("location")).toBe("/docs/sdxc/deploy?feedback=sent#feedback");
+		expect(response.headers.get("location")).toBe("/pkg/kit/guides/deploy?feedback=sent#feedback");
 		expect(feedback).toMatchObject({
-			page: "/docs/sdxc/deploy",
+			page: "/pkg/kit/guides/deploy",
 			helpful: false,
 			note: "Show the CI setup.",
 		});
 	});
 
 	test("takes a vote without a note", async () => {
-		let { response, feedback } = await post({ helpful: "yes", page: "/api/result", note: "" });
+		let { response, feedback } = await post({ helpful: "yes", page: "/pkg/result", note: "" });
 
 		expect(response.status).toBe(303);
-		expect(feedback).toMatchObject({ page: "/api/result", helpful: true });
+		expect(feedback).toMatchObject({ page: "/pkg/result", helpful: true });
 		expect(feedback?.note).toBeUndefined();
 	});
 
 	test("refuses a vote other than yes or no", async () => {
-		let { response, feedback } = await post({ helpful: "maybe", page: "/docs/sdxc/deploy" });
+		let { response, feedback } = await post({ helpful: "maybe", page: "/pkg/kit/guides/deploy" });
 
 		expect(response.status).toBe(400);
 		expect(feedback).toBeUndefined();
@@ -90,7 +90,7 @@ describe("POST /docs/feedback", () => {
 	test("refuses a note over the length cap", async () => {
 		let { response, feedback } = await post({
 			helpful: "yes",
-			page: "/docs/sdxc/deploy",
+			page: "/pkg/kit/guides/deploy",
 			note: "x".repeat(MAX_FEEDBACK_NOTE_LENGTH + 1),
 		});
 

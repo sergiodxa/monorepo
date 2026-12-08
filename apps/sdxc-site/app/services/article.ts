@@ -20,11 +20,13 @@ import { toPlainText } from "@sdxc/markdown/plain";
 import { headings } from "@sdxc/markdown/plugin/headings";
 import { variables } from "@sdxc/markdown/plugin/variables";
 import { math } from "@sdxc/math/markdown";
-import { isFailure } from "@sdxc/result";
+import { isFailure, success } from "@sdxc/result";
 
 import { contentVariables } from "~/app/services/content-variables";
+import { legacyTarget } from "~/app/services/legacy-urls";
+import { pkgHref } from "~/app/services/package-sites";
 import { findPackage } from "~/app/services/packages";
-import routes from "~/routes/web";
+import { SITE_URL } from "~/config/constants";
 
 /** Where a file in the workspace is read on GitHub, which is where a README's own links point. */
 const SOURCE_BASE = "https://github.com/sergiodxa/monorepo/blob/main/";
@@ -62,8 +64,9 @@ function headingAnchors() {
 
 /**
  * Where a README's own link lands on this site. The same file is read on npm, on
- * GitHub and here, so a link to a sibling package resolves to that package's page
- * while anything else in the repository resolves to the file on GitHub.
+ * GitHub and here, so a link to a sibling package resolves to that package's site, a link
+ * to this site stays on it at its current address, and anything else in the repository
+ * resolves to the file on GitHub.
  */
 function rewriteHref(href: string, directory: string): string {
 	let sibling = iife(() => {
@@ -73,8 +76,10 @@ function rewriteHref(href: string, directory: string): string {
 		return null;
 	});
 
-	if (sibling !== null && findPackage(sibling) !== null) {
-		return routes.api.show.href({ name: sibling });
+	if (sibling !== null && findPackage(sibling) !== null) return pkgHref.site(sibling);
+	if (href.startsWith(`${SITE_URL}/`)) {
+		let { hash, pathname, search } = new URL(href);
+		return `${legacyTarget(pathname, search) ?? `${pathname}${search}`}${hash}`;
 	}
 
 	if (href.startsWith("/")) return new URL(href.slice(1), SOURCE_BASE).href;
@@ -166,28 +171,110 @@ export function anchorPackageReadme(
 	return Markdown.walk(withoutBoilerplateTail(withoutTitle(document)), headingAnchors());
 }
 
+/** The heading a README's API section opens with; every package README has one. */
+const API_HEADING = "API";
+
 /**
- * Prepares a package's own README: anchored as `anchorPackageReadme` anchors it,
- * diagrams drawn, math converted and code painted, and the link rewriting that turns a
- * file written for npm into a page of this site.
+ * A package README split in two: its API section, which `/pkg/<name>/api` renders with its
+ * headings raised a level, and every other section, which the package's entry page renders.
+ * `api` is `null` for a README without an `## API` heading.
+ */
+export interface PackageReadmeParts {
+	overview: Markdown.Document;
+	api: Markdown.Document | null;
+}
+
+/**
+ * Splits an anchored README at its `## API` section. Ids are given before the split, so a
+ * heading keeps the fragment it had on the whole README, which old links still carry.
+ */
+function splitReadme(document: Markdown.Document): PackageReadmeParts {
+	let children = document.children;
+	let start = children.findIndex(
+		(node) =>
+			node.type === "heading" && node.level === 2 && toPlainText(node).trim() === API_HEADING,
+	);
+	if (start === -1) return { overview: document, api: null };
+
+	let end = children.findIndex(
+		(node, index) => index > start && node.type === "heading" && node.level <= 2,
+	);
+	if (end === -1) end = children.length;
+
+	let api = children
+		.slice(start + 1, end)
+		.map((node) =>
+			node.type === "heading" && node.level > 2
+				? { ...node, level: (node.level - 1) as typeof node.level }
+				: node,
+		);
+
+	return {
+		overview: { ...document, children: [...children.slice(0, start), ...children.slice(end)] },
+		api: { ...document, children: api },
+	};
+}
+
+/** The heading ids a document renders, which a fragment link into it can name. */
+function headingIds(document: Markdown.Document | null): Set<string> {
+	return new Set(document ? tableOfContents(document).map((anchor) => anchor.id) : []);
+}
+
+/**
+ * A package's README anchored and split into its overview and its API section, with the
+ * same trims and ids its two pages render, which search links to.
+ *
+ * @param document - The parsed README
+ * @returns Both parts, or the walk failure with the position it stopped at
+ */
+export function anchorPackageReadmeParts(
+	document: Markdown.Document,
+): Result<PackageReadmeParts, MarkdownWalkError> {
+	let anchored = anchorPackageReadme(document);
+	if (isFailure(anchored)) return anchored;
+	return success(splitReadme(anchored.data));
+}
+
+/**
+ * Prepares a package's own README for its two pages: anchored and split as
+ * {@link anchorPackageReadmeParts} does, diagrams drawn, math converted and code painted, and
+ * its links rewritten so a file written for npm reads as pages of this site — a fragment
+ * that names a heading on the other page leads to that page.
  */
 export function preparePackageReadme(
 	document: Markdown.Document,
 	directory: string,
-): Result<Markdown.Document, MarkdownWalkError> {
-	let anchored = anchorPackageReadme(document);
-	if (isFailure(anchored)) return anchored;
+): Result<PackageReadmeParts, MarkdownWalkError> {
+	let parts = anchorPackageReadmeParts(document);
+	if (isFailure(parts)) return parts;
 
-	return Markdown.walk(
-		anchored.data,
-		Markdown.compose(diagram, math, highlight, emojiVisitor(emojiCatalog), {
-			link(node: Markdown.Link) {
-				let href = rewriteHref(node.href, directory);
-				if (href === node.href) return;
-				return { ...node, href };
-			},
-		}),
-	);
+	let { api, overview } = parts.data;
+	let overviewIds = headingIds(overview);
+	let apiIds = headingIds(api);
+
+	let prepare = (part: Markdown.Document, elsewhere: Set<string>, elsewhereHref: string) =>
+		Markdown.walk(
+			part,
+			Markdown.compose(diagram, math, highlight, emojiVisitor(emojiCatalog), {
+				link(node: Markdown.Link) {
+					let href =
+						node.href.startsWith("#") && elsewhere.has(node.href.slice(1))
+							? `${elsewhereHref}${node.href}`
+							: rewriteHref(node.href, directory);
+					if (href === node.href) return;
+					return { ...node, href };
+				},
+			}),
+		);
+
+	let preparedOverview = prepare(overview, apiIds, pkgHref.api(directory));
+	if (isFailure(preparedOverview)) return preparedOverview;
+	if (api === null) return success({ overview: preparedOverview.data, api: null });
+
+	let preparedApi = prepare(api, overviewIds, pkgHref.site(directory));
+	if (isFailure(preparedApi)) return preparedApi;
+
+	return success({ overview: preparedOverview.data, api: preparedApi.data });
 }
 
 /**

@@ -15,7 +15,7 @@ outcomes:
 A package that replaced a heavier dependency on the strength of its size needs that number
 held in CI, not remembered in a commit message. This guide weighs one entry the way a
 browser app would pull it in — minified, every dependency inlined — and asserts the
-**gzipped** size with [`@sdxc/bench`](/api/bench). The same check runs from the command
+**gzipped** size with [`@sdxc/bench`](/pkg/bench). The same check runs from the command
 line when you are picking a budget before writing the test.
 
 ```bash
@@ -80,4 +80,4 @@ what every package command line shares.
   — the same package's latency samples and CLI.
 - [Use a package from the terminal](/docs/operations-and-testing/package-command-lines) —
   how `sdxc pkg` runs every package command line.
-- [`@sdxc/bench`](/api/bench) — every export and flag.
+- [`@sdxc/bench`](/pkg/bench) — every export and flag.

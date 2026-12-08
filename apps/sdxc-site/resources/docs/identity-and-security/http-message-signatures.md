@@ -22,13 +22,13 @@ This guide builds both ends between two services: one signs each request it send
 verifies each request it receives, refuses a replay, and tells an unsigned caller what to sign.
 Then it attaches body digests on their own, for downloads and uploads whose integrity matters
 without a signature.
-[`@sdxc/http-signatures`](/api/http-signatures) signs and verifies with
+[`@sdxc/http-signatures`](/pkg/http-signatures) signs and verifies with
 [RFC 9421](https://www.rfc-editor.org/rfc/rfc9421) and with
 [draft-cavage-12](https://datatracker.ietf.org/doc/html/draft-cavage-http-signatures-12), the
-older scheme much of the fediverse still speaks. [`@sdxc/digest-fields`](/api/digest-fields)
+older scheme much of the fediverse still speaks. [`@sdxc/digest-fields`](/pkg/digest-fields)
 reads, writes and checks the [RFC 9530](https://www.rfc-editor.org/rfc/rfc9530)
 `Content-Digest` and `Repr-Digest`, and every call answers a `Result` from
-[`@sdxc/result`](/api/result).
+[`@sdxc/result`](/pkg/result).
 
 ```bash
 npm add @sdxc/crypto @sdxc/digest-fields @sdxc/http @sdxc/http-signatures @sdxc/logger \
@@ -407,7 +407,7 @@ export async function requestSigner() {
 ```
 
 The signer covers `@authority`, `@method`, `@path` and its own `Signature-Agent` member,
-valid for five minutes. Hand it to `follow` from [`@sdxc/outbound`](/api/outbound), and every
+valid for five minutes. Hand it to `follow` from [`@sdxc/outbound`](/pkg/outbound), and every
 hop of a redirect chain is signed for its own authority:
 
 ```typescript
@@ -417,7 +417,7 @@ let followed = await follow(url, {
 });
 ```
 
-Publish the directory with [`@sdxc/well-known`](/api/well-known)'s
+Publish the directory with [`@sdxc/well-known`](/pkg/well-known)'s
 `httpMessageSignaturesDirectory`, and pass `signDirectoryResponse` as its `sign` option so each
 key signs the response over the request's authority, and the key set cannot be re-served under
 another origin.
@@ -515,4 +515,4 @@ what every package command line shares.
   shared-secret signature most webhook senders use.
 - [Fetch URLs a stranger chose](/docs/identity-and-security/fetch-untrusted-urls) — the
   checked walk Web Bot Auth signs and fetches directories through.
-- [`@sdxc/http-signatures`](/api/http-signatures) — every type, option and error code.
+- [`@sdxc/http-signatures`](/pkg/http-signatures) — every type, option and error code.

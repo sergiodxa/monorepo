@@ -19,9 +19,9 @@ timeline, and every reply, like and boost comes back to the site's inbox.
 This guide makes a Remix v3 app one such actor. It serves the actor document and WebFinger,
 verifies each activity at the inbox, delivers signed posts to every follower from background
 jobs, and serves each post as HTML to a browser and as an `Article` to a server.
-[`@sdxc/activitypub`](/api/activitypub) holds the protocol, [`@sdxc/well-known`](/api/well-known)
-answers WebFinger, [`@sdxc/jobs`](/api/jobs) runs every step off the request, and
-[`@sdxc/cache`](/api/cache) holds the remote documents the federation fetches.
+[`@sdxc/activitypub`](/pkg/activitypub) holds the protocol, [`@sdxc/well-known`](/pkg/well-known)
+answers WebFinger, [`@sdxc/jobs`](/pkg/jobs) runs every step off the request, and
+[`@sdxc/cache`](/pkg/cache) holds the remote documents the federation fetches.
 
 ```bash
 npm add @sdxc/activitypub @sdxc/cache @sdxc/http @sdxc/jobs @sdxc/result \
@@ -652,7 +652,7 @@ test("an unsigned activity is refused before it is queued", async () => {
 
 Neither test leaves the process. A test of a signed delivery serves the remote actor and its
 inbox with [MSW](https://mswjs.io/) and signs the request with
-[`@sdxc/http-signatures`](/api/http-signatures).
+[`@sdxc/http-signatures`](/pkg/http-signatures).
 
 ## Where to go next
 
@@ -660,5 +660,5 @@ inbox with [MSW](https://mswjs.io/) and signs the request with
   signatures and digests every delivery carries, on their own.
 - [Background jobs and cron](/docs/data-and-background-work/jobs-and-cron) — the dispatcher,
   the queue and the verbs every handler here uses.
-- [`@sdxc/activitypub`](/api/activitypub) — every error code, the delivery table and the quirks
+- [`@sdxc/activitypub`](/pkg/activitypub) — every error code, the delivery table and the quirks
   of each fediverse server the package absorbs.

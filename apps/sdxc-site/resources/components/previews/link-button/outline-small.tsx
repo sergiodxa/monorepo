@@ -10,7 +10,7 @@
 import { LinkButton } from "@sdxc/ui";
 
 /** The source the page shows, matching the markup below. */
-const CODE = `<LinkButton href="/api/ui" color="neutral" variant="outline" size="sm">
+const CODE = `<LinkButton href="/pkg/ui/components" color="neutral" variant="outline" size="sm">
 	Cancel
 </LinkButton>`;
 
@@ -19,7 +19,7 @@ export default {
 	title: "Outline, small",
 	code: CODE,
 	render: () => (
-		<LinkButton href="/api/ui" color="neutral" variant="outline" size="sm">
+		<LinkButton href="/pkg/ui/components" color="neutral" variant="outline" size="sm">
 			Cancel
 		</LinkButton>
 	),

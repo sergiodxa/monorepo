@@ -176,7 +176,7 @@ and on an import from `bootstrap/`.
 
 ## Where to go next
 
-- [Generate files](/docs/sdxc/generate-files) — what each `sdxc make` kind writes, and what it
+- [Generate files](/pkg/kit/guides/generate-files) — what each `sdxc make` kind writes, and what it
   edits to wire it in.
 - [Wire the router](/docs/building-remix-apps/wire-the-router) — the router's middleware and
   mappings, package by package.

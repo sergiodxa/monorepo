@@ -34,14 +34,21 @@ workspace manifests. Nothing here is behind a login and nothing here writes.
 - **A new package needs no code.** Add its directory to the right group in
   `resources/content/groups.ts`; one that is missing from every group still appears, under
   the trailing group, rather than disappearing.
-- **A new guide is one file.** Write it under `resources/docs/` with the frontmatter the
-  schema in `app/services/docs.ts` holds it to; the sidebar, the hub and the route all
-  read from the file. Its code samples are formatted at 86 columns with four-column tabs
+- **A new guide is one file, filed by the packages it teaches.** A guide about one package
+  goes under `resources/pkg/<name>/` and answers on `/pkg/<name>/guides/<slug>`; a guide that
+  spans packages goes under `resources/docs/` and answers on `/docs/<slug>`. Both carry the
+  frontmatter the schema in `app/services/docs.ts` holds them to, `group: { title, order }`
+  folding a long section, and the sidebar, the hub and the route all read from the file.
+  `resources/pkg/<name>/index.md` is the entry page's copy, never a guide. Build every link to
+  a guide with `guideHref`. Its code samples are formatted at 86 columns with four-column tabs
   (a `fmt.overrides` entry in the root `vite.config.ts`), the width a guide's code column
-  shows without scrolling, so `bun check:fix` keeps them fitting. A guide may not be filed
-  under `packages`: `/docs/packages/*` is where the package reference used to live, and it
-  redirects to `/api`.
-- **Every guide meets one bar.** The guides in `resources/docs/sdxc/` set it, and a guide in
+  shows without scrolling, so `bun check:fix` keeps them fitting.
+- **Every former address redirects in one hop.** `/api/*`, `/docs/packages/*` and every guide
+  that moved onto a package's site answer a permanent redirect to their `/pkg` page, query
+  string and `.md` kept, from the table in `app/services/legacy-urls.ts`. A guide moved later
+  is one entry in `MOVED_GUIDES`, and a link in a guide names the new address, since
+  `app/http/controllers/docs.test.ts` fails on a link through a redirect.
+- **Every guide meets one bar.** The guides in `resources/pkg/kit/` set it, and a guide in
   any section has the same parts:
   - Frontmatter with `title`, a one-sentence `description`, `section`, `order`, `lastUpdated`
     and three `outcomes`, each a line starting "How to", "What", "When", "Where" or "Why".
@@ -59,10 +66,13 @@ workspace manifests. Nothing here is behind a login and nothing here writes.
   - `## Where to go next`, last, with two or three links and a phrase on why to follow each.
   - Second person, affirmative, the reason before the flag or option, current APIs only.
     The schema and `app/http/controllers/docs.test.ts` hold the parts a machine can check.
-- **Each part of the site draws its own sidebar.** `/docs` holds the guides, `/api` every
-  package but `u` and `ui`, and `/api/u` and `/api/ui` each hold their own catalogue. The
-  builders are in `app/services/navigation.ts`; a page picks the one for the path it
-  answers, and the pager steps only through that tree.
+- **Every package has a site, and each site draws its own sidebar.** `/docs` holds the
+  cross-package guides, `/pkg` lists every package, and `/pkg/<name>` opens a package's site:
+  an entry page, its guides, a list per kind of content and the README's `## API` section on
+  `/pkg/<name>/api`. The kinds a site has come from `app/services/package-sites.ts`
+  (`utilities` for u, `components` and the subpaths for ui, `gallery` for icons, `guides` for
+  all), which `pkgHref` builds links from. The builders are in `app/services/navigation.ts`;
+  a page picks the one for the path it answers, and the pager steps only through that tree.
 - **A new `@sdxc/ui` mixin, behavior, animation or style needs no code.** The extractor
   reads every module its subpath's barrel forwards, gives each export of that subpath's
   kind a page, and files the events, constants and types beside it on that page. A
@@ -101,12 +111,13 @@ workspace manifests. Nothing here is behind a login and nothing here writes.
   `/frames/u/<utility>/<slug>`. Decoration goes through `demo.*`, which the printed code shows
   as `...`, so the code reads as the utility it teaches. `app/services/utility-examples.test.ts`
   fails while a published utility has no example.
-- **Every page keeps its markdown twin.** `/docs/<slug>.md` and `/api/<name>.md`
-  serve the source file; a catalogue page's twin (`/api/u/<utility>.md`,
-  `/api/ui/<component>.md`, `/api/ui/<subpath>/<slug>.md`, `/api/icons/<name>.md`) is written by
-  `app/services/catalogue-markdown.ts` from the same record its HTML page draws. The
-  `Open` menu, `/llms.txt`, the search index and the MCP resources all address a page by
-  that URL. A page whose twin stopped answering breaks all four at once.
+- **Every page keeps its markdown twin.** A page answers as Markdown at its address plus
+  `.md`, and every `/pkg` page also to `Accept: text/markdown`, with `Vary: Accept`, through
+  `negotiate` in `app/http/representation.ts`. A guide's twin is its source file; a package's
+  entry, API and list twins are written by `app/services/package-site-markdown.ts`, and a
+  catalogue page's by `app/services/catalogue-markdown.ts`, from the same record its HTML page
+  draws. The `Open` menu, `/llms.txt`, the search index and the MCP resources all address a
+  page by that URL. A page whose twin stopped answering breaks all four at once.
 - **Enumerate the catalogues through `listCataloguePages`.** `app/services/catalogue-pages.ts`
   is the one list of every `@sdxc/u` utility and every `@sdxc/ui` theme, component and
   subpath page that search, `/llms.txt`, the sitemap and the MCP resources read, so a page
@@ -129,10 +140,12 @@ workspace manifests. Nothing here is behind a login and nothing here writes.
   frame's body, so a frame controller returns `ctx.render(…)` as is; `withBundleCache`
   rebuilds the body from a string, which workerd then reads in 4 KB pieces, and the page
   would show the rest as text.
-- **The icon gallery carries its own symbols.** `/api/icons` renders every icon once as a
+- **The icon gallery carries its own symbols.** `/pkg/icons/gallery` renders every icon once as a
   `<symbol>` inside the page, and each tile draws `<use href="#lucide-<name>">`. An external
   sprite file is fetched once per `<use>` while the first fetch is in flight, and no
   `<link rel="preload">` matches a `<use>` load, so a sprite file costs one download per tile.
+  An icon has no page of its own: `?q=<name>` filters the gallery, and the detail a tile opens
+  is the `/frames/icons/<name>` frame.
 - **Build a URL a machine will read from `SITE_URL`.** A sitemap, a feed, an `llms.txt`
   entry and an MCP resource URI are identities rather than links, so they name one origin
   regardless of which host answered.
@@ -160,8 +173,10 @@ workspace manifests. Nothing here is behind a login and nothing here writes.
 | Manifests and their grouping                            | `app/services/packages.ts`                                                   |
 | The landing copy                                        | `resources/content/home.md`                                                  |
 | The group taxonomy                                      | `resources/content/groups.ts`                                                |
-| The guides and their sections                           | `app/services/docs.ts`, `resources/docs/`                                    |
-| The four sidebars and the pager's order                 | `app/services/navigation.ts`                                                 |
+| The guides and their sections                           | `app/services/docs.ts`, `resources/docs/`, `resources/pkg/`                  |
+| Each package site's kinds and links                     | `app/services/package-sites.ts`                                              |
+| Former addresses and where they redirect                | `app/services/legacy-urls.ts`                                                |
+| The sidebars and the pager's order                      | `app/services/navigation.ts`                                                 |
 | The shared markdown pass, and the link rewriting        | `app/services/article.ts`                                                    |
 | What runs in production: applications, product landings | `resources/content/apps.ts`, `app/services/showcase.ts`                      |
 | The showcase items, their case studies and shots        | `app/services/case-studies.ts`, `resources/content/showcase/`                |

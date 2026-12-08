@@ -114,4 +114,4 @@ checks the email that carries the link.
   invitee is when they follow the link.
 - [Hash, sign and encrypt with Web Crypto](/docs/identity-and-security/web-crypto) — signed
   links and sealed secrets built on the same tokens.
-- [Make a policy](/docs/sdxc/make-policy) — add a resource's abilities and grants in one command.
+- [Make a policy](/pkg/kit/guides/make-policy) — add a resource's abilities and grants in one command.

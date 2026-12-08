@@ -12,6 +12,7 @@ import { createAction } from "remix/router";
 
 import type { AppContext } from "~/app/initializers/router";
 
+import { pkgHref } from "~/app/services/package-sites";
 import routes from "~/routes/web";
 
 /** Follows an example's link back to the page that holds it. */
@@ -29,6 +30,6 @@ function returnToPage(ctx: AppContext): Response {
 	let back =
 		referer && referer.origin === ctx.url.origin && !referer.pathname.startsWith("/examples/")
 			? `${referer.pathname}${referer.search}${referer.hash}`
-			: routes.api.show.href({ name: "ui" });
+			: pkgHref.site("ui");
 	return createRedirectResponse(back, 303);
 }

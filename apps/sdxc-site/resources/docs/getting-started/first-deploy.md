@@ -135,11 +135,11 @@ The dry run builds, lists the migrations production lacks and checks the build w
 changing nothing. `sdxc deploy` does the same, asks, then applies the migrations and uploads the
 build. The first deploy answers on a `workers.dev` address; a custom domain is a
 [route in `cloudflare.config.ts`](https://developers.cloudflare.com/workers/configuration/routing/).
-[Deploy](/docs/sdxc/deploy) covers the plan and what each failing step leaves in production.
+[Deploy](/pkg/kit/guides/deploy) covers the plan and what each failing step leaves in production.
 
 ## In CI
 
-The project's CI workflow, `.github/workflows/ci.yml`, runs [its CI script](/docs/sdxc/run-ci)
+The project's CI workflow, `.github/workflows/ci.yml`, runs [its CI script](/pkg/kit/guides/run-ci)
 on every push, and passes at once for a commit you signed off with `sdxc ci`. Deploy from a
 second workflow that starts when CI succeeds on `main`.
 
@@ -178,7 +178,7 @@ migrations are out of step before it gets there.
 
 ## Where to go next
 
-- [Deploy](/docs/sdxc/deploy) — the plan, the flags, and what each failing step leaves behind.
-- [Run CI](/docs/sdxc/run-ci) — the CI script and the workflow the deploy waits on.
-- [Check a project](/docs/sdxc/check-a-project) — every check `sdxc doctor` runs in CI.
-- [Configure the sdxc command](/docs/sdxc/configuration) — every key in `.config/sdxc.jsonc`.
+- [Deploy](/pkg/kit/guides/deploy) — the plan, the flags, and what each failing step leaves behind.
+- [Run CI](/pkg/kit/guides/run-ci) — the CI script and the workflow the deploy waits on.
+- [Check a project](/pkg/kit/guides/check-a-project) — every check `sdxc doctor` runs in CI.
+- [Configure the sdxc command](/pkg/kit/guides/configuration) — every key in `.config/sdxc.jsonc`.

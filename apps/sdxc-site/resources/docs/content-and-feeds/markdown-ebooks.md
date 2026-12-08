@@ -14,7 +14,7 @@ outcomes:
 
 A book kept as Markdown files diffs, reviews and versions like code. `sdxc pkg epub` turns those
 files into an EPUB that e-readers, phone reading apps and Send to Kindle open, without any code
-of your own. It runs the command line [`@sdxc/epub`](/api/epub) ships, which refuses at build time
+of your own. It runs the command line [`@sdxc/epub`](/pkg/epub) ships, which refuses at build time
 what epubcheck would reject.
 
 Install `sdxc` once, as [The sdxc command](/docs/getting-started/the-sdxc-command) shows:
@@ -182,4 +182,4 @@ SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) sdxc pkg epub build my-book/ -o dis
   with `fromMarkdown` from `@sdxc/epub/markdown` reading the same layout.
 - [Use a package from the terminal](/docs/operations-and-testing/package-command-lines) covers the
   conventions every package command line shares.
-- [`@sdxc/epub`](/api/epub) lists every error code a build can fail with.
+- [`@sdxc/epub`](/pkg/epub) lists every error code a build can fail with.

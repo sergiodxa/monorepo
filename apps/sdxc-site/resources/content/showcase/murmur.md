@@ -57,11 +57,11 @@ have to be quick to scan, and the listener's likes and saves have to stick.
 
 Murmur takes on all of that, plus a constraint of its own: there are no recordings. The demo
 needs real, seekable audio of honest length without shipping a single file, which is what
-[@sdxc/synth](/api/synth) is for.
+[@sdxc/synth](/pkg/synth) is for.
 
 ## A player that survives every page
 
-The shell draws the sidebar, the main area and the [PlayerBar](/api/ui/player-bar) along the
+The shell draws the sidebar, the main area and the [PlayerBar](/pkg/ui/components/player-bar) along the
 foot. Links swap only the main frame, so the player island, `player.tsx`, mounts once and owns
 the one `<audio>` element, the queue, shuffle, repeat, volume and the bar's state for the whole
 visit. A `MutationObserver` on the main region marks the page again after each swap, so the
@@ -85,7 +85,7 @@ let rows =
 		: [];
 ```
 
-The queue itself comes from `createPlayQueue` in [@sdxc/ui](/api/ui)'s audio namespace, a pure
+The queue itself comes from `createPlayQueue` in [@sdxc/ui](/pkg/ui)'s audio namespace, a pure
 model of shuffle order and repeat off, all or one, so next and previous follow the same rules
 everywhere. The island writes the same now-playing cookie the server reads, so a reload shows
 the track and list the listener left. Pressing play on the list already playing pauses or
@@ -114,13 +114,13 @@ artwork through the Media Session, which the browser tests assert by title.
 
 The queue panel and the now-playing view are client views of the island's state. Both open
 from the bar once something plays: the queue as a native popover showing a
-[QueueList](/api/ui/queue-list) of "Now playing" and "Up next", and the now-playing view as a
+[QueueList](/pkg/ui/components/queue-list) of "Now playing" and "Up next", and the now-playing view as a
 native dialog through `command="show-modal"`, drawing visuals from the music's spectrum with an
 `AnalyserNode`.
 
 ## Track tables and shelves built to scan
 
-Albums, playlists and Liked Songs share a [TrackList](/api/ui/track-list): numbered rows whose
+Albums, playlists and Liked Songs share a [TrackList](/pkg/ui/components/track-list): numbered rows whose
 number turns into a play button on hover or focus, with the artists, the duration and a heart
 on every row. The playing row shows animated equalizer bars, which hold still under reduced
 motion.
@@ -129,7 +129,7 @@ motion.
 
 Home opens with a greeting and six quick picks from the listener's library, then shelves:
 made for you, new releases and the artists the listener follows. Each shelf is a
-[VideoShelf](/api/ui/video-shelf) of [MediaTile](/api/ui/media-tile) covers with a floating play
+[VideoShelf](/pkg/ui/components/video-shelf) of [MediaTile](/pkg/ui/components/media-tile) covers with a floating play
 button, and scrolls sideways with its own controls.
 
 ![A shelf of new releases, each a drawn square cover with its title and artist](/showcase/murmur/shelf.webp "Covers are drawn from a motif, three inks and a seed, so no artwork imitates a real record.")
@@ -152,7 +152,7 @@ a full page load. The library screen filters by kind in the address, as
 
 ## Phones get their own layout
 
-On a phone the sidebar gives way to a top bar and a [TabBar](/api/ui/tab-bar) for Home, Search
+On a phone the sidebar gives way to a top bar and a [TabBar](/pkg/ui/components/tab-bar) for Home, Search
 and Library. Once something plays, a mini player rides above the tab bar and opens the
 now-playing view full screen.
 

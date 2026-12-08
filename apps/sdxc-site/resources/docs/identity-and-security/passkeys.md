@@ -17,11 +17,11 @@ fingerprint, a face or a PIN. There is nothing to phish and nothing to leak from
 database, because what you store is a public key. This guide adds one to a Remix v3 app:
 enrollment for an account that is already signed in, and a sign-in that needs no password.
 
-[`@sdxc/passkey`](/api/passkey) covers both halves. `@sdxc/passkey/server` issues ceremony
+[`@sdxc/passkey`](/pkg/passkey) covers both halves. `@sdxc/passkey/server` issues ceremony
 options and verifies what the browser signs; `@sdxc/passkey/client` runs the ceremony in the
 browser, from a `remix/component` client entry. Every failure on either side is a
-[`@sdxc/result`](/api/result) value. [`@sdxc/auth`](/api/auth) holds the session the challenge
-waits in, [`@sdxc/http`](/api/http) answers the JSON, and [`@sdxc/ui`](/api/ui) draws the
+[`@sdxc/result`](/pkg/result) value. [`@sdxc/auth`](/pkg/auth) holds the session the challenge
+waits in, [`@sdxc/http`](/pkg/http) answers the JSON, and [`@sdxc/ui`](/pkg/ui) draws the
 button.
 
 ```bash
@@ -121,7 +121,7 @@ export function spendChallenge(ctx: RequestContext): string | null {
 }
 ```
 
-`sessionOf` from [`@sdxc/auth`](/api/auth) reads the session Remix's session middleware put on
+`sessionOf` from [`@sdxc/auth`](/pkg/auth) reads the session Remix's session middleware put on
 the context, and `spendChallenge` drops the value in the same call that reads it.
 
 > [!WARNING]
@@ -405,4 +405,4 @@ endpoint refuses before it reads a credential.
   and account these endpoints build on.
 - [Build the interface with remix/component](/docs/building-remix-apps/interface-with-remix-ui)
   — client entries and hydration.
-- [`@sdxc/passkey`](/api/passkey) — second-factor use, attestation, and every error class.
+- [`@sdxc/passkey`](/pkg/passkey) — second-factor use, attestation, and every error class.

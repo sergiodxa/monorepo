@@ -72,26 +72,26 @@ comments are kept per visitor in cookies, pages drawn for one visitor are never 
 
 The issue list groups by status, priority, assignee or project. Each row shows a priority glyph,
 the id, a state glyph that fills as work advances, labels drawn with
-[LabelChip](/api/ui/label-chip), the project, the estimate and the assignee. Search, filters,
+[LabelChip](/pkg/ui/components/label-chip), the project, the estimate and the assignee. Search, filters,
 grouping, ordering and density all live in the address, so `?status=todo&status=started` or
 `team/web?group=project&order=updated` is a view you can send. The
-[FilterBar](/api/ui/filter-bar) shows each applied filter as a removable chip with Clear
-filters on Esc, and [ViewOptions](/api/ui/view-options) under Display sets grouping, ordering
+[FilterBar](/pkg/ui/components/filter-bar) shows each applied filter as a removable chip with Clear
+filters on Esc, and [ViewOptions](/pkg/ui/components/view-options) under Display sets grouping, ordering
 and density.
 
 ![The list's filter bar with search, the status facet applied and the Display button](/showcase/cairn/filter-bar.webp "Every filter is a chip you can remove, and every chip is part of the address.")
 
-Checking rows turns the footer into a [SelectionBar](/api/ui/selection-bar) with Start, Mark
+Checking rows turns the footer into a [SelectionBar](/pkg/ui/components/selection-bar) with Start, Mark
 done, Assign to me and Mark urgent. A bulk action posts once for every checked issue, redraws
 the list in place and shows one toast. The title, search and filters stay put while only the
 rows scroll, and each group's heading sticks at the top of the rows while its group is in view.
 
 ## Detail beside the list, and edits that save on pick
 
-An issue opens beside its list in a [SplitView](/api/ui/split-view) pane, with Previous, Next
+An issue opens beside its list in a [SplitView](/pkg/ui/components/split-view) pane, with Previous, Next
 and `j`/`k`. The pane holds the description, sub-issues with their progress, one
-[Timeline](/api/ui/timeline) of history and comments, and a properties panel built from
-[PropertyList](/api/ui/property-list). The split keeps the pane sizes and collapsed panes the
+[Timeline](/pkg/ui/components/timeline) of history and comments, and a properties panel built from
+[PropertyList](/pkg/ui/components/property-list). The split keeps the pane sizes and collapsed panes the
 visitor set, in a cookie of its own.
 
 Two nested frames make that cheap. The view frame holds the list and the open issue; the issue
@@ -109,7 +109,7 @@ current-row mark to match. Every in-app link and form names the frame it reloads
 address still moves to the new page while the rest of the screen stays where it was.
 
 Status, priority and assignee each open a menu — also on `s`, `p` and `a` — that saves the
-moment you pick. A [SaveStatus](/api/ui/save-status) beside the id says "Saving…" as soon as
+moment you pick. A [SaveStatus](/pkg/ui/components/save-status) beside the id says "Saving…" as soon as
 the form submits, then "Saved", then decays to "Edited 2m ago", with no toast.
 
 ![The status menu open on an issue, listing every state with In Progress checked](/showcase/cairn/status-menu.webp "Each state is a form button, so a pick saves at once, with or without script.")
@@ -129,22 +129,22 @@ with that column's state chosen.
 ![The Web team's board, with a column per state and issue cards](/showcase/cairn/board.webp "Drag, Shift and an arrow, or the card's own menu all feed the same form post.")
 
 The board fills the window under the top bar, its columns scrolling under sticky headers. A
-card opens its issue in a [DetailSheet](/api/ui/detail-sheet) beside the board; the board and
+card opens its issue in a [DetailSheet](/pkg/ui/components/detail-sheet) beside the board; the board and
 the sheet are frames of their own, so opening a card, Previous, Next and Close reload only the
 sheet.
 
 ## Projects, roadmap and cycles
 
 Projects lists each project's health, lead, progress in estimate points done and target date.
-The roadmap draws every project with [Gantt](/api/ui/gantt) on a month and week axis, grouped by
+The roadmap draws every project with [Gantt](/pkg/ui/components/gantt) on a month and week axis, grouped by
 the quarter it starts in, each bar filled to its progress, with today's line through every row
 and a hatched tail running to a late project's projected date. It opens scrolled to today, and
 its Active and Closed tabs are addresses that reload only the timeline.
 
 ![The roadmap with projects as bars grouped by quarter and today's line through every row](/showcase/cairn/roadmap.webp "Bars fill as points close, and a hatched tail shows how late a project is running.")
 
-A cycle's page streams its figures and its burn-up [Chart](/api/ui/chart) in as frames over
-[Skeleton](/api/ui/skeleton) placeholders of their exact size, above the cycle's issues. The
+A cycle's page streams its figures and its burn-up [Chart](/pkg/ui/components/chart) in as frames over
+[Skeleton](/pkg/ui/components/skeleton) placeholders of their exact size, above the cycle's issues. The
 chart draws points completed, the scope line above it and a dashed even pace to the end. As
 the visitor scrolls the cycle's issues, the header rolls away while the title and filter bar
 stay in place.
@@ -154,15 +154,15 @@ stay in place.
 ## A keyboard layer
 
 `c` opens a native create dialog from any screen; an untitled issue comes back as a page that
-keeps everything typed. ⌘K opens a [CommandPalette](/api/ui/command-palette) of commands,
+keeps everything typed. ⌘K opens a [CommandPalette](/pkg/ui/components/command-palette) of commands,
 issues, projects, teams and views with their `g` shortcuts, and `?` lists every key in
-[KeyboardHelp](/api/ui/keyboard-help). Issue text and comments expand emoji shortcodes through
-[@sdxc/emoji](/api/emoji).
+[KeyboardHelp](/pkg/ui/components/keyboard-help). Issue text and comments expand emoji shortcodes through
+[@sdxc/emoji](/pkg/emoji).
 
 ![The command menu open over the list, with commands and their shortcuts](/showcase/cairn/palette.webp "The command menu lists the g-key shortcut beside each place it can take you.")
 
 On a phone, the sidebar becomes a sheet and the main destinations move into a
-[TabBar](/api/ui/tab-bar) with the inbox's unread count, while the list keeps its groups and
+[TabBar](/pkg/ui/components/tab-bar) with the inbox's unread count, while the list keeps its groups and
 checkboxes.
 
 ![Cairn's issue list on a phone, with a bottom tab bar](/showcase/cairn/phone-list.webp "On a phone, My issues, Inbox, Board and Projects move into a tab bar.")

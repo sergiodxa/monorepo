@@ -17,7 +17,7 @@ depend on what the resource holds now. A JSON Patch can: it is a list of operati
 `remove`, `replace`, `move`, `copy`, `test`), each aimed at a JSON Pointer. This guide adds a
 JSON Patch update to the books API from
 [Build a JSON API with problem details](/docs/http-apis/json-apis) with
-[`@sdxc/json-patch`](/api/json-patch), and a client that sends only what changed, guarded so it
+[`@sdxc/json-patch`](/pkg/json-patch), and a client that sends only what changed, guarded so it
 never overwrites an edit it did not see.
 
 ```bash
@@ -275,4 +275,4 @@ endpoint answers with `422` and `409`. [Use a package from the terminal](/docs/o
   update, and the `ETag` check that guards a whole resource.
 - [Query JSON with JSONPath](/docs/http-apis/jsonpath) — find the nodes a patch should touch,
   and turn their locations into pointers.
-- [`@sdxc/json-patch`](/api/json-patch) — every operation type and how `diff` edits arrays.
+- [`@sdxc/json-patch`](/pkg/json-patch) — every operation type and how `diff` edits arrays.

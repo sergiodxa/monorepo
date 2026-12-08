@@ -18,7 +18,7 @@ import { clientEntry } from "remix/component";
 const CODE = `<div mix={[vstack({ gap: 3, align: "stretch" })]}>
 	<p mix={[m(0), text("sm"), fg("neutral")]}>
 		Every package is published to npm and documented here — start with the{" "}
-		<Link href="/api/ui">component catalogue</Link>, or read the{" "}
+		<Link href="/pkg/ui/components">component catalogue</Link>, or read the{" "}
 		<Link href="/docs">guides</Link> if you are wiring one up for the first time.
 	</p>
 
@@ -52,7 +52,7 @@ export const LinkPreview = clientEntry(import.meta.url, function LinkPreview() {
 		<div mix={[vstack({ gap: 3, align: "stretch" }), maxIs("34rem")]}>
 			<p mix={[m(0), text("sm"), fg("neutral")]}>
 				Every package is published to npm and documented here — start with the{" "}
-				<Link href="/api/ui">component catalogue</Link>, or read the{" "}
+				<Link href="/pkg/ui/components">component catalogue</Link>, or read the{" "}
 				<Link href="/docs">guides</Link> if you are wiring one up for the first time.
 			</p>
 

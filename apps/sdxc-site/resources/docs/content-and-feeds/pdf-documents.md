@@ -18,8 +18,8 @@ not have; drawing the page yourself needs only the positions. This guide writes 
 PDF from the Worker that serves it: a header with a logo, the line items, a note with a payment
 link, and terms that continue on a new page when the first one fills.
 
-[`@sdxc/pdf`](/api/pdf) writes the file through explicit drawing calls. It reads fonts with
-[`@sdxc/font`](/api/font) and PNG images with [`@sdxc/png`](/api/png), which install alongside,
+[`@sdxc/pdf`](/pkg/pdf) writes the file through explicit drawing calls. It reads fonts with
+[`@sdxc/font`](/pkg/font) and PNG images with [`@sdxc/png`](/pkg/png), which install alongside,
 and uses no WebAssembly.
 
 ```bash
@@ -410,5 +410,5 @@ test("long terms continue on the next pages", async () => {
   reader reflows, where a PDF keeps your layout.
 - [Send email](/docs/data-and-background-work/send-email) — the message that tells a customer
   their invoice is ready.
-- [`@sdxc/pdf`](/api/pdf) — rectangles with rounded corners, every page size and the full
+- [`@sdxc/pdf`](/pkg/pdf) — rectangles with rounded corners, every page size and the full
   paragraph options.

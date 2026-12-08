@@ -39,14 +39,14 @@ describe("socialCardContent", () => {
 			socialCardContent({
 				title: "@sdxc/jwt — sdxc",
 				description: "JSON Web Tokens.",
-				path: "/api/jwt",
+				path: "/pkg/jwt",
 			}),
 		).toEqual({
 			kind: "page",
 			eyebrow: "Package",
 			title: "@sdxc/jwt",
 			description: "JSON Web Tokens.",
-			url: "sdxc.dev/api/jwt",
+			url: "sdxc.dev/pkg/jwt",
 			footer: "npm add @sdxc/jwt",
 		});
 	});
@@ -55,7 +55,7 @@ describe("socialCardContent", () => {
 		let content = pageCard({
 			title: "Dialog — @sdxc/ui",
 			description: "A modal.",
-			path: "/api/ui/dialog",
+			path: "/pkg/ui/components/dialog",
 		});
 		expect(content.eyebrow).toBe("@sdxc/ui");
 		expect(content.title).toBe("Dialog");
@@ -70,7 +70,7 @@ describe("socialCardContent", () => {
 				path: "/docs/conventions/naming",
 			}).eyebrow,
 		).toBe("Guide");
-		expect(pageCard({ title: "API — sdxc", description: "", path: "/api" }).eyebrow).toBe(
+		expect(pageCard({ title: "API — sdxc", description: "", path: "/pkg" }).eyebrow).toBe(
 			"API reference",
 		);
 		expect(
@@ -96,11 +96,11 @@ describe("socialCardContent", () => {
 });
 
 describe("card addresses", () => {
-	let page = { title: "@sdxc/jwt — sdxc", description: "JSON Web Tokens.", path: "/api/jwt" };
+	let page = { title: "@sdxc/jwt — sdxc", description: "JSON Web Tokens.", path: "/pkg/jwt" };
 
 	test("the URL names the page path and the content's hash", () => {
 		let hash = socialCardHash(socialCardContent(page));
-		expect(socialCardUrl(page)).toBe(`https://sdxc.dev/api/jwt.png?v=${hash}`);
+		expect(socialCardUrl(page)).toBe(`https://sdxc.dev/pkg/jwt.png?v=${hash}`);
 		expect(socialCardUrl({ ...page, path: "/" })).toMatch(/^https:\/\/sdxc\.dev\/index\.png\?v=/);
 	});
 
@@ -121,7 +121,7 @@ describe("card addresses", () => {
 
 	test("a card path maps back to its page path", () => {
 		expect(pagePathFromCardPath("index")).toBe("/");
-		expect(pagePathFromCardPath("api/jwt")).toBe("/api/jwt");
+		expect(pagePathFromCardPath("pkg/jwt")).toBe("/pkg/jwt");
 	});
 });
 
@@ -163,7 +163,7 @@ describe("socialCardAlt", () => {
 			socialCardAlt({
 				title: "@sdxc/jwt — sdxc",
 				description: "Sign tokens.",
-				path: "/api/jwt",
+				path: "/pkg/jwt",
 			}),
 		).toBe("Package: @sdxc/jwt. Sign tokens.");
 	});

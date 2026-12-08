@@ -17,16 +17,16 @@ An MCP server that speaks the stateless Streamable HTTP revision is an ordinary 
 to call that URL — list tools, invoke one, attach a resource — reach for a client that speaks
 the same revision.
 
-[`@sdxc/mcp/client`](/api/mcp) is that client. It posts revision `2026-07-28`, keeps protocol
+[`@sdxc/mcp/client`](/pkg/mcp) is that client. It posts revision `2026-07-28`, keeps protocol
 headers and `_meta` inside the package, and returns every outcome as a
-[`@sdxc/result`](/api/result) value. The same import runs in a Worker, a browser, Node, and
+[`@sdxc/result`](/pkg/result) value. The same import runs in a Worker, a browser, Node, and
 Bun.
 
 ```bash
 npm add @sdxc/mcp @sdxc/result
 ```
 
-Add [`@sdxc/json-schema`](/api/json-schema) when you pass a result schema to `call`.
+Add [`@sdxc/json-schema`](/pkg/json-schema) when you pass a result schema to `call`.
 
 ## Open a session
 
@@ -116,7 +116,7 @@ let result = unwrap(await mcp.call("list_monitors", { limit: 20 }));
 ## Validate a call's result
 
 Put a `schema` field on the same object as the tool arguments to check the result at
-runtime with an [`@sdxc/json-schema`](/api/json-schema) schema. Validation prefers
+runtime with an [`@sdxc/json-schema`](/pkg/json-schema) schema. Validation prefers
 `structuredContent`; when that is absent it parses the first text `content` block as JSON.
 A miss is an `InvalidToolResultError` inside a `Result` failure. A tool result with
 `isError` skips the schema:
@@ -156,7 +156,7 @@ The client uses the global `fetch` and runs wherever that exists:
 | Browser                            | Same import; set `credentials` when cookies matter             |
 | Node 24+ / Bun 1.4+                | `using` and `Symbol.dispose` work; good fit for CLIs and tests |
 
-Serving tools is a different entry — import [`@sdxc/mcp/server`](/api/mcp) and follow
+Serving tools is a different entry — import [`@sdxc/mcp/server`](/pkg/mcp) and follow
 [Expose your app over MCP](/docs/operations-and-testing/mcp-server). Agents that still speak
 the handshake protocol need a local stdio face —
 [Bridge Agents to a modern MCP server](/docs/operations-and-testing/mcp-bridge).

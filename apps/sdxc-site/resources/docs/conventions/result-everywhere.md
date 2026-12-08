@@ -12,7 +12,7 @@ outcomes:
     - "What still throws and how errors carry their position"
 ---
 
-A function in this collection that can fail returns a [`Result`](/api/result) rather than
+A function in this collection that can fail returns a [`Result`](/pkg/result) rather than
 throwing, so a failure is a case in its signature instead of a control-flow surprise. This page
 shows how to branch on one, return one from your own code, and turn code that throws into one,
 so every handler in your app reads as a straight line of early returns.
@@ -42,7 +42,7 @@ The compiler lets you read `data` only after you have handled the failure branch
 ## Branch with an early return
 
 `isSuccess` and `isFailure` narrow a `Result`, and an early return on the failure is the
-ordinary shape. [`@sdxc/validate`](/api/validate) answers a submitted form this way:
+ordinary shape. [`@sdxc/validate`](/pkg/validate) answers a submitted form this way:
 
 ```tsx {% title="app/http/controllers/teams/new.tsx" %}
 import { redirect } from "@sdxc/http/response";
@@ -172,4 +172,4 @@ such as `retry` with `times: 0`. Every other failure arrives as a value.
   behind most of the `Result`s you branch on.
 - [Retry on a growing delay](/docs/data-and-background-work/retry-with-backoff) — a backoff
   schedule with a ceiling and jitter for `retry`'s `delay`.
-- [`@sdxc/result`](/api/result) — every helper and its signature.
+- [`@sdxc/result`](/pkg/result) — every helper and its signature.

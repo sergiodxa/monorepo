@@ -35,7 +35,7 @@ shots:
     alt: The Centered hero on a phone, the headline, enrol button and free-lesson link stacked above the player.
 ---
 
-Centered is an invented video course in wheel-throwing pottery: 24 lessons in six modules, filmed from the side and over the wheel, self-paced or with a cohort, and ending in a lidded jar. The course does not exist. The page is a course landing built from [@sdxc/ui](/api/ui) landing patterns, [@sdxc/u](/api/u) utilities and [@sdxc/icons](/api/icons), with every picture drawn in SVG.
+Centered is an invented video course in wheel-throwing pottery: 24 lessons in six modules, filmed from the side and over the wheel, self-paced or with a cohort, and ending in a lidded jar. The course does not exist. The page is a course landing built from [@sdxc/ui](/pkg/ui) landing patterns, [@sdxc/u](/pkg/u) utilities and [@sdxc/icons](/pkg/icons/gallery), with every picture drawn in SVG.
 
 It is the demo to read for a page that sells video. Its hero is a real lesson player with chapters, captions, a transcript and a settings menu, not a poster with a play button, and all of it keeps working with JavaScript off. Around it, the art direction is a bright, friendly page around a dark screening room: cobalt glaze as the one colour, a heavy geometric sans from the platform's own fonts, rounded corners that stop short of pills, and soft lifted cards.
 
@@ -47,7 +47,7 @@ The hard parts are mostly in the video. A player that only works after its scrip
 
 ## A lesson that plays before the island does
 
-The hero is lesson 7, "Centering 3 kg", in [VideoPlayer](/api/ui/video-player) on its `theater` tone. The visitor gets a custom control bar with seek, play, time, captions, settings and full screen, a segmented scrubber under the frame with one segment per chapter, the lesson title and its module, a chapter list with a still for each chapter, a timed transcript, and an up-next card for lesson 8.
+The hero is lesson 7, "Centering 3 kg", in [VideoPlayer](/pkg/ui/components/video-player) on its `theater` tone. The visitor gets a custom control bar with seek, play, time, captions, settings and full screen, a segmented scrubber under the frame with one segment per chapter, the lesson title and its module, a chapter list with a still for each chapter, a timed transcript, and an up-next card for lesson 8.
 
 ![The lesson player on its dark stage, a drawn potter's wheel with the control bar, a chapter list with stills and a timed transcript beside it](/showcase/centered/player.webp "Chapters, transcript and the custom bar all belong to one VideoPlayer, rendered on the server.")
 
@@ -78,7 +78,7 @@ That lives in `lesson-player.tsx`, next to the `VideoPlayer.SettingsMenu` that d
 
 ## A curriculum read like a syllabus
 
-Below the hero, four figures sit between hairline rules in the headline's weight, then the curriculum: six modules in [Curriculum](/api/ui/curriculum), two to a row on a wide screen. Each module states its lesson count, its total running time and how many lessons are free, and each lesson carries its number, its title, its own running time and a "Free preview" badge where one applies.
+Below the hero, four figures sit between hairline rules in the headline's weight, then the curriculum: six modules in [Curriculum](/pkg/ui/components/curriculum), two to a row on a wide screen. Each module states its lesson count, its total running time and how many lessons are free, and each lesson carries its number, its title, its own running time and a "Free preview" badge where one applies.
 
 ![Modules 1 and 2 of the curriculum, four numbered lessons each with running times and free-preview badges](/showcase/centered/curriculum.webp "Every lesson shows its running time, and the free previews are marked where they sit in the course.")
 
@@ -90,17 +90,17 @@ Most course pages show a finished piece and stop. Centered's work band shows six
 
 ![A completion chart of 2,314 students, bars falling from 92% finishing module 1 to 41% finishing module 6](/showcase/centered/completion.webp "Completion falls module by module, and the chart names the cohort and what counts as finishing.")
 
-The chart is a [DrawnChart](/api/ui/drawn-chart). It leads with the size of the cohort and the months it started, marks the last module in the brand colour, and closes on a footnote defining "finished": every lesson watched and the piece logged, self-paced and cohort students together. The headline number counts up and the bars draw in, hold and loop, with a button to pause the chart.
+The chart is a [DrawnChart](/pkg/ui/components/drawn-chart). It leads with the size of the cohort and the months it started, marks the last module in the brand colour, and closes on a footnote defining "finished": every lesson watched and the piece logged, self-paced and cohort students together. The headline number counts up and the bars draw in, hold and loop, with a button to pause the chart.
 
 ## Three ways to take the course
 
-Pricing is a [PricingBand](/api/ui/pricing-band) of three plans: Self-paced, paid once; Cohort, eight weeks with a start date in a badge, a weekly live critique and a dark card that marks it as the featured plan; and Team seats, priced per seat from five, for studios and schools.
+Pricing is a [PricingBand](/pkg/ui/components/pricing-band) of three plans: Self-paced, paid once; Cohort, eight weeks with a start date in a badge, a weekly live critique and a dark card that marks it as the featured plan; and Team seats, priced per seat from five, for studios and schools.
 
 ![Three plans, Self-paced at $180, Cohort at $420 for eight weeks on a dark card, and Team seats at $140 a seat](/showcase/centered/pricing.webp "The cohort plan carries its start date, and team seats are priced per seat from five.")
 
-Each plan's action is a link to the closing enrolment call, so the plans need no script. The bands after pricing answer what a buyer asks next: the certificate, drawn as the document a student receives; the refund policy; and an FAQ set as two accordions of three in a [FaqBand](/api/ui/faq-band), side by side on a wide screen and one list on a phone. Every band below the fold renders only as it nears the viewport, holding a measured height at 1440px and 375px so in-page links land on their section.
+Each plan's action is a link to the closing enrolment call, so the plans need no script. The bands after pricing answer what a buyer asks next: the certificate, drawn as the document a student receives; the refund policy; and an FAQ set as two accordions of three in a [FaqBand](/pkg/ui/components/faq-band), side by side on a wide screen and one list on a phone. Every band below the fold renders only as it nears the viewport, holding a measured height at 1440px and 375px so in-page links land on their section.
 
-On a phone the hero stacks the headline, the enrol button and a "Watch 6 lessons free" link above the player, and the [SiteHeader](/api/ui/site-header) folds its sections into a sheet that closes when a link is followed.
+On a phone the hero stacks the headline, the enrol button and a "Watch 6 lessons free" link above the player, and the [SiteHeader](/pkg/ui/components/site-header) folds its sections into a sheet that closes when a link is followed.
 
 ![The Centered hero on a phone, the headline, enrol button and free-lesson link stacked above the player](/showcase/centered/phone.webp "On a phone the offer comes first and the lesson follows directly under it.")
 

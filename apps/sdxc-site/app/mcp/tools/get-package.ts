@@ -10,6 +10,7 @@
 import { createTool, ToolError } from "@sdxc/mcp/server";
 
 import toolset from "~/app/mcp/tools";
+import { pkgHref } from "~/app/services/package-sites";
 import { findPackage, listApplicationsUsing, readPackageReadme } from "~/app/services/packages";
 import { recordSiteEvent } from "~/app/services/site-events";
 import { absoluteUrl } from "~/config/constants";
@@ -37,7 +38,7 @@ export default createTool(toolset.getPackage, async (ctx) => {
 		installsWith: entry.internalDependencies.map((directory) => `@sdxc/${directory}`),
 		dependsOn: entry.externalDependencies,
 		usedBy: listApplicationsUsing(entry.name),
-		url: absoluteUrl(routes.api.show.href({ name: entry.directory })),
+		url: absoluteUrl(pkgHref.site(entry.directory)),
 		markdownUrl: absoluteUrl(routes.markdown.package.href({ name: entry.directory })),
 		readme: (await readPackageReadme(entry.directory)) ?? null,
 	};

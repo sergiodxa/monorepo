@@ -55,7 +55,7 @@ describe("renderSocialCard", () => {
 				eyebrow: "Package",
 				title: "@sdxc/jwt",
 				description: "Sign and verify JSON Web Tokens, with JWKS and key rotation.",
-				url: "sdxc.dev/api/jwt",
+				url: "sdxc.dev/pkg/jwt",
 				footer: "npm add @sdxc/jwt",
 			},
 			fonts(),

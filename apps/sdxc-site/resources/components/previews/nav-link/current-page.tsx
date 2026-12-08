@@ -14,7 +14,7 @@ import { NavLink } from "@sdxc/ui";
 const CODE = `<nav aria-label="Site" mix={[hstack({ gap: 4, align: "center" })]}>
 	<NavLink href="/">Home</NavLink>
 	<NavLink href="/docs">Guides</NavLink>
-	<NavLink href="/api/ui" aria-current="page">
+	<NavLink href="/pkg/ui/components" aria-current="page">
 		Components
 	</NavLink>
 	<NavLink href="/showcase">Showcase</NavLink>
@@ -28,7 +28,7 @@ export default {
 		<nav aria-label="Site" mix={[hstack({ gap: 4, align: "center" })]}>
 			<NavLink href="/">Home</NavLink>
 			<NavLink href="/docs">Guides</NavLink>
-			<NavLink href="/api/ui" aria-current="page">
+			<NavLink href="/pkg/ui/components" aria-current="page">
 				Components
 			</NavLink>
 			<NavLink href="/showcase">Showcase</NavLink>

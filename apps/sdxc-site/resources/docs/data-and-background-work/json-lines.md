@@ -14,7 +14,7 @@ outcomes:
 
 JSON Lines (NDJSON) is one JSON value per line, the format to reach for when records carry
 nested data a CSV would flatten or a file is too large to hold in memory. This guide exports an
-account's activity events as a download and imports them back with [`@sdxc/jsonl`](/api/jsonl),
+account's activity events as a download and imports them back with [`@sdxc/jsonl`](/pkg/jsonl),
 whose readers answer a `Result` per line with the line's number.
 
 ```bash
@@ -178,4 +178,4 @@ as [Test Workers apps](/docs/operations-and-testing/testing) shows.
   file people open in a spreadsheet.
 - [Background jobs and cron](/docs/data-and-background-work/jobs-and-cron) — the job a resumable
   import runs in.
-- [`@sdxc/jsonl`](/api/jsonl) — every option and error code.
+- [`@sdxc/jsonl`](/pkg/jsonl) — every option and error code.

@@ -72,50 +72,44 @@ export default route({
 	 */
 	docsFeedback: post("/docs/feedback"),
 
-	/** The reference for every published package, each read from its own README. */
-	api: {
-		index: get("/api"),
-		/**
-		 * The two catalogue packages answer on their own trees, because a README that
-		 * indexes hundreds of entries is a site, not a page.
-		 */
-		utility: get("/api/u/:utility"),
-		component: get("/api/ui/:component"),
-		/** A mixin, behavior class, animation or style recipe, under the subpath it imports from. */
-		uiExport: get("/api/ui/:subpath/:slug"),
-		/** Every `@sdxc/icons` icon in one grid, narrowed by `?q=` against names and tags. */
-		icons: get("/api/icons"),
-		/** One icon: drawn large, with both ways to render it and its SVG. */
-		icon: get("/api/icons/:icon"),
-		show: get("/api/:name"),
-	},
-
 	/**
-	 * Where the package reference used to live. Every address under it answers with a
-	 * permanent redirect to the same path under `/api`, so a bookmark or an indexed link
-	 * still lands on its page.
+	 * Every package's own site: an entry page written for the package, one list per kind of
+	 * content it has, one page per item of that kind, and the README's API section. A kind
+	 * segment names what its entries are (`guides`, `utilities`, `components`, `mixins`…), so
+	 * no two kinds' slugs can collide; which kinds a package has is the `PackageSite` registry's.
 	 */
-	moved: {
-		packages: get("/docs/packages"),
-		package: get("/docs/packages/*path"),
+	pkg: {
+		/** Every package, grouped by the taxonomy. */
+		index: get("/pkg"),
+		show: get("/pkg/:name"),
+		api: get("/pkg/:name/api"),
+		list: get("/pkg/:name/:kind"),
+		/** Captures the rest as one slug, so a guide keeps a folder segment: `guides/macos/ai`. */
+		item: get("/pkg/:name/:kind/*slug"),
 	},
 
 	/**
-	 * The same pages as markdown. The source is already markdown, so serving it is a
-	 * lookup rather than a conversion, and it is what an agent reads instead of parsing
-	 * the rendered page back into prose.
+	 * The same pages as markdown. A guide or a README is served as the file it already is,
+	 * and a generated page is written from the records its HTML page draws. Every `/pkg` page
+	 * also answers a request sent with `Accept: text/markdown` at its own address.
 	 */
 	markdown: {
 		docs: get("/docs/*slug.md"),
-		package: get("/api/:name.md"),
-		/**
-		 * The catalogue's pages are generated rather than written, so their twins are
-		 * rendered from the same records the HTML pages draw.
-		 */
-		utility: get("/api/u/:utility.md"),
-		component: get("/api/ui/:component.md"),
-		uiExport: get("/api/ui/:subpath/:slug.md"),
-		icon: get("/api/icons/:icon.md"),
+		packages: get("/pkg.md"),
+		package: get("/pkg/:name.md"),
+		api: get("/pkg/:name/api.md"),
+		list: get("/pkg/:name/:kind.md"),
+		item: get("/pkg/:name/:kind/*slug.md"),
+	},
+
+	/**
+	 * Where the package reference used to live: `/api` and, before it, `/docs/packages`. Every
+	 * address under either answers a permanent redirect to its `/pkg` page in one hop, the
+	 * `.md` twins and the query string kept.
+	 */
+	legacyApi: {
+		api: get("/api(/*path)"),
+		packages: get("/docs/packages(/*path)"),
 	},
 
 	/**

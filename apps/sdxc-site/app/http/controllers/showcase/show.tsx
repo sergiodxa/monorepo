@@ -41,7 +41,9 @@ import {
 	shotSize,
 	showcaseHref,
 } from "~/app/services/case-studies";
+import { pkgHref } from "~/app/services/package-sites";
 import { kindLabel } from "~/app/services/showcase-kinds";
+import { isUiSubpath } from "~/app/services/ui-subpaths";
 import Hero from "~/resources/components/hero";
 import { DOCS_COMPONENTS } from "~/resources/components/markdown-components";
 import { ProseHeading, ProseParagraph } from "~/resources/components/prose";
@@ -162,7 +164,7 @@ export default createAction(routes.showcase.show, async (ctx) => {
 							title={`${usage.packages.length} @sdxc/* packages`}
 							links={usage.packages.map((name) => ({
 								label: name,
-								href: routes.api.show.href({ name: name.slice("@sdxc/".length) }),
+								href: pkgHref.site(name.slice("@sdxc/".length)),
 							}))}
 						/>
 						{usage.components.length > 0 ? (
@@ -171,7 +173,7 @@ export default createAction(routes.showcase.show, async (ctx) => {
 								title={`${usage.components.length} @sdxc/ui components, mixins and behaviors`}
 								links={usage.components.map((component) => ({
 									label: component.name,
-									href: `${routes.api.show.href({ name: "ui" })}/${component.path}`,
+									href: uiPageHref(component.path),
 								}))}
 							/>
 						) : null}
@@ -408,4 +410,14 @@ function UsageList(handle: Handle<UsageList.Props>) {
 			</div>
 		);
 	};
+}
+
+/**
+ * A `@sdxc/ui` page by its path under the package, as the usage list records it: an export's
+ * `<subpath>/<slug>`, or a component's slug.
+ */
+function uiPageHref(path: string): string {
+	let [first = "", slug] = path.split("/");
+	if (slug !== undefined && isUiSubpath(first)) return pkgHref.item("ui", first, slug);
+	return pkgHref.item("ui", "components", path);
 }

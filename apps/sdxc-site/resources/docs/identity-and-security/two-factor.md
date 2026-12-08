@@ -16,8 +16,8 @@ A time-based one-time password, the six digits an authenticator app shows, is a 
 an attacker needs after they have guessed or phished a password. This guide adds the whole
 flow to a Remix v3 app on Workers: enrolling an app, asking for a code after the password,
 refusing a code that has already been used, recovery codes for a lost phone, and turning
-two-factor off. [`@sdxc/crypto`](/api/crypto) generates and checks the codes (RFC 6238) and
-[`@sdxc/qr`](/api/qr) draws the code the app scans.
+two-factor off. [`@sdxc/crypto`](/pkg/crypto) generates and checks the codes (RFC 6238) and
+[`@sdxc/qr`](/pkg/qr) draws the code the app scans.
 
 ```bash
 npm add @sdxc/auth @sdxc/crypto @sdxc/http @sdxc/qr @sdxc/result @sdxc/ui @sdxc/validate \
@@ -495,4 +495,4 @@ test("spends a recovery code once, however it is typed", async () => {
   a phishing page has no code to relay.
 - [Hash, sign and encrypt with Web Crypto](/docs/identity-and-security/web-crypto) — the
   sealing module, password hashing and reset tokens this flow builds on.
-- [`@sdxc/crypto`](/api/crypto) — every `totp` option, `Base32` and the error classes.
+- [`@sdxc/crypto`](/pkg/crypto) — every `totp` option, `Base32` and the error classes.

@@ -1,6 +1,6 @@
 /**
  * Serves any page's social card at the page's own address with `.png` added
- * (`/api/jwt.png`, `/index.png` for the home page). It runs before routing, since page
+ * (`/pkg/jwt.png`, `/index.png` for the home page). It runs before routing, since page
  * patterns such as `/docs/*slug` would otherwise claim the `.png` path as a page of theirs.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)

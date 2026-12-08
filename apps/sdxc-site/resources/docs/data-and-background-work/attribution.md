@@ -18,7 +18,7 @@ reads them on the request where the visitor becomes something you keep: an accou
 customer, a newsletter reader. The campaign is stored with that record, so a report on signups
 by campaign is a query over your own table.
 
-[`@sdxc/attribution`](/api/attribution) reads the touch off a request, keeps the first and last
+[`@sdxc/attribution`](/pkg/attribution) reads the touch off a request, keeps the first and last
 touch per visitor and flattens them for the places they are stored.
 
 ```bash
@@ -47,7 +47,7 @@ let touch = readTouch(
 
 Every stored value is a slug, so `Newsletter` and `newsletter ` group together in a report, and
 the referrer keeps only its hostname. `channel` is the acquisition channel the touch adds up to,
-such as `paid-search`, `email` or `direct`; the [API reference](/api/attribution) lists the rules.
+such as `paid-search`, `email` or `direct`; the [API reference](/pkg/attribution) lists the rules.
 
 ## Keep the first and last touch
 

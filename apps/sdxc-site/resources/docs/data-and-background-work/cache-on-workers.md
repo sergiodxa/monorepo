@@ -17,8 +17,8 @@ _values_: the list of releases you fetched from an API, a rendered feed, anythin
 rather not compute twice. The platform's HTTP cache holds _responses_: a whole page, stored at
 the edge and replayed without your Worker running at all.
 
-This guide sets up both. [`@sdxc/cache`](/api/cache) reads and writes values through KV and
-answers every call with a `Result`, and [`@sdxc/workers-cache`](/api/workers-cache) declares
+This guide sets up both. [`@sdxc/cache`](/pkg/cache) reads and writes values through KV and
+answers every call with a `Result`, and [`@sdxc/workers-cache`](/pkg/workers-cache) declares
 which responses the edge may store, tags them, and purges them when the content changes.
 
 ```bash

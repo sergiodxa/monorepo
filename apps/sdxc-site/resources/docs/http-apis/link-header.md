@@ -14,7 +14,7 @@ outcomes:
 
 A `Link` header is a list of URI-References with relation types and parameters. A target
 can contain a comma and a parameter value can be quoted, so
-[`@sdxc/link-header`](/api/link-header) splits entries only on the commas outside angle
+[`@sdxc/link-header`](/pkg/link-header) splits entries only on the commas outside angle
 brackets and quoted strings, and drops malformed entries, so one bad link never fails a
 response.
 
@@ -163,4 +163,4 @@ test("replaces next and keeps the preload", () => {
   `Link` values `paginate` writes.
 - [Publish RSS, Atom and JSON feeds](/docs/content-and-feeds/publish-feeds) — `rel="hub"`
   and `rel="self"` for WebSub.
-- [`@sdxc/link-header`](/api/link-header) — the `Link` type and the empty-header cases.
+- [`@sdxc/link-header`](/pkg/link-header) — the `Link` type and the empty-header cases.

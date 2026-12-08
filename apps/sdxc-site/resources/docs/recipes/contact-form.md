@@ -93,5 +93,5 @@ checks the email that was sent.
   challenge's script and frame on the contact page.
 - [Translate your app](/docs/building-remix-apps/translate-your-app) — the form and the email
   in your visitor's language.
-- [`@sdxc/spam`](/api/spam) — reputation providers and a trainable classifier for a form that
+- [`@sdxc/spam`](/pkg/spam) — reputation providers and a trainable classifier for a form that
   draws more spam.

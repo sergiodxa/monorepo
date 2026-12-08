@@ -15,7 +15,7 @@ import { RSS } from "@sdxc/rss";
 import { createAction } from "remix/router";
 
 import { withBundleCache } from "~/app/http/caching";
-import { listGuides } from "~/app/services/docs";
+import { guideHref, listEveryGuide } from "~/app/services/docs";
 import { absoluteUrl, SITE_DESCRIPTION, SITE_NAME } from "~/config/constants";
 import routes from "~/routes/web";
 
@@ -31,22 +31,20 @@ interface Entry {
 export default createAction(routes.feed, async (ctx) => {
 	let entries: Entry[] = [];
 
-	for (let section of await listGuides()) {
-		for (let guide of section.guides) {
-			let { description, lastUpdated, title } = guide.frontmatter;
-			if (!lastUpdated) continue;
+	for (let guide of await listEveryGuide()) {
+		let { description, lastUpdated, section, title } = guide.frontmatter;
+		if (!lastUpdated) continue;
 
-			let publishedAt = new Date(lastUpdated);
-			if (Number.isNaN(publishedAt.getTime())) continue;
+		let publishedAt = new Date(lastUpdated);
+		if (Number.isNaN(publishedAt.getTime())) continue;
 
-			entries.push({
-				title,
-				description,
-				section: section.title,
-				href: absoluteUrl(routes.docs.show.href({ slug: guide.slug })),
-				publishedAt,
-			});
-		}
+		entries.push({
+			title,
+			description,
+			section: guide.site === null ? section.title : `@sdxc/${guide.site} › ${section.title}`,
+			href: absoluteUrl(guideHref(guide)),
+			publishedAt,
+		});
 	}
 
 	entries.sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime());

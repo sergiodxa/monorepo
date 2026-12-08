@@ -33,8 +33,8 @@ import { font, text, textTransform, tracking, weight } from "@sdxc/u/typography"
 import type { PackageEntry, PackageGroup } from "~/app/services/packages";
 import type { MarkdownProps } from "~/resources/components/markdown-props";
 
+import { pkgHref } from "~/app/services/package-sites";
 import { listPackageGroups } from "~/app/services/packages";
-import routes from "~/routes/web";
 
 /** Shared by every radio in the inspector, which the form owner scopes to it. */
 const RADIO_GROUP = "package-group";
@@ -195,7 +195,7 @@ export default function PackageGroups(handle: Handle<PackageGroups.Props>) {
 											]}
 										>
 											<a
-												href={routes.api.show.href({ name: entry.directory })}
+												href={pkgHref.site(entry.directory)}
 												mix={[
 													vstack({ gap: 1, align: "stretch" }),
 													p(3, 2),
@@ -333,7 +333,7 @@ function SpecSheet(handle: Handle<{ entry: PackageEntry }>) {
 					))}
 				</dl>
 				<a
-					href={routes.api.show.href({ name: entry.directory })}
+					href={pkgHref.site(entry.directory)}
 					mix={[
 						hstack({ gap: 1, align: "center" }),
 						raw({ alignSelf: "flex-start" }),

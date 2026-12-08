@@ -1,7 +1,7 @@
 /**
- * Tests for the `/docs` tree. Every page here is rendered from files in the bundle,
- * so these assertions are what keep a guide whose frontmatter drifted, a package
- * whose README stopped parsing, or a link that stopped being rewritten from reaching
+ * Tests for the guides under `/docs` and every package's site under `/pkg`. Every page is
+ * rendered from files in the bundle, so these assertions keep a guide whose frontmatter
+ * drifted, a README that stopped parsing, or a link that stopped being rewritten from reaching
  * a reader as a blank section or a 500.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -12,41 +12,56 @@ import { parseDocument } from "@sdxc/html/document";
 import { unwrap } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
-import { hasSectionDescription, listGuides, readGuide } from "~/app/services/docs";
+import {
+	guideHref,
+	hasSectionDescription,
+	listEveryGuide,
+	listGuides,
+	readGuide,
+	sectionGuides,
+} from "~/app/services/docs";
+import { listGeneratedGuides } from "~/app/services/generated-guides";
 import { listPackages } from "~/app/services/packages";
 import { fetchApp } from "~/app/test/router";
 import routes from "~/routes/web";
 
 /**
- * Every guide's slug, read once so each guide becomes its own test: one test per guide keeps
- * each within the time limit however many guides the site holds, and names the guide that broke.
+ * Every guide, `/docs` and package sites alike, read once so each becomes its own test: one test
+ * per guide keeps each within the time limit however many there are, and names the one that broke.
  */
-const GUIDE_SLUGS = (await listGuides()).flatMap((section) =>
-	section.guides.map((guide) => guide.slug),
-);
+const GUIDES = await listEveryGuide();
 
-/** Pages under `/docs` served by their own route, which a guide may link to like a guide. */
-const ROUTED_DOCS_PAGES = [routes.docs.changelog.href()];
+/** Every guide's address, which is what a link to it names. */
+const GUIDE_HREFS = GUIDES.map((guide) => guideHref(guide));
 
-/** Rendered guides by slug, so the link checks render each target page once across tests. */
+/**
+ * Pages served by their own route, which a guide may link to like a guide: the changelog, and
+ * the guides `@sdxc/ui`'s site draws from its theme contract rather than from a file.
+ */
+const ROUTED_DOCS_PAGES = [
+	routes.docs.changelog.href(),
+	...listGeneratedGuides("ui").map((guide) => guideHref({ site: "ui", slug: guide.slug })),
+];
+
+/** Rendered guides by address, so the link checks render each target page once across tests. */
 const RENDERED = new Map<string, Promise<{ status: number; body: string }>>();
 
-/** The guide at `slug` as the router answers it, rendered on first use and shared after. */
-function renderGuide(slug: string): Promise<{ status: number; body: string }> {
-	let rendered = RENDERED.get(slug);
+/** The guide at `href` as the router answers it, rendered on first use and shared after. */
+function renderGuide(href: string): Promise<{ status: number; body: string }> {
+	let rendered = RENDERED.get(href);
 	if (rendered === undefined) {
-		rendered = fetchApp(`/docs/${slug}`).then(async (response) => ({
+		rendered = fetchApp(href).then(async (response) => ({
 			status: response.status,
 			body: await response.text(),
 		}));
-		RENDERED.set(slug, rendered);
+		RENDERED.set(href, rendered);
 	}
 	return rendered;
 }
 
 describe("GET /docs", () => {
 	test("opens with the first section's guides as the start path", async () => {
-		let [first] = await listGuides();
+		let [first] = await listGuides(null);
 		let body = await (await fetchApp("/docs")).text();
 		let block = body.slice(body.indexOf('data-slot="docs-hub-start"'));
 		block = block.slice(0, block.indexOf("</section>"));
@@ -58,23 +73,22 @@ describe("GET /docs", () => {
 	});
 
 	test("draws every other section as a card with its own line and guide count", async () => {
-		let [, ...rest] = await listGuides();
+		let [, ...rest] = await listGuides(null);
 		let body = await (await fetchApp("/docs")).text();
 
 		expect(rest.length).toBeGreaterThan(0);
 		for (let section of rest) {
+			let count = sectionGuides(section).length;
 			expect(hasSectionDescription(section.title)).toBe(true);
 			expect(body).toContain(section.title.replaceAll("&", "&amp;"));
-			expect(body).toContain(
-				`${section.guides.length} ${section.guides.length === 1 ? "guide" : "guides"}`,
-			);
+			expect(body).toContain(`${count} ${count === 1 ? "guide" : "guides"}`);
 		}
 	});
 
 	test("lists the package reference with its count, and the changelog", async () => {
 		let body = await (await fetchApp("/docs")).text();
 
-		expect(body).toContain(`href="${routes.api.index.href()}"`);
+		expect(body).toContain(`href="${routes.pkg.index.href()}"`);
 		expect(body).toContain(`${listPackages().length} packages`);
 		expect(body).toContain(`href="${routes.docs.changelog.href()}"`);
 	});
@@ -86,34 +100,40 @@ describe("GET /docs", () => {
 		expect(block).toMatch(/<a[^>]*href="\/search"[^>]*data-search-trigger/);
 	});
 
-	test.each(GUIDE_SLUGS)("guide %s parses and renders", async (slug) => {
-		expect((await renderGuide(slug)).status).toBe(200);
+	test.each(GUIDE_HREFS)("guide %s parses and renders", async (href) => {
+		expect((await renderGuide(href)).status).toBe(200);
 	});
 
-	test.each(GUIDE_SLUGS)("guide %s ends with where to go next, linking on", async (slug) => {
-		let source = (await readGuide(slug)) ?? "";
-		let headings = [...source.matchAll(/^## (.+)$/gm)].map((match) => match[1]);
-		let last = source.slice(source.lastIndexOf("\n## "));
+	test.each(GUIDES.map((guide) => [guideHref(guide), guide] as const))(
+		"guide %s ends with where to go next, linking on",
+		async (_href, guide) => {
+			let source = (await readGuide(guide.site, guide.slug)) ?? "";
+			let headings = [...source.matchAll(/^## (.+)$/gm)].map((match) => match[1]);
+			let last = source.slice(source.lastIndexOf("\n## "));
 
-		expect(headings.at(-1)).toBe("Where to go next");
-		expect(last).toMatch(/\]\(\/(docs|api)\//);
-	});
+			expect(headings.at(-1)).toBe("Where to go next");
+			expect(last).toMatch(/\]\(\/(docs|pkg)\//);
+		},
+	);
 
-	test.each(GUIDE_SLUGS)(
-		"every link in guide %s reaches a guide and a heading on it",
-		async (slug) => {
-			let body = (await renderGuide(slug)).body;
+	test.each(GUIDE_HREFS)(
+		"every link in guide %s reaches a guide and a heading on it, never through a redirect",
+		async (href) => {
+			let body = (await renderGuide(href)).body;
 			let article = body.slice(body.indexOf("<article"), body.indexOf("</article>"));
 			let broken: string[] = [];
 			for (let [, target = "", fragment] of article.matchAll(
-				/href="\/docs\/([^"#?]+)(?:#([^"]+))?"/g,
+				/href="(\/(?:docs|pkg\/[^/"#?]+\/guides)\/[^"#?]+)(?:#([^"]+))?"/g,
 			)) {
 				if (target.endsWith(".md")) continue;
-				if (ROUTED_DOCS_PAGES.includes(`/docs/${target}`)) continue;
-				if (!GUIDE_SLUGS.includes(target)) broken.push(`/docs/${target}`);
+				if (ROUTED_DOCS_PAGES.includes(target)) continue;
+				if (!GUIDE_HREFS.includes(target)) broken.push(target);
 				else if (fragment && !(await renderGuide(target)).body.includes(`id="${fragment}"`)) {
-					broken.push(`/docs/${target}#${fragment}`);
+					broken.push(`${target}#${fragment}`);
 				}
+			}
+			for (let [, legacy] of article.matchAll(/href="(\/api(?:[/#"]|$)[^"]*)"/g)) {
+				broken.push(legacy ?? "");
 			}
 
 			expect(broken).toEqual([]);
@@ -121,10 +141,10 @@ describe("GET /docs", () => {
 	);
 
 	test("every section card leads somewhere that answers", async () => {
-		let sections = await listGuides();
+		let sections = await listGuides(null);
 
 		for (let section of sections) {
-			let first = section.guides.at(0);
+			let first = sectionGuides(section).at(0);
 			expect(first).toBeDefined();
 			let response = await fetchApp(`/docs/${first?.slug}`);
 			expect(response.status).toBe(200);
@@ -150,13 +170,13 @@ describe("GET /docs/*slug", () => {
 	});
 
 	test("sends a moved guide and its markdown twin to their new address", async () => {
-		let page = await fetchApp("/docs/building-remix-apps/visual-novels");
+		let page = await fetchApp("/docs/building-remix-apps/visual-novels?ref=feed");
 		let twin = await fetchApp("/docs/building-remix-apps/visual-novels.md");
 
 		expect(page.status).toBe(308);
-		expect(page.headers.get("Location")).toBe("/docs/visual-novels/first-novel");
+		expect(page.headers.get("Location")).toBe("/pkg/novel/guides/first-novel?ref=feed");
 		expect(twin.status).toBe(308);
-		expect(twin.headers.get("Location")).toBe("/docs/visual-novels/first-novel.md");
+		expect(twin.headers.get("Location")).toBe("/pkg/novel/guides/first-novel.md");
 	});
 
 	test("answers 404 for a slug no file owns", async () => {
@@ -176,7 +196,7 @@ describe("GET /docs/*slug", () => {
 	});
 
 	test("leads the 404's links with the way back, then the start guides", async () => {
-		let [first] = await listGuides();
+		let [first] = await listGuides(null);
 		let body = await (await fetchApp("/docs/guides/rate-limits")).text();
 		let links = body.slice(body.indexOf('data-slot="docs-not-found-links"'));
 
@@ -187,14 +207,14 @@ describe("GET /docs/*slug", () => {
 	});
 
 	test("lists what a reader will know under the title, with its code spans set as code", async () => {
-		let body = await (await fetchApp("/docs/sdxc/deploy")).text();
+		let body = await (await fetchApp("/pkg/kit/guides/deploy")).text();
 
 		expect(body).toContain("After reading this guide, you will know");
 		expect(body).toContain("<code>sdxc deploy</code> builds, migrates and deploys");
 	});
 
 	test("draws a note and a warning alert as labelled asides rather than as a quote", async () => {
-		let body = await (await fetchApp("/docs/sdxc/deploy")).text();
+		let body = await (await fetchApp("/pkg/kit/guides/deploy")).text();
 
 		expect(body).toMatch(/<aside aria-labelledby="([^"]+)"[\s\S]*?id="\1"[^>]*>[\s\S]*?Note</);
 		expect(body).toMatch(/data-kind="warning"[\s\S]*?data-slot="callout-title"[\s\S]*?Warning</);
@@ -202,17 +222,17 @@ describe("GET /docs/*slug", () => {
 	});
 });
 
-describe("GET /api", () => {
+describe("GET /pkg", () => {
 	test("lists every published package", async () => {
-		let body = await (await fetchApp("/api")).text();
+		let body = await (await fetchApp("/pkg")).text();
 
 		for (let entry of listPackages()) expect(body).toContain(entry.name);
 	});
 });
 
-describe("GET /api/:name", () => {
+describe("GET /pkg/:name", () => {
 	test("frames the README with what the manifest knows", async () => {
-		let response = await fetchApp("/api/markdown");
+		let response = await fetchApp("/pkg/markdown");
 		let body = await response.text();
 
 		expect(response.status).toBe(200);
@@ -222,83 +242,104 @@ describe("GET /api/:name", () => {
 	});
 
 	test("installs a package by its own name with the peers it needs", async () => {
-		let body = await (await fetchApp("/api/http")).text();
+		let body = await (await fetchApp("/pkg/http")).text();
 
 		expect(body).toContain("npm add @sdxc/http remix");
 		expect(body).not.toContain("Through sdxc");
 	});
 
 	test("has no package page for a bare sdxc name", async () => {
-		let page = await fetchApp("/api/sdxc");
-		let index = await (await fetchApp("/api")).text();
+		let page = await fetchApp("/pkg/sdxc");
+		let index = await (await fetchApp("/pkg")).text();
 
 		expect(page.status).toBe(404);
-		expect(index).not.toContain('href="/api/sdxc"');
+		expect(index).not.toContain('href="/pkg/sdxc"');
 	});
 
 	test("rewrites a sibling's npm link to its page here", async () => {
-		let body = await (await fetchApp("/api/markdown")).text();
+		let body = await (await fetchApp("/pkg/markdown")).text();
 
-		expect(body).toContain('href="/api/result"');
+		expect(body).toContain('href="/pkg/result"');
 		expect(body).not.toContain("npmjs.com/package/@sdxc/result");
 	});
 
-	test("ends with the guides that link to the package", async () => {
-		let body = await (await fetchApp("/api/user-agent")).text();
+	test("lists the cross-package guides that use the package after its own", async () => {
+		let body = await (await fetchApp("/pkg/user-agent/guides")).text();
 
+		expect(body).toContain('id="guides-that-use"');
+		expect(body).toContain("Guides that use @sdxc/user-agent");
 		expect(body).toContain('href="/docs/building-remix-apps/user-agents"');
-		expect(body).toContain(">Where to go next</h2>");
-		expect(body).toContain(">Read the visitor's browser and device</a>");
+	});
+
+	test("opens on a hero that leads to the first guide and the API", async () => {
+		let body = await (await fetchApp("/pkg/desktop")).text();
+
+		expect(body).toContain('href="/pkg/desktop/guides/first-app"');
+		expect(body).toContain('href="/pkg/desktop/api"');
+		expect(body).toContain('id="inside"');
+		expect(body).toContain("Your Remix router becomes a Mac app.");
+	});
+
+	test("draws the README's overview on the entry page and its API section on its own", async () => {
+		let entry = await (await fetchApp("/pkg/result")).text();
+		let api = await fetchApp("/pkg/result/api");
+		let apiBody = await api.text();
+
+		expect(entry).toContain('id="usage"');
+		expect(entry).not.toContain('id="api"');
+		expect(api.status).toBe(200);
+		expect(apiBody).toContain("success&lt;T&gt;(data: T)");
+		expect(apiBody).not.toContain('id="usage"');
 	});
 
 	test("leaves a link outside the collection alone", async () => {
-		let body = await (await fetchApp("/api/markdown")).text();
+		let body = await (await fetchApp("/pkg/markdown")).text();
 
 		expect(body).toContain("npmjs.com/package/remix");
 	});
 
-	test("answers a catalogue package with its own index rather than its README", async () => {
-		let response = await fetchApp("/api/u");
+	test("lists a catalogue's pages on the catalogue's own list", async () => {
+		let response = await fetchApp("/pkg/u/utilities");
 		let body = await response.text();
 
 		expect(response.status).toBe(200);
-		expect(body).toContain('href="/api/u/p"');
-		expect(body).toContain('href="/api/u/hover"');
+		expect(body).toContain('href="/pkg/u/utilities/p"');
+		expect(body).toContain('href="/pkg/u/utilities/hover"');
 	});
 
 	test("answers 404 for a directory that publishes nothing", async () => {
-		expect((await fetchApp("/api/blog-engine")).status).toBe(404);
+		expect((await fetchApp("/pkg/blog-engine")).status).toBe(404);
 	});
 
-	test("indexes @sdxc/ui's subpaths beside its components", async () => {
-		let body = await (await fetchApp("/api/ui")).text();
+	test("lists @sdxc/ui's components and each subpath's exports on their own lists", async () => {
+		let components = await (await fetchApp("/pkg/ui/components")).text();
+		let mixins = await (await fetchApp("/pkg/ui/mixins")).text();
+		let entry = await (await fetchApp("/pkg/ui")).text();
 
-		expect(body).toContain('href="/api/ui/badge"');
-		expect(body).toContain('href="/api/ui/mixins/hotkey"');
-		expect(body).toContain('href="/api/ui/behaviors/toaster"');
-		expect(body).toContain('href="/api/ui/animations/fade"');
-		expect(body).toContain('href="/api/ui/styles/panel-chrome"');
-		expect(body).toContain('id="components"');
-		expect(body).not.toContain('href="#components"');
-		expect(body).not.toContain("Browse ");
-		expect(body).not.toContain("Explore components");
-		expect(body).not.toContain('id="ui-explore-components"');
-		expect(body).toContain('data-slot="ui-component-miniature"');
-		expect(body).toContain('data-face-kind="button"');
-		expect(body).toContain('data-slot="ui-component-grid"');
-		expect(body).toContain('data-slot="ui-export-grid"');
-		expect(body).toContain('data-slot="ui-export-miniature"');
-		expect(body).toContain('id="animations"');
-		expect(body).toContain('id="mixins"');
-		expect(body).toContain('href="/api/ui/theming"');
-		expect(body).not.toContain('href="/api/ui/theming">Theming</code>');
-		expect(body).toContain("A compact pill");
+		expect(components).toContain('href="/pkg/ui/components/badge"');
+		expect(components).toContain('data-slot="ui-component-grid"');
+		expect(components).toContain('data-slot="ui-component-miniature"');
+		expect(components).toContain('data-face-kind="button"');
+		expect(components).toContain("A compact pill");
+		expect(mixins).toContain('href="/pkg/ui/mixins/hotkey"');
+		expect(mixins).toContain('data-slot="ui-export-grid"');
+		expect(mixins).toContain('data-slot="ui-export-miniature"');
+		for (let kind of ["components", "mixins", "behaviors", "animations", "styles"]) {
+			expect(entry).toContain(`href="/pkg/ui/${kind}"`);
+		}
+		expect(entry).toContain('href="/pkg/ui/guides/theming"');
+	});
+
+	test("answers 404 for a kind the package's site has no list for", async () => {
+		expect((await fetchApp("/pkg/result/utilities")).status).toBe(404);
+		expect((await fetchApp("/pkg/u/components")).status).toBe(404);
+		expect((await fetchApp("/pkg/result/api/anything")).status).toBe(404);
 	});
 });
 
-describe("GET /api/ui/:subpath/:slug", () => {
+describe("GET /pkg/ui/:subpath/:slug", () => {
 	test("renders an export with its signature and what it is used with", async () => {
-		let response = await fetchApp("/api/ui/mixins/copy-to-clipboard");
+		let response = await fetchApp("/pkg/ui/mixins/copy-to-clipboard");
 		let body = await response.text();
 
 		expect(response.status).toBe(200);
@@ -307,8 +348,8 @@ describe("GET /api/ui/:subpath/:slug", () => {
 	});
 
 	test("answers 404 for a subpath or a slug the package does not publish", async () => {
-		expect((await fetchApp("/api/ui/widgets/hotkey")).status).toBe(404);
-		expect((await fetchApp("/api/ui/mixins/not-a-mixin")).status).toBe(404);
+		expect((await fetchApp("/pkg/ui/widgets/hotkey")).status).toBe(404);
+		expect((await fetchApp("/pkg/ui/mixins/not-a-mixin")).status).toBe(404);
 	});
 });
 
@@ -328,7 +369,11 @@ describe("sidebars", () => {
 	}
 
 	test("closes every tree with the contact form's link", async () => {
-		for (let path of ["/docs/getting-started/what-these-are", "/api/result", "/api/ui/theming"]) {
+		for (let path of [
+			"/docs/getting-started/what-these-are",
+			"/pkg/result",
+			"/pkg/ui/guides/theming",
+		]) {
 			let body = await (await fetchApp(path)).text();
 			let rail = body.slice(
 				body.indexOf('data-slot="docs-sidebar"'),
@@ -371,49 +416,57 @@ describe("sidebars", () => {
 		let hrefs = sidebarHrefs(body);
 
 		expect(hrefs).toContain("/docs/releases/changelog");
-		expect(hrefs.some((href) => href.startsWith("/api"))).toBe(false);
+		expect(hrefs.some((href) => href.startsWith("/pkg"))).toBe(false);
 	});
 
-	test("draws every package but the catalogues beside a package", async () => {
-		let hrefs = sidebarHrefs(await (await fetchApp("/api/result")).text());
+	test("draws a package's own site beside its pages", async () => {
+		for (let path of ["/pkg/result", "/pkg/result/api", "/pkg/result/guides"]) {
+			let hrefs = sidebarHrefs(await (await fetchApp(path)).text());
 
-		expect(hrefs).toContain("/api/markdown");
-		expect(hrefs).not.toContain("/api/u");
-		expect(hrefs).not.toContain("/api/ui");
+			expect(hrefs).toContain("/pkg/result/api");
+			for (let href of hrefs) expect(href).toMatch(/^\/pkg\/result(\/|$)/);
+		}
+	});
+
+	test("draws every package beside the package index", async () => {
+		let hrefs = sidebarHrefs(await (await fetchApp("/pkg")).text());
+
+		expect(hrefs).toContain("/pkg/markdown");
+		expect(hrefs).toContain("/pkg/ui");
 		expect(hrefs.some((href) => href.startsWith("/docs"))).toBe(false);
 	});
 
 	test("draws @sdxc/u's own tree beside a utility, and @sdxc/ui's beside a component", async () => {
-		let utility = sidebarHrefs(await (await fetchApp("/api/u/p")).text());
-		let component = sidebarHrefs(await (await fetchApp("/api/ui/theming")).text());
-		let mixin = sidebarHrefs(await (await fetchApp("/api/ui/mixins/hotkey")).text());
+		let utility = sidebarHrefs(await (await fetchApp("/pkg/u/utilities/p")).text());
+		let component = sidebarHrefs(await (await fetchApp("/pkg/ui/guides/theming")).text());
+		let mixin = sidebarHrefs(await (await fetchApp("/pkg/ui/mixins/hotkey")).text());
 
 		expect(utility.length).toBeGreaterThan(0);
-		for (let href of utility) expect(href).toMatch(/^\/api\/u(\/|$)/);
+		for (let href of utility) expect(href).toMatch(/^\/pkg\/u(\/|$)/);
 
 		expect(component.length).toBeGreaterThan(0);
-		for (let href of component) expect(href).toMatch(/^\/api\/ui(\/|$)/);
+		for (let href of component) expect(href).toMatch(/^\/pkg\/ui(\/|$)/);
 		expect(mixin).toEqual(component);
 	});
 
 	test("offers a component's copy command beside its install line, linked to the copy guide", async () => {
-		let body = await (await fetchApp("/api/ui/dialog")).text();
+		let body = await (await fetchApp("/pkg/ui/components/dialog")).text();
 		let text = body.replace(/<[^>]+>/g, "");
 
 		expect(text).toContain("npm add @sdxc/ui remix");
 		expect(text).toContain("sdxc ui add dialog");
-		expect(body).toContain('href="/docs/sdxc/copy-ui-components"');
-		expect((await renderGuide("sdxc/copy-ui-components")).status).toBe(200);
+		expect(body).toContain('href="/pkg/kit/guides/copy-ui-components"');
+		expect((await renderGuide("/pkg/kit/guides/copy-ui-components")).status).toBe(200);
 	});
 });
 
 describe("GET /docs/packages/*path", () => {
-	test("sends the old package addresses to the same path under /api", async () => {
+	test("sends the old package addresses to their page under /pkg in one hop", async () => {
 		for (let [from, to] of [
-			["/docs/packages", "/api"],
-			["/docs/packages/result", "/api/result"],
-			["/docs/packages/result.md", "/api/result.md"],
-			["/docs/packages/u/p", "/api/u/p"],
+			["/docs/packages", "/pkg"],
+			["/docs/packages/result", "/pkg/result"],
+			["/docs/packages/result.md", "/pkg/result.md"],
+			["/docs/packages/u/p", "/pkg/u/utilities/p"],
 		]) {
 			let response = await fetchApp(from ?? "");
 			expect(response.status).toBe(301);

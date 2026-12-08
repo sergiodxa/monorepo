@@ -12,7 +12,7 @@ import { isSuccess } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
 import { prepareArticle, preparePackageReadme, tableOfContents } from "~/app/services/article";
-import { listGuides, MARKDOWN_OPTIONS, readGuide } from "~/app/services/docs";
+import { guideHref, listEveryGuide, MARKDOWN_OPTIONS, readGuide } from "~/app/services/docs";
 import { listPackages, readPackageReadme } from "~/app/services/packages";
 import { buildSearchIndex, searchDocs, searchPackages } from "~/app/services/search";
 
@@ -21,19 +21,17 @@ describe("buildSearchIndex", () => {
 		let documents = await buildSearchIndex();
 		let pages = new Set(documents.filter((entry) => entry.summary).map((entry) => entry.href));
 
-		for (let entry of listPackages()) expect(pages).toContain(`/api/${entry.directory}`);
+		for (let entry of listPackages()) expect(pages).toContain(`/pkg/${entry.directory}`);
 
-		for (let section of await listGuides()) {
-			for (let guide of section.guides) expect(pages).toContain(`/docs/${guide.slug}`);
-		}
+		for (let entry of listPackages()) expect(pages).toContain(`/pkg/${entry.directory}/api`);
+		for (let guide of await listEveryGuide()) expect(pages).toContain(guideHref(guide));
 	});
 
-	test("carries no README heading for a catalogue, whose page draws an index instead", async () => {
+	test("names a package site's guide by its site in the breadcrumb", async () => {
 		let documents = await buildSearchIndex();
+		let guide = documents.find((entry) => entry.href === "/pkg/desktop/guides/first-app");
 
-		for (let directory of ["u", "ui"]) {
-			expect(documents.some((entry) => entry.href.startsWith(`/api/${directory}#`))).toBe(false);
-		}
+		expect(guide?.section).toMatch(/^@sdxc\/desktop › /);
 	});
 
 	test("links every heading to the id its rendered page gives it", async () => {
@@ -46,37 +44,37 @@ describe("buildSearchIndex", () => {
 				.map((entry) => entry.href.split("#").at(1));
 		}
 
-		for (let section of await listGuides()) {
-			for (let guide of section.guides) {
-				let parsed = Markdown.parse((await readGuide(guide.slug)) ?? "", MARKDOWN_OPTIONS);
-				if (!isSuccess(parsed)) continue;
+		for (let guide of await listEveryGuide()) {
+			let source = (await readGuide(guide.site, guide.slug)) ?? "";
+			let parsed = Markdown.parse(source, MARKDOWN_OPTIONS);
+			if (!isSuccess(parsed)) continue;
 
-				let prepared = prepareArticle(parsed.data.document, MARKDOWN_OPTIONS);
-				if (!isSuccess(prepared)) continue;
+			let prepared = prepareArticle(parsed.data.document, MARKDOWN_OPTIONS);
+			if (!isSuccess(prepared)) continue;
 
-				let rendered = tableOfContents(prepared.data).map((anchor) => anchor.id);
-				expect(fragments(`/docs/${guide.slug}`), guide.slug).toEqual(rendered);
-			}
+			let rendered = tableOfContents(prepared.data).map((anchor) => anchor.id);
+			expect(fragments(guideHref(guide)), guide.slug).toEqual(rendered);
 		}
 
 		for (let entry of listPackages()) {
-			if (entry.directory === "u" || entry.directory === "ui") continue;
-
 			let parsed = Markdown.parse((await readPackageReadme(entry.directory)) ?? "");
 			if (!isSuccess(parsed)) continue;
 
 			let prepared = preparePackageReadme(parsed.data.document, entry.directory);
 			if (!isSuccess(prepared)) continue;
 
-			let rendered = tableOfContents(prepared.data).map((anchor) => anchor.id);
-			expect(fragments(`/api/${entry.directory}`), entry.directory).toEqual(rendered);
+			let { api, overview } = prepared.data;
+			let ids = (document: Markdown.Document | null) =>
+				document ? tableOfContents(document).map((anchor) => anchor.id) : [];
+			expect(fragments(`/pkg/${entry.directory}`), entry.directory).toEqual(ids(overview));
+			expect(fragments(`/pkg/${entry.directory}/api`), entry.directory).toEqual(ids(api));
 		}
 	});
 
 	test("leaves the npm boilerplate a package page drops out of the index", async () => {
 		let documents = await buildSearchIndex();
 		let titles = documents
-			.filter((entry) => entry.href.startsWith("/api/result#"))
+			.filter((entry) => entry.href.startsWith("/pkg/result#"))
 			.map((entry) => entry.title);
 
 		expect(titles.length).toBeGreaterThan(0);
@@ -90,7 +88,7 @@ describe("searchDocs", () => {
 	test("answers a question about a package with that package's own page", async () => {
 		let results = await searchDocs("markdown", 5);
 
-		expect(results.at(0)?.href).toBe("/api/markdown");
+		expect(results.at(0)?.href).toBe("/pkg/markdown");
 	});
 
 	test.each(["demo", "demos", "Demos", "examples", "showcase"])(
@@ -113,8 +111,8 @@ describe("searchPackages", () => {
 	test("names the page and its markdown twin, so a reader has both", async () => {
 		let [first] = await searchPackages("result", 1);
 
-		expect(first?.href).toBe("/api/result");
-		expect(first?.markdownHref).toBe("/api/result.md");
+		expect(first?.href).toBe("/pkg/result");
+		expect(first?.markdownHref).toBe("/pkg/result.md");
 	});
 
 	test("puts a package named by the query above one that only mentions it", async () => {

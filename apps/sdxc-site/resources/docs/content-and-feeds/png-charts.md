@@ -17,8 +17,8 @@ inline SVG, none run scripts, and some block images from domains they do not tru
 reader clicks. A PNG served from your own domain is the one format every client shows. This
 guide draws a month of response times as a PNG inside a Worker, with nothing but TypeScript.
 
-[`@sdxc/raster`](/api/raster) is a 2D canvas that encodes to PNG through
-[`@sdxc/png`](/api/png) and sets text in a font read by [`@sdxc/font`](/api/font). None of them
+[`@sdxc/raster`](/pkg/raster) is a 2D canvas that encodes to PNG through
+[`@sdxc/png`](/pkg/png) and sets text in a font read by [`@sdxc/font`](/pkg/font). None of them
 use WebAssembly, so they run in a Worker.
 
 ```bash
@@ -308,4 +308,4 @@ test("a day under 99% uptime is drawn red in the strip", async () => {
 - [Draw social card images](/docs/building-remix-apps/social-card-images) — gradients, wrapped
   text and R2 storage for an image drawn once per page.
 - [Send email](/docs/data-and-background-work/send-email) — the message the chart goes into.
-- [`@sdxc/raster`](/api/raster) — `mask`, `layer` and every text option.
+- [`@sdxc/raster`](/pkg/raster) — `mask`, `layer` and every text option.

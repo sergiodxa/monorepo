@@ -68,7 +68,7 @@ checkout steps and the refund all follow from it.
 A collection page filters by style, colour, artist, orientation, price, sale and stock. The
 filters are a GET form, so a filtered page is a link and works without script; with script, a
 change submits itself and swaps the main frame. The facets are declared once with
-[@sdxc/facets](/api/facets) in `catalog.ts`, which reads them from the address and writes them
+[@sdxc/facets](/pkg/facets) in `catalog.ts`, which reads them from the address and writes them
 back:
 
 ```ts
@@ -83,28 +83,28 @@ export const POSTER_FACETS = createFacets<Poster>()
 ```
 
 Each count accounts for the other filters applied, so a number beside "Sage" is what you get by
-adding it. [FacetFilters](/api/ui/facet-filters) draws the groups with colour swatches, price
-buckets and the applied chips that clear one at a time, and a [SortSelect](/api/ui/sort-select)
+adding it. [FacetFilters](/pkg/ui/components/facet-filters) draws the groups with colour swatches, price
+buckets and the applied chips that clear one at a time, and a [SortSelect](/pkg/ui/components/sort-select)
 and "Show more" sit in the address too. On a phone the same filters open in a
-[Drawer](/api/ui/drawer).
+[Drawer](/pkg/ui/components/drawer).
 
 ![The facet filters for style, colour and price, with ochre and teal checked and counts beside each value](/showcase/hangwell/facets.webp "Every count already accounts for the other filters, so it is the number you get by adding that value.")
 
-Search offers suggestions as you type through an [Autocomplete](/api/ui/autocomplete), and a
+Search offers suggestions as you type through an [Autocomplete](/pkg/ui/components/autocomplete), and a
 typo gets a "did you mean" on the results page.
 
 ## A configurator that swaps one frame
 
-A product page's buy box is a [VariantPicker](/api/ui/variant-picker) with four axes: format,
+A product page's buy box is a [VariantPicker](/pkg/ui/components/variant-picker) with four axes: format,
 size, frame and mount. Every option is a link to that variant, swapped into a frame named `buy`,
-so the page keeps its scroll while [Price](/api/ui/price), stock and the delivery date follow the
+so the page keeps its scroll while [Price](/pkg/ui/components/price), stock and the delivery date follow the
 pick, and the address always names the exact variant. A sold-out combination is struck through
 and offers to email the shopper when it is framed again.
 
 ![The variant picker with format, size, frame and mount, one size struck through as sold out](/showcase/hangwell/variants.webp "Each choice is a link to that variant, and the buy box swaps alone so the page stays where it was.")
 
-The gallery is a [ProductGallery](/api/ui/product-gallery) with thumbnails and zoom that opens a
-full-screen [Lightbox](/api/ui/lightbox). One of its images is the room view: the chosen poster
+The gallery is a [ProductGallery](/pkg/ui/components/product-gallery) with thumbnails and zoom that opens a
+full-screen [Lightbox](/pkg/ui/components/lightbox). One of its images is the room view: the chosen poster
 in the chosen frame, hung above a sofa in a scene drawn one viewBox unit per centimetre, so a
 70 × 100 print reads at its real scale against the furniture. The frames and sizes guide hangs
 every size on the same wall.
@@ -113,11 +113,11 @@ every size on the same wall.
 
 ## Reviews and questions in their own frame
 
-Reviews sit under a [RatingBreakdown](/api/ui/rating-breakdown) that counts them by stars, with
+Reviews sit under a [RatingBreakdown](/pkg/ui/components/rating-breakdown) that counts them by stars, with
 a "would recommend" share. Star links and the sort reload only the reviews frame, so filtering
-to four-star reviews leaves the rest of the page alone, and each [ReviewCard](/api/ui/review-card)
+to four-star reviews leaves the rest of the page alone, and each [ReviewCard](/pkg/ui/components/review-card)
 marks verified buyers and has a Helpful button. Questions are a
-[QuestionList](/api/ui/question-list) with answers from the studio and from buyers, and an Ask
+[QuestionList](/pkg/ui/components/question-list) with answers from the studio and from buyers, and an Ask
 form.
 
 ![The rating breakdown for Fern Study, with the average and a bar per star count](/showcase/hangwell/reviews.webp "The breakdown counts reviews by stars, and the star links below it filter only the reviews frame.")
@@ -127,22 +127,22 @@ viewed shelf is filled by a small island that writes the poster to a cookie once
 
 ## A checkout that follows the bag
 
-The bag is a page and a [CartDrawer](/api/ui/cart-drawer) with a free-shipping
-[Meter](/api/ui/meter). Lines have steppers and "save for later", a
-[PromoCode](/api/ui/promo-code) field explains why a code fails, and a
-[ShippingEstimate](/api/ui/shipping-estimate) prices delivery by postcode. A tampered bag cookie
+The bag is a page and a [CartDrawer](/pkg/ui/components/cart-drawer) with a free-shipping
+[Meter](/pkg/ui/components/meter). Lines have steppers and "save for later", a
+[PromoCode](/pkg/ui/components/promo-code) field explains why a code fails, and a
+[ShippingEstimate](/pkg/ui/components/shipping-estimate) prices delivery by postcode. A tampered bag cookie
 only loses lines, which the tests check.
 
-Checkout's [StepIndicator](/api/ui/step-indicator) follows what ships. A bag of print files skips
+Checkout's [StepIndicator](/pkg/ui/components/step-indicator) follows what ships. A bag of print files skips
 the address and shipping steps; framed prints carry their longer delivery. Payment offers demo
 methods only, and every step is a form post that keeps what was typed on an error. Prices,
-discounts and refunds are computed with [@sdxc/money](/api/money), and a promo's discount is
+discounts and refunds are computed with [@sdxc/money](/pkg/money), and a promo's discount is
 split across the lines it applies to with `allocate`, so each line knows its exact share.
 
 ## After the sale
 
 An order's page offers print files to download beside the parcel's tracking in
-[OrderSteps](/api/ui/order-tracker). Guests track an order by its number and email, with the
+[OrderSteps](/pkg/ui/components/order-tracker). Guests track an order by its number and email, with the
 same steps.
 
 ![Guest order tracking for HW-40312, with the parcel's steps from order placed to delivered](/showcase/hangwell/tracking.webp "Guest tracking needs only the order number and email, and shows each step with where it happened.")
@@ -150,7 +150,7 @@ same steps.
 A return picks the lines, a reason and how the parcel goes back. Its refund preview shows each
 line's price less its exact share of the order's discount, read from the same allocation
 checkout used. "Update refund" is a GET to the same page, so the preview works without script,
-and "Start return" posts and shows a QR code label from [@sdxc/qr](/api/qr) to show at a parcel
+and "Start return" posts and shows a QR code label from [@sdxc/qr](/pkg/qr) to show at a parcel
 point.
 
 ![A return's refund summary, noting each line is refunded less its share of the discount](/showcase/hangwell/refund.webp "A refund returns each line's exact share of the discount, and the preview updates as a plain GET.")

@@ -13,7 +13,7 @@ outcomes:
 ---
 
 Each `@sdxc` package installs on its own, so you add only the ones your code imports and pin
-each at one release. Install the packages your code imports, each by the name its [API page](/api) shows, beside the
+each at one release. Install the packages your code imports, each by the name its [API page](/pkg) shows, beside the
 `remix` your app already uses:
 
 ```bash
@@ -55,8 +55,8 @@ one release gives you one copy of each.
 > pin to its version at one release, and in a project made with `sdxc create`, `sdxc doctor`
 > reports a package pinned behind the others.
 
-Three packages run at build or test time: [`@sdxc/cloudflare-mocks`](/api/cloudflare-mocks),
-[`@sdxc/jsdoc`](/api/jsdoc) and [`@sdxc/spec`](/api/spec). Install them as dev dependencies,
+Three packages run at build or test time: [`@sdxc/cloudflare-mocks`](/pkg/cloudflare-mocks),
+[`@sdxc/jsdoc`](/pkg/jsdoc) and [`@sdxc/spec`](/pkg/spec). Install them as dev dependencies,
 at the same release as the rest.
 
 ## Read what changed before a pin moves
@@ -71,4 +71,4 @@ previous release. Read it before a pin moves.
   the wrong tool for it.
 - [Your first handler](/docs/getting-started/your-first-handler) — put the packages you just
   installed to work.
-- [Upgrade](/docs/sdxc/upgrade) — move every pin to a newer release in one step.
+- [Upgrade](/pkg/kit/guides/upgrade) — move every pin to a newer release in one step.

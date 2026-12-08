@@ -1,12 +1,10 @@
 /**
- * `GET /api/ui/:component` — one component's reference, and the theming page that shares
- * the segment with the catalogue.
+ * `GET /pkg/ui/components/:component` — one component's reference.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import { redirect } from "@sdxc/http/response";
 import { mf } from "@sdxc/microformats/ui";
 import { fg } from "@sdxc/u/color";
 import { vstack } from "@sdxc/u/layout";
@@ -15,22 +13,22 @@ import { font, text, weight } from "@sdxc/u/typography";
 import { CodeBlock } from "@sdxc/ui";
 import { DocsPageHeader } from "@sdxc/ui/docs";
 import { Frame } from "remix/component";
-import * as s from "remix/data-schema";
-import { createAction } from "remix/router";
 
+import type { AppContext } from "~/app/initializers/router";
 import type { Anchor } from "~/app/services/article";
 import type { PropsTable } from "~/app/services/components";
+import type { PackageSite } from "~/app/services/package-sites";
 
 import { withBundleCache } from "~/app/http/caching";
 import notFound from "~/app/http/controllers/docs-not-found";
-import foundationsPage from "~/app/http/controllers/ui-foundations";
-import themingPage from "~/app/http/controllers/ui-theming";
 import { pageSchema, seo, trailSchema } from "~/app/initializers/seo";
 import { adsDayTag } from "~/app/services/ads";
-import { THEMING_SLUG, CATALOGUE_SOURCE_BASE } from "~/app/services/catalogue-pages";
+import { CATALOGUE_SOURCE_BASE } from "~/app/services/catalogue-pages";
 import { importPath, readComponent } from "~/app/services/components";
+import { guideHref } from "~/app/services/docs";
 import { toHeadline } from "~/app/services/headline";
-import { buildComponentsNav } from "~/app/services/navigation";
+import { buildPackageSiteNav } from "~/app/services/navigation";
+import { pkgHref, pkgMarkdownHref } from "~/app/services/package-sites";
 import { absoluteUrl } from "~/config/constants";
 import CompositionTree from "~/resources/components/composition-tree";
 import DemoLinks from "~/resources/components/demo-links";
@@ -43,7 +41,6 @@ import PropsReference from "~/resources/components/props-reference";
 import ReferenceProse from "~/resources/components/reference-prose";
 import ReferenceSection from "~/resources/components/reference-section";
 import ReferenceTable from "~/resources/components/reference-table";
-import { findFoundations } from "~/resources/content/foundations";
 import DocsLayout from "~/resources/layouts/docs";
 import DocumentLayout from "~/resources/layouts/document";
 import { demoAppLinks } from "~/resources/views/demo-apps";
@@ -67,36 +64,21 @@ const THEME_IMPORT = `import "@sdxc/ui/theme.css";`;
  * The guide to owning a copy of a component, which `sdxc ui add` starts. The command copies
  * the general components; a namespace's components install with the package.
  */
-const COPY_GUIDE_SLUG = "sdxc/copy-ui-components";
+const COPY_GUIDE = { site: "kit", slug: "copy-ui-components" };
 
 /**
- * Catalogue slugs that moved when the landing kit took its name, answered with a permanent
- * redirect so links and search results to the old pages keep landing on the right one.
+ * Renders one component's page inside the `@sdxc/ui` site.
+ *
+ * @param site - The `@sdxc/ui` site, whose sidebar the page draws.
+ * @param component - The component's slug, as the URL carries it.
  */
-const MOVED_SLUGS: Record<string, string> = {
-	"marketing-foundations": "landing-foundations",
-	"marketing-section": "landing-section",
-	"marketing-header": "landing-header",
-};
-
-export default createAction(routes.api.component, async (ctx) => {
-	let { component } = s.parse(s.object({ component: s.string() }), ctx.params);
-	let moved = MOVED_SLUGS[component];
-	if (moved) {
-		return redirect(routes.api.component.href({ component: moved }), {
-			status: redirect.Status.Permanent,
-		});
-	}
-	let tree = await buildComponentsNav();
-
-	if (component === THEMING_SLUG) return await themingPage(ctx, tree);
-	let foundations = findFoundations(component);
-	if (foundations !== null) return await foundationsPage(ctx, tree, foundations);
+export default async function componentPage(ctx: AppContext, site: PackageSite, component: string) {
+	let tree = await buildPackageSiteNav(site);
 
 	let reference = await readComponent(component);
 	if (reference === null) return notFound(ctx, tree);
 
-	let markdownHref = routes.markdown.component.href({ component });
+	let markdownHref = pkgMarkdownHref.item("ui", "components", component);
 	let preview = findPreview(component);
 	let liveExamples = listExamples(component);
 	let examples = liveExamples.length > 0 ? [] : reference.examples.slice(preview === null ? 0 : 1);
@@ -117,7 +99,7 @@ export default createAction(routes.api.component, async (ctx) => {
 		{ id: "props", text: "Props", level: 2 },
 		...reference.parts.map((part) => ({ id: anchorFor(part.name), text: part.name, level: 3 })),
 	].filter((anchor): anchor is Anchor => anchor !== null);
-	let activePath = routes.api.component.href({ component });
+	let activePath = pkgHref.item("ui", "components", component);
 	let canonical = seo.canonical(ctx.url);
 
 	let response = ctx.render(
@@ -135,8 +117,8 @@ export default createAction(routes.api.component, async (ctx) => {
 				}),
 				trailSchema(
 					[
-						{ name: "API", url: routes.api.index.href() },
-						{ name: "@sdxc/ui", url: routes.api.show.href({ name: "ui" }) },
+						{ name: "Packages", url: pkgHref.index() },
+						{ name: "@sdxc/ui", url: pkgHref.site("ui") },
 					],
 					{ name: reference.name, url: canonical },
 				),
@@ -154,9 +136,10 @@ export default createAction(routes.api.component, async (ctx) => {
 					<header mix={[vstack({ gap: 4, align: "stretch" })]}>
 						<DocsPageHeader>
 							<DocsPageHeader.Crumbs>
-								<DocsPageHeader.Crumb href={routes.api.index.href()}>API</DocsPageHeader.Crumb>
-								<DocsPageHeader.Crumb href={routes.api.show.href({ name: "ui" })}>
-									@sdxc/ui
+								<DocsPageHeader.Crumb href={pkgHref.index()}>Packages</DocsPageHeader.Crumb>
+								<DocsPageHeader.Crumb href={pkgHref.site("ui")}>@sdxc/ui</DocsPageHeader.Crumb>
+								<DocsPageHeader.Crumb href={pkgHref.list("ui", "components")}>
+									Components
 								</DocsPageHeader.Crumb>
 								<DocsPageHeader.Crumb current>{reference.name}</DocsPageHeader.Crumb>
 							</DocsPageHeader.Crumbs>
@@ -214,11 +197,7 @@ export default createAction(routes.api.component, async (ctx) => {
 								{reference.module === "components" ? (
 									<>
 										<p mix={[m(0), text("base"), fg("neutral")]}>
-											Or{" "}
-											<a href={routes.docs.show.href({ slug: COPY_GUIDE_SLUG })}>
-												copy it into your project
-											</a>{" "}
-											to edit it:
+											Or <a href={guideHref(COPY_GUIDE)}>copy it into your project</a> to edit it:
 										</p>
 										<CodeBlock
 											labels={CODE_LABELS}
@@ -340,7 +319,7 @@ export default createAction(routes.api.component, async (ctx) => {
 	);
 
 	return await withBundleCache(ctx.request, response, adsDayTag());
-});
+}
 
 /** The fragment a part's own props are linked by. */
 function anchorFor(name: string): string {

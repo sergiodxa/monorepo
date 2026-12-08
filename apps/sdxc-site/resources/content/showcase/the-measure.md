@@ -35,7 +35,7 @@ shots:
     alt: The Measure hero on a phone, the serif headline stacked above the buy button and the cover.
 ---
 
-The Measure is an invented book and video course on web typography for designers and engineers: measure, rhythm, scale and fonts, with CSS for every chapter. The book does not exist. The page is a book landing built from [@sdxc/ui](/api/ui) landing patterns, [@sdxc/u](/api/u) and [@sdxc/icons](/api/icons), and it is the demo to read for how far theme tokens take a brand.
+The Measure is an invented book and video course on web typography for designers and engineers: measure, rhythm, scale and fonts, with CSS for every chapter. The book does not exist. The page is a book landing built from [@sdxc/ui](/pkg/ui) landing patterns, [@sdxc/u](/pkg/u) and [@sdxc/icons](/pkg/icons/gallery), and it is the demo to read for how far theme tokens take a brand.
 
 Everything on the page is set as a printed book's site: one serif for every face, ivory paper and ink with a single printer's red, square corners on every box and control, rules where other pages use shadows, tracked capitals for eyebrows and emphasis in italic. Under that print register sit the same shared landing components every other demo uses. The page also shows the book's own craft as its sample, and it confirms each of its four forms beside the button that sent it, through nothing more than a URL fragment and `:target`.
 
@@ -51,7 +51,7 @@ The hero sets its promise like a title page, "Set type people finish reading", w
 
 ![The book's cover drawn in SVG, red cloth with a hinge crease, a measure rule marked 66 over ruled lines, the title The Measure and the author's name](/showcase/the-measure/cover.webp "The cover is SVG, shown flat and square-on the way a catalogue plate shows a book.")
 
-The cover is drawn in SVG: matte cloth, a hinge crease, a measure rule over ruled lines and the title, edged by a single rule, shown flat and square-on so it carries the same print register as the page around it. Below the hero, a [LogoSentence](/api/ui/logo-sentence) credits the publications that reviewed the book as one sentence with their mastheads in it, the way a jacket flap credits its reviewers.
+The cover is drawn in SVG: matte cloth, a hinge crease, a measure rule over ruled lines and the title, edged by a single rule, shown flat and square-on so it carries the same print register as the page around it. Below the hero, a [LogoSentence](/pkg/ui/components/logo-sentence) credits the publications that reviewed the book as one sentence with their mastheads in it, the way a jacket flap credits its reviewers.
 
 ## The book's typography as the sample
 
@@ -63,7 +63,7 @@ The rule is the detail a typographer checks. The paragraph and the rule share on
 
 ## Contents set like the printed book
 
-The table of contents holds the band's title at the start column while the three parts run down the other. Each part is a [Curriculum](/api/ui/curriculum) of chapters: number, title and opening page, with the free chapter badged, and each chapter opens in place on a summary and the videos that go with it.
+The table of contents holds the band's title at the start column while the three parts run down the other. Each part is a [Curriculum](/pkg/ui/components/curriculum) of chapters: number, title and opening page, with the free chapter badged, and each chapter opens in place on a summary and the videos that go with it.
 
 ![Part I of the contents, five numbered chapters with page numbers, chapter 2 The measure marked Free and opened on its summary, page count and video lessons](/showcase/the-measure/contents.webp "Each chapter is a native disclosure that opens on its summary, page count and videos.")
 
@@ -71,15 +71,15 @@ Each chapter is a native `<details>` inside the curriculum, so opening one needs
 
 ## Proof as a jacket
 
-Below an un-carded list of six skills the book teaches, the jacket band sets four figures in a ruled [StatStrip](/api/ui/stat-strip) and four blurbs in the same four ruled columns beneath, so each quotation reads under its figure, as a book's back cover stacks its praise. Four of each keeps a phone's two-up figures in whole rows.
+Below an un-carded list of six skills the book teaches, the jacket band sets four figures in a ruled [StatStrip](/pkg/ui/components/stat-strip) and four blurbs in the same four ruled columns beneath, so each quotation reads under its figure, as a book's back cover stacks its praise. Four of each keeps a phone's two-up figures in whole rows.
 
 ![The jacket band, four figures in ruled columns, readers, average rating, pages and hours of video, with an italic blurb under each](/showcase/the-measure/praise.webp "Figures and blurbs share four ruled columns, so each quotation sits under its figure.")
 
-The author follows in an [AuthorBand](/api/ui/author-band) with an engraved-style portrait, a signature and her profiles, then readers' reviews led by one set in ink, each naming what changed in the reader's own work after the book.
+The author follows in an [AuthorBand](/pkg/ui/components/author-band) with an engraved-style portrait, a signature and her profiles, then readers' reviews led by one set in ink, each naming what changed in the reader's own work after the book.
 
 ## Two plans, and forms that answer
 
-Pricing is a [PricingBand](/api/ui/pricing-band) of two plans: the book alone, and the complete edition with the video course on an ink card marked "Most chosen". Both are one-time purchases, and both actions are real forms.
+Pricing is a [PricingBand](/pkg/ui/components/pricing-band) of two plans: the book alone, and the complete edition with the video course on an ink card marked "Most chosen". Both are one-time purchases, and both actions are real forms.
 
 ![Two plans with square corners, The book at $39 and the Complete edition at $99 on an ink card marked Most chosen](/showcase/the-measure/pricing.webp "Two plans in the print register, square corners and rules throughout.")
 
@@ -89,9 +89,9 @@ Each plan's button is a `CheckoutButton` that posts to an example endpoint whose
 <form method="post" action={`/examples/book/checkout#bought-${plan}`} mix={[grid()]}>
 ```
 
-The note beneath it is a `role="status"` paragraph with `"&:target": { display: "block" }` and a scroll margin that clears the sticky header, so the reader lands on "The book is in your library" right where they clicked. The free-chapter form and the letters sign-up in the [SiteFooter](/api/ui/site-footer) work the same way, with `#chapter-sent` and `#letters-signed-up`. All four work with JavaScript off, and the page opens with a single `<h1>`, bands at `<h2>` and cards at `<h3>`, because the landing bands own their heading levels. Heavy bands below the fold render only as they near view, with measured placeholder heights.
+The note beneath it is a `role="status"` paragraph with `"&:target": { display: "block" }` and a scroll margin that clears the sticky header, so the reader lands on "The book is in your library" right where they clicked. The free-chapter form and the letters sign-up in the [SiteFooter](/pkg/ui/components/site-footer) work the same way, with `#chapter-sent` and `#letters-signed-up`. All four work with JavaScript off, and the page opens with a single `<h1>`, bands at `<h2>` and cards at `<h3>`, because the landing bands own their heading levels. Heavy bands below the fold render only as they near view, with measured placeholder heights.
 
-On a phone, the [SiteHeader](/api/ui/site-header) collapses its sections into a sheet below its extra-large breakpoint so the bar keeps one line at tablet widths, and the hero stacks the title, the buy button and the cover.
+On a phone, the [SiteHeader](/pkg/ui/components/site-header) collapses its sections into a sheet below its extra-large breakpoint so the bar keeps one line at tablet widths, and the hero stacks the title, the buy button and the cover.
 
 ![The Measure hero on a phone, the serif headline stacked above the buy button and the cover](/showcase/the-measure/phone.webp "On a phone the title page stacks above the cover, still in one serif.")
 

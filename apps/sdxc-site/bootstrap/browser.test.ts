@@ -77,7 +77,7 @@ async function sentAs(src: string): Promise<Sent> {
 }
 
 test("a navigation revalidates the stored page instead of reusing it", async () => {
-	expect((await sentAs("https://sdxc.dev/api/u")).cache).toBe("no-cache");
+	expect((await sentAs("https://sdxc.dev/pkg/u")).cache).toBe("no-cache");
 });
 
 test("a frame request says it is one, so the Worker keeps the edge from rewriting it", async () => {

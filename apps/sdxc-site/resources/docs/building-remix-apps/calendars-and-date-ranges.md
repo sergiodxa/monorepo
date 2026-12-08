@@ -15,7 +15,7 @@ outcomes:
 Three date screens come up in almost every app: a month calendar with events on it, a report
 whose period someone picks, and a settings form where a person says which time zone they
 live in. Each one needs the calendar as the viewer reads it, not as the server's clock does,
-and [`@sdxc/dates`](/api/dates) answers every calendar question in a zone you pass.
+and [`@sdxc/dates`](/pkg/dates) answers every calendar question in a zone you pass.
 
 ```bash
 npm add @sdxc/dates @sdxc/result @sdxc/u @sdxc/ui remix
@@ -352,5 +352,5 @@ test("defaults to last month and refuses a range reaching today", () => {
   zone and formatting a date in it.
 - [Validate forms and route params](/docs/building-remix-apps/forms-and-params) — running
   the settings schema in an action and showing its issues.
-- [`@sdxc/dates`](/api/dates) — every boundary, grid and range helper, and the zone math
+- [`@sdxc/dates`](/pkg/dates) — every boundary, grid and range helper, and the zone math
   underneath.

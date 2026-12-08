@@ -1,6 +1,6 @@
 /**
- * `GET /api/ui/<namespace>-foundations` — the intro each `@sdxc/ui` namespace's sidebar group
- * opens with: what the namespace solves and when to reach for it, the ideas its components
+ * `GET /pkg/ui/guides/<namespace>-foundations` — the guide each `@sdxc/ui` namespace opens
+ * with: what the namespace solves and when to reach for it, the ideas its components
  * share, and every CSS variable it reads or declares.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -27,7 +27,9 @@ import type { Foundations } from "~/resources/content/foundations";
 import { withBundleCache } from "~/app/http/caching";
 import { pageSchema, seo, trailSchema } from "~/app/initializers/seo";
 import { adsDayTag } from "~/app/services/ads";
-import { CATALOGUE_SOURCE_BASE, THEMING_SLUG } from "~/app/services/catalogue-pages";
+import { CATALOGUE_SOURCE_BASE } from "~/app/services/catalogue-pages";
+import { pkgHref, pkgMarkdownHref } from "~/app/services/package-sites";
+import { THEMING_SLUG } from "~/app/services/theming";
 import { absoluteUrl } from "~/config/constants";
 import { isFeedbackSent } from "~/resources/components/docs-feedback-block";
 import { CODE_LABELS } from "~/resources/components/docs-labels";
@@ -46,7 +48,7 @@ const DEMOED_MODULES = new Set<Foundations["module"]>(["landing", "docs", "app"]
  * Renders one namespace's Foundations page.
  *
  * @param ctx - The request being answered.
- * @param tree - The `@sdxc/ui` tree, so the shell around the page still navigates.
+ * @param tree - The `@sdxc/ui` site's tree, so the shell around the page still navigates.
  * @param foundations - The namespace the page introduces.
  * @returns The rendered page, with the cache policy every generated page carries.
  */
@@ -55,8 +57,8 @@ export default async function foundationsPage(
 	tree: NavTree,
 	foundations: Foundations,
 ) {
-	let markdownHref = routes.markdown.component.href({ component: foundations.slug });
-	let activePath = routes.api.component.href({ component: foundations.slug });
+	let markdownHref = pkgMarkdownHref.item("ui", "guides", foundations.slug);
+	let activePath = pkgHref.item("ui", "guides", foundations.slug);
 
 	let anchors: Anchor[] = [
 		{ id: "when", text: "When to reach for it", level: 2 },
@@ -86,8 +88,8 @@ export default async function foundationsPage(
 				}),
 				trailSchema(
 					[
-						{ name: "API", url: routes.api.index.href() },
-						{ name: "@sdxc/ui", url: routes.api.show.href({ name: "ui" }) },
+						{ name: "Packages", url: pkgHref.index() },
+						{ name: "@sdxc/ui", url: pkgHref.site("ui") },
 					],
 					{ name: foundations.title, url: canonical },
 				),
@@ -105,9 +107,10 @@ export default async function foundationsPage(
 					<header mix={[vstack({ gap: 4, align: "stretch" })]}>
 						<DocsPageHeader>
 							<DocsPageHeader.Crumbs>
-								<DocsPageHeader.Crumb href={routes.api.index.href()}>API</DocsPageHeader.Crumb>
-								<DocsPageHeader.Crumb href={routes.api.show.href({ name: "ui" })}>
-									@sdxc/ui
+								<DocsPageHeader.Crumb href={pkgHref.index()}>Packages</DocsPageHeader.Crumb>
+								<DocsPageHeader.Crumb href={pkgHref.site("ui")}>@sdxc/ui</DocsPageHeader.Crumb>
+								<DocsPageHeader.Crumb href={pkgHref.list("ui", "guides")}>
+									Guides
 								</DocsPageHeader.Crumb>
 								<DocsPageHeader.Crumb current>{foundations.title}</DocsPageHeader.Crumb>
 							</DocsPageHeader.Crumbs>
@@ -200,7 +203,7 @@ export default async function foundationsPage(
 						>
 							<p mix={[m(0), text("sm"), fg("neutral")]}>
 								<InlineCode text={foundations.roles} /> The roles are documented on{" "}
-								<a href={routes.api.component.href({ component: THEMING_SLUG })}>Theming</a>.
+								<a href={pkgHref.item("ui", "guides", THEMING_SLUG)}>Theming</a>.
 							</p>
 							{foundations.variables.map((group) => (
 								<section key={group.title} mix={[vstack({ gap: 3, align: "stretch" })]}>

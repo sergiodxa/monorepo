@@ -16,7 +16,7 @@ A calendar feed keeps people coming to your events: they subscribe once from App
 Google Calendar or Outlook, and every change you make shows up on the next poll. This guide
 serves your app's meetups as an iCalendar feed and as single-event downloads, writes a weekly
 series that stays at 19:00 local time across daylight saving changes, and reads an uploaded
-`.ics` file back into your database. It uses [`@sdxc/icalendar`](/api/icalendar) for the
+`.ics` file back into your database. It uses [`@sdxc/icalendar`](/pkg/icalendar) for the
 format; the meetups come from your own `Meetups` model.
 
 ```bash

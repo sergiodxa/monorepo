@@ -15,7 +15,7 @@ outcomes:
 A health check that answers `200` as soon as the Worker starts tells a monitor very little:
 a dropped R2 bucket, a misconfigured KV id or a payment provider that is down all leave it
 green while the pages that need them fail. This guide answers `GET /health` with a report on
-every dependency the app reads, using [`@sdxc/health`](/api/health). Each probe is a short
+every dependency the app reads, using [`@sdxc/health`](/pkg/health). Each probe is a short
 function you write against your own bindings, the runner gives every one a timeout, and the
 response follows the `application/health+json` format that load balancers and uptime monitors
 recognize.
@@ -257,4 +257,4 @@ not answer, so every dependency you add arrives with its handler.
   failed probe is written to.
 - [Test Workers apps](/docs/operations-and-testing/testing) — set up the Workers pool the
   test above runs in.
-- [`@sdxc/health`](/api/health) — every option and export.
+- [`@sdxc/health`](/pkg/health) — every option and export.

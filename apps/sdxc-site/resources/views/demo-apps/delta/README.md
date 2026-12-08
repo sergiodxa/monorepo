@@ -1,7 +1,7 @@
 # Delta
 
 Delta is the code-hosting demo on [sdxc.dev](https://sdxc.dev/demo), built from
-[@sdxc/ui](https://sdxc.dev/api/ui). The one repository it hosts, `sdxc/delta`, is Delta
+[@sdxc/ui](https://sdxc.dev/pkg/ui). The one repository it hosts, `sdxc/delta`, is Delta
 itself: the file you are reading is the README of the folder that holds Delta's screens, and
 every file, commit, author and blame line you can open here is real.
 

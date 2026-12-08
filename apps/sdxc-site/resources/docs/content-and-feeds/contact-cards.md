@@ -17,7 +17,7 @@ name, role, email and photo. That button downloads a vCard, the format every add
 reads, and the same format arrives when someone uploads the contacts they exported from their
 phone. This guide writes each team member as a [JSContact](https://www.rfc-editor.org/rfc/rfc9553)
 Card, the same data as plain JSON, serves it as a `.vcf` download, and imports uploaded vCards
-as Cards with [`@sdxc/jscontact`](/api/jscontact).
+as Cards with [`@sdxc/jscontact`](/pkg/jscontact).
 
 ```bash
 npm add @sdxc/http @sdxc/jscontact @sdxc/result remix
@@ -232,5 +232,5 @@ covers the conventions every package command line shares.
   camera saves as a contact, for a badge or a printed card.
 - [JMAP](/docs/data-and-background-work/jmap): the protocol that syncs these Cards between a
   contacts server and its clients.
-- [`@sdxc/jscontact`](/api/jscontact): every property of the model and the conversion rules
+- [`@sdxc/jscontact`](/pkg/jscontact): every property of the model and the conversion rules
   from RFC 9555.

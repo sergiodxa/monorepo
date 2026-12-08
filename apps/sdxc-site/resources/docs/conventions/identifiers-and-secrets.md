@@ -185,4 +185,4 @@ line shares.
   passwords, signed links and sealed secrets built on the same tokens.
 - [Dates, text and identifiers](/docs/building-remix-apps/values#mint-record-ids) — prefixed
   TypeIDs for the ids people see, from the model to the URL.
-- [`@sdxc/uuid`](/api/uuid) — `isUUID`, `assertUUID` and the error each failure throws.
+- [`@sdxc/uuid`](/pkg/uuid) — `isUUID`, `assertUUID` and the error each failure throws.

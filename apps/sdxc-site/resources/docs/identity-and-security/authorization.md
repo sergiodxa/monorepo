@@ -17,9 +17,9 @@ this person, on this team, on this plan, do this to that record? This guide answ
 place: it names every ability once, grants them through roles, refuses through guards, and
 checks them in a route, a page, a background job and an MCP tool.
 
-[`@sdxc/authz`](/api/authz) holds the catalog and the policy and answers every check
+[`@sdxc/authz`](/pkg/authz) holds the catalog and the policy and answers every check
 synchronously from facts loaded once per request. Its adapters for
-[`@sdxc/billing`](/api/billing), [`@sdxc/jobs`](/api/jobs) and [`@sdxc/mcp`](/api/mcp) each
+[`@sdxc/billing`](/pkg/billing), [`@sdxc/jobs`](/pkg/jobs) and [`@sdxc/mcp`](/pkg/mcp) each
 live on their own subpath, so a bundle carries only the adapters it imports.
 
 ```bash
@@ -28,7 +28,7 @@ npm add @sdxc/authz @sdxc/billing @sdxc/http @sdxc/jobs \
 ```
 
 An app from `sdxc create` starts with an empty catalog, policy and request binding, and
-[`sdxc make policy`](/docs/sdxc/make-policy) adds a resource's `create`, `read`, `update` and
+[`sdxc make policy`](/pkg/kit/guides/make-policy) adds a resource's `create`, `read`, `update` and
 `delete` abilities with their grants:
 
 ```bash
@@ -503,4 +503,4 @@ compile.
   authentication that tells `access()` who is asking.
 - [Expose your app over MCP](/docs/operations-and-testing/mcp-server) — the tools an agent's
   scope hides and refuses.
-- [`@sdxc/authz`](/api/authz) — every option, the decision shapes, and the flag and custom fact loaders.
+- [`@sdxc/authz`](/pkg/authz) — every option, the decision shapes, and the flag and custom fact loaders.

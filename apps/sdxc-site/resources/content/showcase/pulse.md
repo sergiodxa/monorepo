@@ -50,9 +50,9 @@ Pulse takes on each of those. It also takes on the states a real dashboard has t
 
 ## Stat cards that drive one chart
 
-The overview opens with four [StatCard](/api/ui/stat-card) tabs: uptime, latency, errors and incidents. Each card is a link that sets `?metric=`, and a [RangePicker](/api/ui/range-picker) beside them sets `?range=`. So `?metric=latency&range=90d` is a view you can bookmark, and the server renders exactly that chart.
+The overview opens with four [StatCard](/pkg/ui/components/stat-card) tabs: uptime, latency, errors and incidents. Each card is a link that sets `?metric=`, and a [RangePicker](/pkg/ui/components/range-picker) beside them sets `?range=`. So `?metric=latency&range=90d` is a view you can bookmark, and the server renders exactly that chart.
 
-The chart is the [Chart](/api/ui/chart) component with four layers. A comparison line shows the previous period. The current line has null points where data is missing, and the component draws them as gaps. A hatched `Chart.Band` covers the no-data stretch, and a danger-toned band marks the live incident, labelled from the incident's own data as "INC-482 · investigating". Its shape is drawn the way a live incident looks: latency spikes the hour it broke, then holds a noisy plateau with brief dips.
+The chart is the [Chart](/pkg/ui/components/chart) component with four layers. A comparison line shows the previous period. The current line has null points where data is missing, and the component draws them as gaps. A hatched `Chart.Band` covers the no-data stretch, and a danger-toned band marks the live incident, labelled from the incident's own data as "INC-482 · investigating". Its shape is drawn the way a live incident looks: latency spikes the hour it broke, then holds a noisy plateau with brief dips.
 
 ![The latency chart, a solid current line over a dashed comparison line, a hatched no-data band and a red band labelled INC-482 investigating](/showcase/pulse/chart.webp "The chart is honest about missing data: a hatched band where nothing was recorded, and the incident labelled from its own record.")
 
@@ -69,13 +69,13 @@ Neither the stats nor the chart is in the first response. The overview's page se
 
 ## A services table built for triage
 
-The services list is where an on-call engineer spends their time. A [FilterBar](/api/ui/filter-bar) sits above the table with status count tabs, facets for status and region, a search field, a sort menu and a quiet status slot. Each control writes a query parameter, so `services?status=down&status=degraded` or `services?region=sin&sort=latency` is a view a teammate can open. Density and auto-refresh share one [ViewOptions](/api/ui/view-options) menu, so the toolbar reads as one calm row.
+The services list is where an on-call engineer spends their time. A [FilterBar](/pkg/ui/components/filter-bar) sits above the table with status count tabs, facets for status and region, a search field, a sort menu and a quiet status slot. Each control writes a query parameter, so `services?status=down&status=degraded` or `services?region=sin&sort=latency` is a view a teammate can open. Density and auto-refresh share one [ViewOptions](/pkg/ui/components/view-options) menu, so the toolbar reads as one calm row.
 
 ![The services filter bar with status count tabs, facet buttons, a search field, a sort menu and an Updated status](/showcase/pulse/filter-bar.webp "Every tab, facet, search and sort in the bar writes the address, so the filtered list is a link.")
 
-[AutoRefresh](/api/ui/auto-refresh) shows "Updated …" in that status slot and reloads on the interval the visitor picks. The list carries the time it was rendered, so the first refresh waits its full interval. Filter tabs, sort orders and chips start loading their page on intent, so the click that follows renders a stored page.
+[AutoRefresh](/pkg/ui/components/auto-refresh) shows "Updated …" in that status slot and reloads on the interval the visitor picks. The list carries the time it was rendered, so the first refresh waits its full interval. Filter tabs, sort orders and chips start loading their page on intent, so the click that follows renders a stored page.
 
-The [Table](/api/ui/table) is an island with the [rowNavigation](/api/ui/mixins/row-navigation) mixin. `j` and `k` move between rows, `x` selects, Enter opens, and Space opens the focused row's peek sheet. Each row draws a [Sparkline](/api/ui/sparkline), a [StatusDot](/api/ui/status-dot) with a state word, right-aligned tabular numbers, a [RelativeTime](/api/ui/relative-time), and a 30-day [StatusStrip](/api/ui/status-strip). Drawing 30 days here and keeping all 90 for a service's own page keeps the list's HTML small. Selecting rows raises a [SelectionBar](/api/ui/selection-bar) with pause, resume and delete. A delete's toast carries an Undo button that posts the restore.
+The [Table](/pkg/ui/components/table) is an island with the [rowNavigation](/pkg/ui/mixins/row-navigation) mixin. `j` and `k` move between rows, `x` selects, Enter opens, and Space opens the focused row's peek sheet. Each row draws a [Sparkline](/pkg/ui/components/sparkline), a [StatusDot](/pkg/ui/components/status-dot) with a state word, right-aligned tabular numbers, a [RelativeTime](/pkg/ui/components/relative-time), and a 30-day [StatusStrip](/pkg/ui/components/status-strip). Drawing 30 days here and keeping all 90 for a service's own page keeps the list's HTML small. Selecting rows raises a [SelectionBar](/pkg/ui/components/selection-bar) with pause, resume and delete. A delete's toast carries an Undo button that posts the restore.
 
 ```tsx
 <Table
@@ -91,25 +91,25 @@ The [Table](/api/ui/table) is an island with the [rowNavigation](/api/ui/mixins/
 
 ## A peek that keeps your place
 
-Opening a row's peek sets `?peek=checkout-api`. The page renders the list exactly as it was, and a [DetailSheet](/api/ui/detail-sheet) opens beside it with an `n / N` position, the service's properties in a [PropertyList](/api/ui/property-list), and a [Timeline](/api/ui/timeline) of incidents and deploys. The sheet's body streams in as its own frame over a [Skeleton](/api/ui/skeleton) of the same size. Values that are monospace, such as the endpoint, version, latency, error rate and uptime, get monospace placeholder bars, so the content lands without moving anything in any font.
+Opening a row's peek sets `?peek=checkout-api`. The page renders the list exactly as it was, and a [DetailSheet](/pkg/ui/components/detail-sheet) opens beside it with an `n / N` position, the service's properties in a [PropertyList](/pkg/ui/components/property-list), and a [Timeline](/pkg/ui/components/timeline) of incidents and deploys. The sheet's body streams in as its own frame over a [Skeleton](/pkg/ui/components/skeleton) of the same size. Values that are monospace, such as the endpoint, version, latency, error rate and uptime, get monospace placeholder bars, so the content lands without moving anything in any font.
 
 ![A detail sheet for checkout-api with its properties, a position counter and a timeline of incidents and deploys](/showcase/pulse/peek.webp "The peek opens beside the list from its own address, with the list untouched behind it.")
 
-A service's own page goes deeper. It has a [PageHeader](/api/ui/page-header) with status, actions and tabs for overview, checks, incidents and settings, each a `?tab=` link. The chart, the 90-day strip, the history and the properties each stream in as cached frames. The history scrolls inside a box of fixed height, and the endpoint fits one line with the full address on hover.
+A service's own page goes deeper. It has a [PageHeader](/pkg/ui/components/page-header) with status, actions and tabs for overview, checks, incidents and settings, each a `?tab=` link. The chart, the 90-day strip, the history and the properties each stream in as cached frames. The history scrolls inside a box of fixed height, and the endpoint fits one line with the full address on hover.
 
 ![A 90-day status strip for checkout-api, one bar per day, a few amber and red among the green](/showcase/pulse/status-strip.webp "A service's own page keeps all 90 days of its status strip.")
 
 ## A shell that stays put, and a keyboard map
 
-The [AppShell](/api/ui/app-shell) sidebar, header and status strip stay mounted while only the `main` frame swaps between screens. The address and history update, Back and Forward restore the screen and its scroll, and row actions and settings forms post into `main` and raise a [Toasts](/api/ui/toasts) message without adding a history entry. When a post redraws the row whose button was pressed, focus settles on that button's replacement, its form, or the screen's heading. With JavaScript off, every link and form still works as a full page. A [Banner](/api/ui/banner) across the top of the shell carries a declined-card billing notice with a link to update the payment method.
+The [AppShell](/pkg/ui/components/app-shell) sidebar, header and status strip stay mounted while only the `main` frame swaps between screens. The address and history update, Back and Forward restore the screen and its scroll, and row actions and settings forms post into `main` and raise a [Toasts](/pkg/ui/components/toasts) message without adding a history entry. When a post redraws the row whose button was pressed, focus settles on that button's replacement, its form, or the screen's heading. With JavaScript off, every link and form still works as a full page. A [Banner](/pkg/ui/components/banner) across the top of the shell carries a declined-card billing notice with a link to update the payment method.
 
-A [KeyboardHelp](/api/ui/keyboard-help) sheet opens on `?`, or from Keyboard shortcuts in the user menu, and lists every key the app answers to. The workspace switcher and the user row open real [Menu](/api/ui/menu)s.
+A [KeyboardHelp](/pkg/ui/components/keyboard-help) sheet opens on `?`, or from Keyboard shortcuts in the user menu, and lists every key the app answers to. The workspace switcher and the user row open real [Menu](/pkg/ui/components/menu)s.
 
 ## Settings with every save model
 
-Settings is a [SettingsLayout](/api/ui/settings-layout) of [SettingsSection](/api/ui/settings-section)s. Some rows are [Switch](/api/ui/switch)es that save at once. Others are forms with an explicit Save, and a form that fails validation redirects back with a toast saying what to fix. The workspace URL row draws `pulse.dev/` as a prefix inside the field.
+Settings is a [SettingsLayout](/pkg/ui/components/settings-layout) of [SettingsSection](/pkg/ui/components/settings-section)s. Some rows are [Switch](/pkg/ui/components/switch)es that save at once. Others are forms with an explicit Save, and a form that fails validation redirects back with a toast saying what to fix. The workspace URL row draws `pulse.dev/` as a prefix inside the field.
 
-The [DangerZone](/api/ui/danger-zone) at the foot holds ownership transfer and workspace deletion. Deleting asks the visitor to type the workspace slug exactly, and anything else returns with a toast.
+The [DangerZone](/pkg/ui/components/danger-zone) at the foot holds ownership transfer and workspace deletion. Deleting asks the visitor to type the workspace slug exactly, and anything else returns with a toast.
 
 ![The settings danger zone, with transfer ownership and delete workspace cards](/showcase/pulse/danger-zone.webp "Destructive actions sit last, and deletion asks for the workspace slug typed out.")
 

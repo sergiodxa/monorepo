@@ -13,8 +13,8 @@ outcomes:
 ---
 
 You have a project already, with its own layout, server and build, and one problem an `@sdxc`
-package solves. This guide adds [`@sdxc/csv`](/api/csv) to write an orders export as a
-download, with [`@sdxc/result`](/api/result) to branch on its outcome. You end with both
+package solves. This guide adds [`@sdxc/csv`](/pkg/csv) to write an orders export as a
+download, with [`@sdxc/result`](/pkg/result) to branch on its outcome. You end with both
 packages pinned exactly in `package.json`, one copy of each installed, and a test for the
 export.
 
@@ -116,7 +116,7 @@ npm add -g @sdxc/kit
 sdxc upgrade
 ```
 
-[Upgrade](/docs/sdxc/upgrade) covers naming a release and the prompt it prints.
+[Upgrade](/pkg/kit/guides/upgrade) covers naming a release and the prompt it prints.
 
 ## Test the export
 

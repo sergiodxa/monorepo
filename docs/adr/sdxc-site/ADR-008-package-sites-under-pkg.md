@@ -2,7 +2,7 @@
 
 ## Status
 
-**Accepted** - 2026-12-07 (not yet implemented)
+**Accepted** - 2026-12-07, implemented 2026-12-07
 
 ## Background
 

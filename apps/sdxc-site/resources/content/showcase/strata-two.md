@@ -34,7 +34,7 @@ shots:
     alt: The Strata Two hero on a phone, the keyboard across the width under the headline and the preorder button.
 ---
 
-Strata Two is an invented 75% keyboard in a one-piece aluminium case with a gasket-mounted plate, on preorder for batch 03 at $279 and shipping 9 March 2027. The keyboard does not exist. The page is a hardware launch built from [@sdxc/ui](/api/ui) landing patterns, [@sdxc/u](/api/u) and [@sdxc/icons](/api/icons), and it has no photographs: the board is drawn in SVG throughout, on a dark stage with aluminium neutrals, raking light and one signal-orange key.
+Strata Two is an invented 75% keyboard in a one-piece aluminium case with a gasket-mounted plate, on preorder for batch 03 at $279 and shipping 9 March 2027. The keyboard does not exist. The page is a hardware launch built from [@sdxc/ui](/pkg/ui) landing patterns, [@sdxc/u](/pkg/u) and [@sdxc/icons](/pkg/icons/gallery), and it has no photographs: the board is drawn in SVG throughout, on a dark stage with aluminium neutrals, raking light and one signal-orange key.
 
 It is the demo to read for scroll-driven storytelling and progressive enhancement on a product page. Three scenes run on CSS scroll timelines and fall back to finished frames; a playable board adds sound through a small island; a finish picker recolours every drawing of the board with `:has()`; and the preorder is a GET form the server answers from its own URL. Each layer works without the one above it.
 
@@ -46,7 +46,7 @@ Strata Two takes on the same storytelling with the platform. The scenes are CSS 
 
 ## The board, taken apart
 
-The first of three scroll scenes, built with [ScrollScene](/api/ui/scroll-scene) and `sceneMotion` from the landing kit, holds the board on a tall runway and pulls it apart into its eight layers as the reader scrolls: keycaps, switches, plate, gaskets, circuit board, case foam, brass weight and case, with a legend naming each one and what it is made of.
+The first of three scroll scenes, built with [ScrollScene](/pkg/ui/components/scroll-scene) and `sceneMotion` from the landing kit, holds the board on a tall runway and pulls it apart into its eight layers as the reader scrolls: keycaps, switches, plate, gaskets, circuit board, case foam, brass weight and case, with a legend naming each one and what it is made of.
 
 ![The keyboard pulled apart into eight layers in 3D, from keycaps and switches down through the plate, gaskets, circuit board, foam and brass weight to the case, each named in a legend](/showcase/strata-two/exploded.webp "Eight flat drawings stacked in CSS 3D, separated along the board's own depth as the reader scrolls.")
 
@@ -94,7 +94,7 @@ The specs band is a datasheet in two ruled columns of term and value with tabula
 
 ![A comparison table of Strata One and Strata Two by mount, case, polling, wireless, battery, knob, hot-swap, keycaps, weight and price, an orange dot marking which board each row favours](/showcase/strata-two/compare.webp "The dot marks the better board per row; Strata One keeps weight and price.")
 
-A line under the table says who should buy the older board. The press reviews follow in the same spirit: each card carries the outlet's score, its verdict, what it liked and what it did not, the unit it tested and what has changed since. The outlets are invented, as the board is, and the page's FAQ closes in a [FaqBand](/api/ui/faq-band).
+A line under the table says who should buy the older board. The press reviews follow in the same spirit: each card carries the outlet's score, its verdict, what it liked and what it did not, the unit it tested and what has changed since. The outlets are invented, as the board is, and the page's FAQ closes in a [FaqBand](/pkg/ui/components/faq-band).
 
 ## A preorder answered from its own URL
 

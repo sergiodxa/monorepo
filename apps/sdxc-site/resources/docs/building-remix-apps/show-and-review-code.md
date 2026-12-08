@@ -13,7 +13,7 @@ outcomes:
 ---
 
 A page about code shows one of two things: a file as it is, or a change to it. `@sdxc/ui/app`
-draws both from plain data, and [`@sdxc/diff`](/api/diff) produces that data, so the server
+draws both from plain data, and [`@sdxc/diff`](/pkg/diff) produces that data, so the server
 renders every line, every link and every form, and two small islands add copying and line
 selection on top.
 
@@ -318,9 +318,9 @@ test("a one-word change pairs its lines and links each to a comment form", async
 
 ## Where to go next
 
-- [`Diff`](/api/ui/diff), [`ReviewThread`](/api/ui/review-thread) and
-  [`CodeView`](/api/ui/code-view) — every prop, label and part, with live demos.
-- [`@sdxc/diff`](/api/diff) — the diff options, `stringifyPatch` to write a patch back, and the
+- [`Diff`](/pkg/ui/components/diff), [`ReviewThread`](/pkg/ui/components/review-thread) and
+  [`CodeView`](/pkg/ui/components/code-view) — every prop, label and part, with live demos.
+- [`@sdxc/diff`](/pkg/diff) — the diff options, `stringifyPatch` to write a patch back, and the
   types the hunks follow.
-- [`CheckRuns`](/api/ui/check-runs) and [`MergeBox`](/api/ui/merge-box) — the rest of a pull
+- [`CheckRuns`](/pkg/ui/components/check-runs) and [`MergeBox`](/pkg/ui/components/merge-box) — the rest of a pull
   request page, both plain forms and `<details>`.

@@ -16,8 +16,8 @@ A JSON Pointer names a value inside a JSON document as a `/`-separated path. A m
 named `a/b` is written `/a~1b`, and a `~` in a name is written `~0`, so the pointer still
 points at that member. The empty string is the whole document.
 
-[`@sdxc/json-pointer`](/api/json-pointer) is that encoding. Fallible calls return a
-[`@sdxc/result`](/api/result), so a missing path is a branch rather than `undefined`.
+[`@sdxc/json-pointer`](/pkg/json-pointer) is that encoding. Fallible calls return a
+[`@sdxc/result`](/pkg/result), so a missing path is a branch rather than `undefined`.
 
 ```bash
 npm add @sdxc/json-pointer @sdxc/problem @sdxc/result
@@ -131,4 +131,4 @@ test("a label named sci-fi/classic still points at itself", () => {
   these pointers onto a `422`.
 - [Accept JSON Patch updates](/docs/http-apis/json-patch) — every patch operation aims at a
   pointer.
-- [`@sdxc/json-pointer`](/api/json-pointer) — every error type and the empty-pointer cases.
+- [`@sdxc/json-pointer`](/pkg/json-pointer) — every error type and the empty-pointer cases.

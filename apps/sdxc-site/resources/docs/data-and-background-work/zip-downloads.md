@@ -18,8 +18,8 @@ and keeps them together on disk.
 
 This guide builds an account export: the account as JSON, its contacts as a CSV, and every
 invoice PDF from an R2 bucket, in one `.zip` that streams while it is written.
-[`@sdxc/zip`](/api/zip) writes the archive, [`@sdxc/csv`](/api/csv) writes the spreadsheet as a
-stream, and [`@sdxc/http`](/api/http) names the download.
+[`@sdxc/zip`](/pkg/zip) writes the archive, [`@sdxc/csv`](/pkg/csv) writes the spreadsheet as a
+stream, and [`@sdxc/http`](/pkg/http) names the download.
 
 ```bash
 npm add @sdxc/csv @sdxc/http @sdxc/result @sdxc/zip remix
@@ -231,4 +231,4 @@ test("names the entry whose stored file is missing", async () => {
   formula escaping behind `contacts.csv`.
 - [Offer posts as EPUB ebooks](/docs/content-and-feeds/ebooks) — a format that is a ZIP inside,
   written by the same archive writer.
-- [`@sdxc/zip`](/api/zip) — every option, limit and error code.
+- [`@sdxc/zip`](/pkg/zip) — every option, limit and error code.

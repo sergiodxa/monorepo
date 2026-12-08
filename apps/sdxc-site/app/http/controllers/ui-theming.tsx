@@ -1,5 +1,5 @@
 /**
- * `GET /api/ui/theming` — the theme contract: every `--ui-*` variable, what it
+ * `GET /pkg/ui/guides/theming` — the theme contract: every `--ui-*` variable, what it
  * controls, and which components read it, then the two schemes over the same names.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -23,8 +23,9 @@ import { withBundleCache } from "~/app/http/caching";
 import { pageSchema, seo, trailSchema } from "~/app/initializers/seo";
 import { adsDayTag } from "~/app/services/ads";
 import { THEMING_SUMMARY, THEMING_TITLE } from "~/app/services/catalogue-markdown";
-import { THEMING_SLUG, CATALOGUE_SOURCE_BASE } from "~/app/services/catalogue-pages";
-import { readTheme } from "~/app/services/theming";
+import { CATALOGUE_SOURCE_BASE } from "~/app/services/catalogue-pages";
+import { pkgHref, pkgMarkdownHref } from "~/app/services/package-sites";
+import { readTheme, THEMING_SLUG } from "~/app/services/theming";
 import { absoluteUrl } from "~/config/constants";
 import { isFeedbackSent } from "~/resources/components/docs-feedback-block";
 import { CODE_LABELS } from "~/resources/components/docs-labels";
@@ -34,18 +35,17 @@ import ReferenceSection from "~/resources/components/reference-section";
 import ReferenceTable from "~/resources/components/reference-table";
 import DocsLayout from "~/resources/layouts/docs";
 import DocumentLayout from "~/resources/layouts/document";
-import routes from "~/routes/web";
 
 /**
  * Renders the theming page.
  *
  * @param ctx - The request being answered.
- * @param tree - The `@sdxc/ui` tree, so the shell around the page still navigates.
+ * @param tree - The `@sdxc/ui` site's tree, so the shell around the page still navigates.
  * @returns The rendered page, with the cache policy every generated page carries.
  */
 export default async function themingPage(ctx: AppContext, tree: NavTree) {
 	let theme = await readTheme();
-	let markdownHref = routes.markdown.component.href({ component: THEMING_SLUG });
+	let markdownHref = pkgMarkdownHref.item("ui", "guides", THEMING_SLUG);
 
 	let anchors: Anchor[] = [
 		{ id: "roles", text: "Semantic roles", level: 2 },
@@ -54,7 +54,7 @@ export default async function themingPage(ctx: AppContext, tree: NavTree) {
 		{ id: "dark", text: "Dark", level: 2 },
 	];
 
-	let activePath = routes.api.component.href({ component: THEMING_SLUG });
+	let activePath = pkgHref.item("ui", "guides", THEMING_SLUG);
 	let canonical = seo.canonical(ctx.url);
 
 	let response = ctx.render(
@@ -72,8 +72,8 @@ export default async function themingPage(ctx: AppContext, tree: NavTree) {
 				}),
 				trailSchema(
 					[
-						{ name: "API", url: routes.api.index.href() },
-						{ name: "@sdxc/ui", url: routes.api.show.href({ name: "ui" }) },
+						{ name: "Packages", url: pkgHref.index() },
+						{ name: "@sdxc/ui", url: pkgHref.site("ui") },
 					],
 					{ name: THEMING_TITLE, url: canonical },
 				),
@@ -91,9 +91,10 @@ export default async function themingPage(ctx: AppContext, tree: NavTree) {
 					<header mix={[vstack({ gap: 4, align: "stretch" })]}>
 						<DocsPageHeader>
 							<DocsPageHeader.Crumbs>
-								<DocsPageHeader.Crumb href={routes.api.index.href()}>API</DocsPageHeader.Crumb>
-								<DocsPageHeader.Crumb href={routes.api.show.href({ name: "ui" })}>
-									@sdxc/ui
+								<DocsPageHeader.Crumb href={pkgHref.index()}>Packages</DocsPageHeader.Crumb>
+								<DocsPageHeader.Crumb href={pkgHref.site("ui")}>@sdxc/ui</DocsPageHeader.Crumb>
+								<DocsPageHeader.Crumb href={pkgHref.list("ui", "guides")}>
+									Guides
 								</DocsPageHeader.Crumb>
 								<DocsPageHeader.Crumb current>{THEMING_TITLE}</DocsPageHeader.Crumb>
 							</DocsPageHeader.Crumbs>

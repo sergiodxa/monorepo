@@ -18,10 +18,10 @@ PagerDuty service for whoever is on call, or a webhook of their own. The app wri
 alert once, and a background job delivers it to every channel, retrying the failures that a
 later attempt can clear.
 
-[`@sdxc/messaging`](/api/messaging) holds the portable message and one provider per platform,
+[`@sdxc/messaging`](/pkg/messaging) holds the portable message and one provider per platform,
 each rendering the message in that platform's native format (Block Kit, a Discord embed,
-Telegram HTML, a PagerDuty event) and sending it with one `fetch`. [`@sdxc/jobs`](/api/jobs)
-runs the delivery and [`@sdxc/backoff`](/api/backoff) spaces out its retries.
+Telegram HTML, a PagerDuty event) and sending it with one `fetch`. [`@sdxc/jobs`](/pkg/jobs)
+runs the delivery and [`@sdxc/backoff`](/pkg/backoff) spaces out its retries.
 
 ```bash
 npm add @sdxc/backoff @sdxc/database-middleware @sdxc/jobs @sdxc/messaging @sdxc/result remix
@@ -141,7 +141,7 @@ export function destinationFor(config: ChannelConfig): Destination {
 `SlackWebhook` posts to a pasted incoming-webhook URL, while `SlackBot` posts as your app's
 bot and can edit what it sent. Shared credentials such as a bot token are a string or a
 function read on every send, so a rotated Worker secret applies from the next message on.
-The [`@sdxc/messaging` reference](/api/messaging) lists the other providers (Teams, Google Chat, ntfy,
+The [`@sdxc/messaging` reference](/pkg/messaging) lists the other providers (Teams, Google Chat, ntfy,
 Pushover and more).
 
 ## Check a pasted URL before saving it
@@ -427,4 +427,4 @@ it, and `failNext` queues in order, so a test scripts a whole sequence.
   `ctx.retry`, `ctx.exit` and the consumer's `maxRetries`.
 - [Receive and send webhooks](/docs/identity-and-security/webhooks) — the receiving side of a
   signed delivery, with replay protection.
-- [`@sdxc/messaging`](/api/messaging) — every provider's options and error codes.
+- [`@sdxc/messaging`](/pkg/messaging) — every provider's options and error codes.

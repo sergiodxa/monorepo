@@ -17,7 +17,7 @@ and it forgives the trailing comma left behind when a line is deleted. That is J
 format of `tsconfig.json`, editor settings and many tools' own files: JSON plus `//` and
 `/* */` comments and trailing commas in objects and arrays.
 
-This guide reads a `deploy.jsonc` for a deploy tool with [`@sdxc/jsonc`](/api/jsonc), which
+This guide reads a `deploy.jsonc` for a deploy tool with [`@sdxc/jsonc`](/pkg/jsonc), which
 parses JSONC into exactly what `JSON.parse` would produce and answers a mistake with its line
 and column, in a `Result`.
 
@@ -208,4 +208,4 @@ conventions every package command line shares.
   configuration is handed to.
 - [Standard Schema validation](/docs/conventions/standard-schema-validation) — the schemas
   that check the parsed value.
-- [`@sdxc/jsonc`](/api/jsonc) — every field of the parse error.
+- [`@sdxc/jsonc`](/pkg/jsonc) — every field of the parse error.

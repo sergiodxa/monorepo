@@ -1,5 +1,5 @@
 /**
- * `GET /api/u/:utility` — one utility's reference. The quick-reference table is the
+ * `GET /pkg/u/utilities/:utility` — one utility's reference. The quick-reference table is the
  * paired `@example` tags, each live example is a frame drawn from its own module with the
  * code cut from that module's source, and the theme section is the scales the utility
  *
@@ -15,17 +15,18 @@ import { font, nowrap, text, weight } from "@sdxc/u/typography";
 import { CodeBlock } from "@sdxc/ui";
 import { DocsPageHeader } from "@sdxc/ui/docs";
 import { Frame } from "remix/component";
-import * as s from "remix/data-schema";
-import { createAction } from "remix/router";
 
+import type { AppContext } from "~/app/initializers/router";
 import type { Anchor } from "~/app/services/article";
+import type { PackageSite } from "~/app/services/package-sites";
 
 import { withBundleCache } from "~/app/http/caching";
 import notFound from "~/app/http/controllers/docs-not-found";
 import { pageSchema, seo, trailSchema } from "~/app/initializers/seo";
 import { adsDayTag } from "~/app/services/ads";
 import { CATALOGUE_SOURCE_BASE } from "~/app/services/catalogue-pages";
-import { buildUtilitiesNav } from "~/app/services/navigation";
+import { buildPackageSiteNav } from "~/app/services/navigation";
+import { pkgHref, pkgMarkdownHref } from "~/app/services/package-sites";
 import { findUtility, readUtility } from "~/app/services/utilities";
 import {
 	atWidth,
@@ -48,15 +49,20 @@ import DocsLayout from "~/resources/layouts/docs";
 import DocumentLayout from "~/resources/layouts/document";
 import routes from "~/routes/web";
 
-export default createAction(routes.api.utility, async (ctx) => {
-	let { utility } = s.parse(s.object({ utility: s.string() }), ctx.params);
-	let tree = await buildUtilitiesNav();
+/**
+ * Renders one utility's page inside the `@sdxc/u` site.
+ *
+ * @param site - The `@sdxc/u` site, whose sidebar the page draws.
+ * @param utility - The utility's exported name, as the URL carries it.
+ */
+export default async function utilityPage(ctx: AppContext, site: PackageSite, utility: string) {
+	let tree = await buildPackageSiteNav(site);
 
 	let reference = await readUtility(utility);
 	let entry = await findUtility(utility);
 	if (reference === null || entry === null) return notFound(ctx, tree);
 
-	let markdownHref = routes.markdown.utility.href({ utility });
+	let markdownHref = pkgMarkdownHref.item("u", "utilities", utility);
 
 	let table = reference.examples.filter((example) => example.output !== null);
 	let snippets = reference.examples.filter((example) => example.output === null);
@@ -79,7 +85,7 @@ export default createAction(routes.api.utility, async (ctx) => {
 		...scales.map((scale) => ({ id: scale.id, text: scale.title, level: 3 })),
 	].filter((anchor): anchor is Anchor => anchor !== null);
 
-	let activePath = routes.api.utility.href({ utility });
+	let activePath = pkgHref.item("u", "utilities", utility);
 	let canonical = seo.canonical(ctx.url);
 
 	let response = ctx.render(
@@ -97,8 +103,8 @@ export default createAction(routes.api.utility, async (ctx) => {
 				}),
 				trailSchema(
 					[
-						{ name: "API", url: routes.api.index.href() },
-						{ name: "@sdxc/u", url: routes.api.show.href({ name: "u" }) },
+						{ name: "Packages", url: pkgHref.index() },
+						{ name: "@sdxc/u", url: pkgHref.site("u") },
 					],
 					{ name: reference.property, url: canonical },
 				),
@@ -116,9 +122,10 @@ export default createAction(routes.api.utility, async (ctx) => {
 					<header mix={[vstack({ gap: 4, align: "stretch" })]}>
 						<DocsPageHeader>
 							<DocsPageHeader.Crumbs>
-								<DocsPageHeader.Crumb href={routes.api.index.href()}>API</DocsPageHeader.Crumb>
-								<DocsPageHeader.Crumb href={routes.api.show.href({ name: "u" })}>
-									@sdxc/u
+								<DocsPageHeader.Crumb href={pkgHref.index()}>Packages</DocsPageHeader.Crumb>
+								<DocsPageHeader.Crumb href={pkgHref.site("u")}>@sdxc/u</DocsPageHeader.Crumb>
+								<DocsPageHeader.Crumb href={pkgHref.list("u", "utilities")}>
+									Utilities
 								</DocsPageHeader.Crumb>
 								<DocsPageHeader.Crumb current>{reference.property}</DocsPageHeader.Crumb>
 							</DocsPageHeader.Crumbs>
@@ -273,4 +280,4 @@ export default createAction(routes.api.utility, async (ctx) => {
 	);
 
 	return await withBundleCache(ctx.request, response, adsDayTag());
-});
+}

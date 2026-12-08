@@ -12,16 +12,23 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, test } from "vitest";
 
-/** The folder every guide is read from. */
-const DOCS = fileURLToPath(new URL("../../resources/docs/", import.meta.url));
+/** The folders guides are read from: the cross-package guides, then every package site's. */
+const GUIDE_FOLDERS = ["docs", "pkg"].map((folder) =>
+	fileURLToPath(new URL(`../../resources/${folder}/`, import.meta.url)),
+);
 
 /** Packages a guide installs as dev dependencies, on a line of their own. */
 const DEV_PACKAGES = new Set(["@sdxc/cloudflare-mocks", "@sdxc/jsdoc", "@sdxc/spec"]);
 
-/** Every guide as its path under `resources/docs` and its source. */
-const GUIDES = readdirSync(DOCS, { recursive: true, encoding: "utf8" })
-	.filter((path) => path.endsWith(".md"))
-	.map((path) => ({ path, source: readFileSync(`${DOCS}${path}`, "utf8") }));
+/** Every guide as its path under `resources` and its source. */
+const GUIDES = GUIDE_FOLDERS.flatMap((folder) =>
+	readdirSync(folder, { recursive: true, encoding: "utf8" })
+		.filter((path) => path.endsWith(".md"))
+		.map((path) => ({
+			path: `${folder.split("/resources/")[1]}${path}`,
+			source: readFileSync(`${folder}${path}`, "utf8"),
+		})),
+);
 
 /** One fenced code block of a guide, with the language its fence names. */
 interface Fence {

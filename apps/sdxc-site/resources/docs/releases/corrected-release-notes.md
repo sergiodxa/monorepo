@@ -73,5 +73,5 @@ you read the original:
 
 - [Breaking changes](/docs/releases/breaking-changes) — how a migration note is laid out, and how
   to apply one.
-- [Upgrade](/docs/sdxc/upgrade) — the prompt that carries each note's current text to your agent.
+- [Upgrade](/pkg/kit/guides/upgrade) — the prompt that carries each note's current text to your agent.
 - [Versioning](/docs/releases/versioning) — how a release decides which packages republish.

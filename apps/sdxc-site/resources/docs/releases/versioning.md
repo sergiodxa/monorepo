@@ -43,14 +43,14 @@ Each day's release is published as one set of notes, grouped by package, and the
 [Changelog](/docs/releases/changelog) shows every release. On the GitHub Release, an entry is the
 sentence that says what changed for you, linked to the commit that holds the full note — how to
 use it, whether you need to act, or, for a breaking change marked **Breaking:**, every migration
-step. [`sdxc upgrade`](/docs/sdxc/upgrade) reads those full notes when it moves your pins and
+step. [`sdxc upgrade`](/pkg/kit/guides/upgrade) reads those full notes when it moves your pins and
 hands them to an AI agent.
 
 ## Where to go next
 
 - [Install and pin](/docs/getting-started/install-and-pin) — keep every `@sdxc` package in a
   project at one release.
-- [Upgrade](/docs/sdxc/upgrade) — move your pins to a newer date with a prompt that lists what
+- [Upgrade](/pkg/kit/guides/upgrade) — move your pins to a newer date with a prompt that lists what
   changed.
 - [Breaking changes](/docs/releases/breaking-changes) — find and apply every migration between
   the release you pin and the one you take.

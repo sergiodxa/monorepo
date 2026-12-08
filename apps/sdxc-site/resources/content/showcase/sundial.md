@@ -50,11 +50,11 @@ Calendars are mostly about time zones and repeats, and that is where this build 
 
 A calendar has to get several hard things right at once. It has to lay out overlapping events so they can all be read. It has to let people create and move events by dragging, while staying usable from a keyboard. It has to show an event's time on the viewer's clock and on the clock it was planned in. It has to expand repeating events correctly across daylight saving changes, and let one occurrence move without dragging the series with it. And it has to exchange calendars with other software, which in practice means iCalendar.
 
-Sundial takes on all of these. The views come from `@sdxc/ui/schedule`: [TimeGrid](/api/ui/time-grid), [MonthView](/api/ui/month-view), [YearView](/api/ui/year-view), [Agenda](/api/ui/agenda), [DayStrip](/api/ui/day-strip) and [FreeBusy](/api/ui/free-busy). The data model and the exchange formats come from [@sdxc/jscalendar](/api/jscalendar), [@sdxc/icalendar](/api/icalendar), [@sdxc/dates](/api/dates) and [@sdxc/natural-dates](/api/natural-dates). The visitor's own events and edits live in their cookies, with Undo on each toast and a reset in the account menu.
+Sundial takes on all of these. The views come from `@sdxc/ui/schedule`: [TimeGrid](/pkg/ui/components/time-grid), [MonthView](/pkg/ui/components/month-view), [YearView](/pkg/ui/components/year-view), [Agenda](/pkg/ui/components/agenda), [DayStrip](/pkg/ui/components/day-strip) and [FreeBusy](/pkg/ui/components/free-busy). The data model and the exchange formats come from [@sdxc/jscalendar](/pkg/jscalendar), [@sdxc/icalendar](/pkg/icalendar), [@sdxc/dates](/pkg/dates) and [@sdxc/natural-dates](/pkg/natural-dates). The visitor's own events and edits live in their cookies, with Undo on each toast and a reset in the account menu.
 
 ## A week you can read and drag
 
-The week opens scrolled to the working day, with the marigold now line moving down the grid as time passes. Overlapping meetings sit side by side in the [TimeGrid](/api/ui/time-grid). All-day and multi-day events, such as an out-of-office or a planning week, share a lane across the top. The sidebar sets a primary time zone and a second one, and the second zone gets its own column of hours beside the first.
+The week opens scrolled to the working day, with the marigold now line moving down the grid as time passes. Overlapping meetings sit side by side in the [TimeGrid](/pkg/ui/components/time-grid). All-day and multi-day events, such as an out-of-office or a planning week, share a lane across the top. The sidebar sets a primary time zone and a second one, and the second zone gets its own column of hours beside the first.
 
 Drag across empty time to create an event, drag an event to move it, or drag its bottom edge to resize it. Alt and the arrow keys do the same for the focused event. Each of these gestures posts a form, so the server decides the result and the page shows exactly what is stored. On a touch screen, a quick swipe across the hours moves the week, three-day and day grids to the previous or next range. The arrows in the top bar do the same.
 
@@ -62,13 +62,13 @@ Clicking an event opens its card in a native popover: a button with `popovertarg
 
 ![The popover for a design sync with London, showing its time on the viewer's clock and on London's, how it repeats, and its guests](/showcase/sundial/popover.webp "A London meeting shows on your clock and on London's, so a DST gap is visible at a glance.")
 
-Edit opens a [RouteDialog](/api/ui/route-dialog) whose address opens it too, as in `?new=1`, or `?date=2026-11-18&start=600&end=660` for a new event prefilled from a drag. It covers title, date and times, repeat, zone, calendar, colour, guests, location and notes, using the [DateField](/api/ui/date-field), [TimeField](/api/ui/time-field), [TextField](/api/ui/text-field), [Select](/api/ui/select) and [TextArea](/api/ui/textarea) components. The dialog does everything a drag does, without script, and it reloads and links like any page.
+Edit opens a [RouteDialog](/pkg/ui/components/route-dialog) whose address opens it too, as in `?new=1`, or `?date=2026-11-18&start=600&end=660` for a new event prefilled from a drag. It covers title, date and times, repeat, zone, calendar, colour, guests, location and notes, using the [DateField](/pkg/ui/components/date-field), [TimeField](/pkg/ui/components/time-field), [TextField](/pkg/ui/components/text-field), [Select](/pkg/ui/components/select) and [TextArea](/pkg/ui/components/textarea) components. The dialog does everything a drag does, without script, and it reloads and links like any page.
 
 ![The new-event dialog with fields for title, start and end, time zone, repeat, calendar, colour, guests, location and notes](/showcase/sundial/dialog.webp "The edit dialog is an address, so it reloads, links and works without script.")
 
 ## Repeats that keep their own clock
 
-Sundial stores every event as a JSCalendar Event from [@sdxc/jscalendar](/api/jscalendar). Guests are Participants and the organizer is their owner. Repeats are recurrence rules in the event's own time zone. To draw a view, `time.ts` expands each event over the visible window with `occurrences()`:
+Sundial stores every event as a JSCalendar Event from [@sdxc/jscalendar](/pkg/jscalendar). Guests are Participants and the organizer is their owner. Repeats are recurrence rules in the event's own time zone. To draw a view, `time.ts` expands each event over the visible window with `occurrences()`:
 
 ```ts
 let expanded = occurrences(event, window);
@@ -84,23 +84,23 @@ for (let occurrence of expanded.data) {
 }
 ```
 
-Because each occurrence is computed in the event's own zone, a London 3 PM sync lands at 10 AM on a New York clock most weeks and at 11 AM in the weeks when only one city has changed its clocks. [@sdxc/dates](/api/dates) converts each instant to the viewer's zone for the grid. Moving or deleting a single occurrence writes a recurrence override for that occurrence, so the rest of the series stays where it was. An event whose rules the dialog cannot express keeps them as written, under "Custom rule (kept)".
+Because each occurrence is computed in the event's own zone, a London 3 PM sync lands at 10 AM on a New York clock most weeks and at 11 AM in the weeks when only one city has changed its clocks. [@sdxc/dates](/pkg/dates) converts each instant to the viewer's zone for the grid. Moving or deleting a single occurrence writes a recurrence override for that occurrence, so the rest of the series stays where it was. An event whose rules the dialog cannot express keeps them as written, under "Custom rule (kept)".
 
 The visitor's changes to the seed calendar are kept as PatchObjects, and the visitor's own events as whole Events. Each one is validated with `parse()` when it is read back from the cookie, so a tampered cookie can only lose edits, never inject a malformed event.
 
 ## Finding a time across five zones
 
-The find screen compares invented teammates over one day in a [FreeBusy](/api/ui/free-busy) view. Each person's working hours are read in their own zone and shaded outside them, their busy blocks come from their calendars, and the view offers the times everyone can make. Who to include and how long the meeting runs are query parameters, so `find?with=mara,tomas,jonah&length=30&d=2026-11-18` is a link someone can send. When nobody's working day overlaps, as with teammates in Bengaluru and Tokyo on a weekend, the view says no time works and suggests a shorter meeting, fewer people or the next day.
+The find screen compares invented teammates over one day in a [FreeBusy](/pkg/ui/components/free-busy) view. Each person's working hours are read in their own zone and shaded outside them, their busy blocks come from their calendars, and the view offers the times everyone can make. Who to include and how long the meeting runs are query parameters, so `find?with=mara,tomas,jonah&length=30&d=2026-11-18` is a link someone can send. When nobody's working day overlaps, as with teammates in Bengaluru and Tokyo on a weekend, the view says no time works and suggests a shorter meeting, fewer people or the next day.
 
 ![The find-a-time view for teammates in New York, London, Mexico City and Los Angeles, busy blocks and hatched hours outside each working day, with the one shared slot at 12 PM highlighted](/showcase/sundial/free-busy.webp "Each teammate's working day is read in their own zone, and the shared free times stand out.")
 
-The other views borrow ideas from desktop and phone calendars. The [MonthView](/api/ui/month-view) scrolls on into the next two months under sticky month names. Picking a day selects it in place and lists its events in an [Agenda](/api/ui/agenda) beside the grid, or under it on a phone. The [YearView](/api/ui/year-view), on `y`, shows twelve months with each day dotted by how busy it is, and every day opens its own day view.
+The other views borrow ideas from desktop and phone calendars. The [MonthView](/pkg/ui/components/month-view) scrolls on into the next two months under sticky month names. Picking a day selects it in place and lists its events in an [Agenda](/pkg/ui/components/agenda) beside the grid, or under it on a phone. The [YearView](/pkg/ui/components/year-view), on `y`, shows twelve months with each day dotted by how busy it is, and every day opens its own day view.
 
 ![The year view, twelve small months with each day dotted by how busy it is](/showcase/sundial/year.webp "The year view dots each day by how busy it is, and every day links to its day view.")
 
 ## One line becomes an event
 
-The sidebar's quick add box takes a line such as "Design review with Mara every other Tuesday at 3pm". When the visitor presses Enter, the server runs `find()` from [@sdxc/natural-dates](/api/natural-dates) over the line, which picks out the day, time, length and repeat. `strip()` removes those phrases, and what remains becomes the title. "with Mara" invites the teammates it names. Anything the line leaves out takes the usual defaults: today, the next hour, an hour long. A span of days without a time becomes an all-day event.
+The sidebar's quick add box takes a line such as "Design review with Mara every other Tuesday at 3pm". When the visitor presses Enter, the server runs `find()` from [@sdxc/natural-dates](/pkg/natural-dates) over the line, which picks out the day, time, length and repeat. `strip()` removes those phrases, and what remains becomes the title. "with Mara" invites the teammates it names. Anything the line leaves out takes the usual defaults: today, the next hour, an hour long. A span of days without a time becomes an all-day event.
 
 ![The quick add box in the sidebar, a single text field for typing an event in plain English](/showcase/sundial/quick-add.webp "Quick add is one field: the server reads the line, and the title is whatever the dates leave.")
 
@@ -108,15 +108,15 @@ With script, an island reads the line back under the box as it is typed, for exa
 
 ## Calendars as files
 
-Import and export, in the sidebar, lists every calendar three ways: as an iCalendar feed to subscribe to over `webcal://`, as an `.ics` download, and as JSCalendar JSON, all served by [@sdxc/icalendar](/api/icalendar) from the calendar's JSCalendar Group. Each event's popover offers its own `.ics` too.
+Import and export, in the sidebar, lists every calendar three ways: as an iCalendar feed to subscribe to over `webcal://`, as an `.ics` download, and as JSCalendar JSON, all served by [@sdxc/icalendar](/pkg/icalendar) from the calendar's JSCalendar Group. Each event's popover offers its own `.ics` too.
 
-An `.ics` or JSCalendar file dropped on the import page's [DropZone](/api/ui/drop-zone) lands in a new Travel calendar, and Sundial opens on the week of its first event. Importing the same events again updates them instead of adding them twice. A JSCalendar Group can also be posted to the import address as a form field, which is how another demo hands a trip to Sundial.
+An `.ics` or JSCalendar file dropped on the import page's [DropZone](/pkg/ui/components/drop-zone) lands in a new Travel calendar, and Sundial opens on the week of its first event. Importing the same events again updates them instead of adding them twice. A JSCalendar Group can also be posted to the import address as a form field, which is how another demo hands a trip to Sundial.
 
 ![The import page's drop zone for an iCalendar or JSCalendar file](/showcase/sundial/import.webp "Dropping a calendar file on the zone imports it, and importing it again updates it.")
 
 New events with guests send an iTIP REQUEST. Each invented teammate's iTIP REPLY is read back onto the event: declined when they are busy, tentative outside their working day (read in their own zone), and accepted otherwise. Once the visitor answers an invitation, its popover also offers their own iTIP REPLY.
 
-On a phone, the week becomes three days under a scrolling [DayStrip](/api/ui/day-strip) of dates.
+On a phone, the week becomes three days under a scrolling [DayStrip](/pkg/ui/components/day-strip) of dates.
 
 ![Sundial on a phone, three days of events under a scrolling strip of dates](/showcase/sundial/phone.webp "A phone shows three days under a strip of dates you can scroll.")
 

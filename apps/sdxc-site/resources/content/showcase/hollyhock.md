@@ -38,7 +38,7 @@ shots:
     alt: The Hollyhock hero on a phone, the status badge, headline and order button above the drawn shop front.
 ---
 
-Hollyhock Bakery is an invented neighbourhood bakery on Alder Street, and this is its one-page site: today's bake, the menu and prices, opening hours, pickup orders, directions, step-free access and parking. The bakery does not exist. The page is written for a non-technical reader in a warm, homely register and built from [@sdxc/ui](/api/ui) landing patterns, [@sdxc/u](/api/u) and [@sdxc/icons](/api/icons).
+Hollyhock Bakery is an invented neighbourhood bakery on Alder Street, and this is its one-page site: today's bake, the menu and prices, opening hours, pickup orders, directions, step-free access and parking. The bakery does not exist. The page is written for a non-technical reader in a warm, homely register and built from [@sdxc/ui](/pkg/ui) landing patterns, [@sdxc/u](/pkg/u) and [@sdxc/icons](/pkg/icons/gallery).
 
 It is the demo to read for a page whose content depends on the time. The sign above the headline, the chalkboard of batches, the week of hours and the days the pickup form offers are all computed on the server from the bakery's clock, and the order form works with no script at all. The art direction is terracotta and butter, a shop-sign serif, gingham and scallops drawn in CSS, and every picture (the shop front, the bakes, the street map) an SVG drawn in code.
 
@@ -77,13 +77,13 @@ The status, the board and the table are rendered on the server. There is no clie
 
 ## A menu set like a price board
 
-The menu is a [PriceList](/api/ui/price-list): four groups (bread, pastry, pies and cakes, drinks), each with a line on when it is served, items with dotted leaders running to their prices, a sentence under each item, and small marks for vegan and gluten-free bakes. The groups sit two to a row on a wide screen and stack on a phone.
+The menu is a [PriceList](/pkg/ui/components/price-list): four groups (bread, pastry, pies and cakes, drinks), each with a line on when it is served, items with dotted leaders running to their prices, a sentence under each item, and small marks for vegan and gluten-free bakes. The groups sit two to a row on a wide screen and stack on a phone.
 
 ![The Bread group of the menu, five loaves with dotted leaders to their prices and vegan and gluten-free marks](/showcase/hollyhock/menu.webp "A price-list group with its serving note, leaders to each price and dietary marks.")
 
 ## Ordering for pickup with no script
 
-The order band is a plain form. A visitor sets quantities for the bakes that can be ordered ahead, picks a day from a [Select](/api/ui/select), picks morning, midday or afternoon from a [RadioGroup](/api/ui/radio-group) of cards, and leaves a name and a phone number in [TextField](/api/ui/text-field)s. The phone field says why it is asked for: only to text if something sells out.
+The order band is a plain form. A visitor sets quantities for the bakes that can be ordered ahead, picks a day from a [Select](/pkg/ui/components/select), picks morning, midday or afternoon from a [RadioGroup](/pkg/ui/components/radio-group) of cards, and leaves a name and a phone number in [TextField](/pkg/ui/components/text-field)s. The phone field says why it is asked for: only to text if something sells out.
 
 ![The pickup form, quantities for five bakes, a pickup day select, morning, midday and afternoon radios, name and phone fields and a Send my order button](/showcase/hollyhock/order.webp "The pickup days come from the same hours as the sign, starting tomorrow and skipping closed days.")
 
@@ -95,7 +95,7 @@ The visit band answers the last question. A street map drawn in SVG shows Linden
 
 ![A drawn street map of Alder Street with Linden Park, the bakery pin, the car park, bus stop 4 and a dotted two-minute walk](/showcase/hollyhock/map.webp "The map is SVG drawn in code, marking the car park and the walk from the bus.")
 
-The page closes with notes from neighbours in a [TestimonialBand](/api/ui/testimonial-band), a carded FAQ in a [FaqBand](/api/ui/faq-band), and a terracotta panel whose one solid cream button is "Order for pickup", beside the phone number. On a phone, the [SiteHeader](/api/ui/site-header) keeps the order button and folds its sections into a sheet, and the hero puts the status and the order button above the drawn shop front.
+The page closes with notes from neighbours in a [TestimonialBand](/pkg/ui/components/testimonial-band), a carded FAQ in a [FaqBand](/pkg/ui/components/faq-band), and a terracotta panel whose one solid cream button is "Order for pickup", beside the phone number. On a phone, the [SiteHeader](/pkg/ui/components/site-header) keeps the order button and folds its sections into a sheet, and the hero puts the status and the order button above the drawn shop front.
 
 ![The Hollyhock hero on a phone, the status badge, headline and order button above the drawn shop front](/showcase/hollyhock/phone.webp "On a phone the status and the order button come before the picture.")
 

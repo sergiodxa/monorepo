@@ -33,5 +33,5 @@ or read what covers the rest of the repository in its
   have in common.
 - [Install and pin](/docs/getting-started/install-and-pin) — add a package to your app and keep
   it on one release date.
-- [`@sdxc/result`](/api/result) — the `Result` type the fallible packages answer with, and a
+- [`@sdxc/result`](/pkg/result) — the `Result` type the fallible packages answer with, and a
   first package to read.

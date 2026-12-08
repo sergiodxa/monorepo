@@ -17,10 +17,10 @@ bounces, and after the redemption period anyone can register the name. Every reg
 publishes the date, with the domain's status and registrar, over RDAP: JSON over HTTPS, one
 server per registry, found through a bootstrap file IANA maintains.
 
-This guide turns that data into an expiry monitor. [`@sdxc/rdap`](/api/rdap) finds the registry
-and looks the domain up, [`@sdxc/cache`](/api/cache) keeps the bootstrap file between requests,
-[`@sdxc/jobs`](/api/jobs) runs the lookups on a cron trigger, and
-[`@sdxc/backoff`](/api/backoff) spaces out the retries when a registry has a bad hour.
+This guide turns that data into an expiry monitor. [`@sdxc/rdap`](/pkg/rdap) finds the registry
+and looks the domain up, [`@sdxc/cache`](/pkg/cache) keeps the bootstrap file between requests,
+[`@sdxc/jobs`](/pkg/jobs) runs the lookups on a cron trigger, and
+[`@sdxc/backoff`](/pkg/backoff) spaces out the retries when a registry has a bad hour.
 
 ```bash
 npm add @sdxc/backoff @sdxc/cache @sdxc/jobs @sdxc/rdap @sdxc/result remix
@@ -345,4 +345,4 @@ expiry. [Use a package from the terminal](/docs/operations-and-testing/package-c
   `createBackoff` builds.
 - [Send alerts to chat and paging services](/docs/data-and-background-work/messaging) — where an
   expiry alert goes out.
-- [`@sdxc/rdap`](/api/rdap) — every option, field and error code.
+- [`@sdxc/rdap`](/pkg/rdap) — every option, field and error code.

@@ -16,7 +16,7 @@ This guide writes a client for the books API from
 [Build a JSON API with problem details](/docs/http-apis/json-apis): every method returns a
 `Result`, every success body is validated before a caller sees it, and every failure carries
 the parsed problem document, typed by the server's own catalog.
-[`@sdxc/api-client`](/api/api-client) is the base class: one origin, one method per verb, and
+[`@sdxc/api-client`](/pkg/api-client) is the base class: one origin, one method per verb, and
 a hook every request passes through.
 
 ```bash

@@ -18,11 +18,11 @@ the whole site says nothing about the page. This guide draws a card for every bl
 post's own title and description, inside the Worker that serves the post, so the card always
 matches the page.
 
-[`@sdxc/raster`](/api/raster) is the canvas, [`@sdxc/font`](/api/font) reads the TrueType fonts
-the text is set in, and [`@sdxc/png`](/api/png) encodes the result, all in plain TypeScript with
-no WebAssembly. [`@sdxc/file-storage-r2`](/api/file-storage-r2) keeps every card drawn in an R2
-bucket, [`@sdxc/crypto`](/api/crypto) names each card by a hash of its text, and
-[`@sdxc/seo`](/api/seo) writes the tags that advertise it.
+[`@sdxc/raster`](/pkg/raster) is the canvas, [`@sdxc/font`](/pkg/font) reads the TrueType fonts
+the text is set in, and [`@sdxc/png`](/pkg/png) encodes the result, all in plain TypeScript with
+no WebAssembly. [`@sdxc/file-storage-r2`](/pkg/file-storage-r2) keeps every card drawn in an R2
+bucket, [`@sdxc/crypto`](/pkg/crypto) names each card by a hash of its text, and
+[`@sdxc/seo`](/pkg/seo) writes the tags that advertise it.
 
 ```bash
 npm add @sdxc/crypto @sdxc/file-storage-r2 @sdxc/font @sdxc/http @sdxc/png \
@@ -436,4 +436,4 @@ test("names a card by its text", async () => {
   of the head tags and the `seo` instance used here.
 - [Draw charts as PNG images](/docs/content-and-feeds/png-charts) — the same canvas for
   data, where SVG cannot go.
-- [`@sdxc/raster`](/api/raster) — every drawing call and text option.
+- [`@sdxc/raster`](/pkg/raster) — every drawing call and text option.

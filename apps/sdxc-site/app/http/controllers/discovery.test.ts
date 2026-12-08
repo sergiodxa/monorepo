@@ -12,8 +12,8 @@ import { LATEST_PROTOCOL_VERSION, MetaKey } from "@sdxc/mcp/server";
 import { describe, expect, test } from "vitest";
 
 import { listCataloguePages } from "~/app/services/catalogue-pages";
-import { listGuides } from "~/app/services/docs";
-import { listPackages, readPackageReadme } from "~/app/services/packages";
+import { guideMarkdownHref, listEveryGuide } from "~/app/services/docs";
+import { listPackages } from "~/app/services/packages";
 import { fetchApp, ORIGIN } from "~/app/test/router";
 
 /**
@@ -66,31 +66,44 @@ describe("GET /docs/*slug.md", () => {
 	});
 });
 
-describe("GET /api/:name.md", () => {
-	test("serves the README, the same file npm and GitHub show", async () => {
-		let response = await fetchApp("/api/result.md");
+describe("GET /pkg/:name.md and /pkg/:name/api.md", () => {
+	test("serves the entry page: the package, its site's pages and its README's overview", async () => {
+		let response = await fetchApp("/pkg/result.md");
 		let body = await response.text();
 
 		expect(response.status).toBe(200);
 		expect(response.headers.get("content-type")).toContain("text/markdown");
-		expect(body).toBe(await readPackageReadme("result"));
+		expect(body.startsWith("# @sdxc/result\n\n> Result type for error handling\n")).toBe(true);
+		expect(body).toContain("(https://sdxc.dev/pkg/result/api.md)");
+		expect(body).toContain("## Usage");
+		expect(body).not.toContain("## `success<T>(data: T): Success<T>`");
+	});
+
+	test("serves the README's API section alone on the API twin", async () => {
+		let response = await fetchApp("/pkg/result/api.md");
+		let body = await response.text();
+
+		expect(response.status).toBe(200);
+		expect(body.startsWith("# @sdxc/result API\n")).toBe(true);
+		expect(body).toContain("## `success<T>(data: T): Success<T>`");
+		expect(body).not.toContain("## Usage");
 	});
 
 	test("every published package has one", async () => {
 		for (let entry of listPackages()) {
-			let response = await fetchApp(`/api/${entry.directory}.md`);
+			let response = await fetchApp(`/pkg/${entry.directory}.md`);
 			expect(response.status, entry.directory).toBe(200);
 		}
 	});
 
 	test("answers 404 for a directory that publishes nothing", async () => {
-		expect((await fetchApp("/api/blog-engine.md")).status).toBe(404);
+		expect((await fetchApp("/pkg/blog-engine.md")).status).toBe(404);
 	});
 });
 
-describe("GET /api/u/:utility.md", () => {
+describe("GET /pkg/u/utilities/:utility.md", () => {
 	test("serves a utility titled by the property it sets, with every call beside its CSS", async () => {
-		let response = await fetchApp("/api/u/p.md");
+		let response = await fetchApp("/pkg/u/utilities/p.md");
 		let body = await response.text();
 
 		expect(response.status).toBe(200);
@@ -102,13 +115,13 @@ describe("GET /api/u/:utility.md", () => {
 	});
 
 	test("answers 404 for a name the catalogue does not publish", async () => {
-		expect((await fetchApp("/api/u/not-a-utility.md")).status).toBe(404);
+		expect((await fetchApp("/pkg/u/utilities/not-a-utility.md")).status).toBe(404);
 	});
 });
 
-describe("GET /api/ui/:component.md and /api/ui/:subpath/:slug.md", () => {
+describe("GET /pkg/ui/components/:component.md and /pkg/ui/:subpath/:slug.md", () => {
 	test("serves a component's reference as markdown", async () => {
-		let response = await fetchApp("/api/ui/badge.md");
+		let response = await fetchApp("/pkg/ui/components/badge.md");
 		let body = await response.text();
 
 		expect(response.status).toBe(200);
@@ -118,8 +131,8 @@ describe("GET /api/ui/:component.md and /api/ui/:subpath/:slug.md", () => {
 	});
 
 	test("serves the theme contract, and an export with what it is used with", async () => {
-		let theming = await (await fetchApp("/api/ui/theming.md")).text();
-		let copy = await (await fetchApp("/api/ui/mixins/copy-to-clipboard.md")).text();
+		let theming = await (await fetchApp("/pkg/ui/guides/theming.md")).text();
+		let copy = await (await fetchApp("/pkg/ui/mixins/copy-to-clipboard.md")).text();
 
 		expect(theming).toContain("--ui-brand-bg-solid");
 		expect(copy).toContain('from "@sdxc/ui/mixins"');
@@ -134,9 +147,9 @@ describe("GET /api/ui/:component.md and /api/ui/:subpath/:slug.md", () => {
 	});
 
 	test("answers 404 for a page the catalogue does not publish", async () => {
-		expect((await fetchApp("/api/ui/not-a-component.md")).status).toBe(404);
-		expect((await fetchApp("/api/ui/widgets/hotkey.md")).status).toBe(404);
-		expect((await fetchApp("/api/ui/mixins/not-a-mixin.md")).status).toBe(404);
+		expect((await fetchApp("/pkg/ui/components/not-a-component.md")).status).toBe(404);
+		expect((await fetchApp("/pkg/ui/widgets/hotkey.md")).status).toBe(404);
+		expect((await fetchApp("/pkg/ui/mixins/not-a-mixin.md")).status).toBe(404);
 	});
 });
 
@@ -148,26 +161,23 @@ describe("GET /llms.txt", () => {
 		expect(response.headers.get("content-type")).toContain("text/plain");
 
 		for (let entry of listPackages()) {
-			expect(body).toContain(`https://sdxc.dev/api/${entry.directory}.md`);
+			expect(body).toContain(`https://sdxc.dev/pkg/${entry.directory}.md`);
 		}
 
-		for (let section of await listGuides()) {
-			for (let guide of section.guides) {
-				expect(body).toContain(`https://sdxc.dev/docs/${guide.slug}.md`);
-			}
+		for (let guide of await listEveryGuide()) {
+			expect(body).toContain(`https://sdxc.dev${guideMarkdownHref(guide)}`);
 		}
 	});
 
-	test("links every catalogue page under its package and the band it is listed in", async () => {
+	test("links every catalogue page under its package's heading", async () => {
 		let body = await (await fetchApp("/llms.txt")).text();
 
 		for (let page of await listCataloguePages()) {
-			expect(body).toContain(`https://sdxc.dev${page.markdownHref}`);
+			let start = body.indexOf(`\n## ${page.package}\n`);
+			let end = body.indexOf("\n## ", start + 1);
+			expect(start, page.package).toBeGreaterThan(-1);
+			expect(body.slice(start, end)).toContain(`https://sdxc.dev${page.markdownHref}`);
 		}
-
-		expect(body).toContain("## @sdxc/ui — Components");
-		expect(body).toContain("## @sdxc/ui — Mixins");
-		expect(body).toContain("## @sdxc/u — layout");
 	});
 
 	test("closes on the author: blog, X and GitHub Sponsors", async () => {
@@ -205,10 +215,9 @@ describe("GET /search.json", () => {
 		};
 		let hrefs = new Set(body.documents.map((entry) => entry.href));
 
-		expect(hrefs).toContain("/api/u");
-		expect(hrefs).toContain("/api/ui");
+		expect(hrefs).toContain("/pkg/u");
+		expect(hrefs).toContain("/pkg/ui");
 		for (let page of await listCataloguePages()) expect(hrefs).toContain(page.href);
-		expect([...hrefs].some((href) => href.startsWith("/api/ui#"))).toBe(false);
 	});
 });
 
@@ -223,7 +232,7 @@ describe("GET /sitemap.xml", () => {
 		expect(body).not.toContain(ORIGIN);
 
 		for (let entry of listPackages()) {
-			expect(body).toContain(`https://sdxc.dev/api/${entry.directory}`);
+			expect(body).toContain(`https://sdxc.dev/pkg/${entry.directory}`);
 		}
 
 		for (let page of await listCataloguePages()) {
@@ -279,7 +288,7 @@ describe("POST /mcp", () => {
 		});
 
 		expect(body.result.isError).not.toBe(true);
-		expect(JSON.stringify(body.result)).toContain("https://sdxc.dev/api/markdown.md");
+		expect(JSON.stringify(body.result)).toContain("https://sdxc.dev/pkg/markdown.md");
 	});
 
 	test("get_package reads one in full, scope written or not", async () => {
@@ -307,13 +316,11 @@ describe("POST /mcp", () => {
 		let uris = new Set((body.result.resources as Array<{ uri: string }>).map((entry) => entry.uri));
 
 		for (let entry of listPackages()) {
-			expect(uris).toContain(`https://sdxc.dev/api/${entry.directory}.md`);
+			expect(uris).toContain(`https://sdxc.dev/pkg/${entry.directory}.md`);
 		}
 
-		for (let section of await listGuides()) {
-			for (let guide of section.guides) {
-				expect(uris).toContain(`https://sdxc.dev/docs/${guide.slug}.md`);
-			}
+		for (let guide of await listEveryGuide()) {
+			expect(uris).toContain(`https://sdxc.dev${guideMarkdownHref(guide)}`);
 		}
 	});
 
@@ -328,7 +335,11 @@ describe("POST /mcp", () => {
 	});
 
 	test("reading a catalogue resource gives the same text its URL serves", async () => {
-		for (let path of ["/api/u/p.md", "/api/ui/badge.md", "/api/ui/behaviors/toaster.md"]) {
+		for (let path of [
+			"/pkg/u/utilities/p.md",
+			"/pkg/ui/components/badge.md",
+			"/pkg/ui/behaviors/toaster.md",
+		]) {
 			let { body } = await callMcp("resources/read", { uri: `https://sdxc.dev${path}` });
 			let contents = body.result.contents as Array<{ text: string }>;
 
@@ -338,8 +349,8 @@ describe("POST /mcp", () => {
 
 	test("search_docs finds a mixin by name and a utility by the property it sets", async () => {
 		for (let [query, url] of [
-			["hotkey", "https://sdxc.dev/api/ui/mixins/hotkey"],
-			["padding", "https://sdxc.dev/api/u/p"],
+			["hotkey", "https://sdxc.dev/pkg/ui/mixins/hotkey"],
+			["padding", "https://sdxc.dev/pkg/u/utilities/p"],
 		] as const) {
 			let { body } = await callMcp("tools/call", { name: "search_docs", arguments: { query } });
 			expect(JSON.stringify(body.result), query).toContain(url);
@@ -348,12 +359,12 @@ describe("POST /mcp", () => {
 
 	test("reading a resource gives the same text its URL serves", async () => {
 		let { body } = await callMcp("resources/read", {
-			uri: "https://sdxc.dev/api/result.md",
+			uri: "https://sdxc.dev/pkg/result.md",
 		});
 
 		let contents = body.result.contents as Array<{ text: string }>;
 
-		expect(contents.at(0)?.text).toBe(await readPackageReadme("result"));
+		expect(contents.at(0)?.text).toBe(await (await fetchApp("/pkg/result.md")).text());
 	});
 });
 
@@ -370,9 +381,9 @@ describe("GET /mcp", () => {
 
 describe("SEO metadata", () => {
 	test("names one origin whichever host served the request", async () => {
-		let body = await (await fetchApp("/api/result")).text();
+		let body = await (await fetchApp("/pkg/result")).text();
 
-		expect(body).toContain('<link rel="canonical" href="https://sdxc.dev/api/result"');
+		expect(body).toContain('<link rel="canonical" href="https://sdxc.dev/pkg/result"');
 		expect(body).toContain('property="og:title"');
 		expect(body).toContain('property="og:site_name"');
 	});

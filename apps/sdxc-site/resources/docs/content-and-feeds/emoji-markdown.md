@@ -14,8 +14,8 @@ outcomes:
 
 Authors type emoji the way GitHub does: a colon name such as `:tada:`, or an ASCII
 emoticon such as `:)`. This guide expands those tokens while a post walks through
-[`@sdxc/markdown`](/api/markdown), using the visitor from
-[`@sdxc/emoji`](/api/emoji). Code fences and inline code stay literal, the way
+[`@sdxc/markdown`](/pkg/markdown), using the visitor from
+[`@sdxc/emoji`](/pkg/emoji). Code fences and inline code stay literal, the way
 typography leaves them alone.
 
 ```bash
@@ -124,11 +124,11 @@ test("expands emoji shortcodes in text", () => {
 
 ## Where to go next
 
-- [A markdown content pipeline](/docs/content-and-feeds/markdown-pipeline) — the
+- [A markdown content pipeline](/pkg/markdown/guides/pipeline) — the
   parse, walk and route this visitor plugs into.
 - [Add an emoji picker to a composer](/docs/building-remix-apps/emoji-picker) —
   colon-suggest and a browse picker for the fields that write the markdown.
 - [Ship custom workspace emoji](/docs/content-and-feeds/emoji-custom) — overlay
   image shortcodes on the built-in catalog.
-- [`@sdxc/emoji`](/api/emoji) — `replaceShortcodes`, `tokenize` and the catalog
+- [`@sdxc/emoji`](/pkg/emoji) — `replaceShortcodes`, `tokenize` and the catalog
   entries.

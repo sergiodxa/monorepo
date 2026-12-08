@@ -16,7 +16,7 @@ This guide puts a QR code on a meetup ticket: the attendee shows it at the door,
 phone scans it, and the check-in page opens. The same code appears inline on the ticket page and
 as an SVG file a printable badge links to.
 
-[`@sdxc/qr`](/api/qr) encodes text or bytes into a QR symbol and turns it into SVG path data.
+[`@sdxc/qr`](/pkg/qr) encodes text or bytes into a QR symbol and turns it into SVG path data.
 Its `./ui` entry draws that path as a `remix/component` element.
 
 ```bash
@@ -240,4 +240,4 @@ package command line shares.
   authenticator app scans to enroll.
 - [Build the interface with remix/component](/docs/building-remix-apps/interface-with-remix-ui)
   — the component model `QrCode` renders in.
-- [`@sdxc/qr`](/api/qr) — every option, and `isDark` for drawing modules yourself.
+- [`@sdxc/qr`](/pkg/qr) — every option, and `isDark` for drawing modules yourself.

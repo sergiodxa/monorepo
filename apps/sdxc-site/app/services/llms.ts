@@ -10,7 +10,8 @@
 import type { CataloguePage } from "~/app/services/catalogue-pages";
 
 import { listCataloguePages } from "~/app/services/catalogue-pages";
-import { listGuides } from "~/app/services/docs";
+import { guideMarkdownHref, listGuides, sectionGuides } from "~/app/services/docs";
+import { pkgMarkdownHref } from "~/app/services/package-sites";
 import { listPackageGroups, readPackageFacts } from "~/app/services/packages";
 import {
 	absoluteUrl,
@@ -43,45 +44,48 @@ export async function buildLlmsTxt(): Promise<string> {
 	);
 	lines.push("");
 
-	for (let section of await listGuides()) {
+	for (let section of await listGuides(null)) {
 		lines.push(`## ${section.title}`);
 		lines.push("");
 
-		for (let guide of section.guides) {
-			let href = absoluteUrl(routes.markdown.docs.href({ slug: guide.slug }));
+		for (let guide of sectionGuides(section)) {
+			let href = absoluteUrl(guideMarkdownHref(guide));
 			lines.push(`- [${guide.frontmatter.title}](${href}): ${guide.frontmatter.description}`);
 		}
 
 		lines.push("");
 	}
 
-	for (let group of listPackageGroups()) {
-		lines.push(`## Packages — ${group.title}`);
-		lines.push("");
-
-		for (let entry of group.packages) {
-			let href = absoluteUrl(routes.markdown.package.href({ name: entry.directory }));
-			lines.push(`- [${entry.name}](${href}): ${entry.description}`);
-		}
-
-		lines.push("");
-	}
-
-	let catalogueSections = new Map<string, CataloguePage[]>();
+	let cataloguePages = new Map<string, CataloguePage[]>();
 	for (let page of await listCataloguePages()) {
-		let heading = `${page.package} — ${page.section}`;
-		catalogueSections.set(heading, [...(catalogueSections.get(heading) ?? []), page]);
+		let name = page.package.slice("@sdxc/".length);
+		cataloguePages.set(name, [...(cataloguePages.get(name) ?? []), page]);
 	}
 
-	for (let [heading, pages] of catalogueSections) {
-		lines.push(`## ${heading}`);
-		lines.push("");
+	for (let group of listPackageGroups()) {
+		for (let entry of group.packages) {
+			lines.push(`## ${entry.name}`);
+			lines.push("");
+			lines.push(
+				`- [${entry.name}](${absoluteUrl(pkgMarkdownHref.site(entry.directory))}): ${entry.description} (${group.title})`,
+			);
+			lines.push(
+				`- [${entry.name} API](${absoluteUrl(pkgMarkdownHref.api(entry.directory))}): every export, by entry point.`,
+			);
 
-		for (let page of pages) {
-			lines.push(`- [${page.title}](${absoluteUrl(page.markdownHref)}): ${page.summary}`);
+			for (let section of await listGuides(entry.directory)) {
+				for (let guide of sectionGuides(section)) {
+					let href = absoluteUrl(guideMarkdownHref(guide));
+					lines.push(`- [${guide.frontmatter.title}](${href}): ${guide.frontmatter.description}`);
+				}
+			}
+
+			for (let page of cataloguePages.get(entry.directory) ?? []) {
+				lines.push(`- [${page.title}](${absoluteUrl(page.markdownHref)}): ${page.summary}`);
+			}
+
+			lines.push("");
 		}
-
-		lines.push("");
 	}
 
 	lines.push("## Machine-readable");

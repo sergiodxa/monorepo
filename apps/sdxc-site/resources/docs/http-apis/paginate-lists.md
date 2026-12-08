@@ -15,8 +15,8 @@ outcomes:
 [Build a JSON API with problem details](/docs/http-apis/json-apis) pages its book list by
 keyset in a single handler. This guide covers the rest: when to page by offset and when by
 keyset, validating the page parameters, advertising pages in `Link` headers, and rendering
-them as HTML. [`@sdxc/pagination`](/api/pagination) does the paging and writes the headers,
-and [`@sdxc/ui`](/api/ui) draws the pager.
+them as HTML. [`@sdxc/pagination`](/pkg/pagination) does the paging and writes the headers,
+and [`@sdxc/ui`](/pkg/ui) draws the pager.
 
 ```bash
 npm add @sdxc/http @sdxc/pagination @sdxc/problem @sdxc/result @sdxc/ui remix
@@ -300,5 +300,5 @@ test("links the next page and keeps the filter", () => {
 - [Build a JSON API with problem details](/docs/http-apis/json-apis): the problem catalog
   these handlers answer with, and a keyset API list.
 - [Write a typed API client](/docs/http-apis/api-clients): follow `rel="next"` from a client.
-- [`@sdxc/pagination`](/api/pagination): every option, `toJSON()` for an envelope, and the
+- [`@sdxc/pagination`](/pkg/pagination): every option, `toJSON()` for an envelope, and the
   cursor functions.

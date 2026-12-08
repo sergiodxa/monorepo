@@ -14,7 +14,7 @@ outcomes:
 
 `URLSearchParams` and `FormData` are flat: a name maps to strings. A list page's filters and
 a form with repeated rows are not flat, and the convention browsers and servers share for them
-is bracket syntax. [`@sdxc/bracket-params`](/api/bracket-params) reads those keys into nested
+is bracket syntax. [`@sdxc/bracket-params`](/pkg/bracket-params) reads those keys into nested
 objects and arrays, validates the result against your schema in the same call, and writes a
 value back as a query string or a form.
 

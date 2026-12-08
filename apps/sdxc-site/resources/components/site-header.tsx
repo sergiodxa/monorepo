@@ -23,6 +23,7 @@ import { SiteHeader as UiSiteHeader } from "@sdxc/ui/landing";
 import { isApplePlatform } from "@sdxc/user-agent/helpers";
 import { Frame } from "remix/component";
 
+import { pkgHref } from "~/app/services/package-sites";
 import { searchFrameSrc } from "~/resources/components/search-box";
 import { SearchKeyHints } from "~/resources/components/search-key-hints";
 import { SearchQuickLinks } from "~/resources/components/search-quick-links";
@@ -134,15 +135,15 @@ export default function SiteHeader(handle: Handle<SiteHeader.Props>) {
 function destinations(current: Destination | null) {
 	return [
 		{ label: "Docs", href: routes.docs.index.href(), current: current === "docs" },
-		{ label: "API", href: routes.api.index.href(), current: current === "api" },
+		{ label: "Packages", href: pkgHref.index(), current: current === "api" },
 		{
 			label: "Utilities",
-			href: routes.api.show.href({ name: "u" }),
+			href: pkgHref.site("u"),
 			current: current === "utilities",
 		},
 		{
 			label: "Components",
-			href: routes.api.show.href({ name: "ui" }),
+			href: pkgHref.site("ui"),
 			current: current === "components",
 		},
 		{ label: "Showcase", href: routes.showcase.index.href(), current: current === "showcase" },
@@ -239,21 +240,21 @@ function SiteSearch(handle: Handle<SiteHeader.Props>) {
 }
 
 /**
- * The destination a path belongs to. Each catalogue sits under `/api`, so the broader
+ * The destination a path belongs to. Each catalogue sits under `/pkg`, so the broader
  * destination yields to the narrower ones.
  */
 function currentDestination(path: string): Destination | null {
-	if (isWithin(path, routes.api.show.href({ name: "u" }))) return "utilities";
-	if (isWithin(path, routes.api.show.href({ name: "ui" }))) return "components";
+	if (isWithin(path, pkgHref.site("u"))) return "utilities";
+	if (isWithin(path, pkgHref.site("ui"))) return "components";
 	if (isWithin(path, routes.docs.index.href())) return "docs";
-	if (isWithin(path, routes.api.index.href())) return "api";
+	if (isWithin(path, pkgHref.index())) return "api";
 	if (isWithin(path, routes.showcase.index.href())) return "showcase";
 	return null;
 }
 
 /**
  * Whether a path is the destination or a page beneath it. A segment boundary is what
- * keeps `/api/ui` from counting as a page under `/api/u`.
+ * keeps `/pkg/ui` from counting as a page under `/pkg/u`.
  */
 function isWithin(path: string, destination: string): boolean {
 	return path === destination || path.startsWith(`${destination}/`);

@@ -165,7 +165,7 @@ describe("catalogue coverage", () => {
 		for (let entry of await listUiExports("mixins")) {
 			let slug = uiExportPreviewSlug("mixins", entry.slug);
 			if (!findPreview(slug)) continue;
-			let body = await (await fetchApp(`/api/ui/mixins/${entry.slug}`)).text();
+			let body = await (await fetchApp(`/pkg/ui/mixins/${entry.slug}`)).text();
 			expect(body, entry.slug).toContain(`"src":"/frames/previews/${slug}"`);
 			expect((await fetchApp(`/frames/previews/${slug}`)).status, entry.slug).toBe(200);
 		}
@@ -183,10 +183,10 @@ describe("catalogue coverage", () => {
 	});
 
 	test("Gantt answers at its own pages, and the old Roadmap pages are gone", async () => {
-		expect((await fetchApp("/api/ui/gantt")).status).toBe(200);
-		expect((await fetchApp("/api/ui/mixins/gantt-today")).status).toBe(200);
+		expect((await fetchApp("/pkg/ui/components/gantt")).status).toBe(200);
+		expect((await fetchApp("/pkg/ui/mixins/gantt-today")).status).toBe(200);
 		expect((await fetchApp("/frames/previews/mixins-gantt-today")).status).toBe(200);
-		expect((await fetchApp("/api/ui/roadmap")).status).toBe(404);
-		expect((await fetchApp("/api/ui/mixins/roadmap-today")).status).toBe(404);
+		expect((await fetchApp("/pkg/ui/components/roadmap")).status).toBe(404);
+		expect((await fetchApp("/pkg/ui/mixins/roadmap-today")).status).toBe(404);
 	});
 });

@@ -16,7 +16,7 @@ A feed reader asks for a document in whichever format it was built around, so a 
 wants to be followed publishes more than one. This guide serves the same posts as RSS 2.0, Atom
 1.0 and JSON Feed 1.1 from three small Remix v3 actions, advertises them, and tells a WebSub
 hub the moment they change. The posts come from the pipeline in
-[A markdown content pipeline](/docs/content-and-feeds/markdown-pipeline).
+[A markdown content pipeline](/pkg/markdown/guides/pipeline).
 
 ```bash
 npm add @sdxc/atom @sdxc/feed @sdxc/http @sdxc/jobs @sdxc/json-feed @sdxc/markdown \
@@ -363,7 +363,7 @@ Enqueue the job from whatever action publishes a post, after the post is stored,
 
 ## Test the feeds
 
-Read each feed back through [`@sdxc/feed`](/api/feed) and check that it parses in its format
+Read each feed back through [`@sdxc/feed`](/pkg/feed) and check that it parses in its format
 and that every item links back with an absolute URL:
 
 ```typescript {% title="app/http/controllers/feeds/feeds.test.ts" %}
@@ -392,8 +392,8 @@ test.each([
 
 ## Where to go next
 
-- [A markdown content pipeline](/docs/content-and-feeds/markdown-pipeline) — where the posts
+- [A markdown content pipeline](/pkg/markdown/guides/pipeline) — where the posts
   and their HTML come from.
 - [Cache on Cloudflare Workers](/docs/data-and-background-work/cache-on-workers) — keep feeds
   cheap to serve without delaying a hub's fetch.
-- [`@sdxc/feed`](/api/feed) — read RSS, Atom and JSON Feed through one normalized shape.
+- [`@sdxc/feed`](/pkg/feed) — read RSS, Atom and JSON Feed through one normalized shape.

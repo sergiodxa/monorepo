@@ -136,11 +136,11 @@ sdxc upgrade 2026.10.25 --output upgrade.md
 The prompt carries every note in full under `## Breaking changes`, oldest release first, and
 tells the agent to apply each migration, then run your project's `check`, `typecheck` and `test`
 scripts.
-[Upgrade](/docs/sdxc/upgrade#the-prompt-for-your-agent) covers every section the prompt holds.
+[Upgrade](/pkg/kit/guides/upgrade#the-prompt-for-your-agent) covers every section the prompt holds.
 
 ## Where to go next
 
-- [Upgrade](/docs/sdxc/upgrade) — every option of the command that moves your pins and writes
+- [Upgrade](/pkg/kit/guides/upgrade) — every option of the command that moves your pins and writes
   the prompt.
 - [Corrected release notes](/docs/releases/corrected-release-notes) — what it means when a later
   release replaces a migration note.

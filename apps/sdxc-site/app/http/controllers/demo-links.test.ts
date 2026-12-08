@@ -17,7 +17,7 @@ describe("demo landing links", () => {
 		expect(listDemoSlugs()).toEqual(expect.arrayContaining(["rooftree", "the-measure", "keel"]));
 	});
 
-	test.each(["/api/ui/landing-section", "/api/ui/landing-hero"])(
+	test.each(["/pkg/ui/components/landing-section", "/pkg/ui/components/landing-hero"])(
 		"%s links every demo, and each one answers",
 		async (page) => {
 			let body = await (await fetchApp(page)).text();
@@ -41,7 +41,7 @@ describe("demo landing links", () => {
 		]);
 	});
 
-	test.each(["/api/ui/docs-layout", "/api/ui/docs-nav"])(
+	test.each(["/pkg/ui/components/docs-layout", "/pkg/ui/components/docs-nav"])(
 		"%s links every demo docs site, and each one answers",
 		async (page) => {
 			let body = await (await fetchApp(page)).text();
@@ -54,7 +54,7 @@ describe("demo landing links", () => {
 		},
 	);
 
-	test.each(["/api/ui/app-shell", "/api/ui/split-view"])(
+	test.each(["/pkg/ui/components/app-shell", "/pkg/ui/components/split-view"])(
 		"%s links every demo app, and each one answers",
 		async (page) => {
 			let body = await (await fetchApp(page)).text();
@@ -68,11 +68,11 @@ describe("demo landing links", () => {
 	);
 
 	test.each([
-		"/api/ui/app-foundations",
-		"/api/ui/landing-foundations",
-		"/api/ui/docs-foundations",
-		"/api/ui/landing-section",
-		"/api/ui/docs-layout",
+		"/pkg/ui/guides/app-foundations",
+		"/pkg/ui/guides/landing-foundations",
+		"/pkg/ui/guides/docs-foundations",
+		"/pkg/ui/components/landing-section",
+		"/pkg/ui/components/docs-layout",
 		"/docs/building-remix-apps/landing-pages",
 		"/docs/recipes/documentation-site",
 		"/docs/content-and-feeds/reference-docs",

@@ -19,21 +19,21 @@ import { SearchResults } from "~/app/services/search-results";
 const DOCUMENTS: SearchDocument[] = [
 	{ href: "/docs/forms", title: "Forms", page: "Forms", section: "Guides", kind: "guide" },
 	{
-		href: "/api/form-data",
+		href: "/pkg/form-data",
 		title: "@sdxc/form-data",
 		page: "@sdxc/form-data",
 		section: "Packages",
 		kind: "api",
 	},
 	{
-		href: "/api/ui/form",
+		href: "/pkg/ui/components/form",
 		title: "Form",
 		page: "Form",
 		section: "@sdxc/ui · Components",
 		kind: "ui",
 	},
 	{
-		href: "/api/ui/form-field",
+		href: "/pkg/ui/components/form-field",
 		title: "FormField",
 		page: "FormField",
 		section: "@sdxc/ui · Components",
@@ -78,8 +78,8 @@ describe("SearchResults.suggestions", () => {
 		let model = suggest("form", "ui");
 
 		expect(model.state === "results" ? model.items.map((item) => item.href) : null).toEqual([
-			"/api/ui/form",
-			"/api/ui/form-field",
+			"/pkg/ui/components/form",
+			"/pkg/ui/components/form-field",
 		]);
 		expect(model.state === "results" ? model.seeAll : null).toBe("/search?q=form+kind%3Aui");
 	});
@@ -203,7 +203,7 @@ describe("SearchResults.suggestions descriptions", () => {
 	test("unwraps the summary's code spans, so no backtick reaches the row", () => {
 		let documents: SearchDocument[] = [
 			{
-				href: "/api/ui/form",
+				href: "/pkg/ui/components/form",
 				title: "Form",
 				page: "Form",
 				section: "@sdxc/ui · Components",

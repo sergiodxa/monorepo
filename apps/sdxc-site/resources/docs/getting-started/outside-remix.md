@@ -25,7 +25,7 @@ npm add @sdxc/jwt @sdxc/response @sdxc/result
 ## Tell whether a package needs Remix
 
 A package built for Remix apps lists `remix` as a peer dependency. The install line on its
-[API page](/api) names every required peer, so it reads `npm add @sdxc/markdown remix` for a
+[API page](/pkg) names every required peer, so it reads `npm add @sdxc/markdown remix` for a
 package that needs Remix and `npm add @sdxc/jwt` for one that runs anywhere;
 `npm view <package> peerDependencies` prints the same from the published manifest.
 

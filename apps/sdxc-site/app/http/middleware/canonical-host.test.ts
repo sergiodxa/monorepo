@@ -12,10 +12,10 @@ import { fetchApp } from "~/app/test/router";
 
 describe("canonical-host", () => {
 	test("redirects a page on the former host to the same path and query on sdxc.dev", async () => {
-		let response = await fetchApp("https://sdxc.sergiodxa.com/api/result?tab=bun");
+		let response = await fetchApp("https://sdxc.sergiodxa.com/pkg/result?tab=bun");
 
 		expect(response.status).toBe(301);
-		expect(response.headers.get("location")).toBe("https://sdxc.dev/api/result?tab=bun");
+		expect(response.headers.get("location")).toBe("https://sdxc.dev/pkg/result?tab=bun");
 	});
 
 	test("redirects a HEAD probe on the former host", async () => {

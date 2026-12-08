@@ -14,10 +14,10 @@ outcomes:
 
 DNS will not list the names in a zone from outside it, so an app that monitors, migrates or
 audits someone's DNS learns them from the zone file every provider exports. This guide imports a
-pasted zone file and exports it back. [`@sdxc/zone-file`](/api/zone-file) reads and writes the
-RFC 1035 format and reports every line it could not use, [`@sdxc/doh`](/api/doh) looks the
-records up over DNS over HTTPS, [`@sdxc/validate`](/api/validate) checks the form, and
-[`@sdxc/http`](/api/http) sends the export as a download.
+pasted zone file and exports it back. [`@sdxc/zone-file`](/pkg/zone-file) reads and writes the
+RFC 1035 format and reports every line it could not use, [`@sdxc/doh`](/pkg/doh) looks the
+records up over DNS over HTTPS, [`@sdxc/validate`](/pkg/validate) checks the form, and
+[`@sdxc/http`](/pkg/http) sends the export as a download.
 
 ```bash
 npm add @sdxc/doh @sdxc/http @sdxc/result @sdxc/validate @sdxc/zone-file remix
@@ -290,4 +290,4 @@ line shares.
   customer owns a domain with a TXT lookup.
 - [Check a domain's email authentication](/docs/data-and-background-work/email-authentication) —
   evaluating the SPF, DKIM and DMARC records a zone holds.
-- [`@sdxc/zone-file`](/api/zone-file) — every option, record field and rejection reason.
+- [`@sdxc/zone-file`](/pkg/zone-file) — every option, record field and rejection reason.

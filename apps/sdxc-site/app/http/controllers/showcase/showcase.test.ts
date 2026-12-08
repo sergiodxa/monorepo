@@ -193,8 +193,8 @@ describe("GET /showcase/:slug", () => {
 		let body = await (await fetchApp("/showcase/wayfern")).text();
 
 		expect(body).toContain('id="takes-after"');
-		expect(body).toContain('href="/api/ui/map"');
-		expect(body).toContain('href="/api/facets"');
+		expect(body).toContain('href="/pkg/ui/components/map"');
+		expect(body).toContain('href="/pkg/facets"');
 	});
 
 	test("answers the site's 404 for a slug with no case study", async () => {

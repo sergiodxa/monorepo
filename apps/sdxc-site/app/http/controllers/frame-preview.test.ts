@@ -66,7 +66,7 @@ describe("GET /frames/previews/:component", () => {
 
 describe("a guide holding a frame", () => {
 	test("streams the fallback, then the region the frame's route renders", async () => {
-		let body = await (await fetchApp("/docs/content-and-feeds/markdown-frames")).text();
+		let body = await (await fetchApp("/pkg/markdown/guides/frames")).text();
 		let fallback = body.indexOf("Loading the color picker…");
 		let region = body.indexOf(`aria-label="Open the color picker"`);
 
@@ -190,7 +190,7 @@ describe("live examples", () => {
 	test.each(exampleComponents())(
 		"%s renders its examples inline on its page",
 		async (component) => {
-			let body = await (await fetchApp(`/api/ui/${component}`)).text();
+			let body = await (await fetchApp(`/pkg/ui/components/${component}`)).text();
 
 			for (let example of listExamples(component)) {
 				expect(body).toContain(`>${example.title}</h3>`);
@@ -266,7 +266,7 @@ describe("live example destinations", () => {
 			for (let { method, url } of destinations(html)) {
 				if (/^(#|data:|https?:|mailto:|tel:)/.test(url)) continue;
 				let component = src.split("/")[3] ?? "";
-				let target = new URL(url, `${ORIGIN}/api/ui/${component}`);
+				let target = new URL(url, `${ORIGIN}/pkg/ui/components/${component}`);
 				if (method === "GET" && target.origin === ORIGIN && isPublicFile(target.pathname)) continue;
 				let response =
 					target.origin === ORIGIN
@@ -285,23 +285,23 @@ describe("live example destinations", () => {
 describe("/examples/*path", () => {
 	test("returns a reader to the page they pressed a link on", async () => {
 		let response = await fetchApp("/examples/settings/billing", {
-			headers: { referer: `${ORIGIN}/api/ui/nav-link#examples` },
+			headers: { referer: `${ORIGIN}/pkg/ui/components/nav-link#examples` },
 			redirect: "manual",
 		});
 
 		expect(response.status).toBe(303);
-		expect(response.headers.get("location")).toBe("/api/ui/nav-link#examples");
+		expect(response.headers.get("location")).toBe("/pkg/ui/components/nav-link#examples");
 	});
 
 	test("returns a reader to the page they submitted a form from", async () => {
 		let response = await fetchApp("/examples/workspaces", {
 			method: "POST",
-			headers: { referer: `${ORIGIN}/docs/content-and-feeds/markdown-frames` },
+			headers: { referer: `${ORIGIN}/pkg/markdown/guides/frames` },
 			redirect: "manual",
 		});
 
 		expect(response.status).toBe(303);
-		expect(response.headers.get("location")).toBe("/docs/content-and-feeds/markdown-frames");
+		expect(response.headers.get("location")).toBe("/pkg/markdown/guides/frames");
 	});
 
 	/**
@@ -314,7 +314,7 @@ describe("/examples/*path", () => {
 			redirect: "manual",
 		});
 
-		expect(response.headers.get("location")).toBe("/api/ui");
+		expect(response.headers.get("location")).toBe("/pkg/ui");
 	});
 
 	test("sends a request from another site to the component reference instead", async () => {
@@ -323,7 +323,7 @@ describe("/examples/*path", () => {
 			redirect: "manual",
 		});
 
-		expect(response.headers.get("location")).toBe("/api/ui");
+		expect(response.headers.get("location")).toBe("/pkg/ui");
 	});
 });
 

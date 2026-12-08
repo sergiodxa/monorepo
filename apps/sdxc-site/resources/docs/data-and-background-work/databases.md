@@ -16,12 +16,12 @@ outcomes:
 you tables, typed queries and write helpers, and leaves the connection to a driver. Cloudflare
 has two SQLite databases a Worker can reach: D1, a database bound to the Worker, and the SQL
 storage inside a SQLite-backed Durable Object. There is a driver for each:
-[`@sdxc/data-table-d1`](/api/data-table-d1) and
-[`@sdxc/data-table-sqlstorage`](/api/data-table-sqlstorage).
+[`@sdxc/data-table-d1`](/pkg/data-table-d1) and
+[`@sdxc/data-table-sqlstorage`](/pkg/data-table-sqlstorage).
 
 This guide opens a database over D1, publishes it on the request context, covers the writes D1
 can commit safely, moves the same models into a Durable Object, and tests all of it against real
-SQLite with [`@sdxc/cloudflare-mocks`](/api/cloudflare-mocks). Your tables and queries stay as
+SQLite with [`@sdxc/cloudflare-mocks`](/pkg/cloudflare-mocks). Your tables and queries stay as
 `remix/data-table` defines them; both drivers bridge the types SQLite lacks, so a `c.boolean()`
 column reads back as `true` or `false` and a `c.json()` value round-trips as JSON.
 
@@ -48,7 +48,7 @@ export function openDatabase(): Database {
 
 Handlers should read the database off the context rather than open it themselves. That keeps the
 binding out of your controllers, and it gives a test one place to hand in its own database.
-[`@sdxc/database-middleware`](/api/database-middleware) publishes it:
+[`@sdxc/database-middleware`](/pkg/database-middleware) publishes it:
 
 ```typescript {% title="app/initializers/router.ts" %}
 import { database } from "@sdxc/database-middleware";

@@ -18,9 +18,9 @@ byte cap and a deadline, and treat whatever comes back as hostile markup. This g
 that feature: an endpoint accepts a link, a background job reads the article out of the page,
 and your app stores a sanitized copy and a plain-text excerpt.
 
-[`@sdxc/distill`](/api/distill) fetches under bounds, finds the article and sanitizes it,
-[`@sdxc/html`](/api/html) reads text and meta tags out of markup, [`@sdxc/robots`](/api/robots)
-lets a publisher say no, and [`@sdxc/jobs`](/api/jobs) keeps the fetch off the request.
+[`@sdxc/distill`](/pkg/distill) fetches under bounds, finds the article and sanitizes it,
+[`@sdxc/html`](/pkg/html) reads text and meta tags out of markup, [`@sdxc/robots`](/pkg/robots)
+lets a publisher say no, and [`@sdxc/jobs`](/pkg/jobs) keeps the fetch off the request.
 
 ```bash
 npm add @sdxc/distill @sdxc/html @sdxc/http @sdxc/jobs @sdxc/outbound @sdxc/result \

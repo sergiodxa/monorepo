@@ -14,9 +14,9 @@ outcomes:
 
 A generator, whether it is a command of your tool, an upgrade step or a script, needs the same few
 pieces: a template format, a strict render, and a check against the disk before writing.
-[`@sdxc/blueprint`](/api/blueprint) is those pieces, with no convention about where templates live
+[`@sdxc/blueprint`](/pkg/blueprint) is those pieces, with no convention about where templates live
 or what their front matter holds. To run an app's own templates from the terminal instead, see
-[Write a blueprint](/docs/sdxc/write-a-blueprint).
+[Write a blueprint](/pkg/kit/guides/write-a-blueprint).
 
 ```bash
 npm add @sdxc/blueprint @sdxc/result
@@ -95,8 +95,8 @@ A path outside the root, or two files with the same path, fails at `plan`.
 
 ## Where to go next
 
-- [Write a blueprint](/docs/sdxc/write-a-blueprint) — run your own stubs from the terminal with
+- [Write a blueprint](/pkg/kit/guides/write-a-blueprint) — run your own stubs from the terminal with
   `sdxc pkg blueprint`.
 - [Build a command line](/docs/operations-and-testing/build-a-command-line) — wrap a generator in
   a command with flags and a `--dry-run`.
-- [`@sdxc/blueprint`](/api/blueprint) — every filter, option and error.
+- [`@sdxc/blueprint`](/pkg/blueprint) — every filter, option and error.

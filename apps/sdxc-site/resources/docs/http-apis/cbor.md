@@ -16,7 +16,7 @@ CBOR is JSON's binary sibling: the same maps, arrays, strings and numbers, plus 
 big integers and tags, in fewer bytes. It is what small devices send and what COSE signatures
 are built on. This guide adds an endpoint that takes device readings as `application/cbor`,
 stores each one under the hash of its bytes, and signs a payload another service can check.
-[`@sdxc/cbor`](/api/cbor) decodes within bounds and always encodes deterministically, so
+[`@sdxc/cbor`](/pkg/cbor) decodes within bounds and always encodes deterministically, so
 equal values produce identical bytes.
 
 ```bash
@@ -269,5 +269,5 @@ The happy path writes to KV, so test it in a `*.workers.test.ts` file, where the
 
 - [Build a JSON API with problem details](/docs/http-apis/json-apis) — problem documents for the
   failures a CBOR endpoint answers.
-- [`@sdxc/cbor`](/api/cbor) — COSE keys, every COSE algorithm and error code.
+- [`@sdxc/cbor`](/pkg/cbor) — COSE keys, every COSE algorithm and error code.
 - [Add passkeys](/docs/identity-and-security/passkeys) — the ceremonies that produce COSE keys.

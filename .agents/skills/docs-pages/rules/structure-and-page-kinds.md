@@ -44,6 +44,11 @@ needs a story, it links to the guide.
 - **Pin help at the foot** on product docs: "Contact support", "Status", "Community" (Linear, Notion).
 - **Big sites split the tree with tabs** above it (Bun: Runtime / Package manager / Bundler; Stripe:
   Payments / Revenue / …) or a product switcher (Fumadocs, Cloudflare). A small site doesn't need them.
+- **A collection of packages gives each package a site of its own** (sdxc.dev's `/pkg/<name>`): an
+  entry page whose hero fills the first screen and whose hub routes below it, the package's guides, a
+  list per kind of content, and the README's API section on its own page, under a sidebar scoped to
+  that package. Guides that span packages stay in one shared tree, and each site's guide list ends
+  with the shared guides that use it.
 
 ## The hub
 

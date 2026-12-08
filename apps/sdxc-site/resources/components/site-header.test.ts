@@ -35,7 +35,7 @@ describe("SiteHeader", () => {
 		let rows = Array.from(sheet?.querySelectorAll("nav a") ?? [], (link) => link.textContent);
 
 		expect(button?.getAttribute("command")).toBe("show-modal");
-		expect(rows).toEqual(["Docs", "API", "Utilities", "Components", "Showcase", "GitHub"]);
+		expect(rows).toEqual(["Docs", "Packages", "Utilities", "Components", "Showcase", "GitHub"]);
 	});
 
 	test("marks Showcase as the current destination on the showcase and its case studies", async () => {

@@ -13,7 +13,7 @@ outcomes:
 ---
 
 A value decided by more than one condition tends to arrive as an outer `let` filled by
-`if`/`else`, or as a nested ternary. [`@sdxc/iife`](/api/iife) runs a callback on the spot and
+`if`/`else`, or as a nested ternary. [`@sdxc/iife`](/pkg/iife) runs a callback on the spot and
 hands back what it returns, so a block of statements sits where only an expression fits and the
 value is assigned exactly once.
 
@@ -109,4 +109,4 @@ test("labels a draft by the furthest state it reached", () => {
 - [Result everywhere](/docs/conventions/result-everywhere) — `wrap` for code that throws, and
   the early returns these callbacks are written in.
 - [Naming](/docs/conventions/naming) — the names an extracted function and its exports follow.
-- [`@sdxc/iife`](/api/iife) — the one export and its signature.
+- [`@sdxc/iife`](/pkg/iife) — the one export and its signature.

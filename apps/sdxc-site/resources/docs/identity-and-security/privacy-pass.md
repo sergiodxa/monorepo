@@ -21,9 +21,9 @@ client, the issuer never learns which site the token was spent at, and nobody so
 
 This guide gates a search page that scrapers hammer. A client holding tokens sees the results
 straight away; any other client gets the same `401` with a CAPTCHA form in its body, and an API
-route answers to tokens alone. [`@sdxc/privacy-pass`](/api/privacy-pass) writes the challenge,
-reads the issuer's keys and redeems tokens, answering a [`@sdxc/result`](/api/result) for every
-call. [`@sdxc/captcha`](/api/captcha) carries the token check into its `captcha()` middleware and
+route answers to tokens alone. [`@sdxc/privacy-pass`](/pkg/privacy-pass) writes the challenge,
+reads the issuer's keys and redeems tokens, answering a [`@sdxc/result`](/pkg/result) for every
+call. [`@sdxc/captcha`](/pkg/captcha) carries the token check into its `captcha()` middleware and
 serves the widget for everyone else.
 
 ```bash
@@ -277,5 +277,5 @@ initializer finds its binding.
   honeypot, budget and widget that stay in front of the form.
 - [Fetch URLs a stranger chose](/docs/identity-and-security/fetch-untrusted-urls) — the checks
   every issuer directory fetch runs through.
-- [`@sdxc/privacy-pass`](/api/privacy-pass) — every error code, the issuer directory and the
+- [`@sdxc/privacy-pass`](/pkg/privacy-pass) — every error code, the issuer directory and the
   wire-format helpers.

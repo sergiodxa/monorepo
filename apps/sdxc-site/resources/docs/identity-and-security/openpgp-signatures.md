@@ -21,10 +21,10 @@ otherwise rewrite.
 
 This guide makes a signing key, serves a signed `security.txt`, signs the files your app
 publishes, and verifies a file a vendor signed before your app uses it.
-[`@sdxc/openpgp`](/api/openpgp) implements RFC 9580 signing and verification on Web Crypto, so
-it runs unchanged in a Worker. [`@sdxc/well-known`](/api/well-known) serves `security.txt`
+[`@sdxc/openpgp`](/pkg/openpgp) implements RFC 9580 signing and verification on Web Crypto, so
+it runs unchanged in a Worker. [`@sdxc/well-known`](/pkg/well-known) serves `security.txt`
 and signs it through `@sdxc/openpgp`, and every call answers a `Result` from
-[`@sdxc/result`](/api/result).
+[`@sdxc/result`](/pkg/result).
 
 ```bash
 npm add @sdxc/cli @sdxc/logger @sdxc/openpgp @sdxc/result @sdxc/well-known remix
@@ -297,4 +297,4 @@ line shares.
   — a public, append-only record of what you signed, for releases that need more than a key.
 - [Security headers and CSP](/docs/identity-and-security/security-headers) — the
   `security.txt` document this guide signs, and the headers it sits beside.
-- [`@sdxc/openpgp`](/api/openpgp) — key generation options, `verifyKey`, armor and packets.
+- [`@sdxc/openpgp`](/pkg/openpgp) — key generation options, `verifyKey`, armor and packets.

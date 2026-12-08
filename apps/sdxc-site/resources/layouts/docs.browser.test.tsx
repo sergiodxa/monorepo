@@ -34,19 +34,19 @@ const { default: DocsLayout } = await import("~/resources/layouts/docs");
 /** A tree shaped like the component catalogue's, which is where the header crowded first. */
 const TREE: NavTree = {
 	label: "@sdxc/ui",
-	href: "/api/ui",
+	href: "/pkg/ui",
 	sections: [
 		{
 			title: "Components",
 			entries: [
-				{ title: "Announcement chip", href: "/api/ui/announcement-chip" },
-				{ title: "Bento", href: "/api/ui/bento" },
+				{ title: "Announcement chip", href: "/pkg/ui/components/announcement-chip" },
+				{ title: "Bento", href: "/pkg/ui/components/bento" },
 			],
 			groups: [],
 		},
 		{
 			title: "Docs",
-			entries: [{ title: "Callout", href: "/api/ui/callout" }],
+			entries: [{ title: "Callout", href: "/pkg/ui/components/callout" }],
 			groups: [],
 		},
 	],
@@ -75,13 +75,13 @@ afterEach(async () => {
 });
 
 /**
- * Mounts a component page as `/api/ui/*` draws it: a long trail, an in-page rail, a scrolling
+ * Mounts a component page as `/pkg/ui/components/*` draws it: a long trail, an in-page rail, a scrolling
  * preview wider than the prose, and inline code with no break point, each of which once
  * pushed the page wider than the screen.
  */
 function mountComponentPage() {
 	mounted = render(
-		<DocsLayout tree={TREE} activePath="/api/ui/bento" anchors={ANCHORS}>
+		<DocsLayout tree={TREE} activePath="/pkg/ui/components/bento" anchors={ANCHORS}>
 			<h1>Bento</h1>
 			<p>
 				Configure it with{" "}
@@ -205,8 +205,8 @@ describe("DocsLayout", () => {
 
 		let pager = mounted!.$('nav[aria-label="Pagination"]') as HTMLElement;
 
-		expect(pager.querySelector('a[href="/api/ui/announcement-chip"]')).not.toBeNull();
-		expect(pager.querySelector('a[href="/api/ui/callout"]')).toBeNull();
+		expect(pager.querySelector('a[href="/pkg/ui/components/announcement-chip"]')).not.toBeNull();
+		expect(pager.querySelector('a[href="/pkg/ui/components/callout"]')).toBeNull();
 	});
 
 	test("closes the bar once a reader jumps to a heading, and clears the heading of it", async () => {
@@ -238,7 +238,7 @@ describe("DocsLayout", () => {
 			([...mounted!.$$(selector)] as HTMLElement[]).find(
 				(element) => element.getBoundingClientRect().width > 0,
 			)!;
-		let link = visible('[data-docs-nav] a[href="/api/ui/bento"]');
+		let link = visible('[data-docs-nav] a[href="/pkg/ui/components/bento"]');
 		let contact = visible("[data-docs-contact]");
 		let linkText =
 			link.getBoundingClientRect().left + parseFloat(getComputedStyle(link).paddingLeft);
@@ -250,7 +250,7 @@ describe("DocsLayout", () => {
 	test("shows the feedback thank-you at the top of the page a vote returns to", async () => {
 		await page.viewport(375, 900);
 		mounted = render(
-			<DocsLayout tree={TREE} activePath="/api/ui/bento" feedback={{ sent: true }}>
+			<DocsLayout tree={TREE} activePath="/pkg/ui/components/bento" feedback={{ sent: true }}>
 				<h1>Bento</h1>
 				<p style={{ blockSize: "200rem" }}>A long page.</p>
 			</DocsLayout>,
@@ -261,7 +261,7 @@ describe("DocsLayout", () => {
 		expect(notice.textContent).toContain("Thanks for the feedback");
 		expect(notice.getBoundingClientRect().top).toBeLessThan(window.innerHeight);
 		expect(notice.querySelector("a")!.getAttribute("href")).toBe(
-			"/docs/contact?page=%2Fapi%2Fui%2Fbento",
+			"/docs/contact?page=%2Fpkg%2Fui%2Fcomponents%2Fbento",
 		);
 	});
 });

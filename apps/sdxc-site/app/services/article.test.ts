@@ -12,11 +12,13 @@ import { toPlainText } from "@sdxc/markdown/plain";
 import { isFailure } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
+import type { PackageReadmeParts } from "~/app/services/article";
+
 import { preparePackageReadme, tableOfContents } from "~/app/services/article";
 import { listPackages, readPackageReadme } from "~/app/services/packages";
 
-/** Parses a README the way the package page does, so a test reads what a visitor gets. */
-function prepare(source: string): Markdown.Document {
+/** Parses a README the way the package's site does, so a test reads what a visitor gets. */
+function prepareParts(source: string): PackageReadmeParts {
 	let parsed = Markdown.parse(source);
 	if (isFailure(parsed)) throw parsed.error;
 
@@ -24,6 +26,11 @@ function prepare(source: string): Markdown.Document {
 	if (isFailure(prepared)) throw prepared.error;
 
 	return prepared.data;
+}
+
+/** The part of a README the entry page draws. */
+function prepare(source: string): Markdown.Document {
+	return prepareParts(source).overview;
 }
 
 /** The headings a prepared document offers a reader, as the aside lists them. */
@@ -138,6 +145,58 @@ MIT
 
 		expect(headings(prepared)).toEqual(["Usage", "License"]);
 		expect(toPlainText(prepared)).toContain("MIT");
+	});
+});
+
+describe("the README's API section", () => {
+	const WITH_API = `# @sdxc/result
+
+See [the reference](#ok) or [usage](#usage).
+
+## Usage
+
+Call it, then read [the API](#api).
+
+## API
+
+### ok
+
+Wraps a value. Back to [usage](#usage).
+
+#### Example
+
+Call ok(1).
+
+## Patterns
+
+Compose them.
+`;
+
+	test("moves to its own part, its headings raised a level", () => {
+		let { api, overview } = prepareParts(WITH_API);
+
+		expect(headings(overview)).toEqual(["Usage", "Patterns"]);
+		expect(api && tableOfContents(api).map((anchor) => [anchor.text, anchor.level])).toEqual([
+			["ok", 2],
+			["Example", 3],
+		]);
+		expect(toPlainText(overview)).not.toContain("Wraps a value.");
+	});
+
+	test("sends a fragment that names the other part's heading to that part's page", () => {
+		let { api, overview } = prepareParts(WITH_API);
+		let links = (document: Markdown.Document | null) =>
+			(JSON.stringify(document).match(/"(?:\/pkg\/result[^"#]*)?#[^"]+"/g) ?? []).map((link) =>
+				link.slice(1, -1),
+			);
+
+		expect(links(overview)).toContain("/pkg/result/api#ok");
+		expect(links(overview)).toContain("#usage");
+		expect(links(api)).toContain("/pkg/result#usage");
+	});
+
+	test("is null for a README without one", () => {
+		expect(prepareParts(WITH_TAIL).api).toBeNull();
 	});
 });
 

@@ -58,7 +58,7 @@ An endpoint page opens with its header, then the `Endpoint` line: the HTTP metho
 
 ![A POST method pill beside the path](/showcase/parcelo/method.webp "The method and path come first on every endpoint page, the method as a coloured pill.")
 
-Request parameters follow as a [PropsTable](/api/ui/props-table) through the shared `Fields` block. On "Create a shipment" the body parameters are `from`, `to`, `parcel`, `purchase` and `metadata`; each object keeps its own fields behind a "Show child fields" disclosure, and required fields are flagged in their own column. The prose above it states the one rule a reader needs before sending: addresses are verified before any rate is quoted.
+Request parameters follow as a [PropsTable](/pkg/ui/components/props-table) through the shared `Fields` block. On "Create a shipment" the body parameters are `from`, `to`, `parcel`, `purchase` and `metadata`; each object keeps its own fields behind a "Show child fields" disclosure, and required fields are flagged in their own column. The prose above it states the one rule a reader needs before sending: addresses are verified before any rate is quoted.
 
 ![The body parameters table](/showcase/parcelo/request.webp "Each object's fields wait behind a disclosure, so the top-level request reads in five rows.")
 
@@ -82,7 +82,7 @@ The example request is a `RequestExample` that takes the method, the path and th
 />
 ```
 
-The three versions sit in [CodeTabs](/api/ui/code-tabs) that share the sync key `parcelo-language` with local persistence. Before script loads, the tabs are radio inputs and switch with CSS. Once it has loaded, choosing Python switches every example on the page and the browser remembers the choice for the rest of the reference, so a reader who picks Python once reads every endpoint in Python.
+The three versions sit in [CodeTabs](/pkg/ui/components/code-tabs) that share the sync key `parcelo-language` with local persistence. Before script loads, the tabs are radio inputs and switch with CSS. Once it has loaded, choosing Python switches every example on the page and the browser remembers the choice for the rest of the reference, so a reader who picks Python once reads every endpoint in Python.
 
 ![The example request in Python](/showcase/parcelo/languages.webp "One request object, written three ways, with the reader's language remembered across endpoints.")
 
@@ -90,7 +90,7 @@ Because the snippets are generated from the same body object, the cURL, JavaScri
 
 ## Objects as nested fields
 
-"The shipment object" page lists every field of a shipment in one [PropsTable](/api/ui/props-table), with the two addresses, the parcel and the rate each opening into child rows, then a full JSON example, then a Lifecycle section: a shipment starts `created` when quoted, becomes `purchased` when a rate is bought, follows the carrier through `in_transit` to `delivered`, and ends `voided` when a label is voided within 24 hours and refunded.
+"The shipment object" page lists every field of a shipment in one [PropsTable](/pkg/ui/components/props-table), with the two addresses, the parcel and the rate each opening into child rows, then a full JSON example, then a Lifecycle section: a shipment starts `created` when quoted, becomes `purchased` when a rate is bought, follows the carrier through `in_transit` to `delivered`, and ends `voided` when a label is voided within 24 hours and refunded.
 
 ![The fields of the shipment object](/showcase/parcelo/object.webp "The object page is the one place every shipment field is defined, nested rows included.")
 
@@ -106,7 +106,7 @@ The retry section completes the contract: any answer other than `2xx`, or none w
 
 ## The shared frame, on a phone too
 
-Around the article sits the shell every docs demo shares: [DocsLayout](/api/ui/docs-layout), a [DocsNav](/api/ui/docs-nav) with a page filter, a [DocsPageHeader](/api/ui/docs-page-header), [PageActions](/api/ui/page-actions) with a Markdown twin per page, [NextSteps](/api/ui/next-steps), a [DocsPager](/api/ui/docs-pager) that stays inside a section, search at `search?q=` and a [DocsFeedback](/api/ui/docs-feedback) form in its own frame. On a phone the sidebar becomes a menu, the rail becomes a bar naming the section in view, and the props table restacks each parameter as a block (name, then type, then whether it is required) so no column is squeezed.
+Around the article sits the shell every docs demo shares: [DocsLayout](/pkg/ui/components/docs-layout), a [DocsNav](/pkg/ui/components/docs-nav) with a page filter, a [DocsPageHeader](/pkg/ui/components/docs-page-header), [PageActions](/pkg/ui/components/page-actions) with a Markdown twin per page, [NextSteps](/pkg/ui/components/next-steps), a [DocsPager](/pkg/ui/components/docs-pager) that stays inside a section, search at `search?q=` and a [DocsFeedback](/pkg/ui/components/docs-feedback) form in its own frame. On a phone the sidebar becomes a menu, the rail becomes a bar naming the section in view, and the props table restacks each parameter as a block (name, then type, then whether it is required) so no column is squeezed.
 
 ![The Create a shipment page on a phone](/showcase/parcelo/phone.webp "On a phone the parameters table restacks each field into a block, and the rail folds into a bar.")
 

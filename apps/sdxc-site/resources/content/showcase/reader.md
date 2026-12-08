@@ -40,7 +40,7 @@ shots:
 
 reader follows any site that publishes a feed and puts everything those sites write in one list, with folders, saved posts, labels, search, filter rules, push notifications and the full article behind a post's link. It runs in production at [reader.sergiodxa.com](https://reader.sergiodxa.com) as one Cloudflare Worker, signs in through the author's OpenID Connect provider and sells Free, Paid and Premium plans through Polar.
 
-It reads every feed format in the `@sdxc/*` collection in one app: RSS, Atom and JSON Feed through [@sdxc/feed](/api/feed), subscription lists through [@sdxc/opml](/api/opml), push delivery through [@sdxc/websub](/api/websub) and articles through [@sdxc/distill](/api/distill). The reason to read its source is the storage split underneath. Fetching belongs to a feed, reading belongs to a reader, and each is its own kind of Durable Object with its own SQLite database.
+It reads every feed format in the `@sdxc/*` collection in one app: RSS, Atom and JSON Feed through [@sdxc/feed](/pkg/feed), subscription lists through [@sdxc/opml](/pkg/opml), push delivery through [@sdxc/websub](/pkg/websub) and articles through [@sdxc/distill](/pkg/distill). The reason to read its source is the storage split underneath. Fetching belongs to a feed, reading belongs to a reader, and each is its own kind of Durable Object with its own SQLite database.
 
 The screenshots come from the public site. The signed-in app sits behind sign-in, so its screens appear as the product drawings the marketing pages show.
 
@@ -52,11 +52,11 @@ reader takes these on with two kinds of Durable Object and a small D1 database. 
 
 ## One fetch for every follower
 
-Each `FeedDO` fetches its document with a conditional request, parses it with [@sdxc/feed](/api/feed) whatever the format, stores its items and publishes its head: what the newest item is. Readers pull from that head. A reader opening the app compares each followed feed's head against what their own object holds, and materializes the missing posts behind the page they were already served. One fetch of a busy feed reaches everyone who follows it.
+Each `FeedDO` fetches its document with a conditional request, parses it with [@sdxc/feed](/pkg/feed) whatever the format, stores its items and publishes its head: what the newest item is. Readers pull from that head. A reader opening the app compares each followed feed's head against what their own object holds, and materializes the missing posts behind the page they were already served. One fetch of a busy feed reaches everyone who follows it.
 
 ![One fetch fanning out to three readers' queues](/showcase/reader/fan-out.webp "One conditional GET every fifteen minutes serves every reader who follows the feed, however many there are.")
 
-The reading queue the landing page draws is that materialized list: every post across every followed feed, which continues as the reader scrolls, narrowed to read or unread, to a search, or to both. A row can be marked read, saved or labelled, and on a phone a swipe across a row marks the post read. Read and saved marks use [OptimisticToggle](/api/ui/optimistic-toggle), so the row changes at once and the form posts behind it.
+The reading queue the landing page draws is that materialized list: every post across every followed feed, which continues as the reader scrolls, narrowed to read or unread, to a search, or to both. A row can be marked read, saved or labelled, and on a phone a swipe across a row marks the post read. Read and saved marks use [OptimisticToggle](/pkg/ui/components/optimistic-toggle), so the row changes at once and the form posts behind it.
 
 ![A drawn reading queue](/showcase/reader/queue.webp "The queue: posts from every feed, with unread, filtered and saved posts marked.")
 
@@ -64,7 +64,7 @@ Following a feed walks its RFC 5005 archive or paged documents on a queue job, u
 
 ## A schedule each feed earns
 
-A feed's polling cadence comes from its measured publishing rate. A feed posting ten or more times a day is checked every fifteen minutes, one posting a couple of times a day hourly, and so on down to daily; a feed that has published nothing in a month waits a week. The freshness page draws that ladder as a [DrawnChart](/api/ui/drawn-chart).
+A feed's polling cadence comes from its measured publishing rate. A feed posting ten or more times a day is checked every fifteen minutes, one posting a couple of times a day hourly, and so on down to daily; a feed that has published nothing in a month waits a week. The freshness page draws that ladder as a [DrawnChart](/pkg/ui/components/drawn-chart).
 
 ![Fetch frequency by publishing rate](/showcase/reader/cadence.webp "A feed's publishing rate decides how often it is fetched, from every 15 minutes to weekly.")
 
@@ -76,25 +76,25 @@ Each feed has its own page in the app: when it was last checked, buttons to chec
 
 ## Reading that renders before the network
 
-A post's page in `app/http/controllers/post.tsx` is complete from the reader's own row: title, author, date, excerpt and the link render before anything external is asked for. On the paid plan, the article behind the link arrives through [@sdxc/lazy-frame](/api/lazy-frame). `app/services/article.ts` asks a shared KV cache first and fetches the page only on a miss, and whatever comes back (an article, a refusal, a timeout or nothing) is one of five outcomes the page has copy for. The article is set in the reader's chosen face, serif or sans, with the publisher named and the original a click away.
+A post's page in `app/http/controllers/post.tsx` is complete from the reader's own row: title, author, date, excerpt and the link render before anything external is asked for. On the paid plan, the article behind the link arrives through [@sdxc/lazy-frame](/pkg/lazy-frame). `app/services/article.ts` asks a shared KV cache first and fetches the page only on a miss, and whatever comes back (an article, a refusal, a timeout or nothing) is one of five outcomes the page has copy for. The article is set in the reader's chosen face, serif or sans, with the publisher named and the original a click away.
 
 ![A drawn article read in place](/showcase/reader/article.webp "The article reads in place in the reader's chosen face, with the original one click away.")
 
-The scheme and reading face are decided before the page paints and follow the reader to any browser they sign in on. A podcast or video attachment plays in the post's own page with the browser's player. Push notifications go through [@sdxc/web-push](/api/web-push), with a minimum gap and a quiet window decided inside the reader's object.
+The scheme and reading face are decided before the page paints and follow the reader to any browser they sign in on. A podcast or video attachment plays in the post's own page with the browser's player. Push notifications go through [@sdxc/web-push](/pkg/web-push), with a minimum gap and a quiet window decided inside the reader's object.
 
 ## Limits enforced where the data lives
 
-Search runs inside the reader's object through [@sdxc/search](/api/search): every word must appear in a post's title, summary or author, quoted phrases match as written, `OR` finds either word, and a leading `-` or `NOT` excludes one. A search can be kept and reopened.
+Search runs inside the reader's object through [@sdxc/search](/pkg/search): every word must appear in a post's title, summary or author, quoted phrases match as written, `OR` finds either word, and a leading `-` or `NOT` excludes one. A search can be kept and reopened.
 
-The plan a reader is on is stored on their own object, which is where every limit meets the count it caps: feeds, saved posts and posts in all, from 25,000 posts on Free to 3,000,000 on Premium. [@sdxc/authz](/api/authz) policies in `app/policies/` decide what the tier, the operational flags and an agent token's scope allow. A plan the reader is over refuses what is new and leaves what is theirs in place, and a failed payment keeps everything for a fortnight. Polar delivers to `POST /webhooks/billing`, which verifies the signature, records the delivery and then re-reads what the customer holds from Polar itself; a daily cron re-reads every customer, so a lost delivery is repaired within a day.
+The plan a reader is on is stored on their own object, which is where every limit meets the count it caps: feeds, saved posts and posts in all, from 25,000 posts on Free to 3,000,000 on Premium. [@sdxc/authz](/pkg/authz) policies in `app/policies/` decide what the tier, the operational flags and an agent token's scope allow. A plan the reader is over refuses what is new and leaves what is theirs in place, and a failed payment keeps everything for a fortnight. Polar delivers to `POST /webhooks/billing`, which verifies the signature, records the delivery and then re-reads what the customer holds from Polar itself; a daily cron re-reads every customer, so a lost delivery is repaired within a day.
 
 ## An agent surface, and your data back
 
-`POST /mcp` answers the Model Context Protocol through [@sdxc/mcp](/api/mcp). An agent can read the queue, search it, list and read feeds, and with a token scoped to write, mark, keep, follow and unfollow. Tokens are minted in Settings, shown once, and run behind their own rate limit.
+`POST /mcp` answers the Model Context Protocol through [@sdxc/mcp](/pkg/mcp). An agent can read the queue, search it, list and read feeds, and with a token scoped to write, mark, keep, follow and unfollow. Tokens are minted in Settings, shown once, and run behind their own rate limit.
 
 ![Connecting an MCP client](/showcase/reader/agents.webp "An agent connects with a token minted in Settings, scoped to read or write.")
 
-Subscriptions import and export as OPML, folders included, and the full export is one ZIP built with [@sdxc/zip](/api/zip): subscriptions as OPML, kept posts with their labels as CSV, and both as JSON. The interface is in English and Spanish, resolved per request, and the help docs are built on the same docs kit as sdxc.dev.
+Subscriptions import and export as OPML, folders included, and the full export is one ZIP built with [@sdxc/zip](/pkg/zip): subscriptions as OPML, kept posts with their labels as CSV, and both as JSON. The interface is in English and Spanish, resolved per request, and the help docs are built on the same docs kit as sdxc.dev.
 
 ![The help hub on a phone](/showcase/reader/phone.webp "The help docs, with search first, on a phone.")
 

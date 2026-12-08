@@ -14,7 +14,7 @@ outcomes:
 
 A local or staging app that feels fine under one click can still miss a latency budget under
 a handful of concurrent requests. This guide samples a URL that is already running, reports
-percentiles, and asserts them in Vitest with [`@sdxc/bench`](/api/bench). The same sample
+percentiles, and asserts them in Vitest with [`@sdxc/bench`](/pkg/bench). The same sample
 runs from the command line when you want a gate before merge without opening the test file.
 
 ```bash
@@ -70,7 +70,7 @@ sdxc pkg bench http http://127.0.0.1:8787/health \
 ```
 
 Duration flags (`--timeout`, `--p50`, `--p95`, `--p99`, `--mean`) accept a
-[duration string](/api/duration) (`200ms`, `5s`) or a bare millisecond number (`200`). The
+[duration string](/pkg/duration) (`200ms`, `5s`) or a bare millisecond number (`200`). The
 process exits `1` when a budget is missed or every request errors, and `2` when a flag is
 not a duration. `--json` prints the full report for scripts. [Use a package from the
 terminal](/docs/operations-and-testing/package-command-lines) covers what every package
@@ -90,4 +90,4 @@ demand for CI and release gates.
   `GET /health` for monitors.
 - [Use a package from the terminal](/docs/operations-and-testing/package-command-lines) —
   how `sdxc pkg` runs every package command line.
-- [`@sdxc/bench`](/api/bench) — every export and flag.
+- [`@sdxc/bench`](/pkg/bench) — every export and flag.

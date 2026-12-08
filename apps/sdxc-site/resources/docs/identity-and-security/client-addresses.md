@@ -19,8 +19,8 @@ of headers, an IPv6 address written three different ways, or `0x7f.1`. A key bui
 text counts one client as many, and a check written against it lets an internal address through.
 
 This guide parses the address once, at the edge of your app, and passes a checked value
-everywhere after. [`@sdxc/get-client-ip`](/api/get-client-ip) reads the connecting address
-your platform vouches for and publishes it as `ctx.ip`. [`@sdxc/ip`](/api/ip) is the value it
+everywhere after. [`@sdxc/get-client-ip`](/pkg/get-client-ip) reads the connecting address
+your platform vouches for and publishes it as `ctx.ip`. [`@sdxc/ip`](/pkg/ip) is the value it
 holds: an `IP` that knows its canonical spelling, the network it sits in and what the IANA
 registries say it is for, plus `IP.Range` for networks.
 
@@ -196,7 +196,7 @@ version, so list the office's IPv6 prefix too when it has one.
 ## Refuse an internal address someone typed
 
 A webhook target, an uptime probe or an avatar URL is a host chosen by someone else, and your
-Worker will connect to it. `checkUrl` from [`@sdxc/outbound`](/api/outbound) judges it before
+Worker will connect to it. `checkUrl` from [`@sdxc/outbound`](/pkg/outbound) judges it before
 anything is stored: it parses the URL, classifies an address literal with `@sdxc/ip`, and
 refuses anything that is not on the public internet.
 

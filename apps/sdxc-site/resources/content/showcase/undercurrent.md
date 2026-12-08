@@ -38,7 +38,7 @@ shots:
     alt: The Undercurrent hero on a phone, the single column of the letter with the sign-up form under the promise.
 ---
 
-Undercurrent is an invented fortnightly letter and podcast about the water mains, power lines, signals and post under an ordinary day, read aloud with the people who run them. The publication does not exist. The page is its home, built from [@sdxc/ui](/api/ui) landing patterns, [@sdxc/u](/api/u) and [@sdxc/icons](/api/icons), and set like a letter: one column on cool writing paper, a humanist sans at a long leading and one blue-black ink.
+Undercurrent is an invented fortnightly letter and podcast about the water mains, power lines, signals and post under an ordinary day, read aloud with the people who run them. The publication does not exist. The page is its home, built from [@sdxc/ui](/pkg/ui) landing patterns, [@sdxc/u](/pkg/u) and [@sdxc/icons](/pkg/icons/gallery), and set like a letter: one column on cool writing paper, a humanist sans at a long leading and one blue-black ink.
 
 It is the demo to read for a quiet, reading-first page. It asks for an address in the first screen, then lets the visitor judge the writing before asking again: the latest letter is on the page in full, the latest episode plays in the browser's own player with its chapters and transcript, and the archive opens by topic. Every one of those works with JavaScript off, and both sign-up forms land the reader on a confirmation right under the button they pressed.
 
@@ -77,7 +77,7 @@ The figure is SVG in the page's ink and one blue, with its full explanation as i
 
 ## An episode in the browser's own player
 
-The listening band carries episode 63 in [EpisodePlayer](/api/ui/episode-player): the episode title and guest, a native `<audio controls>` with a captions track, a list of timed chapters, a transcript in a disclosure, and a plain note that the demo's audio is a placeholder that chimes where each chapter starts. The three episodes before it follow as a plain list.
+The listening band carries episode 63 in [EpisodePlayer](/pkg/ui/components/episode-player): the episode title and guest, a native `<audio controls>` with a captions track, a list of timed chapters, a transcript in a disclosure, and a plain note that the demo's audio is a placeholder that chimes where each chapter starts. The three episodes before it follow as a plain list.
 
 ![Episode 63 in a native audio player, six timed chapters below it, a Read the transcript disclosure and a note that the demo's audio is a placeholder](/showcase/undercurrent/episode.webp "Every chapter time is a media-fragment link, so it plays from that point with no script.")
 
@@ -97,11 +97,11 @@ The replies band prints what readers and listeners wrote back down the column, l
 
 ![A reader's reply complaining that episodes run long with a guest and that they skip to the chapter they want, signed with a name and since when they have listened](/showcase/undercurrent/replies.webp "The letters page keeps one fair complaint, printed like the rest.")
 
-The host band, an [AuthorBand](/api/ui/author-band), introduces the writer in her own words beside a drawn portrait at a desk microphone, with the credentials that make her worth trusting on pipes and wires and the places a reader can write back. Membership is a [PricingBand](/api/ui/pricing-band) of two tiers, so a reader sees exactly what the free letter includes and what paying adds.
+The host band, an [AuthorBand](/pkg/ui/components/author-band), introduces the writer in her own words beside a drawn portrait at a desk microphone, with the credentials that make her worth trusting on pipes and wires and the places a reader can write back. Membership is a [PricingBand](/pkg/ui/components/pricing-band) of two tiers, so a reader sees exactly what the free letter includes and what paying adds.
 
 ![Two tiers, Reader at Free with every letter and episode, and Member at $6 a month or $60 a year with field recordings and a private feed](/showcase/undercurrent/membership.webp "The free tier carries every letter and episode; membership adds recordings and a private feed.")
 
-An FAQ in a [FaqBand](/api/ui/faq-band) and the postscript sign-up close the page. On a phone the column simply narrows; the browser tests check that the page never scrolls sideways and that the header's menu closes when a section link in it is followed.
+An FAQ in a [FaqBand](/pkg/ui/components/faq-band) and the postscript sign-up close the page. On a phone the column simply narrows; the browser tests check that the page never scrolls sideways and that the header's menu closes when a section link in it is followed.
 
 ![The Undercurrent hero on a phone, the single column of the letter with the sign-up form under the promise](/showcase/undercurrent/phone.webp "On a phone the letter keeps its single column and the form stays in the first screen.")
 

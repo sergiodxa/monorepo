@@ -14,9 +14,9 @@ outcomes:
 
 A help center needs a search box long before it needs a search service. SQLite ships FTS5, a
 full-text index with ranking, and D1 and Durable Objects both carry it. This guide adds search
-to a help center's articles: [`@sdxc/search`](/api/search) parses the query, ranks title matches
+to a help center's articles: [`@sdxc/search`](/pkg/search) parses the query, ranks title matches
 above body matches, highlights them and rebuilds the index in batches,
-[`@sdxc/pagination`](/api/pagination) pages the results, and [`@sdxc/jobs`](/api/jobs) runs the
+[`@sdxc/pagination`](/pkg/pagination) pages the results, and [`@sdxc/jobs`](/pkg/jobs) runs the
 rebuild.
 
 ```bash
@@ -435,4 +435,4 @@ shows.
   page's header, its live results, and the results page.
 - [Paginate lists](/docs/http-apis/paginate-lists) — offset and keyset paging, the page
   parameters, and the numbered pager.
-- [`@sdxc/search`](/api/search) — the full query syntax, every option and error.
+- [`@sdxc/search`](/pkg/search) — the full query syntax, every option and error.

@@ -16,7 +16,7 @@ This guide lets a team member turn on alerts in their browser: a button on the s
 subscribes this browser, the server stores the subscription, and later a failed sync shows up
 as a notification even when the app is closed.
 
-[`@sdxc/web-push`](/api/web-push) holds both halves: its main entry encrypts and signs one
+[`@sdxc/web-push`](/pkg/web-push) holds both halves: its main entry encrypts and signs one
 `POST` to the browser's push service, and `@sdxc/web-push/browser` subscribes from a click.
 There is no provider to sign up for; each browser hands you an endpoint on its vendor's push
 service, and your Worker is identified only by the key pair you generate below.
@@ -230,7 +230,7 @@ night wakes to one notification, not twenty.
 
 ## Send through messaging
 
-An app that already routes alerts through [`@sdxc/messaging`](/api/messaging), as
+An app that already routes alerts through [`@sdxc/messaging`](/pkg/messaging), as
 [Send alerts to chat and paging services](/docs/data-and-background-work/messaging) shows, adds
 browser push as one more destination:
 
@@ -325,4 +325,4 @@ the repository. [Use a package from the terminal](/docs/operations-and-testing/p
   delivery job, retries and fan-out that `BrowserPush` plugs into.
 - [Fetch URLs a stranger chose](/docs/identity-and-security/fetch-untrusted-urls) — the public
   host rule a subscription's endpoint passes.
-- [`@sdxc/web-push`](/api/web-push) — every option and error code.
+- [`@sdxc/web-push`](/pkg/web-push) — every option and error code.

@@ -37,7 +37,7 @@ shots:
     alt: The Low Tide front page on a phone, the type filters scrolling sideways above the featured article.
 ---
 
-Low Tide is an invented personal blog: Maren Okafor, a platform engineer in Lisbon, writing about HTTP, caching and the edge. Neither she nor the blog exists. The demo is the reader-facing side of a blog that publishes a lot of different things, built from [@sdxc/ui](/api/ui) with [@sdxc/u](/api/u), [@sdxc/markdown](/api/markdown) and [@sdxc/rss](/api/rss), and it answers one question: how does a blog with long articles, tutorials in series, short notes, saved links and a glossary stay readable when all of it lands in one feed?
+Low Tide is an invented personal blog: Maren Okafor, a platform engineer in Lisbon, writing about HTTP, caching and the edge. Neither she nor the blog exists. The demo is the reader-facing side of a blog that publishes a lot of different things, built from [@sdxc/ui](/pkg/ui) with [@sdxc/u](/pkg/u), [@sdxc/markdown](/pkg/markdown) and [@sdxc/rss](/pkg/rss), and it answers one question: how does a blog with long articles, tutorials in series, short notes, saved links and a glossary stay readable when all of it lands in one feed?
 
 Its answer is the logbook. The front page is a single column, ruled into months, in which every post keeps its kind in a narrow margin column and takes the shape that kind needs. An article is a title and a lead. A note is printed in full, because it is short enough to read where it is. A link goes straight to the page it saves, with the host beside it. A glossary term is a small definition card. The reader scans one stream and still knows at a glance what each line is.
 
@@ -61,11 +61,11 @@ Every row ends on the same meta line: the date, linking to the post's own page, 
 
 ## Reading an article
 
-An article's page is the long-form layout: a breadcrumb back to its kind's feed, the kind label, a serif title, the lead, and a byline with the author's initials, the date and the reading time. The prose is set at 20px in Charter through the [Typeset](/api/ui/typeset) component's reading preset, with the code and asides of the Markdown drawn by the docs kit's [CodeBlock](/api/ui/code-block) and [Callout](/api/ui/callout), and every section heading an [AnchorHeading](/api/ui/anchor-heading) with a link a reader can share.
+An article's page is the long-form layout: a breadcrumb back to its kind's feed, the kind label, a serif title, the lead, and a byline with the author's initials, the date and the reading time. The prose is set at 20px in Charter through the [Typeset](/pkg/ui/components/typeset) component's reading preset, with the code and asides of the Markdown drawn by the docs kit's [CodeBlock](/pkg/ui/components/code-block) and [Callout](/pkg/ui/components/callout), and every section heading an [AnchorHeading](/pkg/ui/components/anchor-heading) with a link a reader can share.
 
 ![The On this page rail beside the article, listing its sections and subsections](/showcase/lowtide/outline.webp "The outline sits in a rail on a wide screen and folds into a sticky bar on a narrow one.")
 
-The outline is the docs kit's [TableOfContents](/api/ui/table-of-contents), used twice: as a rail in a third grid column from 72rem, and as a sticky bar above the prose below that, which names the section being read. Both read the headings the Markdown pipeline anchored, so the outline and the page can never disagree. The article closes on what to do next: the tags it is filed under, an author card with the newsletter form, the older and newer posts through [DocsPager](/api/ui/docs-pager), and up to three related posts, chosen by shared tags and drawn in the stream's own rows.
+The outline is the docs kit's [TableOfContents](/pkg/ui/components/table-of-contents), used twice: as a rail in a third grid column from 72rem, and as a sticky bar above the prose below that, which names the section being read. Both read the headings the Markdown pipeline anchored, so the outline and the page can never disagree. The article closes on what to do next: the tags it is filed under, an author card with the newsletter form, the older and newer posts through [DocsPager](/pkg/ui/components/docs-pager), and up to three related posts, chosen by shared tags and drawn in the stream's own rows.
 
 ## Series, links and terms
 
@@ -89,7 +89,7 @@ The newsletter form posts rather than submitting a GET, so a reader's address ne
 
 ![The 404 page for a mistyped address, with the path, a search box filled with cache key, and the glossary entry it probably meant](/showcase/lowtide/not-found.webp "A wrong link to articles/cache-key offers the glossary entry it most likely meant.")
 
-The whole blog is themed through the tokens on one wrapper: a sea-glass teal brand scale at hue 195, sand neutrals at hue 85, Charter for titles and prose, the system sans for navigation and meta, and small radii. Light and dark both come from the same scales. The header and footer are the landing kit's [SiteHeader](/api/ui/site-header) and [SiteFooter](/api/ui/site-footer); on a phone the header folds its links into a sheet and keeps search, the feed icon and the sign-up in the bar.
+The whole blog is themed through the tokens on one wrapper: a sea-glass teal brand scale at hue 195, sand neutrals at hue 85, Charter for titles and prose, the system sans for navigation and meta, and small radii. Light and dark both come from the same scales. The header and footer are the landing kit's [SiteHeader](/pkg/ui/components/site-header) and [SiteFooter](/pkg/ui/components/site-footer); on a phone the header folds its links into a sheet and keeps search, the feed icon and the sign-up in the bar.
 
 ![The article Cache keys are a contract, its serif title and lead over a byline, the prose set in Charter beside an On this page rail](/showcase/lowtide/article.webp "Long-form reading at 20px in Charter, with the outline beside it.")
 

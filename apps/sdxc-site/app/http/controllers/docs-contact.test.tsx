@@ -41,7 +41,7 @@ beforeEach(() => {
 
 describe("GET /docs/contact", () => {
 	test("renders the form, carrying the page the reader came from", async () => {
-		let response = await fetchApp("/docs/contact?page=%2Fdocs%2Fsdxc%2Fdeploy");
+		let response = await fetchApp("/docs/contact?page=%2Fpkg%2Fkit%2Fguides%2Fdeploy");
 
 		expect(response.status).toBe(200);
 		let body = await response.text();
@@ -49,7 +49,7 @@ describe("GET /docs/contact", () => {
 		expect(body).toContain('name="email"');
 		expect(body).toContain('name="message"');
 		expect(body).toContain(`name="${honeypot.tokenField}"`);
-		expect(body).toContain('value="/docs/sdxc/deploy"');
+		expect(body).toContain('value="/pkg/kit/guides/deploy"');
 		expect(body).toContain('content="noindex, follow"');
 	});
 
@@ -88,12 +88,12 @@ describe("POST /docs/contact", () => {
 			name: "Ada",
 			email: "ada@example.com",
 			message: "How do I run a migration before the deploy?",
-			page: "/docs/sdxc/deploy",
+			page: "/pkg/kit/guides/deploy",
 		});
 
 		expect(response.status).toBe(303);
 		expect(response.headers.get("location")).toBe(
-			"/docs/contact?sent=1&page=%2Fdocs%2Fsdxc%2Fdeploy",
+			"/docs/contact?sent=1&page=%2Fpkg%2Fkit%2Fguides%2Fdeploy",
 		);
 		expect(transport.messages).toHaveLength(1);
 		let [message] = transport.messages;
@@ -101,7 +101,7 @@ describe("POST /docs/contact", () => {
 		expect(message?.to).toEqual([{ email: "hello+sdxc@sergiodxa.com" }]);
 		expect(message?.replyTo).toEqual([{ email: "ada@example.com", name: "Ada" }]);
 		expect(message?.subject).toBe("[sdxc docs] Question from Ada");
-		expect(message?.text).toContain("https://sdxc.dev/docs/sdxc/deploy");
+		expect(message?.text).toContain("https://sdxc.dev/pkg/kit/guides/deploy");
 		expect(message?.text).toContain("How do I run a migration before the deploy?");
 	});
 

@@ -36,7 +36,7 @@ shots:
     alt: The Quoin hero on a phone, the Didone headline stacked over the lead and the call to action.
 ---
 
-Quoin is an invented design and engineering studio in Antwerp that designs and builds everyday software for transit, libraries and makers, and measures what it changed. The studio does not exist. The page is a studio landing built from [@sdxc/ui](/api/ui) landing patterns and [@sdxc/u](/api/u), set as a printed portfolio: cool white paper, ink, one ultramarine, an oversized Didone display over a grotesk body, mono captions and square corners on a strict twelve-column grid.
+Quoin is an invented design and engineering studio in Antwerp that designs and builds everyday software for transit, libraries and makers, and measures what it changed. The studio does not exist. The page is a studio landing built from [@sdxc/ui](/pkg/ui) landing patterns and [@sdxc/u](/pkg/u), set as a printed portfolio: cool white paper, ink, one ultramarine, an oversized Didone display over a grotesk body, mono captions and square corners on a strict twelve-column grid.
 
 It is the demo to read for an editorial page where typography and the grid carry the design, and for proof a reader checks on the page. Case studies lead with a measured result, the client list shows how long each client has stayed, availability is a calendar of slots, and the brief form is checked by the browser with each correction appearing only after the reader has had a chance to type.
 
@@ -54,7 +54,7 @@ The grid lives in `grid.ts`: twelve columns from each band's large container bre
 
 ## Case studies that lead with the result
 
-The selected work is three case studies in [CaseStudy](/api/ui/case-study): a ferry departures board, a library catalogue and a one-page checkout. Each opens on a full-bleed plate drawn in SVG, then sets the problem, what the studio built and the result in three columns.
+The selected work is three case studies in [CaseStudy](/pkg/ui/components/case-study): a ferry departures board, a library catalogue and a one-page checkout. Each opens on a full-bleed plate drawn in SVG, then sets the problem, what the studio built and the result in three columns.
 
 ![A full-bleed case study plate, a ferry departures board drawn in SVG over a river route, its 08:22 row marked green with Tram 4 waits 3 min](/showcase/quoin/plate.webp "Each plate is an SVG drawing of the shipped product, bleeding to the edges of the section.")
 
@@ -89,7 +89,7 @@ The hero's running head makes the same claim in its corner, "Booking from March"
 
 ## A brief the browser checks
 
-The form beside the calendar asks for a name, an email, an optional organisation, a budget range, a start month and a sentence or two on what the work should change. It uses the kit's [Input](/api/ui/input), [Select](/api/ui/select) and [TextArea](/api/ui/textarea), with the budgets as four large tiles in the Didone. Every rule is a native constraint: `required`, `type="email"`, a minimum length on the brief.
+The form beside the calendar asks for a name, an email, an optional organisation, a budget range, a start month and a sentence or two on what the work should change. It uses the kit's [Input](/pkg/ui/components/input), [Select](/pkg/ui/components/select) and [TextArea](/pkg/ui/components/textarea), with the budgets as four large tiles in the Didone. Every rule is a native constraint: `required`, `type="email"`, a minimum length on the brief.
 
 ![The brief form after an empty submit, every required field ruled red with its correction under it, and the four budget tiles outlined](/showcase/quoin/enquiry.webp "After a submit attempt, each invalid field shows its own correction, by CSS on :user-invalid.")
 

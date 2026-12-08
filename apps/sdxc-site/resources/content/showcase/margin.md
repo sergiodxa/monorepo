@@ -34,7 +34,7 @@ shots:
     alt: The Margin hero on a phone, the headline and sign-up above the ruled notes sheet.
 ---
 
-Margin is an invented AI note-taker for recorded meetings: it writes summaries, decisions and to-dos that each link to the transcript line they came from. The product does not exist. The page is an AI product landing built from [@sdxc/ui](/api/ui) landing patterns, [@sdxc/u](/api/u) and [@sdxc/icons](/api/icons), set as a page of a notebook: warm paper, ballpoint blue, a red margin line, a yellow highlighter and the system's handwriting face for margin notes only.
+Margin is an invented AI note-taker for recorded meetings: it writes summaries, decisions and to-dos that each link to the transcript line they came from. The product does not exist. The page is an AI product landing built from [@sdxc/ui](/pkg/ui) landing patterns, [@sdxc/u](/pkg/u) and [@sdxc/icons](/pkg/icons/gallery), set as a page of a notebook: warm paper, ballpoint blue, a red margin line, a yellow highlighter and the system's handwriting face for margin notes only.
 
 It is the demo to read for an AI product page that has to earn trust. It shows the output with its sources, lets a reader check a note against the transcript in one click, says what the product gets wrong, lays out what it stores and for how long, and prices usage with a calculator that works as a plain form. The two moving parts that matter, the citation links and the live bill, both work before any script loads.
 
@@ -74,7 +74,7 @@ No script tracks which note was followed. The browser's own fragment navigation 
 
 ## Drafting shown, limits admitted
 
-The drafting band shows Margin writing the notes as a log in [TypedTerminal](/api/ui/typed-terminal), on its light code card so it sits on the paper: the file read, the voices counted, then each decision and to-do with the timestamp and speaker it came from. Two entries end in red, the to-do with no date and the question nobody took.
+The drafting band shows Margin writing the notes as a log in [TypedTerminal](/pkg/ui/components/typed-terminal), on its light code card so it sits on the paper: the file read, the voices counted, then each decision and to-do with the timestamp and speaker it came from. Two entries end in red, the to-do with no date and the question nobody took.
 
 ![A light code card titled pricing-sync.m4a to notes, listing each decision and to-do with the timestamp and speaker it came from, two flagged in red](/showcase/margin/drafting.webp "The drafting log ends each item in its source, and flags the two the meeting left open.")
 
@@ -82,7 +82,7 @@ The log types itself out, holds and loops, with a pause button beside it; its st
 
 ## Where the notes go
 
-Integrations are a [FanOutDiagram](/api/ui/fan-out-diagram) beside the copy in a [Split](/api/ui/split): one source card, "Notes approved", fans out to Linear, Slack, Notion, a calendar, email and a webhook, each with what it received and a tick, closing on "Sent to 6 places" and a reminder that each item links back to its line.
+Integrations are a [FanOutDiagram](/pkg/ui/components/fan-out-diagram) beside the copy in a [Split](/pkg/ui/components/split): one source card, "Notes approved", fans out to Linear, Slack, Notion, a calendar, email and a webhook, each with what it received and a tick, closing on "Sent to 6 places" and a reminder that each item links back to its line.
 
 ![A fan-out diagram from Notes approved to Linear, Slack, Notion, Calendar, Email and a webhook, each ticked, with Sent to 6 places below](/showcase/margin/integrations.webp "One approval fans out to six destinations, each naming what it received.")
 
@@ -90,7 +90,7 @@ The diagram's strings are props and its connectors are drawn in CSS, so it reads
 
 ## A bill priced from the address
 
-Pricing is a [UsageEstimate](/api/ui/usage-estimate). On the left, a GET form asks for recorded hours a month in a [NumberField](/api/ui/number-field) and what happens to the transcript afterwards in a [RadioGroup](/api/ui/radio-group): delete it once the notes are written, keep it 90 days, or keep it two years for four cents more an hour. On the right, the bill: free hours, recorded hours at the hourly rate, the archive surcharge, the total and a note that audio is deleted within 24 hours whatever the choice.
+Pricing is a [UsageEstimate](/pkg/ui/components/usage-estimate). On the left, a GET form asks for recorded hours a month in a [NumberField](/pkg/ui/components/number-field) and what happens to the transcript afterwards in a [RadioGroup](/pkg/ui/components/radio-group): delete it once the notes are written, keep it 90 days, or keep it two years for four cents more an hour. On the right, the bill: free hours, recorded hours at the hourly rate, the archive surcharge, the total and a note that audio is deleted within 24 hours whatever the choice.
 
 ![The pricing calculator set to 120 recorded hours and a two-year archive, beside a bill of free hours, recorded hours and archive totalling $46.00](/showcase/margin/estimate.webp "The bill is printed by the server from the query, so this address always shows 120 hours with a two-year archive.")
 

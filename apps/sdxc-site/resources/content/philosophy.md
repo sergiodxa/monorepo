@@ -65,7 +65,7 @@ The cost is real and it is paid at every call site: you check before you use. Wh
 the type signature stops lying. A function that says it returns a document returns a document, and
 the ones that might not say so in the type rather than in a paragraph of prose nobody reads.
 
-<actions cta-href="/docs/conventions/result-everywhere" cta-label="Result everywhere" alt-href="/api/result" alt-label="@sdxc/result" size="sm" />
+<actions cta-href="/docs/conventions/result-everywhere" cta-label="Result everywhere" alt-href="/pkg/result" alt-label="@sdxc/result" size="sm" />
 
 </split-copy>
 <split-media>

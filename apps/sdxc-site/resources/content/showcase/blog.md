@@ -42,7 +42,7 @@ shots:
 
 blog is the author's own site at [sergiodxa.com](https://sergiodxa.com): articles and tutorials written in Markdown, short notes and TILs, bookmarks, a glossary and a weekly post listing the packages released that week, plus about, now, uses, press and résumé pages in English and Spanish. A CMS behind sign-in writes all of it into D1, and one Cloudflare Worker serves it with KV caches, a queue for background work and R2 for backups.
 
-It is the content pipeline of the `@sdxc/*` collection end to end. Markdown becomes a typed tree through [@sdxc/markdown](/api/markdown), code is highlighted with [@sdxc/highlight](/api/highlight), Mermaid diagrams render on the server through [@sdxc/diagram](/api/diagram), and the same post then leaves as an HTML page, RSS, Atom and JSON Feed entries, an EPUB, a search result, Webmentions and a fediverse post. Read it to see one source of content serve every format a reader, a feed reader or another server asks for.
+It is the content pipeline of the `@sdxc/*` collection end to end. Markdown becomes a typed tree through [@sdxc/markdown](/pkg/markdown), code is highlighted with [@sdxc/highlight](/pkg/highlight), Mermaid diagrams render on the server through [@sdxc/diagram](/pkg/diagram), and the same post then leaves as an HTML page, RSS, Atom and JSON Feed entries, an EPUB, a search result, Webmentions and a fediverse post. Read it to see one source of content serve every format a reader, a feed reader or another server asks for.
 
 ## The brief
 
@@ -52,11 +52,11 @@ blog takes all of that on. Posts are rows in D1 with a kind (article, tutorial, 
 
 ## A home page that is a feed
 
-The home page introduces the author, links the site's RSS, Atom and JSON Feed, and lists recent activity: every published post of any kind as one row, led by its kind's emoji, with a title phrased by kind ("I published", "I wrote about", "I saved") and its date. Notes and TILs show in place, with the date linking to the permalink. The list is marked up as a microformats2 `h-feed` through [@sdxc/microformats](/api/microformats), with an `h-entry` per post, so IndieWeb readers can follow the page itself.
+The home page introduces the author, links the site's RSS, Atom and JSON Feed, and lists recent activity: every published post of any kind as one row, led by its kind's emoji, with a title phrased by kind ("I published", "I wrote about", "I saved") and its date. Notes and TILs show in place, with the date linking to the permalink. The list is marked up as a microformats2 `h-feed` through [@sdxc/microformats](/pkg/microformats), with an `h-entry` per post, so IndieWeb readers can follow the page itself.
 
 ![The Activity list](/showcase/blog/activity.webp "Every kind of post in one list, each row led by its kind's emoji.")
 
-Each kind is also a topic. A topic is a stored, canonical search query with a title and a Markdown description; `/articles` and `/tutorials` are seeded topics, and the author can save any search as one. Every topic page has three feeds, `.rss`, `.atom` and `.json`, built with [@sdxc/rss](/api/rss), [@sdxc/atom](/api/atom) and [@sdxc/json-feed](/api/json-feed), each running the same query. The RSS feed advertises a WebSub hub in its `Link` header, and the blog pings the hub through [@sdxc/websub](/api/websub) when posts change.
+Each kind is also a topic. A topic is a stored, canonical search query with a title and a Markdown description; `/articles` and `/tutorials` are seeded topics, and the author can save any search as one. Every topic page has three feeds, `.rss`, `.atom` and `.json`, built with [@sdxc/rss](/pkg/rss), [@sdxc/atom](/pkg/atom) and [@sdxc/json-feed](/pkg/json-feed), each running the same query. The RSS feed advertises a WebSub hub in its `Link` header, and the blog pings the hub through [@sdxc/websub](/pkg/websub) when posts change.
 
 ## Search that understands a syntax
 
@@ -76,11 +76,11 @@ From any page, ⌘K, Ctrl+K or `/` opens a panel near the top of the screen. The
 
 ## Posts that read well everywhere
 
-A post's Markdown is rendered per request. `app/http/view-models/post.ts` runs it through [@sdxc/markdown](/api/markdown), highlights fenced code with [@sdxc/highlight](/api/highlight) and turns Mermaid fences into SVG with [@sdxc/diagram](/api/diagram), all on the server. Code blocks render as [CodeBlock](/api/ui/code-block) with the file name as the title and a copy button.
+A post's Markdown is rendered per request. `app/http/view-models/post.ts` runs it through [@sdxc/markdown](/pkg/markdown), highlights fenced code with [@sdxc/highlight](/pkg/highlight) and turns Mermaid fences into SVG with [@sdxc/diagram](/pkg/diagram), all on the server. Code blocks render as [CodeBlock](/pkg/ui/components/code-block) with the file name as the title and a copy button.
 
 ![A highlighted code block in a tutorial](/showcase/blog/code.webp "Code is highlighted on the server, titled with its file and ready to copy.")
 
-Every article and tutorial also downloads as an EPUB through [@sdxc/epub](/api/epub), linked beside "View as Markdown". Links point back at the blog, images become links to the online copy, and the permalink is the book's identifier, so a second download replaces the first in a reader's library. The about, now, uses, press and résumé pages answer as Markdown at `.md` too, and the one-page résumé PDF is typeset from the same content with [@sdxc/pdf](/api/pdf). Each post's social card is drawn on the Worker with [@sdxc/raster](/api/raster) and cached through [@sdxc/workers-cache](/api/workers-cache).
+Every article and tutorial also downloads as an EPUB through [@sdxc/epub](/pkg/epub), linked beside "View as Markdown". Links point back at the blog, images become links to the online copy, and the permalink is the book's identifier, so a second download replaces the first in a reader's library. The about, now, uses, press and résumé pages answer as Markdown at `.md` too, and the one-page résumé PDF is typeset from the same content with [@sdxc/pdf](/pkg/pdf). Each post's social card is drawn on the Worker with [@sdxc/raster](/pkg/raster) and cached through [@sdxc/workers-cache](/pkg/workers-cache).
 
 The press kit shows the structured-content approach at its plainest: one kit per language in `resources/content/press/`, with bios in five lengths, each labelled with where it fits and its word count, and a copy button on each.
 
@@ -88,15 +88,15 @@ The press kit shows the structured-content approach at its plainest: one kit per
 
 ## The IndieWeb and the fediverse
 
-Posts send and receive Webmentions through [@sdxc/webmention](/api/webmention). Creating, editing or deleting a post notifies every page it links to and every page it stopped linking to; a received mention is verified on a queue job, waits in a moderation queue in the CMS, and renders under the post once approved. Deleted posts answer 410 Gone.
+Posts send and receive Webmentions through [@sdxc/webmention](/pkg/webmention). Creating, editing or deleting a post notifies every page it links to and every page it stopped linking to; a received mention is verified on a queue job, waits in a moderation queue in the CMS, and renders under the post once approved. Deleted posts answer 410 Gone.
 
-The blog is also one fediverse account, `@hello@sergiodxa.com`, found through WebFinger and served through [@sdxc/activitypub](/api/activitypub). A new article or tutorial is delivered to followers as an `Article`, a note or TIL as a `Note`; edits send `Update` and deletions `Delete`. Replies, quotes, likes and boosts are stored beside Webmentions and moderated in the same queue. A post page answers ActivityStreams JSON to a client that asks for it in `Accept`.
+The blog is also one fediverse account, `@hello@sergiodxa.com`, found through WebFinger and served through [@sdxc/activitypub](/pkg/activitypub). A new article or tutorial is delivered to followers as an `Article`, a note or TIL as a `Note`; edits send `Update` and deletions `Delete`. Replies, quotes, likes and boosts are stored beside Webmentions and moderated in the same queue. A post page answers ActivityStreams JSON to a client that asks for it in `Accept`.
 
 ## Work that runs on a schedule
 
-[@sdxc/jobs](/api/jobs) carries Webmention and ActivityPub delivery, plus scheduled work: every fifteen minutes, deliveries for posts whose scheduled publish date has arrived; every Friday, a job that reads the week's GitHub releases and publishes "What I released this week" when a package shipped; every Monday, a bookmark check that reads each saved page, flags one that moved or vanished only after a second read twelve hours later agrees, and backfills Wayback Machine captures.
+[@sdxc/jobs](/pkg/jobs) carries Webmention and ActivityPub delivery, plus scheduled work: every fifteen minutes, deliveries for posts whose scheduled publish date has arrived; every Friday, a job that reads the week's GitHub releases and publishes "What I released this week" when a package shipped; every Monday, a bookmark check that reads each saved page, flags one that moved or vanished only after a second read twelve hours later agrees, and backfills Wayback Machine captures.
 
-The support and press forms check same-origin, a signed [@sdxc/honeypot](/api/honeypot), a per-address rate limit and [@sdxc/spam](/api/spam), with a disposable-address check and a StopForumSpam lookup, before mailing through [@sdxc/mail](/api/mail). Every topic page reads cleanly on a phone, the navigation folding above the list.
+The support and press forms check same-origin, a signed [@sdxc/honeypot](/pkg/honeypot), a per-address rate limit and [@sdxc/spam](/pkg/spam), with a disposable-address check and a StopForumSpam lookup, before mailing through [@sdxc/mail](/pkg/mail). Every topic page reads cleanly on a phone, the navigation folding above the list.
 
 ![The articles topic on a phone](/showcase/blog/phone.webp "A topic on a phone: the same list, newest first, under the navigation.")
 

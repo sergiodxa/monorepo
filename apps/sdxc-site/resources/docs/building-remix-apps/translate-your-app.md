@@ -12,10 +12,10 @@ outcomes:
     - "How to catch broken messages in a test"
 ---
 
-This guide makes an app answer in the visitor's language. [`@sdxc/i18n`](/api/i18n) detects
+This guide makes an app answer in the visitor's language. [`@sdxc/i18n`](/pkg/i18n) detects
 the language per request and publishes a translator on the context, and the messages it
 translates are [Unicode MessageFormat 2](https://messageformat.unicode.org), formatted by
-[`@sdxc/messageformat`](/api/messageformat). The same bundles serve a handler, a component
+[`@sdxc/messageformat`](/pkg/messageformat). The same bundles serve a handler, a component
 deep in the tree, a background job with no request behind it, and a hydrated island.
 
 ```bash
@@ -328,4 +328,4 @@ test("answers in the closest language the app ships", async () => {
   the components the translated copy renders into.
 - [Send email](/docs/data-and-background-work/send-email) — translated email, sent from a
   request or a job.
-- [`@sdxc/messageformat`](/api/messageformat) — custom functions and `formatToParts`.
+- [`@sdxc/messageformat`](/pkg/messageformat) — custom functions and `formatToParts`.
