@@ -14,13 +14,25 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@sdxc/cli": "workspace:*",
 		"@sdxc/duration": "workspace:*",
 		"@sdxc/result": "workspace:*",
-		"esbuild": "^0.28.2",
-		"remix": "3.2.0"
+		"esbuild": "^0.28.2"
 	},
 	"devDependencies": {
-		"@types/node": "^26.6.5"
+		"@sdxc/cli": "workspace:*",
+		"@types/node": "^26.6.5",
+		"remix": "3.2.0"
+	},
+	"peerDependencies": {
+		"@sdxc/cli": "workspace:*",
+		"remix": "3.2.0"
+	},
+	"peerDependenciesMeta": {
+		"@sdxc/cli": {
+			"optional": true
+		},
+		"remix": {
+			"optional": true
+		}
 	}
 }

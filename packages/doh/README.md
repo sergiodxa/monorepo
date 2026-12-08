@@ -78,14 +78,14 @@ if (!verdict.allowed) verdict.reason; // "not-authorized", "forbidden", "lookup-
 ## Command line
 
 ```sh
-bunx @sdxc/doh lookup example.com --type MX
+sdxc pkg doh lookup example.com --type MX
 ```
 
-With [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) installed, `sdxc pkg doh …` runs the same command line, using the version your project installs.
+`sdxc pkg doh` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it and `remix` for npx: `npx -p @sdxc/doh -p @sdxc/cli -p remix sdxc-doh --help`.
 
 `lookup` prints a dig-style answer section, or the typed answer with `--json`, and exits 1 on
 NXDOMAIN, an empty answer or a resolver error. `--resolver` takes `cloudflare`, `google` or a DoH
-URL, and `--wire` speaks RFC 8484. `bunx @sdxc/doh --help` lists every flag.
+URL, and `--wire` speaks RFC 8484. `sdxc pkg doh --help` lists every flag.
 
 ## API
 

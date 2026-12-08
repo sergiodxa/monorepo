@@ -89,14 +89,14 @@ if (isFailure(sent) && sent.error.code === "gone") await deleteSubscription(subs
 `sdxc-web-push` generates a VAPID key pair and sends a test notification. `--help` on any command lists every flag.
 
 ```sh
-bunx @sdxc/web-push vapid keygen          # VAPID_PUBLIC_KEY=… and VAPID_PRIVATE_KEY=… lines
-bunx @sdxc/web-push vapid keygen --json > vapid.json
+sdxc pkg web-push vapid keygen          # VAPID_PUBLIC_KEY=… and VAPID_PRIVATE_KEY=… lines
+sdxc pkg web-push vapid keygen --json > vapid.json
 ```
 
-With [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) installed, `sdxc pkg web-push …` runs the same command line, using the version your project installs.
+`sdxc pkg web-push` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it and `remix` for npx: `npx -p @sdxc/web-push -p @sdxc/cli -p remix sdxc-web-push --help`.
 
 ```sh
-bunx @sdxc/web-push send subscription.json --subject mailto:ops@example.com --keys-file vapid.json
+sdxc pkg web-push send subscription.json --subject mailto:ops@example.com --keys-file vapid.json
 ```
 
 `send` reads the subscription from a path or stdin, and the keys from `--keys-file` or the `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` environment variables. It exits 0 when delivered, 1 when the push service refused it, and 2 for unreadable or invalid input; `--json` prints the outcome with its error code.

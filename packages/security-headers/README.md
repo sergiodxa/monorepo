@@ -134,15 +134,14 @@ csp?.directives.frameSrc; // ["https://challenges.example.com"]
 ## Command line
 
 ```sh
-bunx @sdxc/security-headers --help
+sdxc pkg security-headers --help
 ```
 
-With [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) installed, `sdxc pkg security-headers …`
-runs the same command line, using the version your project installs.
+`sdxc pkg security-headers` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it and `remix` for npx: `npx -p @sdxc/security-headers -p @sdxc/cli -p remix sdxc-security-headers --help`.
 
 ```sh
-bunx @sdxc/security-headers audit https://example.com --json
-bunx @sdxc/security-headers csp parse "default-src 'self'; script-src 'self' 'nonce-abc'" --json
+sdxc pkg security-headers audit https://example.com --json
+sdxc pkg security-headers csp parse "default-src 'self'; script-src 'self' 'nonce-abc'" --json
 ```
 
 ## API

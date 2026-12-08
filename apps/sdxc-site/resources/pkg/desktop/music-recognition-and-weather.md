@@ -77,7 +77,7 @@ and ShazamKit under App Services for the app's identifier. Then create a Develop
 Development) provisioning profile for it, and build with it:
 
 ```bash
-bunx @sdxc/desktop build bootstrap/server.ts --config config/app.ts \
+sdxc pkg desktop build bootstrap/server.ts --config config/app.ts \
 	--sign "Developer ID Application: Example Inc. (ABCDE12345)" \
 	--profile Notes_Developer_ID.provisionprofile
 ```

@@ -10,7 +10,7 @@ A hidden web view runs your server bundle and visible ones show its pages. The w
 npm add @sdxc/desktop remix
 ```
 
-[`remix`](https://www.npmjs.com/package/remix) is a peer dependency. Building an app needs macOS 14 or later with the Xcode command line tools (`xcode-select --install`), and [Bun](https://bun.sh) on `PATH`; App Intents also need the full Xcode.
+[`remix`](https://www.npmjs.com/package/remix) is a peer dependency, and `@sdxc/cli` an optional one the `sdxc-desktop` command line runs on: `sdxc pkg desktop` from [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) installs it, and npx names it: `npx -p @sdxc/desktop -p @sdxc/cli -p remix sdxc-desktop --help`. Building an app needs macOS 14 or later with the Xcode command line tools (`xcode-select --install`), and [Bun](https://bun.sh) on `PATH`; App Intents also need the full Xcode.
 
 | Entry point        | Exports                                                                          |
 | ------------------ | -------------------------------------------------------------------------------- |
@@ -51,14 +51,14 @@ The bundle runs in WebKit, so it imports anything that runs in a browser. Routes
 ### Build and run the app
 
 ```sh
-bunx @sdxc/desktop build server.ts --name Notes \
+sdxc pkg desktop build server.ts --name Notes \
 	--client browser.ts \
 	--stylesheet app.css \
 	--public public
 open dist/Notes.app
 ```
 
-Pages link the bundles and files as `/assets/browser.js`, `/assets/app.css` and `/assets/<file>`, served from the app bundle. `bunx @sdxc/desktop dev server.ts …` takes the same flags, runs the app, and reloads it on every change.
+Pages link the bundles and files as `/assets/browser.js`, `/assets/app.css` and `/assets/<file>`, served from the app bundle. `sdxc pkg desktop dev server.ts …` takes the same flags, runs the app, and reloads it on every change.
 
 ### Declare the app
 
@@ -435,7 +435,7 @@ Every page loads from `http://127.0.0.1:<port>/`, a server the Swift host runs, 
 ## Command line
 
 ```sh
-bunx @sdxc/desktop --help
+sdxc pkg desktop --help
 ```
 
 Every command exits 0 when done, 1 when a tool it runs fails, and 2 for a usage error or an input it cannot read.
@@ -2336,10 +2336,10 @@ test("a command badges the dock", async () => {
 ## Pattern: Shipping A Notarized Release
 
 ```sh
-bunx @sdxc/desktop build server.ts --config app.config.ts --universal \
+sdxc pkg desktop build server.ts --config app.config.ts --universal \
 	--sign "Developer ID Application: Example Inc. (ABCDE12345)"
-bunx @sdxc/desktop package dist/Notes.app --out release
-bunx @sdxc/desktop notarize release/Notes-1.0.0.dmg --keychain-profile notary
+sdxc pkg desktop package dist/Notes.app --out release
+sdxc pkg desktop notarize release/Notes-1.0.0.dmg --keychain-profile notary
 ```
 
 To update itself, the app declares `updateFeed`, a JSON document with `version`, `url` (the zip `package` wrote), `sha256`, and optional `notes` and `minimumSystemVersion`. `updates.check()` reports a newer build, and `updates.install()` downloads it, checks the checksum and the signing team, and relaunches into it, reporting progress as `update` events.
@@ -2349,10 +2349,10 @@ To update itself, the app declares `updateFeed`, a JSON document with `version`,
 The config needs a `category` and declares no widgets or `updateFeed`, since the App Store installs updates.
 
 ```sh
-bunx @sdxc/desktop build server.ts --config app.config.ts --universal \
+sdxc pkg desktop build server.ts --config app.config.ts --universal \
 	--app-store --profile Notes.provisionprofile
-bunx @sdxc/desktop package dist/Notes.app --pkg --out release
-bunx @sdxc/desktop upload release/Notes-1.0.0.pkg --api-key ABC123DEF4 --api-issuer 69a6de7e-…
+sdxc pkg desktop package dist/Notes.app --pkg --out release
+sdxc pkg desktop upload release/Notes-1.0.0.pkg --api-key ABC123DEF4 --api-issuer 69a6de7e-…
 ```
 
 In the App Sandbox (`--app-store`, or `sandbox: true` to try it on a direct build) the app reaches the network, files the user picks or drops, `~/Downloads` and the declared permissions. Its data folder, with the SQLite databases and `~` in `files` paths, moves to `~/Library/Containers/<identifier>/Data`. A picked file stays reachable for that run only, so keep the bytes `files.bookmark(path)` answers and reopen it next launch with `files.resolveBookmark(bookmark)`.

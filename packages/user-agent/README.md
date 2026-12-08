@@ -67,18 +67,18 @@ isTouch(parse(header)); // a user agent already parsed
 ## Command line
 
 ```sh
-bunx @sdxc/user-agent parse "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1"
+sdxc pkg user-agent parse "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1"
 # Safari 17.4	WebKit 605.1.15	iOS 17.4	mobile Apple iPhone
 ```
 
-With [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) installed, `sdxc pkg user-agent …` runs the same command line, using the version your project installs.
+`sdxc pkg user-agent` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it and `remix` for npx: `npx -p @sdxc/user-agent -p @sdxc/cli -p remix sdxc-user-agent --help`.
 
 `parse` prints the browser, engine, operating system and device as tab-separated columns, with
 `-` for a part the string does not reveal. With no argument it reads one string per line of
 stdin, so a log's User-Agent column pipes through it; `--json` prints one object per string.
 
 ```sh
-cut -f5 access.log | bunx @sdxc/user-agent parse --json
+cut -f5 access.log | sdxc pkg user-agent parse --json
 ```
 
 ## API

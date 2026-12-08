@@ -29,7 +29,6 @@
 	},
 	"dependencies": {
 		"@remix-run/data-schema": "^1.0.0",
-		"@sdxc/cli": "workspace:*",
 		"@sdxc/json-pointer": "workspace:*",
 		"@sdxc/link-header": "workspace:*",
 		"@sdxc/openpgp": "workspace:*",
@@ -37,15 +36,20 @@
 		"@standard-schema/spec": "^1.1.0"
 	},
 	"devDependencies": {
+		"@sdxc/cli": "workspace:*",
 		"@sdxc/http": "workspace:*",
 		"@sdxc/jwt": "workspace:*",
 		"remix": "3.2.0"
 	},
 	"peerDependencies": {
+		"@sdxc/cli": "workspace:*",
 		"@sdxc/http": "workspace:*",
 		"remix": "3.2.0"
 	},
 	"peerDependenciesMeta": {
+		"@sdxc/cli": {
+			"optional": true
+		},
 		"@sdxc/http": {
 			"optional": true
 		},

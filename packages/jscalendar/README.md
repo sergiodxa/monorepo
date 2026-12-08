@@ -93,23 +93,23 @@ let icsAgain = stringify(unwrap(toICalendar(group)));
 ## Command line
 
 ```sh
-bunx @sdxc/jscalendar --help
+sdxc pkg jscalendar --help
 ```
 
-With [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) installed, `sdxc pkg jscalendar …` runs the same command line, using the version your project installs.
+`sdxc pkg jscalendar` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it and `remix` for npx: `npx -p @sdxc/jscalendar -p @sdxc/cli -p remix sdxc-jscalendar --help`.
 
 Each command reads a path, or stdin when the path is `-` or left out. Exit codes: `0` done, `1`
 problems found, `2` usage or unreadable input.
 
 ```sh
 # JSCalendar to iCalendar, or iCalendar to a JSCalendar Group; the input format is detected
-bunx @sdxc/jscalendar convert event.json --to icalendar > event.ics
+sdxc pkg jscalendar convert event.json --to icalendar > event.ics
 
 # Occurrences inside a window, one tab-separated line each, or --json
-bunx @sdxc/jscalendar expand calendar.ics --from 2026-11-01 --until 2026-12-01 --time-zone Europe/Madrid
+sdxc pkg jscalendar expand calendar.ics --from 2026-11-01 --until 2026-12-01 --time-zone Europe/Madrid
 
 # Every RFC 8984 problem at its property path, exiting 1 when there is any
-bunx @sdxc/jscalendar validate group.json --json
+sdxc pkg jscalendar validate group.json --json
 ```
 
 ## API

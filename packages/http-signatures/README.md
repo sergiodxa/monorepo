@@ -352,21 +352,21 @@ byProxy.components; // ["@method", "@target-uri", '@query-param;name="q"', "date
 `sdxc-http-signatures` signs and verifies requests from a terminal, to debug a signature against a verifier. Keys are PEM or JWK, read from `--key-file` (or `-` for stdin) or `--key-env`, never from the command line. `--help` lists every flag.
 
 ```sh
-bunx @sdxc/http-signatures --help
+sdxc pkg http-signatures --help
 ```
 
-With [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) installed, `sdxc pkg http-signatures …` runs the same command line, using the version your project installs.
+`sdxc pkg http-signatures` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `remix`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/http-signatures -p @sdxc/cli -p remix sdxc-http-signatures --help`.
 
 `sign` prints the headers signing wrote; `--curl` prints a curl command that sends the signed request, `--json` a report, and `--scheme draft-cavage` signs under draft-cavage-12.
 
 ```sh
-bunx @sdxc/http-signatures sign POST https://example.com/inbox -H content-type:application/json --body-file note.json --key-file private.pem --key-id https://example.com/actor#main-key
+sdxc pkg http-signatures sign POST https://example.com/inbox -H content-type:application/json --body-file note.json --key-file private.pem --key-id https://example.com/actor#main-key
 ```
 
 `verify` reads a raw HTTP/1.1 request from a file or stdin and checks it against a key file or the key set at `--jwks`, picking the key whose `kid` is the `keyid`. It exits 1 naming the check that failed and what the signature covers; `--now` checks freshness at another time.
 
 ```sh
-bunx @sdxc/http-signatures verify request.http --jwks https://bot.example.com/.well-known/http-message-signatures-directory
+sdxc pkg http-signatures verify request.http --jwks https://bot.example.com/.well-known/http-message-signatures-directory
 ```
 
 ## Versioning

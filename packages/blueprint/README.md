@@ -103,18 +103,18 @@ Every failure. `source` and `line` locate the problem when it is inside a stub.
 ## Command line
 
 ```sh
-bunx @sdxc/blueprint --help
+sdxc pkg blueprint --help
 ```
 
-With [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) installed, `sdxc pkg blueprint …` runs the same command line.
+`sdxc pkg blueprint` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `remix`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/blueprint -p @sdxc/cli -p remix sdxc-blueprint --help`.
 
 `sdxc-blueprint` runs the blueprints in `.config/blueprint/`: a folder of stubs, or a single `<name>.stub`. Each stub names the file it writes in its front matter's `to`, and may hold a `description`, which `--list` shows from `index.stub`. Every value is a flag named after its placeholder in kebab case; a value only `{{#if}}` tests is a boolean flag, and one `{{#each}}` walks is repeated.
 
 ```sh
-bunx @sdxc/blueprint --list
-bunx @sdxc/blueprint flag --help
-bunx @sdxc/blueprint flag --name checkout-v2 --beta --variants control --variants new-flow
-bunx @sdxc/blueprint flag --name checkout-v2 --dry-run --json
+sdxc pkg blueprint --list
+sdxc pkg blueprint flag --help
+sdxc pkg blueprint flag --name checkout-v2 --beta --variants control --variants new-flow
+sdxc pkg blueprint flag --name checkout-v2 --dry-run --json
 ```
 
 A run missing a value prints the blueprint's help, generated from its stubs, and exits 2. A file that exists stops the run with exit 1, naming every one, unless `--force` replaces them; `--dry-run` reports each file as `create`, `replace` or `conflict` and writes nothing.

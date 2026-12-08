@@ -98,10 +98,10 @@ formatRecordData({ type: "MX", preference: 10, exchange: "mail.example.com" });
 ## Command line
 
 ```sh
-bunx @sdxc/zone-file --help
+sdxc pkg zone-file --help
 ```
 
-With [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) installed, `sdxc pkg zone-file …` runs the same command line, using the version your project installs.
+`sdxc pkg zone-file` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `remix`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/zone-file -p @sdxc/cli -p remix sdxc-zone-file --help`.
 
 Each command reads a path, or stdin when it is `-` or absent. `--origin` (default the root) and
 `--ttl` (seconds) set the defaults a file without `$ORIGIN` or `$TTL` reads with, and `$INCLUDE`
@@ -109,9 +109,9 @@ paths resolve beside the zone file. Exit codes: `0` done, `1` the zone has entri
 not be read, `2` usage or unreadable input.
 
 ```sh
-bunx @sdxc/zone-file validate example.com.zone --origin example.com          # file:line: message (reason)
-bunx @sdxc/zone-file parse example.com.zone --origin example.com --json      # { origin, records, rejected }
-bunx @sdxc/zone-file format records.json --relative > example.com.zone      # JSON records or a zone file in
+sdxc pkg zone-file validate example.com.zone --origin example.com          # file:line: message (reason)
+sdxc pkg zone-file parse example.com.zone --origin example.com --json      # { origin, records, rejected }
+sdxc pkg zone-file format records.json --relative > example.com.zone      # JSON records or a zone file in
 ```
 
 ## API

@@ -15,14 +15,22 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@sdxc/cli": "workspace:*",
 		"@sdxc/iife": "workspace:*",
 		"@sdxc/png": "workspace:*",
 		"@sdxc/result": "workspace:*",
 		"remix": "3.2.0"
 	},
 	"devDependencies": {
+		"@sdxc/cli": "workspace:*",
 		"@sdxc/random": "workspace:*",
 		"jsqr": "1.4.0"
+	},
+	"peerDependencies": {
+		"@sdxc/cli": "workspace:*"
+	},
+	"peerDependenciesMeta": {
+		"@sdxc/cli": {
+			"optional": true
+		}
 	}
 }

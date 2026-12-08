@@ -61,19 +61,19 @@ if (isFailure(patch)) return new Response(patch.error.message, { status: 400 });
 ## Command line
 
 ```sh
-bunx @sdxc/json-patch --help
+sdxc pkg json-patch --help
 ```
 
-With [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) installed, `sdxc pkg json-patch …` runs the same command line, using the version your project installs.
+`sdxc pkg json-patch` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it and `remix` for npx: `npx -p @sdxc/json-patch -p @sdxc/cli -p remix sdxc-json-patch --help`.
 
 `apply` prints the patched document and exits 1 naming the operation whose path or `test`
 failed, `diff` prints the patch between two documents, and `validate` exits 1 when a file is not
 a patch. A `-` or missing document argument reads stdin.
 
 ```sh
-bunx @sdxc/json-patch apply patch.json article.json > patched.json
-bunx @sdxc/json-patch diff before.json after.json --compact
-bunx @sdxc/json-patch validate patch.json --json
+sdxc pkg json-patch apply patch.json article.json > patched.json
+sdxc pkg json-patch diff before.json after.json --compact
+sdxc pkg json-patch validate patch.json --json
 ```
 
 ## API

@@ -117,24 +117,24 @@ stringifyDirectives({ botName: "examplebot", nosnippet: true }); // "examplebot:
 ## Command line
 
 ```sh
-bunx @sdxc/robots --help
+sdxc pkg robots --help
 ```
 
-With [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) installed, `sdxc pkg robots …` runs the same command line, using the version your project installs.
+`sdxc pkg robots` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `remix`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/robots -p @sdxc/cli -p remix sdxc-robots --help`.
 
 `check` fetches the origin's robots.txt (or reads `--robots <file>`) and says whether an agent may
 fetch a URL and which rule decides it; it exits 1 when the URL is disallowed.
 
 ```sh
-bunx @sdxc/robots check https://example.com/private/report --agent ExampleBot
-bunx @sdxc/robots check /admin --robots public/robots.txt --json
+sdxc pkg robots check https://example.com/private/report --agent ExampleBot
+sdxc pkg robots check /admin --robots public/robots.txt --json
 ```
 
 `parse` prints a file, stdin or an origin's robots.txt normalized, or its groups, rules and
 sitemaps with `--json`.
 
 ```sh
-bunx @sdxc/robots parse https://example.com --json
+sdxc pkg robots parse https://example.com --json
 ```
 
 ## API

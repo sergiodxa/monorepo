@@ -105,26 +105,26 @@ the specification requires it and a 304 for a current copy; every other path rea
 ## Command line
 
 ```sh
-bunx @sdxc/well-known --help
+sdxc pkg well-known --help
 ```
 
-With [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) installed, `sdxc pkg well-known …` runs the same command line, using the version your project installs.
+`sdxc pkg well-known` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `remix`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/well-known -p @sdxc/cli -p remix sdxc-well-known --help`.
 
 Check a site's security.txt, or a file before you deploy it; it exits 1 when a required field is
 missing, a line is malformed or `Expires` has passed:
 
 ```sh
-bunx @sdxc/well-known security-txt check https://example.com
-bunx @sdxc/well-known security-txt check public/.well-known/security.txt --json
+sdxc pkg well-known security-txt check https://example.com
+sdxc pkg well-known security-txt check public/.well-known/security.txt --json
 ```
 
 Fetch, validate and print a document; OAuth and OpenID Connect metadata must name the URL you
 pass as their issuer, and NodeInfo follows its links to the newest schema:
 
 ```sh
-bunx @sdxc/well-known fetch https://auth.example.com openid-configuration
-bunx @sdxc/well-known fetch https://example.com webfinger --resource acct:me@example.com
-bunx @sdxc/well-known fetch https://example.com jwks.json --json
+sdxc pkg well-known fetch https://auth.example.com openid-configuration
+sdxc pkg well-known fetch https://example.com webfinger --resource acct:me@example.com
+sdxc pkg well-known fetch https://example.com jwks.json --json
 ```
 
 `fetch` reads `webfinger`, `nodeinfo`, `oauth-authorization-server`, `openid-configuration`,

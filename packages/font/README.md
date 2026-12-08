@@ -62,21 +62,21 @@ Layout maps one code point to one glyph: no ligatures, no GPOS mark positioning,
 ## Command line
 
 ```sh
-bunx @sdxc/font --help
+sdxc pkg font --help
 ```
 
-With [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) installed, `sdxc pkg font …` runs the same command line, using the version your project installs.
+`sdxc pkg font` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it and `remix` for npx: `npx -p @sdxc/font -p @sdxc/cli -p remix sdxc-font --help`.
 
 `inspect` prints each font's names, metrics, glyph count, embedding permission, variable axes and color tables; `--json` prints them as data. It reads `.ttf`, `.otf`, `.woff`, `.woff2`, `.ttc` and `.dfont`, from a path or stdin.
 
 ```sh
-bunx @sdxc/font inspect Inter.woff2 --json
+sdxc pkg font inspect Inter.woff2 --json
 ```
 
 `subset` writes a font holding only the glyphs a text draws, addressed by glyph id as a PDF embeds them (it maps no characters). `--instance` fixes a variable font first, `--name` picks a collection's font, and `--json` prints the glyph id each character landed on.
 
 ```sh
-bunx @sdxc/font subset Mada-VF.ttf --text "Invoice 42" --instance wght=700 -o invoice.ttf --json
+sdxc pkg font subset Mada-VF.ttf --text "Invoice 42" --instance wght=700 -o invoice.ttf --json
 ```
 
 ## Pattern: Wrap a paragraph to a width

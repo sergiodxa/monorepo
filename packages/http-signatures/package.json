@@ -16,7 +16,6 @@
 	},
 	"dependencies": {
 		"@sdxc/cache": "workspace:*",
-		"@sdxc/cli": "workspace:*",
 		"@sdxc/crypto": "workspace:*",
 		"@sdxc/digest-fields": "workspace:*",
 		"@sdxc/duration": "workspace:*",
@@ -24,7 +23,22 @@
 		"@sdxc/outbound": "workspace:*",
 		"@sdxc/result": "workspace:*",
 		"@sdxc/structured-fields": "workspace:*",
-		"@sdxc/well-known": "workspace:*",
+		"@sdxc/well-known": "workspace:*"
+	},
+	"devDependencies": {
+		"@sdxc/cli": "workspace:*",
 		"remix": "3.2.0"
+	},
+	"peerDependencies": {
+		"@sdxc/cli": "workspace:*",
+		"remix": "3.2.0"
+	},
+	"peerDependenciesMeta": {
+		"@sdxc/cli": {
+			"optional": true
+		},
+		"remix": {
+			"optional": true
+		}
 	}
 }

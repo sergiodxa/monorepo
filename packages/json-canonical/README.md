@@ -87,21 +87,21 @@ async function verify(body: string, signature: ArrayBuffer, key: CryptoKey): Pro
 ## Command line
 
 ```sh
-bunx @sdxc/json-canonical --help
+sdxc pkg json-canonical --help
 ```
 
-With [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) installed, `sdxc pkg json-canonical …` runs the same command line, using the version your project installs.
+`sdxc pkg json-canonical` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `remix`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/json-canonical -p @sdxc/cli -p remix sdxc-json-canonical --help`.
 
 `canonicalize` prints a JSON file's canonical bytes (or stdin's, when the file is `-` or absent) with no trailing newline; `--newline` adds one.
 
 ```sh
-bunx @sdxc/json-canonical canonicalize payload.json
+sdxc pkg json-canonical canonicalize payload.json
 ```
 
 `hash` prints the digest of those bytes in hex, or unpadded base64url with `--base64url`; `--alg` takes `sha-256` (the default), `sha-384` or `sha-512`.
 
 ```sh
-bunx @sdxc/json-canonical hash payload.json --alg sha-512 --base64url
+sdxc pkg json-canonical hash payload.json --alg sha-512 --base64url
 ```
 
 Text that is not JSON exits 2, and JSON outside I-JSON exits 1 naming its JSON Pointer.

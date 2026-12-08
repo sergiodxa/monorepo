@@ -125,10 +125,10 @@ A key made with GnuPG works as is: `gpg --armor --export-secret-keys <fingerprin
 ## Command line
 
 ```sh
-bunx @sdxc/openpgp --help
+sdxc pkg openpgp --help
 ```
 
-With [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) installed, `sdxc pkg openpgp …` runs the same command line, using the version your project installs.
+`sdxc pkg openpgp` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `remix`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/openpgp -p @sdxc/cli -p remix sdxc-openpgp --help`.
 
 ```sh
 sdxc-openpgp keygen --user-id "Security <security@example.com>" --public-out public.asc > private.asc

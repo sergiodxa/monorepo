@@ -5,11 +5,13 @@ CI as a TypeScript script that runs the same on a laptop and a CI host, and sign
 ## Installation
 
 ```sh
-npm add -D @sdxc/ci
+npm add -D @sdxc/ci @sdxc/cli
 ```
 
-Install it to type your script with `defineCI`. The command line also runs without installing,
-through `npx @sdxc/ci`.
+Install it with `@sdxc/cli`, the optional peer its command line runs on, to type your script with
+`defineCI` and run it. The command line also runs without installing, through `sdxc pkg ci` from
+[`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), or through npx naming the peers:
+`npx -p @sdxc/ci -p @sdxc/cli -p remix sdxc-ci`.
 
 ## Usage
 
@@ -38,7 +40,7 @@ to `skipped`.
 ### Run it
 
 ```sh
-npx @sdxc/ci run ci.ts
+sdxc pkg ci run ci.ts
 ```
 
 Each step prints one line as it finishes, a failed step's output under it, and a summary at the
@@ -118,11 +120,11 @@ the workspace, the workspaces it depends on and the files at the root.
 ## Command line
 
 ```sh
-npx @sdxc/ci run <script> [--only <pattern>] [--skip <pattern>] [--scope <workspace>] [--since <ref>] [--worktree] [--watch] [--rerun-failed] [--push] [--memory <size>] [--json]
-npx @sdxc/ci list <script> [--matrix <name>] [--since <ref>] [--json]
-npx @sdxc/ci signoff [<sha>]
-npx @sdxc/ci verify <sha> [--wait 60s] [--repo owner/name]
-npx @sdxc/ci clean [--json]
+sdxc pkg ci run <script> [--only <pattern>] [--skip <pattern>] [--scope <workspace>] [--since <ref>] [--worktree] [--watch] [--rerun-failed] [--push] [--memory <size>] [--json]
+sdxc pkg ci list <script> [--matrix <name>] [--since <ref>] [--json]
+sdxc pkg ci signoff [<sha>]
+sdxc pkg ci verify <sha> [--wait 60s] [--repo owner/name]
+sdxc pkg ci clean [--json]
 ```
 
 Every run keeps its report and one log file per step under `.git/sdxc-ci/runs/`, and prints
@@ -147,7 +149,7 @@ reached. The token comes from `GITHUB_TOKEN` (or `--token-env`), then `gh auth t
 ### Pattern: Test, push and sign off in one command
 
 ```sh
-npx @sdxc/ci run ci.ts --push
+sdxc pkg ci run ci.ts --push
 ```
 
 When every step passes, `--push` pushes exactly the tested commit to its upstream branch, then
@@ -157,8 +159,8 @@ run it again on the new commit.
 ### Pattern: Re-run only what failed
 
 ```sh
-npx @sdxc/ci run ci.ts
-npx @sdxc/ci run ci.ts --rerun-failed
+sdxc pkg ci run ci.ts
+sdxc pkg ci run ci.ts --rerun-failed
 ```
 
 `--rerun-failed` runs only the steps the last run failed, by label, so a fix to one workspace
@@ -179,7 +181,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          if npx @sdxc/ci verify "$SHA" --repo "$GITHUB_REPOSITORY" --wait 60s; then
+          if npx -p @sdxc/ci -p @sdxc/cli -p remix sdxc-ci verify "$SHA" --repo "$GITHUB_REPOSITORY" --wait 60s; then
             echo "signed=true" >> "$GITHUB_OUTPUT"
           fi
   ci:
@@ -227,7 +229,7 @@ job without editing the workflow.
 ### Pattern: Run one package and everything that depends on it
 
 ```sh
-npx @sdxc/ci run ci.ts --scope packages/ui
+sdxc pkg ci run ci.ts --scope packages/ui
 ```
 
 Only the matrix entries for `packages/ui` and every workspace depending on it, directly or
@@ -459,9 +461,9 @@ still holds what the build left. Delete or edit `dist/` and the next run builds 
 ### Pattern: Sign off a commit you pushed later
 
 ```sh
-npx @sdxc/ci run ci.ts
+sdxc pkg ci run ci.ts
 git push
-npx @sdxc/ci signoff
+sdxc pkg ci signoff
 ```
 
 Every green, complete run on a clean tree keeps a record of the commit it tested. `signoff`

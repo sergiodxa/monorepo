@@ -16,7 +16,6 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@sdxc/cli": "workspace:*",
 		"@sdxc/font": "workspace:*",
 		"@sdxc/iife": "workspace:*",
 		"@sdxc/markdown": "workspace:*",
@@ -26,6 +25,15 @@
 		"remix": "3.2.0"
 	},
 	"devDependencies": {
+		"@sdxc/cli": "workspace:*",
 		"fflate": "0.8.3"
+	},
+	"peerDependencies": {
+		"@sdxc/cli": "workspace:*"
+	},
+	"peerDependenciesMeta": {
+		"@sdxc/cli": {
+			"optional": true
+		}
 	}
 }

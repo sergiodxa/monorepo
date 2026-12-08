@@ -14,14 +14,22 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@sdxc/cli": "workspace:*",
 		"@sdxc/dates": "workspace:*",
 		"@sdxc/duration": "workspace:*",
 		"@sdxc/iife": "workspace:*",
 		"@sdxc/result": "workspace:*"
 	},
 	"devDependencies": {
+		"@sdxc/cli": "workspace:*",
 		"@sdxc/random": "workspace:*",
 		"cron-parser": "^5.10.2"
+	},
+	"peerDependencies": {
+		"@sdxc/cli": "workspace:*"
+	},
+	"peerDependenciesMeta": {
+		"@sdxc/cli": {
+			"optional": true
+		}
 	}
 }

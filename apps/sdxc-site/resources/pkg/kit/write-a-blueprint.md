@@ -14,7 +14,7 @@ outcomes:
 
 `sdxc make` writes the kinds of files every app has. For the files only your app repeats, write a
 blueprint: one or more stubs in `.config/blueprint/`, run with `sdxc pkg blueprint`.
-It works in any project, with or without `@sdxc/kit`, through `bunx @sdxc/blueprint`.
+Without `@sdxc/kit`, npx runs it with its optional peers: `npx -p @sdxc/blueprint -p @sdxc/cli -p remix sdxc-blueprint`.
 
 ## Write the stubs
 

@@ -95,21 +95,21 @@ async function loadConfig(path: string) {
 ## Command line
 
 ```sh
-bunx @sdxc/jsonc --help
+sdxc pkg jsonc --help
 ```
 
-`sdxc pkg jsonc …` runs it too.
+`sdxc pkg jsonc` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `remix`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/jsonc -p @sdxc/cli -p remix sdxc-jsonc --help`.
 
 `check` reads a JSONC file (or stdin, when the file is `-` or absent) and prints each parse error as `file:line:column: reason`, exiting 1 on any; `--json` prints `{ valid, errors }` instead.
 
 ```sh
-bunx @sdxc/jsonc check tsconfig.json
+sdxc pkg jsonc check tsconfig.json
 ```
 
 `strip` prints the document as plain JSON with every line and column where it was; `--indent <n>` reformats the value with `n` spaces, or on one line with `0`.
 
 ```sh
-bunx @sdxc/jsonc strip wrangler.jsonc --indent 2 > wrangler.json
+sdxc pkg jsonc strip wrangler.jsonc --indent 2 > wrangler.json
 ```
 
 Text that is not JSONC makes `strip` exit 2 with its position.

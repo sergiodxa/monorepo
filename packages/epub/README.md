@@ -223,16 +223,16 @@ The union of the seven codes.
 ## Command line
 
 ```sh
-bunx @sdxc/epub --help
+sdxc pkg epub --help
 ```
 
-With [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) installed, `sdxc pkg epub …` runs the same command line, using the version your project installs.
+`sdxc pkg epub` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it and `remix` for npx: `npx -p @sdxc/epub -p @sdxc/cli -p remix sdxc-epub --help`.
 
 `build` writes a book from a Markdown file, a book folder or stdin, beside the input unless `--output` says where. Progress goes to stderr, a line per step with its count, and `--json` prints the chapters, files, fonts and downloads on stdout.
 
 ```sh
-bunx @sdxc/epub build book/ --font Literata-Regular.woff2 --font Literata-Italic.woff2
-bunx @sdxc/epub build post.md --author "Ana Pérez" --cover cover.jpg -o dist/post.epub
+sdxc pkg epub build book/ --font Literata-Regular.woff2 --font Literata-Italic.woff2
+sdxc pkg epub build post.md --author "Ana Pérez" --cover cover.jpg -o dist/post.epub
 ```
 
 `--allow-remote` downloads images referenced by `http(s)` URLs into the book, at your own risk. `SOURCE_DATE_EPOCH` fixes the modified date, so two builds of one source are byte for byte equal. `check` runs the whole build and writes nothing, exiting 1 with the first problem.

@@ -781,15 +781,23 @@
         "sdxc-bench": "./src/cli.ts",
       },
       "dependencies": {
-        "@sdxc/cli": "workspace:*",
         "@sdxc/duration": "workspace:*",
         "@sdxc/result": "workspace:*",
         "esbuild": "^0.28.2",
-        "remix": "3.2.0",
       },
       "devDependencies": {
+        "@sdxc/cli": "workspace:*",
         "@types/node": "^26.6.5",
+        "remix": "3.2.0",
       },
+      "peerDependencies": {
+        "@sdxc/cli": "workspace:*",
+        "remix": "3.2.0",
+      },
+      "optionalPeers": [
+        "@sdxc/cli",
+        "remix",
+      ],
     },
     "packages/billing": {
       "name": "@sdxc/billing",
@@ -823,13 +831,23 @@
         "sdxc-blueprint": "./src/cli.ts",
       },
       "dependencies": {
-        "@sdxc/cli": "workspace:*",
         "@sdxc/result": "workspace:*",
         "@sdxc/strings": "workspace:*",
         "@sdxc/yaml": "workspace:*",
         "@standard-schema/spec": "^1.1.0",
+      },
+      "devDependencies": {
+        "@sdxc/cli": "workspace:*",
         "remix": "3.2.0",
       },
+      "peerDependencies": {
+        "@sdxc/cli": "workspace:*",
+        "remix": "3.2.0",
+      },
+      "optionalPeers": [
+        "@sdxc/cli",
+        "remix",
+      ],
     },
     "packages/bracket-params": {
       "name": "@sdxc/bracket-params",
@@ -908,11 +926,19 @@
         "sdxc-ci": "./src/cli.ts",
       },
       "dependencies": {
-        "@sdxc/cli": "workspace:*",
         "@sdxc/result": "workspace:*",
         "@sdxc/uuid": "workspace:*",
         "remix": "3.2.0",
       },
+      "devDependencies": {
+        "@sdxc/cli": "workspace:*",
+      },
+      "peerDependencies": {
+        "@sdxc/cli": "workspace:*",
+      },
+      "optionalPeers": [
+        "@sdxc/cli",
+      ],
     },
     "packages/cli": {
       "name": "@sdxc/cli",
@@ -972,16 +998,22 @@
         "sdxc-cron": "./src/cli.ts",
       },
       "dependencies": {
-        "@sdxc/cli": "workspace:*",
         "@sdxc/dates": "workspace:*",
         "@sdxc/duration": "workspace:*",
         "@sdxc/iife": "workspace:*",
         "@sdxc/result": "workspace:*",
       },
       "devDependencies": {
+        "@sdxc/cli": "workspace:*",
         "@sdxc/random": "workspace:*",
         "cron-parser": "^5.10.2",
       },
+      "peerDependencies": {
+        "@sdxc/cli": "workspace:*",
+      },
+      "optionalPeers": [
+        "@sdxc/cli",
+      ],
     },
     "packages/crypto": {
       "name": "@sdxc/crypto",
@@ -1105,7 +1137,6 @@
         "sdxc-desktop": "./src/cli.ts",
       },
       "dependencies": {
-        "@sdxc/cli": "workspace:*",
         "@sdxc/duration": "workspace:*",
         "@sdxc/messageformat": "workspace:*",
         "@sdxc/result": "workspace:*",
@@ -1113,11 +1144,16 @@
         "oxc-parser": "^0.154.0",
       },
       "devDependencies": {
+        "@sdxc/cli": "workspace:*",
         "remix": "3.2.0",
       },
       "peerDependencies": {
+        "@sdxc/cli": "workspace:*",
         "remix": "3.2.0",
       },
+      "optionalPeers": [
+        "@sdxc/cli",
+      ],
     },
     "packages/diagram": {
       "name": "@sdxc/diagram",
@@ -1126,17 +1162,21 @@
         "sdxc-diagram": "./src/cli.ts",
       },
       "dependencies": {
-        "@sdxc/cli": "workspace:*",
         "@sdxc/iife": "workspace:*",
         "@sdxc/markdown": "workspace:*",
         "@sdxc/result": "workspace:*",
       },
       "devDependencies": {
+        "@sdxc/cli": "workspace:*",
         "remix": "3.2.0",
       },
       "peerDependencies": {
+        "@sdxc/cli": "workspace:*",
         "remix": "3.2.0",
       },
+      "optionalPeers": [
+        "@sdxc/cli",
+      ],
     },
     "packages/diff": {
       "name": "@sdxc/diff",
@@ -1161,13 +1201,23 @@
         "sdxc-distill": "./src/cli.ts",
       },
       "dependencies": {
-        "@sdxc/cli": "workspace:*",
         "@sdxc/html": "workspace:*",
         "@sdxc/outbound": "workspace:*",
         "@sdxc/result": "workspace:*",
         "@sdxc/robots": "workspace:*",
+      },
+      "devDependencies": {
+        "@sdxc/cli": "workspace:*",
         "remix": "3.2.0",
       },
+      "peerDependencies": {
+        "@sdxc/cli": "workspace:*",
+        "remix": "3.2.0",
+      },
+      "optionalPeers": [
+        "@sdxc/cli",
+        "remix",
+      ],
     },
     "packages/doh": {
       "name": "@sdxc/doh",
@@ -1176,16 +1226,20 @@
         "sdxc-doh": "./src/cli.ts",
       },
       "dependencies": {
-        "@sdxc/cli": "workspace:*",
         "@sdxc/result": "workspace:*",
         "@sdxc/zone-file": "workspace:*",
       },
       "devDependencies": {
+        "@sdxc/cli": "workspace:*",
         "remix": "3.2.0",
       },
       "peerDependencies": {
+        "@sdxc/cli": "workspace:*",
         "remix": "3.2.0",
       },
+      "optionalPeers": [
+        "@sdxc/cli",
+      ],
     },
     "packages/duration": {
       "name": "@sdxc/duration",
@@ -1201,10 +1255,18 @@
         "sdxc-email-address": "./src/cli.ts",
       },
       "dependencies": {
-        "@sdxc/cli": "workspace:*",
         "@sdxc/doh": "workspace:*",
         "@sdxc/result": "workspace:*",
       },
+      "devDependencies": {
+        "@sdxc/cli": "workspace:*",
+      },
+      "peerDependencies": {
+        "@sdxc/cli": "workspace:*",
+      },
+      "optionalPeers": [
+        "@sdxc/cli",
+      ],
     },
     "packages/email-auth": {
       "name": "@sdxc/email-auth",
@@ -1213,18 +1275,26 @@
         "sdxc-email-auth": "./src/cli.ts",
       },
       "dependencies": {
-        "@sdxc/cli": "workspace:*",
         "@sdxc/doh": "workspace:*",
         "@sdxc/duration": "workspace:*",
         "@sdxc/ip": "workspace:*",
         "@sdxc/outbound": "workspace:*",
         "@sdxc/result": "workspace:*",
         "@sdxc/xml": "workspace:*",
-        "remix": "3.2.0",
       },
       "devDependencies": {
+        "@sdxc/cli": "workspace:*",
         "@sdxc/zone-file": "workspace:*",
+        "remix": "3.2.0",
       },
+      "peerDependencies": {
+        "@sdxc/cli": "workspace:*",
+        "remix": "3.2.0",
+      },
+      "optionalPeers": [
+        "@sdxc/cli",
+        "remix",
+      ],
     },
     "packages/emoji": {
       "name": "@sdxc/emoji",
@@ -1247,7 +1317,6 @@
         "sdxc-epub": "./src/cli.ts",
       },
       "dependencies": {
-        "@sdxc/cli": "workspace:*",
         "@sdxc/font": "workspace:*",
         "@sdxc/iife": "workspace:*",
         "@sdxc/markdown": "workspace:*",
@@ -1257,8 +1326,15 @@
         "remix": "3.2.0",
       },
       "devDependencies": {
+        "@sdxc/cli": "workspace:*",
         "fflate": "0.8.3",
       },
+      "peerDependencies": {
+        "@sdxc/cli": "workspace:*",
+      },
+      "optionalPeers": [
+        "@sdxc/cli",
+      ],
     },
     "packages/expression": {
       "name": "@sdxc/expression",
@@ -1364,9 +1440,17 @@
         "sdxc-font": "./src/cli.ts",
       },
       "dependencies": {
-        "@sdxc/cli": "workspace:*",
         "@sdxc/result": "workspace:*",
       },
+      "devDependencies": {
+        "@sdxc/cli": "workspace:*",
+      },
+      "peerDependencies": {
+        "@sdxc/cli": "workspace:*",
+      },
+      "optionalPeers": [
+        "@sdxc/cli",
+      ],
     },
     "packages/get-client-ip": {
       "name": "@sdxc/get-client-ip",
@@ -1442,17 +1526,22 @@
         "sdxc-html": "./src/cli.ts",
       },
       "dependencies": {
-        "@sdxc/cli": "workspace:*",
         "@sdxc/iife": "workspace:*",
         "@sdxc/result": "workspace:*",
         "linkedom": "^0.18.14",
       },
       "devDependencies": {
+        "@sdxc/cli": "workspace:*",
         "remix": "3.2.0",
       },
       "peerDependencies": {
+        "@sdxc/cli": "workspace:*",
         "remix": "3.2.0",
       },
+      "optionalPeers": [
+        "@sdxc/cli",
+        "remix",
+      ],
     },
     "packages/http": {
       "name": "@sdxc/http",
@@ -1480,7 +1569,6 @@
       },
       "dependencies": {
         "@sdxc/cache": "workspace:*",
-        "@sdxc/cli": "workspace:*",
         "@sdxc/crypto": "workspace:*",
         "@sdxc/digest-fields": "workspace:*",
         "@sdxc/duration": "workspace:*",
@@ -1489,8 +1577,19 @@
         "@sdxc/result": "workspace:*",
         "@sdxc/structured-fields": "workspace:*",
         "@sdxc/well-known": "workspace:*",
+      },
+      "devDependencies": {
+        "@sdxc/cli": "workspace:*",
         "remix": "3.2.0",
       },
+      "peerDependencies": {
+        "@sdxc/cli": "workspace:*",
+        "remix": "3.2.0",
+      },
+      "optionalPeers": [
+        "@sdxc/cli",
+        "remix",
+      ],
     },
     "packages/i18n": {
       "name": "@sdxc/i18n",
@@ -1518,11 +1617,21 @@
         "sdxc-icalendar": "./src/cli.ts",
       },
       "dependencies": {
-        "@sdxc/cli": "workspace:*",
         "@sdxc/dates": "workspace:*",
         "@sdxc/result": "workspace:*",
+      },
+      "devDependencies": {
+        "@sdxc/cli": "workspace:*",
         "remix": "3.2.0",
       },
+      "peerDependencies": {
+        "@sdxc/cli": "workspace:*",
+        "remix": "3.2.0",
+      },
+      "optionalPeers": [
+        "@sdxc/cli",
+        "remix",
+      ],
     },
     "packages/icons": {
       "name": "@sdxc/icons",
@@ -1571,9 +1680,17 @@
         "sdxc-ip": "./src/cli.ts",
       },
       "dependencies": {
-        "@sdxc/cli": "workspace:*",
         "@sdxc/result": "workspace:*",
       },
+      "devDependencies": {
+        "@sdxc/cli": "workspace:*",
+      },
+      "peerDependencies": {
+        "@sdxc/cli": "workspace:*",
+      },
+      "optionalPeers": [
+        "@sdxc/cli",
+      ],
     },
     "packages/jmap": {
       "name": "@sdxc/jmap",
@@ -1633,18 +1750,22 @@
         "sdxc-jscalendar": "./src/cli.ts",
       },
       "dependencies": {
-        "@sdxc/cli": "workspace:*",
         "@sdxc/dates": "workspace:*",
         "@sdxc/icalendar": "workspace:*",
         "@sdxc/json-pointer": "workspace:*",
         "@sdxc/result": "workspace:*",
       },
       "devDependencies": {
+        "@sdxc/cli": "workspace:*",
         "remix": "3.2.0",
       },
       "peerDependencies": {
+        "@sdxc/cli": "workspace:*",
         "remix": "3.2.0",
       },
+      "optionalPeers": [
+        "@sdxc/cli",
+      ],
     },
     "packages/jscontact": {
       "name": "@sdxc/jscontact",
@@ -1653,16 +1774,20 @@
         "sdxc-jscontact": "./src/cli.ts",
       },
       "dependencies": {
-        "@sdxc/cli": "workspace:*",
         "@sdxc/json-pointer": "workspace:*",
         "@sdxc/result": "workspace:*",
       },
       "devDependencies": {
+        "@sdxc/cli": "workspace:*",
         "remix": "3.2.0",
       },
       "peerDependencies": {
+        "@sdxc/cli": "workspace:*",
         "remix": "3.2.0",
       },
+      "optionalPeers": [
+        "@sdxc/cli",
+      ],
     },
     "packages/jsdoc": {
       "name": "@sdxc/jsdoc",
@@ -1671,13 +1796,21 @@
         "sdxc-jsdoc": "./src/cli.ts",
       },
       "dependencies": {
-        "@sdxc/cli": "workspace:*",
         "@sdxc/result": "workspace:*",
+      },
+      "devDependencies": {
+        "@sdxc/cli": "workspace:*",
         "remix": "3.2.0",
       },
       "peerDependencies": {
+        "@sdxc/cli": "workspace:*",
+        "remix": "3.2.0",
         "typescript": "^7.0.2",
       },
+      "optionalPeers": [
+        "@sdxc/cli",
+        "remix",
+      ],
     },
     "packages/json-canonical": {
       "name": "@sdxc/json-canonical",
@@ -1686,11 +1819,21 @@
         "sdxc-json-canonical": "./src/cli.ts",
       },
       "dependencies": {
-        "@sdxc/cli": "workspace:*",
         "@sdxc/json-pointer": "workspace:*",
         "@sdxc/result": "workspace:*",
+      },
+      "devDependencies": {
+        "@sdxc/cli": "workspace:*",
         "remix": "3.2.0",
       },
+      "peerDependencies": {
+        "@sdxc/cli": "workspace:*",
+        "remix": "3.2.0",
+      },
+      "optionalPeers": [
+        "@sdxc/cli",
+        "remix",
+      ],
     },
     "packages/json-feed": {
       "name": "@sdxc/json-feed",
@@ -1706,10 +1849,18 @@
         "sdxc-json-patch": "./src/cli.ts",
       },
       "dependencies": {
-        "@sdxc/cli": "workspace:*",
         "@sdxc/json-pointer": "workspace:*",
         "@sdxc/result": "workspace:*",
       },
+      "devDependencies": {
+        "@sdxc/cli": "workspace:*",
+      },
+      "peerDependencies": {
+        "@sdxc/cli": "workspace:*",
+      },
+      "optionalPeers": [
+        "@sdxc/cli",
+      ],
     },
     "packages/json-pointer": {
       "name": "@sdxc/json-pointer",
@@ -1741,10 +1892,20 @@
         "sdxc-jsonc": "./src/cli.ts",
       },
       "dependencies": {
-        "@sdxc/cli": "workspace:*",
         "@sdxc/result": "workspace:*",
+      },
+      "devDependencies": {
+        "@sdxc/cli": "workspace:*",
         "remix": "3.2.0",
       },
+      "peerDependencies": {
+        "@sdxc/cli": "workspace:*",
+        "remix": "3.2.0",
+      },
+      "optionalPeers": [
+        "@sdxc/cli",
+        "remix",
+      ],
     },
     "packages/jsonl": {
       "name": "@sdxc/jsonl",
@@ -1761,10 +1922,20 @@
         "sdxc-jsonpath": "./src/cli.ts",
       },
       "dependencies": {
-        "@sdxc/cli": "workspace:*",
         "@sdxc/result": "workspace:*",
+      },
+      "devDependencies": {
+        "@sdxc/cli": "workspace:*",
         "remix": "3.2.0",
       },
+      "peerDependencies": {
+        "@sdxc/cli": "workspace:*",
+        "remix": "3.2.0",
+      },
+      "optionalPeers": [
+        "@sdxc/cli",
+        "remix",
+      ],
     },
     "packages/jwt": {
       "name": "@sdxc/jwt",
@@ -1998,13 +2169,23 @@
         "sdxc-merge-patch": "./src/cli.ts",
       },
       "dependencies": {
-        "@sdxc/cli": "workspace:*",
         "@sdxc/json-pointer": "workspace:*",
         "@sdxc/problem": "workspace:*",
         "@sdxc/result": "workspace:*",
         "@standard-schema/spec": "^1.1.0",
+      },
+      "devDependencies": {
+        "@sdxc/cli": "workspace:*",
         "remix": "3.2.0",
       },
+      "peerDependencies": {
+        "@sdxc/cli": "workspace:*",
+        "remix": "3.2.0",
+      },
+      "optionalPeers": [
+        "@sdxc/cli",
+        "remix",
+      ],
     },
     "packages/messageformat": {
       "name": "@sdxc/messageformat",
@@ -2151,7 +2332,6 @@
         "sdxc-openapi": "./src/cli.ts",
       },
       "dependencies": {
-        "@sdxc/cli": "workspace:*",
         "@sdxc/http": "workspace:*",
         "@sdxc/iife": "workspace:*",
         "@sdxc/json-pointer": "workspace:*",
@@ -2162,11 +2342,16 @@
         "@standard-schema/spec": "^1.1.0",
       },
       "devDependencies": {
+        "@sdxc/cli": "workspace:*",
         "remix": "3.2.0",
       },
       "peerDependencies": {
+        "@sdxc/cli": "workspace:*",
         "remix": "3.2.0",
       },
+      "optionalPeers": [
+        "@sdxc/cli",
+      ],
     },
     "packages/openpgp": {
       "name": "@sdxc/openpgp",
@@ -2175,11 +2360,21 @@
         "sdxc-openpgp": "./src/cli.ts",
       },
       "dependencies": {
-        "@sdxc/cli": "workspace:*",
         "@sdxc/crypto": "workspace:*",
         "@sdxc/result": "workspace:*",
+      },
+      "devDependencies": {
+        "@sdxc/cli": "workspace:*",
         "remix": "3.2.0",
       },
+      "peerDependencies": {
+        "@sdxc/cli": "workspace:*",
+        "remix": "3.2.0",
+      },
+      "optionalPeers": [
+        "@sdxc/cli",
+        "remix",
+      ],
     },
     "packages/opml": {
       "name": "@sdxc/opml",
@@ -2296,16 +2491,22 @@
         "sdxc-qr": "./src/cli.ts",
       },
       "dependencies": {
-        "@sdxc/cli": "workspace:*",
         "@sdxc/iife": "workspace:*",
         "@sdxc/png": "workspace:*",
         "@sdxc/result": "workspace:*",
         "remix": "3.2.0",
       },
       "devDependencies": {
+        "@sdxc/cli": "workspace:*",
         "@sdxc/random": "workspace:*",
         "jsqr": "1.4.0",
       },
+      "peerDependencies": {
+        "@sdxc/cli": "workspace:*",
+      },
+      "optionalPeers": [
+        "@sdxc/cli",
+      ],
     },
     "packages/random": {
       "name": "@sdxc/random",
@@ -2355,7 +2556,6 @@
       },
       "dependencies": {
         "@sdxc/cache": "workspace:*",
-        "@sdxc/cli": "workspace:*",
         "@sdxc/duration": "workspace:*",
         "@sdxc/http": "workspace:*",
         "@sdxc/jscontact": "workspace:*",
@@ -2363,11 +2563,16 @@
         "@sdxc/result": "workspace:*",
       },
       "devDependencies": {
+        "@sdxc/cli": "workspace:*",
         "remix": "3.2.0",
       },
       "peerDependencies": {
+        "@sdxc/cli": "workspace:*",
         "remix": "3.2.0",
       },
+      "optionalPeers": [
+        "@sdxc/cli",
+      ],
     },
     "packages/response": {
       "name": "@sdxc/response",
@@ -2390,16 +2595,21 @@
         "sdxc-robots": "./src/cli.ts",
       },
       "dependencies": {
-        "@sdxc/cli": "workspace:*",
         "@sdxc/result": "workspace:*",
         "@sdxc/structured-fields": "workspace:*",
       },
       "devDependencies": {
+        "@sdxc/cli": "workspace:*",
         "remix": "3.2.0",
       },
       "peerDependencies": {
+        "@sdxc/cli": "workspace:*",
         "remix": "3.2.0",
       },
+      "optionalPeers": [
+        "@sdxc/cli",
+        "remix",
+      ],
     },
     "packages/rss": {
       "name": "@sdxc/rss",
@@ -2482,17 +2692,21 @@
         "sdxc-security-headers": "./src/cli.ts",
       },
       "dependencies": {
-        "@sdxc/cli": "workspace:*",
         "@sdxc/crypto": "workspace:*",
         "@sdxc/result": "workspace:*",
         "@sdxc/structured-fields": "workspace:*",
       },
       "devDependencies": {
+        "@sdxc/cli": "workspace:*",
         "remix": "3.2.0",
       },
       "peerDependencies": {
+        "@sdxc/cli": "workspace:*",
         "remix": "3.2.0",
       },
+      "optionalPeers": [
+        "@sdxc/cli",
+      ],
     },
     "packages/semver": {
       "name": "@sdxc/semver",
@@ -2501,10 +2715,20 @@
         "sdxc-semver": "./src/cli.ts",
       },
       "dependencies": {
-        "@sdxc/cli": "workspace:*",
         "@sdxc/result": "workspace:*",
+      },
+      "devDependencies": {
+        "@sdxc/cli": "workspace:*",
         "remix": "3.2.0",
       },
+      "peerDependencies": {
+        "@sdxc/cli": "workspace:*",
+        "remix": "3.2.0",
+      },
+      "optionalPeers": [
+        "@sdxc/cli",
+        "remix",
+      ],
     },
     "packages/seo": {
       "name": "@sdxc/seo",
@@ -2544,16 +2768,20 @@
         "sdxc-sitemap": "./src/cli.ts",
       },
       "dependencies": {
-        "@sdxc/cli": "workspace:*",
         "@sdxc/result": "workspace:*",
         "@sdxc/xml": "workspace:*",
       },
       "devDependencies": {
+        "@sdxc/cli": "workspace:*",
         "remix": "3.2.0",
       },
       "peerDependencies": {
+        "@sdxc/cli": "workspace:*",
         "remix": "3.2.0",
       },
+      "optionalPeers": [
+        "@sdxc/cli",
+      ],
     },
     "packages/spam": {
       "name": "@sdxc/spam",
@@ -2651,10 +2879,20 @@
         "sdxc-typeid": "./src/cli.ts",
       },
       "dependencies": {
-        "@sdxc/cli": "workspace:*",
         "@sdxc/uuid": "workspace:*",
+      },
+      "devDependencies": {
+        "@sdxc/cli": "workspace:*",
         "remix": "3.2.0",
       },
+      "peerDependencies": {
+        "@sdxc/cli": "workspace:*",
+        "remix": "3.2.0",
+      },
+      "optionalPeers": [
+        "@sdxc/cli",
+        "remix",
+      ],
     },
     "packages/types": {
       "name": "@sdxc/types",
@@ -2711,15 +2949,17 @@
       "bin": {
         "sdxc-user-agent": "./src/cli.ts",
       },
-      "dependencies": {
-        "@sdxc/cli": "workspace:*",
-      },
       "devDependencies": {
+        "@sdxc/cli": "workspace:*",
         "remix": "3.2.0",
       },
       "peerDependencies": {
+        "@sdxc/cli": "workspace:*",
         "remix": "3.2.0",
       },
+      "optionalPeers": [
+        "@sdxc/cli",
+      ],
     },
     "packages/uuid": {
       "name": "@sdxc/uuid",
@@ -2763,7 +3003,6 @@
         "sdxc-web-push": "./src/cli.ts",
       },
       "dependencies": {
-        "@sdxc/cli": "workspace:*",
         "@sdxc/crypto": "workspace:*",
         "@sdxc/duration": "workspace:*",
         "@sdxc/jwt": "workspace:*",
@@ -2771,11 +3010,16 @@
         "@sdxc/result": "workspace:*",
       },
       "devDependencies": {
+        "@sdxc/cli": "workspace:*",
         "remix": "3.2.0",
       },
       "peerDependencies": {
+        "@sdxc/cli": "workspace:*",
         "remix": "3.2.0",
       },
+      "optionalPeers": [
+        "@sdxc/cli",
+      ],
     },
     "packages/webhooks": {
       "name": "@sdxc/webhooks",
@@ -2802,14 +3046,24 @@
         "sdxc-webmention": "./src/cli.ts",
       },
       "dependencies": {
-        "@sdxc/cli": "workspace:*",
         "@sdxc/html": "workspace:*",
         "@sdxc/link-header": "workspace:*",
         "@sdxc/microformats": "workspace:*",
         "@sdxc/outbound": "workspace:*",
         "@sdxc/result": "workspace:*",
+      },
+      "devDependencies": {
+        "@sdxc/cli": "workspace:*",
         "remix": "3.2.0",
       },
+      "peerDependencies": {
+        "@sdxc/cli": "workspace:*",
+        "remix": "3.2.0",
+      },
+      "optionalPeers": [
+        "@sdxc/cli",
+        "remix",
+      ],
     },
     "packages/websub": {
       "name": "@sdxc/websub",
@@ -2829,7 +3083,6 @@
       },
       "dependencies": {
         "@remix-run/data-schema": "^1.0.0",
-        "@sdxc/cli": "workspace:*",
         "@sdxc/json-pointer": "workspace:*",
         "@sdxc/link-header": "workspace:*",
         "@sdxc/openpgp": "workspace:*",
@@ -2837,15 +3090,18 @@
         "@standard-schema/spec": "^1.1.0",
       },
       "devDependencies": {
+        "@sdxc/cli": "workspace:*",
         "@sdxc/http": "workspace:*",
         "@sdxc/jwt": "workspace:*",
         "remix": "3.2.0",
       },
       "peerDependencies": {
+        "@sdxc/cli": "workspace:*",
         "@sdxc/http": "workspace:*",
         "remix": "3.2.0",
       },
       "optionalPeers": [
+        "@sdxc/cli",
         "@sdxc/http",
         "remix",
       ],
@@ -2912,13 +3168,21 @@
         "sdxc-zone-file": "./src/cli.ts",
       },
       "dependencies": {
-        "@sdxc/cli": "workspace:*",
         "@sdxc/result": "workspace:*",
-        "remix": "3.2.0",
       },
       "devDependencies": {
+        "@sdxc/cli": "workspace:*",
         "@sdxc/random": "workspace:*",
+        "remix": "3.2.0",
       },
+      "peerDependencies": {
+        "@sdxc/cli": "workspace:*",
+        "remix": "3.2.0",
+      },
+      "optionalPeers": [
+        "@sdxc/cli",
+        "remix",
+      ],
     },
   },
   "patchedDependencies": {

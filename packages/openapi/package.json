@@ -17,7 +17,6 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@sdxc/cli": "workspace:*",
 		"@sdxc/http": "workspace:*",
 		"@sdxc/iife": "workspace:*",
 		"@sdxc/json-pointer": "workspace:*",
@@ -28,9 +27,16 @@
 		"@standard-schema/spec": "^1.1.0"
 	},
 	"devDependencies": {
+		"@sdxc/cli": "workspace:*",
 		"remix": "3.2.0"
 	},
 	"peerDependencies": {
+		"@sdxc/cli": "workspace:*",
 		"remix": "3.2.0"
+	},
+	"peerDependenciesMeta": {
+		"@sdxc/cli": {
+			"optional": true
+		}
 	}
 }

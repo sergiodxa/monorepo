@@ -126,14 +126,14 @@ stdin, prints each finding at its JSON Pointer and exits 1 on any (2 when the in
 read). `--json` prints `{ valid, openapi, title, version, findings }`.
 
 ```sh
-bunx @sdxc/openapi check openapi.json
-bunx @sdxc/openapi check https://api.example.com/api/v1/openapi.json --json
-bunx @sdxc/openapi check - < openapi.yaml
+sdxc pkg openapi check openapi.json
+sdxc pkg openapi check https://api.example.com/api/v1/openapi.json --json
+sdxc pkg openapi check - < openapi.yaml
 ```
 
-With [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) installed, `sdxc pkg openapi …` runs the same command line, using the version your project installs.
+`sdxc pkg openapi` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it and `remix` for npx: `npx -p @sdxc/openapi -p @sdxc/cli -p remix sdxc-openapi --help`.
 
-`bunx @sdxc/openapi --help` lists every flag.
+`sdxc pkg openapi --help` lists every flag.
 
 ## API
 

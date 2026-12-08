@@ -19,7 +19,17 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@sdxc/cli": "workspace:*",
 		"@sdxc/result": "workspace:*"
+	},
+	"devDependencies": {
+		"@sdxc/cli": "workspace:*"
+	},
+	"peerDependencies": {
+		"@sdxc/cli": "workspace:*"
+	},
+	"peerDependenciesMeta": {
+		"@sdxc/cli": {
+			"optional": true
+		}
 	}
 }

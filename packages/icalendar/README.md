@@ -129,10 +129,10 @@ let text = stringify({
 ## Command line
 
 ```sh
-bunx @sdxc/icalendar --help
+sdxc pkg icalendar --help
 ```
 
-With [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) installed, `sdxc pkg icalendar …` runs the same command line, using the version your project installs.
+`sdxc pkg icalendar` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `remix`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/icalendar -p @sdxc/cli -p remix sdxc-icalendar --help`.
 
 ```sh
 sdxc-icalendar validate team.ics

@@ -14,16 +14,28 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@sdxc/cli": "workspace:*",
 		"@sdxc/doh": "workspace:*",
 		"@sdxc/duration": "workspace:*",
 		"@sdxc/ip": "workspace:*",
 		"@sdxc/outbound": "workspace:*",
 		"@sdxc/result": "workspace:*",
-		"@sdxc/xml": "workspace:*",
-		"remix": "3.2.0"
+		"@sdxc/xml": "workspace:*"
 	},
 	"devDependencies": {
-		"@sdxc/zone-file": "workspace:*"
+		"@sdxc/cli": "workspace:*",
+		"@sdxc/zone-file": "workspace:*",
+		"remix": "3.2.0"
+	},
+	"peerDependencies": {
+		"@sdxc/cli": "workspace:*",
+		"remix": "3.2.0"
+	},
+	"peerDependenciesMeta": {
+		"@sdxc/cli": {
+			"optional": true
+		},
+		"remix": {
+			"optional": true
+		}
 	}
 }

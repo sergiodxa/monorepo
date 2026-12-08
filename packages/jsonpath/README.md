@@ -59,18 +59,18 @@ the compliance suite expects. A pattern that is not an I-Regexp makes the functi
 ## Command line
 
 ```sh
-bunx @sdxc/jsonpath query '$.store.book[?@.price < 10].title' store.json
+sdxc pkg jsonpath query '$.store.book[?@.price < 10].title' store.json
 ```
 
-With [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) installed, `sdxc pkg jsonpath …` runs the same command line, using the version your project installs.
+`sdxc pkg jsonpath` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `remix`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/jsonpath -p @sdxc/cli -p remix sdxc-jsonpath --help`.
 
 `query` prints the matched values as a JSON array, reading the document from a file or from
 stdin. `--paths` prints normalized paths instead, `--first` prints the first match alone, and
 `--fail-empty` exits 1 when nothing matches. An invalid expression exits 2 and points at the
-offset where it fails. `bunx @sdxc/jsonpath --help` lists every flag.
+offset where it fails. `sdxc pkg jsonpath --help` lists every flag.
 
 ```sh
-cat package.json | bunx @sdxc/jsonpath query '$.name' --first
+cat package.json | sdxc pkg jsonpath query '$.name' --first
 ```
 
 ## API

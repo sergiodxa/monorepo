@@ -74,14 +74,14 @@ if (isFailure(patch)) return mergePatchProblem(patch.error); // 415 or 400
 ## Command line
 
 ```sh
-bunx @sdxc/merge-patch --help
+sdxc pkg merge-patch --help
 ```
 
-With [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) installed, `sdxc pkg merge-patch …` runs the same command line, using the version your project installs.
+`sdxc pkg merge-patch` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `remix`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/merge-patch -p @sdxc/cli -p remix sdxc-merge-patch --help`.
 
 ```sh
-bunx @sdxc/merge-patch apply patch.json article.json   # the merged document
-bunx @sdxc/merge-patch diff before.json after.json      # the merge patch between them
+sdxc pkg merge-patch apply patch.json article.json   # the merged document
+sdxc pkg merge-patch diff before.json after.json      # the merge patch between them
 ```
 
 Either input can be `-` for stdin, and `--compact` prints one line. `diff` exits 1 when the

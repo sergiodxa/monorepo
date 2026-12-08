@@ -15,9 +15,19 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@sdxc/cli": "workspace:*",
 		"@sdxc/result": "workspace:*",
 		"@sdxc/uuid": "workspace:*",
 		"remix": "3.2.0"
+	},
+	"devDependencies": {
+		"@sdxc/cli": "workspace:*"
+	},
+	"peerDependencies": {
+		"@sdxc/cli": "workspace:*"
+	},
+	"peerDependenciesMeta": {
+		"@sdxc/cli": {
+			"optional": true
+		}
 	}
 }

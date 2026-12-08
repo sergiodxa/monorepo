@@ -77,23 +77,23 @@ import { toRemix } from "@sdxc/markdown/remix";
 ## Command line
 
 ```sh
-bunx @sdxc/diagram --help
+sdxc pkg diagram --help
 ```
 
-With [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) installed, `sdxc pkg diagram …` runs the same command line, using the version your project installs.
+`sdxc pkg diagram` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it and `remix` for npx: `npx -p @sdxc/diagram -p @sdxc/cli -p remix sdxc-diagram --help`.
 
 Draw a diagram as SVG, from a file or stdin, to stdout or a file. Source outside the supported
 syntax exits 2 with `file:line:column reason`.
 
 ```sh
-bunx @sdxc/diagram render flow.mmd --output flow.svg
+sdxc pkg diagram render flow.mmd --output flow.svg
 ```
 
 Check a diagram without drawing it; unsupported syntax exits 1, and `--json` prints
 `{ valid, reason, line, column }`.
 
 ```sh
-bunx @sdxc/diagram check flow.mmd --json
+sdxc pkg diagram check flow.mmd --json
 ```
 
 ## API

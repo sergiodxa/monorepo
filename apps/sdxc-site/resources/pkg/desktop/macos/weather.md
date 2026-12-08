@@ -40,7 +40,7 @@ export default defineApp({
 ```
 
 ```bash
-bunx @sdxc/desktop build bootstrap/server.ts --config config/app.ts \
+sdxc pkg desktop build bootstrap/server.ts --config config/app.ts \
 	--profile Notes_Developer_ID.provisionprofile
 ```
 

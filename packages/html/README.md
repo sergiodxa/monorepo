@@ -93,10 +93,10 @@ form.data.queryAll({ role: "checkbox" }).length; // 3
 ## Command line
 
 ```sh
-bunx @sdxc/html query https://example.com/pricing --role button --name "Sign in"
+sdxc pkg html query https://example.com/pricing --role button --name "Sign in"
 ```
 
-With [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) installed, `sdxc pkg html …` runs the same command line, using the version your project installs.
+`sdxc pkg html` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `remix`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/html -p @sdxc/cli -p remix sdxc-html --help`.
 
 `query` lists the elements with a role, narrowed by `--name` to one accessible name, and exits 1
 when nothing matches, naming what the page carries under that role, so it works as a smoke check
@@ -104,11 +104,11 @@ in CI. The page comes from a URL, a file, or stdin; `--json` prints the matches 
 value and attributes.
 
 ```sh
-bunx @sdxc/html outline page.html
+sdxc pkg html outline page.html
 ```
 
 `outline` lists the page's landmarks and headings in document order, headings indented by level;
-`--json` prints them as data. An unreadable page exits 2. `bunx @sdxc/html --help` lists every flag.
+`--json` prints them as data. An unreadable page exits 2. `sdxc pkg html --help` lists every flag.
 
 ## API
 

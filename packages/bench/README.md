@@ -60,8 +60,11 @@ test("the health endpoint answers within budget", async () => {
 
 ## Command line
 
-With [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) installed,
-`sdxc pkg bench` runs the same checks from a terminal:
+`sdxc pkg bench` runs the same checks from a terminal through
+[`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project
+installs or caches the published one. The command line runs on `@sdxc/cli` and `remix`, optional
+peers a library install leaves out; without the kit, name them for npx:
+`npx -p @sdxc/bench -p @sdxc/cli -p remix sdxc-bench --help`.
 
 ```sh
 sdxc pkg bench --help

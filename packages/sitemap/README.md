@@ -103,17 +103,17 @@ Reading follows these rules:
 ## Command line
 
 ```sh
-bunx @sdxc/sitemap --help
+sdxc pkg sitemap --help
 ```
 
-With [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) installed, `sdxc pkg sitemap …` runs the same command line, using the version your project installs.
+`sdxc pkg sitemap` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it and `remix` for npx: `npx -p @sdxc/sitemap -p @sdxc/cli -p remix sdxc-sitemap --help`.
 
 `list` prints every page URL in a sitemap, fetching each child of a sitemap index; `--json`
 prints `[{ loc, lastmod }]`.
 
 ```sh
-bunx @sdxc/sitemap list https://example.com/sitemap.xml
-bunx @sdxc/sitemap list sitemap.xml --json
+sdxc pkg sitemap list https://example.com/sitemap.xml
+sdxc pkg sitemap list sitemap.xml --json
 ```
 
 `validate` checks a sitemap against the protocol and exits 1 with each problem: over 50 MiB or
@@ -121,7 +121,7 @@ bunx @sdxc/sitemap list sitemap.xml --json
 `<lastmod>`, `<changefreq>` or `<priority>`.
 
 ```sh
-bunx @sdxc/sitemap validate https://example.com/sitemap.xml --json
+sdxc pkg sitemap validate https://example.com/sitemap.xml --json
 ```
 
 Either command reads a URL, a file, or stdin when the argument is `-` or absent.

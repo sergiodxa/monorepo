@@ -1,7 +1,7 @@
 /**
  * Repo-wide guard that every package command line follows one convention: an `sdxc-<directory>`
- * bin at `src/cli.ts` with a Node shebang, a contract, tests and `@sdxc/cli` underneath, so
- * `bunx @sdxc/<name>` and `npx @sdxc/<name>` behave alike for every package.
+ * bin at `src/cli.ts` with a Node shebang, a contract, tests and `@sdxc/cli` as an optional peer
+ * underneath, so `sdxc pkg <name>` runs every package's command line alike.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -32,7 +32,7 @@ function facts(dir: string, overrides: Partial<PackageBinFacts> = {}): PackageBi
 		cliFirstLine: "#!/usr/bin/env node",
 		hasContract: true,
 		hasCliTest: true,
-		dependsOnCli: true,
+		cliIsOptionalPeer: true,
 		...overrides,
 	};
 }
@@ -47,6 +47,7 @@ function repoFacts(): PackageBinFacts[] {
 		let manifest = JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as {
 			bin?: string | Record<string, string>;
 			dependencies?: Record<string, string>;
+			devDependencies?: Record<string, string>;
 			peerDependencies?: Record<string, string>;
 			peerDependenciesMeta?: Record<string, { optional?: boolean }>;
 		};
@@ -58,10 +59,11 @@ function repoFacts(): PackageBinFacts[] {
 			cliFirstLine: existsSync(cliPath) ? readFileSync(cliPath, "utf8").split("\n")[0] : null,
 			hasContract: existsSync(join(dir, "src/cli-contract.ts")),
 			hasCliTest: existsSync(join(dir, "src/cli.test.ts")),
-			dependsOnCli:
-				manifest.dependencies?.["@sdxc/cli"] !== undefined ||
-				(manifest.peerDependencies?.["@sdxc/cli"] !== undefined &&
-					manifest.peerDependenciesMeta?.["@sdxc/cli"]?.optional === true),
+			cliIsOptionalPeer:
+				manifest.dependencies?.["@sdxc/cli"] === undefined &&
+				manifest.peerDependencies?.["@sdxc/cli"] !== undefined &&
+				manifest.peerDependencies["@sdxc/cli"] === manifest.devDependencies?.["@sdxc/cli"] &&
+				manifest.peerDependenciesMeta?.["@sdxc/cli"]?.optional === true,
 		});
 	}
 	return found;
@@ -80,7 +82,7 @@ describe("package command lines follow one convention", () => {
 					cliFirstLine: "#!/usr/bin/env bun",
 					hasContract: false,
 					hasCliTest: false,
-					dependsOnCli: false,
+					cliIsOptionalPeer: false,
 				}),
 			);
 			expect(problems).toEqual([
@@ -88,7 +90,7 @@ describe("package command lines follow one convention", () => {
 				"jwt: src/cli.ts must start with #!/usr/bin/env node",
 				"jwt: src/cli-contract.ts is missing",
 				"jwt: src/cli.test.ts is missing",
-				"jwt: @sdxc/cli must be an optional peer dependency or a dependency",
+				"jwt: @sdxc/cli must be an optional peer and a dev dependency with one pin, never a dependency",
 			]);
 		});
 

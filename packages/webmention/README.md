@@ -86,12 +86,12 @@ for (let target of plan(current, await sentTargets(post.url)).targets) {
 `sdxc-webmention` discovers an endpoint, sends a mention and checks a source links to its target. `--help` on any command lists every flag.
 
 ```sh
-bunx @sdxc/webmention discover https://example.com/post                       # the endpoint
-bunx @sdxc/webmention send https://example.org/reply https://example.com/post # Sent to …: 202
-bunx @sdxc/webmention verify https://example.org/reply https://example.com/post --json
+sdxc pkg webmention discover https://example.com/post                       # the endpoint
+sdxc pkg webmention send https://example.org/reply https://example.com/post # Sent to …: 202
+sdxc pkg webmention verify https://example.org/reply https://example.com/post --json
 ```
 
-With [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) installed, `sdxc pkg webmention …` runs the same command line, using the version your project installs.
+`sdxc pkg webmention` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `remix`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/webmention -p @sdxc/cli -p remix sdxc-webmention --help`.
 
 Every command fetches under the same bounds as the library and takes `--user-agent` and `--json`. It exits 0 when done, 1 when the target has no endpoint, the endpoint refused, the source does not link or a fetch failed, and 2 for a URL it cannot parse.
 

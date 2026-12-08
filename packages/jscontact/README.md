@@ -66,23 +66,23 @@ property cannot carry travels in `JSPROP`, so a Card converted to vCard and back
 ## Command line
 
 ```sh
-bunx @sdxc/jscontact --help
+sdxc pkg jscontact --help
 ```
 
-With [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) installed, `sdxc pkg jscontact …` runs the same command line, using the version your project installs.
+`sdxc pkg jscontact` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it and `remix` for npx: `npx -p @sdxc/jscontact -p @sdxc/cli -p remix sdxc-jscontact --help`.
 
 `convert` reads JSContact, vCard or jCard (detected, or named with `--from`) from a file or stdin
 and writes the format `--to` names:
 
 ```sh
-bunx @sdxc/jscontact convert contact.vcf --to jscontact
+sdxc pkg jscontact convert contact.vcf --to jscontact
 ```
 
 `validate` checks Cards against RFC 9553, printing every problem and exiting 1 when one is
 invalid; `--json` prints `{ valid, issues }`:
 
 ```sh
-bunx @sdxc/jscontact validate card.json
+sdxc pkg jscontact validate card.json
 ```
 
 ## API

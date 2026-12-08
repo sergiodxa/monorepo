@@ -73,18 +73,18 @@ schedule.isDue(lastRun, { now: new Date(), timeZone: "UTC", grace: "5 minutes" }
 ## Command line
 
 ```sh
-bunx @sdxc/cron --help
+sdxc pkg cron --help
 ```
 
-With [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) installed, `sdxc pkg cron …` runs the same command line, using the version your project installs.
+`sdxc pkg cron` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it and `remix` for npx: `npx -p @sdxc/cron -p @sdxc/cli -p remix sdxc-cron --help`.
 
 Quote the expression so the shell leaves `*` alone; pass `-` or nothing to read it from stdin.
 Every command takes `--json`.
 
 ```sh
-bunx @sdxc/cron next "0 9 * * MON-FRI" --tz America/New_York -n 3   # upcoming runs
-bunx @sdxc/cron describe "0 9 * * 1-5"   # Every Monday, … and Friday at 09:00
-bunx @sdxc/cron validate "0 25 * * *"    # exits 1: out-of-range in the hour field
+sdxc pkg cron next "0 9 * * MON-FRI" --tz America/New_York -n 3   # upcoming runs
+sdxc pkg cron describe "0 9 * * 1-5"   # Every Monday, … and Friday at 09:00
+sdxc pkg cron validate "0 25 * * *"    # exits 1: out-of-range in the hour field
 ```
 
 ## API

@@ -1,8 +1,8 @@
 /**
  * Checker for the command line a package ships: one `sdxc-<directory>` bin at `./src/cli.ts`,
  * started with a Node shebang, declared in `src/cli-contract.ts`, tested in `src/cli.test.ts`
- * and built on `@sdxc/cli`, so every package command line installs and behaves the same way.
- * `@sdxc/cli` may be an optional peer, which keeps it out of a library-only install.
+ * and built on `@sdxc/cli` as an optional peer, so a library-only install leaves the command-line
+ * stack out and every package command line installs and behaves the same way.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -16,8 +16,11 @@ export interface PackageBinFacts {
 	cliFirstLine: string | null;
 	hasContract: boolean;
 	hasCliTest: boolean;
-	/** Whether `@sdxc/cli` is a dependency or an optional peer dependency. */
-	dependsOnCli: boolean;
+	/**
+	 * Whether `@sdxc/cli` is an optional peer with the same pin as a dev dependency, and absent
+	 * from `dependencies`.
+	 */
+	cliIsOptionalPeer: boolean;
 }
 
 /**
@@ -53,7 +56,10 @@ export function packageBinProblems(facts: PackageBinFacts): string[] {
 	}
 	if (!facts.hasContract) problems.push(`${facts.dir}: src/cli-contract.ts is missing`);
 	if (!facts.hasCliTest) problems.push(`${facts.dir}: src/cli.test.ts is missing`);
-	if (!facts.dependsOnCli)
-		problems.push(`${facts.dir}: @sdxc/cli must be an optional peer dependency or a dependency`);
+	if (!facts.cliIsOptionalPeer) {
+		problems.push(
+			`${facts.dir}: @sdxc/cli must be an optional peer and a dev dependency with one pin, never a dependency`,
+		);
+	}
 	return problems;
 }

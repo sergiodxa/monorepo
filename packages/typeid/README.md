@@ -80,13 +80,13 @@ try {
 `sdxc-typeid` generates, reads and encodes TypeIDs. `--help` on any command lists every flag.
 
 ```sh
-bunx @sdxc/typeid new user              # user_01h455vb4pex5vsknk084sn02q, backed by a UUIDv7
-bunx @sdxc/typeid new session -n 5      # five ids, one per line, in the order they sort
-bunx @sdxc/typeid parse user_01h455vb4pex5vsknk084sn02q --json
-bunx @sdxc/typeid encode user 01890a5d-ac96-774b-bcce-b302099a8057
+sdxc pkg typeid new user              # user_01h455vb4pex5vsknk084sn02q, backed by a UUIDv7
+sdxc pkg typeid new session -n 5      # five ids, one per line, in the order they sort
+sdxc pkg typeid parse user_01h455vb4pex5vsknk084sn02q --json
+sdxc pkg typeid encode user 01890a5d-ac96-774b-bcce-b302099a8057
 ```
 
-With [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) installed, `sdxc pkg typeid …` runs the same command line, using the version your project installs.
+`sdxc pkg typeid` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `remix`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/typeid -p @sdxc/cli -p remix sdxc-typeid --help`.
 
 `parse` prints the prefix, suffix, UUID and, for a UUIDv7, the creation time; it exits 1 with the reason when the TypeID is invalid. A prefix or UUID that breaks the rules exits 2.
 

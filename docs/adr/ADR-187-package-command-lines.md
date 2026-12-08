@@ -143,9 +143,9 @@ optional peers, with the same pins as dev dependencies so the workspace still ru
 
 `sdxc pkg` installs those peers when it runs the command line; `npx -p @sdxc/<name> -p @sdxc/cli
 -p remix sdxc-<name>` does the same by hand, and a bare `bunx @sdxc/<name>` no longer works for a
-converted package. `test/package-bins.test.ts` accepts `@sdxc/cli` as a dependency or an
-optional peer while packages convert; `jwt`, `crypto` and `uuid` are converted, and the rest
-follow in a dependency sweep.
+converted package. `test/package-bins.test.ts` requires `@sdxc/cli` as an optional peer with
+the same pin as a dev dependency, and never as a dependency, for every package command line
+except the three bins published before the convention.
 
 - **A known list.** `packages/kit/src/pkg/catalog.ts` names every package with a command line,
   with what it does for `sdxc pkg`'s listing, and every published package without one;
@@ -297,4 +297,4 @@ codes for CI and agents.
 - [ ] Format converters: `yaml`, `csv`, `jsonl`, `opml`, `feed`
 - [x] `sdxc pkg` installs optional peers into its cache
 - [x] Command-line dependencies as optional peers: `jwt`, `crypto`, `uuid`
-- [ ] Command-line dependencies as optional peers: every other package with a bin
+- [x] Command-line dependencies as optional peers: every other package with a bin

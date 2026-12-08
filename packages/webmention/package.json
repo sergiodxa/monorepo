@@ -17,12 +17,26 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@sdxc/cli": "workspace:*",
 		"@sdxc/html": "workspace:*",
 		"@sdxc/link-header": "workspace:*",
 		"@sdxc/microformats": "workspace:*",
 		"@sdxc/outbound": "workspace:*",
-		"@sdxc/result": "workspace:*",
+		"@sdxc/result": "workspace:*"
+	},
+	"devDependencies": {
+		"@sdxc/cli": "workspace:*",
 		"remix": "3.2.0"
+	},
+	"peerDependencies": {
+		"@sdxc/cli": "workspace:*",
+		"remix": "3.2.0"
+	},
+	"peerDependenciesMeta": {
+		"@sdxc/cli": {
+			"optional": true
+		},
+		"remix": {
+			"optional": true
+		}
 	}
 }

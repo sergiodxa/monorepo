@@ -72,18 +72,18 @@ if (isFailure(encoded)) {
 ## Command line
 
 ```sh
-bunx @sdxc/qr encode "https://example.com" > code.svg
+sdxc pkg qr encode "https://example.com" > code.svg
 ```
 
-With [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) installed, `sdxc pkg qr …` runs the same command line, using the version your project installs.
+`sdxc pkg qr` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it and `remix` for npx: `npx -p @sdxc/qr -p @sdxc/cli -p remix sdxc-qr --help`.
 
 `encode` writes an SVG to stdout, or to `--output`. With no text, or `-`, it reads stdin and drops one trailing newline. `--png` writes a PNG to `--output` instead. `--level`, `--min-version`, `--max-version`, `--mask`, `--no-boost-level` and `--margin` are the encoder's options, and `--scale` sets pixels per module.
 
 ```sh
-bunx @sdxc/qr encode --level H --margin 6 --png -o label.png PKG-000123
+sdxc pkg qr encode --level H --margin 6 --png -o label.png PKG-000123
 ```
 
-It exits 0 when the image is written, 1 when the text does not fit `--max-version` or the file cannot be written, and 2 on an invalid flag. `bunx @sdxc/qr encode --help` lists every flag.
+It exits 0 when the image is written, 1 when the text does not fit `--max-version` or the file cannot be written, and 2 on an invalid flag. `sdxc pkg qr encode --help` lists every flag.
 
 ## API
 

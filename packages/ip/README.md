@@ -77,18 +77,18 @@ the filter above.
 ## Command line
 
 ```sh
-bunx @sdxc/ip classify 192.168.1.10
+sdxc pkg ip classify 192.168.1.10
 ```
 
-With [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) installed, `sdxc pkg ip …` runs the same command line, using the version your project installs.
+`sdxc pkg ip` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it and `remix` for npx: `npx -p @sdxc/ip -p @sdxc/cli -p remix sdxc-ip --help`.
 
 `classify` prints the address's version, canonical form, classification, whether it is public, and the IPv4 an IPv4-mapped, NAT64 or 6to4 address carries. With no address, or `-`, it reads stdin; `--json` prints the same as an object.
 
 ```sh
-bunx @sdxc/ip contains 10.0.0.0/8 10.1.2.3
+sdxc pkg ip contains 10.0.0.0/8 10.1.2.3
 ```
 
-`contains` exits 0 when the range holds the address and 1 when it does not. Both commands exit 2 for text that is not an address or a range. `bunx @sdxc/ip --help` lists every flag.
+`contains` exits 0 when the range holds the address and 1 when it does not. Both commands exit 2 for text that is not an address or a range. `sdxc pkg ip --help` lists every flag.
 
 ## API
 

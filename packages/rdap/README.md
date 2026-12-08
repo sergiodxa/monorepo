@@ -68,21 +68,21 @@ Thin registries such as `.com` and `.net` link to the registrar's own RDAP serve
 ## Command line
 
 ```sh
-bunx @sdxc/rdap --help
+sdxc pkg rdap --help
 ```
 
-With [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) installed, `sdxc pkg rdap …` runs the same command line, using the version your project installs.
+`sdxc pkg rdap` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it and `remix` for npx: `npx -p @sdxc/rdap -p @sdxc/cli -p remix sdxc-rdap --help`.
 
 Print a domain's expiry, status, registrar, contacts and nameservers; `--related` also asks the registrar's server, and `--json` prints the domain model:
 
 ```sh
-bunx @sdxc/rdap lookup example.com
+sdxc pkg rdap lookup example.com
 ```
 
 Exit 1 when a domain expires inside a window, or its registry publishes no expiry, for a cron job or CI step:
 
 ```sh
-bunx @sdxc/rdap expires example.com --within "30 days"
+sdxc pkg rdap expires example.com --within "30 days"
 ```
 
 Both exit 2 for a name that is no domain and 1 when the lookup fails, printing the `RDAPError` code.
