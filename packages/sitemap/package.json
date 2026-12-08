@@ -31,6 +31,9 @@
 		"@sdxc/cli": "workspace:*"
 	},
 	"peerDependenciesMeta": {
+		"@remix-run/data-schema": {
+			"optional": true
+		},
 		"@sdxc/cli": {
 			"optional": true
 		}
