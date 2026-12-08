@@ -71,7 +71,8 @@ export function testStep(target: string, runner: Runner): TestStep {
 /**
  * The root files a workspace's tests load: the manifests and lockfile that decide what is
  * installed, the Bun, TypeScript and Vitest configuration, the dependency patches, and the
- * shared helpers in `test/`. The root's documents stay out, so editing one replays every entry.
+ * shared helpers in `test/`. The root's documents stay out, so editing one replays every entry,
+ * and the step hashes only its workspace's share of `bun.lock`.
  */
 const ROOT_TEST_INPUTS = [
 	"package.json",
@@ -244,7 +245,10 @@ export default defineCI(async (ci) => {
 				(suite.has("**/*.browser.test.ts") || suite.has("**/*.browser.test.tsx"));
 			let { command, weight } = testStep(target, ci.runner);
 			await ci.step(`Tests for ${suite.path}`, command, {
-				cache: { inputs: suite === ROOT_SUITE ? suite.inputs : testInputs(suite.inputs) },
+				cache:
+					suite === ROOT_SUITE
+						? { inputs: suite.inputs }
+						: { inputs: testInputs(suite.inputs), lockfile: [suite.path] },
 				memory: browser ? BROWSER_TEST_MEMORY : undefined,
 				weight,
 			});
