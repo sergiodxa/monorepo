@@ -10,6 +10,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { unwrap } from "@sdxc/result";
 import { generateUUID } from "@sdxc/uuid/v4";
 import * as jose from "jose";
 
@@ -23,6 +24,13 @@ import { thumbprint as jwkThumbprint } from "./thumbprint.js";
  * written under it before the rename still import and verify as Ed25519.
  */
 export const LEGACY_EDDSA = "EdDSA";
+
+/** The algorithms keyed by a shared secret, which `JWT.verify` accepts only when listed. */
+export const HMAC_ALGORITHMS: ReadonlySet<string> = new Set([
+	SignatureAlgorithm.HS256,
+	SignatureAlgorithm.HS384,
+	SignatureAlgorithm.HS512,
+]);
 
 /**
  * Prefix every stored signing key is written under.
@@ -72,14 +80,23 @@ export function publicJwk(jwk: jose.JWK): jose.JWK {
  */
 export namespace JWK {
 	/**
-	 * ES256 is issued here; RS256 verifies tokens from upstream identity
-	 * providers; Ed25519 derives its nonce from the key and message, keeping the
-	 * ECDSA nonce-reuse leak that exposes a private key out of reach.
+	 * Every supported algorithm: ECDSA (`ES*`), RSA (`RS*`, `PS*`), Ed25519 and HMAC
+	 * (`HS*`). `JWT.verify` accepts all but HMAC unless told otherwise, so a secret-keyed
+	 * token is only ever verified by a caller that expects one.
 	 */
 	export const Algorithm = SignatureAlgorithm;
 
 	/** One of the supported signature algorithms. */
 	export type Algorithm = (typeof SignatureAlgorithm)[keyof typeof SignatureAlgorithm];
+
+	/** An algorithm keyed by a shared secret rather than a key pair. */
+	export type HmacAlgorithm =
+		| typeof Algorithm.HS256
+		| typeof Algorithm.HS384
+		| typeof Algorithm.HS512;
+
+	/** An algorithm signed by a private key and verified by its public half. */
+	export type AsymmetricAlgorithm = Exclude<Algorithm, HmacAlgorithm>;
 
 	/**
 	 * A key's RFC 7638 SHA-256 thumbprint, base64url: the `keyid` Web Bot Auth signs under
@@ -88,6 +105,19 @@ export namespace JWK {
 	 * @example let keyid = await JWK.thumbprint(keyPair.jwk);
 	 */
 	export const thumbprint = jwkThumbprint;
+
+	/**
+	 * The same RFC 7638 thumbprint as {@link thumbprint}, answered as a plain promise for
+	 * callers that handle failure by catching: it rejects where `thumbprint` fails.
+	 *
+	 * @param jwk - A JWK of type `EC`, `RSA`, `OKP` or `oct`, public or private.
+	 * @returns The base64url SHA-256 thumbprint.
+	 * @throws When the key lacks a member its type requires, or its type is unsupported.
+	 * @example let jkt = await JWK.thumbprintOrThrow(proofKey);
+	 */
+	export function thumbprintOrThrow(jwk: jose.JWK): Promise<string> {
+		return unwrap(jwkThumbprint(jwk));
+	}
 
 	/** A key pair imported into a usable form, with the public half in JWK format. */
 	export interface KeyPair {
@@ -167,22 +197,39 @@ export namespace JWK {
 	/** Where `JWT.verify` can find a token's key: the keys themselves, or a resolver. */
 	export type VerificationKeys = KeyResolver | VerificationKey[];
 
-	/** Request headers, timeouts, and cache windows a remote key set can be given. */
-	export type RemoteOptions = jose.RemoteJWKSetOptions;
+	/**
+	 * How a remote key set is fetched and cached, in milliseconds: `timeoutDuration`
+	 * (default 5 s) bounds one request, `cooldownDuration` (default 30 s) is the least
+	 * time between two fetches, and `cacheMaxAge` (default 10 min) is how long a fetched
+	 * set is trusted before the next token refetches it. `headers` go on every request.
+	 */
+	export interface RemoteOptions extends jose.RemoteJWKSetOptions {
+		/**
+		 * Cancels every fetch the resolver makes once aborted, alongside the per-request
+		 * timeout, so a resolver tied to a shutting-down process stops reaching the network.
+		 */
+		signal?: AbortSignal;
+	}
 
 	/**
 	 * Generates a new key pair in serialized form.
 	 *
 	 * Generated extractable, so the pair survives being written to storage and
-	 * every isolate can import it to verify tokens any other isolate signed.
+	 * every isolate can import it to verify tokens any other isolate signed. RSA
+	 * pairs (`RS*`, `PS*`) are 2048-bit.
 	 *
 	 * @param alg - Algorithm to generate for.
 	 * @returns The pair as PEM strings, ready to store.
+	 * @throws For an HMAC algorithm, which is keyed by a secret and has no pair.
 	 * @example
 	 * let serialized = await JWK.generateKeyPair(JWK.Algorithm.ES256);
 	 * await db.create(table, { id: serialized.id, private_key: serialized.privateKey });
 	 */
 	export async function generateKeyPair(alg: Algorithm): Promise<SerializedKeyPair> {
+		if (HMAC_ALGORITHMS.has(alg)) {
+			throw new Error(`${alg} signs with a shared secret, which has no key pair to generate`);
+		}
+
 		let key = await jose.generateKeyPair(alg, { extractable: true });
 
 		return {
@@ -277,14 +324,24 @@ export namespace JWK {
 	 * carrying a relying party across a key rotation between deploys.
 	 *
 	 * @param url - The JWKS endpoint.
-	 * @param options - Request headers, timeouts, and cache windows.
+	 * @param options - Request headers, timeouts, cache windows and an abort signal.
 	 * @returns A resolver that answers with the key a given token names.
 	 * @example
-	 * let keys = JWK.importRemote(new URL(jwksUrl));
+	 * let keys = JWK.importRemote(new URL(jwksUrl), { timeoutDuration: 2000, cooldownDuration: 60_000 });
 	 */
 	// biome-ignore lint/suspicious/useAwait: async for the reason given on `importLocal`.
 	export async function importRemote(url: URL, options?: RemoteOptions): Promise<KeyResolver> {
-		return jose.createRemoteJWKSet(url, options);
+		if (!options?.signal) return jose.createRemoteJWKSet(url, options);
+
+		let { signal, ...rest } = options;
+		let inner = rest[jose.customFetch];
+		return jose.createRemoteJWKSet(url, {
+			...rest,
+			[jose.customFetch]: (input, init) => {
+				let request = { ...init, signal: AbortSignal.any([init.signal, signal]) };
+				return inner ? inner(input, request) : fetch(input, request);
+			},
+		});
 	}
 
 	/**

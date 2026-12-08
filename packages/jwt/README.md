@@ -1,6 +1,7 @@
 # @sdxc/jwt
 
-JWT payload classes and the ES256, RS256 and Ed25519 keys that sign them.
+JWT payload classes and the keys that sign them: ECDSA, RSA (PKCS#1 v1.5 and PSS), Ed25519 and
+HMAC.
 
 Each kind of token is a class: the registered claims arrive as typed accessors, a subclass adds
 its own, and signing, verifying and decoding all hand back an instance of that class. The `JWK`
@@ -13,9 +14,11 @@ resolving someone else's JWKS for verification.
 npm add @sdxc/jwt
 ```
 
-Signing and verification run on [`jose`](https://www.npmjs.com/package/jose), and duration strings
-for the time claims come from [`@sdxc/duration`](https://www.npmjs.com/package/@sdxc/duration);
-both install with the package. Three entry points: `@sdxc/jwt` (`JWT`, `SecurityEventToken`, `JWK`, `KeyStorage`),
+Signing and verification run on [`jose`](https://www.npmjs.com/package/jose). The core also uses
+`@sdxc/duration` (duration strings for time claims), `@sdxc/result` (`JWK.thumbprint`) and
+`@sdxc/uuid` (key ids and `jti`s); `remix` and `@sdxc/cli` are there for the `sdxc-jwt` command line
+alone, and importing `@sdxc/jwt` loads none of their code. Three entry points: `@sdxc/jwt` (`JWT`,
+`SecurityEventToken`, `DPoPProof`, `JWK`, `tokenHash`, `MalformedJWTError`, `KeyStorage`),
 `@sdxc/jwt/algorithm` (the algorithm names alone) and `@sdxc/jwt/r2` (key storage over a
 Cloudflare R2 bucket).
 
@@ -95,6 +98,60 @@ idToken.subject; // "user-123"
 idToken.email; // "ada@example.com"
 ```
 
+### Sign with a key you already hold
+
+`signWith` takes a client secret, a PKCS#8 PEM, a JWK or a `CryptoKey`, which is what
+`client_secret_jwt`, `private_key_jwt` (RFC 7523) and JAR request objects (RFC 9101) sign with.
+
+```typescript
+import { JWT } from "@sdxc/jwt";
+
+let claims = { iss: clientId, sub: clientId, aud: tokenEndpoint, jti, exp: "1m" } as const;
+
+let secretJwt = await new JWT(claims).signWith(clientSecret, { alg: "HS256" });
+let privateKeyJwt = await new JWT(claims).signWith(privateJwk, { alg: "PS256" }); // kid from the JWK
+let requestObject = await new JWT({ client_id: clientId, ...params }).signWith(privateJwk, {
+	alg: "ES256",
+	header: { typ: "oauth-authz-req+jwt" },
+});
+```
+
+### Verify an ID token as a relying party
+
+```typescript
+import { JWK, JWT, tokenHash } from "@sdxc/jwt";
+
+let idToken = await JWT.verify(raw, keys, {
+	issuer,
+	audience: [clientId],
+	algorithms: [JWK.Algorithm.RS256, JWK.Algorithm.ES256],
+	clockTolerance: 30,
+	maxAuthAge: 300, // the max_age you sent
+	requiredClaims: ["nonce"],
+});
+
+let alg = idToken.protectedHeader?.alg ?? "";
+if (idToken.payload.at_hash !== (await tokenHash(accessToken, alg))) throw new Error("at_hash");
+```
+
+A provider that signs ID tokens with the client secret (OpenID Connect Core §10.1) is verified with
+the secret itself, and HMAC has to be listed:
+
+```typescript
+await JWT.verify(raw, clientSecret, { issuer, audience: clientId, algorithms: ["HS256"] });
+```
+
+### Send a DPoP proof
+
+```typescript
+import { DPoPProof, JWK } from "@sdxc/jwt";
+
+let keyPair = await JWK.importKeyPair(await JWK.generateKeyPair(JWK.Algorithm.ES256));
+
+let proof = await DPoPProof.issue(keyPair, { method: "GET", url, accessToken, nonce });
+await fetch(url, { headers: { authorization: `DPoP ${accessToken}`, dpop: proof } });
+```
+
 ### Issue a Security Event Token
 
 `SecurityEventToken` is an RFC 8417 SET: typed `secevent+jwt`, with `iss`, `iat`, `jti`, `aud`
@@ -166,31 +223,73 @@ expiry.
 Signs with the first key generated for `algorithm`, writes its id as the header `kid`, and answers
 the compact token. Throws when no key matches. `JWT.sign(jwt, algorithm, jwks)` is the static form.
 
+#### `jwt.signWith(key: JWT.SignWithKey, options: JWT.SignWithOptions): Promise<string>`
+
+Signs with a key the caller holds. `key` is an HMAC secret (`string` keyed with its UTF-8 bytes, or
+a `Uint8Array`) under an `HS*` algorithm, a PKCS#8 PEM string under any other, a JWK (private, or
+`oct` for HMAC) or a `CryptoKey`. `options.alg` picks the algorithm; a JWK whose `alg` disagrees
+is refused. The header is `alg`, the class's `typ`, the JWK's `kid` and anything in
+`options.header`; set `typ` or `kid` to `null` to leave it out. `JWT.signWith(jwt, key, options)`
+is the static form.
+
 #### `jwt.signEmbedded(keyPair: JWT.EmbeddableKey): Promise<string>`
 
 Signs with the pair's own algorithm and carries its public JWK in the header instead of a `kid`,
 as an RFC 9449 DPoP proof does. `JWT.verifyEmbedded(token, options?)` verifies such a token
 against that header key and answers `{ token, jwk }`; a header carrying a private key fails.
 
+#### `jwt.protectedHeader`
+
+The header (`alg`, `kid`, `typ`, …) of a token that came from `verify`, `verifyEmbedded` or
+`decode`; `null` on one built in memory.
+
 #### `jwt.toJSON(): Record<string, unknown>`
 
 The getters declared on the instance's own class, as a plain object.
 
-#### `JWT.verify(token: string, jwks: JWK.VerificationKeys, options?: JWT.VerifyOptions): Promise<JWT>`
+#### `JWT.verify(token: string, keys: JWT.VerificationInput, options?: JWT.VerifyOptions): Promise<JWT>`
 
 Checks the signature, `exp`, `nbf` and any `issuer`/`audience` given, and answers an instance of
-the calling class; any failure throws. The key is picked per token by its `kid`, key type and
-algorithm, so a set can hold several keys. Pass `algorithms` to accept only the ones you expect;
-left out, it is every `JWK.Algorithm`, so `none`, HMAC and anything else is refused. `Ed25519`
-also accepts tokens and key sets that use the deprecated `EdDSA` name (RFC 9864).
+the calling class with `protectedHeader` set; any failure throws. `keys` is a `VerificationKey[]`,
+a resolver from `importLocal`/`importRemote`, or an HMAC secret (text or bytes). The key is picked
+per token by its `kid`, key type and algorithm, so a set can hold several keys.
+
+Pass `algorithms` to accept only the ones you expect. Left out, it is every asymmetric
+`JWK.Algorithm`: HMAC is accepted only when listed, and `none` is refused even when listed.
+`Ed25519` also accepts tokens and key sets that use the deprecated `EdDSA` name (RFC 9864).
+
+`options` takes jose's checks (`issuer`, `audience` as one value or a list, `clockTolerance`,
+`maxTokenAge`, `requiredClaims`, `subject`, `typ`, `currentDate`) plus `maxAuthAge`, the OIDC
+`max_age` check: `auth_time` must be present and no older than it (seconds or a duration string).
+A failed claim check throws jose's `JWTClaimValidationFailed` naming the claim.
 
 A subclass that sets `static override type = "at+jwt"` signs with that `typ` header, and its
 `verify` refuses a token of any other type (explicit typing, RFC 8725).
 
 #### `JWT.decode(token: string): JWT`
 
-Reads the claims without verifying them, as an instance of the calling class. Use it to decide how
-to verify (reading `iss` to pick a key set), then `verify`.
+Reads the claims and header without verifying them, as an instance of the calling class with
+`protectedHeader` set. Use it to decide how to verify (reading `iss` or `kid` to pick a key set),
+then `verify`. Input that is not a JWT (wrong segment count, bad base64url, a header or claim set
+that is not a JSON object) throws `MalformedJWTError`, with the parse failure as its `cause`.
+
+### `DPoPProof`
+
+A `JWT` subclass for RFC 9449 proofs, typed `dpop+jwt`, with `method` (`htm`), `uri` (`htu`),
+`accessTokenHash` (`ath`) and `nonce` accessors.
+
+- `DPoPProof.issue(keyPair, { method, url, nonce?, accessToken? })`: signs a proof with the pair's
+  own algorithm (any asymmetric one) and its public JWK in the header. Fills `jti` and `iat`,
+  upper-cases `htm`, strips the query and fragment from `htu`, and sets `ath` to the base64url
+  SHA-256 of `accessToken` when given.
+- `DPoPProof.verifyEmbedded(proof, options?)`: verifies against the header key and answers
+  `{ token, jwk }`, so the server can compare `JWK.thumbprintOrThrow(jwk)` with `cnf.jkt`.
+
+### `tokenHash(value: string, alg: string): Promise<string>`
+
+The OIDC `at_hash`/`c_hash` value: base64url of the left half of `value`'s hash, SHA-256, -384 or
+-512 by the `alg`'s size (SHA-512 for `Ed25519`/`EdDSA`). Throws a `TypeError` for an unknown
+`alg`.
 
 ### `SecurityEventToken`
 
@@ -207,20 +306,28 @@ A `JWT` subclass for RFC 8417 Security Event Tokens; subclass it for a SET profi
 
 #### `JWK.Algorithm`
 
-The supported algorithms: `JWK.Algorithm.ES256` (`EC`, what `signingKeys` mints), `.RS256`
-(`RSA`, common among upstream identity providers) and `.Ed25519` (`OKP`, deterministic nonces). The
-names also ship alone from `@sdxc/jwt/algorithm`:
+The supported algorithms, each signing and verifying:
+
+| Algorithm                 | Key                | Notes                                     |
+| ------------------------- | ------------------ | ----------------------------------------- |
+| `ES256`, `ES384`, `ES512` | `EC` P-256/384/521 | `ES256` is what `signingKeys` mints       |
+| `RS256`, `RS384`, `RS512` | `RSA`              | PKCS#1 v1.5; generated pairs are 2048-bit |
+| `PS256`, `PS384`, `PS512` | `RSA`              | PSS, salt as long as the hash             |
+| `Ed25519`                 | `OKP`              | also accepts the deprecated `EdDSA` name  |
+| `HS256`, `HS384`, `HS512` | secret or `oct`    | verified only when listed in `algorithms` |
+
+`JWK.AsymmetricAlgorithm` and `JWK.HmacAlgorithm` name the two groups. The names also ship alone
+from `@sdxc/jwt/algorithm`:
 
 ```typescript
 import * as Algorithm from "@sdxc/jwt/algorithm";
-
-Object.values(Algorithm); // ["ES256", "RS256", "Ed25519"]
+import { PS256 } from "@sdxc/jwt/algorithm";
 ```
 
 #### `JWK.generateKeyPair(alg: JWK.Algorithm): Promise<JWK.SerializedKeyPair>`
 
 Generates an extractable key pair as PEM strings, a UUID `id` and a millisecond timestamp, ready
-for `JSON.stringify` into a bucket or columns.
+for `JSON.stringify` into a bucket or columns. Throws for an `HS*` algorithm, which has no pair.
 
 #### `JWK.importKeyPair(value: JWK.SerializedKeyPair): Promise<JWK.KeyPair>`
 
@@ -241,7 +348,16 @@ A resolver over a key set already in hand.
 
 A resolver over a JWKS endpoint. It fetches on first use, holds the result, and refetches (at most
 once per cooldown) when a token names an unknown `kid`, which carries verifiers through a key
-rotation. Create it once per process.
+rotation. Create it once per process. Options, in milliseconds:
+
+- `timeoutDuration` (default 5000): how long one request may take
+- `cooldownDuration` (default 30000): the least time between two fetches, so a flood of tokens
+  naming unknown `kid`s cannot hammer the endpoint
+- `cacheMaxAge` (default 600000): how long a fetched set is trusted before the next token refetches
+- `headers`: sent on every request
+- `signal`: an `AbortSignal` that cancels every fetch the resolver makes once aborted
+- `[customFetch]`: jose's hook (`import { customFetch } from "jose"`) for a fetch of your own, such
+  as one going through a proxy; it receives the combined timeout and `signal`
 
 #### `JWK.toJSON(keys: JWK.KeyPair[]): JWK.PublishedKeySet`
 
@@ -253,6 +369,8 @@ other key type.
 
 The key's RFC 7638 SHA-256 thumbprint, base64url, which Web Bot Auth uses as `keyid`. A private
 JWK and its public half share one thumbprint; a key missing a required member is a failure.
+`JWK.thumbprintOrThrow(jwk)` answers the same value as a plain `Promise<string>` that rejects
+instead, for callers that don't use `@sdxc/result` (or `unwrap(await JWK.thumbprint(jwk))`).
 
 #### Types
 
@@ -289,7 +407,7 @@ interface VerificationKey {
 
 A `KeyPair` satisfies both `SigningKey` and `VerificationKey`. `JWK.KeyResolver` is
 `jose.JWTVerifyGetKey`; `JWK.VerificationKeys` is `KeyResolver | VerificationKey[]`;
-`JWK.RemoteOptions` is `jose.RemoteJWKSetOptions`. `JWK.PublishedKeySet` is `{ keys:
+`JWK.RemoteOptions` is `jose.RemoteJWKSetOptions` plus `signal`. `JWK.PublishedKeySet` is `{ keys:
 PublishedKey[] }`, where `JWK.PublishedKey` is a JWKS entry with a required `kty`.
 
 ### `KeyStorage`

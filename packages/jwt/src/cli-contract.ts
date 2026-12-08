@@ -12,8 +12,19 @@ import * as s from "remix/data-schema";
 
 import * as Algorithm from "./algorithm.js";
 
-/** Every algorithm a key can be generated for or a token verified under. */
-const ALGORITHMS = [Algorithm.ES256, Algorithm.RS256, Algorithm.Ed25519] as const;
+/** Every algorithm a key pair can be generated for or a token verified under by public key. */
+export const ALGORITHMS = [
+	Algorithm.ES256,
+	Algorithm.ES384,
+	Algorithm.ES512,
+	Algorithm.RS256,
+	Algorithm.RS384,
+	Algorithm.RS512,
+	Algorithm.PS256,
+	Algorithm.PS384,
+	Algorithm.PS512,
+	Algorithm.Ed25519,
+] as const;
 
 /** A token given on the command line, or `-` (the default) to read it from stdin. */
 const TOKEN = argument(s.string(), {

@@ -19,7 +19,7 @@ import { isFailure } from "@sdxc/result";
 import { decodeProtectedHeader } from "jose";
 import * as s from "remix/data-schema";
 
-import * as Algorithm from "./algorithm.js";
+import { ALGORITHMS } from "./cli-contract.js";
 import { JWK, LEGACY_EDDSA } from "./jwk.js";
 import { JWT } from "./jwt.js";
 
@@ -39,7 +39,7 @@ export interface DecodedToken {
 /** The JSON `sdxc-jwt keygen` writes and `JWK.generateKeyPair` answers. */
 const SERIALIZED_KEY_PAIR = s.object({
 	id: s.string(),
-	alg: s.enum_([Algorithm.ES256, Algorithm.RS256, Algorithm.Ed25519, LEGACY_EDDSA]),
+	alg: s.enum_([...ALGORITHMS, LEGACY_EDDSA]),
 	publicKey: s.string(),
 	privateKey: s.string(),
 	created: s.number(),

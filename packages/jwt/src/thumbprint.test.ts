@@ -73,4 +73,9 @@ describe("thumbprint", () => {
 
 		expect(isSuccess(result) && result.data).toBe(RFC_7638_THUMBPRINT);
 	});
+
+	test("answers a plain promise through JWK.thumbprintOrThrow", async () => {
+		await expect(JWK.thumbprintOrThrow(RFC_7638_RSA)).resolves.toBe(RFC_7638_THUMBPRINT);
+		await expect(JWK.thumbprintOrThrow({ kty: "OKP", crv: "Ed25519" })).rejects.toThrow();
+	});
 });

@@ -10,8 +10,6 @@
 import { generateUUID } from "@sdxc/uuid/v4";
 import * as jose from "jose";
 
-import type { JWK } from "./jwk.js";
-
 import { JWT } from "./jwt.js";
 
 /** Milliseconds in a second, for converting between epoch claims and `Date`. */
@@ -97,7 +95,7 @@ export class SecurityEventToken extends JWT {
 	static override async verify<M extends JWT>(
 		this: (new (payload: JWT.Payload) => M) & Pick<typeof JWT, "type">,
 		token: string,
-		jwks: JWK.VerificationKeys,
+		jwks: JWT.VerificationInput,
 		options?: JWT.VerifyOptions,
 	): Promise<M> {
 		let requiredClaims = [...new Set([...REQUIRED_CLAIMS, ...(options?.requiredClaims ?? [])])];

@@ -19,8 +19,9 @@ import * as jose from "jose";
 import type { JWK } from "./jwk.js";
 
 import * as SignatureAlgorithm from "./algorithm.js";
-import { LEGACY_EDDSA, publicJwk } from "./jwk.js";
+import { HMAC_ALGORITHMS, LEGACY_EDDSA, publicJwk } from "./jwk.js";
 import { ObjectParser } from "./lib/parser.js";
+import { MalformedJWTError } from "./malformed-jwt-error.js";
 
 /** Milliseconds in a second, for converting between epoch claims and `Date`. */
 const MS_PER_SECOND = 1000;
@@ -29,11 +30,20 @@ const MS_PER_SECOND = 1000;
 const DEFAULT_TYPE = "JWT";
 
 /**
- * Algorithms `verify` accepts when the caller pins none: every supported one plus
+ * Algorithms `verify` accepts when the caller pins none: every asymmetric one plus
  * the deprecated `EdDSA` name, so a token presenting `none`, an HMAC or any other
  * algorithm is refused before its key is looked up.
  */
-const DEFAULT_ALGORITHMS: string[] = [...Object.values(SignatureAlgorithm), LEGACY_EDDSA];
+const DEFAULT_ALGORITHMS: string[] = [
+	...Object.values(SignatureAlgorithm).filter((alg) => !HMAC_ALGORITHMS.has(alg)),
+	LEGACY_EDDSA,
+];
+
+/** The unsecured algorithm (RFC 7519 §6), refused even when a caller lists it. */
+const UNSECURED = "none";
+
+/** Encodes an HMAC secret given as text into the bytes it is keyed with (OIDC Core §10.1). */
+const ENCODER = new TextEncoder();
 
 /**
  * The two names an Ed25519 signature goes by, each mapped to the other. RFC 9864
@@ -47,13 +57,129 @@ const EDWARDS_ALIASES: Record<string, string | undefined> = {
 
 /**
  * The accepted algorithms with each Ed25519 name joined by its alias, so pinning
- * `Ed25519` keeps accepting tokens signed before the rename.
+ * `Ed25519` keeps accepting tokens signed before the rename, and with `none` dropped,
+ * so an unsigned token fails whatever the caller listed.
  *
  * @param algorithms - What the caller pinned, if anything.
  */
 function acceptedAlgorithms(algorithms: string[] = DEFAULT_ALGORITHMS): string[] {
 	let aliases = algorithms.flatMap((alg) => EDWARDS_ALIASES[alg] ?? []);
-	return [...new Set([...algorithms, ...aliases])];
+	return [...new Set([...algorithms, ...aliases])].filter((alg) => alg !== UNSECURED);
+}
+
+/**
+ * The options jose runs its checks with: the accepted algorithms, the class's `typ` when
+ * it is explicitly typed, and none of the checks this module runs itself.
+ *
+ * @param type - The calling class's `typ`.
+ * @param options - What the caller asked for.
+ */
+function joseOptions(type: string, options: JWT.VerifyOptions = {}): jose.JWTVerifyOptions {
+	let { maxAuthAge: _maxAuthAge, ...rest } = options;
+	return {
+		...rest,
+		algorithms: acceptedAlgorithms(options.algorithms),
+		typ: options.typ ?? (type === DEFAULT_TYPE ? undefined : type),
+	};
+}
+
+/**
+ * A length of time jose would read as seconds: a number is seconds already, and a
+ * duration string is converted.
+ *
+ * @param value - Seconds, or a duration string.
+ */
+function seconds(value: number | string): number {
+	return typeof value === "number" ? value : toSeconds(value as DurationString);
+}
+
+/**
+ * Holds `auth_time` to `maxAuthAge` as OpenID Connect Core §3.1.3.7 asks of a relying party
+ * that sent `max_age`: the claim must be present, and the authentication no older than the
+ * window, give or take the clock tolerance.
+ *
+ * @param payload - The verified claims.
+ * @param options - The caller's options; nothing is checked without `maxAuthAge`.
+ * @throws {jose.errors.JWTClaimValidationFailed} Naming `auth_time` when it is absent or too old.
+ */
+function checkAuthAge(payload: jose.JWTPayload, options: JWT.VerifyOptions = {}): void {
+	if (options.maxAuthAge === undefined) return;
+
+	let authTime = payload.auth_time;
+	if (typeof authTime !== "number") {
+		throw new jose.errors.JWTClaimValidationFailed(
+			'missing required "auth_time" claim',
+			payload,
+			"auth_time",
+			"missing",
+		);
+	}
+
+	let tolerance = options.clockTolerance === undefined ? 0 : seconds(options.clockTolerance);
+	let now = Math.floor((options.currentDate ?? new Date()).getTime() / MS_PER_SECOND);
+	if (authTime + seconds(options.maxAuthAge) >= now - tolerance) return;
+
+	throw new jose.errors.JWTClaimValidationFailed(
+		'"auth_time" claim is older than maxAuthAge allows',
+		payload,
+		"auth_time",
+		"check_failed",
+	);
+}
+
+/**
+ * Attaches the protected header a token was read with, so a caller picks keys or computes
+ * `at_hash` from the `alg` that was actually verified.
+ *
+ * @param token - The token built from the claims.
+ * @param header - Its protected header.
+ */
+function withHeader<M extends JWT>(token: M, header: JWT.Header): M {
+	return Object.assign(token, { protectedHeader: header });
+}
+
+/**
+ * Whether a key handed to `signWith` is a JWK, told apart from a `CryptoKey` by the `kty`
+ * member every JWK carries.
+ *
+ * @param key - What the caller passed.
+ */
+function isJwk(key: jose.CryptoKey | jose.JWK): key is jose.JWK {
+	return "kty" in key;
+}
+
+/**
+ * Turns whatever key `signWith` was given into one jose signs with. Text is an HMAC
+ * secret under an `HS*` algorithm and a PKCS#8 PEM under any other, so the algorithm
+ * alone settles how a string reads; a JWK's own `alg` must agree with it.
+ *
+ * @param key - The secret, PEM, JWK or `CryptoKey`.
+ * @param alg - The algorithm the token is signed with.
+ * @returns The key, plus the JWK's `kid` when it carried one.
+ * @throws When the key cannot sign under `alg`.
+ */
+async function signingKeyFor(
+	key: JWT.SignWithKey,
+	alg: string,
+): Promise<{ key: jose.CryptoKey | Uint8Array; kid?: string }> {
+	let hmac = HMAC_ALGORITHMS.has(alg);
+
+	if (typeof key === "string") {
+		return { key: hmac ? ENCODER.encode(key) : await jose.importPKCS8(key, alg) };
+	}
+
+	if (key instanceof Uint8Array) {
+		if (hmac) return { key };
+		throw new TypeError(`${alg} signs with a private key, not a secret`);
+	}
+
+	if (!isJwk(key)) return { key };
+
+	if (key.alg !== undefined && key.alg !== alg && EDWARDS_ALIASES[key.alg] !== alg) {
+		throw new TypeError(`A JWK for ${key.alg} cannot sign with ${alg}`);
+	}
+
+	return { key: await jose.importJWK(key, alg), kid: key.kid };
 }
 
 /**
@@ -130,6 +256,12 @@ export class JWT implements jose.JWTPayload {
 
 	/** Type-checked reads over `payload`, for the accessors a subclass defines. */
 	protected parser: ObjectParser;
+
+	/**
+	 * The protected header the token was verified or decoded with, for its `alg`, `kid`
+	 * and `typ`; `null` on a token built in memory, which has no header until it is signed.
+	 */
+	readonly protectedHeader: JWT.Header | null = null;
 
 	/**
 	 * Any claim, by name, for the ones no accessor covers.
@@ -343,6 +475,21 @@ export class JWT implements jose.JWTPayload {
 	}
 
 	/**
+	 * Signs this token with a key the caller already holds: an HMAC secret, a PKCS#8 PEM,
+	 * a JWK or a `CryptoKey`, as `client_secret_jwt`, `private_key_jwt` and JAR request
+	 * objects need. The header is the class's `typ`, the JWK's `kid`, and `options.header`.
+	 *
+	 * @param key - The secret or private key.
+	 * @param options - The algorithm and any header parameters.
+	 * @returns The compact-serialized token.
+	 * @example
+	 * let assertion = await new JWT({ iss: clientId, sub: clientId, aud, jti, exp: "1m" }).signWith(clientSecret, { alg: "HS256" });
+	 */
+	signWith(key: JWT.SignWithKey, options: JWT.SignWithOptions): Promise<string> {
+		return JWT.signWith(this, key, options);
+	}
+
+	/**
 	 * The claims a subclass exposes, as a plain object.
 	 *
 	 * Reads the getters declared directly on the instance's own prototype, so what
@@ -389,6 +536,39 @@ export class JWT implements jose.JWTPayload {
 	}
 
 	/**
+	 * Signs a token with a key the caller already holds. Text is an HMAC secret under an
+	 * `HS*` algorithm and a PKCS#8 PEM under any other; a JWK's `alg`, when present, must
+	 * match. A header `typ` or `kid` of `null` leaves that parameter out.
+	 *
+	 * @param jwt - The token to sign.
+	 * @param key - The secret or private key.
+	 * @param options - The algorithm and any header parameters.
+	 * @returns The compact-serialized token.
+	 * @throws When the key cannot sign under the algorithm.
+	 * @example
+	 * await JWT.signWith(request, privateJwk, { alg: "PS256", header: { typ: "oauth-authz-req+jwt" } });
+	 */
+	static async signWith(
+		jwt: JWT,
+		key: JWT.SignWithKey,
+		options: JWT.SignWithOptions,
+	): Promise<string> {
+		let { alg } = options;
+		let signing = await signingKeyFor(key, alg);
+		let {
+			typ = (jwt.constructor as typeof JWT).type,
+			kid = signing.kid,
+			...parameters
+		} = options.header ?? {};
+
+		let header: jose.JWTHeaderParameters = { ...parameters, alg };
+		if (typ !== null) header.typ = typ;
+		if (kid !== null && kid !== undefined) header.kid = kid;
+
+		return await new jose.SignJWT(jwt.payload).setProtectedHeader(header).sign(signing.key);
+	}
+
+	/**
 	 * Signs a token with the key pair's own algorithm and its public JWK in the header.
 	 *
 	 * @param jwt - The token to sign.
@@ -422,29 +602,26 @@ export class JWT implements jose.JWTPayload {
 		token: string,
 		options?: JWT.VerifyOptions,
 	): Promise<JWT.Embedded<M>> {
-		let result = await jose.jwtVerify(token, jose.EmbeddedJWK, {
-			...options,
-			algorithms: acceptedAlgorithms(options?.algorithms),
-			typ: options?.typ ?? (this.type === DEFAULT_TYPE ? undefined : this.type),
-		});
+		let result = await jose.jwtVerify(token, jose.EmbeddedJWK, joseOptions(this.type, options));
+		checkAuthAge(result.payload, options);
 
 		let jwk = publicJwk(result.protectedHeader.jwk ?? {});
-		return { token: new this(result.payload), jwk };
+		return { token: withHeader(new this(result.payload), result.protectedHeader), jwk };
 	}
 
 	/**
 	 * Verifies a token and returns it as an instance of the class this was called on.
 	 *
-	 * The key is picked by the token's `kid`, so a retired key keeps verifying what it
-	 * signed. `algorithms` defaults to every supported one; `Ed25519` also accepts the
-	 * deprecated `EdDSA`. An explicitly typed class requires its `typ` by default.
+	 * The key is picked by the token's `kid`. `algorithms` defaults to every asymmetric one,
+	 * so HMAC needs listing (OIDC Core §10.1 keys it with the client secret's UTF-8 bytes)
+	 * and `none` is always refused. An explicitly typed class requires its `typ`.
 	 *
 	 * @param token - The compact-serialized token.
-	 * @param jwks - The keys themselves, or a resolver from `JWK.importLocal` /
-	 *   `JWK.importRemote`. Keys given directly are wrapped into a local key set so
-	 *   they go through the same per-token `kid` selection a resolver would apply.
+	 * @param jwks - The keys themselves, a resolver from `JWK.importLocal` /
+	 *   `JWK.importRemote`, or an HMAC secret as text or bytes. Keys given directly are
+	 *   wrapped into a local key set, so they go through the same per-token `kid` selection.
 	 * @param options - Expected issuer, audience, algorithms, clock tolerance, and so on.
-	 * @returns The verified token.
+	 * @returns The verified token, its `protectedHeader` set.
 	 * @throws When the set offers no key for the token, or when a check on it fails.
 	 * @example
 	 * let idToken = await IdToken.verify(raw, keys, {
@@ -456,37 +633,55 @@ export class JWT implements jose.JWTPayload {
 	static async verify<M extends JWT>(
 		this: (new (payload: JWT.Payload) => M) & Pick<typeof JWT, "type">,
 		token: string,
-		jwks: JWK.VerificationKeys,
+		jwks: JWT.VerificationInput,
 		options?: JWT.VerifyOptions,
 	): Promise<M> {
 		if (Array.isArray(jwks) && jwks.length === 0) {
 			throw new Error("No key available to verify JWT");
 		}
 
-		let key = Array.isArray(jwks)
-			? jose.createLocalJWKSet({ keys: jwks.map((candidate) => candidate.jwk) })
-			: jwks;
+		let verifyOptions = joseOptions(this.type, options);
+		let result: jose.JWTVerifyResult;
 
-		let result = await jose.jwtVerify(token, withEdwardsAliases(key), {
-			...options,
-			algorithms: acceptedAlgorithms(options?.algorithms),
-			typ: options?.typ ?? (this.type === DEFAULT_TYPE ? undefined : this.type),
-		});
+		if (typeof jwks === "string" || jwks instanceof Uint8Array) {
+			let secret = typeof jwks === "string" ? ENCODER.encode(jwks) : jwks;
+			result = await jose.jwtVerify(token, secret, verifyOptions);
+		} else {
+			let key = Array.isArray(jwks)
+				? jose.createLocalJWKSet({ keys: jwks.map((candidate) => candidate.jwk) })
+				: jwks;
+			result = await jose.jwtVerify(token, withEdwardsAliases(key), verifyOptions);
+		}
 
-		return new this(result.payload);
+		checkAuthAge(result.payload, options);
+		return withHeader(new this(result.payload), result.protectedHeader);
 	}
 
 	/**
 	 * Reads a token's claims as the token presents them, prior to verification.
 	 *
-	 * Use it to decide how to verify a token — reading `iss` to pick a JWKS, for
-	 * instance — and let `verify` be what every decision about the request rests on.
+	 * Use it to decide how to verify a token — reading `iss` or the header's `kid` to pick a
+	 * JWKS, for instance — and let `verify` be what every decision about the request rests on.
 	 *
 	 * @param token - The compact-serialized token.
-	 * @returns The decoded token, as an instance of the class this was called on.
+	 * @returns The decoded token, as an instance of the class this was called on, with its
+	 *   `protectedHeader` set.
+	 * @throws {MalformedJWTError} When the token has the wrong number of segments, a segment
+	 *   that is not base64url, or a header or claim set that is not a JSON object.
 	 */
 	static decode<M extends JWT>(this: new (payload: JWT.Payload) => M, token: string): M {
-		return new this(jose.decodeJwt(token));
+		let payload: jose.JWTPayload;
+		let header: JWT.Header;
+
+		try {
+			payload = jose.decodeJwt(token);
+			header = jose.decodeProtectedHeader(token);
+		} catch (error) {
+			let message = error instanceof Error ? error.message : String(error);
+			throw new MalformedJWTError(`Malformed JWT: ${message}`, { cause: error });
+		}
+
+		return withHeader(new this(payload), header);
 	}
 }
 
@@ -506,8 +701,48 @@ export namespace JWT {
 		nbf?: number | DurationString;
 	};
 
-	/** The checks `JWT.verify` can be asked to run beyond the signature. */
-	export type VerifyOptions = jose.JWTVerifyOptions;
+	/** A token's protected header: `alg`, `kid`, `typ` and whatever else it carries. */
+	export type Header = jose.ProtectedHeaderParameters;
+
+	/** An HMAC secret, as text (keyed with its UTF-8 bytes) or as the bytes themselves. */
+	export type Secret = string | Uint8Array;
+
+	/** What `JWT.verify` checks a signature against. */
+	export type VerificationInput = JWK.VerificationKeys | Secret;
+
+	/**
+	 * A key `signWith` accepts: an HMAC secret, a PKCS#8 PEM, a JWK (private for an
+	 * asymmetric algorithm, `oct` for HMAC) or a `CryptoKey`.
+	 */
+	export type SignWithKey = Secret | jose.JWK | jose.CryptoKey;
+
+	/** Header parameters `signWith` writes beside `alg`. */
+	export interface SignHeader {
+		/** The media type; the class's {@link JWT.type} when left out, omitted when `null`. */
+		typ?: string | null;
+		/** The key id; a JWK key's own `kid` when left out, omitted when `null`. */
+		kid?: string | null;
+		[parameter: string]: unknown;
+	}
+
+	/** How `signWith` signs. */
+	export interface SignWithOptions {
+		alg: JWK.Algorithm | typeof LEGACY_EDDSA;
+		header?: SignHeader;
+	}
+
+	/**
+	 * The checks `JWT.verify` can be asked to run beyond the signature: jose's `issuer`,
+	 * `audience` (one or several), `clockTolerance`, `maxTokenAge`, `requiredClaims`,
+	 * `subject`, `typ` and `currentDate`, plus an OIDC `max_age` check on `auth_time`.
+	 */
+	export interface VerifyOptions extends jose.JWTVerifyOptions {
+		/**
+		 * The `max_age` sent on the authorization request: `auth_time` must be present and
+		 * no older than this, in seconds or as a duration string, give or take `clockTolerance`.
+		 */
+		maxAuthAge?: number | DurationString;
+	}
 
 	/** A key pair that signs with its public half embedded: `JWK.KeyPair` satisfies it. */
 	export interface EmbeddableKey {

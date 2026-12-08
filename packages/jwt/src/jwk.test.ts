@@ -9,7 +9,7 @@
  */
 
 import * as jose from "jose";
-import { HttpResponse, http } from "msw";
+import { HttpResponse, delay, http } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
 
@@ -487,6 +487,47 @@ describe("importRemote", () => {
 		let resolved = await JWK.importRemote(new URL(JWKS_URL));
 
 		await expect(JWT.verify(signed, resolved, VERIFY)).rejects.toThrow(/200 OK/);
+	});
+
+	test("stops fetching once the caller's signal aborts", async () => {
+		let pair = await JWK.importKeyPair(await JWK.generateKeyPair(JWK.Algorithm.ES256));
+		let signed = await new JWT({ sub: "user-123" }).sign(JWK.Algorithm.ES256, [pair]);
+		let controller = new AbortController();
+
+		server.use(
+			http.get(JWKS_URL, async () => {
+				controller.abort();
+				await delay("infinite");
+				return HttpResponse.json(JWK.toJSON([pair]));
+			}),
+		);
+
+		let resolved = await JWK.importRemote(new URL(JWKS_URL), { signal: controller.signal });
+
+		await expect(JWT.verify(signed, resolved, VERIFY)).rejects.toThrow();
+	});
+
+	test("fetches through a custom fetch that still sees the caller's signal", async () => {
+		let pair = await JWK.importKeyPair(await JWK.generateKeyPair(JWK.Algorithm.ES256));
+		let signed = await new JWT({ sub: "user-123" }).sign(JWK.Algorithm.ES256, [pair]);
+		let controller = new AbortController();
+		let seen: AbortSignal[] = [];
+
+		server.use(http.get(JWKS_URL, () => HttpResponse.json(JWK.toJSON([pair]))));
+
+		let resolved = await JWK.importRemote(new URL(JWKS_URL), {
+			signal: controller.signal,
+			[jose.customFetch]: (url, init) => {
+				seen.push(init.signal);
+				return fetch(url, init);
+			},
+		});
+
+		await expect(JWT.verify(signed, resolved, VERIFY)).resolves.toBeDefined();
+		expect(seen).toHaveLength(1);
+
+		controller.abort();
+		expect(seen[0]?.aborted).toBe(true);
 	});
 });
 
