@@ -16,11 +16,25 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@sdxc/cli": "workspace:*",
 		"@sdxc/duration": "workspace:*",
 		"@sdxc/result": "workspace:*",
 		"@sdxc/uuid": "workspace:*",
-		"jose": "^6.2.13",
+		"jose": "^6.2.13"
+	},
+	"devDependencies": {
+		"@sdxc/cli": "workspace:*",
 		"remix": "3.2.0"
+	},
+	"peerDependencies": {
+		"@sdxc/cli": "workspace:*",
+		"remix": "3.2.0"
+	},
+	"peerDependenciesMeta": {
+		"@sdxc/cli": {
+			"optional": true
+		},
+		"remix": {
+			"optional": true
+		}
 	}
 }
