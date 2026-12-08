@@ -149,7 +149,7 @@ MIT
 });
 
 describe("the README's API section", () => {
-	const WITH_API = `# @sdxc/result
+	let withApi = `# @sdxc/result
 
 See [the reference](#ok) or [usage](#usage).
 
@@ -173,7 +173,7 @@ Compose them.
 `;
 
 	test("moves to its own part, its headings raised a level", () => {
-		let { api, overview } = prepareParts(WITH_API);
+		let { api, overview } = prepareParts(withApi);
 
 		expect(headings(overview)).toEqual(["Usage", "Patterns"]);
 		expect(api && tableOfContents(api).map((anchor) => [anchor.text, anchor.level])).toEqual([
@@ -184,7 +184,7 @@ Compose them.
 	});
 
 	test("sends a fragment that names the other part's heading to that part's page", () => {
-		let { api, overview } = prepareParts(WITH_API);
+		let { api, overview } = prepareParts(withApi);
 		let links = (document: Markdown.Document | null) =>
 			(JSON.stringify(document).match(/"(?:\/pkg\/result[^"#]*)?#[^"]+"/g) ?? []).map((link) =>
 				link.slice(1, -1),
