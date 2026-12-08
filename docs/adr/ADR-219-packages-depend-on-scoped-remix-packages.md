@@ -86,6 +86,11 @@ fragments are compared by identity. A copy loaded twice breaks both silently.
 
 ### Neutral
 
+- The repository root lists `remix` as a devDependency at the apps' exact version. Bun compiles
+  every file an app's command line loads with that app's `jsxImportSource`, so package source an
+  app imports asks for `remix/component/jsx-runtime`; the root copy resolves it to the same
+  `@remix-run/component` the package imports. Published packages ship compiled JSX and need none.
+
 - Installers that add peers automatically (npm 7+, pnpm, Bun) install the scoped peers for a
   consumer that has `remix`, resolving them to the same copies `remix` uses.
 
