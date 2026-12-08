@@ -276,7 +276,7 @@ describe("JSCalendar representations", () => {
 		expect(response.headers.get("Link")).toBe(
 			'<https://uptime.test/status/acme-status/maintenance.json>; rel="alternate"; type="application/jscalendar+json"',
 		);
-		expect(response.headers.get("Vary")?.split(", ")).toContain("accept");
+		expect(response.headers.get("Vary")?.split(", ")).toContain("Accept");
 	});
 
 	test("serves JSCalendar at the .ics URL when Accept prefers it", async () => {

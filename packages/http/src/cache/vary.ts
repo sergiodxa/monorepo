@@ -22,7 +22,7 @@ import { Vary } from "remix/headers";
  * vary(headers, ["Accept-Language", "Cookie"]);
  * @example
  * let headers = new Headers({ Vary: "Accept-Encoding" });
- * vary(headers, "Accept-Language").get("Vary"); // "accept-encoding, accept-language"
+ * vary(headers, "Accept-Language").get("Vary"); // "Accept-Encoding, Accept-Language"
  */
 export function vary(headers: Headers, names: string | string[]): Headers {
 	let value = Vary.from(headers.get("Vary"));

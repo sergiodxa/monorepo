@@ -1,15 +1,20 @@
 /**
  * The SQLite SQL the data-table adapter runs: every `remix/data-table` operation compiled to
- * one statement with `?` placeholders, plus the column codecs for what SQLite stores
+ * one statement with `?` placeholders, plus the column decoding for what SQLite stores
  * differently from the model (`c.json()` as text, `c.boolean()` as 0 or 1).
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { DataManipulationOperation, Predicate, SqlStatement } from "remix/data-table";
+import type {
+	ColumnDefinition,
+	DataManipulationOperation,
+	Predicate,
+	SqlStatement,
+} from "remix/data-table";
 
-import { getTableColumnDefinitions, getTableName, getTablePrimaryKey } from "remix/data-table";
+import { getTableName, getTablePrimaryKey } from "remix/data-table";
 import {
 	collectColumns,
 	compileOrderByDirection,
@@ -277,75 +282,16 @@ function comparison(
 	return `${column} ${COMPARISONS[clause.operator] ?? "="} ${value}`;
 }
 
-/** A table's `c.json()` and `c.boolean()` columns, the ones SQLite stores in another form. */
-function codecColumns(table: OperationTable): { json: string[]; boolean: string[] } {
-	let json: string[] = [];
-	let boolean: string[] = [];
-	for (let [column, definition] of Object.entries(getTableColumnDefinitions(table))) {
-		if (definition.type === "json") json.push(column);
-		else if (definition.type === "boolean") boolean.push(column);
-	}
-	return { json, boolean };
-}
-
-/** `values` with every `c.json()` column as JSON text; `null` stays `null`. */
-function encodeRecord(json: string[], values: Record<string, unknown>): Record<string, unknown> {
-	if (json.length === 0) return values;
-	let encoded = { ...values };
-	for (let column of json) {
-		let value = encoded[column];
-		if (value !== null && value !== undefined) encoded[column] = JSON.stringify(value);
-	}
-	return encoded;
-}
-
-/** `operation` with the values it writes to `c.json()` columns as JSON text. */
-export function encodeOperation(operation: DataManipulationOperation): DataManipulationOperation {
-	if (!isWrite(operation) || operation.kind === "delete") return operation;
-	let { json } = codecColumns(operation.table);
-	if (json.length === 0) return operation;
-	switch (operation.kind) {
-		case "insert":
-			return { ...operation, values: encodeRecord(json, operation.values) };
-		case "insertMany":
-			return { ...operation, values: operation.values.map((row) => encodeRecord(json, row)) };
-		case "update":
-			return { ...operation, changes: encodeRecord(json, operation.changes) };
-		case "upsert":
-			return {
-				...operation,
-				values: encodeRecord(json, operation.values),
-				update: operation.update && encodeRecord(json, operation.update),
-			};
-	}
-}
-
 /**
- * The rows `operation` read, with `c.json()` text parsed and `c.boolean()` integers as booleans;
- * text that is not JSON stays text, and `null` stays `null`.
+ * `value` as its column's model type: `c.json()` text parsed and `c.boolean()` integers as
+ * booleans. Text that is not JSON stays text.
  */
-export function decodeRows(
-	operation: DataManipulationOperation,
-	rows: Record<string, unknown>[],
-): Record<string, unknown>[] {
-	if (operation.kind === "raw" || operation.kind === "count" || operation.kind === "exists") {
-		return rows;
+export function decodeColumnValue(value: unknown, column: ColumnDefinition): unknown {
+	if (column.type === "boolean" && (typeof value === "number" || typeof value === "bigint")) {
+		return Number(value) !== 0;
 	}
-	let columns = codecColumns(operation.table);
-	if (columns.json.length === 0 && columns.boolean.length === 0) return rows;
-	return rows.map((row) => {
-		let decoded = { ...row };
-		for (let column of columns.json) {
-			let value = decoded[column];
-			if (typeof value === "string") decoded[column] = parseJson(value);
-		}
-		for (let column of columns.boolean) {
-			let value = decoded[column];
-			if (typeof value === "number" || typeof value === "bigint")
-				decoded[column] = Number(value) !== 0;
-		}
-		return decoded;
-	});
+	if (column.type === "json" && typeof value === "string") return parseJson(value);
+	return value;
 }
 
 /** `text` parsed as JSON, or `text` itself when it is not JSON. */

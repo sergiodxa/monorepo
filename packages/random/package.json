@@ -12,10 +12,10 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"devDependencies": {
-		"remix": "3.2.0"
+		"remix": "3.4.0"
 	},
 	"peerDependencies": {
-		"remix": "3.2.0"
+		"remix": "3.4.0"
 	},
 	"peerDependenciesMeta": {
 		"remix": {

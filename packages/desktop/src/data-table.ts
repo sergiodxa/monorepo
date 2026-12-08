@@ -21,13 +21,7 @@ import { getTablePrimaryKey } from "remix/data-table";
 import type { NativeError } from "./macos/call.js";
 import type { QueryResult, SqliteQueries, SqliteTransaction, SqliteValue } from "./macos/sqlite.js";
 
-import {
-	compile,
-	decodeRows,
-	encodeOperation,
-	isWrite,
-	quoteIdentifier,
-} from "./data-table-sql.js";
+import { compile, decodeColumnValue, isWrite, quoteIdentifier } from "./data-table-sql.js";
 import { open } from "./macos/sqlite.js";
 
 /** How the adapter holds transactions. */
@@ -69,9 +63,9 @@ function insertId(operation: DataManipulationOperation, result: QueryResult): un
  */
 function shape(operation: DataManipulationOperation, result: QueryResult): DataManipulationResult {
 	if (operation.kind === "raw") return { rows: result.rows, affectedRows: result.changes };
-	if (!isWrite(operation)) return { rows: decodeRows(operation, result.rows) };
+	if (!isWrite(operation)) return { rows: result.rows };
 	return {
-		rows: operation.returning ? decodeRows(operation, result.rows) : undefined,
+		rows: operation.returning ? result.rows : undefined,
 		affectedRows: result.changes,
 		insertId: insertId(operation, result),
 	};
@@ -127,11 +121,12 @@ export function createSqliteDatabaseAdapter(
 			transactionalDdl: true,
 			migrationLock: false,
 		},
+		decodeValue: decodeColumnValue,
 		async execute({ operation, transaction }) {
 			if (operation.kind === "insertMany" && operation.values.length === 0) {
 				return { affectedRows: 0, rows: operation.returning ? [] : undefined };
 			}
-			let statement = compile(encodeOperation(operation));
+			let statement = compile(operation);
 			return shape(operation, await run(transaction, statement.text, statement.values));
 		},
 		executeScript: async (sql, token) => settle((await target(token)).exec(sql)),

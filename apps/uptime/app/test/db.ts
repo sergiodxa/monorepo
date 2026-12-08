@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 
 import type { SqliteDatabase } from "@sdxc/cloudflare-mocks/sqlite";
 import type {
+	ColumnDefinition,
 	DatabaseCapabilities,
 	DataManipulationOperation,
 	DataManipulationRequest,
@@ -24,13 +25,7 @@ import type {
 } from "remix/data-table";
 
 import { openDatabase } from "@sdxc/cloudflare-mocks/sqlite";
-import {
-	Database,
-	getTableColumnDefinitions,
-	getTableName,
-	getTablePrimaryKey,
-	type Predicate,
-} from "remix/data-table";
+import { Database, getTableName, getTablePrimaryKey, type Predicate } from "remix/data-table";
 
 interface SqliteAdapterOptions {
 	capabilities?: Partial<DatabaseCapabilities>;
@@ -70,6 +65,22 @@ export function createSqliteDatabaseAdapter(
 			migrationLock: options?.capabilities?.migrationLock ?? false,
 		},
 
+		/**
+		 * SQLite stores `c.json()` as text and `c.boolean()` as 1 and 0; table reads and
+		 * `returning` rows come back as the declared JS types. JSON text that fails to parse
+		 * reads as stored.
+		 */
+		decodeValue(value: unknown, column: ColumnDefinition): unknown {
+			if (column.type === "boolean" && typeof value === "number") return value !== 0;
+			if (column.type === "boolean" && typeof value === "bigint") return value !== 0n;
+			if (column.type !== "json" || typeof value !== "string") return value;
+			try {
+				return JSON.parse(value);
+			} catch {
+				return value;
+			}
+		},
+
 		async execute(request: DataManipulationRequest): Promise<DataManipulationResult> {
 			let operation = request.operation;
 
@@ -81,13 +92,6 @@ export function createSqliteDatabaseAdapter(
 				};
 			}
 
-			/**
-			 * `c.json()` columns hold JS objects/arrays at the model layer, but neither
-			 * the SQLite driver nor D1's binder accepts anything but strings, numbers,
-			 * booleans, or null, so this encodes them to JSON text before binding.
-			 */
-			operation = encodeJsonColumns(operation);
-
 			let statement = compileSqliteStatement(operation);
 			let values = normalizeStatementValues(statement.values);
 			let stmt = db.query(statement.text);
@@ -97,7 +101,6 @@ export function createSqliteDatabaseAdapter(
 			if (isReadStatement) {
 				let rawRows = stmt.all(...values) as Record<string, unknown>[];
 				let rows = normalizeRows(rawRows);
-				rows = decodeColumns(operation, rows);
 
 				if (operation.kind === "count" || operation.kind === "exists") {
 					rows = normalizeCountRows(rows);
@@ -206,140 +209,6 @@ export function createSqliteDatabaseAdapter(
 		/** The caller owns the SQLite handle, so there is nothing to release. */
 		close(): void {},
 	};
-}
-
-/**
- * Neither the SQLite driver nor D1's binder accepts a plain object or array as a
- * bound value, so every `c.json()` column needs encoding going in and decoding
- * coming back out. Column names declared `c.json()` on `table`, from its metadata.
- */
-function getJsonColumnNames(table: StatementTable): Set<string> {
-	let definitions = getTableColumnDefinitions(table);
-	let names = new Set<string>();
-
-	for (let [column, definition] of Object.entries(definitions)) {
-		if (definition.type === "json") names.add(column);
-	}
-
-	return names;
-}
-
-/** JSON-encodes every `c.json()` column in a plain values/changes record. */
-function encodeJsonValues(
-	jsonColumns: Set<string>,
-	values: Record<string, unknown>,
-): Record<string, unknown> {
-	if (jsonColumns.size === 0) return values;
-
-	let encoded: Record<string, unknown> = { ...values };
-
-	for (let column of jsonColumns) {
-		if (column in encoded && encoded[column] !== null && encoded[column] !== undefined) {
-			encoded[column] = JSON.stringify(encoded[column]);
-		}
-	}
-
-	return encoded;
-}
-
-/** Returns `operation` with every `c.json()` column's value JSON-encoded for binding. */
-function encodeJsonColumns(operation: DataManipulationOperation): DataManipulationOperation {
-	if (operation.kind === "insert") {
-		let jsonColumns = getJsonColumnNames(operation.table);
-		return { ...operation, values: encodeJsonValues(jsonColumns, operation.values) };
-	}
-
-	if (operation.kind === "insertMany") {
-		let jsonColumns = getJsonColumnNames(operation.table);
-		if (jsonColumns.size === 0) return operation;
-		return {
-			...operation,
-			values: operation.values.map((row) => encodeJsonValues(jsonColumns, row)),
-		};
-	}
-
-	if (operation.kind === "update") {
-		let jsonColumns = getJsonColumnNames(operation.table);
-		return { ...operation, changes: encodeJsonValues(jsonColumns, operation.changes) };
-	}
-
-	if (operation.kind === "upsert") {
-		let jsonColumns = getJsonColumnNames(operation.table);
-		if (jsonColumns.size === 0) return operation;
-		return {
-			...operation,
-			values: encodeJsonValues(jsonColumns, operation.values),
-			update: operation.update ? encodeJsonValues(jsonColumns, operation.update) : operation.update,
-		};
-	}
-
-	return operation;
-}
-
-/** A table's columns whose stored representation differs from their declared JS type. */
-interface DecodableColumns {
-	/** `c.json()` columns, stored as JSON text. */
-	json: Set<string>;
-	/** `c.boolean()` columns, stored as the integers 1 and 0. */
-	boolean: Set<string>;
-}
-
-/**
- * Collects a table's `c.json()` and `c.boolean()` column names in a single pass,
- * since this runs per read statement and the read path needs both sets together
- * while the write path only ever needs the JSON one.
- */
-function getDecodableColumnNames(table: StatementTable): DecodableColumns {
-	let definitions = getTableColumnDefinitions(table);
-	let json = new Set<string>();
-	let booleans = new Set<string>();
-
-	for (let [column, definition] of Object.entries(definitions)) {
-		if (definition.type === "json") json.add(column);
-		else if (definition.type === "boolean") booleans.add(column);
-	}
-
-	return { json, boolean: booleans };
-}
-
-/**
- * Restores the JS types SQLite cannot store natively: `c.json()` text back into
- * objects, and `c.boolean()` integers back into `true`/`false`. `null` is left as
- * `null`, so `?? true` defaults can still tell an unset value from a stored `false`.
- */
-function decodeColumns(
-	operation: DataManipulationOperation,
-	rows: Record<string, unknown>[],
-): Record<string, unknown>[] {
-	if (operation.kind === "raw" || operation.kind === "count" || operation.kind === "exists") {
-		return rows;
-	}
-
-	let columns = getDecodableColumnNames(operation.table);
-	if (columns.json.size === 0 && columns.boolean.size === 0) return rows;
-
-	return rows.map((row) => {
-		let decoded: Record<string, unknown> = { ...row };
-
-		for (let column of columns.json) {
-			let value = decoded[column];
-			if (typeof value === "string") {
-				try {
-					decoded[column] = JSON.parse(value);
-				} catch {
-					/** Leaves the raw string in place if it somehow isn't valid JSON. */
-				}
-			}
-		}
-
-		for (let column of columns.boolean) {
-			let value = decoded[column];
-			if (typeof value === "number") decoded[column] = value !== 0;
-			else if (typeof value === "bigint") decoded[column] = value !== 0n;
-		}
-
-		return decoded;
-	});
 }
 
 type JoinClause = Extract<DataManipulationOperation, { kind: "select" }>["joins"][number];

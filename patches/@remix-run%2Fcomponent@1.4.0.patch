@@ -1,0 +1,42 @@
+diff --git a/dist/runtime/mixins/mixin.js b/dist/runtime/mixins/mixin.js
+index 26b66d8..9dc3c64 100644
+--- a/dist/runtime/mixins/mixin.js
++++ b/dist/runtime/mixins/mixin.js
+@@ -26,7 +26,8 @@ const mixinDriver = {
+         return null;
+     },
+     resolve(node, parent, frame, scheduler, state) {
+-        state ??= createMixinRuntime(node.type, frame, scheduler, (type) => typeof type === 'function' ? findContextFromAncestry(parent, type) : undefined);
++        state ??= createMixinRuntime(node.type, frame, scheduler, (type) => typeof type === 'function' ? findContextFromAncestry(state.parent, type) : undefined);
++        state.parent = parent;
+         node._mix = state;
+         return state.resolve(node.type, node.props);
+     },
+diff --git a/dist/runtime/vdom.js b/dist/runtime/vdom.js
+index 8ee724d..6b82288 100644
+--- a/dist/runtime/vdom.js
++++ b/dist/runtime/vdom.js
+@@ -482,6 +482,7 @@ export function excludePortalRanges(nodes, parent) {
+ export function insertDomNode(dom, domParent, anchor) {
+     domParent.insertBefore(dom, anchor ?? null);
+ }
++const COMPONENT_PARENTS = new WeakMap();
+ export function findContextFromAncestry(node, type) {
+     let cur = node;
+     while (cur.kind !== 'root') {
+@@ -859,13 +860,14 @@ export function reconcileVNodes(curr, node, domParent, vParent, context, fragmen
+                     id,
+                     frame,
+                     type: node.type,
+-                    getContext: (type) => findContextFromAncestry(vParent, type),
++                    getContext: (type) => findContextFromAncestry(COMPONENT_PARENTS.get(handle), type),
+                     frames: getFrameFrames(frame),
+                 });
+             }
+             else {
+                 handle = curr._handle;
+             }
++            COMPONENT_PARENTS.set(handle, vParent);
+             let mounting = node;
+             mounting._handle = handle;
+             mounting._context = context;

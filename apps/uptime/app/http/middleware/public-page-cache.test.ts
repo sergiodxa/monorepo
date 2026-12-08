@@ -31,14 +31,14 @@ describe("publicPageCache", () => {
 		let response = await serve(page());
 
 		expect(response.headers.get("Cache-Control")).toBe("private, max-age=300");
-		expect(response.headers.get("Vary")).toBe("cookie, accept-language");
+		expect(response.headers.get("Vary")).toBe("Cookie, Accept-Language");
 		expect(await response.text()).toBe("<!doctype html><p>page</p>");
 	});
 
 	test("merges into the Vary the page already declares", async () => {
 		let response = await serve(page({ headers: { Vary: "Accept-Encoding" } }));
 
-		expect(response.headers.get("Vary")).toBe("accept-encoding, cookie, accept-language");
+		expect(response.headers.get("Vary")).toBe("Accept-Encoding, Cookie, Accept-Language");
 	});
 
 	test("keeps the CSP the page carries on the stored response", async () => {

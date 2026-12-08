@@ -65,7 +65,7 @@ describe("respond", () => {
 			cache: { visibility: "public", maxAge: "1 hour" },
 			headers: { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" },
 		});
-		expect(response.headers.get("Vary")).toBe("accept");
+		expect(response.headers.get("Vary")).toBe("Accept");
 		expect(response.headers.get("Cache-Control")).toBe("no-store");
 		expect(response.headers.get("Access-Control-Allow-Origin")).toBe("*");
 	});
@@ -76,7 +76,7 @@ describe("respond", () => {
 		let request = new Request(URL, { headers: { Accept: ACTIVITY_ACCEPT, "If-None-Match": tag } });
 		let second = await respond(ARTICLE, { request, vary: true });
 		expect(second.status).toBe(304);
-		expect(second.headers.get("Vary")).toBe("accept");
+		expect(second.headers.get("Vary")).toBe("Accept");
 		expect(await second.text()).toBe("");
 	});
 

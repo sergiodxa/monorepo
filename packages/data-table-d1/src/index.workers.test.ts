@@ -202,6 +202,14 @@ describe("createD1DatabaseAdapter", () => {
 		expect(found?.config).toEqual(config);
 	});
 
+	test("c.json() columns store the value's JSON text exactly once", async () => {
+		await db.create(settings, { id: 1, config: ["a", "b"] });
+
+		let stored = await db.exec("SELECT config FROM settings WHERE id = ?", [1]);
+
+		expect(stored.rows).toEqual([{ config: '["a","b"]' }]);
+	});
+
 	/**
 	 * Asserts identity, not truthiness: a leaked `0` used to render `checked="0"`, an HTML boolean
 	 * attribute that reads as ON, so a stored `false` came back ticked. `archived`'s `null` is a

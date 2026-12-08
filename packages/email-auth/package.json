@@ -24,11 +24,11 @@
 	"devDependencies": {
 		"@sdxc/cli": "workspace:*",
 		"@sdxc/zone-file": "workspace:*",
-		"remix": "3.2.0"
+		"remix": "3.4.0"
 	},
 	"peerDependencies": {
 		"@sdxc/cli": "workspace:*",
-		"remix": "3.2.0"
+		"remix": "3.4.0"
 	},
 	"peerDependenciesMeta": {
 		"@sdxc/cli": {

@@ -19,7 +19,7 @@ describe(vary, () => {
 
 		vary(headers, ["Accept-Language", "Cookie"]);
 
-		expect(headers.get("Vary")).toBe("accept-encoding, accept-language, cookie");
+		expect(headers.get("Vary")).toBe("Accept-Encoding, Accept-Language, Cookie");
 	});
 
 	test("sets the header when the response does not vary yet", () => {
@@ -27,7 +27,7 @@ describe(vary, () => {
 
 		vary(headers, ["Accept-Language"]);
 
-		expect(headers.get("Vary")).toBe("accept-language");
+		expect(headers.get("Vary")).toBe("Accept-Language");
 	});
 
 	test("accepts a single header name", () => {
@@ -35,7 +35,7 @@ describe(vary, () => {
 
 		vary(headers, "Accept-Language");
 
-		expect(headers.get("Vary")).toBe("accept-encoding, accept-language");
+		expect(headers.get("Vary")).toBe("Accept-Encoding, Accept-Language");
 	});
 
 	test("does not repeat a name already present, whatever its case", () => {

@@ -316,6 +316,16 @@ describe("createSQLStorageDatabaseAdapter", () => {
 		expect(found?.config).toEqual(config);
 	});
 
+	test("c.json() columns store the value's JSON text exactly once", async () => {
+		await db.exec("CREATE TABLE settings (id INTEGER PRIMARY KEY, config TEXT)");
+
+		await db.create(settings, { id: 1, config: ["a", "b"] });
+
+		let stored = await db.exec("SELECT config FROM settings WHERE id = ?", [1]);
+
+		expect(stored.rows).toEqual([{ config: '["a","b"]' }]);
+	});
+
 	test("c.boolean() columns read back as real booleans, not SQLite's 1 and 0", async () => {
 		await db.exec(
 			"CREATE TABLE flags (id INTEGER PRIMARY KEY, enabled INTEGER NOT NULL, archived INTEGER)",

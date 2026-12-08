@@ -13,7 +13,7 @@
 	},
 	"dependencies": {
 		"@pitlane/assets": "0.1.0",
-		"@remix-run/ui": "0.12.1",
+		"@remix-run/ui": "0.15.0",
 		"@sdxc/api-client": "workspace:*",
 		"@sdxc/assets-middleware": "workspace:*",
 		"@sdxc/cache": "workspace:*",
@@ -69,7 +69,7 @@
 		"@sdxc/uuid": "workspace:*",
 		"@sdxc/validate": "workspace:*",
 		"maplibre-gl": "6.17.0",
-		"remix": "3.2.0"
+		"remix": "3.4.0"
 	},
 	"devDependencies": {
 		"@cloudflare/vite-plugin": "2.0.0-beta.sha-ad79608dd",
