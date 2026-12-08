@@ -1,8 +1,8 @@
 /**
  * Checker for the command line a package ships: one `sdxc-<directory>` bin at `./src/cli.ts`,
  * started with a Node shebang, declared in `src/cli-contract.ts`, tested in `src/cli.test.ts`
- * and built on `@sdxc/cli` as an optional peer, so a library-only install leaves the command-line
- * stack out and every package command line installs and behaves the same way.
+ * and built on `@sdxc/cli` and every other peer only it imports as optional peers, so a
+ * library-only install leaves the command-line stack out and every command line behaves alike.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -21,6 +21,8 @@ export interface PackageBinFacts {
 	 * from `dependencies`.
 	 */
 	cliIsOptionalPeer: boolean;
+	/** Required peers that only the command line's files import, which a library install skips. */
+	requiredCliOnlyPeers: string[];
 }
 
 /**
@@ -59,6 +61,11 @@ export function packageBinProblems(facts: PackageBinFacts): string[] {
 	if (!facts.cliIsOptionalPeer) {
 		problems.push(
 			`${facts.dir}: @sdxc/cli must be an optional peer and a dev dependency with one pin, never a dependency`,
+		);
+	}
+	for (let peer of facts.requiredCliOnlyPeers) {
+		problems.push(
+			`${facts.dir}: ${peer} is imported only by the command line and must be an optional peer`,
 		);
 	}
 	return problems;

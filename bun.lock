@@ -1235,6 +1235,7 @@
         "@sdxc/cli": "workspace:*",
       },
       "optionalPeers": [
+        "@remix-run/data-schema",
         "@sdxc/cli",
       ],
     },
@@ -2453,6 +2454,7 @@
         "@sdxc/cli": "workspace:*",
       },
       "optionalPeers": [
+        "@remix-run/data-schema",
         "@sdxc/cli",
       ],
     },
@@ -2904,6 +2906,7 @@
         "@sdxc/cli": "workspace:*",
       },
       "optionalPeers": [
+        "@remix-run/data-schema",
         "@sdxc/cli",
       ],
     },
@@ -3096,6 +3099,7 @@
         "@sdxc/cli": "workspace:*",
       },
       "optionalPeers": [
+        "@remix-run/data-schema",
         "@sdxc/cli",
       ],
     },
@@ -3118,6 +3122,7 @@
         "@sdxc/cli": "workspace:*",
       },
       "optionalPeers": [
+        "@remix-run/data-schema",
         "@sdxc/cli",
       ],
     },

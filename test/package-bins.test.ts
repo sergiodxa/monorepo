@@ -1,7 +1,7 @@
 /**
  * Repo-wide guard that every package command line follows one convention: an `sdxc-<directory>`
- * bin at `src/cli.ts` with a Node shebang, a contract, tests and `@sdxc/cli` as an optional peer
- * underneath, so `sdxc pkg <name>` runs every package's command line alike.
+ * bin at `src/cli.ts` with a Node shebang, a contract, tests, and `@sdxc/cli` with every peer
+ * only it imports as optional peers, so `sdxc pkg <name>` runs every package's command line alike.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -33,8 +33,47 @@ function facts(dir: string, overrides: Partial<PackageBinFacts> = {}): PackageBi
 		hasContract: true,
 		hasCliTest: true,
 		cliIsOptionalPeer: true,
+		requiredCliOnlyPeers: [],
 		...overrides,
 	};
+}
+
+/** Matches a module specifier in an `import`, `export … from` or dynamic `import()`. */
+const SPECIFIER = /(?:\bfrom|\bimport)\s*\(?\s*["']([^"'.][^"']*)["']/g;
+
+/** The package a bare specifier names: its first segment, or two for a scoped name. */
+function packageOf(specifier: string): string {
+	let segments = specifier.split("/");
+	return specifier.startsWith("@") ? segments.slice(0, 2).join("/") : (segments[0] ?? specifier);
+}
+
+/**
+ * The required peers of `manifest` that only the command line's files (`src/cli.ts`,
+ * `src/cli-*.ts`) import, tests aside, so a library install would pull them in for nothing.
+ */
+function requiredCliOnlyPeers(
+	dir: string,
+	manifest: {
+		peerDependencies?: Record<string, string>;
+		peerDependenciesMeta?: Record<string, { optional?: boolean }>;
+	},
+): string[] {
+	let byCli = new Set<string>();
+	let byLibrary = new Set<string>();
+	let src = join(dir, "src");
+	for (let file of readdirSync(src, { recursive: true, encoding: "utf8" })) {
+		if (!/\.tsx?$/.test(file) || /\.test\.tsx?$/.test(file)) continue;
+		let used = /^cli(-[^/]*)?\.ts$/.test(file) ? byCli : byLibrary;
+		for (let [, specifier] of readFileSync(join(src, file), "utf8").matchAll(SPECIFIER)) {
+			used.add(packageOf(specifier ?? ""));
+		}
+	}
+	return Object.keys(manifest.peerDependencies ?? {}).filter(
+		(peer) =>
+			manifest.peerDependenciesMeta?.[peer]?.optional !== true &&
+			byCli.has(peer) &&
+			!byLibrary.has(peer),
+	);
 }
 
 /** The facts for every `packages/<dir>` whose manifest declares a `bin`, read from disk. */
@@ -64,6 +103,7 @@ function repoFacts(): PackageBinFacts[] {
 				manifest.peerDependencies?.["@sdxc/cli"] !== undefined &&
 				manifest.peerDependencies["@sdxc/cli"] === manifest.devDependencies?.["@sdxc/cli"] &&
 				manifest.peerDependenciesMeta?.["@sdxc/cli"]?.optional === true,
+			requiredCliOnlyPeers: requiredCliOnlyPeers(dir, manifest),
 		});
 	}
 	return found;
@@ -83,6 +123,7 @@ describe("package command lines follow one convention", () => {
 					hasContract: false,
 					hasCliTest: false,
 					cliIsOptionalPeer: false,
+					requiredCliOnlyPeers: ["@remix-run/data-schema"],
 				}),
 			);
 			expect(problems).toEqual([
@@ -91,6 +132,7 @@ describe("package command lines follow one convention", () => {
 				"jwt: src/cli-contract.ts is missing",
 				"jwt: src/cli.test.ts is missing",
 				"jwt: @sdxc/cli must be an optional peer and a dev dependency with one pin, never a dependency",
+				"jwt: @remix-run/data-schema is imported only by the command line and must be an optional peer",
 			]);
 		});
 
