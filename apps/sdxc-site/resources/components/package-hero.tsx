@@ -9,12 +9,12 @@
 
 import type { Handle, RemixNode } from "remix/component";
 
-import { fg } from "@sdxc/u/color";
+import { borderEdge, fg } from "@sdxc/u/color";
 import { raw } from "@sdxc/u/general";
-import { flexWrap, hstack, vstack } from "@sdxc/u/layout";
+import { flexWrap, hstack, relative, vstack } from "@sdxc/u/layout";
 import { media } from "@sdxc/u/responsive";
 import { m, maxIs } from "@sdxc/u/size";
-import { when } from "@sdxc/u/state";
+import { before, when } from "@sdxc/u/state";
 import { font, leading, text, textTransform, tracking, weight } from "@sdxc/u/typography";
 import { InstallCommand } from "@sdxc/ui/docs";
 
@@ -58,8 +58,8 @@ namespace PackageHero {
 }
 
 /**
- * Renders the hero, its content centered in the screen below the header where there is room;
- * while it is on the page, the page snaps between it and {@link PackageHero.Hub}.
+ * Renders the hero across the full width, its content on the page's gutters and centred in the
+ * screen below the header where there is room; the page snaps between it and the hub.
  */
 export default function PackageHero(handle: Handle<PackageHero.Props>) {
 	return () => {
@@ -69,79 +69,111 @@ export default function PackageHero(handle: Handle<PackageHero.Props>) {
 			<header
 				data-package-hero=""
 				mix={[
-					vstack({ gap: 6, align: "stretch", justify: "center" }),
-					raw({ paddingBlock: "1rem 3rem" }),
-					media(
-						TALL,
-						raw({
-							minBlockSize: `calc(100svh - ${HEADER_HEIGHT} - 4rem)`,
-							scrollSnapAlign: "start",
-							scrollMarginBlockStart: HEADER_HEIGHT,
-						}),
-					),
+					relative(),
+					raw({ isolation: "isolate", overflow: "hidden" }),
+					borderEdge("block-end", { width: 1, color: "neutral" }),
+					gridTexture(),
+					media(TALL, raw({ scrollSnapAlign: "start", scrollMarginBlockStart: HEADER_HEIGHT })),
 					media(TALL, when(":root:has(&)", raw({ scrollSnapType: "y proximity" }))),
 				]}
 			>
-				<div mix={[vstack({ gap: 6, align: "stretch" }), maxIs("42rem")]}>
-					<div mix={[vstack({ gap: 4, align: "start" })]}>
-						{group ? (
-							<p
+				<div
+					mix={[
+						vstack({ gap: 6, align: "stretch", justify: "center" }),
+						raw({
+							maxInlineSize: "88rem",
+							marginInline: "auto",
+							paddingInline: "1rem",
+							paddingBlock: "3rem 4rem",
+						}),
+						media("(min-width: 48rem)", raw({ paddingInline: "1.5rem" })),
+						media("(min-width: 64rem)", raw({ paddingInline: "2rem" })),
+						media(TALL, raw({ minBlockSize: `calc(100svh - ${HEADER_HEIGHT})` })),
+					]}
+				>
+					<div mix={[vstack({ gap: 6, align: "stretch" }), maxIs("42rem")]}>
+						<div mix={[vstack({ gap: 4, align: "start" })]}>
+							{group ? (
+								<p
+									mix={[
+										m(0),
+										font("mono"),
+										text("xs"),
+										textTransform("uppercase"),
+										tracking("widest"),
+										fg("brand"),
+									]}
+								>
+									[ {group} ]
+								</p>
+							) : null}
+
+							<h1
 								mix={[
 									m(0),
 									font("mono"),
-									text("xs"),
-									textTransform("uppercase"),
-									tracking("widest"),
-									fg("brand"),
+									text("4xl"),
+									weight("medium"),
+									tracking("tight"),
+									leading(1.05),
+									fg("neutral.emphasis"),
+									media("(min-width: 48rem)", text("5xl")),
 								]}
 							>
-								[ {group} ]
+								<EntryTitle href={href}>{name}</EntryTitle>
+							</h1>
+
+							<p mix={[m(0), text("lg"), leading("relaxed"), fg("neutral")]}>
+								<EntrySummary>{description}</EntrySummary>
 							</p>
-						) : null}
+						</div>
 
-						<h1
-							mix={[
-								m(0),
-								font("mono"),
-								text("4xl"),
-								weight("medium"),
-								tracking("tight"),
-								leading(1.05),
-								fg("neutral.emphasis"),
-								media("(min-width: 48rem)", text("5xl")),
-							]}
+						<InstallCommand
+							packages={packages}
+							persist="cookie"
+							selected={manager}
+							labels={CODE_LABELS}
+							aria-label={REMEMBERED_TABS[PACKAGE_MANAGER_KEY].label}
 						>
-							<EntryTitle href={href}>{name}</EntryTitle>
-						</h1>
+							{TERMINAL_TITLE}
+						</InstallCommand>
 
-						<p mix={[m(0), text("lg"), leading("relaxed"), fg("neutral")]}>
-							<EntrySummary>{description}</EntrySummary>
-						</p>
-					</div>
+						{children}
 
-					<InstallCommand
-						packages={packages}
-						persist="cookie"
-						selected={manager}
-						labels={CODE_LABELS}
-						aria-label={REMEMBERED_TABS[PACKAGE_MANAGER_KEY].label}
-					>
-						{TERMINAL_TITLE}
-					</InstallCommand>
-
-					{children}
-
-					<div mix={[hstack({ gap: 3, align: "center" }), flexWrap()]}>
-						<PageActions
-							markdownHref={handle.props.markdownHref}
-							markdownUrl={handle.props.markdownUrl}
-							sourceUrl={handle.props.sourceUrl}
-						/>
+						<div mix={[hstack({ gap: 3, align: "center" }), flexWrap()]}>
+							<PageActions
+								markdownHref={handle.props.markdownHref}
+								markdownUrl={handle.props.markdownUrl}
+								sourceUrl={handle.props.sourceUrl}
+							/>
+						</div>
 					</div>
 				</div>
 			</header>
 		);
 	};
+}
+
+/**
+ * The faint grid the hero sits on, fading out from its top-left corner, so the opening shares
+ * the landing's texture across the full width while the docs below read on plain ground.
+ */
+function gridTexture() {
+	return before(
+		raw({
+			content: '""',
+			position: "absolute",
+			inset: 0,
+			zIndex: -1,
+			backgroundImage:
+				"linear-gradient(to right, var(--ui-neutral-border) 1px, transparent 1px), linear-gradient(to bottom, var(--ui-neutral-border) 1px, transparent 1px)",
+			backgroundSize: "3rem 3rem",
+			opacity: 0.45,
+			maskImage: "radial-gradient(80% 100% at 20% 0%, black, transparent 75%)",
+			WebkitMaskImage: "radial-gradient(80% 100% at 20% 0%, black, transparent 75%)",
+			pointerEvents: "none",
+		}),
+	);
 }
 
 /**

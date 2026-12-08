@@ -178,8 +178,8 @@ async function renderEntry(ctx: AppContext, site: PackageSite) {
 				activePath={activePath}
 				anchors={anchors}
 				feedback={{ sent: isFeedbackSent(ctx.url) }}
-			>
-				<article mix={[mf("h-entry")]}>
+				mix={mf("h-entry")}
+				hero={
 					<PackageHero
 						group={group}
 						name={entry.name}
@@ -198,7 +198,7 @@ async function renderEntry(ctx: AppContext, site: PackageSite) {
 								color="brand"
 								variant="solid"
 							>
-								{first ? `Start with ${first.frontmatter.title}` : "Read the guides"}
+								{first ? first.frontmatter.title : "Read the guides"}
 							</LinkButton>
 							<LinkButton href={pkgHref.api(name)} size="lg" color="neutral" variant="outline">
 								API reference
@@ -211,7 +211,9 @@ async function renderEntry(ctx: AppContext, site: PackageSite) {
 							What's inside ↓
 						</a>
 					</PackageHero>
-
+				}
+			>
+				<article>
 					<PackageHero.Hub id={HUB_ID}>
 						<div mix={[vstack({ gap: 10, align: "stretch" }), m("2rem", 0, 0, 0)]}>
 							{copy ? <Typeset preset="docs">{copy}</Typeset> : null}

@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, RemixNode } from "remix/component";
+import type { Handle, MixValue, RemixNode } from "remix/component";
 
 import { fg } from "@sdxc/u/color";
 import { raw } from "@sdxc/u/general";
@@ -77,6 +77,13 @@ namespace DocsLayout {
 		feedback?: { sent: boolean };
 		/** The `?filter=` the page was asked with, which a reader without script submits from the tree's field. */
 		filterQuery?: string | null;
+		/**
+		 * An opening drawn across the full width under the header, before the tree and the
+		 * rail start, so the page opens as a landing and reads as docs from the content down.
+		 */
+		hero?: RemixNode;
+		/** Mixins for the layout's outer box, which holds the hero and the page together. */
+		mix?: MixValue<HTMLElement>;
 	}
 }
 
@@ -87,7 +94,16 @@ namespace DocsLayout {
  */
 export default function DocsLayout(handle: Handle<DocsLayout.Props>) {
 	return () => {
-		let { activePath, anchors = [], children, feedback, filterQuery, tree } = handle.props;
+		let {
+			activePath,
+			anchors = [],
+			children,
+			feedback,
+			filterQuery,
+			hero,
+			mix,
+			tree,
+		} = handle.props;
 		let docsTree = toDocsTree(tree);
 		let { next, previous } = findNeighbours(docsTree, activePath, { boundary: "section" });
 		let section = previous?.section ?? next?.section;
@@ -123,10 +139,11 @@ export default function DocsLayout(handle: Handle<DocsLayout.Props>) {
 		);
 
 		return (
-			<Shell dock="md" stickyTop={HEADER_HEIGHT} toc={anchors}>
+			<Shell dock="md" stickyTop={HEADER_HEIGHT} toc={anchors} mix={mix}>
 				<Shell.Header>
 					<SiteHeader activePath={activePath} docs />
 				</Shell.Header>
+				{hero}
 				<Shell.Shell>
 					<Shell.Sidebar>{nav}</Shell.Sidebar>
 					<Shell.Content>
@@ -135,7 +152,14 @@ export default function DocsLayout(handle: Handle<DocsLayout.Props>) {
 							<Shell.BarOutline>On this page</Shell.BarOutline>
 						</Shell.Bar>
 						<Shell.Article>
-							<div mix={[relative(), raw({ isolation: "isolate" }), gridBackdrop(), smoothJumps()]}>
+							<div
+								mix={[
+									relative(),
+									raw({ isolation: "isolate" }),
+									hero ? null : gridBackdrop(),
+									smoothJumps(),
+								]}
+							>
 								{feedback?.sent ? <FeedbackSent path={activePath} /> : null}
 								{children}
 								{previous || next ? (
