@@ -27,8 +27,8 @@ interface Section {
  * scroll (of the page or of the pane holding the headings) and resize it sets `data-active` on each link whose section is on screen
  * (`"lead"` on the first), moves the `[data-toc-marker]` element over them through
  * `--toc-marker-start` / `--toc-marker-size`, and on the closest `[data-toc]` writes the lead's
- * text into `[data-toc-reading]` and sets `--toc-progress` (0–1) for a progress ring. The top edge a section must pass is
- * the first heading's `scroll-margin-top`, so it matches where a jump to that heading lands.
+ * text into `[data-toc-reading]` and sets `--toc-progress` (0–1) for a progress ring. A section
+ * is passed once the next heading reaches its own `scroll-margin-top`, where a jump to it lands.
  * A link followed inside a `<details>` closes it, so the section is not hidden under the list.
  *
  * @example
@@ -109,22 +109,30 @@ function collectSections(host: HTMLElement): Section[] {
 	return sections;
 }
 
+/** Where one section's heading sits, and the `scroll-margin-top` a jump to it lands at. */
+export interface HeadingPosition {
+	top: number;
+	margin: number;
+}
+
 /**
- * The indexes of the sections on screen. A reader scrolled to the bottom of the page is
- * credited with the last section even when its heading never reached the top edge.
+ * The indexes of the sections on screen. A section ends once the next heading reaches the line
+ * a jump to that heading lands on, so the section a reader jumps to leads on its own. A reader
+ * scrolled to the bottom of the page is credited with the last section even below the fold.
  */
 export function sectionsInView(
-	starts: number[],
+	headings: HeadingPosition[],
 	viewport: { top: number; bottom: number },
 	atBottom: boolean,
 ): number[] {
 	let visible: number[] = [];
-	for (let index = 0; index < starts.length; index++) {
-		let start = starts[index]!;
-		let end = starts[index + 1] ?? Number.POSITIVE_INFINITY;
+	for (let index = 0; index < headings.length; index++) {
+		let start = headings[index]!.top;
+		let next = headings[index + 1];
+		let end = next ? next.top - next.margin : Number.POSITIVE_INFINITY;
 		if (end > viewport.top + 1 && start < viewport.bottom) visible.push(index);
 	}
-	let last = starts.length - 1;
+	let last = headings.length - 1;
 	if (atBottom && last >= 0 && !visible.includes(last)) visible.push(last);
 	return visible;
 }
@@ -151,14 +159,16 @@ function update(host: HTMLElement) {
 	let scroller = first ? scrollerOf(first) : root;
 	let edge =
 		scroller === root ? { top: 0, bottom: root.clientHeight } : scroller.getBoundingClientRect();
-	let margin = first ? Number.parseFloat(getComputedStyle(first).scrollMarginTop) || 0 : 0;
-	let starts = sections.map((section) => section.heading.getBoundingClientRect().top);
+	let headings = sections.map((section) => ({
+		top: section.heading.getBoundingClientRect().top,
+		margin: Number.parseFloat(getComputedStyle(section.heading).scrollMarginTop) || 0,
+	}));
 	let atBottom =
 		scroller.scrollHeight > scroller.clientHeight &&
 		scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
 	let visible = sectionsInView(
-		starts,
-		{ top: edge.top + margin, bottom: Math.min(edge.bottom, root.clientHeight) },
+		headings,
+		{ top: edge.top, bottom: Math.min(edge.bottom, root.clientHeight) },
 		atBottom,
 	);
 	let lead = visible[0];

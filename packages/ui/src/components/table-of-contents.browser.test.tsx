@@ -103,6 +103,17 @@ describe("TableOfContents", () => {
 		expect(marks().active).toContain(`Section ${ITEMS.length}`);
 	});
 
+	test("leads with a jumped-to heading whose scroll margin is larger than the first one's", async () => {
+		mountPage();
+		document.getElementById("section-1")!.style.scrollMarginTop = "40px";
+		for (let item of ITEMS.slice(1)) {
+			document.getElementById(item.id)!.style.scrollMarginTop = "64px";
+		}
+		document.getElementById("section-4")!.scrollIntoView();
+		await settle();
+		expect(marks().lead).toBe("Section 4");
+	});
+
 	test("follows a jump to a heading", async () => {
 		mountPage();
 		document.getElementById("section-6")!.scrollIntoView();
@@ -229,10 +240,28 @@ describe("TableOfContents after a client-side navigation", () => {
 
 describe("sectionsInView", () => {
 	test("counts a section whose heading has scrolled past while its body fills the screen", () => {
-		expect(sectionsInView([-500, 900], { top: 0, bottom: 800 }, false)).toEqual([0]);
+		let headings = [
+			{ top: -500, margin: 0 },
+			{ top: 900, margin: 0 },
+		];
+		expect(sectionsInView(headings, { top: 0, bottom: 800 }, false)).toEqual([0]);
 	});
 
 	test("credits the last section at the bottom even below the fold", () => {
-		expect(sectionsInView([-900, -100, 820], { top: 0, bottom: 800 }, true)).toEqual([1, 2]);
+		let headings = [
+			{ top: -900, margin: 0 },
+			{ top: -100, margin: 0 },
+			{ top: 820, margin: 0 },
+		];
+		expect(sectionsInView(headings, { top: 0, bottom: 800 }, true)).toEqual([1, 2]);
+	});
+
+	test("leads with the section a jump lands on when its heading's margin is the larger", () => {
+		let headings = [
+			{ top: -500, margin: 65 },
+			{ top: 89, margin: 89 },
+			{ top: 400, margin: 89 },
+		];
+		expect(sectionsInView(headings, { top: 0, bottom: 800 }, false)).toEqual([1, 2]);
 	});
 });
