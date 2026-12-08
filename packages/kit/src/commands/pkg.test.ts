@@ -1,6 +1,6 @@
 /**
  * Tests `sdxc pkg` as a developer meets it: a bare run lists the packages, a project's installed
- * copy or a workspace's source runs under Bun, anything else goes through `bunx` or `npx`, a
+ * copy or a workspace's source runs under Bun, anything else installs into a cache with its peers, a
  * typo suggests the intended command without running it, and a package without a command line
  * links to where to request one.
  *
@@ -12,7 +12,11 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
+import type { Exec } from "@sdxc/cli";
+
+import { ExecError } from "@sdxc/cli";
 import { invoke } from "@sdxc/cli/test";
+import { failure, success } from "@sdxc/result";
 import { afterEach, describe, expect, test } from "vitest";
 
 import { createSDXC } from "../cli.js";
@@ -36,6 +40,46 @@ async function folder(files: Record<string, string>): Promise<string> {
 	return root;
 }
 
+/** The package name a specifier installs, its version range cut off. */
+function specifierName(specifier: string): string {
+	return specifier.slice(0, specifier.indexOf("@", 1));
+}
+
+/**
+ * An exec standing in for npm: `bun add` and `npm install` write a manifest for each specifier
+ * into the target folder (from `manifests`, or a bare one), and any other command exits `code`.
+ * Every command is recorded, so a test asserts the installs as well as the run.
+ */
+function registry(manifests: Record<string, object>, code = 0): { exec: Exec; calls: string[][] } {
+	let calls: string[][] = [];
+	let exec: Exec = async (command) => {
+		calls.push([...command]);
+		let installing = command[1] === "add" || command[1] === "install";
+		if (!installing) {
+			if (code === 0) return success({ code, stdout: "", stderr: "", output: "" });
+			return failure(new ExecError(`exited with ${code}`, { command, code }));
+		}
+		let target = command[3] ?? "";
+		for (let specifier of command.slice(4).filter((arg) => !arg.startsWith("--"))) {
+			let name = specifierName(specifier);
+			let manifest = manifests[name] ?? { name };
+			await mkdir(join(target, "node_modules", name), { recursive: true });
+			await writeFile(join(target, "node_modules", name, "package.json"), JSON.stringify(manifest));
+		}
+		return success({ code: 0, stdout: "", stderr: "", output: "" });
+	};
+	return { exec, calls };
+}
+
+/** A published `@sdxc/qr` manifest, its command line's dependencies as optional peers. */
+const QR = {
+	name: "@sdxc/qr",
+	version: "2026.12.8",
+	bin: { "sdxc-qr": "./dist/cli.js" },
+	peerDependencies: { "@sdxc/cli": "2026.12.8", remix: "3.2.0" },
+	peerDependenciesMeta: { "@sdxc/cli": { optional: true }, remix: { optional: true } },
+};
+
 /** A `PATH` holding a `bun` executable, so the run sees Bun installed. */
 function pathWithBun(): Promise<string> {
 	return folder({ bun: "" });
@@ -57,16 +101,6 @@ describe("sdxc pkg", () => {
 		expect(run.exec).toEqual([]);
 		expect(run.stdout).toContain("Usage: sdxc pkg <name>");
 		expect(run.stdout).toContain("`sdxc pkg <name> --help` shows its commands");
-	});
-
-	test("passes --help after a name to the package", async () => {
-		let run = await invoke(createSDXC(), ["pkg", "qr", "--help"], {
-			cwd: await folder({}),
-			env: { PATH: await folder({}) },
-			exec: { "npx --yes --package @sdxc/qr sdxc-qr --help": { code: 0 } },
-		});
-
-		expect(run.code).toBe(0);
 	});
 
 	test("runs a project's installed copy under Bun with every token after the name", async () => {
@@ -108,51 +142,115 @@ describe("sdxc pkg", () => {
 		expect(run.code).toBe(0);
 	});
 
-	test("downloads the published package with bunx, or npx without Bun", async () => {
-		let cwd = await folder({});
+	test("installs a package nothing holds into the cache with its peers, then runs it", async () => {
+		let cache = await folder({});
+		let { exec, calls } = registry({ "@sdxc/qr": QR });
 
-		let withBun = await invoke(createSDXC(), ["pkg", "sdxc-qr", "encode", "hi"], {
-			cwd,
-			env: { PATH: await pathWithBun() },
-			exec: { "bunx --bun --package @sdxc/qr sdxc-qr encode hi": { code: 0 } },
-		});
-		let withoutBun = await invoke(createSDXC(), ["pkg", "qr", "encode", "hi"], {
-			cwd,
-			env: { PATH: await folder({}) },
-			exec: { "npx --yes --package @sdxc/qr sdxc-qr encode hi": { code: 0 } },
+		let run = await invoke(createSDXC(), ["pkg", "sdxc-qr", "encode", "hi"], {
+			cwd: await folder({}),
+			env: { PATH: await pathWithBun(), XDG_CACHE_HOME: cache },
+			exec,
 		});
 
-		expect(withBun.code).toBe(0);
-		expect(withoutBun.code).toBe(0);
+		let target = join(cache, "sdxc/pkg/qr@latest");
+		expect(run.code).toBe(0);
+		expect(run.stdout).toBe("");
+		expect(calls).toEqual([
+			["bun", "add", "--cwd", target, "@sdxc/qr@latest"],
+			["bun", "add", "--cwd", target, "@sdxc/cli@2026.12.8", "remix@3.2.0"],
+			["bun", join(target, "node_modules/@sdxc/qr/dist/cli.js"), "encode", "hi"],
+		]);
 	});
 
-	test("downloads the version at the project's release when it pins one", async () => {
+	test("installs with npm and runs under Node without Bun", async () => {
+		let cache = await folder({});
+		let { exec, calls } = registry({ "@sdxc/qr": { ...QR, peerDependencies: {} } });
+
+		let run = await invoke(createSDXC(), ["pkg", "qr", "--help"], {
+			cwd: await folder({}),
+			env: { PATH: await folder({}), XDG_CACHE_HOME: cache },
+			exec,
+		});
+
+		let target = join(cache, "sdxc/pkg/qr@latest");
+		expect(run.code).toBe(0);
+		expect(calls).toEqual([
+			["npm", "install", "--prefix", target, "--no-audit", "--no-fund", "@sdxc/qr@latest"],
+			["node", join(target, "node_modules/@sdxc/qr/dist/cli.js"), "--help"],
+		]);
+	});
+
+	test("installs the version at the project's release, once", async () => {
+		let cache = await folder({});
 		let cwd = await folder({
 			"package.json": JSON.stringify({
 				name: "app",
 				dependencies: { "@sdxc/http": "2026.10.25", "@sdxc/result": "2026.10.13" },
 			}),
 		});
+		let { exec, calls } = registry({ "@sdxc/qr": QR });
+		let options = { cwd, env: { PATH: await pathWithBun(), XDG_CACHE_HOME: cache }, exec };
 
-		let run = await invoke(createSDXC(), ["pkg", "qr", "encode", "hi"], {
-			cwd,
-			env: { PATH: await folder({}) },
-			exec: {
-				'npx --yes --package "@sdxc/qr@<=2026.10.25" sdxc-qr encode hi': { code: 0 },
-			},
+		let first = await invoke(createSDXC(), ["pkg", "qr", "encode", "hi"], options);
+		let second = await invoke(createSDXC(), ["pkg", "qr", "encode", "hi"], options);
+
+		let target = join(cache, "sdxc/pkg/qr@2026.10.25");
+		expect(first.code).toBe(0);
+		expect(second.code).toBe(0);
+		expect(calls.filter((command) => command[1] === "add")).toEqual([
+			["bun", "add", "--cwd", target, "@sdxc/qr@<=2026.10.25"],
+			["bun", "add", "--cwd", target, "@sdxc/cli@2026.12.8", "remix@3.2.0"],
+		]);
+	});
+
+	test("installs a project's version into the cache when the project lacks its peers", async () => {
+		let cache = await folder({});
+		let root = await folder({
+			"node_modules/@sdxc/qr/package.json": JSON.stringify(QR),
+			"node_modules/remix/package.json": JSON.stringify({ name: "remix" }),
+		});
+		let { exec, calls } = registry({ "@sdxc/qr": QR });
+
+		let run = await invoke(createSDXC(), ["pkg", "qr", "decode"], {
+			cwd: root,
+			env: { PATH: await pathWithBun(), XDG_CACHE_HOME: cache },
+			exec,
 		});
 
-		expect(run.stderr).toBe("");
+		let target = join(cache, "sdxc/pkg/qr@2026.12.8");
 		expect(run.code).toBe(0);
+		expect(calls[0]).toEqual(["bun", "add", "--cwd", target, "@sdxc/qr@2026.12.8"]);
+		expect(calls.at(-1)?.[1]).toBe(join(target, "node_modules/@sdxc/qr/dist/cli.js"));
+	});
+
+	test("runs a project's copy whose peers the project installs", async () => {
+		let root = await folder({
+			"node_modules/@sdxc/qr/package.json": JSON.stringify(QR),
+			"node_modules/@sdxc/cli/package.json": JSON.stringify({ name: "@sdxc/cli" }),
+			"node_modules/remix/package.json": JSON.stringify({ name: "remix" }),
+		});
+		let { exec, calls } = registry({});
+
+		let run = await invoke(createSDXC(), ["pkg", "qr", "decode"], {
+			cwd: root,
+			env: { PATH: await pathWithBun(), XDG_CACHE_HOME: await folder({}) },
+			exec,
+		});
+
+		expect(run.code).toBe(0);
+		expect(calls).toEqual([["bun", join(root, "node_modules/@sdxc/qr/dist/cli.js"), "decode"]]);
 	});
 
 	test("hands the package's exit code back", async () => {
+		let { exec } = registry(
+			{ "@sdxc/email-auth": { name: "@sdxc/email-auth", bin: "./cli.js" } },
+			1,
+		);
+
 		let run = await invoke(createSDXC(), ["pkg", "email-auth", "check", "example.com"], {
 			cwd: await folder({}),
-			env: { PATH: await folder({}) },
-			exec: {
-				"npx --yes --package @sdxc/email-auth sdxc-email-auth check example.com": { code: 1 },
-			},
+			env: { PATH: await folder({}), XDG_CACHE_HOME: await folder({}) },
+			exec,
 		});
 
 		expect(run.code).toBe(1);

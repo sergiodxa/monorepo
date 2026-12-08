@@ -469,7 +469,7 @@ Print every route with its controller and the middleware that runs for it
 
 #### `sdxc pkg [name...]`
 
-Run an @sdxc package's command line through bunx or npx; with no name, list them
+Run an @sdxc package's command line, installing it into a cache when needed; with no name, list them
 
 #### `sdxc run [command...]`
 

@@ -659,7 +659,8 @@ export const SDXC_COMMANDS = commands({
 		],
 	}),
 	pkg: command({
-		description: "Run an @sdxc package's command line through bunx or npx; with no name, list them",
+		description:
+			"Run an @sdxc package's command line, installing it into a cache when needed; with no name, list them",
 		arguments: {
 			args: argument.rest({
 				valueName: "name",

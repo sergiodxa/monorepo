@@ -1,24 +1,35 @@
 /**
  * The `sdxc pkg` handler: runs an `@sdxc` package's command line with every token after its
- * name as typed, from the copy the project installs or from npm, so one global `sdxc` reaches
+ * name as typed, from the copy the project installs or one cached from npm, so one global `sdxc` reaches
  * every package's command line. A mistyped name gets a suggestion and never runs.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+
+import type { Env, Exec, ExecOptions } from "@sdxc/cli";
+import type { Result } from "@sdxc/result";
+
 import { createCommand, ExecError, exit, success } from "@sdxc/cli";
-import { isSuccess } from "@sdxc/result";
+import { failure, isFailure, isSuccess, wrap } from "@sdxc/result";
 
 import { SDXC_COMMANDS } from "../contract.js";
 import { PACKAGE_COMMAND_LINES } from "../pkg/catalog.js";
 import {
-	installedBinary,
+	cacheFolder,
+	downloadSpecifier,
+	installCommand,
+	installedPackage,
 	lookupPackage,
+	missingPeers,
 	onPath,
-	packageCommand,
+	packageIn,
 	projectRelease,
 	requestURL,
+	runCommand,
 } from "../pkg/resolve.js";
 
 /**
@@ -35,13 +46,64 @@ function listing(): string {
 	return [
 		"Usage: sdxc pkg <name> [command] [options]",
 		"",
-		"Run an @sdxc package's command line, from the project's copy or downloaded with bunx or npx.",
+		"Run an @sdxc package's command line, from the project's copy or installed into ~/.cache/sdxc.",
 		"Everything after <name> goes to the package; `sdxc pkg <name> --help` shows its commands.",
 		"",
 		"Packages with a command line:",
 		...rows,
 		"",
 	].join("\n");
+}
+
+/** What `binaryFor` needs from the run. */
+interface BinaryContext {
+	cwd: string;
+	env: Env;
+	exec: (command: string[], options?: ExecOptions) => ReturnType<Exec>;
+}
+
+/**
+ * The binary `sdxc pkg <name>` runs: the project's or workspace's copy when every optional
+ * peer its command line needs resolves from it, and otherwise one installed into the cache
+ * with those peers beside it. Installs print to stderr, so the package's stdout stays its own.
+ *
+ * @param bun - Whether `bun` is on `PATH`, which also picks the installer
+ */
+async function binaryFor(
+	ctx: BinaryContext,
+	name: string,
+	bun: boolean,
+): Promise<Result<string, Error>> {
+	let installed = await installedPackage(ctx.cwd, name);
+	if (installed !== null && (await missingPeers(installed.folder)).length === 0) {
+		return success(installed.binary);
+	}
+
+	let version = installed?.version ?? null;
+	let release = version === null ? await projectRelease(ctx.cwd) : null;
+	let folder = cacheFolder(ctx.env, name, version ?? release);
+	await mkdir(folder, { recursive: true });
+	await wrap(() =>
+		writeFile(join(folder, "package.json"), '{ "private": true }\n', { flag: "wx" }),
+	);
+
+	let install = (specifiers: string[]) =>
+		ctx.exec(installCommand(folder, specifiers, bun), { cwd: folder, stdio: "stderr" });
+
+	let cached = await packageIn(folder, name);
+	if (cached === null || (version === null && release === null)) {
+		let added = await install([downloadSpecifier(name, version, release)]);
+		if (isFailure(added)) return added;
+		cached = await packageIn(folder, name);
+	}
+	if (cached === null) return failure(new Error(`Installing @sdxc/${name} left no sdxc-${name}`));
+
+	let peers = await missingPeers(cached.folder);
+	if (peers.length > 0) {
+		let added = await install(peers);
+		if (isFailure(added)) return added;
+	}
+	return success(cached.binary);
 }
 
 /**
@@ -71,10 +133,10 @@ export default createCommand(SDXC_COMMANDS.pkg, {
 					: `Did you mean \`${["sdxc pkg", found.suggestion, ...args].join(" ")}\`?`;
 			return exit(2, `No @sdxc package command line is named "${found.name}". ${hint}`);
 		}
-		let binary = await installedBinary(ctx.cwd, found.name);
 		let bun = await onPath("bun", ctx.env.PATH);
-		let release = binary === null ? await projectRelease(ctx.cwd) : null;
-		let ran = await ctx.exec(packageCommand(found.name, args, binary, bun, release), {
+		let binary = await binaryFor(ctx, found.name, bun);
+		if (isFailure(binary)) return binary;
+		let ran = await ctx.exec(runCommand(binary.data, args, bun), {
 			cwd: ctx.cwd,
 			stdio: "inherit",
 		});

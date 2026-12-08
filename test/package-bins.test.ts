@@ -47,6 +47,8 @@ function repoFacts(): PackageBinFacts[] {
 		let manifest = JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as {
 			bin?: string | Record<string, string>;
 			dependencies?: Record<string, string>;
+			peerDependencies?: Record<string, string>;
+			peerDependenciesMeta?: Record<string, { optional?: boolean }>;
 		};
 		if (manifest.bin === undefined) continue;
 		let cliPath = join(dir, "src/cli.ts");
@@ -56,7 +58,10 @@ function repoFacts(): PackageBinFacts[] {
 			cliFirstLine: existsSync(cliPath) ? readFileSync(cliPath, "utf8").split("\n")[0] : null,
 			hasContract: existsSync(join(dir, "src/cli-contract.ts")),
 			hasCliTest: existsSync(join(dir, "src/cli.test.ts")),
-			dependsOnCli: manifest.dependencies?.["@sdxc/cli"] !== undefined,
+			dependsOnCli:
+				manifest.dependencies?.["@sdxc/cli"] !== undefined ||
+				(manifest.peerDependencies?.["@sdxc/cli"] !== undefined &&
+					manifest.peerDependenciesMeta?.["@sdxc/cli"]?.optional === true),
 		});
 	}
 	return found;
@@ -83,7 +88,7 @@ describe("package command lines follow one convention", () => {
 				"jwt: src/cli.ts must start with #!/usr/bin/env node",
 				"jwt: src/cli-contract.ts is missing",
 				"jwt: src/cli.test.ts is missing",
-				"jwt: dependencies must include @sdxc/cli",
+				"jwt: @sdxc/cli must be an optional peer dependency or a dependency",
 			]);
 		});
 

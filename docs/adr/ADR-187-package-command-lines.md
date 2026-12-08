@@ -2,7 +2,7 @@
 
 ## Status
 
-**Implemented** - 2026-10-31
+**Implemented** - 2026-10-31; amended 2026-12-08 (command-line dependencies as optional peers)
 
 ## Background
 
@@ -118,10 +118,35 @@ name passed through untouched, so one global `sdxc` reaches all of them without 
 
 - **Resolution.** The kit looks for `@sdxc/<name>` in a `node_modules` at or above the working
   directory, then in the workspace that contains it (so this repository runs its checked-out
-  source), and runs that binary under Bun when Bun is on `PATH`, Node otherwise. With neither,
-  it downloads the published package through `bunx --bun --package @sdxc/<name> sdxc-<name>`,
-  or `npx --yes --package …` without Bun. `bunx` and `npx` alone skip a workspace's own
-  packages and need the binary named, which is why the kit resolves the local copy itself.
+  source), and runs that binary under Bun when Bun is on `PATH`, Node otherwise, as long as
+  every optional peer the package declares resolves from it. Otherwise it installs the package
+  (the project's exact version, the newest at the project's release, or the newest) into
+  `$XDG_CACHE_HOME/sdxc/pkg/<name>@<version>` (`~/.cache` by default) with `bun add`, or
+  `npm install` without Bun, then installs the optional peers no install holds beside it, and
+  runs the binary from there. Install output goes to stderr, so a command's stdout stays
+  pipeable. `bunx` and `npx` install no optional peers, which is why the kit does it itself.
+
+### Command-line dependencies are optional peers
+
+Amended 2026-12-08. A library consumer installs every `dependency` of a package, whichever entry
+point it imports, so `@sdxc/cli`, and `remix` when only `cli-*.ts` use it, cost a library-only
+install the whole command-line stack. A package's command line therefore declares them as
+optional peers, with the same pins as dev dependencies so the workspace still runs and tests it:
+
+```json
+{
+	"devDependencies": { "@sdxc/cli": "workspace:*", "remix": "3.2.0" },
+	"peerDependencies": { "@sdxc/cli": "workspace:*", "remix": "3.2.0" },
+	"peerDependenciesMeta": { "@sdxc/cli": { "optional": true }, "remix": { "optional": true } }
+}
+```
+
+`sdxc pkg` installs those peers when it runs the command line; `npx -p @sdxc/<name> -p @sdxc/cli
+-p remix sdxc-<name>` does the same by hand, and a bare `bunx @sdxc/<name>` no longer works for a
+converted package. `test/package-bins.test.ts` accepts `@sdxc/cli` as a dependency or an
+optional peer while packages convert; `jwt`, `crypto` and `uuid` are converted, and the rest
+follow in a dependency sweep.
+
 - **A known list.** `packages/kit/src/pkg/catalog.ts` names every package with a command line,
   with what it does for `sdxc pkg`'s listing, and every published package without one;
   `test/package-bins.test.ts` holds it to `packages/*`.
@@ -270,3 +295,6 @@ codes for CI and agents.
 - [x] `sdxc pkg`, with typo suggestions and request links
 - [x] `jsonc`
 - [ ] Format converters: `yaml`, `csv`, `jsonl`, `opml`, `feed`
+- [x] `sdxc pkg` installs optional peers into its cache
+- [x] Command-line dependencies as optional peers: `jwt`, `crypto`, `uuid`
+- [ ] Command-line dependencies as optional peers: every other package with a bin

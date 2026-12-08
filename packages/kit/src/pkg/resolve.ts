@@ -1,13 +1,15 @@
 /**
  * How `sdxc pkg <name>` turns a typed name into a command: the package it names (or the one a
  * typo most likely meant), the copy installed at or above the working directory when there is
- * one, and otherwise `bunx`, or `npx` without Bun, downloading the published package.
+ * one, and otherwise the published package installed into a cache with Bun or npm, together
+ * with any optional peer its command line needs and no install already holds.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
 import { readFile, stat } from "node:fs/promises";
+import { homedir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 
 import { closest } from "@sdxc/cli";
@@ -57,7 +59,10 @@ export function requestURL(name: string): string {
 /** The fields of a `package.json` the lookup reads. */
 interface Manifest {
 	name?: string;
+	version?: string;
 	bin?: string | Record<string, string>;
+	peerDependencies?: Record<string, string>;
+	peerDependenciesMeta?: Record<string, { optional?: boolean }>;
 	workspaces?: string[] | { packages?: string[] };
 }
 
@@ -94,24 +99,128 @@ async function workspacePackage(dir: string, manifest: Manifest, name: string) {
 	return null;
 }
 
+/** A copy of `@sdxc/<name>` found on disk: its folder and the binary it declares. */
+export interface InstalledPackage {
+	folder: string;
+	binary: string;
+	/** The installed version, `null` for a workspace's checked-out source. */
+	version: string | null;
+}
+
 /**
- * The binary of `@sdxc/<name>` installed at or above `cwd`, or declared by a workspace that
+ * The copy of `@sdxc/<name>` installed at or above `cwd`, or declared by a workspace that
  * contains `cwd`, or `null` when neither holds it. A workspace runs its checked-out source,
  * and a project runs the version it installs.
  */
-export async function installedBinary(cwd: string, name: string): Promise<string | null> {
+export async function installedPackage(
+	cwd: string,
+	name: string,
+): Promise<InstalledPackage | null> {
 	let dir = cwd;
 	for (;;) {
 		let installed = join(dir, "node_modules", "@sdxc", name);
 		let manifest = await manifestIn(installed);
-		if (manifest !== null) return binaryOf(installed, manifest, name);
+		if (manifest !== null) return found(installed, manifest, name, manifest.version ?? null);
 		let root = await manifestIn(dir);
 		let member = root === null ? null : await workspacePackage(dir, root, name);
-		if (member !== null) return binaryOf(member.folder, member.manifest, name);
+		if (member !== null) return found(member.folder, member.manifest, name, null);
 		let parent = dirname(dir);
 		if (parent === dir) return null;
 		dir = parent;
 	}
+}
+
+/** The copy of `@sdxc/<name>` in `folder`'s own `node_modules`, or `null`. */
+export async function packageIn(folder: string, name: string): Promise<InstalledPackage | null> {
+	let installed = join(folder, "node_modules", "@sdxc", name);
+	let manifest = await manifestIn(installed);
+	return manifest === null ? null : found(installed, manifest, name, manifest.version ?? null);
+}
+
+/** The package in `folder` with its `sdxc-<name>` binary, or `null` when it declares none. */
+function found(
+	folder: string,
+	manifest: Manifest,
+	name: string,
+	version: string | null,
+): InstalledPackage | null {
+	let binary = binaryOf(folder, manifest, name);
+	return binary === null ? null : { folder, binary, version };
+}
+
+/**
+ * The optional peers of the package in `folder` that no `node_modules` at or above it holds,
+ * as `name@range` install specifiers. A command line's own dependencies (`@sdxc/cli`, `remix`)
+ * are optional peers, so a library install leaves them out and running the binary needs them.
+ */
+export async function missingPeers(folder: string): Promise<string[]> {
+	let manifest = await manifestIn(folder);
+	let peers = Object.entries(manifest?.peerDependencies ?? {}).filter(
+		([peer]) => manifest?.peerDependenciesMeta?.[peer]?.optional === true,
+	);
+	let missing: string[] = [];
+	for (let [peer, range] of peers) {
+		if (!(await resolvable(folder, peer))) missing.push(`${peer}@${range}`);
+	}
+	return missing;
+}
+
+/** Whether `peer` is installed in a `node_modules` at or above `folder`. */
+async function resolvable(folder: string, peer: string): Promise<boolean> {
+	let dir = folder;
+	for (;;) {
+		if ((await manifestIn(join(dir, "node_modules", peer))) !== null) return true;
+		let parent = dirname(dir);
+		if (parent === dir) return false;
+		dir = parent;
+	}
+}
+
+/**
+ * The folder `sdxc pkg` installs a downloaded command line into, one per package and version
+ * under the user's cache (`$XDG_CACHE_HOME`, else `~/.cache`), so a second run reuses it.
+ *
+ * @param version - An exact version, a release the version may not pass, or `null` for the newest
+ */
+export function cacheFolder(
+	env: Record<string, string | undefined>,
+	name: string,
+	version: string | null,
+): string {
+	let root = env.XDG_CACHE_HOME ?? join(env.HOME ?? homedir(), ".cache");
+	return join(root, "sdxc", "pkg", `${name}@${version ?? "latest"}`);
+}
+
+/**
+ * The command that installs `specifiers` into `folder` with Bun, or npm without it. Each run
+ * adds to the folder's own `package.json`, so peers installed later keep the package beside them.
+ */
+export function installCommand(
+	folder: string,
+	specifiers: readonly string[],
+	bun: boolean,
+): string[] {
+	if (bun) return ["bun", "add", "--cwd", folder, ...specifiers];
+	return ["npm", "install", "--prefix", folder, "--no-audit", "--no-fund", ...specifiers];
+}
+
+/** The command that runs a package's `binary` with `args`, under Bun when it is on `PATH`. */
+export function runCommand(binary: string, args: readonly string[], bun: boolean): string[] {
+	return [bun ? "bun" : "node", binary, ...args];
+}
+
+/**
+ * The specifier a download installs: the exact version a project installs, the newest version
+ * at the project's release (a daily release republishes only what changed), or the newest.
+ */
+export function downloadSpecifier(
+	name: string,
+	version: string | null,
+	release: string | null,
+): string {
+	if (version !== null) return `@sdxc/${name}@${version}`;
+	if (release !== null) return `@sdxc/${name}@<=${release}`;
+	return `@sdxc/${name}@latest`;
 }
 
 /**
@@ -144,30 +253,4 @@ export async function projectRelease(cwd: string): Promise<string | null> {
 	if (isFailure(root)) return null;
 	let manifest = await readManifest(root.data);
 	return isFailure(manifest) ? null : currentRelease(manifest.data.manifest);
-}
-
-/**
- * The command that runs `name`'s command line with `args`: the installed binary under Bun when
- * Bun is on `PATH` and under Node otherwise, or the published package through `bunx --bun`,
- * falling back to `npx`. Bun runs an installed binary that is still TypeScript source.
- *
- * A download takes the package's newest version at `release`, since a daily release republishes
- * only the packages that changed, or the newest version when `release` is `null`.
- *
- * @param binary - The installed binary, from `installedBinary`, or `null` to download it
- * @param bun - Whether `bun` is on `PATH`
- * @param release - The project's release, from `projectRelease`
- */
-export function packageCommand(
-	name: string,
-	args: readonly string[],
-	binary: string | null,
-	bun: boolean,
-	release: string | null = null,
-): string[] {
-	if (binary !== null) return [bun ? "bun" : "node", binary, ...args];
-	let specifier = release === null ? `@sdxc/${name}` : `@sdxc/${name}@<=${release}`;
-	let program = `sdxc-${name}`;
-	if (bun) return ["bunx", "--bun", "--package", specifier, program, ...args];
-	return ["npx", "--yes", "--package", specifier, program, ...args];
 }
