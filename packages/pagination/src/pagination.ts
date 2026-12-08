@@ -10,8 +10,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Predicate } from "@remix-run/data-table";
 import type { Result } from "@sdxc/result";
-import type { Predicate } from "remix/data-table";
 
 import { failure, isFailure, success } from "@sdxc/result";
 

@@ -9,7 +9,7 @@
 
 import type { ScriptEntry } from "@pitlane/assets";
 
-import { createRouter } from "remix/router";
+import { createRouter } from "@remix-run/fetch-router";
 import { describe, expect, expectTypeOf, test } from "vitest";
 
 import type { DocumentAssets, DocumentAssetsResolver } from "./index.js";

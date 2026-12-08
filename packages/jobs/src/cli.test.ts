@@ -7,12 +7,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import * as s from "@remix-run/data-schema";
 import { command, commands, createCLI, success } from "@sdxc/cli";
 import { invoke } from "@sdxc/cli/test";
 import { createLogger } from "@sdxc/logger";
 import { log } from "@sdxc/logger/middleware/cli";
 import { trace } from "@sdxc/trace-context/middleware/cli";
-import * as s from "remix/data-schema";
 import { describe, expect, test } from "vitest";
 
 import * as memory from "./adapters/memory.js";

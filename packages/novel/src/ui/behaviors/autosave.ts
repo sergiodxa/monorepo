@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { TypedEventTarget } from "remix/component";
+import { TypedEventTarget } from "@remix-run/component";
 
 /** The slot autosaves write; the save screens list it as load-only. */
 export const AUTO_SLOT = "auto";

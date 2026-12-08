@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps } from "remix/component";
+import type { Handle, Props as TagProps } from "@remix-run/component";
 
 import { borderEdge, fg } from "@sdxc/u/color";
 import { mergeMix, raw } from "@sdxc/u/general";

@@ -6,8 +6,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import * as s from "@remix-run/data-schema";
 import { isFailure, unwrap } from "@sdxc/result";
-import * as s from "remix/data-schema";
 import { describe, expect, expectTypeOf, test } from "vitest";
 
 import { ENTERPRISE_USER, FULL_USER, GROUP } from "./fixtures/rfc7643-users.js";

@@ -8,7 +8,7 @@ Seeded and system random streams with integer, float, pick and shuffle draws, an
 npm add @sdxc/random
 ```
 
-The main entry point has no dependencies. The `@sdxc/random/schema` entry point needs [`remix`](https://www.npmjs.com/package/remix) for `remix/data-schema`.
+The main entry point has no dependencies. The `@sdxc/random/schema` entry point needs [`@remix-run/data-schema`](https://www.npmjs.com/package/@remix-run/data-schema), an optional peer.
 
 ## Usage
 

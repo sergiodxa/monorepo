@@ -12,8 +12,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps } from "remix/component";
+import type { Handle, Props as TagProps } from "@remix-run/component";
 
+import { attrs } from "@remix-run/component";
 import { bg, border, fg, outline, outlineStyle } from "@sdxc/u/color";
 import { opacity, rounded } from "@sdxc/u/effects";
 import { cursor, pseudoContent, touchAction, userSelect, mergeMix } from "@sdxc/u/general";
@@ -31,7 +32,6 @@ import {
 import { overflow } from "@sdxc/u/overflow";
 import { bs, is, maxBs, maxIs, minBs, minIs } from "@sdxc/u/size";
 import { before, data, focusVisible, hover, when } from "@sdxc/u/state";
-import { attrs } from "remix/component";
 
 import { hitArea } from "../styles/hit-area.js";
 import { mergeStyle } from "../utils/merge-style.js";

@@ -11,7 +11,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Middleware } from "remix/router";
+import type { Middleware } from "@remix-run/fetch-router";
 
 /**
  * Creates a middleware that answers the request with any `Response` thrown

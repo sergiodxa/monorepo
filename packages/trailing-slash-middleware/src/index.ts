@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Middleware } from "remix/router";
+import type { Middleware } from "@remix-run/fetch-router";
 
-import { createRedirectResponse } from "remix/response/redirect";
+import { createRedirectResponse } from "@remix-run/response/redirect";
 
 /** Configures which form of a path `trailingSlash()` treats as canonical. */
 export interface TrailingSlashOptions {

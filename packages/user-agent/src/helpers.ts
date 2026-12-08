@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { getContext } from "remix/middleware/async-context";
-import { RequestContext } from "remix/router";
+import { getContext } from "@remix-run/async-context-middleware";
+import { RequestContext } from "@remix-run/fetch-router";
 
 import type { UserAgent } from "./types.js";
 

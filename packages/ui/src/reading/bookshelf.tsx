@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps } from "remix/component";
+import type { Handle, Props as TagProps } from "@remix-run/component";
 
 import { listStyle, mergeMix, raw } from "@sdxc/u/general";
 import { m } from "@sdxc/u/size";

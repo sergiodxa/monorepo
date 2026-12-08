@@ -7,8 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle, Props as TagProps } from "remix/component";
+import type { EntryComponent, Handle, Props as TagProps } from "@remix-run/component";
 
+import { clientEntry } from "@remix-run/component";
 import { bg, border, fg } from "@sdxc/u/color";
 import { opacity, rounded, shadow, transition } from "@sdxc/u/effects";
 import { mergeMix, raw } from "@sdxc/u/general";
@@ -18,7 +19,6 @@ import { minIs, p } from "@sdxc/u/size";
 import { when } from "@sdxc/u/state";
 import { translateProperty } from "@sdxc/u/transform";
 import { text, weight } from "@sdxc/u/typography";
-import { clientEntry } from "remix/component";
 
 import { Button } from "../components/button.js";
 import { Keyboard } from "../components/keyboard.js";

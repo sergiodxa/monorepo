@@ -1,3 +1,5 @@
+import { createRouter } from "@remix-run/fetch-router";
+import { formData } from "@remix-run/form-data-middleware";
 /**
  * Tests the honeypot middleware through a router: it publishes the honeypot for rendering, refuses
  * bot submissions before the handler, publishes the verification for accepted ones, reuses a
@@ -7,8 +9,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 import { isFailure, isSuccess, unwrap } from "@sdxc/result";
-import { formData } from "remix/middleware/form-data";
-import { createRouter } from "remix/router";
 import { describe, expect, test } from "vitest";
 
 import type { HoneypotOutcome } from "./middleware.js";

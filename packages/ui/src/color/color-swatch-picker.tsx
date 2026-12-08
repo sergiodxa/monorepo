@@ -8,15 +8,15 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps } from "remix/component";
+import type { Handle, Props as TagProps } from "@remix-run/component";
 
+import { attrs } from "@remix-run/component";
 import { visuallyHidden } from "@sdxc/u/a11y";
 import { border, outline } from "@sdxc/u/color";
 import { opacity, ringShadow, transition } from "@sdxc/u/effects";
 import { cursor, mergeMix } from "@sdxc/u/general";
 import { flexWrap, hstack, inlineFlex, relative } from "@sdxc/u/layout";
 import { precededBy, when } from "@sdxc/u/state";
-import { attrs } from "remix/component";
 
 import { hitArea } from "../styles/hit-area.js";
 

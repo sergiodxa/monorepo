@@ -1,3 +1,4 @@
+import type { Check as DataCheck, Schema as DataSchema } from "@remix-run/data-schema";
 /**
  * The shapes the package speaks in: the JSON Schema 2020-12 vocabulary it emits and
  * reads, and the schema and check contracts that pair a `remix/data-schema` validator
@@ -7,7 +8,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 import type { StandardJSONSchemaV1 } from "@standard-schema/spec";
-import type { Check as DataCheck, Schema as DataSchema } from "remix/data-schema";
 
 /**
  * A JSON Schema 2020-12 document, as far as this package emits and reads it. `discriminator`

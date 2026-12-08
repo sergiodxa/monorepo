@@ -9,7 +9,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Props } from "remix/component";
+import type { Props } from "@remix-run/component";
 
 /** The `style` prop an element accepts: CSS text, a declaration object, or nothing. */
 export type StyleProp = Props<"div">["style"];

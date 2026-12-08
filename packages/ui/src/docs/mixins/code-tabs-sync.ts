@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { ElementProps, MixinFactory } from "remix/component";
+import type { ElementProps, MixinFactory } from "@remix-run/component";
 
-import { createMixin } from "remix/component";
+import { createMixin } from "@remix-run/component";
 
 /** Where a set of code tabs remembers the reader's choice between pages. */
 export type CodeTabsPersistence = "cookie" | "local" | "none";

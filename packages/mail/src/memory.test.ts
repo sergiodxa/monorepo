@@ -7,10 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { RemixElement } from "remix/component";
+import type { RemixElement } from "@remix-run/component";
 
+import { createElement } from "@remix-run/component";
 import { isSuccess } from "@sdxc/result";
-import { createElement } from "remix/component";
 import { describe, expect, test } from "vitest";
 
 import { MemoryTransport } from "./memory.js";

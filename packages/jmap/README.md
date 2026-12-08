@@ -12,10 +12,10 @@ and covers [RFC 8621](https://www.rfc-editor.org/rfc/rfc8621) mail and
 ## Installation
 
 ```sh
-npm add @sdxc/jmap remix
+npm add @sdxc/jmap @remix-run/data-schema
 ```
 
-`remix` is a peer dependency: responses are checked with `remix/data-schema`.
+[`@remix-run/data-schema`](https://www.npmjs.com/package/@remix-run/data-schema) is a peer dependency: responses are checked with it.
 
 ## Usage
 

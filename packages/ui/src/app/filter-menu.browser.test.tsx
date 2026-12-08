@@ -7,11 +7,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { RemixNode } from "@remix-run/component";
 import type {} from "@vitest/browser-playwright";
-import type { RemixNode } from "remix/component";
 
-import { run } from "remix/component";
-import { renderToString } from "remix/component/server";
+import { run } from "@remix-run/component";
+import { renderToString } from "@remix-run/component/server";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { cdp, page, userEvent } from "vitest/browser";
 

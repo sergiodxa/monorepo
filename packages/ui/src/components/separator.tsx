@@ -8,13 +8,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps } from "remix/component";
+import type { Handle, Props as TagProps } from "@remix-run/component";
 
+import { attrs } from "@remix-run/component";
 import { bg } from "@sdxc/u/color";
 import { mergeMix } from "@sdxc/u/general";
 import { bs, is, minBs } from "@sdxc/u/size";
 import { when } from "@sdxc/u/state";
-import { attrs } from "remix/component";
 
 /**
  * ARIA role applied through {@link attrs} so the host `<div>` is announced

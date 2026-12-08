@@ -50,7 +50,7 @@ export const ManagementCallerContext = createContextKey<ManagementCaller>();
 
 export const ManagementApiContext = createContextKey<ManagementResourceServer>();
 
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/** The caller this request was resolved to, and the scopes it carries. */
 		managementCaller: ManagementCaller;

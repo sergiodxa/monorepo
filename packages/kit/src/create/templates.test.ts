@@ -163,7 +163,7 @@ describe("built-in templates", () => {
 
 		let pinned: Record<string, string> = { ...manifest.dependencies, ...manifest.devDependencies };
 		for (let [name, version] of Object.entries(own.devDependencies ?? {})) {
-			if (name in pinned) expect(pinned[name], name).toBe(version);
+			if (name in pinned) expect(pinned[name]?.replace(/^\^/, ""), name).toBe(version);
 		}
 	});
 });

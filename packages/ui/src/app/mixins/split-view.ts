@@ -8,10 +8,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { MixinFactory } from "remix/component";
+import type { MixinFactory } from "@remix-run/component";
 
+import { createElement, createMixin, on } from "@remix-run/component";
 import { iife } from "@sdxc/iife";
-import { createElement, createMixin, on } from "remix/component";
 
 import type { SplitViewPane } from "../utils/split-view-layout.js";
 

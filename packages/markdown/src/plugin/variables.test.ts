@@ -1,3 +1,5 @@
+import * as s from "@remix-run/data-schema";
+import * as coerce from "@remix-run/data-schema/coerce";
 /**
  * Checks the visitor that fills a document's variables: text holes and attribute
  * values alike, the schema check a variable deferred at parse time, and the two ways
@@ -7,8 +9,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 import { isFailure, unwrap } from "@sdxc/result";
-import * as s from "remix/data-schema";
-import * as coerce from "remix/data-schema/coerce";
 import { describe, expect, expectTypeOf, test } from "vitest";
 
 import type { Markdown as MarkdownTypes } from "../index.js";

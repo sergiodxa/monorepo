@@ -6,7 +6,7 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { Handle } from "remix/component";
+import type { Handle } from "@remix-run/component";
 
 /** hCaptcha's loader, which renders every `.h-captcha` container once it runs. */
 const HCAPTCHA_SCRIPT_SRC = "https://js.hcaptcha.com/1/api.js";

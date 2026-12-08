@@ -1,3 +1,4 @@
+import type { Middleware, RequestContext } from "@remix-run/fetch-router";
 /**
  * Router middleware that verifies the CAPTCHA token a form submitted with any `Captcha`
  * provider, publishes the outcome as `ctx.captcha`, and refuses a failed submission
@@ -7,11 +8,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 import type { Result } from "@sdxc/result";
-import type { Middleware, RequestContext } from "remix/router";
 
+import { createContextKey } from "@remix-run/fetch-router";
 import { getClientIP } from "@sdxc/get-client-ip";
 import { failure, isFailure } from "@sdxc/result";
-import { createContextKey } from "remix/router";
 
 import type { Captcha } from "./index.js";
 
@@ -24,7 +24,7 @@ export type CaptchaOutcome = Result<Captcha.Verification, CaptchaError>;
  * Declared in an imported module, so a project types `ctx.captcha` by importing this
  * middleware.
  */
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/**
 		 * The outcome of verifying this submission's CAPTCHA token, published by

@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Database as DataTable } from "@remix-run/data-table";
 import type { JobMiddleware } from "@sdxc/jobs";
-import type { Database as DataTable } from "remix/data-table";
 
 import { Database } from "./index.js";
 

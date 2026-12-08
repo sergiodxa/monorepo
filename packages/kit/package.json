@@ -37,11 +37,19 @@
 		"@cloudflare/vite-plugin": "2.0.0-beta.sha-ad79608dd",
 		"@pitlane/assets": "0.1.0",
 		"@pitlane/vite-plugin-remix": "0.8.0",
+		"@remix-run/data-schema": "1.0.2",
+		"@remix-run/data-table": "1.2.0",
+		"@remix-run/fetch-router": "1.1.0",
+		"@remix-run/tar-parser": "1.0.1",
 		"cf": "1.0.0-beta.5",
 		"remix": "3.4.0",
 		"vite": "npm:@voidzero-dev/vite-plus-core@0.3.3"
 	},
 	"peerDependencies": {
+		"@remix-run/data-schema": "^1.0.2",
+		"@remix-run/data-table": "^1.2.0",
+		"@remix-run/fetch-router": "^1.1.0",
+		"@remix-run/tar-parser": "^1.0.1",
 		"remix": "3.4.0"
 	}
 }

@@ -14,7 +14,7 @@ import { createContextKey } from "remix/router";
 /** Where the management client lives on a request context. */
 export const Admin = createContextKey<ManagementClient>();
 
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/** Reads other subjects' profiles, published by the global `admin()` middleware. */
 		admin: ManagementClient;

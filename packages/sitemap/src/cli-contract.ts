@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import * as s from "@remix-run/data-schema";
 import { argument, command, commands, flag } from "@sdxc/cli";
-import * as s from "remix/data-schema";
 
 /** The input both commands take: an http(s) URL to fetch, a file, or `-` for stdin. */
 const SOURCE = argument(s.string(), {

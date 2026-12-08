@@ -10,9 +10,9 @@
 import type { ExitError } from "@sdxc/cli";
 import type { Result } from "@sdxc/result";
 
+import * as s from "@remix-run/data-schema";
 import { createCommand, exit, success } from "@sdxc/cli";
 import { failure, isFailure } from "@sdxc/result";
-import * as s from "remix/data-schema";
 
 import type * as ZoneFile from "./types.js";
 

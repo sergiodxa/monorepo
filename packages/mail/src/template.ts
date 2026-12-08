@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Handle, RemixNode } from "@remix-run/component";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
-import type { Handle, RemixNode } from "remix/component";
 
 import type { EmailDeclaration } from "./emails.js";
 import type { Address, CalendarPart, MailingList, Unsubscribe } from "./types.js";

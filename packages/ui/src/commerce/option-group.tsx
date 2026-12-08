@@ -7,10 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle, Props as TagProps } from "remix/component";
+import type { EntryComponent, Handle, Props as TagProps } from "@remix-run/component";
 
+import { clientEntry } from "@remix-run/component";
 import { mergeMix, raw } from "@sdxc/u/general";
-import { clientEntry } from "remix/component";
 
 /** The marker attribute the legend's layout selects its parts by. */
 const PART = "data-option-group-part";

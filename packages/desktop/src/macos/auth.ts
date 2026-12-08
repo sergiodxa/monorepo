@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Middleware, RequestContext } from "@remix-run/fetch-router";
 import type { Result } from "@sdxc/result";
-import type { Middleware, RequestContext } from "remix/router";
 
 import { isFailure, success } from "@sdxc/result";
 

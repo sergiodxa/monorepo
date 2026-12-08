@@ -91,7 +91,7 @@ sdxc pkg webmention send https://example.org/reply https://example.com/post # Se
 sdxc pkg webmention verify https://example.org/reply https://example.com/post --json
 ```
 
-`sdxc pkg webmention` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `remix`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/webmention -p @sdxc/cli -p remix sdxc-webmention --help`.
+`sdxc pkg webmention` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `@remix-run/data-schema`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/webmention -p @sdxc/cli -p @remix-run/data-schema sdxc-webmention --help`.
 
 Every command fetches under the same bounds as the library and takes `--user-agent` and `--json`. It exits 0 when done, 1 when the target has no endpoint, the endpoint refused, the source does not link or a fetch failed, and 2 for a URL it cannot parse.
 

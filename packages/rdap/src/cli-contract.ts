@@ -7,12 +7,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Schema } from "remix/data-schema";
+import type { Schema } from "@remix-run/data-schema";
 
+import * as s from "@remix-run/data-schema";
 import { argument, command, commands, flag } from "@sdxc/cli";
 import { parse } from "@sdxc/duration";
 import { isFailure } from "@sdxc/result";
-import * as s from "remix/data-schema";
 
 /**
  * A positive duration as `@sdxc/duration` reads it (`30 days`, `2 weeks`, `10s`), in

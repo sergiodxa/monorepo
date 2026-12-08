@@ -34,7 +34,7 @@ import routes from "~/routes/web";
 /** The context a controller sees once the router's middleware has run. */
 export type AppContext = RouterContext<ReturnType<typeof createWebRouter>>;
 
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	/** Types `createAction` with the context the router's chain builds. */
 	interface RouterTypes {
 		context: AppContext;

@@ -1,3 +1,4 @@
+import type { Database, TableRow } from "@remix-run/data-table";
 /**
  * A token store over `remix/data-table`, for D1 and Durable Object SQLite alike. Every write is
  * an `insert … on conflict do update` adding to the stored counts, so concurrent reports never
@@ -7,10 +8,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 import type { Result } from "@sdxc/result";
-import type { Database, TableRow } from "remix/data-table";
 
+import { column as c, inList, rawSql, table } from "@remix-run/data-table";
 import { failure, success } from "@sdxc/result";
-import { column as c, inList, rawSql, table } from "remix/data-table";
 
 import type { Label } from "../check.js";
 

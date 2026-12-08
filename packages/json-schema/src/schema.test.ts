@@ -1,5 +1,5 @@
+import * as ds from "@remix-run/data-schema";
 import { isFailure, unwrap } from "@sdxc/result";
-import * as ds from "remix/data-schema";
 import { describe, expect, expectTypeOf, test } from "vitest";
 
 /**

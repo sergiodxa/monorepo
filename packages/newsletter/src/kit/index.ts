@@ -7,16 +7,16 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Schema } from "@remix-run/data-schema";
 import type { EmailAddress } from "@sdxc/email-address";
 import type { Result } from "@sdxc/result";
-import type { Schema } from "remix/data-schema";
 
+import * as s from "@remix-run/data-schema";
 import { APIClient } from "@sdxc/api-client";
 import { Hex, hmac, timingSafeEqual } from "@sdxc/crypto";
 import { iife } from "@sdxc/iife";
 import { currentLog } from "@sdxc/logger";
 import { failure, isFailure, success } from "@sdxc/result";
-import * as s from "remix/data-schema";
 
 import type { Newsletter, SubscriberApi, WebhookApi } from "../contract.js";
 import type { ConfirmationPolicy } from "../memory.js";

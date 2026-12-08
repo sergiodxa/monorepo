@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import * as s from "@remix-run/data-schema";
 import { argument, command, commands, flag } from "@sdxc/cli";
-import * as s from "remix/data-schema";
 
 /** The formats `convert` reads and writes, as `--from` and `--to` spell them. */
 const FORMATS = ["jscontact", "vcard", "jcard"] as const;

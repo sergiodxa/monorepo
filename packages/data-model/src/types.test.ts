@@ -7,11 +7,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Database, WriteResult, WriteRowsResult } from "@remix-run/data-table";
 import type { Result } from "@sdxc/result";
 import type { ValidationError } from "@sdxc/validate";
-import type { Database, WriteResult, WriteRowsResult } from "remix/data-table";
 
-import { column as c, fail, table } from "remix/data-table";
+import { column as c, fail, table } from "@remix-run/data-table";
 import { describe, expectTypeOf, test } from "vitest";
 
 import { comments, postMeta, posts, users } from "./fixtures/schema.js";

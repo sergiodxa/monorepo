@@ -7,10 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Schema } from "remix/data-schema";
+import type { Schema } from "@remix-run/data-schema";
 
-import * as s from "remix/data-schema";
-import { lazy } from "remix/data-schema/lazy";
+import * as s from "@remix-run/data-schema";
+import { lazy } from "@remix-run/data-schema/lazy";
 
 import type { BuiltinName, StructuralName } from "./builtins.js";
 import type { AnyOperator } from "./expression.js";

@@ -37,6 +37,7 @@
       "name": "@apps/auth-saas",
       "dependencies": {
         "@pitlane/assets": "0.1.0",
+        "@remix-run/fetch-router": "^1.1.0",
         "@sdxc/assets-middleware": "workspace:*",
         "@sdxc/auth": "workspace:*",
         "@sdxc/authz": "workspace:*",
@@ -111,6 +112,7 @@
       "name": "@apps/blog",
       "dependencies": {
         "@pitlane/assets": "0.1.0",
+        "@remix-run/fetch-router": "^1.1.0",
         "@sdxc/activitypub": "workspace:*",
         "@sdxc/assets-middleware": "workspace:*",
         "@sdxc/atom": "workspace:*",
@@ -195,6 +197,7 @@
       "name": "@apps/books",
       "dependencies": {
         "@pitlane/assets": "0.1.0",
+        "@remix-run/fetch-router": "^1.1.0",
         "@sdxc/assets-middleware": "workspace:*",
         "@sdxc/attribution": "workspace:*",
         "@sdxc/billing": "workspace:*",
@@ -233,6 +236,7 @@
       "name": "@apps/demo",
       "dependencies": {
         "@pitlane/assets": "0.1.0",
+        "@remix-run/fetch-router": "^1.1.0",
         "@sdxc/assets-middleware": "workspace:*",
         "@sdxc/cache": "workspace:*",
         "@sdxc/captcha": "workspace:*",
@@ -273,6 +277,7 @@
     "apps/macos": {
       "name": "@apps/macos",
       "dependencies": {
+        "@remix-run/fetch-router": "^1.1.0",
         "@sdxc/crypto": "workspace:*",
         "@sdxc/desktop": "workspace:*",
         "@sdxc/i18n": "workspace:*",
@@ -301,6 +306,7 @@
       "name": "@apps/r3-auth",
       "dependencies": {
         "@pitlane/assets": "0.1.0",
+        "@remix-run/fetch-router": "^1.1.0",
         "@sdxc/assets-middleware": "workspace:*",
         "@sdxc/authz": "workspace:*",
         "@sdxc/billing": "workspace:*",
@@ -350,6 +356,7 @@
       "name": "@apps/reader",
       "dependencies": {
         "@pitlane/assets": "0.1.0",
+        "@remix-run/fetch-router": "^1.1.0",
         "@sdxc/assets-middleware": "workspace:*",
         "@sdxc/attribution": "workspace:*",
         "@sdxc/auth": "workspace:*",
@@ -426,6 +433,7 @@
       "name": "@apps/sdxc-api",
       "dependencies": {
         "@pitlane/assets": "0.1.0",
+        "@remix-run/fetch-router": "^1.1.0",
         "@sdxc/assets-middleware": "workspace:*",
         "@sdxc/cli": "workspace:*",
         "@sdxc/crypto": "workspace:*",
@@ -471,6 +479,7 @@
       "name": "@apps/sdxc-site",
       "dependencies": {
         "@pitlane/assets": "0.1.0",
+        "@remix-run/fetch-router": "^1.1.0",
         "@remix-run/ui": "0.15.0",
         "@sdxc/api-client": "workspace:*",
         "@sdxc/assets-middleware": "workspace:*",
@@ -532,6 +541,7 @@
       "devDependencies": {
         "@cloudflare/vite-plugin": "2.0.0-beta.sha-ad79608dd",
         "@pitlane/vite-plugin-remix": "0.8.0",
+        "@remix-run/component": "^1.4.0",
         "@sdxc/jsdoc": "workspace:*",
         "@sdxc/kit": "workspace:*",
         "cf": "1.0.0-beta.5",
@@ -542,6 +552,7 @@
       "name": "@apps/uptime",
       "dependencies": {
         "@pitlane/assets": "0.1.0",
+        "@remix-run/fetch-router": "^1.1.0",
         "@sdxc/assets-middleware": "workspace:*",
         "@sdxc/attribution": "workspace:*",
         "@sdxc/auth": "workspace:*",
@@ -653,10 +664,10 @@
         "@sdxc/well-known": "workspace:*",
       },
       "devDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-schema": "1.0.2",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-schema": "^1.0.2",
         "vitest": "^4.1.11",
       },
       "optionalPeers": [
@@ -677,10 +688,10 @@
         "@pitlane/assets": "0.1.0",
       },
       "devDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/fetch-router": "1.1.0",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/fetch-router": "^1.1.0",
       },
     },
     "packages/atom": {
@@ -702,17 +713,23 @@
         "@sdxc/validate": "workspace:*",
       },
       "devDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/cookie": "1.0.4",
+        "@remix-run/data-schema": "1.0.2",
+        "@remix-run/fetch-router": "1.1.0",
+        "@remix-run/session": "1.0.1",
+        "@remix-run/session-middleware": "1.0.4",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/cookie": "^1.0.4",
+        "@remix-run/data-schema": "^1.0.2",
+        "@remix-run/fetch-router": "^1.1.0",
+        "@remix-run/session": "^1.0.1",
       },
     },
     "packages/auth": {
       "name": "@sdxc/auth",
       "version": "0.0.1",
       "dependencies": {
-        "@remix-run/data-schema": "^1.0.0",
         "@sdxc/catch-response-middleware": "workspace:*",
         "@sdxc/crypto": "workspace:*",
         "@sdxc/duration": "workspace:*",
@@ -728,14 +745,31 @@
         "@sdxc/well-known": "workspace:*",
       },
       "devDependencies": {
+        "@remix-run/async-context-middleware": "1.0.2",
+        "@remix-run/auth-middleware": "1.0.3",
+        "@remix-run/cookie": "1.0.4",
+        "@remix-run/data-schema": "1.0.2",
+        "@remix-run/fetch-router": "1.1.0",
+        "@remix-run/response": "1.0.4",
+        "@remix-run/session": "1.0.1",
+        "@remix-run/session-middleware": "1.0.4",
         "@sdxc/cache": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/async-context-middleware": "^1.0.2",
+        "@remix-run/auth-middleware": "^1.0.3",
+        "@remix-run/data-schema": "^1.0.2",
+        "@remix-run/fetch-router": "^1.1.0",
+        "@remix-run/response": "^1.0.4",
+        "@remix-run/session": "^1.0.1",
       },
       "optionalPeers": [
-        "remix",
+        "@remix-run/async-context-middleware",
+        "@remix-run/auth-middleware",
+        "@remix-run/data-schema",
+        "@remix-run/fetch-router",
+        "@remix-run/response",
+        "@remix-run/session",
       ],
     },
     "packages/authz": {
@@ -748,22 +782,22 @@
         "@sdxc/result": "workspace:*",
       },
       "devDependencies": {
+        "@remix-run/fetch-router": "1.1.0",
         "@sdxc/json-schema": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/fetch-router": "^1.1.0",
         "@sdxc/billing": "workspace:*",
         "@sdxc/flags": "workspace:*",
         "@sdxc/jobs": "workspace:*",
         "@sdxc/mcp": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
+        "@remix-run/fetch-router",
         "@sdxc/billing",
         "@sdxc/flags",
         "@sdxc/jobs",
         "@sdxc/mcp",
-        "remix",
       ],
     },
     "packages/backoff": {
@@ -786,17 +820,17 @@
         "esbuild": "^0.28.2",
       },
       "devDependencies": {
+        "@remix-run/data-schema": "1.0.2",
         "@sdxc/cli": "workspace:*",
         "@types/node": "^26.6.5",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/data-schema": "^1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
+        "@remix-run/data-schema",
         "@sdxc/cli",
-        "remix",
       ],
     },
     "packages/billing": {
@@ -813,12 +847,14 @@
         "@sdxc/webhooks": "workspace:*",
       },
       "devDependencies": {
+        "@remix-run/data-schema": "1.0.2",
+        "@remix-run/fetch-router": "1.1.0",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/data-schema": "^1.0.2",
+        "@remix-run/fetch-router": "^1.1.0",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
         "@sdxc/cli",
@@ -837,16 +873,16 @@
         "@standard-schema/spec": "^1.1.0",
       },
       "devDependencies": {
+        "@remix-run/data-schema": "1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/data-schema": "^1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
+        "@remix-run/data-schema",
         "@sdxc/cli",
-        "remix",
       ],
     },
     "packages/bracket-params": {
@@ -859,7 +895,7 @@
         "@standard-schema/spec": "^1.1.0",
       },
       "devDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-schema": "1.0.2",
       },
     },
     "packages/bytes": {
@@ -893,22 +929,30 @@
         "@sdxc/validate": "workspace:*",
       },
       "devDependencies": {
+        "@remix-run/component": "1.4.0",
+        "@remix-run/data-schema": "1.0.2",
+        "@remix-run/fetch-router": "1.1.0",
+        "@remix-run/form-data-middleware": "1.1.3",
         "@sdxc/crypto": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/component": "^1.4.0",
+        "@remix-run/data-schema": "^1.0.2",
+        "@remix-run/fetch-router": "^1.1.0",
       },
     },
     "packages/catch-response-middleware": {
       "name": "@sdxc/catch-response-middleware",
       "version": "0.0.1",
       "devDependencies": {
+        "@remix-run/cookie": "1.0.4",
+        "@remix-run/fetch-router": "1.1.0",
+        "@remix-run/session": "1.0.1",
+        "@remix-run/session-middleware": "1.0.4",
         "@sdxc/response": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/fetch-router": "^1.1.0",
       },
     },
     "packages/cbor": {
@@ -926,9 +970,9 @@
         "sdxc-ci": "./src/cli.ts",
       },
       "dependencies": {
+        "@remix-run/data-schema": "^1.0.2",
         "@sdxc/result": "workspace:*",
         "@sdxc/uuid": "workspace:*",
-        "remix": "3.4.0",
       },
       "devDependencies": {
         "@sdxc/cli": "workspace:*",
@@ -949,13 +993,14 @@
         "@standard-schema/spec": "^1.1.0",
       },
       "devDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-schema": "1.0.2",
+        "@remix-run/fetch-router": "1.1.0",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/fetch-router": "^1.1.0",
       },
       "optionalPeers": [
-        "remix",
+        "@remix-run/fetch-router",
       ],
     },
     "packages/cloudflare-mocks": {
@@ -966,10 +1011,10 @@
       },
       "devDependencies": {
         "@cloudflare/workers-types": "^5.20261023.1",
+        "@remix-run/data-table": "1.2.0",
         "@sdxc/data-table-d1": "workspace:*",
         "@sdxc/data-table-sqlstorage": "workspace:*",
         "@types/node": "^26.6.5",
-        "remix": "3.4.0",
       },
     },
     "packages/cloudflare-pricing": {
@@ -1026,16 +1071,16 @@
         "@sdxc/result": "workspace:*",
       },
       "devDependencies": {
+        "@remix-run/data-schema": "1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/data-schema": "^1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
+        "@remix-run/data-schema",
         "@sdxc/cli",
-        "remix",
       ],
     },
     "packages/csv": {
@@ -1056,6 +1101,10 @@
       },
       "devDependencies": {
         "@cloudflare/workers-types": "^5.20261023.1",
+        "@remix-run/data-schema": "1.0.2",
+        "@remix-run/data-table": "1.2.0",
+        "@remix-run/data-table-sqlite": "1.1.1",
+        "@remix-run/fetch-router": "1.1.0",
         "@sdxc/cli": "workspace:*",
         "@sdxc/cloudflare-mocks": "workspace:*",
         "@sdxc/data-table-d1": "workspace:*",
@@ -1065,13 +1114,13 @@
         "@sdxc/mcp": "workspace:*",
         "@sdxc/pagination": "workspace:*",
         "@sdxc/sample": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/data-table": "^1.2.0",
+        "@remix-run/fetch-router": "^1.1.0",
         "@sdxc/cli": "workspace:*",
         "@sdxc/jobs": "workspace:*",
         "@sdxc/sample": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
         "@sdxc/cli",
@@ -1084,10 +1133,10 @@
       "version": "0.0.0",
       "devDependencies": {
         "@cloudflare/workers-types": "^5.20261023.1",
-        "remix": "3.4.0",
+        "@remix-run/data-table": "1.2.0",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-table": "^1.2.0",
       },
     },
     "packages/data-table-sqlstorage": {
@@ -1095,10 +1144,10 @@
       "version": "0.0.0",
       "devDependencies": {
         "@cloudflare/workers-types": "^5.20261023.1",
-        "remix": "3.4.0",
+        "@remix-run/data-table": "1.2.0",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-table": "^1.2.0",
       },
     },
     "packages/database-middleware": {
@@ -1108,14 +1157,17 @@
         "@sdxc/result": "workspace:*",
       },
       "devDependencies": {
+        "@remix-run/data-table": "1.2.0",
+        "@remix-run/data-table-sqlite": "1.1.1",
+        "@remix-run/fetch-router": "1.1.0",
         "@sdxc/cli": "workspace:*",
         "@sdxc/jobs": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/data-table": "^1.2.0",
+        "@remix-run/fetch-router": "^1.1.0",
         "@sdxc/cli": "workspace:*",
         "@sdxc/jobs": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
         "@sdxc/cli",
@@ -1144,12 +1196,17 @@
         "oxc-parser": "^0.154.0",
       },
       "devDependencies": {
+        "@remix-run/data-schema": "1.0.2",
+        "@remix-run/data-table": "1.2.0",
+        "@remix-run/fetch-router": "1.1.0",
+        "@remix-run/response": "1.0.4",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/data-schema": "^1.0.2",
+        "@remix-run/data-table": "^1.2.0",
+        "@remix-run/fetch-router": "^1.1.0",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
         "@sdxc/cli",
@@ -1167,12 +1224,14 @@
         "@sdxc/result": "workspace:*",
       },
       "devDependencies": {
+        "@remix-run/component": "1.4.0",
+        "@remix-run/data-schema": "1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/component": "^1.4.0",
+        "@remix-run/data-schema": "^1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
         "@sdxc/cli",
@@ -1207,16 +1266,16 @@
         "@sdxc/robots": "workspace:*",
       },
       "devDependencies": {
+        "@remix-run/data-schema": "1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/data-schema": "^1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
+        "@remix-run/data-schema",
         "@sdxc/cli",
-        "remix",
       ],
     },
     "packages/doh": {
@@ -1230,12 +1289,12 @@
         "@sdxc/zone-file": "workspace:*",
       },
       "devDependencies": {
+        "@remix-run/data-schema": "1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/data-schema": "^1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
         "@sdxc/cli",
@@ -1283,17 +1342,17 @@
         "@sdxc/xml": "workspace:*",
       },
       "devDependencies": {
+        "@remix-run/data-schema": "1.0.2",
         "@sdxc/cli": "workspace:*",
         "@sdxc/zone-file": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/data-schema": "^1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
+        "@remix-run/data-schema",
         "@sdxc/cli",
-        "remix",
       ],
     },
     "packages/emoji": {
@@ -1304,10 +1363,10 @@
         "@sdxc/u": "workspace:*",
       },
       "devDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/component": "1.4.0",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/component": "^1.4.0",
       },
     },
     "packages/epub": {
@@ -1317,13 +1376,13 @@
         "sdxc-epub": "./src/cli.ts",
       },
       "dependencies": {
+        "@remix-run/data-schema": "^1.0.2",
         "@sdxc/font": "workspace:*",
         "@sdxc/iife": "workspace:*",
         "@sdxc/markdown": "workspace:*",
         "@sdxc/result": "workspace:*",
         "@sdxc/xml": "workspace:*",
         "@sdxc/zip": "workspace:*",
-        "remix": "3.4.0",
       },
       "devDependencies": {
         "@sdxc/cli": "workspace:*",
@@ -1344,10 +1403,10 @@
         "@sdxc/types": "workspace:*",
       },
       "devDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-schema": "1.0.2",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-schema": "^1.0.2",
       },
     },
     "packages/facets": {
@@ -1377,10 +1436,10 @@
       "version": "0.0.1",
       "devDependencies": {
         "@cloudflare/workers-types": "^5.20261023.1",
-        "remix": "3.4.0",
+        "@remix-run/file-storage": "1.0.2",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/file-storage": "^1.0.2",
       },
     },
     "packages/flags": {
@@ -1396,16 +1455,17 @@
         "@standard-schema/spec": "^1.1.0",
       },
       "devDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-schema": "1.0.2",
+        "@remix-run/fetch-router": "1.1.0",
       },
       "peerDependencies": {
+        "@remix-run/fetch-router": "^1.1.0",
         "@sdxc/jobs": "workspace:*",
-        "remix": "3.4.0",
         "vitest": "^4.1.11",
       },
       "optionalPeers": [
+        "@remix-run/fetch-router",
         "@sdxc/jobs",
-        "remix",
         "vitest",
       ],
     },
@@ -1422,11 +1482,11 @@
       },
       "devDependencies": {
         "@cloudflare/workers-types": "^5.20261023.1",
+        "@remix-run/data-schema": "1.0.2",
         "@sdxc/uuid": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-schema": "^1.0.2",
         "vitest": "^4.1.11",
       },
       "optionalPeers": [
@@ -1460,10 +1520,10 @@
         "@sdxc/result": "workspace:*",
       },
       "devDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/fetch-router": "1.1.0",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/fetch-router": "^1.1.0",
       },
     },
     "packages/health": {
@@ -1473,12 +1533,6 @@
         "@sdxc/json-schema": "workspace:*",
         "@sdxc/logger": "workspace:*",
         "@sdxc/result": "workspace:*",
-      },
-      "devDependencies": {
-        "remix": "3.4.0",
-      },
-      "peerDependencies": {
-        "remix": "3.4.0",
       },
     },
     "packages/highlight": {
@@ -1500,10 +1554,15 @@
         "@sdxc/result": "workspace:*",
       },
       "devDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/component": "1.4.0",
+        "@remix-run/data-schema": "1.0.2",
+        "@remix-run/fetch-router": "1.1.0",
+        "@remix-run/form-data-middleware": "1.1.3",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/component": "^1.4.0",
+        "@remix-run/data-schema": "^1.0.2",
+        "@remix-run/fetch-router": "^1.1.0",
       },
     },
     "packages/hostname": {
@@ -1513,10 +1572,10 @@
         "@sdxc/api-client": "workspace:*",
       },
       "devDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-schema": "1.0.2",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-schema": "^1.0.2",
       },
     },
     "packages/html": {
@@ -1531,16 +1590,16 @@
         "linkedom": "^0.18.14",
       },
       "devDependencies": {
+        "@remix-run/data-schema": "1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/data-schema": "^1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
+        "@remix-run/data-schema",
         "@sdxc/cli",
-        "remix",
       ],
     },
     "packages/http": {
@@ -1555,10 +1614,12 @@
         "@sdxc/structured-fields": "workspace:*",
       },
       "devDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/fetch-router": "1.1.0",
+        "@remix-run/headers": "1.1.2",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/fetch-router": "^1.1.0",
+        "@remix-run/headers": "^1.1.2",
       },
     },
     "packages/http-signatures": {
@@ -1579,16 +1640,16 @@
         "@sdxc/well-known": "workspace:*",
       },
       "devDependencies": {
+        "@remix-run/data-schema": "1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/data-schema": "^1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
+        "@remix-run/data-schema",
         "@sdxc/cli",
-        "remix",
       ],
     },
     "packages/i18n": {
@@ -1599,12 +1660,19 @@
         "@sdxc/messageformat": "workspace:*",
       },
       "devDependencies": {
+        "@remix-run/component": "1.4.0",
+        "@remix-run/cookie": "1.0.4",
+        "@remix-run/data-schema": "1.0.2",
+        "@remix-run/fetch-router": "1.1.0",
+        "@remix-run/session": "1.0.1",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/component": "^1.4.0",
+        "@remix-run/cookie": "^1.0.4",
+        "@remix-run/fetch-router": "^1.1.0",
+        "@remix-run/session": "^1.0.1",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
         "@sdxc/cli",
@@ -1621,28 +1689,28 @@
         "@sdxc/result": "workspace:*",
       },
       "devDependencies": {
+        "@remix-run/data-schema": "1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/data-schema": "^1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
+        "@remix-run/data-schema",
         "@sdxc/cli",
-        "remix",
       ],
     },
     "packages/icons": {
       "name": "@sdxc/icons",
       "version": "0.0.1",
       "devDependencies": {
+        "@remix-run/component": "1.4.0",
         "@types/node": "^26.6.5",
         "lucide-static": "^1.61.0",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/component": "^1.4.0",
       },
     },
     "packages/idempotency": {
@@ -1660,13 +1728,15 @@
       },
       "devDependencies": {
         "@cloudflare/workers-types": "^5.20261023.1",
+        "@remix-run/data-table": "1.2.0",
+        "@remix-run/fetch-router": "1.1.0",
         "@sdxc/cloudflare-mocks": "workspace:*",
         "@sdxc/data-table-d1": "workspace:*",
         "@sdxc/data-table-sqlstorage": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-table": "^1.2.0",
+        "@remix-run/fetch-router": "^1.1.0",
       },
     },
     "packages/iife": {
@@ -1705,10 +1775,10 @@
         "@standard-schema/spec": "^1.1.0",
       },
       "devDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-schema": "1.0.2",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-schema": "^1.0.2",
       },
     },
     "packages/jobs": {
@@ -1726,20 +1796,21 @@
       },
       "devDependencies": {
         "@cloudflare/workers-types": "^5.20261023.1",
+        "@remix-run/data-schema": "1.0.2",
+        "@remix-run/fetch-router": "1.1.0",
         "@sdxc/cli": "workspace:*",
         "@sdxc/cloudflare-mocks": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
         "@cloudflare/workers-types": "^5.20261011.1",
+        "@remix-run/fetch-router": "^1.1.0",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
         "vitest": "^4.1.11",
       },
       "optionalPeers": [
         "@cloudflare/workers-types",
+        "@remix-run/fetch-router",
         "@sdxc/cli",
-        "remix",
         "vitest",
       ],
     },
@@ -1756,12 +1827,12 @@
         "@sdxc/result": "workspace:*",
       },
       "devDependencies": {
+        "@remix-run/data-schema": "1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/data-schema": "^1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
         "@sdxc/cli",
@@ -1778,12 +1849,12 @@
         "@sdxc/result": "workspace:*",
       },
       "devDependencies": {
+        "@remix-run/data-schema": "1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/data-schema": "^1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
         "@sdxc/cli",
@@ -1799,17 +1870,17 @@
         "@sdxc/result": "workspace:*",
       },
       "devDependencies": {
+        "@remix-run/data-schema": "1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/data-schema": "^1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
         "typescript": "^7.0.2",
       },
       "optionalPeers": [
+        "@remix-run/data-schema",
         "@sdxc/cli",
-        "remix",
       ],
     },
     "packages/json-canonical": {
@@ -1823,16 +1894,16 @@
         "@sdxc/result": "workspace:*",
       },
       "devDependencies": {
+        "@remix-run/data-schema": "1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/data-schema": "^1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
+        "@remix-run/data-schema",
         "@sdxc/cli",
-        "remix",
       ],
     },
     "packages/json-feed": {
@@ -1879,10 +1950,10 @@
         "@standard-schema/spec": "^1.1.0",
       },
       "devDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-schema": "1.0.2",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-schema": "^1.0.2",
       },
     },
     "packages/jsonc": {
@@ -1895,16 +1966,16 @@
         "@sdxc/result": "workspace:*",
       },
       "devDependencies": {
+        "@remix-run/data-schema": "1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/data-schema": "^1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
+        "@remix-run/data-schema",
         "@sdxc/cli",
-        "remix",
       ],
     },
     "packages/jsonl": {
@@ -1925,16 +1996,16 @@
         "@sdxc/result": "workspace:*",
       },
       "devDependencies": {
+        "@remix-run/data-schema": "1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/data-schema": "^1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
+        "@remix-run/data-schema",
         "@sdxc/cli",
-        "remix",
       ],
     },
     "packages/jwt": {
@@ -1950,16 +2021,16 @@
         "jose": "^6.2.13",
       },
       "devDependencies": {
+        "@remix-run/data-schema": "1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/data-schema": "^1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
+        "@remix-run/data-schema",
         "@sdxc/cli",
-        "remix",
       ],
     },
     "packages/kit": {
@@ -1989,11 +2060,19 @@
         "@cloudflare/vite-plugin": "2.0.0-beta.sha-ad79608dd",
         "@pitlane/assets": "0.1.0",
         "@pitlane/vite-plugin-remix": "0.8.0",
+        "@remix-run/data-schema": "1.0.2",
+        "@remix-run/data-table": "1.2.0",
+        "@remix-run/fetch-router": "1.1.0",
+        "@remix-run/tar-parser": "1.0.1",
         "cf": "1.0.0-beta.5",
         "remix": "3.4.0",
         "vite": "npm:@voidzero-dev/vite-plus-core@0.3.3",
       },
       "peerDependencies": {
+        "@remix-run/data-schema": "^1.0.2",
+        "@remix-run/data-table": "^1.2.0",
+        "@remix-run/fetch-router": "^1.1.0",
+        "@remix-run/tar-parser": "^1.0.1",
         "remix": "3.4.0",
       },
     },
@@ -2001,20 +2080,20 @@
       "name": "@sdxc/lazy-frame",
       "version": "0.0.1",
       "devDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/component": "1.4.0",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/component": "^1.4.0",
       },
     },
     "packages/lazy-route": {
       "name": "@sdxc/lazy-route",
       "version": "0.0.1",
       "devDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/fetch-router": "1.1.0",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/fetch-router": "^1.1.0",
       },
     },
     "packages/link-header": {
@@ -2038,17 +2117,17 @@
         "@sdxc/result": "workspace:*",
       },
       "devDependencies": {
+        "@remix-run/fetch-router": "1.1.0",
         "@sdxc/cli": "workspace:*",
         "@types/node": "^26.6.5",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/fetch-router": "^1.1.0",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
+        "@remix-run/fetch-router",
         "@sdxc/cli",
-        "remix",
       ],
     },
     "packages/mail": {
@@ -2067,14 +2146,18 @@
         "@standard-schema/spec": "^1.1.0",
       },
       "devDependencies": {
+        "@remix-run/component": "1.4.0",
+        "@remix-run/data-schema": "1.0.2",
+        "@remix-run/fetch-router": "1.1.0",
         "@sdxc/cli": "workspace:*",
         "@sdxc/jobs": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/component": "^1.4.0",
+        "@remix-run/data-schema": "^1.0.2",
+        "@remix-run/fetch-router": "^1.1.0",
         "@sdxc/cli": "workspace:*",
         "@sdxc/jobs": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
         "@sdxc/cli",
@@ -2093,6 +2176,8 @@
       "devDependencies": {
         "@markdoc/markdoc": "^0.7.0",
         "@mdx-js/mdx": "^3.1.1",
+        "@remix-run/component": "1.4.0",
+        "@remix-run/data-schema": "1.0.2",
         "@sdxc/xml": "workspace:*",
         "@types/commonmark": "^0.27.10",
         "@types/markdown-it": "^14.2.0",
@@ -2116,13 +2201,13 @@
         "remark-parse": "^11.0.0",
         "remark-rehype": "^11.1.2",
         "remark-stringify": "^11.0.0",
-        "remix": "3.4.0",
         "unified": "^11.0.5",
         "vfile": "^6.0.3",
         "vfile-matter": "^5.0.1",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/component": "^1.4.0",
+        "@remix-run/data-schema": "^1.0.2",
       },
     },
     "packages/math": {
@@ -2134,10 +2219,10 @@
         "@sdxc/result": "workspace:*",
       },
       "devDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/component": "1.4.0",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/component": "^1.4.0",
       },
     },
     "packages/mcp": {
@@ -2153,13 +2238,16 @@
         "@sdxc/uuid": "workspace:*",
       },
       "devDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/fetch-router": "1.1.0",
+        "@remix-run/route-pattern": "1.1.0",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/fetch-router": "^1.1.0",
+        "@remix-run/route-pattern": "^1.1.0",
       },
       "optionalPeers": [
-        "remix",
+        "@remix-run/fetch-router",
+        "@remix-run/route-pattern",
       ],
     },
     "packages/merge-patch": {
@@ -2175,16 +2263,16 @@
         "@standard-schema/spec": "^1.1.0",
       },
       "devDependencies": {
+        "@remix-run/data-schema": "1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/data-schema": "^1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
+        "@remix-run/data-schema",
         "@sdxc/cli",
-        "remix",
       ],
     },
     "packages/messageformat": {
@@ -2211,11 +2299,11 @@
         "@sdxc/webhooks": "workspace:*",
       },
       "devDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-schema": "1.0.2",
       },
       "peerDependencies": {
+        "@remix-run/data-schema": "^1.0.2",
         "@sdxc/web-push": "workspace:*",
-        "remix": "3.4.0",
         "vitest": "^4.1.11",
       },
       "optionalPeers": [
@@ -2233,10 +2321,12 @@
         "@standard-schema/spec": "^1.1.0",
       },
       "devDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/component": "1.4.0",
+        "@remix-run/data-schema": "1.0.2",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/component": "^1.4.0",
+        "@remix-run/data-schema": "^1.0.2",
       },
     },
     "packages/micropub": {
@@ -2248,10 +2338,10 @@
         "@standard-schema/spec": "^1.1.0",
       },
       "devDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-schema": "1.0.2",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-schema": "^1.0.2",
       },
     },
     "packages/money": {
@@ -2282,12 +2372,14 @@
         "@sdxc/webhooks": "workspace:*",
       },
       "devDependencies": {
+        "@remix-run/data-schema": "1.0.2",
+        "@remix-run/fetch-router": "1.1.0",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/data-schema": "^1.0.2",
+        "@remix-run/fetch-router": "^1.1.0",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
         "@sdxc/cli",
@@ -2297,10 +2389,12 @@
       "name": "@sdxc/no-www-middleware",
       "version": "0.0.1",
       "devDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/fetch-router": "1.1.0",
+        "@remix-run/response": "1.0.4",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/fetch-router": "^1.1.0",
+        "@remix-run/response": "^1.0.4",
       },
     },
     "packages/novel": {
@@ -2319,10 +2413,12 @@
         "@standard-schema/spec": "^1.1.0",
       },
       "devDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/component": "1.4.0",
+        "@remix-run/data-schema": "1.0.2",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/component": "^1.4.0",
+        "@remix-run/data-schema": "^1.0.2",
       },
     },
     "packages/openapi": {
@@ -2342,12 +2438,18 @@
         "@standard-schema/spec": "^1.1.0",
       },
       "devDependencies": {
+        "@remix-run/data-schema": "1.0.2",
+        "@remix-run/fetch-router": "1.1.0",
+        "@remix-run/headers": "1.1.2",
+        "@remix-run/route-pattern": "1.1.0",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/data-schema": "^1.0.2",
+        "@remix-run/fetch-router": "^1.1.0",
+        "@remix-run/headers": "^1.1.2",
+        "@remix-run/route-pattern": "^1.1.0",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
         "@sdxc/cli",
@@ -2364,16 +2466,16 @@
         "@sdxc/result": "workspace:*",
       },
       "devDependencies": {
+        "@remix-run/data-schema": "1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/data-schema": "^1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
+        "@remix-run/data-schema",
         "@sdxc/cli",
-        "remix",
       ],
     },
     "packages/opml": {
@@ -2404,10 +2506,13 @@
         "@sdxc/validate": "workspace:*",
       },
       "devDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-schema": "1.0.2",
+        "@remix-run/data-table": "1.2.0",
+        "@remix-run/data-table-sqlite": "1.1.1",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-schema": "^1.0.2",
+        "@remix-run/data-table": "^1.2.0",
       },
     },
     "packages/passkey": {
@@ -2420,10 +2525,10 @@
         "@sdxc/validate": "workspace:*",
       },
       "devDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-schema": "1.0.2",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-schema": "^1.0.2",
       },
     },
     "packages/password-policy": {
@@ -2463,10 +2568,12 @@
         "@sdxc/result": "workspace:*",
       },
       "devDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-schema": "1.0.2",
+        "@remix-run/fetch-router": "1.1.0",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-schema": "^1.0.2",
+        "@remix-run/fetch-router": "^1.1.0",
       },
     },
     "packages/problem": {
@@ -2478,10 +2585,10 @@
         "@standard-schema/spec": "^1.1.0",
       },
       "devDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-schema": "1.0.2",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-schema": "^1.0.2",
       },
     },
     "packages/qr": {
@@ -2491,10 +2598,11 @@
         "sdxc-qr": "./src/cli.ts",
       },
       "dependencies": {
+        "@remix-run/component": "^1.4.0",
+        "@remix-run/data-schema": "^1.0.2",
         "@sdxc/iife": "workspace:*",
         "@sdxc/png": "workspace:*",
         "@sdxc/result": "workspace:*",
-        "remix": "3.4.0",
       },
       "devDependencies": {
         "@sdxc/cli": "workspace:*",
@@ -2512,13 +2620,13 @@
       "name": "@sdxc/random",
       "version": "0.0.1",
       "devDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-schema": "1.0.2",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-schema": "^1.0.2",
       },
       "optionalPeers": [
-        "remix",
+        "@remix-run/data-schema",
       ],
     },
     "packages/raster": {
@@ -2542,10 +2650,13 @@
         "@sdxc/uuid": "workspace:*",
       },
       "devDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-table": "1.2.0",
+        "@remix-run/data-table-sqlite": "1.1.1",
+        "@remix-run/fetch-router": "1.1.0",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-table": "^1.2.0",
+        "@remix-run/fetch-router": "^1.1.0",
       },
     },
     "packages/rdap": {
@@ -2563,12 +2674,12 @@
         "@sdxc/result": "workspace:*",
       },
       "devDependencies": {
+        "@remix-run/data-schema": "1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/data-schema": "^1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
         "@sdxc/cli",
@@ -2599,16 +2710,16 @@
         "@sdxc/structured-fields": "workspace:*",
       },
       "devDependencies": {
+        "@remix-run/data-schema": "1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/data-schema": "^1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
+        "@remix-run/data-schema",
         "@sdxc/cli",
-        "remix",
       ],
     },
     "packages/rss": {
@@ -2650,10 +2761,12 @@
         "@standard-schema/spec": "^1.1.0",
       },
       "devDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-schema": "1.0.2",
+        "@remix-run/data-table": "1.2.0",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-schema": "^1.0.2",
+        "@remix-run/data-table": "^1.2.0",
       },
     },
     "packages/scitt": {
@@ -2676,13 +2789,13 @@
       },
       "devDependencies": {
         "@cloudflare/workers-types": "^5.20261023.1",
+        "@remix-run/data-table": "1.2.0",
         "@sdxc/cloudflare-mocks": "workspace:*",
         "@sdxc/data-table-d1": "workspace:*",
         "@sdxc/data-table-sqlstorage": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-table": "^1.2.0",
       },
     },
     "packages/security-headers": {
@@ -2697,12 +2810,18 @@
         "@sdxc/structured-fields": "workspace:*",
       },
       "devDependencies": {
+        "@remix-run/component": "1.4.0",
+        "@remix-run/csp-middleware": "1.0.2",
+        "@remix-run/data-schema": "1.0.2",
+        "@remix-run/fetch-router": "1.1.0",
+        "@remix-run/headers": "1.1.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/data-schema": "^1.0.2",
+        "@remix-run/fetch-router": "^1.1.0",
+        "@remix-run/headers": "^1.1.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
         "@sdxc/cli",
@@ -2718,16 +2837,16 @@
         "@sdxc/result": "workspace:*",
       },
       "devDependencies": {
+        "@remix-run/data-schema": "1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/data-schema": "^1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
+        "@remix-run/data-schema",
         "@sdxc/cli",
-        "remix",
       ],
     },
     "packages/seo": {
@@ -2738,10 +2857,10 @@
         "@sdxc/robots": "workspace:*",
       },
       "devDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/component": "1.4.0",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/component": "^1.4.0",
       },
     },
     "packages/server-timing": {
@@ -2755,10 +2874,10 @@
         "@sdxc/duration": "workspace:*",
       },
       "devDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/session": "1.0.1",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/session": "^1.0.1",
       },
     },
     "packages/sitemap": {
@@ -2772,12 +2891,16 @@
         "@sdxc/xml": "workspace:*",
       },
       "devDependencies": {
+        "@remix-run/data-schema": "1.0.2",
+        "@remix-run/fetch-router": "1.1.0",
+        "@remix-run/route-pattern": "1.1.0",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/data-schema": "^1.0.2",
+        "@remix-run/fetch-router": "^1.1.0",
+        "@remix-run/route-pattern": "^1.1.0",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
         "@sdxc/cli",
@@ -2795,10 +2918,16 @@
         "@sdxc/user-agent": "workspace:*",
       },
       "devDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-schema": "1.0.2",
+        "@remix-run/data-table": "1.2.0",
+        "@remix-run/data-table-sqlite": "1.1.1",
+        "@remix-run/fetch-router": "1.1.0",
+        "@remix-run/form-data-middleware": "1.1.3",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-schema": "^1.0.2",
+        "@remix-run/data-table": "^1.2.0",
+        "@remix-run/fetch-router": "^1.1.0",
       },
     },
     "packages/spec": {
@@ -2808,6 +2937,7 @@
         "spec": "./src/cli.ts",
       },
       "dependencies": {
+        "@remix-run/data-schema": "^1.0.2",
         "@sdxc/cli": "workspace:*",
         "@sdxc/duration": "workspace:*",
         "@sdxc/html": "workspace:*",
@@ -2817,7 +2947,6 @@
         "@sdxc/random": "workspace:*",
         "@sdxc/result": "workspace:*",
         "@sdxc/sample": "workspace:*",
-        "remix": "3.4.0",
       },
     },
     "packages/strings": {
@@ -2832,10 +2961,10 @@
         "@standard-schema/spec": "^1.1.0",
       },
       "devDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-schema": "1.0.2",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-schema": "^1.0.2",
       },
     },
     "packages/synth": {
@@ -2851,12 +2980,12 @@
         "@sdxc/result": "workspace:*",
       },
       "devDependencies": {
+        "@remix-run/fetch-router": "1.1.0",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/fetch-router": "^1.1.0",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
         "@sdxc/cli",
@@ -2866,10 +2995,12 @@
       "name": "@sdxc/trailing-slash-middleware",
       "version": "0.0.1",
       "devDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/fetch-router": "1.1.0",
+        "@remix-run/response": "1.0.4",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/fetch-router": "^1.1.0",
+        "@remix-run/response": "^1.0.4",
       },
     },
     "packages/typeid": {
@@ -2882,16 +3013,16 @@
         "@sdxc/uuid": "workspace:*",
       },
       "devDependencies": {
+        "@remix-run/data-schema": "1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/data-schema": "^1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
+        "@remix-run/data-schema",
         "@sdxc/cli",
-        "remix",
       ],
     },
     "packages/types": {
@@ -2905,10 +3036,10 @@
         "@sdxc/iife": "workspace:*",
       },
       "devDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/component": "1.4.0",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/component": "^1.4.0",
       },
     },
     "packages/ui": {
@@ -2925,12 +3056,14 @@
         "@sdxc/uuid": "workspace:*",
       },
       "devDependencies": {
+        "@remix-run/component": "1.4.0",
+        "@remix-run/data-schema": "1.0.2",
         "maplibre-gl": "6.17.0",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/component": "^1.4.0",
+        "@remix-run/data-schema": "^1.0.2",
         "maplibre-gl": "6.17.0",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
         "maplibre-gl",
@@ -2950,12 +3083,16 @@
         "sdxc-user-agent": "./src/cli.ts",
       },
       "devDependencies": {
+        "@remix-run/async-context-middleware": "1.0.2",
+        "@remix-run/data-schema": "1.0.2",
+        "@remix-run/fetch-router": "1.1.0",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/async-context-middleware": "^1.0.2",
+        "@remix-run/data-schema": "^1.0.2",
+        "@remix-run/fetch-router": "^1.1.0",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
         "@sdxc/cli",
@@ -2971,17 +3108,16 @@
         "@sdxc/result": "workspace:*",
       },
       "devDependencies": {
+        "@remix-run/data-schema": "1.0.2",
         "@sdxc/cli": "workspace:*",
         "@types/node": "^26.6.5",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/data-schema": "^1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
         "@sdxc/cli",
-        "remix",
       ],
     },
     "packages/validate": {
@@ -2993,7 +3129,7 @@
         "@standard-schema/spec": "^1.1.0",
       },
       "devDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-schema": "1.0.2",
       },
     },
     "packages/web-push": {
@@ -3010,12 +3146,12 @@
         "@sdxc/result": "workspace:*",
       },
       "devDependencies": {
+        "@remix-run/data-schema": "1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/data-schema": "^1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
         "@sdxc/cli",
@@ -3033,10 +3169,12 @@
         "@standard-schema/spec": "^1.1.0",
       },
       "devDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-schema": "1.0.2",
+        "@remix-run/fetch-router": "1.1.0",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-schema": "^1.0.2",
+        "@remix-run/fetch-router": "^1.1.0",
       },
     },
     "packages/webmention": {
@@ -3053,16 +3191,16 @@
         "@sdxc/result": "workspace:*",
       },
       "devDependencies": {
+        "@remix-run/data-schema": "1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/data-schema": "^1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
+        "@remix-run/data-schema",
         "@sdxc/cli",
-        "remix",
       ],
     },
     "packages/websub": {
@@ -3082,7 +3220,6 @@
         "sdxc-well-known": "./src/cli.ts",
       },
       "dependencies": {
-        "@remix-run/data-schema": "^1.0.0",
         "@sdxc/json-pointer": "workspace:*",
         "@sdxc/link-header": "workspace:*",
         "@sdxc/openpgp": "workspace:*",
@@ -3090,20 +3227,23 @@
         "@standard-schema/spec": "^1.1.0",
       },
       "devDependencies": {
+        "@remix-run/data-schema": "1.0.2",
+        "@remix-run/fetch-router": "1.1.0",
         "@sdxc/cli": "workspace:*",
         "@sdxc/http": "workspace:*",
         "@sdxc/jwt": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/data-schema": "^1.0.2",
+        "@remix-run/fetch-router": "^1.1.0",
         "@sdxc/cli": "workspace:*",
         "@sdxc/http": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
+        "@remix-run/data-schema",
+        "@remix-run/fetch-router",
         "@sdxc/cli",
         "@sdxc/http",
-        "remix",
       ],
     },
     "packages/workers-cache": {
@@ -3116,10 +3256,14 @@
         "@sdxc/structured-fields": "workspace:*",
       },
       "devDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-schema": "1.0.2",
+        "@remix-run/fetch-router": "1.1.0",
+        "@remix-run/session": "1.0.1",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/data-schema": "^1.0.2",
+        "@remix-run/fetch-router": "^1.1.0",
+        "@remix-run/session": "^1.0.1",
       },
     },
     "packages/x402": {
@@ -3131,10 +3275,10 @@
         "@sdxc/result": "workspace:*",
       },
       "devDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/fetch-router": "1.1.0",
       },
       "peerDependencies": {
-        "remix": "3.4.0",
+        "@remix-run/fetch-router": "^1.1.0",
       },
     },
     "packages/xml": {
@@ -3171,17 +3315,17 @@
         "@sdxc/result": "workspace:*",
       },
       "devDependencies": {
+        "@remix-run/data-schema": "1.0.2",
         "@sdxc/cli": "workspace:*",
         "@sdxc/random": "workspace:*",
-        "remix": "3.4.0",
       },
       "peerDependencies": {
+        "@remix-run/data-schema": "^1.0.2",
         "@sdxc/cli": "workspace:*",
-        "remix": "3.4.0",
       },
       "optionalPeers": [
+        "@remix-run/data-schema",
         "@sdxc/cli",
-        "remix",
       ],
     },
   },
@@ -3714,7 +3858,7 @@
 
     "@remix-run/csrf-middleware": ["@remix-run/csrf-middleware@1.0.3", "", { "dependencies": { "@remix-run/fetch-router": "^1.1.0", "@remix-run/session": "^1.0.1" } }, "sha512-cLjzUOfDCnD6eZ3xAiHzYoiOAaUUQ8sbe4/KLbHUbQp3SoSVNPvdT1NYUFcTUbz+/KUWtklNVmp892LpsO+bwQ=="],
 
-    "@remix-run/data-schema": ["@remix-run/data-schema@1.0.0", "", { "dependencies": { "@standard-schema/spec": "^1.1.0" } }, "sha512-xuJlVJiVLHLLb5eBUZjG3+Xb7F/DSYcTBFGdGvaqJ1HJTIxlthD2xXyfLTq1Y4pTWm7N7Vasq7p5Y+v7n/jzSQ=="],
+    "@remix-run/data-schema": ["@remix-run/data-schema@1.0.2", "", { "dependencies": { "@standard-schema/spec": "^1.1.0" } }, "sha512-+rXyxaaQiU+/n/+v90Xo5hcgsraqptirmSyPuNQv9kvHd/uBVqMu1yM+hphJnMxOCHSfFRVcwKaGsEKXv14m1Q=="],
 
     "@remix-run/data-table": ["@remix-run/data-table@1.2.0", "", {}, "sha512-Ov3oyshbx6kWzavhOGSqkB6XN9WKs+ZwsIaNJWUGugyJwRTvclgvPlxWIWsGcYMNYRuhbKI7WR5VLVRDlC2V0Q=="],
 
@@ -4994,8 +5138,6 @@
 
     "@remix-run/test/esbuild": ["esbuild@0.27.3", "", { "optionalDependencies": { "@esbuild/aix-ppc64": "0.27.3", "@esbuild/android-arm": "0.27.3", "@esbuild/android-arm64": "0.27.3", "@esbuild/android-x64": "0.27.3", "@esbuild/darwin-arm64": "0.27.3", "@esbuild/darwin-x64": "0.27.3", "@esbuild/freebsd-arm64": "0.27.3", "@esbuild/freebsd-x64": "0.27.3", "@esbuild/linux-arm": "0.27.3", "@esbuild/linux-arm64": "0.27.3", "@esbuild/linux-ia32": "0.27.3", "@esbuild/linux-loong64": "0.27.3", "@esbuild/linux-mips64el": "0.27.3", "@esbuild/linux-ppc64": "0.27.3", "@esbuild/linux-riscv64": "0.27.3", "@esbuild/linux-s390x": "0.27.3", "@esbuild/linux-x64": "0.27.3", "@esbuild/netbsd-arm64": "0.27.3", "@esbuild/netbsd-x64": "0.27.3", "@esbuild/openbsd-arm64": "0.27.3", "@esbuild/openbsd-x64": "0.27.3", "@esbuild/openharmony-arm64": "0.27.3", "@esbuild/sunos-x64": "0.27.3", "@esbuild/win32-arm64": "0.27.3", "@esbuild/win32-ia32": "0.27.3", "@esbuild/win32-x64": "0.27.3" }, "bin": { "esbuild": "bin/esbuild" } }, "sha512-8VwMnyGCONIs6cWue2IdpHxHnAjzxnw2Zr7MkVxB2vjmQ2ivqGFb4LEG3SMnv0Gb2F/G/2yA8zUaiL1gywDCCg=="],
 
-    "@remix-run/ui/@remix-run/data-schema": ["@remix-run/data-schema@1.0.2", "", { "dependencies": { "@standard-schema/spec": "^1.1.0" } }, "sha512-+rXyxaaQiU+/n/+v90Xo5hcgsraqptirmSyPuNQv9kvHd/uBVqMu1yM+hphJnMxOCHSfFRVcwKaGsEKXv14m1Q=="],
-
     "@sdxc/kit/@cloudflare/vite-plugin": ["@cloudflare/vite-plugin@2.0.0-beta.sha-ad79608dd", "", { "dependencies": { "@cloudflare/build-output-utils": "0.8.2", "@cloudflare/config": "0.20.0", "@cloudflare/runtime-types": "0.1.4", "@cloudflare/unenv-preset": "2.16.2", "miniflare": "5.20260926.0-alpha", "unenv": "2.0.0-rc.24", "ws": "8.21.0" }, "peerDependencies": { "vite": "^7.0.0 || ^8.0.0" }, "bin": { "cf-vite": "bin/cf-vite" } }, "sha512-o/R6T7S8V9SLe4pgq4G/G7Y+ey29/wyE7xc0B5+QoC05qfw/1Xl8qqBmVc/ccbkCnKwYUguxMsoV5aSYfnJMkA=="],
 
     "@types/set-cookie-parser/@types/node": ["@types/node@26.0.0", "", { "dependencies": { "undici-types": "~8.3.0" } }, "sha512-vf2YFi1iY9lHGwNJMs01biZFbKJkrZR1T6/MlzjhJLPdntOHLhTrDSnSVcdtvjihi4VQNlrFRIxLsDBlQpAipA=="],
@@ -5029,8 +5171,6 @@
     "parse5/entities": ["entities@9.0.0", "", {}, "sha512-oJFNDJg3kTPwAD1cNn2+WmUq4wFoo09npc3Ydf1D7ED4smRiWrsKnaLxykrTWgyGEcusc87P5dxlAleol9kpkg=="],
 
     "pretty-format/ansi-styles": ["ansi-styles@5.2.0", "", {}, "sha512-Cxwpt2SfTzTtXcfOlzGEee8O+c+MmUgGrNiBcXnuWxuFJHe6a5Hz7qwhwe5OgaSYI0IJvkLqWX1ASG+cJOkEiA=="],
-
-    "remix/@remix-run/data-schema": ["@remix-run/data-schema@1.0.2", "", { "dependencies": { "@standard-schema/spec": "^1.1.0" } }, "sha512-+rXyxaaQiU+/n/+v90Xo5hcgsraqptirmSyPuNQv9kvHd/uBVqMu1yM+hphJnMxOCHSfFRVcwKaGsEKXv14m1Q=="],
 
     "rolldown/@oxc-project/types": ["@oxc-project/types@0.153.0", "", {}, "sha512-jSNrRIyvPVLL5E1z/tS5zLAprosGz/FuI1PWwEOz59j3E4TTTzSpqKb/RDGqJhhW0QHYISGXxq582wGx6T11Tw=="],
 

@@ -8,9 +8,9 @@
  */
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 
-import * as ds from "remix/data-schema";
-import * as dsChecks from "remix/data-schema/checks";
-import * as dsCoerce from "remix/data-schema/coerce";
+import * as ds from "@remix-run/data-schema";
+import * as dsChecks from "@remix-run/data-schema/checks";
+import * as dsCoerce from "@remix-run/data-schema/coerce";
 import { describe, expect, test } from "vitest";
 
 import * as checks from "./checks.js";

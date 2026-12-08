@@ -7,15 +7,15 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { RemixNode } from "@remix-run/component";
+import type { RenderResult } from "@remix-run/component/test";
 import type {} from "@vitest/browser-playwright";
-import type { RemixNode } from "remix/component";
-import type { RenderResult } from "remix/component/test";
 
+import { css, on, TypedEventTarget } from "@remix-run/component";
+import { render } from "@remix-run/component/test";
+import * as s from "@remix-run/data-schema";
 import { createI18n } from "@sdxc/i18n";
 import { IntlProvider } from "@sdxc/i18n/ui";
-import { css, on, TypedEventTarget } from "remix/component";
-import { render } from "remix/component/test";
-import * as s from "remix/data-schema";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import type { StopFrame } from "../frames.js";

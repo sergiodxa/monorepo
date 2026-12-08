@@ -9,8 +9,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps, RemixNode } from "@remix-run/component";
 
+import { attrs } from "@remix-run/component";
 import { visuallyHidden } from "@sdxc/u/a11y";
 import {
 	bg,
@@ -44,7 +45,6 @@ import { z } from "@sdxc/u/stacking";
 import { focusVisible, hover, when } from "@sdxc/u/state";
 import { scaleProperty, translateProperty } from "@sdxc/u/transform";
 import { fontSize, leading, nowrap, tabularNums, textDecoration, weight } from "@sdxc/u/typography";
-import { attrs } from "remix/component";
 
 import { durations, easings } from "../animations/tokens.js";
 import { warnIfNoAccessibleLabel } from "../utils/warn-if-no-accessible-name.js";

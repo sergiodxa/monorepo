@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps, RemixNode } from "@remix-run/component";
 
 import { ArrowRightIcon } from "@sdxc/icons";
 import { mergeMix } from "@sdxc/u/general";

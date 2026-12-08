@@ -9,8 +9,8 @@
 
 import type { CommandMiddleware } from "@sdxc/cli";
 
+import { createContextKey } from "@remix-run/fetch-router";
 import { isFailure } from "@sdxc/result";
-import { createContextKey } from "remix/router";
 
 import type { Config } from "./config.js";
 

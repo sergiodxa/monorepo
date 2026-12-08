@@ -72,7 +72,7 @@ let plaintext = unwrap(await open(key, sealed));
 sdxc pkg crypto --help
 ```
 
-The command line runs on `@sdxc/cli` and `remix`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/crypto -p @sdxc/cli -p remix sdxc-crypto --help`.
+The command line runs on `@sdxc/cli` and `@remix-run/data-schema`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/crypto -p @sdxc/cli -p @remix-run/data-schema sdxc-crypto --help`.
 
 Input is a file path, or stdin when the path is `-` or absent. Keys, TOTP secrets and passwords come from a file, stdin or a named environment variable, never the command line. `--json` prints a machine-readable result; a failed `--verify` or `scrypt verify` exits 1, and bad usage or unreadable input exits 2.
 

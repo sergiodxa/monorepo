@@ -87,7 +87,7 @@ try {
 sdxc pkg uuid --help
 ```
 
-The command line runs on `@sdxc/cli` and `remix`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/uuid -p @sdxc/cli -p remix sdxc-uuid --help`.
+The command line runs on `@sdxc/cli` and `@remix-run/data-schema`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/uuid -p @sdxc/cli -p @remix-run/data-schema sdxc-uuid --help`.
 
 `validate` reads the UUID from its argument, or stdin when it is `-` or absent, prints its version and, for v7, its creation time, and exits 1 when the value is invalid. `--json` prints the result as data.
 

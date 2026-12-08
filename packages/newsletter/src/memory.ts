@@ -10,12 +10,12 @@
 import type { IP } from "@sdxc/ip";
 import type { Result } from "@sdxc/result";
 
+import * as s from "@remix-run/data-schema";
 import { parseEmailAddress } from "@sdxc/email-address";
 import { currentLog } from "@sdxc/logger";
 import { failure, isFailure, success } from "@sdxc/result";
 import { generateUUID } from "@sdxc/uuid/v4";
 import { sign, verify } from "@sdxc/webhooks";
-import * as s from "remix/data-schema";
 
 import type { Newsletter, SubscriberApi, WebhookApi } from "./contract.js";
 import type { NewsletterErrorCode } from "./errors.js";

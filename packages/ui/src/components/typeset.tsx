@@ -10,8 +10,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps } from "remix/component";
+import type { Handle, Props as TagProps } from "@remix-run/component";
 
+import { css } from "@remix-run/component";
 import { keyframes } from "@sdxc/u/animation";
 import { bg, border, borderEdge, fg, outline } from "@sdxc/u/color";
 import { rounded } from "@sdxc/u/effects";
@@ -31,7 +32,6 @@ import {
 	tracking,
 	weight,
 } from "@sdxc/u/typography";
-import { css } from "remix/component";
 
 import { easings } from "../animations/tokens.js";
 import { mergeStyle } from "../utils/merge-style.js";

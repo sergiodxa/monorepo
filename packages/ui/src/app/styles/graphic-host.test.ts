@@ -1,4 +1,4 @@
-import type { CSSMixinDescriptor } from "remix/component";
+import type { CSSMixinDescriptor } from "@remix-run/component";
 
 /**
  * Covers `graphicHostStyle()` as pure `css()` output: the exact property set

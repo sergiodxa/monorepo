@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Database as DataTable, DataManipulationResult } from "@remix-run/data-table";
 import type { AnyCommandContext, CommandMiddleware, CommandResult } from "@sdxc/cli";
-import type { Database as DataTable, DataManipulationResult } from "remix/data-table";
 
 import { CancelledError, command, createCommand, failure, flag, success } from "@sdxc/cli";
 import { isFailure } from "@sdxc/result";

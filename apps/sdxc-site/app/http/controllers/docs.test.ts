@@ -244,7 +244,7 @@ describe("GET /pkg/:name", () => {
 	test("installs a package by its own name with the peers it needs", async () => {
 		let body = await (await fetchApp("/pkg/http")).text();
 
-		expect(body).toContain("npm add @sdxc/http remix");
+		expect(body).toContain("npm add @sdxc/http @remix-run/fetch-router @remix-run/headers");
 		expect(body).not.toContain("Through sdxc");
 	});
 

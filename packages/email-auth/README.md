@@ -112,7 +112,7 @@ report.results; // [{ policy: "dmarc", verdict: "pass", summary: "p=reject", pro
 sdxc pkg email-auth check example.com
 ```
 
-`sdxc pkg email-auth` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `remix`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/email-auth -p @sdxc/cli -p remix sdxc-email-auth --help`.
+`sdxc pkg email-auth` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `@remix-run/data-schema`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/email-auth -p @sdxc/cli -p @remix-run/data-schema sdxc-email-auth --help`.
 
 `check` grades DMARC, SPF, MTA-STS (with its policy file and MX coverage), TLS-RPT, BIMI and
 DKIM for each `--selector`. It exits 0 when every policy holds, 1 when one is missing, invalid

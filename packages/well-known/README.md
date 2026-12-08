@@ -108,7 +108,7 @@ the specification requires it and a 304 for a current copy; every other path rea
 sdxc pkg well-known --help
 ```
 
-`sdxc pkg well-known` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `remix`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/well-known -p @sdxc/cli -p remix sdxc-well-known --help`.
+`sdxc pkg well-known` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `@remix-run/data-schema` and `@remix-run/fetch-router`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/well-known -p @sdxc/cli -p @remix-run/data-schema -p @remix-run/fetch-router sdxc-well-known --help`.
 
 Check a site's security.txt, or a file before you deploy it; it exits 1 when a required field is
 missing, a line is malformed or `Expires` has passed:

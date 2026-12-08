@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { RemixNode } from "remix/component";
+import type { RemixNode } from "@remix-run/component";
 
-import { render } from "remix/component/test";
+import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 
 import { CodeStage } from "./code-stage.js";

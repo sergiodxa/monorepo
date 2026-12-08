@@ -10,9 +10,9 @@
 import type { Result } from "@sdxc/result";
 import type { ValidationError } from "@sdxc/validate";
 
+import * as s from "@remix-run/data-schema";
 import { isSuccess } from "@sdxc/result";
 import { validate } from "@sdxc/validate";
-import * as s from "remix/data-schema";
 
 import type { Id, UTCDate } from "./types.js";
 

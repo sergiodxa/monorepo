@@ -11,8 +11,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps, RemixNode } from "@remix-run/component";
 
+import { attrs } from "@remix-run/component";
 import { bg, borderEdge, fg, outline, outlineStyle } from "@sdxc/u/color";
 import { opacity, rounded } from "@sdxc/u/effects";
 import { cursor, raw, mergeMix } from "@sdxc/u/general";
@@ -21,7 +22,6 @@ import { overflow } from "@sdxc/u/overflow";
 import { bs, is, maxBs, pb, pi } from "@sdxc/u/size";
 import { when } from "@sdxc/u/state";
 import { text, textAlign } from "@sdxc/u/typography";
-import { attrs } from "remix/component";
 
 import { concentricRadius, floatingSurface, surfacePadding } from "../styles/floating-surface.js";
 import { interactiveTransition } from "../styles/interactive-transition.js";

@@ -10,9 +10,9 @@
 import type { ExitError } from "@sdxc/cli";
 import type { Result } from "@sdxc/result";
 
+import * as s from "@remix-run/data-schema";
 import { createCommand, EXIT_CODES, exit, failure, success, usage } from "@sdxc/cli";
 import { isFailure } from "@sdxc/result";
-import * as s from "remix/data-schema";
 
 import type { InputContext } from "./cli-input.js";
 

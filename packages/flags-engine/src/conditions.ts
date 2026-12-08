@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import * as s from "@remix-run/data-schema";
 import { createLanguage, defineOperator } from "@sdxc/expression";
 import { satisfies } from "@sdxc/semver";
-import * as s from "remix/data-schema";
 
 /** The eight comparisons `semver` closes over, so nothing parses a range mini-language. */
 const SEMVER_COMPARISON_SCHEMA = s.enum_(["=", "!=", "<", "<=", ">", ">=", "~", "^"]);

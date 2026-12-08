@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { ElementProps, MixinDescriptor } from "remix/component";
+import type { ElementProps, MixinDescriptor } from "@remix-run/component";
 
 import { combine, pseudoContent } from "@sdxc/u/general";
 import { absolute, inset } from "@sdxc/u/layout";

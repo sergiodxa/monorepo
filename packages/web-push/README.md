@@ -10,7 +10,7 @@ Each browser picks its vendor's push service and hands you an endpoint on it; yo
 npm add @sdxc/web-push
 ```
 
-Every operation answers a `Result` from [`@sdxc/result`](https://www.npmjs.com/package/@sdxc/result), installed with this package. Registration routes validate with [`@sdxc/validate`](https://www.npmjs.com/package/@sdxc/validate) and `remix/data-schema` from [`remix`](https://www.npmjs.com/package/remix).
+Every operation answers a `Result` from [`@sdxc/result`](https://www.npmjs.com/package/@sdxc/result), installed with this package. Registration routes validate with [`@sdxc/validate`](https://www.npmjs.com/package/@sdxc/validate) and [`@remix-run/data-schema`](https://www.npmjs.com/package/@remix-run/data-schema).
 
 ## Usage
 
@@ -93,7 +93,7 @@ sdxc pkg web-push vapid keygen          # VAPID_PUBLIC_KEY=… and VAPID_PRIVATE
 sdxc pkg web-push vapid keygen --json > vapid.json
 ```
 
-`sdxc pkg web-push` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it and `remix` for npx: `npx -p @sdxc/web-push -p @sdxc/cli -p remix sdxc-web-push --help`.
+`sdxc pkg web-push` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it and `@remix-run/data-schema` for npx: `npx -p @sdxc/web-push -p @sdxc/cli -p @remix-run/data-schema sdxc-web-push --help`.
 
 ```sh
 sdxc pkg web-push send subscription.json --subject mailto:ops@example.com --keys-file vapid.json

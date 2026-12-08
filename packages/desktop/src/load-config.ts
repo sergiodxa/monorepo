@@ -13,10 +13,10 @@ import { pathToFileURL } from "node:url";
 import type { AnyCommandContext } from "@sdxc/cli";
 import type { Result } from "@sdxc/result";
 
+import * as s from "@remix-run/data-schema";
+import { lazy } from "@remix-run/data-schema/lazy";
 import { ExecError } from "@sdxc/cli";
 import { failure, isFailure, success, wrap } from "@sdxc/result";
-import * as s from "remix/data-schema";
-import { lazy } from "remix/data-schema/lazy";
 
 import type {
 	AppConfig,

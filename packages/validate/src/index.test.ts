@@ -8,10 +8,10 @@
  */
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 
+import * as s from "@remix-run/data-schema";
+import { email, minLength } from "@remix-run/data-schema/checks";
+import * as f from "@remix-run/data-schema/form-data";
 import { isFailure, isSuccess } from "@sdxc/result";
-import * as s from "remix/data-schema";
-import { email, minLength } from "remix/data-schema/checks";
-import * as f from "remix/data-schema/form-data";
 import { describe, expect, test } from "vitest";
 
 import { validate, ValidationError } from "./index.js";

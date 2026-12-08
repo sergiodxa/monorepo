@@ -7,8 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle } from "remix/component";
+import type { EntryComponent, Handle } from "@remix-run/component";
 
+import { clientEntry } from "@remix-run/component";
 import { ChevronDownIcon, ListIcon } from "@sdxc/icons";
 import { bg, borderEdge, fg, stroke } from "@sdxc/u/color";
 import { rounded, transition, transitionDuration } from "@sdxc/u/effects";
@@ -20,7 +21,6 @@ import { is, m, maxBs, minBs, minIs, mis, p, pi, pis } from "@sdxc/u/size";
 import { hover, when } from "@sdxc/u/state";
 import { rotate } from "@sdxc/u/transform";
 import { text, truncate, weight } from "@sdxc/u/typography";
-import { clientEntry } from "remix/component";
 
 import { tocSpy } from "../mixins/toc-spy.js";
 

@@ -1,3 +1,4 @@
+import { renderToString } from "@remix-run/component/server";
 /**
  * Checks the raw HTML allowlist end to end: which elements and attributes a document
  * may opt into, where an allowlisted element reads as a block and where as inline
@@ -7,7 +8,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 import { isFailure, unwrap } from "@sdxc/result";
-import { renderToString } from "remix/component/server";
 import { describe, expect, test } from "vitest";
 
 import { toHTML } from "../html/index.js";

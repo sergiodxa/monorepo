@@ -1,3 +1,4 @@
+import { renderToString } from "@remix-run/component/server";
 /**
  * Tests the honeypot fields by rendering them: the token as a hidden input, the trap reachable
  * by neither keyboard, assistive technology nor autofill, and the rendered names a verify accepts.
@@ -6,7 +7,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 import { isSuccess, unwrap } from "@sdxc/result";
-import { renderToString } from "remix/component/server";
 import { expect, test } from "vitest";
 
 import { HoneypotFields } from "./ui.js";

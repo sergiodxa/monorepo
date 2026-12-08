@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { RemixNode } from "remix/component";
+import type { RemixNode } from "@remix-run/component";
 
 /**
  * Whether `children` holds anything to draw. `undefined`, `null`, booleans, empty strings and

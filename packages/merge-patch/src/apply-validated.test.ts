@@ -7,9 +7,9 @@
  */
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 
+import * as s from "@remix-run/data-schema";
+import { maxLength, minLength } from "@remix-run/data-schema/checks";
 import { isFailure, unwrap } from "@sdxc/result";
-import * as s from "remix/data-schema";
-import { maxLength, minLength } from "remix/data-schema/checks";
 import { describe, expect, expectTypeOf, test } from "vitest";
 
 import { applyValidated, MergePatchValidationError } from "./apply-validated.js";

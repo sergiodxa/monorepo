@@ -16,7 +16,7 @@ npm add @sdxc/jwt
 
 Signing and verification run on [`jose`](https://www.npmjs.com/package/jose). The core also uses
 `@sdxc/duration` (duration strings for time claims), `@sdxc/result` (`JWK.thumbprint`) and
-`@sdxc/uuid` (key ids and `jti`s); `remix` and `@sdxc/cli` are optional peers that only the `sdxc-jwt`
+`@sdxc/uuid` (key ids and `jti`s); `@remix-run/data-schema` and `@sdxc/cli` are optional peers that only the `sdxc-jwt`
 command line needs, so a library install leaves them out. Three entry points: `@sdxc/jwt` (`JWT`,
 `SecurityEventToken`, `DPoPProof`, `JWK`, `tokenHash`, `MalformedJWTError`, `KeyStorage`),
 `@sdxc/jwt/algorithm` (the algorithm names alone) and `@sdxc/jwt/r2` (key storage over a
@@ -630,7 +630,7 @@ test("a signed token verifies against the published set", async () => {
 sdxc pkg jwt --help
 ```
 
-[`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit)'s `sdxc pkg jwt …` runs the version your project installs, or caches the published one. The command line runs on `@sdxc/cli` and `remix`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/jwt -p @sdxc/cli -p remix sdxc-jwt --help`.
+[`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit)'s `sdxc pkg jwt …` runs the version your project installs, or caches the published one. The command line runs on `@sdxc/cli` and `@remix-run/data-schema`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/jwt -p @sdxc/cli -p @remix-run/data-schema sdxc-jwt --help`.
 
 ```sh
 sdxc-jwt keygen --alg ES256 > key.json                    # a key pair as JSON (--format pem for PEM)

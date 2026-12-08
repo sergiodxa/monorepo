@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle } from "remix/component";
+import type { Handle } from "@remix-run/component";
 
-import { render } from "remix/component/test";
+import { render } from "@remix-run/component/test";
 import { expect } from "vitest";
 
 import { Table } from "../app/table.js";

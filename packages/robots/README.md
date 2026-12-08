@@ -120,7 +120,7 @@ stringifyDirectives({ botName: "examplebot", nosnippet: true }); // "examplebot:
 sdxc pkg robots --help
 ```
 
-`sdxc pkg robots` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `remix`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/robots -p @sdxc/cli -p remix sdxc-robots --help`.
+`sdxc pkg robots` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `@remix-run/data-schema`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/robots -p @sdxc/cli -p @remix-run/data-schema sdxc-robots --help`.
 
 `check` fetches the origin's robots.txt (or reads `--robots <file>`) and says whether an agent may
 fetch a URL and which rule decides it; it exits 1 when the URL is disallowed.

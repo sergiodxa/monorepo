@@ -1,3 +1,4 @@
+import * as s from "@remix-run/data-schema";
 /**
  * The package's surface, checked end to end: the two reading entries over one
  * options object, the round trip the serializer promises, and the dialect the
@@ -7,7 +8,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 import { isFailure, unwrap } from "@sdxc/result";
-import * as s from "remix/data-schema";
 import { describe, expect, test } from "vitest";
 
 import { Markdown } from "./index.js";

@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle, RemixElement } from "remix/component";
+import type { EntryComponent, Handle, RemixElement } from "@remix-run/component";
 
-import { clientEntry, Frame, prefetch, ref } from "remix/component";
+import { clientEntry, Frame, prefetch, ref } from "@remix-run/component";
 
 /**
  * The band at the top of the viewport a frame has to reach into to be the one being read.

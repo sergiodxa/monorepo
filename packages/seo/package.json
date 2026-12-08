@@ -15,9 +15,9 @@
 		"@sdxc/robots": "workspace:*"
 	},
 	"devDependencies": {
-		"remix": "3.4.0"
+		"@remix-run/component": "1.4.0"
 	},
 	"peerDependencies": {
-		"remix": "3.4.0"
+		"@remix-run/component": "^1.4.0"
 	}
 }

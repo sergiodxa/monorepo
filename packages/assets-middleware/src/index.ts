@@ -8,11 +8,11 @@
  */
 
 import type { ScriptEntry } from "@pitlane/assets";
-import type { Middleware, RequestContext } from "remix/router";
+import type { Middleware, RequestContext } from "@remix-run/fetch-router";
 
-import { createContextKey } from "remix/router";
+import { createContextKey } from "@remix-run/fetch-router";
 
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/** The document assets the `assets()` middleware resolved for this request. */
 		assets: DocumentAssets;

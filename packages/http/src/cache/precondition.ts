@@ -9,8 +9,8 @@
 
 import type { Result } from "@sdxc/result";
 
+import { IfMatch } from "@remix-run/headers";
 import { failure, success } from "@sdxc/result";
-import { IfMatch } from "remix/headers";
 
 /**
  * The current validator a write is checked against.

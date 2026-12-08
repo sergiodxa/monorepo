@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { MixinFactory } from "remix/component";
+import type { MixinFactory } from "@remix-run/component";
 
-import { createMixin } from "remix/component";
+import { createMixin } from "@remix-run/component";
 
 /** The listeners bound to each dialog, so a second marker in one dialog replaces the first's. */
 const BOUND = new WeakMap<HTMLDialogElement, AbortController>();

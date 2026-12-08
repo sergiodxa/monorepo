@@ -7,14 +7,14 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "@remix-run/component";
 
+import { attrs, clientEntry } from "@remix-run/component";
 import { iife } from "@sdxc/iife";
 import { visuallyHidden } from "@sdxc/u/a11y";
 import { mergeMix, raw } from "@sdxc/u/general";
 import { motionReduce } from "@sdxc/u/responsive";
 import { when } from "@sdxc/u/state";
-import { attrs, clientEntry } from "remix/component";
 
 import {
 	SORTABLE_ACTIVE_ATTRIBUTE,

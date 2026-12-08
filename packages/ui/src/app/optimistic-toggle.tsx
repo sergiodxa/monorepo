@@ -7,14 +7,14 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "@remix-run/component";
 
+import { clientEntry } from "@remix-run/component";
 import { fg } from "@sdxc/u/color";
 import { raw } from "@sdxc/u/general";
 import { gap, hidden, inlineFlex, items } from "@sdxc/u/layout";
 import { when } from "@sdxc/u/state";
 import { text } from "@sdxc/u/typography";
-import { clientEntry } from "remix/component";
 
 import type { Button as ButtonTypes } from "../components/button.js";
 

@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import * as s from "@remix-run/data-schema";
 import {
 	CLEAN_FLAGS,
 	LIST_FLAGS,
@@ -15,7 +16,6 @@ import {
 	VERIFY_FLAGS,
 } from "@sdxc/ci/command-line";
 import { argument, command, commands, flag, prompt } from "@sdxc/cli";
-import * as s from "remix/data-schema";
 
 import { BUILTIN_TEMPLATES, DEFAULT_TEMPLATE } from "./create/templates.js";
 import { DEPLOY_STEPS } from "./deploy/plan.js";

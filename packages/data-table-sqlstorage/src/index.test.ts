@@ -13,7 +13,7 @@
 
 import { DatabaseSync } from "node:sqlite";
 
-import { column as c, Database, table } from "remix/data-table";
+import { column as c, Database, table } from "@remix-run/data-table";
 import { beforeEach, describe, expect, test } from "vitest";
 
 import { splitSqlStatements } from "./sql-script.js";

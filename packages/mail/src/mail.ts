@@ -7,13 +7,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { RemixElement } from "@remix-run/component";
 import type { Result } from "@sdxc/result";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
-import type { RemixElement } from "remix/component";
 
+import { createElement } from "@remix-run/component";
+import * as s from "@remix-run/data-schema";
 import { failure, isFailure, success, wrap } from "@sdxc/result";
-import { createElement } from "remix/component";
-import * as s from "remix/data-schema";
 
 import type { AnyEmailDeclaration, EmailPropsInput, EmailPropsOutput } from "./emails.js";
 import type { Lazy } from "./lazy.js";

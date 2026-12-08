@@ -355,7 +355,7 @@ byProxy.components; // ["@method", "@target-uri", '@query-param;name="q"', "date
 sdxc pkg http-signatures --help
 ```
 
-`sdxc pkg http-signatures` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `remix`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/http-signatures -p @sdxc/cli -p remix sdxc-http-signatures --help`.
+`sdxc pkg http-signatures` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `@remix-run/data-schema`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/http-signatures -p @sdxc/cli -p @remix-run/data-schema sdxc-http-signatures --help`.
 
 `sign` prints the headers signing wrote; `--curl` prints a curl command that sends the signed request, `--json` a report, and `--scheme draft-cavage` signs under draft-cavage-12.
 

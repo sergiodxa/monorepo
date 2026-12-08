@@ -17,7 +17,7 @@ import type { SelectMembership, SelectTeam } from "~/database/schema";
 import { getViewer } from "~/app/http/middleware/auth";
 import { apportionCostByTeam } from "~/app/services/cost";
 
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		team: SelectTeam;
 		membership: SelectMembership;

@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { RenderResult } from "remix/component/test";
+import type { RenderResult } from "@remix-run/component/test";
 
-import { render } from "remix/component/test";
+import { render } from "@remix-run/component/test";
 import { expect, vi } from "vitest";
 
 import { ReelFeed } from "../video/reel-feed.js";

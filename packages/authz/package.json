@@ -23,17 +23,20 @@
 		"@sdxc/result": "workspace:*"
 	},
 	"devDependencies": {
-		"@sdxc/json-schema": "workspace:*",
-		"remix": "3.4.0"
+		"@remix-run/fetch-router": "1.1.0",
+		"@sdxc/json-schema": "workspace:*"
 	},
 	"peerDependencies": {
+		"@remix-run/fetch-router": "^1.1.0",
 		"@sdxc/billing": "workspace:*",
 		"@sdxc/flags": "workspace:*",
 		"@sdxc/jobs": "workspace:*",
-		"@sdxc/mcp": "workspace:*",
-		"remix": "3.4.0"
+		"@sdxc/mcp": "workspace:*"
 	},
 	"peerDependenciesMeta": {
+		"@remix-run/fetch-router": {
+			"optional": true
+		},
 		"@sdxc/billing": {
 			"optional": true
 		},
@@ -44,9 +47,6 @@
 			"optional": true
 		},
 		"@sdxc/mcp": {
-			"optional": true
-		},
-		"remix": {
 			"optional": true
 		}
 	}

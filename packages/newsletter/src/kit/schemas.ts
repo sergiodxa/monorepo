@@ -8,7 +8,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import * as s from "remix/data-schema";
+import * as s from "@remix-run/data-schema";
 
 /**
  * A custom field value. Kit answers `null` for a field the subscriber has no

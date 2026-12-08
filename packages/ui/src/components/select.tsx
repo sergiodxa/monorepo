@@ -11,8 +11,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps } from "remix/component";
+import type { Handle, Props as TagProps } from "@remix-run/component";
 
+import { attrs } from "@remix-run/component";
 import { ChevronDownIcon } from "@sdxc/icons";
 import { bg, border, borderEdge, fg, outline, outlineStyle, outlineWidth } from "@sdxc/u/color";
 import {
@@ -40,7 +41,6 @@ import { media, startingStyle } from "@sdxc/u/responsive";
 import { bs, is, m, maxBs, p, pb, pi } from "@sdxc/u/size";
 import { data, hover, when } from "@sdxc/u/state";
 import { text, textAlign, truncate } from "@sdxc/u/typography";
-import { attrs } from "remix/component";
 
 import { durations } from "../animations/tokens.js";
 import { mirrorSelectedOption } from "../mixins/mirror-selected-option.js";

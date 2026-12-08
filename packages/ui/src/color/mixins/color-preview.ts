@@ -8,9 +8,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { MixinFactory } from "remix/component";
+import type { MixinFactory } from "@remix-run/component";
 
-import { createElement, createMixin, on } from "remix/component";
+import { createElement, createMixin, on } from "@remix-run/component";
 
 import { formatRgb, parseColor } from "../../utils/color-math.js";
 

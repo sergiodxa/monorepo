@@ -7,10 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Middleware } from "@remix-run/fetch-router";
 import type { IP } from "@sdxc/ip";
-import type { Middleware } from "remix/router";
 
-import { createContextKey } from "remix/router";
+import { createContextKey } from "@remix-run/fetch-router";
 
 import { getClientIP as readClientIP } from "./index.js";
 
@@ -18,7 +18,7 @@ import { getClientIP as readClientIP } from "./index.js";
  * Declared in an imported module so the augmentation reaches every project that
  * installs the middleware.
  */
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/** The client's address from the platform's header, or `null` when absent or malformed. */
 		ip: IP | null;

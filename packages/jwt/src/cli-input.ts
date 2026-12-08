@@ -14,10 +14,10 @@ import type { Env, ExitError, Stdin } from "@sdxc/cli";
 import type { Result } from "@sdxc/result";
 import type { ProtectedHeaderParameters } from "jose";
 
+import * as s from "@remix-run/data-schema";
 import { EXIT_CODES, exit, success } from "@sdxc/cli";
 import { isFailure } from "@sdxc/result";
 import { decodeProtectedHeader } from "jose";
-import * as s from "remix/data-schema";
 
 import { ALGORITHMS } from "./cli-contract.js";
 import { JWK, LEGACY_EDDSA } from "./jwk.js";

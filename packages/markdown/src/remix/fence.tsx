@@ -10,9 +10,9 @@
 
 /* @jsxImportSource remix/component */
 
-import type { Handle } from "remix/component";
+import type { Handle } from "@remix-run/component";
 
-import { css } from "remix/component";
+import { css } from "@remix-run/component";
 
 /**
  * Groups the code fence's types under the component name.

@@ -47,7 +47,7 @@ const MCP_LIMIT = 60;
 /** The context a handler sees once the global middleware has run. */
 export type AppContext = RouterContext<ReturnType<typeof createWebRouter>>;
 
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	/** Types route helpers such as `createAction` with the context the global chain builds. */
 	interface RouterTypes {
 		context: AppContext;

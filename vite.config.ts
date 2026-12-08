@@ -33,6 +33,15 @@ const CSSOM_ENTRY = createRequire(
 ).resolve("@acemir/cssom");
 
 /**
+ * The JSX runtimes package sources compile to; an app's dependency scan compiles to `remix`'s,
+ * so an app's browser project names these through `remix`, the package that installs them.
+ */
+const SCOPED_JSX_RUNTIMES = [
+	"@remix-run/component/jsx-runtime",
+	"@remix-run/component/jsx-dev-runtime",
+];
+
+/**
  * Chromium flags that let a browser test measure its own heap: `--expose-gc` puts `gc()` on the
  * page, and precise memory info keeps `performance.memory.usedJSHeapSize` from being bucketed and
  * delayed, so a soak test can force a collection and compare the live heap before and after.
@@ -51,11 +60,14 @@ const MEMORY_PROBE_FLAGS = ["--js-flags=--expose-gc", "--enable-precise-memory-i
  * @param name The workspace's threads project name; the browser project appends `-browser`.
  * @param base The workspace's root, plugins and resolve options.
  * @param include The globs to collect, relative to `base.root`.
+ * @param jsxImportSource The JSX runtime the workspace compiles against: packages use the
+ * scoped `@remix-run/component`, apps `remix/component`.
  */
 function browserProject(
 	name: string,
 	base: TestProjectInlineConfiguration,
 	include = ["**/*.browser.test.ts?(x)"],
+	jsxImportSource = "remix/component",
 ): TestProjectInlineConfiguration {
 	return {
 		...base,
@@ -67,12 +79,17 @@ function browserProject(
 		publicDir: `${import.meta.dirname}/test/browser-public`,
 		/**
 		 * The dependency scan compiles JSX with its own settings, blind to the tsconfig's
-		 * `jsxImportSource`; naming the runtime here lets a cold run pre-bundle every dependency
-		 * up front, so Vite never reloads the page mid-run and drops a test's `vi.doMock`.
+		 * `jsxImportSource`; naming the runtime here, and including the scoped runtimes the package
+		 * sources an app test imports compile to, lets a cold run pre-bundle every dependency up
+		 * front, so Vite never reloads the page mid-run and drops a test's `vi.doMock`.
 		 */
 		optimizeDeps: {
+			include:
+				jsxImportSource === "remix/component"
+					? SCOPED_JSX_RUNTIMES.map((runtime) => `remix > ${runtime}`)
+					: [],
 			rolldownOptions: {
-				transform: { jsx: { runtime: "automatic", importSource: "remix/component" } },
+				transform: { jsx: { runtime: "automatic", importSource: jsxImportSource } },
 			},
 		},
 		test: {
@@ -272,6 +289,7 @@ const PACKAGES_BROWSER_PROJECT = browserProject(
 		resolve: { tsconfigPaths: true },
 	},
 	["packages/*/src/**/*.browser.test.ts?(x)"],
+	"@remix-run/component",
 );
 
 const BLOG_BROWSER_PROJECT = browserProject("blog", {

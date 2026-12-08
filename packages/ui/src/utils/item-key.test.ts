@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { createElement } from "remix/component";
+import { createElement } from "@remix-run/component";
 import { describe, expect, test } from "vitest";
 
 import { itemKey } from "./item-key.js";

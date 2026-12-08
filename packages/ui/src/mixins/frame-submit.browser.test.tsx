@@ -7,10 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { AppRuntime, FrameHandle, Handle, ResolveFrameOptions } from "remix/component";
+import type { AppRuntime, FrameHandle, Handle, ResolveFrameOptions } from "@remix-run/component";
 
-import { clientEntry, Frame, run } from "remix/component";
-import { renderToStream, renderToString } from "remix/component/server";
+import { clientEntry, Frame, run } from "@remix-run/component";
+import { renderToStream, renderToString } from "@remix-run/component/server";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import type { FrameSubmit } from "./frame-submit.js";

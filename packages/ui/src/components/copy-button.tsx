@@ -7,8 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent } from "remix/component";
+import type { EntryComponent } from "@remix-run/component";
 
+import { clientEntry } from "@remix-run/component";
 import { CheckIcon, CopyIcon } from "@sdxc/icons";
 import { visuallyHidden } from "@sdxc/u/a11y";
 import { bg, fg, outline } from "@sdxc/u/color";
@@ -17,7 +18,6 @@ import { cursor, raw } from "@sdxc/u/general";
 import { inlineFlex, items, justify, shrink } from "@sdxc/u/layout";
 import { p } from "@sdxc/u/size";
 import { hover, when } from "@sdxc/u/state";
-import { clientEntry } from "remix/component";
 
 import { copyFeedback } from "../mixins/copy-feedback.js";
 import { COPY_COMMAND, copyToClipboard } from "../mixins/copy-to-clipboard.js";

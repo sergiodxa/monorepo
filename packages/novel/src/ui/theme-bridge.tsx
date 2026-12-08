@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle } from "remix/component";
+import type { Handle } from "@remix-run/component";
 
 import { NovelPlayer } from "./player.js";
 import { THEME_BRIDGE_STYLESHEET } from "./theme.js";

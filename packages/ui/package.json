@@ -60,12 +60,14 @@
 		"@sdxc/uuid": "workspace:*"
 	},
 	"devDependencies": {
-		"maplibre-gl": "6.17.0",
-		"remix": "3.4.0"
+		"@remix-run/component": "1.4.0",
+		"@remix-run/data-schema": "1.0.2",
+		"maplibre-gl": "6.17.0"
 	},
 	"peerDependencies": {
-		"maplibre-gl": "6.17.0",
-		"remix": "3.4.0"
+		"@remix-run/component": "^1.4.0",
+		"@remix-run/data-schema": "^1.0.2",
+		"maplibre-gl": "6.17.0"
 	},
 	"peerDependenciesMeta": {
 		"maplibre-gl": {

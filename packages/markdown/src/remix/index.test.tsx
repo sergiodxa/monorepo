@@ -9,9 +9,9 @@
 
 /* @jsxImportSource remix/component */
 
-import type { Handle, RemixNode } from "remix/component";
+import type { Handle, RemixNode } from "@remix-run/component";
 
-import { renderToString } from "remix/component/server";
+import { renderToString } from "@remix-run/component/server";
 import { describe, expect, expectTypeOf, test } from "vitest";
 
 import type { Markdown } from "../index.js";

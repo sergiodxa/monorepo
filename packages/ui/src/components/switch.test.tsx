@@ -8,8 +8,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { css } from "remix/component";
-import { renderToString } from "remix/component/server";
+import { css } from "@remix-run/component";
+import { renderToString } from "@remix-run/component/server";
 import { describe, expect, test } from "vitest";
 
 import { Switch } from "./switch.js";

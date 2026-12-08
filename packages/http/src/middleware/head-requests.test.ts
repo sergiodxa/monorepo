@@ -10,9 +10,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Middleware } from "remix/router";
+import type { Middleware } from "@remix-run/fetch-router";
 
-import { createRouter } from "remix/router";
+import { createRouter } from "@remix-run/fetch-router";
 import { describe, expect, test } from "vitest";
 
 import { headRequests } from "./head-requests.js";

@@ -1,3 +1,4 @@
+import type { Schema } from "@remix-run/data-schema";
 /**
  * Reads the CSP violation reports a browser POSTs to a policy's report endpoint, in both the
  * Reporting API's `application/reports+json` batches and the legacy `application/csp-report`
@@ -7,10 +8,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 import type { Result } from "@sdxc/result";
-import type { Schema } from "remix/data-schema";
 
+import * as s from "@remix-run/data-schema";
 import { failure, isFailure, success, wrap } from "@sdxc/result";
-import * as s from "remix/data-schema";
 
 import { CSPReportParseError } from "./lib/errors.js";
 

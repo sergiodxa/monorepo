@@ -11,8 +11,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as ElementProps } from "remix/component";
+import type { Handle, Props as ElementProps } from "@remix-run/component";
 
+import { attrs } from "@remix-run/component";
 import { XIcon } from "@sdxc/icons";
 import { bg, fg, outline, outlineColor } from "@sdxc/u/color";
 import { opacity, rounded } from "@sdxc/u/effects";
@@ -21,7 +22,6 @@ import { flex, flexWrap, gap, inlineFlex, items, vstack } from "@sdxc/u/layout";
 import { bs, is, m, mie, p, pb, pi } from "@sdxc/u/size";
 import { active, data, hover, when } from "@sdxc/u/state";
 import { text, weight } from "@sdxc/u/typography";
-import { attrs } from "remix/component";
 
 import type { SemanticColor } from "../utils/semantic-color.js";
 

@@ -6,7 +6,7 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import { createRouter } from "remix/router";
+import { createRouter } from "@remix-run/fetch-router";
 import { describe, expect, test } from "vitest";
 
 import type { WellKnownEntry } from "./middleware.js";

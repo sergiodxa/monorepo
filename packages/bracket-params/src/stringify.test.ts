@@ -5,7 +5,7 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import * as s from "remix/data-schema";
+import * as s from "@remix-run/data-schema";
 import { describe, expect, test } from "vitest";
 
 import { parse, stringify, toFormData } from "./index.js";

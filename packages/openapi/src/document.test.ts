@@ -1,8 +1,8 @@
+import * as ds from "@remix-run/data-schema";
+import { get, route } from "@remix-run/fetch-router/routes";
 import * as s from "@sdxc/json-schema";
 import { defineProblems } from "@sdxc/problem";
 import { isFailure, unwrap } from "@sdxc/result";
-import * as ds from "remix/data-schema";
-import { get, route } from "remix/routes";
 import { describe, expect, test } from "vitest";
 
 /**

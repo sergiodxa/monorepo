@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Middleware } from "remix/router";
+import type { Middleware } from "@remix-run/fetch-router";
 
-import { Session } from "remix/session";
+import { Session } from "@remix-run/session";
 
 import type { I18n, Messages } from "./lib/i18n.js";
 import type { LanguageDetectorOptions } from "./lib/language-detector.js";
@@ -24,7 +24,7 @@ export { CurrentIntl, CurrentLocale } from "./context.js";
  * Declared in an imported module, not an ambient .d.ts, so the augmentation
  * applies in consuming projects that import the middleware.
  */
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/** Language detected for the current request, always a supported language. */
 		locale: string;

@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { ElementProps, MixinDescriptor } from "@remix-run/component";
 import type { UtilityMixin } from "@sdxc/u";
-import type { ElementProps, MixinDescriptor } from "remix/component";
 
 import { raw } from "@sdxc/u/general";
 import { text } from "@sdxc/u/typography";

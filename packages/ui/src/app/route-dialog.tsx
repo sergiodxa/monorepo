@@ -7,11 +7,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle } from "remix/component";
+import type { EntryComponent, Handle } from "@remix-run/component";
 
+import { clientEntry } from "@remix-run/component";
 import { visuallyHidden } from "@sdxc/u/a11y";
 import { mergeMix, raw } from "@sdxc/u/general";
-import { clientEntry } from "remix/component";
 
 import { Dialog } from "../components/dialog.js";
 

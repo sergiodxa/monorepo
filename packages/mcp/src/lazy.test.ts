@@ -9,8 +9,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { createContextKey, RequestContext } from "@remix-run/fetch-router";
 import * as s from "@sdxc/json-schema";
-import { createContextKey, RequestContext } from "remix/router";
 import { describe, expect, test, vi } from "vitest";
 
 import type { ToolMiddleware } from "./tools.js";

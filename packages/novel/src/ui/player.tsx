@@ -7,13 +7,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Handle, Props as TagProps, RemixElement, RemixNode } from "@remix-run/component";
 import type { Trans } from "@sdxc/i18n/ui";
 import type { StyleDeclarations, StyleProp } from "@sdxc/ui/utils";
-import type { Handle, Props as TagProps, RemixElement, RemixNode } from "remix/component";
 
+import { css, on, ref, TypedEventTarget } from "@remix-run/component";
 import { intl } from "@sdxc/i18n/ui";
 import { mergeStyle } from "@sdxc/ui/utils";
-import { css, on, ref, TypedEventTarget } from "remix/component";
 
 import type { SceneDeclaration } from "../declarations.js";
 import type { NovelError } from "../errors.js";

@@ -7,10 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Database } from "@remix-run/data-table";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
-import type { Database } from "remix/data-table";
 
-import { inList, notInList } from "remix/data-table";
+import { inList, notInList } from "@remix-run/data-table";
 
 import type { ModelConfig, ResolvedMetaTable, Row } from "./config.js";
 import type { AnyField } from "./fields.js";

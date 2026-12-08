@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import * as s from "@remix-run/data-schema";
 import { success } from "@sdxc/result";
-import * as s from "remix/data-schema";
 import { expectTypeOf, test } from "vitest";
 
 import { createLanguage } from "./language.js";

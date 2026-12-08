@@ -6,8 +6,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import * as s from "@remix-run/data-schema";
 import { isFailure, isSuccess } from "@sdxc/result";
-import * as s from "remix/data-schema";
 import { describe, expect, expectTypeOf, test } from "vitest";
 
 import { defineProblems } from "./catalog.js";

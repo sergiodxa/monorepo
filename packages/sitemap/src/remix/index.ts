@@ -1,3 +1,4 @@
+import type { Route, RouteMap } from "@remix-run/fetch-router/routes";
 /**
  * Builds a sitemap from a Remix route table, requiring a decision for every route a crawler can
  * request: a page added to the table fails typechecking until its sitemap lists or excludes it,
@@ -6,8 +7,7 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { CreateHrefArgs } from "remix/route-pattern/href";
-import type { Route, RouteMap } from "remix/routes";
+import type { CreateHrefArgs } from "@remix-run/route-pattern/href";
 
 import { Sitemap } from "../index.js";
 

@@ -7,10 +7,10 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { Session, SessionStorage } from "remix/session";
+import type { Session, SessionStorage } from "@remix-run/session";
 
-import { createCookie } from "remix/cookie";
-import { createSession } from "remix/session";
+import { createCookie } from "@remix-run/cookie";
+import { createSession } from "@remix-run/session";
 import { describe, expect, test } from "vitest";
 
 import { LanguageDetector } from "./language-detector.js";

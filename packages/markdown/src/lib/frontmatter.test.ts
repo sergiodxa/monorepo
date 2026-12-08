@@ -1,3 +1,4 @@
+import * as s from "@remix-run/data-schema";
 /**
  * Covers the four cases the frontmatter half has — block present or absent,
  * schema present or absent — plus the loud failure a block YAML rejects now
@@ -7,7 +8,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 import { isFailure, isSuccess, unwrap } from "@sdxc/result";
-import * as s from "remix/data-schema";
 import { describe, expect, test } from "vitest";
 
 import { MarkdownParseError } from "./errors.js";

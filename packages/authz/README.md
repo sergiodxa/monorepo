@@ -8,7 +8,7 @@ Authorization from a typed catalog of abilities, additive roles and guards, answ
 npm add @sdxc/authz
 ```
 
-Conditions are [`@sdxc/expression`](https://www.npmjs.com/package/@sdxc/expression) JSON and failures are [`@sdxc/result`](https://www.npmjs.com/package/@sdxc/result) values; both install alongside. Each adapter needs its own optional peer: [`remix`](https://www.npmjs.com/package/remix) for `./middleware/router`, [`@sdxc/jobs`](https://www.npmjs.com/package/@sdxc/jobs) for `./middleware/dispatcher`, [`@sdxc/mcp`](https://www.npmjs.com/package/@sdxc/mcp) for `./mcp`, [`@sdxc/flags`](https://www.npmjs.com/package/@sdxc/flags) for `./facts/flags` and [`@sdxc/billing`](https://www.npmjs.com/package/@sdxc/billing) for `./facts/billing`.
+Conditions are [`@sdxc/expression`](https://www.npmjs.com/package/@sdxc/expression) JSON and failures are [`@sdxc/result`](https://www.npmjs.com/package/@sdxc/result) values; both install alongside. Each adapter needs its own optional peer: [`@remix-run/fetch-router`](https://www.npmjs.com/package/@remix-run/fetch-router) for `./middleware/router`, [`@sdxc/jobs`](https://www.npmjs.com/package/@sdxc/jobs) for `./middleware/dispatcher`, [`@sdxc/mcp`](https://www.npmjs.com/package/@sdxc/mcp) for `./mcp`, [`@sdxc/flags`](https://www.npmjs.com/package/@sdxc/flags) for `./facts/flags` and [`@sdxc/billing`](https://www.npmjs.com/package/@sdxc/billing) for `./facts/billing`.
 
 ## Usage
 

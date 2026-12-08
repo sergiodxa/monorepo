@@ -15,7 +15,7 @@ import { createContextKey } from "remix/router";
 /** Where the federation lives on a request or job context, as `ctx.activityPub`. */
 export const ActivityPub = createContextKey<Federation>();
 
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/** The blog's federation, published on the routes that answer ActivityStreams. */
 		activityPub: Federation;

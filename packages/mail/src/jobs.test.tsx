@@ -9,10 +9,10 @@
 
 import type { JobDispatcherContext } from "@sdxc/jobs";
 
+import * as s from "@remix-run/data-schema";
 import { createJobDispatcher, createJobHandler, job, jobs } from "@sdxc/jobs";
 import * as memory from "@sdxc/jobs/memory";
 import { isFailure } from "@sdxc/result";
-import * as s from "remix/data-schema";
 import { describe, expect, expectTypeOf, test } from "vitest";
 
 import mailer, { CurrentMailer } from "./jobs.js";

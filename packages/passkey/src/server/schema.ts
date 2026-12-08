@@ -8,7 +8,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import * as s from "remix/data-schema";
+import * as s from "@remix-run/data-schema";
 
 /** Shape of a `navigator.credentials.create()` result serialized to JSON. */
 export const RegistrationResponse = s.object({

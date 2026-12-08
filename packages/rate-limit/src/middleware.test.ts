@@ -8,9 +8,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { RequestContext } from "@remix-run/fetch-router";
 import { Log } from "@sdxc/logger";
 import { failure, success } from "@sdxc/result";
-import { RequestContext } from "remix/router";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import type { Adapter, RateLimitDecision } from "./types.js";

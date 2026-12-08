@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { InferOutput } from "@remix-run/data-schema";
 import type { Result } from "@sdxc/result";
-import type { InferOutput } from "remix/data-schema";
 
 import { failure, success } from "@sdxc/result";
 

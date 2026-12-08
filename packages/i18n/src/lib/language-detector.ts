@@ -8,8 +8,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Cookie } from "remix/cookie";
-import type { Session, SessionStorage } from "remix/session";
+import type { Cookie } from "@remix-run/cookie";
+import type { Session, SessionStorage } from "@remix-run/session";
 
 import { pick } from "./parser.js";
 

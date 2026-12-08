@@ -7,10 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Schema } from "@remix-run/data-schema";
 import type { JSONValue } from "@sdxc/types";
-import type { Schema } from "remix/data-schema";
 
-import * as s from "remix/data-schema";
+import * as s from "@remix-run/data-schema";
 
 import type { AnyExtension } from "./extensions.js";
 

@@ -14,11 +14,11 @@
 import type { Result } from "@sdxc/result";
 import type { ValidationError as ValidateError } from "@sdxc/validate";
 
+import * as s from "@remix-run/data-schema";
+import * as checks from "@remix-run/data-schema/checks";
+import * as coerce from "@remix-run/data-schema/coerce";
 import { failure, success } from "@sdxc/result";
 import { ValidationError } from "@sdxc/validate";
-import * as s from "remix/data-schema";
-import * as checks from "remix/data-schema/checks";
-import * as coerce from "remix/data-schema/coerce";
 
 import type { PaginateOptions } from "./headers.js";
 import type { PagingNames } from "./names.js";

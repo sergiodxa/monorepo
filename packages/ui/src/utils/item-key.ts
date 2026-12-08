@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { RemixNode } from "remix/component";
+import type { RemixNode } from "@remix-run/component";
 
 /** A key Remix accepts on an element. */
 export type ItemKey = string | number | bigint;

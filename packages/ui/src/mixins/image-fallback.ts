@@ -8,9 +8,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { MixinFactory } from "remix/component";
+import type { MixinFactory } from "@remix-run/component";
 
-import { createElement, createMixin, on } from "remix/component";
+import { createElement, createMixin, on } from "@remix-run/component";
 
 /**
  * Attribute {@link imageFallback} sets on its host image once it fails to

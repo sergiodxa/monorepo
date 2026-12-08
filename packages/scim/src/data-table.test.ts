@@ -7,8 +7,21 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import {
+	and,
+	eq,
+	gt,
+	gte,
+	ilike,
+	isNull,
+	like,
+	lt,
+	lte,
+	ne,
+	notNull,
+	or,
+} from "@remix-run/data-table";
 import { isFailure, unwrap } from "@sdxc/result";
-import { and, eq, gt, gte, ilike, isNull, like, lt, lte, ne, notNull, or } from "remix/data-table";
 import { describe, expect, test } from "vitest";
 
 import type { ColumnMap } from "./data-table.js";

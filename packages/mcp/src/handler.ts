@@ -12,9 +12,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { createMultiMatcher } from "@remix-run/route-pattern/match";
 import { currentLog } from "@sdxc/logger";
 import { isFailure } from "@sdxc/result";
-import { createMultiMatcher } from "remix/route-pattern/match";
 
 import type { AnyRequestContext, ResourceContext, ToolContext } from "./context.js";
 import type { JsonRpcResponse, RequestId } from "./jsonrpc.js";

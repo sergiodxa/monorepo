@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import * as s from "@remix-run/data-schema";
 import { unwrap } from "@sdxc/result";
-import * as s from "remix/data-schema";
 import { describe, expect, test } from "vitest";
 
 import { check, createTestPlay, explore } from "./test.js";

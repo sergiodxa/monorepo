@@ -9,8 +9,8 @@
 
 import { DatabaseSync } from "node:sqlite";
 
+import type { ColumnDefinition, ColumnTypeName } from "@remix-run/data-table";
 import type { Result } from "@sdxc/result";
-import type { ColumnDefinition, ColumnTypeName } from "remix/data-table";
 
 import { iife } from "@sdxc/iife";
 import { failure, isFailure, success, wrap } from "@sdxc/result";

@@ -7,10 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { AppRuntime, Handle } from "remix/component";
+import type { AppRuntime, Handle } from "@remix-run/component";
 
-import { clientEntry, Frame, run } from "remix/component";
-import { renderToStream, renderToString } from "remix/component/server";
+import { clientEntry, Frame, run } from "@remix-run/component";
+import { renderToStream, renderToString } from "@remix-run/component/server";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import type { FrameRefresh } from "./frame-refresh.js";

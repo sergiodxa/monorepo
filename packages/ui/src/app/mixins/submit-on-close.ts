@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { MixinFactory } from "remix/component";
+import type { MixinFactory } from "@remix-run/component";
 
-import { createMixin } from "remix/component";
+import { createMixin } from "@remix-run/component";
 
 /**
  * What a form would send right now, as one comparable string in sorted order, so an untouched

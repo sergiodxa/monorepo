@@ -7,9 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle } from "remix/component";
-import type { Middleware } from "remix/router";
+import type { Handle } from "@remix-run/component";
+import type { Middleware } from "@remix-run/fetch-router";
 
+import { renderToString } from "@remix-run/component/server";
 import { iife } from "@sdxc/iife";
 import { isFailure } from "@sdxc/result";
 import { bg, border, borderEdge, colorScheme, fg } from "@sdxc/u/color";
@@ -29,7 +30,6 @@ import {
 } from "@sdxc/u/typography";
 import { Avatar, Badge, Heading, Item, Link, LinkButton, Text } from "@sdxc/ui";
 import { Empty } from "@sdxc/ui/app";
-import { renderToString } from "remix/component/server";
 
 import type { Mail } from "./mail.js";
 

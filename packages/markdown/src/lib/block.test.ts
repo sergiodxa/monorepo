@@ -1,3 +1,4 @@
+import * as s from "@remix-run/data-schema";
 /**
  * The block phase over the whole dialect: CommonMark's containers and leaves,
  * GitHub's tables, tasks, alerts and footnotes, and this dialect's annotations
@@ -7,7 +8,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 import { isFailure, unwrap } from "@sdxc/result";
-import * as s from "remix/data-schema";
 import { describe, expect, test } from "vitest";
 
 import type { Markdown } from "../index.js";

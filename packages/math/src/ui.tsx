@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, RemixNode } from "remix/component";
+import type { Handle, RemixNode } from "@remix-run/component";
 
-import { createElement } from "remix/component";
+import { createElement } from "@remix-run/component";
 
 import type { MathNode } from "./index.js";
 

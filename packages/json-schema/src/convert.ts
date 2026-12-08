@@ -1,3 +1,4 @@
+import type { Schema as DataSchema } from "@remix-run/data-schema";
 /**
  * The two ways across the boundary with other schemas: `toJSONSchema` converts any
  * Standard JSON Schema into a 2020-12 document, and `withJSONSchema` gives a schema
@@ -8,7 +9,6 @@
  */
 import type { Result } from "@sdxc/result";
 import type { StandardJSONSchemaV1 } from "@standard-schema/spec";
-import type { Schema as DataSchema } from "remix/data-schema";
 
 import { success } from "@sdxc/result";
 

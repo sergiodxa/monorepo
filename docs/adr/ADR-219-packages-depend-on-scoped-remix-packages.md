@@ -49,14 +49,21 @@ fragments are compared by identity. A copy loaded twice breaks both silently.
    tsconfig, so emitted code imports `@remix-run/component/jsx-runtime`.
 4. Apps keep `remix`, pinned exactly, and import `remix/<path>`. `remix/component` re-exports
    `@remix-run/component`, so an app and the packages it uses share one module instance.
+   A module augmentation is the one place app code names a scoped package: an app writes
+   `declare module "@remix-run/fetch-router"` and lists `@remix-run/fetch-router` as a
+   dependency. TypeScript merges an augmentation into the module it names, and an augmentation
+   of `remix/router` that loads before a package's augmentation of `@remix-run/fetch-router`
+   produces two separate symbols, so packages and apps augment the same module.
+   A test mock in an app names `remix/<path>` to replace a module for app code alone, or the
+   scoped module to replace it for the packages that import it too, declaring that package.
 5. `@sdxc/kit` keeps `remix` as a peer beside its scoped peers. That peer is the Remix release
    `sdxc create` scaffolds and `sdxc upgrade` and `sdxc doctor` move an app to, and the kit's
    templates and stubs are app code that imports `remix/<path>`.
 6. `sdxc ui` copies `@sdxc/ui` components into an app, so the registry rewrites each copied
    `@remix-run/<name>` specifier back to `remix/<path>`.
 7. `test/remix-imports.test.ts` fails when a package's source imports `remix`, when an app
-   imports a scoped package `remix` re-exports, or when a package imports a scoped package its
-   `package.json` does not declare.
+   imports a scoped package `remix` re-exports, when an augmentation names `remix/<path>`, or
+   when a workspace imports or augments a scoped package its `package.json` does not declare.
 
 ## Consequences
 
@@ -74,7 +81,8 @@ fragments are compared by identity. A copy loaded twice breaks both silently.
 - A package lists one peer per scoped package instead of one `remix` peer, and the scoped
   versions move on their own schedules. The enforcement test keeps the lists honest.
 - Package source and app source spell the same import differently, which a reader moving
-  between the two has to keep in mind.
+  between the two has to keep in mind. App augmentations name `@remix-run/fetch-router` while
+  the app's imports name `remix/router`.
 
 ### Neutral
 

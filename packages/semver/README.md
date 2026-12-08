@@ -58,7 +58,7 @@ if (isFailure(result)) {
 sdxc pkg semver --help
 ```
 
-`sdxc pkg semver` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `remix`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/semver -p @sdxc/cli -p remix sdxc-semver --help`.
+`sdxc pkg semver` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `@remix-run/data-schema`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/semver -p @sdxc/cli -p @remix-run/data-schema sdxc-semver --help`.
 
 `valid` prints a version without its `v` or build metadata and exits 1 when it is not one; `compare` prints `-1`, `0` or `1`; `sort` reads its arguments, or one version per line on stdin, and prints them oldest first. `--json` prints a machine-readable result, and input that is not a version exits 2.
 

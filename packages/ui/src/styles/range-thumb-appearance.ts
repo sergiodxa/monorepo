@@ -10,7 +10,7 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { ElementProps, MixinDescriptor } from "remix/component";
+import type { ElementProps, MixinDescriptor } from "@remix-run/component";
 
 import { bg, border, outline } from "@sdxc/u/color";
 import { rounded, shadow, transition, transitionDuration } from "@sdxc/u/effects";

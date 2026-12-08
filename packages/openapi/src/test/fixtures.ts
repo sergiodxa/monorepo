@@ -1,3 +1,4 @@
+import { del, get, patch, post, route } from "@remix-run/fetch-router/routes";
 /**
  * A small API the tests share: a route map, a problem catalog, named schemas and the
  * operations describing them, so each test file exercises one declaration end to end.
@@ -9,7 +10,6 @@ import * as s from "@sdxc/json-schema";
 import * as checks from "@sdxc/json-schema/checks";
 import * as coerce from "@sdxc/json-schema/coerce";
 import { defineProblems, ISSUES_SCHEMA } from "@sdxc/problem";
-import { del, get, patch, post, route } from "remix/routes";
 
 import { createDocument } from "../document.js";
 import { defineOperation } from "../operation.js";

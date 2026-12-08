@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import * as s from "remix/data-schema";
+import * as s from "@remix-run/data-schema";
 import { describe, expect, expectTypeOf, test } from "vitest";
 
 import { interaction, interactions } from "../declarations.js";

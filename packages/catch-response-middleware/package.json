@@ -11,10 +11,13 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"devDependencies": {
-		"@sdxc/response": "workspace:*",
-		"remix": "3.4.0"
+		"@remix-run/cookie": "1.0.4",
+		"@remix-run/fetch-router": "1.1.0",
+		"@remix-run/session": "1.0.1",
+		"@remix-run/session-middleware": "1.0.4",
+		"@sdxc/response": "workspace:*"
 	},
 	"peerDependencies": {
-		"remix": "3.4.0"
+		"@remix-run/fetch-router": "^1.1.0"
 	}
 }

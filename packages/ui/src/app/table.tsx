@@ -7,8 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "@remix-run/component";
 
+import { attrs, clientEntry } from "@remix-run/component";
 import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, EllipsisIcon } from "@sdxc/icons";
 import {
 	bg,
@@ -47,7 +48,6 @@ import {
 } from "@sdxc/u";
 import { visuallyHidden } from "@sdxc/u/a11y";
 import { mergeMix } from "@sdxc/u/general";
-import { attrs, clientEntry } from "remix/component";
 
 import type { SemanticColor } from "../utils/semantic-color.js";
 

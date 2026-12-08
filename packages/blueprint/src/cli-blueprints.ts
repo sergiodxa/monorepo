@@ -12,8 +12,8 @@ import { join } from "node:path";
 
 import type { Result } from "@sdxc/result";
 
+import * as s from "@remix-run/data-schema";
 import { failure, isFailure, success, wrap } from "@sdxc/result";
-import * as s from "remix/data-schema";
 
 import type { Stub } from "./parse.js";
 import type { Template } from "./template.js";

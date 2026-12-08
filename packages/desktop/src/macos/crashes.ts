@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Middleware } from "@remix-run/fetch-router";
 import type { Result } from "@sdxc/result";
-import type { Middleware } from "remix/router";
 
 import type { NativeError } from "./call.js";
 

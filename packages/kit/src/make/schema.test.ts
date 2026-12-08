@@ -11,8 +11,8 @@ import { DatabaseSync } from "node:sqlite";
 
 import type { Result } from "@sdxc/result";
 
+import { column as c, table } from "@remix-run/data-table";
 import { isFailure, unwrap } from "@sdxc/result";
-import { column as c, table } from "remix/data-table";
 import { describe, expect, test } from "vitest";
 
 import type { MigrationSource, SchemaChange } from "./schema-diff.js";

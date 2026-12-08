@@ -9,12 +9,12 @@
 
 import { DatabaseSync } from "node:sqlite";
 
-import type { Database as DataTable } from "remix/data-table";
-import type { Middleware } from "remix/router";
+import type { Database as DataTable } from "@remix-run/data-table";
+import type { Middleware } from "@remix-run/fetch-router";
 
-import { sql } from "remix/data-table";
-import { createSqliteDatabase } from "remix/data-table/sqlite";
-import { createRouter } from "remix/router";
+import { sql } from "@remix-run/data-table";
+import { createSqliteDatabase } from "@remix-run/data-table-sqlite";
+import { createRouter } from "@remix-run/fetch-router";
 import { describe, expect, expectTypeOf, test } from "vitest";
 
 import { Database, database } from "./index.js";

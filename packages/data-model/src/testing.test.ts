@@ -7,11 +7,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { fail } from "@remix-run/data-table";
+import { createContextKey, createRouter, RequestContext } from "@remix-run/fetch-router";
 import { createJobContext, job, jobs } from "@sdxc/jobs";
 import { failure, isFailure, unwrap } from "@sdxc/result";
 import { ValidationError } from "@sdxc/validate";
-import { fail } from "remix/data-table";
-import { createContextKey, createRouter, RequestContext } from "remix/router";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { createIds, postMeta, posts, users } from "./fixtures/schema.js";

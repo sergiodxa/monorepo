@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { renderToString } from "@remix-run/component/server";
 import { tokenize } from "@sdxc/highlight";
-import { renderToString } from "remix/component/server";
 import { describe, expect, test } from "vitest";
 
 import { CodeView, codeStats } from "./code-view.js";

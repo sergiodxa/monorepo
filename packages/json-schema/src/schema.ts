@@ -1,6 +1,8 @@
+import type { InferInput, InferOutput } from "@remix-run/data-schema";
 import type { Result } from "@sdxc/result";
-import type { InferInput, InferOutput } from "remix/data-schema";
 
+import * as ds from "@remix-run/data-schema";
+import { lazy as dataLazy } from "@remix-run/data-schema/lazy";
 /**
  * The combinators: each has the name and signature of its `remix/data-schema`
  * counterpart, validates by delegating to it, and adds the JSON Schema 2020-12
@@ -11,8 +13,6 @@ import type { InferInput, InferOutput } from "remix/data-schema";
  */
 import { iife } from "@sdxc/iife";
 import { success } from "@sdxc/result";
-import * as ds from "remix/data-schema";
-import { lazy as dataLazy } from "remix/data-schema/lazy";
 
 import type { JSONSchemaConversionError } from "./error.js";
 import type { Describe, DescribeContext } from "./node.js";

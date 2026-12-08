@@ -8,8 +8,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps, RemixNode } from "@remix-run/component";
 
+import { attrs } from "@remix-run/component";
 import {
 	CheckCheckIcon,
 	CircleAlertIcon,
@@ -34,7 +35,6 @@ import {
 	tracking,
 	weight,
 } from "@sdxc/u/typography";
-import { attrs } from "remix/component";
 
 import type { SemanticColor } from "../utils/semantic-color.js";
 

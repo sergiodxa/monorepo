@@ -7,11 +7,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Schema } from "@remix-run/data-schema";
 import type { JSONPrimitive } from "@sdxc/types";
-import type { Schema } from "remix/data-schema";
 
+import * as s from "@remix-run/data-schema";
 import { failure, isFailure, success, wrap } from "@sdxc/result";
-import * as s from "remix/data-schema";
 
 import type { FieldValue, Flatten, Operator } from "./operator.js";
 

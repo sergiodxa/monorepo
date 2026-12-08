@@ -71,7 +71,7 @@ Thin registries such as `.com` and `.net` link to the registrar's own RDAP serve
 sdxc pkg rdap --help
 ```
 
-`sdxc pkg rdap` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it and `remix` for npx: `npx -p @sdxc/rdap -p @sdxc/cli -p remix sdxc-rdap --help`.
+`sdxc pkg rdap` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it and `@remix-run/data-schema` for npx: `npx -p @sdxc/rdap -p @sdxc/cli -p @remix-run/data-schema sdxc-rdap --help`.
 
 Print a domain's expiry, status, registrar, contacts and nameservers; `--related` also asks the registrar's server, and `--json` prints the domain model:
 

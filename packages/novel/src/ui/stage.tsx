@@ -7,11 +7,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps, RemixNode } from "@remix-run/component";
 
+import { createMixin, css, on } from "@remix-run/component";
 import { intl } from "@sdxc/i18n/ui";
 import { Letterbox } from "@sdxc/ui";
-import { createMixin, css, on } from "remix/component";
 
 import type { FrameCharacter, FrameStage, StageScenery } from "../stage.js";
 

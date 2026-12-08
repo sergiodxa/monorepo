@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { Vary } from "remix/headers";
+import { Vary } from "@remix-run/headers";
 
 /**
  * Adds request header names to a response's `Vary`, keeping whatever is

@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import * as s from "@remix-run/data-schema";
+import { createContextKey } from "@remix-run/fetch-router";
 import { Log } from "@sdxc/logger";
-import * as s from "remix/data-schema";
-import { createContextKey } from "remix/router";
 import { describe, expect, test, vi } from "vitest";
 
 import type { NonRetriable, Retry } from "./errors.js";

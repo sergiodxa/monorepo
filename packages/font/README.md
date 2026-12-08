@@ -65,7 +65,7 @@ Layout maps one code point to one glyph: no ligatures, no GPOS mark positioning,
 sdxc pkg font --help
 ```
 
-`sdxc pkg font` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it and `remix` for npx: `npx -p @sdxc/font -p @sdxc/cli -p remix sdxc-font --help`.
+`sdxc pkg font` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it for npx: `npx -p @sdxc/font -p @sdxc/cli sdxc-font --help`.
 
 `inspect` prints each font's names, metrics, glyph count, embedding permission, variable axes and color tables; `--json` prints them as data. It reads `.ttf`, `.otf`, `.woff`, `.woff2`, `.ttc` and `.dfont`, from a path or stdin.
 

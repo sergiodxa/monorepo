@@ -8,9 +8,9 @@
  */
 import type { Result } from "@sdxc/result";
 
+import * as s from "@remix-run/data-schema";
+import * as coerce from "@remix-run/data-schema/coerce";
 import { failure, success } from "@sdxc/result";
-import * as s from "remix/data-schema";
-import * as coerce from "remix/data-schema/coerce";
 
 import type { Signal, SpamCheck, Submission } from "./check.js";
 

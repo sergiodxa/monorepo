@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { parseSafe } from "remix/data-schema";
+import { parseSafe } from "@remix-run/data-schema";
 import { describe, expect, test } from "vitest";
 
 import {

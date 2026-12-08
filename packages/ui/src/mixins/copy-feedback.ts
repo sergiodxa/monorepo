@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { ElementProps, MixinFactory } from "remix/component";
+import type { ElementProps, MixinFactory } from "@remix-run/component";
 
-import { createElement, createMixin, on } from "remix/component";
+import { createElement, createMixin, on } from "@remix-run/component";
 
 /** How long a button reads as copied after a successful write. */
 const CONFIRM_MS = 2000;

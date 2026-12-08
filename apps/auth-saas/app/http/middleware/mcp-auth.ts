@@ -18,7 +18,7 @@ import { createContextKey } from "remix/router";
 import { verifyManagementBearerToken } from "~/app/http/middleware/management-auth";
 import policy, { scopeRoles } from "~/app/policies/policy";
 
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/** The caller's own bearer token, verified and forwarded unchanged to every tool call. */
 		mcpBearerToken: string;

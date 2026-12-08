@@ -10,8 +10,8 @@
 
 import type {} from "@vitest/browser-playwright";
 
+import { render } from "@remix-run/component/test";
 import { raw } from "@sdxc/u/general";
-import { render } from "remix/component/test";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 

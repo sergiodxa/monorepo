@@ -8,7 +8,7 @@ A `remix/component` frame that loads its page once the reader reaches it, by scr
 npm add @sdxc/lazy-frame
 ```
 
-It renders through [`remix`](https://www.npmjs.com/package/remix) 3, which the app installs alongside it.
+It renders through [`@remix-run/component`](https://www.npmjs.com/package/@remix-run/component), which installs alongside it.
 
 ## Usage
 

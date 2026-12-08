@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, RemixElement } from "remix/component";
+import type { Handle, RemixElement } from "@remix-run/component";
 
-import { renderToString } from "remix/component/server";
+import { renderToString } from "@remix-run/component/server";
 import { describe, expect, expectTypeOf, test } from "vitest";
 
 import type { MessageValues } from "../lib/i18n.js";

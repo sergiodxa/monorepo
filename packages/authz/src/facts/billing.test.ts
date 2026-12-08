@@ -9,9 +9,9 @@
 
 import type { EntitlementSnapshot } from "@sdxc/billing/middleware";
 
+import { RequestContext } from "@remix-run/fetch-router";
 import billing, { requireEntitlement } from "@sdxc/billing/middleware";
 import { MemoryBilling } from "@sdxc/billing/providers/memory";
-import { RequestContext } from "remix/router";
 import { describe, expect, test } from "vitest";
 
 import { abilities, ability } from "../catalog.js";

@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Middleware, RequestContext } from "remix/router";
+import type { Middleware, RequestContext } from "@remix-run/fetch-router";
 
 import type { Flags as FlagsRegistry } from "../client/registry.js";
 import type { Client } from "../core/client.js";
@@ -19,7 +19,7 @@ import { Flags } from "./index.js";
  * Declared in an imported module rather than an ambient declaration, so a
  * project types `ctx.flags` by importing this middleware.
  */
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/** The client this request evaluates through, carrying the context the middleware built. */
 		flags: Client;

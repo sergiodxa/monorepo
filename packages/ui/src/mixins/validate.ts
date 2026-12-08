@@ -9,10 +9,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Schema } from "remix/data-schema";
+import type { Schema } from "@remix-run/data-schema";
 
-import { createElement, createMixin, on } from "remix/component";
-import { parseSafe } from "remix/data-schema";
+import { createElement, createMixin, on } from "@remix-run/component";
+import { parseSafe } from "@remix-run/data-schema";
 
 /**
  * Native form control types that implement the Constraint Validation API —

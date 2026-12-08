@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { TypedEventTarget } from "@remix-run/component";
 import { dispatchChange } from "@sdxc/ui/utils";
-import { TypedEventTarget } from "remix/component";
 
 import type { ChoiceFrame } from "../../frames.js";
 

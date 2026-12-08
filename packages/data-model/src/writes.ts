@@ -11,8 +11,8 @@ import type { Result } from "@sdxc/result";
 import type { ValidationError } from "@sdxc/validate";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 
+import { getTableColumns, getTableTimestamps } from "@remix-run/data-table";
 import { failure, success } from "@sdxc/result";
-import { getTableColumns, getTableTimestamps } from "remix/data-table";
 
 import type { ModelConfig, Row } from "./config.js";
 import type { LooseQuery } from "./config.js";

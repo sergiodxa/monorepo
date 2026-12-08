@@ -7,11 +7,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { RenderResult } from "@remix-run/component/test";
 import type {} from "@vitest/browser-playwright";
-import type { RenderResult } from "remix/component/test";
 
+import { render } from "@remix-run/component/test";
 import { diffLines } from "@sdxc/diff";
-import { render } from "remix/component/test";
 import { afterEach, beforeEach, describe, expect, onTestFinished, test } from "vitest";
 import { cdp, page, userEvent } from "vitest/browser";
 

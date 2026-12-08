@@ -10,9 +10,9 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import * as s from "@remix-run/data-schema";
 import { argument, command, commands, createCLI, createCommand, spawnExec } from "@sdxc/cli";
 import { invoke } from "@sdxc/cli/test";
-import * as s from "remix/data-schema";
 import { afterEach, describe, expect, test } from "vitest";
 
 import { formatFiles } from "./format.js";

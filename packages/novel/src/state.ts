@@ -7,14 +7,14 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Schema } from "@remix-run/data-schema";
 import type { RandomState } from "@sdxc/random";
 import type { Result } from "@sdxc/result";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
-import type { Schema } from "remix/data-schema";
 
+import * as s from "@remix-run/data-schema";
 import { RANDOM_STATE_SCHEMA } from "@sdxc/random/schema";
 import { failure, success } from "@sdxc/result";
-import * as s from "remix/data-schema";
 
 import type { StateRecord } from "./types.js";
 

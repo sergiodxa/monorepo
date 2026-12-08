@@ -8,16 +8,16 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { TarEntry } from "@remix-run/tar-parser";
 import type { Result } from "@sdxc/result";
-import type { TarEntry } from "remix/tar-parser";
 
-import { failure, isFailure, success, wrap } from "@sdxc/result";
 import {
 	MaxEntriesExceededError,
 	MaxEntrySizeExceededError,
 	MaxTotalSizeExceededError,
 	parseTar,
-} from "remix/tar-parser";
+} from "@remix-run/tar-parser";
+import { failure, isFailure, success, wrap } from "@sdxc/result";
 
 import type { TemplateSource, TemplateTree } from "./templates.js";
 

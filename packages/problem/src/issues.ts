@@ -8,8 +8,8 @@
  */
 import type { StandardJSONSchemaV1, StandardSchemaV1 } from "@standard-schema/spec";
 
+import * as s from "@remix-run/data-schema";
 import { stringify } from "@sdxc/json-pointer";
-import * as s from "remix/data-schema";
 
 import type { ProblemIssue, ProblemOptions } from "./types.js";
 

@@ -7,13 +7,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { Query } from "@remix-run/data-table";
+import { createContextKey, createRouter } from "@remix-run/fetch-router";
 import { createJobContext, job, jobs } from "@sdxc/jobs";
 import * as s from "@sdxc/json-schema";
 import { createHandler, LATEST_PROTOCOL_VERSION, MetaKey, tool, tools } from "@sdxc/mcp/server";
 import { Pagination } from "@sdxc/pagination";
 import { unwrap } from "@sdxc/result";
-import { Query } from "remix/data-table";
-import { createContextKey, createRouter } from "remix/router";
 import { describe, expect, test } from "vitest";
 
 import { createIds, posts, users } from "./fixtures/schema.js";

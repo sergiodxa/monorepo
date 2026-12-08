@@ -7,8 +7,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Result } from "@sdxc/result";
-import type { ValidationError } from "@sdxc/validate";
 import type {
 	AnyTable,
 	Database,
@@ -25,8 +23,10 @@ import type {
 	WhereInput,
 	WriteResult,
 	WriteRowsResult,
-} from "remix/data-table";
-import type { ContextValue } from "remix/router";
+} from "@remix-run/data-table";
+import type { ContextValue } from "@remix-run/fetch-router";
+import type { Result } from "@sdxc/result";
+import type { ValidationError } from "@sdxc/validate";
 
 import type { NotFound } from "./errors.js";
 import type {

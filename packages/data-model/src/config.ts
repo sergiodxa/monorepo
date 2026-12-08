@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { AnyTable, Database } from "remix/data-table";
+import type { AnyTable, Database } from "@remix-run/data-table";
 
-import { getTableName, getTablePrimaryKey } from "remix/data-table";
+import { getTableName, getTablePrimaryKey } from "@remix-run/data-table";
 
 import type { FieldMap } from "./fields.js";
 import type { Callbacks, MetaTableOptions, ReservedName } from "./types.js";

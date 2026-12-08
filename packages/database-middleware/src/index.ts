@@ -7,12 +7,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Database as DataTable } from "remix/data-table";
-import type { Middleware } from "remix/router";
+import type { Database as DataTable } from "@remix-run/data-table";
+import type { Middleware } from "@remix-run/fetch-router";
 
-import { createContextKey } from "remix/router";
+import { createContextKey } from "@remix-run/fetch-router";
 
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/** The database the `database()` middleware published for this request. */
 		db: DataTable;

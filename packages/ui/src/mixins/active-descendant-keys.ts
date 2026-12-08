@@ -8,9 +8,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { MixinFactory } from "remix/component";
+import type { MixinFactory } from "@remix-run/component";
 
-import { createMixin, prefetch } from "remix/component";
+import { createMixin, prefetch } from "@remix-run/component";
 
 /** How long the choice rests on an option before its destination starts loading. */
 const PREFETCH_DELAY_MS = 100;

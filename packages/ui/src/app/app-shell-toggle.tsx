@@ -7,8 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle } from "remix/component";
+import type { EntryComponent, Handle } from "@remix-run/component";
 
+import { clientEntry } from "@remix-run/component";
 import { PanelLeftIcon } from "@sdxc/icons";
 import { visuallyHidden } from "@sdxc/u/a11y";
 import { bg, fg, outline } from "@sdxc/u/color";
@@ -18,7 +19,6 @@ import { items, justify, relative, shrink } from "@sdxc/u/layout";
 import { media } from "@sdxc/u/responsive";
 import { bs, is } from "@sdxc/u/size";
 import { hover, when } from "@sdxc/u/state";
-import { clientEntry } from "remix/component";
 
 import { hitArea } from "../styles/hit-area.js";
 

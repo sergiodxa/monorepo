@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { MixinFactory } from "remix/component";
+import type { MixinFactory } from "@remix-run/component";
 
-import { createMixin } from "remix/component";
+import { createMixin } from "@remix-run/component";
 
 /**
  * Applied to a marker inside a `DayStrip`: once laid out, centres the current day (or today,

@@ -11,10 +11,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { CSSMixinDescriptor } from "remix/component";
+import type { CSSMixinDescriptor } from "@remix-run/component";
 
-import { css } from "remix/component";
-import { renderToString } from "remix/component/server";
+import { css } from "@remix-run/component";
+import { renderToString } from "@remix-run/component/server";
 import { describe, expect, test } from "vitest";
 
 import { Tabs, tabIndicatorMix } from "./tabs.js";

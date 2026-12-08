@@ -18,19 +18,19 @@
 		"@sdxc/result": "workspace:*"
 	},
 	"devDependencies": {
+		"@remix-run/fetch-router": "1.1.0",
 		"@sdxc/cli": "workspace:*",
-		"@types/node": "^26.6.5",
-		"remix": "3.4.0"
+		"@types/node": "^26.6.5"
 	},
 	"peerDependencies": {
-		"@sdxc/cli": "workspace:*",
-		"remix": "3.4.0"
+		"@remix-run/fetch-router": "^1.1.0",
+		"@sdxc/cli": "workspace:*"
 	},
 	"peerDependenciesMeta": {
-		"@sdxc/cli": {
+		"@remix-run/fetch-router": {
 			"optional": true
 		},
-		"remix": {
+		"@sdxc/cli": {
 			"optional": true
 		}
 	}

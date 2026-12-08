@@ -16,7 +16,7 @@ import { createContextKey } from "remix/router";
 
 export const ScimTokenContext = createContextKey<string>();
 
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/** The bearer token a `/scim/v2/*` request presented, already found well-formed. */
 		scimToken: string;

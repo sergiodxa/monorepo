@@ -8,7 +8,7 @@ Middleware that publishes a [`remix/data-table`](https://www.npmjs.com/package/r
 npm add @sdxc/database-middleware
 ```
 
-It runs on a `remix/router` middleware chain, so [`remix`](https://www.npmjs.com/package/remix) installs alongside it. The `./jobs` entry point runs on an [`@sdxc/jobs`](https://www.npmjs.com/package/@sdxc/jobs) dispatcher; install that package when you use it. The `./cli` entry point runs on an [`@sdxc/cli`](https://www.npmjs.com/package/@sdxc/cli) command line; install that package when you use it.
+It runs on a `remix/router` middleware chain, so [`@remix-run/fetch-router`](https://www.npmjs.com/package/@remix-run/fetch-router) and [`@remix-run/data-table`](https://www.npmjs.com/package/@remix-run/data-table) install alongside it. The `./jobs` entry point runs on an [`@sdxc/jobs`](https://www.npmjs.com/package/@sdxc/jobs) dispatcher; install that package when you use it. The `./cli` entry point runs on an [`@sdxc/cli`](https://www.npmjs.com/package/@sdxc/cli) command line; install that package when you use it.
 
 ## Usage
 

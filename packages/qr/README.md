@@ -8,7 +8,7 @@ QR Code Model 2 encoder with optimal segmentation, SVG path data and a remix/com
 npm add @sdxc/qr
 ```
 
-The main entry point imports only [`@sdxc/result`](https://www.npmjs.com/package/@sdxc/result) and runs anywhere `TextEncoder` does: Workers, Bun, Node and the browser. `@sdxc/qr/ui` renders through `remix/component` from [`remix`](https://www.npmjs.com/package/remix), which installs alongside for the command line.
+The main entry point imports only [`@sdxc/result`](https://www.npmjs.com/package/@sdxc/result) and runs anywhere `TextEncoder` does: Workers, Bun, Node and the browser. `@sdxc/qr/ui` renders through [`@remix-run/component`](https://www.npmjs.com/package/@remix-run/component), which installs alongside.
 
 ## Usage
 
@@ -75,7 +75,7 @@ if (isFailure(encoded)) {
 sdxc pkg qr encode "https://example.com" > code.svg
 ```
 
-`sdxc pkg qr` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it and `remix` for npx: `npx -p @sdxc/qr -p @sdxc/cli -p remix sdxc-qr --help`.
+`sdxc pkg qr` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it for npx: `npx -p @sdxc/qr -p @sdxc/cli sdxc-qr --help`.
 
 `encode` writes an SVG to stdout, or to `--output`. With no text, or `-`, it reads stdin and drops one trailing newline. `--png` writes a PNG to `--output` instead. `--level`, `--min-version`, `--max-version`, `--mask`, `--no-boost-level` and `--margin` are the encoder's options, and `--scale` sets pixels per module.
 

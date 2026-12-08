@@ -226,7 +226,7 @@ The union of the seven codes.
 sdxc pkg epub --help
 ```
 
-`sdxc pkg epub` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it and `remix` for npx: `npx -p @sdxc/epub -p @sdxc/cli -p remix sdxc-epub --help`.
+`sdxc pkg epub` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it for npx: `npx -p @sdxc/epub -p @sdxc/cli sdxc-epub --help`.
 
 `build` writes a book from a Markdown file, a book folder or stdin, beside the input unless `--output` says where. Progress goes to stderr, a line per step with its count, and `--json` prints the chapters, files, fonts and downloads on stdout.
 

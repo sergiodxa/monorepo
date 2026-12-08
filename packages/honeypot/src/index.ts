@@ -8,9 +8,9 @@
  */
 import type { Result } from "@sdxc/result";
 
+import * as s from "@remix-run/data-schema";
 import { Base64Url, hmac } from "@sdxc/crypto";
 import { failure, isFailure, success } from "@sdxc/result";
-import * as s from "remix/data-schema";
 
 /** The token payload's current version; any other value is refused. */
 const TOKEN_VERSION = 1;

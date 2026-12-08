@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { createRouter } from "@remix-run/fetch-router";
 import { isFailure, isSuccess } from "@sdxc/result";
-import { createRouter } from "remix/router";
 import { afterEach, expect, test, vi } from "vitest";
 
 import type { NativeStub, NativeStubs } from "./test.js";

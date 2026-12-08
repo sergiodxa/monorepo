@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { CacheControl } from "@remix-run/headers";
 import type { DurationInput } from "@sdxc/duration";
-import type { CacheControl } from "remix/headers";
 
 import { policy } from "./policy.js";
 

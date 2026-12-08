@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import * as s from "@remix-run/data-schema";
 import { argument, command, commands, flag } from "@sdxc/cli";
-import * as s from "remix/data-schema";
 
 /** The two places a run can happen. */
 const RUNNERS = ["local", "remote"] as const;

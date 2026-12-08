@@ -9,7 +9,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { CacheControl } from "remix/headers";
+import { CacheControl } from "@remix-run/headers";
 import { describe, expect, test } from "vitest";
 
 import { policy } from "./policy.js";

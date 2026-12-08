@@ -12,15 +12,15 @@ import type {
 	DataManipulationOperation,
 	Predicate,
 	SqlStatement,
-} from "remix/data-table";
+} from "@remix-run/data-table";
 
-import { getTableName, getTablePrimaryKey } from "remix/data-table";
+import { getTableName, getTablePrimaryKey } from "@remix-run/data-table";
 import {
 	collectColumns,
 	compileOrderByDirection,
 	normalizeJoinType,
 	quotePath as quoteDottedPath,
-} from "remix/data-table/sql-helpers";
+} from "@remix-run/data-table/sql-helpers";
 
 /** A select's join clause. */
 type JoinClause = Extract<DataManipulationOperation, { kind: "select" }>["joins"][number];

@@ -8,7 +8,7 @@ Maps a route to a module imported on the first request that reaches it.
 npm add @sdxc/lazy-route
 ```
 
-It plugs into the router from [`remix`](https://www.npmjs.com/package/remix), which installs alongside it.
+It plugs into the router from [`@remix-run/fetch-router`](https://www.npmjs.com/package/@remix-run/fetch-router), which installs alongside it.
 
 ## Usage
 

@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { createMixin, css, on } from "@remix-run/component";
 import { moveFocus, swipeDirection } from "@sdxc/ui/utils";
-import { createMixin, css, on } from "remix/component";
 
 import type { PlayerAction } from "./settings.js";
 

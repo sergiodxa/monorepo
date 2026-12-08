@@ -7,8 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle, Props as TagProps } from "remix/component";
+import type { EntryComponent, Handle, Props as TagProps } from "@remix-run/component";
 
+import { attrs, clientEntry } from "@remix-run/component";
 import { CheckIcon, ChevronDownIcon, CopyIcon } from "@sdxc/icons";
 import { visuallyHidden } from "@sdxc/u/a11y";
 import { fg } from "@sdxc/u/color";
@@ -18,7 +19,6 @@ import { maxIs, mis } from "@sdxc/u/size";
 import { z } from "@sdxc/u/stacking";
 import { when } from "@sdxc/u/state";
 import { text, weight } from "@sdxc/u/typography";
-import { attrs, clientEntry } from "remix/component";
 
 import { Button } from "../components/button.js";
 import { Menu } from "../components/menu.js";

@@ -7,11 +7,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Database } from "remix/data-table";
+import type { Database } from "@remix-run/data-table";
 
+import { fail } from "@remix-run/data-table";
+import { createContextKey, RequestContext } from "@remix-run/fetch-router";
 import { failure, isFailure, unwrap } from "@sdxc/result";
-import { fail } from "remix/data-table";
-import { createContextKey, RequestContext } from "remix/router";
 import { describe, expect, test } from "vitest";
 
 import { createModel, createModels } from "../index.js";

@@ -18,7 +18,7 @@ import {
 	or,
 	query,
 	table,
-} from "remix/data-table";
+} from "@remix-run/data-table";
 import { afterEach, describe, expect, test } from "vitest";
 
 import type { NativeStub } from "./test.js";

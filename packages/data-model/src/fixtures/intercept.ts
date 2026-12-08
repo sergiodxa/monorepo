@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { DatabaseDriver, DataManipulationOperation } from "remix/data-table";
+import type { DatabaseDriver, DataManipulationOperation } from "@remix-run/data-table";
 
-import { getTableName } from "remix/data-table";
+import { getTableName } from "@remix-run/data-table";
 
 /** A driver under test control. */
 export interface InterceptedDriver {

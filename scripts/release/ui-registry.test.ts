@@ -21,12 +21,14 @@ import { afterEach, describe, expect, test } from "vitest";
 import { readRegistry } from "../../packages/kit/src/ui/registry.js";
 
 import {
+	KIT_REMIX_DIR,
 	UI_REGISTRY_DIR,
 	buildUIRegistry,
 	earliestRelease,
 	exportedNames,
 	readBarrels,
 	readComponents,
+	readRemixSpecifiers,
 	registryEntry,
 	releasesTouching,
 	writeUIRegistry,
@@ -46,7 +48,7 @@ afterEach(async () => {
 /** The fixture `@sdxc/ui`: two components that import each other's parts and the helpers. */
 const FIXTURE: Record<string, string> = {
 	"packages/ui/src/components/button.tsx": [
-		'import type { Handle } from "remix/component";',
+		'import type { Handle } from "@remix-run/component";',
 		'import { bg } from "@sdxc/u/color";',
 		'import { glyphEdges } from "../utils/glyph-edges.js";',
 		"export function Button(handle: Handle) { return () => null; }",
@@ -98,6 +100,9 @@ async function git(cwd: string, ...args: string[]): Promise<void> {
 	);
 }
 
+/** The scoped specifiers the fixtures import, as `readRemixSpecifiers` maps them. */
+const REMIX = new Map([["@remix-run/component", "remix/component"]]);
+
 describe("registryEntry", () => {
 	test("points imports at sdxc and lists the sibling components a component reaches", async () => {
 		let root = await fixture(FIXTURE);
@@ -107,7 +112,14 @@ describe("registryEntry", () => {
 		let names = new Set(components.map((component) => component.name));
 
 		let [button, dialog] = components.map((component) =>
-			unwrap(registryEntry(component, { barrels, components: names, changedIn: "2026.10.14" })),
+			unwrap(
+				registryEntry(component, {
+					barrels,
+					components: names,
+					remix: REMIX,
+					changedIn: "2026.10.14",
+				}),
+			),
 		);
 
 		expect(components.map((component) => component.name)).toEqual(["button", "dialog"]);
@@ -118,10 +130,9 @@ describe("registryEntry", () => {
 			exports: ["Button", "BUTTON_SIZES", "other"],
 			source: {
 				path: "button.tsx",
-				content: (FIXTURE["packages/ui/src/components/button.tsx"] ?? "").replace(
-					'"../utils/glyph-edges.js"',
-					'"@sdxc/ui/utils"',
-				),
+				content: (FIXTURE["packages/ui/src/components/button.tsx"] ?? "")
+					.replace('"../utils/glyph-edges.js"', '"@sdxc/ui/utils"')
+					.replace('"@remix-run/component"', '"remix/component"'),
 			},
 			test: {
 				path: "button.test.tsx",
@@ -147,7 +158,12 @@ describe("registryEntry", () => {
 		let barrels = unwrap(await readBarrels(packageDir));
 
 		let entry = unwrap(
-			registryEntry(button!, { barrels, components: new Set(["button"]), changedIn: "2026.10.14" }),
+			registryEntry(button!, {
+				barrels,
+				components: new Set(["button"]),
+				remix: REMIX,
+				changedIn: "2026.10.14",
+			}),
 		);
 
 		expect(entry.test?.content).toBe(
@@ -164,6 +180,7 @@ describe("registryEntry", () => {
 		let entry = registryEntry(button!, {
 			barrels,
 			components: new Set(["button"]),
+			remix: REMIX,
 			changedIn: "2026.10.14",
 		});
 
@@ -229,8 +246,20 @@ describe("releasesTouching", () => {
 	});
 });
 
+describe("readRemixSpecifiers", () => {
+	test("maps each scoped package remix re-exports to the remix path an app imports", async () => {
+		let specifiers = unwrap(await readRemixSpecifiers(join(REPO_ROOT, KIT_REMIX_DIR)));
+
+		expect(specifiers.get("@remix-run/component")).toBe("remix/component");
+		expect(specifiers.get("@remix-run/component/test")).toBe("remix/component/test");
+		expect(specifiers.get("@remix-run/fetch-router")).toBe("remix/router");
+		expect(specifiers.get("@remix-run/session-middleware")).toBe("remix/middleware/session");
+		expect(specifiers.has("@remix-run/ui")).toBe(false);
+	});
+});
+
 describe("the @sdxc/ui registry", () => {
-	test("rewrites every component to specifiers the @sdxc/ui export map serves", async () => {
+	test("rewrites every component to specifiers the @sdxc/ui export map and remix serve", async () => {
 		let entries = unwrap(await buildUIRegistry(REPO_ROOT, "2026.10.14"));
 		let manifest = JSON.parse(
 			await readFile(join(REPO_ROOT, "packages/ui/package.json"), "utf8"),
@@ -242,7 +271,7 @@ describe("the @sdxc/ui registry", () => {
 			for (let file of [entry.source, entry.test]) {
 				if (file === null) continue;
 				for (let { specifier } of unwrap(findModuleReferences(file.path, file.content))) {
-					if (specifier.startsWith(".")) {
+					if (specifier.startsWith(".") || isScopedRemix(specifier)) {
 						unserved.push(`${entry.name}: ${specifier}`);
 					} else if (
 						(specifier === "@sdxc/ui" || specifier.startsWith("@sdxc/ui/")) &&
@@ -281,6 +310,14 @@ describe("the @sdxc/ui registry", () => {
 		]);
 	});
 });
+
+/**
+ * Whether `specifier` names a scoped package `remix` re-exports, which a copy in an app reaches
+ * through `remix` instead; `@remix-run/ui` is versioned on its own and stays as written.
+ */
+function isScopedRemix(specifier: string): boolean {
+	return specifier.startsWith("@remix-run/") && !specifier.startsWith("@remix-run/ui");
+}
 
 /**
  * Whether `@sdxc/ui`'s exports resolve `specifier`: an exact key, or a `*` pattern whose target

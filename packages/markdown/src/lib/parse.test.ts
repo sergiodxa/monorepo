@@ -8,8 +8,8 @@
  */
 import type { Result } from "@sdxc/result";
 
+import * as s from "@remix-run/data-schema";
 import { isFailure, isSuccess, unwrap } from "@sdxc/result";
-import * as s from "remix/data-schema";
 import { describe, expect, test } from "vitest";
 
 import type { Markdown } from "../index.js";

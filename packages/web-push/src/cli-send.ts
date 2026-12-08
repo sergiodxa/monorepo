@@ -10,13 +10,13 @@
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
+import type { Schema } from "@remix-run/data-schema";
 import type { HandlerContext } from "@sdxc/cli";
 import type { Result } from "@sdxc/result";
-import type { Schema } from "remix/data-schema";
 
+import * as s from "@remix-run/data-schema";
 import { createCommand, exit, success } from "@sdxc/cli";
 import { failure, isFailure } from "@sdxc/result";
-import * as s from "remix/data-schema";
 
 import { WEB_PUSH_COMMANDS } from "./cli-contract.js";
 

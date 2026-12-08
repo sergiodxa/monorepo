@@ -13,7 +13,7 @@ import type {} from "remix/router";
 
 import type { AuthModels } from "~/app/models";
 
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/** Renders a `remix/component` node into an HTML `Response`. */
 		render: Renderer<RemixNode>;

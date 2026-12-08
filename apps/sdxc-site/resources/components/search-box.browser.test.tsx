@@ -15,7 +15,7 @@ import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 /** Stands in for the runtime's frame prefetch, which needs an interceptable Navigation API. */
 const PREFETCH = vi.fn();
 
-vi.doMock("remix/component", async (importOriginal) => ({
+vi.doMock("@remix-run/component", async (importOriginal) => ({
 	...(await importOriginal<typeof import("remix/component")>()),
 	prefetch: PREFETCH,
 }));

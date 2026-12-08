@@ -8,8 +8,8 @@
  */
 import { DatabaseSync as SqliteDatabase } from "node:sqlite";
 
+import { createSqliteDatabase } from "@remix-run/data-table-sqlite";
 import { isFailure, isSuccess, unwrap } from "@sdxc/result";
-import { createSqliteDatabase } from "remix/data-table/sqlite";
 import { describe, expect, test } from "vitest";
 
 import type { TokenStore } from "./bayes.js";

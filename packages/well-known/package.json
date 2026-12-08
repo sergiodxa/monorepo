@@ -28,7 +28,6 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@remix-run/data-schema": "^1.0.0",
 		"@sdxc/json-pointer": "workspace:*",
 		"@sdxc/link-header": "workspace:*",
 		"@sdxc/openpgp": "workspace:*",
@@ -36,24 +35,29 @@
 		"@standard-schema/spec": "^1.1.0"
 	},
 	"devDependencies": {
+		"@remix-run/data-schema": "1.0.2",
+		"@remix-run/fetch-router": "1.1.0",
 		"@sdxc/cli": "workspace:*",
 		"@sdxc/http": "workspace:*",
-		"@sdxc/jwt": "workspace:*",
-		"remix": "3.4.0"
+		"@sdxc/jwt": "workspace:*"
 	},
 	"peerDependencies": {
+		"@remix-run/data-schema": "^1.0.2",
+		"@remix-run/fetch-router": "^1.1.0",
 		"@sdxc/cli": "workspace:*",
-		"@sdxc/http": "workspace:*",
-		"remix": "3.4.0"
+		"@sdxc/http": "workspace:*"
 	},
 	"peerDependenciesMeta": {
+		"@remix-run/data-schema": {
+			"optional": true
+		},
+		"@remix-run/fetch-router": {
+			"optional": true
+		},
 		"@sdxc/cli": {
 			"optional": true
 		},
 		"@sdxc/http": {
-			"optional": true
-		},
-		"remix": {
 			"optional": true
 		}
 	}

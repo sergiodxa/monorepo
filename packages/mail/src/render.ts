@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { RemixElement } from "remix/component";
+import type { RemixElement } from "@remix-run/component";
 
-import { renderToString } from "remix/component/server";
+import { renderToString } from "@remix-run/component/server";
 
 import { htmlToText } from "./lib/html-to-text.js";
 

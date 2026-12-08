@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { AnyTable, Database, Predicate } from "remix/data-table";
+import type { AnyTable, Database, Predicate } from "@remix-run/data-table";
 
-import { getTableColumns, inList, Query } from "remix/data-table";
+import { getTableColumns, inList, Query } from "@remix-run/data-table";
 
 import type { LooseQuery, ModelConfig, Row } from "./config.js";
 import type { MetaFilter } from "./meta.js";

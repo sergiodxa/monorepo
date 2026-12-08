@@ -7,9 +7,9 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { Middleware } from "remix/router";
+import type { Middleware } from "@remix-run/fetch-router";
 
-import { createContextKey } from "remix/router";
+import { createContextKey } from "@remix-run/fetch-router";
 
 import type { SecurityHeaders } from "./lib/types.js";
 
@@ -19,7 +19,7 @@ import { apply, override as overridePolicy } from "./index.js";
  * Declared in an imported module, so a project types `ctx.securityHeaders` by importing this
  * middleware.
  */
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/** This response's non-CSP policy, published by `securityHeaders(policy)`. */
 		securityHeaders: SecurityHeadersContext;

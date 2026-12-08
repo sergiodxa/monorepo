@@ -12,7 +12,7 @@ on any runtime with the Fetch API and with nothing to configure.
 npm add @sdxc/get-client-ip
 ```
 
-`@sdxc/ip` and [`remix`](https://www.npmjs.com/package/remix), for the middleware, are installed
+`@sdxc/ip` and [`@remix-run/fetch-router`](https://www.npmjs.com/package/@remix-run/fetch-router), for the middleware, are installed
 with it.
 
 ## Usage

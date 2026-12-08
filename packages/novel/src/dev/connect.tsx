@@ -7,11 +7,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, RemixElement } from "remix/component";
+import type { Handle, RemixElement } from "@remix-run/component";
 
+import { css, on, ref } from "@remix-run/component";
 import { intl } from "@sdxc/i18n/ui";
 import { Select } from "@sdxc/ui";
-import { css, on, ref } from "remix/component";
 
 import type { LibraryScreen } from "../ui/internal.js";
 

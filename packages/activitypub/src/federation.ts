@@ -1,3 +1,4 @@
+import type { Schema } from "@remix-run/data-schema";
 /**
  * The ActivityPub runtime of one local actor: its documents and inbox served from `fetch`,
  * every queued step (inbox processing, fan-out, delivery) run by `process`, and the app's
@@ -10,7 +11,6 @@ import type { Backoff } from "@sdxc/backoff";
 import type { Cache } from "@sdxc/cache";
 import type { DurationInput } from "@sdxc/duration";
 import type { Result } from "@sdxc/result";
-import type { Schema } from "remix/data-schema";
 
 import { currentLog } from "@sdxc/logger";
 import { failure, isFailure, success } from "@sdxc/result";

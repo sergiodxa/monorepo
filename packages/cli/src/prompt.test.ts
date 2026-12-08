@@ -9,8 +9,8 @@
 
 import type { Result } from "@sdxc/result";
 
+import * as s from "@remix-run/data-schema";
 import { isFailure } from "@sdxc/result";
-import * as s from "remix/data-schema";
 import { describe, expect, expectTypeOf, test } from "vitest";
 
 import type { Command } from "./command.js";

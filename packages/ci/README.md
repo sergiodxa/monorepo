@@ -11,7 +11,7 @@ npm add -D @sdxc/ci @sdxc/cli
 Install it with `@sdxc/cli`, the optional peer its command line runs on, to type your script with
 `defineCI` and run it. The command line also runs without installing, through `sdxc pkg ci` from
 [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), or through npx naming the peers:
-`npx -p @sdxc/ci -p @sdxc/cli -p remix sdxc-ci`.
+`npx -p @sdxc/ci -p @sdxc/cli sdxc-ci`.
 
 ## Usage
 
@@ -181,7 +181,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          if npx -p @sdxc/ci -p @sdxc/cli -p remix sdxc-ci verify "$SHA" --repo "$GITHUB_REPOSITORY" --wait 60s; then
+          if npx -p @sdxc/ci -p @sdxc/cli sdxc-ci verify "$SHA" --repo "$GITHUB_REPOSITORY" --wait 60s; then
             echo "signed=true" >> "$GITHUB_OUTPUT"
           fi
   ci:

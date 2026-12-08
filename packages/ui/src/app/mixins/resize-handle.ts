@@ -13,7 +13,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { createElement, createMixin, on } from "remix/component";
+import { createElement, createMixin, on } from "@remix-run/component";
 
 import type { ResizeSession } from "../behaviors/resize-session.js";
 

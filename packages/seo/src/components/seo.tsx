@@ -9,9 +9,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle } from "remix/component";
+import type { Handle } from "@remix-run/component";
 
-import { unsafeHTML } from "remix/component";
+import { unsafeHTML } from "@remix-run/component";
 
 import type { SeoSite } from "../create-seo.js";
 import type { SchemaOrg } from "../lib/schema.js";

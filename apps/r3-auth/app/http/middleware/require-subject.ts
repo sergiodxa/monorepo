@@ -27,7 +27,7 @@ import {
 import { AUTH_SERVER_CLIENT_ID } from "~/config/oidc";
 import routes from "~/routes/web";
 
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/** The signed-in subject, published by `requireSubject`. */
 		subject: SelectSubject;

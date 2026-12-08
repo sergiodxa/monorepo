@@ -9,8 +9,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps, RemixNode } from "@remix-run/component";
 
+import { attrs } from "@remix-run/component";
 import { border, colorMix, fg } from "@sdxc/u/color";
 import { rounded } from "@sdxc/u/effects";
 import { mergeMix } from "@sdxc/u/general";
@@ -18,7 +19,6 @@ import { absolute, basis, gap, grow, inset, relative, self, shrink, vstack } fro
 import { bs, is, mbe, minIs, p, pis } from "@sdxc/u/size";
 import { when } from "@sdxc/u/state";
 import { balance, fontSize, leading, pretty, tracking, weight } from "@sdxc/u/typography";
-import { attrs } from "remix/component";
 
 import type { SemanticColor } from "../utils/semantic-color.js";
 

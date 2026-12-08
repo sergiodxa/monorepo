@@ -1,3 +1,4 @@
+import type { Check as DataCheck, Schema as DataSchema } from "@remix-run/data-schema";
 /**
  * The machinery every combinator shares: a schema pairs a `remix/data-schema` validator
  * with a describer, and describing walks nested schemas with one context that collects
@@ -8,7 +9,6 @@
  */
 import type { Result } from "@sdxc/result";
 import type { StandardJSONSchemaV1 } from "@standard-schema/spec";
-import type { Check as DataCheck, Schema as DataSchema } from "remix/data-schema";
 
 import { failure, success } from "@sdxc/result";
 

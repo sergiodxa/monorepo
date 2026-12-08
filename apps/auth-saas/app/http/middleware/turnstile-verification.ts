@@ -16,7 +16,7 @@ import { createContextKey } from "remix/router";
 /** Where a router's Turnstile verifier lives on the context, installed as `ctx.turnstile`. */
 export const TurnstileProvider = createContextKey<Captcha>();
 
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/** The verifier every submitted Turnstile token is checked against. */
 		turnstile: Captcha;

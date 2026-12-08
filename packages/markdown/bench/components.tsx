@@ -7,7 +7,7 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { Handle, RemixNode } from "remix/component";
+import type { Handle, RemixNode } from "@remix-run/component";
 
 /** A block that sets a warning or a note apart from the prose around it. */
 export function Callout(handle: Handle<{ type: string; children?: RemixNode }>) {

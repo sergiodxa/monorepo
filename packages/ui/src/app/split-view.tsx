@@ -7,8 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "@remix-run/component";
 
+import { Fragment, clientEntry } from "@remix-run/component";
 import { ArrowLeftIcon, PanelLeftIcon, PanelRightIcon } from "@sdxc/icons";
 import { bg, border, fg, outline } from "@sdxc/u/color";
 import { rounded, transition } from "@sdxc/u/effects";
@@ -17,7 +18,6 @@ import { container, flex, gap, inlineFlex, items, justify, relative, shrink } fr
 import { bs, is, m, p, pi } from "@sdxc/u/size";
 import { before, focusVisible, hover, when } from "@sdxc/u/state";
 import { text, weight } from "@sdxc/u/typography";
-import { Fragment, clientEntry } from "remix/component";
 
 import { hitArea } from "../styles/hit-area.js";
 

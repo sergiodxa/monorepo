@@ -7,8 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle, Props as TagProps } from "remix/component";
+import type { EntryComponent, Handle, Props as TagProps } from "@remix-run/component";
 
+import { attrs, clientEntry } from "@remix-run/component";
 import {
 	ArrowDownIcon,
 	ChevronDownIcon,
@@ -28,7 +29,6 @@ import { mergeMix, raw } from "@sdxc/u/general";
 import { motionSafe } from "@sdxc/u/responsive";
 import { data, focusVisible, hover, when } from "@sdxc/u/state";
 import { font, tabularNums, text, weight } from "@sdxc/u/typography";
-import { attrs, clientEntry } from "remix/component";
 
 import { spin } from "../animations/keyframes.js";
 

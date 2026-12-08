@@ -7,12 +7,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Schema } from "remix/data-schema";
+import type { Schema } from "@remix-run/data-schema";
 
+import * as s from "@remix-run/data-schema";
 import { argument, command, commands, flag } from "@sdxc/cli";
 import { parse } from "@sdxc/duration";
 import { isFailure } from "@sdxc/result";
-import * as s from "remix/data-schema";
 
 /**
  * A duration as `@sdxc/duration` reads it (`1 hour`, `30s`, `0`), in milliseconds, so a typo

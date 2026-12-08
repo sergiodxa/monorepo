@@ -11,6 +11,7 @@
 	},
 	"dependencies": {
 		"@pitlane/assets": "0.1.0",
+		"@remix-run/fetch-router": "^1.1.0",
 		"@sdxc/assets-middleware": "workspace:*",
 		"@sdxc/cli": "workspace:*",
 		"@sdxc/crypto": "workspace:*",

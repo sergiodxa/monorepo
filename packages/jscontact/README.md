@@ -15,7 +15,7 @@ and vendor properties are kept.
 ## Installation
 
 ```sh
-npm add @sdxc/jscontact remix
+npm add @sdxc/jscontact @remix-run/data-schema
 ```
 
 Validation runs on `remix/data-schema`, and fallible functions return a `Result` from
@@ -69,7 +69,7 @@ property cannot carry travels in `JSPROP`, so a Card converted to vCard and back
 sdxc pkg jscontact --help
 ```
 
-`sdxc pkg jscontact` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it and `remix` for npx: `npx -p @sdxc/jscontact -p @sdxc/cli -p remix sdxc-jscontact --help`.
+`sdxc pkg jscontact` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it and `@remix-run/data-schema` for npx: `npx -p @sdxc/jscontact -p @sdxc/cli -p @remix-run/data-schema sdxc-jscontact --help`.
 
 `convert` reads JSContact, vCard or jCard (detected, or named with `--from`) from a file or stdin
 and writes the format `--to` names:

@@ -1,3 +1,4 @@
+import type { Issue, ParseOptions, Schema } from "@remix-run/data-schema";
 /**
  * `remix/data-schema` schemas over the Structured Field model, so a field's shape is
  * declared once and `parse` or `getField` hands back typed values. The helpers unwrap
@@ -7,9 +8,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 import type { StandardSchemaV1 } from "@standard-schema/spec";
-import type { Issue, ParseOptions, Schema } from "remix/data-schema";
 
-import { createSchema, fail } from "remix/data-schema";
+import { createSchema, fail } from "@remix-run/data-schema";
 
 import type { SF } from "./index.js";
 

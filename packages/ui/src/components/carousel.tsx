@@ -10,8 +10,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle, Props as TagProps } from "remix/component";
+import type { EntryComponent, Handle, Props as TagProps } from "@remix-run/component";
 
+import { attrs, clientEntry } from "@remix-run/component";
 import { ChevronLeftIcon, ChevronRightIcon } from "@sdxc/icons";
 import { outline } from "@sdxc/u/color";
 import { raw, vars, mergeMix } from "@sdxc/u/general";
@@ -19,7 +20,6 @@ import { flex, flexCol, gap, grow, items, justify, shrink } from "@sdxc/u/layout
 import { media } from "@sdxc/u/responsive";
 import { bs, is, minIs, pi } from "@sdxc/u/size";
 import { when } from "@sdxc/u/state";
-import { attrs, clientEntry } from "remix/component";
 
 import { carouselSync } from "../mixins/carousel-controls.js";
 

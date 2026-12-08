@@ -8,9 +8,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { ContextValue } from "@remix-run/fetch-router";
 import type { TraceContext } from "@sdxc/trace-context";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
-import type { ContextValue } from "remix/router";
 
 import { currentLog, Log } from "@sdxc/logger";
 import { currentTrace, startTrace, traceFields } from "@sdxc/trace-context";

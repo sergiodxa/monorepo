@@ -7,12 +7,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { RenderResult } from "@remix-run/component/test";
 import type {} from "@vitest/browser-playwright";
-import type { RenderResult } from "remix/component/test";
 
+import { render } from "@remix-run/component/test";
 import { http, HttpResponse } from "msw";
 import { setupWorker } from "msw/browser";
-import { render } from "remix/component/test";
 import {
 	afterAll,
 	afterEach,

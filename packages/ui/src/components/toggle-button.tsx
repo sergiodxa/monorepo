@@ -11,8 +11,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps } from "remix/component";
+import type { Handle, Props as TagProps } from "@remix-run/component";
 
+import { attrs } from "@remix-run/component";
 import { bg, border, fg, outline } from "@sdxc/u/color";
 import { rounded, opacity } from "@sdxc/u/effects";
 import { cursor, userSelect, mergeMix } from "@sdxc/u/general";
@@ -20,7 +21,6 @@ import { flex, flexCol, inlineFlex, items, justify, gap, shrink } from "@sdxc/u/
 import { bs, is, minBs, pi, pb, pie, pis } from "@sdxc/u/size";
 import { when, hover, active, data } from "@sdxc/u/state";
 import { text, weight } from "@sdxc/u/typography";
-import { attrs } from "remix/component";
 
 import type { SemanticColor } from "../utils/semantic-color.js";
 

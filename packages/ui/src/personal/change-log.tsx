@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as ElementProps, RemixNode } from "remix/component";
+import type { Handle, Props as ElementProps, RemixNode } from "@remix-run/component";
 
 import { mergeMix, raw } from "@sdxc/u/general";
 import { container } from "@sdxc/u/layout";

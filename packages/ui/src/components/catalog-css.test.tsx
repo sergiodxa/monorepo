@@ -11,8 +11,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { jsx } from "remix/component/jsx-runtime";
-import { renderToString } from "remix/component/server";
+import { jsx } from "@remix-run/component/jsx-runtime";
+import { renderToString } from "@remix-run/component/server";
 import { describe, expect, test } from "vitest";
 
 /**

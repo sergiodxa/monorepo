@@ -6,8 +6,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import * as s from "@remix-run/data-schema";
 import { argument, command, commands, flag } from "@sdxc/cli";
-import * as s from "remix/data-schema";
 
 /** Print the machine-readable report. */
 const JSON_OUTPUT = flag.boolean("json", { description: "Print the result as JSON" });

@@ -11,6 +11,7 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
+		"@remix-run/fetch-router": "^1.1.0",
 		"@sdxc/crypto": "workspace:*",
 		"@sdxc/desktop": "workspace:*",
 		"@sdxc/i18n": "workspace:*",

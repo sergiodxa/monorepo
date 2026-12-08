@@ -7,11 +7,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Middleware, RequestContext } from "@remix-run/fetch-router";
 import type { Result } from "@sdxc/result";
-import type { Middleware, RequestContext } from "remix/router";
 
+import { createContextKey } from "@remix-run/fetch-router";
 import { failure, isFailure, success } from "@sdxc/result";
-import { createContextKey } from "remix/router";
 
 import type { Billing } from "../core/contract.js";
 
@@ -23,7 +23,7 @@ export { CurrentBilling } from "./context.js";
  * Declared here, in an imported module rather than an ambient .d.ts, so the
  * augmentation is applied in consuming projects that import the middleware.
  */
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/**
 		 * The billing platform the current request bills against, configured by

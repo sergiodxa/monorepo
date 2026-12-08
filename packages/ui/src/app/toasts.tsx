@@ -7,8 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle } from "remix/component";
+import type { EntryComponent, Handle } from "@remix-run/component";
 
+import { clientEntry } from "@remix-run/component";
 import {
 	CircleAlertIcon,
 	CircleCheckIcon,
@@ -17,7 +18,6 @@ import {
 	TriangleAlertIcon,
 } from "@sdxc/icons";
 import { raw } from "@sdxc/u/general";
-import { clientEntry } from "remix/component";
 
 import { spin } from "../animations/keyframes.js";
 import { whileLive } from "../mixins/while-live.js";

@@ -9,11 +9,11 @@
 
 import { DatabaseSync } from "node:sqlite";
 
+import type { Database as DataTable } from "@remix-run/data-table";
 import type { JobDispatcherContext } from "@sdxc/jobs";
-import type { Database as DataTable } from "remix/data-table";
 
+import { createSqliteDatabase } from "@remix-run/data-table-sqlite";
 import { createJobDispatcher, createJobHandler, job, jobs } from "@sdxc/jobs";
-import { createSqliteDatabase } from "remix/data-table/sqlite";
 import { describe, expect, expectTypeOf, test } from "vitest";
 
 import { Database, database } from "./jobs.js";

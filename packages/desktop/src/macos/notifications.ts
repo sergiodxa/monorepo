@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { ContextEntries, ContextEntry, ContextValue } from "@remix-run/fetch-router";
 import type { Result } from "@sdxc/result";
-import type { ContextEntries, ContextEntry, ContextValue } from "remix/router";
 
 import { failure, isFailure, success, wrap } from "@sdxc/result";
 

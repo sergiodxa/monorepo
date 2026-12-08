@@ -7,15 +7,15 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps, RemixNode } from "@remix-run/component";
 
+import { Fragment } from "@remix-run/component";
 import { ChevronDownIcon, ChevronLeftIcon } from "@sdxc/icons";
 import { bg, fg, outline } from "@sdxc/u/color";
 import { mergeMix, raw } from "@sdxc/u/general";
 import { focusVisible, hover, when } from "@sdxc/u/state";
 import { tabularNums, text, weight } from "@sdxc/u/typography";
 import { generateUUID } from "@sdxc/uuid/v4";
-import { Fragment } from "remix/component";
 
 import { Breadcrumbs } from "../components/breadcrumbs.js";
 import { Menu } from "../components/menu.js";

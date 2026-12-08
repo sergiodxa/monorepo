@@ -8,7 +8,7 @@ Router middleware that redirects every path to one canonical trailing-slash form
 npm add @sdxc/trailing-slash-middleware
 ```
 
-It goes on a `remix/router` middleware chain, so [`remix`](https://www.npmjs.com/package/remix) (v3) installs alongside it.
+It goes on a `remix/router` middleware chain, so [`@remix-run/fetch-router`](https://www.npmjs.com/package/@remix-run/fetch-router) and [`@remix-run/response`](https://www.npmjs.com/package/@remix-run/response) install alongside it.
 
 ## Usage
 

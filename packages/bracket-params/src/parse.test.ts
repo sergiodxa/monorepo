@@ -1,3 +1,5 @@
+import * as s from "@remix-run/data-schema";
+import * as coerce from "@remix-run/data-schema/coerce";
 import { Location } from "@sdxc/location";
 /**
  * Tests for the reader: the bracket syntax it nests, the sources it accepts, the limits that
@@ -8,8 +10,6 @@ import { Location } from "@sdxc/location";
  */
 import { isFailure, isSuccess } from "@sdxc/result";
 import { ValidationError } from "@sdxc/validate";
-import * as s from "remix/data-schema";
-import * as coerce from "remix/data-schema/coerce";
 import { describe, expect, expectTypeOf, test } from "vitest";
 
 import type { ParseOptions } from "./index.js";

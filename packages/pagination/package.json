@@ -17,9 +17,12 @@
 		"@sdxc/validate": "workspace:*"
 	},
 	"devDependencies": {
-		"remix": "3.4.0"
+		"@remix-run/data-schema": "1.0.2",
+		"@remix-run/data-table": "1.2.0",
+		"@remix-run/data-table-sqlite": "1.1.1"
 	},
 	"peerDependencies": {
-		"remix": "3.4.0"
+		"@remix-run/data-schema": "^1.0.2",
+		"@remix-run/data-table": "^1.2.0"
 	}
 }

@@ -7,11 +7,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Schema } from "@remix-run/data-schema";
 import type { FlagMetadata, FlagValue } from "@sdxc/flags";
-import type { Schema } from "remix/data-schema";
 
-import * as s from "remix/data-schema";
-import { lazy } from "remix/data-schema/lazy";
+import * as s from "@remix-run/data-schema";
+import { lazy } from "@remix-run/data-schema/lazy";
 
 import type { Condition, FlagDefinition, SegmentSet, Split, TargetingRule } from "./definition.js";
 

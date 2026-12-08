@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import * as s from "@remix-run/data-schema";
 import { argument, command, commands, flag } from "@sdxc/cli";
-import * as s from "remix/data-schema";
 
 /** The book argument both commands take: a Markdown file, a book folder, or stdin. */
 function book() {

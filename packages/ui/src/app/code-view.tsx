@@ -7,8 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "@remix-run/component";
 
+import { clientEntry } from "@remix-run/component";
 import { tokenize } from "@sdxc/highlight";
 import { EllipsisIcon } from "@sdxc/icons";
 import { visuallyHidden } from "@sdxc/u/a11y";
@@ -19,7 +20,6 @@ import { center, flexWrap, hstack, relative, shrink } from "@sdxc/u/layout";
 import { bs, is, minIs, pb, pi } from "@sdxc/u/size";
 import { when } from "@sdxc/u/state";
 import { tabularNums, text } from "@sdxc/u/typography";
-import { clientEntry } from "remix/component";
 
 import type { CodeToken } from "../utils/code-lines.js";
 import type { RelativeTimeFormat } from "../utils/relative-time.js";

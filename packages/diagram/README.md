@@ -80,7 +80,7 @@ import { toRemix } from "@sdxc/markdown/remix";
 sdxc pkg diagram --help
 ```
 
-`sdxc pkg diagram` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it and `remix` for npx: `npx -p @sdxc/diagram -p @sdxc/cli -p remix sdxc-diagram --help`.
+`sdxc pkg diagram` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it and `@remix-run/component` and `@remix-run/data-schema` for npx: `npx -p @sdxc/diagram -p @sdxc/cli -p @remix-run/component -p @remix-run/data-schema sdxc-diagram --help`.
 
 Draw a diagram as SVG, from a file or stdin, to stdout or a file. Source outside the supported
 syntax exits 2 with `file:line:column reason`.

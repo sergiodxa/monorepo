@@ -26,12 +26,14 @@
 	},
 	"devDependencies": {
 		"@cloudflare/workers-types": "^5.20261023.1",
+		"@remix-run/data-table": "1.2.0",
+		"@remix-run/fetch-router": "1.1.0",
 		"@sdxc/cloudflare-mocks": "workspace:*",
 		"@sdxc/data-table-d1": "workspace:*",
-		"@sdxc/data-table-sqlstorage": "workspace:*",
-		"remix": "3.4.0"
+		"@sdxc/data-table-sqlstorage": "workspace:*"
 	},
 	"peerDependencies": {
-		"remix": "3.4.0"
+		"@remix-run/data-table": "^1.2.0",
+		"@remix-run/fetch-router": "^1.1.0"
 	}
 }

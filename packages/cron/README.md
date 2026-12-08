@@ -76,7 +76,7 @@ schedule.isDue(lastRun, { now: new Date(), timeZone: "UTC", grace: "5 minutes" }
 sdxc pkg cron --help
 ```
 
-`sdxc pkg cron` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it and `remix` for npx: `npx -p @sdxc/cron -p @sdxc/cli -p remix sdxc-cron --help`.
+`sdxc pkg cron` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it for npx: `npx -p @sdxc/cron -p @sdxc/cli sdxc-cron --help`.
 
 Quote the expression so the shell leaves `*` alone; pass `-` or nothing to read it from stdin.
 Every command takes `--json`.

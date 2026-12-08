@@ -10,13 +10,13 @@ import type { RunOptions } from "@mdx-js/mdx";
 import type { FunctionComponent, ReactNode } from "react";
 
 import { compile, evaluate, run } from "@mdx-js/mdx";
+import { renderToString as renderRemix } from "@remix-run/component/server";
+import * as s from "@remix-run/data-schema";
 import { unwrap } from "@sdxc/result";
 import { createElement } from "react";
 import { renderToString as renderReact } from "react-dom/server";
 import * as runtime from "react/jsx-runtime";
 import remarkGfm from "remark-gfm";
-import { renderToString as renderRemix } from "remix/component/server";
-import * as s from "remix/data-schema";
 import { bench, describe } from "vitest";
 
 import type { HTMLOptions } from "../src/html/index.js";

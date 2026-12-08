@@ -9,11 +9,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Predicate } from "@remix-run/data-table";
 import type { Result } from "@sdxc/result";
-import type { Predicate } from "remix/data-table";
 
+import { Query } from "@remix-run/data-table";
 import { failure, success } from "@sdxc/result";
-import { Query } from "remix/data-table";
 
 import type { CursorDirection, CursorValue } from "./cursor.js";
 

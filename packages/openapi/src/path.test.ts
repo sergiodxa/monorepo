@@ -1,3 +1,4 @@
+import { RoutePattern } from "@remix-run/route-pattern";
 /**
  * Tests for route patterns as path templates, and for the security scheme builders
  * whose objects a document lists.
@@ -6,7 +7,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 import { isFailure, unwrap } from "@sdxc/result";
-import { RoutePattern } from "remix/route-pattern";
 import { describe, expect, test } from "vitest";
 
 import { toPathTemplate } from "./path.js";

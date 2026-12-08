@@ -11,8 +11,8 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import * as s from "@remix-run/data-schema";
 import { isFailure, isSuccess } from "@sdxc/result";
-import * as s from "remix/data-schema";
 import { afterEach, beforeEach, describe, expect, expectTypeOf, test } from "vitest";
 
 import * as blueprint from "./index.js";

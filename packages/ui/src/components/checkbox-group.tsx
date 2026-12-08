@@ -9,13 +9,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps } from "remix/component";
+import type { Handle, Props as TagProps } from "@remix-run/component";
 
+import { attrs } from "@remix-run/component";
 import { fg } from "@sdxc/u/color";
 import { mergeMix } from "@sdxc/u/general";
 import { flexRow, gap, vstack } from "@sdxc/u/layout";
 import { when } from "@sdxc/u/state";
-import { attrs } from "remix/component";
 
 import { warnIfNoAccessibleLabel } from "../utils/warn-if-no-accessible-name.js";
 

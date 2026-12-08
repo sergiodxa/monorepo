@@ -7,10 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, RemixNode, Props as TagProps } from "remix/component";
+import type { Handle, RemixNode, Props as TagProps } from "@remix-run/component";
 
+import { css, on } from "@remix-run/component";
 import { Dialog, Select, Slider, Switch } from "@sdxc/ui";
-import { css, on } from "remix/component";
 
 import type { SettingsBehavior } from "./behaviors/settings.js";
 import type { NovelLabels, NovelSettings, SkipMode } from "./settings.js";

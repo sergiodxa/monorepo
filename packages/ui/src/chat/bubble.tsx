@@ -9,8 +9,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps, RemixNode } from "@remix-run/component";
 
+import { attrs } from "@remix-run/component";
 import { bg, border, fg } from "@sdxc/u/color";
 import { rounded } from "@sdxc/u/effects";
 import { raw, vars, mergeMix } from "@sdxc/u/general";
@@ -18,7 +19,6 @@ import { block, flex, flexWrap, gap, items, vstack } from "@sdxc/u/layout";
 import { maxIs, mie, mis, pb, pbe, pi, width } from "@sdxc/u/size";
 import { data, when } from "@sdxc/u/state";
 import { pretty, wordBreak } from "@sdxc/u/typography";
-import { attrs } from "remix/component";
 
 /** Selector matching every framed variant, the ones that hug their own text. */
 const FRAMED = '&:not([data-variant="ghost"])';

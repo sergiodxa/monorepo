@@ -16,14 +16,17 @@
 		"@sdxc/result": "workspace:*"
 	},
 	"devDependencies": {
+		"@remix-run/data-table": "1.2.0",
+		"@remix-run/data-table-sqlite": "1.1.1",
+		"@remix-run/fetch-router": "1.1.0",
 		"@sdxc/cli": "workspace:*",
-		"@sdxc/jobs": "workspace:*",
-		"remix": "3.4.0"
+		"@sdxc/jobs": "workspace:*"
 	},
 	"peerDependencies": {
+		"@remix-run/data-table": "^1.2.0",
+		"@remix-run/fetch-router": "^1.1.0",
 		"@sdxc/cli": "workspace:*",
-		"@sdxc/jobs": "workspace:*",
-		"remix": "3.4.0"
+		"@sdxc/jobs": "workspace:*"
 	},
 	"peerDependenciesMeta": {
 		"@sdxc/cli": {

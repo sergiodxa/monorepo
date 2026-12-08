@@ -7,19 +7,19 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Cookie } from "@remix-run/cookie";
+import type { Schema } from "@remix-run/data-schema";
+import type { Middleware, RequestContext } from "@remix-run/fetch-router";
 import type { DurationInput } from "@sdxc/duration";
-import type { Cookie } from "remix/cookie";
-import type { Schema } from "remix/data-schema";
-import type { Middleware, RequestContext } from "remix/router";
 
+import * as s from "@remix-run/data-schema";
+import { createContextKey } from "@remix-run/fetch-router";
+import { Session } from "@remix-run/session";
 import { toMs } from "@sdxc/duration";
 import { currentLog } from "@sdxc/logger";
 import { isFailure } from "@sdxc/result";
 import { isBot } from "@sdxc/user-agent";
 import { validate } from "@sdxc/validate";
-import * as s from "remix/data-schema";
-import { createContextKey } from "remix/router";
-import { Session } from "remix/session";
 
 import type { ReadTouchOptions } from "./touch.js";
 import type { Attribution, Touch } from "./types.js";
@@ -31,7 +31,7 @@ import { readTouch } from "./touch.js";
  * Declared in an imported module, so a project types `ctx.attribution` by importing this
  * middleware.
  */
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/** How this visitor arrived: this request's touch, and the stored first and last. */
 		attribution: Attribution;

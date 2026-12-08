@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { TypedEventTarget } from "remix/component";
+import { TypedEventTarget } from "@remix-run/component";
 
 /** Types for {@link RefreshSchedule}. */
 export namespace RefreshSchedule {

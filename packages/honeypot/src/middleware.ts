@@ -1,3 +1,4 @@
+import type { Middleware, RequestContext } from "@remix-run/fetch-router";
 /**
  * Router middleware that publishes a honeypot on the request context as `ctx.honeypot`, so a
  * handler issues trap fields when it renders a form, and verifies the fields of every submission
@@ -7,10 +8,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 import type { Result } from "@sdxc/result";
-import type { Middleware, RequestContext } from "remix/router";
 
+import { createContextKey } from "@remix-run/fetch-router";
 import { failure, isFailure } from "@sdxc/result";
-import { createContextKey } from "remix/router";
 
 import type { Honeypot } from "./index.js";
 
@@ -23,7 +23,7 @@ export type HoneypotOutcome = Result<Honeypot.Verification, HoneypotError>;
  * Declared in an imported module, so a project types `ctx.honeypot` and `ctx.honeypotOutcome`
  * by importing this middleware.
  */
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/** The honeypot `honeypot(instance)` guards the route with, to issue a form's fields. */
 		honeypot: Honeypot;

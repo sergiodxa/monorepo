@@ -6,9 +6,9 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { Issue, Schema } from "remix/data-schema";
+import type { Issue, Schema } from "@remix-run/data-schema";
 
-import { createIssue, createSchema, fail } from "remix/data-schema";
+import { createIssue, createSchema, fail } from "@remix-run/data-schema";
 
 import type { ActivityPub } from "./types.js";
 

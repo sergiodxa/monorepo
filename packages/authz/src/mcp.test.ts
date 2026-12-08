@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { RequestContext } from "@remix-run/fetch-router";
 import * as s from "@sdxc/json-schema";
 import { createHandler, LATEST_PROTOCOL_VERSION, MetaKey, tool, tools } from "@sdxc/mcp/server";
-import { RequestContext } from "remix/router";
 import { describe, expect, test } from "vitest";
 
 import { abilities, ability, context } from "./catalog.js";

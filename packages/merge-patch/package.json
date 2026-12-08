@@ -21,18 +21,18 @@
 		"@standard-schema/spec": "^1.1.0"
 	},
 	"devDependencies": {
-		"@sdxc/cli": "workspace:*",
-		"remix": "3.4.0"
+		"@remix-run/data-schema": "1.0.2",
+		"@sdxc/cli": "workspace:*"
 	},
 	"peerDependencies": {
-		"@sdxc/cli": "workspace:*",
-		"remix": "3.4.0"
+		"@remix-run/data-schema": "^1.0.2",
+		"@sdxc/cli": "workspace:*"
 	},
 	"peerDependenciesMeta": {
-		"@sdxc/cli": {
+		"@remix-run/data-schema": {
 			"optional": true
 		},
-		"remix": {
+		"@sdxc/cli": {
 			"optional": true
 		}
 	}

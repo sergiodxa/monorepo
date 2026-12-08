@@ -9,9 +9,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { ElementProps, MixinFactory } from "remix/component";
+import type { ElementProps, MixinFactory } from "@remix-run/component";
 
-import { createMixin } from "remix/component";
+import { createMixin } from "@remix-run/component";
 
 import { matchesKeyCombo } from "../../utils/key-combo.js";
 import { writeCookie } from "../../utils/write-cookie.js";

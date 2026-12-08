@@ -11,7 +11,7 @@
 import type { RemixNode } from "remix/component";
 import type {} from "remix/router";
 
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/** Parsed request body form data, present for every routed request. */
 		formData: FormData;

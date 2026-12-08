@@ -9,8 +9,8 @@
 
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 
+import { DataTableConstraintError, DataTableValidationError } from "@remix-run/data-table";
 import { ValidationError } from "@sdxc/validate";
-import { DataTableConstraintError, DataTableValidationError } from "remix/data-table";
 
 /**
  * No row with the given key exists among the rows the model reads, or the key has a shape no

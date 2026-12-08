@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { RequestContext } from "@remix-run/fetch-router";
 import { isFailure, isSuccess } from "@sdxc/result";
-import { RequestContext } from "remix/router";
 import { describe, expect, test } from "vitest";
 
 import type { Billing } from "../core/contract.js";

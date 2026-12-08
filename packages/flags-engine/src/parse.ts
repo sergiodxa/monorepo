@@ -7,12 +7,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Schema } from "@remix-run/data-schema";
 import type { FlagValue } from "@sdxc/flags";
 import type { Result } from "@sdxc/result";
-import type { Schema } from "remix/data-schema";
 
+import * as s from "@remix-run/data-schema";
 import { failure, isFailure, isSuccess, success } from "@sdxc/result";
-import * as s from "remix/data-schema";
 
 import type { Condition, Split } from "./definition.js";
 import type {

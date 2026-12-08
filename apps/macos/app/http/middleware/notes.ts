@@ -12,7 +12,7 @@ import { createContextKey } from "remix/router";
 
 import type { NoteStore } from "~/app/models/notes";
 
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		notes: NoteStore;
 	}

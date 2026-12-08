@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { ElementProps, MixinDescriptor } from "remix/component";
+import type { ElementProps, MixinDescriptor } from "@remix-run/component";
 
 import { keyframes } from "@sdxc/u/animation";
 import { combine, raw } from "@sdxc/u/general";

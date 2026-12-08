@@ -1,3 +1,4 @@
+import { number, object, string } from "@remix-run/data-schema";
 /**
  * Exercises the typed views and the IndieWeb algorithms on markup shaped like the
  * examples on the IndieWeb wiki: replies citing their target, authorship through a feed
@@ -7,7 +8,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 import { isFailure, unwrap } from "@sdxc/result";
-import { number, object, string } from "remix/data-schema";
 import { describe, expect, test } from "vitest";
 
 import {

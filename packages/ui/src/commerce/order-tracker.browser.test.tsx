@@ -7,13 +7,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Handle } from "@remix-run/component";
+import type { RenderResult } from "@remix-run/component/test";
 import type {} from "@vitest/browser-playwright";
-import type { Handle } from "remix/component";
-import type { RenderResult } from "remix/component/test";
 
+import { render } from "@remix-run/component/test";
 import { http, HttpResponse } from "msw";
 import { setupWorker } from "msw/browser";
-import { render } from "remix/component/test";
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
 
 import { OrderLive, OrderSteps, parseOrderLine } from "./order-tracker.js";

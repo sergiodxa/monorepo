@@ -9,10 +9,10 @@
 
 /* @jsxImportSource remix/component */
 
+import { renderToString } from "@remix-run/component/server";
 import { Markdown } from "@sdxc/markdown";
 import { toRemix } from "@sdxc/markdown/remix";
 import { isFailure } from "@sdxc/result";
-import { renderToString } from "remix/component/server";
 import { describe, expect, test } from "vitest";
 
 import { diagram } from "./markdown.js";

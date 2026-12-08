@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { Database } from "@remix-run/data-table";
 import { createSqlStorage } from "@sdxc/cloudflare-mocks";
 import { createSQLStorageDatabaseAdapter } from "@sdxc/data-table-sqlstorage";
-import { Database } from "remix/data-table";
 
 import { createClock, SCHEMA_STATEMENTS } from "./fixtures/schema.js";
 import { openDatabase } from "./fixtures/sqlite.js";

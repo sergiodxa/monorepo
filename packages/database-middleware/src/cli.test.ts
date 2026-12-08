@@ -9,12 +9,12 @@
 
 import { DatabaseSync } from "node:sqlite";
 
+import type { Database as DataTable } from "@remix-run/data-table";
 import type { HandlerContext } from "@sdxc/cli";
-import type { Database as DataTable } from "remix/data-table";
 
+import { createSqliteDatabase } from "@remix-run/data-table-sqlite";
 import { command, commands, createCLI, success } from "@sdxc/cli";
 import { invoke } from "@sdxc/cli/test";
-import { createSqliteDatabase } from "remix/data-table/sqlite";
 import { describe, expect, expectTypeOf, test } from "vitest";
 
 import { DB_COMMAND, Database, database, dbHandler } from "./cli.js";

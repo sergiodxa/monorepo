@@ -8,16 +8,16 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Middleware, RequestContext } from "remix/router";
+import type { Middleware, RequestContext } from "@remix-run/fetch-router";
 
-import { createContextKey } from "remix/router";
+import { createContextKey } from "@remix-run/fetch-router";
 
 import type { Logger } from "./create-logger.js";
 
 import { currentLog } from "./current.js";
 import { Log } from "./log.js";
 
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/** The invocation's log, emitted once the response is settled. */
 		log: Log;

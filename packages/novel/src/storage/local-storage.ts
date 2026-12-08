@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { createMixin } from "remix/component";
+import { createMixin } from "@remix-run/component";
 
 import type { GameState } from "../frames.js";
 import type { StartOptions } from "../novel.js";

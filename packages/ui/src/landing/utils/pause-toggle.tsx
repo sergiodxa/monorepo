@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Handle, Props as TagProps } from "@remix-run/component";
 import type { UtilityMixin } from "@sdxc/u";
-import type { Handle, Props as TagProps } from "remix/component";
 
 import { PauseIcon, PlayIcon } from "@sdxc/icons";
 import { visuallyHidden } from "@sdxc/u/a11y";

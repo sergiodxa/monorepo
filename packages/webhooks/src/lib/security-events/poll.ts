@@ -10,10 +10,10 @@
 import type { SecurityEventToken } from "@sdxc/jwt";
 import type { Result } from "@sdxc/result";
 
+import * as s from "@remix-run/data-schema";
 import { toMs } from "@sdxc/duration";
 import { failure, isFailure, success } from "@sdxc/result";
 import { validate } from "@sdxc/validate";
-import * as s from "remix/data-schema";
 
 import type { SecurityEvents } from "../../security-events.js";
 

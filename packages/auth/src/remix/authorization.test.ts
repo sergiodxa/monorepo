@@ -7,16 +7,16 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Middleware } from "remix/router";
+import type { Middleware } from "@remix-run/fetch-router";
 
+import { asyncContext } from "@remix-run/async-context-middleware";
+import { getContext } from "@remix-run/async-context-middleware";
+import { createCookie } from "@remix-run/cookie";
+import { createRouter } from "@remix-run/fetch-router";
+import { Session } from "@remix-run/session";
+import { session } from "@remix-run/session-middleware";
+import { createMemorySessionStorage } from "@remix-run/session/memory-storage";
 import { catchResponse } from "@sdxc/catch-response-middleware";
-import { createCookie } from "remix/cookie";
-import { asyncContext } from "remix/middleware/async-context";
-import { getContext } from "remix/middleware/async-context";
-import { session } from "remix/middleware/session";
-import { createRouter } from "remix/router";
-import { Session } from "remix/session";
-import { createMemorySessionStorage } from "remix/session-storage/memory";
 import { describe, expect, test } from "vitest";
 
 import { AuthSession } from "../auth-session.js";

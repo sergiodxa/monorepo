@@ -8,16 +8,16 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { AuthScheme } from "remix/middleware/auth";
+import type { AuthScheme } from "@remix-run/auth-middleware";
 
+import { Auth, auth, requireAuth } from "@remix-run/auth-middleware";
+import { createCookie } from "@remix-run/cookie";
+import { createRouter, RequestContext } from "@remix-run/fetch-router";
+import { session } from "@remix-run/session-middleware";
+import { createMemorySessionStorage } from "@remix-run/session/memory-storage";
 import { JWK } from "@sdxc/jwt";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
-import { createCookie } from "remix/cookie";
-import { Auth, auth, requireAuth } from "remix/middleware/auth";
-import { session } from "remix/middleware/session";
-import { createRouter, RequestContext } from "remix/router";
-import { createMemorySessionStorage } from "remix/session-storage/memory";
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
 
 import { AccessToken } from "../access-token.js";

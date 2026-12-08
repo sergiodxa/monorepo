@@ -7,10 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { Database } from "@remix-run/data-table";
 import { createD1DatabaseAdapter } from "@sdxc/data-table-d1";
 import { unwrap } from "@sdxc/result";
 import { env, reset } from "cloudflare:test";
-import { Database } from "remix/data-table";
 import { expect, test } from "vitest";
 
 import { intercept } from "./fixtures/intercept.js";

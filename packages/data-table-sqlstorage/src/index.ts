@@ -15,9 +15,9 @@ import type {
 	DatabaseCapabilities,
 	DatabaseDriver,
 	TableRef,
-} from "remix/data-table";
+} from "@remix-run/data-table";
 
-import { getTableName, getTablePrimaryKey } from "remix/data-table";
+import { getTableName, getTablePrimaryKey } from "@remix-run/data-table";
 
 import { splitSqlStatements } from "./sql-script.js";
 

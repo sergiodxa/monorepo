@@ -7,13 +7,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "@remix-run/component";
 
+import { clientEntry } from "@remix-run/component";
 import { fg } from "@sdxc/u/color";
 import { mergeMix, raw } from "@sdxc/u/general";
 import { hidden } from "@sdxc/u/layout";
 import { focusVisible, hover, when } from "@sdxc/u/state";
-import { clientEntry } from "remix/component";
 
 import { Heading } from "../components/heading.js";
 import { mediaSync } from "../mixins/media-sync.js";

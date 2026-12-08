@@ -1,3 +1,4 @@
+import type { Schema } from "@remix-run/data-schema";
 /**
  * Decodes a Micropub POST into one typed operation. Form and multipart bodies are first
  * reshaped into the JSON shape (`h` into `type`, `name[]` into arrays), so both encodings
@@ -8,10 +9,7 @@
  */
 import type { Result } from "@sdxc/result";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
-import type { Schema } from "remix/data-schema";
 
-import { ITEM_SCHEMA } from "@sdxc/microformats";
-import { failure, isFailure, success } from "@sdxc/result";
 import {
 	any,
 	array,
@@ -23,7 +21,9 @@ import {
 	record,
 	string,
 	union,
-} from "remix/data-schema";
+} from "@remix-run/data-schema";
+import { ITEM_SCHEMA } from "@sdxc/microformats";
+import { failure, isFailure, success } from "@sdxc/result";
 
 import type { Micropub } from "../index.js";
 

@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps } from "remix/component";
+import type { Handle, Props as TagProps } from "@remix-run/component";
 
 import { fg, fill, fillOpacity, stroke, strokeLinecap, strokeLinejoin } from "@sdxc/u/color";
 import { strokeWidth, vectorEffect } from "@sdxc/u/color";

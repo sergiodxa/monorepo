@@ -7,7 +7,7 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { MixInput } from "remix/component";
+import type { MixInput } from "@remix-run/component";
 
 import type { UtilityMixin } from "../internal/descriptor.js";
 

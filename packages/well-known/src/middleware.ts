@@ -6,7 +6,7 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { Middleware, RequestContext } from "remix/router";
+import type { Middleware, RequestContext } from "@remix-run/fetch-router";
 
 import type { WellKnownFormat } from "./format.js";
 import type { RespondOptions } from "./response.js";

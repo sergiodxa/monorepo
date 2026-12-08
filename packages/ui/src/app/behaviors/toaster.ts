@@ -8,8 +8,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { TypedEventTarget } from "@remix-run/component";
 import { generateUUID } from "@sdxc/uuid/v4";
-import { TypedEventTarget } from "remix/component";
 
 import { dispatchChange } from "../../utils/dispatch-change.js";
 

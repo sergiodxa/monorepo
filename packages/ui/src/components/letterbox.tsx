@@ -7,10 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps } from "remix/component";
+import type { Handle, Props as TagProps } from "@remix-run/component";
 
+import { css } from "@remix-run/component";
 import { mergeMix } from "@sdxc/u/general";
-import { css } from "remix/component";
 
 import { mergeStyle } from "../utils/merge-style.js";
 

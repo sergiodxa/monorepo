@@ -14,7 +14,9 @@ npm add @sdxc/auth
 ```
 
 The core entry points need only `fetch`. The `@sdxc/auth/remix/*` entry points need
-[`remix`](https://www.npmjs.com/package/remix) v3, an optional peer dependency.
+the Remix v3 packages they import, optional peer dependencies:
+`@remix-run/fetch-router`, `@remix-run/session`, `@remix-run/auth-middleware`,
+`@remix-run/async-context-middleware`, `@remix-run/response` and `@remix-run/data-schema`.
 
 | Entry point                      | What it holds                                                         |
 | -------------------------------- | --------------------------------------------------------------------- |

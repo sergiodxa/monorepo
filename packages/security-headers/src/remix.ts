@@ -5,7 +5,7 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { ContentSecurityPolicyInit } from "remix/headers/content-security-policy";
+import type { ContentSecurityPolicyInit } from "@remix-run/headers/content-security-policy";
 
 import type { CSP } from "./lib/types.js";
 

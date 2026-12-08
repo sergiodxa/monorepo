@@ -7,11 +7,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Schema } from "remix/data-schema";
+import type { Schema } from "@remix-run/data-schema";
 
+import * as s from "@remix-run/data-schema";
 import { argument, command, commands, flag } from "@sdxc/cli";
 import { canonicalType, typeCode } from "@sdxc/zone-file";
-import * as s from "remix/data-schema";
 
 /**
  * A record type as a mnemonic or `TYPEnnn`, answered in its canonical spelling, so `mx` and

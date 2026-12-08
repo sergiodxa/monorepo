@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, RemixNode } from "remix/component";
+import type { Handle, RemixNode } from "@remix-run/component";
 
 import { raw } from "@sdxc/u/general";
 import { vstack } from "@sdxc/u/layout";

@@ -7,11 +7,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Handle } from "@remix-run/component";
+import type { RenderResult } from "@remix-run/component/test";
 import type {} from "@vitest/browser-playwright";
-import type { Handle } from "remix/component";
-import type { RenderResult } from "remix/component/test";
 
-import { render } from "remix/component/test";
+import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 
 import { PromoCode } from "./promo-code.js";

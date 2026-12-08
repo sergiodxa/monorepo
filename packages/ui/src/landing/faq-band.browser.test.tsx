@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { render } from "remix/component/test";
+import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 
 import { Accordion } from "../components/accordion.js";

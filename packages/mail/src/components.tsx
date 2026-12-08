@@ -8,7 +8,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, RemixNode } from "remix/component";
+import type { Handle, RemixNode } from "@remix-run/component";
 
 import { iife } from "@sdxc/iife";
 

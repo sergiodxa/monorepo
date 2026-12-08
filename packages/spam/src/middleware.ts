@@ -6,13 +6,13 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { Middleware, RequestContext } from "remix/router";
+import type { Middleware, RequestContext } from "@remix-run/fetch-router";
 
+import { createContextKey } from "@remix-run/fetch-router";
 import { ClientIP } from "@sdxc/get-client-ip/middleware";
 import { HoneypotOutcomeKey } from "@sdxc/honeypot/middleware";
 import { isSuccess } from "@sdxc/result";
 import { CurrentUserAgent } from "@sdxc/user-agent/middleware";
-import { createContextKey } from "remix/router";
 
 import type { Submission } from "./check.js";
 import type { SpamFilter } from "./filter.js";
@@ -21,7 +21,7 @@ import type { SpamFilter } from "./filter.js";
  * Declared in an imported module, so a project types `ctx.spamAssessment` by importing this
  * middleware.
  */
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/**
 		 * The filter's assessment of this submission, published for every method other than GET,

@@ -77,7 +77,7 @@ function didYouMean(address: EmailAddress) {
 sdxc pkg email-address check jane@example.com
 ```
 
-`sdxc pkg email-address` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it and `remix` for npx: `npx -p @sdxc/email-address -p @sdxc/cli -p remix sdxc-email-address --help`.
+`sdxc pkg email-address` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it for npx: `npx -p @sdxc/email-address -p @sdxc/cli sdxc-email-address --help`.
 
 `check` normalizes the address, flags a disposable domain and looks up the domain's mail
 servers. With `-` or no address it reads one per line from stdin. It exits 0 when every address

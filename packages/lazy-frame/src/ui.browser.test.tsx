@@ -7,13 +7,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { RemixNode } from "remix/component";
-import type { RenderResult } from "remix/component/test";
+import type { RemixNode } from "@remix-run/component";
+import type { RenderResult } from "@remix-run/component/test";
 
+import { renderToString } from "@remix-run/component/server";
+import { render } from "@remix-run/component/test";
 import { http, HttpResponse } from "msw";
 import { setupWorker } from "msw/browser";
-import { renderToString } from "remix/component/server";
-import { render } from "remix/component/test";
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 
 import { LazyFrame } from "./ui.js";

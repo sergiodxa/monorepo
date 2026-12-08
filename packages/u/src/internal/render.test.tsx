@@ -7,7 +7,7 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import { renderToString } from "remix/component/server";
+import { renderToString } from "@remix-run/component/server";
 import { describe, expect, test } from "vitest";
 
 import { bg } from "../color/bg.js";

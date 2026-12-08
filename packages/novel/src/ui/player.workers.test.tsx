@@ -6,10 +6,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { renderToString } from "@remix-run/component/server";
+import * as s from "@remix-run/data-schema";
 import { createI18n } from "@sdxc/i18n";
 import { IntlProvider } from "@sdxc/i18n/ui";
-import { renderToString } from "remix/component/server";
-import * as s from "remix/data-schema";
 import { expect, test } from "vitest";
 
 import { assets, createNovel, createScene, scene, scenes } from "../index.js";

@@ -9,7 +9,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Middleware, RequestContext } from "remix/router";
+import type { Middleware, RequestContext } from "@remix-run/fetch-router";
 
 import { currentLog } from "@sdxc/logger";
 import { isFailure } from "@sdxc/result";
@@ -26,7 +26,7 @@ export { CurrentMailer } from "./context.js";
  * Declared here, in an imported module rather than an ambient .d.ts, so the
  * augmentation is applied in consuming projects that import the middleware.
  */
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/**
 		 * The object that sends mail for the current request, configured by the

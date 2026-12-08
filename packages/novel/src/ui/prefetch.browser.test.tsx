@@ -7,13 +7,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { RenderResult } from "@remix-run/component/test";
 import type {} from "@vitest/browser-playwright";
-import type { RenderResult } from "remix/component/test";
 
+import { render } from "@remix-run/component/test";
+import * as s from "@remix-run/data-schema";
 import { createI18n } from "@sdxc/i18n";
 import { IntlProvider } from "@sdxc/i18n/ui";
-import { render } from "remix/component/test";
-import * as s from "remix/data-schema";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import {

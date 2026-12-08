@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { createRouter } from "remix/router";
+import { createRouter } from "@remix-run/fetch-router";
 import { describe, expect, test, vi } from "vitest";
 
 import type { EvaluationContext } from "../core/context.js";

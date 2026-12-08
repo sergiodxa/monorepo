@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { RequestContext, RequestHandler } from "@remix-run/fetch-router";
 import type { Result } from "@sdxc/result";
-import type { RequestContext, RequestHandler } from "remix/router";
 
 import { currentLog } from "@sdxc/logger";
 import { isFailure } from "@sdxc/result";

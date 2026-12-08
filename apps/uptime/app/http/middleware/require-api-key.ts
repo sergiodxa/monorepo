@@ -17,7 +17,7 @@ import { hashApiKey } from "~/app/services/api/key";
 import { apiChallenge } from "~/app/services/api/metadata";
 import { apiProblems, problemInstance } from "~/app/services/api/problems";
 
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		apiKey: SelectApiKey;
 		apiTeam: SelectTeam;

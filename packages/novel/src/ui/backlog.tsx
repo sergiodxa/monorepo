@@ -8,11 +8,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle } from "remix/component";
+import type { Handle } from "@remix-run/component";
 
+import { css, on, ref } from "@remix-run/component";
 import { Volume2Icon } from "@sdxc/icons";
 import { Button, Dialog } from "@sdxc/ui";
-import { css, on, ref } from "remix/component";
 
 import { Message } from "./message.js";
 import { NovelPlayer } from "./player.js";

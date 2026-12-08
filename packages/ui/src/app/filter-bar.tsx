@@ -7,8 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "@remix-run/component";
 
+import { clientEntry } from "@remix-run/component";
 import {
 	CheckIcon,
 	ChevronDownIcon,
@@ -41,7 +42,6 @@ import { at } from "@sdxc/u/responsive";
 import { bs, is, maxBs, maxIs, minIs, mis, p, pb, pbe, pi, pis } from "@sdxc/u/size";
 import { focusVisible, hover, when } from "@sdxc/u/state";
 import { nowrap, tabularNums, text, textDecoration, truncate, weight } from "@sdxc/u/typography";
-import { clientEntry } from "remix/component";
 
 import { Button } from "../components/button.js";
 import { Checkbox } from "../components/checkbox.js";

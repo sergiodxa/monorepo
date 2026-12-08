@@ -25,7 +25,6 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@remix-run/data-schema": "^1.0.0",
 		"@sdxc/catch-response-middleware": "workspace:*",
 		"@sdxc/crypto": "workspace:*",
 		"@sdxc/duration": "workspace:*",
@@ -41,14 +40,41 @@
 		"@sdxc/well-known": "workspace:*"
 	},
 	"devDependencies": {
-		"@sdxc/cache": "workspace:*",
-		"remix": "3.4.0"
+		"@remix-run/async-context-middleware": "1.0.2",
+		"@remix-run/auth-middleware": "1.0.3",
+		"@remix-run/cookie": "1.0.4",
+		"@remix-run/data-schema": "1.0.2",
+		"@remix-run/fetch-router": "1.1.0",
+		"@remix-run/response": "1.0.4",
+		"@remix-run/session": "1.0.1",
+		"@remix-run/session-middleware": "1.0.4",
+		"@sdxc/cache": "workspace:*"
 	},
 	"peerDependencies": {
-		"remix": "3.4.0"
+		"@remix-run/async-context-middleware": "^1.0.2",
+		"@remix-run/auth-middleware": "^1.0.3",
+		"@remix-run/data-schema": "^1.0.2",
+		"@remix-run/fetch-router": "^1.1.0",
+		"@remix-run/response": "^1.0.4",
+		"@remix-run/session": "^1.0.1"
 	},
 	"peerDependenciesMeta": {
-		"remix": {
+		"@remix-run/async-context-middleware": {
+			"optional": true
+		},
+		"@remix-run/auth-middleware": {
+			"optional": true
+		},
+		"@remix-run/data-schema": {
+			"optional": true
+		},
+		"@remix-run/fetch-router": {
+			"optional": true
+		},
+		"@remix-run/response": {
+			"optional": true
+		},
+		"@remix-run/session": {
 			"optional": true
 		}
 	}

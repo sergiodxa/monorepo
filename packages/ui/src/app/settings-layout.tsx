@@ -7,8 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps, RemixNode } from "@remix-run/component";
 
+import { Fragment } from "@remix-run/component";
 import { ChevronLeftIcon } from "@sdxc/icons";
 import { bg, fg, outline } from "@sdxc/u/color";
 import { rounded, transition } from "@sdxc/u/effects";
@@ -17,7 +18,6 @@ import { container, hstack, vstack } from "@sdxc/u/layout";
 import { is, m, minIs, p, pi } from "@sdxc/u/size";
 import { hover, when } from "@sdxc/u/state";
 import { text, textDecoration, truncate, weight } from "@sdxc/u/typography";
-import { Fragment } from "remix/component";
 
 /** Container the layout measures its own width against. */
 const LAYOUT_CONTAINER = "ui-settings-layout";

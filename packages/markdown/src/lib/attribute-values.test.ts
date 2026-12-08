@@ -1,3 +1,4 @@
+import * as s from "@remix-run/data-schema";
 /**
  * Checks the attribute values beyond a literal through the whole pipeline: a tag or an
  * annotation holding a variable, an array or an object, the schema check a variable
@@ -7,7 +8,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 import { isFailure, unwrap } from "@sdxc/result";
-import * as s from "remix/data-schema";
 import { describe, expect, test } from "vitest";
 
 import { toHTML } from "../html/index.js";

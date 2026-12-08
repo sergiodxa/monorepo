@@ -7,10 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { ElementProps, MixinFactory } from "remix/component";
+import type { ElementProps, MixinFactory } from "@remix-run/component";
 
+import { createMixin } from "@remix-run/component";
 import { iife } from "@sdxc/iife";
-import { createMixin } from "remix/component";
 
 /** Selector for a per-row checkbox, the contract any selectable list renders. */
 export const SELECTION_ITEM_SELECTOR = "input[type=checkbox][data-selection-item]";

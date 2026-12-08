@@ -117,7 +117,7 @@ let json = JSON.stringify(project);
 sdxc pkg jsdoc extract src --output docs.json
 ```
 
-`sdxc pkg jsdoc` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `remix`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/jsdoc -p @sdxc/cli -p remix sdxc-jsdoc --help`.
+`sdxc pkg jsdoc` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `@remix-run/data-schema`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/jsdoc -p @sdxc/cli -p @remix-run/data-schema sdxc-jsdoc --help`.
 
 A file that does not parse is listed as `path:line:column message` and exits 1 without output;
 `--keep-going` extracts the rest. `sdxc pkg jsdoc --help` lists every flag.

@@ -6,8 +6,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import * as s from "@remix-run/data-schema";
 import { isSuccess } from "@sdxc/result";
-import * as s from "remix/data-schema";
 import { describe, expect, test } from "vitest";
 
 import { ISSUES_SCHEMA, issuesFrom, toPointer, validationProblem } from "./issues.js";

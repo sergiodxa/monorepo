@@ -52,7 +52,7 @@ declare module "@sdxc/data-model" {
 	}
 }
 
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/** The blog's models, bound to `ctx.db` by the router's global `models()` middleware. */
 		models: BlogModels;

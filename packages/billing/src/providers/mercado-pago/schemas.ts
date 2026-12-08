@@ -8,10 +8,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Schema } from "remix/data-schema";
+import type { Schema } from "@remix-run/data-schema";
 
-import * as s from "remix/data-schema";
-import * as coerce from "remix/data-schema/coerce";
+import * as s from "@remix-run/data-schema";
+import * as coerce from "@remix-run/data-schema/coerce";
 
 /**
  * Accepts a field the API may omit or send as `null`, which is how most of its

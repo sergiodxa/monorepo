@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { createElement, createMixin, on } from "remix/component";
+import { createElement, createMixin, on } from "@remix-run/component";
 
 import { whileLive } from "../../mixins/while-live.js";
 import { RANGE_PICKER_ENHANCED_ATTRIBUTE, RANGE_PICKER_KEY_ATTRIBUTE } from "../range-picker.js";

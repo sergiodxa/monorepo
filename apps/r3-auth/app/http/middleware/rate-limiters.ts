@@ -16,7 +16,7 @@ import type Limiters from "~/app/services/rate-limiters";
 /** Where the limiters live on a request context, and the key a test reads them back from. */
 export const RateLimiters = createContextKey<Limiters>();
 
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/** The five rate limiters, published by the global `rateLimiters()` middleware. */
 		limiters: Limiters;

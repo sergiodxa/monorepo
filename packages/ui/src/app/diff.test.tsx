@@ -9,7 +9,7 @@
 
 import type { Hunk, Line } from "@sdxc/diff";
 
-import { renderToString } from "remix/component/server";
+import { renderToString } from "@remix-run/component/server";
 import { describe, expect, test } from "vitest";
 
 import { Diff } from "./diff.js";

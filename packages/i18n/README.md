@@ -8,7 +8,7 @@ Language detection and [Unicode MessageFormat 2](https://messageformat.unicode.o
 npm add @sdxc/i18n
 ```
 
-Requires [`remix`](https://www.npmjs.com/package/remix) v3. Messages format through [`@sdxc/messageformat`](https://www.npmjs.com/package/@sdxc/messageformat), and the middleware logs through [`@sdxc/logger`](https://www.npmjs.com/package/@sdxc/logger).
+Requires the Remix v3 packages `@remix-run/fetch-router`, `@remix-run/component`, `@remix-run/cookie` and `@remix-run/session`, which a Remix app's `remix` provides. Messages format through [`@sdxc/messageformat`](https://www.npmjs.com/package/@sdxc/messageformat), and the middleware logs through [`@sdxc/logger`](https://www.npmjs.com/package/@sdxc/logger).
 
 The package has three entry points:
 

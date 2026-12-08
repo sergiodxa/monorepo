@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { RequestContext } from "@remix-run/fetch-router";
 import type { EntitlementSnapshot } from "@sdxc/billing/middleware";
-import type { RequestContext } from "remix/router";
 
 import { readEntitlements } from "@sdxc/billing/middleware";
 import { failure, isFailure, success } from "@sdxc/result";

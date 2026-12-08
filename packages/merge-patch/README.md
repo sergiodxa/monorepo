@@ -77,7 +77,7 @@ if (isFailure(patch)) return mergePatchProblem(patch.error); // 415 or 400
 sdxc pkg merge-patch --help
 ```
 
-`sdxc pkg merge-patch` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `remix`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/merge-patch -p @sdxc/cli -p remix sdxc-merge-patch --help`.
+`sdxc pkg merge-patch` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `@remix-run/data-schema`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/merge-patch -p @sdxc/cli -p @remix-run/data-schema sdxc-merge-patch --help`.
 
 ```sh
 sdxc pkg merge-patch apply patch.json article.json   # the merged document

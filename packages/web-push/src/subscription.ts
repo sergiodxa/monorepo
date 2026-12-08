@@ -9,9 +9,9 @@
 
 import type { Result } from "@sdxc/result";
 
+import * as s from "@remix-run/data-schema";
 import { checkUrl } from "@sdxc/outbound";
 import { failure, isFailure, success } from "@sdxc/result";
-import * as s from "remix/data-schema";
 
 import { WebPushError } from "./error.js";
 import { decodeBase64Url, decodePoint } from "./keys.js";

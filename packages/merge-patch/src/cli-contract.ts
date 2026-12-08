@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import * as s from "@remix-run/data-schema";
 import { argument, command, commands, flag } from "@sdxc/cli";
-import * as s from "remix/data-schema";
 
 /** Indented output reads well in a terminal; one line suits a pipe or a request body. */
 const COMPACT_FLAG = flag.boolean("compact", {

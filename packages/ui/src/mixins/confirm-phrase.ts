@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { MixinFactory } from "remix/component";
+import type { MixinFactory } from "@remix-run/component";
 
-import { createMixin } from "remix/component";
+import { createMixin } from "@remix-run/component";
 
 /** Attribute marking a dialog's confirming control, which {@link confirmPhrase} enables on a match. */
 export const CONFIRM_ACTION_ATTRIBUTE = "data-confirm-action";

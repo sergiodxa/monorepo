@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import * as s from "remix/data-schema";
-import { createRouter } from "remix/router";
+import * as s from "@remix-run/data-schema";
+import { createRouter } from "@remix-run/fetch-router";
 import { describe, expect, test } from "vitest";
 
 import { previews } from "./previews.js";

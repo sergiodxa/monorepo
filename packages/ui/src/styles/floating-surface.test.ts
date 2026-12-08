@@ -1,4 +1,4 @@
-import type { CSSMixinDescriptor } from "remix/component";
+import type { CSSMixinDescriptor } from "@remix-run/component";
 
 /**
  * Covers {@link floatingSurface} and {@link surfaceInset} as pure `css()`

@@ -8,12 +8,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps } from "remix/component";
+import type { Handle, Props as TagProps } from "@remix-run/component";
 
+import { css, on, ref } from "@remix-run/component";
 import { intl } from "@sdxc/i18n/ui";
 import { Volume2Icon } from "@sdxc/icons";
 import { Button } from "@sdxc/ui";
-import { css, on, ref } from "remix/component";
 
 import type { Novel } from "../novel.js";
 

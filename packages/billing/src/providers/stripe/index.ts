@@ -8,13 +8,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Schema } from "@remix-run/data-schema";
 import type { Result } from "@sdxc/result";
-import type { Schema } from "remix/data-schema";
 
+import * as s from "@remix-run/data-schema";
 import { APIClient } from "@sdxc/api-client";
 import { iife } from "@sdxc/iife";
 import { failure, isFailure, success } from "@sdxc/result";
-import * as s from "remix/data-schema";
 
 import type {
 	Billing,

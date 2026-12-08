@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { AnyTable, SingleTableColumn, TableRow } from "remix/data-table";
+import type { AnyTable, SingleTableColumn, TableRow } from "@remix-run/data-table";
 
 import type { ModelConfig, RawOptions } from "./config.js";
 import type { FieldMap } from "./fields.js";

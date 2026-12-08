@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { ContextValue } from "@remix-run/fetch-router";
 import type { Result } from "@sdxc/result";
-import type { ContextValue } from "remix/router";
 
 import type { CancelledError } from "./errors.js";
 import type { ExecError, ExecOptions, ExecOutput } from "./exec.js";

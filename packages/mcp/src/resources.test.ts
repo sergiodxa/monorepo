@@ -11,7 +11,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { RequestContext } from "remix/router";
+import { RequestContext } from "@remix-run/fetch-router";
 import { describe, expect, expectTypeOf, test, vi } from "vitest";
 
 import { createHandler } from "./handler.js";

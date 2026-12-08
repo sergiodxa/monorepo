@@ -9,8 +9,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps, RemixNode } from "@remix-run/component";
 
+import { attrs } from "@remix-run/component";
 import { PanelLeftIcon } from "@sdxc/icons";
 import { visuallyHidden } from "@sdxc/u/a11y";
 import { bg, border, borderEdge, colorMix, fg, outline, outlineStyle } from "@sdxc/u/color";
@@ -83,7 +84,6 @@ import {
 	truncate,
 	weight,
 } from "@sdxc/u/typography";
-import { attrs } from "remix/component";
 
 import type { LinkPrefetch } from "../utils/link-prefetch.js";
 

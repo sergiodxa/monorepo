@@ -9,11 +9,11 @@
 import type { DurationInput } from "@sdxc/duration";
 import type { Result } from "@sdxc/result";
 
+import * as s from "@remix-run/data-schema";
 import { Base64Url } from "@sdxc/crypto";
 import { toMs } from "@sdxc/duration";
 import { follow, readText, release } from "@sdxc/outbound";
 import { failure, isFailure, success, wrap } from "@sdxc/result";
-import * as s from "remix/data-schema";
 
 import type { IssuerKey } from "./blind-rsa.js";
 

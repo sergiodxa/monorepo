@@ -7,10 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixElement, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps, RemixElement, RemixNode } from "@remix-run/component";
 
+import { css, on } from "@remix-run/component";
 import { Dialog, Menu } from "@sdxc/ui";
-import { css, on } from "remix/component";
 
 import type { NovelLabels } from "./settings.js";
 

@@ -9,14 +9,14 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps } from "remix/component";
+import type { Handle, Props as TagProps } from "@remix-run/component";
 
+import { attrs } from "@remix-run/component";
 import { fg } from "@sdxc/u/color";
 import { visibility } from "@sdxc/u/effects";
 import { mergeMix } from "@sdxc/u/general";
 import { bs, is } from "@sdxc/u/size";
 import { when } from "@sdxc/u/state";
-import { attrs } from "remix/component";
 
 /**
  * `aria-hidden="true"` applied through {@link attrs} unless a consumer

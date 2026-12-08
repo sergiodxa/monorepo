@@ -8,8 +8,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps } from "remix/component";
+import type { Handle, Props as TagProps } from "@remix-run/component";
 
+import { attrs } from "@remix-run/component";
 import { bg, border, linearGradient, outline, outlineStyle } from "@sdxc/u/color";
 import { opacity, ringShadow, rounded, transition, transitionDuration } from "@sdxc/u/effects";
 import { cursor, pointerEvents, raw, mergeMix } from "@sdxc/u/general";
@@ -20,7 +21,6 @@ import { bs, is, m } from "@sdxc/u/size";
 import { z } from "@sdxc/u/stacking";
 import { when } from "@sdxc/u/state";
 import { scaleProperty } from "@sdxc/u/transform";
-import { attrs } from "remix/component";
 
 import { mergeStyle } from "../utils/merge-style.js";
 import { warnIfNoAccessibleLabel } from "../utils/warn-if-no-accessible-name.js";

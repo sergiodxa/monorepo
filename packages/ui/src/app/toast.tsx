@@ -7,8 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps, RemixNode } from "@remix-run/component";
 
+import { attrs } from "@remix-run/component";
 import { XIcon } from "@sdxc/icons";
 import { bg, border, colorMix, fg } from "@sdxc/u/color";
 import { backdropBlur, backdropSaturate, rounded, shadow, transition } from "@sdxc/u/effects";
@@ -35,7 +36,6 @@ import { is, bs, maxIs, mb, mie, minIs, pb, pi } from "@sdxc/u/size";
 import { active, data, hover, when } from "@sdxc/u/state";
 import { translateX } from "@sdxc/u/transform";
 import { balance, fontSize, leading, pretty, weight } from "@sdxc/u/typography";
-import { attrs } from "remix/component";
 
 import { hitArea } from "../styles/hit-area.js";
 import { warnIfNoAccessibleLabel } from "../utils/warn-if-no-accessible-name.js";

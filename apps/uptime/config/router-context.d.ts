@@ -15,7 +15,7 @@ import type {} from "remix/router";
  * chain, populating this context the same way `log`/`team`/`membership`/`language` do
  * from their own modules — route handlers are typed against the router's plain context.
  */
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/** Renders a `remix/component` node into an HTML `Response`. */
 		render: Renderer<RemixNode>;

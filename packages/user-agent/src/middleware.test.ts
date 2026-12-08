@@ -9,7 +9,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { createRouter, RequestContext } from "remix/router";
+import { createRouter, RequestContext } from "@remix-run/fetch-router";
 import { describe, expect, test } from "vitest";
 
 import type { UserAgent } from "./types.js";

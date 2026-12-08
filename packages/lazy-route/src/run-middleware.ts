@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { RequestHandler } from "remix/router";
+import type { RequestHandler } from "@remix-run/fetch-router";
 
 import type { AnyContext, LoadedMiddleware } from "./types.js";
 

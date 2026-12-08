@@ -9,8 +9,8 @@
 
 import { DatabaseSync as SqliteDatabase } from "node:sqlite";
 
+import { createSqliteDatabase } from "@remix-run/data-table-sqlite";
 import { isFailure, isSuccess, unwrap } from "@sdxc/result";
-import { createSqliteDatabase } from "remix/data-table/sqlite";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { DataTableAdapter, RATE_LIMIT_HITS_SCHEMA_SQL, rateLimitHits } from "./data-table.js";

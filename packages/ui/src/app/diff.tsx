@@ -7,9 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "@remix-run/component";
 import type { FileStatus, Hunk, WordRange } from "@sdxc/diff";
-import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "remix/component";
 
+import { clientEntry } from "@remix-run/component";
 import { ChevronDownIcon, CopyIcon, UnfoldVerticalIcon } from "@sdxc/icons";
 import { visuallyHidden } from "@sdxc/u/a11y";
 import { bg, borderEdge, fg, outline } from "@sdxc/u/color";
@@ -20,7 +21,6 @@ import { motionSafe } from "@sdxc/u/responsive";
 import { bs, is, minIs, p, pb, pi } from "@sdxc/u/size";
 import { focusVisible, hover, when } from "@sdxc/u/state";
 import { font, tabularNums, text, weight } from "@sdxc/u/typography";
-import { clientEntry } from "remix/component";
 
 import type { CodeToken } from "../utils/code-lines.js";
 

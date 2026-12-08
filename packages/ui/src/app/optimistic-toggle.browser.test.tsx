@@ -9,9 +9,9 @@
 
 import type {} from "@vitest/browser-playwright";
 
+import { render } from "@remix-run/component/test";
 import { delay, http, HttpResponse } from "msw";
 import { setupWorker } from "msw/browser";
-import { render } from "remix/component/test";
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
 
 import { OptimisticToggle } from "./optimistic-toggle.js";

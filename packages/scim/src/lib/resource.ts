@@ -10,8 +10,8 @@
 import type { Result } from "@sdxc/result";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 
+import * as s from "@remix-run/data-schema";
 import { failure, success } from "@sdxc/result";
-import * as s from "remix/data-schema";
 
 import type { Discovery } from "../discovery.js";
 import type { Scim } from "../index.js";

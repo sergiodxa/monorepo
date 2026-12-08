@@ -8,8 +8,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { RequestContext } from "@remix-run/fetch-router";
 import { Log } from "@sdxc/logger";
-import { RequestContext } from "remix/router";
 import { describe, expect, test } from "vitest";
 
 import { MemoryTransport } from "./memory.js";

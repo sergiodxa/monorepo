@@ -7,12 +7,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { AppRuntime } from "remix/component";
-import type { RenderResult } from "remix/component/test";
+import type { AppRuntime } from "@remix-run/component";
+import type { RenderResult } from "@remix-run/component/test";
 
-import { clientEntry, run } from "remix/component";
-import { renderToString } from "remix/component/server";
-import { render } from "remix/component/test";
+import { clientEntry, run } from "@remix-run/component";
+import { renderToString } from "@remix-run/component/server";
+import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 
 import { hotkey } from "./hotkey.js";

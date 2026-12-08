@@ -10,8 +10,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "@remix-run/component";
 
+import { attrs, clientEntry } from "@remix-run/component";
 import { ChevronRightIcon } from "@sdxc/icons";
 import { visuallyHidden } from "@sdxc/u/a11y";
 import { bg, border, fg, outline } from "@sdxc/u/color";
@@ -24,7 +25,6 @@ import { bs, is, mis, minIs, pb, pie, pi } from "@sdxc/u/size";
 import { detailsContent, when } from "@sdxc/u/state";
 import { rotate } from "@sdxc/u/transform";
 import { nowrap, tabularNums, text, textDecoration, truncate, weight } from "@sdxc/u/typography";
-import { attrs, clientEntry } from "remix/component";
 
 import { SearchField } from "../components/search-field.js";
 import { SentinelRow } from "../components/sentinel-row.js";

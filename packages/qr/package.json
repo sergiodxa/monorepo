@@ -15,10 +15,11 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
+		"@remix-run/component": "^1.4.0",
+		"@remix-run/data-schema": "^1.0.2",
 		"@sdxc/iife": "workspace:*",
 		"@sdxc/png": "workspace:*",
-		"@sdxc/result": "workspace:*",
-		"remix": "3.4.0"
+		"@sdxc/result": "workspace:*"
 	},
 	"devDependencies": {
 		"@sdxc/cli": "workspace:*",

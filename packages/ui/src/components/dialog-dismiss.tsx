@@ -7,10 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent } from "remix/component";
+import type { EntryComponent } from "@remix-run/component";
 
+import { clientEntry } from "@remix-run/component";
 import { hidden } from "@sdxc/u/layout";
-import { clientEntry } from "remix/component";
 
 import { dialogDismiss } from "../mixins/dialog-dismiss.js";
 

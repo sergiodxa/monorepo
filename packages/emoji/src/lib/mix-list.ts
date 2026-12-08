@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { ElementProps } from "remix/component";
+import type { ElementProps } from "@remix-run/component";
 
 type MixValue = NonNullable<ElementProps["mix"]>;
 type MixItem = MixValue extends readonly (infer Item)[] ? Item : MixValue;

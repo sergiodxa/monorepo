@@ -15,9 +15,9 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
+		"@remix-run/data-schema": "^1.0.2",
 		"@sdxc/result": "workspace:*",
-		"@sdxc/uuid": "workspace:*",
-		"remix": "3.4.0"
+		"@sdxc/uuid": "workspace:*"
 	},
 	"devDependencies": {
 		"@sdxc/cli": "workspace:*"

@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props } from "remix/component";
+import type { Handle, Props } from "@remix-run/component";
 
-import { createElement } from "remix/component";
+import { createElement } from "@remix-run/component";
 
 /**
  * A single primitive drawing instruction from Lucide's icon data — an SVG tag

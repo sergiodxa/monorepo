@@ -8,10 +8,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixElement, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps, RemixElement, RemixNode } from "@remix-run/component";
 
+import { css, on, ref } from "@remix-run/component";
 import { intl } from "@sdxc/i18n/ui";
-import { css, on, ref } from "remix/component";
 
 import type { GameState } from "../frames.js";
 import type { Novel, StartOptions } from "../novel.js";

@@ -7,11 +7,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Schema } from "remix/data-schema";
+import type { Schema } from "@remix-run/data-schema";
 
+import * as s from "@remix-run/data-schema";
 import { argument, command, commands, flag } from "@sdxc/cli";
 import { isValidTimeZone } from "@sdxc/dates/zone";
-import * as s from "remix/data-schema";
 
 import { WHEN_PATTERN } from "./lib/cli-io.js";
 

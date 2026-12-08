@@ -1,3 +1,4 @@
+import { column as c, Database, table } from "@remix-run/data-table";
 /**
  * Parity tests that drive the real `remix/data-table` D1 and SqlStorage adapters against
  * the mocks in this package. They are the package's fidelity contract: if a mock drifts
@@ -8,7 +9,6 @@
  */
 import { createD1DatabaseAdapter } from "@sdxc/data-table-d1";
 import { createSQLStorageDatabaseAdapter } from "@sdxc/data-table-sqlstorage";
-import { column as c, Database, table } from "remix/data-table";
 import { beforeEach, describe, expect, test } from "vitest";
 
 import { createD1Database } from "./d1.js";

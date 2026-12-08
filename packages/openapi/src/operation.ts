@@ -1,3 +1,5 @@
+import type { Route } from "@remix-run/fetch-router/routes";
+import type { MatchParams } from "@remix-run/route-pattern/match";
 /**
  * Operations: a route from a route map bound to the schemas of its params, query, body
  * and responses, its problem types and its security. The handler parses its input
@@ -10,8 +12,6 @@ import type { DeprecationNotice } from "@sdxc/http/deprecation";
 import type { DescribedSchema, InferOutput } from "@sdxc/json-schema";
 import type { Result } from "@sdxc/result";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
-import type { MatchParams } from "remix/route-pattern/match";
-import type { Route } from "remix/routes";
 
 import { failure, success } from "@sdxc/result";
 

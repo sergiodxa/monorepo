@@ -8,7 +8,7 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import { renderToString } from "remix/component/server";
+import { renderToString } from "@remix-run/component/server";
 
 import type { UtilityMixin } from "./descriptor.js";
 

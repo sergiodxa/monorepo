@@ -14,8 +14,8 @@ import { basename, join } from "node:path";
 import type { AnyCommandContext } from "@sdxc/cli";
 import type { Result } from "@sdxc/result";
 
+import * as s from "@remix-run/data-schema";
 import { failure, isFailure, success, wrap } from "@sdxc/result";
-import * as s from "remix/data-schema";
 
 import type { SigningIdentity } from "./signing-identity.js";
 

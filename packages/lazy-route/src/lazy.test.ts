@@ -8,7 +8,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Middleware, RequestContext } from "remix/router";
+import type { Middleware, RequestContext } from "@remix-run/fetch-router";
 
 import {
 	createAction,
@@ -16,8 +16,8 @@ import {
 	createController,
 	createMiddleware,
 	createRouter,
-} from "remix/router";
-import { form, get as getRoute, route } from "remix/routes";
+} from "@remix-run/fetch-router";
+import { form, get as getRoute, route } from "@remix-run/fetch-router/routes";
 import { describe, expect, expectTypeOf, test } from "vitest";
 
 import { lazy } from "./lazy.js";

@@ -7,13 +7,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixElement, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps, RemixElement, RemixNode } from "@remix-run/component";
 
+import { Fragment } from "@remix-run/component";
 import { visuallyHidden } from "@sdxc/u/a11y";
 import { mergeMix, raw } from "@sdxc/u/general";
 import { motionReduce } from "@sdxc/u/responsive";
 import { when } from "@sdxc/u/state";
-import { Fragment } from "remix/component";
 
 import { Popover } from "../components/popover.js";
 

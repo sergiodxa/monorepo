@@ -9,7 +9,7 @@ import type { Middleware } from "remix/router";
 import { TimingCollector } from "@sdxc/server-timing";
 import { createContextKey } from "remix/router";
 
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/** The request's timings, sent as its `Server-Timing` header. */
 		timing: TimingCollector;

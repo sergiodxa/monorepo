@@ -7,10 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import * as s from "@remix-run/data-schema";
 import { isSuccess } from "@sdxc/result";
 import { getField } from "@sdxc/structured-fields";
 import { sf } from "@sdxc/structured-fields/schema";
-import * as s from "remix/data-schema";
 
 import type { CacheForwardReason, CacheHop, CacheStatus } from "./types.js";
 

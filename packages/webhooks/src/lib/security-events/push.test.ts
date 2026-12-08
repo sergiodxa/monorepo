@@ -7,11 +7,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { createRouter } from "@remix-run/fetch-router";
 import { JWK, JWT, SecurityEventToken } from "@sdxc/jwt";
 import { isFailure } from "@sdxc/result";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
-import { createRouter } from "remix/router";
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
 
 import type { SecurityEvents } from "../../security-events.js";

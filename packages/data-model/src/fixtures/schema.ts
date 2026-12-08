@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { column as c, hasMany, table } from "remix/data-table";
+import { column as c, hasMany, table } from "@remix-run/data-table";
 
 /** Users, soft-deleted through `deleted_at`, with email unique. */
 export const users = table({

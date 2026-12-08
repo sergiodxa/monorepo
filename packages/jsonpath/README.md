@@ -62,7 +62,7 @@ the compliance suite expects. A pattern that is not an I-Regexp makes the functi
 sdxc pkg jsonpath query '$.store.book[?@.price < 10].title' store.json
 ```
 
-`sdxc pkg jsonpath` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `remix`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/jsonpath -p @sdxc/cli -p remix sdxc-jsonpath --help`.
+`sdxc pkg jsonpath` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `@remix-run/data-schema`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/jsonpath -p @sdxc/cli -p @remix-run/data-schema sdxc-jsonpath --help`.
 
 `query` prints the matched values as a JSON array, reading the document from a file or from
 stdin. `--paths` prints normalized paths instead, `--first` prints the first match alone, and

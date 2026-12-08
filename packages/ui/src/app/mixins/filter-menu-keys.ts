@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { MixinFactory } from "remix/component";
+import type { MixinFactory } from "@remix-run/component";
 
-import { createMixin } from "remix/component";
+import { createMixin } from "@remix-run/component";
 
 /** The slot every row of the list carries, with its entry's key in `data-key`. */
 export const FILTER_MENU_ROW_SLOT = "filter-menu-row";

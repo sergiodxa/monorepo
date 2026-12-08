@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { render } from "@remix-run/component/test";
 import { raw } from "@sdxc/u/general";
 import { at } from "@sdxc/u/responsive";
-import { render } from "remix/component/test";
 import { expect, test } from "vitest";
 import { page } from "vitest/browser";
 

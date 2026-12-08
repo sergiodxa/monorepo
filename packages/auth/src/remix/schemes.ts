@@ -12,8 +12,8 @@ import type {
 	AuthSchemeAuthenticateResult,
 	AuthSchemeFailure,
 	BadAuth,
-} from "remix/middleware/auth";
-import type { RequestContext } from "remix/router";
+} from "@remix-run/auth-middleware";
+import type { RequestContext } from "@remix-run/fetch-router";
 
 import { isFailure, wrap } from "@sdxc/result";
 

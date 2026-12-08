@@ -13,13 +13,13 @@ import type {
 	MixinFactory,
 	Props as TagProps,
 	RemixNode,
-} from "remix/component";
+} from "@remix-run/component";
 
+import { clientEntry, createMixin } from "@remix-run/component";
 import { ZoomInIcon } from "@sdxc/icons";
 import { mergeMix, raw } from "@sdxc/u/general";
 import { media } from "@sdxc/u/responsive";
 import { when } from "@sdxc/u/state";
-import { clientEntry, createMixin } from "remix/component";
 
 import { Lightbox } from "../components/lightbox.js";
 

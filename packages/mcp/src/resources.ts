@@ -14,10 +14,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { CreateHrefArgs } from "remix/route-pattern/href";
-import type { MatchParams } from "remix/route-pattern/match";
+import type { CreateHrefArgs } from "@remix-run/route-pattern/href";
+import type { MatchParams } from "@remix-run/route-pattern/match";
 
-import { createHref } from "remix/route-pattern/href";
+import { createHref } from "@remix-run/route-pattern/href";
 
 import type { AnyRequestContext, ResourceContext } from "./context.js";
 

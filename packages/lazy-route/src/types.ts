@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Middleware, RequestContext, RequestHandler } from "remix/router";
+import type { Middleware, RequestContext, RequestHandler } from "@remix-run/fetch-router";
 
 /** Any request context, since a loaded handler declares the shape it needs. */
 export type AnyContext = RequestContext<any, any>;

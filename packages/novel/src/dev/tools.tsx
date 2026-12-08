@@ -7,10 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle } from "remix/component";
+import type { Handle } from "@remix-run/component";
 
+import { css, on } from "@remix-run/component";
 import { Button, Checkbox, Disclosure, Select } from "@sdxc/ui";
-import { css, on } from "remix/component";
 
 import type { Persistent } from "../persistent.js";
 import type { InterfaceSoundRole } from "../ui.js";

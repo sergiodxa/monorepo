@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { AnyTable, ColumnDefinition, ColumnTypeName } from "remix/data-table";
+import type { AnyTable, ColumnDefinition, ColumnTypeName } from "@remix-run/data-table";
 
 /**
  * A table as its data-table definition describes it, in a form that survives JSON: what a model

@@ -8,8 +8,8 @@
  */
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 
+import * as s from "@remix-run/data-schema";
 import { isFailure, isSuccess } from "@sdxc/result";
-import * as s from "remix/data-schema";
 import { describe, expect, test } from "vitest";
 
 import {

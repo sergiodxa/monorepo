@@ -10,8 +10,8 @@
 import type { Cache } from "@sdxc/cache";
 import type { Result } from "@sdxc/result";
 
+import * as s from "@remix-run/data-schema";
 import { failure, isFailure, isSuccess, success } from "@sdxc/result";
-import * as s from "remix/data-schema";
 
 import type { RequestOptions } from "./request.js";
 

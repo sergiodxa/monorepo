@@ -11,11 +11,11 @@
 import type { MessageBatch, Queue } from "@cloudflare/workers-types";
 import type { QueueMock } from "@sdxc/cloudflare-mocks";
 
+import * as s from "@remix-run/data-schema";
+import { createContextKey } from "@remix-run/fetch-router";
 import { createQueue } from "@sdxc/cloudflare-mocks";
 import { createLogger } from "@sdxc/logger";
 import { failure, success } from "@sdxc/result";
-import * as s from "remix/data-schema";
-import { createContextKey } from "remix/router";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import * as cloudflare from "./adapters/cloudflare.js";

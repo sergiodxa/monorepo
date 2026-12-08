@@ -18,7 +18,7 @@ import { createSupportSpamFilter, SupportDesk } from "~/app/services/support-des
 /**
  * Declared in this imported module, so the property exists wherever the middleware does.
  */
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/** Admits and delivers Encore support requests on the routes behind `supportDesk()`. */
 		supportDesk: SupportDesk;

@@ -8,8 +8,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Handle } from "@remix-run/component";
 import type { Result } from "@sdxc/result";
-import type { Handle } from "remix/component";
 
 import { isFailure, isSuccess } from "@sdxc/result";
 import { describe, expect, test } from "vitest";

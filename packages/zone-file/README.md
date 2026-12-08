@@ -101,7 +101,7 @@ formatRecordData({ type: "MX", preference: 10, exchange: "mail.example.com" });
 sdxc pkg zone-file --help
 ```
 
-`sdxc pkg zone-file` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `remix`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/zone-file -p @sdxc/cli -p remix sdxc-zone-file --help`.
+`sdxc pkg zone-file` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `@remix-run/data-schema`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/zone-file -p @sdxc/cli -p @remix-run/data-schema sdxc-zone-file --help`.
 
 Each command reads a path, or stdin when it is `-` or absent. `--origin` (default the root) and
 `--ttl` (seconds) set the defaults a file without `$ORIGIN` or `$TTL` reads with, and `$INCLUDE`

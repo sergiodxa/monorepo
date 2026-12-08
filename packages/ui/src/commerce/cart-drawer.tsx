@@ -7,11 +7,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "@remix-run/component";
 
+import { clientEntry } from "@remix-run/component";
 import { ShoppingBagIcon } from "@sdxc/icons";
 import { mergeMix, raw } from "@sdxc/u/general";
-import { clientEntry } from "remix/component";
 
 import { Drawer } from "../components/drawer.js";
 import { LinkButton } from "../components/link-button.js";

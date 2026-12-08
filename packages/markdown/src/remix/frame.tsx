@@ -9,9 +9,9 @@
 
 /* @jsxImportSource remix/component */
 
-import type { Handle, RemixNode } from "remix/component";
+import type { Handle, RemixNode } from "@remix-run/component";
 
-import { Frame } from "remix/component";
+import { Frame } from "@remix-run/component";
 
 /**
  * The tag's children become the frame's fallback, so a tag written with some streams

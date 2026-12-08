@@ -13,13 +13,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Middleware } from "remix/router";
+import type { Middleware } from "@remix-run/fetch-router";
 
+import { createCookie } from "@remix-run/cookie";
+import { createRouter } from "@remix-run/fetch-router";
+import { session } from "@remix-run/session-middleware";
+import { createMemorySessionStorage } from "@remix-run/session/memory-storage";
 import { forbidden, notFound, redirect } from "@sdxc/response";
-import { createCookie } from "remix/cookie";
-import { session } from "remix/middleware/session";
-import { createRouter } from "remix/router";
-import { createMemorySessionStorage } from "remix/session-storage/memory";
 import { describe, expect, test } from "vitest";
 
 import { catchResponse } from "./index.js";

@@ -137,7 +137,7 @@ csp?.directives.frameSrc; // ["https://challenges.example.com"]
 sdxc pkg security-headers --help
 ```
 
-`sdxc pkg security-headers` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it and `remix` for npx: `npx -p @sdxc/security-headers -p @sdxc/cli -p remix sdxc-security-headers --help`.
+`sdxc pkg security-headers` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it and `@remix-run/data-schema`, `@remix-run/fetch-router` and `@remix-run/headers` for npx: `npx -p @sdxc/security-headers -p @sdxc/cli -p @remix-run/data-schema -p @remix-run/fetch-router -p @remix-run/headers sdxc-security-headers --help`.
 
 ```sh
 sdxc pkg security-headers audit https://example.com --json

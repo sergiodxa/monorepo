@@ -1,4 +1,4 @@
-import { on } from "remix/component";
+import { on } from "@remix-run/component";
 
 /**
  * Interface sounds: a sound as the pointer or focus reaches an option, and another as the reader

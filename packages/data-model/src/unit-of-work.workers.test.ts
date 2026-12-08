@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { Database } from "@remix-run/data-table";
 import { createD1DatabaseAdapter } from "@sdxc/data-table-d1";
 import { env, reset } from "cloudflare:test";
-import { Database } from "remix/data-table";
 
 import { createClock, SCHEMA_STATEMENTS } from "./fixtures/schema.js";
 import { describeUnitOfWork } from "./fixtures/unit-of-work-contract.js";

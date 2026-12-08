@@ -106,7 +106,7 @@ Reading follows these rules:
 sdxc pkg sitemap --help
 ```
 
-`sdxc pkg sitemap` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it and `remix` for npx: `npx -p @sdxc/sitemap -p @sdxc/cli -p remix sdxc-sitemap --help`.
+`sdxc pkg sitemap` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it and `@remix-run/data-schema`, `@remix-run/fetch-router` and `@remix-run/route-pattern` for npx: `npx -p @sdxc/sitemap -p @sdxc/cli -p @remix-run/data-schema -p @remix-run/fetch-router -p @remix-run/route-pattern sdxc-sitemap --help`.
 
 `list` prints every page URL in a sitemap, fetching each child of a sitemap index; `--json`
 prints `[{ loc, lastmod }]`.

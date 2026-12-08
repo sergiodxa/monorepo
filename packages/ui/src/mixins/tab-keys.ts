@@ -9,8 +9,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { createElement, createMixin, on } from "@remix-run/component";
 import * as tabs from "@remix-run/ui/tabs";
-import { createElement, createMixin, on } from "remix/component";
 
 /**
  * Options accepted by {@link tabKeys}. Reserved for future configuration;

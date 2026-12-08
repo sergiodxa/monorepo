@@ -8,12 +8,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { RequestContext as Context } from "remix/router";
+import type { RequestContext as Context } from "@remix-run/fetch-router";
 
+import { RequestContext } from "@remix-run/fetch-router";
+import { createSession, Session } from "@remix-run/session";
 import { Log } from "@sdxc/logger";
 import { isFailure, isSuccess } from "@sdxc/result";
-import { RequestContext } from "remix/router";
-import { createSession, Session } from "remix/session";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
 import { createTags } from "./create-tags.js";

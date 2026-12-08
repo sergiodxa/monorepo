@@ -1,3 +1,4 @@
+import type { RoutePattern } from "@remix-run/route-pattern";
 /**
  * Route patterns as OpenAPI path templates: `:name` and `*name` become `{name}`. A
  * pattern OpenAPI cannot express, with an optional group, an unnamed wildcard or a
@@ -7,7 +8,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 import type { Result } from "@sdxc/result";
-import type { RoutePattern } from "remix/route-pattern";
 
 import { failure, success } from "@sdxc/result";
 

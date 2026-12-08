@@ -7,11 +7,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle } from "remix/component";
-import type { RenderResult } from "remix/component/test";
+import type { Handle } from "@remix-run/component";
+import type { RenderResult } from "@remix-run/component/test";
 
-import { createElement, createMixin } from "remix/component";
-import { render } from "remix/component/test";
+import { createElement, createMixin } from "@remix-run/component";
+import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 
 import { whileLive } from "./while-live.js";

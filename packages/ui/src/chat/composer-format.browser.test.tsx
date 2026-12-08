@@ -9,7 +9,7 @@
 
 import type {} from "@vitest/browser-playwright";
 
-import { render } from "remix/component/test";
+import { render } from "@remix-run/component/test";
 import { describe, expect, onTestFinished, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 

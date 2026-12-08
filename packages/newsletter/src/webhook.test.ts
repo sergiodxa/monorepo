@@ -8,13 +8,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Middleware, RouterContext } from "@remix-run/fetch-router";
 import type { DurationInput } from "@sdxc/duration";
 import type { ReplayStore } from "@sdxc/webhooks";
-import type { Middleware, RouterContext } from "remix/router";
 
+import { createContextKey, createRouter, RequestContext } from "@remix-run/fetch-router";
 import { failure, unwrap } from "@sdxc/result";
 import { sign } from "@sdxc/webhooks";
-import { createContextKey, createRouter, RequestContext } from "remix/router";
 import { describe, expect, expectTypeOf, test } from "vitest";
 
 import { MemoryNewsletter } from "./memory.js";

@@ -9,9 +9,9 @@
 
 import { DatabaseSync } from "node:sqlite";
 
-import type { Database } from "remix/data-table";
+import type { Database } from "@remix-run/data-table";
 
-import { createSqliteDatabase } from "remix/data-table/sqlite";
+import { createSqliteDatabase } from "@remix-run/data-table-sqlite";
 
 import { createClock, SCHEMA_STATEMENTS } from "./schema.js";
 

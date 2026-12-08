@@ -68,7 +68,7 @@ export interface CredentialRateLimitSpend {
 
 export const CredentialRateLimitContext = createContextKey<CredentialRateLimitSpend>();
 
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/**
 		 * The adapter and namespaced key this request's own interactive-credential

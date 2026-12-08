@@ -25,11 +25,11 @@
 	},
 	"devDependencies": {
 		"@cloudflare/workers-types": "^5.20261023.1",
-		"@sdxc/uuid": "workspace:*",
-		"remix": "3.4.0"
+		"@remix-run/data-schema": "1.0.2",
+		"@sdxc/uuid": "workspace:*"
 	},
 	"peerDependencies": {
-		"remix": "3.4.0",
+		"@remix-run/data-schema": "^1.0.2",
 		"vitest": "^4.1.11"
 	},
 	"peerDependenciesMeta": {

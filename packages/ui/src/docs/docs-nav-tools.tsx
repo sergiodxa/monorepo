@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle } from "remix/component";
+import type { EntryComponent, Handle } from "@remix-run/component";
 
-import { clientEntry } from "remix/component";
+import { clientEntry } from "@remix-run/component";
 
 import { SearchField } from "../components/search-field.js";
 

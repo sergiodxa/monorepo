@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { createRedirectResponse } from "remix/response/redirect";
-import { createRouter } from "remix/router";
+import { createRouter } from "@remix-run/fetch-router";
+import { createRedirectResponse } from "@remix-run/response/redirect";
 import { afterEach, expect, test } from "vitest";
 
 import { call } from "./macos/call.js";

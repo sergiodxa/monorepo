@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Schema } from "@remix-run/data-schema";
 import type { Result } from "@sdxc/result";
 import type { JSONValue } from "@sdxc/types";
-import type { Schema } from "remix/data-schema";
 
 import { isFailure, success } from "@sdxc/result";
 

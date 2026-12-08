@@ -7,14 +7,14 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "@remix-run/component";
 
+import { clientEntry } from "@remix-run/component";
 import { ChevronLeftIcon, ChevronRightIcon } from "@sdxc/icons";
 import { mergeMix, raw } from "@sdxc/u/general";
 import { hidden } from "@sdxc/u/layout";
 import { motionReduce } from "@sdxc/u/responsive";
 import { when } from "@sdxc/u/state";
-import { clientEntry } from "remix/component";
 
 import { READY_ATTRIBUTE, STEP_ATTRIBUTE, videoShelfSteps } from "./mixins/video-shelf-steps.js";
 

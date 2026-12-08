@@ -7,8 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "@remix-run/component";
 
+import { clientEntry } from "@remix-run/component";
 import { ChevronLeftIcon, ChevronRightIcon, SearchIcon } from "@sdxc/icons";
 import { visuallyHidden } from "@sdxc/u/a11y";
 import { bg, borderEdge, fg, outlineStyle } from "@sdxc/u/color";
@@ -20,7 +21,6 @@ import { bs, is, m, maxBs, maxIs, mbs, mis, p, pbe, pbs, pi } from "@sdxc/u/size
 import { when } from "@sdxc/u/state";
 import { text, textAlign, textDecoration, truncate, weight } from "@sdxc/u/typography";
 import { generateUUID } from "@sdxc/uuid/v4";
-import { clientEntry } from "remix/component";
 
 import { Button } from "../components/button.js";
 import { Command } from "../components/command.js";

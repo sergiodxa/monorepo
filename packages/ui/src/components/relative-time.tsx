@@ -7,11 +7,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle, Props as TagProps } from "remix/component";
+import type { EntryComponent, Handle, Props as TagProps } from "@remix-run/component";
 
+import { clientEntry } from "@remix-run/component";
 import { mergeMix } from "@sdxc/u/general";
 import { tabularNums } from "@sdxc/u/typography";
-import { clientEntry } from "remix/component";
 
 import type { RelativeTimeFormat } from "../utils/relative-time.js";
 

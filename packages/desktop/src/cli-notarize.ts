@@ -14,9 +14,9 @@ import { basename, join, resolve } from "node:path";
 import type { AnyCommandContext, Env, ExecOutput } from "@sdxc/cli";
 import type { Result } from "@sdxc/result";
 
+import * as s from "@remix-run/data-schema";
 import { createCommand, ExecError, exit, success } from "@sdxc/cli";
 import { failure, isFailure, wrap } from "@sdxc/result";
-import * as s from "remix/data-schema";
 
 import { DESKTOP_COMMANDS } from "./cli-contract.js";
 

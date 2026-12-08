@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { createElement, createMixin, on } from "remix/component";
+import { createElement, createMixin, on } from "@remix-run/component";
 
 /** Attribute naming the record a row or pin stands for. */
 export const MAP_KEY_ATTRIBUTE = "data-map-key";

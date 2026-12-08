@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import * as s from "remix/data-schema";
+import * as s from "@remix-run/data-schema";
 
 /**
  * A reference Stripe serializes as a bare id, or as the whole object when the

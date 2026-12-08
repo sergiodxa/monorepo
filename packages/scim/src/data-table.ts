@@ -7,11 +7,24 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Predicate } from "@remix-run/data-table";
 import type { Result } from "@sdxc/result";
-import type { Predicate } from "remix/data-table";
 
+import {
+	and,
+	eq,
+	gt,
+	gte,
+	ilike,
+	isNull,
+	like,
+	lt,
+	lte,
+	ne,
+	notNull,
+	or,
+} from "@remix-run/data-table";
 import { failure, success } from "@sdxc/result";
-import { and, eq, gt, gte, ilike, isNull, like, lt, lte, ne, notNull, or } from "remix/data-table";
 
 import type { Filter } from "./filter.js";
 

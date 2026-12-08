@@ -9,7 +9,7 @@
 
 /* @jsxImportSource remix/component */
 
-import { renderToStream } from "remix/component/server";
+import { renderToStream } from "@remix-run/component/server";
 import { describe, expect, test } from "vitest";
 
 import { Markdown } from "../index.js";

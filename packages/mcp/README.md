@@ -19,8 +19,9 @@ face you need — there is no root `@sdxc/mcp` export.
 npm add @sdxc/mcp
 ```
 
-`@sdxc/mcp/server` needs the [`remix`](https://www.npmjs.com/package/remix) peer (optional at
-install time — required when you import `/server`). `@sdxc/mcp/client` and `mcp-bridge` do not.
+`@sdxc/mcp/server` needs the [`@remix-run/fetch-router`](https://www.npmjs.com/package/@remix-run/fetch-router) and
+[`@remix-run/route-pattern`](https://www.npmjs.com/package/@remix-run/route-pattern) peers (optional at install time — required when you import
+`/server`). `@sdxc/mcp/client` and `mcp-bridge` do not.
 Tool schemas use [`@sdxc/json-schema`](https://www.npmjs.com/package/@sdxc/json-schema). The package
 also depends on [`@sdxc/result`](https://www.npmjs.com/package/@sdxc/result),
 [`@sdxc/logger`](https://www.npmjs.com/package/@sdxc/logger), and

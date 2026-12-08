@@ -7,8 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "@remix-run/component";
 
+import { clientEntry } from "@remix-run/component";
 import { ChevronLeftIcon, ChevronRightIcon, XIcon } from "@sdxc/icons";
 import { visuallyHidden } from "@sdxc/u/a11y";
 import { outline } from "@sdxc/u/color";
@@ -17,7 +18,6 @@ import { container } from "@sdxc/u/layout";
 import { at, motionReduce, motionSafe, startingStyle } from "@sdxc/u/responsive";
 import { when } from "@sdxc/u/state";
 import { tabularNums } from "@sdxc/u/typography";
-import { clientEntry } from "remix/component";
 
 import { lightboxControls } from "../mixins/lightbox-controls.js";
 import { itemKey } from "../utils/item-key.js";

@@ -14,11 +14,11 @@
 		"generate": "bun run scripts/generate-icons.ts"
 	},
 	"devDependencies": {
+		"@remix-run/component": "1.4.0",
 		"@types/node": "^26.6.5",
-		"lucide-static": "^1.61.0",
-		"remix": "3.4.0"
+		"lucide-static": "^1.61.0"
 	},
 	"peerDependencies": {
-		"remix": "3.4.0"
+		"@remix-run/component": "^1.4.0"
 	}
 }

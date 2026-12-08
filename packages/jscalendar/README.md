@@ -16,7 +16,7 @@ are kept.
 ## Installation
 
 ```sh
-npm add @sdxc/jscalendar remix
+npm add @sdxc/jscalendar @remix-run/data-schema
 ```
 
 Validation runs on `remix/data-schema`, and fallible functions return a `Result` from
@@ -96,7 +96,7 @@ let icsAgain = stringify(unwrap(toICalendar(group)));
 sdxc pkg jscalendar --help
 ```
 
-`sdxc pkg jscalendar` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it and `remix` for npx: `npx -p @sdxc/jscalendar -p @sdxc/cli -p remix sdxc-jscalendar --help`.
+`sdxc pkg jscalendar` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it and `@remix-run/data-schema` for npx: `npx -p @sdxc/jscalendar -p @sdxc/cli -p @remix-run/data-schema sdxc-jscalendar --help`.
 
 Each command reads a path, or stdin when the path is `-` or left out. Exit codes: `0` done, `1`
 problems found, `2` usage or unreadable input.

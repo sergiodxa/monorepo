@@ -8,10 +8,10 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { Schema } from "remix/data-schema";
+import type { Schema } from "@remix-run/data-schema";
 
+import * as s from "@remix-run/data-schema";
 import { APIClient } from "@sdxc/api-client";
-import * as s from "remix/data-schema";
 
 /** Origin every Cloudflare REST call is sent to. */
 let API_ORIGIN = "https://api.cloudflare.com";

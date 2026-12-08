@@ -81,7 +81,7 @@ A landing page or a video page has no article but still has a headline and a sum
 sdxc pkg distill extract https://example.com/post
 ```
 
-`sdxc pkg distill` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `remix`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/distill -p @sdxc/cli -p remix sdxc-distill --help`.
+`sdxc pkg distill` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `@remix-run/data-schema`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/distill -p @sdxc/cli -p @remix-run/data-schema sdxc-distill --help`.
 
 `extract` prints the article from a URL, a saved page or stdin as sanitized HTML, readable text
 (`--format text`, headed by the title and byline) or every field (`--json`). It exits 1 when the

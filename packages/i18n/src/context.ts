@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { createContextKey } from "@remix-run/fetch-router";
 import { currentLog } from "@sdxc/logger";
 import { MessageError } from "@sdxc/messageformat";
-import { createContextKey } from "remix/router";
 
 import type { I18n } from "./lib/i18n.js";
 import type { Translator } from "./lib/translator.js";

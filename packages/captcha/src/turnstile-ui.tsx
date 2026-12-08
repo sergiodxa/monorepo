@@ -6,7 +6,7 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { Handle } from "remix/component";
+import type { Handle } from "@remix-run/component";
 
 /** Cloudflare's Turnstile loader, which scans for `.cf-turnstile` once it runs. */
 const TURNSTILE_SCRIPT_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js";

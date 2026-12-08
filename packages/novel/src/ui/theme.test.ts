@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { css } from "remix/component";
+import { css } from "@remix-run/component";
 import { describe, expect, expectTypeOf, test } from "vitest";
 
 import type { NovelTheme, NovelThemeVariable } from "./theme.js";

@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Handle } from "@remix-run/component";
 import type { JSONValue } from "@sdxc/types";
-import type { Handle } from "remix/component";
 
 import { isFailure } from "@sdxc/result";
 

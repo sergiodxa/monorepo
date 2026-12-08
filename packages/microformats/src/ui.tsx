@@ -6,9 +6,9 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { ElementProps, Handle, MixinDescriptor, RemixNode } from "remix/component";
+import type { ElementProps, Handle, MixinDescriptor, RemixNode } from "@remix-run/component";
 
-import { createElement, createMixin } from "remix/component";
+import { createElement, createMixin } from "@remix-run/component";
 
 /**
  * Groups the class-name types under a single import surface.

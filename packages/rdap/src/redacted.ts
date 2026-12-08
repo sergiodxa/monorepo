@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import * as s from "remix/data-schema";
+import * as s from "@remix-run/data-schema";
 
 import type { RDAP } from "./rdap.js";
 

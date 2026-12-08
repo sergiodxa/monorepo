@@ -12,9 +12,9 @@ import { join } from "node:path";
 
 import type { Result } from "@sdxc/result";
 
+import * as s from "@remix-run/data-schema";
 import { failure, isFailure, success, wrap } from "@sdxc/result";
 import { generateUUID } from "@sdxc/uuid/v7";
-import * as s from "remix/data-schema";
 
 import type { RunReport } from "./run.js";
 

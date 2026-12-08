@@ -1,3 +1,4 @@
+import { createRouter } from "@remix-run/fetch-router";
 /**
  * Tests the router integration: `privacyPass()` publishes the instance, and
  * `redeemOrChallenge()` challenges a client without a token, redeems one that answers, adds the
@@ -7,7 +8,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 import { failure } from "@sdxc/result";
-import { createRouter } from "remix/router";
 import { describe, expect, test } from "vitest";
 
 import type { RedeemOrChallengeOptions } from "./middleware.js";

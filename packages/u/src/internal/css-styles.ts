@@ -8,7 +8,7 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import { css } from "remix/component";
+import { css } from "@remix-run/component";
 
 /**
  * The style object shape {@link css} accepts: a plain CSS-in-JS declaration

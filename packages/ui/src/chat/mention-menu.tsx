@@ -7,8 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle, RemixNode } from "remix/component";
+import type { EntryComponent, Handle, RemixNode } from "@remix-run/component";
 
+import { clientEntry } from "@remix-run/component";
 import { bg, fg } from "@sdxc/u/color";
 import { rounded } from "@sdxc/u/effects";
 import { cursor, raw } from "@sdxc/u/general";
@@ -16,7 +17,6 @@ import { hstack, shrink, vstack } from "@sdxc/u/layout";
 import { bs, is, m, maxBs, minIs, p, pi } from "@sdxc/u/size";
 import { when } from "@sdxc/u/state";
 import { text, truncate, weight } from "@sdxc/u/typography";
-import { clientEntry } from "remix/component";
 
 import { floatingSurface } from "../styles/floating-surface.js";
 

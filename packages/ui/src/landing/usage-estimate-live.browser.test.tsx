@@ -8,10 +8,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { AppRuntime } from "remix/component";
+import type { AppRuntime } from "@remix-run/component";
 
-import { run } from "remix/component";
-import { renderToStream } from "remix/component/server";
+import { run } from "@remix-run/component";
+import { renderToStream } from "@remix-run/component/server";
 import { afterEach, describe, expect, test } from "vitest";
 
 import { UsageEstimate } from "./usage-estimate.js";

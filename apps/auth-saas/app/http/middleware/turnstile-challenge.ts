@@ -17,7 +17,7 @@ import { CREDENTIAL_LIMIT, CREDENTIAL_WINDOW } from "~/app/http/middleware/tenan
 
 export const TurnstileChallengeContext = createContextKey<boolean>();
 
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/**
 		 * Whether this request's connecting address has crossed half its shared credential

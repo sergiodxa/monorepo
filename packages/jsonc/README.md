@@ -98,7 +98,7 @@ async function loadConfig(path: string) {
 sdxc pkg jsonc --help
 ```
 
-`sdxc pkg jsonc` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `remix`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/jsonc -p @sdxc/cli -p remix sdxc-jsonc --help`.
+`sdxc pkg jsonc` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `@remix-run/data-schema`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/jsonc -p @sdxc/cli -p @remix-run/data-schema sdxc-jsonc --help`.
 
 `check` reads a JSONC file (or stdin, when the file is `-` or absent) and prints each parse error as `file:line:column: reason`, exiting 1 on any; `--json` prints `{ valid, errors }` instead.
 

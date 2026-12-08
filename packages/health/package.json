@@ -17,11 +17,5 @@
 		"@sdxc/json-schema": "workspace:*",
 		"@sdxc/logger": "workspace:*",
 		"@sdxc/result": "workspace:*"
-	},
-	"devDependencies": {
-		"remix": "3.4.0"
-	},
-	"peerDependencies": {
-		"remix": "3.4.0"
 	}
 }

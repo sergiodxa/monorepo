@@ -7,14 +7,14 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Middleware } from "@remix-run/fetch-router";
 import type { SecurityEventToken } from "@sdxc/jwt";
 import type { Result } from "@sdxc/result";
-import type { Middleware } from "remix/router";
 
+import * as s from "@remix-run/data-schema";
+import { createContextKey } from "@remix-run/fetch-router";
 import { failure, isFailure, success } from "@sdxc/result";
 import { validate } from "@sdxc/validate";
-import * as s from "remix/data-schema";
-import { createContextKey } from "remix/router";
 
 import type { SecurityEvents } from "../../security-events.js";
 

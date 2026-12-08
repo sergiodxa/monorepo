@@ -8,12 +8,12 @@
  */
 import type { Result } from "@sdxc/result";
 
+import * as s from "@remix-run/data-schema";
 import { Markdown } from "@sdxc/markdown";
 import { toHTML } from "@sdxc/markdown/html";
 import { toPlainText } from "@sdxc/markdown/plain";
 import { headings, tableOfContents } from "@sdxc/markdown/plugin/headings";
 import { failure, success } from "@sdxc/result";
-import * as s from "remix/data-schema";
 
 import type { EPUB } from "./epub.js";
 import type { EpubError } from "./errors.js";

@@ -1,3 +1,4 @@
+import type { Issue, Schema } from "@remix-run/data-schema";
 /**
  * Reads untrusted JSON into the `ActivityPub` vocabulary through `remix/data-schema`,
  * one schema per document kind, so every inbound activity, actor, object and collection
@@ -7,12 +8,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 import type { Result } from "@sdxc/result";
-import type { Issue, Schema } from "remix/data-schema";
 
+import { createSchema, fail, object, parseSafe } from "@remix-run/data-schema";
+import { lazy } from "@remix-run/data-schema/lazy";
 import { stringify } from "@sdxc/json-pointer";
 import { failure, success } from "@sdxc/result";
-import { createSchema, fail, object, parseSafe } from "remix/data-schema";
-import { lazy } from "remix/data-schema/lazy";
 
 import { ActivityPubParseError } from "../errors.js";
 

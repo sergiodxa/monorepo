@@ -6,10 +6,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import * as s from "@remix-run/data-schema";
+import { createRouter } from "@remix-run/fetch-router";
 import { failure } from "@sdxc/result";
 import { trace } from "@sdxc/trace-context/middleware";
-import * as s from "remix/data-schema";
-import { createRouter } from "remix/router";
 import { describe, expect, test } from "vitest";
 
 import * as memory from "./adapters/memory.js";

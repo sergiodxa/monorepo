@@ -8,8 +8,8 @@
  */
 import type { Result } from "@sdxc/result";
 
+import * as s from "@remix-run/data-schema";
 import { failure, isFailure, success } from "@sdxc/result";
-import * as s from "remix/data-schema";
 
 import type { PatchError } from "./lib/errors.js";
 import type { Issue } from "./lib/errors.js";

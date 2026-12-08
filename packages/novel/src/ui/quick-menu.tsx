@@ -7,9 +7,14 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { CSSMixinDescriptor, Handle, Props as TagProps, RemixNode } from "remix/component";
+import type {
+	CSSMixinDescriptor,
+	Handle,
+	Props as TagProps,
+	RemixNode,
+} from "@remix-run/component";
 
-import { css, on } from "remix/component";
+import { css, on } from "@remix-run/component";
 
 import { perform } from "./controls.js";
 import { NovelPlayer } from "./player.js";

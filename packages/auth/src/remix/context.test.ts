@@ -8,13 +8,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { createCookie } from "@remix-run/cookie";
+import { createRouter, RequestContext } from "@remix-run/fetch-router";
+import { Session } from "@remix-run/session";
+import { session } from "@remix-run/session-middleware";
+import { createMemorySessionStorage } from "@remix-run/session/memory-storage";
 import { catchResponse } from "@sdxc/catch-response-middleware";
 import { MemoryAdapter } from "@sdxc/rate-limit";
-import { createCookie } from "remix/cookie";
-import { session } from "remix/middleware/session";
-import { createRouter, RequestContext } from "remix/router";
-import { Session } from "remix/session";
-import { createMemorySessionStorage } from "remix/session-storage/memory";
 import { describe, expect, test } from "vitest";
 
 import { Issuer } from "../issuer.js";

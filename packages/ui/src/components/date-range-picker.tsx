@@ -8,11 +8,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps } from "remix/component";
+import type { Handle, Props as TagProps } from "@remix-run/component";
 
+import { attrs } from "@remix-run/component";
 import { mergeMix } from "@sdxc/u/general";
 import { flex, flexCol, gap, items } from "@sdxc/u/layout";
-import { attrs } from "remix/component";
 
 import { DatePicker } from "./date-picker.js";
 

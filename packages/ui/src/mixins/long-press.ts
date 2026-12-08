@@ -9,10 +9,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { ElementProps, MixinFactory } from "@remix-run/component";
 import type { AnchorPoint } from "@remix-run/ui/anchor";
-import type { ElementProps, MixinFactory } from "remix/component";
 
-import { createElement, createMixin, on } from "remix/component";
+import { createElement, createMixin, on } from "@remix-run/component";
 
 import { isNewPrimaryPress } from "../utils/is-new-primary-press.js";
 

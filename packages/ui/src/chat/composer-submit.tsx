@@ -7,14 +7,14 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle } from "remix/component";
+import type { EntryComponent, Handle } from "@remix-run/component";
 
+import { clientEntry } from "@remix-run/component";
 import { ArrowUpIcon, SquareIcon } from "@sdxc/icons";
 import { rounded } from "@sdxc/u/effects";
 import { raw } from "@sdxc/u/general";
 import { shrink } from "@sdxc/u/layout";
 import { bs, is, minBs, minIs, pb, pi } from "@sdxc/u/size";
-import { clientEntry } from "remix/component";
 
 import { Button } from "../components/button.js";
 

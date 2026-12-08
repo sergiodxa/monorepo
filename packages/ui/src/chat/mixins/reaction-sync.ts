@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { ElementProps, MixinFactory } from "remix/component";
+import type { ElementProps, MixinFactory } from "@remix-run/component";
 
-import { createElement, createMixin } from "remix/component";
+import { createElement, createMixin } from "@remix-run/component";
 
 /** DOM event type that asks a `ReactionBar` to add, or press, a reaction. */
 export const REACTION_ADD_EVENT = "ui:reaction-add" as const;

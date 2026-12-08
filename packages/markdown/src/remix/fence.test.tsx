@@ -9,7 +9,7 @@
 
 /* @jsxImportSource remix/component */
 
-import { renderToString } from "remix/component/server";
+import { renderToString } from "@remix-run/component/server";
 import { describe, expect, test } from "vitest";
 
 import { Fence } from "./fence.js";

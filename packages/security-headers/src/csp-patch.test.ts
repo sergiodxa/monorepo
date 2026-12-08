@@ -4,8 +4,8 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import { csp } from "remix/middleware/csp";
-import { createRouter } from "remix/router";
+import { csp } from "@remix-run/csp-middleware";
+import { createRouter } from "@remix-run/fetch-router";
 import { describe, expect, test } from "vitest";
 
 import { cspPatch, patchCsp } from "./csp-patch.js";

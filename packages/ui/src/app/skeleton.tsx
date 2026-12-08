@@ -7,8 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps } from "remix/component";
+import type { Handle, Props as TagProps } from "@remix-run/component";
 
+import { attrs } from "@remix-run/component";
 import { animationHost, keyframes } from "@sdxc/u/animation";
 import { bg } from "@sdxc/u/color";
 import { rounded } from "@sdxc/u/effects";
@@ -16,7 +17,6 @@ import { combine, mergeMix, raw } from "@sdxc/u/general";
 import { flex, flexCol, gap, grow, items, shrink } from "@sdxc/u/layout";
 import { media } from "@sdxc/u/responsive";
 import { bs, is } from "@sdxc/u/size";
-import { attrs } from "remix/component";
 
 import { StatCard } from "./stat-card.js";
 import { statDeltaPlacement } from "./styles/stat-delta.js";

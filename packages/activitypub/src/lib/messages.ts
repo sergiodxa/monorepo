@@ -6,10 +6,10 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { Schema } from "remix/data-schema";
+import type { Schema } from "@remix-run/data-schema";
 
-import * as s from "remix/data-schema";
-import { url } from "remix/data-schema/checks";
+import * as s from "@remix-run/data-schema";
+import { url } from "@remix-run/data-schema/checks";
 
 import type { FanOutInput } from "./delivery-fan-out.js";
 import type { DeliveryInput } from "./delivery-post.js";

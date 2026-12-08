@@ -8,10 +8,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps, RemixNode } from "@remix-run/component";
 
+import { Fragment } from "@remix-run/component";
 import { mergeMix } from "@sdxc/u/general";
-import { Fragment } from "remix/component";
 
 import type { AriaInvalid, FieldColor } from "../utils/resolve-field-wiring.js";
 

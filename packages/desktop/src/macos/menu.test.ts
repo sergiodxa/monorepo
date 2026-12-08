@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import * as s from "@remix-run/data-schema";
+import { createContextKey } from "@remix-run/fetch-router";
 import { failure, isFailure, isSuccess } from "@sdxc/result";
-import * as s from "remix/data-schema";
-import { createContextKey } from "remix/router";
 import { afterEach, describe, expect, expectTypeOf, test } from "vitest";
 
 import type { NativeStub } from "../test.js";

@@ -9,8 +9,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { attrs, createElement, createMixin, on, type ElementProps } from "@remix-run/component";
 import { anchor, type AnchorOptions, type AnchorPoint } from "@remix-run/ui/anchor";
-import { attrs, createElement, createMixin, on, type ElementProps } from "remix/component";
 
 /** Placement `contextMenu()` anchors the surface to when `options` doesn't specify one. */
 const DEFAULT_PLACEMENT = "bottom-start";

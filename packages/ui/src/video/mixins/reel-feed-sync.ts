@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { MixinFactory } from "remix/component";
+import type { MixinFactory } from "@remix-run/component";
 
-import { createMixin, prefetch } from "remix/component";
+import { createMixin, prefetch } from "@remix-run/component";
 
 /** Set on the feed once its island runs. */
 export const REEL_FEED_READY = "data-reel-feed-ready";

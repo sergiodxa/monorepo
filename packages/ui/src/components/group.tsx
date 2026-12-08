@@ -10,9 +10,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps } from "remix/component";
-import type { RemixNode } from "remix/component";
+import type { Handle, Props as TagProps } from "@remix-run/component";
+import type { RemixNode } from "@remix-run/component";
 
+import { attrs } from "@remix-run/component";
 import { bg, border, fg, outline, outlineColor } from "@sdxc/u/color";
 import { opacity, rounded } from "@sdxc/u/effects";
 import { cursor, mergeMix, raw } from "@sdxc/u/general";
@@ -21,7 +22,6 @@ import { bs, minIs, mis, pi } from "@sdxc/u/size";
 import { z } from "@sdxc/u/stacking";
 import { when } from "@sdxc/u/state";
 import { nowrap, text } from "@sdxc/u/typography";
-import { attrs } from "remix/component";
 
 /**
  * Default ARIA role applied through {@link attrs} unless a consumer

@@ -10,7 +10,7 @@
 import type { AnyJobContext, JobMiddleware } from "@sdxc/jobs";
 import type { Result } from "@sdxc/result";
 
-import { createContextKey } from "remix/router";
+import { createContextKey } from "@remix-run/fetch-router";
 
 import type { Access, AccessBinding } from "../access.js";
 import type { AuthzError } from "../decision.js";

@@ -7,12 +7,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "@remix-run/component";
 
+import { clientEntry } from "@remix-run/component";
 import { mergeMix, raw } from "@sdxc/u/general";
 import { motionReduce, motionSafe } from "@sdxc/u/responsive";
 import { when } from "@sdxc/u/state";
-import { clientEntry } from "remix/component";
 
 import { mapLink, mapLinks } from "./mixins/map-link.js";
 

@@ -8,9 +8,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { MixinFactory } from "remix/component";
+import type { MixinFactory } from "@remix-run/component";
 
-import { createMixin } from "remix/component";
+import { createMixin } from "@remix-run/component";
 
 /** Set on the scroller once its paging buttons run, which then hide its scrollbar. */
 export const READY_ATTRIBUTE = "data-video-shelf-ready";

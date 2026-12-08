@@ -12,8 +12,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps, RemixNode } from "@remix-run/component";
 
+import { attrs } from "@remix-run/component";
 import { GripVerticalIcon } from "@sdxc/icons";
 import { bg, borderEdge, fg, outline } from "@sdxc/u/color";
 import { opacity, rounded } from "@sdxc/u/effects";
@@ -34,7 +35,6 @@ import { at } from "@sdxc/u/responsive";
 import { bs, is, mbs, pb, pbs, pi } from "@sdxc/u/size";
 import { active, data, not, when } from "@sdxc/u/state";
 import { text, textTransform, tracking, weight } from "@sdxc/u/typography";
-import { attrs } from "remix/component";
 
 import { SentinelRow } from "../components/sentinel-row.js";
 import { hitArea } from "../styles/hit-area.js";

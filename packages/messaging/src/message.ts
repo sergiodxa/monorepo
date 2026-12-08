@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import * as s from "remix/data-schema";
-import * as coerce from "remix/data-schema/coerce";
-import { lazy } from "remix/data-schema/lazy";
+import * as s from "@remix-run/data-schema";
+import * as coerce from "@remix-run/data-schema/coerce";
+import { lazy } from "@remix-run/data-schema/lazy";
 
 /** How urgent a message is, which each platform shows as a color, a style or a priority. */
 export type Severity = "info" | "success" | "warning" | "critical";

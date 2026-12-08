@@ -1,3 +1,4 @@
+import { createRouter } from "@remix-run/fetch-router";
 /**
  * Tests for conformance checking: a conforming exchange passes, each kind of departure
  * is reported, and the recorder collects violations across a router's exchanges and
@@ -7,7 +8,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 import { isFailure } from "@sdxc/result";
-import { createRouter } from "remix/router";
 import { describe, expect, test } from "vitest";
 
 import type { Violation } from "./testing.js";

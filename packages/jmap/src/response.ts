@@ -9,8 +9,8 @@
 
 import type { Result } from "@sdxc/result";
 
+import * as s from "@remix-run/data-schema";
 import { failure, success } from "@sdxc/result";
-import * as s from "remix/data-schema";
 
 import type { Call } from "./batch.js";
 import type { MethodName, ResponseOf } from "./methods.js";

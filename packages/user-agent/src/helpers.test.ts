@@ -9,8 +9,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { asyncContext } from "remix/middleware/async-context";
-import { createRouter, RequestContext } from "remix/router";
+import { asyncContext } from "@remix-run/async-context-middleware";
+import { createRouter, RequestContext } from "@remix-run/fetch-router";
 import { describe, expect, test } from "vitest";
 
 import type { UserAgent } from "./types.js";

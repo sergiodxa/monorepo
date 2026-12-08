@@ -8,13 +8,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Middleware, RequestContext } from "@remix-run/fetch-router";
 import type { Result } from "@sdxc/result";
-import type { Middleware, RequestContext } from "remix/router";
 
+import { Session } from "@remix-run/session";
 import { parseTargetedPolicy } from "@sdxc/http/cache";
 import { currentLog } from "@sdxc/logger";
 import { isFailure } from "@sdxc/result";
-import { Session } from "remix/session";
 
 import type { PurgeError } from "./purge-error.js";
 import type { CacheInterface, CachePolicy, CacheTag, PurgeIssue } from "./types.js";
@@ -38,7 +38,7 @@ import { UnsafeCachePolicyError } from "./unsafe-cache-policy-error.js";
  * Declared as an imported module so the augmentation applies in every
  * project that imports the middleware.
  */
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/** Declares how this response caches, and purges cached entries by tag. */
 		cache: CacheDeclaration;

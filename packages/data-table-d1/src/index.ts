@@ -16,9 +16,9 @@ import type {
 	TableRef,
 	TransactionOptions,
 	TransactionToken,
-} from "remix/data-table";
+} from "@remix-run/data-table";
 
-import { getTableName, getTablePrimaryKey } from "remix/data-table";
+import { getTableName, getTablePrimaryKey } from "@remix-run/data-table";
 
 /**
  * What one executed statement cost, as reported by D1 itself. Surfacing it is free:

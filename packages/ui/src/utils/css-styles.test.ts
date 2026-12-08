@@ -8,9 +8,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { CSSMixinDescriptor } from "remix/component";
+import type { CSSMixinDescriptor } from "@remix-run/component";
 
-import { css } from "remix/component";
+import { css } from "@remix-run/component";
 import { describe, expect, test } from "vitest";
 
 import type { CSSStyles } from "./css-styles.js";

@@ -131,7 +131,7 @@ sdxc pkg openapi check https://api.example.com/api/v1/openapi.json --json
 sdxc pkg openapi check - < openapi.yaml
 ```
 
-`sdxc pkg openapi` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it and `remix` for npx: `npx -p @sdxc/openapi -p @sdxc/cli -p remix sdxc-openapi --help`.
+`sdxc pkg openapi` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it and `@remix-run/data-schema`, `@remix-run/fetch-router`, `@remix-run/headers` and `@remix-run/route-pattern` for npx: `npx -p @sdxc/openapi -p @sdxc/cli -p @remix-run/data-schema -p @remix-run/fetch-router -p @remix-run/headers -p @remix-run/route-pattern sdxc-openapi --help`.
 
 `sdxc pkg openapi --help` lists every flag.
 

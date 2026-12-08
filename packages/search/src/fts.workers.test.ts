@@ -7,11 +7,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { column as c, Database, rawSql, sql, table } from "@remix-run/data-table";
 import { createD1DatabaseAdapter } from "@sdxc/data-table-d1";
 import { Pagination } from "@sdxc/pagination";
 import { unwrap } from "@sdxc/result";
 import { env, reset } from "cloudflare:test";
-import { column as c, Database, rawSql, sql, table } from "remix/data-table";
 import { beforeEach, describe, expect, test } from "vitest";
 
 import { ARTICLES_SCHEMA } from "../test/schema.js";

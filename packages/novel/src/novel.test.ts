@@ -9,9 +9,9 @@
 
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 
+import * as s from "@remix-run/data-schema";
 import { createRandom } from "@sdxc/random";
 import { failure, isFailure, isSuccess, success, unwrap } from "@sdxc/result";
-import * as s from "remix/data-schema";
 import { describe, expect, expectTypeOf, test } from "vitest";
 
 import { check, createTestPlay, explore } from "./test.js";

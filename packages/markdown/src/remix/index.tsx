@@ -9,9 +9,9 @@
 
 /* @jsxImportSource remix/component */
 
-import type { Handle, RemixNode } from "remix/component";
+import type { Handle, RemixNode } from "@remix-run/component";
 
-import { attrs, createElement, css } from "remix/component";
+import { attrs, createElement, css } from "@remix-run/component";
 
 import type { Markdown } from "../index.js";
 

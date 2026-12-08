@@ -2,6 +2,7 @@
 	"extends": "../../tsconfig.json",
 	"include": ["src/**/*"],
 	"compilerOptions": {
-		"types": ["bun"]
+		"types": ["bun"],
+		"jsxImportSource": "@remix-run/component"
 	}
 }

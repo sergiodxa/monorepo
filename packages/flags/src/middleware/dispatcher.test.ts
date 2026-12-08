@@ -9,8 +9,8 @@
 
 import type { AnyJobContext } from "@sdxc/jobs";
 
+import { createContextKey } from "@remix-run/fetch-router";
 import { createJobContext, job, jobs } from "@sdxc/jobs";
-import { createContextKey } from "remix/router";
 import { describe, expect, test, vi } from "vitest";
 
 import type { Client } from "../core/client.js";

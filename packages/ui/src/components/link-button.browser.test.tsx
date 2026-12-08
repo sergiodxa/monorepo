@@ -7,10 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { RemixNode } from "remix/component";
+import type { RemixNode } from "@remix-run/component";
 
+import { render } from "@remix-run/component/test";
 import { bg } from "@sdxc/u/color";
-import { render } from "remix/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 import { userEvent } from "vitest/browser";
 

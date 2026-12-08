@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Handle, Props as TagProps } from "@remix-run/component";
 import type { Hunk } from "@sdxc/diff";
-import type { Handle, Props as TagProps } from "remix/component";
 
 import { ChevronDownIcon } from "@sdxc/icons";
 import { bg, border, fg, outline } from "@sdxc/u/color";

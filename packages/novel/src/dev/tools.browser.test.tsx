@@ -7,14 +7,14 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { RemixNode } from "remix/component";
-import type { RenderResult } from "remix/component/test";
+import type { RemixNode } from "@remix-run/component";
+import type { RenderResult } from "@remix-run/component/test";
 
+import { render } from "@remix-run/component/test";
+import * as s from "@remix-run/data-schema";
 import { createI18n } from "@sdxc/i18n";
 import { IntlProvider } from "@sdxc/i18n/ui";
 import { unwrap } from "@sdxc/result";
-import { render } from "remix/component/test";
-import * as s from "remix/data-schema";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 

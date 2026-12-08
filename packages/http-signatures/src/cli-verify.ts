@@ -11,10 +11,10 @@
 import type { ExitError } from "@sdxc/cli";
 import type { Result } from "@sdxc/result";
 
+import * as s from "@remix-run/data-schema";
 import { createCommand, EXIT_CODES, exit, success, usage } from "@sdxc/cli";
 import { parse as parseDuration } from "@sdxc/duration";
 import { failure, isFailure } from "@sdxc/result";
-import * as s from "remix/data-schema";
 
 import type { HttpSignatureError } from "./errors.js";
 import type { Algorithm, KeyLookup } from "./types.js";

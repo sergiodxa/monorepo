@@ -1,3 +1,4 @@
+import * as s from "@remix-run/data-schema";
 /**
  * Tests for `fieldName`: the names it writes, and that `parse` reads each name back into the
  * path it came from.
@@ -6,7 +7,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 import { isFailure } from "@sdxc/result";
-import * as s from "remix/data-schema";
 import { describe, expect, test } from "vitest";
 
 import { fieldName, parse } from "./index.js";

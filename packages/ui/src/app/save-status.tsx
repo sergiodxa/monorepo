@@ -7,13 +7,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent } from "remix/component";
+import type { EntryComponent } from "@remix-run/component";
 
+import { clientEntry } from "@remix-run/component";
 import { fg } from "@sdxc/u/color";
 import { hidden, hstack } from "@sdxc/u/layout";
 import { when } from "@sdxc/u/state";
 import { nowrap, tabularNums, text } from "@sdxc/u/typography";
-import { clientEntry } from "remix/component";
 
 import { Button } from "../components/button.js";
 

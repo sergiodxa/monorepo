@@ -7,13 +7,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle, MixinFactory, Props as TagProps } from "remix/component";
+import type { EntryComponent, Handle, MixinFactory, Props as TagProps } from "@remix-run/component";
 
+import { clientEntry, createMixin } from "@remix-run/component";
 import { ChevronDownIcon, XIcon } from "@sdxc/icons";
 import { mergeMix, raw } from "@sdxc/u/general";
 import { motionReduce } from "@sdxc/u/responsive";
 import { when } from "@sdxc/u/state";
-import { clientEntry, createMixin } from "remix/component";
 
 /** Marks a control that only matters without script, such as an Apply button. */
 const NO_SCRIPT_ATTRIBUTE = "data-auto-submit-hide";

@@ -7,11 +7,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps } from "remix/component";
+import type { Handle, Props as TagProps } from "@remix-run/component";
 
+import { css, on } from "@remix-run/component";
 import { intl } from "@sdxc/i18n/ui";
 import { XIcon } from "@sdxc/icons";
-import { css, on } from "remix/component";
 
 import type { Novel } from "../novel.js";
 

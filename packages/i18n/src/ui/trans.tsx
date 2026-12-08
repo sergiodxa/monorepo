@@ -7,10 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Handle, RemixElement, RemixNode } from "@remix-run/component";
 import type { MessageMarkupPart, MessagePart } from "@sdxc/messageformat";
-import type { Handle, RemixElement, RemixNode } from "remix/component";
 
-import { createElement } from "remix/component";
+import { createElement } from "@remix-run/component";
 
 import type { AppMessages, I18n, MessageKey, MessageValues } from "../lib/i18n.js";
 

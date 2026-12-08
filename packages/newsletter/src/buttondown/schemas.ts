@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import * as s from "remix/data-schema";
-import * as coerce from "remix/data-schema/coerce";
+import * as s from "@remix-run/data-schema";
+import * as coerce from "@remix-run/data-schema/coerce";
 
 /**
  * A subscriber as Buttondown answers it. `type` is read as any string, so a

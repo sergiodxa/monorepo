@@ -10,7 +10,7 @@
 export type { ToJSONSchemaOptions } from "./convert.js";
 export type { ObjectInput, ObjectOptions, ObjectOutput } from "./schema.js";
 export type { Annotations, Check, DescribedSchema, JSONSchema, Schema } from "./types.js";
-export type { InferInput, InferOutput } from "remix/data-schema";
+export type { InferInput, InferOutput } from "@remix-run/data-schema";
 
 export { toJSONSchema, withJSONSchema } from "./convert.js";
 export { JSONSchemaConversionError } from "./error.js";
@@ -34,4 +34,4 @@ export {
 	union,
 	variant,
 } from "./schema.js";
-export { parse, parseSafe, ValidationError } from "remix/data-schema";
+export { parse, parseSafe, ValidationError } from "@remix-run/data-schema";

@@ -64,7 +64,7 @@ if (isFailure(patch)) return new Response(patch.error.message, { status: 400 });
 sdxc pkg json-patch --help
 ```
 
-`sdxc pkg json-patch` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it and `remix` for npx: `npx -p @sdxc/json-patch -p @sdxc/cli -p remix sdxc-json-patch --help`.
+`sdxc pkg json-patch` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it for npx: `npx -p @sdxc/json-patch -p @sdxc/cli sdxc-json-patch --help`.
 
 `apply` prints the patched document and exits 1 naming the operation whose path or `test`
 failed, `diff` prints the patch between two documents, and `validate` exits 1 when a file is not

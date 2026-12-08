@@ -9,11 +9,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Session, SessionStorage } from "@remix-run/session";
 import type { DurationInput } from "@sdxc/duration";
-import type { Session, SessionStorage } from "remix/session";
 
+import { createSession } from "@remix-run/session";
 import { toSeconds } from "@sdxc/duration";
-import { createSession } from "remix/session";
 
 import type { KVStore } from "./kv-store.js";
 

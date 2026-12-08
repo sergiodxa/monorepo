@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { Session } from "remix/session";
+import { Session } from "@remix-run/session";
 
 import type { AuthSession } from "../auth-session.js";
 import type { RelyingParty } from "../relying-party.js";

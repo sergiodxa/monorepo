@@ -7,11 +7,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import * as s from "@remix-run/data-schema";
 import { argument, command, commands, createCLI, success } from "@sdxc/cli";
 import { invoke } from "@sdxc/cli/test";
 import { parseEmailAddress } from "@sdxc/email-address";
 import { isFailure, unwrap } from "@sdxc/result";
-import * as s from "remix/data-schema";
 import { describe, expect, test } from "vitest";
 
 import type { NewsletterCommandOptions } from "./cli.js";

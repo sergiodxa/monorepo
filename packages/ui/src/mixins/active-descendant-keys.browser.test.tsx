@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { RenderResult } from "remix/component/test";
+import type { RenderResult } from "@remix-run/component/test";
 
-import { render } from "remix/component/test";
+import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import type { ActiveDescendantKeys } from "./active-descendant-keys.js";
@@ -17,8 +17,8 @@ import type { ActiveDescendantKeys } from "./active-descendant-keys.js";
 /** Stands in for the runtime's frame prefetch, which needs an interceptable Navigation API. */
 const PREFETCH = vi.fn();
 
-vi.doMock("remix/component", async (importOriginal) => ({
-	...(await importOriginal<typeof import("remix/component")>()),
+vi.doMock("@remix-run/component", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@remix-run/component")>()),
 	prefetch: PREFETCH,
 }));
 

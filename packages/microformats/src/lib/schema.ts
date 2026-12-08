@@ -6,12 +6,12 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { Schema } from "remix/data-schema";
+import type { Schema } from "@remix-run/data-schema";
 
+import { array, object, optional, record, string, union } from "@remix-run/data-schema";
+import { lazy } from "@remix-run/data-schema/lazy";
 import { parseDocument } from "@sdxc/html/document";
 import { isFailure } from "@sdxc/result";
-import { array, object, optional, record, string, union } from "remix/data-schema";
-import { lazy } from "remix/data-schema/lazy";
 
 import type { MF2 } from "../index.js";
 

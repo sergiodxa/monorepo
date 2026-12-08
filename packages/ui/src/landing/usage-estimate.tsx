@@ -7,12 +7,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle, Props as TagProps } from "remix/component";
+import type { EntryComponent, Handle, Props as TagProps } from "@remix-run/component";
 
+import { clientEntry, Frame } from "@remix-run/component";
 import { mergeMix, raw } from "@sdxc/u/general";
 import { container, hidden } from "@sdxc/u/layout";
 import { at } from "@sdxc/u/responsive";
-import { clientEntry, Frame } from "remix/component";
 
 import { Button } from "../components/button.js";
 import { landingCtaChrome, landingSurface } from "../styles/landing.js";

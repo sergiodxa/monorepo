@@ -7,8 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps, RemixNode } from "@remix-run/component";
 
+import { attrs } from "@remix-run/component";
 import { visuallyHidden } from "@sdxc/u/a11y";
 import { rounded } from "@sdxc/u/effects";
 import { mergeMix, raw } from "@sdxc/u/general";
@@ -16,7 +17,6 @@ import { hstack, inlineFlex } from "@sdxc/u/layout";
 import { motionReduce } from "@sdxc/u/responsive";
 import { when } from "@sdxc/u/state";
 import { tabularNums } from "@sdxc/u/typography";
-import { attrs } from "remix/component";
 
 /** Prop types for {@link ReactionBar} and its compound parts. */
 export namespace ReactionBar {

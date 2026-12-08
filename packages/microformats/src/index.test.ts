@@ -1,3 +1,4 @@
+import { parseSafe } from "@remix-run/data-schema";
 /**
  * Exercises the parse-and-serialize surface beyond the official suite: the failure a
  * source with no markup produces, reading a tree built elsewhere, the JSON round trip
@@ -8,7 +9,6 @@
  */
 import { parseDocument } from "@sdxc/html/document";
 import { isFailure, unwrap } from "@sdxc/result";
-import { parseSafe } from "remix/data-schema";
 import { describe, expect, test } from "vitest";
 
 import type { MF2 } from "./index.js";

@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import * as s from "@remix-run/data-schema";
 import { createCommand, EXIT_CODES, exit, success, usage } from "@sdxc/cli";
 import { isFailure } from "@sdxc/result";
-import * as s from "remix/data-schema";
 
 import { JWT_COMMANDS } from "./cli-contract.js";
 import { messageOf, parseJSON, readKeyPair, readSource } from "./cli-input.js";

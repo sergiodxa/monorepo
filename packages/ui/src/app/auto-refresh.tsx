@@ -7,8 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle, Props as TagProps } from "remix/component";
+import type { EntryComponent, Handle, Props as TagProps } from "@remix-run/component";
 
+import { clientEntry } from "@remix-run/component";
 import { ChevronDownIcon, RefreshCwIcon } from "@sdxc/icons";
 import { bg, fg, outline } from "@sdxc/u/color";
 import { rounded, shadow } from "@sdxc/u/effects";
@@ -17,7 +18,6 @@ import { flex, flexWrap, gap, inlineFlex, items, shrink } from "@sdxc/u/layout";
 import { bs, minIs, pi } from "@sdxc/u/size";
 import { focusVisible, hover, when } from "@sdxc/u/state";
 import { nowrap, tabularNums, text, textDecoration, weight } from "@sdxc/u/typography";
-import { clientEntry } from "remix/component";
 
 import { Button } from "../components/button.js";
 import { Menu } from "../components/menu.js";

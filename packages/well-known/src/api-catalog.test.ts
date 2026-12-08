@@ -1,3 +1,4 @@
+import { createRouter } from "@remix-run/fetch-router";
 /**
  * Tests for the RFC 9727 API catalog. The RFC's examples are the fixtures: Appendix A.1's
  * RFC 8631 relations, A.2's bookmarks, A.4's nested catalogs, and §5.1's mixed catalog as
@@ -7,7 +8,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 import { isFailure } from "@sdxc/result";
-import { createRouter } from "remix/router";
 import { describe, expect, test } from "vitest";
 
 import type { ApiCatalog } from "./api-catalog.js";

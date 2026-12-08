@@ -10,9 +10,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { ElementProps, MixinFactory } from "remix/component";
+import type { ElementProps, MixinFactory } from "@remix-run/component";
 
-import { createElement, createMixin } from "remix/component";
+import { createElement, createMixin } from "@remix-run/component";
 
 import type { LineRange } from "../utils/line-range.js";
 

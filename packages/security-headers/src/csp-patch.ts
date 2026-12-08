@@ -1,3 +1,4 @@
+import type { Middleware } from "@remix-run/fetch-router";
 /**
  * Patches Content-Security-Policy headers Remix's `csp()` already wrote, so a handler can still
  * widen `frame-src` for front-channel logout or admit an import-map hash after the policy was
@@ -7,11 +8,10 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { ContentSecurityPolicyInit } from "remix/headers/content-security-policy";
-import type { Middleware } from "remix/router";
+import type { ContentSecurityPolicyInit } from "@remix-run/headers/content-security-policy";
 
+import { createContextKey } from "@remix-run/fetch-router";
 import { isSuccess } from "@sdxc/result";
-import { createContextKey } from "remix/router";
 
 import type { CSP } from "./lib/types.js";
 

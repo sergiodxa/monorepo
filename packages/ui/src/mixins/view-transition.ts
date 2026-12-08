@@ -9,9 +9,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { FrameHandle, MixinFactory } from "remix/component";
+import type { FrameHandle, MixinFactory } from "@remix-run/component";
 
-import { createElement, createMixin } from "remix/component";
+import { createElement, createMixin } from "@remix-run/component";
 
 import { prefersReducedMotion } from "../utils/prefers-reduced-motion.js";
 

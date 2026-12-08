@@ -80,7 +80,7 @@ the filter above.
 sdxc pkg ip classify 192.168.1.10
 ```
 
-`sdxc pkg ip` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it and `remix` for npx: `npx -p @sdxc/ip -p @sdxc/cli -p remix sdxc-ip --help`.
+`sdxc pkg ip` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it for npx: `npx -p @sdxc/ip -p @sdxc/cli sdxc-ip --help`.
 
 `classify` prints the address's version, canonical form, classification, whether it is public, and the IPv4 an IPv4-mapped, NAT64 or 6to4 address carries. With no address, or `-`, it reads stdin; `--json` prints the same as an object.
 

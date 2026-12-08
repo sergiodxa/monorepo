@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { ElementProps, MixinDescriptor } from "remix/component";
+import type { ElementProps, MixinDescriptor } from "@remix-run/component";
 
-import { ref } from "remix/component";
+import { ref } from "@remix-run/component";
 
 /** Custom property the peek stack clamps every folded toast's height to. */
 const FRONT_SIZE_PROPERTY = "--ui-toast-front-size";

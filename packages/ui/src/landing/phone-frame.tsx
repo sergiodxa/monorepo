@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Handle, Props as TagProps, RemixNode } from "@remix-run/component";
 import type { UtilityMixin } from "@sdxc/u";
-import type { Handle, Props as TagProps, RemixNode } from "remix/component";
 
 import { raw, mergeMix } from "@sdxc/u/general";
 import { is, p } from "@sdxc/u/size";

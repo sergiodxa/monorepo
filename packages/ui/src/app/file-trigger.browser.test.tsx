@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { on } from "@remix-run/component";
+import { render } from "@remix-run/component/test";
 import { raw } from "@sdxc/u/general";
-import { on } from "remix/component";
-import { render } from "remix/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 
 import { FileTrigger } from "./file-trigger.js";

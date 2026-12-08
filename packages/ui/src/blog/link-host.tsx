@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps, RemixNode } from "@remix-run/component";
 
 import { ArrowUpRightIcon } from "@sdxc/icons";
 import { border, fg, outline } from "@sdxc/u/color";

@@ -1,3 +1,4 @@
+import { renderToString } from "@remix-run/component/server";
 /**
  * Checks the figures plugin: which paragraphs become figures, where the caption comes
  * from, the unwrap option, and that both renderers draw the figure it produces.
@@ -6,7 +7,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 import { unwrap } from "@sdxc/result";
-import { renderToString } from "remix/component/server";
 import { describe, expect, test } from "vitest";
 
 import { toHTML } from "../html/index.js";

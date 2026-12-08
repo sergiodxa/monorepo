@@ -13,7 +13,7 @@ import type { Models } from "~/app/models";
 
 import registry from "~/app/models";
 
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/** The control plane's models, bound to `ctx.db` by the `models()` middleware. */
 		models: Models;

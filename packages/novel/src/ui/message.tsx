@@ -7,10 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, RemixElement } from "remix/component";
+import type { Handle, RemixElement } from "@remix-run/component";
 
+import { css } from "@remix-run/component";
 import { Trans } from "@sdxc/i18n/ui";
-import { css } from "remix/component";
 
 export namespace Message {
 	/** Props {@link Message} accepts. */

@@ -10,8 +10,8 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { column, table } from "@remix-run/data-table";
 import { isFailure, unwrap } from "@sdxc/result";
-import { column, table } from "remix/data-table";
 import { describe, expect, test } from "vitest";
 
 import { createTableStatement } from "../make/schema.js";

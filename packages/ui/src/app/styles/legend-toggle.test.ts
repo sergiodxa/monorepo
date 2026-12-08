@@ -1,4 +1,4 @@
-import type { CSSMixinDescriptor } from "remix/component";
+import type { CSSMixinDescriptor } from "@remix-run/component";
 
 /**
  * Covers `legendToggle()` as pure `css()` output: the exact rule block a

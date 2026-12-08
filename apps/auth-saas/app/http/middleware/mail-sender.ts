@@ -13,7 +13,7 @@ import { createContextKey } from "remix/router";
 
 export const PlatformSenderContext = createContextKey<Address>();
 
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/** The platform's own configured sender address, before any per-tenant override. */
 		platformSender: Address;

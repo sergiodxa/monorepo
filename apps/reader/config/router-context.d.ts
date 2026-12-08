@@ -17,7 +17,7 @@ import type { Presentation } from "~/app/initializers/cookies";
  * through a transform rather than through the route handler's own typing, so this
  * augmentation is what surfaces them to a controller.
  */
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/** Renders a `remix/component` node into an HTML `Response`. */
 		render: Renderer<RemixNode>;

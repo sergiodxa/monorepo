@@ -32,6 +32,12 @@ export const UI_REGISTRY_DIR = "registry/ui";
 /** The components' package directory, relative to the repo root. */
 export const UI_PACKAGE_DIR = "packages/ui";
 
+/** The kit's `remix`, the release an app the kit scaffolds pins, relative to the repo root. */
+export const KIT_REMIX_DIR = "packages/kit/node_modules/remix";
+
+/** A re-export's target in one of `remix`'s entry files. */
+const REEXPORT = /from ['"]([^'"]+)['"]/;
+
 /** Helper folders a component imports from; each is published as `@sdxc/ui/<folder>`. */
 const HELPER_FOLDERS: ReadonlySet<string> = new Set([
 	"animations",
@@ -72,6 +78,29 @@ export interface ComponentSource {
 	name: string;
 	source: UIRegistryFile;
 	test: UIRegistryFile | null;
+}
+
+/**
+ * Each scoped `@remix-run/*` specifier `remix` re-exports, mapped to the `remix/<path>` an app
+ * imports it by: `@sdxc/ui` imports the scoped packages and a copy lives in an app, which keeps
+ * one `remix` pin. Read from the entry files of the `remix` at `remixDir`.
+ */
+export async function readRemixSpecifiers(
+	remixDir: string,
+): Promise<Result<Map<string, string>, Error>> {
+	return wrap(async () => {
+		let manifest = JSON.parse(await readFile(join(remixDir, "package.json"), "utf8")) as {
+			exports: Record<string, string | { default?: string; types?: string }>;
+		};
+		let specifiers = new Map<string, string>();
+		for (let [key, entry] of Object.entries(manifest.exports)) {
+			let file = typeof entry === "string" ? entry : (entry.default ?? entry.types);
+			if (file === undefined) continue;
+			let target = REEXPORT.exec(await readFile(join(remixDir, file), "utf8"))?.[1];
+			if (target?.startsWith("@remix-run/")) specifiers.set(target, `remix${key.slice(1)}`);
+		}
+		return specifiers;
+	});
 }
 
 /**
@@ -132,7 +161,8 @@ export async function readBarrels(packageDir: string): Promise<Result<Set<string
 
 /**
  * The registry entry for `component`: its source and test with a sibling component pointed at
- * `@sdxc/ui/<name>` and a helper at its folder's `@sdxc/ui/<folder>`, package imports kept. A
+ * `@sdxc/ui/<name>`, a helper at its folder's `@sdxc/ui/<folder>` and a scoped Remix import at
+ * its `remix/<path>`, other package imports kept. A
  * relative import that neither covers is a failure naming the file and specifier.
  *
  * @param barrels - What {@link readBarrels} found, to prove each helper is importable.
@@ -140,7 +170,12 @@ export async function readBarrels(packageDir: string): Promise<Result<Set<string
  */
 export function registryEntry(
 	component: ComponentSource,
-	options: { barrels: Set<string>; components: Set<string>; changedIn: string },
+	options: {
+		barrels: Set<string>;
+		components: Set<string>;
+		remix: Map<string, string>;
+		changedIn: string;
+	},
 ): Result<UIRegistryEntry, Error> {
 	let dependencies = new Set<string>();
 	let source = rewriteFile(component.source, options, dependencies);
@@ -301,6 +336,8 @@ export async function buildUIRegistry(
 	if (isFailure(components)) return components;
 	let barrels = await readBarrels(packageDir);
 	if (isFailure(barrels)) return barrels;
+	let remix = await readRemixSpecifiers(join(root, KIT_REMIX_DIR));
+	if (isFailure(remix)) return remix;
 	let groups = components.data.map((component) =>
 		[component.source, component.test]
 			.filter((file) => file !== null)
@@ -314,6 +351,7 @@ export async function buildUIRegistry(
 		let entry = registryEntry(component, {
 			barrels: barrels.data,
 			components: names,
+			remix: remix.data,
 			changedIn: changed.data[index] ?? version,
 		});
 		if (isFailure(entry)) return entry;
@@ -341,7 +379,7 @@ export async function writeUIRegistry(
 /** One file with its relative imports pointed at `@sdxc/ui/*`, collecting the sibling components it reaches. */
 function rewriteFile(
 	file: UIRegistryFile,
-	options: { barrels: Set<string>; components: Set<string> },
+	options: { barrels: Set<string>; components: Set<string>; remix: Map<string, string> },
 	dependencies: Set<string>,
 ): Result<UIRegistryFile, Error> {
 	let unmapped: string[] = [];
@@ -368,8 +406,10 @@ function rewriteFile(
  */
 function publishedSpecifier(
 	specifier: string,
-	options: { barrels: Set<string>; components: Set<string> },
+	options: { barrels: Set<string>; components: Set<string>; remix: Map<string, string> },
 ): { specifier: string; component: string | null } | null | undefined {
+	let remix = options.remix.get(specifier);
+	if (remix !== undefined) return { specifier: remix, component: null };
 	if (!specifier.startsWith(".")) return null;
 	let sibling = /^\.\/([a-z0-9-]+)\.js$/.exec(specifier)?.[1];
 	if (sibling !== undefined && options.components.has(sibling)) {

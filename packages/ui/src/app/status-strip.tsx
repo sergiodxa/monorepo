@@ -8,15 +8,15 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle, Props as TagProps } from "remix/component";
+import type { EntryComponent, Handle, Props as TagProps } from "@remix-run/component";
 
+import { clientEntry } from "@remix-run/component";
 import { fg } from "@sdxc/u/color";
 import { mergeMix, raw } from "@sdxc/u/general";
 import { container, flex, hstack, relative, vstack } from "@sdxc/u/layout";
 import { bs, minIs } from "@sdxc/u/size";
 import { spacing } from "@sdxc/u/tokens";
 import { nowrap, tabularNums, text, weight } from "@sdxc/u/typography";
-import { clientEntry } from "remix/component";
 
 import { statusStripKeys } from "./mixins/status-strip-keys.js";
 

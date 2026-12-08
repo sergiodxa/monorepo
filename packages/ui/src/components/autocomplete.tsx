@@ -7,8 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "@remix-run/component";
 
+import { clientEntry } from "@remix-run/component";
 import { bg, fg } from "@sdxc/u/color";
 import { rounded } from "@sdxc/u/effects";
 import { cursor, mergeMix, raw } from "@sdxc/u/general";
@@ -16,7 +17,6 @@ import { hstack } from "@sdxc/u/layout";
 import { pb, pi } from "@sdxc/u/size";
 import { hover, when } from "@sdxc/u/state";
 import { text, truncate } from "@sdxc/u/typography";
-import { clientEntry } from "remix/component";
 
 import { autocomplete } from "../mixins/autocomplete.js";
 import { floatingSurface, surfaceInset } from "../styles/floating-surface.js";

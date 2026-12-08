@@ -9,8 +9,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps } from "remix/component";
+import type { Handle, Props as TagProps } from "@remix-run/component";
 
+import { attrs } from "@remix-run/component";
 import { bg, border, outline } from "@sdxc/u/color";
 import { rounded } from "@sdxc/u/effects";
 import { raw, mergeMix } from "@sdxc/u/general";
@@ -19,7 +20,6 @@ import { overflow } from "@sdxc/u/overflow";
 import { media } from "@sdxc/u/responsive";
 import { bs, is } from "@sdxc/u/size";
 import { data, hover, when } from "@sdxc/u/state";
-import { attrs } from "remix/component";
 
 import { panelChrome } from "../styles/panel-chrome.js";
 

@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps, RemixNode } from "@remix-run/component";
 
 import { EllipsisIcon, FolderIcon, FolderOpenIcon } from "@sdxc/icons";
 import { bg, border, borderEdge, fg } from "@sdxc/u/color";

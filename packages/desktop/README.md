@@ -7,10 +7,10 @@ A hidden web view runs your server bundle and visible ones show its pages. The w
 ## Installation
 
 ```sh
-npm add @sdxc/desktop remix
+npm add @sdxc/desktop @remix-run/data-schema @remix-run/data-table @remix-run/fetch-router
 ```
 
-[`remix`](https://www.npmjs.com/package/remix) is a peer dependency, and `@sdxc/cli` an optional one the `sdxc-desktop` command line runs on: `sdxc pkg desktop` from [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) installs it, and npx names it: `npx -p @sdxc/desktop -p @sdxc/cli -p remix sdxc-desktop --help`. Building an app needs macOS 14 or later with the Xcode command line tools (`xcode-select --install`), and [Bun](https://bun.sh) on `PATH`; App Intents also need the full Xcode.
+[`@remix-run/fetch-router`](https://www.npmjs.com/package/@remix-run/fetch-router), [`@remix-run/data-table`](https://www.npmjs.com/package/@remix-run/data-table) and [`@remix-run/data-schema`](https://www.npmjs.com/package/@remix-run/data-schema) are peer dependencies, and `@sdxc/cli` an optional one the `sdxc-desktop` command line runs on: `sdxc pkg desktop` from [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) installs it, and npx names it: `npx -p @sdxc/desktop -p @sdxc/cli -p @remix-run/data-schema -p @remix-run/data-table -p @remix-run/fetch-router sdxc-desktop --help`. Building an app needs macOS 14 or later with the Xcode command line tools (`xcode-select --install`), and [Bun](https://bun.sh) on `PATH`; App Intents also need the full Xcode.
 
 | Entry point        | Exports                                                                          |
 | ------------------ | -------------------------------------------------------------------------------- |

@@ -9,7 +9,7 @@
 
 import type { IP } from "@sdxc/ip";
 
-import { createRouter, RequestContext } from "remix/router";
+import { createRouter, RequestContext } from "@remix-run/fetch-router";
 import { describe, expect, test } from "vitest";
 
 import getClientIP, { ClientIP } from "./middleware.js";

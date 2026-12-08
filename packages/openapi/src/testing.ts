@@ -1,3 +1,5 @@
+import type { Middleware } from "@remix-run/fetch-router";
+import type { Matcher } from "@remix-run/route-pattern/match";
 /**
  * Conformance checking for tests: an exchange is held against the operations a document
  * declares, so a response the document does not describe is a violation, and a declared
@@ -9,12 +11,10 @@
 import type { CatalogEntry } from "@sdxc/problem";
 import type { Result } from "@sdxc/result";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
-import type { Matcher } from "remix/route-pattern/match";
-import type { Middleware } from "remix/router";
 
+import { createMatcher } from "@remix-run/route-pattern/match";
 import { PROBLEM_MEDIA_TYPE, toPointer } from "@sdxc/problem";
 import { failure, success } from "@sdxc/result";
-import { createMatcher } from "remix/route-pattern/match";
 
 import type { DocumentBuilder } from "./document.js";
 import type { Operation, ResponseSpec } from "./operation.js";

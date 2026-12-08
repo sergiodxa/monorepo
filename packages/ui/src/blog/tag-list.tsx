@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagPropsOf, RemixNode } from "remix/component";
+import type { Handle, Props as TagPropsOf, RemixNode } from "@remix-run/component";
 
 import { outline } from "@sdxc/u/color";
 import { listStyle, mergeMix, raw } from "@sdxc/u/general";

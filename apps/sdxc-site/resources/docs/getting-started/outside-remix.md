@@ -24,13 +24,15 @@ npm add @sdxc/jwt @sdxc/response @sdxc/result
 
 ## Tell whether a package needs Remix
 
-A package built for Remix apps lists `remix` as a peer dependency. The install line on its
-[API page](/pkg) names every required peer, so it reads `npm add @sdxc/markdown remix` for a
-package that needs Remix and `npm add @sdxc/jwt` for one that runs anywhere;
-`npm view <package> peerDependencies` prints the same from the published manifest.
+A package built for Remix apps lists the `@remix-run/*` packages it uses as peer dependencies.
+The install line on its [API page](/pkg) names every required peer, so it reads
+`npm add @sdxc/markdown @remix-run/component @remix-run/data-schema` for a package that needs
+Remix and `npm add @sdxc/jwt` for one that runs anywhere; `npm view <package> peerDependencies`
+prints the same from the published manifest. A Remix app's `remix` already installs those
+packages, so the app adds only the `@sdxc` package.
 
-A few packages, such as `@sdxc/qr`, list `remix` as an optional peer: their main entry runs
-anywhere, and only a subpath such as `@sdxc/qr/ui` needs Remix installed beside it.
+A few packages list their `@remix-run/*` peers as optional: their main entry runs anywhere, and
+only a subpath or the command line needs those peers installed beside it.
 
 ## Write the handler
 

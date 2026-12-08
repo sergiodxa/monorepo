@@ -13,13 +13,13 @@ import type {
 	Props as TagProps,
 	RemixElement,
 	RemixNode,
-} from "remix/component";
+} from "@remix-run/component";
 
+import { clientEntry, Fragment } from "@remix-run/component";
 import { CompassIcon, LocateFixedIcon, MaximizeIcon, MinusIcon, PlusIcon } from "@sdxc/icons";
 import { mergeMix, raw } from "@sdxc/u/general";
 import { motionReduce, motionSafe } from "@sdxc/u/responsive";
 import { when } from "@sdxc/u/state";
-import { clientEntry, Fragment } from "remix/component";
 
 import type { EngineBasemap, EngineProps, EngineSession } from "./engine.js";
 import type { MapFeatureCollection } from "./utils/basemap.js";

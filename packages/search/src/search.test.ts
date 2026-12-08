@@ -13,12 +13,22 @@ import { DatabaseSync } from "node:sqlite";
 
 import type { KeysetPage } from "@sdxc/pagination";
 
+import {
+	column as c,
+	Database,
+	eq,
+	gt,
+	inList,
+	lt,
+	rawSql,
+	sql,
+	table,
+} from "@remix-run/data-table";
 import { createD1Database, createSqlStorage } from "@sdxc/cloudflare-mocks";
 import { createD1DatabaseAdapter } from "@sdxc/data-table-d1";
 import { createSQLStorageDatabaseAdapter } from "@sdxc/data-table-sqlstorage";
 import { Pagination, QueryFailedError } from "@sdxc/pagination";
 import { isFailure, unwrap } from "@sdxc/result";
-import { column as c, Database, eq, gt, inList, lt, rawSql, sql, table } from "remix/data-table";
 import { beforeEach, describe, expect, test } from "vitest";
 
 import { ARTICLES_SCHEMA } from "../test/schema.js";

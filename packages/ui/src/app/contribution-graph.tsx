@@ -7,8 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle, Props as TagProps } from "remix/component";
+import type { EntryComponent, Handle, Props as TagProps } from "@remix-run/component";
 
+import { attrs, clientEntry } from "@remix-run/component";
 import { iife } from "@sdxc/iife";
 import { visuallyHidden } from "@sdxc/u/a11y";
 import { fg } from "@sdxc/u/color";
@@ -16,7 +17,6 @@ import { mergeMix, raw } from "@sdxc/u/general";
 import { flex, gap, items, justify } from "@sdxc/u/layout";
 import { minIs } from "@sdxc/u/size";
 import { nowrap, tabularNums, text, weight } from "@sdxc/u/typography";
-import { attrs, clientEntry } from "remix/component";
 
 import { contributionGraphKeys } from "./mixins/contribution-graph-keys.js";
 

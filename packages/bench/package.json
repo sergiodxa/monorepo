@@ -19,19 +19,19 @@
 		"esbuild": "^0.28.2"
 	},
 	"devDependencies": {
+		"@remix-run/data-schema": "1.0.2",
 		"@sdxc/cli": "workspace:*",
-		"@types/node": "^26.6.5",
-		"remix": "3.4.0"
+		"@types/node": "^26.6.5"
 	},
 	"peerDependencies": {
-		"@sdxc/cli": "workspace:*",
-		"remix": "3.4.0"
+		"@remix-run/data-schema": "^1.0.2",
+		"@sdxc/cli": "workspace:*"
 	},
 	"peerDependenciesMeta": {
-		"@sdxc/cli": {
+		"@remix-run/data-schema": {
 			"optional": true
 		},
-		"remix": {
+		"@sdxc/cli": {
 			"optional": true
 		}
 	}

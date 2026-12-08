@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Middleware } from "remix/router";
+import type { Middleware } from "@remix-run/fetch-router";
 
-import { createContextKey } from "remix/router";
+import { createContextKey } from "@remix-run/fetch-router";
 
 import type { UserAgent } from "./types.js";
 
@@ -19,7 +19,7 @@ import { parse } from "./parse.js";
  * Declared in an imported module so the augmentation reaches every project that
  * installs the middleware.
  */
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/** What the request's `User-Agent` header describes. */
 		userAgent: UserAgent;

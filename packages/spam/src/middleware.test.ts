@@ -1,3 +1,5 @@
+import { createRouter } from "@remix-run/fetch-router";
+import { formData } from "@remix-run/form-data-middleware";
 /**
  * Tests the spam middleware through a router: it reads the submission from the form, the
  * request and the honeypot's render time, refuses a spam verdict before the handler, and
@@ -11,8 +13,6 @@ import { Honeypot } from "@sdxc/honeypot";
 import { honeypot } from "@sdxc/honeypot/middleware";
 import { unwrap } from "@sdxc/result";
 import { userAgent } from "@sdxc/user-agent/middleware";
-import { formData } from "remix/middleware/form-data";
-import { createRouter } from "remix/router";
 import { describe, expect, test } from "vitest";
 
 import type { SpamFilter } from "./filter.js";

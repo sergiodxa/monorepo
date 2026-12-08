@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, RemixNode } from "remix/component";
+import type { Handle, RemixNode } from "@remix-run/component";
 
 import { vstack } from "@sdxc/u/layout";
 import { width } from "@sdxc/u/size";

@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle } from "remix/component";
+import type { EntryComponent, Handle } from "@remix-run/component";
 
-import { clientEntry, css } from "remix/component";
+import { clientEntry, css } from "@remix-run/component";
 
 import type { CountdownParts } from "./utils/countdown.js";
 

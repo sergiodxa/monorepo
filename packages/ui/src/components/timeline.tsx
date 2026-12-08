@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps } from "remix/component";
+import type { Handle, Props as TagProps } from "@remix-run/component";
 
 import { EllipsisIcon } from "@sdxc/icons";
 import { bg, border, fg, outline } from "@sdxc/u/color";

@@ -7,8 +7,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { KeysetQuery, OffsetQuery, OrderDirection } from "@sdxc/pagination";
-import type { Result } from "@sdxc/result";
 import type {
 	AnyTable,
 	Database,
@@ -17,16 +15,18 @@ import type {
 	TableColumnName,
 	TableRow,
 	WhereInput,
-} from "remix/data-table";
+} from "@remix-run/data-table";
+import type { KeysetQuery, OffsetQuery, OrderDirection } from "@sdxc/pagination";
+import type { Result } from "@sdxc/result";
 
-import { failure, success } from "@sdxc/result";
 import {
 	eq,
 	getTableColumnDefinitions,
 	getTableName,
 	getTablePrimaryKey,
 	rawSql,
-} from "remix/data-table";
+} from "@remix-run/data-table";
+import { failure, success } from "@sdxc/result";
 
 import type { ParsedQuery, SearchClause, SearchTerm } from "./query.js";
 

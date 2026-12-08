@@ -7,12 +7,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { CacheControlInit } from "@remix-run/headers";
 import type { SF } from "@sdxc/structured-fields";
-import type { CacheControlInit } from "remix/headers";
 
+import { CacheControl } from "@remix-run/headers";
 import { isFailure } from "@sdxc/result";
 import { parse, stringify } from "@sdxc/structured-fields";
-import { CacheControl } from "remix/headers";
 
 import type { PolicyOptions } from "./policy.js";
 

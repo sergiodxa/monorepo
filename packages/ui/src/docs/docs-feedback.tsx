@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps } from "remix/component";
+import type { Handle, Props as TagProps } from "@remix-run/component";
 
 import { ThumbsDownIcon, ThumbsUpIcon } from "@sdxc/icons";
 import { visuallyHidden } from "@sdxc/u/a11y";

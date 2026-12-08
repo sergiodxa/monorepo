@@ -12,8 +12,8 @@ so tables, queries and raw statements work inside a Worker.
 npm add @sdxc/data-table-d1
 ```
 
-`Database`, `table` and `column` come from `remix/data-table` in
-[`remix`](https://www.npmjs.com/package/remix), installed alongside.
+`Database`, `table` and `column` come from [`@remix-run/data-table`](https://www.npmjs.com/package/@remix-run/data-table), a peer
+dependency that `remix/data-table` re-exports in a Remix app.
 
 ## Usage
 

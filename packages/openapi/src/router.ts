@@ -1,3 +1,4 @@
+import type { Middleware, RequestContext, RequestHandler } from "@remix-run/fetch-router";
 /**
  * Fetch-router pieces: a handler that serves a document as JSON or YAML, built on the
  * first request and revalidated through a strong `ETag`, and middleware announcing a
@@ -7,12 +8,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 import type { Result } from "@sdxc/result";
-import type { Middleware, RequestContext, RequestHandler } from "remix/router";
 
+import { Accept, IfNoneMatch } from "@remix-run/headers";
 import { setDeprecation } from "@sdxc/http/deprecation";
 import { iife } from "@sdxc/iife";
 import { problem } from "@sdxc/problem";
-import { Accept, IfNoneMatch } from "remix/headers";
 
 import type { OpenAPIBuildError } from "./errors.js";
 import type { Operation } from "./operation.js";

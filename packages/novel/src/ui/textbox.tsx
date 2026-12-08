@@ -7,11 +7,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps, RemixNode } from "@remix-run/component";
 
+import { css, on, ref } from "@remix-run/component";
 import { typewriterText } from "@sdxc/ui/styles";
 import { Typewriter } from "@sdxc/ui/utils";
-import { css, on, ref } from "remix/component";
 
 import type { Speaker } from "../frames.js";
 import type { AudioSound } from "../stage.js";

@@ -7,13 +7,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle } from "remix/component";
+import type { EntryComponent, Handle } from "@remix-run/component";
 
+import { clientEntry } from "@remix-run/component";
 import { fg } from "@sdxc/u/color";
 import { contents, flex, gap, grid, gridTemplate, items, justify } from "@sdxc/u/layout";
 import { m, maxIs, mbs } from "@sdxc/u/size";
 import { pretty, text, weight } from "@sdxc/u/typography";
-import { clientEntry } from "remix/component";
 
 import type { HeadingLevel } from "../components/heading-scope.js";
 

@@ -23,7 +23,7 @@ export interface AppShellData {
 	isOwner: boolean;
 }
 
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/** Set on page routes; a request without it draws the shell without counts or banner. */
 		shell?: AppShellData;

@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { ElementProps, MixinFactory } from "remix/component";
+import type { ElementProps, MixinFactory } from "@remix-run/component";
 
-import { createMixin } from "remix/component";
+import { createMixin } from "@remix-run/component";
 
 import { revealInScroller } from "../../utils/reveal-in-scroller.js";
 import { filterWords, titleMatches } from "../utils/docs-filter.js";

@@ -9,8 +9,8 @@
 
 import type {} from "@vitest/browser-playwright";
 
-import { run } from "remix/component";
-import { renderToString } from "remix/component/server";
+import { run } from "@remix-run/component";
+import { renderToString } from "@remix-run/component/server";
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 

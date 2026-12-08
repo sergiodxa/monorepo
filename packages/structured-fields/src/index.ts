@@ -9,8 +9,8 @@
 import type { Result } from "@sdxc/result";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 
+import { ValidationError } from "@remix-run/data-schema";
 import { failure, isFailure, success } from "@sdxc/result";
-import { ValidationError } from "remix/data-schema";
 
 import type { SF } from "./lib/types.js";
 

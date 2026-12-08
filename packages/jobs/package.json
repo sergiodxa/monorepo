@@ -30,24 +30,25 @@
 	},
 	"devDependencies": {
 		"@cloudflare/workers-types": "^5.20261023.1",
+		"@remix-run/data-schema": "1.0.2",
+		"@remix-run/fetch-router": "1.1.0",
 		"@sdxc/cli": "workspace:*",
-		"@sdxc/cloudflare-mocks": "workspace:*",
-		"remix": "3.4.0"
+		"@sdxc/cloudflare-mocks": "workspace:*"
 	},
 	"peerDependencies": {
 		"@cloudflare/workers-types": "^5.20261011.1",
+		"@remix-run/fetch-router": "^1.1.0",
 		"@sdxc/cli": "workspace:*",
-		"remix": "3.4.0",
 		"vitest": "^4.1.11"
 	},
 	"peerDependenciesMeta": {
 		"@cloudflare/workers-types": {
 			"optional": true
 		},
-		"@sdxc/cli": {
+		"@remix-run/fetch-router": {
 			"optional": true
 		},
-		"remix": {
+		"@sdxc/cli": {
 			"optional": true
 		},
 		"vitest": {

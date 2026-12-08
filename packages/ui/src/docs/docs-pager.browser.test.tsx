@@ -7,10 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Handle } from "@remix-run/component";
 import type {} from "@vitest/browser-playwright";
-import type { Handle } from "remix/component";
 
-import { render } from "remix/component/test";
+import { render } from "@remix-run/component/test";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { cdp, page, userEvent } from "vitest/browser";
 

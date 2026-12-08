@@ -7,16 +7,16 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Result } from "@sdxc/result";
 import type {
 	DataManipulationOperation,
 	DataManipulationResult,
 	DatabaseDriver,
 	TransactionToken,
-} from "remix/data-table";
+} from "@remix-run/data-table";
+import type { Result } from "@sdxc/result";
 
+import { getTablePrimaryKey } from "@remix-run/data-table";
 import { isFailure } from "@sdxc/result";
-import { getTablePrimaryKey } from "remix/data-table";
 
 import type { NativeError } from "./macos/call.js";
 import type { QueryResult, SqliteQueries, SqliteTransaction, SqliteValue } from "./macos/sqlite.js";

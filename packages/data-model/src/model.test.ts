@@ -7,14 +7,22 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { AnyQuery, Database } from "remix/data-table";
+import type { AnyQuery, Database } from "@remix-run/data-table";
 
+import {
+	column as c,
+	Database as DataTable,
+	fail,
+	lte,
+	Query,
+	sql,
+	table,
+} from "@remix-run/data-table";
 import { createD1Database } from "@sdxc/cloudflare-mocks";
 import { createD1DatabaseAdapter } from "@sdxc/data-table-d1";
 import { InvalidOrderingError, Pagination } from "@sdxc/pagination";
 import { isFailure, isSuccess, unwrap } from "@sdxc/result";
 import { ValidationError } from "@sdxc/validate";
-import { column as c, Database as DataTable, fail, lte, Query, sql, table } from "remix/data-table";
 import { describe, expect, test } from "vitest";
 
 import { intercept } from "./fixtures/intercept.js";

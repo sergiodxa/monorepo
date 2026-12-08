@@ -6,11 +6,11 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { RequestContext } from "remix/router";
+import type { RequestContext } from "@remix-run/fetch-router";
 
+import { createContextKey, createRouter } from "@remix-run/fetch-router";
+import { get } from "@remix-run/fetch-router/routes";
 import { failure, unwrap } from "@sdxc/result";
-import { createContextKey, createRouter } from "remix/router";
-import { get } from "remix/routes";
 import { describe, expect, test, vi } from "vitest";
 
 import { OpenAPIBuildError } from "./errors.js";

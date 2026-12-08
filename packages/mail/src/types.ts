@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { RemixElement } from "@remix-run/component";
 import type { Result } from "@sdxc/result";
-import type { RemixElement } from "remix/component";
 
 import type { MailError } from "./errors.js";
 

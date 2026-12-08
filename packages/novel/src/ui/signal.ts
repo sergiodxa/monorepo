@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle } from "remix/component";
+import type { Handle } from "@remix-run/component";
 
 /**
  * The component's signal when it is a real `AbortSignal`, which it is once mounted in a browser,

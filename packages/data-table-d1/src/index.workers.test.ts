@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { column as c, Database, table } from "@remix-run/data-table";
 import { env, reset } from "cloudflare:test";
-import { column as c, Database, table } from "remix/data-table";
 import { beforeEach, describe, expect, test } from "vitest";
 
 import type { D1StatementObservation, D1StatementObserver } from "./index.js";

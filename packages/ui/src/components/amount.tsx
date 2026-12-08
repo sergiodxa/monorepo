@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Handle, Props as TagProps } from "@remix-run/component";
 import type { SignDisplay } from "@sdxc/money";
-import type { Handle, Props as TagProps } from "remix/component";
 
 import { amountParts, currencyExponent } from "@sdxc/money";
 import { fg } from "@sdxc/u/color";

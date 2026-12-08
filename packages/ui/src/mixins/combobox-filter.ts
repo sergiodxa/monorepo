@@ -10,10 +10,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { MixinFactory } from "remix/component";
+import type { MixinFactory } from "@remix-run/component";
 
+import { createMixin } from "@remix-run/component";
 import * as combobox from "@remix-run/ui/combobox";
-import { createMixin } from "remix/component";
 
 /** DOM event type dispatched by {@link comboboxFilter} whenever the draft filter or the active option changes. */
 const FILTER_CHANGE_EVENT = "ui:combobox-filter-change" as const;

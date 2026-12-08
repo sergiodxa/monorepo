@@ -7,17 +7,17 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Middleware } from "remix/router";
+import type { Middleware } from "@remix-run/fetch-router";
 
+import { createContextKey } from "@remix-run/fetch-router";
 import { currentLog } from "@sdxc/logger";
-import { createContextKey } from "remix/router";
 
 import type { TraceContext } from "./context.js";
 
 import { extract, startTrace, traceFields } from "./context.js";
 import { currentTrace, runWithTrace } from "./current.js";
 
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/** The trace this request belongs to, continued from the caller or started here. */
 		trace: TraceContext;

@@ -13,11 +13,11 @@ scheduled job gets the same middleware, retries and dead-letter handling as any 
 npm add @sdxc/jobs
 ```
 
-Payload schemas are any [Standard Schema](https://standardschema.dev), such as `remix/data-schema`
-from [`remix`](https://www.npmjs.com/package/remix). The optional peers are
-`@cloudflare/workers-types` for `./cloudflare`, `remix` for the context keys and `./router`,
-[`@sdxc/cli`](https://www.npmjs.com/package/@sdxc/cli) (with `remix`) for `./cli`, and `vitest`
-for `./conformance`.
+Payload schemas are any [Standard Schema](https://standardschema.dev), such as
+[`@remix-run/data-schema`](https://www.npmjs.com/package/@remix-run/data-schema). The optional peers are
+`@cloudflare/workers-types` for `./cloudflare`, `@remix-run/fetch-router` for the context keys and
+`./router`, [`@sdxc/cli`](https://www.npmjs.com/package/@sdxc/cli) (with `@remix-run/fetch-router`)
+for `./cli`, and `vitest` for `./conformance`.
 
 | Entry point     | Exports                                                                   |
 | --------------- | ------------------------------------------------------------------------- |

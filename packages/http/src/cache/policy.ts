@@ -7,11 +7,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { CacheControlInit } from "@remix-run/headers";
 import type { DurationInput } from "@sdxc/duration";
-import type { CacheControlInit } from "remix/headers";
 
+import { CacheControl } from "@remix-run/headers";
 import { toSeconds } from "@sdxc/duration";
-import { CacheControl } from "remix/headers";
 
 /**
  * Who is allowed to store the response.

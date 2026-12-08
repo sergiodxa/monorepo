@@ -1,5 +1,5 @@
+import * as coerce from "@remix-run/data-schema/coerce";
 import { success } from "@sdxc/result";
-import * as coerce from "remix/data-schema/coerce";
 
 /**
  * Coercions for query strings, path params and form fields: the five `remix/data-schema`

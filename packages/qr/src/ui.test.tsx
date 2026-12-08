@@ -1,3 +1,5 @@
+import { css } from "@remix-run/component";
+import { renderToString } from "@remix-run/component/server";
 /**
  * Tests the `QrCode` component through server rendering: the image role and name, the
  * viewBox with its quiet zone, the fixed colors, and the forced-colors opt-out.
@@ -6,8 +8,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 import { unwrap } from "@sdxc/result";
-import { css } from "remix/component";
-import { renderToString } from "remix/component/server";
 import { expect, test } from "vitest";
 
 import type { SvgPath } from "./svg-path.js";

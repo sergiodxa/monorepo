@@ -20,12 +20,12 @@
 		"@sdxc/result": "workspace:*"
 	},
 	"devDependencies": {
-		"@sdxc/cli": "workspace:*",
-		"remix": "3.4.0"
+		"@remix-run/fetch-router": "1.1.0",
+		"@sdxc/cli": "workspace:*"
 	},
 	"peerDependencies": {
-		"@sdxc/cli": "workspace:*",
-		"remix": "3.4.0"
+		"@remix-run/fetch-router": "^1.1.0",
+		"@sdxc/cli": "workspace:*"
 	},
 	"peerDependenciesMeta": {
 		"@sdxc/cli": {

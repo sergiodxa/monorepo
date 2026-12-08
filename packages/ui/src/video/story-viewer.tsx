@@ -8,14 +8,14 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "@remix-run/component";
 
+import { clientEntry } from "@remix-run/component";
 import { ChevronLeftIcon, ChevronRightIcon, PauseIcon, PlayIcon, XIcon } from "@sdxc/icons";
 import { keyframes } from "@sdxc/u/animation";
 import { mergeMix, raw } from "@sdxc/u/general";
 import { motionReduce } from "@sdxc/u/responsive";
 import { when } from "@sdxc/u/state";
-import { clientEntry } from "remix/component";
 
 import { STORY_ACTIVE, STORY_PAUSED, storyViewerSync } from "./mixins/story-viewer-sync.js";
 

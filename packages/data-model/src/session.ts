@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Database } from "@remix-run/data-table";
 import type { Result } from "@sdxc/result";
-import type { Database } from "remix/data-table";
 
 import type { ModelConfig } from "./config.js";
 import type {

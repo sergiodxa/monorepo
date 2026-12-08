@@ -7,8 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle } from "remix/component";
+import type { EntryComponent, Handle } from "@remix-run/component";
 
+import { clientEntry } from "@remix-run/component";
 import {
 	BoldIcon,
 	CodeIcon,
@@ -22,7 +23,6 @@ import { raw } from "@sdxc/u/general";
 import { hstack, shrink } from "@sdxc/u/layout";
 import { media } from "@sdxc/u/responsive";
 import { bs, is, minIs, pi } from "@sdxc/u/size";
-import { clientEntry } from "remix/component";
 
 import { Button } from "../components/button.js";
 import { keyComboGlyphs } from "../utils/key-combo.js";

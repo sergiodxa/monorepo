@@ -9,9 +9,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { ContextEntries } from "remix/router";
+import type { ContextEntries } from "@remix-run/fetch-router";
 
-import { createContextKey, RequestContext } from "remix/router";
+import { createContextKey, RequestContext } from "@remix-run/fetch-router";
 
 import type { ResourceDescriptor } from "./resources.js";
 import type { ToolDescriptor } from "./tools.js";

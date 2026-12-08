@@ -1,3 +1,4 @@
+import type { Schema } from "@remix-run/data-schema";
 /**
  * Parses HTML into canonical microformats2 JSON and reads and writes that JSON, which is
  * the one shape Webmention reads a page through and Micropub sends and answers with.
@@ -9,11 +10,10 @@
 import type { DOMDocument } from "@sdxc/html/document";
 import type { Result } from "@sdxc/result";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
-import type { Schema } from "remix/data-schema";
 
+import { parseSafe } from "@remix-run/data-schema";
 import { parseDocument } from "@sdxc/html/document";
 import { failure, isFailure, success } from "@sdxc/result";
-import { parseSafe } from "remix/data-schema";
 
 import { parseTree } from "./lib/parser.js";
 import { DOCUMENT_SCHEMA, ITEM_SCHEMA as ITEM } from "./lib/schema.js";

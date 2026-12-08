@@ -90,7 +90,7 @@ async function verify(body: string, signature: ArrayBuffer, key: CryptoKey): Pro
 sdxc pkg json-canonical --help
 ```
 
-`sdxc pkg json-canonical` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `remix`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/json-canonical -p @sdxc/cli -p remix sdxc-json-canonical --help`.
+`sdxc pkg json-canonical` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `@remix-run/data-schema`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/json-canonical -p @sdxc/cli -p @remix-run/data-schema sdxc-json-canonical --help`.
 
 `canonicalize` prints a JSON file's canonical bytes (or stdin's, when the file is `-` or absent) with no trailing newline; `--newline` adds one.
 

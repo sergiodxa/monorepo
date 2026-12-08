@@ -7,9 +7,9 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { Handle, Props as TagProps } from "remix/component";
+import type { Handle, Props as TagProps } from "@remix-run/component";
 
-import { css } from "remix/component";
+import { css } from "@remix-run/component";
 
 import type { SvgPath } from "./svg-path.js";
 

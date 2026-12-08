@@ -7,14 +7,14 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Database } from "@remix-run/data-table";
 import type { CommandMiddleware, HandlerContext } from "@sdxc/cli";
-import type { Database } from "remix/data-table";
 
+import * as s from "@remix-run/data-schema";
+import { createContextKey } from "@remix-run/fetch-router";
 import { argument, command, commands, createCLI, failure, success } from "@sdxc/cli";
 import { invoke } from "@sdxc/cli/test";
 import { isFailure } from "@sdxc/result";
-import * as s from "remix/data-schema";
-import { createContextKey } from "remix/router";
 import { describe, expect, expectTypeOf, test } from "vitest";
 
 import { models, Models } from "./cli.js";

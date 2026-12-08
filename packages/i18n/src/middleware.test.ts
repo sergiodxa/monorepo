@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { RequestContext } from "remix/router";
-import { createSession, Session } from "remix/session";
+import { RequestContext } from "@remix-run/fetch-router";
+import { createSession, Session } from "@remix-run/session";
 import { describe, expect, test, vi } from "vitest";
 
 import i18n from "./middleware.js";

@@ -5,9 +5,9 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import { ImportMap, renderToString } from "remix/component/server";
-import { csp, getCspNonce } from "remix/middleware/csp";
-import { createRouter } from "remix/router";
+import { ImportMap, renderToString } from "@remix-run/component/server";
+import { csp, getCspNonce } from "@remix-run/csp-middleware";
+import { createRouter } from "@remix-run/fetch-router";
 import { expect, test } from "vitest";
 
 import { remixCsp } from "./remix.js";

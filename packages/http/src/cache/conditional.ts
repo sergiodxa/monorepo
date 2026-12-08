@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { IfNoneMatch } from "remix/headers";
+import { IfNoneMatch } from "@remix-run/headers";
 
 import * as StatusCode from "../status-code.js";
 

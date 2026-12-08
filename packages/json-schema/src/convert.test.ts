@@ -1,3 +1,4 @@
+import * as ds from "@remix-run/data-schema";
 /**
  * Tests for the boundary functions: checks and coercions documenting themselves,
  * `withJSONSchema` pairing a plain data-schema schema with hand-written JSON Schema,
@@ -7,7 +8,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 import { unwrap } from "@sdxc/result";
-import * as ds from "remix/data-schema";
 import { describe, expect, test } from "vitest";
 
 import * as checks from "./checks.js";

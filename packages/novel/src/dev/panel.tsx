@@ -7,11 +7,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps } from "remix/component";
+import type { Handle, Props as TagProps } from "@remix-run/component";
 
+import { css, on } from "@remix-run/component";
 import { Diagram } from "@sdxc/diagram/ui";
 import { Button, Disclosure, Select, TextArea } from "@sdxc/ui";
-import { css, on } from "remix/component";
 
 import type { CheckProblem } from "../check.js";
 

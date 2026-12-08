@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Middleware, RequestContext } from "remix/router";
+import type { Middleware, RequestContext } from "@remix-run/fetch-router";
 
 import type { ModelRegistry } from "./registry.js";
 import type { BindOptions, BoundModels, RegistryContextInit, RegistryEntries } from "./types.js";

@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { RenderResult } from "@remix-run/component/test";
 import type {} from "@vitest/browser-playwright";
-import type { RenderResult } from "remix/component/test";
 
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import { cdp, page } from "vitest/browser";

@@ -1,3 +1,4 @@
+import { renderToString } from "@remix-run/component/server";
 /**
  * Checks the heading plugin: the ids the visitor gives headings, author ids kept and
  * reserved wherever they stand, de-duplication, the level filter, a custom slug, the
@@ -7,7 +8,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 import { unwrap } from "@sdxc/result";
-import { renderToString } from "remix/component/server";
 import { describe, expect, test } from "vitest";
 
 import type { Markdown as MarkdownTypes } from "../index.js";

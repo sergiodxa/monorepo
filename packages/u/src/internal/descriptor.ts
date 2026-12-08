@@ -8,9 +8,9 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { ElementProps, MixinDescriptor } from "remix/component";
+import type { ElementProps, MixinDescriptor } from "@remix-run/component";
 
-import { css } from "remix/component";
+import { css } from "@remix-run/component";
 
 import type { CSSStyles } from "./css-styles.js";
 

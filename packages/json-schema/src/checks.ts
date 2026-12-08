@@ -6,7 +6,7 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import * as checks from "remix/data-schema/checks";
+import * as checks from "@remix-run/data-schema/checks";
 
 import type { Check } from "./types.js";
 

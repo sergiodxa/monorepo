@@ -17,7 +17,7 @@ import type { UptimeModels } from "~/app/models";
 import { enqueuer } from "~/app/initializers/queue";
 import { models } from "~/app/models";
 
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/** Uptime's models, bound to `ctx.db` by the global `models()` middleware. */
 		models: UptimeModels;

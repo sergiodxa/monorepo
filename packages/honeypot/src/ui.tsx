@@ -6,9 +6,9 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { Handle } from "remix/component";
+import type { Handle } from "@remix-run/component";
 
-import { css } from "remix/component";
+import { css } from "@remix-run/component";
 
 import type { Honeypot } from "./index.js";
 

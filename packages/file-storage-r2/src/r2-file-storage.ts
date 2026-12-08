@@ -13,7 +13,7 @@ import type {
 	FileStorage,
 	ListOptions,
 	ListResult,
-} from "remix/file-storage";
+} from "@remix-run/file-storage";
 
 /** A stored object as a `head` or a listing answers it. */
 export interface R2FileObject {

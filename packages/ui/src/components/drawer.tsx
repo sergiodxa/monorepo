@@ -10,7 +10,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle } from "remix/component";
+import type { Handle } from "@remix-run/component";
 
 import { rounded } from "@sdxc/u/effects";
 import { vars, willChange, mergeMix } from "@sdxc/u/general";

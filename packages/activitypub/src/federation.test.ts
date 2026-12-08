@@ -9,13 +9,13 @@
 import type { Scheme } from "@sdxc/http-signatures";
 import type { Result } from "@sdxc/result";
 
+import * as s from "@remix-run/data-schema";
 import { MemoryCache } from "@sdxc/cache/memory";
 import { Pem } from "@sdxc/crypto";
 import { sign, verify } from "@sdxc/http-signatures";
 import { failure, isFailure, success, unwrap } from "@sdxc/result";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
-import * as s from "remix/data-schema";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 
 import {

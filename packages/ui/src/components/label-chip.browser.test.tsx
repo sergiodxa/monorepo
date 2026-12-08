@@ -9,7 +9,7 @@
 
 import type {} from "@vitest/browser-playwright";
 
-import { render } from "remix/component/test";
+import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 
 import { LabelChip } from "./label-chip.js";

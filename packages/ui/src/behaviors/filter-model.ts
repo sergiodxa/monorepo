@@ -8,8 +8,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { TypedEventTarget } from "@remix-run/component";
 import { iife } from "@sdxc/iife";
-import { TypedEventTarget } from "remix/component";
 
 import { dispatchChange } from "../utils/dispatch-change.js";
 

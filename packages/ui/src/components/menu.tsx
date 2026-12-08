@@ -16,8 +16,9 @@ import type {
 	MixinDescriptor,
 	Props as TagProps,
 	RemixNode,
-} from "remix/component";
+} from "@remix-run/component";
 
+import { attrs } from "@remix-run/component";
 import { bg, fg, outline } from "@sdxc/u/color";
 import { rounded, opacity } from "@sdxc/u/effects";
 import { cursor, mergeMix } from "@sdxc/u/general";
@@ -25,7 +26,6 @@ import { flex, gap, items, shrink } from "@sdxc/u/layout";
 import { bs, is, minIs, mb, pb, pi } from "@sdxc/u/size";
 import { active, disabled, focusVisible, hover, when } from "@sdxc/u/state";
 import { text, textAlign, textDecoration, weight } from "@sdxc/u/typography";
-import { attrs } from "remix/component";
 
 import { surfaceInset } from "../styles/floating-surface.js";
 import { interactiveTransition } from "../styles/interactive-transition.js";

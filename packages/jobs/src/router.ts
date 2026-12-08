@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Middleware } from "remix/router";
+import type { Middleware } from "@remix-run/fetch-router";
 
-import { createContextKey } from "remix/router";
+import { createContextKey } from "@remix-run/fetch-router";
 
 import type { JobEnqueuer } from "./enqueue.js";
 import type { JobQueue } from "./queue.js";
@@ -22,7 +22,7 @@ export type { JobEnqueuer } from "./enqueue.js";
  * Declared in an imported module rather than an ambient declaration, so a project types
  * `ctx.jobs` by importing this middleware.
  */
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/** Enqueues jobs from the app's map, published by the `jobEnqueuer()` middleware. */
 		jobs: JobEnqueuer;

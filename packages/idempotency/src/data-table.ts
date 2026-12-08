@@ -1,6 +1,7 @@
+import type { Database, TableRow } from "@remix-run/data-table";
 import type { Result } from "@sdxc/result";
-import type { Database, TableRow } from "remix/data-table";
 
+import { and, column as c, eq, lte, sql, table } from "@remix-run/data-table";
 import { failure, success } from "@sdxc/result";
 /**
  * An `IdempotencyStore` over `remix/data-table`, for D1 and Durable Object SQLite alike.
@@ -11,7 +12,6 @@ import { failure, success } from "@sdxc/result";
  * @copyright Sergio Xalambrí 2026
  */
 import { generateUUID } from "@sdxc/uuid/v4";
-import { and, column as c, eq, lte, sql, table } from "remix/data-table";
 
 import type { ClaimOutcome, ClaimRequest, IdempotencyStore, StoredResponse } from "./types.js";
 

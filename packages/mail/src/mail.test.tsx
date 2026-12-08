@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import * as s from "@remix-run/data-schema";
 import { isFailure, isSuccess, unwrap } from "@sdxc/result";
-import * as s from "remix/data-schema";
 import { describe, expect, test, vi } from "vitest";
 
 import { MemoryTransport } from "./memory.js";

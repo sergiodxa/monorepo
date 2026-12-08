@@ -9,8 +9,8 @@
 
 import type { Result } from "@sdxc/result";
 
+import * as s from "@remix-run/data-schema";
 import { failure, isFailure, success } from "@sdxc/result";
-import * as s from "remix/data-schema";
 
 import type { StructuralName } from "./builtins.js";
 import type { ExpressionError } from "./expression-error.js";

@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { MixinFactory } from "remix/component";
+import type { MixinFactory } from "@remix-run/component";
 
-import { createMixin } from "remix/component";
+import { createMixin } from "@remix-run/component";
 
 /** Where a field stands against its limit, which the count's `data-state` carries. */
 export type CharacterCountState = "empty" | "ok" | "warn" | "over";

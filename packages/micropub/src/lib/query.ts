@@ -8,8 +8,8 @@
  */
 import type { Result } from "@sdxc/result";
 
+import { parseSafe } from "@remix-run/data-schema";
 import { failure, isFailure, success } from "@sdxc/result";
-import { parseSafe } from "remix/data-schema";
 
 import type { Micropub } from "../index.js";
 

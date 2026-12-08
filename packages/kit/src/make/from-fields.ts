@@ -7,11 +7,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { ColumnBuilder, ColumnDefinition } from "@remix-run/data-table";
 import type { Result } from "@sdxc/result";
-import type { ColumnBuilder, ColumnDefinition } from "remix/data-table";
 
+import { column, table } from "@remix-run/data-table";
 import { failure, isFailure, success, wrap } from "@sdxc/result";
-import { column, table } from "remix/data-table";
 
 import type { Field } from "../scaffold/fields.js";
 

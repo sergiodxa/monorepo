@@ -12,9 +12,9 @@
 
 import type { Result } from "@sdxc/result";
 
+import * as s from "@remix-run/data-schema";
 import { Base64Url } from "@sdxc/crypto";
 import { failure, isFailure, success } from "@sdxc/result";
-import * as s from "remix/data-schema";
 
 import { InvalidCursorError, UnencodableCursorValueError } from "./errors.js";
 

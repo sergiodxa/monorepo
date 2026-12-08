@@ -6,10 +6,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Middleware, RequestContext } from "remix/router";
+import type { Middleware, RequestContext } from "@remix-run/fetch-router";
 
+import { createContextKey } from "@remix-run/fetch-router";
 import { isFailure } from "@sdxc/result";
-import { createContextKey } from "remix/router";
 
 import type { PaymentReceipt, ResourceInfo, SettleResponse } from "./types.js";
 
@@ -19,7 +19,7 @@ import { Seller, type PriceRequest, type SellerConfig } from "./seller.js";
 /**
  * Declared in an imported module, so a project types `ctx.x402` by importing this middleware.
  */
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/** Collects payment for priced routes on this seller. */
 		x402: Seller;

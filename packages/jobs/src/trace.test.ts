@@ -11,12 +11,12 @@ import type { MessageBatch, Queue } from "@cloudflare/workers-types";
 import type { QueueMock } from "@sdxc/cloudflare-mocks";
 import type { TraceContext } from "@sdxc/trace-context";
 
+import * as s from "@remix-run/data-schema";
 import { createQueue } from "@sdxc/cloudflare-mocks";
 import { createLogger } from "@sdxc/logger";
 import { unwrap } from "@sdxc/result";
 import { currentTrace, runWithTrace, startTrace, toTraceParent } from "@sdxc/trace-context";
 import { parse as parseTraceState } from "@sdxc/trace-context/tracestate";
-import * as s from "remix/data-schema";
 import { describe, expect, test } from "vitest";
 
 import * as cloudflare from "./adapters/cloudflare.js";

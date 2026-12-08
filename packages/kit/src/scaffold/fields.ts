@@ -10,12 +10,12 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
+import type { AnyTable, ColumnBuilder, ColumnNamespace } from "@remix-run/data-table";
 import type { Result } from "@sdxc/result";
-import type { AnyTable, ColumnBuilder, ColumnNamespace } from "remix/data-table";
 
+import { column, table } from "@remix-run/data-table";
 import { failure, isFailure, success, wrap } from "@sdxc/result";
 import { pluralize } from "@sdxc/strings";
-import { column, table } from "remix/data-table";
 
 import { quote } from "../make/schema.js";
 

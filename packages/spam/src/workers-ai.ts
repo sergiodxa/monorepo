@@ -8,9 +8,9 @@
  */
 import type { Result } from "@sdxc/result";
 
+import * as s from "@remix-run/data-schema";
+import { max, min } from "@remix-run/data-schema/checks";
 import { failure, success } from "@sdxc/result";
-import * as s from "remix/data-schema";
-import { max, min } from "remix/data-schema/checks";
 
 import type { Signal, SpamCheck, Submission } from "./check.js";
 

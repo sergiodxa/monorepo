@@ -10,9 +10,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { MixinFactory } from "remix/component";
+import type { MixinFactory } from "@remix-run/component";
 
-import { createElement, createMixin } from "remix/component";
+import { createElement, createMixin } from "@remix-run/component";
 
 import { isPrintableKey, labelFor, setRovingTabindex } from "../../utils/keyboard-nav.js";
 import { shortcutRegistry } from "../behaviors/shortcuts.js";

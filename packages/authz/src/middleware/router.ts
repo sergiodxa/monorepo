@@ -7,12 +7,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { ContextValue, Middleware, RequestContext } from "remix/router";
+import type { ContextValue, Middleware, RequestContext } from "@remix-run/fetch-router";
 
+import { createContextKey } from "@remix-run/fetch-router";
 import { forbidden, notFound } from "@sdxc/http/response/html";
 import { currentLog } from "@sdxc/logger";
 import { isFailure } from "@sdxc/result";
-import { createContextKey } from "remix/router";
 
 import type { AnyAbility, ContextOf, FieldOf, LoadTarget } from "../catalog.js";
 import type { Refusal } from "../decision.js";
@@ -28,7 +28,7 @@ import { recordDecision, setDecision } from "../log.js";
  * Declared in an imported module rather than an ambient declaration, so a
  * project types `ctx.access` by importing this adapter.
  */
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/** The request's principal, bound by the nearest `access` middleware. */
 		access: RegisteredAccess;

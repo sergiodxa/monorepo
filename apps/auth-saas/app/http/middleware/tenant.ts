@@ -29,7 +29,7 @@ export interface ResolvedTenant {
 export const TenantContext = createContextKey<ResolvedTenant>();
 export const TenantStub = createContextKey<DurableObjectStub<Tenant>>();
 
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/** The tenant this request was already resolved to. */
 		tenant: ResolvedTenant;

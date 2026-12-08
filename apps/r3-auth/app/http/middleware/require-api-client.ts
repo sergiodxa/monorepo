@@ -21,7 +21,7 @@ import { getSigningKey } from "~/app/services/signing-keys";
 import AccessToken from "~/app/services/tokens/access-token";
 import { ISSUER } from "~/config/oidc";
 
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/** The client whose credentials the request presented, published by `requireApiClient`. */
 		apiClient: ApiClient;

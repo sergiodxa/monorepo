@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { renderToString } from "remix/component/server";
+import { renderToString } from "@remix-run/component/server";
 import { afterEach, expect, test, vi } from "vitest";
 
 import { SettingsModel } from "./behaviors/settings.js";

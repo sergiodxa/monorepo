@@ -9,11 +9,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { MixinFactory } from "remix/component";
+import type { MixinFactory } from "@remix-run/component";
 
+import { createElement, createMixin } from "@remix-run/component";
 import { outline } from "@sdxc/u/color";
 import { when } from "@sdxc/u/state";
-import { createElement, createMixin } from "remix/component";
 
 import type { Announcer } from "../../behaviors/announcer.js";
 

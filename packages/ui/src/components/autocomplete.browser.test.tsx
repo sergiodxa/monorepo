@@ -8,12 +8,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle } from "remix/component";
-import type { RenderResult } from "remix/component/test";
+import type { Handle } from "@remix-run/component";
+import type { RenderResult } from "@remix-run/component/test";
 
+import { renderToString } from "@remix-run/component/server";
+import { render } from "@remix-run/component/test";
 import { raw } from "@sdxc/u/general";
-import { renderToString } from "remix/component/server";
-import { render } from "remix/component/test";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 

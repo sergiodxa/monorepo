@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { RequestContext } from "remix/router";
+import { RequestContext } from "@remix-run/fetch-router";
 import { describe, expect, test } from "vitest";
 
 import type { Refusal } from "../decision.js";

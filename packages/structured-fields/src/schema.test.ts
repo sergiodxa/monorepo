@@ -8,9 +8,9 @@
  */
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 
+import * as s from "@remix-run/data-schema";
+import * as checks from "@remix-run/data-schema/checks";
 import { isFailure, isSuccess } from "@sdxc/result";
-import * as s from "remix/data-schema";
-import * as checks from "remix/data-schema/checks";
 import { describe, expect, expectTypeOf, test } from "vitest";
 
 import { sf } from "./schema.js";

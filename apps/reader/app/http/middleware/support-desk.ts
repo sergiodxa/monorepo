@@ -16,7 +16,7 @@ import { env } from "cloudflare:workers";
 
 import { createSupportSpamFilter, SupportDesk } from "~/app/services/support-desk";
 
-declare module "remix/router" {
+declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		supportDesk: SupportDesk;
 	}

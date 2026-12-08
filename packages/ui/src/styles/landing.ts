@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { ElementProps, MixinDescriptor } from "@remix-run/component";
 import type { UtilityMixin } from "@sdxc/u";
-import type { ElementProps, MixinDescriptor } from "remix/component";
 
 import { keyframes } from "@sdxc/u/animation";
 import { bg, fg } from "@sdxc/u/color";

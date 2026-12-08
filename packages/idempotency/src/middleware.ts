@@ -1,3 +1,4 @@
+import type { Middleware, RequestContext } from "@remix-run/fetch-router";
 /**
  * Remix fetch-router middleware implementing the Idempotency-Key draft on the server: the
  * first `POST` or `PATCH` carrying a key runs once, its outcome is stored, and every retry
@@ -7,7 +8,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 import type { DurationInput } from "@sdxc/duration";
-import type { Middleware, RequestContext } from "remix/router";
 
 import { toMs } from "@sdxc/duration";
 import { currentLog } from "@sdxc/logger";

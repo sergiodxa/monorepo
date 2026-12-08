@@ -7,8 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import * as s from "@remix-run/data-schema";
 import { argument, command, commands, flag } from "@sdxc/cli";
-import * as s from "remix/data-schema";
 
 /** The calendar formats the command line reads and writes. */
 const FORMAT_SCHEMA = s.enum_(["jscalendar", "icalendar"]);

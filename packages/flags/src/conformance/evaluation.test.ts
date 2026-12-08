@@ -9,7 +9,7 @@
 
 import type { JSONValue } from "@sdxc/types";
 
-import * as s from "remix/data-schema";
+import * as s from "@remix-run/data-schema";
 import { describe, expect, test } from "vitest";
 
 import type { Client } from "../core/client.js";

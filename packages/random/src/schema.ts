@@ -6,9 +6,9 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { Schema } from "remix/data-schema";
+import type { Schema } from "@remix-run/data-schema";
 
-import * as s from "remix/data-schema";
+import * as s from "@remix-run/data-schema";
 
 import type { RandomState } from "./seeded.js";
 

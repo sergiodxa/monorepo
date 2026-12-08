@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps } from "remix/component";
+import type { Handle, Props as TagProps } from "@remix-run/component";
 
-import { css, on, ref } from "remix/component";
+import { css, on, ref } from "@remix-run/component";
 
 import type { NovelNotification } from "./behaviors/notifications.js";
 

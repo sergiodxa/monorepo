@@ -6,8 +6,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { createContextKey } from "@remix-run/fetch-router";
 import { failure, isFailure, isSuccess } from "@sdxc/result";
-import { createContextKey } from "remix/router";
 import { afterEach, describe, expect, expectTypeOf, test } from "vitest";
 
 import type { Shortcut } from "../shortcut.js";

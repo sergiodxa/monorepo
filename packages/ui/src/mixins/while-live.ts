@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, MixinHandle } from "remix/component";
+import type { Handle, MixinHandle } from "@remix-run/component";
 
 /**
  * Keeps `subscribe` bound to the latest target handed to the returned function while the host

@@ -6,7 +6,7 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { Handle } from "remix/component";
+import type { Handle } from "@remix-run/component";
 
 /** Google's loader, which renders every `.g-recaptcha` container once it runs. */
 const RECAPTCHA_SCRIPT_SRC = "https://www.google.com/recaptcha/api.js";

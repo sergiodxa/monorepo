@@ -7,10 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Schema } from "remix/data-schema";
+import type { Schema } from "@remix-run/data-schema";
 
-import * as s from "remix/data-schema";
-import * as coerce from "remix/data-schema/coerce";
+import * as s from "@remix-run/data-schema";
+import * as coerce from "@remix-run/data-schema/coerce";
 
 /**
  * Reads a field Polar answers with as either absent or `null`, so a schema

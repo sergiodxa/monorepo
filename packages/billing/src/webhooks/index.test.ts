@@ -7,12 +7,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Middleware, RouterContext } from "remix/router";
+import type { Middleware, RouterContext } from "@remix-run/fetch-router";
 
+import { createContextKey, createRouter, RequestContext } from "@remix-run/fetch-router";
 import { Log } from "@sdxc/logger";
 import { failure, success, unwrap } from "@sdxc/result";
 import { sign } from "@sdxc/webhooks";
-import { createContextKey, createRouter, RequestContext } from "remix/router";
 import { describe, expect, expectTypeOf, test } from "vitest";
 
 import type { Order, Subscription } from "../core/types.js";

@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import * as s from "@remix-run/data-schema";
 import { createRandom } from "@sdxc/random";
 import { unwrap } from "@sdxc/result";
-import * as s from "remix/data-schema";
 import { describe, expect, expectTypeOf, test } from "vitest";
 
 import { readGraph } from "./dev/graph.js";

@@ -6,7 +6,7 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import { form, get, post, route } from "remix/routes";
+import { form, get, post, route } from "@remix-run/fetch-router/routes";
 import { describe, expect, expectTypeOf, test } from "vitest";
 
 import type { Decisions } from "./index.js";

@@ -10,8 +10,8 @@
 import { readdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
+import * as s from "@remix-run/data-schema";
 import { isFailure, isSuccess } from "@sdxc/result";
-import * as s from "remix/data-schema";
 import { describe, expect, test } from "vitest";
 
 import type { AppConfig, HostStrings, LocalizationSpec } from "./config.js";

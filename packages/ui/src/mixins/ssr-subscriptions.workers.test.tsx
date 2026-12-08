@@ -7,9 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, RemixNode } from "remix/component";
+import type { Handle, RemixNode } from "@remix-run/component";
 
-import { renderToStream } from "remix/component/server";
+import { renderToStream } from "@remix-run/component/server";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { DragSession } from "../app/behaviors/drag-session.js";

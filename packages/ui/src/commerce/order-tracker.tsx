@@ -7,12 +7,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "@remix-run/component";
 
+import { clientEntry } from "@remix-run/component";
 import { CheckIcon } from "@sdxc/icons";
 import { mergeMix, raw } from "@sdxc/u/general";
 import { motionReduce } from "@sdxc/u/responsive";
-import { clientEntry } from "remix/component";
 
 /** Prop types for {@link OrderSteps}, its parts and {@link OrderLive}. */
 export namespace OrderSteps {

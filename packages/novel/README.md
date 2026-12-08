@@ -5,10 +5,10 @@ Visual novels declared like routes: typed scenes, a cast and assets, played as a
 ## Installation
 
 ```sh
-npm add @sdxc/novel remix
+npm add @sdxc/novel @remix-run/component @remix-run/data-schema
 ```
 
-`remix` is a peer dependency: the player is built with `remix/component`, and state schemas can come from `remix/data-schema` or any [Standard Schema](https://standardschema.dev) library. The player reads its translator from [`@sdxc/i18n`](https://www.npmjs.com/package/@sdxc/i18n) and its screens use [`@sdxc/ui`](https://www.npmjs.com/package/@sdxc/ui), so a page that renders it loads `@sdxc/ui/theme.css`.
+[`@remix-run/component`](https://www.npmjs.com/package/@remix-run/component) and [`@remix-run/data-schema`](https://www.npmjs.com/package/@remix-run/data-schema) are peer dependencies: the player is built with the first, and state schemas can come from the second or any [Standard Schema](https://standardschema.dev) library. The player reads its translator from [`@sdxc/i18n`](https://www.npmjs.com/package/@sdxc/i18n) and its screens use [`@sdxc/ui`](https://www.npmjs.com/package/@sdxc/ui), so a page that renders it loads `@sdxc/ui/theme.css`.
 
 ## Usage
 

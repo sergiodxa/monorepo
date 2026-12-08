@@ -10,8 +10,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixNode } from "remix/component";
+import type { Handle, Props as TagProps, RemixNode } from "@remix-run/component";
 
+import { attrs } from "@remix-run/component";
 import { bg, fg, outline, outlineStyle } from "@sdxc/u/color";
 import {
 	opacity,
@@ -40,7 +41,6 @@ import { z } from "@sdxc/u/stacking";
 import { data, disabled, hover, when } from "@sdxc/u/state";
 import { scaleProperty } from "@sdxc/u/transform";
 import { fontSize, leading, text, textDecoration, weight } from "@sdxc/u/typography";
-import { attrs } from "remix/component";
 
 import type { LinkPrefetch } from "../utils/link-prefetch.js";
 

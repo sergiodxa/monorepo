@@ -96,7 +96,7 @@ form.data.queryAll({ role: "checkbox" }).length; // 3
 sdxc pkg html query https://example.com/pricing --role button --name "Sign in"
 ```
 
-`sdxc pkg html` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `remix`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/html -p @sdxc/cli -p remix sdxc-html --help`.
+`sdxc pkg html` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `@remix-run/data-schema`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/html -p @sdxc/cli -p @remix-run/data-schema sdxc-html --help`.
 
 `query` lists the elements with a role, narrowed by `--name` to one accessible name, and exits 1
 when nothing matches, naming what the page carries under that role, so it works as a smoke check

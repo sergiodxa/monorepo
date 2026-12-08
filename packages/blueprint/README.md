@@ -106,7 +106,7 @@ Every failure. `source` and `line` locate the problem when it is inside a stub.
 sdxc pkg blueprint --help
 ```
 
-`sdxc pkg blueprint` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `remix`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/blueprint -p @sdxc/cli -p remix sdxc-blueprint --help`.
+`sdxc pkg blueprint` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli` and `@remix-run/data-schema`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/blueprint -p @sdxc/cli -p @remix-run/data-schema sdxc-blueprint --help`.
 
 `sdxc-blueprint` runs the blueprints in `.config/blueprint/`: a folder of stubs, or a single `<name>.stub`. Each stub names the file it writes in its front matter's `to`, and may hold a `description`, which `--list` shows from `index.stub`. Every value is a flag named after its placeholder in kebab case; a value only `{{#if}}` tests is a boolean flag, and one `{{#each}}` walks is repeated.
 

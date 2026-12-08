@@ -12,12 +12,12 @@ import type { Result } from "@sdxc/result";
 import type { Variables } from "@sdxc/uri-template";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 
+import * as s from "@remix-run/data-schema";
 import { APIClient } from "@sdxc/api-client";
 import { parse as parseProblem } from "@sdxc/problem";
 import { failure, isFailure, isSuccess, success } from "@sdxc/result";
 import { expand } from "@sdxc/uri-template";
 import { validate } from "@sdxc/validate";
-import * as s from "remix/data-schema";
 
 import type { Batch } from "./batch.js";
 import type { PushEvent } from "./push.js";

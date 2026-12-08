@@ -5,8 +5,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import * as s from "@remix-run/data-schema";
 import { isFailure, isSuccess } from "@sdxc/result";
-import * as s from "remix/data-schema";
 import { afterEach, describe, expect, test } from "vitest";
 
 import type { NativeStub } from "../test.js";

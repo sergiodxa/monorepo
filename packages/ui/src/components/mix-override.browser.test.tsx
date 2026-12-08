@@ -7,11 +7,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { RemixNode } from "remix/component";
+import type { RemixNode } from "@remix-run/component";
 
+import { render } from "@remix-run/component/test";
 import { overflow } from "@sdxc/u/overflow";
 import { text } from "@sdxc/u/typography";
-import { render } from "remix/component/test";
 import { describe, expect, test } from "vitest";
 
 import { ContextMenu } from "../app/context-menu.js";

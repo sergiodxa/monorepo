@@ -1,3 +1,4 @@
+import { createRouter } from "@remix-run/fetch-router";
 /**
  * Tests for the Privacy Pass provider behind the `captcha` middleware, redeeming the
  * published RFC 9578 token for a shared challenge: a request without a token is challenged
@@ -9,7 +10,6 @@
 import { Base64Url, Hex } from "@sdxc/crypto";
 import { MemoryRedemptionStore, PrivacyPass, importTokenKey } from "@sdxc/privacy-pass";
 import { isFailure, success, unwrap } from "@sdxc/result";
-import { createRouter } from "remix/router";
 import { describe, expect, test } from "vitest";
 
 import { captcha } from "./middleware.js";
