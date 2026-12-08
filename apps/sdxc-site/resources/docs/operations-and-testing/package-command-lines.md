@@ -33,9 +33,9 @@ after the name passed to it as typed:
 sdxc pkg jwt decode eyJhbGciOiJFUzI1NiJ9.eyJzdWIiOiIxMjMifQ.c2ln
 ```
 
-Inside a project that installs `@sdxc/jwt`, it runs that version. Anywhere else it downloads
-the published package with `bunx`, or with `npx` when Bun is missing, so nothing needs
-installing first. `sdxc pkg` alone lists every package with a command line.
+Inside a project that installs `@sdxc/jwt`, it runs that version. Anywhere else it installs
+the published package into `~/.cache/sdxc` with Bun, or npm when Bun is missing, together with
+what its command line runs on (`@sdxc/cli`, `remix`), so nothing needs installing first. `sdxc pkg` alone lists every package with a command line.
 
 A project that pins its `@sdxc` packages to a release gets the command line from that same
 release. In a project on `2026.10.25`, `sdxc pkg jwt` runs the newest `@sdxc/jwt` published
