@@ -1,7 +1,7 @@
 /**
  * Client island: a demo's message or description field as a rich-text editor over Markdown,
- * with optional formatting buttons, `:` emoji and `@` mention suggestions, and Enter to send.
- * The form posts the Markdown under `name`, the starting text when script never runs.
+ * with optional formatting buttons, `:` emoji, `@` mention and `#` reference suggestions, and
+ * Enter to send. The form posts the Markdown under `name`, the starting text without script.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -25,6 +25,7 @@ import {
 	TextQuoteIcon,
 } from "@sdxc/icons";
 import { Markdown } from "@sdxc/markdown";
+import { github } from "@sdxc/markdown/plugin/cross-references";
 import { fg } from "@sdxc/u/color";
 import { raw } from "@sdxc/u/general";
 import { hstack } from "@sdxc/u/layout";
@@ -32,6 +33,7 @@ import { media } from "@sdxc/u/responsive";
 import { Button, Popover, ToggleButton } from "@sdxc/ui";
 import {
 	createState,
+	crossReferences,
 	defaultExtensions,
 	deleteBetween,
 	Editor,
@@ -39,6 +41,7 @@ import {
 	insertParagraph,
 	insertText,
 	listKindAt,
+	referenceSuggestions,
 	setLink,
 	Suggestions,
 	toggleBlockquote,
@@ -73,6 +76,22 @@ export type RichTextPerson = {
 	name: string;
 	/** A second line, such as their role or whether they are in the conversation. */
 	detail?: string;
+};
+
+/** An issue or pull request `#` suggests; picking it writes `#number`. */
+export type RichTextReference = {
+	number: number;
+	title: string;
+	/** A second line, such as its kind and state. */
+	detail?: string;
+};
+
+/** The repository whose `#number`, `@handle` and commit references the field recognizes. */
+export type RichTextReferences = {
+	/** `owner/name`, which a bare `#number` or SHA belongs to. */
+	repository: `${string}/${string}`;
+	/** Every issue and pull request that exists; `#` suggests them and any other number is unknown. */
+	items: RichTextReference[];
 };
 
 /** The formatting buttons' accessible names, plus the link popover's words. */
@@ -112,6 +131,13 @@ export type RichTextFieldProps = {
 	mentions?: RichTextPerson[];
 	/** The aria-label of the mention list. */
 	mentionsLabel?: string;
+	/**
+	 * Turns on GitHub-style references: `#number`, `owner/repo#number`, `@handle` and SHAs
+	 * highlight as typed, a number or handle naming nothing in the lists as unknown.
+	 */
+	references?: RichTextReferences;
+	/** The aria-label of the reference list. */
+	referencesLabel?: string;
 	"data-shortcut"?: string;
 	"data-shortcut-label"?: string;
 };
@@ -212,6 +238,49 @@ function mentionSuggestions(people: readonly RichTextPerson[]): Suggestions<Rich
 	});
 }
 
+/** A `#` suggestion: the reference with the `#number` a pick writes. */
+type ReferenceItem = RichTextReference & { written: string };
+
+/** `#` suggestions over `items`, by number or by a word of the title. */
+function referenceMenu(items: readonly RichTextReference[]): Suggestions<ReferenceItem> {
+	let all = items.map((item) => ({ ...item, written: `#${item.number}` }));
+	return referenceSuggestions<ReferenceItem>({
+		items: (query) => {
+			let needle = query.toLowerCase();
+			let found = all.filter(
+				(item) =>
+					String(item.number).startsWith(needle) || item.title.toLowerCase().includes(needle),
+			);
+			return found.slice(0, MENTION_LIMIT);
+		},
+	});
+}
+
+/**
+ * Highlights references with the rules the page links them by, answering from the props: a
+ * number of this repository not in `items`, a handle not in `people` or another repository's
+ * issue is unknown, and a SHA stays known since the field holds no history.
+ */
+function referenceHighlights(
+	references: RichTextReferences,
+	people: readonly RichTextPerson[],
+): Extension {
+	let numbers = new Set(references.items.map((item) => item.number));
+	let handles = new Set(people.map((person) => person.handle.toLowerCase()));
+	let [owner, repo] = references.repository.toLowerCase().split("/");
+	return crossReferences([github({ repository: references.repository })], {
+		delay: 0,
+		resolve: async (found) =>
+			found.map((reference) => {
+				if (reference.kind === "user") return handles.has(reference.name.toLowerCase()) || null;
+				if (reference.kind === "commit") return true;
+				let here =
+					reference.owner?.toLowerCase() === owner && reference.repo?.toLowerCase() === repo;
+				return (here && numbers.has(reference.number)) || null;
+			}),
+	});
+}
+
 /** The stop control a streaming reply shows in the form, while it shows. */
 function stopControl(form: HTMLFormElement | null | undefined): HTMLElement | null {
 	let stop = form?.querySelector<HTMLElement>('[data-slot="composer-stop"]');
@@ -306,17 +375,23 @@ function variantMix(variant: "composer" | "field") {
 export const RichTextField = clientEntry(
 	import.meta.url,
 	function RichTextField(handle: Handle<RichTextFieldProps>) {
-		let { emoji, mentions, defaultValue = "" } = handle.props;
+		let { emoji, mentions, references, defaultValue = "" } = handle.props;
 		let emojiMenu =
 			emoji === undefined ? undefined : emojiSuggestions(emoji === "parley" ? CATALOG : emojis);
 		let mentionMenu =
 			mentions === undefined || mentions.length === 0 ? undefined : mentionSuggestions(mentions);
+		let issueMenu =
+			references === undefined || references.items.length === 0
+				? undefined
+				: referenceMenu(references.items);
 		let editor = new Editor(documentOf(defaultValue), {
 			extensions: [
 				...defaultExtensions(),
 				...(handle.props.send ? [sendKeys()] : []),
 				...(emojiMenu ? [emojiMenu] : []),
 				...(mentionMenu ? [mentionMenu] : []),
+				...(issueMenu ? [issueMenu] : []),
+				...(references ? [referenceHighlights(references, mentions ?? [])] : []),
 			],
 		});
 		let state = editor.state;
@@ -349,7 +424,8 @@ export const RichTextField = clientEntry(
 				"submit",
 				(event) => {
 					if (event.defaultPrevented) return;
-					if (handle.props.required && isEmpty(editor.state.document)) {
+					let skip = event.submitter instanceof HTMLButtonElement && event.submitter.formNoValidate;
+					if (handle.props.required && !skip && isEmpty(editor.state.document)) {
 						event.preventDefault();
 						editor.root?.focus();
 						return;
@@ -392,6 +468,7 @@ export const RichTextField = clientEntry(
 				labels = DEFAULT_LABELS,
 				required,
 				mentionsLabel = "People to mention",
+				referencesLabel = "Issues and pull requests",
 				"aria-label": label,
 				"data-shortcut": shortcut,
 				"data-shortcut-label": shortcutLabel,
@@ -408,7 +485,22 @@ export const RichTextField = clientEntry(
 			});
 
 			return (
-				<div mix={[raw({ display: "grid", gap: "0.25rem", minInlineSize: "0" }), ref(follow)]}>
+				<div
+					mix={[
+						raw({
+							display: "grid",
+							gap: "0.25rem",
+							minInlineSize: "0",
+							"& *::highlight(reference)": { color: "var(--ui-brand-fg, LinkText)" },
+							"& *::highlight(reference-unknown)": {
+								textDecorationLine: "underline",
+								textDecorationStyle: "wavy",
+								textDecorationColor: "var(--ui-danger-fg, red)",
+							},
+						}),
+						ref(follow),
+					]}
+				>
 					{toolbar ? (
 						<div
 							role="toolbar"
@@ -563,6 +655,16 @@ export const RichTextField = clientEntry(
 							{(person: RichTextPerson) => <MentionOption person={person} />}
 						</WysiwygSuggestions>
 					) : null}
+					{issueMenu ? (
+						<WysiwygSuggestions
+							suggestions={issueMenu}
+							editor={editor}
+							aria-label={referencesLabel}
+							mix={[suggestionMix]}
+						>
+							{(reference: ReferenceItem) => <ReferenceOption reference={reference} />}
+						</WysiwygSuggestions>
+					) : null}
 				</div>
 			);
 		};
@@ -658,6 +760,24 @@ function MentionOption(handle: Handle<{ person: RichTextPerson }>) {
 					>
 						{person.detail}
 					</span>
+				)}
+			</span>
+		);
+	};
+}
+
+/** A reference suggestion: the number and title, with its kind and state beneath. */
+function ReferenceOption(handle: Handle<{ reference: ReferenceItem }>) {
+	return () => {
+		let { reference } = handle.props;
+		return (
+			<span mix={[raw({ display: "grid", gap: "0.0625rem", minInlineSize: "0" })]}>
+				<span mix={[raw({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })]}>
+					<span mix={[fg("neutral.muted")]}>{reference.written}</span>{" "}
+					<strong mix={[raw({ fontWeight: "600" })]}>{reference.title}</strong>
+				</span>
+				{reference.detail === undefined ? null : (
+					<span mix={[fg("neutral.muted"), raw({ fontSize: "0.75rem" })]}>{reference.detail}</span>
 				)}
 			</span>
 		);

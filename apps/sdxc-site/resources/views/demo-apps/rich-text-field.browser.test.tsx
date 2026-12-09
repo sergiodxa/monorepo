@@ -1,7 +1,7 @@
 /**
- * Drives the demos' shared rich-text field in a real browser: Enter submits the Markdown and
- * empties the field, an open suggestion menu takes Enter before the send does, an empty
- * required field refuses the submit, and an emoji grid's pick lands at the caret.
+ * Drives the demos' shared rich-text field in a real browser: Enter sends, an open menu takes
+ * Enter first, an empty required field refuses the submit unless the submitter skips
+ * validation, an emoji pick lands at the caret, and references highlight and complete.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -95,6 +95,16 @@ describe("RichTextField", () => {
 		expect(document.activeElement).toBe(editor);
 	});
 
+	test("a submitter that skips validation submits an empty required field", async () => {
+		let { form, sent, refused } = await mount({ required: true });
+		let close = document.createElement("button");
+		close.formNoValidate = true;
+		form.appendChild(close);
+		form.requestSubmit(close);
+		expect(refused()).toBe(0);
+		expect(sent).toEqual([""]);
+	});
+
 	test("writes an inserted emoji at the caret", async () => {
 		let { editor, value } = await mount({ defaultValue: "Nice" });
 		await userEvent.click(editor);
@@ -102,4 +112,30 @@ describe("RichTextField", () => {
 		editor.dispatchEvent(new RichTextInsertEvent("🎉"));
 		expect(value()).toBe("Nice 🎉\n");
 	});
+
+	test("highlights references, unknown ones apart, and completes `#` as plain text", async () => {
+		let { editor, value } = await mount({
+			mentions: [{ handle: "mara", name: "Mara Okafor" }],
+			references: {
+				repository: "sdxc/delta",
+				items: [{ number: 57, title: "Line links scroll under the header" }],
+			},
+		});
+		await userEvent.click(editor);
+		await userEvent.keyboard("Fixes #9999 for @mara and @nobody, see #5");
+		await vi.waitFor(() =>
+			expect(document.querySelector("[role=listbox]:popover-open")?.textContent).toContain(
+				"Line links scroll under the header",
+			),
+		);
+		await userEvent.keyboard("{Enter}");
+		expect(value()).toBe("Fixes #9999 for @mara and @nobody, see #57 \n");
+		await expect.poll(() => highlighted("reference-unknown")).toEqual(["#9999", "@nobody"]);
+		expect(highlighted("reference")).toEqual(["@mara", "#57"]);
+	});
 });
+
+/** The text of every range drawn with the `name` highlight, in document order. */
+function highlighted(name: string): string[] {
+	return [...(CSS.highlights.get(name) ?? [])].map((range) => (range as Range).toString());
+}
