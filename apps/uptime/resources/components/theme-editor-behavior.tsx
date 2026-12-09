@@ -1,7 +1,7 @@
 /**
  * The theme editor's script: checks the unsaved theme as the author types and reports its
- * problems to each file's list, refreshes the preview frame while it shows, applies the
- * chosen font size, and asks before a page change would discard unsaved edits.
+ * problems to each file's list, refreshes the preview frame while it shows, applies and stores
+ * the editor's settings, and asks before a page change would discard unsaved edits.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -11,12 +11,10 @@ import type { Handle } from "remix/component";
 
 import { clientEntry, ref } from "remix/component";
 
+import type { ThemeEditorSettings } from "~/app/services/theme-editor-settings";
 import type { ThemeProblemItem, ThemeProblemsDetail } from "~/resources/components/theme-problems";
 
 import { THEME_PROBLEMS_EVENT } from "~/resources/components/theme-problems";
-
-/** How long typing pauses before the theme is checked and the preview refreshed, in milliseconds. */
-const PAUSE_MS = 500;
 
 /** The key the live check files a problem with no template under. */
 export const WHOLE_THEME_KEY = "theme";
@@ -31,13 +29,96 @@ type ThemeEditorBehaviorProps = {
 	previewUrl: string;
 	/** The preview frame's name, which the preview pane's Refresh button targets. */
 	frameName: string;
-	/** The font size field; the cookie it writes is read back on the next visit. */
-	fontInputId: string;
-	/** The font size cookie's name, holding the size base64-encoded as the server reads it. */
-	fontCookie: string;
-	/** The path the font size cookie is sent under. */
-	fontCookiePath: string;
+	/** The form holding the editor's settings, the preview's width and colours included. */
+	settingsFormId: string;
+	/** The settings the page rendered with, which the form's controls start from. */
+	settings: ThemeEditorSettings;
+	/** The request asked to save data, so checking and the preview wait for the author. */
+	saveData: boolean;
+	/** The settings cookie's name, holding them as base64 JSON as the server reads it. */
+	cookie: string;
+	/** The path the settings cookie is sent under. */
+	cookiePath: string;
 };
+
+/** What the connection reports about saving data, where the browser exposes it. */
+interface SaveDataConnection {
+	saveData?: boolean;
+}
+
+/**
+ * Reads the settings form's controls into settings, keeping the last accepted value of a
+ * field that holds no valid number right now, so a half-typed size changes nothing.
+ */
+function readSettings(form: HTMLFormElement, last: ThemeEditorSettings): ThemeEditorSettings {
+	let field = (name: string) => form.elements.namedItem(name);
+	let checked = (name: string) => {
+		let control = field(name);
+		return control instanceof HTMLInputElement ? control.checked : false;
+	};
+	let choice = (name: string) => {
+		let control = field(name);
+		return control instanceof RadioNodeList ? control.value : "";
+	};
+	let whole = (name: string, fallback: number) => {
+		let control = field(name);
+		if (!(control instanceof HTMLInputElement) || !control.checkValidity()) return fallback;
+		return Number.isInteger(control.valueAsNumber) ? control.valueAsNumber : fallback;
+	};
+	let width = choice("preview_width");
+	let scheme = choice("preview_scheme");
+	return {
+		fontSize: whole("fontSize", last.fontSize),
+		indent: choice("indent") === "4" ? 4 : 2,
+		wrap: checked("wrap"),
+		lineNumbers: checked("lineNumbers"),
+		liveCheck: checked("liveCheck"),
+		checkDelay: whole("checkDelay", last.checkDelay),
+		autoRefresh: checked("autoRefresh"),
+		previewWidth:
+			width === "fit" || width === ""
+				? null
+				: (Number(width) as ThemeEditorSettings["previewWidth"]),
+		previewScheme: scheme === "light" || scheme === "dark" ? scheme : "system",
+	};
+}
+
+/** Draws every code editor in `form` with the settings' size, indentation, wrapping and gutter. */
+function applyToEditors(form: HTMLFormElement, settings: ThemeEditorSettings) {
+	form.dataset.fontSize = String(settings.fontSize);
+	form.style.setProperty("--ui-code-editor-font-size", `${settings.fontSize}px`);
+	for (let editor of form.querySelectorAll<HTMLElement>('[data-slot="code-editor"]')) {
+		editor.dataset.indent = String(settings.indent);
+		editor.toggleAttribute("data-wrap", settings.wrap);
+		if (settings.lineNumbers) editor.removeAttribute("data-line-numbers");
+		else editor.setAttribute("data-line-numbers", "off");
+	}
+}
+
+/**
+ * Draws the preview frame at the chosen width, scaled down as a whole when the pane is
+ * narrower, so the page lays out as it would on a screen that wide; the pane's own width
+ * fills it without scaling.
+ */
+function fitPreview(frame: HTMLIFrameElement, width: number | null) {
+	let stage = frame.parentElement;
+	let area = stage?.parentElement;
+	if (!stage || !area) return;
+	if (width === null) {
+		stage.style.inlineSize = "";
+		frame.style.inlineSize = frame.style.blockSize = frame.style.transform = "";
+		frame.style.maxInlineSize = "";
+		area.style.overflow = "";
+		return;
+	}
+	let scale = Math.min(1, area.clientWidth / width);
+	stage.style.inlineSize = `${Math.floor(width * scale)}px`;
+	frame.style.inlineSize = `${width}px`;
+	frame.style.maxInlineSize = "none";
+	frame.style.blockSize = `${area.clientHeight / scale}px`;
+	frame.style.transform = scale < 1 ? `scale(${scale})` : "";
+	area.style.overflow = "hidden";
+}
 
 /** A problem as the check endpoint answers it. */
 interface CheckedProblem extends ThemeProblemItem {
@@ -88,6 +169,15 @@ export const ThemeEditorBehavior = clientEntry(
 						let frame = document.querySelector<HTMLIFrameElement>(
 							`iframe[name="${props.frameName}"]`,
 						);
+						let settingsForm = document.getElementById(props.settingsFormId);
+						let settings = props.settings;
+						let saveData =
+							props.saveData ||
+							(navigator as Navigator & { connection?: SaveDataConnection }).connection
+								?.saveData === true;
+						if (saveData) {
+							document.querySelector("[data-save-data-notice]")?.removeAttribute("hidden");
+						}
 						let unsaved = false;
 						let leaving = false;
 						let timer: ReturnType<typeof setTimeout> | undefined;
@@ -131,14 +221,27 @@ export const ThemeEditorBehavior = clientEntry(
 							frame.srcdoc = await response.text();
 						}
 
-						/** Marks the theme unsaved and, once typing pauses, checks and previews it. */
+						/**
+						 * Marks the theme unsaved and, once typing pauses, checks it and refreshes a
+						 * showing preview as the settings allow; saving data, both wait for the author.
+						 */
 						function edited() {
 							unsaved = true;
 							clearTimeout(timer);
+							if (saveData) return;
 							timer = setTimeout(() => {
-								void check();
-								if (currentView(editor) !== "editor") void preview();
-							}, PAUSE_MS);
+								if (settings.liveCheck) void check();
+								if (settings.autoRefresh && currentView(editor) !== "editor") void preview();
+							}, settings.checkDelay);
+						}
+
+						/** Applies and stores the settings form's values as they change. */
+						function changedSettings() {
+							if (!(settingsForm instanceof HTMLFormElement)) return;
+							settings = readSettings(settingsForm, settings);
+							applyToEditors(editor, settings);
+							if (frame) fitPreview(frame, settings.previewWidth);
+							document.cookie = `${props.cookie}=${btoa(JSON.stringify(settings))}; Path=${props.cookiePath}; Max-Age=31536000; SameSite=Lax`;
 						}
 
 						editor.addEventListener("input", edited, { signal });
@@ -179,20 +282,24 @@ export const ThemeEditorBehavior = clientEntry(
 							{ signal },
 						);
 
-						let fontInput = document.getElementById(props.fontInputId);
-						if (fontInput instanceof HTMLInputElement) {
-							let field = fontInput;
-							field.addEventListener(
-								"input",
-								() => {
-									let size = field.valueAsNumber;
-									if (!Number.isInteger(size) || !field.checkValidity()) return;
-									editor.dataset.fontSize = String(size);
-									editor.style.setProperty("--ui-code-editor-font-size", `${size}px`);
-									document.cookie = `${props.fontCookie}=${btoa(String(size))}; Path=${props.fontCookiePath}; Max-Age=31536000; SameSite=Lax`;
+						for (let type of ["input", "change"]) {
+							document.addEventListener(
+								type,
+								(event) => {
+									let target = event.target;
+									let owner = target instanceof HTMLInputElement ? target.form : null;
+									if (owner?.id === props.settingsFormId) changedSettings();
 								},
 								{ signal },
 							);
+						}
+						if (frame) {
+							let preview = frame;
+							let area = preview.parentElement?.parentElement;
+							let resize = new ResizeObserver(() => fitPreview(preview, settings.previewWidth));
+							if (area) resize.observe(area);
+							signal.addEventListener("abort", () => resize.disconnect());
+							fitPreview(preview, settings.previewWidth);
 						}
 
 						if (currentView(editor) !== "editor") void preview();

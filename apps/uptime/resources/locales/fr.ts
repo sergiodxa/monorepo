@@ -3741,6 +3741,18 @@ export default {
 				title: "Réglages de l’éditeur",
 				done: "Terminé",
 				close: "Fermer",
+				code: "Code",
+				checking: "Vérification et aperçu",
+				indent: "Indentation",
+				indentOption: "{$count} espaces",
+				wrap: "Renvoyer les longues lignes à la ligne",
+				lineNumbers: "Afficher les numéros de ligne",
+				liveCheck: "Vérifier les problèmes pendant la saisie",
+				autoRefresh: "Actualiser l’aperçu pendant la saisie",
+				delay: "Pause avant la vérification",
+				delayHint: "Millisecondes, de {$min} à {$max}.",
+				saveData:
+					"L’économiseur de données est activé : les problèmes et l’aperçu ne se mettent à jour qu’à l’enregistrement ou à l’actualisation.",
 			},
 			preview: {
 				title: "Aperçu",
@@ -3748,6 +3760,14 @@ export default {
 				frame: "Aperçu du thème non enregistré",
 				failed:
 					"L’aperçu ne peut pas encore rendre ce thème. Corrigez ces problèmes dans l’éditeur :",
+				width: "Largeur de l’aperçu",
+				fit: "Ajuster",
+				scheme: "Jeu de couleurs",
+				schemes: {
+					system: "Système",
+					light: "Clair",
+					dark: "Sombre",
+				},
 			},
 			reference: {
 				title: "Référence",

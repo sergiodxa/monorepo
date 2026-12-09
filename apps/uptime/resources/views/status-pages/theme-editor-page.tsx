@@ -12,10 +12,12 @@ import type { Handle, RemixNode } from "remix/component";
 import {
 	FilesIcon,
 	MonitorIcon,
+	MoonIcon,
 	PanelRightIcon,
 	PlusIcon,
 	RefreshCwIcon,
 	SettingsIcon,
+	SunIcon,
 	TrashIcon,
 	XIcon,
 } from "@sdxc/icons";
@@ -31,18 +33,24 @@ import { CODE_EDITOR_GUTTER_CH, CODE_EDITOR_PADDING_CH, CodeEditor } from "@sdxc
 import { getContext } from "remix/middleware/async-context";
 
 import type { ThemeProblem } from "~/app/services/status-page-theme";
+import type { ThemeEditorSettings } from "~/app/services/theme-editor-settings";
 import type { SelectStatusPage } from "~/database/schema";
 import type { ThemeProblemItem } from "~/resources/components/theme-problems";
 
 import { getViewer } from "~/app/http/middleware/auth";
+import { themeEditorSettings } from "~/app/initializers/cookies";
+import { LAYOUT_TEMPLATE } from "~/app/services/status-page-theme";
+import { themeReference } from "~/app/services/status-page-theme-reference";
 import {
+	THEME_EDITOR_CHECK_DELAY_MAX,
+	THEME_EDITOR_CHECK_DELAY_MIN,
 	THEME_EDITOR_FONT_SIZE_MAX,
 	THEME_EDITOR_FONT_SIZE_MIN,
 	THEME_EDITOR_FONT_SIZES,
-	themeEditorFontSize,
-} from "~/app/initializers/cookies";
-import { LAYOUT_TEMPLATE } from "~/app/services/status-page-theme";
-import { themeReference } from "~/app/services/status-page-theme-reference";
+	THEME_EDITOR_INDENTS,
+	THEME_PREVIEW_SCHEMES,
+	THEME_PREVIEW_WIDTHS,
+} from "~/app/services/theme-editor-settings";
 import { ThemeEditorBehavior, WHOLE_THEME_KEY } from "~/resources/components/theme-editor-behavior";
 import { ThemeProblemCount, ThemeProblemList } from "~/resources/components/theme-problems";
 import AppShell from "~/resources/layouts/app-shell";
@@ -55,6 +63,21 @@ const FORM_ID = "theme-editor";
 
 /** The editor settings dialog, opened from the toolbar. */
 const SETTINGS_ID = "theme-editor-settings";
+
+/**
+ * The form every editor setting belongs to, the preview's width and colours included. It
+ * submits nowhere, so a save posts none of them, and the editor's script stores them instead.
+ */
+const SETTINGS_FORM_ID = "theme-editor-settings-form";
+
+/** A width's breakpoint name beside it in the preview bar, as CSS frameworks name them. */
+const PREVIEW_WIDTH_NAMES: Partial<Record<number, string>> = {
+	1536: "2xl",
+	1280: "xl",
+	1024: "lg",
+	768: "md",
+	640: "sm",
+};
 
 /** The frame the preview button posts into. */
 const PREVIEW_FRAME = "theme-preview";
@@ -94,7 +117,9 @@ export interface ThemeDraft {
 export namespace ThemeEditorPage {
 	export interface Props {
 		page: SelectStatusPage;
-		fontSize: number;
+		settings: ThemeEditorSettings;
+		/** The browser asks to save data, so checking and the preview wait for the author. */
+		saveData: boolean;
 		/** The file to open, as `?file=` names it: `layout`, a partial's name or a file key. */
 		file: string | null;
 		/** The save the action refused; omitted on a visit, which starts from the stored theme. */
@@ -198,6 +223,18 @@ function layoutRules() {
 		"& [data-part=preview], & [data-view-option=split], & [data-file-panel]": { display: "none" },
 		"&:has([name=editor_view][value=preview]:checked) [data-part=main]": { display: "none" },
 		"&:has([name=editor_view][value=preview]:checked) [data-part=preview]": { display: "flex" },
+		...Object.fromEntries(
+			THEME_PREVIEW_WIDTHS.map((width) => [
+				`&:has([name=preview_width][value="${width}"]:checked)`,
+				{ "--theme-preview-width": `${width}px` },
+			]),
+		),
+		...Object.fromEntries(
+			(["light", "dark"] as const).map((scheme) => [
+				`&:has([name=preview_scheme][value=${scheme}]:checked) iframe`,
+				{ colorScheme: scheme },
+			]),
+		),
 	};
 	for (let size of THEME_EDITOR_FONT_SIZES) {
 		rules[`&[data-font-size="${size}"]`] = {
@@ -294,7 +331,8 @@ export default function ThemeEditorPage(handle: Handle<ThemeEditorPage.Props>) {
 		let { t } = ctx.intl;
 		let viewer = getViewer();
 		if (!viewer) throw new Error("requireUser must run before this page renders");
-		let { page, draft, fontSize: size } = handle.props;
+		let { page, draft, settings, saveData } = handle.props;
+		let size = settings.fontSize;
 
 		let saved = page.theme_source ?? DEFAULT_THEME_SOURCE;
 		let partials =
@@ -387,22 +425,24 @@ export default function ThemeEditorPage(handle: Handle<ThemeEditorPage.Props>) {
 									positionLabel={positionLabel(t)}
 								/>
 								{files.map((file, index) => (
-									<FilePanel key={file.key} file={file} index={index - 1} />
+									<FilePanel key={file.key} file={file} index={index - 1} settings={settings} />
 								))}
 							</div>
-							<PreviewPane />
+							<PreviewPane settings={settings} />
 							<ReferencePanel />
 						</form>
 					</div>
-					<EditorSettings size={size} />
+					<EditorSettings settings={settings} saveData={saveData} />
 					<ThemeEditorBehavior
 						formId={FORM_ID}
 						checkUrl={routes.actions.statusPage.checkTheme.href({ team: ctx.team.slug })}
 						previewUrl={routes.actions.statusPage.previewTheme.href({ team: ctx.team.slug })}
 						frameName={PREVIEW_FRAME}
-						fontInputId="theme-editor-font-size"
-						fontCookie={themeEditorFontSize.name}
-						fontCookiePath="/app"
+						settingsFormId={SETTINGS_FORM_ID}
+						settings={settings}
+						saveData={saveData}
+						cookie={themeEditorSettings.name}
+						cookiePath="/app"
 					/>
 				</AppShell>
 			</DocumentLayout>
@@ -751,52 +791,194 @@ function Toolbar(_handle: Handle) {
 
 namespace EditorSettings {
 	export interface Props {
-		size: number;
+		settings: ThemeEditorSettings;
+		saveData: boolean;
 	}
 }
 
 /**
- * The editor's own preferences, kept apart from the theme: they sit outside its form, so a save
- * never posts them, and the editor's script applies each change as it is made.
+ * The editor's own preferences, kept apart from the theme in a form that submits nowhere:
+ * a save never posts them, and the editor's script applies and stores each as it changes.
  */
 function EditorSettings(handle: Handle<EditorSettings.Props>) {
 	return () => {
 		let { t } = getContext().intl;
+		let { settings, saveData } = handle.props;
+		let section = [vstack({ gap: 3, align: "stretch" }), m(0), p(0), raw({ border: 0 })];
+		let legend = [p(0), fontSize("xs"), weight("semibold"), fg("neutral.muted"), m(0, 0, 1, 0)];
+		let hint = [m(0), fontSize("sm"), fg("neutral.muted")];
 		return (
 			<Dialog id={SETTINGS_ID} aria-labelledby={`${SETTINGS_ID}-title`}>
-				<div mix={[vstack({ gap: 5, align: "stretch" })]}>
+				<form
+					id={SETTINGS_FORM_ID}
+					method="dialog"
+					mix={[vstack({ gap: 5, align: "stretch" }), raw({ minInlineSize: "min(24rem, 80vw)" })]}
+				>
 					<Dialog.Header>
 						<Dialog.Title id={`${SETTINGS_ID}-title`}>
 							{t("page.themeEditor.settings.title")}
 						</Dialog.Title>
 					</Dialog.Header>
-					<div mix={[vstack({ gap: 2, align: "stretch" })]}>
-						<Label htmlFor="theme-editor-font-size">{t("page.themeEditor.font.label")}</Label>
-						<Input
-							id="theme-editor-font-size"
-							type="number"
-							inputMode="numeric"
-							min={THEME_EDITOR_FONT_SIZE_MIN}
-							max={THEME_EDITOR_FONT_SIZE_MAX}
-							step={1}
-							defaultValue={String(handle.props.size)}
-							aria-describedby="theme-editor-font-size-hint"
+					<fieldset mix={section}>
+						<legend mix={legend}>{t("page.themeEditor.settings.code")}</legend>
+						<div mix={[vstack({ gap: 1, align: "stretch" })]}>
+							<Label htmlFor="theme-editor-font-size">{t("page.themeEditor.font.label")}</Label>
+							<Input
+								id="theme-editor-font-size"
+								name="fontSize"
+								type="number"
+								inputMode="numeric"
+								min={THEME_EDITOR_FONT_SIZE_MIN}
+								max={THEME_EDITOR_FONT_SIZE_MAX}
+								step={1}
+								required
+								defaultValue={String(settings.fontSize)}
+								aria-describedby="theme-editor-font-size-hint"
+							/>
+							<p id="theme-editor-font-size-hint" mix={hint}>
+								{t("page.themeEditor.font.hint", {
+									min: THEME_EDITOR_FONT_SIZE_MIN,
+									max: THEME_EDITOR_FONT_SIZE_MAX,
+								})}
+							</p>
+						</div>
+						<ChoiceGroup
+							name="indent"
+							legend={t("page.themeEditor.settings.indent")}
+							checked={String(settings.indent)}
+							options={THEME_EDITOR_INDENTS.map((indent) => ({
+								value: String(indent),
+								label: t("page.themeEditor.settings.indentOption", { count: indent }),
+							}))}
 						/>
-						<p id="theme-editor-font-size-hint" mix={[m(0), fontSize("sm"), fg("neutral.muted")]}>
-							{t("page.themeEditor.font.hint", {
-								min: THEME_EDITOR_FONT_SIZE_MIN,
-								max: THEME_EDITOR_FONT_SIZE_MAX,
-							})}
+						<Switch name="wrap" value="true" defaultChecked={settings.wrap}>
+							{t("page.themeEditor.settings.wrap")}
+						</Switch>
+						<Switch name="lineNumbers" value="true" defaultChecked={settings.lineNumbers}>
+							{t("page.themeEditor.settings.lineNumbers")}
+						</Switch>
+					</fieldset>
+					<fieldset mix={section}>
+						<legend mix={legend}>{t("page.themeEditor.settings.checking")}</legend>
+						<Switch name="liveCheck" value="true" defaultChecked={settings.liveCheck}>
+							{t("page.themeEditor.settings.liveCheck")}
+						</Switch>
+						<Switch name="autoRefresh" value="true" defaultChecked={settings.autoRefresh}>
+							{t("page.themeEditor.settings.autoRefresh")}
+						</Switch>
+						<div mix={[vstack({ gap: 1, align: "stretch" })]}>
+							<Label htmlFor="theme-editor-check-delay">
+								{t("page.themeEditor.settings.delay")}
+							</Label>
+							<Input
+								id="theme-editor-check-delay"
+								name="checkDelay"
+								type="number"
+								inputMode="numeric"
+								min={THEME_EDITOR_CHECK_DELAY_MIN}
+								max={THEME_EDITOR_CHECK_DELAY_MAX}
+								step={100}
+								required
+								defaultValue={String(settings.checkDelay)}
+								aria-describedby="theme-editor-check-delay-hint"
+							/>
+							<p id="theme-editor-check-delay-hint" mix={hint}>
+								{t("page.themeEditor.settings.delayHint", {
+									min: THEME_EDITOR_CHECK_DELAY_MIN,
+									max: THEME_EDITOR_CHECK_DELAY_MAX,
+								})}
+							</p>
+						</div>
+						<p data-save-data-notice hidden={!saveData} mix={hint}>
+							{t("page.themeEditor.settings.saveData")}
 						</p>
-					</div>
+					</fieldset>
 					<Dialog.Footer>
-						<Button type="button" commandfor={SETTINGS_ID} command="close">
-							{t("page.themeEditor.settings.done")}
-						</Button>
+						<Button type="submit">{t("page.themeEditor.settings.done")}</Button>
 					</Dialog.Footer>
-				</div>
+				</form>
 				<Dialog.Close commandfor={SETTINGS_ID} aria-label={t("page.themeEditor.settings.close")} />
 			</Dialog>
+		);
+	};
+}
+
+namespace ChoiceGroup {
+	export interface Props {
+		name: string;
+		/** The group's name, shown above it or, with `hideLegend`, read only by assistive technology. */
+		legend: string;
+		hideLegend?: boolean;
+		checked: string;
+		options: Array<{ value: string; label: RemixNode; hint?: string; title?: string }>;
+		/** The form the choices belong to; omitted, they belong to the form around them. */
+		form?: string;
+	}
+}
+
+/** A row of mutually exclusive choices drawn as one segmented control, with radios inside. */
+function ChoiceGroup(handle: Handle<ChoiceGroup.Props>) {
+	return () => {
+		let { name, legend, hideLegend, checked, options, form } = handle.props;
+		return (
+			<fieldset mix={[vstack({ gap: 1, align: "start" }), m(0), p(0), raw({ border: 0 })]}>
+				<legend
+					mix={
+						hideLegend
+							? [visuallyHidden()]
+							: [p(0), fontSize("sm"), weight("medium"), m(0, 0, 1, 0)]
+					}
+				>
+					{legend}
+				</legend>
+				<div
+					mix={[
+						hstack({ gap: 0, align: "center" }),
+						p("2px"),
+						rounded("md"),
+						raw({ border: "1px solid var(--ui-neutral-border)", flexWrap: "wrap" }),
+					]}
+				>
+					{options.map((option) => (
+						<label
+							key={option.value}
+							title={option.title}
+							mix={[
+								hstack({ gap: 1, align: "center" }),
+								p(1, 2),
+								rounded("sm"),
+								fontSize("sm"),
+								fg("neutral"),
+								raw({
+									cursor: "pointer",
+									whiteSpace: "nowrap",
+									"&:has(:checked)": {
+										background: "var(--ui-neutral-bg-tint)",
+										color: "var(--ui-neutral-emphasis)",
+										fontWeight: 600,
+									},
+									"&:has(:focus-visible)": { outline: "2px solid var(--ui-brand-ring)" },
+								}),
+							]}
+						>
+							<input
+								type="radio"
+								name={name}
+								value={option.value}
+								form={form}
+								defaultChecked={option.value === checked}
+								mix={[visuallyHidden()]}
+							/>
+							{option.label}
+							{option.hint && (
+								<span mix={[fontSize("xs"), fg("neutral.muted"), weight("normal")]}>
+									{option.hint}
+								</span>
+							)}
+						</label>
+					))}
+				</div>
+			</fieldset>
 		);
 	};
 }
@@ -806,6 +988,7 @@ namespace FilePanel {
 		file: ThemeFile;
 		/** The partial's row in the posted fields; -1 for the layout. */
 		index: number;
+		settings: ThemeEditorSettings;
 	}
 }
 
@@ -886,6 +1069,9 @@ function FilePanel(handle: Handle<FilePanel.Props>) {
 						defaultValue={file.source}
 						language="liquid"
 						rows={6}
+						indent={handle.props.settings.indent}
+						wrap={handle.props.settings.wrap}
+						lineNumbers={handle.props.settings.lineNumbers}
 						aria-labelledby={headingId}
 					/>
 				</div>
@@ -894,10 +1080,21 @@ function FilePanel(handle: Handle<FilePanel.Props>) {
 	};
 }
 
-/** The preview of the unsaved theme, in a frame the preview button posts into. */
-function PreviewPane(_handle: Handle) {
+namespace PreviewPane {
+	export interface Props {
+		settings: ThemeEditorSettings;
+	}
+}
+
+/**
+ * The preview of the unsaved theme, in a frame the Refresh button posts into, drawn at the
+ * chosen width (scaled down to fit the pane) and in the chosen colour scheme.
+ */
+function PreviewPane(handle: Handle<PreviewPane.Props>) {
 	return () => {
 		let { t } = getContext().intl;
+		let { previewWidth, previewScheme } = handle.props.settings;
+		let schemeIcons = { system: MonitorIcon, light: SunIcon, dark: MoonIcon };
 		return (
 			<section
 				data-part="preview"
@@ -910,32 +1107,108 @@ function PreviewPane(_handle: Handle) {
 					}),
 				]}
 			>
-				<div mix={[hstack({ gap: 2, align: "center", justify: "between" }), p(2, 3)]}>
-					<h2 mix={[m(0), fontSize("sm"), weight("semibold")]}>
-						{t("page.themeEditor.preview.title")}
-					</h2>
-					<Button
-						type="submit"
-						form={FORM_ID}
-						variant="ghost"
-						color="neutral"
-						size="sm"
-						formaction={routes.actions.statusPage.previewTheme.href({
-							team: getContext().team.slug,
-						})}
-						formtarget={PREVIEW_FRAME}
-						formnovalidate
-					>
-						<RefreshCwIcon size={16} aria-hidden="true" />
-						{t("page.themeEditor.preview.refresh")}
-					</Button>
+				<div
+					mix={[
+						hstack({ gap: 2, align: "center", justify: "between" }),
+						p(2, 3),
+						raw({ flexWrap: "wrap" }),
+					]}
+				>
+					<ChoiceGroup
+						name="preview_width"
+						form={SETTINGS_FORM_ID}
+						legend={t("page.themeEditor.preview.width")}
+						hideLegend
+						checked={previewWidth === null ? "fit" : String(previewWidth)}
+						options={[
+							{ value: "fit", label: t("page.themeEditor.preview.fit") },
+							...THEME_PREVIEW_WIDTHS.map((width) => ({
+								value: String(width),
+								label: String(width),
+								hint: PREVIEW_WIDTH_NAMES[width],
+							})),
+						]}
+					/>
+					<div mix={[hstack({ gap: 2, align: "center" })]}>
+						<ChoiceGroup
+							name="preview_scheme"
+							form={SETTINGS_FORM_ID}
+							legend={t("page.themeEditor.preview.scheme")}
+							hideLegend
+							checked={previewScheme}
+							options={THEME_PREVIEW_SCHEMES.map((scheme) => {
+								let Icon = schemeIcons[scheme];
+								let label = t(`page.themeEditor.preview.schemes.${scheme}`);
+								return {
+									value: scheme,
+									title: label,
+									label: (
+										<>
+											<Icon size={14} aria-hidden="true" />
+											<span mix={[visuallyHidden()]}>{label}</span>
+										</>
+									),
+								};
+							})}
+						/>
+						<Button
+							type="submit"
+							form={FORM_ID}
+							variant="ghost"
+							color="neutral"
+							size="sm"
+							formaction={routes.actions.statusPage.previewTheme.href({
+								team: getContext().team.slug,
+							})}
+							formtarget={PREVIEW_FRAME}
+							formnovalidate
+						>
+							<RefreshCwIcon size={16} aria-hidden="true" />
+							{t("page.themeEditor.preview.refresh")}
+						</Button>
+					</div>
 				</div>
-				<iframe
-					name={PREVIEW_FRAME}
-					title={t("page.themeEditor.preview.frame")}
-					sandbox=""
-					mix={[raw({ flex: "1 1 auto", inlineSize: "100%", border: 0, background: "white" })]}
-				/>
+				<div
+					data-preview-area
+					mix={[
+						bg("neutral.bg-tint"),
+						raw({
+							flex: "1 1 auto",
+							minBlockSize: 0,
+							display: "flex",
+							overflow: "auto",
+							borderBlockStart: "1px solid var(--ui-neutral-border)",
+						}),
+					]}
+				>
+					<div
+						data-preview-stage
+						mix={[
+							raw({
+								position: "relative",
+								flex: "none",
+								inlineSize: "var(--theme-preview-width, 100%)",
+								blockSize: "100%",
+								marginInline: "auto",
+							}),
+						]}
+					>
+						<iframe
+							name={PREVIEW_FRAME}
+							title={t("page.themeEditor.preview.frame")}
+							sandbox=""
+							mix={[
+								raw({
+									display: "block",
+									inlineSize: "100%",
+									blockSize: "100%",
+									border: 0,
+									transformOrigin: "0 0",
+								}),
+							]}
+						/>
+					</div>
+				</div>
 			</section>
 		);
 	};

@@ -3739,6 +3739,18 @@ export default {
 				title: "Editor-Einstellungen",
 				done: "Fertig",
 				close: "Schließen",
+				code: "Code",
+				checking: "Prüfung und Vorschau",
+				indent: "Einrückung",
+				indentOption: "{$count} Leerzeichen",
+				wrap: "Lange Zeilen umbrechen",
+				lineNumbers: "Zeilennummern anzeigen",
+				liveCheck: "Beim Tippen auf Probleme prüfen",
+				autoRefresh: "Vorschau beim Tippen aktualisieren",
+				delay: "Pause vor der Prüfung",
+				delayHint: "Millisekunden, von {$min} bis {$max}.",
+				saveData:
+					"Der Datensparmodus ist an, daher werden Probleme und Vorschau nur beim Speichern oder Aktualisieren erneuert.",
 			},
 			preview: {
 				title: "Vorschau",
@@ -3746,6 +3758,14 @@ export default {
 				frame: "Vorschau des ungespeicherten Themes",
 				failed:
 					"Die Vorschau kann dieses Theme noch nicht rendern. Behebe diese Probleme im Editor:",
+				width: "Vorschaubreite",
+				fit: "Anpassen",
+				scheme: "Farbschema",
+				schemes: {
+					system: "System",
+					light: "Hell",
+					dark: "Dunkel",
+				},
 			},
 			reference: {
 				title: "Referenz",

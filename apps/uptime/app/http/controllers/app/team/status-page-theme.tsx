@@ -14,7 +14,7 @@ import { createAction } from "remix/router";
 import appShellData from "~/app/http/middleware/app-shell-data";
 import requireTeam from "~/app/http/middleware/require-team";
 import requireUser from "~/app/http/middleware/require-user";
-import { readThemeEditorFontSize } from "~/app/initializers/cookies";
+import { readThemeEditorSettings, savesData } from "~/app/services/theme-editor-settings";
 import ThemeEditorPage from "~/resources/views/status-pages/theme-editor-page";
 import routes from "~/routes/web";
 
@@ -25,9 +25,14 @@ export default createAction(routes.app.team.statusPages.theme, {
 		let { statusPageId } = s.parse(s.object({ statusPageId: s.string() }), ctx.params);
 		let page = await ctx.models.statusPages.inTeam(ctx.team.id).find(statusPageId);
 		if (!page) return notFound("Not Found");
-		let fontSize = await readThemeEditorFontSize(ctx.request);
+		let settings = await readThemeEditorSettings(ctx.request);
 		return ctx.render(
-			<ThemeEditorPage page={page} fontSize={fontSize} file={ctx.url.searchParams.get("file")} />,
+			<ThemeEditorPage
+				page={page}
+				settings={settings}
+				saveData={savesData(ctx.request)}
+				file={ctx.url.searchParams.get("file")}
+			/>,
 		);
 	},
 });

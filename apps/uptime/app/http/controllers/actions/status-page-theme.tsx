@@ -20,9 +20,9 @@ import type { ThemeProblem } from "~/app/services/status-page-theme";
 
 import { UpdateStatusPageThemeSchema } from "~/app/http/validators/status-page";
 import { TAGS } from "~/app/initializers/cache";
-import { readThemeEditorFontSize } from "~/app/initializers/cookies";
 import { compileThemeFields, LAYOUT_TEMPLATE, renderTheme } from "~/app/services/status-page-theme";
 import { loadThemeVariables } from "~/app/services/status-page-theme-variables";
+import { readThemeEditorSettings, savesData } from "~/app/services/theme-editor-settings";
 import { themeComponents } from "~/resources/views/status-pages/theme-components";
 import routes from "~/routes/web";
 
@@ -72,14 +72,15 @@ export const updateStatusPageTheme = createAction(
 		let compiled = compileThemeFields(fields, themeComponents(ctx.intl.t), ctx.intl.t);
 
 		if (isFailure(compiled)) {
-			let [{ default: ThemeEditorPage }, fontSize] = await Promise.all([
+			let [{ default: ThemeEditorPage }, settings] = await Promise.all([
 				import("~/resources/views/status-pages/theme-editor-page"),
-				readThemeEditorFontSize(ctx.request),
+				readThemeEditorSettings(ctx.request),
 			]);
 			return ctx.render(
 				<ThemeEditorPage
 					page={page}
-					fontSize={fontSize}
+					settings={settings}
+					saveData={savesData(ctx.request)}
 					file={values.editor_file ?? null}
 					draft={{
 						enabled: values.theme_enabled,

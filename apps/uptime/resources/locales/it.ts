@@ -3724,6 +3724,18 @@ export default {
 				title: "Impostazioni dell’editor",
 				done: "Fatto",
 				close: "Chiudi",
+				code: "Codice",
+				checking: "Controllo e anteprima",
+				indent: "Rientro",
+				indentOption: "{$count} spazi",
+				wrap: "Manda a capo le righe lunghe",
+				lineNumbers: "Mostra i numeri di riga",
+				liveCheck: "Cerca problemi mentre scrivi",
+				autoRefresh: "Aggiorna l’anteprima mentre scrivi",
+				delay: "Pausa prima del controllo",
+				delayHint: "Millisecondi, da {$min} a {$max}.",
+				saveData:
+					"Il risparmio dati è attivo, quindi problemi e anteprima si aggiornano solo quando salvi o aggiorni.",
 			},
 			preview: {
 				title: "Anteprima",
@@ -3731,6 +3743,14 @@ export default {
 				frame: "Anteprima del tema non salvato",
 				failed:
 					"L’anteprima non riesce ancora a renderizzare questo tema. Correggi questi problemi nell’editor:",
+				width: "Larghezza dell’anteprima",
+				fit: "Adatta",
+				scheme: "Schema colori",
+				schemes: {
+					system: "Sistema",
+					light: "Chiaro",
+					dark: "Scuro",
+				},
 			},
 			reference: {
 				title: "Riferimento",

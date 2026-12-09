@@ -3716,6 +3716,18 @@ export default {
 				title: "Ajustes del editor",
 				done: "Listo",
 				close: "Cerrar",
+				code: "Código",
+				checking: "Revisión y vista previa",
+				indent: "Sangría",
+				indentOption: "{$count} espacios",
+				wrap: "Ajustar líneas largas",
+				lineNumbers: "Mostrar números de línea",
+				liveCheck: "Buscar problemas mientras escribes",
+				autoRefresh: "Actualizar la vista previa mientras escribes",
+				delay: "Pausa antes de revisar",
+				delayHint: "Milisegundos, de {$min} a {$max}.",
+				saveData:
+					"El ahorro de datos está activado, así que los problemas y la vista previa solo se actualizan al guardar o actualizar.",
 			},
 			preview: {
 				title: "Vista previa",
@@ -3723,6 +3735,14 @@ export default {
 				frame: "Vista previa del tema sin guardar",
 				failed:
 					"La vista previa aún no puede renderizar este tema. Corrige estos problemas en el editor:",
+				width: "Ancho de la vista previa",
+				fit: "Ajustar",
+				scheme: "Esquema de color",
+				schemes: {
+					system: "Sistema",
+					light: "Claro",
+					dark: "Oscuro",
+				},
 			},
 			reference: {
 				title: "Referencia",

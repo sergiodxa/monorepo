@@ -44,38 +44,14 @@ export const dashboardTab = createCookie("uptime:dashboard-tab", {
 });
 
 /** The font sizes the theme editor offers, in pixels. */
-/** The smallest font size the theme editor takes, in pixels. */
-export const THEME_EDITOR_FONT_SIZE_MIN = 12;
-
-/** The largest font size the theme editor takes, in pixels. */
-export const THEME_EDITOR_FONT_SIZE_MAX = 20;
-
-/** Every whole-pixel font size the theme editor takes, smallest first. */
-export const THEME_EDITOR_FONT_SIZES = Array.from(
-	{ length: THEME_EDITOR_FONT_SIZE_MAX - THEME_EDITOR_FONT_SIZE_MIN + 1 },
-	(_, index) => THEME_EDITOR_FONT_SIZE_MIN + index,
-);
-
-/** The theme editor's font size when no choice is stored. */
-export const DEFAULT_THEME_EDITOR_FONT_SIZE = 15;
-
 /**
- * Remembers the theme editor's font size for a year. The editor's own script writes it as the
- * setting changes, so it is readable by script; it holds a size and nothing secret.
+ * Remembers the theme editor's settings for a year as one JSON object. The editor's own script
+ * writes it as a setting changes, so it is readable by script; it holds nothing secret.
  */
-export const themeEditorFontSize = createCookie("uptime:theme-editor-font-size", {
+export const themeEditorSettings = createCookie("uptime:theme-editor-settings", {
 	path: "/app",
 	maxAge: 60 * 60 * 24 * 365,
 	httpOnly: false,
 	sameSite: "Lax",
 	secure: import.meta.env.PROD,
 });
-
-/**
- * The theme editor's font size on this request, from its cookie; a missing cookie, or one
- * holding a size outside the range or not a whole pixel, reads as the default.
- */
-export async function readThemeEditorFontSize(request: Request): Promise<number> {
-	let stored = Number(await themeEditorFontSize.parse(request.headers.get("Cookie")));
-	return THEME_EDITOR_FONT_SIZES.includes(stored) ? stored : DEFAULT_THEME_EDITOR_FONT_SIZE;
-}
