@@ -15,7 +15,7 @@ import { border, fg } from "@sdxc/u/color";
 import { raw } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
 import { m, p } from "@sdxc/u/size";
-import { font, leading, text, weight } from "@sdxc/u/typography";
+import { font, text, weight } from "@sdxc/u/typography";
 import { Badge, Button, FieldError, LinkButton } from "@sdxc/ui";
 import { EditorLayout } from "@sdxc/ui/app/editor-layout";
 import { SaveBar } from "@sdxc/ui/app/save-bar";
@@ -29,6 +29,7 @@ import { Timeline } from "@sdxc/ui/timeline";
 import type { Author, Post, PostStatus } from "~/resources/views/demo-apps/inkwell/data";
 
 import DemoAppFrame from "~/resources/views/demo-apps/frame";
+import { BodyEditor } from "~/resources/views/demo-apps/inkwell/body-editor";
 import {
 	AUTHORS,
 	findAuthor,
@@ -261,29 +262,11 @@ export function EditorScreen(handle: Handle<EditorScreenProps>) {
 								}),
 							]}
 						/>
-						<textarea
+						<BodyEditor
 							name="body"
 							aria-label="Body"
 							placeholder="Start writing…"
-							rows={14}
-							defaultValue={body}
-							mix={[
-								font("serif"),
-								fg("neutral.emphasis"),
-								leading("relaxed"),
-								raw({
-									fontSize: "1.1875rem",
-									lineHeight: "1.7",
-									border: "none",
-									background: "transparent",
-									padding: "0",
-									outline: "none",
-									resize: "none",
-									inlineSize: "100%",
-									fieldSizing: "content",
-									minBlockSize: "16rem",
-								}),
-							]}
+							markdown={body}
 						/>
 						<p mix={[m(0), text("xs"), fg("neutral.muted")]}>
 							{words === 0

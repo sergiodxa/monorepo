@@ -93,6 +93,10 @@ so on a disabled button.
 
 ![The editor's sticky bar with a quiet Edited 39m ago status, Preview and an ink-blue Update button](/showcase/inkwell/editor-bar.webp "The status reports quietly that the draft is safe, while the one primary button names what publishing will do.")
 
+The writing column is a [@sdxc/wysiwyg](/pkg/wysiwyg) editor over the post's Markdown. Bold,
+italic, links, lists and quotes edit in place with the usual shortcuts, and every edit rewrites
+a hidden `body` field, so the form posts Markdown and Discard puts the stored text back.
+
 The post's properties sit beside the column in an [EditorLayout](/pkg/ui/components/editor-layout)
 sidebar, as rows that open small popovers. Each choice in a popover carries a line saying what
 it means — "Only the masthead can read it", "Live on lanternreview.example" — and a live
