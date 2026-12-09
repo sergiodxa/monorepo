@@ -830,7 +830,7 @@ function FilePanel(handle: Handle<FilePanel.Props>) {
 					problems={file.problems}
 					positionLabel={positionLabel(t)}
 				/>
-				<div mix={[raw({ flex: "1 1 auto", minBlockSize: 0, display: "flex" })]}>
+				<div mix={[p(0, 1, 1, 1), raw({ flex: "1 1 auto", minBlockSize: 0, display: "flex" })]}>
 					<CodeEditor
 						id={editorId}
 						name={isLayout ? "layout" : "partial_source"}
