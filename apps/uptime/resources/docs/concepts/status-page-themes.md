@@ -1,22 +1,55 @@
 ---
 title: Status Page Themes
-description: Rewrite a public status page in Liquid, with your own markup and styles, while Uptime keeps its data current.
+description: Make a public status page follow your brand by rewriting it in Liquid, with your own markup, fonts and colors, while Uptime keeps its data current.
 section:
   title: Concepts
   order: 4
 order: 9
-lastUpdated: 2026-12-08
+lastUpdated: 2026-12-09
 next: ["/docs/concepts/status-pages", "/docs/team/api-keys"]
-keywords: ["liquid", "template", "custom design", "custom html", "css", "branding", "layout"]
+keywords:
+  [
+    "liquid",
+    "template",
+    "custom design",
+    "custom html",
+    "css",
+    "branding",
+    "brand",
+    "layout",
+    "theme editor",
+  ]
 ---
 
-A theme replaces the built-in design of a public status page with markup you write in [Liquid](https://shopify.github.io/liquid/), the template language Shopify and Jekyll use. Uptime fills in the data on every visit: statuses, uptime history, incidents and maintenance stay current without you touching the theme.
+A theme makes a public status page look like the rest of your product. It replaces the built-in design with markup you write in [Liquid](https://shopify.github.io/liquid/), the template language Shopify and Jekyll use, so the page can carry your fonts, colors, layout and wording. Uptime fills in the data on every visit: statuses, uptime history, incidents and maintenance stay current without you touching the theme.
+
+## Open the theme editor
+
+Open a status page's edit screen and click <ui>Edit Theme</ui> under <ui>Theme</ui>. The section also shows whether the public page uses the theme right now. The editor needs a wide window; on a phone the page asks you to open it on a wider screen.
+
+The editor starts from the built-in design written as Liquid, so you change only what you need:
+
+- **Files**, on the left, lists the <ui>Layout</ui> and every partial. Click <ui>New partial</ui> to add one.
+- **The code**, in the middle, is highlighted and numbered. Problems show as you type, under the file they belong to and as a count beside it in the file list; click one to move to its line.
+- **Reference**, on the right, lists every variable and element a theme can use.
+- <ui>Preview</ui> shows the unsaved theme with the page's real data, and <ui>Split</ui> shows the code and the preview side by side, refreshing when you pause typing. Choose the preview's width and color scheme to check it on a phone or in dark mode.
+- <ui>Settings</ui> holds the font size, indentation, line wrapping, line numbers and how soon problems and the preview update. Your choices are remembered.
+
+On a narrower window, <ui>Files</ui> and <ui>Reference</ui> open as buttons instead of columns. Leaving with unsaved changes asks first.
 
 ## Turn a theme on
 
-Open a status page's edit screen and scroll to <ui>Theme</ui>. The editor starts from the built-in design written as Liquid, so you change only what you need.
+Turn on <ui>Use on public page</ui> and click <ui>Save Theme</ui>. Turn it off and save to go back to the built-in design; your theme stays saved for later.
 
-Turn on <ui>Render the public page through this theme</ui> and click <ui>Save Theme</ui>. Turn it off and save to go back to the built-in design; your theme stays saved for later.
+## Match your brand
+
+Most themes start by changing the layout's `<style>` element: your fonts, your colors, your spacing. From there, change the markup itself, such as a header that matches your site's, a footer with your support links, or services grouped the way your customers think of them.
+
+Every `*_label` field and every entry of `labels` is already in the visitor's language. Use them for the words the page shows, and your theme reads correctly in every language Uptime supports. Write your own words where your brand's voice matters more, such as the banner's headline:
+
+```text
+<status-banner status={{ overall_status }}>We're on it</status-banner>
+```
 
 ## Layout and partials
 

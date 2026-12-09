@@ -5,7 +5,7 @@ section:
   title: Concepts
   order: 4
 order: 8
-lastUpdated: 2026-12-08
+lastUpdated: 2026-12-09
 next: ["/docs/guides/publish-a-status-page", "/docs/concepts/status-page-themes"]
 ---
 
@@ -81,7 +81,7 @@ This helps users understand whether background processes like data syncs or sche
 
 ### Theme
 
-Under <ui>Theme</ui> on a status page's edit screen you can rewrite the public page in [Liquid](https://shopify.github.io/liquid/), the template language Shopify and Jekyll use. The editor starts from the built-in design, so you change only what you need. Turn on <ui>Render the public page through this theme</ui> and save to publish it; turn it off to go back to the built-in design, keeping your theme for later.
+A theme makes the page follow your brand. Click <ui>Edit Theme</ui> under <ui>Theme</ui> on a status page's edit screen to rewrite the public page in [Liquid](https://shopify.github.io/liquid/), the template language Shopify and Jekyll use, with your own markup, fonts and colors. The editor starts from the built-in design, so you change only what you need, and previews the unsaved theme with the page's real data. Turn on <ui>Use on public page</ui> and save to publish it; turn it off to go back to the built-in design, keeping your theme for later.
 
 A theme is a <ui>Layout</ui> plus any number of partials, which the layout renders by name:
 
@@ -130,9 +130,9 @@ Customers don't know your internal service names. Translate technical names into
 | `stripe-webhook-handler` | Payment Processing     |
 | `sendgrid-relay`         | Email Delivery         |
 
-### Add a Logo for Branding
+### Brand the Page
 
-A branded status page looks professional and helps users trust that they're viewing official information. Even a simple company logo makes a significant difference.
+A branded status page looks professional and helps users trust that they're viewing official information. Even a simple company logo makes a significant difference; a [theme](/docs/concepts/status-page-themes) in your fonts and colors makes the page read as part of your product.
 
 ### Keep Public for Transparency
 

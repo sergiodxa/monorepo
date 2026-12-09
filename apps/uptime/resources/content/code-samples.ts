@@ -70,3 +70,33 @@ $TTL 3600
 www       IN  CNAME  example.com.
 api       IN  A      192.0.2.10
 _dmarc    IN  TXT    "v=DMARC1; p=quarantine"`;
+
+/**
+ * A status page theme's layout, as a team writes it in Liquid: its own markup and styles
+ * around the page's data, rendering each service through a partial. Every variable and
+ * element is one the theme reference documents, so the template saves as written.
+ */
+export const THEME_LAYOUT_LIQUID = `<style>
+  .acme { max-width: 720px; font-family: Georgia, serif; }
+  .acme h1 { color: #7c3aed; }
+</style>
+<main class="acme">
+  <img src="{{ page.logo_url }}" alt="{{ page.name }}" height="48">
+  <h1>{{ page.title }}</h1>
+  <status-banner status={{ overall_status }}></status-banner>
+
+  {% for monitor in monitors %}
+    {% render 'service', monitor: monitor %}
+  {% endfor %}
+
+  <p>{{ labels.last_updated }}</p>
+</main>`;
+
+/** The partial the layout above renders once per service on the page. */
+export const THEME_SERVICE_LIQUID = `<article>
+  <status-icon status={{ monitor.status }}></status-icon>
+  <h2>{{ monitor.name }}</h2>
+  <status-badge status={{ monitor.status }}></status-badge>
+  {% if monitor.uptime %}<p>{{ monitor.uptime }}% uptime</p>{% endif %}
+  <uptime-bar history={{ monitor.history }}></uptime-bar>
+</article>`;

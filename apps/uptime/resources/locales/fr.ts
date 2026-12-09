@@ -108,7 +108,7 @@ export default {
 					browserFlows: "Un vrai navigateur parcourt la page",
 					alerts: "Alertes de panne et de retour, avec délai",
 					integrations: "Slack, Discord, e-mail et webhooks signés",
-					statusPages: "Une page publique avec logo et historique",
+					statusPages: "Une page publique à votre image, avec historique",
 					maintenance: "Des fenêtres planifiées qui coupent les alertes",
 					teams: "Membres illimités, rôles, adhésion par domaine",
 					analytics: "Disponibilité et latence P99, gardées 365 jours",
@@ -248,7 +248,7 @@ export default {
 				fourth: {
 					title: "Pages de statut",
 					description:
-						"Créez de belles pages de statut publiques pour tenir vos utilisateurs informés de la disponibilité des services et des incidents.",
+						"Des pages de statut publiques à l'image de votre marque : ajoutez votre logo, ou refaites toute la page en Liquid avec votre propre balisage, vos polices et vos couleurs.",
 				},
 				fifth: {
 					title: "Surveillance SSL",
@@ -828,7 +828,7 @@ export default {
 				},
 				"status-pages": {
 					features: "Répondez avant qu'on vous le demande",
-					steps: "De vos moniteurs à une page publique",
+					steps: "De vos moniteurs à une page à votre image",
 				},
 				analytics: {
 					features: "90 jours de disponibilité d'un coup d'œil",

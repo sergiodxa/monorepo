@@ -5,9 +5,10 @@ section:
   title: Guides
   order: 2
 order: 3
-lastUpdated: 2026-10-31
+lastUpdated: 2026-12-09
 next: ["/docs/guides/schedule-maintenance", "/docs/concepts/status-pages"]
-keywords: ["public status", "status site", "incident page", "share uptime", "customers"]
+keywords:
+  ["public status", "status site", "incident page", "share uptime", "customers", "brand", "theme"]
 ---
 
 A status page shows the current status and 90-day history of the monitors and cron jobs you pick, at `https://uptime.sergiodxa.com/status/<slug>`.
@@ -55,6 +56,11 @@ In the <ui>Status Pages</ui> list, click the page's `/status/<slug>` link in the
 Maintenance windows with <ui>Show on status page</ui> turned on appear on every status page that shows a service they cover, and each page publishes a calendar of them readers can subscribe to. See [Schedule maintenance](/docs/guides/schedule-maintenance).
 
 <faq>
+<question title="Can the page match our brand?">
+
+Yes. Beyond the logo, click <ui>Edit Theme</ui> on the page's edit screen and restyle it in Liquid with your own markup, fonts and colors. See [Status Page Themes](/docs/concepts/status-page-themes).
+
+</question>
 <question title="Can I make a page only my team can see?">
 
 No. A page with <ui>Public</ui> turned off isn't reachable by anyone, your team included. Use it to prepare a page before launch.

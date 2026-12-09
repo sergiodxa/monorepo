@@ -378,13 +378,13 @@ const FEATURE_PAGES = {
 		slug: "status-pages",
 		metaTitle: "Status Pages | Uptime Monitors",
 		metaDescription:
-			"Beautiful, customizable status pages to keep your users informed. Public or private pages with real-time updates and uptime history.",
+			"Public status pages that follow your brand, with real-time status and 90-day uptime history. Bring your own markup, fonts and colors with a Liquid theme.",
 		badge: "Status Pages",
 		title: "Keep your users informed",
 		highlight: "without the support tickets",
 		description:
-			"Beautiful, customizable public status pages with real-time status, uptime history, and your own branding.",
-		highlights: ["Custom branding", "90-day uptime history", "Public or private"],
+			"A status page that looks like the rest of your product: your logo, or your own markup, fonts and colors in a Liquid theme, while Uptime keeps every status and history current.",
+		highlights: ["Follows your brand", "90-day uptime history", "Public or private"],
 		features: [
 			{
 				title: "Overall status banner",
@@ -393,13 +393,20 @@ const FEATURE_PAGES = {
 			},
 			{
 				title: "Any monitor type",
-				description: "Attach HTTP, DNS, TCP, and cron-job monitors to the same page.",
+				description: "Attach HTTP, DNS, TCP, flow, and cron-job monitors to the same page.",
 				icon: "layers",
 			},
 			{
-				title: "Your branding",
-				description: "Add a logo, title, and description that match your product.",
+				title: "Follows your brand",
+				description:
+					"Add your logo, or write a Liquid theme with your own markup, fonts and colors, starting from the built-in design. Statuses and history stay live.",
 				icon: "palette",
+			},
+			{
+				title: "Restyled by your agent",
+				description:
+					"Hand an AI agent your brand guide: over MCP it reads the theme reference and saves a theme through the same checks as the editor.",
+				icon: "bot",
 			},
 			{
 				title: "Uptime history",
@@ -409,7 +416,7 @@ const FEATURE_PAGES = {
 			},
 			{
 				title: "Public or private",
-				description: "Publish pages for customers, or keep them private for internal use only.",
+				description: "Publish pages for customers, or keep them private while you prepare them.",
 				icon: "eye",
 			},
 		],
@@ -419,26 +426,42 @@ const FEATURE_PAGES = {
 				title: "Attach your services",
 				description: "Select which monitors and cron jobs to display.",
 			},
-			{ title: "Share the link", description: "Publish the page and share it with your users." },
+			{
+				title: "Match your brand and share it",
+				description:
+					"Restyle the page in Liquid with a live preview on your real data, then share its link with your users.",
+			},
 		],
 		faqs: [
 			{
-				question: "Do you support status pages?",
+				question: "Can the status page match our brand?",
 				answer:
-					"Yes — create customizable public status pages to share your service health, with your own branding.",
+					"Yes. Add your logo, or write a theme in Liquid, the template language Shopify uses: a layout plus partials with your own markup, fonts and colors. The editor starts from the built-in design and previews your changes with the page's real data.",
+			},
+			{
+				question: "What happens if my theme has a mistake?",
+				answer:
+					"Saving checks every template and refuses the theme with each problem's file, line, and column. A theme that fails while a visitor loads the page shows the built-in design instead.",
+			},
+			{
+				question: "Can an AI agent restyle the page for me?",
+				answer:
+					"Yes. Over MCP, an agent reads the theme reference and the current theme, then saves a new one through the same checks as the editor, so you can hand it your brand guide.",
 			},
 			{
 				question: "Can I include cron job monitors on a status page?",
 				answer:
-					"Yes, alongside HTTP, DNS, and TCP monitors, each shown with its own status and history.",
+					"Yes, alongside HTTP, DNS, TCP, and flow monitors, each shown with its own status and history.",
 			},
 			{
 				question: "Can I keep a status page private?",
-				answer: "Yes — private pages have no public URL and are for internal visibility only.",
+				answer:
+					"Yes. Turn Public off and the page goes offline without being deleted, so you can prepare it before launch.",
 			},
 			{
 				question: "Does the status page update automatically?",
-				answer: "Yes, it reflects each attached monitor's latest status and recent uptime history.",
+				answer:
+					"Yes, it reflects each attached monitor's latest status and recent uptime history, in your theme or the built-in design.",
 			},
 		],
 	},
@@ -1273,7 +1296,7 @@ export const audiences: Record<string, MarketingContent.Page> = {
 			title: "Send the client a link, not an update",
 			description:
 				"Each client gets a status page showing only their monitors, so they check it themselves instead of emailing you.",
-			points: ["Only that client's monitors", "90-day uptime history", "Public or private"],
+			points: ["Only that client's monitors", "In each client's brand", "90-day uptime history"],
 			scene: "status-page",
 			href: featureHref("status-pages"),
 			linkLabel: "See status pages",
@@ -1317,7 +1340,7 @@ export const audiences: Record<string, MarketingContent.Page> = {
 			{
 				title: "A status page per client",
 				description:
-					"Point a client at their own status page instead of answering the same question by email. Each one shows only that client's monitors.",
+					"Point a client at their own status page instead of answering the same question by email. Each one shows only that client's monitors, styled in that client's brand.",
 				icon: "layout-template",
 				href: featureHref("status-pages"),
 			},
@@ -1531,7 +1554,7 @@ export const audiences: Record<string, MarketingContent.Page> = {
 			title: "Reassure your first users",
 			description:
 				"Put a status page in front of your users the day you launch, so a hiccup reads as handled rather than ignored.",
-			points: ["Custom branding", "90-day uptime history", "Public or private"],
+			points: ["Follows your brand", "90-day uptime history", "Public or private"],
 			scene: "status-page",
 			href: featureHref("status-pages"),
 			linkLabel: "See status pages",
@@ -2067,7 +2090,7 @@ export const useCases: Record<string, MarketingContent.Page> = {
 			title: "Reliability your customers can see",
 			description:
 				"A status page shows each service's recent history, so customers check it before they open a ticket.",
-			points: ["Custom branding", "90-day uptime history", "Public or private"],
+			points: ["Follows your brand", "90-day uptime history", "Public or private"],
 			scene: "status-page",
 			href: featureHref("status-pages"),
 			linkLabel: "See status pages",

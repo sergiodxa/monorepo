@@ -106,7 +106,7 @@ export default {
 					browserFlows: "A real browser clicks through the page",
 					alerts: "Down and recovery alerts, with cooldowns",
 					integrations: "Slack, Discord, email and signed webhooks",
-					statusPages: "A public page with your logo and history",
+					statusPages: "A public page in your brand, with history",
 					maintenance: "Planned windows that silence alerts",
 					teams: "Unlimited members, roles, domain sign-up",
 					analytics: "Uptime and P99 latency, kept 365 days",
@@ -245,7 +245,7 @@ export default {
 				fourth: {
 					title: "Status pages",
 					description:
-						"Create beautiful public status pages to keep your users informed about service availability and incidents.",
+						"Public status pages that follow your brand: add your logo, or restyle the whole page in Liquid with your own markup, fonts and colors.",
 				},
 				fifth: {
 					title: "SSL monitoring",
@@ -757,7 +757,7 @@ export default {
 				},
 				"status-pages": {
 					features: "Answer users before they ask",
-					steps: "From monitors to a public page",
+					steps: "From monitors to a page in your brand",
 				},
 				analytics: {
 					features: "90 days of uptime at a glance",

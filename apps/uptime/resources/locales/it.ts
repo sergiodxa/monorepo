@@ -108,7 +108,7 @@ export default {
 					browserFlows: "Un vero browser naviga la pagina",
 					alerts: "Avvisi di guasto e ripristino, con pausa",
 					integrations: "Slack, Discord, email e webhook firmati",
-					statusPages: "Una pagina pubblica con logo e storico",
+					statusPages: "Una pagina pubblica con il suo brand e lo storico",
 					maintenance: "Finestre pianificate che silenziano gli avvisi",
 					teams: "Membri illimitati, ruoli, accesso per dominio",
 					analytics: "Uptime e latenza P99, conservati 365 giorni",
@@ -247,7 +247,7 @@ export default {
 				fourth: {
 					title: "Pagine di Stato",
 					description:
-						"Crei bellissime pagine di stato pubbliche per tenere informati i suoi utenti sulla disponibilità dei servizi e sugli incidenti.",
+						"Pagine di stato pubbliche che seguono il suo brand: aggiunga il logo o ridisegni l'intera pagina in Liquid con markup, font e colori propri.",
 				},
 				fifth: {
 					title: "Monitoraggio SSL",
@@ -826,7 +826,7 @@ export default {
 				},
 				"status-pages": {
 					features: "Risponda prima che glielo chiedano",
-					steps: "Dai monitor a una pagina pubblica",
+					steps: "Dai monitor a una pagina con il suo brand",
 				},
 				analytics: {
 					features: "90 giorni di disponibilità a colpo d'occhio",

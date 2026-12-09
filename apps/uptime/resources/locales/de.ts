@@ -108,7 +108,7 @@ export default {
 					browserFlows: "Ein echter Browser klickt sich durch",
 					alerts: "Ausfall- und Erholungsalarme mit Cooldown",
 					integrations: "Slack, Discord, E-Mail und signierte Webhooks",
-					statusPages: "Eine öffentliche Seite mit Logo und Verlauf",
+					statusPages: "Eine öffentliche Seite in Ihrem Branding, mit Verlauf",
 					maintenance: "Geplante Fenster, die Alarme stummschalten",
 					teams: "Unbegrenzte Mitglieder, Rollen, Domain-Beitritt",
 					analytics: "Uptime und P99-Latenz, 365 Tage gespeichert",
@@ -247,7 +247,7 @@ export default {
 				fourth: {
 					title: "Statusseiten",
 					description:
-						"Erstellen Sie ansprechende öffentliche Statusseiten, um Ihre Benutzer über die Dienstverfügbarkeit und Vorfälle zu informieren.",
+						"Öffentliche Statusseiten in Ihrem Branding: Fügen Sie Ihr Logo hinzu oder gestalten Sie die ganze Seite in Liquid mit eigenem Markup, eigenen Schriften und Farben.",
 				},
 				fifth: {
 					title: "SSL-Überwachung",
@@ -830,7 +830,7 @@ export default {
 				},
 				"status-pages": {
 					features: "Antworten, bevor jemand fragt",
-					steps: "Von Monitoren zur öffentlichen Seite",
+					steps: "Von Monitoren zur Seite in Ihrem Branding",
 				},
 				analytics: {
 					features: "90 Tage Verfügbarkeit auf einen Blick",

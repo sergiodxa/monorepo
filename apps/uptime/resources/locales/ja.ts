@@ -107,7 +107,7 @@ export default {
 					browserFlows: "実際のブラウザでページを操作",
 					alerts: "ダウンと復旧のアラート、クールダウン付き",
 					integrations: "Slack、Discord、メール、署名付き Webhook",
-					statusPages: "ロゴと履歴入りの公開ページ",
+					statusPages: "ブランドに合わせた履歴付きの公開ページ",
 					maintenance: "アラートを止める計画メンテナンス枠",
 					teams: "メンバー無制限、ロール、ドメイン参加",
 					analytics: "稼働率と P99 レイテンシを 365 日保存",
@@ -246,7 +246,7 @@ export default {
 				fourth: {
 					title: "ステータスページ",
 					description:
-						"ユーザーにサービスの可用性とインシデントを通知するための美しい公開ステータスページを作成できます。",
+						"ブランドに合わせた公開ステータスページ。ロゴを追加するか、Liquid で独自のマークアップ、フォント、色を使ってページ全体をデザインできます。",
 				},
 				fifth: {
 					title: "SSL監視",
@@ -817,7 +817,7 @@ export default {
 				},
 				"status-pages": {
 					features: "問い合わせが来る前に答える",
-					steps: "モニターから公開ページへ",
+					steps: "モニターからブランドに合わせたページへ",
 				},
 				analytics: {
 					features: "90 日間の稼働率をひと目で",

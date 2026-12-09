@@ -48,6 +48,8 @@ import {
 	CREATE_MONITOR_SH,
 	CRONTAB,
 	MCP_JSON,
+	THEME_LAYOUT_LIQUID,
+	THEME_SERVICE_LIQUID,
 	ZONE_FILE,
 } from "~/resources/content/code-samples";
 import { features, isFeatureSlug } from "~/resources/content/marketing";
@@ -149,6 +151,23 @@ function featureCompanion(slug: string, t: Translate): RemixNode {
 					<CodeStage.Panels>
 						<CodeStage.Panel value="crontab">{CRONTAB}</CodeStage.Panel>
 						<CodeStage.Panel value="backup">{BACKUP_SH}</CodeStage.Panel>
+					</CodeStage.Panels>
+				</CodeStage>
+			);
+		case "status-pages":
+			return (
+				<CodeStage variant="code" name="uptime-feature-theme" language="liquid">
+					<CodeStage.Header>
+						<CodeStage.Tabs>
+							<CodeStage.Tab value="layout" defaultChecked>
+								layout.liquid
+							</CodeStage.Tab>
+							<CodeStage.Tab value="service">service.liquid</CodeStage.Tab>
+						</CodeStage.Tabs>
+					</CodeStage.Header>
+					<CodeStage.Panels>
+						<CodeStage.Panel value="layout">{THEME_LAYOUT_LIQUID}</CodeStage.Panel>
+						<CodeStage.Panel value="service">{THEME_SERVICE_LIQUID}</CodeStage.Panel>
 					</CodeStage.Panels>
 				</CodeStage>
 			);
