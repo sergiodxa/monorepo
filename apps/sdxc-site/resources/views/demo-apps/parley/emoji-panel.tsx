@@ -18,6 +18,7 @@ import { ReactionAddEvent, reactionSync } from "@sdxc/ui/chat";
 import { clientEntry, ref } from "remix/component";
 
 import { CATALOG, customEmoji, emojiLabel } from "~/resources/views/demo-apps/parley/emoji";
+import { RichTextInsertEvent } from "~/resources/views/demo-apps/rich-text-field";
 
 /** The id of the shared picker's popover. */
 export const EMOJI_PANEL_ID = "parley-emoji";
@@ -119,8 +120,12 @@ function place(panel: HTMLElement, opener: Element): void {
 	panel.style.maxBlockSize = `${height}px`;
 }
 
-/** Writes a pick at a field's caret, as typing it would. */
-function insert(field: HTMLTextAreaElement, text: string): void {
+/** Writes a pick at a field's caret, as typing it would: a textarea's, or a rich-text field's. */
+function insert(field: HTMLElement, text: string): void {
+	if (!(field instanceof HTMLTextAreaElement)) {
+		field.dispatchEvent(new RichTextInsertEvent(text));
+		return;
+	}
 	field.focus();
 	let start = field.selectionStart ?? field.value.length;
 	let end = field.selectionEnd ?? start;
@@ -241,7 +246,7 @@ export const ParleyEmoji: EntryComponent<Record<string, never>> = clientEntry(
 									node.hidePopover();
 									if (current?.kind === "insert") {
 										let field = document.getElementById(current.field);
-										if (field instanceof HTMLTextAreaElement) insert(field, key);
+										if (field !== null) insert(field, key);
 										return;
 									}
 									if (current?.kind === "react")

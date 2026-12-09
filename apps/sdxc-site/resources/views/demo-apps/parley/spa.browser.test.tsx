@@ -159,19 +159,58 @@ describe("Parley emoji", () => {
 	test("the composer inserts a picked emoji and completes a typed shortcode", async () => {
 		await page.viewport(1280, 800);
 		mounted = await mountApp(parley, "parley", "c/design");
-		let field = document.querySelector<HTMLTextAreaElement>("#composer-c-design")!;
+		let field = document.querySelector<HTMLElement>("#composer-c-design")!;
+		await vi.waitFor(() => expect(field.contentEditable).toBe("true"));
+		let text = () => (field.closest("form")!.elements.namedItem("text") as HTMLInputElement).value;
 		document.querySelector<HTMLElement>('[data-emoji-insert="composer-c-design"]')?.click();
 		let panel = document.getElementById("parley-emoji")!;
 		await vi.waitFor(() =>
 			expect(panel.querySelector('[data-emoji-cell][data-name="tada"]')).not.toBeNull(),
 		);
 		panel.querySelector<HTMLButtonElement>('[data-emoji-cell][data-name="tada"]')!.click();
-		expect(field.value).toBe("🎉");
+		expect(text()).toBe("🎉\n");
 
-		await userEvent.type(field, " ship :tad");
-		let suggest = document.getElementById("composer-c-design-emoji-suggest")!;
-		await vi.waitFor(() => expect(suggest.textContent).toContain("tada"));
+		await userEvent.click(field);
+		await userEvent.keyboard("{End} ship :shipi");
+		await vi.waitFor(() =>
+			expect(document.querySelector("[role=listbox]:popover-open")?.textContent).toContain(
+				":shipit:",
+			),
+		);
 		await userEvent.keyboard("{Enter}");
-		await vi.waitFor(() => expect(field.value).toBe("🎉 ship 🎉"));
+		expect(text()).toBe("🎉 ship :shipit: \n");
+	});
+
+	test("the composer sends its Markdown with Enter and mentions a teammate on @", async () => {
+		await page.viewport(1280, 800);
+		mounted = await mountApp(parley, "parley", "c/design");
+		let field = document.querySelector<HTMLElement>("#composer-c-design")!;
+		await vi.waitFor(() => expect(field.contentEditable).toBe("true"));
+		await userEvent.click(field);
+		await userEvent.keyboard("{Control>}b{/Control}Ready{Control>}b{/Control} cc @mir");
+		await vi.waitFor(() =>
+			expect(document.querySelector("[role=listbox]:popover-open")?.textContent).toContain(
+				"Mira Okafor",
+			),
+		);
+		let sent: string[] = [];
+		let controller = new AbortController();
+		document.addEventListener(
+			"submit",
+			(event) => {
+				let text = new FormData(event.target as HTMLFormElement).get("text");
+				if (typeof text === "string") sent.push(text);
+			},
+			{ capture: true, signal: controller.signal },
+		);
+		await userEvent.keyboard("{Enter}{Enter}");
+		controller.abort();
+		expect(sent).toEqual(["**Ready** cc @mira \n"]);
+		await vi.waitFor(() =>
+			expect(mounted?.requests.some((request) => request.startsWith("POST"))).toBe(true),
+		);
+		await vi.waitFor(() =>
+			expect(document.querySelector("#composer-c-design")?.textContent).toBe(""),
+		);
 	});
 });

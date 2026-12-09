@@ -73,6 +73,8 @@ const MODULES: Record<string, () => Promise<Record<string, unknown>>> = {
 	"@sdxc/ui/video/video-shelf": () => import("@sdxc/ui/video/video-shelf"),
 	"file:resources/views/demo-apps/main-frame-sync.tsx": () =>
 		import("~/resources/views/demo-apps/main-frame-sync"),
+	"file:resources/views/demo-apps/rich-text-field.tsx": () =>
+		import("~/resources/views/demo-apps/rich-text-field"),
 	"file:resources/views/demo-apps/murmur/player.tsx": () =>
 		import("~/resources/views/demo-apps/murmur/player"),
 	"file:resources/views/demo-apps/hangwell/recent-live.tsx": () =>
@@ -89,8 +91,6 @@ const MODULES: Record<string, () => Promise<Record<string, unknown>>> = {
 		import("~/resources/views/demo-apps/pinhole/double-tap-like"),
 	"file:resources/views/demo-apps/pinhole/reel-title.tsx": () =>
 		import("~/resources/views/demo-apps/pinhole/reel-title"),
-	"file:resources/views/demo-apps/parley/composer-field.tsx": () =>
-		import("~/resources/views/demo-apps/parley/composer-field"),
 	"file:resources/views/demo-apps/parley/emoji-panel.tsx": () =>
 		import("~/resources/views/demo-apps/parley/emoji-panel"),
 	"file:resources/views/demo-apps/parley/live.tsx": () =>

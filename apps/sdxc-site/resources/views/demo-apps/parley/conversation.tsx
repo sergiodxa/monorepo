@@ -16,9 +16,7 @@ import { Button, Keyboard, LinkButton } from "@sdxc/ui";
 import { FileTrigger } from "@sdxc/ui/app/file-trigger";
 import { SplitView } from "@sdxc/ui/app/split-view";
 import { Composer } from "@sdxc/ui/chat/composer";
-import { ComposerFormat } from "@sdxc/ui/chat/composer-format";
 import { ComposerSubmit } from "@sdxc/ui/chat/composer-submit";
-import { MentionMenu } from "@sdxc/ui/chat/mention-menu";
 import { MessageScroller } from "@sdxc/ui/chat/message-scroller";
 
 import type { Conversation } from "~/resources/views/demo-apps/parley/data";
@@ -28,7 +26,6 @@ import type { VisitorState } from "~/resources/views/demo-apps/parley/state";
 
 import { demoAppCookiePath } from "~/resources/views/demo-apps";
 import { MAIN_FRAME } from "~/resources/views/demo-apps/main-frame";
-import { ComposerField } from "~/resources/views/demo-apps/parley/composer-field";
 import {
 	ME_HANDLE,
 	PEOPLE,
@@ -46,6 +43,7 @@ import { Days, withParam, withoutParam } from "~/resources/views/demo-apps/parle
 import { daysOf, entriesOf, readAt, unreadOf } from "~/resources/views/demo-apps/parley/model";
 import { ChannelGlyph, Face } from "~/resources/views/demo-apps/parley/parts";
 import { ParleyPane, TO_MAIN } from "~/resources/views/demo-apps/parley/shell";
+import { RichTextField } from "~/resources/views/demo-apps/rich-text-field";
 
 /** The cookie the conversation and side panel split is remembered in. */
 export const SPLIT_COOKIE = "parley-split";
@@ -87,8 +85,9 @@ namespace ChatComposer {
 }
 
 /**
- * The composer: a plain multipart form that posts with Enter, with format buttons, mentions on
- * `@`, an emoji grid and file attachments. Without script it is a field and a Send button.
+ * The composer: a plain multipart form that posts its rich text as Markdown with Enter, with
+ * format buttons, mentions on `@`, emoji on `:` and from a grid, and file attachments. The
+ * editor needs script to take text; without it, Send still posts attached files.
  */
 export function ChatComposer(handle: Handle<ChatComposer.Props>) {
 	return () => {
@@ -113,34 +112,27 @@ export function ChatComposer(handle: Handle<ChatComposer.Props>) {
 					<input type="hidden" name="intent" value="send" />
 					<input type="hidden" name="return" value={place.back} />
 					{parent === undefined ? null : <input type="hidden" name="parent" value={parent} />}
-					<Composer.Toolbar
-						mix={[
-							raw({
-								borderBlockEnd: "1px solid var(--ui-neutral-border)",
-								paddingBlockEnd: "0.25rem",
-								"@media (scripting: none)": { display: "none" },
-							}),
-						]}
-					>
-						<ComposerFormat target={id} labels={COMPOSER_LABELS.format} />
-					</Composer.Toolbar>
-					<ComposerField
+					<RichTextField
 						id={id}
 						name="text"
-						label={placeholder}
+						aria-label={placeholder}
 						placeholder={placeholder}
-						maxLength={600}
-						shortcut={parent === undefined ? "mod+/" : undefined}
-						shortcutLabel={parent === undefined ? "Focus the message field" : undefined}
 						defaultValue={draft}
+						variant="composer"
+						send
+						required
+						toolbar
+						labels={COMPOSER_LABELS.format}
+						emoji="parley"
+						mentions={mentionPeople(conversation).map(({ handle, name, detail }) => ({
+							handle,
+							name,
+							detail,
+						}))}
+						mentionsLabel={COMPOSER_LABELS.mentions}
+						data-shortcut={parent === undefined ? "mod+/" : undefined}
+						data-shortcut-label={parent === undefined ? "Focus the message field" : undefined}
 					/>
-					<MentionMenu
-						target={id}
-						people={mentionPeople(conversation)}
-						aria-label={COMPOSER_LABELS.mentions}
-					>
-						{COMPOSER_LABELS.mentionsEmpty}
-					</MentionMenu>
 					<Composer.Toolbar>
 						<FileTrigger
 							name="files"
