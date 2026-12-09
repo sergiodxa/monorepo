@@ -105,6 +105,25 @@ let written = Markdown.stringify(document, {
 
 The output is normalized markdown: parsing it and writing it again yields the same string.
 
+### Import one step on its own
+
+`parse`, `stringify` and `walk` each have their own entry point, so code that needs one step
+ships without the others. A CMS that holds an editor's document tree can show the Markdown it
+will save, or lint and transform the tree before rendering a preview, without loading the parser:
+
+```typescript
+import { headings } from "@sdxc/markdown/plugin/headings";
+import { typography } from "@sdxc/markdown/plugin/typography";
+import { stringify } from "@sdxc/markdown/stringify";
+import { compose, walk } from "@sdxc/markdown/walk";
+import { unwrap } from "@sdxc/result";
+
+let source = unwrap(stringify(document));
+let preview = unwrap(walk(document, compose(headings(), typography())));
+```
+
+`Markdown.parse`, `Markdown.stringify` and the rest call these same functions.
+
 ## API
 
 ### `@sdxc/markdown`
@@ -160,6 +179,25 @@ but `comment` has `attributes`. Link reference definitions resolve into `link` n
 The namespace also holds `Options` (`frontmatter`, `tags`, `html`, `crossReferences`),
 `StringifyOptions`, `TagDefinition`, `CrossReferenceSyntax`, `CrossReferenceOf`, `Visitor`,
 `Attributes`, `AttributeValue`, `Position` and `Point`.
+
+### `@sdxc/markdown/parse`
+
+#### `parse(source, options?)`, `frontmatter(source, options?)`
+
+`Markdown.parse` and `Markdown.frontmatter` as functions, with the same options and results.
+
+### `@sdxc/markdown/stringify`
+
+#### `stringify(document, options?)`
+
+`Markdown.stringify` as a function. It bundles without the parser; YAML's writer comes along for
+`options.frontmatter`.
+
+### `@sdxc/markdown/walk`
+
+#### `walk(node, visitor)`, `compose(...visitors)`
+
+`Markdown.walk` and `Markdown.compose` as functions, bundled without the parser or the writer.
 
 ### `@sdxc/markdown/html`
 

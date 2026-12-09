@@ -9,10 +9,9 @@
 import type { Result } from "@sdxc/result";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 
-import { composeVisitors } from "./lib/compose.js";
-import { parseDocument, parseFrontmatter } from "./lib/parse.js";
-import { stringifyDocument } from "./lib/stringify.js";
-import { walkNode } from "./lib/walk.js";
+import { frontmatter, parse } from "./parse/index.js";
+import { stringify } from "./stringify/index.js";
+import { compose, walk } from "./walk/index.js";
 
 export { MarkdownParseError, MarkdownStringifyError, MarkdownWalkError } from "./lib/errors.js";
 
@@ -53,7 +52,7 @@ export class Markdown {
 		source: string,
 		options: Markdown.Options = {},
 	): Result<Markdown.Parsed<unknown>, Markdown.ParseError> {
-		return parseDocument(source, options);
+		return parse(source, options);
 	}
 
 	/**
@@ -78,7 +77,7 @@ export class Markdown {
 		source: string,
 		options: Markdown.Options = {},
 	): Result<Markdown.Frontmatter<unknown>, Markdown.ParseError> {
-		return parseFrontmatter(source, options);
+		return frontmatter(source, options);
 	}
 
 	/**
@@ -95,7 +94,7 @@ export class Markdown {
 		document: Markdown.Document,
 		options: Markdown.StringifyOptions = {},
 	): Result<string, Markdown.StringifyError> {
-		return stringifyDocument(document, options);
+		return stringify(document, options);
 	}
 
 	/**
@@ -112,7 +111,7 @@ export class Markdown {
 		node: N,
 		visitor: V,
 	): Markdown.Walked<V, N> {
-		return walkNode(node, visitor) as Markdown.Walked<V, N>;
+		return walk(node, visitor);
 	}
 
 	/**
@@ -125,7 +124,7 @@ export class Markdown {
 	 * @example Markdown.walk(document, Markdown.compose(headings(), typography()))
 	 */
 	static compose<V extends Markdown.Visitor[]>(...visitors: V): Markdown.Composed<V> {
-		return composeVisitors(visitors) as Markdown.Composed<V>;
+		return compose(...visitors);
 	}
 }
 
