@@ -9,6 +9,7 @@
 
 import type { Markdown } from "@sdxc/markdown";
 
+import { dedupeIds } from "./ids.js";
 import { fromRuns, toRuns } from "./runs.js";
 import { emptyParagraph, isContainer, isTextblock } from "./tree.js";
 
@@ -21,7 +22,7 @@ import { emptyParagraph, isContainer, isTextblock } from "./tree.js";
  * @param inline - Also rebuild every textblock's inline content, which a loaded document needs once
  */
 export function normalize(document: Markdown.Document, inline = false): Markdown.Document {
-	let children = normalizeBlocks(document.children, inline);
+	let children = dedupeIds(normalizeBlocks(document.children, inline), new Set());
 	let last = children.at(-1);
 	if (!last || last.type === "code" || (!isTextblock(last) && !isContainer(last))) {
 		children = [...children, emptyParagraph()];

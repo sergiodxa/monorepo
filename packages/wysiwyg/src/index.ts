@@ -49,6 +49,7 @@ export {
 } from "./lib/extension.js";
 export { TypedEventTarget } from "./lib/events.js";
 export { createHistory, rebase, record, redo, undo } from "./lib/history.js";
+export { blockIdAt, findBlock, withBlockId } from "./lib/ids.js";
 export { applyInput } from "./lib/input.js";
 export { normalize } from "./lib/normalize.js";
 export { applyPatch, diff, invert, mapSelection, pointerOfPath, transform } from "./lib/patch.js";

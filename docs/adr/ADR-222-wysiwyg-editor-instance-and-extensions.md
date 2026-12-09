@@ -2,7 +2,7 @@
 
 ## Status
 
-**Accepted** - 2026-12-08. Steps 1, 2 and 4 are built, with the caret and selection anchors from
+**Accepted** - 2026-12-08. Steps 1 to 4 are built, with the caret and selection anchors from
 step 6; the rest is the plan below.
 
 ## Background
@@ -84,10 +84,12 @@ when needed; it plugs into the same patches and mapping.
 
 ### Blocks have ids
 
-Every block in the state carries an id, assigned when the block is created and kept through splits,
-merges and moves. An id is written to Markdown as an annotation (`{% #b7k2x %}`) only when something
-refers to the block, such as a comment, a link or a mention, so documents nothing points into stay
-clean. Patches address blocks by id where they can.
+A block gets an id the first time something refers to it (`editor.blockId(path)`, for a comment,
+a link or a mention) and keeps it through edits, moves and type changes; a split leaves it on the
+first half. The id is the block's `{% #id %}` annotation, so documents nothing points into save
+clean, an id the author wrote is the block's id, and giving one is an ordinary patch other copies
+receive, kept out of undo. Patches keep addressing blocks by path, since `transform` already
+carries a path past blocks added or removed before it.
 
 ### Extensions
 
@@ -203,7 +205,7 @@ than walking the document.
 
 - [x] Instance-first `Editor` and `WysiwygEditor` drawing a given editor
 - [x] Patches, `transform`, `apply` and patch-based history
-- [ ] Block ids
+- [x] Block ids
 - [x] Extensions: keys, typing rules, the paste stages, `Suggestions`, the slash menu and mentions
 - [ ] Views, block selection and handles
 - [x] Caret and selection anchors

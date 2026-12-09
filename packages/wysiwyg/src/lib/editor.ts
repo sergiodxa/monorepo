@@ -34,6 +34,7 @@ import { TypedEventTarget } from "./events.js";
 import { defaultExtensions, keyName, keymapOf } from "./extension.js";
 import { toggleChecked } from "./format.js";
 import { createHistory, rebase, record, redo, undo } from "./history.js";
+import { findBlock, withBlockId } from "./ids.js";
 import { applyInput } from "./input.js";
 import { fromHTML, fromText, insertBlocks } from "./paste.js";
 import { applyPatch, diff, mapSelection } from "./patch.js";
@@ -257,6 +258,31 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 			this.#composing = { ...base, document, selection: mapped };
 		}
 		this.#show({ document, selection, marks: before.marks }, undefined, options.origin ?? "remote");
+	}
+
+	/**
+	 * The id of the block at `path`, given to it now when it has none, for a comment, a link
+	 * or anything else that must keep pointing at the block. Giving an id is an edit other
+	 * copies of the document receive, and one undo leaves in place.
+	 *
+	 * @example let id = editor.blockId(editor.state.selection.focus.path.slice(0, 1));
+	 */
+	blockId(path: Path): string {
+		let { state, id } = withBlockId(this.state, path);
+		if (state !== this.#state) this.#settleQuietly(state);
+		return id;
+	}
+
+	/** @returns Where the block with `id` is now, or `undefined` once it is gone */
+	findBlock(id: string): Path | undefined {
+		return findBlock(this.#state.document, id);
+	}
+
+	/** Shows an edit that stays out of undo, folding it into the history like a remote one. */
+	#settleQuietly(next: EditorState): void {
+		let patch = diff(this.#state.document, next.document);
+		this.#history = rebase(this.#history, patch);
+		this.#show(next);
 	}
 
 	/** Steps back to the state before the last edit. */
