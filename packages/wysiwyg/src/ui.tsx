@@ -23,6 +23,7 @@ import { anchorsOf, blockHoverOf, DRAGGING } from "./anchors.js";
 import { blocksMarkdown } from "./lib/blocks.js";
 import { topLevelIndex, viewKey } from "./lib/dom.js";
 import { Editor } from "./lib/editor.js";
+import { isCollapsed } from "./lib/state.js";
 import { isBlockTag, NO_POSITION } from "./lib/tree.js";
 
 /** Dispatched from the drawn element after an edit, so a Remix ancestor listens with `on()`. */
@@ -483,6 +484,81 @@ export function WysiwygSuggestions<Item>(handle: Handle<WysiwygSuggestionsProps<
 						{children(item, { active: index === suggestions.index })}
 					</div>
 				))}
+			</div>
+		);
+	};
+}
+
+/** Props for {@link WysiwygSelectionPopover}. */
+export interface WysiwygSelectionPopoverProps extends Omit<Props<"div">, "popover"> {
+	/** The editor whose selected text the popover floats over. */
+	editor: Editor;
+}
+
+/**
+ * A toolbar floating over selected text, shown while text is selected in the editor and
+ * hidden once the selection collapses or focus leaves both. A press inside it keeps the
+ * editor's selection, so its buttons run commands on the text, and its fields still take focus.
+ *
+ * @example <WysiwygSelectionPopover editor={editor} aria-label="Format"><BoldButton /></WysiwygSelectionPopover>
+ */
+export function WysiwygSelectionPopover(handle: Handle<WysiwygSelectionPopoverProps>) {
+	/**
+	 * Shows and hides the popover with the selection, and keeps the selection through presses
+	 * inside it, for as long as it is mounted.
+	 */
+	function follow(element: HTMLDivElement, signal: AbortSignal): void {
+		let editor = handle.props.editor;
+		element.style.setProperty("position-anchor", anchorsOf(editor).selection);
+		let sync = (): void => {
+			let root = editor.root;
+			let active = element.ownerDocument.activeElement;
+			let focused = root !== undefined && (root.contains(active) || element.contains(active));
+			let showing = focused && !editor.selectedBlocks && !isCollapsed(editor.state.selection);
+			let open = element.matches(":popover-open");
+			if (showing && !open) element.showPopover();
+			if (!showing && open) element.hidePopover();
+		};
+		editor.addEventListener("select", sync, { signal });
+		element.ownerDocument.addEventListener("focusin", sync, { signal });
+		element.ownerDocument.addEventListener("focusout", () => queueMicrotask(sync), { signal });
+		element.addEventListener("mousedown", keepSelection, { signal });
+	}
+
+	/** Keeps the editor's selection through a press on anything but a field. */
+	function keepSelection(event: MouseEvent): void {
+		let target = event.target as Element | null;
+		if (!target?.closest("input, textarea, select, [contenteditable]")) event.preventDefault();
+	}
+
+	return () => {
+		let { editor: _editor, children, mix, ...native } = handle.props;
+		return (
+			<div
+				popover="manual"
+				role="toolbar"
+				mix={[
+					attrs(native),
+					css({
+						position: "fixed",
+						inset: "auto",
+						positionArea: "top",
+						margin: "0 0 0.375rem",
+						positionTryFallbacks: "flip-block",
+						display: "flex",
+						gap: "0.125rem",
+						padding: "0.25rem",
+						border: "1px solid var(--ui-neutral-border, #d4d4d8)",
+						borderRadius: "0.5rem",
+						background: "var(--ui-surface-raised, Canvas)",
+						color: "inherit",
+						"&:not(:popover-open)": { display: "none" },
+					}),
+					ref(follow),
+					mix,
+				]}
+			>
+				{children}
 			</div>
 		);
 	};

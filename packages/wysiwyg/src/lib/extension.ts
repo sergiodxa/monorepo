@@ -9,6 +9,7 @@
 
 import type { Markdown } from "@sdxc/markdown";
 
+import type { Decoration } from "./decorations.js";
 import type { NodeViewFactory } from "./dom.js";
 import type { Editor } from "./editor.js";
 import type { PastedNode } from "./paste.js";
@@ -56,6 +57,16 @@ export interface Extension {
 	 * view for the same name wins. A view with a content element keeps the node's blocks editable.
 	 */
 	views?: Record<string, NodeViewFactory>;
+	/**
+	 * Marks drawn over the document and never saved, such as search matches or comments,
+	 * recomputed from every new state and on `editor.redecorate()`.
+	 */
+	decorations?(state: EditorState): Decoration[];
+	/**
+	 * Rewrites or refuses an edit made in this editor before it is shown: return the state to
+	 * show, or `null` to keep the one before, as a read-only region or a length limit does.
+	 */
+	filter?(next: EditorState, previous: EditorState): EditorState | null;
 }
 
 /**

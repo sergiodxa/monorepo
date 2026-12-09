@@ -11,6 +11,7 @@ import type { Handle, RemixNode } from "@remix-run/component";
 import type { RenderResult } from "@remix-run/component/test";
 import type {} from "@vitest/browser-playwright";
 
+import { on } from "@remix-run/component";
 import { render } from "@remix-run/component/test";
 import { Markdown } from "@sdxc/markdown";
 import { afterEach, describe, expect, test } from "vitest";
@@ -23,12 +24,21 @@ import {
 	WysiwygBlockHandle,
 	WysiwygContent,
 	WysiwygEditor,
+	WysiwygSelectionPopover,
 	WysiwygSuggestions,
 } from "./ui.js";
 
-import type { Extension, SlashCommand } from "./index.js";
+import type { Decoration, Extension, SlashCommand } from "./index.js";
 
-import { caret, defaultExtensions, Editor, slashCommands, toggleList } from "./index.js";
+import {
+	caret,
+	defaultExtensions,
+	Editor,
+	runsOf,
+	slashCommands,
+	toggleList,
+	toggleMark,
+} from "./index.js";
 
 /** An empty source position, for a document built by hand. */
 const NOWHERE: Markdown.Position = {
@@ -769,5 +779,119 @@ describe("block handle", () => {
 		root.dispatchEvent(event);
 		expect(event.defaultPrevented).toBe(false);
 		expect(markdown()).toBe("one\n\ntwo\n");
+	});
+});
+
+describe("decorations", () => {
+	/** Highlights every match of `word` as `search`, and marks blocks holding one with `data-match`. */
+	function search(word: { value: string }): Extension {
+		return {
+			decorations(state) {
+				return state.document.children.flatMap((block, index): Decoration[] => {
+					if (block.type !== "paragraph") return [];
+					let text = runsOf(block)
+						.map((run) => (run.kind === "text" ? run.text : "￼"))
+						.join("");
+					let found: Decoration[] = [];
+					for (
+						let at = text.indexOf(word.value);
+						at !== -1;
+						at = text.indexOf(word.value, at + 1)
+					) {
+						found.push({
+							from: { path: [index], offset: at },
+							to: { path: [index], offset: at + word.value.length },
+							highlight: "search",
+						});
+					}
+					if (found.length > 0) found.push({ block: [index], attributes: { "data-match": "" } });
+					return found;
+				});
+			},
+		};
+	}
+
+	test("highlights ranges and marks blocks, following every edit, without touching the text", async () => {
+		let { root } = mount("a cat\n\nno dog", [...defaultExtensions(), search({ value: "cat" })]);
+		expect(CSS.highlights.get("search")?.size).toBe(1);
+		expect(root.children[0]?.hasAttribute("data-match")).toBe(true);
+		expect(root.children[0]?.textContent).toBe("a cat");
+		root.focus();
+		await type(" cat");
+		expect(CSS.highlights.get("search")?.size).toBe(2);
+		let range = [...(CSS.highlights.get("search") ?? [])][1] as AbstractRange;
+		expect(range.startOffset).toBe(6);
+	});
+
+	test("redraws on request when what they depend on changes, and clears on detach", () => {
+		let word = { value: "cat" };
+		let { root, editor } = mount("a cat\n\nno dog", [...defaultExtensions(), search(word)]);
+		word.value = "dog";
+		editor.redecorate();
+		expect(root.children[0]?.hasAttribute("data-match")).toBe(false);
+		expect(root.children[1]?.hasAttribute("data-match")).toBe(true);
+		editor.detach();
+		expect(CSS.highlights.get("search")).toBeUndefined();
+	});
+});
+
+describe("selection popover", () => {
+	/** Mounts an editor with a selection popover holding one bold button. */
+	function withPopover(source: string) {
+		let mounted = mount(source, undefined, (editor) => (
+			<WysiwygSelectionPopover editor={editor} aria-label="Format">
+				<button
+					type="button"
+					mix={on("click", () => editor.run((state) => toggleMark(state, "strong")))}
+				>
+					B
+				</button>
+			</WysiwygSelectionPopover>
+		));
+		let popover = document.querySelector<HTMLElement>("[role=toolbar]");
+		if (!popover) throw new Error("No popover drawn");
+		return { ...mounted, popover };
+	}
+
+	/** Selects `from` to `to` in the first paragraph. */
+	function select(editor: Editor, from: number, to: number): void {
+		editor.run((state) => ({
+			...state,
+			selection: { anchor: { path: [0], offset: from }, focus: { path: [0], offset: to } },
+		}));
+	}
+
+	test("floats above selected text and hides when the selection collapses", () => {
+		let { root, editor, popover } = withPopover("Hello world");
+		document.body.style.paddingTop = "10rem";
+		root.focus();
+		select(editor, 0, 5);
+		expect(popover.matches(":popover-open")).toBe(true);
+		let range = getSelection()?.getRangeAt(0).getBoundingClientRect();
+		let box = popover.getBoundingClientRect();
+		expect(range && Math.round(range.top - box.bottom)).toBe(6);
+		document.body.style.paddingTop = "";
+		select(editor, 2, 2);
+		expect(popover.matches(":popover-open")).toBe(false);
+	});
+
+	test("a button in it formats the selection and the popover stays", async () => {
+		let { root, editor, popover, markdown } = withPopover("Hello world");
+		root.focus();
+		select(editor, 0, 5);
+		let button = popover.querySelector("button") as HTMLButtonElement;
+		button.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+		button.click();
+		expect(markdown()).toBe("**Hello** world\n");
+		expect(popover.matches(":popover-open")).toBe(true);
+	});
+
+	test("hides when focus leaves the editor", async () => {
+		let { root, editor, popover } = withPopover("Hello world");
+		root.focus();
+		select(editor, 0, 5);
+		root.blur();
+		await Promise.resolve();
+		expect(popover.matches(":popover-open")).toBe(false);
 	});
 });

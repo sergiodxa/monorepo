@@ -8,6 +8,7 @@
  */
 
 export type { BlockRange, BlockSelection } from "./lib/blocks.js";
+export type { Decoration } from "./lib/decorations.js";
 export type {
 	IslandRenderer,
 	NodeView,

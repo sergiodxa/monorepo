@@ -2,8 +2,7 @@
 
 ## Status
 
-**Accepted** - 2026-12-08. Steps 1 to 5 are built, with the caret and selection anchors from
-step 6; the rest is the plan below.
+**Accepted** - 2026-12-08. Steps 1 to 6 are built; the rest is the plan below.
 
 ## Background
 
@@ -104,7 +103,7 @@ interface Extension {
 	pastedHTML?: (node: PastedNode) => PastedNode;
 	pasted?: (blocks: Markdown.Block[], context: PasteContext) => Markdown.Block[];
 	update?: (editor: Editor) => void;
-	views?: Record<string, NodeView>;
+	views?: Record<string, NodeViewFactory>;
 	decorations?: (state: EditorState) => Decoration[];
 	filter?: (next: EditorState, previous: EditorState) => EditorState | null;
 }
@@ -130,12 +129,16 @@ interface Extension {
   it changes, so the component keeps its state. A tag holding blocks is a container the caret
   walks into, edited like a quote, and `WysiwygEditor` frames one no extension draws with its name
   and attribute fields; a tag with no blocks or with text content stays an island.
-- **Decorations** are ranges with attributes (search matches, spellcheck, comments, remote
-  carets), drawn as wrappers the position mapping skips and mapped through patches between
-  recomputations.
-- **Filters** rewrite an edit or reject it with `null` (read-only regions, length limits, a
-  CMS's structure rules). Normalization runs after every filter, so the round trip to Markdown
-  holds whatever an extension does.
+- **Decorations** mark text ranges and blocks without being saved (search matches, spellcheck,
+  comments, remote selections). A range joins a named highlight of the CSS Custom Highlight API,
+  styled with `::highlight(name)`, and a block takes attributes, so the editable text is never
+  wrapped. They are recomputed from every new state and on `editor.redecorate()`, for when what
+  they depend on, such as a search query, changes outside the editor.
+- **Filters** rewrite an edit made in this editor or reject it with `null` (read-only regions,
+  length limits, a CMS's structure rules); a rejected edit leaves nothing to undo. Normalization
+  runs after a filter that rewrites, so the round trip to Markdown holds whatever an extension
+  does. A patch given to `apply()` has already been accepted by whoever ordered it, so filters
+  leave it alone.
 
 ### Selection, blocks and menus
 
@@ -156,7 +159,9 @@ interface Extension {
   positioning: the component keeps one anchor over the selection and one at the caret, named per
   editor by `anchorsOf(editor)`. The anchors stay visible empty boxes, since the browser hides
   whatever is anchored to a hidden anchor. `editor.rectAt(point)` and `editor.selectionRect()`
-  serve bindings that place things themselves.
+  serve bindings that place things themselves. `WysiwygSelectionPopover` is that toolbar: open
+  while text is selected and the editor or the toolbar has focus, keeping the selection through a
+  press on its buttons.
 
 ### Blocks set
 
@@ -218,7 +223,7 @@ than walking the document.
 - [x] Extensions: keys, typing rules, the paste stages, `Suggestions`, the slash menu and mentions
 - [x] Views, block selection and handles
 - [x] Caret and selection anchors
-- [ ] Decorations and filters
+- [x] Decorations, filters and the selection popover
 - [ ] Blocks set
 - [ ] Sync protocol and presence
 - [ ] Long documents

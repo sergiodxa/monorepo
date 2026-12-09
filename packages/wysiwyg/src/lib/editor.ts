@@ -26,6 +26,7 @@ import {
 	removeBlocks,
 	selectionOverBlocks,
 } from "./blocks.js";
+import { DecorationLayer } from "./decorations.js";
 import {
 	DocumentView,
 	pathOf,
@@ -156,6 +157,7 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 	#view: DocumentView | undefined;
 	#composing: EditorState | undefined;
 	#blocks: { anchor: number; focus: number } | undefined;
+	#decorations = new DecorationLayer();
 	#pointing = false;
 	#controller: AbortController | undefined;
 	#extensions: Extension[];
@@ -203,6 +205,7 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 		root.setAttribute("aria-multiline", "true");
 		root.replaceChildren();
 		this.#view.draw(this.#state.document);
+		this.redecorate();
 		let signal = controller.signal;
 		options.signal?.addEventListener("abort", () => this.#release(controller), { signal });
 		root.addEventListener("beforeinput", (event) => this.#beforeInput(event), { signal });
@@ -378,6 +381,7 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 	#release(controller: AbortController): void {
 		if (controller !== this.#controller) return;
 		controller.abort();
+		this.#decorations.clear();
 		this.#view?.dispose();
 		this.#root?.removeAttribute("contenteditable");
 		this.#controller = undefined;
@@ -389,8 +393,46 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 	/** Records an edit for undo and shows it, unless it changed nothing. */
 	#commit(next: EditorState, kind: string, dirty?: Path): void {
 		if (next === this.#state && !dirty) return;
-		this.#history = record(this.#history, this.#state, next, kind, Date.now());
-		this.#show(next, dirty);
+		let filtered = this.#filter(next);
+		if (!filtered) return this.#refuse(dirty);
+		this.#history = record(this.#history, this.#state, filtered, kind, Date.now());
+		this.#show(filtered, dirty);
+	}
+
+	/**
+	 * Runs an edit through every extension's filter in order, each seeing what the one before
+	 * left, and normalizes a rewritten result.
+	 *
+	 * @returns The state to show, or `null` when a filter refused the edit
+	 */
+	#filter(next: EditorState): EditorState | null {
+		let previous = this.#state;
+		let result = next;
+		for (let extension of this.#extensions) {
+			if (!extension.filter) continue;
+			let filtered = extension.filter(result, previous);
+			if (filtered === null) return null;
+			result = filtered;
+		}
+		return result === next ? next : settle(result.document, result.selection, result.marks);
+	}
+
+	/** Draws the current state over a refused edit, discarding what the browser already changed. */
+	#refuse(dirty?: Path): void {
+		this.#view?.draw(this.#state.document, dirty);
+		if (this.#root && this.#focused(this.#root)) this.#placeSelection();
+	}
+
+	/**
+	 * Draws the extensions' decorations again, for when what they depend on changes outside
+	 * the editor, such as a search query; every edit and selection change redraws them anyway.
+	 */
+	redecorate(): void {
+		let root = this.#root;
+		if (!root) return;
+		let state = this.#state;
+		let decorations = this.#extensions.flatMap((extension) => extension.decorations?.(state) ?? []);
+		this.#decorations.draw(root, decorations);
 	}
 
 	/** Makes `next` the state, redraws, puts the caret back and tells listeners what changed. */
@@ -407,6 +449,7 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 			let patch = diff(previous.document, next.document);
 			this.dispatchEvent(new EditorChangeEvent(next.document, patch, origin));
 		}
+		this.redecorate();
 		this.dispatchEvent(new EditorSelectEvent(next));
 		for (let extension of this.#extensions) extension.update?.(this);
 	}
@@ -605,8 +648,10 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 		if (caretInDOM && isCollapsed(caretInDOM) && samePath(caretInDOM.focus.path, path)) {
 			next = { ...next, selection: caretInDOM };
 		}
-		this.#history = record(this.#history, base, next, "insertText", Date.now());
-		this.#show(next, path);
+		let filtered = this.#filter(next);
+		if (!filtered) return this.#refuse(path);
+		this.#history = record(this.#history, base, filtered, "insertText", Date.now());
+		this.#show(filtered, path);
 	}
 
 	/** Ticks a task box, which is drawn outside the editable text. */
