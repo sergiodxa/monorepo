@@ -3662,7 +3662,13 @@ export default {
 			},
 			font: {
 				label: "文字サイズ",
-				option: "{$size} px",
+				hint: "ピクセル（{$min}〜{$max}）",
+			},
+			settings: {
+				open: "設定",
+				title: "エディタの設定",
+				done: "完了",
+				close: "閉じる",
 			},
 			preview: {
 				title: "プレビュー",

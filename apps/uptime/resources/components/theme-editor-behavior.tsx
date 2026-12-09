@@ -31,8 +31,8 @@ type ThemeEditorBehaviorProps = {
 	previewUrl: string;
 	/** The preview frame's name, which the preview pane's Refresh button targets. */
 	frameName: string;
-	/** The font size picker; the cookie it writes is read back on the next visit. */
-	fontSelectId: string;
+	/** The font size field; the cookie it writes is read back on the next visit. */
+	fontInputId: string;
 	/** The font size cookie's name, holding the size base64-encoded as the server reads it. */
 	fontCookie: string;
 	/** The path the font size cookie is sent under. */
@@ -179,15 +179,17 @@ export const ThemeEditorBehavior = clientEntry(
 							{ signal },
 						);
 
-						let fontSelect = document.getElementById(props.fontSelectId);
-						if (fontSelect instanceof HTMLSelectElement) {
-							fontSelect.addEventListener(
-								"change",
+						let fontInput = document.getElementById(props.fontInputId);
+						if (fontInput instanceof HTMLInputElement) {
+							let field = fontInput;
+							field.addEventListener(
+								"input",
 								() => {
-									let size = fontSelect.value;
-									editor.dataset.fontSize = size;
+									let size = field.valueAsNumber;
+									if (!Number.isInteger(size) || !field.checkValidity()) return;
+									editor.dataset.fontSize = String(size);
 									editor.style.setProperty("--ui-code-editor-font-size", `${size}px`);
-									document.cookie = `${props.fontCookie}=${btoa(size)}; Path=${props.fontCookiePath}; Max-Age=31536000; SameSite=Lax`;
+									document.cookie = `${props.fontCookie}=${btoa(String(size))}; Path=${props.fontCookiePath}; Max-Age=31536000; SameSite=Lax`;
 								},
 								{ signal },
 							);

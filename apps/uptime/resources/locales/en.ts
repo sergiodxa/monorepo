@@ -3678,7 +3678,13 @@ export default {
 			},
 			font: {
 				label: "Font size",
-				option: "{$size} px",
+				hint: "Pixels, from {$min} to {$max}.",
+			},
+			settings: {
+				open: "Settings",
+				title: "Editor Settings",
+				done: "Done",
+				close: "Close",
 			},
 			preview: {
 				title: "Preview",

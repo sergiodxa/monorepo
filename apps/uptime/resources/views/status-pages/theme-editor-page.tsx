@@ -15,6 +15,7 @@ import {
 	PanelRightIcon,
 	PlusIcon,
 	RefreshCwIcon,
+	SettingsIcon,
 	TrashIcon,
 	XIcon,
 } from "@sdxc/icons";
@@ -25,17 +26,21 @@ import { raw } from "@sdxc/u/general";
 import { container, hstack, vstack } from "@sdxc/u/layout";
 import { m, p } from "@sdxc/u/size";
 import { font, fontSize, weight } from "@sdxc/u/typography";
-import { Button, Input, Label, LinkButton, Select, Switch } from "@sdxc/ui";
+import { Button, Dialog, Input, Label, LinkButton, Switch } from "@sdxc/ui";
 import { CODE_EDITOR_GUTTER_CH, CODE_EDITOR_PADDING_CH, CodeEditor } from "@sdxc/ui/app";
 import { getContext } from "remix/middleware/async-context";
 
-import type { ThemeEditorFontSize } from "~/app/initializers/cookies";
 import type { ThemeProblem } from "~/app/services/status-page-theme";
 import type { SelectStatusPage } from "~/database/schema";
 import type { ThemeProblemItem } from "~/resources/components/theme-problems";
 
 import { getViewer } from "~/app/http/middleware/auth";
-import { THEME_EDITOR_FONT_SIZES, themeEditorFontSize } from "~/app/initializers/cookies";
+import {
+	THEME_EDITOR_FONT_SIZE_MAX,
+	THEME_EDITOR_FONT_SIZE_MIN,
+	THEME_EDITOR_FONT_SIZES,
+	themeEditorFontSize,
+} from "~/app/initializers/cookies";
 import { LAYOUT_TEMPLATE } from "~/app/services/status-page-theme";
 import { themeReference } from "~/app/services/status-page-theme-reference";
 import { ThemeEditorBehavior, WHOLE_THEME_KEY } from "~/resources/components/theme-editor-behavior";
@@ -47,6 +52,9 @@ import routes from "~/routes/web";
 
 /** The editor's form, which the save button, the switch and the script reach by id. */
 const FORM_ID = "theme-editor";
+
+/** The editor settings dialog, opened from the toolbar. */
+const SETTINGS_ID = "theme-editor-settings";
 
 /** The frame the preview button posts into. */
 const PREVIEW_FRAME = "theme-preview";
@@ -86,7 +94,7 @@ export interface ThemeDraft {
 export namespace ThemeEditorPage {
 	export interface Props {
 		page: SelectStatusPage;
-		fontSize: ThemeEditorFontSize;
+		fontSize: number;
 		/** The file to open, as `?file=` names it: `layout`, a partial's name or a file key. */
 		file: string | null;
 		/** The save the action refused; omitted on a visit, which starts from the stored theme. */
@@ -370,7 +378,7 @@ export default function ThemeEditorPage(handle: Handle<ThemeEditorPage.Props>) {
 						>
 							<input type="hidden" name="status_page_id" value={page.id} />
 							<FileList files={files} opened={opened} />
-							<Toolbar size={size} />
+							<Toolbar />
 							<div data-part="main" mix={[raw({ minInlineSize: 0 })]}>
 								<ThemeProblemList
 									fileKey={WHOLE_THEME_KEY}
@@ -386,12 +394,13 @@ export default function ThemeEditorPage(handle: Handle<ThemeEditorPage.Props>) {
 							<ReferencePanel />
 						</form>
 					</div>
+					<EditorSettings size={size} />
 					<ThemeEditorBehavior
 						formId={FORM_ID}
 						checkUrl={routes.actions.statusPage.checkTheme.href({ team: ctx.team.slug })}
 						previewUrl={routes.actions.statusPage.previewTheme.href({ team: ctx.team.slug })}
 						frameName={PREVIEW_FRAME}
-						fontSelectId="theme-editor-font-size"
+						fontInputId="theme-editor-font-size"
 						fontCookie={themeEditorFontSize.name}
 						fontCookiePath="/app"
 					/>
@@ -639,14 +648,8 @@ function FileEntry(handle: Handle<FileEntry.Props>) {
 	};
 }
 
-namespace Toolbar {
-	export interface Props {
-		size: ThemeEditorFontSize;
-	}
-}
-
-/** The row above the code: the side panels' toggles, the view switch and the font size. */
-function Toolbar(handle: Handle<Toolbar.Props>) {
+/** The row above the code: the side panels' toggles, the view switch and the editor settings. */
+function Toolbar(_handle: Handle) {
 	return () => {
 		let { t } = getContext().intl;
 		let views = [
@@ -717,27 +720,17 @@ function Toolbar(handle: Handle<Toolbar.Props>) {
 							</label>
 						))}
 					</fieldset>
-					<label
-						mix={[
-							hstack({ gap: 2, align: "center" }),
-							fontSize("sm"),
-							fg("neutral"),
-							raw({ whiteSpace: "nowrap" }),
-						]}
+					<Button
+						type="button"
+						variant="ghost"
+						color="neutral"
+						size="sm"
+						commandfor={SETTINGS_ID}
+						command="show-modal"
 					>
-						{t("page.themeEditor.font.label")}
-						<Select id="theme-editor-font-size">
-							{THEME_EDITOR_FONT_SIZES.map((option) => (
-								<Select.Option
-									key={option}
-									value={String(option)}
-									selected={option === handle.props.size}
-								>
-									{t("page.themeEditor.font.option", { size: option })}
-								</Select.Option>
-							))}
-						</Select>
-					</label>
+						<SettingsIcon size={16} aria-hidden="true" />
+						{t("page.themeEditor.settings.open")}
+					</Button>
 					<span data-toggle="reference">
 						<Button
 							type="button"
@@ -752,6 +745,58 @@ function Toolbar(handle: Handle<Toolbar.Props>) {
 					</span>
 				</div>
 			</div>
+		);
+	};
+}
+
+namespace EditorSettings {
+	export interface Props {
+		size: number;
+	}
+}
+
+/**
+ * The editor's own preferences, kept apart from the theme: they sit outside its form, so a save
+ * never posts them, and the editor's script applies each change as it is made.
+ */
+function EditorSettings(handle: Handle<EditorSettings.Props>) {
+	return () => {
+		let { t } = getContext().intl;
+		return (
+			<Dialog id={SETTINGS_ID} aria-labelledby={`${SETTINGS_ID}-title`}>
+				<div mix={[vstack({ gap: 5, align: "stretch" })]}>
+					<Dialog.Header>
+						<Dialog.Title id={`${SETTINGS_ID}-title`}>
+							{t("page.themeEditor.settings.title")}
+						</Dialog.Title>
+					</Dialog.Header>
+					<div mix={[vstack({ gap: 2, align: "stretch" })]}>
+						<Label htmlFor="theme-editor-font-size">{t("page.themeEditor.font.label")}</Label>
+						<Input
+							id="theme-editor-font-size"
+							type="number"
+							inputMode="numeric"
+							min={THEME_EDITOR_FONT_SIZE_MIN}
+							max={THEME_EDITOR_FONT_SIZE_MAX}
+							step={1}
+							defaultValue={String(handle.props.size)}
+							aria-describedby="theme-editor-font-size-hint"
+						/>
+						<p id="theme-editor-font-size-hint" mix={[m(0), fontSize("sm"), fg("neutral.muted")]}>
+							{t("page.themeEditor.font.hint", {
+								min: THEME_EDITOR_FONT_SIZE_MIN,
+								max: THEME_EDITOR_FONT_SIZE_MAX,
+							})}
+						</p>
+					</div>
+					<Dialog.Footer>
+						<Button type="button" commandfor={SETTINGS_ID} command="close">
+							{t("page.themeEditor.settings.done")}
+						</Button>
+					</Dialog.Footer>
+				</div>
+				<Dialog.Close commandfor={SETTINGS_ID} aria-label={t("page.themeEditor.settings.close")} />
+			</Dialog>
 		);
 	};
 }

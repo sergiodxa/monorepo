@@ -120,19 +120,14 @@ function mountEditor(view: "editor" | "preview" = "editor") {
 						Save
 					</button>
 				</form>
-				<select id="font-size">
-					<option value="13">13</option>
-					<option value="15" selected>
-						15
-					</option>
-				</select>
+				<input id="font-size" type="number" min={12} max={20} step={1} defaultValue="15" />
 				<iframe name="preview" title="Preview" />
 				<ThemeEditorBehavior
 					formId="theme-editor"
 					checkUrl={CHECK_URL}
 					previewUrl={PREVIEW_URL}
 					frameName="preview"
-					fontSelectId="font-size"
+					fontInputId="font-size"
 					fontCookie="theme-font"
 					fontCookiePath="/"
 				/>
@@ -213,13 +208,25 @@ describe("theme editor", () => {
 
 	test("applies the chosen font size and keeps it in a cookie the server reads", async () => {
 		let { form } = mountEditor();
-		let select = document.getElementById("font-size")!;
+		let input = document.getElementById("font-size")!;
 
-		await userEvent.selectOptions(select, "13");
+		await userEvent.fill(input, "18");
 
+		expect(form.dataset.fontSize).toBe("18");
+		expect(form.style.getPropertyValue("--ui-code-editor-font-size")).toBe("18px");
+		expect(document.cookie).toContain(`theme-font=${btoa("18")}`);
+		document.cookie = "theme-font=; Path=/; Max-Age=0";
+	});
+
+	test("ignores a font size outside the range until it is valid again", async () => {
+		let { form } = mountEditor();
+		let input = document.getElementById("font-size")!;
+
+		await userEvent.fill(input, "40");
+		expect(form.dataset.fontSize).toBeUndefined();
+
+		await userEvent.fill(input, "13");
 		expect(form.dataset.fontSize).toBe("13");
-		expect(form.style.getPropertyValue("--ui-code-editor-font-size")).toBe("13px");
-		expect(document.cookie).toContain(`theme-font=${btoa("13")}`);
 		document.cookie = "theme-font=; Path=/; Max-Age=0";
 	});
 

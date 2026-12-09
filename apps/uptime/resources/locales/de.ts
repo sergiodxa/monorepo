@@ -3732,7 +3732,13 @@ export default {
 			},
 			font: {
 				label: "Schriftgröße",
-				option: "{$size} px",
+				hint: "Pixel, von {$min} bis {$max}.",
+			},
+			settings: {
+				open: "Einstellungen",
+				title: "Editor-Einstellungen",
+				done: "Fertig",
+				close: "Schließen",
 			},
 			preview: {
 				title: "Vorschau",

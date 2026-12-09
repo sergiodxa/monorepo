@@ -3709,7 +3709,13 @@ export default {
 			},
 			font: {
 				label: "Tamaño de letra",
-				option: "{$size} px",
+				hint: "Píxeles, de {$min} a {$max}.",
+			},
+			settings: {
+				open: "Ajustes",
+				title: "Ajustes del editor",
+				done: "Listo",
+				close: "Cerrar",
 			},
 			preview: {
 				title: "Vista previa",
