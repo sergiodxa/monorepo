@@ -2,7 +2,7 @@
 
 ## Status
 
-**Accepted** - 2026-12-08. Steps 1 to 7 are built; the rest is the plan below.
+**Accepted** - 2026-12-08. Steps 1 to 8 are built; the rest is the plan below.
 
 ## Background
 
@@ -71,12 +71,25 @@ block can be merged.
 ### Several people editing
 
 The package defines the sync protocol and leaves transport and storage to the app: an authority
-holds the current version and a log of recent patches; a client sends its pending patches with the
-version they were based on; the authority accepts them when that version is current, and otherwise
-returns the patches the client is missing, which the client applies, maps its pending patches over
-and sends again. The authority is a small function over the log, so it runs in any server, a
-Durable Object, a database transaction or a test. Presence (remote carets and selections) travels
-beside patches and draws as decorations.
+holds the current version and a log of recent commits; a client sends its pending patch with the
+version it was based on; the authority accepts it when that version is current, and otherwise
+returns the commits the client is missing, or asks it to reload once its log no longer reaches
+that far. `acceptPush(authority, push)` is that function, pure over the log, so it runs in any
+server, a Durable Object, a database transaction or a test, and the app stores the authority and
+the document and broadcasts each commit.
+
+`new Collaboration(editor, { client, version })` follows one editor: it collects local patches,
+hands them out through `push()` when `pending` fires, and `receive(commits)` applies commits in
+version order. A commit of its own confirms its edits; anyone else's is applied the way the
+authority will order it, from the confirmed document with the unconfirmed edits replayed over the
+commit, so every client reaches the authority's document. `transform` reads each operation of a
+patch against what the ones before it leave, and an operation carried past a later one keeps its
+place at a tie, which keeps every client's typing through any interleaving.
+
+Presence (remote carets and selections) travels beside patches: `presence()` gives this client's
+selection with its version, `setPeer` stores another's, and the selection is carried forward
+through the commits since it was sent. Selections draw as a highlight through `editor.decorate`,
+and `WysiwygPeers` draws each caret with its name.
 
 A CRDT, such as a Yjs binding for offline-first or peer-to-peer editing, is a separate package
 when needed; it plugs into the same patches and mapping.
@@ -238,7 +251,7 @@ than walking the document.
 - [x] Caret and selection anchors
 - [x] Decorations, filters and the selection popover
 - [x] Blocks set
-- [ ] Sync protocol and presence
+- [x] Sync protocol and presence
 - [ ] Long documents
 
 ## Alternatives Considered

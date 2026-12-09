@@ -24,6 +24,7 @@ import {
 	WysiwygBlockHandle,
 	WysiwygContent,
 	WysiwygEditor,
+	WysiwygPeers,
 	WysiwygSelectionPopover,
 	WysiwygSuggestions,
 } from "./ui.js";
@@ -32,6 +33,7 @@ import type { Decoration, Extension, SlashCommand } from "./index.js";
 
 import {
 	caret,
+	Collaboration,
 	defaultExtensions,
 	Editor,
 	runsOf,
@@ -893,5 +895,34 @@ describe("selection popover", () => {
 		root.blur();
 		await Promise.resolve();
 		expect(popover.matches(":popover-open")).toBe(false);
+	});
+});
+
+describe("peers", () => {
+	test("draws another editor's caret where they are and their selection as a highlight", async () => {
+		let sync: Collaboration | undefined;
+		let { root, editor } = mount("Hello world", undefined, (editor) => {
+			sync = new Collaboration(editor, { client: "me", version: 0 });
+			return <WysiwygPeers sync={sync} />;
+		});
+		if (!sync) throw new Error("No collaboration");
+		sync.setPeer("ana", {
+			client: "ana",
+			version: 0,
+			name: "Ana",
+			selection: { anchor: { path: [0], offset: 0 }, focus: { path: [0], offset: 5 } },
+		});
+		mounted?.root.flush();
+		await new Promise(requestAnimationFrame);
+		let line = document.querySelector<HTMLElement>("[data-peer=ana]");
+		let at = editor.rectAt({ path: [0], offset: 5 });
+		expect(line?.getBoundingClientRect().left).toBeCloseTo(at?.left ?? -1, 0);
+		expect(line?.textContent).toBe("Ana");
+		expect(CSS.highlights.get("wysiwyg-peer")?.size).toBe(1);
+		root.focus();
+		await type("!");
+		expect(sync.peers()[0]?.selection.focus).toEqual({ path: [0], offset: 5 });
+		sync.setPeer("ana", undefined);
+		expect(CSS.highlights.get("wysiwyg-peer")).toBeUndefined();
 	});
 });

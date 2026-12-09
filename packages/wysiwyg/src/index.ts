@@ -25,6 +25,7 @@ export type { InputRule, InputRuleMatch } from "./lib/rules.js";
 export type { Mention, SlashCommand, SuggestRange } from "./lib/suggest.js";
 export type { Mark, MarkType, Run } from "./lib/runs.js";
 export type { EditorState, Point, Selection } from "./lib/state.js";
+export type { Authority, Commit, Peer, Push, PushOutcome } from "./lib/sync.js";
 export type { BlockType, ListKind } from "./lib/format.js";
 export type { Path, Textblock } from "./lib/tree.js";
 
@@ -100,4 +101,5 @@ export {
 	settle,
 	textblockAt,
 } from "./lib/state.js";
+export { acceptPush, Collaboration, commitsSince, createAuthority } from "./lib/sync.js";
 export { isBlockTag, nodeAt, replaceAt } from "./lib/tree.js";

@@ -18,6 +18,7 @@ import type { IslandRenderer, NodeViewFactory } from "./lib/dom.js";
 import type { Patch } from "./lib/patch.js";
 import type { EditorState } from "./lib/state.js";
 import type { Suggestions } from "./lib/suggest.js";
+import type { Collaboration } from "./lib/sync.js";
 
 import { anchorsOf, blockHoverOf, DRAGGING } from "./anchors.js";
 import { blocksMarkdown } from "./lib/blocks.js";
@@ -559,6 +560,83 @@ export function WysiwygSelectionPopover(handle: Handle<WysiwygSelectionPopoverPr
 				]}
 			>
 				{children}
+			</div>
+		);
+	};
+}
+
+/** Props for {@link WysiwygPeers}. */
+export interface WysiwygPeersProps extends Props<"div"> {
+	/** The shared document whose other editors to show. */
+	sync: Collaboration;
+}
+
+/**
+ * Everyone else's caret in a shared document, each a line labelled with their name and
+ * styled through `--wysiwyg-peer-color` on `[data-peer]`. Their selected text is drawn by
+ * the editor as the highlight their presence names.
+ *
+ * @example <WysiwygPeers sync={sync} />
+ */
+export function WysiwygPeers(handle: Handle<WysiwygPeersProps>) {
+	/** Redraws the carets whenever they may have moved, for as long as it is mounted. */
+	function follow(element: HTMLDivElement, signal: AbortSignal): void {
+		let { sync } = handle.props;
+		let redraw = (): void => void handle.update();
+		sync.addEventListener("peers", redraw, { signal });
+		sync.editor.addEventListener("change", redraw, { signal });
+		sync.editor.addEventListener("select", redraw, { signal });
+		let view = element.ownerDocument.defaultView;
+		view?.addEventListener("scroll", redraw, { signal, capture: true, passive: true });
+		view?.addEventListener("resize", redraw, { signal });
+	}
+
+	return () => {
+		let { sync, mix, ...native } = handle.props;
+		let carets = sync.peers().flatMap((peer) => {
+			let rect = sync.editor.rectAt(peer.selection.focus);
+			return rect ? [{ peer, rect }] : [];
+		});
+		return (
+			<div
+				aria-hidden="true"
+				mix={[
+					attrs(native),
+					ref(follow),
+					css({ position: "fixed", inset: 0, pointerEvents: "none", overflow: "clip" }),
+					mix,
+				]}
+			>
+				{carets.map(({ peer, rect }) => (
+					<span
+						key={peer.client}
+						data-peer={peer.client}
+						style={{ left: `${rect.left}px`, top: `${rect.top}px`, height: `${rect.height}px` }}
+						mix={css({
+							position: "absolute",
+							borderLeft: "2px solid var(--wysiwyg-peer-color, #7c3aed)",
+						})}
+					>
+						{peer.name ? (
+							<span
+								mix={css({
+									position: "absolute",
+									bottom: "100%",
+									left: "-2px",
+									padding: "0 0.25rem",
+									borderRadius: "0.25rem 0.25rem 0.25rem 0",
+									background: "var(--wysiwyg-peer-color, #7c3aed)",
+									color: "white",
+									fontSize: "0.75rem",
+									lineHeight: 1.4,
+									whiteSpace: "nowrap",
+								})}
+							>
+								{peer.name}
+							</span>
+						) : null}
+					</span>
+				))}
 			</div>
 		);
 	};

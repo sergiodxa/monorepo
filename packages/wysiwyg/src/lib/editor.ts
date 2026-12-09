@@ -10,6 +10,7 @@
 import type { Markdown } from "@sdxc/markdown";
 
 import type { BlockSelection } from "./blocks.js";
+import type { Decoration } from "./decorations.js";
 import type { IslandRenderer, ViewLookup } from "./dom.js";
 import type { Extension, KeyCommand } from "./extension.js";
 import type { History } from "./history.js";
@@ -164,6 +165,7 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 	#composing: EditorState | undefined;
 	#blocks: { anchor: number; focus: number } | undefined;
 	#decorations = new DecorationLayer();
+	#sources = new Set<(state: EditorState) => Decoration[]>();
 	#pointing = false;
 	#controller: AbortController | undefined;
 	#extensions: Extension[];
@@ -438,7 +440,30 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 		if (!root) return;
 		let state = this.#state;
 		let decorations = this.#extensions.flatMap((extension) => extension.decorations?.(state) ?? []);
+		for (let source of this.#sources) decorations.push(...source(state));
 		this.#decorations.draw(root, decorations);
+	}
+
+	/**
+	 * Draws what `source` returns for every state beside the extensions' decorations, until
+	 * `signal` aborts, for something that decorates an editor it did not create, such as a
+	 * search box or the people editing beside you.
+	 */
+	decorate(
+		source: (state: EditorState) => Decoration[],
+		options: { signal?: AbortSignal } = {},
+	): void {
+		if (options.signal?.aborted) return;
+		this.#sources.add(source);
+		options.signal?.addEventListener(
+			"abort",
+			() => {
+				this.#sources.delete(source);
+				this.redecorate();
+			},
+			{ once: true },
+		);
+		this.redecorate();
 	}
 
 	/** Makes `next` the state, redraws, puts the caret back and tells listeners what changed. */
