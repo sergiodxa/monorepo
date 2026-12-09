@@ -1,7 +1,8 @@
 /**
  * Guards the repo's patch to `@remix-run/component`: a frame answered with streamed HTML keeps
  * the page's own `<template id>` elements, which the demos copy forms from, and still lifts the
- * runtime's own frame templates. Fails when an upgrade installs a copy the patch misses.
+ * templates the server marks with `data-rmx-frame` for nested frames. Fails when an upgrade
+ * installs a copy the patch misses.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026

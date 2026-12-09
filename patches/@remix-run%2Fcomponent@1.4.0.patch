@@ -6,25 +6,40 @@ diff --git a/dist/runtime/frame.js b/dist/runtime/frame.js
      };
  }
 -const COMPLETE_TEMPLATE_WITH_ID_PATTERN = /<template\b[^>]*\bid=(?:"[^"]+"|'[^']+')[^>]*>[\s\S]*?<\/template>/gi;
-+// A streamed frame template escapes every `</template` in its content and closes with the end
-+// marker, so a page's own `<template id>` never matches and stays in the frame's HTML.
-+const COMPLETE_TEMPLATE_WITH_ID_PATTERN = /<template\b[^>]*\bid=(?:"[^"]+"|'[^']+')[^>]*>(?:(?!<\/template>)[\s\S])*?<!--rmx:template-end--><\/template>/gi;
++// Only templates the server marks as frame content are lifted out; an application's own
++// `<template id>` elements stay in the streamed HTML.
++const COMPLETE_FRAME_TEMPLATE_PATTERN = /<template\b(?=[^>]*\sdata-rmx-frame\b)[^>]*\bid=(?:"[^"]+"|'[^']+')[^>]*>[\s\S]*?<\/template>/gi;
  async function renderFrameStream(stream, doc, applyHtml, responseNonce, signal, clientStreamSignal) {
      let reader = stream.getReader();
      let decoder = new TextDecoder();
-@@ -1865,8 +1867,14 @@
+@@ -1848,7 +1850,7 @@
+                 let previousLength = html.length;
+                 buffer += decoder.decode(value, { stream: true });
+                 let cursor = 0;
+-                for (let match of buffer.matchAll(COMPLETE_TEMPLATE_WITH_ID_PATTERN)) {
++                for (let match of buffer.matchAll(COMPLETE_FRAME_TEMPLATE_PATTERN)) {
+                     html += buffer.slice(cursor, match.index);
+                     cursor = match.index + match[0].length;
+                     let template = createFragmentFromString(doc, match[0]).querySelector('template');
+@@ -1858,15 +1860,19 @@
+                         publishFrameTemplate(template.id, fragment, { inertScripts: true });
+                     }
+                 }
+-                // Hold the unfinished template, including an opening tag split between chunks.
++                // Hold the first unfinished template, including an opening tag split between chunks.
+                 let tail = buffer.slice(cursor);
+                 let opening = tail.lastIndexOf('<');
+                 let pending = opening >= 0 &&
                      '<template'.startsWith(tail.slice(opening, opening + '<template'.length).toLowerCase())
                      ? opening
                      : tail.length;
 -                for (let match of tail.matchAll(/<template/gi))
 -                    pending = match.index;
-+                // Hold from the first template still waiting for its closing tag; a page's own
-+                // complete template passes through with the HTML around it.
 +                for (let match of tail.matchAll(/<template\b/gi)) {
-+                    if (!/<\/template>/i.test(tail.slice(match.index))) {
-+                        pending = Math.min(pending, match.index);
-+                        break;
-+                    }
++                    if (/<\/template>/i.test(tail.slice(match.index)))
++                        continue;
++                    pending = Math.min(pending, match.index);
++                    break;
 +                }
                  html += tail.slice(0, pending);
                  buffer = tail.slice(pending);
@@ -71,3 +86,15 @@ index 8ee724d..6b82288 100644
              let mounting = node;
              mounting._handle = handle;
              mounting._context = context;
+diff --git a/dist/server/stream.js b/dist/server/stream.js
+--- a/dist/server/stream.js
++++ b/dist/server/stream.js
+@@ -1837,7 +1837,7 @@
+                 if (context.signal.aborted)
+                     return;
+                 // Stream as a template element (first chunk only)
+-                let templateHtml = `<template id="${frameId}">${escapeTemplateContent(html)}<!--${FRAME_TEMPLATE_END_MARKER}--></template>`;
++                let templateHtml = `<template id="${frameId}" data-rmx-frame>${escapeTemplateContent(html)}<!--${FRAME_TEMPLATE_END_MARKER}--></template>`;
+                 if (context.signal.aborted)
+                     return;
+                 controller.enqueue(encodeHtml(templateHtml));
