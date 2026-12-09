@@ -88,7 +88,6 @@ const MOVED_GUIDES: ReadonlyArray<{ from: string; site: string; to: string }> = 
 		to: "cross-references",
 	},
 	{ from: "content-and-feeds/youtube-embeds", site: "markdown", to: "youtube-embeds" },
-	{ from: "content-and-feeds/rich-text-editor", site: "wysiwyg", to: "edit-markdown" },
 ];
 
 /**
