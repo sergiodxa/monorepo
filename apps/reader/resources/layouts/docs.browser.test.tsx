@@ -203,7 +203,7 @@ describe("help shell", () => {
 		mounted?.cleanup();
 		await page.viewport(1024, 900);
 		mountGuide();
-		expect(getComputedStyle(slot("docs-rail")).display).toBe("none");
+		expect(slot("docs-rail").checkVisibility()).toBe(false);
 	});
 
 	test("pins a way to reach a person at the foot of the sidebar", async () => {
