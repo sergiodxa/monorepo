@@ -685,7 +685,8 @@ describe("GET /status/:slug", () => {
 		expect(response.headers.get("Cache-Control")).toBe(
 			"public, max-age=60, stale-while-revalidate=300",
 		);
-		expect(response.headers.get("Vary")).toBe("Accept-Language, Cookie");
+		expect(response.headers.get("Cache-Tag")).toBe("status-page:acme-cache");
+		expect(response.headers.get("Vary")).toBe("Accept-Language");
 		expect(response.headers.get("ETag")).toMatch(/^W\/".+"$/);
 	});
 

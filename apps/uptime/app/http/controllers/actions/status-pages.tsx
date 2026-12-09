@@ -25,6 +25,7 @@ import {
 	UpdateStatusPageSchema,
 	UpdateStatusPageThemeSchema,
 } from "~/app/http/validators/status-page";
+import { TAGS } from "~/app/initializers/cache";
 import { listScopeMonitors } from "~/app/services/scope-monitors";
 import { compileThemeFields } from "~/app/services/status-page-theme";
 import { themeComponents } from "~/resources/views/status-pages/theme-components";
@@ -195,6 +196,8 @@ export const updateStatusPage = createAction(routes.actions.statusPage.update, a
 		ctx.models.statusPages.setCronJobs(status_page_id, cron_job_ids),
 	]);
 
+	ctx.cache.purgeLater(TAGS.statusPage(existing.slug), TAGS.statusPage(values.slug));
+
 	session?.flash("toast", {
 		intent: "success",
 		message: ctx.intl.t("page.statusPages.toasts.updated", { name: values.name }),
@@ -259,6 +262,8 @@ export const updateStatusPageTheme = createAction(
 			}),
 		);
 
+		ctx.cache.purgeLater(TAGS.statusPage(existing.slug));
+
 		ctx.get(Session)?.flash("toast", {
 			intent: "success",
 			message: ctx.intl.t("page.statusPages.toasts.themeSaved", { name: existing.name }),
@@ -288,6 +293,8 @@ export const deleteStatusPage = createAction(routes.actions.statusPage.delete, a
 	if (!existing) return notFound("Not Found");
 
 	unwrap(await ctx.models.statusPages.delete(result.data.status_page_id));
+
+	ctx.cache.purgeLater(TAGS.statusPage(existing.slug));
 
 	session?.flash("toast", {
 		intent: "success",

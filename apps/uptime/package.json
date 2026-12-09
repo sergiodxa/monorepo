@@ -87,6 +87,7 @@
 		"@sdxc/uuid": "workspace:*",
 		"@sdxc/validate": "workspace:*",
 		"@sdxc/well-known": "workspace:*",
+		"@sdxc/workers-cache": "workspace:*",
 		"@sdxc/x402": "workspace:*",
 		"@sdxc/zip": "workspace:*",
 		"@sdxc/zone-file": "workspace:*",
