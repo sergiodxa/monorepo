@@ -291,6 +291,12 @@ let linked = Markdown.walk(
 );
 ```
 
+#### `referenceMatcher(syntax): (text, previous?) => ReferenceInText<Syntax>[]`
+
+Finds references in a string of prose with the parser's own rules, each with its fields and
+its `start` and `end` offsets, so an editor or a preview marks exactly what a render will link.
+`previous` is the character written before the string.
+
 ### `@sdxc/markdown/plugin/typography`
 
 #### `typography(options?: TypographyOptions): Markdown.Visitor`

@@ -12,7 +12,15 @@ import { toHTML } from "../html/index.js";
 import { Markdown } from "../index.js";
 import { toPlainText } from "../plain/index.js";
 
-import { crossReferences, custom, github, gitlab, linear, wiki } from "./cross-references.js";
+import {
+	crossReferences,
+	custom,
+	github,
+	gitlab,
+	linear,
+	referenceMatcher,
+	wiki,
+} from "./cross-references.js";
 import { headings } from "./headings.js";
 
 /**
@@ -408,5 +416,38 @@ describe("crossReferences", () => {
 		if (walked.status === "failure") throw walked.error;
 
 		expect(toHTML(walked.data)).toBe('<p><a href="/x">#1</a> ENG-2</p>');
+	});
+});
+
+describe("referenceMatcher", () => {
+	test("finds what the parse finds in the same prose, with offsets and typed fields", () => {
+		let syntax = [github({ repository: "acme/app" }), linear({ teams: ["ENG"] })] as const;
+		let source = "Fixes #12 and acme/api#3, see ENG-381 by @octo";
+		let find = referenceMatcher(syntax);
+		let found = find(source);
+
+		expect(found.map((each) => each.written)).toEqual(written(source, syntax));
+		expect(found[0]).toEqual({
+			kind: "issue",
+			owner: "acme",
+			repo: "app",
+			number: 12,
+			source: "github",
+			written: "#12",
+			start: 6,
+			end: 9,
+		});
+		expectTypeOf(found[0]!.source).toEqualTypeOf<"github" | "linear">();
+	});
+
+	test("reads the character before the string as the parse reads the one before a node", () => {
+		let find = referenceMatcher([github()]);
+		expect(find("#12", "x")).toEqual([]);
+		expect(find("#12", " ").map((each) => each.written)).toEqual(["#12"]);
+	});
+
+	test("keeps an earlier syntax over an overlapping later one", () => {
+		let find = referenceMatcher([wiki(), github()]);
+		expect(find("[[#1]] #2").map((each) => each.source)).toEqual(["wiki", "github"]);
 	});
 });

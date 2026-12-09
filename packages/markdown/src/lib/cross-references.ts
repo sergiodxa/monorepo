@@ -100,6 +100,39 @@ export function listCrossReferences(
 		}));
 }
 
+/** One reference in a string, with where it stands in that string. */
+export interface ReferenceMatch {
+	start: number;
+	end: number;
+	source: string;
+	written: string;
+	found: Markdown.CrossReferenceFound;
+}
+
+/**
+ * The references in one stretch of plain prose, chosen as a parse chooses them: the
+ * earliest first, an earlier syntax winning a tie, none overlapping.
+ *
+ * @param value - Prose written plainly, outside code and links
+ * @param previous - The character before it, `""` at the start of a block
+ * @param state - The syntaxes to match
+ */
+export function referencesIn(
+	value: string,
+	previous: string,
+	state: CrossReferenceState,
+): ReferenceMatch[] {
+	let candidates = candidatesIn(value, previous, undefined, state);
+	if (candidates === undefined) return [];
+	return chooseMatches(candidates).map((candidate) => ({
+		start: candidate.start,
+		end: candidate.end,
+		source: candidate.source,
+		written: value.slice(candidate.start, candidate.end),
+		found: candidate.found,
+	}));
+}
+
 /** One text node split around the references in it, or `undefined` when it holds none. */
 function splitText(
 	node: Markdown.Text,

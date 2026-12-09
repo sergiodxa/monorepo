@@ -10,6 +10,8 @@ import { iife } from "@sdxc/iife";
 
 import type { Markdown } from "../index.js";
 
+import { crossReferenceState, referencesIn } from "../lib/cross-references.js";
+
 /** A reference written right after one of these is part of a word, a path, an email or a fragment. */
 const BEFORE = "(?<![\\p{L}\\p{N}_./@#&!~%$-])";
 
@@ -425,6 +427,64 @@ export function crossReferences<const Syntax extends readonly Markdown.CrossRefe
 			return link;
 		},
 	} satisfies Markdown.Visitor;
+}
+
+/**
+ * A reference found in a string, typed from the syntaxes that can produce it: its kind's
+ * fields beside `source` and `written`, and the offsets it spans in that string.
+ *
+ * @template Syntax - The syntaxes the matcher was built with
+ */
+export type ReferenceInText<Syntax extends readonly Markdown.CrossReferenceSyntax[]> =
+	ReferenceSpan & FoundIn<Syntax>;
+
+/** Where a reference stands in the string it was found in, and the syntax that found it. */
+export interface ReferenceSpan {
+	source: string;
+	written: string;
+	start: number;
+	end: number;
+}
+
+/** What each syntax reads, beside the name of the syntax that read it. */
+type FoundIn<Syntax extends readonly Markdown.CrossReferenceSyntax[]> =
+	Syntax[number] extends infer Each
+		? Each extends Markdown.CrossReferenceSyntax<infer Source, infer Found>
+			? Found & { source: Source }
+			: never
+		: never;
+
+/**
+ * Finds references in a string with exactly the rules `Markdown.parse` applies to prose, so
+ * an editor or a preview marks what a render will link. The string is plain prose: run it
+ * on text outside code and links, passing the character written before it.
+ *
+ * @param syntax - The syntaxes to recognize, in the order the parse is given them
+ * @returns A function from a string, and the character before it, to its references in order
+ * @example let find = referenceMatcher([github()]); find("Fixes #12") // [{ kind: "issue", number: 12, start: 6, end: 9, … }]
+ */
+export function referenceMatcher<const Syntax extends readonly Markdown.CrossReferenceSyntax[]>(
+	syntax: Syntax,
+): (text: string, previous?: string) => ReferenceInText<Syntax>[] {
+	let state = crossReferenceState(syntax);
+	return (text, previous = "") => {
+		if (state === undefined || text === "") return [];
+		return referencesIn(text, previous, state).map((match) => {
+			let { kind, ...rest } = match.found;
+			let fields: Record<string, string | number> = {};
+			for (let [name, value] of Object.entries(rest)) {
+				if (typeof value === "string" || typeof value === "number") fields[name] = value;
+			}
+			return {
+				...fields,
+				kind,
+				source: match.source,
+				written: match.written,
+				start: match.start,
+				end: match.end,
+			} as ReferenceInText<Syntax>;
+		});
+	};
 }
 
 /** `a/b` as its two parts; both `undefined` without a value. */
