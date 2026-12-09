@@ -146,11 +146,10 @@ describe("toggles", () => {
 	});
 });
 
-describe("columns", () => {
-	/** Two columns whose second one is empty, as it saves. */
-	const EMPTY_SECOND =
-		"<columns>\n<column>\nLeft\n</column>\n\n<column>\n\n</column>\n</columns>\n";
+/** Two columns whose second one is empty, as they save. */
+const EMPTY_SECOND = "<columns>\n<column>\nLeft\n</column>\n\n<column>\n\n</column>\n</columns>\n";
 
+describe("columns", () => {
 	test("lays columns side by side and edits each in place", async () => {
 		let { root, markdown } = mount(
 			"<columns>\n<column>\nA\n</column>\n\n<column>\nB\n</column>\n</columns>\n",
