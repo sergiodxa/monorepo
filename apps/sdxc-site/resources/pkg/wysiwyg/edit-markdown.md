@@ -85,8 +85,8 @@ if (written.status !== "success")
 await posts.update(post.id, { body: written.data });
 ```
 
-The markdown parser and stringifier stay on the server, so the editor's bundle is about half the
-size. A form reset puts back the document the editor mounted with.
+The markdown parser and stringifier stay on the server, so the editor ships about 24 KB gzipped
+of its own code instead of about 48 KB. A form reset puts back the document the editor mounted with.
 
 ### Paste and copy markdown
 
@@ -96,10 +96,12 @@ clipboard only, so the field still posts the tree, and it brings the parser and 
 the bundle:
 
 ```tsx {% title="resources/components/post-body.tsx" %}
+import type { Markdown } from "@sdxc/markdown";
+
 import { defaultExtensions, Editor } from "@sdxc/wysiwyg";
 import { markdownClipboard } from "@sdxc/wysiwyg/markdown-clipboard";
 
-let editor = new Editor(handle.props.document, {
+let editor = new Editor(JSON.parse(handle.props.document) as Markdown.Document, {
 	extensions: [...defaultExtensions(), markdownClipboard()],
 });
 ```
