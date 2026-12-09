@@ -78,6 +78,7 @@ export const PACKAGE_GROUPS: PackageGroupDefinition[] = [
 		title: "Content & formats",
 		packages: [
 			"markdown",
+			"wysiwyg",
 			"math",
 			"diagram",
 			"synth",
