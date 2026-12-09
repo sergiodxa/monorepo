@@ -1,0 +1,665 @@
+/**
+ * Client island: a demo's message or description field as a rich-text editor over Markdown,
+ * with optional formatting buttons, `:` emoji and `@` mention suggestions, and Enter to send.
+ * The form posts the Markdown under `name`, the starting text when script never runs.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { EmojiEntry } from "@sdxc/emoji";
+import type { FormatAction } from "@sdxc/ui/chat/composer-format";
+import type { EditorState, Extension, MarkType, SuggestRange } from "@sdxc/wysiwyg";
+import type { Handle, RemixNode } from "remix/component";
+
+import { isCustomEmoji, preferredName, searchEmojis, SUGGEST_MIN_CHARS } from "@sdxc/emoji";
+import { emojis } from "@sdxc/emoji/catalog";
+import {
+	BoldIcon,
+	CodeIcon,
+	ItalicIcon,
+	Link2OffIcon,
+	LinkIcon,
+	ListIcon,
+	StrikethroughIcon,
+	TextQuoteIcon,
+} from "@sdxc/icons";
+import { Markdown } from "@sdxc/markdown";
+import { fg } from "@sdxc/u/color";
+import { raw } from "@sdxc/u/general";
+import { hstack } from "@sdxc/u/layout";
+import { media } from "@sdxc/u/responsive";
+import { Button, Popover, ToggleButton } from "@sdxc/ui";
+import {
+	createState,
+	defaultExtensions,
+	deleteBetween,
+	Editor,
+	hasMark,
+	insertParagraph,
+	insertText,
+	listKindAt,
+	setLink,
+	Suggestions,
+	toggleBlockquote,
+	toggleList,
+	toggleMark,
+} from "@sdxc/wysiwyg";
+import { WysiwygEditor, WysiwygSuggestions } from "@sdxc/wysiwyg/ui";
+import { clientEntry, on, ref } from "remix/component";
+
+import { CATALOG } from "~/resources/views/demo-apps/parley/emoji";
+
+/** The event a demo dispatches on the editable element to write text at its caret. */
+export const RICH_TEXT_INSERT_EVENT = "rich-text:insert";
+
+/**
+ * Asks a rich-text field to write `text` at its caret, as an emoji grid's pick does. The field
+ * reads `text` off any event of this type, so another island's copy of this module works too.
+ */
+export class RichTextInsertEvent extends Event {
+	readonly text: string;
+
+	/** @param text - What the field writes, as if typed */
+	constructor(text: string) {
+		super(RICH_TEXT_INSERT_EVENT, { bubbles: true });
+		this.text = text;
+	}
+}
+
+/** Someone the `@` suggestions offer; picking them writes `@handle `. */
+export type RichTextPerson = {
+	handle: string;
+	name: string;
+	/** A second line, such as their role or whether they are in the conversation. */
+	detail?: string;
+};
+
+/** The formatting buttons' accessible names, plus the link popover's words. */
+export type RichTextLabels = Record<FormatAction, string> & {
+	linkAddress?: string;
+	applyLink?: string;
+	removeLink?: string;
+};
+
+/** Props cross into the browser with the island, so they are a serializable `type`. */
+export type RichTextFieldProps = {
+	/** The editable element's id, which an emoji grid or a shortcut targets. */
+	id: string;
+	name: string;
+	"aria-label": string;
+	/** What the empty field says, as a textarea's placeholder would. */
+	placeholder?: string;
+	/** The starting Markdown, such as a draft a refused send put back. */
+	defaultValue?: string;
+	/**
+	 * `composer` sits borderless inside `@sdxc/ui/chat`'s `Composer`; `field` is a bordered box.
+	 *
+	 * @default "field"
+	 */
+	variant?: "composer" | "field";
+	/** Enter sends the form when the document has text, Shift+Enter starts a new line. */
+	send?: boolean;
+	/** Refuses the form's submit while the document is empty. */
+	required?: boolean;
+	/** Shows bold, italic, strikethrough, code, link, quote and list buttons above the text. */
+	toolbar?: boolean;
+	/** The toolbar's names, English when omitted. */
+	labels?: RichTextLabels;
+	/** Suggests emoji after `:` from the Unicode catalog, or Parley's with its custom ones. */
+	emoji?: "unicode" | "parley";
+	/** People `@` suggests. */
+	mentions?: RichTextPerson[];
+	/** The aria-label of the mention list. */
+	mentionsLabel?: string;
+	"data-shortcut"?: string;
+	"data-shortcut-label"?: string;
+};
+
+/** The names the toolbar uses when a demo passes none. */
+const DEFAULT_LABELS: RichTextLabels = {
+	bold: "Bold",
+	italic: "Italic",
+	strike: "Strikethrough",
+	code: "Code",
+	link: "Link",
+	quote: "Quote",
+	list: "Bulleted list",
+};
+
+/** The inline marks the toolbar toggles, in order, with the label key and glyph of each. */
+const MARKS = [
+	{ type: "strong", label: "bold", Icon: BoldIcon },
+	{ type: "emphasis", label: "italic", Icon: ItalicIcon },
+	{ type: "strikethrough", label: "strike", Icon: StrikethroughIcon },
+	{ type: "code", label: "code", Icon: CodeIcon },
+] as const satisfies ReadonlyArray<{
+	type: Exclude<MarkType, "link">;
+	label: FormatAction;
+	Icon: unknown;
+}>;
+
+/** How many people the mention list shows at once. */
+const MENTION_LIMIT = 6;
+
+/** The position a hand-built document carries, which nothing reads back. */
+const EMPTY_POSITION: Markdown.Position = {
+	start: { line: 1, column: 1, offset: 0 },
+	end: { line: 1, column: 1, offset: 0 },
+};
+
+/** @returns The Markdown's tree, or an empty document for text Markdown cannot read */
+function documentOf(source: string): Markdown.Document {
+	let parsed = Markdown.parse(source);
+	if (parsed.status === "success") return parsed.data.document;
+	return { type: "document", children: [], position: EMPTY_POSITION };
+}
+
+/** @returns Whether the document holds no text worth sending */
+function isEmpty(document: Markdown.Document): boolean {
+	let written = Markdown.stringify(document);
+	return written.status !== "success" || written.data.trim() === "";
+}
+
+/** @returns Whether the caret's textblock sits inside a quote */
+function inQuote(state: EditorState): boolean {
+	let node: Markdown.Node = state.document;
+	for (let index of state.selection.focus.path) {
+		if (!("children" in node)) return false;
+		node = node.children[index] as Markdown.Node;
+		if (node.type === "blockquote") return true;
+	}
+	return false;
+}
+
+/** The people whose handle or a word of whose name starts with `query`, then those containing it. */
+function matchPeople(people: readonly RichTextPerson[], query: string): RichTextPerson[] {
+	let needle = query.toLowerCase();
+	let starts = (person: RichTextPerson) =>
+		person.handle.toLowerCase().startsWith(needle) ||
+		person.name
+			.toLowerCase()
+			.split(/\s+/)
+			.some((word) => word.startsWith(needle));
+	let contains = (person: RichTextPerson) =>
+		person.handle.toLowerCase().includes(needle) || person.name.toLowerCase().includes(needle);
+	let first = people.filter(starts);
+	let rest = people.filter((person) => !starts(person) && contains(person));
+	return [...first, ...rest].slice(0, MENTION_LIMIT);
+}
+
+/** Replaces a suggestion's trigger and query with `text` and a space, in plain text. */
+function replaceRange(state: EditorState, range: SuggestRange, text: string): EditorState {
+	return insertText({ ...deleteBetween(state, range.from, range.to), marks: [] }, `${text} `);
+}
+
+/** `:` suggestions over `catalog`, which open once the query is long enough to rank. */
+function emojiSuggestions(catalog: readonly EmojiEntry[]): Suggestions<EmojiEntry> {
+	return new Suggestions<EmojiEntry>({
+		trigger: ":",
+		items: (query) => (query.length < SUGGEST_MIN_CHARS ? [] : searchEmojis(catalog, query)),
+		select: (entry, { state, range }) =>
+			replaceRange(state, range, isCustomEmoji(entry) ? `:${preferredName(entry)}:` : entry.emoji),
+	});
+}
+
+/** `@` suggestions over `people`, writing the plain `@handle` a message renderer links. */
+function mentionSuggestions(people: readonly RichTextPerson[]): Suggestions<RichTextPerson> {
+	return new Suggestions<RichTextPerson>({
+		trigger: "@",
+		items: (query) => matchPeople(people, query),
+		select: (person, { state, range }) => replaceRange(state, range, `@${person.handle}`),
+	});
+}
+
+/** The stop control a streaming reply shows in the form, while it shows. */
+function stopControl(form: HTMLFormElement | null | undefined): HTMLElement | null {
+	let stop = form?.querySelector<HTMLElement>('[data-slot="composer-stop"]');
+	return stop && stop.checkVisibility() ? stop : null;
+}
+
+/**
+ * Enter sends the form when the document has text and Shift+Enter splits the block, as Enter
+ * would without sending; Escape stops a streaming reply. Listed before the suggestions, so an
+ * open menu takes Enter and Escape first, and with blocks selected the keys go to the editor.
+ */
+function sendKeys(): Extension {
+	return {
+		keys: {
+			Enter: (editor) => {
+				if (editor.selectedBlocks) return false;
+				let form = editor.root?.closest("form");
+				if (stopControl(form) || isEmpty(editor.state.document)) return true;
+				form?.requestSubmit();
+			},
+			"Shift-Enter": (editor) => {
+				if (editor.selectedBlocks) return false;
+				editor.run(insertParagraph, "insertParagraph");
+			},
+			Escape: (editor) => {
+				let stop = stopControl(editor.root?.closest("form"));
+				if (!stop) return false;
+				stop.click();
+			},
+		},
+	};
+}
+
+/**
+ * Empties the editor once the submission it belongs to has been read. A script that takes the
+ * submission over reads it during `submit`, so the editor empties a task later; a navigation
+ * takes the form data when its `navigate` event fires, so it empties after that.
+ */
+function clearAfterSubmit(event: SubmitEvent, editor: Editor, signal: AbortSignal) {
+	let empty = () => editor.run(() => createState(documentOf("")), "clear");
+	let clear = () => setTimeout(empty);
+	let navigation = editor.root?.ownerDocument.defaultView?.navigation;
+	if (navigation === undefined) return clear();
+	let controller = new AbortController();
+	signal.addEventListener("abort", () => controller.abort(), { once: true });
+	navigation.addEventListener("navigate", clear, { once: true, signal: controller.signal });
+	setTimeout(() => {
+		if (!event.defaultPrevented) return;
+		controller.abort();
+		empty();
+	});
+}
+
+/** Keeps a toolbar button's press from taking focus, so the command reads the editor's selection. */
+function keepFocus() {
+	return on<HTMLButtonElement, "mousedown">("mousedown", (event) => event.preventDefault());
+}
+
+/** The editable area's look for each variant, through the editor's `--wysiwyg-*` properties. */
+function variantMix(variant: "composer" | "field") {
+	if (variant === "composer") {
+		return raw({
+			"--wysiwyg-border": "none",
+			"--wysiwyg-padding": "0.5rem",
+			"--wysiwyg-radius": "0",
+			"--wysiwyg-min-height": "calc(1lh + 1rem)",
+			"--wysiwyg-line-height": "1.5",
+			"--wysiwyg-focus-ring": "none",
+			maxBlockSize: "var(--ui-composer-max-block-size, calc(12lh + 1rem))",
+			overflowY: "auto",
+			fontSize: "1rem",
+			"& p": { marginBlockEnd: "0.25rem" },
+		});
+	}
+	return raw({
+		"--wysiwyg-border": "1px solid var(--ui-neutral-border)",
+		"--wysiwyg-padding": "0.5rem 0.75rem",
+		"--wysiwyg-radius": "var(--ui-radius-md, 0.375rem)",
+		"--wysiwyg-min-height": "calc(3lh + 1rem)",
+		"--wysiwyg-line-height": "1.5",
+		backgroundColor: "var(--ui-neutral-bg-tint)",
+		color: "var(--ui-neutral-fg-emphasis)",
+		fontSize: "0.875rem",
+		"& p": { marginBlockEnd: "0.5rem" },
+	});
+}
+
+/**
+ * A rich-text field that posts Markdown under `name`: messages and comments get bold, links,
+ * quotes and lists without writing Markdown, and a composer sends on Enter.
+ */
+export const RichTextField = clientEntry(
+	import.meta.url,
+	function RichTextField(handle: Handle<RichTextFieldProps>) {
+		let { emoji, mentions, defaultValue = "" } = handle.props;
+		let emojiMenu =
+			emoji === undefined ? undefined : emojiSuggestions(emoji === "parley" ? CATALOG : emojis);
+		let mentionMenu =
+			mentions === undefined || mentions.length === 0 ? undefined : mentionSuggestions(mentions);
+		let editor = new Editor(documentOf(defaultValue), {
+			extensions: [
+				...defaultExtensions(),
+				...(handle.props.send ? [sendKeys()] : []),
+				...(emojiMenu ? [emojiMenu] : []),
+				...(mentionMenu ? [mentionMenu] : []),
+			],
+		});
+		let state = editor.state;
+		let linkField: HTMLInputElement | undefined;
+
+		/**
+		 * Follows the editor for as long as the island is mounted: redraws the toolbar as the
+		 * selection moves, writes inserted text at the caret, refuses an empty required submit
+		 * and empties a composer once its message went.
+		 */
+		function follow(node: HTMLElement, signal: AbortSignal): void {
+			editor.addEventListener(
+				"select",
+				(event) => {
+					state = event.state;
+					void handle.update();
+				},
+				{ signal },
+			);
+			node.addEventListener(
+				RICH_TEXT_INSERT_EVENT,
+				(event) => {
+					let { text } = event as Partial<RichTextInsertEvent>;
+					if (typeof text !== "string") return;
+					editor.run((current) => insertText(current, text), "insertText");
+				},
+				{ signal },
+			);
+			node.closest("form")?.addEventListener(
+				"submit",
+				(event) => {
+					if (event.defaultPrevented) return;
+					if (handle.props.required && isEmpty(editor.state.document)) {
+						event.preventDefault();
+						editor.root?.focus();
+						return;
+					}
+					if (handle.props.send) clearAfterSubmit(event, editor, signal);
+				},
+				{ signal },
+			);
+		}
+
+		/** Runs a formatting command on the editor and returns focus to it. */
+		function run(command: (current: EditorState) => EditorState): void {
+			editor.run(command, "format");
+		}
+
+		/** Links the selection to the address typed into the popover, then closes it. */
+		function applyLink(): void {
+			let href = linkField?.value.trim() ?? "";
+			linkField?.closest<HTMLElement>("[popover]")?.hidePopover();
+			run((current) => setLink(current, href === "" ? null : href));
+		}
+
+		/** Fills the link field with the address of the link at the selection, then focuses it. */
+		function openLink(): void {
+			if (!linkField) return;
+			let selected = getSelection()?.focusNode;
+			let element = selected instanceof Element ? selected : selected?.parentElement;
+			let anchor = editor.root?.contains(element ?? null) ? element?.closest("a[href]") : null;
+			linkField.value = anchor?.getAttribute("href") ?? "";
+			linkField.focus();
+		}
+
+		return () => {
+			let {
+				id,
+				name,
+				placeholder,
+				variant = "field",
+				toolbar,
+				labels = DEFAULT_LABELS,
+				required,
+				mentionsLabel = "People to mention",
+				"aria-label": label,
+				"data-shortcut": shortcut,
+				"data-shortcut-label": shortcutLabel,
+			} = handle.props;
+			let linked = hasMark(state, "link");
+			let list = listKindAt(state.document, state.selection.focus.path);
+			let linkPopover = `${id}-link`;
+			let suggestionMix = raw({
+				minInlineSize: "14rem",
+				maxInlineSize: "min(22rem, calc(100vw - 2rem))",
+				zIndex: "40",
+				fontSize: "0.875rem",
+				boxShadow: "0 12px 32px -12px rgb(0 0 0 / 0.35)",
+			});
+
+			return (
+				<div mix={[raw({ display: "grid", gap: "0.25rem", minInlineSize: "0" }), ref(follow)]}>
+					{toolbar ? (
+						<div
+							role="toolbar"
+							aria-label="Formatting"
+							mix={[
+								hstack({ gap: 0.5, align: "center" }),
+								raw(
+									variant === "composer"
+										? {
+												borderBlockEnd: "1px solid var(--ui-neutral-border)",
+												paddingBlockEnd: "0.25rem",
+											}
+										: {},
+								),
+								media("(scripting: none)", raw({ display: "none" })),
+							]}
+						>
+							{MARKS.map((mark) => (
+								<FormatToggle
+									label={labels[mark.label]}
+									pressed={hasMark(state, mark.type)}
+									press={() => run((current) => toggleMark(current, mark.type))}
+								>
+									<mark.Icon size={16} aria-hidden="true" />
+								</FormatToggle>
+							))}
+							<ToggleButton
+								type="button"
+								variant="ghost"
+								size="sm"
+								aria-label={labels.link}
+								title={labels.link}
+								aria-pressed={linked}
+								popovertarget={linkPopover}
+								mix={[keepFocus(), squareButton()]}
+							>
+								<LinkIcon size={16} aria-hidden="true" />
+							</ToggleButton>
+							<FormatToggle
+								label={labels.quote}
+								pressed={inQuote(state)}
+								press={() => run(toggleBlockquote)}
+							>
+								<TextQuoteIcon size={16} aria-hidden="true" />
+							</FormatToggle>
+							<FormatToggle
+								label={labels.list}
+								pressed={list === "bullet"}
+								press={() => run((current) => toggleList(current, "bullet"))}
+							>
+								<ListIcon size={16} aria-hidden="true" />
+							</FormatToggle>
+							<Popover
+								id={linkPopover}
+								placement="top-start"
+								aria-label={labels.link}
+								mix={[
+									hstack({ gap: 1, align: "center" }),
+									raw({
+										inlineSize: "min(22rem, calc(100vw - 2rem))",
+										padding: "0.25rem 0.25rem 0.25rem 0.75rem",
+									}),
+									on<HTMLDivElement, "toggle">("toggle", (event) => {
+										if (event.newState === "open") openLink();
+									}),
+								]}
+							>
+								<input
+									type="url"
+									aria-label={labels.linkAddress ?? "Link address"}
+									placeholder="https://"
+									autoComplete="off"
+									mix={[
+										fg("neutral.emphasis"),
+										raw({
+											flex: "1",
+											minInlineSize: "0",
+											border: "none",
+											background: "transparent",
+											outline: "none",
+											font: "inherit",
+											fontSize: "0.875rem",
+											paddingBlock: "0.375rem",
+										}),
+										ref((node: HTMLInputElement) => (linkField = node)),
+										on<HTMLInputElement, "keydown">("keydown", (event) => {
+											if (event.key !== "Enter") return;
+											event.preventDefault();
+											applyLink();
+										}),
+									]}
+								/>
+								{linked ? (
+									<Button
+										type="button"
+										variant="ghost"
+										color="neutral"
+										size="sm"
+										aria-label={labels.removeLink ?? "Remove link"}
+										title={labels.removeLink ?? "Remove link"}
+										mix={[
+											on<HTMLButtonElement, "click">("click", (event) => {
+												event.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover();
+												run((current) => setLink(current, null));
+											}),
+										]}
+									>
+										<Link2OffIcon size={16} aria-hidden="true" />
+									</Button>
+								) : null}
+								<Button
+									type="button"
+									color="brand"
+									size="sm"
+									mix={[on("click", () => applyLink())]}
+								>
+									{labels.applyLink ?? "Apply"}
+								</Button>
+							</Popover>
+						</div>
+					) : null}
+					<div mix={[raw({ minInlineSize: "0" })]}>
+						<WysiwygEditor
+							editor={editor}
+							id={id}
+							name={name}
+							aria-label={label}
+							aria-placeholder={placeholder}
+							aria-required={required ? "true" : undefined}
+							data-shortcut={shortcut}
+							data-shortcut-label={shortcutLabel}
+							mix={[variantMix(variant)]}
+						/>
+					</div>
+					{emojiMenu ? (
+						<WysiwygSuggestions
+							suggestions={emojiMenu}
+							editor={editor}
+							aria-label="Emoji"
+							mix={[suggestionMix]}
+						>
+							{(entry: EmojiEntry) => <EmojiOption entry={entry} />}
+						</WysiwygSuggestions>
+					) : null}
+					{mentionMenu ? (
+						<WysiwygSuggestions
+							suggestions={mentionMenu}
+							editor={editor}
+							aria-label={mentionsLabel}
+							mix={[suggestionMix]}
+						>
+							{(person: RichTextPerson) => <MentionOption person={person} />}
+						</WysiwygSuggestions>
+					) : null}
+				</div>
+			);
+		};
+	},
+);
+
+/** The square, compact size every toolbar button shares. */
+function squareButton() {
+	return raw({
+		inlineSize: "2rem",
+		blockSize: "2rem",
+		minInlineSize: "2rem",
+		paddingInline: "0",
+		flexShrink: "0",
+	});
+}
+
+/** Props accepted by {@link FormatToggle}. */
+interface FormatToggleProps {
+	label: string;
+	/** Whether the formatting applies where the caret sits. */
+	pressed: boolean;
+	press: () => void;
+	children: RemixNode;
+}
+
+/** A formatting button that shows as pressed while its formatting applies at the caret. */
+function FormatToggle(handle: Handle<FormatToggleProps>) {
+	return () => {
+		let { label, pressed, press, children } = handle.props;
+		return (
+			<ToggleButton
+				type="button"
+				variant="ghost"
+				size="sm"
+				aria-label={label}
+				title={label}
+				aria-pressed={pressed}
+				mix={[keepFocus(), squareButton(), on("click", press)]}
+			>
+				{children}
+			</ToggleButton>
+		);
+	};
+}
+
+/** An emoji suggestion: the glyph or the custom image, then its shortcode. */
+function EmojiOption(handle: Handle<{ entry: EmojiEntry }>) {
+	return () => {
+		let { entry } = handle.props;
+		return (
+			<span mix={[hstack({ gap: 1.5, align: "center" })]}>
+				{isCustomEmoji(entry) ? (
+					<img
+						src={entry.src}
+						alt=""
+						width={20}
+						height={20}
+						mix={[raw({ inlineSize: "1.25rem", blockSize: "1.25rem" })]}
+					/>
+				) : (
+					<span aria-hidden="true" mix={[raw({ fontSize: "1.125rem", lineHeight: "1" })]}>
+						{entry.emoji}
+					</span>
+				)}
+				<span>{`:${preferredName(entry)}:`}</span>
+			</span>
+		);
+	};
+}
+
+/** A mention suggestion: the name and handle, with their detail beneath. */
+function MentionOption(handle: Handle<{ person: RichTextPerson }>) {
+	return () => {
+		let { person } = handle.props;
+		return (
+			<span mix={[raw({ display: "grid", gap: "0.0625rem", minInlineSize: "0" })]}>
+				<span>
+					<strong mix={[raw({ fontWeight: "600" })]}>{person.name}</strong>{" "}
+					<span mix={[fg("neutral.muted")]}>{`@${person.handle}`}</span>
+				</span>
+				{person.detail === undefined ? null : (
+					<span
+						mix={[
+							fg("neutral.muted"),
+							raw({
+								fontSize: "0.75rem",
+								overflow: "hidden",
+								textOverflow: "ellipsis",
+								whiteSpace: "nowrap",
+							}),
+						]}
+					>
+						{person.detail}
+					</span>
+				)}
+			</span>
+		);
+	};
+}
