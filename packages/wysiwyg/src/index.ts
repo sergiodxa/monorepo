@@ -8,9 +8,12 @@
  */
 
 export type { IslandRenderer } from "./lib/dom.js";
+export type { Extension, KeyCommand, PasteContext } from "./lib/extension.js";
 export type { History } from "./lib/history.js";
 export type { Input } from "./lib/input.js";
 export type { PastedNode } from "./lib/paste.js";
+export type { InputRule, InputRuleMatch } from "./lib/rules.js";
+export type { Mention, SlashCommand, SuggestRange } from "./lib/suggest.js";
 export type { Mark, MarkType, Run } from "./lib/runs.js";
 export type { EditorState, Point, Selection } from "./lib/state.js";
 export type { BlockType, ListKind } from "./lib/format.js";
@@ -36,11 +39,35 @@ export {
 	toggleMark,
 } from "./lib/format.js";
 export { Editor, EditorChangeEvent, EditorSelectEvent } from "./lib/editor.js";
+export {
+	defaultExtensions,
+	defaultKeys,
+	keyName,
+	linkOnPaste,
+	normalizeKey,
+} from "./lib/extension.js";
+export { TypedEventTarget } from "./lib/events.js";
 export { createHistory, record, redo, undo } from "./lib/history.js";
 export { applyInput } from "./lib/input.js";
 export { normalize } from "./lib/normalize.js";
 export { fromHTML, fromText, insertBlocks } from "./lib/paste.js";
+export {
+	applyInputRules,
+	blockRule,
+	deleteBetween,
+	insertThematicBreak,
+	markdownRules,
+	markRule,
+} from "./lib/rules.js";
 export { runsOf, withRuns } from "./lib/runs.js";
+export {
+	defaultSlashCommands,
+	mentions,
+	slashCommands,
+	Suggestions,
+	SuggestionsChangeEvent,
+	triggerAt,
+} from "./lib/suggest.js";
 export {
 	caret,
 	comparePoints,

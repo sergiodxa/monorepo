@@ -14,6 +14,8 @@ import { iife } from "@sdxc/iife";
 import type { Point, Selection } from "./state.js";
 import type { Path } from "./tree.js";
 
+import { comparePoints } from "./state.js";
+
 /** Marks an element as one character the caret steps over: an image, a break, an inline island. */
 const ATOM = "data-atom";
 
@@ -480,6 +482,39 @@ export function placeSelection(root: HTMLElement, selection: Selection): void {
 	let [anchorNode, anchorOffset] = domFromPoint(anchorBlock, selection.anchor.offset);
 	let [focusNode, focusOffset] = domFromPoint(focusBlock, selection.focus.offset);
 	native.setBaseAndExtent(anchorNode, anchorOffset, focusNode, focusOffset);
+}
+
+/**
+ * @returns Where `point` draws in the viewport: a zero-width caret box, or the start of its
+ * block's line when the browser gives a collapsed range no box, as in an empty paragraph
+ */
+export function rectAt(root: HTMLElement, point: Point): DOMRect | undefined {
+	let block = textblockElement(root, point.path);
+	if (!block) return undefined;
+	let [node, offset] = domFromPoint(block, point.offset);
+	let range = root.ownerDocument.createRange();
+	range.setStart(node, offset);
+	range.collapse(true);
+	let box = range.getClientRects()[0];
+	if (box) return new DOMRect(box.left, box.top, 0, box.height);
+	let line = block.getBoundingClientRect();
+	let height = Number.parseFloat(getComputedStyle(block).lineHeight) || line.height;
+	return new DOMRect(line.left, line.top, 0, Math.min(height, line.height));
+}
+
+/** @returns The box around everything `selection` covers, or its caret box when collapsed */
+export function selectionRect(root: HTMLElement, selection: Selection): DOMRect | undefined {
+	let [from, to] = [selection.anchor, selection.focus].sort(comparePoints);
+	if (!from || !to) return undefined;
+	let start = rectAt(root, from);
+	if (!start || (from.offset === to.offset && from.path.join() === to.path.join())) return start;
+	let fromBlock = textblockElement(root, from.path);
+	let toBlock = textblockElement(root, to.path);
+	if (!fromBlock || !toBlock) return start;
+	let range = root.ownerDocument.createRange();
+	range.setStart(...domFromPoint(fromBlock, from.offset));
+	range.setEnd(...domFromPoint(toBlock, to.offset));
+	return range.getBoundingClientRect();
 }
 
 /** @returns The model selection the browser's selection names, if both ends sit in textblocks */

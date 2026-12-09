@@ -10,9 +10,11 @@
 import type { Markdown } from "@sdxc/markdown";
 
 import type { IslandRenderer } from "./dom.js";
+import type { Extension, KeyCommand } from "./extension.js";
 import type { History } from "./history.js";
 import type { PastedNode } from "./paste.js";
-import type { EditorState, Selection } from "./state.js";
+import type { InputRule } from "./rules.js";
+import type { EditorState, Point, Selection } from "./state.js";
 import type { Path } from "./tree.js";
 
 import {
@@ -20,15 +22,20 @@ import {
 	pathOf,
 	placeSelection,
 	rangeToSelection,
+	rectAt,
 	readSelection,
+	selectionRect,
 	textblockElement,
 	textOf,
 } from "./dom.js";
 import { deleteSelection, insertText, segmentable } from "./edit.js";
-import { toggleChecked, toggleMark } from "./format.js";
+import { TypedEventTarget } from "./events.js";
+import { defaultExtensions, keyName, keymapOf } from "./extension.js";
+import { toggleChecked } from "./format.js";
 import { createHistory, record, redo, undo } from "./history.js";
 import { applyInput } from "./input.js";
 import { fromHTML, fromText, insertBlocks } from "./paste.js";
+import { applyInputRules } from "./rules.js";
 import {
 	comparePoints,
 	createState,
@@ -81,6 +88,13 @@ export namespace Editor {
 	export interface Options {
 		/** The tags and HTML pasted Markdown may use, which should match what the app parses with. */
 		markdown?: Markdown.Options;
+		/**
+		 * How the editor responds to keys, typing and paste. Replaces the defaults, so spread
+		 * `defaultExtensions()` to keep them.
+		 *
+		 * @default defaultExtensions()
+		 */
+		extensions?: Extension[];
 	}
 
 	/** What {@link Editor.attach} draws with and how long the element stays attached. */
@@ -98,34 +112,6 @@ export namespace Editor {
 	}
 }
 
-/** The typed listener methods {@link Editor} adds to `EventTarget`. */
-export interface Editor {
-	/** Listens for one of the editor's events with its typed event. */
-	addEventListener<Type extends keyof Editor.EventMap>(
-		type: Type,
-		listener: (event: Editor.EventMap[Type]) => void,
-		options?: AddEventListenerOptions | boolean,
-	): void;
-	/** Listens with the standard `EventTarget` signature. */
-	addEventListener(
-		type: string,
-		listener: EventListenerOrEventListenerObject | null,
-		options?: AddEventListenerOptions | boolean,
-	): void;
-	/** Stops a typed listener. */
-	removeEventListener<Type extends keyof Editor.EventMap>(
-		type: Type,
-		listener: (event: Editor.EventMap[Type]) => void,
-		options?: EventListenerOptions | boolean,
-	): void;
-	/** Stops a listener with the standard `EventTarget` signature. */
-	removeEventListener(
-		type: string,
-		listener: EventListenerOrEventListenerObject | null,
-		options?: EventListenerOptions | boolean,
-	): void;
-}
-
 /**
  * One editor: the document, the selection and the undo history, changed through `run`, and
  * drawn into at most one element at a time through `attach`. Listen for `change` and
@@ -133,7 +119,7 @@ export interface Editor {
  *
  * @example let editor = new Editor(document); editor.run((state) => toggleMark(state, "strong"));
  */
-export class Editor extends EventTarget {
+export class Editor extends TypedEventTarget<Editor.EventMap> {
 	readonly options: Editor.Options;
 	#state: EditorState;
 	#history: History = createHistory();
@@ -142,6 +128,9 @@ export class Editor extends EventTarget {
 	#composing: EditorState | undefined;
 	#pointing = false;
 	#controller: AbortController | undefined;
+	#extensions: Extension[];
+	#keys: Map<string, KeyCommand[]>;
+	#rules: InputRule[];
 
 	/**
 	 * @param document - The document to start from; the selection starts at its beginning
@@ -151,6 +140,9 @@ export class Editor extends EventTarget {
 		super();
 		this.options = options;
 		this.#state = createState(document);
+		this.#extensions = options.extensions ?? defaultExtensions();
+		this.#keys = keymapOf(this.#extensions);
+		this.#rules = this.#extensions.flatMap((extension) => extension.rules ?? []);
 	}
 
 	/** The element the editor is drawn into, while it is attached. */
@@ -219,6 +211,16 @@ export class Editor extends EventTarget {
 		placeSelection(this.#root, this.#state.selection);
 	}
 
+	/** @returns Where `point` draws in the viewport, while the editor is attached */
+	rectAt(point: Point): DOMRect | undefined {
+		return this.#root && rectAt(this.#root, point);
+	}
+
+	/** @returns The viewport box around the selection, for placing a toolbar over it */
+	selectionRect(): DOMRect | undefined {
+		return this.#root && selectionRect(this.#root, this.#state.selection);
+	}
+
 	/** Steps back to the state before the last edit. */
 	undo(): void {
 		let step = undo(this.#history, this.state);
@@ -264,6 +266,7 @@ export class Editor extends EventTarget {
 			this.dispatchEvent(new EditorChangeEvent(next.document));
 		}
 		this.dispatchEvent(new EditorSelectEvent(next));
+		for (let extension of this.#extensions) extension.update?.(this);
 	}
 
 	/** @returns Whether the browser's focus is in the editable element */
@@ -317,23 +320,30 @@ export class Editor extends EventTarget {
 			return this.#commit(deleteSelection(state), event.inputType);
 		}
 		let next = applyInput(state, { inputType: event.inputType, data: event.data });
-		if (next) this.#commit(next, event.inputType);
+		if (!next) return;
+		this.#commit(next, event.inputType);
+		if (event.inputType === "insertText") this.#applyRules();
+	}
+
+	/** Runs the typing rules over the text just typed, as an undo step of its own that returns the typed characters. */
+	#applyRules(): void {
+		let ruled = applyInputRules(this.#state, this.#rules);
+		if (ruled) this.#commit(ruled, "inputRule");
 	}
 
 	/**
-	 * Handles the shortcuts that arrive as no input type in some browsers: undo, redo, and
-	 * the marks, with underline swallowed since Markdown has no underline.
+	 * Runs the extensions' shortcut for the key, the latest extension first, stopping the
+	 * browser unless every command for it lets the key through.
 	 */
 	#keyDown(event: KeyboardEvent): void {
-		if (event.isComposing || !(event.metaKey || event.ctrlKey) || event.altKey) return;
-		let key = event.key.toLowerCase();
-		let action = shortcutFor(key, event.shiftKey);
-		if (!action) return;
-		event.preventDefault();
-		if (action === "undo") return this.undo();
-		if (action === "redo") return this.redo();
-		if (action === "underline") return;
-		this.#commit(toggleMark(this.state, action), "format");
+		if (event.isComposing) return;
+		let commands = this.#keys.get(keyName(event));
+		if (!commands) return;
+		for (let command of commands) {
+			if (command(this) === false) continue;
+			event.preventDefault();
+			return;
+		}
 	}
 
 	/** Remembers the state composition starts from, which is what its text is compared against. */
@@ -419,16 +429,24 @@ export class Editor extends EventTarget {
 	 */
 	#paste(state: EditorState, data: DataTransfer | null, kind: string): void {
 		if (!data) return;
-		let text = data.getData("text/plain");
-		let html = data.getData("text/html");
+		let context = { state, text: data.getData("text/plain"), html: data.getData("text/html") };
 		let [from] = ordered(state.selection);
 		if (textblockAt(state.document, from.path)?.type === "code") {
-			return this.#commit(insertText(state, text), kind);
+			return this.#commit(insertText(state, context.text), kind);
 		}
-		let blocks = html
-			? fromHTML(new DOMParser().parseFromString(html, "text/html").body as unknown as PastedNode)
-			: [];
-		if (blocks.length === 0) blocks = fromText(text, this.options.markdown);
+		for (let extension of this.#extensions) {
+			let handled = extension.paste?.(context);
+			if (handled) return this.#commit(handled, kind);
+		}
+		let blocks: Markdown.Block[] = [];
+		if (context.html) {
+			let node = new DOMParser().parseFromString(context.html, "text/html")
+				.body as unknown as PastedNode;
+			for (let extension of this.#extensions) node = extension.pastedHTML?.(node) ?? node;
+			blocks = fromHTML(node);
+		}
+		if (blocks.length === 0) blocks = fromText(context.text, this.options.markdown);
+		for (let extension of this.#extensions) blocks = extension.pasted?.(blocks, context) ?? blocks;
 		this.#commit(insertBlocks(state, blocks), kind);
 	}
 
@@ -439,21 +457,6 @@ export class Editor extends EventTarget {
 			"island",
 		);
 	}
-}
-
-/** @returns What a shortcut asks for, from its key with Ctrl or Cmd held */
-function shortcutFor(
-	key: string,
-	shift: boolean,
-): "undo" | "redo" | "underline" | "strong" | "emphasis" | "strikethrough" | "code" | undefined {
-	if (key === "z") return shift ? "redo" : "undo";
-	if (key === "y") return "redo";
-	if (key === "b") return "strong";
-	if (key === "i") return "emphasis";
-	if (key === "u") return "underline";
-	if (key === "e") return "code";
-	if (key === "x" && shift) return "strikethrough";
-	return undefined;
 }
 
 /** @returns Whether two selections name the same ends */

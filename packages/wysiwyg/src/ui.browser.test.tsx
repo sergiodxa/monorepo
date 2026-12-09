@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { RemixNode } from "@remix-run/component";
 import type { RenderResult } from "@remix-run/component/test";
 import type {} from "@vitest/browser-playwright";
 
@@ -15,9 +16,11 @@ import { Markdown } from "@sdxc/markdown";
 import { afterEach, describe, expect, test } from "vitest";
 import { cdp } from "vitest/browser";
 
-import { WysiwygEditor } from "./ui.js";
+import { WysiwygEditor, WysiwygSuggestions } from "./ui.js";
 
-import { Editor, toggleList } from "./index.js";
+import type { Extension, SlashCommand } from "./index.js";
+
+import { defaultExtensions, Editor, slashCommands, toggleList } from "./index.js";
 
 /** An empty source position, for a document built by hand. */
 const NOWHERE: Markdown.Position = {
@@ -48,15 +51,28 @@ interface Mounted {
  * Mounts an editor on `source` inside a form and focuses it with the caret at the end of
  * the first textblock, which is where the browser puts it on a click there.
  */
-function mount(source: string): Mounted {
+function mount(
+	source: string,
+	extensions?: Extension[],
+	extra?: (editor: Editor) => RemixNode,
+): Mounted {
 	let parsed = Markdown.parse(source, OPTIONS);
 	if (parsed.status !== "success") throw parsed.error;
 	let form = document.createElement("form");
 	document.body.append(form);
-	let editor = new Editor(parsed.data.document, { markdown: OPTIONS });
-	mounted = render(<WysiwygEditor editor={editor} name="body" aria-label="Body" />, {
-		container: form,
-	});
+	let editor = new Editor(parsed.data.document, { markdown: OPTIONS, extensions });
+	let field = <WysiwygEditor editor={editor} name="body" aria-label="Body" />;
+	mounted = render(
+		extra ? (
+			<>
+				{field}
+				{extra(editor)}
+			</>
+		) : (
+			field
+		),
+		{ container: form },
+	);
 	let root = form.querySelector<HTMLElement>("[data-wysiwyg]") as HTMLElement;
 	root.focus();
 	let first = root.querySelector("[data-textblock]") as HTMLElement;
@@ -92,6 +108,14 @@ async function press(key: "Enter" | "Backspace", modifiers = 0): Promise<void> {
 		await cdp().send("Input.dispatchKeyEvent", { type: "char", key, text: "\r", modifiers });
 	}
 	await cdp().send("Input.dispatchKeyEvent", { type: "keyUp", key, code: key, modifiers });
+}
+
+/** Presses a named key that types nothing, such as an arrow or Escape. */
+async function key(name: "ArrowDown" | "ArrowUp" | "Escape"): Promise<void> {
+	let codes = { ArrowDown: 40, ArrowUp: 38, Escape: 27 };
+	let event = { key: name, code: name, windowsVirtualKeyCode: codes[name] };
+	await cdp().send("Input.dispatchKeyEvent", { type: "rawKeyDown", ...event });
+	await cdp().send("Input.dispatchKeyEvent", { type: "keyUp", ...event });
 }
 
 /** Presses Ctrl with a letter, which the editor reads as a shortcut on every platform. */
@@ -421,5 +445,103 @@ describe("instance", () => {
 		root.focus();
 		await type("a");
 		expect([...seen].sort()).toEqual(["wysiwyg:change", "wysiwyg:select"]);
+	});
+});
+
+describe("typing rules", () => {
+	test("turns ## typed into an empty paragraph into a heading, and undo returns the text", async () => {
+		let { root, markdown } = mount("Hello");
+		await press("Enter");
+		await type("## Title");
+		expect(markdown()).toBe("Hello\n\n## Title\n");
+		await shortcut("z");
+		await shortcut("z");
+		expect(root.querySelector("h2")).toBeNull();
+		expect(root.textContent).toContain("## ");
+	});
+
+	test("bolds text closed with **", async () => {
+		let { markdown } = mount("Hello");
+		await type(" **bold** after");
+		expect(markdown()).toBe("Hello **bold** after\n");
+	});
+});
+
+describe("keys", () => {
+	test("runs an extension's shortcut and drops a default one set to null", async () => {
+		let { markdown } = mount("Hello", [
+			...defaultExtensions(),
+			{
+				keys: {
+					"Mod-b": null,
+					"Mod-j": (editor) => editor.run((state) => toggleList(state, "bullet")),
+				},
+			},
+		]);
+		await shortcut("b");
+		await type("!");
+		expect(markdown()).toBe("Hello!\n");
+		await shortcut("j");
+		expect(markdown()).toBe("- Hello!\n");
+	});
+});
+
+describe("suggestions", () => {
+	/** @returns An editor with a slash menu drawn beside it */
+	function withSlash(source: string) {
+		let slash = slashCommands();
+		let mounted = mount(source, [...defaultExtensions(), slash], (editor) => (
+			<WysiwygSuggestions suggestions={slash} editor={editor} aria-label="Insert">
+				{(item: SlashCommand) => item.label}
+			</WysiwygSuggestions>
+		));
+		let menu = () => document.querySelector<HTMLElement>('[role="listbox"]') as HTMLElement;
+		return { ...mounted, slash, menu };
+	}
+
+	test("opens below the caret on a slash and picks with the keyboard", async () => {
+		let { root, menu, markdown } = withSlash("Hello");
+		await press("Enter");
+		await type("/head");
+		await expect.poll(() => menu().matches(":popover-open")).toBe(true);
+		expect(menu().textContent).toContain("Heading 1");
+		await key("ArrowDown");
+		expect(menu().querySelector('[aria-selected="true"]')?.textContent).toBe("Heading 2");
+		expect(root.getAttribute("aria-activedescendant")).toBe(
+			menu().querySelector('[aria-selected="true"]')?.id,
+		);
+		await press("Enter");
+		await type("Title");
+		expect(markdown()).toBe("Hello\n\n## Title\n");
+		expect(menu().matches(":popover-open")).toBe(false);
+	});
+
+	test("picks with a click and closes on Escape", async () => {
+		let { menu, markdown } = withSlash("Hello");
+		await press("Enter");
+		await type("/");
+		await expect.poll(() => menu().matches(":popover-open")).toBe(true);
+		await key("Escape");
+		expect(menu().matches(":popover-open")).toBe(false);
+		await press("Backspace");
+		await type("/quo");
+		await expect.poll(() => menu().matches(":popover-open")).toBe(true);
+		(menu().querySelector('[role="option"]') as HTMLElement).click();
+		await type("Said");
+		expect(markdown()).toBe("Hello\n\n> Said\n");
+	});
+
+	test("sits below the caret through the caret anchor", async () => {
+		let { root, menu } = withSlash("Hello");
+		await press("Enter");
+		await type("/");
+		await expect.poll(() => menu().matches(":popover-open")).toBe(true);
+		let caret = root.parentElement?.querySelector('[data-wysiwyg-anchor="caret"]') as HTMLElement;
+		let box = menu().getBoundingClientRect();
+		let anchor = caret.getBoundingClientRect();
+		expect(Math.round(box.top - anchor.bottom)).toBe(4);
+		expect(Math.abs(box.left - anchor.left)).toBeLessThan(2);
+		let drawn = document.elementFromPoint(box.left + 10, box.top + 10);
+		expect(drawn && menu().contains(drawn)).toBe(true);
 	});
 });

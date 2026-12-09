@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props } from "@remix-run/component";
+import type { Handle, Props, RemixNode } from "@remix-run/component";
 import type { MarkdownComponent } from "@sdxc/markdown/remix";
 
 import { attrs, createRoot, css, on, ref } from "@remix-run/component";
@@ -16,6 +16,7 @@ import { toRemix } from "@sdxc/markdown/remix";
 
 import type { IslandRenderer } from "./lib/dom.js";
 import type { EditorState } from "./lib/state.js";
+import type { Suggestions } from "./lib/suggest.js";
 
 import { Editor } from "./lib/editor.js";
 import { NO_POSITION } from "./lib/tree.js";
@@ -68,6 +69,8 @@ export interface WysiwygEditorProps extends Omit<Props<"div">, "children" | "con
  */
 export function WysiwygEditor(handle: Handle<WysiwygEditorProps>) {
 	let hidden: HTMLInputElement | undefined;
+	let caretAnchor: HTMLElement | undefined;
+	let selectionAnchor: HTMLElement | undefined;
 	let start = handle.props.editor.state;
 	let startMarkdown = markdownOf(start.document);
 
@@ -89,12 +92,32 @@ export function WysiwygEditor(handle: Handle<WysiwygEditorProps>) {
 		);
 		editor.addEventListener(
 			"select",
-			(event) => node.dispatchEvent(new WysiwygSelectEvent(event.state)),
+			(event) => {
+				node.dispatchEvent(new WysiwygSelectEvent(event.state));
+				placeAnchors();
+			},
 			{ signal },
 		);
+		let resized = new ResizeObserver(() => placeAnchors());
+		resized.observe(node);
+		signal.addEventListener("abort", () => resized.disconnect());
+		placeAnchors();
 		node
 			.closest("form")
 			?.addEventListener("reset", () => editor.run(() => start, "reset"), { signal });
+	}
+
+	/**
+	 * Moves the caret and selection anchors over what they name, measured against the frame
+	 * they sit in. They stay visible empty boxes: the browser hides anything anchored to a
+	 * hidden anchor, so a popover follows the text and disappears only when it scrolls away.
+	 */
+	function placeAnchors(): void {
+		let editor = handle.props.editor;
+		let frame = caretAnchor?.parentElement?.getBoundingClientRect();
+		if (!frame) return;
+		place(caretAnchor, editor.rectAt(editor.state.selection.focus), frame);
+		place(selectionAnchor, editor.selectionRect(), frame);
 	}
 
 	/**
@@ -111,8 +134,31 @@ export function WysiwygEditor(handle: Handle<WysiwygEditorProps>) {
 
 	return () => {
 		let { editor: _editor, components: _components, name, mix, ...native } = handle.props;
+		let names = anchorsOf(handle.props.editor);
 		return (
-			<div mix={css({ display: "grid" })}>
+			<div mix={css({ display: "grid", position: "relative" })}>
+				<span
+					aria-hidden="true"
+					data-wysiwyg-anchor="caret"
+					mix={[
+						css({ position: "absolute", pointerEvents: "none" }),
+						ref((element) => {
+							caretAnchor = element;
+							element.style.setProperty("anchor-name", names.caret);
+						}),
+					]}
+				/>
+				<span
+					aria-hidden="true"
+					data-wysiwyg-anchor="selection"
+					mix={[
+						css({ position: "absolute", pointerEvents: "none" }),
+						ref((element) => {
+							selectionAnchor = element;
+							element.style.setProperty("anchor-name", names.selection);
+						}),
+					]}
+				/>
 				<div
 					data-wysiwyg=""
 					mix={[
@@ -144,8 +190,25 @@ export function WysiwygEditor(handle: Handle<WysiwygEditorProps>) {
 							"& > :first-child": { marginTop: 0 },
 							"& > :last-child": { marginBottom: 0 },
 							"& p": { margin: "0 0 0.75rem" },
+							"& :is(h1, h2, h3, h4, h5, h6)": {
+								margin: "1.25em 0 0.5em",
+								fontFamily: "var(--wysiwyg-heading-font, inherit)",
+								fontWeight: "var(--wysiwyg-heading-weight, 650)",
+								lineHeight: "1.25",
+							},
+							"& h1": { fontSize: "var(--wysiwyg-h1-size, 1.75em)" },
+							"& h2": { fontSize: "var(--wysiwyg-h2-size, 1.4em)" },
+							"& h3": { fontSize: "var(--wysiwyg-h3-size, 1.2em)" },
+							"& :is(h4, h5, h6)": { fontSize: "var(--wysiwyg-h4-size, 1em)" },
+							"& hr": {
+								margin: "1.5rem 0",
+								border: "none",
+								borderTop: "var(--wysiwyg-rule, 1px solid var(--ui-neutral-border, #d4d4d8))",
+							},
 							"& li > p": { margin: 0 },
 							"& :is(ul, ol)": { margin: "0 0 0.75rem", paddingLeft: "1.5rem" },
+							"& ul": { listStyle: "disc" },
+							"& ol": { listStyle: "decimal" },
 							"& li[data-task]": { listStyle: "none", position: "relative" },
 							"& li[data-task] > input[data-check]": {
 								position: "absolute",
@@ -194,6 +257,148 @@ export function WysiwygEditor(handle: Handle<WysiwygEditorProps>) {
 			</div>
 		);
 	};
+}
+
+/** Props for {@link WysiwygSuggestions}. */
+export interface WysiwygSuggestionsProps<Item> extends Omit<
+	Props<"div">,
+	"children" | "popover" | "role"
+> {
+	/** The menu's state, also passed to the editor among its extensions. */
+	suggestions: Suggestions<Item>;
+	/** The editor the menu follows, whose caret anchors it. */
+	editor: Editor;
+	/** Draws one item; `active` is the one Enter picks. */
+	children: (item: Item, context: { active: boolean }) => RemixNode;
+}
+
+/**
+ * A suggestion menu as a native popover below the caret, open while `suggestions` is: the
+ * arrow keys move its highlight from the editor, and a click or Enter picks. It draws the
+ * items and nothing else, so the slash menu, mentions and emoji share it.
+ *
+ * @example <WysiwygSuggestions suggestions={slash} editor={editor}>{(item) => item.label}</WysiwygSuggestions>
+ */
+export function WysiwygSuggestions<Item>(handle: Handle<WysiwygSuggestionsProps<Item>>) {
+	let id = `${anchorsOf(handle.props.editor).caret.slice(2)}-suggestions`;
+
+	/** Shows and hides the popover with the menu and redraws it, for as long as it is mounted. */
+	function follow(element: HTMLDivElement, signal: AbortSignal): void {
+		element.style.setProperty("position-anchor", anchorsOf(handle.props.editor).caret);
+		handle.props.suggestions.addEventListener(
+			"change",
+			() => {
+				let { open, items, index } = handle.props.suggestions;
+				let showing = open && items.length > 0;
+				if (showing && !element.matches(":popover-open")) element.showPopover();
+				if (!showing && element.matches(":popover-open")) element.hidePopover();
+				let root = handle.props.editor.root;
+				if (showing) {
+					root?.setAttribute("aria-controls", id);
+					root?.setAttribute("aria-activedescendant", `${id}-${index}`);
+				} else {
+					root?.removeAttribute("aria-controls");
+					root?.removeAttribute("aria-activedescendant");
+				}
+				void handle.update().then(() => {
+					element.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
+				});
+			},
+			{ signal },
+		);
+	}
+
+	return () => {
+		let { suggestions, editor: _editor, children, mix, ...native } = handle.props;
+		return (
+			<div
+				id={id}
+				popover="manual"
+				role="listbox"
+				mix={[
+					attrs(native),
+					css({
+						position: "fixed",
+						inset: "auto",
+						top: "anchor(bottom)",
+						left: "anchor(left)",
+						margin: "0.25rem 0 0",
+						positionTryFallbacks: "flip-block",
+						maxHeight: "min(20rem, 50vh)",
+						overflowY: "auto",
+						padding: "0.25rem",
+						border: "1px solid var(--ui-neutral-border, #d4d4d8)",
+						borderRadius: "0.5rem",
+						background: "var(--ui-surface-raised, Canvas)",
+						color: "inherit",
+					}),
+					ref(follow),
+					mix,
+				]}
+			>
+				{suggestions.items.map((item, index) => (
+					<div
+						key={index}
+						id={`${id}-${index}`}
+						role="option"
+						aria-selected={index === suggestions.index ? "true" : "false"}
+						mix={[
+							css({
+								padding: "0.375rem 0.5rem",
+								borderRadius: "0.375rem",
+								cursor: "pointer",
+								"&:hover": {
+									background: "var(--ui-neutral-bg-tint-hover, #f4f4f5)",
+								},
+								'&[aria-selected="true"]': {
+									background:
+										"var(--wysiwyg-option-active-bg, var(--ui-brand-bg-tint-pressed, #dbeafe))",
+									color: "var(--wysiwyg-option-active-fg, var(--ui-brand-emphasis, inherit))",
+								},
+							}),
+							on("mousedown", (event) => event.preventDefault()),
+							on("click", () => suggestions.pick(index)),
+						]}
+					>
+						{children(item, { active: index === suggestions.index })}
+					</div>
+				))}
+			</div>
+		);
+	};
+}
+
+/** Positions `anchor` over `box`, both measured in the viewport, inside `frame`. */
+function place(anchor: HTMLElement | undefined, box: DOMRect | undefined, frame: DOMRect): void {
+	if (!anchor || !box) return;
+	anchor.style.left = `${box.left - frame.left}px`;
+	anchor.style.top = `${box.top - frame.top}px`;
+	anchor.style.width = `${Math.max(box.width, 1)}px`;
+	anchor.style.height = `${box.height}px`;
+}
+
+/** The anchor names each editor's drawing uses, unique per editor so two editors on a page never share one. */
+const ANCHORS = new WeakMap<Editor, { caret: string; selection: string }>();
+
+/** How many editors have been given anchor names, which keeps each name unique. */
+const ANCHOR_COUNT = { value: 0 };
+
+/**
+ * @returns The CSS anchor names `WysiwygEditor` keeps over the caret and over the selection,
+ * for a popover placed with `position-anchor`, such as a toolbar floating over selected text
+ * @example popover.style.setProperty("position-anchor", anchorsOf(editor).selection)
+ */
+export function anchorsOf(editor: Editor): { caret: string; selection: string } {
+	let names = ANCHORS.get(editor);
+	if (!names) {
+		ANCHOR_COUNT.value += 1;
+		names = {
+			caret: `--wysiwyg-caret-${ANCHOR_COUNT.value}`,
+			selection: `--wysiwyg-selection-${ANCHOR_COUNT.value}`,
+		};
+		ANCHORS.set(editor, names);
+	}
+	return names;
 }
 
 /** @returns The document as Markdown, or `undefined` when it holds a node Markdown cannot write */

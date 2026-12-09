@@ -2,7 +2,8 @@
 
 ## Status
 
-**Accepted** - 2026-12-08. Step 1 is built; the rest is the plan below.
+**Accepted** - 2026-12-08. Steps 1 and 4 are built, with the caret and selection anchors from
+step 6; the rest is the plan below.
 
 ## Background
 
@@ -88,24 +89,30 @@ written as extensions (`defaultExtensions()`), so every default can be replaced:
 
 ```ts
 interface Extension {
-	keys?: Record<string, Command | null>;
+	keys?: Record<string, KeyCommand | null>;
 	rules?: InputRule[];
-	pastedHTML?: (node: PastedNode) => PastedNode | null;
+	paste?: (context: PasteContext) => EditorState | undefined;
+	pastedHTML?: (node: PastedNode) => PastedNode;
 	pasted?: (blocks: Markdown.Block[], context: PasteContext) => Markdown.Block[];
+	update?: (editor: Editor) => void;
 	views?: Record<string, NodeView>;
 	decorations?: (state: EditorState) => Decoration[];
 	filter?: (next: EditorState, previous: EditorState) => EditorState | null;
 }
 ```
 
-- **Keys** map shortcuts to commands; spreading `defaultKeys` and overriding or nulling an entry
-  remaps or removes it.
+- **Keys** map shortcuts to commands; spreading `defaultKeys()` and overriding or nulling an entry
+  remaps or removes it. Commands for one key run latest extension first, and one returning
+  `false` lets the key through, which is how a closed suggestion menu leaves Enter alone.
 - **Rules** turn Markdown typed at the start of a line (`## `, `- `, `1. `, `> `, `[ ] `, a fence)
   or a closed delimiter (`**x**`) into the node it writes, as one undo step that returns the
   typed characters.
-- **Paste** runs in two stages: `pastedHTML` rewrites parsed HTML before it maps to Markdown
-  (cleaning a word processor's wrappers), and `pasted` rewrites the resulting blocks (a lone URL
-  becomes an embed tag). A URL pasted over a selection links it by default.
+- **Paste** runs in three stages: `paste` may take the whole paste (a URL pasted over a selection
+  links it, by default), `pastedHTML` rewrites parsed HTML before it maps to Markdown (cleaning a
+  word processor's wrappers), and `pasted` rewrites the resulting blocks (a lone URL becomes an
+  embed tag).
+- **Update** runs after every change of state, for an extension that follows the selection, such
+  as a suggestion menu.
 - **Views** draw any node type or tag name. A view returns its element, optionally a content
   element where the editor draws the node's editable children inside the same selection and
   history, `update(node)` to take a changed node in place, and `destroy()`. A view with no content
@@ -122,14 +129,16 @@ interface Extension {
 - A selection is either a text range or a set of blocks. Escape, Shift-click and dragging across
   blocks select whole blocks, islands included, which move, delete, copy and convert as units.
 - A `blockHandles()` extension draws a grip beside each block for dragging and a "turn into" menu.
-- A `suggest({ trigger, items, insert })` extension drives the slash menu, mentions and emoji:
-  `items(query, { signal })` is the app's async lookup, aborted on the next keystroke, and the
-  inserted node holds what it needs to draw, so drawing stays synchronous. Mentions and sub-page
-  links are optional extensions built on it.
+- A `Suggestions` extension (`new Suggestions({ trigger, items, select })`) drives the slash
+  menu, mentions and emoji: `items(query, { signal })` is the app's async lookup, aborted on the
+  next keystroke, and the inserted node holds what it needs to draw, so drawing stays
+  synchronous. `slashCommands()` and `mentions()` are built on it; a mention is a Markdown link,
+  so it renders anywhere. `WysiwygSuggestions` draws any of them.
 - Menus and the floating selection toolbar are native popovers placed with CSS anchor
-  positioning: the component keeps an anchor named `--wysiwyg-selection` over the selection and
-  `--wysiwyg-caret` at the caret. `editor.rectAt(point)` serves bindings that place things
-  themselves.
+  positioning: the component keeps one anchor over the selection and one at the caret, named per
+  editor by `anchorsOf(editor)`. The anchors stay visible empty boxes, since the browser hides
+  whatever is anchored to a hidden anchor. `editor.rectAt(point)` and `editor.selectionRect()`
+  serve bindings that place things themselves.
 
 ### Blocks set
 
@@ -188,9 +197,10 @@ than walking the document.
 - [x] Instance-first `Editor` and `WysiwygEditor` drawing a given editor
 - [ ] Patches and `apply`
 - [ ] Block ids
-- [ ] Extensions
+- [x] Extensions: keys, typing rules, the paste stages, `Suggestions`, the slash menu and mentions
 - [ ] Views, block selection and handles
-- [ ] Decorations, filters and anchors
+- [x] Caret and selection anchors
+- [ ] Decorations and filters
 - [ ] Blocks set
 - [ ] Sync protocol and presence
 - [ ] Long documents
