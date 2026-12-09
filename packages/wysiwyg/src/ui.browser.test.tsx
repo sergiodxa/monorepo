@@ -1,0 +1,300 @@
+/**
+ * Drives the editor in a real browser through Chromium's input pipeline: typed text,
+ * IME composition, Enter, Backspace, shortcuts, paste, undo, task boxes and a tag island,
+ * each checked on the document the editor reports and the caret it leaves.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { RenderResult } from "@remix-run/component/test";
+import type {} from "@vitest/browser-playwright";
+
+import { render } from "@remix-run/component/test";
+import { Markdown } from "@sdxc/markdown";
+import { afterEach, describe, expect, test } from "vitest";
+import { cdp } from "vitest/browser";
+
+import type { Editor } from "./ui.js";
+
+import { editorFor, WysiwygEditor } from "./ui.js";
+
+import { toggleList } from "./index.js";
+
+/** An empty source position, for a document built by hand. */
+const NOWHERE: Markdown.Position = {
+	start: { line: 1, column: 1, offset: 0 },
+	end: { line: 1, column: 1, offset: 0 },
+};
+
+/** The tags the fixtures use, registered the way an app would register them. */
+const OPTIONS: Markdown.Options = { tags: { callout: {} } };
+
+let mounted: RenderResult | undefined;
+
+afterEach(() => {
+	mounted?.cleanup();
+	mounted = undefined;
+	document.body.replaceChildren();
+});
+
+/** The mounted editor's parts: its element, the controller, and the Markdown it last reported. */
+interface Mounted {
+	root: HTMLElement;
+	editor: Editor;
+	markdown: () => string;
+	form: HTMLFormElement;
+}
+
+/**
+ * Mounts an editor on `source` inside a form and focuses it with the caret at the end of
+ * the first textblock, which is where the browser puts it on a click there.
+ */
+function mount(source: string): Mounted {
+	let parsed = Markdown.parse(source, OPTIONS);
+	if (parsed.status !== "success") throw parsed.error;
+	let form = document.createElement("form");
+	document.body.append(form);
+	mounted = render(
+		<WysiwygEditor
+			document={parsed.data.document}
+			markdown={OPTIONS}
+			name="body"
+			aria-label="Body"
+		/>,
+		{ container: form },
+	);
+	let root = form.querySelector<HTMLElement>("[data-wysiwyg]") as HTMLElement;
+	let editor = editorFor(root) as Editor;
+	root.focus();
+	let first = root.querySelector("[data-textblock]") as HTMLElement;
+	let range = document.createRange();
+	range.selectNodeContents(first);
+	range.collapse(false);
+	getSelection()?.removeAllRanges();
+	getSelection()?.addRange(range);
+	return {
+		root,
+		editor,
+		form,
+		markdown: () => (form.elements.namedItem("body") as HTMLInputElement).value,
+	};
+}
+
+/** Types `text` through the browser, as a keyboard's committed text arrives. */
+async function type(text: string): Promise<void> {
+	for (let character of text) await cdp().send("Input.insertText", { text: character });
+}
+
+/** Presses a key with no text, such as Enter or Backspace, through the browser. */
+async function press(key: "Enter" | "Backspace", modifiers = 0): Promise<void> {
+	let codes = { Enter: 13, Backspace: 8 };
+	await cdp().send("Input.dispatchKeyEvent", {
+		type: "rawKeyDown",
+		key,
+		code: key,
+		windowsVirtualKeyCode: codes[key],
+		modifiers,
+	});
+	if (key === "Enter") {
+		await cdp().send("Input.dispatchKeyEvent", { type: "char", key, text: "\r", modifiers });
+	}
+	await cdp().send("Input.dispatchKeyEvent", { type: "keyUp", key, code: key, modifiers });
+}
+
+/** Presses Ctrl with a letter, which the editor reads as a shortcut on every platform. */
+async function shortcut(letter: string, shift = false): Promise<void> {
+	let code = `Key${letter.toUpperCase()}`;
+	let modifiers = 2 | (shift ? 8 : 0);
+	let key = shift ? letter.toUpperCase() : letter;
+	await cdp().send("Input.dispatchKeyEvent", { type: "rawKeyDown", key, code, modifiers });
+	await cdp().send("Input.dispatchKeyEvent", { type: "keyUp", key, code, modifiers });
+}
+
+/** The editor's model caret, as `path:offset`. */
+function caretOf(editor: Editor): string {
+	let { focus } = editor.state.selection;
+	return `${focus.path.join(".")}:${focus.offset}`;
+}
+
+describe("typing", () => {
+	test("types committed text at the caret and keeps the caret after it", async () => {
+		let { editor, markdown } = mount("Hello");
+		await type(" world");
+		expect(markdown()).toBe("Hello world\n");
+		expect(caretOf(editor)).toBe("0:11");
+	});
+
+	test("types inside bold text as bold", async () => {
+		let { markdown } = mount("**bold**");
+		await type("er");
+		expect(markdown()).toBe("**bolder**\n");
+	});
+
+	test("splits a paragraph with Enter and joins it back with Backspace", async () => {
+		let { editor, markdown } = mount("ab");
+		await press("Enter");
+		await type("c");
+		expect(markdown()).toBe("ab\n\nc\n");
+		expect(caretOf(editor)).toBe("1:1");
+		await press("Backspace");
+		await press("Backspace");
+		expect(markdown()).toBe("ab\n");
+		expect(caretOf(editor)).toBe("0:2");
+	});
+
+	test("deletes a word through the range the browser targets", async () => {
+		let { markdown } = mount("one two three");
+		let word = navigator.platform.includes("Mac") ? 1 : 2;
+		await press("Backspace", word);
+		expect(markdown()).toBe("one two \n");
+	});
+
+	test("replaces a selection that spans blocks with typed text", async () => {
+		let { root, markdown } = mount("first\n\n- second\n\nthird");
+		let blocks = root.querySelectorAll("[data-textblock]");
+		let start = blocks[0]?.firstChild as Text;
+		let end = blocks[2]?.firstChild as Text;
+		getSelection()?.setBaseAndExtent(start, 2, end, 3);
+		await type("X");
+		expect(markdown()).toBe("fiXrd\n");
+	});
+
+	test("keeps its content when the component around it renders again", async () => {
+		let { root, markdown } = mount("a");
+		await type("b");
+		mounted?.root.render(
+			<WysiwygEditor
+				document={{ type: "document", children: [], position: NOWHERE }}
+				name="body"
+			/>,
+		);
+		mounted?.root.flush();
+		expect(root.isConnected).toBe(true);
+		expect(markdown()).toBe("ab\n");
+	});
+
+	test("continues a task list with Enter", async () => {
+		let { markdown } = mount("- [x] one");
+		await press("Enter");
+		await type("two");
+		expect(markdown()).toBe("- [x] one\n- [ ] two\n");
+	});
+});
+
+describe("composition", () => {
+	test("reads composed text back into the tree with the marks before it", async () => {
+		let { editor, markdown, root } = mount("**cafe**");
+		await cdp().send("Input.dispatchKeyEvent", {
+			type: "rawKeyDown",
+			key: "Backspace",
+			code: "Backspace",
+			windowsVirtualKeyCode: 8,
+		});
+		await cdp().send("Input.imeSetComposition", { text: "e", selectionStart: 1, selectionEnd: 1 });
+		await cdp().send("Input.imeSetComposition", { text: "é", selectionStart: 1, selectionEnd: 1 });
+		await cdp().send("Input.insertText", { text: "é" });
+		expect(markdown()).toBe("**café**\n");
+		expect(root.querySelectorAll("strong")).toHaveLength(1);
+		expect(caretOf(editor)).toBe("0:4");
+		await type("s");
+		expect(markdown()).toBe("**cafés**\n");
+	});
+
+	test("takes a multi-character composition in one step", async () => {
+		let { markdown, editor } = mount("a");
+		await cdp().send("Input.imeSetComposition", { text: "に", selectionStart: 1, selectionEnd: 1 });
+		await cdp().send("Input.imeSetComposition", {
+			text: "にほん",
+			selectionStart: 3,
+			selectionEnd: 3,
+		});
+		await cdp().send("Input.insertText", { text: "日本" });
+		expect(markdown()).toBe("a日本\n");
+		editor.undo();
+		expect(markdown()).toBe("a\n");
+	});
+});
+
+describe("shortcuts and commands", () => {
+	test("bolds the next typed text with Ctrl+B", async () => {
+		let { markdown } = mount("a");
+		await shortcut("b");
+		await type("b");
+		expect(markdown()).toBe("a**b**\n");
+	});
+
+	test("undoes a burst of typing as one step and redoes it", async () => {
+		let { markdown } = mount("a");
+		await type("bcd");
+		await shortcut("z");
+		expect(markdown()).toBe("a\n");
+		await shortcut("z", true);
+		expect(markdown()).toBe("abcd\n");
+	});
+
+	test("runs a command from outside, as a toolbar button does", async () => {
+		let { editor, markdown } = mount("item");
+		editor.run((state) => toggleList(state, "task"));
+		expect(markdown()).toBe("- [ ] item\n");
+		await type("s");
+		expect(markdown()).toBe("- [ ] items\n");
+	});
+
+	test("ticks a task box on click", async () => {
+		let { root, markdown } = mount("- [ ] todo");
+		(root.querySelector("[data-check]") as HTMLElement).click();
+		expect(markdown()).toBe("- [x] todo\n");
+	});
+});
+
+describe("paste", () => {
+	/** Fires the paste input a browser fires, carrying `data`. */
+	function paste(root: HTMLElement, data: Record<string, string>): void {
+		let transfer = new DataTransfer();
+		for (let [type, value] of Object.entries(data)) transfer.setData(type, value);
+		root.dispatchEvent(
+			new InputEvent("beforeinput", {
+				inputType: "insertFromPaste",
+				dataTransfer: transfer,
+				cancelable: true,
+				bubbles: true,
+			}),
+		);
+	}
+
+	test("maps pasted HTML to Markdown nodes", () => {
+		let { root, markdown } = mount("a");
+		paste(root, { "text/html": "<p><b>b</b> <a href='/c'>c</a></p>", "text/plain": "b c" });
+		expect(markdown()).toBe("a**b** [c](/c)\n");
+	});
+
+	test("reads pasted plain text as Markdown", () => {
+		let { root, markdown } = mount("a");
+		paste(root, { "text/plain": "\n\n## Heading\n\n- item" });
+		expect(markdown()).toBe("a\n\n## Heading\n\n- item\n");
+	});
+});
+
+describe("islands", () => {
+	test("edits a registered tag's content in its own editor", async () => {
+		let { root, markdown } = mount("Before\n\n<callout>\nInside\n</callout>");
+		let island = root.querySelector("[data-island=callout]") as HTMLElement;
+		let inner = island.querySelector("[data-wysiwyg]") as HTMLElement;
+		inner.focus();
+		let text = inner.querySelector("[data-textblock]")?.firstChild as Text;
+		getSelection()?.collapse(text, text.data.length);
+		await type("!");
+		expect(markdown()).toBe("Before\n\n<callout>\nInside!\n</callout>\n");
+		expect(root.querySelector("[data-island=callout] [data-wysiwyg]")).toBe(inner);
+	});
+
+	test("deletes an island with Backspace from the paragraph after it", async () => {
+		let { root, markdown, editor } = mount("<callout>\nx\n</callout>");
+		let after = root.querySelector(":scope > p[data-textblock]") as HTMLElement;
+		getSelection()?.collapse(after, 0);
+		await press("Backspace");
+		expect(markdown()).toBe("");
+		expect(caretOf(editor)).toBe("0:0");
+	});
+});

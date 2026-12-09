@@ -3272,6 +3272,21 @@
         "@remix-run/session": "^1.0.1",
       },
     },
+    "packages/wysiwyg": {
+      "name": "@sdxc/wysiwyg",
+      "version": "0.0.1",
+      "dependencies": {
+        "@sdxc/iife": "workspace:*",
+        "@sdxc/markdown": "workspace:*",
+      },
+      "devDependencies": {
+        "@remix-run/component": "1.4.0",
+        "@sdxc/html": "workspace:*",
+      },
+      "peerDependencies": {
+        "@remix-run/component": "^1.4.0",
+      },
+    },
     "packages/x402": {
       "name": "@sdxc/x402",
       "version": "0.0.1",
@@ -4265,6 +4280,8 @@
     "@sdxc/well-known": ["@sdxc/well-known@workspace:packages/well-known"],
 
     "@sdxc/workers-cache": ["@sdxc/workers-cache@workspace:packages/workers-cache"],
+
+    "@sdxc/wysiwyg": ["@sdxc/wysiwyg@workspace:packages/wysiwyg"],
 
     "@sdxc/x402": ["@sdxc/x402@workspace:packages/x402"],
 

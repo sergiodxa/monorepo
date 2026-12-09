@@ -1,0 +1,499 @@
+/**
+ * Draws a document into a `contenteditable` root and maps between DOM positions and editor
+ * points. Every textblock element carries its node path in `data-path`, and an inline
+ * atom is one character, so a DOM caret and a model point name the same place.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Markdown } from "@sdxc/markdown";
+
+import { iife } from "@sdxc/iife";
+
+import type { Point, Selection } from "./state.js";
+import type { Path } from "./tree.js";
+
+/** Marks an element as one character the caret steps over: an image, a break, an inline island. */
+const ATOM = "data-atom";
+
+/** Marks a `<br>` that only gives an empty line its height, and stands for no character. */
+const FILLER = "data-filler";
+
+/** Marks an element that holds a textblock's text. */
+const TEXTBLOCK = "data-textblock";
+
+/**
+ * Events an island keeps to itself, so an editor drawn inside one, such as a tag's own
+ * content editor, never reaches the editor around it.
+ */
+const CONTAINED_EVENTS = [
+	"beforeinput",
+	"input",
+	"keydown",
+	"compositionstart",
+	"compositionend",
+	"click",
+	"wysiwyg:change",
+	"wysiwyg:select",
+];
+
+/**
+ * Draws a node the editor shows as a non-editable island, and returns what undoes it.
+ *
+ * @param node - The block or inline node to draw
+ * @param element - The island, already marked non-editable, to draw into
+ * @param replace - Writes an edited node back in place of this one; absent for inline islands
+ */
+export type IslandRenderer = (
+	node: Markdown.Block | Markdown.Inline,
+	element: HTMLElement,
+	replace?: (node: Markdown.Block) => void,
+) => (() => void) | void;
+
+/** @returns A short text standing for a node with no drawing of its own */
+function labelOf(node: Markdown.Block | Markdown.Inline): string {
+	switch (node.type) {
+		case "variable":
+			return `{$${node.name}}`;
+		case "crossReference":
+			return node.written;
+		case "footnoteReference":
+			return `[^${node.identifier}]`;
+		case "html":
+		case "inlineHtml":
+			return node.value;
+		case "comment":
+			return "…";
+		case "tag":
+		case "element":
+			return `<${node.name}>`;
+		default:
+			return node.type;
+	}
+}
+
+/** The fallback island drawing, used when the caller supplies none. */
+function labelIsland(node: Markdown.Block | Markdown.Inline, element: HTMLElement): void {
+	element.textContent = labelOf(node);
+}
+
+/**
+ * Keeps a root's children in step with a document. A block the last draw built is reused,
+ * wherever it now sits, while the document holds the same node object, which immutable
+ * edits guarantee for every block they did not touch.
+ */
+export class DocumentView {
+	readonly root: HTMLElement;
+	#islands: IslandRenderer;
+	#replace: (path: Path, node: Markdown.Block) => void;
+	#drawn = new WeakMap<Markdown.Block, HTMLElement>();
+	#used = new Set<HTMLElement>();
+	#dirty = new Set<Markdown.Node>();
+	#cleanups = new Map<HTMLElement, () => void>();
+
+	/**
+	 * @param root - The `contenteditable` element the document draws into
+	 * @param replace - Called when a block island writes an edited node back
+	 * @param islands - Draws registered tags and other nodes the editor does not edit inline
+	 */
+	constructor(
+		root: HTMLElement,
+		replace: (path: Path, node: Markdown.Block) => void,
+		islands: IslandRenderer = labelIsland,
+	) {
+		this.root = root;
+		this.#replace = replace;
+		this.#islands = islands;
+	}
+
+	/**
+	 * Brings the root in line with `document`, rebuilding only blocks that changed and
+	 * renumbering the paths of those that moved.
+	 *
+	 * @param dirty - A path whose textblock and ancestors are rebuilt even when unchanged, such
+	 * as a block whose DOM the browser edited during composition
+	 */
+	draw(document: Markdown.Document, dirty?: Path): void {
+		this.#dirty.clear();
+		this.#used.clear();
+		if (dirty) {
+			let node: Markdown.Node | undefined = document;
+			for (let index of dirty) {
+				node = node && "children" in node ? (node.children as Markdown.Node[])[index] : undefined;
+				if (node) this.#dirty.add(node);
+			}
+		}
+		let wanted = document.children.map((block, index) => this.#block(block, [index]));
+		for (let [index, element] of wanted.entries()) {
+			let current = this.root.childNodes[index];
+			if (current !== element) this.root.insertBefore(element, current ?? null);
+		}
+		while (this.root.childNodes.length > wanted.length) this.root.lastChild?.remove();
+		for (let [element, cleanup] of this.#cleanups) {
+			if (!element.isConnected) {
+				cleanup();
+				this.#cleanups.delete(element);
+			}
+		}
+	}
+
+	/**
+	 * Lets the next draw keep `element` for `node`, which an island wrote back over the node
+	 * it drew, so the island keeps its own state and focus while it edits.
+	 */
+	adopt(node: Markdown.Block, element: HTMLElement): void {
+		this.#drawn.set(node, element);
+	}
+
+	/** Undoes every island drawing, for when the editor goes away. */
+	dispose(): void {
+		for (let cleanup of this.#cleanups.values()) cleanup();
+		this.#cleanups.clear();
+		this.root.replaceChildren();
+	}
+
+	/** One block's element, reused when this node was drawn before, else built with its descendants. */
+	#block(block: Markdown.Block, path: Path): HTMLElement {
+		let cached = this.#dirty.has(block) ? undefined : this.#drawn.get(block);
+		if (cached && !this.#used.has(cached)) {
+			if (cached.getAttribute("data-path") !== path.join(".")) renumber(cached, path);
+			this.#used.add(cached);
+			return cached;
+		}
+		let element = this.#build(block, path);
+		element.setAttribute("data-path", path.join("."));
+		this.#drawn.set(block, element);
+		this.#used.add(element);
+		return element;
+	}
+
+	/** Builds a new element for one block. */
+	#build(block: Markdown.Block, path: Path): HTMLElement {
+		return iife(() => {
+			switch (block.type) {
+				case "paragraph":
+					return this.#textblock("p", block.children);
+				case "heading":
+					return this.#textblock(`h${block.level}`, block.children);
+				case "code":
+					return this.#code(block);
+				case "list":
+					return this.#list(block, path);
+				case "listItem":
+					return this.#item(block, path);
+				case "blockquote":
+				case "alert": {
+					let quote = create(block.type === "alert" ? "aside" : "blockquote");
+					if (block.type === "alert") quote.setAttribute("data-kind", block.kind);
+					for (let [index, child] of block.children.entries()) {
+						quote.append(this.#block(child, [...path, index]));
+					}
+					return quote;
+				}
+				default:
+					return this.#island(block, "div");
+			}
+		});
+	}
+
+	/** A paragraph or heading: its inline content, or a filler break when it has none. */
+	#textblock(tag: string, children: Markdown.Inline[]): HTMLElement {
+		let element = create(tag);
+		element.setAttribute(TEXTBLOCK, "");
+		for (let child of children) element.append(this.#inline(child));
+		if (children.length === 0 || children.at(-1)?.type === "hardBreak") element.append(filler());
+		return element;
+	}
+
+	/** A code block, drawn as text alone; a filler break keeps an empty or newline-ended last line tall. */
+	#code(block: Markdown.Code): HTMLElement {
+		let pre = create("pre");
+		pre.setAttribute(TEXTBLOCK, "");
+		if (block.language) pre.setAttribute("data-language", block.language);
+		let text = block.content.replace(/\n$/, "");
+		let code = create("code");
+		if (text) code.append(text);
+		if (text === "" || text.endsWith("\n")) code.append(filler());
+		pre.append(code);
+		return pre;
+	}
+
+	/** A list, ordered or not, its items carrying their paths. */
+	#list(block: Markdown.List, path: Path): HTMLElement {
+		let list = create(block.ordered ? "ol" : "ul");
+		if (block.ordered && block.start !== undefined && block.start !== 1) {
+			list.setAttribute("start", String(block.start));
+		}
+		for (let [index, item] of block.children.entries()) {
+			list.append(this.#block(item, [...path, index]));
+		}
+		return list;
+	}
+
+	/** A list item; a task item draws its box outside the editable text, where a click ticks it. */
+	#item(block: Markdown.ListItem, path: Path): HTMLElement {
+		let item = create("li");
+		if (block.checked !== undefined) {
+			item.setAttribute("data-task", "");
+			let box = create("input") as HTMLInputElement;
+			box.type = "checkbox";
+			box.checked = block.checked;
+			box.contentEditable = "false";
+			box.setAttribute("data-check", "");
+			box.setAttribute("aria-label", block.checked ? "Done" : "To do");
+			item.append(box);
+		}
+		for (let [index, child] of block.children.entries()) {
+			item.append(this.#block(child, [...path, index]));
+		}
+		return item;
+	}
+
+	/** One inline node as DOM, marks as their elements and atoms as one-character islands. */
+	#inline(node: Markdown.Inline): Node {
+		switch (node.type) {
+			case "text":
+				return document.createTextNode(node.value);
+			case "strong":
+			case "emphasis":
+			case "strikethrough": {
+				let tag = { strong: "strong", emphasis: "em", strikethrough: "s" }[node.type];
+				let element = create(tag);
+				for (let child of node.children) element.append(this.#inline(child));
+				return element;
+			}
+			case "inlineCode": {
+				let code = create("code");
+				code.append(node.value);
+				return code;
+			}
+			case "link": {
+				let anchor = create("a");
+				anchor.setAttribute("href", node.href);
+				if (node.title) anchor.title = node.title;
+				for (let child of node.children) anchor.append(this.#inline(child));
+				return anchor;
+			}
+			case "hardBreak": {
+				let br = create("br");
+				br.setAttribute(ATOM, "");
+				return br;
+			}
+			case "image": {
+				let image = create("img") as HTMLImageElement;
+				image.src = node.src;
+				image.alt = node.children
+					.map((child) => (child.type === "text" ? child.value : ""))
+					.join("");
+				image.setAttribute(ATOM, "");
+				return image;
+			}
+			default:
+				return this.#island(node, "span");
+		}
+	}
+
+	/** A node the editor does not edit inline, drawn by the island renderer into a non-editable element. */
+	#island(node: Markdown.Block | Markdown.Inline, tag: "div" | "span"): HTMLElement {
+		let element = create(tag);
+		element.contentEditable = "false";
+		element.setAttribute("data-island", node.type === "tag" ? node.name : node.type);
+		if (tag === "span") element.setAttribute(ATOM, "");
+		let replace =
+			tag === "div"
+				? (next: Markdown.Block) => {
+						this.adopt(next, element);
+						this.#replace(pathOf(element), next);
+					}
+				: undefined;
+		for (let type of CONTAINED_EVENTS) {
+			element.addEventListener(type, (event) => event.stopPropagation());
+		}
+		let cleanup = this.#islands(node, element, replace);
+		if (cleanup) this.#cleanups.set(element, cleanup);
+		return element;
+	}
+}
+
+/** @returns A new element in the current document */
+function create(tag: string): HTMLElement {
+	return document.createElement(tag);
+}
+
+/** @returns A break that holds an empty line open and counts as no character */
+function filler(): HTMLElement {
+	let br = create("br");
+	br.setAttribute(FILLER, "");
+	return br;
+}
+
+/** Rewrites the paths under `element`, which moved to `path`, keeping each descendant's own tail. */
+function renumber(element: HTMLElement, path: Path): void {
+	let depth = pathOf(element).length;
+	let descendants = element.hasAttribute("data-island")
+		? []
+		: [...element.querySelectorAll<HTMLElement>("[data-path]")].filter((each) =>
+				belongsTo(element, each),
+			);
+	for (let each of [element, ...descendants]) {
+		let rest = pathOf(each).slice(depth);
+		each.setAttribute("data-path", [...path, ...rest].join("."));
+	}
+}
+
+/** @returns The path an element's `data-path` names */
+export function pathOf(element: Element): Path {
+	return (element.getAttribute("data-path") ?? "").split(".").map(Number);
+}
+
+/**
+ * @returns Whether `element` is drawn by the editor that owns `scope`, rather than by an
+ * editor inside one of its islands
+ */
+function belongsTo(scope: Element, element: Element): boolean {
+	let island = element.parentElement?.closest("[data-island]");
+	return !island || !scope.contains(island);
+}
+
+/** @returns The textblock element at `path` under `root` */
+export function textblockElement(root: HTMLElement, path: Path): HTMLElement | null {
+	let selector = `[${TEXTBLOCK}][data-path="${path.join(".")}"]`;
+	return (
+		[...root.querySelectorAll<HTMLElement>(selector)].find((each) => belongsTo(root, each)) ?? null
+	);
+}
+
+/** @returns Whether `node` is an element the caret steps over as one character */
+function isAtom(node: Node): node is Element {
+	return node.nodeType === Node.ELEMENT_NODE && (node as Element).hasAttribute(ATOM);
+}
+
+/** @returns Whether `node` is a break that stands for no character */
+function isFiller(node: Node): boolean {
+	return (
+		node.nodeType === Node.ELEMENT_NODE &&
+		(node as Element).localName === "br" &&
+		!(node as Element).hasAttribute(ATOM)
+	);
+}
+
+/** @returns How many characters `node` stands for */
+function lengthOf(node: Node): number {
+	if (node.nodeType === Node.TEXT_NODE) return (node as Text).data.length;
+	if (isAtom(node)) return 1;
+	if (isFiller(node) || node.nodeType !== Node.ELEMENT_NODE) return 0;
+	let total = 0;
+	for (let child of node.childNodes) total += lengthOf(child);
+	return total;
+}
+
+/**
+ * @returns The text a textblock element holds, each atom as an object replacement character,
+ * which is what composition reads back and compares
+ */
+export function textOf(node: Node): string {
+	if (node.nodeType === Node.TEXT_NODE) return (node as Text).data;
+	if (isAtom(node)) return "￼";
+	if (isFiller(node) || node.nodeType !== Node.ELEMENT_NODE) return "";
+	let text = "";
+	for (let child of node.childNodes) text += textOf(child);
+	return text;
+}
+
+/** @returns The model point a DOM position names, or `undefined` when it is in no textblock */
+export function pointFromDOM(root: HTMLElement, node: Node, offset: number): Point | undefined {
+	let start = node.nodeType === Node.ELEMENT_NODE ? (node as Element) : node.parentElement;
+	let block = start?.closest(`[${TEXTBLOCK}]`);
+	if (!block || !root.contains(block) || !belongsTo(root, block)) return undefined;
+	return { path: pathOf(block), offset: offsetIn(block, node, offset) };
+}
+
+/** Counts the characters in `block` before the DOM position (`target`, `targetOffset`). */
+function offsetIn(block: Node, target: Node, targetOffset: number): number {
+	let total = 0;
+	let visit = (node: Node): boolean => {
+		if (node === target) {
+			if (node.nodeType === Node.TEXT_NODE) total += targetOffset;
+			else if (isAtom(node)) total += targetOffset > 0 ? 1 : 0;
+			else
+				for (let index = 0; index < targetOffset; index++)
+					total += lengthOf(node.childNodes[index] as Node);
+			return true;
+		}
+		if (node.nodeType === Node.TEXT_NODE) {
+			total += (node as Text).data.length;
+			return false;
+		}
+		if (isAtom(node)) {
+			if (node.contains(target)) return true;
+			total += 1;
+			return false;
+		}
+		for (let child of node.childNodes) if (visit(child)) return true;
+		return false;
+	};
+	visit(block);
+	return total;
+}
+
+/** @returns The DOM position of a character offset inside a textblock element */
+export function domFromPoint(block: HTMLElement, offset: number): [Node, number] {
+	let remaining = offset;
+	let last: [Node, number] = [block, 0];
+	let found: [Node, number] | undefined;
+	let visit = (node: Node): boolean => {
+		if (node.nodeType === Node.TEXT_NODE) {
+			let length = (node as Text).data.length;
+			if (remaining <= length) {
+				found = [node, remaining];
+				return true;
+			}
+			remaining -= length;
+			last = [node, length];
+			return false;
+		}
+		if (isAtom(node)) {
+			let parent = node.parentNode as Node;
+			let index = Array.prototype.indexOf.call(parent.childNodes, node) as number;
+			if (remaining === 0) {
+				found = [parent, index];
+				return true;
+			}
+			remaining -= 1;
+			last = [parent, index + 1];
+			return false;
+		}
+		for (let child of node.childNodes) if (visit(child)) return true;
+		return false;
+	};
+	visit(block);
+	return found ?? last;
+}
+
+/** Puts the browser's selection on a model selection, when both ends are drawn. */
+export function placeSelection(root: HTMLElement, selection: Selection): void {
+	let anchorBlock = textblockElement(root, selection.anchor.path);
+	let focusBlock = textblockElement(root, selection.focus.path);
+	let native = root.ownerDocument.getSelection();
+	if (!anchorBlock || !focusBlock || !native) return;
+	let [anchorNode, anchorOffset] = domFromPoint(anchorBlock, selection.anchor.offset);
+	let [focusNode, focusOffset] = domFromPoint(focusBlock, selection.focus.offset);
+	native.setBaseAndExtent(anchorNode, anchorOffset, focusNode, focusOffset);
+}
+
+/** @returns The model selection the browser's selection names, if both ends sit in textblocks */
+export function readSelection(root: HTMLElement): Selection | undefined {
+	let native = root.ownerDocument.getSelection();
+	if (!native?.anchorNode || !native.focusNode) return undefined;
+	let anchor = pointFromDOM(root, native.anchorNode, native.anchorOffset);
+	let focus = pointFromDOM(root, native.focusNode, native.focusOffset);
+	return anchor && focus ? { anchor, focus } : undefined;
+}
+
+/** @returns The model range a `StaticRange` names, as a selection from its start to its end */
+export function rangeToSelection(root: HTMLElement, range: StaticRange): Selection | undefined {
+	let anchor = pointFromDOM(root, range.startContainer, range.startOffset);
+	let focus = pointFromDOM(root, range.endContainer, range.endOffset);
+	return anchor && focus ? { anchor, focus } : undefined;
+}

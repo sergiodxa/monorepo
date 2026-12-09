@@ -272,6 +272,7 @@ references live at [sdxc.dev](https://sdxc.dev).
 | [@sdxc/sitemap](packages/sitemap)           | Sitemap generation and parsing                                                                         |
 | [@sdxc/synth](packages/synth)               | Deterministic synthesizer: instruments, notes and scores to PCM and WAV, plus a seeded song generator  |
 | [@sdxc/webmention](packages/webmention)     | Receive, verify, discover and send Webmentions                                                         |
+| [@sdxc/wysiwyg](packages/wysiwyg)           | Rich-text editor whose only state is a Markdown document tree, with a Remix component                  |
 | [@sdxc/websub](packages/websub)             | WebSub subscriber and publisher: subscribe, verify intent and signatures, notify hubs                  |
 
 ### Formats and Parsers

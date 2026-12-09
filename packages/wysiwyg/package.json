@@ -1,0 +1,25 @@
+{
+	"name": "@sdxc/wysiwyg",
+	"version": "0.0.1",
+	"description": "A rich-text editor whose only state is a Markdown document tree",
+	"license": "MIT",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./ui": "./src/ui.tsx"
+	},
+	"scripts": {
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@sdxc/iife": "workspace:*",
+		"@sdxc/markdown": "workspace:*"
+	},
+	"devDependencies": {
+		"@remix-run/component": "1.4.0",
+		"@sdxc/html": "workspace:*"
+	},
+	"peerDependencies": {
+		"@remix-run/component": "^1.4.0"
+	}
+}
