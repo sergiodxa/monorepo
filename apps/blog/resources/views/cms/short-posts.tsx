@@ -26,6 +26,7 @@ import type { ShortPostViewModel } from "~/app/http/view-models/cms/short-posts"
 
 import { POST_KINDS } from "~/app/models/kinds";
 import { noteTitle } from "~/app/models/post-values";
+import { editorDocument } from "~/app/services/editor-document";
 import { CmsEditor } from "~/resources/components/cms-editor";
 import { CmsFilterBar, CmsPagination } from "~/resources/components/cms-list-bars";
 import { ShortField } from "~/resources/components/short-field";
@@ -282,6 +283,7 @@ interface ShortColumnProps {
 function ShortColumn(handle: Handle<ShortColumnProps>) {
 	return () => {
 		let { form, action, editing, kind, title, content, error, saveLabel } = handle.props;
+		let label = kind === "til" ? "What you learned" : "Note";
 
 		return (
 			<form
@@ -319,9 +321,17 @@ function ShortColumn(handle: Handle<ShortColumnProps>) {
 					</>
 				) : null}
 				<label htmlFor="content" mix={[visuallyHidden()]}>
-					{kind === "til" ? "What you learned" : "Note"}
+					{label}
 				</label>
-				<ShortField id="content" kind={kind} content={content} error={error} />
+				<ShortField
+					id="content"
+					kind={kind}
+					content={content}
+					document={editorDocument(content)}
+					label={label}
+					placeholder={kind === "til" ? "What you learned, or type / for blocks…" : "Write a note…"}
+					error={error}
+				/>
 				<SaveBar labels={{ message: "Unsaved changes" }}>
 					<SaveBar.Discard>Discard</SaveBar.Discard>
 					<SaveBar.Save>

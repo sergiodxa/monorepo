@@ -53,6 +53,7 @@ EPUB, ActivityPub and the MCP server all read that text.
 - **Negative:** the first save of an old post rewrites its Markdown into the stringifier's
   form (`_` emphasis, joined lines), which shows as a large diff in the stored text even
   though the page is the same.
-- **Neutral:** notes, TILs and the sidebar text areas (glossary definition, bookmark and topic
-  descriptions) keep their textareas; short posts have a live X-length counter built on the
-  textarea.
+- **Positive:** notes and TILs open in the same editor, and their count of X's limit follows
+  the `input` event the editor fires from its Markdown field, so it is recounted on every edit.
+- **Neutral:** the sidebar text areas (glossary definition, bookmark and topic descriptions)
+  keep their textareas.

@@ -58,8 +58,8 @@ import {
 import { WysiwygEditor, WysiwygSuggestions } from "@sdxc/wysiwyg/ui";
 import { clientEntry, on, ref } from "remix/component";
 
-/** Serializable props for {@link CmsBodyEditor}. */
-type CmsBodyEditorProps = {
+/** Serializable props for {@link CmsBodyEditor} and {@link BodyEditor}. */
+type BodyEditorProps = {
 	/** The form field the body posts under, as Markdown. */
 	name: string;
 	label: string;
@@ -69,6 +69,11 @@ type CmsBodyEditorProps = {
 	 * opens on this tree, so the browser never parses Markdown on load.
 	 */
 	document: string;
+	/** How tall the empty editor stands; a long post gets room to start, a note less. */
+	minHeight?: string;
+	/** Ids of the text that describes the body, such as a count or an error. */
+	describedBy?: string;
+	invalid?: boolean;
 };
 
 /** The position a hand-built node carries; the stringifier never reads it. */
@@ -194,294 +199,301 @@ function keepFocus() {
  */
 export const CmsBodyEditor = clientEntry(
 	import.meta.url,
-	function CmsBodyEditor(handle: Handle<CmsBodyEditorProps>) {
-		let slash = slashCommands(defaultSlashCommands());
-		let emoji = emojiSuggestions();
-		let editor = new Editor(documentOf(handle.props.document), {
-			extensions: [...defaultExtensions(), slash, emoji],
-		});
-		let state = editor.state;
-		let linkField: HTMLInputElement | undefined;
-		let imageField: HTMLInputElement | undefined;
-		let altField: HTMLInputElement | undefined;
-
-		/** Redraws the toolbar as the selection moves, for as long as the island is mounted. */
-		function follow(_node: HTMLElement, signal: AbortSignal): void {
-			editor.addEventListener(
-				"select",
-				(event) => {
-					state = event.state;
-					void handle.update();
-				},
-				{ signal },
-			);
-		}
-
-		/** Runs a formatting command as one undo step. */
-		function run(command: (current: EditorState) => EditorState): void {
-			editor.run(command, "format");
-		}
-
-		/** Fills the link field with the address of the link at the selection, then focuses it. */
-		function openLink(): void {
-			if (!linkField) return;
-			let selected = getSelection()?.focusNode;
-			let element = selected instanceof Element ? selected : selected?.parentElement;
-			let anchor = editor.root?.contains(element ?? null) ? element?.closest("a[href]") : null;
-			linkField.value = anchor?.getAttribute("href") ?? "";
-			linkField.focus();
-		}
-
-		/** Links the selection to the typed address, or unlinks it when the field is empty. */
-		function applyLink(): void {
-			let href = linkField?.value.trim() ?? "";
-			linkField?.closest<HTMLElement>("[popover]")?.hidePopover();
-			run((current) => setLink(current, href === "" ? null : href));
-		}
-
-		/** Inserts the image the popover describes, then empties its fields for the next one. */
-		function applyImage(): void {
-			let src = imageField?.value.trim() ?? "";
-			let alt = altField?.value.trim() ?? "";
-			imageField?.closest<HTMLElement>("[popover]")?.hidePopover();
-			if (src === "") return;
-			run((current) => insertImage(current, src, alt));
-			if (imageField) imageField.value = "";
-			if (altField) altField.value = "";
-		}
-
-		/** Applies a popover's action on Enter, so a field inside it never submits the post. */
-		function submitOnEnter(apply: () => void) {
-			return on<HTMLInputElement, "keydown">("keydown", (event) => {
-				if (event.key !== "Enter") return;
-				event.preventDefault();
-				apply();
-			});
-		}
-
-		return () => {
-			let { name, label, placeholder } = handle.props;
-			let linked = hasMark(state, "link");
-			let list = listKindAt(state.document, state.selection.focus.path);
-			let menuMix = [
-				minIs("14rem"),
-				z(40),
-				text("sm"),
-				shadow("lg"),
-				raw({ maxInlineSize: "min(22rem, calc(100vw - 2rem))" }),
-			];
-
-			return (
-				<div mix={[vstack({ gap: 4, align: "stretch" }), minIs(0), ref(follow)]}>
-					<div
-						role="toolbar"
-						aria-label="Formatting"
-						mix={[
-							hstack({ gap: 0.5, align: "center" }),
-							flexWrap("wrap"),
-							sticky(),
-							insTop(0),
-							z(10),
-							pb(2),
-							bg("neutral.bg"),
-						]}
-					>
-						<Tool label="Heading" pressed={isHeading(state, 2)} press={() => run(toggleHeading(2))}>
-							<Heading2Icon size={16} aria-hidden="true" />
-						</Tool>
-						<Tool
-							label="Subheading"
-							pressed={isHeading(state, 3)}
-							press={() => run(toggleHeading(3))}
-						>
-							<Heading3Icon size={16} aria-hidden="true" />
-						</Tool>
-						<Separator />
-						{MARKS.map((mark) => (
-							<Tool
-								label={mark.label}
-								pressed={hasMark(state, mark.type)}
-								press={() => run((current) => toggleMark(current, mark.type))}
-							>
-								<mark.Icon size={16} aria-hidden="true" />
-							</Tool>
-						))}
-						<ToggleButton
-							type="button"
-							variant="ghost"
-							size="sm"
-							aria-label="Link"
-							title="Link"
-							aria-pressed={linked}
-							popovertarget={LINK_POPOVER}
-							mix={[keepFocus(), squareButton()]}
-						>
-							<LinkIcon size={16} aria-hidden="true" />
-						</ToggleButton>
-						<Separator />
-						<Tool
-							label="Bulleted list"
-							pressed={list === "bullet"}
-							press={() => run((current) => toggleList(current, "bullet"))}
-						>
-							<ListIcon size={16} aria-hidden="true" />
-						</Tool>
-						<Tool
-							label="Numbered list"
-							pressed={list === "ordered"}
-							press={() => run((current) => toggleList(current, "ordered"))}
-						>
-							<ListOrderedIcon size={16} aria-hidden="true" />
-						</Tool>
-						<Tool label="Quote" pressed={inQuote(state)} press={() => run(toggleBlockquote)}>
-							<TextQuoteIcon size={16} aria-hidden="true" />
-						</Tool>
-						<Tool
-							label="Code block"
-							pressed={blockTypeAt(state)?.type === "code"}
-							press={() => run(toggleCodeBlock)}
-						>
-							<SquareCodeIcon size={16} aria-hidden="true" />
-						</Tool>
-						<Button
-							type="button"
-							variant="ghost"
-							color="neutral"
-							size="sm"
-							aria-label="Image"
-							title="Image"
-							popovertarget={IMAGE_POPOVER}
-							mix={[keepFocus(), squareButton()]}
-						>
-							<ImageIcon size={16} aria-hidden="true" />
-						</Button>
-						<Popover
-							id={LINK_POPOVER}
-							placement="bottom-start"
-							aria-label="Link"
-							mix={[
-								hstack({ gap: 1, align: "center" }),
-								p(1),
-								raw({ inlineSize: "min(24rem, calc(100vw - 2rem))" }),
-								on<HTMLDivElement, "toggle">("toggle", (event) => {
-									if (event.newState === "open") openLink();
-								}),
-							]}
-						>
-							<Input
-								type="url"
-								aria-label="Link address"
-								placeholder="https://"
-								autoComplete="off"
-								mix={[
-									minIs(0),
-									raw({ flex: "1" }),
-									ref((node: HTMLInputElement) => (linkField = node)),
-									submitOnEnter(applyLink),
-								]}
-							/>
-							{linked ? (
-								<Button
-									type="button"
-									variant="ghost"
-									color="neutral"
-									size="sm"
-									aria-label="Remove link"
-									title="Remove link"
-									mix={[
-										on<HTMLButtonElement, "click">("click", (event) => {
-											event.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover();
-											run((current) => setLink(current, null));
-										}),
-									]}
-								>
-									<Link2OffIcon size={16} aria-hidden="true" />
-								</Button>
-							) : null}
-							<Button type="button" color="brand" size="sm" mix={[on("click", applyLink)]}>
-								Apply
-							</Button>
-						</Popover>
-						<Popover
-							id={IMAGE_POPOVER}
-							placement="bottom-end"
-							aria-label="Image"
-							mix={[
-								vstack({ gap: 2, align: "stretch" }),
-								p(3),
-								raw({ inlineSize: "min(24rem, calc(100vw - 2rem))" }),
-								on<HTMLDivElement, "toggle">("toggle", (event) => {
-									if (event.newState === "open") imageField?.focus();
-								}),
-							]}
-						>
-							<Input
-								type="url"
-								aria-label="Image address"
-								placeholder="https://"
-								autoComplete="off"
-								mix={[
-									ref((node: HTMLInputElement) => (imageField = node)),
-									submitOnEnter(applyImage),
-								]}
-							/>
-							<Input
-								type="text"
-								aria-label="Alt text"
-								placeholder="What the image shows"
-								autoComplete="off"
-								mix={[
-									ref((node: HTMLInputElement) => (altField = node)),
-									submitOnEnter(applyImage),
-								]}
-							/>
-							<Button type="button" color="brand" size="sm" mix={[on("click", applyImage)]}>
-								Insert image
-							</Button>
-						</Popover>
-					</div>
-					<WysiwygEditor
-						editor={editor}
-						name={name}
-						aria-label={label}
-						aria-placeholder={placeholder}
-						mix={[
-							vars({
-								"wysiwyg-border": "none",
-								"wysiwyg-padding": "0",
-								"wysiwyg-radius": "0",
-								"wysiwyg-focus-ring": "none",
-								"wysiwyg-min-height": "20rem",
-								"wysiwyg-line-height": "1.7",
-							}),
-							fg("neutral.emphasis"),
-							text("lg"),
-							raw({ "& img": { maxInlineSize: "100%", blockSize: "auto" } }),
-						]}
-					/>
-					<WysiwygSuggestions
-						suggestions={slash}
-						editor={editor}
-						aria-label="Insert block"
-						mix={menuMix}
-					>
-						{(command: SlashCommand) => <span mix={[weight("medium")]}>{command.label}</span>}
-					</WysiwygSuggestions>
-					<WysiwygSuggestions suggestions={emoji} editor={editor} aria-label="Emoji" mix={menuMix}>
-						{(entry: UnicodeEmoji) => (
-							<span mix={[hstack({ gap: 1.5, align: "center" })]}>
-								<span aria-hidden="true" mix={[text("lg")]}>
-									{entry.emoji}
-								</span>
-								<span>{`:${preferredName(entry)}:`}</span>
-							</span>
-						)}
-					</WysiwygSuggestions>
-				</div>
-			);
-		};
+	function CmsBodyEditor(handle: Handle<BodyEditorProps>) {
+		return () => <BodyEditor {...handle.props} />;
 	},
 );
+
+/**
+ * The editor, toolbar and menus inside an island that owns them. Every edit fires `input` from
+ * the field holding the Markdown, so a wrapper can follow the body as it is written.
+ */
+export function BodyEditor(handle: Handle<BodyEditorProps>) {
+	let slash = slashCommands(defaultSlashCommands());
+	let emoji = emojiSuggestions();
+	let editor = new Editor(documentOf(handle.props.document), {
+		extensions: [...defaultExtensions(), slash, emoji],
+	});
+	let state = editor.state;
+	let linkField: HTMLInputElement | undefined;
+	let imageField: HTMLInputElement | undefined;
+	let altField: HTMLInputElement | undefined;
+
+	/** Redraws the toolbar as the selection moves, for as long as the island is mounted. */
+	function follow(_node: HTMLElement, signal: AbortSignal): void {
+		editor.addEventListener(
+			"select",
+			(event) => {
+				state = event.state;
+				void handle.update();
+			},
+			{ signal },
+		);
+	}
+
+	/** Runs a formatting command as one undo step. */
+	function run(command: (current: EditorState) => EditorState): void {
+		editor.run(command, "format");
+	}
+
+	/** Fills the link field with the address of the link at the selection, then focuses it. */
+	function openLink(): void {
+		if (!linkField) return;
+		let selected = getSelection()?.focusNode;
+		let element = selected instanceof Element ? selected : selected?.parentElement;
+		let anchor = editor.root?.contains(element ?? null) ? element?.closest("a[href]") : null;
+		linkField.value = anchor?.getAttribute("href") ?? "";
+		linkField.focus();
+	}
+
+	/** Links the selection to the typed address, or unlinks it when the field is empty. */
+	function applyLink(): void {
+		let href = linkField?.value.trim() ?? "";
+		linkField?.closest<HTMLElement>("[popover]")?.hidePopover();
+		run((current) => setLink(current, href === "" ? null : href));
+	}
+
+	/** Inserts the image the popover describes, then empties its fields for the next one. */
+	function applyImage(): void {
+		let src = imageField?.value.trim() ?? "";
+		let alt = altField?.value.trim() ?? "";
+		imageField?.closest<HTMLElement>("[popover]")?.hidePopover();
+		if (src === "") return;
+		run((current) => insertImage(current, src, alt));
+		if (imageField) imageField.value = "";
+		if (altField) altField.value = "";
+	}
+
+	/** Applies a popover's action on Enter, so a field inside it never submits the post. */
+	function submitOnEnter(apply: () => void) {
+		return on<HTMLInputElement, "keydown">("keydown", (event) => {
+			if (event.key !== "Enter") return;
+			event.preventDefault();
+			apply();
+		});
+	}
+
+	return () => {
+		let { name, label, placeholder, minHeight = "20rem", describedBy, invalid } = handle.props;
+		let linked = hasMark(state, "link");
+		let list = listKindAt(state.document, state.selection.focus.path);
+		let menuMix = [
+			minIs("14rem"),
+			z(40),
+			text("sm"),
+			shadow("lg"),
+			raw({ maxInlineSize: "min(22rem, calc(100vw - 2rem))" }),
+		];
+
+		return (
+			<div mix={[vstack({ gap: 4, align: "stretch" }), minIs(0), ref(follow)]}>
+				<div
+					role="toolbar"
+					aria-label="Formatting"
+					mix={[
+						hstack({ gap: 0.5, align: "center" }),
+						flexWrap("wrap"),
+						sticky(),
+						insTop(0),
+						z(10),
+						pb(2),
+						bg("neutral.bg"),
+					]}
+				>
+					<Tool label="Heading" pressed={isHeading(state, 2)} press={() => run(toggleHeading(2))}>
+						<Heading2Icon size={16} aria-hidden="true" />
+					</Tool>
+					<Tool
+						label="Subheading"
+						pressed={isHeading(state, 3)}
+						press={() => run(toggleHeading(3))}
+					>
+						<Heading3Icon size={16} aria-hidden="true" />
+					</Tool>
+					<Separator />
+					{MARKS.map((mark) => (
+						<Tool
+							label={mark.label}
+							pressed={hasMark(state, mark.type)}
+							press={() => run((current) => toggleMark(current, mark.type))}
+						>
+							<mark.Icon size={16} aria-hidden="true" />
+						</Tool>
+					))}
+					<ToggleButton
+						type="button"
+						variant="ghost"
+						size="sm"
+						aria-label="Link"
+						title="Link"
+						aria-pressed={linked}
+						popovertarget={LINK_POPOVER}
+						mix={[keepFocus(), squareButton()]}
+					>
+						<LinkIcon size={16} aria-hidden="true" />
+					</ToggleButton>
+					<Separator />
+					<Tool
+						label="Bulleted list"
+						pressed={list === "bullet"}
+						press={() => run((current) => toggleList(current, "bullet"))}
+					>
+						<ListIcon size={16} aria-hidden="true" />
+					</Tool>
+					<Tool
+						label="Numbered list"
+						pressed={list === "ordered"}
+						press={() => run((current) => toggleList(current, "ordered"))}
+					>
+						<ListOrderedIcon size={16} aria-hidden="true" />
+					</Tool>
+					<Tool label="Quote" pressed={inQuote(state)} press={() => run(toggleBlockquote)}>
+						<TextQuoteIcon size={16} aria-hidden="true" />
+					</Tool>
+					<Tool
+						label="Code block"
+						pressed={blockTypeAt(state)?.type === "code"}
+						press={() => run(toggleCodeBlock)}
+					>
+						<SquareCodeIcon size={16} aria-hidden="true" />
+					</Tool>
+					<Button
+						type="button"
+						variant="ghost"
+						color="neutral"
+						size="sm"
+						aria-label="Image"
+						title="Image"
+						popovertarget={IMAGE_POPOVER}
+						mix={[keepFocus(), squareButton()]}
+					>
+						<ImageIcon size={16} aria-hidden="true" />
+					</Button>
+					<Popover
+						id={LINK_POPOVER}
+						placement="bottom-start"
+						aria-label="Link"
+						mix={[
+							hstack({ gap: 1, align: "center" }),
+							p(1),
+							raw({ inlineSize: "min(24rem, calc(100vw - 2rem))" }),
+							on<HTMLDivElement, "toggle">("toggle", (event) => {
+								if (event.newState === "open") openLink();
+							}),
+						]}
+					>
+						<Input
+							type="url"
+							aria-label="Link address"
+							placeholder="https://"
+							autoComplete="off"
+							mix={[
+								minIs(0),
+								raw({ flex: "1" }),
+								ref((node: HTMLInputElement) => (linkField = node)),
+								submitOnEnter(applyLink),
+							]}
+						/>
+						{linked ? (
+							<Button
+								type="button"
+								variant="ghost"
+								color="neutral"
+								size="sm"
+								aria-label="Remove link"
+								title="Remove link"
+								mix={[
+									on<HTMLButtonElement, "click">("click", (event) => {
+										event.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover();
+										run((current) => setLink(current, null));
+									}),
+								]}
+							>
+								<Link2OffIcon size={16} aria-hidden="true" />
+							</Button>
+						) : null}
+						<Button type="button" color="brand" size="sm" mix={[on("click", applyLink)]}>
+							Apply
+						</Button>
+					</Popover>
+					<Popover
+						id={IMAGE_POPOVER}
+						placement="bottom-end"
+						aria-label="Image"
+						mix={[
+							vstack({ gap: 2, align: "stretch" }),
+							p(3),
+							raw({ inlineSize: "min(24rem, calc(100vw - 2rem))" }),
+							on<HTMLDivElement, "toggle">("toggle", (event) => {
+								if (event.newState === "open") imageField?.focus();
+							}),
+						]}
+					>
+						<Input
+							type="url"
+							aria-label="Image address"
+							placeholder="https://"
+							autoComplete="off"
+							mix={[
+								ref((node: HTMLInputElement) => (imageField = node)),
+								submitOnEnter(applyImage),
+							]}
+						/>
+						<Input
+							type="text"
+							aria-label="Alt text"
+							placeholder="What the image shows"
+							autoComplete="off"
+							mix={[ref((node: HTMLInputElement) => (altField = node)), submitOnEnter(applyImage)]}
+						/>
+						<Button type="button" color="brand" size="sm" mix={[on("click", applyImage)]}>
+							Insert image
+						</Button>
+					</Popover>
+				</div>
+				<WysiwygEditor
+					editor={editor}
+					name={name}
+					aria-label={label}
+					aria-placeholder={placeholder}
+					aria-describedby={describedBy}
+					aria-invalid={invalid ? "true" : undefined}
+					mix={[
+						vars({
+							"wysiwyg-border": "none",
+							"wysiwyg-padding": "0",
+							"wysiwyg-radius": "0",
+							"wysiwyg-focus-ring": "none",
+							"wysiwyg-min-height": minHeight,
+							"wysiwyg-line-height": "1.7",
+						}),
+						fg("neutral.emphasis"),
+						text("lg"),
+						raw({ "& img": { maxInlineSize: "100%", blockSize: "auto" } }),
+					]}
+				/>
+				<WysiwygSuggestions
+					suggestions={slash}
+					editor={editor}
+					aria-label="Insert block"
+					mix={menuMix}
+				>
+					{(command: SlashCommand) => <span mix={[weight("medium")]}>{command.label}</span>}
+				</WysiwygSuggestions>
+				<WysiwygSuggestions suggestions={emoji} editor={editor} aria-label="Emoji" mix={menuMix}>
+					{(entry: UnicodeEmoji) => (
+						<span mix={[hstack({ gap: 1.5, align: "center" })]}>
+							<span aria-hidden="true" mix={[text("lg")]}>
+								{entry.emoji}
+							</span>
+							<span>{`:${preferredName(entry)}:`}</span>
+						</span>
+					)}
+				</WysiwygSuggestions>
+			</div>
+		);
+	};
+}
 
 /** The square, compact size every toolbar button shares. */
 function squareButton() {
