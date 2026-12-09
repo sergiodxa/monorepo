@@ -36,6 +36,7 @@ import {
 	Collaboration,
 	defaultExtensions,
 	Editor,
+	mentions,
 	runsOf,
 	slashCommands,
 	toggleList,
@@ -622,6 +623,30 @@ describe("suggestions", () => {
 		(menu().querySelector('[role="option"]') as HTMLElement).click();
 		await type("Said");
 		expect(markdown()).toBe("Hello\n\n> Said\n");
+	});
+
+	test("two menus on one editor keep their own ids, and the editor points at the open one", async () => {
+		let slash = slashCommands();
+		let people = mentions<{ label: string }>({ items: () => [{ label: "ana" }] });
+		let { root } = mount("Hello", [...defaultExtensions(), slash, people], (editor) => (
+			<>
+				<WysiwygSuggestions suggestions={slash} editor={editor} aria-label="Insert">
+					{(item: SlashCommand) => item.label}
+				</WysiwygSuggestions>
+				<WysiwygSuggestions suggestions={people} editor={editor} aria-label="People">
+					{(item: { label: string }) => item.label}
+				</WysiwygSuggestions>
+			</>
+		));
+		let [insert, mention] = [...document.querySelectorAll<HTMLElement>('[role="listbox"]')];
+		expect(insert!.id).not.toBe(mention!.id);
+		await press("Enter");
+		await type("@a");
+		await expect.poll(() => mention!.matches(":popover-open")).toBe(true);
+		expect(root.getAttribute("aria-controls")).toBe(mention!.id);
+		expect(document.getElementById(root.getAttribute("aria-activedescendant")!)?.textContent).toBe(
+			"ana",
+		);
 	});
 
 	test("sits below the caret through the caret anchor", async () => {

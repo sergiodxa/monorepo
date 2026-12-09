@@ -406,7 +406,7 @@ export interface WysiwygSuggestionsProps<Item> extends Omit<
  * @example <WysiwygSuggestions suggestions={slash} editor={editor}>{(item) => item.label}</WysiwygSuggestions>
  */
 export function WysiwygSuggestions<Item>(handle: Handle<WysiwygSuggestionsProps<Item>>) {
-	let id = `${anchorsOf(handle.props.editor).caret.slice(2)}-suggestions`;
+	let id = `${anchorsOf(handle.props.editor).caret.slice(2)}-suggestions-${handle.id}`;
 
 	/** Shows and hides the popover with the menu and redraws it, for as long as it is mounted. */
 	function follow(element: HTMLDivElement, signal: AbortSignal): void {
