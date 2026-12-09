@@ -1,0 +1,78 @@
+/**
+ * Tests the CMS body editor in a real browser: it opens on the document the server sends,
+ * posts that body back as Markdown, and the toolbar's formatting reaches the posted field.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { RenderResult } from "remix/component/test";
+
+import { render } from "remix/component/test";
+import { afterEach, describe, expect, test } from "vitest";
+
+import { editorDocument } from "~/app/services/editor-document";
+import { CmsBodyEditor } from "~/resources/components/cms-body-editor";
+
+/** The body every test opens: a paragraph, a section heading and a list. */
+const BODY = "Hello world.\n\n## A section\n\n- One point\n- Another point\n";
+
+/** The editor the current test mounted, unmounted after it. */
+let mounted: RenderResult | undefined;
+
+afterEach(() => {
+	mounted?.cleanup();
+	mounted = undefined;
+});
+
+/** Mounts the editor on `markdown` as the server would send it, inside a form. */
+function mount(markdown: string): { form: HTMLFormElement; editable: HTMLElement } {
+	let json = editorDocument(markdown);
+	if (json === null) throw new Error("The body did not parse");
+	mounted = render(
+		<form>
+			<CmsBodyEditor name="content" label="Content" placeholder="Start writing" document={json} />
+		</form>,
+	);
+	let form = mounted.$("form");
+	let editable = mounted.$('[contenteditable="true"]');
+	if (!(form instanceof HTMLFormElement) || !(editable instanceof HTMLElement)) {
+		throw new Error("The editor did not mount");
+	}
+	return { form, editable };
+}
+
+/** @returns The Markdown the form posts for the body */
+function posted(form: HTMLFormElement): FormDataEntryValue | null {
+	return new FormData(form).get("content");
+}
+
+describe("CmsBodyEditor", () => {
+	test("draws the server's document and posts it back unchanged", () => {
+		let { form, editable } = mount(BODY);
+
+		expect(editable.querySelector("h2")?.textContent).toBe("A section");
+		expect(editable.querySelectorAll("li")).toHaveLength(2);
+		expect(posted(form)).toBe(BODY);
+	});
+
+	test("posts a word bolded from the toolbar as Markdown", async () => {
+		let { form, editable } = mount(BODY);
+		let text = editable.querySelector("p")?.firstChild;
+		if (!text) throw new Error("The paragraph has no text");
+		editable.focus();
+		let range = document.createRange();
+		range.setStart(text, 0);
+		range.setEnd(text, 5);
+		getSelection()?.removeAllRanges();
+		getSelection()?.addRange(range);
+		document.dispatchEvent(new Event("selectionchange"));
+		await new Promise((resolve) => setTimeout(resolve, 0));
+
+		let bold = mounted?.$('button[aria-label="Bold"]');
+		if (!(bold instanceof HTMLButtonElement)) throw new Error("The toolbar has no Bold button");
+		bold.click();
+
+		expect(posted(form)).toBe(BODY.replace("Hello", "**Hello**"));
+	});
+});

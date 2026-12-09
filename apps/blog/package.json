@@ -79,6 +79,7 @@
 		"@sdxc/websub": "workspace:*",
 		"@sdxc/well-known": "workspace:*",
 		"@sdxc/workers-cache": "workspace:*",
+		"@sdxc/wysiwyg": "workspace:*",
 		"remix": "3.4.0"
 	},
 	"devDependencies": {

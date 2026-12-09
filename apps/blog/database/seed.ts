@@ -149,7 +149,7 @@ function publishedAt(now: number, daysAgo: number): string {
 }
 
 /** A paragraph of Markdown, so an editor opens on a body with some length. */
-function body(title: string): string {
+export function seedBody(title: string): string {
 	return `${title} starts here.\n\nThis is seeded content for local development. It has a heading, a list and a code block so the editor and the preview have something to render.\n\n## A section\n\n- One point\n- Another point\n\n\`\`\`ts\nlet answer = 42;\n\`\`\`\n`;
 }
 
@@ -178,7 +178,7 @@ export async function seedDevContent(
 					slug: article.slug,
 					title: article.title,
 					locale: "en",
-					content: body(article.title),
+					content: seedBody(article.title),
 					excerpt: `A short summary of ${article.title.toLowerCase()}.`,
 				},
 			}),
@@ -195,7 +195,7 @@ export async function seedDevContent(
 					slug: tutorial.slug,
 					title: tutorial.title,
 					excerpt: `Learn to ${tutorial.title.toLowerCase()}.`,
-					content: body(tutorial.title),
+					content: seedBody(tutorial.title),
 					tags: tutorial.tags,
 				},
 			}),
@@ -218,7 +218,7 @@ export async function seedDevContent(
 			await models.tils.create({
 				author_id: authorId,
 				published_at: publishedAt(now, til.daysAgo),
-				meta: { slug: til.slug, title: til.title, content: body(til.title), tags: "web" },
+				meta: { slug: til.slug, title: til.title, content: seedBody(til.title), tags: "web" },
 			}),
 		);
 	}

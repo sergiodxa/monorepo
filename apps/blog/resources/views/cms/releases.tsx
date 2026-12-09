@@ -312,7 +312,7 @@ export function CMSReleasesEditView() {
 							name: "content",
 							label: "Content",
 							value: values.content,
-							placeholder: "The week's releases in Markdown…",
+							placeholder: "The week's releases…",
 						}}
 						saveLabel="Save release"
 					/>

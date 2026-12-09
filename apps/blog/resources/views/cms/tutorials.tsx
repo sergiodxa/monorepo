@@ -415,7 +415,7 @@ export function CMSTutorialsActionView() {
 							name: "content",
 							label: "Content",
 							value: values.content,
-							placeholder: "Write the steps in Markdown…",
+							placeholder: "Write the steps, or type / for blocks…",
 						}}
 						saveLabel={saveLabel}
 					/>

@@ -19,6 +19,8 @@ import { Description, FieldError, Input, Label, TextArea } from "@sdxc/ui";
 import { SaveBar } from "@sdxc/ui/app/save-bar";
 import { StatusDot } from "@sdxc/ui/status-dot";
 
+import { editorDocument } from "~/app/services/editor-document";
+import { CmsBodyEditor } from "~/resources/components/cms-body-editor";
 import { EmojiBodyField } from "~/resources/components/emoji-body-field";
 
 /** Props accepted by {@link WritingColumn}. */
@@ -39,12 +41,14 @@ interface WritingColumnProps {
 }
 
 /**
- * The writing surface: a large title, a quiet summary and a Markdown body that grows with what
- * is written. The title input keeps the id `title`, which the teaser counter reads.
+ * The writing surface: a large title, a quiet summary and the body edited as it will read,
+ * opened on the document the server parses from the stored Markdown. A body the parser stops
+ * on opens as Markdown text instead. The title input keeps the id `title` the teaser reads.
  */
 export function WritingColumn(handle: Handle<WritingColumnProps>) {
 	return () => {
 		let { form, action, editing, title, summary, body, saveLabel, hidden } = handle.props;
+		let document = editorDocument(body.value);
 		let bare = raw({
 			border: "none",
 			background: "transparent",
@@ -104,12 +108,21 @@ export function WritingColumn(handle: Handle<WritingColumnProps>) {
 						}),
 					]}
 				/>
-				<EmojiBodyField
-					name={body.name}
-					label={body.label}
-					placeholder={body.placeholder}
-					value={body.value}
-				/>
+				{document ? (
+					<CmsBodyEditor
+						name={body.name}
+						label={body.label}
+						placeholder={body.placeholder}
+						document={document}
+					/>
+				) : (
+					<EmojiBodyField
+						name={body.name}
+						label={body.label}
+						placeholder={body.placeholder}
+						value={body.value}
+					/>
+				)}
 				<SaveBar labels={{ message: "Unsaved changes" }}>
 					<SaveBar.Discard>Discard</SaveBar.Discard>
 					<SaveBar.Save>
