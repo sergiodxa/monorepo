@@ -41,6 +41,7 @@ import {
 	rangeToSelection,
 	rectAt,
 	readSelection,
+	selectionAtPoint,
 	selectionRect,
 	textblockElement,
 	textOf,
@@ -234,6 +235,9 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 		root.addEventListener("pointerdown", (event) => this.#pointerDown(event), { signal });
 		root.addEventListener("copy", (event) => this.#copy(event, false), { signal });
 		root.addEventListener("cut", (event) => this.#copy(event, true), { signal });
+		root.addEventListener("paste", (event) => this.#pasteFiles(event), { signal });
+		root.addEventListener("dragover", (event) => this.#dragOverFiles(event), { signal });
+		root.addEventListener("drop", (event) => this.#dropFiles(event), { signal });
 		root.ownerDocument.addEventListener("pointerup", () => (this.#pointing = false), { signal });
 		root.addEventListener("focus", () => this.#focus(), { signal });
 	}
@@ -395,11 +399,81 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 		return findBlock(this.#state.document, id);
 	}
 
+	/**
+	 * Applies an edit that stays out of undo, as a finished upload swapping its URL in:
+	 * `change` reports it as this editor's own, so collaborators and the posted value see it,
+	 * and every undo step is rebased over it, so undo still takes back only the user's edits.
+	 *
+	 * @example editor.amend((state) => mapImages(state, (image) => ({ ...image, src: url })))
+	 */
+	amend(command: (state: EditorState) => EditorState): void {
+		let next = command(this.state);
+		if (next.document !== this.#state.document) this.#settleQuietly(next);
+	}
+
+	/**
+	 * Hands files to the extensions' `files` at the selection, as an "Insert image" button
+	 * does with a file input's files, and keeps the element focused on the result.
+	 *
+	 * @returns Whether an extension took them
+	 * @example input.addEventListener("change", () => editor.insertFiles([...(input.files ?? [])]));
+	 */
+	insertFiles(files: File[]): boolean {
+		let taken = this.#takeFiles(this.state, files);
+		if (taken && this.#root) {
+			this.#root.focus({ preventScroll: true });
+			this.#placeSelection();
+		}
+		return taken;
+	}
+
 	/** Shows an edit that stays out of undo, folding it into the history like a remote one. */
 	#settleQuietly(next: EditorState): void {
 		let patch = diff(this.#state.document, next.document);
 		this.#history = rebase(this.#history, patch);
 		this.#show(next);
+	}
+
+	/** Runs the extensions' `files` in order with `state`, committing what the first one returns. */
+	#takeFiles(state: EditorState, files: File[]): boolean {
+		if (files.length === 0) return false;
+		let context = { state, editor: this };
+		for (let extension of this.#extensions) {
+			let next = extension.files?.(files, context);
+			if (!next) continue;
+			this.#blocks = undefined;
+			this.#commit(next, "insertFiles");
+			return true;
+		}
+		return false;
+	}
+
+	/** Gives pasted files to the extensions, ahead of the text and HTML the clipboard also holds. */
+	#pasteFiles(event: ClipboardEvent): void {
+		let files = [...(event.clipboardData?.files ?? [])];
+		if (this.#blocks || files.length === 0) return;
+		if (this.#takeFiles(this.state, files)) event.preventDefault();
+	}
+
+	/** Lets files dragged from outside drop here while an extension takes files. */
+	#dragOverFiles(event: DragEvent): void {
+		if (!event.dataTransfer?.types.includes("Files")) return;
+		if (!this.#extensions.some((extension) => "files" in extension)) return;
+		event.preventDefault();
+		event.dataTransfer.dropEffect = "copy";
+	}
+
+	/** Gives dropped files to the extensions, with the selection at the drop point. */
+	#dropFiles(event: DragEvent): void {
+		let files = [...(event.dataTransfer?.files ?? [])];
+		let root = this.#root;
+		if (files.length === 0 || !root) return;
+		let selection = selectionAtPoint(root, event.clientX, event.clientY);
+		let state = selection ? { ...this.#state, selection, marks: null } : this.state;
+		if (!this.#takeFiles(state, files)) return;
+		event.preventDefault();
+		root.focus({ preventScroll: true });
+		this.#placeSelection();
 	}
 
 	/** Steps back to the state before the last edit. */

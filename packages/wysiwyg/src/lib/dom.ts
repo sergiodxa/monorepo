@@ -634,6 +634,13 @@ export function rangeToSelection(root: HTMLElement, range: StaticRange): Selecti
 	return anchor && focus ? { anchor, focus } : undefined;
 }
 
+/** @returns A caret at the viewport point (`x`, `y`), as a drop there lands, when it falls in a textblock */
+export function selectionAtPoint(root: HTMLElement, x: number, y: number): Selection | undefined {
+	let position = root.ownerDocument.caretPositionFromPoint(x, y);
+	let point = position && pointFromDOM(root, position.offsetNode, position.offset);
+	return point ? { anchor: point, focus: point } : undefined;
+}
+
 /** @returns The index of the top-level block holding `target`, when it is inside `root` */
 export function topLevelIndex(root: HTMLElement, target: EventTarget | null): number | undefined {
 	let node = target instanceof Node ? target : null;

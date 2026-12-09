@@ -16,7 +16,7 @@ export type {
 	NodeViewFactory,
 	ViewLookup,
 } from "./lib/dom.js";
-export type { Extension, KeyCommand, PasteContext } from "./lib/extension.js";
+export type { Extension, FilesContext, KeyCommand, PasteContext } from "./lib/extension.js";
 export type { History, Step } from "./lib/history.js";
 export type { Input } from "./lib/input.js";
 export type { PastedNode } from "./lib/paste.js";
@@ -85,6 +85,8 @@ export {
 	markRule,
 } from "./lib/rules.js";
 export { runsOf, withRuns } from "./lib/runs.js";
+export type { ImageSource, UploadOptions } from "./lib/uploads.js";
+export { insertImages, mapImages, uploads } from "./lib/uploads.js";
 export { CrossReferences, crossReferences, referenceSuggestions } from "./lib/references.js";
 export {
 	defaultSlashCommands,

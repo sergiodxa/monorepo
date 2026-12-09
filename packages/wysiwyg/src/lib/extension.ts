@@ -35,6 +35,14 @@ export interface PasteContext {
 	html: string;
 }
 
+/** Where pasted, dropped or inserted files land, for an extension that takes them. */
+export interface FilesContext {
+	/** The state the files land in, its selection where they go: the caret, or the drop point. */
+	state: EditorState;
+	/** The editor they land in, which an upload finishing later changes through `amend`. */
+	editor: Editor;
+}
+
 /** One way of changing how the editor responds; every field is optional. */
 export interface Extension {
 	/**
@@ -46,6 +54,12 @@ export interface Extension {
 	rules?: InputRule[];
 	/** Takes a whole paste and returns the state it leaves, or `undefined` to let the next step decide. */
 	paste?(context: PasteContext): EditorState | undefined;
+	/**
+	 * Takes files pasted, dropped or passed to `editor.insertFiles` and returns the state they
+	 * leave, such as one showing a placeholder while they upload; `undefined` lets the next
+	 * extension decide, and a paste or drop no extension takes carries on as before.
+	 */
+	files?(files: File[], context: FilesContext): EditorState | undefined;
 	/** Rewrites parsed clipboard HTML before it maps to Markdown, such as dropping a word processor's wrappers. */
 	pastedHTML?(node: PastedNode): PastedNode;
 	/**

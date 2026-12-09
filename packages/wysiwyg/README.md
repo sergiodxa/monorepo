@@ -158,6 +158,14 @@ Step back and forward through this editor's own edits; patches applied with `app
 
 Applies a patch made elsewhere, such as another person's edit. The selection keeps its place in the text, undo skips it, filters do not run, and `change` carries the `origin`. Throws a `RangeError` when the patch names a place the document does not have.
 
+#### `editor.amend(command: (state: EditorState) => EditorState): void`
+
+Applies an edit that stays out of undo, such as a finished upload swapping its URL in. `change` reports it as this editor's own, so collaborators and the posted value see it, and undo steps are rebased over it.
+
+#### `editor.insertFiles(files: File[]): boolean`
+
+Hands files to the extensions' `files` at the selection, as an "Insert image" button does with a file input's files. Returns whether an extension took them.
+
 #### `editor.attach(element: HTMLElement, options?: Editor.AttachOptions): void`
 
 Makes `element` editable and draws the document into it, owning everything inside. `options.signal` detaches it when it aborts, and `options.views` draws nodes no extension draws. `editor.detach()` releases it, and `editor.root` is the attached element.
@@ -218,6 +226,22 @@ Each takes a state and returns the next one, so it runs through `editor.run` or 
 - `fromText(text): Markdown.Block[]` reads plain text as paragraphs, line breaks kept and web addresses linked.
 - `insertBlocks(state, blocks)` inserts blocks at the selection, joining a pasted paragraph to the text around the caret.
 
+#### Images and uploads
+
+- `insertImages(state, images: ImageSource[])` inserts `{ src, alt? }` images at the selection; `mapImages(state, change)` rewrites or, returning `null`, removes images at any depth.
+- `uploads({ upload, accept?, failed? }): Extension` shows each pasted, dropped or inserted image at once from a `blob:` URL, then swaps in the `{ src, alt? }` that `upload(file)` resolves to through `editor.amend`. A rejected upload removes the placeholder and calls `failed(file, error)`. `accept(file)` defaults to `image/*` files.
+
+```ts
+let editor = new Editor(document, {
+	extensions: [
+		...defaultExtensions(),
+		uploads({ upload: async (file) => ({ src: await send(file) }) }),
+	],
+});
+```
+
+A form posted while an upload runs carries its `blob:` URL, so the server accepts only the image URLs it serves.
+
 #### History and patches
 
 - `createHistory()`, `record(history, before, after, kind, time)`, `undo(history, current)`, `redo(history, current)` and `rebase(history, patch)` keep the patches between states, so undo holds what changed rather than whole documents. `undo` and `redo` return `{ history, state }`, or `undefined` with nothing to step to.
@@ -236,6 +260,7 @@ An `Extension` changes how the editor responds; every field is optional, and a l
 - `filter(next, previous)`: Rewrites an edit made in this editor, or refuses it by returning `null`.
 - `markdown`: The parse options the extension needs: the `tags` it edits, an `html` allowlist, `crossReferences` syntaxes. Parse and render with `markdownOptions(extensions, options?)`, which adds them to your own `Markdown.Options`.
 - `update(editor)`: Runs after every change of state, for an extension that follows the selection.
+- `files(files, { state, editor })`: Takes pasted, dropped or `insertFiles` files and returns the state they leave; a paste or drop no extension takes carries on as before.
 
 `defaultExtensions()` holds `defaultKeys()` (undo, redo and the mark shortcuts), `blockKeys()` (block selection), `markdownRules()` (Markdown typed as you write) and `linkOnPaste()` (a URL pasted over text links it). `keyName(event)` and `normalizeKey(name)` read keys in the form `keys` uses, and `applyInputRules(state, rules)` runs rules outside an editor.
 
@@ -331,7 +356,7 @@ The CSS anchor names `WysiwygEditor` keeps over the `caret`, the `selection` and
 - `BlockType` and `ListKind` are what `setBlockType` and `toggleList` take.
 - `Patch` is a list of JSON Patch `Operation`s; `History` and `Step` are what the history functions keep.
 - `Commit`, `Push`, `PushOutcome`, `Authority` and `Peer` are the messages and stored state of a shared document.
-- `Extension`, `KeyCommand`, `PasteContext`, `PastedNode`, `InputRule`, `InputRuleMatch`, `Decoration`, `NodeView`, `NodeViewContext`, `NodeViewFactory`, `ViewLookup` and `IslandRenderer` are what extensions and views are written against.
+- `Extension`, `KeyCommand`, `PasteContext`, `FilesContext`, `ImageSource`, `UploadOptions`, `PastedNode`, `InputRule`, `InputRuleMatch`, `Decoration`, `NodeView`, `NodeViewContext`, `NodeViewFactory`, `ViewLookup` and `IslandRenderer` are what extensions and views are written against.
 - `SlashCommand` is `{ label, keywords?, run(state) }`; `Mention` is `{ label, href }`; `SuggestRange` is the `from` and `to` of a trigger and its query.
 - `BlockRange` is `{ from, to }`, both top-level indices included; `BlockSelection` adds the `anchor` and `focus` blocks.
 
