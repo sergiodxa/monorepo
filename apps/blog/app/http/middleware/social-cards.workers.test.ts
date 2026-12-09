@@ -142,7 +142,8 @@ describe("GET <page>.png", () => {
 		expect(response.status).toBe(200);
 		expect(response.headers.get("content-type")).toBe("image/png");
 		expect(response.headers.get("cache-tag")).toBe("page:apps");
-		expect(response.headers.get("cache-control")).toContain("s-maxage=86400");
+		expect(response.headers.get("cache-control")).toContain("s-maxage=31536000");
+
 		let about = await advertisedCard("/about");
 		expect(about).toMatch(/^\/about\.png\?v=/);
 		expect(about).not.toBe(card);

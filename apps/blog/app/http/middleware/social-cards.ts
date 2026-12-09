@@ -43,7 +43,7 @@ const LISTING_CACHE_CONTROL = "public, max-age=3600, s-maxage=3600";
  * A standalone page's card for a day. Only a deploy changes the copy those cards draw, and
  * each deploy starts on an empty edge cache.
  */
-const PAGE_CACHE_CONTROL = "public, max-age=3600, s-maxage=86400";
+const PAGE_CACHE_CONTROL = "public, max-age=3600, s-maxage=31536000";
 
 /**
  * Answers a `GET` for `<page>.png` with that page's card: the stored one, or one rendered,

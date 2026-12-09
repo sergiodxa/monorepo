@@ -41,6 +41,7 @@ describe("the post cache declaration", () => {
 	test("keeps browsers revalidating, so a purge is never raced by a stale copy", () => {
 		expect(PUBLIC_PAGE).toContain("max-age=0");
 		expect(PUBLIC_PAGE).toContain("must-revalidate");
+		expect(PUBLIC_PAGE).toContain("s-maxage=31536000");
 	});
 
 	test("is refused for an identified visitor, tag included", async () => {
