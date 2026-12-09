@@ -55,11 +55,6 @@ export interface Extension {
 	pastedText?(text: string, options: Markdown.Options): Markdown.Block[] | undefined;
 	/** Writes copied blocks as the clipboard's plain text, in place of the text a reader sees. */
 	copiedText?(blocks: Markdown.Block[]): string | undefined;
-	/**
-	 * Writes the document as a form field posts it, in place of the tree as JSON; `undefined`
-	 * when the document holds something it cannot write, which leaves the field as it was.
-	 */
-	serialize?(document: Markdown.Document): string | undefined;
 	/** Rewrites the blocks a paste produced before they are inserted. */
 	pasted?(blocks: Markdown.Block[], context: PasteContext): Markdown.Block[];
 	/** Runs after every change of state, for an extension that follows the selection. */

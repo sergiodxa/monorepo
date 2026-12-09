@@ -73,7 +73,7 @@ export interface WysiwygEditorProps extends Omit<Props<"div">, "children" | "con
 	components?: Record<string, MarkdownComponent>;
 	/**
 	 * Submits the document under this name when the editor sits in a form, as the tree's JSON
-	 * or as the editor's extensions write it, such as Markdown with `markdownClipboard()`.
+	 * without positions; the server checks it and converts it to whatever it stores.
 	 */
 	name?: string;
 }
@@ -217,7 +217,7 @@ export function WysiwygEditor(handle: Handle<WysiwygEditorProps>) {
 	function writeHidden(document: Markdown.Document): void {
 		if (!hidden) return;
 		let written = handle.props.editor.serialize(document);
-		if (written === undefined || written === hidden.value) return;
+		if (written === hidden.value) return;
 		hidden.value = written;
 		hidden.dispatchEvent(new Event("input", { bubbles: true }));
 	}

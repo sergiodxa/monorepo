@@ -19,9 +19,13 @@ store Markdown parse it on the server anyway to render it, so the browser copy w
 
 ## Decision
 
-### The core speaks the tree
+### The editor speaks document trees
 
-- `WysiwygEditor`'s `name` field holds the document as JSON with positions left out.
+The editor takes a `Markdown.Document` and gives one back; nothing in its API takes or returns
+Markdown text. Turning stored Markdown into a tree, and a posted tree back into Markdown, is the
+server's job.
+
+- `WysiwygEditor`'s `name` field always holds the document as JSON with positions left out.
   `editor.serialize()` writes that value, so a binding for another framework posts the same thing.
 - Copying selected blocks (and dragging them with the block handle) writes three clipboard types:
   the blocks as JSON under `BLOCKS_MIME_TYPE` (`application/x-wysiwyg-blocks+json`), which an
@@ -32,13 +36,13 @@ store Markdown parse it on the server anyway to render it, so the browser copy w
   extension still turns a pasted video link into a player.
 - A paste into a code block, and `insertBlocks` into one, inserts plain text.
 
-### Markdown at the edges is an extension
+### Markdown on the clipboard is an extension
 
-Three optional `Extension` fields carry the Markdown behavior: `pastedText(text, options)`,
-`copiedText(blocks)` and `serialize(document)`. The latest extension that defines one wins.
-`markdownClipboard()`, exported from its own subpath `@sdxc/wysiwyg/markdown-clipboard`, fills all
-three with `Markdown.parse` and `Markdown.stringify`. It is the only import in the package that
-loads them, so a page opts into their size by importing it.
+Two optional `Extension` fields carry the clipboard's Markdown: `pastedText(text, options)` and
+`copiedText(blocks)`. The latest extension that defines one wins. `markdownClipboard()`, exported
+from its own subpath `@sdxc/wysiwyg/markdown-clipboard`, fills both with `Markdown.parse` and
+`Markdown.stringify`. It is the only import in the package that loads them, so a page opts into
+their size by importing it. It changes the clipboard only; the form field still posts the tree.
 
 ### The server validates the tree
 
@@ -50,7 +54,8 @@ syntax's fields), and fills a missing `position` or `attributes`, so its output 
 optional peer of `@sdxc/markdown`, needed by this entry and by `plugin/frames`.
 
 A form-backed editor becomes: parse on the server, pass the tree to the island, post JSON, parse it
-with `documentSchema`, stringify on the server, store Markdown.
+with `documentSchema`, stringify on the server, store Markdown. A page that seeds the field with
+stored Markdown parses it on the server and passes the tree in.
 
 ## Consequences
 
@@ -62,9 +67,9 @@ with `documentSchema`, stringify on the server, store Markdown.
   draws islands in `WysiwygEditor`, `referenceMatcher` from the cross-references plugin finds
   references as they are typed, and `@sdxc/wysiwyg/blocks` re-exports the embeds providers. None
   of them pulls in the parser or the stringifier.
-- A server receiving the field must change: either validate JSON with `documentSchema` and
-  stringify, or add `markdownClipboard()` to keep receiving Markdown. The demos on sdxc.dev add the
-  extension; the blog CMS posts JSON.
+- Every server receiving the field must change: validate the JSON with `documentSchema` and
+  stringify it. The demos on sdxc.dev and the blog CMS do this, and the demos also add
+  `markdownClipboard()` so their writers paste and copy Markdown.
 - Plain text pasted from another app no longer turns `# Title` into a heading without the
   extension. Rich content pasted from another page still arrives through its HTML.
 - `blocksMarkdown` is gone; `blocksText(blocks)` writes the text a reader sees, and `fromText(text)`
@@ -77,5 +82,8 @@ with `documentSchema`, stringify on the server, store Markdown.
   ship whichever half its clipboard used.
 - **Load the stringifier only behind `name`.** Keeps the parser in every bundle for paste, and
   still posts a format the server has to parse again to validate.
+- **An extension that switches the field back to posting Markdown.** Puts the stringifier back in
+  the browser and gives the field two formats a server must tell apart; one format keeps every
+  server's validation the same.
 - **A `defaultExtensions({ clipboard: false })` switch.** Inverts the default so every page pays
   for Markdown unless it opts out; an opt-in subpath makes the smaller bundle the default.

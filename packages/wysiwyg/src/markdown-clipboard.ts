@@ -1,7 +1,7 @@
 /**
- * The editor speaking Markdown at its edges: pasted plain text read as Markdown, copied blocks
- * written as Markdown, and a form field posting Markdown. It is the one part of the editor
- * that loads the Markdown parser and stringifier, so a page opts into their size here.
+ * Markdown on the clipboard: pasted plain text read as Markdown and copied blocks written as
+ * Markdown. It is the one part of the editor that loads the Markdown parser and stringifier,
+ * so a page opts into their size here; the document itself stays a tree.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -14,9 +14,8 @@ import type { Extension } from "./lib/extension.js";
 import { NO_POSITION, stripPositions } from "./lib/tree.js";
 
 /**
- * Markdown on the clipboard and in the form: plain text pastes as the Markdown it spells, with
- * the tags and syntaxes the other extensions register; copying writes Markdown as the plain
- * text; and `WysiwygEditor`'s `name` field posts Markdown instead of the tree as JSON.
+ * Markdown on the clipboard: plain text pastes as the Markdown it spells, with the tags and
+ * syntaxes the other extensions register, and copying writes Markdown as the plain text.
  *
  * @example new Editor(document, { extensions: [...defaultExtensions(), markdownClipboard()] })
  */
@@ -29,10 +28,6 @@ export function markdownClipboard(): Extension {
 		},
 		copiedText(children) {
 			let written = Markdown.stringify({ type: "document", children, position: NO_POSITION });
-			return written.status === "success" ? written.data : undefined;
-		},
-		serialize(document) {
-			let written = Markdown.stringify(document);
 			return written.status === "success" ? written.data : undefined;
 		},
 	};

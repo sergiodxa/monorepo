@@ -68,7 +68,7 @@ let document = s.parse(documentSchema, JSON.parse(String(form.get("body"))));
 let written = Markdown.stringify(document);
 ```
 
-To post Markdown instead, add `markdownClipboard()` from `@sdxc/wysiwyg/markdown-clipboard`: the field then holds Markdown, copying writes Markdown and pasted plain text reads as Markdown, at the cost of the parser and stringifier in the bundle (about 25 KB gzipped).
+The editor speaks document trees only: a tree goes in and a tree comes out, and your server converts to and from Markdown. For writers who paste and copy Markdown, add `markdownClipboard()` from `@sdxc/wysiwyg/markdown-clipboard`: pasted plain text reads as Markdown and copying writes Markdown as the plain text, at the cost of the parser and stringifier in the bundle (about 25 KB gzipped). The field still posts the tree.
 
 A form reset puts back the document the editor mounted with. Writers type Markdown as they would in the textarea: `# ` makes a heading, `- ` a list, `**bold**` bolds once the closing delimiter is typed, and Cmd/Ctrl+B, I, E and Z do what they do in any editor.
 
@@ -134,9 +134,9 @@ One editor: the document, the selection and the undo history, drawn into at most
 - `options.extensions`: How the editor responds to keys, typing and paste. Replaces the defaults, so spread `defaultExtensions()` to keep them.
 - `options.markdown`: The `Markdown.Options` an extension reads pasted text with, matching what the app parses with.
 
-#### `editor.serialize(document?): string | undefined`
+#### `editor.serialize(document?): string`
 
-The document as a form posts it: the tree as JSON without positions, or what the latest extension with `serialize` writes.
+The document as a form posts it: the tree as JSON without positions.
 
 #### `editor.writeClipboard(data: DataTransfer, range: BlockRange)`
 
@@ -230,7 +230,7 @@ An `Extension` changes how the editor responds; every field is optional, and a l
 - `keys`: Commands by combination, such as `Mod-b` or `Mod-Shift-z`, where `Mod` is Cmd or Ctrl. `null` removes every earlier command for that key, and a command returning `false` lets the key through.
 - `rules`: `InputRule`s run after each typed character. `blockRule(pattern, transform)` handles a prefix typed at the start of a paragraph, and `markRule(pattern, type)` text between delimiters, its pattern capturing the opening delimiter, the text and the closing one.
 - `paste(context)`, `pastedHTML(node)`, `pastedText(text, options)` and `pasted(blocks, context)` take part in a paste: the whole paste, the parsed HTML, the plain text, then the blocks it produced.
-- `copiedText(blocks)` and `serialize(document)`: The plain text copied blocks carry, and the value the form field posts.
+- `copiedText(blocks)`: The plain text copied blocks carry.
 - `views`: `NodeViewFactory`s by tag name or node type. A `NodeView` with a `content` element keeps the node's blocks editable inside it.
 - `decorations(state, editor)`: `Decoration`s drawn over the document and never saved, either a text range with a named highlight or a block with attributes.
 - `filter(next, previous)`: Rewrites an edit made in this editor, or refuses it by returning `null`.
@@ -292,7 +292,7 @@ The slash commands that insert each block, to spread into `slashCommands`.
 
 #### `markdownClipboard(): Extension`
 
-Markdown at the editor's edges: pasted plain text reads as Markdown with the extensions' parse options, copied blocks carry Markdown as their plain text, and `serialize` writes Markdown, so `WysiwygEditor`'s `name` field posts Markdown. It is the one import that loads the Markdown parser and stringifier.
+Markdown on the clipboard: pasted plain text reads as Markdown with the extensions' parse options, and copied blocks carry Markdown as their plain text. The document and the form field stay a tree. It is the one import that loads the Markdown parser and stringifier.
 
 ### `@sdxc/wysiwyg/ui`
 
@@ -674,7 +674,7 @@ function mountEditor(
 	editor.addEventListener(
 		"change",
 		(event) => {
-			field.value = editor.serialize(event.document) ?? field.value;
+			field.value = editor.serialize(event.document);
 		},
 		{ signal },
 	);

@@ -129,7 +129,7 @@ describe("blocksJSON", () => {
 describe("Editor.serialize", () => {
 	test("writes the tree as JSON without positions", () => {
 		let editor = new Editor(stateOf("|**one**").document);
-		let json = editor.serialize() ?? "";
+		let json = editor.serialize();
 		expect(json).not.toContain("position");
 		expect(JSON.parse(json)).toMatchObject({
 			type: "document",
@@ -137,9 +137,9 @@ describe("Editor.serialize", () => {
 		});
 	});
 
-	test("writes Markdown with markdownClipboard()", () => {
+	test("writes the tree as JSON with markdownClipboard() too", () => {
 		let editor = new Editor(stateOf("|**one**").document, { extensions: [markdownClipboard()] });
-		expect(editor.serialize()).toBe("**one**\n");
+		expect(JSON.parse(editor.serialize())).toMatchObject({ type: "document" });
 	});
 });
 

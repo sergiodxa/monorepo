@@ -318,14 +318,10 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 	}
 
 	/**
-	 * The document as a form posts it: the tree as JSON with positions left out, or what the
-	 * latest extension with `serialize` writes, such as Markdown; `undefined` when it cannot.
+	 * The document as a form posts it: the tree as JSON with positions left out, which a server
+	 * checks with `@sdxc/markdown/schema` and turns into Markdown when it stores Markdown.
 	 */
-	serialize(document: Markdown.Document = this.#state.document): string | undefined {
-		let writer = [...this.#extensions]
-			.reverse()
-			.find((extension) => extension.serialize !== undefined);
-		if (writer?.serialize) return writer.serialize(document);
+	serialize(document: Markdown.Document = this.#state.document): string {
 		return JSON.stringify(document, (key, value: unknown) =>
 			key === "position" ? undefined : value,
 		);

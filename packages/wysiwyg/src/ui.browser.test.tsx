@@ -112,13 +112,9 @@ function mount(
 	};
 }
 
-/**
- * The document the form posts as Markdown, so a test states it as text: a JSON tree is written
- * as Markdown, and a field `markdownClipboard()` fills already holds it.
- */
+/** The JSON tree the form posts, written as Markdown so a test states it as text. */
 function fieldMarkdown(form: HTMLFormElement): string {
 	let value = (form.elements.namedItem("body") as HTMLInputElement).value;
-	if (!value.startsWith("{")) return value;
 	let written = Markdown.stringify(JSON.parse(value) as Markdown.Document);
 	if (written.status !== "success") throw written.error;
 	return written.data;
@@ -439,13 +435,15 @@ describe("forms", () => {
 			if (event.target instanceof HTMLInputElement) fired.push(event.target.value);
 		});
 		await type("!");
-		expect(fired).toEqual(["Hello!\n"]);
+		expect(fired.map((value) => JSON.parse(value) as unknown)).toMatchObject([
+			{ type: "document", children: [{ type: "paragraph", children: [{ value: "Hello!" }] }] },
+		]);
 	});
 
-	test("posts Markdown with markdownClipboard()", async () => {
-		let { form } = mount("Hello", [...defaultExtensions(), markdownClipboard()]);
+	test("posts the tree as JSON with markdownClipboard() too", async () => {
+		let { markdown } = mount("Hello", [...defaultExtensions(), markdownClipboard()]);
 		await type("!");
-		expect((form.elements.namedItem("body") as HTMLInputElement).value).toBe("Hello!\n");
+		expect(markdown()).toBe("Hello!\n");
 	});
 
 	test("puts the starting document back when the form resets", async () => {
