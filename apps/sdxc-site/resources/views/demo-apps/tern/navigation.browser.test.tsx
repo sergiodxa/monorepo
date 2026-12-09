@@ -13,7 +13,7 @@ import { Toasts } from "@sdxc/ui/app/toasts";
 import { run } from "remix/component";
 import { renderToStream } from "remix/component/server";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 
 import { MAIN_FRAME } from "~/resources/views/demo-apps/main-frame";
 import tern from "~/resources/views/demo-apps/tern";
@@ -135,8 +135,8 @@ async function open(path: string): Promise<FrameRequest[]> {
 			let load = MODULES[moduleUrl];
 			if (moduleUrl.endsWith("/main-frame-sync.tsx")) {
 				load = () => import("~/resources/views/demo-apps/main-frame-sync");
-			} else if (moduleUrl.endsWith("/emoji-textarea.tsx")) {
-				load = () => import("~/resources/views/demo-apps/emoji-textarea");
+			} else if (moduleUrl.endsWith("/rich-text-field.tsx")) {
+				load = () => import("~/resources/views/demo-apps/rich-text-field");
 			}
 			if (load === undefined) throw new Error(`No island module for ${moduleUrl}`);
 			return Reflect.get(await load(), exportName);
@@ -167,11 +167,27 @@ function turns(): number {
 	return document.querySelectorAll('[data-message-id^="turn-"]').length;
 }
 
-/** Types a message into the composer and sends it, the way Enter does. */
-function send(text: string) {
-	let field = document.querySelector<HTMLTextAreaElement>('[data-slot="composer-input"]')!;
-	field.value = text;
-	field.form!.requestSubmit();
+/** The composer's rich-text field, once its editor has hydrated and takes text. */
+async function composer(): Promise<HTMLElement> {
+	let field = await vi.waitFor(() => {
+		let editable = document.querySelector<HTMLElement>('[id^="tern-composer-"]');
+		expect(editable?.contentEditable).toBe("true");
+		return editable!;
+	});
+	return field;
+}
+
+/** The Markdown the composer's form posts. */
+function posted(field: HTMLElement): string {
+	return (field.closest("form")!.elements.namedItem("prompt") as HTMLInputElement).value;
+}
+
+/** Types a message into the composer and sends it with Enter. */
+async function send(text: string) {
+	let field = await composer();
+	await userEvent.click(field);
+	await userEvent.keyboard(text);
+	await userEvent.keyboard("{Enter}");
 }
 
 /** Waits until `count` frame requests went out and the last one's content is in place. */
@@ -210,12 +226,14 @@ describe("Tern reloads only its main frame", () => {
 		let before = sidebar();
 		let saved = turns();
 
-		send("What should we pack for the trip?");
+		await send("What should we pack for the trip?");
 		await settled(requests, 1, "What should we pack for the trip?");
 		expect(requests[0]).toMatchObject({ target: MAIN_FRAME, method: "POST" });
 		await vi.waitFor(() => expect(turns()).toBe(saved + 2));
 
-		send("And what about the weather?");
+		await userEvent.keyboard("{Escape}");
+		await vi.waitFor(() => expect(document.querySelector("[data-stream-end]")).not.toBeNull());
+		await send("And what about the weather?");
 		await settled(requests, 2, "And what about the weather?");
 		await vi.waitFor(() => expect(turns()).toBe(saved + 4));
 		expect(document.querySelector("main")?.textContent).toContain(
@@ -380,15 +398,15 @@ describe("Tern works like a single-page app", () => {
 	test("sending adds no history entry, and the reply streams with Stop", async () => {
 		let requests = await open("c/lisbon-offsite");
 		let entries = navigation.entries().length;
-		let field = document.querySelector<HTMLTextAreaElement>('[data-slot="composer-input"]')!;
-		field.focus();
-
-		send("What should we pack for the trip?");
+		await send("What should we pack for the trip?");
 
 		await vi.waitFor(() =>
 			expect(document.querySelector('[data-slot="composer-stop"]')).not.toBeNull(),
 		);
-		expect(field.isConnected ? field.value : "").toBe("");
+		await vi.waitFor(async () => expect(posted(await composer())).toBe(""));
+		expect([...document.querySelectorAll('[aria-label="You said"]')].at(-1)?.textContent).toContain(
+			"What should we pack for the trip?",
+		);
 		await vi.waitFor(
 			() =>
 				expect(document.querySelector("[data-stream-end]")?.getAttribute("data-stream-end")).toBe(
@@ -399,7 +417,27 @@ describe("Tern works like a single-page app", () => {
 		expect(navigation.entries().length).toBe(entries);
 		expect(requests).toHaveLength(1);
 		expect(location.pathname).toBe(`${ROOT}/c/lisbon-offsite`);
-		expect(document.activeElement?.getAttribute("data-slot")).toBe("composer-input");
+		expect(document.activeElement?.id).toMatch(/^tern-composer-/);
+	});
+
+	test("Shift+Enter starts a new line, and Escape stops a streaming reply", async () => {
+		await open("c/lisbon-offsite");
+		let field = await composer();
+		await userEvent.click(field);
+		await userEvent.keyboard("Pack light{Shift>}{Enter}{/Shift}and early");
+		expect(posted(field)).toBe("Pack light\n\nand early\n");
+		await userEvent.keyboard("{Enter}");
+
+		await vi.waitFor(() =>
+			expect(document.querySelector('[data-slot="composer-stop"]')).not.toBeNull(),
+		);
+		(await composer()).focus();
+		await userEvent.keyboard("{Escape}");
+		await vi.waitFor(() =>
+			expect(document.querySelector("[data-stream-end]")?.getAttribute("data-stream-end")).toBe(
+				"stopped",
+			),
+		);
 	});
 
 	test("pinning shows its toast in place, with no navigation", async () => {

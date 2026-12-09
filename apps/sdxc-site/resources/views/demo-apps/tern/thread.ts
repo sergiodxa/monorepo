@@ -7,6 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { Markdown } from "@sdxc/markdown";
+import { toPlainText } from "@sdxc/markdown/plain";
+import { isFailure } from "@sdxc/result";
 import * as s from "remix/data-schema";
 
 import type { Conversation, ModelId, Turn } from "~/resources/views/demo-apps/tern/data";
@@ -240,14 +243,17 @@ export function isSaved(thread: Thread): boolean {
 }
 
 /**
- * The thread's title: the saved conversation's, or a new chat's first words.
+ * The thread's title: the saved conversation's, or a new chat's first words as prose, so the
+ * Markdown the composer posts never shows its `**` or link syntax in the header.
  *
  * @param thread The thread.
  * @returns The title the header and document show.
  */
 export function threadTitle(thread: Thread): string {
 	if (thread.base !== null) return thread.base.title;
-	return titleFrom(thread.asks[0]?.prompt ?? "");
+	let prompt = thread.asks[0]?.prompt ?? "";
+	let parsed = Markdown.parse(prompt);
+	return titleFrom(isFailure(parsed) ? prompt : toPlainText(parsed.data.document, { code: true }));
 }
 
 /**

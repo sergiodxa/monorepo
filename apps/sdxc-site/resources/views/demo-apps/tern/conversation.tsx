@@ -9,6 +9,8 @@
 
 import type { Handle, RemixNode } from "remix/component";
 
+import { emojis as UNICODE_EMOJIS } from "@sdxc/emoji/catalog";
+import { emojis } from "@sdxc/emoji/markdown";
 import {
 	CheckIcon,
 	ChevronDownIcon,
@@ -27,6 +29,9 @@ import {
 	ThumbsUpIcon,
 	TrashIcon,
 } from "@sdxc/icons";
+import { Markdown } from "@sdxc/markdown";
+import { toRemix } from "@sdxc/markdown/remix";
+import { isFailure } from "@sdxc/result";
 import { visuallyHidden } from "@sdxc/u/a11y";
 import { bg, fg } from "@sdxc/u/color";
 import { rounded } from "@sdxc/u/effects";
@@ -50,7 +55,6 @@ import { OptimisticToggle } from "@sdxc/ui/app/optimistic-toggle";
 import {
 	Attachment,
 	Bubble,
-	COMPOSER_INPUT_SLOT,
 	Composer,
 	ComposerSubmit,
 	Message,
@@ -64,8 +68,7 @@ import type { AssistantTurn, FileRef, UserTurn } from "~/resources/views/demo-ap
 import type { Thread } from "~/resources/views/demo-apps/tern/thread";
 
 import { absoluteUrl } from "~/config/constants";
-import { EmojiTextarea } from "~/resources/views/demo-apps/emoji-textarea";
-import { expandEmoji } from "~/resources/views/demo-apps/expand-emoji";
+import { RichTextField } from "~/resources/views/demo-apps/rich-text-field";
 import { TurnActivityView } from "~/resources/views/demo-apps/tern/activity";
 import { ReplyBlocks } from "~/resources/views/demo-apps/tern/blocks";
 import { MODELS, actionHref, findModel, href } from "~/resources/views/demo-apps/tern/data";
@@ -198,14 +201,13 @@ function EditDialog(handle: Handle<{ thread: Thread; index: number; turn: UserTu
 					</Dialog.Header>
 					<input type="hidden" name="intent" value={`edit-${index}`} />
 					<ThreadFields thread={thread} />
-					<EmojiTextarea
+					<RichTextField
 						id={`${id}-field`}
 						name="prompt"
-						variant="cairn"
 						aria-label="Message"
-						required
-						rows={4}
 						defaultValue={turn.text}
+						required
+						emoji="unicode"
 					/>
 					<Dialog.Footer>
 						<Button type="button" variant="ghost" color="neutral" commandfor={id} command="close">
@@ -215,6 +217,55 @@ function EditDialog(handle: Handle<{ thread: Thread; index: number; turn: UserTu
 					</Dialog.Footer>
 				</form>
 			</Dialog>
+		);
+	};
+}
+
+/**
+ * What Ines typed, read as the Markdown the composer posts: emphasis, code, links, lists and
+ * quotes, with `:name:` emoji drawn as their glyph. Text that fails to parse shows as written.
+ */
+function UserText(handle: Handle<{ text: string }>) {
+	return () => {
+		let { text } = handle.props;
+		let parsed = Markdown.parse(text);
+		let body: RemixNode = text;
+		if (!isFailure(parsed)) {
+			let expanded = Markdown.walk(parsed.data.document, emojis(UNICODE_EMOJIS));
+			if (!isFailure(expanded)) body = toRemix(expanded.data, { unstyled: true });
+		}
+		return (
+			<div
+				mix={[
+					raw({
+						minInlineSize: "0",
+						"& p": { whiteSpace: "pre-wrap" },
+						"& p, & ul, & ol, & blockquote, & pre": { marginBlock: "0 0.375rem" },
+						"& > :last-child": { marginBlockEnd: "0" },
+						"& ul, & ol": { paddingInlineStart: "1.25rem" },
+						"& ul": { listStyle: "disc" },
+						"& ol": { listStyle: "decimal" },
+						"& blockquote": {
+							marginInline: "0",
+							paddingInlineStart: "0.75rem",
+							borderInlineStart: "3px solid var(--ui-neutral-border-strong)",
+						},
+						"& code": {
+							fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+							fontSize: "0.875em",
+						},
+						"& :not(pre) > code": {
+							paddingInline: "0.25rem",
+							borderRadius: "0.25rem",
+							backgroundColor: "var(--ui-neutral-bg-tint-hover)",
+						},
+						"& pre": { maxInlineSize: "100%", overflowX: "auto" },
+						"& a": { color: "inherit", textDecoration: "underline" },
+					}),
+				]}
+			>
+				{body}
+			</div>
 		);
 	};
 }
@@ -246,11 +297,8 @@ function UserMessage(
 						</Attachment.Group>
 					) : null}
 					<Bubble align="end" variant="muted" mix={[raw({ maxInlineSize: "min(36rem, 85%)" })]}>
-						<Bubble.Content
-							id={textId}
-							mix={[raw({ whiteSpace: "pre-wrap", overflowWrap: "anywhere" })]}
-						>
-							{expandEmoji(turn.text)}
+						<Bubble.Content id={textId} mix={[raw({ overflowWrap: "anywhere" })]}>
+							<UserText text={turn.text} />
 						</Bubble.Content>
 					</Bubble>
 				</Message.Content>
@@ -535,14 +583,15 @@ export function ChatComposer(handle: Handle<ChatComposer.Props>) {
 				>
 					<input type="hidden" name="intent" value="send" />
 					<ThreadFields thread={thread} />
-					<EmojiTextarea
+					<RichTextField
 						id={`tern-composer-${threadKey(thread)}`}
 						name="prompt"
-						variant="plain"
 						aria-label={COMPOSER_LABELS.field}
 						placeholder={COMPOSER_LABELS.placeholder}
+						variant="composer"
+						send
 						required
-						data-slot={COMPOSER_INPUT_SLOT}
+						emoji="unicode"
 						data-shortcut="mod+/"
 						data-shortcut-label="Focus the message field"
 					/>
