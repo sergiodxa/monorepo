@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EditorState, MarkType } from "@sdxc/wysiwyg";
+import type { EditorState, MarkType, SlashCommand } from "@sdxc/wysiwyg";
 import type { Handle, RemixNode } from "remix/component";
 
 import {
@@ -37,16 +37,18 @@ import { Button, Popover, Separator, ToggleButton } from "@sdxc/ui";
 import { Toolbar } from "@sdxc/ui/app/toolbar";
 import {
 	blockTypeAt,
+	defaultExtensions,
 	Editor,
 	hasMark,
 	listKindAt,
 	setBlockType,
 	setLink,
+	slashCommands,
 	toggleBlockquote,
 	toggleList,
 	toggleMark,
 } from "@sdxc/wysiwyg";
-import { WysiwygEditor } from "@sdxc/wysiwyg/ui";
+import { WysiwygEditor, WysiwygSuggestions } from "@sdxc/wysiwyg/ui";
 import { clientEntry, on, ref } from "remix/component";
 
 /** Props must be a `type` rather than an `interface` to satisfy `SerializableProps`. */
@@ -121,7 +123,10 @@ function keepFocus() {
 export const BodyEditor = clientEntry(
 	import.meta.url,
 	function BodyEditor(handle: Handle<BodyEditorProps>) {
-		let editor = new Editor(documentOf(handle.props.markdown));
+		let slash = slashCommands();
+		let editor = new Editor(documentOf(handle.props.markdown), {
+			extensions: [...defaultExtensions(), slash],
+		});
 		let state = editor.state;
 		let linkField: HTMLInputElement | undefined;
 
@@ -376,6 +381,21 @@ export const BodyEditor = clientEntry(
 							}),
 						]}
 					/>
+					<WysiwygSuggestions
+						suggestions={slash}
+						editor={editor}
+						aria-label="Insert block"
+						mix={[
+							raw({
+								minWidth: "13rem",
+								backgroundImage: SURFACE,
+								boxShadow: "0 12px 32px -12px rgb(0 0 0 / 0.5)",
+								fontSize: "0.875rem",
+							}),
+						]}
+					>
+						{(command: SlashCommand) => command.label}
+					</WysiwygSuggestions>
 				</div>
 			);
 		};
