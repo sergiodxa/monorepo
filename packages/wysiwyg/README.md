@@ -226,6 +226,12 @@ Each takes a state and returns the next one, so it runs through `editor.run` or 
 - `fromText(text): Markdown.Block[]` reads plain text as paragraphs, line breaks kept and web addresses linked.
 - `insertBlocks(state, blocks)` inserts blocks at the selection, joining a pasted paragraph to the text around the caret.
 
+#### Code blocks
+
+- `selectedCodeLines(state)` returns the `CodeLines` (`{ path, block, from, to }`, lines counted from 1) a selection covers inside one code block.
+- `setLineMark(state, mark | null, marks)` marks those lines with the attribute `mark`, such as `highlight=[5]`, taking them out of every other attribute in `marks`, or clears them; `lineMarkAt(state, marks)` reads the mark they share. `markLines(block, from, to, mark, marks)`, `sharedMark(block, from, to, marks)`, `markOf(block, line, marks)` and `markedLines(block, name)` do the same on one block.
+- `followLineMarks(next, previous, marks)` moves the marks of the block at the caret along as lines are added or removed above them, for an extension's `filter`; `followLines(previous, next, marks)` does it for two versions of one block.
+
 #### Images and uploads
 
 - `insertImages(state, images: ImageSource[])` inserts `{ src, alt? }` images at the selection; `mapImages(state, change)` rewrites or, returning `null`, removes images at any depth.
@@ -255,8 +261,8 @@ An `Extension` changes how the editor responds; every field is optional, and a l
 - `rules`: `InputRule`s run after each typed character. `blockRule(pattern, transform)` handles a prefix typed at the start of a paragraph, and `markRule(pattern, type)` text between delimiters, its pattern capturing the opening delimiter, the text and the closing one.
 - `paste(context)`, `pastedHTML(node)`, `pastedText(text, options)` and `pasted(blocks, context)` take part in a paste: the whole paste, the parsed HTML, the plain text, then the blocks it produced.
 - `copiedText(blocks)`: The plain text copied blocks carry.
-- `views`: `NodeViewFactory`s by tag name or node type. A `NodeView` with a `content` element keeps the node's blocks editable inside it.
-- `decorations(state, editor)`: `Decoration`s drawn over the document and never saved, either a text range with a named highlight or a block with attributes.
+- `views`: `NodeViewFactory`s by tag name or node type. A `NodeView` with a `content` element keeps the node's blocks, or a code block's text, editable inside it.
+- `decorations(state, editor)`: `Decoration`s drawn over the document and never saved: a text range with a named highlight, a block with attributes, or one line of a code block (`{ block, line, attributes }`) with attributes. Each code line is drawn as a `[data-line]` element.
 - `filter(next, previous)`: Rewrites an edit made in this editor, or refuses it by returning `null`.
 - `markdown`: The parse options the extension needs: the `tags` it edits, an `html` allowlist, `crossReferences` syntaxes. Parse and render with `markdownOptions(extensions, options?)`, which adds them to your own `Markdown.Options`.
 - `update(editor)`: Runs after every change of state, for an extension that follows the selection.
@@ -308,6 +314,18 @@ Extensions for blocks beyond Markdown's own, each saved as Markdown that renders
 
 - `options.providers`: The providers a link is matched against; defaults to `[youtube(), vimeo()]`. `gist` and `x` are re-exported too.
 - `options.frame`: The player address for an embed tag, or `undefined` for a link card; defaults to `embedFrame`.
+
+#### `codeBlocks(options?: CodeBlocksOptions)`
+
+Draws code blocks as a `figure[data-view=code]` with a header to edit the fence: a file name field, a language picker and a button per line mark that marks or clears the selected lines. Every change is an undoable edit of the block's `language` and attributes, and marks follow their lines as lines are typed or deleted.
+
+- `options.languages`: `{ value, label }[]` the picker offers; a block in another language keeps it.
+- `options.title`: The attributes the file name field edits, the first one a block carries; defaults to `["title"]`.
+- `options.marks`: `{ name, label }[]`, each an attribute listing line numbers; defaults to `highlight`, `add` and `remove`.
+- `options.tokenizer`: Loads a `CodeTokenizer` once, on the first code block, and paints each run as the highlight `code-<type>`, which [`@sdxc/highlight`](https://www.npmjs.com/package/@sdxc/highlight)'s stylesheet colors.
+- `options.labels`: The header's strings.
+
+Style the parts by `data-slot` (`code-header`, `code-title`, `code-language`, `code-marks`, `code-mark`, `code-content`) and the lines by `[data-line][data-mark]`.
 
 #### `calloutCommands()`, `toggleCommands()`, `columnCommands()`, `embedCommands()`
 

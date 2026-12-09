@@ -10,16 +10,18 @@
 import type { Point } from "./state.js";
 import type { Path } from "./tree.js";
 
-import { domFromPoint, textblockElement } from "./dom.js";
+import { codeLineElement, domFromPoint, textblockElement } from "./dom.js";
 import { comparePoints } from "./state.js";
 
 /**
  * A text range drawn with the highlight named `highlight`, styled with
- * `::highlight(name)`; a block that takes `attributes`, such as `data-comment`.
+ * `::highlight(name)`; a block that takes `attributes`, such as `data-comment`; or one line of
+ * a code block, counted from 1, that takes them, such as `data-mark` on a highlighted line.
  */
 export type Decoration =
 	| { from: Point; to: Point; highlight: string }
-	| { block: Path; attributes: Record<string, string> };
+	| { block: Path; attributes: Record<string, string> }
+	| { block: Path; line: number; attributes: Record<string, string> };
 
 /** The ranges one editor added to each named highlight, so it removes only its own. */
 interface Drawn {
@@ -38,8 +40,13 @@ export class DecorationLayer {
 	draw(root: HTMLElement, decorations: Decoration[]): void {
 		this.clear();
 		for (let decoration of decorations) {
-			if ("block" in decoration) this.#block(root, decoration.block, decoration.attributes);
-			else this.#range(root, decoration);
+			if ("line" in decoration) {
+				let element = codeLineElement(root, decoration.block, decoration.line);
+				if (element) this.#attributes(element, decoration.attributes);
+			} else if ("block" in decoration) {
+				let element = root.querySelector(`[data-path="${decoration.block.join(".")}"]`);
+				if (element) this.#attributes(element, decoration.attributes);
+			} else this.#range(root, decoration);
 		}
 	}
 
@@ -56,10 +63,8 @@ export class DecorationLayer {
 		this.#drawn = { ranges: new Map(), blocks: [] };
 	}
 
-	/** Sets `attributes` on the element drawing the block at `path`. */
-	#block(root: HTMLElement, path: Path, attributes: Record<string, string>): void {
-		let element = root.querySelector(`[data-path="${path.join(".")}"]`);
-		if (!element) return;
+	/** Sets `attributes` on a drawn block or line, recording them for the next clear. */
+	#attributes(element: Element, attributes: Record<string, string>): void {
 		for (let [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
 		this.#drawn.blocks.push({ element, names: Object.keys(attributes) });
 	}

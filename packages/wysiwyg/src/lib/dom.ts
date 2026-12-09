@@ -23,6 +23,9 @@ const ATOM = "data-atom";
 /** Marks a `<br>` that only gives an empty line its height, and stands for no character. */
 const FILLER = "data-filler";
 
+/** Marks one line of a code block's text. */
+const LINE = "data-line";
+
 /** Marks an element that holds a textblock's text. */
 const TEXTBLOCK = "data-textblock";
 
@@ -56,8 +59,8 @@ export type IslandRenderer = (
 
 /**
  * How one node draws. `dom` is the element it draws as; `content`, when given, is where the
- * editor draws the node's child blocks, editable in the same selection and undo as the rest,
- * and without it the node is drawn whole. `update` takes a changed node in place, returning
+ * editor draws the node's child blocks, or a code block's text, editable in the same selection
+ * and undo as the rest, and without it the node is drawn whole. `update` takes a changed node in place, returning
  * `false` for the editor to build a new view, and `destroy` releases what the view holds.
  */
 export interface NodeView {
@@ -214,7 +217,7 @@ export class DocumentView {
 
 	/** Builds a new element for one block. */
 	#build(block: Markdown.Block, path: Path): HTMLElement {
-		let factory = isTextblock(block) ? undefined : this.#views(block);
+		let factory = isTextblock(block) && block.type !== "code" ? undefined : this.#views(block);
 		if (factory) return this.#viewed(block, path, factory);
 		return iife(() => {
 			switch (block.type) {
@@ -260,6 +263,11 @@ export class DocumentView {
 		let { dom, content } = view;
 		dom.setAttribute("data-view", viewKey(block));
 		if (content && isContainer(block)) this.#fill(content, block.children, path);
+		if (content && block.type === "code") {
+			let text = this.#code(block);
+			text.setAttribute("data-path", path.join("."));
+			content.replaceChildren(text);
+		}
 		return dom;
 	}
 
@@ -274,7 +282,9 @@ export class DocumentView {
 		let { dom, content } = view;
 		if (content !== dom) dom.contentEditable = "false";
 		if (content && content !== dom) content.contentEditable = "true";
-		if (!content || !isContainer(block)) dom.setAttribute("data-island", viewKey(block));
+		if (!content || !(isContainer(block) || block.type === "code")) {
+			dom.setAttribute("data-island", viewKey(block));
+		}
 		for (let type of CONTAINED_EVENTS) {
 			dom.addEventListener(type, (event) => {
 				if (!content?.contains(event.target as Node | null)) event.stopPropagation();
@@ -304,15 +314,26 @@ export class DocumentView {
 		return element;
 	}
 
-	/** A code block, drawn as text alone; a filler break keeps an empty or newline-ended last line tall. */
+	/**
+	 * A code block, each line a `[data-line]` span holding its text and the newline that ends
+	 * it, so a line decoration or a stylesheet reaches one whole line, drawn inline or as a
+	 * block. A filler break keeps an empty last line tall.
+	 */
 	#code(block: Markdown.Code): HTMLElement {
 		let pre = create("pre");
 		pre.setAttribute(TEXTBLOCK, "");
 		if (block.language) pre.setAttribute("data-language", block.language);
-		let text = block.content.replace(/\n$/, "");
 		let code = create("code");
-		if (text) code.append(text);
-		if (text === "" || text.endsWith("\n")) code.append(filler());
+		let lines = block.content.replace(/\n$/, "").split("\n");
+		for (let [index, text] of lines.entries()) {
+			let line = create("span");
+			line.setAttribute(LINE, "");
+			let last = index === lines.length - 1;
+			if (!last) line.append(`${text}\n`);
+			else if (text) line.append(text);
+			else line.append(filler());
+			code.append(line);
+		}
 		pre.append(code);
 		return pre;
 	}
@@ -461,10 +482,16 @@ function belongsTo(scope: Element, element: Element): boolean {
 export function textblockElement(root: HTMLElement, path: Path): HTMLElement | null {
 	let top = root.children[path[0] ?? -1] as HTMLElement | undefined;
 	let scope = top?.getAttribute("data-path") === String(path[0]) ? top : undefined;
-	if (scope && path.length === 1) return scope.hasAttribute(TEXTBLOCK) ? scope : null;
+	if (scope?.hasAttribute(TEXTBLOCK)) return path.length === 1 ? scope : null;
 	let selector = `[${TEXTBLOCK}][data-path="${path.join(".")}"]`;
 	let found = [...(scope ?? root).querySelectorAll<HTMLElement>(selector)];
 	return found.find((each) => belongsTo(root, each)) ?? null;
+}
+
+/** @returns The element drawing line `line` (from 1) of the code block at `path`, if drawn */
+export function codeLineElement(root: HTMLElement, path: Path, line: number): Element | null {
+	let block = textblockElement(root, path);
+	return block?.querySelectorAll(`[${LINE}]`)[line - 1] ?? null;
 }
 
 /** @returns Whether `node` is an element the caret steps over as one character */
@@ -547,14 +574,20 @@ export function domFromPoint(block: HTMLElement, offset: number): [Node, number]
 	let found: [Node, number] | undefined;
 	let visit = (node: Node): boolean => {
 		if (node.nodeType === Node.TEXT_NODE) {
-			let length = (node as Text).data.length;
-			if (remaining <= length) {
+			let data = (node as Text).data;
+			let length = data.length;
+			if (remaining < length || (remaining === length && !data.endsWith("\n"))) {
 				found = [node, remaining];
 				return true;
 			}
 			remaining -= length;
 			last = [node, length];
 			return false;
+		}
+		if (isFiller(node) && remaining === 0) {
+			let parent = node.parentNode as Node;
+			found = [parent, Array.prototype.indexOf.call(parent.childNodes, node) as number];
+			return true;
 		}
 		if (isAtom(node)) {
 			let parent = node.parentNode as Node;

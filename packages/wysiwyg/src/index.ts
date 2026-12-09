@@ -8,6 +8,7 @@
  */
 
 export type { BlockRange, BlockSelection } from "./lib/blocks.js";
+export type { CodeLines } from "./lib/code.js";
 export type { Decoration } from "./lib/decorations.js";
 export type {
 	IslandRenderer,
@@ -58,6 +59,18 @@ export {
 	removeBlocks,
 	selectionOverBlocks,
 } from "./lib/blocks.js";
+export {
+	followLineMarks,
+	followLines,
+	lineAt,
+	lineMarkAt,
+	markedLines,
+	markLines,
+	markOf,
+	selectedCodeLines,
+	setLineMark,
+	sharedMark,
+} from "./lib/code.js";
 export { Editor, EditorChangeEvent, EditorSelectEvent } from "./lib/editor.js";
 export {
 	blockKeys,
