@@ -2,7 +2,7 @@
 
 ## Status
 
-**Accepted** - 2026-12-08. Steps 1 and 4 are built, with the caret and selection anchors from
+**Accepted** - 2026-12-08. Steps 1, 2 and 4 are built, with the caret and selection anchors from
 step 6; the rest is the plan below.
 
 ## Background
@@ -51,16 +51,23 @@ functions over a state and tree-shake independently.
 
 Each committed edit records a patch from the state before to the state after: JSON Patch `add`,
 `remove` and `replace` addressed by JSON Pointer, plus `splice` for text, which keeps where in the
-string a change happened. Operations are fine-grained (setting a block's type, adding a mark over
-a range, splicing text), and a whole-node `replace` is kept for islands, so concurrent edits to one
+string a change happened. The patch is the diff of the two documents, which skips every subtree
+the edit left as the same object, so its cost follows the edit rather than the document. The diff
+keeps operations fine-grained (setting a block's type, splicing text), so concurrent edits to one
 block can be merged.
 
 - The `change` event carries the patch and its `origin`.
 - `editor.apply(patch, { origin })` applies a patch made elsewhere: it redraws, maps the local
-  selection through the patch and leaves local undo history alone.
-- `mapPoint(point, patch)` carries a position through a patch, for decorations, comments and
-  merging.
-- Undo history stores patches and their inverses rather than whole states.
+  selection through the patch and rebases local undo history over it, so an undo takes back only
+  local edits. A patch arriving while an input method composes applies at once and carries the
+  composition's starting state with it.
+- `transform(patch, over)` rewrites a patch to apply after another written against the same
+  document: indices shift, splices shift, and an operation inside something removed is dropped.
+  Text two people type at one place lands in the order the patches were applied, which is the one
+  rule an authority that orders patches needs.
+- `mapSelection(selection, before, patch, after)` carries a selection through a patch, for the
+  local caret, decorations and comments.
+- Undo history stores, per step, the patch that undoes it and the selection to return to.
 
 ### Several people editing
 
@@ -195,7 +202,7 @@ than walking the document.
 ## Current Progress
 
 - [x] Instance-first `Editor` and `WysiwygEditor` drawing a given editor
-- [ ] Patches and `apply`
+- [x] Patches, `transform`, `apply` and patch-based history
 - [ ] Block ids
 - [x] Extensions: keys, typing rules, the paste stages, `Suggestions`, the slash menu and mentions
 - [ ] Views, block selection and handles

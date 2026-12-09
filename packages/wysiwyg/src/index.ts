@@ -9,9 +9,10 @@
 
 export type { IslandRenderer } from "./lib/dom.js";
 export type { Extension, KeyCommand, PasteContext } from "./lib/extension.js";
-export type { History } from "./lib/history.js";
+export type { History, Step } from "./lib/history.js";
 export type { Input } from "./lib/input.js";
 export type { PastedNode } from "./lib/paste.js";
+export type { Operation, Patch } from "./lib/patch.js";
 export type { InputRule, InputRuleMatch } from "./lib/rules.js";
 export type { Mention, SlashCommand, SuggestRange } from "./lib/suggest.js";
 export type { Mark, MarkType, Run } from "./lib/runs.js";
@@ -47,9 +48,10 @@ export {
 	normalizeKey,
 } from "./lib/extension.js";
 export { TypedEventTarget } from "./lib/events.js";
-export { createHistory, record, redo, undo } from "./lib/history.js";
+export { createHistory, rebase, record, redo, undo } from "./lib/history.js";
 export { applyInput } from "./lib/input.js";
 export { normalize } from "./lib/normalize.js";
+export { applyPatch, diff, invert, mapSelection, pointerOfPath, transform } from "./lib/patch.js";
 export { fromHTML, fromText, insertBlocks } from "./lib/paste.js";
 export {
 	applyInputRules,

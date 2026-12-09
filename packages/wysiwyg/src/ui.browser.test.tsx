@@ -446,6 +446,18 @@ describe("instance", () => {
 		await type("a");
 		expect([...seen].sort()).toEqual(["wysiwyg:change", "wysiwyg:select"]);
 	});
+
+	test("draws a patch made elsewhere and keeps typing where the caret was", async () => {
+		let { root, editor, markdown } = mount("Hello\n\nWorld");
+		root.focus();
+		await type("¡");
+		editor.apply([
+			{ op: "splice", path: "/children/1/children/0/value", offset: 5, remove: 0, insert: "!" },
+		]);
+		expect(root.textContent).toContain("World!");
+		await type("Hi ");
+		expect(markdown()).toBe("Hello¡Hi \n\nWorld!\n");
+	});
 });
 
 describe("typing rules", () => {

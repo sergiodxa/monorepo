@@ -13,6 +13,7 @@ import type { IslandRenderer } from "./dom.js";
 import type { Extension, KeyCommand } from "./extension.js";
 import type { History } from "./history.js";
 import type { PastedNode } from "./paste.js";
+import type { Patch } from "./patch.js";
 import type { InputRule } from "./rules.js";
 import type { EditorState, Point, Selection } from "./state.js";
 import type { Path } from "./tree.js";
@@ -32,9 +33,10 @@ import { deleteSelection, insertText, segmentable } from "./edit.js";
 import { TypedEventTarget } from "./events.js";
 import { defaultExtensions, keyName, keymapOf } from "./extension.js";
 import { toggleChecked } from "./format.js";
-import { createHistory, record, redo, undo } from "./history.js";
+import { createHistory, rebase, record, redo, undo } from "./history.js";
 import { applyInput } from "./input.js";
 import { fromHTML, fromText, insertBlocks } from "./paste.js";
+import { applyPatch, diff, mapSelection } from "./patch.js";
 import { applyInputRules } from "./rules.js";
 import {
 	comparePoints,
@@ -60,11 +62,24 @@ const RANGED_INPUTS = /^(delete|insertReplacementText|insertFromDrop)/;
 /** Dispatched on the editor after an edit changes the document. */
 export class EditorChangeEvent extends Event {
 	readonly document: Markdown.Document;
+	/** What the edit changed, ready to send to other copies of the document. */
+	readonly patch: Patch;
+	/**
+	 * Who made the edit: `undefined` for one made in this editor (typing, a command, an undo),
+	 * otherwise the origin given to `apply`, so a sync layer sends on only its own edits.
+	 */
+	readonly origin: string | undefined;
 
-	/** @param document - The document the edit produced */
-	constructor(document: Markdown.Document) {
+	/**
+	 * @param document - The document the edit produced
+	 * @param patch - The patch from the previous document to this one
+	 * @param origin - Where the patch came from, when it came through `apply`
+	 */
+	constructor(document: Markdown.Document, patch: Patch, origin?: string) {
 		super("change");
 		this.document = document;
+		this.patch = patch;
+		this.origin = origin;
 	}
 }
 
@@ -221,6 +236,29 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 		return this.#root && selectionRect(this.#root, this.#state.selection);
 	}
 
+	/**
+	 * Applies a patch made elsewhere, such as by another person editing the same document.
+	 * The selection keeps its place in the text, undo still takes back only this editor's
+	 * edits, and `change` carries `origin`. An input method composing elsewhere keeps composing.
+	 *
+	 * @param patch - A patch written against the current document
+	 * @param options - Where the patch came from
+	 * @throws {RangeError} When the patch names a place the document does not have
+	 * @example socket.onmessage = (event) => editor.apply(JSON.parse(event.data), { origin: "server" });
+	 */
+	apply(patch: Patch, options: { origin?: string } = {}): void {
+		let before = this.state;
+		let document = applyPatch(before.document, patch);
+		let selection = mapSelection(before.selection, before.document, patch, document);
+		this.#history = rebase(this.#history, patch);
+		let base = this.#composing;
+		if (base) {
+			let mapped = mapSelection(base.selection, base.document, patch, document);
+			this.#composing = { ...base, document, selection: mapped };
+		}
+		this.#show({ document, selection, marks: before.marks }, undefined, options.origin ?? "remote");
+	}
+
 	/** Steps back to the state before the last edit. */
 	undo(): void {
 		let step = undo(this.#history, this.state);
@@ -252,18 +290,21 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 	/** Records an edit for undo and shows it, unless it changed nothing. */
 	#commit(next: EditorState, kind: string, dirty?: Path): void {
 		if (next === this.#state && !dirty) return;
-		this.#history = record(this.#history, this.#state, kind, Date.now());
+		this.#history = record(this.#history, this.#state, next, kind, Date.now());
 		this.#show(next, dirty);
 	}
 
 	/** Makes `next` the state, redraws, puts the caret back and tells listeners what changed. */
-	#show(next: EditorState, dirty?: Path): void {
+	#show(next: EditorState, dirty?: Path, origin?: string): void {
 		let previous = this.#state;
 		this.#state = next;
 		this.#view?.draw(next.document, dirty);
-		if (this.#root && this.#focused(this.#root)) placeSelection(this.#root, next.selection);
+		if (this.#root && !this.#composing && this.#focused(this.#root)) {
+			placeSelection(this.#root, next.selection);
+		}
 		if (next.document !== previous.document) {
-			this.dispatchEvent(new EditorChangeEvent(next.document));
+			let patch = diff(previous.document, next.document);
+			this.dispatchEvent(new EditorChangeEvent(next.document, patch, origin));
 		}
 		this.dispatchEvent(new EditorSelectEvent(next));
 		for (let extension of this.#extensions) extension.update?.(this);
@@ -402,7 +443,7 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 		if (caretInDOM && isCollapsed(caretInDOM) && samePath(caretInDOM.focus.path, path)) {
 			next = { ...next, selection: caretInDOM };
 		}
-		this.#history = record(this.#history, base, "insertText", Date.now());
+		this.#history = record(this.#history, base, next, "insertText", Date.now());
 		this.#show(next, path);
 	}
 

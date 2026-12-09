@@ -15,6 +15,7 @@ import { Markdown } from "@sdxc/markdown";
 import { toRemix } from "@sdxc/markdown/remix";
 
 import type { IslandRenderer } from "./lib/dom.js";
+import type { Patch } from "./lib/patch.js";
 import type { EditorState } from "./lib/state.js";
 import type { Suggestions } from "./lib/suggest.js";
 
@@ -24,11 +25,21 @@ import { NO_POSITION } from "./lib/tree.js";
 /** Dispatched from the drawn element after an edit, so a Remix ancestor listens with `on()`. */
 export class WysiwygChangeEvent extends Event {
 	readonly document: Markdown.Document;
+	/** What the edit changed. */
+	readonly patch: Patch;
+	/** `undefined` for an edit made in this editor, otherwise the origin given to `apply`. */
+	readonly origin: string | undefined;
 
-	/** @param document - The document the edit produced */
-	constructor(document: Markdown.Document) {
+	/**
+	 * @param document - The document the edit produced
+	 * @param patch - The patch from the previous document to this one
+	 * @param origin - Where the patch came from, when it came through `apply`
+	 */
+	constructor(document: Markdown.Document, patch: Patch, origin?: string) {
 		super("wysiwyg:change", { bubbles: true });
 		this.document = document;
+		this.patch = patch;
+		this.origin = origin;
 	}
 }
 
@@ -86,7 +97,7 @@ export function WysiwygEditor(handle: Handle<WysiwygEditorProps>) {
 			"change",
 			(event) => {
 				writeHidden(event.document);
-				node.dispatchEvent(new WysiwygChangeEvent(event.document));
+				node.dispatchEvent(new WysiwygChangeEvent(event.document, event.patch, event.origin));
 			},
 			{ signal },
 		);
