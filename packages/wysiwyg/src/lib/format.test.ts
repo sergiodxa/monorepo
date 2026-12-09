@@ -132,3 +132,13 @@ describe("the documented example", () => {
 		expect(markdownOf(insertText(state, "Hi "))).toBe("**Hi** Hello\n");
 	});
 });
+
+test("a code block made at the end of the document gets a paragraph after it to leave it for", () => {
+	let next = setBlockType(stateOf("one\n\ntwo|"), { type: "code" });
+	expect(next.document.children.map((block) => block.type)).toEqual([
+		"paragraph",
+		"code",
+		"paragraph",
+	]);
+	expect(markdownOf(next)).toBe("one\n\n```\ntwo\n```\n");
+});

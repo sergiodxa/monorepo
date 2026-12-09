@@ -1,7 +1,7 @@
 /**
  * The one pass every change ends with, so a document has exactly one form: inline content
  * in normal run order, no empty lists, items or quotes, neighbouring lists of one kind
- * joined, and a paragraph after a trailing island where the caret can land.
+ * joined, and a paragraph after a trailing island or code block where the caret can land.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -14,8 +14,8 @@ import { emptyParagraph, isContainer, isTextblock } from "./tree.js";
 
 /**
  * Normalizes structure, sharing every block it leaves as it was. No textblock is added
- * before or removed from the document, so the n-th textblock stays the n-th, which is
- * how a selection survives the pass.
+ * before or removed from the document, so the n-th textblock stays the n-th; the paragraph
+ * after a trailing code block gives Enter and the arrow keys somewhere to leave it for.
  *
  * @param document - The document an edit produced
  * @param inline - Also rebuild every textblock's inline content, which a loaded document needs once
@@ -23,7 +23,7 @@ import { emptyParagraph, isContainer, isTextblock } from "./tree.js";
 export function normalize(document: Markdown.Document, inline = false): Markdown.Document {
 	let children = normalizeBlocks(document.children, inline);
 	let last = children.at(-1);
-	if (!last || (!isTextblock(last) && !isContainer(last))) {
+	if (!last || last.type === "code" || (!isTextblock(last) && !isContainer(last))) {
 		children = [...children, emptyParagraph()];
 	}
 	return children === document.children ? document : { ...document, children };
