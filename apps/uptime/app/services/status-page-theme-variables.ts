@@ -17,6 +17,10 @@ import type { PublishedMaintenance } from "~/app/services/status-page-maintenanc
 import type { StatusPageOverview } from "~/app/services/status-page-overview";
 import type { SelectMonitorDailyStats, SelectStatusPage } from "~/database/schema";
 
+import { listPublishedMaintenance } from "~/app/services/status-page-maintenance";
+import { loadStatusPageOverview } from "~/app/services/status-page-overview";
+import routes from "~/routes/web";
+
 /** A service as a theme receives it, under the name the page publishes. */
 export interface ThemeMonitor {
 	id: string;
@@ -234,6 +238,72 @@ export async function loadIncidentStarts(
 		),
 	);
 	return new Map(starts);
+}
+
+/**
+ * The windows a page publishes that are running or still to come, each with its next
+ * occurrence; a window with none left is dropped, as the page shows only what lies ahead.
+ */
+export async function upcomingMaintenance(
+	models: UptimeModels,
+	page: SelectStatusPage,
+	overview: StatusPageOverview,
+	now: number,
+): Promise<ThemeVariableInput["maintenance"]> {
+	let services = [...overview.barServices, ...overview.cronServices].map((service) => ({
+		type: service.kind,
+		id: service.id,
+		name: service.name,
+	}));
+	let published = await listPublishedMaintenance(models, page, services, now);
+	return published.flatMap((entry) => (entry.next ? [{ ...entry, next: entry.next }] : []));
+}
+
+/**
+ * The addresses a page's theme links to, absolute where a visitor's calendar app subscribes
+ * and relative where the page links to itself.
+ *
+ * @param slug - The page's public slug
+ * @param origin - The request's URL, whose host the calendar feeds carry
+ */
+export function themeUrls(slug: string, origin: URL): ThemeVariableInput["urls"] {
+	let feed = new URL(routes.statusPageCalendar.href({ slug }), origin);
+	let webcal = `webcal://${feed.host}${feed.pathname}`;
+	return {
+		page: routes.statusPage.href({ slug }),
+		home: routes.home.href(),
+		feed: feed.toString(),
+		webcal,
+		google: `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcal)}`,
+		maintenanceEvent: (windowId) => routes.statusPageMaintenanceEvent.href({ slug, windowId }),
+	};
+}
+
+/**
+ * Loads everything a page's theme reads and shapes it, for a render outside the public page's
+ * own request, such as the editor's preview of an unsaved theme.
+ */
+export async function loadThemeVariables(
+	models: UptimeModels,
+	page: SelectStatusPage,
+	request: { url: URL; t: Translate; locale: string; now: number },
+): Promise<ThemeVariables> {
+	let overview = await loadStatusPageOverview(models, page);
+	let [maintenance, incidentStarts] = await Promise.all([
+		upcomingMaintenance(models, page, overview, request.now),
+		loadIncidentStarts(models, overview),
+	]);
+	return themeVariables({
+		page,
+		overview,
+		maintenance,
+		incidentStarts,
+		urls: themeUrls(page.slug, request.url),
+		t: request.t,
+		locale: request.locale,
+		now: request.now,
+		renderedAt: new Date(request.now),
+	});
 }
 
 /**

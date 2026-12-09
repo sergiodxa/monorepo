@@ -3694,6 +3694,60 @@ export default {
 			},
 		},
 
+		themeEditor: {
+			heading: "Theme",
+			enabled: "Auf der öffentlichen Seite verwenden",
+			narrow: {
+				title: "Bearbeite das Theme auf einem breiteren Bildschirm",
+				description:
+					"Der Theme-Editor zeigt deinen Code neben den Dateien und der Referenz; dafür braucht das Fenster mindestens 900 Pixel Breite.",
+				back: "Zurück zur Statusseite",
+			},
+			files: {
+				title: "Dateien",
+				close: "Dateien schließen",
+				layout: "Layout",
+				partials: "Partials",
+				add: "Neues Partial",
+				newEntry: "Neues Partial",
+				problems: "Probleme: {$count}",
+			},
+			layout: {
+				description:
+					"Die Vorlage, die die öffentliche Seite rendert; sie setzt Partials mit dem render-Tag ein.",
+			},
+			partial: {
+				name: "Name",
+				placeholder: "incident-row",
+				delete: "Partial löschen",
+			},
+			problems: {
+				at: "Zeile {$line}, Spalte {$column}: {$message}",
+			},
+			view: {
+				label: "Ansicht",
+				editor: "Editor",
+				preview: "Vorschau",
+				split: "Geteilt",
+			},
+			font: {
+				label: "Schriftgröße",
+				option: "{$size} px",
+			},
+			preview: {
+				title: "Vorschau",
+				refresh: "Vorschau aktualisieren",
+				frame: "Vorschau des ungespeicherten Themes",
+				failed:
+					"Die Vorschau kann dieses Theme noch nicht rendern. Behebe diese Probleme im Editor:",
+			},
+			reference: {
+				title: "Referenz",
+				close: "Referenz schließen",
+				variables: "Variablen",
+				elements: "Elemente",
+			},
+		},
 		editStatusPage: {
 			theme: {
 				title: "Theme",
@@ -3753,6 +3807,13 @@ export default {
 					fields: "Felder: {$fields}",
 					attributes: "Attribute: {$attributes}",
 				},
+				state: {
+					on: "An",
+					off: "Aus",
+					onDescription: "Besucher sehen die Seite in ihrem Theme.",
+					offDescription: "Besucher sehen das eingebaute Design.",
+				},
+				edit: "Theme bearbeiten",
 				save: "Theme speichern",
 				issues: {
 					summary:

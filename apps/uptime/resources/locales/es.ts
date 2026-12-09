@@ -3671,6 +3671,60 @@ export default {
 			},
 		},
 
+		themeEditor: {
+			heading: "Tema",
+			enabled: "Usar en la página pública",
+			narrow: {
+				title: "Edita el tema en una pantalla más ancha",
+				description:
+					"El editor de temas muestra tu código junto a sus archivos y la referencia, lo que necesita una ventana de al menos 900 píxeles de ancho.",
+				back: "Volver a la página de estado",
+			},
+			files: {
+				title: "Archivos",
+				close: "Cerrar archivos",
+				layout: "Layout",
+				partials: "Parciales",
+				add: "Nuevo parcial",
+				newEntry: "Nuevo parcial",
+				problems: "Problemas: {$count}",
+			},
+			layout: {
+				description:
+					"La plantilla que renderiza la página pública; coloca los parciales con la etiqueta render.",
+			},
+			partial: {
+				name: "Nombre",
+				placeholder: "incident-row",
+				delete: "Eliminar parcial",
+			},
+			problems: {
+				at: "Línea {$line}, columna {$column}: {$message}",
+			},
+			view: {
+				label: "Vista",
+				editor: "Editor",
+				preview: "Vista previa",
+				split: "Dividida",
+			},
+			font: {
+				label: "Tamaño de letra",
+				option: "{$size} px",
+			},
+			preview: {
+				title: "Vista previa",
+				refresh: "Actualizar vista previa",
+				frame: "Vista previa del tema sin guardar",
+				failed:
+					"La vista previa aún no puede renderizar este tema. Corrige estos problemas en el editor:",
+			},
+			reference: {
+				title: "Referencia",
+				close: "Cerrar referencia",
+				variables: "Variables",
+				elements: "Elementos",
+			},
+		},
 		editStatusPage: {
 			theme: {
 				title: "Tema",
@@ -3729,6 +3783,13 @@ export default {
 					fields: "Campos: {$fields}",
 					attributes: "Atributos: {$attributes}",
 				},
+				state: {
+					on: "Activado",
+					off: "Desactivado",
+					onDescription: "Los visitantes ven la página con su tema.",
+					offDescription: "Los visitantes ven el diseño integrado.",
+				},
+				edit: "Editar tema",
 				save: "Guardar tema",
 				issues: {
 					summary: "El tema no se guardó. Corrige estos problemas y vuelve a guardarlo.",

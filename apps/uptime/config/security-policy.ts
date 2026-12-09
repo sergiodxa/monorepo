@@ -38,6 +38,15 @@ export const CONTENT_SECURITY_POLICY: CSP.Directives = {
 	reportTo: "csp",
 };
 
+/**
+ * The policy of the theme editor's preview: the public page's, enforced the same way, and
+ * framed only by the editor on this origin.
+ */
+export const THEME_PREVIEW_CONTENT_SECURITY_POLICY: CSP.Directives = {
+	...CONTENT_SECURITY_POLICY,
+	frameAncestors: ["self"],
+};
+
 /** The non-CSP policy for every uptime response. */
 export const SECURITY_POLICY: SecurityHeaders.Policy = {
 	strictTransportSecurity: { maxAge: 31536000 },

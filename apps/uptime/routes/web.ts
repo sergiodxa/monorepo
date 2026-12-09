@@ -253,10 +253,14 @@ export default route({
 				only: ["index", "new", "edit"],
 			}),
 			/** No `show` page — the public status page itself is `routes.statusPage`. */
-			statusPages: resources("/app/:team/status-pages", {
-				param: "statusPageId",
-				only: ["index", "new", "edit"],
-			}),
+			statusPages: {
+				...resources("/app/:team/status-pages", {
+					param: "statusPageId",
+					only: ["index", "new", "edit"],
+				}),
+				/** The page's Liquid theme in its own editor; `?file=` names the template shown first. */
+				theme: get("/app/:team/status-pages/:statusPageId/theme"),
+			},
 			reports: {
 				/**
 				 * The report builder. Its form is a `GET` whose buttons name `download` for each
@@ -353,6 +357,13 @@ export default route({
 			update: post("/actions/:team/update-status-page"),
 			/** Saves the page's theme apart from its settings, so a refused theme loses no settings. */
 			updateTheme: post("/actions/:team/update-status-page-theme"),
+			/**
+			 * Renders the posted, unsaved theme with the page's real data, as the editor's preview
+			 * frame shows it; nothing is stored.
+			 */
+			previewTheme: post("/actions/:team/preview-status-page-theme"),
+			/** The problems the posted, unsaved theme has, as JSON, for the editor to show while typing. */
+			checkTheme: post("/actions/:team/check-status-page-theme"),
 			delete: del("/actions/:team/delete-status-page"),
 		},
 		setDashboardTab: post("/actions/:team/set-dashboard-tab"),

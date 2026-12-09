@@ -55,8 +55,10 @@ export type UpdateStatusPageValues = s.InferOutput<typeof UpdateStatusPageSchema
 export const StatusPageIdSchema = f.object({ status_page_id: f.field(s.string()) });
 
 /**
- * Validates the `update-status-page-theme` action form body. The partial fields repeat once
- * per editor row, name and source in the same order; an unchecked switch posts nothing.
+ * Validates the theme editor's form body, posted to save, preview or check the theme. The
+ * partial fields repeat once per editor row, name and source in the same order; an unchecked
+ * switch posts nothing. `editor_file` is the template open when it posted, which a save
+ * reopens; `delete_partial` is the row whose Delete button saved the form, dropped first.
  */
 export const UpdateStatusPageThemeSchema = f.object({
 	status_page_id: f.field(s.string()),
@@ -64,4 +66,8 @@ export const UpdateStatusPageThemeSchema = f.object({
 	layout: f.field(s.defaulted(s.string(), "")),
 	partial_name: f.fields(s.array(s.string())),
 	partial_source: f.fields(s.array(s.string())),
+	editor_file: f.field(s.optional(s.string())),
+	delete_partial: f.field(s.optional(coerce.number())),
 });
+
+export type UpdateStatusPageThemeValues = s.InferOutput<typeof UpdateStatusPageThemeSchema>;

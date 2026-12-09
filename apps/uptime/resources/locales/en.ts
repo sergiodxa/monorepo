@@ -3640,6 +3640,59 @@ export default {
 			},
 		},
 
+		themeEditor: {
+			heading: "Theme",
+			enabled: "Use on public page",
+			narrow: {
+				title: "Edit the theme on a wider screen",
+				description:
+					"The theme editor shows your code beside its files and reference, which needs a window at least 900 pixels wide.",
+				back: "Back to the Status Page",
+			},
+			files: {
+				title: "Files",
+				close: "Close files",
+				layout: "Layout",
+				partials: "Partials",
+				add: "New partial",
+				newEntry: "New partial",
+				problems: "Problems: {$count}",
+			},
+			layout: {
+				description:
+					"The template the public page renders; it places partials with the render tag.",
+			},
+			partial: {
+				name: "Name",
+				placeholder: "incident-row",
+				delete: "Delete Partial",
+			},
+			problems: {
+				at: "Line {$line}, column {$column}: {$message}",
+			},
+			view: {
+				label: "View",
+				editor: "Editor",
+				preview: "Preview",
+				split: "Split",
+			},
+			font: {
+				label: "Font size",
+				option: "{$size} px",
+			},
+			preview: {
+				title: "Preview",
+				refresh: "Refresh Preview",
+				frame: "Preview of the unsaved theme",
+				failed: "The preview can't render this theme yet. Fix these problems in the editor:",
+			},
+			reference: {
+				title: "Reference",
+				close: "Close reference",
+				variables: "Variables",
+				elements: "Elements",
+			},
+		},
 		editStatusPage: {
 			theme: {
 				title: "Theme",
@@ -3698,6 +3751,13 @@ export default {
 					fields: "Fields: {$fields}",
 					attributes: "Attributes: {$attributes}",
 				},
+				state: {
+					on: "On",
+					off: "Off",
+					onDescription: "Visitors see the page through its theme.",
+					offDescription: "Visitors see the built-in design.",
+				},
+				edit: "Edit Theme",
 				save: "Save Theme",
 				issues: {
 					summary: "The theme was not saved. Fix these problems and save it again.",

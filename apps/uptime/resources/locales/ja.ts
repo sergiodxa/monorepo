@@ -3625,6 +3625,58 @@ export default {
 			},
 		},
 
+		themeEditor: {
+			heading: "テーマ",
+			enabled: "公開ページで使用",
+			narrow: {
+				title: "より広い画面でテーマを編集してください",
+				description:
+					"テーマエディターはコードをファイル一覧とリファレンスの横に表示するため、幅 900 ピクセル以上のウィンドウが必要です。",
+				back: "ステータスページに戻る",
+			},
+			files: {
+				title: "ファイル",
+				close: "ファイルを閉じる",
+				layout: "レイアウト",
+				partials: "パーシャル",
+				add: "新しいパーシャル",
+				newEntry: "新しいパーシャル",
+				problems: "問題: {$count}",
+			},
+			layout: {
+				description: "公開ページが描画するテンプレートです。render タグでパーシャルを配置します。",
+			},
+			partial: {
+				name: "名前",
+				placeholder: "incident-row",
+				delete: "パーシャルを削除",
+			},
+			problems: {
+				at: "{$line} 行 {$column} 列: {$message}",
+			},
+			view: {
+				label: "表示",
+				editor: "エディター",
+				preview: "プレビュー",
+				split: "分割",
+			},
+			font: {
+				label: "文字サイズ",
+				option: "{$size} px",
+			},
+			preview: {
+				title: "プレビュー",
+				refresh: "プレビューを更新",
+				frame: "保存していないテーマのプレビュー",
+				failed: "このテーマはまだプレビューできません。エディターで次の問題を修正してください:",
+			},
+			reference: {
+				title: "リファレンス",
+				close: "リファレンスを閉じる",
+				variables: "変数",
+				elements: "要素",
+			},
+		},
 		editStatusPage: {
 			theme: {
 				title: "テーマ",
@@ -3682,6 +3734,13 @@ export default {
 					fields: "フィールド: {$fields}",
 					attributes: "属性: {$attributes}",
 				},
+				state: {
+					on: "オン",
+					off: "オフ",
+					onDescription: "訪問者にはテーマを適用したページが表示されます。",
+					offDescription: "訪問者には標準のデザインが表示されます。",
+				},
+				edit: "テーマを編集",
 				save: "テーマを保存",
 				issues: {
 					summary: "テーマは保存されませんでした。次の問題を修正してもう一度保存してください。",

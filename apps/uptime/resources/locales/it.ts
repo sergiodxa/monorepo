@@ -3679,6 +3679,60 @@ export default {
 			},
 		},
 
+		themeEditor: {
+			heading: "Tema",
+			enabled: "Usa sulla pagina pubblica",
+			narrow: {
+				title: "Modifica il tema su uno schermo più largo",
+				description:
+					"L’editor del tema mostra il codice accanto ai file e al riferimento, e per questo serve una finestra larga almeno 900 pixel.",
+				back: "Torna alla pagina di stato",
+			},
+			files: {
+				title: "File",
+				close: "Chiudi file",
+				layout: "Layout",
+				partials: "Partial",
+				add: "Nuovo partial",
+				newEntry: "Nuovo partial",
+				problems: "Problemi: {$count}",
+			},
+			layout: {
+				description:
+					"Il modello che la pagina pubblica renderizza; inserisce i partial con il tag render.",
+			},
+			partial: {
+				name: "Nome",
+				placeholder: "incident-row",
+				delete: "Elimina partial",
+			},
+			problems: {
+				at: "Riga {$line}, colonna {$column}: {$message}",
+			},
+			view: {
+				label: "Vista",
+				editor: "Editor",
+				preview: "Anteprima",
+				split: "Divisa",
+			},
+			font: {
+				label: "Dimensione del testo",
+				option: "{$size} px",
+			},
+			preview: {
+				title: "Anteprima",
+				refresh: "Aggiorna anteprima",
+				frame: "Anteprima del tema non salvato",
+				failed:
+					"L’anteprima non riesce ancora a renderizzare questo tema. Correggi questi problemi nell’editor:",
+			},
+			reference: {
+				title: "Riferimento",
+				close: "Chiudi riferimento",
+				variables: "Variabili",
+				elements: "Elementi",
+			},
+		},
 		editStatusPage: {
 			theme: {
 				title: "Tema",
@@ -3738,6 +3792,13 @@ export default {
 					fields: "Campi: {$fields}",
 					attributes: "Attributi: {$attributes}",
 				},
+				state: {
+					on: "Attivo",
+					off: "Disattivo",
+					onDescription: "I visitatori vedono la pagina con il suo tema.",
+					offDescription: "I visitatori vedono il design predefinito.",
+				},
+				edit: "Modifica tema",
 				save: "Salva tema",
 				issues: {
 					summary: "Il tema non è stato salvato. Correggi questi problemi e salvalo di nuovo.",

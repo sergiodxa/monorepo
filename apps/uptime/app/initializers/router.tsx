@@ -73,7 +73,11 @@ import { signaturesDirectory } from "~/app/initializers/web-bot-auth";
 import { sellerConfig } from "~/app/initializers/x402";
 import abilities from "~/app/policies/abilities";
 import { apiCatalogEntry } from "~/config/api-catalog";
-import { CONTENT_SECURITY_POLICY, SECURITY_POLICY } from "~/config/security-policy";
+import {
+	CONTENT_SECURITY_POLICY,
+	SECURITY_POLICY,
+	THEME_PREVIEW_CONTENT_SECURITY_POLICY,
+} from "~/config/security-policy";
 import { securityTxtEntry } from "~/config/security-txt";
 import {
 	alertRoutes,
@@ -153,9 +157,13 @@ const PUBLIC_PAGE_GUARDS: Middleware[] = [publicPageCache()];
 
 /**
  * The pages that enforce the Content Security Policy: the public status page, whose body a
- * team writes as a Liquid theme. Every other HTML response sends the policy report-only.
+ * team writes as a Liquid theme, and the editor's preview of an unsaved theme. Every other
+ * HTML response sends the policy report-only.
  */
 const ENFORCED_CSP_PAGES = createMatcher(routes.statusPage.pattern);
+
+/** The theme preview, which the editor shows in a frame of its own page, and only there. */
+const THEME_PREVIEW = createMatcher(routes.actions.statusPage.previewTheme.pattern);
 
 /**
  * The policy for one CSP header: the whole policy on the pages that send it under that
@@ -165,6 +173,9 @@ const ENFORCED_CSP_PAGES = createMatcher(routes.statusPage.pattern);
  */
 function cspWhere(enforced: boolean) {
 	return ({ nonce, context }: CspPolicyContext): RemixCspDirectives => {
+		if (THEME_PREVIEW.match(context.url) !== null) {
+			return enforced ? remixCsp(THEME_PREVIEW_CONTENT_SECURITY_POLICY, nonce) : {};
+		}
 		let enforcing = ENFORCED_CSP_PAGES.match(context.url) !== null;
 		return enforcing === enforced ? remixCsp(CONTENT_SECURITY_POLICY, nonce) : {};
 	};
@@ -749,6 +760,10 @@ export function createWebRouter(options: WebRouterOptions) {
 		lazy(() => import("~/app/http/controllers/app/team/status-page-edit")),
 	);
 	router.map(
+		routes.app.team.statusPages.theme,
+		lazy(() => import("~/app/http/controllers/app/team/status-page-theme")),
+	);
+	router.map(
 		routes.app.team.settings,
 		lazy(() => import("~/app/http/controllers/app/team/settings")),
 	);
@@ -986,8 +1001,22 @@ export function createWebRouter(options: WebRouterOptions) {
 			),
 			updateTheme: lazy(
 				() =>
-					import("~/app/http/controllers/actions/status-pages").then(
+					import("~/app/http/controllers/actions/status-page-theme").then(
 						(it) => it.updateStatusPageTheme,
+					),
+				MEMBER_GUARDS,
+			),
+			previewTheme: lazy(
+				() =>
+					import("~/app/http/controllers/actions/status-page-theme").then(
+						(it) => it.previewStatusPageTheme,
+					),
+				MEMBER_GUARDS,
+			),
+			checkTheme: lazy(
+				() =>
+					import("~/app/http/controllers/actions/status-page-theme").then(
+						(it) => it.checkStatusPageTheme,
 					),
 				MEMBER_GUARDS,
 			),

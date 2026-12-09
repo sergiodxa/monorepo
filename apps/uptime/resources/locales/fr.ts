@@ -3696,6 +3696,60 @@ export default {
 			},
 		},
 
+		themeEditor: {
+			heading: "Thème",
+			enabled: "Utiliser sur la page publique",
+			narrow: {
+				title: "Modifiez le thème sur un écran plus large",
+				description:
+					"L’éditeur de thème affiche votre code à côté de ses fichiers et de la référence, ce qui demande une fenêtre d’au moins 900 pixels de large.",
+				back: "Retour à la page de statut",
+			},
+			files: {
+				title: "Fichiers",
+				close: "Fermer les fichiers",
+				layout: "Layout",
+				partials: "Partiels",
+				add: "Nouveau partiel",
+				newEntry: "Nouveau partiel",
+				problems: "Problèmes : {$count}",
+			},
+			layout: {
+				description:
+					"Le modèle que rend la page publique ; il place les partiels avec la balise render.",
+			},
+			partial: {
+				name: "Nom",
+				placeholder: "incident-row",
+				delete: "Supprimer le partiel",
+			},
+			problems: {
+				at: "Ligne {$line}, colonne {$column} : {$message}",
+			},
+			view: {
+				label: "Vue",
+				editor: "Éditeur",
+				preview: "Aperçu",
+				split: "Partagée",
+			},
+			font: {
+				label: "Taille du texte",
+				option: "{$size} px",
+			},
+			preview: {
+				title: "Aperçu",
+				refresh: "Actualiser l’aperçu",
+				frame: "Aperçu du thème non enregistré",
+				failed:
+					"L’aperçu ne peut pas encore rendre ce thème. Corrigez ces problèmes dans l’éditeur :",
+			},
+			reference: {
+				title: "Référence",
+				close: "Fermer la référence",
+				variables: "Variables",
+				elements: "Éléments",
+			},
+		},
 		editStatusPage: {
 			theme: {
 				title: "Thème",
@@ -3754,6 +3808,13 @@ export default {
 					fields: "Champs : {$fields}",
 					attributes: "Attributs : {$attributes}",
 				},
+				state: {
+					on: "Activé",
+					off: "Désactivé",
+					onDescription: "Les visiteurs voient la page avec son thème.",
+					offDescription: "Les visiteurs voient le design intégré.",
+				},
+				edit: "Modifier le thème",
 				save: "Enregistrer le thème",
 				issues: {
 					summary:

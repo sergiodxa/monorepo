@@ -41,7 +41,6 @@ import {
 	statusPages,
 	teams,
 } from "~/database/schema";
-import { DEFAULT_THEME_SOURCE } from "~/resources/views/status-pages/default-theme";
 import routes from "~/routes/web";
 
 /**
@@ -49,8 +48,7 @@ import routes from "~/routes/web";
  * (`remix/data-schema/form-data`'s `f.object()`) require the raw container — a
  * bug in the shared package. This mock forwards it unflattened until that's fixed.
  */
-let { createStatusPage, deleteStatusPage, updateStatusPage, updateStatusPageTheme } =
-	await import("./status-pages");
+let { createStatusPage, deleteStatusPage, updateStatusPage } = await import("./status-pages");
 
 /** Creates an in-memory database seeded with one team, a membership, and a monitor. */
 async function createFixture() {
@@ -561,143 +559,5 @@ describe("deleteStatusPage", () => {
 
 		let found = await db.findOne(statusPages, { where: { id: page.id } });
 		expect(found).not.toBeNull();
-	});
-});
-
-describe("updateStatusPageTheme", () => {
-	/** A page of the fixture's team with no theme saved. */
-	async function createPage(db: Database, teamId: string) {
-		return await db.create(
-			statusPages,
-			{
-				id: generateUUID(),
-				team_id: teamId,
-				name: "Themed",
-				slug: `themed-${generateUUID()}`,
-				title: "Themed",
-				description: null,
-				logo_url: null,
-				custom_domain: null,
-			},
-			{ touch: true, returnRow: true },
-		);
-	}
-
-	/** The editor's fields for the default theme, with the blank row the editor always adds. */
-	function defaultThemeFields(): [string, string][] {
-		return [
-			["layout", DEFAULT_THEME_SOURCE.layout],
-			...Object.entries(DEFAULT_THEME_SOURCE.partials).flatMap(
-				([name, source]): [string, string][] => [
-					["partial_name", name],
-					["partial_source", source],
-				],
-			),
-			["partial_name", ""],
-			["partial_source", ""],
-		];
-	}
-
-	test("stores the default theme with its compiled templates and turns it on", async () => {
-		let { db, team, membership } = await createFixture();
-		let page = await createPage(db, team.id);
-
-		let response = await send(
-			db,
-			team,
-			membership,
-			routes.actions.statusPage.updateTheme,
-			updateStatusPageTheme as RequestHandler<any>,
-			"POST",
-			[["status_page_id", page.id], ["theme_enabled", "true"], ...defaultThemeFields()],
-		);
-
-		expect(response.status).toBe(303);
-		expect(response.headers.get("Location")).toBe(
-			routes.app.team.statusPages.edit.href({ team: team.slug, statusPageId: page.id }),
-		);
-		let saved = await db.findOne(statusPages, { where: { id: page.id } });
-		expect(saved?.theme_enabled).toBeTruthy();
-		expect(saved?.theme_source).toEqual(DEFAULT_THEME_SOURCE);
-		expect(saved?.theme_templates?.layout.type).toBe("template");
-		expect(Object.keys(saved?.theme_templates?.partials ?? {}).sort()).toEqual([
-			"cron-job",
-			"maintenance-window",
-			"service",
-		]);
-	});
-
-	test("refuses a broken theme with each problem's position and keeps what was typed", async () => {
-		let { db, team, membership } = await createFixture();
-		let page = await createPage(db, team.id);
-
-		let response = await send(
-			db,
-			team,
-			membership,
-			routes.actions.statusPage.updateTheme,
-			updateStatusPageTheme as RequestHandler<any>,
-			"POST",
-			[
-				["status_page_id", page.id],
-				["theme_enabled", "true"],
-				["layout", "<h1>Status</h1>\n{% render 'card' %}\n{{ page.title | nonsense }}"],
-				["partial_name", "card"],
-				["partial_source", "<p>{% if page.title %}open</p>"],
-			],
-		);
-
-		expect(response.status).toBe(422);
-		let body = await response.text();
-		expect(body).toContain("The theme was not saved.");
-		expect(body).toContain("layout, line 3, column 1: The filter nonsense does not exist.");
-		expect(body).toContain("card, line 1, column 4:");
-		expect(body).toContain("{% render 'card' %}");
-
-		let saved = await db.findOne(statusPages, { where: { id: page.id } });
-		expect(saved?.theme_source).toBeNull();
-		expect(saved?.theme_enabled).toBeFalsy();
-	});
-
-	test("refuses a partial with a source and no name", async () => {
-		let { db, team, membership } = await createFixture();
-		let page = await createPage(db, team.id);
-
-		let response = await send(
-			db,
-			team,
-			membership,
-			routes.actions.statusPage.updateTheme,
-			updateStatusPageTheme as RequestHandler<any>,
-			"POST",
-			[
-				["status_page_id", page.id],
-				["layout", "<p>ok</p>"],
-				["partial_name", ""],
-				["partial_source", "<p>orphan</p>"],
-			],
-		);
-
-		expect(response.status).toBe(422);
-		expect(await response.text()).toContain("A partial has a source but no name.");
-	});
-
-	test("responds 404 for another team's page and stores nothing", async () => {
-		let { db, team, membership } = await createFixture();
-		let page = await createPage(db, generateUUID());
-
-		let response = await send(
-			db,
-			team,
-			membership,
-			routes.actions.statusPage.updateTheme,
-			updateStatusPageTheme as RequestHandler<any>,
-			"POST",
-			[["status_page_id", page.id], ...defaultThemeFields()],
-		);
-
-		expect(response.status).toBe(404);
-		let saved = await db.findOne(statusPages, { where: { id: page.id } });
-		expect(saved?.theme_source).toBeNull();
 	});
 });

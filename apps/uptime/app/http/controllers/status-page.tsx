@@ -35,10 +35,14 @@ import { STATUS_PAGE, TAGS } from "~/app/initializers/cache";
 import { SEO } from "~/app/initializers/seo";
 import { apportionCostByTeam } from "~/app/services/cost";
 import { loadStatusCard, socialCardHash, socialCardUrl } from "~/app/services/social-card";
-import { listPublishedMaintenance } from "~/app/services/status-page-maintenance";
 import { loadStatusPageOverview } from "~/app/services/status-page-overview";
 import { renderTheme } from "~/app/services/status-page-theme";
-import { loadIncidentStarts, themeVariables } from "~/app/services/status-page-theme-variables";
+import {
+	loadIncidentStarts,
+	themeUrls,
+	themeVariables,
+	upcomingMaintenance,
+} from "~/app/services/status-page-theme-variables";
 import { badgeVariant } from "~/resources/components/badge";
 import DocumentLayout from "~/resources/layouts/document";
 import UptimeBar from "~/resources/views/shared/uptime-bar";
@@ -75,21 +79,9 @@ export default createAction(routes.statusPage, async (ctx) => {
 	let card = await loadStatusCard(ctx.models, page, overview);
 
 	let now = Date.now();
-	let maintenance = (
-		await listPublishedMaintenance(
-			ctx.models,
-			page,
-			[...barServices, ...cronServices].map((service) => ({
-				type: service.kind,
-				id: service.id,
-				name: service.name,
-			})),
-			now,
-		)
-	).flatMap((entry) => (entry.next ? [{ ...entry, next: entry.next }] : []));
-	let feedUrl = new URL(routes.statusPageCalendar.href({ slug }), ctx.url);
-	let webcalUrl = `webcal://${feedUrl.host}${feedUrl.pathname}`;
-	let googleUrl = `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcalUrl)}`;
+	let maintenance = await upcomingMaintenance(ctx.models, page, overview, now);
+	let urls = themeUrls(slug, ctx.url);
+	let { feed: feedUrl, webcal: webcalUrl, google: googleUrl } = urls;
 	let isEmpty = barServices.length === 0 && cronServices.length === 0;
 
 	let bannerLabel: Record<ServiceStatus, string> = {
@@ -139,14 +131,7 @@ export default createAction(routes.statusPage, async (ctx) => {
 			overview,
 			maintenance,
 			incidentStarts: await loadIncidentStarts(ctx.models, overview),
-			urls: {
-				page: routes.statusPage.href({ slug }),
-				home: routes.home.href(),
-				feed: feedUrl.toString(),
-				webcal: webcalUrl,
-				google: googleUrl,
-				maintenanceEvent: (windowId) => routes.statusPageMaintenanceEvent.href({ slug, windowId }),
-			},
+			urls,
 			t: ctx.intl.t,
 			locale: ctx.locale,
 			now,
@@ -289,7 +274,7 @@ export default createAction(routes.statusPage, async (ctx) => {
 									{ctx.intl.t("statusPage.maintenance.subscribeGoogle")}
 								</a>{" "}
 								·{" "}
-								<a href={feedUrl.toString()} mix={[fg("brand")]}>
+								<a href={feedUrl} mix={[fg("brand")]}>
 									{ctx.intl.t("statusPage.maintenance.feedUrl")}
 								</a>
 							</p>
