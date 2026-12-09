@@ -926,3 +926,20 @@ describe("peers", () => {
 		expect(CSS.highlights.get("wysiwyg-peer")).toBeUndefined();
 	});
 });
+
+describe("long documents", () => {
+	test("skips rendering blocks out of view, but never the one an input method composes in", async () => {
+		let source = Array.from({ length: 300 }, (_, index) => `Paragraph ${index}`).join("\n\n");
+		let { root, editor, markdown } = mount(source);
+		editor.run((state) => ({ ...state, selection: caret({ path: [250], offset: 9 }) }));
+		let target = root.children[250] as HTMLElement;
+		target.scrollIntoView();
+		expect(target.hasAttribute("data-caret")).toBe(true);
+		expect(root.children[0]?.hasAttribute("data-caret")).toBe(false);
+		expect(getComputedStyle(target).contentVisibility).toBe("visible");
+		expect(getComputedStyle(root.children[10] as Element).contentVisibility).toBe("auto");
+		await cdp().send("Input.imeSetComposition", { text: "に", selectionStart: 1, selectionEnd: 1 });
+		await cdp().send("Input.insertText", { text: "日" });
+		expect(markdown().split("\n\n")[250]).toBe("Paragraph日 250");
+	});
+});

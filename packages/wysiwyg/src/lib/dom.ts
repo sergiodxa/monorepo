@@ -197,18 +197,18 @@ export class DocumentView {
 
 	/** One block's element, reused when this node was drawn before, else built with its descendants. */
 	#block(block: Markdown.Block, path: Path): HTMLElement {
+		let key = path.join(".");
 		let cached = this.#dirty.has(block) ? undefined : this.#drawn.get(block);
-		if (cached && !this.#used.has(cached)) {
-			if (cached.getAttribute("data-path") !== path.join(".")) renumber(cached, path);
-			this.#used.add(cached);
-			this.#nextByPath.set(path.join("."), cached);
-			return cached;
+		let element = cached && !this.#used.has(cached) ? cached : undefined;
+		if (element) {
+			if (element.getAttribute("data-path") !== key) renumber(element, path);
+		} else {
+			element = this.#build(block, path);
+			element.setAttribute("data-path", key);
+			this.#drawn.set(block, element);
 		}
-		let element = this.#build(block, path);
-		element.setAttribute("data-path", path.join("."));
-		this.#drawn.set(block, element);
 		this.#used.add(element);
-		this.#nextByPath.set(path.join("."), element);
+		if (this.#viewOf.has(element)) this.#nextByPath.set(key, element);
 		return element;
 	}
 
@@ -454,12 +454,17 @@ function belongsTo(scope: Element, element: Element): boolean {
 	return !island || !scope.contains(island);
 }
 
-/** @returns The textblock element at `path` under `root` */
+/**
+ * @returns The textblock element at `path` under `root`, looked up inside its top-level block
+ * so placing the caret costs the same in a long document as in a short one
+ */
 export function textblockElement(root: HTMLElement, path: Path): HTMLElement | null {
+	let top = root.children[path[0] ?? -1] as HTMLElement | undefined;
+	let scope = top?.getAttribute("data-path") === String(path[0]) ? top : undefined;
+	if (scope && path.length === 1) return scope.hasAttribute(TEXTBLOCK) ? scope : null;
 	let selector = `[${TEXTBLOCK}][data-path="${path.join(".")}"]`;
-	return (
-		[...root.querySelectorAll<HTMLElement>(selector)].find((each) => belongsTo(root, each)) ?? null
-	);
+	let found = [...(scope ?? root).querySelectorAll<HTMLElement>(selector)];
+	return found.find((each) => belongsTo(root, each)) ?? null;
 }
 
 /** @returns Whether `node` is an element the caret steps over as one character */

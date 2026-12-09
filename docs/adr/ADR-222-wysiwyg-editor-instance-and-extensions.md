@@ -2,7 +2,7 @@
 
 ## Status
 
-**Accepted** - 2026-12-08. Steps 1 to 8 are built; the rest is the plan below.
+**Accepted** - 2026-12-08. All nine steps are built.
 
 ## Background
 
@@ -199,11 +199,19 @@ database view rendering its own component, are a tag and a view written the same
 
 ### Long documents
 
-Each top-level block element sets `content-visibility: auto` with an intrinsic size, so the
-browser skips layout and paint off screen while selection, find in page, input methods and
-assistive technology keep working over the whole DOM. Per-edit work stays proportional to what the
-patch touched: normalization, the text-block index and decorations update from the patch rather
-than walking the document.
+`WysiwygEditor` sets `content-visibility: auto` with a remembered intrinsic size
+(`--wysiwyg-block-size`) on every top-level block except the ones the selection starts and ends
+in, which the editor marks `data-caret`; Chrome's input methods compose in the wrong place inside
+a contained block. Off-screen blocks then skip layout and paint, while selection, find in page and
+assistive technology keep working over the whole DOM.
+
+Measured on 5,000 blocks in headless Chromium: drawing the document takes about 17 ms and a
+keystroke about 5 ms, half of each without `content-visibility`; the script part of a keystroke is
+about 2 ms. Each document's textblock index is computed once and cached by the document, block
+painting touches only the elements whose marks change, and finding a textblock's element searches
+only its top-level block. The remaining per-edit walk over the top-level elements reuses every
+unchanged one, so incremental normalization and drawing wait until a document shows they are
+needed.
 
 ## Consequences
 
@@ -252,7 +260,7 @@ than walking the document.
 - [x] Decorations, filters and the selection popover
 - [x] Blocks set
 - [x] Sync protocol and presence
-- [ ] Long documents
+- [x] Long documents
 
 ## Alternatives Considered
 

@@ -304,6 +304,10 @@ export function WysiwygEditor(handle: Handle<WysiwygEditorProps>) {
 							},
 							"& > :first-child": { marginTop: 0 },
 							"& > :last-child": { marginBottom: 0 },
+							"& > :not([data-caret])": {
+								contentVisibility: "auto",
+								containIntrinsicSize: "auto var(--wysiwyg-block-size, 1.6em)",
+							},
 							"& p": { margin: "0 0 0.75rem" },
 							"&[data-blocks-selected]": { caretColor: "transparent" },
 							"&[data-blocks-selected] ::selection": { background: "transparent" },

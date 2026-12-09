@@ -144,11 +144,20 @@ function spliceInto<N extends Markdown.Node>(node: N, path: Path, replacement: M
  * Every textblock and every block the caret skips whole, in document order. Lists, items,
  * quotes and alerts are walked into; anything else that holds blocks is one leaf.
  */
-export function leaves(document: Markdown.Document): Leaf[] {
+export function leaves(document: Markdown.Document): readonly Leaf[] {
+	let cached = LEAVES.get(document);
+	if (cached) return cached;
 	let found: Leaf[] = [];
 	collectLeaves(document.children, [], found);
+	LEAVES.set(document, found);
 	return found;
 }
+
+/** Each document's leaves and textblocks, read once per document since documents never change. */
+const LEAVES = new WeakMap<Markdown.Document, readonly Leaf[]>();
+
+/** Each document's textblocks, as {@link textblocks} found them. */
+const TEXTBLOCKS = new WeakMap<Markdown.Document, readonly Leaf[]>();
 
 /** Appends the leaves under `blocks`, whose parent sits at `parentPath`. */
 function collectLeaves(blocks: Markdown.Block[], parentPath: Path, found: Leaf[]): void {
@@ -160,8 +169,12 @@ function collectLeaves(blocks: Markdown.Block[], parentPath: Path, found: Leaf[]
 }
 
 /** Every textblock in document order, which is the order a selection maps through normalization. */
-export function textblocks(document: Markdown.Document): Leaf[] {
-	return leaves(document).filter((leaf) => isTextblock(leaf.node));
+export function textblocks(document: Markdown.Document): readonly Leaf[] {
+	let cached = TEXTBLOCKS.get(document);
+	if (cached) return cached;
+	let found = leaves(document).filter((leaf) => isTextblock(leaf.node));
+	TEXTBLOCKS.set(document, found);
+	return found;
 }
 
 /** @returns Whether two paths name the same node */

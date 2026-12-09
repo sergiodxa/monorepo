@@ -166,6 +166,8 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 	#blocks: { anchor: number; focus: number } | undefined;
 	#decorations = new DecorationLayer();
 	#sources = new Set<(state: EditorState) => Decoration[]>();
+	#painted: Element[] = [];
+	#caretBlocks: Element[] = [];
 	#pointing = false;
 	#controller: AbortController | undefined;
 	#extensions: Extension[];
@@ -521,14 +523,40 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 		if (!root) return;
 		let range = this.selectedBlocks;
 		root.toggleAttribute("data-blocks-selected", range !== undefined);
-		for (let [index, element] of [...root.children].entries()) {
-			let selected = range !== undefined && index >= range.from && index <= range.to;
-			element.toggleAttribute("data-block-selected", selected);
+		let selected = range ? [...root.children].slice(range.from, range.to + 1) : [];
+		for (let element of this.#painted) {
+			if (!selected.includes(element)) element.removeAttribute("data-block-selected");
 		}
+		for (let element of selected) element.setAttribute("data-block-selected", "");
+		this.#painted = selected;
+		this.#paintCaret();
+	}
+
+	/**
+	 * Marks the top-level elements the selection starts and ends in with `data-caret`, so
+	 * styles can keep rendering them in full, as an input method needs where it composes.
+	 */
+	#paintCaret(): void {
+		let root = this.#root;
+		if (!root) return;
+		let { anchor, focus } = this.#state.selection;
+		let indices = new Set([anchor.path[0], focus.path[0]]);
+		let marked = [...indices].flatMap((index) => {
+			let element = index === undefined ? undefined : root.children[index];
+			return element ? [element] : [];
+		});
+		for (let element of this.#caretBlocks) {
+			if (!marked.includes(element)) element.removeAttribute("data-caret");
+		}
+		for (let element of marked) {
+			if (!element.hasAttribute("data-caret")) element.setAttribute("data-caret", "");
+		}
+		this.#caretBlocks = marked;
 	}
 
 	/** Tells listeners and extensions the selection changed. */
 	#selected(): void {
+		this.#paintCaret();
 		this.dispatchEvent(new EditorSelectEvent(this.#state));
 		for (let extension of this.#extensions) extension.update?.(this);
 	}
