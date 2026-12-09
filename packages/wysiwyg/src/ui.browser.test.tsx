@@ -298,3 +298,54 @@ describe("islands", () => {
 		expect(caretOf(editor)).toBe("0:0");
 	});
 });
+
+describe("forms", () => {
+	test("holds the starting Markdown before anything is typed", () => {
+		let { markdown } = mount("Hello **there**");
+		expect(markdown()).toBe("Hello **there**\n");
+	});
+
+	test("fires input from the field once an edit changes the Markdown", async () => {
+		let { form } = mount("Hello");
+		let fired: string[] = [];
+		form.addEventListener("input", (event) => {
+			if (event.target instanceof HTMLInputElement) fired.push(event.target.value);
+		});
+		await type("!");
+		expect(fired).toEqual(["Hello!\n"]);
+	});
+
+	test("puts the starting document back when the form resets", async () => {
+		let { form, markdown, root } = mount("Hello");
+		await type(" world");
+		form.reset();
+		expect(markdown()).toBe("Hello\n");
+		expect(root.textContent).toBe("Hello");
+	});
+});
+
+describe("placeholder", () => {
+	/** The generated text over the first paragraph, which is where the placeholder draws. */
+	function placeholderOf(root: HTMLElement): string {
+		let first = root.querySelector("[data-textblock]") as HTMLElement;
+		return getComputedStyle(first, "::before").content;
+	}
+
+	test("shows aria-placeholder while the document is empty and hides it once typed in", async () => {
+		let form = document.createElement("form");
+		document.body.append(form);
+		mounted = render(
+			<WysiwygEditor
+				document={{ type: "document", children: [], position: NOWHERE }}
+				aria-label="Body"
+				aria-placeholder="Start writing…"
+			/>,
+			{ container: form },
+		);
+		let root = form.querySelector<HTMLElement>("[data-wysiwyg]") as HTMLElement;
+		expect(placeholderOf(root)).toBe('"Start writing…"');
+		root.focus();
+		await type("a");
+		expect(placeholderOf(root)).toBe("none");
+	});
+});

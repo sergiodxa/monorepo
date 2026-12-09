@@ -50,31 +50,43 @@ export interface WysiwygEditorProps extends Omit<Props<"div">, "children" | "con
 }
 
 /**
- * A rich-text editor whose state is a Markdown document. It dispatches `wysiwyg:change`
- * with the document after each edit and `wysiwyg:select` when the selection moves, both
- * bubbling, so a caller listens with `on()` on any ancestor.
+ * A rich-text editor whose state is a Markdown document. It fires `wysiwyg:change` after
+ * each edit and `wysiwyg:select` when the selection moves, both bubbling. `aria-placeholder`
+ * shows while it is empty, and `--wysiwyg-*` properties restyle its frame.
  *
  * @example <WysiwygEditor document={document} name="body" mix={on("wysiwyg:change", save)} />
  */
 export function WysiwygEditor(handle: Handle<WysiwygEditorProps>) {
 	let hidden: HTMLInputElement | undefined;
+	let start = createState(handle.props.document);
+	let startMarkdown = markdownOf(start.document);
 
-	/** Mounts the editor once the element exists and tears it down when it goes away. */
+	/**
+	 * Mounts the editor once the element exists and tears it down when it goes away. A reset
+	 * of the form around it puts the starting document back, as an edit undo can reverse.
+	 */
 	function mount(node: HTMLDivElement, signal: AbortSignal): void {
-		let editor = new Editor(node, createState(handle.props.document), {
+		let editor = new Editor(node, start, {
 			islands: islandRenderer(handle.props),
 			markdown: handle.props.markdown,
 		});
 		EDITORS.set(node, editor);
-		writeHidden(editor.state.document);
+		node
+			.closest("form")
+			?.addEventListener("reset", () => editor.run(() => start, "reset"), { signal });
 		signal.addEventListener("abort", () => editor.dispose());
 	}
 
-	/** Keeps the hidden field holding the document as Markdown, which is what a form submits. */
+	/**
+	 * Keeps the hidden field holding the document as Markdown and fires `input` from it when
+	 * that changes, so whatever watches the form for edits sees the editor's as a field's.
+	 */
 	function writeHidden(document: Markdown.Document): void {
 		if (!hidden) return;
-		let written = Markdown.stringify(document);
-		if (written.status === "success") hidden.value = written.data;
+		let written = markdownOf(document);
+		if (written === undefined || written === hidden.value) return;
+		hidden.value = written;
+		hidden.dispatchEvent(new Event("input", { bubbles: true }));
 	}
 
 	return () => {
@@ -93,17 +105,28 @@ export function WysiwygEditor(handle: Handle<WysiwygEditorProps>) {
 					mix={[
 						attrs(native),
 						css({
-							minHeight: "6rem",
-							padding: "0.75rem 1rem",
-							border: "1px solid var(--ui-neutral-border, #d4d4d8)",
-							borderRadius: "0.5rem",
+							minHeight: "var(--wysiwyg-min-height, 6rem)",
+							padding: "var(--wysiwyg-padding, 0.75rem 1rem)",
+							border: "var(--wysiwyg-border, 1px solid var(--ui-neutral-border, #d4d4d8))",
+							borderRadius: "var(--wysiwyg-radius, 0.5rem)",
 							outline: "none",
-							lineHeight: 1.6,
+							lineHeight: "var(--wysiwyg-line-height, 1.6)",
 							whiteSpace: "pre-wrap",
 							overflowWrap: "anywhere",
 							"&:focus-visible": {
-								borderColor: "var(--ui-accent-border, #2563eb)",
-								boxShadow: "0 0 0 3px var(--ui-accent-ring, rgb(37 99 235 / 0.25))",
+								borderColor: "var(--wysiwyg-focus-border, var(--ui-accent-border, #2563eb))",
+								boxShadow:
+									"var(--wysiwyg-focus-ring, 0 0 0 3px var(--ui-accent-ring, rgb(37 99 235 / 0.25)))",
+							},
+							"&[aria-placeholder] > p:only-child:has(> br[data-filler]:only-child)": {
+								position: "relative",
+							},
+							"&[aria-placeholder] > p:only-child:has(> br[data-filler]:only-child)::before": {
+								content: "var(--wysiwyg-placeholder)",
+								position: "absolute",
+								insetInlineStart: 0,
+								color: "var(--wysiwyg-placeholder-color, var(--ui-neutral-fg-muted, #71717a))",
+								pointerEvents: "none",
 							},
 							"& > :first-child": { marginTop: 0 },
 							"& > :last-child": { marginBottom: 0 },
@@ -142,15 +165,29 @@ export function WysiwygEditor(handle: Handle<WysiwygEditorProps>) {
 								backgroundColor: "var(--ui-neutral-bg-tint, #f4f4f5)",
 							},
 						}),
+						css({ "--wysiwyg-placeholder": JSON.stringify(native["aria-placeholder"] ?? "") }),
 						ref(mount),
 						on("wysiwyg:change", (event) => writeHidden(event.document)),
 						mix,
 					]}
 				/>
-				{name ? <input type="hidden" name={name} mix={ref((node) => (hidden = node))} /> : null}
+				{name ? (
+					<input
+						type="hidden"
+						name={name}
+						defaultValue={startMarkdown}
+						mix={ref((node) => (hidden = node))}
+					/>
+				) : null}
 			</div>
 		);
 	};
+}
+
+/** @returns The document as Markdown, or `undefined` when it holds a node Markdown cannot write */
+function markdownOf(document: Markdown.Document): string | undefined {
+	let written = Markdown.stringify(document);
+	return written.status === "success" ? written.data : undefined;
 }
 
 /** Draws each island as its own Remix root, torn down when the island leaves the document. */

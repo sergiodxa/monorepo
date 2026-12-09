@@ -97,6 +97,8 @@ Each takes a state and returns the next one.
 - `WysiwygEditor` takes `document`, `markdown` (the parse options pasted text uses),
   `components` (how islands draw, as `toRemix` takes them), `name`, and any `<div>` attribute.
   Registered tags draw as islands with a field per attribute and an editor of their own.
+  `aria-placeholder` shows while the document is empty. Its frame takes `--wysiwyg-border`, `--wysiwyg-padding`, `--wysiwyg-radius`,
+  `--wysiwyg-min-height`, `--wysiwyg-line-height`, `--wysiwyg-focus-border` and `--wysiwyg-focus-ring`.
 - `editorFor(element)` returns the `Editor` in or around an element.
 - `Editor` runs on any `contenteditable` element without Remix: `run(command)`, `undo()`,
   `redo()`, `state` and `dispose()`.
