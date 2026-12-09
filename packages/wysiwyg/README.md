@@ -20,8 +20,7 @@ import { Markdown } from "@sdxc/markdown";
 import { Editor, toggleMark } from "@sdxc/wysiwyg";
 import { WysiwygEditor } from "@sdxc/wysiwyg/ui";
 
-let markdown = { tags: { callout: {} } };
-let editor = new Editor(Markdown.parse(source, markdown).data.document, { markdown });
+let editor = new Editor(Markdown.parse(source).data.document);
 
 editor.addEventListener("change", (event) => preview(event.document));
 bold.addEventListener("click", () => editor.run((state) => toggleMark(state, "strong")));
@@ -82,30 +81,69 @@ Each takes a state and returns the next one.
 - `insertBlocks(state, blocks)` inserts blocks at the selection, joining a pasted paragraph to
   the text around the caret.
 
-### History
+### History and patches
 
-`createHistory()`, `record(history, before, kind, time)`, `undo(history, state)` and
-`redo(history, state)` keep two stacks of states; typing within a second is one step.
+- `createHistory()`, `record`, `undo`, `redo` and `rebase` keep the patches between states, so
+  undo holds what changed rather than whole documents; typing within a second is one step.
+- `diff(before, after)`, `applyPatch`, `invert`, `transform` and `mapSelection` work with the
+  JSON patches every edit is.
+
+### Blocks and selection
+
+- `blockIdAt`, `findBlock` and `withBlockId` give blocks stable ids.
+- `blocksOfSelection`, `selectionOverBlocks`, `moveBlocks`, `removeBlocks` and `blocksMarkdown`
+  select, move, delete and copy whole blocks.
+- `insertBlock(state, block)` and `wrapBlocks(state, wrap)` build commands that add or wrap blocks.
+
+### Extensions
+
+An `Extension` changes how the editor responds; every field is optional:
+
+- `keys` (combinations such as `Mod-b`, `null` to remove one) and `rules` (`blockRule`,
+  `markRule`, run after each typed character). `defaultExtensions()` holds `defaultKeys()`,
+  `markdownRules()` and `linkOnPaste()`.
+- `paste`, `pastedHTML` and `pasted` take part in a paste at each stage.
+- `views` draw nodes by tag name or node type; a `NodeView` with a `content` element keeps the
+  node's blocks editable.
+- `decorations(state)` draws highlights and block attributes that are never saved.
+- `filter(next, previous)` rewrites or refuses (`null`) an edit made in the editor.
+- `tags` registers Markdown tags; parse with `markdownOptions(extensions, options)` to read them.
+
+`slashCommands(commands?)` and `mentions({ items })` are `Suggestions` extensions, and
+`defaultSlashCommands()` lists the block types.
 
 ### `Editor`
 
-- `new Editor(document, { markdown? })` holds the state and history; `markdown` is the parse
-  options pasted text uses.
-- `state`, `run(command, kind?)`, `undo()` and `redo()` work with or without an element.
-- `attach(element, { islands?, signal? })` makes the element editable and draws into it, one
-  element at a time; `detach()` or aborting `signal` releases it. `root` is the attached element.
-- `change` (`EditorChangeEvent`, carrying `document`) and `select` (`EditorSelectEvent`, carrying
-  `state`) fire on the instance.
+- `new Editor(document, { markdown?, extensions? })` holds the state and history.
+- `state`, `run(command, kind?)`, `apply(patch, { origin? })`, `undo()` and `redo()` work with
+  or without an element.
+- `attach(element, { views?, signal? })` makes the element editable and draws into it;
+  `detach()` or aborting `signal` releases it. `root` is the attached element.
+- `decorate(source, { signal })` adds decorations from outside; `redecorate()` redraws them.
+- `change` (`EditorChangeEvent`) and `select` (`EditorSelectEvent`) fire on the instance.
+
+### Sync
+
+- `createAuthority()`, `acceptPush(authority, push)` and `commitsSince` order pushes on any
+  server, storage and transport.
+- `new Collaboration(editor, { client, version })` sends local edits (`pending`, `push()`),
+  applies commits (`receive`, `reset`) and carries everyone's selection (`presence`, `setPeer`).
+
+### `@sdxc/wysiwyg/blocks`
+
+`callouts()`, `toggles()`, `columns()` and `embeds({ providers?, frame? })`, each with its
+slash commands (`calloutCommands()` and so on), saved as Markdown that renders without the editor.
 
 ### `@sdxc/wysiwyg/ui`
 
-- `WysiwygEditor` takes `editor`, `components` (how islands draw, as `toRemix` takes them),
-  `name`, and any `<div>` attribute. It re-dispatches the editor's events from its element as
-  bubbling `wysiwyg:change` and `wysiwyg:select`, and a form reset puts back the document it
-  mounted with. Registered tags draw as islands with a field per attribute and an editor of their
-  own. `aria-placeholder` shows while the document is empty. Its frame takes `--wysiwyg-border`,
-  `--wysiwyg-padding`, `--wysiwyg-radius`, `--wysiwyg-min-height`, `--wysiwyg-line-height`,
-  `--wysiwyg-focus-border` and `--wysiwyg-focus-ring`.
+- `WysiwygEditor` takes `editor`, `components`, `name`, and any `<div>` attribute. It posts the
+  document as Markdown under `name`, re-dispatches `wysiwyg:change` and `wysiwyg:select`, and
+  restyles through `--wysiwyg-*` custom properties.
+- `WysiwygSuggestions` draws a slash menu or mention list, `WysiwygSelectionPopover` a toolbar
+  over selected text, `WysiwygBlockHandle` a grip that selects and drags blocks, and
+  `WysiwygPeers` everyone else's caret.
+- `remixView(Component)` draws a node with a Remix component, with `WysiwygContent` where its
+  blocks go.
 
 ## Versioning
 
