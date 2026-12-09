@@ -61,24 +61,25 @@ export interface Extension {
 	 * Marks drawn over the document and never saved, such as search matches or comments,
 	 * recomputed from every new state and on `editor.redecorate()`.
 	 */
-	decorations?(state: EditorState): Decoration[];
+	decorations?(state: EditorState, editor: Editor): Decoration[];
 	/**
 	 * Rewrites or refuses an edit made in this editor before it is shown: return the state to
 	 * show, or `null` to keep the one before, as a read-only region or a length limit does.
 	 */
 	filter?(next: EditorState, previous: EditorState): EditorState | null;
 	/**
-	 * The Markdown tags the extension edits, which the editor reads pasted Markdown with; parse
-	 * and render the document with {@link markdownOptions} so they round-trip there too. One
-	 * holding blocks is given an empty paragraph when it arrives with none, so it stays editable.
+	 * The parse options the extension needs, such as the `tags` it edits, an `html` allowlist
+	 * or `crossReferences` syntaxes. The editor reads pasted Markdown with them; parse and render
+	 * the document with {@link markdownOptions} so they apply there too. A tag holding blocks is
+	 * given an empty paragraph when it arrives with none, so it stays editable.
 	 */
-	tags?: Record<string, Markdown.TagDefinition>;
+	markdown?: Omit<Markdown.Options, "frontmatter">;
 }
 
 /** @returns The names of the tags the extensions register as holding blocks */
 export function blockTagNames(extensions: readonly Extension[]): Set<string> {
 	let names = extensions.flatMap((extension) =>
-		Object.entries(extension.tags ?? {})
+		Object.entries(extension.markdown?.tags ?? {})
 			.filter(([, definition]) => (definition.content ?? "blocks") === "blocks")
 			.map(([name]) => name),
 	);
@@ -86,20 +87,30 @@ export function blockTagNames(extensions: readonly Extension[]): Set<string> {
 }
 
 /**
- * @returns `options` with every tag the extensions define added, for parsing and rendering
- * the document the editor edits; a tag `options` already defines keeps its definition
+ * @returns `options` with every extension's parse options added, for parsing and rendering
+ * the document the editor edits: tags and allowed elements merged, a name `options` already
+ * defines keeping its definition, and cross-reference syntaxes after those of `options`
  * @example Markdown.parse(source, markdownOptions([...defaultExtensions(), toggles()]))
  */
 export function markdownOptions(
 	extensions: readonly Extension[],
 	options: Markdown.Options = {},
 ): Markdown.Options {
-	let tags = Object.assign(
-		{},
-		...extensions.map((extension) => extension.tags ?? {}),
-		options.tags,
-	);
-	return { ...options, tags };
+	let contributed = extensions.flatMap((extension) => extension.markdown ?? []);
+	let merged: Markdown.Options = {
+		...options,
+		tags: Object.assign({}, ...contributed.map((each) => each.tags ?? {}), options.tags),
+	};
+	let html = contributed.filter((each) => each.html);
+	if (html.length > 0) {
+		merged.html = Object.assign({}, ...html.map((each) => each.html), options.html);
+	}
+	let syntax = new Set([
+		...(options.crossReferences ?? []),
+		...contributed.flatMap((each) => each.crossReferences ?? []),
+	]);
+	if (syntax.size > 0) merged.crossReferences = [...syntax];
+	return merged;
 }
 
 /**

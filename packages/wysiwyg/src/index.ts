@@ -23,6 +23,7 @@ export type { PastedNode } from "./lib/paste.js";
 export type { Operation, Patch } from "./lib/patch.js";
 export type { InputRule, InputRuleMatch } from "./lib/rules.js";
 export type { Mention, SlashCommand, SuggestRange } from "./lib/suggest.js";
+export type { EditorReference, ReferenceSuggestion } from "./lib/references.js";
 export type { Mark, MarkType, Run } from "./lib/runs.js";
 export type { EditorState, Point, Selection } from "./lib/state.js";
 export type { Authority, Commit, Peer, Push, PushOutcome } from "./lib/sync.js";
@@ -83,6 +84,7 @@ export {
 	markRule,
 } from "./lib/rules.js";
 export { runsOf, withRuns } from "./lib/runs.js";
+export { CrossReferences, crossReferences, referenceSuggestions } from "./lib/references.js";
 export {
 	defaultSlashCommands,
 	mentions,

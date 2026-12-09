@@ -117,8 +117,9 @@ interface Extension {
 	pasted?: (blocks: Markdown.Block[], context: PasteContext) => Markdown.Block[];
 	update?: (editor: Editor) => void;
 	views?: Record<string, NodeViewFactory>;
-	decorations?: (state: EditorState) => Decoration[];
+	decorations?: (state: EditorState, editor: Editor) => Decoration[];
 	filter?: (next: EditorState, previous: EditorState) => EditorState | null;
+	markdown?: Omit<Markdown.Options, "frontmatter">;
 }
 ```
 
@@ -152,6 +153,32 @@ interface Extension {
   runs after a filter that rewrites, so the round trip to Markdown holds whatever an extension
   does. A patch given to `apply()` has already been accepted by whoever ordered it, so filters
   leave it alone.
+
+### Markdown plugins
+
+Every `@sdxc/markdown` plugin works with the editor, by when it runs:
+
+- **Parse-time plugins** (tags, the `html` allowlist, `crossReferences` syntaxes, the `frame`
+  tag) are options of `Markdown.parse`. An extension declares the ones it needs in `markdown`,
+  and `markdownOptions(extensions, options)` merges them into the app's own, so pasted
+  Markdown, the editor's document and the rendered page parse alike. `markdown` replaces the
+  earlier `tags` field: one field for every parse option, present and future.
+- **Walk-time plugins** (`typography`, `breaks`, `headings`, `links`, `figures`, `embeds`,
+  `variables`, the `crossReferences` visitor) rewrite a parsed document for display. The editor
+  holds the document as written, so they run where the saved Markdown renders; an extension may
+  preview one with decorations.
+
+Cross-references are the first plugin built this way. A reference stays the text typed: a
+`crossReference` node that loads or is pasted becomes its `written` text, the caret edits it
+character by character, and the saved Markdown is exactly what the writer typed, which the
+page's parse recognizes again. `crossReferences(syntax, { resolve })` highlights each reference
+with `referenceMatcher` from the plugin, the parser's own matching outside code and links, so
+the editor highlights exactly what the page links; `resolve` is asked once per reference and a
+`null` answer draws a second highlight, so `#9999` shows it will not link.
+`referenceSuggestions()` completes `#` as plain text, and `mentions` writes a plain `@handle`
+for an item without `href`. Keeping references as nodes (atoms) was rejected: an atom is one
+character to the caret, so `#12` could not be edited into `#123`, and a reference typed
+character by character would have to be converted into a node mid-word.
 
 ### Selection, blocks and menus
 

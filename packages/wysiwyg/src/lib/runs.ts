@@ -97,6 +97,9 @@ export function toRuns(inlines: Markdown.Inline[], marks: Mark[] = []): Run[] {
 			case "softBreak":
 				runs.push({ kind: "text", text: " ", marks });
 				break;
+			case "crossReference":
+				runs.push({ kind: "text", text: node.written, marks });
+				break;
 			case "inlineCode":
 				runs.push({
 					kind: "text",

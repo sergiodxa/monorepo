@@ -19,7 +19,7 @@ import { emptyParagraph, NO_POSITION } from "../lib/tree.js";
 /** Registers `columns` and `column`, draws them as a grid, and keeps every row made of columns. */
 export function columns(): Extension {
 	return {
-		tags: { columns: { content: "blocks" }, column: { content: "blocks" } },
+		markdown: { tags: { columns: { content: "blocks" }, column: { content: "blocks" } } },
 		views: { columns: rowView, column: columnView },
 		filter: (next) => (keepsColumns(next.document) ? next : null),
 	};

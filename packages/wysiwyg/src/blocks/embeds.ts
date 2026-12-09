@@ -46,7 +46,7 @@ export function embeds(options: EmbedsOptions = {}): Extension {
 	let names = [...new Set([...providers.map((provider) => provider.name), "embed"])];
 	let view: NodeViewFactory = (node, context) => embedView(node, context, frame, providers);
 	return {
-		tags: Object.fromEntries(names.map((name) => [name, { content: "none" }])),
+		markdown: { tags: Object.fromEntries(names.map((name) => [name, { content: "none" }])) },
 		views: Object.fromEntries(names.map((name) => [name, view])),
 		pasted: (blocks, context) => {
 			let [block] = blocks;

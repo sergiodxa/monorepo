@@ -214,9 +214,9 @@ An `Extension` changes how the editor responds; every field is optional, and a l
 - `rules`: `InputRule`s run after each typed character. `blockRule(pattern, transform)` handles a prefix typed at the start of a paragraph, and `markRule(pattern, type)` text between delimiters, its pattern capturing the opening delimiter, the text and the closing one.
 - `paste(context)`, `pastedHTML(node)` and `pasted(blocks, context)` take part in a paste: the whole paste, the parsed HTML, then the blocks it produced.
 - `views`: `NodeViewFactory`s by tag name or node type. A `NodeView` with a `content` element keeps the node's blocks editable inside it.
-- `decorations(state)`: `Decoration`s drawn over the document and never saved, either a text range with a named highlight or a block with attributes.
+- `decorations(state, editor)`: `Decoration`s drawn over the document and never saved, either a text range with a named highlight or a block with attributes.
 - `filter(next, previous)`: Rewrites an edit made in this editor, or refuses it by returning `null`.
-- `tags`: The Markdown tags the extension edits. Parse and render with `markdownOptions(extensions, options?)`, which adds them to your own `Markdown.Options`.
+- `markdown`: The parse options the extension needs: the `tags` it edits, an `html` allowlist, `crossReferences` syntaxes. Parse and render with `markdownOptions(extensions, options?)`, which adds them to your own `Markdown.Options`.
 - `update(editor)`: Runs after every change of state, for an extension that follows the selection.
 
 `defaultExtensions()` holds `defaultKeys()` (undo, redo and the mark shortcuts), `blockKeys()` (block selection), `markdownRules()` (Markdown typed as you write) and `linkOnPaste()` (a URL pasted over text links it). `keyName(event)` and `normalizeKey(name)` read keys in the form `keys` uses, and `applyInputRules(state, rules)` runs rules outside an editor.
@@ -227,7 +227,15 @@ A menu opened by `/` at the start of a line, filtering by each command's `label`
 
 #### `mentions(options: { items, trigger? }): Suggestions<Item>`
 
-A menu opened by `@` (or `trigger`) anywhere in a line. `items(query, { signal })` is your lookup, aborted on the next keystroke, and picking an item writes `@label` linked to its `href`.
+A menu opened by `@` (or `trigger`) anywhere in a line. `items(query, { signal })` is your lookup, aborted on the next keystroke, and picking an item writes `@label` linked to its `href`, or as plain text for an item without one, which a page parsing `github()` references links.
+
+#### `crossReferences(syntax, options?): CrossReferences`
+
+Highlights every reference the [`@sdxc/markdown/plugin/cross-references`](https://www.npmjs.com/package/@sdxc/markdown) syntaxes recognize, with the parser's own rules, as `::highlight(reference)`; the text stays what was typed. `options.resolve(references, { signal })` answers what each reference points at or `null` for one that does not exist, drawn as `::highlight(reference-unknown)`; each reference is asked once, `delay` (300 ms) after the document rests. `highlight` and `unknown` rename the highlights, `info(reference)` reads an answer and `references(state)` lists every reference with its points. A `crossReference` node in a loaded or pasted document becomes its written text.
+
+#### `referenceSuggestions(options: { items, trigger? }): Suggestions<Item>`
+
+A menu opened by `#` (or `trigger`) that replaces the trigger and query with the picked item's `written` text, such as `#123` or `acme/api#4`, and a space.
 
 #### `new Suggestions(options: Suggestions.Options<Item>)`
 
@@ -386,6 +394,55 @@ let editor = new Editor(document, { extensions: [...defaultExtensions(), slash, 
 
 A mention saves as a Markdown link, so it renders everywhere. The signal aborts when the next keystroke replaces the query, so a slow answer never shows over a newer one.
 
+## Pattern: Issue And Pull Request References
+
+Keep `#123`, `@octo` and `ENG-381` as the text the writer typed, so the page that renders the comment links them with the same syntaxes. `crossReferences` highlights what the page will link as it is typed, and `resolve` flags the ones that do not exist:
+
+```tsx
+import { github } from "@sdxc/markdown/plugin/cross-references";
+import {
+	crossReferences,
+	defaultExtensions,
+	Editor,
+	markdownOptions,
+	mentions,
+	referenceSuggestions,
+} from "@sdxc/wysiwyg";
+
+const SYNTAX = [github({ repository: "acme/app" })] as const;
+
+let references = crossReferences(SYNTAX, {
+	async resolve(found, { signal }) {
+		let response = await fetch("/references", {
+			method: "POST",
+			body: JSON.stringify(found.map((reference) => reference.written)),
+			signal,
+		});
+		return response.json(); // one `{ title }` or `null` per reference, in order
+	},
+});
+let issues = referenceSuggestions<{ written: string; title: string }>({
+	items: (query, { signal }) => searchIssues(query, signal), // [{ written: "#123", title }]
+});
+let people = mentions<{ label: string }>({
+	items: (query, { signal }) => searchUsers(query, signal),
+});
+let extensions = [...defaultExtensions(), references, issues, people];
+let options = markdownOptions(extensions); // parse the stored comment with these
+let editor = new Editor(document, { extensions });
+```
+
+```css
+::highlight(reference) {
+	color: var(--link-color);
+}
+::highlight(reference-unknown) {
+	text-decoration: wavy underline;
+}
+```
+
+The extension adds its syntaxes to `markdownOptions`, so the page parses the saved Markdown with the same ones and links them with the `crossReferences` visitor. A mention without `href` writes plain `@octo` for the same reason.
+
 ## Pattern: Callouts, Toggles, Columns And Embeds
 
 Each block in `@sdxc/wysiwyg/blocks` is an extension plus its slash commands, so a bundle holds only the blocks it uses. Toggles, columns and embeds are tags, so parse the stored Markdown with `markdownOptions` everywhere the document is read, or `<toggle>` arrives as raw HTML:
@@ -463,7 +520,7 @@ function ProductBlock(handle: Handle<WysiwygViewProps<Markdown.Tag>>) {
 }
 
 let products: Extension = {
-	tags: { product: { content: "blocks" } },
+	markdown: { tags: { product: { content: "blocks" } } },
 	views: { product: remixView(ProductBlock) },
 };
 

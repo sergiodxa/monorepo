@@ -18,7 +18,7 @@ import { NO_POSITION } from "../lib/tree.js";
 
 /** Registers the `toggle` tag and draws it as a `<details>` with its summary as a field. */
 export function toggles(): Extension {
-	return { tags: { toggle: { content: "blocks" } }, views: { toggle: toggleView } };
+	return { markdown: { tags: { toggle: { content: "blocks" } } }, views: { toggle: toggleView } };
 }
 
 /** @returns The slash command that folds the blocks at the caret into a toggle */

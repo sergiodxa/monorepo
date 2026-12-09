@@ -441,7 +441,9 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 		let root = this.#root;
 		if (!root) return;
 		let state = this.#state;
-		let decorations = this.#extensions.flatMap((extension) => extension.decorations?.(state) ?? []);
+		let decorations = this.#extensions.flatMap(
+			(extension) => extension.decorations?.(state, this) ?? [],
+		);
 		for (let source of this.#sources) decorations.push(...source(state));
 		this.#decorations.draw(root, decorations);
 	}

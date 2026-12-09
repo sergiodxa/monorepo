@@ -30,6 +30,14 @@ export function normalize(document: Markdown.Document, inline = false): Markdown
 	return children === document.children ? document : { ...document, children };
 }
 
+/**
+ * @returns Blocks arriving from outside the editor, such as a paste, with every textblock's
+ * inline content in normal form, so a parsed node the editor keeps as text becomes text
+ */
+export function normalizeIncoming(blocks: Markdown.Block[]): Markdown.Block[] {
+	return normalizeBlocks(blocks, true);
+}
+
 /** @returns `blocks` normalized, the same array when nothing in it changed */
 function normalizeBlocks(blocks: Markdown.Block[], inline: boolean): Markdown.Block[] {
 	let result: Markdown.Block[] = [];

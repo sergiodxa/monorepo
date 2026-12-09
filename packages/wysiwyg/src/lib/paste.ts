@@ -14,6 +14,7 @@ import type { EditorState } from "./state.js";
 import type { Textblock } from "./tree.js";
 
 import { deleteSelection, insertText } from "./edit.js";
+import { normalizeIncoming } from "./normalize.js";
 import { fromRuns, runsLength, runsOf, sliceRuns, sortMarks, withRuns } from "./runs.js";
 import { caret, pointAtTextblock, settle, textblockAt, textblockIndex } from "./state.js";
 import { countTextblocks, emptyParagraph, NO_POSITION, replaceAt, stripPositions } from "./tree.js";
@@ -323,7 +324,7 @@ export function insertBlocks(state: EditorState, blocks: Markdown.Block[]): Edit
 	let runs = runsOf(block);
 	let head = sliceRuns(runs, 0, point.offset);
 	let tail = sliceRuns(runs, point.offset);
-	let rest = blocks.map((each) => stripPositions(each));
+	let rest = normalizeIncoming(blocks.map((each) => stripPositions(each)));
 	let [first] = rest;
 	if (rest.length === 1 && first?.type === "paragraph") {
 		let inserted = runsOf(first);

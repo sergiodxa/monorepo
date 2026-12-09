@@ -296,16 +296,18 @@ export function slashCommands(
 	});
 }
 
-/** Someone or something a mention links to. */
+/** Someone or something a mention names. */
 export interface Mention {
 	/** The text the mention shows, without the trigger. */
 	label: string;
-	href: string;
+	/** Where the mention links; without it the mention is plain text, as GitHub's `@handle` is. */
+	href?: string;
 }
 
 /**
- * Mentions as links: picking an item replaces `@query` with a link to it, which every
- * Markdown renderer draws. `items` is the app's own lookup, aborted on the next keystroke.
+ * Mentions: picking an item replaces `@query` with a link to it, which every Markdown
+ * renderer draws, or with the plain `@label` for an item without `href`, which a page's
+ * cross-reference parse links. `items` is the app's own lookup, aborted on the next keystroke.
  *
  * @example mentions({ items: (query, { signal }) => searchPeople(query, signal) })
  */
@@ -319,6 +321,7 @@ export function mentions<Item extends Mention>(options: {
 		items: options.items,
 		select(item, { state, range }) {
 			let next = deleteBetween(state, range.from, range.to);
+			if (item.href === undefined) return insertText(next, `${trigger}${item.label} `);
 			next = insertText(
 				{ ...next, marks: [{ type: "link", href: item.href }] },
 				`${trigger}${item.label}`,
