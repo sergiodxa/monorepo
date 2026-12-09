@@ -4,7 +4,7 @@ description: Attach the same Editor instance to an element from React or plain D
 section:
     title: Rich-text editor
     order: 1
-order: 16
+order: 17
 lastUpdated: 2026-12-09
 outcomes:
     - "How `attach` and an abort signal tie the editor to an element's lifetime"

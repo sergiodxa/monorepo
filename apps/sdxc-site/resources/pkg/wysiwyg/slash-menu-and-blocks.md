@@ -206,6 +206,8 @@ test("wraps the paragraph in a caution callout", () => {
 
 - [Draw your own blocks](/pkg/wysiwyg/guides/custom-blocks) — a component for a tag, with its
   blocks editable inside it.
+- [Edit code blocks with file names and line marks](/pkg/wysiwyg/guides/code-blocks) — a code
+  block's language, file name and marked lines, set from its header.
 - [Link issues, mentions and wiki pages in markdown](/pkg/markdown/guides/cross-references) — the syntaxes and the
   visitor that link references on the rendered page.
 - [Embed YouTube videos in markdown](/pkg/markdown/guides/youtube-embeds) — render the embed tags

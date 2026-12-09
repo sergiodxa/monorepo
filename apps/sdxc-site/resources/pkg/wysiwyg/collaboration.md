@@ -4,7 +4,7 @@ description: Let several people edit one document through a server you run, with
 section:
     title: Rich-text editor
     order: 1
-order: 15
+order: 16
 lastUpdated: 2026-12-09
 outcomes:
     - "How the authority orders pushes from any server, storage and transport"
