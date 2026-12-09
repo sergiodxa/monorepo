@@ -1180,9 +1180,10 @@ function PreviewPane(handle: Handle<PreviewPane.Props>) {
 							})}
 							formtarget={PREVIEW_FRAME}
 							formnovalidate
+							aria-label={t("page.themeEditor.preview.refresh")}
+							title={t("page.themeEditor.preview.refresh")}
 						>
 							<RefreshCwIcon size={16} aria-hidden="true" />
-							{t("page.themeEditor.preview.refresh")}
 						</Button>
 					</div>
 				</div>
