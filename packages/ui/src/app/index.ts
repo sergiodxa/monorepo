@@ -19,6 +19,7 @@ export * from "./behaviors/toaster.js";
 export * from "./board.js";
 export * from "./chart.js";
 export * from "./check-runs.js";
+export * from "./code-editor.js";
 export * from "./code-view.js";
 export * from "./command-palette.js";
 export * from "./context-menu.js";
