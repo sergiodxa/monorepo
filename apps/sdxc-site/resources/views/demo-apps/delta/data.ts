@@ -21,6 +21,9 @@ export const REPO = "delta";
 /** The org's segment under the app. */
 export const ORG = "sdxc";
 
+/** The repository as `owner/name`, which a bare `#number` or SHA in a comment belongs to. */
+export const REPOSITORY = `${ORG}/${REPO}`;
+
 /** The address of one of Delta's pages; none for the dashboard. */
 export const href = demoAppHref(SLUG);
 

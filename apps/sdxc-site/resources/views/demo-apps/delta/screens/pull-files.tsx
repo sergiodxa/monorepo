@@ -13,7 +13,7 @@ import type { Handle, RemixNode } from "remix/component";
 import { CheckIcon, FileDiffIcon, MessageSquarePlusIcon } from "@sdxc/icons";
 import { visuallyHidden } from "@sdxc/u/a11y";
 import { raw } from "@sdxc/u/general";
-import { Button, HeadingScope, TextArea } from "@sdxc/ui";
+import { Button, HeadingScope } from "@sdxc/ui";
 import { Empty } from "@sdxc/ui/app/empty";
 import { Tree } from "@sdxc/ui/app/tree";
 
@@ -21,6 +21,7 @@ import type { DiffFileView, DiffView } from "../diffs";
 import type { CiteContext } from "../markup";
 import type { PullView, ThreadView } from "../pull-records";
 
+import { CommentBox, CommentBoxSlot } from "../comment-box";
 import { actionHref, pullHref } from "../data";
 import { COMMENT_TEMPLATE_ID } from "../diff-island";
 import { DiffPage } from "../diffs";
@@ -212,8 +213,8 @@ namespace CommentFields {
 /**
  * The inline comment form: the lines it covers, the text box, and the buttons that add the
  * comment to a pending review or post it on its own. With script it lives in a template the
- * island copies under the lines a `+` or a drag names; the text box sits inside its label, so
- * the drawn form and every copy share the page without an id between them.
+ * island copies under the lines a `+` or a drag names, rendering a live text box into each
+ * copy; the form the server draws for `?comment=` carries its own.
  */
 function CommentFields(handle: Handle<CommentFields.Props>) {
 	return () => {
@@ -251,16 +252,21 @@ function CommentFields(handle: Handle<CommentFields.Props>) {
 						{range}
 					</span>
 				</span>
-				<label mix={[raw({ display: "grid" })]}>
-					<span mix={[visuallyHidden()]}>{COPY.review.commentLabel}</span>
-					<TextArea
+				{lines === undefined ? (
+					<CommentBoxSlot
 						name="body"
-						rows={3}
-						maxLength={600}
+						aria-label={COPY.review.commentLabel}
 						required
 						placeholder={COPY.review.commentPlaceholder}
 					/>
-				</label>
+				) : (
+					<CommentBox
+						name="body"
+						aria-label={COPY.review.commentLabel}
+						required
+						placeholder={COPY.review.commentPlaceholder}
+					/>
+				)}
 				<div
 					mix={[
 						raw({ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: "0.5rem" }),
@@ -351,14 +357,10 @@ function ReviewDialog(handle: Handle<ReviewDialog.Props>) {
 					>
 						{COPY.review.dialogTitle}
 					</h2>
-					<label htmlFor="delta-review-body" mix={[visuallyHidden()]}>
-						{COPY.review.summary}
-					</label>
-					<TextArea
+					<CommentBox
 						id="delta-review-body"
 						name="body"
-						rows={4}
-						maxLength={600}
+						aria-label={COPY.review.summary}
 						placeholder={COPY.review.summary}
 					/>
 					<fieldset

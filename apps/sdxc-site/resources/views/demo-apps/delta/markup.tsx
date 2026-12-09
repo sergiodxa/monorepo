@@ -1,6 +1,6 @@
 /**
- * Draws the bodies of Delta's issues, pull requests and comments: paragraphs whose `code`,
- * `#number` and `@handle` read as such, lists, and citations of real lines, each quoted from
+ * Draws the bodies of Delta's issues, pull requests and comments: Markdown whose `#number`
+ * and `@handle` link the way GitHub's do, lists, and citations of real lines, each quoted from
  * the deployed file with a link that paints the range, or marked Outdated once it moved.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -8,9 +8,13 @@
  */
 
 import type { Hunk } from "@sdxc/diff";
-import type { Handle, RemixNode } from "remix/component";
+import type { Handle } from "remix/component";
 
 import { FileCodeIcon } from "@sdxc/icons";
+import { Markdown } from "@sdxc/markdown";
+import { crossReferences, github } from "@sdxc/markdown/plugin/cross-references";
+import { toRemix } from "@sdxc/markdown/remix";
+import { isFailure } from "@sdxc/result";
 import { raw } from "@sdxc/u/general";
 import { Badge } from "@sdxc/ui";
 import { Diff } from "@sdxc/ui/app/diff";
@@ -21,8 +25,21 @@ import { languageOf } from "~/app/services/delta/source";
 
 import type { Block } from "./seed/issues";
 
-import { commitHref, fileHref, shortSha } from "./data";
+import { commitHref, fileHref, href, ORG, REPO, REPOSITORY, shortSha } from "./data";
 import { COPY, DIFF_FILE_LABELS } from "./labels";
+import { findPerson } from "./seed/people";
+
+/**
+ * The references a body links: `#number` for issues and pull requests, `@handle` for people
+ * and SHAs for commits. A comment box builds the same syntax from {@link REPOSITORY}, so what
+ * it highlights is what the page links.
+ */
+export const REFERENCE_SYNTAX = [github({ repository: REPOSITORY })] as const;
+
+/** @returns Whether a reference's repository is Delta's own */
+function isOwn(reference: { owner?: string; repo?: string }): boolean {
+	return reference.owner === ORG && reference.repo === REPO;
+}
 
 /** What a body needs to cite code and link references. */
 export interface CiteContext {
@@ -169,54 +186,39 @@ function pathText() {
 	});
 }
 
-/** One run of a paragraph: plain text, inline code, a reference or a mention. */
-type Run = { kind: "text" | "code" | "ref" | "mention"; value: string };
-
-/** Splits a paragraph into its runs. */
-export function runsOf(text: string): Run[] {
-	let runs: Run[] = [];
-	let pattern = /`([^`]+)`|#(\d+)\b|@([a-z][\w-]*)/gi;
-	let last = 0;
-	for (let match of text.matchAll(pattern)) {
-		let index = match.index ?? 0;
-		if (index > last) runs.push({ kind: "text", value: text.slice(last, index) });
-		if (match[1] !== undefined) runs.push({ kind: "code", value: match[1] });
-		else if (match[2] !== undefined) runs.push({ kind: "ref", value: match[2] });
-		else runs.push({ kind: "mention", value: match[3] ?? "" });
-		last = index + match[0].length;
+namespace Prose {
+	export interface Props {
+		source: string;
+		context: CiteContext;
 	}
-	if (last < text.length) runs.push({ kind: "text", value: text.slice(last) });
-	return runs;
 }
 
-/** A paragraph's runs as nodes. */
-function inline(text: string, context: CiteContext): RemixNode[] {
-	return runsOf(text).map((run) => {
-		if (run.kind === "code") return <code mix={[inlineCode()]}>{run.value}</code>;
-		if (run.kind === "ref") {
-			let href = context.refHref(Number(run.value));
-			return href === undefined ? (
-				`#${run.value}`
-			) : (
-				<a href={href} data-rmx-prefetch="intent">{`#${run.value}`}</a>
-			);
-		}
-		if (run.kind === "mention") {
-			return <strong mix={[raw({ fontWeight: 600 })]}>{`@${run.value}`}</strong>;
-		}
-		return run.value;
-	});
-}
-
-/** Inline code: monospace on a tint, the way rendered Markdown sets it. */
-function inlineCode() {
-	return raw({
-		fontFamily: "var(--ui-font-mono)",
-		fontSize: "0.8125em",
-		padding: "0.1em 0.35em",
-		borderRadius: "var(--ui-radius-md)",
-		backgroundColor: "var(--ui-neutral-bg-tint)",
-	});
+/**
+ * Renders a piece of Markdown with `#number` linked to its issue or pull request, `@handle`
+ * to the member's profile and a SHA to its commit; a reference with no page here stays as
+ * written, and Markdown that will not parse shows as its text.
+ */
+function Prose(handle: Handle<Prose.Props>) {
+	return () => {
+		let { source, context } = handle.props;
+		let parsed = Markdown.parse(source, { crossReferences: REFERENCE_SYNTAX });
+		if (isFailure(parsed)) return <p>{source}</p>;
+		let linked = Markdown.walk(
+			parsed.data.document,
+			crossReferences(REFERENCE_SYNTAX, {
+				href: (reference) => {
+					if (reference.kind === "user") {
+						return findPerson(reference.name) ? href(`u/${reference.name}`) : undefined;
+					}
+					if (!isOwn(reference)) return undefined;
+					if (reference.kind === "commit") return commitHref(reference.sha);
+					return context.refHref(reference.number);
+				},
+			}),
+		);
+		if (isFailure(linked)) return <p>{source}</p>;
+		return <>{toRemix(linked.data)}</>;
+	};
 }
 
 namespace Body {
@@ -241,19 +243,44 @@ export function Body(handle: Handle<Body.Props>) {
 						lineHeight: 1.6,
 						color: "var(--ui-neutral-fg)",
 						overflowWrap: "anywhere",
-						"& p, & ul": { margin: 0 },
-						"& ul": { paddingInlineStart: "1.25rem", listStyle: "disc" },
+						"& p, & ul, & ol, & blockquote, & pre": { margin: 0 },
+						"& li > p + p": { marginBlockStart: "0.5rem" },
+						"& ul, & ol": { paddingInlineStart: "1.25rem" },
+						"& ul": { listStyle: "disc" },
+						"& ol": { listStyle: "decimal" },
 						"& a": { color: "var(--ui-brand-fg, inherit)" },
+						"& :not(pre) > code": {
+							fontFamily: "var(--ui-font-mono)",
+							fontSize: "0.8125em",
+							padding: "0.1em 0.35em",
+							borderRadius: "var(--ui-radius-md)",
+							backgroundColor: "var(--ui-neutral-bg-tint)",
+						},
+						"& pre": {
+							padding: "0.5rem 0.75rem",
+							overflowX: "auto",
+							borderRadius: "var(--ui-radius-md)",
+							backgroundColor: "var(--ui-neutral-bg-tint)",
+							fontFamily: "var(--ui-font-mono)",
+							fontSize: "0.8125em",
+						},
+						"& blockquote": {
+							paddingInlineStart: "0.75rem",
+							borderInlineStart: "3px solid var(--ui-neutral-border)",
+							color: "var(--ui-neutral-fg-muted)",
+						},
 					}),
 				]}
 			>
 				{blocks.map((block) => {
-					if (typeof block === "string") return <p>{inline(block, context)}</p>;
+					if (typeof block === "string") return <Prose source={block} context={context} />;
 					if ("list" in block) {
 						return (
 							<ul>
 								{block.list.map((item) => (
-									<li>{inline(item, context)}</li>
+									<li>
+										<Prose source={item} context={context} />
+									</li>
 								))}
 							</ul>
 						);

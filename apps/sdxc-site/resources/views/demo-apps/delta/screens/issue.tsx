@@ -21,15 +21,7 @@ import {
 } from "@sdxc/icons";
 import { visuallyHidden } from "@sdxc/u/a11y";
 import { raw } from "@sdxc/u/general";
-import {
-	Button,
-	HeadingScope,
-	LabelChip,
-	PropertyList,
-	RelativeTime,
-	TextArea,
-	Timeline,
-} from "@sdxc/ui";
+import { Button, HeadingScope, LabelChip, PropertyList, RelativeTime, Timeline } from "@sdxc/ui";
 import { FilterMenu } from "@sdxc/ui/app/filter-menu";
 import { SaveStatus } from "@sdxc/ui/app/save-status";
 
@@ -37,6 +29,7 @@ import type { CiteContext } from "../markup";
 import type { IssueView, TimelineEntry, TimelineEvent } from "../records";
 import type { RecordState } from "../states";
 
+import { CommentBox } from "../comment-box";
 import { actionHref } from "../data";
 import { COPY, PICKER_LABELS, SAVE_LABELS } from "../labels";
 import { Body } from "../markup";
@@ -463,11 +456,10 @@ function CommentForm(handle: Handle<CommentForm.Props>) {
 				<label htmlFor="delta-issue-comment" mix={[raw({ fontSize: "0.875rem", fontWeight: 600 })]}>
 					{COPY.issue.commentLabel}
 				</label>
-				<TextArea
+				<CommentBox
 					id="delta-issue-comment"
 					name="body"
-					rows={4}
-					maxLength={600}
+					aria-label={COPY.issue.commentLabel}
 					required
 					placeholder={COPY.issue.commentPlaceholder}
 				/>

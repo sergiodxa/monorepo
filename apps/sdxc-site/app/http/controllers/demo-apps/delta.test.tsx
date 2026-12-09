@@ -358,6 +358,21 @@ describe("Delta's issue", () => {
 		expect(body).toContain("Ship it.");
 	});
 
+	test("a comment's Markdown links its references and leaves ones with no page as text", async () => {
+		let response = await post("delta/issues/42", {
+			intent: "comment",
+			body: "Fixes #54 and #9999, see #57, thanks @mara and @nobody, **really**.\n",
+		});
+		let body = await pageWith("delta/issues/42", cookiesOf(response));
+
+		expect(body).toMatch(/<a href="[^"]*\/delta\/issues\/54"[^>]*>#54<\/a>/);
+		expect(body).toMatch(/<a href="[^"]*\/delta\/pull\/57"[^>]*>#57<\/a>/);
+		expect(body).toMatch(/<a href="[^"]*\/u\/mara"[^>]*>@mara<\/a>/);
+		expect(body).not.toMatch(/>#9999<\/a>/);
+		expect(body).not.toMatch(/>@nobody<\/a>/);
+		expect(body).toMatch(/<strong[^>]*>really<\/strong>/);
+	});
+
 	test("a picker replaces its field whole and the timeline says what changed", async () => {
 		let response = await post("delta/issues/42?set=labels", { label: ["bug", "a11y"] });
 		let body = await pageWith("delta/issues/42", cookiesOf(response));

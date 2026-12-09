@@ -125,7 +125,7 @@ export function visitorComments(
 			id: comment.id,
 			author: ME,
 			at: new Date(comment.at).toISOString(),
-			body: comment.body.split(/\n{2,}/),
+			body: [comment.body],
 			visitor: true,
 		}));
 }

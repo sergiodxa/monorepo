@@ -628,6 +628,12 @@ export const COPY = {
 		summaryLine: (files: number, additions: number, deletions: number) =>
 			`${files} ${files === 1 ? "file" : "files"} · +${additions} −${deletions}`,
 	},
+	references: {
+		menu: "Issues and pull requests",
+		people: "People to mention",
+		issue: (state: string) => `Issue · ${state}`,
+		pull: (state: string) => `Pull request · ${state}`,
+	},
 	cite: {
 		line: (line: number) => `Line ${line}`,
 		lines: (start: number, end: number) => `Lines ${start} to ${end}`,

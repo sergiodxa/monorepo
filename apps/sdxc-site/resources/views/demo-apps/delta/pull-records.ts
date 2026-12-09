@@ -203,7 +203,7 @@ function visitorThread(
 				id: `${comment.id}-0`,
 				author: ME,
 				at: new Date(comment.at).toISOString(),
-				body: comment.body.split(/\n{2,}/),
+				body: [comment.body],
 				pending,
 			},
 		],
@@ -286,7 +286,7 @@ async function view(seed: PullSeed, state: VisitorState, now: number): Promise<P
 					id: comment.id,
 					author: ME,
 					at: new Date(comment.at).toISOString(),
-					body: comment.body.split(/\n{2,}/),
+					body: [comment.body],
 				}));
 			return {
 				id: thread.id,
@@ -324,7 +324,7 @@ async function view(seed: PullSeed, state: VisitorState, now: number): Promise<P
 			author: ME,
 			at: new Date(edit.review.at).toISOString(),
 			kind: edit.review.kind,
-			body: edit.review.body === "" ? [] : edit.review.body.split(/\n{2,}/),
+			body: edit.review.body === "" ? [] : [edit.review.body],
 			threads: (edit.posted ?? []).map((comment) => comment.id),
 		});
 	}

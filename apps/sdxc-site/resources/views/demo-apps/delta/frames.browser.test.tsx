@@ -21,6 +21,7 @@ import { page, userEvent } from "vitest/browser";
 import { readHistory, readTree } from "~/app/services/delta/source";
 import { demoThemeTokens } from "~/resources/components/demo-theme";
 import delta from "~/resources/views/demo-apps/delta";
+import { RichTextInsertEvent } from "~/resources/views/demo-apps/rich-text-field";
 
 import "@sdxc/ui/reset.css";
 import "@sdxc/ui/theme.css";
@@ -142,6 +143,12 @@ async function settle(ready: () => boolean = () => true): Promise<void> {
 		if (ready()) break;
 	}
 	await new Promise((resolve) => setTimeout(resolve, 30));
+}
+
+/** Writes `text` into the rich-text comment box inside `scope`, once its editor is live. */
+async function write(scope: Element, text: string): Promise<void> {
+	await settle(() => scope.querySelector("[contenteditable=true]") !== null);
+	scope.querySelector("[contenteditable=true]")!.dispatchEvent(new RichTextInsertEvent(text));
 }
 
 /**
@@ -718,8 +725,10 @@ describe("Delta's issue", () => {
 		sidebar.setAttribute("data-marker", "kept");
 		let entries = navigation.entries().length;
 		let path = location.pathname;
-		let box = root.querySelector<HTMLTextAreaElement>("#delta-issue-comment")!;
-		box.value = "Quoting by content keeps this honest.";
+		await write(
+			root.querySelector("[data-slot=delta-comment-form]")!,
+			"Quoting by content keeps this honest.",
+		);
 		root.querySelector<HTMLButtonElement>('button[name="intent"][value="comment"]')!.click();
 		await settle(
 			() => root.textContent?.includes("Quoting by content keeps this honest.") ?? false,
@@ -866,7 +875,7 @@ describe("Delta's pull request files", () => {
 
 		expect(draft.querySelector<HTMLInputElement>('input[name="path"]')!.value).toBe("diffs.tsx");
 		expect(draft.querySelector<HTMLInputElement>('input[name="end"]')!.value).toBe("34");
-		draft.querySelector("textarea")!.value = "Make it 500.";
+		await write(draft, "Make it 500.");
 		draft.querySelector<HTMLButtonElement>('button[value="review"]')!.click();
 		await settle(() => root.textContent?.includes("Finish your review (1)") ?? false);
 
@@ -903,10 +912,13 @@ describe("Delta's pull request files", () => {
 			2,
 		);
 		expect(ids.filter((id, index) => ids.indexOf(id) !== index)).toEqual([]);
-		for (let box of root.querySelectorAll<HTMLTextAreaElement>(
-			'[data-slot="delta-line-comment"] textarea',
+		await settle(
+			() => root.querySelectorAll("tr[data-delta-draft] [contenteditable=true]").length > 0,
+		);
+		for (let box of root.querySelectorAll<HTMLElement>(
+			'[data-slot="delta-line-comment"] [contenteditable]',
 		)) {
-			expect(box.labels).toHaveLength(1);
+			expect(box.getAttribute("aria-label")).toBe("Review comment");
 		}
 	});
 
@@ -919,7 +931,7 @@ describe("Delta's pull request files", () => {
 		await settle(() => dialog.open);
 
 		expect(dialog.open).toBe(true);
-		dialog.querySelector("textarea")!.value = "Looks good.";
+		await write(dialog, "Looks good.");
 		dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
 		await settle(
 			() => posted.length > 0 && root.querySelector("template[data-main-toast]") !== null,

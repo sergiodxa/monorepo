@@ -62,8 +62,8 @@ export const MILESTONES: readonly Milestone[] = [
 ];
 
 /**
- * A piece of a comment's body: a paragraph (with `` `code` ``, `#57` and `@handle` read as
- * such), a bulleted list, or a citation of real lines by anchor id.
+ * A piece of a comment's body: Markdown (where `#57` and `@handle` link as on GitHub), a
+ * bulleted list of Markdown items, or a citation of real lines by anchor id.
  */
 export type Block = string | { list: string[] } | { cite: string };
 

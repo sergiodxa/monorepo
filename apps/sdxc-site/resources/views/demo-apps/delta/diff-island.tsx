@@ -7,17 +7,29 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EntryComponent } from "remix/component";
+import type { EntryComponent, VirtualRoot } from "remix/component";
 
 import { hidden } from "@sdxc/u/layout";
 import { DIFF_COMMENT_EVENT } from "@sdxc/ui/app/diff";
-import { clientEntry, createMixin } from "remix/component";
+import { clientEntry, createMixin, createRoot } from "remix/component";
+
+import type { RichTextFieldProps } from "~/resources/views/demo-apps/rich-text-field";
 
 /** Links that change what a diff shows without moving to another place. */
 const IN_PLACE_LINKS = 'a[data-slot="diff-expand"], a[data-delta-load]';
 
 /** The template every inline comment form is cloned from, on a review page. */
 export const COMMENT_TEMPLATE_ID = "delta-comment-template";
+
+/**
+ * The attribute on the template's empty slot where an opened form mounts its text box,
+ * holding the field's props as JSON; a copied island would never hydrate, so each opened
+ * form renders a live one.
+ */
+export const DRAFT_FIELD_ATTRIBUTE = "data-delta-draft-field";
+
+/** The live text box in each open draft row, released when the row goes. */
+const DRAFT_ROOTS = new WeakMap<Element, VirtualRoot>();
 
 /** The pointer and key events a link is marked on before the runtime reads it. */
 const MARK_ON = ["pointerdown", "keydown", "click", "focusin"] as const;
@@ -30,10 +42,36 @@ function markInPlace(event: Event): void {
 	link.setAttribute("data-rmx-reset-scroll", "manual");
 }
 
+/** Removes a draft row along with the text box rendered into it. */
+function removeDraft(row: Element | null): void {
+	if (row === null) return;
+	DRAFT_ROOTS.get(row)?.dispose();
+	DRAFT_ROOTS.delete(row);
+	row.remove();
+}
+
+/**
+ * Renders the rich-text box into a copied form's slot, from the props the slot carries, and
+ * focuses it. The editor loads on the first opened form, so a page only reading diffs skips it.
+ */
+async function mountField(row: HTMLElement): Promise<void> {
+	let slot = row.querySelector<HTMLElement>(`[${DRAFT_FIELD_ATTRIBUTE}]`);
+	let json = slot?.getAttribute(DRAFT_FIELD_ATTRIBUTE);
+	if (!slot || !json) return;
+	let props = JSON.parse(json) as RichTextFieldProps;
+	let { RichTextField } = await import("~/resources/views/demo-apps/rich-text-field");
+	if (!row.isConnected) return;
+	let root = createRoot(slot);
+	root.render(<RichTextField {...props} />);
+	root.flush();
+	DRAFT_ROOTS.set(row, root);
+	row.querySelector<HTMLElement>("[contenteditable=true]")?.focus();
+}
+
 /**
  * Opens the inline comment form under the lines a `DIFF_COMMENT_EVENT` names: a copy of the
- * page's template (its parsed content, or its children when drawn by the client) placed in a full-width row after the last line, its hidden fields set to the
- * file, the side and the range, and its text box focused. A second gesture moves the form.
+ * page's template in a full-width row after the last line, its hidden fields set to the file,
+ * the side and the range, and a live text box focused. A second gesture moves the form.
  */
 function openCommentForm(event: Event): void {
 	let detail = event as Event & { path: string; side: "L" | "R"; start: number; end: number };
@@ -42,7 +80,7 @@ function openCommentForm(event: Event): void {
 	if (card === null || !(template instanceof HTMLTemplateElement)) return;
 	let anchor = card.querySelector(`a[data-comment="${detail.side}${detail.end}"]`)?.closest("tr");
 	if (anchor === null || anchor === undefined) return;
-	document.querySelector("tr[data-delta-draft]")?.remove();
+	removeDraft(document.querySelector("tr[data-delta-draft]"));
 	let row = document.createElement("tr");
 	row.setAttribute("data-delta-draft", "");
 	row.setAttribute("data-thread", "");
@@ -63,8 +101,8 @@ function openCommentForm(event: Event): void {
 	let range = detail.start === detail.end ? `${detail.start}` : `${detail.start}–${detail.end}`;
 	let heading = row.querySelector("[data-delta-draft-lines]");
 	if (heading) heading.textContent = `${detail.side === "L" ? "−" : "+"}${range}`;
-	row.querySelector("[data-delta-draft-cancel]")?.addEventListener("click", () => row.remove());
-	row.querySelector("textarea")?.focus();
+	row.querySelector("[data-delta-draft-cancel]")?.addEventListener("click", () => removeDraft(row));
+	void mountField(row);
 }
 
 /** Listens on the document for as long as the marker is in the page. */

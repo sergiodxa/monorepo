@@ -20,7 +20,7 @@ import {
 } from "@sdxc/icons";
 import { visuallyHidden } from "@sdxc/u/a11y";
 import { raw } from "@sdxc/u/general";
-import { Button, HeadingScope, PropertyList, RelativeTime, TextArea, Timeline } from "@sdxc/ui";
+import { Button, HeadingScope, PropertyList, RelativeTime, Timeline } from "@sdxc/ui";
 import { CheckRunIcon, CheckRuns } from "@sdxc/ui/app/check-runs";
 import { FilterMenu } from "@sdxc/ui/app/filter-menu";
 import { MergeBox } from "@sdxc/ui/app/merge-box";
@@ -28,6 +28,7 @@ import { MergeBox } from "@sdxc/ui/app/merge-box";
 import type { CiteContext } from "../markup";
 import type { PullEntry, PullView, ReviewView } from "../pull-records";
 
+import { CommentBox } from "../comment-box";
 import { actionHref, actionsHref, commitHref, issueHref, shortSha } from "../data";
 import { CHECK_LABELS, COPY, MERGE_LABELS, PICKER_LABELS } from "../labels";
 import { Body } from "../markup";
@@ -473,11 +474,10 @@ export function PullScreen(handle: Handle<PullScreen.Props>) {
 									>
 										{COPY.pull.commentLabel}
 									</label>
-									<TextArea
+									<CommentBox
 										id="delta-pull-comment"
 										name="body"
-										rows={4}
-										maxLength={600}
+										aria-label={COPY.pull.commentLabel}
 										required
 										placeholder={COPY.pull.commentPlaceholder}
 									/>
