@@ -49,6 +49,13 @@ import {
 	findConversation,
 } from "~/resources/views/demo-apps/relay/data";
 import { InboxScreen, SPLIT_COOKIE } from "~/resources/views/demo-apps/relay/inbox";
+import {
+	isPersonal,
+	newReply,
+	readReplies,
+	repliesCookie,
+	withReplies,
+} from "~/resources/views/demo-apps/relay/replies";
 import { ReportChart, ReportStats, ReportsScreen } from "~/resources/views/demo-apps/relay/reports";
 import { SETTINGS_PAGES, SettingsScreen } from "~/resources/views/demo-apps/relay/settings";
 import { RelayShell, SHELL_COOKIE } from "~/resources/views/demo-apps/relay/shell";
@@ -267,7 +274,12 @@ function inboxScreen(
 		current: `view:${view.slug}`,
 		crumb: view.label,
 		content: <InboxScreen view={view} selected={selected} archived={archived} layout={layout} />,
-		pane: selected ? <ConversationPane view={view} conversation={selected} /> : undefined,
+		pane: selected ? (
+			<ConversationPane
+				view={view}
+				conversation={withReplies(selected, readReplies(request.cookie))}
+			/>
+		) : undefined,
 	};
 }
 
@@ -344,7 +356,8 @@ function route(request: DemoAppRequest): RelayScreen {
  * conversations, and the reports' figures and chart. Each reads its state from its own
  * path and query, and an unknown part, record or view answers `null`.
  */
-function framePart(part: string, url: URL): RemixNode | null {
+function framePart(part: string, request: DemoAppRequest): RemixNode | null {
+	let { url } = request;
 	let [first = "", second, third, ...rest] = part.split("/");
 	if (rest.length > 0) return null;
 
@@ -352,7 +365,10 @@ function framePart(part: string, url: URL): RemixNode | null {
 		let view = findView(url.searchParams.get("view") ?? "inbox");
 		let conversation = findConversation(second);
 		return view && conversation ? (
-			<ConversationPane view={view} conversation={conversation} />
+			<ConversationPane
+				view={view}
+				conversation={withReplies(conversation, readReplies(request.cookie))}
+			/>
 		) : null;
 	}
 
@@ -385,11 +401,15 @@ function nextPage(view: InboxView, conversationId: string): string {
 	return next ? conversationPage(view, next.id) : viewPage(view);
 }
 
-/** Answers a triage form posted on `<view>/<conversation>`. */
+/**
+ * Answers a triage form posted on `<view>/<conversation>`. A reply's Markdown is kept in the
+ * visitor's cookie, so it shows under the conversation once the pane reloads.
+ */
 function submitTriage(
 	view: InboxView,
 	conversationId: string,
 	form: FormData,
+	request: DemoAppRequest,
 ): DemoAppRedirect | null {
 	if (findConversation(conversationId) === undefined) return null;
 	let parsed = s.parseSafe(TRIAGE_FORM, form);
@@ -397,8 +417,11 @@ function submitTriage(
 	let { intent, body } = parsed.value;
 	let here = conversationPage(view, conversationId);
 
-	if (intent === "reply")
-		return body.trim() === "" ? { page: here } : { page: here, toast: "reply-sent" };
+	if (intent === "reply") {
+		if (body.trim() === "") return { page: here };
+		let replies = [...readReplies(request.cookie), newReply(conversationId, body)];
+		return { page: here, toast: "reply-sent", cookies: [repliesCookie(replies)] };
+	}
 	if (intent === "archive")
 		return {
 			page: `${nextPage(view, conversationId)}?${ARCHIVED_PARAM}=${conversationId}`,
@@ -443,8 +466,9 @@ export default {
 	thumbnail: () => <RelayThumbnail />,
 	screens: SCREENS,
 	cookies: [SHELL_COOKIE, SPLIT_COOKIE],
+	isPersonal,
 	toasts: TOASTS,
-	frame: (part, request) => framePart(part, request.url),
+	frame: (part, request) => framePart(part, request),
 	render(request) {
 		let screen = route(request);
 		return {
@@ -479,11 +503,11 @@ export default {
 			</MainScreen>
 		);
 	},
-	submit(page, form) {
+	submit(page, form, request) {
 		let [first = "", second, ...rest] = page.split("/");
 		if (rest.length > 0) return null;
 		let view = findView(first);
-		if (view && second !== undefined) return submitTriage(view, second, form);
+		if (view && second !== undefined) return submitTriage(view, second, form, request);
 		if (first === "settings" && (second === "assignment" || second === "signature")) {
 			return submitSettings(form);
 		}

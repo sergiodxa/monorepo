@@ -41,7 +41,6 @@ import {
 	Menu,
 	RelativeTime,
 	Section,
-	TextArea,
 } from "@sdxc/ui";
 import { OptimisticToggle } from "@sdxc/ui/app/optimistic-toggle";
 import { Skeleton } from "@sdxc/ui/app/skeleton";
@@ -58,7 +57,9 @@ import {
 	findTeammate,
 } from "~/resources/views/demo-apps/relay/data";
 import { TOGGLE_LABELS } from "~/resources/views/demo-apps/relay/labels";
+import { MessageText } from "~/resources/views/demo-apps/relay/message-text";
 import { actionHref, conversationPage, href } from "~/resources/views/demo-apps/relay/views";
+import { RichTextField } from "~/resources/views/demo-apps/rich-text-field";
 
 /**
  * Hides a toolbar label while the reading pane is phone-narrow, so the actions keep one row
@@ -106,7 +107,10 @@ function author(message: Message, conversation: Conversation): { name: string; i
 	return { name: teammate?.name ?? "Fernway", initials: teammate?.initials ?? "F" };
 }
 
-/** One message: who wrote it and when, over its paragraphs; a note sits on a warm tint. */
+/**
+ * One message: who wrote it and when, over its Markdown; a note sits on a warm tint. A reply
+ * and a note draw their text the same way, so formatting reads alike in both.
+ */
 function MessageCard(handle: Handle<{ message: Message; conversation: Conversation }>) {
 	return () => {
 		let { message, conversation } = handle.props;
@@ -138,9 +142,7 @@ function MessageCard(handle: Handle<{ message: Message; conversation: Conversati
 						<RelativeTime date={message.at} now={NOW} locale="en" />
 					</span>
 				</div>
-				{message.paragraphs.map((paragraph) => (
-					<p mix={[m(0), text("sm"), leading("relaxed"), fg("neutral.emphasis")]}>{paragraph}</p>
-				))}
+				<MessageText text={message.paragraphs.join("\n\n")} />
 			</li>
 		);
 	};
@@ -419,7 +421,11 @@ export function ConversationHeader(
 	};
 }
 
-/** The reply composer: a plain form, so a reply posts even before any script loads. */
+/**
+ * The reply composer: a rich-text field that posts the reply as Markdown, with formatting
+ * buttons and `:` emoji. Enter starts a new line, so a long answer is written in paragraphs,
+ * and only the Send button sends; an empty reply is refused before it posts.
+ */
 function ReplyComposer(handle: Handle<ConversationPane.Props>) {
 	return () => {
 		let { view, conversation } = handle.props;
@@ -441,14 +447,17 @@ function ReplyComposer(handle: Handle<ConversationPane.Props>) {
 				]}
 			>
 				<input type="hidden" name="intent" value="reply" />
-				<label for="relay-reply-body" mix={[text("xs"), weight("medium"), fg("neutral.muted")]}>
+				<span aria-hidden="true" mix={[text("xs"), weight("medium"), fg("neutral.muted")]}>
 					Reply to {firstName}
-				</label>
-				<TextArea
+				</span>
+				<RichTextField
 					id="relay-reply-body"
 					name="body"
-					rows={4}
+					variant="field"
 					required
+					toolbar
+					emoji="unicode"
+					aria-label={`Reply to ${firstName}`}
 					placeholder={`Write to ${firstName}…`}
 				/>
 				<div mix={[hstack({ gap: 2, align: "center", justify: "between" }), flexWrap()]}>

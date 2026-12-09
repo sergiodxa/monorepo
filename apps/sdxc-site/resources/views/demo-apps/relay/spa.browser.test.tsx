@@ -8,6 +8,7 @@
  */
 
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { userEvent } from "vitest/browser";
 
 import type { MountedApp } from "~/app/test/spa-harness";
 
@@ -50,6 +51,30 @@ function toasts(): string {
 		.join(" ");
 }
 
+/** The reply field once its editor has hydrated and takes typing. */
+async function replyField(): Promise<HTMLElement> {
+	let field: HTMLElement | null = null;
+	await vi.waitFor(() => {
+		field = document.querySelector<HTMLElement>("#relay-reply-body[contenteditable=true]");
+		expect(field).not.toBeNull();
+	});
+	return field!;
+}
+
+/** The form a reply field posts through. */
+function form(field: HTMLElement): HTMLFormElement {
+	let owner = field.closest("form");
+	if (owner === null) throw new Error("The reply field sits outside a form");
+	return owner;
+}
+
+/** The Markdown the reply form posts under `body`, read from its current field. */
+function body(): string | undefined {
+	let reply = document.querySelector<HTMLFormElement>("#relay-reply");
+	let input = reply?.elements.namedItem("body");
+	return input instanceof HTMLInputElement ? input.value : undefined;
+}
+
 describe("Relay as a single-page app", () => {
 	test("opens mailboxes and contacts in main alone, one history entry each", async () => {
 		mounted = await mountApp(relay, "relay", "inbox/2041");
@@ -84,20 +109,41 @@ describe("Relay as a single-page app", () => {
 	test("sends a reply through the conversation pane alone", async () => {
 		mounted = await mountApp(relay, "relay", "inbox/2041");
 		let list = document.querySelector("[data-split-view-item]")?.closest("ul, ol, [role='list']");
-		let field = document.querySelector<HTMLTextAreaElement>('textarea[name="body"]');
-		if (field === null) throw new Error("No reply field");
-		field.value = "Thanks, sending it now.";
+		let field = await replyField();
+		await userEvent.click(field);
+		await userEvent.keyboard("Thanks, sending it now.");
 
-		press(field.form?.querySelector('button[type="submit"], button:not([type])'));
+		press(form(field).querySelector('button[type="submit"]:not([form])'));
 		await vi.waitFor(() => expect(toasts()).toContain("Reply sent"));
 
 		expect(mounted.requests.at(-1)).toMatch(/^POST .+ relay-conversation$/);
-		await vi.waitFor(() =>
-			expect(document.querySelector<HTMLTextAreaElement>('textarea[name="body"]')?.value).toBe(""),
-		);
+		await vi.waitFor(() => expect(body()).toBe(""));
 		expect(document.querySelector("[data-split-view-item]")?.closest("ul, ol, [role='list']")).toBe(
 			list,
 		);
+	});
+
+	test("a reply formatted with the toolbar posts Markdown, with Enter as a new line", async () => {
+		mounted = await mountApp(relay, "relay", "inbox/2041");
+		let field = await replyField();
+		await userEvent.click(field);
+		press(form(field).querySelector('button[aria-label="Bold"]'));
+		await userEvent.keyboard("Fixed");
+		press(form(field).querySelector('button[aria-label="Bold"]'));
+		await userEvent.keyboard(" in the next release.{Enter}Thanks");
+
+		expect(body()).toBe("**Fixed** in the next release.\n\nThanks\n");
+		expect(mounted.requests.some((request) => request.startsWith("POST"))).toBe(false);
+	});
+
+	test("an empty reply is refused before it posts", async () => {
+		mounted = await mountApp(relay, "relay", "inbox/2041");
+		let field = await replyField();
+
+		press(form(field).querySelector('button[type="submit"]:not([form])'));
+
+		await vi.waitFor(() => expect(document.activeElement).toBe(field));
+		expect(mounted.requests.some((request) => request.startsWith("POST"))).toBe(false);
 	});
 
 	test("goes back to the previous conversation without loading a document", async () => {

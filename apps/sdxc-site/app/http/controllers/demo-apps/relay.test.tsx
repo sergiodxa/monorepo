@@ -110,6 +110,46 @@ describe("Relay triage", () => {
 		expect(await html("mine/2043?toast=reply-sent")).toContain("Reply sent");
 	});
 
+	test("a sent reply renders its Markdown formatted under the conversation", async () => {
+		let sent = await post("mine/2043", {
+			intent: "reply",
+			body: "**Fixed** in [the release](https://example.com/notes).\n\n- one\n- two\n\n> quoted\n",
+		});
+		let cookie = (sent.headers.get("Set-Cookie") ?? "").split(";")[0] ?? "";
+		expect(cookie).toMatch(/^relay\.replies=/);
+		expect(sent.headers.get("Set-Cookie")).toContain("Path=/showcase/relay/demo");
+
+		let pane = await (
+			await fetchApp(href("mine/2043"), {
+				headers: { cookie, "x-remix-frame": "true", "x-remix-target": "relay-conversation" },
+			})
+		).text();
+		expect(pane).toContain("<strong>Fixed</strong>");
+		expect(pane).toMatch(/<a href="https:\/\/example.com\/notes"[^>]*target="_blank"/);
+		expect(pane).toMatch(/<ul[^>]*><li[^>]*>(<p[^>]*>)?one</);
+		expect(pane).toMatch(/<blockquote[^>]*>\s*<p[^>]*>quoted<\/p>/);
+		expect(await (await fetchApp(href("mine/2043"))).text()).not.toContain(
+			"<strong>Fixed</strong>",
+		);
+	});
+
+	test("a second reply keeps the first, and each shows only on its own conversation", async () => {
+		let first = await post("mine/2043", { intent: "reply", body: "First answer\n" });
+		let cookie = (first.headers.get("Set-Cookie") ?? "").split(";")[0] ?? "";
+		let second = await fetchApp(action("inbox/2041"), {
+			method: "POST",
+			headers: { cookie },
+			body: new URLSearchParams({ intent: "reply", body: "Second answer\n" }),
+		});
+		let both = (second.headers.get("Set-Cookie") ?? "").split(";")[0] ?? "";
+
+		let pane = async (page: string) =>
+			await (await fetchApp(href(page), { headers: { cookie: both } })).text();
+		expect(await pane("mine/2043")).toContain("First answer");
+		expect(await pane("mine/2043")).not.toContain("Second answer");
+		expect(await pane("inbox/2041")).toContain("Second answer");
+	});
+
 	test("assigning names the teammate in the toast", async () => {
 		let response = await post("inbox/2048", { intent: "assign-mei" });
 		expect(withoutToastNonce(response.headers.get("Location"))).toBe(
