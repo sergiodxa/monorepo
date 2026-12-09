@@ -3648,6 +3648,7 @@ export default {
 			},
 
 			toasts: {
+				themeSaved: "Tema di “{$name}” salvato",
 				created: "Pagina di stato «{$name}» creata",
 				updated: "Pagina di stato «{$name}» salvata",
 				deleted: "Pagina di stato «{$name}» eliminata",
@@ -3679,6 +3680,133 @@ export default {
 		},
 
 		editStatusPage: {
+			theme: {
+				title: "Tema",
+				description:
+					"Scrivi il markup della pagina pubblica in Liquid. Parte dal design integrato, così cambi solo ciò che ti serve.",
+				enabled: {
+					label: "Mostra la pagina pubblica con questo tema",
+					description:
+						"Finché è disattivato, i visitatori vedono il design integrato e il tema resta salvato qui.",
+				},
+				layout: {
+					label: "Layout",
+					description:
+						"Il modello che la pagina pubblica mostra. Inserisce i parziali con il tag render e gli elementi di stato elencati sotto.",
+				},
+				partials: {
+					title: "Parziali",
+					description:
+						"Modelli che il layout mostra per nome. Svuota nome e codice di un parziale per rimuoverlo; compila l'ultima coppia per aggiungerne uno.",
+				},
+				partial: {
+					name: "Nome del parziale",
+					source: "Codice del parziale",
+					newName: "Nome del nuovo parziale",
+					newSource: "Codice del nuovo parziale",
+				},
+				reference: {
+					title: "Variabili ed elementi",
+					variables: "Ogni modello può leggere queste variabili:",
+					elements: "Questi elementi mostrano i componenti di stato integrati:",
+					variable: {
+						page: "la pagina di stato stessa",
+						overall_status: "lo stato generale della pagina: operational, degraded o down",
+						overall_status_label:
+							"lo stato generale come lo formula il banner, nella lingua del visitatore",
+						show_overall_status: "se le impostazioni della pagina mostrano il banner generale",
+						monitors: "ogni servizio della pagina, con stato e cronologia",
+						cron_jobs: "ogni cron job della pagina, con pianificazione e ultimo ping",
+						incidents: "ogni servizio non raggiungibile o degradato ora, e da quando",
+						maintenance: "ogni manutenzione pubblicata in corso o in arrivo",
+						calendar: "gli indirizzi del calendario delle manutenzioni della pagina",
+						updated_at: "quando è stata generata la pagina, come data ISO 8601",
+						home_url: "l'indirizzo della home page di Uptime",
+						labels: "i testi della pagina integrata nella lingua del visitatore",
+					},
+					element: {
+						"uptime-bar": "la barra di 90 giorni per la cronologia di un servizio",
+						"status-badge":
+							"un'etichetta di stato; il testo al suo interno sostituisce l'etichetta",
+						"status-icon": "l'icona colorata di uno stato",
+						"status-banner": "il banner generale; il testo al suo interno sostituisce il titolo",
+					},
+					attribute: {
+						history: "la cronologia di un servizio, come la contiene monitor.history",
+						status: "uno stato, scritto così com'è o preso da un servizio",
+					},
+					fields: "Campi: {$fields}",
+					attributes: "Attributi: {$attributes}",
+				},
+				save: "Salva tema",
+				issues: {
+					summary: "Il tema non è stato salvato. Correggi questi problemi e salvalo di nuovo.",
+					at: "{$template}, riga {$line}, colonna {$column}: {$message}",
+					inTemplate: "{$template}: {$message}",
+				},
+				problems: {
+					tooManyPartials: "Un tema contiene al massimo {$limit} parziali.",
+					partialName:
+						"Dai a un parziale un nome di massimo 40 lettere minuscole, cifre, trattini e trattini bassi, diverso da “layout”.",
+					tooLong: "Un modello contiene al massimo {$limit} caratteri.",
+					unnamedPartial:
+						"Un parziale ha del codice ma nessun nome. Dagli un nome o svuota il codice.",
+					duplicatePartial: "Due parziali si chiamano “{$name}”. Dai a ciascuno un nome diverso.",
+					trialRender: "La prova con dati di esempio non è riuscita: {$message}",
+					parse: {
+						"unterminated-output": "A un'uscita manca la \\}\\} di chiusura.",
+						"unterminated-tag": "A un tag manca la %\\} di chiusura.",
+						"missing-tag-name": "Un tag non ha nome.",
+						"unclosed-tag": "Il tag {$tag} non viene mai chiuso con {$end}.",
+						"unexpected-tag": "{$tag} compare dove non dovrebbe.",
+						"invalid-loop": "{$tag} richiede la forma: elemento in raccolta.",
+						"invalid-loop-attribute": "Scrivi i due punti dopo {$name}.",
+						"invalid-assign": "assign richiede la forma: nome = valore.",
+						"invalid-capture": "capture richiede un nome.",
+						"invalid-counter": "{$tag} richiede il nome di una variabile.",
+						"unquoted-partial-name":
+							"Metti tra virgolette il nome del partial in render, come render 'card'.",
+						"unterminated-string": "Una stringa non viene mai chiusa in “{$markup}”.",
+						"unexpected-character": "Carattere inatteso {$character} in “{$markup}”.",
+						"unexpected-token": "{$token} inatteso in “{$markup}”.",
+						"expected-value": "Manca un valore in “{$markup}”.",
+						"expected-name": "Manca un nome in “{$markup}”.",
+						"expected-property": "Manca il nome di una proprietà dopo il punto in “{$markup}”.",
+						"expected-range-dots": "Un intervallo richiede .. tra i suoi estremi in “{$markup}”.",
+						"unclosed-range": "A un intervallo manca la parentesi di chiusura in “{$markup}”.",
+						"unclosed-bracket": "Manca una ] in “{$markup}”.",
+						"bare-bracket":
+							"L'accesso con parentesi quadre richiede una variabile prima in “{$markup}”.",
+						"expected-argument": "Scrivi gli argomenti come nome: valore in “{$markup}”.",
+					},
+					render: {
+						"undefined-variable": "La variabile {$name} non esiste.",
+						"undefined-filter": "Il filtro {$name} non esiste.",
+						"filter-failed": "Il filtro {$name} non è riuscito: {$reason}",
+						"tag-failed": "Il tag {$name} non è riuscito: {$reason}",
+						"unknown-tag": "Il tag {$name} non esiste.",
+						"invalid-tag-markup": "Il tag {$tag} non riesce a leggere “{$markup}”: {$reason}",
+						incomparable: "Non si può confrontare un {$left} con un {$right}.",
+						"invalid-integer": "Era atteso un numero.",
+						"missing-partial": "Il partial {$name} non esiste.",
+						"include-in-render":
+							"include non si può usare in un partial mostrato con render; usa render.",
+						"limit-exceeded": "Il tema ha superato il limite {$limit}.",
+						"value-in-tag":
+							"Un valore è stato stampato dentro un tag dove può stare solo il valore di un attributo: “{$text}”.",
+						"invalid-attributes": "Gli attributi di <{$element}> non sono validi.",
+						"async-attribute-schema": "Gli attributi di <{$element}> non si possono verificare.",
+					},
+					check: {
+						"unknown-filter": "Il filtro {$name} non esiste.",
+						"unknown-partial":
+							"Il partial {$name} non esiste. Aggiungilo in Partials o correggine il nome.",
+						"unknown-tag": "Il tag {$name} non esiste.",
+						"invalid-attributes": "Gli attributi di <{$element}> non sono validi: {$issue}",
+						"async-attribute-schema": "Gli attributi di <{$element}> non si possono verificare.",
+					},
+				},
+			},
 			header: {
 				title: "Modifica Pagina di Stato",
 				named: "Modifica {$name}",

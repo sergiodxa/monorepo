@@ -4,7 +4,7 @@ description: Download uptime reports as CSV for a month, a quarter or any range 
 section:
   title: Concepts
   order: 4
-order: 10
+order: 11
 lastUpdated: 2026-10-31
 next: ["/docs/guides/publish-a-status-page"]
 ---

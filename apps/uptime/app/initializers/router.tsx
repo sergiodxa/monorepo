@@ -8,6 +8,8 @@
  */
 
 import type { AnyAbility } from "@sdxc/authz";
+import type { RemixCspDirectives } from "@sdxc/security-headers/remix";
+import type { CspPolicyContext } from "remix/middleware/csp";
 import type { Middleware, RequestContext } from "remix/router";
 
 import { assets } from "@sdxc/assets-middleware";
@@ -37,6 +39,7 @@ import { csp, getCspNonce } from "remix/middleware/csp";
 import { formData } from "remix/middleware/form-data";
 import { methodOverride } from "remix/middleware/method-override";
 import { render } from "remix/middleware/render";
+import { createMatcher } from "remix/route-pattern/match";
 import { createRouter } from "remix/router";
 
 import { MAIL_FROM, MAIL_REPLY_TO } from "~/app/emails/sender";
@@ -145,6 +148,25 @@ const ACCOUNT_GUARDS: Middleware[] = [requireUser];
  * rendered page for five minutes and a link prefetch answers the navigation that follows it.
  */
 const PUBLIC_PAGE_GUARDS: Middleware[] = [publicPageCache()];
+
+/**
+ * The pages that enforce the Content Security Policy: the public status page, whose body a
+ * team writes as a Liquid theme. Every other HTML response sends the policy report-only.
+ */
+const ENFORCED_CSP_PAGES = createMatcher(routes.statusPage.pattern);
+
+/**
+ * The policy for one CSP header: the whole policy on the pages that send it under that
+ * header, and no directives, which sends no header, everywhere else.
+ *
+ * @param enforced - `true` for `Content-Security-Policy`, `false` for its report-only form
+ */
+function cspWhere(enforced: boolean) {
+	return ({ nonce, context }: CspPolicyContext): RemixCspDirectives => {
+		let enforcing = ENFORCED_CSP_PAGES.match(context.url) !== null;
+		return enforcing === enforced ? remixCsp(CONTENT_SECURITY_POLICY, nonce) : {};
+	};
+}
 
 /** Inputs {@link createWebRouter} reads per request, which no module-scope binding can supply. */
 export interface WebRouterOptions {
@@ -278,10 +300,12 @@ export function createWebRouter(options: WebRouterOptions) {
 			}),
 			/**
 			 * Right before the assets and the renderer: Remix owns CSP and the nonce;
-			 * this package owns HSTS, Referrer-Policy and the rest.
+			 * this package owns HSTS, Referrer-Policy and the rest. A page sends the policy
+			 * under exactly one header, enforced or report-only, so a violation reports once.
 			 */
 			csp({
-				reportOnlyPolicy: ({ nonce }) => remixCsp(CONTENT_SECURITY_POLICY, nonce),
+				policy: cspWhere(true),
+				reportOnlyPolicy: cspWhere(false),
 				reportingEndpoints: { csp: "/reports/csp" },
 			}),
 			securityHeaders(SECURITY_POLICY),
@@ -951,6 +975,13 @@ export function createWebRouter(options: WebRouterOptions) {
 			update: lazy(
 				() =>
 					import("~/app/http/controllers/actions/status-pages").then((it) => it.updateStatusPage),
+				MEMBER_GUARDS,
+			),
+			updateTheme: lazy(
+				() =>
+					import("~/app/http/controllers/actions/status-pages").then(
+						(it) => it.updateStatusPageTheme,
+					),
 				MEMBER_GUARDS,
 			),
 			delete: lazy(

@@ -1,7 +1,7 @@
 /**
  * The edit status page page, drawn by the edit route and again by the update action when it
  * refuses a submission, so a rejected form comes back holding everything that was typed,
- * ticked services included, with an issue beside each field to fix.
+ * ticked services included, with an issue beside each field to fix; the theme saves apart.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -34,6 +34,7 @@ import type { FormSubmission } from "~/app/http/validators/form-submission";
 import type { StatusPageAttachedIds } from "~/app/models/status-pages";
 import type { ScopeMonitorGroup } from "~/app/services/scope-monitors";
 import type { SelectStatusPage } from "~/database/schema";
+import type { ThemeSubmission } from "~/resources/views/status-pages/theme-section";
 
 import { getViewer } from "~/app/http/middleware/auth";
 import {
@@ -48,6 +49,7 @@ import SettingsSection, { SETTINGS_SWITCH_GAP } from "~/resources/components/set
 import AppShell from "~/resources/layouts/app-shell";
 import DocumentLayout from "~/resources/layouts/document";
 import { statusPageServices } from "~/resources/views/status-pages/services";
+import ThemeSection from "~/resources/views/status-pages/theme-section";
 import routes from "~/routes/web";
 
 /** `id` shared between the danger-zone trigger and its confirmation `AlertDialog`. */
@@ -74,6 +76,8 @@ export namespace EditStatusPagePage {
 		attachedIds: StatusPageAttachedIds;
 		/** The submission the update action refused; omitted on a first visit. */
 		submission?: FormSubmission;
+		/** The theme save the theme action refused; omitted on a first visit. */
+		themeSubmission?: ThemeSubmission;
 	}
 }
 
@@ -83,7 +87,7 @@ export default function EditStatusPagePage(handle: Handle<EditStatusPagePage.Pro
 		let ctx = getContext();
 		let viewer = getViewer();
 		if (!viewer) throw new Error("requireUser must run before this page renders");
-		let { page, scopeGroups, attachedIds, submission } = handle.props;
+		let { page, scopeGroups, attachedIds, submission, themeSubmission } = handle.props;
 		let services = statusPageServices(scopeGroups);
 		let cronJobs = services.cronJobs;
 		/** The ids the saved page lists under each monitor field, ticked on a first visit. */
@@ -361,6 +365,8 @@ export default function EditStatusPagePage(handle: Handle<EditStatusPagePage.Pro
 									</SettingsSection>
 								</div>
 							</Form>
+
+							<ThemeSection page={page} submission={themeSubmission} />
 
 							<SettingsSection
 								id="danger"

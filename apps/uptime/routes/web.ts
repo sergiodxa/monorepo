@@ -351,6 +351,8 @@ export default route({
 		statusPage: {
 			create: post("/actions/:team/create-status-page"),
 			update: post("/actions/:team/update-status-page"),
+			/** Saves the page's theme apart from its settings, so a refused theme loses no settings. */
+			updateTheme: post("/actions/:team/update-status-page-theme"),
 			delete: del("/actions/:team/delete-status-page"),
 		},
 		setDashboardTab: post("/actions/:team/set-dashboard-tab"),

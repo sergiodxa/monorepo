@@ -409,3 +409,48 @@ describe("statusPages.listAttachments", () => {
 		expect(attachments.cronJobs).toEqual([]);
 	});
 });
+
+describe("statusPages.saveTheme", () => {
+	/** A theme small enough to compare whole, with one partial. */
+	let theme = {
+		source: { layout: "{% render 'card' %}", partials: { card: "<p>{{ page.title }}</p>" } },
+		templates: {
+			layout: { type: "template" as const, children: [] },
+			partials: { card: { type: "template" as const, children: [] } },
+		},
+	};
+
+	test("stores the source and the compiled templates, and reads them back as JSON", async () => {
+		let { models } = setup();
+		let page = await createPage(models, generateUUID());
+
+		unwrap(await models.statusPages.saveTheme(page.id, { ...theme, enabled: true }));
+
+		let saved = await models.statusPages.find(page.id);
+		expect(saved?.theme_source).toEqual(theme.source);
+		expect(saved?.theme_templates).toEqual(theme.templates);
+		expect(saved?.theme_enabled).toBeTruthy();
+	});
+
+	test("a new page uses the built-in design", async () => {
+		let { models } = setup();
+		let page = await createPage(models, generateUUID());
+
+		expect(page.theme_source).toBeNull();
+		expect(await models.statusPages.activeTheme(page)).toBeNull();
+	});
+
+	test("renders through the theme only while it is turned on, keeping it when turned off", async () => {
+		let { models } = setup();
+		let page = await createPage(models, generateUUID());
+
+		unwrap(await models.statusPages.saveTheme(page.id, { ...theme, enabled: true }));
+		let enabled = await models.statusPages.find(page.id);
+		expect(enabled && (await models.statusPages.activeTheme(enabled))).toEqual(theme.templates);
+
+		unwrap(await models.statusPages.saveTheme(page.id, { ...theme, enabled: false }));
+		let disabled = await models.statusPages.find(page.id);
+		expect(disabled && (await models.statusPages.activeTheme(disabled))).toBeNull();
+		expect(disabled?.theme_source).toEqual(theme.source);
+	});
+});

@@ -304,7 +304,8 @@ async function exportStatusPage(models: UptimeModels, page: SelectStatusPage) {
 		cronJobs: attachedCron,
 	} = await models.statusPages.listAttachments(page.id);
 
-	let { team_id: _team, ...rest } = page;
+	/** The compiled theme is derived from `theme_source`, which the export carries. */
+	let { team_id: _team, theme_templates: _templates, ...rest } = page;
 
 	return {
 		...rest,

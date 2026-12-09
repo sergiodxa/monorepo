@@ -1,7 +1,7 @@
 /**
- * Form actions for status-page create/update/delete. A refused create or update renders its
- * form again with every posted value and an issue beside each field to fix, answered as 422;
- * create/update also curate the five attached monitor-type id lists after saving the page.
+ * Form actions for status-page create/update/delete and theme saves. A refused submission
+ * renders its form again with every posted value and what to fix, answered as 422; a theme
+ * is stored only once every template parses, checks and renders sample data.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -23,8 +23,11 @@ import {
 	CreateStatusPageSchema,
 	StatusPageIdSchema,
 	UpdateStatusPageSchema,
+	UpdateStatusPageThemeSchema,
 } from "~/app/http/validators/status-page";
 import { listScopeMonitors } from "~/app/services/scope-monitors";
+import { compileThemeFields } from "~/app/services/status-page-theme";
+import { themeComponents } from "~/resources/views/status-pages/theme-components";
 import routes from "~/routes/web";
 
 /** The fields the form can flag; an issue elsewhere reads as the form's own. */
@@ -200,6 +203,72 @@ export const updateStatusPage = createAction(routes.actions.statusPage.update, a
 		status: redirect.Status.SeeOther,
 	});
 });
+
+/**
+ * POST /actions/:team/update-status-page-theme — compiles the posted theme and stores it with
+ * its source; any problem leaves the stored theme as it was and lists every problem found.
+ */
+export const updateStatusPageTheme = createAction(
+	routes.actions.statusPage.updateTheme,
+	async (ctx) => {
+		let result = await validate(ctx.formData, UpdateStatusPageThemeSchema);
+		if (isFailure(result)) return notFound("Not Found");
+		let { status_page_id, theme_enabled, layout, partial_name, partial_source } = result.data;
+
+		let existing = await ctx.models.statusPages
+			.inTeam(ctx.team.id)
+			.where({ id: status_page_id })
+			.first();
+		if (!existing) return notFound("Not Found");
+
+		let compiled = compileThemeFields(
+			{ layout, names: partial_name, sources: partial_source },
+			themeComponents(ctx.intl.t),
+			ctx.intl.t,
+		);
+
+		if (isFailure(compiled)) {
+			let [{ default: EditStatusPagePage }, scopeGroups, attachedIds] = await Promise.all([
+				import("~/resources/views/status-pages/edit-page"),
+				listScopeMonitors(ctx.models, ctx.team.id),
+				ctx.models.statusPages.getAttachedIds(existing.id),
+			]);
+			return ctx.render(
+				<EditStatusPagePage
+					page={existing}
+					scopeGroups={scopeGroups}
+					attachedIds={attachedIds}
+					themeSubmission={{
+						enabled: theme_enabled,
+						layout,
+						partials: partial_name.map((name, index) => ({
+							name,
+							source: partial_source[index] ?? "",
+						})),
+						problems: compiled.error.problems,
+					}}
+				/>,
+				{ status: 422 },
+			);
+		}
+
+		unwrap(
+			await ctx.models.statusPages.saveTheme(existing.id, {
+				...compiled.data,
+				enabled: theme_enabled,
+			}),
+		);
+
+		ctx.get(Session)?.flash("toast", {
+			intent: "success",
+			message: ctx.intl.t("page.statusPages.toasts.themeSaved", { name: existing.name }),
+		});
+		return redirect(
+			routes.app.team.statusPages.edit.href({ team: ctx.team.slug, statusPageId: existing.id }),
+			{ status: redirect.Status.SeeOther },
+		);
+	},
+);
 
 /** DELETE /actions/:team/delete-status-page */
 export const deleteStatusPage = createAction(routes.actions.statusPage.delete, async (ctx) => {

@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Liquid } from "@sdxc/liquid";
 import type { AnyTable, ColumnBuilder, TableRow } from "remix/data-table";
 
 import { column as c, table } from "remix/data-table";
@@ -828,6 +829,18 @@ export const maintenanceWindows = table({
 export type SelectMaintenanceWindow = TableRow<typeof maintenanceWindows>;
 export type InsertMaintenanceWindow = InsertRow<typeof maintenanceWindows>;
 
+/** A status page theme's source: the `layout` template and the partials it renders by name. */
+export interface StatusPageThemeSource {
+	layout: string;
+	partials: Record<string, string>;
+}
+
+/** A theme's templates parsed from {@link StatusPageThemeSource}, keyed the same way. */
+export interface StatusPageThemeTemplates {
+	layout: Liquid.Template;
+	partials: Record<string, Liquid.Template>;
+}
+
 export const statusPages = table({
 	name: "status_pages",
 	timestamps: { createdAt: "created_at", updatedAt: "updated_at" },
@@ -844,6 +857,12 @@ export const statusPages = table({
 		custom_domain: c.text().nullable(),
 		is_public: c.boolean().default(true),
 		show_overall_status: c.boolean().default(true),
+		/** The theme as its author wrote it; `null` until a theme is first saved. */
+		theme_source: (c.json() as ColumnBuilder<StatusPageThemeSource>).nullable(),
+		/** `theme_source` parsed and checked when saved, so a request only evaluates it. */
+		theme_templates: (c.json() as ColumnBuilder<StatusPageThemeTemplates>).nullable(),
+		/** Whether the public page renders through the theme instead of the built-in design. */
+		theme_enabled: c.boolean().default(false),
 	},
 });
 

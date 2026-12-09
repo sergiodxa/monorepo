@@ -21,6 +21,8 @@ import {
 } from "@sdxc/cloudflare-mocks";
 import { database } from "@sdxc/database-middleware";
 import { createTranslator } from "@sdxc/i18n";
+import { Liquid } from "@sdxc/liquid";
+import { log } from "@sdxc/logger/middleware";
 import { unwrap } from "@sdxc/result";
 import { generateUUID } from "@sdxc/uuid/v4";
 import { http, HttpResponse } from "msw";
@@ -70,6 +72,8 @@ vi.doMock("cloudflare:workers", () => ({
 let { default: models } = await import("~/app/http/middleware/models");
 let { bindModels } = await import("~/app/test/models");
 let { default: publicStatusPageModule } = await import("./status-page");
+let { compileTheme } = await import("~/app/services/status-page-theme");
+let { themeComponents } = await import("~/resources/views/status-pages/theme-components");
 
 /** The Analytics Engine SQL API endpoint the page's summaries are queried through. */
 let SQL_URL = "https://api.cloudflare.com/client/v4/accounts/acct-1/analytics_engine/sql";
@@ -138,6 +142,7 @@ async function get(db: Database, slug: string, headers?: HeadersInit): Promise<R
 			asyncContext(),
 			database(db),
 			models(),
+			log() as Middleware,
 			testAssets(),
 			renderWith(createHtmlRenderer) as Middleware,
 		],
@@ -708,5 +713,116 @@ describe("GET /status/:slug", () => {
 			"public, max-age=60, stale-while-revalidate=300",
 		);
 		expect(await second.text()).toBe("");
+	});
+});
+
+describe("GET /status/:slug with a theme", () => {
+	/** A theme that lists each service with the status pieces the theme components draw. */
+	let THEME = {
+		layout: [
+			'<div class="custom-theme"><h1>{{ page.title | upcase }}</h1>',
+			"<status-banner status={{ overall_status }}></status-banner>",
+			"{% for monitor in monitors %}{% render 'row', monitor: monitor %}{% endfor %}",
+			"<p>{{ page.description }}</p></div>",
+		].join("\n"),
+		partials: {
+			row: [
+				'<section class="row"><status-icon status={{ monitor.status }}></status-icon>',
+				"<strong>{{ monitor.name }}</strong>",
+				"<status-badge status={{ monitor.status }}></status-badge>",
+				"<uptime-bar history={{ monitor.history }}></uptime-bar></section>",
+			].join("\n"),
+		},
+	};
+
+	/** A public page with one attached monitor, its theme compiled and stored as a save would. */
+	async function createThemedPage(enabled: boolean) {
+		let { db, team } = await createFixture();
+		let monitor = await db.create(
+			monitors,
+			{
+				id: generateUUID(),
+				team_id: team.id,
+				author_id: "member-1",
+				enabled_at: Date.now(),
+				name: "Homepage",
+				url: "https://example.com",
+			},
+			{ touch: true, returnRow: true },
+		);
+		let page = await createPublicPage(db, team.id, `themed-${generateUUID()}`);
+		await db.create(statusPageMonitors, {
+			status_page_id: page.id,
+			monitor_id: monitor.id,
+			display_name: null,
+			order: 0,
+		});
+		let templates = unwrap(compileTheme(THEME, themeComponents(intl.t), intl.t));
+		unwrap(
+			await bindModels(db).statusPages.saveTheme(page.id, { source: THEME, templates, enabled }),
+		);
+		serveSummaries([
+			{
+				monitorId: monitor.id,
+				totalChecks: 10,
+				upChecks: 10,
+				degradedChecks: 0,
+				downChecks: 0,
+				maxResponseTimeMs: 120,
+			},
+		]);
+		return { db, page };
+	}
+
+	test("renders the page through its theme, with the theme components", async () => {
+		let { db, page } = await createThemedPage(true);
+
+		let response = await get(db, page.slug);
+
+		expect(response.status).toBe(200);
+		let body = await response.text();
+		expect(body).toContain('class="custom-theme"');
+		expect(body).toContain("ACME STATUS");
+		expect(body).toContain("<strong>Homepage</strong>");
+		expect(body).toContain("All Systems Operational");
+		expect(body).toContain("Operational");
+		expect(body).toContain("90 days ago");
+		expect(body).not.toContain("Scheduled maintenance");
+		expect(body).toContain('"@type":"WebPage"');
+	});
+
+	test("keeps the built-in design while the theme is turned off", async () => {
+		let { db, page } = await createThemedPage(false);
+
+		let body = await (await get(db, page.slug)).text();
+
+		expect(body).not.toContain('class="custom-theme"');
+		expect(body).toContain("Scheduled maintenance");
+		expect(body).toContain("Homepage");
+	});
+
+	test("prints the team's own text as text, never as markup", async () => {
+		let { db, page } = await createThemedPage(true);
+		await db.update(statusPages, page.id, { description: "<script>alert(1)</script>" });
+
+		let body = await (await get(db, page.slug)).text();
+
+		expect(body).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
+		expect(body).not.toContain("<script>alert(1)");
+	});
+
+	test("falls back to the built-in design when the theme fails while running", async () => {
+		let { db, page } = await createThemedPage(true);
+		let runaway = unwrap(Liquid.parse("{% for i in (1..1000000) %}x{% endfor %}"));
+		await db.update(statusPages, page.id, {
+			theme_templates: { layout: runaway, partials: {} },
+		});
+
+		let response = await get(db, page.slug);
+
+		expect(response.status).toBe(200);
+		let body = await response.text();
+		expect(body).toContain("Scheduled maintenance");
+		expect(body).not.toContain("xxxxxxxx");
 	});
 });

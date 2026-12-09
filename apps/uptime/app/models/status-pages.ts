@@ -1,7 +1,7 @@
 /**
  * A team's status pages: globally unique slugs, the public lookup, and which HTTP, DNS, TCP,
- * flow and cron-job monitors a page shows in what order. Curation replaces the full attached
- * set each time, since the form posts the complete selection.
+ * flow and cron-job monitors a page shows in what order, and the Liquid theme it may render
+ * through. Curation replaces the full attached set each time, since the form posts it whole.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -20,6 +20,8 @@ import type {
 	SelectStatusPageFlowMonitor,
 	SelectStatusPageMonitor,
 	SelectStatusPageTcpMonitor,
+	StatusPageThemeSource,
+	StatusPageThemeTemplates,
 } from "~/database/schema";
 
 import {
@@ -62,7 +64,13 @@ export interface PublicFlowMonitor {
 
 export const StatusPages = createModel(statusPages, {
 	generateId: generateUUID,
-	optional: ["is_public", "show_overall_status"],
+	optional: [
+		"is_public",
+		"show_overall_status",
+		"theme_source",
+		"theme_templates",
+		"theme_enabled",
+	],
 
 	scopes: {
 		inTeam: (query, teamId: string) => query.where({ team_id: teamId }),
@@ -72,6 +80,34 @@ export const StatusPages = createModel(statusPages, {
 		/** Finds a page by slug for the public `/status/:slug` routes; a private page reads as missing. */
 		findPublic(slug: string): Promise<SelectStatusPage | null> {
 			return this.findBy({ slug, is_public: true });
+		},
+
+		/**
+		 * Stores a page's theme: the source its author edits and the templates compiled from it,
+		 * written together so the public page never evaluates templates older than the source.
+		 */
+		saveTheme(
+			statusPageId: string,
+			theme: {
+				source: StatusPageThemeSource;
+				templates: StatusPageThemeTemplates;
+				enabled: boolean;
+			},
+		) {
+			return this.update(statusPageId, {
+				theme_source: theme.source,
+				theme_templates: theme.templates,
+				theme_enabled: theme.enabled,
+			});
+		},
+
+		/**
+		 * The templates the public page renders through, `null` when the page uses the built-in
+		 * design: its theme is turned off, or it was never saved.
+		 */
+		async activeTheme(page: SelectStatusPage): Promise<StatusPageThemeTemplates | null> {
+			if (!page.theme_enabled) return null;
+			return page.theme_templates;
 		},
 
 		/** Whether `slug` is already used by a different status page; slugs are globally unique. */

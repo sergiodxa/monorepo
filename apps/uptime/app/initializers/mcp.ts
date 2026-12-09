@@ -48,7 +48,7 @@ const mcp = createHandler({
 	title: "Uptime",
 	version: "1.0.0",
 	instructions:
-		"Operate one team's uptime monitoring through the same capabilities as the REST API. Every tool needs the matching API scope on the key in addition to `mcp`. Prefer list_* before mutating; ids are typed prefixes such as mon_…, dns_…, tcp_…, flo_…, cron_…, alt_…, mtn_…, spg_…, key_….",
+		"Operate one team's uptime monitoring through the same capabilities as the REST API. Every tool needs the matching API scope on the key in addition to `mcp`. Prefer list_* before mutating; ids are typed prefixes such as mon_…, dns_…, tcp_…, flo_…, cron_…, alt_…, mtn_…, sp_…, key_…. To edit a status page's Liquid theme, call get_status_page_theme_reference, then get_status_page_theme, then update_status_page_theme, which checks the theme before saving it.",
 	listTtlMs: LIST_TTL_MS,
 	toolMiddleware: [recordToolCall()],
 	onError: (error, context) => {
@@ -311,6 +311,18 @@ mcp.tools.map(
 mcp.tools.map(
 	toolset.updateStatusPageMonitors,
 	lazy(() => import("~/app/mcp/tools/update-status-page-monitors")),
+);
+mcp.tools.map(
+	toolset.getStatusPageThemeReference,
+	lazy(() => import("~/app/mcp/tools/get-status-page-theme-reference")),
+);
+mcp.tools.map(
+	toolset.getStatusPageTheme,
+	lazy(() => import("~/app/mcp/tools/get-status-page-theme")),
+);
+mcp.tools.map(
+	toolset.updateStatusPageTheme,
+	lazy(() => import("~/app/mcp/tools/update-status-page-theme")),
 );
 mcp.tools.map(
 	toolset.getUptimeSummary,

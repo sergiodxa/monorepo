@@ -3594,6 +3594,7 @@ export default {
 			},
 
 			toasts: {
+				themeSaved: "「{$name}」のテーマを保存しました",
 				created: "ステータスページ「{$name}」を作成しました",
 				updated: "ステータスページ「{$name}」を保存しました",
 				deleted: "ステータスページ「{$name}」を削除しました",
@@ -3625,6 +3626,130 @@ export default {
 		},
 
 		editStatusPage: {
+			theme: {
+				title: "テーマ",
+				description:
+					"公開ページのマークアップを Liquid で記述します。組み込みデザインから始まるので、必要な部分だけ変更できます。",
+				enabled: {
+					label: "公開ページをこのテーマで表示する",
+					description:
+						"オフの間は訪問者に組み込みデザインが表示され、テーマはここに保存されたままです。",
+				},
+				layout: {
+					label: "レイアウト",
+					description:
+						"公開ページが表示するテンプレートです。render タグでパーシャルを、下記の要素でステータス表示を配置します。",
+				},
+				partials: {
+					title: "パーシャル",
+					description:
+						"レイアウトが名前で表示するテンプレートです。名前とソースを空にすると削除され、最後の組を入力すると追加されます。",
+				},
+				partial: {
+					name: "パーシャル名",
+					source: "パーシャルのソース",
+					newName: "新しいパーシャル名",
+					newSource: "新しいパーシャルのソース",
+				},
+				reference: {
+					title: "変数と要素",
+					variables: "すべてのテンプレートで次の変数を使えます:",
+					elements: "次の要素は組み込みのステータス表示を描画します:",
+					variable: {
+						page: "ステータスページそのもの",
+						overall_status: "ページ全体のステータス: operational、degraded、down のいずれか",
+						overall_status_label: "バナーが表示する全体ステータスの文言(訪問者の言語)",
+						show_overall_status: "ページの設定で全体バナーを表示するかどうか",
+						monitors: "ページ上の各サービスとそのステータス・履歴",
+						cron_jobs: "ページ上の各 cron ジョブとそのスケジュール・最後の ping",
+						incidents: "現在ダウンまたは低下している各サービスと、その開始時刻",
+						maintenance: "公開中の進行中または予定のメンテナンス期間",
+						calendar: "ページのメンテナンスカレンダーのアドレス",
+						updated_at: "ページを生成した日時(ISO 8601)",
+						home_url: "Uptime のホームページのアドレス",
+						labels: "訪問者の言語で書かれた組み込みページの文言",
+					},
+					element: {
+						"uptime-bar": "サービスの履歴を表す 90 日間のバー",
+						"status-badge": "ステータスのバッジ。中に書いたテキストがラベルの代わりになります",
+						"status-icon": "ステータスを表す色付きのアイコン",
+						"status-banner": "全体バナー。中に書いたテキストが見出しの代わりになります",
+					},
+					attribute: {
+						history: "monitor.history に入っているサービスの履歴",
+						status: "直接書くかサービスから出力するステータス",
+					},
+					fields: "フィールド: {$fields}",
+					attributes: "属性: {$attributes}",
+				},
+				save: "テーマを保存",
+				issues: {
+					summary: "テーマは保存されませんでした。次の問題を修正してもう一度保存してください。",
+					at: "{$template}、{$line} 行 {$column} 列: {$message}",
+					inTemplate: "{$template}: {$message}",
+				},
+				problems: {
+					tooManyPartials: "テーマに含められるパーシャルは最大 {$limit} 個です。",
+					partialName:
+						"パーシャル名は「layout」以外の、40 文字以内の小文字・数字・ハイフン・アンダースコアにしてください。",
+					tooLong: "テンプレートは最大 {$limit} 文字です。",
+					unnamedPartial:
+						"名前のないパーシャルがあります。名前を付けるか、ソースを空にしてください。",
+					duplicatePartial:
+						"「{$name}」という名前のパーシャルが 2 つあります。それぞれ別の名前にしてください。",
+					trialRender: "サンプルデータでの表示に失敗しました: {$message}",
+					parse: {
+						"unterminated-output": "出力に閉じる \\}\\} がありません。",
+						"unterminated-tag": "タグに閉じる %\\} がありません。",
+						"missing-tag-name": "タグに名前がありません。",
+						"unclosed-tag": "{$tag} タグが {$end} で閉じられていません。",
+						"unexpected-tag": "{$tag} が使えない位置にあります。",
+						"invalid-loop": "{$tag} は「item in collection」の形で書いてください。",
+						"invalid-loop-attribute": "{$name} の後にコロンを書いてください。",
+						"invalid-assign": "assign は「name = value」の形で書いてください。",
+						"invalid-capture": "capture には名前が必要です。",
+						"invalid-counter": "{$tag} には変数名が必要です。",
+						"unquoted-partial-name":
+							"render の partial 名は render 'card' のように引用符で囲んでください。",
+						"unterminated-string": "「{$markup}」で文字列が閉じられていません。",
+						"unexpected-character": "「{$markup}」に予期しない文字 {$character} があります。",
+						"unexpected-token": "「{$markup}」に予期しない {$token} があります。",
+						"expected-value": "「{$markup}」に値がありません。",
+						"expected-name": "「{$markup}」に名前がありません。",
+						"expected-property": "「{$markup}」のドットの後にプロパティ名がありません。",
+						"expected-range-dots": "「{$markup}」の範囲には両端の間に .. が必要です。",
+						"unclosed-range": "「{$markup}」の範囲に閉じ括弧がありません。",
+						"unclosed-bracket": "「{$markup}」に ] がありません。",
+						"bare-bracket": "「{$markup}」の角括弧アクセスの前には変数が必要です。",
+						"expected-argument": "「{$markup}」の引数は name: value の形で書いてください。",
+					},
+					render: {
+						"undefined-variable": "変数 {$name} は存在しません。",
+						"undefined-filter": "フィルター {$name} は存在しません。",
+						"filter-failed": "フィルター {$name} が失敗しました: {$reason}",
+						"tag-failed": "タグ {$name} が失敗しました: {$reason}",
+						"unknown-tag": "タグ {$name} は存在しません。",
+						"invalid-tag-markup": "{$tag} タグは「{$markup}」を読み取れません: {$reason}",
+						incomparable: "{$left} と {$right} は比較できません。",
+						"invalid-integer": "数値が必要です。",
+						"missing-partial": "partial {$name} は存在しません。",
+						"include-in-render":
+							"render で表示する partial の中では include を使えません。render を使ってください。",
+						"limit-exceeded": "テーマが {$limit} の上限を超えました。",
+						"value-in-tag": "属性値しか書けないタグの中に値が出力されました: 「{$text}」",
+						"invalid-attributes": "<{$element}> の属性が正しくありません。",
+						"async-attribute-schema": "<{$element}> の属性を検証できません。",
+					},
+					check: {
+						"unknown-filter": "フィルター {$name} は存在しません。",
+						"unknown-partial":
+							"partial {$name} は存在しません。Partials に追加するか、名前を修正してください。",
+						"unknown-tag": "タグ {$name} は存在しません。",
+						"invalid-attributes": "<{$element}> の属性が正しくありません: {$issue}",
+						"async-attribute-schema": "<{$element}> の属性を検証できません。",
+					},
+				},
+			},
 			header: {
 				title: "ステータスページを編集",
 				named: "{$name}を編集",

@@ -53,6 +53,7 @@
 		"@sdxc/jsonc": "workspace:*",
 		"@sdxc/lazy-route": "workspace:*",
 		"@sdxc/link-header": "workspace:*",
+		"@sdxc/liquid": "workspace:*",
 		"@sdxc/location": "workspace:*",
 		"@sdxc/logger": "workspace:*",
 		"@sdxc/mail": "workspace:*",

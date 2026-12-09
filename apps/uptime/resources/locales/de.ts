@@ -3663,6 +3663,7 @@ export default {
 			},
 
 			toasts: {
+				themeSaved: "Theme für „{$name}“ gespeichert",
 				created: "Statusseite „{$name}“ erstellt",
 				updated: "Statusseite „{$name}“ gespeichert",
 				deleted: "Statusseite „{$name}“ gelöscht",
@@ -3694,6 +3695,134 @@ export default {
 		},
 
 		editStatusPage: {
+			theme: {
+				title: "Theme",
+				description:
+					"Schreibe das Markup der öffentlichen Seite in Liquid. Es beginnt mit dem eingebauten Design, sodass du nur änderst, was du brauchst.",
+				enabled: {
+					label: "Öffentliche Seite mit diesem Theme darstellen",
+					description:
+						"Solange dies aus ist, sehen Besucher das eingebaute Design und das Theme bleibt hier gespeichert.",
+				},
+				layout: {
+					label: "Layout",
+					description:
+						"Die Vorlage, die die öffentliche Seite darstellt. Sie bindet Partials mit dem render-Tag und Statuselemente mit den unten aufgeführten Elementen ein.",
+				},
+				partials: {
+					title: "Partials",
+					description:
+						"Vorlagen, die das Layout über ihren Namen einbindet. Leere Namen und Quelltext eines Partials, um es zu entfernen; fülle das letzte Paar aus, um eines hinzuzufügen.",
+				},
+				partial: {
+					name: "Name des Partials",
+					source: "Quelltext des Partials",
+					newName: "Name des neuen Partials",
+					newSource: "Quelltext des neuen Partials",
+				},
+				reference: {
+					title: "Variablen und Elemente",
+					variables: "Jede Vorlage kann diese Variablen lesen:",
+					elements: "Diese Elemente stellen die eingebauten Statusbausteine dar:",
+					variable: {
+						page: "die Statusseite selbst",
+						overall_status: "der Gesamtstatus der Seite: operational, degraded oder down",
+						overall_status_label:
+							"der Gesamtstatus, wie ihn das Banner formuliert, in der Sprache des Besuchers",
+						show_overall_status: "ob die Einstellungen der Seite das Gesamtbanner zeigen",
+						monitors: "jeder Dienst auf der Seite, mit Status und Verlauf",
+						cron_jobs: "jeder Cronjob auf der Seite, mit Zeitplan und letztem Ping",
+						incidents:
+							"jeder Dienst, der gerade ausgefallen oder beeinträchtigt ist, und seit wann",
+						maintenance: "jedes veröffentlichte laufende oder anstehende Wartungsfenster",
+						calendar: "die Adressen des Wartungskalenders der Seite",
+						updated_at: "wann die Seite erzeugt wurde, als ISO-8601-Datum",
+						home_url: "die Adresse der Uptime-Startseite",
+						labels: "die Texte der eingebauten Seite in der Sprache des Besuchers",
+					},
+					element: {
+						"uptime-bar": "der 90-Tage-Balken für den Verlauf eines Dienstes",
+						"status-badge": "ein Statusabzeichen; Text darin ersetzt die Statusbezeichnung",
+						"status-icon": "das farbige Symbol für einen Status",
+						"status-banner": "das Gesamtbanner; Text darin ersetzt die Überschrift",
+					},
+					attribute: {
+						history: "der Verlauf eines Dienstes, wie monitor.history ihn enthält",
+						status: "ein Status, wörtlich geschrieben oder aus einem Dienst ausgegeben",
+					},
+					fields: "Felder: {$fields}",
+					attributes: "Attribute: {$attributes}",
+				},
+				save: "Theme speichern",
+				issues: {
+					summary:
+						"Das Theme wurde nicht gespeichert. Behebe diese Probleme und speichere es erneut.",
+					at: "{$template}, Zeile {$line}, Spalte {$column}: {$message}",
+					inTemplate: "{$template}: {$message}",
+				},
+				problems: {
+					tooManyPartials: "Ein Theme enthält höchstens {$limit} Partials.",
+					partialName:
+						"Benenne ein Partial mit bis zu 40 Kleinbuchstaben, Ziffern, Binde- und Unterstrichen, außer „layout“.",
+					tooLong: "Eine Vorlage enthält höchstens {$limit} Zeichen.",
+					unnamedPartial:
+						"Ein Partial hat Quelltext, aber keinen Namen. Gib ihm einen Namen oder leere den Quelltext.",
+					duplicatePartial: "Zwei Partials heißen „{$name}“. Gib jedem einen eigenen Namen.",
+					trialRender: "Die Darstellung mit Beispieldaten ist fehlgeschlagen: {$message}",
+					parse: {
+						"unterminated-output": "Einer Ausgabe fehlt ihr schließendes \\}\\}.",
+						"unterminated-tag": "Einem Tag fehlt sein schließendes %\\}.",
+						"missing-tag-name": "Ein Tag hat keinen Namen.",
+						"unclosed-tag": "Das Tag {$tag} wird nie mit {$end} geschlossen.",
+						"unexpected-tag": "{$tag} steht an einer Stelle, an die es nicht gehört.",
+						"invalid-loop": "{$tag} braucht die Form: element in sammlung.",
+						"invalid-loop-attribute": "Schreibe einen Doppelpunkt nach {$name}.",
+						"invalid-assign": "assign braucht die Form: name = wert.",
+						"invalid-capture": "capture braucht einen Namen.",
+						"invalid-counter": "{$tag} braucht einen Variablennamen.",
+						"unquoted-partial-name":
+							"Setze den Namen des Partials in render in Anführungszeichen, etwa render 'card'.",
+						"unterminated-string": "Eine Zeichenkette wird in „{$markup}“ nie geschlossen.",
+						"unexpected-character": "Unerwartetes Zeichen {$character} in „{$markup}“.",
+						"unexpected-token": "Unerwartetes {$token} in „{$markup}“.",
+						"expected-value": "In „{$markup}“ fehlt ein Wert.",
+						"expected-name": "In „{$markup}“ fehlt ein Name.",
+						"expected-property": "In „{$markup}“ fehlt nach dem Punkt ein Eigenschaftsname.",
+						"expected-range-dots": "Ein Bereich braucht .. zwischen seinen Enden in „{$markup}“.",
+						"unclosed-range": "Einem Bereich fehlt in „{$markup}“ die schließende Klammer.",
+						"unclosed-bracket": "In „{$markup}“ fehlt ein ].",
+						"bare-bracket":
+							"Der Zugriff mit eckigen Klammern braucht davor eine Variable in „{$markup}“.",
+						"expected-argument": "Schreibe Argumente als name: wert in „{$markup}“.",
+					},
+					render: {
+						"undefined-variable": "Die Variable {$name} gibt es nicht.",
+						"undefined-filter": "Den Filter {$name} gibt es nicht.",
+						"filter-failed": "Der Filter {$name} ist fehlgeschlagen: {$reason}",
+						"tag-failed": "Das Tag {$name} ist fehlgeschlagen: {$reason}",
+						"unknown-tag": "Das Tag {$name} gibt es nicht.",
+						"invalid-tag-markup": "Das Tag {$tag} kann „{$markup}“ nicht lesen: {$reason}",
+						incomparable: "Ein {$left} lässt sich nicht mit einem {$right} vergleichen.",
+						"invalid-integer": "Erwartet wurde eine Zahl.",
+						"missing-partial": "Das Partial {$name} gibt es nicht.",
+						"include-in-render":
+							"include ist in einem mit render dargestellten Partial nicht erlaubt; verwende render.",
+						"limit-exceeded": "Das Theme hat sein Limit {$limit} überschritten.",
+						"value-in-tag":
+							"Ein Wert wurde in einem Tag ausgegeben, wo nur ein Attributwert stehen darf: „{$text}“.",
+						"invalid-attributes": "Die Attribute von <{$element}> sind ungültig.",
+						"async-attribute-schema": "Die Attribute von <{$element}> lassen sich nicht prüfen.",
+					},
+					check: {
+						"unknown-filter": "Den Filter {$name} gibt es nicht.",
+						"unknown-partial":
+							"Das Partial {$name} gibt es nicht. Lege es unter Partials an oder korrigiere den Namen.",
+						"unknown-tag": "Das Tag {$name} gibt es nicht.",
+						"invalid-attributes": "Die Attribute von <{$element}> sind ungültig: {$issue}",
+						"async-attribute-schema": "Die Attribute von <{$element}> lassen sich nicht prüfen.",
+					},
+				},
+			},
 			header: {
 				title: "Statusseite bearbeiten",
 				named: "{$name} bearbeiten",

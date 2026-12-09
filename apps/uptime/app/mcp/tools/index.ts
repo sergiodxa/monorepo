@@ -112,6 +112,30 @@ const PING_HTTP_INPUT = s.object({
 	),
 });
 
+/**
+ * A whole theme as the save replaces it. Lengths and names stay unconstrained here, so a
+ * theme that breaks a limit reaches the save's check and comes back as a located problem.
+ */
+const UPDATE_STATUS_PAGE_THEME_INPUT = flattenInput(
+	STATUS_PAGE_ID_PARAMS,
+	s.object({
+		layout: s.string().meta({
+			description: "The `layout` template's Liquid source, which the public page renders",
+		}),
+		partials: s.defaulted(
+			s.record(s.string(), s.string()).meta({
+				description: "Every partial's Liquid source by name, as `{% render 'name' %}` reads it",
+			}),
+			{},
+		),
+		enabled: s.optional(
+			s.boolean().meta({
+				description: "Whether the public page renders through this theme; omit to keep it as is",
+			}),
+		),
+	}),
+);
+
 /** Object form of a DNS ad-hoc ping. */
 const PING_DNS_INPUT = s.object({
 	domain: s.string().pipe(checks.minLength(1), checks.maxLength(255)),
@@ -636,6 +660,30 @@ export default tools({
 		description:
 			"Replaces the HTTP monitors and cron jobs attached to a status page. Equivalent to PUT /api/v1/status-pages/:id/monitors.",
 		input: flattenInput(STATUS_PAGE_ID_PARAMS, UPDATE_ATTACHMENTS_BODY),
+		annotations: WRITE,
+	}),
+
+	getStatusPageThemeReference: tool("get_status_page_theme_reference", {
+		title: "Status page theme reference",
+		description:
+			"Step 1 of editing a status page theme. Returns what a Liquid theme can use: every variable with its type, fields and description, the elements it can place (<uptime-bar>, <status-badge>, …) with their attributes, the limits a save enforces, the filters it may call, and what the published page strips (scripts, forms, event handlers, unsafe links). Read it before writing a theme, then call get_status_page_theme.",
+		input: s.object({}),
+		annotations: READ,
+	}),
+
+	getStatusPageTheme: tool("get_status_page_theme", {
+		title: "Get a status page theme",
+		description:
+			"Step 2 of editing a status page theme. Returns the theme's source: the `layout` template, `partials` by name, whether the public page renders through it (`enabled`), and `saved`. When no theme was ever saved, `saved` is false and the source is the default theme, which reproduces the built-in design; edit it rather than starting from blank, then call update_status_page_theme.",
+		input: STATUS_PAGE_ID_PARAMS,
+		annotations: READ,
+	}),
+
+	updateStatusPageTheme: tool("update_status_page_theme", {
+		title: "Save a status page theme",
+		description:
+			"Step 3 of editing a status page theme. Replaces the whole theme: send the full `layout` and every partial to keep in `partials` (a partial left out is removed). The theme is checked on save exactly as the edit screen checks it: every template must parse, only use known variables, elements, filters and partials, and render sample data within the limits. When anything is wrong nothing is saved, and the error lists each problem with its template, line and column; fix them and call again. `enabled` turns the public page's theme on or off; omit it to keep the current setting.",
+		input: UPDATE_STATUS_PAGE_THEME_INPUT,
 		annotations: WRITE,
 	}),
 

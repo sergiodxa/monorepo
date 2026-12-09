@@ -5,8 +5,8 @@ section:
   title: Concepts
   order: 4
 order: 8
-lastUpdated: 2026-10-31
-next: ["/docs/guides/publish-a-status-page"]
+lastUpdated: 2026-12-08
+next: ["/docs/guides/publish-a-status-page", "/docs/concepts/status-page-themes"]
 ---
 
 Status pages provide a single place where users, customers, and stakeholders can check whether your systems are operational without contacting support.
@@ -78,6 +78,22 @@ Not every monitor needs to be on your status page. Include only the services rel
 Choose the cron jobs that appear on the status page in <ui>Cron Jobs to Include</ui>. They're listed under **Scheduled Jobs** with their current status, schedule and last ping.
 
 This helps users understand whether background processes like data syncs or scheduled reports are running on schedule.
+
+### Theme
+
+Under <ui>Theme</ui> on a status page's edit screen you can rewrite the public page in [Liquid](https://shopify.github.io/liquid/), the template language Shopify and Jekyll use. The editor starts from the built-in design, so you change only what you need. Turn on <ui>Render the public page through this theme</ui> and save to publish it; turn it off to go back to the built-in design, keeping your theme for later.
+
+A theme is a <ui>Layout</ui> plus any number of partials, which the layout renders by name:
+
+```text
+{% for monitor in monitors %}
+  {% render 'service', monitor: monitor %}
+{% endfor %}
+```
+
+Templates read the page (`page.title`, `page.description`, `page.logo_url`), the overall status, every service with its status and history, open incidents, published maintenance and the built-in copy in each visitor's language. Four elements draw the built-in status pieces: `<uptime-bar history={{ monitor.history }}>`, `<status-badge status={{ monitor.status }}>`, `<status-icon>` and `<status-banner>`. [Status Page Themes](/docs/concepts/status-page-themes) lists every variable, element and limit, and how an agent edits a theme over MCP.
+
+Saving checks every template and renders it once with sample data. When something is wrong, nothing is saved and each problem names the template, line and column to fix. Text from your monitors and settings always shows as text, and scripts, embedded frames and forms are left out of the published page.
 
 ## Maintenance Window Integration
 

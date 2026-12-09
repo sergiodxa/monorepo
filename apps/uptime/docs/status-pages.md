@@ -15,6 +15,7 @@ Status pages provide a public or controlled-facing view of service health so use
 - Whether to show an overall status banner
 - Which services are included on the page
 - The order of included services
+- An optional Liquid theme: a `layout` template and named partials
 
 ## How It Works
 
@@ -84,3 +85,37 @@ Included services contribute their own states to the overall page status.
 - The overall status is majority-based: it only reads "down" when more than half of
   the attached, non-unknown services are down or degraded, and "degraded" when any
   are — not "any failure means the whole page is down."
+
+## Themes
+
+- A theme is stored on the page as its source (`theme_source`, JSON of `layout` and
+  `partials`) and as the templates `@sdxc/liquid` parsed from it (`theme_templates`), so a
+  public request evaluates without parsing. `theme_enabled` decides which design renders;
+  turning it off keeps the theme.
+- Saving runs `Liquid.parse` and the `check` plugin on every template (unknown filters,
+  partials, tags and literal component attributes), then a trial render with sample data
+  under the same limits a request uses. Any problem refuses the whole save and lists each one
+  with its template, line and column.
+- A request evaluates the stored layout with the page's data (`app/services/status-page-theme-variables.ts`)
+  under `THEME_LIMITS`, renders it with `toRemix` and the elements in
+  `resources/views/status-pages/theme-components.tsx`, and drops scripts, frames, forms,
+  event handlers and non-web links. A theme that fails while running falls back to the
+  built-in design and logs `status_page.theme_failed`.
+- The editor starts from `DEFAULT_THEME_SOURCE`, the built-in design written as Liquid.
+- `app/services/status-page-theme-reference.ts` is the one list of what a theme can use:
+  variables and their fields (typed against `ThemeVariables`, so a new variable fails to
+  compile until it is listed), elements and their attributes, limits, filters and what the
+  page strips. The editor's "Variables and elements" list, the
+  `get_status_page_theme_reference` MCP tool and `resources/docs/concepts/status-page-themes.md`
+  all read it; the docs page is held to it by `status-page-theme-reference.test.ts`.
+- Agents edit a theme over MCP: `get_status_page_theme_reference`, `get_status_page_theme`
+  (answers `DEFAULT_THEME_SOURCE` with `saved: false` when none is stored) and
+  `update_status_page_theme`, which calls the same `compileTheme` the edit screen's save does
+  and answers a refusal as a tool error whose text is JSON `{ saved: false, problems }`.
+  Each problem carries a `code` (Liquid's stable code, or one of the theme's own shape codes)
+  and a message translated from it by `liquidMessage`, in English over MCP.
+  The read tools need `status-pages:read`, the save `status-pages:write`.
+- `/status/:slug` is the one page that enforces the Content Security Policy
+  (`Content-Security-Policy`); every other HTML response sends it as
+  `Content-Security-Policy-Report-Only`. The choice is made per request in the global
+  `csp()` of `app/initializers/router.tsx`, so a page carries exactly one of the two.

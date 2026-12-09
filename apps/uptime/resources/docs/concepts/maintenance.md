@@ -4,7 +4,7 @@ description: Schedule maintenance windows to prevent false alerts during planned
 section:
   title: Concepts
   order: 4
-order: 9
+order: 10
 lastUpdated: 2026-10-31
 next: ["/docs/guides/schedule-maintenance"]
 ---

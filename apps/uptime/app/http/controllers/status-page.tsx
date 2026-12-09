@@ -1,30 +1,23 @@
 /**
  * Public status page controller — loads a page by slug (private pages 404, since this
- * route is their only access path) and renders every attached monitor's current status
- * and 90-day uptime bar into one page-level status, cached per {@link withCachePolicy
+ * route is their only access path) and renders every attached monitor's status and 90-day
+ * uptime bar, through the page's Liquid theme when one is on, cached per {@link withCachePolicy
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle } from "remix/component";
+import type { RemixNode } from "remix/component";
 
 import { formatDateTime, formatRange } from "@sdxc/dates";
 import { conditional, etag, policy, vary } from "@sdxc/http/cache";
 import { notFound } from "@sdxc/http/response/html";
-import {
-	CalendarIcon,
-	CircleCheckBigIcon,
-	CircleMinusIcon,
-	CircleXIcon,
-	ClockIcon,
-	TriangleAlertIcon,
-} from "@sdxc/icons";
+import { CalendarIcon, ClockIcon } from "@sdxc/icons";
 import { MicroTime, mf } from "@sdxc/microformats/ui";
-import { isFailure } from "@sdxc/result";
+import { isFailure, isSuccess } from "@sdxc/result";
 import { bg, border, fg } from "@sdxc/u/color";
 import { rounded } from "@sdxc/u/effects";
-import { combine, raw } from "@sdxc/u/general";
+import { raw } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
 import { dark } from "@sdxc/u/responsive";
 import { m, maxIs, mbe, p } from "@sdxc/u/size";
@@ -36,16 +29,23 @@ import * as s from "remix/data-schema";
 import { createAction } from "remix/router";
 
 import type { ServiceStatus } from "~/app/services/status-page";
-import type { BadgeTone } from "~/resources/components/badge";
 
 import { SEO } from "~/app/initializers/seo";
 import { apportionCostByTeam } from "~/app/services/cost";
 import { loadStatusCard, socialCardHash, socialCardUrl } from "~/app/services/social-card";
 import { listPublishedMaintenance } from "~/app/services/status-page-maintenance";
 import { loadStatusPageOverview } from "~/app/services/status-page-overview";
+import { renderTheme } from "~/app/services/status-page-theme";
+import { loadIncidentStarts, themeVariables } from "~/app/services/status-page-theme-variables";
 import { badgeVariant } from "~/resources/components/badge";
 import DocumentLayout from "~/resources/layouts/document";
 import UptimeBar from "~/resources/views/shared/uptime-bar";
+import {
+	StatusBadge,
+	StatusBanner,
+	StatusIcon,
+} from "~/resources/views/status-pages/status-indicators";
+import { themeComponents } from "~/resources/views/status-pages/theme-components";
 import routes from "~/routes/web";
 
 /**
@@ -61,62 +61,6 @@ const CACHE_WINDOW_MS = 60_000;
  * cache hits behind one origin request, serving slightly-old numbers meanwhile.
  */
 const STALE_WHILE_REVALIDATE_MS = 300_000;
-
-const BANNER_MIX: Record<ServiceStatus, ReturnType<typeof combine>> = {
-	operational: combine([bg("success.tint"), border("success.border"), fg("success.emphasis")]),
-	degraded: combine([bg("warning.tint"), border("warning.border"), fg("warning.emphasis")]),
-	down: combine([bg("danger.tint"), border("danger.border"), fg("danger.emphasis")]),
-	unknown: combine([bg("success.tint"), border("success.border"), fg("success.emphasis")]),
-};
-
-/**
- * Icon shown in the overall-status banner. `computeOverallStatus` never
- * returns `"unknown"`, but `ServiceStatus` still requires an entry here;
- * aliasing it to the operational icon keeps this map exhaustive.
- */
-const BANNER_ICON: Record<ServiceStatus, typeof CircleCheckBigIcon> = {
-	operational: CircleCheckBigIcon,
-	degraded: TriangleAlertIcon,
-	down: CircleXIcon,
-	unknown: CircleCheckBigIcon,
-};
-
-const BADGE_TONE: Record<ServiceStatus, BadgeTone> = {
-	operational: "up",
-	degraded: "degraded",
-	down: "down",
-	unknown: "neutral",
-};
-
-/** Status icon shown left of each card's name, and (operational/degraded/down only) in the overall-status banner. */
-const STATUS_ICON: Record<ServiceStatus, typeof CircleCheckBigIcon> = {
-	operational: CircleCheckBigIcon,
-	degraded: TriangleAlertIcon,
-	down: CircleXIcon,
-	unknown: CircleMinusIcon,
-};
-
-/** Colors a status icon to match its {@link BadgeTone}; combine with the icon's `mix` prop. */
-const ICON_COLOR_MIX: Record<BadgeTone, ReturnType<typeof fg>> = {
-	up: fg("success"),
-	degraded: fg("warning"),
-	down: fg("danger"),
-	neutral: fg("neutral"),
-};
-
-namespace CardStatusIcon {
-	export interface Props {
-		status: ServiceStatus;
-	}
-}
-
-/** Colored status icon shown to the left of a card's name, next to its {@link Badge} pill. */
-function CardStatusIcon(handle: Handle<CardStatusIcon.Props>) {
-	return () => {
-		let Icon = STATUS_ICON[handle.props.status];
-		return <Icon size={16} mix={[ICON_COLOR_MIX[BADGE_TONE[handle.props.status]]]} />;
-	};
-}
 
 /**
  * GET /status/:slug — the public view of a status page. Viewing it apportions
@@ -152,7 +96,6 @@ export default createAction(routes.statusPage, async (ctx) => {
 	let webcalUrl = `webcal://${feedUrl.host}${feedUrl.pathname}`;
 	let googleUrl = `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcalUrl)}`;
 	let isEmpty = barServices.length === 0 && cronServices.length === 0;
-	let BannerIcon = BANNER_ICON[overallStatus];
 
 	let bannerLabel: Record<ServiceStatus, string> = {
 		operational: ctx.intl.t("statusPage.banner.operational"),
@@ -186,6 +129,43 @@ export default createAction(routes.statusPage, async (ctx) => {
 	 */
 	let renderedAt = new Date(Math.floor(Date.now() / CACHE_WINDOW_MS) * CACHE_WINDOW_MS);
 
+	let themedBody = await renderPageTheme();
+
+	/**
+	 * The page's theme rendered with this request's data, or `null` for the built-in design:
+	 * no theme is on, or it failed while running, as a reached limit does, which is logged.
+	 */
+	async function renderPageTheme(): Promise<RemixNode | null> {
+		if (!page) return null;
+		let theme = await ctx.models.statusPages.activeTheme(page);
+		if (!theme) return null;
+		let variables = themeVariables({
+			page,
+			overview,
+			maintenance,
+			incidentStarts: await loadIncidentStarts(ctx.models, overview),
+			urls: {
+				page: routes.statusPage.href({ slug }),
+				home: routes.home.href(),
+				feed: feedUrl.toString(),
+				webcal: webcalUrl,
+				google: googleUrl,
+				maintenanceEvent: (windowId) => routes.statusPageMaintenanceEvent.href({ slug, windowId }),
+			},
+			t: ctx.intl.t,
+			locale: ctx.locale,
+			now,
+			renderedAt,
+		});
+		let rendered = renderTheme(theme, variables, themeComponents(ctx.intl.t));
+		if (isSuccess(rendered)) return rendered.data;
+		ctx.log.warn("status_page.theme_failed", {
+			status_page_id: page.id,
+			message: rendered.error.message,
+		});
+		return null;
+	}
+
 	let response = await ctx.render(
 		<DocumentLayout
 			assets={ctx.assets}
@@ -208,232 +188,227 @@ export default createAction(routes.statusPage, async (ctx) => {
 				}),
 			}}
 		>
-			<main mix={[mf("h-entry"), maxIs("640px"), m(0, "auto"), p("40px", "20px")]}>
-				<div mix={[mf("e-content")]}>
-					<div mix={[vstack({ align: "center", gap: "4px" }), textAlign("center"), mbe("32px")]}>
-						{page.logo_url && (
-							<img src={page.logo_url} alt={page.name} width={64} height={64} mix={[mbe("12px")]} />
-						)}
-						<h1 mix={[m(0, 0, "4px", 0), fontSize("1.875rem"), weight(700)]}>
-							<a
-								href={routes.statusPage.href({ slug })}
-								mix={[
-									mf("p-name", "u-url", "u-uid"),
-									textDecoration("none"),
-									fg("neutral.emphasis"),
-								]}
-							>
-								{page.title}
-							</a>
-						</h1>
-						{page.description && (
-							<p mix={[fontSize("0.8125rem"), fg("neutral.muted")]}>{page.description}</p>
-						)}
-					</div>
-
-					{page.show_overall_status && (
-						<div
-							mix={[
-								hstack({ align: "center", justify: "center", gap: "10px" }),
-								p("14px", "18px"),
-								rounded("8px"),
-								border({ color: "transparent", width: 1 }),
-								weight(600),
-								mbe("24px"),
-								BANNER_MIX[overallStatus],
-							]}
-						>
-							<BannerIcon size={22} />
-							<span>{bannerLabel[overallStatus]}</span>
-						</div>
-					)}
-
-					<section mix={[vstack({ gap: "8px" }), mbe("24px")]}>
-						<h2 mix={[m(0), fontSize("1.125rem"), weight(600)]}>
-							{ctx.intl.t("statusPage.maintenance.title")}
-						</h2>
-						{maintenance.length === 0 ? (
-							<p mix={[fontSize("0.8125rem"), fg("neutral.muted")]}>
-								{ctx.intl.t("statusPage.maintenance.none")}
-							</p>
-						) : (
-							maintenance.map((entry) => (
-								<div
-									key={entry.window.id}
+			{themedBody ?? (
+				<main mix={[mf("h-entry"), maxIs("640px"), m(0, "auto"), p("40px", "20px")]}>
+					<div mix={[mf("e-content")]}>
+						<div mix={[vstack({ align: "center", gap: "4px" }), textAlign("center"), mbe("32px")]}>
+							{page.logo_url && (
+								<img
+									src={page.logo_url}
+									alt={page.name}
+									width={64}
+									height={64}
+									mix={[mbe("12px")]}
+								/>
+							)}
+							<h1 mix={[m(0, 0, "4px", 0), fontSize("1.875rem"), weight(700)]}>
+								<a
+									href={routes.statusPage.href({ slug })}
 									mix={[
-										vstack({ gap: "4px" }),
-										p("12px", "16px"),
-										rounded("8px"),
-										border({ color: "neutral.border", width: 1 }),
+										mf("p-name", "u-url", "u-uid"),
+										textDecoration("none"),
+										fg("neutral.emphasis"),
 									]}
 								>
-									<div mix={[hstack({ align: "center", gap: "8px" })]}>
-										<CalendarIcon size={16} />
-										<strong>{entry.window.name}</strong>
-										{entry.next.start <= now && (
-											<Badge {...badgeVariant("degraded")}>
-												{ctx.intl.t("statusPage.maintenance.inProgress")}
-											</Badge>
-										)}
-									</div>
-									<p mix={[fontSize("0.8125rem"), fg("neutral.muted")]}>
-										{ctx.intl.t("statusPage.maintenance.when", {
-											range: formatRange(new Date(entry.next.start), new Date(entry.next.end), {
-												locale: ctx.locale,
-												timeZone: "UTC",
-												timeStyle: "short",
-											}),
-										})}
-									</p>
-									{entry.affected.length > 0 && (
-										<p mix={[fontSize("0.8125rem"), fg("neutral.muted")]}>
-											{ctx.intl.t("statusPage.maintenance.affects", {
-												services: entry.affected.join(", "),
-											})}
-										</p>
-									)}
-									<a
-										href={routes.statusPageMaintenanceEvent.href({
-											slug,
-											windowId: entry.window.id,
-										})}
-										download="maintenance.ics"
+									{page.title}
+								</a>
+							</h1>
+							{page.description && (
+								<p mix={[fontSize("0.8125rem"), fg("neutral.muted")]}>{page.description}</p>
+							)}
+						</div>
+
+						{page.show_overall_status && (
+							<StatusBanner status={overallStatus}>{bannerLabel[overallStatus]}</StatusBanner>
+						)}
+
+						<section mix={[vstack({ gap: "8px" }), mbe("24px")]}>
+							<h2 mix={[m(0), fontSize("1.125rem"), weight(600)]}>
+								{ctx.intl.t("statusPage.maintenance.title")}
+							</h2>
+							{maintenance.length === 0 ? (
+								<p mix={[fontSize("0.8125rem"), fg("neutral.muted")]}>
+									{ctx.intl.t("statusPage.maintenance.none")}
+								</p>
+							) : (
+								maintenance.map((entry) => (
+									<div
+										key={entry.window.id}
 										mix={[
-											fontSize("0.8125rem"),
-											fg("brand"),
-											textDecoration("none"),
-											hover(textDecoration("underline")),
+											vstack({ gap: "4px" }),
+											p("12px", "16px"),
+											rounded("8px"),
+											border({ color: "neutral.border", width: 1 }),
 										]}
 									>
-										{ctx.intl.t("statusPage.maintenance.addToCalendar")}
-									</a>
-								</div>
-							))
-						)}
-						<p mix={[fontSize("0.8125rem"), fg("neutral.muted")]}>
-							{ctx.intl.t("statusPage.maintenance.subscribe")}{" "}
-							<a href={webcalUrl} mix={[fg("brand")]}>
-								{ctx.intl.t("statusPage.maintenance.subscribeCalendar")}
-							</a>{" "}
-							·{" "}
-							<a href={googleUrl} target="_blank" rel="noopener noreferrer" mix={[fg("brand")]}>
-								{ctx.intl.t("statusPage.maintenance.subscribeGoogle")}
-							</a>{" "}
-							·{" "}
-							<a href={feedUrl.toString()} mix={[fg("brand")]}>
-								{ctx.intl.t("statusPage.maintenance.feedUrl")}
-							</a>
-						</p>
-					</section>
-
-					{isEmpty ? (
-						<Empty>
-							<Empty.Description>{ctx.intl.t("statusPage.empty.description")}</Empty.Description>
-						</Empty>
-					) : (
-						<>
-							{barServices.map((service) => (
-								<div
-									key={`${service.kind}-${service.id}`}
-									mix={[
-										vstack({ gap: "8px" }),
-										p("16px"),
-										rounded("8px"),
-										border({ color: "neutral.border", width: 1 }),
-										raw({ background: "#ffffff" }),
-										mbe("12px"),
-										dark(bg("neutral.tint")),
-									]}
-								>
-									<div mix={[hstack({ align: "center", gap: "12px" })]}>
-										<CardStatusIcon status={service.status} />
-										<strong>{service.name}</strong>
-										<Badge {...badgeVariant(BADGE_TONE[service.status])}>
-											{statusLabel[service.status]}
-										</Badge>
-									</div>
-									{service.kind === "dns" && (
+										<div mix={[hstack({ align: "center", gap: "8px" })]}>
+											<CalendarIcon size={16} />
+											<strong>{entry.window.name}</strong>
+											{entry.next.start <= now && (
+												<Badge {...badgeVariant("degraded")}>
+													{ctx.intl.t("statusPage.maintenance.inProgress")}
+												</Badge>
+											)}
+										</div>
 										<p mix={[fontSize("0.8125rem"), fg("neutral.muted")]}>
-											{ctx.intl.t("statusPage.dns.coverage")}
+											{ctx.intl.t("statusPage.maintenance.when", {
+												range: formatRange(new Date(entry.next.start), new Date(entry.next.end), {
+													locale: ctx.locale,
+													timeZone: "UTC",
+													timeStyle: "short",
+												}),
+											})}
 										</p>
-									)}
-									<UptimeBar
-										days={service.days}
-										labels={uptimeBarLabels}
-										formatUptime={formatUptime}
-									/>
-								</div>
-							))}
-
-							{cronServices.length > 0 && (
-								<>
-									{barServices.length > 0 && <h2>{ctx.intl.t("statusPage.cronJobs.title")}</h2>}
-									{cronServices.map((service) => (
-										<div
-											key={service.id}
+										{entry.affected.length > 0 && (
+											<p mix={[fontSize("0.8125rem"), fg("neutral.muted")]}>
+												{ctx.intl.t("statusPage.maintenance.affects", {
+													services: entry.affected.join(", "),
+												})}
+											</p>
+										)}
+										<a
+											href={routes.statusPageMaintenanceEvent.href({
+												slug,
+												windowId: entry.window.id,
+											})}
+											download="maintenance.ics"
 											mix={[
-												vstack({ gap: "8px" }),
-												p("16px"),
-												rounded("8px"),
-												border({ color: "neutral.border", width: 1 }),
-												raw({ background: "#ffffff" }),
-												mbe("12px"),
-												dark(bg("neutral.tint")),
+												fontSize("0.8125rem"),
+												fg("brand"),
+												textDecoration("none"),
+												hover(textDecoration("underline")),
 											]}
 										>
-											<div mix={[hstack({ align: "center", gap: "12px" })]}>
-												<CardStatusIcon status={service.status} />
-												<strong>{service.name}</strong>
-												<Badge {...badgeVariant(BADGE_TONE[service.status])}>
-													{statusLabel[service.status]}
-												</Badge>
-											</div>
-											<p
+											{ctx.intl.t("statusPage.maintenance.addToCalendar")}
+										</a>
+									</div>
+								))
+							)}
+							<p mix={[fontSize("0.8125rem"), fg("neutral.muted")]}>
+								{ctx.intl.t("statusPage.maintenance.subscribe")}{" "}
+								<a href={webcalUrl} mix={[fg("brand")]}>
+									{ctx.intl.t("statusPage.maintenance.subscribeCalendar")}
+								</a>{" "}
+								·{" "}
+								<a href={googleUrl} target="_blank" rel="noopener noreferrer" mix={[fg("brand")]}>
+									{ctx.intl.t("statusPage.maintenance.subscribeGoogle")}
+								</a>{" "}
+								·{" "}
+								<a href={feedUrl.toString()} mix={[fg("brand")]}>
+									{ctx.intl.t("statusPage.maintenance.feedUrl")}
+								</a>
+							</p>
+						</section>
+
+						{isEmpty ? (
+							<Empty>
+								<Empty.Description>{ctx.intl.t("statusPage.empty.description")}</Empty.Description>
+							</Empty>
+						) : (
+							<>
+								{barServices.map((service) => (
+									<div
+										key={`${service.kind}-${service.id}`}
+										mix={[
+											vstack({ gap: "8px" }),
+											p("16px"),
+											rounded("8px"),
+											border({ color: "neutral.border", width: 1 }),
+											raw({ background: "#ffffff" }),
+											mbe("12px"),
+											dark(bg("neutral.tint")),
+										]}
+									>
+										<div mix={[hstack({ align: "center", gap: "12px" })]}>
+											<StatusIcon status={service.status} />
+											<strong>{service.name}</strong>
+											<StatusBadge status={service.status}>
+												{statusLabel[service.status]}
+											</StatusBadge>
+										</div>
+										{service.kind === "dns" && (
+											<p mix={[fontSize("0.8125rem"), fg("neutral.muted")]}>
+												{ctx.intl.t("statusPage.dns.coverage")}
+											</p>
+										)}
+										<UptimeBar
+											days={service.days}
+											labels={uptimeBarLabels}
+											formatUptime={formatUptime}
+										/>
+									</div>
+								))}
+
+								{cronServices.length > 0 && (
+									<>
+										{barServices.length > 0 && <h2>{ctx.intl.t("statusPage.cronJobs.title")}</h2>}
+										{cronServices.map((service) => (
+											<div
+												key={service.id}
 												mix={[
-													hstack({ align: "center", gap: "4px" }),
-													fontSize("0.8125rem"),
-													fg("neutral.muted"),
+													vstack({ gap: "8px" }),
+													p("16px"),
+													rounded("8px"),
+													border({ color: "neutral.border", width: 1 }),
+													raw({ background: "#ffffff" }),
+													mbe("12px"),
+													dark(bg("neutral.tint")),
 												]}
 											>
-												<ClockIcon size={12} />
-												<span>
-													{ctx.intl.t("statusPage.cronJobs.schedule")}:{" "}
-													<code>{service.cronExpression}</code>
-												</span>
-											</p>
-											<p mix={[fontSize("0.8125rem"), fg("neutral.muted")]}>
-												{ctx.intl.t("statusPage.cronJobs.lastPing")}:{" "}
-												{service.lastPingAt
-													? formatDateTime(new Date(service.lastPingAt), {
-															locale: ctx.locale,
-															timeZone: "UTC",
-														})
-													: ctx.intl.t("statusPage.cronJobs.never")}
-											</p>
-										</div>
-									))}
-								</>
-							)}
-						</>
-					)}
+												<div mix={[hstack({ align: "center", gap: "12px" })]}>
+													<StatusIcon status={service.status} />
+													<strong>{service.name}</strong>
+													<StatusBadge status={service.status}>
+														{statusLabel[service.status]}
+													</StatusBadge>
+												</div>
+												<p
+													mix={[
+														hstack({ align: "center", gap: "4px" }),
+														fontSize("0.8125rem"),
+														fg("neutral.muted"),
+													]}
+												>
+													<ClockIcon size={12} />
+													<span>
+														{ctx.intl.t("statusPage.cronJobs.schedule")}:{" "}
+														<code>{service.cronExpression}</code>
+													</span>
+												</p>
+												<p mix={[fontSize("0.8125rem"), fg("neutral.muted")]}>
+													{ctx.intl.t("statusPage.cronJobs.lastPing")}:{" "}
+													{service.lastPingAt
+														? formatDateTime(new Date(service.lastPingAt), {
+																locale: ctx.locale,
+																timeZone: "UTC",
+															})
+														: ctx.intl.t("statusPage.cronJobs.never")}
+												</p>
+											</div>
+										))}
+									</>
+								)}
+							</>
+						)}
 
-					<p mix={[fontSize("0.8125rem"), fg("neutral.muted")]}>
-						<span hidden>
-							<MicroTime property="dt-updated" value={renderedAt} />
-						</span>
-						{ctx.intl.t("statusPage.footer.lastUpdated", {
-							date: formatDateTime(renderedAt, { locale: ctx.locale, timeZone: "UTC" }),
-						})}{" "}
-						·{" "}
-						<a
-							href={routes.home.href()}
-							mix={[fg("brand"), textDecoration("none"), hover(textDecoration("underline"))]}
-						>
-							{ctx.intl.t("statusPage.footer.poweredBy")}
-						</a>
-					</p>
-				</div>
-			</main>
+						<p mix={[fontSize("0.8125rem"), fg("neutral.muted")]}>
+							<span hidden>
+								<MicroTime property="dt-updated" value={renderedAt} />
+							</span>
+							{ctx.intl.t("statusPage.footer.lastUpdated", {
+								date: formatDateTime(renderedAt, { locale: ctx.locale, timeZone: "UTC" }),
+							})}{" "}
+							·{" "}
+							<a
+								href={routes.home.href()}
+								mix={[fg("brand"), textDecoration("none"), hover(textDecoration("underline"))]}
+							>
+								{ctx.intl.t("statusPage.footer.poweredBy")}
+							</a>
+						</p>
+					</div>
+				</main>
+			)}
 		</DocumentLayout>,
 	);
 

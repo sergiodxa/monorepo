@@ -54,6 +54,7 @@ describe("listDocs", () => {
 			"/docs/concepts/cron-jobs",
 			"/docs/concepts/alerts",
 			"/docs/concepts/status-pages",
+			"/docs/concepts/status-page-themes",
 			"/docs/concepts/maintenance",
 			"/docs/concepts/reports",
 		]);

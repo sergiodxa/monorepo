@@ -2,8 +2,9 @@
  * Proves every team action is mapped behind its guards through the real router: an anonymous
  * request is sent to sign in, a viewer outside the team gets a 404, and a plain member gets a
  * 403 from each admin action and each monitor delete; and that public pages, and only they, carry
- * the browser cache policy. Action tests seed the team themselves, so only this one notices a
- * dropped guard.
+ * the browser cache policy; and that the public status page enforces the Content Security Policy
+ * that every other page only reports. Action tests seed the team themselves, so only this one
+ * notices a dropped guard.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -11,6 +12,7 @@
 
 import type { Route } from "remix/routes";
 
+import { unwrap } from "@sdxc/result";
 import { generateUUID } from "@sdxc/uuid/v4";
 import { env } from "cloudflare:workers";
 import { createCookie } from "remix/cookie";
@@ -20,8 +22,12 @@ import { describe, expect, test, vi } from "vitest";
 
 import type { Viewer } from "~/app/http/middleware/auth";
 
+import { translate } from "~/app/initializers/i18n";
+import { compileTheme } from "~/app/services/status-page-theme";
 import { createTestDatabase } from "~/app/test/db";
-import { memberships, teams } from "~/database/schema";
+import { memberships, statusPages, teams } from "~/database/schema";
+import { DEFAULT_THEME_SOURCE } from "~/resources/views/status-pages/default-theme";
+import { themeComponents } from "~/resources/views/status-pages/theme-components";
 import routes from "~/routes/web";
 
 /** Who the next request is signed in as, read by the auth module this file installs. */
@@ -47,6 +53,15 @@ vi.doMock("cloudflare:sockets", () => ({
 	connect: () => {
 		throw new Error("A guarded action opened a socket");
 	},
+}));
+
+/** The status page reads no service summaries here, so its overview needs no KV or SQL API. */
+vi.doMock("~/app/services/status-page-overview", () => ({
+	loadStatusPageOverview: async () => ({
+		barServices: [],
+		cronServices: [],
+		overallStatus: "unknown",
+	}),
 }));
 
 let { createWebRouter } = await import("~/app/initializers/router");
@@ -219,4 +234,95 @@ describe("public page caching", () => {
 
 		expect(response.headers.get("Cache-Control")).not.toBe("private, max-age=300");
 	});
+});
+
+/**
+ * A public status page rendering through the default theme, with a logo on another origin,
+ * which the enforced policy must still let load beside the document's own scripts and styles.
+ */
+let { t } = translate("en");
+let theme = unwrap(compileTheme(DEFAULT_THEME_SOURCE, themeComponents(t), t));
+let page = await db.create(
+	statusPages,
+	{
+		id: generateUUID(),
+		team_id: team.id,
+		name: "Acme",
+		slug: "acme-csp",
+		title: "Acme Status",
+		logo_url: "https://cdn.acme.com/logo.png",
+		theme_source: DEFAULT_THEME_SOURCE,
+		theme_templates: theme,
+		theme_enabled: true,
+	},
+	{ touch: true, returnRow: true },
+);
+
+describe("Content Security Policy", () => {
+	test("enforces the policy on a public status page, under one header only", async () => {
+		viewer = null;
+
+		let response = await get(routes.statusPage.href({ slug: page.slug }), {
+			Accept: "text/html",
+		});
+
+		expect(response.status).toBe(200);
+		expect(response.headers.get("Content-Security-Policy-Report-Only")).toBeNull();
+		let policy = response.headers.get("Content-Security-Policy") ?? "";
+		let html = await response.text();
+		let nonce = html.match(/nonce="([^"]+)"/)?.[1];
+		expect(nonce).toBeDefined();
+		expect(policy).toContain(`'nonce-${nonce}'`);
+		expect(policy).toContain("report-to csp");
+		expect(response.headers.get("Reporting-Endpoints")).toContain("/reports/csp");
+	});
+
+	test("lets every script and image on a status page load under the policy", async () => {
+		viewer = null;
+
+		let response = await get(routes.statusPage.href({ slug: page.slug }), {
+			Accept: "text/html",
+		});
+		let policy = response.headers.get("Content-Security-Policy") ?? "";
+		let html = await response.text();
+		let nonce = html.match(/nonce="([^"]+)"/)?.[1] ?? "";
+		let directive = (name: string) =>
+			policy
+				.split(";")
+				.map((entry) => entry.trim().split(/\s+/))
+				.find(([key]) => key === name)
+				?.slice(1) ?? [];
+		let scripts = [...html.matchAll(/<script\b([^>]*)>/g)].map((match) => match[1] ?? "");
+
+		expect(scripts.length).toBeGreaterThan(0);
+		for (let attributes of scripts) {
+			if (/type="application\/ld\+json"/.test(attributes)) continue;
+			let src = attributes.match(/src="([^"]+)"/)?.[1];
+			if (src === undefined) {
+				expect(attributes, "an inline script carries the nonce").toContain(`nonce="${nonce}"`);
+				continue;
+			}
+			let origin = new URL(src, "https://uptime.test").origin;
+			let allowed = origin === "https://uptime.test" ? "'self'" : origin;
+			expect(directive("script-src"), src).toContain(allowed);
+		}
+		expect(html).toContain('class="sp-header"');
+		expect(html).toContain("<style>");
+		expect(directive("style-src")).toContain("'unsafe-inline'");
+		expect(html).toContain('src="https://cdn.acme.com/logo.png"');
+		expect(directive("img-src")).toContain("https:");
+		expect(directive("connect-src")).toContain("https://cloudflareinsights.com");
+	});
+
+	test.each([routes.home.href(), routes.docs.show.href({ slug: "quickstart" })])(
+		"only reports the policy on %s",
+		async (path) => {
+			viewer = null;
+
+			let response = await get(path, { Accept: "text/html" });
+
+			expect(response.headers.get("Content-Security-Policy")).toBeNull();
+			expect(response.headers.get("Content-Security-Policy-Report-Only")).toContain("'nonce-");
+		},
+	);
 });

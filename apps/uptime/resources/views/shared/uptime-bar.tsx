@@ -34,10 +34,7 @@ function buildLastNDays(): string[] {
  * copy attached; pass it through {@link UptimeBar.Props.formatUptime}), or
  * `null` when there's no data — filtered by `dates` so a wider `days` window still matches the rendered bars.
  */
-function calculateUptimePercentage(
-	days: SelectMonitorDailyStats[],
-	dates: string[],
-): string | null {
+function calculateUptimePercentage(days: UptimeBar.Day[], dates: string[]): string | null {
 	let windowDates = new Set(dates);
 	let totalChecks = 0;
 	let successfulChecks = 0;
@@ -55,8 +52,14 @@ function calculateUptimePercentage(
 }
 
 namespace UptimeBar {
+	/** The fields of a day's stats the bar reads, so a theme's sanitized history fits too. */
+	export type Day = Pick<
+		SelectMonitorDailyStats,
+		"date" | "status" | "total_checks" | "successful_checks"
+	>;
+
 	export interface Props {
-		days: SelectMonitorDailyStats[];
+		days: Day[];
 		/** Pre-translated captions and legend labels, shared across every bar on a page. */
 		labels: {
 			daysAgo: string;

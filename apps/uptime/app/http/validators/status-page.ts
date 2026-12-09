@@ -53,3 +53,15 @@ export type UpdateStatusPageValues = s.InferOutput<typeof UpdateStatusPageSchema
 
 /** Validates the `delete-status-page` action form body. */
 export const StatusPageIdSchema = f.object({ status_page_id: f.field(s.string()) });
+
+/**
+ * Validates the `update-status-page-theme` action form body. The partial fields repeat once
+ * per editor row, name and source in the same order; an unchecked switch posts nothing.
+ */
+export const UpdateStatusPageThemeSchema = f.object({
+	status_page_id: f.field(s.string()),
+	theme_enabled: f.field(s.defaulted(coerce.boolean(), false)),
+	layout: f.field(s.defaulted(s.string(), "")),
+	partial_name: f.fields(s.array(s.string())),
+	partial_source: f.fields(s.array(s.string())),
+});

@@ -3608,6 +3608,7 @@ export default {
 			},
 
 			toasts: {
+				themeSaved: "Theme for “{$name}” saved",
 				created: "Status page “{$name}” created",
 				updated: "Status page “{$name}” saved",
 				deleted: "Status page “{$name}” deleted",
@@ -3640,6 +3641,129 @@ export default {
 		},
 
 		editStatusPage: {
+			theme: {
+				title: "Theme",
+				description:
+					"Write the public page's markup in Liquid. It starts from the built-in design, so you can change only what you need.",
+				enabled: {
+					label: "Render the public page through this theme",
+					description:
+						"While this is off, visitors see the built-in design and the theme stays saved here.",
+				},
+				layout: {
+					label: "Layout",
+					description:
+						"The template the public page renders. It places partials with the render tag and status pieces with the elements listed below.",
+				},
+				partials: {
+					title: "Partials",
+					description:
+						"Templates the layout renders by name. Clear a partial's name and source to remove it; fill in the last pair to add one.",
+				},
+				partial: {
+					name: "Partial name",
+					source: "Partial source",
+					newName: "New partial name",
+					newSource: "New partial source",
+				},
+				reference: {
+					title: "Variables and elements",
+					variables: "Every template can read these variables:",
+					elements: "These elements render the built-in status pieces:",
+					variable: {
+						page: "the status page itself",
+						overall_status: "the page's overall status: operational, degraded or down",
+						overall_status_label:
+							"the overall status as the banner words it, in the visitor's language",
+						show_overall_status: "whether the page's settings show the overall banner",
+						monitors: "each service on the page, with its status and history",
+						cron_jobs: "each cron job on the page, with its schedule and last ping",
+						incidents: "each service that is down or degraded now, and since when",
+						maintenance: "each published maintenance window in progress or upcoming",
+						calendar: "the addresses of the page's maintenance calendar",
+						updated_at: "when the page was rendered, as an ISO 8601 date",
+						home_url: "the address of Uptime's home page",
+						labels: "the built-in page's copy in the visitor's language",
+					},
+					element: {
+						"uptime-bar": "the 90-day bar for a service's history",
+						"status-badge": "a status pill; text inside it replaces the status label",
+						"status-icon": "the colored icon for a status",
+						"status-banner": "the overall banner; text inside it replaces the headline",
+					},
+					attribute: {
+						history: "a service's history, as monitor.history holds it",
+						status: "a status, written literally or printed from a service",
+					},
+					fields: "Fields: {$fields}",
+					attributes: "Attributes: {$attributes}",
+				},
+				save: "Save Theme",
+				issues: {
+					summary: "The theme was not saved. Fix these problems and save it again.",
+					at: "{$template}, line {$line}, column {$column}: {$message}",
+					inTemplate: "{$template}: {$message}",
+				},
+				problems: {
+					tooManyPartials: "A theme holds at most {$limit} partials.",
+					partialName:
+						"Name a partial with up to 40 lowercase letters, digits, hyphens and underscores, other than “layout”.",
+					tooLong: "A template holds at most {$limit} characters.",
+					unnamedPartial:
+						"A partial has a source but no name. Give it a name, or clear its source.",
+					duplicatePartial: "Two partials are named “{$name}”. Give each its own name.",
+					trialRender: "Rendering sample data failed: {$message}",
+					parse: {
+						"unterminated-output": "An output tag is missing its closing \\}\\}.",
+						"unterminated-tag": "A tag is missing its closing %\\}.",
+						"missing-tag-name": "A tag has no name.",
+						"unclosed-tag": "The {$tag} tag is never closed with {$end}.",
+						"unexpected-tag": "{$tag} appears where it does not belong.",
+						"invalid-loop": "{$tag} needs the form: item in collection.",
+						"invalid-loop-attribute": "Write a colon after {$name}.",
+						"invalid-assign": "assign needs the form: name = value.",
+						"invalid-capture": "capture needs a name.",
+						"invalid-counter": "{$tag} needs a variable name.",
+						"unquoted-partial-name": "Quote the partial's name in render, as in render 'card'.",
+						"unterminated-string": "A string is never closed in “{$markup}”.",
+						"unexpected-character": "Unexpected character {$character} in “{$markup}”.",
+						"unexpected-token": "Unexpected {$token} in “{$markup}”.",
+						"expected-value": "A value is missing in “{$markup}”.",
+						"expected-name": "A name is missing in “{$markup}”.",
+						"expected-property": "A property name is missing after the dot in “{$markup}”.",
+						"expected-range-dots": "A range needs .. between its ends in “{$markup}”.",
+						"unclosed-range": "A range is missing its closing parenthesis in “{$markup}”.",
+						"unclosed-bracket": "A ] is missing in “{$markup}”.",
+						"bare-bracket": "Bracket access needs a variable before it in “{$markup}”.",
+						"expected-argument": "Write arguments as name: value in “{$markup}”.",
+					},
+					render: {
+						"undefined-variable": "The variable {$name} does not exist.",
+						"undefined-filter": "The filter {$name} does not exist.",
+						"filter-failed": "The {$name} filter failed: {$reason}",
+						"tag-failed": "The {$name} tag failed: {$reason}",
+						"unknown-tag": "The tag {$name} does not exist.",
+						"invalid-tag-markup": "The {$tag} tag cannot read “{$markup}”: {$reason}",
+						incomparable: "A {$left} cannot be compared with a {$right}.",
+						"invalid-integer": "A number was expected.",
+						"missing-partial": "The partial {$name} does not exist.",
+						"include-in-render": "include cannot be used inside a rendered partial; use render.",
+						"limit-exceeded": "The theme went over its {$limit} limit.",
+						"value-in-tag":
+							"A value was printed inside a tag where only an attribute value can go: “{$text}”.",
+						"invalid-attributes": "The attributes of <{$element}> are not valid.",
+						"async-attribute-schema": "The attributes of <{$element}> cannot be checked.",
+					},
+					check: {
+						"unknown-filter": "The filter {$name} does not exist.",
+						"unknown-partial":
+							"The partial {$name} does not exist. Add it under Partials, or fix its name.",
+						"unknown-tag": "The tag {$name} does not exist.",
+						"invalid-attributes": "The attributes of <{$element}> are not valid: {$issue}",
+						"async-attribute-schema": "The attributes of <{$element}> cannot be checked.",
+					},
+				},
+			},
 			header: {
 				title: "Edit Status Page",
 				named: "Edit {$name}",
