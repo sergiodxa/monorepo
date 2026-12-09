@@ -349,3 +349,23 @@ describe("placeholder", () => {
 		expect(placeholderOf(root)).toBe("none");
 	});
 });
+
+describe("focus", () => {
+	test("keeps its selection when focus leaves for another field and comes back", async () => {
+		let { root, editor, form } = mount("one two three");
+		let text = (root.querySelector("[data-textblock]") as HTMLElement).firstChild as Text;
+		let range = document.createRange();
+		range.setStart(text, 4);
+		range.setEnd(text, 7);
+		getSelection()?.removeAllRanges();
+		getSelection()?.addRange(range);
+		await new Promise((resolve) => setTimeout(resolve));
+		let field = document.createElement("input");
+		form.append(field);
+		field.focus();
+		root.focus();
+		await new Promise((resolve) => setTimeout(resolve));
+		expect(getSelection()?.toString()).toBe("two");
+		expect(caretOf(editor)).toBe("0:7");
+	});
+});

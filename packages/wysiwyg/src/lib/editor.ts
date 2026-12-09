@@ -90,6 +90,7 @@ export class Editor {
 	#view: DocumentView;
 	#options: EditorOptions;
 	#composing: EditorState | undefined;
+	#pointing = false;
 	#controller = new AbortController();
 
 	/**
@@ -123,6 +124,9 @@ export class Editor {
 		root.ownerDocument.addEventListener("selectionchange", () => this.#selectionChange(), {
 			signal,
 		});
+		root.addEventListener("pointerdown", () => (this.#pointing = true), { signal });
+		root.ownerDocument.addEventListener("pointerup", () => (this.#pointing = false), { signal });
+		root.addEventListener("focus", () => this.#focus(), { signal });
 	}
 
 	/** The current state, its selection read from the browser first. */
@@ -191,6 +195,15 @@ export class Editor {
 	#focused(): boolean {
 		let active = this.root.ownerDocument.activeElement;
 		return active !== null && (active === this.root || this.root.contains(active));
+	}
+
+	/**
+	 * Puts the editor's selection back when focus returns without a pointer, as when a toolbar
+	 * popover closes or Tab comes back, since the browser moves the caret to the start then.
+	 */
+	#focus(): void {
+		if (this.#pointing) return;
+		placeSelection(this.root, this.#state.selection);
 	}
 
 	/** Takes the browser's selection into the state, which forgets marks set on a caret that moved. */
