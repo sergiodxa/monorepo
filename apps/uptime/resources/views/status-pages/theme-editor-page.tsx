@@ -342,8 +342,7 @@ export default function ThemeEditorPage(handle: Handle<ThemeEditorPage.Props>) {
 						mix={[
 							container(CONTAINER),
 							raw({
-								blockSize: "calc(100dvh - var(--ui-app-sticky-top, 0px) - 10.5rem)",
-								marginBlockEnd: "1.5rem",
+								blockSize: "calc(100dvh - var(--ui-app-sticky-top, 0px) - 9rem)",
 								minBlockSize: "32rem",
 							}),
 						]}
