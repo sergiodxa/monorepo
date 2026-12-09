@@ -1,8 +1,8 @@
 /**
  * Client island: a CMS post body as a rich-text editor. It opens on the document the server
- * parsed from the stored Markdown, offers a formatting toolbar, a `/` block menu and `:`
- * emoji suggestions, and posts the edited document as JSON under `name`, which the server
- * checks and writes back as Markdown, so the browser never parses or writes Markdown.
+ * parsed from the stored Markdown, draws code blocks as a post shows them, offers a formatting
+ * toolbar, a `/` block menu and `:` emoji suggestions, and posts the edited document as JSON
+ * under `name`, which the server checks and writes back as Markdown.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -11,6 +11,7 @@
 import type { UnicodeEmoji } from "@sdxc/emoji";
 import type { Markdown } from "@sdxc/markdown";
 import type { EditorState, MarkType, SlashCommand, SuggestRange } from "@sdxc/wysiwyg";
+import type { CodeTokenizer } from "@sdxc/wysiwyg/blocks";
 import type { Handle, RemixNode } from "remix/component";
 
 import { isUnicodeEmoji, preferredName, searchEmojis, SUGGEST_MIN_CHARS } from "@sdxc/emoji";
@@ -30,14 +31,16 @@ import {
 	StrikethroughIcon,
 	TextQuoteIcon,
 } from "@sdxc/icons";
-import { bg, fg } from "@sdxc/u/color";
-import { shadow } from "@sdxc/u/effects";
+import { bg, border, borderEdge, fg } from "@sdxc/u/color";
+import { rounded, shadow } from "@sdxc/u/effects";
 import { raw, vars } from "@sdxc/u/general";
 import { flexWrap, hstack, insTop, shrink, sticky, vstack } from "@sdxc/u/layout";
-import { bs, is, mi, minIs, p, pb, pi } from "@sdxc/u/size";
+import { bs, is, m, mbe, mi, minIs, p, pb, pi } from "@sdxc/u/size";
 import { z } from "@sdxc/u/stacking";
-import { text, weight } from "@sdxc/u/typography";
+import { aria, disabled, focusVisible, hover, when } from "@sdxc/u/state";
+import { font, text, weight } from "@sdxc/u/typography";
 import { Button, Input, Popover, ToggleButton } from "@sdxc/ui";
+import { codeBlockText } from "@sdxc/ui/styles";
 import {
 	blockTypeAt,
 	defaultExtensions,
@@ -56,8 +59,11 @@ import {
 	toggleList,
 	toggleMark,
 } from "@sdxc/wysiwyg";
+import { codeBlocks } from "@sdxc/wysiwyg/blocks";
 import { WysiwygEditor, WysiwygSuggestions } from "@sdxc/wysiwyg/ui";
 import { clientEntry, on, ref } from "remix/component";
+
+import { CODE_LANGUAGES } from "~/config/code-languages";
 
 /** Serializable props for {@link CmsBodyEditor} and {@link BodyEditor}. */
 type BodyEditorProps = {
@@ -94,6 +100,15 @@ const MARKS = [
 	label: string;
 	Icon: unknown;
 }>;
+
+/**
+ * Loads the lexer that colors code blocks while they are edited, in a chunk of its own the
+ * first time a body holds one, so a body without code never downloads it.
+ */
+async function loadTokenizer(): Promise<CodeTokenizer> {
+	let { tokenize } = await import("@sdxc/highlight");
+	return tokenize;
+}
 
 /** The ids of the toolbar's popovers; one editor sits on a page, so they are fixed. */
 const LINK_POPOVER = "cms-body-link";
@@ -213,7 +228,16 @@ export function BodyEditor(handle: Handle<BodyEditorProps>) {
 	let slash = slashCommands(defaultSlashCommands());
 	let emoji = emojiSuggestions();
 	let editor = new Editor(documentOf(handle.props.document), {
-		extensions: [...defaultExtensions(), slash, emoji],
+		extensions: [
+			...defaultExtensions(),
+			codeBlocks({
+				languages: CODE_LANGUAGES,
+				title: ["path", "title"],
+				tokenizer: loadTokenizer,
+			}),
+			slash,
+			emoji,
+		],
 	});
 	let state = editor.state;
 	let linkField: HTMLInputElement | undefined;
@@ -471,6 +495,7 @@ export function BodyEditor(handle: Handle<BodyEditorProps>) {
 						fg("neutral.emphasis"),
 						text("lg"),
 						raw({ "& img": { maxInlineSize: "100%", blockSize: "auto" } }),
+						codeBlockLook(),
 					]}
 				/>
 				<WysiwygSuggestions
@@ -494,6 +519,75 @@ export function BodyEditor(handle: Handle<BodyEditorProps>) {
 			</div>
 		);
 	};
+}
+
+/**
+ * Code blocks as a published post frames them: the same card, header and line marks, with the
+ * header holding the block's file name, language and the buttons that mark selected lines.
+ */
+function codeBlockLook() {
+	return [
+		when("& [data-view=code]", [
+			m(0),
+			mbe(4),
+			minIs(0),
+			rounded("lg"),
+			border({ color: "neutral.border", width: 1, style: "solid" }),
+			bg("neutral.bg-tint"),
+			raw({ overflow: "hidden" }),
+			codeBlockText(),
+		]),
+		when("& [data-slot=code-header]", [
+			hstack({ gap: 2, align: "center" }),
+			bs("2.5rem"),
+			pi(4, 1),
+			borderEdge("block-end", { color: "neutral.border", width: 1, style: "solid" }),
+			text("xs"),
+			fg("neutral"),
+		]),
+		when("& [data-slot=code-title]", [
+			minIs(0),
+			pi(1),
+			bs(7),
+			rounded("sm"),
+			font("mono"),
+			text("xs"),
+			fg("neutral.emphasis"),
+			raw({ flex: "1", border: 0, background: "transparent", outline: "none" }),
+			hover(bg("neutral.bg")),
+			focusVisible(bg("neutral.bg")),
+		]),
+		when("& [data-slot=code-language]", [
+			bs(7),
+			pi(1),
+			rounded("sm"),
+			text("xs"),
+			fg("neutral"),
+			raw({ border: 0, background: "transparent" }),
+			hover(bg("neutral.bg")),
+		]),
+		when("& [data-slot=code-marks]", [hstack({ gap: 0.5, align: "center" }), shrink(0)]),
+		when("& [data-slot=code-mark]", [
+			bs(7),
+			pi(2),
+			rounded("sm"),
+			text("xs"),
+			weight("medium"),
+			fg("neutral"),
+			raw({ border: 0, background: "transparent", cursor: "pointer" }),
+			hover(bg("neutral.bg")),
+			disabled(raw({ opacity: 0.5, cursor: "default" })),
+		]),
+		when('& [data-slot=code-mark][data-mark="highlight"]', [
+			aria("pressed", "true", [bg("brand.tint"), fg("brand.emphasis")]),
+		]),
+		when('& [data-slot=code-mark][data-mark="add"]', [
+			aria("pressed", "true", [bg("success.tint"), fg("success.emphasis")]),
+		]),
+		when('& [data-slot=code-mark][data-mark="remove"]', [
+			aria("pressed", "true", [bg("danger.tint"), fg("danger.emphasis")]),
+		]),
+	];
 }
 
 /** The square, compact size every toolbar button shares. */

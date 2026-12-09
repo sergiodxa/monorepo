@@ -9,6 +9,7 @@
 
 import { Markdown } from "@sdxc/markdown";
 import { toHTML } from "@sdxc/markdown/html";
+import { markLines } from "@sdxc/wysiwyg";
 import { parse } from "remix/data-schema";
 import { describe, expect, test } from "vitest";
 
@@ -37,6 +38,12 @@ const CONSTRUCTS: Record<string, string> = {
 	codeFence:
 		'```tsx title="app/routes/home.tsx"\nexport default function Home() {\n\treturn <h1>Hi</h1>;\n}\n```\n',
 	mermaid: "```mermaid\ngraph TD\n  A --> B\n```\n",
+	annotatedFence:
+		'```tsx {% path="app/components/fence.tsx" add={[2, 3]} remove={[1]} %}\nexport function Fence() {\nexport function Fence({ path }) {\n  return path;\n}\n```\n',
+	highlightedFence: '```ts {% title="Config" highlight={[2]} %}\nlet a = 1;\nlet b = 2;\n```\n',
+	escapedAnnotation:
+		'````md\n```ts {\\% path="write the path here" %}\n// example code\n```\n````\n',
+	crlfFence: '```ts {% path="app/fence.tsx" add={[1]} %}\r\nlet a = 1;\r\n```\r\n',
 	tildeFence: "~~~sh\nbun install\n~~~\n",
 	indentedCode: "Text.\n\n    let indented = true;\n",
 	youtube: "Watch this:\n\nhttps://www.youtube.com/watch?v=dQw4w9WgXcQ\n\nThen read on.\n",
@@ -88,6 +95,30 @@ describe("editorDocument", () => {
 		let source = seedBody("Ideas on Caching at the Edge");
 		expect(page(roundTrip(source))).toBe(page(source));
 		expect(roundTrip(source)).toBe(source);
+	});
+
+	test.each([
+		'```tsx {% path="app/components/fence.tsx" add={[2, 3]} remove={[1]} %}\na\nb\nc\n```\n',
+		'```ts {% title="Config" highlight={[2]} %}\na\nb\n```\n',
+		'```sh {% path="Terminal" %}\nbun install\n```\n',
+	])("writes a fence's annotation back as it was: %s", (source) => {
+		expect(roundTrip(source)).toBe(source);
+	});
+
+	test("writes the language, file name and line marks set in the editor", () => {
+		let json = editorDocument("```ts\nlet a = 1;\nlet b = 2;\n```\n");
+		if (json === null) throw new Error("The body did not open in the editor");
+		let document = JSON.parse(json) as Markdown.Document;
+		let block = document.children[0] as Markdown.Code;
+		let edited = markLines(
+			{ ...block, language: "tsx", attributes: { path: "app/a.tsx" } },
+			2,
+			2,
+			"add",
+			["highlight", "add", "remove"],
+		);
+		let saved = parse(DOCUMENT_BODY, JSON.stringify({ ...document, children: [edited] }));
+		expect(saved).toBe('```tsx {% path="app/a.tsx" add={[2]} %}\nlet a = 1;\nlet b = 2;\n```\n');
 	});
 
 	test("keeps an emphasis whole around a bold word", () => {
