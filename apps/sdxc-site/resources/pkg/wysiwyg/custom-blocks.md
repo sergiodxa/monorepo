@@ -62,7 +62,7 @@ function ProductBlock(handle: Handle<WysiwygViewProps<Markdown.Tag>>) {
 
 export function products(): Extension {
 	return {
-		tags: { product: { content: "blocks" } },
+		markdown: { tags: { product: { content: "blocks" } } },
 		views: { product: remixView(ProductBlock) },
 	};
 }

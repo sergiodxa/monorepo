@@ -8,6 +8,7 @@ order: 3
 lastUpdated: 2026-12-09
 outcomes:
     - "How to open a slash menu and a mention list with `WysiwygSuggestions`"
+    - "How to highlight `#123` and `@user` references the page will link"
     - "How to add callouts, toggles, columns and embeds from `@sdxc/wysiwyg/blocks`"
     - "Why the document parses and renders with `markdownOptions` once blocks are added"
 ---
@@ -75,6 +76,46 @@ let editor = new Editor(document, {
 
 Draw it with a second `WysiwygSuggestions` given `suggestions={people}`. The signal aborts when
 the next keystroke replaces the query, so a slow answer never shows over a newer one.
+
+## Highlight issue references
+
+In a GitHub-style comment, `#123`, `acme/api#4` and `@octo` stay the text the writer typed, and
+the page that renders the comment links them with
+[cross-references](/pkg/markdown/guides/cross-references). `crossReferences` highlights each one
+as it is typed, with the same rules the page parses with, and `resolve` marks the ones that do
+not exist:
+
+```tsx {% title="resources/components/comment-body.tsx" %}
+import { github } from "@sdxc/markdown/plugin/cross-references";
+import { crossReferences, mentions, referenceSuggestions } from "@sdxc/wysiwyg";
+
+const SYNTAX = [github({ repository: "acme/app" })] as const;
+
+let references = crossReferences(SYNTAX, {
+	async resolve(found, { signal }) {
+		let response = await fetch("/references", {
+			method: "POST",
+			body: JSON.stringify(found.map((reference) => reference.written)),
+			signal,
+		});
+		return response.json();
+	},
+});
+let issues = referenceSuggestions<{ written: string; title: string }>({
+	items: (query, { signal }) => searchIssues(query, signal),
+});
+let people = mentions<{ label: string }>({
+	items: (query, { signal }) => searchUsers(query, signal),
+});
+let editor = new Editor(document, {
+	extensions: [...defaultExtensions(), references, issues, people],
+});
+```
+
+Style `::highlight(reference)` and `::highlight(reference-unknown)` in your stylesheet.
+`resolve` answers one `{ title }` or `null` per reference, in order, and is asked once per
+reference. A `#` menu item inserts its `written` text, and a mention without `href` inserts a
+plain `@octo`, so the page links both.
 
 ## Add blocks
 
@@ -164,5 +205,7 @@ test("wraps the paragraph in a caution callout", () => {
 
 - [Draw your own blocks](/pkg/wysiwyg/guides/custom-blocks) — a component for a tag, with its
   blocks editable inside it.
+- [Link issues, mentions and wiki pages in markdown](/pkg/markdown/guides/cross-references) — the syntaxes and the
+  visitor that link references on the rendered page.
 - [Embed YouTube videos in markdown](/pkg/markdown/guides/youtube-embeds) — render the embed tags
   on the published page.
