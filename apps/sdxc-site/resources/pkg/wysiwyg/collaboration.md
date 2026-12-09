@@ -79,7 +79,9 @@ the previous one stored.
 > [!IMPORTANT]
 > Start the shared document from `createState(document).document` and send clients that tree.
 > Patches address nodes by their place in the tree, so the server applies them to the same
-> tree every editor starts from. Save it as markdown with `Markdown.stringify`.
+> tree every editor starts from. Save it as markdown with `Markdown.stringify` on the server,
+> so clients load no markdown code. A `WysiwygEditor` with a `name` posts the same tree as JSON,
+> which `documentSchema` from `@sdxc/markdown/schema` checks before it is stored.
 
 ## Follow the editor on the client
 

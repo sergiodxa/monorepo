@@ -7,7 +7,7 @@ section:
 order: 1
 lastUpdated: 2026-12-09
 outcomes:
-    - "How to put a rich-text editor in a form that still posts markdown"
+    - "How to put a rich-text editor in a form and store what it posts as markdown"
     - "What writers can type as markdown, and how registered tags look while editing"
     - "How to test the edits an app makes without a browser"
 ---
@@ -15,7 +15,8 @@ outcomes:
 A `<textarea>` of markdown asks every writer to learn markdown. [`@sdxc/wysiwyg`](/pkg/wysiwyg)
 replaces it with a rich-text editor whose only state is the document tree
 [`@sdxc/markdown`](/pkg/markdown) parses, so the app stores, renders and validates exactly what it
-did before. This guide puts one in a form that posts the same field the textarea did.
+did before. This guide puts one in a form: the server parses the markdown, the editor posts the
+document tree as JSON, and the server writes it back as markdown.
 
 ```bash
 npm add @sdxc/wysiwyg @sdxc/markdown
@@ -23,47 +24,80 @@ npm add @sdxc/wysiwyg @sdxc/markdown
 
 ## Put the editor in a form
 
-Create an `Editor` from the parsed document once, in the component's setup, and keep it: every
-command, event and undo goes through that instance. `WysiwygEditor` draws it, and given a `name`
-it keeps a hidden field holding the document as markdown. The editor runs in the browser, so the
-field is a `clientEntry` island:
+Create an `Editor` from the document once, in the component's setup, and keep it: every command,
+event and undo goes through that instance. `WysiwygEditor` draws it, and given a `name` it keeps
+a hidden field holding the document tree as JSON. The editor runs in the browser, so the field is
+a `clientEntry` island that takes the tree the server parsed:
 
 ```tsx {% title="resources/components/post-body.tsx" %}
+import type { Markdown } from "@sdxc/markdown";
 import type { Handle } from "remix/component";
 
-import { Markdown } from "@sdxc/markdown";
 import { Editor } from "@sdxc/wysiwyg";
 import { WysiwygEditor } from "@sdxc/wysiwyg/ui";
 import { clientEntry } from "remix/component";
 
-type PostBodyProps = { name: string; markdown: string };
+type PostBodyProps = { name: string; document: Markdown.Document };
 
 export const PostBody = clientEntry(
 	import.meta.url,
 	function PostBody(handle: Handle<PostBodyProps>) {
-		let parsed = Markdown.parse(handle.props.markdown);
-		let editor =
-			parsed.status === "success"
-				? new Editor(parsed.data.document)
-				: undefined;
+		let editor = new Editor(handle.props.document);
 
-		return () => {
-			if (!editor) return <p>This post could not be read.</p>;
-			return (
-				<WysiwygEditor
-					editor={editor}
-					name={handle.props.name}
-					aria-label="Post body"
-					aria-placeholder="Start writing…"
-				/>
-			);
-		};
+		return () => (
+			<WysiwygEditor
+				editor={editor}
+				name={handle.props.name}
+				aria-label="Post body"
+				aria-placeholder="Start writing…"
+			/>
+		);
 	},
 );
 ```
 
-Render it inside the form that posted the textarea, with the same `name`. The controller reads
-`body` exactly as before, and a form reset puts back the document the editor mounted with.
+Parse the stored markdown where the page renders, and pass the tree:
+
+```tsx {% title="app/http/controllers/posts/edit.tsx" %}
+let parsed = Markdown.parse(post.body);
+if (parsed.status !== "success")
+	return new Response("Unreadable post", { status: 500 });
+
+<PostBody name="body" document={parsed.data.document} />;
+```
+
+On submit, check the posted tree with `@sdxc/markdown/schema`, which refuses a malformed one, and
+store it as markdown:
+
+```ts {% title="app/http/controllers/posts/update.ts" %}
+import { Markdown } from "@sdxc/markdown";
+import { documentSchema } from "@sdxc/markdown/schema";
+import * as s from "remix/data-schema";
+
+let document = s.parse(documentSchema, JSON.parse(String(form.get("body"))));
+let written = Markdown.stringify(document);
+if (written.status !== "success")
+	return new Response("Unwritable body", { status: 400 });
+await posts.update(post.id, { body: written.data });
+```
+
+The markdown parser and stringifier stay on the server, so the editor's bundle is about half the
+size. A form reset puts back the document the editor mounted with.
+
+### Post markdown from the browser instead
+
+Add `markdownClipboard()` when the server should receive markdown as a textarea sent it. The field
+then posts markdown, copying writes markdown and pasted plain text reads as markdown, with the
+parser and stringifier in the bundle:
+
+```tsx {% title="resources/components/post-body.tsx" %}
+import { defaultExtensions, Editor } from "@sdxc/wysiwyg";
+import { markdownClipboard } from "@sdxc/wysiwyg/markdown-clipboard";
+
+let editor = new Editor(handle.props.document, {
+	extensions: [...defaultExtensions(), markdownClipboard()],
+});
+```
 
 ## Let writers type markdown
 
@@ -77,7 +111,8 @@ a closed delimiter into its formatting, each as one undo step that brings the ch
 - Cmd/Ctrl+B, I and E, Cmd/Ctrl+Shift+X for strikethrough, and Cmd/Ctrl+Z and Shift+Cmd/Ctrl+Z
   for undo and redo.
 
-Pasting markdown source keeps its formatting, and a URL pasted over selected text links it.
+Pasted plain text lands as paragraphs, and as the formatting it spells with
+`markdownClipboard()`. A URL pasted over selected text links it.
 
 ## Style the editor
 
@@ -107,16 +142,13 @@ import { css } from "remix/component";
 
 A tag registered in the parse options, such as `<callout>`, is edited where it stands: the
 caret moves into its blocks, and a header above them shows its name with a field per attribute.
-Give the editor the same options as `markdown`, so pasted markdown reads the tag too:
+Parse with the same options on the server, and give them to the editor as `markdown`, so
+pasted markdown reads the tag too:
 
 ```tsx {% title="resources/components/post-body.tsx" %}
 const OPTIONS: Markdown.Options = { tags: { callout: {} } };
 
-let parsed = Markdown.parse(handle.props.markdown, OPTIONS);
-let editor =
-	parsed.status === "success"
-		? new Editor(parsed.data.document, { markdown: OPTIONS })
-		: undefined;
+let editor = new Editor(handle.props.document, { markdown: OPTIONS });
 ```
 
 A tag that holds no blocks, or text instead of blocks, draws whole, through `components` when

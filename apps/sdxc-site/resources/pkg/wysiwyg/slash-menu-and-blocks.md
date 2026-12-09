@@ -10,7 +10,6 @@ outcomes:
     - "How to open a slash menu and a mention list with `WysiwygSuggestions`"
     - "How to highlight `#123` and `@user` references the page will link"
     - "How to add callouts, toggles, columns and embeds from `@sdxc/wysiwyg/blocks`"
-    - "Why the document parses and renders with `markdownOptions` once blocks are added"
 ---
 
 Writers expect to type `/` for a block and `@` for a person. [`@sdxc/wysiwyg`](/pkg/wysiwyg)

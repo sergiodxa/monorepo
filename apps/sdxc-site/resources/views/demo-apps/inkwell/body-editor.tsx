@@ -48,6 +48,7 @@ import {
 	toggleList,
 	toggleMark,
 } from "@sdxc/wysiwyg";
+import { markdownClipboard } from "@sdxc/wysiwyg/markdown-clipboard";
 import { WysiwygEditor, WysiwygSuggestions } from "@sdxc/wysiwyg/ui";
 import { clientEntry, on, ref } from "remix/component";
 
@@ -125,7 +126,7 @@ export const BodyEditor = clientEntry(
 	function BodyEditor(handle: Handle<BodyEditorProps>) {
 		let slash = slashCommands();
 		let editor = new Editor(documentOf(handle.props.markdown), {
-			extensions: [...defaultExtensions(), slash],
+			extensions: [...defaultExtensions(), slash, markdownClipboard()],
 		});
 		let state = editor.state;
 		let linkField: HTMLInputElement | undefined;

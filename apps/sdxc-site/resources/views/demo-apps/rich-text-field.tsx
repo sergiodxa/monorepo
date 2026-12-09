@@ -48,6 +48,7 @@ import {
 	toggleList,
 	toggleMark,
 } from "@sdxc/wysiwyg";
+import { markdownClipboard } from "@sdxc/wysiwyg/markdown-clipboard";
 import { WysiwygEditor, WysiwygSuggestions } from "@sdxc/wysiwyg/ui";
 import { clientEntry, on, ref } from "remix/component";
 
@@ -392,6 +393,7 @@ export const RichTextField = clientEntry(
 				...(mentionMenu ? [mentionMenu] : []),
 				...(issueMenu ? [issueMenu] : []),
 				...(references ? [referenceHighlights(references, mentions ?? [])] : []),
+				markdownClipboard(),
 			],
 		});
 		let state = editor.state;
