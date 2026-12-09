@@ -342,7 +342,8 @@ export default function ThemeEditorPage(handle: Handle<ThemeEditorPage.Props>) {
 						mix={[
 							container(CONTAINER),
 							raw({
-								blockSize: "calc(100dvh - var(--ui-app-sticky-top, 0px) - 9rem)",
+								blockSize: "calc(100dvh - var(--ui-app-sticky-top, 0px) - 10.5rem)",
+								marginBlockEnd: "1.5rem",
 								minBlockSize: "32rem",
 							}),
 						]}
@@ -836,7 +837,7 @@ function FilePanel(handle: Handle<FilePanel.Props>) {
 						name={isLayout ? "layout" : "partial_source"}
 						defaultValue={file.source}
 						language="liquid"
-						rows={20}
+						rows={6}
 						aria-labelledby={headingId}
 					/>
 				</div>
