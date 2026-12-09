@@ -30,7 +30,7 @@ Markdown.stringify(state.document); // { status: "success", data: "**Hello**worl
 
 ### Put the editor in a form
 
-Create an `Editor` once, in the component's setup, and keep it: every command, event and undo goes through that instance. `WysiwygEditor` draws it, and with a `name` it keeps a hidden field holding the document tree as JSON. Parse the stored Markdown on the server and pass the tree in, so the browser loads no Markdown parser or stringifier:
+Create an `Editor` once, in the component's setup, and keep it: every command, event and undo goes through that instance. `WysiwygEditor` draws it, and with a `name` it keeps a hidden field holding the document tree as JSON. Parse the stored Markdown on the server and pass the tree in, as JSON text since an island's props cross to the browser as JSON, so the browser loads no Markdown parser or stringifier:
 
 ```tsx
 import type { Handle } from "@remix-run/component";
@@ -42,8 +42,8 @@ import { WysiwygEditor } from "@sdxc/wysiwyg/ui";
 
 export const PostBody = clientEntry(
 	import.meta.url,
-	function PostBody(handle: Handle<{ name: string; document: Markdown.Document }>) {
-		let editor = new Editor(handle.props.document);
+	function PostBody(handle: Handle<{ name: string; document: string }>) {
+		let editor = new Editor(JSON.parse(handle.props.document) as Markdown.Document);
 
 		return () => (
 			<WysiwygEditor
