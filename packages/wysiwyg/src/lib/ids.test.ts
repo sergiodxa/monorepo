@@ -36,9 +36,17 @@ describe("block ids", () => {
 	test("a block gets an id when asked, which saves with it and is the same the next time", () => {
 		let editor = editorOf("one\n\ntw|o");
 		let id = editor.blockId([1]);
-		expect(id).toMatch(/^[a-z2-9]{6}$/);
+		expect(id).toMatch(/^[a-z][a-z2-9]{5}$/);
 		expect(editor.blockId([1])).toBe(id);
 		expect(markdownOf(editor)).toContain(`{% #${id} %}`);
+	});
+
+	test("generates ids an annotation can hold, every time", () => {
+		for (let index = 0; index < 200; index++) {
+			let editor = editorOf("|one");
+			let id = editor.blockId([0]);
+			expect(markdownOf(editor)).toBe(`{% #${id} %}\none\n`);
+		}
 	});
 
 	test("keeps an id the author wrote", () => {

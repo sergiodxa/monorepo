@@ -17,6 +17,9 @@ import { nodeAt, replaceAt } from "./tree.js";
 /** The characters a generated id is spelled with, so it reads well inside an annotation. */
 const ALPHABET = "abcdefghijkmnpqrstuvwxyz23456789";
 
+/** How many of {@link ALPHABET}'s characters are letters, which come first. */
+const LETTERS = 24;
+
 /** @returns The id of the block at `path`, when it has one */
 export function blockIdAt(document: Markdown.Document, path: Path): string | undefined {
 	let node = nodeAt(document, path);
@@ -62,10 +65,15 @@ export function withBlockId(state: EditorState, path: Path): { state: EditorStat
 	return { state: { ...state, document: replaceAt(state.document, path, [block]) }, id };
 }
 
-/** @returns Six random characters, about a billion possibilities */
+/**
+ * @returns Six random characters, about half a billion possibilities, starting with a letter
+ * since an annotation's `#id` must
+ */
 function generateId(): string {
 	let bytes = crypto.getRandomValues(new Uint8Array(6));
-	return [...bytes].map((byte) => ALPHABET[byte % ALPHABET.length]).join("");
+	return [...bytes]
+		.map((byte, index) => ALPHABET[byte % (index === 0 ? LETTERS : ALPHABET.length)])
+		.join("");
 }
 
 /**
