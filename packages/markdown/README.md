@@ -195,6 +195,22 @@ sets them, render as attributes beside `href` and `src`, with event handlers and
 The prose of any node, blocks separated by a blank line. `options.code` adds code block bodies
 and `options.images` adds alternative text; both default to `false`.
 
+### `@sdxc/markdown/schema`
+
+#### `documentSchema`, `blockSchema`, `inlineSchema`
+
+`remix/data-schema` schemas of the document tree, for a server that takes a document posted as
+JSON. Every node type is checked, tags and attributes included; a missing `position` or
+`attributes` is filled in, so the output goes straight to `Markdown.stringify`. Needs
+`@remix-run/data-schema` installed.
+
+```ts
+import { documentSchema } from "@sdxc/markdown/schema";
+import * as s from "remix/data-schema";
+
+let document = s.parse(documentSchema, JSON.parse(String(form.get("body"))));
+```
+
 ### `@sdxc/markdown/remix`
 
 #### `toRemix(node: Markdown.Node, options?: RemixOptions): RemixNode`
