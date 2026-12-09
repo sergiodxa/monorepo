@@ -1,7 +1,8 @@
 /**
  * Drives the demos' shared rich-text field in a real browser: Enter sends, an open menu takes
  * Enter first, an empty required field refuses the submit unless the submitter skips
- * validation, an emoji pick lands at the caret, and references highlight and complete.
+ * validation, an emoji pick lands at the caret, links read as links, and references
+ * highlight and complete.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -16,6 +17,9 @@ import { userEvent } from "vitest/browser";
 import type { RichTextFieldProps } from "~/resources/views/demo-apps/rich-text-field";
 
 import { RichTextField, RichTextInsertEvent } from "~/resources/views/demo-apps/rich-text-field";
+
+import "@sdxc/ui/reset.css";
+import "@sdxc/ui/theme.css";
 
 let mounted: RenderResult | undefined;
 
@@ -111,6 +115,14 @@ describe("RichTextField", () => {
 		await userEvent.keyboard("{End} ");
 		editor.dispatchEvent(new RichTextInsertEvent("🎉"));
 		expect(value()).toBe("Nice 🎉\n");
+	});
+
+	test("draws a link inside the text as a link while it is edited", async () => {
+		let { editor } = await mount({ defaultValue: "See [the PR](https://example.com/pr/42)." });
+		let link = editor.querySelector("a[href]")!;
+
+		expect(getComputedStyle(link).textDecorationLine).toBe("underline");
+		expect(getComputedStyle(link).color).not.toBe(getComputedStyle(editor).color);
 	});
 
 	test("highlights references, unknown ones apart, and completes `#` as plain text", async () => {

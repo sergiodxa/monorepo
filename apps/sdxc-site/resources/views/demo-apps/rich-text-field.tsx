@@ -491,6 +491,12 @@ export const RichTextField = clientEntry(
 							display: "grid",
 							gap: "0.25rem",
 							minInlineSize: "0",
+							"& [contenteditable] a[href]": {
+								color: "var(--ui-brand-fg, LinkText)",
+								textDecorationLine: "underline",
+								textDecorationThickness: "1px",
+								textUnderlineOffset: "0.15em",
+							},
 							"& *::highlight(reference)": { color: "var(--ui-brand-fg, LinkText)" },
 							"& *::highlight(reference-unknown)": {
 								textDecorationLine: "underline",
