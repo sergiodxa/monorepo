@@ -27,9 +27,11 @@ Build `@sdxc/wysiwyg`, its own package depending on `@sdxc/markdown`, so apps th
 parse and render Markdown never install an editor. Its only state is a `Markdown.Document`, and
 the DOM is a view of that state.
 
-The package has two entry points. `@sdxc/wysiwyg` holds the state and every editing function,
-pure over JSON and free of the DOM. `@sdxc/wysiwyg/ui` holds the browser half: an `Editor` class
-that runs on any `contenteditable` element, and the `WysiwygEditor` Remix component around it.
+The package has two entry points. `@sdxc/wysiwyg` holds the state, every editing function, pure
+over JSON, and the `Editor` instance that runs them and attaches to any `contenteditable`
+element. `@sdxc/wysiwyg/ui` holds the `WysiwygEditor` Remix component that draws an `Editor`.
+[ADR-222](./ADR-222-wysiwyg-editor-instance-and-extensions.md) records the instance and how the
+editor is extended.
 
 ### Selection
 
@@ -53,7 +55,7 @@ and a block whose node object is unchanged keeps its element and is only renumbe
 Registered tags and every other island render inside a non-editable element, each as its own
 Remix root, through `toRemix` with the caller's components. A registered tag draws a field for
 each attribute that holds text, a number or a flag, and a nested `WysiwygEditor` over its
-content; its changes come back as the whole edited tag. Islands keep input and editor events to
+content, with an `Editor` instance of its own; its changes come back as the whole edited tag. Islands keep input and editor events to
 themselves, so the nested editor never reaches the one around it.
 
 ### Input
@@ -111,10 +113,11 @@ text within a second of the previous keystroke joins its undo step.
 
 ### Output
 
-The editable element dispatches a bubbling `wysiwyg:change` event carrying the document after each
-edit, and `wysiwyg:select` carrying the state when the selection or pending marks change, for a
-toolbar. Given a `name`, the component also keeps a hidden field holding the document as Markdown,
-so a plain form posts it.
+The `Editor` instance dispatches `change` carrying the document after each edit, and `select`
+carrying the state when the selection or pending marks change, for a toolbar. The component
+re-dispatches both from its element as bubbling `wysiwyg:change` and `wysiwyg:select`. Given a
+`name`, the component also keeps a hidden field holding the document as Markdown, so a plain form
+posts it.
 
 `Markdown.Node` requires a `position`, so the editor keeps one empty position on every node
 rather than offsets the first edit would make wrong; a caller that needs positions parses the

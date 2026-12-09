@@ -15,11 +15,9 @@ import { Markdown } from "@sdxc/markdown";
 import { afterEach, describe, expect, test } from "vitest";
 import { cdp } from "vitest/browser";
 
-import type { Editor } from "./ui.js";
+import { WysiwygEditor } from "./ui.js";
 
-import { editorFor, WysiwygEditor } from "./ui.js";
-
-import { toggleList } from "./index.js";
+import { Editor, toggleList } from "./index.js";
 
 /** An empty source position, for a document built by hand. */
 const NOWHERE: Markdown.Position = {
@@ -55,17 +53,11 @@ function mount(source: string): Mounted {
 	if (parsed.status !== "success") throw parsed.error;
 	let form = document.createElement("form");
 	document.body.append(form);
-	mounted = render(
-		<WysiwygEditor
-			document={parsed.data.document}
-			markdown={OPTIONS}
-			name="body"
-			aria-label="Body"
-		/>,
-		{ container: form },
-	);
+	let editor = new Editor(parsed.data.document, { markdown: OPTIONS });
+	mounted = render(<WysiwygEditor editor={editor} name="body" aria-label="Body" />, {
+		container: form,
+	});
 	let root = form.querySelector<HTMLElement>("[data-wysiwyg]") as HTMLElement;
-	let editor = editorFor(root) as Editor;
 	root.focus();
 	let first = root.querySelector("[data-textblock]") as HTMLElement;
 	let range = document.createRange();
@@ -161,14 +153,9 @@ describe("typing", () => {
 	});
 
 	test("keeps its content when the component around it renders again", async () => {
-		let { root, markdown } = mount("a");
+		let { root, markdown, editor } = mount("a");
 		await type("b");
-		mounted?.root.render(
-			<WysiwygEditor
-				document={{ type: "document", children: [], position: NOWHERE }}
-				name="body"
-			/>,
-		);
+		mounted?.root.render(<WysiwygEditor editor={editor} name="body" />);
 		mounted?.root.flush();
 		expect(root.isConnected).toBe(true);
 		expect(markdown()).toBe("ab\n");
@@ -336,7 +323,7 @@ describe("placeholder", () => {
 		document.body.append(form);
 		mounted = render(
 			<WysiwygEditor
-				document={{ type: "document", children: [], position: NOWHERE }}
+				editor={new Editor({ type: "document", children: [], position: NOWHERE })}
 				aria-label="Body"
 				aria-placeholder="Start writing…"
 			/>,
@@ -367,5 +354,72 @@ describe("focus", () => {
 		await new Promise((resolve) => setTimeout(resolve));
 		expect(getSelection()?.toString()).toBe("two");
 		expect(caretOf(editor)).toBe("0:7");
+	});
+});
+
+describe("instance", () => {
+	/** @returns A fresh editor over `source`. */
+	function editorOf(source: string): Editor {
+		let parsed = Markdown.parse(source, OPTIONS);
+		if (parsed.status !== "success") throw parsed.error;
+		return new Editor(parsed.data.document, { markdown: OPTIONS });
+	}
+
+	test("runs commands and reports them before any element draws it", () => {
+		let editor = editorOf("Hello");
+		let changed: Markdown.Document[] = [];
+		editor.addEventListener("change", (event) => changed.push(event.document));
+		editor.run((state) => toggleList(state, "bullet"));
+		expect(changed).toHaveLength(1);
+		expect(editor.root).toBeUndefined();
+		let written = Markdown.stringify(editor.state.document);
+		expect(written.status === "success" && written.data).toBe("- Hello\n");
+	});
+
+	test("draws what it already holds when it attaches, and releases the element on abort", () => {
+		let editor = editorOf("Hello");
+		editor.run((state) => toggleList(state, "task"));
+		let element = document.createElement("div");
+		document.body.append(element);
+		let controller = new AbortController();
+		editor.attach(element, { signal: controller.signal });
+		expect(element.contentEditable).toBe("true");
+		expect(element.querySelector("li[data-task]")?.textContent).toBe("Hello");
+		controller.abort();
+		expect(editor.root).toBeUndefined();
+		expect(element.hasAttribute("contenteditable")).toBe(false);
+	});
+
+	test("moves to a second element, leaving the first one inert", () => {
+		let editor = editorOf("Hello");
+		let first = document.createElement("div");
+		let second = document.createElement("div");
+		document.body.append(first, second);
+		editor.attach(first);
+		editor.attach(second);
+		expect(editor.root).toBe(second);
+		expect(first.hasAttribute("contenteditable")).toBe(false);
+		expect(second.textContent).toBe("Hello");
+	});
+
+	test("detaches when the component that draws it unmounts", () => {
+		let { editor } = mount("Hello");
+		mounted?.cleanup();
+		mounted = undefined;
+		expect(editor.root).toBeUndefined();
+	});
+
+	test("re-dispatches the editor's events from its element, bubbling", async () => {
+		let { root } = mount("Hello");
+		let seen: string[] = [];
+		document.body.addEventListener("wysiwyg:change", (event) => seen.push(event.type), {
+			once: true,
+		});
+		document.body.addEventListener("wysiwyg:select", (event) => seen.push(event.type), {
+			once: true,
+		});
+		root.focus();
+		await type("a");
+		expect([...seen].sort()).toEqual(["wysiwyg:change", "wysiwyg:select"]);
 	});
 });

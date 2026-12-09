@@ -15,34 +15,44 @@ import { Markdown } from "@sdxc/markdown";
 import { toRemix } from "@sdxc/markdown/remix";
 
 import type { IslandRenderer } from "./lib/dom.js";
+import type { EditorState } from "./lib/state.js";
 
 import { Editor } from "./lib/editor.js";
-import { createState } from "./lib/state.js";
 import { NO_POSITION } from "./lib/tree.js";
 
-export { Editor, WysiwygChangeEvent, WysiwygSelectEvent } from "./lib/editor.js";
-export type { EditorOptions } from "./lib/editor.js";
-export type { IslandRenderer } from "./lib/dom.js";
+/** Dispatched from the drawn element after an edit, so a Remix ancestor listens with `on()`. */
+export class WysiwygChangeEvent extends Event {
+	readonly document: Markdown.Document;
 
-/** The editor running on each mounted element, for a toolbar that drives it. */
-const EDITORS = new WeakMap<Element, Editor>();
-
-/**
- * @returns The editor drawn into `element` or the closest editor around it, for a toolbar
- * to call `run` on
- * @example editorFor(button.closest("form")?.querySelector("[role=textbox]"))?.run(...)
- */
-export function editorFor(element: Element | null | undefined): Editor | undefined {
-	let host = element?.closest("[data-wysiwyg]") ?? element?.querySelector("[data-wysiwyg]");
-	return host ? EDITORS.get(host) : undefined;
+	/** @param document - The document the edit produced */
+	constructor(document: Markdown.Document) {
+		super("wysiwyg:change", { bubbles: true });
+		this.document = document;
+	}
 }
 
-/** Props for {@link WysiwygEditor}: the document and what reads it, beside every native `<div>` attribute. */
+/** Dispatched from the drawn element when the selection or pending marks change, for a toolbar. */
+export class WysiwygSelectEvent extends Event {
+	readonly state: EditorState;
+
+	/** @param state - The state holding the new selection */
+	constructor(state: EditorState) {
+		super("wysiwyg:select", { bubbles: true });
+		this.state = state;
+	}
+}
+
+declare global {
+	interface HTMLElementEventMap {
+		"wysiwyg:change": WysiwygChangeEvent;
+		"wysiwyg:select": WysiwygSelectEvent;
+	}
+}
+
+/** Props for {@link WysiwygEditor}: the editor it draws and how, beside every native `<div>` attribute. */
 export interface WysiwygEditorProps extends Omit<Props<"div">, "children" | "contentEditable"> {
-	/** The document the editor starts from; later edits arrive as `wysiwyg:change` events. */
-	document: Markdown.Document;
-	/** The tags and HTML the document may use, so pasted Markdown parses the way the app does. */
-	markdown?: Markdown.Options;
+	/** The editor to draw; the caller keeps it to run commands and listen for its events. */
+	editor: Editor;
 	/** Components that draw tags and other islands, as `toRemix` takes them. */
 	components?: Record<string, MarkdownComponent>;
 	/** Submits the document as Markdown under this name when the editor sits in a form. */
@@ -50,31 +60,41 @@ export interface WysiwygEditorProps extends Omit<Props<"div">, "children" | "con
 }
 
 /**
- * A rich-text editor whose state is a Markdown document. It fires `wysiwyg:change` after
- * each edit and `wysiwyg:select` when the selection moves, both bubbling. `aria-placeholder`
- * shows while it is empty, and `--wysiwyg-*` properties restyle its frame.
+ * Draws an {@link Editor} as a `contenteditable` area and attaches it while mounted. With a
+ * `name` it posts the document as Markdown from a hidden field, and a form reset puts back
+ * the document it mounted with. `aria-placeholder` shows while empty; `--wysiwyg-*` restyle it.
  *
- * @example <WysiwygEditor document={document} name="body" mix={on("wysiwyg:change", save)} />
+ * @example let editor = new Editor(document); <WysiwygEditor editor={editor} name="body" />
  */
 export function WysiwygEditor(handle: Handle<WysiwygEditorProps>) {
 	let hidden: HTMLInputElement | undefined;
-	let start = createState(handle.props.document);
+	let start = handle.props.editor.state;
 	let startMarkdown = markdownOf(start.document);
 
-	/**
-	 * Mounts the editor once the element exists and tears it down when it goes away. A reset
-	 * of the form around it puts the starting document back, as an edit undo can reverse.
-	 */
+	/** Attaches the editor to its element for as long as the element is mounted. */
 	function mount(node: HTMLDivElement, signal: AbortSignal): void {
-		let editor = new Editor(node, start, {
-			islands: islandRenderer(handle.props),
-			markdown: handle.props.markdown,
+		let editor = handle.props.editor;
+		let options = editor.options;
+		editor.attach(node, {
+			islands: islandRenderer(options.markdown, handle.props.components),
+			signal,
 		});
-		EDITORS.set(node, editor);
+		editor.addEventListener(
+			"change",
+			(event) => {
+				writeHidden(event.document);
+				node.dispatchEvent(new WysiwygChangeEvent(event.document));
+			},
+			{ signal },
+		);
+		editor.addEventListener(
+			"select",
+			(event) => node.dispatchEvent(new WysiwygSelectEvent(event.state)),
+			{ signal },
+		);
 		node
 			.closest("form")
 			?.addEventListener("reset", () => editor.run(() => start, "reset"), { signal });
-		signal.addEventListener("abort", () => editor.dispose());
 	}
 
 	/**
@@ -90,14 +110,7 @@ export function WysiwygEditor(handle: Handle<WysiwygEditorProps>) {
 	}
 
 	return () => {
-		let {
-			document: _document,
-			markdown: _markdown,
-			components: _components,
-			name,
-			mix,
-			...native
-		} = handle.props;
+		let { editor: _editor, components: _components, name, mix, ...native } = handle.props;
 		return (
 			<div mix={css({ display: "grid" })}>
 				<div
@@ -167,7 +180,6 @@ export function WysiwygEditor(handle: Handle<WysiwygEditorProps>) {
 						}),
 						css({ "--wysiwyg-placeholder": JSON.stringify(native["aria-placeholder"] ?? "") }),
 						ref(mount),
-						on("wysiwyg:change", (event) => writeHidden(event.document)),
 						mix,
 					]}
 				/>
@@ -191,16 +203,17 @@ function markdownOf(document: Markdown.Document): string | undefined {
 }
 
 /** Draws each island as its own Remix root, torn down when the island leaves the document. */
-function islandRenderer(props: WysiwygEditorProps): IslandRenderer {
+function islandRenderer(
+	markdown: Markdown.Options | undefined,
+	components: Record<string, MarkdownComponent> | undefined,
+): IslandRenderer {
 	return (node, element, replace) => {
 		let root = createRoot(element);
 		if (node.type === "tag" && replace) {
 			element.addEventListener("wysiwyg:island", (event) => replace(event.node));
-			root.render(
-				<TagIsland node={node} markdown={props.markdown} components={props.components} />,
-			);
+			root.render(<TagIsland node={node} markdown={markdown} components={components} />);
 		} else {
-			root.render(<>{toRemix(node, { components: props.components }) ?? null}</>);
+			root.render(<>{toRemix(node, { components }) ?? null}</>);
 		}
 		return () => root.dispose();
 	};
@@ -237,6 +250,23 @@ interface TagIslandProps {
  */
 function TagIsland(handle: Handle<TagIslandProps>) {
 	let current = handle.props.node;
+	let inline = current.children.length > 0 && isInline(current.children[0] as Markdown.Node);
+	let content = new Editor(contentOf(current, inline), { markdown: handle.props.markdown });
+
+	/** Writes the content editor's edits back into the tag while the island is mounted. */
+	function follow(element: HTMLElement, signal: AbortSignal): void {
+		content.addEventListener(
+			"change",
+			(event) => {
+				let blocks = event.document.children;
+				let children = inline
+					? blocks.flatMap((block) => (block.type === "paragraph" ? block.children : []))
+					: blocks;
+				emit(element, { ...current, children });
+			},
+			{ signal },
+		);
+	}
 
 	/** Replaces the tag with `next` and tells the editor around the island. */
 	function emit(target: EventTarget, next: Markdown.Tag): void {
@@ -246,31 +276,19 @@ function TagIsland(handle: Handle<TagIslandProps>) {
 
 	return () => {
 		let node = handle.props.node;
-		let inline = node.children.length > 0 && isInline(node.children[0] as Markdown.Node);
-		let content: Markdown.Document = {
-			type: "document",
-			children: inline
-				? [
-						{
-							type: "paragraph",
-							attributes: {},
-							children: node.children as Markdown.Inline[],
-							position: NO_POSITION,
-						},
-					]
-				: (node.children as Markdown.Block[]),
-			position: NO_POSITION,
-		};
 		return (
 			<section
 				aria-label={node.name}
 				data-tag={node.name}
-				mix={css({
-					padding: "0.5rem 0.75rem",
-					border: "1px dashed var(--ui-neutral-border-strong, #a1a1aa)",
-					borderRadius: "0.375rem",
-					userSelect: "text",
-				})}
+				mix={[
+					ref(follow),
+					css({
+						padding: "0.5rem 0.75rem",
+						border: "1px dashed var(--ui-neutral-border-strong, #a1a1aa)",
+						borderRadius: "0.375rem",
+						userSelect: "text",
+					}),
+				]}
 			>
 				<header
 					mix={css({
@@ -298,21 +316,28 @@ function TagIsland(handle: Handle<TagIslandProps>) {
 					))}
 				</header>
 				<WysiwygEditor
-					document={content}
-					markdown={handle.props.markdown}
+					editor={content}
 					components={handle.props.components}
 					aria-label={`${node.name} content`}
-					mix={on("wysiwyg:change", (event) => {
-						let blocks = event.document.children;
-						let children = inline
-							? blocks.flatMap((block) => (block.type === "paragraph" ? block.children : []))
-							: blocks;
-						emit(event.currentTarget, { ...current, children });
-					})}
 				/>
 			</section>
 		);
 	};
+}
+
+/** @returns A tag's content as a document of its own, inline content wrapped in one paragraph */
+function contentOf(node: Markdown.Tag, inline: boolean): Markdown.Document {
+	let children: Markdown.Block[] = inline
+		? [
+				{
+					type: "paragraph",
+					attributes: {},
+					children: node.children as Markdown.Inline[],
+					position: NO_POSITION,
+				},
+			]
+		: (node.children as Markdown.Block[]);
+	return { type: "document", children, position: NO_POSITION };
 }
 
 /** @returns Whether a tag's first child says it holds inline content */

@@ -1,0 +1,204 @@
+# ADR-222: The `@sdxc/wysiwyg` editor is an instance apps keep, extended through one interface
+
+## Status
+
+**Accepted** - 2026-12-08. Step 1 is built; the rest is the plan below.
+
+## Background
+
+[ADR-221](./ADR-221-wysiwyg-editor.md) built the editor with the `Editor` class created inside
+`WysiwygEditor`'s mount, so nothing outside the component held it. A toolbar found it again with
+`editorFor(element)`, a lookup by DOM element. The editor's behavior (shortcuts, paste, how each
+node draws) was fixed inside the package, so an app could add commands but not change how the
+editor reacts to input.
+
+Two uses ask for more: a CMS that draws its own blocks and enforces its own rules, and a Notion-like
+product with blocks that are selected, moved and referenced, slash menus, mentions and several
+people editing one document.
+
+## Decision
+
+### The editor is an instance
+
+`Editor` is a framework-free `EventTarget`, exported from `@sdxc/wysiwyg`, in the shape of the
+`@sdxc/ui` behaviors. An app constructs it, keeps it, and hands it to whatever draws it:
+
+```ts
+let editor = new Editor(document, { markdown });
+editor.run((state) => toggleMark(state, "strong"));
+editor.addEventListener("select", (event) => redrawToolbar(event.state));
+editor.attach(element, { islands, signal });
+```
+
+- `state`, `run`, `undo` and `redo` work before and without `attach`, so a server or a test drives
+  the editor with no DOM.
+- `attach` draws into one element at a time; attaching another releases the first, and the
+  attachment ends when `signal` aborts or on `detach()`.
+- `change` and `select` fire on the instance.
+- `WysiwygEditor` takes `editor` as a prop and only draws, attaches it while mounted, posts a hidden
+  field and handles form reset. It re-dispatches the instance's events from its element as bubbling
+  `wysiwyg:change` and `wysiwyg:select`, so a Remix ancestor listens with `on()`.
+- A React or other binding constructs the instance, attaches it to a ref and subscribes to the
+  events it needs; it writes no editing logic.
+- `editorFor` is removed.
+
+The helpers a command author needs (reading and replacing nodes by path, the text-block and run
+views, settling a selection) are exported as named functions beside the commands, which are pure
+functions over a state and tree-shake independently.
+
+### Edits produce patches
+
+Each committed edit records a patch from the state before to the state after: JSON Patch `add`,
+`remove` and `replace` addressed by JSON Pointer, plus `splice` for text, which keeps where in the
+string a change happened. Operations are fine-grained (setting a block's type, adding a mark over
+a range, splicing text), and a whole-node `replace` is kept for islands, so concurrent edits to one
+block can be merged.
+
+- The `change` event carries the patch and its `origin`.
+- `editor.apply(patch, { origin })` applies a patch made elsewhere: it redraws, maps the local
+  selection through the patch and leaves local undo history alone.
+- `mapPoint(point, patch)` carries a position through a patch, for decorations, comments and
+  merging.
+- Undo history stores patches and their inverses rather than whole states.
+
+### Several people editing
+
+The package defines the sync protocol and leaves transport and storage to the app: an authority
+holds the current version and a log of recent patches; a client sends its pending patches with the
+version they were based on; the authority accepts them when that version is current, and otherwise
+returns the patches the client is missing, which the client applies, maps its pending patches over
+and sends again. The authority is a small function over the log, so it runs in any server, a
+Durable Object, a database transaction or a test. Presence (remote carets and selections) travels
+beside patches and draws as decorations.
+
+A CRDT, such as a Yjs binding for offline-first or peer-to-peer editing, is a separate package
+when needed; it plugs into the same patches and mapping.
+
+### Blocks have ids
+
+Every block in the state carries an id, assigned when the block is created and kept through splits,
+merges and moves. An id is written to Markdown as an annotation (`{% #b7k2x %}`) only when something
+refers to the block, such as a comment, a link or a mention, so documents nothing points into stay
+clean. Patches address blocks by id where they can.
+
+### Extensions
+
+One interface carries every way of changing the editor's behavior, and the built-in behavior is
+written as extensions (`defaultExtensions()`), so every default can be replaced:
+
+```ts
+interface Extension {
+	keys?: Record<string, Command | null>;
+	rules?: InputRule[];
+	pastedHTML?: (node: PastedNode) => PastedNode | null;
+	pasted?: (blocks: Markdown.Block[], context: PasteContext) => Markdown.Block[];
+	views?: Record<string, NodeView>;
+	decorations?: (state: EditorState) => Decoration[];
+	filter?: (next: EditorState, previous: EditorState) => EditorState | null;
+}
+```
+
+- **Keys** map shortcuts to commands; spreading `defaultKeys` and overriding or nulling an entry
+  remaps or removes it.
+- **Rules** turn Markdown typed at the start of a line (`## `, `- `, `1. `, `> `, `[ ] `, a fence)
+  or a closed delimiter (`**x**`) into the node it writes, as one undo step that returns the
+  typed characters.
+- **Paste** runs in two stages: `pastedHTML` rewrites parsed HTML before it maps to Markdown
+  (cleaning a word processor's wrappers), and `pasted` rewrites the resulting blocks (a lone URL
+  becomes an embed tag). A URL pasted over a selection links it by default.
+- **Views** draw any node type or tag name. A view returns its element, optionally a content
+  element where the editor draws the node's editable children inside the same selection and
+  history, `update(node)` to take a changed node in place, and `destroy()`. A view with no content
+  element is what an island is. `@sdxc/wysiwyg/ui` provides `remixView(Component)`.
+- **Decorations** are ranges with attributes (search matches, spellcheck, comments, remote
+  carets), drawn as wrappers the position mapping skips and mapped through patches between
+  recomputations.
+- **Filters** rewrite an edit or reject it with `null` (read-only regions, length limits, a
+  CMS's structure rules). Normalization runs after every filter, so the round trip to Markdown
+  holds whatever an extension does.
+
+### Selection, blocks and menus
+
+- A selection is either a text range or a set of blocks. Escape, Shift-click and dragging across
+  blocks select whole blocks, islands included, which move, delete, copy and convert as units.
+- A `blockHandles()` extension draws a grip beside each block for dragging and a "turn into" menu.
+- A `suggest({ trigger, items, insert })` extension drives the slash menu, mentions and emoji:
+  `items(query, { signal })` is the app's async lookup, aborted on the next keystroke, and the
+  inserted node holds what it needs to draw, so drawing stays synchronous. Mentions and sub-page
+  links are optional extensions built on it.
+- Menus and the floating selection toolbar are native popovers placed with CSS anchor
+  positioning: the component keeps an anchor named `--wysiwyg-selection` over the selection and
+  `--wysiwyg-caret` at the caret. `editor.rectAt(point)` serves bindings that place things
+  themselves.
+
+### Blocks set
+
+`@sdxc/wysiwyg/blocks` provides opt-in blocks (callouts over the existing `alert` node, toggles,
+columns, embeds over `@sdxc/markdown/plugin/embeds`, and others as they come), each a separate
+export with its tag definition and its view, so an app's bundle holds only the blocks it imports.
+An app's own blocks, such as a database view rendering its own component, are a tag and a view
+written the same way.
+
+### Long documents
+
+Each top-level block element sets `content-visibility: auto` with an intrinsic size, so the
+browser skips layout and paint off screen while selection, find in page, input methods and
+assistive technology keep working over the whole DOM. Per-edit work stays proportional to what the
+patch touched: normalization, the text-block index and decorations update from the patch rather
+than walking the document.
+
+## Consequences
+
+### Positive
+
+- Any framework drives the same editor; a binding is attach, detach and event wiring.
+- A CMS changes how nodes draw, what input does and which edits are allowed, without forking.
+- Patches give multiplayer, incremental saves, decorations that stay anchored and lighter history
+  from one mechanism.
+- The sync protocol runs on whatever server and storage an app already has.
+
+### Negative
+
+- Every edit now computes a patch, and every operation kind needs a mapping rule against every
+  other.
+- Views with editable content inside them put two renderers over one subtree, the editor's and
+  the view's, and the boundary between them needs careful tests.
+- Server-ordered sync merges long offline sessions slowly; that case waits for a CRDT package.
+
+### Neutral
+
+- Everything an extension adds still saves as Markdown, as a registered tag or HTML, which is how
+  it renders anyway.
+
+## Implementation Plan
+
+1. The instance-first `Editor`, the component's bubbling events and the exported helpers.
+2. Fine-grained patches, `mapPoint`, `apply` and patch-based history.
+3. Block ids.
+4. The extension interface with the current shortcuts, paste and island drawing as
+   `defaultExtensions()`; key remapping, typing rules, the paste stages and `suggest`.
+5. Views with editable content, block selection and block handles.
+6. Decorations, filters and the selection and caret anchors.
+7. `@sdxc/wysiwyg/blocks`.
+8. The sync protocol and presence.
+9. Profiling a 5,000-block document and `content-visibility` on blocks.
+
+## Current Progress
+
+- [x] Instance-first `Editor` and `WysiwygEditor` drawing a given editor
+- [ ] Patches and `apply`
+- [ ] Block ids
+- [ ] Extensions
+- [ ] Views, block selection and handles
+- [ ] Decorations, filters and anchors
+- [ ] Blocks set
+- [ ] Sync protocol and presence
+- [ ] Long documents
+
+## Alternatives Considered
+
+- **Keeping the editor inside the component with a lookup.** What ADR-221 shipped; it ties every
+  caller to the DOM and to Remix.
+- **Static helper methods on `Editor`.** They read as needing an instance and do not tree-shake.
+- **A CRDT as the document.** Offline-first and peer-to-peer, but the Markdown tree would become a
+  projection of another model, against ADR-221's central decision.

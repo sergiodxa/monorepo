@@ -1,7 +1,7 @@
 /**
- * Runs an editor on a `contenteditable` element: every cancelable `beforeinput` becomes an
- * editing function over the state, composition is left to the browser and read back when
- * it ends, and the element is redrawn from the state after each change.
+ * The editor as one object: it holds the state and its history, applies editing functions,
+ * and once attached to a `contenteditable` element maps that element's input onto them and
+ * redraws it, so any framework renders the element and drives the same instance.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -29,7 +29,15 @@ import { toggleChecked, toggleMark } from "./format.js";
 import { createHistory, record, redo, undo } from "./history.js";
 import { applyInput } from "./input.js";
 import { fromHTML, fromText, insertBlocks } from "./paste.js";
-import { comparePoints, isCollapsed, ordered, runsAt, settle, textblockAt } from "./state.js";
+import {
+	comparePoints,
+	createState,
+	isCollapsed,
+	ordered,
+	runsAt,
+	settle,
+	textblockAt,
+} from "./state.js";
 import { replaceAt, samePath } from "./tree.js";
 
 /** The input types composition produces, which the browser applies and the editor reads back. */
@@ -42,68 +50,123 @@ const COMPOSITION_INPUTS = new Set([
 /** Input types whose target range, when the browser gives one, is what they change. */
 const RANGED_INPUTS = /^(delete|insertReplacementText|insertFromDrop)/;
 
-/** Dispatched on the editable element after an edit changes the document. */
-export class WysiwygChangeEvent extends Event {
+/** Dispatched on the editor after an edit changes the document. */
+export class EditorChangeEvent extends Event {
 	readonly document: Markdown.Document;
 
 	/** @param document - The document the edit produced */
 	constructor(document: Markdown.Document) {
-		super("wysiwyg:change", { bubbles: true });
+		super("change");
 		this.document = document;
 	}
 }
 
 /**
- * Dispatched on the editable element after the selection or the marks the next text takes
- * change, so a toolbar redraws its pressed buttons from the state.
+ * Dispatched on the editor after the selection or the marks the next text takes change, so a
+ * toolbar redraws its pressed buttons from the state.
  */
-export class WysiwygSelectEvent extends Event {
+export class EditorSelectEvent extends Event {
 	readonly state: EditorState;
 
 	/** @param state - The state holding the new selection */
 	constructor(state: EditorState) {
-		super("wysiwyg:select", { bubbles: true });
+		super("select");
 		this.state = state;
 	}
 }
 
-declare global {
-	interface HTMLElementEventMap {
-		"wysiwyg:change": WysiwygChangeEvent;
-		"wysiwyg:select": WysiwygSelectEvent;
+/** Types for {@link Editor}. */
+export namespace Editor {
+	/** What an editor reads besides its document. */
+	export interface Options {
+		/** The tags and HTML pasted Markdown may use, which should match what the app parses with. */
+		markdown?: Markdown.Options;
+	}
+
+	/** What {@link Editor.attach} draws with and how long the element stays attached. */
+	export interface AttachOptions {
+		/** Draws registered tags and the other nodes the editor shows as islands. */
+		islands?: IslandRenderer;
+		/** Detaches the element when it aborts. */
+		signal?: AbortSignal;
+	}
+
+	/** The events an editor dispatches. */
+	export interface EventMap {
+		change: EditorChangeEvent;
+		select: EditorSelectEvent;
 	}
 }
 
-/** What an editor reads besides its element and starting state. */
-export interface EditorOptions {
-	/** Draws registered tags and the other nodes the editor shows as islands. */
-	islands?: IslandRenderer;
-	/** The tags and HTML pasted Markdown may use, which should match what the app parses with. */
-	markdown?: Markdown.Options;
+/** The typed listener methods {@link Editor} adds to `EventTarget`. */
+export interface Editor {
+	/** Listens for one of the editor's events with its typed event. */
+	addEventListener<Type extends keyof Editor.EventMap>(
+		type: Type,
+		listener: (event: Editor.EventMap[Type]) => void,
+		options?: AddEventListenerOptions | boolean,
+	): void;
+	/** Listens with the standard `EventTarget` signature. */
+	addEventListener(
+		type: string,
+		listener: EventListenerOrEventListenerObject | null,
+		options?: AddEventListenerOptions | boolean,
+	): void;
+	/** Stops a typed listener. */
+	removeEventListener<Type extends keyof Editor.EventMap>(
+		type: Type,
+		listener: (event: Editor.EventMap[Type]) => void,
+		options?: EventListenerOptions | boolean,
+	): void;
+	/** Stops a listener with the standard `EventTarget` signature. */
+	removeEventListener(
+		type: string,
+		listener: EventListenerOrEventListenerObject | null,
+		options?: EventListenerOptions | boolean,
+	): void;
 }
 
-/** One editor on one element, from construction until {@link Editor.dispose}. */
-export class Editor {
-	readonly root: HTMLElement;
+/**
+ * One editor: the document, the selection and the undo history, changed through `run`, and
+ * drawn into at most one element at a time through `attach`. Listen for `change` and
+ * `select` on the instance; a server or a test drives it without ever attaching it.
+ *
+ * @example let editor = new Editor(document); editor.run((state) => toggleMark(state, "strong"));
+ */
+export class Editor extends EventTarget {
+	readonly options: Editor.Options;
 	#state: EditorState;
 	#history: History = createHistory();
-	#view: DocumentView;
-	#options: EditorOptions;
+	#root: HTMLElement | undefined;
+	#view: DocumentView | undefined;
 	#composing: EditorState | undefined;
 	#pointing = false;
-	#controller = new AbortController();
+	#controller: AbortController | undefined;
 
 	/**
-	 * Makes `root` editable and draws `state` into it.
-	 *
-	 * @param root - The element to edit in; its children are replaced
-	 * @param state - The starting state, from `createState`
-	 * @param options - Island drawing and paste parsing
+	 * @param document - The document to start from; the selection starts at its beginning
+	 * @param options - How pasted Markdown parses
 	 */
-	constructor(root: HTMLElement, state: EditorState, options: EditorOptions = {}) {
-		this.root = root;
-		this.#state = state;
-		this.#options = options;
+	constructor(document: Markdown.Document, options: Editor.Options = {}) {
+		super();
+		this.options = options;
+		this.#state = createState(document);
+	}
+
+	/** The element the editor is drawn into, while it is attached. */
+	get root(): HTMLElement | undefined {
+		return this.#root;
+	}
+
+	/**
+	 * Makes `root` editable and draws the document into it, replacing its children. Attaching
+	 * another element first detaches the current one, so the instance edits one element at a time.
+	 */
+	attach(root: HTMLElement, options: Editor.AttachOptions = {}): void {
+		this.detach();
+		let controller = new AbortController();
+		this.#controller = controller;
+		this.#root = root;
 		this.#view = new DocumentView(
 			root,
 			(path, node) => this.#replaceIsland(path, node),
@@ -113,8 +176,9 @@ export class Editor {
 		root.setAttribute("role", "textbox");
 		root.setAttribute("aria-multiline", "true");
 		root.replaceChildren();
-		this.#view.draw(state.document);
-		let signal = this.#controller.signal;
+		this.#view.draw(this.#state.document);
+		let signal = controller.signal;
+		options.signal?.addEventListener("abort", () => this.#release(controller), { signal });
 		root.addEventListener("beforeinput", (event) => this.#beforeInput(event), { signal });
 		root.addEventListener("keydown", (event) => this.#keyDown(event), { signal });
 		root.addEventListener("compositionstart", () => this.#compositionStart(), { signal });
@@ -129,6 +193,11 @@ export class Editor {
 		root.addEventListener("focus", () => this.#focus(), { signal });
 	}
 
+	/** Stops editing the attached element and clears it, undoing every island drawing. */
+	detach(): void {
+		if (this.#controller) this.#release(this.#controller);
+	}
+
 	/** The current state, its selection read from the browser first. */
 	get state(): EditorState {
 		this.#syncSelection();
@@ -137,7 +206,7 @@ export class Editor {
 
 	/**
 	 * Applies an editing function to the current state, as a toolbar button does, and keeps
-	 * the editor focused on the result.
+	 * the attached element focused on the result.
 	 *
 	 * @param command - Any function from a state to the next, such as `toggleMark`
 	 * @param kind - What the edit is, which decides how undo groups it
@@ -145,8 +214,9 @@ export class Editor {
 	 */
 	run(command: (state: EditorState) => EditorState, kind = "command"): void {
 		this.#commit(command(this.state), kind);
-		this.root.focus({ preventScroll: true });
-		placeSelection(this.root, this.#state.selection);
+		if (!this.#root) return;
+		this.#root.focus({ preventScroll: true });
+		placeSelection(this.#root, this.#state.selection);
 	}
 
 	/** Steps back to the state before the last edit. */
@@ -165,11 +235,16 @@ export class Editor {
 		this.#show(step.state);
 	}
 
-	/** Stops listening and clears the element, undoing every island drawing. */
-	dispose(): void {
-		this.#controller.abort();
-		this.#view.dispose();
-		this.root.removeAttribute("contenteditable");
+	/** Ends the attachment `controller` started, unless a later attach already replaced it. */
+	#release(controller: AbortController): void {
+		if (controller !== this.#controller) return;
+		controller.abort();
+		this.#view?.dispose();
+		this.#root?.removeAttribute("contenteditable");
+		this.#controller = undefined;
+		this.#view = undefined;
+		this.#root = undefined;
+		this.#composing = undefined;
 	}
 
 	/** Records an edit for undo and shows it, unless it changed nothing. */
@@ -183,18 +258,18 @@ export class Editor {
 	#show(next: EditorState, dirty?: Path): void {
 		let previous = this.#state;
 		this.#state = next;
-		this.#view.draw(next.document, dirty);
-		if (this.#focused()) placeSelection(this.root, next.selection);
+		this.#view?.draw(next.document, dirty);
+		if (this.#root && this.#focused(this.#root)) placeSelection(this.#root, next.selection);
 		if (next.document !== previous.document) {
-			this.root.dispatchEvent(new WysiwygChangeEvent(next.document));
+			this.dispatchEvent(new EditorChangeEvent(next.document));
 		}
-		this.root.dispatchEvent(new WysiwygSelectEvent(next));
+		this.dispatchEvent(new EditorSelectEvent(next));
 	}
 
 	/** @returns Whether the browser's focus is in the editable element */
-	#focused(): boolean {
-		let active = this.root.ownerDocument.activeElement;
-		return active !== null && (active === this.root || this.root.contains(active));
+	#focused(root: HTMLElement): boolean {
+		let active = root.ownerDocument.activeElement;
+		return active !== null && (active === root || root.contains(active));
 	}
 
 	/**
@@ -202,14 +277,14 @@ export class Editor {
 	 * popover closes or Tab comes back, since the browser moves the caret to the start then.
 	 */
 	#focus(): void {
-		if (this.#pointing) return;
-		placeSelection(this.root, this.#state.selection);
+		if (this.#pointing || !this.#root) return;
+		placeSelection(this.#root, this.#state.selection);
 	}
 
 	/** Takes the browser's selection into the state, which forgets marks set on a caret that moved. */
 	#syncSelection(): void {
-		if (this.#composing) return;
-		let selection = readSelection(this.root);
+		if (this.#composing || !this.#root) return;
+		let selection = readSelection(this.#root);
 		if (!selection || sameSelection(selection, this.#state.selection)) return;
 		this.#state = { ...this.#state, selection, marks: null };
 	}
@@ -220,7 +295,7 @@ export class Editor {
 		event.preventDefault();
 		let state = this.state;
 		let range = RANGED_INPUTS.test(event.inputType) ? event.getTargetRanges()[0] : undefined;
-		let targeted = range ? rangeToSelection(this.root, range) : undefined;
+		let targeted = range && this.#root ? rangeToSelection(this.#root, range) : undefined;
 		if (targeted && (!isCollapsed(targeted) || event.inputType === "insertFromDrop")) {
 			state = { ...state, selection: targeted };
 		}
@@ -287,8 +362,9 @@ export class Editor {
 	#readBack(base: EditorState): void {
 		let start = deleteSelection(base);
 		let path = start.selection.focus.path;
-		let element = textblockElement(this.root, path);
-		if (!element) return this.#show(start, path);
+		let root = this.#root;
+		let element = root && textblockElement(root, path);
+		if (!root || !element) return this.#show(start, path);
 		let before = segmentable(runsAt(start.document, path));
 		let after = textOf(element);
 		let prefix = 0;
@@ -304,7 +380,7 @@ export class Editor {
 			suffix++;
 		}
 		let inserted = after.slice(prefix, after.length - suffix).replaceAll("￼", "");
-		let caretInDOM = readSelection(this.root);
+		let caretInDOM = readSelection(root);
 		let replaced: EditorState = {
 			...start,
 			selection: {
@@ -334,7 +410,7 @@ export class Editor {
 		if (this.#composing) return;
 		let before = this.#state;
 		this.#syncSelection();
-		if (this.#state !== before) this.root.dispatchEvent(new WysiwygSelectEvent(this.#state));
+		if (this.#state !== before) this.dispatchEvent(new EditorSelectEvent(this.#state));
 	}
 
 	/**
@@ -352,7 +428,7 @@ export class Editor {
 		let blocks = html
 			? fromHTML(new DOMParser().parseFromString(html, "text/html").body as unknown as PastedNode)
 			: [];
-		if (blocks.length === 0) blocks = fromText(text, this.#options.markdown);
+		if (blocks.length === 0) blocks = fromText(text, this.options.markdown);
 		this.#commit(insertBlocks(state, blocks), kind);
 	}
 

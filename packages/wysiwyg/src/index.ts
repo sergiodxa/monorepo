@@ -1,19 +1,20 @@
 /**
- * A rich-text editor's model over `@sdxc/markdown`'s document tree: the state, and the pure
- * functions that type, delete, format, paste and undo over it. Nothing here touches the
- * DOM, so every edit runs and is tested as a function from JSON to JSON.
+ * A rich-text editor over `@sdxc/markdown`'s document tree: the `Editor` instance an app
+ * keeps and attaches to any `contenteditable` element, and the pure functions it runs, each
+ * from one JSON state to the next, so every edit is tested without a DOM.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
+export type { IslandRenderer } from "./lib/dom.js";
 export type { History } from "./lib/history.js";
 export type { Input } from "./lib/input.js";
 export type { PastedNode } from "./lib/paste.js";
-export type { Mark, MarkType } from "./lib/runs.js";
+export type { Mark, MarkType, Run } from "./lib/runs.js";
 export type { EditorState, Point, Selection } from "./lib/state.js";
 export type { BlockType, ListKind } from "./lib/format.js";
-export type { Path } from "./lib/tree.js";
+export type { Path, Textblock } from "./lib/tree.js";
 
 export {
 	deleteBackward,
@@ -34,8 +35,20 @@ export {
 	toggleList,
 	toggleMark,
 } from "./lib/format.js";
+export { Editor, EditorChangeEvent, EditorSelectEvent } from "./lib/editor.js";
 export { createHistory, record, redo, undo } from "./lib/history.js";
 export { applyInput } from "./lib/input.js";
 export { normalize } from "./lib/normalize.js";
 export { fromHTML, fromText, insertBlocks } from "./lib/paste.js";
-export { caret, createState, isCollapsed } from "./lib/state.js";
+export { runsOf, withRuns } from "./lib/runs.js";
+export {
+	caret,
+	comparePoints,
+	createState,
+	isCollapsed,
+	ordered,
+	runsAt,
+	settle,
+	textblockAt,
+} from "./lib/state.js";
+export { nodeAt, replaceAt } from "./lib/tree.js";
