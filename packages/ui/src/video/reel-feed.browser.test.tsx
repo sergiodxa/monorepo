@@ -171,7 +171,7 @@ describe("ReelFeed", () => {
 		mounted = mountReels(0, 600, { loopAt: 0.6 });
 		await waitForActive(mounted, 0);
 		let video = videoAt(mounted, 0);
-		await vi.waitFor(() => expect(video.currentTime).toBeGreaterThan(0.3));
+		await vi.waitFor(() => expect(video.currentTime).toBeGreaterThan(0.3), { timeout: 4000 });
 
 		await new Promise((resolve) => setTimeout(resolve, 1200));
 

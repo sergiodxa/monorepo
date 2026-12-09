@@ -12,7 +12,12 @@ import type {} from "@vitest/browser-playwright";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { userEvent } from "vitest/browser";
 
-import { ESCAPE_PRIORITY, ShortcutRegistry, shortcutGlyphs } from "./shortcuts.js";
+import {
+	ESCAPE_PRIORITY,
+	SHORTCUT_SEQUENCE_TIMEOUT_MS,
+	ShortcutRegistry,
+	shortcutGlyphs,
+} from "./shortcuts.js";
 
 let controller: AbortController;
 let registry: ShortcutRegistry;
@@ -20,7 +25,7 @@ let ran: string[];
 
 beforeEach(() => {
 	controller = new AbortController();
-	registry = new ShortcutRegistry({ sequenceTimeout: 150 });
+	registry = new ShortcutRegistry();
 	registry.listen(document, controller.signal);
 	ran = [];
 	document.body.focus();
@@ -142,7 +147,7 @@ describe("ShortcutRegistry", () => {
 		expect(ran).toEqual(["monitors"]);
 
 		await userEvent.keyboard("g");
-		await wait(250);
+		await wait(SHORTCUT_SEQUENCE_TIMEOUT_MS + 100);
 		await userEvent.keyboard("m");
 		expect(ran).toEqual(["monitors", "mark"]);
 	});
