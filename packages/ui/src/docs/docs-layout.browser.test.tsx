@@ -137,6 +137,13 @@ describe("DocsLayout", () => {
 		expect(shown('[data-slot="docs-bar"]')).toBe(false);
 	});
 
+	test("passes a wheel past the rail's end on to the page", async () => {
+		await page.viewport(1280, 800);
+		mountLayout();
+		let rail = document.querySelector<HTMLElement>('[data-slot="docs-rail"]')!;
+		expect(getComputedStyle(rail).overscrollBehaviorY).toBe("auto");
+	});
+
 	test("hides the bar when docked on a page with too few headings", async () => {
 		await page.viewport(1100, 800);
 		mountLayout({ toc: TOC.slice(0, 1) });

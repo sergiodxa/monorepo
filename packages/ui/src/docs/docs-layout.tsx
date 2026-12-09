@@ -556,7 +556,7 @@ DocsLayout.Rail = function DocsLayoutRail(handle: Handle<DocsLayout.RailProps>) 
 							insBs("var(--docs-sticky-top)"),
 							maxBs("calc(100dvh - var(--docs-sticky-top))"),
 							overflowY("auto"),
-							raw({ overscrollBehavior: "contain", scrollbarWidth: "thin" }),
+							raw({ scrollbarWidth: "thin" }),
 							pb("2.5rem"),
 						]),
 					],
