@@ -27,15 +27,16 @@ export const TAGS = createTags({
 /**
  * Lifetime for a public page. `max-age=0` keeps browsers revalidating, so a reader
  * never holds a copy the CMS can no longer reach, while `s-maxage` lets the edge
- * serve it until a write purges the tag.
+ * keep it for the life of a deploy until a write purges its tag.
  */
-export const PUBLIC_PAGE = "public, max-age=0, s-maxage=60, must-revalidate";
+export const PUBLIC_PAGE = "public, max-age=0, s-maxage=31536000, must-revalidate";
 
 /**
- * Lifetime for a page built from code alone, which only a deploy changes. Each deploy starts
- * on an empty edge cache, so the edge keeps it a day with no tag for any write to purge.
+ * Lifetime for a page built from code alone, which only a deploy or a manual purge
+ * retires. The edge may keep it a year; a new deploy starts on an empty cache for
+ * URLs that ship with the Worker, and the CMS purge clears the rest.
  */
-export const STATIC_PAGE = "public, max-age=0, s-maxage=86400, must-revalidate";
+export const STATIC_PAGE = "public, max-age=0, s-maxage=31536000, must-revalidate";
 
 /**
  * Lifetime for the ActivityStreams representation of a URL that also serves HTML, such as

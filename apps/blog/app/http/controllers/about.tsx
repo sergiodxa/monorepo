@@ -14,6 +14,7 @@ import { createAction } from "remix/router";
 import type { AppContext } from "~/app/initializers/router";
 import type { AboutPage } from "~/app/services/about-page";
 
+import { STATIC_PAGE, TAGS } from "~/app/initializers/cache";
 import { aboutPageFor, aboutPageMarkdown } from "~/app/services/about-page";
 import { resolvePageLocale } from "~/app/services/page-locale";
 import { AboutView } from "~/resources/views/about";
@@ -32,8 +33,9 @@ function markdown(body: string): Response {
 }
 
 /**
- * Renders the about page, as Markdown when the request prefers it. The language follows the
- * request, so the response varies on `Accept` and `Accept-Language`.
+ * Renders the about page, as Markdown when the request prefers it. The HTML answer is the
+ * shared copy the edge keeps until a deploy or purge; Markdown stays off that copy so a
+ * negotiated request never receives the wrong representation.
  *
  * @returns The about page or its Markdown.
  */
@@ -42,6 +44,7 @@ export default createAction(routes.about, async (ctx) => {
 	if (accepts(ctx.request).preferred(ct.HTML, ct.Markdown) === ct.Markdown) {
 		return markdown(aboutPageMarkdown(page, ctx.url.origin));
 	}
+	ctx.cache(STATIC_PAGE, TAGS.page("/about"));
 	return ctx.render(
 		AboutView,
 		{ page },

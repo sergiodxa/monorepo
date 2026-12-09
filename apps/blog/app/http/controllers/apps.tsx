@@ -14,6 +14,7 @@ import { createAction } from "remix/router";
 import type { AppContext } from "~/app/initializers/router";
 import type { AppsPage } from "~/app/services/apps-page";
 
+import { STATIC_PAGE, TAGS } from "~/app/initializers/cache";
 import { appsFor, appsMarkdown } from "~/app/services/apps-page";
 import { resolvePageLocale } from "~/app/services/page-locale";
 import { AppsView } from "~/resources/views/apps";
@@ -32,8 +33,8 @@ function markdown(body: string): Response {
 }
 
 /**
- * Renders the showcase, or its Markdown when the request prefers it. The response varies on
- * `Accept` and `Accept-Language`, so it stays out of the edge cache.
+ * Renders the showcase, or its Markdown when the request prefers it. HTML is the shared
+ * edge copy for this path; Markdown is answered only for this request.
  *
  * @returns The `/apps` page or its Markdown.
  */
@@ -42,7 +43,8 @@ export default createAction(routes.apps, async (ctx) => {
 	if (accepts(ctx.request).preferred(ct.HTML, ct.Markdown) === ct.Markdown) {
 		return markdown(appsMarkdown(page));
 	}
-	return ctx.render(AppsView, { page });
+	ctx.cache(STATIC_PAGE, TAGS.page("/apps"));
+	return ctx.render(AppsView, { page }, { headers: { Vary: "Accept, Accept-Language" } });
 });
 
 /**

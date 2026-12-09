@@ -200,8 +200,9 @@ describe("GET /frames/search", () => {
 		let response = await get(`/frames/search?q=${TOKEN}`);
 
 		expect(response.headers.get("cache-control")).toBe(
-			"public, max-age=0, s-maxage=60, must-revalidate",
+			"public, max-age=0, s-maxage=31536000, must-revalidate",
 		);
+
 		expect(response.headers.get("x-robots-tag")).toBe("noindex");
 	});
 });

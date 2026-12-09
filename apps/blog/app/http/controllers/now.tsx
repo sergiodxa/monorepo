@@ -14,6 +14,7 @@ import { createAction } from "remix/router";
 import type { AppContext } from "~/app/initializers/router";
 import type { NowPage } from "~/app/services/now-page";
 
+import { STATIC_PAGE, TAGS } from "~/app/initializers/cache";
 import { nowPageFor, nowPageMarkdown } from "~/app/services/now-page";
 import { resolvePageLocale } from "~/app/services/page-locale";
 import { NowView } from "~/resources/views/now";
@@ -43,7 +44,8 @@ export default createAction(routes.now, async (ctx) => {
 		return markdown(nowPageMarkdown(page, ctx.url.origin));
 	}
 
-	return ctx.render(NowView, { page });
+	ctx.cache(STATIC_PAGE, TAGS.page("/now"));
+	return ctx.render(NowView, { page }, { headers: { Vary: "Accept, Accept-Language" } });
 });
 
 /**

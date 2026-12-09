@@ -8,6 +8,7 @@
 
 import { createAction } from "remix/router";
 
+import { STATIC_PAGE, TAGS } from "~/app/initializers/cache";
 import { resolvePageLocale } from "~/app/services/page-locale";
 import { MalfoidLandingView } from "~/resources/views/malfoid/landing";
 import routes from "~/routes/web";
@@ -21,6 +22,7 @@ import routes from "~/routes/web";
  */
 export default createAction(routes.malfoid.landing, (ctx) => {
 	let locale = resolvePageLocale(ctx.url, ctx.request.headers.get("Accept-Language"));
+	ctx.cache(STATIC_PAGE, TAGS.page("/apps/malfoid"));
 	return ctx.render(
 		MalfoidLandingView,
 		{ locale },

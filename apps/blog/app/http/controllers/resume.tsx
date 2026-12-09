@@ -14,6 +14,7 @@ import { createAction } from "remix/router";
 import type { AppContext } from "~/app/initializers/router";
 import type { Resume } from "~/app/services/resume";
 
+import { STATIC_PAGE, TAGS } from "~/app/initializers/cache";
 import { resolvePageLocale } from "~/app/services/page-locale";
 import { resumeFor, resumeMarkdown } from "~/app/services/resume";
 import { ResumeView } from "~/resources/views/resume";
@@ -32,8 +33,8 @@ function markdown(body: string): Response {
 }
 
 /**
- * Renders the résumé, or its Markdown when the request prefers it. The response varies on
- * `Accept` and `Accept-Language`, so it stays out of the edge cache.
+ * Renders the résumé, or its Markdown when the request prefers it. HTML is the shared
+ * edge copy for this path; Markdown is answered only for this request.
  *
  * @returns The `/resume` page or its Markdown.
  */
@@ -42,7 +43,8 @@ export default createAction(routes.resume, async (ctx) => {
 	if (accepts(ctx.request).preferred(ct.HTML, ct.Markdown) === ct.Markdown) {
 		return markdown(resumeMarkdown(resume, ctx.url.origin));
 	}
-	return ctx.render(ResumeView, { resume });
+	ctx.cache(STATIC_PAGE, TAGS.page("/resume"));
+	return ctx.render(ResumeView, { resume }, { headers: { Vary: "Accept, Accept-Language" } });
 });
 
 /**

@@ -8,6 +8,7 @@
 
 import { createAction } from "remix/router";
 
+import { STATIC_PAGE, TAGS } from "~/app/initializers/cache";
 import { resolveLocale } from "~/app/services/page-locale";
 import { ENCORE_LOCALES, shareLocale } from "~/config/encore";
 import { EncoreLandingView } from "~/resources/views/encore/landing";
@@ -21,6 +22,7 @@ import routes from "~/routes/web";
  */
 export default createAction(routes.encore.landing, (ctx) => {
 	let locale = resolveLocale(ctx.url, ctx.request.headers.get("Accept-Language"), ENCORE_LOCALES);
+	ctx.cache(STATIC_PAGE, TAGS.page("/apps/encore"));
 	return ctx.render(
 		EncoreLandingView,
 		{ locale, share: shareLocale(ctx.url) },
