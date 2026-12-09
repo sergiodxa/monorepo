@@ -142,3 +142,15 @@ test("a code block made at the end of the document gets a paragraph after it to 
 	]);
 	expect(markdownOf(next)).toBe("one\n\n```\ntwo\n```\n");
 });
+
+describe("nested marks", () => {
+	test("bold inside a longer emphasis loads and writes as one emphasis", () => {
+		expect(markdownOf(stateOf("(*the **one** word*)|"))).toBe("(_the **one** word_)\n");
+	});
+
+	test("bolding a word inside an emphasis keeps the emphasis whole", () => {
+		expect(markdownOf(toggleMark(stateOf("_the «one» word_"), "strong"))).toBe(
+			"_the **one** word_\n",
+		);
+	});
+});

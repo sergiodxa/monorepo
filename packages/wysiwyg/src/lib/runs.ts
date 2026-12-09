@@ -289,34 +289,57 @@ function trimSpan(span: Run[], type: MarkType): Run[] {
 	];
 }
 
-/** Rebuilds inline nodes from runs, nesting marks in {@link MARK_ORDER}. */
+/**
+ * Rebuilds inline nodes from runs. The mark spanning the most neighbouring runs wraps them
+ * once, outermost, so `*a **b** c*` stays one emphasis; equal spans nest in {@link MARK_ORDER}.
+ */
 export function fromRuns(runs: Run[]): Markdown.Inline[] {
-	return build(normalizeRuns(runs), 0);
+	return build(normalizeRuns(runs));
 }
 
 /**
- * Groups neighbouring runs that share the mark at `level` and wraps each group once, so
- * two bold words side by side become one `strong` and never two.
+ * Wraps each stretch of runs in the mark that reaches furthest from its first run, then
+ * builds what is inside without that mark, so two bold words side by side become one `strong`.
  */
-function build(runs: Run[], level: number): Markdown.Inline[] {
-	let type = MARK_ORDER[level];
-	if (type === undefined || type === "code") return runs.map((run) => leafOf(run));
+function build(runs: Run[]): Markdown.Inline[] {
 	let nodes: Markdown.Inline[] = [];
 	let index = 0;
 	while (index < runs.length) {
-		let mark = findMark((runs[index] as Run).marks, type);
-		let group: Run[] = [];
-		while (index < runs.length) {
-			let current = findMark((runs[index] as Run).marks, type);
-			let together = mark ? current !== undefined && sameMark(current, mark) : !current;
-			if (!together) break;
-			group.push(runs[index] as Run);
-			index++;
+		let first = runs[index] as Run;
+		let outer: Mark | undefined;
+		let end = index + 1;
+		for (let mark of sortMarks(first.marks)) {
+			if (mark.type === "code") continue;
+			let reach = spanOf(runs, index, mark);
+			if (outer === undefined || reach > end) {
+				outer = mark;
+				end = reach;
+			}
 		}
-		let inner = build(group, level + 1);
-		nodes.push(...(mark ? [wrap(mark, inner)] : inner));
+		if (outer === undefined) {
+			nodes.push(leafOf(first));
+			index++;
+			continue;
+		}
+		let wrapped = outer;
+		let inner = runs
+			.slice(index, end)
+			.map((run) => ({ ...run, marks: run.marks.filter((mark) => !sameMark(mark, wrapped)) }));
+		nodes.push(wrap(wrapped, build(inner)));
+		index = end;
 	}
 	return nodes;
+}
+
+/** @returns The index after the last run, from `start` on, that carries `mark` */
+function spanOf(runs: Run[], start: number, mark: Mark): number {
+	let end = start;
+	while (end < runs.length) {
+		let current = findMark((runs[end] as Run).marks, mark.type);
+		if (current === undefined || !sameMark(current, mark)) break;
+		end++;
+	}
+	return end;
 }
 
 /** The node one run becomes once every outer mark has wrapped it. */
