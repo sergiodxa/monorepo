@@ -19,6 +19,9 @@ import type { Patch } from "./lib/patch.js";
 import type { EditorState } from "./lib/state.js";
 import type { Suggestions } from "./lib/suggest.js";
 
+import { anchorsOf, blockHoverOf, DRAGGING } from "./anchors.js";
+import { blocksMarkdown } from "./lib/blocks.js";
+import { topLevelIndex } from "./lib/dom.js";
 import { Editor } from "./lib/editor.js";
 import { NO_POSITION } from "./lib/tree.js";
 
@@ -82,6 +85,8 @@ export function WysiwygEditor(handle: Handle<WysiwygEditorProps>) {
 	let hidden: HTMLInputElement | undefined;
 	let caretAnchor: HTMLElement | undefined;
 	let selectionAnchor: HTMLElement | undefined;
+	let blockAnchor: HTMLElement | undefined;
+	let dropLine: HTMLElement | undefined;
 	let start = handle.props.editor.state;
 	let startMarkdown = markdownOf(start.document);
 
@@ -109,6 +114,26 @@ export function WysiwygEditor(handle: Handle<WysiwygEditorProps>) {
 			},
 			{ signal },
 		);
+		let hover = blockHoverOf(editor);
+		node.addEventListener(
+			"pointermove",
+			(event) => {
+				let index = topLevelIndex(node, event.target);
+				if (index !== undefined) hover.show(index);
+			},
+			{ signal },
+		);
+		node.addEventListener("pointerleave", () => hover.hideSoon(), { signal });
+		hover.addEventListener("change", () => placeAnchors(), { signal });
+		node.addEventListener("dragover", (event) => dragOver(node, event), { signal });
+		node.addEventListener("drop", (event) => drop(node, event), { signal });
+		node.addEventListener(
+			"dragleave",
+			(event) => {
+				if (!node.contains(event.relatedTarget as Node | null)) showDrop(undefined);
+			},
+			{ signal },
+		);
 		let resized = new ResizeObserver(() => placeAnchors());
 		resized.observe(node);
 		signal.addEventListener("abort", () => resized.disconnect());
@@ -129,6 +154,55 @@ export function WysiwygEditor(handle: Handle<WysiwygEditorProps>) {
 		if (!frame) return;
 		place(caretAnchor, editor.rectAt(editor.state.selection.focus), frame);
 		place(selectionAnchor, editor.selectionRect(), frame);
+		let index = blockHoverOf(editor).index;
+		let block = index === undefined ? undefined : editor.root?.children[index];
+		if (blockAnchor) blockAnchor.hidden = block === undefined;
+		place(blockAnchor, block?.getBoundingClientRect(), frame);
+	}
+
+	/** @returns Where blocks dropped at `y` would go: before the first block whose middle is below it */
+	function dropTarget(node: HTMLElement, y: number): number {
+		let children = [...node.children];
+		let index = children.findIndex((child) => {
+			let box = child.getBoundingClientRect();
+			return y < box.top + box.height / 2;
+		});
+		return index === -1 ? children.length : index;
+	}
+
+	/** Shows where a block dragged by its handle would land, and lets it drop there. */
+	function dragOver(node: HTMLElement, event: DragEvent): void {
+		if (DRAGGING.value?.editor !== handle.props.editor) return;
+		event.preventDefault();
+		if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+		showDrop(dropTarget(node, event.clientY));
+	}
+
+	/** Moves the dragged blocks to where they were dropped. */
+	function drop(node: HTMLElement, event: DragEvent): void {
+		if (DRAGGING.value?.editor !== handle.props.editor) return;
+		event.preventDefault();
+		let target = dropTarget(node, event.clientY);
+		showDrop(undefined);
+		DRAGGING.value = undefined;
+		handle.props.editor.moveBlocks(target);
+	}
+
+	/** Draws the drop line above the block at `target`, below the last for the end, or hides it. */
+	function showDrop(target: number | undefined): void {
+		let root = handle.props.editor.root;
+		let frame = dropLine?.parentElement?.getBoundingClientRect();
+		if (!dropLine || !root || !frame) return;
+		dropLine.hidden = target === undefined;
+		if (target === undefined) return;
+		let children = root.children;
+		let before = children[target]?.getBoundingClientRect();
+		let last = children[children.length - 1]?.getBoundingClientRect();
+		let y = before ? before.top : (last?.bottom ?? frame.top);
+		let box = root.getBoundingClientRect();
+		dropLine.style.top = `${y - frame.top - 1}px`;
+		dropLine.style.left = `${box.left - frame.left}px`;
+		dropLine.style.width = `${box.width}px`;
 	}
 
 	/**
@@ -157,6 +231,33 @@ export function WysiwygEditor(handle: Handle<WysiwygEditorProps>) {
 							caretAnchor = element;
 							element.style.setProperty("anchor-name", names.caret);
 						}),
+					]}
+				/>
+				<span
+					aria-hidden="true"
+					data-wysiwyg-anchor="block"
+					hidden
+					mix={[
+						css({ position: "absolute", pointerEvents: "none" }),
+						ref((element) => {
+							blockAnchor = element;
+							element.style.setProperty("anchor-name", names.block);
+						}),
+					]}
+				/>
+				<span
+					aria-hidden="true"
+					data-wysiwyg-drop=""
+					hidden
+					mix={[
+						css({
+							position: "absolute",
+							height: "2px",
+							pointerEvents: "none",
+							background: "var(--wysiwyg-drop-color, var(--ui-accent-solid, #2563eb))",
+							"&[hidden]": { display: "none" },
+						}),
+						ref((element) => (dropLine = element)),
 					]}
 				/>
 				<span
@@ -386,6 +487,105 @@ export function WysiwygSuggestions<Item>(handle: Handle<WysiwygSuggestionsProps<
 	};
 }
 
+/** Props for {@link WysiwygBlockHandle}. */
+export interface WysiwygBlockHandleProps extends Omit<Props<"button">, "draggable" | "type"> {
+	/** The editor whose blocks the handle grabs. */
+	editor: Editor;
+}
+
+/**
+ * A grip beside the block under the pointer: a click selects the block, and dragging moves
+ * it, or every selected block when it is one of them. Give it `popovertarget` to open a
+ * "turn into" menu, whose commands then apply to the selected blocks.
+ *
+ * @example <WysiwygBlockHandle editor={editor} aria-label="Drag to move" popovertarget="block-menu">⠿</WysiwygBlockHandle>
+ */
+export function WysiwygBlockHandle(handle: Handle<WysiwygBlockHandleProps>) {
+	/**
+	 * Shows the handle beside the hovered block and hides it once the pointer has left both,
+	 * and starts a drag from it, for as long as it is mounted.
+	 */
+	function follow(element: HTMLButtonElement, signal: AbortSignal): void {
+		let editor = handle.props.editor;
+		let hover = blockHoverOf(editor);
+		element.style.setProperty("position-anchor", anchorsOf(editor).block);
+		let show = () => (element.hidden = hover.index === undefined);
+		hover.addEventListener("change", show, { signal });
+		element.addEventListener("dragstart", dragStart, { signal });
+		element.addEventListener("dragend", () => (DRAGGING.value = undefined), { signal });
+		show();
+	}
+
+	/** @returns The blocks the handle acts on: the selection when the hovered block is in it */
+	function rangeOf(editor: Editor): { from: number; to: number } | undefined {
+		let index = blockHoverOf(editor).index;
+		if (index === undefined) return undefined;
+		let selected = editor.selectedBlocks;
+		if (selected && index >= selected.from && index <= selected.to) return selected;
+		return { from: index, to: index };
+	}
+
+	/** Selects the blocks the handle acts on. */
+	function select(): void {
+		let editor = handle.props.editor;
+		let range = rangeOf(editor);
+		if (range) editor.selectBlocks(range.from, range.to);
+	}
+
+	/** Starts dragging the blocks, carrying their Markdown for a drop outside the editor. */
+	function dragStart(event: DragEvent): void {
+		let editor = handle.props.editor;
+		let range = rangeOf(editor);
+		if (!range || !event.dataTransfer) return;
+		editor.selectBlocks(range.from, range.to);
+		DRAGGING.value = { editor, range };
+		event.dataTransfer.effectAllowed = "move";
+		event.dataTransfer.setData("text/plain", blocksMarkdown(editor.state, range));
+		let first = editor.root?.children[range.from];
+		if (first) event.dataTransfer.setDragImage(first, 0, 0);
+	}
+
+	return () => {
+		let { editor: _editor, children, mix, ...native } = handle.props;
+		return (
+			<button
+				type="button"
+				draggable="true"
+				data-wysiwyg-handle=""
+				mix={[
+					attrs(native),
+					css({
+						position: "fixed",
+						inset: "auto",
+						top: "anchor(top)",
+						right: "anchor(left)",
+						margin: "0 0.25rem 0 0",
+						display: "grid",
+						placeItems: "center",
+						minWidth: "1.5rem",
+						height: "1.5rem",
+						padding: 0,
+						border: "none",
+						borderRadius: "0.25rem",
+						background: "transparent",
+						color: "var(--ui-neutral-fg-muted, #71717a)",
+						cursor: "grab",
+						"&[hidden]": { display: "none" },
+						"&:hover": { background: "var(--ui-neutral-bg-tint-hover, #f4f4f5)" },
+					}),
+					ref(follow),
+					on("pointerenter", () => blockHoverOf(handle.props.editor).stay()),
+					on("pointerleave", () => blockHoverOf(handle.props.editor).hideSoon()),
+					on("click", select),
+					mix,
+				]}
+			>
+				{children}
+			</button>
+		);
+	};
+}
+
 /** Positions `anchor` over `box`, both measured in the viewport, inside `frame`. */
 function place(anchor: HTMLElement | undefined, box: DOMRect | undefined, frame: DOMRect): void {
 	if (!anchor || !box) return;
@@ -393,30 +593,6 @@ function place(anchor: HTMLElement | undefined, box: DOMRect | undefined, frame:
 	anchor.style.top = `${box.top - frame.top}px`;
 	anchor.style.width = `${Math.max(box.width, 1)}px`;
 	anchor.style.height = `${box.height}px`;
-}
-
-/** The anchor names each editor's drawing uses, unique per editor so two editors on a page never share one. */
-const ANCHORS = new WeakMap<Editor, { caret: string; selection: string }>();
-
-/** How many editors have been given anchor names, which keeps each name unique. */
-const ANCHOR_COUNT = { value: 0 };
-
-/**
- * @returns The CSS anchor names `WysiwygEditor` keeps over the caret and over the selection,
- * for a popover placed with `position-anchor`, such as a toolbar floating over selected text
- * @example popover.style.setProperty("position-anchor", anchorsOf(editor).selection)
- */
-export function anchorsOf(editor: Editor): { caret: string; selection: string } {
-	let names = ANCHORS.get(editor);
-	if (!names) {
-		ANCHOR_COUNT.value += 1;
-		names = {
-			caret: `--wysiwyg-caret-${ANCHOR_COUNT.value}`,
-			selection: `--wysiwyg-selection-${ANCHOR_COUNT.value}`,
-		};
-		ANCHORS.set(editor, names);
-	}
-	return names;
 }
 
 /** @returns The document as Markdown, or `undefined` when it holds a node Markdown cannot write */
@@ -640,3 +816,6 @@ function readField(
 	if (typeof previous === "number") return input.valueAsNumber;
 	return input.value;
 }
+
+export { anchorsOf } from "./anchors.js";
+export type { AnchorNames } from "./anchors.js";

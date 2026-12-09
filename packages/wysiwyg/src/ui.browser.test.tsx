@@ -16,7 +16,7 @@ import { Markdown } from "@sdxc/markdown";
 import { afterEach, describe, expect, test } from "vitest";
 import { cdp } from "vitest/browser";
 
-import { WysiwygEditor, WysiwygSuggestions } from "./ui.js";
+import { WysiwygBlockHandle, WysiwygEditor, WysiwygSuggestions } from "./ui.js";
 
 import type { Extension, SlashCommand } from "./index.js";
 
@@ -643,5 +643,68 @@ describe("block selection", () => {
 		editor.selectBlocks(1);
 		let style = getComputedStyle(root.children[1] as Element);
 		expect(style.backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+	});
+});
+
+describe("block handle", () => {
+	/** Mounts an editor with a handle beside it, and points at its block at `index`. */
+	function withHandle(source: string) {
+		let mounted = mount(source, undefined, (editor) => (
+			<WysiwygBlockHandle editor={editor} aria-label="Drag to move">
+				::
+			</WysiwygBlockHandle>
+		));
+		let handle = document.querySelector<HTMLButtonElement>("[data-wysiwyg-handle]");
+		if (!handle) throw new Error("No handle drawn");
+		let hover = (index: number): void => {
+			let block = mounted.root.children[index] as HTMLElement;
+			block.dispatchEvent(new PointerEvent("pointermove", { bubbles: true }));
+		};
+		return { ...mounted, handle, hover };
+	}
+
+	test("sits beside the top of the block under the pointer, and hides after the pointer leaves", async () => {
+		let { root, handle, hover } = withHandle("one\n\ntwo\n\nthree");
+		expect(handle.hidden).toBe(true);
+		hover(1);
+		expect(handle.hidden).toBe(false);
+		let block = (root.children[1] as HTMLElement).getBoundingClientRect();
+		let box = handle.getBoundingClientRect();
+		expect(Math.round(box.top - block.top)).toBe(0);
+		expect(Math.round(block.left - box.right)).toBe(4);
+		root.dispatchEvent(new PointerEvent("pointerleave"));
+		await new Promise((resolve) => setTimeout(resolve, 350));
+		expect(handle.hidden).toBe(true);
+	});
+
+	test("a click selects the block it sits beside", () => {
+		let { editor, handle, hover } = withHandle("one\n\ntwo");
+		hover(1);
+		handle.click();
+		expect(editor.selectedBlocks).toMatchObject({ from: 1, to: 1 });
+	});
+
+	test("dragging moves the block to where it is dropped, showing the line where it lands", () => {
+		let { root, handle, hover, markdown } = withHandle("one\n\ntwo\n\nthree");
+		hover(0);
+		let data = new DataTransfer();
+		handle.dispatchEvent(new DragEvent("dragstart", { bubbles: true, dataTransfer: data }));
+		expect(data.getData("text/plain")).toBe("one\n");
+		let last = (root.children[2] as HTMLElement).getBoundingClientRect();
+		let below = { bubbles: true, cancelable: true, dataTransfer: data, clientY: last.bottom - 1 };
+		root.dispatchEvent(new DragEvent("dragover", below));
+		let line = document.querySelector<HTMLElement>("[data-wysiwyg-drop]");
+		expect(line?.hidden).toBe(false);
+		root.dispatchEvent(new DragEvent("drop", below));
+		expect(markdown()).toBe("two\n\nthree\n\none\n");
+		expect(line?.hidden).toBe(true);
+	});
+
+	test("ignores a drag that started somewhere else", () => {
+		let { root, markdown } = withHandle("one\n\ntwo");
+		let event = new DragEvent("dragover", { bubbles: true, cancelable: true, clientY: 0 });
+		root.dispatchEvent(event);
+		expect(event.defaultPrevented).toBe(false);
+		expect(markdown()).toBe("one\n\ntwo\n");
 	});
 });

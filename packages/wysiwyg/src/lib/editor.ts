@@ -30,6 +30,7 @@ import {
 	DocumentView,
 	pathOf,
 	placeSelection,
+	topLevelIndex,
 	rangeToSelection,
 	rectAt,
 	readSelection,
@@ -657,15 +658,6 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 /** @returns Whether two selections name the same ends */
 function sameSelection(a: Selection, b: Selection): boolean {
 	return comparePoints(a.anchor, b.anchor) === 0 && comparePoints(a.focus, b.focus) === 0;
-}
-
-/** @returns The index of the top-level block holding `target`, when it is inside `root` */
-function topLevelIndex(root: HTMLElement, target: EventTarget | null): number | undefined {
-	let node = target instanceof Node ? target : null;
-	while (node && node.parentNode !== root) node = node.parentNode;
-	if (!node) return undefined;
-	let index = [...root.children].indexOf(node as Element);
-	return index === -1 ? undefined : index;
 }
 
 /**

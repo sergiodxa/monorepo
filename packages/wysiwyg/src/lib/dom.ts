@@ -532,3 +532,12 @@ export function rangeToSelection(root: HTMLElement, range: StaticRange): Selecti
 	let focus = pointFromDOM(root, range.endContainer, range.endOffset);
 	return anchor && focus ? { anchor, focus } : undefined;
 }
+
+/** @returns The index of the top-level block holding `target`, when it is inside `root` */
+export function topLevelIndex(root: HTMLElement, target: EventTarget | null): number | undefined {
+	let node = target instanceof Node ? target : null;
+	while (node && node.parentNode !== root) node = node.parentNode;
+	if (!node) return undefined;
+	let index = [...root.children].indexOf(node as Element);
+	return index === -1 ? undefined : index;
+}
