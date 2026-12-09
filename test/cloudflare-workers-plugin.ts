@@ -30,8 +30,8 @@ export function cloudflareWorkersStub(): Plugin {
 
 		/**
 		 * Serves the stub's source. Every binding read answers a deterministic `test-<KEY>`
-		 * placeholder, and `waitUntil`/`DurableObject` stay exported even though unused, since
-		 * an omitted export breaks a static importer before any override can run.
+		 * placeholder, and `waitUntil`/`DurableObject`/`cache` stay exported even though unused,
+		 * since an omitted export breaks a static importer before any override can run.
 		 * @param id Resolved module id.
 		 */
 		load(id: string): string | undefined {
@@ -43,6 +43,13 @@ export const env = new Proxy({}, { get: (_target, property) => \`test-\${String(
 export function waitUntil(promise) {
 	Promise.resolve(promise).catch(() => {});
 }
+
+/** Matches the Cache binding shape \`@sdxc/workers-cache\` calls in unit tests. */
+export const cache = {
+	async purge() {
+		return { success: true, errors: [] };
+	},
+};
 
 export class DurableObject {
 	constructor(state, env) {

@@ -7,6 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { createRecordingCache } from "@sdxc/workers-cache";
+import workersCache from "@sdxc/workers-cache/middleware";
 import { createRouter } from "remix/router";
 import { describe, expect, test } from "vitest";
 
@@ -21,7 +23,9 @@ import privacyPage, { markdownPage } from "./encore-privacy";
 
 /** Fetches a page through a router carrying only what the controllers need. */
 async function fetchPage(path: string, headers: Record<string, string> = {}): Promise<Response> {
-	let router = createRouter<AppContext>({ middleware: pageRenderer() });
+	let router = createRouter<AppContext>({
+		middleware: [workersCache({ cache: () => createRecordingCache() }), ...pageRenderer()],
+	});
 	router.map(routes.searchFrame, blankSearchFrame);
 	router.map(routes.encore.landing, landingPage);
 	router.map(routes.encore.privacy, privacyPage);
