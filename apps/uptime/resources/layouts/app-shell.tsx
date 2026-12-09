@@ -410,7 +410,11 @@ export default function AppShell(handle: Handle<AppShell.Props>) {
 							<header
 								mix={[
 									hstack({ gap: 3, align: "center", justify: "between" }),
-									raw({ paddingBlockEnd: "0.75rem", minInlineSize: 0 }),
+									raw({
+										marginBlockStart: "calc(0.75rem - var(--ui-app-gutter, 1.5rem))",
+										paddingBlockEnd: "0.75rem",
+										minInlineSize: 0,
+									}),
 								]}
 							>
 								<h1 mix={[visuallyHidden()]}>{heading}</h1>
