@@ -1165,6 +1165,7 @@ function FilePanel(handle: Handle<FilePanel.Props>) {
 						language="liquid"
 						rows={6}
 						indent={handle.props.settings.indent}
+						tabSize={2}
 						wrap={handle.props.settings.wrap}
 						lineNumbers={handle.props.settings.lineNumbers}
 						aria-labelledby={headingId}
