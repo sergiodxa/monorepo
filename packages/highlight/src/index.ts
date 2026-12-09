@@ -17,6 +17,7 @@ import { http } from "./grammars/http.js";
 import { javascript } from "./grammars/javascript.js";
 import { json } from "./grammars/json.js";
 import { jsx } from "./grammars/jsx.js";
+import { liquid } from "./grammars/liquid.js";
 import { markdown } from "./grammars/markdown.js";
 import { plain } from "./grammars/plain.js";
 import { python } from "./grammars/python.js";
@@ -43,6 +44,7 @@ export const languages: Record<string, Grammar> = {
 	javascript,
 	json,
 	jsx,
+	liquid,
 	markdown,
 	plain,
 	python,

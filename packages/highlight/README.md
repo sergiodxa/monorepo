@@ -188,7 +188,7 @@ Aliases: `js`, `ts`, `py`, `rb`, `sh`, `shell`, `yml`, `gql`, `md`, `mdx`, `rest
 ### `languages: Record<string, Grammar>`
 
 Every bundled grammar by name: `bash`, `css`, `diff`, `graphql`, `html`, `http`, `javascript`,
-`json`, `jsx`, `markdown`, `plain`, `python`, `ruby`, `sql`, `tsx`, `typescript`, `yaml`.
+`json`, `jsx`, `liquid`, `markdown`, `plain`, `python`, `ruby`, `sql`, `tsx`, `typescript`, `yaml`.
 
 ### `scan(code: string, grammar: Grammar, options?: ScanOptions): Token[]`
 
